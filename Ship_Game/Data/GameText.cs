@@ -6420,6 +6420,8 @@ namespace Ship_Game
         UseLastSetupTip = 7295,
         /// <summary>Left Click - Launches the assault shuttles of the selected ships to escort them Right Click - Recovers them to their hangars</summary>
         GroupAssaultShuttlesTip = 7296,
+        /// <summary>Moving at Full Speed</summary>
+        MovingAtFullSpeed = 7297,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

@@ -371,7 +371,7 @@ namespace Ship_Game
                         return Localizer.Token(GameText.FerryingOrdnance);
                     return "Building Structure";
                 case AIState.Refit:            return ship.IsPlatformOrStation ? Localizer.Token(GameText.WaitingForRefitShip) : Localizer.Token(GameText.MovingToShipyardForRefit);
-                case AIState.FormationMoveTo:    return "Moving in Formation";
+                case AIState.FormationMoveTo:    return ship.AI.MovesAtFullSpeed ? Localizer.Token(GameText.MovingAtFullSpeed) : "Moving in Formation";
                 case AIState.Scuttle:          return "Self Destruct: " + ship.ScuttleTimer.ToString("#");
                 case AIState.ReturnHome:       return "Defense Ship Returning Home";
                 case AIState.SupplyReturnHome: return "Supply Ship Returning Home";

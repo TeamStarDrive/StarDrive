@@ -25,6 +25,8 @@ namespace Ship_Game.Universe
         public AI.MoveOrder GetMoveOrderType()
         {
             AI.MoveOrder addWayPoint = Input.QueueAction ? AI.MoveOrder.AddWayPoint : AI.MoveOrder.Regular;
+            if (Input.IsCtrlKeyDown && Input.IsAltKeyDown && Universe.SelectedFleet != null)
+                return addWayPoint|AI.MoveOrder.Regular|AI.MoveOrder.FullSpeed;
             return addWayPoint|GetStanceType();
         }
 

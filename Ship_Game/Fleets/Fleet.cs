@@ -3271,7 +3271,7 @@ namespace Ship_Game.Fleets
                 fleetTotals.AddTargetValue(ship);
 
                 if (!InFormationMove)
-                    InFormationMove = ship.AI.State == AIState.FormationMoveTo;
+                    InFormationMove = ship.AI.MovesInFormation;
 
                 UpdateOurFleetShip(ship);
 

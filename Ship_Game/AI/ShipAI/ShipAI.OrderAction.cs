@@ -49,7 +49,10 @@ namespace Ship_Game.AI
         Pursue = (1 << 10),
 
         // Ships stop at the final WayPoint facing the way they arrived, without turning to its direction
-        KeepFacing = (1 << 11)
+        KeepFacing = (1 << 11),
+
+        // A fleet's ships fly at their own top speed and warp on their own, then take their formation places at the destination
+        FullSpeed = (1 << 12)
     }
 
     public sealed partial class ShipAI
@@ -317,6 +320,7 @@ namespace Ship_Game.AI
             if      (order.IsSet(MoveOrder.Aggressive))  o |= MoveOrder.Aggressive;
             else if (order.IsSet(MoveOrder.StandGround)) o |= MoveOrder.StandGround;
             else if (order.IsSet(MoveOrder.Regular))     o |= MoveOrder.Regular;
+            if (order.IsSet(MoveOrder.FullSpeed))        o |= MoveOrder.FullSpeed;
 
             // FB - if offensive move is true, ships will break and attack targets on the way to the destination
             bool offensiveMove = order.IsSet(MoveOrder.Aggressive);

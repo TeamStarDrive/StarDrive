@@ -396,12 +396,14 @@ namespace Ship_Game
                 MoveOrder mo = ShipCommands.GetMoveOrderType();
                 if (mo.IsSet(MoveOrder.AddWayPoint))
                 {
+                    if (mo.IsSet(MoveOrder.FullSpeed)) return GameCursors.FullSpeedNav;
                     if (mo.IsSet(MoveOrder.Aggressive)) return GameCursors.AggressiveNav;
                     if (mo.IsSet(MoveOrder.StandGround)) return GameCursors.StandGroundNav;
                     return GameCursors.RegularNav;
                 }
                 else
                 {
+                    if (mo.IsSet(MoveOrder.FullSpeed)) return GameCursors.FullSpeed;
                     if (mo.IsSet(MoveOrder.Aggressive)) return GameCursors.Aggressive;
                     if (mo.IsSet(MoveOrder.StandGround)) return GameCursors.StandGround;
                     return GameCursors.Regular;
