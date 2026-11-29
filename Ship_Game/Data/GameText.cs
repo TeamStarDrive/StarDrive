@@ -3088,8 +3088,6 @@ namespace Ship_Game
         SoftAttack = 2219,
         /// <summary>Let's Discuss</summary>
         LetsDiscuss = 2220,
-        /// <summary>We want you to Declare War on...</summary>
-        WeWantYouToDeclare = 2221,
         /// <summary>Scuttle</summary>
         Scuttle = 2222,
         /// <summary>Orders this platform or station to self destruct</summary>
@@ -6422,6 +6420,8 @@ namespace Ship_Game
         UseLastSetupTip = 7295,
         /// <summary>Left Click - Launches the assault shuttles of the selected ships to escort them Right Click - Recovers them to their hangars</summary>
         GroupAssaultShuttlesTip = 7296,
+        /// <summary>Moving at Full Speed</summary>
+        MovingAtFullSpeed = 7297,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

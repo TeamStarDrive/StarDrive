@@ -38,6 +38,10 @@ namespace Ship_Game.GameScreens
         public static GameCursor StandGround;
         public static GameCursor StandGroundNav;
 
+        // Full Speed Fleet Move Cursor
+        public static GameCursor FullSpeed;
+        public static GameCursor FullSpeedNav;
+
         static GameCursor CurrentCursor;
         static Cursor CurrentOSCursor;
         static Form TargetForm;
@@ -57,6 +61,9 @@ namespace Ship_Game.GameScreens
 
             StandGround    = LoadCursor(game, software, "Cursors/StandGround.png");
             StandGroundNav = LoadCursor(game, software, "Cursors/StandGroundNav.png");
+
+            FullSpeed    = LoadCursor(game, software, "Cursors/FullSpeed.png");
+            FullSpeedNav = LoadCursor(game, software, "Cursors/FullSpeedNav.png");
 
             TargetForm = game.Form;
             CurrentCursor = Regular;

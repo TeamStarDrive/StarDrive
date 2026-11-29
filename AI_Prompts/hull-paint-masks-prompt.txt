@@ -1,0 +1,123 @@
+EMPIRE COLOR MASKS FOR SHIP MODELS: A PROMPT FOR CLAUDE CODE
+============================================================
+
+What this is
+------------
+A prompt for a Claude Code session that helps a modder make the masks that paint ships in their empire's color in
+StarDrive BlackBox. A mask is a gray texture next to a model's color map; its red channel says which parts of the
+hull take the owner's color and how strongly.
+
+The scripts it uses are in AI_Prompts/ModelTools:
+  HullPaint/check_mask.py    finds a model's mask the way the game does and checks it: name, format, levels, glow
+  HullPaint/preview_mask.py  paints the color map in empire colors with the game's own paint formula, as a picture
+  Shared/check_dds.py        checks textures the way the game loads them, and fixes a bad DDS header
+check_mask.py and preview_mask.py need Python 3 with Pillow (pip install pillow, not with --user: python -I skips
+per-user packages); check_dds.py needs nothing else. They use the Shared folder, so copy the whole ModelTools folder.
+
+The ship models prompt in this folder covers getting a model to draw right; the hull sections prompt covers
+cutting one into sections.
+
+How to use it
+-------------
+1. Copy the AI_Prompts/ModelTools folder somewhere on your machine. An install of the game does not have it.
+2. Open Claude Code in your mod's folder.
+3. Copy everything between the two lines of hashes into Claude Code, and fill in the parts in [BRACKETS] first.
+
+########################################################################################################################
+
+Make empire color masks for StarDrive BlackBox ship models
+
+Fill in
+- Mod folder: [FOR EXAMPLE game/Mods/Star Trek]
+- Models or races to mask: [MODEL FILES, A FOLDER, OR RACE NAMES]
+- Game folder: [THE GAME'S FOLDER, FOR game/Content/HullPaintLift.yaml]
+- Tools folder: [PATH TO THE ModelTools FOLDER]
+- What should take the color: [FOR EXAMPLE "THE MAIN HULL PLATES, NOT THE TRIM", OR "ASK ME WITH PREVIEWS"]
+
+Ground rules
+- Back up every file before you change it, and never overwrite a color map.
+- Which parts take the color, how strongly and how far it is lifted are my calls: show me lettered choices as
+  preview pictures (preview_mask.py) and wait for my pick.
+- Run the Python scripts with -I (`py -I script.py` on Windows, `python3 -I script.py` elsewhere).
+
+1. How the game paints a hull
+- Which file: the mask sits next to the model's color map (the texture in its material's DiffuseColor slot) and is
+  named after it: <name>_d.dds becomes <name>_t.dds, keeping any digits after the d (ship13_d_0.dds ->
+  ship13_t_0.dds, ship14_d2.dds -> ship14_t2.dds), and <name>-Diffuse.dds becomes <name>-Tint.dds, in any letter
+  case. A color map with any other name cannot have a mask: rename
+  it to that pattern and point the model's material at the new name (the ship models prompt covers re-exporting).
+  A mod can give a base game model a mask by putting it at the same path under the mod folder.
+- No mask: the model draws as it is, in every empire's ships.
+- Who wears the color: the ships of a race whose race file has <HullColors>Paint</HullColors>. The player's ships
+  wear it with "Your Hull Color" ticked, and other empires' ships with "Opponents' Hull Color" ticked: both are on
+  the new game screen and in the automation window. Factions never wear it, except pirates. A mod's race file
+  replaces the base game's, so each race file of the mod needs the tag itself.
+- The red channel is all the game reads. 0 leaves the texel as it is; 255 paints it fully. From 128 up the texel
+  loses its own hue and takes the owner's; below that some of its own hue shows through. How strong the owner's
+  color is grows as red to the power 0.6: 132 gives about two thirds of its saturation, a grayer color at the same
+  lightness, and 255 all of it. Green
+  and blue are not read: keep the mask gray, and fully opaque (see the format below).
+- The texel keeps its own lightness, so the hull's panel lines, grime and shading stay. Dark paint is lifted toward
+  the owner's color's lightness: a texel as light as the masked paint's average goes to the lift share of the
+  color's lightness, on a soft curve, and paint is never darkened. The lift is set per mask in HullPaintLift.yaml
+  (default 0.85, between 0 and 0.95), keyed by the mask's file name. A mod's HullPaintLift.yaml is merged over the
+  base game's, so it lists only its own masks. A name starting with a digit must be quoted.
+- The paint's average lightness is measured from the files when the model loads, skipping near-black texels
+  (the unused space between UV islands). check_mask.py prints it.
+- Format: DXT1 .dds, sides multiples of 4, no mip levels (the game reads only the top level). The mask may be
+  smaller than the color map (half its side is usual): it uses the same UVs. Other formats are decoded and their
+  red multiplied by alpha, which weakens the mask; a DDS with a DX10 header (how most tools save BC4, BC5 and BC7)
+  does not load at all.
+
+2. Look at what is there
+- Run `py -I <tools>/HullPaint/check_mask.py <each model.fbx> --lift-file <game>/Content/HullPaintLift.yaml
+  --lift-file <mod>/HullPaintLift.yaml` (leave out a lift file that does not exist).
+- It says for each model: whether its color map's name can have a mask, whether the mask is there, its format, how
+  much of the texture each red level marks, color in green or blue, marked texels on lit glow, the paint's
+  lightness, and the lift.
+- Check the race files of the mod for <HullColors>Paint</HullColors>.
+
+3. Decide what takes the color
+- Look at the color map and a picture of the ship. The color usually goes on the main hull plates: the large areas
+  of one paint. Trim, metal, windows, engines and markings keep their own look.
+- Never mark parts that glow in the glow map (the material's EmissiveColor texture): windows and lights should keep
+  their own color under their glow, which the game adds on top of the paint. check_mask.py warns when it finds them.
+- Give me two or three lettered choices for each model or race (A: only the main plates, B: plates and trim, ...)
+  as preview_mask.py pictures, and wait for my pick.
+
+4. Make the mask
+- Work on a copy of the color map at the mask's size (half the color map's side, or the same).
+- Mark the chosen regions, by hand in an image editor or with a script that selects them by hue, saturation or
+  brightness, and leave everything else at 0:
+  - 255 paints in the owner's full color; 181 and 132 paint a less saturated, grayer version of it, still without
+    the texture's own hue. Only levels below 128 let the texture's own hue show through. The base game's masks use 132, 181,
+    206, 231 or 255.
+  - Clean specks and holes (a median filter, then small min and max filters), and soften the edges with a blur of
+    under 1 pixel so the paint does not end in stair steps.
+  - Keep the UV islands' outlines: a mask that bleeds past an island paints the next one.
+- Save as DXT1 .dds with no mip levels, named by the rule in step 1, next to the color map.
+- A DDS written by Python's Pillow has a wrong size field in its header: run
+  `py -I <tools>/Shared/check_dds.py <mask> --fix-header` on it.
+
+5. Preview and tune
+- Run `py -I <tools>/HullPaint/preview_mask.py <color map> --out <picture.png> --color R,G,B --color R,G,B ...
+  --lift-file <game>/Content/HullPaintLift.yaml --lift-file <mod>/HullPaintLift.yaml`. It shows the color map,
+  the mask, and the map painted in each color, in texture space and without lighting.
+- Try a dark color, a light one and a strong one (for example 40,40,60; 230,230,210; 200,40,40). If a dark paint
+  turns too light or a light color washes the hull out, set the mask's lift lower in the mod's
+  HullPaintLift.yaml:
+    TintMaps:
+      ship20_t.dds: 0.70
+- Show me the pictures as lettered choices, then make the one I pick.
+
+6. Check in game
+- Start a new game with the mod and "Your Hull Color" ticked, pick a race with the mask's models, and look at the
+  ships in the shipyard and in space, with two or three empire colors.
+- Read blackbox.log in the game's folder for lines naming the mask ("TryLoadTexture" failures, HullPaintLift.yaml
+  warnings).
+
+Report back
+- Per model: the mask you made, the levels it uses, the lift, and the preview pictures.
+- The race files you changed, and anything you left for me to decide.
+
+########################################################################################################################

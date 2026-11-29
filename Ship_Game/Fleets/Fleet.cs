@@ -2001,8 +2001,9 @@ namespace Ship_Game.Fleets
             bool threatIncoming = Owner.IsSystemUnderThreatForUs(FleetTask.TargetSystem)
                 || Owner.IsSystemUnderThreatForAllies(FleetTask.TargetSystem);
 
-            if (threatIncoming && EndInvalidTask(!CanTakeWeightedFight(enemyStrength*0.5f, task, inCombat: TaskStep >= 2)))
-                return; // If no threat is incoming, stay put to clear remaining lone ships
+            // the fleet gives up a fight it cannot take
+            if (EndInvalidTask(!CanTakeWeightedFight(enemyStrength * ClearAreaEnemyShare, task, inCombat: TaskStep >= 2)))
+                return;
 
             float aoRadius = task.TargetSystem?.Radius * 2 ?? task.RallyPlanet.System.Radius * 2;
 
@@ -2520,6 +2521,9 @@ namespace Ship_Game.Fleets
 
         // the share of the enemy strength a fleet weighs in its fights once formed; forming a force, idle fleets and fleeing ships weigh it whole
         public const float StayInFightEnemyShare = 0.75f;
+
+        // the share of the weighted hostiles in its area a fleet clearing it weighs, when it is formed and on its task
+        public const float ClearAreaEnemyShare = 0.5f;
 
         // @return TRUE if we can take this fight, potentially, maybe...
         public bool CanTakeThisFight(float enemyFleetStrength, MilitaryTask task, bool inCombat)
@@ -3267,7 +3271,7 @@ namespace Ship_Game.Fleets
                 fleetTotals.AddTargetValue(ship);
 
                 if (!InFormationMove)
-                    InFormationMove = ship.AI.State == AIState.FormationMoveTo;
+                    InFormationMove = ship.AI.MovesInFormation;
 
                 UpdateOurFleetShip(ship);
 
@@ -3475,6 +3479,15 @@ namespace Ship_Game.Fleets
         {
             return GetFleetPrefix(index) + " Fleet";
         }
+
+        // the name a player-addressable fleet key gets by default
+        public static bool IsDefaultFleetName(string name)
+        {
+            for (int key = Empire.FirstFleetKey; key <= Empire.LastFleetKey; ++key)
+                if (name == GetDefaultFleetName(key))
+                    return true;
+            return false;
+        }
         
         static string GetFleetPrefix(int index)
         {
@@ -3487,7 +3500,7 @@ namespace Ship_Game.Fleets
                 case 5: return "Fifth";
                 case 6: return "Sixth";
                 case 7: return "Seventh";
-                case 8: return "Eight";
+                case 8: return "Eighth";
                 case 9: return "Ninth";
                 // 10th, 11th, 12th, 13th
                 case 10: return "10th";

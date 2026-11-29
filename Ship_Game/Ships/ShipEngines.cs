@@ -52,7 +52,7 @@ public class ShipEngines
         EngineStatus = GetEngineStatus(owner);
         ReadyForWarp = GetWarpReadyStatus(owner);
 
-        if (owner.Fleet == null || owner.AI.State != AIState.FormationMoveTo)
+        if (owner.Fleet == null || !owner.AI.MovesInFormation)
             ReadyForFormationWarp = Status(ReadyForWarp, "");
         else
             ReadyForFormationWarp = GetFormationWarpReadyStatus(owner);

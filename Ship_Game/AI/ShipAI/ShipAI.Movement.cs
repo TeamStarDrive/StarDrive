@@ -276,6 +276,12 @@ namespace Ship_Game.AI
         public const float FormationWarpExitDistance = 7500f;
         const float WarpExitEnemyClearance = 5000f;
 
+        // the move this ship is on was ordered at full speed
+        public bool MovesAtFullSpeed => OrderQueue.TryPeekFirst(out ShipGoal goal) && goal.MoveOrder.IsSet(MoveOrder.FullSpeed);
+
+        // a fleet ship on a formation move keeps its fleet's pace and waits for its fleet to warp
+        public bool MovesInFormation => Owner.Fleet != null && State == AIState.FormationMoveTo && !MovesAtFullSpeed;
+
         // a ship in combat with no priority order or target jumps only to a point farther than this, so its target's reach does not cut the jump short at once
         public const float CombatJumpDistance = 15_000f;
 
@@ -535,7 +541,7 @@ namespace Ship_Game.AI
             }
 
             // engage StarDrive if we're moderately far
-            bool inFleet = Owner.Fleet != null && State == AIState.FormationMoveTo;
+            bool inFleet = MovesInFormation;
             if (inFleet) // FLEET MOVE
             {
                 Vector2 fleetAvgPos = Owner.Fleet.AveragePosition();
