@@ -149,7 +149,11 @@ Ground rules
   3. Cut as in step 4 and export the mesh objects only, with no animation.
   4. Run `<tools>/HullSections/skin_transplant.ps1 -Original <animated.fbx> -Cut <cut.fbx> -Out <new.fbx>`. It
      copies the original's bone weights to each cut vertex by position, refuses if any vertex is off the original,
-     and checks the result moves exactly like the original. Only then does it write <new.fbx>.
+     and checks the result moves exactly like the original. Only then does it write <new.fbx>; a file already there
+     is kept as <new.fbx>.bak when no .bak is there yet.
+- The transplant takes an original of one material whose textures sit next to it: every section of the result
+  takes that material, and the result names its textures by file name only. It refuses other originals. Write the
+  result into the original's folder, or copy the textures next to it, or it loads untextured.
 
 8. A mod's own copies of a cut base model
 - A mod that ships its own copy of a base game model (retextured or re-exported) can take the base cut:

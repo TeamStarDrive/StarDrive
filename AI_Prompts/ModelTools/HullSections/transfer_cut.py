@@ -452,5 +452,12 @@ for n in f.walk(top):
                         p.props[4] = b"D" + struct.pack("<d", spec)
                     if key in ("Shininess", "ShininessExponent") and shininess is not None:
                         p.props[4] = b"D" + struct.pack("<d", shininess)
+if os.path.exists(out_path):
+    if not os.path.exists(out_path + ".bak"):
+        import shutil
+        shutil.copy2(out_path, out_path + ".bak")
+        print(f"the earlier {out_path} is kept as {out_path}.bak")
+    else:
+        print(f"{out_path} is replaced; {out_path}.bak, already there, keeps an older one")
 open(out_path, "wb").write(f.write(version, wide, top, footer_id))
 print(f"written {out_path}: parts {sorted(done)}")

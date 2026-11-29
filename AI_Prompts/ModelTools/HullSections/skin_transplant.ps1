@@ -52,12 +52,14 @@ try {
         foreach ($f in $tmp, "$work\transplant.txt", "$work\compare.txt") { if (Test-Path $f) { Remove-Item $f } }
         $env:SKIN_ORIG = $Original; $env:SKIN_CUT = $Cut; $env:SKIN_OUT = $tmp; $env:SKIN_LOG = "$work\transplant.txt"
         $test = dotnet test UnitTests/SDUnitTests.csproj --no-build --nologo --filter 'FullyQualifiedName~ZzSkinTransplant'
+        $transplantExit = $LASTEXITCODE
         if (Test-Path "$work\transplant.txt") { Get-Content "$work\transplant.txt" | ForEach-Object { Write-Host $_ } }
-        if (-not (Test-Path $tmp)) { $test | Select-String 'Assert|Failed|Exception' | Select-Object -First 8 | ForEach-Object { Write-Host $_.Line }; $failed = $true }
+        if ($transplantExit -ne 0 -or -not (Test-Path $tmp)) { $test | Select-String 'Assert|Failed|Exception' | Select-Object -First 8 | ForEach-Object { Write-Host $_.Line }; $failed = $true }
         else {
             $env:SKIN_A = $Original; $env:SKIN_B = $tmp; $env:SKIN_OUT = "$work\compare.txt"
             $test = dotnet test UnitTests/SDUnitTests.csproj --no-build --nologo --filter 'FullyQualifiedName~ZzSkinRoundTripProbe'
-            if (-not (Test-Path "$work\compare.txt")) { $test | Select-Object -Last 15 | ForEach-Object { Write-Host $_ }; $failed = $true }
+            $compareExit = $LASTEXITCODE
+            if ($compareExit -ne 0 -or -not (Test-Path "$work\compare.txt")) { $test | Select-Object -Last 15 | ForEach-Object { Write-Host $_ }; $failed = $true }
             else {
                 $c = Get-Content "$work\compare.txt"
                 Write-Host 'Against the original:'
@@ -65,11 +67,21 @@ try {
                 $bad = $c | Select-String -CaseSensitive 'MISSING|DIFFERS'
                 $tri = $c | Select-String 'flipped (\d+), missing (\d+)'
                 if ($bad -or -not $tri -or $tri.Matches[0].Groups[1].Value -ne '0' -or $tri.Matches[0].Groups[2].Value -ne '0') { $failed = $true }
-                foreach ($line in ($c | Select-String 'A vs B: max\s+([0-9.]+)')) { if ([double]$line.Matches[0].Groups[1].Value -gt 0.01) { $failed = $true } }
+                $samples = @($c | Select-String 'A vs B: max\s+(\S+)')
+                if ($samples.Count -eq 0) { Write-Host 'The comparison holds no animation samples, so nothing shows the result moves like the original.'; $failed = $true }
+                foreach ($line in $samples) {
+                    $err = 0.0
+                    $read = [double]::TryParse($line.Matches[0].Groups[1].Value, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$err)
+                    if (-not $read -or [double]::IsNaN($err) -or $err -gt 0.01) { $failed = $true }
+                }
                 if ($failed) { Write-Host "NOT the same as the original: see above. Nothing copied to $Out; the result is $tmp." }
                 else {
                     New-Item -ItemType Directory -Force ([IO.Path]::GetDirectoryName($Out)) | Out-Null
-                    Copy-Item $tmp $Out -Force
+                    if ((Test-Path -LiteralPath $Out) -and -not (Test-Path -LiteralPath "$Out.bak")) {
+                        Copy-Item -LiteralPath $Out -Destination "$Out.bak" -ErrorAction Stop
+                        Write-Host "The earlier $Out is kept as $Out.bak"
+                    }
+                    Copy-Item -LiteralPath $tmp -Destination $Out -Force -ErrorAction Stop
                     Write-Host "Moves exactly like the original. Written to $Out"
                 }
             }

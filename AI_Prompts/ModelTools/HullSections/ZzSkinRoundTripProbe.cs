@@ -151,6 +151,8 @@ namespace UnitTests.Graphics
         [TestMethod]
         public void CompareSkinnedModels()
         {
+            // the report's numbers are read back by skin_transplant.ps1, so they are written the same way on every Windows
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
             string a = Environment.GetEnvironmentVariable("SKIN_A");
             string b = Environment.GetEnvironmentVariable("SKIN_B");
             string outPath = Environment.GetEnvironmentVariable("SKIN_OUT");
@@ -385,7 +387,7 @@ namespace UnitTests.Graphics
                         maxMove = MathF.Max(maxMove, Vector3.Distance(sa[i], bindA[i]));
                         if (match[i] < 0) continue;
                         float e = Vector3.Distance(sa[i], sbp[match[i]]);
-                        if (e > maxErr) { maxErr = e; worst = i; }
+                        if (!float.IsNaN(maxErr) && (float.IsNaN(e) || e > maxErr)) { maxErr = e; worst = i; }  // a NaN stays and fails the check
                         sumErr += e; ++n;
                     }
                     sb.AppendLine($"  t={t,7:F3}s  A moves up to {maxMove,8:F3} from rest   A vs B: max {maxErr,8:F4} mean {sumErr / Math.Max(1, n),8:F5}" +

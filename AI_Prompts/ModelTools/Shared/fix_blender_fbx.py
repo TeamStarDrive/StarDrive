@@ -9,7 +9,8 @@
 - A texture missing next to the FBX whose .dds is there (a mesh built from the work-folder OBJs points at the PNGs)
   -> the .dds, in RelativeFilename and FileName both. A texture with neither is reported.
 - The specular texture connection SpecularFactor -> SpecularColor (the game reads the spec map from SpecularColor).
-Everything else is copied byte for byte. The original is kept as <model>.fbx.bak. --check only reports.
+Everything else is copied byte for byte. The first run that changes the file keeps the original as <model>.fbx.bak;
+a .bak already there is left as it is. --check only reports.
 """
 import os, shutil, struct, sys
 
@@ -185,9 +186,12 @@ def main():
     if check:
         print(f"{os.path.basename(path)}: {changes} fixes needed (--check, file untouched)")
         return
-    shutil.copyfile(path, path + ".bak")
+    kept = not os.path.exists(path + ".bak")
+    if kept:
+        shutil.copyfile(path, path + ".bak")
     open(path, "wb").write(write(version, wide, top, footer_id))
-    print(f"{os.path.basename(path)}: {changes} fixes written, original kept as {os.path.basename(path)}.bak")
+    print(f"{os.path.basename(path)}: {changes} fixes written, " + (f"original kept as {os.path.basename(path)}.bak" if kept
+          else f"the {os.path.basename(path)}.bak already there kept as it is"))
 
 
 if __name__ == "__main__":

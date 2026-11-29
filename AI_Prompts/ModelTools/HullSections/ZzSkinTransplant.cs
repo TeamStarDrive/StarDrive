@@ -52,6 +52,7 @@ namespace UnitTests.Graphics
         [TestMethod]
         public unsafe void Transplant()
         {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
             string origPath = Environment.GetEnvironmentVariable("SKIN_ORIG");
             string cutPath = Environment.GetEnvironmentVariable("SKIN_CUT");
             string outPath = Environment.GetEnvironmentVariable("SKIN_OUT");
@@ -97,10 +98,12 @@ namespace UnitTests.Graphics
                 var oIdx = new List<uint>();
                 var oW = new List<Vector4>();
                 SdMaterial* oMat = null;
+                var materials = new HashSet<IntPtr>();
                 for (int gi = 0; gi < orig->NumGroups; ++gi)
                 {
                     SdMeshGroup* g = SDMeshGetGroup(orig, gi);
                     if (oMat == null) oMat = g->Mat;
+                    if (g->Mat != null) materials.Add((IntPtr)g->Mat);
                     SdVertexData d = SDMeshGroupGetData(g);
                     int p = Offset(d, 0), u = Offset(d, 5), bi = Offset(d, 2), bw = Offset(d, 1);
                     Assert.IsTrue(p >= 0 && u >= 0 && bi >= 0 && bw >= 0, $"original group {gi} lacks position, UV or skin data");
@@ -114,6 +117,17 @@ namespace UnitTests.Graphics
                     }
                 }
                 Assert.IsTrue(oMat != null, "the original has no material");
+                // every section of the result takes the original's one material, so a model of several cannot be done
+                if (materials.Count > 1)
+                    Assert.Fail($"the original has {materials.Count} materials; the transplant gives every section one, so it takes models of one material only: nothing written");
+                // the result names its textures by file name, so they must sit next to the original, as next to the result
+                string origDir = Path.GetDirectoryName(Path.GetFullPath(origPath));
+                foreach (string tex in new[] { oMat->DiffusePath.AsString, oMat->AlphaPath.AsString, oMat->SpecularPath.AsString,
+                                               oMat->NormalPath.AsString, oMat->EmissivePath.AsString })
+                {
+                    if (!string.IsNullOrEmpty(tex) && !string.Equals(Path.GetDirectoryName(Path.GetFullPath(tex)), origDir, StringComparison.OrdinalIgnoreCase))
+                        Assert.Fail($"texture '{tex}' is not in the original's folder: the result names textures by file name only and would load it untextured. Keep the textures next to the original: nothing written");
+                }
                 var grid = new Dictionary<(int, int, int), List<int>>();
                 for (int i = 0; i < oPos.Count; ++i)
                 {

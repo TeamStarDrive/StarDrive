@@ -9,7 +9,8 @@ Per file: size, format, mip levels, and whether the game keeps it compressed on 
   alpha), sides not a multiple of 4 (decoded too), or a header whose size field is wrong (Pillow writes a pitch
   there; older game builds crashed on it).
 - Notes: mip levels (the game reads the top level only) and sides that are not a power of two.
---fix-header writes the right size field and clears the RGB bit count Pillow sets, keeping <file>.bak.
+--fix-header writes the right size field and clears the RGB bit count Pillow sets, keeping the original as <file>.bak
+when no .bak is there yet.
 Plain Python, no packages; exit code 1 when any ERROR is found.
 """
 import os
@@ -73,13 +74,14 @@ def check(path, fix):
     if bad_bits:
         notes.append(f"header RGB bit count is {bit_count} for a compressed format (Pillow writes 24): --fix-header clears it")
     if fix and (bad_size or bad_bits):
-        shutil.copy2(path, path + ".bak")
+        if not os.path.exists(path + ".bak"):
+            shutil.copy2(path, path + ".bak")
         if bad_size:
             struct.pack_into("<I", data, 20, base)
         if bad_bits:
             struct.pack_into("<I", data, 88, 0)
         open(path, "wb").write(data)
-        notes.append("header fixed, original kept as .bak")
+        notes.append("header fixed, original kept as .bak (a .bak already there is left as it is)")
     return errors, warns, notes, f"{width}x{height} {fmt}, {mips} level{'s' if mips > 1 else ''}"
 
 
