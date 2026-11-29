@@ -147,6 +147,34 @@ public class FullSpeedFleetMoveTests : StarDriveTest
         }
     }
 
+    // a fleet ship sent off its fleet's move to resupply, and done with it at once
+    Ship ShipBackFromResupplyOnAMove(MoveOrder order)
+    {
+        Planet planet = AddDummyPlanetToEmpire(Start + new Vector2(0f, 50_000f), Player);
+        Fleet fleet = FleetOfAFastAndASlowShip(out Ship fast, out _);
+        fleet.MoveTo(Destination, Start.DirectionToTarget(Destination), order);
+        fast.AI.OrderResupply(planet, clearOrders: false);
+        AssertEqual(AIState.Resupply, fast.AI.State, "setup: the ship goes to resupply");
+        fast.AI.TerminateResupplyIfDone(SupplyType.All, terminateIfEnemiesNear: false);
+        AssertEqual(AIState.FormationMoveTo, fast.AI.State, "setup: done resupplying, it rejoins its fleet's move");
+        return fast;
+    }
+
+    [TestMethod]
+    public void AShipBackFromResupplyRejoinsAFullSpeedMoveAtFullSpeed()
+    {
+        Ship ship = ShipBackFromResupplyOnAMove(MoveOrder.Regular | MoveOrder.FullSpeed);
+        Assert.IsTrue(ship.AI.MovesAtFullSpeed, "the ship flies back to its place at full speed");
+        Assert.IsFalse(ship.AI.MovesInFormation, "and does not keep to the fleet's pace");
+    }
+
+    [TestMethod]
+    public void AShipBackFromResupplyRejoinsAFormationMoveInFormation()
+    {
+        Ship ship = ShipBackFromResupplyOnAMove(MoveOrder.Regular);
+        Assert.IsTrue(ship.AI.MovesInFormation, "the ship flies back to its place at the fleet's pace");
+    }
+
     // the move order a right-click gives with these keys held, and the stance a right-click on a planet gives
     (MoveOrder move, MoveOrder planetStance) OrdersWithKeysHeld(params Keys[] keys)
     {

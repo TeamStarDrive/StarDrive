@@ -412,7 +412,7 @@ namespace Ship_Game
             return GameCursors.Regular;
         }
 
-        void CreateNewFleet(Fleet selectedFleet, int index)
+        internal void CreateNewFleet(Fleet selectedFleet, int index)
         {
             // clear the fleet if no ships selected and pressing Ctrl + NumKey[1-9]
             if (SelectedShipList.IsEmpty)
@@ -421,16 +421,22 @@ namespace Ship_Game
                 return;
             }
 
+            // a selection with none of our ships that can join a fleet leaves the old fleet as it is
+            if (!SelectedShipList.Any(CanJoinOurFleet))
+            {
+                GameAudio.NegativeClick();
+                return;
+            }
+
             // else: we have selected some ships, delete old fleet
             selectedFleet?.Reset(fleeIfOutmatched: false, clearOrders: false);
 
             // create new fleet
-            Fleet fleet = CreateNewFleet(index, SelectedShipList);
-            if (fleet != null) 
+            if (CreateNewFleet(index, SelectedShipList) is { } fleet)
                 SetSelectedFleet(fleet);
         }
 
-        void AddShipsToExistingFleet(Fleet selectedFleet, int index)
+        internal void AddShipsToExistingFleet(Fleet selectedFleet, int index)
         {
             if (SelectedShipList.IsEmpty)
             {
@@ -442,7 +448,7 @@ namespace Ship_Game
             if (selectedFleet?.Ships.Count > 0)
             {
                 // create a list of ships that are not part of the target fleet.
-                var newShips = SelectedShipList.Filter(s => s.Fleet != selectedFleet && s.CanBeAddedToFleets());
+                var newShips = SelectedShipList.Filter(s => s.Fleet != selectedFleet && CanJoinOurFleet(s));
                 if (newShips.Length == 0) // nothing to add
                 {
                     GameAudio.NegativeClick();
@@ -1248,13 +1254,17 @@ namespace Ship_Game
             ClearSelectedItems();
         }
 
+        // the fleet keys gather only the player's own ships that can join a fleet
+        bool CanJoinOurFleet(Ship ship) => ship.Loyalty == Player && ship.CanBeAddedToFleets();
+
         Fleet CreateNewFleet(int fleetId, IReadOnlyList<Ship> ships)
         {
-            if (ships.Count == 0 || !ships.Any(s => s.CanBeAddedToFleets()))
+            Ship[] ours = ships.Filter(CanJoinOurFleet);
+            if (ours.Length == 0)
                 return null;
 
             Fleet newFleet = Player.CreateFleet(fleetId, null);
-            AddShipsToFleet(newFleet, ships);
+            AddShipsToFleet(newFleet, ours);
             return newFleet;
         }
 

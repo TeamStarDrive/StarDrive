@@ -573,8 +573,9 @@ namespace Ship_Game.AI
                 ExitCombatState();
                 Owner.AI.SetPriorityOrder(false);
                 Owner.AI.IgnoreCombat = false;
-                if (Owner.Fleet is { } fleet) // not in the state of a resupply trip still queued
-                    OrderMoveTo(fleet.GetFinalPos(Owner), fleet.FinalDirection, State is AIState.Resupply or AIState.ResupplyEscort ? AIState.MoveTo : State);
+                if (Owner.Fleet is { } fleet) // not in the state of a resupply trip still queued, and at full speed if the move it left was
+                    OrderMoveTo(fleet.GetFinalPos(Owner), fleet.FinalDirection, State is AIState.Resupply or AIState.ResupplyEscort ? AIState.MoveTo : State,
+                                MovesAtFullSpeed ? MoveOrder.Regular | MoveOrder.FullSpeed : MoveOrder.Regular);
                 else if (ShouldNotReturnToLastPos())
                     ClearOrders();
 

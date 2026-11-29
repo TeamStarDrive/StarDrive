@@ -359,6 +359,7 @@
     <Compile Include="Collections\SortByDistanceTests.cs" />
     <Compile Include="Universe\BoxSelectionTests.cs" />
     <Compile Include="Universe\ShipSelectionTests.cs" />
+    <Compile Include="Universe\FleetHotKeyTests.cs" />
     <Compile Include="Universe\CameraProjectionTests.cs" />
     <Compile Include="Universe\CommonVisualization.cs" />
     <Compile Include="Universe\GenericQtreeTests.cs" />

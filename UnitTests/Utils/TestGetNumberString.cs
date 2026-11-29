@@ -54,4 +54,16 @@ public class TestGetNumberString
     {
         Assert.AreEqual(expected, value.GetNumberString(compact: true));
     }
+
+    [TestMethod]
+    [DataRow(9_999f, 9_999f, "9999/9999")]
+    [DataRow(5_000f, 182_200f, "5k/182.2k")]
+    [DataRow(11_960f, 12_000f, "11.9k/12k")]
+    [DataRow(18_300_000f, 36_560_676f, "18.3M/36.5M")]
+    [DataRow(36_560_676f, 36_560_676f, "36.5M/36.5M")]
+    [DataRow(2_500_000_000f, 3_000_000_000f, "2.5B/3B")]
+    public void ABarShowsBothNumbersInTenthsOfTheUnitOfItsMaxRoundedDown(float progress, float max, string expected)
+    {
+        Assert.AreEqual(expected, ProgressBar.ValuePair(progress, max));
+    }
 }

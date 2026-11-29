@@ -2001,7 +2001,7 @@ namespace Ship_Game.Fleets
             bool threatIncoming = Owner.IsSystemUnderThreatForUs(FleetTask.TargetSystem)
                 || Owner.IsSystemUnderThreatForAllies(FleetTask.TargetSystem);
 
-            // the fleet gives up a fight it cannot take, a threat on its way or not
+            // the fleet gives up a fight it cannot take
             if (EndInvalidTask(!CanTakeWeightedFight(enemyStrength * ClearAreaEnemyShare, task, inCombat: TaskStep >= 2)))
                 return;
 

@@ -149,7 +149,7 @@ public sealed class ProgressBar
     string Values10 => DrawPercentage ? $"{Progress.String(1)}%" : $"{Progress.String(1)}/{Max.String(1)}";
     string Values    => DrawPercentage ? $"{(int)Progress}%" : ValuePair(Progress, Max);
 
-    // whole numbers while the max is below 10,000, else both numbers in the k, M or B unit of the max
+    // whole numbers while the max is below 10,000, else both numbers in tenths of the k, M or B unit of the max, rounded toward zero
     public static string ValuePair(float progress, float max)
     {
         float absMax = Math.Abs(max);
@@ -159,8 +159,10 @@ public sealed class ProgressBar
         (float unit, string suffix) = absMax < 1_000_000f     ? (1_000f, "k")
                                     : absMax < 1_000_000_000f ? (1_000_000f, "M")
                                     : (1_000_000_000f, "B");
+        float tenth = unit / 10f;
         CultureInfo invariant = CultureInfo.InvariantCulture;
-        return $"{(progress / unit).ToString("0.#", invariant)}{suffix}/{(max / unit).ToString("0.#", invariant)}{suffix}";
+        string Show(float value) => (MathF.Truncate(value / tenth) / 10f).ToString("0.#", invariant);
+        return $"{Show(progress)}{suffix}/{Show(max)}{suffix}";
     }
 }
 
