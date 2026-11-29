@@ -1,0 +1,167 @@
+CUTTING SHIP MODELS INTO HULL SECTIONS: A PROMPT FOR CLAUDE CODE
+================================================================
+
+What this is
+------------
+A prompt for a Claude Code session that helps a modder cut a ship or station model into hull sections for StarDrive
+BlackBox: the pieces a damaged ship loses in battle. A cut model is the same model, its faces split into numbered
+objects; nothing of its shape, UVs or textures changes.
+
+The scripts it uses are in AI_Prompts/ModelTools:
+  Shared/check_cut_fbx.py           checks a cut model the way the game reads it, against the uncut original
+  Shared/fix_blender_fbx.py         fixes texture paths and the spec map wiring in a Blender export
+  Shared/set_spec_factor.py         sets a model's shine back after Blender capped it
+  HullSections/part_colors.py       draws the cut from above, each section in its own color and number
+  HullSections/render_top.py        draws models from above side by side, colored by section or by connected piece
+  HullSections/transfer_cut.py      puts a finished cut onto another copy of the same model (a mod's own copy)
+  HullSections/check_cut_model.ps1  -Fbx runs check_cut_fbx.py; -Hull checks the installed model in the game itself
+  HullSections/skin_transplant.ps1  gives a cut of an animated model its original's bones and animation back
+  ShipModels/blender/blender_game_view.py   makes Blender show the model the way the game draws it
+The Python scripts need Python 3; part_colors.py and render_top.py also need Pillow (pip install pillow, not with
+--user: python -I skips per-user packages).
+check_cut_model.ps1 -Hull and skin_transplant.ps1 need a StarDrive BlackBox source checkout with the .NET SDK, and
+the game closed: they build the unit tests with a probe (ZzCutModelProbe.cs, ZzSkinTransplant.cs,
+ZzSkinRoundTripProbe.cs), run it, and take it out again. They use the checkout they sit in, or the one -Repo names
+when the tools were copied elsewhere; the model to check goes into that checkout's game folder (its game/Mods for a
+mod). The build overwrites game\StarDrive.dll, so rebuild your own configuration afterwards.
+
+The ship models prompt in this folder covers getting a model to draw right; read its Blender part first.
+
+How to use it
+-------------
+1. Copy the AI_Prompts/ModelTools folder somewhere on your machine, or work in a source checkout.
+2. Open Claude Code in your mod's folder.
+3. Copy everything between the two lines of hashes into Claude Code, and fill in the parts in [BRACKETS] first.
+
+########################################################################################################################
+
+Cut StarDrive BlackBox ship models into hull sections
+
+Fill in
+- Mod folder: [FOR EXAMPLE game/Mods/Star Trek]
+- Models to cut: [MODEL FILES OR HULL NAMES]
+- Game folder: [THE GAME'S FOLDER]
+- Tools folder: [PATH TO THE ModelTools FOLDER]
+- Source checkout: [PATH TO A StarDrive BlackBox CHECKOUT, OR "NONE"]
+- Blender version: [VERSION]
+
+Ground rules
+- Keep every original uncut model: back it up before the first export over it.
+- Where to cut and how many sections a model gets are my calls: propose a cut as a picture (part_colors.py or
+  render_top.py) with lettered choices where there is more than one sensible way, and wait for my pick.
+- Never move, add or delete geometry, UVs or normals while cutting, unless I ask for it.
+- Run the Python scripts with -I (`py -I script.py` on Windows, `python3 -I script.py` elsewhere).
+- Never build or run the game while you change its files.
+
+1. How the game reads a cut model
+- Sections are mesh objects whose names start with a number from 0 to 31 followed by an underscore or nothing:
+  00_Core, 03_FrontLeft, 7. Whatever follows the underscore is only a label, so Blender's .001 endings are fine
+  after one: always name sections number_label. A bare "7" that Blender renames "7.001" has no number the game
+  accepts, nor do "01 Nose", "3D_Hull", "Mesh.021" and "32_Fin"; such an object joins the core without a word.
+  A model counts as cut when any object is numbered above 0. The game counts sections up to the highest number, so
+  a skipped number is an empty section.
+- Section 0 is the core: it never comes off. Several objects with one number act as one section.
+- Only mesh objects directly under the scene root load: never parent sections to an empty or to each other. Each
+  object uses its first material only.
+- The game ignores object transforms, so every section must keep the one transform the uncut model had. Cut by
+  separating faces (P in Edit Mode), never by moving objects.
+- The hull's slot grid decides which modules sit on which section: for each 16-unit cell the game looks from above
+  and takes the topmost surface's section; empty spots go to the core. A module belongs to the section under most
+  of its cells. The hull editor shows this map: set EnableHullEditor: true in the mod's Globals.yaml, start a
+  throwaway game (debug mode explores every system), turn on debug mode with the left Ctrl, the left Shift and Tab,
+  then open the shipyard for its Hull Editor button.
+- A section comes off once more than half of its slot area's modules are dead: the chance grows as more die, and
+  when all of them are dead it always goes. A section with no modules under it comes off only with a section it hangs
+  on. Sections hang on each other where their surfaces touch: a section that no longer reaches the core through
+  whole sections comes off too.
+- What goes with a section: the live modules under it die quietly, weapons included; its thrusters go out. The
+  section flies off as debris and breaks up; the gap shows the hull's burnt insides. A repaired section grows back.
+- A mod turns sections on in its own Globals.yaml with EnableHullPlates: true; it is not inherited from the base
+  game. A mod hull that uses a base game model (ModelPath pointing into the game's Content) gets the base game's cut
+  with it; a mod's own copy of that model stays whole until it is cut too (transfer_cut.py puts the base cut on it).
+- Animated models (hulls with Animated=true) can be cut too, but only through the transplant in step 7.
+
+2. Look at what you have
+- Run `py -I <tools>/Shared/check_cut_fbx.py <model.fbx>` on each model: it lists its objects and whether any is a
+  section. Frigates and larger ships and stations are worth cutting; smaller hulls stay whole.
+- For a mod that uses base game models, list which of its hulls point at the game's Content and which at its own
+  copies.
+
+3. Plan the cut
+- Sections people can read in battle: about 3 to 9 for a frigate, around 7 for a cruiser, 6 to 13 for a battleship,
+  9 to 20 for a capital ship, 6 to 9 for a station.
+- Cut along the model's own panel lines and between its connected pieces: wings, pods, nacelles, outer plates.
+  Keep the spine and the parts on the middle line in the core: the core alone should still read as the ship.
+- Left and right do not have to match: an asymmetric cut is fine. Each section should sit over some slots, or it
+  only comes off with its neighbor.
+- Name each section by number and place, for example 01_FrontLeft, 02_FrontRight, 03_NacelleLeft. The ship's left
+  is the game's -x; check_cut_fbx.py warns when a name says Left and the section sits right.
+- Draw the plan: `py -I <tools>/HullSections/render_top.py <out.png> <pixels per unit> "<title>=<model.fbx>|pieces"`
+  (quoted: | is a pipe in the shell) colors the model's connected pieces, which are the natural cut lines. Propose
+  the cut on that picture.
+
+4. Cut in Blender
+- Import the uncut model and run ShipModels/blender/blender_game_view.py on it, so Blender shows it as the game
+  does (nose toward +Y, top toward +Z, right side toward +X). Without it, most base game and Star Trek models show
+  upside down and mirrored, and left and right come out swapped.
+- In Edit Mode, select the faces of one section and press P, Selection. Repeat for every section. Rename each
+  object by the plan; what is left is the core: name it 00_Core.
+- Do not move, rotate or scale anything, do not apply transforms, and do not parent the objects.
+- Export as the ship models prompt says for an edited game model: Selected Objects, Mesh only, Apply Transform OFF,
+  Path Mode "Strip Path", Bake Animation off, with ShipModels/blender/blender_spec_remap.py run first.
+
+5. Check the file
+- Run `py -I <tools>/Shared/fix_blender_fbx.py <cut.fbx> --check`, and without --check if it finds anything: an
+  export without Strip Path brings back absolute texture paths, and one without the remap script the spec map in the
+  wrong slot. For textures shared from another model folder add --texture-folder, as the ship models prompt says.
+- Run `py -I <tools>/Shared/check_cut_fbx.py <cut.fbx> <original.fbx> --textures-from <the model's game folder>`.
+  It must end with no ERROR:
+  - ERROR: no section above 0; an object parented to another (the game leaves it out); objects with different
+    transforms; under 95% of an object's triangles wound the game's way; a texture path that does not load; and
+    against the original, corners that are not on it.
+  - WARN: an object without a section number (it joins the core); no core; a skipped number; a Left or Right name
+    on the wrong side; corners with another UV; points or triangles of the original missing (a quad split on its
+    other diagonal is not a real difference; a lost triangle is a hole).
+- Shine: Blender caps SpecularFactor at 0.5 on export. Compare the cut's value with the original's (run
+  ShipModels/check_model.py on each) and set it back with `py -I <tools>/Shared/set_spec_factor.py <cut.fbx> <value>`.
+- Draw the result: `py -I <tools>/HullSections/part_colors.py <cut.fbx> <out.png>`.
+
+6. Check it in the game (source checkout)
+- Install the cut model in the checkout's game folder (game/Mods/<mod> for a mod), then run
+  `<tools>/HullSections/check_cut_model.ps1 -Hull <hull name or model path part> -Mod "<mod folder name>"` from
+  PowerShell, with the game closed; add -Repo <checkout> when the tools sit outside it. It loads the model as the
+  game does and prints the section map over the slots, each thruster's section, every design on the hull with the
+  chance each section comes off before its last module dies, and how much burnt inside shows through the whole hull.
+  - ERROR: no hull matches the name, the model does not load, a material has no texture, or a design's slot grid
+    finds no sections.
+  - WARN: a section with no triangles or over no slot; a section touching nothing that reaches the core; a thruster
+    that lights again before its spot is drawn back; a design with no module under a section (it never comes off);
+    burnt insides on more than 1% of the hull from above or the side (a hole, a thin wall, or faces wound the wrong
+    way).
+- Without a source checkout: start the game with the mod, and in the game's debug mode select a ship and press
+  Ctrl+B to blow off a random section. Look for holes and for sections that take odd pieces with them.
+
+7. Animated models (source checkout)
+- A direct Blender export of a skinned model is misread by the game: its bones land far from the mesh. Cut it as a
+  still model and give the cut its bones back:
+  1. Import the original animated FBX.
+  2. Select the mesh, Clear Parent and Keep Transform, and remove its Armature modifier. Delete the armature.
+  3. Cut as in step 4 and export the mesh objects only, with no animation.
+  4. Run `<tools>/HullSections/skin_transplant.ps1 -Original <animated.fbx> -Cut <cut.fbx> -Out <new.fbx>`. It
+     copies the original's bone weights to each cut vertex by position, refuses if any vertex is off the original,
+     and checks the result moves exactly like the original. Only then does it write <new.fbx>.
+
+8. A mod's own copies of a cut base model
+- A mod that ships its own copy of a base game model (retextured or re-exported) can take the base cut:
+  `py -I <tools>/HullSections/transfer_cut.py <base cut.fbx> <mod copy.fbx> <out.fbx>` gives each of the copy's
+  triangles the section of the nearest cut triangle and keeps the copy's own geometry, normals and UVs. --mirror-x
+  handles a mirrored copy; old=new renames textures.
+- Or point the mod's hull at the base game model, when the slot grid, MeshOffset and thrusters match.
+- Check the result with check_cut_fbx.py against the copy, as in step 5.
+
+Report back
+- Per model: the plan picture, the sections and their names, what check_cut_fbx.py and (with a checkout)
+  check_cut_model.ps1 printed, and anything you left for me to decide.
+- Remind me to set EnableHullPlates: true in the mod's Globals.yaml once its models are cut.
+
+########################################################################################################################
