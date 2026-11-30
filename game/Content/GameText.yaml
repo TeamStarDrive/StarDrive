@@ -4604,11 +4604,9 @@ BB_Tech_SubspatialDynamics_FTLEfficiencyBonus_Bonus:
  GER: "Der bei Schiffen, die sich mit Warp-Geschwindigkeit fortbewegen, entstehende zusätzliche Energieverbrauch verringert sich um 20%."
 BB_Tech_SubspatialDynamics_FTLSpeedBonus_Bonus:
  Id: 678
- ENG: "Grants a 50% bonus to empire FTL speeds "
- RUS: "Корабли, путешествующие в пределах вашей империи, получают 50% бонус к сверхсветовым скоростям. "
- SPA: "Las naves que viajen entre las fronteras de tu imperio lo harán a una velocidad supraluminal un 50% mayor. "
- UKR: "Дає 50% бонус до надсвітлової швидкості імперії "
- PTB: "Concede um bônus de 50% às velocidades FTL do império. "
+ ENG: "Grants a 70% bonus to empire FTL speeds "
+ UKR: "Дає 70% бонус до надсвітлової швидкості імперії "
+ PTB: "Concede um bônus de 70% às velocidades FTL do império. "
 EnemyShipsCannotWarpInside:
  Id: 679
  ENG: "Enemy Ships cannot warp inside your territory using conventional subspace methods. "
