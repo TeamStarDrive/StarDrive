@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using SDUtils;
 using Ship_Game.Data.Serialization;
 using Ship_Game.Data.Yaml;
@@ -210,5 +211,11 @@ namespace Ship_Game
                     yield return token;
             }
         }
+
+        static readonly Regex KeywordWord = new(@"[\p{L}\p{N}_]+");
+
+        // a run of letters, digits and _ is a keyword when valueOf gives it a value
+        public static string ReplaceKeywords(string text, Func<string, string> valueOf)
+            => KeywordWord.Replace(text, m => valueOf(m.Value) ?? m.Value);
     }
 }

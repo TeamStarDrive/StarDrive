@@ -97,6 +97,7 @@
     <Compile Include="Data\DiplomacyDialogContentTests.cs" />
     <Compile Include="Data\RaceOrderTests.cs" />
     <Compile Include="Data\LocalizationMergeTests.cs" />
+    <Compile Include="Data\ReplaceKeywordsTests.cs" />
     <Compile Include="Data\VersionFormatTests.cs" />
     <Compile Include="Data\TestMeshImportExport.cs" />
     <Compile Include="Data\MeshExporterStaticPathTests.cs" />
