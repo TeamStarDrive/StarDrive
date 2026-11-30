@@ -4,7 +4,7 @@
       <DialogType>First Contact</DialogType>
       <Friendly>Wir, die erleuchteten, die weisen und mächtigen Cordrazine, grüßen dich.  Nein, ich bin hier hinten! Mit dem Auge. Ja. Wir entrichten dir weise und machtvolle Grüße! </Friendly>
       <Neutral>Hab Acht! Wir, die überaus weisen und schönen Cordrazine, grüßen dich. Nein, ich bin hier hinten! Mit dem Auge! Ja. Wir entrichten dir weise und machtvolle Grüße! </Neutral>
-      <Hostile>Hab Acht! Wir sind die gewaltigen, mächtigen und weisen usw. Cordrazine! Und wir – HE! Owlwoks! Passt auf! Ähem. Nehmt euch in Acht, SING! Mit uns spielt man nicht. </Hostile>
+      <Hostile>Hab Acht! Wir sind die gewaltigen, mächtigen und weisen usw. Cordrazine! Und wir - HE! Owlwoks! Passt auf! Ähem. Nehmt euch in Acht, SING! Mit uns spielt man nicht. </Hostile>
     </DialogLine>
     <DialogLine>
       <DialogType>Colonized Warning</DialogType>
@@ -22,7 +22,7 @@
       <DialogType>Warning Ships</DialogType>
       <Friendly>... Hallo, SING! Meister sagt, ihr sollt bitte eure Schiffe aus unserem Gebiet wegnehmen! ... </Friendly>
       <Neutral>... Meister sagt, ich soll den PLURAL mitteilen, sie mögen ihre Schiffe sofort aus unserem Gebiet entfernen, gut? ...</Neutral>
-      <Hostile>... Meister sagt: „Sag den PLURAL, sie sollen diese Abfallhaufen, die sie Raumschiffe nennen, sofort aus unserem Gebiet entfernen, sonst ...“. Du solltest besser zuhören! </Hostile>
+      <Hostile>... Meister sagt: "Sag den PLURAL, sie sollen diese Abfallhaufen, die sie Raumschiffe nennen, sofort aus unserem Gebiet entfernen, sonst ...". Du solltest besser zuhören! </Hostile>
     </DialogLine>
     <DialogLine>
       <DialogType>Warning Ships then Colonized</DialogType>
@@ -227,7 +227,7 @@
     </DialogLine>
     <DialogLine>
       <DialogType>Opinion_Neutral_Pollops</DialogType>
-      <Default>Ich möchte definitiv ein paar für meine Sammlung! Aber darüber hinaus – keine Ahnung!</Default>
+      <Default>Ich möchte definitiv ein paar für meine Sammlung! Aber darüber hinaus - keine Ahnung!</Default>
     </DialogLine>
     <DialogLine>
       <DialogType>Opinion_Negative_Pollops</DialogType>
@@ -239,7 +239,7 @@
     </DialogLine>
     <DialogLine>
       <DialogType>Opinion_Neutral_Vulfen</DialogType>
-      <Default>Na ja, einer von denen hat mal versucht, mit einem meiner Owlwoks zu kopulieren. Das war ganz lustig. Aber darüber hinaus – keine Ahnung!</Default>
+      <Default>Na ja, einer von denen hat mal versucht, mit einem meiner Owlwoks zu kopulieren. Das war ganz lustig. Aber darüber hinaus - keine Ahnung!</Default>
     </DialogLine>
     <DialogLine>
       <DialogType>Opinion_Negative_Vulfen</DialogType>
@@ -493,7 +493,7 @@
     </DialogLine>
     <DialogLine>
       <DialogType>ACCEPT_PEACE_COLDWAR</DialogType>
-      <Default>Nun, eingedenk der Tatsache, dass keiner unserer Owlwoks in diesem kleinen „Krieg“ verletzt wurde, nehme ich an, wir können Frieden schließen.</Default>
+      <Default>Nun, eingedenk der Tatsache, dass keiner unserer Owlwoks in diesem kleinen "Krieg" verletzt wurde, nehme ich an, wir können Frieden schließen.</Default>
     </DialogLine>
     <DialogLine>
       <DialogType>HelpUS_War_No_BreakAlliance</DialogType>

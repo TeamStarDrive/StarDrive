@@ -34,9 +34,9 @@ Beachte unsere Kriegerpoeten wohl, SING, und verärgere die mächtigen Kulrathi 
     </DialogLine>
     <DialogLine>
       <DialogType>Warning Ships then Colonized</DialogType>
-      <Friendly>Ihr dringt mit Euren Schiffen in unser Gebiet ein und kolonisiert dann noch im TARSYS-System – obwohl ihr wisst, dass wir es beanspruchen? Bedeutet dir unsere Freundschaft gar nichts? </Friendly>
+      <Friendly>Ihr dringt mit Euren Schiffen in unser Gebiet ein und kolonisiert dann noch im TARSYS-System - obwohl ihr wisst, dass wir es beanspruchen? Bedeutet dir unsere Freundschaft gar nichts? </Friendly>
       <Neutral>SING, es ist allein größte Disziplin, die uns hilft, unsere Wut über eure ständigen Grenzverletzungen im Zaum zu halten. Die Besiedlung des TARSYS-Systems bringt uns an den Rand eines Krieges. </Neutral>
-      <Hostile>Rrrrraaaaaa!!!! Eure Flotten dringen weiter in das Gebiet des Shogunats ein, und ihr missachtet unsere Ansprüche im TARSYS-System – die Kulrathi sind keine Narren!! Gebt eure Ansprüche auf und räumt das Kulrathi-Gebiet, oder Krieg ist unvermeidlich!   </Hostile>
+      <Hostile>Rrrrraaaaaa!!!! Eure Flotten dringen weiter in das Gebiet des Shogunats ein, und ihr missachtet unsere Ansprüche im TARSYS-System - die Kulrathi sind keine Narren!! Gebt eure Ansprüche auf und räumt das Kulrathi-Gebiet, oder Krieg ist unvermeidlich!   </Hostile>
     </DialogLine>
     <DialogLine>
       <DialogType>Warning Colonized then Ships</DialogType>
@@ -46,7 +46,7 @@ Beachte unsere Kriegerpoeten wohl, SING, und verärgere die mächtigen Kulrathi 
     </DialogLine>
     <DialogLine>
       <DialogType>Declare War</DialogType>
-      <misc1>Die Trommeln schlagen wie die Wellen des Ozeans, unbarmherzig und unaufhaltsam – die Kulrathi ziehen in den Krieg!  Eure respektlosen Übergriffe auf von uns beanspruchte Systeme werden nun in eurer Vernichtung enden!</misc1>
+      <misc1>Die Trommeln schlagen wie die Wellen des Ozeans, unbarmherzig und unaufhaltsam - die Kulrathi ziehen in den Krieg!  Eure respektlosen Übergriffe auf von uns beanspruchte Systeme werden nun in eurer Vernichtung enden!</misc1>
       <misc2>Ihr habt es gewagt, das Kulrathi-Shogunat anzugreifen, und sollt jetzt die Bedeutung des Wortes Demut erlernen!</misc2>&gt;
     </DialogLine>
     <DialogLine>
@@ -64,7 +64,7 @@ Beachte unsere Kriegerpoeten wohl, SING, und verärgere die mächtigen Kulrathi 
       <DL_Exp>Unser Ziel ist es, den Weltraum zu bevölkern, und wehe dem, der sich uns in den Weg stellt. </DL_Exp>
       <DL_Tech>Wir glauben, dass eine gut geschmiedete Klinge hundert rostige Schwerter aufwiegt. Wer das Wissen hat, hat die besten Waffen, und es sind Waffen ebenso wie Krieger, die Kriege gewinnen.</DL_Tech>
       <DL_Mil>Eine Flotte, die den Weltraum umspannt und Furcht in die Herzen unserer Feinde trägt ... die unsere Feinde ZERSCHMETTERT! Dies ist für uns der Sinn des Lebens.</DL_Mil>
-      <DL_Ind>Viele von uns streben als Lebensziel Kriegsruhm an. Doch allen Kulrathi gemeinsam ist die Liebe zum Schöpferischen und die Befriedigung, etwas fehlerfrei ausgeführt zu haben – sei es ein Kunstwerk oder eine Enthauptung. Für uns ist das ein und dasselbe.</DL_Ind>
+      <DL_Ind>Viele von uns streben als Lebensziel Kriegsruhm an. Doch allen Kulrathi gemeinsam ist die Liebe zum Schöpferischen und die Befriedigung, etwas fehlerfrei ausgeführt zu haben - sei es ein Kunstwerk oder eine Enthauptung. Für uns ist das ein und dasselbe.</DL_Ind>
       <DL_Gen>Doch bedarf es der Ausgewogenheit aller Dinge. Es sind die Anpassungsfähigen, die überleben, SING.  </DL_Gen>
     </DialogLine>
     <DialogLine>
@@ -93,7 +93,7 @@ Beachte unsere Kriegerpoeten wohl, SING, und verärgere die mächtigen Kulrathi 
     </DialogLine>
     <DialogLine>
       <DialogType>OfferResponse_Reject_Insulting</DialogType>
-      <Default>Blei gegen Gold, Eisen gegen Stahl, Dreck gegen Reichtümer – sieht so dein Angebot an uns aus?! (Unverständlich, vermutlich ein Fluch) </Default>
+      <Default>Blei gegen Gold, Eisen gegen Stahl, Dreck gegen Reichtümer - sieht so dein Angebot an uns aus?! (Unverständlich, vermutlich ein Fluch) </Default>
     </DialogLine>
     <DialogLine>
       <DialogType>OfferResponse_Accept_Fair</DialogType>
@@ -217,7 +217,7 @@ Beachte unsere Kriegerpoeten wohl, SING, und verärgere die mächtigen Kulrathi 
     </DialogLine>
     <DialogLine>
       <DialogType>Opinion_Positive_Terran</DialogType>
-      <Default>Ah, ja, die Menschen. Wir unterhalten recht freundschaftliche Beziehungen zu ihnen. Aber sie bezeichnen uns immer als „Weltraum-Teddys“. Sagt mir, SING, was ist ein Weltraum-Teddy? </Default>
+      <Default>Ah, ja, die Menschen. Wir unterhalten recht freundschaftliche Beziehungen zu ihnen. Aber sie bezeichnen uns immer als "Weltraum-Teddys". Sagt mir, SING, was ist ein Weltraum-Teddy? </Default>
     </DialogLine>
     <DialogLine>
       <DialogType>Opinion_Neutral_Terran</DialogType>
