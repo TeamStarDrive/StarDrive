@@ -703,11 +703,11 @@ SmallHomeworld:
  GER: "Kleine Heimatwelt"
 TheRacialHomeworldIsMuch2:
  Id: 91
- ENG: "The racial homeworld is much smaller than the average planet, allowing 25% less population maximum"
- RUS: "Родной мир расы значительно меньше средней планеты по размерам, из-за чего она вмещает на 25% меньше населения."
- SPA: "El planeta de origen de la raza es mucho más pequeño que un planeta normal, por lo que puede albergar un 25% menos de población máxima"
- UKR: "Расовий рідний світ набагато менший за середню планету і вміщує на 25% менше населення"
- PTB: "O mundo natal da raça é muito menor que o planeta médio, permitindo uma população máxima 25% menor"
+ ENG: "The racial homeworld is much smaller than the average planet, allowing 15% less population maximum"
+ RUS: "Родной мир расы значительно меньше средней планеты по размерам, из-за чего она вмещает на 15% меньше населения."
+ SPA: "El planeta de origen de la raza es mucho más pequeño que un planeta normal, por lo que puede albergar un 15% menos de población máxima"
+ UKR: "Расовий рідний світ набагато менший за середню планету і вміщує на 15% менше населення"
+ PTB: "O mundo natal da raça é muito menor que o planeta médio, permitindo uma população máxima 15% menor"
 PrototypeFlagship:
  Id: 92
  ENG: "Prototype Flagship"
@@ -13170,12 +13170,12 @@ ImperialOfficesAllowForThe:
  GER: "Die Reichsämter ermöglichen die direkte Besteuerung der Bürger und erzielen Einnahmen in Höhe von 0,25 Credits pro Kolonisten und Runde. Dieses Grundeinkommen wird nicht durch Steuern oder Gebäude, die das Steueraufkommen beeinflussen, verändert. "
 ThisShieldProvidesHpWorth:
  Id: 1049
- ENG: "This shield provides 10,000 hp worth of protection in a 120 meter radius. It has a high power cost.  "
- RUS: "Этот щит имеет ресурс поглощения в 10000 ОП в радиусе 120 м. Он имеет высокое энергопотребление. "
- SPA: "Este escudo proporciona una protección de 10 000 puntos de vida en un radio de 120 metros. Su consumo de energía es alto.  "
- UKR: "Цей щит забезпечує захист потужністю 10 000 ОЖ. в радіусі 120 метрів. Він має високу вартість енергії.  "
- PTB: "Este escudo fornece 10.000 PV de proteção em um raio de 120 metros. Tem um alto custo de energia.  "
- GER: "Dieser Schild bietet dir in einem Radius von 120 m den Schutz von 10.000 Trefferpunkten. Er ist mit hohen Stromkosten verbunden.  "
+ ENG: "This shield provides 12,000 hp worth of protection in a 170 meter radius. It has a high power cost.  "
+ RUS: "Этот щит имеет ресурс поглощения в 12000 ОП в радиусе 170 м. Он имеет высокое энергопотребление. "
+ SPA: "Este escudo proporciona una protección de 12 000 puntos de vida en un radio de 170 metros. Su consumo de energía es alto.  "
+ UKR: "Цей щит забезпечує захист потужністю 12 000 ОЖ. в радіусі 170 метрів. Він має високу вартість енергії.  "
+ PTB: "Este escudo fornece 12.000 PV de proteção em um raio de 170 metros. Tem um alto custo de energia.  "
+ GER: "Dieser Schild bietet dir in einem Radius von 170 m den Schutz von 12.000 Trefferpunkten. Er ist mit hohen Stromkosten verbunden.  "
 ThisParticularShieldModelProvides:
  Id: 1051
  ENG: "This particular shield model provides 3000 hp worth of defense within a 98 meter protective radius. "
@@ -13221,12 +13221,12 @@ BB_Tech_CanopyShields_Desc:
  GER: "Dieser riesige Schild hat eine hohe Widerstandsfähigkeit und einen gewaltigen Schutzradius und ist daher ideal für Großkampfschiffe oder spezialisierte Schildschiffe.  Die Stromkosten sind enorm."
 ThisShieldProvidesHpOf:
  Id: 917
- ENG: "This shield provides 25,000 hp of protection in a radius of 400. It has extreme power costs. "
- RUS: "Этот щит имеет ресурс поглощения в 25000 ОП в радиусе 400 м. Он имеет колоссальное энергопотребление. "
- SPA: "Este escudo ofrece una protección de 25 000 puntos de vida en un radio de 400; su consumo energético es elevadísimo. "
- UKR: "Цей щит забезпечує 25 000 ОЖ захисту в радіусі 400 метрів. Він має надзвичайну вартість енергії. "
- PTB: "Este escudo fornece 25.000 HP de proteção em um raio de 400. Possui custos de energia extremos. "
- GER: "Dieser Schild bietet dir in einem Radius von 400 m den Schutz von 25.000 Trefferpunkten. Er hat extrem hohe Stromkosten. "
+ ENG: "This shield provides 32,000 hp of protection in a radius of 400. It has extreme power costs. "
+ RUS: "Этот щит имеет ресурс поглощения в 32000 ОП в радиусе 400 м. Он имеет колоссальное энергопотребление. "
+ SPA: "Este escudo ofrece una protección de 32 000 puntos de vida en un radio de 400; su consumo energético es elevadísimo. "
+ UKR: "Цей щит забезпечує 32 000 ОЖ захисту в радіусі 400 метрів. Він має надзвичайну вартість енергії. "
+ PTB: "Este escudo fornece 32.000 HP de proteção em um raio de 400. Possui custos de energia extremos. "
+ GER: "Dieser Schild bietet dir in einem Radius von 400 m den Schutz von 32.000 Trefferpunkten. Er hat extrem hohe Stromkosten. "
 DeepCoreMinesAreExtremely:
  Id: 419
  ENG: "Deep Core Mines are extremely effective at rapidly extracting minerals from deep within a planet's core, but are environmentally disastrous. Adds flat rate production equal to 5 times a planet's mineral richness but permanently decreases a planet's fertility by 0.6."
