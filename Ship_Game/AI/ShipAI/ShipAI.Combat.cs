@@ -713,7 +713,7 @@ namespace Ship_Game.AI
                 // carriers over equal-size frigates (FrigatesPreferJuicyCarriers).
                 if (Owner.ShipData.HangarDesignation == HangarOptions.AntiShip)
                     value *= (relSize * relSize);
-                else if (Owner.DesignRole <= RoleName.drone) // fighter / scout / gunboat / drone
+                else if (ShipDesign.IsSmallCraftRole(Owner.DesignRole))
                     value *= (1f / relSize).LowerBound(0.05f);
                 else
                     value *= (relSize <= 2f ? relSize : 4f / relSize).LowerBound(0.05f);
