@@ -33,17 +33,27 @@ public class ReplaceKeywordsTests
         Assert.AreEqual(0, left.Length, "these keywords would show as written:\n" + string.Join("\n", left));
     }
 
-    static IEnumerable<string> MessageTexts(XElement message, Dictionary<string, LangToken> tokens)
+    static string[] EncounterFiles() => Directory.GetFiles("Content/Encounter Dialogs", "*.xml", SearchOption.AllDirectories);
+
+    static Dictionary<string, LangToken> GameTextTokens()
+        => YamlParser.DeserializeArray<LangToken>(new FileInfo("Content/GameText.yaml")).ToDictionary(t => t.NameId);
+
+    static LangToken Translation(string file, XElement element, Dictionary<string, LangToken> tokens)
+    {
+        if ((string)element.Element("LocalizedText") is not { Length: > 0 } id)
+            return null;
+        Assert.IsTrue(tokens.TryGetValue(id, out LangToken t), $"{file}: GameText.yaml has no {id}, so the encounter shows the id");
+        return t;
+    }
+
+    static IEnumerable<string> MessageTexts(string file, XElement message, Dictionary<string, LangToken> tokens)
     {
         if ((string)message.Element("Text") is string text)
             yield return text;
-        if ((string)message.Element("LocalizedText") is { Length: > 0 } id)
-        {
-            Assert.IsTrue(tokens.TryGetValue(id, out LangToken t), $"GameText.yaml has no {id}, so the encounter shows the id");
+        if (Translation(file, message, tokens) is { } t)
             foreach (string s in new[] { t.ENG, t.RUS, t.SPA, t.UKR, t.GER, t.PTB, t.POL })
                 if (!string.IsNullOrEmpty(s))
                     yield return s;
-        }
     }
 
     [TestMethod]
@@ -79,11 +89,19 @@ public class ReplaceKeywordsTests
     [TestMethod]
     public void EveryKeywordInTheEncountersIsReplaced()
     {
-        Dictionary<string, LangToken> tokens = YamlParser.DeserializeArray<LangToken>(new FileInfo("Content/GameText.yaml"))
-            .ToDictionary(t => t.NameId);
-        AssertNoKeywordLeft(Directory.GetFiles("Content/Encounter Dialogs", "*.xml", SearchOption.AllDirectories)
+        Dictionary<string, LangToken> tokens = GameTextTokens();
+        AssertNoKeywordLeft(EncounterFiles()
             .SelectMany(file => XDocument.Load(file).Descendants("Message")
-                .SelectMany(m => MessageTexts(m, tokens)).Select(text => (file, text))),
+                .SelectMany(m => MessageTexts(file, m, tokens)).Select(text => (file, text))),
             new[] { "SING", "PLURAL", "TARSYS", "TAREMP", "ADJ1", "ADJ2", "MONEY" });
+    }
+
+    [TestMethod]
+    public void EveryEncounterReplyNamesATextGameTextHas()
+    {
+        Dictionary<string, LangToken> tokens = GameTextTokens();
+        foreach (string file in EncounterFiles())
+            foreach (XElement response in XDocument.Load(file).Descendants("Response"))
+                Translation(file, response, tokens);
     }
 }
