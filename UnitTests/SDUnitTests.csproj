@@ -387,6 +387,7 @@
     <Compile Include="Serialization\BinarySerializerTests.cs" />
     <Compile Include="UI\AutoUpdateCheckerTests.cs" />
     <Compile Include="UI\AvailableModsTests.cs" />
+    <Compile Include="UI\CodexKeyTests.cs" />
     <Compile Include="UI\ExoticSystemsSalvageRowsTests.cs" />
     <Compile Include="UI\ImportantEventsScreenTests.cs" />
     <Compile Include="UI\MockGameScreen.cs" />

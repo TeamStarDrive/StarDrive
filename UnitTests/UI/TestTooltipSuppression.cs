@@ -54,14 +54,16 @@ namespace UnitTests.UI
                 Game.Manager.RemoveScreen(screens[i]);
         }
 
-        static void PressHelpKey()
+        static void PressKey(Keys key)
         {
             Game.Tick();
-            MockInput.KeysDown.Add(Keys.F1);
+            MockInput.KeysDown.Add(key);
             Game.Tick();
-            MockInput.KeysDown.Remove(Keys.F1);
+            MockInput.KeysDown.Remove(key);
             Game.Tick();
         }
+
+        static void PressHelpKey() => PressKey(Keys.F1);
 
         [TestMethod]
         public void HelpKeyOpensTheCodexOnScreensThatAskForIt()
@@ -77,6 +79,21 @@ namespace UnitTests.UI
             Game.Manager.AddScreenAndLoadContent(new TipScreen(popup: false, GameText.Total2, null));
             PressHelpKey();
             AssertFalse(Game.Manager.IsShowing<Ship_Game.Codex.CodexScreen>());
+        }
+
+        [TestMethod]
+        public void TheHelpKeyClosesTheCodexAndBackspaceDoesNot()
+        {
+            GlobalStats.TakingInput = false;
+            Game.Manager.AddScreenAndLoadContent(new HelpScreen());
+            PressHelpKey();
+            var codex = Game.Manager.FindScreen<Ship_Game.Codex.CodexScreen>();
+            Assert.IsNotNull(codex, "F1 opens the Codex");
+
+            PressKey(Keys.Back);
+            AssertFalse(codex.IsExiting, "Backspace leaves the Codex open");
+            PressHelpKey();
+            AssertTrue(codex.IsExiting, "F1 closes it");
         }
 
         [TestMethod]

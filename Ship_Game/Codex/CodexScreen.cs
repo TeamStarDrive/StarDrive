@@ -240,7 +240,7 @@ namespace Ship_Game.Codex
                 if (input.ScrollOut) { EntryBody.Scroll(+30f); return true; }
             }
 
-            if (!GlobalStats.TakingInput && (input.Codex || input.CodexHelp))
+            if (!GlobalStats.TakingInput && input.CodexHelp)
             {
                 GameAudio.EchoAffirmative();
                 ExitScreen();
