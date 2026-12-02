@@ -392,6 +392,7 @@
     <Compile Include="UI\ImportantEventsScreenTests.cs" />
     <Compile Include="UI\MockGameScreen.cs" />
     <Compile Include="UI\MockInputProvider.cs" />
+    <Compile Include="UI\ShipyardModuleListTests.cs" />
     <Compile Include="UI\TestScrollList.cs" />
     <Compile Include="UI\TestTooltipSuppression.cs" />
     <Compile Include="UI\TestUIElement.cs" />

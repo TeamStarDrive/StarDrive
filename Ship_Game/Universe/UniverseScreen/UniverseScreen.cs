@@ -64,6 +64,7 @@ namespace Ship_Game
         public ParticleManager Particles;
         LightPillarRenderer LightPillars;
         public readonly CargoShuttles CargoShuttles = new();
+        public readonly ModuleListMemory ShipyardModuleList = new();
 
         public Background3D bg3d;
         public Empire Player => UState.Player;

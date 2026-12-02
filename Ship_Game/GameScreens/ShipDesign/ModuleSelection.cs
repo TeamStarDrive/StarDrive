@@ -20,10 +20,11 @@ namespace Ship_Game
         readonly ShipDesignScreen Screen;
         UniverseState Universe => Screen.ParentUniverse.UState;
         Empire Player => Screen.Player;
+        ModuleListMemory Memory => Screen.ParentUniverse.ShipyardModuleList;
 
         readonly FighterScrollList ChooseFighterSL;
         readonly SubmenuScrollList<FighterListItem> ChooseFighterSub;
-        readonly ModuleSelectScrollList ModuleSelectList;
+        internal readonly ModuleSelectScrollList ModuleSelectList;
         readonly Submenu ActiveModSubMenu;
         readonly TexturedButton Obsolete;
 
@@ -61,13 +62,18 @@ namespace Ship_Game
 
         protected override void OnTabChangedEvt(int newIndex)
         {
+            if (newIndex >= 0)
+                Memory.Tab = newIndex;
             ModuleSelectList.SetActiveCategory(newIndex);
             base.OnTabChangedEvt(newIndex);
         }
 
         public void ResetActiveCategory()
         {
-            ModuleSelectList.SetActiveCategory(SelectedIndex);
+            if (SelectedIndex == -1)
+                SelectedIndex = Memory.Tab;
+            else
+                ModuleSelectList.SetActiveCategory(SelectedIndex);
         }
 
         float ActiveModStatSpacing => ActiveModSubMenu.Width * 0.27f;
@@ -107,7 +113,7 @@ namespace Ship_Game
         public override void Update(float fixedDeltaTime)
         {
             if (SelectedIndex == -1)
-                SelectedIndex = 0; // this will trigger OnTabChangedEvt
+                SelectedIndex = Memory.Tab; // this will trigger OnTabChangedEvt
 
             ActiveModSubMenu.Visible = Screen.ActiveModule != null || Screen.HighlightedModule != null;
             ChooseFighterSub.Visible = ChooseFighterSL.GetFighterHangar() != null;

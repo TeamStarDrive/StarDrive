@@ -382,9 +382,8 @@ namespace Ship_Game
                 UpdateCarrierShip();
             }
 
-            // force modules list to reset itself, so if we change from Battleship to Fighter
-            // the available modules list is adjusted correctly
-            ModuleSelectComponent.SelectedIndex = -1;
+            // the modules list is rebuilt for the new hull, on the same tab
+            ModuleSelectComponent.ResetActiveCategory();
             if (zoomToHull)
                 ZoomCameraToEncloseHull();
 
