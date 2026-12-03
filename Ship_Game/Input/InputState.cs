@@ -148,10 +148,7 @@ namespace Ship_Game
         public bool QueueAction          => IsShiftKeyDown;
         public bool ShipPieMenu          => KeyPressed(Keys.Q);
         
-        // CodexScreen — close binding (Back) and deep-link open (F1 via tooltip hook).
-        // CodexHelp gates !Ctrl so it doesn't double-fire with the Ctrl+F1 debug
-        // "Reset All Techs" binding in ResearchDebugUnlocks.
-        public bool Codex     => KeyPressed(Keys.Back);
+        // not with Ctrl: Ctrl+F1 is the debug Reset All Techs in ResearchDebugUnlocks
         public bool CodexHelp => KeyPressed(Keys.F1) && !IsCtrlKeyDown;
 
         // FleetDesignScreen

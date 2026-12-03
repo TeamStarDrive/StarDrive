@@ -189,6 +189,21 @@ namespace UnitTests.AITests.Ships
         }
 
         [TestMethod]
+        [DataRow(RoleName.carrier)]
+        [DataRow(RoleName.bomber)]
+        [DataRow(RoleName.support)]
+        [DataRow(RoleName.troopShip)]
+        public void FrigatesOfASupportRolePreferJuicyCarriersToo(RoleName role)
+        {
+            SpawnOurShip(FrigateName);
+            var design = Us.ShipData.GetClone(null);
+            typeof(ShipDesign).GetProperty(nameof(ShipDesign.Role)).SetValue(design, role);
+            Us.ShipData = design;
+            SpawnStrongEnemyGroupWithCarrier();
+            AssertEqual(CarrierTarget, Us.AI.Target, $"a {role} the size of a frigate prefers a bigger target as warships do, not the smallest as fighters do");
+        }
+
+        [TestMethod]
         public void ShipsTakeOnAShipBeforeANearerProjector()
         {
             SpawnOurShip(ScoutName);

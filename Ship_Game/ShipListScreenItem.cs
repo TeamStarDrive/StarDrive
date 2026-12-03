@@ -76,13 +76,7 @@ namespace Ship_Game
             while (width % 10f != 0f)
                 width += 1f;
 
-            if (!Ship.IsPlatformOrStation && !Ship.IsHangarShip 
-                                          && Ship.ShipData.Role != RoleName.troop 
-                                          && Ship.AI.State != AIState.Colonize 
-                                          && Ship.ShipData.Role != RoleName.freighter 
-                                          && Ship.ShipData.ShipCategory != ShipCategory.Civilian
-                                          && !Ship.DeliversRefund)
-                IsCombat = true;
+            IsCombat = Ship.CanExplore;
 
             Rectangle refit = new Rectangle(RefitRect.X + RefitRect.Width / 2 - 5 - ResourceManager.Texture("NewUI/icon_queue_rushconstruction_hover1").Width, RefitRect.Y + RefitRect.Height / 2 - ResourceManager.Texture("NewUI/icon_queue_rushconstruction_hover2").Height / 2, ResourceManager.Texture("NewUI/icon_queue_rushconstruction_hover2").Width, ResourceManager.Texture("NewUI/icon_queue_rushconstruction_hover2").Height);
 

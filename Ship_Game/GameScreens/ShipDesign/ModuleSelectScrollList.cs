@@ -10,10 +10,27 @@ using Ship_Game.Universe;
 
 namespace Ship_Game
 {
+    // the shipyard module list's tab, and whether the player left each category open, kept while this game is loaded
+    public sealed class ModuleListMemory
+    {
+        public int Tab;
+        readonly Map<int, bool> CategoryOpen = new(); // a category id is in one tab only
+
+        public bool TryGetCategoryOpen(int categoryId, out bool open) => CategoryOpen.TryGetValue(categoryId, out open);
+
+        // a category the list does not show, for this hull or tab, keeps what was remembered for it
+        public void Remember(Map<int, ModuleSelectListItem> shown)
+        {
+            foreach (var category in shown)
+                CategoryOpen[category.Key] = category.Value.Expanded;
+        }
+    }
+
     public class ModuleSelectScrollList : ScrollList<ModuleSelectListItem>
     {
         public readonly ShipDesignScreen Screen;
         Empire Player => Screen.Player;
+        ModuleListMemory Memory => Screen.ParentUniverse.ShipyardModuleList;
 
         public ModuleSelectScrollList(IClientArea rectSource, ShipDesignScreen screen) : base(rectSource)
         {
@@ -27,6 +44,10 @@ namespace Ship_Game
             if (weaponItem.Module != null)
             {
                 Screen.SetActiveModule(weaponItem.Module.UID, ModuleOrientation.Normal, 0, DynamicHangarOptions.DynamicLaunch.ToString());
+            }
+            else if (item.IsHeader)
+            {
+                Memory.Remember(Categories);
             }
             base.OnItemClicked(item);
         }
@@ -98,6 +119,47 @@ namespace Ship_Game
                 case 2: AddDefenseCategories(); break;
                 case 3: AddSpecialCategories(); break;
             }
+            if (!OpenRememberedCategories())
+                OpenDefaultCategories(index);
+        }
+
+        // false if the list shows no category the player left open or closed
+        bool OpenRememberedCategories()
+        {
+            bool remembered = false;
+            foreach (var category in Categories)
+            {
+                if (Memory.TryGetCategoryOpen(category.Key, out bool open))
+                {
+                    remembered = true;
+                    if (open)
+                        category.Value.Expand(true);
+                }
+            }
+            return remembered;
+        }
+
+        void OpenDefaultCategories(int tab)
+        {
+            switch (tab)
+            {
+                default:
+                case 0:
+                    OpenCategoryByIndex(0);
+                    break;
+                case 1:
+                    if (!OpenCategory((int)ShipModuleType.PowerPlant))
+                        OpenCategoryByIndex(0);
+                    break;
+                case 2:
+                    if (!OpenCategory((int)ShipModuleType.Shield))
+                        OpenCategoryByIndex(0);
+                    break;
+                case 3:
+                    OpenCategory((int)ShipModuleType.Command);
+                    OpenCategory((int)ShipModuleType.Storage);
+                    break;
+            }
         }
 
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)
@@ -162,7 +224,6 @@ namespace Ship_Game
                     AddCategoryItem("Bomb".GetHashCode(), "Bomb", m);
                 }
             }
-            OpenCategoryByIndex(0);
         }
 
         void AddPowerCategories()
@@ -178,8 +239,6 @@ namespace Ship_Game
                 else if (type == ShipModuleType.FuelCell)
                     AddCategoryItem((int)type, Localizer.Token(GameText.PowerCell), m);
             }
-            if (!OpenCategory((int)ShipModuleType.PowerPlant))
-                OpenCategoryByIndex(0);
         }
 
         void AddDefenseCategories()
@@ -208,8 +267,6 @@ namespace Ship_Game
                     AddCategoryItem(6173, Localizer.Token(GameText.Bulkhead), m);
                 }
             }
-            if (!OpenCategory((int)ShipModuleType.Shield))
-                OpenCategoryByIndex(0);
         }
 
         void AddSpecialCategories()
@@ -224,8 +281,6 @@ namespace Ship_Game
                     type == ShipModuleType.Ordnance || type == ShipModuleType.Construction)
                     AddCategoryItem((int)type, type.ToString(), m);
             }
-            OpenCategory((int)ShipModuleType.Command);
-            OpenCategory((int)ShipModuleType.Storage);
         }
 
         static bool IsModuleAvailableForHullRole(RoleName role, ShipModule mod)

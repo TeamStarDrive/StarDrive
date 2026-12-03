@@ -406,9 +406,7 @@ namespace Ship_Game
                 if (ship.Carrier.HasFighterBays)       carriersHere   = true;
                 if (ship.Carrier.HasTroopBays)         troopShipsHere = true;
 
-                if (ship.DesignRole < RoleName.carrier || ship.ShipData.ShipCategory == ShipCategory.Civilian 
-                                                       || ship.AI.State == AIState.Colonize 
-                                                       || ship.IsHangarShip)
+                if (!ship.CanExplore)
                 {
                     allCombat = false;
                 }

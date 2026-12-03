@@ -97,6 +97,39 @@ public class LocalizationMergeTests
     }
 
     [TestMethod]
+    public void SkipsValuesLeftEmpty()
+    {
+        const string missing = "NewGame:\n Id: 1\n ENG: \"New Game\"\n PTB: \"\"\n" +
+                               "LoadGame:\n PTB: \"\" # ENG: \"Load Game\"\n" +
+                               "Single:\n PTB: ''\nBare:\n PTB:\nSpaces:\n PTB: \"  \"\n";
+        string result = LocalizationTool.MergeLangIntoYaml(Yaml, missing, "PTB", out int merged, out int skipped);
+
+        Assert.AreEqual(0, merged);
+        Assert.AreEqual(0, skipped);
+        Assert.AreEqual(Yaml, result, "an empty translation must not be merged");
+    }
+
+    [TestMethod]
+    public void MergesATranslationWithACommentAfterIt()
+    {
+        const string missing = "NewGame:\n PTB: \"Novo Jogo\" # ENG: \"New Game\"\n";
+        string result = LocalizationTool.MergeLangIntoYaml(Yaml, missing, "PTB", out int merged, out _);
+
+        Assert.AreEqual(1, merged);
+        Assert.IsTrue(result.Contains(" ENG: \"New Game\"\n PTB: \"Novo Jogo\" # ENG: \"New Game\"\nLoadGame:"), $"Got:\n{result}");
+    }
+
+    [TestMethod]
+    public void EntryLeftEmptyTakesALaterTranslation()
+    {
+        string once = LocalizationTool.MergeLangIntoYaml(Yaml, "NewGame:\n PTB: \"\"\n", "PTB", out _, out _);
+        string twice = LocalizationTool.MergeLangIntoYaml(once, "NewGame:\n PTB: \"Novo Jogo\"\n", "PTB", out int merged, out _);
+
+        Assert.AreEqual(1, merged);
+        Assert.IsTrue(twice.Contains(" ENG: \"New Game\"\n PTB: \"Novo Jogo\"\nLoadGame:"), $"Got:\n{twice}");
+    }
+
+    [TestMethod]
     public void OnlyMergesTargetLanguage()
     {
         // missing file carries multiple languages; only the requested one is applied

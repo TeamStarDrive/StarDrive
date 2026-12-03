@@ -72,6 +72,7 @@
     <Compile Include="AITests\Ships\RouteToShipTests.cs" />
     <Compile Include="AITests\Ships\SupportHoldsBackTests.cs" />
     <Compile Include="AITests\Ships\BoardingShuttleTargetTests.cs" />
+    <Compile Include="AITests\Ships\AutomaticBoardingTests.cs" />
     <Compile Include="AITests\Ships\MeteorTargetTests.cs" />
     <Compile Include="AITests\Ships\ChaseLimitTests.cs" />
     <Compile Include="AITests\Ships\CombatJumpTests.cs" />
@@ -97,6 +98,7 @@
     <Compile Include="Data\DiplomacyDialogContentTests.cs" />
     <Compile Include="Data\RaceOrderTests.cs" />
     <Compile Include="Data\LocalizationMergeTests.cs" />
+    <Compile Include="Data\ReplaceKeywordsTests.cs" />
     <Compile Include="Data\VersionFormatTests.cs" />
     <Compile Include="Data\TestMeshImportExport.cs" />
     <Compile Include="Data\MeshExporterStaticPathTests.cs" />
@@ -360,6 +362,7 @@
     <Compile Include="Universe\BoxSelectionTests.cs" />
     <Compile Include="Universe\ShipSelectionTests.cs" />
     <Compile Include="Universe\FleetHotKeyTests.cs" />
+    <Compile Include="Universe\ExploreButtonTests.cs" />
     <Compile Include="Universe\CameraProjectionTests.cs" />
     <Compile Include="Universe\CommonVisualization.cs" />
     <Compile Include="Universe\GenericQtreeTests.cs" />
@@ -384,10 +387,12 @@
     <Compile Include="Serialization\BinarySerializerTests.cs" />
     <Compile Include="UI\AutoUpdateCheckerTests.cs" />
     <Compile Include="UI\AvailableModsTests.cs" />
+    <Compile Include="UI\CodexKeyTests.cs" />
     <Compile Include="UI\ExoticSystemsSalvageRowsTests.cs" />
     <Compile Include="UI\ImportantEventsScreenTests.cs" />
     <Compile Include="UI\MockGameScreen.cs" />
     <Compile Include="UI\MockInputProvider.cs" />
+    <Compile Include="UI\ShipyardModuleListTests.cs" />
     <Compile Include="UI\TestScrollList.cs" />
     <Compile Include="UI\TestTooltipSuppression.cs" />
     <Compile Include="UI\TestUIElement.cs" />

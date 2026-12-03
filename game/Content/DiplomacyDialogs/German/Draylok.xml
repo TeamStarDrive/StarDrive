@@ -26,9 +26,9 @@
     </DialogLine>
     <DialogLine>
       <DialogType>Warning Ships then Colonized</DialogType>
-      <Friendly>SING, wir haben euch verwarnt, als ihr in unser Gebiet eingedrungen seid – und ihr reagiert, indem ihr den Verstoß durch Gründung einer Kolonie im TARSYS-System noch verschlimmert? Was für ein Wahnsinn ist dies?</Friendly>
-      <Neutral>SING, wir haben euch verwarnt, als ihr in unser Gebiet eingedrungen seid – und ihr reagiert, indem ihr den Verstoß durch Gründung einer Kolonie im TARSYS-System noch verschlimmert? Was für ein Wahnsinn ist dies?</Neutral>
-      <Hostile>Törichte Geschöpfe! Wir haben euch verwarnt, als ihr in unser Gebiet eingedrungen seid – und ihr reagiert, indem ihr den Verstoß durch Gründung einer Kolonie im TARSYS-System noch verschlimmert? Wollt ihr denn unbedingt Krieg? </Hostile>
+      <Friendly>SING, wir haben euch verwarnt, als ihr in unser Gebiet eingedrungen seid - und ihr reagiert, indem ihr den Verstoß durch Gründung einer Kolonie im TARSYS-System noch verschlimmert? Was für ein Wahnsinn ist dies?</Friendly>
+      <Neutral>SING, wir haben euch verwarnt, als ihr in unser Gebiet eingedrungen seid - und ihr reagiert, indem ihr den Verstoß durch Gründung einer Kolonie im TARSYS-System noch verschlimmert? Was für ein Wahnsinn ist dies?</Neutral>
+      <Hostile>Törichte Geschöpfe! Wir haben euch verwarnt, als ihr in unser Gebiet eingedrungen seid - und ihr reagiert, indem ihr den Verstoß durch Gründung einer Kolonie im TARSYS-System noch verschlimmert? Wollt ihr denn unbedingt Krieg? </Hostile>
     </DialogLine>
     <DialogLine>
       <DialogType>Warning Colonized then Ships</DialogType>
@@ -170,7 +170,7 @@
     </DialogLine>
     <DialogLine>
       <DialogType>Xeno Demand Tech</DialogType>
-      <Default>Wir verlangen ein Geschenk. Gebt uns TECH_DEMAND – als Pfand unserer fortgesetzten Freundschaft. </Default>
+      <Default>Wir verlangen ein Geschenk. Gebt uns TECH_DEMAND - als Pfand unserer fortgesetzten Freundschaft. </Default>
     </DialogLine>
     <DialogLine>
       <DialogType>Xeno Demand Tech Accepted</DialogType>
@@ -309,7 +309,7 @@
   </DialogLine>
   <DialogLine>
     <DialogType>Opinion_JustMetUs</DialogType>
-    <Default>Freund oder Feind – ist es das, was du fragen willst? Nun, genau wissen wir das noch nicht, nicht wahr, SING. Lasst uns hoffen, dass unsere Schwerter in der Scheide bleiben und unsere Begegnungen gewinnträchtig ausfallen. </Default>
+    <Default>Freund oder Feind - ist es das, was du fragen willst? Nun, genau wissen wir das noch nicht, nicht wahr, SING. Lasst uns hoffen, dass unsere Schwerter in der Scheide bleiben und unsere Begegnungen gewinnträchtig ausfallen. </Default>
   </DialogLine>
   <DialogLine>
     <DialogType>Opinion_NoProblems</DialogType>

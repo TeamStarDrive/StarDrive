@@ -287,6 +287,30 @@ public sealed partial class ShipDesign : IShipDesign
         return new(primary, secondary);
     }
 
+    // every role but civilian ships, orbitals and single-troop transports
+    public static bool IsMilitaryOrScoutShipRole(RoleName role)
+    {
+        switch (role)
+        {
+            case RoleName.disabled:
+            case RoleName.shipyard:
+            case RoleName.ssp:
+            case RoleName.platform:
+            case RoleName.station:
+            case RoleName.construction:
+            case RoleName.colony:
+            case RoleName.supply:
+            case RoleName.freighter:
+            case RoleName.troop:
+                return false;
+            default:
+                return true;
+        }
+    }
+
+    public static bool IsSmallCraftRole(RoleName role)
+        => role is RoleName.fighter or RoleName.scout or RoleName.gunboat or RoleName.drone;
+
     public static RoleType ShipRoleToRoleType(RoleName role)
     {
         switch (role)

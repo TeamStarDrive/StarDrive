@@ -859,7 +859,7 @@ namespace Ship_Game.Ships
                 Orders.Add(ob2);
             }
 
-            if (s.ShipData.Role >= RoleName.fighter && s.Mothership == null && s.AI.State != AIState.Colonize && s.ShipData.ShipCategory != ShipCategory.Civilian)
+            if (s.CanExplore)
             {
                 var exp = new OrdersButton(s, OrderType.Explore, GameText.OrdersThisShipToExplore)
                 {
