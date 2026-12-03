@@ -718,7 +718,7 @@ namespace Ship_Game.Ships
         public bool CanBeScrapped  => !IsHangarShip && !IsHomeDefense && LandShip is not { Trades: false } && !IsSalvagePlatform && !WorksForSalvage && !DeliversRefund;
         public bool DeliversRefund => IsSupplyShuttle && AI != null && AI.OrderQueue.TryPeekFirst(out ShipAI.ShipGoal order) && order.Plan == ShipAI.Plan.DeliverRefund; // a builder carrying a refund takes no orders
         public bool CombatDisabled => EMPDisabled || Dying || !Active || !HasCommand;
-        public bool CanExplore     => ShipDesign.IsMilitaryShipRole(ShipData.Role) && !IsHangarShip && AI.State != AIState.Colonize && ShipData.ShipCategory != ShipCategory.Civilian;
+        public bool CanExplore     => ShipDesign.IsMilitaryOrScoutShipRole(ShipData.Role) && !IsHangarShip && AI.State != AIState.Colonize && ShipData.ShipCategory != ShipCategory.Civilian;
 
         public bool SupplyShipCanSupply => Carrier.HasSupplyBays && !Dismantling
             && OrdnanceStatusWithIncoming(OrdAddedPerSecond * 60) > Status.Critical

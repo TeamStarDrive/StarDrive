@@ -90,7 +90,7 @@ namespace Ship_Game
             Consolas18  = LoadFont(c, "consolas18");
             Tahoma10    = LoadFont(c, "Tahoma10");
             Tahoma11    = LoadFont(c, "Tahoma11",    fontName: (slavic ? "Tahoma10" : "Tahoma11"));
-            TahomaBold9 = LoadFont(c, "TahomaBold9", fontName: (slavic ? "Tahoma10" : "TahomaBold9"));
+            TahomaBold9 = LoadFont(c, "TahomaBold9", fontName: (notEnglish ? "Tahoma10" : "TahomaBold9"));
             Visitor10   = LoadFont(c, "Visitor10",   fontName: (slavic ? "Arial10" : "Visitor10"), 1f);
 
             Verdana14Bold = LoadFont(c, "Verdana14Bold");

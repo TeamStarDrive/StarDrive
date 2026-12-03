@@ -288,7 +288,7 @@ public sealed partial class ShipDesign : IShipDesign
     }
 
     // every role but civilian ships, orbitals and single-troop transports
-    public static bool IsMilitaryShipRole(RoleName role)
+    public static bool IsMilitaryOrScoutShipRole(RoleName role)
     {
         switch (role)
         {

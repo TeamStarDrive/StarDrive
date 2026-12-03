@@ -26,14 +26,15 @@ namespace Ship_Game.AI.CombatTactics
 
             if (!Owner.Carrier.HasActiveTroopBays || Owner.Carrier.NumTroopsInShipAndInSpace <= 0)
                 return;
-            if (!Owner.Loyalty.IsFaction && Target != null && !BoardsOnItsOwn(Target.ShipData.Role))
+            Ship target = Target;
+            if (!Owner.Loyalty.IsFaction && target != null && !BoardsOnItsOwn(target.ShipData.Role))
                 return;
 
             float totalTroopStrengthToCommit = Owner.Carrier.MaxTroopStrengthInShipToCommit + Owner.Carrier.MaxTroopStrengthInSpaceToCommit;
             if (totalTroopStrengthToCommit <= 0)
                 return;
 
-            if (!AssaultTargetShip(Target) && !Owner.TroopsAreBoardingShip)
+            if (!AssaultTargetShip(target) && !Owner.TroopsAreBoardingShip)
             {
                 if (Owner.Loyalty.WeArePirates && totalTroopStrengthToCommit <= 0)
                     Owner.AI.OrderPirateFleeHome();
@@ -41,7 +42,7 @@ namespace Ship_Game.AI.CombatTactics
         }
 
         static bool BoardsOnItsOwn(RoleName targetRole)
-            => ShipDesign.IsMilitaryShipRole(targetRole) && !ShipDesign.IsSmallCraftRole(targetRole);
+            => ShipDesign.IsMilitaryOrScoutShipRole(targetRole) && !ShipDesign.IsSmallCraftRole(targetRole);
 
         bool AssaultTargetShip(Ship targetShip)
         {

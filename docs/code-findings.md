@@ -1427,6 +1427,32 @@ Item 38 comes from the review of the AI's shipyard rank, 2026-11-23. Logged by d
     the cancel could not run then anyway. A colony that wants one less while its new shipyard's
     constructor is in flight scraps a standing shipyard as the new one deploys.
 
+Items 39 to 41 come from the review of fixes_73, 2026-12-03. Logged by decision 2735 and Gilad's
+note on the items that review left alone.
+
+39. **The Q wheel offers Scrap to almost no ship.** `UniverseScreen.LoadPieMenuShipNodes`
+    (`UniverseScreen.Menus.cs` ~62) adds Scrap only when `ShipData.Role < RoleName.construction`,
+    which after the platform and station branch (Scuttle) leaves the disabled, shipyard and ssp roles.
+    The game's shipyards are station designs and take Scuttle, so in practice only subspace
+    projectors get Scrap. The original game's rule was `Role > construction` returns, so construction
+    ships had it too; the 2023 pie menu rework (`9d6b38a24`) turned `<=` into `<` and dropped them.
+    The Codex's controls overview (100045) says the wheel offers scrap for one of your ships.
+
+40. **A salvage ship at work keeps its order buttons on the panel for several ships.** Since
+    fixes_73 a salvage ship (role support) gets Explore like other support ships. The one-ship panel
+    drops its order buttons while the ship works (`ShipInfoUIElement.SetOrders`, ~768), and the Ship
+    List hides its Explore and Scrap (`ShipListScreenItem.cs` ~164 and ~171). The panel for several
+    ships still shows them, and `OrdersButton.HandleInput` (`OrdersButton.cs` ~152) skips the working
+    ship for every toggle, Explore included: a click reaches the other selected ships and leaves it
+    as it was, with no sign why.
+
+41. **Diplomacy text can have its keywords replaced twice.** `ParseTextDiplomacy` runs
+    `Localizer.ReplaceKeywords` over a dialog line. `GetDialogueFromAttitude` (`DiplomacyScreen.cs`
+    ~605) runs it over `GetDialogue`'s result, which at war comes from `GetDialogueByName`, which
+    already ran it (~670); the same for a special inquiry option (~770). A value that is itself a
+    keyword, such as a race named PLURAL, is replaced again. The space-splitting code before
+    fixes_73 did the same.
+
 ## Larger items with their own notes
 
 **~~`GetBestPorts` lets a crippled Colony-type port through~~** — resolved 2026-09-28. The filter
