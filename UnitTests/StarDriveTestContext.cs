@@ -59,11 +59,7 @@ namespace UnitTests
             GlobalStats.SetActiveModNoSave(null);
             GlobalStats.VanillaDefaults.EnableSalvageOps = true; // the tests run with salvage ops on, whatever vanilla ships
 
-            // Same user-config leak hazard: the AUTO / AUTOFAST builds set
-            // RestrictAIPlayerInteraction=true and persist it to the user config.
-            // Tests assume normal AI<->Player hostility, so force it off here (the
-            // testhost ignores app.config, so this can't be relied on from there).
-            GlobalStats.RestrictAIPlayerInteraction = false;
+            GlobalStats.RestrictAIPlayerInteraction = false; // the tests run with the AI free to fight the player, whatever the user config says
 
             Log.Initialize(enableSentry: false, showHeader: false);
             Log.VerboseLogging = true;

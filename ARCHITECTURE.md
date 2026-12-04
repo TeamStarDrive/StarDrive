@@ -121,9 +121,11 @@ BlackBoxPlus/
 |---|---|---|
 | `Debug` | `DEBUG;TRACE` | Console subsystem, so the log console shows |
 | `Release` | (optimized) | Warnings are errors (`StarDrive`, `SDGraphics`, `SDUtils`, `SDUnitTests`). This is what CI builds |
-| `Debug - Auto` / `Release - Auto` | `AUTO` | The AI plays for the player (`GlobalStats.RestrictAIPlayerInteraction` returns true) at normal speed |
+| `Debug - Auto` / `Release - Auto` | `AUTO` | The AI leaves the player alone (`GlobalStats.RestrictAIPlayerInteraction` returns true), at the speed the player sets |
 | `Debug - Auto Fast` / `Release - Auto Fast` | `AUTOFAST` | As `AUTO`, and the sim speed ramps up automatically (`GlobalStats.AutoRampGameSpeed`) |
 | `Deploy` | (optimized) | After build, runs `Deploy/MakeInstaller.py --major --type=nsis` (target `MakeMajorInstaller`) |
+
+In the other configurations, `RestrictAIPlayerInteraction` set to `true` in `%APPDATA%/StarDrive/StarDrive.user.config` works as `AUTOFAST` does: the AI leaves the player alone and the sim speed ramps up.
 
 C++ projects map every solution configuration to their own `Debug|x64` or `Release|x64`.
 
