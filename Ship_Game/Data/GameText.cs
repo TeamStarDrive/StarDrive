@@ -6422,6 +6422,10 @@ namespace Ship_Game
         GroupAssaultShuttlesTip = 7296,
         /// <summary>Moving at Full Speed</summary>
         MovingAtFullSpeed = 7297,
+        /// <summary>Allow Boarding - when lit, this ship's assault shuttles may board the enemy ship it is fighting. When not lit, they never board.</summary>
+        AllowBoardingTip = 7298,
+        /// <summary>Left Click - Allows the assault shuttles of the selected ships to board the enemy ships they fight Right Click - Forbids them to board</summary>
+        GroupAllowBoardingTip = 7299,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

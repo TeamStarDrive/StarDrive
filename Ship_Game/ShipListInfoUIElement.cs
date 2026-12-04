@@ -22,6 +22,7 @@ namespace Ship_Game
         public ShipStanceButtons OrdersButtons;
         readonly Array<TippedItem> ToolTipItems = new Array<TippedItem>();
         public Array<OrdersButton> Orders = new Array<OrdersButton>();
+        int OrderColumns;
 
         Array<Ship> ShipList = new Array<Ship>();
         internal IReadOnlyList<Ship> ShownShips => ShipList;
@@ -101,7 +102,7 @@ namespace Ship_Game
                 return;  //fbedard
 
             float transitionOffset = 0f.SmoothStep(1f, TransitionPosition);
-            int columns = Orders.Count / 2 + Orders.Count % 2;
+            int columns = OrderColumns;
             if (AllShipsMine)
             {
                 SlidingElement.Draw(ScreenManager, (int)(columns * 55 * (1f - TransitionPosition)) + (SlidingElement.Open ? 20 - columns : 0));
@@ -373,7 +374,6 @@ namespace Ship_Game
             ShipList = new(shipList); // always copy!
             SelectedShipsSL.Reset();
             AllShipsMine        = true;
-            bool allResupply    = true;
             bool allFreighters  = true;
             bool allCombat      = true;
             bool carriersHere   = false;
@@ -400,7 +400,6 @@ namespace Ship_Game
                     entry = new SelectedShipListItem(this, OnSelectedShipsListButtonClicked);
                 }
 
-                if (ship.AI.State != AIState.Resupply) allResupply    = false;
                 if (ship.Loyalty != Player)            AllShipsMine   = false;
                 if (!ship.IsFreighter)                 allFreighters  = false;
                 if (ship.Carrier.HasFighterBays)       carriersHere   = true;
@@ -419,7 +418,6 @@ namespace Ship_Game
             OrdersButton resupply = new(ShipList, OrderType.OrderResupply, GameText.OrdersSelectedShipOrShips)
             {
                 SimpleToggle = true,
-                Active = allResupply
             };
             Orders.Add(resupply);
 
@@ -428,25 +426,8 @@ namespace Ship_Game
                 OrdersButton explore = new(ShipList, OrderType.Explore, GameText.OrdersThisShipToExplore)
                 {
                     SimpleToggle = true,
-                    Active = false
                 };
                 Orders.Add(explore);
-            }
-
-            if (carriersHere)
-            {
-                OrdersButton launchFighters = new(ShipList, OrderType.FighterToggle, GameText.WhenActiveAllAvailableFighters)
-                {
-                    SimpleToggle = true,
-                    Active = false
-                };
-                Orders.Add(launchFighters);
-                OrdersButton waitForFighters = new(ShipList, OrderType.FighterRecall, GameText.ClickToToggleWhetherThis)
-                {
-                    SimpleToggle = true,
-                    Active = true
-                };
-                Orders.Add(waitForFighters);
             }
 
             if (troopShipsHere)
@@ -454,26 +435,38 @@ namespace Ship_Game
                 OrdersButton launchTroops = new(ShipList, OrderType.TroopToggle, GameText.GroupAssaultShuttlesTip)
                 {
                     SimpleToggle = true,
-                    Active = true
                 };
                 Orders.Add(launchTroops);
+
+                OrdersButton allowBoarding = new(ShipList, OrderType.AllowBoarding, GameText.GroupAllowBoardingTip)
+                {
+                    SimpleToggle = true
+                };
+                Orders.Add(allowBoarding);
 
                 OrdersButton sendTroops = new(ShipList, OrderType.SendTroops, GameText.SendTroopsToThisShip)
                 {
                     SimpleToggle = true,
-                    Active = true
                 };
                 Orders.Add(sendTroops);
+            }
 
-                if (!carriersHere)
+            if (carriersHere)
+            {
+                OrdersButton launchFighters = new(ShipList, OrderType.FighterToggle, GameText.WhenActiveAllAvailableFighters)
                 {
-                    OrdersButton waitForTroops = new(ShipList, OrderType.FighterRecall, GameText.ClickToToggleWhetherThis)
-                    {
-                        SimpleToggle = true,
-                        Active = true
-                    };
-                    Orders.Add(waitForTroops);
-                }
+                    SimpleToggle = true,
+                };
+                Orders.Add(launchFighters);
+            }
+
+            if (carriersHere || troopShipsHere)
+            {
+                OrdersButton waitForCraft = new(ShipList, OrderType.FighterRecall, GameText.ClickToToggleWhetherThis)
+                {
+                    SimpleToggle = true,
+                };
+                Orders.Add(waitForCraft);
             }
 
             if (allFreighters)
@@ -505,7 +498,6 @@ namespace Ship_Game
                 OrdersButton patrol = new(ShipList, OrderType.Patrol, GameText.OrderFleetPatrol)
                 {
                     SimpleToggle = true,
-                    Active = false
                 };
                 Orders.Add(patrol);
             }
@@ -514,24 +506,10 @@ namespace Ship_Game
             OrdersButton scrap = new(ShipList, OrderType.Scrap, GameText.OrderShipBackToThe)
             {
                 SimpleToggle = true,
-                Active = false
             };
             Orders.Add(scrap);
 
-            int ex = 0;
-            int y = 0;
-            for (int i = 0; i < Orders.Count; i++)
-            {
-                OrdersButton ob = Orders[i];
-                if (i % 2 == 0 && i > 0)
-                {
-                    ex++;
-                    y = 0;
-                }
-                ob.ClickRect.X = ElementRect.X + ElementRect.Width + 2 + 52 * ex;
-                ob.ClickRect.Y = SlidingElement.Housing.Y + 15 + y * 52;
-                y++;
-            }
+            OrderColumns = OrdersButton.LayOut(Orders, ElementRect.X + ElementRect.Width + 2, SlidingElement.Housing.Y + 15);
         }
     }
 }

@@ -142,6 +142,8 @@ namespace Ship_Game.AI
             if (Owner.Weapons.Count == 0 || Owner.ShipData.Role == RoleName.troop)
             {
                 OrderInterceptShip(toAttack);
+                if (Owner.Loyalty.isPlayer)
+                    HasPriorityTarget = true; // the player's pick, as for an armed ship
                 return;
             }
 
@@ -597,7 +599,7 @@ namespace Ship_Game.AI
 
         public void OrderQueueSpecificTarget(Ship toAttack)
         {
-            if (TargetQueue.Count == 0 && Target != null && Target.Active && Target != toAttack)
+            if (TargetQueue.Count == 0 && HasPriorityTarget && Target != null && Target.Active && Target != toAttack) // the ship's own pick is no order to keep first
             {
                 OrderAttackSpecificTarget(Target);
                 TargetQueue.Add(Target);

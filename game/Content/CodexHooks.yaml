@@ -208,6 +208,8 @@ PathfinderTip: overview_map_overlays
 # Warfare
 IndicatesAShipsExperienceLevel2: warfare_ship_experience
 ThisShowsTheHangarStatus: warfare_fighter_bays
+AllowBoardingTip: warfare_capturing_ships
+GroupAllowBoardingTip: warfare_capturing_ships
 OpensAMenuAllowingYou: refit_and_scrap_refitting
 OrdersTheShipToReturn: refit_and_scrap_scrapping
 DismantleOrbitalTip: refit_and_scrap_dismantling

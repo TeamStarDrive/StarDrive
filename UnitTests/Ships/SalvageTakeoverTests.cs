@@ -139,12 +139,12 @@ public class SalvageTakeoverTests : SalvageOrderTest
         return carrier;
     }
 
-    // true when the carrier sends its shuttles to board the target
+    // true when the carrier sends its shuttles to board the target, which no player ordered
     static bool Assaults(Ship carrier, Ship target)
     {
         object tactics = typeof(CarrierBays).GetField("TroopTactics", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(carrier.Carrier);
         MethodInfo assault = typeof(AssaultShipCombat).GetMethod("AssaultTargetShip", BindingFlags.Instance | BindingFlags.NonPublic);
-        return (bool)assault.Invoke(tactics, new object[] { target });
+        return (bool)assault.Invoke(tactics, new object[] { target, false });
     }
 
     [TestMethod]
