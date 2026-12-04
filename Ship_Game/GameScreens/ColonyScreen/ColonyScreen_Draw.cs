@@ -107,6 +107,10 @@ namespace Ship_Game
         static Rectangle PlayerBuiltRect(PlanetGridSquare pgs)
             => new(pgs.ClickRect.X + pgs.ClickRect.Width / 2 - 10, pgs.ClickRect.Y, 20, 20);
 
+        // a building's icon, which is also where a right-click scraps it
+        static Rectangle BuildingIconRect(PlanetGridSquare pgs)
+            => new(pgs.ClickRect.X + pgs.ClickRect.Width / 2 - 32, pgs.ClickRect.Y + pgs.ClickRect.Height / 2 - 32, 64, 64);
+
         void DrawTileIcons(SpriteBatch batch, PlanetGridSquare pgs)
         {
             if (pgs.Biosphere)
@@ -462,17 +466,13 @@ namespace Ship_Game
                 batch.DrawRectangle(pgs.ClickRect, new Color(211, 211, 211, 70).Premultiplied(), 2f);
                 if (pgs.Building != null)
                 {
-                    var buildingIcon = new Rectangle(pgs.ClickRect.X + pgs.ClickRect.Width / 2 - 32,
-                        pgs.ClickRect.Y + pgs.ClickRect.Height / 2 - 32, 64, 64);
                     batch.Draw(ResourceManager.Texture("Buildings/icon_" + pgs.Building.Icon + "_64x64"),
-                        buildingIcon, Color.White);
+                        BuildingIconRect(pgs), Color.White);
                 }
                 else if (pgs.QItem != null)
                 {
-                    Rectangle destinationRectangle2 = new Rectangle(pgs.ClickRect.X + pgs.ClickRect.Width / 2 - 32,
-                        pgs.ClickRect.Y + pgs.ClickRect.Height / 2 - 32, 64, 64);
                     batch.Draw(ResourceManager.Texture("Buildings/icon_" + pgs.QItem.Building.Icon + "_64x64"),
-                        destinationRectangle2, new Color(255, 255, 255, 128).Premultiplied());
+                        BuildingIconRect(pgs), new Color(255, 255, 255, 128).Premultiplied());
                 }
 
                 if (pgs.Biosphere && P.Owner != null)
@@ -620,8 +620,7 @@ namespace Ship_Game
             if (pgs.Building == null)
                 return;
 
-            var bRect = new Rectangle(pgs.ClickRect.X + pgs.ClickRect.Width / 2 - 32, pgs.ClickRect.Y + pgs.ClickRect.Height / 2 - 32, 64, 64);
-            batch.Draw(ResourceManager.Texture("Ground_UI/GC_Square Selection"), bRect, Color.White);
+            batch.Draw(ResourceManager.Texture("Ground_UI/GC_Square Selection"), BuildingIconRect(pgs), Color.White);
             batch.DrawString(Font20, pgs.Building.TranslatedName, bCursor, color);
             bCursor.Y += Font20.LineSpacing + 5;
             string buildingDescription = MultiLineFormat(pgs.Building.DescriptionText);

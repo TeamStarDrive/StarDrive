@@ -292,7 +292,7 @@ namespace Ship_Game
 
         void OnColonyListItemDoubleClicked(ColoniesListItem item)
         {
-            Universe.SnapViewColony(item.P, combatView: false);
+            Universe.SnapViewColony(item.P, combatView: false, stayOnPlanet: true);
             ExitScreen();
         }
 

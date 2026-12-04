@@ -364,6 +364,7 @@
     <Compile Include="Universe\FleetHotKeyTests.cs" />
     <Compile Include="Universe\ExploreButtonTests.cs" />
     <Compile Include="Universe\TroopOrderButtonsTests.cs" />
+    <Compile Include="UI\PlanetViewTests.cs" />
     <Compile Include="Universe\CameraProjectionTests.cs" />
     <Compile Include="Universe\CommonVisualization.cs" />
     <Compile Include="Universe\GenericQtreeTests.cs" />

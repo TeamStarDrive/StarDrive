@@ -6426,6 +6426,8 @@ namespace Ship_Game
         AllowBoardingTip = 7298,
         /// <summary>Left Click - Allows the assault shuttles of the selected ships to board the enemy ships they fight Right Click - Forbids them to board</summary>
         GroupAllowBoardingTip = 7299,
+        /// <summary>Do you wish to scrap {0}? Half of the building's construction cost goes to this colony's production storage, as far as it has room.</summary>
+        ScrapBuildingConfirm = 7300,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>
