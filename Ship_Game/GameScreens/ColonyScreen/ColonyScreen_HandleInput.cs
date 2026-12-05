@@ -157,11 +157,16 @@ namespace Ship_Game
                 if (under is { Biosphere: true } && new Rectangle(under.ClickRect.X, under.ClickRect.Y, 20, 20).HitTest(cursor)
                     && (Input.RightMouseClick || Input.LeftMouseClick))
                 {
-                    BioToScrap     = under;
-                    string message = Localizer.Token(GameText.DoYouWishToScrap);
-                    var messageBox = new MessageBoxScreen(P.Universe.Screen, message);
-                    messageBox.Accepted = ScrapBioAccepted;
-                    ScreenManager.AddScreen(messageBox);
+                    if (!RefusedInGroundCombat())
+                    {
+                        BioToScrap = under;
+                        OwnerWhenScrapOffered = P.Owner;
+                        string message = Localizer.Token(GameText.DoYouWishToScrap);
+                        var messageBox = new MessageBoxScreen(P.Universe.Screen, message);
+                        messageBox.Accepted = ScrapBioAccepted;
+                        ScreenManager.AddScreen(messageBox);
+                    }
+
                     ClickedTroop = true;
                     return true;
                 }
@@ -194,11 +199,21 @@ namespace Ship_Game
             return null;
         }
 
+        // nothing is scrapped while troops fight on the planet
+        bool RefusedInGroundCombat()
+        {
+            if (!P.RecentCombat)
+                return false;
+            GameAudio.NegativeClick();
+            return true;
+        }
+
         bool OfferScrap(Building b)
         {
-            if (b.Scrappable)
+            if (!RefusedInGroundCombat() && b.Scrappable)
             {
                 ToScrap = b;
+                OwnerWhenScrapOffered = P.Owner;
                 string message = string.Format(Localizer.Token(GameText.ScrapBuildingConfirm), b.TranslatedName.Text);
                 var messageBox = new MessageBoxScreen(P.Universe.Screen, message);
                 messageBox.Accepted = ScrapAccepted;

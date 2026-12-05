@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDGraphics.Input;
 using SDUtils;
 using Ship_Game;
+using Ship_Game.AI;
 using Ship_Game.Ships;
 using UnitTests.UI;
 using Rectangle = SDGraphics.Rectangle;
@@ -12,7 +13,7 @@ namespace UnitTests.Universe;
 
 /// <summary>
 /// A carrier's troop orders: Troops launches its assault shuttles and a right-click recalls them, Allow Boarding allows
-/// or forbids boarding, and the two sit with Send Troops on the top row of the order panel, after the column of Resupply
+/// or forbids boarding and, turned off, turns back the shuttles on their way, and the two sit with Send Troops on the top row of the order panel, after the column of Resupply
 /// and Explore, on the panel of one ship as on that of several. The buttons after them fill the row below first.
 /// </summary>
 [TestClass]
@@ -109,6 +110,49 @@ public class TroopOrderButtonsTests : StarDriveTest
         Assert.IsTrue(carrier.Carrier.AllowBoardShip, "a second click allows it again");
         Click(allowBoarding, right: true);
         Assert.IsFalse(carrier.Carrier.AllowBoardShip, "a right-click forbids it");
+    }
+
+    // the carrier's shuttles, launched with Troops and sent to board an enemy ship
+    Ship[] ShuttlesSentToBoard(Ship carrier)
+    {
+        for (int i = 0; i < 6; ++i)
+            ResourceManager.CreateTroop("Wyvern", Player).LandOnShip(carrier);
+        carrier.Carrier.TroopsOut = true;
+        Ship enemy = SpawnShip(Frigate, Enemy, carrier.Position + new Vector2(0f, 3000f));
+        Ship[] shuttles = carrier.Carrier.AllTroopBays.Select(b => b.HangarShip).Where(s => s != null).ToArray();
+        foreach (Ship shuttle in shuttles)
+            shuttle.AI.OrderTroopToBoardShip(enemy);
+        Assert.IsTrue(shuttles.Length > 0 && shuttles.All(OnTheirWayToBoard), "setup: the shuttles are on their way to board");
+        return shuttles;
+    }
+
+    static bool OnTheirWayToBoard(Ship shuttle) => shuttle.AI.FindGoal(ShipAI.Plan.BoardShip, out _);
+
+    [TestMethod]
+    public void ForbiddingBoardingTurnsBackTheShuttlesOnTheirWay()
+    {
+        Ship first = SpawnCarrier(0f), second = SpawnCarrier(5000f);
+        Ship[] firstShuttles = ShuttlesSentToBoard(first), secondShuttles = ShuttlesSentToBoard(second);
+        Ship sentAway = firstShuttles[0];
+        sentAway.AI.ClearOrders();
+        sentAway.AI.OrderMoveTo(first.Position + new Vector2(-3000f, 0f), new Vector2(0f, -1f));
+        Ship[] boarding = firstShuttles.Skip(1).ToArray();
+        Assert.IsTrue(boarding.Length > 0 && sentAway.AI.State == AIState.MoveTo, "setup: one shuttle is sent elsewhere, the others to board");
+
+        Click(Find(SeveralShipsOrders(first, second), GameText.GroupAllowBoardingTip), right: false);
+        Universe.InvokePendingSimThreadActions();
+        Assert.IsTrue(boarding.All(OnTheirWayToBoard) && secondShuttles.All(OnTheirWayToBoard), "allowing boarding turns back no shuttle");
+
+        Click(Find(OneShipOrders(first), GameText.AllowBoardingTip), right: false);
+        Assert.IsTrue(boarding.All(OnTheirWayToBoard), "the shuttles turn back on the sim thread, not in the click");
+        Universe.InvokePendingSimThreadActions();
+        Assert.IsTrue(boarding.All(s => !OnTheirWayToBoard(s) && s.AI.EscortTarget == first), "a click forbidding boarding turns them back to escort their carrier, Troops being on");
+        Assert.AreEqual(AIState.MoveTo, sentAway.AI.State, "a shuttle sent elsewhere keeps its order");
+        Assert.IsTrue(secondShuttles.All(OnTheirWayToBoard), "and only that carrier's shuttles turn back");
+
+        Click(Find(SeveralShipsOrders(first, second), GameText.GroupAllowBoardingTip), right: true);
+        Universe.InvokePendingSimThreadActions();
+        Assert.IsFalse(secondShuttles.Any(OnTheirWayToBoard), "so does a right-click on the panel of several ships");
     }
 
     [TestMethod]

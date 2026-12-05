@@ -417,6 +417,32 @@ namespace Ship_Game.Ships
             }
         }
 
+        // turned off, it turns back the shuttles on their way to board, once, on the next sim step
+        public void SetAllowBoarding(bool allow)
+        {
+            bool turnedOff = AllowBoardShip && !allow;
+            AllowBoardShip = allow;
+            if (turnedOff)
+                Owner?.Universe.Screen?.RunOnSimThread(TurnBackBoardingParties);
+        }
+
+        void TurnBackBoardingParties()
+        {
+            if (Owner is not { Active: true })
+                return;
+
+            foreach (ShipModule hangar in AllTroopBays)
+            {
+                if (hangar.TryGetHangarShipActive(out Ship shuttle) && shuttle.AI.FindGoal(ShipAI.Plan.BoardShip, out _))
+                {
+                    if (TroopsOut)
+                        shuttle.DoEscort(Owner);
+                    else
+                        shuttle.AI.OrderReturnToHangar();
+                }
+            }
+        }
+
         public void RecoverSupplyShuttles()
         {
             foreach (ShipModule hangar in AllSupplyBays)

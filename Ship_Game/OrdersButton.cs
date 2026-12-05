@@ -157,7 +157,7 @@ namespace Ship_Game
                         case OrderType.AllowInterTrade:    ship.AllowInterEmpireTrade    = !input.RightMouseClick; break;
                         case OrderType.FighterToggle:      ship.Carrier.FightersOut      = !input.RightMouseClick; break;
                         case OrderType.TroopToggle:        ship.Carrier.TroopsOut        = !input.RightMouseClick; break;
-                        case OrderType.AllowBoarding:      if (ship.Carrier.HasTroopBays) ship.Carrier.AllowBoardShip = !input.RightMouseClick; break;
+                        case OrderType.AllowBoarding:      if (ship.Carrier.HasTroopBays) ship.Carrier.SetAllowBoarding(!input.RightMouseClick); break;
                         case OrderType.Explore:            ship.AI.OrderExplore();                                 break;
                         case OrderType.OrderResupply:      ship.Supply.ResupplyFromButton();                       break;
                         case OrderType.Scrap:              ship.AI.OrderScrapShip();                               break;

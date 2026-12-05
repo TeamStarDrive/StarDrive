@@ -54,6 +54,7 @@ namespace Ship_Game
         object DetailInfo;
         Building ToScrap;
         PlanetGridSquare BioToScrap;
+        Empire OwnerWhenScrapOffered;
         PlanetGridSquare ToUnprotect;
 
         public bool ClickedTroop;
@@ -602,22 +603,37 @@ namespace Ship_Game
             return (1 + fertilityOnBuild*Player.PlayerPreferredEnvModifier).LowerBound(0);
         }
 
+        // a scrap goes ahead only on a colony that kept its owner since the offer and has no ground combat
+        bool ScrapStands(Empire ownerWhenOffered) => ownerWhenOffered != null && P.Owner == ownerWhenOffered && !P.RecentCombat;
+
         void ScrapAccepted()
         {
-            if (ToScrap != null)
+            if (ToScrap is { } building)
             {
-                P.ScrapBuilding(ToScrap);
-                P.RefreshBuildingsWeCanBuildHere();
+                Empire owner = OwnerWhenScrapOffered;
+                P.Universe.Screen.RunOnSimThread(() =>
+                {
+                    if (!ScrapStands(owner))
+                        return;
+                    P.ScrapBuilding(building);
+                    P.RefreshBuildingsWeCanBuildHere();
+                });
                 ToScrap = null;
             }
         }
 
         void ScrapBioAccepted()
         {
-            if (BioToScrap != null)
+            if (BioToScrap is { } tile)
             {
-                P.DestroyBioSpheres(BioToScrap, !BioToScrap.Building?.CanBuildAnywhere == true);
-                P.RefreshBuildingsWeCanBuildHere();
+                Empire owner = OwnerWhenScrapOffered;
+                P.Universe.Screen.RunOnSimThread(() =>
+                {
+                    if (!ScrapStands(owner) || !tile.Biosphere)
+                        return; // only biospheres still on the tile are scrapped
+                    P.DestroyBioSpheres(tile, !tile.Building?.CanBuildAnywhere == true);
+                    P.RefreshBuildingsWeCanBuildHere();
+                });
                 BioToScrap = null;
             }
         }

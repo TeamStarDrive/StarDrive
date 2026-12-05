@@ -835,7 +835,7 @@ namespace Ship_Game.Ships
 
                 var allowBoarding = new OrdersButton(s, OrderType.AllowBoarding, GameText.AllowBoardingTip)
                 {
-                    ValueToModify = new(() => s.Carrier.AllowBoardShip, x => s.Carrier.AllowBoardShip = x)
+                    ValueToModify = new(() => s.Carrier.AllowBoardShip, x => s.Carrier.SetAllowBoarding(x))
                 };
                 Orders.Add(allowBoarding);
 

@@ -12,10 +12,12 @@ namespace UnitTests.UI;
 /// <summary>
 /// The colony screen: a right-click anywhere on a building's icon offers to scrap it and does not close the screen.
 /// The tile under the cursor goes first, its building's icon and then its biosphere corner, and an icon reaching in
-/// from the next tile counts where neither does. A confirmed scrap pays half the building's cost, and nothing for a
-/// building that fell before it was confirmed. A planet view moved on to another colony with the arrow keys or
-/// buttons, or opened from the colonies list, closes on the colony it shows; one opened from the map goes back to
-/// where the camera was.
+/// from the next tile counts where neither does. A confirmed scrap runs on the sim thread and pays half the building's
+/// cost, and nothing for a building that fell before it was confirmed; biospheres terraformed away before the
+/// confirmation stay gone. Nothing is scrapped during ground combat, or on a colony that changed hands after the offer.
+/// A planet view moved on to another colony with the arrow keys or buttons, or opened from the
+/// colonies list, closes on the colony it shows, even when a ship was followed; one opened from the map goes back to
+/// where the camera was, or to the followed ship.
 /// </summary>
 [TestClass]
 public class PlanetViewTests : StarDriveTest
@@ -23,8 +25,11 @@ public class PlanetViewTests : StarDriveTest
     const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
     readonly Planet First, Second;
 
+    const string Frigate = "TEST_Spearhead mk1-a";
+
     public PlanetViewTests()
     {
+        LoadStarterShips(Frigate);
         CreateUniverseAndPlayerEmpire();
         Universe.EmpireUI ??= new EmpireUIOverlay(Player, null, Universe);
         Universe.pInfoUI ??= new PlanetInfoUIElement(new Rectangle(0, 0, 407, 242), Universe.ScreenManager, Universe);
@@ -134,10 +139,12 @@ public class PlanetViewTests : StarDriveTest
         Assert.IsTrue(First.TilesList.IndexOf(right) > First.TilesList.IndexOf(left), "setup: the right-hand icon is drawn on top of the left-hand one");
         var screen = new ColonyScreen(Universe, First, Universe.EmpireUI);
         var overlap = new Vector2(IconRect(right).X + 1, IconRect(right).Y + 32);
-        if (!left.ClickRect.HitTest(overlap) || !IconRect(left).HitTest(overlap))
+        var rightStrip = new Vector2(right.ClickRect.X + 3, IconRect(right).Y + 32);
+        if (!left.ClickRect.HitTest(overlap) || !IconRect(left).HitTest(overlap) || !IconRect(left).HitTest(rightStrip))
             Assert.Inconclusive("the tiles are as wide as the icon at this screen size");
 
         AssertEqual(left.Building, OfferedForScrap(screen, overlap), "on the left-hand tile its own building is offered, as its details show");
+        AssertEqual(right.Building, OfferedForScrap(screen, rightStrip), "on the right-hand tile its own building, though the left-hand icon reaches over it");
     }
 
     [TestMethod]
@@ -167,6 +174,7 @@ public class PlanetViewTests : StarDriveTest
         First.ProdHere = 0f;
 
         typeof(ColonyScreen).GetMethod("ScrapAccepted", Private).Invoke(screen, null);
+        Universe.InvokePendingSimThreadActions();
         AssertEqual(0f, First.ProdHere, "the building fell before the scrap was confirmed, so nothing is paid for it");
     }
 
@@ -182,11 +190,100 @@ public class PlanetViewTests : StarDriveTest
         AssertLessThan(half, First.Storage.Max, "setup: the colony has room for it");
 
         typeof(ColonyScreen).GetMethod("ScrapAccepted", Private).Invoke(screen, null);
+        Assert.AreSame(building, tile.Building, "the scrap waits for the sim thread");
+        Universe.InvokePendingSimThreadActions();
         AssertEqual(half, First.ProdHere, "half the building's cost goes to the colony's production storage");
         Assert.IsNull(tile.Building, "and the building is gone");
     }
 
+    [TestMethod]
+    public void ConfirmedBiospheresScrapLeavesTheTileUninhabitable()
+    {
+        PlanetGridSquare tile = TileWithBiospheres();
+        var screen = new ColonyScreen(Universe, First, Universe.EmpireUI);
+        RightClickAt(screen, BiosphereCorner(tile));
+        Assert.AreSame(tile, typeof(ColonyScreen).GetField("BioToScrap", Private).GetValue(screen), "setup: the biospheres are offered for scrap");
+
+        typeof(ColonyScreen).GetMethod("ScrapBioAccepted", Private).Invoke(screen, null);
+        Assert.IsTrue(tile.Biosphere, "the scrap waits for the sim thread");
+        Universe.InvokePendingSimThreadActions();
+        Assert.IsFalse(tile.Biosphere || tile.Habitable, "the biospheres are gone and the tile is uninhabitable again");
+    }
+
+    [TestMethod]
+    public void BiospheresTerraformedAwayBeforeTheScrapIsConfirmedLeaveTheTileHabitable()
+    {
+        PlanetGridSquare tile = TileWithBiospheres();
+        var screen = new ColonyScreen(Universe, First, Universe.EmpireUI);
+        RightClickAt(screen, BiosphereCorner(tile));
+        Assert.AreSame(tile, typeof(ColonyScreen).GetField("BioToScrap", Private).GetValue(screen), "setup: the biospheres are offered for scrap");
+        First.MakeTileHabitable(tile);
+
+        typeof(ColonyScreen).GetMethod("ScrapBioAccepted", Private).Invoke(screen, null);
+        Universe.InvokePendingSimThreadActions();
+        Assert.IsTrue(tile.Habitable, "terraforming replaced the biospheres before the scrap was confirmed, so the tile stays habitable");
+    }
+
     static Vector2 BuildingCenter(PlanetGridSquare tile) => new(tile.ClickRect.X + tile.ClickRect.Width / 2, tile.ClickRect.Y + tile.ClickRect.Height / 2);
+
+    // an enemy troop fighting on the first colony, on a tile of its own
+    void StartGroundCombat()
+    {
+        Universe.NotificationManager ??= new NotificationManager(Universe.ScreenManager, Universe);
+        PlanetGridSquare free = First.TilesList.First(t => t.Habitable && t.NoBuildingOnTile && !t.TroopsAreOnTile && !t.Biosphere);
+        Assert.IsTrue(ResourceManager.CreateTroop("Wyvern", Enemy).TryLandTroop(First, free), "setup: an enemy troop lands");
+        First.SetInGroundCombat(Enemy);
+        Assert.IsTrue(First.RecentCombat, "setup: the colony is in ground combat");
+    }
+
+    PlanetGridSquare TileWithBiospheres()
+    {
+        PlanetGridSquare tile = First.TilesList.First(t => t.Habitable && t.NoBuildingOnTile && !t.TroopsAreOnTile && !t.Biosphere);
+        tile.Biosphere = true;
+        return tile;
+    }
+
+    static Vector2 BiosphereCorner(PlanetGridSquare tile) => new(tile.ClickRect.X + 4, tile.ClickRect.Y + 4);
+
+    [TestMethod]
+    public void NothingIsOfferedForScrapDuringGroundCombat()
+    {
+        PlanetGridSquare tile = TileWithBuilding();
+        PlanetGridSquare biospheres = TileWithBiospheres();
+        StartGroundCombat();
+        var screen = new ColonyScreen(Universe, First, Universe.EmpireUI);
+
+        Assert.IsNull(OfferedForScrap(screen, BuildingCenter(tile)), "no building is offered for scrap while troops fight on the planet");
+        RightClickAt(screen, BiosphereCorner(biospheres));
+        Assert.IsTrue(screen.ClickedTroop, "the right-click on the biospheres is taken too, so the screen stays open");
+        Assert.IsNull(typeof(ColonyScreen).GetField("BioToScrap", Private).GetValue(screen), "nor are the biospheres");
+    }
+
+    [TestMethod]
+    [DataRow("captured")]
+    [DataRow("wiped out")]
+    [DataRow("fought over")]
+    public void AScrapOfferedBeforeTheColonyWasLostOrFoughtOverLeavesItsBuildings(string colony)
+    {
+        PlanetGridSquare tile = TileWithBuilding();
+        Building building = tile.Building;
+        PlanetGridSquare biospheres = TileWithBiospheres();
+        var screen = new ColonyScreen(Universe, First, Universe.EmpireUI);
+        AssertEqual(building, OfferedForScrap(screen, BuildingCenter(tile)), "setup: the building is offered for scrap");
+        RightClickAt(screen, BiosphereCorner(biospheres));
+        Assert.AreSame(biospheres, typeof(ColonyScreen).GetField("BioToScrap", Private).GetValue(screen), "setup: so are the biospheres");
+
+        if (colony == "fought over") StartGroundCombat();
+        else First.SetOwner(colony == "captured" ? Enemy : null);
+        First.ProdHere = 0f;
+        typeof(ColonyScreen).GetMethod("ScrapAccepted", Private).Invoke(screen, null);
+        typeof(ColonyScreen).GetMethod("ScrapBioAccepted", Private).Invoke(screen, null);
+        Universe.InvokePendingSimThreadActions();
+
+        Assert.AreSame(building, tile.Building, $"the colony was {colony} after the scrap was offered, so its building stands");
+        AssertEqual(0f, First.ProdHere, "and nothing is paid for it");
+        Assert.IsTrue(biospheres.Biosphere, "its biospheres stand too");
+    }
 
     void OpenFromMap(Planet planet)
     {
@@ -237,5 +334,35 @@ public class PlanetViewTests : StarDriveTest
 
         Close();
         AssertCameraOver(Second, "closing the view leaves the camera over that colony");
+    }
+
+    void FollowAShip()
+    {
+        var ship = SpawnShip(Frigate, Player, new Vector2(50_000f));
+        Universe.ShipInfoUIElement ??= new(new Rectangle(0, 0, 407, 242), Universe.ScreenManager, Universe);
+        Universe.ViewToShip(ship);
+        Assert.IsTrue(Universe.ViewingShip, "setup: the camera follows a ship");
+    }
+
+    [TestMethod]
+    public void AViewMovedOnToTheNextColonyClosesOnItEvenWhenAShipWasFollowed()
+    {
+        FollowAShip();
+        OpenFromMap(First);
+        PressKey(Keys.Right, () => Universe.workersPanel.HandleInput(Universe.Input));
+        Assert.AreSame(Second, Universe.workersPanel.P, "setup: the right arrow moved the view on to the next colony");
+
+        Close();
+        AssertCameraOver(Second, "closing the view leaves the camera over the colony it showed");
+        Assert.IsFalse(Universe.ViewingShip, "rather than following the ship again");
+    }
+
+    [TestMethod]
+    public void AViewOpenedFromTheMapWhileAShipWasFollowedFollowsItAgain()
+    {
+        FollowAShip();
+        OpenFromMap(First);
+        Close();
+        Assert.IsTrue(Universe.ViewingShip, "closing the view follows the ship again");
     }
 }

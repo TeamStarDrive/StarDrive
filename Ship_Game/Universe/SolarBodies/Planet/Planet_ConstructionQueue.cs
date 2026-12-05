@@ -306,10 +306,10 @@ public partial class Planet
         UpdateTileCounts();
     }
 
-    // half the cost back, only for a building the planet still had
+    // half the cost back, only for a building the planet still has
     public void ScrapBuilding(Building b)
     {
-        if (RemoveBuildingFromPlanet(b, refund:true))
+        if (BuildingList.ContainsRef(b) && RemoveBuildingFromPlanet(b, refund:true))
             ProdHere += b.ActualCost(Owner) / 2f;
     }
 

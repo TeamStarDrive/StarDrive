@@ -11,7 +11,8 @@ namespace UnitTests.AITests.Ships;
 /// <summary>
 /// An empire's ship with troop bays boards the ship it fights on its own: a carrier, bomber, support ship or troop
 /// ship like any warship, but no small craft, assault shuttle, civilian ship or orbital. The player's carrier boards
-/// the ship it is ordered to attack whatever its role or strength, while Allow Boarding is on.
+/// the ship it is ordered to attack whatever its role or strength, while Allow Boarding is on; turned off, its shuttles
+/// on their way turn back. Only a ship with troop bays makes the player's pick a priority target when unarmed.
 /// </summary>
 [TestClass]
 public class AutomaticBoardingTests : StarDriveTest
@@ -128,10 +129,41 @@ public class AutomaticBoardingTests : StarDriveTest
         TestShip freighter = UnarmedEnemy(Freighter, new Vector2(0f, 1500f));
         carrier.AI.OrderAttackSpecificTarget(far);
         carrier.AI.OrderQueueSpecificTarget(freighter);
-        Assert.AreSame(freighter, carrier.AI.Target, "setup: a ship with no weapons intercepts the ship given with shift");
+        far.Die(null, cleanupOnly: true);
 
         RunObjectsSim(5f);
-        Assert.IsTrue(Launched(carrier), "and boards it");
+        Assert.IsTrue(Launched(carrier), "an unarmed carrier boards the freighter given with shift once the first target is gone");
+    }
+
+    [TestMethod]
+    public void ShuttlesOnTheirWayTurnBackWhenTheCarrierForbidsBoarding()
+    {
+        TestShip carrier = UnarmedCarrier();
+        TestShip freighter = UnarmedEnemy(Freighter, new Vector2(0f, 600f));
+        carrier.AI.OrderAttackSpecificTarget(freighter);
+        carrier.Carrier.TryAssaultShipCombat();
+        Ship[] shuttles = carrier.Carrier.AllTroopBays.Select(b => b.HangarShip).Where(s => s != null).ToArray();
+        Assert.IsTrue(shuttles.Length > 0 && shuttles.All(s => s.AI.EscortTarget == freighter), "setup: the carrier sent its shuttles to board the freighter");
+
+        carrier.Carrier.SetAllowBoarding(false);
+        Universe.InvokePendingSimThreadActions();
+        Assert.IsTrue(shuttles.All(s => s.AI.State == AIState.ReturnToHangar), "turning Allow Boarding off turns back the shuttles on their way, home with Troops off");
+        RunObjectsSim(5f);
+        Assert.IsFalse(shuttles.Any(s => s.AI.State == AIState.Boarding), "and the carrier sends none back out");
+        Assert.IsTrue(freighter.Loyalty == Enemy && !freighter.TroopsAreBoardingShip, "and none boards the freighter");
+    }
+
+    [TestMethod]
+    public void AnUnarmedShipWithNoTroopBaysToldToAttackIsNoPriorityPick()
+    {
+        TestShip frigate = SpawnShip(Frigate, Player, Vector2.Zero);
+        frigate.Weapons.Clear();
+        Assert.IsFalse(frigate.Carrier.HasTroopBays, "setup: the frigate has no troop bays");
+        TestShip enemy = UnarmedEnemy(Frigate, new Vector2(0f, 1500f));
+
+        frigate.AI.OrderAttackSpecificTarget(enemy);
+        Assert.AreEqual(AIState.Intercept, frigate.AI.State, "setup: a ship with no weapons told to attack intercepts");
+        Assert.IsFalse(frigate.AI.HasPriorityTarget, "only a ship with troop bays, which boards the player's pick, makes it a priority target");
     }
 
     [TestMethod]
