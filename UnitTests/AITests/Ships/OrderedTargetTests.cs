@@ -11,7 +11,7 @@ namespace UnitTests.AITests.Ships;
 /// <summary>
 /// A ship told to attack takes the next queued target when its target falls, in the order they were queued, passing
 /// over one it may not attack, and with none left picks its own, nearest first, as a target nobody gave it. A ship's
-/// list of enemies runs nearest first.
+/// list of enemies runs nearest first. A ship queued while the ship fights its own pick comes first.
 /// </summary>
 [TestClass]
 public class OrderedTargetTests : StarDriveTest
@@ -149,6 +149,22 @@ public class OrderedTargetTests : StarDriveTest
 
         Assert.AreSame(second, Us.AI.Target, "an enemy ship taking off is still the next target");
         Assert.IsTrue(Us.AI.HasPriorityTarget, "as one it was given");
+    }
+
+    [TestMethod]
+    public void AShipQueuedWhileTheShipFightsItsOwnPickComesFirst()
+    {
+        TestShip ownPick = EnemyAt(new Vector2(1500, 0));
+        TestShip queued = EnemyAt(new Vector2(0, 3000));
+        Scanned();
+        Us.AI.Target = ownPick;
+        Assert.IsFalse(Us.AI.HasPriorityTarget, "setup: the ship fights a target it picked itself");
+
+        Us.AI.OrderQueueSpecificTarget(queued);
+
+        Assert.AreSame(queued, Us.AI.Target, "a ship queued with shift and a right-click is attacked first");
+        Assert.IsTrue(Us.AI.HasPriorityTarget, "as a target it was given");
+        Assert.IsFalse(Us.AI.TargetQueue.ContainsRef(ownPick), "and the ship's own pick is not made one");
     }
 
     [TestMethod]

@@ -18,12 +18,10 @@ namespace Ship_Game
         private readonly Ship Ship;
         private bool Hovering;
         public Ref<bool> ValueToModify;
-        public Ref<bool> RightClickValueToModify;
         public Rectangle ClickRect;
         public bool SimpleToggle;
         public LocalizedText Tooltip;
         public Array<Ship> ShipList = new Array<Ship>();
-        public bool Active;
         readonly Fleet Fleet;
 
         public OrdersButton(Ship ship, OrderType ot, LocalizedText tooltip)
@@ -56,8 +54,6 @@ namespace Ship_Game
             {
                 if (hovering)
                     batch.Draw(ResourceManager.Texture("SelectionBox/button_action_hover"), rect, Color.White);
-                else if (RightClickValueToModify != null && !RightClickValueToModify.Value)
-                    batch.Draw(ResourceManager.Texture("SelectionBox/button_action_disabled"), rect, Color.LightPink);
                 else if (!ValueToModify.Value)
                     batch.Draw(ResourceManager.Texture("SelectionBox/button_action_disabled"), rect, Color.White);
                 else
@@ -73,6 +69,7 @@ namespace Ship_Game
                 case OrderType.TradeProduction:    DrawButton(batch, rect, ResourceManager.Texture("NewUI/icon_production"));         break;
                 case OrderType.TransportColonists: DrawButton(batch, rect, ResourceManager.Texture("UI/icon_passtran"));              break;
                 case OrderType.TroopToggle:        DrawButton(batch, rect, ResourceManager.Texture("UI/icon_troop"));                 break;
+                case OrderType.AllowBoarding:      DrawButton(batch, rect, ResourceManager.Texture("OrderButtons/UI_AllowBoarding")); break;
                 case OrderType.Explore:            DrawButton(batch, rect, ResourceManager.Texture("UI/icon_explore"));               break;
                 case OrderType.OrderResupply:      DrawButton(batch, rect, ResourceManager.Texture("Modules/Ordnance"));              break;
                 case OrderType.Scrap:              DrawButton(batch, rect, ResourceManager.Texture("UI/icon_planetslist"));           break;
@@ -160,6 +157,7 @@ namespace Ship_Game
                         case OrderType.AllowInterTrade:    ship.AllowInterEmpireTrade    = !input.RightMouseClick; break;
                         case OrderType.FighterToggle:      ship.Carrier.FightersOut      = !input.RightMouseClick; break;
                         case OrderType.TroopToggle:        ship.Carrier.TroopsOut        = !input.RightMouseClick; break;
+                        case OrderType.AllowBoarding:      if (ship.Carrier.HasTroopBays) ship.Carrier.SetAllowBoarding(!input.RightMouseClick); break;
                         case OrderType.Explore:            ship.AI.OrderExplore();                                 break;
                         case OrderType.OrderResupply:      ship.Supply.ResupplyFromButton();                       break;
                         case OrderType.Scrap:              ship.AI.OrderScrapShip();                               break;
@@ -180,14 +178,54 @@ namespace Ship_Game
             if (input.RightMouseClick)
             {
                 GameAudio.AcceptClick();
-                if (RightClickValueToModify != null)
-                    RightClickValueToModify.Value = !RightClickValueToModify.Value;
-                else if (ValueToModify.Value)
+                if (ValueToModify.Value)
                     ValueToModify.Value = !ValueToModify.Value; // this button has single functionality, so right click disables it as well
 
                 return true;
             }
             return Hovering;
+        }
+
+        static bool OnTroopRow(OrderType type) => type is OrderType.TroopToggle or OrderType.AllowBoarding or OrderType.SendTroops;
+
+        // two buttons to a column from the left; Troops, Allow Boarding and Send Troops take the top of the next columns, and the buttons after them fill the row below first
+        public static int LayOut(Array<OrdersButton> orders, int left, int top)
+        {
+            int column = 0, row = 0, columns = 0;
+            int troopRowStart = -1, onTroopRow = 0, underTroopRow = 0;
+            for (int i = 0; i < orders.Count; i++)
+            {
+                OrdersButton ob = orders[i];
+                int x, y;
+                if (OnTroopRow(ob.OrderType))
+                {
+                    if (troopRowStart < 0)
+                        troopRowStart = row == 0 ? column : column + 1;
+                    x = troopRowStart + onTroopRow++;
+                    y = 0;
+                    column = x + 1;
+                    row = 0;
+                }
+                else if (underTroopRow < onTroopRow)
+                {
+                    x = troopRowStart + underTroopRow++;
+                    y = 1;
+                }
+                else
+                {
+                    x = column;
+                    y = row;
+                    if (++row == 2)
+                    {
+                        column++;
+                        row = 0;
+                    }
+                }
+                ob.ClickRect.X = left + 52 * x;
+                ob.ClickRect.Y = top + 52 * y;
+                columns = Math.Max(columns, x + 1);
+            }
+            return columns;
         }
 
         void OnPatrolClicked(InputState input)

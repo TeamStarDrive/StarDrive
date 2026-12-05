@@ -124,7 +124,7 @@ namespace Ship_Game.Ships
         static readonly int[] TabSliceX = { 0, 230, 470 }, TabSliceW = { 16, StrengthTabWidth - 16 - 27, 27 };
         const int FrameBorder = 10, FrameBody = 110, DrawerTopEnd = 493;
 
-        int OrderColumns => Orders.Count / 2 + Orders.Count % 2;
+        int OrderColumns;
 
         int DrawerOut(int columns) => (int)(columns * 55 * (1f - TransitionPosition)) + (SlidingElement.Open ? 20 - columns : 0);
 
@@ -759,6 +759,7 @@ namespace Ship_Game.Ships
         void SetOrders(Ship s)
         {
             Orders.Clear();
+            OrderColumns = 0;
             OrdersButtons.ResetButtons(s);
             LastStanceSeen = s.AI?.CombatState ?? LastStanceSeen;
             OrdersWhileWorking = s.WorksForSalvage;
@@ -775,6 +776,15 @@ namespace Ship_Game.Ships
                     ValueToModify = new(() => s.DoingResupply, x => s.DoingResupply = x)
                 };
                 Orders.Add(resupply);
+            }
+
+            if (s.CanExplore)
+            {
+                var exp = new OrdersButton(s, OrderType.Explore, GameText.OrdersThisShipToExplore)
+                {
+                    ValueToModify = new(() => s.DoingExplore, x => s.DoingExplore = x)
+                };
+                Orders.Add(exp);
             }
 
             if (s.IsFreighter)
@@ -815,22 +825,25 @@ namespace Ship_Game.Ships
             }
             if (s.Carrier.HasTroopBays)
             {
-                var ob = new OrdersButton(s, OrderType.SendTroops, GameText.SendTroopsToThisShip)
-                {
-                    ValueToModify = new(() => s.Carrier.SendTroopsToShip)
-                };
-                Orders.Add(ob);
-
-                var ob2 = new OrdersButton(s, OrderType.TroopToggle, GameText.TogglesWhetherThisShipsAssault)
+                var launch = new OrdersButton(s, OrderType.TroopToggle, GameText.TogglesWhetherThisShipsAssault)
                 {
                     ValueToModify = new(() => s.Carrier.TroopsOut, x => {
                         s.Carrier.TroopsOut = !s.Carrier.TroopsOut;
                     }),
-                    RightClickValueToModify = new(() => s.Carrier.AllowBoardShip, x => {
-                        s.Carrier.AllowBoardShip = !s.Carrier.AllowBoardShip;
-                    }),
                 };
-                Orders.Add(ob2);
+                Orders.Add(launch);
+
+                var allowBoarding = new OrdersButton(s, OrderType.AllowBoarding, GameText.AllowBoardingTip)
+                {
+                    ValueToModify = new(() => s.Carrier.AllowBoardShip, x => s.Carrier.SetAllowBoarding(x))
+                };
+                Orders.Add(allowBoarding);
+
+                var sendTroops = new OrdersButton(s, OrderType.SendTroops, GameText.SendTroopsToThisShip)
+                {
+                    ValueToModify = new(() => s.Carrier.SendTroopsToShip)
+                };
+                Orders.Add(sendTroops);
             }
 
             if (s.Carrier.HasFighterBays)
@@ -859,14 +872,6 @@ namespace Ship_Game.Ships
                 Orders.Add(ob2);
             }
 
-            if (s.CanExplore)
-            {
-                var exp = new OrdersButton(s, OrderType.Explore, GameText.OrdersThisShipToExplore)
-                {
-                    ValueToModify = new(() => s.DoingExplore, x => s.DoingExplore = x)
-                };
-                Orders.Add(exp);
-            }
             if (s.CanBeScrapped)
             {
                 if (!s.IsConstructor && !s.IsSubspaceProjector && !s.Dismantling)
@@ -874,32 +879,17 @@ namespace Ship_Game.Ships
                     var rf = new OrdersButton(s, OrderType.Refit, GameText.OrderShipRefit)
                     {
                         ValueToModify = new(() => s.DoingRefit, x => s.DoingRefit = x),
-                        Active = false
                     };
                     Orders.Add(rf);
                 }
                 var sc = new OrdersButton(s, OrderType.Scrap, DismantleOrbital.DismantledInPlace(s) ? GameText.DismantleOrbitalTip : GameText.OrderShipBackToThe)
                 {
                     ValueToModify = new(() => s.DoingScrap, x => s.DoingScrap = x),
-                    Active = false
                 };
                 Orders.Add(sc);
             }
 
-            int ex = 0;
-            int y = 0;
-            for (int i = 0; i < Orders.Count; i++)
-            {
-                OrdersButton ob = Orders[i];
-                if (i % 2 == 0 && i > 0)
-                {
-                    ex++;
-                    y = 0;
-                }
-                ob.ClickRect.X = ElementRect.X + ElementRect.Width + 2 + 52 * ex;
-                ob.ClickRect.Y = SlidingElement.Housing.Y + 15 + y * 52;
-                y++;
-            }
+            OrderColumns = OrdersButton.LayOut(Orders, ElementRect.X + ElementRect.Width + 2, SlidingElement.Housing.Y + 15);
         }
     }
 }

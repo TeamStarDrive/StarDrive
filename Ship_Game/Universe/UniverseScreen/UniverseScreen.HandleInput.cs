@@ -184,18 +184,18 @@ namespace Ship_Game
             if (dismiss || !workersPanel.IsActive)
             {
                 AdjustCamTimer = 1f;
-                if (returnToShip)
+                if (StayOnViewedPlanet) // a view moved on to another colony, or opened from the colonies list, closes on it even when a ship was followed
+                {
+                    Planet viewed = workersPanel.P;
+                    CamDestination = new(viewed.Position.X, viewed.Position.Y + 400f, HeightBeforePlanetView);
+                    SetSelectedPlanet(viewed);
+                }
+                else if (returnToShip)
                 {
                     ViewingShip = true;
                     returnToShip = false;
                     snappingToShip = true;
                     CamDestination.Z = transitionStartPosition.Z;
-                }
-                else if (StayOnViewedPlanet)
-                {
-                    Planet viewed = workersPanel.P;
-                    CamDestination = new(viewed.Position.X, viewed.Position.Y + 400f, HeightBeforePlanetView);
-                    SetSelectedPlanet(viewed);
                 }
                 else
                 {

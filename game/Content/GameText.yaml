@@ -1704,7 +1704,6 @@ SendTroopsToThisShip:
  Id: 217
  ENG: "Send Troops to this ship if it's troop number is less than the maximum or less than 25% if in combat. If you toggle this off, the ship will go to resupply when it has no troops left. A ship set to Kamikaze will not retreat to resupply, but will request troops if the button is on."
  RUS: "Отправляет войска на этот корабль, если его количество меньше максимального или меньше 25% в бою. Если вы выключите эту кнопку, корабль отправится на пополнение запасов, когда на нем не останется войск. Корабль, установленный как Камикадзе, не будет отступать для пополнения запасов, но запросит войска, если кнопка включена."
- SPA: "Activa o desactiva los escudos de la nave. Los escudos desactivados no consumen energía"
  UKR: "Надішліть війська на цей корабель, якщо його кількість менша за максимальну або менша за 25%, якщо в бою. Якщо вимкнути цю функцію, корабель піде на поповнення запасів, коли на ньому не залишиться військ. Корабель, налаштований на Камікадзе, не відступить для поповнення запасів, але запитає війська, якщо кнопку увімкнено."
  PTB: "Envie tropas para esta nave se o número de tropas dela estiver abaixo do máximo ou abaixo de 25% em combate. Se você desativar isto, a nave irá reabastecer quando não tiver mais tropas. Uma nave configurada como Kamikaze não recuará para reabastecer, mas solicitará tropas se o botão estiver ligado."
 WhenActiveAllAvailableFighters:
@@ -2043,10 +2042,10 @@ LaunchThisTroopIntoOrbit:
  GER: "Diese Truppeneinheit in den Orbit schießen"
 TogglesWhetherThisShipsAssault:
  Id: 266
- ENG: "Left Click - Toggles whether this ship's assault shuttles should be launched and escort the troop ship or recovered to hangars\nRight Click - Toggle allowing troops to board ships from this troop ship."
+ ENG: "Left Click - Toggles whether this ship's assault shuttles should be launched and escort the troop ship or recovered to hangars\nRight Click - Recovers them to their hangars"
  RUS: "Переключает, следует ли запускать штурмовые шаттлы этого корабля и сопровождать военный корабль или возвратиться в ангары"
- UKR: "Лівий клік - перемикає, чи повинні штурмові шатли цього корабля запускатися і супроводжувати військовий корабель або повертатися в ангари\nПравий клік - перемикач, що дозволяє військам брати на абордаж кораблі з цього десантного корабля."
- PTB: "Clique esquerdo - Alterna se os transportes de assalto desta nave devem ser lançados para escoltar a nave de tropas ou recolhidos aos hangares\nClique direito - Alterna a permissão para tropas embarcarem em naves a partir desta nave de tropas."
+ UKR: "Лівий клік - перемикає, чи повинні штурмові шатли цього корабля запускатися і супроводжувати військовий корабель або повертатися в ангари\nПравий клік - повертає їх в ангари"
+ PTB: "Clique esquerdo - Alterna se os transportes de assalto desta nave devem ser lançados para escoltar a nave de tropas ou recolhidos aos hangares\nClique direito - Recolhe-os aos hangares"
 Save:
  Id: 300
  ENG: "Save"
@@ -14027,11 +14026,11 @@ OrbitalAssets:
  PTB: "Ativos Orbitais"
 YouMayScrapThisBuilding:
  Id: 4070
- ENG: "You may scrap this building by right clicking on it"
- RUS: "Вы можете убрать это здание, щелкнув по нему правой кнопкой мыши"
- SPA: "Puedes demoler este edificio haciendo clic con el botón derecho sobre él"
- UKR: "Ви можете здати цю будівлю на металобрухт, натиснувши на неї правою кнопкою миші"
- PTB: "Você pode sucatear esta construção clicando nela com o botão direito"
+ ENG: "You may scrap this building by right clicking on it, except during ground combat"
+ RUS: "Вы можете убрать это здание, щелкнув по нему правой кнопкой мыши, кроме как во время наземного боя"
+ SPA: "Puedes demoler este edificio haciendo clic con el botón derecho sobre él, salvo durante un combate terrestre"
+ UKR: "Ви можете здати цю будівлю на металобрухт, натиснувши на неї правою кнопкою миші, крім як під час наземного бою"
+ PTB: "Você pode sucatear esta construção clicando nela com o botão direito, exceto durante um combate terrestre"
 IncreasedLifespans:
  Id: 4071
  ENG: "Increased Lifespans"
@@ -15277,10 +15276,10 @@ CouldNotPlaceThisOrbital:
  PTB: "Não foi possível posicionar este orbital porque o limite orbital foi atingido.\nCusto em créditos do orbital reembolsado"
 DoYouWishToScrap:
  Id: 4278
- ENG: "Do you wish to scrap the Biospheres on this tile? Cost is non refundable. If there is a building which needs a habitable tile, it will be scrapped and refunded as usual."
+ ENG: "Do you wish to scrap the Biospheres on this tile? Cost is non refundable. If there is a building which needs a habitable tile, it is scrapped too, with no refund."
  RUS: "Хотите разобрать Биосферы в этом квадрате?Если биосфера содержит постройку, то стоимость за здание и биосферу не возвращается.Уберите сначала посторойку, если она в биосфере. "
- UKR: "Бажаєте зішкребти біосфери на цій плитці? Вартість не повертається. Якщо є будівля, яка потребує придатної для життя плитки, вона буде утилізована і повернута у звичайному порядку."
- PTB: "Deseja sucatear as Bioesferas deste quadrante? O custo não é reembolsável. Se houver uma construção que precise de um quadrante habitável, ela será sucateada e reembolsada normalmente."
+ UKR: "Бажаєте зішкребти біосфери на цій плитці? Вартість не повертається. Якщо є будівля, яка потребує придатної для життя плитки, вона теж буде утилізована, без відшкодування."
+ PTB: "Deseja sucatear as Bioesferas deste quadrante? O custo não é reembolsável. Se houver uma construção que precise de um quadrante habitável, ela também será sucateada, sem reembolso."
 MeteorPart:
  Id: 4279
  ENG: "Meteor Part"
@@ -17112,8 +17111,8 @@ ThisTileCanBeTerraformedHarder:
  PTB: "Este quadrante pode ser terraformado como parte das operações de terraformação. Sua biosfera será removida assim que o quadrante se tornar habitável."
 BioshperesAreBuiltHere:
  Id: 4522
- ENG: "Biospheres are built here. Click if you wish to scrap these Biospheres."
- RUS: "Здесь построены биосферы. Нажмите, чтобы разобрать эти биосферы."
+ ENG: "Biospheres are built here. Click if you wish to scrap these Biospheres, except during ground combat."
+ RUS: "Здесь построены биосферы. Нажмите, чтобы разобрать эти биосферы, кроме как во время наземного боя."
 ThisTileCanBeTerraformed:
  Id: 4523
  ENG: "This tile can be terraformed as part of terraforming operations."
@@ -22034,6 +22033,27 @@ MovingAtFullSpeed:
  SPA: "Avanzando a toda velocidad"
  UKR: "Рух на повній швидкості"
  PTB: "Movendo em Velocidade Máxima"
+AllowBoardingTip:
+ Id: 7298
+ ENG: "Allow Boarding - when lit, this ship may send its assault shuttles to board the enemy ship it is fighting. When not lit, it sends none, and turning it off turns back the shuttles still on their way."
+ RUS: "Разрешить абордаж - когда кнопка горит, этот корабль может отправлять свои штурмовые шаттлы на абордаж вражеского корабля, с которым он сражается. Когда не горит, он их не отправляет, а выключение кнопки возвращает шаттлы, которые ещё в пути."
+ SPA: "Permitir abordaje - encendido, esta nave puede enviar sus lanzaderas de asalto a abordar la nave enemiga con la que combate. Apagado, no envía ninguna, y al apagarlo regresan las lanzaderas que aún van en camino."
+ UKR: "Дозволити абордаж - коли кнопка світиться, цей корабель може відправляти свої штурмові шатли на абордаж ворожого корабля, з яким він б'ється. Коли не світиться, він їх не відправляє, а вимкнення кнопки повертає шатли, які ще в дорозі."
+ PTB: "Permitir abordagem - quando aceso, esta nave pode enviar seus transportes de assalto para abordar a nave inimiga que ela enfrenta. Quando apagado, não envia nenhum, e apagá-lo faz voltar os transportes que ainda estão a caminho."
+GroupAllowBoardingTip:
+ Id: 7299
+ ENG: "Left Click - Lets the selected ships send their assault shuttles to board the enemy ships they fight\nRight Click - Stops them sending any and turns back the shuttles still on their way"
+ RUS: "Левый клик - разрешает выбранным кораблям отправлять штурмовые шаттлы на абордаж вражеских кораблей, с которыми они сражаются\nПравый клик - запрещает их отправлять и возвращает шаттлы, которые ещё в пути"
+ SPA: "Clic izquierdo - Permite a las naves seleccionadas enviar sus lanzaderas de asalto a abordar las naves enemigas con las que combaten\nClic derecho - Les impide enviarlas y hace regresar las lanzaderas que aún van en camino"
+ UKR: "Лівий клік - дозволяє вибраним кораблям відправляти штурмові шатли на абордаж ворожих кораблів, з якими вони б'ються\nПравий клік - забороняє їх відправляти й повертає шатли, які ще в дорозі"
+ PTB: "Clique esquerdo - Permite que as naves selecionadas enviem seus transportes de assalto para abordar as naves inimigas que enfrentam\nClique direito - Impede que os enviem e faz voltar os transportes que ainda estão a caminho"
+ScrapBuildingConfirm:
+ Id: 7300
+ ENG: "Do you wish to scrap {0}? Half of the building's construction cost goes to this colony's production storage, as far as it has room. A military building also returns half its credit cost."
+ RUS: "Хотите убрать здание «{0}»? Половина стоимости его постройки поступит в хранилище производства колонии, насколько хватит места. Военная постройка также возвращает половину своей стоимости в кредитах."
+ SPA: "¿Deseas demoler {0}? La mitad del coste de construcción del edificio va al almacenamiento de producción de esta colonia, hasta donde quepa. Un edificio militar también devuelve la mitad de su coste en créditos."
+ UKR: "Бажаєте розібрати будівлю «{0}»? Половина вартості її будівництва надійде до сховища виробництва колонії, наскільки вистачить місця. Військова будівля також повертає половину своєї вартості в кредитах."
+ PTB: "Deseja sucatear {0}? Metade do custo de construção vai para o armazenamento de produção desta colônia, até onde houver espaço. Um edifício militar também devolve metade do seu custo em créditos."
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"
@@ -25267,7 +25287,7 @@ CodexWarfareCapturingShipsShort:
  ENG: "Boarding actions and boarding defense"
 CodexWarfareCapturingShipsText:
  Id: 100114
- ENG: "<color=Caption>Ordering a boarding</color>Troops board an enemy ship from assault shuttles or by transporter; only pirates can board a salvage platform. Select a troop transport, or a ship with troop bays and troops aboard, and right-click the enemy ship. A transporter beams troops onto the nearest hostile ship whose shields are down.\n\n<color=Caption>Shuttles</color>A shuttle flies up to the target and lands on its hull, on the side it came from, out of reach while it lands like any landing ship; its troop goes aboard at touchdown. A carrier's shuttle then takes off and flies home, and a troop transport is spent. If the target is destroyed, or is itself taking off or landing, before touchdown, the shuttle takes off again with its troop. Troops never board a ship of an empire yours has a non-aggression pact, peace or an alliance with; when a pact or peace is signed, shuttles on their way turn back, and troops already aboard leave in their own shuttles.\n\n<color=Caption>Boarding on its own</color>The Troops button on a carrier's order panel launches all its shuttles, and a right-click on it allows or forbids boarding on the carrier's own initiative. A carrier boards a ship of its own accord when the target is close, is not a fighter, scout, drone, assault shuttle, single-troop transport, freighter, colony ship, construction ship, supply ship, subspace projector or orbital, and the carrier can send enough troops against the target's boarding defense. A player's carrier also needs Allow Board, and with a priority target it boards whatever the defense.\n\n<color=Caption>Boarding defense</color>A ship's boarding defense has two parts: mechanical defense from its command modules (cockpit 10, bridge 30, combat information center 50), and the Strength of the troops it carries. Mechanical defense worn down by boarders or by crew-killing weapons repairs itself out of combat, a little every second.\n\n<color=Caption>Troops aboard</color>Barracks modules give a ship troop capacity and come with their troops when the ship is built. Send Troops on the order panel refills empty capacity, from idle troop ships first and then from the nearest colony; the troop ships land on the ship to bring their troops aboard.\n\n<color=Caption>The fight</color>Once boarders are aboard, one round is fought per turn. If the defending troops' average level is higher than the boarders', the defenders strike first; otherwise the boarders do.\n<li>The defenders' strike: each point of mechanical defense may hit, less often against veteran boarders and far less often while the ship is EMP-disabled, and each defending troop strikes by its Strength and its boarding strength. Hits wound the boarders one at a time.</li>\n<li>The boarders' strike: each boarding troop strikes by its Strength and its boarding strength. Hits go to the mechanical defense first, then to the defending troops.</li>\n\n<color=Caption>Capture</color>The ship is captured when no defending troop and no mechanical defense is left while boarders remain. It changes sides with everything aboard (a salvage platform's load is lost), its orders are cleared, and the boarders that do not fit its troop capacity leave, a garrison of one staying on a ship without barracks.\n\n<color=Caption>Crew-killing weapons</color>A beam with a troop damage chance can wound a troop aboard the target with each hit. Once no troop is left, it can chip the mechanical defense instead, far less often."
+ ENG: "<color=Caption>Ordering a boarding</color>Troops board an enemy ship from assault shuttles or by transporter; only pirates can board a salvage platform. Select a troop transport, or a ship with troop bays, troops aboard and Allow Boarding lit, and right-click the enemy ship. A ship with troop bays boards the ship you order it to attack once it is close, whatever the target's role, strength or boarding defense. A transporter beams troops onto the nearest hostile ship whose shields are down.\n\n<color=Caption>Shuttles</color>A shuttle flies up to the target and lands on its hull, on the side it came from, out of reach while it lands like any landing ship; its troop goes aboard at touchdown. A carrier's shuttle then takes off and flies home, and a troop transport is spent. If the target is destroyed, or is itself taking off or landing, before touchdown, the shuttle takes off again with its troop. Troops never board a ship of an empire yours has a non-aggression pact, peace or an alliance with; when a pact or peace is signed, shuttles on their way turn back, and troops already aboard leave in their own shuttles.\n\n<color=Caption>Boarding on its own</color>The Troops button on a carrier's order panel launches all its shuttles, and the Allow Boarding button beside it, a red fist, lets the carrier send its shuttles to board or stops it sending any; turned off, it turns back the shuttles still on their way. A shuttle already landing still boards, and one you order to board while the button is off still goes. A carrier boards a ship of its own accord when the target is close, has a strength above 0, is not a fighter, scout, gunboat, drone, assault shuttle, single-troop transport, freighter, colony ship, construction ship, supply ship, subspace projector or orbital, and the carrier can send enough troops against the target's boarding defense.\n\n<color=Caption>Boarding defense</color>A ship's boarding defense has two parts: mechanical defense from its command modules (cockpit 10, bridge 30, combat information center 50), and the Strength of the troops it carries. Mechanical defense worn down by boarders or by crew-killing weapons repairs itself out of combat, a little every second.\n\n<color=Caption>Troops aboard</color>Barracks modules give a ship troop capacity and come with their troops when the ship is built. Send Troops on the order panel refills empty capacity, from idle troop ships first and then from the nearest colony; the troop ships land on the ship to bring their troops aboard.\n\n<color=Caption>The fight</color>Once boarders are aboard, one round is fought per turn. If the defending troops' average level is higher than the boarders', the defenders strike first; otherwise the boarders do.\n<li>The defenders' strike: each point of mechanical defense may hit, less often against veteran boarders and far less often while the ship is EMP-disabled, and each defending troop strikes by its Strength and its boarding strength. Hits wound the boarders one at a time.</li>\n<li>The boarders' strike: each boarding troop strikes by its Strength and its boarding strength. Hits go to the mechanical defense first, then to the defending troops.</li>\n\n<color=Caption>Capture</color>The ship is captured when no defending troop and no mechanical defense is left while boarders remain. It changes sides with everything aboard (a salvage platform's load is lost), its orders are cleared, and the boarders that do not fit its troop capacity leave, a garrison of one staying on a ship without barracks.\n\n<color=Caption>Crew-killing weapons</color>A beam with a troop damage chance can wound a troop aboard the target with each hit. Once no troop is left, it can chip the mechanical defense instead, far less often."
 CodexDiplomacy:
  Id: 100115
  ENG: "Diplomacy"

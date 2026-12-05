@@ -3776,7 +3776,7 @@ namespace Ship_Game
         Military = 4068,
         /// <summary>Orbital Assets</summary>
         OrbitalAssets = 4069,
-        /// <summary>You may scrap this building by right clicking on it</summary>
+        /// <summary>You may scrap this building by right clicking on it, except during ground combat</summary>
         YouMayScrapThisBuilding = 4070,
         /// <summary>Increased Lifespans</summary>
         IncreasedLifespans = 4071,
@@ -6422,6 +6422,12 @@ namespace Ship_Game
         GroupAssaultShuttlesTip = 7296,
         /// <summary>Moving at Full Speed</summary>
         MovingAtFullSpeed = 7297,
+        /// <summary>Allow Boarding - when lit, this ship may send its assault shuttles to board the enemy ship it is fighting. When not lit, it sends none, and turning it off turns back the shuttles still on their way.</summary>
+        AllowBoardingTip = 7298,
+        /// <summary>Left Click - Lets the selected ships send their assault shuttles to board the enemy ships they fight Right Click - Stops them sending any and turns back the shuttles still on their way</summary>
+        GroupAllowBoardingTip = 7299,
+        /// <summary>Do you wish to scrap {0}? Half of the building's construction cost goes to this colony's production storage, as far as it has room. A military building also returns half its credit cost.</summary>
+        ScrapBuildingConfirm = 7300,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

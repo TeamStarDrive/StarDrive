@@ -107,6 +107,10 @@ namespace Ship_Game
         static Rectangle PlayerBuiltRect(PlanetGridSquare pgs)
             => new(pgs.ClickRect.X + pgs.ClickRect.Width / 2 - 10, pgs.ClickRect.Y, 20, 20);
 
+        // a building's icon, which is also where a right-click scraps it
+        static Rectangle BuildingIconRect(PlanetGridSquare pgs)
+            => new(pgs.ClickRect.X + pgs.ClickRect.Width / 2 - 32, pgs.ClickRect.Y + pgs.ClickRect.Height / 2 - 32, 64, 64);
+
         void DrawTileIcons(SpriteBatch batch, PlanetGridSquare pgs)
         {
             if (pgs.Biosphere)
@@ -158,29 +162,29 @@ namespace Ship_Game
             float numFood = 0f;
             float numProd = 0f;
             float numRes = 0f;
-            if (pgs.Building != null)
+            if (pgs.Building is { } building)
             {
-                if (pgs.Building.PlusFlatFoodAmount > 0f || pgs.Building.PlusFoodPerColonist > 0f)
+                if (building.PlusFlatFoodAmount > 0f || building.PlusFoodPerColonist > 0f)
                 {
-                    numFood += pgs.Building.PlusFoodPerColonist * P.PopulationBillion * P.Food.Percent * P.Fertility;
-                    numFood += pgs.Building.PlusFlatFoodAmount;
+                    numFood += building.PlusFoodPerColonist * P.PopulationBillion * P.Food.Percent * P.Fertility;
+                    numFood += building.PlusFlatFoodAmount;
                 }
 
-                if (pgs.Building.PlusFlatProductionAmount > 0f || pgs.Building.PlusProdPerColonist > 0f)
+                if (building.PlusFlatProductionAmount > 0f || building.PlusProdPerColonist > 0f)
                 {
-                    numProd += pgs.Building.PlusFlatProductionAmount;
-                    numProd += pgs.Building.PlusProdPerColonist * P.PopulationBillion * P.Prod.Percent * P.MineralRichness;
+                    numProd += building.PlusFlatProductionAmount;
+                    numProd += building.PlusProdPerColonist * P.PopulationBillion * P.Prod.Percent * P.MineralRichness;
                 }
 
-                if (pgs.Building.PlusProdPerRichness > 0f)
+                if (building.PlusProdPerRichness > 0f)
                 {
-                    numProd += pgs.Building.PlusProdPerRichness * P.MineralRichness;
+                    numProd += building.PlusProdPerRichness * P.MineralRichness;
                 }
 
-                if (pgs.Building.PlusResearchPerColonist > 0f || pgs.Building.PlusFlatResearchAmount > 0f)
+                if (building.PlusResearchPerColonist > 0f || building.PlusFlatResearchAmount > 0f)
                 {
-                    numRes += pgs.Building.PlusResearchPerColonist * P.PopulationBillion * P.Res.Percent;
-                    numRes += pgs.Building.PlusFlatResearchAmount;
+                    numRes += building.PlusResearchPerColonist * P.PopulationBillion * P.Res.Percent;
+                    numRes += building.PlusFlatResearchAmount;
                 }
             }
 
@@ -460,19 +464,15 @@ namespace Ship_Game
                     batch.FillRectangle(pgs.ClickRect, new Color(0, 0, 0, 200));
 
                 batch.DrawRectangle(pgs.ClickRect, new Color(211, 211, 211, 70).Premultiplied(), 2f);
-                if (pgs.Building != null)
+                if (pgs.Building is { } building)
                 {
-                    var buildingIcon = new Rectangle(pgs.ClickRect.X + pgs.ClickRect.Width / 2 - 32,
-                        pgs.ClickRect.Y + pgs.ClickRect.Height / 2 - 32, 64, 64);
-                    batch.Draw(ResourceManager.Texture("Buildings/icon_" + pgs.Building.Icon + "_64x64"),
-                        buildingIcon, Color.White);
+                    batch.Draw(ResourceManager.Texture("Buildings/icon_" + building.Icon + "_64x64"),
+                        BuildingIconRect(pgs), Color.White);
                 }
-                else if (pgs.QItem != null)
+                else if (pgs.QItem is { } queued)
                 {
-                    Rectangle destinationRectangle2 = new Rectangle(pgs.ClickRect.X + pgs.ClickRect.Width / 2 - 32,
-                        pgs.ClickRect.Y + pgs.ClickRect.Height / 2 - 32, 64, 64);
-                    batch.Draw(ResourceManager.Texture("Buildings/icon_" + pgs.QItem.Building.Icon + "_64x64"),
-                        destinationRectangle2, new Color(255, 255, 255, 128).Premultiplied());
+                    batch.Draw(ResourceManager.Texture("Buildings/icon_" + queued.Building.Icon + "_64x64"),
+                        BuildingIconRect(pgs), new Color(255, 255, 255, 128).Premultiplied());
                 }
 
                 if (pgs.Biosphere && P.Owner != null)
@@ -617,19 +617,18 @@ namespace Ship_Game
                 DrawTilePopInfo(ref bCursor, batch, pgs);
             }
 
-            if (pgs.Building == null)
+            if (pgs.Building is not { } building)
                 return;
 
-            var bRect = new Rectangle(pgs.ClickRect.X + pgs.ClickRect.Width / 2 - 32, pgs.ClickRect.Y + pgs.ClickRect.Height / 2 - 32, 64, 64);
-            batch.Draw(ResourceManager.Texture("Ground_UI/GC_Square Selection"), bRect, Color.White);
-            batch.DrawString(Font20, pgs.Building.TranslatedName, bCursor, color);
+            batch.Draw(ResourceManager.Texture("Ground_UI/GC_Square Selection"), BuildingIconRect(pgs), Color.White);
+            batch.DrawString(Font20, building.TranslatedName, bCursor, color);
             bCursor.Y += Font20.LineSpacing + 5;
-            string buildingDescription = MultiLineFormat(pgs.Building.DescriptionText);
+            string buildingDescription = MultiLineFormat(building.DescriptionText);
             batch.DrawString(TextFont, buildingDescription, bCursor, color);
             bCursor.Y += TextFont.MeasureString(buildingDescription).Y + Font20.LineSpacing;
-            DrawSelectedBuildingInfo(ref bCursor, batch, TextFont, P.Owner, P.Fertility, P.MineralRichness, P.Category, P.Level, pgs.Building, pgs);
+            DrawSelectedBuildingInfo(ref bCursor, batch, TextFont, P.Owner, P.Fertility, P.MineralRichness, P.Category, P.Level, building, pgs);
             DrawTilePopInfo(ref bCursor, batch, pgs, 2);
-            if (!pgs.Building.Scrappable)
+            if (!building.Scrappable)
                 return;
 
             bCursor.Y += TextFont.LineSpacing * 2;

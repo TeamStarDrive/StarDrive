@@ -1153,7 +1153,7 @@ were still present; items 1 to 13 and 15 have since been resolved.
     for at least X% tax") used by the keep check and the build scoring. Needs a saved field, UI and
     Codex text; not started.
 
-## Everything else (28, eleven resolved)
+## Everything else (42, eleven resolved)
 
 1. ~~EMP recovery is a per-frame constant, unscaled by the time step.~~ Resolved 2026-09-28.
    `Ship.EmpRecovery` was drained once per simulation step, and the step is
@@ -1452,6 +1452,15 @@ note on the items that review left alone.
     already ran it (~670); the same for a special inquiry option (~770). A value that is itself a
     keyword, such as a race named PLURAL, is replaced again. The space-splitting code before
     fixes_73 did the same.
+
+Item 42 comes from the review of fixes_74, 2026-12-05. Logged by decision 2762.
+
+42. **An unarmed ship takes the ships queued with Shift out of order.** `ShipAI.OrderQueueSpecificTarget`
+    (`ShipAI.OrderAction.cs` ~600) first queues the target the ship already has, then a ship with no
+    weapons, or a troop ship, intercepts the Shift-clicked ship at once (~622) instead of adding it to
+    `TargetQueue`. The second target is attacked before the first, and a third Shift-click replaces
+    the second. The Codex's combat basics (100093) says your ship takes queued ships in order as each
+    one falls. Pre-existing; `AnUnarmedCarrierBoardsAFreighterGivenWithShift` does not depend on the order.
 
 ## Larger items with their own notes
 

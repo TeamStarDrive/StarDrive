@@ -306,10 +306,11 @@ public partial class Planet
         UpdateTileCounts();
     }
 
+    // half the cost back, only for a building the planet still has
     public void ScrapBuilding(Building b)
     {
-        RemoveBuildingFromPlanet(b, refund:true);
-        ProdHere += b.ActualCost(Owner) / 2f;
+        if (BuildingList.ContainsRef(b) && RemoveBuildingFromPlanet(b, refund:true))
+            ProdHere += b.ActualCost(Owner) / 2f;
     }
 
     // a planet that changes hands leaves its new owner one copy of each one-per-empire building, a standing copy before a queued one
@@ -381,20 +382,26 @@ public partial class Planet
 
     public void DestroyBuilding(Building b) => RemoveBuildingFromPlanet(b, refund:false);
 
-    void RemoveBuildingFromPlanet(Building b, bool refund)
+    // false if the planet no longer had the building
+    bool RemoveBuildingFromPlanet(Building b, bool refund)
     {
         if (b.IsBiospheres)
         {
             PlanetGridSquare tile = TilesList.Find(t => t.Biosphere == true);
-            if (tile != null)
-                DestroyBioSpheres(tile);
-            else
+            if (tile == null)
+            {
                 Log.Error($"Failed to find tile with biospheres on {Name}");
+                return false;
+            }
+            DestroyBioSpheres(tile);
+            return true;
         }
-        else if (ClearBuildingFromTileAndUpdate(b) && refund)
-        {
+
+        if (!ClearBuildingFromTileAndUpdate(b))
+            return false;
+        if (refund)
             Owner?.RefundCreditsPostRemoval(b);
-        }
+        return true;
     }
 
     bool ClearBuildingFromTileAndUpdate(Building b, PlanetGridSquare tile = null)
