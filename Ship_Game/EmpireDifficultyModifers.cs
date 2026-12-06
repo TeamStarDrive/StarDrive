@@ -31,7 +31,6 @@
         public readonly bool ClaimTheftWithoutWarning; // Vs players: settling a claimed system closer to us is theft even if we did not warn them
         public readonly float FleetStrModifier; // AI increase/decrease str of fleets needs, when they win or lose vs another empire
         public readonly int NumSystemsToSniff; // Number of system the AI will try to re-scout until it is fully explored
-        public readonly int PlayerWarPriorityLimit; // Priority of wars vs player (war priority is 0 to 10 where 0 means more priority)
         public readonly int NumWarTasksPerWar;
         public readonly int WarTaskPriorityMod; // higher priority vs player if at war with them
         public readonly int WarSneakiness; // modifier to prepare for war detection by the player (player will need better spy network to detect war plot)
@@ -39,10 +38,11 @@
         public readonly int CombatShipGoalsPerPlanet;
         public readonly int MiningOpsTurnsPerRun; // Mining Ops planner turn timer
         public readonly int MinimumThreatStr; // This is the minimum str empires begin to assess threat (number is in 1K)
+        public readonly float MinimumThreatStrVsPlayer; // The same minimum when the other empire is the player (number is in 1K)
         public readonly float WarBaitPenaltyMultiplier; // Multiplier to the anger and trust loss of a colony offer that would set us against a neighbour
         public readonly float SalvageStationTrustLossVsPlayer; // Multiplier to the trust we lose in a player who builds a salvage platform in a system where we have a colony
         public readonly float RecoveryChance; // Multiplier to the player's chance to recover a derelict ship, 1 for the AI
-        public readonly bool ColonyShipsFirst; // AI only: the colony ship of the earliest goal for a system the AI holds no planet in goes first in the build queue, behind only an Outpost, a Capital or a food or production building the governor puts first, unless at war with a major empire
+        public readonly bool ColonyShipsFirst; // AI only: the colony ship of the earliest goal for a system the AI holds no planet in goes first in the build queue, behind only an Outpost, a Capital or a food or production building the governor puts first, unless at war with a major empire or preparing a war of its own (not a reprisal)
 
         // A mod can set the general str of remnant designs. Default is 2 an this is a multiplier for starting fleet multiplier
         public readonly float RemnantStrModifier; 
@@ -56,6 +56,7 @@
         public readonly float TroopCostMod;
         public readonly float ResearchTaxMultiplier;
         public readonly float ModHpModifier;
+        public readonly float MaxCoreProductionBonus; // Share of the workers a young empire's colonies add to production while they build, fading as its planets develop
 
         /// <summary>
         /// Higher than 1 will decrease colonization pace and vice versa
@@ -81,7 +82,7 @@
             TroopCostMod           = 0;
             ModHpModifier          = 0;
             ResearchTaxMultiplier  = 1;
-            PlayerWarPriorityLimit = 10;
+            MaxCoreProductionBonus = 0.2f;
             switch (difficulty)
             {
                 default:
@@ -92,6 +93,7 @@
                     TaskForceStrength    = 1.25f;
                     ShipLevel            = 0;
                     MinimumThreatStr     = 5;
+                    MinimumThreatStrVsPlayer = 2.5f;
                     HideTacticalData     = false;
                     MaxDesiredPlanets    = 0.5f;
                     CreditsMultiplier    = 0.2f;
@@ -112,7 +114,7 @@
                     TrustLostStoleColony = 15;
                     FleetStrModifier     = 0.2f;
                     NumSystemsToSniff    = 2;
-                    NumWarTasksPerWar    = 2;
+                    NumWarTasksPerWar    = 3;
                     WarTaskPriorityMod   = 1;
                     RemnantStrModifier   = remnantGeneralStr + 0.5f;
                     WarSneakiness        = 0;
@@ -128,6 +130,7 @@
                     TaskForceStrength    = 1.5f;
                     ShipLevel            = 2;
                     MinimumThreatStr     = 10;
+                    MinimumThreatStrVsPlayer = 5;
                     HideTacticalData     = true;
                     MaxDesiredPlanets    = 0.75f;
                     CreditsMultiplier    = empire.isPlayer ? 0.3f : 0.1f;
@@ -148,7 +151,7 @@
                     TrustLostStoleColony = 30;
                     FleetStrModifier     = 0.3f;
                     NumSystemsToSniff    = 3;
-                    NumWarTasksPerWar    = 3;
+                    NumWarTasksPerWar    = 4;
                     WarTaskPriorityMod   = 1;
                     RemnantStrModifier   = remnantGeneralStr + 1;
                     WarSneakiness        = 10;
@@ -165,7 +168,7 @@
                         TaxMod         = 0.5f;
                         ShipCostMod    = -0.2f;
                         TroopCostMod   = -0.2f;
-                        PlayerWarPriorityLimit = 5;
+                        MaxCoreProductionBonus = 0.4f;
                     }
 
                     break;
@@ -176,6 +179,7 @@
                     TaskForceStrength    = 1.75f;
                     ShipLevel            = 3;
                     MinimumThreatStr     = 15;
+                    MinimumThreatStrVsPlayer = 2.5f;
                     HideTacticalData     = true;
                     MaxDesiredPlanets    = 1f;
                     CreditsMultiplier    = empire.isPlayer ? 0.4f : 0.075f;
@@ -196,7 +200,7 @@
                     TrustLostStoleColony = 45;
                     FleetStrModifier     = 0.4f;
                     NumSystemsToSniff    = 4;
-                    NumWarTasksPerWar    = 4;
+                    NumWarTasksPerWar    = 5;
                     WarTaskPriorityMod   = 2;
                     RemnantStrModifier   = remnantGeneralStr + 1.5f;
                     WarSneakiness        = 25;
@@ -215,7 +219,7 @@
                         ModHpModifier  = 0.1f;
                         TroopCostMod   = -0.4f;
                         ResearchTaxMultiplier  = 0.75f;
-                        PlayerWarPriorityLimit = 3;
+                        MaxCoreProductionBonus = 0.6f;
                     }
 
                     break;
@@ -226,6 +230,7 @@
                     TaskForceStrength    = 1.75f;
                     ShipLevel            = 5;
                     MinimumThreatStr     = 20;
+                    MinimumThreatStrVsPlayer = 2.5f;
                     HideTacticalData     = true;
                     MaxDesiredPlanets    = 1f;
                     CreditsMultiplier    = empire.isPlayer ? 0.5f : 0.05f;
@@ -247,7 +252,7 @@
                     ClaimTheftWithoutWarning = true;
                     FleetStrModifier     = 0.5f;
                     NumSystemsToSniff    = 5;
-                    NumWarTasksPerWar    = 4;
+                    NumWarTasksPerWar    = 5;
                     WarTaskPriorityMod   = 2;
                     RemnantStrModifier   = remnantGeneralStr + 2f;
                     WarSneakiness        = 40;
@@ -266,7 +271,7 @@
                         TroopCostMod           = -0.6f;
                         ModHpModifier          = 0.25f;
                         ResearchTaxMultiplier  = 0.3f;
-                        PlayerWarPriorityLimit = 2;
+                        MaxCoreProductionBonus = 0.8f;
                     }
 
                     break;

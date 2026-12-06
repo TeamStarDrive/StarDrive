@@ -2640,12 +2640,12 @@ CustomColony:
  GER: "Individualisierte Kolonie"
 GovernorWillBuildAgriculturalBuildings:
  Id: 377
- ENG: "Governor will build agricultural buildings, importing production and exporting food. Labor focused entirely on agriculture."
- RUS: "Губернатор будет строить с/х-объекты, импортировать производство и экспортировать еду. Весь труд будет сосредоточен в с/х-секторе."
- SPA: "El gobernador construirá edificios agrícolas que importarán producción y exportarán comida. El trabajo se centra por entero en la agricultura."
- UKR: "Губернатор будуватиме сільськогосподарські будівлі, імпортуватиме продукцію та експортуватиме їжу. Праця повністю зосереджена на сільському господарстві."
- PTB: "O governador construirá edifícios agrícolas, importando produção e exportando comida. Trabalho focado inteiramente na agricultura."
- GER: "Der Gouverneur errichtet landwirtschaftliche Gebäude, importiert Produktionsgüter und exportiert Lebensmittel. Die Arbeiter sind ausschließlich in der Landwirtschaft beschäftigt."
+ ENG: "Governor will build agricultural buildings, importing production and exporting food. Labor goes to farming first, and the rest to production and research."
+ RUS: "Губернатор будет строить с/х-объекты, импортировать производство и экспортировать еду. Труд идёт сначала на сельское хозяйство, остальное — на производство и исследования."
+ SPA: "El gobernador construirá edificios agrícolas que importarán producción y exportarán comida. El trabajo va primero a la agricultura y el resto a producción e investigación."
+ UKR: "Губернатор будуватиме сільськогосподарські будівлі, імпортуватиме продукцію та експортуватиме їжу. Праця йде насамперед на сільське господарство, решта — на виробництво й дослідження."
+ PTB: "O governador construirá edifícios agrícolas, importando produção e exportando comida. O trabalho vai primeiro para a agricultura, e o resto para produção e pesquisa."
+ GER: "Der Gouverneur errichtet landwirtschaftliche Gebäude, importiert Produktionsgüter und exportiert Lebensmittel. Die Arbeiter gehen zuerst in die Landwirtschaft, der Rest in Produktion und Forschung."
 GovernorWillBuildABalanced:
  Id: 378
  ENG: "Governor will build a balanced world to stand at the core of your empire."
@@ -2656,11 +2656,11 @@ GovernorWillBuildABalanced:
  GER: "Der Gouverneur errichtet eine ausgewogene Welt, die im Mittelpunkt deines Reiches steht."
 GovernorWillFocusEntirelyOn:
  Id: 379
- ENG: "Governor will focus entirely on maximizing production, importing food and exporting production. Labor focused entirely on industry."
- RUS: "Губернатор будет строить промышленные объекты, импортировать еду и экспортировать производство. Весь труд будет сосредоточен в промышленном секторе."
- SPA: "El gobernador tratará por todos los medios de aumentar la producción al máximo, importando comida y exportando producción. El trabajo se centra por entero en la industria."
- UKR: "Губернатор повністю зосередиться на максимізації виробництва, імпорті продовольства та експорті продукції. Працівники повністю зосереджені на промисловості."
- PTB: "O governador se concentrará inteiramente em maximizar a produção, importando comida e exportando produção. Trabalho focado inteiramente na indústria."
+ ENG: "Governor will focus entirely on maximizing production, importing food and exporting production. Labor farms to keep food storage about a third full; the rest goes to production, and to research only while nothing is being built."
+ RUS: "Губернатор будет строить промышленные объекты, импортировать еду и экспортировать производство. Труд идёт на сельское хозяйство, чтобы держать хранилище еды заполненным примерно на треть; остальное — на производство, а на исследования — только пока ничего не строится."
+ SPA: "El gobernador tratará por todos los medios de aumentar la producción al máximo, importando comida y exportando producción. El trabajo va a la agricultura para mantener el almacenamiento de comida lleno en torno a un tercio; el resto va a producción, y a investigación solo mientras no se construye nada."
+ UKR: "Губернатор повністю зосередиться на максимізації виробництва, імпорті продовольства та експорті продукції. Праця йде на сільське господарство, щоб тримати сховище їжі заповненим приблизно на третину; решта — на виробництво, а на дослідження — лише поки нічого не будується."
+ PTB: "O governador se concentrará inteiramente em maximizar a produção, importando comida e exportando produção. O trabalho vai para a agricultura para manter o armazenamento de comida cerca de um terço cheio; o resto vai para a produção, e para a pesquisa só enquanto nada está sendo construído."
 GovernorWillBuildALimited:
  Id: 380
  ENG: "Governor will build a limited infrastructure and focus instead on military production."

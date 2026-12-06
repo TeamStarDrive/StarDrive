@@ -33,19 +33,19 @@ namespace Ship_Game.AI.StrategyAI.WarGoals
 
             int contestedSystemDifference = GetContestedSystemDifferential(coloniesOffered);
 
-            if (contestedSystemDifference == StartingNumContestedSystems)
+            if (contestedSystemDifference == 0)
                 return WarState.EvenlyMatched;
 
             //winning
             if (contestedSystemDifference > 0)
             {
-                if (contestedSystemDifference == StartingNumContestedSystems)
+                if (contestedSystemDifference >= StartingNumContestedSystems)
                     return WarState.Dominating;
                 return WarState.WinningSlightly;
             }
 
             //losing
-            if (contestedSystemDifference == -StartingNumContestedSystems)
+            if (contestedSystemDifference <= -StartingNumContestedSystems)
                 return WarState.LosingBadly;
 
             return WarState.LosingSlightly;
@@ -55,20 +55,37 @@ namespace Ship_Game.AI.StrategyAI.WarGoals
         {
             // -- if we arent there
             // ++ if they arent there but we are
-            int offeredCleanSystems = 0;
-            if (coloniesOffered != null)
-                foreach (Planet planet in coloniesOffered)
+            int reclaimedSystems = 0;
+            int lostSystems = 0;
+            foreach (SolarSystem system in ContestedSystems)
+            {
+                bool theyStay   = system.OwnerList.Contains(Them);
+                bool weAreThere = system.OwnerList.Contains(Us);
+                if (theyStay && coloniesOffered?.Count > 0)
                 {
-                    var system = planet.System;
-                    if (!system.OwnerList.Contains(Them))
-                        offeredCleanSystems++;
+                    // a system where they offer every planet they hold there counts as won back
+                    bool anyOffered = false;
+                    bool allOffered = true;
+                    foreach (Planet planet in system.PlanetList)
+                    {
+                        if (planet.Owner != Them)
+                            continue;
+
+                        if (coloniesOffered.ContainsRef(planet))
+                            anyOffered = true;
+                        else
+                            allOffered = false;
+                    }
+
+                    weAreThere |= anyOffered;
+                    theyStay = !(anyOffered && allOffered);
                 }
 
-            int reclaimedSystems = offeredCleanSystems + ContestedSystems
-                                       .Count(s => !s.OwnerList.Contains(Them) && s.OwnerList.Contains(Us));
-
-            int lostSystems = ContestedSystems
-                .Count(s => !s.OwnerList.Contains(Us) && s.OwnerList.Contains(Them));
+                if (weAreThere && !theyStay)
+                    ++reclaimedSystems;
+                else if (!weAreThere && theyStay)
+                    ++lostSystems;
+            }
 
             return reclaimedSystems - lostSystems;
         }

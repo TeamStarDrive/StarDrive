@@ -35,7 +35,6 @@ namespace Ship_Game.AI.StrategyAI.WarGoals
         [StarData] Empire Us;
         [StarData] public bool Initialized;
         [StarData] readonly WarScore Score;
-        [StarData] public Map<int, int> SystemAssaultFailures = new();
         [StarData] public int StartingNumContestedSystems;
         [StarData] public bool PlayerAlliedAskedUsToJoin;
         [StarData] public int CheckPlayerProgressTimer = PlayerProgressDefaultTimer;
@@ -138,12 +137,6 @@ namespace Ship_Game.AI.StrategyAI.WarGoals
             ColoniesValueWon += (int)colony.ColonyWarValueTo(Us);
         }
 
-        public void SystemAssaultFailed(SolarSystem system)
-        {
-            SystemAssaultFailures.TryGetValue(system.Id, out int count);
-            SystemAssaultFailures[system.Id] = ++count;
-        }
-
         public float GetGrade()
         {
             switch (GetWarScoreState())
@@ -193,7 +186,7 @@ namespace Ship_Game.AI.StrategyAI.WarGoals
                             relToPlayer.AddAngerDiplomaticConflict(100);
                             relToPlayer.Trust = 0;
                             if (!Us.PersonalityModifiers.CanWeSurrenderToPlayerAfterBetrayal)
-                                OurRelationToThem.DoNotSurrenderToThem = true;
+                                relToPlayer.DoNotSurrenderToThem = true;
                             switch (Us.Personality)
                             {
                                 case PersonalityType.Aggressive:
@@ -203,7 +196,7 @@ namespace Ship_Game.AI.StrategyAI.WarGoals
                                     OurRelationToThem.RequestPeaceNow(Us);
                                     Us.BreakAllianceWith(player);
                                     if (Us.IsPeaceTreaty(Them))
-                                        Us.GetRelations(player).PrepareForWar(WarType.ImperialistWar, Us);
+                                        Us.GetRelations(player).PrepareForWar(WarType.ImperialistWar, Us, reprisal: true);
                                     break;
                                 case PersonalityType.Xenophobic:
                                     Us.BreakAllTreatiesWith(player);
@@ -223,7 +216,7 @@ namespace Ship_Game.AI.StrategyAI.WarGoals
                                     OurRelationToThem.RequestPeaceNow(Us);
                                     Us.BreakAllTreatiesWith(player);
                                     if (!Us.IsPeaceTreaty(Them))
-                                        Us.GetRelations(player).PrepareForWar(WarType.ImperialistWar, Us);
+                                        Us.GetRelations(player).PrepareForWar(WarType.ImperialistWar, Us, reprisal: true);
                                     break;
                             }
                         }

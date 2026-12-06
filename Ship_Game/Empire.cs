@@ -252,8 +252,8 @@ namespace Ship_Game
         public DifficultyModifiers DifficultyModifiers { get; private set; }
         public PersonalityModifiers PersonalityModifiers { get; private set; }
 
-        // the colony ship of our earliest goal for a system we hold no planet in goes first in our build queues, unless we are at war with a major empire
-        public bool ColonyShipsGoFirst => DifficultyModifiers.ColonyShipsFirst && !IsAtWarWithMajorEmpire;
+        // the colony ship of our earliest goal for a system we hold no planet in goes first in our build queues, unless we are at war with a major empire or preparing a war of our own (not a reprisal)
+        public bool ColonyShipsGoFirst => DifficultyModifiers.ColonyShipsFirst && !IsAtWarWithMajorEmpire && OwnWarPreparations == 0;
 
         // per-faction pseudo-random source
         public readonly RandomBase Random = new ThreadSafeRandom();
@@ -1454,7 +1454,7 @@ namespace Ship_Game
                 planetLevels += planet.Level;
             }
 
-            const float maxCoreBonus = 0.2f;
+            float maxCoreBonus = DifficultyModifiers.MaxCoreProductionBonus;
             const float fullBonusLevels = 5;
             const float noBonusLevels = 50;
             CoreProductionBonus = (maxCoreBonus * (noBonusLevels - planetLevels) / (noBonusLevels - fullBonusLevels)).Clamped(0, maxCoreBonus);

@@ -30,6 +30,27 @@ namespace Ship_Game.Commands.Goals
             Log.Info(ConsoleColor.Green, $"---- Prepare For War: New {Owner.Name} Vs.: {TargetEmpire.Name} ----");
         }
 
+        // a target that was defeated or merged ends the plan
+        protected override GoalStep? PreEvaluate()
+        {
+            if (!TargetEmpire.IsDefeated)
+                return null;
+
+            if (TryGetTask(out MilitaryTask task))
+                task.EndTask();
+            return Fail();
+        }
+
+        // a plan that ends without a war leaves no preparation behind
+        GoalStep Fail()
+        {
+            Owner.GetRelations(TargetEmpire).CancelPrepareForWar();
+            return GoalStep.GoalFailed;
+        }
+
+        // a plan not ready to stage its fleet within 120 turns (by pace) is dropped, and no new one against them is made for as long
+        float MaxWaitBeforeStaging => 12f * Owner.Universe.P.Pace;
+
         bool TryGetTask(out MilitaryTask task)
         {
             task = null;
@@ -54,22 +75,28 @@ namespace Ship_Game.Commands.Goals
             }
 
             if (!Owner.TryGetPrepareForWarType(TargetEmpire, out _))
-                return GoalStep.GoalFailed;
+                return Fail();
+
+            var rel = Owner.GetRelations(TargetEmpire);
+            if (!rel.ReprisalWarPlan && LifeTime > MaxWaitBeforeStaging)
+            {
+                rel.NoWarPlanBefore = Owner.Universe.StarDate + MaxWaitBeforeStaging;
+                return Fail();
+            }
 
             if (Owner.IsAtWarWithMajorEmpire && Owner.GetAverageWarGrade() < 7)
                 return GoalStep.TryAgain;
 
-            var rel = Owner.GetRelations(TargetEmpire);
-
-            if (Owner.ShouldCancelPrepareForWar())
+            // an AI not losing badly enough to wait, but wanting peace, drops its own plans (not reprisals) and makes none against them for 30 turns (by pace)
+            if (!rel.ReprisalWarPlan && Owner.ShouldCancelPrepareForWar())
             {
-                rel.CancelPrepareForWar();
-                return GoalStep.GoalFailed;
+                rel.NoWarPlanBefore = Owner.Universe.StarDate + 3f * Owner.Universe.P.Pace;
+                return Fail();
             }
 
             if (Owner.ShouldGoToWar(rel, TargetEmpire))
             {
-                if (Owner.DetectPrepareForWarVsPlayer(TargetEmpire))
+                if (TargetEmpire.DetectPrepareForWarVsPlayer(Owner))
                     Owner.Universe.Notifications.NotifyPreparingForWar(Owner);
 
                 return GoalStep.GoToNextStep;
@@ -81,20 +108,21 @@ namespace Ship_Game.Commands.Goals
         GoalStep CreateTask()
         {
             if (!Owner.TryGetPrepareForWarType(TargetEmpire, out WarType warType))
-                return GoalStep.GoalFailed;
+                return Fail();
 
             if (!Owner.GetPotentialTargetPlanets(TargetEmpire, warType, out Planet[] targetPlanets))
-                return GoalStep.GoalFailed;
+                return Fail();
 
             TargetPlanet = Owner.SortPlanetTargets(targetPlanets, warType, TargetEmpire)[0];
             Owner.CreateStageFleetTask(TargetPlanet, TargetEmpire, this);
+            StarDateAdded = Owner.Universe.StarDate; // the staging fleet's strength wanted fades from when its task is made
             return GoalStep.GoToNextStep;
         }
 
         GoalStep DeclareWarIfReady()
         {
             if (!TryGetTask(out MilitaryTask task))
-                return GoalStep.GoalFailed;
+                return Fail();
 
             if (!Owner.IsPreparingForWarWith(TargetEmpire))
             {
@@ -105,7 +133,7 @@ namespace Ship_Game.Commands.Goals
                 }
 
                 task.EndTask();
-                return GoalStep.GoalFailed;
+                return Fail();
             }
 
             if (task.Fleet?.TaskStep >= 100)
@@ -115,7 +143,7 @@ namespace Ship_Game.Commands.Goals
                 {
                     // no target planets were found for this war type
                     task.EndTask();
-                    return GoalStep.GoalFailed;
+                    return Fail();
                 }
 
                 Owner.AI.DeclareWarOn(TargetEmpire, warType);
