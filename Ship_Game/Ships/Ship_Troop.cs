@@ -279,11 +279,60 @@ namespace Ship_Game.Ships
         {
             Troop[] toRemove = OurTroops.ToArray();
             for (int i = 0; i < troopsToRemove && i < toRemove.Length; ++i)
+                DisengageTroop(toRemove[i]);
+        }
+
+        // false if no assault shuttle could be made for the troop
+        bool DisengageTroop(Troop troop)
+        {
+            if (LaunchTroopToRebase(troop) is not { } assaultShip)
+                return false;
+            if (assaultShip.AI.State == AIState.AwaitingOrders) // nowhere to rebase
+                assaultShip.DoEscort(this);
+            return true;
+        }
+
+        // a refit takes our troops off the old ship as they are, to put them aboard the new one; null with none
+        public Array<Troop> TakeOurTroopsForRefit()
+        {
+            Array<Troop> troops = null;
+            for (int i = 0; i < OurTroops.Count; i++)
             {
-                if (LaunchTroopToRebase(toRemove[i]) is { } assaultShip && assaultShip.AI.State == AIState.AwaitingOrders) // nowhere to rebase
-                    assaultShip.DoEscort(this);
+                Troop troop = OurTroops[i];
+                if (troop == null)
+                    continue;
+                troop.SetShip(null);
+                (troops ??= new()).Add(troop);
+            }
+            OurTroops.Clear();
+            return troops;
+        }
+
+        // the refitted ship's troops come aboard in place of new ones, veterans first; those with no room leave to rebase
+        public void TakeOverTroopsAfterRefit(Array<Troop> troops)
+        {
+            if (troops == null || troops.Count == 0)
+                return;
+
+            Troop[] veteransFirst = troops.ToArray();
+            Array.Sort(veteransFirst, (a, b) => b.Level.CompareTo(a.Level));
+            Troop[] fresh = OurTroops.ToArray();
+            int kept = Math.Min(TroopCapacity, veteransFirst.Length);
+            int freeRoom = Math.Max(0, TroopCapacity - fresh.Length);
+            int replaced = (kept - freeRoom).Clamped(0, fresh.Length);
+            for (int i = 0; i < replaced; i++)
+                RemoveAnyTroop(fresh[fresh.Length - 1 - i]);
+
+            // a troop with no room whose shuttle cannot be made stays aboard, as an excess troop does
+            for (int i = 0; i < veteransFirst.Length; i++)
+            {
+                if (i < kept || !DisengageTroop(veteransFirst[i]))
+                    veteransFirst[i].LandOnShip(this);
             }
         }
+
+        // an orbital refitted in place hands its troops to the one replacing it
+        public void TransferTroopsUponRefit(Ship newShip) => newShip.TakeOverTroopsAfterRefit(TakeOurTroopsForRefit());
 
         // a non-aggression pact or peace signed with them: their troops boarding this ship leave it
         public void SendBoardersHome(Empire them)

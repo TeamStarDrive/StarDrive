@@ -2867,6 +2867,9 @@ namespace Ship_Game
             Ship[] ships = Universe.Objects.GetAllShipsSlow();
             for (int i = 0; i < ships.Length; i++)
                 ships[i].MoveTroopStrengthsWithMax(this, before);
+
+            for (int i = 0; i < AI.Goals.Count; i++)
+                (AI.Goals[i] as RefitShip)?.MoveTroopStrengthsWithMax(before);
         }
 
         void RefreshArtifactBonuses()
