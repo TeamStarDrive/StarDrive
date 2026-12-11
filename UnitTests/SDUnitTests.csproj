@@ -98,6 +98,7 @@
     <Compile Include="Data\DiplomacyDialogFallbackTests.cs" />
     <Compile Include="Data\DiplomacyDialogContentTests.cs" />
     <Compile Include="Data\RaceOrderTests.cs" />
+    <Compile Include="Data\FreighterHullCheckTests.cs" />
     <Compile Include="Data\LocalizationMergeTests.cs" />
     <Compile Include="Data\ReplaceKeywordsTests.cs" />
     <Compile Include="Data\VersionFormatTests.cs" />
