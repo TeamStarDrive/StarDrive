@@ -58,6 +58,25 @@ namespace Ship_Game.Ships
                 HostileTroops.RemoveRef(troop);
         }
 
+        // the empire's troop strength bonus changed: its troops aboard, crew or boarders, move with their max
+        public void MoveTroopStrengthsWithMax(Empire empire, float groundCombatModifierBefore)
+        {
+            MoveStrengthsWithMax(OurTroops, empire, groundCombatModifierBefore);
+            MoveStrengthsWithMax(HostileTroops, empire, groundCombatModifierBefore);
+        }
+
+        static void MoveStrengthsWithMax(Array<Troop> troops, Empire empire, float groundCombatModifierBefore)
+        {
+            if (troops == null)
+                return;
+
+            foreach (Troop troop in troops.AsSpan())
+            {
+                if (troop != null && troop.Loyalty == empire)
+                    troop.MoveStrengthWithMax(groundCombatModifierBefore);
+            }
+        }
+
         public void KillOneOfOurTroops()
         {
             if (OurTroops.IsEmpty)

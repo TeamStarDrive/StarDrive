@@ -89,7 +89,7 @@ namespace Ship_Game.Utils
         public T[] GetItems() => Front;
 
         /// <summary>
-        /// For UNIT TESTING, SLOW, locks the back buffer items and copies them into an array
+        /// SLOW, locks the back buffer items and copies them into an array; for unit tests and rare events
         /// </summary>
         /// <returns></returns>
         public T[] GetBackItemsSlow()

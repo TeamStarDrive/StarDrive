@@ -2833,7 +2833,7 @@ namespace Ship_Game
             if (fertility)
                 ApplyFertilityChange(sign * art.GetFertilityBonus(data));
             data.Traits.DiplomacyMod         += sign * art.GetDiplomacyBonus(data);
-            data.Traits.GroundCombatModifier += sign * art.GetGroundCombatBonus(data);
+            AddGroundCombatModifier(sign * art.GetGroundCombatBonus(data));
             data.Traits.ModHpModifier        += sign * art.GetModuleHpMod(data);
             data.FlatMoneyBonus              += sign * art.GetFlatMoneyBonus(data);
             data.Traits.ProductionMod        += sign * art.GetProductionBonus(data);
@@ -2841,6 +2841,32 @@ namespace Ship_Game
             data.Traits.ResearchMod          += sign * art.GetResearchMod(data);
             data.SensorModifier              += sign * art.GetSensorMod(data);
             data.ShieldPenBonusChance        += sign * art.GetShieldPenMod(data);
+        }
+
+        // a troop strength bonus gained or lost moves our troops' strength with their max, wherever they are
+        public void AddGroundCombatModifier(float change)
+        {
+            if (change == 0f)
+                return;
+
+            if (Universe.Screen is { IsOnSimThread: false } screen)
+            {
+                screen.RunOnSimThread(() => AddGroundCombatModifier(change));
+                return;
+            }
+
+            float before = data.Traits.GroundCombatModifier;
+            data.Traits.GroundCombatModifier += change;
+
+            foreach (Planet planet in Universe.Planets)
+            {
+                foreach (Troop troop in planet.Troops.GetTroopsOf(this))
+                    troop.MoveStrengthWithMax(before);
+            }
+
+            Ship[] ships = Universe.Objects.GetAllShipsSlow();
+            for (int i = 0; i < ships.Length; i++)
+                ships[i].MoveTroopStrengthsWithMax(this, before);
         }
 
         void RefreshArtifactBonuses()

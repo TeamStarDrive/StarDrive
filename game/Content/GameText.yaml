@@ -3849,7 +3849,7 @@ BB_Tech_GeneticManipulation_Desc:
  GER: "Unser Verständnis der Genetik ist inzwischen an einem Punkt angelangt, an dem wir die fast unbegrenzte Kontrolle über unsere eigene DNA innehaben. "
 BB_Tech_GeneticManipulation_TroopStrengthModifierBonus_Bonus:
  Id: 580
- ENG: "Gain a 25% super solider bonus to all troop strengths"
+ ENG: "Gain a 25% super soldier bonus to all troop strengths"
  RUS: "Дает 25% бонус суперсолдата всем параметрам войск"
  SPA: "Añade una bonificación del 25% de supersoldado a todas las cualidades de las tropas"
  UKR: "Отримуйте 25% бонус супер-солдата до всіх характеристик військ"
