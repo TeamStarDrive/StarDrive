@@ -252,8 +252,8 @@ namespace Ship_Game
         public DifficultyModifiers DifficultyModifiers { get; private set; }
         public PersonalityModifiers PersonalityModifiers { get; private set; }
 
-        // the colony ship of our earliest goal for a system we hold no planet in goes first in our build queues, unless we are at war with a major empire
-        public bool ColonyShipsGoFirst => DifficultyModifiers.ColonyShipsFirst && !IsAtWarWithMajorEmpire;
+        // the colony ship of our earliest goal for a system we hold no planet in goes first in our build queues, unless we are at war with a major empire or preparing a war of our own (not a reprisal)
+        public bool ColonyShipsGoFirst => DifficultyModifiers.ColonyShipsFirst && !IsAtWarWithMajorEmpire && OwnWarPreparations == 0;
 
         // per-faction pseudo-random source
         public readonly RandomBase Random = new ThreadSafeRandom();
@@ -1454,7 +1454,7 @@ namespace Ship_Game
                 planetLevels += planet.Level;
             }
 
-            const float maxCoreBonus = 0.2f;
+            float maxCoreBonus = DifficultyModifiers.MaxCoreProductionBonus;
             const float fullBonusLevels = 5;
             const float noBonusLevels = 50;
             CoreProductionBonus = (maxCoreBonus * (noBonusLevels - planetLevels) / (noBonusLevels - fullBonusLevels)).Clamped(0, maxCoreBonus);
@@ -2801,20 +2801,22 @@ namespace Ship_Game
             RefreshArtifactBonuses();
         }
 
-        // the owned artifacts' effects come off at the old Spiritual value and go back at the new
+        // the owned artifacts' effects come off at the old Spiritual value and go back at the new; fertility and troop strength move once, by the difference
         public void SetSpiritual(float spiritual)
         {
             if (spiritual.AlmostEqual(data.Traits.Spiritual))
                 return;
 
             Artifact[] owned = data.OwnedArtifacts.ToArray();
-            float before = ArtifactFertility(owned);
+            float fertilityBefore = ArtifactFertility(owned);
+            float groundCombatBefore = ArtifactGroundCombat(owned);
             foreach (Artifact art in owned)
-                ApplyArtifactEffects(art, -1f, fertility: false);
+                ApplyArtifactEffects(art, -1f, netByCaller: true);
             data.Traits.Spiritual = spiritual;
             foreach (Artifact art in owned)
-                ApplyArtifactEffects(art, 1f, fertility: false);
-            ApplyFertilityChange(ArtifactFertility(owned) - before);
+                ApplyArtifactEffects(art, 1f, netByCaller: true);
+            ApplyFertilityChange(ArtifactFertility(owned) - fertilityBefore);
+            AddGroundCombatModifier(ArtifactGroundCombat(owned) - groundCombatBefore);
 
             if (owned.Length > 0)
                 RefreshArtifactBonuses();
@@ -2828,12 +2830,22 @@ namespace Ship_Game
             return fertility;
         }
 
-        void ApplyArtifactEffects(Artifact art, float sign, bool fertility = true)
+        float ArtifactGroundCombat(Artifact[] artifacts)
         {
-            if (fertility)
+            float groundCombat = 0f;
+            foreach (Artifact art in artifacts)
+                groundCombat += art.GetGroundCombatBonus(data);
+            return groundCombat;
+        }
+
+        void ApplyArtifactEffects(Artifact art, float sign, bool netByCaller = false)
+        {
+            if (!netByCaller)
+            {
                 ApplyFertilityChange(sign * art.GetFertilityBonus(data));
+                AddGroundCombatModifier(sign * art.GetGroundCombatBonus(data));
+            }
             data.Traits.DiplomacyMod         += sign * art.GetDiplomacyBonus(data);
-            data.Traits.GroundCombatModifier += sign * art.GetGroundCombatBonus(data);
             data.Traits.ModHpModifier        += sign * art.GetModuleHpMod(data);
             data.FlatMoneyBonus              += sign * art.GetFlatMoneyBonus(data);
             data.Traits.ProductionMod        += sign * art.GetProductionBonus(data);
@@ -2841,6 +2853,35 @@ namespace Ship_Game
             data.Traits.ResearchMod          += sign * art.GetResearchMod(data);
             data.SensorModifier              += sign * art.GetSensorMod(data);
             data.ShieldPenBonusChance        += sign * art.GetShieldPenMod(data);
+        }
+
+        // a troop strength bonus gained or lost moves our troops' strength with their max, wherever they are
+        public void AddGroundCombatModifier(float change)
+        {
+            if (change == 0f)
+                return;
+
+            if (Universe.Screen is { IsOnSimThread: false } screen)
+            {
+                screen.RunOnSimThread(() => AddGroundCombatModifier(change));
+                return;
+            }
+
+            float before = data.Traits.GroundCombatModifier;
+            data.Traits.GroundCombatModifier += change;
+
+            foreach (Planet planet in Universe.Planets)
+            {
+                foreach (Troop troop in planet.Troops.GetTroopsOf(this))
+                    troop.MoveStrengthWithMax(before);
+            }
+
+            Ship[] ships = Universe.Objects.GetAllShipsSlow();
+            for (int i = 0; i < ships.Length; i++)
+                ships[i].MoveTroopStrengthsWithMax(this, before);
+
+            for (int i = 0; i < AI.Goals.Count; i++)
+                (AI.Goals[i] as RefitShip)?.MoveTroopStrengthsWithMax(before);
         }
 
         void RefreshArtifactBonuses()

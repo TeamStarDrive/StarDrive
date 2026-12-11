@@ -412,6 +412,7 @@ namespace Ship_Game.AI
             if (goal.OldShip?.Active == true) // we are refitting something
             {
                 goal.OldShip.TransferCargoUponRefit(orbital);
+                goal.OldShip.TransferTroopsUponRefit(orbital);
                 goal.OldShip.QueueTotalRemoval();
             }
 

@@ -966,7 +966,7 @@ namespace Ship_Game
                 case "Missile Dodge Change Bonus": data.MissileDodgeChance += unlockedBonus.Bonus; break;
                 case "Set FTL Drain Modifier": data.FTLPowerDrainModifier = unlockedBonus.Bonus; break;
                 case "Super Soldiers":
-                case "Troop Strength Modifier Bonus": data.Traits.GroundCombatModifier += unlockedBonus.Bonus; break;
+                case "Troop Strength Modifier Bonus": empire.AddGroundCombatModifier(unlockedBonus.Bonus); break;
                 case "Fuel Cell Upgrade":
                 case "Fuel Cell Bonus": data.FuelCellModifier += unlockedBonus.Bonus; break;
                 case "Trade Tariff":

@@ -59,6 +59,7 @@
     <Compile Include="AITests\Empire\SpaceRoadsTests.cs" />
     <Compile Include="AITests\Empire\ShipsWeCanBuildTests.cs" />
     <Compile Include="AITests\Empire\TestEmpireAI.cs" />
+    <Compile Include="AITests\Empire\WarPlanningTests.cs" />
     <Compile Include="AITests\Ships\ShipAICombatTests.cs" />
     <Compile Include="AITests\Ships\OrbitCombatTests.cs" />
     <Compile Include="AITests\Ships\ShipPileTests.cs" />
@@ -97,6 +98,7 @@
     <Compile Include="Data\DiplomacyDialogFallbackTests.cs" />
     <Compile Include="Data\DiplomacyDialogContentTests.cs" />
     <Compile Include="Data\RaceOrderTests.cs" />
+    <Compile Include="Data\FreighterHullCheckTests.cs" />
     <Compile Include="Data\LocalizationMergeTests.cs" />
     <Compile Include="Data\ReplaceKeywordsTests.cs" />
     <Compile Include="Data\VersionFormatTests.cs" />
@@ -132,6 +134,7 @@
     <Compile Include="Fleets\FleetCatchUpTests.cs" />
     <Compile Include="Fleets\FleetFlankTests.cs" />
     <Compile Include="Fleets\FleetFocusFireTests.cs" />
+    <Compile Include="Fleets\FleetProjectorTests.cs" />
     <Compile Include="Fleets\FleetTests.cs" />
     <Compile Include="Fleets\FullSpeedFleetMoveTests.cs" />
     <Compile Include="Fleets\KeptFleetTests.cs" />
@@ -223,6 +226,7 @@
     <Compile Include="Ships\RefitOrbitalLostPortTests.cs" />
     <Compile Include="Ships\ScrapLandingTests.cs" />
     <Compile Include="Ships\RefitLandingTests.cs" />
+    <Compile Include="Ships\RefitTroopsTests.cs" />
     <Compile Include="Ships\RepairDroneCooldownTests.cs" />
     <Compile Include="Ships\RepairDroneBeamTests.cs" />
     <Compile Include="Ships\BuilderShuttleLandingTests.cs" />
@@ -244,6 +248,8 @@
     <Compile Include="Ships\BoardingLandingTests.cs" />
     <Compile Include="Ships\FleeTests.cs" />
     <Compile Include="Ships\TroopLandingTests.cs" />
+    <Compile Include="Ships\TroopStrengthBonusTests.cs" />
+    <Compile Include="Ships\ShipTroopHealingTests.cs" />
     <Compile Include="Ships\WarpExitTests.cs" />
     <Compile Include="Ships\WeaponFanTests.cs" />
     <Compile Include="Ships\OrdnanceShuttleTests.cs" />

@@ -26,6 +26,7 @@ namespace Ship_Game
 
         [StarData] public War[] AllActiveWars { get; private set; } = Array.Empty<War>();
         [StarData] public int ActiveWarPreparations { get; private set; }
+        public int OwnWarPreparations { get; private set; } // the war plans that are not reprisals
 
 
         public void SetAlliedWithPlayer(bool value)
@@ -218,6 +219,7 @@ namespace Ship_Game
             }
             AllActiveWars = wars.ToArray();
             ActiveWarPreparations = AI.CountGoals(g => g.Type == GoalType.PrepareForWar);
+            OwnWarPreparations = AI.CountGoals(g => g.Type == GoalType.PrepareForWar && !GetRelations(g.TargetEmpire).ReprisalWarPlan);
             AtWarCount = atWarCount;
         }
 
@@ -486,7 +488,7 @@ namespace Ship_Game
                         rel.Trust -= 150 * multiplier;
                         rel.AddAngerDiplomaticConflict(75 * multiplier);
                         BreakAllianceWith(them);
-                        rel.PrepareForWar(WarType.ImperialistWar, this);
+                        rel.PrepareForWar(WarType.ImperialistWar, this, reprisal: true);
                         if (IsAtWarWith(empireTheySignedWith))
                             GetRelations(empireTheySignedWith).RequestPeaceNow(this);
 
@@ -500,7 +502,7 @@ namespace Ship_Game
                     case PersonalityType.Cunning:
                         rel.AddAngerDiplomaticConflict(20 * multiplier);
                         rel.Trust -= 50 * multiplier;
-                        rel.PrepareForWar(WarType.ImperialistWar, this);
+                        rel.PrepareForWar(WarType.ImperialistWar, this, reprisal: true);
                         if (treatySigned && IsAtWarWith(empireTheySignedWith))
                             SignPeaceWithEmpireTheySignedWith();
 
@@ -579,12 +581,12 @@ namespace Ship_Game
                     switch (Personality)
                     {
                         case PersonalityType.Pacifist   when usToPlayer.StolenSystems.Count >= 4:
-                        case PersonalityType.Cunning:   usToPlayer.PrepareForWar(WarType.DefensiveWar, this);   break;
+                        case PersonalityType.Cunning:   usToPlayer.PrepareForWar(WarType.DefensiveWar, this, reprisal: true);   break;
                         case PersonalityType.Aggressive:
-                        case PersonalityType.Ruthless:  usToPlayer.PrepareForWar(WarType.ImperialistWar, this); break;
+                        case PersonalityType.Ruthless:  usToPlayer.PrepareForWar(WarType.ImperialistWar, this, reprisal: true); break;
                         case PersonalityType.Xenophobic:
-                        case PersonalityType.Honorable: player.AddToDiplomacyContactView(this, "DECLAREWAR");     break;
-                        case PersonalityType.Pacifist:  BreakAllTreatiesWith(player);                             break;
+                        case PersonalityType.Honorable: player.AddToDiplomacyContactView(this, "DECLAREWAR");                   break;
+                        case PersonalityType.Pacifist:  BreakAllTreatiesWith(player);                                           break;
                     }
 
                     break;

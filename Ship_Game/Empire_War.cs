@@ -144,11 +144,12 @@ namespace Ship_Game
             var theirSystems = enemy.GetOwnedSystems();
             foreach (SolarSystem system in OwnedSolarSystems)
             {
-                if (system.FiveClosestSystems.Any(s => theirSystems.Contains(s)))
-                    potentialSystems.AddUnique(system);
-
-                if (system.HasPlanetsOwnedBy(this))
-                    potentialSystems.AddUnique(system);
+                potentialSystems.AddUnique(system);
+                foreach (SolarSystem close in system.FiveClosestSystems)
+                {
+                    if (theirSystems.Contains(close))
+                        potentialSystems.AddUnique(close);
+                }
             }
 
             Array<Planet> targetPlanets = new Array<Planet>();
@@ -268,20 +269,16 @@ namespace Ship_Game
             if (them.IsDefeated || !rel.PreparingForWar || rel.AtWar || IsPeaceTreaty(them))
                 return false;
 
-            var currentEnemies = AllActiveWars.FilterSelect(w => !w.Them.IsFaction, w => w.Them);
-            int minStr = DifficultyModifiers.MinimumThreatStr * (them.isPlayer ? 500 : 1000);
-            float currentEnemyStr   = currentEnemies.Sum(e => e.isPlayer ? e.OffensiveStrength : e.StrengthReadyForTasks());
-            float currentEnemyBuild = currentEnemies.Sum(e => e.AI.BuildCapacity);
-
-
-            (float ourCurrentStrength, float ourBuildCapacity) = GetAlliedStr(this);
-            (float theirKnownStrength, float theirBuildCapacity) = GetAlliedStr(them);
+            float minStr = 1000 * (them.isPlayer ? DifficultyModifiers.MinimumThreatStrVsPlayer : DifficultyModifiers.MinimumThreatStr);
+            (float ourCurrentStrength, float ourBuildCapacity) = GetAlliedStr(this, them);
+            (float theirKnownStrength, float theirBuildCapacity) = GetAlliedStr(them, this);
             theirKnownStrength = theirKnownStrength.LowerBound(minStr);
             theirBuildCapacity = theirBuildCapacity.LowerBound(10);
             bool weAreStronger = ourCurrentStrength > theirKnownStrength * PersonalityModifiers.GoToWarTolerance && ourBuildCapacity > theirBuildCapacity 
                                  || ourCurrentStrength > theirKnownStrength * PersonalityModifiers.GoToWarTolerance*1.5f;
 
-            (float alliesStr , float alliesBuildCapacity) GetAlliedStr(Empire e)
+            // the other side is left out of our allies' total, even when it is our ally
+            (float alliesStr , float alliesBuildCapacity) GetAlliedStr(Empire e, Empire otherSide)
             {
                 float buildCap = e.AI.BuildCapacity;
                 float currentStr = e.isPlayer ? e.OffensiveStrength : e.StrengthReadyForTasks();
@@ -289,6 +286,9 @@ namespace Ship_Game
                 for (int i = 0; i < array.Count; i++)
                 {
                     var ally = array[i];
+                    if (ally == otherSide)
+                        continue;
+
                     buildCap += ally.AI.BuildCapacity;
                     currentStr += ally.isPlayer ? ally.OffensiveStrength : ally.StrengthReadyForTasks();
                 }
@@ -311,7 +311,7 @@ namespace Ship_Game
 
         public bool CanAddAnotherWarGoal(Empire enemy)
         {
-            return AI.CountGoals(g => g.IsWarMissionTarget(enemy)) <= DifficultyModifiers.NumWarTasksPerWar;
+            return AI.CountGoals(g => g.IsWarMissionTarget(enemy)) < DifficultyModifiers.NumWarTasksPerWar;
         }
 
         public bool TryGetMissionsVsEmpire(Empire enemy, out Goal[] goals)

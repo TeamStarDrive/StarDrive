@@ -97,6 +97,9 @@ namespace Ship_Game
             return Projectiles.GetBackItemsSlow();
         }
 
+        // SLOW: a locked copy of every ship, pending ones included; for rare events
+        public Ship[] GetAllShipsSlow() => Ships.GetBackItemsSlow();
+
         // NOTE: SLOW !! Should only be used for UNIT TESTS
         // Only returns projectiles NOT BEAMS
         public Projectile[] GetProjectiles(Ship ship)

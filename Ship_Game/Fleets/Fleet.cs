@@ -909,6 +909,11 @@ namespace Ship_Game.Fleets
 
         void DoPostInvasionDefense(MilitaryTask task)
         {
+            // a ground battle lost leaves nothing of ours to guard there
+            Planet guarded = task.TargetPlanet;
+            if (EndInvalidTask(guarded.Owner != null && guarded.Owner != Owner && !guarded.AnyOfOurTroops(Owner)))
+                return;
+
             switch (TaskStep)
             {
                 case 0:
@@ -957,6 +962,7 @@ namespace Ship_Game.Fleets
             fleet.Name = "Reclaim Fleet " + fleet.Key;
             fleet.FleetTask  = reclaim;
             owner.AI.QueueForRemoval(task);
+            owner.AI.RemoveTaskFromGoals(task); // the goal that asked for the cleared area is done with it
             owner.AI.AddPendingTask(reclaim);
         }
 

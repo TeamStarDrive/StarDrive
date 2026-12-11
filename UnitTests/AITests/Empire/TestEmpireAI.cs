@@ -394,6 +394,22 @@ namespace UnitTests.AITests.Empire
             // test that ship is removed from target empire
             AssertEqual(0, Enemy.OwnedShips.Count);
         }
+
+        [TestMethod]
+        public void AnAbsorbedEmpiresProjectorsSelfDestruct()
+        {
+            Ship ours = Ship.CreateShipAtPoint(UState, "Subspace Projector", Player, new(100_000, 0));
+            Ship theirs = Ship.CreateShipAtPoint(UState, "Subspace Projector", Enemy, new(100_050, 0));
+            UState.Objects.UpdateLists(true);
+            AssertEqual(1, Enemy.OwnedProjectors.Count, "setup: the enemy has a projector next to ours");
+
+            Player.AbsorbEmpire(Enemy);
+            UState.Objects.UpdateLists(true);
+
+            Assert.IsFalse(theirs.Active, "a merger hands over no projector, so none doubles ours");
+            Assert.IsTrue(ours.Active, "ours stays");
+            AssertEqual(1, Player.OwnedProjectors.Count);
+        }
     }
 }
 

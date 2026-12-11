@@ -1022,7 +1022,6 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
                     {
                         text += GetDialogueByName(dialog);
                         Them.AI.DeclareWarOn(EmpireToDiscuss, WarType.ImperialistWar, Us.isPlayer);
-                        EmpireToDiscuss.AI.GetWarDeclaredOnUs(Them, WarType.ImperialistWar);
                     }
                     else
                     {
@@ -1045,7 +1044,6 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
                 {
                     text += GetDialogueByName("JoinWar_OK");
                     Them.AI.DeclareWarOn(EmpireToDiscuss, WarType.ImperialistWar, Us.isPlayer);
-                    EmpireToDiscuss.AI.GetWarDeclaredOnUs(Them, WarType.ImperialistWar);
                 }
                 else
                 {

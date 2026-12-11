@@ -281,8 +281,12 @@ namespace Ship_Game
 
         /// @return TRUE if empire can unlock this Technology.Unlock type
         public static bool IsTypeUnlockableBy(string unlockType, Empire empire)
+            => IsTypeUnlockableBy(unlockType, empire.data.Traits.ShipType);
+
+        /// @return TRUE if a race of this ship type can unlock this Technology.Unlock type
+        public static bool IsTypeUnlockableBy(string unlockType, string shipType)
         {
-            return unlockType == null || unlockType == "ALL" || unlockType == empire.data.Traits.ShipType;
+            return unlockType == null || unlockType == "ALL" || unlockType == shipType;
         }
         
         /// @return TRUE if Technology.Unlock type is exclusive to the empire

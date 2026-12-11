@@ -39,7 +39,7 @@ namespace Ship_Game.Data
             new(nameof(RacialTraitOption.DiplomacyMod), false, t => t.DiplomacyMod, (e, v) => e.data.Traits.DiplomacyMod += v),
             new(nameof(RacialTraitOption.DodgeMod), false, t => t.DodgeMod, (e, v) => e.data.Traits.DodgeMod += v),
             new(nameof(RacialTraitOption.TargetingModifier), false, t => t.TargetingModifier, (e, v) => e.data.Traits.TargetingModifier += v),
-            new(nameof(RacialTraitOption.GroundCombatModifier), false, t => t.GroundCombatModifier, (e, v) => e.data.Traits.GroundCombatModifier += v),
+            new(nameof(RacialTraitOption.GroundCombatModifier), false, t => t.GroundCombatModifier, (e, v) => e.AddGroundCombatModifier(v)),
             new(nameof(RacialTraitOption.Mercantile), false, t => t.Mercantile, (e, v) => e.data.Traits.Mercantile += v),
             new(nameof(RacialTraitOption.RepairMod), false, t => t.RepairMod, (e, v) => e.data.Traits.RepairMod += v),
             new(nameof(RacialTraitOption.PopGrowthMin), false, t => t.PopGrowthMin, (e, v) => e.data.Traits.PopGrowthMin += v),

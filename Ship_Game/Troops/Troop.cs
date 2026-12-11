@@ -131,6 +131,7 @@ namespace Ship_Game
         {
             Empire oldLoyalty = Loyalty;
             Loyalty = newOwner;
+            HostShip?.TroopsChanged();
             if (HostPlanet != null)
             {
                 HostPlanet.Troops.UpdateFactionTroopsPresentHere(oldLoyalty);
@@ -358,7 +359,10 @@ namespace Ship_Game
         public void LevelUp()
         {
             if (Loyalty.Random.RollDie(10) > Level)
+            {
                 Level = (Level + 1).Clamped(0,10);
+                HostShip?.TroopsChanged();
+            }
         }
 
         /// <summary>
@@ -383,6 +387,7 @@ namespace Ship_Game
         {
             float oldStrength = Strength;
             Strength = oldStrength - damage; // deal the damage
+            combatShip.TroopsChanged();
             
             // only discount damage taken down to 0HP, leave the rest intact
             float damageDealt = (oldStrength - Math.Max(0, Strength));
@@ -402,16 +407,22 @@ namespace Ship_Game
             DamageTroop(ActualStrengthMax, planet, tile, out _);
         }
 
-        public float ActualStrengthMax
-        {
-            get
-            {
-                if (StrengthMax <= 0)
-                    StrengthMax = ResourceManager.GetTroopTemplate(Name).Strength;
+        public float ActualStrengthMax => StrengthMaxWith(Loyalty?.data.Traits.GroundCombatModifier ?? 0f);
 
-                float modifiedStrength = (StrengthMax + Level) * (1 + Loyalty?.data.Traits.GroundCombatModifier ?? 1f);
-                return (float)Math.Round(modifiedStrength, 0);
-            }
+        float StrengthMaxWith(float groundCombatModifier)
+        {
+            if (StrengthMax <= 0)
+                StrengthMax = ResourceManager.GetTroopTemplate(Name).Strength;
+
+            float modifiedStrength = (StrengthMax + Level) * (1 + groundCombatModifier);
+            return (float)Math.Round(modifiedStrength, 0);
+        }
+
+        // the empire's troop strength bonus changed: the strength moves as much as the max did, never below 1
+        public void MoveStrengthWithMax(float groundCombatModifierBefore)
+        {
+            float change = ActualStrengthMax - StrengthMaxWith(groundCombatModifierBefore);
+            Strength = (Strength + change).Clamped(Math.Min(Strength, 1f), ActualStrengthMax);
         }
 
         // Launch a troop which it's tile location is unknown

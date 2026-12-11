@@ -2,6 +2,7 @@
 using Ship_Game.AI;
 using Ship_Game.Ships;
 using SDGraphics;
+using SDUtils;
 using Ship_Game.Data.Serialization;
 
 
@@ -17,6 +18,7 @@ namespace Ship_Game.Commands.Goals  // Created by Fat Bastard
         [StarData] public sealed override Planet PlanetBuildingAt { get; set; }
         [StarData] public sealed override Ship OldShip { get; set; }
         [StarData] QueueItem RefitItem;
+        [StarData] Array<Troop> Troops; // the old ship's, waiting for the new one
 
         public override IShipDesign ToBuild => Build.Template;
         public override bool IsRefitGoalAtPlanet(Planet planet) => PlanetBuildingAt == planet;
@@ -209,6 +211,7 @@ namespace Ship_Game.Commands.Goals  // Created by Fat Bastard
                 LaunchFromPlanet       = OldShip.LandShip is { Shipyard: null }
             };
 
+            Troops = OldShip.TakeOurTroopsForRefit();
             OldShip.QueueTotalRemoval();
             OldShip = null; // clean up dangling reference to avoid serializing it
             RefitItem = qi;
@@ -260,6 +263,8 @@ namespace Ship_Game.Commands.Goals  // Created by Fat Bastard
                 FinishedShip.VanityName = VanityName;
 
             FinishedShip.Level = ShipLevel;
+            FinishedShip.TakeOverTroopsAfterRefit(Troops);
+            Troops = null;
             if (Fleet != null)
             {
                 if (Fleet.FindNodeWithGoal(this, out FleetDataNode node))
@@ -305,6 +310,31 @@ namespace Ship_Game.Commands.Goals  // Created by Fat Bastard
         void RemoveGoalFromFleet()
         {
             Fleet?.RemoveGoal(this);
+        }
+
+        // a refit ended without its new ship lands the old ship's troops above level 0 on the port, or launches them from it, if still ours
+        public override void OnRemoved()
+        {
+            if (Troops != null && PlanetBuildingAt?.Owner == Owner)
+            {
+                foreach (Troop troop in Troops)
+                {
+                    if (troop.Level == 0)
+                        continue;
+                    if (!troop.PlaceNewTroop(PlanetBuildingAt))
+                        troop.Launch(PlanetBuildingAt);
+                }
+            }
+            Troops = null;
+        }
+
+        // the empire's troop strength bonus changed: the troops waiting for the new ship move with their max too
+        public void MoveTroopStrengthsWithMax(float groundCombatModifierBefore)
+        {
+            if (Troops == null)
+                return;
+            foreach (Troop troop in Troops)
+                troop.MoveStrengthWithMax(groundCombatModifierBefore);
         }
 
         void RemoveOldRefitGoal()
