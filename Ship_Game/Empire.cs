@@ -2801,20 +2801,22 @@ namespace Ship_Game
             RefreshArtifactBonuses();
         }
 
-        // the owned artifacts' effects come off at the old Spiritual value and go back at the new
+        // the owned artifacts' effects come off at the old Spiritual value and go back at the new; fertility and troop strength move once, by the difference
         public void SetSpiritual(float spiritual)
         {
             if (spiritual.AlmostEqual(data.Traits.Spiritual))
                 return;
 
             Artifact[] owned = data.OwnedArtifacts.ToArray();
-            float before = ArtifactFertility(owned);
+            float fertilityBefore = ArtifactFertility(owned);
+            float groundCombatBefore = ArtifactGroundCombat(owned);
             foreach (Artifact art in owned)
-                ApplyArtifactEffects(art, -1f, fertility: false);
+                ApplyArtifactEffects(art, -1f, netByCaller: true);
             data.Traits.Spiritual = spiritual;
             foreach (Artifact art in owned)
-                ApplyArtifactEffects(art, 1f, fertility: false);
-            ApplyFertilityChange(ArtifactFertility(owned) - before);
+                ApplyArtifactEffects(art, 1f, netByCaller: true);
+            ApplyFertilityChange(ArtifactFertility(owned) - fertilityBefore);
+            AddGroundCombatModifier(ArtifactGroundCombat(owned) - groundCombatBefore);
 
             if (owned.Length > 0)
                 RefreshArtifactBonuses();
@@ -2828,12 +2830,22 @@ namespace Ship_Game
             return fertility;
         }
 
-        void ApplyArtifactEffects(Artifact art, float sign, bool fertility = true)
+        float ArtifactGroundCombat(Artifact[] artifacts)
         {
-            if (fertility)
+            float groundCombat = 0f;
+            foreach (Artifact art in artifacts)
+                groundCombat += art.GetGroundCombatBonus(data);
+            return groundCombat;
+        }
+
+        void ApplyArtifactEffects(Artifact art, float sign, bool netByCaller = false)
+        {
+            if (!netByCaller)
+            {
                 ApplyFertilityChange(sign * art.GetFertilityBonus(data));
+                AddGroundCombatModifier(sign * art.GetGroundCombatBonus(data));
+            }
             data.Traits.DiplomacyMod         += sign * art.GetDiplomacyBonus(data);
-            AddGroundCombatModifier(sign * art.GetGroundCombatBonus(data));
             data.Traits.ModHpModifier        += sign * art.GetModuleHpMod(data);
             data.FlatMoneyBonus              += sign * art.GetFlatMoneyBonus(data);
             data.Traits.ProductionMod        += sign * art.GetProductionBonus(data);

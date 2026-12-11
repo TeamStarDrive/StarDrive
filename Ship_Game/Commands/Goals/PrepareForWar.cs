@@ -3,6 +3,7 @@ using SDUtils;
 using Ship_Game.AI;
 using Ship_Game.AI.Tasks;
 using Ship_Game.Data.Serialization;
+using Ship_Game.Gameplay;
 
 namespace Ship_Game.Commands.Goals
 {
@@ -48,8 +49,18 @@ namespace Ship_Game.Commands.Goals
             return GoalStep.GoalFailed;
         }
 
-        // a plan not ready to stage its fleet within 120 turns (by pace) is dropped, and no new one against them is made for as long
+        // an own plan not ready to stage its fleet within 120 turns (by pace), or whose fleet has not formed 120 turns after its task was made, is dropped
         float MaxWaitBeforeStaging => 12f * Owner.Universe.P.Pace;
+
+        // a dropped plan blocks new own plans against them for another 120 turns (by pace); a reprisal waits as long as it takes
+        bool WaitedTooLong(Relationship rel)
+        {
+            if (rel.ReprisalWarPlan || LifeTime <= MaxWaitBeforeStaging)
+                return false;
+
+            rel.NoWarPlanBefore = Owner.Universe.StarDate + MaxWaitBeforeStaging;
+            return true;
+        }
 
         bool TryGetTask(out MilitaryTask task)
         {
@@ -78,11 +89,8 @@ namespace Ship_Game.Commands.Goals
                 return Fail();
 
             var rel = Owner.GetRelations(TargetEmpire);
-            if (!rel.ReprisalWarPlan && LifeTime > MaxWaitBeforeStaging)
-            {
-                rel.NoWarPlanBefore = Owner.Universe.StarDate + MaxWaitBeforeStaging;
+            if (WaitedTooLong(rel))
                 return Fail();
-            }
 
             if (Owner.IsAtWarWithMajorEmpire && Owner.GetAverageWarGrade() < 7)
                 return GoalStep.TryAgain;
@@ -150,6 +158,12 @@ namespace Ship_Game.Commands.Goals
                 int initialStrikeFleetTaskStep = task.Fleet.TaskStep == 100 ? 2 : 6;
                 Owner.AI.AddGoal(new WarMission(Owner, TargetEmpire, TargetPlanet, task, initialStrikeFleetTaskStep));
                 return GoalStep.GoalComplete;
+            }
+
+            if (task.Fleet == null && WaitedTooLong(Owner.GetRelations(TargetEmpire)))
+            {
+                task.EndTask();
+                return Fail();
             }
 
             return GoalStep.TryAgain;

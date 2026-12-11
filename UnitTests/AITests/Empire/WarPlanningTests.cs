@@ -124,6 +124,43 @@ public class WarPlanningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void APlanWhoseFleetHasNotFormed120TurnsAfterItsTaskIsDroppedUnlessAReprisal()
+    {
+        PrepareForWar plan = PreparingAgainstThirdMajor(out Relationship rel);
+        Planet target = AddDummyPlanetToEmpire(new Vector2(400_000), ThirdMajor);
+        Enemy.CreateStageFleetTask(target, ThirdMajor, plan);
+        Enemy.AI.ApplyPendingChanges();
+        MilitaryTask[] staging = Enemy.AI.GetTasks().Filter(t => t.Type == MilitaryTask.TaskType.StageFleet);
+        Assert.IsTrue(staging.Length == 1 && staging[0].Fleet == null && staging[0].TargetEmpire == ThirdMajor, "setup: a staging task with no fleet yet");
+        MilitaryTask task = staging[0];
+        float maxWait = 12f * UState.P.Pace;
+
+        plan.StarDateAdded = UState.StarDate - maxWait + 0.5f;
+        Assert.AreEqual(GoalStep.TryAgain, (GoalStep)Call(plan, "DeclareWarIfReady"), "the plan waits for its fleet within 120 turns of its task");
+
+        plan.StarDateAdded = UState.StarDate - maxWait - 0.5f;
+        var fleet = new Fleet(UState, Enemy);
+        fleet.AddShip(SpawnShip(Warship, Enemy, new Vector2(300_000)));
+        fleet.TaskStep = 3;
+        PropertyInfo taskFleet = typeof(MilitaryTask).GetProperty(nameof(MilitaryTask.Fleet))!;
+        taskFleet.SetValue(task, fleet);
+        Assert.AreEqual(GoalStep.TryAgain, (GoalStep)Call(plan, "DeclareWarIfReady"), "a fleet that formed and is on its way to stage is not cut off after them");
+        taskFleet.SetValue(task, null);
+
+        rel.ReprisalWarPlan = true;
+        Assert.AreEqual(GoalStep.TryAgain, (GoalStep)Call(plan, "DeclareWarIfReady"), "a reprisal waits for its fleet after them");
+
+        rel.ReprisalWarPlan = false;
+        Assert.AreEqual(GoalStep.GoalFailed, (GoalStep)Call(plan, "DeclareWarIfReady"), "a plan of its own is dropped after them");
+        Assert.IsFalse(rel.PreparingForWar, "with its preparation");
+        Enemy.AI.ApplyPendingChanges();
+        Assert.AreEqual(0, Enemy.AI.GetTasks().Filter(t => t == task).Length, "and its staging task");
+
+        rel.PrepareForWar(WarType.BorderConflict, Enemy);
+        Assert.IsFalse(rel.PreparingForWar, "no new plan against them is made for another 120 turns");
+    }
+
+    [TestMethod]
     [DataRow("TheyArePotentialTargetHonorable")]
     [DataRow("TheyArePotentialTargetsPacifist")]
     [DataRow("TheyArePotentialTargetCunning")]

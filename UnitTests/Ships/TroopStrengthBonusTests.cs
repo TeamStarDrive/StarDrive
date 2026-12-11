@@ -10,7 +10,8 @@ namespace UnitTests.Ships;
 /// <summary>
 /// A troop strength bonus an empire gains or loses, from an artifact, a technology or an assimilated trait, moves the
 /// strength of each of its troops as much as it moves their max, on a planet, aboard its ships or boarding another's.
-/// A full troop stays full and a wounded one keeps its wound; a lost bonus never takes a troop below 1.
+/// A full troop stays full and a wounded one keeps its wound, also when turning Spiritual changes its artifacts' bonus;
+/// a lost bonus never takes a troop below 1.
 /// Another empire's troops do not change.
 /// </summary>
 [TestClass]
@@ -149,8 +150,24 @@ public class TroopStrengthBonusTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ABadlyWoundedTroopKeepsItsWoundWhenSpiritualRaisesItsArtifactsBonus()
+    {
+        Player.AddArtifact(new Artifact { GroundCombatMod = 0.5f });
+        Troop aboard = Aboard(Player, OurShip);
+        Wound(aboard, OurShip, aboard.Strength - 2f);
+        float maxBefore = aboard.ActualStrengthMax;
+        Assert.IsTrue(maxBefore - (aboard.StrengthMax + aboard.Level) > 1f, "setup: the artifact's bonus alone is more than the troop has left above 1");
+
+        Player.SetSpiritual(Player.data.Traits.Spiritual + 0.5f);
+
+        Assert.IsTrue(aboard.ActualStrengthMax > maxBefore, "setup: Spiritual raises the artifact's bonus");
+        AssertEqual(0.001f, maxBefore - 2f, aboard.ActualStrengthMax - aboard.Strength, "the wound is as deep as before");
+    }
+
+    [TestMethod]
     public void AnotherEmpiresTroopsDoNotChange()
     {
+        Enemy.data.Traits.GroundCombatModifier = 0.5f;
         Troop onPlanet = OnPlanet(Enemy, TheirHomeworld);
         Troop boardingOurs = Aboard(Enemy, OurShip);
         Troop aboardTheirs = Aboard(Enemy, TheirShip);
