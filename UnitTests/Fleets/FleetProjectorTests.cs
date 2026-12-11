@@ -15,8 +15,11 @@ namespace UnitTests.Fleets;
 [TestClass]
 public class FleetProjectorTests : StarDriveTest
 {
+    const string Constructor = "Terran Constructor";
+
     public FleetProjectorTests()
     {
+        LoadStarterShips(Constructor);
         CreateUniverseAndPlayerEmpire();
         UState.Objects.EnableParallelUpdate = false;
     }
@@ -50,11 +53,24 @@ public class FleetProjectorTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AFleetGoesOnWithoutAProjectorWhoseConstructorsBuildEndedWithoutOne()
+    public void AFleetGoesOnWithoutAProjectorWhenThePortBuildingItsConstructorIsInvaded()
     {
-        DeployFleetProjector goal = WaitingForItsConstructor(out Fleet fleet, out Planet target, out _);
+        Universe.NotificationManager = new NotificationManager(Universe.ScreenManager, Universe);
+        Planet port = AddHomeWorldToEmpire(new Vector2(-200_000), Enemy);
+        DeployFleetProjector goal = WaitingForItsConstructor(out Fleet fleet, out Planet target, out BuildConstructionShip build);
+        Enemy.AI.AddGoal(build);
+        build.PlanetBuildingAt = port;
+        port.Construction.Enqueue(QueueItemType.OrbitalUrgent, build.ToBuild, ResourceManager.Ships.GetDesign(Constructor),
+                                  build.ToBuild.GetCost(Enemy), rush: true, build);
+        build.AdvanceToNextStep();
+        Assert.AreEqual("WaitForShipBuilt", build.StepName, "setup: the constructor's build waits for the port");
+        Assert.AreEqual(GoalStep.TryAgain, build.Evaluate(), "setup: the port is building the constructor");
+        Assert.AreEqual(GoalStep.TryAgain, goal.Evaluate(), "setup: the fleet's projector goal waits for it");
 
-        Assert.AreEqual(GoalStep.GoalFailed, goal.Evaluate(), "the projector goal ends once its constructor's build is gone");
-        Assert.IsFalse(WaitsForItsProjector(fleet, target), "and the fleet no longer waits for a projector");
+        port.ChangeOwnerByInvasion(Player, planetLevel: 1);
+        Assert.AreEqual(GoalStep.GoalFailed, build.Evaluate(), "setup: the invasion cleared the port's queue, so the build ends without a constructor");
+
+        Assert.AreEqual(GoalStep.GoalFailed, goal.Evaluate(), "the fleet's projector goal ends with it");
+        Assert.IsFalse(WaitsForItsProjector(fleet, target), "and the fleet goes on without a projector");
     }
 }

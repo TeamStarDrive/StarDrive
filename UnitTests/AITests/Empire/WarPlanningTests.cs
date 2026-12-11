@@ -145,6 +145,7 @@ public class WarPlanningTests : StarDriveTest
         PropertyInfo taskFleet = typeof(MilitaryTask).GetProperty(nameof(MilitaryTask.Fleet))!;
         taskFleet.SetValue(task, fleet);
         Assert.AreEqual(GoalStep.TryAgain, (GoalStep)Call(plan, "DeclareWarIfReady"), "a fleet that formed and is on its way to stage is not cut off after them");
+        Assert.AreEqual(0f, rel.NoWarPlanBefore, "and new plans against them are not blocked");
         taskFleet.SetValue(task, null);
 
         rel.ReprisalWarPlan = true;
