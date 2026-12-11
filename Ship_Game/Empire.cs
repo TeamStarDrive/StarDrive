@@ -2504,6 +2504,7 @@ namespace Ship_Game
             data.Traits.EnvDesert  = GetBonus(target.data.Traits.EnvDesert,  data.Traits.EnvDesert);
             data.Traits.EnvIce     = GetBonus(target.data.Traits.EnvIce,     data.Traits.EnvIce);
             data.Traits.EnvBarren  = GetBonus(target.data.Traits.EnvBarren,  data.Traits.EnvBarren);
+            data.Traits.EnvVolcanic = GetBonus(target.data.Traits.EnvVolcanic, data.Traits.EnvVolcanic);
 
             float GetBonus(float theirBonus, float ourBonus)
             {
