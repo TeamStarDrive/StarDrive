@@ -131,6 +131,7 @@ namespace Ship_Game
         {
             Empire oldLoyalty = Loyalty;
             Loyalty = newOwner;
+            HostShip?.TroopsChanged();
             if (HostPlanet != null)
             {
                 HostPlanet.Troops.UpdateFactionTroopsPresentHere(oldLoyalty);
@@ -358,7 +359,10 @@ namespace Ship_Game
         public void LevelUp()
         {
             if (Loyalty.Random.RollDie(10) > Level)
+            {
                 Level = (Level + 1).Clamped(0,10);
+                HostShip?.TroopsChanged();
+            }
         }
 
         /// <summary>
@@ -383,6 +387,7 @@ namespace Ship_Game
         {
             float oldStrength = Strength;
             Strength = oldStrength - damage; // deal the damage
+            combatShip.TroopsChanged();
             
             // only discount damage taken down to 0HP, leave the rest intact
             float damageDealt = (oldStrength - Math.Max(0, Strength));

@@ -17,6 +17,12 @@ namespace Ship_Game.Ships
 
         float TroopUpdateTimer;
 
+        // TRUE once a heal found none of our troops wounded, until a troop arrives, is hurt, levels up or changes sides
+        internal bool TroopsAllHealthy { get; private set; }
+
+        // a troop aboard arrived, was hurt, leveled up or changed sides: the next heal looks at the troops again
+        public void TroopsChanged() => TroopsAllHealthy = false;
+
         // TRUE if we have any troops present on this ship
         // @warning Some of these MAY be enemy troops!
         public bool HasOurTroops => OurTroops.NotEmpty;
@@ -48,6 +54,7 @@ namespace Ship_Game.Ships
                 HostileTroops.Add(troop);
 
             troop.SetShip(this);
+            TroopsChanged();
         }
 
         public void RemoveAnyTroop(Troop troop)
@@ -367,9 +374,11 @@ namespace Ship_Game.Ships
 
         public void HealTroops(float totalHealPoints)
         {
-            if (InCombat || HealPerTurn < 1)
+            if (InCombat || totalHealPoints < 1 || TroopsAllHealthy)
                 return;
 
+            // set before the look, so a troop that arrives or is hurt meanwhile clears it again
+            TroopsAllHealthy = true;
             float currentHealPoints = totalHealPoints;
             for (int i = 0; i < OurTroops.Count; i++)
             {
@@ -377,13 +386,19 @@ namespace Ship_Game.Ships
                 // (e.g. the ship dies during this planet-supply heal); skip null slots,
                 // matching the ship==null guard in GeodeticManager.AffectNearbyShips.
                 Troop troop = OurTroops[i];
-                if (troop != null && troop.IsWounded)
+                if (troop == null || !troop.IsWounded)
+                    continue;
+
+                if (currentHealPoints <= 0)
                 {
-                    troop.HealTroop(1);
-                    currentHealPoints -= 1;
-                    if (currentHealPoints <= 0)
-                        return;
+                    TroopsAllHealthy = false;
+                    return;
                 }
+
+                troop.HealTroop(1);
+                currentHealPoints -= 1;
+                if (troop.IsWounded)
+                    TroopsAllHealthy = false;
             }
         }
 
