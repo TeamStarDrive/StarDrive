@@ -19,6 +19,7 @@
   
   <Cost>100</Cost>
   <Strength>15</Strength>
+  <UnitCount>3</UnitCount>
   <MaxStrength>15</MaxStrength>
   <Movement>1</Movement>
   <MaintenanceCost>1</MaintenanceCost>

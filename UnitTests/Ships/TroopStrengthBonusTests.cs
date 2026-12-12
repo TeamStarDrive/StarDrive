@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDUtils;
 using Ship_Game;
@@ -9,9 +10,9 @@ namespace UnitTests.Ships;
 
 /// <summary>
 /// A troop strength bonus an empire gains or loses, from an artifact, a technology or an assimilated trait, moves the
-/// strength of each of its troops as much as it moves their max, on a planet, aboard its ships or boarding another's.
-/// A full troop stays full and a wounded one keeps its wound, also when turning Spiritual changes its artifacts' bonus;
-/// a lost bonus never takes a troop below 1.
+/// HP of each living unit of its troops as much as it moves the unit's max, on a planet, aboard its ships or boarding
+/// another's. A full troop stays full and a wounded unit keeps its wound, also when turning Spiritual changes its
+/// artifacts' bonus; dead units stay dead, and a lost bonus never takes a unit below 1.
 /// Another empire's troops do not change.
 /// </summary>
 [TestClass]
@@ -150,18 +151,20 @@ public class TroopStrengthBonusTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ABadlyWoundedTroopKeepsItsWoundWhenSpiritualRaisesItsArtifactsBonus()
+    public void ABadlyWoundedSquadsLastUnitKeepsItsWoundWhenSpiritualRaisesItsArtifactsBonus()
     {
         Player.AddArtifact(new Artifact { GroundCombatMod = 0.5f });
         Troop aboard = Aboard(Player, OurShip);
         Wound(aboard, OurShip, aboard.Strength - 2f);
-        float maxBefore = aboard.ActualStrengthMax;
-        Assert.IsTrue(maxBefore - (aboard.StrengthMax + aboard.Level) > 1f, "setup: the artifact's bonus alone is more than the troop has left above 1");
+        float unitMaxBefore = aboard.UnitMaxHP;
+        AssertEqual(1, aboard.Units.Count(u => u.Alive), "setup: one unit is left alive");
+        Assert.IsTrue(unitMaxBefore - aboard.StrengthMax / aboard.SquadSize > 1f, "setup: the artifact's bonus on a unit is more than the last unit has left above 1");
 
         Player.SetSpiritual(Player.data.Traits.Spiritual + 0.5f);
 
-        Assert.IsTrue(aboard.ActualStrengthMax > maxBefore, "setup: Spiritual raises the artifact's bonus");
-        AssertEqual(0.001f, maxBefore - 2f, aboard.ActualStrengthMax - aboard.Strength, "the wound is as deep as before");
+        Assert.IsTrue(aboard.UnitMaxHP > unitMaxBefore, "setup: Spiritual raises the artifact's bonus");
+        AssertEqual(0.001f, 2f + aboard.UnitMaxHP - unitMaxBefore, aboard.Strength, "the last unit moves as much as its max, so its wound is as deep as before");
+        AssertEqual(1, aboard.Units.Count(u => u.Alive), "the dead units stay dead");
     }
 
     [TestMethod]

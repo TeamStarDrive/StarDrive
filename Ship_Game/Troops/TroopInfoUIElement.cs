@@ -102,7 +102,7 @@ namespace Ship_Game
             if (troop == null)
                 return;
 
-            if (troop.Strength < troop.ActualStrengthMax)
+            if (troop.IsWounded)
                 DrawInfoData(batch, DefenseRect, troop.Strength.String(1) + "/" + troop.ActualStrengthMax.String(1), color, 2, 11);
             else
                 DrawInfoData(batch, DefenseRect, troop.ActualStrengthMax.String(1), color, 2, 11);

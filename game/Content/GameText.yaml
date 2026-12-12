@@ -10928,7 +10928,7 @@ YouHaveUnsavedChangesSave:
  GER: "Du hast deine Änderungen noch nicht gespeichert. Sollen sie vor Beendigung des Programms gespeichert werden?"
 IndicatesThisTroopsExperienceLevel:
  Id: 2138
- ENG: "Indicates this troop's experience level, from 0 to 10. Each level adds 5% to its base attack values and 1 to its maximum strength, and takes 4 points off a bomb's 50% chance to hit it. Every second level takes a second off its move and attack timers, and from level 5 its range grows by 1."
+ ENG: "Indicates this troop's experience level, from 0 to 10. Each level adds 5% to its base attack values and its maximum strength, and takes 4 points off a bomb's 50% chance to hit it. Every second level takes a second off its move and attack timers, and from level 5 its range grows by 1."
 Difficulty:
  Id: 2139
  ENG: "Difficulty"

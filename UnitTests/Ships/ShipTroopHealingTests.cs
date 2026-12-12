@@ -113,7 +113,7 @@ public class ShipTroopHealingTests : StarDriveTest
     {
         TestShip ship = HealthyShip();
         Troop troop = ResourceManager.CreateTroop("Wyvern", Player);
-        troop.Strength -= 3f;
+        troop.DamageUnits(3f);
         troop.LandOnShip(ship);
         float before = troop.Strength;
 

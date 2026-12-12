@@ -848,6 +848,7 @@
     <Compile Include="Ship_Game\Ships\ShipDesign.cs" />
     <Compile Include="Ship_Game\Data\RacialTrait.cs" />
     <Compile Include="Ship_Game\Troops\Troop.cs" />
+    <Compile Include="Ship_Game\Troops\TroopUnit.cs" />
     <Compile Include="Ship_Game\Gameplay\Asteroid.cs" />
     <Compile Include="Ship_Game\GameScreens\FleetDesign\FleetDesignScreen.cs" />
     <Compile Include="Ship_Game\SkinnableButton.cs" />

@@ -45,7 +45,7 @@ namespace Ship_Game
         [StarData] public string TexturePath;
         [StarData] public bool Idle = true;
         [StarData] public int WhichFrame = 1;
-        [StarData] public float Strength; // FB - Do not modify this directly. use DamageTroop and HealTroop
+        [StarData] public float Strength; // the living units' total HP: change it only through DamageTroop and HealTroop
         [StarData] public float StrengthMax; 
         [StarData] public int HardAttack; // FB - use NetHardAttack
         [StarData] public int SoftAttack; // FB - use NetSoftAttack
@@ -55,6 +55,9 @@ namespace Ship_Game
         [StarData] public int Range;
         [StarData] public float Launchtimer = 10f; // FB - use UpdateLaunchTimer or ResetLaunchTimer
         [StarData] public string Type;
+        [StarData] public int UnitCount; // units per squad, 5 when the XML leaves it out
+        [StarData] public float UnitHP;  // each unit's base HP, Strength split across the units when left out
+        [StarData] [XmlIgnore] public Array<TroopUnit> Units;
 
         // The [XmlIgnore] is required because we load some Troop data from XML
         [StarData] [XmlIgnore] public Empire Loyalty;
@@ -73,10 +76,10 @@ namespace Ship_Game
         [XmlIgnore] public string DisplayName   => DisplayNameEmpire(Loyalty);
         [XmlIgnore] public bool CanMove         => AvailableMoveActions > 0;
         [XmlIgnore] public bool CanAttack       => AvailableAttackActions > 0;
-        [XmlIgnore] public int ActualHardAttack => (int)(HardAttack + 0.05f * Level * HardAttack);
-        [XmlIgnore] public int ActualSoftAttack => (int)(SoftAttack + 0.05f * Level * SoftAttack);
+        [XmlIgnore] public int ActualHardAttack => (int)(HardAttack + LevelBonus * Level * HardAttack);
+        [XmlIgnore] public int ActualSoftAttack => (int)(SoftAttack + LevelBonus * Level * SoftAttack);
         [XmlIgnore] public int ActualRange      => Level < 5 ? Range : Range + 1;  // veterans have bigger range
-        [XmlIgnore] public bool IsHealthFull    => Strength.AlmostEqual(ActualStrengthMax);
+        [XmlIgnore] public bool IsHealthFull    => Strength.AlmostEqual(ActualStrengthMax, 0.01f);
         [XmlIgnore] public bool IsWounded       => !IsHealthFull;
         [XmlIgnore] public bool CanLaunchWounded => CanMove;
 
@@ -124,6 +127,7 @@ namespace Ship_Game
             t.HostPlanet = null;
             t.Loyalty = null;
             t.HostShip = null;
+            t.Units = null;
             return t;
         }
 
@@ -180,7 +184,7 @@ namespace Ship_Game
             AttackTimer = Math.Max(AttackTimerBase - (int)(Level * 0.5), 5);
         }
 
-        public string StrengthText => $"Strength: {Strength:0.}";
+        public string StrengthText => $"Strength: {Strength.String(1)}";
 
         public void Draw(UniverseState us, SpriteBatch batch, Vector2 pos, Vector2 size)
         {
@@ -370,9 +374,9 @@ namespace Ship_Game
         /// </summary>
         public void DamageTroop(float amount, Planet planet, PlanetGridSquare tile, out bool dead)
         {
-            dead     = false;
-            Strength = (Strength - amount).Clamped(0, ActualStrengthMax);
-            if (Strength < 1)
+            dead = false;
+            DamageUnits(amount);
+            if (Strength <= 0f)
             {
                 // quiet: another path (orbital bombing, allied troop sweep, prior combat in same
                 // tick) can pull this troop out of TroopsHere while Combat still holds a direct
@@ -383,46 +387,122 @@ namespace Ship_Game
             }
         }
 
+        // the damage left over once every unit is dead stays in damage
         public void DamageTroop(Ship combatShip, ref float damage)
         {
-            float oldStrength = Strength;
-            Strength = oldStrength - damage; // deal the damage
+            damage = DamageUnits(damage);
             combatShip.TroopsChanged();
-            
-            // only discount damage taken down to 0HP, leave the rest intact
-            float damageDealt = (oldStrength - Math.Max(0, Strength));
-            damage -= damageDealt;
-
-            if (Strength <= 0)
+            if (Strength <= 0f)
                 combatShip.RemoveAnyTroop(this); // Die!
         }
 
         public void HealTroop(float amount)
         {
-            Strength = (Strength + amount).UpperBound(ActualStrengthMax);
+            float max = UnitMaxHP;
+            amount = HealUnits(amount, max, alive: true);
+            HealUnits(amount, max, alive: false);
+            UpdateStrength();
         }
 
         public void KillTroop(Planet planet, PlanetGridSquare tile)
         {
-            DamageTroop(ActualStrengthMax, planet, tile, out _);
+            DamageTroop(float.MaxValue, planet, tile, out _);
         }
 
-        public float ActualStrengthMax => StrengthMaxWith(Loyalty?.data.Traits.GroundCombatModifier ?? 0f);
+        public const float LevelBonus = 0.05f; // each level adds 5% to unit HP and weapon damage
 
-        float StrengthMaxWith(float groundCombatModifier)
+        public int SquadSize => UnitCount > 0 ? UnitCount : 5;
+
+        float BaseUnitHP
         {
-            if (StrengthMax <= 0)
-                StrengthMax = ResourceManager.GetTroopTemplate(Name).Strength;
-
-            float modifiedStrength = (StrengthMax + Level) * (1 + groundCombatModifier);
-            return (float)Math.Round(modifiedStrength, 0);
+            get
+            {
+                if (UnitHP > 0)
+                    return UnitHP;
+                if (StrengthMax <= 0)
+                    StrengthMax = ResourceManager.GetTroopTemplate(Name).Strength;
+                return StrengthMax / SquadSize;
+            }
         }
 
-        // the empire's troop strength bonus changed: the strength moves as much as the max did, never below 1
+        public float UnitMaxHP => UnitMaxHPWith(Loyalty?.data.Traits.GroundCombatModifier ?? 0f);
+
+        float UnitMaxHPWith(float groundCombatModifier)
+            => BaseUnitHP * (1 + LevelBonus * Level) * (1 + groundCombatModifier);
+
+        public float ActualStrengthMax => (Units?.Count ?? SquadSize) * UnitMaxHP;
+
+        // the empire's troop strength bonus changed: each living unit moves as much as its max did, never below 1
         public void MoveStrengthWithMax(float groundCombatModifierBefore)
         {
-            float change = ActualStrengthMax - StrengthMaxWith(groundCombatModifierBefore);
-            Strength = (Strength + change).Clamped(Math.Min(Strength, 1f), ActualStrengthMax);
+            float max = UnitMaxHP;
+            float change = max - UnitMaxHPWith(groundCombatModifierBefore);
+            for (int i = 0; i < Units.Count; ++i)
+            {
+                TroopUnit unit = Units[i];
+                if (unit.Alive)
+                    unit.HP = (unit.HP + change).Clamped(Math.Min(Math.Min(unit.HP, 1f), max), max);
+            }
+            UpdateStrength();
+        }
+
+        public void FillUnits()
+        {
+            float hp = UnitMaxHP;
+            Units = new(SquadSize);
+            for (int i = 0; i < SquadSize; ++i)
+                Units.Add(new TroopUnit { HP = hp });
+            UpdateStrength();
+        }
+
+        void UpdateStrength()
+        {
+            float total = 0f;
+            for (int i = 0; i < Units.Count; ++i)
+                total += Units[i].HP;
+            Strength = total;
+        }
+
+        // the weakest living unit takes the damage first, so units die one at a time
+        internal float DamageUnits(float damage)
+        {
+            while (damage > 0f && WeakestLivingUnit() is TroopUnit unit)
+            {
+                float dealt = Math.Min(unit.HP, damage);
+                unit.HP -= dealt;
+                damage -= dealt;
+                if (unit.HP.LessOrEqual(0f))
+                    unit.HP = 0f;
+            }
+            UpdateStrength();
+            return damage;
+        }
+
+        TroopUnit WeakestLivingUnit()
+        {
+            TroopUnit weakest = null;
+            for (int i = 0; i < Units.Count; ++i)
+            {
+                TroopUnit unit = Units[i];
+                if (unit.Alive && (weakest == null || unit.HP < weakest.HP))
+                    weakest = unit;
+            }
+            return weakest;
+        }
+
+        // healing tops up the wounded units first, then brings dead units back one at a time
+        float HealUnits(float amount, float max, bool alive)
+        {
+            for (int i = 0; i < Units.Count && amount > 0f; ++i)
+            {
+                TroopUnit unit = Units[i];
+                if (unit.Alive != alive)
+                    continue;
+                float before = unit.HP;
+                unit.HP = Math.Min(before + amount, max);
+                amount -= Math.Max(unit.HP - before, 0f);
+            }
+            return amount;
         }
 
         // Launch a troop which it's tile location is unknown

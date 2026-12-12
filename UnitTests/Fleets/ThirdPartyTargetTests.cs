@@ -520,7 +520,7 @@ public class ThirdPartyTargetTests : StarDriveTest
         Ship weakened = SpawnShip(Enemy.data.DefaultTroopShip, Enemy, next.Position + new Vector2(5000f, 0f));
         Troop hurt = ResourceManager.CreateTroop("Wyvern", Enemy);
         hurt.LandOnShip(weakened);
-        hurt.Strength = lacking - 1; // a troop worn down in battle, one short of what the fleet lacks
+        hurt.DamageUnits(hurt.Strength - (lacking - 1)); // a troop worn down in battle, one short of what the fleet lacks
         var pool = new Array<Ship>();
         pool.Add(weakened);
         pool.Add(full);

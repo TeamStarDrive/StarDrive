@@ -736,10 +736,10 @@ namespace Ship_Game
             {
                 troop.WhichFrame = forOwner.Random.Int(1, troop.num_idle_frames - 1);
                 troop.SetOwner(forOwner);
-                troop.HealTroop(troop.ActualStrengthMax);
                 troop.Level = forOwner.data.MinimumTroopLevel;
             }
-            return troop != null;
+            troop.FillUnits();
+            return true;
         }
 
         static void LoadTroops()
@@ -754,7 +754,9 @@ namespace Ship_Game
                 TroopsDict[troop.Name] = troop;
                 TroopsList.Add(troop);
 
-                if (troop.StrengthMax <= 0)
+                if (troop.UnitHP > 0) // the units set the troop's strength
+                    troop.Strength = troop.StrengthMax = troop.UnitHP * troop.SquadSize;
+                else if (troop.StrengthMax <= 0)
                     troop.StrengthMax = troop.Strength;
             }
             TroopsDictKeys = TroopsDict.Keys.ToArr();

@@ -50,7 +50,7 @@ public class RefitTroopsTests : StarDriveTest
         for (int i = 0; i < troops.Length; i++)
         {
             troops[i].Level = i + 1;
-            troops[i].Strength = troops[i].ActualStrengthMax;
+            troops[i].HealTroop(troops[i].ActualStrengthMax);
         }
         return troops;
     }
@@ -191,9 +191,10 @@ public class RefitTroopsTests : StarDriveTest
         QueueItem refit = CarrierRefitQueued(out Troop[] veterans);
         Troop wounded = veterans[0];
         float maxBefore = wounded.ActualStrengthMax;
-        Assert.IsTrue(maxBefore > 4f, "setup: the troop can take a wound of 3");
-        wounded.Strength = maxBefore - 3f;
+        Assert.IsTrue(wounded.UnitMaxHP > 1f, "setup: a unit can take a wound of 1");
+        wounded.DamageUnits(1f);
         float before = wounded.Strength;
+        AssertEqual(0.001f, maxBefore - 1f, before, "setup: the troop is wounded");
 
         Player.AddGroundCombatModifier(0.5f);
         Assert.IsTrue(wounded.ActualStrengthMax > maxBefore, "setup: the bonus raised the troop's max");
