@@ -336,7 +336,7 @@ namespace Ship_Game
                 }
 
                 if (building.AllowInfantry || building.IsWeapon || building.IsSensor ||
-                    building.PlanetaryShieldStrengthAdded > 0 || building.CombatStrength > 0 || building.CanAttack)
+                    building.PlanetaryShieldStrengthAdded > 0 || building.CombatStrength > 0)
                 {
                     types.Add(TechnologyType.GroundCombat);
                 }

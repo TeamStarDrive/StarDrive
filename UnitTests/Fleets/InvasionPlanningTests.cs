@@ -464,7 +464,7 @@ public class InvasionPlanningTests : StarDriveTest
     void LeaveFreeTiles(Planet planet, int free)
     {
         foreach (PlanetGridSquare tile in planet.TilesList)
-            if (planet.GetFreeTiles(Player) > free && tile.IsTileFree(Player))
+            if (planet.GetFreeTiles(Player) > free && tile.CanLandOn(Player))
                 Assert.IsTrue(ResourceManager.CreateTroop("Wyvern", Player).TryLandTroop(planet, tile), "setup: a troop of ours takes the tile");
         AssertEqual(free, planet.GetFreeTiles(Player), "setup: free tiles left for our troops");
     }

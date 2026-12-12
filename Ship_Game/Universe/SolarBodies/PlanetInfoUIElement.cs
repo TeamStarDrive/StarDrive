@@ -518,21 +518,15 @@ namespace Ship_Game
             }
             if (SendTroops.HitTest(input.CursorPosition) && input.InGameSelect)
             {
-                if (Player.GetTroopShipForRebase(out Ship troopShip, P.Position, P.Name))
+                Planet planet = P;
+                Vector2 landAt = input.CursorPosition;
+                Player.QueueTroopShipTo(planet, troopShip =>
                 {
-                    if (!troopShip.AI.OrderLandAllTroops(P, clearOrders: true, input.CursorPosition))
-                    {
-                        GameAudio.NegativeClick();
-                    }
-                    else
-                    {
+                    if (troopShip.AI.OrderLandAllTroops(planet, clearOrders: true, landAt))
                         GameAudio.EchoAffirmative();
-                    }
-                }
-                else
-                {
-                    GameAudio.BlipClick();
-                }
+                    else
+                        GameAudio.NegativeClick();
+                }, GameAudio.BlipClick);
             }
 
             // a deployed station keeps its ProcessResearchStation goal alive forever, so without

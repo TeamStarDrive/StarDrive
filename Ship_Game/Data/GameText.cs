@@ -6428,6 +6428,24 @@ namespace Ship_Game
         GroupAllowBoardingTip = 7299,
         /// <summary>Do you wish to scrap {0}? Half of the building's construction cost goes to this colony's production storage, as far as it has room. A military building also returns half its credit cost.</summary>
         ScrapBuildingConfirm = 7300,
+        /// <summary>Weapon</summary>
+        TroopWeapon = 7301,
+        /// <summary>Damage per Second</summary>
+        TroopDamagePerSecond = 7302,
+        /// <summary>Armor</summary>
+        TroopArmor = 7303,
+        /// <summary>Units</summary>
+        TroopUnits = 7304,
+        /// <summary>Indicates the HP of this squad's living units, or of this building. A squad's units die one at a time, and dead units come back as the squad heals.</summary>
+        TroopStrengthTip = 7305,
+        /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
+        TroopDamagePerSecondTip = 7306,
+        /// <summary>Indicates the armor. Every hit loses the armor from its damage, and a hit no stronger than the armor does nothing unless it is a critical hit, which ignores armor.</summary>
+        TroopArmorTip = 7307,
+        /// <summary>Indicates the squad's living units and its full size.</summary>
+        TroopUnitsTip = 7308,
+        /// <summary>Indicates the ground weapons this squad's units carry, or this building's weapon slots fire.</summary>
+        TroopWeaponTip = 7309,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

@@ -677,11 +677,12 @@ namespace Ship_Game
             DrawMultiLine(ref bCursor, t.Description);
             DrawTitledLine(ref bCursor, GameText.TroopClass, t.TargetType.ToString());
             DrawTitledLine(ref bCursor, GameText.Strength, strength);
-            DrawTitledLine(ref bCursor, GameText.HardAttack, t.ActualHardAttack.ToString());
-            DrawTitledLine(ref bCursor, GameText.SoftAttack, t.ActualSoftAttack.ToString());
+            DrawTitledLine(ref bCursor, GameText.TroopWeapon, t.WeaponNames());
+            DrawTitledLine(ref bCursor, GameText.TroopDamagePerSecond, t.GroundDamagePerSecond(P.Owner).String(2));
+            DrawTitledLine(ref bCursor, GameText.TroopArmor, t.UnitArmor.String(2));
+            DrawTitledLine(ref bCursor, GameText.TroopUnits, t.TotalUnits.ToString());
             DrawTitledLine(ref bCursor, GameText.Boarding, t.BoardingStrength.ToString());
             DrawTitledLine(ref bCursor, GameText.Level, t.Level.ToString());
-            DrawTitledLine(ref bCursor, GameText.Range2, t.ActualRange.ToString());
         }
 
         // TODO: extracted method, needs refactor/clean

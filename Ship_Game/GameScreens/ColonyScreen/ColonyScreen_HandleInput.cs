@@ -129,9 +129,9 @@ namespace Ship_Game
                         {
                             if (input.RightMouseClick && troop.Loyalty == Player)
                             {
-                                Ship troopShip = troop.Launch(pgs);
-                                if (troopShip != null)
+                                if (troop.CanLaunch)
                                 {
+                                    P.QueueLaunch(troop);
                                     GameAudio.TroopTakeOff();
                                     ClickedTroop = true;
                                 }

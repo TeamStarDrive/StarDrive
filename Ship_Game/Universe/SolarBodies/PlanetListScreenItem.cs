@@ -379,24 +379,21 @@ namespace Ship_Game
 
         void OnSendTroopsClicked(UIButton b)
         {
-            if (Player.GetTroopShipForRebase(out Ship troopShip, Planet.Position, Planet.Name))
+            if (Player.InvasionBlockedNotEnoughWarmup(Planet.Owner))
             {
-                if (Player.InvasionBlockedNotEnoughWarmup(Planet.Owner))
-                {
-                    ToolTip.CreateFloatingText(GameText.InvasionblockedWarmup, "", Screen.Input.CursorPosition, 3);
-                    GameAudio.NegativeClick();
-                    return;
-                }
-
-                GameAudio.EchoAffirmative();
-                troopShip.AI.OrderLandAllTroops(Planet, clearOrders: true);
-                Screen.RefreshSendTroopButtonsVisibility();
-                Player.Universe.Screen.RunOnSimThread(ListSentTroops);
-            }
-            else
-            {
+                ToolTip.CreateFloatingText(GameText.InvasionblockedWarmup, "", Screen.Input.CursorPosition, 3);
                 GameAudio.NegativeClick();
+                return;
             }
+
+            Planet planet = Planet;
+            Player.QueueTroopShipTo(planet, troopShip =>
+            {
+                GameAudio.EchoAffirmative();
+                troopShip.AI.OrderLandAllTroops(planet, clearOrders: true);
+            }, GameAudio.NegativeClick);
+            Screen.RefreshSendTroopButtonsVisibility();
+            Player.Universe.Screen.RunOnSimThread(ListSentTroops);
         }
 
         // a troop launched from a planet for this order joins the player's ship lists; while a save is written, after it
@@ -429,18 +426,7 @@ namespace Ship_Game
 
         void OnRecallTroopsClicked(UIButton b)
         {
-            bool troopLaunched = false;
-            foreach (Troop t in Planet.Troops.GetLaunchableTroops(Player))
-            {
-                Ship troopTransport = t.Launch();
-                if (troopTransport != null)
-                {
-                    troopLaunched = true;
-                    troopTransport.AI.OrderRebaseToNearest();
-                }
-            }
-
-            if (troopLaunched)
+            if (Planet.QueueRecallTroops(Player))
             {
                 GameAudio.EchoAffirmative();
                 PerformLayout();

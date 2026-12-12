@@ -356,6 +356,7 @@ namespace Ship_Game
         {
             RemoveResetFleets();
             dd = ResourceManager.GetDiplomacyDialog(data.DiplomacyDialogPath);
+            GroundWeaponsSnapshot = SnapshotOfGroundWeapons();
             CommonInitialize();
             if (!data.IsRebelFaction)
                 RecomputeRefiningRatioMultiplier();
@@ -1000,6 +1001,7 @@ namespace Ship_Game
             UnlockedTroopDict.Clear();
             UnlockedTroops.Clear();
             UnlockedGroundWeapons.Clear();
+            GroundWeaponsSnapshot = Empty<string>.Array;
             ClearShipsWeCanBuild();
         }
 
@@ -1127,9 +1129,22 @@ namespace Ship_Game
 
         public void UnlockEmpireBuilding(string buildingName) => UnlockedBuildingsDict[buildingName] = true;
 
-        public void UnlockEmpireGroundWeapon(string weaponUID) => UnlockedGroundWeapons.Add(weaponUID);
+        string[] GroundWeaponsSnapshot = Empty<string>.Array;
 
-        public bool IsGroundWeaponUnlocked(string weaponUID) => UnlockedGroundWeapons.Contains(weaponUID);
+        string[] SnapshotOfGroundWeapons()
+        {
+            var snapshot = new string[UnlockedGroundWeapons.Count];
+            UnlockedGroundWeapons.CopyTo(snapshot);
+            return snapshot;
+        }
+
+        public void UnlockEmpireGroundWeapon(string weaponUID)
+        {
+            if (UnlockedGroundWeapons.Add(weaponUID))
+                GroundWeaponsSnapshot = SnapshotOfGroundWeapons();
+        }
+
+        public bool IsGroundWeaponUnlocked(string weaponUID) => Array.IndexOf(GroundWeaponsSnapshot, weaponUID) >= 0;
 
         public IWeaponTemplate GroundWeaponForSlot(int slot) => StrongestGroundWeapon();
 
@@ -1137,8 +1152,10 @@ namespace Ship_Game
         {
             IWeaponTemplate strongest = null;
             float bestDps = 0f;
-            foreach (string uid in UnlockedGroundWeapons)
+            string[] unlocked = GroundWeaponsSnapshot;
+            for (int i = 0; i < unlocked.Length; ++i)
             {
+                string uid = unlocked[i];
                 if (!ResourceManager.GetGroundWeapon(uid, out IWeaponTemplate weapon))
                     continue;
 
@@ -1848,6 +1865,17 @@ namespace Ship_Game
         // remove duplicates, assume all designs are valid
 
         // TODO: this should be cached as well, because it is super intensive
+
+        public void QueueTroopShipTo(Planet target, Action<Ship> order, Action noShip)
+        {
+            Universe.Screen.RunOnSimThread(() =>
+            {
+                if (GetTroopShipForRebase(out Ship troopShip, target.Position, target.Name))
+                    order(troopShip);
+                else
+                    noShip();
+            });
+        }
 
         public bool GetTroopShipForRebase(out Ship troopShip, Vector2 pos, string planetName = "", Array<Ship> taken = null)
         {
@@ -2618,8 +2646,8 @@ namespace Ship_Game
                     UnlockedTroops.AddUniqueRef(template);
                 }
             }
-            foreach (string groundWeapon in target.UnlockedGroundWeapons)
-                UnlockedGroundWeapons.Add(groundWeapon);
+            foreach (string groundWeapon in target.GroundWeaponsSnapshot)
+                UnlockEmpireGroundWeapon(groundWeapon);
             foreach (Artifact artifact in target.data.OwnedArtifacts)
             {
                 AddArtifact(artifact);
@@ -2969,8 +2997,14 @@ namespace Ship_Game
             => SystemsWithThreat.Any(t => !t.ThreatTimedOut && t.TargetSystem == system);
 
         // a colony under threat may go only to the one empire threatening it
-        public bool CanOfferColonyTo(Planet p, Empire them)
+        public bool CanOfferColonyInTrade(Planet p, Empire them, bool dealMakesPeace = false)
+            => isPlayer ? CanOfferColonyTo(p, them, dealMakesPeace) : !p.GroundFightBlocksDeal(this, them, dealMakesPeace);
+
+        public bool CanOfferColonyTo(Planet p, Empire them, bool dealMakesPeace = false)
         {
+            if (p.GroundFightBlocksDeal(this, them, dealMakesPeace))
+                return false;
+
             foreach (IncomingThreat threat in SystemsWithThreat)
             {
                 if (threat.ThreatTimedOut || threat.TargetSystem != p.System)

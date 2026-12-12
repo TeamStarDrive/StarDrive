@@ -850,6 +850,7 @@
     <Compile Include="Ship_Game\Troops\Troop.cs" />
     <Compile Include="Ship_Game\Troops\TroopUnit.cs" />
     <Compile Include="Ship_Game\Troops\TroopDesign.cs" />
+    <Compile Include="Ship_Game\Troops\TileFight.cs" />
     <Compile Include="Ship_Game\Gameplay\Asteroid.cs" />
     <Compile Include="Ship_Game\GameScreens\FleetDesign\FleetDesignScreen.cs" />
     <Compile Include="Ship_Game\SkinnableButton.cs" />
@@ -1004,7 +1005,6 @@
     <Compile Include="Ship_Game\StatTracker.cs" />
     <Compile Include="Ship_Game\Snapshot.cs" />
     <Compile Include="Ship_Game\ShipGroup.cs" />
-    <Compile Include="Ship_Game\Combat.cs" />
     <Compile Include="Ship_Game\EmpireData.cs" />
     <Compile Include="Ship_Game\GameScreens\MainMenu\TutorialScreen.cs" />
     <Compile Include="Ship_Game\RandomItem.cs" />

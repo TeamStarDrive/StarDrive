@@ -19,9 +19,9 @@ namespace Ship_Game
         [StarData] public Planet P;
         [StarData] public int X;
         [StarData] public int Y;
-        public bool ShowAttackHover;
         public int MaxAllowedTroops = 2; // FB allow 2 troops of different loyalties
         [StarData] public Array<Troop> TroopsHere = new();
+        [StarData] public bool Fighting;
         [StarData] public bool Biosphere;
         [StarData] public bool Terraformable; // This tile can be habitable if terraformed
         [StarData] public Building Building { get; private set; }
@@ -79,9 +79,11 @@ namespace Ship_Game
             return $"Tile X:{X} Y:{Y} {stuffOnTile} Planet={P}";
         }
 
-        public bool IsTileFree(Empire empire)
+        public bool CanLandOn(Empire empire) => !CombatBuildingOnTile && CanEnter(empire);
+
+        public bool CanEnter(Empire empire)
         {
-            if (TroopsHere.Count >= MaxAllowedTroops || CombatBuildingOnTile)
+            if (TroopsHere.Count >= MaxAllowedTroops)
                 return false;
 
             for (int i = 0; i < TroopsHere.Count; ++i)
@@ -228,12 +230,6 @@ namespace Ship_Game
             Building = null;
         }
 
-        public bool HostilesTargetsOnTileToBuilding(Empire us, Empire planetOwner, bool spaceCombat)
-        {
-            // buildings only see troops on tile as potential hostiles
-            return TroopsAreOnTile && HostilesTargetsOnTile(us, planetOwner, spaceCombat);
-        }
-
         public bool HostilesTargetsOnTile(Empire us, Empire planetOwner, bool spaceCombat)
         {
             // Events will not be targeted if there is a space battle near the planet, since its
@@ -255,7 +251,7 @@ namespace Ship_Game
             {
                 if (troop.Loyalty != planetOwner) // hostile building
                 {
-                    score += Building.CanAttack ? -1 : 1;
+                    score += Building.GroundSlots > 0 ? -1 : 1;
                     if (Building.Strength > troop.Strength)
                         score -= 1; // Stay away from stronger buildings
 
@@ -270,7 +266,7 @@ namespace Ship_Game
                 }
                 else // friendly building
                 {
-                    score += Building.CanAttack ? 3 : 2;
+                    score += Building.GroundSlots > 0 ? 3 : 2;
                     if (Building.Strength < troop.Strength)
                         score += 1; // Defend friendly building
                 }
@@ -280,38 +276,19 @@ namespace Ship_Game
 
             if (LockOnOurTroop(troop.Loyalty, out Troop friendly))
             {
-                score += friendly.CanAttack ? 3 : 2;
+                score += 3;
                 if (friendly.Strength < troop.Strength)
                     score += 1; // Aid friends in need
             }
 
             if (LockOnEnemyTroop(troop.Loyalty, out Troop enemy))
             {
-                score += enemy.CanAttack ? -1 : 1;
+                score -= 1;
                 if (enemy.Strength > troop.Strength)
                     score -= 1; // Stay away from stronger enemy
             }
 
             return score;
-        }
-
-        public int CalculateTargetValue(Troop t, Planet planet)
-        {
-            if (EventOnTile)
-                return 0;
-
-            if (t.Loyalty != planet.Owner && CombatBuildingOnTile)
-            {
-                if (planet.ShieldStrengthCurrent > 0 && Building.PlanetaryShieldStrengthAdded > 0)
-                    return 3;
-
-                if (Building.InvadeInjurePoints > 0)
-                    return 2;
-
-                return 1;
-            }
-
-            return HostilesTargetsOnTile(t.Loyalty, planet.Owner, planet.SpaceCombatNearPlanet) ? 1 : 0;
         }
 
         public bool InRangeOf(PlanetGridSquare tileToCheck, int range)

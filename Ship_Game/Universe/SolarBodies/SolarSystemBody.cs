@@ -103,23 +103,39 @@ namespace Ship_Game
             }
         }
 
-        private void DamageTroops(int damage, Empire bombOwner)
+        internal void DamageTroops(int damage, Empire bombOwner)
         {
             if (!TargetTile.TroopsAreOnTile)
                 return;
 
-            for (int i = 0; i < TargetTile.TroopsHere.Count; ++i)
+            for (int i = TargetTile.TroopsHere.Count - 1; i >= 0; --i)
             {
-                // Try to hit the troop, high level troops have better chance to evade
                 Troop troop = TargetTile.TroopsHere[i];
-                int troopHitChance = 50 - troop.Level*4;
+                BombTroop(troop, damage, bombOwner);
+                if (troop.Strength <= 0f)
+                    Surface.Troops.TryRemoveTroop(TargetTile, troop, quiet: true);
+            }
+        }
 
-                // Reduce friendly fire chance (25%) if bombing a tile with multiple troops
-                if (troop.Loyalty == bombOwner)
-                    troopHitChance = (int)(troopHitChance * 0.25f);
+        void BombTroop(Troop troop, int damage, Empire bombOwner)
+        {
+            if (troop.Units == null)
+                return;
 
-                if (Surface.Random.RollDice(troopHitChance))
-                    troop.DamageTroop(damage, Surface, TargetTile, out _);
+            int troopHitChance = 50 - troop.Level*4;
+            if (troop.Loyalty == bombOwner)
+                troopHitChance = (int)(troopHitChance * 0.25f);
+
+            float damagePerUnit = damage / (float)troop.TotalUnits;
+            for (int u = 0; u < troop.Units.Count; ++u)
+            {
+                TroopUnit unit = troop.Units[u];
+                if (!unit.Alive || !Surface.Random.RollDice(troopHitChance))
+                    continue;
+
+                float dealt = damagePerUnit - troop.ArmorOf(unit);
+                if (dealt > 0f)
+                    troop.DamageUnit(unit, dealt);
             }
         }
 
@@ -170,7 +186,7 @@ namespace Ship_Game
         public UniverseState Universe => System.Universe;
 
         [StarData] public SBProduction Construction;
-        public Array<Combat> ActiveCombats = new();
+        public void RaiseGroundShot(in GroundShot shot) => Universe.OnGroundShot(shot);
         protected Array<Building> BuildingsCanBuild = new();
         public bool IsConstructing => Construction.NotEmpty;
         public bool NotConstructing => Construction.Empty;

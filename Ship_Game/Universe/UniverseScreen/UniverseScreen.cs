@@ -212,6 +212,7 @@ namespace Ship_Game
         void Initialize()
         {
             UState.EvtOnShipRemoved += Objects_OnShipRemoved;
+            UState.EvtOnGroundShot += OnGroundShot;
             Name = "UniverseScreen";
             CanEscapeFromScreen = false;
 
@@ -230,6 +231,28 @@ namespace Ship_Game
                 SelectedShipList.RemoveRef(ship);
             }
             RunOnNextFrame(RemoveShip);
+        }
+
+        const int MaxQueuedGroundShots = 64;
+        int QueuedGroundShots;
+
+        void OnGroundShot(GroundShot shot)
+        {
+            if (!LookingAtPlanet || workersPanel is not CombatScreen viewed || viewed.P != shot.Tile.P)
+                return;
+
+            if (Interlocked.Increment(ref QueuedGroundShots) > MaxQueuedGroundShots)
+            {
+                Interlocked.Decrement(ref QueuedGroundShots);
+                return;
+            }
+
+            RunOnNextFrame(() =>
+            {
+                Interlocked.Decrement(ref QueuedGroundShots);
+                if (LookingAtPlanet && workersPanel is CombatScreen screen && screen.P == shot.Tile.P)
+                    screen.PlayGroundShot(shot);
+            });
         }
 
         // NOTE: this relies on MaxCamHeight and UniverseSize
@@ -809,6 +832,7 @@ namespace Ship_Game
 
                 anomalyManager = null;
                 BombList.Clear();
+                UState.EvtOnGroundShot -= OnGroundShot;
                 PendingSimThreadActions.Dispose();
                 NotificationManager?.Clear();
                 SelectedShipList = new();

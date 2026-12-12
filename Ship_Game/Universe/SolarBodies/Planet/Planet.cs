@@ -439,6 +439,39 @@ namespace Ship_Game
             Budget = new(this, owner);
         }
 
+        public bool HasGroundFight => Troops.AnyTileFight;
+
+        public bool GroundFightBlocksDeal(Empire us, Empire them, bool dealMakesPeace)
+            => HasGroundFight && !(dealMakesPeace && Troops.FightsOnlyBetween(us, them));
+
+        public void QueueLaunch(Troop troop, bool rebaseToNearest = false)
+        {
+            Universe.Screen.RunOnSimThread(() =>
+            {
+                Ship troopShip = LaunchIfStillHere(troop);
+                if (rebaseToNearest)
+                    troopShip?.AI.OrderRebaseToNearest();
+            });
+        }
+
+        public bool QueueRecallTroops(Empire empire)
+        {
+            bool queued = false;
+            foreach (Troop troop in Troops.GetLaunchableTroops(empire))
+            {
+                QueueLaunch(troop, rebaseToNearest: true);
+                queued = true;
+            }
+            return queued;
+        }
+
+        public Ship LaunchIfStillHere(Troop troop)
+        {
+            if (troop.HostPlanet != this || troop.Strength <= 0f)
+                return null;
+            return troop.Launch();
+        }
+
         // This will launch troops without having issues with modifying it's own TroopsHere
         // We are using force launch since these toops are needed out of the planet regardless of their stats
         public void ForceLaunchAllTroops(Empire of, bool orderRebase = false)

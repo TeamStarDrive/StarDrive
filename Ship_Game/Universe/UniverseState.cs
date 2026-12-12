@@ -136,6 +136,10 @@ namespace Ship_Game.Universe
         /// </summary>
         public event Action<Ship> EvtOnShipRemoved;
 
+        public event Action<GroundShot> EvtOnGroundShot;
+
+        public void OnGroundShot(in GroundShot shot) => EvtOnGroundShot?.Invoke(shot);
+
         [StarData] readonly Array<Empire> EmpireList = new();
         [StarData] readonly Array<SolarSystem> SolarSystemList = new();
         [StarData] readonly Array<Planet> AllPlanetsList = new();
