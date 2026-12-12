@@ -4,11 +4,13 @@
   <Tag_Cannon>true</Tag_Cannon>
 
   <UID>Polaron Cannon</UID>
+  <NameIndex>7327</NameIndex>
   <DamageAmount>10</DamageAmount>
   <HitChance>65</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>9</FireDelay>
   <Range>70</Range>
+  <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>heavylaser1</FireCueName>
   <MuzzleFlash>EcannonMuzzle</MuzzleFlash>

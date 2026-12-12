@@ -4,6 +4,7 @@
   <Tag_Cannon>true</Tag_Cannon>
 
   <UID>Laser Rifle</UID>
+  <NameIndex>7318</NameIndex>
   <DamageAmount>2.2</DamageAmount>
   <HitChance>50</HitChance>
   <CritChance>5</CritChance>

@@ -4,11 +4,13 @@
   <Tag_Cannon>true</Tag_Cannon>
 
   <UID>Hypervelocity Rifle</UID>
+  <NameIndex>7315</NameIndex>
   <DamageAmount>4</DamageAmount>
   <HitChance>55</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>9</FireDelay>
   <Range>50</Range>
+  <ProjectileSpeed>600</ProjectileSpeed>
 
   <FireCueName>sd_troop_attack_01</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>

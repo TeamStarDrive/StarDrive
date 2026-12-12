@@ -642,14 +642,17 @@ namespace Ship_Game
             }
         }
 
-        bool UpdateTileFights(FixedSimTime timeStep)
+        internal bool UpdateTileFights(FixedSimTime timeStep, out bool shotsInFlight)
         {
             bool fighting = false;
+            shotsInFlight = false;
             for (int i = 0; i < TilesList.Count; ++i)
             {
                 PlanetGridSquare tile = TilesList[i];
                 if ((tile.TroopsAreOnTile || tile.Fighting) && TileFight.Update(tile, Ground, timeStep.FixedTime))
                     fighting = true;
+                if (tile.ShotsInFlight != null)
+                    shotsInFlight = true;
             }
             return fighting;
         }
@@ -681,9 +684,9 @@ namespace Ship_Game
 
         private void ResolvePlanetaryBattle(FixedSimTime timeStep, ref bool startCombatTimer)
         {
-            bool combatBeingResolved = UpdateTileFights(timeStep);
+            bool combatBeingResolved = UpdateTileFights(timeStep, out bool shotsInFlight);
             bool tilesHeld = ReturnTilesOfGoneHolders();
-            if (combatBeingResolved || tilesHeld)
+            if (combatBeingResolved || shotsInFlight || tilesHeld)
                 startCombatTimer = true;
 
             var forces = new Forces(Owner, Ground);

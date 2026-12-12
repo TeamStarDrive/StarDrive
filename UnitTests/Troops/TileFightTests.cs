@@ -418,13 +418,14 @@ public class TileFightTests : StarDriveTest
 
         Troop template = ResourceManager.GetTroopTemplate("Space Marine");
         Assert.IsNull(template.Units, "setup: a template has no units");
-        Assert.AreEqual(ResourceManager.PremadeTroopDesign("Space Marine").Weapons[0], template.WeaponNames(), "a template shows its premade design");
+        Assert.AreEqual(WeaponTemplate.GroundDisplayName(ResourceManager.GetGroundWeaponOrNull(ResourceManager.PremadeTroopDesign("Space Marine").Weapons[0])),
+                        template.WeaponNames(), "a template shows its premade design");
 
         Building b = CombatBuildingTile().Building;
         IWeaponTemplate slotWeapon = b.GroundWeapon(0, Player);
         AssertEqual(0.001f, b.GroundSlots * WeaponTemplate.GroundDamagePerSecondWithTechs(slotWeapon, Player.data),
                     b.GroundDamagePerSecond(Player), "every slot's weapon");
-        Assert.AreEqual(slotWeapon.UID, b.GroundWeaponNames(Player));
+        Assert.AreEqual(WeaponTemplate.GroundDisplayName(slotWeapon), b.GroundWeaponNames(Player));
     }
 
     [TestMethod]

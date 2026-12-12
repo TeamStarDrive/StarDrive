@@ -4,11 +4,13 @@
   <Tag_Cannon>true</Tag_Cannon>
 
   <UID>Kulrathi Grenade Launcher</UID>
+  <NameIndex>7316</NameIndex>
   <DamageAmount>2.4</DamageAmount>
   <HitChance>40</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>10</FireDelay>
   <Range>80</Range>
+  <ProjectileSpeed>40</ProjectileSpeed>
 
   <FireCueName>sd_ground_kulrathigunner_01</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>

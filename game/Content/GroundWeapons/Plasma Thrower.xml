@@ -4,11 +4,13 @@
   <Tag_Cannon>true</Tag_Cannon>
 
   <UID>Plasma Thrower</UID>
+  <NameIndex>7326</NameIndex>
   <DamageAmount>4</DamageAmount>
   <HitChance>45</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>10</FireDelay>
   <Range>20</Range>
+  <ProjectileSpeed>40</ProjectileSpeed>
 
   <FireCueName>sd_weapon_flame_start_01</FireCueName>
   <ProjectileTexturePath>blank</ProjectileTexturePath>

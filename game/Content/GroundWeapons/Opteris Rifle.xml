@@ -4,11 +4,13 @@
   <Tag_Cannon>true</Tag_Cannon>
 
   <UID>Opteris Rifle</UID>
+  <NameIndex>7321</NameIndex>
   <DamageAmount>2</DamageAmount>
   <HitChance>40</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>10</FireDelay>
   <Range>40</Range>
+  <ProjectileSpeed>200</ProjectileSpeed>
 
   <FireCueName>sd_ground_bugs_01</FireCueName>
   <DieCue>sd_impact_bullet_small_01</DieCue>

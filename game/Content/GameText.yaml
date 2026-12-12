@@ -1798,30 +1798,6 @@ OrdersAllBombequippedShipsIn:
  SPA: "Ordena a todas las naves con bombas próximas al planeta (15 000 de alcance) que empiecen a bombardearlo o, si ya lo están haciendo, que cancelen el bombardeo"
  UKR: "Наказує всім кораблям з бомбами поблизу цієї планети (діапазон 15000) почати бомбардування планети. Або, якщо вони вже бомбардують планету, відмінити бомбардування. Число в дужках - це кількість доступних бомбардувальників для цієї дії. Колір кнопки буде червоним, якщо ви вже бомбардуєте планету."
  PTB: "Ordena que todas as naves equipadas com bombas nas proximidades deste planeta (Alcance 15000) comecem a bombardear o planeta. Ou, se já estiverem bombardeando o planeta, cancela o bombardeio. O número entre colchetes é a quantidade de bombardeiros disponíveis para esta ação. A cor do botão ficará vermelha se você estiver bombardeando o planeta no momento."
-IndicatesThisUnitsGroundCombat:
- Id: 231
- ENG: "Indicates this unit's ground combat strength. A unit's strength corresponds both to its hitpoints and to its effectiveness in making an attack"
- RUS: "Указывает силу единицы в наземном бою. Сила единицы составляется из очков здоровья и эффективности ее атак."
- SPA: "Indica la fortaleza de combate terrestre de esta unidad. La fortaleza de una unidad se mide por sus puntos de vida y por su eficiencia al realizar un ataque"
- UKR: "Показує наземну бойову силу цього юніта. Сила юніта відповідає як його хітпойнтам, так і його ефективності в атаці"
- PTB: "Indica a força de combate terrestre desta unidade. A força de uma unidade corresponde tanto aos seus pontos de vida quanto à sua eficácia ao realizar um ataque"
- GER: "Gibt die Bodengefechtsstärke der Einheit an. Die Stärke einer Einheit entspricht ihren Trefferpunkten und ihrer Angriffswirksamkeit."
-IndicatesThisUnitsCombatEffectiveness:
- Id: 232
- ENG: "Indicates this unit's combat effectiveness versus Soft targets such as infantry. For each point of a unit's strength, it has a percentage chance equal to its Soft Attack to inflict 1 point of damage onto a soft target"
- RUS: "Указывает боевую эффективность единицы против незащищенных целей, таких как пехота. За каждый пункт силы единица получает равную Атаке НЦ процентную вероятность нанесения 1 ед. урона по незащищенной цели"
- SPA: "Indica la eficiencia de combate de la unidad frente a objetivos débiles como la infantería. Por cada punto de fortaleza, una unidad tiene una posibilidad porcentual igual a su ataque débil de infligir 1 punto de daño sobre un objetivo débil"
- UKR: "Показує бойову ефективність цього підрозділу проти м'яких цілей, таких як піхота. За кожне очко сили підрозділу, він має шанс у відсотках, що дорівнює його м'якій атаці, нанести 1 очко пошкоджень м'якій цілі"
- PTB: "Indica a eficácia de combate desta unidade contra alvos leves, como infantaria. Para cada ponto de força da unidade, ela tem uma chance percentual igual ao seu Ataque Leve de causar 1 ponto de dano a um alvo leve"
- GER: "Gibt die Gefechtseffektivität einer Einheit gegenüber weichen Zielen wie Infanterie an. Für jeden Stärkepunkt der Einheit hat sie eine prozentuale Chance in Höhe ihres weichen Angriffs, einem weichen Ziel einen Schaden von 1 Punkt zuzufügen."
-IndicatesThisUnitsCombatEffectiveness2:
- Id: 233
- ENG: "Indicates this unit's combat effectiveness versus Hard targets such as buildings and armored units. For each point of a unit's strength, it has a percentage chance equal to its Hard Attack to inflict 1 point of damage onto a hard target."
- RUS: "Указывает боевую эффективность единицы против защищенных целей, таких как бронетехника и здания. За каждый пункт силы единица получает равную Атаке ЗЦ процентную вероятность нанесения 1 ед. урона по защищенной цели"
- SPA: "Indica la eficiencia de combate de la unidad frente a objetivos fuertes como los edificios y las unidades blindadas. Por cada punto de fortaleza, una unidad tiene una posibilidad porcentual igual a su ataque fuerte de infligir 1 punto de daño sobre un objetivo fuerte"
- UKR: "Показує бойову ефективність цього підрозділу проти важких цілей, таких як будівлі та броньовані одиниці. За кожне очко сили підрозділу, він має шанс у відсотках, що дорівнює його Атаці, нанести 1 очко пошкоджень важкій цілі."
- PTB: "Indica a eficácia de combate desta unidade contra alvos pesados, como edifícios e unidades blindadas. Para cada ponto de força da unidade, ela tem uma chance percentual igual ao seu Ataque Pesado de causar 1 ponto de dano a um alvo pesado."
- GER: "Gibt die Gefechtseffektivität einer Einheit gegenüber harten Zielen wie Gebäuden und gepanzerten Einheiten an. Für jeden Stärkepunkt der Einheit hat sie eine prozentuale Chance in Höhe ihres harten Angriffs, einem harten Ziel einen Schaden von 1 Punkt zuzufügen."
 OpensAPanelDisplayingAny:
  Id: 234
  ENG: "Opens a panel displaying any troops you have in orbit, whether they are on shuttles. If this is your colony and you have a space port, troops garrisoned in ships (even if these ships do not have assault bays), they will be displayed here as well. You can drag a troop from this list to available tiles to land it or just double click on it to land it on a random tile."
@@ -9674,12 +9650,6 @@ Blockade:
  RUS: "(блокада)"
  UKR: "(блокада)"
  PTB: "(bloqueio)"
-IndicatesTheTileRangeThis:
- Id: 1965
- ENG: "Indicates the tile range this troop can fire from. Veterans (level 5 or above) get +1 bonus to their range."
- RUS: "Указывает диапазон , с которого отряд может вести огонь. Ветераны (уровень 5 и выше) получают +1 бонус к своему диапазону."
- UKR: "Вказує діапазон тайлів, з якого може вести вогонь це військо. Ветерани (5 рівень або вище) отримують +1 бонус до дальності."
- PTB: "Indica o alcance em espaços a partir do qual esta tropa pode disparar. Veteranos, nível 5 ou superior, recebem +1 de bônus ao alcance."
 Range2:
  Id: 1966
  ENG: "Range"
@@ -11463,14 +11433,6 @@ LimitGameSpeed:
  UKR: "Обмеження швидкості гри"
  PTB: "Limitar Velocidade do Jogo"
  GER: "Spielgeschwindigkeit begrenzen"
-AutoGroundCombat:
- Id: 2207
- ENG: "Auto Ground Combat"
- RUS: "Автоматический наземный бой"
- SPA: "Combate terrestre automático"
- UKR: "Автоматичний наземний бій"
- PTB: "Combate Terrestre Automático"
- GER: "Automatische Bodengefechte"
 BB_Tech_AscensionSchematics_Name:
  Id: 2208
  ENG: "Remnant Schematics"
@@ -11545,22 +11507,6 @@ ThisLaserEmploysAClever:
  UKR: "Цей лазер використовує розумне двостороннє магнітне поле для спрямування енергії в астероїд, де він розщеплює руди всередині; потім руди рухаються за допомогою енергії лазерного вибуху назад до гірничодобувного корабля, використовуючи друге магнітне поле, щоб утримувати і спрямовувати руди до відповідного вантажного відсіку."
  PTB: "Este laser usa um campo magnético bidirecional engenhoso para direcionar energia para um asteroide, onde ela fragmenta os minérios internos; os minérios então são impulsionados pela energia do disparo do laser de volta para a nave de mineração, usando um segundo campo magnético para conter e canalizar os minérios ao receptáculo de carga adequado."
  GER: "Dieser Laser nutzt ein Zwei-Wege-Magnetfeld, um Energie auf einen Asteroiden zu richten und das Erz in dessen Inneren aufzubrechen; es wird dann durch die Kraft der Laserexplosion zurück aufs Abbauschiff befördert, wo es von einem zweiten Magnetfeld zurückgehalten und in die entsprechenden Frachträume gelenkt wird."
-HardAttack:
- Id: 2218
- ENG: "Hard Attack"
- RUS: "Атака ЗЦ"
- SPA: "Ataque fuerte"
- UKR: "Атака захищ. цілей"
- PTB: "Ataque Pesado"
- GER: "Harter Angriff"
-SoftAttack:
- Id: 2219
- ENG: "Soft Attack"
- RUS: "Атака НЦ"
- SPA: "Ataque débil"
- UKR: "Атака незахищ. цілей"
- PTB: "Ataque Leve"
- GER: "Weicher Angriff"
 LetsDiscuss:
  Id: 2220
  ENG: "Let's Discuss"
@@ -22097,6 +22043,96 @@ TroopUnitsTip:
 TroopWeaponTip:
  Id: 7309
  ENG: "Indicates the ground weapons this squad's units carry, or this building's weapon slots fire."
+GroundWeaponAntlionMandibles:
+ Id: 7310
+ ENG: "Antlion Mandibles"
+GroundWeaponAutocannon:
+ Id: 7311
+ ENG: "Autocannon"
+GroundWeaponDraylokRifle:
+ Id: 7312
+ ENG: "Draylok Rifle"
+GroundWeaponHeavyLaser:
+ Id: 7313
+ ENG: "Heavy Laser"
+GroundWeaponHypervelocityCannon:
+ Id: 7314
+ ENG: "Hypervelocity Cannon"
+GroundWeaponHypervelocityRifle:
+ Id: 7315
+ ENG: "Hypervelocity Rifle"
+GroundWeaponKulrathiGrenadeLauncher:
+ Id: 7316
+ ENG: "Kulrathi Grenade Launcher"
+GroundWeaponKulrathiRifle:
+ Id: 7317
+ ENG: "Kulrathi Rifle"
+GroundWeaponLaserRifle:
+ Id: 7318
+ ENG: "Laser Rifle"
+GroundWeaponMagrailRifle:
+ Id: 7319
+ ENG: "Magrail Rifle"
+GroundWeaponMassDriver:
+ Id: 7320
+ ENG: "Mass Driver"
+GroundWeaponOpterisRifle:
+ Id: 7321
+ ENG: "Opteris Rifle"
+GroundWeaponOwlwokRifle:
+ Id: 7322
+ ENG: "Owlwok Rifle"
+GroundWeaponPhotonCannon:
+ Id: 7323
+ ENG: "Photon Cannon"
+GroundWeaponPhotonRifle:
+ Id: 7324
+ ENG: "Photon Rifle"
+GroundWeaponPlasmaCannon:
+ Id: 7325
+ ENG: "Plasma Cannon"
+GroundWeaponPlasmaThrower:
+ Id: 7326
+ ENG: "Plasma Thrower"
+GroundWeaponPolaronCannon:
+ Id: 7327
+ ENG: "Polaron Cannon"
+GroundWeaponPolaronRifle:
+ Id: 7328
+ ENG: "Polaron Rifle"
+GroundWeaponPollopRifle:
+ Id: 7329
+ ENG: "Pollop Rifle"
+GroundWeaponRailRifle:
+ Id: 7330
+ ENG: "Rail Rifle"
+GroundWeaponRalyehRifle:
+ Id: 7331
+ ENG: "Ralyeh Rifle"
+GroundWeaponRemnantPulseCannon:
+ Id: 7332
+ ENG: "Remnant Pulse Cannon"
+GroundWeaponRocketLauncher:
+ Id: 7333
+ ENG: "Rocket Launcher"
+GroundWeaponSkeletonClaws:
+ Id: 7334
+ ENG: "Skeleton Claws"
+GroundWeaponSpiderTankCannon:
+ Id: 7335
+ ENG: "Spider Tank Cannon"
+GroundWeaponTerranRifle:
+ Id: 7336
+ ENG: "Terran Rifle"
+GroundWeaponVulfarAlphaRifle:
+ Id: 7337
+ ENG: "Vulfar Alpha Rifle"
+GroundWeaponVulfarRifle:
+ Id: 7338
+ ENG: "Vulfar Rifle"
+GroundWeaponWyvernTalons:
+ Id: 7339
+ ENG: "Wyvern Talons"
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"

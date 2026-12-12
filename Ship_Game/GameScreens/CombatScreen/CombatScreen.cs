@@ -277,12 +277,13 @@ namespace Ship_Game
                     }
                     troop.Draw(P.Universe, batch, troopClickRect);
                     var moveRect = new Rectangle(troopClickRect.X + troopClickRect.Width + 2, troopClickRect.Y + 38, 12, 12);
-                    if (!pgs.Fighting && !troop.CanMove)
+                    bool fighting = TileFight.HasFight(pgs, P);
+                    if (!fighting && !troop.CanMove)
                     {
                         string toNextTurn = P.Troops.WholeSecondsToNextTurn.ToString();
                         batch.DrawDropShadowText1(toNextTurn, new Vector2((moveRect.X + 4), moveRect.Y), Fonts.Arial12, Color.White);
                     }
-                    else if (!pgs.Fighting)
+                    else if (!fighting)
                     {
                         batch.Draw(ResourceManager.Texture("Ground_UI/Ground_Move"), moveRect, Color.White);
                     }

@@ -229,7 +229,7 @@ namespace Ship_Game
             {
                 IWeaponTemplate w = GroundWeapon(slot, owner);
                 if (w != null)
-                    names.AddUnique(w.UID);
+                    names.AddUnique(WeaponTemplate.GroundDisplayName(w));
             }
             return string.Join(", ", names);
         }

@@ -4,11 +4,13 @@
   <Tag_Cannon>true</Tag_Cannon>
 
   <UID>Photon Rifle</UID>
+  <NameIndex>7324</NameIndex>
   <DamageAmount>3</DamageAmount>
   <HitChance>55</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>10</FireDelay>
   <Range>55</Range>
+  <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>sd_weapon_pulse_alt2_01</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>

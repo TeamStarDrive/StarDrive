@@ -4,11 +4,13 @@
   <Tag_Cannon>true</Tag_Cannon>
 
   <UID>Magrail Rifle</UID>
+  <NameIndex>7319</NameIndex>
   <DamageAmount>3</DamageAmount>
   <HitChance>50</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>9</FireDelay>
   <Range>45</Range>
+  <ProjectileSpeed>400</ProjectileSpeed>
 
   <FireCueName>sd_troop_attack_01</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>

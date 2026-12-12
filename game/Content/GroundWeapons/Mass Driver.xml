@@ -4,11 +4,13 @@
   <Tag_Cannon>true</Tag_Cannon>
 
   <UID>Mass Driver</UID>
+  <NameIndex>7320</NameIndex>
   <DamageAmount>8</DamageAmount>
   <HitChance>55</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>10</FireDelay>
   <Range>60</Range>
+  <ProjectileSpeed>250</ProjectileSpeed>
 
   <FireCueName>heavy_1</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>

@@ -4,11 +4,13 @@
   <Tag_Cannon>true</Tag_Cannon>
 
   <UID>Remnant Pulse Cannon</UID>
+  <NameIndex>7332</NameIndex>
   <DamageAmount>6</DamageAmount>
   <HitChance>40</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>10</FireDelay>
   <Range>40</Range>
+  <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>sd_ground_remenantdefender_01</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>

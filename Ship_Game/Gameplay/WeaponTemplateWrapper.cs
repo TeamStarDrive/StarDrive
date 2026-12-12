@@ -54,6 +54,7 @@ namespace Ship_Game.Gameplay
         public float ShieldPenChance => T.ShieldPenChance;
         public float HitChance => T.HitChance;
         public float CritChance => T.CritChance;
+        public int NameIndex => T.NameIndex;
         public float PowerDamage => T.PowerDamage;
         public float SiphonDamage => T.SiphonDamage;
         public int BeamThickness => T.BeamThickness;

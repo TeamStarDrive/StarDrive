@@ -472,12 +472,6 @@ namespace Ship_Game
         IndicatesThisColonysTotalStrength = 229,
         /// <summary>Orders all bomb-equipped ships in the vicinity of this planet</summary>
         OrdersAllBombequippedShipsIn = 230,
-        /// <summary>Indicates this unit's ground combat strength. A unit's strength corresponds</summary>
-        IndicatesThisUnitsGroundCombat = 231,
-        /// <summary>Indicates this unit's combat effectiveness versus Soft targets such as</summary>
-        IndicatesThisUnitsCombatEffectiveness = 232,
-        /// <summary>Indicates this unit's combat effectiveness versus Hard targets such as</summary>
-        IndicatesThisUnitsCombatEffectiveness2 = 233,
         /// <summary>Opens a panel displaying any troops you have in orbit,</summary>
         OpensAPanelDisplayingAny = 234,
         /// <summary>Indicates the number of troops stationed on this ship (Green</summary>
@@ -2574,8 +2568,6 @@ namespace Ship_Game
         LandingTroopsOn = 1963,
         /// <summary>(blockade)</summary>
         Blockade = 1964,
-        /// <summary>Indicates the tile range this troop can fire from. Veterans</summary>
-        IndicatesTheTileRangeThis = 1965,
         /// <summary>Range</summary>
         Range2 = 1966,
         /// <summary>due to buildings which have negative environmental effects. You may</summary>
@@ -3060,8 +3052,6 @@ namespace Ship_Game
         YouCanIncreaseOrDecrease = 2205,
         /// <summary>Limit Game Speed</summary>
         LimitGameSpeed = 2206,
-        /// <summary>Auto Ground Combat</summary>
-        AutoGroundCombat = 2207,
         /// <summary>Remnant Schematics</summary>
         BB_Tech_AscensionSchematics_Name = 2208,
         /// <summary>Kulrathi Might</summary>
@@ -3082,10 +3072,6 @@ namespace Ship_Game
         MiningLaser = 2216,
         /// <summary>This laser employs a clever two-way magnetic field to direct</summary>
         ThisLaserEmploysAClever = 2217,
-        /// <summary>Hard Attack</summary>
-        HardAttack = 2218,
-        /// <summary>Soft Attack</summary>
-        SoftAttack = 2219,
         /// <summary>Let's Discuss</summary>
         LetsDiscuss = 2220,
         /// <summary>Scuttle</summary>
@@ -6446,6 +6432,66 @@ namespace Ship_Game
         TroopUnitsTip = 7308,
         /// <summary>Indicates the ground weapons this squad's units carry, or this building's weapon slots fire.</summary>
         TroopWeaponTip = 7309,
+        /// <summary>Antlion Mandibles</summary>
+        GroundWeaponAntlionMandibles = 7310,
+        /// <summary>Autocannon</summary>
+        GroundWeaponAutocannon = 7311,
+        /// <summary>Draylok Rifle</summary>
+        GroundWeaponDraylokRifle = 7312,
+        /// <summary>Heavy Laser</summary>
+        GroundWeaponHeavyLaser = 7313,
+        /// <summary>Hypervelocity Cannon</summary>
+        GroundWeaponHypervelocityCannon = 7314,
+        /// <summary>Hypervelocity Rifle</summary>
+        GroundWeaponHypervelocityRifle = 7315,
+        /// <summary>Kulrathi Grenade Launcher</summary>
+        GroundWeaponKulrathiGrenadeLauncher = 7316,
+        /// <summary>Kulrathi Rifle</summary>
+        GroundWeaponKulrathiRifle = 7317,
+        /// <summary>Laser Rifle</summary>
+        GroundWeaponLaserRifle = 7318,
+        /// <summary>Magrail Rifle</summary>
+        GroundWeaponMagrailRifle = 7319,
+        /// <summary>Mass Driver</summary>
+        GroundWeaponMassDriver = 7320,
+        /// <summary>Opteris Rifle</summary>
+        GroundWeaponOpterisRifle = 7321,
+        /// <summary>Owlwok Rifle</summary>
+        GroundWeaponOwlwokRifle = 7322,
+        /// <summary>Photon Cannon</summary>
+        GroundWeaponPhotonCannon = 7323,
+        /// <summary>Photon Rifle</summary>
+        GroundWeaponPhotonRifle = 7324,
+        /// <summary>Plasma Cannon</summary>
+        GroundWeaponPlasmaCannon = 7325,
+        /// <summary>Plasma Thrower</summary>
+        GroundWeaponPlasmaThrower = 7326,
+        /// <summary>Polaron Cannon</summary>
+        GroundWeaponPolaronCannon = 7327,
+        /// <summary>Polaron Rifle</summary>
+        GroundWeaponPolaronRifle = 7328,
+        /// <summary>Pollop Rifle</summary>
+        GroundWeaponPollopRifle = 7329,
+        /// <summary>Rail Rifle</summary>
+        GroundWeaponRailRifle = 7330,
+        /// <summary>Ralyeh Rifle</summary>
+        GroundWeaponRalyehRifle = 7331,
+        /// <summary>Remnant Pulse Cannon</summary>
+        GroundWeaponRemnantPulseCannon = 7332,
+        /// <summary>Rocket Launcher</summary>
+        GroundWeaponRocketLauncher = 7333,
+        /// <summary>Skeleton Claws</summary>
+        GroundWeaponSkeletonClaws = 7334,
+        /// <summary>Spider Tank Cannon</summary>
+        GroundWeaponSpiderTankCannon = 7335,
+        /// <summary>Terran Rifle</summary>
+        GroundWeaponTerranRifle = 7336,
+        /// <summary>Vulfar Alpha Rifle</summary>
+        GroundWeaponVulfarAlphaRifle = 7337,
+        /// <summary>Vulfar Rifle</summary>
+        GroundWeaponVulfarRifle = 7338,
+        /// <summary>Wyvern Talons</summary>
+        GroundWeaponWyvernTalons = 7339,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

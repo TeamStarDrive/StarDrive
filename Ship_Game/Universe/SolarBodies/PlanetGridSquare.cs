@@ -21,6 +21,8 @@ namespace Ship_Game
         public int MaxAllowedTroops = 2; // FB allow 2 troops of different loyalties
         [StarData] public Array<Troop> TroopsHere = new();
         [StarData] public bool Fighting;
+        [StarData] public bool LastActsFirst;
+        [StarData] public Array<GroundShotInFlight> ShotsInFlight;
         [StarData] public Empire Holder;
         [StarData] public bool Biosphere;
         [StarData] public bool Terraformable; // This tile can be habitable if terraformed

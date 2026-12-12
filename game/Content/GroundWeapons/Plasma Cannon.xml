@@ -4,11 +4,13 @@
   <Tag_Cannon>true</Tag_Cannon>
 
   <UID>Plasma Cannon</UID>
+  <NameIndex>7325</NameIndex>
   <DamageAmount>8</DamageAmount>
   <HitChance>45</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>10</FireDelay>
   <Range>25</Range>
+  <ProjectileSpeed>50</ProjectileSpeed>
 
   <FireCueName>sd_weapon_flame_start_01</FireCueName>
   <ProjectileTexturePath>blank</ProjectileTexturePath>

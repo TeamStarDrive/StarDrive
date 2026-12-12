@@ -468,7 +468,8 @@ namespace Ship_Game
             {
                 string weapon = UnitWeaponName(i);
                 if (weapon.NotEmpty())
-                    names.AddUnique(weapon);
+                    names.AddUnique(ResourceManager.GetGroundWeapon(weapon, out IWeaponTemplate w)
+                                    ? WeaponTemplate.GroundDisplayName(w) : weapon);
             }
             return string.Join(", ", names);
         }

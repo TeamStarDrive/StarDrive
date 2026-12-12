@@ -64,6 +64,7 @@ namespace Ship_Game.Gameplay
         public float ShieldPenChance { get; set; }
         public float HitChance { get; set; }
         public float CritChance { get; set; }
+        public int NameIndex { get; set; }
         public float PowerDamage { get; set; }
         public float SiphonDamage { get; set; }
         public int BeamThickness { get; set; }
@@ -438,6 +439,11 @@ namespace Ship_Game.Gameplay
         public static float GroundDamagePerSecondWithTechs(IWeaponTemplate w, EmpireData empire)
         {
             return DamageWithTechs(w, empire) * w.HitChance / 100f / w.FireDelay;
+        }
+
+        public static string GroundDisplayName(IWeaponTemplate w)
+        {
+            return w.NameIndex > 0 && Localizer.Contains(w.NameIndex) ? Localizer.Token(w.NameIndex) : w.UID;
         }
 
         public static float GetActualRange(Empire owner, IWeaponTemplate t)

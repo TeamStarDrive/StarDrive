@@ -4,6 +4,7 @@
   <Tag_Cannon>true</Tag_Cannon>
 
   <UID>Heavy Laser</UID>
+  <NameIndex>7313</NameIndex>
   <DamageAmount>5</DamageAmount>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>

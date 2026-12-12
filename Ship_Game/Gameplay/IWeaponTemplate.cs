@@ -43,6 +43,7 @@ namespace Ship_Game.Gameplay
         float ShieldPenChance { get; }
         float HitChance { get; }
         float CritChance { get; }
+        int NameIndex { get; }
         float PowerDamage { get; }
         float SiphonDamage { get; }
         int BeamThickness { get; }

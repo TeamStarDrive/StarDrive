@@ -4,11 +4,13 @@
   <Tag_Missile>true</Tag_Missile>
 
   <UID>Rocket Launcher</UID>
+  <NameIndex>7333</NameIndex>
   <DamageAmount>9</DamageAmount>
   <HitChance>40</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>12</FireDelay>
   <Range>60</Range>
+  <ProjectileSpeed>30</ProjectileSpeed>
 
   <FireCueName>sd_weapon_missile_heavy_01</FireCueName>
   <DieCue>Explo1</DieCue>

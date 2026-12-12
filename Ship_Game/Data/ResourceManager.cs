@@ -2279,6 +2279,8 @@ namespace Ship_Game
                     Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it never hits");
                 if (w.FireDelay <= 0f)
                     Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no FireDelay");
+                if (w.ProjectileSpeed > 0f && TileFight.FieldWidth / w.ProjectileSpeed > w.FireDelay)
+                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} takes longer to cross a tile than its FireDelay: raise its ProjectileSpeed");
                 AddGroundWeapon(w);
             }
         }
