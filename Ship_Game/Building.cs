@@ -192,9 +192,32 @@ namespace Ship_Game
             if (!CanAttack) AttackTimer += amount;
         }
 
+        public const int AttackTimerBase = 10;
+
         public void ResetAttackTimer()
         {
-            AttackTimer = 10;
+            AttackTimer = AttackTimerBase;
+        }
+
+        public int GroundWeaponSlots;
+
+        [XmlIgnore] public int GroundSlots => GroundSlotsOf(ResourceManager.GetBuildingTemplate(BID));
+
+        public static int GroundSlotsOf(Building template)
+        {
+            if (template.CombatStrength <= 0)
+                return 0;
+            if (template.GroundWeaponSlots > 0)
+                return template.GroundWeaponSlots;
+            return template.SoftAttack > 0 || template.HardAttack > 0 ? 1 : 0;
+        }
+
+        public IWeaponTemplate GroundWeapon(int slot, Empire owner)
+        {
+            if (slot < 0 || slot >= GroundSlots)
+                return null;
+            return owner?.GroundWeaponForSlot(slot)
+                ?? ResourceManager.GetGroundWeaponOrNull(GroundFallbackWeapons.BuildingUID(Name));
         }
 
         public float ActualFireDelay(int planetLevel)

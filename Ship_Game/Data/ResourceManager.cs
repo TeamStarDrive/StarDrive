@@ -262,6 +262,8 @@ namespace Ship_Game
 
             Profiled(LoadTroops);
             Profiled(LoadWeapons);
+            Profiled(LoadGroundWeapons);
+            Profiled(LoadTroopDesigns);
             Profiled(LoadShipModules); // Hotspot #4 124.9ms  5.65%
             Profiled(LoadGoods);
             Profiled(LoadShipRoles);
@@ -396,6 +398,8 @@ namespace Ship_Game
             EventsDict.Clear();
             RandomItemsList = Empty<RandomItem>.Array;
             WeaponsDict.Clear();
+            GroundWeaponsDict.Clear();
+            TroopDesignsDict.Clear();
 
             ShipNames.Clear();
 
@@ -738,9 +742,61 @@ namespace Ship_Game
                 troop.SetOwner(forOwner);
                 troop.Level = forOwner.data.MinimumTroopLevel;
             }
-            troop.FillUnits();
+            troop.FillUnits(PremadeTroopDesign(troopType));
             return true;
         }
+
+        static readonly Map<string, TroopDesign> TroopDesignsDict = new();
+
+        public static bool GetTroopDesign(string name, out TroopDesign design)
+        {
+            design = null;
+            return name != null && TroopDesignsDict.TryGetValue(name, out design);
+        }
+
+        public static TroopDesign PremadeTroopDesign(string troopType)
+        {
+            return GetTroopDesign(troopType, out TroopDesign design) && design.Troop == troopType ? design : null;
+        }
+
+        static void LoadTroopDesigns()
+        {
+            TroopDesignsDict.Clear();
+            FileInfo[] files = GatherFilesUnified("TroopDesigns", "troop", alwaysUnify: true);
+            DebugResourceLoading("LoadTroopDesigns", files);
+            for (int i = 0; i < files.Length; ++i)
+            {
+                TroopDesign design = TroopDesign.Parse(files[i]);
+                if (design != null && IsValidTroopDesign(design, files[i].RelPath()))
+                    TroopDesignsDict[design.Name] = design;
+            }
+        }
+
+        internal static bool IsValidTroopDesign(TroopDesign design, string source)
+        {
+            if (design.Troop.IsEmpty() || !TroopsDict.ContainsKey(design.Troop))
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source}: troop type '{design.Troop}' does not exist");
+                return false;
+            }
+            if (design.Weapons.Length == 0)
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source} names no weapons");
+                return false;
+            }
+            for (int i = 0; i < design.Weapons.Length; ++i)
+            {
+                if (!GroundWeaponsDict.ContainsKey(design.Weapons[i]))
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{design.Weapons[i]}' does not exist");
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        internal static void AddTroopDesignForTesting(TroopDesign design) => TroopDesignsDict[design.Name] = design;
+        internal static void RemoveTroopDesignForTesting(string name) => TroopDesignsDict.Remove(name);
 
         static void LoadTroops()
         {
@@ -1172,6 +1228,10 @@ namespace Ship_Game
                     case "Crater3":           Building.Crater3Id          = b.BID; break;
                     case "Crater4":           Building.Crater4Id          = b.BID; break;
                 }
+
+                int slots = Building.GroundSlotsOf(b);
+                if (slots > 0)
+                    AddGroundWeapon(GroundFallbackWeapons.ForBuilding(b, slots));
             }
         }
 
@@ -2156,6 +2216,53 @@ namespace Ship_Game
                 w.InitializeTemplate();
             }
         }
+
+        static readonly Map<string, IWeaponTemplate> GroundWeaponsDict = new();
+
+        public static IReadOnlyCollection<IWeaponTemplate> GroundWeapons => GroundWeaponsDict.Values;
+
+        public static bool GetGroundWeapon(string uid, out IWeaponTemplate template)
+        {
+            template = null;
+            return uid != null && GroundWeaponsDict.TryGetValue(uid, out template);
+        }
+
+        public static IWeaponTemplate GetGroundWeaponOrNull(string uid)
+        {
+            return GetGroundWeapon(uid, out IWeaponTemplate t) ? t : null;
+        }
+
+        static void LoadGroundWeapons()
+        {
+            GroundWeaponsDict.Clear();
+
+            bool modOnly = GlobalStats.HasMod
+                && (GlobalStats.Defaults.Mod.ClearVanillaWeapons || !GlobalStats.Defaults.Mod.UseVanillaWeapons);
+
+            UIDEntityInfo<WeaponTemplate>[] weapons = LoadUniqueEntitiesByFileUID<WeaponTemplate>(
+                "GroundWeapons", "LoadGroundWeapons", w => w.UID, modOnly: modOnly
+            );
+
+            foreach ((FileInfo file, WeaponTemplate w, string uid) in weapons)
+            {
+                w.DebugSourceFile = file.RelPath();
+                w.UID = uid;
+                AddGroundWeapon(w);
+            }
+
+            for (int i = 0; i < TroopsList.Count; ++i)
+                AddGroundWeapon(GroundFallbackWeapons.ForTroop(TroopsList[i]));
+        }
+
+        static void AddGroundWeapon(WeaponTemplate w)
+        {
+            w.Tag_Ground = true;
+            w.InitializeTemplate();
+            GroundWeaponsDict[w.UID] = w;
+        }
+
+        internal static void AddGroundWeaponForTesting(WeaponTemplate w) => AddGroundWeapon(w);
+        internal static void RemoveGroundWeaponForTesting(string uid) => GroundWeaponsDict.Remove(uid);
 
         static void LoadShipRoles()
         {

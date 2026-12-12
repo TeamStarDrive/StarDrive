@@ -267,9 +267,10 @@ namespace Ship_Game
             bool hulls     = Tech.HullsUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.ShipType, empire));
             bool buildings = Tech.BuildingsUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
             bool troops    = Tech.TroopsUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
+            bool groundWeapons = Tech.GroundWeaponsUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
             bool modules   = Tech.ModulesUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
             bool bonus     = Tech.BonusUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
-            return hulls || buildings || troops || modules || bonus;
+            return hulls || buildings || troops || groundWeapons || modules || bonus;
         }
 
         float LookAheadCost(TechnologyType techType, Empire empire)
@@ -369,6 +370,15 @@ namespace Ship_Game
             {
                 if (CheckSource(unlockedTroop.Type, them))
                     us.UnlockEmpireTroop(unlockedTroop.Name);
+            }
+        }
+
+        public void UnlockGroundWeapons(Empire us, Empire them)
+        {
+            foreach (Technology.UnlockedGroundWeapon unlockedWeapon in Tech.GroundWeaponsUnlocked)
+            {
+                if (CheckSource(unlockedWeapon.Type, them))
+                    us.UnlockEmpireGroundWeapon(unlockedWeapon.Name);
             }
         }
 
@@ -521,6 +531,7 @@ namespace Ship_Game
 
             UnlockModules(us, them);
             UnlockTroops(us, them);
+            UnlockGroundWeapons(us, them);
             UnLockHulls(us, them);
             UnlockBuildings(us, them);
 
@@ -548,7 +559,8 @@ namespace Ship_Game
                 if (!ContentRestrictedTo(them) && Tech.BonusUnlocked.NotEmpty
                                                && Tech.BuildingsUnlocked.IsEmpty
                                                && Tech.ModulesUnlocked.IsEmpty
-                                               && Tech.HullsUnlocked.IsEmpty && Tech.TroopsUnlocked.IsEmpty)
+                                               && Tech.HullsUnlocked.IsEmpty && Tech.TroopsUnlocked.IsEmpty
+                                               && Tech.GroundWeaponsUnlocked.IsEmpty)
                 {
                     Unlock(us);
                 }

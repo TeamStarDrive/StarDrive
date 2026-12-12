@@ -44,6 +44,7 @@ namespace Ship_Game.Gameplay
         public bool Tag_Torpedo   { get => Tag(WeaponTag.Torpedo);   set => Tag(WeaponTag.Torpedo, value);   }
         public bool Tag_Cannon    { get => Tag(WeaponTag.Cannon);    set => Tag(WeaponTag.Cannon, value);    }
         public bool Tag_PD        { get => Tag(WeaponTag.PD);        set => Tag(WeaponTag.PD, value);        }
+        public bool Tag_Ground    { get => Tag(WeaponTag.Ground);    set => Tag(WeaponTag.Ground, value);    }
 
         public float HitPoints { get; set; }
         public bool IsBeam { get; set; }
@@ -61,6 +62,8 @@ namespace Ship_Game.Gameplay
         public float RepulsionDamage { get; set; }
         public float EMPDamage { get; set; }
         public float ShieldPenChance { get; set; }
+        public float HitChance { get; set; }
+        public float CritChance { get; set; }
         public float PowerDamage { get; set; }
         public float SiphonDamage { get; set; }
         public int BeamThickness { get; set; }
@@ -430,6 +433,11 @@ namespace Ship_Game.Gameplay
             if (wOrMirv != w)
                 dps *= wOrMirv.ProjectileCount.LowerBound(1);
             return dps;
+        }
+
+        public static float GroundDamagePerSecondWithTechs(IWeaponTemplate w, EmpireData empire)
+        {
+            return DamageWithTechs(w, empire) * w.HitChance / 100f / w.FireDelay;
         }
 
         public static float GetActualRange(Empire owner, IWeaponTemplate t)

@@ -42,6 +42,7 @@ namespace Ship_Game
         [StarData] readonly Map<string, bool> UnlockedModulesDict;
 
         [StarData] readonly Array<Troop> UnlockedTroops;
+        [StarData] readonly HashSet<string> UnlockedGroundWeapons = new();
         [StarData] public Array<Ship> Inhibitors;
 
         public const float StartingMoney = 1000f;
@@ -998,6 +999,7 @@ namespace Ship_Game
             UnlockedHullsDict.Clear();
             UnlockedTroopDict.Clear();
             UnlockedTroops.Clear();
+            UnlockedGroundWeapons.Clear();
             ClearShipsWeCanBuild();
         }
 
@@ -1123,6 +1125,31 @@ namespace Ship_Game
         }
 
         public void UnlockEmpireBuilding(string buildingName) => UnlockedBuildingsDict[buildingName] = true;
+
+        public void UnlockEmpireGroundWeapon(string weaponUID) => UnlockedGroundWeapons.Add(weaponUID);
+
+        public bool IsGroundWeaponUnlocked(string weaponUID) => UnlockedGroundWeapons.Contains(weaponUID);
+
+        public IWeaponTemplate GroundWeaponForSlot(int slot) => StrongestGroundWeapon();
+
+        public IWeaponTemplate StrongestGroundWeapon()
+        {
+            IWeaponTemplate strongest = null;
+            float bestDps = 0f;
+            foreach (string uid in UnlockedGroundWeapons)
+            {
+                if (!ResourceManager.GetGroundWeapon(uid, out IWeaponTemplate weapon))
+                    continue;
+
+                float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(weapon, data);
+                if (dps > bestDps || dps == bestDps && strongest != null && string.CompareOrdinal(uid, strongest.UID) < 0)
+                {
+                    strongest = weapon;
+                    bestDps = dps;
+                }
+            }
+            return strongest;
+        }
 
         public void SetEmpireTechDiscovered(string techUID)
         {
@@ -2590,6 +2617,8 @@ namespace Ship_Game
                     UnlockedTroops.AddUniqueRef(ResourceManager.GetTroopTemplate(kv.Key));
                 }
             }
+            foreach (string groundWeapon in target.UnlockedGroundWeapons)
+                UnlockedGroundWeapons.Add(groundWeapon);
             foreach (Artifact artifact in target.data.OwnedArtifacts)
             {
                 AddArtifact(artifact);

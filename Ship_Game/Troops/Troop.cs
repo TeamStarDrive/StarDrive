@@ -7,6 +7,7 @@ using System.Xml.Serialization;
 using SDGraphics;
 using SDUtils;
 using Ship_Game.Data.Serialization;
+using Ship_Game.Gameplay;
 using Ship_Game.Universe;
 using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
@@ -57,6 +58,8 @@ namespace Ship_Game
         [StarData] public string Type;
         [StarData] public int UnitCount; // units per squad, 5 when the XML leaves it out
         [StarData] public float UnitHP;  // each unit's base HP, Strength split across the units when left out
+        [StarData] public float UnitArmor;
+        [StarData(DefaultValue = 10f)] public float UnitSpeed = 10f;
         [StarData] [XmlIgnore] public Array<TroopUnit> Units;
 
         // The [XmlIgnore] is required because we load some Troop data from XML
@@ -446,13 +449,19 @@ namespace Ship_Game
             UpdateStrength();
         }
 
-        public void FillUnits()
+        public void FillUnits(TroopDesign design)
         {
             float hp = UnitMaxHP;
             Units = new(SquadSize);
             for (int i = 0; i < SquadSize; ++i)
-                Units.Add(new TroopUnit { HP = hp });
+                Units.Add(new TroopUnit { HP = hp, Weapon = design?.WeaponOfUnit(i) ?? GroundFallbackWeapons.TroopUID(Name) });
             UpdateStrength();
+        }
+
+        public IWeaponTemplate UnitWeapon(TroopUnit unit)
+        {
+            return ResourceManager.GetGroundWeaponOrNull(unit.Weapon)
+                ?? ResourceManager.GetGroundWeaponOrNull(GroundFallbackWeapons.TroopUID(Name));
         }
 
         void UpdateStrength()

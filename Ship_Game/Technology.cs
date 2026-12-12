@@ -59,6 +59,7 @@ namespace Ship_Game
         public Array<UnlockedBuilding> BuildingsUnlocked = new();
         public Array<UnlockedBonus> BonusUnlocked        = new();
         public Array<UnlockedTroop> TroopsUnlocked       = new();
+        public Array<UnlockedGroundWeapon> GroundWeaponsUnlocked = new();
         public Array<UnlockedHull> HullsUnlocked         = new();
         public Array<TriggeredEvent> EventsTriggered     = new();
         public Array<RevealedTech> TechsRevealed         = new();
@@ -127,6 +128,12 @@ namespace Ship_Game
         }
 
         public struct UnlockedTroop
+        {
+            public string Name;
+            public string Type;
+        }
+
+        public struct UnlockedGroundWeapon
         {
             public string Name;
             public string Type;
@@ -303,9 +310,19 @@ namespace Ship_Game
             if (BonusUnlocked.NotEmpty)     GetBonusTechTypes(types);
             if (BuildingsUnlocked.NotEmpty) GetBuildingTechnologyType(types);
             if (TroopsUnlocked.NotEmpty)    types.Add(TechnologyType.GroundCombat);
+            if (GroundWeaponsUnlocked.NotEmpty) WarnMissingGroundWeapons();
 
             if (types.Count == 0) 
                 types.Add(TechnologyType.General);
+        }
+
+        void WarnMissingGroundWeapons()
+        {
+            foreach (UnlockedGroundWeapon weaponU in GroundWeaponsUnlocked)
+            {
+                if (!ResourceManager.GetGroundWeapon(weaponU.Name, out _))
+                    Log.Warning($"Tech={UID} GroundWeaponsUnlocked GroundWeapon={weaponU.Name} does not exist");
+            }
         }
 
         void GetBuildingTechnologyType(ISet<TechnologyType> types)
@@ -520,6 +537,7 @@ namespace Ship_Game
                 && BuildingsUnlocked.Count == 0
                 && HullsUnlocked.Count == 0
                 && TroopsUnlocked.Count == 0
+                && GroundWeaponsUnlocked.Count == 0
                 && BonusUnlocked.Count > 0;
         }
     }
