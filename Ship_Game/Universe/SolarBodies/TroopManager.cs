@@ -425,6 +425,22 @@ namespace Ship_Game
             return holder != null && (holder == empire || holder.IsAlliedWith(empire)) && !BuildingStands(tile, empire);
         }
 
+        public bool SideTookATile(Empire us)
+        {
+            for (int i = 0; i < TilesList.Count; ++i)
+            {
+                Empire holder = TilesList[i].Holder;
+                if (holder != null && (holder == us || holder.IsAlliedWith(us)))
+                    return true;
+            }
+            return false;
+        }
+
+        public bool LandingTakes(PlanetGridSquare tile, Empire us)
+        {
+            return Owner != null && EnemyHolds(tile, us) && !BuildingStands(tile, us) && !tile.LockOnEnemyTroop(us, out _);
+        }
+
         bool EnemyHolds(PlanetGridSquare tile, Empire us)
         {
             return TileFight.AtWar(us, HolderOf(tile));

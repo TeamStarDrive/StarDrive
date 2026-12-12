@@ -513,6 +513,13 @@ public class ThirdPartyTargetTests : StarDriveTest
         float perShip = full.Carrier.PlanetAssaultStrength;
         Fleet fleet = AttackFleet(6, Rally, out MilitaryTask task);
         TroopsAboard(fleet, (int)((need - 2) / perShip));
+        float rest = need - 2 - TroopStrengthOf(fleet);
+        if (rest > 0f)
+        {
+            Ship topUp = LoadedTroopShip(Rally + new Vector2(1000f, 0f));
+            topUp.GetOurTroops()[0].DamageUnits(perShip - rest);
+            fleet.AddShip(topUp);
+        }
         int lacking = need - (int)TroopStrengthOf(fleet);
         Assert.IsTrue(lacking >= 2 && lacking < Enemy.GetTypicalTroopStrength(),
             $"setup: the fleet lacks {lacking} of {need}, less than a typical troop, so one troop ship is taken from home");

@@ -684,9 +684,11 @@ namespace Ship_Game
             return bestTiles.Count > 0 ? planet.Random.Item(bestTiles) : planet.Random.Item(freeTiles);
         }
 
-        int CombatLandingTileScore(PlanetGridSquare tile, Planet planet)
+        public const int LandingTakesTileScore = 100;
+
+        internal int CombatLandingTileScore(PlanetGridSquare tile, Planet planet)
         {
-            int score = 0;
+            int score = planet.Troops.LandingTakes(tile, Loyalty) ? LandingTakesTileScore : 0;
             PlanetGridSquare.Ping ping = new(tile, 1);
             for (int y = ping.Top; y <= ping.Bottom; ++y)
             {

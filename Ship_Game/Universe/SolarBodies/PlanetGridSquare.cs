@@ -237,9 +237,7 @@ namespace Ship_Game
             {
                 if (troop.Loyalty != planetOwner) // hostile building
                 {
-                    score += Building.GroundSlots > 0 ? -1 : 1;
-                    if (Building.Strength > troop.Strength)
-                        score -= 1; // Stay away from stronger buildings
+                    score += Building.GroundSlots > 0 && Building.Strength > troop.Strength ? -1 : 1;
 
                     if (Building.IsCapital)
                         score = -2; // never land on capital directly

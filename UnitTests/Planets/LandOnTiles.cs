@@ -16,6 +16,7 @@ public class TestLandOnTile : StarDriveTest
     public TestLandOnTile()
     {
         CreateUniverseAndPlayerEmpire();
+        UState.Paused = false;
         Universe.NotificationManager = new NotificationManager(Universe.ScreenManager, Universe);
         AddDummyPlanetToEmpire(new(2000), Player);
         P = AddHomeWorldToEmpire(new(2000), Player);
@@ -56,6 +57,7 @@ public class TestLandOnTile : StarDriveTest
             Enemy1.Launch(forceLaunch: true);
             Enemy2.Launch(forceLaunch: true);
             Friendly.Launch(forceLaunch: true);
+            P.Troops.Update(new FixedSimTime(0.01f));
 
             AssertTrue(GetCapitalTile(out PlanetGridSquare capitalTile), "No capital");
 

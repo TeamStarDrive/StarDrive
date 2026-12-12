@@ -38,6 +38,17 @@ namespace Ship_Game.AI.Tasks
             return (int)(TargetPlanet.GetGroundStrengthOther(Owner) * TargetPlanet.InvasionResistance * TargetLevel).LowerBound(minimumStrength);
         }
 
+        public const int LeastInvasionSquads = 4;
+        const int LeastTroopStrengthOffEnemyPlanets = 40;
+
+        public static int LeastInvasionTroopStrength(Empire empire)
+            => empire.GetTypicalTroopStrength() * LeastInvasionSquads;
+
+        int LeastTroopStrengthFor(Planet target)
+            => target.Owner != null && target.Owner != Owner
+                ? LeastInvasionTroopStrength(Owner)
+                : LeastTroopStrengthOffEnemyPlanets;
+
         Array<Troop> GetTroopsOnPlanets(Vector2 rallyPoint, float strengthNeeded, out float totalStrength,
                                         bool troopPriorityHigh)
         {
@@ -192,7 +203,7 @@ namespace Ship_Game.AI.Tasks
             }
 
             if (requiredTroopStrength > 0) // If we need troops, we must have a minimum
-                requiredTroopStrength = requiredTroopStrength.LowerBound(40);
+                requiredTroopStrength = requiredTroopStrength.LowerBound(LeastTroopStrengthFor(TargetPlanet));
 
             InitFleetRequirements(minFleetStrength: MinimumTaskForceStrength, minTroopStrength: requiredTroopStrength, minBombMinutes: 0);
             float battleFleetSize = MinimumTaskForceStrength < 100 ? 0 : 1f;
@@ -283,7 +294,7 @@ namespace Ship_Game.AI.Tasks
             float wantedStrength = (float.IsFinite(knownStrength) ? knownStrength : 0f).LowerBound(askedBefore * 0.5f).LowerBound(100);
             EnemyStrength = wantedStrength;
 
-            float minTroopStr = TargetPlanet.Owner == null ? 10 : (TargetPlanet.GetGroundStrengthOther(Owner) * TargetPlanet.InvasionResistance).LowerBound(40);
+            float minTroopStr = TargetPlanet.Owner == null ? 10 : (TargetPlanet.GetGroundStrengthOther(Owner) * TargetPlanet.InvasionResistance).LowerBound(LeastTroopStrengthFor(TargetPlanet));
             UpdateMinimumTaskForceStrength(buildingGeodeticOffense);
             InitFleetRequirements(MinimumTaskForceStrength, (int)minTroopStr, minBombMinutes: 0);
             EnemyStrength = wantedStrength;
@@ -315,7 +326,7 @@ namespace Ship_Game.AI.Tasks
             EnemyStrength = (GetHostileStrengthAtAO() + geodeticOffense).LowerBound(EnemyStrength);
 
             UpdateMinimumTaskForceStrength(lowerBound);
-            InitFleetRequirements(MinimumTaskForceStrength, minTroopStrength: 40 ,minBombMinutes: 3);
+            InitFleetRequirements(MinimumTaskForceStrength, minTroopStrength: LeastTroopStrengthFor(TargetPlanet), minBombMinutes: 3);
             if (CreateTaskFleet(Completeness, true) == RequisitionStatus.Complete)
                 NeedEvaluation = false;
         }
@@ -583,7 +594,7 @@ namespace Ship_Game.AI.Tasks
                 return false;
 
             TargetPlanet = p;
-            NeededTroopStrength = (int)(GetTargetPlanetGroundStrength(40) * Owner.DifficultyModifiers.EnemyTroopStrength);
+            NeededTroopStrength = (int)(GetTargetPlanetGroundStrength(LeastTroopStrengthFor(p)) * Owner.DifficultyModifiers.EnemyTroopStrength);
             int wanted = NeededTroopStrength - (int)troopStrengthAboard;
             if (wanted <= 0 || !AreThereEnoughTroopsToInvade(Owner.ShipsReadyForFleet.InvasionTroopStrength + troopStrengthAboard, out _, TargetPlanet.Position, true))
                 return false;

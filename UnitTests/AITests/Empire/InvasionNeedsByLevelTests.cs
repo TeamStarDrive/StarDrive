@@ -49,7 +49,7 @@ public class InvasionNeedsByLevelTests : StarDriveTest
     [TestMethod]
     public void TheTroopsAskedForAPlanetGrowWithItsLevel()
     {
-        Assert.IsTrue(Target.GetGroundStrengthOther(Enemy) * Target.InvasionResistance > 40f,
+        Assert.IsTrue(Target.GetGroundStrengthOther(Enemy) * Target.InvasionResistance > MilitaryTask.LeastInvasionTroopStrength(Enemy),
                       "test setup: the planet's ground strength is above the least a task asks for");
         int atLevel1 = TroopsAskedAtLevel(1);
         int atLevel4 = TroopsAskedAtLevel(4);
@@ -59,7 +59,7 @@ public class InvasionNeedsByLevelTests : StarDriveTest
     [TestMethod]
     public void APlanetWithNoLevelYetIsAskedForAsLevelOne()
     {
-        Assert.IsTrue(Target.GetGroundStrengthOther(Enemy) * Target.InvasionResistance > 40f,
+        Assert.IsTrue(Target.GetGroundStrengthOther(Enemy) * Target.InvasionResistance > MilitaryTask.LeastInvasionTroopStrength(Enemy),
                       "test setup: the planet's ground strength is above the least a task asks for");
         AssertEqual(TroopsAskedAtLevel(1), TroopsAskedAtLevel(0), "a planet nobody has owned yet");
     }

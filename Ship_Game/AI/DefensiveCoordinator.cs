@@ -48,7 +48,7 @@ namespace Ship_Game.AI
             DefenseDict = null;
         }
 
-        void ClearEmptyPlanetsOfTroops()
+        internal void ClearEmptyPlanetsOfTroops()
         {
             //@TODO move this to planet.
             // FB - This code is crappy. And it launches troops into space combat zones as well
@@ -62,7 +62,8 @@ namespace Ship_Game.AI
                     && p.Owner != Us 
                     && !p.EventsOnTiles() 
                     && !p.RecentCombat
-                    && !p.TroopsHereAreEnemies(Us))
+                    && !p.TroopsHereAreEnemies(Us)
+                    && !p.Troops.SideTookATile(Us))
                 {
                     p.ForceLaunchAllTroops(Us);
                 }
