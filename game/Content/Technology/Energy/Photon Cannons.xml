@@ -26,4 +26,14 @@
   <BonusUnlocked />
   <TroopsUnlocked />
   <HullsUnlocked />
+  <GroundWeaponsUnlocked>
+    <UnlockedGroundWeapon>
+      <Name>Photon Rifle</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundWeapon>
+    <UnlockedGroundWeapon>
+      <Name>Photon Cannon</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundWeapon>
+  </GroundWeaponsUnlocked>
 </Technology>

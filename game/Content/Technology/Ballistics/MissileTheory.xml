@@ -29,4 +29,10 @@
   <BonusUnlocked />
   <TroopsUnlocked />
   <HullsUnlocked />
+  <GroundWeaponsUnlocked>
+    <UnlockedGroundWeapon>
+      <Name>Rocket Launcher</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundWeapon>
+  </GroundWeaponsUnlocked>
 </Technology>

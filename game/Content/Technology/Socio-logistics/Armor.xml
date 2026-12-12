@@ -21,4 +21,10 @@
     </UnlockedTroop>
   </TroopsUnlocked>
   <HullsUnlocked />
+  <GroundWeaponsUnlocked>
+    <UnlockedGroundWeapon>
+      <Name>Spider Tank Cannon</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundWeapon>
+  </GroundWeaponsUnlocked>
 </Technology>

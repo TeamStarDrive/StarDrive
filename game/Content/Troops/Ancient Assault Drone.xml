@@ -21,6 +21,8 @@
   <Strength>18</Strength>
   <UnitCount>3</UnitCount>
   <MaxStrength>18</MaxStrength>
+  <UnitArmor>0.75</UnitArmor>
+  <UnitSpeed>8</UnitSpeed>
   <Movement>2</Movement>
   <MaintenanceCost>1</MaintenanceCost>
   <Range>1</Range>

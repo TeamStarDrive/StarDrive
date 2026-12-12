@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Tag_Energy>true</Tag_Energy>
+  <Tag_Cannon>true</Tag_Cannon>
+
+  <UID>Polaron Rifle</UID>
+  <DamageAmount>4</DamageAmount>
+  <HitChance>60</HitChance>
+  <CritChance>5</CritChance>
+  <FireDelay>10</FireDelay>
+  <Range>60</Range>
+
+  <FireCueName>weak laser</FireCueName>
+  <MuzzleFlash>EcannonMuzzle</MuzzleFlash>
+  <Light>Blue</Light>
+  <ProjectileTexturePath>projLong_02_blue</ProjectileTexturePath>
+  <ModelPath>projLong</ModelPath>
+  <WeaponType>Energy Cannon</WeaponType>
+</Weapon>

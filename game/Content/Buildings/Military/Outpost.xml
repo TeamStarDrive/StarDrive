@@ -17,6 +17,8 @@
   <SoftAttack>40</SoftAttack>
   <Defense>20</Defense>
   <HardAttack>20</HardAttack>
+  <GroundWeaponSlots>1</GroundWeaponSlots>
+  <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
   <CanBuildAnywhere>true</CanBuildAnywhere>
   <Scrappable>false</Scrappable>
   <Infrastructure>1</Infrastructure>

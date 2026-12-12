@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <UID>Skeleton Claws</UID>
+  <DamageAmount>1.4</DamageAmount>
+  <HitChance>40</HitChance>
+  <CritChance>5</CritChance>
+  <FireDelay>10</FireDelay>
+  <Range>5</Range>
+
+  <FireCueName>sd_ground_skeleton_01</FireCueName>
+</Weapon>

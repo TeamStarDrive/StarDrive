@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SDUtils;
 using Ship_Game;
 using Ship_Game.Gameplay;
 
@@ -10,8 +11,8 @@ namespace UnitTests.Troops;
 /// <summary>
 /// A troop design is a plain-text file like a ship design: Version, Name, Troop (the troop type) and Weapons, one weapon
 /// for every unit or a ';' list that fills the units in order, the last repeating. A design naming an unknown troop
-/// type or weapon is skipped. A troop type's premade design is the design with its name; a new troop's units get the
-/// premade design's weapons, or the troop type's fallback weapon when it has none.
+/// type or weapon is skipped, and so is a file that cannot be read. A troop type's premade design is the design with its
+/// name; a new troop's units get its weapons, and a troop type with no premade design is left out at load.
 /// </summary>
 [TestClass]
 public class TroopDesignTests : StarDriveTest
@@ -117,24 +118,55 @@ public class TroopDesignTests : StarDriveTest
     }
 
     [TestMethod]
-    public void WithoutAPremadeDesignEveryUnitGetsTheTroopTypesFallback()
+    public void ADesignForAnotherTroopTypeIsNotItsPremadeDesign()
     {
-        string fallback = GroundFallbackWeapons.TroopUID("Space Marine");
-        Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
-        Assert.IsTrue(UnitWeapons(marine).All(w => w == fallback), $"every unit: {string.Join(", ", UnitWeapons(marine))}");
-
         AddWeapon(Rifle);
         ResourceManager.AddTroopDesignForTesting(
             TroopDesign.Parse("Space Marine", $"Version=1\nName=Space Marine\nTroop=Spider Tank\nWeapons={Rifle}\n"));
-        Troop other = ResourceManager.CreateTroop("Space Marine", Player);
-        Assert.IsTrue(UnitWeapons(other).All(w => w == fallback), "a design for another troop type is not its premade design");
+        Assert.IsNull(ResourceManager.PremadeTroopDesign("Space Marine"));
     }
 
     [TestMethod]
-    public void AUnitWithNoSavedWeaponFiresTheFallback()
+    public void ATroopTypeWithNoPremadeDesignIsLeftOut()
+    {
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine loaded");
+        Troop noDesign = new() { Name = "TEST_NoDesign" };
+        Array<Troop> troops = new() { marine, noDesign };
+        Map<string, Troop> byName = new() { { marine.Name, marine }, { noDesign.Name, noDesign } };
+        AddWeapon(Rifle);
+        ResourceManager.AddTroopDesignForTesting(
+            TroopDesign.Parse("Space Marine", $"Version=1\nName=Space Marine\nTroop=Space Marine\nWeapons={Rifle}\n"));
+
+        ResourceManager.LeaveOutTroopsWithoutADesign(troops, byName);
+
+        CollectionAssert.AreEqual(new[] { marine }, troops.ToArray(), "only the troop with a premade design stays");
+        Assert.IsTrue(byName.ContainsKey(marine.Name) && !byName.ContainsKey(noDesign.Name), "and only it can be found by name");
+    }
+
+    [TestMethod]
+    public void UnlockingATroopTypeThatWasLeftOutUnlocksNothing()
+    {
+        int unlocked = Player.GetUnlockedTroops().Count;
+        Player.UnlockEmpireTroop("TEST_LeftOutTroop");
+        Assert.IsFalse(Player.WeCanBuildTroop("TEST_LeftOutTroop"), "it cannot be built");
+        AssertEqual(unlocked, Player.GetUnlockedTroops().Count, "no other troop takes its place");
+    }
+
+    [TestMethod]
+    public void AUnitWithNoWeaponOrAnUnknownOneFiresNothing()
     {
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
         marine.Units[0].Weapon = null;
-        Assert.AreEqual(GroundFallbackWeapons.TroopUID("Space Marine"), marine.UnitWeapon(marine.Units[0]).UID);
+        marine.Units[1].Weapon = "No Such Gun";
+        Assert.IsNull(marine.UnitWeapon(marine.Units[0]), "no weapon");
+        Assert.IsNull(marine.UnitWeapon(marine.Units[1]), "a weapon that no longer exists");
+    }
+
+    [TestMethod]
+    public void ADesignFileThatCannotBeReadIsSkipped()
+    {
+        FileInfo missing = new(Path.Combine(Path.GetTempPath(), "TEST_No Such Design.troop"));
+        Assert.IsFalse(missing.Exists, "setup: the file does not exist");
+        Assert.IsNull(ResourceManager.ReadTroopDesign(missing, "TEST_No Such Design.troop"));
     }
 }

@@ -252,6 +252,7 @@
     <Compile Include="Troops\TroopUnitTests.cs" />
     <Compile Include="Troops\GroundWeaponTests.cs" />
     <Compile Include="Troops\TroopDesignTests.cs" />
+    <Compile Include="Troops\VanillaGroundContentTests.cs" />
     <Compile Include="Ships\ShipTroopHealingTests.cs" />
     <Compile Include="Ships\WarpExitTests.cs" />
     <Compile Include="Ships\WeaponFanTests.cs" />

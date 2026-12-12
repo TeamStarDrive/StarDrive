@@ -8,6 +8,8 @@
   <CombatStrength>50</CombatStrength>
   <SoftAttack>5</SoftAttack>
   <HardAttack>5</HardAttack>
+  <GroundWeaponSlots>1</GroundWeaponSlots>
+  <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
   <Defense>40</Defense>
   
   <!-- For localization in GameText.yaml -->

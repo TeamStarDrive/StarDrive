@@ -766,9 +766,43 @@ namespace Ship_Game
             DebugResourceLoading("LoadTroopDesigns", files);
             for (int i = 0; i < files.Length; ++i)
             {
-                TroopDesign design = TroopDesign.Parse(files[i]);
-                if (design != null && IsValidTroopDesign(design, files[i].RelPath()))
-                    TroopDesignsDict[design.Name] = design;
+                string source = files[i].RelPath();
+                TroopDesign design = ReadTroopDesign(files[i], source);
+                if (design == null || !IsValidTroopDesign(design, source))
+                    continue;
+                if (TroopDesignsDict.ContainsKey(design.Name))
+                    Log.Warning($"Troop design '{design.Name}' at {source} replaces another design of the same name");
+                TroopDesignsDict[design.Name] = design;
+            }
+
+            LeaveOutTroopsWithoutADesign(TroopsList, TroopsDict);
+            TroopsDictKeys = TroopsDict.Keys.ToArr();
+        }
+
+        internal static TroopDesign ReadTroopDesign(FileInfo file, string source)
+        {
+            try
+            {
+                return TroopDesign.Parse(file);
+            }
+            catch (Exception e)
+            {
+                Log.Warning($"Failed to parse troop design '{source}': {e.Message}");
+                return null;
+            }
+        }
+
+        internal static void LeaveOutTroopsWithoutADesign(Array<Troop> troops, Map<string, Troop> byName)
+        {
+            for (int i = troops.Count - 1; i >= 0; --i)
+            {
+                Troop troop = troops[i];
+                if (PremadeTroopDesign(troop.Name) != null)
+                    continue;
+
+                Log.Warning($"Troop '{troop.Name}' is left out: TroopDesigns has no design named '{troop.Name}' with Troop={troop.Name}");
+                byName.Remove(troop.Name);
+                troops.RemoveAt(i);
             }
         }
 
@@ -1229,9 +1263,8 @@ namespace Ship_Game
                     case "Crater4":           Building.Crater4Id          = b.BID; break;
                 }
 
-                int slots = Building.GroundSlotsOf(b);
-                if (slots > 0)
-                    AddGroundWeapon(GroundFallbackWeapons.ForBuilding(b, slots));
+                if (Building.GroundSlotsOf(b) > 0 && !GroundWeaponsDict.ContainsKey(b.DefaultGroundWeapon ?? ""))
+                    Log.Warning($"Building '{b.Name}' has ground weapon slots but its DefaultGroundWeapon '{b.DefaultGroundWeapon}' does not exist");
             }
         }
 
@@ -2219,8 +2252,6 @@ namespace Ship_Game
 
         static readonly Map<string, IWeaponTemplate> GroundWeaponsDict = new();
 
-        public static IReadOnlyCollection<IWeaponTemplate> GroundWeapons => GroundWeaponsDict.Values;
-
         public static bool GetGroundWeapon(string uid, out IWeaponTemplate template)
         {
             template = null;
@@ -2236,22 +2267,20 @@ namespace Ship_Game
         {
             GroundWeaponsDict.Clear();
 
-            bool modOnly = GlobalStats.HasMod
-                && (GlobalStats.Defaults.Mod.ClearVanillaWeapons || !GlobalStats.Defaults.Mod.UseVanillaWeapons);
-
             UIDEntityInfo<WeaponTemplate>[] weapons = LoadUniqueEntitiesByFileUID<WeaponTemplate>(
-                "GroundWeapons", "LoadGroundWeapons", w => w.UID, modOnly: modOnly
+                "GroundWeapons", "LoadGroundWeapons", w => w.UID, modOnly: false
             );
 
             foreach ((FileInfo file, WeaponTemplate w, string uid) in weapons)
             {
                 w.DebugSourceFile = file.RelPath();
                 w.UID = uid;
+                if (w.HitChance <= 0f)
+                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it never hits");
+                if (w.FireDelay <= 0f)
+                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no FireDelay");
                 AddGroundWeapon(w);
             }
-
-            for (int i = 0; i < TroopsList.Count; ++i)
-                AddGroundWeapon(GroundFallbackWeapons.ForTroop(TroopsList[i]));
         }
 
         static void AddGroundWeapon(WeaponTemplate w)

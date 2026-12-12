@@ -1107,9 +1107,10 @@ namespace Ship_Game
 
         public void UnlockEmpireTroop(string troopName)
         {
-            UnlockedTroopDict[troopName] = true;
+            if (!ResourceManager.GetTroopTemplate(troopName, out Troop template))
+                return;
 
-            var template = ResourceManager.GetTroopTemplate(troopName);
+            UnlockedTroopDict[troopName] = true;
 
             for (int i = 0; i < UnlockedTroops.Count; ++i)
             {
@@ -2611,10 +2612,10 @@ namespace Ship_Game
             }
             foreach (KeyValuePair<string, bool> kv in target.UnlockedTroopDict)
             {
-                if (kv.Value)
+                if (kv.Value && ResourceManager.GetTroopTemplate(kv.Key, out Troop template))
                 {
                     UnlockedTroopDict[kv.Key] = true;
-                    UnlockedTroops.AddUniqueRef(ResourceManager.GetTroopTemplate(kv.Key));
+                    UnlockedTroops.AddUniqueRef(template);
                 }
             }
             foreach (string groundWeapon in target.UnlockedGroundWeapons)

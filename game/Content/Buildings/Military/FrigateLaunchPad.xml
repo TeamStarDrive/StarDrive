@@ -10,6 +10,8 @@
     <Defense>25</Defense>    
     <SoftAttack>15</SoftAttack>
     <HardAttack>15</HardAttack>
+    <GroundWeaponSlots>1</GroundWeaponSlots>
+    <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
     <StorageAdded>15</StorageAdded>
     <DefenseShipsCapacity>4</DefenseShipsCapacity>
     <DefenseShipsRole>frigate</DefenseShipsRole>

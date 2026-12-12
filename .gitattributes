@@ -5,6 +5,7 @@
 *.xml text=lf
 *.hull text=lf
 *.design text=lf
+*.troop text=lf
 *.yaml text=lf
 *.txt text=lf
 # and these should use CRLF

@@ -200,6 +200,7 @@ namespace Ship_Game
         }
 
         public int GroundWeaponSlots;
+        public string DefaultGroundWeapon;
 
         [XmlIgnore] public int GroundSlots => GroundSlotsOf(ResourceManager.GetBuildingTemplate(BID));
 
@@ -217,7 +218,7 @@ namespace Ship_Game
             if (slot < 0 || slot >= GroundSlots)
                 return null;
             return owner?.GroundWeaponForSlot(slot)
-                ?? ResourceManager.GetGroundWeaponOrNull(GroundFallbackWeapons.BuildingUID(Name));
+                ?? ResourceManager.GetGroundWeaponOrNull(ResourceManager.GetBuildingTemplate(BID).DefaultGroundWeapon);
         }
 
         public float ActualFireDelay(int planetLevel)

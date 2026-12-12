@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Tag_Guided>true</Tag_Guided>
+  <Tag_Missile>true</Tag_Missile>
+
+  <UID>Rocket Launcher</UID>
+  <DamageAmount>9</DamageAmount>
+  <HitChance>40</HitChance>
+  <CritChance>5</CritChance>
+  <FireDelay>12</FireDelay>
+  <Range>60</Range>
+
+  <FireCueName>sd_weapon_missile_heavy_01</FireCueName>
+  <DieCue>Explo1</DieCue>
+  <InFlightCue>sd_weapon_rocket_flight_01</InFlightCue>
+  <Scale>1.3</Scale>
+  <ProjectileTexturePath>LRM_d</ProjectileTexturePath>
+  <ModelPath>LRM</ModelPath>
+  <WeaponType>Missile</WeaponType>
+  <WeaponTrailEffect>RocketTrail</WeaponTrailEffect>
+  <TrailOffset>-32</TrailOffset>
+</Weapon>

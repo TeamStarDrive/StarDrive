@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <UID>Wyvern Talons</UID>
+  <DamageAmount>5</DamageAmount>
+  <HitChance>50</HitChance>
+  <CritChance>5</CritChance>
+  <FireDelay>10</FireDelay>
+  <Range>5</Range>
+
+  <FireCueName>sd_troop_kulrathi</FireCueName>
+</Weapon>

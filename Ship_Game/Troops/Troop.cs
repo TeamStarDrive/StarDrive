@@ -454,14 +454,13 @@ namespace Ship_Game
             float hp = UnitMaxHP;
             Units = new(SquadSize);
             for (int i = 0; i < SquadSize; ++i)
-                Units.Add(new TroopUnit { HP = hp, Weapon = design?.WeaponOfUnit(i) ?? GroundFallbackWeapons.TroopUID(Name) });
+                Units.Add(new TroopUnit { HP = hp, Weapon = design?.WeaponOfUnit(i) });
             UpdateStrength();
         }
 
         public IWeaponTemplate UnitWeapon(TroopUnit unit)
         {
-            return ResourceManager.GetGroundWeaponOrNull(unit.Weapon)
-                ?? ResourceManager.GetGroundWeaponOrNull(GroundFallbackWeapons.TroopUID(Name));
+            return ResourceManager.GetGroundWeaponOrNull(unit.Weapon);
         }
 
         void UpdateStrength()

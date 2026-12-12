@@ -10,12 +10,12 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// Ground weapons load from the GroundWeapons folder in the weapon XML format, all with the Ground tag. Every troop type
-/// and every combat building that attacks gets a fallback weapon built from its old numbers, so the expected damage
-/// per attack stays as today. A tech unlocks ground weapons through its GroundWeaponsUnlocked list; a federation
-/// gets its members' unlocked ground weapons. A combat building has its XML's slot count, or one slot when it attacks
-/// and its XML sets none, and fires its owner's strongest unlocked ground weapon in each: the most damage per second
-/// after hit chance, with the empire's weapon techs. Without one, it fires its fallback.
+/// Ground weapons load from the GroundWeapons folder in the weapon XML format, all with the Ground tag, in a mod too. No
+/// weapon is made from a troop's or building's old numbers. A tech unlocks ground weapons through its
+/// GroundWeaponsUnlocked list; a federation gets its members' unlocked ground weapons. A combat building has its XML's
+/// slot count, or one slot when it attacks and its XML sets none, and fires its owner's strongest unlocked ground weapon
+/// in each: the most damage per second after hit chance, with the empire's weapon techs. While its owner has none, it
+/// fires the default its XML names.
 /// </summary>
 [TestClass]
 public class GroundWeaponTests : StarDriveTest
@@ -49,22 +49,6 @@ public class GroundWeaponTests : StarDriveTest
         return w;
     }
 
-    static IWeaponTemplate Fallback(string uid)
-    {
-        Assert.IsTrue(ResourceManager.GetGroundWeapon(uid, out IWeaponTemplate w), $"the fallback weapon {uid} exists");
-        return w;
-    }
-
-    static void AssertWeapon(IWeaponTemplate w, float damage, float fireDelay, float hitChance, float range, string what)
-    {
-        AssertEqual(0.001f, damage, w.DamageAmount, $"{what}: damage");
-        AssertEqual(0.001f, fireDelay, w.FireDelay, $"{what}: fire delay");
-        AssertEqual(0.001f, hitChance, w.HitChance, $"{what}: hit chance");
-        AssertEqual(0.001f, range, w.BaseRange, $"{what}: range");
-        AssertEqual(0.001f, GroundFallbackWeapons.CritChance, w.CritChance, $"{what}: critical chance");
-        Assert.IsTrue(w.Tag_Ground, $"{what}: has the Ground tag");
-    }
-
     static void WithTechGroundWeapons(Technology tech, System.Action test)
     {
         Technology.UnlockedGroundWeapon[] original = tech.GroundWeaponsUnlocked.ToArray();
@@ -80,20 +64,6 @@ public class GroundWeaponTests : StarDriveTest
     }
 
     [TestMethod]
-    public void EveryTroopTypeHasAFallbackWeaponFromItsOldNumbers()
-    {
-        foreach (string troopType in ResourceManager.TroopTypes)
-            Assert.IsTrue(Fallback(GroundFallbackWeapons.TroopUID(troopType)).Tag_Ground, $"{troopType}: its fallback is a ground weapon");
-
-        AssertWeapon(Fallback(GroundFallbackWeapons.TroopUID("Space Marine")), 2f, 10f, 32.5f, 40f,
-                     "Space Marine: Strength 10 over 5 units, Soft 40, Hard 25, range 1, attack every 10 s");
-        AssertWeapon(Fallback(GroundFallbackWeapons.TroopUID("Kulrathi Grenadier")), 2.4f, 10f, 37.5f, 80f,
-                     "Kulrathi Grenadier: Strength 12 over 5 units, Soft 40, Hard 35, range 2");
-        AssertWeapon(Fallback(GroundFallbackWeapons.TroopUID("Spider Tank")), 5f, 8f, 37.5f, 40f,
-                     "Spider Tank: Strength 15 over 3 units, Soft 15, Hard 60, attack every 8 s");
-    }
-
-    [TestMethod]
     public void ACombatBuildingThatAttacksHasOneSlotUnlessItsXmlSetsACount()
     {
         Building bunker = ResourceManager.GetBuildingTemplate("Bunker").Clone();
@@ -104,29 +74,12 @@ public class GroundWeaponTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ABuildingsFallbackKeepsItsDamagePerAttack()
-    {
-        Building bunker = ResourceManager.GetBuildingTemplate("Bunker");
-        AssertWeapon(GroundFallbackWeapons.ForBuilding(bunker, 1), 8f, 2f, 5f, 40f,
-                     "Bunker, one slot: Strength 40 as 5 shots of 8 every 2 s, Soft 5, Hard 5");
-        AssertEqual(4f, GroundFallbackWeapons.ForBuilding(bunker, 2).FireDelay,
-                    "with two slots, each slot's fallback fires half as often");
-
-        IWeaponTemplate loaded = Fallback(GroundFallbackWeapons.BuildingUID("Bunker"));
-        AssertEqual(0.001f, GroundFallbackWeapons.ForBuilding(bunker, bunker.GroundSlots).FireDelay, loaded.FireDelay,
-                    "the loaded fallback is built for the Bunker's slot count");
-        AssertEqual(0.001f, 8f, loaded.DamageAmount, "the loaded fallback's damage");
-    }
-
-    [TestMethod]
-    public void ABuildingThatNeverAttacksHasNoSlotsAndNoFallback()
+    public void ABuildingThatNeverAttacksHasNoSlots()
     {
         Building shield = ResourceManager.GetBuildingTemplate("Planetary Shield");
         Assert.IsTrue(shield.CombatStrength > 0, "setup: the shield can be attacked");
         AssertEqual(0, shield.SoftAttack + shield.HardAttack, "setup: the shield has no attack values");
         AssertEqual(0, shield.GroundSlots, "Planetary Shield");
-        Assert.IsFalse(ResourceManager.GetGroundWeapon(GroundFallbackWeapons.BuildingUID(shield.Name), out _),
-                       "no fallback weapon for a building with no slots");
         Assert.IsNull(shield.GroundWeapon(0, Player), "it fires nothing");
 
         Building mine = ResourceManager.GetBuildingTemplate("Nano Mine");
@@ -134,11 +87,12 @@ public class GroundWeaponTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ABuildingFiresItsOwnersStrongestUnlockedWeaponOrItsFallback()
+    public void ABuildingFiresItsOwnersStrongestUnlockedWeaponOrItsDefault()
     {
         Building bunker = ResourceManager.CreateBuilding(Homeworld, ResourceManager.GetBuildingTemplate("Bunker"));
-        IWeaponTemplate fallback = Fallback(GroundFallbackWeapons.BuildingUID("Bunker"));
-        Assert.AreSame(fallback, bunker.GroundWeapon(0, null), "no owner: the fallback");
+        Assert.IsTrue(ResourceManager.GetGroundWeapon(bunker.DefaultGroundWeapon, out IWeaponTemplate byDefault),
+                      "setup: the Bunker's XML names an existing default weapon");
+        Assert.AreSame(byDefault, bunker.GroundWeapon(0, null), "no owner: the default its XML names");
 
         AddWeapon(Rifle, damage: 4000f, hitChance: 50f, fireDelay: 2f);
         Player.UnlockEmpireGroundWeapon(Rifle);
@@ -248,7 +202,7 @@ public class GroundWeaponTests : StarDriveTest
     }
 
     [TestMethod]
-    public void UnlockedGroundWeaponsAndUnitWeaponsArmorAndSpeedAreSaved()
+    public void UnlockedGroundWeaponsUnitSlotsArmorAndSpeedAreSaved()
     {
         Assert.AreEqual(10f, new Troop().UnitSpeed, "a troop XML without a speed has the default");
         AddWeapon(Rifle, damage: 4f, hitChance: 50f, fireDelay: 2f);
@@ -256,6 +210,8 @@ public class GroundWeaponTests : StarDriveTest
 
         Troop marked = ResourceManager.CreateTroop("Space Marine", Player);
         marked.Units[0].Weapon = Rifle;
+        marked.Units[0].Armor = "TEST_Plate";
+        marked.Units[0].Equipment = "TEST_Shield";
         string secondWeapon = marked.Units[1].Weapon;
         marked.UnitArmor = 3f;
         marked.UnitSpeed = 7f;
@@ -263,7 +219,7 @@ public class GroundWeaponTests : StarDriveTest
 
         Troop plain = ResourceManager.CreateTroop("Space Marine", Player);
         plain.UnitArmor = 0f;
-        plain.UnitSpeed = 10f;
+        plain.UnitSpeed = 0f;
         Assert.IsTrue(plain.TryLandTroop(Homeworld), "setup: the second troop lands");
         UState.StarDate = 1001f;
 
@@ -277,8 +233,11 @@ public class GroundWeaponTests : StarDriveTest
         Troop loadedPlain = troops.First(t => t.UnitSpeed != 7f);
         Assert.AreEqual(Rifle, loadedMarked.Units[0].Weapon, "a unit's weapon is saved");
         Assert.AreEqual(secondWeapon, loadedMarked.Units[1].Weapon, "each unit keeps its own weapon");
+        Assert.AreEqual("TEST_Plate", loadedMarked.Units[0].Armor, "a unit's armor piece is saved");
+        Assert.AreEqual("TEST_Shield", loadedMarked.Units[0].Equipment, "a unit's equipment is saved");
+        Assert.IsNull(loadedMarked.Units[1].Armor, "an empty armor slot stays empty");
         AssertEqual(3f, loadedMarked.UnitArmor, "armor is saved");
         AssertEqual(0f, loadedPlain.UnitArmor, "no armor comes back as none");
-        AssertEqual(10f, loadedPlain.UnitSpeed, "the default speed comes back");
+        AssertEqual(0f, loadedPlain.UnitSpeed, "a speed of 0 is saved, though the default is 10");
     }
 }
