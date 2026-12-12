@@ -41,15 +41,19 @@ namespace Ship_Game
         public const float MiddleY = FieldDepth / 2f;
         const float RangeTolerance = 0.01f;
 
+        public static bool AtWar(Empire a, Empire b)
+        {
+            return a != null && b != null && a != b && (a.IsAtWarWith(b) || b.IsAtWarWith(a));
+        }
+
         public static bool AreHostile(Troop a, Troop b)
         {
-            return a != b && a.Loyalty != null && b.Loyalty != null && a.Loyalty.IsAtWarWith(b.Loyalty);
+            return a != b && AtWar(a.Loyalty, b.Loyalty);
         }
 
         public static bool BuildingFights(PlanetGridSquare tile, Planet planet, Troop troop)
         {
-            return tile.CombatBuildingOnTile && planet.Owner != null
-                && troop.Loyalty != null && troop.Loyalty.IsAtWarWith(planet.Owner);
+            return tile.CombatBuildingOnTile && AtWar(troop.Loyalty, planet.Owner);
         }
 
         public static bool HasFight(PlanetGridSquare tile, Planet planet, Troop ignoring = null)
@@ -103,9 +107,11 @@ namespace Ship_Game
             return false;
         }
 
-        public static bool OnOwnersSide(Troop troop, Planet planet)
+        public static bool OnOwnersSide(Troop troop, Planet planet) => OnOwnersSide(troop.Loyalty, planet);
+
+        public static bool OnOwnersSide(Empire empire, Planet planet)
         {
-            return planet.Owner != null && (troop.Loyalty == planet.Owner || troop.Loyalty.IsAlliedWith(planet.Owner));
+            return planet.Owner != null && empire != null && (empire == planet.Owner || empire.IsAlliedWith(planet.Owner));
         }
 
         public static void OnTroopEntered(PlanetGridSquare tile, Troop troop, Planet planet)
@@ -137,7 +143,7 @@ namespace Ship_Game
             tile.Fighting = true;
         }
 
-        static void EndFight(PlanetGridSquare tile)
+        static void EndFight(PlanetGridSquare tile, Planet planet)
         {
             Array<Troop> troops = tile.TroopsHere;
             for (int i = 0; i < troops.Count; ++i)
@@ -149,6 +155,7 @@ namespace Ship_Game
                 tile.Building.GroundSlotTargets = null;
             }
             tile.Fighting = false;
+            planet.Troops.TakeTileFromSurvivors(tile);
         }
 
         public static void ClearFightState(Troop troop)
@@ -209,7 +216,7 @@ namespace Ship_Game
             if (!HasFight(tile, planet))
             {
                 if (tile.Fighting)
-                    EndFight(tile);
+                    EndFight(tile, planet);
                 return false;
             }
 
@@ -235,7 +242,7 @@ namespace Ship_Game
 
             RemoveDeadTroops(tile, planet);
             if (!HasFight(tile, planet))
-                EndFight(tile);
+                EndFight(tile, planet);
             return true;
         }
 

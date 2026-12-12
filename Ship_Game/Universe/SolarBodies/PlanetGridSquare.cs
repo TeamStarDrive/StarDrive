@@ -4,7 +4,6 @@ using Ship_Game.Data.Serialization;
 using Ship_Game.Universe.SolarBodies;
 using SDUtils;
 using Rectangle = SDGraphics.Rectangle;
-using Point = SDGraphics.Point;
 using Color = Microsoft.Xna.Framework.Color;
 using System.Windows.Forms;
 using System.Drawing.Drawing2D;
@@ -22,6 +21,7 @@ namespace Ship_Game
         public int MaxAllowedTroops = 2; // FB allow 2 troops of different loyalties
         [StarData] public Array<Troop> TroopsHere = new();
         [StarData] public bool Fighting;
+        [StarData] public Empire Holder;
         [StarData] public bool Biosphere;
         [StarData] public bool Terraformable; // This tile can be habitable if terraformed
         [StarData] public Building Building { get; private set; }
@@ -129,7 +129,7 @@ namespace Ship_Game
             for (int i = 0; i < TroopsHere.Count; ++i)
             {
                 Troop t = TroopsHere[i];
-                if (t.Loyalty.IsAtWarWith(us))
+                if (TileFight.AtWar(t.Loyalty, us))
                 {
                     troop = t;
                     return true;
@@ -230,20 +230,6 @@ namespace Ship_Game
             Building = null;
         }
 
-        public bool HostilesTargetsOnTile(Empire us, Empire planetOwner, bool spaceCombat)
-        {
-            // Events will not be targeted if there is a space battle near the planet, since its
-            // useless to potentially recover damaged ships right into battle.
-            if (CombatBuildingOnTile && planetOwner != null && planetOwner != us
-                || EventOnTile && !spaceCombat && !us.IsFaction // factions wont explore events
-                   && (!IsCrashSiteActive || planetOwner == null || planetOwner == us))
-            {
-                return true;
-            }
-
-            return LockOnEnemyTroop(us, out _);
-        }
-
         public int CalculateNearbyTileScore(Troop troop, Empire planetOwner)
         {
             int score = 0;
@@ -331,44 +317,6 @@ namespace Ship_Game
             return EventOutcomeNum != 0;
         }
 
-        public TileDirection GetDirectionTo(PlanetGridSquare target)
-        {
-
-            int xDiff = (target.X - X).Clamped(-1, 1);
-            int yDiff = (target.Y - Y).Clamped(-1, 1);
-            switch (xDiff)
-            {
-                case 0  when yDiff == -1: return TileDirection.North;
-                case 0  when yDiff ==  1: return TileDirection.South;
-                case 1  when yDiff ==  0: return TileDirection.East;
-                case -1 when yDiff ==  0: return TileDirection.West;
-                case 1  when yDiff == -1: return TileDirection.NorthEast;
-                case -1 when yDiff == -1: return TileDirection.NorthWest;
-                case 1  when yDiff ==  1: return TileDirection.SouthEast;
-                case -1 when yDiff ==  1: return TileDirection.SouthWest;
-                default:                  return TileDirection.None;
-            }
-        }
-
-        public Point ConvertDirectionToCoordinates(TileDirection d)
-        {
-            Point p;
-            switch (d)
-            {
-                case TileDirection.North:     p.X = X;     p.Y = Y - 1; break;
-                case TileDirection.South:     p.X = X;     p.Y = Y + 1; break;
-                case TileDirection.East:      p.X = X + 1; p.Y = Y;     break;
-                case TileDirection.West:      p.X = X - 1; p.Y = Y;     break;
-                case TileDirection.NorthEast: p.X = X + 1; p.Y = Y - 1; break;
-                case TileDirection.NorthWest: p.X = X - 1; p.Y = Y - 1; break;
-                case TileDirection.SouthEast: p.X = X + 1; p.Y = Y + 1; break;
-                case TileDirection.SouthWest: p.X = X - 1; p.Y = Y + 1; break;
-                case TileDirection.None:
-                default:                        p.X = X;     p.Y = Y;     break;
-            }
-            return p;
-        }
-
         public struct Ping
         {
             public readonly int Left;
@@ -386,19 +334,6 @@ namespace Ship_Game
                 Width  = SolarSystemBody.TileMaxX;
             }
         }
-    }
-
-    public enum TileDirection
-    {
-        North,
-        NorthEast,
-        East,
-        SouthEast,
-        South,
-        SouthWest,
-        West,
-        NorthWest,
-        None
     }
 
     public sealed class BlueprintsTile

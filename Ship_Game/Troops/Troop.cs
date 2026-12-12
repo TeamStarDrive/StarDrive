@@ -27,7 +27,6 @@ namespace Ship_Game
         [StarData] public string MovementCue;
         public string sound_attack;
         [StarData] public int Level;
-        [StarData] public int MoveTimerBase = 10;
         [StarData] public int num_idle_frames;
         [StarData] public int num_attack_frames;
         [StarData] public int idle_x_offset;
@@ -37,10 +36,9 @@ namespace Ship_Game
         [StarData] public bool facingRight;
         [StarData] public string Description;
         [StarData] public int BoardingStrength;
-        [StarData] public int MaxStoredActions = 1;
-        [StarData] public float MoveTimer;   // FB - use UpdateMoveTimer or ResetMoveTimer
         [StarData] public float MovingTimer = 1f;
-        [StarData] public int AvailableMoveActions   = 1; // FB - use UpdateMoveActions 
+        [StarData] public bool MovedThisTurn;
+        [StarData] public bool LandedThisTurn;
         [StarData] public string TexturePath;
         [StarData] public bool Idle = true;
         [StarData] public int WhichFrame = 1;
@@ -51,7 +49,6 @@ namespace Ship_Game
         [StarData] public string Class;
         [StarData] public TargetType TargetType;
         [StarData] public float Cost;
-        [StarData] public float Launchtimer = 10f; // FB - use UpdateLaunchTimer or ResetLaunchTimer
         [StarData] public string Type;
         [StarData] public int UnitCount; // units per squad, 5 when the XML leaves it out
         [StarData] public float UnitHP;  // each unit's base HP, Strength split across the units when left out
@@ -74,23 +71,23 @@ namespace Ship_Game
 
         [XmlIgnore] float UpdateTimer;
         [XmlIgnore] public string DisplayName   => DisplayNameEmpire(Loyalty);
-        [XmlIgnore] public bool CanMove         => AvailableMoveActions > 0;
+        [XmlIgnore] public bool CanMove         => !MovedThisTurn && !LandedThisTurn;
         [XmlIgnore] public bool IsHealthFull    => Strength.AlmostEqual(ActualStrengthMax, 0.01f);
         [XmlIgnore] public bool IsWounded       => !IsHealthFull;
-        [XmlIgnore] public bool CanLaunchWounded => CanMove && !InGroundFight;
+        [XmlIgnore] public bool CanLaunchWounded => !LandedThisTurn && !InGroundFight;
 
         [XmlIgnore] public bool InGroundFight => HostPlanet != null && HostPlanet.Troops.InFight(this);
 
         [XmlIgnore] public SubTexture IconTexture =>  ResourceManager.Texture("TroopIcons/" + Icon + "_icon");
 
         /// <summary>
-        /// A troop can be launched if it is at full health and can move
+        /// A troop can be launched if it is at full health and did not land this turn
         /// unless there is no planet owner of the troop belongs to the player and then
-        /// it can launch if it can move
+        /// it can launch if it did not land this turn
         /// </summary>
         [XmlIgnore] public bool CanLaunch => CanLaunchOutsideFight && !InGroundFight;
 
-        [XmlIgnore] bool CanLaunchOutsideFight => HostPlanet?.Owner == null || Loyalty.isPlayer ? CanMove : CanMove && IsHealthFull;
+        [XmlIgnore] bool CanLaunchOutsideFight => HostPlanet?.Owner == null || Loyalty.isPlayer ? !LandedThisTurn : !LandedThisTurn && IsHealthFull;
 
         public float ActualCost(Empire e) => Cost * (1 + e.DifficultyModifiers.TroopCostMod) * e.Universe.ProductionPace;
 
@@ -146,26 +143,6 @@ namespace Ship_Game
         {
             Idle       = false;
             WhichFrame = first_frame;
-        }
-
-        public void UpdateMoveActions(int amount)
-        {
-            AvailableMoveActions = (AvailableMoveActions + amount).Clamped(0, MaxStoredActions);
-        }
-
-        public void UpdateMoveTimer(float amount)
-        {
-            if (!CanMove) MoveTimer += amount;
-        }
-
-        public void UpdateLaunchTimer(float amount)
-        {
-            Launchtimer += amount;
-        }
-
-        public void ResetMoveTimer()
-        {
-            MoveTimer = Math.Max(MoveTimerBase - (int)(Level * 0.5), 5);
         }
 
         public string StrengthText => $"Strength: {Strength.String(1)}";
@@ -592,6 +569,8 @@ namespace Ship_Game
             if (HostPlanet?.Troops.TryRemoveTroopToLaunch(tile, this) != true)
                 return null;
 
+            MovedThisTurn = false;
+            LandedThisTurn = false;
             Ship troopShip = CreateShipForTroop(HostPlanet);
             HostPlanet = null;
             return troopShip;
@@ -650,12 +629,20 @@ namespace Ship_Game
                 return false;
 
             PlanetGridSquare tileToLand = PickTileToLand(planet, freeTiles);
-            AssignTroopToTile(planet, tileToLand, resetMove);
             // some buildings can injure landing troops
-            if (Loyalty != planet.Owner && !Loyalty.data.IsRebelFaction)
-                DamageTroop(planet.TotalInvadeInjure, planet, tileToLand,  out bool _);
+            if (Loyalty != planet.Owner && !Loyalty.data.IsRebelFaction && planet.TotalInvadeInjure > 0)
+                DamageUnits(planet.TotalInvadeInjure);
 
-            tileToLand.CheckAndTriggerEvent(planet, Loyalty);
+            if (Strength > 0f)
+            {
+                AssignTroopToTile(planet, tileToLand, resetMove);
+                tileToLand.CheckAndTriggerEvent(planet, Loyalty);
+            }
+            else
+            {
+                RemoveTroopFromHostShip();
+            }
+
             planet.SetInGroundCombat(Loyalty, notify: true);
             return true;
         }
@@ -666,10 +653,7 @@ namespace Ship_Game
             RemoveTroopFromHostShip();
             facingRight = tile.X < SolarSystemBody.TileMaxX / 2;
             if (resetMove)
-            {
-                UpdateMoveActions(-1);
-                ResetMoveTimer();
-            }
+                LandedThisTurn = true;
 
             planet.SetInGroundCombat(Loyalty, notify: true);
         }

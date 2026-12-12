@@ -109,23 +109,19 @@ namespace Ship_Game.Universe.SolarBodies // Fat Bastard - Refactored March 21, 2
             }
         }
 
-        PlanetGridSquare SelectTargetTile(Bomb bomb)
+        internal PlanetGridSquare SelectTargetTile(Bomb bomb)
         {
             if (TilesList.IsEmpty)
                 return null;
 
+            Empire bomber = bomb.Owner;
             float baseHitChance = ((85 + bomb.ShipLevel) * bomb.ShipHealthPercent).Clamped(10, 100);
             if (!P.Random.RollDice(baseHitChance))
-                return P.Random.Item(TilesList);
+                return P.Random.ItemFilter(TilesList, t => !P.Troops.SideHolds(t, bomber));
 
-            // check for buildings as well, if bombing enemy planet
-            PlanetGridSquare priorityTarget;
-            if (bomb.Owner == P.Owner) // for defensive bombing, use P.Owner random
-                priorityTarget = P.Owner.Random.ItemFilter(TilesList, t => t.EnemyTroopsHere(bomb.Owner));
-            else // for offensive bombing, use bomb owner random
-                priorityTarget = bomb.Owner.Random.ItemFilter(TilesList, t => t.CombatBuildingOnTile || t.EnemyTroopsHere(bomb.Owner));
-
-            return priorityTarget ?? P.Random.Item(TilesList);
+            PlanetGridSquare priorityTarget = bomber.Random.ItemFilter(TilesList, t => !P.Troops.SideHolds(t, bomber)
+                                                                                   && (t.CombatBuildingOnTile || t.EnemyTroopsHere(bomber)));
+            return priorityTarget ?? P.Random.ItemFilter(TilesList, t => !P.Troops.SideHolds(t, bomber));
         }
 
         private void DeclareWarOnBombingEmpire(Bomb bomb)

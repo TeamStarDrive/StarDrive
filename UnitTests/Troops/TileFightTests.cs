@@ -341,9 +341,8 @@ public class TileFightTests : StarDriveTest
 
         PlanetGridSquare third = Homeworld.TilesList.First(t => t.NothingOnTile && t.InRangeOf(fightTile, 1));
         Troop reserve = Place("Space Marine", Enemy, third);
-        ours.UpdateMoveActions(1);
-        theirs.UpdateMoveActions(1);
-        Homeworld.Troops.Update(new FixedSimTime(0.6f));
+        Homeworld.SetInGroundCombat(Enemy);
+        Homeworld.Troops.Update(new FixedSimTime(Homeworld.Troops.SecondsToNextTurn + 0.01f));
         Assert.IsTrue(fightTile.TroopsHere.ContainsRef(ours) && fightTile.TroopsHere.ContainsRef(theirs),
                       "neither squad leaves a tile with a fight");
         AssertEqual(2, fightTile.TroopsHere.Count, "a full tile takes no third squad");

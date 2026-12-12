@@ -213,7 +213,7 @@ public class ExplorationFleetTests : StarDriveTest
         Fleet fleet = ExplorationForce(target, taskStep: 5, out MilitaryTask task);
         Troop troop = ResourceManager.CreateTroop("Wyvern", Enemy);
         Assert.IsTrue(troop.TryLandTroop(target), "setup: a troop of the empire is on the planet");
-        troop.UpdateMoveActions(troop.MaxStoredActions);
+        troop.LandedThisTurn = false;
         Assert.IsTrue(troop.CanLaunch, "setup: the troop can launch");
 
         task.EndTask();

@@ -32,7 +32,6 @@
   <TargetType>Hard</TargetType>
   <Class>Infantry</Class>
   <MovementCue>sd_mech_march_03</MovementCue>
-  <MoveTimerBase>8</MoveTimerBase>
   <AttackTimerBase>8</AttackTimerBase>
   
 </Troop>

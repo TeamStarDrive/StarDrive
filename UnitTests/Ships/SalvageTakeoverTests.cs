@@ -176,7 +176,7 @@ public class SalvageTakeoverTests : SalvageOrderTest
         {
             troops[i] = ResourceManager.CreateTroop("Wyvern", Enemy);
             Assert.IsTrue(troops[i].TryLandTroop(enemyWorld), "setup: the planet must hold troops");
-            troops[i].UpdateMoveActions(troops[i].MaxStoredActions);
+            troops[i].LandedThisTurn = false;
         }
         Ship platform = SpawnShip(ShipDesign.SalvagePlatformName, Player, enemyWorld.Position + new Vector2(enemyWorld.Radius + 500f, 0));
         Ship inPlay = SpawnShip("Vulcan Scout", Player, enemyWorld.Position + new Vector2(0, enemyWorld.Radius + 5000f));

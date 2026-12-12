@@ -2594,6 +2594,7 @@ namespace Ship_Game
             {
                 foreach (Troop troop in planet.Troops.GetTroopsOf(target))
                     troop.ChangeLoyalty(this);
+                planet.Troops.PassHeldTiles(target, this);
             }
 
             for (int i = 0; i < planets.Count; i++)

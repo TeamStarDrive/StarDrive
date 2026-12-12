@@ -111,20 +111,20 @@ namespace Ship_Game
             for (int i = TargetTile.TroopsHere.Count - 1; i >= 0; --i)
             {
                 Troop troop = TargetTile.TroopsHere[i];
-                BombTroop(troop, damage, bombOwner);
+                if (!TileFight.AtWar(bombOwner, troop.Loyalty))
+                    continue;
+                BombTroop(troop, damage);
                 if (troop.Strength <= 0f)
                     Surface.Troops.TryRemoveTroop(TargetTile, troop, quiet: true);
             }
         }
 
-        void BombTroop(Troop troop, int damage, Empire bombOwner)
+        void BombTroop(Troop troop, int damage)
         {
             if (troop.Units == null)
                 return;
 
             int troopHitChance = 50 - troop.Level*4;
-            if (troop.Loyalty == bombOwner)
-                troopHitChance = (int)(troopHitChance * 0.25f);
 
             float damagePerUnit = damage / (float)troop.TotalUnits;
             for (int u = 0; u < troop.Units.Count; ++u)

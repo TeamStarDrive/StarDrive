@@ -782,7 +782,7 @@ namespace Ship_Game
                 CallTroops.Style = ButtonStyle.Default;
             }
 
-            UpdateButtonText(LaunchAllTroops, Planet.Troops.NumTroopsCanMoveFor(Planet.Owner), Localizer.Token(GameText.LaunchAllTroops));
+            UpdateButtonText(LaunchAllTroops, Planet.Troops.NumTroopsCanLaunchFor(Planet.Owner), Localizer.Token(GameText.LaunchAllTroops));
         }
 
         void UpdateGovOrbitalStats()

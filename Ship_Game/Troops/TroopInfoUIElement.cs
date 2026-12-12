@@ -137,7 +137,8 @@ namespace Ship_Game
                 LaunchTroop = null;
             else
             {
-                string buttonText = troop.CanMove ? "" : string.Concat(" (", troop.MoveTimer.ToString("0"), ")");
+                string buttonText = troop.LandedThisTurn && troop.HostPlanet != null && !troop.InGroundFight
+                                  ? $" ({troop.HostPlanet.Troops.WholeSecondsToNextTurn})" : "";
                 LaunchTroop = new DanButton(new Vector2(slant.leftRect.X + 5, Sel.Bottom + 15), 
                                             Localizer.Token(GameText.Launch)+buttonText);
                 LaunchTroop.DrawBlue(batch);
