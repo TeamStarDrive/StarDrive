@@ -392,11 +392,11 @@ namespace Ship_Game
             {
                 GameAudio.EchoAffirmative();
                 troopShip.AI.OrderLandAllTroops(planet, clearOrders: true);
-                screen.RunOnNextFrame(screen.RefreshSendTroopButtonsVisibility);
+                screen.SendTroopsChanged = true;
             }, () =>
             {
                 GameAudio.NegativeClick();
-                screen.RunOnNextFrame(screen.RefreshSendTroopButtonsVisibility);
+                screen.SendTroopsChanged = true;
             });
             Player.Universe.Screen.RunOnSimThread(ListSentTroops);
         }

@@ -332,6 +332,9 @@ public class GroundWeaponTests : StarDriveTest
             Assert.AreEqual(WeaponTemplate.GroundDisplayName(item.groundWeapon), item.Title, "under the weapon's own name");
         }
         AssertEqual(unlocks.Count, colonization.NumStuffUnlocked(Player), "the research screen's + counts them too");
+        Array<UnlockItem> firstFour = UnlockItem.CreateUnlocksList(colonization, Player, maxUnlocks: 4);
+        Assert.IsTrue(colonization.BuildingsUnlocked.Count > 0 && firstFour.All(u => u.Type != UnlockType.GroundWeapon),
+                      "a tech's four icons on the tree show its buildings before its ground weapons");
 
         Troop swordsbear = SoldierUnlockedBy(colonization, "Kulrathi");
         Assert.IsNotNull(swordsbear, "setup: the Kulrathi have their own soldier");

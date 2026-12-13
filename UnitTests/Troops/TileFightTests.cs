@@ -486,8 +486,33 @@ public class TileFightTests : StarDriveTest
         Troop squad = Place("Space Marine", Player, tile);
         tile.ClickRect = new Rectangle(100, 100, 64, 64);
         squad.SetCombatScreenRect(tile, 64);
-        Assert.IsTrue(CombatScreen.CursorOnATroop(tile, squad.ClickRect.CenterF), "the cursor on the squad shows the squad");
-        Assert.IsFalse(CombatScreen.CursorOnATroop(tile, new Vector2(101, 101)), "elsewhere on the tile it shows the building");
+        Assert.AreSame(squad, CombatScreen.TroopUnderCursor(tile, squad.ClickRect.CenterF), "the cursor on the squad shows the squad");
+        Assert.IsNull(CombatScreen.TroopUnderCursor(tile, new Vector2(101, 101)), "elsewhere on the tile it shows the building");
+    }
+
+    [TestMethod]
+    public void TheHoverPanelShowsTheSquadUnderTheCursorThoughThePlayersSquadSharesTheTile()
+    {
+        PlanetGridSquare tile = EmptyTile();
+        Troop theirs = Place("Space Marine", Enemy, tile);
+        Troop mine = Place("Space Marine", Player, tile);
+        Assert.AreSame(theirs, tile.TroopsHere[0], "setup: the enemy squad comes first on the tile");
+        var panel = new TroopInfoUIElement(new Rectangle(10, 250, 225, 380), ScreenManager.Instance, Universe);
+
+        panel.SetTile(tile);
+        Assert.AreSame(mine, panel.RefreshShown(), "with no squad under the cursor the player's squad is shown");
+        theirs.Hovered = true;
+        Assert.AreSame(theirs, panel.RefreshShown(), "the enemy squad under the cursor is shown, not the player's after it");
+        Assert.AreSame(theirs, panel.DescribedTroop, "and described");
+        theirs.Hovered = false;
+
+        panel.SetTileUnderCursor(tile, theirs);
+        Assert.AreSame(theirs, panel.RefreshShown(), "the squad the screen finds under the cursor is shown");
+        panel.SetTileUnderCursor(tile, null);
+        Assert.AreSame(mine, panel.RefreshShown(), "off the squad, the panel goes back to the player's squad");
+        panel.SetTileUnderCursor(tile, theirs);
+        panel.SetTileUnderCursor(tile, mine);
+        Assert.AreSame(mine, panel.RefreshShown(), "and it follows the cursor from one squad to the other");
     }
 
     [TestMethod]

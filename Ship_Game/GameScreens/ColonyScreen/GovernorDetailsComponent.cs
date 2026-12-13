@@ -650,7 +650,7 @@ namespace Ship_Game
             {
                 GameAudio.EchoAffirmative();
                 troopShip.AI.OrderRebase(planet, true);
-                Screen.RunOnNextFrame(UpdateButtons);
+                ButtonUpdateTimer = 0f;
             }, GameAudio.NegativeClick);
         }
 

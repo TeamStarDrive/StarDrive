@@ -358,6 +358,18 @@ namespace Ship_Game
             SelectedPlanet = PlanetSL.NumEntries > 0 ? PlanetSL.AllEntries[0].Planet : null;
         }
 
+        public volatile bool SendTroopsChanged;
+
+        public override void Update(float fixedDeltaTime)
+        {
+            if (SendTroopsChanged)
+            {
+                SendTroopsChanged = false;
+                RefreshSendTroopButtonsVisibility();
+            }
+            base.Update(fixedDeltaTime);
+        }
+
         public void RefreshSendTroopButtonsVisibility()
         {
             NumAvailableTroops = Player.NumFreeTroops();

@@ -195,12 +195,21 @@ namespace Ship_Game
                 }
             }
 
-            for (int i = 0; i < Tile.TroopsHere.Count; ++i)
+            Troop[] troops = Tile.TroopsSafeToRead(out int count);
+            for (int i = 0; i < count; ++i)
             {
-                Troop troop = Tile.TroopsHere[i];
-                troop.Hovered = troop.ClickRect.HitTest(input.CursorPosition);
+                Troop troop = troops[i];
+                if (troop != null)
+                    troop.Hovered = troop.ClickRect.HitTest(input.CursorPosition);
             }
             return false;
+        }
+
+        public void SetTileUnderCursor(PlanetGridSquare pgs, Troop troopUnderCursor)
+        {
+            if (troopUnderCursor == null && Tile == pgs)
+                TroopChosen = false;
+            SetTile(pgs, troopUnderCursor);
         }
 
         public void SetTile(PlanetGridSquare pgs, Troop troop = null)
@@ -254,18 +263,20 @@ namespace Ship_Game
                 return DescribedTroop;
 
             TroopChosen = false;
-            Troop troopToDraw = null;
-            for (int i = 0; i < Tile.TroopsHere.Count; ++i)
+            Troop players = null, first = null;
+            Troop[] troops = Tile.TroopsSafeToRead(out int count);
+            for (int i = 0; i < count; ++i)
             {
-                Troop troop = Tile.TroopsHere[i];
-                if (Tile.TroopsHere.Count == 1)
-                    troopToDraw = troop;
-                else if (troop.Loyalty != Universe.Player && troop.Hovered)
-                    troopToDraw = troop;
-                else if (troop.Loyalty == Universe.Player)
-                    troopToDraw = troop;
+                Troop troop = troops[i];
+                if (troop == null)
+                    continue;
+                if (troop.Hovered)
+                    return troop;
+                if (troop.Loyalty == Universe.Player)
+                    players ??= troop;
+                first ??= troop;
             }
-            return troopToDraw;
+            return players ?? first;
         }
 
         public void ShowBuilding(bool show)

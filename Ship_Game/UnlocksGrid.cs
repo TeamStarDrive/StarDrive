@@ -212,12 +212,6 @@ namespace Ship_Game
                 if (IsValidTypeForPlayer(troop.Type))
                     unlocks.Add(new UnlockItem(tech.UID, troop));
             }
-            foreach (Technology.UnlockedGroundWeapon weapon in tech.GroundWeaponsUnlocked)
-            {
-                if (unlocks.Count >= maxUnlocks) break;
-                if (IsValidTypeForPlayer(weapon.Type))
-                    unlocks.Add(new UnlockItem(tech.UID, player, weapon));
-            }
             foreach (Technology.UnlockedBuilding building in tech.BuildingsUnlocked)
             {
                 if (unlocks.Count >= maxUnlocks) break;
@@ -229,6 +223,12 @@ namespace Ship_Game
                 if (unlocks.Count >= maxUnlocks) break;
                 if (IsValidTypeForPlayer(bonus.Type))
                     unlocks.Add(new UnlockItem(tech.UID, bonus));
+            }
+            foreach (Technology.UnlockedGroundWeapon weapon in tech.GroundWeaponsUnlocked)
+            {
+                if (unlocks.Count >= maxUnlocks) break;
+                if (IsValidTypeForPlayer(weapon.Type))
+                    unlocks.Add(new UnlockItem(tech.UID, player, weapon));
             }
 
             return unlocks;

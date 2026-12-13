@@ -254,8 +254,8 @@ namespace Ship_Game
                 return null;
 
             Empire invader = null;
-            Array<Troop> troops = tile.TroopsHere;
-            for (int i = 0; i < troops.Count; ++i)
+            Troop[] troops = tile.TroopsSafeToRead(out int count);
+            for (int i = 0; i < count; ++i)
             {
                 Troop troop = troops[i];
                 if (troop == null || troop.IsDead || !TileFight.AtWar(troop.Loyalty, owner))
@@ -427,9 +427,12 @@ namespace Ship_Game
             if (pgs.TroopsAreOnTile)
             {
                 bool fighting = TileFight.HasFight(pgs, P);
-                for (int i = 0; i < pgs.TroopsHere.Count; ++i)
+                Troop[] troops = pgs.TroopsSafeToRead(out int count);
+                for (int i = 0; i < count; ++i)
                 {
-                    Troop troop = pgs.TroopsHere[i];
+                    Troop troop = troops[i];
+                    if (troop == null)
+                        continue;
                     troop.SetCombatScreenRect(pgs, width);
                     Rectangle troopClickRect = troop.ClickRect;
                     if (troop.MovingTimer > 0f)
@@ -691,8 +694,9 @@ namespace Ship_Game
                 ActiveTile = null;
             
             TInfo.SetTile(ActiveTile);
-            HInfo.SetTile(HoveredSquare);
-            HInfo.ShowBuilding(HoveredSquare != null && !CursorOnATroop(HoveredSquare, input.CursorPosition));
+            Troop hoveredTroop = HoveredSquare != null ? TroopUnderCursor(HoveredSquare, input.CursorPosition) : null;
+            HInfo.SetTileUnderCursor(HoveredSquare, hoveredTroop);
+            HInfo.ShowBuilding(HoveredSquare != null && hoveredTroop == null);
             if (HInfo.Visible)
                 TInfo.Visible = false;
             else
@@ -702,14 +706,16 @@ namespace Ship_Game
             return inputCaptured;
         }
 
-        internal static bool CursorOnATroop(PlanetGridSquare tile, Vector2 cursor)
+        internal static Troop TroopUnderCursor(PlanetGridSquare tile, Vector2 cursor)
         {
-            for (int i = 0; i < tile.TroopsHere.Count; ++i)
+            Troop[] troops = tile.TroopsSafeToRead(out int count);
+            for (int i = 0; i < count; ++i)
             {
-                if (tile.TroopsHere[i].ClickRect.HitTest(cursor))
-                    return true;
+                Troop troop = troops[i];
+                if (troop != null && troop.ClickRect.HitTest(cursor))
+                    return troop;
             }
-            return false;
+            return null;
         }
 
         // TODO: this needs a majro refactor
@@ -738,10 +744,11 @@ namespace Ship_Game
 
                 if (pgs.TroopsAreOnTile)
                 {
-                    for (int i = 0; i < pgs.TroopsHere.Count; ++i)
+                    Troop[] troops = pgs.TroopsSafeToRead(out int count);
+                    for (int i = 0; i < count; ++i)
                     {
-                        Troop troop = pgs.TroopsHere[i];
-                        if (troop.ClickRect.HitTest(Input.CursorPosition) && Input.LeftMouseClick)
+                        Troop troop = troops[i];
+                        if (troop != null && troop.ClickRect.HitTest(Input.CursorPosition) && Input.LeftMouseClick)
                         {
                             ActiveTile = pgs;
                             TInfo.SetTile(pgs, troop);
@@ -770,8 +777,11 @@ namespace Ship_Game
             foreach (PlanetGridSquare pgs in P.TilesList)
             {
                 if (pgs.TroopsAreOnTile)
-                    for (int i = 0; i < pgs.TroopsHere.Count; ++i)
-                        pgs.TroopsHere[i].Update(elapsedTime);
+                {
+                    Troop[] troops = pgs.TroopsSafeToRead(out int count);
+                    for (int i = 0; i < count; ++i)
+                        troops[i]?.Update(elapsedTime);
+                }
             }
 
             for (int i = Explosions.Count - 1; i >= 0; --i)
