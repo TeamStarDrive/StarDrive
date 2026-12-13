@@ -68,6 +68,9 @@ namespace Ship_Game
         public const float ClosingSpeedShare = 0.5f;
         public const float SlowestFieldCrossing = 5f;
         public const float BuildingPickDistance = FieldDepth / 2f;
+        public const float BuildingRadius = 8f;
+        public const float BuildingClearance = 2f;
+        public const float StartSpread = 15f;
 
         public static bool AtWar(Empire a, Empire b)
         {
@@ -160,10 +163,14 @@ namespace Ship_Game
         static void StartFight(PlanetGridSquare tile, Planet planet, Troop entering)
         {
             Array<Troop> troops = tile.TroopsHere;
+            float nearest = StartNearest(tile.CombatBuildingOnTile);
             for (int i = 0; i < troops.Count; ++i)
             {
                 Troop troop = troops[i];
-                StartFighting(troop, troop == entering ? EntrySide(troop, planet) : MiddleX, planet);
+                if (troop == entering)
+                    StartFighting(troop, EntrySide(troop, planet), planet);
+                else
+                    StartFightingNearMiddle(troop, nearest, planet);
             }
 
             if (tile.CombatBuildingOnTile)
@@ -215,12 +222,41 @@ namespace Ship_Game
             }
         }
 
+        public static float StartNearest(bool aroundBuilding) => aroundBuilding ? BuildingRadius + BuildingClearance : 0f;
+
+        static void PlaceNearMiddle(Troop troop, float nearest, Planet planet)
+        {
+            for (int i = 0; i < troop.Units.Count; ++i)
+            {
+                TroopUnit unit = troop.Units[i];
+                float angle = planet.Random.Float(0f, 2f * MathF.PI);
+                float distance = MathF.Sqrt(planet.Random.Float(nearest * nearest, StartSpread * StartSpread));
+                unit.X = MiddleX + MathF.Cos(angle) * distance;
+                unit.Y = MiddleY + MathF.Sin(angle) * distance;
+                unit.ClearTarget();
+            }
+        }
+
         static void StartFighting(Troop troop, float x, Planet planet)
         {
             if (troop.Units == null)
                 return;
 
             PlaceUnits(troop, x);
+            StaggerCooldowns(troop, planet);
+        }
+
+        static void StartFightingNearMiddle(Troop troop, float nearest, Planet planet)
+        {
+            if (troop.Units == null)
+                return;
+
+            PlaceNearMiddle(troop, nearest, planet);
+            StaggerCooldowns(troop, planet);
+        }
+
+        static void StaggerCooldowns(Troop troop, Planet planet)
+        {
             for (int i = 0; i < troop.Units.Count; ++i)
             {
                 TroopUnit unit = troop.Units[i];
@@ -354,11 +390,12 @@ namespace Ship_Game
             float targetY = targetsBuilding ? MiddleY : target.Y;
             float dx = targetX - unit.X;
             float dy = targetY - unit.Y;
-            float distance = (float)Math.Sqrt(dx*dx + dy*dy);
+            float span = (float)Math.Sqrt(dx*dx + dy*dy);
+            float distance = targetsBuilding ? Math.Max(span - BuildingRadius, 0f) : span;
             float range = weapon.BaseRange;
             if (distance > range + RangeTolerance)
             {
-                MoveTowards(unit, dx, dy, distance, Math.Min(troop.UnitSpeed * dt, distance - range));
+                MoveTowards(unit, dx, dy, span, Math.Min(troop.UnitSpeed * dt, distance - range));
                 return;
             }
 
@@ -366,7 +403,7 @@ namespace Ship_Game
             if (distance > fullChance + RangeTolerance)
             {
                 float move = Math.Min(troop.UnitSpeed * ClosingSpeedShare * dt, distance - fullChance);
-                MoveTowards(unit, dx, dy, distance, move);
+                MoveTowards(unit, dx, dy, span, move);
                 distance -= move;
             }
 
@@ -374,6 +411,7 @@ namespace Ship_Game
                 return;
 
             unit.Cooldown = weapon.FireDelay;
+            ++unit.ShotsFired;
             Fire(tile, planet, troop, null, weapon, troop.Loyalty, troop.LevelDamageMultiplier, troop.Level,
                  targetsBuilding ? null : target, targetsBuilding ? tile.Building : null, distance);
         }
@@ -426,7 +464,7 @@ namespace Ship_Game
                     continue;
 
                 b.GroundSlotCooldowns[slot] = weapon.FireDelay;
-                Fire(tile, planet, null, b, weapon, planet.Owner, 1f, 0f, target, null, DistanceFromMiddle(target));
+                Fire(tile, planet, null, b, weapon, planet.Owner, 1f, 0f, target, null, DistanceFromBuilding(target));
             }
         }
 
@@ -511,11 +549,11 @@ namespace Ship_Game
             return false;
         }
 
-        static float DistanceFromMiddle(TroopUnit unit)
+        static float DistanceFromBuilding(TroopUnit unit)
         {
             float dx = unit.X - MiddleX;
             float dy = unit.Y - MiddleY;
-            return (float)Math.Sqrt(dx*dx + dy*dy);
+            return Math.Max((float)Math.Sqrt(dx*dx + dy*dy) - BuildingRadius, 0f);
         }
 
         static bool IsBuildingTarget(PlanetGridSquare tile, Planet planet, TroopUnit unit)

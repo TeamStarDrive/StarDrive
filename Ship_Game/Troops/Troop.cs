@@ -26,6 +26,7 @@ namespace Ship_Game
         [StarData] public string Icon;
         [StarData] public string MovementCue;
         public string sound_attack;
+        public float UnitDrawSize = 1f;
         [StarData] public int Level;
         [StarData] public int num_idle_frames;
         [StarData] public int num_attack_frames;
@@ -91,6 +92,9 @@ namespace Ship_Game
         public float ActualCost(Empire e) => Cost * (1 + e.DifficultyModifiers.TroopCostMod) * e.Universe.ProductionPace;
 
         SpriteSystem.TextureAtlas TroopAnim;
+        SpriteSystem.TextureAtlas FramesFrom;
+        SubTexture[] IdleFrames;
+        SubTexture[] AttackFrames;
 
         void InitializeAtlas(GameScreen screen)
         {
@@ -108,6 +112,33 @@ namespace Ship_Game
         SubTexture GetDefaultTex() => GetAnimation(TexturePath) ?? ResourceManager.RootContent.DefaultTexture();
         SubTexture GetIdleTex(int whichFrame) => GetAnimation($"{idle_path}{whichFrame:00}") ?? GetDefaultTex();
         SubTexture GetAttackTex(int whichFrame) => GetAnimation($"{attack_path}{whichFrame:00}") ?? GetDefaultTex();
+
+        public SubTexture UnitFrame(UniverseState us, bool attacking, float share)
+        {
+            if (TroopAnim == null || TroopAnim.IsDisposed)
+                InitializeAtlas(us.Screen);
+            if (!animated)
+                return GetDefaultTex();
+
+            if (FramesFrom != TroopAnim)
+            {
+                FramesFrom = TroopAnim;
+                IdleFrames = AttackFrames = null;
+            }
+            SubTexture[] frames = attacking ? (AttackFrames ??= LoadFrames(attacking: true))
+                                            : (IdleFrames ??= LoadFrames(attacking: false));
+            if (frames.Length == 0)
+                return GetDefaultTex();
+            return frames[((int)(share * frames.Length)).Clamped(0, frames.Length - 1)];
+        }
+
+        SubTexture[] LoadFrames(bool attacking)
+        {
+            var frames = new SubTexture[Math.Max(attacking ? num_attack_frames : num_idle_frames, 0)];
+            for (int i = 0; i < frames.Length; ++i)
+                frames[i] = attacking ? GetAttackTex(first_frame + i) : GetIdleTex(first_frame + i);
+            return frames;
+        }
 
         public string DisplayNameEmpire(Empire empire = null)
         {

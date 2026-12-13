@@ -90,8 +90,7 @@ namespace Ship_Game
 
             for (int i = 0; i < TroopsHere.Count; ++i)
             {
-                Troop t = TroopsHere[i];
-                if (t.Loyalty == empire)
+                if (!TileFight.AtWar(TroopsHere[i].Loyalty, empire))
                     return false;
             }
 

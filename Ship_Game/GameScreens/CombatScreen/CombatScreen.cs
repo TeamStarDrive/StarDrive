@@ -395,7 +395,7 @@ namespace Ship_Game
 
             batch.SafeBegin();
             if (ZoomShown)
-                ZoomedTile.Draw(batch, elapsed, (float)(Clock % FightTintPeriod));
+                ZoomedTile.Draw(batch, elapsed, Clock);
         }
 
         bool ZoomShown => ZoomedTile.IsOpen && !IsDraggingTroop;

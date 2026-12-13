@@ -12,15 +12,16 @@ namespace UnitTests.Troops;
 
 /// <summary>
 /// Each tile with enemies on it runs its own fight. Units stand on a 100 x 60 field: units of empires that do not hold
-/// the planet enter from the left, the owner's side from the right, and squads already there and the building stand in
-/// the middle. A unit picks a random enemy unit or building and keeps it until it dies, walks into its weapon's range,
+/// the planet enter from the left, the owner's side from the right, and squads already there start at random spots
+/// close to the middle, where the building stands, but off the building. A unit picks a random enemy unit or building and keeps it until it dies, walks into its weapon's range,
 /// closes in to half of it and fires when its cooldown is ready. A shot hits on its weapon's hit chance, less with
 /// distance past half its range, and is critical on its critical chance
 /// plus one point per level; damage has the empire's weapon techs and 5% per level, armor comes off unless the hit is
 /// critical, and a hit no stronger than the armor does nothing. A combat building fights the units on its tile with
 /// armor 0.75; its ground HP is 10 for each point of its Strength, and it carries fractional damage. Squads meet by
-/// stepping into a next tile with an enemy; a squad in a fight stays. A combat building's tile takes two squads, but
-/// landing never picks it. A bomb rolls for each unit.
+/// stepping into a next tile with an enemy; a squad in a fight stays. A tile takes a second squad only to fight the
+/// first, never an ally's or one at peace with it. A combat building's tile takes two squads, but landing never picks
+/// it. A bomb rolls for each unit.
 /// </summary>
 [TestClass]
 public class TileFightTests : StarDriveTest
@@ -183,7 +184,7 @@ public class TileFightTests : StarDriveTest
     }
 
     [TestMethod]
-    public void InvadersEnterFromTheLeftTheOwnersSideFromTheRightAndThoseAlreadyThereStandInTheMiddle()
+    public void InvadersEnterFromTheLeftTheOwnersSideFromTheRightAndThoseAlreadyThereStartNearTheMiddle()
     {
         AddWeapon(Gun, damage: 1f, hit: 0f, delay: 8f);
         PlanetGridSquare tile = EmptyTile();
@@ -211,7 +212,7 @@ public class TileFightTests : StarDriveTest
         {
             AssertEqual(0.001f, 0f, invaders.Units[i].X, "an invader enters at the left");
             AssertEqual(0.001f, depths[i], invaders.Units[i].Y, "spread evenly across the depth");
-            AssertEqual(0.001f, TileFight.MiddleX, defenders.Units[i].X, "the squad already there moves to the middle");
+            Assert.IsTrue(FromMiddle(defenders.Units[i]) <= TileFight.StartSpread + 0.001f, "the squad already there moves near the middle");
             Assert.IsTrue(invaders.Units[i].Cooldown >= 0f && invaders.Units[i].Cooldown <= 8f, "a random part of the fire delay");
         }
 
@@ -219,7 +220,27 @@ public class TileFightTests : StarDriveTest
         Troop raiders = Place("Space Marine", Enemy, other);
         Troop guards = Place("Space Marine", Player, other);
         Assert.IsTrue(guards.Units.All(u => u.X == TileFight.FieldWidth), "the owner's side enters at the right");
-        Assert.IsTrue(raiders.Units.All(u => u.X == TileFight.MiddleX), "the invaders already there stand in the middle");
+        Assert.IsTrue(raiders.Units.All(u => FromMiddle(u) <= TileFight.StartSpread + 0.001f), "the invaders already there start near the middle");
+        AssertEqual(5, raiders.Units.Select(u => (u.X, u.Y)).Distinct().ToArray().Length, "each at its own random spot");
+    }
+
+    static float FromMiddle(TroopUnit unit)
+        => new Vector2(unit.X, unit.Y).Distance(new Vector2(TileFight.MiddleX, TileFight.MiddleY));
+
+    [TestMethod]
+    public void SquadsAlreadyOnABuildingsTileStartNearItButNotOnIt()
+    {
+        PlanetGridSquare tile = CombatBuildingTile();
+        Troop guards = Place("Space Marine", Player, tile);
+        Place("Space Marine", Enemy, tile);
+        Assert.IsTrue(tile.Fighting, "setup: the fight started");
+        foreach (TroopUnit unit in guards.Units)
+        {
+            float distance = FromMiddle(unit);
+            Assert.IsTrue(distance >= TileFight.BuildingRadius + TileFight.BuildingClearance - 0.001f,
+                          $"off the building and clear of its edge: {distance} from the middle");
+            Assert.IsTrue(distance <= TileFight.StartSpread + 0.001f, $"but close to it: {distance} from the middle");
+        }
     }
 
     [TestMethod]
@@ -613,6 +634,31 @@ public class TileFightTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ASecondSquadComesOntoATileOnlyToFightTheFirst()
+    {
+        CreateThirdMajorEmpire();
+        PlanetGridSquare tile = EmptyTile();
+        Place("Space Marine", Player, tile);
+        Assert.IsFalse(tile.CanEnter(Player), "not a second squad of the same empire");
+
+        Ally(Player, ThirdMajor);
+        SetWar(Player, ThirdMajor, false);
+        Assert.IsFalse(tile.CanEnter(ThirdMajor), "nor an ally's");
+        Assert.IsFalse(tile.CanLandOn(ThirdMajor), "so an ally's squad does not land there either");
+
+        Player.GetRelations(ThirdMajor).Treaty_Alliance = false;
+        ThirdMajor.GetRelations(Player).Treaty_Alliance = false;
+        Assert.IsFalse(tile.CanEnter(ThirdMajor), "nor one at peace with it");
+
+        Assert.IsTrue(TileFight.AtWar(Player, Enemy), "setup: the player and the enemy are at war");
+        Assert.IsTrue(tile.CanEnter(Enemy), "a squad at war with it comes in to fight");
+        Place("Space Marine", Enemy, tile);
+        SetWar(Player, ThirdMajor, true);
+        SetWar(Enemy, ThirdMajor, true);
+        Assert.IsFalse(tile.CanEnter(ThirdMajor), "and two squads fill the tile");
+    }
+
+    [TestMethod]
     public void AnAllyOfTheOwnerEntersFromTheOwnersSide()
     {
         CreateThirdMajorEmpire();
@@ -622,7 +668,7 @@ public class TileFightTests : StarDriveTest
         Troop invaders = Place("Space Marine", Enemy, tile);
         Troop allies = Place("Space Marine", ThirdMajor, tile);
         Assert.IsTrue(allies.Units.All(u => u.X == TileFight.FieldWidth), "the owner's ally enters from the right");
-        Assert.IsTrue(invaders.Units.All(u => u.X == TileFight.MiddleX), "the invaders already there stand in the middle");
+        Assert.IsTrue(invaders.Units.All(u => FromMiddle(u) <= TileFight.StartSpread + 0.001f), "the invaders already there start near the middle");
     }
 
     [TestMethod]
@@ -705,7 +751,7 @@ public class TileFightTests : StarDriveTest
         Assert.IsTrue(tile.Fighting);
         foreach (TroopUnit unit in ours.Units.Concat(theirs.Units))
         {
-            AssertEqual(0.001f, TileFight.MiddleX, unit.X, "nobody entered, so everyone starts in the middle");
+            Assert.IsTrue(FromMiddle(unit) <= TileFight.StartSpread + 0.001f, "nobody entered, so everyone starts near the middle");
             Assert.IsTrue(unit.Cooldown >= 0f && unit.Cooldown <= 8f, "a random part of the fire delay");
         }
         Assert.IsTrue(ours.Units.Concat(theirs.Units).Select(u => u.Cooldown).Distinct().ToArray().Length > 1, "the cooldowns are staggered");

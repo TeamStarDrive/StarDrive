@@ -387,7 +387,8 @@ public class ShotFlightTests : StarDriveTest
 
         Troop newcomers = Place("Space Marine", Enemy, tile);
 
-        AssertEqual(0.001f, TileFight.MiddleX, defenders.Units[2].X, "the squad already there stands in the middle again");
+        Assert.IsTrue(new Vector2(defenders.Units[2].X, defenders.Units[2].Y).Distance(new Vector2(TileFight.MiddleX, TileFight.MiddleY))
+                      <= TileFight.StartSpread + 0.001f, "the squad already there starts near the middle again");
         AssertEqual(0.001f, 0f, newcomers.Units[0].X, "the newcomers enter from their side");
         AssertEqual(inFlight, tile.ShotsInFlight?.Count ?? 0, "the shots in flight fly on");
     }

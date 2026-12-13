@@ -13,6 +13,7 @@ namespace UnitTests.Troops;
 /// full range unless the weapon's XML sets its own falloff (guided rockets none). A building's weapons reach its whole
 /// tile, and beyond the XML range the chance keeps falling, to no less than a quarter. Once its target is in range, a
 /// unit keeps closing in at half its speed until it is at half its range, firing as it goes, and then stands still.
+/// Distances to and from a combat building count from its edge, so units close in on it only as far as its edge.
 /// </summary>
 [TestClass]
 public class HitFalloffAndReachTests : StarDriveTest
@@ -193,6 +194,59 @@ public class HitFalloffAndReachTests : StarDriveTest
         Tick(tile);
 
         AssertEqual(b.GroundSlots, shots, "every slot fires at raiders 50 away from the middle, ten times its weapon's range");
+    }
+
+    [TestMethod]
+    public void AUnitClosesInOnABuildingOnlyAsFarAsItsEdge()
+    {
+        ResourceManager.AddGroundWeaponForTesting(Weapon(hit: 0f, range: 5f));
+        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
+        Troop raiders = Place(Enemy, tile);
+        Arm(raiders, Gun);
+        PutAt(raiders, 0f, TileFight.MiddleY);
+        foreach (TroopUnit unit in raiders.Units)
+            unit.HP = 1_000_000f;
+
+        for (int i = 0; i < 200; ++i)
+            Tick(tile, dt: 0.13f);
+
+        Assert.IsTrue(tile.Fighting, "setup: the fight goes on");
+        Assert.IsTrue(raiders.Units.All(u => u.TargetsBuilding), "setup: every raider fights the building");
+        float expected = TileFight.BuildingRadius + TileFight.FullChanceDistance(ResourceManager.GetGroundWeaponOrNull(Gun));
+        foreach (TroopUnit unit in raiders.Units)
+        {
+            float fromMiddle = new Vector2(unit.X, unit.Y).Distance(new Vector2(TileFight.MiddleX, TileFight.MiddleY));
+            AssertEqual(0.02f, expected, fromMiddle, "a range 5 unit stops half its range from the building's edge, not its middle");
+        }
+    }
+
+    [TestMethod]
+    public void ABuildingsShotsCountTheirDistanceFromItsEdge()
+    {
+        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
+        Building b = tile.Building;
+        ResourceManager.AddGroundWeaponForTesting(Weapon(hit: 100f, range: 20f, falloff: 1f, delay: 0.05f, damage: 1000f));
+        Player.UnlockEmpireGroundWeapon(Gun);
+        Assert.AreEqual(Gun, b.GroundWeapon(0, Player).UID, "setup: the building fires the test weapon, full chance to 10");
+        Troop raiders = Place(Enemy, tile);
+        Arm(raiders, null);
+        raiders.UnitSpeed = 0f;
+        PutAt(raiders, TileFight.MiddleX - TileFight.BuildingRadius - 10f, TileFight.MiddleY);
+        foreach (TroopUnit unit in raiders.Units)
+            unit.HP = 1_000_000f;
+
+        int shots = 0, hits = 0;
+        UState.EvtOnGroundShot += shot =>
+        {
+            if (shot.ShooterBuilding != b) return;
+            ++shots;
+            if (shot.Hit) ++hits;
+        };
+        for (int i = 0; i < 100; ++i)
+            Tick(tile);
+
+        Assert.IsTrue(shots >= 20, $"setup: the building fired many shots: {shots}");
+        AssertEqual(shots, hits, "raiders 10 from its edge are within half its range: every shot hits");
     }
 
     [TestMethod]
