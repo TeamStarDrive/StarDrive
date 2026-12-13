@@ -26,6 +26,23 @@ namespace Ship_Game
         public bool RecentCombat => InCombatTimer > 0f && ForeignTroopHere(Owner);
         bool NoTroopsOnPlanet  => TroopsHere.IsEmpty;
 
+        public bool GroundBattle
+        {
+            get
+            {
+                Empire owner = Owner;
+                if (owner == null || !ForeignTroopHere(owner))
+                    return false;
+                lock (TroopsHere)
+                {
+                    for (int i = 0; i < TroopsHere.Count; ++i)
+                        if (TileFight.AtWar(TroopsHere[i].Loyalty, owner))
+                            return true;
+                }
+                return false;
+            }
+        }
+
         Array<PlanetGridSquare> TilesList => Ground.TilesList;
         SolarSystem ParentSystem => Ground.System;
 

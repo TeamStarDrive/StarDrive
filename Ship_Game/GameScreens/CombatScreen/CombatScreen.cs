@@ -213,12 +213,73 @@ namespace Ship_Game
 
         Color OwnerColor => P.Owner?.EmpireColor ?? Color.Gray;
 
+        public const float TileTintAlpha = 80f / 255f;
+        const int GridColumns = 7;
+        const int GridRows = 5;
+        const float GridFarInset = 250f;
+        const float GridNearRightInset = 2f;
+
+        public static Color TileTint(Planet p, PlanetGridSquare tile)
+        {
+            Empire holder = p.Troops.HolderOf(tile);
+            return holder?.EmpireColor.Alpha(TileTintAlpha) ?? Color.Transparent;
+        }
+
+        internal static void GridSpanAt(in Rectangle grid, float y, out float left, out float columnWidth)
+        {
+            float far = (grid.Y + grid.Height - y) / grid.Height;
+            float leftInset = GridFarInset * far;
+            float rightInset = GridFarInset * far + GridNearRightInset * (1f - far);
+            left = grid.X + leftInset;
+            columnWidth = (grid.Width - leftInset - rightInset) / GridColumns;
+        }
+
+        void DrawTileTints(SpriteBatch batch)
+        {
+            if (!P.Troops.GroundBattle)
+                return;
+
+            Span<Color> tints = stackalloc Color[GridColumns * GridRows];
+            for (int i = 0; i < P.TilesList.Count; ++i)
+            {
+                PlanetGridSquare tile = P.TilesList[i];
+                if (tile.X < GridColumns && tile.Y < GridRows)
+                    tints[tile.X + tile.Y * GridColumns] = TileTint(P, tile);
+            }
+
+            int gridBottom = GridRect.Y + GridRect.Height;
+            for (int row = 0; row < GridRows; ++row)
+            {
+                int top = gridBottom - (int)DistancesByRow[row];
+                int bottom = gridBottom - (int)DistancesByRow[row + 1];
+                for (int y = top; y < bottom; ++y)
+                {
+                    GridSpanAt(GridRect, y + 0.5f, out float left, out float width);
+                    int start = 0;
+                    for (int col = 1; col <= GridColumns; ++col)
+                    {
+                        Color tint = tints[start + row * GridColumns];
+                        if (col < GridColumns && tints[col + row * GridColumns] == tint)
+                            continue;
+                        if (tint.A > 0)
+                        {
+                            int x0 = (int)(left + start * width + 0.5f);
+                            int x1 = (int)(left + col * width + 0.5f);
+                            batch.FillRectangle(new Rectangle(x0, y, x1 - x0, 1), tint);
+                        }
+                        start = col;
+                    }
+                }
+            }
+        }
+
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)
         {
             if (TransientContent == null) // disposed
                 return;
 
             batch.Draw(ResourceManager.Texture($"PlanetTiles/{P.PlanetTileId}_tilt"), GridRect, Color.White);
+            DrawTileTints(batch);
             batch.Draw(ResourceManager.Texture("Ground_UI/grid"), GridRect, Color.White);
             batch.DrawString(Fonts.Arial20Bold, P.Name, TitlePos, OwnerColor);
 

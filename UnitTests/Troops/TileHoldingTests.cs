@@ -647,4 +647,46 @@ public class TileHoldingTests : StarDriveTest
             Assert.AreSame(tile, Target.GeodeticManager.SelectTargetTile(bomb),
                            "the troop the bomb would hit is the one it aims for");
     }
+
+    [TestMethod]
+    public void TheCombatScreenTintsTilesInTheirHoldersColorsWhileAnEmpireAtWarWithTheOwnerIsOnTheGround()
+    {
+        PlanetGridSquare owners = Tile(3, 2);
+        Place(Enemy, owners);
+        Place(ThirdMajor, Tile(6, 4));
+        Assert.IsFalse(Target.Troops.GroundBattle, "the owner's troops and a visitor at peace with it are no battle");
+
+        Troop invader = Place(Player, Tile(0, 0));
+        Assert.IsTrue(Target.Troops.GroundBattle, "an empire at war with the owner on the ground starts one");
+        Assert.AreEqual(Enemy.EmpireColor.Alpha(CombatScreen.TileTintAlpha), CombatScreen.TileTint(Target, owners),
+                        "the owner's tiles in the owner's color");
+        Assert.AreEqual(Player.EmpireColor.Alpha(CombatScreen.TileTintAlpha), CombatScreen.TileTint(Target, Tile(0, 0)),
+                        "a taken tile in the taker's");
+
+        Assert.IsTrue(Target.Troops.TryRemoveTroop(Tile(0, 0), invader), "setup: the invader leaves");
+        Assert.IsFalse(Target.Troops.GroundBattle, "the battle ends with no enemy of the owner left");
+
+        ThirdMajor.GetRelations(Enemy).AtWar = true;
+        Assert.IsTrue(Target.Troops.GroundBattle, "a war only one side declared is a battle too");
+
+        Target.SetOwner(null);
+        Assert.IsFalse(Target.Troops.GroundBattle, "on a planet with no owner no one holds tiles");
+    }
+
+    [TestMethod]
+    public void TheTileTintFollowsTheLinesOfTheGridPicture()
+    {
+        var grid = new Rectangle(0, 0, 1278, 437);
+        (float y, float firstLine, float middleLine, float lastLine)[] measured =
+        {
+            (1f, 249.5f, 583.5f, 1028f), (211f, 129.5f, 566f, 1147.5f), (434f, 2f, 547.5f, 1274.5f)
+        };
+        foreach ((float y, float firstLine, float middleLine, float lastLine) in measured)
+        {
+            CombatScreen.GridSpanAt(grid, y, out float left, out float columnWidth);
+            AssertEqual(1.5f, firstLine, left, $"the left line at {y}");
+            AssertEqual(1.5f, middleLine, left + 3 * columnWidth, $"the middle line at {y}");
+            AssertEqual(1.5f, lastLine, left + 7 * columnWidth, $"the right line at {y}");
+        }
+    }
 }
