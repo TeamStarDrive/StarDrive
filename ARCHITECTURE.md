@@ -592,9 +592,9 @@ Everything below runs on the sim thread; ship updates and ship AI fan out over `
 
 **Updates** (`GameScreens/MainMenu/`):
 
-- `AutoUpdateChecker` reads the newest 100 releases from `api.github.com/repos/<owner>/<repo>/releases`
+- `AutoUpdateChecker` reads every published release (up to 1000) from `api.github.com/repos/<owner>/<repo>/releases`
   (built from `DownloadSite` in `Globals.yaml`). The highest non-pre-release release on the game's own major.minor line,
-  tagged with the game's codename or none, is offered as an in-game patch (`AutoPatcher`), so a line keeps
+  tagged with the game's codename, is offered as an in-game patch (`AutoPatcher`), so a line keeps
   getting its patches after a newer one ships. When the highest release overall is on a newer line, it also
   shows `MajorUpgradeAvailablePopup` with the page in `game/upgrade-url.txt`. A mod's `DownloadSite` is checked
   the same way, filtered to the game's major.minor line (Bitbucket download pages are also supported).

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using SDGraphics;
 using Ship_Game.UI;
@@ -73,6 +74,17 @@ public class AutoUpdateChecker : UIElementContainer
         AsyncTask?.Cancel();
     }
 
+    void RemoveUnlessUpgradeShown()
+    {
+        IReadOnlyList<UIElementV2> elements = GetElements();
+        for (int i = 0; i < elements.Count; ++i)
+        {
+            if (elements[i] is MajorUpgradeAvailablePopup)
+                return;
+        }
+        RemoveFromParent();
+    }
+
     class NewVersionPopup : UIPanel
     {
         GameScreen Screen => Updater.Screen;
@@ -123,10 +135,10 @@ public class AutoUpdateChecker : UIElementContainer
             int index = elements.IndexOf(this);
             RemoveFromParent(); // remove self
 
-            // remove AutoUpdater if all popups dismissed
+            // remove AutoUpdater if all popups dismissed and no upgrade popup is shown
             if (elements.Count(e => e is NewVersionPopup) == 0)
             {
-                Updater.RemoveFromParent();
+                Updater.RemoveUnlessUpgradeShown();
             }
             else // animate all other popups to shift up
             {
@@ -274,7 +286,46 @@ public class AutoUpdateChecker : UIElementContainer
         return $"https://api.github.com/repos/{teamAndRepo}/releases";
     }
 
-    const string ReleasesPage = "?per_page=100";
+    internal const int ReleasesPerPage = 100;
+    const int MostReleasePages = 10;
+
+    internal static string DownloadReleases(string apiBase, Func<string, string> download)
+    {
+        var all = new StringBuilder("[");
+        int count = 0;
+        for (int page = 1; page <= MostReleasePages; ++page)
+        {
+            string text;
+            try
+            {
+                text = download($"{apiBase}?per_page={ReleasesPerPage}&page={page}");
+            }
+            catch (Exception e) when (page > 1)
+            {
+                Log.Warning($"AutoUpdater: release page {page} of {apiBase} failed: {e.Message}");
+                break;
+            }
+            using JsonDocument doc = JsonDocument.Parse(text);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+            {
+                if (page == 1)
+                    return text;
+                break;
+            }
+
+            int onPage = 0;
+            foreach (JsonElement release in doc.RootElement.EnumerateArray())
+            {
+                if (count++ > 0)
+                    all.Append(',');
+                all.Append(release.GetRawText());
+                ++onPage;
+            }
+            if (onPage < ReleasesPerPage)
+                break;
+        }
+        return all.Append(']').ToString();
+    }
 
     /// <summary>
     /// The newest release of a mod for this BlackBox line, whatever version is installed.
@@ -284,8 +335,9 @@ public class AutoUpdateChecker : UIElementContainer
     {
         string apiBase = GitHubReleasesApi(downloadUrl);
         Version currentLine = TryParseCurrentVanillaLine();
-        string url = currentLine != null ? apiBase + ReleasesPage : apiBase + "/latest";
-        string jsonText = DownloadWithCancel(url, cancellableTask, timeout: TimeSpan.FromSeconds(30));
+        string jsonText = currentLine != null
+            ? DownloadReleases(apiBase, url => DownloadWithCancel(url, cancellableTask, timeout: TimeSpan.FromSeconds(30)))
+            : DownloadWithCancel(apiBase + "/latest", cancellableTask, timeout: TimeSpan.FromSeconds(30));
 
         using JsonDocument doc = JsonDocument.Parse(jsonText);
         JsonElement release = doc.RootElement;
@@ -355,11 +407,11 @@ public class AutoUpdateChecker : UIElementContainer
             {
                 string apiBase = GitHubReleasesApi(downloadUrl);
 
-                // Both vanilla and mods now hit /releases (the newest 100
-                // published) and filter by vanilla's current major.minor line.
+                // Both vanilla and mods now hit /releases (every published one,
+                // up to 1000) and filter by vanilla's current major.minor line.
                 //
                 // Vanilla: the highest-version release on the install's own
-                // major.minor line, tagged with no other codename, is its
+                // major.minor line, tagged with the install's codename, is its
                 // in-game patch candidate, so a line keeps getting its patches
                 // after a newer line ships. A highest release overall on a newer
                 // line also brings up the cross-major popup (file-gated by
@@ -378,11 +430,7 @@ public class AutoUpdateChecker : UIElementContainer
                 //
                 // A version that does not parse (currentLine == null) falls back
                 // to /releases/latest for both — degraded but functional.
-                Version currentLine = TryParseCurrentVanillaLine();
-                if (currentLine != null)
-                    info = GetLatestVersionInfoGitHub(apiBase + ReleasesPage, isMod, currentLine);
-                else
-                    info = GetLatestVersionInfoGitHub(apiBase + "/latest", isMod, currentLine: null);
+                info = GetLatestVersionInfoGitHub(apiBase, isMod, TryParseCurrentVanillaLine());
             }
             else if (downloadUrl.Contains("bitbucket.org"))
             {
@@ -583,9 +631,11 @@ public class AutoUpdateChecker : UIElementContainer
         return (first == 'v' || first == 'V') ? s.Substring(1) : s;
     }
 
-    ReleaseInfo? GetLatestVersionInfoGitHub(string url, bool isMod, Version currentLine)
+    ReleaseInfo? GetLatestVersionInfoGitHub(string apiBase, bool isMod, Version currentLine)
     {
-        string jsonText = DownloadWithCancel(url, AsyncTask, timeout: TimeSpan.FromSeconds(30));
+        string jsonText = currentLine != null
+            ? DownloadReleases(apiBase, url => DownloadWithCancel(url, AsyncTask, timeout: TimeSpan.FromSeconds(30)))
+            : DownloadWithCancel(apiBase + "/latest", AsyncTask, timeout: TimeSpan.FromSeconds(30));
         if (AsyncTask is { IsCancelRequested: true })
             return null;
 
@@ -654,15 +704,16 @@ public class AutoUpdateChecker : UIElementContainer
 
     internal static VanillaReleases SelectVanillaReleases(JsonElement releases, string installVersion)
     {
-        string[] parts = installVersion.Split(' ');
-        if (!Version.TryParse(parts[0], out Version line))
+        string[] parts = installVersion.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0 || !Version.TryParse(parts[0], out Version line))
             return default;
 
         string codename = parts.Length > 1 ? ExtractCodenameFromTag(parts[1]) : null;
         JsonElement? patch = null;
         JsonElement? newerLine = null;
-        if (TrySelectMaxVersionRelease(releases, v => v.Major == line.Major && v.Minor == line.Minor,
-                                       out JsonElement linePatch, out _, codename))
+        if (codename != null
+            && TrySelectMaxVersionRelease(releases, v => v.Major == line.Major && v.Minor == line.Minor,
+                                          out JsonElement linePatch, out _, codename))
             patch = linePatch;
         if (TrySelectMaxVersionRelease(releases, predicate: null, out JsonElement newest, out Version newestVer)
             && (newestVer.Major > line.Major || (newestVer.Major == line.Major && newestVer.Minor > line.Minor)))
@@ -675,8 +726,8 @@ public class AutoUpdateChecker : UIElementContainer
     // trick a newer install into "downgrading" — only an actual higher Version
     // wins. The version segment is the dot-richest split-on-'-' part of the
     // tag. Pass a `predicate` to scope to a release line (e.g. major.minor
-    // match); pass null to scan all releases. Pass a `codename` to skip tags
-    // that name another codename.
+    // match); pass null to scan all releases. Pass a `codename` to take only
+    // tags that name it.
     //
     // Pre-releases are skipped — they're for staging/QA and shouldn't
     // auto-distribute via the in-line patcher or fire cross-major popups.
@@ -698,8 +749,7 @@ public class AutoUpdateChecker : UIElementContainer
             string tag = tagEl.GetString();
             if (tag.IsEmpty())
                 continue;
-            if (codename != null && ExtractCodenameFromTag(tag) is { } tagCodename
-                && !tagCodename.Equals(codename, StringComparison.OrdinalIgnoreCase))
+            if (codename != null && !string.Equals(ExtractCodenameFromTag(tag), codename, StringComparison.OrdinalIgnoreCase))
                 continue;
             string verPart = StripVPrefix(ExtractVersionPartFromTag(tag));
             if (verPart.IsEmpty() || !Version.TryParse(verPart, out var v))

@@ -18,7 +18,7 @@ namespace Ship_Game.GameScreens.MainMenu;
 //   1. AutoUpdateChecker discovers a newer release and pushes AutoPatcher
 //      onto the screen stack. Vanilla scans /releases (the array) via
 //      SelectVanillaReleases: the highest-version NON-pre-release tag on the
-//      current install's major.minor line, with no other codename, routes to
+//      current install's major.minor line, with its codename, routes to
 //      this in-line patch flow. A highest release overall on a newer line
 //      also brings up the MajorUpgradeAvailablePopup (cross-major bumps
 //      can't be applied as a file-drop). Pre-releases are deliberately
