@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game.GameScreens.MainMenu;
@@ -190,6 +191,112 @@ namespace UnitTests.UI
                 out _, out Version best);
             Assert.IsTrue(found, "Highest 1.60.NNNN must be picked when predicate filters out 1.61/1.51");
             Assert.AreEqual(new Version(1, 60, 14), best);
+        }
+
+        static string TagOf(JsonElement? release) => release?.GetProperty("tag_name").GetString();
+
+        const string JupiterAndSaturnReleases = """
+            [
+                { "tag_name": "saturn-patch-1.70.00003", "prerelease": false },
+                { "tag_name": "saturn-release-1.70", "prerelease": false },
+                { "tag_name": "saturn-patch-1.60.00200", "prerelease": false },
+                { "tag_name": "1.60.00150", "prerelease": false },
+                { "tag_name": "jupiter-patch-1.60.00105", "prerelease": false },
+                { "tag_name": "jupiter-patch-1.60.00104", "prerelease": false },
+                { "tag_name": "mars-patch-1.51.15120", "prerelease": false }
+            ]
+            """;
+
+        [TestMethod]
+        [DataRow("1.60.00104 jupiter-1.60", "jupiter-patch-1.60.00105", "saturn-patch-1.70.00003")]
+        [DataRow("1.60.00000 jupiter-1.60", "jupiter-patch-1.60.00105", "saturn-patch-1.70.00003")]
+        [DataRow("1.60.00104  jupiter-1.60", "jupiter-patch-1.60.00105", "saturn-patch-1.70.00003")]
+        [DataRow("1.70.00002 saturn-1.70", "saturn-patch-1.70.00003", null)]
+        [DataRow("1.60.00104", null, "saturn-patch-1.70.00003")]
+        [DataRow("", null, null)]
+        public void EachLineIsPatchedFromItsOwnReleases(string installVersion, string patch, string newerLine)
+        {
+            using JsonDocument doc = JsonDocument.Parse(JupiterAndSaturnReleases);
+            AutoUpdateChecker.VanillaReleases found = AutoUpdateChecker.SelectVanillaReleases(doc.RootElement, installVersion);
+            Assert.AreEqual(patch, TagOf(found.Patch), "the patch: the newest release on the install's line, tagged with its codename");
+            Assert.AreEqual(newerLine, TagOf(found.NewerLine), "the upgrade popup: the newest release, when it is on a newer line");
+        }
+
+        static string Releases(int from, int count, string line)
+        {
+            var releases = new List<string>();
+            for (int i = 0; i < count; ++i)
+                releases.Add($$"""{ "tag_name": "{{line}}.{{from + i:00000}}", "prerelease": {{(i % 3 == 0 ? "true" : "false")}} }""");
+            return "[" + string.Join(",", releases) + "]";
+        }
+
+        [TestMethod]
+        public void AJupiterPatchBehindAHundredSaturnReleasesIsStillFound()
+        {
+            var asked = new List<string>();
+            string[] pages =
+            {
+                Releases(1, AutoUpdateChecker.ReleasesPerPage, "saturn-patch-1.70"),
+                """[ { "tag_name": "jupiter-patch-1.60.00105", "prerelease": false } ]""",
+                "[]",
+            };
+            string all = AutoUpdateChecker.DownloadReleases("https://api.github.com/repos/x/y/releases", url =>
+            {
+                asked.Add(url);
+                return pages[asked.Count - 1];
+            });
+
+            Assert.AreEqual(2, asked.Count, "the second page is read because the first was full, and a short page ends it");
+            Assert.AreEqual("https://api.github.com/repos/x/y/releases?per_page=100&page=2", asked[1]);
+            using JsonDocument doc = JsonDocument.Parse(all);
+            Assert.AreEqual(AutoUpdateChecker.ReleasesPerPage + 1, doc.RootElement.GetArrayLength());
+            AutoUpdateChecker.VanillaReleases found = AutoUpdateChecker.SelectVanillaReleases(doc.RootElement, "1.60.00104 jupiter-1.60");
+            Assert.AreEqual("jupiter-patch-1.60.00105", TagOf(found.Patch));
+        }
+
+        [TestMethod]
+        public void AFailedLaterPageKeepsTheReleasesAlreadyRead()
+        {
+            int asked = 0;
+            string all = AutoUpdateChecker.DownloadReleases("https://api.github.com/repos/x/y/releases", _ =>
+            {
+                if (++asked > 1)
+                    throw new TimeoutException("Download Request timed out");
+                return Releases(1, AutoUpdateChecker.ReleasesPerPage, "jupiter-patch-1.60");
+            });
+            using JsonDocument doc = JsonDocument.Parse(all);
+            Assert.AreEqual(AutoUpdateChecker.ReleasesPerPage, doc.RootElement.GetArrayLength());
+            Assert.AreEqual("jupiter-patch-1.60.00099",
+                TagOf(AutoUpdateChecker.SelectVanillaReleases(doc.RootElement, "1.60.00001 jupiter-1.60").Patch));
+        }
+
+        [TestMethod]
+        public void AFirstPageThatIsNoListComesBackAsItIs()
+        {
+            const string error = """{ "message": "API rate limit exceeded" }""";
+            int asked = 0;
+            string text = AutoUpdateChecker.DownloadReleases("https://api.github.com/repos/x/y/releases", _ =>
+            {
+                ++asked;
+                return error;
+            });
+            Assert.AreEqual(error, text);
+            Assert.AreEqual(1, asked);
+        }
+
+        [TestMethod]
+        public void ANewerLineStillInPreReleaseBringsNoPopup()
+        {
+            string json = """
+            [
+                { "tag_name": "saturn-release-1.70", "prerelease": true },
+                { "tag_name": "jupiter-patch-1.60.00105", "prerelease": false }
+            ]
+            """;
+            using JsonDocument doc = JsonDocument.Parse(json);
+            AutoUpdateChecker.VanillaReleases found = AutoUpdateChecker.SelectVanillaReleases(doc.RootElement, "1.60.00104 jupiter-1.60");
+            Assert.AreEqual("jupiter-patch-1.60.00105", TagOf(found.Patch));
+            Assert.IsNull(found.NewerLine);
         }
 
         [TestMethod]
