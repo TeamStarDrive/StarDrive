@@ -39,7 +39,7 @@ public class DeveloperUniverse : UniverseScreen
         Log.Write(ConsoleColor.DarkMagenta, "DeveloperUniverse.LoadContent");
     }
         
-    public static DeveloperUniverse Create(string playerPreference = "United",
+    public static DeveloperUniverse Create(string playerPreference = DeveloperSandbox.PlayerRace,
         int numOpponents = 1)
     {
         var s = Stopwatch.StartNew();
@@ -49,8 +49,7 @@ public class DeveloperUniverse : UniverseScreen
         var universe = new DeveloperUniverse(settings, 1_000_000f);
         UniverseState us = universe.UState;
 
-        IEmpireData[] candidates = ResourceManager.MajorRaces.Filter(d => PlayerFilter(d, playerPreference));
-        IEmpireData player = candidates[0];
+        IEmpireData player = PickPlayer(playerPreference);
         IEmpireData[] opponents = ResourceManager.MajorRaces.Filter(data => data.ArchetypeName != player.ArchetypeName);
 
         var races = new Array<IEmpireData>(opponents);
@@ -92,7 +91,13 @@ public class DeveloperUniverse : UniverseScreen
         return universe;
     }
         
-    static bool PlayerFilter(IEmpireData d, string playerPreference)
+    internal static IEmpireData PickPlayer(string playerPreference)
+    {
+        IEmpireData[] candidates = ResourceManager.MajorRaces.Filter(d => PlayerFilter(d, playerPreference));
+        return candidates.Length > 0 ? candidates[0] : ResourceManager.MajorRaces[0];
+    }
+
+    internal static bool PlayerFilter(IEmpireData d, string playerPreference)
     {
         if (playerPreference.NotEmpty())
         {
