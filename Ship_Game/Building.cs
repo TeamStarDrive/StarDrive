@@ -183,6 +183,7 @@ namespace Ship_Game
 
         public int GroundWeaponSlots;
         public string DefaultGroundWeapon;
+        public string ZoomedPicture;
         public float GroundArmor = 0.75f;
         [XmlIgnore] [StarData] public float GroundDamageCarry;
         [XmlIgnore] [StarData] public float[] GroundSlotCooldowns;

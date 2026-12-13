@@ -38,6 +38,7 @@ namespace Ship_Game
         readonly Array<PointSet> PointsList   = new();
         bool ResetNextFrame;
         public PlanetGridSquare ActiveTile;
+        public readonly ZoomedTileView ZoomedTile;
         float OrbitalAssetsTimer; // X seconds per Orbital Assets update
 
         readonly Array<PlanetGridSquare> ReversedList = new();
@@ -83,6 +84,10 @@ namespace Ship_Game
             OrbitSL.OnDoubleClick = OnTroopItemDoubleClick;
             OrbitSL.OnDragOut = OnTroopItemDrag;
             OrbitSL.EnableDragOutEvents = true;
+
+            float zoomLeft = orbitalAssetRect.Right + 20f;
+            float zoomTop = titleRect.Bottom + 6f;
+            ZoomedTile = new ZoomedTileView(p, new RectF(zoomLeft, zoomTop, ScreenWidth - 10f - zoomLeft, GridRect.Bottom - zoomTop));
 
             var colonyGrid = new Rectangle(ScreenWidth / 2 - ScreenWidth * 2 / 3 / 2, 130, ScreenWidth * 2 / 3, ScreenWidth * 2 / 3 * 5 / 7);
             GridPos = new Rectangle(colonyGrid.X + 20, colonyGrid.Y + 20, colonyGrid.Width - 40, colonyGrid.Height - 40);
@@ -389,7 +394,11 @@ namespace Ship_Game
             batch.SafeEnd();
 
             batch.SafeBegin();
+            if (ZoomShown)
+                ZoomedTile.Draw(batch, elapsed, (float)(Clock % FightTintPeriod));
         }
+
+        bool ZoomShown => ZoomedTile.IsOpen && !IsDraggingTroop;
 
         void DrawCombatInfo(PlanetGridSquare pgs)
         {
@@ -664,6 +673,11 @@ namespace Ship_Game
 
         public override bool HandleInput(InputState input)
         {
+            if (IsDraggingTroop && input.LeftMouseHeldUp)
+                IsDraggingTroop = false;
+            if (ZoomShown && ZoomedTile.HandleKeys(input))
+                return true;
+
             bool inputCaptured = base.HandleInput(input);
 
             if (P.Universe.Debug && (input.SpawnRemnant || input.SpawnPlayerTroop))
@@ -681,14 +695,18 @@ namespace Ship_Game
                 }
             }
 
+            bool overZoom = ZoomShown && ZoomedTile.Rect.HitTest(input.CursorPosition);
             HoveredSquare = null;
-            foreach (PlanetGridSquare pgs in P.TilesList)
+            if (!overZoom)
             {
-                if (pgs.ClickRect.HitTest(input.CursorPosition) && (pgs.TroopsHere.Count != 0 || pgs.Building != null))
-                    HoveredSquare = pgs;
+                foreach (PlanetGridSquare pgs in P.TilesList)
+                {
+                    if (pgs.ClickRect.HitTest(input.CursorPosition) && (pgs.TroopsHere.Count != 0 || pgs.Building != null))
+                        HoveredSquare = pgs;
+                }
             }
 
-            inputCaptured |= HandleInputPlanetGridSquares();
+            inputCaptured |= overZoom ? ZoomedTile.HandleInput(input) : HandleInputPlanetGridSquares();
             
             if (ActiveTile != null && !inputCaptured && Input.LeftMouseClick && !SelectedItemRect.HitTest(input.CursorPosition))
                 ActiveTile = null;
@@ -758,8 +776,32 @@ namespace Ship_Game
                     }
                 }
             }
-            
+
+            if (Input.LeftMouseClick && TileAt(Input.CursorPosition) is PlanetGridSquare clicked && TileFight.HasFight(clicked, P))
+                ZoomedTile.Open(clicked);
             return capturedInput;
+        }
+
+        internal PlanetGridSquare TileAt(Vector2 cursor)
+        {
+            if (Cells == null)
+                return P.FindTileUnderMouse(cursor);
+            if (!GridRect.HitTest(cursor))
+                return null;
+
+            int y = (int)((cursor.Y - GridRect.Y) * Cells.Height / GridRect.Height);
+            int row = y >= 0 && y < Cells.Height ? Cells.RowAt(y) : -1;
+            if (row < 0)
+                return null;
+
+            float x = (cursor.X - GridRect.X) * Cells.Width / GridRect.Width;
+            for (int col = 0; col < GridCells.Columns; ++col)
+            {
+                Cells.Span(y, col, out int start, out int end);
+                if (x >= start && x < end)
+                    return P.GetTileByCoordinates(col, row);
+            }
+            return null;
         }
 
         public override void Update(float elapsedTime)

@@ -382,6 +382,7 @@
     <Compile Include="Universe\ExploreButtonTests.cs" />
     <Compile Include="Universe\TroopOrderButtonsTests.cs" />
     <Compile Include="UI\PlanetViewTests.cs" />
+    <Compile Include="UI\ZoomedTileViewTests.cs" />
     <Compile Include="Universe\GameSpeedRampTests.cs" />
     <Compile Include="Universe\CameraProjectionTests.cs" />
     <Compile Include="Universe\CommonVisualization.cs" />

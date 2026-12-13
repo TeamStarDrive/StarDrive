@@ -1,0 +1,243 @@
+using System;
+using Microsoft.Xna.Framework.Graphics;
+using SDGraphics;
+using Ship_Game.Audio;
+using Ship_Game.Graphics;
+using Color = Microsoft.Xna.Framework.Color;
+using Vector2 = SDGraphics.Vector2;
+using XnaRect = Microsoft.Xna.Framework.Rectangle;
+using XnaVector2 = Microsoft.Xna.Framework.Vector2;
+
+namespace Ship_Game
+{
+    public sealed class ZoomedTileView
+    {
+        public const float SideRoom = 3f;
+        public const float HeadRoom = 8f;
+        public const float FootRoom = 2f;
+        public const float Width = TileFight.FieldWidth + 2f * SideRoom;
+        public const float Depth = TileFight.FieldDepth + HeadRoom + FootRoom;
+        public const float SurroundingsShade = 0.6f;
+        public const float BuildingSize = 13f;
+        public const float PadSize = 1.25f;
+        public const float IconLift = 0.12f;
+        public const int MiniCellWidth = 24;
+        public const int MiniCellHeight = 19;
+        const int Margin = 10;
+        const int OutlineWidth = 2;
+        const int PadRim = 2;
+        const string PlanetPictures = "PlanetTiles/";
+        const string PadDisc = "UI/node1";
+        const string ShadowDisc = "UI/node";
+
+        static readonly Color Backdrop = new(8, 8, 12);
+        static readonly Color Border = new(150, 150, 150);
+        static readonly Color PadColor = new(28, 30, 34);
+        static readonly Color MiniLine = new(0, 0, 0, 150);
+
+        readonly Planet P;
+        public readonly RectF Rect;
+        public readonly float Scale;
+        public readonly RectF Field;
+        public readonly RectF MiniGrid;
+        readonly UIButton CloseButton;
+        public PlanetGridSquare Tile { get; private set; }
+        public bool IsOpen => Tile != null;
+
+        public ZoomedTileView(Planet p, in RectF room)
+        {
+            P = p;
+            Rect = Fit(room, out Scale);
+            Field = new RectF(Rect.X + SideRoom * Scale, Rect.Y + HeadRoom * Scale,
+                              TileFight.FieldWidth * Scale, TileFight.FieldDepth * Scale);
+            MiniGrid = new RectF(Rect.X + Margin, Rect.Y + Margin,
+                                 GridCells.Columns * MiniCellWidth, GridCells.Rows * MiniCellHeight);
+            CloseButton = new UIButton(ButtonStyle.Close, Vector2.Zero, "");
+            CloseButton.Pos = new Vector2(Rect.Right - CloseButton.Width - Margin, Rect.Y + Margin);
+            CloseButton.OnClick = _ => Close();
+        }
+
+        public static RectF Fit(in RectF room, out float scale)
+        {
+            scale = Math.Max(Math.Min(room.W / Width, room.H / Depth), 0f);
+            float width = Width * scale;
+            float height = Depth * scale;
+            return new RectF(room.X + (room.W - width) / 2f, room.Bottom - height, width, height);
+        }
+
+        public Vector2 FieldToScreen(float x, float y)
+        {
+            return new Vector2(Field.X + x * Scale, Field.Y + y * Scale);
+        }
+
+        public static RectF PictureArea(PlanetGridSquare tile, float pictureWidth, float pictureHeight)
+        {
+            float tileWidth = pictureWidth / GridCells.Columns;
+            float unit = tileWidth / TileFight.FieldWidth;
+            float middleY = (tile.Y + 0.5f) * pictureHeight / GridCells.Rows;
+            return new RectF(tile.X * tileWidth - SideRoom * unit, middleY - (TileFight.MiddleY + HeadRoom) * unit,
+                             Width * unit, Depth * unit);
+        }
+
+        public RectF MiniCell(int x, int y)
+        {
+            return new RectF(MiniGrid.X + x * MiniCellWidth, MiniGrid.Y + y * MiniCellHeight, MiniCellWidth, MiniCellHeight);
+        }
+
+        public PlanetGridSquare MiniTileAt(Vector2 cursor)
+        {
+            if (!MiniGrid.HitTest(cursor))
+                return null;
+            int x = (int)((cursor.X - MiniGrid.X) / MiniCellWidth);
+            int y = (int)((cursor.Y - MiniGrid.Y) / MiniCellHeight);
+            return P.GetTileByCoordinates(x, y);
+        }
+
+        public void Open(PlanetGridSquare tile)
+        {
+            Tile = tile;
+        }
+
+        public void Close()
+        {
+            Tile = null;
+        }
+
+        public bool HandleKeys(InputState input)
+        {
+            if (!IsOpen)
+                return false;
+
+            if (input.Escaped || input.RightMouseClick)
+            {
+                GameAudio.EchoAffirmative();
+                Close();
+                return true;
+            }
+
+            int dx = input.Left ? -1 : input.Right ? 1 : 0;
+            int dy = input.Up ? -1 : input.Down ? 1 : 0;
+            if (dx == 0 && dy == 0)
+                return false;
+
+            PlanetGridSquare next = P.GetTileByCoordinates(Tile.X + dx, Tile.Y + dy);
+            if (next != null)
+                Tile = next;
+            return true;
+        }
+
+        public bool HandleInput(InputState input)
+        {
+            if (CloseButton.HandleInput(input))
+                return true;
+            if (!IsOpen || !input.LeftMouseClick)
+                return false;
+
+            PlanetGridSquare tile = MiniTileAt(input.CursorPosition);
+            if (tile != null)
+                Tile = tile;
+            return true;
+        }
+
+        public void Draw(SpriteBatch batch, DrawTimes elapsed, float pulsePhase)
+        {
+            PlanetGridSquare tile = Tile;
+            if (tile == null)
+                return;
+
+            SubTexture picture = ResourceManager.Texture(PlanetPictures + P.PlanetTileId);
+            Rectangle clip = new Rectangle((int)Rect.X, (int)Rect.Y, (int)MathF.Ceiling(Rect.W), (int)MathF.Ceiling(Rect.H));
+            batch.SafeEnd();
+            RenderStates.EnableScissorTest(batch.GraphicsDevice, clip);
+            batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled);
+            batch.FillRectangle(Rect, Backdrop);
+            DrawGround(batch, picture, tile);
+            DrawBuilding(batch, tile);
+            batch.SafeEnd();
+            RenderStates.DisableScissorTest(batch.GraphicsDevice);
+            batch.SafeBegin();
+
+            Empire holder = tile.Holder ?? P.Owner;
+            batch.DrawRectangle(Field, holder?.EmpireColor ?? Color.Gray, OutlineWidth);
+            batch.DrawRectangle(Rect, Border);
+            DrawMiniGrid(batch, picture, tile, pulsePhase);
+            CloseButton.Draw(batch, elapsed);
+        }
+
+        void DrawGround(SpriteBatch batch, SubTexture picture, PlanetGridSquare tile)
+        {
+            RectF area = PictureArea(tile, picture.Width, picture.Height);
+            int x0 = Math.Max((int)MathF.Floor(area.X), 0);
+            int y0 = Math.Max((int)MathF.Floor(area.Y), 0);
+            int x1 = Math.Min((int)MathF.Ceiling(area.Right), picture.Width);
+            int y1 = Math.Min((int)MathF.Ceiling(area.Bottom), picture.Height);
+            if (x1 > x0 && y1 > y0)
+            {
+                float zoom = Rect.W / area.W;
+                Rectangle sub = picture.Rect;
+                var source = new XnaRect(sub.X + x0, sub.Y + y0, x1 - x0, y1 - y0);
+                var at = new XnaVector2(Rect.X + (x0 - area.X) * zoom, Rect.Y + (y0 - area.Y) * zoom);
+                batch.Draw(picture.Texture, at, source, Color.White, 0f, XnaVector2.Zero, zoom, SpriteEffects.None, 0f);
+            }
+
+            Color shade = Color.Black.Alpha(SurroundingsShade);
+            batch.FillRectangle(new RectF(Rect.X, Rect.Y, Rect.W, Field.Y - Rect.Y), shade);
+            batch.FillRectangle(new RectF(Rect.X, Field.Bottom, Rect.W, Rect.Bottom - Field.Bottom), shade);
+            batch.FillRectangle(new RectF(Rect.X, Field.Y, Field.X - Rect.X, Field.H), shade);
+            batch.FillRectangle(new RectF(Field.Right, Field.Y, Rect.Right - Field.Right, Field.H), shade);
+        }
+
+        void DrawBuilding(SpriteBatch batch, PlanetGridSquare tile)
+        {
+            Building building = tile.Building;
+            if (building == null || !building.IsAttackable)
+                return;
+
+            Vector2 center = FieldToScreen(TileFight.MiddleX, TileFight.MiddleY);
+            float size = BuildingSize * Scale;
+            string larger = ResourceManager.GetBuildingTemplate(building.BID).ZoomedPicture;
+            SubTexture picture = larger.NotEmpty() ? ResourceManager.TextureOrNull(larger) : null;
+            float pad = size * PadSize;
+            float shadow = (picture != null ? size : pad) * 1.3f;
+            batch.Draw(ResourceManager.Texture(ShadowDisc),
+                       new RectF(center.X - shadow / 2f + size * 0.1f, center.Y - shadow / 2f + size * 0.1f, shadow, shadow),
+                       Color.Black.Alpha(0.55f));
+
+            if (picture != null)
+            {
+                float height = size * picture.Height / picture.Width;
+                batch.Draw(picture, new RectF(center.X - size / 2f, center.Y - height / 2f, size, height), Color.White);
+                return;
+            }
+
+            SubTexture disc = ResourceManager.Texture(PadDisc);
+            float rim = pad + 2f * PadRim;
+            batch.Draw(disc, new RectF(center.X - rim / 2f, center.Y - rim / 2f, rim, rim), P.Owner?.EmpireColor ?? Color.Gray);
+            batch.Draw(disc, new RectF(center.X - pad / 2f, center.Y - pad / 2f, pad, pad), PadColor);
+            batch.Draw(building.IconTex64, new RectF(center.X - size / 2f, center.Y - size * (0.5f + IconLift), size, size), Color.White);
+        }
+
+        void DrawMiniGrid(SpriteBatch batch, SubTexture picture, PlanetGridSquare open, float pulsePhase)
+        {
+            batch.FillRectangle(MiniGrid.Bevel(2), Color.Black);
+            batch.Draw(picture, MiniGrid, Color.White);
+            bool battle = P.Troops.GroundBattle;
+            for (int i = 0; i < P.TilesList.Count; ++i)
+            {
+                PlanetGridSquare tile = P.TilesList[i];
+                RectF cell = MiniCell(tile.X, tile.Y);
+                if (battle)
+                {
+                    Color fill = CombatScreen.TileTint(P, tile, pulsePhase, out Color frame);
+                    if (fill.A > 0)
+                        batch.FillRectangle(cell, fill);
+                    if (frame.A > 0)
+                        batch.DrawRectangle(cell.Bevel(-1), frame, OutlineWidth);
+                }
+                batch.DrawRectangle(cell, MiniLine);
+            }
+            batch.DrawRectangle(MiniCell(open.X, open.Y).Bevel(1), Color.White, OutlineWidth);
+            batch.DrawRectangle(MiniGrid.Bevel(2), Border);
+        }
+    }
+}
