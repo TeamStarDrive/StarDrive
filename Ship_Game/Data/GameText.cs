@@ -6486,6 +6486,14 @@ namespace Ship_Game
         GroundWeaponVulfarRifle = 7338,
         /// <summary>Wyvern Talons</summary>
         GroundWeaponWyvernTalons = 7339,
+        /// <summary>Ground weapon: {0} damage per shot, fires every {1} s, range {2}.</summary>
+        GroundWeaponStats = 7340,
+        /// <summary>Aims at troops first.</summary>
+        GroundWeaponAimsAtTroopsFirst = 7341,
+        /// <summary>Aims at combat buildings first.</summary>
+        GroundWeaponAimsAtBuildingsFirst = 7342,
+        /// <summary>Aims at troops and combat buildings alike.</summary>
+        GroundWeaponAimsAtEither = 7343,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

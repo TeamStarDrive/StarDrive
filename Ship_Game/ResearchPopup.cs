@@ -117,6 +117,7 @@ public sealed class ResearchPopup : PopupWindow
                         comment = $" ({Unlock.ModW}x{Unlock.ModH})";
                         break;
                     case UnlockType.Troop:
+                    case UnlockType.GroundWeapon:
                         iconRect = new(X + 16, CenterY - 32, 64, 64);
                         break;
                     case UnlockType.Building:

@@ -303,4 +303,63 @@ public class GroundWeaponTests : StarDriveTest
         AssertEqual(0f, loadedPlain.UnitArmor, "no armor comes back as none");
         AssertEqual(0f, loadedPlain.UnitSpeed, "a speed of 0 is saved, though the default is 10");
     }
+
+    static Troop SoldierUnlockedBy(Technology tech, string race)
+    {
+        foreach (Technology.UnlockedTroop unlocked in tech.TroopsUnlocked)
+            if (unlocked.Type == race && ResourceManager.GetTroopTemplate(unlocked.Name, out Troop troop))
+                return troop;
+        return null;
+    }
+
+    [TestMethod]
+    public void ATechShowsTheGroundWeaponsItUnlocksUnderTheSoldierOfTheirRace()
+    {
+        Technology colonization = ResourceManager.Tech("Colonization");
+        string race = Player.data.Traits.ShipType;
+        Troop playersSoldier = SoldierUnlockedBy(colonization, race);
+        Assert.IsNotNull(playersSoldier, $"setup: the first tech gives the {race} their soldier");
+
+        Array<UnlockItem> unlocks = UnlockItem.CreateUnlocksList(colonization, Player);
+        UnlockItem[] weapons = unlocks.Filter(u => u.Type == UnlockType.GroundWeapon);
+        int forThePlayer = colonization.GroundWeaponsUnlocked.Count(w => Technology.IsTypeUnlockableBy(w.Type, Player));
+        Assert.IsTrue(forThePlayer >= 2 && forThePlayer < colonization.GroundWeaponsUnlocked.Count,
+                      "setup: the tech unlocks a rifle for each race and a weapon for every race");
+        AssertEqual(forThePlayer, weapons.Length, "every ground weapon the player's race gets is shown, and no other race's");
+        foreach (UnlockItem item in weapons)
+        {
+            Assert.AreSame(playersSoldier, item.soldier, $"{item.Title} shows the soldier of the player's race");
+            Assert.AreEqual(WeaponTemplate.GroundDisplayName(item.groundWeapon), item.Title, "under the weapon's own name");
+        }
+        AssertEqual(unlocks.Count, colonization.NumStuffUnlocked(Player), "the research screen's + counts them too");
+
+        Troop swordsbear = SoldierUnlockedBy(colonization, "Kulrathi");
+        Assert.IsNotNull(swordsbear, "setup: the Kulrathi have their own soldier");
+        Assert.AreSame(swordsbear, UnlockItem.SoldierOf("Kulrathi", Player), "a weapon only the Kulrathi get shows their soldier");
+        Assert.AreSame(playersSoldier, UnlockItem.SoldierOf("ALL", Player), "a weapon every race gets shows the player's soldier");
+    }
+
+    [TestMethod]
+    public void EveryTechsUnlockCountMatchesTheUnlocksTheResearchScreenShows()
+    {
+        foreach (Technology tech in ResourceManager.TechsList)
+            AssertEqual(UnlockItem.CreateUnlocksList(tech, Player).Count, tech.NumStuffUnlocked(Player), tech.UID);
+    }
+
+    [TestMethod]
+    public void AGroundWeaponsStatsGiveItsDamageFireRateRangeAndWhatItAimsAtFirst()
+    {
+        WeaponTemplate rifle = AddWeapon(Rifle, damage: 1.85f, hitChance: 70f, fireDelay: 0.92f, target: GroundTarget.Units);
+        rifle.BaseRange = 30f;
+        Assert.AreEqual("Ground weapon: 1.85 damage per shot, fires every 0.92 s, range 30. Aims at troops first.",
+                        UnlockItem.GroundWeaponStats(rifle));
+
+        WeaponTemplate cannon = AddWeapon(Cannon, damage: 12f, hitChance: 60f, fireDelay: 5f, target: GroundTarget.Buildings);
+        cannon.BaseRange = 45f;
+        Assert.AreEqual("Ground weapon: 12 damage per shot, fires every 5 s, range 45. Aims at combat buildings first.",
+                        UnlockItem.GroundWeaponStats(cannon));
+
+        rifle.GroundTarget = GroundTarget.Any;
+        StringAssert.EndsWith(UnlockItem.GroundWeaponStats(rifle), "Aims at troops and combat buildings alike.");
+    }
 }

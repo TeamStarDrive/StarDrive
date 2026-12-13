@@ -283,7 +283,11 @@ namespace Ship_Game
             int troops    = TroopsUnlocked.Count(item => IsTypeUnlockableBy(item.Type, forEmpire));
             int modules   = ModulesUnlocked.Count(item => IsTypeUnlockableBy(item.Type, forEmpire));
             int bonus     = BonusUnlocked.Count(item => IsTypeUnlockableBy(item.Type, forEmpire));
-            return hulls + buildings + troops + modules + bonus;
+            int groundWeapons = 0;
+            for (int i = 0; i < GroundWeaponsUnlocked.Count; ++i)
+                if (IsTypeUnlockableBy(GroundWeaponsUnlocked[i].Type, forEmpire))
+                    ++groundWeapons;
+            return hulls + buildings + troops + modules + bonus + groundWeapons;
         }
 
         /// @return TRUE if empire can unlock this Technology.Unlock type
