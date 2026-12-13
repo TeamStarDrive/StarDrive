@@ -592,10 +592,11 @@ Everything below runs on the sim thread; ship updates and ship AI fan out over `
 
 **Updates** (`GameScreens/MainMenu/`):
 
-- `AutoUpdateChecker` reads `api.github.com/repos/<owner>/<repo>/releases` (built from `DownloadSite` in
-  `Globals.yaml`). It picks the highest non-pre-release release (`TrySelectMaxVersionRelease`). The same
-  major.minor is offered as an in-game patch (`AutoPatcher`); a higher one shows
-  `MajorUpgradeAvailablePopup` with the page in `game/upgrade-url.txt`. A mod's `DownloadSite` is checked
+- `AutoUpdateChecker` reads the newest 100 releases from `api.github.com/repos/<owner>/<repo>/releases`
+  (built from `DownloadSite` in `Globals.yaml`). The highest non-pre-release release on the game's own major.minor line,
+  tagged with the game's codename or none, is offered as an in-game patch (`AutoPatcher`), so a line keeps
+  getting its patches after a newer one ships. When the highest release overall is on a newer line, it also
+  shows `MajorUpgradeAvailablePopup` with the page in `game/upgrade-url.txt`. A mod's `DownloadSite` is checked
   the same way, filtered to the game's major.minor line (Bitbucket download pages are also supported).
   Builds whose version does not parse fall back to `/releases/latest`.
 - `AutoPatcher` downloads into `%APPDATA%\StarDrive\Patches\`, unzips, deletes stale files and copies the
@@ -717,7 +718,7 @@ Versions are as read from the project files on 2026-11-18.
 | Flow | Trigger | What happens |
 |---|---|---|
 | Patch | Push to `main`, or manual (`.github/workflows/patch-build.yml`) | Release\|x64 build, vstest run, `MakeInstaller.py --patch` (ZIP + NSIS), `save-version-N.txt`, draft GitHub release `jupiter-patch-1.60.NNNNN`, Discord notice |
-| Publish | Publishing the draft (`notify-release.yml`) | Discord announcement unless marked pre-release. Published non-pre-release patches reach players through `AutoUpdateChecker` |
+| Publish | Publishing the draft (`notify-release.yml`) | Discord announcement unless marked pre-release. Published non-pre-release patches reach the players on their line through `AutoUpdateChecker` |
 | Major | Local `Deploy` build | `MakeInstaller.py --major --type=nsis`; uploaded by hand |
 
 The NSIS scripts (`Deploy/BlackBox-Jupiter.nsi`, `Deploy/BlackBox-Jupiter-Patch.nsi`, both including

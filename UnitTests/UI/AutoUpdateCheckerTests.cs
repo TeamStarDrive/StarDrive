@@ -192,6 +192,48 @@ namespace UnitTests.UI
             Assert.AreEqual(new Version(1, 60, 14), best);
         }
 
+        static string TagOf(JsonElement? release) => release?.GetProperty("tag_name").GetString();
+
+        const string JupiterAndSaturnReleases = """
+            [
+                { "tag_name": "saturn-patch-1.70.00003", "prerelease": false },
+                { "tag_name": "saturn-release-1.70", "prerelease": false },
+                { "tag_name": "saturn-patch-1.60.00200", "prerelease": false },
+                { "tag_name": "jupiter-patch-1.60.00105", "prerelease": false },
+                { "tag_name": "jupiter-patch-1.60.00104", "prerelease": false },
+                { "tag_name": "mars-patch-1.51.15120", "prerelease": false }
+            ]
+            """;
+
+        [TestMethod]
+        [DataRow("1.60.00104 jupiter-1.60", "jupiter-patch-1.60.00105", "saturn-patch-1.70.00003")]
+        [DataRow("1.60.00000 jupiter-1.60", "jupiter-patch-1.60.00105", "saturn-patch-1.70.00003")]
+        [DataRow("1.70.00002 saturn-1.70", "saturn-patch-1.70.00003", null)]
+        [DataRow("1.60.00104", "saturn-patch-1.60.00200", "saturn-patch-1.70.00003")]
+        [DataRow("", null, null)]
+        public void EachLineIsPatchedFromItsOwnReleases(string installVersion, string patch, string newerLine)
+        {
+            using JsonDocument doc = JsonDocument.Parse(JupiterAndSaturnReleases);
+            AutoUpdateChecker.VanillaReleases found = AutoUpdateChecker.SelectVanillaReleases(doc.RootElement, installVersion);
+            Assert.AreEqual(patch, TagOf(found.Patch), "the patch: the newest release on the install's line, of its own codename");
+            Assert.AreEqual(newerLine, TagOf(found.NewerLine), "the upgrade popup: the newest release, when it is on a newer line");
+        }
+
+        [TestMethod]
+        public void ANewerLineStillInPreReleaseBringsNoPopup()
+        {
+            string json = """
+            [
+                { "tag_name": "saturn-release-1.70", "prerelease": true },
+                { "tag_name": "jupiter-patch-1.60.00105", "prerelease": false }
+            ]
+            """;
+            using JsonDocument doc = JsonDocument.Parse(json);
+            AutoUpdateChecker.VanillaReleases found = AutoUpdateChecker.SelectVanillaReleases(doc.RootElement, "1.60.00104 jupiter-1.60");
+            Assert.AreEqual("jupiter-patch-1.60.00105", TagOf(found.Patch));
+            Assert.IsNull(found.NewerLine);
+        }
+
         [TestMethod]
         public void IsModLatestNewer_SameLine_PicksByPatch()
         {

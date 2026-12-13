@@ -17,14 +17,14 @@ namespace Ship_Game.GameScreens.MainMenu;
 // Lifecycle:
 //   1. AutoUpdateChecker discovers a newer release and pushes AutoPatcher
 //      onto the screen stack. Vanilla scans /releases (the array) via
-//      TrySelectMaxVersionRelease and picks the highest-version
-//      NON-pre-release tag; same major.minor as current install routes to
-//      this in-line patch flow, a higher major.minor routes to the
-//      MajorUpgradeAvailablePopup instead (cross-major bumps can't be
-//      applied as a file-drop). Pre-releases are deliberately skipped here
-//      so maintainers can stage patches on GitHub without auto-pushing
-//      them to every user — flip the pre-release flag off to roll out.
-//      Mods take a separate path: /releases/latest, no version-line filter.
+//      SelectVanillaReleases: the highest-version NON-pre-release tag on the
+//      current install's major.minor line, with no other codename, routes to
+//      this in-line patch flow. A highest release overall on a newer line
+//      also brings up the MajorUpgradeAvailablePopup (cross-major bumps
+//      can't be applied as a file-drop). Pre-releases are deliberately
+//      skipped here so maintainers can stage patches on GitHub without
+//      auto-pushing them to every user — flip the pre-release flag off to
+//      roll out. Mods take the highest release on the same major.minor line.
 //   2. Download phase: pulls the patch zip(s) from Info.ZipUrls into
 //      %APPDATA%\StarDrive\Patches\<version>\ (mods: Patches\<mod folder> <version>\). Chunked patches are concatenated
 //      in name order before unzip — see Deploy/MakeInstaller.py for the
