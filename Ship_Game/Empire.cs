@@ -2496,14 +2496,14 @@ namespace Ship_Game
 
         void AbsorbAllEnvPreferences(Empire target)
         {
-            data.Traits.EnvTerran  = GetBonus(target.data.Traits.EnvTerran,  data.Traits.EnvTerran);
-            data.Traits.EnvOceanic = GetBonus(target.data.Traits.EnvOceanic, data.Traits.EnvOceanic);
-            data.Traits.EnvSteppe  = GetBonus(target.data.Traits.EnvSteppe,  data.Traits.EnvSteppe);
-            data.Traits.EnvTundra  = GetBonus(target.data.Traits.EnvTundra,  data.Traits.EnvTundra);
-            data.Traits.EnvSwamp   = GetBonus(target.data.Traits.EnvSwamp,   data.Traits.EnvSwamp);    
-            data.Traits.EnvDesert  = GetBonus(target.data.Traits.EnvDesert,  data.Traits.EnvDesert);
-            data.Traits.EnvIce     = GetBonus(target.data.Traits.EnvIce,     data.Traits.EnvIce);
-            data.Traits.EnvBarren  = GetBonus(target.data.Traits.EnvBarren,  data.Traits.EnvBarren);
+            data.Traits.EnvTerran   = GetBonus(target.data.Traits.EnvTerran,   data.Traits.EnvTerran);
+            data.Traits.EnvOceanic  = GetBonus(target.data.Traits.EnvOceanic,  data.Traits.EnvOceanic);
+            data.Traits.EnvSteppe   = GetBonus(target.data.Traits.EnvSteppe,   data.Traits.EnvSteppe);
+            data.Traits.EnvTundra   = GetBonus(target.data.Traits.EnvTundra,   data.Traits.EnvTundra);
+            data.Traits.EnvSwamp    = GetBonus(target.data.Traits.EnvSwamp,    data.Traits.EnvSwamp);    
+            data.Traits.EnvDesert   = GetBonus(target.data.Traits.EnvDesert,   data.Traits.EnvDesert);
+            data.Traits.EnvIce      = GetBonus(target.data.Traits.EnvIce,      data.Traits.EnvIce);
+            data.Traits.EnvBarren   = GetBonus(target.data.Traits.EnvBarren,   data.Traits.EnvBarren);
             data.Traits.EnvVolcanic = GetBonus(target.data.Traits.EnvVolcanic, data.Traits.EnvVolcanic);
 
             float GetBonus(float theirBonus, float ourBonus)
