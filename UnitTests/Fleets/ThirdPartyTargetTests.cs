@@ -384,6 +384,14 @@ public class ThirdPartyTargetTests : StarDriveTest
             fleet.AddShip(LoadedTroopShip(Rally - new Vector2(1000f * (i + 1), 0f)));
     }
 
+    static void WearDownTo(Troop troop, float strength)
+    {
+        float share = strength / troop.Strength;
+        Assert.IsTrue(share > 0f && share <= 1f, $"setup: {troop.Name} wears down from {troop.Strength} to {strength}");
+        foreach (TroopUnit unit in troop.Units)
+            unit.HP *= share * share;
+    }
+
     static float TroopStrengthOf(Fleet fleet)
     {
         float strength = 0f;
@@ -517,7 +525,7 @@ public class ThirdPartyTargetTests : StarDriveTest
         if (rest > 0f)
         {
             Ship topUp = LoadedTroopShip(Rally + new Vector2(1000f, 0f));
-            topUp.GetOurTroops()[0].DamageUnits(perShip - rest);
+            WearDownTo(topUp.GetOurTroops()[0], rest);
             fleet.AddShip(topUp);
         }
         int lacking = need - (int)TroopStrengthOf(fleet);
@@ -527,7 +535,7 @@ public class ThirdPartyTargetTests : StarDriveTest
         Ship weakened = SpawnShip(Enemy.data.DefaultTroopShip, Enemy, next.Position + new Vector2(5000f, 0f));
         Troop hurt = ResourceManager.CreateTroop("Wyvern", Enemy);
         hurt.LandOnShip(weakened);
-        hurt.DamageUnits(hurt.Strength - (lacking - 1)); // a troop worn down in battle, one short of what the fleet lacks
+        WearDownTo(hurt, lacking - 1); // a troop worn down in battle, one short of what the fleet lacks
         var pool = new Array<Ship>();
         pool.Add(weakened);
         pool.Add(full);

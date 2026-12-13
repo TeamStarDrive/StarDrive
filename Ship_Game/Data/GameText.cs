@@ -610,7 +610,6 @@ namespace Ship_Game
         Troops = 336,
         /// <summary>Construction Queue</summary>
         ConstructionQueue = 337,
-        /// <summary>Troop Class</summary>
         /// <summary>Strength</summary>
         Strength = 339,
         /// <summary>Specials</summary>
@@ -1017,7 +1016,6 @@ namespace Ship_Game
         BB_Tech_GuidedMissiles_Desc = 582,
         /// <summary>Heavy Infantry</summary>
         HeavyInfantry = 583,
-        /// <summary>Heavy weapons squads are better equipped and are more effective</summary>
         /// <summary>Corvette Hull</summary>
         BB_Tech_HeavyFighterHull_Name = 585,
         /// <summary>This hull represents our first effort at a combat ready</summary>
@@ -2566,8 +2564,6 @@ namespace Ship_Game
         LandingTroopsOn = 1963,
         /// <summary>(blockade)</summary>
         Blockade = 1964,
-        /// <summary>Range</summary>
-        Range2 = 1966,
         /// <summary>due to buildings which have negative environmental effects. You may</summary>
         DueToBuildingsWhichHave = 1967,
         /// <summary>Maximum Fertility that the Terraformer can reach:</summary>
@@ -6420,7 +6416,7 @@ namespace Ship_Game
         TroopArmor = 7303,
         /// <summary>Units</summary>
         TroopUnits = 7304,
-        /// <summary>Indicates the HP of this squad's living units, or of this building. A squad's units die one at a time, and dead units come back as the squad heals.</summary>
+        /// <summary>Indicates this squad's strength, worked out from its living units' HP and armor and the damage per second of their weapons. Wounds and lost units lower it, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength.</summary>
         TroopStrengthTip = 7305,
         /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
         TroopDamagePerSecondTip = 7306,

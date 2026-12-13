@@ -133,9 +133,9 @@ namespace Ship_Game
                 if (!unit.Alive || !Surface.Random.RollDice(troopHitChance))
                     continue;
 
-                float dealt = damagePerUnit - troop.ArmorOf(unit);
+                float dealt = damagePerUnit * Troop.HPPerStrength - troop.ArmorOf(unit);
                 if (dealt > 0f)
-                    troop.DamageUnit(unit, dealt * Troop.HPPerStrength);
+                    troop.DamageUnit(unit, dealt);
             }
         }
 

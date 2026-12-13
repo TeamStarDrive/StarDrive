@@ -385,16 +385,21 @@ public class TileFightTests : StarDriveTest
 
         PlanetGridSquare tankTile = EmptyTile(skip: 1);
         Troop tanks = Place("Spider Tank", Enemy, tankTile);
+        float armor = tanks.UnitArmor;
+        AssertEqual(0.001f, 0.75f, armor, "setup: the Spider Tank's armor");
         drop = new OrbitalDrop { TargetTile = tankTile, Surface = Homeworld };
-        for (int i = 0; i < 20; ++i)
-            drop.DamageTroops(2, Player);
-        AssertEqual(0.001f, tanks.MaxHP, tanks.HP, "2 over 3 units is less than the 0.75 armor");
-
+        tanks.UnitArmor = 10f;
         for (int i = 0; i < 20; ++i)
             drop.DamageTroops(3, Player);
-        Assert.IsTrue(tanks.HP < tanks.MaxHP, "setup: some tanks were hit");
-        Assert.IsTrue(tanks.Units.All(u => !u.Alive || LostInSteps(tanks, u, 2.5f)),
-                      "3 over 3 units less 0.75 armor is a quarter point, 2.5 HP, a hit");
+        AssertEqual(0.001f, tanks.MaxHP, tanks.HP, "3 over 3 units is 10 HP, no more than an armor of 10");
+
+        tanks.UnitArmor = armor;
+        for (int i = 0; i < 40 && tanks.Units.All(u => u.HP >= tanks.UnitMaxHP); ++i)
+            drop.DamageTroops(3, Player);
+        Assert.IsTrue(tanks.Units.Any(u => u.HP < tanks.UnitMaxHP), "setup: a bomb hit some tanks");
+        Assert.IsTrue(tanks.Units.All(u => (tanks.UnitMaxHP - u.HP).AlmostEqual(0f, 0.001f)
+                                        || (tanks.UnitMaxHP - u.HP).AlmostEqual(9.25f, 0.001f)),
+                      "a hit tank loses 3 over 3 units, 10 HP, less its 0.75 armor, as from a shot");
 
         for (int i = 0; i < 60 && tankTile.TroopsHere.ContainsRef(tanks); ++i)
             drop.DamageTroops(1000, Player);
