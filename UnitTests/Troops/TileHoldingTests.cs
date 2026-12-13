@@ -5,8 +5,10 @@ using SDGraphics;
 using SDUtils;
 using Ship_Game;
 using Ship_Game.GameScreens.LoadGame;
+using Ship_Game.Data.Texture;
 using Vector2 = SDGraphics.Vector2;
 using Vector3 = SDGraphics.Vector3;
+using Color = Microsoft.Xna.Framework.Color;
 
 namespace UnitTests.Troops;
 
@@ -658,9 +660,9 @@ public class TileHoldingTests : StarDriveTest
 
         Troop invader = Place(Player, Tile(0, 0));
         Assert.IsTrue(Target.Troops.GroundBattle, "an empire at war with the owner on the ground starts one");
-        Assert.AreEqual(Enemy.EmpireColor.Alpha(CombatScreen.TileTintAlpha), CombatScreen.TileTint(Target, owners),
+        Assert.AreEqual(Enemy.EmpireColor.Alpha(CombatScreen.TileTintAlpha), CombatScreen.TileTint(Target, owners, 0f, out _),
                         "the owner's tiles in the owner's color");
-        Assert.AreEqual(Player.EmpireColor.Alpha(CombatScreen.TileTintAlpha), CombatScreen.TileTint(Target, Tile(0, 0)),
+        Assert.AreEqual(Player.EmpireColor.Alpha(CombatScreen.TileTintAlpha), CombatScreen.TileTint(Target, Tile(0, 0), 0f, out _),
                         "a taken tile in the taker's");
 
         Assert.IsTrue(Target.Troops.TryRemoveTroop(Tile(0, 0), invader), "setup: the invader leaves");
@@ -674,19 +676,119 @@ public class TileHoldingTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheTileTintFollowsTheLinesOfTheGridPicture()
+    public void AFightKeepsTheOwnersColorAsAFrameWhileTheInvadersColorPulsesInside()
     {
-        var grid = new Rectangle(0, 0, 1278, 437);
-        (float y, float firstLine, float middleLine, float lastLine)[] measured =
+        PlanetGridSquare ownersFight = Tile(3, 2);
+        Place(Enemy, ownersFight);
+        Place(Player, ownersFight);
+        Assert.IsTrue(TileFight.HasFight(ownersFight, Target), "setup: they fight on the owner's tile");
+
+        PlanetGridSquare takenFight = Tile(5, 2);
+        Place(Player, takenFight);
+        Place(Enemy, takenFight);
+        Assert.IsTrue(TileFight.HasFight(takenFight, Target) && takenFight.Holder == Player,
+                      "setup: the owner fights to win back a tile the invader took");
+
+        PlanetGridSquare taken = Tile(0, 0);
+        Place(Player, taken);
+        float period = CombatScreen.FightTintPeriod;
+
+        foreach (PlanetGridSquare fight in new[] { ownersFight, takenFight })
         {
-            (1f, 249.5f, 583.5f, 1028f), (211f, 129.5f, 566f, 1147.5f), (434f, 2f, 547.5f, 1274.5f)
-        };
-        foreach ((float y, float firstLine, float middleLine, float lastLine) in measured)
-        {
-            CombatScreen.GridSpanAt(grid, y, out float left, out float columnWidth);
-            AssertEqual(1.5f, firstLine, left, $"the left line at {y}");
-            AssertEqual(1.5f, middleLine, left + 3 * columnWidth, $"the middle line at {y}");
-            AssertEqual(1.5f, lastLine, left + 7 * columnWidth, $"the right line at {y}");
+            AssertTint(Player, CombatScreen.FightTintLowAlpha, CombatScreen.TileTint(Target, fight, 0f, out Color frame),
+                       "inside, the invader's color at the start of a beat");
+            AssertTint(Enemy, CombatScreen.FightFrameAlpha, frame, "framed in the owner's color");
+            AssertTint(Player, CombatScreen.FightTintHighAlpha, CombatScreen.TileTint(Target, fight, period / 2f, out frame),
+                       "brightest half a beat later");
+            AssertTint(Enemy, CombatScreen.FightFrameAlpha, frame, "the frame does not pulse");
+            AssertTint(Player, CombatScreen.FightTintHighAlpha, CombatScreen.TileTint(Target, fight, 2.5f * period, out _),
+                       "and again every beat");
         }
+
+        AssertTint(Player, CombatScreen.TileTintAlpha, CombatScreen.TileTint(Target, taken, period / 2f, out Color calm),
+                   "a taken tile with no fight stays even in the taker's color");
+        AssertEqual(0, calm.A, "and has no frame");
+        AssertTint(Enemy, CombatScreen.TileTintAlpha, CombatScreen.TileTint(Target, Tile(6, 4), period / 2f, out calm),
+                   "an owner's tile with no fight stays even");
+        AssertEqual(0, calm.A, "and has no frame either");
+    }
+
+    [TestMethod]
+    public void TheInsideOfAFightTakesTheColorOfTheInvaderAttackingTheTileNotOfItsHolder()
+    {
+        SetWar(ThirdMajor, Enemy, true);
+        PlanetGridSquare passedOver = Tile(1, 4);
+        passedOver.Holder = Player;
+        Place(ThirdMajor, passedOver);
+        Place(Enemy, passedOver);
+        Assert.IsTrue(TileFight.HasFight(passedOver, Target) && passedOver.Holder == Player,
+                      "setup: the owner fights a third empire on a tile the player took, the third at peace with the player");
+        AssertTint(ThirdMajor, CombatScreen.FightTintLowAlpha, CombatScreen.TileTint(Target, passedOver, 0f, out Color frame),
+                   "inside, the invader on the tile");
+        AssertTint(Enemy, CombatScreen.FightFrameAlpha, frame, "framed in the owner's color");
+
+        SetWar(ThirdMajor, Player, true);
+        PlanetGridSquare contested = Tile(5, 4);
+        Place(ThirdMajor, contested);
+        Place(Player, contested);
+        Assert.IsTrue(TileFight.HasFight(contested, Target) && contested.Holder == ThirdMajor,
+                      "setup: the player attacks a tile the third empire took");
+        AssertTint(Player, CombatScreen.FightTintLowAlpha, CombatScreen.TileTint(Target, contested, 0f, out frame),
+                   "inside, the invader attacking it rather than the one holding it");
+        AssertTint(Enemy, CombatScreen.FightFrameAlpha, frame, "still framed in the owner's color");
+    }
+
+    static void AssertTint(Empire empire, float alpha, Color tint, string what)
+    {
+        AssertEqual(1.5f, alpha * 255f, tint.A, $"{what}: its strength");
+        AssertEqual(1.5f, empire.EmpireColor.R * alpha, tint.R, $"{what}: red");
+        AssertEqual(1.5f, empire.EmpireColor.G * alpha, tint.G, $"{what}: green");
+        AssertEqual(1.5f, empire.EmpireColor.B * alpha, tint.B, $"{what}: blue");
+    }
+
+    [TestMethod]
+    public void TheTileColorsFillTheCellsOfTheGridPictureAndLeaveItsLinesUntinted()
+    {
+        string file = ResourceManager.GetModOrVanillaFile(CombatScreen.GridPicture).FullName;
+        Color[] pixels = ImageUtils.LoadPngPixels(file, out int width, out int height);
+        GridCells cells = GridCells.Find(pixels, width, height, CombatScreen.GridLineAlpha);
+        Assert.IsNotNull(cells, "the picture's 7 x 5 cells are found");
+
+        int[] rowLines = { 0, 58, 126, 208, 309, 437 };
+        for (int row = 0; row < GridCells.Rows; ++row)
+        {
+            AssertEqual(4f, rowLines[row], cells.Top(row), $"row {row} starts just under the line the screen puts above it");
+            AssertEqual(4f, rowLines[row + 1], cells.Bottom(row), $"row {row} ends just over the line below it");
+        }
+
+        int lastRow = -1;
+        for (int y = 0; y < height; ++y)
+        {
+            int row = cells.RowAt(y);
+            if (row < 0)
+            {
+                Assert.IsTrue(lastRow < 0 || y >= cells.Bottom(lastRow), $"{y} lies on a line between rows");
+                continue;
+            }
+            Assert.IsTrue(row == lastRow || row == lastRow + 1, $"rows run from the far edge to the near one, {row} at {y}");
+            Assert.IsTrue(y >= cells.Top(row) && y < cells.Bottom(row), $"{y} lies inside row {row}");
+            lastRow = row;
+
+            int previousEnd = 0;
+            for (int col = 0; col < GridCells.Columns; ++col)
+            {
+                cells.Span(y, col, out int start, out int end);
+                Assert.IsTrue(start > previousEnd && end - start > 100, $"cell {col},{row} at {y} is the next tile to the right");
+                Assert.IsTrue(pixels[start - 1 + y * width].A >= 32 && pixels[end + y * width].A >= 32,
+                              $"cell {col},{row} at {y} reaches the lines on both sides");
+                for (int x = start; x < end; ++x)
+                    if (pixels[x + y * width].A >= 32)
+                        Assert.Fail($"cell {col},{row} at {y} would tint a line at {x}");
+                previousEnd = end;
+            }
+        }
+        AssertEqual(GridCells.Rows - 1, lastRow, "every row is found");
+
+        Assert.IsNull(GridCells.Find(new Color[100 * 10], 100, 10, CombatScreen.GridLineAlpha), "a picture with no grid has no cells");
     }
 }

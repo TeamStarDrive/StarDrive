@@ -8,6 +8,7 @@ using SDGraphics;
 using SDUtils;
 using Ship_Game.SpriteSystem;
 using Ship_Game.Data;
+using Ship_Game.Data.Texture;
 using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
 using Ship_Game.Universe;
@@ -41,8 +42,8 @@ namespace Ship_Game
 
         readonly Array<PlanetGridSquare> ReversedList = new();
         readonly Array<SmallExplosion> Explosions = new();
-        readonly Map<PlanetGridSquare, float> ShotSoundsAt = new();
-        float ShotSoundClock;
+        readonly Map<PlanetGridSquare, double> ShotSoundsAt = new();
+        double Clock;
         public const float ShotSoundInterval = 0.25f;
 
         readonly float[] DistancesByRow = { 437f, 379f, 311f, 229f, 128f, 0f };
@@ -142,6 +143,7 @@ namespace Ship_Game
 
             foreach (PlanetGridSquare pgs in p.TilesList)
                 ReversedList.Add(pgs);
+            LoadGridCells();
 
         }
 
@@ -182,9 +184,9 @@ namespace Ship_Game
 
         bool ShotSoundAllowed(PlanetGridSquare tile)
         {
-            if (ShotSoundsAt.TryGetValue(tile, out float at) && ShotSoundClock - at < ShotSoundInterval)
+            if (ShotSoundsAt.TryGetValue(tile, out double at) && Clock - at < ShotSoundInterval)
                 return false;
-            ShotSoundsAt[tile] = ShotSoundClock;
+            ShotSoundsAt[tile] = Clock;
             return true;
         }
 
@@ -214,60 +216,132 @@ namespace Ship_Game
         Color OwnerColor => P.Owner?.EmpireColor ?? Color.Gray;
 
         public const float TileTintAlpha = 80f / 255f;
-        const int GridColumns = 7;
-        const int GridRows = 5;
-        const float GridFarInset = 250f;
-        const float GridNearRightInset = 2f;
+        public const float FightTintLowAlpha = 80f / 255f;
+        public const float FightTintHighAlpha = 160f / 255f;
+        public const float FightTintPeriod = 1f;
+        public const float FightFrameAlpha = 1f;
+        public const byte GridLineAlpha = 32;
+        public const string GridPicture = "Textures/Ground_UI/grid.png";
+        const int FightFrameWidth = 4;
+        static GridCells Cells;
+        static string CellsFile;
 
-        public static Color TileTint(Planet p, PlanetGridSquare tile)
+        public static float FightTintAlpha(float clock)
         {
-            Empire holder = p.Troops.HolderOf(tile);
-            return holder?.EmpireColor.Alpha(TileTintAlpha) ?? Color.Transparent;
+            float wave = 0.5f - 0.5f * MathF.Cos(clock * (2f * MathF.PI / FightTintPeriod));
+            return FightTintLowAlpha + (FightTintHighAlpha - FightTintLowAlpha) * wave;
         }
 
-        internal static void GridSpanAt(in Rectangle grid, float y, out float left, out float columnWidth)
+        public static Color TileTint(Planet p, PlanetGridSquare tile, float clock, out Color frame)
         {
-            float far = (grid.Y + grid.Height - y) / grid.Height;
-            float leftInset = GridFarInset * far;
-            float rightInset = GridFarInset * far + GridNearRightInset * (1f - far);
-            left = grid.X + leftInset;
-            columnWidth = (grid.Width - leftInset - rightInset) / GridColumns;
+            frame = Color.Transparent;
+            Empire owner = p.Owner;
+            if (owner == null)
+                return Color.Transparent;
+
+            Empire invader = InvaderInAFight(p, tile, owner);
+            if (invader != null)
+            {
+                frame = owner.EmpireColor.Alpha(FightFrameAlpha);
+                return invader.EmpireColor.Alpha(FightTintAlpha(clock));
+            }
+            return (tile.Holder ?? owner).EmpireColor.Alpha(TileTintAlpha);
+        }
+
+        static Empire InvaderInAFight(Planet p, PlanetGridSquare tile, Empire owner)
+        {
+            if (!tile.TroopsAreOnTile || !TileFight.HasFight(tile, p))
+                return null;
+
+            Empire invader = null;
+            Array<Troop> troops = tile.TroopsHere;
+            for (int i = 0; i < troops.Count; ++i)
+            {
+                Troop troop = troops[i];
+                if (troop == null || troop.IsDead || !TileFight.AtWar(troop.Loyalty, owner))
+                    continue;
+                if (troop.Loyalty != tile.Holder)
+                    return troop.Loyalty;
+                invader = troop.Loyalty;
+            }
+            return invader;
+        }
+
+        static void LoadGridCells()
+        {
+            string file = ResourceManager.GetModOrVanillaFile(GridPicture)?.FullName;
+            if (file == CellsFile)
+                return;
+
+            CellsFile = file;
+            Cells = null;
+            if (file == null)
+                return;
+            try
+            {
+                Color[] pixels = ImageUtils.LoadPngPixels(file, out int width, out int height);
+                Cells = GridCells.Find(pixels, width, height, GridLineAlpha);
+                if (Cells == null)
+                    Log.Warning($"No 7 x 5 grid found in {file}: the combat screen shows no tile colors");
+            }
+            catch (Exception e)
+            {
+                Log.Warning($"{e.Message}: the combat screen shows no tile colors");
+            }
         }
 
         void DrawTileTints(SpriteBatch batch)
         {
-            if (!P.Troops.GroundBattle)
+            if (Cells == null || !P.Troops.GroundBattle)
                 return;
 
-            Span<Color> tints = stackalloc Color[GridColumns * GridRows];
+            const int tiles = GridCells.Columns * GridCells.Rows;
+            Span<Color> fills = stackalloc Color[tiles];
+            Span<Color> frames = stackalloc Color[tiles];
+            float phase = (float)(Clock % FightTintPeriod);
             for (int i = 0; i < P.TilesList.Count; ++i)
             {
                 PlanetGridSquare tile = P.TilesList[i];
-                if (tile.X < GridColumns && tile.Y < GridRows)
-                    tints[tile.X + tile.Y * GridColumns] = TileTint(P, tile);
+                if (tile.X < GridCells.Columns && tile.Y < GridCells.Rows)
+                {
+                    int index = tile.X + tile.Y * GridCells.Columns;
+                    fills[index] = TileTint(P, tile, phase, out frames[index]);
+                }
             }
 
-            int gridBottom = GridRect.Y + GridRect.Height;
-            for (int row = 0; row < GridRows; ++row)
+            float scaleX = GridRect.Width / (float)Cells.Width;
+            for (int screenRow = 0; screenRow < GridRect.Height; ++screenRow)
             {
-                int top = gridBottom - (int)DistancesByRow[row];
-                int bottom = gridBottom - (int)DistancesByRow[row + 1];
-                for (int y = top; y < bottom; ++y)
+                int y = screenRow * Cells.Height / GridRect.Height;
+                int row = Cells.RowAt(y);
+                if (row < 0)
+                    continue;
+
+                int screenY = GridRect.Y + screenRow;
+                bool frameRow = y < Cells.Top(row) + FightFrameWidth || y >= Cells.Bottom(row) - FightFrameWidth;
+                for (int col = 0; col < GridCells.Columns; ++col)
                 {
-                    GridSpanAt(GridRect, y + 0.5f, out float left, out float width);
-                    int start = 0;
-                    for (int col = 1; col <= GridColumns; ++col)
+                    Color fill = fills[col + row * GridCells.Columns];
+                    Color frame = frames[col + row * GridCells.Columns];
+                    Cells.Span(y, col, out int start, out int end);
+                    int x0 = GridRect.X + (int)MathF.Ceiling(start * scaleX);
+                    int x1 = GridRect.X + (int)(end * scaleX);
+                    if (x1 <= x0)
+                        continue;
+                    if (frame.A == 0)
                     {
-                        Color tint = tints[start + row * GridColumns];
-                        if (col < GridColumns && tints[col + row * GridColumns] == tint)
-                            continue;
-                        if (tint.A > 0)
-                        {
-                            int x0 = (int)(left + start * width + 0.5f);
-                            int x1 = (int)(left + col * width + 0.5f);
-                            batch.FillRectangle(new Rectangle(x0, y, x1 - x0, 1), tint);
-                        }
-                        start = col;
+                        if (fill.A > 0)
+                            batch.FillRectangle(new Rectangle(x0, screenY, x1 - x0, 1), fill);
+                    }
+                    else if (frameRow || x1 - x0 <= 2 * FightFrameWidth)
+                    {
+                        batch.FillRectangle(new Rectangle(x0, screenY, x1 - x0, 1), frame);
+                    }
+                    else
+                    {
+                        batch.FillRectangle(new Rectangle(x0, screenY, FightFrameWidth, 1), frame);
+                        batch.FillRectangle(new Rectangle(x0 + FightFrameWidth, screenY, x1 - x0 - 2 * FightFrameWidth, 1), fill);
+                        batch.FillRectangle(new Rectangle(x1 - FightFrameWidth, screenY, FightFrameWidth, 1), frame);
                     }
                 }
             }
@@ -691,7 +765,7 @@ namespace Ship_Game
 
             OrbitSL.Visible = OrbitSL.NumEntries > 0;
             UpdateOrbitalAssets(elapsedTime);
-            ShotSoundClock += elapsedTime;
+            Clock += elapsedTime;
 
             foreach (PlanetGridSquare pgs in P.TilesList)
             {
