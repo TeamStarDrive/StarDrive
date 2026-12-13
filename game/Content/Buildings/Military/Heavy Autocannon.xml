@@ -10,6 +10,8 @@
     <Defense>20</Defense>
     <SoftAttack>60</SoftAttack>
     <HardAttack>30</HardAttack>
+    <GroundWeaponSlots>3</GroundWeaponSlots>
+    <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
     <Weapon>PlanetAC</Weapon>
     
     <!-- For localization in GameText.yaml -->

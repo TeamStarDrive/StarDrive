@@ -159,9 +159,10 @@ namespace Ship_Game
             }
             else if (SelectedPlanet != null && input.DebugKillShip)
             {
+                Planet planet = SelectedPlanet;
                 foreach (string troopType in ResourceManager.TroopTypes)
                     if (ResourceManager.TryCreateTroop(troopType, UState.Remnants, out Troop t))
-                        t.TryLandTroop(SelectedPlanet);
+                        RunOnSimThread(() => t.TryLandTroop(planet));
             }
 
             if (input.SpawnRemnant)

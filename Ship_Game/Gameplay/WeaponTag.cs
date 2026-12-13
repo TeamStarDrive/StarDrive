@@ -19,5 +19,6 @@ namespace Ship_Game.Gameplay
         Torpedo   = (1 << 11),
         Cannon    = (1 << 12),
         PD        = (1 << 13),
+        Ground    = (1 << 14),
     }
 }

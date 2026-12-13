@@ -50,6 +50,12 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
         public override string ToString()
             => $"{TypeName} Response:\"{Response}\"  Words:\"{Words}\"  Inquiry:\"{SpecialInquiry}\"";
 
+        public void SetText(in LocalizedText words)
+        {
+            Words = words;
+            Text.Text = words;
+        }
+
         public void ChangeSpecialInquiry(Array<string> items)
         {
             if (Selected)

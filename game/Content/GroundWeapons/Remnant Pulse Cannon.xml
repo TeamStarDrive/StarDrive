@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Tag_Energy>true</Tag_Energy>
+  <Tag_Cannon>true</Tag_Cannon>
+
+  <UID>Remnant Pulse Cannon</UID>
+  <NameIndex>7332</NameIndex>
+  <DamageAmount>10</DamageAmount>
+  <HitChance>40</HitChance>
+  <CritChance>5</CritChance>
+  <FireDelay>2.5</FireDelay>
+  <GroundTarget>Buildings</GroundTarget>
+  <Range>40</Range>
+  <ProjectileSpeed>300</ProjectileSpeed>
+
+  <FireCueName>sd_ground_remenantdefender_01</FireCueName>
+  <DieCue>sd_weapon_flakcannon_explode_01</DieCue>
+  <InFlightCue>sd_weapon_photon_flight_01</InFlightCue>
+  <MuzzleFlash>EcannonMuzzle</MuzzleFlash>
+  <Light>Blue</Light>
+  <Scale>2</Scale>
+  <Animated>1</Animated>
+  <Frames>31</Frames>
+  <AnimationPath>projBall_01_plasma_1/projBall_01_plasma_1_cc_</AnimationPath>
+  <LoopAnimation>1</LoopAnimation>
+  <ProjectileTexturePath>projTear_03_orange</ProjectileTexturePath>
+  <ModelPath>projBall</ModelPath>
+  <WeaponType>Energy Cannon</WeaponType>
+</Weapon>

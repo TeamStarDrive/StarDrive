@@ -163,7 +163,7 @@ namespace Ship_Game
 
             // Added by Fat Bastard - display total injury level inflicted automatically to invading troops
             if (P.TotalInvadeInjure > 0)
-                DrawPlanetStats(InjuryRect, ((float)P.TotalInvadeInjure).String(1), "UI/icon_injury", Color.White, Color.White);
+                DrawPlanetStats(InjuryRect, (P.TotalInvadeInjure * Troop.HPPerStrength).String(1), "UI/icon_injury", Color.White, Color.White);
 
             // Added by Fat Bastard - display total space offense of the planet
             if (P.TotalGeodeticOffense > 0)
@@ -518,21 +518,15 @@ namespace Ship_Game
             }
             if (SendTroops.HitTest(input.CursorPosition) && input.InGameSelect)
             {
-                if (Player.GetTroopShipForRebase(out Ship troopShip, P.Position, P.Name))
+                Planet planet = P;
+                Vector2 landAt = input.CursorPosition;
+                Player.QueueTroopShipTo(planet, troopShip =>
                 {
-                    if (!troopShip.AI.OrderLandAllTroops(P, clearOrders: true, input.CursorPosition))
-                    {
-                        GameAudio.NegativeClick();
-                    }
-                    else
-                    {
+                    if (troopShip.AI.OrderLandAllTroops(planet, clearOrders: true, landAt))
                         GameAudio.EchoAffirmative();
-                    }
-                }
-                else
-                {
-                    GameAudio.BlipClick();
-                }
+                    else
+                        GameAudio.NegativeClick();
+                }, GameAudio.BlipClick);
             }
 
             // a deployed station keeps its ProcessResearchStation goal alive forever, so without

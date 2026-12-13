@@ -35,4 +35,14 @@
     </RaceRequirements>
   </UnlockedAtGameStart>
   <Militaristic>true</Militaristic>
+  <GroundWeaponsUnlocked>
+    <UnlockedGroundWeapon>
+      <Name>Laser Rifle</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundWeapon>
+    <UnlockedGroundWeapon>
+      <Name>Heavy Laser</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundWeapon>
+  </GroundWeaponsUnlocked>
 </Technology>

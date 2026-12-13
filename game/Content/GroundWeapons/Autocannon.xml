@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Tag_Kinetic>true</Tag_Kinetic>
+  <Tag_Cannon>true</Tag_Cannon>
+
+  <UID>Autocannon</UID>
+  <NameIndex>7311</NameIndex>
+  <DamageAmount>5</DamageAmount>
+  <HitChance>50</HitChance>
+  <CritChance>5</CritChance>
+  <FireDelay>2.6</FireDelay>
+  <GroundTarget>Buildings</GroundTarget>
+  <Range>40</Range>
+  <ProjectileSpeed>150</ProjectileSpeed>
+
+  <FireCueName>sd_weapon_flakcannon_01</FireCueName>
+  <MuzzleFlash>Yes</MuzzleFlash>
+  <Scale>1.2</Scale>
+  <ProjectileTexturePath>projLong_02_orange_dual</ProjectileTexturePath>
+  <ModelPath>projTear</ModelPath>
+  <WeaponType>Ballistic Cannon</WeaponType>
+</Weapon>

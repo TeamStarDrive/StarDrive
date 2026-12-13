@@ -10,6 +10,8 @@
     <Defense>15</Defense>
     <SoftAttack>70</SoftAttack>
     <HardAttack>60</HardAttack>
+    <GroundWeaponSlots>3</GroundWeaponSlots>
+    <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
     <Defense>20</Defense>
     <Weapon>CPMissile</Weapon>
    

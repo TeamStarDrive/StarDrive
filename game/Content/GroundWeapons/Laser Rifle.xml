@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Tag_Energy>true</Tag_Energy>
+  <Tag_Cannon>true</Tag_Cannon>
+
+  <UID>Laser Rifle</UID>
+  <NameIndex>7318</NameIndex>
+  <DamageAmount>2.2</DamageAmount>
+  <HitChance>50</HitChance>
+  <CritChance>5</CritChance>
+  <FireDelay>1.05</FireDelay>
+  <GroundTarget>Units</GroundTarget>
+  <Range>50</Range>
+
+  <FireCueName>sd_weapon_laser_burst_01</FireCueName>
+  <MuzzleFlash>EcannonMuzzle</MuzzleFlash>
+  <Light>Red</Light>
+  <Scale>1.2</Scale>
+  <ProjectileTexturePath>projLong_02_red</ProjectileTexturePath>
+  <ModelPath>projLong</ModelPath>
+  <WeaponType>Energy Cannon</WeaponType>
+</Weapon>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Tag_Plasma>true</Tag_Plasma>
+  <Tag_Cannon>true</Tag_Cannon>
+
+  <UID>Plasma Thrower</UID>
+  <NameIndex>7326</NameIndex>
+  <DamageAmount>2.5</DamageAmount>
+  <HitChance>45</HitChance>
+  <CritChance>5</CritChance>
+  <FireDelay>1</FireDelay>
+  <GroundTarget>Units</GroundTarget>
+  <Range>20</Range>
+  <ProjectileSpeed>40</ProjectileSpeed>
+
+  <FireCueName>sd_weapon_flame_start_01</FireCueName>
+  <ProjectileTexturePath>blank</ProjectileTexturePath>
+  <ModelPath>projTear</ModelPath>
+  <WeaponType>Plasma</WeaponType>
+  <WeaponTrailEffect>Plasma</WeaponTrailEffect>
+</Weapon>

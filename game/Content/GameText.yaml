@@ -320,7 +320,7 @@ Savage:
  GER: "Unzivilisiert"
 SavageRacesGainABonus:
  Id: 41
- ENG: "Savage races gain a +30% bonus in ground combat due to a ferocious temperament and various lethal physical characteristics"
+ ENG: "Savage races' ground troops have 30% more HP, due to a ferocious temperament and various lethal physical characteristics"
  RUS: "Дикие расы получают 30% бонус в наземном бою за счет агрессивного темперамента и физиологических особенностей."
  SPA: "Las razas salvajes obtienen una bonificación del 30% en combate terrestre debido a su ferocidad y varias características físicas letales"
  UKR: "Дикі раси отримують бонус +30% у наземному бою завдяки лютому темпераменту та різноманітним смертоносним фізичним характеристикам"
@@ -336,7 +336,7 @@ Timid:
  GER: "Furchtsam"
 TimidRacesAreInstinctivelyTerrified:
  Id: 43
- ENG: "Timid races are instinctively terrified by combat and suffer a 20% penalty to ground combat rolls"
+ ENG: "Timid races are instinctively terrified by combat: their ground troops have 30% less HP"
  RUS: "Боязливые расы инстинктивно страшатся сражений и получают 20% штраф в наземном бою."
  SPA: "A las razas tímidas, por instinto, les aterroriza el combate y sufren una penalización del 20% en los combates terrestres"
  UKR: "Боязкі раси інстинктивно бояться бою та отримують штраф 20% до кидків кубика в наземному бою"
@@ -1785,7 +1785,7 @@ IndicatesThisShipsCurrentDefense:
  GER: "Zeigt die aktuelle Verteidigungsfähigkeit dieses Schiffes gegen Enterangriffe an. Wird das Schiff von feindlichen Infanteristen geentert und dieser Wert fällt auf 0, ist das Schiff verloren."
 IndicatesThisColonysTotalStrength:
  Id: 229
- ENG: "Indicates this colony's total strength versus ground invasions. Strength is determined by the number of troops garrisoned here as well as by any defensive buildings on the ground. If this planet is invaded and the defensive strength is reduced to 0, then the invaders will capture this colony"
+ ENG: "Indicates this colony's strength against ground invasions: the strength of the troops garrisoned here and of its defensive buildings. Invaders take the colony only once they hold every one of its tiles."
  RUS: "Указывает текущую степень защиты колонии против наземного вторжения. Этот параметр определяется количеством гарнизонных войск и наличием соответствующих оборонительных сооружений. Если противник вторгнется на планету и показатель защиты снизится до нуля, колония будет захвачена"
  SPA: "Indica la fortaleza total de la colonia frente a invasiones terrestres. La fortaleza la determinan el número de tropas acuarteladas y los edificios defensivos que haya sobre el terreno. Si el planeta es invadido y la fortaleza defensiva queda reducida a cero, los invasores capturarán la colonia"
  UKR: "Показує загальну силу цієї колонії проти наземних вторгнень. Сила визначається кількістю військ, що перебувають тут у гарнізоні, а також будь-якими оборонними спорудами на землі. Якщо цю планету буде атаковано, а оборонна сила знизиться до 0, то загарбники захоплять цю колонію"
@@ -1798,30 +1798,6 @@ OrdersAllBombequippedShipsIn:
  SPA: "Ordena a todas las naves con bombas próximas al planeta (15 000 de alcance) que empiecen a bombardearlo o, si ya lo están haciendo, que cancelen el bombardeo"
  UKR: "Наказує всім кораблям з бомбами поблизу цієї планети (діапазон 15000) почати бомбардування планети. Або, якщо вони вже бомбардують планету, відмінити бомбардування. Число в дужках - це кількість доступних бомбардувальників для цієї дії. Колір кнопки буде червоним, якщо ви вже бомбардуєте планету."
  PTB: "Ordena que todas as naves equipadas com bombas nas proximidades deste planeta (Alcance 15000) comecem a bombardear o planeta. Ou, se já estiverem bombardeando o planeta, cancela o bombardeio. O número entre colchetes é a quantidade de bombardeiros disponíveis para esta ação. A cor do botão ficará vermelha se você estiver bombardeando o planeta no momento."
-IndicatesThisUnitsGroundCombat:
- Id: 231
- ENG: "Indicates this unit's ground combat strength. A unit's strength corresponds both to its hitpoints and to its effectiveness in making an attack"
- RUS: "Указывает силу единицы в наземном бою. Сила единицы составляется из очков здоровья и эффективности ее атак."
- SPA: "Indica la fortaleza de combate terrestre de esta unidad. La fortaleza de una unidad se mide por sus puntos de vida y por su eficiencia al realizar un ataque"
- UKR: "Показує наземну бойову силу цього юніта. Сила юніта відповідає як його хітпойнтам, так і його ефективності в атаці"
- PTB: "Indica a força de combate terrestre desta unidade. A força de uma unidade corresponde tanto aos seus pontos de vida quanto à sua eficácia ao realizar um ataque"
- GER: "Gibt die Bodengefechtsstärke der Einheit an. Die Stärke einer Einheit entspricht ihren Trefferpunkten und ihrer Angriffswirksamkeit."
-IndicatesThisUnitsCombatEffectiveness:
- Id: 232
- ENG: "Indicates this unit's combat effectiveness versus Soft targets such as infantry. For each point of a unit's strength, it has a percentage chance equal to its Soft Attack to inflict 1 point of damage onto a soft target"
- RUS: "Указывает боевую эффективность единицы против незащищенных целей, таких как пехота. За каждый пункт силы единица получает равную Атаке НЦ процентную вероятность нанесения 1 ед. урона по незащищенной цели"
- SPA: "Indica la eficiencia de combate de la unidad frente a objetivos débiles como la infantería. Por cada punto de fortaleza, una unidad tiene una posibilidad porcentual igual a su ataque débil de infligir 1 punto de daño sobre un objetivo débil"
- UKR: "Показує бойову ефективність цього підрозділу проти м'яких цілей, таких як піхота. За кожне очко сили підрозділу, він має шанс у відсотках, що дорівнює його м'якій атаці, нанести 1 очко пошкоджень м'якій цілі"
- PTB: "Indica a eficácia de combate desta unidade contra alvos leves, como infantaria. Para cada ponto de força da unidade, ela tem uma chance percentual igual ao seu Ataque Leve de causar 1 ponto de dano a um alvo leve"
- GER: "Gibt die Gefechtseffektivität einer Einheit gegenüber weichen Zielen wie Infanterie an. Für jeden Stärkepunkt der Einheit hat sie eine prozentuale Chance in Höhe ihres weichen Angriffs, einem weichen Ziel einen Schaden von 1 Punkt zuzufügen."
-IndicatesThisUnitsCombatEffectiveness2:
- Id: 233
- ENG: "Indicates this unit's combat effectiveness versus Hard targets such as buildings and armored units. For each point of a unit's strength, it has a percentage chance equal to its Hard Attack to inflict 1 point of damage onto a hard target."
- RUS: "Указывает боевую эффективность единицы против защищенных целей, таких как бронетехника и здания. За каждый пункт силы единица получает равную Атаке ЗЦ процентную вероятность нанесения 1 ед. урона по защищенной цели"
- SPA: "Indica la eficiencia de combate de la unidad frente a objetivos fuertes como los edificios y las unidades blindadas. Por cada punto de fortaleza, una unidad tiene una posibilidad porcentual igual a su ataque fuerte de infligir 1 punto de daño sobre un objetivo fuerte"
- UKR: "Показує бойову ефективність цього підрозділу проти важких цілей, таких як будівлі та броньовані одиниці. За кожне очко сили підрозділу, він має шанс у відсотках, що дорівнює його Атаці, нанести 1 очко пошкоджень важкій цілі."
- PTB: "Indica a eficácia de combate desta unidade contra alvos pesados, como edifícios e unidades blindadas. Para cada ponto de força da unidade, ela tem uma chance percentual igual ao seu Ataque Pesado de causar 1 ponto de dano a um alvo pesado."
- GER: "Gibt die Gefechtseffektivität einer Einheit gegenüber harten Zielen wie Gebäuden und gepanzerten Einheiten an. Für jeden Stärkepunkt der Einheit hat sie eine prozentuale Chance in Höhe ihres harten Angriffs, einem harten Ziel einen Schaden von 1 Punkt zuzufügen."
 OpensAPanelDisplayingAny:
  Id: 234
  ENG: "Opens a panel displaying any troops you have in orbit, whether they are on shuttles. If this is your colony and you have a space port, troops garrisoned in ships (even if these ships do not have assault bays), they will be displayed here as well. You can drag a troop from this list to available tiles to land it or just double click on it to land it on a random tile."
@@ -2347,14 +2323,6 @@ ConstructionQueue:
  UKR: "Черга будівництва"
  PTB: "Fila de Construção"
  GER: "Konstruktionsliste"
-TroopClass:
- Id: 338
- ENG: "Troop Class"
- RUS: "Класс войск"
- SPA: "Clase de tropa"
- UKR: "Клас війська"
- PTB: "Classe da Tropa"
- GER: "Truppenklasse"
 Strength:
  Id: 339
  ENG: "Strength"
@@ -2918,7 +2886,7 @@ GunEmplacement:
  GER: "Geschützstellungen"
 GunEmplacementsFireStandardFlak:
  Id: 425
- ENG: "Gun Emplacements fire standard flak rounds and provide significant defensive bonuses to a planet in two ways. First, gun emplacements deal 1 guaranteed damage to each landing troop. Second, gun emplacements act as defensive units in ground invasions and are capable of performing moderate hard-target attacks."
+ ENG: "Gun Emplacements fire standard flak rounds and defend a planet in two ways. First, each one deals 10 damage to every landing troop. Second, they fight invading troops that enter their tile with their ground weapons."
  RUS: "Орудийные батареи стреляю стандартными снарядами и предоставляют планете значительную дополнительную защиту. Во-первых, они гарантированно наносят 1 ед. урона всем высадившимся на планету вражеским войскам. Во-вторых, они выполняют роль оборонительных отрядов при наземных вторжениях, нанося средний урон защищенным целям."
  SPA: "Estos emplazamientos disparan proyectiles normales y proporcionan considerables bonificaciones defensivas antiaéreas a un planeta de dos formas: en primer lugar, infligen un daño garantizado de 1 a todas las tropas que desembarquen: en segundo lugar, actúan como unidades defensivas ante invasiones terrestres y son capaces de perpetrar ataques moderados contra objetivos fuertes."
  UKR: "Гарматні установки стріляють стандартними зенітними снарядами і надають планеті значні оборонні бонуси двома способами. По-перше, гарматні установки наносять 1 гарантовану шкоду кожному десанту. По-друге, гарматні установки діють як оборонні одиниці під час наземного вторгнення і здатні виконувати помірні атаки по важких цілях."
@@ -3849,7 +3817,7 @@ BB_Tech_GeneticManipulation_Desc:
  GER: "Unser Verständnis der Genetik ist inzwischen an einem Punkt angelangt, an dem wir die fast unbegrenzte Kontrolle über unsere eigene DNA innehaben. "
 BB_Tech_GeneticManipulation_TroopStrengthModifierBonus_Bonus:
  Id: 580
- ENG: "Gain a 25% super soldier bonus to all troop strengths"
+ ENG: "Your ground troops gain 25% more HP"
  RUS: "Дает 25% бонус суперсолдата всем параметрам войск"
  SPA: "Añade una bonificación del 25% de supersoldado a todas las cualidades de las tropas"
  UKR: "Отримуйте 25% бонус супер-солдата до всіх характеристик військ"
@@ -3879,14 +3847,6 @@ HeavyInfantry:
  UKR: "Важка піхота"
  PTB: "Mísseis Pesados Antinave"
  GER: "Schwere Infanterie"
-HeavyWeaponsSquadsAreBetter:
- Id: 584
- ENG: "Heavy weapons squads are better equipped and are more effective against hard targets than regular space marines.  "
- RUS: "Отряды тяжеловооруженной пехоты лучше вооружены и более эффективны против защищенных целей, чем обычные морпехи. "
- SPA: "Los pelotones con armas pesadas están mejor equipados y son más efectivos contra objetivos fuertes que los marines espaciales regulares.  "
- UKR: "Підрозділи важкого озброєння краще оснащені і більш ефективні у боротьбі з важкими цілями, ніж звичайні піхотинці.  "
- PTB: "Mísseis Antinave Pesados são muito mais fortes que mísseis menores e mais ágeis, embora também sejam mais fáceis de abater. "
- GER: "Mit schweren Waffen ausgestattete Trupps sind eher in der Lage, harte Ziele zu bekämpfen, als normale Weltrauminfanteristen.  "
 BB_Tech_HeavyFighterHull_Name:
  Id: 585
  ENG: "Corvette Hull"
@@ -9598,7 +9558,7 @@ LandAllTroopsListedIn:
  PTB: "Pousa todas as tropas listadas nos ativos orbitais. O número entre parênteses é o número real que pode pousar atualmente neste planeta, considerando o espaço livre."
 LaunchToSpaceAllTroops:
  Id: 1952
- ENG: "Launch to space all troops which can currently move (total number in parentheses)"
+ ENG: "Launch to space all troops that are not in a ground fight and did not land this turn (total number in parentheses)"
  RUS: "Запустить в космос все войска, которые в данный момент находятся на поверхности планеты (общее количество в скобках)"
  UKR: "Запустіть у космос усі війська, які можуть рухатися (загальна кількість у дужках)"
  PTB: "Lança para o espaço todas as tropas que podem se mover atualmente, total indicado entre parênteses."
@@ -9674,18 +9634,6 @@ Blockade:
  RUS: "(блокада)"
  UKR: "(блокада)"
  PTB: "(bloqueio)"
-IndicatesTheTileRangeThis:
- Id: 1965
- ENG: "Indicates the tile range this troop can fire from. Veterans (level 5 or above) get +1 bonus to their range."
- RUS: "Указывает диапазон , с которого отряд может вести огонь. Ветераны (уровень 5 и выше) получают +1 бонус к своему диапазону."
- UKR: "Вказує діапазон тайлів, з якого може вести вогонь це військо. Ветерани (5 рівень або вище) отримують +1 бонус до дальності."
- PTB: "Indica o alcance em espaços a partir do qual esta tropa pode disparar. Veteranos, nível 5 ou superior, recebem +1 de bônus ao alcance."
-Range2:
- Id: 1966
- ENG: "Range"
- RUS: "Дальность"
- UKR: "Діапазон"
- PTB: "Alcance"
 DueToBuildingsWhichHave:
  Id: 1967
  ENG: "due to buildings which have negative environmental effects. You may remove them to reach Terraformer's full potential."
@@ -10928,7 +10876,7 @@ YouHaveUnsavedChangesSave:
  GER: "Du hast deine Änderungen noch nicht gespeichert. Sollen sie vor Beendigung des Programms gespeichert werden?"
 IndicatesThisTroopsExperienceLevel:
  Id: 2138
- ENG: "Indicates this troop's experience level, from 0 to 10. Each level adds 5% to its base attack values and 1 to its maximum strength, and takes 4 points off a bomb's 50% chance to hit it. Every second level takes a second off its move and attack timers, and from level 5 its range grows by 1."
+ ENG: "Indicates this troop's experience level, from 0 to 10. Each level adds 5% to its units' maximum HP and weapon damage and 1 point to their critical hit chance, and takes 4 points off a bomb's 50% chance to hit each of them."
 Difficulty:
  Id: 2139
  ENG: "Difficulty"
@@ -10947,7 +10895,7 @@ BB_Tech_Armor_Name:
  GER: "Panzerung"
 BB_Tech_Armor_Desc:
  Id: 2141
- ENG: "Not to be confused with ship armor, this technology unlocks an Armored Spider Tank for use in planetary assaults. Spider Tanks are Hard targets with strong attacks versus other Hard targets."
+ ENG: "Not to be confused with ship armor, this technology unlocks the Spider Tank for use in planetary assaults: an armored walker whose cannon breaks buildings and other armor."
  RUS: "Эта технология разблокирует бронированный танк-паук, который может быть использован при нападении на другие планеты. Танки-пауки представляют собой защищенные цели с мощной атакой по другим защищенным целям."
  SPA: "No confundir con el blindaje de una nave; esta tecnología desbloquea el tanque araña blindado para usar en asaltos planetarios. Los tanques araña son objetivos fuertes que asestan ataques fuertes a otros objetivos fuertes."
  UKR: "Не плутати з корабельною бронею, ця технологія відкриває броньований танк-павук для використання в планетарних атаках. Танки-павуки - це важкі цілі з сильними атаками проти інших важких цілей."
@@ -11463,14 +11411,6 @@ LimitGameSpeed:
  UKR: "Обмеження швидкості гри"
  PTB: "Limitar Velocidade do Jogo"
  GER: "Spielgeschwindigkeit begrenzen"
-AutoGroundCombat:
- Id: 2207
- ENG: "Auto Ground Combat"
- RUS: "Автоматический наземный бой"
- SPA: "Combate terrestre automático"
- UKR: "Автоматичний наземний бій"
- PTB: "Combate Terrestre Automático"
- GER: "Automatische Bodengefechte"
 BB_Tech_AscensionSchematics_Name:
  Id: 2208
  ENG: "Remnant Schematics"
@@ -11545,22 +11485,6 @@ ThisLaserEmploysAClever:
  UKR: "Цей лазер використовує розумне двостороннє магнітне поле для спрямування енергії в астероїд, де він розщеплює руди всередині; потім руди рухаються за допомогою енергії лазерного вибуху назад до гірничодобувного корабля, використовуючи друге магнітне поле, щоб утримувати і спрямовувати руди до відповідного вантажного відсіку."
  PTB: "Este laser usa um campo magnético bidirecional engenhoso para direcionar energia para um asteroide, onde ela fragmenta os minérios internos; os minérios então são impulsionados pela energia do disparo do laser de volta para a nave de mineração, usando um segundo campo magnético para conter e canalizar os minérios ao receptáculo de carga adequado."
  GER: "Dieser Laser nutzt ein Zwei-Wege-Magnetfeld, um Energie auf einen Asteroiden zu richten und das Erz in dessen Inneren aufzubrechen; es wird dann durch die Kraft der Laserexplosion zurück aufs Abbauschiff befördert, wo es von einem zweiten Magnetfeld zurückgehalten und in die entsprechenden Frachträume gelenkt wird."
-HardAttack:
- Id: 2218
- ENG: "Hard Attack"
- RUS: "Атака ЗЦ"
- SPA: "Ataque fuerte"
- UKR: "Атака захищ. цілей"
- PTB: "Ataque Pesado"
- GER: "Harter Angriff"
-SoftAttack:
- Id: 2219
- ENG: "Soft Attack"
- RUS: "Атака НЦ"
- SPA: "Ataque débil"
- UKR: "Атака незахищ. цілей"
- PTB: "Ataque Leve"
- GER: "Weicher Angriff"
 LetsDiscuss:
  Id: 2220
  ENG: "Let's Discuss"
@@ -13414,7 +13338,7 @@ RageCrystal:
  GER: "Wutkristall"
 ThisShardOfCrystalEmits:
  Id: 809
- ENG: "This shard of crystal emits a form of radiation that causes incredible muscular growth. Any ground troops exposed to it become stronger. \n\nProvides +10% Combat Strength to all of your ground troops"
+ ENG: "This shard of crystal emits a form of radiation that causes incredible muscular growth. Any ground troops exposed to it become stronger. \n\nGives all of your ground troops +10% HP"
  RUS: "Этот таинственный осколок кристалла излучает странные волны, которые способствуют исключительно быстрому росту мышечной массы. Все войска, подвергшиеся воздействию его излучения, становятся сильнее. \n\nДает +10% к боевой мощи всех ваших наземных войск"
  SPA: "Este fragmento de cristal emite una forma de radiación que propicia un desarrollo muscular inaudito. Las tropas terrestres expuestas a él tendrán mucha más fuerza. \n\nAumenta en +10% la fuerza de combate de todas las tropas terrestres"
  UKR: "Цей уламок кришталю випромінює таку форму випромінювання, яка викликає неймовірний ріст м'язів. Будь-які наземні війська, що зазнали його впливу, стають сильнішими. \n\nНадає +10% бойової сили всім вашим наземним військам"
@@ -13510,7 +13434,7 @@ SpiceOfTheSleeper:
  GER: "Gewürz des Schläfers"
 JustATasteOfThis:
  Id: 821
- ENG: "Just a taste of this very valuable spice will awaken the sleeping mind. The effect, however, is short-lived. \n\nProvides a +10% bonus to empire-wide research and a +10% bonus to the combat strength of ground troops"
+ ENG: "Just a taste of this very valuable spice will awaken the sleeping mind. The effect, however, is short-lived. \n\nProvides a +10% bonus to empire-wide research and +10% HP for ground troops"
  RUS: "Вкус этой исключительно ценной пряности способен пробудить любой спящий разум, хотя эффект довольно кратковременный. \n\nПредоставляет +10% бонус к науке по всей империи и +10% к боевой мощи всех ваших наземных войск"
  SPA: "Basta con probar esta valiosa especia para despertar la mente durmiente. El efecto, sin embargo, dura poco. \n\nAumenta en un +10% la investigación de todo el imperio y en un +10% la fortaleza de combate de las tropas terrestres"
  UKR: "Один лише смак цієї дуже цінної спеції пробудить сплячий розум. Ефект, втім, нетривалий. \n\nДає бонус +10% до досліджень по всій імперії і бонус +10% до бойової сили наземних військ"
@@ -13690,7 +13614,7 @@ DiplomacyModifier:
  PTB: "Modificador de Diplomacia"
 TroopStrengthModifier:
  Id: 4021
- ENG: "Troop Strength Modifier"
+ ENG: "Troop HP Modifier"
  RUS: "Модификатор силы отрядов"
  SPA: "Modificador de la fortaleza de las tropas"
  UKR: "Модифікатор сили війська"
@@ -16129,7 +16053,7 @@ ArtifactDiplomacyBonus:
  ENG: "Diplomacy Bonus"
 ArtifactGroundCombatBonus:
  Id: 4597
- ENG: "Empire-wide Ground Combat Bonus"
+ ENG: "Empire-wide Troop HP Bonus"
 ArtifactModuleHitpointBonus:
  Id: 4598
  ENG: "Empire-wide Ship Module Hitpoint Bonus"
@@ -20657,7 +20581,7 @@ IndicatesTheNumberOfTroops3:
  PTB: "Indica o número de tropas que este módulo pode comportar."
 IndicatesTheAmountTroopsAre:
  Id: 7024
- ENG: "Troop health this module restores each turn while the ship is out of combat. Each point heals one wounded troop by 1, and a ship whose total is below 1 heals its troops only while a colony supplies it."
+ ENG: "Troop health this module restores each turn while the ship is out of combat. Each point heals one wounded troop by 10 HP, and a ship whose total is below 1 heals its troops only while a colony supplies it."
 TT_UpkeepCost:
  Id: 7025
  ENG: "Indicates the credits per turn this design would cost in upkeep"
@@ -22054,6 +21978,139 @@ ScrapBuildingConfirm:
  SPA: "¿Deseas demoler {0}? La mitad del coste de construcción del edificio va al almacenamiento de producción de esta colonia, hasta donde quepa. Un edificio militar también devuelve la mitad de su coste en créditos."
  UKR: "Бажаєте розібрати будівлю «{0}»? Половина вартості її будівництва надійде до сховища виробництва колонії, наскільки вистачить місця. Військова будівля також повертає половину своєї вартості в кредитах."
  PTB: "Deseja sucatear {0}? Metade do custo de construção vai para o armazenamento de produção desta colônia, até onde houver espaço. Um edifício militar também devolve metade do seu custo em créditos."
+TroopWeapon:
+ Id: 7301
+ ENG: "Weapon"
+ RUS: "Оружие"
+ SPA: "Arma"
+ UKR: "Зброя"
+ PTB: "Arma"
+TroopDamagePerSecond:
+ Id: 7302
+ ENG: "Damage per Second"
+ RUS: "Урон в секунду"
+ SPA: "Daño por segundo"
+ UKR: "Шкода за секунду"
+ PTB: "Dano por Segundo"
+TroopArmor:
+ Id: 7303
+ ENG: "Armor"
+ RUS: "Броня"
+ SPA: "Blindaje"
+ UKR: "Броня"
+ PTB: "Blindagem"
+TroopUnits:
+ Id: 7304
+ ENG: "Units"
+ RUS: "Бойцы"
+ SPA: "Unidades"
+ UKR: "Бійці"
+ PTB: "Unidades"
+TroopStrengthTip:
+ Id: 7305
+ ENG: "Indicates this squad's strength, worked out from its living units' HP and armor and the damage per second of their weapons. Wounds and lost units lower it, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength."
+TroopDamagePerSecondTip:
+ Id: 7306
+ ENG: "Indicates the damage per second of this squad's living units, or of this building's weapons, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted."
+TroopArmorTip:
+ Id: 7307
+ ENG: "Indicates the armor. Every hit loses the armor from its damage, and a hit no stronger than the armor does nothing unless it is a critical hit, which ignores armor."
+TroopUnitsTip:
+ Id: 7308
+ ENG: "Indicates the squad's living units and its full size."
+TroopWeaponTip:
+ Id: 7309
+ ENG: "Indicates the ground weapons this squad's units carry, or this building's weapon slots fire."
+GroundWeaponAntlionMandibles:
+ Id: 7310
+ ENG: "Antlion Mandibles"
+GroundWeaponAutocannon:
+ Id: 7311
+ ENG: "Autocannon"
+GroundWeaponDraylokRifle:
+ Id: 7312
+ ENG: "Draylok Rifle"
+GroundWeaponHeavyLaser:
+ Id: 7313
+ ENG: "Heavy Laser"
+GroundWeaponHypervelocityCannon:
+ Id: 7314
+ ENG: "Hypervelocity Cannon"
+GroundWeaponHypervelocityRifle:
+ Id: 7315
+ ENG: "Hypervelocity Rifle"
+GroundWeaponKulrathiGrenadeLauncher:
+ Id: 7316
+ ENG: "Kulrathi Grenade Launcher"
+GroundWeaponKulrathiRifle:
+ Id: 7317
+ ENG: "Kulrathi Rifle"
+GroundWeaponLaserRifle:
+ Id: 7318
+ ENG: "Laser Rifle"
+GroundWeaponMagrailRifle:
+ Id: 7319
+ ENG: "Magrail Rifle"
+GroundWeaponMassDriver:
+ Id: 7320
+ ENG: "Mass Driver"
+GroundWeaponOpterisRifle:
+ Id: 7321
+ ENG: "Opteris Rifle"
+GroundWeaponOwlwokRifle:
+ Id: 7322
+ ENG: "Owlwok Rifle"
+GroundWeaponPhotonCannon:
+ Id: 7323
+ ENG: "Photon Cannon"
+GroundWeaponPhotonRifle:
+ Id: 7324
+ ENG: "Photon Rifle"
+GroundWeaponPlasmaCannon:
+ Id: 7325
+ ENG: "Plasma Cannon"
+GroundWeaponPlasmaThrower:
+ Id: 7326
+ ENG: "Plasma Thrower"
+GroundWeaponPolaronCannon:
+ Id: 7327
+ ENG: "Polaron Cannon"
+GroundWeaponPolaronRifle:
+ Id: 7328
+ ENG: "Polaron Rifle"
+GroundWeaponPollopRifle:
+ Id: 7329
+ ENG: "Pollop Rifle"
+GroundWeaponRailRifle:
+ Id: 7330
+ ENG: "Rail Rifle"
+GroundWeaponRalyehRifle:
+ Id: 7331
+ ENG: "Ralyeh Rifle"
+GroundWeaponRemnantPulseCannon:
+ Id: 7332
+ ENG: "Remnant Pulse Cannon"
+GroundWeaponRocketLauncher:
+ Id: 7333
+ ENG: "Rocket Launcher"
+GroundWeaponSkeletonClaws:
+ Id: 7334
+ ENG: "Skeleton Claws"
+GroundWeaponSpiderTankCannon:
+ Id: 7335
+ ENG: "Spider Tank Cannon"
+GroundWeaponTerranRifle:
+ Id: 7336
+ ENG: "Terran Rifle"
+GroundWeaponVulfarAlphaRifle:
+ Id: 7337
+ ENG: "Vulfar Alpha Rifle"
+GroundWeaponVulfarRifle:
+ Id: 7338
+ ENG: "Vulfar Rifle"
+GroundWeaponWyvernTalons:
+ Id: 7339
+ ENG: "Wyvern Talons"
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"
@@ -23442,7 +23499,7 @@ MostAdvancedPlanetaryShieldingTechnology:
  PTB: "A tecnologia de escudos planetários mais avançada, impedindo até mesmo o bombardeio planetário mais pesado por um período significativo."
 DefensiveBuildingPlanetaryShieldsInjuries:
  Id: 17416
- ENG: "Defensive Building; +1000 Planetary Shields, 2 injuries to each invading troop"
+ ENG: "Defensive Building; +1000 Planetary Shields, 20 damage to each invading troop"
  RUS: "Оборонительное здание; +1000 планетарных щитов, 2 ранения каждому вторгающемуся отряду"
  UKR: "Оборонна будівля; +1000 планетарних щитів, 2 поранення кожному війську вторгнення"
  PTB: "Construção Defensiva; +1000 Escudos Planetários, 2 ferimentos a cada tropa invasora"
@@ -24348,7 +24405,7 @@ PlanetShieldHeavyDesc:
  PTB: "Construção avançada de escudos planetários, oferecendo defesa substancial contra bombardeio orbital."
 PlanetShieldHeavyDescShort:
  Id: 17583
- ENG: "Defensive Building; +600 Planetary Shields, 1 injuries to each invading troop"
+ ENG: "Defensive Building; +600 Planetary Shields, 10 damage to each invading troop"
  RUS: "Оборонительное здание; +600 планетарных щитов, 1 ранения каждому вторгающемуся отряду"
  UKR: "Оборонна будівля; +600 планетарних щитів, 1 поранення для кожного війська, що атакує"
  PTB: "Construção Defensiva; +600 Escudos Planetários, 1 ferimento em cada tropa invasora"
@@ -25221,7 +25278,7 @@ CodexWarfareGroundCombatShort:
  ENG: "Invading and defending planets"
 CodexWarfareGroundCombatText:
  Id: 100096
- ENG: "Taking a planet means landing troops on it and beating its defenders on the ground, and bombers can wear it down from orbit first. The planet's tactical view shows the fight, and from it you can land troops and order bombardments. See Landing Troops, The Ground Battle and Bombardment."
+ ENG: "Taking a planet means landing troops on it and holding every one of its tiles, and bombers can wear it down from orbit first. Once troops are down they fight on their own: you decide which troops go down and when they come back up, and they do the rest.\n\nThe planet's tactical view shows the fight, and from it you can land troops, launch them back to orbit and order bombardments. See Landing Troops, Squads and Weapons, The Ground Battle, Taking a Planet and Bombardment."
 CodexWarfareFighterBays:
  Id: 100097
  ENG: "Fighter Bays"
@@ -25303,7 +25360,7 @@ CodexDiplomacyDiplomacyOverviewShort:
  ENG: "The diplomacy screen, treaties, trust, anger and threat"
 CodexDiplomacyDiplomacyOverviewText:
  Id: 100118
- ENG: "<color=Caption>The screen</color>Meeting a new empire opens the diplomacy screen, and you can return to it from the top bar. It shows the leader, three bars for Trust, Anger and Threat, and the buttons Declare War and Discuss (hidden while you are at war), Negotiate and End.\n\n<color=Caption>Declaring war</color>The button is disabled while a peace treaty holds, 100 turns from signing. War cancels every treaty you hold with them and zeroes their trust, and declaring it on an empire you have a non-aggression pact with is remembered as a betrayal. Bombing or invading their planet starts a war too.\n\n<color=Caption>Discuss</color>Ask about their grievances with you, about another empire (their opinion of it, or a request that they declare war on it), about their people, ask a question specific to their race, or propose a federation; see Federations.\n\n<color=Caption>Negotiate</color>An offer is built from items on both sides and a tone: pleading, respectful or threatening. At peace the items are a non-aggression pact, a trade treaty, open borders, and an alliance once you hold both a trade treaty and a pact; at war, a peace treaty. Technologies they can use, artifacts and colonies can be added by either side. The AI weighs the offer by its trust in you and its personality.\n\n<color=Caption>Colonies under threat</color>A colony of yours in a system under threat, with hostile fleets you know of heading there or hostile warships or defenses you can see in it, can be offered only to the empire behind the threat, and to no one while more than one empire threatens it.\n\n<color=Caption>Trust, anger and threat</color>\n<li>Trust changes a little every turn you are not at war, by an amount their personality sets. On Hard and above, gains are smaller; losses are not. A slower game pace makes every change smaller, up or down, and so does settling systems they had claimed. It runs from minus 50 to 100, or 150 with an alliance. Treaties and deals spend trust for a time.</li>\n<li>Anger is the sum of four grievances, capped at 100: your ships in their borders, territorial conflict, military conflict and diplomatic conflict.</li>\n<li>Threat measures your military against theirs, from minus 100 to 100, smoothed over time; a positive value means you are stronger.</li>"
+ ENG: "<color=Caption>The screen</color>Meeting a new empire opens the diplomacy screen, and you can return to it from the top bar. It shows the leader, three bars for Trust, Anger and Threat, and the buttons Declare War and Discuss (hidden while you are at war), Negotiate and End.\n\n<color=Caption>Declaring war</color>The button is disabled while a peace treaty holds, 100 turns from signing. War cancels every treaty you hold with them and zeroes their trust, and declaring it on an empire you have a non-aggression pact with is remembered as a betrayal. Bombing or invading their planet starts a war too.\n\n<color=Caption>Discuss</color>Ask about their grievances with you, about another empire (their opinion of it, or a request that they declare war on it), about their people, ask a question specific to their race, or propose a federation; see Federations.\n\n<color=Caption>Negotiate</color>An offer is built from items on both sides and a tone: pleading, respectful or threatening. At peace the items are a non-aggression pact, a trade treaty, open borders, and an alliance once you hold both a trade treaty and a pact; at war, a peace treaty. Technologies they can use, artifacts and colonies can be added by either side. The AI weighs the offer by its trust in you and its personality.\n\n<color=Caption>Colonies under threat</color>A colony of yours in a system under threat, with hostile fleets you know of heading there or hostile warships or defenses you can see in it, can be offered only to the empire behind the threat, and to no one while more than one empire threatens it. A colony with a ground battle on it, yours or theirs, is left out of both lists until the battle ends, unless the deal makes peace with the only empire fighting there.\n\n<color=Caption>Trust, anger and threat</color>\n<li>Trust changes a little every turn you are not at war, by an amount their personality sets. On Hard and above, gains are smaller; losses are not. A slower game pace makes every change smaller, up or down, and so does settling systems they had claimed. It runs from minus 50 to 100, or 150 with an alliance. Treaties and deals spend trust for a time.</li>\n<li>Anger is the sum of four grievances, capped at 100: your ships in their borders, territorial conflict, military conflict and diplomatic conflict.</li>\n<li>Threat measures your military against theirs, from minus 100 to 100, smoothed over time; a positive value means you are stronger.</li>"
 CodexDiplomacyEspionage:
  Id: 100119
  ENG: "Espionage"
@@ -25351,7 +25408,7 @@ CodexDiplomacyFederationsShort:
  ENG: "Merging empires into one"
 CodexDiplomacyFederationsText:
  Id: 100130
- ENG: "A federation makes two empires one. You can grow yours by bringing AI empires into it, and as the game goes on AI empires may join each other, or you.\n\n<color=Caption>What a federation does</color>When an empire joins yours, everything it has becomes yours: its planets and the troops on them, its ships, its unlocked technologies, its hulls and troop types, its artifacts and its treasury. A technology with several levels comes up to the level it had reached.\n\n<color=Caption>What does not come with it</color>Its subspace projectors, Dyson swarms, constructors, research stations, mining ships, salvage platforms, the supply shuttles its colonies sent out and any builder ship carrying an orbital's refund are lost, so its salvage and recovery work ends, though its salvage ships come to you, and so do the controllers of its Dyson swarms, without the swarm. Under legacy espionage its agents and their moles are dismissed rather than joining yours. Its race's traits do not come with it either: yours stay as they are, apart from what its technologies and artifacts add. Of your racial traits, only the environment modifiers change: for each planet type where its modifier is higher, yours moves halfway up to it.\n\n<color=Caption>Winning by federation</color>The empire that joins is defeated for the purposes of victory, so bringing every empire into yours wins the game as surely as conquest.\n\n<color=Caption>Asking an AI to join you</color>Propose a federation in Discuss. Whether an AI agrees is its own decision, and it may set you a task first, joining you once the task is done.\n\n<color=Caption>Offers from AI empires</color>An AI empire may merge into another or surrender to it, and when that empire is yours its leader comes to you with the offer. An empire that has lost its last planet, or its capital in Elimination mode, is defeated rather than merged. The Prevent AI Federations rule option keeps AI empires from merging into federations when you pull far ahead of them."
+ ENG: "A federation makes two empires one. You can grow yours by bringing AI empires into it, and as the game goes on AI empires may join each other, or you.\n\n<color=Caption>What a federation does</color>When an empire joins yours, everything it has becomes yours: its planets and the troops on them, its ships, its unlocked technologies, its hulls, troop types and ground weapons, its artifacts and its treasury. A technology with several levels comes up to the level it had reached.\n\n<color=Caption>What does not come with it</color>Its subspace projectors, Dyson swarms, constructors, research stations, mining ships, salvage platforms, the supply shuttles its colonies sent out and any builder ship carrying an orbital's refund are lost, so its salvage and recovery work ends, though its salvage ships come to you, and so do the controllers of its Dyson swarms, without the swarm. Under legacy espionage its agents and their moles are dismissed rather than joining yours. Its race's traits do not come with it either: yours stay as they are, apart from what its technologies and artifacts add. Of your racial traits, only the environment modifiers change: for each planet type where its modifier is higher, yours moves halfway up to it.\n\n<color=Caption>Winning by federation</color>The empire that joins is defeated for the purposes of victory, so bringing every empire into yours wins the game as surely as conquest.\n\n<color=Caption>Asking an AI to join you</color>Propose a federation in Discuss. Whether an AI agrees is its own decision, and it may set you a task first, joining you once the task is done.\n\n<color=Caption>Offers from AI empires</color>An AI empire may merge into another or surrender to it, and when that empire is yours its leader comes to you with the offer. An empire that has lost its last planet, or its capital in Elimination mode, is defeated rather than merged. The Prevent AI Federations rule option keeps AI empires from merging into federations when you pull far ahead of them."
 CodexWarfareWeapons:
  Id: 100131
  ENG: "Weapons"
@@ -25419,7 +25476,7 @@ CodexColonyGarrisonAndPortsShort:
  ENG: "Keeping troops at home, planetary guns, and choosing where ships are built"
 CodexColonyGarrisonAndPortsText:
  Id: 100152
- ENG: "<color=Caption>Garrison</color>Set a garrison size and tick the garrison box, and the governor trains troops until the colony holds that many, using the cheapest infantry it can build. If it cannot build infantry it builds the cheapest building that can, when a tile is free.\n<li>With the garrison box ticked, every troop on the planet may be launched, and the governor trains replacements for those that leave.</li>\n<li>Without the box, nothing is trained: the garrison size is only a floor, and only troops above it can be launched.</li>\n<li>The garrison box is locked while the garrison size is 0, and setting the size to 0 unticks it.</li>\n<li>Apply to All Colonies copies this colony's garrison size and garrison box to every colony you own once you confirm. It shows only while you own more than one colony.</li>\n<li>No troops launch from a planet in a war zone. The garrison floor and the war zone only stop troops being pulled off a planet by a call or rebase request; the launch buttons on this screen launch anything that can move.</li>\n<li>The launch buttons send troops to orbit, and a right click on a troop in the tile grid launches that one. The rebase button calls a single troop in from another planet or a free troop ship, and can be used repeatedly.</li>\n\n<color=Caption>Prioritized port</color>A colony with a space port can be marked as a prioritized port. While any port is prioritized, every ship your empire builds and every refit goes to a prioritized port only. Among several, a new ship goes to the port that would finish it soonest, and so does an orbital refit; a ship refit also counts the flight there, and back again for a ship from a fleet. With none prioritized, every space port competes on production capacity. A crippled colony drops out of the list until it recovers, and a port producing less than half of what your ports average is passed over, prioritized or not; a refit is stricter and passes over anything below that average. While Auto Salvage is off, a salvage ship is built instead at the safe space port nearest the derelicts it is for, prioritized or not.\n\n<color=Caption>Planetary guns</color>A colony's defense buildings fire faster the more developed the colony is and the less damaged they are. They shoot troop ships, assault shuttles and bombers first, and their shots get your weapon technologies, shield piercing included."
+ ENG: "<color=Caption>Garrison</color>Set a garrison size and tick the garrison box, and the governor trains troops until the colony holds that many, using the cheapest infantry it can build. If it cannot build infantry it builds the cheapest building that can, when a tile is free.\n<li>With the garrison box ticked, every troop on the planet may be launched, and the governor trains replacements for those that leave.</li>\n<li>Without the box, nothing is trained: the garrison size is only a floor, and only troops above it can be launched.</li>\n<li>The garrison box is locked while the garrison size is 0, and setting the size to 0 unticks it.</li>\n<li>Apply to All Colonies copies this colony's garrison size and garrison box to every colony you own once you confirm. It shows only while you own more than one colony.</li>\n<li>No troops launch from a planet in a war zone. The garrison floor and the war zone only stop troops being pulled off a planet by a call or rebase request; the launch buttons on this screen launch any troop that is not in a ground fight and did not land this turn.</li>\n<li>The launch buttons send troops to orbit, and a right click on a troop in the tile grid launches that one. The rebase button calls a single troop in from another planet or a free troop ship, and can be used repeatedly.</li>\n\n<color=Caption>Prioritized port</color>A colony with a space port can be marked as a prioritized port. While any port is prioritized, every ship your empire builds and every refit goes to a prioritized port only. Among several, a new ship goes to the port that would finish it soonest, and so does an orbital refit; a ship refit also counts the flight there, and back again for a ship from a fleet. With none prioritized, every space port competes on production capacity. A crippled colony drops out of the list until it recovers, and a port producing less than half of what your ports average is passed over, prioritized or not; a refit is stricter and passes over anything below that average. While Auto Salvage is off, a salvage ship is built instead at the safe space port nearest the derelicts it is for, prioritized or not.\n\n<color=Caption>Planetary guns</color>A colony's defense buildings fire faster the more developed the colony is and the less damaged they are. They shoot troop ships, assault shuttles and bombers first, and their shots get your weapon technologies, shield piercing included."
 CodexExpansionDysonSwarm:
  Id: 100153
  ENG: "Dyson Swarm"
@@ -25734,16 +25791,16 @@ CodexGroundCombatLandingShort:
  ENG: "Getting troops onto a planet, and what turns them away"
 CodexGroundCombatLandingText:
  Id: 100261
- ENG: "Troops take a planet on the ground, so they have to get there first: aboard troop transports or ships with troop bays, each troop landing on a free tile.\n\n<color=Caption>Sending troops</color>Select a troop transport or a ship with troop bays and right-click the planet, or use Land All in the planet's tactical view. Each troop needs a free tile to land on. Planetary shields do not stop a landing.\n\n<color=Caption>Transports and shuttles</color>A troop transport lands on the planet the way a colony ship does, and is spent once its troop is down. A ship with troop bays launches assault shuttles: each dives into the atmosphere, drops its troop, then climbs back out and flies home to its carrier. In orbit, a ship with troop bays launches only as many shuttles as there are free tiles left for them, and keeps the rest back until a tile opens. A shuttle with no carrier is spent at the drop. A ship landing troops is out of reach from the start of its landing until it is back up.\n\n<color=Caption>Landing at your own colony</color>A transport or shuttle with no carrier lands on the space port instead when it brings troops to one of your colonies that has one, and its troop goes down at touchdown. A ship with troop bays or transporters sent to land troops on one of your colonies with a space port unloads them there at once, unless there is fighting in orbit.\n\n<color=Caption>Landing defenses</color>Buildings with anti-troop defenses injure enemy troops as they land, by their combined value shown on the planet info panel. A troop dropped onto a tile you picked is spared.\n\n<color=Caption>Turned away</color>A troop that finds no free tile, or a planet now held by an empire you are not at war with, stays aboard, and its ship takes off again with it. A carrier's shuttle brings it home. Any other ship with no further orders rebases it to your nearest colony with room that is not under attack, waiting just outside your nearest system when there is none, or rejoins its fleet if it is in one and was turned away by an empire you are not at war with.\n\n<color=Caption>Troops aboard</color>A ship holds troops in modules with troop capacity, chiefly barracks, and its troop capacity is their total. A ship with troop transporters can beam troops down instead of landing them, as many at once as its transporters allow. Troops aboard heal each turn while the ship is out of combat, if it carries a sickbay or a colony supplies it."
+ ENG: "Troops take a planet on the ground, so they have to get there first: aboard troop transports or ships with troop bays, each troop landing on a free tile. On an enemy planet, a troop that lands on a tile your side does not hold, with no enemy on it, takes that tile at once.\n\n<color=Caption>Sending troops</color>Select a troop transport or a ship with troop bays and right-click the planet, or use Land All in the planet's tactical view. Each troop needs a free tile to land on: one without a combat building, with room for it. A tile holds two squads at most, never two of the same empire. Planetary shields do not stop a landing.\n\n<color=Caption>Where they land</color>Land All, and troops sent by right-clicking the planet, choose their own tiles. While enemies are on the ground they go first for tiles they take at once, then for tiles next to your own troops and away from enemy troops; otherwise they land anywhere.\n\n<color=Caption>Transports and shuttles</color>A troop transport lands on the planet the way a colony ship does, and is spent once its troop is down. A ship with troop bays launches assault shuttles: each dives into the atmosphere, drops its troop, then climbs back out and flies home to its carrier. In orbit, a ship with troop bays launches only as many shuttles as there are free tiles left for them, and keeps the rest back until a tile opens. A shuttle with no carrier is spent at the drop. A ship landing troops is out of reach from the start of its landing until it is back up.\n\n<color=Caption>Landing at your own colony</color>A transport or shuttle with no carrier lands on the space port instead when it brings troops to one of your colonies that has one, and its troop goes down at touchdown. A ship with troop bays or transporters sent to land troops on one of your colonies with a space port unloads them there at once, unless there is fighting in orbit.\n\n<color=Caption>Landing defenses</color>Buildings with anti-troop defenses injure enemy troops as they land, by the combined damage shown on the planet info panel, and a troop left with no HP dies before it touches down. A troop dropped onto a tile you picked is spared.\n\n<color=Caption>Turned away</color>A troop that finds no free tile, or a planet now held by an empire you are not at war with, stays aboard, and its ship takes off again with it. A carrier's shuttle brings it home. Any other ship with no further orders rebases it to your nearest colony with room that is not under attack, waiting just outside your nearest system when there is none, or rejoins its fleet if it is in one and was turned away by an empire you are not at war with.\n\n<color=Caption>Troops aboard</color>A ship holds troops in modules with troop capacity, chiefly barracks, and its troop capacity is their total. A ship with troop transporters can beam troops down instead of landing them, as many at once as its transporters allow. Troops aboard heal each turn while the ship is out of combat, if it carries a sickbay or a colony supplies it."
 CodexGroundCombatBattle:
  Id: 100262
  ENG: "The Ground Battle"
 CodexGroundCombatBattleShort:
  Id: 100263
- ENG: "How troops and buildings fight for a planet"
+ ENG: "How troops and buildings fight on a tile"
 CodexGroundCombatBattleText:
  Id: 100264
- ENG: "Once troops are down, they fight the planet's defending troops and armed buildings tile by tile, until one side has nothing left.\n\n<color=Caption>The tactical view</color>Open it from the planet's command wheel (Q) or the Invade button under the planet's icon on its info panel to watch the fight on the 7 by 5 grid, launch troops, and order every bomber in orbit to bombard. On Hard and above, the view of a planet you do not hold opens only while you invade it, have an agent on it, hold a colony in its system or have a ship with it in sensor range.\n\n<color=Caption>Strength and attacks</color>Each troop and combat building has Strength, a Hard Attack and a Soft Attack, and is a hard or soft target: buildings are always hard, troops are whatever their type says. A unit strikes once for each point of its Strength, and its attack against the target's type sets how many of those strikes hit. Each hit takes 1 off the target's Strength, so a wounded unit hits less often too.\n\n<color=Caption>Moving and fighting</color>A troop acts on two timers, one for moving and one for attacking. Each time one runs out the troop gains an action, and moving or attacking spends one. Troops spot enemies up to ten tiles away and walk toward the nearest. A troop with range 1 moves into the target's tile to fight; longer-ranged troops fire from where they stand. A building that can attack fires at enemies on the tiles next to it.\n\n<color=Caption>Experience</color>A troop that kills an enemy troop may gain a level, up to level 10: certain from level 0, and less likely at each level after. Each level makes it hit harder, adds to its Strength and makes it harder for bombs to hit. Every second level it acts quicker, and from level 5 it reaches one tile further. Its level's tooltip gives the figures.\n\n<color=Caption>Winning</color>The invaders win when no defending troop and no armed building is left. The planet changes hands and its build queue is cleared. Allied troops on the ground count as defenders. When several empires invade at once, the one whose troop stands first in the list takes the planet. The defenders win when no invader is left.\n\n<color=Caption>Assimilation</color>An Assimilator race that takes a world of level 3 or more gains the former owner's traits that have no downside. Cybernetic does not come over, nor a trait that only shapes the homeworld or the start of the game. Where the former owner's technology gives it a better terraforming level, colonist capacity, ship maintenance or weakening of enemy planets' gravity wells, the race takes that too.\n\nA gained trait adds to a weakness of the same kind, as Smart does to Dumb. Against a strength of the same kind it counts only if it is stronger, and then takes its place. A trait the race already has gives it nothing more."
+ ENG: "Troops fight only on the tile they stand on. When enemies share a tile a fight starts there, and the two sides shoot it out until one has nothing left; nothing fires from one tile into another.\n\n<color=Caption>The tactical view</color>Open it from the planet's command wheel (Q) or the Invade button under the planet's icon on its info panel to watch the fight on the 7 by 5 grid, launch troops, and order every bomber in orbit to bombard. On Hard and above, the view of a planet you do not hold opens only while you invade it, have an agent on it, hold a colony in its system or have a ship with it in sensor range.\n\n<color=Caption>On the tile</color>A tile holds up to two squads, of different empires, and a building. A squad that comes in enters from its own side's edge of the tile, while the squads already there and the building stand in the middle. Each unit picks an enemy unit, or the building, and keeps shooting at it until it falls, though a rifle aimed at the building turns to an enemy unit that comes in.\n\n<color=Caption>Range and aim</color>A unit walks toward its target until it is in range of its weapon, then keeps closing in at half speed while it fires, until it is within half its range. A shot hits most often within half the weapon's range and less often beyond it, though rockets lose nothing over distance. Most shots take a moment to fly, and one whose target fell on the way is wasted. Fast units, such as Antlions and Wyverns, close the distance sooner.\n\n<color=Caption>Combat buildings</color>A combat building fights only the enemies on its own tile, but it reaches every corner of it, though its aim still falls off with distance. Its weapon slots fire the best cannon or launcher its owner has unlocked, or the building's own weapon until there is one. Once its strength is gone it is silenced or destroyed, and only then can its tile be taken. Troops never land on a combat building's tile: they walk in from the next one.\n\n<color=Caption>Locked in the fight</color>A squad whose tile has a fight stays until it is over: it neither moves nor launches. A planet with a fight on the ground cannot be given away in a deal, unless the deal makes peace with the only empire fighting there."
 CodexGroundCombatBombardment:
  Id: 100265
  ENG: "Bombardment"
@@ -25752,7 +25809,7 @@ CodexGroundCombatBombardmentShort:
  ENG: "Bombing a planet's shields, troops, buildings and people"
 CodexGroundCombatBombardmentText:
  Id: 100267
- ENG: "Bombers wear a planet down from orbit: its shields first, then its troops, buildings, people and land.\n\n<color=Caption>Ordering it</color>Select a bomber and right-click an enemy planet, or use the bombard button in the tactical view. Bombing an empire's planet starts a war with it, unless the world changed hands within the last ten turns.\n\n<color=Caption>Shields</color>Bombs first wear down the planet's shields, and the harder a bomb hits, the faster they fall. Nothing below is touched while the shields hold.\n\n<color=Caption>Troops and buildings</color>Once the shields are gone, each bomb picks a tile. It may hit every troop there: a higher-level troop is hit less often, and your own troops far less often. It may also hit a building there: a veteran bomber crew hits more often, and a building with a high Defense is hit less often, but the chance is never nil and never certain.\n\n<color=Caption>People and land</color>Each bomb also kills population and lowers fertility, less on an uninhabitable tile. It can wreck a habitable tile, less likely with a building on it, break a Biosphere, or raise a volcano. A colony bombed to zero population is wiped out and must be recolonized."
+ ENG: "Bombers wear a planet down from orbit: its shields first, then its troops, buildings, people and land.\n\n<color=Caption>Ordering it</color>Select a bomber and right-click an enemy planet, or use the bombard button in the tactical view. Bombing an empire's planet starts a war with it, unless the world changed hands within the last ten turns.\n\n<color=Caption>Shields</color>Bombs first wear down the planet's shields, and the harder a bomb hits, the faster they fall. Nothing below is touched while the shields hold.\n\n<color=Caption>Troops and buildings</color>Once the shields are gone, each bomb picks a tile your side does not hold, preferring one with enemy troops or a combat building: bombs never fall on tiles you or your allies hold. Every unit of each enemy squad there may be hit, a higher-level squad less often, and a hit unit takes its share of the bomb's damage, less its armor. Troops of your own, of your allies and of empires at peace with you are never hit.\n\nA bomb may also hit a building there: a veteran bomber crew hits more often, and a building with a high Defense is hit less often, but the chance is never nil and never certain.\n\n<color=Caption>People and land</color>Each bomb also kills population and lowers fertility, less on an uninhabitable tile. It can wreck a habitable tile, less likely with a building on it, break a Biosphere, or raise a volcano. A colony bombed to zero population is wiped out and must be recolonized."
 CodexRefitAndScrapRefitting:
  Id: 100268
  ENG: "Refitting"
@@ -25843,3 +25900,21 @@ CodexColonyInfrastructureShort:
 CodexColonyInfrastructureText:
  Id: 100297
  ENG: "Infrastructure is a colony's roads, docks and depots: how much it can handle in one turn. A new colony has very little, and buildings add more. The colony's Statistics tab shows it.\n\n<color=Caption>Where it comes from</color>Every colony has at least 1. A Space Port, storage buildings, dense housing and some mines and factories each add a little, and the Capital City adds more. A few rare finds add more, and rough ground such as mountains takes some away.\n\n<color=Caption>Items finished each turn</color>A colony can finish as many items from its queue in one turn as its infrastructure, rounded down. When the first item is done and some of the turn's production is left, the rest goes on to the next item, and the next, until the production or the limit runs out. The last one keeps what it got.\n\nFinishing more items does not raise what a colony can spend in a turn; cheap items just stop taking a whole turn each. A rush spends only on the item rushed and passes nothing on.\n\n<color=Caption>Drawing on storage</color>Each turn the queue can spend up to the colony's production plus its infrastructure, so infrastructure is how much stored production it can use on top of what it makes. How much it really takes also depends on its trade state; see Storage.\n\n<color=Caption>Shuttles and bomb damage</color>A colony can have as many supply shuttles out at once as its infrastructure, rounded down. Bombing makes it harder for a colony to grow, heal its troops and repair its buildings. The colony shakes that off faster the more infrastructure it has and the higher its level, up to a limit, and only slowly while there is fighting at the planet."
+CodexGroundCombatSquads:
+ Id: 100298
+ ENG: "Squads and Weapons"
+CodexGroundCombatSquadsShort:
+ Id: 100299
+ ENG: "What a troop is made of, and how strong it is"
+CodexGroundCombatSquadsText:
+ Id: 100300
+ ENG: "A troop is a squad: a handful of soldiers, or a few tanks or creatures, that ships carry and land as one. Each member fights on its own, and the squad is gone when its last one falls.\n\n<color=Caption>Units</color>Every unit in a squad has its own HP and its own weapon; armor is the same for the whole squad. Most infantry squads have five units; tanks, drones and the larger creatures have three. In a fight each shot hits the unit it was aimed at, so several units can be wounded at once; landing injuries and boarding fights wound the weakest unit first.\n\n<color=Caption>Weapons</color>Rifles fire often for little damage and aim at enemy troops first. Cannons, rockets and grenade launchers fire slowly and hit hard; they aim at combat buildings first and get through armor best. Each weapon has a range on the tile, and beyond half of it its shots miss more often the further away the target is; rockets lose nothing over distance. Damage technologies make ground weapons hit harder; range technologies do not reach them.\n\n<color=Caption>Armor and critical hits</color>Armor is taken off the damage of every hit, and a hit no stronger than the armor does nothing, unless it is a critical hit, which ignores armor. Tanks, drones and combat buildings are armored; infantry is not.\n\n<color=Caption>Strength</color>A squad's strength sums up how hard it is to beat: its living units' HP, with their armor, together with the damage their weapons deal. A fresh squad of Space Marines with no bonuses has 10. Better weapons, damage technologies and experience raise it, and wounds and losses lower it. Bonuses to troop strength, from race traits, technologies and artifacts, give the units more HP.\n\n<color=Caption>Experience</color>A squad that destroys an enemy squad may gain a level, up to level 10: certain at level 0, and less likely at each level after. Each level gives its units more HP, more damage and a better chance of critical hits, and makes them harder for bombs to hit. Its level's tooltip gives the figures.\n\n<color=Caption>Healing</color>Troops on their own empire's colony heal every turn while no other empire's troops are on it: the wounded first, then dead units come back one at a time. Heavy bombing can hold it back. Troops aboard ships heal as Landing Troops describes."
+CodexGroundCombatTaking:
+ Id: 100301
+ ENG: "Taking a Planet"
+CodexGroundCombatTakingShort:
+ Id: 100302
+ ENG: "How tiles change hands, and who wins the planet"
+CodexGroundCombatTakingText:
+ Id: 100303
+ ENG: "A planet falls only when the invaders hold every one of its tiles, so winning the first fights is just the start. Troops spread over the planet on their own, one tile per turn, and the defenders do the same to win tiles back.\n\n<color=Caption>Moving</color>Once per turn, each squad that is not in a fight takes the tile it stands on if it can, then moves one tile: into a neighbouring tile with an enemy squad or an enemy combat building if there is one, otherwise toward the nearest tile its side does not hold, or toward something to explore. You give no orders on the ground. A lone squad needs dozens of turns to cover a whole planet; several squads split the work.\n\n<color=Caption>Holding tiles</color>At first every tile belongs to the planet's owner. A squad takes a tile by landing or walking onto it with no enemy there, or by being the one left when the tile's fight ends, and keeps it after moving on, until an enemy takes it back. A tile with a combat building can be taken only once the building is down. An ally of the owner retakes tiles for the owner. Taken tiles have no other effect on the colony: its buildings keep working for the owner.\n\n<color=Caption>Winning</color>The invaders win when every tile is theirs, no combat building is left and no defender at war with them is still on the ground. The planet changes hands and its build queue is cleared. Invaders that are not at war with each other count as one side, and the planet goes to the one holding the most tiles; on a tie, to the one that landed first. The defenders win when no invader is left, and every tile the invaders took comes back at once. An invader with no squad left on the planet, or at peace with its owner, loses its tiles the same way.\n\n<color=Caption>Planets nobody owns</color>Troops cannot take a planet that has no owner. They fight any enemies there and explore what they find, and only a colony ship can claim it.\n\n<color=Caption>Assimilation</color>An Assimilator race that takes a world of level 3 or more gains the former owner's traits that have no downside. Cybernetic does not come over, nor a trait that only shapes the homeworld or the start of the game. Where the former owner's technology gives it a better terraforming level, colonist capacity, ship maintenance or weakening of enemy planets' gravity wells, the race takes that too.\n\nA gained trait adds to a weakness of the same kind, as Smart does to Dumb. Against a strength of the same kind it counts only if it is stronger, and then takes its place. A trait the race already has gives it nothing more."

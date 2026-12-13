@@ -4,7 +4,6 @@ using System.Linq;
 using SDGraphics;
 using SDUtils;
 using Ship_Game.GameScreens.DiplomacyScreen;
-using Point = SDGraphics.Point;
 using Ship_Game.Data.Serialization;
 using System.Collections.Generic;
 using Ship_Game.Utils;
@@ -49,12 +48,14 @@ namespace Ship_Game
             lock (TroopsHere)
                 return TroopsHere.Count(t => t.Loyalty == empire && t.CanLaunch);
         }
-        public int NumTroopsCanMoveFor(Empire empire) => GetTroopsOf(empire).Count(t => t.CanMove);
 
-        float DecisionTimer;
         [StarData]  float InCombatTimer;
+        [StarData]  float GroundTurnTimer;
         int NumInvadersLast;
         bool Init = true; // Force initial timers update in case of combat when the class is created
+
+        public float SecondsToNextTurn => Math.Max(GroundTurnTimer, 0f);
+        public int WholeSecondsToNextTurn => (int)Math.Ceiling(SecondsToNextTurn);
 
         public void SetInCombat(float timer = 1)
         {
@@ -83,6 +84,7 @@ namespace Ship_Game
                 {
                     FactionTroopsPresentHere.Set(troop.Loyalty.Id);
                     tile.AddTroop(troop);
+                    OnTroopEntered(tile, troop);
                 }
             }
         }
@@ -100,6 +102,7 @@ namespace Ship_Game
                     if (tile == null || !tile.TroopsHere.Remove(troop))
                         Ground.SearchAndRemoveTroopFromAllTiles(troop);
 
+                    TileFight.ClearFightState(troop);
                     UpdateFactionTroopsPresentHere(troop.Loyalty);
                     return true;
                 }
@@ -108,6 +111,65 @@ namespace Ship_Game
                     Log.Error($"Could not remove troop {troop} on planet {Ground.Name}");
                 return false;
             }
+        }
+
+        // quiet: UniverseObjectManager.UpdateAllShips runs ship updates in parallel, so two
+        // ships' ProcessResupply → GetTroopShipForRebase calls can pick the same launchable
+        // troop from the same planet. The loser hits TryRemoveTroop after the winner already
+        // removed it — benign (caller gets null, retries next tick) but used to spam Sentry.
+        public bool TryRemoveTroopToLaunch(PlanetGridSquare tile, Troop troop)
+        {
+            lock (TroopsHere)
+            {
+                if (InFight(troop))
+                    return false;
+                return TryRemoveTroop(tile, troop, quiet: true);
+            }
+        }
+
+        public bool AnyTileFight
+        {
+            get
+            {
+                if (!ForeignTroopHere(Owner))
+                    return false;
+                for (int i = 0; i < TilesList.Count; ++i)
+                {
+                    PlanetGridSquare tile = TilesList[i];
+                    if (tile.TroopsAreOnTile && TileFight.HasFight(tile, Ground))
+                        return true;
+                }
+                return false;
+            }
+        }
+
+        public bool FightsOnlyBetween(Empire a, Empire b)
+        {
+            for (int i = 0; i < TilesList.Count; ++i)
+            {
+                PlanetGridSquare tile = TilesList[i];
+                if (tile.TroopsAreOnTile && !TileFight.IsOnlyBetween(tile, Ground, a, b))
+                    return false;
+            }
+            return true;
+        }
+
+        public bool InFight(Troop troop)
+        {
+            if (!ForeignTroopHere(Owner))
+                return false;
+            PlanetGridSquare tile = TileOf(troop);
+            return tile != null && TileFight.HasFight(tile, Ground);
+        }
+
+        public PlanetGridSquare TileOf(Troop troop)
+        {
+            for (int i = 0; i < TilesList.Count; ++i)
+            {
+                if (TilesList[i].TroopsHere.ContainsRef(troop))
+                    return TilesList[i];
+            }
+            return null;
         }
 
         public void UpdateFactionTroopsPresentHere(Empire empire)
@@ -126,21 +188,12 @@ namespace Ship_Game
             if (Init)
                 ChangeLoyaltyAbsorbed();
 
-            bool startCombatTimer = false;
-            if (InCombatTimer > 0 || Init)
+            bool startCombatTimer = UpdateGroundTurn(timeStep) && MakeCombatDecisions();
+            if (InCombatTimer > 0 || Init || startCombatTimer)
             {
                 InCombatTimer -= timeStep.FixedTime;
-                DecisionTimer -= timeStep.FixedTime;
                 ResolvePlanetaryBattle(timeStep, ref startCombatTimer);
-                if (DecisionTimer <= 0)
-                {
-                    MakeCombatDecisions();
-                    DecisionTimer = 0.5f;
-                    if (Ground.EventsOnTiles() && TroopsHere.Count > 0)
-                        startCombatTimer = true;
-                }
-
-                DoBuildingTimers(timeStep, ref startCombatTimer);
+                CheckCombatBuildings(ref startCombatTimer);
                 DoTroopTimers(timeStep, ref startCombatTimer);
                 Init = false;
             }
@@ -149,21 +202,41 @@ namespace Ship_Game
                 SetInCombat();
         }
 
-        private void MakeCombatDecisions()
+        bool UpdateGroundTurn(FixedSimTime timeStep)
         {
-            bool foreignTroopHere = ForeignTroopHere(Owner); 
-            if (!foreignTroopHere && !Ground.EventsOnTiles())
-                return;
+            GroundTurnTimer -= timeStep.FixedTime;
+            if (GroundTurnTimer > 0f)
+                return false;
 
-            for (int i = 0; i < TilesList.Count; ++i)
+            GroundTurnTimer = Ground.Universe.P.TurnTimer;
+            lock (TroopsHere)
             {
-                PlanetGridSquare tile = TilesList[i];
-                if (tile.TroopsAreOnTile)
-                    PerformTroopsGroundActions(tile);
-
-                else if (tile.BuildingOnTile)
-                    PerformGroundActions(tile.Building, tile);
+                for (int i = 0; i < TroopsHere.Count; ++i)
+                {
+                    TroopsHere[i].MovedThisTurn = false;
+                    TroopsHere[i].LandedThisTurn = false;
+                }
             }
+            return true;
+        }
+
+        bool MakeCombatDecisions()
+        {
+            if (NoTroopsOnPlanet || !ForeignTroopHere(Owner) && !Ground.EventsOnTiles())
+                return false;
+
+            Troop[] troops;
+            lock (TroopsHere)
+                troops = TroopsHere.ToArray();
+
+            for (int i = 0; i < troops.Length; ++i)
+            {
+                Troop troop = troops[i];
+                PlanetGridSquare tile = TileOf(troop);
+                if (tile != null)
+                    PerformGroundActions(troop, tile);
+            }
+            return true;
         }
 
         // This is a workaround to solve troop loyalties not changed from some reason after federation on some planets.
@@ -178,195 +251,371 @@ namespace Ship_Game
             }
         }
 
-        private void PerformTroopsGroundActions(PlanetGridSquare tile)
+        void PerformGroundActions(Troop t, PlanetGridSquare ourTile)
         {
-            for (int i = 0; i < tile.TroopsHere.Count; ++i)
+            if (!t.CanMove || TileFight.HasFight(ourTile, Ground))
+                return;
+
+            TakeTile(ourTile, t);
+            if (PickNextTileWithEnemy(t, ourTile, out PlanetGridSquare enemyTile))
             {
-                Troop troop = tile.TroopsHere[i];
-                PerformGroundActions(troop, tile);
+                MoveTroop(t, ourTile, enemyTile);
+                return;
+            }
+
+            PlanetGridSquare next = PickSweepStep(t.Loyalty, ourTile);
+            if (next == ourTile)
+            {
+                if (IsEventTarget(ourTile, t.Loyalty))
+                    ourTile.CheckAndTriggerEvent(Ground, t.Loyalty);
+            }
+            else if (next != null)
+            {
+                MoveTroop(t, ourTile, next);
             }
         }
 
-        private void PerformGroundActions(Building b, PlanetGridSquare ourTile)
+        bool HasEnemyFor(PlanetGridSquare tile, Troop t)
         {
-            if (!b.CanAttack || Ground.Owner == null)
-                return;
-
-            // scan for enemies, right now all buildings have range 1
-            if (!SpotClosestHostile(ourTile, 1, Owner, out PlanetGridSquare nearestTargetTile))
-                return; // no targets on planet
-
-            // lock on enemy troop target
-            if (nearestTargetTile.LockOnEnemyTroop(Owner, out Troop enemy))
-            {
-                // start combat
-                b.UpdateAttackActions(-1);
-                CombatScreen.StartCombat(b, enemy, nearestTargetTile, Ground);
-            }
+            return tile.LockOnEnemyTroop(t.Loyalty, out _) || TileFight.BuildingFights(tile, Ground, t);
         }
 
-        private void PerformGroundActions(Troop t, PlanetGridSquare ourTile)
+        bool PickNextTileWithEnemy(Troop t, PlanetGridSquare ourTile, out PlanetGridSquare enemyTile)
         {
-            if (!t.CanMove && !t.CanAttack)
-                return;
+            int candidates = NextTilesWithEnemy(t, ourTile, pick: -1, out enemyTile);
+            if (candidates == 0)
+                return false;
 
-            if (!SpotClosestHostile(ourTile, 10, t.Loyalty, out PlanetGridSquare nearestTargetTile))
-                return; // No targets on planet
+            NextTilesWithEnemy(t, ourTile, Ground.Random.Int(0, candidates - 1), out enemyTile);
+            return enemyTile != null;
+        }
 
-            // find target to attack
-            if (t.CanAttack && t.AcquireTarget(ourTile, Ground, out PlanetGridSquare targetTile))
+        int NextTilesWithEnemy(Troop t, PlanetGridSquare ourTile, int pick, out PlanetGridSquare picked)
+        {
+            picked = null;
+            int count = 0;
+            PlanetGridSquare.Ping ping = new(ourTile, 1);
+            for (int y = ping.Top; y <= ping.Bottom; ++y)
             {
-                // start combat
-                t.UpdateAttackActions(-1);
-
-                t.FaceEnemy(targetTile, ourTile);
-                if (targetTile.CombatBuildingOnTile)
+                for (int x = ping.Left; x <= ping.Right; ++x)
                 {
-                    t.UpdateMoveActions(-1);
-                    CombatScreen.StartCombat(t, targetTile.Building, targetTile, Ground);
-                }
-                else if (targetTile.LockOnEnemyTroop(t.Loyalty, out Troop enemy))
-                {
-                    if (enemy.Strength.LessOrEqual(0))
+                    PlanetGridSquare tile = TilesList[x + y*ping.Width];
+                    if (tile == ourTile || !tile.CanEnter(t.Loyalty) || !HasEnemyFor(tile, t))
+                        continue;
+                    if (count++ == pick)
                     {
-                        // Workaround for negative troop health
-                        Log.Warning($"{enemy.Name} health is less or 0, on planet {Ground.Name}");
-                        enemy.DamageTroop(1, Ground, targetTile, out _);
+                        picked = tile;
+                        return count;
                     }
-                    CombatScreen.StartCombat(t, enemy, targetTile, Ground);
-                    if (t.ActualRange == 1)
-                        MoveTowardsTarget(t, ourTile, targetTile); // enter the same tile 
-                    else
-                        t.UpdateMoveActions(-1);
                 }
             }
-            else // Move to target
+            return count;
+        }
+
+        internal PlanetGridSquare PickSweepStep(Empire us, PlanetGridSquare ourTile)
+        {
+            Span<int> targets = stackalloc int[TilesList.Count];
+            int numTargets = 0;
+            for (int i = 0; i < TilesList.Count; ++i)
             {
-                MoveTowardsTarget(t, ourTile, nearestTargetTile);
-
-                // resolve possible events 
-                ResolveEvents(ourTile, nearestTargetTile, t.Loyalty);
+                if (IsSweepTarget(TilesList[i], us))
+                    targets[numTargets++] = i;
             }
-        }
 
-        private void ResolveEvents(PlanetGridSquare troopTile, PlanetGridSquare possibleEventTile, Empire empire)
-        {
-            if (troopTile == possibleEventTile)
-                possibleEventTile.CheckAndTriggerEvent(Ground, empire);
-        }
+            if (numTargets == 0)
+                return null;
 
-        public void MoveTowardsTarget(Troop t, PlanetGridSquare ourTile, PlanetGridSquare targetTile)
-        {
-            if (!t.CanMove || ourTile == targetTile)
-                return;
+            ReadOnlySpan<int> found = targets.Slice(0, numTargets);
+            int ourSteps = StepsToNearest(ourTile, found);
+            if (ourSteps == 0)
+                return ourTile;
 
-            TileDirection direction = ourTile.GetDirectionTo(targetTile);
-            PlanetGridSquare moveToTile = PickTileToMoveTo(direction, ourTile, t.Loyalty);
-            if (moveToTile == null)
-                return; // no free tile
-
-            // move to selected direction
-            t.SetFromRect(t.ClickRect);
-            t.MovingTimer = 0.75f;
-            t.UpdateMoveActions(-1);
-            t.ResetMoveTimer();
-            moveToTile.AddTroop(t);
-            ourTile.TroopsHere.Remove(t);
-        }
-        
-        // try 3 directions to move into, based on general direction to the target
-        private PlanetGridSquare PickTileToMoveTo(TileDirection direction, PlanetGridSquare ourTile, Empire us)
-        {
-            PlanetGridSquare bestFreeTile = FreeTile(direction, ourTile, us);
-            if (bestFreeTile != null)
-                return bestFreeTile;
-
-            // try alternate tiles
-            switch (direction)
+            int best = ourSteps;
+            int ties = 0;
+            PlanetGridSquare.Ping ping = new(ourTile, 1);
+            for (int y = ping.Top; y <= ping.Bottom; ++y)
             {
-                case TileDirection.North:     return FreeTile(TileDirection.NorthEast, ourTile, us) ?? 
-                                                     FreeTile(TileDirection.NorthWest, ourTile, us);
-                case TileDirection.South:     return FreeTile(TileDirection.SouthEast, ourTile, us) ??
-                                                     FreeTile(TileDirection.SouthWest, ourTile, us);
-                case TileDirection.East:      return FreeTile(TileDirection.NorthEast, ourTile, us) ??
-                                                     FreeTile(TileDirection.SouthEast, ourTile, us);
-                case TileDirection.West:      return FreeTile(TileDirection.NorthWest, ourTile, us) ??
-                                                     FreeTile(TileDirection.SouthWest, ourTile, us);
-                case TileDirection.NorthEast: return FreeTile(TileDirection.North, ourTile, us) ??
-                                                     FreeTile(TileDirection.East, ourTile, us);
-                case TileDirection.NorthWest: return FreeTile(TileDirection.North, ourTile, us) ??
-                                                     FreeTile(TileDirection.West, ourTile, us);
-                case TileDirection.SouthEast: return FreeTile(TileDirection.South, ourTile, us) ??
-                                                     FreeTile(TileDirection.East, ourTile, us);
-                case TileDirection.SouthWest: return FreeTile(TileDirection.South, ourTile, us) ??
-                                                     FreeTile(TileDirection.West, ourTile, us);
-                default: return null;
+                for (int x = ping.Left; x <= ping.Right; ++x)
+                {
+                    PlanetGridSquare tile = TilesList[x + y*ping.Width];
+                    if (tile == ourTile || !tile.CanEnter(us))
+                        continue;
+                    int steps = StepsToNearest(tile, found);
+                    if (steps < best)
+                    {
+                        best = steps;
+                        ties = 1;
+                    }
+                    else if (steps == best && best < ourSteps)
+                    {
+                        ++ties;
+                    }
+                }
             }
-        }
 
-        private PlanetGridSquare FreeTile(TileDirection direction, PlanetGridSquare ourTile, Empire us)
-        {
-            Point newCords        = ourTile.ConvertDirectionToCoordinates(direction);
-            PlanetGridSquare tile = Ground.GetTileByCoordinates(newCords.X, newCords.Y);
+            if (ties == 0)
+                return null;
 
-            if (tile != null && tile.IsTileFree(us) && tile != ourTile)
-                return tile;
+            int pick = Ground.Random.Int(0, ties - 1);
+            for (int y = ping.Top; y <= ping.Bottom; ++y)
+            {
+                for (int x = ping.Left; x <= ping.Right; ++x)
+                {
+                    PlanetGridSquare tile = TilesList[x + y*ping.Width];
+                    if (tile != ourTile && tile.CanEnter(us) && StepsToNearest(tile, found) == best && pick-- == 0)
+                        return tile;
+                }
+            }
             return null;
         }
 
-        bool SpotClosestHostile(PlanetGridSquare spotterTile, int range, Empire spotterOwner, out PlanetGridSquare targetTile)
+        int StepsToNearest(PlanetGridSquare from, ReadOnlySpan<int> targets)
         {
-            targetTile = null;
-            if (spotterTile.LockOnEnemyTroop(spotterOwner, out _))
+            int nearest = int.MaxValue;
+            for (int i = 0; i < targets.Length; ++i)
             {
-                targetTile = spotterTile; // We have enemy on our tile
+                PlanetGridSquare target = TilesList[targets[i]];
+                int steps = Math.Max(Math.Abs(target.X - from.X), Math.Abs(target.Y - from.Y));
+                if (steps < nearest)
+                    nearest = steps;
             }
-            else
-            {
-                var tiles = TilesList.Filter(t => t.InRangeOf(spotterTile, range));
-                foreach (PlanetGridSquare scannedTile in tiles.OrderBy(tile =>
-                    Math.Abs(tile.X - spotterTile.X) + Math.Abs(tile.Y - spotterTile.Y)))
-                {
-                    bool hostilesOnTile = spotterTile.CombatBuildingOnTile
-                                          ? scannedTile.HostilesTargetsOnTileToBuilding(spotterOwner, Owner, Ground.SpaceCombatNearPlanet)
-                                          : scannedTile.HostilesTargetsOnTile(spotterOwner, Owner, Ground.SpaceCombatNearPlanet);
+            return nearest;
+        }
 
-                    if (hostilesOnTile)
+        bool IsSweepTarget(PlanetGridSquare tile, Empire us)
+        {
+            return tile.LockOnEnemyTroop(us, out _)
+                || EnemyHolds(tile, us)
+                || BuildingStands(tile, us)
+                || IsEventTarget(tile, us);
+        }
+
+        internal bool IsEventTarget(PlanetGridSquare tile, Empire us)
+        {
+            // Events will not be targeted if there is a space battle near the planet, since its
+            // useless to potentially recover damaged ships right into battle.
+            return tile.EventOnTile && !Ground.SpaceCombatNearPlanet && !us.IsFaction // factions wont explore events
+                && (!tile.IsCrashSiteActive || Owner == null || Owner == us);
+        }
+
+        void MoveTroop(Troop t, PlanetGridSquare from, PlanetGridSquare to)
+        {
+            t.SetFromRect(t.ClickRect);
+            t.MovingTimer = 0.75f;
+            t.MovedThisTurn = true;
+            if (to.X != from.X)
+                t.facingRight = to.X > from.X;
+            to.AddTroop(t);
+            from.TroopsHere.Remove(t);
+            OnTroopEntered(to, t);
+        }
+
+        void OnTroopEntered(PlanetGridSquare tile, Troop troop)
+        {
+            TileFight.OnTroopEntered(tile, troop, Ground);
+            if (!TileFight.HasFight(tile, Ground))
+                TakeTile(tile, troop);
+        }
+
+        public Empire HolderOf(PlanetGridSquare tile) => tile.Holder ?? Owner;
+
+        public bool SideHolds(PlanetGridSquare tile, Empire empire)
+        {
+            Empire holder = HolderOf(tile);
+            return holder != null && (holder == empire || holder.IsAlliedWith(empire)) && !BuildingStands(tile, empire);
+        }
+
+        public bool SideTookATile(Empire us)
+        {
+            for (int i = 0; i < TilesList.Count; ++i)
+            {
+                Empire holder = TilesList[i].Holder;
+                if (holder != null && (holder == us || holder.IsAlliedWith(us)))
+                    return true;
+            }
+            return false;
+        }
+
+        public bool LandingTakes(PlanetGridSquare tile, Empire us)
+        {
+            return Owner != null && EnemyHolds(tile, us) && !BuildingStands(tile, us) && !tile.LockOnEnemyTroop(us, out _);
+        }
+
+        bool EnemyHolds(PlanetGridSquare tile, Empire us)
+        {
+            return TileFight.AtWar(us, HolderOf(tile));
+        }
+
+        bool BuildingStands(PlanetGridSquare tile, Empire us)
+        {
+            return tile.CombatBuildingOnTile && TileFight.AtWar(us, Owner);
+        }
+
+        void TakeTile(PlanetGridSquare tile, Troop troop)
+        {
+            if (!troop.IsDead)
+                TakeTile(tile, troop.Loyalty);
+        }
+
+        internal void TakeTile(PlanetGridSquare tile, Empire taker)
+        {
+            if (Owner == null || taker == null)
+                return;
+
+            Empire holder = HolderOf(tile);
+            if (holder == taker || !TileFight.AtWar(taker, holder) || BuildingStands(tile, taker))
+                return;
+
+            tile.Holder = TileFight.OnOwnersSide(taker, Ground) ? null : taker;
+        }
+
+        internal void TakeTileFromSurvivors(PlanetGridSquare tile)
+        {
+            Array<Troop> troops = tile.TroopsHere;
+            for (int i = troops.Count - 1; i >= 0; --i)
+            {
+                Empire before = tile.Holder;
+                TakeTile(tile, troops[i]);
+                if (tile.Holder != before)
+                    return;
+            }
+        }
+
+        bool ReturnTilesOfGoneHolders()
+        {
+            bool anyHeld = false;
+            for (int i = 0; i < TilesList.Count; ++i)
+            {
+                Empire holder = TilesList[i].Holder;
+                if (holder == null)
+                    continue;
+
+                if (HeldEarlier(holder, i))
+                {
+                    anyHeld = true;
+                    continue;
+                }
+
+                if (Owner != null && WeHaveTroopsHereUncached(holder) && TileFight.AtWar(holder, Owner))
+                {
+                    anyHeld = true;
+                    continue;
+                }
+
+                for (int j = i; j < TilesList.Count; ++j)
+                    if (TilesList[j].Holder == holder)
+                        TilesList[j].Holder = null;
+            }
+            return anyHeld;
+        }
+
+        bool HeldEarlier(Empire holder, int tileIndex)
+        {
+            for (int i = 0; i < tileIndex; ++i)
+                if (TilesList[i].Holder == holder)
+                    return true;
+            return false;
+        }
+
+        int TilesHeldBy(Empire holder)
+        {
+            int count = 0;
+            for (int i = 0; i < TilesList.Count; ++i)
+                if (TilesList[i].Holder == holder)
+                    ++count;
+            return count;
+        }
+
+        public void PassHeldTiles(Empire from, Empire to)
+        {
+            for (int i = 0; i < TilesList.Count; ++i)
+            {
+                PlanetGridSquare tile = TilesList[i];
+                if (tile.Holder == from)
+                    tile.Holder = TileFight.OnOwnersSide(to, Ground) ? null : to;
+            }
+        }
+
+        bool InvadersHoldEveryTile(out Empire newOwner)
+        {
+            newOwner = null;
+            if (Owner == null)
+                return false;
+
+            for (int i = 0; i < TilesList.Count; ++i)
+            {
+                PlanetGridSquare tile = TilesList[i];
+                if (tile.Holder == null || tile.CombatBuildingOnTile)
+                    return false;
+            }
+
+            for (int i = 0; i < TilesList.Count; ++i)
+            {
+                Empire a = TilesList[i].Holder;
+                if (HeldEarlier(a, i))
+                    continue;
+                for (int j = i + 1; j < TilesList.Count; ++j)
+                {
+                    Empire b = TilesList[j].Holder;
+                    if (b != a && TileFight.AtWar(a, b))
+                        return false;
+                }
+            }
+
+            int most = 0;
+            for (int i = 0; i < TilesList.Count; ++i)
+            {
+                Empire holder = TilesList[i].Holder;
+                if (!HeldEarlier(holder, i))
+                    most = Math.Max(most, TilesHeldBy(holder));
+            }
+
+            lock (TroopsHere)
+            {
+                for (int i = 0; i < TroopsHere.Count; ++i)
+                {
+                    Empire empire = TroopsHere[i].Loyalty;
+                    if (TileFight.OnOwnersSide(empire, Ground) && AtWarWithAHolder(empire))
+                        return false;
+                }
+
+                for (int i = 0; i < TroopsHere.Count; ++i)
+                {
+                    Empire empire = TroopsHere[i].Loyalty;
+                    if (TilesHeldBy(empire) == most)
                     {
-                        targetTile = scannedTile;
-                        break;
+                        newOwner = empire;
+                        return true;
                     }
                 }
             }
-
-            return targetTile != null;
+            return false;
         }
 
-        private void DoBuildingTimers(FixedSimTime timeStep, ref bool startCombatTimer)
+        bool AtWarWithAHolder(Empire empire)
         {
-            if (Ground.NumBuildings == 0)
+            for (int i = 0; i < TilesList.Count; ++i)
+            {
+                Empire holder = TilesList[i].Holder;
+                if (!HeldEarlier(holder, i) && TileFight.AtWar(empire, holder))
+                    return true;
+            }
+            return false;
+        }
+
+        private void CheckCombatBuildings(ref bool startCombatTimer)
+        {
+            if (Ground.NumBuildings == 0 || Owner == null || !ForeignTroopHere(Owner))
                 return;
 
-            bool combatBuildingHere = false;
             foreach (Building b in Ground.Buildings)
             {
-                if (!b.IsAttackable)
-                    continue;
-
-                combatBuildingHere = true;
-                b.UpdateAttackTimer(-timeStep.FixedTime);
-                if (b.AttackTimer < 0)
+                if (b.IsAttackable)
                 {
-                    b.UpdateAttackActions(1);
-                    b.ResetAttackTimer();
-                }
-
-                if (!b.CanAttack)
                     startCombatTimer = true;
+                    return;
+                }
             }
-
-            if (ForeignTroopHere(Owner) && combatBuildingHere && Owner != null)
-                startCombatTimer = true;
         }
 
         private void DoTroopTimers(FixedSimTime timeStep, ref bool startCombatTimer)
@@ -380,52 +629,32 @@ namespace Ship_Game
                 if (troop == null)
                     continue;
 
-                if (troop.Strength <= 0f)
+                if (troop.IsDead)
                 {
                     TryRemoveTroop(null, troop);
-                    Log.Warning($"Removed 0 strength troop: {troop}");
+                    Log.Warning($"Removed dead troop: {troop}");
                     continue;
                 }
 
-                troop.UpdateLaunchTimer(-timeStep.FixedTime);
-                troop.UpdateMoveTimer(-timeStep.FixedTime);
                 troop.MovingTimer -= timeStep.FixedTime;
-                if (troop.MoveTimer < 0f)
-                {
-                    troop.UpdateMoveActions(troop.MaxStoredActions);
-                    troop.ResetMoveTimer();
-                }
-
-                troop.UpdateAttackTimer(-timeStep.FixedTime);
-                if (troop.AttackTimer < 0f)
-                {
-                    troop.UpdateAttackActions(troop.MaxStoredActions);
-                    troop.ResetAttackTimer();
-                }
-
-                if (!troop.CanAttack || !troop.CanMove || Owner != null && troop.Loyalty != Owner)
+                if (Owner != null && troop.Loyalty != Owner)
                     startCombatTimer = true;
             }
         }
 
-        private void ResolveTacticalCombats(FixedSimTime timeStep, bool isViewing = false)
+        internal bool UpdateTileFights(FixedSimTime timeStep, out bool shotsInFlight)
         {
-            var combats = Ground.ActiveCombats;
-            for (int i = combats.Count - 1; i >= 0; i--)
+            bool fighting = false;
+            shotsInFlight = false;
+            for (int i = 0; i < TilesList.Count; ++i)
             {
-                Combat combat = combats[i];
-                if (combat.Done)
-                {
-                    combats.Remove(combat);
-                    break;
-                }
-
-                combat.Timer -= timeStep.FixedTime;
-                if (combat.Timer < 3.0 && combat.Phase == 1)
-                    combat.ResolveDamage(isViewing);
-                else if (combat.Phase == 2)
-                    combats.Remove(combat);
+                PlanetGridSquare tile = TilesList[i];
+                if ((tile.TroopsAreOnTile || tile.Fighting) && TileFight.Update(tile, Ground, timeStep.FixedTime))
+                    fighting = true;
+                if (tile.ShotsInFlight != null)
+                    shotsInFlight = true;
             }
+            return fighting;
         }
 
         private void ResolveDiplomacy(int invadingForces, Array<Empire> invadingEmpires)
@@ -455,32 +684,18 @@ namespace Ship_Game
 
         private void ResolvePlanetaryBattle(FixedSimTime timeStep, ref bool startCombatTimer)
         {
-            if (Ground.Universe.Screen.LookingAtPlanet 
-                && Ground.Universe.Screen.workersPanel is CombatScreen screen 
-                && screen.P == Ground)
-            {
-                ResolveTacticalCombats(timeStep, isViewing: true);
-            }
-            else
-            {
-                ResolveTacticalCombats(timeStep);
-            }
-
-            bool combatBeingResolved = false;
-            if (Ground.ActiveCombats.Count > 0)
-            {
-                startCombatTimer    = true;
-                combatBeingResolved = true;
-            }
+            bool combatBeingResolved = UpdateTileFights(timeStep, out bool shotsInFlight);
+            bool tilesHeld = ReturnTilesOfGoneHolders();
+            if (combatBeingResolved || shotsInFlight || tilesHeld)
+                startCombatTimer = true;
 
             var forces = new Forces(Owner, Ground);
             ResolveDiplomacy(forces.InvadingForces, forces.InvadingEmpires);
             NumInvadersLast = forces.InvadingForces;
 
-            if (forces.InvadingForces > 0 && forces.DefendingForces == 0 && Ground.Owner != null) // Invaders have won
-                DetermineNewOwnerAndChangeOwnership(forces.InvadingEmpires);
-
-            if (combatBeingResolved && forces.DefendingForces > 0 && forces.InvadingForces == 0) // Defenders have won
+            if (InvadersHoldEveryTile(out Empire newOwner)) // Invaders have won
+                ChangeOwnerByInvasion(newOwner, forces.InvadingEmpires);
+            else if (combatBeingResolved && forces.DefendingForces > 0 && forces.InvadingForces == 0) // Defenders have won
             {
                 Ground.LaunchNonOwnerTroops();
                 Ground.AbortLandingPlayerFleets();
@@ -488,27 +703,16 @@ namespace Ship_Game
             }
         }
 
-        void DetermineNewOwnerAndChangeOwnership(Array<Empire> empires)
+        void ChangeOwnerByInvasion(Empire newOwner, Array<Empire> empires)
         {
-            Empire newOwner = null;
-            switch (empires.Count)
+            if (FactionTroopsPresentHere.IsSet(Owner.Id))
             {
-                case 0: return;
-                case 1: newOwner = empires[0]; break;
-                default: if (TroopsHere.Count > 1) newOwner = TroopsHere[0].Loyalty; break;
+                // work around since sometimes this is not unset and  it looks like the planet is under invasion forever
+                FactionTroopsPresentHere.Unset(Owner.Id);
+                Log.Error($"{Ground.Name} - {Owner.Name} is still set in FactionTroopsPresentHere");
             }
 
-            if (Owner != null)
-            {
-                if (FactionTroopsPresentHere.IsSet(Owner.Id))
-                {
-                    // work around since sometimes this is not unset and  it looks like the planet is under invasion forever
-                    FactionTroopsPresentHere.Unset(Owner.Id);
-                    Log.Error($"{Ground.Name} - {Owner.Name} is still set in FactionTroopsPresentHere");
-                }
-
-                Ground.ChangeOwnerByInvasion(newOwner, Ground.Level);
-            }
+            Ground.ChangeOwnerByInvasion(newOwner, Ground.Level);
             IncreaseTrustAlliesWon(newOwner, empires);
         }
 
@@ -632,7 +836,7 @@ namespace Ship_Game
 
         public int NumFreeTiles(Empire empire)
         {
-            return TilesList.Count(t => t.IsTileFree(empire));
+            return TilesList.Count(t => t.CanLandOn(empire));
         }
 
         public int GetEnemyAssets(Empire empire)

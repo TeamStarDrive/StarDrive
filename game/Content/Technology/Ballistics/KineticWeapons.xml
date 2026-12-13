@@ -40,4 +40,10 @@
     </RaceRequirements>
   </UnlockedAtGameStart>
   <Militaristic>true</Militaristic>
+  <GroundWeaponsUnlocked>
+    <UnlockedGroundWeapon>
+      <Name>Rail Rifle</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundWeapon>
+  </GroundWeaponsUnlocked>
 </Technology>

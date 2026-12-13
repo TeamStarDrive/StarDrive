@@ -472,12 +472,6 @@ namespace Ship_Game
         IndicatesThisColonysTotalStrength = 229,
         /// <summary>Orders all bomb-equipped ships in the vicinity of this planet</summary>
         OrdersAllBombequippedShipsIn = 230,
-        /// <summary>Indicates this unit's ground combat strength. A unit's strength corresponds</summary>
-        IndicatesThisUnitsGroundCombat = 231,
-        /// <summary>Indicates this unit's combat effectiveness versus Soft targets such as</summary>
-        IndicatesThisUnitsCombatEffectiveness = 232,
-        /// <summary>Indicates this unit's combat effectiveness versus Hard targets such as</summary>
-        IndicatesThisUnitsCombatEffectiveness2 = 233,
         /// <summary>Opens a panel displaying any troops you have in orbit,</summary>
         OpensAPanelDisplayingAny = 234,
         /// <summary>Indicates the number of troops stationed on this ship (Green</summary>
@@ -616,8 +610,6 @@ namespace Ship_Game
         Troops = 336,
         /// <summary>Construction Queue</summary>
         ConstructionQueue = 337,
-        /// <summary>Troop Class</summary>
-        TroopClass = 338,
         /// <summary>Strength</summary>
         Strength = 339,
         /// <summary>Specials</summary>
@@ -1024,8 +1016,6 @@ namespace Ship_Game
         BB_Tech_GuidedMissiles_Desc = 582,
         /// <summary>Heavy Infantry</summary>
         HeavyInfantry = 583,
-        /// <summary>Heavy weapons squads are better equipped and are more effective</summary>
-        HeavyWeaponsSquadsAreBetter = 584,
         /// <summary>Corvette Hull</summary>
         BB_Tech_HeavyFighterHull_Name = 585,
         /// <summary>This hull represents our first effort at a combat ready</summary>
@@ -2574,10 +2564,6 @@ namespace Ship_Game
         LandingTroopsOn = 1963,
         /// <summary>(blockade)</summary>
         Blockade = 1964,
-        /// <summary>Indicates the tile range this troop can fire from. Veterans</summary>
-        IndicatesTheTileRangeThis = 1965,
-        /// <summary>Range</summary>
-        Range2 = 1966,
         /// <summary>due to buildings which have negative environmental effects. You may</summary>
         DueToBuildingsWhichHave = 1967,
         /// <summary>Maximum Fertility that the Terraformer can reach:</summary>
@@ -3060,8 +3046,6 @@ namespace Ship_Game
         YouCanIncreaseOrDecrease = 2205,
         /// <summary>Limit Game Speed</summary>
         LimitGameSpeed = 2206,
-        /// <summary>Auto Ground Combat</summary>
-        AutoGroundCombat = 2207,
         /// <summary>Remnant Schematics</summary>
         BB_Tech_AscensionSchematics_Name = 2208,
         /// <summary>Kulrathi Might</summary>
@@ -3082,10 +3066,6 @@ namespace Ship_Game
         MiningLaser = 2216,
         /// <summary>This laser employs a clever two-way magnetic field to direct</summary>
         ThisLaserEmploysAClever = 2217,
-        /// <summary>Hard Attack</summary>
-        HardAttack = 2218,
-        /// <summary>Soft Attack</summary>
-        SoftAttack = 2219,
         /// <summary>Let's Discuss</summary>
         LetsDiscuss = 2220,
         /// <summary>Scuttle</summary>
@@ -6428,6 +6408,84 @@ namespace Ship_Game
         GroupAllowBoardingTip = 7299,
         /// <summary>Do you wish to scrap {0}? Half of the building's construction cost goes to this colony's production storage, as far as it has room. A military building also returns half its credit cost.</summary>
         ScrapBuildingConfirm = 7300,
+        /// <summary>Weapon</summary>
+        TroopWeapon = 7301,
+        /// <summary>Damage per Second</summary>
+        TroopDamagePerSecond = 7302,
+        /// <summary>Armor</summary>
+        TroopArmor = 7303,
+        /// <summary>Units</summary>
+        TroopUnits = 7304,
+        /// <summary>Indicates this squad's strength, worked out from its living units' HP and armor and the damage per second of their weapons. Wounds and lost units lower it, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength.</summary>
+        TroopStrengthTip = 7305,
+        /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
+        TroopDamagePerSecondTip = 7306,
+        /// <summary>Indicates the armor. Every hit loses the armor from its damage, and a hit no stronger than the armor does nothing unless it is a critical hit, which ignores armor.</summary>
+        TroopArmorTip = 7307,
+        /// <summary>Indicates the squad's living units and its full size.</summary>
+        TroopUnitsTip = 7308,
+        /// <summary>Indicates the ground weapons this squad's units carry, or this building's weapon slots fire.</summary>
+        TroopWeaponTip = 7309,
+        /// <summary>Antlion Mandibles</summary>
+        GroundWeaponAntlionMandibles = 7310,
+        /// <summary>Autocannon</summary>
+        GroundWeaponAutocannon = 7311,
+        /// <summary>Draylok Rifle</summary>
+        GroundWeaponDraylokRifle = 7312,
+        /// <summary>Heavy Laser</summary>
+        GroundWeaponHeavyLaser = 7313,
+        /// <summary>Hypervelocity Cannon</summary>
+        GroundWeaponHypervelocityCannon = 7314,
+        /// <summary>Hypervelocity Rifle</summary>
+        GroundWeaponHypervelocityRifle = 7315,
+        /// <summary>Kulrathi Grenade Launcher</summary>
+        GroundWeaponKulrathiGrenadeLauncher = 7316,
+        /// <summary>Kulrathi Rifle</summary>
+        GroundWeaponKulrathiRifle = 7317,
+        /// <summary>Laser Rifle</summary>
+        GroundWeaponLaserRifle = 7318,
+        /// <summary>Magrail Rifle</summary>
+        GroundWeaponMagrailRifle = 7319,
+        /// <summary>Mass Driver</summary>
+        GroundWeaponMassDriver = 7320,
+        /// <summary>Opteris Rifle</summary>
+        GroundWeaponOpterisRifle = 7321,
+        /// <summary>Owlwok Rifle</summary>
+        GroundWeaponOwlwokRifle = 7322,
+        /// <summary>Photon Cannon</summary>
+        GroundWeaponPhotonCannon = 7323,
+        /// <summary>Photon Rifle</summary>
+        GroundWeaponPhotonRifle = 7324,
+        /// <summary>Plasma Cannon</summary>
+        GroundWeaponPlasmaCannon = 7325,
+        /// <summary>Plasma Thrower</summary>
+        GroundWeaponPlasmaThrower = 7326,
+        /// <summary>Polaron Cannon</summary>
+        GroundWeaponPolaronCannon = 7327,
+        /// <summary>Polaron Rifle</summary>
+        GroundWeaponPolaronRifle = 7328,
+        /// <summary>Pollop Rifle</summary>
+        GroundWeaponPollopRifle = 7329,
+        /// <summary>Rail Rifle</summary>
+        GroundWeaponRailRifle = 7330,
+        /// <summary>Ralyeh Rifle</summary>
+        GroundWeaponRalyehRifle = 7331,
+        /// <summary>Remnant Pulse Cannon</summary>
+        GroundWeaponRemnantPulseCannon = 7332,
+        /// <summary>Rocket Launcher</summary>
+        GroundWeaponRocketLauncher = 7333,
+        /// <summary>Skeleton Claws</summary>
+        GroundWeaponSkeletonClaws = 7334,
+        /// <summary>Spider Tank Cannon</summary>
+        GroundWeaponSpiderTankCannon = 7335,
+        /// <summary>Terran Rifle</summary>
+        GroundWeaponTerranRifle = 7336,
+        /// <summary>Vulfar Alpha Rifle</summary>
+        GroundWeaponVulfarAlphaRifle = 7337,
+        /// <summary>Vulfar Rifle</summary>
+        GroundWeaponVulfarRifle = 7338,
+        /// <summary>Wyvern Talons</summary>
+        GroundWeaponWyvernTalons = 7339,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

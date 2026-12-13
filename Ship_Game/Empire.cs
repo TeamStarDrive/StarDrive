@@ -42,6 +42,7 @@ namespace Ship_Game
         [StarData] readonly Map<string, bool> UnlockedModulesDict;
 
         [StarData] readonly Array<Troop> UnlockedTroops;
+        [StarData] readonly HashSet<string> UnlockedGroundWeapons = new();
         [StarData] public Array<Ship> Inhibitors;
 
         public const float StartingMoney = 1000f;
@@ -355,6 +356,7 @@ namespace Ship_Game
         {
             RemoveResetFleets();
             dd = ResourceManager.GetDiplomacyDialog(data.DiplomacyDialogPath);
+            GroundWeaponsSnapshot = SnapshotOfGroundWeapons();
             CommonInitialize();
             if (!data.IsRebelFaction)
                 RecomputeRefiningRatioMultiplier();
@@ -477,8 +479,9 @@ namespace Ship_Game
         public int GetTypicalTroopStrength()
         {
             IReadOnlyList<Troop> unlockedTroops = GetUnlockedTroops();
-            float str = unlockedTroops.Max(troop => troop.StrengthMax);
-            str      *= 1 + data.Traits.GroundCombatModifier;
+            float str = 0f;
+            for (int i = 0; i < unlockedTroops.Count; ++i)
+                str = Math.Max(str, unlockedTroops[i].StrengthFor(this));
             return (int)str.LowerBound(1);
         }
 
@@ -998,6 +1001,8 @@ namespace Ship_Game
             UnlockedHullsDict.Clear();
             UnlockedTroopDict.Clear();
             UnlockedTroops.Clear();
+            UnlockedGroundWeapons.Clear();
+            GroundWeaponsSnapshot = Empty<string>.Array;
             ClearShipsWeCanBuild();
         }
 
@@ -1105,9 +1110,10 @@ namespace Ship_Game
 
         public void UnlockEmpireTroop(string troopName)
         {
-            UnlockedTroopDict[troopName] = true;
+            if (!ResourceManager.GetTroopTemplate(troopName, out Troop template))
+                return;
 
-            var template = ResourceManager.GetTroopTemplate(troopName);
+            UnlockedTroopDict[troopName] = true;
 
             for (int i = 0; i < UnlockedTroops.Count; ++i)
             {
@@ -1123,6 +1129,52 @@ namespace Ship_Game
         }
 
         public void UnlockEmpireBuilding(string buildingName) => UnlockedBuildingsDict[buildingName] = true;
+
+        string[] GroundWeaponsSnapshot = Empty<string>.Array;
+
+        string[] SnapshotOfGroundWeapons()
+        {
+            var snapshot = new string[UnlockedGroundWeapons.Count];
+            UnlockedGroundWeapons.CopyTo(snapshot);
+            return snapshot;
+        }
+
+        public void UnlockEmpireGroundWeapon(string weaponUID)
+        {
+            if (UnlockedGroundWeapons.Add(weaponUID))
+                GroundWeaponsSnapshot = SnapshotOfGroundWeapons();
+        }
+
+        public bool IsGroundWeaponUnlocked(string weaponUID) => Array.IndexOf(GroundWeaponsSnapshot, weaponUID) >= 0;
+
+        public IWeaponTemplate GroundWeaponForSlot(int slot) => StrongestGroundWeapon();
+
+        public IWeaponTemplate StrongestGroundWeapon()
+        {
+            IWeaponTemplate strongest = null;
+            float bestDps = 0f;
+            string[] unlocked = GroundWeaponsSnapshot;
+            for (int i = 0; i < unlocked.Length; ++i)
+            {
+                string uid = unlocked[i];
+                if (!ResourceManager.GetGroundWeapon(uid, out IWeaponTemplate weapon) || weapon.GroundTarget == GroundTarget.Units)
+                    continue;
+
+                float dps = BuildingPickDamagePerSecond(weapon);
+                if (dps > bestDps || dps == bestDps && strongest != null && string.CompareOrdinal(uid, strongest.UID) < 0)
+                {
+                    strongest = weapon;
+                    bestDps = dps;
+                }
+            }
+            return strongest;
+        }
+
+        public float BuildingPickDamagePerSecond(IWeaponTemplate weapon)
+        {
+            float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(weapon, data);
+            return weapon.HitChance > 0f ? dps * TileFight.HitChanceAt(weapon, TileFight.BuildingPickDistance) / weapon.HitChance : 0f;
+        }
 
         public void SetEmpireTechDiscovered(string techUID)
         {
@@ -1820,6 +1872,17 @@ namespace Ship_Game
         // remove duplicates, assume all designs are valid
 
         // TODO: this should be cached as well, because it is super intensive
+
+        public void QueueTroopShipTo(Planet target, Action<Ship> order, Action noShip)
+        {
+            Universe.Screen.RunOnSimThread(() =>
+            {
+                if (GetTroopShipForRebase(out Ship troopShip, target.Position, target.Name))
+                    order(troopShip);
+                else
+                    noShip();
+            });
+        }
 
         public bool GetTroopShipForRebase(out Ship troopShip, Vector2 pos, string planetName = "", Array<Ship> taken = null)
         {
@@ -2539,6 +2602,7 @@ namespace Ship_Game
             {
                 foreach (Troop troop in planet.Troops.GetTroopsOf(target))
                     troop.ChangeLoyalty(this);
+                planet.Troops.PassHeldTiles(target, this);
             }
 
             for (int i = 0; i < planets.Count; i++)
@@ -2585,12 +2649,14 @@ namespace Ship_Game
             }
             foreach (KeyValuePair<string, bool> kv in target.UnlockedTroopDict)
             {
-                if (kv.Value)
+                if (kv.Value && ResourceManager.GetTroopTemplate(kv.Key, out Troop template))
                 {
                     UnlockedTroopDict[kv.Key] = true;
-                    UnlockedTroops.AddUniqueRef(ResourceManager.GetTroopTemplate(kv.Key));
+                    UnlockedTroops.AddUniqueRef(template);
                 }
             }
+            foreach (string groundWeapon in target.GroundWeaponsSnapshot)
+                UnlockEmpireGroundWeapon(groundWeapon);
             foreach (Artifact artifact in target.data.OwnedArtifacts)
             {
                 AddArtifact(artifact);
@@ -2940,8 +3006,14 @@ namespace Ship_Game
             => SystemsWithThreat.Any(t => !t.ThreatTimedOut && t.TargetSystem == system);
 
         // a colony under threat may go only to the one empire threatening it
-        public bool CanOfferColonyTo(Planet p, Empire them)
+        public bool CanOfferColonyInTrade(Planet p, Empire them, bool dealMakesPeace = false)
+            => isPlayer ? CanOfferColonyTo(p, them, dealMakesPeace) : !p.GroundFightBlocksDeal(this, them, dealMakesPeace);
+
+        public bool CanOfferColonyTo(Planet p, Empire them, bool dealMakesPeace = false)
         {
+            if (p.GroundFightBlocksDeal(this, them, dealMakesPeace))
+                return false;
+
             foreach (IncomingThreat threat in SystemsWithThreat)
             {
                 if (threat.ThreatTimedOut || threat.TargetSystem != p.System)

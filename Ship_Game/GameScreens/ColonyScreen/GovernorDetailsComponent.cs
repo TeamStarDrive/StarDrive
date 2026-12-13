@@ -645,16 +645,13 @@ namespace Ship_Game
 
         void OnSendTroopsClicked(UIButton b)
         {
-            if (Planet.Universe.Player.GetTroopShipForRebase(out Ship troopShip, Planet.Position, Planet.Name))
+            Planet planet = Planet;
+            planet.Universe.Player.QueueTroopShipTo(planet, troopShip =>
             {
                 GameAudio.EchoAffirmative();
-                troopShip.AI.OrderRebase(Planet, true);
-                UpdateButtons();
-            }
-            else
-            {
-                GameAudio.NegativeClick();
-            }
+                troopShip.AI.OrderRebase(planet, true);
+            }, GameAudio.NegativeClick);
+            UpdateButtons();
         }
 
         void OnBuildCapitalClicked(UIButton b)
@@ -700,7 +697,7 @@ namespace Ship_Game
                 if (pgs.TroopsAreOnTile && pgs.LockOnOurTroop(us:Player, out Troop troop) && troop.CanLaunch)
                 {
                     play = true;
-                    troop.Launch(pgs);
+                    Planet.QueueLaunch(troop);
                 }
             }
 
@@ -717,12 +714,10 @@ namespace Ship_Game
         {
             foreach (Troop troop in Planet.Troops.GetLaunchableTroops(Planet.Universe.Player))
             {
-                if (troop.Launch() != null)
-                {
-                    GameAudio.TroopTakeOff();
-                    UpdateButtons();
-                    return;
-                }
+                Planet.QueueLaunch(troop);
+                GameAudio.TroopTakeOff();
+                UpdateButtons();
+                return;
             }
 
             GameAudio.NegativeClick();
@@ -787,7 +782,7 @@ namespace Ship_Game
                 CallTroops.Style = ButtonStyle.Default;
             }
 
-            UpdateButtonText(LaunchAllTroops, Planet.Troops.NumTroopsCanMoveFor(Planet.Owner), Localizer.Token(GameText.LaunchAllTroops));
+            UpdateButtonText(LaunchAllTroops, Planet.Troops.NumTroopsCanLaunchFor(Planet.Owner), Localizer.Token(GameText.LaunchAllTroops));
         }
 
         void UpdateGovOrbitalStats()

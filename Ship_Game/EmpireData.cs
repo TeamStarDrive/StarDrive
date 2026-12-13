@@ -454,6 +454,8 @@ namespace Ship_Game
             Map<WeaponTag, WeaponTagModifier> weaponTags = new();
             foreach (KeyValuePair<WeaponTag, WeaponTagModifier> tag in WeaponTags)
                 weaponTags.Add(tag.Key, tag.Value.GetClone());
+            for (int i = 0; i < WeaponTemplate.TagValues.Length; ++i)
+                weaponTags.TryAdd(WeaponTemplate.TagValues[i], new WeaponTagModifier());
             WeaponTags = weaponTags;
         }
 

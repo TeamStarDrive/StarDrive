@@ -323,7 +323,7 @@ public class SalvagePirateTests : SalvageOrderTest
         {
             troops[i] = ResourceManager.CreateTroop("Wyvern", Player);
             Assert.IsTrue(troops[i].TryLandTroop(Homeworld), "setup: the planet must hold troops");
-            troops[i].UpdateMoveActions(troops[i].MaxStoredActions);
+            troops[i].LandedThisTurn = false;
         }
         Ship platform = SpawnShip(ShipDesign.SalvagePlatformName, Corsairs, Homeworld.Position + new Vector2(Homeworld.Radius + 500f, 0));
         Ship inPlay = SpawnShip("Vulcan Scout", Corsairs, Homeworld.Position + new Vector2(0, Homeworld.Radius + 5000f));

@@ -34,6 +34,7 @@ namespace Ship_Game.Gameplay
         public bool Tag_Torpedo => T.Tag_Torpedo;
         public bool Tag_Cannon => T.Tag_Cannon;
         public virtual bool Tag_PD => T.Tag_PD;
+        public bool Tag_Ground => T.Tag_Ground;
 
         public virtual float HitPoints => T.HitPoints;
         public bool IsBeam => T.IsBeam;
@@ -51,6 +52,11 @@ namespace Ship_Game.Gameplay
         public float RepulsionDamage => T.RepulsionDamage;
         public float EMPDamage => T.EMPDamage;
         public float ShieldPenChance => T.ShieldPenChance;
+        public float HitChance => T.HitChance;
+        public float CritChance => T.CritChance;
+        public int NameIndex => T.NameIndex;
+        public GroundTarget GroundTarget => T.GroundTarget;
+        public float GroundHitFalloff => T.GroundHitFalloff;
         public float PowerDamage => T.PowerDamage;
         public float SiphonDamage => T.SiphonDamage;
         public int BeamThickness => T.BeamThickness;

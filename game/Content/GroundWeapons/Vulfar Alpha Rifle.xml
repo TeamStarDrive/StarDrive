@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Tag_Kinetic>true</Tag_Kinetic>
+  <Tag_Cannon>true</Tag_Cannon>
+
+  <UID>Vulfar Alpha Rifle</UID>
+  <NameIndex>7337</NameIndex>
+  <DamageAmount>3</DamageAmount>
+  <HitChance>50</HitChance>
+  <CritChance>5</CritChance>
+  <FireDelay>1</FireDelay>
+  <GroundTarget>Units</GroundTarget>
+  <Range>40</Range>
+  <ProjectileSpeed>200</ProjectileSpeed>
+
+  <FireCueName>sd_ground_wulv_01</FireCueName>
+  <DieCue>sd_impact_bullet_small_01</DieCue>
+  <MuzzleFlash>BallisticMuzzle</MuzzleFlash>
+  <Scale>1</Scale>
+  <ProjectileTexturePath>superlong_yellow</ProjectileTexturePath>
+  <ModelPath>projTear</ModelPath>
+  <WeaponType>Ballistic Cannon</WeaponType>
+  <WeaponHitEffect>Kinetic_Hit_Armor</WeaponHitEffect>
+  <WeaponShieldHitEffect>Kinetic_Hit_Shield</WeaponShieldHitEffect>
+</Weapon>

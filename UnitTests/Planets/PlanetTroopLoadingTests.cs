@@ -26,7 +26,7 @@ public class PlanetTroopLoadingTests : StarDriveTest
         {
             Troops[i] = ResourceManager.CreateTroop("Wyvern", Player);
             Assert.IsTrue(Troops[i].TryLandTroop(Homeworld), "setup: the planet must hold troops");
-            Troops[i].UpdateMoveActions(Troops[i].MaxStoredActions);
+            Troops[i].LandedThisTurn = false;
         }
     }
 

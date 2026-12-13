@@ -1,5 +1,6 @@
 using System.Xml.Serialization;
 using SDGraphics;
+using SDUtils;
 using Ship_Game.AI;
 using Ship_Game.Data.Serialization;
 using Ship_Game.ExtensionMethods;
@@ -46,8 +47,6 @@ namespace Ship_Game
         [StarData(DefaultValue=true)] public bool Unique = true;
         [StarData] public string Weapon = "";
         [StarData] public float WeaponTimer;
-        [StarData] public float AttackTimer;
-        [StarData] public int AvailableAttackActions; // FB - use UpdateAttackActions
         [StarData] public int CombatStrength;
         [StarData] public int SoftAttack;
         [StarData] public int HardAttack;
@@ -182,19 +181,75 @@ namespace Ship_Game
             }
         }
 
-        public void UpdateAttackActions(int amount)
+        public int GroundWeaponSlots;
+        public string DefaultGroundWeapon;
+        public float GroundArmor = 0.75f;
+        [XmlIgnore] [StarData] public float GroundDamageCarry;
+        [XmlIgnore] [StarData] public float[] GroundSlotCooldowns;
+        [XmlIgnore] [StarData] public TroopUnit[] GroundSlotTargets;
+
+        [XmlIgnore] public float ActualGroundArmor => ResourceManager.GetBuildingTemplate(BID).GroundArmor;
+
+        [XmlIgnore] public int GroundSlots => GroundSlotsOf(ResourceManager.GetBuildingTemplate(BID));
+
+        public static int GroundSlotsOf(Building template)
         {
-            AvailableAttackActions = (AvailableAttackActions + amount).Clamped(0, 1);
+            if (template.CombatStrength <= 0)
+                return 0;
+            if (template.GroundWeaponSlots > 0)
+                return template.GroundWeaponSlots;
+            return template.SoftAttack > 0 || template.HardAttack > 0 ? 1 : 0;
         }
 
-        public void UpdateAttackTimer(float amount)
+        public IWeaponTemplate GroundWeapon(int slot, Empire owner)
         {
-            if (!CanAttack) AttackTimer += amount;
+            if (slot < 0 || slot >= GroundSlots)
+                return null;
+            return owner?.GroundWeaponForSlot(slot)
+                ?? ResourceManager.GetGroundWeaponOrNull(ResourceManager.GetBuildingTemplate(BID).DefaultGroundWeapon);
         }
 
-        public void ResetAttackTimer()
+        public float GroundDamagePerSecond(Empire owner)
         {
-            AttackTimer = 10;
+            float dps = 0f;
+            for (int slot = 0; slot < GroundSlots; ++slot)
+            {
+                IWeaponTemplate w = GroundWeapon(slot, owner);
+                if (w != null)
+                    dps += owner != null ? WeaponTemplate.GroundDamagePerSecondWithTechs(w, owner.data)
+                                         : w.DamageAmount * w.HitChance / 100f / w.FireDelay;
+            }
+            return dps;
+        }
+
+        public string GroundWeaponNames(Empire owner)
+        {
+            var names = new Array<string>();
+            for (int slot = 0; slot < GroundSlots; ++slot)
+            {
+                IWeaponTemplate w = GroundWeapon(slot, owner);
+                if (w != null)
+                    names.AddUnique(WeaponTemplate.GroundDisplayName(w));
+            }
+            return string.Join(", ", names);
+        }
+
+        public void EnsureGroundSlotState(int slots)
+        {
+            if (GroundSlotCooldowns?.Length == slots && GroundSlotTargets?.Length == slots)
+                return;
+            GroundSlotCooldowns = new float[slots];
+            GroundSlotTargets = new TroopUnit[slots];
+        }
+
+        public void ApplyGroundDamage(Planet p, float damage)
+        {
+            GroundDamageCarry += damage / Troop.HPPerStrength;
+            int whole = (int)GroundDamageCarry;
+            if (whole <= 0)
+                return;
+            GroundDamageCarry -= whole;
+            ApplyDamageAndRemoveIfDestroyed(p, whole);
         }
 
         public float ActualFireDelay(int planetLevel)
@@ -379,8 +434,6 @@ namespace Ship_Game
         [XmlIgnore]
         public bool IsAttackable => CombatStrength > 0;
         [XmlIgnore]
-        public bool CanAttack => CombatStrength > 0 && AvailableAttackActions > 0;
-        [XmlIgnore]
         public bool IsMoneyBuilding => CreditsPerColonist > 0 || PlusTaxPercentage > 0 || Income > 0;
         [XmlIgnore]
         public bool ProducesProduction => PlusFlatProductionAmount > 0 || PlusProdPerColonist > 0 || PlusProdPerRichness > 0;
@@ -463,40 +516,10 @@ namespace Ship_Game
 
         public void CalcMilitaryStrength(Planet p)
         {
-            float score = 0;
-            if (CanAttack)
-            {
-                score += Strength + Defense/2 + CombatStrength + SoftAttack + HardAttack;
-                score += PlanetaryShieldStrengthAdded;
-                score += InvadeInjurePoints * 20;
-                if (AllowInfantry)
-                    score += 50;
-
-                score += CalcDefenseShipScore();
-            }
-
             if (IsWeapon && Offense == 0f)
                 UpdateOffense(p);
 
-            MilitaryStrength = score + Offense * 0.1f;
-        }
-
-        float CalcDefenseShipScore()
-        {
-            if (DefenseShipsCapacity <= 0 || DefenseShipsRole == RoleName.disabled)
-                return 0;
-
-            float defenseShipScore;
-            switch (DefenseShipsRole)
-            {
-                case RoleName.drone:    defenseShipScore = 3f;  break;
-                case RoleName.fighter:  defenseShipScore = 5f;  break;
-                case RoleName.corvette: defenseShipScore = 10f; break;
-                case RoleName.frigate:  defenseShipScore = 20f; break;
-                default:                defenseShipScore = 50f; break;
-            }
-
-            return defenseShipScore * DefenseShipsCapacity;
+            MilitaryStrength = Offense * 0.1f;
         }
         
         // Calculate the actual ShipRepair of this building after applying bonuses

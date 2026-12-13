@@ -4,7 +4,6 @@ using Ship_Game.Data.Serialization;
 using Ship_Game.Universe.SolarBodies;
 using SDUtils;
 using Rectangle = SDGraphics.Rectangle;
-using Point = SDGraphics.Point;
 using Color = Microsoft.Xna.Framework.Color;
 using System.Windows.Forms;
 using System.Drawing.Drawing2D;
@@ -19,9 +18,12 @@ namespace Ship_Game
         [StarData] public Planet P;
         [StarData] public int X;
         [StarData] public int Y;
-        public bool ShowAttackHover;
         public int MaxAllowedTroops = 2; // FB allow 2 troops of different loyalties
         [StarData] public Array<Troop> TroopsHere = new();
+        [StarData] public bool Fighting;
+        [StarData] public bool LastActsFirst;
+        [StarData] public Array<GroundShotInFlight> ShotsInFlight;
+        [StarData] public Empire Holder;
         [StarData] public bool Biosphere;
         [StarData] public bool Terraformable; // This tile can be habitable if terraformed
         [StarData] public Building Building { get; private set; }
@@ -79,9 +81,11 @@ namespace Ship_Game
             return $"Tile X:{X} Y:{Y} {stuffOnTile} Planet={P}";
         }
 
-        public bool IsTileFree(Empire empire)
+        public bool CanLandOn(Empire empire) => !CombatBuildingOnTile && CanEnter(empire);
+
+        public bool CanEnter(Empire empire)
         {
-            if (TroopsHere.Count >= MaxAllowedTroops || CombatBuildingOnTile)
+            if (TroopsHere.Count >= MaxAllowedTroops)
                 return false;
 
             for (int i = 0; i < TroopsHere.Count; ++i)
@@ -127,7 +131,7 @@ namespace Ship_Game
             for (int i = 0; i < TroopsHere.Count; ++i)
             {
                 Troop t = TroopsHere[i];
-                if (t.Loyalty.IsAtWarWith(us))
+                if (TileFight.AtWar(t.Loyalty, us))
                 {
                     troop = t;
                     return true;
@@ -228,36 +232,14 @@ namespace Ship_Game
             Building = null;
         }
 
-        public bool HostilesTargetsOnTileToBuilding(Empire us, Empire planetOwner, bool spaceCombat)
-        {
-            // buildings only see troops on tile as potential hostiles
-            return TroopsAreOnTile && HostilesTargetsOnTile(us, planetOwner, spaceCombat);
-        }
-
-        public bool HostilesTargetsOnTile(Empire us, Empire planetOwner, bool spaceCombat)
-        {
-            // Events will not be targeted if there is a space battle near the planet, since its
-            // useless to potentially recover damaged ships right into battle.
-            if (CombatBuildingOnTile && planetOwner != null && planetOwner != us
-                || EventOnTile && !spaceCombat && !us.IsFaction // factions wont explore events
-                   && (!IsCrashSiteActive || planetOwner == null || planetOwner == us))
-            {
-                return true;
-            }
-
-            return LockOnEnemyTroop(us, out _);
-        }
-
-        public int CalculateNearbyTileScore(Troop troop, Empire planetOwner)
+        public int CalculateNearbyTileScore(Troop troop, float troopStrength, Empire planetOwner)
         {
             int score = 0;
             if (CombatBuildingOnTile) // is attackable building on tile?
             {
                 if (troop.Loyalty != planetOwner) // hostile building
                 {
-                    score += Building.CanAttack ? -1 : 1;
-                    if (Building.Strength > troop.Strength)
-                        score -= 1; // Stay away from stronger buildings
+                    score += Building.GroundSlots > 0 && Building.Strength > troopStrength ? -1 : 1;
 
                     if (Building.IsCapital)
                         score = -2; // never land on capital directly
@@ -270,8 +252,8 @@ namespace Ship_Game
                 }
                 else // friendly building
                 {
-                    score += Building.CanAttack ? 3 : 2;
-                    if (Building.Strength < troop.Strength)
+                    score += Building.GroundSlots > 0 ? 3 : 2;
+                    if (Building.Strength < troopStrength)
                         score += 1; // Defend friendly building
                 }
 
@@ -280,38 +262,19 @@ namespace Ship_Game
 
             if (LockOnOurTroop(troop.Loyalty, out Troop friendly))
             {
-                score += friendly.CanAttack ? 3 : 2;
-                if (friendly.Strength < troop.Strength)
+                score += 3;
+                if (friendly.Strength < troopStrength)
                     score += 1; // Aid friends in need
             }
 
             if (LockOnEnemyTroop(troop.Loyalty, out Troop enemy))
             {
-                score += enemy.CanAttack ? -1 : 1;
-                if (enemy.Strength > troop.Strength)
+                score -= 1;
+                if (enemy.Strength > troopStrength)
                     score -= 1; // Stay away from stronger enemy
             }
 
             return score;
-        }
-
-        public int CalculateTargetValue(Troop t, Planet planet)
-        {
-            if (EventOnTile)
-                return 0;
-
-            if (t.Loyalty != planet.Owner && CombatBuildingOnTile)
-            {
-                if (planet.ShieldStrengthCurrent > 0 && Building.PlanetaryShieldStrengthAdded > 0)
-                    return 3;
-
-                if (Building.InvadeInjurePoints > 0)
-                    return 2;
-
-                return 1;
-            }
-
-            return HostilesTargetsOnTile(t.Loyalty, planet.Owner, planet.SpaceCombatNearPlanet) ? 1 : 0;
         }
 
         public bool InRangeOf(PlanetGridSquare tileToCheck, int range)
@@ -354,44 +317,6 @@ namespace Ship_Game
             return EventOutcomeNum != 0;
         }
 
-        public TileDirection GetDirectionTo(PlanetGridSquare target)
-        {
-
-            int xDiff = (target.X - X).Clamped(-1, 1);
-            int yDiff = (target.Y - Y).Clamped(-1, 1);
-            switch (xDiff)
-            {
-                case 0  when yDiff == -1: return TileDirection.North;
-                case 0  when yDiff ==  1: return TileDirection.South;
-                case 1  when yDiff ==  0: return TileDirection.East;
-                case -1 when yDiff ==  0: return TileDirection.West;
-                case 1  when yDiff == -1: return TileDirection.NorthEast;
-                case -1 when yDiff == -1: return TileDirection.NorthWest;
-                case 1  when yDiff ==  1: return TileDirection.SouthEast;
-                case -1 when yDiff ==  1: return TileDirection.SouthWest;
-                default:                  return TileDirection.None;
-            }
-        }
-
-        public Point ConvertDirectionToCoordinates(TileDirection d)
-        {
-            Point p;
-            switch (d)
-            {
-                case TileDirection.North:     p.X = X;     p.Y = Y - 1; break;
-                case TileDirection.South:     p.X = X;     p.Y = Y + 1; break;
-                case TileDirection.East:      p.X = X + 1; p.Y = Y;     break;
-                case TileDirection.West:      p.X = X - 1; p.Y = Y;     break;
-                case TileDirection.NorthEast: p.X = X + 1; p.Y = Y - 1; break;
-                case TileDirection.NorthWest: p.X = X - 1; p.Y = Y - 1; break;
-                case TileDirection.SouthEast: p.X = X + 1; p.Y = Y + 1; break;
-                case TileDirection.SouthWest: p.X = X - 1; p.Y = Y + 1; break;
-                case TileDirection.None:
-                default:                        p.X = X;     p.Y = Y;     break;
-            }
-            return p;
-        }
-
         public struct Ping
         {
             public readonly int Left;
@@ -409,19 +334,6 @@ namespace Ship_Game
                 Width  = SolarSystemBody.TileMaxX;
             }
         }
-    }
-
-    public enum TileDirection
-    {
-        North,
-        NorthEast,
-        East,
-        SouthEast,
-        South,
-        SouthWest,
-        West,
-        NorthWest,
-        None
     }
 
     public sealed class BlueprintsTile

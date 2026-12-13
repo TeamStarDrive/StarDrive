@@ -152,7 +152,7 @@ public class LaunchingShipProtectionTests : StarDriveTest
         {
             troops[i] = ResourceManager.CreateTroop("Wyvern", Enemy);
             Assert.IsTrue(troops[i].TryLandTroop(enemyWorld), "setup: the planet must hold troops");
-            troops[i].UpdateMoveActions(troops[i].MaxStoredActions);
+            troops[i].LandedThisTurn = false;
         }
         Ship launching = Launching(Player, enemyWorld.Position + new Vector2(enemyWorld.Radius + 500, 0));
         Ship inPlay = SpawnShip("Vulcan Scout", Player, enemyWorld.Position + new Vector2(0, enemyWorld.Radius + 5000));

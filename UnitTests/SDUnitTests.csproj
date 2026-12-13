@@ -53,6 +53,7 @@
     <Compile Include="AITests\Empire\OpenBordersOfferTests.cs" />
     <Compile Include="AITests\Empire\SharedSystemColonyGiftTests.cs" />
     <Compile Include="AITests\Empire\InvasionNeedsByLevelTests.cs" />
+    <Compile Include="AITests\Empire\InvasionSweepTests.cs" />
     <Compile Include="AITests\Empire\StrikeRequisitionTests.cs" />
     <Compile Include="AITests\Empire\TreatyTrustOfferTests.cs" />
     <Compile Include="AITests\Empire\TrustGainTests.cs" />
@@ -249,6 +250,16 @@
     <Compile Include="Ships\FleeTests.cs" />
     <Compile Include="Ships\TroopLandingTests.cs" />
     <Compile Include="Ships\TroopStrengthBonusTests.cs" />
+    <Compile Include="Troops\TroopUnitTests.cs" />
+    <Compile Include="Troops\GroundWeaponTests.cs" />
+    <Compile Include="Troops\TroopDesignTests.cs" />
+    <Compile Include="Troops\VanillaGroundContentTests.cs" />
+    <Compile Include="Troops\TileFightTests.cs" />
+    <Compile Include="Troops\ShotFlightTests.cs" />
+    <Compile Include="Troops\TileHoldingTests.cs" />
+    <Compile Include="Troops\TroopStrengthRatingTests.cs" />
+    <Compile Include="Troops\HitFalloffAndReachTests.cs" />
+    <Compile Include="Troops\LandingTileChoiceTests.cs" />
     <Compile Include="Ships\ShipTroopHealingTests.cs" />
     <Compile Include="Ships\WarpExitTests.cs" />
     <Compile Include="Ships\WeaponFanTests.cs" />

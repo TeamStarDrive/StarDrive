@@ -88,7 +88,7 @@ namespace Ship_Game.AI
                 var troopShips = new Array<Ship>();
 
                 Planet p = us.FindPlanet(planetName);
-                if (p != null)
+                if (p != null && !p.HasGroundFight)
                 {
                     // remove our troops from this planet
                     foreach (PlanetGridSquare pgs in p.TilesList)
@@ -96,7 +96,8 @@ namespace Ship_Game.AI
                         if (pgs.TroopsAreOnTile && pgs.LockOnOurTroop(us, out Troop troop))
                         {
                             troop.SetPlanet(p); // FB - this is for making sure there is a host planet for the troops? strange
-                            troopShips.Add(troop.Launch(forceLaunch: true));
+                            if (troop.Launch(forceLaunch: true) is Ship troopShip)
+                                troopShips.Add(troopShip);
                         }
                     }
 
@@ -197,9 +198,9 @@ namespace Ship_Game.AI
                 if (!neededPeace && them.TheyAreAlliedWithOurEnemies(OwnerEmpire, out Array<Empire> empiresAlliedWithThem))
                     CheckAIEmpiresResponse(OwnerEmpire, empiresAlliedWithThem, them, true);
 
-                us.SignTreatyWith(them, TreatyType.Peace);
                 AcceptPeaceTreaty(us, them);
                 AcceptPeaceTreaty(them, us);
+                us.SignTreatyWith(them, TreatyType.Peace);
 
                 if (us.isPlayer || them.isPlayer ||
                     (us.Universe.Player.IsKnown(us) &&

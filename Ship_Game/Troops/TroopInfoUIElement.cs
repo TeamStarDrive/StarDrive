@@ -14,9 +14,10 @@ namespace Ship_Game
         readonly UniverseScreen Universe;
         readonly Rectangle LeftRect;
         readonly Rectangle DefenseRect;
-        readonly Rectangle SoftAttackRect;
-        readonly Rectangle HardAttackRect;
-        readonly Rectangle RangeRect;
+        readonly Rectangle DpsRect;
+        readonly Rectangle ArmorRect;
+        readonly Rectangle UnitsRect;
+        readonly Rectangle WeaponRect;
         Rectangle ItemDisplayRect;
         DanButton LaunchTroop;
         readonly Selector Sel;
@@ -31,18 +32,20 @@ namespace Ship_Game
             Sel               = new Selector(r, Color.Black);
             LeftRect          = new Rectangle(r.X, r.Y + 44, 200, r.Height - 44);
             DefenseRect       = new Rectangle(LeftRect.X + 12, LeftRect.Y + 18, 22, 22);
-            SoftAttackRect    = new Rectangle(LeftRect.X + 12, DefenseRect.Y + 22 + 5, 16, 16);
-            HardAttackRect    = new Rectangle(LeftRect.X + 12, SoftAttackRect.Y + 16 + 5, 16, 16);
-            RangeRect         = new Rectangle(LeftRect.X + 12, HardAttackRect.Y + 16 + 5, 16, 16);
+            DpsRect           = new Rectangle(LeftRect.X + 12, DefenseRect.Y + 22 + 5, 16, 16);
+            ArmorRect         = new Rectangle(LeftRect.X + 12, DpsRect.Y + 16 + 5, 16, 16);
+            UnitsRect         = new Rectangle(LeftRect.X + 12, ArmorRect.Y + 16 + 5, 16, 16);
+            WeaponRect        = new Rectangle(LeftRect.X + 12, UnitsRect.Y + 16 + 5, 16, 16);
             DefenseRect.X    -= 3;
             ItemDisplayRect   = new Rectangle(LeftRect.X + 85, LeftRect.Y + 5, 128, 128);
-            var desRect = new RectF(RangeRect.X, RangeRect.Y + 5, LeftRect.Width + 8, 240);
+            var desRect = new RectF(WeaponRect.X, WeaponRect.Y + 21, LeftRect.Width + 8, 219);
             DescriptionBox = Add(new UITextBox(desRect));
 
-            ToolTipItems.Add(new(DefenseRect, GameText.IndicatesThisUnitsGroundCombat));
-            ToolTipItems.Add(new(SoftAttackRect, GameText.IndicatesThisUnitsCombatEffectiveness));
-            ToolTipItems.Add(new(HardAttackRect, GameText.IndicatesThisUnitsCombatEffectiveness2));
-            ToolTipItems.Add(new(RangeRect, GameText.IndicatesTheTileRangeThis));
+            ToolTipItems.Add(new(DefenseRect, GameText.TroopStrengthTip));
+            ToolTipItems.Add(new(DpsRect, GameText.TroopDamagePerSecondTip));
+            ToolTipItems.Add(new(ArmorRect, GameText.TroopArmorTip));
+            ToolTipItems.Add(new(UnitsRect, GameText.TroopUnitsTip));
+            ToolTipItems.Add(new(WeaponRect, GameText.TroopWeaponTip));
         }
 
         public override void Draw(SpriteBatch batch, DrawTimes elapsed) // refactored by  Fat Bastard Aug 6, 2018
@@ -58,10 +61,11 @@ namespace Ship_Game
             Color color = Color.White;
             body.Draw(batch, elapsed);
             batch.Draw(ResourceManager.Texture("UI/icon_shield"), DefenseRect, color);
-            batch.Draw(ResourceManager.Texture("Ground_UI/Ground_Attack"), SoftAttackRect, color);
-            batch.Draw(ResourceManager.Texture("Ground_UI/attack_hard"), HardAttackRect, color);
-            if (!Tile.BuildingOnTile)
-                batch.Draw(ResourceManager.Texture("UI/icon_offense"), RangeRect, color);
+            batch.Draw(ResourceManager.Texture("Ground_UI/Ground_Attack"), DpsRect, color);
+            batch.Draw(ResourceManager.Texture("Ground_UI/attack_hard"), ArmorRect, color);
+            batch.Draw(ResourceManager.Texture("UI/icon_offense"), WeaponRect, color);
+            if (Tile.TroopsAreOnTile)
+                batch.Draw(ResourceManager.Texture("UI/icon_troop"), UnitsRect, color);
 
             if (Tile.TroopsAreOnTile) // draw troop_stats
             {
@@ -87,8 +91,10 @@ namespace Ship_Game
                     DrawInfoData(batch, DefenseRect, Tile.Building.StrengthMax.String(1), color, 2, 11);
 
                 slant.text = Tile.Building.TranslatedName.Text;
-                DrawInfoData(batch, SoftAttackRect, Tile.Building.SoftAttack.ToString(), color, 5, 8);
-                DrawInfoData(batch, HardAttackRect, Tile.Building.HardAttack.ToString(), color, 5, 8);
+                Empire owner = Tile.P.Owner;
+                DrawInfoData(batch, DpsRect, Tile.Building.GroundDamagePerSecond(owner).String(2), color, 5, 8);
+                DrawInfoData(batch, ArmorRect, Tile.Building.ActualGroundArmor.String(2), color, 5, 8);
+                DrawInfoData(batch, WeaponRect, Tile.Building.GroundWeaponNames(owner), color, 5, 8);
                 ItemDisplayRect = new Rectangle(LeftRect.X + 85 + 16, LeftRect.Y + 5 + 16, 64, 64);
                 batch.Draw(ResourceManager.Texture(string.Concat("Buildings/icon_", Tile.Building.Icon, "_64x64")), ItemDisplayRect, color);
             }
@@ -102,14 +108,15 @@ namespace Ship_Game
             if (troop == null)
                 return;
 
-            if (troop.Strength < troop.ActualStrengthMax)
+            if (troop.IsWounded)
                 DrawInfoData(batch, DefenseRect, troop.Strength.String(1) + "/" + troop.ActualStrengthMax.String(1), color, 2, 11);
             else
                 DrawInfoData(batch, DefenseRect, troop.ActualStrengthMax.String(1), color, 2, 11);
 
-            DrawInfoData(batch, SoftAttackRect, troop.ActualSoftAttack.ToString(), color, 5, 8);
-            DrawInfoData(batch, HardAttackRect, troop.ActualHardAttack.ToString(), color, 5, 8);
-            DrawInfoData(batch, RangeRect, troop.ActualRange.ToString(), color, 5, 8);
+            DrawInfoData(batch, DpsRect, troop.GroundDamagePerSecond(troop.Loyalty).String(2), color, 5, 8);
+            DrawInfoData(batch, ArmorRect, troop.UnitArmor.String(2), color, 5, 8);
+            DrawInfoData(batch, UnitsRect, troop.LivingUnits + "/" + troop.TotalUnits, color, 5, 8);
+            DrawInfoData(batch, WeaponRect, troop.WeaponNames(), color, 5, 8);
             ItemDisplayRect = new Rectangle(LeftRect.X + 85 + 16, LeftRect.Y + 5 + 16, 64, 64);
             DrawLaunchButton(batch, troop, slant);
             DrawLevelStars(batch, troop.Level, mousePos);
@@ -130,7 +137,8 @@ namespace Ship_Game
                 LaunchTroop = null;
             else
             {
-                string buttonText =  troop.AvailableAttackActions >= 1 ? "" : string.Concat(" (", troop.MoveTimer.ToString("0"), ")");
+                string buttonText = troop.LandedThisTurn && troop.HostPlanet != null && !troop.InGroundFight
+                                  ? $" ({troop.HostPlanet.Troops.WholeSecondsToNextTurn})" : "";
                 LaunchTroop = new DanButton(new Vector2(slant.leftRect.X + 5, Sel.Bottom + 15), 
                                             Localizer.Token(GameText.Launch)+buttonText);
                 LaunchTroop.DrawBlue(batch);

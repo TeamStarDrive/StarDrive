@@ -16,6 +16,8 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
         readonly Empire Them;
         Offer OurOffer;
         Offer TheirOffer;
+        ItemToOffer ColoniesHeader;
+        readonly Array<ItemToOffer> ColonyItems = new();
 
         // EVT: offer has changed (probably)
         public Action OnOfferChanged;
@@ -74,6 +76,8 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
                 case "Peace Treaty":
                     OurOffer.PeaceTreaty = TheirOffer.PeaceTreaty = selected;
                     SelectTheirItem(ourItem.Response, selected);
+                    RefreshColonies();
+                    Theirs.RefreshColonies();
                     break;
                 case "OfferAlliance":
                     OurOffer.Alliance = TheirOffer.Alliance = selected;
@@ -126,19 +130,51 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
                 artifacts.AddSubItem(new ItemToOffer(artifact.NameText, "Artifacts") { SpecialInquiry = artifact.Name });
             }
 
-            var offerableColonies = new Array<Planet>();
-            foreach (Planet p in Us.GetPlanets())
+            ColonyItems.Clear();
+            ColoniesHeader = AddHeader(ColoniesHeaderText());
+            RefreshColonies();
+        }
+
+        LocalizedText ColoniesHeaderText() => LocalizedText.Parse($"{{Colonies}} ({ColonyItems.Count})");
+
+        void RefreshColonies()
+        {
+            bool peace = OurOffer.PeaceTreaty;
+            for (int i = ColonyItems.Count - 1; i >= 0; --i)
             {
-                if (!Us.isPlayer || Us.CanOfferColonyTo(p, Them))
-                    offerableColonies.Add(p);
+                ItemToOffer item = ColonyItems[i];
+                Planet p = Us.FindPlanet(item.SpecialInquiry);
+                if (p != null && Us.CanOfferColonyInTrade(p, Them, peace))
+                    continue;
+
+                if (item.Selected)
+                {
+                    item.Selected = false;
+                    OurOffer.ColoniesOffered.Remove(item.SpecialInquiry);
+                }
+                ColoniesHeader.RemoveSub(item);
+                ColonyItems.RemoveAt(i);
             }
 
-            LocalizedText coloniesHeader = LocalizedText.Parse($"{{Colonies}} ({offerableColonies.Count})");
-            ItemToOffer colonies = AddHeader(coloniesHeader);
-            foreach (Planet p in offerableColonies)
+            foreach (Planet p in Us.GetPlanets())
             {
-                colonies.AddSubItem(new ItemToOffer(p.Name, "Colony") { SpecialInquiry = p.Name });
+                if (!Us.CanOfferColonyInTrade(p, Them, peace) || IsListed(p))
+                    continue;
+
+                var item = new ItemToOffer(p.Name, "Colony") { SpecialInquiry = p.Name };
+                ColoniesHeader.AddSubItem(item);
+                ColonyItems.Add(item);
             }
+
+            ColoniesHeader.SetText(ColoniesHeaderText());
+        }
+
+        bool IsListed(Planet p)
+        {
+            for (int i = 0; i < ColonyItems.Count; ++i)
+                if (ColonyItems[i].SpecialInquiry == p.Name)
+                    return true;
+            return false;
         }
 
         void AddItem(in LocalizedText text, string response)

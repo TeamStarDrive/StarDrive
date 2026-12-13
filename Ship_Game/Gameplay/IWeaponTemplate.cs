@@ -23,6 +23,7 @@ namespace Ship_Game.Gameplay
         bool Tag_Torpedo { get; }
         bool Tag_Cannon { get; }
         bool Tag_PD { get; }
+        bool Tag_Ground { get; }
 
         float HitPoints { get; }
         bool IsBeam { get; }
@@ -40,6 +41,11 @@ namespace Ship_Game.Gameplay
         float RepulsionDamage { get; }
         float EMPDamage { get; }
         float ShieldPenChance { get; }
+        float HitChance { get; }
+        float CritChance { get; }
+        int NameIndex { get; }
+        GroundTarget GroundTarget { get; }
+        float GroundHitFalloff { get; }
         float PowerDamage { get; }
         float SiphonDamage { get; }
         int BeamThickness { get; }

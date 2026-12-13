@@ -109,7 +109,7 @@ namespace Ship_Game
                 if (troop.TargetType == TargetType.Soft)
                 {
                     owlwoksFreed = true;
-                    troop.SetOwner(Owner);
+                    troop.ChangeLoyalty(Owner);
                     troop.Name = cordrazine.data.TroopName.Text;
                     troop.Description = cordrazine.data.TroopDescription.Text;
                 }

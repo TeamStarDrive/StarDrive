@@ -16,6 +16,7 @@ public class TestLandOnTile : StarDriveTest
     public TestLandOnTile()
     {
         CreateUniverseAndPlayerEmpire();
+        UState.Paused = false;
         Universe.NotificationManager = new NotificationManager(Universe.ScreenManager, Universe);
         AddDummyPlanetToEmpire(new(2000), Player);
         P = AddHomeWorldToEmpire(new(2000), Player);
@@ -45,7 +46,6 @@ public class TestLandOnTile : StarDriveTest
         AssertTrue(troop.TryLandTroop(P), $"{name} Land failed");
         AssertTrue(P.Troops.Contains(troop), $"{name} not in Planet Troops list");
         AssertTrue(GetTroopTile(troop, out PlanetGridSquare landedAt), $"No {name} Tile");
-        troop.UpdateAttackActions(troop.MaxStoredActions);
         return landedAt;
     }
 
@@ -57,6 +57,7 @@ public class TestLandOnTile : StarDriveTest
             Enemy1.Launch(forceLaunch: true);
             Enemy2.Launch(forceLaunch: true);
             Friendly.Launch(forceLaunch: true);
+            P.Troops.Update(new FixedSimTime(0.01f));
 
             AssertTrue(GetCapitalTile(out PlanetGridSquare capitalTile), "No capital");
 
@@ -66,10 +67,6 @@ public class TestLandOnTile : StarDriveTest
             PlanetGridSquare enemy2Tile = LandTroop(Enemy2, "Enemy2");
             // Combat land friendly troop, it should be close to the capital
             PlanetGridSquare friendlyTile = LandTroop(Friendly, "Friendly");
-
-            AssertTrue(Enemy1.CanAttack, "Enemy1 cannot attack");
-            AssertTrue(Enemy2.CanAttack, "Enemy2 cannot attack");
-            AssertTrue(Friendly.CanAttack, "Friendly cannot attack");
 
             string positions = $"Capital : {capitalTile.X},{capitalTile.Y}\n" +
                                $"Friendly: {friendlyTile.X},{ friendlyTile.Y}\n" +

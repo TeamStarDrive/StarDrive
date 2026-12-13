@@ -9,6 +9,8 @@
     <CombatStrength>15</CombatStrength>
     <SoftAttack>70</SoftAttack>
     <HardAttack>60</HardAttack>
+    <GroundWeaponSlots>3</GroundWeaponSlots>
+    <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
     <Weapon>System Defence Torpedo</Weapon>
     
     <!-- For localization in GameText.yaml -->
