@@ -1149,11 +1149,30 @@ namespace Ship_Game
 
         public IWeaponTemplate GroundWeaponForSlot(int slot) => StrongestGroundWeapon();
 
+        sealed record GroundWeaponPick(string[] Unlocked, int BonusVersion, IWeaponTemplate Weapon);
+
+        GroundWeaponPick StrongestPick;
+        int GroundWeaponBonusVersion;
+
+        public void GroundWeaponBonusesChanged() => System.Threading.Interlocked.Increment(ref GroundWeaponBonusVersion);
+
         public IWeaponTemplate StrongestGroundWeapon()
+        {
+            string[] unlocked = GroundWeaponsSnapshot;
+            int bonusVersion = System.Threading.Volatile.Read(ref GroundWeaponBonusVersion);
+            GroundWeaponPick pick = StrongestPick;
+            if (pick != null && pick.Unlocked == unlocked && pick.BonusVersion == bonusVersion)
+                return pick.Weapon;
+
+            IWeaponTemplate strongest = FindStrongestGroundWeapon(unlocked);
+            StrongestPick = new GroundWeaponPick(unlocked, bonusVersion, strongest);
+            return strongest;
+        }
+
+        IWeaponTemplate FindStrongestGroundWeapon(string[] unlocked)
         {
             IWeaponTemplate strongest = null;
             float bestDps = 0f;
-            string[] unlocked = GroundWeaponsSnapshot;
             for (int i = 0; i < unlocked.Length; ++i)
             {
                 string uid = unlocked[i];
@@ -3164,6 +3183,7 @@ namespace Ship_Game
             }
 
             data.ResetAllBonusModifiers(this);
+            GroundWeaponBonusesChanged();
 
             ResetUnlocks();
             InitEmpireUnlocks();

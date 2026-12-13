@@ -88,6 +88,27 @@ public class TroopDesignTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ADesignWhoseWeaponsAllDoNoDamageIsSkippedSoItsTroopIsLeftOut()
+    {
+        const string dud = "TEST_Dud";
+        AddWeapon(Rifle);
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate { UID = dud, Name = dud, DamageAmount = 0f, HitChance = 50f, FireDelay = 5f });
+        try
+        {
+            Assert.IsFalse(ResourceManager.IsValidTroopDesign(
+                TroopDesign.Parse("bad", $"Version=1\nName=bad\nTroop=Space Marine\nWeapons={dud}\n"), "bad"),
+                "a squad whose weapons all do no damage could never win, and two of them would hold a tile forever");
+            Assert.IsTrue(ResourceManager.IsValidTroopDesign(
+                TroopDesign.Parse("ok", $"Version=1\nName=ok\nTroop=Space Marine\nWeapons={Rifle};{dud}\n"), "ok"),
+                "one weapon that does damage is enough");
+        }
+        finally
+        {
+            ResourceManager.RemoveGroundWeaponForTesting(dud);
+        }
+    }
+
+    [TestMethod]
     public void ADesignNamingAnUnknownTroopTypeOrWeaponIsSkipped()
     {
         AddWeapon(Rifle);

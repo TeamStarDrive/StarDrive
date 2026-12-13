@@ -488,17 +488,45 @@ namespace Ship_Game
             return dps * LevelDamageMultiplier;
         }
 
+        sealed record WeaponNamesCache(object[] From, Language Language, string Names);
+
+        WeaponNamesCache NamesCache;
+
+        object WeaponNameSource(int unitIndex)
+        {
+            string weapon = UnitWeaponName(unitIndex);
+            if (weapon.IsEmpty())
+                return null;
+            return ResourceManager.GetGroundWeapon(weapon, out IWeaponTemplate w) ? w : weapon;
+        }
+
         public string WeaponNames()
         {
-            var names = new Array<string>();
-            for (int i = 0; i < TotalUnits; ++i)
+            int count = TotalUnits;
+            WeaponNamesCache cache = NamesCache;
+            if (cache != null && cache.From.Length == count && cache.Language == GlobalStats.Language)
             {
-                string weapon = UnitWeaponName(i);
-                if (weapon.NotEmpty())
-                    names.AddUnique(ResourceManager.GetGroundWeapon(weapon, out IWeaponTemplate w)
-                                    ? WeaponTemplate.GroundDisplayName(w) : weapon);
+                bool same = true;
+                for (int i = 0; same && i < count; ++i)
+                    same = cache.From[i] == WeaponNameSource(i);
+                if (same)
+                    return cache.Names;
             }
-            return string.Join(", ", names);
+
+            var from = new object[count];
+            var names = new Array<string>();
+            for (int i = 0; i < count; ++i)
+            {
+                object source = WeaponNameSource(i);
+                from[i] = source;
+                if (source is IWeaponTemplate w)
+                    names.AddUnique(WeaponTemplate.GroundDisplayName(w));
+                else if (source is string weapon)
+                    names.AddUnique(weapon);
+            }
+            string joined = string.Join(", ", names);
+            NamesCache = new(from, GlobalStats.Language, joined);
+            return joined;
         }
 
         internal bool DamageUnit(TroopUnit unit, float damage)

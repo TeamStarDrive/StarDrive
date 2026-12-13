@@ -896,6 +896,7 @@
     <Compile Include="Ship_Game\AI\ShipAI\ShipAI.cs" />
     <Compile Include="Ship_Game\UI\Submenu.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatScreen.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\GridCells.cs" />
     <Compile Include="Ship_Game\Universe\Background.cs" />
     <Compile Include="Ship_Game\Utils\SingleGlobalInstance.cs" />
     <Compile Include="Ship_Game\Data\Localizer.cs" />

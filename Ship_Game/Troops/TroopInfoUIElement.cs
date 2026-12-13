@@ -25,6 +25,9 @@ namespace Ship_Game
         readonly Array<TippedItem> ToolTipItems = new Array<TippedItem>();
 
         public PlanetGridSquare Tile { get; private set; }
+        public bool ShowsBuilding { get; private set; }
+        internal Troop DescribedTroop { get; private set; }
+        bool TroopChosen;
 
         public TroopInfoUIElement(Rectangle r, ScreenManager sm, UniverseScreen screen)
         {
@@ -50,7 +53,10 @@ namespace Ship_Game
 
         public override void Draw(SpriteBatch batch, DrawTimes elapsed) // refactored by  Fat Bastard Aug 6, 2018
         {
-            if (Tile == null || Tile.NothingOnTile)
+            if (Tile == null)
+                return;
+            Troop troopToDraw = RefreshShown();
+            if (Tile.NothingOnTile)
                 return;
 
             //MathHelper.SmoothStep(0f, 1f, TransitionPosition);
@@ -64,27 +70,17 @@ namespace Ship_Game
             batch.Draw(ResourceManager.Texture("Ground_UI/Ground_Attack"), DpsRect, color);
             batch.Draw(ResourceManager.Texture("Ground_UI/attack_hard"), ArmorRect, color);
             batch.Draw(ResourceManager.Texture("UI/icon_offense"), WeaponRect, color);
-            if (Tile.TroopsAreOnTile)
+            bool showTroops = Tile.TroopsAreOnTile && !(ShowsBuilding && Tile.BuildingOnTile);
+            if (showTroops)
                 batch.Draw(ResourceManager.Texture("UI/icon_troop"), UnitsRect, color);
 
-            if (Tile.TroopsAreOnTile) // draw troop_stats
+            if (showTroops) // draw troop_stats
             {
-                Troop troopToDraw = null;
-                for (int i = 0; i < Tile.TroopsHere.Count; ++i)
-                {
-                    Troop troop = Tile.TroopsHere[i];
-                    if (Tile.TroopsHere.Count == 1)
-                        troopToDraw = troop;
-                    else if (troop.Loyalty != Universe.Player && troop.Hovered)
-                        troopToDraw = troop;
-                    else if (troop.Loyalty == Universe.Player)
-                        troopToDraw = troop;
-                }
-
                 DrawTroopStats(batch, troopToDraw, slant, Universe.Input.CursorPosition, color);
             }
             else // draw building stats
             {
+                LaunchTroop = null;
                 if (Tile.Building.Strength < Tile.Building.StrengthMax)
                     DrawInfoData(batch, DefenseRect, Tile.Building.Strength + "/" + Tile.Building.StrengthMax.String(1), color, 2, 11);
                 else
@@ -199,33 +195,107 @@ namespace Ship_Game
                 }
             }
 
-            for (int i = 0; i < Tile.TroopsHere.Count; ++i)
+            Troop[] troops = Tile.TroopsSafeToRead(out int count);
+            for (int i = 0; i < count; ++i)
             {
-                Troop troop = Tile.TroopsHere[i];
-                troop.Hovered = troop.ClickRect.HitTest(input.CursorPosition);
+                Troop troop = troops[i];
+                if (troop != null)
+                    troop.Hovered = troop.ClickRect.HitTest(input.CursorPosition);
             }
             return false;
         }
 
+        public void SetTileUnderCursor(PlanetGridSquare pgs, Troop troopUnderCursor)
+        {
+            if (troopUnderCursor == null && Tile == pgs)
+                TroopChosen = false;
+            SetTile(pgs, troopUnderCursor);
+        }
+
         public void SetTile(PlanetGridSquare pgs, Troop troop = null)
         {
-            if (Tile == pgs)
+            if (Tile == pgs && (troop == null || (troop == DescribedTroop && TroopChosen)))
                 return;
 
             Tile = pgs;
+            ShowsBuilding = false;
             Visible = Tile != null;
             if (Tile == null)
                 return;
 
-            DescriptionBox.Clear();
-            // Try get the first troop on the tile if troop not known
-            if (troop == null)
-                troop = Tile.TryGetFirstTroop();
+            DescribedTroop = troop ?? Tile.TryGetFirstTroop();
+            TroopChosen = troop != null;
+            UpdateDescription();
+        }
 
-            if (troop != null)
-                DescriptionBox.AddLines(troop.Description, Fonts.Arial12, Color.White);
-            else if (pgs.BuildingOnTile)
-                DescriptionBox.AddLines(pgs.Building.DescriptionText.Text, Fonts.Arial12, Color.White);
+        internal Troop RefreshShown()
+        {
+            if (ShowsBuilding && !Tile.BuildingOnTile)
+            {
+                ShowsBuilding = false;
+                UpdateDescription();
+            }
+            if (ShowsBuilding)
+                return null;
+            if (!Tile.TroopsAreOnTile)
+            {
+                if (DescribedTroop != null)
+                {
+                    DescribedTroop = null;
+                    TroopChosen = false;
+                    UpdateDescription();
+                }
+                return null;
+            }
+
+            Troop shown = TroopToDraw();
+            if (shown != null && shown != DescribedTroop)
+            {
+                DescribedTroop = shown;
+                UpdateDescription();
+            }
+            return shown;
+        }
+
+        Troop TroopToDraw()
+        {
+            if (TroopChosen && DescribedTroop != null && Tile.TroopsHere.ContainsRef(DescribedTroop))
+                return DescribedTroop;
+
+            TroopChosen = false;
+            Troop players = null, first = null;
+            Troop[] troops = Tile.TroopsSafeToRead(out int count);
+            for (int i = 0; i < count; ++i)
+            {
+                Troop troop = troops[i];
+                if (troop == null)
+                    continue;
+                if (troop.Hovered)
+                    return troop;
+                if (troop.Loyalty == Universe.Player)
+                    players ??= troop;
+                first ??= troop;
+            }
+            return players ?? first;
+        }
+
+        public void ShowBuilding(bool show)
+        {
+            show &= Tile is { BuildingOnTile: true };
+            if (show == ShowsBuilding)
+                return;
+
+            ShowsBuilding = show;
+            UpdateDescription();
+        }
+
+        void UpdateDescription()
+        {
+            DescriptionBox.Clear();
+            if (!ShowsBuilding && DescribedTroop != null)
+                DescriptionBox.AddLines(DescribedTroop.Description, Fonts.Arial12, Color.White);
+            else if (Tile.BuildingOnTile)
+                DescriptionBox.AddLines(Tile.Building.DescriptionText.Text, Fonts.Arial12, Color.White);
         }
     }
 }

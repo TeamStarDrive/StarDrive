@@ -919,6 +919,7 @@ namespace Ship_Game
             if (bonusWasUnlocked) // update ship stats if a bonus was unlocked:
             {
                 empire.TriggerAllShipStatusUpdate();
+                empire.GroundWeaponBonusesChanged();
             }
         }
 

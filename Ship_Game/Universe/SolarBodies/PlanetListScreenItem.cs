@@ -387,12 +387,17 @@ namespace Ship_Game
             }
 
             Planet planet = Planet;
+            PlanetListScreen screen = Screen;
             Player.QueueTroopShipTo(planet, troopShip =>
             {
                 GameAudio.EchoAffirmative();
                 troopShip.AI.OrderLandAllTroops(planet, clearOrders: true);
-            }, GameAudio.NegativeClick);
-            Screen.RefreshSendTroopButtonsVisibility();
+                screen.SendTroopsChanged = true;
+            }, () =>
+            {
+                GameAudio.NegativeClick();
+                screen.SendTroopsChanged = true;
+            });
             Player.Universe.Screen.RunOnSimThread(ListSentTroops);
         }
 

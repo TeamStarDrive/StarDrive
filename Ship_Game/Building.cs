@@ -222,16 +222,35 @@ namespace Ship_Game
             return dps;
         }
 
+        sealed record GroundWeaponNamesCache(IWeaponTemplate[] From, Language Language, string Names);
+
+        GroundWeaponNamesCache WeaponNamesCache;
+
         public string GroundWeaponNames(Empire owner)
         {
+            int slots = GroundSlots;
+            GroundWeaponNamesCache cache = WeaponNamesCache;
+            if (cache != null && cache.From.Length == slots && cache.Language == GlobalStats.Language)
+            {
+                bool same = true;
+                for (int slot = 0; same && slot < slots; ++slot)
+                    same = cache.From[slot] == GroundWeapon(slot, owner);
+                if (same)
+                    return cache.Names;
+            }
+
+            var from = new IWeaponTemplate[slots];
             var names = new Array<string>();
-            for (int slot = 0; slot < GroundSlots; ++slot)
+            for (int slot = 0; slot < slots; ++slot)
             {
                 IWeaponTemplate w = GroundWeapon(slot, owner);
+                from[slot] = w;
                 if (w != null)
                     names.AddUnique(WeaponTemplate.GroundDisplayName(w));
             }
-            return string.Join(", ", names);
+            string joined = string.Join(", ", names);
+            WeaponNamesCache = new(from, GlobalStats.Language, joined);
+            return joined;
         }
 
         public void EnsureGroundSlotState(int slots)

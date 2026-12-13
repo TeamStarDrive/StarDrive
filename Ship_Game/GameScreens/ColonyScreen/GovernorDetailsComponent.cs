@@ -650,8 +650,8 @@ namespace Ship_Game
             {
                 GameAudio.EchoAffirmative();
                 troopShip.AI.OrderRebase(planet, true);
+                ButtonUpdateTimer = 0f;
             }, GameAudio.NegativeClick);
-            UpdateButtons();
         }
 
         void OnBuildCapitalClicked(UIButton b)

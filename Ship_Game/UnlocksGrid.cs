@@ -5,6 +5,7 @@ using Color = Microsoft.Xna.Framework.Color;
 using SDGraphics;
 using SDUtils;
 using Ship_Game.Ships;
+using Ship_Game.Gameplay;
 using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
 
@@ -17,6 +18,7 @@ namespace Ship_Game
         Building,
         Hull,
         Advance, // BONUS
+        GroundWeapon,
     }
 
     public sealed class UnlockItem
@@ -26,6 +28,8 @@ namespace Ship_Game
         public Troop troop;
         public Building building;
         public ShipHull hull;
+        public IWeaponTemplate groundWeapon;
+        public Troop soldier;
 
         public string Title;
         public string Description;
@@ -55,6 +59,65 @@ namespace Ship_Game
             Title = unlockedTroop.Name;
             Description = unlockedTroop.Name;
             Icon = troopTemplate?.IconTexture ?? ResourceManager.InvalidTexture;
+        }
+
+        public UnlockItem(string tech, Empire player, in Technology.UnlockedGroundWeapon unlockedWeapon)
+        {
+            if (!ResourceManager.GetGroundWeapon(unlockedWeapon.Name, out IWeaponTemplate weapon))
+                Log.Warning(ConsoleColor.Red, $"Tech={tech} unlock ground weapon={unlockedWeapon.Name} missing");
+
+            Type = UnlockType.GroundWeapon;
+            groundWeapon = weapon;
+            Title = weapon != null ? WeaponTemplate.GroundDisplayName(weapon) : unlockedWeapon.Name;
+            Description = weapon != null ? GroundWeaponStats(weapon) : unlockedWeapon.Name;
+            soldier = SoldierOf(unlockedWeapon.Type, player);
+            Icon = weapon != null ? soldier?.IconTexture ?? ResourceManager.InvalidTexture : ResourceManager.InvalidTexture;
+        }
+
+        public static string GroundWeaponStats(IWeaponTemplate weapon)
+        {
+            string stats = string.Format(Localizer.Token(GameText.GroundWeaponStats), weapon.DamageAmount.String(2),
+                                         weapon.FireDelay.String(2), weapon.BaseRange.String(0));
+            GameText aims = weapon.GroundTarget switch
+            {
+                GroundTarget.Units     => GameText.GroundWeaponAimsAtTroopsFirst,
+                GroundTarget.Buildings => GameText.GroundWeaponAimsAtBuildingsFirst,
+                _                      => GameText.GroundWeaponAimsAtEither,
+            };
+            return stats + " " + Localizer.Token(aims);
+        }
+
+        public static Troop SoldierOf(string unlockType, Empire player)
+        {
+            string race = unlockType == null || unlockType == "ALL" ? player.data.Traits.ShipType : unlockType;
+            Troop soldier = null, anyRace = null;
+            float soldierCost = float.MaxValue, anyRaceCost = float.MaxValue;
+            foreach (Technology tech in ResourceManager.TechsList)
+            {
+                if (tech.Secret)
+                    continue;
+                for (int i = 0; i < tech.TroopsUnlocked.Count; ++i)
+                {
+                    string type = tech.TroopsUnlocked[i].Type;
+                    bool ofRace = type == race;
+                    bool forAll = type == null || type == "ALL";
+                    if (ofRace ? tech.Cost >= soldierCost : !forAll || tech.Cost >= anyRaceCost)
+                        continue;
+                    if (!ResourceManager.GetTroopTemplate(tech.TroopsUnlocked[i].Name, out Troop troop))
+                        continue;
+                    if (ofRace)
+                    {
+                        soldier = troop;
+                        soldierCost = tech.Cost;
+                    }
+                    else
+                    {
+                        anyRace = troop;
+                        anyRaceCost = tech.Cost;
+                    }
+                }
+            }
+            return soldier ?? anyRace;
         }
 
         public UnlockItem(string tech, Empire player, in Technology.UnlockedHull unlockedHull)
@@ -160,6 +223,12 @@ namespace Ship_Game
                 if (unlocks.Count >= maxUnlocks) break;
                 if (IsValidTypeForPlayer(bonus.Type))
                     unlocks.Add(new UnlockItem(tech.UID, bonus));
+            }
+            foreach (Technology.UnlockedGroundWeapon weapon in tech.GroundWeaponsUnlocked)
+            {
+                if (unlocks.Count >= maxUnlocks) break;
+                if (IsValidTypeForPlayer(weapon.Type))
+                    unlocks.Add(new UnlockItem(tech.UID, player, weapon));
             }
 
             return unlocks;

@@ -137,6 +137,28 @@ namespace Ship_Game.Data.Texture
             return tex;
         }
 
+        public static Color[] LoadPngPixels(string filename, out int width, out int height)
+        {
+            Color[] pixels = null;
+            int loadedWidth = 0, loadedHeight = 0;
+            void OnLoaded(Color[] color, int size, int w, int h)
+            {
+                pixels = color;
+                loadedWidth = w;
+                loadedHeight = h;
+            }
+
+            IntPtr error = LoadPNGImage(filename, OnLoaded);
+            if (error != IntPtr.Zero)
+            {
+                string message = Marshal.PtrToStringAnsi(error);
+                throw new Exception($"Load PNG {filename} failed: {message}");
+            }
+            width = loadedWidth;
+            height = loadedHeight;
+            return pixels;
+        }
+
         public static Texture2D LoadDds(GraphicsDevice device, string filename, bool keepDxt1 = false,
                                         DdsAlpha alpha = DdsAlpha.PremultiplyIfStraight)
         {

@@ -182,6 +182,13 @@ namespace Ship_Game
             TroopsHere.AddUniqueRef(troop);
         }
 
+        public Troop[] TroopsSafeToRead(out int count)
+        {
+            Troop[] items = TroopsHere.GetInternalArrayItems();
+            count = Math.Min(TroopsHere.Count, items.Length);
+            return items;
+        }
+
         public void CreateVolcano(Planet p)
         {
             Volcano = new Volcano(this, p);

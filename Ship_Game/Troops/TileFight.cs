@@ -86,18 +86,18 @@ namespace Ship_Game
 
         public static bool HasFight(PlanetGridSquare tile, Planet planet, Troop ignoring = null)
         {
-            Array<Troop> troops = tile.TroopsHere;
-            for (int i = 0; i < troops.Count; ++i)
+            Troop[] troops = tile.TroopsSafeToRead(out int count);
+            for (int i = 0; i < count; ++i)
             {
                 Troop a = troops[i];
-                if (a == ignoring || a.IsDead)
+                if (a == null || a == ignoring || a.IsDead)
                     continue;
                 if (BuildingFights(tile, planet, a))
                     return true;
-                for (int j = i + 1; j < troops.Count; ++j)
+                for (int j = i + 1; j < count; ++j)
                 {
                     Troop b = troops[j];
-                    if (b != ignoring && !b.IsDead && AreHostile(a, b))
+                    if (b != null && b != ignoring && !b.IsDead && AreHostile(a, b))
                         return true;
                 }
             }

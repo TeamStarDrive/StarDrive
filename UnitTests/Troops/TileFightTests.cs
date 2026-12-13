@@ -437,6 +437,108 @@ public class TileFightTests : StarDriveTest
     }
 
     [TestMethod]
+    public void TheTroopPanelShowsACombatBuildingWhenItsIconIsChosenAndATroopWhenTheTroopIs()
+    {
+        PlanetGridSquare buildingTile = CombatBuildingTile();
+        Troop mine = Place("Space Marine", Player, buildingTile);
+        Troop theirs = Place("Space Marine", Enemy, buildingTile);
+        PlanetGridSquare troopTile = EmptyTile();
+        Place("Space Marine", Player, troopTile);
+        var panel = new TroopInfoUIElement(new Rectangle(10, 250, 225, 380), ScreenManager.Instance, Universe);
+
+        panel.SetTile(buildingTile, theirs);
+        Assert.AreSame(theirs, panel.DescribedTroop, "choosing the enemy squad describes it");
+        Assert.AreSame(theirs, panel.RefreshShown(), "and draws its stats, though the player's squad shares the tile");
+        panel.SetTile(buildingTile, mine);
+        Assert.AreSame(mine, panel.DescribedTroop, "choosing the other squad on the same tile describes it");
+        Assert.AreSame(mine, panel.RefreshShown(), "and draws its stats");
+
+        panel.ShowBuilding(true);
+        Assert.IsTrue(panel.ShowsBuilding, "choosing the building's icon shows the building");
+        Assert.IsNull(panel.RefreshShown(), "and no squad's stats");
+        panel.SetTile(buildingTile);
+        Assert.IsTrue(panel.ShowsBuilding, "and it stays while the same tile stays chosen, frame after frame");
+
+        panel.ShowBuilding(false);
+        Assert.AreSame(mine, panel.RefreshShown(), "setup: the squad is shown again");
+        Homeworld.Troops.TryRemoveTroop(buildingTile, theirs, quiet: true);
+        Homeworld.Troops.TryRemoveTroop(buildingTile, mine, quiet: true);
+        Assert.IsNull(panel.RefreshShown(), "a building tile whose squads are gone draws the building");
+        Assert.IsNull(panel.DescribedTroop, "and no longer describes the squad that left");
+        Homeworld.AddTroop(mine, buildingTile);
+        panel.SetTile(buildingTile, mine);
+        panel.ShowBuilding(true);
+
+        Homeworld.DestroyBuildingOn(buildingTile);
+        Assert.AreSame(mine, panel.RefreshShown(), "a destroyed building gives way to the squad last chosen");
+        Assert.IsFalse(panel.ShowsBuilding, "and is no longer shown or described");
+
+        panel.SetTile(troopTile);
+        Assert.IsFalse(panel.ShowsBuilding, "another tile starts with its squad");
+        panel.ShowBuilding(true);
+        Assert.IsFalse(panel.ShowsBuilding, "and a tile with no building never shows one");
+    }
+
+    [TestMethod]
+    public void HoveringATileShowsItsBuildingUnlessTheCursorIsOnASquad()
+    {
+        PlanetGridSquare tile = CombatBuildingTile();
+        Troop squad = Place("Space Marine", Player, tile);
+        tile.ClickRect = new Rectangle(100, 100, 64, 64);
+        squad.SetCombatScreenRect(tile, 64);
+        Assert.AreSame(squad, CombatScreen.TroopUnderCursor(tile, squad.ClickRect.CenterF), "the cursor on the squad shows the squad");
+        Assert.IsNull(CombatScreen.TroopUnderCursor(tile, new Vector2(101, 101)), "elsewhere on the tile it shows the building");
+    }
+
+    [TestMethod]
+    public void TheHoverPanelShowsTheSquadUnderTheCursorThoughThePlayersSquadSharesTheTile()
+    {
+        PlanetGridSquare tile = EmptyTile();
+        Troop theirs = Place("Space Marine", Enemy, tile);
+        Troop mine = Place("Space Marine", Player, tile);
+        Assert.AreSame(theirs, tile.TroopsHere[0], "setup: the enemy squad comes first on the tile");
+        var panel = new TroopInfoUIElement(new Rectangle(10, 250, 225, 380), ScreenManager.Instance, Universe);
+
+        panel.SetTile(tile);
+        Assert.AreSame(mine, panel.RefreshShown(), "with no squad under the cursor the player's squad is shown");
+        theirs.Hovered = true;
+        Assert.AreSame(theirs, panel.RefreshShown(), "the enemy squad under the cursor is shown, not the player's after it");
+        Assert.AreSame(theirs, panel.DescribedTroop, "and described");
+        theirs.Hovered = false;
+
+        panel.SetTileUnderCursor(tile, theirs);
+        Assert.AreSame(theirs, panel.RefreshShown(), "the squad the screen finds under the cursor is shown");
+        panel.SetTileUnderCursor(tile, null);
+        Assert.AreSame(mine, panel.RefreshShown(), "off the squad, the panel goes back to the player's squad");
+        panel.SetTileUnderCursor(tile, theirs);
+        panel.SetTileUnderCursor(tile, mine);
+        Assert.AreSame(mine, panel.RefreshShown(), "and it follows the cursor from one squad to the other");
+    }
+
+    [TestMethod]
+    public void WeaponNamesAreBuiltAgainOnlyWhenTheWeaponsBehindThemChange()
+    {
+        AddWeapon(Gun, damage: 2f, hit: 50f);
+        AddWeapon(Rifle, damage: 4f, hit: 50f);
+        Troop squad = ResourceManager.CreateTroop("Space Marine", Player);
+        for (int i = 0; i < squad.Units.Count; ++i)
+            squad.Units[i].Weapon = Gun;
+        string guns = squad.WeaponNames();
+        Assert.AreEqual(Gun, guns, "setup: one weapon");
+        Assert.AreSame(guns, squad.WeaponNames(), "unchanged weapons give the names already built");
+        squad.Units[0].Weapon = Rifle;
+        Assert.AreEqual($"{Rifle}, {Gun}", squad.WeaponNames(), "a unit's new weapon is named at once");
+
+        Building b = CombatBuildingTile().Building;
+        string before = b.GroundWeaponNames(Player);
+        AddWeapon(Gun, damage: 100000f, hit: 100f, delay: 1f);
+        Player.UnlockEmpireGroundWeapon(Gun);
+        Assert.AreEqual(Gun, b.GroundWeaponNames(Player), $"the owner's stronger weapon is named at once, not {before}");
+        Assert.AreNotEqual(Gun, b.GroundWeaponNames(Enemy), "and another owner's weapons are named for that owner");
+        Assert.AreEqual(Gun, b.GroundWeaponNames(Player), "and back again");
+    }
+
+    [TestMethod]
     public void UnlockedGroundWeaponsAreReadFromACopyThatFollowsEveryChange()
     {
         AddWeapon(Gun, damage: 1000f, hit: 100f);
