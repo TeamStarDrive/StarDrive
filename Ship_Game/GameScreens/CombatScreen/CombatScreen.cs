@@ -267,6 +267,20 @@ namespace Ship_Game
             ScreenManager.SpriteBatch.Draw(ResourceManager.Texture("Ground_UI/GC_Square Selection"), activeSel, Color.White);
         }
 
+        int SecondsToNextTurn = -1;
+        string SecondsToNextTurnString;
+
+        string SecondsToNextTurnText()
+        {
+            int seconds = P.Troops.WholeSecondsToNextTurn;
+            if (seconds != SecondsToNextTurn)
+            {
+                SecondsToNextTurn = seconds;
+                SecondsToNextTurnString = seconds.ToString();
+            }
+            return SecondsToNextTurnString;
+        }
+
         void DrawTileIcons(PlanetGridSquare pgs)
         {
             SpriteBatch batch = ScreenManager.SpriteBatch;
@@ -277,6 +291,7 @@ namespace Ship_Game
 
             if (pgs.TroopsAreOnTile)
             {
+                bool fighting = TileFight.HasFight(pgs, P);
                 for (int i = 0; i < pgs.TroopsHere.Count; ++i)
                 {
                     Troop troop = pgs.TroopsHere[i];
@@ -292,11 +307,9 @@ namespace Ship_Game
                     }
                     troop.Draw(P.Universe, batch, troopClickRect);
                     var moveRect = new Rectangle(troopClickRect.X + troopClickRect.Width + 2, troopClickRect.Y + 38, 12, 12);
-                    bool fighting = TileFight.HasFight(pgs, P);
                     if (!fighting && !troop.CanMove)
                     {
-                        string toNextTurn = P.Troops.WholeSecondsToNextTurn.ToString();
-                        batch.DrawDropShadowText1(toNextTurn, new Vector2((moveRect.X + 4), moveRect.Y), Fonts.Arial12, Color.White);
+                        batch.DrawDropShadowText1(SecondsToNextTurnText(), new Vector2((moveRect.X + 4), moveRect.Y), Fonts.Arial12, Color.White);
                     }
                     else if (!fighting)
                     {
@@ -544,6 +557,7 @@ namespace Ship_Game
             
             TInfo.SetTile(ActiveTile);
             HInfo.SetTile(HoveredSquare);
+            HInfo.ShowBuilding(HoveredSquare != null && !CursorOnATroop(HoveredSquare, input.CursorPosition));
             if (HInfo.Visible)
                 TInfo.Visible = false;
             else
@@ -551,6 +565,16 @@ namespace Ship_Game
 
 
             return inputCaptured;
+        }
+
+        internal static bool CursorOnATroop(PlanetGridSquare tile, Vector2 cursor)
+        {
+            for (int i = 0; i < tile.TroopsHere.Count; ++i)
+            {
+                if (tile.TroopsHere[i].ClickRect.HitTest(cursor))
+                    return true;
+            }
+            return false;
         }
 
         // TODO: this needs a majro refactor
@@ -573,6 +597,7 @@ namespace Ship_Game
                 {
                     ActiveTile = pgs;
                     TInfo.SetTile(pgs);
+                    TInfo.ShowBuilding(true);
                     capturedInput = true;
                 }
 
@@ -585,6 +610,7 @@ namespace Ship_Game
                         {
                             ActiveTile = pgs;
                             TInfo.SetTile(pgs, troop);
+                            TInfo.ShowBuilding(false);
                             capturedInput = true;
                         }
                     }

@@ -816,6 +816,7 @@ namespace Ship_Game
                 Log.Warning($"Troop design '{design.Name}' at {source} names no weapons");
                 return false;
             }
+            bool anyDamage = false;
             for (int i = 0; i < design.Weapons.Length; ++i)
             {
                 if (!GroundWeaponsDict.TryGetValue(design.Weapons[i], out IWeaponTemplate w))
@@ -825,6 +826,13 @@ namespace Ship_Game
                 }
                 if (w.HitChance <= 0f || w.DamageAmount <= 0f)
                     Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{design.Weapons[i]}' does no damage, so its units rate 0 and the AI never lands them");
+                else
+                    anyDamage = true;
+            }
+            if (!anyDamage)
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source}: none of its weapons does damage, so its squads could never win a fight");
+                return false;
             }
             return true;
         }
@@ -2273,10 +2281,9 @@ namespace Ship_Game
             {
                 w.DebugSourceFile = file.RelPath();
                 w.UID = uid;
+                ValidateGroundWeaponStats(w);
                 if (w.HitChance <= 0f)
                     Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it never hits");
-                if (w.FireDelay <= 0f)
-                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no FireDelay");
                 if (TakesTooLongToCrossATile(w))
                     Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} takes over {TileFight.SlowestFieldCrossing} s to cross a tile: raise its ProjectileSpeed");
                 if (!ValidGroundHitFalloff(w.GroundHitFalloff, out float falloff))
@@ -2286,6 +2293,30 @@ namespace Ship_Game
                 }
                 AddGroundWeapon(w);
             }
+        }
+
+        internal const float FallbackGroundFireDelay = 1f;
+
+        internal static void ValidateGroundWeaponStats(WeaponTemplate w)
+        {
+            w.DamageAmount = ValidGroundStat(w, "DamageAmount", w.DamageAmount, 0f, float.MaxValue, 0f);
+            w.HitChance = ValidGroundStat(w, "HitChance", w.HitChance, 0f, 100f, 0f);
+            w.CritChance = ValidGroundStat(w, "CritChance", w.CritChance, 0f, 100f, 0f);
+            w.BaseRange = ValidGroundStat(w, "Range", w.BaseRange, 0f, float.MaxValue, 0f);
+            w.ProjectileSpeed = ValidGroundStat(w, "ProjectileSpeed", w.ProjectileSpeed, 0f, float.MaxValue, 0f);
+            if (!float.IsFinite(w.FireDelay) || w.FireDelay <= 0f)
+            {
+                Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has FireDelay {w.FireDelay}: using {FallbackGroundFireDelay}");
+                w.FireDelay = FallbackGroundFireDelay;
+            }
+        }
+
+        static float ValidGroundStat(WeaponTemplate w, string field, float value, float min, float max, float fallback)
+        {
+            float valid = float.IsFinite(value) ? value.Clamped(min, max) : fallback;
+            if (!valid.Equals(value))
+                Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has {field} {value}: using {valid}");
+            return valid;
         }
 
         internal static bool ValidGroundHitFalloff(float falloff, out float valid)

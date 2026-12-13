@@ -104,6 +104,33 @@ public class HitFalloffAndReachTests : StarDriveTest
     }
 
     [TestMethod]
+    public void BadGroundWeaponNumbersAreReplacedAtLoadBySafeOnes()
+    {
+        var bad = new WeaponTemplate
+        {
+            UID = "TEST_Bad", DamageAmount = float.NaN, HitChance = 150f, CritChance = -5f, BaseRange = -10f,
+            ProjectileSpeed = float.PositiveInfinity, FireDelay = 0f,
+        };
+        ResourceManager.ValidateGroundWeaponStats(bad);
+        AssertEqual(0.001f, 0f, bad.DamageAmount, "not a number does no damage");
+        AssertEqual(0.001f, 100f, bad.HitChance, "a chance above 100 is certain");
+        AssertEqual(0.001f, 0f, bad.CritChance, "a negative chance is none");
+        AssertEqual(0.001f, 0f, bad.BaseRange, "a negative range is none, so units still close in");
+        AssertEqual(0.001f, 0f, bad.ProjectileSpeed, "an endless speed lands at once");
+        AssertEqual(0.001f, ResourceManager.FallbackGroundFireDelay, bad.FireDelay, "no fire delay fires at the fallback rate");
+        Assert.IsTrue(float.IsFinite(Troop.StrengthOf(100f, bad.DamageAmount * bad.HitChance / 100f / bad.FireDelay, 0f)),
+                      "so no strength is endless or not a number");
+
+        var good = new WeaponTemplate
+        {
+            UID = "TEST_Good", DamageAmount = 2f, HitChance = 40f, CritChance = 5f, BaseRange = 40f, ProjectileSpeed = 200f, FireDelay = 1f,
+        };
+        ResourceManager.ValidateGroundWeaponStats(good);
+        Assert.IsTrue(good.DamageAmount == 2f && good.HitChance == 40f && good.CritChance == 5f && good.BaseRange == 40f
+                      && good.ProjectileSpeed == 200f && good.FireDelay == 1f, "good numbers stay as they are");
+    }
+
+    [TestMethod]
     public void ABadFalloffIsClampedAtLoadAndTheChanceStaysBetweenAQuarterAndFull()
     {
         Assert.IsFalse(ResourceManager.ValidGroundHitFalloff(-0.5f, out float v) || v != 0f, $"a negative falloff becomes 0: {v}");

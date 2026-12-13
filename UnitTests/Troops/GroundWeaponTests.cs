@@ -113,7 +113,24 @@ public class GroundWeaponTests : StarDriveTest
         Assert.AreEqual(Rifle, Player.StrongestGroundWeapon().UID, "the rifle's 1500 per second beats the cannon's 1000");
 
         Player.data.WeaponTags[WeaponTag.Kinetic].Damage = 1f;
+        Player.GroundWeaponBonusesChanged();
         Assert.AreEqual(Cannon, Player.StrongestGroundWeapon().UID, "a +100% kinetic damage tech gives the cannon 2000 per second");
+    }
+
+    [TestMethod]
+    public void TheBuildingWeaponPickFollowsANewUnlockAndANewWeaponTechAtOnce()
+    {
+        float kinetic = Player.data.WeaponTags[WeaponTag.Kinetic].Damage;
+        AddWeapon(Rifle, damage: 6000f, hitChance: 50f, fireDelay: 2f);
+        AddWeapon(Cannon, damage: 5820f / (1f + kinetic), hitChance: 50f, fireDelay: 2f, kinetic: true);
+        Player.UnlockEmpireGroundWeapon(Cannon);
+        Assert.AreEqual(Cannon, Player.StrongestGroundWeapon().UID, "setup: the only weapon unlocked is picked");
+
+        Player.UnlockEmpireGroundWeapon(Rifle);
+        Assert.AreEqual(Rifle, Player.StrongestGroundWeapon().UID, "a new unlock is picked at once: 1500 per second to the cannon's 1455");
+
+        Player.GetTechEntry("OrdnanceDevelopment").UnlockBonus(Player);
+        Assert.AreEqual(Cannon, Player.StrongestGroundWeapon().UID, "and a +5% kinetic damage tech is counted at once");
     }
 
     [TestMethod]
