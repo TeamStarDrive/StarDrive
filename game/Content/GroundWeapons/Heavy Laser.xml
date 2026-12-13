@@ -5,10 +5,11 @@
 
   <UID>Heavy Laser</UID>
   <NameIndex>7313</NameIndex>
-  <DamageAmount>5</DamageAmount>
+  <DamageAmount>10</DamageAmount>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>9</FireDelay>
+  <FireDelay>6</FireDelay>
+  <GroundTarget>Buildings</GroundTarget>
   <Range>60</Range>
 
   <FireCueName>heavylaser1</FireCueName>

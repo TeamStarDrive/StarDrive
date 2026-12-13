@@ -8,7 +8,8 @@
   <DamageAmount>2.2</DamageAmount>
   <HitChance>50</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>10</FireDelay>
+  <FireDelay>1.05</FireDelay>
+  <GroundTarget>Units</GroundTarget>
   <Range>50</Range>
 
   <FireCueName>sd_weapon_laser_burst_01</FireCueName>

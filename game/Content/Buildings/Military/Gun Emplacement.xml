@@ -10,7 +10,7 @@
   <Defense>20</Defense>
   <SoftAttack>55</SoftAttack>
   <HardAttack>20</HardAttack>
-  <GroundWeaponSlots>2</GroundWeaponSlots>
+  <GroundWeaponSlots>3</GroundWeaponSlots>
   <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
   <InvadeInjurePoints>1</InvadeInjurePoints>
   <Weapon>PlanetFlak</Weapon>

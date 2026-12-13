@@ -8,7 +8,8 @@
   <DamageAmount>5</DamageAmount>
   <HitChance>50</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>10</FireDelay>
+  <FireDelay>2.6</FireDelay>
+  <GroundTarget>Buildings</GroundTarget>
   <Range>40</Range>
   <ProjectileSpeed>150</ProjectileSpeed>
 

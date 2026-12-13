@@ -5,10 +5,11 @@
 
   <UID>Photon Cannon</UID>
   <NameIndex>7323</NameIndex>
-  <DamageAmount>7</DamageAmount>
+  <DamageAmount>14</DamageAmount>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>9</FireDelay>
+  <FireDelay>5</FireDelay>
+  <GroundTarget>Buildings</GroundTarget>
   <Range>60</Range>
   <ProjectileSpeed>300</ProjectileSpeed>
 

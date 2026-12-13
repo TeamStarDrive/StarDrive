@@ -453,7 +453,7 @@ namespace Ship_Game
 
         void TakeTile(PlanetGridSquare tile, Troop troop)
         {
-            if (troop.Strength > 0f)
+            if (!troop.IsDead)
                 TakeTile(tile, troop.Loyalty);
         }
 
@@ -629,10 +629,10 @@ namespace Ship_Game
                 if (troop == null)
                     continue;
 
-                if (troop.Strength <= 0f)
+                if (troop.IsDead)
                 {
                     TryRemoveTroop(null, troop);
-                    Log.Warning($"Removed 0 strength troop: {troop}");
+                    Log.Warning($"Removed dead troop: {troop}");
                     continue;
                 }
 

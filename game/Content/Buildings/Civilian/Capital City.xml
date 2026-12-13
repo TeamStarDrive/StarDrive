@@ -19,7 +19,7 @@
   <SoftAttack>50</SoftAttack>
   <Defense>40</Defense>
   <HardAttack>50</HardAttack>
-  <GroundWeaponSlots>4</GroundWeaponSlots>
+  <GroundWeaponSlots>3</GroundWeaponSlots>
   <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
   <Scrappable>false</Scrappable>
   <SensorRange>30000</SensorRange>

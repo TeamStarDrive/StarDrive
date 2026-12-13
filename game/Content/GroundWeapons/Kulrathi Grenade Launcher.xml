@@ -5,10 +5,11 @@
 
   <UID>Kulrathi Grenade Launcher</UID>
   <NameIndex>7316</NameIndex>
-  <DamageAmount>2.4</DamageAmount>
+  <DamageAmount>8</DamageAmount>
   <HitChance>40</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>10</FireDelay>
+  <FireDelay>3</FireDelay>
+  <GroundTarget>Buildings</GroundTarget>
   <Range>80</Range>
   <ProjectileSpeed>40</ProjectileSpeed>
 

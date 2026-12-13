@@ -9,6 +9,7 @@
   <SoftAttack>30</SoftAttack>
   <HardAttack>20</HardAttack>
   <GroundWeaponSlots>1</GroundWeaponSlots>
+  <GroundArmor>1.1</GroundArmor>
   <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
   <Weapon>IonDefenseCannon</Weapon>
   

@@ -5,7 +5,7 @@
   <DamageAmount>1.4</DamageAmount>
   <HitChance>40</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>10</FireDelay>
+  <FireDelay>1</FireDelay>
   <Range>5</Range>
 
   <FireCueName>sd_ground_skeleton_01</FireCueName>

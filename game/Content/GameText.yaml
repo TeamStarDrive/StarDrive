@@ -320,7 +320,7 @@ Savage:
  GER: "Unzivilisiert"
 SavageRacesGainABonus:
  Id: 41
- ENG: "Savage races gain a +30% bonus in ground combat due to a ferocious temperament and various lethal physical characteristics"
+ ENG: "Savage races' ground troops have 30% more HP, due to a ferocious temperament and various lethal physical characteristics"
  RUS: "Дикие расы получают 30% бонус в наземном бою за счет агрессивного темперамента и физиологических особенностей."
  SPA: "Las razas salvajes obtienen una bonificación del 30% en combate terrestre debido a su ferocidad y varias características físicas letales"
  UKR: "Дикі раси отримують бонус +30% у наземному бою завдяки лютому темпераменту та різноманітним смертоносним фізичним характеристикам"
@@ -336,7 +336,7 @@ Timid:
  GER: "Furchtsam"
 TimidRacesAreInstinctivelyTerrified:
  Id: 43
- ENG: "Timid races are instinctively terrified by combat and suffer a 20% penalty to ground combat rolls"
+ ENG: "Timid races are instinctively terrified by combat: their ground troops have 30% less HP"
  RUS: "Боязливые расы инстинктивно страшатся сражений и получают 20% штраф в наземном бою."
  SPA: "A las razas tímidas, por instinto, les aterroriza el combate y sufren una penalización del 20% en los combates terrestres"
  UKR: "Боязкі раси інстинктивно бояться бою та отримують штраф 20% до кидків кубика в наземному бою"
@@ -2894,7 +2894,7 @@ GunEmplacement:
  GER: "Geschützstellungen"
 GunEmplacementsFireStandardFlak:
  Id: 425
- ENG: "Gun Emplacements fire standard flak rounds and provide significant defensive bonuses to a planet in two ways. First, gun emplacements deal 1 guaranteed damage to each landing troop. Second, gun emplacements act as defensive units in ground invasions and are capable of performing moderate hard-target attacks."
+ ENG: "Gun Emplacements fire standard flak rounds and defend a planet in two ways. First, each one deals 10 damage to every landing troop. Second, they fight invading troops that enter their tile with their ground weapons."
  RUS: "Орудийные батареи стреляю стандартными снарядами и предоставляют планете значительную дополнительную защиту. Во-первых, они гарантированно наносят 1 ед. урона всем высадившимся на планету вражеским войскам. Во-вторых, они выполняют роль оборонительных отрядов при наземных вторжениях, нанося средний урон защищенным целям."
  SPA: "Estos emplazamientos disparan proyectiles normales y proporcionan considerables bonificaciones defensivas antiaéreas a un planeta de dos formas: en primer lugar, infligen un daño garantizado de 1 a todas las tropas que desembarquen: en segundo lugar, actúan como unidades defensivas ante invasiones terrestres y son capaces de perpetrar ataques moderados contra objetivos fuertes."
  UKR: "Гарматні установки стріляють стандартними зенітними снарядами і надають планеті значні оборонні бонуси двома способами. По-перше, гарматні установки наносять 1 гарантовану шкоду кожному десанту. По-друге, гарматні установки діють як оборонні одиниці під час наземного вторгнення і здатні виконувати помірні атаки по важких цілях."
@@ -3825,7 +3825,7 @@ BB_Tech_GeneticManipulation_Desc:
  GER: "Unser Verständnis der Genetik ist inzwischen an einem Punkt angelangt, an dem wir die fast unbegrenzte Kontrolle über unsere eigene DNA innehaben. "
 BB_Tech_GeneticManipulation_TroopStrengthModifierBonus_Bonus:
  Id: 580
- ENG: "Gain a 25% super soldier bonus to all troop strengths"
+ ENG: "Your ground troops gain 25% more HP"
  RUS: "Дает 25% бонус суперсолдата всем параметрам войск"
  SPA: "Añade una bonificación del 25% de supersoldado a todas las cualidades de las tropas"
  UKR: "Отримуйте 25% бонус супер-солдата до всіх характеристик військ"
@@ -13360,7 +13360,7 @@ RageCrystal:
  GER: "Wutkristall"
 ThisShardOfCrystalEmits:
  Id: 809
- ENG: "This shard of crystal emits a form of radiation that causes incredible muscular growth. Any ground troops exposed to it become stronger. \n\nProvides +10% Combat Strength to all of your ground troops"
+ ENG: "This shard of crystal emits a form of radiation that causes incredible muscular growth. Any ground troops exposed to it become stronger. \n\nGives all of your ground troops +10% HP"
  RUS: "Этот таинственный осколок кристалла излучает странные волны, которые способствуют исключительно быстрому росту мышечной массы. Все войска, подвергшиеся воздействию его излучения, становятся сильнее. \n\nДает +10% к боевой мощи всех ваших наземных войск"
  SPA: "Este fragmento de cristal emite una forma de radiación que propicia un desarrollo muscular inaudito. Las tropas terrestres expuestas a él tendrán mucha más fuerza. \n\nAumenta en +10% la fuerza de combate de todas las tropas terrestres"
  UKR: "Цей уламок кришталю випромінює таку форму випромінювання, яка викликає неймовірний ріст м'язів. Будь-які наземні війська, що зазнали його впливу, стають сильнішими. \n\nНадає +10% бойової сили всім вашим наземним військам"
@@ -13456,7 +13456,7 @@ SpiceOfTheSleeper:
  GER: "Gewürz des Schläfers"
 JustATasteOfThis:
  Id: 821
- ENG: "Just a taste of this very valuable spice will awaken the sleeping mind. The effect, however, is short-lived. \n\nProvides a +10% bonus to empire-wide research and a +10% bonus to the combat strength of ground troops"
+ ENG: "Just a taste of this very valuable spice will awaken the sleeping mind. The effect, however, is short-lived. \n\nProvides a +10% bonus to empire-wide research and +10% HP for ground troops"
  RUS: "Вкус этой исключительно ценной пряности способен пробудить любой спящий разум, хотя эффект довольно кратковременный. \n\nПредоставляет +10% бонус к науке по всей империи и +10% к боевой мощи всех ваших наземных войск"
  SPA: "Basta con probar esta valiosa especia para despertar la mente durmiente. El efecto, sin embargo, dura poco. \n\nAumenta en un +10% la investigación de todo el imperio y en un +10% la fortaleza de combate de las tropas terrestres"
  UKR: "Один лише смак цієї дуже цінної спеції пробудить сплячий розум. Ефект, втім, нетривалий. \n\nДає бонус +10% до досліджень по всій імперії і бонус +10% до бойової сили наземних військ"
@@ -13636,7 +13636,7 @@ DiplomacyModifier:
  PTB: "Modificador de Diplomacia"
 TroopStrengthModifier:
  Id: 4021
- ENG: "Troop Strength Modifier"
+ ENG: "Troop HP Modifier"
  RUS: "Модификатор силы отрядов"
  SPA: "Modificador de la fortaleza de las tropas"
  UKR: "Модифікатор сили війська"
@@ -20603,7 +20603,7 @@ IndicatesTheNumberOfTroops3:
  PTB: "Indica o número de tropas que este módulo pode comportar."
 IndicatesTheAmountTroopsAre:
  Id: 7024
- ENG: "Troop health this module restores each turn while the ship is out of combat. Each point heals one wounded troop by 1, and a ship whose total is below 1 heals its troops only while a colony supplies it."
+ ENG: "Troop health this module restores each turn while the ship is out of combat. Each point heals one wounded troop by 10 HP, and a ship whose total is below 1 heals its troops only while a colony supplies it."
 TT_UpkeepCost:
  Id: 7025
  ENG: "Indicates the credits per turn this design would cost in upkeep"
@@ -22030,7 +22030,7 @@ TroopUnits:
  PTB: "Unidades"
 TroopStrengthTip:
  Id: 7305
- ENG: "Indicates the HP of this squad's living units, or of this building. A squad's units die one at a time, and dead units come back as the squad heals."
+ ENG: "Indicates this squad's strength, worked out from its living units' HP and the damage per second of their weapons. Its units die one at a time, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength."
 TroopDamagePerSecondTip:
  Id: 7306
  ENG: "Indicates the damage per second of this squad's living units, or of this building's weapons, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted."
@@ -23521,7 +23521,7 @@ MostAdvancedPlanetaryShieldingTechnology:
  PTB: "A tecnologia de escudos planetários mais avançada, impedindo até mesmo o bombardeio planetário mais pesado por um período significativo."
 DefensiveBuildingPlanetaryShieldsInjuries:
  Id: 17416
- ENG: "Defensive Building; +1000 Planetary Shields, 2 injuries to each invading troop"
+ ENG: "Defensive Building; +1000 Planetary Shields, 20 damage to each invading troop"
  RUS: "Оборонительное здание; +1000 планетарных щитов, 2 ранения каждому вторгающемуся отряду"
  UKR: "Оборонна будівля; +1000 планетарних щитів, 2 поранення кожному війську вторгнення"
  PTB: "Construção Defensiva; +1000 Escudos Planetários, 2 ferimentos a cada tropa invasora"
@@ -24427,7 +24427,7 @@ PlanetShieldHeavyDesc:
  PTB: "Construção avançada de escudos planetários, oferecendo defesa substancial contra bombardeio orbital."
 PlanetShieldHeavyDescShort:
  Id: 17583
- ENG: "Defensive Building; +600 Planetary Shields, 1 injuries to each invading troop"
+ ENG: "Defensive Building; +600 Planetary Shields, 10 damage to each invading troop"
  RUS: "Оборонительное здание; +600 планетарных щитов, 1 ранения каждому вторгающемуся отряду"
  UKR: "Оборонна будівля; +600 планетарних щитів, 1 поранення для кожного війська, що атакує"
  PTB: "Construção Defensiva; +600 Escudos Planetários, 1 ferimento em cada tropa invasora"

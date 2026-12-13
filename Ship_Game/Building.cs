@@ -244,7 +244,7 @@ namespace Ship_Game
 
         public void ApplyGroundDamage(Planet p, float damage)
         {
-            GroundDamageCarry += damage;
+            GroundDamageCarry += damage / Troop.HPPerStrength;
             int whole = (int)GroundDamageCarry;
             if (whole <= 0)
                 return;

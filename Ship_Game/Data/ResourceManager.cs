@@ -733,8 +733,6 @@ namespace Ship_Game
             }
 
             troop = template.Clone();
-            if (troop.StrengthMax <= 0)
-                troop.StrengthMax = troop.Strength;
 
             if (forOwner != null)
             {
@@ -820,11 +818,13 @@ namespace Ship_Game
             }
             for (int i = 0; i < design.Weapons.Length; ++i)
             {
-                if (!GroundWeaponsDict.ContainsKey(design.Weapons[i]))
+                if (!GroundWeaponsDict.TryGetValue(design.Weapons[i], out IWeaponTemplate w))
                 {
                     Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{design.Weapons[i]}' does not exist");
                     return false;
                 }
+                if (w.HitChance <= 0f || w.DamageAmount <= 0f)
+                    Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{design.Weapons[i]}' does no damage, so its units rate 0 and the AI never lands them");
             }
             return true;
         }
@@ -844,10 +844,8 @@ namespace Ship_Game
                 TroopsDict[troop.Name] = troop;
                 TroopsList.Add(troop);
 
-                if (troop.UnitHP > 0) // the units set the troop's strength
-                    troop.Strength = troop.StrengthMax = troop.UnitHP * troop.SquadSize;
-                else if (troop.StrengthMax <= 0)
-                    troop.StrengthMax = troop.Strength;
+                if (troop.UnitHP <= 0f)
+                    troop.UnitHP = troop.BaseStrength / troop.SquadSize * Troop.HPPerStrength;
             }
             TroopsDictKeys = TroopsDict.Keys.ToArr();
         }
@@ -2279,11 +2277,25 @@ namespace Ship_Game
                     Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it never hits");
                 if (w.FireDelay <= 0f)
                     Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no FireDelay");
-                if (w.ProjectileSpeed > 0f && TileFight.FieldWidth / w.ProjectileSpeed > w.FireDelay)
-                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} takes longer to cross a tile than its FireDelay: raise its ProjectileSpeed");
+                if (TakesTooLongToCrossATile(w))
+                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} takes over {TileFight.SlowestFieldCrossing} s to cross a tile: raise its ProjectileSpeed");
+                if (!ValidGroundHitFalloff(w.GroundHitFalloff, out float falloff))
+                {
+                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has GroundHitFalloff {w.GroundHitFalloff}, outside 0 to 1: using {falloff}");
+                    w.GroundHitFalloff = falloff;
+                }
                 AddGroundWeapon(w);
             }
         }
+
+        internal static bool ValidGroundHitFalloff(float falloff, out float valid)
+        {
+            valid = float.IsFinite(falloff) ? falloff.Clamped(0f, 1f) : WeaponTemplate.DefaultGroundHitFalloff;
+            return valid == falloff;
+        }
+
+        internal static bool TakesTooLongToCrossATile(IWeaponTemplate w)
+            => w.ProjectileSpeed > 0f && TileFight.FieldWidth / w.ProjectileSpeed > TileFight.SlowestFieldCrossing;
 
         static void AddGroundWeapon(WeaponTemplate w)
         {

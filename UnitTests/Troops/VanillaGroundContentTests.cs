@@ -27,8 +27,8 @@ public class VanillaGroundContentTests : StarDriveTest
 
     static readonly Map<string, int> BuildingSlots = new()
     {
-        { "Outpost", 1 }, { "Military Outpost", 2 }, { "Bunker", 1 }, { "Gun Emplacement", 2 },
-        { "Heavy Autocannon", 3 }, { "Planet Fortification", 5 }, { "Capital City", 4 }, { "MegaCity", 3 },
+        { "Outpost", 1 }, { "Military Outpost", 2 }, { "Bunker", 1 }, { "Gun Emplacement", 3 },
+        { "Heavy Autocannon", 3 }, { "Planet Fortification", 3 }, { "Capital City", 3 }, { "MegaCity", 2 },
         { "Cloud Peak", 3 }, { "System Defence Torpedo", 3 }, { "Ion Cannon", 1 }, { "CorvetteLaunchPad", 1 },
         { "FrigateLaunchPad", 1 }, { "The Underhive", 2 }, { "The Underhive Assassins", 3 },
         { "The Underhive Smugglers", 1 }, { "Colony Shield", 0 }, { "Planetary Shield", 0 },

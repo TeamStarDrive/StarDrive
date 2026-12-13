@@ -190,18 +190,18 @@ public class RefitTroopsTests : StarDriveTest
     {
         QueueItem refit = CarrierRefitQueued(out Troop[] veterans);
         Troop wounded = veterans[0];
-        float maxBefore = wounded.ActualStrengthMax;
+        float maxBefore = wounded.MaxHP;
         Assert.IsTrue(wounded.UnitMaxHP > 1f, "setup: a unit can take a wound of 1");
         wounded.DamageUnits(1f);
-        float before = wounded.Strength;
+        float before = wounded.HP;
         AssertEqual(0.001f, maxBefore - 1f, before, "setup: the troop is wounded");
 
         Player.AddGroundCombatModifier(0.5f);
-        Assert.IsTrue(wounded.ActualStrengthMax > maxBefore, "setup: the bonus raised the troop's max");
+        Assert.IsTrue(wounded.MaxHP > maxBefore, "setup: the bonus raised the troop's max");
         BuildAndTakeOff(refit);
 
-        AssertEqual(0.001f, before + wounded.ActualStrengthMax - maxBefore, wounded.Strength,
-                    "the wounded troop's strength moved by exactly as much as its max");
+        AssertEqual(0.001f, before + wounded.MaxHP - maxBefore, wounded.HP,
+                    "the wounded troop's HP moved by exactly as much as its max");
         for (int i = 1; i < veterans.Length; i++)
             Assert.IsTrue(veterans[i].IsHealthFull, $"the level {veterans[i].Level} troop is still at full strength");
     }

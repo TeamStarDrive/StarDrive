@@ -39,11 +39,13 @@ public class GroundWeaponTests : StarDriveTest
         ResourceManager.RemoveGroundWeaponForTesting(Cannon);
     }
 
-    static WeaponTemplate AddWeapon(string uid, float damage, float hitChance, float fireDelay, bool kinetic = false)
+    static WeaponTemplate AddWeapon(string uid, float damage, float hitChance, float fireDelay, bool kinetic = false,
+                                    GroundTarget target = GroundTarget.Any)
     {
         WeaponTemplate w = new()
         {
-            UID = uid, Name = uid, DamageAmount = damage, HitChance = hitChance, FireDelay = fireDelay, Tag_Kinetic = kinetic
+            UID = uid, Name = uid, DamageAmount = damage, HitChance = hitChance, FireDelay = fireDelay, Tag_Kinetic = kinetic,
+            GroundTarget = target,
         };
         ResourceManager.AddGroundWeaponForTesting(w);
         return w;
@@ -112,6 +114,50 @@ public class GroundWeaponTests : StarDriveTest
 
         Player.data.WeaponTags[WeaponTag.Kinetic].Damage = 1f;
         Assert.AreEqual(Cannon, Player.StrongestGroundWeapon().UID, "a +100% kinetic damage tech gives the cannon 2000 per second");
+    }
+
+    [TestMethod]
+    public void ABuildingNeverPicksAWeaponThatFiresAtUnitsFirstButStillPicksTheStrongestOfTheRest()
+    {
+        AddWeapon(Rifle, damage: 6000f, hitChance: 50f, fireDelay: 2f, target: GroundTarget.Units);
+        AddWeapon(Cannon, damage: 10000f, hitChance: 50f, fireDelay: 5f, target: GroundTarget.Buildings);
+        Player.UnlockEmpireGroundWeapon(Rifle);
+        Player.UnlockEmpireGroundWeapon(Cannon);
+
+        Assert.AreEqual(Cannon, Player.StrongestGroundWeapon().UID,
+                        "the rifle has more damage per second, 1500 to the cannon's 1000, but fires at units first");
+        Building bunker = ResourceManager.CreateBuilding(Homeworld, ResourceManager.GetBuildingTemplate("Bunker"));
+        Assert.AreEqual(Cannon, bunker.GroundWeapon(0, Player).UID, "so a building slot fires the cannon");
+    }
+
+    static float RawDps(IWeaponTemplate w) => w.DamageAmount * w.HitChance / 100f / w.FireDelay;
+
+    [TestMethod]
+    public void APlasmaCannonLosesTheBuildingPickDespiteMoreDamagePerSecond()
+    {
+        IWeaponTemplate plasma = ResourceManager.GetGroundWeaponOrNull("Plasma Cannon");
+        IWeaponTemplate autocannon = ResourceManager.GetGroundWeaponOrNull("Autocannon");
+        Assert.IsTrue(RawDps(plasma) > RawDps(autocannon), "setup: the Plasma Cannon has more damage per second");
+        Player.UnlockEmpireGroundWeapon(plasma.UID);
+
+        Assert.IsTrue(Player.BuildingPickDamagePerSecond(plasma) < Player.BuildingPickDamagePerSecond(autocannon),
+                      "at 30 units, past half its range of 25, its chance falls below the Autocannon's");
+        string expected = Player.IsGroundWeaponUnlocked("Heavy Laser") ? "Heavy Laser" : "Autocannon";
+        Assert.AreEqual(expected, Player.StrongestGroundWeapon().UID, "so a building keeps the weapon it had");
+    }
+
+    [TestMethod]
+    public void AMeleeWeaponNeverBeatsTheAutocannonForABuilding()
+    {
+        IWeaponTemplate talons = ResourceManager.GetGroundWeaponOrNull("Wyvern Talons");
+        IWeaponTemplate autocannon = ResourceManager.GetGroundWeaponOrNull("Autocannon");
+        Assert.IsTrue(RawDps(talons) > RawDps(autocannon) && talons.GroundTarget != GroundTarget.Units,
+                      "setup: talons have more damage per second and may be picked");
+        Player.UnlockEmpireGroundWeapon(talons.UID);
+
+        AssertEqual(0.001f, RawDps(talons) * TileFight.LeastHitShare, Player.BuildingPickDamagePerSecond(talons),
+                    "at 30 units a weapon of range 5 hits at the quarter floor");
+        Assert.AreNotEqual(talons.UID, Player.StrongestGroundWeapon().UID, "so it never beats the Autocannon");
     }
 
     [TestMethod]

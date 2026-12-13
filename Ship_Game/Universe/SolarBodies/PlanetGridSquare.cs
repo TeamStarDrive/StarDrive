@@ -232,14 +232,14 @@ namespace Ship_Game
             Building = null;
         }
 
-        public int CalculateNearbyTileScore(Troop troop, Empire planetOwner)
+        public int CalculateNearbyTileScore(Troop troop, float troopStrength, Empire planetOwner)
         {
             int score = 0;
             if (CombatBuildingOnTile) // is attackable building on tile?
             {
                 if (troop.Loyalty != planetOwner) // hostile building
                 {
-                    score += Building.GroundSlots > 0 && Building.Strength > troop.Strength ? -1 : 1;
+                    score += Building.GroundSlots > 0 && Building.Strength > troopStrength ? -1 : 1;
 
                     if (Building.IsCapital)
                         score = -2; // never land on capital directly
@@ -253,7 +253,7 @@ namespace Ship_Game
                 else // friendly building
                 {
                     score += Building.GroundSlots > 0 ? 3 : 2;
-                    if (Building.Strength < troop.Strength)
+                    if (Building.Strength < troopStrength)
                         score += 1; // Defend friendly building
                 }
 
@@ -263,14 +263,14 @@ namespace Ship_Game
             if (LockOnOurTroop(troop.Loyalty, out Troop friendly))
             {
                 score += 3;
-                if (friendly.Strength < troop.Strength)
+                if (friendly.Strength < troopStrength)
                     score += 1; // Aid friends in need
             }
 
             if (LockOnEnemyTroop(troop.Loyalty, out Troop enemy))
             {
                 score -= 1;
-                if (enemy.Strength > troop.Strength)
+                if (enemy.Strength > troopStrength)
                     score -= 1; // Stay away from stronger enemy
             }
 

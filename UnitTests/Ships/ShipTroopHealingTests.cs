@@ -65,11 +65,11 @@ public class ShipTroopHealingTests : StarDriveTest
         TestShip ship = StoppedAt(Homeworld.Position + new Vector2(3000, 0));
         Assert.AreSame(Homeworld.System, ship.System, "setup: the ship is in the colony's system");
         Troop troop = Wound(ship, 0, 3f);
-        float before = troop.Strength;
+        float before = troop.HP;
 
         Homeworld.GeodeticManager.AffectNearbyShips();
 
-        Assert.IsTrue(troop.Strength > before, "the colony's supply heals the troop");
+        Assert.IsTrue(troop.HP > before, "the colony's supply heals the troop");
     }
 
     [TestMethod]
@@ -77,11 +77,11 @@ public class ShipTroopHealingTests : StarDriveTest
     {
         TestShip ship = StoppedAt(new Vector2(-200_000));
         Troop troop = Wound(ship, 0, 3f);
-        float before = troop.Strength;
+        float before = troop.HP;
 
         RunObjectsSim(UState.P.TurnTimer * 3f);
 
-        AssertEqual(0.001f, before, troop.Strength, "far from any colony, the troop stays wounded");
+        AssertEqual(0.001f, before, troop.HP, "far from any colony, the troop stays wounded");
     }
 
     [TestMethod]
@@ -89,11 +89,11 @@ public class ShipTroopHealingTests : StarDriveTest
     {
         TestShip ship = StoppedAt(new Vector2(-200_000));
         Troop troop = Wound(ship, 0, 3f);
-        float before = troop.Strength;
+        float before = troop.HP;
 
         ship.HealTroops(0.5f);
 
-        AssertEqual(0.001f, before, troop.Strength, "a total below 1 heals no troop");
+        AssertEqual(0.001f, before, troop.HP, "a total below 1 heals no troop");
     }
 
     [TestMethod]
@@ -101,11 +101,11 @@ public class ShipTroopHealingTests : StarDriveTest
     {
         TestShip ship = HealthyShip();
         Troop troop = Wound(ship, 0, 3f);
-        float before = troop.Strength;
+        float before = troop.HP;
 
         ship.HealTroops(5f);
 
-        Assert.IsTrue(troop.Strength > before, "the heal looks at the troops again");
+        Assert.IsTrue(troop.HP > before, "the heal looks at the troops again");
     }
 
     [TestMethod]
@@ -115,11 +115,11 @@ public class ShipTroopHealingTests : StarDriveTest
         Troop troop = ResourceManager.CreateTroop("Wyvern", Player);
         troop.DamageUnits(3f);
         troop.LandOnShip(ship);
-        float before = troop.Strength;
+        float before = troop.HP;
 
         ship.HealTroops(5f);
 
-        Assert.IsTrue(troop.Strength > before, "the heal looks at the troops again");
+        Assert.IsTrue(troop.HP > before, "the heal looks at the troops again");
     }
 
     [TestMethod]
@@ -130,11 +130,11 @@ public class ShipTroopHealingTests : StarDriveTest
         Assert.AreEqual(0, troop.Level, "setup: a new troop levels up on its first win");
         troop.LevelUp();
         Assert.IsTrue(troop.IsWounded, "setup: its max rose with its level");
-        float before = troop.Strength;
+        float before = troop.HP;
 
         ship.HealTroops(5f);
 
-        Assert.IsTrue(troop.Strength > before, "the heal looks at the troops again");
+        Assert.IsTrue(troop.HP > before, "the heal looks at the troops again");
     }
 
     [TestMethod]
@@ -145,11 +145,11 @@ public class ShipTroopHealingTests : StarDriveTest
         Enemy.data.Traits.GroundCombatModifier = Player.data.Traits.GroundCombatModifier + 0.5f;
         troop.ChangeLoyalty(Enemy);
         Assert.IsTrue(troop.IsWounded, "setup: its max rose with its new empire's bonus");
-        float before = troop.Strength;
+        float before = troop.HP;
 
         ship.HealTroops(5f);
 
-        Assert.IsTrue(troop.Strength > before, "the heal looks at the troops again");
+        Assert.IsTrue(troop.HP > before, "the heal looks at the troops again");
     }
 
     [TestMethod]
@@ -158,11 +158,11 @@ public class ShipTroopHealingTests : StarDriveTest
         TestShip ship = StoppedAt(new Vector2(-200_000));
         Troop troop = Wound(ship, 0, 3f);
         ship.HealTroops(1f);
-        float before = troop.Strength;
+        float before = troop.HP;
 
         ship.HealTroops(1f);
 
-        Assert.IsTrue(troop.Strength > before, "it heals on until full");
+        Assert.IsTrue(troop.HP > before, "it heals on until full");
     }
 
     [TestMethod]
@@ -172,10 +172,10 @@ public class ShipTroopHealingTests : StarDriveTest
         Wound(ship, 0, 1f);
         Troop second = Wound(ship, 1, 1f);
         ship.HealTroops(1f);
-        float before = second.Strength;
+        float before = second.HP;
 
         ship.HealTroops(1f);
 
-        Assert.IsTrue(second.Strength > before, "the next heal reaches it");
+        Assert.IsTrue(second.HP > before, "the next heal reaches it");
     }
 }

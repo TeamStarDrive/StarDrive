@@ -467,7 +467,7 @@ namespace Ship_Game
 
         public Ship LaunchIfStillHere(Troop troop)
         {
-            if (troop.HostPlanet != this || troop.Strength <= 0f)
+            if (troop.HostPlanet != this || troop.IsDead)
                 return null;
             return troop.Launch();
         }

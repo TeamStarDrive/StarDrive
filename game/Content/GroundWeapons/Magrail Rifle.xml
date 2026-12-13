@@ -5,10 +5,11 @@
 
   <UID>Magrail Rifle</UID>
   <NameIndex>7319</NameIndex>
-  <DamageAmount>3</DamageAmount>
+  <DamageAmount>2.6</DamageAmount>
   <HitChance>50</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>9</FireDelay>
+  <FireDelay>1.2</FireDelay>
+  <GroundTarget>Units</GroundTarget>
   <Range>45</Range>
   <ProjectileSpeed>400</ProjectileSpeed>
 

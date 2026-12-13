@@ -12,7 +12,7 @@ namespace UnitTests.Ships;
 /// A troop strength bonus an empire gains or loses, from an artifact, a technology or an assimilated trait, moves the
 /// HP of each living unit of its troops as much as it moves the unit's max, on a planet, aboard its ships or boarding
 /// another's. A full troop stays full and a wounded unit keeps its wound, also when turning Spiritual changes its
-/// artifacts' bonus; dead units stay dead, and a lost bonus never takes a unit below 1.
+/// artifacts' bonus; dead units stay dead, and a lost bonus never takes a unit below 1 strength point of HP.
 /// Another empire's troops do not change.
 /// </summary>
 [TestClass]
@@ -51,20 +51,20 @@ public class TroopStrengthBonusTests : StarDriveTest
 
     static void Wound(Troop troop, Ship ship, float wound)
     {
-        float damage = wound;
+        float damage = wound / Troop.HPPerStrength;
         troop.DamageTroop(ship, ref damage);
-        AssertEqual(0.001f, wound, troop.ActualStrengthMax - troop.Strength, "setup: the troop is wounded");
+        AssertEqual(0.001f, wound, troop.MaxHP - troop.HP, "setup: the troop is wounded");
     }
 
     static void WoundOnPlanet(Troop troop, Planet planet, float wound)
     {
         PlanetGridSquare tile = planet.TilesList.Find(t => t.TroopsHere.ContainsRef(troop));
-        troop.DamageTroop(wound, planet, tile, out _);
-        AssertEqual(0.001f, wound, troop.ActualStrengthMax - troop.Strength, "setup: the troop is wounded");
+        troop.DamageTroop(wound / Troop.HPPerStrength, planet, tile, out _);
+        AssertEqual(0.001f, wound, troop.MaxHP - troop.HP, "setup: the troop is wounded");
     }
 
     static void AssertFull(Troop troop, string where)
-        => AssertEqual(0.001f, troop.ActualStrengthMax, troop.Strength, $"a full troop {where} stays full");
+        => AssertEqual(0.001f, troop.MaxHP, troop.HP, $"a full troop {where} stays full");
 
     [TestMethod]
     public void AnArtifactsBonusKeepsEveryFullTroopOfTheEmpireFull()
@@ -72,11 +72,11 @@ public class TroopStrengthBonusTests : StarDriveTest
         Troop onPlanet = OnPlanet(Player, Homeworld);
         Troop aboard = Aboard(Player, OurShip);
         Troop boarding = Aboard(Player, TheirShip);
-        float maxBefore = onPlanet.ActualStrengthMax;
+        float maxBefore = onPlanet.MaxHP;
 
         Player.AddArtifact(new Artifact { GroundCombatMod = 0.5f });
 
-        Assert.IsTrue(onPlanet.ActualStrengthMax > maxBefore, "setup: the artifact raises the troops' max");
+        Assert.IsTrue(onPlanet.MaxHP > maxBefore, "setup: the artifact raises the troops' max");
         AssertFull(onPlanet, "on a planet");
         AssertFull(aboard, "aboard our ship");
         AssertFull(boarding, "boarding an enemy ship");
@@ -98,11 +98,11 @@ public class TroopStrengthBonusTests : StarDriveTest
     public void AWoundedTroopKeepsItsWound()
     {
         Troop aboard = Aboard(Player, OurShip);
-        Wound(aboard, OurShip, 2f);
+        Wound(aboard, OurShip, 20f);
 
         Player.AddArtifact(new Artifact { GroundCombatMod = 0.5f });
 
-        AssertEqual(0.001f, 2f, aboard.ActualStrengthMax - aboard.Strength, "the wound is as deep as before");
+        AssertEqual(0.001f, 20f, aboard.MaxHP - aboard.HP, "the wound is as deep as before");
     }
 
     [TestMethod]
@@ -112,14 +112,14 @@ public class TroopStrengthBonusTests : StarDriveTest
         Player.AddArtifact(artifact);
         Troop full = OnPlanet(Player, Homeworld);
         Troop weak = Aboard(Player, OurShip);
-        Wound(weak, OurShip, weak.Strength - 2f);
-        float maxBefore = full.ActualStrengthMax;
+        Wound(weak, OurShip, weak.HP - 20f);
+        float maxBefore = full.MaxHP;
 
         Player.RemoveArtifact(artifact);
 
-        Assert.IsTrue(maxBefore - full.ActualStrengthMax > 1f, "setup: the max drops by more than the weak troop has left above 1");
+        Assert.IsTrue(maxBefore - full.MaxHP > 10f, "setup: the max drops by more than the weak troop has left above 1 strength point");
         AssertFull(full, "on a planet");
-        AssertEqual(0.001f, 1f, weak.Strength, "a weak troop is left at 1");
+        AssertEqual(0.001f, Troop.HPPerStrength, weak.HP, "a weak troop is left at 1 strength point of HP");
     }
 
     [TestMethod]
@@ -127,11 +127,11 @@ public class TroopStrengthBonusTests : StarDriveTest
     {
         Troop onPlanet = OnPlanet(Player, Homeworld);
         Troop aboard = Aboard(Player, OurShip);
-        float maxBefore = onPlanet.ActualStrengthMax;
+        float maxBefore = onPlanet.MaxHP;
 
         Player.GetTechEntry("Genetic Manipulation").UnlockBonus(Player);
 
-        Assert.IsTrue(onPlanet.ActualStrengthMax > maxBefore, "setup: the technology raises the troops' max");
+        Assert.IsTrue(onPlanet.MaxHP > maxBefore, "setup: the technology raises the troops' max");
         AssertFull(onPlanet, "on a planet");
         AssertFull(aboard, "aboard our ship");
     }
@@ -142,11 +142,11 @@ public class TroopStrengthBonusTests : StarDriveTest
         Player.data.SelectedTraitSet = "";
         Enemy.data.SelectedTraitSet = "Savage";
         Troop aboard = Aboard(Player, OurShip);
-        float maxBefore = aboard.ActualStrengthMax;
+        float maxBefore = aboard.MaxHP;
 
         TraitAssimilation.Assimilate(Player, Enemy);
 
-        Assert.IsTrue(aboard.ActualStrengthMax > maxBefore, "setup: Savage raises the troops' max");
+        Assert.IsTrue(aboard.MaxHP > maxBefore, "setup: Savage raises the troops' max");
         AssertFull(aboard, "aboard our ship");
     }
 
@@ -155,15 +155,15 @@ public class TroopStrengthBonusTests : StarDriveTest
     {
         Player.AddArtifact(new Artifact { GroundCombatMod = 0.5f });
         Troop aboard = Aboard(Player, OurShip);
-        Wound(aboard, OurShip, aboard.Strength - 2f);
+        Wound(aboard, OurShip, aboard.HP - 20f);
         float unitMaxBefore = aboard.UnitMaxHP;
         AssertEqual(1, aboard.Units.Count(u => u.Alive), "setup: one unit is left alive");
-        Assert.IsTrue(unitMaxBefore - aboard.StrengthMax / aboard.SquadSize > 1f, "setup: the artifact's bonus on a unit is more than the last unit has left above 1");
+        Assert.IsTrue(unitMaxBefore - aboard.UnitHP > 10f, "setup: the artifact's bonus on a unit is more than the last unit has left above 1 strength point");
 
         Player.SetSpiritual(Player.data.Traits.Spiritual + 0.5f);
 
         Assert.IsTrue(aboard.UnitMaxHP > unitMaxBefore, "setup: Spiritual raises the artifact's bonus");
-        AssertEqual(0.001f, 2f + aboard.UnitMaxHP - unitMaxBefore, aboard.Strength, "the last unit moves as much as its max, so its wound is as deep as before");
+        AssertEqual(0.001f, 20f + aboard.UnitMaxHP - unitMaxBefore, aboard.HP, "the last unit moves as much as its max, so its wound is as deep as before");
         AssertEqual(1, aboard.Units.Count(u => u.Alive), "the dead units stay dead");
     }
 
@@ -174,14 +174,14 @@ public class TroopStrengthBonusTests : StarDriveTest
         Troop onPlanet = OnPlanet(Enemy, TheirHomeworld);
         Troop boardingOurs = Aboard(Enemy, OurShip);
         Troop aboardTheirs = Aboard(Enemy, TheirShip);
-        WoundOnPlanet(onPlanet, TheirHomeworld, 2f);
-        Wound(boardingOurs, OurShip, 2f);
-        Wound(aboardTheirs, TheirShip, 2f);
+        WoundOnPlanet(onPlanet, TheirHomeworld, 20f);
+        Wound(boardingOurs, OurShip, 20f);
+        Wound(aboardTheirs, TheirShip, 20f);
 
         Player.AddArtifact(new Artifact { GroundCombatMod = 0.5f });
 
-        AssertEqual(0.001f, 2f, onPlanet.ActualStrengthMax - onPlanet.Strength, "on their planet");
-        AssertEqual(0.001f, 2f, boardingOurs.ActualStrengthMax - boardingOurs.Strength, "boarding our ship");
-        AssertEqual(0.001f, 2f, aboardTheirs.ActualStrengthMax - aboardTheirs.Strength, "aboard their ship");
+        AssertEqual(0.001f, 20f, onPlanet.MaxHP - onPlanet.HP, "on their planet");
+        AssertEqual(0.001f, 20f, boardingOurs.MaxHP - boardingOurs.HP, "boarding our ship");
+        AssertEqual(0.001f, 20f, aboardTheirs.MaxHP - aboardTheirs.HP, "aboard their ship");
     }
 }

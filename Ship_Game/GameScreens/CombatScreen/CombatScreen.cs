@@ -41,6 +41,9 @@ namespace Ship_Game
 
         readonly Array<PlanetGridSquare> ReversedList = new();
         readonly Array<SmallExplosion> Explosions = new();
+        readonly Map<PlanetGridSquare, float> ShotSoundsAt = new();
+        float ShotSoundClock;
+        public const float ShotSoundInterval = 0.25f;
 
         readonly float[] DistancesByRow = { 437f, 379f, 311f, 229f, 128f, 0f };
         readonly float[] WidthByRow     = { 110f, 120f, 132f, 144f, 162f, 183f };
@@ -151,26 +154,38 @@ namespace Ship_Game
                 shooter.DoAttack();
             }
 
+            bool sound = ShotSoundAllowed(shot.Tile);
             string fireCue = shot.Weapon.FireCueName;
             if (fireCue.IsEmpty() && shooter != null && ResourceManager.GetTroopTemplate(shooter.Name, out Troop template))
                 fireCue = template.sound_attack;
-            if (fireCue.NotEmpty())
+            if (sound && fireCue.NotEmpty())
                 GameAudio.PlaySfxAsync(fireCue);
 
             if (!shot.Hit)
             {
-                GameAudio.PlaySfxAsync("sd_troop_attack_miss");
+                if (sound)
+                    GameAudio.PlaySfxAsync("sd_troop_attack_miss");
                 return;
             }
 
             Rectangle hitRect = shot.TargetTroop?.ClickRect ?? shot.Tile.ClickRect;
-            GameAudio.PlaySfxAsync("sd_troop_attack_hit");
+            if (sound)
+                GameAudio.PlaySfxAsync("sd_troop_attack_hit");
             AddExplosion(hitRect, 1);
             if (shot.Critical || shot.Killed)
             {
-                GameAudio.PlaySfxAsync("Explo1");
+                if (sound)
+                    GameAudio.PlaySfxAsync("Explo1");
                 AddExplosion(shot.Tile.ClickRect, 4);
             }
+        }
+
+        bool ShotSoundAllowed(PlanetGridSquare tile)
+        {
+            if (ShotSoundsAt.TryGetValue(tile, out float at) && ShotSoundClock - at < ShotSoundInterval)
+                return false;
+            ShotSoundsAt[tile] = ShotSoundClock;
+            return true;
         }
 
         void DrawTroopDragDestinations()
@@ -485,7 +500,7 @@ namespace Ship_Game
             Planet planet = P;
             Universe.Screen.RunOnSimThread(() =>
             {
-                bool landed = troop.HostShip is { Active: true } && troop.HostPlanet == null && troop.Strength > 0f
+                bool landed = troop.HostShip is { Active: true } && troop.HostPlanet == null && !troop.IsDead
                            && troop.TryLandTroop(planet, where);
                 if (landed)
                     GameAudio.TroopLand();
@@ -589,6 +604,7 @@ namespace Ship_Game
 
             OrbitSL.Visible = OrbitSL.NumEntries > 0;
             UpdateOrbitalAssets(elapsedTime);
+            ShotSoundClock += elapsedTime;
 
             foreach (PlanetGridSquare pgs in P.TilesList)
             {

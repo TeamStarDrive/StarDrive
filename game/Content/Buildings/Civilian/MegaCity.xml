@@ -13,7 +13,7 @@
   <SoftAttack>30</SoftAttack>
   <Defense>10</Defense>
   <HardAttack>10</HardAttack>
-  <GroundWeaponSlots>3</GroundWeaponSlots>
+  <GroundWeaponSlots>2</GroundWeaponSlots>
   <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
   
   <!-- For localization in GameText.yaml -->

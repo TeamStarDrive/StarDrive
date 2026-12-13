@@ -5,10 +5,11 @@
 
   <UID>Hypervelocity Rifle</UID>
   <NameIndex>7315</NameIndex>
-  <DamageAmount>4</DamageAmount>
+  <DamageAmount>3</DamageAmount>
   <HitChance>55</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>9</FireDelay>
+  <FireDelay>1.28</FireDelay>
+  <GroundTarget>Units</GroundTarget>
   <Range>50</Range>
   <ProjectileSpeed>600</ProjectileSpeed>
 

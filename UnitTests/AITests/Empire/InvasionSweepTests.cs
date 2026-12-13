@@ -64,7 +64,7 @@ public class InvasionSweepTests : StarDriveTest
         AssertEqual(FourSquads(), TroopsAskedFor(Target), "at the start");
 
         int before = Enemy.GetTypicalTroopStrength();
-        Enemy.AddGroundCombatModifier(0.5f);
+        Enemy.AddGroundCombatModifier(1f);
         Assert.IsTrue(Enemy.GetTypicalTroopStrength() * 4 > 40 && Enemy.GetTypicalTroopStrength() > before,
                       "setup: a troop strength bonus makes each squad stronger than the old flat 40 allowed for");
         AssertEqual(FourSquads(), TroopsAskedFor(Target), "still four squads once each squad is stronger");

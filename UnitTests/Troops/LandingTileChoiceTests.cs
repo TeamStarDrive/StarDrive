@@ -53,7 +53,7 @@ public class LandingTileChoiceTests : StarDriveTest
 
     static bool Beside(PlanetGridSquare a, PlanetGridSquare b) => a != b && a.InRangeOf(b, 1);
 
-    int Score(Troop lander, PlanetGridSquare tile) => lander.CombatLandingTileScore(tile, Target);
+    int Score(Troop lander, PlanetGridSquare tile) => lander.CombatLandingTileScore(tile, Target, lander.Strength);
 
     PlanetGridSquare PlaceBunker(PlanetGridSquare tile)
     {
@@ -138,6 +138,7 @@ public class LandingTileChoiceTests : StarDriveTest
         PlanetGridSquare away = EmptyTileAwayFrom(bunkerTile);
         Assert.IsTrue(Score(lander, beside) > Score(lander, away),
                       "a building fires only on its own tile, so the troop lands next to one it can take");
+        Assert.IsTrue(Beside(Land(Player), bunkerTile), "and a landing troop does land next to it");
     }
 
     [TestMethod]

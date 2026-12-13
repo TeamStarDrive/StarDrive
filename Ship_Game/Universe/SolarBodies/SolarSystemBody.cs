@@ -114,7 +114,7 @@ namespace Ship_Game
                 if (!TileFight.AtWar(bombOwner, troop.Loyalty))
                     continue;
                 BombTroop(troop, damage);
-                if (troop.Strength <= 0f)
+                if (troop.IsDead)
                     Surface.Troops.TryRemoveTroop(TargetTile, troop, quiet: true);
             }
         }
@@ -135,7 +135,7 @@ namespace Ship_Game
 
                 float dealt = damagePerUnit - troop.ArmorOf(unit);
                 if (dealt > 0f)
-                    troop.DamageUnit(unit, dealt);
+                    troop.DamageUnit(unit, dealt * Troop.HPPerStrength);
             }
         }
 

@@ -5,10 +5,11 @@
 
   <UID>Plasma Thrower</UID>
   <NameIndex>7326</NameIndex>
-  <DamageAmount>4</DamageAmount>
+  <DamageAmount>2.5</DamageAmount>
   <HitChance>45</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>10</FireDelay>
+  <FireDelay>1</FireDelay>
+  <GroundTarget>Units</GroundTarget>
   <Range>20</Range>
   <ProjectileSpeed>40</ProjectileSpeed>
 

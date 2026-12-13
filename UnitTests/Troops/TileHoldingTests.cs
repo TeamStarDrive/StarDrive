@@ -463,14 +463,14 @@ public class TileHoldingTests : StarDriveTest
         var drop = new OrbitalDrop { TargetTile = shared, Surface = Target };
         for (int i = 0; i < 30; ++i)
             drop.DamageTroops(1000, Player);
-        AssertEqual(0.001f, own.ActualStrengthMax, own.Strength, "its own troops are spared");
-        AssertEqual(0.001f, ally.ActualStrengthMax, ally.Strength, "its ally's too");
+        AssertEqual(0.001f, own.MaxHP, own.HP, "its own troops are spared");
+        AssertEqual(0.001f, ally.MaxHP, ally.HP, "its ally's too");
 
         Player.GetRelations(ThirdMajor).Treaty_Alliance = false;
         ThirdMajor.GetRelations(Player).Treaty_Alliance = false;
         for (int i = 0; i < 30; ++i)
             drop.DamageTroops(1000, Player);
-        AssertEqual(0.001f, ally.ActualStrengthMax, ally.Strength, "and those of an empire at peace with it");
+        AssertEqual(0.001f, ally.MaxHP, ally.HP, "and those of an empire at peace with it");
 
         drop = new OrbitalDrop { TargetTile = enemyTile, Surface = Target };
         for (int i = 0; i < 60 && Target.Troops.Contains(enemy); ++i)
@@ -567,7 +567,7 @@ public class TileHoldingTests : StarDriveTest
         Target.UpdatePlanetStatsByRecalculation();
         Troop wounded = ResourceManager.CreateTroop("Space Marine", Player);
         Assert.IsTrue(wounded.TryLandTroop(Target), "setup: it lands");
-        Assert.IsTrue(wounded.Strength > 0f && wounded.IsWounded, "setup: it survived the injury");
+        Assert.IsTrue(!wounded.IsDead && wounded.IsWounded, "setup: it survived the injury");
         Assert.AreSame(Player, Target.Troops.TileOf(wounded).Holder, "a troop that survives the injury takes its tile");
     }
 

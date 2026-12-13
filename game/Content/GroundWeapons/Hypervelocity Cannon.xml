@@ -5,10 +5,11 @@
 
   <UID>Hypervelocity Cannon</UID>
   <NameIndex>7314</NameIndex>
-  <DamageAmount>10</DamageAmount>
+  <DamageAmount>16</DamageAmount>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>9</FireDelay>
+  <FireDelay>5</FireDelay>
+  <GroundTarget>Buildings</GroundTarget>
   <Range>70</Range>
   <ProjectileSpeed>600</ProjectileSpeed>
 

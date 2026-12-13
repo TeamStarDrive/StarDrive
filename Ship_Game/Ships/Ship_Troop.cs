@@ -475,7 +475,8 @@ namespace Ship_Game.Ships
 
             foreach (Troop troop in OurTroops)
             {
-                for (int i = 0; i < troop.Strength; ++i)
+                float strength = troop.Strength;
+                for (int i = 0; i < strength; ++i)
                     if (Loyalty.Random.RollDice(troop.BoardingStrength))
                         ourCombinedDefense += 1f;
             }
@@ -496,7 +497,8 @@ namespace Ship_Game.Ships
             float enemyAttackPower = 0;
             foreach (Troop troop in HostileTroops)
             {
-                for (int i = 0; i < troop.Strength; ++i)
+                float strength = troop.Strength;
+                for (int i = 0; i < strength; ++i)
                     if (Loyalty.Random.RollDice(troop.BoardingStrength))
                         enemyAttackPower += 1f;
             }

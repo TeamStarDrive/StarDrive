@@ -479,8 +479,9 @@ namespace Ship_Game
         public int GetTypicalTroopStrength()
         {
             IReadOnlyList<Troop> unlockedTroops = GetUnlockedTroops();
-            float str = unlockedTroops.Max(troop => troop.StrengthMax);
-            str      *= 1 + data.Traits.GroundCombatModifier;
+            float str = 0f;
+            for (int i = 0; i < unlockedTroops.Count; ++i)
+                str = Math.Max(str, unlockedTroops[i].StrengthFor(this));
             return (int)str.LowerBound(1);
         }
 
@@ -1156,10 +1157,10 @@ namespace Ship_Game
             for (int i = 0; i < unlocked.Length; ++i)
             {
                 string uid = unlocked[i];
-                if (!ResourceManager.GetGroundWeapon(uid, out IWeaponTemplate weapon))
+                if (!ResourceManager.GetGroundWeapon(uid, out IWeaponTemplate weapon) || weapon.GroundTarget == GroundTarget.Units)
                     continue;
 
-                float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(weapon, data);
+                float dps = BuildingPickDamagePerSecond(weapon);
                 if (dps > bestDps || dps == bestDps && strongest != null && string.CompareOrdinal(uid, strongest.UID) < 0)
                 {
                     strongest = weapon;
@@ -1167,6 +1168,12 @@ namespace Ship_Game
                 }
             }
             return strongest;
+        }
+
+        public float BuildingPickDamagePerSecond(IWeaponTemplate weapon)
+        {
+            float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(weapon, data);
+            return weapon.HitChance > 0f ? dps * TileFight.HitChanceAt(weapon, TileFight.BuildingPickDistance) / weapon.HitChance : 0f;
         }
 
         public void SetEmpireTechDiscovered(string techUID)

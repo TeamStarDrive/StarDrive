@@ -5,10 +5,11 @@
 
   <UID>Polaron Rifle</UID>
   <NameIndex>7328</NameIndex>
-  <DamageAmount>4</DamageAmount>
+  <DamageAmount>3.4</DamageAmount>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>10</FireDelay>
+  <FireDelay>1.5</FireDelay>
+  <GroundTarget>Units</GroundTarget>
   <Range>60</Range>
   <ProjectileSpeed>300</ProjectileSpeed>
 

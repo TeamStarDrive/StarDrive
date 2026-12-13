@@ -5,10 +5,11 @@
 
   <UID>Photon Rifle</UID>
   <NameIndex>7324</NameIndex>
-  <DamageAmount>3</DamageAmount>
+  <DamageAmount>2.6</DamageAmount>
   <HitChance>55</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>10</FireDelay>
+  <FireDelay>1.25</FireDelay>
+  <GroundTarget>Units</GroundTarget>
   <Range>55</Range>
   <ProjectileSpeed>300</ProjectileSpeed>
 

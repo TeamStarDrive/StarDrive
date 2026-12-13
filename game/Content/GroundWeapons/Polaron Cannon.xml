@@ -5,10 +5,11 @@
 
   <UID>Polaron Cannon</UID>
   <NameIndex>7327</NameIndex>
-  <DamageAmount>10</DamageAmount>
+  <DamageAmount>19</DamageAmount>
   <HitChance>65</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>9</FireDelay>
+  <FireDelay>5.2</FireDelay>
+  <GroundTarget>Buildings</GroundTarget>
   <Range>70</Range>
   <ProjectileSpeed>300</ProjectileSpeed>
 

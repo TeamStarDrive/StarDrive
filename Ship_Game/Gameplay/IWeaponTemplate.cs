@@ -44,6 +44,8 @@ namespace Ship_Game.Gameplay
         float HitChance { get; }
         float CritChance { get; }
         int NameIndex { get; }
+        GroundTarget GroundTarget { get; }
+        float GroundHitFalloff { get; }
         float PowerDamage { get; }
         float SiphonDamage { get; }
         int BeamThickness { get; }

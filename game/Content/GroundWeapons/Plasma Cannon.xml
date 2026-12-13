@@ -5,10 +5,11 @@
 
   <UID>Plasma Cannon</UID>
   <NameIndex>7325</NameIndex>
-  <DamageAmount>8</DamageAmount>
+  <DamageAmount>14</DamageAmount>
   <HitChance>45</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>10</FireDelay>
+  <FireDelay>4.3</FireDelay>
+  <GroundTarget>Buildings</GroundTarget>
   <Range>25</Range>
   <ProjectileSpeed>50</ProjectileSpeed>
 

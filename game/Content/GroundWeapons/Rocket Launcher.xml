@@ -5,10 +5,12 @@
 
   <UID>Rocket Launcher</UID>
   <NameIndex>7333</NameIndex>
-  <DamageAmount>9</DamageAmount>
+  <DamageAmount>15</DamageAmount>
   <HitChance>40</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>12</FireDelay>
+  <FireDelay>3.8</FireDelay>
+  <GroundHitFalloff>0</GroundHitFalloff>
+  <GroundTarget>Buildings</GroundTarget>
   <Range>60</Range>
   <ProjectileSpeed>30</ProjectileSpeed>
 

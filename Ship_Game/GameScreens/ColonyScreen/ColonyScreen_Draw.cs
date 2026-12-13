@@ -671,8 +671,7 @@ namespace Ship_Game
         {
             batch.DrawString(Font20, t.DisplayNameEmpire(P.Owner), bCursor, TextColor);
             bCursor.Y += Font20.LineSpacing + 2;
-            string strength = t.Strength < t.ActualStrengthMax ? t.Strength + "/" + t.ActualStrengthMax
-                : t.ActualStrengthMax.String(1);
+            string strength = t.StrengthFor(P.Owner).String(1);
 
             DrawMultiLine(ref bCursor, t.Description);
             DrawTitledLine(ref bCursor, GameText.TroopClass, t.TargetType.ToString());

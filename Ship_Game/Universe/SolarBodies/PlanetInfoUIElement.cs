@@ -163,7 +163,7 @@ namespace Ship_Game
 
             // Added by Fat Bastard - display total injury level inflicted automatically to invading troops
             if (P.TotalInvadeInjure > 0)
-                DrawPlanetStats(InjuryRect, ((float)P.TotalInvadeInjure).String(1), "UI/icon_injury", Color.White, Color.White);
+                DrawPlanetStats(InjuryRect, (P.TotalInvadeInjure * Troop.HPPerStrength).String(1), "UI/icon_injury", Color.White, Color.White);
 
             // Added by Fat Bastard - display total space offense of the planet
             if (P.TotalGeodeticOffense > 0)
