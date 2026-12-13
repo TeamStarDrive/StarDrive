@@ -391,6 +391,7 @@
     <Compile Include="Universe\ThreatClusterSightTests.cs" />
     <Compile Include="Universe\ThreatMatrixTests.cs" />
     <Compile Include="Universe\SaveLoadUniverseScreenTests.cs" />
+    <Compile Include="Universe\DeveloperSandboxTests.cs" />
     <Compile Include="Universe\SpatialVisualization.cs" />
     <Compile Include="Universe\TestManagedQuadTree.cs" />
     <Compile Include="TestThreadExt.cs" />

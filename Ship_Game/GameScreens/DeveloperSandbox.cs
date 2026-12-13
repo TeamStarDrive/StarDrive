@@ -8,6 +8,8 @@ namespace Ship_Game
 {
     internal class DeveloperSandbox : GameScreen
     {
+        public const string PlayerRace = "Human";
+
         DeveloperUniverse Universe;
         TaskResult<DeveloperUniverse> CreateTask;
 
@@ -29,7 +31,7 @@ namespace Ship_Game
             Label(20, 20, "Loading Developer Sandbox . . .", Fonts.Arial20Bold);
             CreateTask = Parallel.Run(() =>
             {
-                return DeveloperUniverse.Create(playerPreference:"United", numOpponents:1);
+                return DeveloperUniverse.Create(playerPreference:PlayerRace, numOpponents:1);
             });
         }
         
