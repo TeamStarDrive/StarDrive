@@ -1,6 +1,6 @@
 ﻿<Troop>
   <Name>Kulrathi Grenadier</Name>
-  <Description>The prodigious strength of a Kulrathi Warrior allows him to carry a massive cannon into battle for use against hard targets.</Description>
+  <Description>The prodigious strength of a Kulrathi Warrior allows him to carry a massive grenade launcher into battle, to break buildings and armor.</Description>
   <TexturePath>KularathiGunners/gunner_idle00</TexturePath>
   <Icon>gunner</Icon>
   <first_frame>0</first_frame>

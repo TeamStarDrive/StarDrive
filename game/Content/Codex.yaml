@@ -168,7 +168,11 @@
         -
           UID: ground_combat_landing
         -
+          UID: ground_combat_squads
+        -
           UID: ground_combat_battle
+        -
+          UID: ground_combat_taking
         -
           UID: ground_combat_bombardment
     -

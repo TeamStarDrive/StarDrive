@@ -611,7 +611,6 @@ namespace Ship_Game
         /// <summary>Construction Queue</summary>
         ConstructionQueue = 337,
         /// <summary>Troop Class</summary>
-        TroopClass = 338,
         /// <summary>Strength</summary>
         Strength = 339,
         /// <summary>Specials</summary>
@@ -1019,7 +1018,6 @@ namespace Ship_Game
         /// <summary>Heavy Infantry</summary>
         HeavyInfantry = 583,
         /// <summary>Heavy weapons squads are better equipped and are more effective</summary>
-        HeavyWeaponsSquadsAreBetter = 584,
         /// <summary>Corvette Hull</summary>
         BB_Tech_HeavyFighterHull_Name = 585,
         /// <summary>This hull represents our first effort at a combat ready</summary>

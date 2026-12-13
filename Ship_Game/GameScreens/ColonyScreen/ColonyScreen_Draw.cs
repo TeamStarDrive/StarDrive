@@ -674,7 +674,6 @@ namespace Ship_Game
             string strength = t.StrengthFor(P.Owner).String(1);
 
             DrawMultiLine(ref bCursor, t.Description);
-            DrawTitledLine(ref bCursor, GameText.TroopClass, t.TargetType.ToString());
             DrawTitledLine(ref bCursor, GameText.Strength, strength);
             DrawTitledLine(ref bCursor, GameText.TroopWeapon, t.WeaponNames());
             DrawTitledLine(ref bCursor, GameText.TroopDamagePerSecond, t.GroundDamagePerSecond(P.Owner).String(2));

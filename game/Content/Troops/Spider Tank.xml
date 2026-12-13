@@ -1,6 +1,6 @@
 ﻿<Troop>
   <Name>Spider Tank</Name>
-  <Description>A heavily armored tank with flexible, all-terrain walking arms. Hard Target.</Description>
+  <Description>A heavily armored tank with flexible, all-terrain walking arms, whose cannon breaks buildings and armor.</Description>
   <TexturePath>Tank/tank_idle01</TexturePath>
   <Icon>tank</Icon>
 
