@@ -52,6 +52,8 @@ namespace Ship_Game
         [StarData] public float Cost;
         [StarData] public string Type;
         [StarData] public int UnitCount; // units per squad, DefaultSquadSize when the XML leaves it out
+        [StarData] public int WeaponMounts;
+        [StarData] public string Design;
         [StarData] public float UnitHP;
         [StarData] public float UnitArmor;
         [StarData(DefaultValue = 5f)] public float UnitSpeed = 5f;
@@ -90,7 +92,20 @@ namespace Ship_Game
 
         [XmlIgnore] bool CanLaunchOutsideFight => HostPlanet?.Owner == null || Loyalty.isPlayer ? !LandedThisTurn : !LandedThisTurn && IsHealthFull;
 
-        public float ActualCost(Empire e) => Cost * (1 + e.DifficultyModifiers.TroopCostMod) * e.Universe.ProductionPace;
+        public float ActualCost(Empire e) => BaseCost * (1 + e.DifficultyModifiers.TroopCostMod) * e.Universe.ProductionPace;
+
+        public float BaseCost
+        {
+            get
+            {
+                if (Units == null)
+                    return Cost;
+                float cost = ResourceManager.TroopBodyCost(Name);
+                for (int i = 0; i < Units.Count; ++i)
+                    cost += ResourceManager.GearCost(Units[i].Weapon);
+                return cost;
+            }
+        }
 
         SpriteSystem.TextureAtlas TroopAnim;
         SpriteSystem.TextureAtlas FramesFrom;
@@ -410,6 +425,7 @@ namespace Ship_Game
 
         public const int DefaultSquadSize = 10;
         public int SquadSize => UnitCount > 0 ? UnitCount : DefaultSquadSize;
+        public int MountsPerUnit => WeaponMounts > 0 ? WeaponMounts : 1;
 
         public float UnitMaxHP => UnitMaxHPWith(Loyalty?.data.Traits.GroundCombatModifier ?? 0f);
 

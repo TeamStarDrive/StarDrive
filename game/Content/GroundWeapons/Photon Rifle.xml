@@ -11,6 +11,7 @@
   <FireDelay>1.25</FireDelay>
   <GroundTarget>Units</GroundTarget>
   <Range>55</Range>
+  <GroundCost>6.5</GroundCost>
   <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>sd_weapon_pulse_alt2_01</FireCueName>

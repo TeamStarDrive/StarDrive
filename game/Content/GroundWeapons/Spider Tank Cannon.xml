@@ -11,6 +11,7 @@
   <FireDelay>5.5</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
   <Range>40</Range>
+  <GroundCost>7</GroundCost>
   <ProjectileSpeed>150</ProjectileSpeed>
 
   <FireCueName>sd_ground_spidertank_01</FireCueName>

@@ -11,6 +11,7 @@
   <FireDelay>1.2</FireDelay>
   <GroundTarget>Units</GroundTarget>
   <Range>45</Range>
+  <GroundCost>6</GroundCost>
   <ProjectileSpeed>400</ProjectileSpeed>
 
   <FireCueName>sd_troop_attack_01</FireCueName>

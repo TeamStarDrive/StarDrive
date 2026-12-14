@@ -11,6 +11,7 @@
   <FireDelay>4.3</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
   <Range>25</Range>
+  <GroundCost>7.5</GroundCost>
   <ProjectileSpeed>50</ProjectileSpeed>
 
   <FireCueName>sd_weapon_flame_start_01</FireCueName>

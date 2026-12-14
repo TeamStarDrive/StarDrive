@@ -444,7 +444,7 @@ public class TileFightTests : StarDriveTest
 
         Troop template = ResourceManager.GetTroopTemplate("Space Marine");
         Assert.IsNull(template.Units, "setup: a template has no units");
-        Assert.AreEqual(WeaponTemplate.GroundDisplayName(ResourceManager.GetGroundWeaponOrNull(ResourceManager.PremadeTroopDesign("Space Marine").Weapons[0])),
+        Assert.AreEqual(WeaponTemplate.GroundDisplayName(ResourceManager.GetGroundWeaponOrNull(ResourceManager.PremadeTroopDesign("Space Marine").WeaponOfUnit(0))),
                         template.WeaponNames(), "a template shows its premade design");
 
         Building b = CombatBuildingTile().Building;

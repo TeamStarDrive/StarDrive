@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDUtils;
 using Ship_Game;
@@ -11,7 +12,8 @@ namespace UnitTests.Troops;
 /// The vanilla ground content: every troop type has a premade design whose weapons exist, so none is left out; every
 /// combat building has its ground weapon slots and names the Autocannon as its default; Colonization gives every empire
 /// the Autocannon and its own race's rifle, so a new empire's buildings fire the Autocannon, unless it is militaristic
-/// and starts with Energy Cannons, whose Heavy Laser is stronger.
+/// and starts with Energy Cannons, whose Heavy Laser is stronger. Every body costs something, and so does every ground
+/// weapon a technology unlocks; only the creatures' natural weapons are free.
 /// </summary>
 [TestClass]
 public class VanillaGroundContentTests : StarDriveTest
@@ -42,6 +44,28 @@ public class VanillaGroundContentTests : StarDriveTest
     };
 
     [TestMethod]
+    public void EveryBodyAndEveryUnlockableGroundWeaponHasACost()
+    {
+        CreateUniverseAndPlayerEmpire();
+        foreach (string troopType in VanillaTroops)
+            Assert.IsTrue(ResourceManager.TroopBodyCost(troopType) > 0f, $"{troopType}: its body costs something");
+
+        int weapons = 0;
+        foreach (Technology tech in ResourceManager.TechsList)
+        {
+            foreach (Technology.UnlockedGroundWeapon unlock in tech.GroundWeaponsUnlocked)
+            {
+                Assert.IsTrue(ResourceManager.GetGroundWeapon(unlock.Name, out IWeaponTemplate w), $"{tech.UID}: {unlock.Name} exists");
+                Assert.IsTrue(w.GroundCost > 0f, $"{unlock.Name}, unlocked by {tech.UID}, has a cost");
+                ++weapons;
+            }
+        }
+        Assert.IsTrue(weapons >= 20, $"setup: the technologies unlock the ground weapons ({weapons})");
+        foreach (string natural in new[] { "Antlion Mandibles", "Skeleton Claws", "Wyvern Talons" })
+            AssertEqual(0f, ResourceManager.GetGroundWeaponOrNull(natural).GroundCost, $"{natural}: a creature's own weapon is free");
+    }
+
+    [TestMethod]
     public void EveryVanillaTroopTypeHasAPremadeDesignWithExistingGroundWeapons()
     {
         CreateUniverseAndPlayerEmpire();
@@ -50,7 +74,7 @@ public class VanillaGroundContentTests : StarDriveTest
         {
             TroopDesign design = ResourceManager.PremadeTroopDesign(troopType);
             Assert.IsNotNull(design, $"{troopType}: its premade design");
-            foreach (string weapon in design.Weapons)
+            foreach (string weapon in design.Weapons.SelectMany(unit => unit))
             {
                 Assert.IsTrue(ResourceManager.GetGroundWeapon(weapon, out IWeaponTemplate w), $"{troopType}: {weapon} exists");
                 Assert.IsTrue(w.Tag_Ground && w.HitChance > 0f, $"{troopType}: {weapon} can hit");

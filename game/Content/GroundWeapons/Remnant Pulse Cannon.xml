@@ -11,6 +11,7 @@
   <FireDelay>2.5</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
   <Range>40</Range>
+  <GroundCost>8</GroundCost>
   <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>sd_ground_remenantdefender_01</FireCueName>

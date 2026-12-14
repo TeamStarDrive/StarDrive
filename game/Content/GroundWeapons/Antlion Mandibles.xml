@@ -7,6 +7,7 @@
   <CritChance>5</CritChance>
   <FireDelay>1</FireDelay>
   <Range>5</Range>
+  <GroundCost>0</GroundCost>
 
   <FireCueName>sd_troop_kulrathi</FireCueName>
 </Weapon>

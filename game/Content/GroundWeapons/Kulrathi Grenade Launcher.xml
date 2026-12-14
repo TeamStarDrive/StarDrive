@@ -11,6 +11,7 @@
   <FireDelay>3</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
   <Range>80</Range>
+  <GroundCost>6</GroundCost>
   <ProjectileSpeed>40</ProjectileSpeed>
 
   <FireCueName>sd_ground_kulrathigunner_01</FireCueName>

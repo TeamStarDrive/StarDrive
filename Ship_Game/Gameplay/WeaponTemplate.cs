@@ -68,6 +68,7 @@ namespace Ship_Game.Gameplay
         public GroundTarget GroundTarget { get; set; }
         public const float DefaultGroundHitFalloff = 0.5f;
         public float GroundHitFalloff { get; set; } = DefaultGroundHitFalloff;
+        public float GroundCost { get; set; }
         public float PowerDamage { get; set; }
         public float SiphonDamage { get; set; }
         public int BeamThickness { get; set; }

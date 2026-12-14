@@ -11,6 +11,7 @@
   <FireDelay>5</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
   <Range>70</Range>
+  <GroundCost>9.5</GroundCost>
   <ProjectileSpeed>600</ProjectileSpeed>
 
   <FireCueName>sd_weapon_Turretgun_001</FireCueName>

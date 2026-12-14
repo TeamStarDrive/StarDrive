@@ -1097,6 +1097,22 @@ namespace Ship_Game
 
         public bool WeCanBuildTroop(string id) => UnlockedTroopDict.TryGetValue(id, out bool canBuild) && canBuild;
 
+        public bool CanBuildTroopDesign(TroopDesign design)
+        {
+            if (design == null || !WeCanBuildTroop(design.Troop))
+                return false;
+            if (!design.IsPlayerDesign)
+                return true;
+            for (int unit = 0; unit < design.Weapons.Length; ++unit)
+            {
+                string[] weapons = design.Weapons[unit];
+                for (int mount = 0; mount < weapons.Length; ++mount)
+                    if (!IsGroundWeaponUnlocked(weapons[mount]))
+                        return false;
+            }
+            return true;
+        }
+
         public void UnlockEmpireShipModule(string moduleUID)
         {
             UnlockedModulesDict[moduleUID] = true;

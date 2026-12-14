@@ -11,6 +11,7 @@
   <FireDelay>1</FireDelay>
   <GroundTarget>Units</GroundTarget>
   <Range>40</Range>
+  <GroundCost>4.5</GroundCost>
   <ProjectileSpeed>200</ProjectileSpeed>
 
   <FireCueName>sd_ground_bugs_01</FireCueName>

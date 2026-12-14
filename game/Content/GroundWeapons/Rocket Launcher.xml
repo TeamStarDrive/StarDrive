@@ -12,6 +12,7 @@
   <GroundHitFalloff>0</GroundHitFalloff>
   <GroundTarget>Buildings</GroundTarget>
   <Range>60</Range>
+  <GroundCost>8</GroundCost>
   <ProjectileSpeed>30</ProjectileSpeed>
 
   <FireCueName>sd_weapon_missile_heavy_01</FireCueName>

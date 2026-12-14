@@ -52,7 +52,7 @@ public class TroopDesignTests : StarDriveTest
         Assert.IsNotNull(design, "the design parses");
         Assert.AreEqual("Marines", design.Name);
         Assert.AreEqual("Space Marine", design.Troop);
-        CollectionAssert.AreEqual(new[] { "Rifle", "Launcher" }, design.Weapons, "spaces around the names are trimmed");
+        CollectionAssert.AreEqual(new[] { "Rifle", "Launcher" }, design.Weapons.Select(unit => unit[0]).ToArray(), "spaces around the names are trimmed");
         CollectionAssert.AreEqual(new[] { "Rifle", "Launcher", "Launcher", "Launcher" },
                                   Enumerable.Range(0, 4).Select(design.WeaponOfUnit).ToArray(), "the last weapon repeats");
 
@@ -65,7 +65,8 @@ public class TroopDesignTests : StarDriveTest
     public void ADesignWithoutTheRightVersionIsRejectedAndOneWithoutANameTakesItsFileName()
     {
         Assert.IsNull(TroopDesign.Parse("noversion", "Name=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "no version");
-        Assert.IsNull(TroopDesign.Parse("future", "Version=2\nName=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "a newer version");
+        Assert.IsNull(TroopDesign.Parse("future", "Version=3\nName=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "a newer version");
+        Assert.IsNotNull(TroopDesign.Parse("now", "Version=2\nName=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "this version");
         Assert.AreEqual("Unnamed", TroopDesign.Parse("Unnamed", "Version=1\nTroop=Space Marine\nWeapons=Rifle\n").Name);
     }
 
@@ -79,7 +80,7 @@ public class TroopDesignTests : StarDriveTest
             TroopDesign design = TroopDesign.Parse(new FileInfo(path));
             Assert.IsNotNull(design, "the version on the first line is read past the byte order mark");
             Assert.AreEqual("TEST_Bom Marines", design.Name, "the file name is its name");
-            CollectionAssert.AreEqual(new[] { "Rifle" }, design.Weapons);
+            CollectionAssert.AreEqual(new[] { "Rifle" }, design.Weapons.Select(unit => unit[0]).ToArray());
         }
         finally
         {
