@@ -724,6 +724,22 @@ namespace Ship_Game
         }
 
         public static bool TryCreateTroop(string troopType, Empire forOwner, out Troop troop)
+            => TryCreateTroop(troopType, forOwner, DesignFor(troopType, forOwner), out troop);
+
+        static TroopDesign DesignFor(string troopType, Empire owner)
+            => owner != null && !owner.IsFaction ? owner.TroopDesignFor(troopType) : PremadeTroopDesign(troopType);
+
+        public static bool TryCreateTroop(TroopDesign design, Empire forOwner, out Troop troop)
+        {
+            if (design?.Troop == null)
+            {
+                troop = null;
+                return false;
+            }
+            return TryCreateTroop(design.Troop, forOwner, design, out troop);
+        }
+
+        static bool TryCreateTroop(string troopType, Empire forOwner, TroopDesign design, out Troop troop)
         {
             if (!GetTroopTemplate(troopType, out Troop template))
             {
@@ -740,21 +756,8 @@ namespace Ship_Game
                 troop.SetOwner(forOwner);
                 troop.Level = forOwner.data.MinimumTroopLevel;
             }
-            TroopDesign premade = PremadeTroopDesign(troopType);
-            troop.FillUnits(premade);
-            troop.Design = premade?.Name;
-            return true;
-        }
-
-        public static bool TryCreateTroop(TroopDesign design, Empire forOwner, out Troop troop)
-        {
-            if (design?.Troop == null || !TryCreateTroop(design.Troop, forOwner, out troop))
-            {
-                troop = null;
-                return false;
-            }
             troop.FillUnits(design);
-            troop.Design = design.Name;
+            troop.Design = design?.Name;
             return true;
         }
 

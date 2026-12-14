@@ -176,7 +176,9 @@ public class TroopDesignerTests : StarDriveTest
         CollectionAssert.AreEqual(Enumerable.Repeat("Terran Rifle", 5).ToArray(), Teams(editor), "the body's standard rifle for every team");
         Assert.IsFalse(editor.Changed, "nothing to save yet");
         Assert.IsFalse(editor.Design.IsPremade || editor.Design.IsPlayerDesign, "a design being made is neither premade nor saved");
-        AssertEqual(0.001f, ResourceManager.CreateTroop("Space Marine", Player).ActualCost(Player), editor.Cost, "it costs what the troop does");
+        Assert.IsTrue(ResourceManager.TryCreateTroop(ResourceManager.PremadeTroopDesign("Space Marine"), Player, out Troop standard),
+                      "setup: a squad of the premade design");
+        AssertEqual(0.001f, standard.ActualCost(Player), editor.Cost, "it costs what the troop does");
         AssertEqual(0.001f, editor.Cost, editor.BodyCost + editor.LoadoutCost, "its body and its gear");
     }
 

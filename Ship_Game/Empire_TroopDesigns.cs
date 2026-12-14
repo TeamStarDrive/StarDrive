@@ -1,0 +1,197 @@
+using System.Collections.Generic;
+using SDUtils;
+using Ship_Game.Data.Serialization;
+using Ship_Game.Gameplay;
+using Ship_Game.Ships;
+
+namespace Ship_Game
+{
+    public partial class Empire
+    {
+        public const float ShortGroundRange = 40f;
+        public const int MaxHeavyTeams = 2;
+
+        [StarData(DefaultValue = 1)] int HeavyTeamsWanted = 1;
+
+        sealed record AutomaticTroopDesigns(string[] Unlocked, int BonusVersion, int HeavyTeams, int Bodies, Map<string, TroopDesign> Designs);
+
+        AutomaticTroopDesigns Automatic;
+
+        public int HeavyTeams => HeavyTeamsWanted;
+
+        public static int HeavyTeamsFor(bool atWar, int armored, int all)
+        {
+            if (!atWar)
+                return 1;
+            if (all <= 0)
+                return 0;
+            float share = armored / (float)all;
+            return share < 0.1f ? 0 : share < 0.3f ? 1 : MaxHeavyTeams;
+        }
+
+        public void UpdateHeavyTeams()
+        {
+            if (IsFaction)
+                return;
+            bool atWar = false;
+            int armored = 0, all = 0;
+            IReadOnlyList<Empire> empires = Universe.Empires;
+            for (int i = 0; i < empires.Count; ++i)
+            {
+                Empire enemy = empires[i];
+                if (enemy == this || enemy.IsFaction || !IsAtWarWith(enemy))
+                    continue;
+                atWar = true;
+                IReadOnlyList<Planet> planets = enemy.GetPlanets();
+                for (int p = 0; p < planets.Count; ++p)
+                {
+                    foreach (Building b in planets[p].Buildings)
+                    {
+                        if (b.IsAttackable)
+                        {
+                            ++armored;
+                            ++all;
+                        }
+                    }
+                    foreach (Troop troop in planets[p].Troops.GetTroopsOf(enemy))
+                        CountSquad(troop, ref armored, ref all);
+                }
+                IReadOnlyList<Ship> ships = enemy.OwnedShips;
+                for (int s = 0; s < ships.Count; ++s)
+                {
+                    IReadOnlyList<Troop> troops = ships[s].GetOurTroops();
+                    for (int t = 0; t < troops.Count; ++t)
+                        CountSquad(troops[t], ref armored, ref all);
+                }
+            }
+            HeavyTeamsWanted = HeavyTeamsFor(atWar, armored, all);
+        }
+
+        static void CountSquad(Troop troop, ref int armored, ref int all)
+        {
+            ++all;
+            if (troop.IsVehicle)
+                ++armored;
+        }
+
+        internal void SetHeavyTeamsForTesting(int teams) => HeavyTeamsWanted = teams;
+
+        public TroopDesign TroopDesignFor(string body)
+        {
+            if (body == null)
+                return null;
+            if (isPlayer)
+            {
+                foreach (TroopDesign design in ResourceManager.TroopDesigns)
+                    if (design.IsPlayerDesign && design.IsDefault && design.Troop == body && CanBuildTroopDesign(design))
+                        return design;
+            }
+            return AutomaticTroopDesign(body);
+        }
+
+        public TroopDesign QueuedTroopDesign(string body, string designName)
+        {
+            if (designName != null && ResourceManager.GetTroopDesign(designName, out TroopDesign named)
+                && named.Troop == body && CanBuildTroopDesign(named))
+                return named;
+            return AutomaticTroopDesign(body);
+        }
+
+        public float TroopCostModifier => (1 + DifficultyModifiers.TroopCostMod) * Universe.ProductionPace;
+
+        public float TroopDesignActualCost(TroopDesign design) => ResourceManager.TroopDesignCost(design) * TroopCostModifier;
+
+        public bool CanArm(Troop body, IWeaponTemplate w)
+            => w.DamageAmount > 0f && w.HitChance > 0f && w.GroundMount != GroundMount.Creature
+               && ResourceManager.GroundWeaponFits(body, w) && IsGroundWeaponAvailableForDesigns(w.UID);
+
+        public TroopDesign AutomaticTroopDesign(string body)
+        {
+            if (body == null)
+                return null;
+            AutomaticTroopDesigns automatic = AutomaticDesigns();
+            if (!automatic.Designs.TryGetValue(body, out TroopDesign design))
+                design = ResourceManager.PremadeTroopDesign(body);
+            return design;
+        }
+
+        AutomaticTroopDesigns AutomaticDesigns()
+        {
+            string[] unlocked = GroundWeaponsSnapshot;
+            int bonusVersion = System.Threading.Volatile.Read(ref GroundWeaponBonusVersion);
+            int heavy = HeavyTeamsWanted;
+            int bodies = UnlockedTroops.Count;
+            AutomaticTroopDesigns current = Automatic;
+            if (current != null && current.Unlocked == unlocked && current.BonusVersion == bonusVersion
+                && current.HeavyTeams == heavy && current.Bodies == bodies)
+                return current;
+
+            var designs = new Map<string, TroopDesign>();
+            for (int i = 0; i < bodies; ++i)
+            {
+                Troop body = UnlockedTroops[i];
+                TroopDesign design = BuildAutomaticDesign(body, heavy);
+                if (design != null)
+                    designs[body.Name] = design;
+            }
+            current = new AutomaticTroopDesigns(unlocked, bonusVersion, heavy, bodies, designs);
+            Automatic = current;
+            return current;
+        }
+
+        TroopDesign BuildAutomaticDesign(Troop body, int heavyTeams)
+        {
+            TroopDesign premade = ResourceManager.PremadeTroopDesign(body.Name);
+            if (premade == null || premade.IsCreature)
+                return null;
+
+            IWeaponTemplate main = body.IsVehicle ? BestGroundWeapon(body, null) : BestGroundWeapon(body, GroundTarget.Units);
+            if (main == null)
+                return null;
+            IWeaponTemplate heavy = body.IsVehicle || heavyTeams <= 0 ? null : BestGroundWeapon(body, GroundTarget.Buildings);
+            int figures = body.Figures;
+            int heavyCount = heavy == null ? 0 : System.Math.Min(heavyTeams, figures - 1);
+
+            var weapons = new string[figures];
+            for (int f = 0; f < figures; ++f)
+                weapons[f] = f < figures - heavyCount ? main.UID : heavy.UID;
+
+            return new TroopDesign
+            {
+                Name = string.Format(Localizer.Token(GameText.TroopBestLoadout), body.Name),
+                Troop = body.Name,
+                Weapons = weapons,
+                IsAutomatic = true,
+            };
+        }
+
+        IWeaponTemplate BestGroundWeapon(Troop body, GroundTarget? aim)
+        {
+            IWeaponTemplate bestLong = null, bestShort = null;
+            float longDps = 0f, shortDps = 0f;
+            foreach (IWeaponTemplate w in ResourceManager.GroundWeapons)
+            {
+                if (!CanArm(body, w))
+                    continue;
+                if (aim != null && w.GroundTarget != aim && w.GroundTarget != GroundTarget.Any)
+                    continue;
+
+                float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(w, data);
+                if (w.GroundMaxRange < ShortGroundRange)
+                    KeepStronger(ref bestShort, ref shortDps, w, dps);
+                else
+                    KeepStronger(ref bestLong, ref longDps, w, dps);
+            }
+            return bestLong ?? bestShort;
+        }
+
+        static void KeepStronger(ref IWeaponTemplate best, ref float bestDps, IWeaponTemplate w, float dps)
+        {
+            if (best == null || dps > bestDps || dps == bestDps && string.CompareOrdinal(w.UID, best.UID) < 0)
+            {
+                best = w;
+                bestDps = dps;
+            }
+        }
+    }
+}

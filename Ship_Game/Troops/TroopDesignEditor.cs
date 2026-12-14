@@ -87,14 +87,11 @@ namespace Ship_Game
             for (int i = 0; i < unlocked.Count; ++i)
             {
                 TroopDesign premade = ResourceManager.PremadeTroopDesign(unlocked[i].Name);
-                if (premade != null && !IsCreature(premade))
+                if (premade != null && !premade.IsCreature)
                     bodies.Add(unlocked[i]);
             }
             return bodies;
         }
-
-        static bool IsCreature(TroopDesign premade)
-            => ResourceManager.GetGroundWeapon(premade.WeaponOf(0), out IWeaponTemplate w) && w.GroundMount == GroundMount.Creature;
 
         public bool Edit(TroopDesign source)
         {
@@ -148,12 +145,8 @@ namespace Ship_Game
                 return weapons;
             foreach (IWeaponTemplate w in ResourceManager.GroundWeapons)
             {
-                if (w.DamageAmount > 0f && w.HitChance > 0f && w.GroundMount != GroundMount.Creature
-                    && ResourceManager.GroundWeaponFits(Body, w)
-                    && Player.IsGroundWeaponAvailableForDesigns(w.UID))
-                {
+                if (Player.CanArm(Body, w))
                     weapons.Add(w);
-                }
             }
             weapons.Sort(w => w.GroundCost);
             return weapons;
@@ -264,7 +257,7 @@ namespace Ship_Game
         public float Cost => Squad?.ActualCost(Player) ?? 0f;
         public float LoadoutCost => Math.Max(Cost - BodyCost, 0f);
         public float ActualItemCost(IWeaponTemplate weapon) => weapon.GroundCost * Mounts * (Body?.SoldierShare ?? 1f) * CostModifier;
-        float CostModifier => (1 + Player.DifficultyModifiers.TroopCostMod) * Player.Universe.ProductionPace;
+        float CostModifier => Player.TroopCostModifier;
 
         public bool Save()
         {

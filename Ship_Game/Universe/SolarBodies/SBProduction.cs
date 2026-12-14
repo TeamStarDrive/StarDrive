@@ -291,7 +291,7 @@ namespace Ship_Game.Universe.SolarBodies
 
         bool TrySpawnTroop(QueueItem q)
         {
-            if (!ResourceManager.TryCreateTroop(q.TroopType, Owner, out Troop troop))
+            if (!ResourceManager.TryCreateTroop(Owner.QueuedTroopDesign(q.TroopType, q.TroopDesignName), Owner, out Troop troop))
                 return false;
             if (!troop.PlaceNewTroop(P) && troop.Launch(P) == null)
                 return false; // Could not find a place to the troop or launch it to space
@@ -523,15 +523,22 @@ namespace Ship_Game.Universe.SolarBodies
 
         public void Enqueue(Troop template, QueueItemType type, Goal goal = null)
         {
+            TroopDesign design = P.Owner.TroopDesignFor(template.Name);
+            Enqueue(design, design.IsPlayerDesign ? design.Name : null, type, goal);
+        }
+
+        public void Enqueue(TroopDesign design, string designName, QueueItemType type, Goal goal = null)
+        {
             if (goal != null && goal.PlanetBuildingAt == null)
                 throw new InvalidOperationException($"CQ.Enqueue not allowed if Goal.PlanetBuildingAt is null!");
 
             var qi = new QueueItem(P)
             {
                 isTroop     = true,
-                TroopType   = template.Name,
+                TroopType   = design.Troop,
+                TroopDesignName = designName,
                 Goal        = goal,
-                Cost        = template.ActualCost(P.Owner),
+                Cost        = P.Owner.TroopDesignActualCost(design),
                 Rush        = P.Owner.RushAllConstruction,
                 QType       = type
             };

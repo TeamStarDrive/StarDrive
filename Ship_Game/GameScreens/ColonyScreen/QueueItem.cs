@@ -27,6 +27,7 @@ namespace Ship_Game
         [StarData] public IShipDesign ShipData;
         [StarData] public Building Building;
         [StarData] public string TroopType;
+        [StarData] public string TroopDesignName;
         [StarData] public Array<int> TradeRoutes = new();
         [StarData] public Array<Rectangle> AreaOfOperation = new();
         [StarData] public PlanetGridSquare pgs;
@@ -49,6 +50,7 @@ namespace Ship_Game
 
         public bool IsCivilianBuilding => isBuilding && !IsMilitary;
         public bool IsRefit => Goal is RefitShip or RefitOrbital;
+        string TroopLabel => TroopDesignName ?? string.Format(Localizer.Token(GameText.TroopBestLoadout), TroopType);
         public Rectangle rect;
         public Rectangle removeRect;
 
@@ -106,7 +108,7 @@ namespace Ship_Game
             {
                 Troop template = ResourceManager.GetTroopTemplate(TroopType);
                 template.Draw(us, batch, r);
-                batch.DrawString(Fonts.Arial12Bold, TroopType, tCursor, Color.White);
+                batch.DrawString(Fonts.Arial12Bold, TroopLabel, tCursor, Color.White);
                 pb.Draw(batch);
             }
 
@@ -138,7 +140,7 @@ namespace Ship_Game
                 if (isShip || isOrbital)
                     return DisplayName ?? ShipData.Name;
                 if (isTroop)
-                    return TroopType;
+                    return TroopLabel;
                 return "";
             }
         }

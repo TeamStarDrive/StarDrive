@@ -94,7 +94,7 @@ namespace Ship_Game
 
         [XmlIgnore] bool CanLaunchOutsideFight => HostPlanet?.Owner == null || Loyalty.isPlayer ? !LandedThisTurn : !LandedThisTurn && IsHealthFull;
 
-        public float ActualCost(Empire e) => BaseCost * (1 + e.DifficultyModifiers.TroopCostMod) * e.Universe.ProductionPace;
+        public float ActualCost(Empire e) => BaseCost * e.TroopCostModifier;
 
         public float BaseCost
         {

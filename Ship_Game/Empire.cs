@@ -1343,6 +1343,7 @@ namespace Ship_Game
                 }
 
                 UpdateInhibitors(EmpireShips.OwnedShips);
+                UpdateHeavyTeams();
                 UpdateEmpirePlanets();
                 UpdatePopulation();
                 UpdateTroopsInSpaceConsumption();

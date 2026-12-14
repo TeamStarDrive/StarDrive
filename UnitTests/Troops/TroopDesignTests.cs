@@ -136,10 +136,10 @@ public class TroopDesignTests : StarDriveTest
         ResourceManager.AddTroopDesignForTesting(
             TroopDesign.Parse("Space Marine", $"Version=4\nName=Space Marine\nTroop=Space Marine\nWeapons={Rifle};{Launcher}\n"));
 
-        Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
+        Troop marine = ResourceManager.CreateTroop("Space Marine", null);
 
         CollectionAssert.AreEqual(Enumerable.Repeat(Rifle, 4).Concat(Enumerable.Repeat(Launcher, 16)).ToArray(),
-                                UnitWeapons(marine), "the first fireteam of four gets the first weapon, the others the last");
+                                UnitWeapons(marine), "a troop made for no empire gets its premade design: the first fireteam of four the first weapon, the others the last");
         Assert.AreEqual(Launcher, marine.UnitWeapon(marine.Units[19]).UID, "a soldier's weapon resolves to its template");
     }
 
@@ -204,7 +204,7 @@ public class TroopDesignTests : StarDriveTest
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop template), "setup: the Space Marine loaded");
         Assert.IsNull(template.Units, "setup: the troop type has no units of its own");
 
-        Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
+        Troop marine = ResourceManager.CreateTroop("Space Marine", null);
         Assert.AreEqual(marine.GroundDamagePerSecond(null), template.GroundDamagePerSecond(null), 0.0001f,
                         "the troop type rates its squad as a built one, team by team");
     }

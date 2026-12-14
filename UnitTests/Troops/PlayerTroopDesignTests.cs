@@ -313,7 +313,9 @@ public class PlayerTroopDesignTests : StarDriveTest
 
         Assert.IsTrue(ResourceManager.TryCreateTroop(rocketeers, Player, out Troop built), "setup: a squad of the design");
         AssertEqual(0.001f, expected, built.BaseCost, "the squad costs its design");
-        AssertEqual(0.001f, ResourceManager.CreateTroop("Space Marine", Player).ActualCost(Player) * expected / marine.Cost,
+        Assert.IsTrue(ResourceManager.TryCreateTroop(ResourceManager.PremadeTroopDesign("Space Marine"), Player, out Troop standard),
+                      "setup: a squad of the premade design");
+        AssertEqual(0.001f, standard.ActualCost(Player) * expected / marine.Cost,
                     built.ActualCost(Player), "and the empire's cost modifiers apply to all of it");
     }
 
@@ -352,7 +354,9 @@ public class PlayerTroopDesignTests : StarDriveTest
         ResourceManager.AddTroopDesignForTesting(rocketeers);
         Assert.IsTrue(ResourceManager.TryCreateTroop(rocketeers, Player, out Troop squad), "setup: a squad of the design");
         Assert.AreEqual("TEST_Rocketeers", squad.Design, "the squad knows its design");
-        Assert.AreEqual("Space Marine", ResourceManager.CreateTroop("Space Marine", Player).Design, "a squad of a premade design knows it too");
+        Assert.IsTrue(ResourceManager.TryCreateTroop(ResourceManager.PremadeTroopDesign("Space Marine"), Player, out Troop standard),
+                      "setup: a squad of the premade design");
+        Assert.AreEqual("Space Marine", standard.Design, "a squad of a premade design knows it too");
         squad.WeaponMounts = 2;
         squad.Units[10].Weapon = Rifle;
         PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);

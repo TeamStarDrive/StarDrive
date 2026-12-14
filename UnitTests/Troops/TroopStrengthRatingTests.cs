@@ -62,7 +62,12 @@ public class TroopStrengthRatingTests : StarDriveTest
 
     const float FreshMarines = 20f;
 
-    Troop Marines(Empire owner) => ResourceManager.CreateTroop("Space Marine", owner);
+    static Troop Marines(Empire owner)
+    {
+        Assert.IsTrue(ResourceManager.TryCreateTroop(ResourceManager.PremadeTroopDesign("Space Marine"), owner, out Troop troop),
+                      "setup: Space Marines with their standard rifles");
+        return troop;
+    }
 
     Troop Place(Empire owner, PlanetGridSquare tile)
     {

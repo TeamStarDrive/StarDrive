@@ -6540,7 +6540,7 @@ namespace Ship_Game
         SquadColorTip = 7371,
         /// <summary>Default for automatic builds</summary>
         DefaultForAutomaticBuilds = 7372,
-        /// <summary>Colonies and events build this design whenever they build this body for you. A body has one default at most; without one, they build it with the best loadout you have.</summary>
+        /// <summary>Colonies, events and the troop modules of new ships give you this design whenever they make this body for you. A body has one default at most; without one, they make it with the best loadout you have.</summary>
         DefaultForAutomaticBuildsTip = 7373,
         /// <summary>New</summary>
         NewTroopDesign = 7374,
@@ -6620,6 +6620,8 @@ namespace Ship_Game
         CopyToAllVehiclesTip = 7411,
         /// <summary>Gives this vehicle its body's standard loadout again.</summary>
         ClearVehicleTip = 7412,
+        /// <summary>{0}: best loadout</summary>
+        TroopBestLoadout = 7413,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

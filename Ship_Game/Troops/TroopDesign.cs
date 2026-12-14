@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using SDUtils;
 using Ship_Game.Data;
+using Ship_Game.Gameplay;
 using Color = Microsoft.Xna.Framework.Color;
 
 namespace Ship_Game
@@ -26,6 +27,7 @@ namespace Ship_Game
         public bool IsDefault;
         public bool IsPremade;
         public bool IsPlayerDesign;
+        public bool IsAutomatic;
         public FileInfo Source;
 
         public TroopDesign Clone()
@@ -50,6 +52,9 @@ namespace Ship_Game
         public string ArmorOf(int figure) => ItemOf(Armor, figure);
         public string GearOf(int figure) => ItemOf(Gear, figure);
         public bool ClosesIn(int figure) => ItemOf(Ranges, figure) != MaxRange;
+
+        public bool IsCreature
+            => ResourceManager.GetGroundWeapon(WeaponOf(0), out IWeaponTemplate w) && w.GroundMount == GroundMount.Creature;
         public static bool IsRange(string value) => value.IsEmpty() || value == MaxRange;
 
         public bool Carries(string weapon)
