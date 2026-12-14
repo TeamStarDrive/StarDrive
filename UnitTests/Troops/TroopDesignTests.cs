@@ -134,8 +134,9 @@ public class TroopDesignTests : StarDriveTest
 
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
 
-        CollectionAssert.AreEqual(new[] { Rifle, Launcher, Launcher, Launcher, Launcher }, UnitWeapons(marine));
-        Assert.AreEqual(Launcher, marine.UnitWeapon(marine.Units[4]).UID, "a unit's weapon resolves to its template");
+        CollectionAssert.AreEqual(new[] { Rifle, Launcher, Launcher, Launcher, Launcher, Launcher, Launcher, Launcher, Launcher, Launcher },
+                                UnitWeapons(marine));
+        Assert.AreEqual(Launcher, marine.UnitWeapon(marine.Units[9]).UID, "a unit's weapon resolves to its template");
     }
 
     [TestMethod]

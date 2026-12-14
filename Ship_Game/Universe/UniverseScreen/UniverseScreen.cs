@@ -62,6 +62,8 @@ namespace Ship_Game
         PieMenuNode shipMenu;
 
         public ParticleManager Particles;
+        ZoomedTileParticles GroundParticles;
+        public ZoomedTileParticles ZoomedTileParticles => GroundParticles ??= new(TransientContent);
         LightPillarRenderer LightPillars;
         public readonly CargoShuttles CargoShuttles = new();
         public readonly ModuleListMemory ShipyardModuleList = new();
@@ -235,10 +237,11 @@ namespace Ship_Game
 
         const int MaxQueuedGroundShots = 64;
         int QueuedGroundShots;
+        internal int GroundShotsQueued => QueuedGroundShots;
 
         void OnGroundShot(GroundShot shot)
         {
-            if (!LookingAtPlanet || workersPanel is not CombatScreen viewed || viewed.P != shot.Tile.P)
+            if (!LookingAtPlanet || workersPanel is not CombatScreen viewed || viewed.P != shot.Tile.P || !viewed.PlaysFightOn(shot.Tile))
                 return;
 
             if (Interlocked.Increment(ref QueuedGroundShots) > MaxQueuedGroundShots)
@@ -809,6 +812,7 @@ namespace Ship_Game
             Mem.Dispose(ref PostBloomTarget);
             Mem.Dispose(ref PostDistortTarget);
             Mem.Dispose(ref Particles);
+            Mem.Dispose(ref GroundParticles);
             Mem.Dispose(ref LightPillars);
             Mem.Dispose(ref Shields);
             Mem.Dispose(ref aw);

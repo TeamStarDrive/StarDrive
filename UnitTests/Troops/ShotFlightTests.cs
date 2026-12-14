@@ -26,6 +26,7 @@ public class ShotFlightTests : StarDriveTest
     const string Carrier = "TEST_Excalibur-Class Supercarrier";
     const string Gun = "TEST_FlightGun";
     const string Killer = "TEST_FlightKiller";
+    const int SquadUnits = 10;
     readonly Planet Homeworld;
 
     public ShotFlightTests()
@@ -57,12 +58,12 @@ public class ShotFlightTests : StarDriveTest
         AddWeapon(damage: 2f, hit: 100f, speed: 25f);
         AddKiller();
         (PlanetGridSquare tile, Troop defenders, Troop invaders) = Facing();
-        for (int i = 1; i < 5; ++i)
+        for (int i = 1; i < SquadUnits; ++i)
             invaders.DamageUnit(invaders.Units[i], 1000f);
         defenders.Units[0].Weapon = Killer;
         defenders.Units[0].Cooldown = 0.05f;
         defenders.Units[0].Target = invaders.Units[0];
-        for (int i = 1; i < 5; ++i)
+        for (int i = 1; i < SquadUnits; ++i)
         {
             defenders.Units[i].Weapon = Gun;
             defenders.Units[i].Cooldown = 0f;
@@ -96,14 +97,15 @@ public class ShotFlightTests : StarDriveTest
         PlanetGridSquare tile = EmptyTile();
         Troop defenders = Place("Space Marine", Player, tile);
         Troop attackers = Place("Space Marine", Enemy, tile);
-        for (int i = 0; i < 5; ++i)
+        AssertEqual(SquadUnits, defenders.Units.Count, "setup: a Space Marines squad has ten units");
+        for (int i = 0; i < SquadUnits; ++i)
         {
             TroopUnit d = defenders.Units[i];
             TroopUnit a = attackers.Units[i];
             d.Weapon = null;
             d.HP = 100f;
             d.X = 50f;
-            d.Y = a.Y = 10f * i;
+            d.Y = a.Y = 6f * i;
             a.X = 0f;
             a.Weapon = Gun;
             a.Cooldown = cooldown;
@@ -123,16 +125,16 @@ public class ShotFlightTests : StarDriveTest
         (PlanetGridSquare tile, Troop defenders, _) = Facing();
 
         Tick(tile, 0.5f);
-        AssertEqual(5, tile.ShotsInFlight?.Count ?? 0, "five shots leave");
+        AssertEqual(SquadUnits, tile.ShotsInFlight?.Count ?? 0, "a shot leaves from each unit");
         AssertEqual(0.001f, 2f, tile.ShotsInFlight[0].TimeLeft, "50 field units at 25 per second");
         for (int i = 0; i < 3; ++i)
         {
             Tick(tile, 0.5f);
-            AssertEqual(0.001f, 500f, HP(defenders), "nothing lands before two seconds");
+            AssertEqual(0.001f, SquadUnits * 100f, HP(defenders), "nothing lands before two seconds");
         }
 
         Tick(tile, 0.5f);
-        AssertEqual(0.001f, 500f - 5 * 2f, HP(defenders), "every shot lands after two seconds");
+        AssertEqual(0.001f, SquadUnits * (100f - 2f), HP(defenders), "every shot lands after two seconds");
         Assert.IsNull(tile.ShotsInFlight, "nothing is left in flight");
     }
 
@@ -143,7 +145,7 @@ public class ShotFlightTests : StarDriveTest
         (PlanetGridSquare tile, Troop defenders, _) = Facing();
 
         Tick(tile, 0.02f);
-        AssertEqual(0.001f, 500f - 5 * 2f, HP(defenders), "every shot lands at once");
+        AssertEqual(0.001f, SquadUnits * (100f - 2f), HP(defenders), "every shot lands at once");
         Assert.IsNull(tile.ShotsInFlight, "nothing flies");
     }
 
@@ -172,11 +174,11 @@ public class ShotFlightTests : StarDriveTest
         for (int i = 0; i < 4; ++i)
             Tick(tile, 0.5f);
 
-        AssertEqual(0.001f, before - 4 * 2f, HP(defenders), "only the four shots at living units land");
-        AssertEqual(5, shots.Count, "every shot is reported");
+        AssertEqual(0.001f, before - (SquadUnits - 1) * 2f, HP(defenders), "only the shots at living units land");
+        AssertEqual(SquadUnits, shots.Count, "every shot is reported");
         GroundShot wasted = shots.First(s => s.TargetTroop == null);
         Assert.IsFalse(wasted.Hit, "the wasted shot hits nothing");
-        AssertEqual(4, shots.Count(s => s.Hit && s.TargetTroop == defenders), "the others hit");
+        AssertEqual(SquadUnits - 1, shots.Count(s => s.Hit && s.TargetTroop == defenders), "the others hit");
     }
 
     [TestMethod]
@@ -192,7 +194,7 @@ public class ShotFlightTests : StarDriveTest
         for (int i = 0; i < 4; ++i)
             Tick(tile, 0.5f);
 
-        AssertEqual(0.001f, 500f - 5 * 2f, HP(defenders), "the shots fired as hits of 2 land as hits of 2");
+        AssertEqual(0.001f, SquadUnits * (100f - 2f), HP(defenders), "the shots fired as hits of 2 land as hits of 2");
     }
 
     [TestMethod]
@@ -208,7 +210,7 @@ public class ShotFlightTests : StarDriveTest
         for (int i = 0; i < 4; ++i)
             Tick(tile, 0.5f);
 
-        AssertEqual(5, shots.Count, "each shot is reported as it lands");
+        AssertEqual(SquadUnits, shots.Count, "each shot is reported as it lands");
         Assert.AreSame(attackers, shots[0].ShooterTroop);
         Assert.AreSame(defenders, shots[0].TargetTroop);
         Assert.IsTrue(shots[0].Hit, "a hit");
@@ -218,10 +220,18 @@ public class ShotFlightTests : StarDriveTest
     public void ShotsInFlightAreSavedAndLandAfterLoading()
     {
         AddWeapon(damage: 2f, hit: 100f, speed: 25f);
-        (PlanetGridSquare tile, _, _) = Facing();
+        (PlanetGridSquare tile, Troop defenders, Troop attackers) = Facing();
+        for (int i = 0; i < SquadUnits; ++i)
+        {
+            defenders.Units[i].X += 10f;
+            attackers.Units[i].X += 10f;
+        }
         Tick(tile, 0.5f);
         Tick(tile, 0.5f);
         AssertEqual(0.001f, 1.5f, tile.ShotsInFlight[0].TimeLeft, "setup: half a second gone");
+        GroundShotInFlight sent = tile.ShotsInFlight[3];
+        int shooter = attackers.Units.IndexOf(sent.ShooterUnit);
+        Assert.IsTrue(shooter >= 0 && sent.FromX > 0f && sent.FromY > 0f, "setup: a shot from a unit off the field's corner");
         UState.StarDate = 1001f;
 
         SavedGame save = Universe.Save("UnitTest.ShotFlight", throwOnError: true);
@@ -231,18 +241,23 @@ public class ShotFlightTests : StarDriveTest
         PlanetGridSquare loadedTile = planet.TilesList.First(t => t.X == tile.X && t.Y == tile.Y);
         Troop loadedDefenders = loadedTile.TroopsHere.First(t => t.Loyalty == loaded.UState.Player);
         Troop loadedAttackers = loadedTile.TroopsHere.First(t => t.Loyalty != loaded.UState.Player);
-        AssertEqual(5, loadedTile.ShotsInFlight?.Count ?? 0, "the shots in flight are saved");
+        AssertEqual(SquadUnits, loadedTile.ShotsInFlight?.Count ?? 0, "the shots in flight are saved");
         GroundShotInFlight shot = loadedTile.ShotsInFlight[0];
         AssertEqual(0.001f, 1.5f, shot.TimeLeft, "with their time left");
         AssertEqual(0.001f, 2f, shot.Damage, "their damage");
         Assert.IsTrue(shot.Hit, "their roll");
         Assert.AreSame(loadedDefenders.Units[0], shot.TargetUnit, "their target");
         Assert.AreSame(loadedAttackers, shot.ShooterTroop, "and their shooter");
+        GroundShotInFlight loadedSent = loadedTile.ShotsInFlight[3];
+        Assert.AreSame(loadedAttackers.Units[shooter], loadedSent.ShooterUnit, "the unit that fired it");
+        AssertEqual(0.001f, sent.FromX, loadedSent.FromX, "where it left");
+        AssertEqual(0.001f, sent.FromY, loadedSent.FromY);
+        AssertEqual(0.001f, 2f, loadedSent.FlightTime, "and how long it flies, so the view still draws it");
 
         TileFight.Update(loadedTile, planet, 1f);
-        AssertEqual(0.001f, 500f, HP(loadedDefenders), "still in flight after one more second");
+        AssertEqual(0.001f, SquadUnits * 100f, HP(loadedDefenders), "still in flight after one more second");
         TileFight.Update(loadedTile, planet, 0.5f);
-        AssertEqual(0.001f, 500f - 5 * 2f, HP(loadedDefenders), "and they land on time");
+        AssertEqual(0.001f, SquadUnits * (100f - 2f), HP(loadedDefenders), "and they land on time");
     }
 
     [TestMethod]
@@ -259,7 +274,7 @@ public class ShotFlightTests : StarDriveTest
         for (int i = 0; i < 3; ++i)
             Tick(tile, 0.5f);
 
-        AssertEqual(0.001f, 500f - 5 * 2f, HP(defenders), "the shots of a squad that left still land");
+        AssertEqual(0.001f, SquadUnits * (100f - 2f), HP(defenders), "the shots of a squad that left still land");
         Assert.IsFalse(Tick(tile, 0.5f), "then the fight ends");
         Assert.IsFalse(tile.Fighting, "and the tile is quiet");
         Assert.IsNull(tile.ShotsInFlight);
@@ -283,7 +298,7 @@ public class ShotFlightTests : StarDriveTest
         {
             shots.Clear();
             Tick(tile, 0.02f);
-            AssertEqual(10, shots.Count, "setup: every unit fires every tick");
+            AssertEqual(2 * SquadUnits, shots.Count, "setup: every unit fires every tick");
             firstShooters.Add(shots[0].ShooterTroop);
         }
 

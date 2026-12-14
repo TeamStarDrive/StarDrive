@@ -11,7 +11,7 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// Each tile with enemies on it runs its own fight. Units stand on a 100 x 60 field: units of empires that do not hold
+/// Each tile with enemies on it runs its own fight. Units stand on a 200 x 120 field: units of empires that do not hold
 /// the planet enter from the left, the owner's side from the right, and squads already there start at random spots
 /// close to the middle, where the building stands, but off the building. A unit picks a random enemy unit or building and keeps it until it dies, walks into its weapon's range,
 /// closes in to half of it and fires when its cooldown is ready. A shot hits on its weapon's hit chance, less with
@@ -29,6 +29,7 @@ public class TileFightTests : StarDriveTest
     const string Carrier = "TEST_Excalibur-Class Supercarrier";
     const string Gun = "TEST_FightGun";
     const string Rifle = "TEST_FightRifle";
+    const int SquadUnits = 10;
     readonly Planet Homeworld;
 
     public TileFightTests()
@@ -47,7 +48,7 @@ public class TileFightTests : StarDriveTest
         ResourceManager.RemoveGroundWeaponForTesting(Rifle);
     }
 
-    static void AddWeapon(string uid, float damage, float hit, float crit = 0f, float delay = 10f, float range = 200f)
+    static void AddWeapon(string uid, float damage, float hit, float crit = 0f, float delay = 10f, float range = 500f)
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
@@ -93,12 +94,6 @@ public class TileFightTests : StarDriveTest
 
     bool Tick(PlanetGridSquare tile, float dt = 0.02f) => TileFight.Update(tile, Homeworld, dt);
 
-    static bool LostInSteps(Troop troop, TroopUnit unit, float step)
-    {
-        float steps = (troop.UnitMaxHP - unit.HP) / step;
-        return steps.AlmostEqual((float)System.Math.Round(steps), 0.001f);
-    }
-
     [TestMethod]
     public void ArmorComesOffEachHitAndAHitNoStrongerThanTheArmorDoesNothingUnlessItIsCritical()
     {
@@ -114,7 +109,7 @@ public class TileFightTests : StarDriveTest
         Arm(marines, Gun);
         float before = tank.Units.Sum(u => u.HP);
         Assert.IsTrue(Tick(tile), "a fight runs on the tile");
-        AssertEqual(0.001f, before - 5 * 1.25f, tank.Units.Sum(u => u.HP), "five hits of 2 less 0.75 armor");
+        AssertEqual(0.001f, before - SquadUnits * 1.25f, tank.Units.Sum(u => u.HP), "ten hits of 2 less 0.75 armor");
 
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         AddWeapon(Gun, damage: 0.5f, hit: 100f);
@@ -127,7 +122,7 @@ public class TileFightTests : StarDriveTest
         AddWeapon(Gun, damage: 0.5f, hit: 100f, crit: 100f);
         Arm(marines, Gun);
         Tick(tile);
-        AssertEqual(0.001f, before - 5 * 0.5f, tank.Units.Sum(u => u.HP), "a critical hit ignores the armor");
+        AssertEqual(0.001f, before - SquadUnits * 0.5f, tank.Units.Sum(u => u.HP), "a critical hit ignores the armor");
     }
 
     [TestMethod]
@@ -145,7 +140,7 @@ public class TileFightTests : StarDriveTest
         Tick(tile);
 
         AssertEqual(0.001f, defenders.MaxHP, defenders.HP, "no shot hits at 0%");
-        AssertEqual(5, shots.Count, "each unit's shot is reported");
+        AssertEqual(SquadUnits, shots.Count, "each unit's shot is reported");
         GroundShot first = shots[0];
         Assert.AreSame(tile, first.Tile);
         Assert.AreSame(attackers, first.ShooterTroop);
@@ -169,7 +164,7 @@ public class TileFightTests : StarDriveTest
         Arm(veterans, Gun);
         float before = defenders.Units.Sum(u => u.HP);
         Tick(tile);
-        AssertEqual(0.001f, before - 5 * 1.1f, defenders.Units.Sum(u => u.HP), "level 2 adds 10% damage");
+        AssertEqual(0.001f, before - SquadUnits * 1.1f, defenders.Units.Sum(u => u.HP), "level 2 adds 10% damage");
 
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         AddWeapon(Gun, damage: 1f, hit: 100f, crit: 90f, delay: 0.016f);
@@ -207,11 +202,11 @@ public class TileFightTests : StarDriveTest
         Arm(invaders, Gun);
         Homeworld.AddTroop(invaders, tile);
 
-        float[] depths = { 6f, 18f, 30f, 42f, 54f };
-        for (int i = 0; i < 5; ++i)
+        AssertEqual(SquadUnits, invaders.Units.Count, "setup: a Space Marines squad has ten units");
+        for (int i = 0; i < SquadUnits; ++i)
         {
             AssertEqual(0.001f, 0f, invaders.Units[i].X, "an invader enters at the left");
-            AssertEqual(0.001f, depths[i], invaders.Units[i].Y, "spread evenly across the depth");
+            AssertEqual(0.001f, 6f + 12f * i, invaders.Units[i].Y, "spread evenly across the field's depth of 120");
             Assert.IsTrue(FromMiddle(defenders.Units[i]) <= TileFight.StartSpread + 0.001f, "the squad already there moves near the middle");
             Assert.IsTrue(invaders.Units[i].Cooldown >= 0f && invaders.Units[i].Cooldown <= 8f, "a random part of the fire delay");
         }
@@ -219,9 +214,9 @@ public class TileFightTests : StarDriveTest
         PlanetGridSquare other = EmptyTile();
         Troop raiders = Place("Space Marine", Enemy, other);
         Troop guards = Place("Space Marine", Player, other);
-        Assert.IsTrue(guards.Units.All(u => u.X == TileFight.FieldWidth), "the owner's side enters at the right");
+        Assert.IsTrue(guards.Units.All(u => u.X == 200f), "the owner's side enters at the right, 200 across");
         Assert.IsTrue(raiders.Units.All(u => FromMiddle(u) <= TileFight.StartSpread + 0.001f), "the invaders already there start near the middle");
-        AssertEqual(5, raiders.Units.Select(u => (u.X, u.Y)).Distinct().ToArray().Length, "each at its own random spot");
+        AssertEqual(SquadUnits, raiders.Units.Select(u => (u.X, u.Y)).Distinct().ToArray().Length, "each at its own random spot");
     }
 
     static float FromMiddle(TroopUnit unit)
@@ -261,7 +256,7 @@ public class TileFightTests : StarDriveTest
             Assert.IsTrue(distance > 10f, "still out of range after one second");
         }
 
-        for (int i = 0; i < 20; ++i)
+        for (int i = 0; i < 40; ++i)
             Tick(tile, dt: 1f);
         foreach (TroopUnit unit in walkers.Units)
         {
@@ -327,7 +322,7 @@ public class TileFightTests : StarDriveTest
             b.GroundSlotCooldowns[slot] = 0f;
 
         Tick(tile);
-        AssertEqual(5 - b.GroundSlots, attackers.LivingUnits, "each slot kills a unit");
+        AssertEqual(SquadUnits - b.GroundSlots, attackers.LivingUnits, "each slot kills a unit");
     }
 
     [TestMethod]
@@ -398,11 +393,13 @@ public class TileFightTests : StarDriveTest
         PlanetGridSquare marineTile = EmptyTile();
         Troop marines = Place("Space Marine", Enemy, marineTile);
         var drop = new OrbitalDrop { TargetTile = marineTile, Surface = Homeworld };
-        for (int i = 0; i < 3; ++i)
+        for (int i = 0; i < 40 && !marines.Units.Any(u => u.Alive && u.HP < marines.UnitMaxHP); ++i)
             drop.DamageTroops(5, Player);
-        Assert.IsTrue(marines.HP < marines.MaxHP, "setup: some units were hit");
-        Assert.IsTrue(marines.Units.All(u => !u.Alive || LostInSteps(marines, u, 10f)),
-                      "each hit unit takes 5 over 5 units, a whole strength point of 10 HP");
+        Assert.IsTrue(marines.Units.Any(u => u.Alive && (marines.UnitMaxHP - u.HP).AlmostEqual(5f, 0.001f)),
+                      "a bomb of 5 over 10 units is half a strength point: a hit unit loses 5 of its 10 HP");
+        Assert.IsTrue(marines.Units.All(u => !u.Alive || (marines.UnitMaxHP - u.HP).AlmostEqual(0f, 0.001f)
+                                          || (marines.UnitMaxHP - u.HP).AlmostEqual(5f, 0.001f)),
+                      "and every unit hit loses the same, a second hit killing it");
 
         PlanetGridSquare tankTile = EmptyTile(skip: 1);
         Troop tanks = Place("Spider Tank", Enemy, tankTile);
@@ -434,16 +431,16 @@ public class TileFightTests : StarDriveTest
         AddWeapon(Rifle, damage: 4f, hit: 50f);
         Troop squad = ResourceManager.CreateTroop("Space Marine", Player);
         squad.Units[0].Weapon = Rifle;
-        for (int i = 1; i < 5; ++i)
+        for (int i = 1; i < squad.Units.Count; ++i)
             squad.Units[i].Weapon = Gun;
-        AssertEqual(0.001f, 0.2f + 4 * 0.1f, squad.GroundDamagePerSecond(Player), "each living unit's damage after its hit chance");
+        AssertEqual(0.001f, 0.2f + (SquadUnits - 1) * 0.1f, squad.GroundDamagePerSecond(Player), "each living unit's damage after its hit chance");
         Assert.AreEqual($"{Rifle}, {Gun}", squad.WeaponNames(), "each weapon once");
 
         squad.Level = 2;
         squad.DamageUnit(squad.Units[1], 1000f);
-        AssertEqual(0.001f, (0.2f + 3 * 0.1f) * 1.1f, squad.GroundDamagePerSecond(Player), "dead units do not count, the level does");
-        AssertEqual(4, squad.LivingUnits, "living units");
-        AssertEqual(5, squad.TotalUnits, "the squad's size");
+        AssertEqual(0.001f, (0.2f + (SquadUnits - 2) * 0.1f) * 1.1f, squad.GroundDamagePerSecond(Player), "dead units do not count, the level does");
+        AssertEqual(SquadUnits - 1, squad.LivingUnits, "living units");
+        AssertEqual(SquadUnits, squad.TotalUnits, "the squad's size");
 
         Troop template = ResourceManager.GetTroopTemplate("Space Marine");
         Assert.IsNull(template.Units, "setup: a template has no units");

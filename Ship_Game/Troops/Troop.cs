@@ -27,6 +27,7 @@ namespace Ship_Game
         [StarData] public string MovementCue;
         public string sound_attack;
         public float UnitDrawSize = 1f;
+        public string UnitBodyPicture;
         [StarData] public int Level;
         [StarData] public int num_idle_frames;
         [StarData] public int num_attack_frames;
@@ -50,10 +51,10 @@ namespace Ship_Game
         [StarData] public TargetType TargetType;
         [StarData] public float Cost;
         [StarData] public string Type;
-        [StarData] public int UnitCount; // units per squad, 5 when the XML leaves it out
+        [StarData] public int UnitCount; // units per squad, DefaultSquadSize when the XML leaves it out
         [StarData] public float UnitHP;
         [StarData] public float UnitArmor;
-        [StarData(DefaultValue = 10f)] public float UnitSpeed = 10f;
+        [StarData(DefaultValue = 5f)] public float UnitSpeed = 5f;
         [StarData] [XmlIgnore] public Array<TroopUnit> Units;
 
         // The [XmlIgnore] is required because we load some Troop data from XML
@@ -407,7 +408,8 @@ namespace Ship_Game
         public const float ReferenceShotDamage = 2f;
         const float LeastShotShareThroughArmor = 0.1f;
 
-        public int SquadSize => UnitCount > 0 ? UnitCount : 5;
+        public const int DefaultSquadSize = 10;
+        public int SquadSize => UnitCount > 0 ? UnitCount : DefaultSquadSize;
 
         public float UnitMaxHP => UnitMaxHPWith(Loyalty?.data.Traits.GroundCombatModifier ?? 0f);
 

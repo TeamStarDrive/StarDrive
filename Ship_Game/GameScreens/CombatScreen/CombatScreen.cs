@@ -152,6 +152,18 @@ namespace Ship_Game
 
         }
 
+        public bool PlaysFightOn(PlanetGridSquare tile) => !ZoomShown || tile == ZoomedTile.Tile;
+
+        public bool PlayBombImpact(PlanetGridSquare tile)
+        {
+            if (!PlaysFightOn(tile))
+                return false;
+            GameAudio.PlaySfxAsync("Explo1");
+            if (!ZoomShown)
+                AddExplosion(tile.ClickRect, 4);
+            return true;
+        }
+
         public void PlayGroundShot(in GroundShot shot)
         {
             Troop shooter = shot.ShooterTroop;
@@ -159,6 +171,13 @@ namespace Ship_Game
             {
                 shooter.FaceEnemy(shot.Tile, shot.Tile);
                 shooter.DoAttack();
+            }
+
+            if (ZoomShown)
+            {
+                if (shot.Tile == ZoomedTile.Tile)
+                    ZoomedTile.OnShotLanded(shot, Clock);
+                return;
             }
 
             bool sound = ShotSoundAllowed(shot.Tile);
@@ -186,6 +205,9 @@ namespace Ship_Game
                 AddExplosion(shot.Tile.ClickRect, 4);
             }
         }
+
+        internal int GridExplosions => Explosions.Count;
+        internal bool ShotSoundedAt(PlanetGridSquare tile) => ShotSoundsAt.ContainsKey(tile);
 
         bool ShotSoundAllowed(PlanetGridSquare tile)
         {

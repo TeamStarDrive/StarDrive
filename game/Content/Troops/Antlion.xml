@@ -20,7 +20,7 @@
   <UnitCount>3</UnitCount>
   <UnitDrawSize>1.5</UnitDrawSize>
   <MaxStrength>10</MaxStrength>
-  <UnitSpeed>15</UnitSpeed>
+  <UnitSpeed>7.5</UnitSpeed>
   <Movement>1</Movement>
   <MaintenanceCost>1</MaintenanceCost>
   <Range>1</Range>

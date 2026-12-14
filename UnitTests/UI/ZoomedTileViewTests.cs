@@ -109,7 +109,7 @@ public class ZoomedTileViewTests : StarDriveTest
         Assert.AreEqual(1200f, view.W, 0.01f, "at 1680 x 1050 the view takes the room's whole width");
         Assert.AreEqual(wide.X, view.X, 0.01f, "from the panels");
         Assert.AreEqual(wide.Bottom, view.Bottom, 0.01f, "its bottom on the grid's");
-        Assert.AreEqual(1200f / 106f, scale, 0.001f, "about 11.3 px for each unit of the field");
+        Assert.AreEqual(1200f / 212f, scale, 0.001f, "about 5.7 px for each unit of the field");
         Assert.IsTrue(view.Y >= wide.Y, "and it stays below the title");
 
         var tall = new RectF(480, 130, 1430, 897);
@@ -118,6 +118,25 @@ public class ZoomedTileViewTests : StarDriveTest
         Assert.IsTrue(view.W < tall.W, "and less than its width");
         Assert.AreEqual(view.X - tall.X, tall.Right - view.Right, 0.01f, "in the middle of the room");
         Assert.AreEqual(view.W / view.H, ZoomedTileView.Width / ZoomedTileView.Depth, 0.0001f, "at the field's shape");
+    }
+
+    [TestMethod]
+    public void TheFieldIs200By120AndUnitsKeepTheSizeOnScreenTheyHadOnAFieldHalfAsBig()
+    {
+        Assert.AreEqual(200f, TileFight.FieldWidth, "the field is 200 units across");
+        Assert.AreEqual(120f, TileFight.FieldDepth, "and 120 deep");
+
+        var room = new RectF(480, 130, 1200, 2000);
+        ZoomedTileView.Fit(room, out float scale);
+        float oldScale = 1200f / 106f;
+        Assert.AreEqual(3.375f * oldScale, ZoomedTileView.FrameSize * scale, 0.01f,
+                        "a unit's frame takes as many pixels as its 3.375 units did on the 100 by 60 field");
+        Assert.AreEqual(0.79f * oldScale, ZoomedTileShots.ShotHeight * scale, 0.02f, "and so does its chest height");
+        Assert.AreEqual(1.125f * oldScale, ZoomedTileView.BarWidth * scale, 0.01f, "and its health bar");
+        Assert.AreEqual(3f * oldScale, ZoomedTileShots.MissOffset * scale, 0.01f, "and a miss lands as far beside it");
+        Assert.AreEqual(70f * oldScale, ZoomedTileView.Depth * scale, 0.01f, "the view keeps its shape, margins and all");
+        Assert.AreEqual(4f * oldScale / 2f, ZoomedTileShots.TracerLength * scale, 0.01f,
+                        "while a projectile, still 4 units long, draws at half the size it had");
     }
 
     [TestMethod]

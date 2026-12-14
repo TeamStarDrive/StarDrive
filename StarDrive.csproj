@@ -897,6 +897,8 @@
     <Compile Include="Ship_Game\UI\Submenu.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\GridCells.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileParticles.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileShots.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileView.cs" />
     <Compile Include="Ship_Game\Universe\Background.cs" />
     <Compile Include="Ship_Game\Utils\SingleGlobalInstance.cs" />

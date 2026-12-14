@@ -14,6 +14,7 @@
   <ProjectileSpeed>150</ProjectileSpeed>
 
   <FireCueName>sd_weapon_flakcannon_01</FireCueName>
+  <DieCue>sd_weapon_impact_explode_01</DieCue>
   <MuzzleFlash>Yes</MuzzleFlash>
   <Scale>1.2</Scale>
   <ProjectileTexturePath>projLong_02_orange_dual</ProjectileTexturePath>

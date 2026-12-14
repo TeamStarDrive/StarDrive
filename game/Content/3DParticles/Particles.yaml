@@ -838,3 +838,39 @@
   RotateSpeed: [10,25]
   StartEndSize: [ [30,70], [10,30] ]
   SrcDstBlend: [SourceAlpha, One]
+
+- ParticleSettings:
+  Name: GroundSmoke # smoke over the zoomed ground fight on the combat screen, seen against the ground, not space
+  TextureName: "Particle005.png"
+  Effect: ParticleEffect.fx
+  OnlyNearView: true
+  MaxParticles: 2000
+  Duration: 3
+  DurationRandomness: 0.5
+  InheritOwnerVelocity: 1
+  RandomVelocityXY: [ [-6,6], [-4,4] ]
+  EndVelocity: 0.6
+  StartColorRange: [[55,55,55,210],[85,85,85,170]]
+  EndColorRange: [[120,120,120,0],[140,140,140,0]]
+  EndColorTime: 1
+  RotateSpeed: [-1,1]
+  StartEndSize: [ [20,30], [80,110] ]
+  SrcDstBlend: [SourceAlpha, InverseSourceAlpha]
+
+- ParticleSettings:
+  Name: GroundDust # dust kicked up by a missed shot in the zoomed ground fight
+  TextureName: "Particle005.png"
+  Effect: ParticleEffect.fx
+  OnlyNearView: true
+  MaxParticles: 1000
+  Duration: 1.2
+  DurationRandomness: 0.4
+  InheritOwnerVelocity: 1
+  RandomVelocityXY: [ [-12,12], [-6,2] ]
+  EndVelocity: 0.2
+  StartColorRange: [[150,125,95,220],[175,150,115,200]]
+  EndColorRange: [[170,150,120,0],[185,165,135,0]]
+  EndColorTime: 1
+  RotateSpeed: [-1,1]
+  StartEndSize: [ [10,16], [35,50] ]
+  SrcDstBlend: [SourceAlpha, InverseSourceAlpha]

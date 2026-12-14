@@ -47,19 +47,19 @@ public class ZoomedTileUnitsTests : StarDriveTest
         Troop invaders = Place("Space Marine", Enemy, tile);
         Troop defenders = Place("Space Marine", Player, tile);
         Assert.IsTrue(tile.Fighting, "setup: the fight started");
-        float[] ys = { 40f, 5f, 33f, 58f, 21f };
-        for (int u = 0; u < 5; ++u)
+        float[] ys = { 80f, 10f, 66f, 116f, 42f, 24f, 94f, 54f, 104f, 4f };
+        for (int u = 0; u < ys.Length; ++u)
         {
             invaders.Units[u].X = 10f + u;
             invaders.Units[u].Y = ys[u];
             defenders.Units[u].X = 90f - u;
-            defenders.Units[u].Y = ys[4 - u] + 1f;
+            defenders.Units[u].Y = ys[ys.Length - 1 - u] + 1f;
         }
         TroopUnit dead = defenders.Units[2];
         dead.HP = 0f;
 
         View.CollectFigures(tile, fighting: true);
-        Assert.AreEqual(9, View.Figures.Count, "every living unit of both squads, and not the dead one");
+        Assert.AreEqual(19, View.Figures.Count, "every living unit of both squads, and not the dead one");
         for (int i = 0; i < View.Figures.Count; ++i)
         {
             ZoomedTileView.Figure figure = View.Figures[i];
@@ -83,14 +83,14 @@ public class ZoomedTileUnitsTests : StarDriveTest
         Place("Space Marine", Player, tile);
         Assert.IsFalse(tile.Fighting, "setup: no fight");
         View.CollectFigures(tile, fighting: false);
-        Assert.AreEqual(5, View.Figures.Count);
+        Assert.AreEqual(10, View.Figures.Count);
         Assert.IsTrue(View.Figures.All(f => FromMiddle(f) <= TileFight.StartSpread + 0.001f), "close to the middle, as a fight would start it");
-        Assert.AreEqual(5, View.Figures.Select(f => (f.X, f.Y)).Distinct().ToArray().Length, "each at its own spot");
+        Assert.AreEqual(10, View.Figures.Select(f => (f.X, f.Y)).Distinct().ToArray().Length, "each at its own spot");
 
         PlanetGridSquare fort = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
         Place("Space Marine", Player, fort);
         View.CollectFigures(fort, fighting: false);
-        Assert.AreEqual(5, View.Figures.Count);
+        Assert.AreEqual(10, View.Figures.Count);
         Assert.IsTrue(View.Figures.All(f => FromMiddle(f) >= TileFight.BuildingRadius + TileFight.BuildingClearance - 0.001f),
                       "and off the building on its tile");
     }
@@ -120,10 +120,10 @@ public class ZoomedTileUnitsTests : StarDriveTest
 
         invader.Target = null;
         invader.TargetsBuilding = true;
-        Assert.IsFalse(View.FacesRight(invaders, invader, 80f, fighting: true), "a unit right of the middle faces a building it targets");
+        Assert.IsFalse(View.FacesRight(invaders, invader, 150f, fighting: true), "a unit right of the middle faces a building it targets");
 
         Assert.IsTrue(View.FacesRight(defenders, defender, 20f, fighting: false), "on a quiet tile a unit faces the middle");
-        Assert.IsFalse(View.FacesRight(defenders, defender, 70f, fighting: false));
+        Assert.IsFalse(View.FacesRight(defenders, defender, 150f, fighting: false));
     }
 
     [TestMethod]
@@ -135,7 +135,8 @@ public class ZoomedTileUnitsTests : StarDriveTest
         int landed = 0;
         UState.EvtOnGroundShot += shot => { if (shot.ShooterTroop == invaders) ++landed; };
 
-        for (int frame = 0; frame < 120 && !invaders.IsDead && !defenders.IsDead; ++frame)
+        for (int frame = 0; frame < 3600 && !invaders.IsDead && !defenders.IsDead
+                            && invaders.Units.Count(u => u.ShotsFired > 0) < 3; ++frame)
             TileFight.Update(tile, Homeworld, 1f / 60f);
         Assert.IsTrue(tile.TroopsHere.ContainsRef(invaders), "setup: the invaders are still there to be named as shooters");
 

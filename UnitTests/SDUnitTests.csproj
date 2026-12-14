@@ -384,6 +384,7 @@
     <Compile Include="UI\PlanetViewTests.cs" />
     <Compile Include="UI\ZoomedTileViewTests.cs" />
     <Compile Include="UI\ZoomedTileUnitsTests.cs" />
+    <Compile Include="UI\ZoomedTileShotsTests.cs" />
     <Compile Include="Universe\GameSpeedRampTests.cs" />
     <Compile Include="Universe\CameraProjectionTests.cs" />
     <Compile Include="Universe\CommonVisualization.cs" />

@@ -260,7 +260,7 @@ public class HitFalloffAndReachTests : StarDriveTest
         Arm(walkers, Gun);
         PutAt(walkers, 10f, 30f);
         PutAt(targets, 50f, 30f);
-        AssertEqual(10f, walkers.UnitSpeed, "setup: the walkers' speed");
+        walkers.UnitSpeed = 10f;
 
         int shots = 0;
         UState.EvtOnGroundShot += shot => { if (shot.ShooterTroop == walkers) ++shots; };
@@ -268,7 +268,7 @@ public class HitFalloffAndReachTests : StarDriveTest
 
         Assert.IsTrue(walkers.Units.All(u => DistanceToTarget(u).AlmostEqual(35f, 0.01f)),
                       $"in range at 40, each unit closes 5 in a second, half its speed: {DistanceToTarget(walkers.Units[0])}");
-        AssertEqual(5, shots, "and each fires as it goes");
+        AssertEqual(walkers.Units.Count, shots, "and each fires as it goes");
     }
 
     [TestMethod]
