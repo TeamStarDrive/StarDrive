@@ -219,6 +219,7 @@ RefitAllShipsOfThis: refit_and_scrap_refitting
 RushRefitTip: refit_and_scrap_refitting
 IndicatesThatSpaceCombatIs: warfare_combat_basics
 IndicatesThatGroundCombatIs: ground_combat_battle
+ZoomedTileGridTip: ground_combat_battle
 IndicatesThisTroopsExperienceLevel: ground_combat_squads
 TroopStrengthTip: ground_combat_squads
 TroopWeaponTip: ground_combat_squads

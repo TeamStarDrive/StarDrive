@@ -200,6 +200,8 @@ namespace Ship_Game
         {
             if (CloseButton.HandleInput(input))
                 return true;
+            if (IsOpen && MiniGrid.HitTest(input.CursorPosition))
+                ToolTip.CreateTooltip(GameText.ZoomedTileGridTip);
             if (!IsOpen || !input.LeftMouseClick)
                 return false;
 

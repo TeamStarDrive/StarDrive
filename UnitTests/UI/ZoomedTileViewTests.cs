@@ -14,8 +14,9 @@ namespace UnitTests.UI;
 /// squad under the cursor; the view fills the room right of the side panels at the field's shape, on the tile's own
 /// piece of the planet picture, unsquashed and cropped at the top and bottom. Escape, a right click or its close
 /// button closes it without closing the combat screen; W, A, S and D (or the arrow keys) move it to the next tile, and
-/// a fighting tile clicked on its small grid opens in its place. Clicks on the view stay on it, but a cursor merely
-/// resting on it leaves the keys to the rest of the game, and while a squad is dragged from orbit the view hides.
+/// any tile clicked on its small grid opens in its place; pointing at the small grid shows a tooltip that links the
+/// Ground Battle Codex entry. Clicks on the view stay on it, but a cursor merely resting on it leaves the keys to the
+/// rest of the game, and while a squad is dragged from orbit the view hides.
 /// </summary>
 [TestClass]
 public class ZoomedTileViewTests : StarDriveTest
@@ -280,6 +281,33 @@ public class ZoomedTileViewTests : StarDriveTest
         Assert.AreSame(quiet, View.Tile, "and so does a tile without a fight");
         ClickAt(View.Field.Center);
         Assert.AreSame(quiet, View.Tile, "a click off the small grid keeps the open tile");
+    }
+
+    [TestMethod]
+    public void PointingAtTheSmallGridExplainsItAndLinksTheGroundBattleEntry()
+    {
+        View.Open(FightOn(QuietTile()));
+        Vector2 mouseBefore = MockInput.MousePos;
+        try
+        {
+            ToolTip.Clear();
+            MockInput.MousePos = View.Field.Center;
+            Update();
+            Screen.HandleInput(Universe.Input);
+            Assert.IsNull(ToolTip.GetActiveCodexUid(), "setup: no tooltip over the field");
+
+            MockInput.MousePos = View.MiniCell(0, 0).Center;
+            Update();
+            Screen.HandleInput(Universe.Input);
+            AssertEqual("ground_combat_battle", ToolTip.GetActiveCodexUid(),
+                        "the small grid's tooltip opens the Ground Battle entry with F1");
+        }
+        finally
+        {
+            ToolTip.Clear();
+            MockInput.MousePos = mouseBefore;
+            Update();
+        }
     }
 
     [TestMethod]
