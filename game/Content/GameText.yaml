@@ -22162,30 +22162,12 @@ TroopSquadOneMount:
 TroopSquadMounts:
  Id: 7356
  ENG: "{0}: {1} units, {2} weapon mounts each"
-TroopUnitNumber:
- Id: 7357
- ENG: "Unit {0}"
-TroopWeaponMountSlot:
- Id: 7358
- ENG: "Weapon mount {0}"
 TroopSlotEmpty:
  Id: 7359
  ENG: "Empty"
-CopyToAllUnits:
- Id: 7360
- ENG: "Copy to all units"
-CopyToAllUnitsTip:
- Id: 7361
- ENG: "Gives every unit of the squad this unit's loadout."
-ClearTroopUnit:
- Id: 7362
- ENG: "Clear unit"
-ClearTroopUnitTip:
- Id: 7363
- ENG: "Gives this unit its body's standard loadout again."
 ArmoryHint:
  Id: 7364
- ENG: "Click a unit to pick it and a slot to pick its mount, then click an item in the list to put it there. Right-click a weapon mount after the first to empty it."
+ ENG: "Drag an item from the list into a slot, or double-click it to add it. Right-click a slot to empty it, and drag the handle under a column to divide the squad between its items."
 TroopSquad:
  Id: 7365
  ENG: "Squad Stats"

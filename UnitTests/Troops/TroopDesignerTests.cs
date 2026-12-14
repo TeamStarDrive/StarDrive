@@ -6,20 +6,23 @@ using SDUtils;
 using Ship_Game;
 using Ship_Game.Gameplay;
 using Ship_Game.GameScreens.Armory;
+using SDGraphics;
+using SDGraphics.Input;
 using Color = Microsoft.Xna.Framework.Color;
+using Vector2 = SDGraphics.Vector2;
 
 namespace UnitTests.Troops;
 
 /// <summary>
-/// Ground weapons come in classes: an infantry body carries Infantry weapons, a vehicle's first mount Vehicle weapons
-/// and its other mounts any, and a weapon of neither class, as mods have, fits every body and mount. A weapon a body
-/// comes with can be used in designs once the empire has that body. A creature's natural weapons fit its body but are
-/// never offered, and creature bodies are not listed. Saving a design as its body's default takes the default from the
-/// body's other designs, and of two defaults found at load only one stays. The designer starts a body's design from its
-/// standard gear under a free name, puts only weapons that are available and fit into a unit's slot, copies a unit's
-/// gear to the squad, clears a unit or a mount, and saves the design; the squad it shows prices and rates the design as
-/// built. With no body to design the screen shows only a note, and leaving it for another screen hands that screen its
-/// pause.
+/// Ground weapons come in classes: an infantry squad carries Infantry weapons, a vehicle squad Vehicle weapons whatever
+/// its mounts, and a weapon of neither class, as mods have, fits every body. A weapon a body comes with can be used in
+/// designs once the empire has that body. A creature's natural weapons fit its body but are never offered, and creature
+/// bodies are not listed. Saving a design as its body's default takes the default from the body's other designs, and of
+/// two defaults found at load only one stays. The designer starts a body's design from its standard loadout under a free
+/// name; up to 3 items fill a row, splitting the squad evenly in 5% steps; a slot takes another item, a right-click
+/// empties it (never the last weapon), and the bar or triangle handle divides the shares, which the squad it shows is
+/// built and priced by. With no body to design the screen shows only a note, and leaving it for another screen hands
+/// that screen its pause.
 /// </summary>
 [TestClass]
 public class TroopDesignerTests : StarDriveTest
@@ -75,7 +78,7 @@ public class TroopDesignerTests : StarDriveTest
     }
 
     static TroopDesign Design(string body, string weapons)
-        => TroopDesign.Parse("x", $"Version=2\nName=TEST_Design\nTroop={body}\nWeapons={weapons}\n");
+        => TroopDesign.Parse("x", $"Version=3\nName=TEST_Design\nTroop={body}\nWeapons={weapons}\n");
 
     static bool Valid(string body, string weapons) => ResourceManager.IsValidTroopDesign(Design(body, weapons), "x");
 
@@ -105,17 +108,22 @@ public class TroopDesignerTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AnInfantryBodyCarriesInfantryWeaponsAndAVehiclesFirstMountVehicleWeapons()
+    public void AnInfantrySquadCarriesInfantryWeaponsAndAVehicleSquadVehicleWeapons()
     {
         Assert.IsTrue(Valid("Space Marine", Rifle), "a rifle on a soldier");
         Assert.IsFalse(Valid("Space Marine", Cannon), "not a cannon");
         Assert.IsTrue(Valid("Spider Tank", Cannon), "a cannon on a tank");
-        Assert.IsFalse(Valid("Spider Tank", Rifle), "but not a rifle on its first mount");
+        Assert.IsFalse(Valid("Spider Tank", Rifle), "but not a rifle");
 
         Tank.WeaponMounts = 2;
-        Assert.IsTrue(Valid("Spider Tank", $"{Cannon},{Rifle}"), "a rifle on its second mount");
-        Assert.IsTrue(Valid("Spider Tank", $"{Cannon},{Cannon}"), "or a second cannon");
-        Assert.IsFalse(Valid("Spider Tank", $"{Rifle},{Cannon}"), "the first mount stays a vehicle weapon's");
+        Assert.IsFalse(Valid("Spider Tank", $"{Cannon}:50, {Rifle}:50"), "not even with a second mount, which only adds fire (3082)");
+        var tanks = new TroopDesignEditor(Player);
+        Assert.IsTrue(tanks.NewDesign(Tank), "setup: a tank design");
+        IWeaponTemplate cannon = ResourceManager.GetGroundWeaponOrNull(Cannon);
+        var marines = new TroopDesignEditor(Player);
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine) && marines.NewDesign(marine), "setup: a marine design");
+        AssertEqual(0.001f, 2f * marines.ActualItemCost(cannon), tanks.ActualItemCost(cannon),
+                    "a weapon costs a two-mount unit twice what it costs a soldier, each mount carrying it");
 
         Assert.IsTrue(Valid("Space Marine", AnyMount) && Valid("Spider Tank", AnyMount), "a weapon of neither class, as mods have, fits both");
     }
@@ -164,8 +172,8 @@ public class TroopDesignerTests : StarDriveTest
         TroopDesignEditor editor = EditMarines();
 
         Assert.AreEqual("Space Marine 2", editor.Design.Name, "a premade design's name is reserved, so the next free one");
-        AssertEqual(10, editor.Design.Weapons.Length, "each unit its own entry");
-        Assert.IsTrue(editor.Design.Weapons.All(u => u.Length == 1 && u[0] == "Terran Rifle"), "the body's standard rifles");
+        CollectionAssert.AreEqual(new[] { "Terran Rifle:100" }, editor.Design.Weapons.Select(p => p.ToString()).ToArray(),
+                                  "the body's standard rifles for the whole squad");
         Assert.IsFalse(editor.Changed, "nothing to save yet");
         Assert.IsFalse(editor.Design.IsPremade || editor.Design.IsPlayerDesign, "a design being made is neither premade nor saved");
         AssertEqual(0.001f, ResourceManager.CreateTroop("Space Marine", Player).ActualCost(Player), editor.Cost, "it costs what the troop does");
@@ -173,12 +181,12 @@ public class TroopDesignerTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheDesignerListsOnlyAvailableWeaponsThatFitTheMount()
+    public void TheDesignerListsOnlyAvailableWeaponsThatFitTheBody()
     {
         Player.UnlockEmpireTroop("Wyvern");
         Assert.IsTrue(Player.IsGroundWeaponAvailableForDesigns("Wyvern Talons"), "setup: the Wyvern brings its talons");
         TroopDesignEditor editor = EditMarines();
-        string[] listed = editor.WeaponsFor(0).Select(w => w.UID).ToArray();
+        string[] listed = editor.WeaponsFor().Select(w => w.UID).ToArray();
 
         CollectionAssert.Contains(listed, Rifle, "an unlocked infantry weapon");
         CollectionAssert.Contains(listed, AnyMount, "a weapon for any body");
@@ -211,15 +219,12 @@ public class TroopDesignerTests : StarDriveTest
     {
         var editor = new TroopDesignEditor(Player);
         editor.SetName("TEST_None");
-        editor.SelectUnit(0);
-        editor.SelectMount(0);
-        editor.CopyToAllUnits();
-        editor.ClearUnit();
         editor.SetColor(Color.Red);
         editor.SetDefault(true);
-        Assert.IsFalse(editor.Put(ResourceManager.GetGroundWeaponOrNull(Rifle)) || editor.ClearMount(1) || editor.Save() || editor.IsValid,
+        Assert.IsFalse(editor.Add(LoadoutKind.Weapons, Rifle) || editor.Remove(LoadoutKind.Weapons, 0)
+                       || editor.SetShares(LoadoutKind.Weapons, new[] { 100 }) || editor.Save() || editor.IsValid,
                        "nothing to change or save");
-        AssertEqual(0, editor.WeaponsFor(0).Count, "and no gear to offer");
+        AssertEqual(0, editor.WeaponsFor().Count, "and no gear to offer");
         Assert.IsFalse(editor.Changed);
     }
 
@@ -271,55 +276,161 @@ public class TroopDesignerTests : StarDriveTest
         }
     }
 
+    string[] Weapons(TroopDesignEditor editor) => editor.Design.Weapons.Select(p => p.ToString()).ToArray();
+
     [TestMethod]
-    public void PuttingAWeaponInASlotChangesOnlyThatUnitsMountAndItsPrice()
+    public void AddingAnItemSplitsTheSquadEvenlyAndTheSquadIsBuiltAndPricedByTheShares()
     {
         TroopDesignEditor editor = EditMarines();
         float before = editor.Cost;
-        editor.SelectUnit(3);
 
-        Assert.IsTrue(editor.Put(ResourceManager.GetGroundWeaponOrNull(Rifle)));
+        Assert.IsTrue(editor.Add(LoadoutKind.Weapons, Rifle));
 
-        Assert.AreEqual(Rifle, editor.Design.Weapons[3][0], "the picked unit carries it");
-        Assert.IsTrue(editor.Design.Weapons.Where((u, i) => i != 3).All(u => u[0] == "Terran Rifle"), "the others keep theirs");
+        CollectionAssert.AreEqual(new[] { "Terran Rifle:50", $"{Rifle}:50" }, Weapons(editor), "two items share the squad");
         Assert.IsTrue(editor.Changed);
-        Assert.AreEqual(Rifle, editor.Squad.Units[3].Weapon, "the squad shown carries it");
+        Assert.IsTrue(editor.Squad.Units.Take(5).All(u => u.Weapon == "Terran Rifle") && editor.Squad.Units.Skip(5).All(u => u.Weapon == Rifle),
+                      "half the squad shown carries each");
         float terran = ResourceManager.GetGroundWeaponOrNull("Terran Rifle").GroundCost;
-        AssertEqual(0.001f, before + (5f - terran) * editor.Cost / editor.Squad.BaseCost, editor.Cost, "and costs its gear");
-        Assert.IsFalse(editor.Put(ResourceManager.GetGroundWeaponOrNull(Cannon)), "a weapon that does not fit is refused");
-        Assert.AreEqual(Rifle, editor.Design.Weapons[3][0]);
+        AssertEqual(0.001f, before + 5 * (5f - terran) * editor.Cost / editor.Squad.BaseCost, editor.Cost, "and pays for its five rifles");
+
+        Assert.IsTrue(editor.Add(LoadoutKind.Weapons, AnyMount));
+        CollectionAssert.AreEqual(new[] { "Terran Rifle:35", $"{Rifle}:35", $"{AnyMount}:30" }, Weapons(editor), "three items, in 5% steps");
+        Assert.IsFalse(editor.Add(LoadoutKind.Weapons, Locked), "a fourth does not fit");
+        Assert.IsFalse(editor.Add(LoadoutKind.Weapons, Rifle), "nor one already there");
+        Assert.IsFalse(EditMarines().Add(LoadoutKind.Weapons, Cannon), "nor a weapon the body cannot carry");
     }
 
     [TestMethod]
-    public void CopyToAllUnitsGivesTheSquadThePickedUnitsGearAndClearUnitItsStandardGear()
+    public void ASlotTakesAnotherItemARightClickEmptiesItAndTheHandleDividesTheShares()
     {
         TroopDesignEditor editor = EditMarines();
-        editor.SelectUnit(2);
-        editor.Put(ResourceManager.GetGroundWeaponOrNull(Rifle));
+        editor.Add(LoadoutKind.Weapons, Rifle);
 
-        editor.CopyToAllUnits();
-        Assert.IsTrue(editor.Design.Weapons.All(u => u.Length == 1 && u[0] == Rifle), "every unit");
+        Assert.IsTrue(editor.Put(LoadoutKind.Weapons, 0, AnyMount), "the first slot takes another weapon");
+        CollectionAssert.AreEqual(new[] { $"{AnyMount}:50", $"{Rifle}:50" }, Weapons(editor), "keeping its share");
+        Assert.IsFalse(editor.Put(LoadoutKind.Weapons, 0, Rifle), "a weapon already in the row is not put in another slot");
+        Assert.IsFalse(editor.Add(LoadoutKind.Weapons, Rifle), "nor added again");
+        Assert.IsFalse(editor.Add(LoadoutKind.Armor, Rifle), "the Armor column takes no weapon");
+        Assert.AreEqual(0, editor.Design.Armor.Length);
+        CollectionAssert.AreEqual(new[] { $"{AnyMount}:50", $"{Rifle}:50" }, Weapons(editor), "and the weapons stay as they were");
 
-        editor.SelectUnit(7);
-        editor.ClearUnit();
-        Assert.AreEqual("Terran Rifle", editor.Design.Weapons[7][0], "the cleared unit has its standard rifle again");
-        AssertEqual(9, editor.Design.Weapons.Count(u => u[0] == Rifle), "and only it");
+        Assert.IsTrue(editor.SetShares(LoadoutKind.Weapons, new[] { 70, 30 }));
+        CollectionAssert.AreEqual(new[] { $"{AnyMount}:70", $"{Rifle}:30" }, Weapons(editor));
+        Assert.IsFalse(editor.SetShares(LoadoutKind.Weapons, new[] { 65, 30 }), "shares must add up to 100");
+        Assert.IsFalse(editor.SetShares(LoadoutKind.Weapons, new[] { 72, 28 }), "in 5% steps");
+        Assert.IsFalse(editor.SetShares(LoadoutKind.Weapons, new[] { 100, 0 }), "with every item in the squad");
+        Assert.IsFalse(editor.SetShares(LoadoutKind.Weapons, new[] { 100 }), "one share for each item");
+
+        Assert.IsTrue(editor.Remove(LoadoutKind.Weapons, 0));
+        CollectionAssert.AreEqual(new[] { $"{Rifle}:100" }, Weapons(editor), "the rest takes the whole squad");
+        Assert.IsFalse(editor.Remove(LoadoutKind.Weapons, 0), "but the last weapon stays");
     }
 
     [TestMethod]
-    public void AnotherMountIsFilledInTurnAndCanBeEmptiedButTheFirstCannot()
+    public void SharesSnapTo5PercentAndTheTriangleHandleSplitsBetweenItsCorners()
     {
-        Tank.WeaponMounts = 3;
-        Assert.IsTrue(Editor.NewDesign(Tank), "setup: a tank design");
+        CollectionAssert.AreEqual(new[] { 35, 35, 30 }, TroopDesign.SnapShares(new[] { 1f, 1f, 1f }));
+        CollectionAssert.AreEqual(new[] { 95, 5 }, TroopDesign.SnapShares(new[] { 0.999f, 0.001f }), "every item keeps at least 5%");
+        CollectionAssert.AreEqual(new[] { 60, 40 }, TroopDesign.SnapShares(new[] { 0.61f, 0.39f }));
+        CollectionAssert.AreEqual(new[] { 5, 95 }, TroopDesign.SnapShares(new[] { float.PositiveInfinity, 1f }), "a weight that is no number counts as none");
+        CollectionAssert.AreEqual(new[] { 50, 50 }, TroopDesign.SnapShares(new[] { float.NaN, float.NaN }), "and with none at all the items split evenly");
+        CollectionAssert.AreEqual(new[] { 1, 1, 2 }, TroopDesign.UnitsPerPiece(new[] { new LoadoutShare("a", 15), new LoadoutShare("b", 35),
+                                                                                       new LoadoutShare("c", 50) }, 4),
+                                  "of 4 vehicles split 0.6, 1.4 and 2, the one left over goes to the largest remainder");
 
-        Editor.SelectMount(2);
-        AssertEqual(1, Editor.SelectedMount, "a mount after an empty one cannot be picked");
-        Assert.IsTrue(Editor.Put(ResourceManager.GetGroundWeaponOrNull(Rifle)), "the second mount takes a rifle");
-        CollectionAssert.AreEqual(new[] { "Spider Tank Cannon", Rifle }, Editor.WeaponsOfSelectedUnit);
+        var a = new Vector2(0, 0);
+        var b = new Vector2(-10, 17);
+        var c = new Vector2(10, 17);
+        CollectionAssert.AreEqual(new[] { 90, 5, 5 }, TroopDesign.SnapShares(ArmoryShareControl.Barycentric(a, a, b, c)), "a corner takes nearly all");
+        var middle = new Vector2(0, 34f / 3f);
+        int[] even = TroopDesign.SnapShares(ArmoryShareControl.Barycentric(middle, a, b, c));
+        Assert.IsTrue(even.All(p => p == 30 || p == 35) && even.Sum() == 100, "the middle splits evenly");
+        CollectionAssert.AreEqual(new[] { 5, 45, 50 }, TroopDesign.SnapShares(ArmoryShareControl.Barycentric(new Vector2(0, 30), a, b, c)),
+                                  "a point beyond an edge counts as on it, the far corner keeping its least share");
+    }
 
-        Assert.IsFalse(Editor.ClearMount(0), "the first mount always carries a weapon");
-        Assert.IsTrue(Editor.ClearMount(1));
-        CollectionAssert.AreEqual(new[] { "Spider Tank Cannon" }, Editor.WeaponsOfSelectedUnit, "the second is empty again");
+    void Update() => Universe.Input.Update(new UpdateTimes(1 / 60f, 0f));
+
+    void Press(Vector2 at, bool right, System.Func<InputState, bool> handle)
+    {
+        try
+        {
+            MockInput.MousePos = at;
+            Update();
+            if (right)
+                MockInput.RightMouse = ButtonState.Pressed;
+            else
+                MockInput.LeftMouse = ButtonState.Pressed;
+            Update();
+            handle(Universe.Input);
+        }
+        finally
+        {
+            MockInput.LeftMouse = MockInput.RightMouse = ButtonState.Released;
+            Update();
+            handle(Universe.Input);
+        }
+    }
+
+    [TestMethod]
+    public void AClickOnAnItemAddsNothingADoubleClickAddsItADropPutsItInTheSlotAndARightClickEmptiesTheSlot()
+    {
+        bool paused = UState.Paused;
+        var screen = new ArmoryScreen(Universe, null);
+        try
+        {
+            screen.LoadContent();
+            Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
+            Assert.IsTrue(screen.Editor.NewDesign(marine), "setup: a marine design");
+            screen.OnDesignChanged();
+            ScrollList<ArmoryItem> list = screen.GearListForTesting;
+            ArmoryItem rifle = list.AllEntries.First(e => e.Weapon?.UID == Rifle);
+            ArmoryItem any = list.AllEntries.First(e => e.Weapon?.UID == AnyMount);
+            string[] standard = Weapons(screen.Editor);
+            Assert.AreEqual(1, standard.Length, "setup: the marines' standard loadout is one weapon");
+
+            list.OnItemClicked(rifle);
+            CollectionAssert.AreEqual(standard, Weapons(screen.Editor), "a click, which also starts every drag, adds nothing");
+            list.OnItemDoubleClicked(rifle);
+            CollectionAssert.AreEqual(new[] { $"{standard[0].Split(':')[0]}:50", $"{Rifle}:50" }, Weapons(screen.Editor), "a double-click adds it");
+
+            MockInput.MousePos = screen.SlotRectForTesting(0, 0).Center;
+            Update();
+            list.OnItemDragged(any, DragEvent.End, true);
+            CollectionAssert.AreEqual(new[] { $"{AnyMount}:50", $"{Rifle}:50" }, Weapons(screen.Editor),
+                                      "an item dropped on a slot takes that slot and its share");
+
+            Press(screen.SlotRectForTesting(0, 1).Center, right: true, screen.HandleInput);
+            CollectionAssert.AreEqual(new[] { $"{AnyMount}:100" }, Weapons(screen.Editor), "a right-click on a slot empties it");
+        }
+        finally
+        {
+            screen.Dispose();
+            UState.Paused = paused;
+        }
+    }
+
+    [TestMethod]
+    public void TheBarsHandleSetsTheFirstItemsShareAndTheTrianglesHandleTheShareOfTheCornerItIsNear()
+    {
+        TroopDesignEditor editor = EditMarines();
+        editor.Add(LoadoutKind.Weapons, Rifle);
+        var control = new ArmoryShareControl(editor, LoadoutKind.Weapons, new RectF(100, 100, 326, 280));
+        string first = editor.Design.Weapons[0].Item;
+
+        RectF bar = control.Bar;
+        Press(new Vector2(bar.X + 0.7f * bar.W, bar.CenterY), right: false, control.HandleInput);
+        CollectionAssert.AreEqual(new[] { $"{first}:70", $"{Rifle}:30" }, Weapons(editor), "70% along the bar gives the first item 70%");
+
+        editor.Add(LoadoutKind.Weapons, AnyMount);
+        Press(control.Corner(1), right: false, control.HandleInput);
+        CollectionAssert.AreEqual(new[] { $"{first}:5", $"{Rifle}:90", $"{AnyMount}:5" }, Weapons(editor),
+                                  "the lower left corner is the second item's");
+        Press(control.Corner(2), right: false, control.HandleInput);
+        CollectionAssert.AreEqual(new[] { $"{first}:5", $"{Rifle}:5", $"{AnyMount}:90" }, Weapons(editor), "the lower right the third's");
+        Press(new Vector2(control.X + 2, control.Y + 2), right: false, control.HandleInput);
+        CollectionAssert.AreEqual(new[] { $"{first}:5", $"{Rifle}:5", $"{AnyMount}:90" }, Weapons(editor),
+                                  "a press beside the triangle, on a label, leaves the handle where it is");
     }
 
     [TestMethod]
@@ -365,7 +476,7 @@ public class TroopDesignerTests : StarDriveTest
     public void EditingTheirOwnDesignKeepsItsNameAndSavingItStoresIt()
     {
         TroopDesignEditor editor = EditMarines();
-        editor.Put(ResourceManager.GetGroundWeaponOrNull(Rifle));
+        editor.Add(LoadoutKind.Weapons, Rifle);
         editor.SetName("TEST_Mine");
         editor.SetColor(new Color(60, 100, 220));
         editor.SetDefault(true);
@@ -378,6 +489,6 @@ public class TroopDesignerTests : StarDriveTest
         var again = new TroopDesignEditor(Player);
         Assert.IsTrue(again.Edit(saved));
         Assert.AreEqual("TEST_Mine", again.Design.Name, "the player's own design keeps its name, so saving replaces it");
-        Assert.AreEqual(Rifle, again.Design.Weapons[0][0]);
+        Assert.AreEqual(Rifle, again.Design.Weapons[1].Item);
     }
 }

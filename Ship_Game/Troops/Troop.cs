@@ -493,14 +493,14 @@ namespace Ship_Game
             Units = new(SquadSize);
             for (int i = 0; i < SquadSize; ++i)
             {
-                string[] weapons = design?.WeaponsOfUnit(i) ?? Empty<string>.Array;
-                var unit = new TroopUnit { HP = hp, Weapon = weapons.Length > 0 ? weapons[0] : null };
-                int extra = Math.Min(weapons.Length, MountsPerUnit) - 1;
+                string weapon = design?.WeaponOfUnit(i, SquadSize);
+                var unit = new TroopUnit { HP = hp, Weapon = weapon };
+                int extra = weapon != null ? MountsPerUnit - 1 : 0;
                 if (extra > 0)
                 {
                     unit.ExtraMounts = new TroopMount[extra];
                     for (int m = 0; m < extra; ++m)
-                        unit.ExtraMounts[m] = new TroopMount { Weapon = weapons[m + 1] };
+                        unit.ExtraMounts[m] = new TroopMount { Weapon = weapon };
                 }
                 Units.Add(unit);
             }
@@ -535,15 +535,14 @@ namespace Ship_Game
         {
             if (Units != null)
                 return Units[unitIndex].Mounts;
-            int weapons = premade?.WeaponsOfUnit(unitIndex).Length ?? 0;
-            return Math.Max(1, Math.Min(weapons, MountsPerUnit));
+            return premade != null ? MountsPerUnit : 1;
         }
 
         string UnitWeaponName(TroopDesign premade, int unitIndex, int mount)
         {
             if (Units != null)
                 return Units[unitIndex].WeaponOn(mount);
-            return premade?.WeaponOn(unitIndex, mount);
+            return premade?.WeaponOfUnit(unitIndex, SquadSize);
         }
 
         bool UnitFights(int unitIndex) => Units == null || Units[unitIndex].Alive;

@@ -9,8 +9,8 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// A unit whose body has more than one weapon mount carries a weapon on each, as its design gives them up to the body's
-/// mounts. Each mount fires on its own cooldown, staggered when a fight starts, and picks its own target by its weapon's
+/// A unit whose body has more than one weapon mount carries its weapon on each, and the fight lets each mount carry its
+/// own weapon. Each mount fires on its own cooldown, staggered when a fight starts, and picks its own target by its weapon's
 /// aim, as building slots do; the unit walks toward its first mount's target, and another mount fires only once its own
 /// target is in its weapon's range, picking again among the enemies within its range when its target is beyond it.
 /// Strength, damage per second, the squad's price and its weapon names count every mount, the mounts' state is saved,
@@ -56,12 +56,20 @@ public class MultiMountTests : StarDriveTest
         });
     }
 
-    static TroopDesign Twin(string first = Cannon, string second = Rifle)
-        => TroopDesign.Parse("x", $"Version=2\nName=TEST_Twin\nTroop=Spider Tank\nWeapons={first},{second}\n");
+    static TroopDesign Twin(string weapon = Cannon)
+        => TroopDesign.Parse("x", $"Version=3\nName=TEST_Twin\nTroop=Spider Tank\nWeapons={weapon}\n");
 
-    Troop Tanks(PlanetGridSquare tile, TroopDesign design = null)
+    static Troop TwinTanks(Empire owner, string first, string second)
     {
-        Assert.IsTrue(ResourceManager.TryCreateTroop(design ?? Twin(), Enemy, out Troop tanks), "setup: a squad of the design");
+        Assert.IsTrue(ResourceManager.TryCreateTroop(Twin(first), owner, out Troop tanks), "setup: a squad of the design");
+        foreach (TroopUnit unit in tanks.Units)
+            unit.ExtraMounts[0].Weapon = second;
+        return tanks;
+    }
+
+    Troop Tanks(PlanetGridSquare tile, string first = Cannon, string second = Rifle)
+    {
+        Troop tanks = TwinTanks(Enemy, first, second);
         Homeworld.AddTroop(tanks, tile);
         Assert.IsTrue(tile.TroopsHere.ContainsRef(tanks), "setup: the tanks are on the tile");
         return tanks;
@@ -108,7 +116,7 @@ public class MultiMountTests : StarDriveTest
     public void ADesignFillsEachUnitsMountsUpToItsBodysMounts()
     {
         Assert.IsTrue(ResourceManager.TryCreateTroop(Twin(), Enemy, out Troop tanks));
-        Assert.IsTrue(tanks.Units.All(u => u.Weapon == Cannon && u.Mounts == 2 && u.WeaponOn(1) == Rifle), "two mounts, both armed");
+        Assert.IsTrue(tanks.Units.All(u => u.Weapon == Cannon && u.Mounts == 2 && u.WeaponOn(1) == Cannon), "two mounts, both carrying the unit's weapon");
 
         TankBody.WeaponMounts = 1;
         Assert.IsTrue(ResourceManager.TryCreateTroop(Twin(), Enemy, out Troop single));
@@ -119,7 +127,7 @@ public class MultiMountTests : StarDriveTest
     public void EachMountFiresOnItsOwnCooldown()
     {
         PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
-        Troop tanks = Tanks(tile, Twin(Rifle, Cannon));
+        Troop tanks = Tanks(tile, Rifle, Cannon);
         Troop marines = Marines(tile);
         Ready(tanks, 10f);
         Ready(marines, 50f);
@@ -160,7 +168,7 @@ public class MultiMountTests : StarDriveTest
     public void AnotherMountKeepsItsOwnTargetWhenTheFirstMountTakesATroop()
     {
         PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
-        Troop tanks = Tanks(tile, Twin(Rifle, Cannon));
+        Troop tanks = Tanks(tile, Rifle, Cannon);
         Troop marines = Marines(tile);
         Ready(tanks, 60f);
         Ready(marines, 140f);
@@ -178,7 +186,7 @@ public class MultiMountTests : StarDriveTest
     public void AnotherMountKeepsItsTargetWhileItStandsAndIsInRange()
     {
         PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
-        Troop tanks = Tanks(tile, Twin(Rifle, Rifle));
+        Troop tanks = Tanks(tile, Rifle, Rifle);
         Troop marines = Marines(tile);
         Ready(tanks, 60f);
         Ready(marines, 140f);
@@ -270,7 +278,7 @@ public class MultiMountTests : StarDriveTest
     [TestMethod]
     public void StrengthPriceAndWeaponNamesCountEveryMount()
     {
-        Assert.IsTrue(ResourceManager.TryCreateTroop(Twin(), Enemy, out Troop tanks));
+        Troop tanks = TwinTanks(Enemy, Cannon, Rifle);
         float cannon = WeaponTemplate.GroundDamagePerSecond(ResourceManager.GetGroundWeaponOrNull(Cannon));
         float rifle = WeaponTemplate.GroundDamagePerSecond(ResourceManager.GetGroundWeaponOrNull(Rifle));
         AssertEqual(0.0001f, 3 * (cannon + rifle) * tanks.LevelDamageMultiplier, tanks.GroundDamagePerSecond(null), "both mounts of all three tanks");
@@ -284,7 +292,7 @@ public class MultiMountTests : StarDriveTest
         try
         {
             ResourceManager.AddTroopDesignForTesting(twinPremade);
-            AssertEqual(0.0001f, 3 * (cannon + rifle), TankBody.GroundDamagePerSecond(null), "a template rates its premade design's every mount");
+            AssertEqual(0.0001f, 3 * 2 * cannon, TankBody.GroundDamagePerSecond(null), "a template rates its premade design on every mount");
         }
         finally
         {

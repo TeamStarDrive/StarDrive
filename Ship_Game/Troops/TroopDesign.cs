@@ -7,17 +7,32 @@ using Color = Microsoft.Xna.Framework.Color;
 
 namespace Ship_Game
 {
+    public struct LoadoutShare
+    {
+        public string Item;
+        public int Percent;
+
+        public LoadoutShare(string item, int percent)
+        {
+            Item = item;
+            Percent = percent;
+        }
+
+        public override string ToString() => $"{Item}:{Percent}";
+    }
+
     public sealed class TroopDesign
     {
-        public const int Version = 2;
+        public const int Version = 3;
+        public const int MaxPieces = 3;
+        public const int ShareStep = 5;
         const string ByteOrderMark = "\u00EF\u00BB\u00BF";
-        const string NoPiece = "-";
 
         public string Name;
         public string Troop;
-        public string[][] Weapons = Empty<string[]>.Array;
-        public string[] Armor = Empty<string>.Array;
-        public string[] Equipment = Empty<string>.Array;
+        public LoadoutShare[] Weapons = Empty<LoadoutShare>.Array;
+        public LoadoutShare[] Armor = Empty<LoadoutShare>.Array;
+        public LoadoutShare[] Gear = Empty<LoadoutShare>.Array;
         public Color? Color;
         public bool Obsolete;
         public bool IsDefault;
@@ -28,38 +43,115 @@ namespace Ship_Game
         public TroopDesign Clone()
         {
             var copy = (TroopDesign)MemberwiseClone();
-            copy.Weapons = new string[Weapons.Length][];
-            for (int i = 0; i < Weapons.Length; ++i)
-                copy.Weapons[i] = (string[])Weapons[i].Clone();
-            copy.Armor = (string[])Armor.Clone();
-            copy.Equipment = (string[])Equipment.Clone();
+            copy.Weapons = (LoadoutShare[])Weapons.Clone();
+            copy.Armor = (LoadoutShare[])Armor.Clone();
+            copy.Gear = (LoadoutShare[])Gear.Clone();
             return copy;
-        }
-
-        public string[] WeaponsOfUnit(int unitIndex)
-            => Weapons.Length == 0 ? Empty<string>.Array : Weapons[Math.Min(unitIndex, Weapons.Length - 1)];
-
-        public string WeaponOfUnit(int unitIndex) => WeaponOn(unitIndex, 0);
-
-        public string WeaponOn(int unitIndex, int mount)
-        {
-            string[] weapons = WeaponsOfUnit(unitIndex);
-            return mount < weapons.Length ? weapons[mount] : null;
         }
 
         public bool Carries(string weapon)
         {
-            for (int unit = 0; unit < Weapons.Length; ++unit)
-                if (Array.IndexOf(Weapons[unit], weapon) >= 0)
+            for (int i = 0; i < Weapons.Length; ++i)
+                if (Weapons[i].Item == weapon)
                     return true;
             return false;
         }
 
-        public string ArmorOfUnit(int unitIndex) => PieceOfUnit(Armor, unitIndex);
-        public string EquipmentOfUnit(int unitIndex) => PieceOfUnit(Equipment, unitIndex);
+        public string WeaponOfUnit(int unit, int units)
+        {
+            Span<int> counts = Weapons.Length <= MaxPieces ? stackalloc int[Weapons.Length] : new int[Weapons.Length];
+            UnitsPerPiece(Weapons, units, counts);
+            for (int i = 0; i < counts.Length; ++i)
+            {
+                if (unit < counts[i])
+                    return Weapons[i].Item;
+                unit -= counts[i];
+            }
+            return null;
+        }
 
-        static string PieceOfUnit(string[] pieces, int unitIndex)
-            => pieces.Length == 0 ? null : pieces[Math.Min(unitIndex, pieces.Length - 1)];
+        public static int[] UnitsPerPiece(LoadoutShare[] pieces, int units)
+        {
+            var counts = new int[pieces.Length];
+            UnitsPerPiece(pieces, units, counts);
+            return counts;
+        }
+
+        static void UnitsPerPiece(LoadoutShare[] pieces, int units, Span<int> counts)
+        {
+            if (pieces.Length == 0)
+                return;
+            Span<float> remainders = pieces.Length <= MaxPieces ? stackalloc float[pieces.Length] : new float[pieces.Length];
+            int total = 0;
+            for (int i = 0; i < pieces.Length; ++i)
+            {
+                float exact = pieces[i].Percent * units / 100f;
+                counts[i] = (int)exact;
+                remainders[i] = exact - counts[i];
+                total += counts[i];
+            }
+            while (total < units)
+            {
+                int best = 0;
+                for (int i = 1; i < remainders.Length; ++i)
+                    if (remainders[i] > remainders[best])
+                        best = i;
+                ++counts[best];
+                remainders[best] -= 1f;
+                ++total;
+            }
+        }
+
+        public static int[] SnapShares(float[] weights)
+        {
+            var percents = new int[weights.Length];
+            if (weights.Length == 0)
+                return percents;
+            var clean = new float[weights.Length];
+            float sum = 0f;
+            for (int i = 0; i < weights.Length; ++i)
+            {
+                clean[i] = float.IsFinite(weights[i]) ? Math.Max(weights[i], 0f) : 0f;
+                sum += clean[i];
+            }
+
+            int steps = 100 / ShareStep;
+            var remainders = new float[weights.Length];
+            int total = 0;
+            for (int i = 0; i < weights.Length; ++i)
+            {
+                float exact = sum > 0f && float.IsFinite(sum) ? clean[i] / sum * steps : (float)steps / weights.Length;
+                percents[i] = (int)exact;
+                remainders[i] = exact - percents[i];
+                total += percents[i];
+            }
+            while (total < steps)
+            {
+                int best = 0;
+                for (int i = 1; i < remainders.Length; ++i)
+                    if (remainders[i] > remainders[best])
+                        best = i;
+                ++percents[best];
+                remainders[best] -= 1f;
+                ++total;
+            }
+            for (int i = 0; i < percents.Length; ++i)
+            {
+                if (percents[i] > 0)
+                    continue;
+                int largest = 0;
+                for (int k = 1; k < percents.Length; ++k)
+                    if (percents[k] > percents[largest])
+                        largest = k;
+                if (percents[largest] <= 1)
+                    break;
+                --percents[largest];
+                ++percents[i];
+            }
+            for (int i = 0; i < percents.Length; ++i)
+                percents[i] *= ShareStep;
+            return percents;
+        }
 
         public static TroopDesign Parse(FileInfo file)
         {
@@ -83,6 +175,7 @@ namespace Ship_Game
         {
             TroopDesign design = new();
             int version = 0;
+            string weapons = null, armor = null, gear = null;
             while (p.ReadLine(out StringView line))
             {
                 if (line.StartsWith(ByteOrderMark))
@@ -94,9 +187,9 @@ namespace Ship_Game
                 if      (key == "Version")   version = line.ToInt();
                 else if (key == "Name")      design.Name = line.Text;
                 else if (key == "Troop")     design.Troop = line.Text;
-                else if (key == "Weapons")   design.Weapons = ParseUnits(line);
-                else if (key == "Armor")     design.Armor = ParsePieces(line);
-                else if (key == "Equipment") design.Equipment = ParsePieces(line);
+                else if (key == "Weapons")   weapons = line.Text;
+                else if (key == "Armor")     armor = line.Text;
+                else if (key == "Gear")      gear = line.Text;
                 else if (key == "Color")     design.Color = ParseColor(line);
                 else if (key == "Obsolete")  design.Obsolete = line.ToBool();
                 else if (key == "Default")   design.IsDefault = line.ToBool();
@@ -108,68 +201,80 @@ namespace Ship_Game
                 return null;
             }
 
-            if (version == 1)
-                design.Weapons = WithoutEmptyUnits(design.Weapons);
+            if (version < 3)
+            {
+                design.Weapons = SharesOfUnits(weapons);
+            }
+            else
+            {
+                design.Weapons = ParseShares(weapons);
+                design.Armor = ParseShares(armor);
+                design.Gear = ParseShares(gear);
+            }
 
             if (design.Name.IsEmpty())
                 design.Name = defaultName;
             return design;
         }
 
-        static string[][] ParseUnits(StringView value)
+        static LoadoutShare[] ParseShares(string text)
         {
-            Array<StringView> units = value.Split(';');
-            int count = WithoutTrailingEmpty(units);
-            var parsed = new string[count][];
-            for (int i = 0; i < count; ++i)
-                parsed[i] = ParseList(units[i], ',');
-            return parsed;
+            if (text.IsEmpty())
+                return Empty<LoadoutShare>.Array;
+            var pieces = new Array<LoadoutShare>();
+            string[] parts = text.Split(',');
+            bool anyShare = false;
+            for (int i = 0; i < parts.Length; ++i)
+            {
+                string part = parts[i].Trim();
+                if (part.Length == 0)
+                    continue;
+                int colon = part.LastIndexOf(':');
+                int percent = 0;
+                if (colon > 0 && int.TryParse(part.Substring(colon + 1).Trim(), out percent))
+                {
+                    part = part.Substring(0, colon).Trim();
+                    anyShare = true;
+                }
+                pieces.Add(new LoadoutShare(string.Intern(part), percent));
+            }
+            if (!anyShare && pieces.Count > 0)
+            {
+                int[] equal = SnapShares(new float[pieces.Count]);
+                for (int i = 0; i < pieces.Count; ++i)
+                    pieces[i] = new LoadoutShare(pieces[i].Item, equal[i]);
+            }
+            return pieces.ToArray();
         }
 
-        static string[][] WithoutEmptyUnits(string[][] units)
+        static LoadoutShare[] SharesOfUnits(string text)
         {
-            var kept = new Array<string[]>();
+            if (text.IsEmpty())
+                return Empty<LoadoutShare>.Array;
+            var names = new Array<string>();
+            var counts = new Array<float>();
+            string[] units = text.Split(';');
             for (int i = 0; i < units.Length; ++i)
-                if (units[i].Length > 0)
-                    kept.Add(units[i]);
-            return kept.ToArray();
-        }
-
-        static string[] ParsePieces(StringView value)
-        {
-            string[] pieces = ParseList(value, ';');
-            for (int i = 0; i < pieces.Length; ++i)
-                if (pieces[i] == NoPiece)
-                    pieces[i] = null;
-            return pieces;
-        }
-
-        static string[] ParseList(StringView value, char delimiter)
-        {
-            Array<StringView> parts = value.Split(delimiter);
-            int count = WithoutTrailingEmpty(parts);
-            var names = new string[count];
-            for (int i = 0; i < count; ++i)
             {
-                StringView part = parts[i];
-                part.Trim();
-                names[i] = part.Length > 0 ? string.Intern(part.Text) : null;
+                string first = units[i].Split(',')[0].Trim();
+                if (first.Length == 0)
+                    continue;
+                int index = names.IndexOf(first);
+                if (index < 0)
+                {
+                    names.Add(string.Intern(first));
+                    counts.Add(1f);
+                }
+                else
+                {
+                    counts[index] += 1f;
+                }
             }
-            return names;
-        }
-
-        static int WithoutTrailingEmpty(Array<StringView> parts)
-        {
-            int count = parts.Count;
-            while (count > 0)
-            {
-                StringView last = parts[count - 1];
-                last.Trim();
-                if (last.Length > 0)
-                    break;
-                --count;
-            }
-            return count;
+            int[] percents = SnapShares(counts.ToArray());
+            var shares = new LoadoutShare[names.Count];
+            for (int i = 0; i < shares.Length; ++i)
+                shares[i] = new LoadoutShare(names[i], percents[i]);
+            return shares;
         }
 
         static Color? ParseColor(StringView value)
@@ -187,14 +292,18 @@ namespace Ship_Game
             return new Color(channels[0], channels[1], channels[2]);
         }
 
-        static void AppendList(StringBuilder text, string[] names, char delimiter, string none = null)
+        static void AppendShares(StringBuilder text, string key, LoadoutShare[] pieces)
         {
-            for (int i = 0; i < names.Length; ++i)
+            if (pieces.Length == 0)
+                return;
+            text.Append(key).Append('=');
+            for (int i = 0; i < pieces.Length; ++i)
             {
                 if (i > 0)
-                    text.Append(delimiter);
-                text.Append(names[i] ?? none);
+                    text.Append(", ");
+                text.Append(pieces[i].Item).Append(':').Append(pieces[i].Percent);
             }
+            text.Append('\n');
         }
 
         public string ToText()
@@ -203,26 +312,9 @@ namespace Ship_Game
             text.Append("Version=").Append(Version).Append('\n');
             text.Append("Name=").Append(Name).Append('\n');
             text.Append("Troop=").Append(Troop).Append('\n');
-            text.Append("Weapons=");
-            for (int i = 0; i < Weapons.Length; ++i)
-            {
-                if (i > 0)
-                    text.Append(';');
-                AppendList(text, Weapons[i], ',');
-            }
-            text.Append('\n');
-            if (Armor.Length > 0)
-            {
-                text.Append("Armor=");
-                AppendList(text, Armor, ';', NoPiece);
-                text.Append('\n');
-            }
-            if (Equipment.Length > 0)
-            {
-                text.Append("Equipment=");
-                AppendList(text, Equipment, ';', NoPiece);
-                text.Append('\n');
-            }
+            AppendShares(text, "Weapons", Weapons);
+            AppendShares(text, "Armor", Armor);
+            AppendShares(text, "Gear", Gear);
             if (Color is Color color)
                 text.Append("Color=").Append(color.R).Append(',').Append(color.G).Append(',').Append(color.B).Append('\n');
             if (Obsolete)
@@ -249,27 +341,17 @@ namespace Ship_Game
             {
                 return false;
             }
-            return back != null && back.Name == Name && back.Troop == Troop && SameUnits(back.Weapons, Weapons)
-                && SameList(back.Armor, Armor) && SameList(back.Equipment, Equipment)
+            return back != null && back.Name == Name && back.Troop == Troop && SameShares(back.Weapons, Weapons)
+                && SameShares(back.Armor, Armor) && SameShares(back.Gear, Gear)
                 && back.Color == Color && back.Obsolete == Obsolete && back.IsDefault == IsDefault;
         }
 
-        static bool SameUnits(string[][] a, string[][] b)
+        static bool SameShares(LoadoutShare[] a, LoadoutShare[] b)
         {
             if (a.Length != b.Length)
                 return false;
             for (int i = 0; i < a.Length; ++i)
-                if (!SameList(a[i], b[i]))
-                    return false;
-            return true;
-        }
-
-        static bool SameList(string[] a, string[] b)
-        {
-            if (a.Length != b.Length)
-                return false;
-            for (int i = 0; i < a.Length; ++i)
-                if (a[i] != b[i])
+                if (a[i].Item != b[i].Item || a[i].Percent != b[i].Percent)
                     return false;
             return true;
         }

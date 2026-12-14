@@ -6520,21 +6520,9 @@ namespace Ship_Game
         TroopSquadOneMount = 7355,
         /// <summary>{0}: {1} units, {2} weapon mounts each</summary>
         TroopSquadMounts = 7356,
-        /// <summary>Unit {0}</summary>
-        TroopUnitNumber = 7357,
-        /// <summary>Weapon mount {0}</summary>
-        TroopWeaponMountSlot = 7358,
         /// <summary>Empty</summary>
         TroopSlotEmpty = 7359,
-        /// <summary>Copy to all units</summary>
-        CopyToAllUnits = 7360,
-        /// <summary>Gives every unit of the squad this unit's loadout.</summary>
-        CopyToAllUnitsTip = 7361,
-        /// <summary>Clear unit</summary>
-        ClearTroopUnit = 7362,
-        /// <summary>Gives this unit its body's standard loadout again.</summary>
-        ClearTroopUnitTip = 7363,
-        /// <summary>Click a unit to pick it and a slot to pick its mount, then click an item in the list to put it there. Right-click a weapon mount after the first to empty it.</summary>
+        /// <summary>Drag an item from the list into a slot, or double-click it to add it. Right-click a slot to empty it, and drag the handle under a column to divide the squad between its items.</summary>
         ArmoryHint = 7364,
         /// <summary>Squad Stats</summary>
         TroopSquad = 7365,

@@ -74,7 +74,7 @@ public class VanillaGroundContentTests : StarDriveTest
         {
             TroopDesign design = ResourceManager.PremadeTroopDesign(troopType);
             Assert.IsNotNull(design, $"{troopType}: its premade design");
-            foreach (string weapon in design.Weapons.SelectMany(unit => unit))
+            foreach (string weapon in design.Weapons.Select(p => p.Item))
             {
                 Assert.IsTrue(ResourceManager.GetGroundWeapon(weapon, out IWeaponTemplate w), $"{troopType}: {weapon} exists");
                 Assert.IsTrue(w.Tag_Ground && w.HitChance > 0f, $"{troopType}: {weapon} can hit");

@@ -6,15 +6,21 @@ using Color = Microsoft.Xna.Framework.Color;
 
 namespace Ship_Game
 {
+    public enum LoadoutKind
+    {
+        Weapons,
+        Armor,
+        Gear,
+    }
+
     public sealed class TroopDesignEditor
     {
         public readonly Empire Player;
         public TroopDesign Design { get; private set; }
         public Troop Body { get; private set; }
         public Troop Squad { get; private set; }
-        public int SelectedUnit { get; private set; }
-        public int SelectedMount { get; private set; }
         public bool Changed { get; private set; }
+        public bool CanBuild { get; private set; }
 
         public TroopDesignEditor(Empire player)
         {
@@ -23,11 +29,29 @@ namespace Ship_Game
 
         public int Units => Body?.SquadSize ?? 0;
         public int Mounts => Body?.MountsPerUnit ?? 0;
-        public string[] WeaponsOfSelectedUnit => Design?.Weapons[SelectedUnit] ?? Empty<string>.Array;
-        public bool CanBuild { get; private set; }
-        string[] UnitLabels = Empty<string>.Array;
 
-        public string UnitLabel(int unit) => unit < UnitLabels.Length ? UnitLabels[unit] : "";
+        public LoadoutShare[] Pieces(LoadoutKind kind)
+        {
+            if (Design == null)
+                return Empty<LoadoutShare>.Array;
+            return kind switch
+            {
+                LoadoutKind.Armor => Design.Armor,
+                LoadoutKind.Gear => Design.Gear,
+                _ => Design.Weapons,
+            };
+        }
+
+        void SetPieces(LoadoutKind kind, LoadoutShare[] pieces)
+        {
+            switch (kind)
+            {
+                case LoadoutKind.Armor: Design.Armor = pieces; break;
+                case LoadoutKind.Gear: Design.Gear = pieces; break;
+                default: Design.Weapons = pieces; break;
+            }
+            OnChanged();
+        }
 
         public Array<Troop> Bodies()
         {
@@ -43,7 +67,8 @@ namespace Ship_Game
         }
 
         static bool IsCreature(TroopDesign premade)
-            => ResourceManager.GetGroundWeapon(premade.WeaponOfUnit(0), out IWeaponTemplate w) && w.GroundMount == GroundMount.Creature;
+            => premade.Weapons.Length > 0 && ResourceManager.GetGroundWeapon(premade.Weapons[0].Item, out IWeaponTemplate w)
+                                          && w.GroundMount == GroundMount.Creature;
 
         public bool Edit(TroopDesign source)
         {
@@ -61,9 +86,6 @@ namespace Ship_Game
             }
             Body = body;
             Design = design;
-            ExpandUnits();
-            SelectedUnit = 0;
-            SelectedMount = 0;
             Changed = false;
             Rebuild();
             return true;
@@ -72,19 +94,6 @@ namespace Ship_Game
         public bool NewDesign(Troop body)
         {
             return body != null && Edit(ResourceManager.PremadeTroopDesign(body.Name));
-        }
-
-        void ExpandUnits()
-        {
-            var units = new string[Units][];
-            for (int i = 0; i < units.Length; ++i)
-            {
-                string[] weapons = Design.WeaponsOfUnit(i);
-                int mounts = Math.Min(weapons.Length, Mounts);
-                units[i] = new string[mounts];
-                Array.Copy(weapons, units[i], mounts);
-            }
-            Design.Weapons = units;
         }
 
         public string FreeName(string baseName)
@@ -106,23 +115,7 @@ namespace Ship_Game
             Changed = true;
         }
 
-        public void SelectUnit(int unit)
-        {
-            if (unit < 0 || unit >= Units)
-                return;
-            SelectedUnit = unit;
-            SelectedMount = Math.Min(SelectedMount, WeaponsOfSelectedUnit.Length);
-            SelectedMount = Math.Min(SelectedMount, Mounts - 1);
-        }
-
-        public void SelectMount(int mount)
-        {
-            if (mount < 0 || mount >= Mounts)
-                return;
-            SelectedMount = Math.Min(mount, WeaponsOfSelectedUnit.Length);
-        }
-
-        public Array<IWeaponTemplate> WeaponsFor(int mount)
+        public Array<IWeaponTemplate> WeaponsFor()
         {
             var weapons = new Array<IWeaponTemplate>();
             if (Body == null)
@@ -130,7 +123,7 @@ namespace Ship_Game
             foreach (IWeaponTemplate w in ResourceManager.GroundWeapons)
             {
                 if (w.DamageAmount > 0f && w.HitChance > 0f && w.GroundMount != GroundMount.Creature
-                    && ResourceManager.GroundWeaponFits(Body, mount, w)
+                    && ResourceManager.GroundWeaponFits(Body, w)
                     && Player.IsGroundWeaponAvailableForDesigns(w.UID))
                 {
                     weapons.Add(w);
@@ -140,65 +133,89 @@ namespace Ship_Game
             return weapons;
         }
 
-        public bool Put(IWeaponTemplate weapon)
+        bool Fits(LoadoutKind kind, string item)
         {
-            if (Design == null || weapon == null || !ResourceManager.GroundWeaponFits(Body, SelectedMount, weapon))
+            if (kind != LoadoutKind.Weapons)
+                return false;
+            return ResourceManager.GetGroundWeapon(item, out IWeaponTemplate w) && w.GroundMount != GroundMount.Creature
+                && ResourceManager.GroundWeaponFits(Body, w);
+        }
+
+        public bool Put(LoadoutKind kind, int slot, string item)
+        {
+            if (Design == null || item == null || !Fits(kind, item))
+                return false;
+            LoadoutShare[] pieces = Pieces(kind);
+            for (int i = 0; i < pieces.Length; ++i)
+                if (pieces[i].Item == item)
+                    return false;
+
+            if (slot >= 0 && slot < pieces.Length)
+            {
+                var replaced = (LoadoutShare[])pieces.Clone();
+                replaced[slot] = new LoadoutShare(item, pieces[slot].Percent);
+                SetPieces(kind, replaced);
+                return true;
+            }
+            if (pieces.Length >= TroopDesign.MaxPieces)
                 return false;
 
-            string[] weapons = WeaponsOfSelectedUnit;
-            if (SelectedMount < weapons.Length)
-            {
-                weapons[SelectedMount] = weapon.UID;
-            }
-            else
-            {
-                var more = new string[weapons.Length + 1];
-                Array.Copy(weapons, more, weapons.Length);
-                more[weapons.Length] = weapon.UID;
-                Design.Weapons[SelectedUnit] = more;
-            }
-            OnChanged();
+            var added = new LoadoutShare[pieces.Length + 1];
+            int[] equal = TroopDesign.SnapShares(new float[added.Length]);
+            for (int i = 0; i < pieces.Length; ++i)
+                added[i] = new LoadoutShare(pieces[i].Item, equal[i]);
+            added[pieces.Length] = new LoadoutShare(item, equal[pieces.Length]);
+            SetPieces(kind, added);
             return true;
         }
 
-        public bool ClearMount(int mount)
+        public bool Add(LoadoutKind kind, string item) => Put(kind, -1, item);
+
+        public bool Remove(LoadoutKind kind, int slot)
         {
-            string[] weapons = WeaponsOfSelectedUnit;
-            if (mount <= 0 || mount >= weapons.Length)
+            LoadoutShare[] pieces = Pieces(kind);
+            if (Design == null || slot < 0 || slot >= pieces.Length || kind == LoadoutKind.Weapons && pieces.Length == 1)
                 return false;
 
-            var fewer = new string[weapons.Length - 1];
-            Array.Copy(weapons, fewer, mount);
-            Array.Copy(weapons, mount + 1, fewer, mount, weapons.Length - mount - 1);
-            Design.Weapons[SelectedUnit] = fewer;
-            SelectedMount = Math.Min(SelectedMount, fewer.Length);
-            OnChanged();
+            var weights = new float[pieces.Length - 1];
+            var left = new LoadoutShare[pieces.Length - 1];
+            for (int i = 0, k = 0; i < pieces.Length; ++i)
+            {
+                if (i == slot)
+                    continue;
+                left[k] = pieces[i];
+                weights[k++] = pieces[i].Percent;
+            }
+            int[] percents = TroopDesign.SnapShares(weights);
+            for (int i = 0; i < left.Length; ++i)
+                left[i] = new LoadoutShare(left[i].Item, percents[i]);
+            SetPieces(kind, left);
             return true;
         }
 
-        public void ClearUnit()
+        public bool SetShares(LoadoutKind kind, int[] percents)
         {
-            if (Design == null)
-                return;
-            TroopDesign premade = ResourceManager.PremadeTroopDesign(Body.Name);
-            string[] standard = premade?.WeaponsOfUnit(SelectedUnit) ?? Empty<string>.Array;
-            int mounts = Math.Min(standard.Length, Mounts);
-            var weapons = new string[mounts];
-            Array.Copy(standard, weapons, mounts);
-            Design.Weapons[SelectedUnit] = weapons;
-            SelectedMount = 0;
-            OnChanged();
-        }
-
-        public void CopyToAllUnits()
-        {
-            if (Design == null)
-                return;
-            string[] weapons = WeaponsOfSelectedUnit;
-            for (int i = 0; i < Units; ++i)
-                if (i != SelectedUnit)
-                    Design.Weapons[i] = (string[])weapons.Clone();
-            OnChanged();
+            LoadoutShare[] pieces = Pieces(kind);
+            if (Design == null || percents.Length != pieces.Length)
+                return false;
+            int total = 0;
+            bool same = true;
+            for (int i = 0; i < percents.Length; ++i)
+            {
+                if (percents[i] <= 0 || percents[i] % TroopDesign.ShareStep != 0)
+                    return false;
+                total += percents[i];
+                same &= percents[i] == pieces[i].Percent;
+            }
+            if (total != 100)
+                return false;
+            if (same)
+                return true;
+            var shared = new LoadoutShare[pieces.Length];
+            for (int i = 0; i < pieces.Length; ++i)
+                shared[i] = new LoadoutShare(pieces[i].Item, percents[i]);
+            SetPieces(kind, shared);
+            return true;
         }
 
         public void SetColor(Color? color)
@@ -228,16 +245,6 @@ namespace Ship_Game
             ResourceManager.TryCreateTroop(Design, Player, out Troop squad);
             Squad = squad;
             CanBuild = Player.CanBuildTroopDesign(Design);
-            UnitLabels = new string[Units];
-            var names = new Array<string>();
-            for (int i = 0; i < UnitLabels.Length; ++i)
-            {
-                names.Clear();
-                string[] weapons = Design.Weapons[i];
-                for (int m = 0; m < weapons.Length; ++m)
-                    names.Add(ResourceManager.GetGroundWeapon(weapons[m], out IWeaponTemplate w) ? WeaponTemplate.GroundDisplayName(w) : weapons[m]);
-                UnitLabels[i] = string.Join(" + ", names);
-            }
         }
 
         public bool IsValid => Design != null && ResourceManager.IsValidTroopDesign(Design, Design.Name);
@@ -245,7 +252,7 @@ namespace Ship_Game
         public float BodyCost => Body == null ? 0f : ResourceManager.TroopBodyCost(Body.Name) * CostModifier;
         public float Cost => Squad?.ActualCost(Player) ?? 0f;
         public float LoadoutCost => Math.Max(Cost - BodyCost, 0f);
-        public float ActualItemCost(IWeaponTemplate weapon) => weapon.GroundCost * CostModifier;
+        public float ActualItemCost(IWeaponTemplate weapon) => weapon.GroundCost * Mounts * CostModifier;
         float CostModifier => (1 + Player.DifficultyModifiers.TroopCostMod) * Player.Universe.ProductionPace;
 
         public bool Save()

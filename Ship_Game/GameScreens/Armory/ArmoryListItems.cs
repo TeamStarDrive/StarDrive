@@ -65,9 +65,7 @@ namespace Ship_Game.GameScreens.Armory
                 return;
             }
 
-            string[] weapons = Screen.Editor.WeaponsOfSelectedUnit;
-            int mount = Screen.Editor.SelectedMount;
-            bool carried = mount < weapons.Length && weapons[mount] == Weapon.UID;
+            bool carried = Screen.Editor.Design?.Carries(Weapon.UID) == true;
             if (carried)
                 batch.FillRectangle(RectF, new Color(60, 90, 140).Alpha(0.35f));
 

@@ -1024,13 +1024,9 @@ namespace Ship_Game
             if (design == null)
                 return 0f;
             float cost = 0f;
-            for (int unit = 0; unit < body.SquadSize; ++unit)
-            {
-                string[] weapons = design.WeaponsOfUnit(unit);
-                int mounts = Math.Min(weapons.Length, body.MountsPerUnit);
-                for (int mount = 0; mount < mounts; ++mount)
-                    cost += GearCost(weapons[mount]);
-            }
+            int[] units = TroopDesign.UnitsPerPiece(design.Weapons, body.SquadSize);
+            for (int i = 0; i < units.Length; ++i)
+                cost += units[i] * body.MountsPerUnit * GearCost(design.Weapons[i].Item);
             return cost;
         }
 
@@ -1080,44 +1076,34 @@ namespace Ship_Game
                 Log.Warning($"Troop design '{design.Name}' at {source} names no weapons");
                 return false;
             }
+            if (!ValidShares(design, design.Weapons, "weapon", source) || !ValidShares(design, design.Armor, "armor", source)
+                || !ValidShares(design, design.Gear, "gear", source))
+                return false;
             Troop body = TroopsDict[design.Troop];
-            int mounts = body.MountsPerUnit;
             bool anyDamage = false;
-            for (int unit = 0; unit < design.Weapons.Length; ++unit)
+            for (int i = 0; i < design.Weapons.Length; ++i)
             {
-                string[] weapons = design.Weapons[unit];
-                if (weapons.Length == 0)
+                string uid = design.Weapons[i].Item;
+                if (!GroundWeaponsDict.TryGetValue(uid, out IWeaponTemplate w))
                 {
-                    Log.Warning($"Troop design '{design.Name}' at {source}: unit {unit + 1} carries no weapon");
+                    Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does not exist");
                     return false;
                 }
-                if (weapons.Length > mounts)
+                if (!GroundWeaponFits(body, w))
                 {
-                    Log.Warning($"Troop design '{design.Name}' at {source}: unit {unit + 1} carries {weapons.Length} weapons, but a {design.Troop} has {mounts} weapon mounts");
+                    Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{uid}' ({w.GroundMount})");
                     return false;
                 }
-                for (int mount = 0; mount < weapons.Length; ++mount)
-                {
-                    if (weapons[mount] == null)
-                    {
-                        Log.Warning($"Troop design '{design.Name}' at {source}: unit {unit + 1} has an empty weapon mount before a full one");
-                        return false;
-                    }
-                    if (!GroundWeaponsDict.TryGetValue(weapons[mount], out IWeaponTemplate w))
-                    {
-                        Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{weapons[mount]}' does not exist");
-                        return false;
-                    }
-                    if (!GroundWeaponFits(body, mount, w))
-                    {
-                        Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{weapons[mount]}' ({w.GroundMount}) on weapon mount {mount + 1}");
-                        return false;
-                    }
-                    if (w.HitChance <= 0f || w.DamageAmount <= 0f)
-                        Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{weapons[mount]}' does no damage, so its units rate 0 and the AI never lands them");
-                    else
-                        anyDamage = true;
-                }
+                if (w.HitChance <= 0f || w.DamageAmount <= 0f)
+                    Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does no damage, so its units rate 0 and the AI never lands them");
+                else
+                    anyDamage = true;
+            }
+            if (design.Armor.Length > 0 || design.Gear.Length > 0)
+            {
+                string piece = design.Armor.Length > 0 ? design.Armor[0].Item : design.Gear[0].Item;
+                Log.Warning($"Troop design '{design.Name}' at {source}: armor or gear piece '{piece}' does not exist");
+                return false;
             }
             if (!anyDamage)
             {
@@ -1127,13 +1113,45 @@ namespace Ship_Game
             return true;
         }
 
-        public static bool GroundWeaponFits(Troop body, int mount, IWeaponTemplate weapon)
+        static bool ValidShares(TroopDesign design, LoadoutShare[] pieces, string kind, string source)
+        {
+            if (pieces.Length > TroopDesign.MaxPieces)
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source} names {pieces.Length} {kind} pieces, {TroopDesign.MaxPieces} at most");
+                return false;
+            }
+            int total = 0;
+            for (int i = 0; i < pieces.Length; ++i)
+            {
+                LoadoutShare piece = pieces[i];
+                if (piece.Item.IsEmpty() || piece.Percent <= 0 || piece.Percent % TroopDesign.ShareStep != 0)
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source}: {kind} piece '{piece}' needs a name and a share in steps of {TroopDesign.ShareStep}%");
+                    return false;
+                }
+                for (int k = 0; k < i; ++k)
+                {
+                    if (pieces[k].Item == piece.Item)
+                    {
+                        Log.Warning($"Troop design '{design.Name}' at {source} names {kind} piece '{piece.Item}' twice");
+                        return false;
+                    }
+                }
+                total += piece.Percent;
+            }
+            if (pieces.Length > 0 && total != 100)
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source}: its {kind} shares add up to {total}%, not 100%");
+                return false;
+            }
+            return true;
+        }
+
+        public static bool GroundWeaponFits(Troop body, IWeaponTemplate weapon)
         {
             if (weapon.GroundMount is GroundMount.Both or GroundMount.Creature)
                 return true;
-            if (!body.IsVehicle)
-                return weapon.GroundMount == GroundMount.Infantry;
-            return mount > 0 || weapon.GroundMount == GroundMount.Vehicle;
+            return weapon.GroundMount == (body.IsVehicle ? GroundMount.Vehicle : GroundMount.Infantry);
         }
 
         internal static void AddTroopDesignForTesting(TroopDesign design) => SetTroopDesign(design);

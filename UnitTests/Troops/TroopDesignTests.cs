@@ -46,27 +46,28 @@ public class TroopDesignTests : StarDriveTest
     static string[] UnitWeapons(Troop troop) => troop.Units.Select(u => u.Weapon).ToArray();
 
     [TestMethod]
-    public void AWeaponListFillsTheUnitsInOrderWithTheLastRepeating()
+    public void AVersion1WeaponListBecomesSharesOfTheSquadFilledInOrder()
     {
         TroopDesign design = TroopDesign.Parse("test", "Version=1\nName=Marines\nTroop=Space Marine\nWeapons = Rifle ; Launcher\n");
         Assert.IsNotNull(design, "the design parses");
         Assert.AreEqual("Marines", design.Name);
         Assert.AreEqual("Space Marine", design.Troop);
-        CollectionAssert.AreEqual(new[] { "Rifle", "Launcher" }, design.Weapons.Select(unit => unit[0]).ToArray(), "spaces around the names are trimmed");
-        CollectionAssert.AreEqual(new[] { "Rifle", "Launcher", "Launcher", "Launcher" },
-                                  Enumerable.Range(0, 4).Select(design.WeaponOfUnit).ToArray(), "the last weapon repeats");
+        CollectionAssert.AreEqual(new[] { "Rifle:50", "Launcher:50" }, design.Weapons.Select(p => p.ToString()).ToArray(),
+                                  "each listed unit's weapon gets its share, names trimmed");
+        CollectionAssert.AreEqual(new[] { "Rifle", "Rifle", "Launcher", "Launcher" },
+                                  Enumerable.Range(0, 4).Select(u => design.WeaponOfUnit(u, 4)).ToArray(), "units are filled share by share");
 
         TroopDesign one = TroopDesign.Parse("one", "Version=1\nName=One\nTroop=Space Marine\nWeapons=Rifle\n");
         CollectionAssert.AreEqual(new[] { "Rifle", "Rifle", "Rifle" },
-                                  Enumerable.Range(0, 3).Select(one.WeaponOfUnit).ToArray(), "one weapon arms every unit");
+                                  Enumerable.Range(0, 3).Select(u => one.WeaponOfUnit(u, 3)).ToArray(), "one weapon arms every unit");
     }
 
     [TestMethod]
     public void ADesignWithoutTheRightVersionIsRejectedAndOneWithoutANameTakesItsFileName()
     {
         Assert.IsNull(TroopDesign.Parse("noversion", "Name=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "no version");
-        Assert.IsNull(TroopDesign.Parse("future", "Version=3\nName=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "a newer version");
-        Assert.IsNotNull(TroopDesign.Parse("now", "Version=2\nName=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "this version");
+        Assert.IsNull(TroopDesign.Parse("future", "Version=4\nName=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "a newer version");
+        Assert.IsNotNull(TroopDesign.Parse("now", "Version=3\nName=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "this version");
         Assert.AreEqual("Unnamed", TroopDesign.Parse("Unnamed", "Version=1\nTroop=Space Marine\nWeapons=Rifle\n").Name);
     }
 
@@ -80,7 +81,7 @@ public class TroopDesignTests : StarDriveTest
             TroopDesign design = TroopDesign.Parse(new FileInfo(path));
             Assert.IsNotNull(design, "the version on the first line is read past the byte order mark");
             Assert.AreEqual("TEST_Bom Marines", design.Name, "the file name is its name");
-            CollectionAssert.AreEqual(new[] { "Rifle" }, design.Weapons.Select(unit => unit[0]).ToArray());
+            CollectionAssert.AreEqual(new[] { "Rifle" }, design.Weapons.Select(p => p.Item).ToArray());
         }
         finally
         {
@@ -135,9 +136,24 @@ public class TroopDesignTests : StarDriveTest
 
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
 
-        CollectionAssert.AreEqual(new[] { Rifle, Launcher, Launcher, Launcher, Launcher, Launcher, Launcher, Launcher, Launcher, Launcher },
-                                UnitWeapons(marine));
+        CollectionAssert.AreEqual(new[] { Rifle, Rifle, Rifle, Rifle, Rifle, Launcher, Launcher, Launcher, Launcher, Launcher },
+                                UnitWeapons(marine), "the listed units become even shares of the squad");
         Assert.AreEqual(Launcher, marine.UnitWeapon(marine.Units[9]).UID, "a unit's weapon resolves to its template");
+    }
+
+    [TestMethod]
+    public void ATroopTypeRatesItsSquadByThePremadeDesignsShares()
+    {
+        AddWeapon(Rifle);
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate { UID = Launcher, Name = Launcher, DamageAmount = 6f, HitChance = 50f, FireDelay = 5f });
+        ResourceManager.AddTroopDesignForTesting(
+            TroopDesign.Parse("Space Marine", $"Version=3\nName=Space Marine\nTroop=Space Marine\nWeapons={Rifle}:50, {Launcher}:50\n"));
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop template), "setup: the Space Marine loaded");
+        Assert.IsNull(template.Units, "setup: the troop type has no units of its own");
+
+        Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
+        Assert.AreEqual(marine.GroundDamagePerSecond(null), template.GroundDamagePerSecond(null), 0.0001f,
+                        "the troop type rates its squad as a built one, half rifles and half launchers");
     }
 
     [TestMethod]

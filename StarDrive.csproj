@@ -599,6 +599,7 @@
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryLoadScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmorySaveScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryScreen.cs" />
+    <Compile Include="Ship_Game\GameScreens\Armory\ArmoryShareControl.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmorySquadView.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ShipDesignLoadScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ModuleSelection.cs" />
