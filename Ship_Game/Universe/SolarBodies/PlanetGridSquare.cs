@@ -37,7 +37,7 @@ namespace Ship_Game
         public bool TroopsAreOnTile      => TroopsHere.NotEmpty;
         public bool NoBuildingOnTile     => Building == null;
         public bool BuildingOnTile       => Building != null;
-        public bool CombatBuildingOnTile => BuildingOnTile && Building.IsAttackable;
+        public bool CombatBuildingOnTile => Building is Building building && building.IsAttackable;
         public bool NothingOnTile        => NoTroopsOnTile && NoBuildingOnTile;
         public bool BuildingDestroyed    => BuildingOnTile && Building.IsDestroyed;
         public bool EventOnTile          => BuildingOnTile && (Building.EventHere || IsCrashSiteActive);
