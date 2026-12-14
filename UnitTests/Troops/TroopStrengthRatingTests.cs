@@ -13,9 +13,10 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// A soldier has 10 HP for each point of its troop's XML Strength, 20 for a Space Marine, and ground weapons fire ten
-/// times as often as they did. A troop's Strength is a combat rating from its living units' HP and their weapons' damage
-/// per second, armor weighed against a rifle shot: a fresh level-0 Space Marines squad with the Terran Rifle is 10. It
+/// A squad has 10 HP for each point of its troop's XML Strength, split across its units, 10 for each of a Space
+/// Marines squad's ten, and ground weapons fire ten times as often as they did. A troop's Strength is a combat rating
+/// from its living units' HP and their weapons' damage per second, armor weighed against a rifle shot: a fresh level-0
+/// Space Marines squad with the Terran Rifle is 10 times the square root of 2, about 14. It
 /// rises with better weapons and levels and falls with wounds and deaths; a squad without weapons rates 0 but lives
 /// while it has HP. A landing injury comes as 10 HP a point. A weapon's GroundTarget makes it fire at the building
 /// while it stands, or at units while any are on the tile; without one it picks at random. A rating is always finite:
@@ -59,6 +60,8 @@ public class TroopStrengthRatingTests : StarDriveTest
         }
     }
 
+    static readonly float FreshMarines = 10f * (float)Math.Sqrt(2);
+
     Troop Marines(Empire owner) => ResourceManager.CreateTroop("Space Marine", owner);
 
     Troop Place(Empire owner, PlanetGridSquare tile)
@@ -88,16 +91,18 @@ public class TroopStrengthRatingTests : StarDriveTest
     bool Tick(PlanetGridSquare tile) => TileFight.Update(tile, Homeworld, 0.02f);
 
     [TestMethod]
-    public void ASpaceMarineHas20HPAndAFreshSquadWithTheTerranRifleIsStrength10()
+    public void ASpaceMarineHas10HPAndAFreshSquadOfTenWithTheTerranRifleIsStrength14()
     {
         Troop marines = Marines(Player);
 
-        Assert.IsTrue(marines.Units.All(u => u.HP.AlmostEqual(20f)), "each Space Marine has 20 HP");
-        AssertEqual(0.001f, 100f, marines.HP, "five of them");
+        AssertEqual(10, marines.Units.Count, "a Space Marines squad has ten units");
+        Assert.IsTrue(marines.Units.All(u => u.HP.AlmostEqual(10f)), "each Space Marine has 10 HP");
+        AssertEqual(0.001f, 100f, marines.HP, "ten of them");
         AssertEqual(0.001f, 1f, ResourceManager.GetGroundWeaponOrNull("Terran Rifle").FireDelay, "the rifle fires every second");
-        AssertEqual(0.001f, 10f, marines.Strength, "a fresh level-0 Space Marines squad with the Terran Rifle is 10");
-        AssertEqual(0.001f, 10f, marines.ActualStrengthMax, "and that is its max");
-        AssertEqual(0.001f, 10f, ResourceManager.GetTroopTemplate("Space Marine").Strength, "its template rates the same");
+        AssertEqual(0.001f, FreshMarines, marines.Strength,
+                    "twice the damage of the 10-rated reference squad with the same HP: 10 x sqrt(2)");
+        AssertEqual(0.001f, FreshMarines, marines.ActualStrengthMax, "and that is its max");
+        AssertEqual(0.001f, FreshMarines, ResourceManager.GetTroopTemplate("Space Marine").Strength, "its template rates the same");
     }
 
     [TestMethod]
@@ -111,12 +116,12 @@ public class TroopStrengthRatingTests : StarDriveTest
 
         Troop veteran = Marines(Player);
         veteran.Level = 5;
-        AssertEqual(0.001f, 12.5f, veteran.ActualStrengthMax, "level 5 adds 25% to HP and damage, so 25% to the rating");
+        AssertEqual(0.001f, 1.25f * FreshMarines, veteran.ActualStrengthMax, "level 5 adds 25% to HP and damage, so 25% to the rating");
 
         int before = Player.GetTypicalTroopStrength();
         Player.data.WeaponTags[WeaponTag.Kinetic].Damage += 1f;
         Assert.IsTrue(Player.GetTypicalTroopStrength() > before, "a damage technology raises the empire's typical troop");
-        Assert.IsTrue(terran.Strength > 10.1f, "and its squads' strength");
+        Assert.IsTrue(terran.Strength > FreshMarines + 0.1f, "and its squads' strength");
     }
 
     [TestMethod]
@@ -124,19 +129,19 @@ public class TroopStrengthRatingTests : StarDriveTest
     {
         Troop marines = Marines(Player);
 
-        marines.DamageUnits(10f);
-        AssertEqual(0.001f, 10f * (float)Math.Sqrt(0.9), marines.Strength, "a wound of 10 of 100 HP, every unit still firing");
+        marines.DamageUnits(5f);
+        AssertEqual(0.001f, FreshMarines * (float)Math.Sqrt(0.95), marines.Strength, "a wound of 5 of 100 HP, every unit still firing");
 
-        marines.HealTroop(0.5f);
-        AssertEqual(0.001f, 95f, marines.HP, "half a strength point of healing is 5 HP on the wounded unit");
+        marines.HealTroop(0.25f);
+        AssertEqual(0.001f, 97.5f, marines.HP, "a quarter of a strength point of healing is 2.5 HP on the wounded unit");
 
-        marines.DamageUnits(35f);
-        AssertEqual(3, marines.LivingUnits, "setup: two units died");
-        AssertEqual(0.001f, 6f, marines.Strength, "three units with 60 HP fire three fifths as much: 10 x sqrt(0.6 x 0.6)");
+        marines.DamageUnits(37.5f);
+        AssertEqual(6, marines.LivingUnits, "setup: four units died");
+        AssertEqual(0.001f, FreshMarines * 0.6f, marines.Strength, "six units with 60 HP fire three fifths as much: sqrt(0.6 x 0.6)");
 
         marines.HealTroop(1f);
-        AssertEqual(4, marines.LivingUnits, "a strength point of healing, 10 HP, brings a unit back");
-        Assert.IsTrue(marines.Strength > 6f, "and raises the strength");
+        AssertEqual(7, marines.LivingUnits, "a strength point of healing, 10 HP, brings a unit back");
+        Assert.IsTrue(marines.Strength > FreshMarines * 0.6f, "and raises the strength");
     }
 
     [TestMethod]
@@ -274,7 +279,7 @@ public class TroopStrengthRatingTests : StarDriveTest
         }
 
         Assert.IsTrue(atBuilding > 0 && atUnits > atBuilding,
-                      $"both are picked, units more often since there are five of them: building {atBuilding}, units {atUnits}");
+                      $"both are picked, units more often since there are ten of them: building {atBuilding}, units {atUnits}");
     }
 
     static void AddBrokenGun(float damage)
@@ -322,10 +327,10 @@ public class TroopStrengthRatingTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AGroundWeaponThatTakesOver5SecondsToCrossATileIsFlagged()
+    public void AGroundWeaponThatTakesOver10SecondsToCrossATileIsFlagged()
     {
-        Assert.IsTrue(ResourceManager.TakesTooLongToCrossATile(new WeaponTemplate { ProjectileSpeed = 19f }), "100 / 19 is over 5 s");
-        Assert.IsFalse(ResourceManager.TakesTooLongToCrossATile(new WeaponTemplate { ProjectileSpeed = 20f }), "5 s is fine");
+        Assert.IsTrue(ResourceManager.TakesTooLongToCrossATile(new WeaponTemplate { ProjectileSpeed = 19f }), "200 / 19 is over 10 s");
+        Assert.IsFalse(ResourceManager.TakesTooLongToCrossATile(new WeaponTemplate { ProjectileSpeed = 20f }), "10 s is fine");
         Assert.IsFalse(ResourceManager.TakesTooLongToCrossATile(new WeaponTemplate { ProjectileSpeed = 0f }), "no speed lands at once");
         Assert.IsFalse(ResourceManager.TakesTooLongToCrossATile(ResourceManager.GetGroundWeaponOrNull("Rocket Launcher")),
                        "the slowest vanilla weapon is fine");

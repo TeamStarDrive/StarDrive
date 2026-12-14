@@ -13,6 +13,7 @@
   <Range>50</Range>
 
   <FireCueName>sd_weapon_laser_burst_01</FireCueName>
+  <DieCue>sd_weapon_impact_explode_01</DieCue>
   <MuzzleFlash>EcannonMuzzle</MuzzleFlash>
   <Light>Red</Light>
   <Scale>1.2</Scale>

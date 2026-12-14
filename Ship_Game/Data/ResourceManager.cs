@@ -2304,11 +2304,22 @@ namespace Ship_Game
             w.CritChance = ValidGroundStat(w, "CritChance", w.CritChance, 0f, 100f, 0f);
             w.BaseRange = ValidGroundStat(w, "Range", w.BaseRange, 0f, float.MaxValue, 0f);
             w.ProjectileSpeed = ValidGroundStat(w, "ProjectileSpeed", w.ProjectileSpeed, 0f, float.MaxValue, 0f);
+            w.SalvoDuration = ValidGroundStat(w, "SalvoTimer", w.SalvoDuration, 0f, float.MaxValue, 0f);
+            w.SalvoCount = ValidGroundCount(w, "SalvoCount", w.SalvoCount);
+            w.ProjectileCount = ValidGroundCount(w, "ProjectileCount", w.ProjectileCount);
             if (!float.IsFinite(w.FireDelay) || w.FireDelay <= 0f)
             {
                 Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has FireDelay {w.FireDelay}: using {FallbackGroundFireDelay}");
                 w.FireDelay = FallbackGroundFireDelay;
             }
+        }
+
+        static int ValidGroundCount(WeaponTemplate w, string field, int value)
+        {
+            if (value >= 1)
+                return value;
+            Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has {field} {value}: using 1");
+            return 1;
         }
 
         static float ValidGroundStat(WeaponTemplate w, string field, float value, float min, float max, float fallback)

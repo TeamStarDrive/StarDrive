@@ -1,0 +1,472 @@
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SDGraphics;
+using SDUtils;
+using Ship_Game;
+using Ship_Game.Gameplay;
+using Vector2 = SDGraphics.Vector2;
+
+namespace UnitTests.UI;
+
+/// <summary>
+/// The shots in the zoomed tile view. The fight tells each shot in flight where it left, from which unit, and how long
+/// it flies, and its landing event names the shot, its shooter and target units and where they stood. The view draws
+/// each weapon in its own look and lands every shot on the fight's landing event, with the fight's own result: a hit
+/// at the target's chest, a miss or a wasted shot on the ground beside it, the weapon's hit, an explosion for critical
+/// hits, kills and explosive weapons, dust for misses, or a melee strike. A shot stops following a target that falls,
+/// and one that vanishes with no landing event is dropped quietly. Explosions and flamers leave fires for a few
+/// seconds, and a combat building destroyed in the fight burns until it ends. A killed unit's body lies there until
+/// the fight ends, then fades. While a tile is open, the combat screen shows and sounds only that tile's shots, in the
+/// view.
+/// </summary>
+[TestClass]
+public class ZoomedTileShotsTests : StarDriveTest
+{
+    const string Gun = "TEST_ZoomGun";
+    readonly Planet Homeworld;
+    readonly CombatScreen Screen;
+    ZoomedTileView View => Screen.ZoomedTile;
+    ZoomedTileShots Shots => Screen.ZoomedTile.Shots;
+
+    public ZoomedTileShotsTests()
+    {
+        LoadStarterShips("TEST_Spearhead mk1-a");
+        CreateUniverseAndPlayerEmpire();
+        Homeworld = AddHomeWorldToEmpire(new Vector2(200_000f), Player);
+        GlobalStats.TakingInput = false;
+        Screen = new CombatScreen(Universe, Homeworld);
+    }
+
+    [TestCleanup]
+    public void RemoveTestWeapons() => ResourceManager.RemoveGroundWeaponForTesting(Gun);
+
+    static IWeaponTemplate Weapon(string uid) => ResourceManager.GetGroundWeaponOrNull(uid);
+
+    static void AddGun(float speed)
+    {
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = Gun, Name = Gun, DamageAmount = 0.001f, HitChance = 100f, FireDelay = 100f, BaseRange = 200f,
+            ProjectileSpeed = speed, ProjectileTexturePath = "superlong_yellow",
+        });
+    }
+
+    PlanetGridSquare QuietTile() => Homeworld.TilesList.First(t => t.NothingOnTile);
+
+    Troop Place(string troopType, Empire owner, PlanetGridSquare tile)
+    {
+        Troop troop = ResourceManager.CreateTroop(troopType, owner);
+        Homeworld.AddTroop(troop, tile);
+        Assert.IsTrue(tile.TroopsHere.ContainsRef(troop), $"setup: {troopType} of {owner.Name} is on the tile");
+        return troop;
+    }
+
+    (PlanetGridSquare, Troop, Troop) Lanes()
+    {
+        PlanetGridSquare tile = QuietTile();
+        Troop shooters = Place("Space Marine", Enemy, tile);
+        Troop targets = Place("Space Marine", Player, tile);
+        for (int i = 0; i < shooters.Units.Count; ++i)
+        {
+            shooters.Units[i].X = 10f;
+            shooters.Units[i].Y = 5f * (i + 1);
+            targets.Units[i].X = 60f;
+            targets.Units[i].Y = 5f * (i + 1);
+        }
+        return (tile, shooters, targets);
+    }
+
+    static void Arm(Troop troop, string weapon)
+    {
+        foreach (TroopUnit unit in troop.Units)
+        {
+            unit.Weapon = weapon;
+            unit.Cooldown = 0f;
+        }
+    }
+
+    GroundShotInFlight InFlight(Troop shooters, int lane, Troop targets, string weapon, bool hit, bool critical = false)
+    {
+        TroopUnit from = shooters.Units[lane];
+        return new GroundShotInFlight
+        {
+            Owner = shooters.Loyalty, ShooterTroop = shooters, ShooterUnit = from, TargetUnit = targets.Units[lane],
+            Weapon = weapon, Hit = hit, Critical = critical, FlightTime = 1f, TimeLeft = 0.5f, FromX = from.X, FromY = from.Y,
+        };
+    }
+
+    void Track(PlanetGridSquare tile, double clock, params GroundShotInFlight[] shots)
+    {
+        View.Open(tile);
+        tile.ShotsInFlight = new Array<GroundShotInFlight>();
+        foreach (GroundShotInFlight shot in shots)
+            tile.ShotsInFlight.Add(shot);
+        Shots.Update(tile, clock);
+        AssertEqual(shots.Length, Shots.InFlight, "setup: the view sees the shots in flight");
+        tile.ShotsInFlight = null;
+    }
+
+    GroundShot Landing(PlanetGridSquare tile, GroundShotInFlight flight, bool hit, bool critical = false, bool killed = false,
+                       bool wasted = false)
+    {
+        TroopUnit target = flight.TargetUnit;
+        Troop targets = tile.TroopsHere.First(t => t != flight.ShooterTroop);
+        return new GroundShot(tile, flight.ShooterTroop, flight.ShooterUnit, null, wasted ? null : targets, target, null,
+                              Weapon(flight.Weapon), hit, critical, killed, flight, flight.FromX, flight.FromY, target.X, target.Y);
+    }
+
+    void LandAll(PlanetGridSquare tile, double clock, params GroundShotInFlight[] shots)
+    {
+        Track(tile, clock, shots);
+        foreach (GroundShotInFlight shot in shots)
+            View.OnShotLanded(Landing(tile, shot, shot.Hit), clock + 0.02);
+        Shots.Update(tile, clock + 0.02);
+    }
+
+    [TestMethod]
+    public void EachShotInFlightKnowsItsShooterUnitWhereItLeftAndHowLongItFlies()
+    {
+        AddGun(speed: 100f);
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        Arm(shooters, Gun);
+        Arm(targets, null);
+        TileFight.Update(tile, Homeworld, 0.02f);
+
+        Assert.IsNotNull(tile.ShotsInFlight, "setup: the shooters fired");
+        AssertEqual(shooters.Units.Count, tile.ShotsInFlight.Count, "setup: one shot from each unit");
+        foreach (GroundShotInFlight shot in tile.ShotsInFlight)
+        {
+            Assert.IsTrue(shooters.Units.ContainsRef(shot.ShooterUnit), "the unit that fired it");
+            AssertEqual(0.001f, shot.ShooterUnit.X, shot.FromX, "where it left");
+            AssertEqual(0.001f, shot.ShooterUnit.Y, shot.FromY);
+            float distance = new Vector2(shot.FromX, shot.FromY).Distance(new Vector2(shot.TargetUnit.X, shot.TargetUnit.Y));
+            AssertEqual(0.001f, distance / 100f, shot.FlightTime, "its distance at 100 a second");
+        }
+    }
+
+    [TestMethod]
+    public void ALandingShotNamesItsShooterAndTargetUnits()
+    {
+        AddGun(speed: 0f);
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        Arm(shooters, Gun);
+        Arm(targets, null);
+        var landed = new Array<GroundShot>();
+        UState.EvtOnGroundShot += shot => landed.Add(shot);
+        TileFight.Update(tile, Homeworld, 0.02f);
+
+        AssertEqual(shooters.Units.Count, landed.Count, "setup: an instant shot from each unit landed");
+        foreach (GroundShot shot in landed)
+        {
+            Assert.IsTrue(shooters.Units.ContainsRef(shot.ShooterUnit), "the unit that fired it");
+            Assert.IsTrue(targets.Units.ContainsRef(shot.TargetUnit), "and the unit it was fired at");
+            Assert.AreSame(shot.ShooterUnit.Target, shot.TargetUnit, "its target");
+            AssertEqual(0.001f, shot.ShooterUnit.X, shot.ShooterX, "where the shooter stood");
+            AssertEqual(0.001f, shot.TargetUnit.Y, shot.TargetY, "and where its target stood");
+            Assert.IsNull(shot.Flight, "a shot that never flew");
+        }
+    }
+
+    [TestMethod]
+    public void AFlyingShotsLandingNamesTheShotItself()
+    {
+        AddGun(speed: 1000f);
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        Arm(shooters, Gun);
+        Arm(targets, null);
+        TileFight.Update(tile, Homeworld, 0.02f);
+        GroundShotInFlight[] flying = tile.ShotsInFlight.ToArray();
+        var landed = new Array<GroundShot>();
+        UState.EvtOnGroundShot += shot => landed.Add(shot);
+        TileFight.Update(tile, Homeworld, 0.2f);
+
+        AssertEqual(shooters.Units.Count, landed.Count, "setup: every shot landed");
+        foreach (GroundShot shot in landed)
+            Assert.IsTrue(flying.ContainsRef(shot.Flight), "each names the shot that flew");
+    }
+
+    [TestMethod]
+    public void ABuildingsShotLeavesFromItsEdgeTowardItsTarget()
+    {
+        var target = new TroopUnit { X = TileFight.MiddleX - 20f, Y = TileFight.MiddleY };
+        TileFight.ShotStart(null, target, out float x, out float y);
+        AssertEqual(0.001f, TileFight.MiddleX - TileFight.BuildingRadius, x, "from the edge on the target's side");
+        AssertEqual(0.001f, TileFight.MiddleY, y);
+
+        var shooter = new TroopUnit { X = 12f, Y = 34f };
+        TileFight.ShotStart(shooter, target, out x, out y);
+        AssertEqual(0.001f, 12f, x, "a unit's shot leaves from the unit");
+        AssertEqual(0.001f, 34f, y);
+    }
+
+    [TestMethod]
+    public void EachKindOfWeaponHasItsOwnLook()
+    {
+        Assert.AreEqual(ZoomedTileShots.Look.Tracer, ZoomedTileShots.LookOf(Weapon("Terran Rifle")));
+        Assert.AreEqual(ZoomedTileShots.Look.Ball, ZoomedTileShots.LookOf(Weapon("Photon Rifle")));
+        Assert.AreEqual(ZoomedTileShots.Look.Rocket, ZoomedTileShots.LookOf(Weapon("Rocket Launcher")));
+        Assert.AreEqual(ZoomedTileShots.Look.Flame, ZoomedTileShots.LookOf(Weapon("Plasma Thrower")));
+        Assert.AreEqual(ZoomedTileShots.Look.Beam, ZoomedTileShots.LookOf(Weapon("Laser Rifle")));
+        Assert.AreEqual(ZoomedTileShots.Look.Strike, ZoomedTileShots.LookOf(Weapon("Antlion Mandibles")));
+    }
+
+    [TestMethod]
+    public void AHitShowsTheWeaponsHitAMissDustAndCriticalHitsKillsAndExplosiveWeaponsExplode()
+    {
+        IWeaponTemplate rifle = Weapon("Terran Rifle");
+        Assert.AreEqual(ZoomedTileShots.Impact.Hit, ZoomedTileShots.ImpactOf(rifle, hit: true, big: false));
+        Assert.AreEqual(ZoomedTileShots.Impact.Dust, ZoomedTileShots.ImpactOf(rifle, hit: false, big: false));
+        Assert.AreEqual(ZoomedTileShots.Impact.Explosion, ZoomedTileShots.ImpactOf(rifle, hit: true, big: true), "a critical hit or a kill");
+        Assert.AreEqual(ZoomedTileShots.Impact.Explosion, ZoomedTileShots.ImpactOf(Weapon("Rocket Launcher"), hit: true, big: false), "a rocket");
+        Assert.AreEqual(ZoomedTileShots.Impact.Explosion, ZoomedTileShots.ImpactOf(Weapon("Mass Driver"), hit: true, big: false), "a cannon aimed at buildings");
+        Assert.AreEqual(ZoomedTileShots.Impact.Strike, ZoomedTileShots.ImpactOf(Weapon("Antlion Mandibles"), hit: true, big: true), "a melee kill strikes");
+    }
+
+    [TestMethod]
+    public void AHitSoundsTheWeaponsOwnImpactAndAnExplosiveWeaponsCriticalHitAlsoExplodes()
+    {
+        void Check(string weapon, ZoomedTileShots.Impact kind, bool big, string sound, string explosion, string why)
+        {
+            ZoomedTileShots.ImpactSounds(Weapon(weapon), kind, big, out string played, out string exploded);
+            Assert.AreEqual(sound, played, why);
+            Assert.AreEqual(explosion, exploded, why);
+        }
+        Check("Terran Rifle", ZoomedTileShots.Impact.Hit, false, "sd_impact_bullet_small_01", null, "a rifle hit, its own impact");
+        Check("Terran Rifle", ZoomedTileShots.Impact.Explosion, true, "sd_impact_bullet_small_01", null, "a rifle kill, still its own");
+        Check("Mass Driver", ZoomedTileShots.Impact.Explosion, false, "sd_weapon_flakcannon_explode_01", null, "a cannon hit");
+        Check("Mass Driver", ZoomedTileShots.Impact.Explosion, true, "sd_weapon_flakcannon_explode_01", "Explo1", "a cannon kill also explodes");
+        Check("Rocket Launcher", ZoomedTileShots.Impact.Explosion, true, "Explo1", null, "a rocket's own impact is the explosion, once");
+        Check("Laser Rifle", ZoomedTileShots.Impact.Hit, false, "sd_weapon_impact_explode_01", null, "a laser's impact from its XML");
+        Check("Antlion Mandibles", ZoomedTileShots.Impact.Strike, true, "sd_troop_attack_hit", null, "melee keeps the troop hit");
+        Check("Terran Rifle", ZoomedTileShots.Impact.Dust, false, "sd_troop_attack_miss", null, "a miss");
+    }
+
+    [TestMethod]
+    public void AHitLandsAtTheTargetsChestAndAMissOnTheGroundBesideIt()
+    {
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        TroopUnit target = targets.Units[2];
+
+        ZoomedTileShots.ShotPath(InFlight(shooters, 2, targets, "Terran Rifle", hit: true), out Vector2 from, out Vector2 to);
+        AssertEqual(0.001f, 10f, from.X, "it leaves from the shooter");
+        AssertEqual(0.001f, 15f - ZoomedTileShots.ShotHeight, from.Y, "at its chest");
+        AssertEqual(0.001f, target.X, to.X, "a hit reaches the target");
+        AssertEqual(0.001f, target.Y - ZoomedTileShots.ShotHeight, to.Y, "at its chest");
+
+        ZoomedTileShots.ShotPath(InFlight(shooters, 2, targets, "Terran Rifle", hit: false), out _, out to);
+        AssertEqual(0.001f, target.X, to.X, "a miss across the field lands level with the target");
+        AssertEqual(0.001f, ZoomedTileShots.MissOffset, System.Math.Abs(to.Y - target.Y), "beside it, on the ground");
+    }
+
+    [TestMethod]
+    public void AShotLandsOnTheFightsLandingEventAndAnExplosionLeavesAFire()
+    {
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        LandAll(tile, 10.0, InFlight(shooters, 0, targets, "Terran Rifle", hit: true),
+                            InFlight(shooters, 1, targets, "Terran Rifle", hit: false),
+                            InFlight(shooters, 2, targets, "Rocket Launcher", hit: true));
+
+        AssertEqual(0, Shots.InFlight, "the shots landed");
+        Assert.IsTrue(Shots.Impacts.All(i => i.At.X > 50f), "where their targets stood");
+        var kinds = Shots.Impacts.Select(i => i.Kind).ToArray();
+        AssertEqual(3, kinds.Length, "an impact for each");
+        Assert.IsTrue(kinds.Contains(ZoomedTileShots.Impact.Hit), "the rifle's hit");
+        Assert.IsTrue(kinds.Contains(ZoomedTileShots.Impact.Dust), "the rifle's miss");
+        Assert.IsTrue(kinds.Contains(ZoomedTileShots.Impact.Explosion), "the rocket's explosion");
+        AssertEqual(1, Shots.Fires.Count, "only the explosion leaves a fire");
+        AssertEqual(0.001, 10.02 + ZoomedTileShots.ExplosionFireTime, Shots.Fires[0].Until, "for a few seconds");
+
+        Shots.Update(tile, 10.02 + ZoomedTileShots.ExplosionFireTime + 0.1);
+        AssertEqual(0, Shots.Fires.Count, "then it goes out");
+    }
+
+    [TestMethod]
+    public void AFlamerSetsTheGroundAlightWhereItLands()
+    {
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        LandAll(tile, 10.0, InFlight(shooters, 3, targets, "Plasma Thrower", hit: false));
+        AssertEqual(1, Shots.Fires.Count, "even a miss sets the ground alight");
+        AssertEqual(0.001, 10.02 + ZoomedTileShots.FlameFireTime, Shots.Fires[0].Until);
+    }
+
+    [TestMethod]
+    public void ACombatBuildingDestroyedInTheFightBurnsUntilTheFightEnds()
+    {
+        PlanetGridSquare fort = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
+        Place("Space Marine", Enemy, fort);
+        Assert.IsTrue(fort.Fighting, "setup: the fight started");
+        View.Open(fort);
+        Shots.Update(fort, 10.0);
+        AssertEqual(0, Shots.Fires.Count, "setup: it stands");
+
+        fort.Building.CombatStrength = 0;
+        Shots.Update(fort, 10.1);
+        AssertEqual(1, Shots.Fires.Count, "it burns once it is down");
+        Shots.Update(fort, 100.0);
+        AssertEqual(1, Shots.Fires.Count, "while the fight goes on");
+
+        fort.Fighting = false;
+        Shots.Update(fort, 100.1);
+        AssertEqual(0, Shots.Fires.Count, "and goes out when it ends");
+    }
+
+    [TestMethod]
+    public void AShotLandsOnceOnItsEventEvenIfTheViewNeverSawItFly()
+    {
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        View.Open(tile);
+        Shots.Update(tile, 10.0);
+        var laser = new GroundShot(tile, shooters, shooters.Units[4], null, targets, targets.Units[4], null,
+                                   Weapon("Laser Rifle"), hit: true, critical: false, killed: false, null, 10f, 50f, 60f, 50f);
+        View.OnShotLanded(laser, 10.0);
+        AssertEqual(1, Shots.Impacts.Count, "a laser lands at once");
+
+        GroundShotInFlight seen = InFlight(shooters, 1, targets, "Terran Rifle", hit: true);
+        Track(tile, 10.1, seen);
+        View.OnShotLanded(Landing(tile, seen, hit: true), 10.12);
+        AssertEqual(2, Shots.Impacts.Count, "a rifle shot the view saw lands on its event");
+        AssertEqual(0, Shots.InFlight, "and only once");
+
+        GroundShotInFlight unseen = InFlight(shooters, 2, targets, "Terran Rifle", hit: true);
+        View.OnShotLanded(Landing(tile, unseen, hit: true), 10.2);
+        AssertEqual(3, Shots.Impacts.Count, "a shot too quick for the view to see still lands");
+        AssertEqual(0.001f, 60f, Shots.Impacts[2].At.X, "at its target");
+    }
+
+    GroundShot RifleHit(PlanetGridSquare at, Troop shooters, Troop targets)
+        => new(at, shooters, shooters.Units[0], null, targets, targets.Units[0], null, Weapon("Terran Rifle"),
+               hit: true, critical: false, killed: false, null, 10f, 10f, 60f, 10f);
+
+    [TestMethod]
+    public void WhileATileIsOpenOtherTilesShotsAndBombsAreNeitherSeenNorHeard()
+    {
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        PlanetGridSquare other = Homeworld.TilesList.First(t => t != tile && t.NothingOnTile);
+
+        View.Open(tile);
+        Shots.Update(tile, 10.0);
+        Screen.PlayGroundShot(RifleHit(other, shooters, targets));
+        AssertEqual(0, Screen.GridExplosions, "a shot on another tile shows nothing while a tile is open");
+        Assert.IsFalse(Screen.ShotSoundedAt(other), "and makes no sound");
+        Assert.IsFalse(Screen.PlayBombImpact(other), "nor does a bomb there");
+        Screen.PlayGroundShot(RifleHit(tile, shooters, targets));
+        AssertEqual(1, Shots.Impacts.Count, "the open tile's own shot lands in the view");
+        Assert.IsTrue(Screen.PlayBombImpact(tile), "and a bomb on it is heard");
+        AssertEqual(0, Screen.GridExplosions, "neither shows on the grid under the view");
+
+        View.Close();
+        Screen.PlayGroundShot(RifleHit(other, shooters, targets));
+        AssertEqual(1, Screen.GridExplosions, "with no tile open, the grid shows each tile's shots");
+        Assert.IsTrue(Screen.ShotSoundedAt(other), "and sounds them");
+        Assert.IsTrue(Screen.PlayBombImpact(other), "and its bombs");
+        AssertEqual(2, Screen.GridExplosions);
+    }
+
+    [TestMethod]
+    public void WhileATileIsOpenABombOnAnotherTileShowsNothing()
+    {
+        (PlanetGridSquare tile, _, _) = Lanes();
+        PlanetGridSquare other = Homeworld.TilesList.First(t => t != tile && t.NothingOnTile);
+        Universe.LookingAtPlanet = true;
+        Universe.workersPanel = Screen;
+        var bomb = new Bomb(new Vector3(0f, 0f, 0f), Player, "NuclearBomb", 1, 1f);
+
+        View.Open(tile);
+        bomb.PlayCombatScreenEffects(Homeworld, new OrbitalDrop { TargetTile = other });
+        AssertEqual(0, Screen.GridExplosions, "a bomb on another tile shows nothing while a tile is open");
+
+        View.Close();
+        bomb.PlayCombatScreenEffects(Homeworld, new OrbitalDrop { TargetTile = other });
+        AssertEqual(1, Screen.GridExplosions, "with no tile open, it shows on the grid");
+    }
+
+    [TestMethod]
+    public void WhileATileIsOpenOtherTilesShotsAreNotQueuedForTheScreen()
+    {
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        PlanetGridSquare other = Homeworld.TilesList.First(t => t != tile && t.NothingOnTile);
+        Universe.LookingAtPlanet = true;
+        Universe.workersPanel = Screen;
+        AssertEqual(0, Universe.GroundShotsQueued, "setup: nothing queued");
+
+        View.Open(tile);
+        Homeworld.RaiseGroundShot(RifleHit(other, shooters, targets));
+        AssertEqual(0, Universe.GroundShotsQueued, "a shot on another tile is dropped, so it cannot crowd out the open tile's");
+        Homeworld.RaiseGroundShot(RifleHit(tile, shooters, targets));
+        AssertEqual(1, Universe.GroundShotsQueued, "the open tile's own shot is queued for the screen");
+
+        View.Close();
+        Homeworld.RaiseGroundShot(RifleHit(other, shooters, targets));
+        AssertEqual(2, Universe.GroundShotsQueued, "with no tile open, every tile's shots are queued");
+    }
+
+    [TestMethod]
+    public void AShotStopsFollowingATargetThatFallsAndAWastedShotLandsAsAMiss()
+    {
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        GroundShotInFlight shot = InFlight(shooters, 1, targets, "Rocket Launcher", hit: true);
+        Track(tile, 10.0, shot);
+        TroopUnit target = shot.TargetUnit;
+        target.HP = 0f;
+        target.X = 0f;
+        target.Y = 0f;
+        tile.ShotsInFlight = new Array<GroundShotInFlight> { shot };
+        Shots.Update(tile, 10.05);
+        tile.ShotsInFlight = null;
+
+        View.OnShotLanded(Landing(tile, shot, hit: false, wasted: true), 10.1);
+        AssertEqual(1, Shots.Impacts.Count, "the wasted shot lands");
+        ZoomedTileShots.ImpactRecord impact = Shots.Impacts[0];
+        Assert.AreEqual(ZoomedTileShots.Impact.Dust, impact.Kind, "as the fight's miss, not the hit it was fired as");
+        AssertEqual(0.001f, 60f, impact.At.X, "where its target fell, not where the fight moves the dead");
+        AssertEqual(0, Shots.Fires.Count, "with no explosion and no fire");
+    }
+
+    [TestMethod]
+    public void AShotThatVanishesWithNoLandingIsDroppedQuietly()
+    {
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        Track(tile, 10.0, InFlight(shooters, 0, targets, "Rocket Launcher", hit: true));
+        Shots.Update(tile, 10.5);
+        AssertEqual(1, Shots.InFlight, "a shot missing for a moment is kept");
+        Shots.Update(tile, 10.0 + ZoomedTileShots.LostTime + 0.1);
+        AssertEqual(0, Shots.InFlight, "one gone for good is dropped");
+        AssertEqual(0, Shots.Impacts.Count, "with no impact");
+        AssertEqual(0, Shots.Fires.Count, "and no fire");
+    }
+
+    [TestMethod]
+    public void AKilledUnitsBodyLiesThereUntilTheFightEndsThenFades()
+    {
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        Assert.IsTrue(tile.Fighting, "setup: the fight started");
+        View.Open(tile);
+        View.StepFigures(tile, 10.0);
+        TroopUnit killed = targets.Units[3];
+        killed.HP = 0f;
+        View.StepFigures(tile, 10.02);
+        AssertEqual(1, View.Falls.Count, "the killed unit falls");
+        AssertEqual(0.001f, 60f, View.Falls[0].X, "where it stood");
+        AssertEqual(0.001f, 20f, View.Falls[0].Y);
+
+        View.StepFigures(tile, 100.0);
+        AssertEqual(1, View.Falls.Count, "and lies there while the fight goes on");
+
+        tile.Fighting = false;
+        View.StepFigures(tile, 100.1);
+        AssertEqual(1, View.Falls.Count, "it starts to fade when the fight ends");
+        View.StepFigures(tile, 100.1 + ZoomedTileView.FallFadeTime + 0.05);
+        AssertEqual(0, View.Falls.Count, "and is gone once it has faded");
+    }
+
+    [TestMethod]
+    public void ASquadThatLeavesAliveDoesNotFall()
+    {
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        View.Open(tile);
+        View.StepFigures(tile, 10.0);
+        Homeworld.Troops.TryRemoveTroop(tile, targets, quiet: true);
+        View.StepFigures(tile, 10.02);
+        AssertEqual(0, View.Falls.Count, "a unit gone from the tile alive is not a body");
+    }
+}

@@ -12,8 +12,10 @@ namespace Ship_Game
         [StarData] public float X;
         [StarData] public float Y;
         [StarData] public float Cooldown;
+        [StarData] public int SalvoLeft;
         [StarData] public TroopUnit Target;
         [StarData] public bool TargetsBuilding;
+        public int ShotsFired;
 
         public bool Alive => HP > 0f;
 

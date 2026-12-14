@@ -1,0 +1,573 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.Xna.Framework.Graphics;
+using SDGraphics;
+using SDUtils;
+using Ship_Game.Audio;
+using Ship_Game.Graphics;
+using Color = Microsoft.Xna.Framework.Color;
+using Vector2 = SDGraphics.Vector2;
+using XnaRect = Microsoft.Xna.Framework.Rectangle;
+using XnaVector2 = Microsoft.Xna.Framework.Vector2;
+
+namespace Ship_Game
+{
+    public sealed class ZoomedTileView
+    {
+        public const float SideRoom = 6f;
+        public const float HeadRoom = 16f;
+        public const float FootRoom = 4f;
+        public const float Width = TileFight.FieldWidth + 2f * SideRoom;
+        public const float Depth = TileFight.FieldDepth + HeadRoom + FootRoom;
+        public const float SurroundingsShade = 0.6f;
+        public const float PadSize = 1.25f;
+        public const float BuildingSize = 2f * TileFight.BuildingRadius / PadSize;
+        public const float IconLift = 0.12f;
+        public const int MiniCellWidth = 24;
+        public const int MiniCellHeight = 19;
+        public const float FrameSize = 6.75f;
+        public const float FramePixels = 128f;
+        public const float FrameMiddle = 64f;
+        public const float FootShare = 0.8f;
+        public const float AttackTime = 0.75f;
+        public const float IdleCycle = 1f;
+        public const float FaceTolerance = 0.5f;
+        public const float BarWidth = FrameSize / 3f;
+        const float GoldenShare = 0.618034f;
+        const float GoldenAngle = 2.3999632f;
+        const float BarHeight = 3f;
+        const float BarGap = 3f;
+        const float BarBackAlpha = 0.6f;
+        public const float FallTipTime = 0.35f;
+        public const float FallFadeTime = 1.2f;
+        const int MaxLooks = 256;
+        const int SquadOrder = 1 << 16;
+        const int Margin = 10;
+        const int OutlineWidth = 2;
+        const int PadRim = 2;
+        const string PlanetPictures = "PlanetTiles/";
+        const string PadDisc = "UI/node1";
+        const string ShadowDisc = "UI/node";
+
+        static readonly Color Backdrop = new(8, 8, 12);
+        static readonly Color Border = new(150, 150, 150);
+        static readonly Color PadColor = new(28, 30, 34);
+        static readonly Color MiniLine = new(0, 0, 0, 150);
+
+        internal struct Figure
+        {
+            public float X;
+            public float Y;
+            public Troop Troop;
+            public TroopUnit Unit;
+            public int Order;
+        }
+
+        sealed class BackToFront : IComparer<Figure>
+        {
+            public static readonly BackToFront Instance = new();
+            public int Compare(Figure a, Figure b)
+            {
+                int byDepth = a.Y.CompareTo(b.Y);
+                return byDepth != 0 ? byDepth : a.Order.CompareTo(b.Order);
+            }
+        }
+
+        sealed class UnitLook
+        {
+            public int Shots;
+            public double Seen;
+            public double AttackStart = double.NegativeInfinity;
+            public Troop Troop;
+            public float X;
+            public float Y;
+            public bool Right;
+            public int Frame;
+            public double TrackedAt;
+        }
+
+        internal struct Fall
+        {
+            public Troop Troop;
+            public float X;
+            public float Y;
+            public bool Right;
+            public double Start;
+            public double FadeFrom;
+        }
+
+        readonly Planet P;
+        public readonly RectF Rect;
+        public readonly float Scale;
+        public readonly RectF Field;
+        public readonly RectF MiniGrid;
+        readonly UIButton CloseButton;
+        internal readonly Array<Figure> Figures = new();
+        internal int BuildingAt;
+        readonly Dictionary<TroopUnit, UnitLook> Looks = new();
+        internal readonly Array<Fall> Falls = new();
+        public readonly ZoomedTileShots Shots;
+        PlanetGridSquare FiguresTile;
+        int DrawFrame;
+        public PlanetGridSquare Tile { get; private set; }
+        public Planet Planet => P;
+        public bool IsOpen => Tile != null;
+
+        public ZoomedTileView(Planet p, in RectF room)
+        {
+            P = p;
+            Rect = Fit(room, out Scale);
+            Field = new RectF(Rect.X + SideRoom * Scale, Rect.Y + HeadRoom * Scale,
+                              TileFight.FieldWidth * Scale, TileFight.FieldDepth * Scale);
+            MiniGrid = new RectF(Rect.X + Margin, Rect.Y + Margin,
+                                 GridCells.Columns * MiniCellWidth, GridCells.Rows * MiniCellHeight);
+            CloseButton = new UIButton(ButtonStyle.Close, Vector2.Zero, "");
+            CloseButton.Pos = new Vector2(Rect.Right - CloseButton.Width - Margin, Rect.Y + Margin);
+            CloseButton.OnClick = _ => Close();
+            Shots = new ZoomedTileShots(this);
+        }
+
+        public static RectF Fit(in RectF room, out float scale)
+        {
+            scale = Math.Max(Math.Min(room.W / Width, room.H / Depth), 0f);
+            float width = Width * scale;
+            float height = Depth * scale;
+            return new RectF(room.X + (room.W - width) / 2f, room.Bottom - height, width, height);
+        }
+
+        public Vector2 FieldToScreen(float x, float y)
+        {
+            return new Vector2(Field.X + x * Scale, Field.Y + y * Scale);
+        }
+
+        public static RectF PictureArea(PlanetGridSquare tile, float pictureWidth, float pictureHeight)
+        {
+            float tileWidth = pictureWidth / GridCells.Columns;
+            float unit = tileWidth / TileFight.FieldWidth;
+            float middleY = (tile.Y + 0.5f) * pictureHeight / GridCells.Rows;
+            return new RectF(tile.X * tileWidth - SideRoom * unit, middleY - (TileFight.MiddleY + HeadRoom) * unit,
+                             Width * unit, Depth * unit);
+        }
+
+        public RectF MiniCell(int x, int y)
+        {
+            return new RectF(MiniGrid.X + x * MiniCellWidth, MiniGrid.Y + y * MiniCellHeight, MiniCellWidth, MiniCellHeight);
+        }
+
+        public PlanetGridSquare MiniTileAt(Vector2 cursor)
+        {
+            if (!MiniGrid.HitTest(cursor))
+                return null;
+            int x = (int)((cursor.X - MiniGrid.X) / MiniCellWidth);
+            int y = (int)((cursor.Y - MiniGrid.Y) / MiniCellHeight);
+            return P.GetTileByCoordinates(x, y);
+        }
+
+        public void Open(PlanetGridSquare tile)
+        {
+            Tile = tile;
+        }
+
+        public void Close()
+        {
+            Tile = null;
+        }
+
+        public bool HandleKeys(InputState input)
+        {
+            if (!IsOpen)
+                return false;
+
+            if (input.Escaped || input.RightMouseClick)
+            {
+                GameAudio.EchoAffirmative();
+                Close();
+                return true;
+            }
+
+            int dx = input.Left ? -1 : input.Right ? 1 : 0;
+            int dy = input.Up ? -1 : input.Down ? 1 : 0;
+            if (dx == 0 && dy == 0)
+                return false;
+
+            PlanetGridSquare next = P.GetTileByCoordinates(Tile.X + dx, Tile.Y + dy);
+            if (next != null)
+                Tile = next;
+            return true;
+        }
+
+        public bool HandleInput(InputState input)
+        {
+            if (CloseButton.HandleInput(input))
+                return true;
+            if (IsOpen && MiniGrid.HitTest(input.CursorPosition))
+                ToolTip.CreateTooltip(GameText.ZoomedTileGridTip);
+            if (!IsOpen || !input.LeftMouseClick)
+                return false;
+
+            PlanetGridSquare tile = MiniTileAt(input.CursorPosition);
+            if (tile != null)
+                Tile = tile;
+            return true;
+        }
+
+        public void Draw(SpriteBatch batch, DrawTimes elapsed, double clock)
+        {
+            PlanetGridSquare tile = Tile;
+            if (tile == null)
+                return;
+
+            SubTexture picture = ResourceManager.Texture(PlanetPictures + P.PlanetTileId);
+            Rectangle clip = new Rectangle((int)Rect.X, (int)Rect.Y, (int)MathF.Ceiling(Rect.W), (int)MathF.Ceiling(Rect.H));
+            batch.SafeEnd();
+            RenderStates.EnableScissorTest(batch.GraphicsDevice, clip);
+            batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled);
+            batch.FillRectangle(Rect, Backdrop);
+            DrawGround(batch, picture, tile);
+            Shots.EnsureParticles();
+            Shots.Update(tile, clock);
+            DrawFigures(batch, tile, clock);
+            batch.SafeEnd();
+            Shots.DrawParticles(batch.GraphicsDevice);
+            batch.SafeBegin(SpriteBlendMode.Additive, RenderStates.ScissorEnabled);
+            Shots.DrawProjectiles(batch, clock);
+            batch.SafeEnd();
+            RenderStates.DisableScissorTest(batch.GraphicsDevice);
+            batch.SafeBegin();
+
+            Empire holder = tile.Holder ?? P.Owner;
+            batch.DrawRectangle(Field, holder?.EmpireColor ?? Color.Gray, OutlineWidth);
+            batch.DrawRectangle(Rect, Border);
+            DrawMiniGrid(batch, picture, tile, (float)(clock % CombatScreen.FightTintPeriod));
+            CloseButton.Draw(batch, elapsed);
+        }
+
+        public static float DrawSizeOf(Troop troop)
+        {
+            return ResourceManager.GetTroopTemplate(troop.Name, out Troop template) ? template.UnitDrawSize : 1f;
+        }
+
+        public static float HealthShare(Troop troop, TroopUnit unit)
+        {
+            float max = troop.UnitMaxHP;
+            return max > 0f ? (unit.HP / max).Clamped(0f, 1f) : 1f;
+        }
+
+        public static float IdleShare(double clock, int order)
+        {
+            return (float)((clock / IdleCycle + order * GoldenShare) % 1.0);
+        }
+
+        public static Vector2 QuietSpot(int order, float nearest)
+        {
+            float share = order * GoldenShare % 1f;
+            float spread = TileFight.StartSpread;
+            float distance = MathF.Sqrt(nearest * nearest + share * (spread * spread - nearest * nearest));
+            float angle = order * GoldenAngle;
+            return new Vector2(TileFight.MiddleX + MathF.Cos(angle) * distance, TileFight.MiddleY + MathF.Sin(angle) * distance);
+        }
+
+        public bool PlaysAttack(TroopUnit unit, double clock, out float share)
+        {
+            int shots = unit.ShotsFired;
+            share = 0f;
+            if (!Looks.TryGetValue(unit, out UnitLook look))
+            {
+                Looks[unit] = new UnitLook { Shots = shots, Seen = clock };
+                return false;
+            }
+
+            bool seenLately = clock - look.Seen <= AttackTime;
+            look.Seen = clock;
+            double sinceAttack = clock - look.AttackStart;
+            if (look.Shots != shots)
+            {
+                look.Shots = shots;
+                if (seenLately && sinceAttack >= AttackTime)
+                {
+                    look.AttackStart = clock;
+                    sinceAttack = 0.0;
+                }
+            }
+
+            if (sinceAttack >= AttackTime)
+                return false;
+            share = (float)(sinceAttack / AttackTime);
+            return true;
+        }
+
+        public void OnShotLanded(in GroundShot shot, double clock)
+        {
+            if (shot.Tile == Tile)
+                Shots.OnShotLanded(shot, clock);
+        }
+
+        public bool FacesRight(Troop troop, TroopUnit unit, float x, bool fighting)
+        {
+            if (!fighting)
+                return x <= TileFight.MiddleX;
+
+            TroopUnit target = unit.Target;
+            float dx = unit.TargetsBuilding ? TileFight.MiddleX - x : target != null ? target.X - x : 0f;
+            if (Math.Abs(dx) >= FaceTolerance)
+                return dx > 0f;
+            return !TileFight.OnOwnersSide(troop, P);
+        }
+
+        void DrawFigures(SpriteBatch batch, PlanetGridSquare tile, double clock)
+        {
+            bool fighting = StepFigures(tile, clock);
+            DrawFalls(batch, clock);
+            Building building = tile.Building;
+            bool drawBuilding = building != null && building.IsAttackable;
+            for (int i = 0; i <= Figures.Count; ++i)
+            {
+                if (drawBuilding && i == BuildingAt)
+                    DrawBuilding(batch, building);
+                if (i < Figures.Count)
+                    DrawUnit(batch, Figures[i], fighting, clock);
+            }
+        }
+
+        internal bool StepFigures(PlanetGridSquare tile, double clock)
+        {
+            if (Looks.Count > MaxLooks)
+                Looks.Clear();
+            if (FiguresTile != tile)
+            {
+                Falls.Clear();
+                FiguresTile = tile;
+            }
+
+            ++DrawFrame;
+            bool fighting = tile.Fighting;
+            CollectFigures(tile, fighting);
+            DetectFalls(clock);
+            UpdateFalls(clock, fighting);
+            TrackFigures(clock, fighting);
+            return fighting;
+        }
+
+        void TrackFigures(double clock, bool fighting)
+        {
+            for (int i = 0; i < Figures.Count; ++i)
+            {
+                Figure figure = Figures[i];
+                TroopUnit unit = figure.Unit;
+                if (!Looks.TryGetValue(unit, out UnitLook look))
+                {
+                    look = new UnitLook { Shots = unit.ShotsFired, Seen = clock };
+                    Looks[unit] = look;
+                }
+                look.Troop = figure.Troop;
+                look.X = figure.X;
+                look.Y = figure.Y;
+                look.Right = FacesRight(figure.Troop, unit, figure.X, fighting);
+                look.Frame = DrawFrame;
+                look.TrackedAt = clock;
+            }
+        }
+
+        internal void CollectFigures(PlanetGridSquare tile, bool fighting)
+        {
+            Figures.Clear();
+            float nearest = TileFight.StartNearest(tile.CombatBuildingOnTile);
+            Troop[] troops = tile.TroopsSafeToRead(out int count);
+            for (int s = 0; s < count; ++s)
+            {
+                Troop troop = troops[s];
+                Array<TroopUnit> units = troop?.Units;
+                if (units == null)
+                    continue;
+
+                TroopUnit[] items = units.GetInternalArrayItems();
+                int n = Math.Min(units.Count, items.Length);
+                for (int u = 0; u < n; ++u)
+                {
+                    TroopUnit unit = items[u];
+                    if (unit == null || !unit.Alive)
+                        continue;
+                    int order = s * SquadOrder + u;
+                    Vector2 at = fighting ? new Vector2(unit.X, unit.Y) : QuietSpot(order, nearest);
+                    Figures.Add(new Figure { X = at.X, Y = at.Y, Troop = troop, Unit = unit, Order = order });
+                }
+            }
+            Figures.Sort(BackToFront.Instance);
+
+            BuildingAt = Figures.Count;
+            for (int i = 0; i < Figures.Count; ++i)
+            {
+                if (Figures[i].Y > TileFight.MiddleY)
+                {
+                    BuildingAt = i;
+                    break;
+                }
+            }
+        }
+
+        void DrawUnit(SpriteBatch batch, in Figure figure, bool fighting, double clock)
+        {
+            Troop troop = figure.Troop;
+            TroopUnit unit = figure.Unit;
+            bool attacking = PlaysAttack(unit, clock, out float share);
+            if (!attacking)
+                share = IdleShare(clock, figure.Order);
+            SubTexture frame = troop.UnitFrame(P.Universe, attacking, share);
+
+            float size = DrawSizeOf(troop) * Scale;
+            float zoom = FrameSize * size / FramePixels;
+            bool right = FacesRight(troop, unit, figure.X, fighting);
+            Vector2 feet = FieldToScreen(figure.X, figure.Y);
+
+            float anchorX = right ? FrameMiddle : frame.Width - FrameMiddle;
+            var at = new XnaVector2(feet.X - anchorX * zoom, feet.Y - frame.Height * FootShare * zoom);
+            Rectangle sub = frame.Rect;
+            batch.Draw(frame.Texture, at, new XnaRect(sub.X, sub.Y, sub.Width, sub.Height), Color.White, 0f,
+                       XnaVector2.Zero, zoom, right ? SpriteEffects.None : SpriteEffects.FlipHorizontally, 0f);
+
+            float barWidth = BarWidth * size;
+            var bar = new RectF(feet.X - barWidth / 2f, feet.Y + BarGap, barWidth, BarHeight);
+            batch.FillRectangle(bar.Bevel(1), Color.Black.Alpha(BarBackAlpha));
+            batch.FillRectangle(new RectF(bar.X, bar.Y, barWidth * HealthShare(troop, unit), BarHeight),
+                                troop.Loyalty?.EmpireColor ?? Color.Gray);
+        }
+
+        internal void DetectFalls(double clock)
+        {
+            foreach (KeyValuePair<TroopUnit, UnitLook> pair in Looks)
+            {
+                UnitLook look = pair.Value;
+                if (look.Frame != DrawFrame - 1 || look.Troop == null || pair.Key.Alive || clock - look.TrackedAt > AttackTime)
+                    continue;
+                Falls.Add(new Fall { Troop = look.Troop, X = look.X, Y = look.Y, Right = look.Right, Start = clock });
+                look.Frame = int.MinValue;
+            }
+        }
+
+        public static float FallTip(double sinceFall) => (float)Math.Min(sinceFall / FallTipTime, 1.0);
+
+        public static float FallAlpha(double sinceFightEnd) => (float)(1.0 - sinceFightEnd / FallFadeTime).Clamped(0.0, 1.0);
+
+        public static SubTexture BodyPictureOf(Troop troop)
+        {
+            string body = ResourceManager.GetTroopTemplate(troop.Name, out Troop template) ? template.UnitBodyPicture : null;
+            return body.NotEmpty() ? ResourceManager.TextureOrNull(body) : null;
+        }
+
+        void UpdateFalls(double clock, bool fighting)
+        {
+            for (int i = Falls.Count - 1; i >= 0; --i)
+            {
+                Fall fall = Falls[i];
+                if (!fighting && fall.FadeFrom <= 0.0)
+                {
+                    fall.FadeFrom = clock;
+                    Falls[i] = fall;
+                }
+                if (fall.FadeFrom > 0.0 && FallAlpha(clock - fall.FadeFrom) <= 0f)
+                    Falls.RemoveAt(i);
+            }
+        }
+
+        void DrawFalls(SpriteBatch batch, double clock)
+        {
+            for (int i = 0; i < Falls.Count; ++i)
+            {
+                Fall fall = Falls[i];
+                float alpha = FallAlpha(fall.FadeFrom > 0.0 ? clock - fall.FadeFrom : 0.0);
+
+                float tip = FallTip(clock - fall.Start);
+                float zoom = FrameSize * DrawSizeOf(fall.Troop) * Scale / FramePixels;
+                SpriteEffects flip = fall.Right ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
+                Vector2 feet = FieldToScreen(fall.X, fall.Y);
+                SubTexture body = tip >= 1f ? BodyPictureOf(fall.Troop) : null;
+                if (body != null)
+                {
+                    Rectangle area = body.Rect;
+                    batch.Draw(body.Texture, new XnaVector2(feet.X, feet.Y), new XnaRect(area.X, area.Y, area.Width, area.Height),
+                               Color.White.Alpha(alpha), 0f, new XnaVector2(body.Width / 2f, body.Height), zoom, flip, 0f);
+                    continue;
+                }
+
+                SubTexture frame = fall.Troop.UnitFrame(P.Universe, attacking: false, 0f);
+                float anchorX = fall.Right ? FrameMiddle : frame.Width - FrameMiddle;
+                float rotation = (fall.Right ? -1f : 1f) * tip * MathF.PI / 2f;
+                Rectangle sub = frame.Rect;
+                batch.Draw(frame.Texture, new XnaVector2(feet.X, feet.Y), new XnaRect(sub.X, sub.Y, sub.Width, sub.Height),
+                           Color.White.Alpha(alpha), rotation, new XnaVector2(anchorX, frame.Height * FootShare), zoom, flip, 0f);
+            }
+        }
+
+        void DrawGround(SpriteBatch batch, SubTexture picture, PlanetGridSquare tile)
+        {
+            RectF area = PictureArea(tile, picture.Width, picture.Height);
+            int x0 = Math.Max((int)MathF.Floor(area.X), 0);
+            int y0 = Math.Max((int)MathF.Floor(area.Y), 0);
+            int x1 = Math.Min((int)MathF.Ceiling(area.Right), picture.Width);
+            int y1 = Math.Min((int)MathF.Ceiling(area.Bottom), picture.Height);
+            if (x1 > x0 && y1 > y0)
+            {
+                float zoom = Rect.W / area.W;
+                Rectangle sub = picture.Rect;
+                var source = new XnaRect(sub.X + x0, sub.Y + y0, x1 - x0, y1 - y0);
+                var at = new XnaVector2(Rect.X + (x0 - area.X) * zoom, Rect.Y + (y0 - area.Y) * zoom);
+                batch.Draw(picture.Texture, at, source, Color.White, 0f, XnaVector2.Zero, zoom, SpriteEffects.None, 0f);
+            }
+
+            Color shade = Color.Black.Alpha(SurroundingsShade);
+            batch.FillRectangle(new RectF(Rect.X, Rect.Y, Rect.W, Field.Y - Rect.Y), shade);
+            batch.FillRectangle(new RectF(Rect.X, Field.Bottom, Rect.W, Rect.Bottom - Field.Bottom), shade);
+            batch.FillRectangle(new RectF(Rect.X, Field.Y, Field.X - Rect.X, Field.H), shade);
+            batch.FillRectangle(new RectF(Field.Right, Field.Y, Rect.Right - Field.Right, Field.H), shade);
+        }
+
+        void DrawBuilding(SpriteBatch batch, Building building)
+        {
+            Vector2 center = FieldToScreen(TileFight.MiddleX, TileFight.MiddleY);
+            float size = BuildingSize * Scale;
+            string larger = ResourceManager.GetBuildingTemplate(building.BID).ZoomedPicture;
+            SubTexture picture = larger.NotEmpty() ? ResourceManager.TextureOrNull(larger) : null;
+            float pad = size * PadSize;
+            float shadow = pad * 1.3f;
+            batch.Draw(ResourceManager.Texture(ShadowDisc),
+                       new RectF(center.X - shadow / 2f + size * 0.1f, center.Y - shadow / 2f + size * 0.1f, shadow, shadow),
+                       Color.Black.Alpha(0.55f));
+
+            if (picture != null)
+            {
+                float height = pad * picture.Height / picture.Width;
+                batch.Draw(picture, new RectF(center.X - pad / 2f, center.Y - height / 2f, pad, height), Color.White);
+                return;
+            }
+
+            SubTexture disc = ResourceManager.Texture(PadDisc);
+            float rim = pad + 2f * PadRim;
+            batch.Draw(disc, new RectF(center.X - rim / 2f, center.Y - rim / 2f, rim, rim), P.Owner?.EmpireColor ?? Color.Gray);
+            batch.Draw(disc, new RectF(center.X - pad / 2f, center.Y - pad / 2f, pad, pad), PadColor);
+            batch.Draw(building.IconTex64, new RectF(center.X - size / 2f, center.Y - size * (0.5f + IconLift), size, size), Color.White);
+        }
+
+        void DrawMiniGrid(SpriteBatch batch, SubTexture picture, PlanetGridSquare open, float pulsePhase)
+        {
+            batch.FillRectangle(MiniGrid.Bevel(2), Color.Black);
+            batch.Draw(picture, MiniGrid, Color.White);
+            bool battle = P.Troops.GroundBattle;
+            for (int i = 0; i < P.TilesList.Count; ++i)
+            {
+                PlanetGridSquare tile = P.TilesList[i];
+                RectF cell = MiniCell(tile.X, tile.Y);
+                if (battle)
+                {
+                    Color fill = CombatScreen.TileTint(P, tile, pulsePhase, out Color frame);
+                    if (fill.A > 0)
+                        batch.FillRectangle(cell, fill);
+                    if (frame.A > 0)
+                        batch.DrawRectangle(cell.Bevel(-1), frame, OutlineWidth);
+                }
+                batch.DrawRectangle(cell, MiniLine);
+            }
+            batch.DrawRectangle(MiniCell(open.X, open.Y).Bevel(1), Color.White, OutlineWidth);
+            batch.DrawRectangle(MiniGrid.Bevel(2), Border);
+        }
+    }
+}

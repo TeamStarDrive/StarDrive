@@ -13,6 +13,7 @@
   <Range>60</Range>
 
   <FireCueName>heavylaser1</FireCueName>
+  <DieCue>sd_weapon_impact_explode_01</DieCue>
   <MuzzleFlash>EcannonMuzzle</MuzzleFlash>
   <Light>Red</Light>
   <ProjectileTexturePath>projLong_02_red</ProjectileTexturePath>

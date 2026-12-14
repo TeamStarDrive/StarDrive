@@ -22,7 +22,7 @@
   <UnitCount>3</UnitCount>
   <MaxStrength>15</MaxStrength>
   <UnitArmor>0.75</UnitArmor>
-  <UnitSpeed>7</UnitSpeed>
+  <UnitSpeed>3.5</UnitSpeed>
   <Movement>1</Movement>
   <MaintenanceCost>1</MaintenanceCost>
   <Range>1</Range>

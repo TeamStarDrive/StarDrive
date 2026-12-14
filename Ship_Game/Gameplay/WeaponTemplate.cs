@@ -441,8 +441,19 @@ namespace Ship_Game.Gameplay
 
         public static float GroundDamagePerSecondWithTechs(IWeaponTemplate w, EmpireData empire)
         {
-            return DamageWithTechs(w, empire) * w.HitChance / 100f / w.FireDelay;
+            return GroundDamagePerSecond(w, DamageWithTechs(w, empire));
         }
+
+        public static float GroundDamagePerSecond(IWeaponTemplate w) => GroundDamagePerSecond(w, w.DamageAmount);
+
+        static float GroundDamagePerSecond(IWeaponTemplate w, float damage)
+        {
+            return damage * w.HitChance / 100f * GroundShotsPerFiring(w) / GroundFiringCycle(w);
+        }
+
+        public static int GroundShotsPerFiring(IWeaponTemplate w) => w.SalvoCount * w.ProjectileCount;
+
+        public static float GroundFiringCycle(IWeaponTemplate w) => w.FireDelay + w.SalvoDuration;
 
         public static string GroundDisplayName(IWeaponTemplate w)
         {

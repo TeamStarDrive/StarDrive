@@ -267,7 +267,7 @@ public class GroundWeaponTests : StarDriveTest
     [TestMethod]
     public void UnlockedGroundWeaponsUnitSlotsArmorAndSpeedAreSaved()
     {
-        Assert.AreEqual(10f, new Troop().UnitSpeed, "a troop XML without a speed has the default");
+        Assert.AreEqual(5f, new Troop().UnitSpeed, "a troop XML without a speed has the default");
         AddWeapon(Rifle, damage: 4f, hitChance: 50f, fireDelay: 2f);
         Player.UnlockEmpireGroundWeapon(Rifle);
 

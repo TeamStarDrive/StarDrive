@@ -259,6 +259,7 @@
     <Compile Include="Troops\TileHoldingTests.cs" />
     <Compile Include="Troops\TroopStrengthRatingTests.cs" />
     <Compile Include="Troops\HitFalloffAndReachTests.cs" />
+    <Compile Include="Troops\SalvoTests.cs" />
     <Compile Include="Troops\LandingTileChoiceTests.cs" />
     <Compile Include="Ships\ShipTroopHealingTests.cs" />
     <Compile Include="Ships\WarpExitTests.cs" />
@@ -382,6 +383,9 @@
     <Compile Include="Universe\ExploreButtonTests.cs" />
     <Compile Include="Universe\TroopOrderButtonsTests.cs" />
     <Compile Include="UI\PlanetViewTests.cs" />
+    <Compile Include="UI\ZoomedTileViewTests.cs" />
+    <Compile Include="UI\ZoomedTileUnitsTests.cs" />
+    <Compile Include="UI\ZoomedTileShotsTests.cs" />
     <Compile Include="Universe\GameSpeedRampTests.cs" />
     <Compile Include="Universe\CameraProjectionTests.cs" />
     <Compile Include="Universe\CommonVisualization.cs" />

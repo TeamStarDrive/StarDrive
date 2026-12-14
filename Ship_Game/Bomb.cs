@@ -1,5 +1,4 @@
 using Microsoft.Xna.Framework.Graphics;
-using Ship_Game.Audio;
 using Ship_Game.Gameplay;
 using SDGraphics;
 using Ship_Game.Data.Mesh;
@@ -86,9 +85,8 @@ namespace Ship_Game
         {
             if (Owner.Universe.Screen.IsViewingCombatScreen(planet))
             {
-                GameAudio.PlaySfxAsync("Explo1");
                 if (Owner.Universe.Screen.workersPanel is CombatScreen cs)
-                    cs.AddExplosion(od.TargetTile.ClickRect, 4);
+                    cs.PlayBombImpact(od.TargetTile);
             }
             else
                 SurfaceImpactEffects(); // If viewing the planet from space

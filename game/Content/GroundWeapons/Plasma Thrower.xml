@@ -14,6 +14,7 @@
   <ProjectileSpeed>40</ProjectileSpeed>
 
   <FireCueName>sd_weapon_flame_start_01</FireCueName>
+  <DieCue>sd_weapon_impact_explode_01</DieCue>
   <ProjectileTexturePath>blank</ProjectileTexturePath>
   <ModelPath>projTear</ModelPath>
   <WeaponType>Plasma</WeaponType>

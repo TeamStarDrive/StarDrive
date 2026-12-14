@@ -14,6 +14,7 @@
   <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>heavylaser1</FireCueName>
+  <DieCue>sd_weapon_impact_explode_01</DieCue>
   <MuzzleFlash>EcannonMuzzle</MuzzleFlash>
   <Light>Blue</Light>
   <ProjectileTexturePath>projLong_02_blue</ProjectileTexturePath>
