@@ -120,6 +120,7 @@ namespace Ship_Game
         readonly Dictionary<GroundShotInFlight, Flight> Flights = new();
         readonly Array<GroundShotInFlight> Lost = new();
         readonly Dictionary<string, TextureAtlas> Atlases = new();
+        readonly Dictionary<string, SubTexture> ProjectileTextures = new();
         readonly Array<Beam> Beams = new();
         readonly Array<HitEffect> HitEffects = new();
         public readonly Array<ImpactRecord> Impacts = new();
@@ -209,9 +210,19 @@ namespace Ship_Game
         public static void ShotPath(GroundShotInFlight shot, out Vector2 from, out Vector2 to)
         {
             var fromGround = new Vector2(shot.FromX, shot.FromY);
-            from = Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop));
-            TargetGround(shot, out Vector2 ground, out float height);
-            to = shot.Hit ? Lifted(ground, height) : Beside(fromGround, ground, shot);
+            from = ShotStart(shot, fromGround);
+            to = ShotEnd(shot, fromGround, out _, out _);
+        }
+
+        static Vector2 ShotStart(GroundShotInFlight shot, Vector2 fromGround)
+        {
+            return Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop));
+        }
+
+        static Vector2 ShotEnd(GroundShotInFlight shot, Vector2 fromGround, out Vector2 ground, out float height)
+        {
+            TargetGround(shot, out ground, out height);
+            return shot.Hit ? Lifted(ground, height) : Beside(fromGround, ground, shot);
         }
 
         static bool TargetStands(Flight flight)
@@ -274,14 +285,13 @@ namespace Ship_Game
                         flight = new Flight { Weapon = weapon, Target = shot.TargetUnit, TargetBuilding = shot.TargetBuilding };
                         flight.Blind = !TargetStands(flight);
                         flight.FromGround = new Vector2(shot.FromX, shot.FromY);
-                        flight.From = Lifted(flight.FromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop));
+                        flight.From = ShotStart(shot, flight.FromGround);
                         Flights[shot] = flight;
                         OnFired(weapon, shot.ShooterTroop, flight.From, clock);
                     }
                     if (!flight.Blind && TargetStands(flight))
                     {
-                        TargetGround(shot, out flight.Ground, out flight.Height);
-                        flight.To = shot.Hit ? Lifted(flight.Ground, flight.Height) : Beside(flight.FromGround, flight.Ground, shot);
+                        flight.To = ShotEnd(shot, flight.FromGround, out flight.Ground, out flight.Height);
                     }
 
                     Vector2 before = started ? flight.From : flight.At;
@@ -567,7 +577,7 @@ namespace Ship_Game
             Look look = LookOf(weapon);
             if (look == Look.Ball)
             {
-                TextureAtlas atlas = AtlasOf("Textures/" + Path.GetDirectoryName(weapon.AnimationPath));
+                TextureAtlas atlas = BallAtlas(weapon.AnimationPath);
                 if (atlas != null && atlas.Count > 0)
                 {
                     SubTexture frame = atlas[(int)(clock * BallFramesPerSecond) % atlas.Count];
@@ -578,7 +588,7 @@ namespace Ship_Game
             }
 
             bool tracer = look == Look.Tracer;
-            SubTexture texture = ResourceManager.ProjTexture(tracer ? weapon.ProjectileTexturePath : Glow);
+            SubTexture texture = ProjectileTexture(tracer ? weapon.ProjectileTexturePath : Glow);
             float length = TracerLength * ScaleOf(weapon) * (look == Look.Rocket ? 0.8f : 1f);
             float width = Math.Max(length * texture.Width / texture.Height, MinTracerWidth * ScaleOf(weapon));
             int passes = tracer ? TracerPasses : 1;
@@ -588,7 +598,7 @@ namespace Ship_Game
 
         void DrawBeam(SpriteBatch batch, IWeaponTemplate weapon, Vector2 from, Vector2 to, float alpha)
         {
-            SubTexture texture = ResourceManager.ProjTexture(weapon.ProjectileTexturePath);
+            SubTexture texture = ProjectileTexture(weapon.ProjectileTexturePath);
             Vector2 dir = to - from;
             float length = dir.Length();
             if (length <= 0f)
@@ -598,13 +608,22 @@ namespace Ship_Game
                 DrawStretched(batch, texture, (from + to) / 2f, length, BeamWidth * ScaleOf(weapon), rotation, Color.White.Alpha(alpha));
         }
 
-        TextureAtlas AtlasOf(string path)
+        TextureAtlas BallAtlas(string animationPath)
         {
-            if (Atlases.TryGetValue(path, out TextureAtlas atlas) && (atlas == null || !atlas.IsDisposed))
+            if (Atlases.TryGetValue(animationPath, out TextureAtlas atlas) && (atlas == null || !atlas.IsDisposed))
                 return atlas;
-            atlas = ResourceManager.RootContent.LoadTextureAtlas(path);
-            Atlases[path] = atlas;
+            atlas = ResourceManager.RootContent.LoadTextureAtlas("Textures/" + Path.GetDirectoryName(animationPath));
+            Atlases[animationPath] = atlas;
             return atlas;
+        }
+
+        SubTexture ProjectileTexture(string path)
+        {
+            if (ProjectileTextures.TryGetValue(path, out SubTexture texture) && texture.Texture?.IsDisposed == false)
+                return texture;
+            texture = ResourceManager.ProjTexture(path);
+            ProjectileTextures[path] = texture;
+            return texture;
         }
 
         void DrawStretched(SpriteBatch batch, SubTexture texture, Vector2 at, float length, float width, float rotation, Color color)

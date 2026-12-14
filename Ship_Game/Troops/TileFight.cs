@@ -199,6 +199,7 @@ namespace Ship_Game
 
         static void EndFight(PlanetGridSquare tile, Planet planet)
         {
+            tile.Fighting = false;
             Array<Troop> troops = tile.TroopsHere;
             for (int i = 0; i < troops.Count; ++i)
                 ClearFightState(troops[i]);
@@ -211,7 +212,6 @@ namespace Ship_Game
             }
             tile.ShotsInFlight = null;
             tile.LastActsFirst = false;
-            tile.Fighting = false;
             planet.Troops.TakeTileFromSurvivors(tile);
         }
 

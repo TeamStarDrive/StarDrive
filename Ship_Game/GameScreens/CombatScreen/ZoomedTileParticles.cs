@@ -12,7 +12,7 @@ namespace Ship_Game
         const string DustPool = "GroundDust";
 
         public readonly ParticleManager Manager;
-        public double Clock { get; private set; }
+        double Clock;
 
         public ZoomedTileParticles(GameContentManager content)
         {
@@ -27,8 +27,6 @@ namespace Ship_Game
             Clock += elapsed > LongestGap ? Forgetting : Math.Max(elapsed, 0.0);
             Manager.Update((float)Clock);
         }
-
-        public void Forget() => Advance(Forgetting);
 
         public void Dispose()
         {
