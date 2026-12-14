@@ -6420,7 +6420,7 @@ namespace Ship_Game
         TroopStrengthTip = 7305,
         /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
         TroopDamagePerSecondTip = 7306,
-        /// <summary>Indicates the armor. Every hit loses the armor from its damage, and a hit no stronger than the armor does nothing unless it is a critical hit, which ignores armor.</summary>
+        /// <summary>Indicates the armor. Every shot loses the armor from its damage, and a hit no stronger than the armor does nothing unless it is a critical hit, which ignores armor.</summary>
         TroopArmorTip = 7307,
         /// <summary>Indicates the squad's living units and its full size.</summary>
         TroopUnitsTip = 7308,
@@ -6522,7 +6522,7 @@ namespace Ship_Game
         TroopSquadMounts = 7356,
         /// <summary>Empty</summary>
         TroopSlotEmpty = 7359,
-        /// <summary>Drag an item from the list into a slot, or double-click it to add it. Right-click a slot to empty it, and drag the handle under a column to divide the squad between its items.</summary>
+        /// <summary>Drag an item from the list onto a team's slot, or double-click it to give it to every team. Right-click an armor or gear slot to empty it.</summary>
         ArmoryHint = 7364,
         /// <summary>Squad Stats</summary>
         TroopSquad = 7365,
@@ -6598,6 +6598,28 @@ namespace Ship_Game
         ItemCostPerUnit = 7400,
         /// <summary>Item Stats</summary>
         ItemStats = 7401,
+        /// <summary>{0}: {1} soldiers in {2} fireteams</summary>
+        TroopSquadFireteams = 7402,
+        /// <summary>Team {0}</summary>
+        TroopTeamNumber = 7403,
+        /// <summary>Vehicle {0}</summary>
+        TroopVehicleNumber = 7404,
+        /// <summary>Copy to all</summary>
+        CopyToAllTeams = 7405,
+        /// <summary>Gives every team this team's weapon, armor and gear.</summary>
+        CopyToAllTeamsTip = 7406,
+        /// <summary>Clear</summary>
+        ClearTroopTeam = 7407,
+        /// <summary>Gives this team its body's standard loadout again.</summary>
+        ClearTroopTeamTip = 7408,
+        /// <summary>Close in</summary>
+        CloseInTeam = 7409,
+        /// <summary>Checked: it closes in to half its weapon's range while it fires, where its shots hit most often. Unchecked: it stops as soon as its target is in range and fires from there, missing more often.</summary>
+        CloseInTeamTip = 7410,
+        /// <summary>Gives every vehicle this vehicle's weapon, armor and gear.</summary>
+        CopyToAllVehiclesTip = 7411,
+        /// <summary>Gives this vehicle its body's standard loadout again.</summary>
+        ClearVehicleTip = 7412,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

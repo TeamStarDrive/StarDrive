@@ -1019,15 +1019,22 @@ namespace Ship_Game
         public static float GearCost(string weapon)
             => GetGroundWeapon(weapon, out IWeaponTemplate w) ? w.GroundCost : 0f;
 
+        static bool CarriedBefore(TroopDesign design, string weapon, int figure)
+        {
+            for (int i = 0; i < figure; ++i)
+                if (design.WeaponOf(i) == weapon)
+                    return true;
+            return false;
+        }
+
         static float DesignGearCost(TroopDesign design, Troop body)
         {
             if (design == null)
                 return 0f;
             float cost = 0f;
-            int[] units = TroopDesign.UnitsPerPiece(design.Weapons, body.SquadSize);
-            for (int i = 0; i < units.Length; ++i)
-                cost += units[i] * body.MountsPerUnit * GearCost(design.Weapons[i].Item);
-            return cost;
+            for (int i = 0; i < body.SquadSize; ++i)
+                cost += GearCost(design.WeaponOf(body.FigureOf(i)));
+            return cost * body.MountsPerUnit * body.SoldierShare;
         }
 
         public static float TroopDesignCost(TroopDesign design)
@@ -1071,19 +1078,22 @@ namespace Ship_Game
                 Log.Warning($"Troop design '{design.Name}' at {source}: troop type '{design.Troop}' does not exist");
                 return false;
             }
-            if (design.Weapons.Length == 0)
+            Troop body = TroopsDict[design.Troop];
+            if (design.Weapons.Length > body.Figures || design.Armor.Length > body.Figures || design.Gear.Length > body.Figures
+                || design.Ranges.Length > body.Figures)
             {
-                Log.Warning($"Troop design '{design.Name}' at {source} names no weapons");
+                Log.Warning($"Troop design '{design.Name}' at {source} lists more figures than a {design.Troop} squad's {body.Figures}");
                 return false;
             }
-            if (!ValidShares(design, design.Weapons, "weapon", source) || !ValidShares(design, design.Armor, "armor", source)
-                || !ValidShares(design, design.Gear, "gear", source))
-                return false;
-            Troop body = TroopsDict[design.Troop];
             bool anyDamage = false;
-            for (int i = 0; i < design.Weapons.Length; ++i)
+            for (int i = 0; i < body.Figures; ++i)
             {
-                string uid = design.Weapons[i].Item;
+                string uid = design.WeaponOf(i);
+                if (uid == null)
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source}: figure {i + 1} carries no weapon");
+                    return false;
+                }
                 if (!GroundWeaponsDict.TryGetValue(uid, out IWeaponTemplate w))
                 {
                     Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does not exist");
@@ -1094,54 +1104,33 @@ namespace Ship_Game
                     Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{uid}' ({w.GroundMount})");
                     return false;
                 }
+                if (!TroopDesign.IsRange(design.Ranges.Length > i ? design.Ranges[i] : null))
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source}: figure {i + 1} has range '{design.Ranges[i]}', expected Close or {TroopDesign.MaxRange}");
+                    return false;
+                }
                 if (w.HitChance <= 0f || w.DamageAmount <= 0f)
-                    Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does no damage, so its units rate 0 and the AI never lands them");
+                {
+                    if (!CarriedBefore(design, uid, i))
+                        Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does no damage, so its units rate 0 and the AI never lands them");
+                }
                 else
+                {
                     anyDamage = true;
+                }
             }
-            if (design.Armor.Length > 0 || design.Gear.Length > 0)
+            for (int i = 0; i < body.Figures; ++i)
             {
-                string piece = design.Armor.Length > 0 ? design.Armor[0].Item : design.Gear[0].Item;
-                Log.Warning($"Troop design '{design.Name}' at {source}: armor or gear piece '{piece}' does not exist");
-                return false;
+                string piece = design.ArmorOf(i) ?? design.GearOf(i);
+                if (piece != null)
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source}: armor or gear piece '{piece}' does not exist");
+                    return false;
+                }
             }
             if (!anyDamage)
             {
                 Log.Warning($"Troop design '{design.Name}' at {source}: none of its weapons does damage, so its squads could never win a fight");
-                return false;
-            }
-            return true;
-        }
-
-        static bool ValidShares(TroopDesign design, LoadoutShare[] pieces, string kind, string source)
-        {
-            if (pieces.Length > TroopDesign.MaxPieces)
-            {
-                Log.Warning($"Troop design '{design.Name}' at {source} names {pieces.Length} {kind} pieces, {TroopDesign.MaxPieces} at most");
-                return false;
-            }
-            int total = 0;
-            for (int i = 0; i < pieces.Length; ++i)
-            {
-                LoadoutShare piece = pieces[i];
-                if (piece.Item.IsEmpty() || piece.Percent <= 0 || piece.Percent % TroopDesign.ShareStep != 0)
-                {
-                    Log.Warning($"Troop design '{design.Name}' at {source}: {kind} piece '{piece}' needs a name and a share in steps of {TroopDesign.ShareStep}%");
-                    return false;
-                }
-                for (int k = 0; k < i; ++k)
-                {
-                    if (pieces[k].Item == piece.Item)
-                    {
-                        Log.Warning($"Troop design '{design.Name}' at {source} names {kind} piece '{piece.Item}' twice");
-                        return false;
-                    }
-                }
-                total += piece.Percent;
-            }
-            if (pieces.Length > 0 && total != 100)
-            {
-                Log.Warning($"Troop design '{design.Name}' at {source}: its {kind} shares add up to {total}%, not 100%");
                 return false;
             }
             return true;
@@ -1170,7 +1159,7 @@ namespace Ship_Game
                 TroopsList.Add(troop);
 
                 if (troop.UnitHP <= 0f)
-                    troop.UnitHP = troop.BaseStrength / troop.SquadSize * Troop.HPPerStrength;
+                    troop.UnitHP = troop.BaseStrength / troop.FireUnits * Troop.HPPerStrength;
             }
             TroopsDictKeys = TroopsDict.Keys.ToArr();
         }

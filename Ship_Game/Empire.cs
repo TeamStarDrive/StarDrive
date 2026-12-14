@@ -1104,7 +1104,7 @@ namespace Ship_Game
             if (design.IsPremade)
                 return true;
             for (int i = 0; i < design.Weapons.Length; ++i)
-                if (!IsGroundWeaponAvailableForDesigns(design.Weapons[i].Item))
+                if (design.Weapons[i].NotEmpty() && !IsGroundWeaponAvailableForDesigns(design.Weapons[i]))
                     return false;
             return true;
         }

@@ -74,7 +74,7 @@ public class VanillaGroundContentTests : StarDriveTest
         {
             TroopDesign design = ResourceManager.PremadeTroopDesign(troopType);
             Assert.IsNotNull(design, $"{troopType}: its premade design");
-            foreach (string weapon in design.Weapons.Select(p => p.Item))
+            foreach (string weapon in design.Weapons)
             {
                 Assert.IsTrue(ResourceManager.GetGroundWeapon(weapon, out IWeaponTemplate w), $"{troopType}: {weapon} exists");
                 Assert.IsTrue(w.Tag_Ground && w.HitChance > 0f, $"{troopType}: {weapon} can hit");
@@ -83,6 +83,40 @@ public class VanillaGroundContentTests : StarDriveTest
             Troop troop = ResourceManager.CreateTroop(troopType, Player);
             for (int i = 0; i < troop.Units.Count; ++i)
                 Assert.IsNotNull(troop.UnitWeapon(troop.Units[i]), $"{troopType}: unit {i} is armed");
+        }
+    }
+
+    [TestMethod]
+    public void InfantrySquadsHaveTwentySoldiersTanksAndDronesFourAndTheLargerCreaturesSix()
+    {
+        CreateUniverseAndPlayerEmpire();
+        foreach (string troopType in VanillaTroops)
+        {
+            Troop troop = ResourceManager.CreateTroop(troopType, Player);
+            int soldiers = troopType switch
+            {
+                "Spider Tank" or "Ancient Assault Drone" => 4,
+                "Antlion" or "Wyvern" => 6,
+                _ => 20,
+            };
+            AssertEqual(soldiers, troop.Units.Count, $"{troopType}: soldiers");
+            AssertEqual(soldiers == 20 ? 10 : 3, troop.FireUnits, $"{troopType}: the units its numbers were made for");
+        }
+        AssertEqual(2, ResourceManager.GetTroopTemplate("Wyvern").Figures, "six Wyverns are two teams, the second of two");
+
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop tank), "setup: the Spider Tank");
+        int xmlSoldiers = tank.Soldiers, xmlUnits = tank.UnitCount;
+        try
+        {
+            tank.Soldiers = 0;
+            tank.UnitCount = 0;
+            AssertEqual(4, tank.SquadSize, "a vehicle whose XML gives no soldier count has four");
+            AssertEqual(3, tank.FireUnits, "and its numbers are for three units");
+        }
+        finally
+        {
+            tank.Soldiers = xmlSoldiers;
+            tank.UnitCount = xmlUnits;
         }
     }
 

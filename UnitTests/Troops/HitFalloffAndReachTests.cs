@@ -193,7 +193,7 @@ public class HitFalloffAndReachTests : StarDriveTest
         UState.EvtOnGroundShot += shot => { if (shot.ShooterBuilding == b) ++shots; };
         Tick(tile);
 
-        AssertEqual(b.GroundSlots, shots, "every slot fires at raiders 100 away from the middle, twenty times its weapon's range");
+        AssertEqual(b.GroundSlots, shots, "every slot fires at raiders at the far edge, many times its weapon's range away");
     }
 
     [TestMethod]
@@ -207,7 +207,7 @@ public class HitFalloffAndReachTests : StarDriveTest
         foreach (TroopUnit unit in raiders.Units)
             unit.HP = 1_000_000f;
 
-        for (int i = 0; i < 200; ++i)
+        for (int i = 0; i < 400; ++i)
             Tick(tile, dt: 0.13f);
 
         Assert.IsTrue(tile.Fighting, "setup: the fight goes on");
@@ -215,8 +215,8 @@ public class HitFalloffAndReachTests : StarDriveTest
         float expected = TileFight.BuildingRadius + TileFight.FullChanceDistance(ResourceManager.GetGroundWeaponOrNull(Gun));
         foreach (TroopUnit unit in raiders.Units)
         {
-            float fromMiddle = new Vector2(unit.X, unit.Y).Distance(new Vector2(TileFight.MiddleX, TileFight.MiddleY));
-            AssertEqual(0.02f, expected, fromMiddle, "a range 5 unit stops half its range from the building's edge, not its middle");
+            float fromMiddle = new Vector2(unit.X, unit.Y).Distance(new Vector2(TileFight.BuildingX, TileFight.BuildingY));
+            AssertEqual(0.02f, expected, fromMiddle, "a range 5 soldier stops half his range from the building's edge, not its middle");
         }
     }
 
@@ -231,7 +231,7 @@ public class HitFalloffAndReachTests : StarDriveTest
         Troop raiders = Place(Enemy, tile);
         Arm(raiders, null);
         raiders.UnitSpeed = 0f;
-        PutAt(raiders, TileFight.MiddleX - TileFight.BuildingRadius - 10f, TileFight.MiddleY);
+        PutAt(raiders, TileFight.BuildingX - TileFight.BuildingRadius - 10f, TileFight.BuildingY);
         foreach (TroopUnit unit in raiders.Units)
             unit.HP = 1_000_000f;
 

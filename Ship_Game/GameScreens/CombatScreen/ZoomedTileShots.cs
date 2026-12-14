@@ -466,7 +466,7 @@ namespace Ship_Game
                 return;
             StandingBuilding = null;
             if (tile.Fighting)
-                AddFire(new Vector2(TileFight.MiddleX, TileFight.MiddleY), double.PositiveInfinity, BuildingFireSize, untilFightEnds: true);
+                AddFire(new Vector2(TileFight.BuildingX, TileFight.BuildingY), double.PositiveInfinity, BuildingFireSize, untilFightEnds: true);
         }
 
         void UpdateFires(PlanetGridSquare tile, double clock, float dt)

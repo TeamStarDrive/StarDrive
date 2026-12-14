@@ -59,6 +59,7 @@ public class SalvoTests : StarDriveTest
     static void Ready(Troop troop, float x)
     {
         troop.UnitSpeed = 0f;
+        troop.UnitCount = troop.Units.Count;
         foreach (TroopUnit unit in troop.Units)
         {
             unit.Weapon = null;
@@ -115,6 +116,30 @@ public class SalvoTests : StarDriveTest
         AssertEqual(0.031f, 0.2f, times[2]);
         AssertEqual(0.031f, 1.3f, times[3], "and the next salvo its fire delay of 1 s plus the salvo's 0.3 s after the first");
         AssertEqual(0.031f, 0.2f, times[5] - times[3]);
+    }
+
+    [TestMethod]
+    public void AtHalfRateASoldiersSalvoAndTheDelayAfterItTakeTwiceAsLong()
+    {
+        AddGun(salvo: 3, salvoTime: 0.3f, delay: 1f);
+        (PlanetGridSquare tile, TroopUnit shooter, _) = Duel();
+        Troop shooters = tile.TroopsHere.First(t => t.Units.ContainsRef(shooter));
+        shooters.UnitCount = shooters.Units.Count / 2;
+        AssertEqual(0.001f, 0.5f, shooters.SoldierShare, "setup: each soldier fires at half his weapon's rate");
+        var times = new Array<float>();
+        float now = 0f;
+        UState.EvtOnGroundShot += shot => { if (shot.ShooterUnit == shooter) times.Add(now); };
+
+        for (int i = 0; i < 200; ++i)
+        {
+            now = i * Step;
+            Tick(tile);
+        }
+
+        AssertEqual(6, times.Count, "two salvos of three in 4 s");
+        AssertEqual(0.031f, 0.2f, times[1], "a salvo's shots twice as far apart");
+        AssertEqual(0.031f, 0.4f, times[2]);
+        AssertEqual(0.031f, 2.6f, times[3], "and the next salvo twice its fire delay and salvo time after the first");
     }
 
     [TestMethod]
@@ -202,8 +227,8 @@ public class SalvoTests : StarDriveTest
         Assert.IsTrue(tile.Fighting, "setup: the fight started");
 
         float latest = shooters.Units.Max(u => u.Cooldown);
-        Assert.IsTrue(latest > 1f && latest < 10f,
-                      $"the first shots are spread over the fire delay of 1 s plus the salvo's 9 s: the latest at {latest}");
+        Assert.IsTrue(latest > 2f && latest < 20f,
+                      $"the first shots are spread over the fire delay of 1 s plus the salvo's 9 s, twice as long at a marine's half rate: the latest at {latest}");
     }
 
     [TestMethod]
@@ -239,8 +264,8 @@ public class SalvoTests : StarDriveTest
         Troop squad = Place(Player, Homeworld.TilesList.First(t => t.NothingOnTile));
         foreach (TroopUnit unit in squad.Units)
             unit.Weapon = Gun;
-        AssertEqual(0.001f, squad.Units.Count * 4f * squad.LevelDamageMultiplier, squad.GroundDamagePerSecond(null),
-                    "a squad's damage per second counts them too");
+        AssertEqual(0.001f, squad.Units.Count * 4f * squad.SoldierShare * squad.LevelDamageMultiplier, squad.GroundDamagePerSecond(null),
+                    "a squad's damage per second counts them too, each soldier at his share of the units the squad weighs");
     }
 
     [TestMethod]

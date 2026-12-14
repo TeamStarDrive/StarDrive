@@ -269,13 +269,12 @@ namespace Ship_Game
             return (float)((clock / IdleCycle + order * GoldenShare) % 1.0);
         }
 
-        public static Vector2 QuietSpot(int order, float nearest)
+        public static Vector2 QuietSpot(int order, Vector2 center)
         {
             float share = order * GoldenShare % 1f;
-            float spread = TileFight.StartSpread;
-            float distance = MathF.Sqrt(nearest * nearest + share * (spread * spread - nearest * nearest));
+            float distance = MathF.Sqrt(share) * TileFight.StartSpread;
             float angle = order * GoldenAngle;
-            return new Vector2(TileFight.MiddleX + MathF.Cos(angle) * distance, TileFight.MiddleY + MathF.Sin(angle) * distance);
+            return new Vector2(center.X + MathF.Cos(angle) * distance, center.Y + MathF.Sin(angle) * distance);
         }
 
         public bool PlaysAttack(TroopUnit unit, double clock, out float share)
@@ -319,7 +318,7 @@ namespace Ship_Game
                 return x <= TileFight.MiddleX;
 
             TroopUnit target = unit.Target;
-            float dx = unit.TargetsBuilding ? TileFight.MiddleX - x : target != null ? target.X - x : 0f;
+            float dx = unit.TargetsBuilding ? TileFight.BuildingX - x : target != null ? target.X - x : 0f;
             if (Math.Abs(dx) >= FaceTolerance)
                 return dx > 0f;
             return !TileFight.OnOwnersSide(troop, P);
@@ -382,7 +381,6 @@ namespace Ship_Game
         internal void CollectFigures(PlanetGridSquare tile, bool fighting)
         {
             Figures.Clear();
-            float nearest = TileFight.StartNearest(tile.CombatBuildingOnTile);
             Troop[] troops = tile.TroopsSafeToRead(out int count);
             for (int s = 0; s < count; ++s)
             {
@@ -393,13 +391,14 @@ namespace Ship_Game
 
                 TroopUnit[] items = units.GetInternalArrayItems();
                 int n = Math.Min(units.Count, items.Length);
+                Vector2 center = fighting ? Vector2.Zero : TileFight.StartSpot(troop, tile, P);
                 for (int u = 0; u < n; ++u)
                 {
                     TroopUnit unit = items[u];
                     if (unit == null || !unit.Alive)
                         continue;
                     int order = s * SquadOrder + u;
-                    Vector2 at = fighting ? new Vector2(unit.X, unit.Y) : QuietSpot(order, nearest);
+                    Vector2 at = fighting ? new Vector2(unit.X, unit.Y) : QuietSpot(order, center);
                     Figures.Add(new Figure { X = at.X, Y = at.Y, Troop = troop, Unit = unit, Order = order });
                 }
             }
@@ -567,8 +566,8 @@ namespace Ship_Game
 
         void DrawBuilding(SpriteBatch batch, Building building)
         {
-            Vector2 center = FieldToScreen(TileFight.MiddleX, TileFight.MiddleY);
-            float size = BuildingSize * ScaleAt(TileFight.MiddleY);
+            Vector2 center = FieldToScreen(TileFight.BuildingX, TileFight.BuildingY);
+            float size = BuildingSize * ScaleAt(TileFight.BuildingY);
             string larger = ResourceManager.GetBuildingTemplate(building.BID).ZoomedPicture;
             SubTexture picture = larger.NotEmpty() ? ResourceManager.TextureOrNull(larger) : null;
             float pad = size * PadSize;

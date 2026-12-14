@@ -26,7 +26,7 @@ public class ShotFlightTests : StarDriveTest
     const string Carrier = "TEST_Excalibur-Class Supercarrier";
     const string Gun = "TEST_FlightGun";
     const string Killer = "TEST_FlightKiller";
-    const int SquadUnits = 10;
+    const int SquadUnits = 20;
     readonly Planet Homeworld;
 
     public ShotFlightTests()
@@ -97,7 +97,9 @@ public class ShotFlightTests : StarDriveTest
         PlanetGridSquare tile = EmptyTile();
         Troop defenders = Place("Space Marine", Player, tile);
         Troop attackers = Place("Space Marine", Enemy, tile);
-        AssertEqual(SquadUnits, defenders.Units.Count, "setup: a Space Marines squad has ten units");
+        AssertEqual(SquadUnits, defenders.Units.Count, "setup: a Space Marines squad has twenty soldiers");
+        defenders.UnitCount = SquadUnits;
+        attackers.UnitCount = SquadUnits;
         for (int i = 0; i < SquadUnits; ++i)
         {
             TroopUnit d = defenders.Units[i];
@@ -358,7 +360,7 @@ public class ShotFlightTests : StarDriveTest
         Assert.IsNotNull(tile.ShotsInFlight, "setup: with shots still in flight");
 
         int fightFrames = 0, shotFrames = 0;
-        for (int i = 0; i < 150; ++i)
+        for (int i = 0; i < 300; ++i)
         {
             if (Homeworld.Troops.UpdateTileFights(new FixedSimTime(0.02f), out bool shotsInFlight))
                 ++fightFrames;
@@ -380,7 +382,7 @@ public class ShotFlightTests : StarDriveTest
         invaders.Units[0].Cooldown = 0f;
         invaders.Units[0].Target = defenders.Units[0];
 
-        for (int i = 0; i < 200; ++i)
+        for (int i = 0; i < 400; ++i)
             Homeworld.Troops.Update(new FixedSimTime(0.02f));
 
         Assert.IsFalse(Homeworld.Troops.Contains(invaders), "setup: the invader died");

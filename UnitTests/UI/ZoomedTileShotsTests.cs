@@ -188,10 +188,10 @@ public class ZoomedTileShotsTests : StarDriveTest
     [TestMethod]
     public void ABuildingsShotLeavesFromItsEdgeTowardItsTarget()
     {
-        var target = new TroopUnit { X = TileFight.MiddleX - 20f, Y = TileFight.MiddleY };
+        var target = new TroopUnit { X = TileFight.BuildingX - 20f, Y = TileFight.BuildingY };
         TileFight.ShotStart(null, target, out float x, out float y);
-        AssertEqual(0.001f, TileFight.MiddleX - TileFight.BuildingRadius, x, "from the edge on the target's side");
-        AssertEqual(0.001f, TileFight.MiddleY, y);
+        AssertEqual(0.001f, TileFight.BuildingX - TileFight.BuildingRadius, x, "from the edge on the target's side");
+        AssertEqual(0.001f, TileFight.BuildingY, y);
 
         var shooter = new TroopUnit { X = 12f, Y = 34f };
         TileFight.ShotStart(shooter, target, out x, out y);
@@ -319,6 +319,7 @@ public class ZoomedTileShotsTests : StarDriveTest
         fort.Building.CombatStrength = 0;
         Shots.Update(fort, 10.1);
         AssertEqual(1, Shots.Fires.Count, "it burns once it is down");
+        AssertEqual(0.001f, TileFight.BuildingX, Shots.Fires[0].At.X, "where it stands, near the owner's edge");
         Shots.Update(fort, 100.0);
         AssertEqual(1, Shots.Fires.Count, "while the fight goes on");
 
