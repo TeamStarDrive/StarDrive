@@ -1,0 +1,1012 @@
+# Ground combat redesign (BlackBox Saturn)
+
+Status: phases 1 (PR #588), 2 (PR #590) and 3 (PR #591, the zoomed fight) are merged into `saturn-1.70`. Phase 4,
+troop design, is being built on `features/saturn-1.70-groundcombat/phase4` and merges into `saturn-1.70` when it is
+done. Progress is tracked under [Release plan](#release-plan). Decisions 2815-3104 are settled (the numbers skip a
+few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+
+## Summary
+
+Planets are taken tile by tile. A troop is a squad that ships carry and land as before: 20 soldiers in 5 fireteams of
+4 for infantry, 4 vehicles, or a few creatures. Every soldier fights on his own on his tile's field, with his own HP,
+armor and weapon. The tile combat screen stays: a tile with a fight flashes, a tile the attacker has taken shows the
+attacker's color, and the planet changes hands only when the attacker holds every tile. Combat buildings fight with
+real ground weapons, effects and sounds. The player can open a tile's fight in a large view and watch the soldiers move
+and fight, RimWorld-like. The fighting stays automatic: the player decides what to send and when, not how each troop
+moves. Phase 4 adds troop design: in the Armory the player gives each fireteam its weapon, armor and gear and whether
+it closes in, and colonies and the AI build squads from the empire's designs.
+
+It ships in BlackBox Saturn, not as a Jupiter patch (2815 A). The win rule, the AI's invasion planning, the saved state,
+bombing and the Codex all change, and the mods need time to add data. Combined Arms and Star Trek keep working on Jupiter
+until they are ready.
+
+## Current state, for mods
+
+This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-15,
+decisions up to 3104). The decision log below records how it got here, in order; where an older decision or a later
+section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
+"coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
+
+### What a mod needs for Saturn
+
+- **A premade troop design for every troop type**, `TroopDesigns/<troop type>.troop`, named as the troop type. A troop
+  type without one is left out at load with a warning (2917 A), so a mod's races have no troops until it adds them.
+- **Ground weapons** in a `GroundWeapons` folder, and `GroundWeaponsUnlocked` lists in the mod's techs, including its
+  own `Colonization.xml` when it replaces vanilla's.
+- **Combat buildings**: `DefaultGroundWeapon` and `GroundWeaponSlots`.
+- **Troop XML**: `Soldiers` and `UnitCount` for any troop that is not an infantry squad of 20 balanced as 10 units, or
+  a vehicle squad of 4 balanced as 3.
+- Vanilla ground weapons and troop designs load in every mod, even one that turns vanilla weapons off; a mod replaces
+  one with a file of the same name (2921 A).
+
+### Troop types (the body)
+
+A troop type's XML (`Troops/*.xml`) is the body, as a hull is for a ship (2895); its weapons come from its design. The
+fields the ground fight reads:
+
+| Field | Meaning | Default |
+|---|---|---|
+| `Soldiers` | Soldiers (or vehicles) in a squad. | 20 for infantry, 4 for vehicles |
+| `UnitCount` | How many units the troop's numbers are made for. Each soldier fires at his weapon's rate times `UnitCount / Soldiers`, and the squad's price scales the same way, so a squad's firepower and price are those of `UnitCount` units. | 10 for infantry, 3 for vehicles |
+| `Strength` | Each soldier's HP is `Strength / UnitCount x 10`, so a squad has `Soldiers / UnitCount` times the HP its Strength says (3098). | |
+| `UnitHP` | Each soldier's HP, in place of the rule above. | from `Strength` |
+| `UnitArmor` | Armor of every soldier, taken off each hit. Vanilla tanks and drones have 0.75. | 0 |
+| `UnitSpeed` | Field units per second. | 5 |
+| `WeaponMounts` | Mounts per unit; each mount fires the unit's one weapon again. | 1 |
+| `TargetType` | `Hard` makes the body a vehicle: vehicle weapons, one vehicle per fireteam, the vehicle defaults above. | |
+| `UnitDrawSize` | Size in the zoomed view. | 1 |
+| `UnitBodyPicture` | The picture of a fallen unit (no vanilla art yet). | the tipped-over frame |
+| `Cost` | The price of the troop's premade design; the body costs this less its premade gear (3054 A). | |
+
+Vanilla: every race has one infantry body, unlocked at Colonization (3104): 20 soldiers balanced as 10 units, so a
+Space Marine has 10 HP and a squad 200. The Spider Tank (Armor tech) and the Ancient Assault Drone (the Remnant troop
+tech) are vehicles, 4 balanced as 3. The creatures (Antlion, Wyvern 6 balanced as 3, and the Skeleton) come only from
+events. A race may have several vehicles.
+
+### Fireteams and troop designs
+
+An infantry squad is made of fireteams of 4 soldiers (20 soldiers are 5 teams), a vehicle squad of one vehicle per
+team; when the soldiers do not divide by 4 the last team is smaller. Each team carries one weapon, one armor piece and
+one gear piece (3089, 3090). A design file (`.troop`, plain text):
+
+```
+Version=4
+Name=Rocket Marines
+Troop=Space Marine
+Weapons=Laser Rifle; Laser Rifle; Laser Rifle; Rocket Launcher
+Ranges=Max; Max; Close
+Color=200,50,50
+Default=true
+```
+
+- `Weapons`, `Armor`, `Gear` and `Ranges` list one entry per team, separated by `;`. `-` means none. A shorter list
+  repeats its last entry for the remaining teams, so `Weapons=Terran Rifle` arms every team. In the example teams 4
+  and 5 carry Rocket Launchers, and teams 1 and 2 keep their range while the others close in.
+- `Ranges`: `Close` (the default) makes the team close in to its weapon's effective range; `Max` makes it stop as soon
+  as its target is within the weapon's max range (3099, 3101).
+- `Armor` and `Gear` must stay empty until armor and gear items exist (coming, step 5).
+- `Color`, `Default` and `Obsolete` are the player's; premade designs leave them out.
+- Every team needs a weapon that fits the body: infantry take `Infantry` and `Both` weapons, vehicles `Vehicle` and
+  `Both` (3061, 3082). A design is rejected at load when a weapon does not exist or does not fit, a list is longer
+  than the squad's teams, or none of its weapons does damage. Only version 4 is read.
+- The player's designs are saved in a `Saved Troop Designs` folder beside Saved Designs, shared by every game; premade
+  designs stay read-only in Content (3041 A).
+- The weapons a body's premade design carries are available to designs once the empire has that body, even without
+  the tech that unlocks them for others.
+
+### Ground weapons
+
+Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format and loaded by the same code (2880 A,
+2896 B). Damage technologies apply through its `Tag_*` tags; range and speed technologies do not (2934 A, 2957 A).
+
+| Field | Meaning |
+|---|---|
+| `UID`, `NameIndex` | Its id and the text id of its display name; without `NameIndex` the id shows. |
+| `DamageAmount`, `HitChance`, `CritChance` | Damage per shot; hit and critical chance in percent. |
+| `FireDelay`, `SalvoCount`, `SalvoTimer`, `ProjectileCount` | Seconds between firings; a salvo fires its shots over `SalvoTimer`, each projectile a shot with its own roll (3026 B). |
+| `GroundEffectiveRange` | Full hit chance out to this distance, in field units (3101). |
+| `GroundMaxRange` | The weapon's reach. The hit chance falls evenly from full at the effective range to half at the max range. Left out, it equals the effective range and the weapon loses nothing over distance, as guided rockets do. |
+| `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). |
+| `GroundMount` | `Infantry`, `Vehicle` or `Both` (left out: `Both`); `Creature` for natural weapons, never offered in the Armory (3061, 3062 A). |
+| `GroundCost` | Production cost per soldier carrying it, at his share (3059 A). |
+| `ProjectileSpeed` | Field units per second; left out, the shot lands at once (2957 A). |
+| Art and sound | `ProjectileTexturePath`, `ModelPath`, `Scale`, `FireCueName`, `DieCue` (impact), `InFlightCue`, `WeaponType`, `WeaponTrailEffect`, as for ship weapons. |
+
+A tech unlocks ground weapons as it unlocks troops (2908 A):
+
+```
+<GroundWeaponsUnlocked>
+  <UnlockedGroundWeapon>
+    <Name>Laser Rifle</Name>
+    <Type>ALL</Type>
+  </UnlockedGroundWeapon>
+</GroundWeaponsUnlocked>
+```
+
+Bad numbers are replaced at load with a warning. A ground weapon that still has only the old `Range` is reported: it
+needs `GroundEffectiveRange`.
+
+### Combat buildings
+
+- `GroundWeaponSlots`: how many ground weapons it fires, each on its own cooldown and target (2903 B); 1 when left out
+  for a building that attacks.
+- `DefaultGroundWeapon`: what its slots fire while the owner has unlocked no ground weapon (2918 A). Otherwise every
+  slot fires the owner's strongest unlocked weapon that does not aim at soldiers first (2906 A, 2973 A); the player's
+  picks per slot are coming (step 3).
+- `GroundArmor` (0.75 when left out) and `ZoomedPicture` (an optional picture for the zoomed view, a path under
+  Textures). Its ground HP is 10 for each point of its `Strength`.
+
+### The fight
+
+- A tile's field is 200 x 120 (3031 B). Squads that do not own the planet enter from the left, the owner's side from
+  the right. Squads already on the tile when a fight starts are scattered near the middle, except that on a combat
+  building's tile the owner's squad starts in front of the building, which stands 20 units in from the owner's edge
+  (3086).
+- Each soldier picks an enemy soldier or the building by his weapon's aim and keeps it until it falls. He walks until
+  it is within his weapon's max range, then, if his team closes in, keeps closing at half speed while he fires, until
+  it is within the effective range (2976 A, 3101). Buildings reach their whole tile (2974 A).
+- A shot rolls its hit and critical when fired and lands after its flight. Armor comes off each hit unless it is a
+  critical hit; a hit no stronger than the armor does nothing. Damage beyond what the soldier has left is lost, so
+  heavy weapons waste much of theirs on infantry (3097 B).
+- Each level adds 5% to HP and damage and a point of critical chance (2894 A). A squad's strength, which the AI and the
+  screens use, is a rating from its living soldiers' HP, armor and damage per second: a fresh Space Marines squad with
+  the Terran Rifle rates 20 (2966 A).
+- A bomb rolls for each soldier on its tile; a hit takes his share of the bomb's damage as HP, less the same share of
+  his armor (2980 A).
+- Tiles change hands as described under The new rules; the planet falls when the attacking side holds every tile.
+
+### Who builds what
+
+- Every squad an empire gets carries its design for that body: the player's default design while the player can
+  build it, else the empire's automatic design (3044 B). AI empires always use their automatic designs; factions use
+  the premade ones.
+- An automatic design arms its infantry teams with the best troops-first weapon the empire can use on the body, by
+  damage per second with its techs, preferring weapons that reach 40 or more, and its last 0 to 2 teams with the best
+  buildings-first weapon. How many heavy teams depends on the combat buildings and vehicle squads among what the
+  empires at war with it field: under 10% none, under 30% one, more two, and one at peace (3093, 3100 A). Vehicles carry
+  the best vehicle weapon on every vehicle; creatures keep their own.
+- A colony queues a squad by its design at the design's price; a "best loadout" squad gets the loadout of when it is
+  finished (3102 A).
+
+### Coming in phase 4
+
+- The colony build list by design, grouped under each body, with a "best loadout" entry per body and obsolete marks
+  (1c-2; 3058, 3095, 3096, 3103 B).
+- Ship troop modules set to dynamic (the empire's current design) or static (one design), as hangars are (1c-3; 3094).
+- Squad colors: a troop type's XML will name its paint, a hue or a mask picture, for the design's color (step 2;
+  3045 A).
+- The player's building weapon picks per slot, and the AI's mix (step 3; 2904, 3051 C).
+- Refit of a squad to another design of its body at a colony (step 4; 3050 B).
+- Armor and gear items, each its own XML file unlocked by techs, with vehicle-only pieces (step 5; 2919 A, 3039).
+- Aimed weapons: a troop type's XML will name body frames without the weapon and the point of the hand, and the
+  weapon is drawn there, aimed (step 6; 2887 A).
+- The Codex and tooltips (step 7), then the balance pass and the AI-only galaxy probe (2969 A).
+
+## Decided
+
+The decision log, in order. Later decisions revise earlier ones, and most say which; the notes in brackets were added
+later. [Current state, for mods](#current-state-for-mods) gives the result.
+
+| # | Decision |
+|---|---|
+| 2815 A | Saturn release. Built on its own branch; `main` keeps the Jupiter patches and is merged into it regularly. When Saturn ships, Jupiter moves to a `jupiter-1.60` branch for hotfixes, as Mars did with `mars-1.51`. |
+| 2816 B | Every tile must be entered by an attacking troop. A taken tile stays taken after the troops leave, until an enemy troop enters it. A troop may move on only when its own tile has no fight, and it moves one tile per turn. |
+| 2817 B | Only combat buildings fight, as now, but with real weapons, effects and sounds. |
+| 2818 A | The zoomed view draws each troop's existing animated sprite small, as 5-10 soldiers. No new art. Revised by 2868 A: the view shows the squad's real units, not soldiers acting out a troop-level result. |
+| 2819 A | When the attacker's last troop on the planet is gone, every tile it took returns to the owner at once. |
+| 2820 A | With two or more invading empires, the planet changes hands when every tile is held by invaders allied with each other. It goes to the one holding the most tiles; on a tie, to the one that landed first. |
+| 2821 A | Bombs land only on tiles the bomber and its allies do not hold. A hit still prefers tiles with enemy troops or combat buildings. The bomber's own troops are never hit. |
+| 2822 A | A taken tile has no other effect on the colony in Saturn: its buildings keep working for the owner. Only the tile color and the win rule change. |
+| 2823 A | Troop design (armor, equipment, troop techs) is phase 4 of Saturn, so the mods add the troop techs in the same release. Phases 1-3 do not depend on it, so it can slip to a Saturn patch without holding up the release. Adjusted by 2874 A; revised by 2892: phase 4 ships in Saturn. |
+| 2868 A | Each unit fires its own weapon at one enemy unit. Armor cuts the damage, a unit at 0 HP dies, and the squad is gone when its last unit dies. The zoomed view shows the real units and what actually happens. |
+| 2869 A | The troop designer gives one loadout to all of a squad's units: a squad commits to a role, and the player counters by sending the right mix of squads. The data is per unit, so a mod or premade troop can mix loadouts. Revised by 2920 B. [2920 B was in turn replaced by fireteams, 3088-3092.] |
+| 2870 C | A unit's speed only sets how fast it moves in the zoomed view. Squads still move one tile per turn (2816 B). Revised by 2878: speed sets how fast a unit gets within its weapon's range, so it changes the fight. |
+| 2871 A | Armor is taken off each hit's damage. A hit no stronger than the armor does nothing unless it is a critical hit (2879). |
+| 2872 A | Healing heals the wounded units first, then brings dead units back one at a time, free, at today's rate. Healing at colonies and aboard ships carries over. |
+| 2873 A | A troop with no unit data becomes identical units with HP of Strength divided by its unit count, so every mod works on day one. There is no soft or hard attack: combat works more like space combat. The weapon part was dropped: no weapon is made from the old numbers (2917 A, 2918 A). |
+| 2874 A | Units and premade loadouts are in phase 1, since the new combat is built on them. Only the player's troop designer and the equipment list stay in phase 4. |
+| 2875 A | When a squad-size tech is researched, every squad the empire has gets the new empty slot at once, filled by healing like a dead unit. Dropped by 3028: there are no squad-size techs. |
+| 2876 A | Each troop type sets its unit count in its XML, 5 when left out. Antlion, Wyvern, Spider Tank and Ancient Assault Drone have 3; Skeleton and all infantry have 5. Infantry went to 10 with 3027. [Now squads have `Soldiers` 20 / 4 / 6, balanced as `UnitCount` 10 / 3 units: 3073, 3078, 3087, 3089.] |
+| 2877 A | A squad-size tech names the troop class it applies to, such as "+1 unit for Infantry". The Spider Tank's XML class moves from Infantry to Armor. Event creatures belong to a faction that never researches. Dropped by 3028, the class move with it. |
+| 2878 | Units have positions on their tile and fire only when their target is within their weapon's range; speed sets how fast a unit gets there. The fight runs this way on every fighting tile, watched or not, and the zoomed view draws the real positions. |
+| 2879 A | Each weapon has its own critical chance, and a critical hit ignores armor. Targeting gear and techs can raise it. Every fight ends, since any weapon can crit. |
+| 2880 A | Ground weapons are written in the existing weapon XML with a ground tag, so weapon tech bonuses, projectile art and sounds come with them. The ground fight reads only the fields it needs. |
+| 2881 | Units fight only on their own tile. Nothing fires into another tile; a squad fights an enemy by entering its tile. |
+| 2882 A | An attacking squad may enter a combat building's tile. The building stands in the middle of the tile and fires at units within its weapon's range; the tile can be taken once the building is destroyed and no defender is left. [The building stands near the owner's edge since 3086.] |
+| 2883 A | The zoomed tile is drawn 2.5D side-on: across the tile is left to right, depth is up and down, units are drawn back to front and smaller further back. Each unit's weapon is drawn on it, aimed at its target, RimWorld-like; the troop art changes for that (2887). |
+| 2892 | Saturn ships with the whole ground combat change, all four phases: the player's troop designer, the equipment list and the troop techs included. |
+| 2893 A | While Saturn is built, Jupiter gets bug fixes only; AI kept fleets and new Jupiter features wait. |
+| 2895 | Troops are built like ships. The troop type XML is the body (art, unit count, each unit's HP, armor and speed), as a hull is. Each ground weapon has its own XML file, as ship weapons do. A troop design file names the troop type and its units' weapons (later equipment), as a ship design names a hull and modules. A design is a template: the empire's bonuses (weapon techs, troop strength bonus, level) are applied to the troop built from it, never written into the files. |
+| 2894 A | Each level adds 5% to every unit's max HP and weapon damage, and raises its weapons' critical chance (starting at +1 point per level, tuned with the probe). Today's +1 strength per level and +1 range from level 5 go. |
+| 2896 B | Ground weapons live in a new GroundWeapons folder, in the weapon XML format and loaded by the same code; their ground tag lets techs give them bonuses. |
+| 2898 A | Every tile is a field 100 units wide, from the attackers' side to the defenders', and 60 deep. Weapon range, unit speed (units per second) and unit positions are in these units, never pixels; the zoomed view scales the field to its size on screen. A troop with no unit data gets a range of 40 times its old `Range`. [200 x 120 since 3031 B.] |
+| 2897 A | Troop design files are plain text like ship `.design` files: `Version`, `Name`, `Troop` (the troop type) and `Weapons` (one weapon for every unit, or a list that fills the units in order, the last repeating). The phase 4 designer saves the player's troop designs the same way. [Version 4 lists one entry per fireteam: 3089-3099.] |
+| 2884 B | To start with, the zoomed tile's background is the tile's own piece of the planet picture, blown up. A small grid in a corner shows which tile is open. The view may grow past half the screen. |
+| 2885 C | A combat building's XML can name a larger picture for the zoomed tile, possibly an upscale of its icon; without one, its 64 px icon is drawn on a dark pad with a shadow. |
+| 2887 A | A troop's XML can name body frames without the weapon and the point where the hand is. The weapon's picture comes with its ground weapon and is drawn at the hand, aimed at the target, with a muzzle flash and a kick when it fires; a tank's turret can be its weapon. Troops without the new art, and creatures that fight without weapons, are drawn as today with their attack frames. |
+| 2899 | The experience level tooltip (2138) says each level adds 5% to the troop's base attack values and its maximum strength, in place of 1 to its maximum strength. |
+| 2900 A | Step 1's review nits were all fixed: the attack values use the same 5% level bonus, the troop panel and orbit list read wounded troops and strength from the units, a troop loaded from XML gets its Strength from its units, and the tests wound troops through their units. |
+| 2901 B | Saturn saves are version 30, leaving 22-29 free so a Jupiter hotfix that bumps the save version never collides with Saturn. |
+| 2902 | Troop techs are part of the current tech tree, not a tree of their own: an empire that researches lasers also gets a laser rifle. The AI gets its troop gear through the research it already does; phase 4 adds an AI step for picking troop designs from what it has unlocked. |
+| 2903 B | A combat building keeps its one space weapon and gets several slots for ground weapons; its XML sets how many. Each slot fires on its own, at its own target. |
+| 2904 | The player picks a ground weapon for each slot number (slot 1, slot 2, slot 3), once, for all the empire's buildings. A building with one slot fires the slot 1 weapon, a building with two fires slots 1 and 2, and so on. The empire's weapon techs apply to them (2880 A). |
+| 2905 A | Any ground weapon the empire has unlocked fits a building slot: the same list as the troop designer. |
+| 2906 A | A slot the player has not picked takes the empire's strongest unlocked ground weapon, by a rule the AI also uses for its own picks. This is how buildings fight in phases 1-3 and in a new game, so ground weapons get their tech link in phase 1 step 2. |
+| 2907 A | A building whose XML sets no slot count has one slot. |
+| 2908 A | A tech unlocks ground weapons through a `GroundWeaponsUnlocked` list in its XML, like the modules, buildings and troops it unlocks. A merged federation gets its members' unlocked ground weapons, as it does troops. |
+| 2909 B | Phase 1 gives every vanilla troop its own ground weapon, with today's numbers converted, and adds ground weapons along the ship weapon techs (a laser rifle with the laser techs, plasma weapons with the plasma techs), so research makes buildings stronger from phase 1. The list and its numbers are approved from a sheet before they go in. Each ground weapon has its own projectiles and effects, as space weapons do. |
+| 2910 A | The strongest weapon (2906 A) is the one with the most damage per second after hit chance, with the empire's weapon techs, against a unit with no armor. |
+| 2911 | Troop designs are `TroopDesigns/<name>.troop`. A unit's default speed is 10 field units per second. The fallback weapon fires every 10 s, as troops attack today, with a 5% critical chance. (No fallback weapon is made after 2917 A and 2918 A.) Speed and critical chance are tuned with the probe in step 6. |
+| 2912 | The weapon sheet under [Vanilla ground weapons](#vanilla-ground-weapons) is approved as it stands. |
+| 2913 | A building with no attack, such as a shield, has no ground weapon slots. |
+| 2914 A | The Kulrathi Swordsbear carries the Kulrathi rifle, with the bear's own attack sound and the same numbers as the other race rifles. |
+| 2915 B | Unlocking a ground weapon does not change what kind of tech it is, so AI research stays as it is until phase 4's AI step. |
+| 2916 A | A race's own ground weapons unlock for an empire that gains that race's content (conquest, a stolen or traded tech), as its ship modules do. |
+| 2917 A | No ground weapon is made in code from a troop's or building's old numbers; default weapons are XML files (Gilad). A troop's weapons are named in its premade troop design, never in the troop XML, which is the body (2895). A troop type with no premade design is left out at load, with a warning, so a mod's troops need designs and ground weapons to fight on Saturn. |
+| 2918 A | A combat building's XML names its default ground weapon, which its slots fire while the owner has unlocked none: a pre-warp empire before Colonization, a faction, a building with no owner. Every vanilla combat building names the Autocannon, so a building fires the same for everyone at the start. |
+| 2919 A | Each unit has its own armor, equipment and weapon slot (Gilad). A unit's armor is its body's (0.75 for tanks and drones) plus the piece in its armor slot; the armor slot stays empty until phase 4's armor list. Armor and equipment pieces are unlocked by techs, as ground weapons are (Gilad). [Per fireteam since 3090.] |
+| 2920 B | The troop designer sets each unit's slots on their own, with a way to copy one unit to the rest, so a squad can mix rifles with a heavy weapon. Revises 2869 A. [Replaced by 3071, then by fireteams, 3088-3092.] |
+| 2921 A | Ground weapons and troop designs always load alongside vanilla, also in a mod that turns off vanilla weapons; a mod replaces one by giving its file the same name. |
+| 2922 A | A combat building's tile takes up to two squads of different empires, like any tile, so a defender can stand with its building. Landing never picks a combat building's tile. |
+| 2923 B | A unit fires at a random enemy unit or building on its tile, and keeps it as its target until it dies. |
+| 2924 A | A shot hits or misses the moment it is fired. Its flight is drawn in phase 3 and changes nothing, so the fight has no projectile speed. |
+| 2925 A | A combat building has armor 0.75, as today's hard targets get. |
+| 2926 A | A bomb rolls for each unit on its tile: 50% less 4 per level, a quarter of that for the bomber's own units. A hit unit takes the bomb's troop damage divided by its squad's unit count, less its armor. [Revised by 2944 A and 2980 A.] |
+| 2927 A | In step 3 the troop panels on the colony and combat screens show the squad's weapon, its damage per second, armor and units in place of Soft Attack, Hard Attack and Range. |
+| 2933 A | A squad cannot leave a tile with a fight; it fights to the end. |
+| 2934 A | Range technologies do not apply to ground weapons: each keeps the range in its file. Damage technologies do apply. |
+| 2935 | Ground combat is automated: the player gives troops no orders on the ground, neither moves nor attacks (Gilad, for now). The player still lands troops from orbit, chooses where they land, and launches them back. |
+| 2933 A, launching | A squad in a fight cannot launch to orbit either, the AI's included, even in a forced launch. |
+| 2938 B | A planet with a ground fight on it cannot be given away: like a threatened colony it leaves the diplomacy colony list, and the AI does not offer it, until the fight ends. |
+| 2939 A | In a deal that makes peace, a planet whose only ground fight is with the other party of that deal can be offered or demanded: the peace is signed first and ends that fight before the planet changes hands. |
+| 2940 A | One move per turn: each planet has a ground turn, `TurnTimer` seconds long. At each one, every troop not in a fight moves one tile, all in the same pass; a troop that landed or moved this turn waits for the next one to move or launch. The per-troop move timer, `MoveTimerBase`, `MaxStoredActions` and the veterans' faster moves go. |
+| 2941 A | A troop takes a tile only from an empire it is at war with. Entering a tile its own side holds changes nothing, and the owner's ally retakes a tile for the owner. |
+| 2942 A | Invaders at peace with each other count as one side for the win, as allied invaders do: the planet goes to the one holding the most tiles (tie: first landed), and the other's troops launch. Extends 2820 A. |
+| 2943 A | A taken tile returns to the owner at once when its holder has no troop left on the planet or is no longer at war with the owner, per empire, even while its allies still fight there. Settles 2819 A with several invaders. |
+| 2944 A | A bomb hits only the troops of empires at war with the bomber: its own, its allies' and those at peace with it are spared. Replaces 2926 A's quarter chance for the bomber's own units. |
+| 2945 A | Only landing blocks launching: a troop that landed this turn waits for the next turn to launch, but a troop that moved can launch at any time outside a fight. Otherwise a sweeping troop, which moves every turn, could never launch. Revises 2940 A. |
+| 2946 A | The fewest troops the AI brings to an invasion, and asks for again while its troops sweep, is four squads of its strongest troop, in place of a flat 40 strength: still four squads once troops grow stronger, about 47 s to sweep an empty planet. |
+| 2947 A | Where troops land when enemies are present (the AI, Land All and invasion orders; not a tile the player picks): a tile its side does not hold with no enemy on it scores highest, since landing takes it at once. Today's other terms stay: next to its own troops (so troops still land next to each other when they can, Gilad), next to enemy troops, next to a stronger enemy building it would step into, next to shields and anti-troop buildings. The stale -1 next to any building with ground weapons goes. |
+| 2948 A | A landing tile scores -1 next to an enemy combat building only when the building fires and is stronger than the troop; one with no ground weapons cannot hurt it, so stepping into it is safe. Clarifies 2947 A. |
+| 2949 A | The invasion floor is exactly four squads of the strongest troop, so a race with weaker troops asks less than today's 40; a defended planet still asks by its defenders' strength. |
+| 2950 A | While its troops sweep, an invasion fleet whose troops are all down asks for another four squads for the same planet each time, as today's 40, without subtracting the troops already there. |
+| 2951 A | Step 6 runs in this order: the leftover fixes, then a sheet of measured fights and the tuning Gilad approves from it, then one AI-only galaxy probe on the tuned numbers, then the Codex and tooltips, written from the final numbers. |
+| 2952 A | Each ground weapon XML names a text id for its display name; the 30 vanilla weapons get English names at 7310-7339. A weapon without one, such as a mod's, shows its id. |
+| 2953 A | On a tile, the squads take turns acting first, swapping every tick, so exact ties even out with no extra random rolls. |
+| 2954 A | The ground combat texts no code uses (2207, 231, 232, 233, 1965, 2218, 2219) are deleted, once no code, test or mod is found using them. |
+| 2955 B | The galaxy probe plays 10 galaxies x 1,500 turns (5 AIs, Brutal, the same galaxies on both sides), Jupiter `main` cc328667f against phase 1, with invasion measures added. Gilad changed it from A (20 galaxies). |
+| 2956 | A ground weapon has a projectile speed, and the time its shot takes to reach the target is worked out from that speed and the target's position (Gilad). Revises 2924 A. |
+| 2957 A | A ground weapon's speed is the `ProjectileSpeed` in its XML, in field units per second; a weapon without one lands at once (melee, and mods' weapons until they add one). Speed technologies do not apply, as range technologies do not (2934 A). |
+| 2958 A | A shot's flight time is the distance to its target when it is fired, divided by its speed; the target moving afterwards does not change when it lands. |
+| 2959 A | A shot's hit and critical rolls are made when it is fired; its damage lands when it arrives. |
+| 2960 A | A shot whose target died before it arrives is wasted. |
+| 2961 A | Shots in flight are saved with their tile, so a loaded fight carries on exactly where it was. |
+| 2962 A | Vanilla ground weapon speeds, in field units per second: melee and lasers none (at once); photon, polaron and the Remnant Pulse Cannon 300; race rifles 200; rail and magrail rifles 400; hypervelocity rifle and cannon 600; Autocannon and Spider Tank Cannon 150; Mass Driver 250; Plasma Thrower 40; Plasma Cannon 50; Kulrathi Grenade Launcher 40; Rocket Launcher 30. Speeds and fire delays are defaults for now, tweaked later (Gilad). [The Kulrathi Grenade Launcher was deleted with its troop by 3104.] |
+| 2963 | A soldier starts with 20 HP, and rifles and other ground weapons fire faster; the fire rates are then balanced (Gilad, from the fight sheet: with 2 HP soldiers one rifle hit kills, so levels, traits and techs worked in steps and damage techs did nothing against infantry). |
+| 2964 | Heavy weapons fire at buildings when they can; each weapon may name a target priority in its XML (Gilad, from the fight sheet: buildings with several slots cost far more squads than today). |
+| 2965 A | The critical chance per level stays +1 point; checked again after the rescale. |
+| 2966 A | A troop's strength (what the AI's estimates, troop counts, ships' troop strength and the screens use) becomes a combat rating, separate from HP: from its living units' HP and their weapons' damage per second, with level and techs, scaled so a fresh level-0 Space Marines squad with the Terran Rifle is 10 as today [20 since 3098], falling as units are hurt or die. Better weapons raise it (Gilad). Weapons, bombs, landing injuries and healing act on the soldiers' HP. Revises step 1's "Strength is the total HP". |
+| 2967 A | Every ground weapon fires 10 times as often (a rifle every second), with the same damage per shot and armor, so fights last about as long as measured; combat buildings get 10 times their Strength as ground HP. Fire rates are then balanced weapon by weapon. A slow-weapon warning means over 5 s to cross the field, and the combat screen limits its shot sounds. Gilad sees ground fights more like space battles: machine guns, rockets. |
+| 2968 A | A weapon's XML may set `GroundTarget`: `Buildings` fires at an enemy combat building on its tile while one stands, else at units; `Units` fires at units while any are on the tile, then at the building; left out picks at random (2923 B). Vanilla: cannons and launchers `Buildings`, rifles and the Plasma Thrower `Units`, melee left out. Buildings' own weapons fire at units. |
+| 2969 A | The galaxy probe leaves phase 1 and runs once the troop balance settles, after phase 4. Phase 1 ends with the rescale, the fight sheet measured again for Gilad's approval, then the Codex. Replaces 2955 B. |
+| 2970 A | The weapons are balanced to targets, then shown on a weapon sheet for Gilad's approval: equal squads about 30 s and even; each rifle tier beats the one before about 65-75% of the time; a Bunker costs about 3 Space Marines squads with the Autocannon (today 2.8) and buildings with several slots within about 20% of today's counts; late building weapons make buildings at most about 1.5 times harder; rifles fire often for low damage, like machine guns, and cannons and rockets fire slowly for high damage and break buildings and armor. |
+| 2971 B | Troop strength bonuses (race traits, Genetic Manipulation, artifacts, troop strength techs) raise the units' HP only, so the rating rises by about the square root; their tooltips say HP. |
+| 2972 A | The rebalanced weapon sheet and building changes are approved as measured (see Fight sheet, "Rebalanced for 2970 A"): rifles fire every 1-1.5 s for 2-3.4 damage, cannons and rockets every 4-6 s for 10-19, the Autocannon every 2.6 s for 5; slots Capital City 3, Planet Fortification 3, MegaCity 2, Gun Emplacement 3; ground armor Underhive Smugglers 1.0, Ion Cannon 1.1, Outpost 1.25. |
+| 2973 A | A building slot's default pick (2906 A, 2910 A) only considers weapons not set to fire at units first: cannons, launchers and heavy weapons, never rifles or the Plasma Thrower. The player's own picks in phase 4 stay free (2905 A). |
+| 2974 A | A building's ground weapons reach anywhere on its tile: buildings are static and overlook their tile, so the range in a weapon's XML only limits troops. Long-range attackers can no longer stand out of a building's reach, and a short-range cannon (the Plasma Cannon) still defends. Building costs are measured again against 2970 A's targets. |
+| 2975 A | Weapons miss more at longer range (Gilad): a weapon hits at its full chance out to half its range, then the chance falls evenly to half of it at its full range. A weapon's XML can set its own falloff (guided rockets none, for example). A building firing beyond its XML range (2974 A) keeps falling, to no less than a quarter of its chance. [Revised by 3101: GroundEffectiveRange and GroundMaxRange replace the half-range rule and GroundHitFalloff.] |
+| 2976 A | Once in range, a unit keeps closing in at half its speed until it reaches its full-chance distance (half its range), firing whenever its weapon is ready (Gilad: half speed). Melee units are unaffected. [To the effective range since 3101.] |
+| 2977 A | A building's default pick judges "strongest" (2910 A) by damage per second after hit chance at 30 units from it, half the tile's depth, where attackers end up after closing in (2976 A): the falloff counts, so a short-range weapon such as the Plasma Cannon, or a melee weapon, ranks below longer-range cannons. |
+| 2978 A | After a Jupiter fixes PR merges, `saturn-1.70` moves forward to `main` while it has no commits of its own (2026-12-13: cc328667f to 8a0344e73, PR #587); the phase 1 branch takes `main` once, just before phase 1 merges into `saturn-1.70`. |
+| 2980 A | A bomb's share of damage for each unit becomes HP (10 for each point of the bomb's troop damage) before the unit's armor comes off, so armor counts the same against bombs as against shots. The whole bombing process is reviewed once the feature is complete (Gilad, 2026-12-13). |
+| 2981 A | Boarding keeps using the squad's strength rating (2966 A), so a squad's weapons count there too and a wounded squad keeps more of its strength than its HP alone. Boarding is reworked once the feature is complete (Gilad, 2026-12-13). |
+| 2982 A | Before the phase 1 PR: 2980 A, the third-party troop test that mixed HP and strength, and the text leftovers (1966 deleted, tooltip 7305, Codex 100130). The review's other findings wait for later (see Phase 1, the PR review's leftovers). |
+| 2984 | A tile with an active fight pulses its tint (2985 A) on the combat screen (Gilad, 2026-12-13). |
+| 2985 A | Once a ground battle starts on a planet, every tile on the combat screen is tinted in the color of the empire that holds it: the owner's tiles in the owner's color, taken tiles in the taker's. |
+| 2986 B | The tint shows on the combat screen only, not on the colony screen. |
+| 2987 | Weapon effects show only in the zoomed tile view (phase 3), buildings' included; phase 2 adds none to the combat screen. |
+| 2988 | Until the troop design phase draws new tech and weapon icons, a ground weapon on the research screen shows the soldier icon of its race. |
+| 2989 A | The tech popup gives a ground weapon's damage per shot, how often it fires, its range, and whether it aims at troops or buildings first. |
+| 2990 A | Phase 2 starts with phase 1's leftovers: the combat screen's per-frame waste, the building weapon pick cached per empire, the Send Troops buttons refreshed, load checks on ground weapons (a troop whose design names no existing weapon is left out), the Bunker's CombatStrength 50 to 40, and the troop panel showing the building when the building is clicked. The Soft/Hard troop picks wait for phase 4, the translations for the release. |
+| 2995 A | Until phase 3's tile view, the combat screen keeps today's shot sounds, small explosions and troop attack frames. |
+| 2997 A | A fight's pulse runs from 80 to 160 (of 255) once a second, in real time, so it keeps pulsing while the game is paused. |
+| 2998 | The tints sit between the white grid lines, which stay untinted. A tile with a fight keeps a steady frame in the owner's color, and its inner square pulses in the invading empire's color (2997 A); the frame does not flash (Gilad, 2026-12-13). Revises 2984. |
+| 2999 A | Fights the owner is not a side of (on a planet nobody owns, or the owner's ally against an empire at peace with the owner) get no tint or frame; the squads' attack frames and hits still show them. |
+| 3000 | The fight frame in the owner's color is fully solid (Gilad, 2026-12-13). |
+| 3001 A | A left click on a tile with a fight opens the zoomed view; the click still selects the squad or building under it for the left panel. Escape, the close button in its corner or a right click closes it, and only then do they close the combat screen. A fighting tile clicked on the view's small grid opens in its place. While a squad is dragged from the In Orbit list the view hides, so it can be dropped on any tile. |
+| 3002 B | The view takes all the room right of the side panels and the In Orbit list, its bottom on the grid's: 1200 px wide at 1680 x 1050, about 11.3 px for each field unit. It covers most of the grid; the small grid shows the other tiles. |
+| 3003 B | The zoomed ground is flat: the tile's piece of the planet picture blown up unsquashed, cropped at its top and bottom to the field's 5:3. The ground around the field, the neighbors' edges, shows dimmed. |
+| 3004 A | When the open tile's fight ends, the view stays open on the survivors until it is closed; the field's outline shows who holds the tile. |
+| 3005 | W, A, S and D move the open view to the next tile in that direction, any tile, with a fight or not; at the grid's edge it stays (Gilad, 2026-12-13). The arrow keys do the same, as the game pairs them with W, A, S and D. |
+| 3006 | B: a click on any tile in the open view's small grid opens it, with a fight or not, to match W, A, S and D; a click on the large grid still opens only a fighting tile (3001 A) (Gilad, 2026-12-13). |
+| 3007 B | In the zoomed view a unit's 128 px troop frame is drawn 15 field units tall, so a Space Marine at the front is about 82 px tall at 1680 x 1050 (Gilad, 2026-12-13). |
+| 3008 A | Units are drawn the same size at every depth; back to front, but not smaller further back. This replaces the "smaller further back" part of 2883 A, as the ground is the flat planet picture seen from above (Gilad, 2026-12-13). |
+| 3009 B | Each unit has a health bar under it in its empire's color, which tells the sides apart and shows how hurt the unit is; no glow (Gilad, 2026-12-13). |
+| 3010 B | A troop's XML can give it a `UnitDrawSize`, 1 when left out, read from the troop's template. The Ancient Assault Drone, the Antlion and the Wyvern, 3 to a squad like the Spider Tank, get 1.5; the Spider Tank's art already fills its frame (Gilad, 2026-12-13). |
+| 3011 A | The small grid stays where step 1 put it, over the field's back-left corner (Gilad, 2026-12-13). |
+| 3012 B | A tile holds two squads at most, and a second squad comes onto it only to fight the first: never a squad of the same empire, an ally's, or one at peace with it (`PlanetGridSquare.CanEnter`). Before, only the same empire was refused, so the player could drag a squad onto an ally's garrisoned tile (Gilad, 2026-12-13). |
+| 3013 B | Distances to and from a combat building are measured from its edge, 8 field units from the middle (`TileFight.BuildingRadius`), so units close in on it only as far as its edge; the zoomed view's pad is drawn at that size (Gilad, 2026-12-13). |
+| 3014 A | A building still judges its weapons (2977 A) by how they hit 30 units from it, now from its edge (38 from the middle) since 3013 B (Gilad, 2026-12-13). |
+| 3015 | Squads already on a tile when its fight starts (an invader walking into a garrison, or a declaration of war) each start at a random spot close to the middle, within 15 field units (`TileFight.StartSpread`), and on a combat building's tile not on the building: at least 10 units out, its edge plus 2 (Gilad's own pick, 2026-12-13). The zoomed view scatters a squad on a tile without a fight the same way, at fixed spots. [Since 3086 the owner's squad on a combat building's tile starts in front of the building, near the owner's edge.] |
+| 3016 B | A projectile in the zoomed view is drawn 4 field units long, times its weapon's XML `Scale` (Gilad, 2026-12-14). |
+| 3017 B | A missed shot lands on the ground beside its target with a puff of dust (Gilad, 2026-12-14). |
+| 3018 | A killed unit tips over backward and its body lies there until the tile's fight is over, then fades. A troop's XML can name the body's picture (`UnitBodyPicture`); until there is art, the tipped-over frame lies there (Gilad, 2026-12-14). |
+| 3019 B | On the open tile the fire sound plays when the shot leaves, and a hit plays the weapon's own impact sound (`DieCue`); other tiles keep the old sounds on landing (Gilad, 2026-12-14). |
+| 3020 C+ | Fire and smoke: a destroyed combat building burns until the fight ends; critical hits and kills leave a small fire; flamers set the ground alight where they land; every explosion leaves fire and smoke for several seconds. Effects use the particle system (Gilad, 2026-12-14). |
+| 3021 | Units are drawn at 0.3 of 3007 B: a 128 px troop frame is 4.5 field units tall (a Space Marine about 25 px at 1680 x 1050), so the field feels bigger; the chest height shots fly at and the health bar shrink with them. Seen in game (Gilad, 2026-12-14). |
+| 3022 | Units are drawn at 0.75 of 3021: a 128 px troop frame is 3.375 field units tall; the chest height shots fly at and the health bar shrink with them (Gilad, 2026-12-14). |
+| 3023 | Every troop moves at half its speed: the default `UnitSpeed` is 5 field units per second (was 10, see 2911), and the vanilla troops that set their own are halved (Antlion 7.5, Wyvern 9, Vulfar Alpha 6, Ancient Assault Drone 4, Skeleton 4, Spider Tank 3.5) (Gilad, 2026-12-14). [The Vulfar Alpha was deleted by 3104.] |
+| 3024 B | The seven ranged ground weapons with no impact sound (Autocannon, Heavy Laser, Laser Rifle, Polaron Cannon and Rifle, Plasma Cannon and Thrower) get `sd_weapon_impact_explode_01` as their `DieCue`; melee weapons keep the generic troop hit (Gilad, 2026-12-14). |
+| 3025 B | A critical hit or a kill plays the weapon's own impact sound like any hit, and the `Explo1` explosion too when the weapon is one that explodes (cannons, rockets) (Gilad, 2026-12-14). |
+| 3026 B | The ground fight reads `SalvoCount`, `SalvoDuration` and `ProjectileCount`: a weapon fires its whole salvo over the salvo's duration each time it is ready, each shot rolling its own hit, and the damage ratings (troop strength, the tech popup, the AI's and buildings' weapon picks) count every shot. No vanilla ground weapon sets them yet. Its own step after step 3 (Gilad, 2026-12-14). |
+| 3027 | Infantry squads have 10 units: `UnitCount` is 10 when the troop XML leaves it out (was 5, 2876 A), so Space Marines, Skeletons and every racial infantry squad have 10. Vehicles and the large creatures keep the 3 their XML sets (Spider Tank, Ancient Assault Drone, Antlion, Wyvern). A unit's HP is the troop's Strength split across its units, so a squad keeps its total HP and each Space Marine has 10 HP (was 20) (Gilad, 2026-12-14). [Revised by 3089 and 3098: 20 soldiers, each with one unit's HP.] |
+| 3028 | No technology changes a squad's unit count: there are no squad-size techs (drops 2875 A and 2877 A, and with them the Spider Tank's class move) (Gilad, 2026-12-14). |
+| 3029 C | Weapons stay as they are with 3027: each unit still fires its own weapon, so a 10-unit infantry squad deals twice the damage of a 5-unit one with the same total HP. A fresh level-0 Space Marines squad rates 10 x sqrt(2), about 14.1 (was 10); infantry beats tanks, drones and buildings more easily, and fights with infantry end sooner. The duel figures in the vanilla ground weapons section are from 5-unit squads (Gilad, 2026-12-14). [A fresh Space Marines squad rates 20 since 3098.] |
+| 3030 | While a tile is open in the zoomed view, the combat screen plays only that tile's fight: the other tiles' shots make no sound and no flash on the grid, and the open tile's own shots land only in the view. Bombs too: a bomb on another tile is neither heard nor shown, one on the open tile is heard. Other tiles' shots are not even queued for the screen, so they cannot crowd the open tile's out of the 64-shot queue (Gilad, 2026-12-14). |
+| 3031 B | The fight's field is 200 x 120 (was 100 x 60, 2898 A), drawn in the same room on screen, so a field unit takes half the pixels. Units keep their size on screen: the frame is 6.75 field units (was 3.375, 3022), and the health bar, chest height, the miss beside a target and the view's margins (6 at the sides, 16 above, 4 below) double with it. Everything else keeps its numbers, so on screen it halves: weapon ranges, speeds (a unit takes 40 s to cross), the scatter of squads that start near the middle (15), the building (radius 8), the quiet-tile scatter, projectiles and particle effects. A squad that joins a fight still enters at the field's edge, so it starts 100 from the middle (was 50): Space Marines arriving beside a combat building walk about 10 s under its fire before they can shoot back (was about 0.4 s). The building weapon pick distance stays 30 (3014 A) and the slow-shot load warning moves to 10 s to cross, the same 20 units a second (Gilad, 2026-12-14). |
+| 3032 | Projectiles draw at half the size they had: with 3031 B their 4 field units times the weapon's Scale (3016 B) already are half on screen, so no further factor (Gilad, 2026-12-14, "for now"). |
+| 3033 A | Strength used outside the tile fight stays as it is with 3029 C: infantry boarding gets about 41% stronger against a ship's mechanical defense, and the AI's least invasion force of 40 strength is 3 Marine squads instead of 4 (Gilad, 2026-12-14). |
+| 3034 | Aimed weapons (phase 3 step 4, 2887 A) move to phase 4, after the troop designer: they need the new troop visuals, which come with the squad design. Phase 3 ends with salvos and its Codex and tooltips (Gilad, 2026-12-14). |
+| 3035 | A combat building fires from every one of its weapon slots, as a ship fires all its weapons: a building with two slots uses both, each with its own cooldown, target and salvo. The fight already does this; by default every slot fires the empire's strongest pick (2973 A), and a different weapon per slot comes with the player's picks (2904, phase 4 step 4) (Gilad, 2026-12-14). |
+| 3036 A | The zoomed view's small grid gets a tooltip, linked to the Ground Battle Codex entry: "The planet's tiles, with the open one framed in white. Click a tile to open it, or press W, A, S or D to move to the neighboring one. Escape or a right-click closes the view." No other tooltip for the view (Gilad, 2026-12-14). |
+| 3037 C | The ground design screen opens from its own button on the universe screen's top bar, beside Shipyard, and from a button on the ship designer that jumps to it (Gilad, 2026-12-14). |
+| 3038 A | One designer for every buildable troop body: its scroll list on the left groups the bodies, Infantry and Vehicles, as the ship designer groups hulls. Creatures (Antlion, Wyvern, Skeleton) come only from events and are not listed (Gilad, 2026-12-14). |
+| 3039 | A vehicle body sets how many weapon mounts each of its units carries (a soldier carries one), and vehicles get their own armor and equipment pieces, apart from infantry's (Gilad, 2026-12-14; weapon size classes not chosen). [Since 3090 extra mounts fire the unit's one weapon again.] |
+| 3040 A | The squad color is part of the troop design: every squad built from a design wears its color (Gilad, 2026-12-14). |
+| 3041 A | The player's troop and vehicle designs are saved in a Saved Troop Designs folder beside Saved Designs, shared by every game; the premade designs stay read-only in Content. A design is buildable once its body and all its gear are unlocked (Gilad, 2026-12-14). |
+| 3042 A | A design's gear adds to its production cost: each weapon, armor and equipment piece has a cost, paid once for every unit carrying it, on top of the body's cost, as modules add to a hull (Gilad, 2026-12-14). |
+| 3043 A | The designer comes before the equipment lists: weapon mounts work from the start, and the armor and equipment slots are shown but empty until step 1 fills them (Gilad, 2026-12-14). |
+| 3044 B | The player marks one design per body as the default for automatic builds (the colony governor, events); a body with no default, and every AI empire, builds an automatic design: the strongest unlocked weapon on each mount and the best armor and gear, refreshed as research unlocks more (Gilad, 2026-12-14). [Refined by 3093 and 3100 A.] |
+| 3045 A | The squad color recolors the troop's paint, as ship tint maps do: each troop type names its paint (a hue in its XML, or a mask picture), so for example the marine's red armor and the Kulrathi bear's gold plates take the color. Chosen from a sheet of paint, whole tint, outline and ring (Gilad, 2026-12-14). |
+| 3046 | The squad color shows in the zoomed fight, on the combat screen's tile grid, and in the troop panels (combat screen, its In Orbit list, colony screen) (Gilad, 2026-12-14). |
+| 3047 A | The ground design screen is laid out like the ship designer: the body list (Infantry, Vehicles) and the gear list (Weapons, Armor, Equipment tabs) on the left, the squad in the middle with the picked unit's slots under it and Copy to all units, and the squad's stats, its color with the Default for automatic builds box, and the building weapons panel on the right. Chosen from a sheet of three layouts (Gilad, 2026-12-14). [Revised by 3065 and 3092.] |
+| 3048 A | Saved designs load from a Load screen, as ship designs do: a list filterable by body, with delete for the player's own; premade designs are listed but cannot be deleted (Gilad, 2026-12-14). |
+| 3049 C | A design's color is picked from a row of swatches: the empire's own color first, then about 11 fixed colors (Gilad, 2026-12-14). |
+| 3050 B | A squad on one of its empire's colonies can refit to another design of the same body, paying the production cost difference, as ships refit (Gilad, 2026-12-14). |
+| 3051 C | Every empire keeps an array of building weapon picks, one per slot number, saved with it. The AI fills its own with a mix: a weapon against buildings and armor (cannons, launchers), one against infantry (rifles, flamers), and the strongest overall, weighted by what its enemies field (more anti-armor against empires with many vehicles), and picks again when research unlocks better weapons (Gilad, 2026-12-14). |
+| 3052 A | A design can be marked obsolete, as ship designs can: it leaves the colony build lists, and the Load screen still shows it (Gilad, 2026-12-14). |
+| 3053 | Phase 4 runs in this order: the designer, squad colors, building weapons, refit, armor and equipment with vehicle gear and their techs, aimed weapons, and the Codex (Gilad, 2026-12-14). |
+| 3054 A | Gear costs leave today's prices as they are: each body's cost drops by the cost of its premade design's gear, so every premade design costs what its troop costs today and only better gear costs more (Gilad, 2026-12-14). |
+| 3055 C | The Spider Tank keeps one weapon mount until step 5's vehicle gear; a body's mount count is still read from its XML (Gilad, 2026-12-14). |
+| 3056 A | A unit with more than one weapon mount fires each mount on its own cooldown, and each mount picks its own target by its weapon's aim (a cannon at buildings and vehicles, a machine gun at infantry), as building slots do; the unit walks toward its first mount's target. Built in step 1 (Gilad, 2026-12-14). [Replaced by 3090.] |
+| 3057 A | Gear is about half of a premade design's price (for example a Space Marine body 45 and its rifles 45), so better gear costs about what it adds in strength; the cost of each ground weapon comes on a sheet for approval (Gilad, 2026-12-14). |
+| 3058 | The colony screen's build list lists the troop designs the empire can build, as it lists ship designs, in place of today's troop types (Gilad, 2026-12-14). |
+| 3059 A | Gear costs, per unit carrying the piece, from the price a squad's strength is worth next to ten Terran-rifle Marines at 90: a weapon costs 9 x (the square root of its damage per second over the Terran Rifle's 0.8, less 0.5), rounded to 0.5. Race rifles 4.5, Rail Rifle 5, Autocannon and Heavy Laser 5.5, Laser Rifle, Kulrathi Grenade Launcher, Magrail Rifle and Plasma Thrower 6, Photon Rifle 6.5, Hypervelocity Rifle, Spider Tank Cannon, Mass Driver and Polaron Rifle 7, Plasma Cannon 7.5, Vulfar Alpha Rifle, Rocket Launcher and Remnant Pulse Cannon 8, Photon Cannon 8.5, Hypervelocity Cannon 9.5, Polaron Cannon 11; the creatures' natural weapons 0. A vehicle's gear is only about a fifth of its price, so its upgrades are cheap; to be revisited in the balance pass (Gilad, 2026-12-14). [The Kulrathi Grenade Launcher and the Vulfar Alpha Rifle were deleted by 3104.] |
+| 3060 A | The Ground Forces button always sits beside Shipyard on the top bar, and the gaps between the bar's button groups shrink from 40 to 20 px; at 1680 wide the Fleets button no longer fits and is left off the bar (its J key still works), at 1920 and wider every button fits. The button has no key of its own: every letter is taken. Chosen from a sheet of four (Gilad, 2026-12-14). |
+| 3061 | Ground weapons come in classes, named by a GroundMount tag in each weapon's XML: Infantry, Vehicle or Both. An infantry body carries Infantry and Both weapons; a vehicle's first mount takes Vehicle and Both, its other mounts any weapon; building slots take any weapon; a weapon with no tag, as in mods, counts as Both. A body is a vehicle when its TargetType is Hard (Gilad, 2026-12-14, settling the weapon size classes 3039 left open). [Per-mount rule revised by 3082.] |
+| 3062 A | The split: every rifle, the Plasma Thrower, the Kulrathi Grenade Launcher and the Rocket Launcher are Infantry; the Autocannon, Heavy Laser, Mass Driver and every cannon are Vehicle; nothing is Both yet. The creature weapons are never listed in the designer (Gilad, 2026-12-14). [The Kulrathi Grenade Launcher was deleted by 3104.] |
+| 3063 A | An extra weapon mount whose target is beyond its weapon's range picks again among the enemies within that range, by the weapon's aim, and keeps its target when nobody is in range; otherwise it could stay silent all fight while its strength counted in full (Gilad, 2026-12-14, from the review of 1a and 1a2). [Replaced by 3090.] |
+| 3064 | On the research screen a vehicle-class ground weapon shows under the Spider Tank (the cheapest vehicle a tech unlocks), not the race's soldier, since soldiers cannot carry it; the Codex line says so (Gilad, 2026-12-14). |
+| 3065 | The ground forces designer is laid out as the shipyard is: the gear list (Weapons, Armor, Equipment tabs) at the top left like the module list, with a Gear Stats panel below it that shows the pointed-at or picked gear's stats and a frame for its picture (none drawn yet); the body list at the top right like the hull list, with Squad Stats and Squad color below it (Gilad, 2026-12-14, after a first look in the game). |
+| 3066 | The designer draws its troops and vehicles 1.5 times the size that fits their cell (Gilad, 2026-12-14). |
+| 3067 | The troop designer is the Armory: that is its top bar button's name and the ship designer's button's (was Ground Forces) (Gilad, 2026-12-14). |
+| 3068 A | The third gear tab is Gear (was Equipment), so the whole of what a unit carries is its loadout: the cost reads body + loadout, a unit's standard loadout, Copy to all units gives the unit's loadout, and the panel under the list is Item Stats. Chosen over keeping gear for both and over equipment for the whole (Gilad, 2026-12-14). |
+| 3069 | The designer draws its troops and vehicles at half the size that fits their cell. Replaces 3066, which had them 1.5 times bigger by a misreading (Gilad, 2026-12-14). |
+| 3070 | An item's picture shows beside it in the gear list, as the shipyard's module list shows each module's picture; the Item Stats panel has no picture frame. Amends 3065. Until there is art the list shows an empty frame (Gilad, 2026-12-14). |
+| 3071 | Squad loadouts replace unit loadouts: a design gives its squad up to 3 weapons, 3 armor pieces and 3 gear pieces, each with a share of the squad. Replaces 2919 A (each unit's own slots), 2920 B (Copy to all units) and the per-unit design of 1a and 1b (Gilad, 2026-12-14). |
+| 3072 | The tile fight is a squad fight, everything averaged: each side's squad is a line of its soldiers that starts at its own edge and moves toward the middle at the squad's average speed. Each weapon fires once its target is within its range, at its own rate times the living soldiers times its share (so in a mix every weapon keeps its own rate); others join as the lines close, and a squad stops at its shortest weapon range. The squad's HP is one pool (soldier HP times soldiers); a soldier falls for every soldier's worth of HP lost, and the fire drops with it. A hit lands on a soldier with a shield or a piece of armor with that piece's share as its chance. Which soldier fires and which is hit is random and only for the looks. Replaces the per-unit fight of phases 1 to 3 (Gilad, 2026-12-14). |
+| 3073 | An infantry squad has 20 soldiers, for now (Gilad, 2026-12-14). |
+| 3074 | Vehicles use the same 3 weapons, 3 armor and 3 gear by share; a vehicle body's weapon mounts multiply its fire. The player sets only the shares (Gilad, 2026-12-14). |
+| 3075 | In the Armory the player drags up to 3 items into a row's slots: one item takes 100%, two get a bar that divides the shares, three a triangle handle (a new UI control) (Gilad, 2026-12-14). |
+| 3076 | Loadout shares snap to 5%, one soldier in 20, so the drawn line can show the right number of soldiers for each item once items have art (Gilad, 2026-12-14). |
+| 3077 | In the squad fight a combat building stands behind its defenders and gives them fire support. Each weapon's aim still decides where its shots go: buildings-first weapons fire at the building while it stands, troops-first ones at the enemy squad; range to the building counts from its edge, and the building's slots fire at the enemy squad (Gilad, 2026-12-14). |
+| 3078 | A vehicle squad has 4 vehicles (Gilad, 2026-12-14). |
+| 3079 | Salvo weapons fire at their average rate in the squad fight; the view may still draw them in bursts (Gilad, 2026-12-14). |
+| 3080 | Order of the rework: the design format and the Armory's loadout slots first, then the squad fight and the zoomed view, then 1c (build lists, defaults, automatic designs) (Gilad, 2026-12-14). |
+| 3081 B | The Armory's loadout sits in three columns, Weapons, Armor and Gear, each with its 3 slots stacked and its bar or triangle under them. Chosen from a sheet of three layouts (Gilad, 2026-12-14). |
+| 3082 | A vehicle's loadout takes only Vehicle weapons (and weapons without a class); its extra mounts only multiply its fire. An infantry squad takes Infantry weapons. Replaces 3061's per-mount rule (Gilad, 2026-12-14). |
+| 3083 | The Armory's share controls use the colony slider's look: two items get a colony bar (gradient fills meeting at the gold crosshair, frame color, a tick every 10%); three get a triangle filled with a red-green-blue blend, edged in the frame color with no ticks, the crosshair as its handle and each corner's name and share beside it. Slots 1-3 are red, green and blue, and every filled slot shows its share as a small bar under the weapon name (sheet E). The squad view draws one soldier at the art's size instead of the whole squad (Gilad, 2026-12-14). |
+| 3084 | C: the zoomed view is seen in perspective, replacing 3003 B's flat ground: the field's far edge is 80% of its near edge, depth runs evenly down a field drawn 0.875 as deep, and units, health bars, falls, the building, shots and particles shrink toward the back (80% at the far edge); the building's pad and shadow are ellipses 0.56 as tall as wide. The ground is the tile's piece of the planet picture drawn row by row at each depth's width, the ground outside the field dimmed (phase 3 step 1 sheet C; Gilad, 2026-12-14). |
+| 3085 | A: going to 20 soldiers (4 vehicles) keeps each squad's totals: its HP, damage per second, price and strength stay as its troop's numbers give them today, and the soldiers only divide them (a soldier has the squad's HP over its soldiers and fires at its weapon's rate times today's units over its soldiers), so buildings, bombs, prices and the AI's sums stay where they are (Gilad, 2026-12-14). |
+| 3086 | A: a combat building stands about 20 units in from its defenders' edge, and the defenders' line starts just in front of it; the attackers start at their own edge (Gilad, 2026-12-14). |
+| 3087 | The creatures (Antlion, Wyvern) double their squad from 3 to 6 for now; balance later (Gilad, 2026-12-14). |
+| 3088 | The averaged squad fight is dropped after seeing it in the game: the line looked strange, and soldiers moving on their own were more interesting. Shares cannot say which soldiers carry what (laser riflemen with shields, the rest only armor), so the design goes back to giving each figure its own loadout, and the fight back to every soldier on his own (phases 1-3). Replaces 3071's shares, 3072, 3075, 3076, 3079 and 3083 (Gilad, 2026-12-14). |
+| 3089 | B: an Armory figure is a fireteam: an infantry squad of 20 is 5 fireteams of 4 soldiers, a vehicle squad's 4 vehicles are 4 figures of one. The squad keeps 20/4/6 soldiers (3073, 3078, 3087) and its totals (3085) (Gilad, 2026-12-14). |
+| 3090 | A: each figure carries 1 weapon, 1 armor piece and 1 gear piece; a vehicle's extra mounts fire its one weapon again (3074) (Gilad, 2026-12-14). |
+| 3091 | A: drop the uncommitted line fight and go back to the per-soldier fight, keeping 20/4/6 soldiers with their totals and the building on the owner's side (3086); replace 1d's shares, bar and triangle with the fireteam Armory in a new commit on top; the perspective commit stays (Gilad, 2026-12-14). |
+| 3092 | B: in the fireteam Armory every team is a card with its own weapon, armor and gear slots, always visible and editable, each with its own Copy to all and Clear; an item dragged onto a card's slot goes to that team, and a double-click gives it to every team. Chosen from a sheet of two layouts (Gilad, 2026-12-14). |
+| 3093 | C: an automatic design (3044 B) arms 0 to 2 of an infantry squad's 5 fireteams with the best buildings-first weapon the body can use (the Rocket Launcher, or a body's own launcher), more when the empires at war with it field more combat buildings and vehicles; the other teams carry the best troops-first weapon; vehicles carry the best vehicle weapon on all 4; best = damage per second with the empire's techs, weapons under 40 range only when nothing else fits; the design changes as research and enemies change (Gilad, 2026-12-14). |
+| 3094 | Troops that come with ships work like hangar fighters: in the ship designer each troop module is either dynamic (the empire's current design for the body: the player's default, else the automatic design) or static (one design the player picks); the AI always uses dynamic (Gilad, 2026-12-14). |
+| 3095 | A: a premade design can be marked obsolete; each empire keeps the list, saved with the game, as obsolete ship modules are kept (Gilad, 2026-12-14). |
+| 3096 | A: the colony build list shows each buildable body's automatic design as an entry of its own ("best loadout"), beside its premade design and the player's designs; it updates as research unlocks weapons (Gilad, 2026-12-14). |
+| 3097 | B: a hit's damage beyond the soldier's HP stays lost, so heavy weapons do less against infantry than against buildings and vehicles; weapons, armor and gear get balanced later (Gilad, 2026-12-14). |
+| 3098 | Every soldier has his troop's old unit HP (10 for a Space Marine; the troop's strength over its UnitCount), so a squad of 20 has twice the HP of the old 10-unit squad; fire rate, price and bombs keep the soldier's share (Gilad, 2026-12-14). |
+| 3099 | Each fireteam card has a Close in checkbox: checked (the default), the team closes in to half its weapon's range, where it hits most often; unchecked, it stops as soon as its target is in range and fires from there, missing more often (Gilad, 2026-12-14). [Since 3101 it closes in to the effective range, and unchecked it stops at the max range.] |
+| 3100 A | Automatic designs count the enemies' armored share once per turn: their combat buildings plus vehicle squads over their combat buildings plus all their squads, over the empires at war with it; 0 heavy teams under 10%, 1 under 30%, 2 from 30%; 1 at peace (Gilad, 2026-12-14). |
+| 3101 | Ground weapons get GroundEffectiveRange and GroundMaxRange in place of Range and GroundHitFalloff: full hit chance out to the effective range, then falling evenly to half at the max range; a weapon with no max range (guided rockets) has its effective range as its max and loses nothing; buildings firing beyond max range keep falling to a quarter (2974 A). Close in closes to the effective range, so automatic designs close in with every team. The 30 vanilla weapons keep today's numbers: effective half of the old range, max the old range; the Rocket Launcher effective 60 with no max (Gilad's idea, 2026-12-14). |
+| 3102 A | A queued "best loadout" squad gets the best loadout when it is finished; its price is the one when queued (Gilad, 2026-12-14). |
+| 3103 B | The colony build list's Troops tab groups the designs under a header per body, opened and closed like the ship list's roles, the best loadout first (sheet phase4/c2) (Gilad, 2026-12-15). |
+| 3104 | One infantry body per race, and possibly several vehicles, since a squad's loadout is now designed (Gilad, 2026-12-15). Vanilla already unlocks one infantry body per race at Colonization; the Kulrathi Grenadier and the Vulfar Alpha are unlocked by nothing, in vanilla or the mods. |
+
+## How ground combat worked before Saturn
+
+How Jupiter does it; file references are to the Jupiter code this design started from.
+
+- **Timing.** A turn is `TurnTimer` seconds of sim time: 5 by default, 4-10 on the new-game screen
+  (`GamePlayGlobals.cs:19`, `RuleOptionsScreen.cs:121`), so about 5 real seconds at 1x. Ground combat runs only on
+  habitable planets (`Planet.cs:639`), only while `TroopManager.InCombatTimer > 0` (`TroopManager.cs:130`), and makes its
+  decisions every 0.5 s (`TroopManager.cs:135-138`).
+- **Grid.** 7 x 5 tiles (`SolarSystemBody.cs:231-232`). Troops may stand on uninhabitable tiles. A tile takes at most two
+  troops, never two of one empire, and none while it holds a combat building (`PlanetGridSquare.cs:23,82-95`). Tiles
+  have no owner today.
+- **Movement.** A troop moves one 8-way step at a time when its move timer runs out: `max(MoveTimerBase - Level/2, 5)`,
+  10 s by default (`Troop.cs:28-29,172-180`). It heads for the nearest hostile within range 10 (`TroopManager.cs:213,
+  317-343`). Attacking uses up the move; a range-1 troop steps into its target's tile (`TroopManager.cs:220-241`). The
+  player may order a one-step move on the combat screen (`CombatScreen.cs:699`).
+- **Landing.** A landing troop takes a random free tile, or with enemies near, the best-scoring free tile around them
+  (`Troop.cs:542-582`, `PlanetGridSquare.cs:251-296`). It takes `InvadeInjurePoints` damage from the planet's defenses on
+  landing (`Troop.cs:518-536`). With no free tile, the rest of the troops stay aboard (`Ship_Troop.cs:205-207`).
+- **Win and loss.** Defending forces are the owner's troops, its allies' troops and every building with
+  `CombatStrength > 0`. Invaders win the moment defending forces reach zero (`TroopManager.cs:480`,
+  `ChangeOwnerByInvasion`). Defenders win when no invaders are left; allied troops are then sent away
+  (`TroopManager.cs:483-488`, `Planet_Colonize.cs:200-218`).
+- **Combat buildings.** `Strength`, `CombatStrength`, `SoftAttack`, `HardAttack`, `Defense` (against bombs) and
+  `InvadeInjurePoints` (`Building.cs:42-54,74`). Range 1, troops only, one attack per 10 s (`Building.cs:185-197`,
+  `TroopManager.cs:195-205`). A building also has a space-defense `Weapon` (`Building.cs:47,88,175-180`).
+- **Damage.** One roll per point of the attacker's `Strength`; each hits when `Random(0,100)` is below the attacker's
+  `SoftAttack` or `HardAttack`, by the defender's `TargetType`; buildings always defend as hard targets (`Combat.cs:53-68`).
+- **Bombing.** Shields absorb first. A hit lands on a random tile with a combat building or enemy troops, a miss on any
+  random tile (`GeodeticManager.cs:112-129`). It can kill population, damage the biosphere and fertility, hit each troop on
+  the tile (the bomber's own at a quarter of the chance) and damage the building (`SolarSystemBody.cs:54-139`,
+  `Planet.cs:599-615`).
+- **Display.** 64 px tiles; troops drawn with their idle and attack sprite frames (`CombatScreen.cs:85-140,276-354`,
+  `Troop.cs:97-112,321-354`). No tile shows a fight. Shots, sounds and explosions play only while that planet's combat
+  screen is open, because the sim calls into the screen (`TroopManager.cs:458-467`, `Combat.cs:70-94`).
+- **AI.** Ground strength estimates (`TroopManager.cs:531-585`), troops needed (`MilitaryTask_Requistions.cs:36-39,318,
+  556-561,586,646`), and fleet invasion steps (`Fleet.cs:1295-1303,2657-2665,2708,2826-2884`).
+
+## The new rules
+
+The rules as first designed for phase 1. Squads, weapons and starting places have changed since; see
+[Current state, for mods](#current-state-for-mods). Tiles, movement and winning are as written here.
+
+### Squads and units
+- A troop is a squad. Ships carry, launch and land squads as today, and troop capacity counts squads, so shuttles,
+  assault ships and the AI's troop counts stay as they are. A squad holds a tile, moves and gains levels.
+- A squad has a list of units: its troop type's count, 10 when the XML leaves it out (2876 A, 3027). No technology
+  changes it (3028).
+- Units need not be infantry: a unit can be a tank, a mech or another large unit, with a squad of only a few of them
+  (the Spider Tank already is one). The zoomed view draws a large unit bigger, so a troop type needs a draw size.
+- Each unit has HP, an armor slot, an equipment slot, a weapon slot, a speed and a position on its tile (2919 A). Its
+  armor is its body's plus the piece in its armor slot.
+- There is no soft or hard attack; weapons work more like ship weapons and are written in the weapon XML with a ground
+  tag (2873 A, 2880 A). The ground fight reads damage, fire delay, range, hit chance and critical chance; later, armor
+  piercing, an explosion radius that hits several units, and bursts. A personal shield is an equipment piece that
+  absorbs and recharges, like a ship's shield.
+- Units move on their tile toward their target and fire only when it is within their weapon's range; speed sets how
+  fast they get there (2878). Speed against range is a real trade: melee units such as Antlions must cross the tile
+  under fire, while long-range units fire from where they stand. Cover can come later.
+- Where units start: units of the empires that do not own the planet enter a tile from the left, and the owner's and
+  its allies' units from the right. Buildings, and units already on the tile when an enemy enters, start in the middle.
+- Units fight only on their own tile (2881). A weapon's range is a distance on the tile; nothing fires into another
+  tile.
+- Each unit fires at one enemy unit. The hit loses the target's armor from its damage; a hit no stronger than the armor
+  does nothing unless it is a critical hit, and a critical hit ignores armor (2871 A, 2879 A). A unit at 0 HP dies; the
+  squad dies with its last unit (2868 A).
+- `Troop.Strength` becomes the total HP of the living units and `ActualStrengthMax` their total max HP, so the code that
+  reads troop strength keeps working: the AI's estimates, the colony screen, ship troop strength, boarding and the
+  empire's troop strength bonus (#583).
+- Healing heals the wounded units first, then brings dead units back one at a time, free (2872 A).
+- Level stays per squad; a unit that rejoins takes the squad's level.
+- Combat buildings stay single targets with HP and fire the ground weapons in their slots at units (2903 B, 2904).
+- A bomb hits each unit on its tile, and armor counts against it.
+- In boarding fights aboard ships, damage kills units one at a time.
+- A troop with no unit data (2873 A) gets its count of identical units, each with HP of Strength divided by the count,
+  so total HP matches today's. Its units' weapons come from its premade design; a troop type with no premade design is
+  left out at load (2917 A).
+
+### Tiles change hands
+- A tile is held by the empire whose troop last entered it with no enemy left there. Landing on a tile counts as entering it.
+- At the start of an invasion, every tile belongs to the planet's owner.
+- A held tile stays held after its troops move on, until an enemy troop enters it (2816 B). A defender walking back
+  into a tile retakes it the same way.
+- A tile with a combat building is taken once the building is destroyed and no defender is left (2882 A). A tile with
+  any other building is taken by walking in; the building is untouched and changes hands with the planet.
+- A taken tile has no other effect on the colony: its buildings keep working for the owner (2822 A).
+
+### Movement
+- Every troop moves at most one tile per turn (2816 B). This replaces the per-troop move timer, including today's faster
+  veterans.
+- A troop whose tile has a fight does not move.
+- With no fight on its tile, a troop steps into a next tile holding an enemy troop, which starts a fight there (2881).
+  With no enemy next to it, it steps toward the nearest tile its side does not hold. The same rule makes the attacker
+  sweep forward and the defender retake lost tiles, with no orders from anyone. The player gives no orders on the ground (2935).
+
+### Winning
+- The planet changes hands when every one of its 35 tiles is held by the attacking side. That implies no defender troop
+  or combat building is left.
+- The defender wins when no attacking troop is left on the planet, and every tile the attacker took returns to the
+  owner at once (2819 A).
+- With two or more invading empires, the planet changes hands when every tile is held by invaders allied with each
+  other, and goes to the one holding the most tiles; on a tie, to the one that landed first (2820 A).
+
+### Pacing
+Today an invasion ends when the defenders reach zero. Now the attacker must also walk every tile. One troop alone needs
+34 moves, about 3 minutes at 1x with 5-second turns. Four troops splitting the grid need about 9-10 turns, under a minute,
+plus the fights. Invasions get longer, and the AI must keep enough troops on the ground to finish.
+
+### Combat buildings (2817 B)
+- With no soft or hard attack (2873 A), a combat building fires ground weapons from the weapon XML at units (2880 A),
+  one from each of its slots (2903 B). Its XML sets the number of slots, one when it sets none (2907 A). The empire
+  picks one weapon per slot number for all its buildings, from any ground weapon it has unlocked (2904, 2905 A); a slot
+  it has not picked takes its strongest unlocked ground weapon (2906 A). The building keeps its one space weapon.
+- While the owner has unlocked no ground weapon, the slots fire the default weapon the building's XML names, the
+  Autocannon for every vanilla building (2918 A).
+- Units fight only on their own tile (2881), so a building fights only units on its tile. An attacking squad may enter
+  a combat building's tile; the building stands in the middle and fires at units within its weapon's range (2882 A).
+  Today troops may not enter its tile and it fires into the tiles around it.
+
+### Bombing
+Bombs land only on tiles the bomber and its allies do not hold (2821 A). A hit still prefers tiles with enemy troops or
+combat buildings, and a miss lands on any tile the bomber's side does not hold. The bomber's own troops are never hit.
+A hit unit loses its share of the bomb's damage as HP, less its armor, as from a shot (2980 A).
+Everything else a bomb does (population, biosphere, fertility, buildings) stays as today.
+
+## What the player sees
+
+- **Flashing tiles.** A tile with an active fight flashes on the combat screen.
+- **Empire colors.** A tile taken by an attacker is tinted in the attacker's color.
+- **The zoomed fight (2818 A, 2868 A, 2878).** Clicking a fighting tile opens a large view of it, at least half the
+  screen:
+  - Each unit is drawn at its real position with its troop's existing idle and attack sprite frames, large units bigger,
+    moving RimWorld-like.
+  - Every shot drawn is one the fight fired, at the unit it targeted, as a hit, miss or critical hit, with the weapon's
+    projectile art and sound (2880 A) and the small explosions. A unit falls when the fight kills it.
+  - A fight ends the same way whether anyone watches it or not, and only the tile on screen costs any drawing time.
+- **The sim stops calling into the screen.** The fight reports its shots and hits as events, and the views listen
+  (today `TroopManager.cs:458-467` checks whether a combat screen is open). This removes one of the old couplings in this
+  code.
+
+## What changes in the code
+
+- **Sim:** units on `Troop` (a new saved `TroopUnit` list) and the unit-by-unit fight in place of `Combat.RollDamage`;
+  `Troop.Strength` from the units; healing, bombing and boarding on units; tile owner and takeover in
+  `PlanetGridSquare` and `TroopManager`; the turn-based move; the sweep-and-retake
+  target rule; the new win check in place of `TroopManager.cs:480`; bombing target choice in `GeodeticManager`.
+- **Saving:** a new saved tile owner on `PlanetGridSquare`, and each troop's units with their positions, so a fight
+  loads exactly where it was. Saturn bumps `SaveGameVersion` from 21 to 30 (2901 B), so Saturn and
+  Jupiter saves stay apart, as Jupiter's did from Mars.
+- **UI:** tile flashing and tinting in `CombatScreen`; the zoomed fight view; building weapon effects; the player's
+  building weapon picks (2904).
+- **AI:** troops needed and ground strength must count the time to sweep 35 tiles and the troops to hold them; the AI keeps
+  sending troops until every tile is held; `StillInvasionEffective` and the fleet invasion steps follow the new win rule.
+  2948 A-2950 A. e019290bc, 2026-12-12.
+  Defending AI needs nothing new: the retake rule moves its troops.
+- **Text:** the ground combat Codex entries are rewritten: 100094-100096 (Warfare: Ground Combat), 100259-100261
+  (Landing), 100262-100264 (Battle), 100265-100267 (Bombardment). Tooltips 2123, 229 and 231 to check.
+- **Mods:** a troop type needs a premade design naming ground weapons, or it is left out at load (2917 A), and a combat
+  building its number of ground weapon slots and its default ground weapon (2918 A). Vanilla ground weapons and designs
+  load in every mod (2921 A). Combined Arms has 11 troop files and the base game
+  15 (13 since 3104).
+
+## Vanilla ground weapons
+
+The phase 1 weapon sheet, kept as the record of how the numbers were first made. The numbers now are those of
+"Rebalanced for 2970 A" under the fight sheet, in the XML files; ranges are now an effective and a max range (3101),
+and the Kulrathi Grenadier and the Vulfar Alpha with their weapons were deleted (3104).
+
+How the numbers were made:
+- A troop's own weapon keeps today's expected damage per 10 s: unit damage = today's Strength / units, hit chance =
+  today's `SoftAttack`. A Space Marine squad: 5 units x 2 damage x 40% = 4 per 10 s, as today (10 dice at 40%).
+- Today's hard targets get armor 0.75 instead: a rifle's 2 damage does 1.25 to them, as `HardAttack` 25 against
+  `SoftAttack` 40 does today.
+- Two lines of weapons. Light weapons are carried by infantry. Heavy weapons do high damage slowly; they are for tanks
+  and buildings. By 2910 A buildings take the heavy line, since its damage per second is higher.
+- Heavy weapons waste damage on 2 HP infantry (a 10-damage hit kills one unit), so against infantry a building does
+  less than its numbers say. The step 6 probe tunes this.
+- Every weapon has a 5% critical chance for now. Damage per second is per unit, against armor 0.
+- Projectile art and sounds are borrowed from the matching ship weapon or the troop's own attack sound; ground-scale
+  art comes with phase 3.
+
+**Light weapons**
+
+| Weapon | Unlocked by (cost) | Damage | Hit % | Delay s | Range | Dmg/s | Projectile, sound |
+|---|---|---|---|---|---|---|---|
+| 8 race rifles (Terran, Draylok, Opteris, Ralyeh, Owlwok, Vulfar, Kulrathi, Pollop) | Colonization, own race only | 2 | 40 | 10 | 40 | 0.08 | superlong_yellow; each troop's own attack sound (sd_ground_humantrooper_01 ...) |
+| Rail Rifle | Kinetic Weapons (160) | 2.2 | 45 | 9 | 40 | 0.11 | superlong_yellow, sd_troop_attack_01 |
+| Laser Rifle | Energy Cannons (200) | 2.2 | 50 | 10 | 50 | 0.11 | projLong_02_red, sd_weapon_laser_burst_01 |
+| Plasma Thrower | Plasma Throwers (350) | 4 | 45 | 10 | 20 | 0.18 | the Plasma Thrower's flame, sd_weapon_flame_start_01 |
+| Magrail Rifle | Magnetic Turrets (1000) | 3 | 50 | 9 | 45 | 0.17 | projTear_03_orange, sd_troop_attack_01 |
+| Photon Rifle | Photon Cannons (1200) | 3 | 55 | 10 | 55 | 0.17 | projTear_03_orange, sd_weapon_pulse_alt2_01 |
+| Hypervelocity Rifle | HV Turrets (3000) | 4 | 55 | 9 | 50 | 0.24 | projTear_03_orange, sd_troop_attack_01 |
+| Polaron Rifle | Polaron Cannons (3500) | 4 | 60 | 10 | 60 | 0.24 | projLong_02_blue, weak laser |
+
+**Heavy weapons**
+
+| Weapon | Unlocked by (cost) | Damage | Hit % | Delay s | Range | Dmg/s | Projectile, sound |
+|---|---|---|---|---|---|---|---|
+| Autocannon | Colonization, all races | 5 | 50 | 10 | 40 | 0.25 | projLong_02_orange_dual, sd_weapon_flakcannon_01 (the planet autocannon's) |
+| Heavy Laser | Energy Cannons (200) | 5 | 60 | 9 | 60 | 0.33 | projLong_02_red, heavylaser1 |
+| Plasma Cannon | Plasma Throwers (350) | 8 | 45 | 10 | 25 | 0.36 | the Plasma Thrower's flame, sd_weapon_flame_start_01 |
+| Rocket Launcher | Missile Theory (380) | 9 | 40 | 12 | 60 | 0.30 | LRM_d, sd_weapon_missile_heavy_01 |
+| Spider Tank Cannon | Armor (450), with the Spider Tank | 5 | 60 | 10 | 40 | 0.30 | projTear_03_orange, sd_ground_spidertank_01 |
+| Mass Driver | Magnetic Artillery (530) | 8 | 55 | 10 | 60 | 0.44 | projTear_03_orange, heavy_1 |
+| Photon Cannon | Photon Cannons (1200) | 7 | 60 | 9 | 60 | 0.47 | projTear_03_orange, sd_weapon_pulse_alt2_01 |
+| Hypervelocity Cannon | HV Turrets (3000) | 10 | 60 | 9 | 70 | 0.67 | projTear_03_orange, sd_weapon_Turretgun_001 |
+| Polaron Cannon | Polaron Cannons (3500) | 10 | 65 | 9 | 70 | 0.72 | projLong_02_blue, heavylaser1 |
+
+**Weapons of troops no empire researches** (event troops and creatures; no tech)
+
+| Weapon | Troop | Damage | Hit % | Delay s | Range | Dmg/s | Sound |
+|---|---|---|---|---|---|---|---|
+| Kulrathi Grenade Launcher | Kulrathi Grenadier | 2.4 | 40 | 10 | 80 | 0.10 | sd_ground_kulrathigunner_01 |
+| Vulfar Alpha Rifle | Vulfar Alpha | 3 | 50 | 10 | 40 | 0.15 | sd_ground_wulv_01 |
+| Remnant Pulse Cannon | Ancient Assault Drone (Remnant troop tech) | 6 | 40 | 10 | 40 | 0.24 | sd_ground_remenantdefender_01 |
+| Antlion Mandibles | Antlion | 3.3 | 45 | 10 | 5 | 0.15 | sd_troop_kulrathi |
+| Wyvern Talons | Wyvern | 5 | 50 | 10 | 5 | 0.25 | sd_troop_kulrathi |
+| Skeleton Claws | Skeleton | 1.4 | 40 | 10 | 5 | 0.06 | sd_ground_skeleton_01 |
+
+**Troop bodies**
+
+| Troop | Units | Unit HP | Armor | Speed |
+|---|---|---|---|---|
+| The 8 race infantry | 5 | 2 | 0 | 10 |
+| Kulrathi Grenadier | 5 | 2.4 | 0 | 10 |
+| Vulfar Alpha | 5 | 3 | 0 | 12 |
+| Spider Tank | 3 | 5 | 0.75 | 7 |
+| Ancient Assault Drone | 3 | 6 | 0.75 | 8 |
+| Antlion | 3 | 3.3 | 0 | 15 |
+| Wyvern | 3 | 5 | 0 | 18 |
+| Skeleton | 5 | 1.4 | 0 | 8 |
+
+**Building slots** (damage per 10 s; today's = Strength x its best attack chance)
+
+| Building | Today | Slots | With the Autocannon (start) | With the Polaron Cannon (late) |
+|---|---|---|---|---|
+| Outpost | 4 | 1 | 2.5 | 7.2 |
+| Military Outpost | 7.5 | 2 | 5 | 14.4 |
+| Bunker | 2 | 1 | 2.5 | 7.2 |
+| Gun Emplacement | 8.8 | 2 | 5 | 14.4 |
+| Heavy Autocannon | 10.2 | 3 | 7.5 | 21.6 |
+| Planet Fortification | 25 | 5 | 12.5 | 36 |
+| Capital City | 12.5 | 4 | 10 | 28.8 |
+| MegaCity | 9 | 3 | 7.5 | 21.6 |
+| Cloud Peak | 10.5 | 3 | 7.5 | 21.6 |
+| System Defence Torpedo | 10.5 | 3 | 7.5 | 21.6 |
+| Ion Cannon | 3 | 1 | 2.5 | 7.2 |
+| Corvette Launch Pad | 0.5 | 1 | 2.5 | 7.2 |
+| Frigate Launch Pad | 1.5 | 1 | 2.5 | 7.2 |
+| The Underhive | 5 | 2 | 5 | 14.4 |
+| The Underhive Assassins | 10.5 | 3 | 7.5 | 21.6 |
+| The Underhive Smugglers | 4 | 1 | 2.5 | 7.2 |
+| Colony Shield, Planetary Shield | 0 (no attack) | 0 (2913) | 0 | 0 |
+
+Today a building's attack never grows; here it grows with weapon research, as building tiers do today and as troops
+will once they carry the new weapons (phase 4).
+
+## Fight sheet (step 6, measured 2026-12-12 on d087be1e3)
+
+Measured on phase 1's squads of 5 and 10 units; the fireteams of phase 4 have not been measured yet.
+
+Throwaway probes, raw output in the scratchpad `fightsheet\` folder. Draylok defender, United attacker, ground combat
+traits 0, level 0, no techs unless noted. "Old" is Jupiter `main` cc328667f with the old fight code. A 200-run win
+rate varies by about 7 points between runs.
+
+**Duels against one Space Marines squad** (Marines: 5 units of 2 HP, Terran Rifle 2 damage, 40%, every 10 s, range 40)
+
+| Attacker | Mean s (p10-p90) | Attacker wins /200 | Old mean s | Old wins |
+|---|---|---|---|---|
+| Space Marines | 26.4 (14-40) | 105 | 19.0 | 165 |
+| Antlion | 34.9 (22-55) | 107 | 13.7 | 179 |
+| Spider Tank | 28.4 (17-39) | 198 | 40.8 | 180 |
+| Wyvern | 35.0 (20-52) | 183 | 2.4 | 200 |
+| Kulrathi Grenadier | 30.8 (18-48) | 190 | 10.3 | 198 |
+| Vulfar Alpha | 22.0 (13-33) | 200 | 2.1 | 200 |
+| Ancient Assault Drone | 43.6 (25-65) | 195 | 2.4 | 200 |
+| Skeleton | 28.0 (15-46) | 5 | 17.7 | 55 |
+
+The old code mostly gave the win to the side that attacked first.
+
+**Rifles** against Marines with the Terran Rifle, attacker wins /200: Terran 82, Laser 143, Rail 131, Magrail 148,
+Hypervelocity 154, Photon 154, Polaron 158. A +30% kinetic damage bonus: 102, no effect, since a rifle's 2 damage
+already kills a 2 HP unit in one hit.
+
+**Levels**, attacker wins /200 at +1 / +2 / +3 critical chance per level (old in brackets): level 5 vs level 0
+Marines 190 / 194 / 197 (200); level 10 vs level 0 Marines 193 / 193 / 190 (200); level 5 Marines vs a Spider Tank
+4 / 7 / 9 (198); level 10 Marines vs a Spider Tank 20 / 22 / 25 (200). One level already turns a one-hit kill into two.
+
+**Space Marines squads a combat building costs**, entering one after another (mean squads, mean total s). All use the
+Autocannon by default and have armor 0.75. The late weapon is the Polaron Cannon.
+
+| Building (Strength, slots) | Autocannon | Polaron Cannon | Old |
+|---|---|---|---|
+| Bunker (40, 1) | 3.4 (257 s) | 4.9 | 2.8 (215 s) |
+| Capital City (25, 4) | 7.3 (165 s) | 10.8 | 4.5 (77 s) |
+| Cloud Peak (15, 3) | 3.7 | 5.1 | 2.9 |
+| CorvetteLaunchPad (5, 1) | 1.0 | 1.1 | 1.0 |
+| FrigateLaunchPad (10, 1) | 1.2 | 1.7 | 1.0 |
+| Gun Emplacement (16, 2) | 2.7 | 3.8 | 3.0 |
+| Heavy Autocannon (17, 3) | 4.1 | 5.6 | 3.2 |
+| Ion Cannon (10, 1) | 1.3 | 1.6 | 1.4 |
+| MegaCity (30, 3) | 6.9 (198 s) | 10.4 | 4.8 (110 s) |
+| Military Outpost (15, 2) | 2.7 | 3.7 | 2.6 |
+| Outpost (10, 1) | 1.2 | 1.5 | 1.6 |
+| Planet Fortification (50, 5) | 17.3 (330 s) | 26.5 | 9.5 (133 s) |
+| System Defence Torpedo (15, 3) | 3.7 | 5.2 | 2.9 |
+| The Underhive (25, 2) | 4.0 | 5.8 | 3.3 |
+| The Underhive Assassins (35, 3) | 7.7 | 11.4 | 5.8 |
+| The Underhive Smugglers (20, 1) | 1.9 | 2.7 | 2.4 |
+
+A Bunker with armor 0.5 costs 3.0 squads.
+
+**Invasion pace** (through the planet update, 5 s turns, 30 runs): an undefended homeworld falls to 1 squad in 198 s,
+2 in 100 s, 4 in 49 s, 6 in 31 s. Against 2 Space Marines squads and a Bunker, 4 squads win 9/30 (276 s when they
+win, 3.5 squads lost) and 6 squads 25/30 (286 s, 3.8 lost).
+
+**Rebalanced for 2970 A** (2026-12-13, approved as 2972 A; soldiers 20 HP, rates after the x10 of 2967 A)
+
+| Weapon (tech) | Role | Damage | Fire delay s | DPS before -> after |
+|---|---|---|---|---|
+| Race rifles, Terran (Colonization) | rifle, base | 2 | 1 | 0.80, same |
+| Rail Rifle (Kinetic Weapons) | rifle | 1.85 | 0.94 | 1.10 -> 0.89 |
+| Laser Rifle (Energy Cannons) | rifle | 2.2 | 1.1 | 1.10 -> 1.00 |
+| Magrail Rifle (Magnetic Turrets) | rifle | 2.6 | 1.24 | 1.67 -> 1.05 |
+| Photon Rifle | rifle | 2.6 | 1.29 | 1.65 -> 1.11 |
+| Hypervelocity Rifle | rifle | 3 | 1.35 | 2.44 -> 1.22 |
+| Polaron Rifle | rifle | 3.4 | 1.55 | 2.40 -> 1.32 |
+| Plasma Thrower | short range, units | 2.5 | 1 | 1.80 -> 1.12 |
+| Autocannon (building default) | cannon | 5 | 2.6 | 2.50 -> 0.96 |
+| Heavy Laser | cannon | 10 | 6 | 3.33 -> 1.00 |
+| Plasma Cannon | cannon | 14 | 4.3 | 3.60 -> 1.47 |
+| Rocket Launcher | rocket | 15 | 3.8 | 3.00 -> 1.58 |
+| Spider Tank Cannon | cannon | 12 | 5.5 | 3.00 -> 1.31 |
+| Mass Driver | cannon | 12 | 4.9 | 4.40 -> 1.35 |
+| Photon Cannon | cannon | 14 | 5 | 4.67 -> 1.68 |
+| Hypervelocity Cannon | cannon | 16 | 4.8 | 6.67 -> 2.00 |
+| Polaron Cannon | cannon | 19 | 4.9 | 7.22 -> 2.52 |
+| Kulrathi Grenade Launcher | heavy | 8 | 3 | 0.96 -> 1.07 |
+| Remnant Pulse Cannon (drones) | heavy | 10 | 2.5 | 2.40 -> 1.60 |
+
+Vulfar Alpha Rifle and the melee weapons are unchanged. Buildings: slots Capital City 4 -> 3, Planet Fortification
+5 -> 3, MegaCity 3 -> 2, Gun Emplacement 2 -> 3; ground armor Underhive Smugglers 1.0, Ion Cannon 1.1, Outpost 1.25.
+
+Measured (raw output in the scratchpad `fightsheet\v3\`): Marines vs Marines 32 s, even (94/200). Each rifle tier
+against the one before: 71, 78 (69-73 in other runs), 68, 69, 70, 72%. Duel order kept. Marines squads per building
+with the Autocannon (today): Bunker 3.1 (2.8), Capital City 5.0 (4.5), MegaCity 4.1 (4.8), Planet Fortification 9.1
+(9.5), Underhive Assassins 6.7 (5.8), Heavy Autocannon 3.5 (3.2), Cloud Peak 3.2 (2.9), System Defence Torpedo 3.1
+(2.9), Gun Emplacement 3.3 (3.0), Military Outpost 2.2 (2.6), The Underhive 3.7 (3.3), Smugglers 2.1 (2.4), Ion Cannon
+1.3 (1.4), Outpost 1.6 (1.6), launch pads 1.0 (1.0). With the Polaron Cannon 1.25-1.5 times that. A Bunker costs 1.2
+Spider Tank squads, 1.0 of Grenadiers, Drones or Marines with rockets, a Mass Driver or a Polaron Cannon. Against a
+Spider Tank, rifles win 0-8 of 60, rockets 41, Plasma Cannon 40, Mass Driver 29. Undefended planet, 4 squads: 49.5 s;
+against 2 Marines squads and a Bunker, 4 squads win 8/30 and 6 squads 30/30.
+
+## Release plan
+
+- [x] Branches (Gilad, 2026-12-12): each phase is built on its own branch, `features/saturn-1.70-groundcombat/phaseN`,
+  and merges into the release branch `saturn-1.70` when the phase is done. The first `saturn-1.70` (cut from `main`
+  cc328667f) was renamed to `features/saturn-1.70-groundcombat/phase1`, and `saturn-1.70` was cut again from `main`
+  cc328667f. `main` is merged into `saturn-1.70` after every Jupiter patch. No branch may be named
+  `features/saturn-1.70-groundcombat` itself: git cannot hold it beside the phase branches.
+- Each phase ends with the Codex and tooltips rewritten for what it changed.
+- Combined Arms and Star Trek get Saturn branches when they are ready to add their data; what they need is listed
+  under [Current state, for mods](#current-state-for-mods). Combined Arms' own `Spider Tank.xml` needs `UnitArmor`
+  0.75 (its soldier counts now come from the vehicle defaults) and no longer needs `MoveTimerBase`. Without designs,
+  Combined Arms' Chukk and Dauntless and every Star Trek race have no troops at all.
+
+### Phase 1, the rules
+
+Tested with the AI-only probe for invasion pace and AI success rates before any visuals are built.
+
+- [x] **1. Units.** A troop is a squad of units, each with its own saved HP; damage goes to the weakest unit first,
+  healing tops up the wounded and then brings the dead back, and each level adds 5% (2868 A, 2872 A, 2876 A, 2894 A,
+  2899-2901). The old fight still runs, and its damage lands on units. d47c654d1, 2026-12-12.
+- [x] **2. Ground weapons and troop designs.** The `GroundWeapons` folder (2880 A, 2896 B), troop design files
+  (2895, 2897 A), premade designs for the vanilla troops (2874 A), unit armor and speed in the troop XML, each ground
+  weapon's tech link (2902, 2906 A), combat buildings' ground weapon slots filled with the empire's strongest unlocked
+  weapons (2903 B, 2906 A, 2907 A), each building's default weapon and each unit's armor, equipment and weapon slots
+  (2917 A-2919 A, 2921 A), and the vanilla ground weapons from the sheet (2912). 69842647f and 139144da2, 2026-12-12.
+- [x] **3. The tile fight.** Units placed on the tile's 100 x 60 field (2898 A; 200 x 120 since 3031 B), moving into range and firing at one
+  enemy unit each, with armor and critical hits (2871 A, 2878, 2879 A), in place of `Combat.RollDamage`. Buildings
+  fight the units on their tile (2882 A). Bombs and boarding hit units. The fight reports shots and hits as events
+  instead of calling into the combat screen. Ground combat is automatic (2935); a squad in a fight neither moves nor
+  launches (2933 A), and a planet with one cannot be given away except in a peace deal (2938 B, 2939 A).
+  a82e122b1, 2026-12-12.
+- [x] **4. Tiles change hands.** The saved tile owner, one move per turn in place of the move timer (2940 A, 2945 A), sweep and
+  retake (2816 B, 2881, 2941 A), taking a combat building's tile (2882 A), the new win rule (2819 A, 2820 A, 2942 A,
+  2943 A), and bombs only on tiles the bomber's side does not hold, sparing its side's troops (2821 A, 2944 A).
+  9a1308f8f, 2026-12-12.
+- [x] **5. AI.** Troops needed and ground strength count the time and troops to sweep 35 tiles (2946 A), landing
+  takes ground (2947 A); the AI keeps sending
+  troops until every tile is held; `StillInvasionEffective` and the fleet invasion steps follow the new win rule.
+  2948 A-2950 A. e019290bc, 2026-12-12.
+- [x] **6. Tuning and Codex.** The fight sheet and the tuning from it (2963-2968), then the ground combat Codex
+  entries and tooltips. The AI-only galaxy probe moved to after phase 4 (2969 A).
+  Done so far: 6.1, the leftover fixes (2952 A-2954 A, 2956-2962 A): shots fly, ground weapon names, squads take
+  turns acting first, unused texts deleted. d087be1e3, 2026-12-12. The fight sheet was measured (see Fight
+  sheet). 6.2, the rescale (2963-2977): 20 HP soldiers, 10x fire rates, strength as a rating, weapon target
+  priority, whole-tile building reach, accuracy falling with range, closing in, the rebalanced weapons, a4000f7a8,
+  2026-12-13. 6.3, the Codex and tooltips: new topics Squads and Weapons and Taking a Planet, d97a5e254, 2026-12-13.
+  Phase 1 done; main merged in (232757654); the PR into `saturn-1.70` is for Gilad to read the diff.
+  Step 3 left for here:
+  - Fight times measured at step 3 (200 runs each, a Draylok defender whose buildings fire the Autocannon): Space
+    Marines against Space Marines take 27 s on average, as today; Space Marines against a Bunker take 92 s against
+    today's 53 s, and the Bunker wins every time, as today. Tune with the probe.
+  - Codex 100264 (its "Strength and attacks", "Moving and fighting" and "Experience" paragraphs) and 100267 (bombs
+    now roll per unit, and armor counts).
+  - Texts that call troops hard targets: 584, 2141, and the Kulrathi Grenadier's and Spider Tank's XML descriptions.
+    The colony screen's troop class line (Soft or Hard) no longer affects combat.
+  - Texts no code uses any more: 231, 232, 233, 1965, 2218, 2219.
+  - Ground weapons have no display names: the panels show their ids, which cannot be translated.
+  - On a combat building's tile with troops, the troop panel shows only the troop, never the building.
+  - Within a tick, the first squad on a tile acts before the second, so it wins exact ties.
+  - For step 5: the landing score's -1 for tiles next to armed buildings is stale, since buildings fire only on their
+    own tile now.
+  Step 4 left for here:
+  - Taking an undefended enemy homeworld with 5-second turns: one Space Marines squad about 200 s (40 turns), four
+    squads about 47 s.
+  - Codex 100264: its "Winning" paragraph, "Every second level it acts quicker" and "spot enemies up to ten tiles
+    away". Codex 100267: "your own troops far less often" (2944 A spares them).
+  - Codex 100261 could say where Land All puts troops: tiles it takes at once first, beside your own troops.
+  - A stalemate nothing clears: two troops of the owner's allies that are at peace with the invaders, sharing an
+    owner-held tile, never move and fill it, so the invaders can never take it. Rare.
+  - Combined Arms' own `Spider Tank.xml` still sets `MoveTimerBase`, which is now ignored; remove it on its Saturn
+    branch.
+  - For step 5: the AI's `ClearEmptyPlanetsOfTroops` force-launches troops from planets with no recent combat.
+  - Tooltip 1952's RUS, UKR and PTB lines still describe the old launch rule (troops that can move).
+  - A troop launched and put back on a planet in the same turn by `PlaceNewTroop` (refits) can move twice that turn.
+    Very rare.
+  - Found in 6.1's review, older than Saturn: when the last invader is removed by a bomb or a launch rather than in a
+    tile fight, the defenders' win (allied troops launched, landing fleets turned back, ally trust) never runs.
+  The PR review's leftovers (2982 A, 2026-12-13), for phase 2 or later:
+  - Troop choices for ships still use the old Soft and Hard attack stats: a new ship picks infantry or tanks by them
+    (`Ship_Troop.cs`), and a troop ship's cost reads them (`SBProduction.cs`).
+  - Per-frame waste on the combat screen: `HasFight` is looked up per tile every frame, and the weapon names are
+    built every frame.
+  - `Empire.StrongestGroundWeapon` is rescanned for every building slot every tick; cache it per empire when its
+    ground weapons change.
+  - The Send Troops buttons do not refresh straight after the last free troop ship is sent.
+  - Ground weapons from mods are barely checked on load: a NaN hit chance or fire delay, or a negative range, gets
+    through, and two weaponless squads sharing a tile hold it forever.
+  - The Bunker's XML has a CombatStrength of 50 but a Strength of 40.
+  - The RUS, UKR and PTB lines of the texts reworded in phase 1 still have the old wording.
+  - 2980 and 2981: the whole bombing process, and boarding, are reviewed once the feature is complete.
+
+### Phase 2, the display
+
+- [x] **0. Leftovers.** Phase 1's leftovers (2990 A). Commit 2f9f2fe6a.
+- [x] **1. Empire colors.** Commit 410e621b7. Once a ground battle starts, every tile on the combat screen is tinted in its holder's color
+  (2985 A, 2986 B).
+- [x] **2. Flashing tiles.** Commit fa72019df. A tile with an active fight keeps an owner-colored frame and pulses the invader's color inside it (2998, 2997 A).
+- [x] **3. Research screen.** Commit b9cacdbf5. A tech shows the ground weapons it unlocks beside its other unlocks, with its race's
+  soldier icon (2988), and the popup gives its numbers (2989 A).
+- [x] **4. Codex and tooltips.** Commit 525f4fc61. Review fixes fa9acd62c; PR #590 into saturn-1.70 (2026-12-13).
+
+Combat buildings' shots, effects and sounds (2817 B) moved to phase 3's tile view (2987).
+
+Step 1 notes: there is no tint on a planet with no owner, where no one holds tiles, nor when the only fight is between
+the owner's ally and an empire at peace with the owner (every tile stays the owner's, so step 2's pulse will not show
+there either). Step 2 reads the cells from the grid picture itself (pixels under alpha 64 between its lines), so the
+tint never covers a line; the troop and building icons still sit by the old row arrays, up to 5 px off the lines.
+
+Left for later from step 0's review: a combat building's `DefaultGroundWeapon` that does no damage gets only the
+generic load warning and the building never hurts anyone (mods only; every vanilla default deals damage).
+
+### Phase 3, the zoomed fight
+
+- [x] **1. The view.** (3001 A, 3002 B, 3003 B, 3004 A, 3005, 3006 B; done, 4ea0d5b14.) Clicking a fighting tile opens it, at least half the screen, on the tile's piece of the planet
+  picture blown up, with a small grid showing which tile is open (2884 B). A combat building is drawn from its larger
+  picture, or its icon on a dark pad (2885 C).
+  The field is drawn at the view's size (2898 A): half of a 1680 x 1050 screen is about 8.4 px per field unit, half
+  of 1920 x 1080 9.6 px (half that since the field doubled to 200 x 120, 3031 B). The field is 5:3, but a tile's piece of the planet picture is about 137 x 108 px, near 5:4: blown
+  up to the view's width it is taller than the field, so the background is cropped or squashed (the 2.5D squash of
+  depth helps).
+  Step 1 notes: the ground is the planet's flat picture (PlanetTiles), so past the planet's edge the view is dark.
+  A building's XML names its larger picture in `ZoomedPicture`, a path under Textures; no vanilla building has one.
+  The small grid (168 x 95 px) reaches about 16 px below the head room at 1680 x 1050, over the field's back-left
+  corner where invaders enter; to be looked at in step 2, with units drawn.
+- [x] **2. Units.** Each unit at its real position, 2.5D side-on and back to front, large units bigger, with its
+  troop's idle and attack frames (2883 A). (3007 B, 3008 A, 3009 B, 3010 B, 3011 A, 3012 B, 3013 B, 3014 A, 3015; done, 45b374c52.)
+  Step 2 notes: each unit plays its attack frames for 0.75 s each time it fires; the fight counts each unit's shots
+  (`TroopUnit.ShotsFired`, not saved). Idle frames run out of step between units. A unit faces its target, or the
+  enemy's side without one. On a tile without a fight a squad stands in a column in the middle, where a fight would
+  place it (column until 3015, now a scatter near the middle). A dead unit is not drawn; falling comes with step 3. Gilad's rule: a tile holds one defender and one
+  attacker, never two allied squads, but `PlanetGridSquare.CanEnter` only refuses a squad of the same empire (asked as 3012).
+  Melee units (range 5) attacking a combat building close to 2.5 units of the field's middle and stand on its
+  pad, about 16 units across, as the fight measures to the building's center (asked as 3013).
+  After 3012 B a squad on the owner's side at peace with an invader blocks that invader from its tile for good, so
+  the invasion cannot end; no normal path leads there (landing on a planet of an empire you are not at war with is
+  refused, and peace launches such squads), only a federation or an old save. A building's ZoomedPicture is drawn at
+  the pad's size, 16 units, so units stop at its edge.
+- [x] **3. Shots.** Every shot the fight reports, combat buildings' included (2817 B, 2987), with the weapon's projectile art and sound, hits, misses, critical
+  hits, small explosions and falling units (2880 A). It also carries 3021-3025 and 3027-3030: smaller units drawn,
+  half speed, impact sounds, 10-unit infantry squads, an open tile that plays only its own fight, and the 200 x 120
+  field (3031-3033). (3016 B-3033; done, 07802626a, 2026-12-14.)
+  Step 3 notes: the shots in flight are saved with the unit that fired them, where they left and how long they fly, so
+  a fight loaded mid-way draws them (from the last review; before, a loaded shot drew from the field's corner). A
+  squad that joins a fight enters at the field's edge, 100 from the middle since 3031 B (was 50): Space Marines
+  arriving beside a combat building walk about 10 s under its fire before they can shoot back; left as it is for now.
+  A bomb on the open tile is heard but not drawn in the view. Particle effects draw at half their old size with the
+  field (`WorldPerUnit` 4 would bring them back). Bomb effects on the combat screen still run on the sim thread, as
+  they did before phase 3. Combined Arms' `Spider Tank.xml` still lacks `UnitCount` 3 and `UnitArmor` 0.75, so it
+  fields 10 unarmored tanks there.
+- [x] **3b. Salvos.** (3026 B, 3035; done, a887faf15, 2026-12-14.) The ground fight fires `SalvoCount` shots over `SalvoDuration` and `ProjectileCount` projectiles a
+  shot, and the damage ratings count them (3026 B). Built as ship weapons fire: the first shot when the weapon is
+  ready, the rest evenly over the salvo's time, and ready again its fire delay plus the salvo's time after the salvo
+  began. Each projectile is a shot of its own at the same target with its own hit roll. The rest of a salvo goes at
+  whatever the unit fights by then and waits while nothing is in range, without firing what it missed in one go; a
+  salvo cut short by a new weapon does not go on with it. Buildings fire salvos the same way. Left as they are: no cap
+  on `SalvoCount` or `ProjectileCount` (ship weapons have none either), and the projectiles of a shot fired after an
+  instant shot killed the target are wasted, as on ships (the view draws no wasted shot without a flight). The research popup gives a salvo weapon's shots, for example "3 shots every
+  1.5 s". The salvo's progress is saved. Load checks: `SalvoCount` and `ProjectileCount` of at least 1, `SalvoTimer`
+  0 or more.
+- [x] **4. Codex and tooltips.** (Aimed weapons moved to phase 4, step 3b, by 3034.) (3036 A; done, a3be2634a; review fixes 31709ee45.) The
+  Ground Battle entry gains "Watching a fight" (what the view shows, only the open tile heard, watching changes
+  nothing) and "Moving the view" (the small grid, W, A, S, D and the arrow keys, closing); the small grid's tooltip
+  (3036 A). The review found nothing else stale in the Codex or the troop tooltips after phase 3.
+
+### Phase 4, troop design
+
+Ships in Saturn (2892). On `features/saturn-1.70-groundcombat/phase4`, cut from `saturn-1.70` after PR #591. Order by
+3053; the old steps 1 (equipment), 2 (troop techs), 3 (designer), 3b (aimed weapons) and 4 (building weapons) are
+folded in below.
+
+- [ ] **1. The designer.** One screen for every buildable body (3038 A), the Armory (3067), opened from its own top
+  bar button and from the ship designer (3037 C). Each fireteam's weapon, armor, gear and Close in box are set on
+  their own card, with Copy to all and Clear (3089-3092, 3099); the armor and gear slots stay empty until step 5
+  (3043 A). Gear adds production cost per soldier carrying it (3042 A). Designs save as troop design files in a Saved Troop Designs folder shared by every game
+  (2897 A, 3041 A), load from a Load screen with delete (3048 A), and can be marked obsolete (3052 A). The colony build
+  lists offer designs; the player marks one design per body as the default for automatic builds, and bodies without
+  one and every AI empire build an automatic design from the best unlocked gear (3044 B). In parts:
+  - [x] 1a. Design data and file format (db60e1fa0): version 2 files, gear costs (3054 A, 3057 A, 3059 A), the Saved
+    Troop Designs folder.
+  - [x] 1a2. Multi-mount fighting (0c593709c, 3056 A); review fixes cfa40893a (free file names, read-back check, an
+    extra mount picking again within its range, 3063 A).
+  - [x] 1b. The screen (c4dc1d4d5, named the Armory by 3067): the top bar button (3060 A) and the ship designer's, the
+    body list, the gear list with weapon classes (3061, 3062 A), the squad with its slots, stats, color swatches and
+    Default box, Save and Load. A weapon a body comes with is available for designs once the empire has the body. The
+    building weapons panel comes with step 3, the Obsolete box with 1c.
+  - [x] 1d. Loadouts by share (dd6366c53) and the zoomed view in perspective (09825d932, 3084 C). The shares and the
+    averaged squad fight tried after them (1e-1) were dropped by 3088.
+  - [x] 1e. Fireteams (f53a91f2a, 3089 B-3092 B): the per-soldier fight with 20 / 4 / 6 soldiers keeping the squad totals, the
+    building on the owner's side, design files version 4 with a weapon, armor and gear per fireteam, and the Armory
+    cards. Gilad looked in game on 2026-12-14: fine for now, the Armory UI gets improved later. After the review:
+    overkill stays lost (3097 B), soldiers keep their old unit's HP (3098), a Close in box per team (3099).
+  - [ ] 1c. Building troops from designs, in parts:
+    - [x] 1c-0. Effective and max ranges for ground weapons (8b3e76979, 3101).
+    - [x] 1c-1. Every squad from its empire's design: the player's default or the automatic design, heavy teams by
+      the enemies, the queue by design (156bc85cd; 3044 B, 3093, 3100 A, 3102 A).
+    - [ ] 1c-2. The colony build list grouped under each body, with a "best loadout" entry and obsolete marks
+      (3058, 3095, 3096, 3103 B); the Kulrathi Grenadier and the Vulfar Alpha deleted (3104).
+    - [ ] 1c-3. Ship troop modules dynamic or static, as hangars are (3094).
+- [ ] **2. Squad colors.** A design's color (3040 A), picked from the empire's color and about 11 swatches (3049 C),
+  recolors each troop type's paint, named by a hue or a mask in its XML (3045 A), in the zoomed fight, on the combat
+  screen's grid and in the troop panels (3046).
+- [ ] **3. Building weapons.** The panel on the design screen where the player picks a ground weapon for each slot
+  number, from any unlocked ground weapon (2904, 2905 A); a slot left on Automatic takes the strongest (2906 A). The
+  picks are an array saved per empire, and the AI fills its own with a mix weighted by its enemies (3051 C).
+- [ ] **4. Refit.** A squad on its empire's colony refits to another design of its body for the cost difference
+  (3050 B).
+- [ ] **5. Armor and equipment.** The armor and equipment lists, personal shields included, each piece its own XML file
+  unlocked by techs as the ground weapons are, with vehicle-only pieces (2919 A, 3039); the rest of the troop gear in
+  the current tech tree (2902); no squad-size techs (3028).
+- [ ] **6. Aimed weapons.** For troops with the new art, the weapon drawn at the hand and aimed, with a muzzle flash and
+  a kick; the old attack frames otherwise (2887 A, 3034).
+- [x] **AI.** The AI picks troop designs and its building weapons from the gear its research has unlocked, and values
+  the troop-only techs in its research (2902, 2904). (Done in phase 1; step 1's automatic designs and step 3's AI slot
+  picks build on it.)
+- [ ] **7. Codex and tooltips.**
+
+## Open
+
+How the zoomed tile is drawn. The art there is: troop sprites of 128 x 128 px, side-on, with idle and attack frames
+and a facing flag; one surface picture per planet type (960 x 540 flat, and the 1278 x 437 tilted one the combat screen
+draws), of which one tile is about 137 x 108 px; building icons of 48 and 64 px only; the explosion animations; and,
+with 2880 A, the weapons' projectile art and sounds.
+
+Nothing open. Notes for later:
+- Balance pass (3097 B, 3098): with 10-HP soldiers the Spider Tank rates 17.7 against fresh Marines' 20.0 but wins 36 of 60
+  duels (probe 2026-12-14). The rating counts the tank's 0.75 armor against rifles, but not that Marines lose a rifle
+  with every soldier a cannon hit kills while rifle fire spreads over all four tanks. Heavy teams (3093) answer it in play.
+- Units might act smarter as they level up (Gilad, 2026-12-13): for example closing in or choosing targets better.
+  Not in phase 1; to be decided with the zoomed fight (phase 3) or the troop designer (phase 4).
+- 2884 was chosen from a sheet of four backgrounds: the whole picture, the tile's piece blown up, ground built from
+  sharp patches of the tile and its neighbors, and ground at soldier scale per planet type. The planet pictures are
+  satellite photos, so a tile on a river shows water under the troops; a ground texture per planet type may replace
+  the blown-up piece later.
+
+## Found along the way
+
+- Text 2207 `AutoGroundCombat` has no code using it.
+- Troop XML files carry `sound_attack`, `MaxStrength`, `Movement` and `MaintenanceCost`, which appear to have no matching
+  troop field and so are ignored. If `sound_attack` is confirmed ignored, the zoomed fight could start using it: the mods
+  already provide a sound per troop.
