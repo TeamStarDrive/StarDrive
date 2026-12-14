@@ -12,6 +12,7 @@
   <GroundTarget>Buildings</GroundTarget>
   <Range>70</Range>
   <GroundCost>11</GroundCost>
+  <GroundMount>Vehicle</GroundMount>
   <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>heavylaser1</FireCueName>

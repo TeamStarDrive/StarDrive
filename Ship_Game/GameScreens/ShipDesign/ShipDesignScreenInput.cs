@@ -6,6 +6,7 @@ using SDUtils;
 using Ship_Game.Audio;
 using Ship_Game.Gameplay;
 using Ship_Game.GameScreens;
+using Ship_Game.GameScreens.Armory;
 using Ship_Game.GameScreens.ShipDesign;
 using Ship_Game.Ships;
 using Vector2 = SDGraphics.Vector2;
@@ -120,7 +121,7 @@ namespace Ship_Game
             if (!ShipSaved && !goodDesign)
             {
                 SaveWIP();
-                ReallyExit();
+                LaunchScreen();
                 return;
             }
 
@@ -591,6 +592,12 @@ namespace Ship_Game
                         break;
                     case "Shipyard":
                         GameAudio.EchoAffirmative();
+                        break;
+                    case "Armory":
+                        GameAudio.EchoAffirmative();
+                        var armory = new ArmoryScreen(ParentUniverse, EmpireUI);
+                        armory.TakePauseFrom(this);
+                        ScreenManager.AddScreen(armory);
                         break;
                     case "Empire":
                         ScreenManager.AddScreen(new EmpireManagementScreen(ParentUniverse, EmpireUI));

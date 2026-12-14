@@ -12,6 +12,7 @@
   <GroundTarget>Buildings</GroundTarget>
   <Range>60</Range>
   <GroundCost>8.5</GroundCost>
+  <GroundMount>Vehicle</GroundMount>
   <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>sd_weapon_pulse_alt2_01</FireCueName>

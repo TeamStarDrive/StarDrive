@@ -22129,6 +22129,174 @@ GroundWeaponSalvoStats:
 ZoomedTileGridTip:
  Id: 7345
  ENG: "The planet's tiles, with the open one framed in white. Click a tile to open it, or press W, A, S or D to move to the neighboring one. Escape or a right-click closes the view."
+Armory:
+ Id: 7346
+ ENG: "Armory"
+OpensTheArmory:
+ Id: 7347
+ ENG: "Opens the armory, where you design your troop squads and vehicles."
+TroopBodies:
+ Id: 7348
+ ENG: "Bodies"
+Vehicles:
+ Id: 7349
+ ENG: "Vehicles"
+ArmoryWeapons:
+ Id: 7350
+ ENG: "Weapons"
+ArmoryGear:
+ Id: 7351
+ ENG: "Gear"
+NoTroopArmorYet:
+ Id: 7352
+ ENG: "No armor to choose yet."
+NoTroopGearYet:
+ Id: 7353
+ ENG: "No gear to choose yet."
+ItemWeaponStats:
+ Id: 7354
+ ENG: "{0} damage every {1} s, range {2}, costs {3}"
+TroopSquadOneMount:
+ Id: 7355
+ ENG: "{0}: {1} units, one weapon mount each"
+TroopSquadMounts:
+ Id: 7356
+ ENG: "{0}: {1} units, {2} weapon mounts each"
+TroopUnitNumber:
+ Id: 7357
+ ENG: "Unit {0}"
+TroopWeaponMountSlot:
+ Id: 7358
+ ENG: "Weapon mount {0}"
+TroopSlotEmpty:
+ Id: 7359
+ ENG: "Empty"
+CopyToAllUnits:
+ Id: 7360
+ ENG: "Copy to all units"
+CopyToAllUnitsTip:
+ Id: 7361
+ ENG: "Gives every unit of the squad this unit's loadout."
+ClearTroopUnit:
+ Id: 7362
+ ENG: "Clear unit"
+ClearTroopUnitTip:
+ Id: 7363
+ ENG: "Gives this unit its body's standard loadout again."
+ArmoryHint:
+ Id: 7364
+ ENG: "Click a unit to pick it and a slot to pick its mount, then click an item in the list to put it there. Right-click a weapon mount after the first to empty it."
+TroopSquad:
+ Id: 7365
+ ENG: "Squad Stats"
+TroopUnitsOfHP:
+ Id: 7366
+ ENG: "{0} x {1} HP"
+TroopCostOfBodyAndLoadout:
+ Id: 7367
+ ENG: "body {0} + loadout {1}"
+TroopDesignNeedsResearch:
+ Id: 7368
+ ENG: "Needs research for some of its loadout"
+SquadColor:
+ Id: 7369
+ ENG: "Squad color"
+SquadColorEmpireTip:
+ Id: 7370
+ ENG: "Your empire's own color."
+SquadColorTip:
+ Id: 7371
+ ENG: "The squad wears this color."
+DefaultForAutomaticBuilds:
+ Id: 7372
+ ENG: "Default for automatic builds"
+DefaultForAutomaticBuildsTip:
+ Id: 7373
+ ENG: "Colonies and events build this design whenever they build this body for you. A body has one default at most; without one, they build it with the best loadout you have."
+NewTroopDesign:
+ Id: 7374
+ ENG: "New"
+NewTroopDesignTip:
+ Id: 7375
+ ENG: "Starts a new design of this body with its standard loadout."
+TroopUnitsCount:
+ Id: 7376
+ ENG: "{0} units"
+SaveTroopDesign:
+ Id: 7377
+ ENG: "Save Troop Design"
+TroopDesignNameReserved:
+ Id: 7378
+ ENG: "{0} is a premade design's name and cannot be used for your own."
+TroopDesignNameUnusable:
+ Id: 7379
+ ENG: "{0} cannot be a design name: use plain letters, digits and spaces, and a name no other design has."
+TroopDesignNotSaved:
+ Id: 7380
+ ENG: "The design {0} could not be saved."
+ChooseATroopDesignToLoad:
+ Id: 7381
+ ENG: "Choose a design to load"
+DeleteTroopDesignTip:
+ Id: 7382
+ ENG: "Deletes this design."
+TroopDesignYours:
+ Id: 7383
+ ENG: "Your design"
+TroopDesignPremade:
+ Id: 7384
+ ENG: "Premade design"
+TroopDesignUnsavedReplace:
+ Id: 7385
+ ENG: "You have unsaved changes. Save this design before you start another?"
+NoTroopBodiesYet:
+ Id: 7386
+ ENG: "You have no troop bodies to design yet."
+DiscardTroopDesign:
+ Id: 7387
+ ENG: "Discard"
+ItemInfantryWeapon:
+ Id: 7388
+ ENG: "Infantry weapon"
+ItemVehicleWeapon:
+ Id: 7389
+ ENG: "Vehicle weapon"
+ItemAnyWeapon:
+ Id: 7390
+ ENG: "Fits any body"
+ItemDamagePerShot:
+ Id: 7391
+ ENG: "Damage per shot"
+ItemShotsPerFiring:
+ Id: 7392
+ ENG: "Shots per firing"
+ItemFiresEvery:
+ Id: 7393
+ ENG: "Fires every"
+ItemSeconds:
+ Id: 7394
+ ENG: "{0} s"
+ItemHitChance:
+ Id: 7395
+ ENG: "Hit chance"
+ItemAimsAt:
+ Id: 7396
+ ENG: "Aims at"
+ItemAimTroops:
+ Id: 7397
+ ENG: "Troops first"
+ItemAimBuildings:
+ Id: 7398
+ ENG: "Buildings first"
+ItemAimEither:
+ Id: 7399
+ ENG: "Troops and buildings"
+ItemCostPerUnit:
+ Id: 7400
+ ENG: "{0} per unit"
+ItemStats:
+ Id: 7401
+ ENG: "Item Stats"
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"
@@ -25926,7 +26094,7 @@ CodexGroundCombatSquadsShort:
  ENG: "What a troop is made of, and how strong it is"
 CodexGroundCombatSquadsText:
  Id: 100300
- ENG: "A troop is a squad: a group of soldiers, or a few tanks or creatures, that ships carry and land as one. Each member fights on its own, and the squad is gone when its last one falls.\n\n<color=Caption>Units</color>Every unit in a squad has its own HP and its own weapon; armor is the same for the whole squad. Infantry squads have ten units; tanks, drones and the larger creatures have three. In a fight each shot hits the unit it was aimed at, so several units can be wounded at once; landing injuries and boarding fights wound the weakest unit first.\n\n<color=Caption>Weapons</color>Rifles fire often for little damage and aim at enemy troops first. Cannons, rockets and grenade launchers fire slowly and hit hard; they aim at combat buildings first and get through armor best. Each weapon has a range on the tile, and beyond half of it its shots miss more often the further away the target is; rockets lose nothing over distance. Damage technologies make ground weapons hit harder; range technologies do not reach them.\n\n<color=Caption>Armor and critical hits</color>Armor is taken off the damage of every hit, and a hit no stronger than the armor does nothing, unless it is a critical hit, which ignores armor. Tanks, drones and combat buildings are armored; infantry is not.\n\n<color=Caption>Strength</color>A squad's strength sums up how hard it is to beat: its living units' HP, with their armor, together with the damage their weapons deal. A fresh squad of Space Marines with no bonuses has 14.1. Better weapons, damage technologies and experience raise it, and wounds and losses lower it. Bonuses to troop strength, from race traits, technologies and artifacts, give the units more HP.\n\n<color=Caption>Experience</color>A squad that destroys an enemy squad may gain a level, up to level 10: certain at level 0, and less likely at each level after. Each level gives its units more HP, more damage and a better chance of critical hits, and makes them harder for bombs to hit. Its level's tooltip gives the figures.\n\n<color=Caption>Healing</color>Troops on their own empire's colony heal every turn while no other empire's troops are on it: the wounded first, then dead units come back one at a time. Heavy bombing can hold it back. Troops aboard ships heal as Landing Troops describes.\n\n<color=Caption>On the research screen</color>A technology shows the ground weapons it unlocks among its other unlocks, under your race's soldier. Point at a weapon for its base damage per shot, how often it fires, its range and what it aims at first; right-click the technology to see everything it unlocks."
+ ENG: "A troop is a squad: a group of soldiers, or a few tanks or creatures, that ships carry and land as one. Each member fights on its own, and the squad is gone when its last one falls.\n\n<color=Caption>Units</color>Every unit in a squad has its own HP and its own weapon; armor is the same for the whole squad. Infantry squads have ten units; tanks, drones and the larger creatures have three. In a fight each shot hits the unit it was aimed at, so several units can be wounded at once; landing injuries and boarding fights wound the weakest unit first.\n\n<color=Caption>Weapons</color>Rifles fire often for little damage and aim at enemy troops first. Cannons, rockets and grenade launchers fire slowly and hit hard; they aim at combat buildings first and get through armor best. Each weapon has a range on the tile, and beyond half of it its shots miss more often the further away the target is; rockets lose nothing over distance. Damage technologies make ground weapons hit harder; range technologies do not reach them.\n\n<color=Caption>Armor and critical hits</color>Armor is taken off the damage of every hit, and a hit no stronger than the armor does nothing, unless it is a critical hit, which ignores armor. Tanks, drones and combat buildings are armored; infantry is not.\n\n<color=Caption>Strength</color>A squad's strength sums up how hard it is to beat: its living units' HP, with their armor, together with the damage their weapons deal. A fresh squad of Space Marines with no bonuses has 14.1. Better weapons, damage technologies and experience raise it, and wounds and losses lower it. Bonuses to troop strength, from race traits, technologies and artifacts, give the units more HP.\n\n<color=Caption>Experience</color>A squad that destroys an enemy squad may gain a level, up to level 10: certain at level 0, and less likely at each level after. Each level gives its units more HP, more damage and a better chance of critical hits, and makes them harder for bombs to hit. Its level's tooltip gives the figures.\n\n<color=Caption>Healing</color>Troops on their own empire's colony heal every turn while no other empire's troops are on it: the wounded first, then dead units come back one at a time. Heavy bombing can hold it back. Troops aboard ships heal as Landing Troops describes.\n\n<color=Caption>On the research screen</color>A technology shows the ground weapons it unlocks among its other unlocks, under your race's soldier, or under the Spider Tank if it is a vehicle's weapon. Point at a weapon for its base damage per shot, how often it fires, its range and what it aims at first; right-click the technology to see everything it unlocks."
 CodexGroundCombatTaking:
  Id: 100301
  ENG: "Taking a Planet"

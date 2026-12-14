@@ -56,6 +56,14 @@ namespace Ship_Game
         Units,
     }
 
+    public enum GroundMount
+    {
+        Both,
+        Infantry,
+        Vehicle,
+        Creature,
+    }
+
     [StarDataType]
     public sealed class GroundShotInFlight
     {

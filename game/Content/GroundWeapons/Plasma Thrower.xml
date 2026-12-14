@@ -12,6 +12,7 @@
   <GroundTarget>Units</GroundTarget>
   <Range>20</Range>
   <GroundCost>6</GroundCost>
+  <GroundMount>Infantry</GroundMount>
   <ProjectileSpeed>40</ProjectileSpeed>
 
   <FireCueName>sd_weapon_flame_start_01</FireCueName>

@@ -820,8 +820,21 @@ namespace Ship_Game
                 }
                 design.IsPlayerDesign = true;
                 design.Source = files[i];
+                if (design.IsDefault && HasPlayerDefault(design.Troop))
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source} is not a default: another {design.Troop} design is");
+                    design.IsDefault = false;
+                }
                 TroopDesignsDict[design.Name] = design;
             }
+        }
+
+        static bool HasPlayerDefault(string body)
+        {
+            foreach (TroopDesign design in TroopDesignsDict.Values)
+                if (design.IsPlayerDesign && design.IsDefault && design.Troop == body)
+                    return true;
+            return false;
         }
 
         static TroopDesign FindTroopDesignIgnoringCase(string name)
@@ -896,7 +909,29 @@ namespace Ship_Game
             }
             saved.Source = file;
             SetTroopDesign(saved);
+            if (saved.IsDefault)
+                ClearOtherDefaults(saved);
             return true;
+        }
+
+        static void ClearOtherDefaults(TroopDesign kept)
+        {
+            foreach (TroopDesign design in TroopDesignsDict.Values)
+            {
+                if (design == kept || !design.IsPlayerDesign || !design.IsDefault || design.Troop != kept.Troop)
+                    continue;
+                TroopDesign cleared = design.Clone();
+                cleared.IsDefault = false;
+                try
+                {
+                    cleared.Save(cleared.Source);
+                }
+                catch (Exception e)
+                {
+                    Log.Error(e, $"Failed to clear the default of troop design '{design.Name}' at {design.Source?.FullName}");
+                }
+                SetTroopDesign(cleared);
+            }
         }
 
         static void SetTroopDesign(TroopDesign design)
@@ -1045,7 +1080,8 @@ namespace Ship_Game
                 Log.Warning($"Troop design '{design.Name}' at {source} names no weapons");
                 return false;
             }
-            int mounts = TroopsDict[design.Troop].MountsPerUnit;
+            Troop body = TroopsDict[design.Troop];
+            int mounts = body.MountsPerUnit;
             bool anyDamage = false;
             for (int unit = 0; unit < design.Weapons.Length; ++unit)
             {
@@ -1072,6 +1108,11 @@ namespace Ship_Game
                         Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{weapons[mount]}' does not exist");
                         return false;
                     }
+                    if (!GroundWeaponFits(body, mount, w))
+                    {
+                        Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{weapons[mount]}' ({w.GroundMount}) on weapon mount {mount + 1}");
+                        return false;
+                    }
                     if (w.HitChance <= 0f || w.DamageAmount <= 0f)
                         Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{weapons[mount]}' does no damage, so its units rate 0 and the AI never lands them");
                     else
@@ -1084,6 +1125,15 @@ namespace Ship_Game
                 return false;
             }
             return true;
+        }
+
+        public static bool GroundWeaponFits(Troop body, int mount, IWeaponTemplate weapon)
+        {
+            if (weapon.GroundMount is GroundMount.Both or GroundMount.Creature)
+                return true;
+            if (!body.IsVehicle)
+                return weapon.GroundMount == GroundMount.Infantry;
+            return mount > 0 || weapon.GroundMount == GroundMount.Vehicle;
         }
 
         internal static void AddTroopDesignForTesting(TroopDesign design) => SetTroopDesign(design);
@@ -2512,6 +2562,8 @@ namespace Ship_Game
             template = null;
             return uid != null && GroundWeaponsDict.TryGetValue(uid, out template);
         }
+
+        public static IReadOnlyCollection<IWeaponTemplate> GroundWeapons => GroundWeaponsDict.Values;
 
         public static IWeaponTemplate GetGroundWeaponOrNull(string uid)
         {

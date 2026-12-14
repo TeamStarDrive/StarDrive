@@ -12,6 +12,7 @@
   <GroundTarget>Units</GroundTarget>
   <Range>40</Range>
   <GroundCost>4.5</GroundCost>
+  <GroundMount>Infantry</GroundMount>
   <ProjectileSpeed>200</ProjectileSpeed>
 
   <FireCueName>sd_ground_pollup_01</FireCueName>

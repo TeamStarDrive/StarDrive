@@ -6498,6 +6498,118 @@ namespace Ship_Game
         GroundWeaponSalvoStats = 7344,
         /// <summary>The planet's tiles, with the open one framed in white. Click a tile to open it, or press W, A, S or D to move to the neighboring one. Escape or a right-click closes the view.</summary>
         ZoomedTileGridTip = 7345,
+        /// <summary>Armory</summary>
+        Armory = 7346,
+        /// <summary>Opens the armory, where you design your troop squads and vehicles.</summary>
+        OpensTheArmory = 7347,
+        /// <summary>Bodies</summary>
+        TroopBodies = 7348,
+        /// <summary>Vehicles</summary>
+        Vehicles = 7349,
+        /// <summary>Weapons</summary>
+        ArmoryWeapons = 7350,
+        /// <summary>Gear</summary>
+        ArmoryGear = 7351,
+        /// <summary>No armor to choose yet.</summary>
+        NoTroopArmorYet = 7352,
+        /// <summary>No gear to choose yet.</summary>
+        NoTroopGearYet = 7353,
+        /// <summary>{0} damage every {1} s, range {2}, costs {3}</summary>
+        ItemWeaponStats = 7354,
+        /// <summary>{0}: {1} units, one weapon mount each</summary>
+        TroopSquadOneMount = 7355,
+        /// <summary>{0}: {1} units, {2} weapon mounts each</summary>
+        TroopSquadMounts = 7356,
+        /// <summary>Unit {0}</summary>
+        TroopUnitNumber = 7357,
+        /// <summary>Weapon mount {0}</summary>
+        TroopWeaponMountSlot = 7358,
+        /// <summary>Empty</summary>
+        TroopSlotEmpty = 7359,
+        /// <summary>Copy to all units</summary>
+        CopyToAllUnits = 7360,
+        /// <summary>Gives every unit of the squad this unit's loadout.</summary>
+        CopyToAllUnitsTip = 7361,
+        /// <summary>Clear unit</summary>
+        ClearTroopUnit = 7362,
+        /// <summary>Gives this unit its body's standard loadout again.</summary>
+        ClearTroopUnitTip = 7363,
+        /// <summary>Click a unit to pick it and a slot to pick its mount, then click an item in the list to put it there. Right-click a weapon mount after the first to empty it.</summary>
+        ArmoryHint = 7364,
+        /// <summary>Squad Stats</summary>
+        TroopSquad = 7365,
+        /// <summary>{0} x {1} HP</summary>
+        TroopUnitsOfHP = 7366,
+        /// <summary>body {0} + loadout {1}</summary>
+        TroopCostOfBodyAndLoadout = 7367,
+        /// <summary>Needs research for some of its loadout</summary>
+        TroopDesignNeedsResearch = 7368,
+        /// <summary>Squad color</summary>
+        SquadColor = 7369,
+        /// <summary>Your empire's own color.</summary>
+        SquadColorEmpireTip = 7370,
+        /// <summary>The squad wears this color.</summary>
+        SquadColorTip = 7371,
+        /// <summary>Default for automatic builds</summary>
+        DefaultForAutomaticBuilds = 7372,
+        /// <summary>Colonies and events build this design whenever they build this body for you. A body has one default at most; without one, they build it with the best loadout you have.</summary>
+        DefaultForAutomaticBuildsTip = 7373,
+        /// <summary>New</summary>
+        NewTroopDesign = 7374,
+        /// <summary>Starts a new design of this body with its standard loadout.</summary>
+        NewTroopDesignTip = 7375,
+        /// <summary>{0} units</summary>
+        TroopUnitsCount = 7376,
+        /// <summary>Save Troop Design</summary>
+        SaveTroopDesign = 7377,
+        /// <summary>{0} is a premade design's name and cannot be used for your own.</summary>
+        TroopDesignNameReserved = 7378,
+        /// <summary>{0} cannot be a design name: use plain letters, digits and spaces, and a name no other design has.</summary>
+        TroopDesignNameUnusable = 7379,
+        /// <summary>The design {0} could not be saved.</summary>
+        TroopDesignNotSaved = 7380,
+        /// <summary>Choose a design to load</summary>
+        ChooseATroopDesignToLoad = 7381,
+        /// <summary>Deletes this design.</summary>
+        DeleteTroopDesignTip = 7382,
+        /// <summary>Your design</summary>
+        TroopDesignYours = 7383,
+        /// <summary>Premade design</summary>
+        TroopDesignPremade = 7384,
+        /// <summary>You have unsaved changes. Save this design before you start another?</summary>
+        TroopDesignUnsavedReplace = 7385,
+        /// <summary>You have no troop bodies to design yet.</summary>
+        NoTroopBodiesYet = 7386,
+        /// <summary>Discard</summary>
+        DiscardTroopDesign = 7387,
+        /// <summary>Infantry weapon</summary>
+        ItemInfantryWeapon = 7388,
+        /// <summary>Vehicle weapon</summary>
+        ItemVehicleWeapon = 7389,
+        /// <summary>Fits any body</summary>
+        ItemAnyWeapon = 7390,
+        /// <summary>Damage per shot</summary>
+        ItemDamagePerShot = 7391,
+        /// <summary>Shots per firing</summary>
+        ItemShotsPerFiring = 7392,
+        /// <summary>Fires every</summary>
+        ItemFiresEvery = 7393,
+        /// <summary>{0} s</summary>
+        ItemSeconds = 7394,
+        /// <summary>Hit chance</summary>
+        ItemHitChance = 7395,
+        /// <summary>Aims at</summary>
+        ItemAimsAt = 7396,
+        /// <summary>Troops first</summary>
+        ItemAimTroops = 7397,
+        /// <summary>Buildings first</summary>
+        ItemAimBuildings = 7398,
+        /// <summary>Troops and buildings</summary>
+        ItemAimEither = 7399,
+        /// <summary>{0} per unit</summary>
+        ItemCostPerUnit = 7400,
+        /// <summary>Item Stats</summary>
+        ItemStats = 7401,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

@@ -9,6 +9,7 @@ using Ship_Game.AI.CombatTactics.UI;
 using Ship_Game.Audio;
 using Ship_Game.Gameplay;
 using Ship_Game.GameScreens;
+using Ship_Game.GameScreens.Armory;
 using Ship_Game.GameScreens.ShipDesign;
 using Ship_Game.GameScreens.Universe.Debug;
 using Ship_Game.Ships;
@@ -648,6 +649,12 @@ namespace Ship_Game
             BtnFilterModules.ClickSfx = "blip_click";
             BtnFilterModules.Tooltip  = GameText.WhenToggledRedAnyModule;
             BtnFilterModules.Style    = FilterModulesBtnStyle;
+
+            if (!HullEditMode)
+            {
+                UIButton armory = bottomListLeft.Add(ButtonStyle.Medium, GameText.Armory, click: b => ExitToMenu("Armory"));
+                armory.Tooltip = GameText.OpensTheArmory;
+            }
 
             SearchBar = new Rectangle((int)ScreenCenter.X, (int)bottomListRight.Y, 210, 25);
             BottomSep = new Rectangle(BlackBar.X, BlackBar.Y, BlackBar.Width, 1);

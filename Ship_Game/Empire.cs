@@ -1107,10 +1107,20 @@ namespace Ship_Game
             {
                 string[] weapons = design.Weapons[unit];
                 for (int mount = 0; mount < weapons.Length; ++mount)
-                    if (!IsGroundWeaponUnlocked(weapons[mount]))
+                    if (!IsGroundWeaponAvailableForDesigns(weapons[mount]))
                         return false;
             }
             return true;
+        }
+
+        public bool IsGroundWeaponAvailableForDesigns(string weaponUID)
+        {
+            if (IsGroundWeaponUnlocked(weaponUID))
+                return true;
+            for (int i = 0; i < UnlockedTroops.Count; ++i)
+                if (ResourceManager.PremadeTroopDesign(UnlockedTroops[i].Name)?.Carries(weaponUID) == true)
+                    return true;
+            return false;
         }
 
         public void UnlockEmpireShipModule(string moduleUID)

@@ -12,6 +12,7 @@
   <GroundTarget>Buildings</GroundTarget>
   <Range>40</Range>
   <GroundCost>8</GroundCost>
+  <GroundMount>Vehicle</GroundMount>
   <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>sd_ground_remenantdefender_01</FireCueName>

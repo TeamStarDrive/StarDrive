@@ -340,6 +340,8 @@ public class PlayerTroopDesignTests : StarDriveTest
 
         TroopDesign myTank = ResourceManager.PremadeTroopDesign("Spider Tank").Clone();
         myTank.Name = "TEST_MyTank";
+        myTank.Weapons = new[] { new[] { "Mass Driver" } };
+        Assert.IsFalse(Player.IsGroundWeaponAvailableForDesigns("Mass Driver"), "setup: the mass driver is locked");
         Assert.IsTrue(ResourceManager.SaveTroopDesign(myTank), "setup: a copy of the premade tank saved as the player's");
         Assert.IsTrue(ResourceManager.GetTroopDesign("TEST_MyTank", out TroopDesign savedTank), "setup: and found");
         Assert.IsFalse(Player.CanBuildTroopDesign(savedTank), "a saved copy needs its weapons unlocked like any other");

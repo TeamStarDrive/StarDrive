@@ -12,6 +12,7 @@
   <GroundTarget>Units</GroundTarget>
   <Range>60</Range>
   <GroundCost>7</GroundCost>
+  <GroundMount>Infantry</GroundMount>
   <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>weak laser</FireCueName>

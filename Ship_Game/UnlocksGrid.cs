@@ -29,7 +29,7 @@ namespace Ship_Game
         public Building building;
         public ShipHull hull;
         public IWeaponTemplate groundWeapon;
-        public Troop soldier;
+        public Troop carrier;
 
         public string Title;
         public string Description;
@@ -70,8 +70,10 @@ namespace Ship_Game
             groundWeapon = weapon;
             Title = weapon != null ? WeaponTemplate.GroundDisplayName(weapon) : unlockedWeapon.Name;
             Description = weapon != null ? GroundWeaponStats(weapon) : unlockedWeapon.Name;
-            soldier = SoldierOf(unlockedWeapon.Type, player);
-            Icon = weapon != null ? soldier?.IconTexture ?? ResourceManager.InvalidTexture : ResourceManager.InvalidTexture;
+            carrier = weapon?.GroundMount == GroundMount.Vehicle
+                ? VehicleOf(unlockedWeapon.Type, player) ?? SoldierOf(unlockedWeapon.Type, player)
+                : SoldierOf(unlockedWeapon.Type, player);
+            Icon = weapon != null ? carrier?.IconTexture ?? ResourceManager.InvalidTexture : ResourceManager.InvalidTexture;
         }
 
         public static string GroundWeaponStats(IWeaponTemplate weapon)
@@ -92,7 +94,10 @@ namespace Ship_Game
             return stats + " " + Localizer.Token(aims);
         }
 
-        public static Troop SoldierOf(string unlockType, Empire player)
+        public static Troop SoldierOf(string unlockType, Empire player) => CheapestTroopOf(unlockType, player, vehicle: false);
+        public static Troop VehicleOf(string unlockType, Empire player) => CheapestTroopOf(unlockType, player, vehicle: true);
+
+        static Troop CheapestTroopOf(string unlockType, Empire player, bool vehicle)
         {
             string race = unlockType == null || unlockType == "ALL" ? player.data.Traits.ShipType : unlockType;
             Troop soldier = null, anyRace = null;
@@ -108,7 +113,7 @@ namespace Ship_Game
                     bool forAll = type == null || type == "ALL";
                     if (ofRace ? tech.Cost >= soldierCost : !forAll || tech.Cost >= anyRaceCost)
                         continue;
-                    if (!ResourceManager.GetTroopTemplate(tech.TroopsUnlocked[i].Name, out Troop troop))
+                    if (!ResourceManager.GetTroopTemplate(tech.TroopsUnlocked[i].Name, out Troop troop) || troop.IsVehicle != vehicle)
                         continue;
                     if (ofRace)
                     {

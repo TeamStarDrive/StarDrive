@@ -12,6 +12,7 @@
   <GroundTarget>Buildings</GroundTarget>
   <Range>80</Range>
   <GroundCost>6</GroundCost>
+  <GroundMount>Infantry</GroundMount>
   <ProjectileSpeed>40</ProjectileSpeed>
 
   <FireCueName>sd_ground_kulrathigunner_01</FireCueName>

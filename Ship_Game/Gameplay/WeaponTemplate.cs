@@ -66,6 +66,7 @@ namespace Ship_Game.Gameplay
         public float CritChance { get; set; }
         public int NameIndex { get; set; }
         public GroundTarget GroundTarget { get; set; }
+        public GroundMount GroundMount { get; set; }
         public const float DefaultGroundHitFalloff = 0.5f;
         public float GroundHitFalloff { get; set; } = DefaultGroundHitFalloff;
         public float GroundCost { get; set; }

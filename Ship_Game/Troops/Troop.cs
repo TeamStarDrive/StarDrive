@@ -89,6 +89,7 @@ namespace Ship_Game
         /// it can launch if it did not land this turn
         /// </summary>
         [XmlIgnore] public bool CanLaunch => CanLaunchOutsideFight && !InGroundFight;
+        [XmlIgnore] public bool IsVehicle => TargetType == TargetType.Hard;
 
         [XmlIgnore] bool CanLaunchOutsideFight => HostPlanet?.Owner == null || Loyalty.isPlayer ? !LandedThisTurn : !LandedThisTurn && IsHealthFull;
 

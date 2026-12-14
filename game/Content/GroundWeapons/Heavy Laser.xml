@@ -12,6 +12,7 @@
   <GroundTarget>Buildings</GroundTarget>
   <Range>60</Range>
   <GroundCost>5.5</GroundCost>
+  <GroundMount>Vehicle</GroundMount>
 
   <FireCueName>heavylaser1</FireCueName>
   <DieCue>sd_weapon_impact_explode_01</DieCue>

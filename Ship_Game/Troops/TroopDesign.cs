@@ -47,6 +47,14 @@ namespace Ship_Game
             return mount < weapons.Length ? weapons[mount] : null;
         }
 
+        public bool Carries(string weapon)
+        {
+            for (int unit = 0; unit < Weapons.Length; ++unit)
+                if (Array.IndexOf(Weapons[unit], weapon) >= 0)
+                    return true;
+            return false;
+        }
+
         public string ArmorOfUnit(int unitIndex) => PieceOfUnit(Armor, unitIndex);
         public string EquipmentOfUnit(int unitIndex) => PieceOfUnit(Equipment, unitIndex);
 

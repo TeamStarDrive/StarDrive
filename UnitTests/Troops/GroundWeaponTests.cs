@@ -328,7 +328,10 @@ public class GroundWeaponTests : StarDriveTest
         AssertEqual(forThePlayer, weapons.Length, "every ground weapon the player's race gets is shown, and no other race's");
         foreach (UnlockItem item in weapons)
         {
-            Assert.AreSame(playersSoldier, item.soldier, $"{item.Title} shows the soldier of the player's race");
+            if (item.groundWeapon.GroundMount == GroundMount.Vehicle)
+                Assert.AreEqual("Spider Tank", item.carrier?.Name, $"{item.Title}, a vehicle's weapon, shows the tank");
+            else
+                Assert.AreSame(playersSoldier, item.carrier, $"{item.Title} shows the soldier of the player's race");
             Assert.AreEqual(WeaponTemplate.GroundDisplayName(item.groundWeapon), item.Title, "under the weapon's own name");
         }
         AssertEqual(unlocks.Count, colonization.NumStuffUnlocked(Player), "the research screen's + counts them too");
@@ -340,6 +343,16 @@ public class GroundWeaponTests : StarDriveTest
         Assert.IsNotNull(swordsbear, "setup: the Kulrathi have their own soldier");
         Assert.AreSame(swordsbear, UnlockItem.SoldierOf("Kulrathi", Player), "a weapon only the Kulrathi get shows their soldier");
         Assert.AreSame(playersSoldier, UnlockItem.SoldierOf("ALL", Player), "a weapon every race gets shows the player's soldier");
+    }
+
+    [TestMethod]
+    public void ATechShowsAVehiclesWeaponUnderTheSpiderTank()
+    {
+        Technology tech = ResourceManager.TechsList.First(t => t.GroundWeaponsUnlocked.Any(w => w.Name == "Mass Driver"));
+        UnlockItem massDriver = UnlockItem.CreateUnlocksList(tech, Player).First(u => u.Type == UnlockType.GroundWeapon && u.groundWeapon.UID == "Mass Driver");
+        Assert.AreEqual("Spider Tank", massDriver.carrier?.Name, "soldiers cannot carry it, so the tank shows it");
+        Assert.AreEqual("Spider Tank", UnlockItem.VehicleOf("ALL", Player)?.Name);
+        Assert.IsFalse(UnlockItem.SoldierOf("ALL", Player).IsVehicle, "and a soldier's weapon still shows a soldier");
     }
 
     [TestMethod]

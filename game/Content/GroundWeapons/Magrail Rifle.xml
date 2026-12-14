@@ -12,6 +12,7 @@
   <GroundTarget>Units</GroundTarget>
   <Range>45</Range>
   <GroundCost>6</GroundCost>
+  <GroundMount>Infantry</GroundMount>
   <ProjectileSpeed>400</ProjectileSpeed>
 
   <FireCueName>sd_troop_attack_01</FireCueName>

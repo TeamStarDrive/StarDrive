@@ -12,6 +12,7 @@
   <GroundTarget>Units</GroundTarget>
   <Range>40</Range>
   <GroundCost>8</GroundCost>
+  <GroundMount>Infantry</GroundMount>
   <ProjectileSpeed>200</ProjectileSpeed>
 
   <FireCueName>sd_ground_wulv_01</FireCueName>

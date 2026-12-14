@@ -12,6 +12,7 @@
   <GroundTarget>Buildings</GroundTarget>
   <Range>70</Range>
   <GroundCost>9.5</GroundCost>
+  <GroundMount>Vehicle</GroundMount>
   <ProjectileSpeed>600</ProjectileSpeed>
 
   <FireCueName>sd_weapon_Turretgun_001</FireCueName>
