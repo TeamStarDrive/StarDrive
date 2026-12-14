@@ -200,6 +200,23 @@ public class ZoomedTileShotsTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ParticlesAreDrawnWhereTheFieldIsSeenInPerspective()
+    {
+        void Check(float x, float y, string where)
+        {
+            Vector3 world = Shots.World(new Vector2(x, y));
+            Vector2 drawn = View.FieldToScreen(x, y);
+            float pixels = View.Scale / ZoomedTileShots.WorldPerUnit;
+            Assert.AreEqual(drawn.X, View.Field.X + world.X * pixels, 0.01f, where + ": across");
+            Assert.AreEqual(drawn.Y, View.Field.Y + world.Y * pixels, 0.01f, where + ": down");
+        }
+        Check(0f, 0f, "the far edge's left corner");
+        Check(TileFight.FieldWidth, 0f, "the far edge's right corner");
+        Check(0f, TileFight.FieldDepth, "the near edge's left corner");
+        Check(TileFight.MiddleX + 30f, TileFight.MiddleY - 20f, "a point in the field");
+    }
+
+    [TestMethod]
     public void EachKindOfWeaponHasItsOwnLook()
     {
         Assert.AreEqual(ZoomedTileShots.Look.Tracer, ZoomedTileShots.LookOf(Weapon("Terran Rifle")));

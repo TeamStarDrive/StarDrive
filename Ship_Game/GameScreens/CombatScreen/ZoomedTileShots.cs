@@ -96,6 +96,7 @@ namespace Ship_Game
         {
             public ParticleEffect Effect;
             public Vector3 At;
+            public float Scale;
             public double Until;
         }
 
@@ -429,7 +430,8 @@ namespace Ship_Game
                 && !manager.TryGetEffectTemplate(DefaultHitEffect, out template))
                 return;
             Vector3 world = World(at);
-            HitEffects.Add(new HitEffect { Effect = new ParticleEffect(template, world, null), At = world, Until = clock + HitEffectTime });
+            HitEffects.Add(new HitEffect { Effect = new ParticleEffect(template, world, null), At = world,
+                                           Scale = HitEffectScale * ZoomedTileView.DepthScale(at.Y), Until = clock + HitEffectTime });
         }
 
         void UpdateHitEffects(double clock, float dt)
@@ -443,7 +445,7 @@ namespace Ship_Game
                     continue;
                 }
                 if (dt > 0f)
-                    hit.Effect.Update(new FixedSimTime(dt), hit.At, HitEffectScale);
+                    hit.Effect.Update(new FixedSimTime(dt), hit.At, hit.Scale);
             }
         }
 
@@ -522,16 +524,22 @@ namespace Ship_Game
             }
         }
 
-        public static Vector3 World(Vector2 at) => new(at.X * WorldPerUnit, at.Y * WorldPerUnit, 0f);
+        public Vector3 World(Vector2 at)
+        {
+            Vector2 screen = View.FieldToScreen(at.X, at.Y);
+            float perPixel = WorldPerUnit / View.Scale;
+            return new Vector3((screen.X - View.Field.X) * perPixel, (screen.Y - View.Field.Y) * perPixel, 0f);
+        }
 
-        static void Emit(IParticle pool, Vector2 at, int count, float scale, Vector2 velocity, Color color)
+        void Emit(IParticle pool, Vector2 at, int count, float scale, Vector2 velocity, Color color)
         {
             if (pool == null)
                 return;
             Vector3 world = World(at);
-            var worldVelocity = new Vector3(velocity.X * WorldPerUnit, velocity.Y * WorldPerUnit, 0f);
+            float depth = ZoomedTileView.DepthScale(at.Y);
+            var worldVelocity = new Vector3(velocity.X * WorldPerUnit * depth, velocity.Y * WorldPerUnit * depth, 0f);
             for (int i = 0; i < count; ++i)
-                pool.AddParticle(world, worldVelocity, scale, color);
+                pool.AddParticle(world, worldVelocity, scale * depth, color);
         }
 
         public void EnsureParticles()
@@ -573,7 +581,6 @@ namespace Ship_Game
 
         void DrawProjectile(SpriteBatch batch, IWeaponTemplate weapon, Vector2 at, Vector2 dir, double clock)
         {
-            float rotation = MathF.Atan2(dir.Y, dir.X) + MathF.PI / 2f;
             Look look = LookOf(weapon);
             if (look == Look.Ball)
             {
@@ -582,7 +589,7 @@ namespace Ship_Game
                 {
                     SubTexture frame = atlas[(int)(clock * BallFramesPerSecond) % atlas.Count];
                     float size = BallSize * ScaleOf(weapon);
-                    DrawStretched(batch, frame, at, size, size, rotation, Color.White);
+                    DrawStretched(batch, frame, at, dir, size, size, Color.White, foreshorten: false);
                     return;
                 }
             }
@@ -593,7 +600,7 @@ namespace Ship_Game
             float width = Math.Max(length * texture.Width / texture.Height, MinTracerWidth * ScaleOf(weapon));
             int passes = tracer ? TracerPasses : 1;
             for (int pass = 0; pass < passes; ++pass)
-                DrawStretched(batch, texture, at, length, width, rotation, Color.White);
+                DrawStretched(batch, texture, at, dir, length, width, Color.White, foreshorten: true);
         }
 
         void DrawBeam(SpriteBatch batch, IWeaponTemplate weapon, Vector2 from, Vector2 to, float alpha)
@@ -603,9 +610,8 @@ namespace Ship_Game
             float length = dir.Length();
             if (length <= 0f)
                 return;
-            float rotation = MathF.Atan2(dir.Y, dir.X) + MathF.PI / 2f;
             for (int pass = 0; pass < TracerPasses; ++pass)
-                DrawStretched(batch, texture, (from + to) / 2f, length, BeamWidth * ScaleOf(weapon), rotation, Color.White.Alpha(alpha));
+                DrawStretched(batch, texture, (from + to) / 2f, dir / length, length, BeamWidth * ScaleOf(weapon), Color.White.Alpha(alpha), foreshorten: true);
         }
 
         TextureAtlas BallAtlas(string animationPath)
@@ -626,11 +632,18 @@ namespace Ship_Game
             return texture;
         }
 
-        void DrawStretched(SpriteBatch batch, SubTexture texture, Vector2 at, float length, float width, float rotation, Color color)
+        void DrawStretched(SpriteBatch batch, SubTexture texture, Vector2 at, Vector2 dir, float length, float width, Color color, bool foreshorten)
         {
-            Vector2 screen = View.FieldToScreen(at.X, at.Y);
+            Vector2 half = dir * (length / 2f);
+            Vector2 back = View.FieldToScreen(at.X - half.X, at.Y - half.Y);
+            Vector2 front = View.FieldToScreen(at.X + half.X, at.Y + half.Y);
+            Vector2 along = front - back;
+            float across = View.ScaleAt(at.Y);
+            float onScreen = foreshorten ? along.Length() : length * across;
+            float rotation = MathF.Atan2(along.Y, along.X) + MathF.PI / 2f;
+            Vector2 screen = (back + front) / 2f;
             Rectangle sub = texture.Rect;
-            var scale = new XnaVector2(width * View.Scale / sub.Width, length * View.Scale / sub.Height);
+            var scale = new XnaVector2(width * across / sub.Width, onScreen / sub.Height);
             batch.Draw(texture.Texture, new XnaVector2(screen.X, screen.Y), new XnaRect(sub.X, sub.Y, sub.Width, sub.Height),
                        color, rotation, new XnaVector2(sub.Width / 2f, sub.Height / 2f), scale, SpriteEffects.None, 0f);
         }

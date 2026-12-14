@@ -17,10 +17,13 @@ namespace Ship_Game
         public const float SideRoom = 6f;
         public const float HeadRoom = 16f;
         public const float FootRoom = 4f;
+        public const float FarWidth = 0.8f;
+        public const float FieldDepthOnScreen = 0.875f;
         public const float Width = TileFight.FieldWidth + 2f * SideRoom;
-        public const float Depth = TileFight.FieldDepth + HeadRoom + FootRoom;
+        public const float Depth = TileFight.FieldDepth * FieldDepthOnScreen + HeadRoom + FootRoom;
         public const float SurroundingsShade = 0.6f;
         public const float PadSize = 1.25f;
+        public const float PadSquash = 0.56f;
         public const float BuildingSize = 2f * TileFight.BuildingRadius / PadSize;
         public const float IconLift = 0.12f;
         public const int MiniCellWidth = 24;
@@ -118,7 +121,7 @@ namespace Ship_Game
             P = p;
             Rect = Fit(room, out Scale);
             Field = new RectF(Rect.X + SideRoom * Scale, Rect.Y + HeadRoom * Scale,
-                              TileFight.FieldWidth * Scale, TileFight.FieldDepth * Scale);
+                              TileFight.FieldWidth * Scale, TileFight.FieldDepth * FieldDepthOnScreen * Scale);
             MiniGrid = new RectF(Rect.X + Margin, Rect.Y + Margin,
                                  GridCells.Columns * MiniCellWidth, GridCells.Rows * MiniCellHeight);
             CloseButton = new UIButton(ButtonStyle.Close, Vector2.Zero, "");
@@ -135,18 +138,24 @@ namespace Ship_Game
             return new RectF(room.X + (room.W - width) / 2f, room.Bottom - height, width, height);
         }
 
+        public static float DepthScale(float y) => FarWidth + (1f - FarWidth) * y / TileFight.FieldDepth;
+
+        public float ScaleAt(float y) => Scale * DepthScale(y);
+
         public Vector2 FieldToScreen(float x, float y)
         {
-            return new Vector2(Field.X + x * Scale, Field.Y + y * Scale);
+            return new Vector2(Field.CenterX + (x - TileFight.MiddleX) * ScaleAt(y), Field.Y + y * FieldDepthOnScreen * Scale);
         }
 
-        public static RectF PictureArea(PlanetGridSquare tile, float pictureWidth, float pictureHeight)
+        float FieldYAt(float screenY) => (screenY - Field.Y) / (FieldDepthOnScreen * Scale);
+
+        public static float PicturePerUnit(float pictureWidth) => pictureWidth / GridCells.Columns / TileFight.FieldWidth;
+
+        public static Vector2 PictureOf(PlanetGridSquare tile, float pictureWidth, float pictureHeight, float x, float y)
         {
-            float tileWidth = pictureWidth / GridCells.Columns;
-            float unit = tileWidth / TileFight.FieldWidth;
+            float unit = PicturePerUnit(pictureWidth);
             float middleY = (tile.Y + 0.5f) * pictureHeight / GridCells.Rows;
-            return new RectF(tile.X * tileWidth - SideRoom * unit, middleY - (TileFight.MiddleY + HeadRoom) * unit,
-                             Width * unit, Depth * unit);
+            return new Vector2(tile.X * pictureWidth / GridCells.Columns + x * unit, middleY + (y - TileFight.MiddleY) * unit);
         }
 
         public RectF MiniCell(int x, int y)
@@ -236,7 +245,7 @@ namespace Ship_Game
             batch.SafeBegin();
 
             Empire holder = tile.Holder ?? P.Owner;
-            batch.DrawRectangle(Field, holder?.EmpireColor ?? Color.Gray, OutlineWidth);
+            DrawFieldOutline(batch, holder?.EmpireColor ?? Color.Gray);
             batch.DrawRectangle(Rect, Border);
             DrawMiniGrid(batch, picture, tile, (float)(clock % CombatScreen.FightTintPeriod));
             CloseButton.Draw(batch, elapsed);
@@ -246,6 +255,8 @@ namespace Ship_Game
         {
             return ResourceManager.GetTroopTemplate(troop.Name, out Troop template) ? template.UnitDrawSize : 1f;
         }
+
+        public float UnitSizeAt(Troop troop, float y) => DrawSizeOf(troop) * ScaleAt(y);
 
         public static float HealthShare(Troop troop, TroopUnit unit)
         {
@@ -414,7 +425,7 @@ namespace Ship_Game
                 share = IdleShare(clock, figure.Order);
             SubTexture frame = troop.UnitFrame(P.Universe, attacking, share);
 
-            float size = DrawSizeOf(troop) * Scale;
+            float size = UnitSizeAt(troop, figure.Y);
             float zoom = FrameSize * size / FramePixels;
             bool right = FacesRight(troop, unit, figure.X, fighting);
             Vector2 feet = FieldToScreen(figure.X, figure.Y);
@@ -477,7 +488,7 @@ namespace Ship_Game
                 float alpha = FallAlpha(fall.FadeFrom > 0.0 ? clock - fall.FadeFrom : 0.0);
 
                 float tip = FallTip(clock - fall.Start);
-                float zoom = FrameSize * DrawSizeOf(fall.Troop) * Scale / FramePixels;
+                float zoom = FrameSize * UnitSizeAt(fall.Troop, fall.Y) / FramePixels;
                 SpriteEffects flip = fall.Right ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
                 Vector2 feet = FieldToScreen(fall.X, fall.Y);
                 SubTexture body = tip >= 1f ? BodyPictureOf(fall.Troop) : null;
@@ -500,37 +511,70 @@ namespace Ship_Game
 
         void DrawGround(SpriteBatch batch, SubTexture picture, PlanetGridSquare tile)
         {
-            RectF area = PictureArea(tile, picture.Width, picture.Height);
-            int x0 = Math.Max((int)MathF.Floor(area.X), 0);
-            int y0 = Math.Max((int)MathF.Floor(area.Y), 0);
-            int x1 = Math.Min((int)MathF.Ceiling(area.Right), picture.Width);
-            int y1 = Math.Min((int)MathF.Ceiling(area.Bottom), picture.Height);
-            if (x1 > x0 && y1 > y0)
+            float unit = PicturePerUnit(picture.Width);
+            Vector2 origin = PictureOf(tile, picture.Width, picture.Height, 0f, 0f);
+            float originX = origin.X;
+            float originY = origin.Y;
+            int firstRow = Math.Max((int)MathF.Floor(originY + FieldYAt(Rect.Y) * unit), 0);
+            int endRow = Math.Min((int)MathF.Ceiling(originY + FieldYAt(Rect.Bottom) * unit), picture.Height);
+            Rectangle sub = picture.Rect;
+            Color shade = Color.Black.Alpha(SurroundingsShade);
+            for (int row = firstRow; row < endRow; ++row)
             {
-                float zoom = Rect.W / area.W;
-                Rectangle sub = picture.Rect;
-                var source = new XnaRect(sub.X + x0, sub.Y + y0, x1 - x0, y1 - y0);
-                var at = new XnaVector2(Rect.X + (x0 - area.X) * zoom, Rect.Y + (y0 - area.Y) * zoom);
-                batch.Draw(picture.Texture, at, source, Color.White, 0f, XnaVector2.Zero, zoom, SpriteEffects.None, 0f);
+                float y0 = (row - originY) / unit;
+                float y1 = (row + 1 - originY) / unit;
+                float top = FieldToScreen(0f, y0).Y;
+                float bottom = FieldToScreen(0f, y1).Y;
+                float across = ScaleAt((y0 + y1) / 2f);
+                float leftX = TileFight.MiddleX + (Rect.X - Field.CenterX) / across;
+                float rightX = TileFight.MiddleX + (Rect.Right - Field.CenterX) / across;
+                int firstColumn = Math.Max((int)MathF.Floor(originX + leftX * unit), 0);
+                int endColumn = Math.Min((int)MathF.Ceiling(originX + rightX * unit), picture.Width);
+                if (endColumn > firstColumn)
+                {
+                    float x = Field.CenterX + ((firstColumn - originX) / unit - TileFight.MiddleX) * across;
+                    var stretch = new XnaVector2(across / unit, bottom - top);
+                    batch.Draw(picture.Texture, new XnaVector2(x, top), new XnaRect(sub.X + firstColumn, sub.Y + row, endColumn - firstColumn, 1),
+                               Color.White, 0f, XnaVector2.Zero, stretch, SpriteEffects.None, 0f);
+                }
+
+                float bandTop = Math.Max(top, Field.Y);
+                float bandBottom = Math.Min(bottom, Field.Bottom);
+                if (bandBottom > bandTop)
+                {
+                    float fieldLeft = Field.CenterX - TileFight.MiddleX * across;
+                    float fieldRight = Field.CenterX + TileFight.MiddleX * across;
+                    batch.FillRectangle(new RectF(Rect.X, bandTop, fieldLeft - Rect.X, bandBottom - bandTop), shade);
+                    batch.FillRectangle(new RectF(fieldRight, bandTop, Rect.Right - fieldRight, bandBottom - bandTop), shade);
+                }
             }
 
-            Color shade = Color.Black.Alpha(SurroundingsShade);
             batch.FillRectangle(new RectF(Rect.X, Rect.Y, Rect.W, Field.Y - Rect.Y), shade);
             batch.FillRectangle(new RectF(Rect.X, Field.Bottom, Rect.W, Rect.Bottom - Field.Bottom), shade);
-            batch.FillRectangle(new RectF(Rect.X, Field.Y, Field.X - Rect.X, Field.H), shade);
-            batch.FillRectangle(new RectF(Field.Right, Field.Y, Rect.Right - Field.Right, Field.H), shade);
+        }
+
+        void DrawFieldOutline(SpriteBatch batch, Color color)
+        {
+            Vector2 backLeft = FieldToScreen(0f, 0f);
+            Vector2 backRight = FieldToScreen(TileFight.FieldWidth, 0f);
+            Vector2 frontRight = FieldToScreen(TileFight.FieldWidth, TileFight.FieldDepth);
+            Vector2 frontLeft = FieldToScreen(0f, TileFight.FieldDepth);
+            batch.DrawLine(backLeft, backRight, color, OutlineWidth);
+            batch.DrawLine(backRight, frontRight, color, OutlineWidth);
+            batch.DrawLine(frontRight, frontLeft, color, OutlineWidth);
+            batch.DrawLine(frontLeft, backLeft, color, OutlineWidth);
         }
 
         void DrawBuilding(SpriteBatch batch, Building building)
         {
             Vector2 center = FieldToScreen(TileFight.MiddleX, TileFight.MiddleY);
-            float size = BuildingSize * Scale;
+            float size = BuildingSize * ScaleAt(TileFight.MiddleY);
             string larger = ResourceManager.GetBuildingTemplate(building.BID).ZoomedPicture;
             SubTexture picture = larger.NotEmpty() ? ResourceManager.TextureOrNull(larger) : null;
             float pad = size * PadSize;
             float shadow = pad * 1.3f;
             batch.Draw(ResourceManager.Texture(ShadowDisc),
-                       new RectF(center.X - shadow / 2f + size * 0.1f, center.Y - shadow / 2f + size * 0.1f, shadow, shadow),
+                       new RectF(center.X - shadow / 2f + size * 0.1f, center.Y - shadow * PadSquash / 2f + size * 0.1f, shadow, shadow * PadSquash),
                        Color.Black.Alpha(0.55f));
 
             if (picture != null)
@@ -542,8 +586,9 @@ namespace Ship_Game
 
             SubTexture disc = ResourceManager.Texture(PadDisc);
             float rim = pad + 2f * PadRim;
-            batch.Draw(disc, new RectF(center.X - rim / 2f, center.Y - rim / 2f, rim, rim), P.Owner?.EmpireColor ?? Color.Gray);
-            batch.Draw(disc, new RectF(center.X - pad / 2f, center.Y - pad / 2f, pad, pad), PadColor);
+            float rimHeight = pad * PadSquash + 2f * PadRim;
+            batch.Draw(disc, new RectF(center.X - rim / 2f, center.Y - rimHeight / 2f, rim, rimHeight), P.Owner?.EmpireColor ?? Color.Gray);
+            batch.Draw(disc, new RectF(center.X - pad / 2f, center.Y - pad * PadSquash / 2f, pad, pad * PadSquash), PadColor);
             batch.Draw(building.IconTex64, new RectF(center.X - size / 2f, center.Y - size * (0.5f + IconLift), size, size), Color.White);
         }
 
