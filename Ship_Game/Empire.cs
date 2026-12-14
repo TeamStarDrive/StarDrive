@@ -1099,9 +1099,9 @@ namespace Ship_Game
 
         public bool CanBuildTroopDesign(TroopDesign design)
         {
-            if (design == null || !WeCanBuildTroop(design.Troop))
+            if (design?.Troop == null || !WeCanBuildTroop(design.Troop))
                 return false;
-            if (!design.IsPlayerDesign)
+            if (design.IsPremade)
                 return true;
             for (int unit = 0; unit < design.Weapons.Length; ++unit)
             {

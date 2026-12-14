@@ -399,7 +399,7 @@ namespace Ship_Game
             RandomItemsList = Empty<RandomItem>.Array;
             WeaponsDict.Clear();
             GroundWeaponsDict.Clear();
-            TroopDesignsDict.Clear();
+            TroopDesignsDict = new();
 
             ShipNames.Clear();
 
@@ -758,7 +758,7 @@ namespace Ship_Game
             return true;
         }
 
-        static readonly Map<string, TroopDesign> TroopDesignsDict = new();
+        static Map<string, TroopDesign> TroopDesignsDict = new();
 
         public static bool GetTroopDesign(string name, out TroopDesign design)
         {
@@ -773,7 +773,7 @@ namespace Ship_Game
 
         static void LoadTroopDesigns()
         {
-            TroopDesignsDict.Clear();
+            TroopDesignsDict = new();
             FileInfo[] files = GatherFilesUnified("TroopDesigns", "troop", alwaysUnify: true);
             DebugResourceLoading("LoadTroopDesigns", files);
             for (int i = 0; i < files.Length; ++i)
@@ -784,6 +784,7 @@ namespace Ship_Game
                     continue;
                 if (TroopDesignsDict.ContainsKey(design.Name))
                     Log.Warning($"Troop design '{design.Name}' at {source} replaces another design of the same name");
+                design.IsPremade = true;
                 TroopDesignsDict[design.Name] = design;
             }
 
@@ -831,6 +832,22 @@ namespace Ship_Game
             return null;
         }
 
+        static readonly string[] DeviceNames =
+        {
+            "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+            "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+        };
+
+        static bool IsDeviceName(string name)
+        {
+            int dot = name.IndexOf('.');
+            string stem = (dot >= 0 ? name.Substring(0, dot) : name).TrimEnd();
+            for (int i = 0; i < DeviceNames.Length; ++i)
+                if (string.Equals(stem, DeviceNames[i], StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
+
         public static bool IsUsableTroopDesignName(string name)
         {
             if (name.IsEmpty() || name.Trim().Length != name.Length || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
@@ -838,6 +855,8 @@ namespace Ship_Game
             for (int i = 0; i < name.Length; ++i)
                 if (name[i] < ' ' || name[i] > '~')
                     return false;
+            if (IsDeviceName(name))
+                return false;
             TroopDesign existing = FindTroopDesignIgnoringCase(name);
             return existing == null || existing.IsPlayerDesign && existing.Name == name;
         }
@@ -852,9 +871,20 @@ namespace Ship_Game
 
             TroopDesign saved = design.Clone();
             saved.IsPlayerDesign = true;
+            saved.IsPremade = false;
+            if (!saved.SurvivesSave())
+            {
+                Log.Warning($"Troop design '{saved.Name}' is not saved: its file would not read back the same");
+                return false;
+            }
             FileInfo file = TroopDesignsDict.TryGetValue(saved.Name, out TroopDesign old) && old.Source != null
                 ? old.Source
-                : new FileInfo($"{folder}/{saved.Name}.troop");
+                : FreeTroopDesignFile(folder, saved.Name);
+            if (file == null)
+            {
+                Log.Warning($"Troop design '{saved.Name}' is not saved: no free file name in {folder}");
+                return false;
+            }
             try
             {
                 saved.Save(file);
@@ -865,8 +895,41 @@ namespace Ship_Game
                 return false;
             }
             saved.Source = file;
-            TroopDesignsDict[saved.Name] = saved;
+            SetTroopDesign(saved);
             return true;
+        }
+
+        static void SetTroopDesign(TroopDesign design)
+        {
+            var designs = new Map<string, TroopDesign>(TroopDesignsDict);
+            designs[design.Name] = design;
+            TroopDesignsDict = designs;
+        }
+
+        static void RemoveTroopDesign(string name)
+        {
+            var designs = new Map<string, TroopDesign>(TroopDesignsDict);
+            designs.Remove(name);
+            TroopDesignsDict = designs;
+        }
+
+        static FileInfo FreeTroopDesignFile(string folder, string name)
+        {
+            for (int n = 1; n <= 1000; ++n)
+            {
+                var file = new FileInfo(n == 1 ? $"{folder}/{name}.troop" : $"{folder}/{name} ({n}).troop");
+                if (!file.Exists && !IsTroopDesignSource(file))
+                    return file;
+            }
+            return null;
+        }
+
+        static bool IsTroopDesignSource(FileInfo file)
+        {
+            foreach (TroopDesign design in TroopDesignsDict.Values)
+                if (design.Source != null && string.Equals(design.Source.FullName, file.FullName, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
         }
 
         public static bool DeleteTroopDesign(string name)
@@ -887,7 +950,7 @@ namespace Ship_Game
                     return false;
                 }
             }
-            TroopDesignsDict.Remove(name);
+            RemoveTroopDesign(name);
             return true;
         }
 
@@ -907,7 +970,7 @@ namespace Ship_Game
         }
 
         static float BodyCostOf(Troop template)
-            => Math.Max(template.Cost - DesignGearCost(PremadeTroopDesign(template.Name), template.SquadSize), 0f);
+            => Math.Max(template.Cost - DesignGearCost(PremadeTroopDesign(template.Name), template), 0f);
 
         public static float TroopBodyCost(string troopType)
         {
@@ -921,15 +984,16 @@ namespace Ship_Game
         public static float GearCost(string weapon)
             => GetGroundWeapon(weapon, out IWeaponTemplate w) ? w.GroundCost : 0f;
 
-        static float DesignGearCost(TroopDesign design, int units)
+        static float DesignGearCost(TroopDesign design, Troop body)
         {
             if (design == null)
                 return 0f;
             float cost = 0f;
-            for (int unit = 0; unit < units; ++unit)
+            for (int unit = 0; unit < body.SquadSize; ++unit)
             {
                 string[] weapons = design.WeaponsOfUnit(unit);
-                for (int mount = 0; mount < weapons.Length; ++mount)
+                int mounts = Math.Min(weapons.Length, body.MountsPerUnit);
+                for (int mount = 0; mount < mounts; ++mount)
                     cost += GearCost(weapons[mount]);
             }
             return cost;
@@ -939,7 +1003,7 @@ namespace Ship_Game
         {
             if (design?.Troop == null || !GetTroopTemplate(design.Troop, out Troop body))
                 return 0f;
-            return TroopBodyCost(design.Troop) + DesignGearCost(design, body.SquadSize);
+            return TroopBodyCost(design.Troop) + DesignGearCost(design, body);
         }
 
         internal static TroopDesign ReadTroopDesign(FileInfo file, string source)
@@ -1022,8 +1086,8 @@ namespace Ship_Game
             return true;
         }
 
-        internal static void AddTroopDesignForTesting(TroopDesign design) => TroopDesignsDict[design.Name] = design;
-        internal static void RemoveTroopDesignForTesting(string name) => TroopDesignsDict.Remove(name);
+        internal static void AddTroopDesignForTesting(TroopDesign design) => SetTroopDesign(design);
+        internal static void RemoveTroopDesignForTesting(string name) => RemoveTroopDesign(name);
 
         static void LoadTroops()
         {

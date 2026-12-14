@@ -11,6 +11,7 @@ namespace Ship_Game
     {
         public const int Version = 2;
         const string ByteOrderMark = "\u00EF\u00BB\u00BF";
+        const string NoPiece = "-";
 
         public string Name;
         public string Troop;
@@ -20,6 +21,7 @@ namespace Ship_Game
         public Color? Color;
         public bool Obsolete;
         public bool IsDefault;
+        public bool IsPremade;
         public bool IsPlayerDesign;
         public FileInfo Source;
 
@@ -63,6 +65,12 @@ namespace Ship_Game
             return Parse(p, name);
         }
 
+        static TroopDesign Parse(string name, byte[] bytes)
+        {
+            using GenericStringViewParser p = new(name, bytes);
+            return Parse(p, name);
+        }
+
         static TroopDesign Parse(GenericStringViewParser p, string defaultName)
         {
             TroopDesign design = new();
@@ -79,8 +87,8 @@ namespace Ship_Game
                 else if (key == "Name")      design.Name = line.Text;
                 else if (key == "Troop")     design.Troop = line.Text;
                 else if (key == "Weapons")   design.Weapons = ParseUnits(line);
-                else if (key == "Armor")     design.Armor = ParseList(line, ';');
-                else if (key == "Equipment") design.Equipment = ParseList(line, ';');
+                else if (key == "Armor")     design.Armor = ParsePieces(line);
+                else if (key == "Equipment") design.Equipment = ParsePieces(line);
                 else if (key == "Color")     design.Color = ParseColor(line);
                 else if (key == "Obsolete")  design.Obsolete = line.ToBool();
                 else if (key == "Default")   design.IsDefault = line.ToBool();
@@ -91,6 +99,9 @@ namespace Ship_Game
                 Log.Warning($"Troop design '{p.Name}' has Version={version}, expected 1 to {Version}");
                 return null;
             }
+
+            if (version == 1)
+                design.Weapons = WithoutEmptyUnits(design.Weapons);
 
             if (design.Name.IsEmpty())
                 design.Name = defaultName;
@@ -105,6 +116,24 @@ namespace Ship_Game
             for (int i = 0; i < count; ++i)
                 parsed[i] = ParseList(units[i], ',');
             return parsed;
+        }
+
+        static string[][] WithoutEmptyUnits(string[][] units)
+        {
+            var kept = new Array<string[]>();
+            for (int i = 0; i < units.Length; ++i)
+                if (units[i].Length > 0)
+                    kept.Add(units[i]);
+            return kept.ToArray();
+        }
+
+        static string[] ParsePieces(StringView value)
+        {
+            string[] pieces = ParseList(value, ';');
+            for (int i = 0; i < pieces.Length; ++i)
+                if (pieces[i] == NoPiece)
+                    pieces[i] = null;
+            return pieces;
         }
 
         static string[] ParseList(StringView value, char delimiter)
@@ -150,13 +179,13 @@ namespace Ship_Game
             return new Color(channels[0], channels[1], channels[2]);
         }
 
-        static void AppendList(StringBuilder text, string[] names, char delimiter)
+        static void AppendList(StringBuilder text, string[] names, char delimiter, string none = null)
         {
             for (int i = 0; i < names.Length; ++i)
             {
                 if (i > 0)
                     text.Append(delimiter);
-                text.Append(names[i]);
+                text.Append(names[i] ?? none);
             }
         }
 
@@ -177,13 +206,13 @@ namespace Ship_Game
             if (Armor.Length > 0)
             {
                 text.Append("Armor=");
-                AppendList(text, Armor, ';');
+                AppendList(text, Armor, ';', NoPiece);
                 text.Append('\n');
             }
             if (Equipment.Length > 0)
             {
                 text.Append("Equipment=");
-                AppendList(text, Equipment, ';');
+                AppendList(text, Equipment, ';', NoPiece);
                 text.Append('\n');
             }
             if (Color is Color color)
@@ -199,6 +228,42 @@ namespace Ship_Game
         {
             file.Directory?.Create();
             File.WriteAllText(file.FullName, ToText(), Encoding.Latin1);
+        }
+
+        public bool SurvivesSave()
+        {
+            TroopDesign back;
+            try
+            {
+                back = Parse(Name ?? "", Encoding.Latin1.GetBytes(ToText()));
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+            return back != null && back.Name == Name && back.Troop == Troop && SameUnits(back.Weapons, Weapons)
+                && SameList(back.Armor, Armor) && SameList(back.Equipment, Equipment)
+                && back.Color == Color && back.Obsolete == Obsolete && back.IsDefault == IsDefault;
+        }
+
+        static bool SameUnits(string[][] a, string[][] b)
+        {
+            if (a.Length != b.Length)
+                return false;
+            for (int i = 0; i < a.Length; ++i)
+                if (!SameList(a[i], b[i]))
+                    return false;
+            return true;
+        }
+
+        static bool SameList(string[] a, string[] b)
+        {
+            if (a.Length != b.Length)
+                return false;
+            for (int i = 0; i < a.Length; ++i)
+                if (a[i] != b[i])
+                    return false;
+            return true;
         }
     }
 }

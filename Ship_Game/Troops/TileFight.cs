@@ -481,9 +481,17 @@ namespace Ship_Game
             if (!mount.TargetsBuilding && target == null)
                 return;
 
+            float reach = weapon.BaseRange + RangeTolerance;
             float distance = DistanceTo(unit, target);
-            if (distance > weapon.BaseRange + RangeTolerance)
-                return;
+            if (distance > reach)
+            {
+                if (!PickTargetInReach(tile, planet, troop, unit, weapon, reach, out TroopUnit near, out bool nearBuilding))
+                    return;
+                mount.Target = near;
+                mount.TargetsBuilding = nearBuilding;
+                target = near;
+                distance = DistanceTo(unit, target);
+            }
 
             int shots = ShotsDue(weapon, ref mount.Cooldown, ref mount.SalvoLeft);
             if (shots > 0)
@@ -658,6 +666,62 @@ namespace Ship_Game
                 {
                     TroopUnit candidate = enemy.Units[u];
                     if (candidate.Alive && pick-- == 0)
+                    {
+                        target = candidate;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        static bool PickTargetInReach(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, IWeaponTemplate weapon,
+                                      float reach, out TroopUnit target, out bool targetsBuilding)
+        {
+            target = null;
+            targetsBuilding = false;
+            GroundTarget prefers = weapon.GroundTarget;
+            bool building = BuildingFights(tile, planet, troop) && !tile.Building.IsDestroyed
+                && DistanceFromBuilding(unit) <= reach
+                && (prefers != GroundTarget.Units || HostileUnitsOn(tile, troop) == 0);
+            if (building && prefers == GroundTarget.Buildings)
+            {
+                targetsBuilding = true;
+                return true;
+            }
+
+            int units = 0;
+            Array<Troop> troops = tile.TroopsHere;
+            for (int i = 0; i < troops.Count; ++i)
+            {
+                Troop enemy = troops[i];
+                if (!AreHostile(troop, enemy))
+                    continue;
+                for (int u = 0; u < enemy.Units.Count; ++u)
+                    if (enemy.Units[u].Alive && DistanceTo(unit, enemy.Units[u]) <= reach)
+                        ++units;
+            }
+
+            int candidates = units + (building ? 1 : 0);
+            if (candidates == 0)
+                return false;
+
+            int pick = planet.Random.Int(0, candidates - 1);
+            if (building && pick-- == 0)
+            {
+                targetsBuilding = true;
+                return true;
+            }
+
+            for (int i = 0; i < troops.Count; ++i)
+            {
+                Troop enemy = troops[i];
+                if (!AreHostile(troop, enemy))
+                    continue;
+                for (int u = 0; u < enemy.Units.Count; ++u)
+                {
+                    TroopUnit candidate = enemy.Units[u];
+                    if (candidate.Alive && DistanceTo(unit, candidate) <= reach && pick-- == 0)
                     {
                         target = candidate;
                         return true;

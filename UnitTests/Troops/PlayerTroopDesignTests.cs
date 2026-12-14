@@ -13,12 +13,13 @@ namespace UnitTests.Troops;
 /// <summary>
 /// A troop design of version 2 gives each unit its weapons mount by mount (';' between units, ',' between mounts, the
 /// last unit repeating), with each unit's armor and equipment, the squad's color and its Obsolete and Default flags; it
-/// writes out and reads back the same, and version 1 files still load. A design whose unit carries more weapons than its
-/// body has mounts is rejected. The player's designs load from their own folder, where a premade design's name is
-/// reserved; saving writes the file and deleting removes it, never a premade one. A squad costs its body (its troop's
-/// cost less its premade design's gear) plus each unit's gear, so a premade design costs what its troop costs. An empire
-/// builds a premade design whenever it has the body, and its own designs once every weapon is unlocked too. A squad
-/// remembers the design it was built from, in a save as well.
+/// writes out and reads back the same, and version 1 files still load as they did. A design whose unit carries more
+/// weapons than its body has mounts is rejected. The player's designs load from their own folder, where a premade
+/// design's name is reserved; saving writes the file, never over a file already there, and only a design whose file
+/// reads back the same; deleting removes it, never a premade one. A squad costs its body (its troop's cost less its
+/// premade design's gear) plus each unit's gear on the mounts its body has, so a premade design costs what its troop
+/// costs. An empire builds a premade design whenever it has the body, and any other design once every weapon is
+/// unlocked too. A squad remembers the design it was built from, in a save as well.
 /// </summary>
 [TestClass]
 public class PlayerTroopDesignTests : StarDriveTest
@@ -128,6 +129,20 @@ public class PlayerTroopDesignTests : StarDriveTest
 
         TroopDesign plain = TroopDesign.Parse("z", Marines("TEST_Plain", "Rifle").ToText());
         Assert.IsTrue(plain.Color == null && !plain.Obsolete && !plain.IsDefault, "a design without them reads back without them");
+
+        TroopDesign firstPlated = Marines("TEST_FirstPlated", "Rifle");
+        firstPlated.Armor = new[] { "Plate", null };
+        TroopDesign plated = TroopDesign.Parse("w", firstPlated.ToText());
+        CollectionAssert.AreEqual(new[] { "Plate", null }, plated.Armor, "an empty last piece stays empty");
+        Assert.IsNull(plated.ArmorOfUnit(5), "so the later units still wear nothing");
+    }
+
+    [TestMethod]
+    public void AVersion1DesignStillLeavesOutItsEmptyUnits()
+    {
+        TroopDesign old = TroopDesign.Parse("x", $"Version=1\nName=TEST_Old\nTroop=Space Marine\nWeapons=;{Rifle};;{Rifle}\n");
+        AssertEqual(2, old.Weapons.Length, "version 1 skipped empty entries anywhere");
+        Assert.IsTrue(ResourceManager.IsValidTroopDesign(old, "x"), "so the design is as valid as it was");
     }
 
     [TestMethod]
@@ -170,7 +185,10 @@ public class PlayerTroopDesignTests : StarDriveTest
     public void SavingWritesTheDesignsFileAndDeletingRemovesItButNeverAPremadeDesign()
     {
         string file = Path.Combine(Folder, "TEST_Saved.troop");
+        var before = ResourceManager.TroopDesigns;
+        int count = before.Count;
         Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("TEST_Saved", Rifle)), "a new design saves");
+        AssertEqual(count, before.Count, "into a new set of designs, so one being read on another thread does not change");
         Assert.IsTrue(File.Exists(file), "into the player's folder");
         Assert.IsTrue(ResourceManager.GetTroopDesign("TEST_Saved", out TroopDesign saved) && saved.IsPlayerDesign, "and can be found as the player's");
         Assert.AreEqual(Rifle, TroopDesign.Parse(new FileInfo(file)).WeaponOfUnit(0), "the file holds the design");
@@ -197,6 +215,8 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Named("TEST_Trailing ")), "nor a name ending in a space");
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Named(" TEST_Leading")), "or starting with one");
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Named("TEST_Caf\u00e9")), "nor one with letters outside plain text");
+        Assert.IsFalse(ResourceManager.SaveTroopDesign(Named("NUL")), "nor a name Windows keeps for a device");
+        Assert.IsFalse(ResourceManager.SaveTroopDesign(Named("com1.old")), "in any case, with anything after a dot");
         Assert.AreEqual(1, Directory.GetFiles(Folder).Length, "only the one file was written");
     }
 
@@ -211,6 +231,62 @@ public class PlayerTroopDesignTests : StarDriveTest
 
         Assert.IsTrue(ResourceManager.DeleteTroopDesign("TEST_Mine"));
         Assert.IsFalse(File.Exists(renamed), "the file it came from is deleted, so it does not come back");
+    }
+
+    [TestMethod]
+    public void ANewDesignNeverWritesOverAFileAlreadyThere()
+    {
+        Directory.CreateDirectory(Folder);
+        string renamed = Path.Combine(Folder, "renamed by hand.troop");
+        string mine = Marines("TEST_Mine", Rifle).ToText();
+        File.WriteAllText(renamed, mine);
+        string other = Path.Combine(Folder, "TEST_Other.troop");
+        string otherMod = Marines("TEST_Other", "A Gun From Another Mod").ToText();
+        File.WriteAllText(other, otherMod);
+        ResourceManager.LoadPlayerTroopDesigns();
+        Assert.IsTrue(ResourceManager.GetTroopDesign("TEST_Mine", out _) && !ResourceManager.GetTroopDesign("TEST_Other", out _),
+                      "setup: one design loads from a renamed file, another is left out");
+
+        Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("renamed by hand", Cannon)), "a design named like the renamed file saves");
+        Assert.AreEqual(mine, File.ReadAllText(renamed), "but not over the file of the design it came from");
+        Assert.AreEqual(Cannon, TroopDesign.Parse(new FileInfo(Path.Combine(Folder, "renamed by hand (2).troop"))).WeaponOfUnit(0), "it takes the next free name");
+
+        Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("TEST_Other", Cannon)), "a design named like the left-out one saves");
+        Assert.AreEqual(otherMod, File.ReadAllText(other), "and leaves its file, which another mod may read, as it was");
+
+        Assert.IsTrue(ResourceManager.DeleteTroopDesign("TEST_Mine"));
+        Assert.IsTrue(File.Exists(Path.Combine(Folder, "renamed by hand (2).troop")), "deleting the first design leaves the new one's file");
+
+        File.Delete(Path.Combine(Folder, "renamed by hand (2).troop"));
+        Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("renamed by hand (2)", Rifle)), "a design named like a file deleted outside the game saves");
+        string third = Path.Combine(Folder, "renamed by hand (2) (2).troop");
+        Assert.IsTrue(File.Exists(third), "but not into that file, which a loaded design still came from");
+        Assert.IsTrue(ResourceManager.DeleteTroopDesign("renamed by hand"));
+        Assert.IsTrue(File.Exists(third), "so deleting that design leaves the new one's file");
+    }
+
+    [TestMethod]
+    public void ADesignWhoseFileWouldNotReadBackTheSameIsNotSaved()
+    {
+        AddWeapon("TEST_PD,Comma", cost: 0f);
+        AddWeapon("TEST_PD\u0100", cost: 0f);
+        try
+        {
+            TroopDesign comma = Marines("TEST_Comma", Rifle);
+            comma.Weapons = new[] { new[] { "TEST_PD,Comma" } };
+            Assert.IsTrue(ResourceManager.IsValidTroopDesign(comma, "x"), "setup: a valid design");
+            Assert.IsFalse(ResourceManager.SaveTroopDesign(comma), "a weapon with a ',' in its name would read back as two");
+
+            TroopDesign wide = Marines("TEST_Wide", Rifle);
+            wide.Weapons = new[] { new[] { "TEST_PD\u0100" } };
+            Assert.IsFalse(ResourceManager.SaveTroopDesign(wide), "a letter the file cannot hold would read back as another");
+            Assert.IsFalse(Directory.Exists(Folder) && Directory.GetFiles(Folder).Length > 0, "no file is written");
+        }
+        finally
+        {
+            ResourceManager.RemoveGroundWeaponForTesting("TEST_PD,Comma");
+            ResourceManager.RemoveGroundWeaponForTesting("TEST_PD\u0100");
+        }
     }
 
     [TestMethod]
@@ -244,6 +320,9 @@ public class PlayerTroopDesignTests : StarDriveTest
                                                            + $"Terran Rifle;Terran Rifle;Terran Rifle;Terran Rifle;{Cannon}");
         float expected = marine.Cost - 10 * 4.5f + 9 * 4.5f + 10f;
         AssertEqual(0.001f, expected, ResourceManager.TroopDesignCost(rocketeers), "nine rifles and a cannon of 10");
+        TroopDesign twoCannons = Marines("TEST_TwoCannons", $"{Cannon},{Cannon}");
+        AssertEqual(0.001f, marine.Cost - 10 * 4.5f + 10 * 10f, ResourceManager.TroopDesignCost(twoCannons),
+                    "a weapon beyond the body's one mount costs nothing, as the squad never carries it");
 
         Assert.IsTrue(ResourceManager.TryCreateTroop(rocketeers, Player, out Troop built), "setup: a squad of the design");
         AssertEqual(0.001f, expected, built.BaseCost, "the squad costs its design");
@@ -259,15 +338,21 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.IsTrue(Player.CanBuildTroopDesign(ResourceManager.PremadeTroopDesign("Spider Tank")),
                       "a premade design needs only its body, as troops did before designs");
 
+        TroopDesign myTank = ResourceManager.PremadeTroopDesign("Spider Tank").Clone();
+        myTank.Name = "TEST_MyTank";
+        Assert.IsTrue(ResourceManager.SaveTroopDesign(myTank), "setup: a copy of the premade tank saved as the player's");
+        Assert.IsTrue(ResourceManager.GetTroopDesign("TEST_MyTank", out TroopDesign savedTank), "setup: and found");
+        Assert.IsFalse(Player.CanBuildTroopDesign(savedTank), "a saved copy needs its weapons unlocked like any other");
+
         TroopDesign mine = Marines("TEST_Mine", Cannon);
-        mine.IsPlayerDesign = true;
         Assert.IsFalse(Player.IsGroundWeaponUnlocked(Cannon), "setup: the cannon is locked");
-        Assert.IsFalse(Player.CanBuildTroopDesign(mine), "not the player's design while its weapon is locked");
+        Assert.IsFalse(Player.CanBuildTroopDesign(mine), "not a design being made while its weapon is locked");
         Player.UnlockEmpireGroundWeapon(Cannon);
         Assert.IsTrue(Player.CanBuildTroopDesign(mine), "once it is unlocked");
 
         TroopDesign lockedBody = TroopDesign.Parse("x", $"Version=2\nName=TEST_Tank\nTroop=TEST_NoSuchBody\nWeapons={Cannon}\n");
         Assert.IsFalse(Player.CanBuildTroopDesign(lockedBody), "never without the body");
+        Assert.IsFalse(Player.CanBuildTroopDesign(new TroopDesign { Name = "TEST_NoBody" }), "nor with none");
     }
 
     [TestMethod]

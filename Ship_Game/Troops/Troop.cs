@@ -528,19 +528,21 @@ namespace Ship_Game
 
         public int TotalUnits => Units?.Count ?? SquadSize;
 
-        int UnitMounts(int unitIndex)
+        TroopDesign TemplateDesign => Units == null ? ResourceManager.PremadeTroopDesign(Name) : null;
+
+        int UnitMounts(TroopDesign premade, int unitIndex)
         {
             if (Units != null)
                 return Units[unitIndex].Mounts;
-            int weapons = ResourceManager.PremadeTroopDesign(Name)?.WeaponsOfUnit(unitIndex).Length ?? 0;
+            int weapons = premade?.WeaponsOfUnit(unitIndex).Length ?? 0;
             return Math.Max(1, Math.Min(weapons, MountsPerUnit));
         }
 
-        string UnitWeaponName(int unitIndex, int mount)
+        string UnitWeaponName(TroopDesign premade, int unitIndex, int mount)
         {
             if (Units != null)
                 return Units[unitIndex].WeaponOn(mount);
-            return ResourceManager.PremadeTroopDesign(Name)?.WeaponOn(unitIndex, mount);
+            return premade?.WeaponOn(unitIndex, mount);
         }
 
         bool UnitFights(int unitIndex) => Units == null || Units[unitIndex].Alive;
@@ -550,14 +552,15 @@ namespace Ship_Game
         float GroundDamagePerSecond(Empire empire, bool livingOnly)
         {
             float dps = 0f;
+            TroopDesign premade = TemplateDesign;
             for (int i = 0; i < TotalUnits; ++i)
             {
                 if (livingOnly && !UnitFights(i))
                     continue;
-                int mounts = UnitMounts(i);
+                int mounts = UnitMounts(premade, i);
                 for (int mount = 0; mount < mounts; ++mount)
                 {
-                    if (!ResourceManager.GetGroundWeapon(UnitWeaponName(i, mount), out IWeaponTemplate w))
+                    if (!ResourceManager.GetGroundWeapon(UnitWeaponName(premade, i, mount), out IWeaponTemplate w))
                         continue;
                     dps += empire != null ? WeaponTemplate.GroundDamagePerSecondWithTechs(w, empire.data)
                                           : WeaponTemplate.GroundDamagePerSecond(w);
@@ -570,33 +573,37 @@ namespace Ship_Game
 
         WeaponNamesCache NamesCache;
 
-        object WeaponNameSource(int unitIndex, int mount)
+        object WeaponNameSource(TroopDesign premade, int unitIndex, int mount)
         {
-            string weapon = UnitWeaponName(unitIndex, mount);
+            string weapon = UnitWeaponName(premade, unitIndex, mount);
             if (weapon.IsEmpty())
                 return null;
             return ResourceManager.GetGroundWeapon(weapon, out IWeaponTemplate w) ? w : weapon;
         }
 
-        int MountsInSquad()
+        int MountsInSquad(TroopDesign premade)
         {
             int mounts = 0;
             for (int i = 0; i < TotalUnits; ++i)
-                mounts += UnitMounts(i);
+                mounts += UnitMounts(premade, i);
             return mounts;
         }
 
         public string WeaponNames()
         {
-            int count = MountsInSquad();
+            TroopDesign premade = TemplateDesign;
+            int count = MountsInSquad(premade);
             WeaponNamesCache cache = NamesCache;
             if (cache != null && cache.From.Length == count && cache.Language == GlobalStats.Language)
             {
                 bool same = true;
                 int k = 0;
                 for (int i = 0; same && i < TotalUnits; ++i)
-                    for (int mount = 0; same && mount < UnitMounts(i); ++mount)
-                        same = cache.From[k++] == WeaponNameSource(i, mount);
+                {
+                    int mounts = UnitMounts(premade, i);
+                    for (int mount = 0; same && mount < mounts; ++mount)
+                        same = cache.From[k++] == WeaponNameSource(premade, i, mount);
+                }
                 if (same)
                     return cache.Names;
             }
@@ -606,9 +613,10 @@ namespace Ship_Game
             int index = 0;
             for (int i = 0; i < TotalUnits; ++i)
             {
-                for (int mount = 0; mount < UnitMounts(i); ++mount)
+                int mounts = UnitMounts(premade, i);
+                for (int mount = 0; mount < mounts; ++mount)
                 {
-                    object source = WeaponNameSource(i, mount);
+                    object source = WeaponNameSource(premade, i, mount);
                     if (index < count)
                         from[index++] = source;
                     if (source is IWeaponTemplate w)

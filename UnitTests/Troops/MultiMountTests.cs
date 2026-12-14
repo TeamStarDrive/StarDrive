@@ -10,10 +10,11 @@ namespace UnitTests.Troops;
 
 /// <summary>
 /// A unit whose body has more than one weapon mount carries a weapon on each, as its design gives them up to the body's
-/// mounts. Each mount fires on its own cooldown and picks its own target by its weapon's aim, as building slots do; the
-/// unit walks toward its first mount's target, and another mount fires only once its own target is in its weapon's
-/// range. Strength, damage per second, the squad's price and its weapon names count every mount, the mounts' state is
-/// saved, and it is cleared when the fight ends.
+/// mounts. Each mount fires on its own cooldown, staggered when a fight starts, and picks its own target by its weapon's
+/// aim, as building slots do; the unit walks toward its first mount's target, and another mount fires only once its own
+/// target is in its weapon's range, picking again among the enemies within its range when its target is beyond it.
+/// Strength, damage per second, the squad's price and its weapon names count every mount, the mounts' state is saved,
+/// and it is cleared when the fight ends.
 /// </summary>
 [TestClass]
 public class MultiMountTests : StarDriveTest
@@ -170,6 +171,68 @@ public class MultiMountTests : StarDriveTest
         TroopUnit tank = tanks.Units[0];
         Assert.IsTrue(!tank.TargetsBuilding && marines.Units.ContainsRef(tank.Target), "the rifle on the first mount takes a marine");
         Assert.IsTrue(tank.ExtraMounts[0].TargetsBuilding, "the cannon on the second, aimed at buildings first, takes the building");
+
+    }
+
+    [TestMethod]
+    public void AnotherMountKeepsItsTargetWhileItStandsAndIsInRange()
+    {
+        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        Troop tanks = Tanks(tile, Twin(Rifle, Rifle));
+        Troop marines = Marines(tile);
+        Ready(tanks, 60f);
+        Ready(marines, 140f);
+        Disarm(marines);
+        TroopMount second = tanks.Units[0].ExtraMounts[0];
+
+        Tick(tile);
+        TroopUnit kept = second.Target;
+        Assert.IsTrue(marines.Units.ContainsRef(kept), "setup: the second rifle takes a marine");
+        Tick(tile, ticks: 30);
+
+        Assert.AreSame(kept, second.Target, "and keeps it");
+    }
+
+    [TestMethod]
+    public void AnotherMountWhoseTargetIsBeyondItsRangePicksAgainAmongTheEnemiesWithinIt()
+    {
+        ResourceManager.RemoveGroundWeaponForTesting(Rifle);
+        AddWeapon(Rifle, delay: 1f, range: 10f, target: GroundTarget.Units, cost: 4.5f);
+        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        Troop tanks = Tanks(tile);
+        Troop marines = Marines(tile);
+        Ready(tanks, 10f);
+        Ready(marines, 150f);
+        Disarm(marines);
+        TroopUnit near = marines.Units[4];
+        near.X = 15f;
+        TroopMount rifle = tanks.Units[0].ExtraMounts[0];
+        TroopUnit far = marines.Units[1];
+        rifle.Target = far;
+        int shots = 0;
+        UState.EvtOnGroundShot += shot => { if (shot.ShooterUnit == tanks.Units[0] && shot.Weapon.UID == Rifle) ++shots; };
+
+        Tick(tile);
+
+        Assert.AreSame(near, rifle.Target, "the rifle drops the marine beyond its range for the one within it");
+        Assert.IsTrue(shots > 0, "and fires");
+
+        near.X = 150f;
+        rifle.Target = far;
+        Tick(tile);
+        Assert.AreSame(far, rifle.Target, "with nobody within its range it keeps its target");
+    }
+
+    [TestMethod]
+    public void AFightStartStaggersEveryMountsCooldown()
+    {
+        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        Troop tanks = Tanks(tile);
+        Marines(tile);
+
+        float[] cooldowns = tanks.Units.Select(u => u.ExtraMounts[0].Cooldown).ToArray();
+        Assert.IsTrue(cooldowns.All(c => c >= 0f && c <= 1f), "a random part of the rifle's firing cycle");
+        Assert.IsTrue(cooldowns.Distinct().ToArray().Length > 1, "different for each tank's second mount");
     }
 
     [TestMethod]
@@ -184,12 +247,19 @@ public class MultiMountTests : StarDriveTest
         tanks.UnitSpeed = 5f;
         Ready(marines, 160f);
         Disarm(marines);
+        marines.Units[0].Y = TileFight.MiddleY - 40f;
+        marines.Units[1].Y = TileFight.MiddleY + 40f;
+        foreach (TroopUnit tank in tanks.Units)
+        {
+            tank.Target = marines.Units[0];
+            tank.ExtraMounts[0].Target = marines.Units[1];
+        }
         int rifle = 0;
         UState.EvtOnGroundShot += shot => { if (shot.ShooterTroop == tanks && shot.Weapon.UID == Rifle) ++rifle; };
 
         Tick(tile, ticks: 50);
-        Assert.IsTrue(tanks.Units[0].X > 10f, "the tank walks toward its cannon's target");
-        AssertEqual(0, rifle, "while its rifle, with a range of 10, waits");
+        Assert.IsTrue(tanks.Units.All(u => u.X > 10f && u.Y < TileFight.MiddleY), "the tanks walk toward their cannons' target");
+        AssertEqual(0, rifle, "while their rifles, with a range of 10, wait");
 
         foreach (TroopUnit unit in marines.Units)
             unit.X = tanks.Units[0].X + 5f;
