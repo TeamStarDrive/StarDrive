@@ -49,7 +49,7 @@ public class ShotFlightTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Killer, Name = Killer, DamageAmount = 1000f, HitChance = 100f, FireDelay = 100f, BaseRange = 200f
+            UID = Killer, Name = Killer, DamageAmount = 1000f, HitChance = 100f, FireDelay = 100f, GroundEffectiveRange = 100f, GroundMaxRange = 200f
         });
     }
 
@@ -78,7 +78,7 @@ public class ShotFlightTests : StarDriveTest
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
             UID = Gun, Name = Gun, DamageAmount = damage, HitChance = hit, CritChance = crit, FireDelay = delay,
-            BaseRange = 200f, ProjectileSpeed = speed, Tag_Kinetic = kinetic, NameIndex = nameIndex
+            GroundEffectiveRange = 100f, GroundMaxRange = 200f, ProjectileSpeed = speed, Tag_Kinetic = kinetic, NameIndex = nameIndex
         });
     }
 

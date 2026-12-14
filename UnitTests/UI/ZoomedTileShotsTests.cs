@@ -46,7 +46,7 @@ public class ZoomedTileShotsTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Gun, Name = Gun, DamageAmount = 0.001f, HitChance = 100f, FireDelay = 100f, BaseRange = 200f,
+            UID = Gun, Name = Gun, DamageAmount = 0.001f, HitChance = 100f, FireDelay = 100f, GroundEffectiveRange = 100f, GroundMaxRange = 200f,
             ProjectileSpeed = speed, ProjectileTexturePath = "superlong_yellow",
         });
     }

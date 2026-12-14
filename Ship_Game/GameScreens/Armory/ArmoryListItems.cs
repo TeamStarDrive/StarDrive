@@ -77,7 +77,7 @@ namespace Ship_Game.GameScreens.Armory
             batch.DrawString(Fonts.Arial12Bold, WeaponTemplate.GroundDisplayName(Weapon), textX, Y + 4, carried ? Color.White : Colors.Cream);
             float damage = Weapon.DamageAmount * WeaponTemplate.GroundShotsPerFiring(Weapon);
             string stats = string.Format(Localizer.Token(GameText.ItemWeaponStats), damage.String(1),
-                WeaponTemplate.GroundFiringCycle(Weapon).String(2), Weapon.BaseRange.String(0), Weapon.GroundCost.String(1));
+                WeaponTemplate.GroundFiringCycle(Weapon).String(2), WeaponTemplate.GroundRangeText(Weapon), Weapon.GroundCost.String(1));
             batch.DrawString(Fonts.Arial8Bold, stats, textX + 2, Y + 22, Color.Gray);
         }
     }

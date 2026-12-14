@@ -41,7 +41,7 @@ public class SalvoTests : StarDriveTest
     {
         var w = new WeaponTemplate
         {
-            UID = Gun, Name = Gun, DamageAmount = damage, HitChance = hit, FireDelay = delay, BaseRange = 100f,
+            UID = Gun, Name = Gun, DamageAmount = damage, HitChance = hit, FireDelay = delay, GroundEffectiveRange = 50f, GroundMaxRange = 100f,
             SalvoCount = salvo, SalvoDuration = salvoTime, ProjectileCount = projectiles, GroundTarget = target,
         };
         ResourceManager.AddGroundWeaponForTesting(w);
@@ -272,11 +272,11 @@ public class SalvoTests : StarDriveTest
     public void TheResearchPopupGivesASalvoWeaponsShotsAndHowOftenAWeaponFires()
     {
         WeaponTemplate w = AddGun(salvo: 3, salvoTime: 0.5f, projectiles: 2, delay: 1f, damage: 2f);
-        Assert.AreEqual("Ground weapon: 2 damage per shot, 6 shots every 1.5 s, range 100. Aims at troops and combat buildings alike.",
+        Assert.AreEqual("Ground weapon: 2 damage per shot, 6 shots every 1.5 s, range 50-100. Aims at troops and combat buildings alike.",
                         UnlockItem.GroundWeaponStats(w));
 
         WeaponTemplate single = AddGun(salvo: 1, salvoTime: 0.5f, delay: 1f, damage: 2f);
-        Assert.AreEqual("Ground weapon: 2 damage per shot, fires every 1.5 s, range 100. Aims at troops and combat buildings alike.",
+        Assert.AreEqual("Ground weapon: 2 damage per shot, fires every 1.5 s, range 50-100. Aims at troops and combat buildings alike.",
                         UnlockItem.GroundWeaponStats(single), "one shot fires every fire delay plus salvo time, as the fight does");
     }
 

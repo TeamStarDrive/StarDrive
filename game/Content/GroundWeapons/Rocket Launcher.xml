@@ -9,9 +9,8 @@
   <HitChance>40</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>3.8</FireDelay>
-  <GroundHitFalloff>0</GroundHitFalloff>
   <GroundTarget>Buildings</GroundTarget>
-  <Range>60</Range>
+  <GroundEffectiveRange>60</GroundEffectiveRange>
   <GroundCost>8</GroundCost>
   <GroundMount>Infantry</GroundMount>
   <ProjectileSpeed>30</ProjectileSpeed>

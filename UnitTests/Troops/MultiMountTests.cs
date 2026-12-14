@@ -49,7 +49,7 @@ public class MultiMountTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = 0.001f, HitChance = 100f, FireDelay = delay, BaseRange = range,
+            UID = uid, Name = uid, DamageAmount = 0.001f, HitChance = 100f, FireDelay = delay, GroundEffectiveRange = range / 2f, GroundMaxRange = range,
             GroundTarget = target, GroundCost = cost,
         });
     }

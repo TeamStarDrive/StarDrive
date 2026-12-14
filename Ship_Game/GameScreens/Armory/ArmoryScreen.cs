@@ -514,7 +514,7 @@ namespace Ship_Game.GameScreens.Armory
             Row(GameText.ItemDamagePerShot, w.DamageAmount.String(2));
             Row(GameText.ItemShotsPerFiring, WeaponTemplate.GroundShotsPerFiring(w).ToString());
             Row(GameText.ItemFiresEvery, string.Format(Localizer.Token(GameText.ItemSeconds), WeaponTemplate.GroundFiringCycle(w).String(2)));
-            Row(GameText.Range, w.BaseRange.String(0));
+            Row(GameText.Range, WeaponTemplate.GroundRangeText(w));
             Row(GameText.ItemHitChance, $"{w.HitChance.String(0)}%");
             Row(GameText.ItemAimsAt, Localizer.Token(aim));
             Row(GameText.TroopDamagePerSecond, WeaponTemplate.GroundDamagePerSecondWithTechs(w, Player.data).String(2));

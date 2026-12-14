@@ -91,7 +91,7 @@ namespace Ship_Game
         public const float MiddleY = FieldDepth / 2f;
         const float RangeTolerance = 0.01f;
         public const float LeastHitShare = 0.25f;
-        public const float FullChanceRangeShare = 0.5f;
+        public const float MaxRangeHitShare = 0.5f;
         public const float ClosingSpeedShare = 0.5f;
         public const float SlowestFieldCrossing = 10f;
         public const float BuildingPickDistance = 30f;
@@ -431,14 +431,14 @@ namespace Ship_Game
             float dy = targetY - unit.Y;
             float span = (float)Math.Sqrt(dx*dx + dy*dy);
             float distance = targetsBuilding ? Math.Max(span - BuildingRadius, 0f) : span;
-            float range = weapon.BaseRange;
+            float range = weapon.GroundMaxRange;
             if (distance > range + RangeTolerance)
             {
                 MoveTowards(unit, dx, dy, span, Math.Min(troop.UnitSpeed * dt, distance - range));
                 return;
             }
 
-            float fullChance = FullChanceDistance(weapon);
+            float fullChance = weapon.GroundEffectiveRange;
             if (!unit.KeepsRange && distance > fullChance + RangeTolerance)
             {
                 float move = Math.Min(troop.UnitSpeed * ClosingSpeedShare * dt, distance - fullChance);
@@ -490,14 +490,13 @@ namespace Ship_Game
             unit.Y = (unit.Y + dy / distance * move).Clamped(0f, FieldDepth);
         }
 
-        public static float FullChanceDistance(IWeaponTemplate weapon) => weapon.BaseRange * FullChanceRangeShare;
-
         public static float HitChanceAt(IWeaponTemplate weapon, float distance)
         {
-            float fullChance = FullChanceDistance(weapon);
-            if (distance <= fullChance || fullChance <= 0f)
+            float effective = weapon.GroundEffectiveRange;
+            float falloff = weapon.GroundMaxRange - effective;
+            if (distance <= effective || !(falloff > 0f))
                 return weapon.HitChance;
-            float share = 1f - weapon.GroundHitFalloff * (distance - fullChance) / fullChance;
+            float share = 1f - (1f - MaxRangeHitShare) * (distance - effective) / falloff;
             if (!(share >= LeastHitShare))
                 share = LeastHitShare;
             else if (share > 1f)

@@ -15,9 +15,10 @@ namespace UnitTests.Troops;
 /// field: soldiers of empires that do not hold the planet enter from the left, the owner's side from the right, and
 /// squads already there start at random spots close to the middle, or the owner's in front of a combat building, which
 /// stands 20 units in from the owner's edge. A soldier picks a random enemy soldier or building and keeps it until it
-/// dies, walks into his weapon's range, closes in to half of it and fires when his cooldown is ready, at his weapon's
-/// rate times the units his squad weighs over its soldiers, so a squad keeps the totals it had. A shot hits on its weapon's hit chance, less with
-/// distance past half its range, and is critical on its critical chance
+/// dies, walks into his weapon's max range, closes in to its effective range unless his team keeps its range, and fires
+/// when his cooldown is ready, at his weapon's rate times the units his squad weighs over its soldiers, so a squad keeps
+/// the totals it had. A shot hits on its weapon's hit chance, less with distance past its effective range, and is
+/// critical on its critical chance
 /// plus one point per level; damage has the empire's weapon techs and 5% per level, armor comes off unless the hit is
 /// critical, and a hit no stronger than the armor does nothing. A combat building fights the units on its tile with
 /// armor 0.75; its ground HP is 10 for each point of its Strength, and it carries fractional damage. Squads meet by
@@ -54,7 +55,7 @@ public class TileFightTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = damage, HitChance = hit, CritChance = crit, FireDelay = delay, BaseRange = range
+            UID = uid, Name = uid, DamageAmount = damage, HitChance = hit, CritChance = crit, FireDelay = delay, GroundEffectiveRange = range / 2f, GroundMaxRange = range
         });
     }
 
@@ -269,7 +270,7 @@ public class TileFightTests : StarDriveTest
         foreach (TroopUnit unit in walkers.Units)
         {
             float distance = new Vector2(unit.X, unit.Y).Distance(new Vector2(unit.Target.X, unit.Target.Y));
-            AssertEqual(0.05f, 5f, distance, "it closes in to half its weapon's range, where it hits at its full chance, and stops");
+            AssertEqual(0.05f, 5f, distance, "it closes in to its weapon's effective range, where it hits at its full chance, and stops");
         }
     }
 
@@ -292,7 +293,7 @@ public class TileFightTests : StarDriveTest
         foreach (TroopUnit unit in walkers.Units)
         {
             float distance = new Vector2(unit.X, unit.Y).Distance(new Vector2(unit.Target.X, unit.Target.Y));
-            AssertEqual(0.05f, 10f, distance, "it stops at its weapon's full range");
+            AssertEqual(0.05f, 10f, distance, "it stops at its weapon's max range");
         }
         Assert.IsTrue(shots > 0, "and fires from there");
     }

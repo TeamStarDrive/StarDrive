@@ -67,8 +67,8 @@ namespace Ship_Game.Gameplay
         public int NameIndex { get; set; }
         public GroundTarget GroundTarget { get; set; }
         public GroundMount GroundMount { get; set; }
-        public const float DefaultGroundHitFalloff = 0.5f;
-        public float GroundHitFalloff { get; set; } = DefaultGroundHitFalloff;
+        public float GroundEffectiveRange { get; set; }
+        public float GroundMaxRange { get; set; }
         public float GroundCost { get; set; }
         public float PowerDamage { get; set; }
         public float SiphonDamage { get; set; }
@@ -456,6 +456,10 @@ namespace Ship_Game.Gameplay
         public static int GroundShotsPerFiring(IWeaponTemplate w) => w.SalvoCount * w.ProjectileCount;
 
         public static float GroundFiringCycle(IWeaponTemplate w) => w.FireDelay + w.SalvoDuration;
+
+        public static string GroundRangeText(IWeaponTemplate w)
+            => w.GroundMaxRange > w.GroundEffectiveRange ? $"{w.GroundEffectiveRange.String()}-{w.GroundMaxRange.String()}"
+                                                         : w.GroundEffectiveRange.String();
 
         public static string GroundDisplayName(IWeaponTemplate w)
         {

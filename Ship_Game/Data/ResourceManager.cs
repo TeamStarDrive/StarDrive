@@ -2594,11 +2594,8 @@ namespace Ship_Game
                     Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it never hits");
                 if (TakesTooLongToCrossATile(w))
                     Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} takes over {TileFight.SlowestFieldCrossing} s to cross a tile: raise its ProjectileSpeed");
-                if (!ValidGroundHitFalloff(w.GroundHitFalloff, out float falloff))
-                {
-                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has GroundHitFalloff {w.GroundHitFalloff}, outside 0 to 1: using {falloff}");
-                    w.GroundHitFalloff = falloff;
-                }
+                if (w.BaseRange > 0f && w.GroundEffectiveRange <= 0f)
+                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has a Range but no GroundEffectiveRange: ground weapons reach by GroundEffectiveRange and GroundMaxRange");
                 AddGroundWeapon(w);
             }
         }
@@ -2610,7 +2607,13 @@ namespace Ship_Game
             w.DamageAmount = ValidGroundStat(w, "DamageAmount", w.DamageAmount, 0f, float.MaxValue, 0f);
             w.HitChance = ValidGroundStat(w, "HitChance", w.HitChance, 0f, 100f, 0f);
             w.CritChance = ValidGroundStat(w, "CritChance", w.CritChance, 0f, 100f, 0f);
-            w.BaseRange = ValidGroundStat(w, "Range", w.BaseRange, 0f, float.MaxValue, 0f);
+            w.GroundEffectiveRange = ValidGroundStat(w, "GroundEffectiveRange", w.GroundEffectiveRange, 0f, float.MaxValue, 0f);
+            w.GroundMaxRange = ValidGroundStat(w, "GroundMaxRange", w.GroundMaxRange, 0f, float.MaxValue, 0f);
+            if (w.GroundMaxRange > 0f && w.GroundMaxRange < w.GroundEffectiveRange)
+                Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has GroundMaxRange {w.GroundMaxRange} below its GroundEffectiveRange {w.GroundEffectiveRange}: using {w.GroundEffectiveRange}");
+            else if (w.GroundMaxRange > 0f && w.GroundEffectiveRange <= 0f)
+                Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has a GroundMaxRange but no GroundEffectiveRange, so its shots fall off from point blank");
+            w.GroundMaxRange = Math.Max(w.GroundMaxRange, w.GroundEffectiveRange);
             w.ProjectileSpeed = ValidGroundStat(w, "ProjectileSpeed", w.ProjectileSpeed, 0f, float.MaxValue, 0f);
             w.SalvoDuration = ValidGroundStat(w, "SalvoTimer", w.SalvoDuration, 0f, float.MaxValue, 0f);
             w.GroundCost = ValidGroundStat(w, "GroundCost", w.GroundCost, 0f, float.MaxValue, 0f);
@@ -2637,12 +2640,6 @@ namespace Ship_Game
             if (!valid.Equals(value))
                 Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has {field} {value}: using {valid}");
             return valid;
-        }
-
-        internal static bool ValidGroundHitFalloff(float falloff, out float valid)
-        {
-            valid = float.IsFinite(falloff) ? falloff.Clamped(0f, 1f) : WeaponTemplate.DefaultGroundHitFalloff;
-            return valid == falloff;
         }
 
         internal static bool TakesTooLongToCrossATile(IWeaponTemplate w)

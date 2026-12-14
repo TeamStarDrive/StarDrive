@@ -6614,7 +6614,7 @@ namespace Ship_Game
         ClearTroopTeamTip = 7408,
         /// <summary>Close in</summary>
         CloseInTeam = 7409,
-        /// <summary>Checked: it closes in to half its weapon's range while it fires, where its shots hit most often. Unchecked: it stops as soon as its target is in range and fires from there, missing more often.</summary>
+        /// <summary>Checked: it closes in to its weapon's effective range while it fires, where its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often.</summary>
         CloseInTeamTip = 7410,
         /// <summary>Gives every vehicle this vehicle's weapon, armor and gear.</summary>
         CopyToAllVehiclesTip = 7411,

@@ -10,7 +10,8 @@
   <CritChance>5</CritChance>
   <FireDelay>1</FireDelay>
   <GroundTarget>Units</GroundTarget>
-  <Range>20</Range>
+  <GroundEffectiveRange>10</GroundEffectiveRange>
+  <GroundMaxRange>20</GroundMaxRange>
   <GroundCost>6</GroundCost>
   <GroundMount>Infantry</GroundMount>
   <ProjectileSpeed>40</ProjectileSpeed>

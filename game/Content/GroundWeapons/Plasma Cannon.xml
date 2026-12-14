@@ -10,7 +10,8 @@
   <CritChance>5</CritChance>
   <FireDelay>4.3</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
-  <Range>25</Range>
+  <GroundEffectiveRange>12.5</GroundEffectiveRange>
+  <GroundMaxRange>25</GroundMaxRange>
   <GroundCost>7.5</GroundCost>
   <GroundMount>Vehicle</GroundMount>
   <ProjectileSpeed>50</ProjectileSpeed>

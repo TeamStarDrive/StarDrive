@@ -158,7 +158,7 @@ public class GroundWeaponTests : StarDriveTest
         Player.UnlockEmpireGroundWeapon(plasma.UID);
 
         Assert.IsTrue(Player.BuildingPickDamagePerSecond(plasma) < Player.BuildingPickDamagePerSecond(autocannon),
-                      "at 30 units, past half its range of 25, its chance falls below the Autocannon's");
+                      "at 30 units, past its max range of 25, its chance falls below the Autocannon's");
         string expected = Player.IsGroundWeaponUnlocked("Heavy Laser") ? "Heavy Laser" : "Autocannon";
         Assert.AreEqual(expected, Player.StrongestGroundWeapon().UID, "so a building keeps the weapon it had");
     }
@@ -366,12 +366,14 @@ public class GroundWeaponTests : StarDriveTest
     public void AGroundWeaponsStatsGiveItsDamageFireRateRangeAndWhatItAimsAtFirst()
     {
         WeaponTemplate rifle = AddWeapon(Rifle, damage: 1.85f, hitChance: 70f, fireDelay: 0.92f, target: GroundTarget.Units);
-        rifle.BaseRange = 30f;
-        Assert.AreEqual("Ground weapon: 1.85 damage per shot, fires every 0.92 s, range 30. Aims at troops first.",
+        rifle.GroundEffectiveRange = 15f;
+        rifle.GroundMaxRange = 30f;
+        Assert.AreEqual("Ground weapon: 1.85 damage per shot, fires every 0.92 s, range 15-30. Aims at troops first.",
                         UnlockItem.GroundWeaponStats(rifle));
 
         WeaponTemplate cannon = AddWeapon(Cannon, damage: 12f, hitChance: 60f, fireDelay: 5f, target: GroundTarget.Buildings);
-        cannon.BaseRange = 45f;
+        cannon.GroundEffectiveRange = 45f;
+        cannon.GroundMaxRange = 45f;
         Assert.AreEqual("Ground weapon: 12 damage per shot, fires every 5 s, range 45. Aims at combat buildings first.",
                         UnlockItem.GroundWeaponStats(cannon));
 

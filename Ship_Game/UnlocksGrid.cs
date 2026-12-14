@@ -82,9 +82,9 @@ namespace Ship_Game
             string every = WeaponTemplate.GroundFiringCycle(weapon).String(2);
             string stats = shots > 1
                 ? string.Format(Localizer.Token(GameText.GroundWeaponSalvoStats), weapon.DamageAmount.String(2), shots,
-                                every, weapon.BaseRange.String(0))
+                                every, WeaponTemplate.GroundRangeText(weapon))
                 : string.Format(Localizer.Token(GameText.GroundWeaponStats), weapon.DamageAmount.String(2), every,
-                                weapon.BaseRange.String(0));
+                                WeaponTemplate.GroundRangeText(weapon));
             GameText aims = weapon.GroundTarget switch
             {
                 GroundTarget.Units     => GameText.GroundWeaponAimsAtTroopsFirst,
