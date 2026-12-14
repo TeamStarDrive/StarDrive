@@ -228,6 +228,15 @@ namespace Ship_Game
                 unit.Cooldown = 0f;
                 unit.SalvoLeft = 0;
                 unit.ClearTarget();
+                TroopMount[] extra = unit.ExtraMounts;
+                if (extra != null)
+                {
+                    for (int m = 0; m < extra.Length; ++m)
+                    {
+                        extra[m].Cooldown = 0f;
+                        extra[m].SalvoLeft = 0;
+                    }
+                }
             }
         }
 
@@ -284,6 +293,15 @@ namespace Ship_Game
                 IWeaponTemplate weapon = troop.UnitWeapon(unit);
                 unit.Cooldown = weapon != null ? planet.Random.Float(0f, WeaponTemplate.GroundFiringCycle(weapon)) : 0f;
                 unit.SalvoLeft = 0;
+                TroopMount[] extra = unit.ExtraMounts;
+                if (extra == null)
+                    continue;
+                for (int m = 0; m < extra.Length; ++m)
+                {
+                    IWeaponTemplate mounted = ResourceManager.GetGroundWeaponOrNull(extra[m].Weapon);
+                    extra[m].Cooldown = mounted != null ? planet.Random.Float(0f, WeaponTemplate.GroundFiringCycle(mounted)) : 0f;
+                    extra[m].SalvoLeft = 0;
+                }
             }
         }
 
@@ -395,13 +413,23 @@ namespace Ship_Game
 
         static void UpdateUnit(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, float dt)
         {
+            UpdateFirstMount(tile, planet, troop, unit, dt);
+            TroopMount[] extra = unit.ExtraMounts;
+            if (extra != null)
+                for (int i = 0; i < extra.Length; ++i)
+                    UpdateExtraMount(tile, planet, troop, unit, extra[i], dt);
+        }
+
+        static void UpdateFirstMount(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, float dt)
+        {
             unit.Cooldown = CooledDown(unit.Cooldown, unit.SalvoLeft, dt);
 
             IWeaponTemplate weapon = troop.UnitWeapon(unit);
             if (weapon == null)
                 return;
 
-            if (!HasValidTarget(tile, planet, troop, unit, weapon) && !PickTarget(tile, planet, troop, unit, weapon))
+            if (!HasValidTarget(tile, planet, troop, unit.Target, unit.TargetsBuilding, weapon)
+                && !PickTarget(tile, planet, troop, weapon, out unit.Target, out unit.TargetsBuilding))
                 return;
 
             bool targetsBuilding = unit.TargetsBuilding;
@@ -434,11 +462,52 @@ namespace Ship_Game
             if (shots == 0)
                 return;
 
+            FireShots(tile, planet, troop, unit, weapon, shots, targetsBuilding ? null : target, distance);
+        }
+
+        static void UpdateExtraMount(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, TroopMount mount, float dt)
+        {
+            mount.Cooldown = CooledDown(mount.Cooldown, mount.SalvoLeft, dt);
+
+            IWeaponTemplate weapon = ResourceManager.GetGroundWeaponOrNull(mount.Weapon);
+            if (weapon == null)
+                return;
+
+            if (!HasValidTarget(tile, planet, troop, mount.Target, mount.TargetsBuilding, weapon)
+                && !PickTarget(tile, planet, troop, weapon, out mount.Target, out mount.TargetsBuilding))
+                return;
+
+            TroopUnit target = mount.TargetsBuilding ? null : mount.Target;
+            if (!mount.TargetsBuilding && target == null)
+                return;
+
+            float distance = DistanceTo(unit, target);
+            if (distance > weapon.BaseRange + RangeTolerance)
+                return;
+
+            int shots = ShotsDue(weapon, ref mount.Cooldown, ref mount.SalvoLeft);
+            if (shots > 0)
+                FireShots(tile, planet, troop, unit, weapon, shots, target, distance);
+        }
+
+        static float DistanceTo(TroopUnit unit, TroopUnit target)
+        {
+            float targetX = target != null ? target.X : MiddleX;
+            float targetY = target != null ? target.Y : MiddleY;
+            float dx = targetX - unit.X;
+            float dy = targetY - unit.Y;
+            float span = (float)Math.Sqrt(dx*dx + dy*dy);
+            return target != null ? span : Math.Max(span - BuildingRadius, 0f);
+        }
+
+        static void FireShots(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, IWeaponTemplate weapon,
+                              int shots, TroopUnit target, float distance)
+        {
             unit.ShotsFired += shots;
             int projectiles = shots * weapon.ProjectileCount;
             for (int i = 0; i < projectiles; ++i)
                 Fire(tile, planet, troop, unit, null, weapon, troop.Loyalty, troop.LevelDamageMultiplier, troop.Level,
-                     targetsBuilding ? null : target, targetsBuilding ? tile.Building : null, distance);
+                     target, target == null ? tile.Building : null, distance);
         }
 
         static float CooledDown(float cooldown, int salvoLeft, float dt)
@@ -532,14 +601,13 @@ namespace Ship_Game
             return false;
         }
 
-        static bool HasValidTarget(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit,
+        static bool HasValidTarget(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit target, bool targetsBuilding,
                                    IWeaponTemplate weapon)
         {
-            if (unit.TargetsBuilding)
+            if (targetsBuilding)
                 return BuildingFights(tile, planet, troop) && !tile.Building.IsDestroyed
                     && (weapon.GroundTarget != GroundTarget.Units || HostileUnitsOn(tile, troop) == 0);
 
-            TroopUnit target = unit.Target;
             return target != null && target.Alive
                 && TryGetTroopOf(tile, target, out Troop targetTroop) && AreHostile(troop, targetTroop);
         }
@@ -554,15 +622,17 @@ namespace Ship_Game
             return units;
         }
 
-        static bool PickTarget(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, IWeaponTemplate weapon)
+        static bool PickTarget(PlanetGridSquare tile, Planet planet, Troop troop, IWeaponTemplate weapon,
+                               out TroopUnit target, out bool targetsBuilding)
         {
-            unit.ClearTarget();
+            target = null;
+            targetsBuilding = false;
             bool building = BuildingFights(tile, planet, troop) && !tile.Building.IsDestroyed;
             int units = HostileUnitsOn(tile, troop);
             GroundTarget prefers = weapon.GroundTarget;
             if (building && (prefers == GroundTarget.Buildings || prefers == GroundTarget.Units && units == 0))
             {
-                unit.TargetsBuilding = true;
+                targetsBuilding = true;
                 return true;
             }
 
@@ -574,7 +644,7 @@ namespace Ship_Game
             int pick = planet.Random.Int(0, candidates - 1);
             if (buildingCandidate && pick-- == 0)
             {
-                unit.TargetsBuilding = true;
+                targetsBuilding = true;
                 return true;
             }
 
@@ -589,7 +659,7 @@ namespace Ship_Game
                     TroopUnit candidate = enemy.Units[u];
                     if (candidate.Alive && pick-- == 0)
                     {
-                        unit.Target = candidate;
+                        target = candidate;
                         return true;
                     }
                 }

@@ -261,6 +261,7 @@
     <Compile Include="Troops\HitFalloffAndReachTests.cs" />
     <Compile Include="Troops\SalvoTests.cs" />
     <Compile Include="Troops\PlayerTroopDesignTests.cs" />
+    <Compile Include="Troops\MultiMountTests.cs" />
     <Compile Include="Troops\LandingTileChoiceTests.cs" />
     <Compile Include="Ships\ShipTroopHealingTests.cs" />
     <Compile Include="Ships\WarpExitTests.cs" />

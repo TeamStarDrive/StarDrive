@@ -102,7 +102,11 @@ namespace Ship_Game
                     return Cost;
                 float cost = ResourceManager.TroopBodyCost(Name);
                 for (int i = 0; i < Units.Count; ++i)
-                    cost += ResourceManager.GearCost(Units[i].Weapon);
+                {
+                    TroopUnit unit = Units[i];
+                    for (int mount = 0; mount < unit.Mounts; ++mount)
+                        cost += ResourceManager.GearCost(unit.WeaponOn(mount));
+                }
                 return cost;
             }
         }
@@ -487,7 +491,18 @@ namespace Ship_Game
             float hp = UnitMaxHP;
             Units = new(SquadSize);
             for (int i = 0; i < SquadSize; ++i)
-                Units.Add(new TroopUnit { HP = hp, Weapon = design?.WeaponOfUnit(i) });
+            {
+                string[] weapons = design?.WeaponsOfUnit(i) ?? Empty<string>.Array;
+                var unit = new TroopUnit { HP = hp, Weapon = weapons.Length > 0 ? weapons[0] : null };
+                int extra = Math.Min(weapons.Length, MountsPerUnit) - 1;
+                if (extra > 0)
+                {
+                    unit.ExtraMounts = new TroopMount[extra];
+                    for (int m = 0; m < extra; ++m)
+                        unit.ExtraMounts[m] = new TroopMount { Weapon = weapons[m + 1] };
+                }
+                Units.Add(unit);
+            }
         }
 
         public IWeaponTemplate UnitWeapon(TroopUnit unit)
@@ -513,11 +528,19 @@ namespace Ship_Game
 
         public int TotalUnits => Units?.Count ?? SquadSize;
 
-        string UnitWeaponName(int unitIndex)
+        int UnitMounts(int unitIndex)
         {
             if (Units != null)
-                return Units[unitIndex].Weapon;
-            return ResourceManager.PremadeTroopDesign(Name)?.WeaponOfUnit(unitIndex);
+                return Units[unitIndex].Mounts;
+            int weapons = ResourceManager.PremadeTroopDesign(Name)?.WeaponsOfUnit(unitIndex).Length ?? 0;
+            return Math.Max(1, Math.Min(weapons, MountsPerUnit));
+        }
+
+        string UnitWeaponName(int unitIndex, int mount)
+        {
+            if (Units != null)
+                return Units[unitIndex].WeaponOn(mount);
+            return ResourceManager.PremadeTroopDesign(Name)?.WeaponOn(unitIndex, mount);
         }
 
         bool UnitFights(int unitIndex) => Units == null || Units[unitIndex].Alive;
@@ -529,10 +552,16 @@ namespace Ship_Game
             float dps = 0f;
             for (int i = 0; i < TotalUnits; ++i)
             {
-                if (livingOnly && !UnitFights(i) || !ResourceManager.GetGroundWeapon(UnitWeaponName(i), out IWeaponTemplate w))
+                if (livingOnly && !UnitFights(i))
                     continue;
-                dps += empire != null ? WeaponTemplate.GroundDamagePerSecondWithTechs(w, empire.data)
-                                      : WeaponTemplate.GroundDamagePerSecond(w);
+                int mounts = UnitMounts(i);
+                for (int mount = 0; mount < mounts; ++mount)
+                {
+                    if (!ResourceManager.GetGroundWeapon(UnitWeaponName(i, mount), out IWeaponTemplate w))
+                        continue;
+                    dps += empire != null ? WeaponTemplate.GroundDamagePerSecondWithTechs(w, empire.data)
+                                          : WeaponTemplate.GroundDamagePerSecond(w);
+                }
             }
             return dps * LevelDamageMultiplier;
         }
@@ -541,37 +570,52 @@ namespace Ship_Game
 
         WeaponNamesCache NamesCache;
 
-        object WeaponNameSource(int unitIndex)
+        object WeaponNameSource(int unitIndex, int mount)
         {
-            string weapon = UnitWeaponName(unitIndex);
+            string weapon = UnitWeaponName(unitIndex, mount);
             if (weapon.IsEmpty())
                 return null;
             return ResourceManager.GetGroundWeapon(weapon, out IWeaponTemplate w) ? w : weapon;
         }
 
+        int MountsInSquad()
+        {
+            int mounts = 0;
+            for (int i = 0; i < TotalUnits; ++i)
+                mounts += UnitMounts(i);
+            return mounts;
+        }
+
         public string WeaponNames()
         {
-            int count = TotalUnits;
+            int count = MountsInSquad();
             WeaponNamesCache cache = NamesCache;
             if (cache != null && cache.From.Length == count && cache.Language == GlobalStats.Language)
             {
                 bool same = true;
-                for (int i = 0; same && i < count; ++i)
-                    same = cache.From[i] == WeaponNameSource(i);
+                int k = 0;
+                for (int i = 0; same && i < TotalUnits; ++i)
+                    for (int mount = 0; same && mount < UnitMounts(i); ++mount)
+                        same = cache.From[k++] == WeaponNameSource(i, mount);
                 if (same)
                     return cache.Names;
             }
 
             var from = new object[count];
             var names = new Array<string>();
-            for (int i = 0; i < count; ++i)
+            int index = 0;
+            for (int i = 0; i < TotalUnits; ++i)
             {
-                object source = WeaponNameSource(i);
-                from[i] = source;
-                if (source is IWeaponTemplate w)
-                    names.AddUnique(WeaponTemplate.GroundDisplayName(w));
-                else if (source is string weapon)
-                    names.AddUnique(weapon);
+                for (int mount = 0; mount < UnitMounts(i); ++mount)
+                {
+                    object source = WeaponNameSource(i, mount);
+                    if (index < count)
+                        from[index++] = source;
+                    if (source is IWeaponTemplate w)
+                        names.AddUnique(WeaponTemplate.GroundDisplayName(w));
+                    else if (source is string weapon)
+                        names.AddUnique(weapon);
+                }
             }
             string joined = string.Join(", ", names);
             NamesCache = new(from, GlobalStats.Language, joined);
