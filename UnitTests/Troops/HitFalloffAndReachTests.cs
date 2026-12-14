@@ -193,7 +193,7 @@ public class HitFalloffAndReachTests : StarDriveTest
         UState.EvtOnGroundShot += shot => { if (shot.ShooterBuilding == b) ++shots; };
         Tick(tile);
 
-        AssertEqual(b.GroundSlots, shots, "every slot fires at raiders 50 away from the middle, ten times its weapon's range");
+        AssertEqual(b.GroundSlots, shots, "every slot fires at raiders 100 away from the middle, twenty times its weapon's range");
     }
 
     [TestMethod]

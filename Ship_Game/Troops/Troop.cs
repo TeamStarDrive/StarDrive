@@ -516,7 +516,7 @@ namespace Ship_Game
                 if (livingOnly && !UnitFights(i) || !ResourceManager.GetGroundWeapon(UnitWeaponName(i), out IWeaponTemplate w))
                     continue;
                 dps += empire != null ? WeaponTemplate.GroundDamagePerSecondWithTechs(w, empire.data)
-                                      : w.DamageAmount * w.HitChance / 100f / w.FireDelay;
+                                      : WeaponTemplate.GroundDamagePerSecond(w);
             }
             return dps * LevelDamageMultiplier;
         }

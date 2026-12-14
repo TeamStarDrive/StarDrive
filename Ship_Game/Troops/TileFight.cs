@@ -206,6 +206,7 @@ namespace Ship_Game
             if (tile.Building != null)
             {
                 tile.Building.GroundSlotCooldowns = null;
+                tile.Building.GroundSlotSalvoLeft = null;
                 tile.Building.GroundSlotTargets = null;
             }
             tile.ShotsInFlight = null;
@@ -225,6 +226,7 @@ namespace Ship_Game
                 unit.X = 0f;
                 unit.Y = 0f;
                 unit.Cooldown = 0f;
+                unit.SalvoLeft = 0;
                 unit.ClearTarget();
             }
         }
@@ -280,7 +282,8 @@ namespace Ship_Game
             {
                 TroopUnit unit = troop.Units[i];
                 IWeaponTemplate weapon = troop.UnitWeapon(unit);
-                unit.Cooldown = weapon != null ? planet.Random.Float(0f, weapon.FireDelay) : 0f;
+                unit.Cooldown = weapon != null ? planet.Random.Float(0f, WeaponTemplate.GroundFiringCycle(weapon)) : 0f;
+                unit.SalvoLeft = 0;
             }
         }
 
@@ -291,7 +294,8 @@ namespace Ship_Game
             for (int slot = 0; slot < slots; ++slot)
             {
                 IWeaponTemplate weapon = b.GroundWeapon(slot, planet.Owner);
-                b.GroundSlotCooldowns[slot] = weapon != null ? planet.Random.Float(0f, weapon.FireDelay) : 0f;
+                b.GroundSlotCooldowns[slot] = weapon != null ? planet.Random.Float(0f, WeaponTemplate.GroundFiringCycle(weapon)) : 0f;
+                b.GroundSlotSalvoLeft[slot] = 0;
                 b.GroundSlotTargets[slot] = null;
             }
         }
@@ -391,8 +395,7 @@ namespace Ship_Game
 
         static void UpdateUnit(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, float dt)
         {
-            if (unit.Cooldown > 0f)
-                unit.Cooldown = Math.Max(unit.Cooldown - dt, 0f);
+            unit.Cooldown = CooledDown(unit.Cooldown, unit.SalvoLeft, dt);
 
             IWeaponTemplate weapon = troop.UnitWeapon(unit);
             if (weapon == null)
@@ -427,13 +430,36 @@ namespace Ship_Game
                 distance -= move;
             }
 
-            if (unit.Cooldown > 0f)
+            int shots = ShotsDue(weapon, ref unit.Cooldown, ref unit.SalvoLeft);
+            if (shots == 0)
                 return;
 
-            unit.Cooldown = weapon.FireDelay;
-            ++unit.ShotsFired;
-            Fire(tile, planet, troop, unit, null, weapon, troop.Loyalty, troop.LevelDamageMultiplier, troop.Level,
-                 targetsBuilding ? null : target, targetsBuilding ? tile.Building : null, distance);
+            unit.ShotsFired += shots;
+            int projectiles = shots * weapon.ProjectileCount;
+            for (int i = 0; i < projectiles; ++i)
+                Fire(tile, planet, troop, unit, null, weapon, troop.Loyalty, troop.LevelDamageMultiplier, troop.Level,
+                     targetsBuilding ? null : target, targetsBuilding ? tile.Building : null, distance);
+        }
+
+        static float CooledDown(float cooldown, int salvoLeft, float dt)
+        {
+            return Math.Max(cooldown - dt, salvoLeft > 0 ? -dt : 0f);
+        }
+
+        static int ShotsDue(IWeaponTemplate weapon, ref float cooldown, ref int salvoLeft)
+        {
+            int shots = 0;
+            salvoLeft = Math.Min(salvoLeft, weapon.SalvoCount - 1);
+            float gap = weapon.SalvoDuration / weapon.SalvoCount;
+            while (cooldown <= 0f)
+            {
+                if (salvoLeft <= 0)
+                    salvoLeft = weapon.SalvoCount;
+                --salvoLeft;
+                ++shots;
+                cooldown += salvoLeft > 0 ? gap : weapon.FireDelay + gap;
+            }
+            return shots;
         }
 
         static void MoveTowards(TroopUnit unit, float dx, float dy, float distance, float move)
@@ -466,8 +492,7 @@ namespace Ship_Game
             b.EnsureGroundSlotState(slots);
             for (int slot = 0; slot < slots; ++slot)
             {
-                float cooldown = Math.Max(b.GroundSlotCooldowns[slot] - dt, 0f);
-                b.GroundSlotCooldowns[slot] = cooldown;
+                b.GroundSlotCooldowns[slot] = CooledDown(b.GroundSlotCooldowns[slot], b.GroundSlotSalvoLeft[slot], dt);
 
                 IWeaponTemplate weapon = b.GroundWeapon(slot, planet.Owner);
                 if (weapon == null)
@@ -480,11 +505,14 @@ namespace Ship_Game
                     b.GroundSlotTargets[slot] = target;
                 }
 
-                if (target == null || cooldown > 0f)
+                if (target == null)
                     continue;
 
-                b.GroundSlotCooldowns[slot] = weapon.FireDelay;
-                Fire(tile, planet, null, null, b, weapon, planet.Owner, 1f, 0f, target, null, DistanceFromBuilding(target));
+                int projectiles = ShotsDue(weapon, ref b.GroundSlotCooldowns[slot], ref b.GroundSlotSalvoLeft[slot])
+                                * weapon.ProjectileCount;
+                float distance = DistanceFromBuilding(target);
+                for (int i = 0; i < projectiles; ++i)
+                    Fire(tile, planet, null, null, b, weapon, planet.Owner, 1f, 0f, target, null, distance);
             }
         }
 

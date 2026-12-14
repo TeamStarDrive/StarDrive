@@ -6494,6 +6494,8 @@ namespace Ship_Game
         GroundWeaponAimsAtBuildingsFirst = 7342,
         /// <summary>Aims at troops and combat buildings alike.</summary>
         GroundWeaponAimsAtEither = 7343,
+        /// <summary>Ground weapon: {0} damage per shot, {1} shots every {2} s, range {3}.</summary>
+        GroundWeaponSalvoStats = 7344,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

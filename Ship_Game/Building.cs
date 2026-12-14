@@ -187,6 +187,7 @@ namespace Ship_Game
         public float GroundArmor = 0.75f;
         [XmlIgnore] [StarData] public float GroundDamageCarry;
         [XmlIgnore] [StarData] public float[] GroundSlotCooldowns;
+        [XmlIgnore] [StarData] public int[] GroundSlotSalvoLeft;
         [XmlIgnore] [StarData] public TroopUnit[] GroundSlotTargets;
 
         [XmlIgnore] public float ActualGroundArmor => ResourceManager.GetBuildingTemplate(BID).GroundArmor;
@@ -218,7 +219,7 @@ namespace Ship_Game
                 IWeaponTemplate w = GroundWeapon(slot, owner);
                 if (w != null)
                     dps += owner != null ? WeaponTemplate.GroundDamagePerSecondWithTechs(w, owner.data)
-                                         : w.DamageAmount * w.HitChance / 100f / w.FireDelay;
+                                         : WeaponTemplate.GroundDamagePerSecond(w);
             }
             return dps;
         }
@@ -256,9 +257,11 @@ namespace Ship_Game
 
         public void EnsureGroundSlotState(int slots)
         {
-            if (GroundSlotCooldowns?.Length == slots && GroundSlotTargets?.Length == slots)
+            if (GroundSlotCooldowns?.Length == slots && GroundSlotSalvoLeft?.Length == slots
+                && GroundSlotTargets?.Length == slots)
                 return;
             GroundSlotCooldowns = new float[slots];
+            GroundSlotSalvoLeft = new int[slots];
             GroundSlotTargets = new TroopUnit[slots];
         }
 

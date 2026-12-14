@@ -805,8 +805,12 @@ public class TileFightTests : StarDriveTest
         Assert.IsFalse(tile.Fighting, "the tile is quiet");
         Assert.IsNull(b.GroundSlotCooldowns, "the building's slot cooldowns are cleared");
         Assert.IsNull(b.GroundSlotTargets, "and its slot targets");
+        Assert.IsNull(b.GroundSlotSalvoLeft, "and its slot salvos");
         Assert.IsTrue(defenders.Units.All(u => u.X == 0f && u.Y == 0f && u.Cooldown == 0f && u.Target == null && !u.TargetsBuilding),
                       "the survivors' fight state is cleared, so none of it is saved");
+        defenders.Units[0].SalvoLeft = 2;
+        TileFight.ClearFightState(defenders);
+        AssertEqual(0, defenders.Units[0].SalvoLeft, "nor a salvo a unit was in the middle of");
     }
 
     [TestMethod]
@@ -1051,7 +1055,7 @@ public class TileFightTests : StarDriveTest
     }
 
     [TestMethod]
-    public void PositionsCooldownsAndTargetsAreSaved()
+    public void PositionsCooldownsSalvosAndTargetsAreSaved()
     {
         AddWeapon(Gun, damage: 1f, hit: 0f, delay: 50f);
         PlanetGridSquare tile = EmptyTile();
@@ -1062,6 +1066,7 @@ public class TileFightTests : StarDriveTest
         defenders.Units[1].X = 61f;
         defenders.Units[1].Y = 12f;
         defenders.Units[1].Target = attackers.Units[3];
+        defenders.Units[1].SalvoLeft = 2;
 
         PlanetGridSquare buildingTile = CombatBuildingTile();
         Troop raiders = Place("Space Marine", Enemy, buildingTile);
@@ -1070,6 +1075,7 @@ public class TileFightTests : StarDriveTest
         Building b = buildingTile.Building;
         b.EnsureGroundSlotState(b.GroundSlots);
         b.GroundSlotCooldowns[0] = 4.5f;
+        b.GroundSlotSalvoLeft[0] = 1;
         b.GroundSlotTargets[0] = raiders.Units[2];
         b.GroundDamageCarry = 0.5f;
         UState.StarDate = 1001f;
@@ -1084,6 +1090,7 @@ public class TileFightTests : StarDriveTest
         AssertEqual(0.001f, 61f, loadedDefenders.Units[1].X, "a unit's position");
         AssertEqual(0.001f, 12f, loadedDefenders.Units[1].Y, "a unit's position");
         AssertEqual(0.001f, 7f, loadedDefenders.Units[1].Cooldown, "a unit's cooldown");
+        AssertEqual(2, loadedDefenders.Units[1].SalvoLeft, "the shots left of its salvo");
         Assert.AreSame(loadedAttackers.Units[3], loadedDefenders.Units[1].Target, "a unit's target");
 
         PlanetGridSquare loadedBuildingTile = planet.TilesList.First(t => t.X == buildingTile.X && t.Y == buildingTile.Y);
@@ -1091,6 +1098,7 @@ public class TileFightTests : StarDriveTest
         Assert.IsTrue(loadedRaiders.Units[0].TargetsBuilding, "a unit that targets the building");
         Building loadedBuilding = loadedBuildingTile.Building;
         AssertEqual(0.001f, 4.5f, loadedBuilding.GroundSlotCooldowns[0], "a slot's cooldown");
+        AssertEqual(1, loadedBuilding.GroundSlotSalvoLeft[0], "the shots left of its salvo");
         Assert.AreSame(loadedRaiders.Units[2], loadedBuilding.GroundSlotTargets[0], "a slot's target");
         AssertEqual(0.001f, 0.5f, loadedBuilding.GroundDamageCarry, "the damage carried");
 
