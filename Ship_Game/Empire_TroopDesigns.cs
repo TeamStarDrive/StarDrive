@@ -12,6 +12,7 @@ namespace Ship_Game
         public const int MaxHeavyTeams = 2;
 
         [StarData(DefaultValue = 1)] int HeavyTeamsWanted = 1;
+        [StarData] public Array<string> ObsoletePremadeTroopDesigns = new();
 
         sealed record AutomaticTroopDesigns(string[] Unlocked, int BonusVersion, int HeavyTeams, int Bodies, Map<string, TroopDesign> Designs);
 
@@ -83,7 +84,7 @@ namespace Ship_Game
             if (isPlayer)
             {
                 foreach (TroopDesign design in ResourceManager.TroopDesigns)
-                    if (design.IsPlayerDesign && design.IsDefault && design.Troop == body && CanBuildTroopDesign(design))
+                    if (design.IsPlayerDesign && design.IsDefault && !design.Obsolete && design.Troop == body && CanBuildTroopDesign(design))
                         return design;
             }
             return AutomaticTroopDesign(body);
@@ -95,6 +96,58 @@ namespace Ship_Game
                 && named.Troop == body && CanBuildTroopDesign(named))
                 return named;
             return AutomaticTroopDesign(body);
+        }
+
+        public bool IsObsolete(TroopDesign design)
+            => design.IsPlayerDesign ? design.Obsolete : design.IsPremade && ObsoletePremadeTroopDesigns.Contains(design.Name);
+
+        public bool CanMarkObsolete(TroopDesign design)
+            => design.IsPlayerDesign || design.IsPremade && design != AutomaticTroopDesign(design.Troop);
+
+        public void SetObsolete(TroopDesign design, bool obsolete)
+        {
+            if (!CanMarkObsolete(design))
+                return;
+            if (design.IsPlayerDesign)
+            {
+                ResourceManager.SetTroopDesignObsolete(design, obsolete);
+                return;
+            }
+            var marks = new Array<string>(ObsoletePremadeTroopDesigns);
+            if (obsolete)
+                marks.AddUnique(design.Name);
+            else
+                marks.Remove(design.Name);
+            ObsoletePremadeTroopDesigns = marks;
+        }
+
+        public Array<TroopDesign> BuildListTroopDesigns(string body, bool withObsolete)
+        {
+            var designs = new Array<TroopDesign>();
+            TroopDesign fallback = AutomaticTroopDesign(body);
+            if (fallback == null || !WeCanBuildTroop(body))
+                return designs;
+            designs.Add(fallback);
+
+            TroopDesign byDefault = TroopDesignFor(body);
+            if (byDefault.IsPlayerDesign)
+                designs.Add(byDefault);
+
+            TroopDesign premade = ResourceManager.PremadeTroopDesign(body);
+            if (premade != null && premade != fallback && (withObsolete || !IsObsolete(premade)))
+                designs.Add(premade);
+
+            if (isPlayer)
+            {
+                var own = new Array<TroopDesign>();
+                foreach (TroopDesign design in ResourceManager.TroopDesigns)
+                    if (design.IsPlayerDesign && design != byDefault && design.Troop == body
+                        && (withObsolete || !design.Obsolete) && CanBuildTroopDesign(design))
+                        own.Add(design);
+                own.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
+                designs.AddRange(own);
+            }
+            return designs;
         }
 
         public float TroopCostModifier => (1 + DifficultyModifiers.TroopCostMod) * Universe.ProductionPace;

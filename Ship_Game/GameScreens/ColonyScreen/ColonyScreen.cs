@@ -16,6 +16,7 @@ namespace Ship_Game
     public partial class ColonyScreen : PlanetScreen
     {
         readonly ToggleButton PlayerDesignsToggle;
+        readonly UICheckBox ShowObsoleteTroops;
         readonly Menu2 TitleBar;
         readonly Vector2 TitlePos;
         readonly Menu1 LeftMenu;
@@ -243,6 +244,9 @@ namespace Ship_Game
             PlayerDesignsToggle.IsToggled = !Universe.P.ShowAllDesigns;
             PlayerDesignsToggle.Tooltip = GameText.ToggleToDisplayOnlyPlayerdesigned;
             PlayerDesignsToggle.OnClick = OnPlayerDesignsToggleClicked;
+            ShowObsoleteTroops = Add(new UICheckBox(RightMenu.Right - 270, filterRect.Y + 3, () => Universe.P.ShowObsoleteTroopDesigns,
+                                                    show => Universe.P.ShowObsoleteTroopDesigns = show, Font12,
+                                                    GameText.ShowObsoleteTroopDesigns, GameText.ShowObsoleteTroopDesignsTip));
             ResetBuildableTabs();
 
             float queueBottom = RightMenu.Bottom - 20;

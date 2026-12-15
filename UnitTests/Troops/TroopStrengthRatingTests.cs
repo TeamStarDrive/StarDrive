@@ -185,7 +185,7 @@ public class TroopStrengthRatingTests : StarDriveTest
     public void TroopTypesRateInTheOrderTheyWinDuelsAgainstSpaceMarines()
     {
         float marines = ResourceManager.GetTroopTemplate("Space Marine").Strength;
-        foreach (string stronger in new[] { "Ancient Assault Drone", "Vulfar Alpha", "Wyvern", "Kulrathi Grenadier" })
+        foreach (string stronger in new[] { "Ancient Assault Drone", "Wyvern" })
         {
             float strength = ResourceManager.GetTroopTemplate(stronger).Strength;
             Assert.IsTrue(strength > marines, $"{stronger} ({strength}) beats Space Marines in a duel, so rates higher");

@@ -22039,9 +22039,6 @@ GroundWeaponHypervelocityCannon:
 GroundWeaponHypervelocityRifle:
  Id: 7315
  ENG: "Hypervelocity Rifle"
-GroundWeaponKulrathiGrenadeLauncher:
- Id: 7316
- ENG: "Kulrathi Grenade Launcher"
 GroundWeaponKulrathiRifle:
  Id: 7317
  ENG: "Kulrathi Rifle"
@@ -22102,9 +22099,6 @@ GroundWeaponSpiderTankCannon:
 GroundWeaponTerranRifle:
  Id: 7336
  ENG: "Terran Rifle"
-GroundWeaponVulfarAlphaRifle:
- Id: 7337
- ENG: "Vulfar Alpha Rifle"
 GroundWeaponVulfarRifle:
  Id: 7338
  ENG: "Vulfar Rifle"
@@ -22315,6 +22309,39 @@ ClearVehicleTip:
 TroopBestLoadout:
  Id: 7413
  ENG: "{0}: best loadout"
+TroopBestLoadoutRow:
+ Id: 7414
+ ENG: "Best loadout"
+TroopDefaultTag:
+ Id: 7415
+ ENG: "default"
+TroopBodyOneDesign:
+ Id: 7416
+ ENG: "{0} (1 design)"
+TroopBodyDesigns:
+ Id: 7417
+ ENG: "{0} ({1} designs)"
+TroopTeamOf:
+ Id: 7418
+ ENG: "{0} {1} team"
+TroopTeamsOf:
+ Id: 7419
+ ENG: "{0} {1} teams"
+TroopVehicleWith:
+ Id: 7420
+ ENG: "{0} vehicle with {1}"
+TroopVehiclesWith:
+ Id: 7421
+ ENG: "{0} vehicles with {1}"
+TroopDesignObsoleteTip:
+ Id: 7422
+ ENG: "Marks this design obsolete, or brings it back if it is. An obsolete design leaves this list unless Show obsolete is checked, and it is no longer your default for its body."
+ShowObsoleteTroopDesigns:
+ Id: 7423
+ ENG: "Show obsolete"
+ShowObsoleteTroopDesignsTip:
+ Id: 7424
+ ENG: "Also lists the troop designs marked obsolete, with their names in red, so you can bring them back."
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"
@@ -25373,7 +25400,7 @@ CodexEconomyTheColonyScreenShort:
  PTB: "Uma visão geral do gerenciamento de colônias"
 CodexEconomyTheColonyScreenText:
  Id: 100067
- ENG: "Open the colony screen by double-clicking one of your planets, or with View Planet on its command wheel (Q). The left and right arrow keys step through your colonies.\n\n<color=Caption>What is on it</color>\n<li>The tile grid, 7 by 5. Each tile is habitable or not, may hold a building, and shows the troops standing on it. An uninhabitable tile takes only a Biosphere, which makes it habitable and adds half a tile of population; terraforming can also convert it. See Population and Terraforming.</li>\n<li>The build list and the construction queue. Drag a building from the list onto a tile to queue it there, or double-click it and let the colony pick the tile. Ships and troops are double-clicked into the queue. Drag queue items to reorder them; an Outpost or Capital at the front of the queue stays there until it is built, and nothing can be moved ahead of it. See Storage for rushing and canceling.</li>\n<li>The storage bars with the import, export and store buttons for food and production. See Storage and Trade.</li>\n<li>The labor sliders for food, production and research. See Labor Sliders.</li>\n<li>The governor panel with its type, budgets and orbital settings. See Governor and Budgets, and Blueprints.</li>\n<li>The garrison and port settings. See Garrison and Ports.</li>\n<li>The Statistics tab below the tile grid: the colony's income and upkeep, its infrastructure, how many builder ships and supply shuttles it has out against how many it can have, and its yields, ship repair rate and troop costs. See Infrastructure, Shipyards for builder ships and Ordnance for supply shuttles.</li>\n<color=Caption>The capital</color>The Capital building marks your homeworld. It cannot be scrapped, lets the colony build ships, adds 2 research and 0.15 research per colonist, 1 credit per colonist and 40% to the colony's tax, 200 storage, infrastructure (production drawn from storage per turn, items finished per turn, and supply shuttles; see Infrastructure), fast ship repair, 30000 sensor range and a hangar for 8 defense fighters, and it fights invaders with 25 strength and 50 in both attacks behind a defense of 40 against bombs. If you lose your homeworld, the Build Capital button on the governor tab of any colony queues a new one there; if you later retake the original, the capital moves back to it.\n\nThe entries below give the rules behind each part."
+ ENG: "Open the colony screen by double-clicking one of your planets, or with View Planet on its command wheel (Q). The left and right arrow keys step through your colonies.\n\n<color=Caption>What is on it</color>\n<li>The tile grid, 7 by 5. Each tile is habitable or not, may hold a building, and shows the troops standing on it. An uninhabitable tile takes only a Biosphere, which makes it habitable and adds half a tile of population; terraforming can also convert it. See Population and Terraforming.</li>\n<li>The build list and the construction queue. Drag a building from the list onto a tile to queue it there, or double-click it and let the colony pick the tile. Ships and troops are double-clicked into the queue. Drag queue items to reorder them; an Outpost or Capital at the front of the queue stays there until it is built, and nothing can be moved ahead of it. See Storage for rushing and canceling.</li>\n<li>The Troops tab of the build list has a header for each troop body you can train, with its designs under it: its best loadout first, then your default design for it, its premade design and your other designs, each at its own price. A squad queued as the best loadout gets the best loadout of when it is finished. The button on the row of a premade design or one of your own marks it obsolete, which takes it off the list until Show obsolete is checked, and it is no longer your default; the same button brings it back.</li>\n<li>The storage bars with the import, export and store buttons for food and production. See Storage and Trade.</li>\n<li>The labor sliders for food, production and research. See Labor Sliders.</li>\n<li>The governor panel with its type, budgets and orbital settings. See Governor and Budgets, and Blueprints.</li>\n<li>The garrison and port settings. See Garrison and Ports.</li>\n<li>The Statistics tab below the tile grid: the colony's income and upkeep, its infrastructure, how many builder ships and supply shuttles it has out against how many it can have, and its yields, ship repair rate and troop costs. See Infrastructure, Shipyards for builder ships and Ordnance for supply shuttles.</li>\n<color=Caption>The capital</color>The Capital building marks your homeworld. It cannot be scrapped, lets the colony build ships, adds 2 research and 0.15 research per colonist, 1 credit per colonist and 40% to the colony's tax, 200 storage, infrastructure (production drawn from storage per turn, items finished per turn, and supply shuttles; see Infrastructure), fast ship repair, 30000 sensor range and a hangar for 8 defense fighters, and it fights invaders with 25 strength and 50 in both attacks behind a defense of 40 against bombs. If you lose your homeworld, the Build Capital button on the governor tab of any colony queues a new one there; if you later retake the original, the capital moves back to it.\n\nThe entries below give the rules behind each part."
 CodexEconomyAutomation:
  Id: 100068
  ENG: "Automation"

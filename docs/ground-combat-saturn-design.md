@@ -167,11 +167,19 @@ needs `GroundEffectiveRange`.
   the best vehicle weapon on every vehicle; creatures keep their own.
 - A colony queues a squad by its design at the design's price; a "best loadout" squad gets the loadout of when it is
   finished (3102 A).
+- The colony build list's Troops tab has a header per body the empire can train, infantry before vehicles, all open at
+  first. Under each come the body's best loadout, the player's default design (tagged "default"), the premade design
+  and the player's other designs by name; a design the empire cannot build yet is left out. An AI empire's list holds
+  its best loadout and the premade design, and a creature's only its own design. A row shows its design's loadout in
+  short ("4 Laser Rifle teams, 1 Rocket Launcher team") and its price (3058, 3096, 3103 B).
+- The button on a row marks a premade design or one of the player's obsolete, or brings it back: an obsolete design
+  leaves the list unless Show obsolete is checked (3052 A, 3095). Each empire keeps its marks on premade designs in the
+  save; a player design's mark is `Obsolete=true` in its file, and marking it also clears its `Default`. A design whose
+  file has both flags is not used as the default. The best loadout cannot be marked. In the Armory, saving a design as
+  the default, or under a new name, saves it without the mark.
 
 ### Coming in phase 4
 
-- The colony build list by design, grouped under each body, with a "best loadout" entry per body and obsolete marks
-  (1c-2; 3058, 3095, 3096, 3103 B).
 - Ship troop modules set to dynamic (the empire's current design) or static (one design), as hangars are (1c-3; 3094).
 - Squad colors: a troop type's XML will name its paint, a hue or a mask picture, for the design's color (step 2;
   3045 A).
@@ -965,7 +973,7 @@ folded in below.
     - [x] 1c-0. Effective and max ranges for ground weapons (8b3e76979, 3101).
     - [x] 1c-1. Every squad from its empire's design: the player's default or the automatic design, heavy teams by
       the enemies, the queue by design (156bc85cd; 3044 B, 3093, 3100 A, 3102 A).
-    - [ ] 1c-2. The colony build list grouped under each body, with a "best loadout" entry and obsolete marks
+    - [x] 1c-2. The colony build list grouped under each body, with a "best loadout" entry and obsolete marks
       (3058, 3095, 3096, 3103 B); the Kulrathi Grenadier and the Vulfar Alpha deleted (3104).
     - [ ] 1c-3. Ship troop modules dynamic or static, as hangars are (3094).
 - [ ] **2. Squad colors.** A design's color (3040 A), picked from the empire's color and about 11 swatches (3049 C),

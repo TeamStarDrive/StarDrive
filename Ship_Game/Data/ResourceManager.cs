@@ -823,6 +823,8 @@ namespace Ship_Game
                 }
                 design.IsPlayerDesign = true;
                 design.Source = files[i];
+                if (design.Obsolete)
+                    design.IsDefault = false;
                 if (design.IsDefault && HasPlayerDefault(design.Troop))
                 {
                     Log.Warning($"Troop design '{design.Name}' at {source} is not a default: another {design.Troop} design is");
@@ -888,12 +890,14 @@ namespace Ship_Game
             TroopDesign saved = design.Clone();
             saved.IsPlayerDesign = true;
             saved.IsPremade = false;
+            TroopDesignsDict.TryGetValue(saved.Name, out TroopDesign old);
+            saved.Obsolete = saved.Obsolete && !saved.IsDefault && old is { IsPlayerDesign: true, Obsolete: true };
             if (!saved.SurvivesSave())
             {
                 Log.Warning($"Troop design '{saved.Name}' is not saved: its file would not read back the same");
                 return false;
             }
-            FileInfo file = TroopDesignsDict.TryGetValue(saved.Name, out TroopDesign old) && old.Source != null
+            FileInfo file = old?.Source != null
                 ? old.Source
                 : FreeTroopDesignFile(folder, saved.Name);
             if (file == null)
@@ -914,6 +918,30 @@ namespace Ship_Game
             SetTroopDesign(saved);
             if (saved.IsDefault)
                 ClearOtherDefaults(saved);
+            return true;
+        }
+
+        public static bool SetTroopDesignObsolete(TroopDesign design, bool obsolete)
+        {
+            if (design?.Name == null || !TroopDesignsDict.TryGetValue(design.Name, out TroopDesign current)
+                || !current.IsPlayerDesign || current.Source == null)
+                return false;
+            if (current.Obsolete == obsolete)
+                return true;
+            TroopDesign changed = current.Clone();
+            changed.Obsolete = obsolete;
+            if (obsolete)
+                changed.IsDefault = false;
+            try
+            {
+                changed.Save(changed.Source);
+            }
+            catch (Exception e)
+            {
+                Log.Error(e, $"Failed to save troop design '{changed.Name}' to {changed.Source.FullName}");
+                return false;
+            }
+            SetTroopDesign(changed);
             return true;
         }
 

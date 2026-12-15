@@ -65,6 +65,45 @@ namespace Ship_Game
             return false;
         }
 
+        public string LoadoutSummary(int figures, bool vehicles)
+        {
+            var weapons = new Array<string>();
+            var counts = new Array<int>();
+            for (int f = 0; f < figures; ++f)
+            {
+                string weapon = WeaponOf(f) ?? "";
+                int index = weapons.IndexOf(weapon);
+                if (index < 0)
+                {
+                    weapons.Add(weapon);
+                    counts.Add(1);
+                }
+                else
+                {
+                    ++counts[index];
+                }
+            }
+
+            var text = new StringBuilder();
+            for (int i = 0; i < weapons.Count; ++i)
+            {
+                if (i > 0)
+                    text.Append(", ");
+                GameText format = vehicles ? counts[i] == 1 ? GameText.TroopVehicleWith : GameText.TroopVehiclesWith
+                                           : counts[i] == 1 ? GameText.TroopTeamOf : GameText.TroopTeamsOf;
+                text.Append(string.Format(Localizer.Token(format), counts[i], WeaponName(weapons[i])));
+            }
+            return text.ToString();
+        }
+
+        static string WeaponName(string weapon)
+        {
+            if (weapon.IsEmpty())
+                return Localizer.Token(GameText.TroopSlotEmpty);
+            IWeaponTemplate w = ResourceManager.GetGroundWeaponOrNull(weapon);
+            return w != null ? WeaponTemplate.GroundDisplayName(w) : weapon;
+        }
+
         public static TroopDesign Parse(FileInfo file)
         {
             using GenericStringViewParser p = new(file);

@@ -333,7 +333,7 @@ public class ShotFlightTests : StarDriveTest
     public void EveryVanillaGroundWeaponHasItsOwnName()
     {
         string[] uids = Directory.GetFiles("Content/GroundWeapons", "*.xml").Select(Path.GetFileNameWithoutExtension).ToArray();
-        AssertEqual(30, uids.Length, "setup: the vanilla ground weapons");
+        AssertEqual(28, uids.Length, "setup: the vanilla ground weapons");
         var ids = new Array<int>();
         foreach (string uid in uids)
         {

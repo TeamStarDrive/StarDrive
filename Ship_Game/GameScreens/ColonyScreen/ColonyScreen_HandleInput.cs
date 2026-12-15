@@ -20,10 +20,10 @@ namespace Ship_Game
             {
                 foreach (BuildableListItem e in BuildableList.AllEntries)
                 {
-                    if (e.Hovered)
+                    if (e.HoveredRow() is BuildableListItem row)
                     {
-                        if (e.Building != null) return e.Building;
-                        if (e.Troop != null) return e.Troop;
+                        if (row.Building != null) return row.Building;
+                        if (row.Troop != null) return row.Troop;
                     }
                 }
             }
@@ -34,7 +34,7 @@ namespace Ship_Game
                     if (e.Hovered)
                     {
                         if (e.Item.Building != null) return e.Item.Building;
-                        if (e.Item.TroopType != null) return ResourceManager.GetTroopTemplate(e.Item.TroopType);
+                        if (e.Item.TroopType != null) return QueuedTroopSample(e.Item);
                     }
                 }
             }
@@ -54,6 +54,22 @@ namespace Ship_Game
                     return pgs;
 
             return null; // default: use planet description text
+        }
+
+        QueueItem SampledQueueItem;
+        TroopDesign SampledDesign;
+        Troop QueueSample;
+
+        Troop QueuedTroopSample(QueueItem q)
+        {
+            TroopDesign design = P.Owner.QueuedTroopDesign(q.TroopType, q.TroopDesignName);
+            if (q != SampledQueueItem || design != SampledDesign)
+            {
+                SampledQueueItem = q;
+                SampledDesign = design;
+                ResourceManager.TryCreateTroop(design, P.Owner, out QueueSample);
+            }
+            return QueueSample ?? ResourceManager.GetTroopTemplate(q.TroopType);
         }
 
         public void OnPFacilitiesTabChange(int tabindex)

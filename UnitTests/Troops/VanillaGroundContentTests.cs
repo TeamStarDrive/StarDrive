@@ -22,9 +22,9 @@ public class VanillaGroundContentTests : StarDriveTest
 
     static readonly string[] VanillaTroops =
     {
-        "Ancient Assault Drone", "Antlion", "Draylok Infiltrator", "Kulrathi Grenadier", "Kulrathi Swordsbear",
-        "Opteris Warrior", "Owlwok Infantry", "Pollop Skroderiders", "Ralyeh Cleric", "Skeleton", "Space Marine",
-        "Spider Tank", "Vulfar Alpha", "Vulfar Grunt", "Wyvern",
+        "Ancient Assault Drone", "Antlion", "Draylok Infiltrator", "Kulrathi Swordsbear", "Opteris Warrior",
+        "Owlwok Infantry", "Pollop Skroderiders", "Ralyeh Cleric", "Skeleton", "Space Marine", "Spider Tank",
+        "Vulfar Grunt", "Wyvern",
     };
 
     static readonly Map<string, int> BuildingSlots = new()

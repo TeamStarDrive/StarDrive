@@ -103,7 +103,7 @@ public class TroopDesignerTests : StarDriveTest
             Assert.AreEqual(expected, w.GroundMount, $"{w.UID}: rifles, throwers and launchers are infantry's, cannons vehicles' (3062 A)");
         }
 
-        AssertEqual(15, ResourceManager.TroopTypes.Count, "every vanilla troop keeps its premade design, so none is left out");
+        AssertEqual(13, ResourceManager.TroopTypes.Count, "every vanilla troop keeps its premade design, so none is left out");
         foreach (string body in ResourceManager.TroopTypes)
             Assert.IsTrue(ResourceManager.IsValidTroopDesign(ResourceManager.PremadeTroopDesign(body), body), $"{body}'s premade gear fits its body");
     }
@@ -132,17 +132,17 @@ public class TroopDesignerTests : StarDriveTest
     [TestMethod]
     public void AWeaponABodyComesWithCanBeUsedInDesignsOnceTheEmpireHasThatBody()
     {
-        Assert.IsFalse(Player.WeCanBuildTroop("Kulrathi Grenadier"), "setup: the player has no Kulrathi Grenadiers");
-        Assert.IsFalse(Player.IsGroundWeaponUnlocked("Kulrathi Grenade Launcher"), "setup: no research unlocks their launcher");
-        TroopDesign launchers = Design("Space Marine", "Kulrathi Grenade Launcher");
-        launchers.Name = "TEST_Launchers";
-        Assert.IsFalse(Player.CanBuildTroopDesign(launchers), "so a marine design carrying it cannot be built");
+        Assert.IsFalse(Player.WeCanBuildTroop("Ancient Assault Drone"), "setup: the player has no Ancient Assault Drones");
+        Assert.IsFalse(Player.IsGroundWeaponUnlocked("Remnant Pulse Cannon"), "setup: no research unlocks their cannon");
+        TroopDesign pulseTanks = Design("Spider Tank", "Remnant Pulse Cannon");
+        pulseTanks.Name = "TEST_PulseTanks";
+        Assert.IsFalse(Player.CanBuildTroopDesign(pulseTanks), "so a tank design carrying it cannot be built");
 
-        Player.UnlockEmpireTroop("Kulrathi Grenadier");
+        Player.UnlockEmpireTroop("Ancient Assault Drone");
 
-        Assert.IsTrue(Player.IsGroundWeaponAvailableForDesigns("Kulrathi Grenade Launcher"), "the Grenadier brings its launcher");
-        Assert.IsTrue(Player.CanBuildTroopDesign(launchers), "for any design that can carry it");
-        Assert.IsFalse(Player.IsGroundWeaponUnlocked("Kulrathi Grenade Launcher"), "while buildings still fire only what research unlocked");
+        Assert.IsTrue(Player.IsGroundWeaponAvailableForDesigns("Remnant Pulse Cannon"), "the drone brings its cannon");
+        Assert.IsTrue(Player.CanBuildTroopDesign(pulseTanks), "for any design that can carry it");
+        Assert.IsFalse(Player.IsGroundWeaponUnlocked("Remnant Pulse Cannon"), "while buildings still fire only what research unlocked");
     }
 
     [TestMethod]

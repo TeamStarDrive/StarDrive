@@ -671,6 +671,11 @@ namespace Ship_Game
         {
             batch.DrawString(Font20, t.DisplayNameEmpire(P.Owner), bCursor, TextColor);
             bCursor.Y += Font20.LineSpacing + 2;
+            if (t.Design.NotEmpty() && t.Design != t.Name)
+            {
+                batch.DrawString(Font12, t.Design, bCursor, Color.Orange);
+                bCursor.Y += Font12.LineSpacing + 2;
+            }
             string strength = t.StrengthFor(P.Owner).String(1);
 
             DrawMultiLine(ref bCursor, t.Description);

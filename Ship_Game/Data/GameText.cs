@@ -6438,8 +6438,6 @@ namespace Ship_Game
         GroundWeaponHypervelocityCannon = 7314,
         /// <summary>Hypervelocity Rifle</summary>
         GroundWeaponHypervelocityRifle = 7315,
-        /// <summary>Kulrathi Grenade Launcher</summary>
-        GroundWeaponKulrathiGrenadeLauncher = 7316,
         /// <summary>Kulrathi Rifle</summary>
         GroundWeaponKulrathiRifle = 7317,
         /// <summary>Laser Rifle</summary>
@@ -6480,8 +6478,6 @@ namespace Ship_Game
         GroundWeaponSpiderTankCannon = 7335,
         /// <summary>Terran Rifle</summary>
         GroundWeaponTerranRifle = 7336,
-        /// <summary>Vulfar Alpha Rifle</summary>
-        GroundWeaponVulfarAlphaRifle = 7337,
         /// <summary>Vulfar Rifle</summary>
         GroundWeaponVulfarRifle = 7338,
         /// <summary>Wyvern Talons</summary>
@@ -6622,6 +6618,28 @@ namespace Ship_Game
         ClearVehicleTip = 7412,
         /// <summary>{0}: best loadout</summary>
         TroopBestLoadout = 7413,
+        /// <summary>Best loadout</summary>
+        TroopBestLoadoutRow = 7414,
+        /// <summary>default</summary>
+        TroopDefaultTag = 7415,
+        /// <summary>{0} (1 design)</summary>
+        TroopBodyOneDesign = 7416,
+        /// <summary>{0} ({1} designs)</summary>
+        TroopBodyDesigns = 7417,
+        /// <summary>{0} {1} team</summary>
+        TroopTeamOf = 7418,
+        /// <summary>{0} {1} teams</summary>
+        TroopTeamsOf = 7419,
+        /// <summary>{0} vehicle with {1}</summary>
+        TroopVehicleWith = 7420,
+        /// <summary>{0} vehicles with {1}</summary>
+        TroopVehiclesWith = 7421,
+        /// <summary>Marks this design obsolete, or brings it back if it is. An obsolete design leaves this list unless Show obsolete is checked, and it is no longer your default for its body.</summary>
+        TroopDesignObsoleteTip = 7422,
+        /// <summary>Show obsolete</summary>
+        ShowObsoleteTroopDesigns = 7423,
+        /// <summary>Also lists the troop designs marked obsolete, with their names in red, so you can bring them back.</summary>
+        ShowObsoleteTroopDesignsTip = 7424,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

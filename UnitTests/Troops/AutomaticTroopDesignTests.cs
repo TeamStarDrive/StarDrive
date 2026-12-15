@@ -243,7 +243,7 @@ public class AutomaticTroopDesignTests : StarDriveTest
         Assert.AreSame(mine, Player.TroopDesignFor("Space Marine"), "the player's default for the body");
         Enemy.UnlockEmpireTroop("Space Marine");
         Assert.IsTrue(Enemy.TroopDesignFor("Space Marine").IsAutomatic, "an AI empire builds its automatic design");
-        Assert.AreSame(ResourceManager.PremadeTroopDesign("Kulrathi Grenadier"), Player.TroopDesignFor("Kulrathi Grenadier"),
+        Assert.AreSame(ResourceManager.PremadeTroopDesign("Ancient Assault Drone"), Player.TroopDesignFor("Ancient Assault Drone"),
                        "a body the empire does not have keeps its premade design");
 
         mine.Weapons = new[] { "TEST_NoSuchWeapon" };
