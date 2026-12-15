@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game;
 using Ship_Game.AI;
@@ -10,9 +11,11 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Ships;
 
 /// <summary>
-/// A refit keeps the troops aboard: they come aboard the new ship as they were, in place of new ones and the most
-/// experienced first, and those the new design has no room for leave in assault shuttles to rebase. A refit that ends
-/// without its new ship lands those above level 0 on its port, and a station refitted in place hands them to the new one.
+/// A refit gives the troops aboard new loadouts and keeps their levels (3107): the new ship comes with new squads, as
+/// any new ship does, and they take over the old squads' levels, the most experienced first, each to a new squad of its
+/// own body while one is left, else to any. Old squads no new squad takes over fill any free room, and the rest leave in
+/// assault shuttles to rebase. A refit that ends without its new ship lands the old squads above level 0 on its port,
+/// and a station refitted in place hands their levels to the new one.
 /// </summary>
 [TestClass]
 public class RefitTroopsTests : StarDriveTest
@@ -107,20 +110,33 @@ public class RefitTroopsTests : StarDriveTest
 
     List<Troop> OnHomeworld() => new(Homeworld.Troops.GetTroopsOf(Player));
 
+    [TestCleanup]
+    public void RemoveTheTestDesign() => ResourceManager.RemoveTroopDesignForTesting("TEST_RefitMarines");
+
+    static int[] Levels(IEnumerable<Troop> troops) => troops.Select(t => t.Level).OrderBy(l => l).ToArray();
+
     [TestMethod]
-    public void ARefittedShipKeepsItsTroopsAndTheirLevels()
+    public void ARefittedShipsNewSquadsTakeTheOldSquadsLevelsWithTheNewLoadout()
     {
         QueueItem refit = CarrierRefitQueued(out Troop[] veterans);
+        string body = veterans[0].Name;
+        var newDefault = new TroopDesign
+        {
+            Name = "TEST_RefitMarines", Troop = body, Weapons = ResourceManager.PremadeTroopDesign(body).Weapons,
+            IsPlayerDesign = true, IsDefault = true,
+        };
+        ResourceManager.AddTroopDesignForTesting(newDefault);
 
         Ship built = BuildAndTakeOff(refit);
 
         Troop[] aboard = TroopsAboard(built);
         AssertEqual(veterans.Length, aboard.Length, "the new carrier has as many troops as the old one");
+        CollectionAssert.AreEqual(Levels(veterans), Levels(aboard), "at the old squads' levels");
+        Assert.IsTrue(aboard.All(t => t.Design == newDefault.Name), "with the loadout the new carrier comes with");
+        Assert.IsTrue(aboard.All(t => t.IsHealthFull), "at full strength for their levels");
         for (int i = 0; i < veterans.Length; i++)
-        {
-            Assert.IsTrue(aboard.ContainsRef(veterans[i]), $"the level {veterans[i].Level} troop came back aboard");
-            Assert.AreSame(built, veterans[i].HostShip, "aboard the new carrier");
-        }
+            Assert.IsTrue(!aboard.ContainsRef(veterans[i]) && veterans[i].HostShip == null && veterans[i].HostPlanet == null,
+                          $"the level {veterans[i].Level} squad itself is not kept");
     }
 
     [TestMethod]
@@ -207,7 +223,7 @@ public class RefitTroopsTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheMostExperiencedTroopsGoAboardAndTheRestLeaveToRebase()
+    public void TheMostExperiencedLevelsGoToTheNewSquadsAndTheRestLeaveToRebase()
     {
         TestShip old = SpawnShip(Carrier, Player, new Vector2(-200_000));
         TestShip replacement = SpawnShip(Carrier, Player, new Vector2(-200_000));
@@ -215,21 +231,44 @@ public class RefitTroopsTests : StarDriveTest
         Veteran(0).LandOnShip(old);
         Veteran(0).LandOnShip(old);
         Troop[] troops = Veterans(old);
-        Assert.IsTrue(troops.Length == room + 2, "setup: the old ship carries two troops more than the new one has room for");
+        Assert.IsTrue(troops.Length == room + 2 && replacement.TroopCount == room,
+                      "setup: the old ship carries two troops more than the new one, full of new squads, has room for");
 
         replacement.TakeOverTroopsAfterRefit(old.TakeOurTroopsForRefit());
 
         AssertEqual(0, old.TroopCount, "the old ship is left with none");
         AssertEqual(room, replacement.TroopCount, "the new ship is full");
+        CollectionAssert.AreEqual(Levels(troops.Where(t => t.Level > 2)), Levels(TroopsAboard(replacement)),
+                                  "its squads took the highest levels, the Wyverns' among them though no Wyvern is aboard");
         for (int i = 0; i < troops.Length; i++)
         {
             Troop troop = troops[i];
             if (troop.Level > 2)
-                Assert.AreSame(replacement, troop.HostShip, $"the level {troop.Level} troop is aboard");
+                Assert.IsNull(troop.HostShip, $"the level {troop.Level} squad passed its level on");
             else
                 Assert.IsTrue(troop.HostShip is { IsDefaultAssaultShuttle: true, Active: true },
                               $"the level {troop.Level} troop left in an assault shuttle");
         }
+    }
+
+    [TestMethod]
+    public void ALevelGoesToANewSquadOfItsOwnBodyFirst()
+    {
+        Player.UnlockEmpireTroop("Spider Tank");
+        TestShip old = SpawnShip(Carrier, Player, new Vector2(-200_000));
+        TestShip replacement = SpawnShip(Carrier, Player, new Vector2(-200_000));
+        Troop[] oldSquads = TroopsAboard(old);
+        Troop tank = oldSquads.First(t => t.IsVehicle);
+        Troop marine = oldSquads.First(t => !t.IsVehicle);
+        Assert.IsTrue(TroopsAboard(replacement).Count(t => t.IsVehicle) == 2, "setup: both carriers have infantry and two tanks");
+        tank.Level = 7;
+        marine.Level = 5;
+
+        replacement.TakeOverTroopsAfterRefit(old.TakeOurTroopsForRefit());
+
+        Troop[] aboard = TroopsAboard(replacement);
+        AssertEqual(7, aboard.Where(t => t.IsVehicle).Max(t => t.Level), "the veteran tank's level went to a tank");
+        AssertEqual(5, aboard.Where(t => !t.IsVehicle).Max(t => t.Level), "and the veteran marine's to a marine");
     }
 
     [TestMethod]
@@ -249,7 +288,28 @@ public class RefitTroopsTests : StarDriveTest
     }
 
     [TestMethod]
-    public void NewTroopsFillThePlacesTheOldShipsTroopsLeaveFree()
+    public void AVeteranWhoseBodyIsNotAboardLeavesTheOwnBodySquadsToTheVeteransOfThatBody()
+    {
+        Player.UnlockEmpireTroop("Spider Tank");
+        TestShip replacement = SpawnShip(Carrier, Player, new Vector2(-200_000));
+        Troop[] fresh = TroopsAboard(replacement);
+        Assert.IsTrue(fresh.Length == 8 && fresh.Count(t => t.IsVehicle) == 2, "setup: six marines and two tanks");
+        string marine = fresh.First(t => !t.IsVehicle).Name;
+        var veterans = new Array<Troop>();
+        for (int level = 9; level >= 4; --level)
+            veterans.Add(Veteran(level));
+        Troop marineVeteran = ResourceManager.CreateTroop(marine, Player);
+        marineVeteran.Level = 3;
+        veterans.Add(marineVeteran);
+
+        replacement.TakeOverTroopsAfterRefit(veterans);
+
+        Assert.IsTrue(TroopsAboard(replacement).Any(t => t.Name == marine && t.Level == 3),
+                      "the six Wyverns, more experienced, took other squads and left a marine squad to the marine veteran");
+    }
+
+    [TestMethod]
+    public void AVeteranOfABodyNotAboardPassesItsLevelToANewSquad()
     {
         TestShip old = SpawnShip(Carrier, Player, new Vector2(-200_000));
         TestShip replacement = SpawnShip(Carrier, Player, new Vector2(-200_000));
@@ -262,13 +322,13 @@ public class RefitTroopsTests : StarDriveTest
         replacement.TakeOverTroopsAfterRefit(old.TakeOurTroopsForRefit());
 
         Troop[] aboard = TroopsAboard(replacement);
-        AssertEqual(fresh.Length, aboard.Length, "the new ship stays full");
-        Assert.IsTrue(aboard.ContainsRef(veteran), "with the veteran aboard");
-        Assert.IsTrue(aboard.ContainsRef(fresh[0]), "and new troops in the rest of its places");
+        CollectionAssert.AreEquivalent(fresh, aboard, "the new ship keeps its new squads");
+        AssertEqual(5, aboard.Max(t => t.Level), "one of them at the veteran's level");
+        Assert.IsNull(veteran.HostShip, "the Wyvern squad itself is not kept");
     }
 
     [TestMethod]
-    public void AVeteranTakesAnEmptyPlaceBeforeANewTroopsPlace()
+    public void OnlyAVeteranNoNewSquadTakesOverFillsAFreePlace()
     {
         TestShip old = SpawnShip(Carrier, Player, new Vector2(-200_000));
         TestShip replacement = SpawnShip(Carrier, Player, new Vector2(-200_000));
@@ -276,12 +336,20 @@ public class RefitTroopsTests : StarDriveTest
         Assert.IsTrue(fresh.Length >= 2, "setup: the new ship has new troops aboard");
         replacement.RemoveAnyTroop(fresh[fresh.Length - 1]);
         old.KillAllTroops();
-        Veteran(5).LandOnShip(old);
+        Troop[] veterans = { Veteran(5), Veteran(6) };
+        for (int i = 0; i < fresh.Length - 1; ++i)
+            Veteran(1).LandOnShip(old);
+        veterans[0].LandOnShip(old);
+        veterans[1].LandOnShip(old);
 
         replacement.TakeOverTroopsAfterRefit(old.TakeOurTroopsForRefit());
 
-        AssertEqual(fresh.Length, replacement.TroopCount, "the veteran takes the empty place");
-        Assert.IsTrue(TroopsAboard(replacement).ContainsRef(fresh[0]), "and every new troop stays");
+        Troop[] aboard = TroopsAboard(replacement);
+        AssertEqual(fresh.Length, aboard.Length, "the new squads took the highest levels, and the one left over the free place");
+        Assert.IsTrue(aboard.Count(t => !fresh.ContainsRef(t)) == 1 && aboard.Single(t => !fresh.ContainsRef(t)).Level == 1,
+                      "a level 1 squad came aboard as it was");
+        Assert.IsTrue(aboard.Any(t => t.Level == 6) && aboard.Any(t => t.Level == 5) && !aboard.Any(t => veterans.ContainsRef(t)),
+                      "the new squads have the levels 6 and 5, and those squads are not kept");
     }
 
     [TestMethod]
@@ -312,12 +380,10 @@ public class RefitTroopsTests : StarDriveTest
         RunObjectsSim(1f);
 
         Assert.IsFalse(station.Active, "setup: the new station replaced the old one");
-        for (int i = 0; i < veterans.Length; i++)
-        {
-            Ship host = veterans[i].HostShip;
-            Assert.IsTrue(host is { Active: true } && host != station && host.Name == Station,
-                          $"the level {veterans[i].Level} troop is aboard the new station");
-            Assert.IsTrue(TroopsAboard(host).ContainsRef(veterans[i]), "counted among its troops");
-        }
+        UState.Objects.UpdateLists(true);
+        Ship replacement = Player.OwnedShips.FirstOrDefault(s => s.Active && s != station && s.Name == Station);
+        Assert.IsNotNull(replacement, "setup: the new station is in service");
+        CollectionAssert.AreEqual(Levels(veterans), Levels(TroopsAboard(replacement)), "the new station's squads have the old ones' levels");
+        Assert.IsFalse(TroopsAboard(replacement).Any(t => veterans.ContainsRef(t)), "the old squads themselves are not kept");
     }
 }

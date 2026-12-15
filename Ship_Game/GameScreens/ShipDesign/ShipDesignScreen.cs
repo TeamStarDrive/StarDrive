@@ -211,7 +211,7 @@ namespace Ship_Game
             return new SlotInstall();
         }
 
-        enum LimitOutcome { Within, MirrorLeftOut, Refused }
+        enum LimitOutcome { Within, MirrorLeftOut, Refused, MirrorLeftOutForBays, RefusedForBays }
 
         LimitOutcome InstallActiveModule(SlotInstall active)
         {
@@ -221,14 +221,9 @@ namespace Ship_Game
             var outcome = LimitOutcome.Within;
             if (canInstall)
             {
-                if (InstallPastLimitOnShip(active, mirror))
-                {
-                    // the module goes in alone when its mirror is what takes it past the limit
-                    if (!active.CanInstall || !mirror.CanInstall || InstallPastLimitOnShip(active, new SlotInstall()))
-                        return LimitOutcome.Refused;
-                    mirror = new SlotInstall();
-                    outcome = LimitOutcome.MirrorLeftOut;
-                }
+                outcome = LimitsOnShip(active, ref mirror);
+                if (outcome is LimitOutcome.Refused or LimitOutcome.RefusedForBays)
+                    return outcome;
 
                 ModuleGrid.StartUndoableAction();
                 {
@@ -242,6 +237,32 @@ namespace Ship_Game
             }
             return outcome;
         }
+
+        LimitOutcome LimitsOnShip(SlotInstall active, ref SlotInstall mirror)
+        {
+            var outcome = LimitOutcome.Within;
+            if (InstallPastLimitOnShip(active, mirror))
+            {
+                // the module goes in alone when its mirror is what takes it past the limit
+                if (!active.CanInstall || !mirror.CanInstall || InstallPastLimitOnShip(active, new SlotInstall()))
+                    return LimitOutcome.Refused;
+                mirror = new SlotInstall();
+                outcome = LimitOutcome.MirrorLeftOut;
+            }
+
+            if (VehiclesPastTroopBays(active, mirror))
+            {
+                if (!active.CanInstall || !mirror.CanInstall || VehiclesPastTroopBays(active, new SlotInstall()))
+                    return LimitOutcome.RefusedForBays;
+                mirror = new SlotInstall();
+                outcome = LimitOutcome.MirrorLeftOutForBays;
+            }
+            return outcome;
+        }
+
+        bool VehiclesPastTroopBays(SlotInstall active, SlotInstall mirror)
+            => ModuleGrid.VehiclesPastTroopBaysAfterInstalls(active.CanInstall ? active.Slot : null, active.Mod,
+                                                             mirror.CanInstall ? mirror.Slot : null, mirror.Mod);
 
         public static int SlotLimitOnShip(ShipModule module, ShipHull hull)
             => ShipStats.IsStationaryHull(hull.Role) ? int.MaxValue : module.SlotLimitOnShip(hull.SurfaceArea);
@@ -263,19 +284,20 @@ namespace Ship_Game
             return PastLimitOnShip(limit, ModuleGrid.SlotsOf(module.UID), after);
         }
 
-        // true when the module's limit on ships refused the replacement
-        bool ReplaceModulesWith(SlotStruct slot, ShipModule template)
+        LimitOutcome ReplaceModulesWith(SlotStruct slot, ShipModule template)
         {
             if (!slot.IsModuleReplaceableWith(template))
             {
                 GameAudio.NegativeClick();
-                return false;
+                return LimitOutcome.Within;
             }
 
             string replacementId = slot.Module.UID;
             int after = ModuleGrid.SlotsOfAfterReplace(template.UID, replacementId);
             if (PastLimitOnShip(SlotLimitOnShip(template), ModuleGrid.SlotsOf(template.UID), after))
-                return true;
+                return LimitOutcome.Refused;
+            if (ModuleGrid.VehiclesPastTroopBaysAfterReplace(template, replacementId))
+                return LimitOutcome.RefusedForBays;
 
             ModuleGrid.StartUndoableAction();
 
@@ -290,7 +312,7 @@ namespace Ship_Game
             }
             
             OnDesignChanged();
-            return false;
+            return LimitOutcome.Within;
         }
 
         void DeleteModuleAtSlot(SlotStruct slot)

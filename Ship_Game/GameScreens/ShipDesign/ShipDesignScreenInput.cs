@@ -485,14 +485,15 @@ namespace Ship_Game
                 ShipModule placed = ActiveModule;
                 LimitOutcome outcome = InstallActiveModule(new SlotInstall(slotUnderCursor, ActiveModule));
                 if (outcome != LimitOutcome.Within)
-                    ShowLimitOnShip(input, placed, refused: outcome == LimitOutcome.Refused);
+                    ShowLimitOnShip(input, placed, outcome);
                 DisplayBulkReplacementTip(input.CursorPosition);
             }
             else if (slotUnderCursor.ModuleUID != ActiveModule.UID || slotUnderCursor.Module?.HangarShipUID != ActiveModule.HangarShipUID)
             {
                 GameAudio.SubBassMouseOver();
-                if (ReplaceModulesWith(slotUnderCursor, ActiveModule)) // ReplaceModules created by Fat Bastard
-                    ShowLimitOnShip(input, ActiveModule, refused: true);
+                LimitOutcome outcome = ReplaceModulesWith(slotUnderCursor, ActiveModule); // ReplaceModules created by Fat Bastard
+                if (outcome != LimitOutcome.Within)
+                    ShowLimitOnShip(input, ActiveModule, outcome);
             }
             else
             {
@@ -503,14 +504,16 @@ namespace Ship_Game
         bool LimitOnShipShown;
 
         // once a press, so dragging over many slots does not repeat it
-        void ShowLimitOnShip(InputState input, ShipModule module, bool refused)
+        void ShowLimitOnShip(InputState input, ShipModule module, LimitOutcome outcome)
         {
             if (LimitOnShipShown)
                 return;
             LimitOnShipShown = true;
-            if (refused)
+            if (outcome is LimitOutcome.Refused or LimitOutcome.RefusedForBays)
                 GameAudio.NegativeClick();
-            string text = string.Format(Localizer.Token(GameText.ModuleLimitOnShipReached), SlotLimitOnShip(module));
+            string text = outcome is LimitOutcome.RefusedForBays or LimitOutcome.MirrorLeftOutForBays
+                ? string.Format(Localizer.Token(GameText.TroopVehiclesOverBays), ModuleGrid.TroopBays())
+                : string.Format(Localizer.Token(GameText.ModuleLimitOnShipReached), SlotLimitOnShip(module));
             ToolTip.CreateFloatingText(text, "", input.CursorPosition, 5);
         }
 

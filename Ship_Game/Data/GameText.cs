@@ -6536,7 +6536,7 @@ namespace Ship_Game
         SquadColorTip = 7371,
         /// <summary>Default for automatic builds</summary>
         DefaultForAutomaticBuilds = 7372,
-        /// <summary>Colonies, events and the troop modules of new ships give you this design whenever they make this body for you. A body has one default at most; without one, they make it with the best loadout you have.</summary>
+        /// <summary>Colonies, events, and the barracks and sickbays of new ships set to Dynamic or to this body's current design, give you this design whenever they make this body for you. A body has one default at most; without one, they make it with the best loadout you have.</summary>
         DefaultForAutomaticBuildsTip = 7373,
         /// <summary>New</summary>
         NewTroopDesign = 7374,
@@ -6640,6 +6640,22 @@ namespace Ship_Game
         ShowObsoleteTroopDesigns = 7423,
         /// <summary>Also lists the troop designs marked obsolete, with their names in red, so you can bring them back.</summary>
         ShowObsoleteTroopDesignsTip = 7424,
+        /// <summary>Choose Troops</summary>
+        ChooseTroops = 7425,
+        /// <summary>Dynamic</summary>
+        TroopChoiceDynamic = 7426,
+        /// <summary>Best infantry, and vehicles for the troop bays</summary>
+        TroopChoiceDynamicInfo = 7427,
+        /// <summary>{0}: current design</summary>
+        TroopChoiceCurrent = 7428,
+        /// <summary>Your default for this body, else its best loadout</summary>
+        TroopChoiceCurrentInfo = 7429,
+        /// <summary>Vehicle squads cannot outnumber this ship's troop bays ({0}).</summary>
+        TroopVehiclesOverBays = 7430,
+        /// <summary>Vehicle squads: {0} of {1} troop bays</summary>
+        TroopModuleVehicles = 7431,
+        /// <summary>Troops: {0}</summary>
+        TroopModuleChoice = 7432,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

@@ -238,41 +238,71 @@ namespace Ship_Game.Ships
             return landed;
         }
 
-        void SpawnTroopsForNewShip(ShipModule module)
+        void SpawnTroopsForNewShip()
         {
-            string troopType    = "Wyvern";
-            string tankType     = "Wyvern";
-            string redshirtType = "Wyvern";
+            int squads = 0;
+            for (int i = 0; i < ModuleSlotList.Length; ++i)
+                squads += ModuleSlotList[i].TroopsSupplied;
+            if (squads <= 0)
+                return;
 
-            IReadOnlyList<Troop> unlockedTroops = Loyalty?.GetUnlockedTroops();
-            if (unlockedTroops?.Count > 0)
+            int bays = Carrier.AllTroopBays.Length;
+            int chosenVehicles = 0, dynamicSquads = 0, overBays = 0;
+            for (int i = 0; i < ModuleSlotList.Length; ++i)
             {
-                troopType    = unlockedTroops.FindMax(troop => troop.SoftAttack).Name;
-                tankType     = unlockedTroops.FindMax(troop => troop.HardAttack).Name;
-                redshirtType = unlockedTroops.FindMin(troop => troop.SoftAttack).Name; // redshirts are weakest
-                troopType    = (troopType == redshirtType) ? tankType : troopType;
+                ShipModule module = ModuleSlotList[i];
+                if (module.TroopsSupplied <= 0)
+                    continue;
+                TroopDesign design = TroopModuleChoice.Takes(module) ? TroopModuleChoice.DesignFor(module.HangarShipUID, Loyalty) : null;
+                bool vehicle = design != null && ResourceManager.GetTroopTemplate(design.Troop, out Troop body) && body.IsVehicle;
+                for (int n = 0; n < module.TroopsSupplied; ++n)
+                {
+                    if (design == null)
+                    {
+                        ++dynamicSquads;
+                    }
+                    else if (vehicle && chosenVehicles >= bays)
+                    {
+                        ++overBays;
+                    }
+                    else
+                    {
+                        if (vehicle)
+                            ++chosenVehicles;
+                        if (ResourceManager.TryCreateTroop(design, Loyalty, out Troop troop))
+                            troop.LandOnShip(this);
+                    }
+                }
             }
 
-            for (int i = 0; i < module.TroopsSupplied; ++i) // TroopLoad (?)
+            IReadOnlyList<Troop> unlocked = Loyalty?.GetUnlockedTroops();
+            string infantry = BestTroopBody(unlocked, vehicles: false) ?? "Wyvern";
+            string vehicles = BestTroopBody(unlocked, vehicles: true);
+            int dynamicVehicles = vehicles == null ? 0 : Math.Clamp(Math.Min(bays, squads - bays) - chosenVehicles, 0, dynamicSquads);
+            for (int n = 0; n < dynamicSquads + overBays; ++n)
             {
-                string type = troopType;
-                int numHangarsBays = Carrier.AllTroopBays.Length;
-                if (numHangarsBays < OurTroops.Count + 1) //FB: if you have more troop_capacity than hangars, consider adding some tanks
-                {
-                    type = troopType; // ex: "Space Marine"
-                    if (OurTroops.Count(troop => troop.Name == tankType) <= numHangarsBays)
-                        type = tankType;
-                    // number of tanks will be up to number of hangars bays you have. If you have 8 barracks and 8 hangar bays
-                    // you will get 8 infantry. if you have  8 barracks and 4 bays, you'll get 4 tanks and 4 infantry .
-                    // If you have  16 barracks and 4 bays, you'll still get 4 tanks and 12 infantry.
-                    // logic here is that tanks needs hangarbays and barracks, and infantry just needs barracks.
-                }
-
-                if (ResourceManager.TryCreateTroop(type, Loyalty, out Troop newTroop))
-                {
-                    newTroop.LandOnShip(this);
-                }
+                bool vehicle = n >= dynamicSquads - dynamicVehicles && n < dynamicSquads;
+                if (ResourceManager.TryCreateTroop(vehicle ? vehicles : infantry, Loyalty, out Troop troop))
+                    troop.LandOnShip(this);
             }
+        }
+
+        static string BestTroopBody(IReadOnlyList<Troop> unlocked, bool vehicles)
+        {
+            if (unlocked == null)
+                return null;
+            Troop best = null, anyBest = null;
+            for (int i = 0; i < unlocked.Count; ++i)
+            {
+                Troop body = unlocked[i];
+                if (anyBest == null || body.SoftAttack > anyBest.SoftAttack)
+                    anyBest = body;
+                if (body.IsVehicle != vehicles || ResourceManager.PremadeTroopDesign(body.Name)?.IsCreature == true)
+                    continue;
+                if (best == null || (vehicles ? body.HardAttack > best.HardAttack : body.SoftAttack > best.SoftAttack))
+                    best = body;
+            }
+            return (best ?? (vehicles ? null : anyBest))?.Name;
         }
 
         public void DisengageExcessTroops(int troopsToRemove) // excess troops will leave the ship, usually after successful boarding
@@ -308,7 +338,6 @@ namespace Ship_Game.Ships
             return troops;
         }
 
-        // the refitted ship's troops come aboard in place of new ones, veterans first; those with no room leave to rebase
         public void TakeOverTroopsAfterRefit(Array<Troop> troops)
         {
             if (troops == null || troops.Count == 0)
@@ -317,18 +346,39 @@ namespace Ship_Game.Ships
             Troop[] veteransFirst = troops.ToArray();
             Array.Sort(veteransFirst, (a, b) => b.Level.CompareTo(a.Level));
             Troop[] fresh = OurTroops.ToArray();
-            int kept = Math.Min(TroopCapacity, veteransFirst.Length);
-            int freeRoom = Math.Max(0, TroopCapacity - fresh.Length);
-            int replaced = (kept - freeRoom).Clamped(0, fresh.Length);
-            for (int i = 0; i < replaced; i++)
-                RemoveAnyTroop(fresh[fresh.Length - 1 - i]);
+            var taken = new bool[fresh.Length];
+            int kept = Math.Min(fresh.Length, veteransFirst.Length);
+            var otherBody = new Array<Troop>();
+            for (int i = 0; i < kept; i++)
+                if (!PassLevel(veteransFirst[i], fresh, taken, sameBody: true))
+                    otherBody.Add(veteransFirst[i]);
+            for (int i = 0; i < otherBody.Count; i++)
+                PassLevel(otherBody[i], fresh, taken, sameBody: false);
 
             // a troop with no room whose shuttle cannot be made stays aboard, as an excess troop does
-            for (int i = 0; i < veteransFirst.Length; i++)
+            int freeRoom = Math.Max(0, TroopCapacity - OurTroops.Count);
+            for (int i = kept; i < veteransFirst.Length; i++)
             {
-                if (i < kept || !DisengageTroop(veteransFirst[i]))
+                if (i - kept < freeRoom || !DisengageTroop(veteransFirst[i]))
                     veteransFirst[i].LandOnShip(this);
             }
+        }
+
+        static bool PassLevel(Troop veteran, Troop[] fresh, bool[] taken, bool sameBody)
+        {
+            for (int i = 0; i < fresh.Length; i++)
+            {
+                if (taken[i] || sameBody && fresh[i].Name != veteran.Name)
+                    continue;
+                taken[i] = true;
+                if (veteran.Level > fresh[i].Level)
+                {
+                    fresh[i].Level = veteran.Level;
+                    fresh[i].HealTroop(fresh[i].MaxHP);
+                }
+                return true;
+            }
+            return false;
         }
 
         // an orbital refitted in place hands its troops to the one replacing it

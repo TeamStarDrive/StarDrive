@@ -2,7 +2,7 @@
 
 Status: phases 1 (PR #588), 2 (PR #590) and 3 (PR #591, the zoomed fight) are merged into `saturn-1.70`. Phase 4,
 troop design, is being built on `features/saturn-1.70-groundcombat/phase4` and merges into `saturn-1.70` when it is
-done. Progress is tracked under [Release plan](#release-plan). Decisions 2815-3105 are settled (the numbers skip a
+done. Progress is tracked under [Release plan](#release-plan). Decisions 2815-3109 are settled (the numbers skip a
 few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-15,
-decisions up to 3105). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3109). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -177,10 +177,23 @@ needs `GroundEffectiveRange`.
   save; a player design's mark is `Obsolete=true` in its file, and marking it also clears its `Default`. A design whose
   file has both flags is not used as the default. The best loadout cannot be marked. In the Armory, saving a design as
   the default, or under a new name, saves it without the mark.
+- A new ship comes with the squads its troop modules supply (modules with `TroopsSupplied`, other than hangars:
+  barracks and sickbays). In the ship designer each is set to Dynamic, to a body's current design or to one design by
+  name (3094, 3106). Dynamic gives the best infantry body by its `SoftAttack`, and the best vehicle by its
+  `HardAttack` for the squads beyond the ship's troop bays, up to their number, with none on a ship without troop bays
+  (3108; the old count gave one more). A body's current design is the player's default for it, else its best loadout; a design by name is built as
+  saved while the empire can build it, else the module is dynamic. AI ships are always dynamic. Creatures are never
+  picked.
+- Vehicles are offered only for a design with troop bays, and the designer refuses a module or a choice that would
+  give the ship more vehicle squads than troop bays; vehicles set on a ship whose bays were taken out come as infantry
+  (3109). A troop module's choice is saved in its slot's hangar column of the `.design` file: empty for Dynamic,
+  `*` and the troop type for a body's current design (`*Space Marine`), else a troop design's name.
+- A refitted ship comes with new squads, at full strength, and they take over the levels of as many old squads, the
+  most experienced, each to a squad of its own body while one is left; old squads left over take any free room, and
+  the rest leave to rebase (3107). A station refitted in place does the same.
 
 ### Coming in phase 4
 
-- Ship troop modules set to dynamic (the empire's current design) or static (one design), as hangars are (1c-3; 3094).
 - Squad colors: a troop type's XML will name its paint, a hue or a mask picture, for the design's color (step 2;
   3045 A).
 - The player's building weapon picks per slot, and the AI's mix (step 3; 2904, 3051 C).
@@ -426,6 +439,10 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3103 B | The colony build list's Troops tab groups the designs under a header per body, opened and closed like the ship list's roles, the best loadout first (sheet phase4/c2) (Gilad, 2026-12-15). |
 | 3104 | One infantry body per race, and possibly several vehicles, since a squad's loadout is now designed (Gilad, 2026-12-15). Vanilla already unlocks one infantry body per race at Colonization; the Kulrathi Grenadier and the Vulfar Alpha are unlocked by nothing, in vanilla or the mods. |
 | 3105 | The larger creatures (Antlion, Wyvern) come in whole fireteams: 8 creatures, two teams of 4, in place of 6. They keep the firepower of 3 units and each creature its HP, so a squad has a third more HP than with 6 until the balance pass (Gilad, 2026-12-15). |
+| 3106 | C: in the ship designer, a selected barracks or sickbay shows a Choose Troops list: Dynamic first (new modules start on it), then each body's current design, then the designs by name (sheet phase4/c3). Barracks and sickbays offer only infantry unless the ship has troop bays, and its vehicle squads never outnumber its troop bays. Troop bays hold no troops, in vanilla or Combined Arms; only the pirates' assault bays do (Gilad, 2026-12-15). |
+| 3107 | A refit gives new loadouts and keeps levels: the refitted ship's squads come from its modules' choices, and take over the old squads' levels, the most experienced first, each to a squad of its own body while one is left; old squads no new squad takes over leave to rebase, after filling any free room (Gilad, 2026-12-15). |
+| 3108 | Dynamic keeps today's numbers with their bug fixed: vehicles only for the squads beyond the ship's troop bays, up to the number of bays. The old count (`<=` where `<` was meant) gave a ship without troop bays one tank, and one tank too many whenever the squads beyond the bays outnumbered them (Gilad, 2026-12-15). |
+| 3109 | The designer blocks a vehicle choice or module that would give a ship more vehicle squads than troop bays; on a ship whose bays were later taken out, those squads come as infantry (Gilad, 2026-12-15). |
 
 ## How ground combat worked before Saturn
 
@@ -970,13 +987,14 @@ folded in below.
     building on the owner's side, design files version 4 with a weapon, armor and gear per fireteam, and the Armory
     cards. Gilad looked in game on 2026-12-14: fine for now, the Armory UI gets improved later. After the review:
     overkill stays lost (3097 B), soldiers keep their old unit's HP (3098), a Close in box per team (3099).
-  - [ ] 1c. Building troops from designs, in parts:
+  - [x] 1c. Building troops from designs, in parts:
     - [x] 1c-0. Effective and max ranges for ground weapons (8b3e76979, 3101).
     - [x] 1c-1. Every squad from its empire's design: the player's default or the automatic design, heavy teams by
       the enemies, the queue by design (156bc85cd; 3044 B, 3093, 3100 A, 3102 A).
     - [x] 1c-2. The colony build list grouped under each body, with a "best loadout" entry and obsolete marks
-      (3058, 3095, 3096, 3103 B); the Kulrathi Grenadier and the Vulfar Alpha deleted (3104).
-    - [ ] 1c-3. Ship troop modules dynamic or static, as hangars are (3094).
+      (6f3a97da9; 3058, 3095, 3096, 3103 B); the Kulrathi Grenadier and the Vulfar Alpha deleted (3104).
+    - [x] 1c-3. Ship troop modules dynamic, a body's current design or a design by name; vehicles up to the troop
+      bays; refits keep levels with new loadouts (3094, 3106-3109).
 - [ ] **2. Squad colors.** A design's color (3040 A), picked from the empire's color and about 11 swatches (3049 C),
   recolors each troop type's paint, named by a hue or a mask in its XML (3045 A), in the zoomed fight, on the combat
   screen's grid and in the troop panels (3046).

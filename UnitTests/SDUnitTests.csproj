@@ -228,6 +228,7 @@
     <Compile Include="Ships\ScrapLandingTests.cs" />
     <Compile Include="Ships\RefitLandingTests.cs" />
     <Compile Include="Ships\RefitTroopsTests.cs" />
+    <Compile Include="Ships\ShipTroopModuleTests.cs" />
     <Compile Include="Ships\RepairDroneCooldownTests.cs" />
     <Compile Include="Ships\RepairDroneBeamTests.cs" />
     <Compile Include="Ships\BuilderShuttleLandingTests.cs" />

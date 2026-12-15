@@ -596,6 +596,7 @@
     <Compile Include="Ship_Game\GameScreens\ShipDesign\HangarDesignationDropDown.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\DesignModuleGrid.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\FighterScrollList.cs" />
+    <Compile Include="Ship_Game\GameScreens\ShipDesign\TroopChoiceScrollList.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryListItems.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryLoadScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmorySaveScreen.cs" />
@@ -856,6 +857,7 @@
     <Compile Include="Ship_Game\Troops\TroopUnit.cs" />
     <Compile Include="Ship_Game\Troops\TroopDesign.cs" />
     <Compile Include="Ship_Game\Troops\TroopDesignEditor.cs" />
+    <Compile Include="Ship_Game\Troops\TroopModuleChoice.cs" />
     <Compile Include="Ship_Game\Troops\TileFight.cs" />
     <Compile Include="Ship_Game\Gameplay\Asteroid.cs" />
     <Compile Include="Ship_Game\GameScreens\FleetDesign\FleetDesignScreen.cs" />
