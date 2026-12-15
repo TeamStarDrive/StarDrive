@@ -24,7 +24,7 @@ namespace Ship_Game
         public float VehicleArmorOfEnemies => EnemyVehicleArmor;
 
         public static bool FitsBuildings(IWeaponTemplate w)
-            => w.DamageAmount > 0f && w.HitChance > 0f && w.GroundMount is GroundMount.Vehicle or GroundMount.Both;
+            => w.DamageAmount > 0f && w.HitChance > 0f && w.GroundMount == GroundMount.Vehicle;
 
         public bool CanArmBuildings(IWeaponTemplate w) => w != null && FitsBuildings(w) && IsGroundWeaponAvailableForDesigns(w.UID);
 

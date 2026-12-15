@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework.Graphics;
 using SDGraphics;
 using SDUtils;
@@ -40,6 +41,7 @@ namespace Ship_Game.GameScreens.Armory
 
     public sealed class ArmoryItem : ScrollListItem<ArmoryItem>
     {
+        const float PictureSide = 30f;
         readonly ArmoryScreen Screen;
         public readonly IWeaponTemplate Weapon;
         readonly string Note;
@@ -69,12 +71,20 @@ namespace Ship_Game.GameScreens.Armory
             if (carried)
                 batch.FillRectangle(RectF, new Color(60, 90, 140).Alpha(0.35f));
 
-            var picture = new RectF(X + 4, Y + 5, 30, 30);
+            Vector2 size = ArmoryScreen.PictureSize(Weapon);
+            float fit = Math.Min(PictureSide / size.X, PictureSide / size.Y);
+            var picture = new RectF(X + 4 + (PictureSide - size.X * fit) / 2f, Y + 5 + (PictureSide - size.Y * fit) / 2f,
+                                    size.X * fit, size.Y * fit);
             batch.FillRectangle(picture, new Color(18, 24, 36));
             batch.DrawRectangle(picture, new Color(80, 90, 110));
+            SubTexture art = ArmoryScreen.PictureOf(Weapon);
+            if (art != null)
+                ArmoryScreen.DrawPicture(batch, art, picture, Color.White);
 
-            float textX = picture.Right + 6;
-            batch.DrawString(Fonts.Arial12Bold, WeaponTemplate.GroundDisplayName(Weapon), textX, Y + 4, carried ? Color.White : Colors.Cream);
+            float textX = X + 4 + PictureSide + 6;
+            string name = WeaponTemplate.GroundDisplayName(Weapon);
+            batch.DrawString(Fonts.Arial12Bold, name, textX, Y + 4, carried ? Color.White : Colors.Cream);
+            batch.DrawString(Fonts.Arial10, ArmoryScreen.PictureSizeText(Weapon), textX + Fonts.Arial12Bold.TextWidth(name) + 6, Y + 6, Color.Gray);
             float damage = Weapon.DamageAmount * WeaponTemplate.GroundShotsPerFiring(Weapon);
             string stats = string.Format(Localizer.Token(GameText.ItemWeaponStats), damage.String(1),
                 WeaponTemplate.GroundFiringCycle(Weapon).String(2), WeaponTemplate.GroundRangeText(Weapon), Weapon.GroundCost.String(1));

@@ -55,7 +55,8 @@ public class TileFightTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = damage, HitChance = hit, CritChance = crit, FireDelay = delay, GroundEffectiveRange = range / 2f, GroundMaxRange = range
+            UID = uid, Name = uid, DamageAmount = damage, HitChance = hit, CritChance = crit, FireDelay = delay, GroundEffectiveRange = range / 2f, GroundMaxRange = range,
+            GroundMount = GroundMount.Vehicle,
         });
     }
 

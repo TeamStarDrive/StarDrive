@@ -6518,7 +6518,7 @@ namespace Ship_Game
         TroopSquadMounts = 7356,
         /// <summary>Empty</summary>
         TroopSlotEmpty = 7359,
-        /// <summary>Drag an item from the list onto a team's slot, or double-click it to give it to every team. Right-click an armor or gear slot to empty it.</summary>
+        /// <summary>Click an item in the list to pick it up, then click a team's slot to put it there, and more slots after it, until a right-click lets it go. Dragging an item onto a slot works too, and a double-click gives it to every team. Right-click an armor or gear slot to empty it.</summary>
         ArmoryHint = 7364,
         /// <summary>Squad Stats</summary>
         TroopSquad = 7365,
@@ -6570,8 +6570,6 @@ namespace Ship_Game
         ItemInfantryWeapon = 7388,
         /// <summary>Vehicle weapon</summary>
         ItemVehicleWeapon = 7389,
-        /// <summary>Fits any body</summary>
-        ItemAnyWeapon = 7390,
         /// <summary>Damage per shot</summary>
         ItemDamagePerShot = 7391,
         /// <summary>Shots per firing</summary>
@@ -6668,7 +6666,7 @@ namespace Ship_Game
         ExecuteBuildingWeapons = 7437,
         /// <summary>Arms every combat building of yours with these weapons, at no cost. A building fighting on its tile keeps its weapons until that fight is over.</summary>
         ExecuteBuildingWeaponsNote = 7438,
-        /// <summary>Buildings with {0} or more weapon slots fire this slot. Drag a weapon here from the Buildings tab; right-click to set it back to Automatic, the best weapon you have against your enemies' squads.</summary>
+        /// <summary>Buildings with {0} or more weapon slots fire this slot. Drag a weapon here from the Buildings tab, or click it there and then this slot. With nothing picked up, right-click to set it back to Automatic, the best weapon you have against your enemies' squads.</summary>
         BuildingWeaponSlotTip = 7439,
         /// <summary>Your building weapon changes are not executed yet. Execute them?</summary>
         BuildingWeaponsNotExecuted = 7440,

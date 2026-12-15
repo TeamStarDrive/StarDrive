@@ -14,7 +14,7 @@ namespace UnitTests.Troops;
 
 /// <summary>
 /// Every empire arms its combat buildings slot by slot: a building with two slots fires slots 1 and 2 (2904). Only
-/// vehicle weapons, and weapons without a class, fit a building slot (3113). The player drags them onto the slot list
+/// vehicle weapons fit a building slot (3113, 3150). The player drags them onto the slot list
 /// of the Armory's Building weapons panel from its Buildings tab (3116) and presses Execute, which arms every combat
 /// building of the player's at no cost (3117); a slot left on Automatic fires the AI's pick for it (3115). The AI's
 /// picks (3114): at peace every slot takes the strongest weapon; at war slot 1 takes the strongest against the enemies'
@@ -27,7 +27,7 @@ public class BuildingWeaponPickTests : StarDriveTest
 {
     const string Light = "TEST_LightGun";
     const string Heavy = "TEST_HeavyGun";
-    const string Any = "TEST_AnyGun";
+    const string Cheap = "TEST_CheapGun";
     const string Rifle = "TEST_PickRifle";
     const string Locked = "TEST_LockedGun";
     readonly Planet Homeworld;
@@ -40,17 +40,17 @@ public class BuildingWeaponPickTests : StarDriveTest
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         AddWeapon(Light, GroundMount.Vehicle, damage: 1000f, delay: 0.5f, cost: 6f);
         AddWeapon(Heavy, GroundMount.Vehicle, damage: 6000f, delay: 4f, cost: 9f);
-        AddWeapon(Any, GroundMount.Both, damage: 500f, delay: 1f, cost: 4f);
+        AddWeapon(Cheap, GroundMount.Vehicle, damage: 500f, delay: 1f, cost: 4f);
         AddWeapon(Rifle, GroundMount.Infantry, damage: 10000f, delay: 1f, cost: 5f);
         AddWeapon(Locked, GroundMount.Vehicle, damage: 100000f, delay: 1f, cost: 20f);
-        foreach (string uid in new[] { Light, Heavy, Any, Rifle })
+        foreach (string uid in new[] { Light, Heavy, Cheap, Rifle })
             Player.UnlockEmpireGroundWeapon(uid);
     }
 
     [TestCleanup]
     public void RemoveTestWeapons()
     {
-        foreach (string uid in new[] { Light, Heavy, Any, Rifle, Locked })
+        foreach (string uid in new[] { Light, Heavy, Cheap, Rifle, Locked })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
     }
 
@@ -104,14 +104,15 @@ public class BuildingWeaponPickTests : StarDriveTest
     }
 
     [TestMethod]
-    public void OnlyVehicleWeaponsAndWeaponsWithoutAClassFitABuildingSlot()
+    public void OnlyVehicleWeaponsFitABuildingSlot()
     {
         Assert.IsTrue(Empire.FitsBuildings(ResourceManager.GetGroundWeaponOrNull(Light)), "a vehicle weapon");
-        Assert.IsTrue(Empire.FitsBuildings(ResourceManager.GetGroundWeaponOrNull(Any)), "a weapon without a class");
+        Assert.IsFalse(Empire.FitsBuildings(new WeaponTemplate { UID = "TEST_NoClass", DamageAmount = 500f, HitChance = 100f, FireDelay = 1f }),
+                       "never a weapon naming no class, which never loads (3150)");
         Assert.IsFalse(Empire.FitsBuildings(ResourceManager.GetGroundWeaponOrNull(Rifle)), "never an infantry weapon");
         Assert.IsFalse(Empire.FitsBuildings(ResourceManager.GetGroundWeaponOrNull("Antlion Mandibles")), "nor a creature's");
         string[] listed = Player.BuildingWeapons().Select(w => w.UID).Where(uid => uid.StartsWith("TEST_")).ToArray();
-        CollectionAssert.AreEqual(new[] { Any, Light, Heavy }, listed, "the Buildings tab lists the unlocked ones that fit, cheapest first");
+        CollectionAssert.AreEqual(new[] { Cheap, Light, Heavy }, listed, "the Buildings tab lists the unlocked ones that fit, cheapest first");
     }
 
     [TestMethod]
@@ -209,7 +210,7 @@ public class BuildingWeaponPickTests : StarDriveTest
         Player.SetBuildingWeaponPicks(new[] { Heavy });
         TileFight.Update(tile, Homeworld, 0.02f);
         TileFight.Update(tile, Homeworld, 0.02f);
-        Player.SetBuildingWeaponPicks(new[] { Any });
+        Player.SetBuildingWeaponPicks(new[] { Cheap });
         Assert.AreEqual(Heavy, b.GroundWeapon(0, Player).UID, "it locks the pick it had when it first fought");
     }
 
@@ -227,7 +228,7 @@ public class BuildingWeaponPickTests : StarDriveTest
         Player.SetEnemySquadsForTesting(0.4f, 0.5f);
         Player.SetBuildingWeaponPicks(new[] { null, Heavy });
         PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
-        tile.Building.GroundSlotWeapons = new[] { Any };
+        tile.Building.GroundSlotWeapons = new[] { Cheap };
         UState.StarDate = 1001f;
 
         SavedGame save = Universe.Save("UnitTest.BuildingWeaponPicks", throwOnError: true);
@@ -238,7 +239,7 @@ public class BuildingWeaponPickTests : StarDriveTest
         AssertEqual(0.4f, player.VehicleShareOfEnemies);
         AssertEqual(0.5f, player.VehicleArmorOfEnemies);
         Building back = loaded.UState.GetPlanet(Homeworld.Id).TilesList.First(t => t.X == tile.X && t.Y == tile.Y).Building;
-        Assert.AreEqual(Any, back.GroundWeapon(0, player).UID, "the weapon a fighting building locked");
+        Assert.AreEqual(Cheap, back.GroundWeapon(0, player).UID, "the weapon a fighting building locked");
     }
 
     [TestMethod]
@@ -253,7 +254,7 @@ public class BuildingWeaponPickTests : StarDriveTest
             screen.SelectGearTabForTesting(3);
             ScrollList<ArmoryItem> gear = screen.GearListForTesting;
             string[] listed = gear.AllEntries.Where(e => e.Weapon != null).Select(e => e.Weapon.UID).ToArray();
-            Assert.IsTrue(listed.Contains(Light) && listed.Contains(Any) && !listed.Contains(Rifle), "the Buildings tab: vehicle weapons only");
+            Assert.IsTrue(listed.Contains(Light) && listed.Contains(Cheap) && !listed.Contains(Rifle), "the Buildings tab: vehicle weapons only");
 
             LayOut(screen);
             Assert.IsTrue(screen.NameBoxForTesting.Y > screen.ScreenHeight - 60 && screen.NameEntryForTesting.Color == Color.White,
@@ -283,8 +284,12 @@ public class BuildingWeaponPickTests : StarDriveTest
             Press(slots.AllEntries[1].Center, right: true, screen.HandleInput);
             Assert.IsNull(screen.PendingBuildingWeapon(1), "a right-click sets the slot back to Automatic");
 
-            gear.OnItemDoubleClicked(gear.AllEntries.First(e => e.Weapon?.UID == Any));
-            Assert.IsTrue(Enumerable.Range(0, most).All(s => screen.PendingBuildingWeapon(s)?.UID == Any), "a double-click picks it for every slot");
+            gear.OnItemDoubleClicked(gear.AllEntries.First(e => e.Weapon?.UID == Cheap));
+            Assert.IsTrue(Enumerable.Range(0, most).All(s => screen.PendingBuildingWeapon(s)?.UID == Cheap), "a double-click picks it for every slot");
+            gear.OnItemClicked(gear.AllEntries.First(e => e.Weapon?.UID == Light));
+            Press(slots.AllEntries[2].Center, right: false, screen.HandleInput);
+            Assert.AreEqual(Light, screen.PendingBuildingWeapon(2)?.UID, "a weapon clicked in the list goes to the slot clicked next (3149)");
+            Assert.AreEqual(Cheap, screen.PendingBuildingWeapon(1)?.UID, "only that one");
             Assert.IsFalse(screen.SetBuildingSlot(0, Rifle), "an infantry weapon never fits");
         }
         finally

@@ -42,7 +42,7 @@ public class SalvoTests : StarDriveTest
         var w = new WeaponTemplate
         {
             UID = Gun, Name = Gun, DamageAmount = damage, HitChance = hit, FireDelay = delay, GroundEffectiveRange = 50f, GroundMaxRange = 100f,
-            SalvoCount = salvo, SalvoDuration = salvoTime, ProjectileCount = projectiles, GroundTarget = target,
+            SalvoCount = salvo, SalvoDuration = salvoTime, ProjectileCount = projectiles, GroundTarget = target, GroundMount = GroundMount.Vehicle,
         };
         ResourceManager.AddGroundWeaponForTesting(w);
         return w;

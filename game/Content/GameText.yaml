@@ -22161,7 +22161,7 @@ TroopSlotEmpty:
  ENG: "Empty"
 ArmoryHint:
  Id: 7364
- ENG: "Drag an item from the list onto a team's slot, or double-click it to give it to every team. Right-click an armor or gear slot to empty it."
+ ENG: "Click an item in the list to pick it up, then click a team's slot to put it there, and more slots after it, until a right-click lets it go. Dragging an item onto a slot works too, and a double-click gives it to every team. Right-click an armor or gear slot to empty it."
 TroopSquad:
  Id: 7365
  ENG: "Squad Stats"
@@ -22237,9 +22237,6 @@ ItemInfantryWeapon:
 ItemVehicleWeapon:
  Id: 7389
  ENG: "Vehicle weapon"
-ItemAnyWeapon:
- Id: 7390
- ENG: "Fits any body"
 ItemDamagePerShot:
  Id: 7391
  ENG: "Damage per shot"
@@ -22386,7 +22383,7 @@ ExecuteBuildingWeaponsNote:
  ENG: "Arms every combat building of yours with these weapons, at no cost. A building fighting on its tile keeps its weapons until that fight is over."
 BuildingWeaponSlotTip:
  Id: 7439
- ENG: "Buildings with {0} or more weapon slots fire this slot. Drag a weapon here from the Buildings tab; right-click to set it back to Automatic, the best weapon you have against your enemies' squads."
+ ENG: "Buildings with {0} or more weapon slots fire this slot. Drag a weapon here from the Buildings tab, or click it there and then this slot. With nothing picked up, right-click to set it back to Automatic, the best weapon you have against your enemies' squads."
 BuildingWeaponsNotExecuted:
  Id: 7440
  ENG: "Your building weapon changes are not executed yet. Execute them?"

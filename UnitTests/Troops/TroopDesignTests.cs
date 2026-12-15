@@ -41,7 +41,10 @@ public class TroopDesignTests : StarDriveTest
 
     static void AddWeapon(string uid)
     {
-        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate { UID = uid, Name = uid, DamageAmount = 2f, HitChance = 50f, FireDelay = 5f });
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = uid, Name = uid, DamageAmount = 2f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
+        });
     }
 
     static string[] UnitWeapons(Troop troop) => troop.Units.Select(u => u.Weapon).ToArray();
@@ -96,7 +99,10 @@ public class TroopDesignTests : StarDriveTest
     {
         const string dud = "TEST_Dud";
         AddWeapon(Rifle);
-        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate { UID = dud, Name = dud, DamageAmount = 0f, HitChance = 50f, FireDelay = 5f });
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = dud, Name = dud, DamageAmount = 0f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
+        });
         try
         {
             Assert.IsFalse(ResourceManager.IsValidTroopDesign(
@@ -198,7 +204,10 @@ public class TroopDesignTests : StarDriveTest
     public void ATroopTypeRatesItsSquadByThePremadeDesignsTeams()
     {
         AddWeapon(Rifle);
-        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate { UID = Launcher, Name = Launcher, DamageAmount = 6f, HitChance = 50f, FireDelay = 5f });
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = Launcher, Name = Launcher, DamageAmount = 6f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
+        });
         ResourceManager.AddTroopDesignForTesting(
             TroopDesign.Parse("Space Marine", $"Version=4\nName=Space Marine\nTroop=Space Marine\nWeapons={Rifle}; {Rifle}; {Launcher}; {Launcher}; {Rifle}\n"));
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop template), "setup: the Space Marine loaded");

@@ -49,6 +49,7 @@ namespace Ship_Game.Gameplay
         float GroundEffectiveRange { get; }
         float GroundMaxRange { get; }
         float GroundCost { get; }
+        string GroundPicture { get; }
         float PowerDamage { get; }
         float SiphonDamage { get; }
         int BeamThickness { get; }

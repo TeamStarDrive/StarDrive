@@ -1169,7 +1169,7 @@ namespace Ship_Game
 
         public static bool GroundWeaponFits(Troop body, IWeaponTemplate weapon)
         {
-            if (weapon.GroundMount is GroundMount.Both or GroundMount.Creature)
+            if (weapon.GroundMount == GroundMount.Creature)
                 return true;
             return weapon.GroundMount == (body.IsVehicle ? GroundMount.Vehicle : GroundMount.Infantry);
         }
@@ -2620,16 +2620,37 @@ namespace Ship_Game
             {
                 w.DebugSourceFile = file.RelPath();
                 w.UID = uid;
-                ValidateGroundWeaponStats(w);
-                if (w.HitChance <= 0f)
-                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it never hits");
-                if (TakesTooLongToCrossATile(w))
-                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} takes over {TileFight.SlowestFieldCrossing} s to cross a tile: raise its ProjectileSpeed");
-                if (w.BaseRange > 0f && w.GroundEffectiveRange <= 0f)
-                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has a Range but no GroundEffectiveRange: ground weapons reach by GroundEffectiveRange and GroundMaxRange");
-                AddGroundWeapon(w);
+                AddLoadedGroundWeapon(w);
             }
         }
+
+        internal static bool AddLoadedGroundWeapon(WeaponTemplate w)
+        {
+            string uid = w.UID;
+            if (w.GroundMount == GroundMount.None)
+            {
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} names no GroundMount: Infantry, Vehicle or Creature. It is left out");
+                return false;
+            }
+            ValidateGroundWeaponStats(w);
+            if (w.HitChance <= 0f)
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it never hits");
+            if (TakesTooLongToCrossATile(w))
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} takes over {TileFight.SlowestFieldCrossing} s to cross a tile: raise its ProjectileSpeed");
+            if (w.BaseRange > 0f && w.GroundEffectiveRange <= 0f)
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has a Range but no GroundEffectiveRange: ground weapons reach by GroundEffectiveRange and GroundMaxRange");
+            if (w.GroundPicture.NotEmpty() && !TextureFileExists(w.GroundPicture))
+            {
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} names a GroundPicture 'Textures/{w.GroundPicture}' that does not exist, so its picture stays empty");
+                w.GroundPicture = null;
+            }
+            AddGroundWeapon(w);
+            return true;
+        }
+
+        static bool TextureFileExists(string path)
+            => GetModOrVanillaFile($"Textures/{path}.png") != null || GetModOrVanillaFile($"Textures/{path}.dds") != null
+            || GetModOrVanillaFile($"Textures/{path}.xnb") != null;
 
         internal const float FallbackGroundFireDelay = 1f;
 

@@ -45,7 +45,7 @@ public class GroundWeaponTests : StarDriveTest
         WeaponTemplate w = new()
         {
             UID = uid, Name = uid, DamageAmount = damage, HitChance = hitChance, FireDelay = fireDelay, Tag_Kinetic = kinetic,
-            GroundTarget = target,
+            GroundTarget = target, GroundMount = GroundMount.Vehicle,
         };
         ResourceManager.AddGroundWeaponForTesting(w);
         return w;

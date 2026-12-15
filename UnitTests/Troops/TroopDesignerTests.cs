@@ -15,11 +15,12 @@ namespace UnitTests.Troops;
 
 /// <summary>
 /// Ground weapons come in classes: an infantry squad carries Infantry weapons, a vehicle squad Vehicle weapons whatever
-/// its mounts, and a weapon of neither class, as mods have, fits every body. A weapon a body comes with can be used in
+/// its mounts, and a weapon file naming no class is left out. A weapon's picture is named in its file. A weapon a body comes with can be used in
 /// designs once the empire has that body. A creature's natural weapons fit its body but are never offered, and creature
 /// bodies are not listed. Saving a design as its body's default takes the default from the body's other designs, and of
 /// two defaults found at load only one stays. The designer starts a body's design from its standard loadout under a free
 /// name. Each team (a fireteam of 4 soldiers, or one vehicle) carries a weapon, an armor piece and a gear piece: an item
+/// clicked in the list rides on the cursor and goes to each team's slot clicked until a right-click lets it go, an item
 /// dropped on a team's slot goes to that team, a double-click gives it to every team, Copy to all gives every team one
 /// team's loadout, Clear gives a team its standard loadout back, and a right-click empties an armor or gear slot but
 /// never a weapon. The squad it shows is built and priced team by team. With no body to design the screen shows only a note, and leaving it for another screen hands
@@ -31,7 +32,7 @@ public class TroopDesignerTests : StarDriveTest
     const string Rifle = "TEST_TDRifle";
     const string Cannon = "TEST_TDCannon";
     const string Locked = "TEST_TDLocked";
-    const string AnyMount = "TEST_TDAny";
+    const string Carbine = "TEST_TDCarbine";
     readonly string Folder;
     readonly Troop Tank;
     readonly int TankMounts;
@@ -45,10 +46,10 @@ public class TroopDesignerTests : StarDriveTest
         AddWeapon(Rifle, GroundMount.Infantry, cost: 5f);
         AddWeapon(Cannon, GroundMount.Vehicle, cost: 9f);
         AddWeapon(Locked, GroundMount.Infantry, cost: 6f);
-        AddWeapon(AnyMount, GroundMount.Both, cost: 4f);
+        AddWeapon(Carbine, GroundMount.Infantry, cost: 4f);
         Player.UnlockEmpireGroundWeapon(Rifle);
         Player.UnlockEmpireGroundWeapon(Cannon);
-        Player.UnlockEmpireGroundWeapon(AnyMount);
+        Player.UnlockEmpireGroundWeapon(Carbine);
         Player.UnlockEmpireTroop("Space Marine");
         Player.UnlockEmpireTroop("Spider Tank");
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Tank), "setup: the Spider Tank");
@@ -65,7 +66,7 @@ public class TroopDesignerTests : StarDriveTest
         ResourceManager.PlayerTroopDesignsFolderForTesting = null;
         if (Directory.Exists(Folder))
             Directory.Delete(Folder, recursive: true);
-        foreach (string uid in new[] { Rifle, Cannon, Locked, AnyMount })
+        foreach (string uid in new[] { Rifle, Cannon, Locked, Carbine })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
     }
 
@@ -102,6 +103,8 @@ public class TroopDesignerTests : StarDriveTest
                                  : natural.Contains(w.UID) ? GroundMount.Creature : GroundMount.Infantry;
             Assert.AreEqual(expected, w.GroundMount, $"{w.UID}: rifles, throwers and launchers are infantry's, cannons vehicles' (3062 A)");
         }
+        AssertEqual(Directory.GetFiles("Content/GroundWeapons", "*.xml").Length, ResourceManager.GroundWeapons.Count(w => !w.UID.StartsWith("TEST_")),
+                    "every vanilla ground weapon file names its class, so none is left out (3150)");
 
         AssertEqual(13, ResourceManager.TroopTypes.Count, "every vanilla troop keeps its premade design, so none is left out");
         foreach (string body in ResourceManager.TroopTypes)
@@ -125,8 +128,55 @@ public class TroopDesignerTests : StarDriveTest
         Tank.WeaponMounts = 1;
         AssertEqual(0.001f, twoMounts / 2f, tanks.ActualItemCost(cannon),
                     "a weapon costs a two-mount tank twice what it costs a one-mount one, each mount carrying it");
+    }
 
-        Assert.IsTrue(Valid("Space Marine", AnyMount) && Valid("Spider Tank", AnyMount), "a weapon of neither class, as mods have, fits both");
+    [TestMethod]
+    public void AGroundWeaponNamingNoClassIsLeftOutSoADesignCarryingItFailsToLoad()
+    {
+        const string noClass = "TEST_TDNoClass";
+        var weapon = new WeaponTemplate
+        {
+            UID = noClass, Name = noClass, DamageAmount = 2f, HitChance = 50f, FireDelay = 1f, GroundEffectiveRange = 20f, GroundMaxRange = 40f,
+            GroundCost = 4f,
+        };
+        try
+        {
+            Assert.IsFalse(ResourceManager.AddLoadedGroundWeapon(weapon), "a ground weapon naming no class is left out (3150)");
+            Assert.IsNull(ResourceManager.GetGroundWeaponOrNull(noClass), "so the game has no such weapon");
+            Assert.IsFalse(Valid("Space Marine", noClass) || Valid("Spider Tank", noClass), "and a design carrying it fails to load");
+
+            weapon.GroundMount = GroundMount.Infantry;
+            Assert.IsTrue(ResourceManager.AddLoadedGroundWeapon(weapon), "naming its class, it loads");
+            Assert.IsTrue(Valid("Space Marine", noClass), "and fits the body of its class");
+        }
+        finally
+        {
+            ResourceManager.RemoveGroundWeaponForTesting(noClass);
+        }
+    }
+
+    [TestMethod]
+    public void AGroundWeaponsPictureIsNamedInItsFileAndOneThatDoesNotExistLeavesItsBoxEmpty()
+    {
+        const string uid = "TEST_TDPictured";
+        WeaponTemplate Weapon(string picture) => new()
+        {
+            UID = uid, Name = uid, DamageAmount = 2f, HitChance = 50f, FireDelay = 1f, GroundMount = GroundMount.Infantry, GroundPicture = picture,
+        };
+        try
+        {
+            Assert.IsTrue(ResourceManager.AddLoadedGroundWeapon(Weapon("NewUI/x_red")), "setup: a weapon naming a picture that exists");
+            Assert.AreEqual("NewUI/x_red", ResourceManager.GetGroundWeaponOrNull(uid).GroundPicture, "keeps it (3151)");
+            Assert.IsNotNull(ArmoryScreen.PictureOf(ResourceManager.GetGroundWeaponOrNull(uid)), "and the Armory draws it");
+
+            Assert.IsTrue(ResourceManager.AddLoadedGroundWeapon(Weapon("NewUI/TEST_no_such_picture")), "a missing picture never leaves the weapon out");
+            Assert.IsNull(ResourceManager.GetGroundWeaponOrNull(uid).GroundPicture, "it is dropped at load, so its box stays empty");
+            Assert.IsNull(ArmoryScreen.PictureOf(ResourceManager.GetGroundWeaponOrNull(uid)));
+        }
+        finally
+        {
+            ResourceManager.RemoveGroundWeaponForTesting(uid);
+        }
     }
 
     [TestMethod]
@@ -156,7 +206,7 @@ public class TroopDesignerTests : StarDriveTest
         tanks.IsDefault = true;
         Assert.IsTrue(ResourceManager.SaveTroopDesign(first) && ResourceManager.SaveTroopDesign(tanks), "setup: two defaults");
 
-        TroopDesign second = Design("Space Marine", AnyMount);
+        TroopDesign second = Design("Space Marine", Carbine);
         second.Name = "TEST_Second";
         second.IsDefault = true;
         Assert.IsTrue(ResourceManager.SaveTroopDesign(second));
@@ -191,7 +241,7 @@ public class TroopDesignerTests : StarDriveTest
         string[] listed = editor.WeaponsFor().Select(w => w.UID).ToArray();
 
         CollectionAssert.Contains(listed, Rifle, "an unlocked infantry weapon");
-        CollectionAssert.Contains(listed, AnyMount, "a weapon for any body");
+        CollectionAssert.Contains(listed, Carbine, "and another");
         CollectionAssert.DoesNotContain(listed, Cannon, "not a vehicle's");
         CollectionAssert.DoesNotContain(listed, Locked, "not one still locked");
         CollectionAssert.DoesNotContain(listed, "Wyvern Talons", "never a creature's");
@@ -299,12 +349,12 @@ public class TroopDesignerTests : StarDriveTest
         AssertEqual(0.001f, 5f * 0.5f * modifier, editor.ActualItemCost(ResourceManager.GetGroundWeaponOrNull(Rifle)),
                     "the gear list prices a rifle for one soldier at his half share");
 
-        Assert.IsTrue(editor.PutAll(LoadoutKind.Weapons, AnyMount), "a double-click gives a weapon to every team");
-        CollectionAssert.AreEqual(Enumerable.Repeat(AnyMount, 5).ToArray(), Teams(editor));
+        Assert.IsTrue(editor.PutAll(LoadoutKind.Weapons, Carbine), "a double-click gives a weapon to every team");
+        CollectionAssert.AreEqual(Enumerable.Repeat(Carbine, 5).ToArray(), Teams(editor));
         Assert.IsFalse(editor.Put(LoadoutKind.Weapons, 0, Cannon), "not a weapon the body cannot carry");
         Assert.IsFalse(editor.Put(LoadoutKind.Armor, 0, Rifle), "nor a weapon in an armor slot");
         Assert.IsFalse(editor.Put(LoadoutKind.Weapons, 5, Rifle), "nor a team the squad does not have");
-        CollectionAssert.AreEqual(Enumerable.Repeat(AnyMount, 5).ToArray(), Teams(editor), "which leave the teams as they were");
+        CollectionAssert.AreEqual(Enumerable.Repeat(Carbine, 5).ToArray(), Teams(editor), "which leave the teams as they were");
     }
 
     [TestMethod]
@@ -457,7 +507,7 @@ public class TroopDesignerTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AClickOnAnItemDoesNothingADoubleClickArmsEveryTeamADropArmsTheTeamItLandsOnAndEachTeamHasItsButtons()
+    public void AClickPicksAnItemUpADoubleClickArmsEveryTeamADropArmsTheTeamItLandsOnAndEachTeamHasItsButtons()
     {
         bool paused = UState.Paused;
         var screen = new ArmoryScreen(Universe, null);
@@ -469,29 +519,32 @@ public class TroopDesignerTests : StarDriveTest
             screen.OnDesignChanged();
             ScrollList<ArmoryItem> list = screen.GearListForTesting;
             ArmoryItem rifle = list.AllEntries.First(e => e.Weapon?.UID == Rifle);
-            ArmoryItem any = list.AllEntries.First(e => e.Weapon?.UID == AnyMount);
+            ArmoryItem carbine = list.AllEntries.First(e => e.Weapon?.UID == Carbine);
             string[] standard = Teams(screen.Editor);
 
             list.OnItemClicked(rifle);
-            CollectionAssert.AreEqual(standard, Teams(screen.Editor), "a click, which also starts every drag, changes nothing");
+            CollectionAssert.AreEqual(standard, Teams(screen.Editor), "a click, which also starts every drag, gives it to nobody");
             list.OnItemDoubleClicked(rifle);
             CollectionAssert.AreEqual(Enumerable.Repeat(Rifle, 5).ToArray(), Teams(screen.Editor), "a double-click gives it to every team");
 
             MockInput.MousePos = screen.SlotRectForTesting(1, LoadoutKind.Weapons).Center;
             Update();
-            list.OnItemDragged(any, DragEvent.End, true);
-            CollectionAssert.AreEqual(new[] { Rifle, AnyMount, Rifle, Rifle, Rifle }, Teams(screen.Editor), "a drop on a team's weapon slot arms that team");
+            list.OnItemClicked(carbine);
+            list.OnItemDragged(carbine, DragEvent.Begin, false);
+            list.OnItemDragged(carbine, DragEvent.End, true);
+            CollectionAssert.AreEqual(new[] { Rifle, Carbine, Rifle, Rifle, Rifle }, Teams(screen.Editor), "a drop on a team's weapon slot arms that team");
+            Assert.IsNull(screen.HeldGearForTesting, "and leaves nothing on the cursor, as a drag did before (3149)");
 
             screen.Editor.Design.Armor = new[] { "", "", "Plate", "" };
             Press(screen.SlotRectForTesting(2, LoadoutKind.Armor).Center, right: true, screen.HandleInput);
             Assert.IsNull(screen.Editor.ItemOf(LoadoutKind.Armor, 2), "a right-click empties an armor slot");
             Press(screen.SlotRectForTesting(1, LoadoutKind.Weapons).Center, right: true, screen.HandleInput);
-            Assert.AreEqual(AnyMount, screen.Editor.ItemOf(LoadoutKind.Weapons, 1), "but never a weapon slot");
+            Assert.AreEqual(Carbine, screen.Editor.ItemOf(LoadoutKind.Weapons, 1), "but never a weapon slot");
 
             AssertEqual(10, screen.TeamButtonsForTesting.Count, "each of the five teams has Copy to all and Clear");
             UIButton copySecond = screen.TeamButtonsForTesting[2];
             copySecond.OnClick(copySecond);
-            CollectionAssert.AreEqual(Enumerable.Repeat(AnyMount, 5).ToArray(), Teams(screen.Editor), "the second team's Copy to all");
+            CollectionAssert.AreEqual(Enumerable.Repeat(Carbine, 5).ToArray(), Teams(screen.Editor), "the second team's Copy to all");
             UIButton clearFirst = screen.TeamButtonsForTesting[1];
             clearFirst.OnClick(clearFirst);
             Assert.AreEqual(standard[0], Teams(screen.Editor)[0], "the first team's Clear");
@@ -506,6 +559,96 @@ public class TroopDesignerTests : StarDriveTest
             screen.OnDesignChanged();
             AssertEqual(8, screen.TeamButtonsForTesting.Count, "a squad of 4 tanks gets 4 cards");
             AssertEqual(4, screen.TeamChecksForTesting.Count);
+        }
+        finally
+        {
+            screen.Dispose();
+            UState.Paused = paused;
+        }
+    }
+
+    [TestMethod]
+    public void AnItemClickedInTheListRidesOnTheCursorToEachSlotClickedUntilARightClickLetsItGo()
+    {
+        bool paused = UState.Paused;
+        var screen = new ArmoryScreen(Universe, null);
+        try
+        {
+            screen.LoadContent();
+            Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
+            Assert.IsTrue(screen.Editor.NewDesign(marine), "setup: a marine design");
+            screen.OnDesignChanged();
+            ScrollList<ArmoryItem> list = screen.GearListForTesting;
+            ArmoryItem carbine = list.AllEntries.First(e => e.Weapon?.UID == Carbine);
+            string[] standard = Teams(screen.Editor);
+
+            list.OnItemClicked(carbine);
+            Assert.AreEqual(Carbine, screen.HeldGearForTesting?.UID, "a click picks the item up (3149)");
+            CollectionAssert.AreEqual(standard, Teams(screen.Editor), "and gives it to nobody yet");
+            Press(screen.SlotRectForTesting(1, LoadoutKind.Weapons).Center, right: false, screen.HandleInput);
+            Press(screen.SlotRectForTesting(3, LoadoutKind.Weapons).Center, right: false, screen.HandleInput);
+            CollectionAssert.AreEqual(new[] { standard[0], Carbine, standard[2], Carbine, standard[4] }, Teams(screen.Editor),
+                                      "each team's slot clicked gets it, the item staying on the cursor for the next");
+
+            screen.Editor.Design.Armor = new[] { "", "", "Plate", "" };
+            Press(screen.SlotRectForTesting(2, LoadoutKind.Armor).Center, right: true, screen.HandleInput);
+            Assert.IsNull(screen.HeldGearForTesting, "a right-click lets it go");
+            Assert.AreEqual("Plate", screen.Editor.ItemOf(LoadoutKind.Armor, 2), "and empties no slot while letting go");
+            Press(screen.SlotRectForTesting(4, LoadoutKind.Weapons).Center, right: false, screen.HandleInput);
+            Assert.AreEqual(standard[4], Teams(screen.Editor)[4], "with nothing held a click on a slot gives nothing");
+
+            list.OnItemClicked(carbine);
+            Press(screen.SwatchRectForTesting(3).Center, right: false, screen.HandleInput);
+            Assert.IsNull(screen.HeldGearForTesting, "picking up a color lets the item go");
+            list.OnItemClicked(carbine);
+            list.OnItemDoubleClicked(carbine);
+            Assert.IsNull(screen.HeldGearForTesting, "as does a double-click, which gives it to every team");
+            list.OnItemClicked(carbine);
+            screen.SelectGearTabForTesting(1);
+            Assert.IsNull(screen.HeldGearForTesting, "and another tab of the list");
+        }
+        finally
+        {
+            screen.Dispose();
+            UState.Paused = paused;
+        }
+    }
+
+    [TestMethod]
+    public void EachCardShowsItsGearPicturesAtModuleScaleAndFitsTheLowestScreen()
+    {
+        IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull(Rifle);
+        IWeaponTemplate cannon = ResourceManager.GetGroundWeaponOrNull(Cannon);
+        Assert.AreEqual(new Vector2(144f, 96f), ArmoryScreen.PictureSize(rifle), "an infantry weapon is 3x2 tiles of 48 px (3148)");
+        Assert.AreEqual(new Vector2(144f, 144f), ArmoryScreen.PictureSize(cannon), "a vehicle weapon 3x3");
+        Assert.AreEqual("(3x2)", ArmoryScreen.PictureSizeText(rifle));
+        Assert.AreEqual("(3x3)", ArmoryScreen.PictureSizeText(cannon));
+        RectF full = ArmoryScreen.PictureBox(new RectF(0f, 0f, 200f, 300f), ArmoryScreen.InfantryWeaponPicture);
+        Assert.AreEqual(new Vector2(144f, 96f), full.Size, "a card wide enough shows it full size");
+
+        bool paused = UState.Paused;
+        var screen = new ArmoryScreen(Universe, null);
+        try
+        {
+            screen.LoadContent();
+            foreach (string body in new[] { "Space Marine", "Spider Tank" })
+            {
+                Assert.IsTrue(ResourceManager.GetTroopTemplate(body, out Troop troop), $"setup: the {body}");
+                Assert.IsTrue(screen.Editor.NewDesign(troop), $"setup: a {body} design");
+                screen.OnDesignChanged();
+                bool vehicle = troop.IsVehicle;
+                RectF weapon = screen.SlotRectForTesting(0, LoadoutKind.Weapons);
+                RectF armor = screen.SlotRectForTesting(0, LoadoutKind.Armor);
+                RectF gear = screen.SlotRectForTesting(0, LoadoutKind.Gear);
+                AssertEqual(0.01f, (vehicle ? 144f : 96f) + 38f, weapon.H, $"{body}: the weapon slot holds a full-size picture with its title and name");
+                AssertEqual(0.01f, 96f + 38f, armor.H, $"{body}: armor and gear are 2x2");
+                Assert.IsTrue(armor.Y >= weapon.Bottom && gear.Y >= armor.Bottom, $"{body}: the slots never overlap");
+                RectF picture = screen.PictureRectForTesting(0, LoadoutKind.Weapons);
+                AssertEqual(0.01f, vehicle ? 1f : 1.5f, picture.W / picture.H, $"{body}: a card too narrow shrinks the picture, never stretches it");
+                Assert.IsTrue(picture.X >= weapon.X && picture.Right <= weapon.Right && picture.Y >= weapon.Y && picture.Bottom <= weapon.Bottom,
+                              $"{body}: and keeps it inside its slot");
+                Assert.IsTrue(screen.CardRectForTesting(0).Bottom + 40f <= 1050f - 70f, $"{body}: the cards and the hint fit a 1050 px screen");
+            }
         }
         finally
         {

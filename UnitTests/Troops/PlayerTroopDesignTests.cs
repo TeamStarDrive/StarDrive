@@ -25,7 +25,8 @@ namespace UnitTests.Troops;
 public class PlayerTroopDesignTests : StarDriveTest
 {
     const string Rifle = "TEST_PDRifle";
-    const string Cannon = "TEST_PDCannon";
+    const string Launcher = "TEST_PDLauncher";
+    const string TankGun = "TEST_PDTankGun";
     readonly string Folder;
     readonly Planet Homeworld;
     readonly float TerranRifleCost;
@@ -37,7 +38,8 @@ public class PlayerTroopDesignTests : StarDriveTest
         Folder = Path.Combine(Path.GetTempPath(), "SD_TroopDesigns_" + Guid.NewGuid().ToString("N"));
         ResourceManager.PlayerTroopDesignsFolderForTesting = Folder;
         AddWeapon(Rifle, cost: 0f);
-        AddWeapon(Cannon, cost: 10f);
+        AddWeapon(Launcher, cost: 10f);
+        AddWeapon(TankGun, cost: 10f, GroundMount.Vehicle);
         TerranRifleCost = ResourceManager.GetGroundWeaponOrNull("Terran Rifle").GroundCost;
     }
 
@@ -50,17 +52,18 @@ public class PlayerTroopDesignTests : StarDriveTest
         if (Directory.Exists(Folder))
             Directory.Delete(Folder, recursive: true);
         ResourceManager.RemoveGroundWeaponForTesting(Rifle);
-        ResourceManager.RemoveGroundWeaponForTesting(Cannon);
+        ResourceManager.RemoveGroundWeaponForTesting(Launcher);
+        ResourceManager.RemoveGroundWeaponForTesting(TankGun);
         if (ResourceManager.GetGroundWeapon("Terran Rifle", out IWeaponTemplate terran))
             ((WeaponTemplate)terran).GroundCost = TerranRifleCost;
         ResourceManager.SetTroopBodyCosts();
     }
 
-    static void AddWeapon(string uid, float cost)
+    static void AddWeapon(string uid, float cost, GroundMount mount = GroundMount.Infantry)
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = 2f, HitChance = 50f, FireDelay = 1f, GroundCost = cost
+            UID = uid, Name = uid, DamageAmount = 2f, HitChance = 50f, FireDelay = 1f, GroundCost = cost, GroundMount = mount,
         });
     }
 
@@ -104,7 +107,7 @@ public class PlayerTroopDesignTests : StarDriveTest
     [TestMethod]
     public void EveryFigureNeedsAWeaponAndADesignListsNoMoreFiguresThanItsBodyHas()
     {
-        Assert.IsTrue(ResourceManager.IsValidTroopDesign(Marines("x", $"{Rifle}; {Cannon}"), "x"), "setup: two teams' weapons, the last repeating");
+        Assert.IsTrue(ResourceManager.IsValidTroopDesign(Marines("x", $"{Rifle}; {Launcher}"), "x"), "setup: two teams' weapons, the last repeating");
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(Marines("x", $"{Rifle}; -"), "x"), "a team with no weapon");
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(Marines("x", $"{Rifle}; {Rifle}; {Rifle}; {Rifle}; {Rifle}; {Rifle}"), "x"),
                        "six teams for a squad of five");
@@ -156,14 +159,14 @@ public class PlayerTroopDesignTests : StarDriveTest
     {
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop tank), "setup: the Spider Tank");
         AssertEqual(1, tank.MountsPerUnit, "a body whose XML sets no mounts has one");
-        TroopDesign cannons = TroopDesign.Parse("x", $"Version=4\nName=TEST_Cannons\nTroop=Spider Tank\nWeapons={Cannon}\n");
+        TroopDesign cannons = TroopDesign.Parse("x", $"Version=4\nName=TEST_Cannons\nTroop=Spider Tank\nWeapons={TankGun}\n");
         float one = ResourceManager.TroopDesignCost(cannons);
         int before = tank.WeaponMounts;
         try
         {
             tank.WeaponMounts = 2;
             Assert.IsTrue(ResourceManager.TryCreateTroop(cannons, Player, out Troop squad), "setup: a squad");
-            Assert.IsTrue(squad.MountsPerUnit == 2 && squad.Units.All(u => u.Weapon == Cannon), "every tank carries the cannon, on both mounts");
+            Assert.IsTrue(squad.MountsPerUnit == 2 && squad.Units.All(u => u.Weapon == TankGun), "every tank carries the cannon, on both mounts");
             AssertEqual(0.001f, one + tank.FireUnits * 10f, ResourceManager.TroopDesignCost(cannons),
                         "and the second mount is paid for, for the 3 tanks' worth the squad weighs");
         }
@@ -216,8 +219,8 @@ public class PlayerTroopDesignTests : StarDriveTest
     public void ADesignNameMustBePlainTextUnlikeAnyOtherDesignsWhateverItsCase()
     {
         Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("TEST_Rifles", Rifle)), "setup: a design");
-        Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("TEST_Rifles", Cannon)), "saving it again replaces it");
-        Assert.AreEqual(Cannon, TroopDesign.Parse(new FileInfo(Path.Combine(Folder, "TEST_Rifles.troop"))).WeaponOf(0), "in its own file");
+        Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("TEST_Rifles", Launcher)), "saving it again replaces it");
+        Assert.AreEqual(Launcher, TroopDesign.Parse(new FileInfo(Path.Combine(Folder, "TEST_Rifles.troop"))).WeaponOf(0), "in its own file");
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Marines("test_rifles", Rifle)), "not another design differing only in case");
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Marines("space marine", Rifle)), "nor a premade design's name in another case");
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Named("TEST_Trailing ")), "nor a name ending in a space");
@@ -255,11 +258,11 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.IsTrue(ResourceManager.GetTroopDesign("TEST_Mine", out _) && !ResourceManager.GetTroopDesign("TEST_Other", out _),
                       "setup: one design loads from a renamed file, another is left out");
 
-        Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("renamed by hand", Cannon)), "a design named like the renamed file saves");
+        Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("renamed by hand", Launcher)), "a design named like the renamed file saves");
         Assert.AreEqual(mine, File.ReadAllText(renamed), "but not over the file of the design it came from");
-        Assert.AreEqual(Cannon, TroopDesign.Parse(new FileInfo(Path.Combine(Folder, "renamed by hand (2).troop"))).WeaponOf(0), "it takes the next free name");
+        Assert.AreEqual(Launcher, TroopDesign.Parse(new FileInfo(Path.Combine(Folder, "renamed by hand (2).troop"))).WeaponOf(0), "it takes the next free name");
 
-        Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("TEST_Other", Cannon)), "a design named like the left-out one saves");
+        Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("TEST_Other", Launcher)), "a design named like the left-out one saves");
         Assert.AreEqual(otherMod, File.ReadAllText(other), "and leaves its file, which another mod may read, as it was");
 
         Assert.IsTrue(ResourceManager.DeleteTroopDesign("TEST_Mine"));
@@ -325,9 +328,9 @@ public class PlayerTroopDesignTests : StarDriveTest
                     "the body is its troop's cost less twenty rifles at a soldier's half share");
         AssertEqual(0.001f, marine.Cost, ResourceManager.TroopDesignCost(ResourceManager.PremadeTroopDesign("Space Marine")),
                     "the premade design costs what the troop does");
-        TroopDesign rocketeers = Marines("TEST_Rocketeers", $"Terran Rifle; Terran Rifle; Terran Rifle; Terran Rifle; {Cannon}");
+        TroopDesign rocketeers = Marines("TEST_Rocketeers", $"Terran Rifle; Terran Rifle; Terran Rifle; Terran Rifle; {Launcher}");
         float expected = marine.Cost - 20 * 4.5f * 0.5f + (16 * 4.5f + 4 * 10f) * 0.5f;
-        AssertEqual(0.001f, expected, ResourceManager.TroopDesignCost(rocketeers), "four teams of rifles and one of cannons of 10");
+        AssertEqual(0.001f, expected, ResourceManager.TroopDesignCost(rocketeers), "four teams of rifles and one of launchers of 10");
 
         Assert.IsTrue(ResourceManager.TryCreateTroop(rocketeers, Player, out Troop built), "setup: a squad of the design");
         AssertEqual(0.001f, expected, built.BaseCost, "the squad costs its design");
@@ -353,13 +356,13 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.IsTrue(ResourceManager.GetTroopDesign("TEST_MyTank", out TroopDesign savedTank), "setup: and found");
         Assert.IsFalse(Player.CanBuildTroopDesign(savedTank), "a saved copy needs its weapons unlocked like any other");
 
-        TroopDesign mine = Marines("TEST_Mine", Cannon);
-        Assert.IsFalse(Player.IsGroundWeaponUnlocked(Cannon), "setup: the cannon is locked");
+        TroopDesign mine = Marines("TEST_Mine", Launcher);
+        Assert.IsFalse(Player.IsGroundWeaponUnlocked(Launcher), "setup: the launcher is locked");
         Assert.IsFalse(Player.CanBuildTroopDesign(mine), "not a design being made while its weapon is locked");
-        Player.UnlockEmpireGroundWeapon(Cannon);
+        Player.UnlockEmpireGroundWeapon(Launcher);
         Assert.IsTrue(Player.CanBuildTroopDesign(mine), "once it is unlocked");
 
-        TroopDesign lockedBody = TroopDesign.Parse("x", $"Version=4\nName=TEST_Tank\nTroop=TEST_NoSuchBody\nWeapons={Cannon}\n");
+        TroopDesign lockedBody = TroopDesign.Parse("x", $"Version=4\nName=TEST_Tank\nTroop=TEST_NoSuchBody\nWeapons={Launcher}\n");
         Assert.IsFalse(Player.CanBuildTroopDesign(lockedBody), "never without the body");
         Assert.IsFalse(Player.CanBuildTroopDesign(new TroopDesign { Name = "TEST_NoBody" }), "nor with none");
     }
@@ -367,8 +370,8 @@ public class PlayerTroopDesignTests : StarDriveTest
     [TestMethod]
     public void ASquadRemembersTheDesignItWasBuiltFromInASaveToo()
     {
-        Player.UnlockEmpireGroundWeapon(Cannon);
-        TroopDesign rocketeers = Marines("TEST_Rocketeers", $"{Rifle}; {Rifle}; {Cannon}");
+        Player.UnlockEmpireGroundWeapon(Launcher);
+        TroopDesign rocketeers = Marines("TEST_Rocketeers", $"{Rifle}; {Rifle}; {Launcher}");
         ResourceManager.AddTroopDesignForTesting(rocketeers);
         Assert.IsTrue(ResourceManager.TryCreateTroop(rocketeers, Player, out Troop squad), "setup: a squad of the design");
         Assert.AreEqual("TEST_Rocketeers", squad.Design, "the squad knows its design");

@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-15,
-decisions up to 3125). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3156). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -110,13 +110,20 @@ Default=true
 - `Colors`, `Default` and `Obsolete` are the player's; premade designs leave them out. `Colors` lists a color per
   team: `Empire` for the empire's color, `R,G,B` for a swatch's, `-` for Original; teams past the list repeat its
   last entry, and a design without the line keeps the art's colors (3112, 3119).
-- Every team needs a weapon that fits the body: infantry take `Infantry` and `Both` weapons, vehicles `Vehicle` and
-  `Both` (3061, 3082). A design is rejected at load when a weapon does not exist or does not fit, a list is longer
-  than the squad's teams, or none of its weapons does damage. Only version 4 is read.
+- Every team needs a weapon that fits the body: infantry take `Infantry` weapons, vehicles `Vehicle` weapons (3082,
+  3150). A design is rejected at load when a weapon does not exist or does not fit, a list is longer than the squad's
+  teams, or none of its weapons does damage. Only version 4 is read.
 - The player's designs are saved in a `Saved Troop Designs` folder beside Saved Designs, shared by every game; premade
   designs stay read-only in Content (3041 A).
 - The weapons a body's premade design carries are available to designs once the empire has that body, even without
   the tech that unlocks them for others.
+- In the Armory each team's card has a box for its weapon's, armor's and gear's picture at full size (`GroundPicture`
+  below; armor and gear get theirs with step 5), shrunk to keep its shape on a card too narrow for it, which only a
+  body of 6 or more teams has at 1680 px wide. The gear list shows each picture shrunk beside its name with its size
+  in tiles, as the shipyard's module list does. An item clicked in the list rides on the cursor and goes into each
+  team's slot, or Building weapons row, clicked, until a right-click lets it go, as do another tab, body or design,
+  Save, Load, Refit and picking up a color. Dragging an item onto a slot, which leaves nothing on the cursor, and
+  double-clicking it to give it to every team work too (3148, 3149).
 
 ### Ground weapons
 
@@ -131,8 +138,9 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `GroundEffectiveRange` | Full hit chance out to this distance, in field units (3101). |
 | `GroundMaxRange` | The weapon's reach. The hit chance falls evenly from full at the effective range to half at the max range. Left out, it equals the effective range and the weapon loses nothing over distance, as guided rockets do. |
 | `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). |
-| `GroundMount` | `Infantry`, `Vehicle` or `Both` (left out: `Both`); `Creature` for natural weapons, never offered in the Armory (3061, 3062 A). |
+| `GroundMount` | Required: `Infantry`, `Vehicle`, or `Creature` for natural weapons, never offered in the Armory (3062 A). A file that names none is left out with a warning, and so is every design carrying it (3150). `Both` is gone: a file naming it fails to load. |
 | `GroundCost` | Production cost per soldier carrying it, at his share (3059 A). |
+| `GroundPicture` | Its picture in the Armory, a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces will be 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty (3148, 3151). |
 | `ProjectileSpeed` | Field units per second; left out, the shot lands at once (2957 A). |
 | Art and sound | `ProjectileTexturePath`, `ModelPath`, `Scale`, `FireCueName`, `DieCue` (impact), `InFlightCue`, `WeaponType`, `WeaponTrailEffect`, as for ship weapons. |
 
@@ -155,8 +163,8 @@ needs `GroundEffectiveRange`.
 - `GroundWeaponSlots`: how many ground weapons it fires, each on its own cooldown and target (2903 B); 1 when left out
   for a building that attacks.
 - `DefaultGroundWeapon`: what its slots fire while the owner has no ground weapon that fits a building (2918 A).
-- Only vehicle weapons, and weapons with no `GroundMount`, fit a building slot (3113). Each empire picks a weapon per
-  slot number for all its combat buildings; a building with two slots fires slots 1 and 2 (2904). The player drags
+- Only vehicle weapons fit a building slot (3113, 3150). Each empire picks a weapon per
+  slot number for all its combat buildings; a building with two slots fires slots 1 and 2 (2904). The player puts
   them from the Armory's Buildings tab onto the slot list of its Building weapons panel, one row per slot up to the
   most slots any building has, and presses Execute, which arms every combat building of theirs at no cost (3116,
   3117). A slot left on Automatic fires what the AI would pick for it (3115). The picks are saved with the empire.
@@ -462,7 +470,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3058 | The colony screen's build list lists the troop designs the empire can build, as it lists ship designs, in place of today's troop types (Gilad, 2026-12-14). |
 | 3059 A | Gear costs, per unit carrying the piece, from the price a squad's strength is worth next to ten Terran-rifle Marines at 90: a weapon costs 9 x (the square root of its damage per second over the Terran Rifle's 0.8, less 0.5), rounded to 0.5. Race rifles 4.5, Rail Rifle 5, Autocannon and Heavy Laser 5.5, Laser Rifle, Kulrathi Grenade Launcher, Magrail Rifle and Plasma Thrower 6, Photon Rifle 6.5, Hypervelocity Rifle, Spider Tank Cannon, Mass Driver and Polaron Rifle 7, Plasma Cannon 7.5, Vulfar Alpha Rifle, Rocket Launcher and Remnant Pulse Cannon 8, Photon Cannon 8.5, Hypervelocity Cannon 9.5, Polaron Cannon 11; the creatures' natural weapons 0. A vehicle's gear is only about a fifth of its price, so its upgrades are cheap; to be revisited in the balance pass (Gilad, 2026-12-14). [The Kulrathi Grenade Launcher and the Vulfar Alpha Rifle were deleted by 3104.] |
 | 3060 A | The Ground Forces button always sits beside Shipyard on the top bar, and the gaps between the bar's button groups shrink from 40 to 20 px; at 1680 wide the Fleets button no longer fits and is left off the bar (its J key still works), at 1920 and wider every button fits. The button has no key of its own: every letter is taken. Chosen from a sheet of four (Gilad, 2026-12-14). |
-| 3061 | Ground weapons come in classes, named by a GroundMount tag in each weapon's XML: Infantry, Vehicle or Both. An infantry body carries Infantry and Both weapons; a vehicle's first mount takes Vehicle and Both, its other mounts any weapon; building slots take any weapon; a weapon with no tag, as in mods, counts as Both. A body is a vehicle when its TargetType is Hard (Gilad, 2026-12-14, settling the weapon size classes 3039 left open). [Per-mount rule revised by 3082.] |
+| 3061 | Ground weapons come in classes, named by a GroundMount tag in each weapon's XML: Infantry, Vehicle or Both. An infantry body carries Infantry and Both weapons; a vehicle's first mount takes Vehicle and Both, its other mounts any weapon; building slots take any weapon; a weapon with no tag, as in mods, counts as Both. A body is a vehicle when its TargetType is Hard (Gilad, 2026-12-14, settling the weapon size classes 3039 left open). [Per-mount rule revised by 3082; Both and weapons with no tag removed by 3150.] |
 | 3062 A | The split: every rifle, the Plasma Thrower, the Kulrathi Grenade Launcher and the Rocket Launcher are Infantry; the Autocannon, Heavy Laser, Mass Driver and every cannon are Vehicle; nothing is Both yet. The creature weapons are never listed in the designer (Gilad, 2026-12-14). [The Kulrathi Grenade Launcher was deleted by 3104.] |
 | 3063 A | An extra weapon mount whose target is beyond its weapon's range picks again among the enemies within that range, by the weapon's aim, and keeps its target when nobody is in range; otherwise it could stay silent all fight while its strength counted in full (Gilad, 2026-12-14, from the review of 1a and 1a2). [Replaced by 3090.] |
 | 3064 | On the research screen a vehicle-class ground weapon shows under the Spider Tank (the cheapest vehicle a tech unlocks), not the race's soldier, since soldiers cannot carry it; the Codex line says so (Gilad, 2026-12-14). |
@@ -514,7 +522,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3110 | Each body's paint, chosen from a sheet: the Space Marine's red armor, the Spider Tank's gray plates, the Kulrathi Swordsbear's gold plates, the Opteris Warrior's red stripes, the Owlwok Infantry's blue armor and gun, the Pollop Skroderiders' blue shell, the Ralyeh Cleric's staff glow, the Draylok Infiltrator's brown armor (its red slash kept), the Vulfar Grunt's blue armor and the Ancient Assault Drone's gold trim (its flash kept). The creatures keep their own colors (Gilad, 2026-12-15). |
 | 3111 | A squad follows its design's color: changing a design's color in the Armory repaints every squad of that design, and a squad whose design was deleted wears its empire's color (Gilad, 2026-12-15). [Since 3112 such a squad keeps the art's own colors.] |
 | 3112 | The Armory's first swatch is Original, an empty square in the panels' brown, and it is the default: a squad of a design left on it keeps the art's own colors. Only a squad of one of the player's designs with a picked color is painted; AI squads and the player's automatic and premade squads keep the art's colors. The swatches sit 23 px apart so all 13 fit (Gilad, 2026-12-15). |
-| 3113 | The player picks building weapons in a Building weapons panel in the Armory's right column, under Squad color: its slots are a scroll list, since buildings in mods may have more than 3 slots, and weapons are dragged onto them. Only vehicle weapons fit a building slot (and mods' weapons without a class). Replaces 2905 A's any unlocked weapon (Gilad, 2026-12-15). |
+| 3113 | The player picks building weapons in a Building weapons panel in the Armory's right column, under Squad color: its slots are a scroll list, since buildings in mods may have more than 3 slots, and weapons are dragged onto them. Only vehicle weapons fit a building slot (and mods' weapons without a class). Replaces 2905 A's any unlocked weapon (Gilad, 2026-12-15). [Weapons without a class removed by 3150.] |
 | 3114 | The AI fills its building slots by the squads of the empires it is at war with: slot 1 the strongest against their share of vehicles (damage per second at 30 units against infantry times 1 - v, plus against their vehicles' armor times v), slot 2 the best against infantry, slot 3 the best against vehicles; at peace every slot keeps the strongest; picked again when its research or its enemies' squads change. Settles 3051 C (Gilad, 2026-12-15). |
 | 3115 | A player's slot left on Automatic fires the AI's pick for that slot, shown as Automatic (weapon) (Gilad, 2026-12-15). |
 | 3116 | The weapons for building slots are listed in a fourth gear tab of the Armory, Buildings, which lists the unlocked vehicle weapons (Gilad, 2026-12-15). |
@@ -1126,8 +1134,8 @@ folded in below.
   - [x] 4a. Squads on colonies: the Armory's Refit button and popup, the mark, the refit in the colony's queue
     (3126-3128, 3131, 3134, 3136-3142, 3144) (9ec8a017b).
   - [x] 4b. Ships taking their marked squads to a colony that trains squads and waiting for them, stations refitting
-    them at their colony or sending them in shuttles (3130, 3132 A, 3133 C, 3145 A-3147 A, 3153-3156).
-  - [ ] 4p. Gear pictures at ship module scale on the team cards and shrunk in the gear list, picked as the
+    them at their colony or sending them in shuttles (3130, 3132 A, 3133 C, 3145 A-3147 A, 3153-3156) (3be59fa35).
+  - [x] 4p. Gear pictures at ship module scale on the team cards and shrunk in the gear list, picked as the
     shipyard picks modules, each named by an XML field; every ground weapon with a class (3148-3152).
   - [ ] 4c. The AI refitting its squads on colonies and aboard idle ships (3129 A, 3135 B).
 - [ ] **5. Armor and equipment.** The armor and equipment lists, personal shields included, each piece its own XML file

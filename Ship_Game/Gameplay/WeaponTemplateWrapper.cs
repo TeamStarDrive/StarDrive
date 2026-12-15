@@ -60,6 +60,7 @@ namespace Ship_Game.Gameplay
         public float GroundEffectiveRange => T.GroundEffectiveRange;
         public float GroundMaxRange => T.GroundMaxRange;
         public float GroundCost => T.GroundCost;
+        public string GroundPicture => T.GroundPicture;
         public float PowerDamage => T.PowerDamage;
         public float SiphonDamage => T.SiphonDamage;
         public int BeamThickness => T.BeamThickness;

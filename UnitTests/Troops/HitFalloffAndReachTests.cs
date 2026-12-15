@@ -39,6 +39,7 @@ public class HitFalloffAndReachTests : StarDriveTest
         {
             UID = Gun, Name = Gun, DamageAmount = damage, HitChance = hit, FireDelay = delay,
             GroundEffectiveRange = effective < 0f ? range / 2f : effective, GroundMaxRange = range, GroundTarget = GroundTarget.Buildings,
+            GroundMount = GroundMount.Vehicle,
         };
     }
 

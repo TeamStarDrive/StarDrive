@@ -58,7 +58,7 @@ namespace Ship_Game
 
     public enum GroundMount
     {
-        Both,
+        None,
         Infantry,
         Vehicle,
         Creature,
