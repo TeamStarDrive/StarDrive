@@ -28,6 +28,7 @@ namespace Ship_Game
         [StarData] public Building Building;
         [StarData] public string TroopType;
         [StarData] public string TroopDesignName;
+        [StarData] public Troop RefitTroop;
         [StarData] public Array<int> TradeRoutes = new();
         [StarData] public Array<Rectangle> AreaOfOperation = new();
         [StarData] public PlanetGridSquare pgs;
@@ -49,8 +50,9 @@ namespace Ship_Game
         [StarData] public bool LaunchFromPlanet;
 
         public bool IsCivilianBuilding => isBuilding && !IsMilitary;
-        public bool IsRefit => Goal is RefitShip or RefitOrbital;
-        string TroopLabel => TroopDesignName ?? string.Format(Localizer.Token(GameText.TroopBestLoadout), TroopType);
+        public bool IsRefit => Goal is RefitShip or RefitOrbital || RefitTroop != null;
+        string TroopLabel => RefitTroop != null ? string.Format(Localizer.Token(GameText.TroopRefitQueued), DesignLabel) : DesignLabel;
+        string DesignLabel => TroopDesignName ?? string.Format(Localizer.Token(GameText.TroopBestLoadout), TroopType);
         public Rectangle rect;
         public Rectangle removeRect;
 

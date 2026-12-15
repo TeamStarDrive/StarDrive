@@ -100,6 +100,7 @@ namespace Ship_Game.AI
                                 troopShips.Add(troopShip);
                         }
                     }
+                    p.Construction.LaunchRefittingSquads(troopShips);
 
                     foreach (Ship orbital in p.OrbitalStations)
                         orbital.LoyaltyChangeByGift(them);

@@ -33,6 +33,7 @@ namespace Ship_Game.GameScreens.Armory
         ScrollList<ArmoryBodyItem> BodyList;
         SubmenuScrollList<ArmoryItem> GearPanel;
         UITextEntry NameEntry;
+        UIButton RefitButton;
         RectF NameBox;
         static readonly Color NameBoxFill = new(54, 54, 54);
         RectF CardsArea;
@@ -148,6 +149,8 @@ namespace Ship_Game.GameScreens.Armory
             save.Hotkey = InputBindings.FromString("Ctrl+S");
             bottomRight.Add(ButtonStyle.Medium, GameText.Load, click: b => OpenLoad());
             bottomRight.Add(ButtonStyle.Medium, GameText.NewTroopDesign, click: b => Replace(Editor.Body, null)).Tooltip = GameText.NewTroopDesignTip;
+            RefitButton = bottomRight.Add(ButtonStyle.Medium, GameText.RefitSquads, click: b => OpenRefit());
+            RefitButton.Tooltip = GameText.RefitSquadsTip;
 
             CloseButton(ScreenWidth - 27, 75);
         }
@@ -453,6 +456,31 @@ namespace Ship_Game.GameScreens.Armory
             ScreenManager.AddScreen(new ArmoryLoadScreen(this));
         }
 
+        TroopDesign RefitTarget
+        {
+            get
+            {
+                if (Editor.Design == null || Editor.Changed || !Editor.CanBuild
+                    || !ResourceManager.GetTroopDesign(Editor.Design.Name, out TroopDesign saved) || saved.IsCreature)
+                    return null;
+                return saved;
+            }
+        }
+
+        void OpenRefit()
+        {
+            DraggedSwatch = -1;
+            TroopDesign target = RefitTarget;
+            if (target == null)
+            {
+                GameAudio.NegativeClick();
+                return;
+            }
+            ScreenManager.AddScreen(new ArmoryRefitScreen(this, target));
+        }
+
+        internal UIButton RefitButtonForTesting => RefitButton;
+
         internal bool DraggingSwatchForTesting => DraggedSwatch >= 0;
 
         public override bool HandleInput(InputState input)
@@ -711,6 +739,8 @@ namespace Ship_Game.GameScreens.Armory
         {
             if (NameEntry != null)
                 UpdateNameLook();
+            if (RefitButton != null)
+                RefitButton.Enabled = RefitTarget != null;
             base.Update(fixedDeltaTime);
         }
 

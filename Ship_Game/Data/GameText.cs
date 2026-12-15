@@ -6682,6 +6682,32 @@ namespace Ship_Game
         ArmoryTabGear = 7444,
         /// <summary>BLD</summary>
         ArmoryTabBuildings = 7445,
+        /// <summary>Refit to {0}</summary>
+        TroopRefitQueued = 7446,
+        /// <summary>Refit</summary>
+        RefitSquads = 7447,
+        /// <summary>Refit your squads to this design: lists your squads that can</summary>
+        RefitSquadsTip = 7448,
+        /// <summary>Refit infantry squads to {0}</summary>
+        RefitInfantryTitle = 7449,
+        /// <summary>Refit vehicle squads to {0}</summary>
+        RefitVehiclesTitle = 7450,
+        /// <summary>A ticked squad leaves its tile for the queue of its colony</summary>
+        RefitSquadsNote = 7451,
+        /// <summary>Troop type and design</summary>
+        RefitColumnType = 7452,
+        /// <summary>Squads</summary>
+        RefitColumnSquads = 7453,
+        /// <summary>Now</summary>
+        RefitColumnNow = 7454,
+        /// <summary>Later</summary>
+        RefitColumnLater = 7455,
+        /// <summary>Ticked: {0} refit now, {1} later. Refitting now costs {2}</summary>
+        RefitTotals = 7456,
+        /// <summary>{0}, earlier gear</summary>
+        RefitEarlierGear = 7457,
+        /// <summary>None of your squads can refit to this design.</summary>
+        RefitNoSquads = 7458,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

@@ -260,6 +260,7 @@
     <Compile Include="Troops\TileHoldingTests.cs" />
     <Compile Include="Troops\AutomaticTroopDesignTests.cs" />
     <Compile Include="Troops\TroopPaintTests.cs" />
+    <Compile Include="Troops\TroopRefitTests.cs" />
     <Compile Include="Troops\BuildingWeaponPickTests.cs" />
     <Compile Include="Troops\TroopBuildListTests.cs" />
     <Compile Include="Troops\TroopStrengthRatingTests.cs" />

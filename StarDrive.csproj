@@ -219,6 +219,7 @@
     <Compile Include="Ship_Game\Empire_ShipsWeCanBuild.cs" />
     <Compile Include="Ship_Game\Empire_TroopDesigns.cs" />
     <Compile Include="Ship_Game\Empire_BuildingWeapons.cs" />
+    <Compile Include="Ship_Game\Empire_TroopRefits.cs" />
     <Compile Include="Ship_Game\ExtensionMethods\CollectionExclude.cs" />
     <Compile Include="Ship_Game\ExtensionMethods\CollectionSelect.cs" />
     <Compile Include="Ship_Game\ExtensionMethods\CollectionExtGameObj.cs" />
@@ -600,6 +601,7 @@
     <Compile Include="Ship_Game\GameScreens\ShipDesign\TroopChoiceScrollList.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryListItems.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryLoadScreen.cs" />
+    <Compile Include="Ship_Game\GameScreens\Armory\ArmoryRefitScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmorySaveScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ShipDesignLoadScreen.cs" />

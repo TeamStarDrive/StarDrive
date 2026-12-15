@@ -231,10 +231,24 @@ needs `GroundEffectiveRange`.
 - A refitted ship comes with new squads, at full strength, and they take over the levels of as many old squads, the
   most experienced, each to a squad of its own body while one is left; old squads left over take any free room, and
   the rest leave to rebase (3107). A station refitted in place does the same.
+- A squad refits to another design from the Armory's Refit button, which works on a saved design the player can
+  build (3126, 3142). Its popup lists the player's squads that can take the design, infantry for an infantry design
+  and vehicles for a vehicle one, any body of the class, by troop type with a row per design under it, the squads
+  already on the design with its gear left out, each with how many refit now and later and the cost (3136 B).
+  Ticking marks the squads, and the mark is the squad's `RefitTo` in the save; unticking a marked row clears it, and
+  a squad that changes sides loses it (3137).
+- A marked squad on a colony of its empire that trains squads (a building with `AllowInfantry`) with no enemy troops
+  on it leaves its tile for that colony's queue, where its refit goes ahead of the other items as a ship refit does;
+  others keep the mark until they stand on such a colony (3131 A, 3134 B). The refit costs the price difference,
+  never below 0, the old price counting half when the body changes, plus a tenth of the new price (3127 A, 3141).
+  Done, the squad comes back on a free tile in the new design with its level, at full strength, or launches to
+  rebase with no free tile; cancelled, it comes back as it was, unmarked; a colony lost with it in the queue loses it,
+  and a colony given away launches it as it was, unmarked, with the colony's other squads (3128 B, 3138-3140, 3144). The queue item holds the squad (`RefitTroop`) in the save.
 
 ### Coming in phase 4
 
-- Refit of a squad to another design of its body at a colony (step 4; 3050 B).
+- Ships taking their marked squads to a colony for refit, and the AI refitting its squads (step 4b and 4c; 3130,
+  3132-3135).
 - Armor and gear items, each its own XML file unlocked by techs, with vehicle-only pieces (step 5; 2919 A, 3039).
 - Aimed weapons: a troop type's XML will name body frames without the weapon and the point of the hand, and the
   weapon is drawn there, aimed (step 6; 2887 A).
@@ -496,6 +510,25 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3123 | The Armory's gear tabs read WPN, ARM, GR and BLD, so all four fit the 320 px column (Gilad, 2026-12-15). |
 | 3124 | The panel under the gear list is Active Item, as the shipyard's Active Module (was Item Stats, 3068 A) (Gilad, 2026-12-15). |
 | 3125 | The design's name sits at the bottom of the Armory, as in the shipyard: a 210 x 25 box of the shipyard's gray on the bottom button row, the name white while saved and orange-red with changes not saved, still typed in place (Gilad, 2026-12-15). |
+| 3126 | Squads are refit from the Armory: its Refit button opens a list of the empire's squads by troop type, with how many can refit now and how many later (those in a fight), and a box beside each type marks its squads for refit to the shown design. Infantry refits to any infantry design and vehicles to any vehicle design (Gilad, 2026-12-15; revises 3050 B, which kept the body). |
+| 3127 A | A squad's refit is paid as a ship's: a queue item at its colony costing the price difference, never below 0, plus 10% of the new design's price (Gilad, 2026-12-15). |
+| 3128 B | A refitting squad leaves its tile for the colony's queue, as a refitting ship leaves the map, and cannot fight meanwhile; it comes back on a free tile with its level, at full strength (Gilad, 2026-12-15). |
+| 3129 A | AI empires refit their squads on colonies out of a fight when their automatic design has become clearly stronger, about 25% or more, a few at a time (Gilad, 2026-12-15). |
+| 3130 | Squads aboard ships refit too: a new empire goal takes each ship carrying squads marked for refit to one of its empire's colonies, where it lands them for their refit (Gilad, 2026-12-15). |
+| 3131 A | The squads that refit later are those on a colony with enemy troops on it: none of its squads leaves its tile for a refit until they are gone, since a refitting squad's tile would be left to the enemy (Gilad, 2026-12-15). |
+| 3132 A | A ship landing its squads for refit waits in orbit, holding its room for them, and loads no other squads meanwhile; refit, they board it again, and it goes back to its fleet position, or else to where it left from (Gilad, 2026-12-15). |
+| 3133 C | The ships that take their squads for refit are those outside fleets and those of fleets with no task; a fleet with a task keeps its ships until the task ends, and the popup counts their squads as later (Gilad, 2026-12-15). |
+| 3134 B | Squads refit only at colonies that can train squads (a building with `AllowInfantry`, as barracks and capitals have); squads on other colonies count as later and keep their mark until moved to one, and ships take their squads only to such colonies (Gilad, 2026-12-15). |
+| 3135 B | AI empires also send idle ships, those outside fleets with tasks, to refit their squads at colonies when their automatic design has become clearly stronger (Gilad, 2026-12-15). |
+| 3136 B | The Refit popup groups the squads by troop type, with a row under each type for every design its squads carry, the best loadout included, each with the troop's picture in that design's color; the box on a type ticks all its designs. Its columns are squads, now, later and cost, with the totals and the Refit button at the bottom, and the Armory's Refit button sits left of New. Chosen from a sheet of three (Gilad, 2026-12-15). |
+| 3137 | Ticking marks the squads, and the mark is saved with each squad; a marked squad refits as soon as it can, on a colony that trains squads with no enemy troops on it, or when its ship is free to take it to one (Gilad, 2026-12-15). |
+| 3138 | Cancelling a squad's refit in the queue puts the squad back as it was, on a free tile or aboard its ship, and clears its mark (Gilad, 2026-12-15). |
+| 3139 | A colony lost while squads refit in its queue loses those squads, as it loses a ship being built there (Gilad, 2026-12-15). |
+| 3140 | A refit squad with no free tile to come back to launches to rebase, as the old squads left over from a ship refit do (Gilad, 2026-12-15). |
+| 3141 | A refit to another body counts the old squad's price at half, as a ship refit to another hull does (Gilad, 2026-12-15). |
+| 3142 | The Armory's Refit button is off while the shown design has changes not saved or cannot be built yet, and squads already on the shown design, with its gear, are not listed (Gilad, 2026-12-15). |
+| 3143 | Step 4 is built in three parts, each shown before its commit: 4a squads on colonies, the popup and the queue; 4b the ships' goal; 4c the AI (Gilad, 2026-12-15). |
+| 3144 | A colony given away in diplomacy launches the squads refitting in its queue as they were, unrefitted, with its other squads, which launch before it changes hands (Gilad, 2026-12-15; 3139 still holds for colonies taken or lost). |
 
 ## How ground combat worked before Saturn
 
@@ -1053,14 +1086,18 @@ folded in below.
   screen's grid and in the troop panels (3046); each body's paint (3110), squads following their design's color
   (3111), Original as the first swatch and the default (3112) (69e79c08b).
   - [x] 2b. Colors per fireteam, a swatch dragged onto a team's card, team 1's color for squad pictures, Copy to all
-    and Clear carrying the color (3119-3122).
+    and Clear carrying the color (3119-3122) (037cf187e).
 - [x] **3. Building weapons.** The panel on the design screen where the player picks a ground weapon for each slot
   number (2904), vehicle weapons only, dragged from a Buildings tab onto a slot list and applied by Execute (3113,
   3116, 3117); Automatic takes the AI's pick (3115). The picks are an array saved per empire, and the AI fills its own
   with a mix weighted by its enemies (3051 C, 3114). A fighting building keeps its weapons until its fight is over
   (3118) (02f4978a2).
 - [ ] **4. Refit.** A squad on its empire's colony refits to another design of its body for the cost difference
-  (3050 B).
+  (3050 B), in three parts (3143):
+  - [x] 4a. Squads on colonies: the Armory's Refit button and popup, the mark, the refit in the colony's queue
+    (3126-3128, 3131, 3134, 3136-3142, 3144).
+  - [ ] 4b. Ships taking their marked squads to a colony that trains squads and waiting for them (3130, 3132, 3133).
+  - [ ] 4c. The AI refitting its squads on colonies and aboard idle ships (3129 A, 3135 B).
 - [ ] **5. Armor and equipment.** The armor and equipment lists, personal shields included, each piece its own XML file
   unlocked by techs as the ground weapons are, with vehicle-only pieces (2919 A, 3039); the rest of the troop gear in
   the current tech tree (2902); no squad-size techs (3028).

@@ -61,6 +61,7 @@ namespace Ship_Game
         [StarData] public int Soldiers;
         [StarData] public int WeaponMounts;
         [StarData] public string Design;
+        [StarData] [XmlIgnore] public string RefitTo;
         [StarData] public float UnitHP;
         [StarData] public float UnitArmor;
         [StarData(DefaultValue = 5f)] public float UnitSpeed = 5f;
@@ -97,6 +98,7 @@ namespace Ship_Game
         /// </summary>
         [XmlIgnore] public bool CanLaunch => CanLaunchOutsideFight && !InGroundFight;
         [XmlIgnore] public bool IsVehicle => TargetType == TargetType.Hard;
+        [XmlIgnore] public bool IsCreature => ResourceManager.PremadeTroopDesign(Name)?.IsCreature == true;
 
         [XmlIgnore] bool CanLaunchOutsideFight => HostPlanet?.Owner == null || Loyalty.isPlayer ? !LandedThisTurn : !LandedThisTurn && IsHealthFull;
 
@@ -222,6 +224,7 @@ namespace Ship_Game
         {
             Empire oldLoyalty = Loyalty;
             Loyalty = newOwner;
+            RefitTo = null;
             HostShip?.TroopsChanged();
             if (HostPlanet != null)
             {
@@ -559,6 +562,22 @@ namespace Ship_Game
                                           Figure = figure });
             }
         }
+
+        public bool Wears(TroopDesign design)
+        {
+            if (design == null || Units == null || design.Troop != Name || design.Name != Design)
+                return false;
+            for (int i = 0; i < Units.Count; ++i)
+            {
+                TroopUnit unit = Units[i];
+                if (!SameItem(unit.Weapon, design.WeaponOf(unit.Figure)) || !SameItem(unit.Armor, design.ArmorOf(unit.Figure))
+                    || !SameItem(unit.Equipment, design.GearOf(unit.Figure)) || unit.KeepsRange == design.ClosesIn(unit.Figure))
+                    return false;
+            }
+            return true;
+        }
+
+        static bool SameItem(string a, string b) => a.IsEmpty() ? b.IsEmpty() : a == b;
 
         public IWeaponTemplate UnitWeapon(TroopUnit unit)
         {

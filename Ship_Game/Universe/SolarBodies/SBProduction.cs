@@ -150,7 +150,7 @@ namespace Ship_Game.Universe.SolarBodies
             for (int i = 0; i < ConstructionQueue.Count;)
             {
                 QueueItem q = ConstructionQueue[i];
-                if (q.isTroop && !HasRoomForTroops()) // remove excess troops from queue
+                if (q.isTroop && q.RefitTroop == null && !HasRoomForTroops()) // remove excess troops from queue
                 {
                     Cancel(q);
                     continue; // this item was removed, so skip ++i
@@ -291,12 +291,54 @@ namespace Ship_Game.Universe.SolarBodies
 
         bool TrySpawnTroop(QueueItem q)
         {
+            if (q.RefitTroop != null)
+                return FinishTroopRefit(q);
             if (!ResourceManager.TryCreateTroop(Owner.QueuedTroopDesign(q.TroopType, q.TroopDesignName), Owner, out Troop troop))
                 return false;
             if (!troop.PlaceNewTroop(P) && troop.Launch(P) == null)
                 return false; // Could not find a place to the troop or launch it to space
             q.Goal?.NotifyMainGoalCompleted();
             return true;
+        }
+
+        bool FinishTroopRefit(QueueItem q)
+        {
+            if (!ResourceManager.TryCreateTroop(Owner.QueuedTroopDesign(q.TroopType, q.TroopDesignName), Owner, out Troop troop))
+                return false;
+            troop.Level = Math.Max(troop.Level, q.RefitTroop.Level);
+            troop.HealTroop(troop.MaxHP);
+            if (!troop.PlaceNewTroop(P) && troop.Launch(P) == null)
+                return false;
+            q.RefitTroop = null;
+            return true;
+        }
+
+        public void LaunchRefittingSquads(Array<Ship> launched)
+        {
+            QueueItem[] items;
+            lock (ConstructionQueue)
+                items = ConstructionQueue.ToArray();
+            for (int i = 0; i < items.Length; ++i)
+            {
+                Troop squad = items[i].RefitTroop;
+                if (squad == null)
+                    continue;
+                items[i].RefitTroop = null;
+                squad.RefitTo = null;
+                if (squad.Launch(P) is Ship ship)
+                    launched.Add(ship);
+            }
+        }
+
+        void ReturnRefitSquad(Troop squad)
+        {
+            squad.RefitTo = null;
+            if (Owner == null)
+                return;
+            if (squad.Loyalty != Owner)
+                squad.ChangeLoyalty(Owner);
+            if (!squad.PlaceNewTroop(P))
+                squad.Launch(P);
         }
 
         bool OnShipComplete(QueueItem q)
@@ -554,6 +596,20 @@ namespace Ship_Game.Universe.SolarBodies
             AddToQueueAndPrioritize(item);
         }
 
+        public void EnqueueTroopRefit(Troop squad, TroopDesign design, float cost)
+        {
+            AddToQueueAndPrioritize(new QueueItem(P)
+            {
+                isTroop         = true,
+                TroopType       = design.Troop,
+                TroopDesignName = design.Name,
+                RefitTroop      = squad,
+                Cost            = cost,
+                Rush            = P.Owner.RushAllConstruction,
+                QType           = QueueItemType.Troop,
+            });
+        }
+
         // Bumps a refit job to the front of the queue (for both player and AI) so the ship
         // gets back into service fast - behind the items kept first, and behind the item it
         // would go ahead of if that one is about to finish, so a nearly-complete build isn't bumped.
@@ -739,6 +795,11 @@ namespace Ship_Game.Universe.SolarBodies
                 P.ProdHere += q.ProductionSpent / 2;
 
             q.pgs?.RemoveQueueItem();
+            if (q.RefitTroop != null)
+            {
+                ReturnRefitSquad(q.RefitTroop);
+                q.RefitTroop = null;
+            }
             if (q.Goal != null)
             {
                 if (q.Goal is BuildConstructionShip || q.Goal is BuildOrbital)
