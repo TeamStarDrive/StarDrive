@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-15,
-decisions up to 3156). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3162). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -270,10 +270,25 @@ needs `GroundEffectiveRange`.
 - From the start of its trip until its squads are back, a ship or station holds their room (`OnSquadRefitTrip`,
   saved, worked out again each turn): the colony loads no other squads aboard, and it asks for no troops to
   resupply (3132 A).
+- AI empires refit their squads to their automatic design for the squad's body. A squad qualifies when a fresh squad
+  of that design, at the squad's level, has at least a quarter more squad strength than it; with vanilla weapons that
+  takes a big weapon jump, such as a starting rifle to a Hypervelocity or Polaron rifle (3129 A, 3157). The AI checks
+  its squads when its automatic design changes (a new ground weapon or weapon tech, a new body, or another number of
+  heavy teams against its enemies), as it checks its ships for refits when a tech arrives, and then each turn until
+  no squad that could go qualifies: squads on colonies that do not train squads never count (3162).
+  Qualifying squads on its safe colonies (not quarantined and not in a likely war zone) that train squads with no
+  enemy troops leave for the queue, which places them with the ship refits; idle ships, as above, take theirs to such
+  a colony and hand them over only while it is safe, and a station refits at its colony only while that is safe
+  (3135 B, 3159, 3160). At most a tenth of an empire's squads, at least one, are refitting at once, counting those in
+  the queues and those on their way (3158). Ships get that room first: a ship goes with all its qualifying squads, or
+  with as many as the room holds when nothing else is refitting. The AI marks a squad only while it is on its way; a
+  refit is priced by the automatic design when it is queued and comes back in the automatic design as it is when the
+  refit is done. A squad refitting to come back to its colony still counts in its system's garrison, one from a ship
+  or station does not, and refit items never fill a colony's room for two new troops in its queue (3161). Factions
+  do not refit.
 
 ### Coming in phase 4
 
-- The AI refitting its squads (step 4c; 3129 A, 3135 B).
 - Armor and gear items, each its own XML file unlocked by techs, with vehicle-only pieces (step 5; 2919 A, 3039).
 - Aimed weapons: a troop type's XML will name body frames without the weapon and the point of the hand, and the
   weapon is drawn there, aimed (step 6; 2887 A).
@@ -566,6 +581,12 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3154 | A station or platform elsewhere, in deep space or tethered to a planet or colony that does not train squads, sends its marked squads in shuttles to rebase to a colony that does; refit, they fly back to it, and it holds their room meanwhile (Gilad, 2026-12-15). |
 | 3155 | A squad unticked while it flies out to a colony for refit lands there and flies back to its ship or station unrefitted, as a cancelled refit comes back as it was (Gilad, 2026-12-15). |
 | 3156 | A station tethered to a colony that trains squads waits while that colony has enemy troops on it, its squads counted as later, rather than sending them to another colony (Gilad, 2026-12-15). |
+| 3157 | An AI squad qualifies for a refit when a fresh squad of its empire's automatic design for its body, at the squad's level, has at least 25% more squad strength than it (the game's strength: the square root of toughness through armor times damage per second), checked as 3162 says. With vanilla weapons that takes a big weapon jump, such as a starting rifle to a Hypervelocity or Polaron rifle; the Laser Rifle's 15% does not (Gilad, 2026-12-15; settles 3129 A's "about 25%"). |
+| 3158 | At most a tenth of an AI empire's squads, at least one, are refitting at once, counting those in refit queue items and those marked on their way to a colony (Gilad, 2026-12-15; settles 3129 A's "a few at a time"). |
+| 3159 | The AI refits squads only on its safe colonies, not quarantined and not in a likely war zone, that train squads with no enemy troops on them; its ships and stations hand squads over only while their colony is safe (Gilad, 2026-12-15). |
+| 3160 | An AI's squad refit goes in its colony's queue as a ship refit does: with the ship refits, behind the items kept first and the shipyards, and ahead of new buildings and ships (Gilad, 2026-12-15). |
+| 3161 | A squad refitting in its colony's queue to come back to that colony still counts in its system's garrison for the AI's troop planning, while one from a ship or station does not, and refit items never count toward the two new troops a colony's queue takes at once, so the AI neither builds nor sends troops to cover a refit (Claude, 2026-12-15, following from 3129 A). |
+| 3162 | The AI checks its squads for refits when its automatic design changes (a new ground weapon or weapon tech, a new body, or another number of heavy teams), as AI ships are checked when a tech arrives, and then each turn until a check finds no squad left that qualifies and could go: those on colonies that do not train squads are not counted. The cap of 3158 lets only some go at once, and others wait for a safe colony or an idle ship, so one check at the change would miss them (Gilad, 2026-12-15; revises 3157's every turn). |
 
 ## How ground combat worked before Saturn
 
@@ -1129,15 +1150,15 @@ folded in below.
   3116, 3117); Automatic takes the AI's pick (3115). The picks are an array saved per empire, and the AI fills its own
   with a mix weighted by its enemies (3051 C, 3114). A fighting building keeps its weapons until its fight is over
   (3118) (02f4978a2).
-- [ ] **4. Refit.** A squad on its empire's colony refits to another design of its body for the cost difference
+- [x] **4. Refit.** A squad on its empire's colony refits to another design of its body for the cost difference
   (3050 B), in three parts (3143):
   - [x] 4a. Squads on colonies: the Armory's Refit button and popup, the mark, the refit in the colony's queue
     (3126-3128, 3131, 3134, 3136-3142, 3144) (9ec8a017b).
   - [x] 4b. Ships taking their marked squads to a colony that trains squads and waiting for them, stations refitting
     them at their colony or sending them in shuttles (3130, 3132 A, 3133 C, 3145 A-3147 A, 3153-3156) (3be59fa35).
   - [x] 4p. Gear pictures at ship module scale on the team cards and shrunk in the gear list, picked as the
-    shipyard picks modules, each named by an XML field; every ground weapon with a class (3148-3152).
-  - [ ] 4c. The AI refitting its squads on colonies and aboard idle ships (3129 A, 3135 B).
+    shipyard picks modules, each named by an XML field; every ground weapon with a class (3148-3152) (6bf5c12c2).
+  - [x] 4c. The AI refitting its squads on colonies and aboard idle ships (3129 A, 3135 B, 3157-3162).
 - [ ] **5. Armor and equipment.** The armor and equipment lists, personal shields included, each piece its own XML file
   unlocked by techs as the ground weapons are, with vehicle-only pieces (2919 A, 3039); the rest of the troop gear in
   the current tech tree (2902); no squad-size techs (3028).

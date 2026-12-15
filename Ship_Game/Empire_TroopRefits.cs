@@ -22,6 +22,13 @@ namespace Ship_Game
     public partial class Empire
     {
         public const float TroopRefitOverhead = 0.1f;
+        public const float AutomaticRefitGain = 1.25f;
+        public const float AutomaticRefitShare = 0.1f;
+
+        AutomaticTroopDesigns CheckedAutomaticDesigns;
+        bool SquadRefitCheckDue;
+
+        internal bool SquadRefitCheckDueForTesting => SquadRefitCheckDue;
 
         public float TroopRefitCost(Troop squad, TroopDesign design)
         {
@@ -43,6 +50,8 @@ namespace Ship_Game
 
         public bool CanRefitSquadsAt(Planet planet)
             => planet != null && planet.Owner == this && planet.CanBuildInfantry && !planet.Troops.TroopsHereAreEnemies(this);
+
+        public bool TakesSquadRefitsAt(Planet planet) => CanRefitSquadsAt(planet) && (isPlayer || planet.Safe);
 
         public Array<SquadForRefit> SquadsForRefit(TroopDesign design)
         {
@@ -97,7 +106,7 @@ namespace Ship_Game
             if (ship.IsPlatformOrStation)
             {
                 if (ship.GetTether() is { } tether && TrainsSquads(tether, this))
-                    return CanRefitSquadsAt(tether) ? tether : null;
+                    return TakesSquadRefitsAt(tether) ? tether : null;
                 return SquadRefitColonyFor(ship, travelBack: true, needsTile: true);
             }
             return SquadRefitColonyFor(ship, travelBack: true);
@@ -117,7 +126,7 @@ namespace Ship_Game
             float cost = 0f;
             IReadOnlyList<Troop> aboard = ship.GetOurTroops();
             for (int i = 0; i < aboard.Count; ++i)
-                if (aboard[i].RefitTo != null && ResourceManager.GetTroopDesign(aboard[i].RefitTo, out TroopDesign design))
+                if (aboard[i].RefitTo != null && RefitTargetOf(aboard[i]) is { } design)
                     cost += TroopRefitCost(aboard[i], design);
             return cost;
         }
@@ -261,15 +270,150 @@ namespace Ship_Game
             return handed;
         }
 
+        TroopDesign RefitTargetOf(Troop squad)
+        {
+            if (!isPlayer)
+                return AutomaticTroopDesign(squad.Name);
+            return ResourceManager.GetTroopDesign(squad.RefitTo, out TroopDesign design) ? design : null;
+        }
+
         TroopDesign RefitDesignOf(Troop squad)
         {
-            if (!ResourceManager.GetTroopDesign(squad.RefitTo, out TroopDesign design)
-                || !CanBuildTroopDesign(design) || !CanRefitTo(squad, design))
+            TroopDesign design = RefitTargetOf(squad);
+            if (design == null || !CanBuildTroopDesign(design) || !CanRefitTo(squad, design))
             {
                 squad.RefitTo = null;
                 return null;
             }
             return design;
+        }
+
+        bool GainsFromAutomaticRefit(Troop squad, Map<string, Troop> fresh)
+        {
+            TroopDesign design = AutomaticTroopDesign(squad.Name);
+            if (!CanRefitTo(squad, design) || !CanBuildTroopDesign(design))
+                return false;
+            if (!fresh.TryGetValue(squad.Name, out Troop rated))
+            {
+                if (ResourceManager.GetTroopTemplate(squad.Name, out Troop body))
+                {
+                    rated = body.Clone();
+                    rated.FillUnits(design);
+                }
+                fresh[squad.Name] = rated;
+            }
+            if (rated == null)
+                return false;
+            rated.Level = Math.Max(squad.Level, data.MinimumTroopLevel);
+            return rated.StrengthFor(this) >= squad.StrengthFor(this) * AutomaticRefitGain;
+        }
+
+        bool KeepsAutomaticMark(Troop squad, Ship ship)
+            => squad.RefitHome != null || ship != null && (AI.HasGoal(GoalType.RefitShipSquads, ship)
+                                                             || IsLoneTroopShip(ship) && ship.AI.State == AIState.Rebase);
+
+        void MarkSquadsForAutomaticRefit()
+        {
+            AutomaticTroopDesigns designs = AutomaticDesigns();
+            if (!ReferenceEquals(designs, CheckedAutomaticDesigns))
+            {
+                CheckedAutomaticDesigns = designs;
+                SquadRefitCheckDue = true;
+            }
+            if (!SquadRefitCheckDue)
+                return;
+
+            int squads = 0;
+            int refitting = 0;
+            for (int i = 0; i < OwnedPlanets.Count; ++i)
+            {
+                Planet planet = OwnedPlanets[i];
+                int queued = planet.Construction.SquadsRefitting;
+                squads += queued;
+                refitting += queued;
+                foreach (Troop squad in planet.Troops.GetTroopsOf(this))
+                {
+                    ++squads;
+                    if (squad.RefitTo != null && !KeepsAutomaticMark(squad, null) && !TakesSquadRefitsAt(planet))
+                        squad.RefitTo = null;
+                    if (squad.RefitTo != null)
+                        ++refitting;
+                }
+            }
+            IReadOnlyList<Ship> ships = OwnedShips;
+            for (int i = 0; i < ships.Count; ++i)
+            {
+                IReadOnlyList<Troop> aboard = ships[i].GetOurTroops();
+                for (int j = 0; j < aboard.Count; ++j)
+                {
+                    ++squads;
+                    if (aboard[j].RefitTo != null && !KeepsAutomaticMark(aboard[j], ships[i]))
+                        aboard[j].RefitTo = null;
+                    if (aboard[j].RefitTo != null)
+                        ++refitting;
+                }
+            }
+
+            int cap = Math.Max(1, (int)(squads * AutomaticRefitShare));
+            int room = cap - refitting;
+            if (room <= 0)
+                return;
+            var fresh = new Map<string, Troop>();
+            var gaining = new Array<Troop>();
+            int waiting = 0;
+            for (int i = 0; i < ships.Count; ++i)
+            {
+                Ship ship = ships[i];
+                if (!ship.HasOurTroops)
+                    continue;
+                gaining.Clear();
+                IReadOnlyList<Troop> aboard = ship.GetOurTroops();
+                for (int j = 0; j < aboard.Count; ++j)
+                    if (aboard[j].RefitTo == null && GainsFromAutomaticRefit(aboard[j], fresh))
+                        gaining.Add(aboard[j]);
+                if (gaining.Count == 0)
+                    continue;
+                if (!ShipTakesSquadsNow(ship) || AI.HasGoal(GoalType.RefitShipSquads, ship) || gaining.Count > room && room < cap)
+                {
+                    waiting += gaining.Count;
+                    continue;
+                }
+                int taken = Math.Min(gaining.Count, room);
+                for (int j = 0; j < taken; ++j)
+                    gaining[j].RefitTo = AutomaticTroopDesign(gaining[j].Name).Name;
+                if (RefitColonyForShip(ship) == null)
+                {
+                    for (int j = 0; j < taken; ++j)
+                        gaining[j].RefitTo = null;
+                    waiting += gaining.Count;
+                    continue;
+                }
+                waiting += gaining.Count - taken;
+                room -= taken;
+                if (room <= 0)
+                    return;
+            }
+            for (int i = 0; i < OwnedPlanets.Count; ++i)
+            {
+                Planet planet = OwnedPlanets[i];
+                if (!TrainsSquads(planet, this))
+                    continue;
+                bool takes = TakesSquadRefitsAt(planet);
+                foreach (Troop squad in planet.Troops.GetTroopsOf(this))
+                {
+                    if (squad.RefitTo != null || !GainsFromAutomaticRefit(squad, fresh))
+                        continue;
+                    if (!takes)
+                    {
+                        ++waiting;
+                        continue;
+                    }
+                    squad.RefitTo = AutomaticTroopDesign(squad.Name).Name;
+                    if (--room == 0)
+                        return;
+                }
+            }
+            SquadRefitCheckDue = waiting > 0;
         }
 
         public void SetRefitMarks(IReadOnlyList<Troop> marked, IReadOnlyList<Troop> cleared, string designName)
@@ -284,13 +428,15 @@ namespace Ship_Game
 
         public void StartMarkedRefits()
         {
-            if (!isPlayer)
+            if (IsFaction)
                 return;
             UpdateRefitHolds();
+            if (!isPlayer)
+                MarkSquadsForAutomaticRefit();
             for (int i = 0; i < OwnedPlanets.Count; ++i)
             {
                 Planet planet = OwnedPlanets[i];
-                if (!CanRefitSquadsAt(planet))
+                if (!TakesSquadRefitsAt(planet))
                     continue;
                 foreach (Troop squad in planet.Troops.GetTroopsOf(this))
                     if (squad.RefitTo != null)

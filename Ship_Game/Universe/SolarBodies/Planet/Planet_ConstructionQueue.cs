@@ -167,7 +167,7 @@ public partial class Planet
     {
         bool forTroop = sData == null;
         if (forTroop && !HasSpacePort
-            || forTroop && (!CanBuildInfantry || ConstructionQueue.Count(q => q.isTroop) >= 2))
+            || forTroop && (!CanBuildInfantry || ConstructionQueue.Count(q => q.isTroop && q.RefitTroop == null) >= 2))
         {
             return 9999;
         }

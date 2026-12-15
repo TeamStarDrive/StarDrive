@@ -76,7 +76,7 @@ namespace Ship_Game.Commands.Goals
         {
             if (!ShipOurs || !OnTrip)
                 return GoalStep.GoalFailed;
-            if (!Owner.CanRefitSquadsAt(PlanetBuildingAt))
+            if (!Owner.TakesSquadRefitsAt(PlanetBuildingAt))
             {
                 Planet colony = Tethered ? null : Owner.SquadRefitColonyFor(OldShip, travelBack: true);
                 if (colony == null)

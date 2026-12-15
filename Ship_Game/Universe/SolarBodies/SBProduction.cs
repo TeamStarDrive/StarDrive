@@ -379,6 +379,23 @@ namespace Ship_Game.Universe.SolarBodies
             return count;
         }
 
+        public int SquadsRefitting => CountRefittingSquads(forGarrison: false);
+
+        public int GarrisonSquadsRefitting => CountRefittingSquads(forGarrison: true);
+
+        int CountRefittingSquads(bool forGarrison)
+        {
+            int count = 0;
+            lock (ConstructionQueue)
+                for (int i = 0; i < ConstructionQueue.Count; ++i)
+                {
+                    QueueItem q = ConstructionQueue[i];
+                    if (q.RefitTroop != null && (!forGarrison || q.Goal == null && q.RefitTroop.RefitHome == null))
+                        ++count;
+                }
+            return count;
+        }
+
         public void HoldRefitHomes(HashSet<Ship> holds, Predicate<Ship> live)
         {
             lock (ConstructionQueue)
