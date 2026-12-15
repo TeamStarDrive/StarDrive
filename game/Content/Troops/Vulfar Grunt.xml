@@ -3,6 +3,7 @@
   <Description>These are the perhaps the dumbest and meanest creatures to ever travel in outer space</Description>
   <TexturePath>VulfarBasic/grunt_idle0000</TexturePath>
   <Icon>grunt</Icon>
+  <PaintHue>220</PaintHue>
 
 
   <first_frame>0</first_frame>

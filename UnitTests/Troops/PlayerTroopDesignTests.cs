@@ -93,7 +93,7 @@ public class PlayerTroopDesignTests : StarDriveTest
 
         TroopDesign plain = Marines("TEST_Plain", "Rifle");
         Assert.AreEqual("Rifle", plain.WeaponOf(4), "one weapon arms every figure");
-        Assert.IsNull(plain.Color, "no color: the empire's own");
+        Assert.IsNull(plain.Color, "no color: Original, the art's own colors");
         Assert.IsFalse(plain.Obsolete || plain.IsDefault, "no flags");
         AssertEqual(0, plain.Armor.Length + plain.Gear.Length, "no armor or gear");
     }
@@ -130,6 +130,10 @@ public class PlayerTroopDesignTests : StarDriveTest
 
         TroopDesign plain = TroopDesign.Parse("z", Marines("TEST_Plain", "Rifle").ToText());
         Assert.IsTrue(plain.Color == null && !plain.Obsolete && !plain.IsDefault, "a design without them reads back without them");
+        TroopDesign empire = TroopDesign.Parse("e", "Version=4\nName=TEST_Empire\nTroop=Space Marine\nWeapons=Rifle\nColor=Empire\n");
+        Assert.AreEqual(TroopDesign.OwnersColor, empire.Color, "Color=Empire is the empire's color");
+        Assert.AreEqual(TroopDesign.OwnersColor, TroopDesign.Parse("f", empire.ToText()).Color, "and is written back so");
+        StringAssert.Contains(empire.ToText(), "Color=Empire");
         AssertEqual(0, plain.Armor.Length + plain.Gear.Length, "and without armor or gear lines");
     }
 

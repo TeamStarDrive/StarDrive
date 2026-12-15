@@ -352,6 +352,7 @@ namespace Ship_Game.Data
                 // Texture, Texture2D, Texture3D, VertexBuffer, IndexBuffer, ...
                 case GraphicsResource g: return g.IsDisposed;
                 case TextureAtlas atlas: return atlas.IsDisposed;
+                case TroopPaint paint: return paint.IsDisposed;
                 case StaticMesh mesh: return mesh.IsDisposed;
                 case Model model: return StaticMesh.IsModelDisposed(model);
                 // Skinned meshes share the StaticMesh case above; no separate SkinnedModel arm.
@@ -574,6 +575,21 @@ namespace Ship_Game.Data
             {
                 LoadedAssets.Add(name, obj);
                 if (DebugAssetLoading) LoadStackTraces[name] = Environment.StackTrace;
+            }
+        }
+
+        public T LoadOrCreate<T>(string name, Func<T> create) where T : class, IDisposable
+        {
+            lock (LoadSync)
+            {
+                Dictionary<string, object> assets = LoadedAssets;
+                if (assets == null)
+                    return null;
+                if (assets.TryGetValue(name, out object existing) && existing is T kept && !IsDisposed(kept))
+                    return kept;
+                T created = create();
+                assets[name] = created;
+                return created;
             }
         }
 

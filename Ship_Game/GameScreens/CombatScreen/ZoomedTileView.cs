@@ -431,9 +431,9 @@ namespace Ship_Game
 
             float anchorX = right ? FrameMiddle : frame.Width - FrameMiddle;
             var at = new XnaVector2(feet.X - anchorX * zoom, feet.Y - frame.Height * FootShare * zoom);
-            Rectangle sub = frame.Rect;
-            batch.Draw(frame.Texture, at, new XnaRect(sub.X, sub.Y, sub.Width, sub.Height), Color.White, 0f,
-                       XnaVector2.Zero, zoom, right ? SpriteEffects.None : SpriteEffects.FlipHorizontally, 0f);
+            Color? color = troop.SquadColor;
+            DrawPainted(batch, frame, color != null ? troop.PaintOf(P.Universe, frame) : null, color, at, 1f, 0f,
+                        XnaVector2.Zero, zoom, right ? SpriteEffects.None : SpriteEffects.FlipHorizontally);
 
             float barWidth = BarWidth * size;
             var bar = new RectF(feet.X - barWidth / 2f, feet.Y + BarGap, barWidth, BarHeight);
@@ -460,9 +460,12 @@ namespace Ship_Game
 
         public static SubTexture BodyPictureOf(Troop troop)
         {
-            string body = ResourceManager.GetTroopTemplate(troop.Name, out Troop template) ? template.UnitBodyPicture : null;
+            string body = BodyPictureNameOf(troop);
             return body.NotEmpty() ? ResourceManager.TextureOrNull(body) : null;
         }
+
+        static string BodyPictureNameOf(Troop troop)
+            => ResourceManager.GetTroopTemplate(troop.Name, out Troop template) ? template.UnitBodyPicture : null;
 
         void UpdateFalls(double clock, bool fighting)
         {
@@ -490,22 +493,36 @@ namespace Ship_Game
                 float zoom = FrameSize * UnitSizeAt(fall.Troop, fall.Y) / FramePixels;
                 SpriteEffects flip = fall.Right ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
                 Vector2 feet = FieldToScreen(fall.X, fall.Y);
+                Color? color = fall.Troop.SquadColor;
                 SubTexture body = tip >= 1f ? BodyPictureOf(fall.Troop) : null;
                 if (body != null)
                 {
-                    Rectangle area = body.Rect;
-                    batch.Draw(body.Texture, new XnaVector2(feet.X, feet.Y), new XnaRect(area.X, area.Y, area.Width, area.Height),
-                               Color.White.Alpha(alpha), 0f, new XnaVector2(body.Width / 2f, body.Height), zoom, flip, 0f);
+                    SubTexture bodyPaint = color != null ? fall.Troop.PicturePaint(BodyPictureNameOf(fall.Troop)) : null;
+                    DrawPainted(batch, body, bodyPaint, color, new XnaVector2(feet.X, feet.Y), alpha, 0f,
+                                new XnaVector2(body.Width / 2f, body.Height), zoom, flip);
                     continue;
                 }
 
                 SubTexture frame = fall.Troop.UnitFrame(P.Universe, attacking: false, 0f);
                 float anchorX = fall.Right ? FrameMiddle : frame.Width - FrameMiddle;
                 float rotation = (fall.Right ? -1f : 1f) * tip * MathF.PI / 2f;
-                Rectangle sub = frame.Rect;
-                batch.Draw(frame.Texture, new XnaVector2(feet.X, feet.Y), new XnaRect(sub.X, sub.Y, sub.Width, sub.Height),
-                           Color.White.Alpha(alpha), rotation, new XnaVector2(anchorX, frame.Height * FootShare), zoom, flip, 0f);
+                DrawPainted(batch, frame, color != null ? fall.Troop.PaintOf(P.Universe, frame) : null, color,
+                            new XnaVector2(feet.X, feet.Y), alpha, rotation, new XnaVector2(anchorX, frame.Height * FootShare),
+                            zoom, flip);
             }
+        }
+
+        static void DrawPainted(SpriteBatch batch, SubTexture picture, SubTexture paint, Color? paintColor, XnaVector2 at,
+                                float alpha, float rotation, XnaVector2 origin, float zoom, SpriteEffects flip)
+        {
+            Rectangle sub = picture.Rect;
+            batch.Draw(picture.Texture, at, new XnaRect(sub.X, sub.Y, sub.Width, sub.Height), Color.White.Alpha(alpha),
+                       rotation, origin, zoom, flip, 0f);
+            if (paint == null || paintColor is not Color color)
+                return;
+            sub = paint.Rect;
+            batch.Draw(paint.Texture, at, new XnaRect(sub.X, sub.Y, sub.Width, sub.Height), color.Alpha(alpha),
+                       rotation, origin, zoom, flip, 0f);
         }
 
         void DrawGround(SpriteBatch batch, SubTexture picture, PlanetGridSquare tile)

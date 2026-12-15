@@ -6656,6 +6656,8 @@ namespace Ship_Game
         TroopModuleVehicles = 7431,
         /// <summary>Troops: {0}</summary>
         TroopModuleChoice = 7432,
+        /// <summary>The squad keeps its own colors.</summary>
+        SquadColorOriginalTip = 7433,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

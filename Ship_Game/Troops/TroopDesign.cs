@@ -23,6 +23,8 @@ namespace Ship_Game
         public string[] Gear = Empty<string>.Array;
         public string[] Ranges = Empty<string>.Array;
         public Color? Color;
+        public static readonly Color OwnersColor = Microsoft.Xna.Framework.Color.Transparent;
+        const string OwnersColorText = "Empire";
         public bool Obsolete;
         public bool IsDefault;
         public bool IsPremade;
@@ -141,7 +143,7 @@ namespace Ship_Game
                 else if (key == "Armor")     design.Armor = ParseItems(line.Text);
                 else if (key == "Gear")      design.Gear = ParseItems(line.Text);
                 else if (key == "Ranges")    design.Ranges = ParseRanges(line.Text);
-                else if (key == "Color")     design.Color = ParseColor(line);
+                else if (key == "Color")     design.Color = line == OwnersColorText ? OwnersColor : ParseColor(line);
                 else if (key == "Obsolete")  design.Obsolete = line.ToBool();
                 else if (key == "Default")   design.IsDefault = line.ToBool();
             }
@@ -182,6 +184,12 @@ namespace Ship_Game
                     ranges[i] = "";
             return ranges;
         }
+
+        public Color? PaintColor(Empire owner) => Color == OwnersColor ? owner?.EmpireColor : Color;
+
+        public static Color? SquadColor(Empire owner, string body, string designName)
+            => owner?.isPlayer == true && ResourceManager.GetTroopDesign(designName, out TroopDesign design)
+               && design.IsPlayerDesign && design.Troop == body ? design.PaintColor(owner) : null;
 
         static Color? ParseColor(StringView value)
         {
@@ -230,7 +238,9 @@ namespace Ship_Game
             AppendItems(text, "Armor", Armor);
             AppendItems(text, "Gear", Gear);
             AppendItems(text, "Ranges", Ranges, CloseRange);
-            if (Color is Color color)
+            if (Color == OwnersColor)
+                text.Append("Color=").Append(OwnersColorText).Append('\n');
+            else if (Color is Color color)
                 text.Append("Color=").Append(color.R).Append(',').Append(color.G).Append(',').Append(color.B).Append('\n');
             if (Obsolete)
                 text.Append("Obsolete=true\n");

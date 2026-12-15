@@ -259,6 +259,7 @@
     <Compile Include="Troops\ShotFlightTests.cs" />
     <Compile Include="Troops\TileHoldingTests.cs" />
     <Compile Include="Troops\AutomaticTroopDesignTests.cs" />
+    <Compile Include="Troops\TroopPaintTests.cs" />
     <Compile Include="Troops\TroopBuildListTests.cs" />
     <Compile Include="Troops\TroopStrengthRatingTests.cs" />
     <Compile Include="Troops\HitFalloffAndReachTests.cs" />

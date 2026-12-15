@@ -3,6 +3,8 @@
   <Description>Devoted warriors of an ancient and cruel God</Description>
   <TexturePath>Rayleh/squid_idle0000</TexturePath>
   <Icon>squid</Icon>
+  <PaintHue>185</PaintHue>
+  <PaintHueRange>10</PaintHueRange>
 
 
   <RaceType>Ralyeh</RaceType>

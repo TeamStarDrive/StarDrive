@@ -6,6 +6,7 @@ using System.IO;
 using System.Xml.Serialization;
 using SDGraphics;
 using SDUtils;
+using Ship_Game.Data;
 using Ship_Game.Data.Serialization;
 using Ship_Game.Gameplay;
 using Ship_Game.Universe;
@@ -28,6 +29,11 @@ namespace Ship_Game
         public string sound_attack;
         public float UnitDrawSize = 1f;
         public string UnitBodyPicture;
+        public float PaintHue = -1f;
+        public float PaintHueRange = 20f;
+        public bool PaintGray;
+        public float PaintMaxBrightness = 1f;
+        public bool PaintMask;
         [StarData] public int Level;
         [StarData] public int num_idle_frames;
         [StarData] public int num_attack_frames;
@@ -116,9 +122,44 @@ namespace Ship_Game
 
         void InitializeAtlas(GameScreen screen)
         {
-            string defaultTexture = "Textures/Troops/" + TexturePath;
-            string folder = Path.GetDirectoryName(defaultTexture).NormalizedFilePath();
-            TroopAnim = screen.TransientContent.LoadTextureAtlas(folder);
+            TroopAnim = screen.TransientContent.LoadTextureAtlas(FramesFolder);
+        }
+
+        [XmlIgnore] string FramesFolder => Path.GetDirectoryName("Textures/Troops/" + TexturePath).NormalizedFilePath();
+
+        [XmlIgnore] public Color? SquadColor => TroopDesign.SquadColor(Loyalty, Name, Design);
+
+        [XmlIgnore] TroopPaint FramesPaint;
+        [XmlIgnore] TroopPaint PicturesPaint;
+        [XmlIgnore] string FramesPaintFolder;
+
+        TroopPaint PaintIn(ref TroopPaint cached, GameContentManager content, string kind)
+        {
+            if (cached != null && !cached.IsDisposed)
+                return cached;
+            if (content == null || !ResourceManager.GetTroopTemplate(Name, out Troop body)
+                || !PaintRule.Of(body, out PaintRule rule))
+                return null;
+            cached = content.LoadOrCreate($"TroopPaint/{kind}/{Name}",
+                () => new TroopPaint(rule, content.Device, "Textures/Troops/" + body.TexturePath));
+            return cached;
+        }
+
+        public SubTexture PaintOf(UniverseState us, SubTexture frame)
+            => frame == null ? null : PaintIn(ref FramesPaint, us.Screen?.TransientContent, "Frames")
+                                          ?.Of(frame, FramesPaintFolder ??= FramesFolder);
+
+        public SubTexture IconPaint
+            => PaintIn(ref PicturesPaint, ResourceManager.RootContent, "Pictures")?.Of(IconTexture, "Textures/TroopIcons");
+
+        public SubTexture PicturePaint(string texture)
+        {
+            SubTexture picture = texture.IsEmpty() ? null : ResourceManager.TextureOrNull(texture);
+            if (picture == null)
+                return null;
+            string folder = Path.GetDirectoryName(texture).NormalizedFilePath();
+            return PaintIn(ref PicturesPaint, ResourceManager.RootContent, "Pictures")
+                ?.Of(picture, folder.IsEmpty() ? "Textures" : "Textures/" + folder);
         }
 
         SubTexture GetAnimation(string name)
@@ -250,25 +291,32 @@ namespace Ship_Game
                 facingRight = ClickRect.X < ourTile.ClickRect.X + ClickRect.Width / 2;
         }
 
-        public void Draw(UniverseState us, SpriteBatch sb, Rectangle drawRect)
+        public void Draw(UniverseState us, SpriteBatch sb, Rectangle drawRect) => Draw(us, sb, drawRect, SquadColor);
+
+        public void Draw(UniverseState us, SpriteBatch sb, Rectangle drawRect, Color? color)
         {
             // TransientContent.Unload() (load-from-in-game) disposes the cached atlas;
             // without the IsDisposed check the stale ref serves x_red forever.
             if (TroopAnim == null || TroopAnim.IsDisposed)
                 InitializeAtlas(us.Screen);
 
+            SubTexture tex = !animated ? GetDefaultTex() : Idle ? GetIdleTex(WhichFrame) : GetAttackTex(WhichFrame);
+            SubTexture paint = color != null ? PaintOf(us, tex) : null;
             if (!animated)
             {
-                Draw(sb, GetDefaultTex(), drawRect, flip: !facingRight);
+                Draw(sb, tex, drawRect, flip: !facingRight, Color.White);
+                if (paint != null)
+                    Draw(sb, paint, drawRect, flip: !facingRight, color.Value);
             }
             else
             {
-                SubTexture tex = Idle ? GetIdleTex(WhichFrame) : GetAttackTex(WhichFrame);
-                DrawTexture(sb, tex, drawRect, flip: !facingRight);
+                DrawTexture(sb, tex, drawRect, flip: !facingRight, Color.White);
+                if (paint != null)
+                    DrawTexture(sb, paint, drawRect, flip: !facingRight, color.Value);
             }
         }
 
-        void DrawTexture(SpriteBatch sb, SubTexture tex, Rectangle drawRect, bool flip)
+        void DrawTexture(SpriteBatch sb, SubTexture tex, Rectangle drawRect, bool flip, Color color)
         {
             int x_offset = idle_x_offset;
             int y_offset = idle_y_offset;
@@ -280,36 +328,40 @@ namespace Ship_Game
             if (tex.Height <= 128) //
             {
                 var srcRect = new Rectangle(x_offset, y_offset, width-x_offset, tex.Height-y_offset);
-                Draw(sb, tex, drawRect, srcRect, flip);
+                Draw(sb, tex, drawRect, srcRect, flip, color);
             }
             else // for Kulrathi their Height box is bigger
             {
                 var srcRect = new Rectangle(x_offset, 0, width, y_offset+128);
                 int offset = (int)(scale * y_offset);
                 var r = new Rectangle(drawRect.X, drawRect.Y - offset, drawRect.Width, drawRect.Height + offset);
-                Draw(sb, tex, r, srcRect, flip);
+                Draw(sb, tex, r, srcRect, flip, color);
             }
         }
 
-        static void Draw(SpriteBatch sb, SubTexture tex, in Rectangle r, in Rectangle srcRect, bool flip)
+        static void Draw(SpriteBatch sb, SubTexture tex, in Rectangle r, in Rectangle srcRect, bool flip, Color color)
         {
             if (flip)
-                sb.Draw(tex, r, srcRect, Color.White, 0f, Vector2.Zero, SpriteEffects.FlipHorizontally, 1f);
+                sb.Draw(tex, r, srcRect, color, 0f, Vector2.Zero, SpriteEffects.FlipHorizontally, 1f);
             else
-                sb.Draw(tex, r, srcRect, Color.White);
+                sb.Draw(tex, r, srcRect, color);
         }
 
-        static void Draw(SpriteBatch sb, SubTexture tex, in Rectangle r, bool flip)
+        static void Draw(SpriteBatch sb, SubTexture tex, in Rectangle r, bool flip, Color color)
         {
             if (flip)
-                sb.Draw(tex, r, Color.White, 0f, Vector2.Zero, SpriteEffects.FlipHorizontally, 1f);
+                sb.Draw(tex, r, color, 0f, Vector2.Zero, SpriteEffects.FlipHorizontally, 1f);
             else
-                sb.Draw(tex, r, Color.White);
+                sb.Draw(tex, r, color);
         }
 
         public void DrawIcon(SpriteBatch spriteBatch, Rectangle drawRect)
         {
             spriteBatch.Draw(IconTexture, drawRect, Color.White);
+            Color? color = SquadColor;
+            SubTexture paint = color != null ? IconPaint : null;
+            if (paint != null)
+                spriteBatch.Draw(paint, drawRect, color.Value);
         }
 
         public void SetFromRect(Rectangle from)

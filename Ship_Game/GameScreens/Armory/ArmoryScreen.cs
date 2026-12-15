@@ -195,12 +195,15 @@ namespace Ship_Game.GameScreens.Armory
             SwatchRects.Clear();
             float x = ColorRect.X + 12;
             float y = ColorRect.Y + 40;
-            for (int i = 0; i <= FixedColors.Length; ++i)
-                SwatchRects.Add(new RectF(x + i * 25, y, 20, 20));
+            for (int i = 0; i < FixedColors.Length + 2; ++i)
+                SwatchRects.Add(new RectF(x + i * 23, y, 20, 20));
         }
 
-        Color? SwatchColor(int i) => i == 0 ? null : FixedColors[i - 1];
-        Color SwatchFill(int i) => i == 0 ? Player.EmpireColor : FixedColors[i - 1];
+        static readonly Color OriginalSwatch = new(96, 81, 49);
+        static Color? SwatchColor(int i) => i == 0 ? null : i == 1 ? TroopDesign.OwnersColor : FixedColors[i - 2];
+        Color SwatchFill(int i) => i == 1 ? Player.EmpireColor : FixedColors[i - 2];
+        static GameText SwatchTip(int i)
+            => i == 0 ? GameText.SquadColorOriginalTip : i == 1 ? GameText.SquadColorEmpireTip : GameText.SquadColorTip;
 
         RectF CardRect(int figure)
         {
@@ -333,7 +336,7 @@ namespace Ship_Game.GameScreens.Armory
             {
                 if (!SwatchRects[i].HitTest(input.CursorPosition))
                     continue;
-                ToolTip.CreateTooltip(i == 0 ? GameText.SquadColorEmpireTip : GameText.SquadColorTip);
+                ToolTip.CreateTooltip(SwatchTip(i));
                 if (input.LeftMouseClick)
                 {
                     GameAudio.AcceptClick();
@@ -427,6 +430,8 @@ namespace Ship_Game.GameScreens.Armory
             if (squad == null || count <= 0)
                 return;
             SubTexture frame = squad.UnitFrame(ParentUniverse.UState, attacking: false, clock * 0.6f % 1f);
+            Color? color = Editor.Design?.PaintColor(Player);
+            SubTexture paint = color != null ? squad.PaintOf(ParentUniverse.UState, frame) : null;
             float cell = area.W / count;
             float fit = Math.Min(1f, Math.Min(cell / frame.Width, area.H / frame.Height));
             float w = frame.Width * fit;
@@ -437,6 +442,9 @@ namespace Ship_Game.GameScreens.Armory
                 var at = new XnaVector2(area.X + i * cell + (cell - w) / 2f, area.Y + (area.H - h) / 2f);
                 batch.Draw(frame.Texture, at, new XnaRect(sub.X, sub.Y, sub.Width, sub.Height), Color.White, 0f,
                            XnaVector2.Zero, fit, SpriteEffects.None, 0f);
+                if (paint != null)
+                    batch.Draw(paint.Texture, at, new XnaRect(0, 0, paint.Width, paint.Height), color.Value, 0f,
+                               XnaVector2.Zero, fit, SpriteEffects.None, 0f);
             }
         }
 
@@ -526,9 +534,15 @@ namespace Ship_Game.GameScreens.Armory
             for (int i = 0; i < SwatchRects.Count; ++i)
             {
                 RectF r = SwatchRects[i];
-                batch.FillRectangle(r, SwatchFill(i));
+                if (i == 0)
+                    batch.DrawRectangle(r, OriginalSwatch);
+                else
+                    batch.FillRectangle(r, SwatchFill(i));
                 bool picked = Editor.Design.Color == SwatchColor(i);
-                batch.DrawRectangle(picked ? r.Bevel(2) : r, picked ? Color.White : Color.Black, picked ? 2f : 1f);
+                if (picked)
+                    batch.DrawRectangle(r.Bevel(2), Color.White, 2f);
+                else if (i > 0)
+                    batch.DrawRectangle(r, Color.Black);
             }
         }
 

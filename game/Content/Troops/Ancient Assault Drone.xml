@@ -3,6 +3,9 @@
   <Description>An ancient and deadly Remnant tank design, that is very durable and highly mobile. </Description>
   <TexturePath>Remnant/assaultdrone_idle01</TexturePath>
   <Icon>remnant_drone</Icon>
+  <PaintHue>35</PaintHue>
+  <PaintHueRange>12</PaintHueRange>
+  <PaintMaxBrightness>0.85</PaintMaxBrightness>
 
   <RaceType>Remnant</RaceType>
   <first_frame>1</first_frame>
