@@ -44,6 +44,7 @@ namespace Ship_Game.GameScreens.Armory
         const float PictureSide = 30f;
         readonly ArmoryScreen Screen;
         public readonly IWeaponTemplate Weapon;
+        public readonly GroundGear Piece;
         readonly string Note;
 
         public ArmoryItem(ArmoryScreen screen, IWeaponTemplate weapon)
@@ -51,6 +52,23 @@ namespace Ship_Game.GameScreens.Armory
             Screen = screen;
             Weapon = weapon;
         }
+
+        public ArmoryItem(ArmoryScreen screen, GroundGear piece)
+        {
+            Screen = screen;
+            Piece = piece;
+            PieceStats = ArmoryScreen.PieceStats(piece);
+        }
+
+        readonly string PieceStats;
+
+        public string UID => Weapon?.UID ?? Piece?.UID;
+
+        public string DisplayName => Weapon != null ? WeaponTemplate.GroundDisplayName(Weapon) : Piece?.DisplayName;
+
+        public Vector2 PictureSize => Weapon != null ? ArmoryScreen.PictureSize(Weapon) : ArmoryScreen.EquipmentPicture;
+
+        public SubTexture Picture => Weapon != null ? ArmoryScreen.PictureOf(Weapon) : ArmoryScreen.PictureOf(Piece);
 
         public ArmoryItem(ArmoryScreen screen, string note)
         {
@@ -61,30 +79,36 @@ namespace Ship_Game.GameScreens.Armory
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)
         {
             base.Draw(batch, elapsed);
-            if (Weapon == null)
+            if (UID == null)
             {
                 batch.DrawString(Fonts.Arial10, Note, X + 6, Y + 12, Color.Gray);
                 return;
             }
 
-            bool carried = Screen.Highlights(Weapon);
+            bool carried = Screen.Highlights(UID);
             if (carried)
                 batch.FillRectangle(RectF, new Color(60, 90, 140).Alpha(0.35f));
 
-            Vector2 size = ArmoryScreen.PictureSize(Weapon);
+            Vector2 size = PictureSize;
             float fit = Math.Min(PictureSide / size.X, PictureSide / size.Y);
             var picture = new RectF(X + 4 + (PictureSide - size.X * fit) / 2f, Y + 5 + (PictureSide - size.Y * fit) / 2f,
                                     size.X * fit, size.Y * fit);
             batch.FillRectangle(picture, new Color(18, 24, 36));
             batch.DrawRectangle(picture, new Color(80, 90, 110));
-            SubTexture art = ArmoryScreen.PictureOf(Weapon);
+            SubTexture art = Picture;
             if (art != null)
                 ArmoryScreen.DrawPicture(batch, art, picture, Color.White);
 
             float textX = X + 4 + PictureSide + 6;
-            string name = WeaponTemplate.GroundDisplayName(Weapon);
+            string name = DisplayName;
             batch.DrawString(Fonts.Arial12Bold, name, textX, Y + 4, carried ? Color.White : Colors.Cream);
-            batch.DrawString(Fonts.Arial10, ArmoryScreen.PictureSizeText(Weapon), textX + Fonts.Arial12Bold.TextWidth(name) + 6, Y + 6, Color.Gray);
+            string sizeText = Weapon != null ? ArmoryScreen.PictureSizeText(Weapon) : ArmoryScreen.EquipmentSizeText;
+            batch.DrawString(Fonts.Arial10, sizeText, textX + Fonts.Arial12Bold.TextWidth(name) + 6, Y + 6, Color.Gray);
+            if (Piece != null)
+            {
+                batch.DrawString(Fonts.Arial8Bold, PieceStats, textX + 2, Y + 22, Color.Gray);
+                return;
+            }
             float damage = Weapon.DamageAmount * WeaponTemplate.GroundShotsPerFiring(Weapon);
             string stats = string.Format(Localizer.Token(GameText.ItemWeaponStats), damage.String(1),
                 WeaponTemplate.GroundFiringCycle(Weapon).String(2), WeaponTemplate.GroundRangeText(Weapon), Weapon.GroundCost.String(1));

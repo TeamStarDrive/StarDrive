@@ -111,10 +111,14 @@ namespace Ship_Game
             {
                 if (Units == null)
                     return Cost;
-                float gear = 0f;
+                float weapons = 0f;
+                float pieces = 0f;
                 for (int i = 0; i < Units.Count; ++i)
-                    gear += ResourceManager.GearCost(Units[i].Weapon);
-                return ResourceManager.TroopBodyCost(Name) + gear * MountsPerUnit * SoldierShare;
+                {
+                    weapons += ResourceManager.GearCost(Units[i].Weapon);
+                    pieces += ResourceManager.PieceCost(Units[i].Armor) + ResourceManager.PieceCost(Units[i].Equipment);
+                }
+                return ResourceManager.TroopBodyCost(Name) + (weapons * MountsPerUnit + pieces) * SoldierShare;
             }
         }
 
@@ -519,14 +523,14 @@ namespace Ship_Game
 
         [XmlIgnore] public bool IsDead => HP <= 0f;
 
-        [XmlIgnore] public float Strength => StrengthOf(HP, GroundDamagePerSecond(Loyalty, livingOnly: true), UnitArmor);
+        [XmlIgnore] public float Strength => StrengthOf(HP, GroundDamagePerSecond(Loyalty, livingOnly: true), AverageArmor(livingOnly: true));
 
         [XmlIgnore] public float ActualStrengthMax
-            => StrengthOf(MaxHP, GroundDamagePerSecond(Loyalty, livingOnly: false), UnitArmor);
+            => StrengthOf(MaxHP, GroundDamagePerSecond(Loyalty, livingOnly: false), AverageArmor(livingOnly: false));
 
         public float StrengthFor(Empire empire)
             => StrengthOf(TotalUnits * UnitMaxHPWith(empire.data.Traits.GroundCombatModifier),
-                          GroundDamagePerSecond(empire, livingOnly: false), UnitArmor);
+                          GroundDamagePerSecond(empire, livingOnly: false), AverageArmor(livingOnly: false));
 
         public static float StrengthOf(float hp, float damagePerSecond, float armor)
         {
@@ -586,7 +590,40 @@ namespace Ship_Game
             return ResourceManager.GetGroundWeaponOrNull(unit.Weapon);
         }
 
-        public float ArmorOf(TroopUnit unit) => UnitArmor;
+        public float ArmorOf(TroopUnit unit)
+            => ResourceManager.GetGroundGear(unit?.Armor, out GroundGear piece) ? UnitArmor + piece.Armor : UnitArmor;
+
+        public float SpeedOf(TroopUnit unit)
+            => ResourceManager.GetGroundGear(unit?.Armor, out GroundGear piece) ? UnitSpeed * (1f - piece.SpeedPenalty) : UnitSpeed;
+
+        public float AverageArmor(bool livingOnly)
+        {
+            if (Units == null)
+                return UnitArmor;
+            float armor = 0f;
+            int counted = 0;
+            for (int i = 0; i < Units.Count; ++i)
+            {
+                if (livingOnly && !Units[i].Alive)
+                    continue;
+                armor += ArmorOf(Units[i]);
+                ++counted;
+            }
+            return counted > 0 ? armor / counted : UnitArmor;
+        }
+
+        [XmlIgnore] public float SlowestSpeed
+        {
+            get
+            {
+                if (Units == null || Units.Count == 0)
+                    return UnitSpeed;
+                float slowest = float.MaxValue;
+                for (int i = 0; i < Units.Count; ++i)
+                    slowest = Math.Min(slowest, SpeedOf(Units[i]));
+                return slowest;
+            }
+        }
 
         public float LevelDamageMultiplier => 1f + LevelBonus * Level;
 

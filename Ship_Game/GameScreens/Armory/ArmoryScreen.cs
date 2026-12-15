@@ -47,9 +47,11 @@ namespace Ship_Game.GameScreens.Armory
         RectF GearStatsRect;
         IWeaponTemplate HoveredGear;
         IWeaponTemplate HoveredSlotGear;
+        GroundGear HoveredPiece;
+        GroundGear HoveredSlotPiece;
         readonly Array<RectF> SwatchRects = new();
         int DraggedSwatch = -1;
-        IWeaponTemplate HeldGear;
+        ArmoryItem HeldItem;
         string Hint;
         const int BuildingsTab = 3;
         SubmenuScrollList<BuildingSlotItem> SlotPanel;
@@ -140,10 +142,14 @@ namespace Ship_Game.GameScreens.Armory
                 new LocalizedText[] { GameText.ArmoryTabWeapons, GameText.ArmoryTabArmor, GameText.ArmoryTabGear, GameText.ArmoryTabBuildings }, 40));
             GearPanel.SetBackground(Colors.TransparentBlackFill);
             GearPanel.List.EnableItemHighlight = true;
-            GearPanel.List.OnClick = item => HeldGear = item.Weapon;
+            GearPanel.List.OnClick = item => HeldItem = item.UID != null ? item : null;
             GearPanel.List.OnDoubleClick = OnGearDoubleClicked;
             GearPanel.List.OnDragOut = OnGearDragged;
-            GearPanel.List.OnHovered = item => HoveredGear = item?.Weapon;
+            GearPanel.List.OnHovered = item =>
+            {
+                HoveredGear = item?.Weapon;
+                HoveredPiece = item?.Piece;
+            };
             GearPanel.OnTabChange = _ => FillGear();
             GearPanel.SelectedIndex = 0;
             FillGear();
@@ -231,11 +237,11 @@ namespace Ship_Game.GameScreens.Armory
             GameAudio.AcceptClick();
         }
 
-        internal bool Highlights(IWeaponTemplate w)
+        internal bool Highlights(string uid)
         {
             if (GearPanel?.SelectedIndex == BuildingsTab)
-                return System.Array.IndexOf(PendingPicks, w.UID) >= 0;
-            return Editor.Design?.Carries(w.UID) == true;
+                return System.Array.IndexOf(PendingPicks, uid) >= 0;
+            return Editor.Design?.Uses(uid) == true;
         }
 
         internal ScrollList<ArmoryBodyItem> BodyListForTesting => BodyList;
@@ -249,7 +255,7 @@ namespace Ship_Game.GameScreens.Armory
         internal ScrollList<ArmoryItem> GearListForTesting => GearPanel.List;
         internal RectF SlotRectForTesting(int figure, LoadoutKind kind) => SlotRect(figure, (int)kind);
         internal RectF PictureRectForTesting(int figure, LoadoutKind kind) => PictureBox(SlotRect(figure, (int)kind), SlotPictureSize((int)kind));
-        internal IWeaponTemplate HeldGearForTesting => HeldGear;
+        internal ArmoryItem HeldGearForTesting => HeldItem;
         internal Array<UIButton> TeamButtonsForTesting => TeamButtons;
         internal Array<UICheckBox> TeamChecksForTesting => TeamChecks;
 
@@ -278,13 +284,18 @@ namespace Ship_Game.GameScreens.Armory
         {
             GearPanel.List.Reset();
             HoveredGear = null;
-            HeldGear = null;
+            HoveredPiece = null;
+            HeldItem = null;
             if (Editor.Design == null)
                 return;
             switch (GearPanel.SelectedIndex)
             {
                 case 1:
-                    GearPanel.List.AddItem(new ArmoryItem(this, Localizer.Token(GameText.NoTroopArmorYet)));
+                    Array<GroundGear> armor = Editor.ArmorFor();
+                    if (armor.Count == 0)
+                        GearPanel.List.AddItem(new ArmoryItem(this, Localizer.Token(GameText.NoTroopArmorYet)));
+                    for (int i = 0; i < armor.Count; ++i)
+                        GearPanel.List.AddItem(new ArmoryItem(this, armor[i]));
                     break;
                 case 2:
                     GearPanel.List.AddItem(new ArmoryItem(this, Localizer.Token(GameText.NoTroopGearYet)));
@@ -423,7 +434,7 @@ namespace Ship_Game.GameScreens.Armory
         void LetGo()
         {
             DraggedSwatch = -1;
-            HeldGear = null;
+            HeldItem = null;
         }
 
         void Replace(Troop body, TroopDesign design)
@@ -453,8 +464,8 @@ namespace Ship_Game.GameScreens.Armory
 
         void OnGearDoubleClicked(ArmoryItem item)
         {
-            HeldGear = null;
-            if (item.Weapon == null)
+            HeldItem = null;
+            if (item.UID == null)
                 return;
             if (GearPanel.SelectedIndex == BuildingsTab)
             {
@@ -465,24 +476,27 @@ namespace Ship_Game.GameScreens.Armory
                 Placed(fits);
                 return;
             }
-            Placed(Editor.PutAll(KindOfTab, item.Weapon.UID));
+            Placed(Editor.PutAll(KindOfTab, item.UID));
         }
 
         void OnGearDragged(ArmoryItem item, DragEvent evt, bool outside)
         {
             if (evt == DragEvent.Begin)
-                HeldGear = null;
-            if (evt != DragEvent.End || !outside || item?.Weapon == null)
+                HeldItem = null;
+            if (evt != DragEvent.End || !outside || item?.UID == null)
                 return;
-            PutGearAt(item.Weapon, Input.CursorPosition);
+            PutItemAt(item, Input.CursorPosition);
         }
 
-        bool PutGearAt(IWeaponTemplate weapon, Vector2 pos)
+        bool PutItemAt(ArmoryItem item, Vector2 pos)
         {
             BuildingSlotItem slot = SlotPanel?.List.VisibleItemAt(pos);
             if (slot != null)
             {
-                SetBuildingSlot(slot.Slot, weapon.UID);
+                if (item.Weapon != null)
+                    SetBuildingSlot(slot.Slot, item.UID);
+                else
+                    Placed(false);
                 return true;
             }
             for (int f = 0; f < Editor.Figures; ++f)
@@ -491,7 +505,7 @@ namespace Ship_Game.GameScreens.Armory
                 {
                     if (SlotRect(f, k).HitTest(pos))
                     {
-                        Placed(Editor.Put(Kinds[k], f, weapon.UID));
+                        Placed(Editor.Put(Kinds[k], f, item.UID));
                         return true;
                     }
                 }
@@ -503,10 +517,10 @@ namespace Ship_Game.GameScreens.Armory
         {
             if (input.RightMouseClick)
             {
-                HeldGear = null;
+                HeldItem = null;
                 return true;
             }
-            return input.LeftMouseClick && PutGearAt(HeldGear, input.CursorPosition);
+            return input.LeftMouseClick && PutItemAt(HeldItem, input.CursorPosition);
         }
 
         void Placed(bool done)
@@ -575,7 +589,7 @@ namespace Ship_Game.GameScreens.Armory
                 }
                 return true;
             }
-            if (HeldGear != null && HandleHeldGear(input))
+            if (HeldItem != null && HandleHeldGear(input))
                 return true;
             if (base.HandleInput(input))
                 return true;
@@ -596,13 +610,14 @@ namespace Ship_Game.GameScreens.Armory
                 }
                 if (input.LeftMouseClick)
                 {
-                    HeldGear = null;
+                    HeldItem = null;
                     DraggedSwatch = i;
                     return true;
                 }
             }
 
             HoveredSlotGear = null;
+            HoveredSlotPiece = null;
             for (int f = 0; f < Editor.Figures; ++f)
             {
                 for (int k = 0; k < Kinds.Length; ++k)
@@ -611,6 +626,8 @@ namespace Ship_Game.GameScreens.Armory
                         continue;
                     if (Kinds[k] == LoadoutKind.Weapons)
                         HoveredSlotGear = ResourceManager.GetGroundWeaponOrNull(Editor.ItemOf(LoadoutKind.Weapons, f));
+                    else
+                        HoveredSlotPiece = ResourceManager.GetGroundGearOrNull(Editor.ItemOf(Kinds[k], f));
                     if (input.RightMouseClick)
                     {
                         Placed(Editor.Remove(Kinds[k], f));
@@ -705,8 +722,24 @@ namespace Ship_Game.GameScreens.Armory
             }
         }
 
-        static string WeaponName(string uid)
-            => ResourceManager.GetGroundWeapon(uid, out IWeaponTemplate w) ? WeaponTemplate.GroundDisplayName(w) : uid;
+        static string ItemName(string uid)
+        {
+            if (ResourceManager.GetGroundWeapon(uid, out IWeaponTemplate w))
+                return WeaponTemplate.GroundDisplayName(w);
+            return ResourceManager.GetGroundGear(uid, out GroundGear piece) ? piece.DisplayName : uid;
+        }
+
+        public const string EquipmentSizeText = "(2x2)";
+
+        public static SubTexture PictureOf(GroundGear piece) => piece?.PictureTexture;
+
+        public static string PieceStats(GroundGear piece)
+        {
+            if (piece.Slows)
+                return string.Format(Localizer.Token(GameText.ItemArmorStatsSlow), piece.Armor.String(2),
+                                     (piece.SpeedPenalty * 100f).String(0), piece.GroundCost.String(1));
+            return string.Format(Localizer.Token(GameText.ItemArmorStats), piece.Armor.String(2), piece.GroundCost.String(1));
+        }
 
         static readonly Color SlotFill = new(18, 24, 36);
         static readonly Color SlotEdge = new(80, 90, 110);
@@ -723,10 +756,11 @@ namespace Ship_Game.GameScreens.Armory
             RectF box = PictureBox(rect, size);
             batch.FillRectangle(box, PictureFill);
             batch.DrawRectangle(box, SlotEdge);
-            SubTexture picture = PictureOf(ResourceManager.GetGroundWeaponOrNull(item));
+            SubTexture picture = Kinds[kind] == LoadoutKind.Weapons ? PictureOf(ResourceManager.GetGroundWeaponOrNull(item))
+                                                                    : PictureOf(ResourceManager.GetGroundGearOrNull(item));
             if (picture != null)
                 DrawPicture(batch, picture, box, Color.White);
-            string name = item != null ? WeaponName(item) : Localizer.Token(GameText.TroopSlotEmpty);
+            string name = item != null ? ItemName(item) : Localizer.Token(GameText.TroopSlotEmpty);
             Graphics.Font font = Fonts.Arial12Bold.TextWidth(name) <= rect.W - 8f ? Fonts.Arial12Bold : Fonts.Arial10;
             batch.DrawString(font, name, rect.CenterX - font.TextWidth(name) / 2f, rect.Y + SlotTitleHeight + size.Y + 3f,
                              item != null ? Color.White : Color.DimGray);
@@ -735,11 +769,11 @@ namespace Ship_Game.GameScreens.Armory
         void DrawHeldGear(SpriteBatch batch)
         {
             Vector2 at = Input.CursorPosition;
-            if (HeldGear == null || GearPanel.Rect.HitTest(at))
+            if (HeldItem == null || GearPanel.Rect.HitTest(at))
                 return;
-            Vector2 size = PictureSize(HeldGear);
+            Vector2 size = HeldItem.PictureSize;
             var box = new RectF(at.X - size.X / 2f, at.Y - size.Y / 2f, size.X, size.Y);
-            SubTexture picture = PictureOf(HeldGear);
+            SubTexture picture = HeldItem.Picture;
             if (picture != null)
             {
                 DrawPicture(batch, picture, box, Color.White);
@@ -747,7 +781,7 @@ namespace Ship_Game.GameScreens.Armory
             }
             batch.FillRectangle(box, new Color(70, 110, 170).Alpha(0.45f));
             batch.DrawRectangle(box, new Color(170, 210, 255));
-            string name = WeaponTemplate.GroundDisplayName(HeldGear);
+            string name = HeldItem.DisplayName;
             batch.DrawString(Fonts.Arial12Bold, name, box.CenterX - Fonts.Arial12Bold.TextWidth(name) / 2f, box.CenterY - 20f, Color.White);
         }
 
@@ -767,8 +801,8 @@ namespace Ship_Game.GameScreens.Armory
             Row(GameText.Strength, squad.Strength.String(1), Color.White);
             Row(GameText.TroopDamagePerSecond, squad.GroundDamagePerSecond(Player).String(1), Color.White);
             Row(GameText.TroopUnits, string.Format(Localizer.Token(GameText.TroopUnitsOfHP), squad.TotalUnits, squad.UnitMaxHP.String(0)), Color.White);
-            Row(GameText.TroopArmor, squad.UnitArmor.String(2), Color.White);
-            Row(GameText.Speed, squad.UnitSpeed.String(1), Color.White);
+            Row(GameText.TroopArmor, squad.AverageArmor(livingOnly: false).String(2), Color.White);
+            Row(GameText.Speed, squad.SlowestSpeed.String(1), Color.White);
             Row(GameText.ProductionCost, Editor.Cost.String(1), Color.White);
             string split = string.Format(Localizer.Token(GameText.TroopCostOfBodyAndLoadout), Editor.BodyCost.String(1), Editor.LoadoutCost.String(1));
             batch.DrawString(Fonts.Arial10, split, StatsRect.Right - 12 - Fonts.Arial10.TextWidth(split), y - 4, Color.Gray);
@@ -777,14 +811,40 @@ namespace Ship_Game.GameScreens.Armory
                 batch.DrawString(Fonts.Arial10, Localizer.Token(GameText.TroopDesignNeedsResearch), StatsRect.X + 12, y + 4, Color.IndianRed);
         }
 
-        IWeaponTemplate ShownGear() => HoveredGear ?? HoveredSlotGear;
-
         void DrawGearStats(SpriteBatch batch)
         {
-            IWeaponTemplate w = ShownGear();
-            if (w == null)
-                return;
+            if (HoveredGear != null)
+                DrawWeaponStats(batch, HoveredGear);
+            else if (HoveredPiece != null)
+                DrawPieceStats(batch, HoveredPiece);
+            else if (HoveredSlotGear != null)
+                DrawWeaponStats(batch, HoveredSlotGear);
+            else if (HoveredSlotPiece != null)
+                DrawPieceStats(batch, HoveredSlotPiece);
+        }
 
+        void DrawPieceStats(SpriteBatch batch, GroundGear piece)
+        {
+            float textX = GearStatsRect.X + 12;
+            float top = GearStatsRect.Y + 36;
+            batch.DrawString(Fonts.Arial12Bold, piece.DisplayName, textX, top, Colors.Cream);
+            GameText fits = piece.GroundMount == GroundMount.Vehicle ? GameText.ItemVehicleArmor : GameText.ItemInfantryArmor;
+            batch.DrawString(Fonts.Arial10, Localizer.Token(fits), textX, top + 20, Color.Gray);
+
+            float y = top + 44;
+            void Row(GameText label, string value)
+            {
+                batch.DrawString(Fonts.Arial12, Localizer.Token(label), GearStatsRect.X + 12, y, Color.LightGray);
+                batch.DrawString(Fonts.Arial12Bold, value, GearStatsRect.Right - 12 - Fonts.Arial12Bold.TextWidth(value), y, Color.White);
+                y += 22;
+            }
+            Row(GameText.ItemArmorAdded, piece.Armor.String(2));
+            Row(GameText.ItemSlowsBy, $"{(piece.SpeedPenalty * 100f).String(0)}%");
+            Row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), Editor.ActualPieceCost(piece).String(1)));
+        }
+
+        void DrawWeaponStats(SpriteBatch batch, IWeaponTemplate w)
+        {
             float textX = GearStatsRect.X + 12;
             float top = GearStatsRect.Y + 36;
             batch.DrawString(Fonts.Arial12Bold, WeaponTemplate.GroundDisplayName(w), textX, top, Colors.Cream);
@@ -798,20 +858,27 @@ namespace Ship_Game.GameScreens.Armory
                 batch.DrawString(Fonts.Arial12Bold, value, GearStatsRect.Right - 12 - Fonts.Arial12Bold.TextWidth(value), y, Color.White);
                 y += 22;
             }
+            WeaponStatRows(w, Row);
+        }
+
+        internal void WeaponStatRows(IWeaponTemplate w, Action<GameText, string> row)
+        {
             GameText aim = w.GroundTarget switch
             {
                 GroundTarget.Units => GameText.ItemAimTroops,
                 GroundTarget.Buildings => GameText.ItemAimBuildings,
                 _ => GameText.ItemAimEither,
             };
-            Row(GameText.ItemDamagePerShot, w.DamageAmount.String(2));
-            Row(GameText.ItemShotsPerFiring, WeaponTemplate.GroundShotsPerFiring(w).ToString());
-            Row(GameText.ItemFiresEvery, string.Format(Localizer.Token(GameText.ItemSeconds), WeaponTemplate.GroundFiringCycle(w).String(2)));
-            Row(GameText.Range, WeaponTemplate.GroundRangeText(w));
-            Row(GameText.ItemHitChance, $"{w.HitChance.String(0)}%");
-            Row(GameText.ItemAimsAt, Localizer.Token(aim));
-            Row(GameText.TroopDamagePerSecond, WeaponTemplate.GroundDamagePerSecondWithTechs(w, Player.data).String(2));
-            Row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), Editor.ActualItemCost(w).String(1)));
+            row(GameText.ItemDamagePerShot, w.DamageAmount.String(2));
+            row(GameText.ItemArmorPiercing, w.GroundArmorPiercing.String(2));
+            row(GameText.ItemShotsPerFiring, WeaponTemplate.GroundShotsPerFiring(w).ToString());
+            row(GameText.ItemFiresEvery, string.Format(Localizer.Token(GameText.ItemSeconds), WeaponTemplate.GroundFiringCycle(w).String(2)));
+            row(GameText.ItemEffectiveRange, w.GroundEffectiveRange.String());
+            row(GameText.ItemMaxRange, w.GroundMaxRange.String());
+            row(GameText.ItemHitChance, $"{w.HitChance.String(0)}%");
+            row(GameText.ItemAimsAt, Localizer.Token(aim));
+            row(GameText.TroopDamagePerSecond, WeaponTemplate.GroundDamagePerSecondWithTechs(w, Player.data).String(2));
+            row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), Editor.ActualItemCost(w).String(1)));
         }
 
         void DrawSwatches(SpriteBatch batch)

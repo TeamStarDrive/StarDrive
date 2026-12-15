@@ -69,6 +69,13 @@ namespace Ship_Game
             return false;
         }
 
+        public bool Uses(string item)
+        {
+            if (item.IsEmpty())
+                return false;
+            return Carries(item) || System.Array.IndexOf(Armor, item) >= 0 || System.Array.IndexOf(Gear, item) >= 0;
+        }
+
         public string LoadoutSummary(int figures, bool vehicles)
         {
             var weapons = new Array<string>();
@@ -96,6 +103,15 @@ namespace Ship_Game
                 GameText format = vehicles ? counts[i] == 1 ? GameText.TroopVehicleWith : GameText.TroopVehiclesWith
                                            : counts[i] == 1 ? GameText.TroopTeamOf : GameText.TroopTeamsOf;
                 text.Append(string.Format(Localizer.Token(format), counts[i], WeaponName(weapons[i])));
+            }
+            var armor = new Array<string>();
+            for (int f = 0; f < figures; ++f)
+                if (ArmorOf(f) is { } piece && !armor.Contains(piece))
+                    armor.Add(piece);
+            for (int i = 0; i < armor.Count; ++i)
+            {
+                text.Append(i == 0 ? "; " : ", ");
+                text.Append(ResourceManager.GetGroundGear(armor[i], out GroundGear g) ? g.DisplayName : armor[i]);
             }
             return text.ToString();
         }

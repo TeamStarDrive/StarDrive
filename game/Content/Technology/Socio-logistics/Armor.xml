@@ -27,4 +27,10 @@
       <Type>ALL</Type>
     </UnlockedGroundWeapon>
   </GroundWeaponsUnlocked>
+  <GroundGearUnlocked>
+    <UnlockedGroundGear>
+      <Name>Vehicle Plating</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundGear>
+  </GroundGearUnlocked>
 </Technology>

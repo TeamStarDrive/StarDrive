@@ -267,7 +267,8 @@ namespace Ship_Game
             bool hulls     = Tech.HullsUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.ShipType, empire));
             bool buildings = Tech.BuildingsUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
             bool troops    = Tech.TroopsUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
-            bool groundWeapons = Tech.GroundWeaponsUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
+            bool groundWeapons = Tech.GroundWeaponsUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire))
+                              || Tech.GroundGearUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
             bool modules   = Tech.ModulesUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
             bool bonus     = Tech.BonusUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
             return hulls || buildings || troops || groundWeapons || modules || bonus;
@@ -379,6 +380,15 @@ namespace Ship_Game
             {
                 if (CheckSource(unlockedWeapon.Type, them))
                     us.UnlockEmpireGroundWeapon(unlockedWeapon.Name);
+            }
+        }
+
+        public void UnlockGroundGear(Empire us, Empire them)
+        {
+            for (int i = 0; i < Tech.GroundGearUnlocked.Count; ++i)
+            {
+                if (CheckSource(Tech.GroundGearUnlocked[i].Type, them))
+                    us.UnlockEmpireGroundGear(Tech.GroundGearUnlocked[i].Name);
             }
         }
 
@@ -532,6 +542,7 @@ namespace Ship_Game
             UnlockModules(us, them);
             UnlockTroops(us, them);
             UnlockGroundWeapons(us, them);
+            UnlockGroundGear(us, them);
             UnLockHulls(us, them);
             UnlockBuildings(us, them);
 
@@ -560,7 +571,8 @@ namespace Ship_Game
                                                && Tech.BuildingsUnlocked.IsEmpty
                                                && Tech.ModulesUnlocked.IsEmpty
                                                && Tech.HullsUnlocked.IsEmpty && Tech.TroopsUnlocked.IsEmpty
-                                               && Tech.GroundWeaponsUnlocked.IsEmpty)
+                                               && Tech.GroundWeaponsUnlocked.IsEmpty
+                                               && Tech.GroundGearUnlocked.IsEmpty)
                 {
                     Unlock(us);
                 }

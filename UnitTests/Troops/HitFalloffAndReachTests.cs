@@ -115,7 +115,7 @@ public class HitFalloffAndReachTests : StarDriveTest
         var bad = new WeaponTemplate
         {
             UID = "TEST_Bad", DamageAmount = float.NaN, HitChance = 150f, CritChance = -5f, GroundEffectiveRange = -10f, GroundMaxRange = float.NaN,
-            ProjectileSpeed = float.PositiveInfinity, FireDelay = 0f,
+            ProjectileSpeed = float.PositiveInfinity, FireDelay = 0f, GroundArmorPiercing = -1f,
         };
         ResourceManager.ValidateGroundWeaponStats(bad);
         AssertEqual(0.001f, 0f, bad.DamageAmount, "not a number does no damage");
@@ -123,6 +123,7 @@ public class HitFalloffAndReachTests : StarDriveTest
         AssertEqual(0.001f, 0f, bad.CritChance, "a negative chance is none");
         AssertEqual(0.001f, 0f, bad.GroundEffectiveRange, "a negative range is none, so units still close in");
         AssertEqual(0.001f, 0f, bad.GroundMaxRange, "and a max range that is not a number is none");
+        AssertEqual(0.001f, 0f, bad.GroundArmorPiercing, "negative armor piercing is none, so it never adds armor");
         AssertEqual(0.001f, 0f, bad.ProjectileSpeed, "an endless speed lands at once");
         AssertEqual(0.001f, ResourceManager.FallbackGroundFireDelay, bad.FireDelay, "no fire delay fires at the fallback rate");
         Assert.IsTrue(float.IsFinite(Troop.StrengthOf(100f, bad.DamageAmount * bad.HitChance / 100f / bad.FireDelay, 0f)),

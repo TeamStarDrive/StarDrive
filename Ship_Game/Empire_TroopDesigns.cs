@@ -14,7 +14,7 @@ namespace Ship_Game
         [StarData(DefaultValue = 1)] int HeavyTeamsWanted = 1;
         [StarData] public Array<string> ObsoletePremadeTroopDesigns = new();
 
-        sealed record AutomaticTroopDesigns(string[] Unlocked, int BonusVersion, int HeavyTeams, int Bodies, Map<string, TroopDesign> Designs);
+        sealed record AutomaticTroopDesigns(string[] Unlocked, string[] Gear, int BonusVersion, int HeavyTeams, int Bodies, Map<string, TroopDesign> Designs);
 
         AutomaticTroopDesigns Automatic;
 
@@ -79,7 +79,7 @@ namespace Ship_Game
             {
                 ++armored;
                 ++vehicles;
-                vehicleArmor += troop.UnitArmor;
+                vehicleArmor += troop.AverageArmor(livingOnly: false);
             }
         }
 
@@ -162,6 +162,9 @@ namespace Ship_Game
 
         public float TroopDesignActualCost(TroopDesign design) => ResourceManager.TroopDesignCost(design) * TroopCostModifier;
 
+        public bool CanWear(Troop body, GroundGear piece, GearSlot slot)
+            => piece != null && piece.Slot == slot && piece.Fits(body) && IsGroundGearUnlocked(piece.UID);
+
         public bool CanArm(Troop body, IWeaponTemplate w)
             => w.DamageAmount > 0f && w.HitChance > 0f && w.GroundMount != GroundMount.Creature
                && ResourceManager.GroundWeaponFits(body, w) && IsGroundWeaponAvailableForDesigns(w.UID);
@@ -179,11 +182,12 @@ namespace Ship_Game
         AutomaticTroopDesigns AutomaticDesigns()
         {
             string[] unlocked = GroundWeaponsSnapshot;
+            string[] gear = GroundGearSnapshot;
             int bonusVersion = System.Threading.Volatile.Read(ref GroundWeaponBonusVersion);
             int heavy = HeavyTeamsWanted;
             int bodies = UnlockedTroops.Count;
             AutomaticTroopDesigns current = Automatic;
-            if (current != null && current.Unlocked == unlocked && current.BonusVersion == bonusVersion
+            if (current != null && current.Unlocked == unlocked && current.Gear == gear && current.BonusVersion == bonusVersion
                 && current.HeavyTeams == heavy && current.Bodies == bodies)
                 return current;
 
@@ -195,7 +199,7 @@ namespace Ship_Game
                 if (design != null)
                     designs[body.Name] = design;
             }
-            current = new AutomaticTroopDesigns(unlocked, bonusVersion, heavy, bodies, designs);
+            current = new AutomaticTroopDesigns(unlocked, gear, bonusVersion, heavy, bodies, designs);
             Automatic = current;
             return current;
         }
@@ -217,13 +221,30 @@ namespace Ship_Game
             for (int f = 0; f < figures; ++f)
                 weapons[f] = f < figures - heavyCount ? main.UID : heavy.UID;
 
+            GroundGear armor = BestArmor(body);
             return new TroopDesign
             {
                 Name = string.Format(Localizer.Token(GameText.TroopBestLoadout), body.Name),
                 Troop = body.Name,
                 Weapons = weapons,
+                Armor = armor != null ? new[] { armor.UID } : Empty<string>.Array,
                 IsAutomatic = true,
             };
+        }
+
+        GroundGear BestArmor(Troop body)
+        {
+            GroundGear best = null;
+            foreach (GroundGear piece in ResourceManager.AllGroundGear)
+            {
+                if (!CanWear(body, piece, GearSlot.Armor) || piece.Slows)
+                    continue;
+                if (best == null || piece.Armor > best.Armor
+                    || piece.Armor == best.Armor && (piece.GroundCost < best.GroundCost
+                                                     || piece.GroundCost == best.GroundCost && string.CompareOrdinal(piece.UID, best.UID) < 0))
+                    best = piece;
+            }
+            return best;
         }
 
         IWeaponTemplate BestGroundWeapon(Troop body, GroundTarget? aim)

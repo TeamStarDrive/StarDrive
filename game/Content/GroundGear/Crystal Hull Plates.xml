@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Crystal Hull Plates</UID>
+  <NameIndex>7469</NameIndex>
+  <Slot>Armor</Slot>
+  <GroundMount>Vehicle</GroundMount>
+  <Armor>2.0</Armor>
+  <GroundCost>18</GroundCost>
+</GroundGear>

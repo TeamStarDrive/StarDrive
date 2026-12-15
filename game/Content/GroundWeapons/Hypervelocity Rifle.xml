@@ -12,6 +12,7 @@
   <GroundTarget>Units</GroundTarget>
   <GroundEffectiveRange>25</GroundEffectiveRange>
   <GroundMaxRange>50</GroundMaxRange>
+  <GroundArmorPiercing>1</GroundArmorPiercing>
   <GroundCost>7</GroundCost>
   <GroundMount>Infantry</GroundMount>
   <ProjectileSpeed>600</ProjectileSpeed>

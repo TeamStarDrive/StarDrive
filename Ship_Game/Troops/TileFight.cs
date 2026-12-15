@@ -436,14 +436,14 @@ namespace Ship_Game
             float range = weapon.GroundMaxRange;
             if (distance > range + RangeTolerance)
             {
-                MoveTowards(unit, dx, dy, span, Math.Min(troop.UnitSpeed * dt, distance - range));
+                MoveTowards(unit, dx, dy, span, Math.Min(troop.SpeedOf(unit) * dt, distance - range));
                 return;
             }
 
             float fullChance = weapon.GroundEffectiveRange;
             if (!unit.KeepsRange && distance > fullChance + RangeTolerance)
             {
-                float move = Math.Min(troop.UnitSpeed * ClosingSpeedShare * dt, distance - fullChance);
+                float move = Math.Min(troop.SpeedOf(unit) * ClosingSpeedShare * dt, distance - fullChance);
                 MoveTowards(unit, dx, dy, span, move);
                 distance -= move;
             }
@@ -683,9 +683,9 @@ namespace Ship_Game
             return WeaponTemplate.DamageWithTechs(weapon, empire.data) * damageMultiplier;
         }
 
-        public static float DamageThroughArmor(float damage, float armor, bool critical)
+        public static float DamageThroughArmor(float damage, float armor, float armorPiercing, bool critical)
         {
-            return critical ? damage : damage - armor;
+            return critical ? damage : damage - Math.Max(armor - armorPiercing, 0f);
         }
 
         public static float FlightTime(IWeaponTemplate weapon, float distance)
@@ -807,9 +807,10 @@ namespace Ship_Game
             bool killed = false;
             if (hit)
             {
+                float armorPiercing = weapon?.GroundArmorPiercing ?? 0f;
                 if (targetBuilding != null)
                 {
-                    float dealt = DamageThroughArmor(damage, targetBuilding.ActualGroundArmor, critical);
+                    float dealt = DamageThroughArmor(damage, targetBuilding.ActualGroundArmor, armorPiercing, critical);
                     if (dealt > 0f)
                     {
                         targetBuilding.ApplyGroundDamage(planet, dealt);
@@ -818,7 +819,7 @@ namespace Ship_Game
                 }
                 else
                 {
-                    float dealt = DamageThroughArmor(damage, targetTroop.ArmorOf(targetUnit), critical);
+                    float dealt = DamageThroughArmor(damage, targetTroop.ArmorOf(targetUnit), armorPiercing, critical);
                     if (dealt > 0f)
                     {
                         killed = targetTroop.DamageUnit(targetUnit, dealt);

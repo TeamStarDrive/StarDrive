@@ -42,6 +42,7 @@ public class AutomaticTroopRefitTests : StarDriveTest
         Weaklings = TroopDesign.Parse("x", $"Version=4\nName=TEST_AutoWeaklings\nTroop=Space Marine\nWeapons={Weak}\n");
         Assert.IsTrue(Home.CanBuildInfantry && Home.Safe, "setup: a safe AI colony that trains squads");
         Assert.IsFalse(Home.Troops.WeHaveTroopsHere(Enemy), "setup: no squads on it yet");
+        Assert.IsNull(Enemy.AutomaticTroopDesign("Space Marine").ArmorOf(0), "setup: the AI has no armor, which would change every rating here");
     }
 
     [TestCleanup]

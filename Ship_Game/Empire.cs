@@ -43,6 +43,7 @@ namespace Ship_Game
 
         [StarData] readonly Array<Troop> UnlockedTroops;
         [StarData] readonly HashSet<string> UnlockedGroundWeapons = new();
+        [StarData] readonly HashSet<string> UnlockedGroundGear = new();
         [StarData] public Array<Ship> Inhibitors;
 
         public const float StartingMoney = 1000f;
@@ -357,6 +358,7 @@ namespace Ship_Game
             RemoveResetFleets();
             dd = ResourceManager.GetDiplomacyDialog(data.DiplomacyDialogPath);
             GroundWeaponsSnapshot = SnapshotOfGroundWeapons();
+            GroundGearSnapshot = SnapshotOfGroundGear();
             CommonInitialize();
             if (!data.IsRebelFaction)
                 RecomputeRefiningRatioMultiplier();
@@ -1003,6 +1005,8 @@ namespace Ship_Game
             UnlockedTroops.Clear();
             UnlockedGroundWeapons.Clear();
             GroundWeaponsSnapshot = Empty<string>.Array;
+            UnlockedGroundGear.Clear();
+            GroundGearSnapshot = Empty<string>.Array;
             ClearShipsWeCanBuild();
         }
 
@@ -1106,6 +1110,12 @@ namespace Ship_Game
             for (int i = 0; i < design.Weapons.Length; ++i)
                 if (design.Weapons[i].NotEmpty() && !IsGroundWeaponAvailableForDesigns(design.Weapons[i]))
                     return false;
+            for (int i = 0; i < design.Armor.Length; ++i)
+                if (design.Armor[i].NotEmpty() && !IsGroundGearUnlocked(design.Armor[i]))
+                    return false;
+            for (int i = 0; i < design.Gear.Length; ++i)
+                if (design.Gear[i].NotEmpty() && !IsGroundGearUnlocked(design.Gear[i]))
+                    return false;
             return true;
         }
 
@@ -1169,6 +1179,23 @@ namespace Ship_Game
 
         public bool IsGroundWeaponUnlocked(string weaponUID) => Array.IndexOf(GroundWeaponsSnapshot, weaponUID) >= 0;
 
+        string[] GroundGearSnapshot = Empty<string>.Array;
+
+        string[] SnapshotOfGroundGear()
+        {
+            var snapshot = new string[UnlockedGroundGear.Count];
+            UnlockedGroundGear.CopyTo(snapshot);
+            return snapshot;
+        }
+
+        public void UnlockEmpireGroundGear(string gearUID)
+        {
+            if (UnlockedGroundGear.Add(gearUID))
+                GroundGearSnapshot = SnapshotOfGroundGear();
+        }
+
+        public bool IsGroundGearUnlocked(string gearUID) => Array.IndexOf(GroundGearSnapshot, gearUID) >= 0;
+
         int GroundWeaponBonusVersion;
 
         public void GroundWeaponBonusesChanged() => System.Threading.Interlocked.Increment(ref GroundWeaponBonusVersion);
@@ -1182,7 +1209,8 @@ namespace Ship_Game
         public float BuildingPickDamagePerSecond(IWeaponTemplate weapon, float armor)
         {
             float damage = WeaponTemplate.DamageWithTechs(weapon, data);
-            return damage > 0f ? BuildingPickDamagePerSecond(weapon) * Math.Max(0f, damage - armor) / damage : 0f;
+            float dealt = TileFight.DamageThroughArmor(damage, armor, weapon.GroundArmorPiercing, critical: false);
+            return damage > 0f ? BuildingPickDamagePerSecond(weapon) * Math.Max(0f, dealt) / damage : 0f;
         }
 
         public void SetEmpireTechDiscovered(string techUID)
@@ -2668,6 +2696,8 @@ namespace Ship_Game
             }
             foreach (string groundWeapon in target.GroundWeaponsSnapshot)
                 UnlockEmpireGroundWeapon(groundWeapon);
+            foreach (string groundGear in target.GroundGearSnapshot)
+                UnlockEmpireGroundGear(groundGear);
             foreach (Artifact artifact in target.data.OwnedArtifacts)
             {
                 AddArtifact(artifact);

@@ -48,6 +48,7 @@ namespace Ship_Game.Gameplay
         GroundMount GroundMount { get; }
         float GroundEffectiveRange { get; }
         float GroundMaxRange { get; }
+        float GroundArmorPiercing { get; }
         float GroundCost { get; }
         string GroundPicture { get; }
         float PowerDamage { get; }

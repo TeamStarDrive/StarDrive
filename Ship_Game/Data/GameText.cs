@@ -6420,7 +6420,7 @@ namespace Ship_Game
         TroopStrengthTip = 7305,
         /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
         TroopDamagePerSecondTip = 7306,
-        /// <summary>Indicates the armor. Every shot loses the armor from its damage, and a hit no stronger than the armor does nothing unless it is a critical hit, which ignores armor.</summary>
+        /// <summary>Indicates the squad's average armor, or the building's armor. Each unit's armor is its body's plus its team's armor piece; every shot loses its target's armor, less its weapon's armor piercing, from its damage, and a hit no stronger than that does nothing unless it is a critical hit, which ignores armor.</summary>
         TroopArmorTip = 7307,
         /// <summary>Indicates the squad's living units and its full size.</summary>
         TroopUnitsTip = 7308,
@@ -6706,6 +6706,52 @@ namespace Ship_Game
         RefitEarlierGear = 7457,
         /// <summary>None of your squads can refit to this design.</summary>
         RefitNoSquads = 7458,
+        /// <summary>Flak Vest</summary>
+        FlakVest = 7459,
+        /// <summary>Ceramic Vest</summary>
+        CeramicVest = 7460,
+        /// <summary>Heavy Plate</summary>
+        HeavyPlate = 7461,
+        /// <summary>Composite Vest</summary>
+        CompositeVest = 7462,
+        /// <summary>Crystal Weave</summary>
+        CrystalWeave = 7463,
+        /// <summary>Powered Armor</summary>
+        PoweredArmor = 7464,
+        /// <summary>Vehicle Plating</summary>
+        VehiclePlating = 7465,
+        /// <summary>Ceramic Hull Plates</summary>
+        CeramicHullPlates = 7466,
+        /// <summary>Composite Hull Plates</summary>
+        CompositeHullPlates = 7467,
+        /// <summary>Heavy Reactive Plates</summary>
+        HeavyReactivePlates = 7468,
+        /// <summary>Crystal Hull Plates</summary>
+        CrystalHullPlates = 7469,
+        /// <summary>Armor +{0}, costs {1}</summary>
+        ItemArmorStats = 7470,
+        /// <summary>Armor +{0}, slows by {1}%, costs {2}</summary>
+        ItemArmorStatsSlow = 7471,
+        /// <summary>Infantry armor</summary>
+        ItemInfantryArmor = 7472,
+        /// <summary>Vehicle armor</summary>
+        ItemVehicleArmor = 7473,
+        /// <summary>Armor added</summary>
+        ItemArmorAdded = 7474,
+        /// <summary>Slows its wearer by</summary>
+        ItemSlowsBy = 7475,
+        /// <summary>Adds {0} armor.</summary>
+        GroundArmorStats = 7476,
+        /// <summary>Adds {0} armor, and slows its wearer by {1}%.</summary>
+        GroundArmorStatsSlow = 7477,
+        /// <summary>Effective range</summary>
+        ItemEffectiveRange = 7478,
+        /// <summary>Max range</summary>
+        ItemMaxRange = 7479,
+        /// <summary>Armor piercing</summary>
+        ItemArmorPiercing = 7480,
+        /// <summary>Armor piercing {0}: its shots ignore that much of their target's armor.</summary>
+        GroundWeaponPiercesArmor = 7481,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

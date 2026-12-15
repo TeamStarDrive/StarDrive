@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Ceramic Vest</UID>
+  <NameIndex>7460</NameIndex>
+  <Slot>Armor</Slot>
+  <GroundMount>Infantry</GroundMount>
+  <Armor>0.6</Armor>
+  <GroundCost>2</GroundCost>
+</GroundGear>

@@ -20,6 +20,8 @@ namespace Ship_Game
         string BuildingDescr;
         string TroopTitle;
         string TroopLoadout;
+        string TroopLoadoutCut;
+        float TroopLoadoutCutWidth;
         bool IsDefaultDesign;
         readonly SubTexture ProdIcon = ResourceManager.Texture("NewUI/icon_production");
         readonly SubTexture CostIcon = ResourceManager.Texture("UI/icon_money_22");
@@ -128,6 +130,20 @@ namespace Ship_Game
         float TextWidth => Width - IconSize - ProdWidth;
         float TextX     => X + IconSize;
 
+        internal string TroopLoadoutShown
+        {
+            get
+            {
+                float width = TextWidth - 8f;
+                if (TroopLoadoutCut == null || TroopLoadoutCutWidth != width)
+                {
+                    TroopLoadoutCut = Font8.FitText(TroopLoadout, width);
+                    TroopLoadoutCutWidth = width;
+                }
+                return TroopLoadoutCut;
+            }
+        }
+
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)
         {
             base.Draw(batch, elapsed);
@@ -186,7 +202,7 @@ namespace Ship_Game
             batch.DrawString(Font12, TroopTitle, TextX+2, Y+2, owner.IsObsolete(design) ? Color.Red : Color.White);
             if (IsDefaultDesign)
                 batch.DrawString(Font8, Localizer.Token(GameText.TroopDefaultTag), TextX + 8 + Font12.TextWidth(TroopTitle), Y+5, Color.LightGreen);
-            batch.DrawString(Font8, TroopLoadout, TextX+4, Y+16, Color.Orange);
+            batch.DrawString(Font8, TroopLoadoutShown, TextX+4, Y+16, Color.Orange);
             DrawProductionInfo(batch, ShipMaintenance.TroopMaint, owner.TroopDesignActualCost(design));
         }
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Flak Vest</UID>
+  <NameIndex>7459</NameIndex>
+  <Slot>Armor</Slot>
+  <GroundMount>Infantry</GroundMount>
+  <Armor>0.3</Armor>
+  <GroundCost>1</GroundCost>
+</GroundGear>

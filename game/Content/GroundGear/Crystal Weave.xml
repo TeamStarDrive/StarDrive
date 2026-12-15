@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Crystal Weave</UID>
+  <NameIndex>7463</NameIndex>
+  <Slot>Armor</Slot>
+  <GroundMount>Infantry</GroundMount>
+  <Armor>1.2</Armor>
+  <GroundCost>5</GroundCost>
+</GroundGear>

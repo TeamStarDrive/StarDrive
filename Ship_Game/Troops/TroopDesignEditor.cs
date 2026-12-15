@@ -152,10 +152,27 @@ namespace Ship_Game
             return weapons;
         }
 
+        public Array<GroundGear> ArmorFor()
+        {
+            var pieces = new Array<GroundGear>();
+            if (Body == null)
+                return pieces;
+            foreach (GroundGear piece in ResourceManager.AllGroundGear)
+            {
+                if (Player.CanWear(Body, piece, GearSlot.Armor))
+                    pieces.Add(piece);
+            }
+            pieces.Sort(p => p.GroundCost);
+            return pieces;
+        }
+
         bool Fits(LoadoutKind kind, string item)
         {
             if (kind != LoadoutKind.Weapons)
-                return false;
+            {
+                GearSlot slot = kind == LoadoutKind.Armor ? GearSlot.Armor : GearSlot.Equipment;
+                return ResourceManager.GetGroundGear(item, out GroundGear piece) && piece.Slot == slot && piece.Fits(Body);
+            }
             return ResourceManager.GetGroundWeapon(item, out IWeaponTemplate w) && w.GroundMount != GroundMount.Creature
                 && ResourceManager.GroundWeaponFits(Body, w);
         }
@@ -282,6 +299,7 @@ namespace Ship_Game
         public float Cost => Squad?.ActualCost(Player) ?? 0f;
         public float LoadoutCost => Math.Max(Cost - BodyCost, 0f);
         public float ActualItemCost(IWeaponTemplate weapon) => weapon.GroundCost * Mounts * (Body?.SoldierShare ?? 1f) * CostModifier;
+        public float ActualPieceCost(GroundGear piece) => piece.GroundCost * (Body?.SoldierShare ?? 1f) * CostModifier;
         float CostModifier => Player.TroopCostModifier;
 
         public bool Save()

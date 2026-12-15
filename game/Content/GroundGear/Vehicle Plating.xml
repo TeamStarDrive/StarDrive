@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Vehicle Plating</UID>
+  <NameIndex>7465</NameIndex>
+  <Slot>Armor</Slot>
+  <GroundMount>Vehicle</GroundMount>
+  <Armor>0.5</Armor>
+  <GroundCost>4</GroundCost>
+</GroundGear>

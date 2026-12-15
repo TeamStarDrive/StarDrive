@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Heavy Reactive Plates</UID>
+  <NameIndex>7468</NameIndex>
+  <Slot>Armor</Slot>
+  <GroundMount>Vehicle</GroundMount>
+  <Armor>2.0</Armor>
+  <SpeedPenalty>0.2</SpeedPenalty>
+  <GroundCost>12</GroundCost>
+</GroundGear>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Ceramic Hull Plates</UID>
+  <NameIndex>7466</NameIndex>
+  <Slot>Armor</Slot>
+  <GroundMount>Vehicle</GroundMount>
+  <Armor>1.0</Armor>
+  <GroundCost>8</GroundCost>
+</GroundGear>

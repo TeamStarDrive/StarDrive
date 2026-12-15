@@ -91,6 +91,8 @@ public class TileFightTests : StarDriveTest
     Troop Place(string troopType, Empire owner, PlanetGridSquare tile)
     {
         Troop troop = ResourceManager.CreateTroop(troopType, owner);
+        foreach (TroopUnit unit in troop.Units)
+            unit.Armor = null;
         Homeworld.AddTroop(troop, tile);
         Assert.IsTrue(tile.TroopsHere.ContainsRef(troop), $"setup: {troopType} of {owner.Name} is on the tile");
         return troop;

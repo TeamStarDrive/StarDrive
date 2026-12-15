@@ -22014,7 +22014,7 @@ TroopDamagePerSecondTip:
  ENG: "Indicates the damage per second of this squad's living units, or of this building's weapons, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted."
 TroopArmorTip:
  Id: 7307
- ENG: "Indicates the armor. Every shot loses the armor from its damage, and a hit no stronger than the armor does nothing unless it is a critical hit, which ignores armor."
+ ENG: "Indicates the squad's average armor, or the building's armor. Each unit's armor is its body's plus its team's armor piece; every shot loses its target's armor, less its weapon's armor piercing, from its damage, and a hit no stronger than that does nothing unless it is a critical hit, which ignores armor."
 TroopUnitsTip:
  Id: 7308
  ENG: "Indicates the squad's living units and its full size."
@@ -22441,6 +22441,75 @@ RefitEarlierGear:
 RefitNoSquads:
  Id: 7458
  ENG: "None of your squads can refit to this design."
+FlakVest:
+ Id: 7459
+ ENG: "Flak Vest"
+CeramicVest:
+ Id: 7460
+ ENG: "Ceramic Vest"
+HeavyPlate:
+ Id: 7461
+ ENG: "Heavy Plate"
+CompositeVest:
+ Id: 7462
+ ENG: "Composite Vest"
+CrystalWeave:
+ Id: 7463
+ ENG: "Crystal Weave"
+PoweredArmor:
+ Id: 7464
+ ENG: "Powered Armor"
+VehiclePlating:
+ Id: 7465
+ ENG: "Vehicle Plating"
+CeramicHullPlates:
+ Id: 7466
+ ENG: "Ceramic Hull Plates"
+CompositeHullPlates:
+ Id: 7467
+ ENG: "Composite Hull Plates"
+HeavyReactivePlates:
+ Id: 7468
+ ENG: "Heavy Reactive Plates"
+CrystalHullPlates:
+ Id: 7469
+ ENG: "Crystal Hull Plates"
+ItemArmorStats:
+ Id: 7470
+ ENG: "Armor +{0}, costs {1}"
+ItemArmorStatsSlow:
+ Id: 7471
+ ENG: "Armor +{0}, slows by {1}%, costs {2}"
+ItemInfantryArmor:
+ Id: 7472
+ ENG: "Infantry armor"
+ItemVehicleArmor:
+ Id: 7473
+ ENG: "Vehicle armor"
+ItemArmorAdded:
+ Id: 7474
+ ENG: "Armor added"
+ItemSlowsBy:
+ Id: 7475
+ ENG: "Slows its wearer by"
+GroundArmorStats:
+ Id: 7476
+ ENG: "Adds {0} armor."
+GroundArmorStatsSlow:
+ Id: 7477
+ ENG: "Adds {0} armor, and slows its wearer by {1}%."
+ItemEffectiveRange:
+ Id: 7478
+ ENG: "Effective range"
+ItemMaxRange:
+ Id: 7479
+ ENG: "Max range"
+ItemArmorPiercing:
+ Id: 7480
+ ENG: "Armor piercing"
+GroundWeaponPiercesArmor:
+ Id: 7481
+ ENG: "Armor piercing {0}: its shots ignore that much of their target's armor."
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"
@@ -26238,7 +26307,7 @@ CodexGroundCombatSquadsShort:
  ENG: "What a troop is made of, and how strong it is"
 CodexGroundCombatSquadsText:
  Id: 100300
- ENG: "A troop is a squad: a group of soldiers, or a few tanks or creatures, that ships carry and land as one. Each member fights on its own, and the squad is gone when its last one falls.\n\n<color=Caption>Units</color>Every unit in a squad has its own HP and its own weapon; armor is the same for the whole squad. Infantry squads have twenty soldiers, tanks and drones four, and the larger creatures eight. Each unit has the HP its troop gives one unit, 10 for a Space Marine. A squad's firepower belongs to the squad: each unit fires his weapon only as often as his share allows, so a squad of twenty fires as hard as its troop's numbers say. A vehicle with more than one weapon mount fires its weapon from each. In a fight each shot hits the unit it was aimed at, so several units can be wounded at once, and a hit stronger than the HP its unit has left wastes the rest, so heavy weapons waste much of theirs on soldiers. Landing injuries and boarding fights wound the weakest unit first.\n\n<color=Caption>Weapons</color>Rifles fire often for little damage and aim at enemy troops first. Cannons, rockets and grenade launchers fire slowly and hit hard; they aim at combat buildings first and get through armor best. Each weapon has an effective range, within which its shots hit at their full chance, and most have a longer maximum range: beyond the effective range they miss more often the further away the target is, down to half their chance at the maximum. Rockets hit as well anywhere they reach. Damage technologies make ground weapons hit harder; range technologies do not reach them.\n\n<color=Caption>Armor and critical hits</color>Armor is taken off the damage of every hit, and a hit no stronger than the armor does nothing, unless it is a critical hit, which ignores armor. Tanks, drones and combat buildings are armored; infantry is not.\n\n<color=Caption>Strength</color>A squad's strength sums up how hard it is to beat: its living units' HP, with their armor, together with the damage their weapons deal. A fresh squad of Space Marines with no bonuses has 20. Better weapons, damage technologies and experience raise it, and wounds and losses lower it. Bonuses to troop strength, from race traits, technologies and artifacts, give the units more HP.\n\n<color=Caption>Experience</color>A squad that destroys an enemy squad may gain a level, up to level 10: certain at level 0, and less likely at each level after. Each level gives its units more HP, more damage and a better chance of critical hits, and makes them harder for bombs to hit. Its level's tooltip gives the figures.\n\n<color=Caption>Healing</color>Troops on their own empire's colony heal every turn while no other empire's troops are on it: the wounded first, then dead units come back one at a time. Heavy bombing can hold it back. Troops aboard ships heal as Landing Troops describes.\n\n<color=Caption>On the research screen</color>A technology shows the ground weapons it unlocks among its other unlocks, under your race's soldier, or under the Spider Tank if it is a vehicle's weapon. Point at a weapon for its base damage per shot, how often it fires, its range and what it aims at first; right-click the technology to see everything it unlocks."
+ ENG: "A troop is a squad: a group of soldiers, or a few tanks or creatures, that ships carry and land as one. Each member fights on its own, and the squad is gone when its last one falls.\n\n<color=Caption>Units</color>Every unit in a squad has its own HP, weapon and armor: its body's armor, plus the armor piece its team wears, if any. Infantry squads have twenty soldiers, tanks and drones four, and the larger creatures eight. Each unit has the HP its troop gives one unit, 10 for a Space Marine. A squad's firepower belongs to the squad: each unit fires his weapon only as often as his share allows, so a squad of twenty fires as hard as its troop's numbers say. A vehicle with more than one weapon mount fires its weapon from each. In a fight each shot hits the unit it was aimed at, so several units can be wounded at once, and a hit stronger than the HP its unit has left wastes the rest, so heavy weapons waste much of theirs on soldiers. Landing injuries and boarding fights wound the weakest unit first.\n\n<color=Caption>Weapons</color>Rifles fire often for little damage and aim at enemy troops first. Cannons and rockets fire slowly and hit hard; they aim at combat buildings first and get through armor best. Each weapon has an effective range, within which its shots hit at their full chance, and most have a longer maximum range: beyond the effective range they miss more often the further away the target is, down to half their chance at the maximum. Rockets hit as well anywhere they reach. Damage technologies make ground weapons hit harder; range and armor piercing technologies do not reach them.\n\n<color=Caption>Armor and critical hits</color>Armor, less the armor piercing of the weapon that fired, is taken off the damage of every hit, and a hit no stronger than the armor left does nothing, unless it is a critical hit, which ignores armor. Armor piercing 1 ignores 1 point of the target's armor, and adds nothing against less armor than that. Tanks, drones and combat buildings are armored, and a design can give each team an armor piece, infantry pieces for soldiers and vehicle pieces for vehicles; the heavier pieces also slow the team that wears them when it walks in a fight. A piece adds to its squad's cost for every unit that wears it.\n\n<color=Caption>Strength</color>A squad's strength sums up how hard it is to beat: its living units' HP, with their armor, together with the damage their weapons deal. A fresh squad of Space Marines in their premade design with no bonuses has 20. Better weapons and armor, damage technologies and experience raise it, and wounds and losses lower it. Bonuses to troop strength, from race traits, technologies and artifacts, give the units more HP.\n\n<color=Caption>Experience</color>A squad that destroys an enemy squad may gain a level, up to level 10: certain at level 0, and less likely at each level after. Each level gives its units more HP, more damage and a better chance of critical hits, and makes them harder for bombs to hit. Its level's tooltip gives the figures.\n\n<color=Caption>Healing</color>Troops on their own empire's colony heal every turn while no other empire's troops are on it: the wounded first, then dead units come back one at a time. Heavy bombing can hold it back. Troops aboard ships heal as Landing Troops describes.\n\n<color=Caption>On the research screen</color>A technology shows the ground weapons and armor pieces it unlocks among its other unlocks, under your race's soldier, or under the Spider Tank if it is a vehicle's. Point at a weapon for its base damage per shot, how often it fires, its range, its armor piercing if it has any and what it aims at first, or at an armor piece for the armor it adds and how much it slows; right-click the technology to see everything it unlocks."
 CodexGroundCombatTaking:
  Id: 100301
  ENG: "Taking a Planet"

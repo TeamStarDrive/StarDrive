@@ -19,6 +19,7 @@ namespace Ship_Game
         Hull,
         Advance, // BONUS
         GroundWeapon,
+        GroundGear,
     }
 
     public sealed class UnlockItem
@@ -29,6 +30,7 @@ namespace Ship_Game
         public Building building;
         public ShipHull hull;
         public IWeaponTemplate groundWeapon;
+        public GroundGear groundGear;
         public Troop carrier;
 
         public string Title;
@@ -76,6 +78,29 @@ namespace Ship_Game
             Icon = weapon != null ? carrier?.IconTexture ?? ResourceManager.InvalidTexture : ResourceManager.InvalidTexture;
         }
 
+        public UnlockItem(string tech, Empire player, in Technology.UnlockedGroundGear unlockedGear)
+        {
+            if (!ResourceManager.GetGroundGear(unlockedGear.Name, out GroundGear piece))
+                Log.Warning(ConsoleColor.Red, $"Tech={tech} unlock ground gear={unlockedGear.Name} missing");
+
+            Type = UnlockType.GroundGear;
+            groundGear = piece;
+            Title = piece != null ? piece.DisplayName : unlockedGear.Name;
+            Description = piece != null ? GroundGearStats(piece) : unlockedGear.Name;
+            carrier = piece?.GroundMount == GroundMount.Vehicle
+                ? VehicleOf(unlockedGear.Type, player) ?? SoldierOf(unlockedGear.Type, player)
+                : SoldierOf(unlockedGear.Type, player);
+            SubTexture picture = piece?.PictureTexture;
+            Icon = picture ?? (piece != null ? carrier?.IconTexture ?? ResourceManager.InvalidTexture : ResourceManager.InvalidTexture);
+        }
+
+        public static string GroundGearStats(GroundGear piece)
+        {
+            if (piece.Slows)
+                return string.Format(Localizer.Token(GameText.GroundArmorStatsSlow), piece.Armor.String(2), (piece.SpeedPenalty * 100f).String(0));
+            return string.Format(Localizer.Token(GameText.GroundArmorStats), piece.Armor.String(2));
+        }
+
         public static string GroundWeaponStats(IWeaponTemplate weapon)
         {
             int shots = WeaponTemplate.GroundShotsPerFiring(weapon);
@@ -91,6 +116,8 @@ namespace Ship_Game
                 GroundTarget.Buildings => GameText.GroundWeaponAimsAtBuildingsFirst,
                 _                      => GameText.GroundWeaponAimsAtEither,
             };
+            if (weapon.GroundArmorPiercing > 0f)
+                stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponPiercesArmor), weapon.GroundArmorPiercing.String(2));
             return stats + " " + Localizer.Token(aims);
         }
 
@@ -239,6 +266,12 @@ namespace Ship_Game
                 if (unlocks.Count >= maxUnlocks) break;
                 if (IsValidTypeForPlayer(weapon.Type))
                     unlocks.Add(new UnlockItem(tech.UID, player, weapon));
+            }
+            foreach (Technology.UnlockedGroundGear gear in tech.GroundGearUnlocked)
+            {
+                if (unlocks.Count >= maxUnlocks) break;
+                if (IsValidTypeForPlayer(gear.Type))
+                    unlocks.Add(new UnlockItem(tech.UID, player, gear));
             }
 
             return unlocks;

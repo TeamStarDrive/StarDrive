@@ -263,6 +263,7 @@ namespace Ship_Game
             Profiled(LoadTroops);
             Profiled(LoadWeapons);
             Profiled(LoadGroundWeapons);
+            Profiled(LoadGroundGear);
             Profiled(LoadTroopDesigns);
             Profiled(LoadShipModules); // Hotspot #4 124.9ms  5.65%
             Profiled(LoadGoods);
@@ -399,6 +400,7 @@ namespace Ship_Game
             RandomItemsList = Empty<RandomItem>.Array;
             WeaponsDict.Clear();
             GroundWeaponsDict.Clear();
+            GroundGearDict.Clear();
             TroopDesignsDict = new();
 
             ShipNames.Clear();
@@ -1050,6 +1052,9 @@ namespace Ship_Game
         public static float GearCost(string weapon)
             => GetGroundWeapon(weapon, out IWeaponTemplate w) ? w.GroundCost : 0f;
 
+        public static float PieceCost(string piece)
+            => GetGroundGear(piece, out GroundGear g) ? g.GroundCost : 0f;
+
         static bool CarriedBefore(TroopDesign design, string weapon, int figure)
         {
             for (int i = 0; i < figure; ++i)
@@ -1062,10 +1067,15 @@ namespace Ship_Game
         {
             if (design == null)
                 return 0f;
-            float cost = 0f;
+            float weapons = 0f;
+            float pieces = 0f;
             for (int i = 0; i < body.SquadSize; ++i)
-                cost += GearCost(design.WeaponOf(body.FigureOf(i)));
-            return cost * body.MountsPerUnit * body.SoldierShare;
+            {
+                int figure = body.FigureOf(i);
+                weapons += GearCost(design.WeaponOf(figure));
+                pieces += PieceCost(design.ArmorOf(figure)) + PieceCost(design.GearOf(figure));
+            }
+            return (weapons * body.MountsPerUnit + pieces) * body.SoldierShare;
         }
 
         public static float TroopDesignCost(TroopDesign design)
@@ -1152,16 +1162,30 @@ namespace Ship_Game
             }
             for (int i = 0; i < body.Figures; ++i)
             {
-                string piece = design.ArmorOf(i) ?? design.GearOf(i);
-                if (piece != null)
-                {
-                    Log.Warning($"Troop design '{design.Name}' at {source}: armor or gear piece '{piece}' does not exist");
+                if (!IsValidPiece(design, source, body, design.ArmorOf(i), GearSlot.Armor)
+                    || !IsValidPiece(design, source, body, design.GearOf(i), GearSlot.Equipment))
                     return false;
-                }
             }
             if (!anyDamage)
             {
                 Log.Warning($"Troop design '{design.Name}' at {source}: none of its weapons does damage, so its squads could never win a fight");
+                return false;
+            }
+            return true;
+        }
+
+        static bool IsValidPiece(TroopDesign design, string source, Troop body, string uid, GearSlot slot)
+        {
+            if (uid == null)
+                return true;
+            if (!GroundGearDict.TryGetValue(uid, out GroundGear piece))
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source}: {slot} piece '{uid}' does not exist");
+                return false;
+            }
+            if (piece.Slot != slot || !piece.Fits(body))
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot wear '{uid}' ({piece.Slot}, {piece.GroundMount}) as {slot}");
                 return false;
             }
             return true;
@@ -2666,6 +2690,7 @@ namespace Ship_Game
             else if (w.GroundMaxRange > 0f && w.GroundEffectiveRange <= 0f)
                 Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has a GroundMaxRange but no GroundEffectiveRange, so its shots fall off from point blank");
             w.GroundMaxRange = Math.Max(w.GroundMaxRange, w.GroundEffectiveRange);
+            w.GroundArmorPiercing = ValidGroundStat(w, "GroundArmorPiercing", w.GroundArmorPiercing, 0f, float.MaxValue, 0f);
             w.ProjectileSpeed = ValidGroundStat(w, "ProjectileSpeed", w.ProjectileSpeed, 0f, float.MaxValue, 0f);
             w.SalvoDuration = ValidGroundStat(w, "SalvoTimer", w.SalvoDuration, 0f, float.MaxValue, 0f);
             w.GroundCost = ValidGroundStat(w, "GroundCost", w.GroundCost, 0f, float.MaxValue, 0f);
@@ -2706,6 +2731,70 @@ namespace Ship_Game
 
         internal static void AddGroundWeaponForTesting(WeaponTemplate w) => AddGroundWeapon(w);
         internal static void RemoveGroundWeaponForTesting(string uid) => GroundWeaponsDict.Remove(uid);
+
+        static readonly Map<string, GroundGear> GroundGearDict = new();
+
+        public static IReadOnlyCollection<GroundGear> AllGroundGear => GroundGearDict.Values;
+
+        public static bool GetGroundGear(string uid, out GroundGear gear)
+        {
+            gear = null;
+            return uid != null && GroundGearDict.TryGetValue(uid, out gear);
+        }
+
+        public static GroundGear GetGroundGearOrNull(string uid) => GetGroundGear(uid, out GroundGear gear) ? gear : null;
+
+        static void LoadGroundGear()
+        {
+            GroundGearDict.Clear();
+            UIDEntityInfo<GroundGear>[] pieces = LoadUniqueEntitiesByFileUID<GroundGear>(
+                "GroundGear", "LoadGroundGear", g => g.UID, modOnly: false
+            );
+            foreach ((FileInfo file, GroundGear g, string uid) in pieces)
+            {
+                g.DebugSourceFile = file.RelPath();
+                g.UID = uid;
+                AddLoadedGroundGear(g);
+            }
+        }
+
+        internal static bool AddLoadedGroundGear(GroundGear g)
+        {
+            if (g.Slot == GearSlot.None)
+            {
+                Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} names no Slot: Armor or Equipment. It is left out");
+                return false;
+            }
+            if (g.GroundMount is not (GroundMount.Infantry or GroundMount.Vehicle))
+            {
+                Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} names no GroundMount: Infantry or Vehicle. It is left out");
+                return false;
+            }
+            g.Armor = ValidGearStat(g, "Armor", g.Armor, 0f, float.MaxValue);
+            g.SpeedPenalty = ValidGearStat(g, "SpeedPenalty", g.SpeedPenalty, 0f, MostSpeedPenalty);
+            g.GroundCost = ValidGearStat(g, "GroundCost", g.GroundCost, 0f, float.MaxValue);
+            if (g.Picture.NotEmpty() && !TextureFileExists(g.Picture))
+            {
+                Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} names a Picture 'Textures/{g.Picture}' that does not exist, so its picture stays empty");
+                g.Picture = null;
+            }
+            GroundGearDict[g.UID] = g;
+            return true;
+        }
+
+        public const float MostSpeedPenalty = 0.9f;
+
+        static float ValidGearStat(GroundGear g, string field, float value, float min, float max)
+        {
+            if (float.IsFinite(value) && value >= min && value <= max)
+                return value;
+            float valid = float.IsFinite(value) ? Math.Clamp(value, min, max) : min;
+            Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} has {field} {value}: using {valid}");
+            return valid;
+        }
+
+        internal static void AddGroundGearForTesting(GroundGear g) => GroundGearDict[g.UID] = g;
+        internal static void RemoveGroundGearForTesting(string uid) => GroundGearDict.Remove(uid);
 
         static void LoadShipRoles()
         {

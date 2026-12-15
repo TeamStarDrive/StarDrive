@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-15,
-decisions up to 3162). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3173). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -106,7 +106,8 @@ Default=true
   and 5 carry Rocket Launchers, and teams 1 and 2 keep their range while the others close in.
 - `Ranges`: `Close` (the default) makes the team close in to its weapon's effective range; `Max` makes it stop as soon
   as its target is within the weapon's max range (3099, 3101).
-- `Armor` and `Gear` must stay empty until armor and gear items exist (coming, step 5).
+- `Armor` names a GroundGear armor piece of the body's class per team (below); `Gear` names equipment pieces, which
+  do nothing until step 5b, and stays empty in vanilla.
 - `Colors`, `Default` and `Obsolete` are the player's; premade designs leave them out. `Colors` lists a color per
   team: `Empire` for the empire's color, `R,G,B` for a swatch's, `-` for Original; teams past the list repeat its
   last entry, and a design without the line keeps the art's colors (3112, 3119).
@@ -117,13 +118,15 @@ Default=true
   designs stay read-only in Content (3041 A).
 - The weapons a body's premade design carries are available to designs once the empire has that body, even without
   the tech that unlocks them for others.
-- In the Armory each team's card has a box for its weapon's, armor's and gear's picture at full size (`GroundPicture`
-  below; armor and gear get theirs with step 5), shrunk to keep its shape on a card too narrow for it, which only a
+- In the Armory each team's card has a box for its weapon's, armor's and gear's picture at full size (a weapon's
+  `GroundPicture`, a piece's `Picture`, below), shrunk to keep its shape on a card too narrow for it, which only a
   body of 6 or more teams has at 1680 px wide. The gear list shows each picture shrunk beside its name with its size
   in tiles, as the shipyard's module list does. An item clicked in the list rides on the cursor and goes into each
   team's slot, or Building weapons row, clicked, until a right-click lets it go, as do another tab, body or design,
   Save, Load, Refit and picking up a color. Dragging an item onto a slot, which leaves nothing on the cursor, and
   double-clicking it to give it to every team work too (3148, 3149).
+- The Armory's Active item panel shows a weapon's damage per shot, armor piercing, shots per firing, firing time,
+  effective range and max range as two rows, hit chance, aim, damage per second and cost (3172).
 
 ### Ground weapons
 
@@ -137,10 +140,11 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `FireDelay`, `SalvoCount`, `SalvoTimer`, `ProjectileCount` | Seconds between firings; a salvo fires its shots over `SalvoTimer`, each projectile a shot with its own roll (3026 B). |
 | `GroundEffectiveRange` | Full hit chance out to this distance, in field units (3101). |
 | `GroundMaxRange` | The weapon's reach. The hit chance falls evenly from full at the effective range to half at the max range. Left out, it equals the effective range and the weapon loses nothing over distance, as guided rockets do. |
+| `GroundArmorPiercing` | How much of its target's armor each shot ignores, a soldier's, a vehicle's or a combat building's: 1 ignores 1 point, and against less armor than that it adds nothing. Left out, 0 (3170). Vanilla: the Rail Rifle, Magrail Rifle, Hypervelocity Rifle and Plasma Thrower have 1 (3171). |
 | `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). |
 | `GroundMount` | Required: `Infantry`, `Vehicle`, or `Creature` for natural weapons, never offered in the Armory (3062 A). A file that names none is left out with a warning, and so is every design carrying it (3150). `Both` is gone: a file naming it fails to load. |
 | `GroundCost` | Production cost per soldier carrying it, at his share (3059 A). |
-| `GroundPicture` | Its picture in the Armory, a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces will be 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty (3148, 3151). |
+| `GroundPicture` | Its picture in the Armory, a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty (3148, 3151). |
 | `ProjectileSpeed` | Field units per second; left out, the shot lands at once (2957 A). |
 | Art and sound | `ProjectileTexturePath`, `ModelPath`, `Scale`, `FireCueName`, `DieCue` (impact), `InFlightCue`, `WeaponType`, `WeaponTrailEffect`, as for ship weapons. |
 
@@ -158,6 +162,42 @@ A tech unlocks ground weapons as it unlocks troops (2908 A):
 Bad numbers are replaced at load with a warning. A ground weapon that still has only the old `Range` is reported: it
 needs `GroundEffectiveRange`.
 
+### Armor and equipment pieces
+
+Each piece is a file in `GroundGear`, one per piece, loaded from vanilla and the mod together (3165):
+
+| Field | Meaning |
+|---|---|
+| `UID`, `NameIndex` | Its id and the text id of its display name; without `NameIndex` the id shows. |
+| `Slot` | Required: `Armor` or `Equipment`. A file that names none is left out with a warning. |
+| `GroundMount` | Required: `Infantry` or `Vehicle`, which bodies wear it; a file that names neither is left out. |
+| `Armor` | Armor it adds to its wearer's body armor, taken off every hit (3163). |
+| `SpeedPenalty` | The share of its wearer's speed it takes, 0.2 for a fifth; at most 0.9. Left out, none. |
+| `GroundCost` | Production cost per soldier or vehicle wearing it, at his share, as a weapon's, but once per wearer whatever its weapon mounts. |
+| `Picture` | Its picture, a path under `Textures` without the extension, 2x2 at 48 px a tile (96 x 96); left out, or naming a file that does not exist (reported at load), its box stays empty (3148, 3151). |
+
+A tech unlocks pieces as it unlocks ground weapons:
+
+```
+<GroundGearUnlocked>
+  <UnlockedGroundGear>
+    <Name>Flak Vest</Name>
+    <Type>ALL</Type>
+  </UnlockedGroundGear>
+</GroundGearUnlocked>
+```
+
+- Vanilla has eleven armor pieces on the armor techs: six for infantry, from the Flak Vest (+0.3) to Powered
+  Armor (+1.6, slowing 30%), and five for vehicles, from Vehicle Plating (+0.5) to Crystal Hull Plates (+2.0) (3167).
+  Armor Theory is a starting tech for militaristic races (Human, Kulrathi, Opteris and Vulfen in vanilla), so they
+  have the Flak Vest from the first turn; the others research it (3169).
+- Each unit's armor is its body's plus its team's piece. A shot loses that armor, less its weapon's
+  `GroundArmorPiercing`, from its damage, and a hit no stronger than that does nothing unless it is critical (3170).
+  A slowing piece slows only the team that wears it, each team walking at its own speed; the Armory's stats show the
+  squad's average armor and its slowest speed. A squad's strength counts its units' average armor (3168).
+- The AI's automatic design wears the strongest unlocked piece that does not slow, on every team (3168).
+- A mod whose techs unlock no pieces has no armor; vanilla's pieces load with the mod, so its techs can name them.
+
 ### Combat buildings
 
 - `GroundWeaponSlots`: how many ground weapons it fires, each on its own cooldown and target (2903 B); 1 when left out
@@ -171,8 +211,9 @@ needs `GroundEffectiveRange`.
 - The AI's picks, and Automatic (3114): at peace every slot takes the strongest weapon by damage per second at 30
   units, never one that aims at soldiers first (2973 A, 2977 A). At war, from the squads of the empires it is at war
   with (combat buildings not counted), slot 1 takes the strongest against their share of vehicles: damage per second
-  against infantry times the infantry share, plus through their vehicles' average armor times the vehicle share; slot
-  2 the best against infantry, slot 3 the best against their vehicles' armor, and any further slot slot 1's weapon.
+  against infantry times the infantry share, plus through their vehicles' average armor, less the weapon's armor
+  piercing, times the vehicle share; slot 2 the best against infantry, slot 3 the best against their vehicles' armor,
+  and any further slot slot 1's weapon.
   Measured with the heavy teams (3093), from the squads on the enemies' own planets and ships, and picked again when
   research or the enemies' squads change. With no enemy vehicles slot 3 assumes 0.75 armor; when no weapon gets
   through the armor, a slot takes the strongest. Factions never measure, so they keep the peace picks. No automatic
@@ -193,12 +234,12 @@ needs `GroundEffectiveRange`.
 - Each soldier picks an enemy soldier or the building by his weapon's aim and keeps it until it falls. He walks until
   it is within his weapon's max range, then, if his team closes in, keeps closing at half speed while he fires, until
   it is within the effective range (2976 A, 3101). Buildings reach their whole tile (2974 A).
-- A shot rolls its hit and critical when fired and lands after its flight. Armor comes off each hit unless it is a
-  critical hit; a hit no stronger than the armor does nothing. Damage beyond what the soldier has left is lost, so
-  heavy weapons waste much of theirs on infantry (3097 B).
+- A shot rolls its hit and critical when fired and lands after its flight. Armor, less the weapon's armor piercing,
+  comes off each hit unless it is a critical hit; a hit no stronger than that does nothing (3170). Damage beyond what
+  the soldier has left is lost, so heavy weapons waste much of theirs on infantry (3097 B).
 - Each level adds 5% to HP and damage and a point of critical chance (2894 A). A squad's strength, which the AI and the
   screens use, is a rating from its living soldiers' HP, armor and damage per second: a fresh Space Marines squad with
-  the Terran Rifle rates 20 (2966 A).
+  the Terran Rifle and no armor rates 20 (2966 A).
 - A bomb rolls for each soldier on its tile; a hit takes his share of the bomb's damage as HP, less the same share of
   his armor (2980 A).
 - Tiles change hands as described under The new rules; the planet falls when the attacking side holds every tile.
@@ -271,10 +312,12 @@ needs `GroundEffectiveRange`.
   saved, worked out again each turn): the colony loads no other squads aboard, and it asks for no troops to
   resupply (3132 A).
 - AI empires refit their squads to their automatic design for the squad's body. A squad qualifies when a fresh squad
-  of that design, at the squad's level, has at least a quarter more squad strength than it; with vanilla weapons that
-  takes a big weapon jump, such as a starting rifle to a Hypervelocity or Polaron rifle (3129 A, 3157). The AI checks
-  its squads when its automatic design changes (a new ground weapon or weapon tech, a new body, or another number of
-  heavy teams against its enemies), as it checks its ships for refits when a tech arrives, and then each turn until
+  of that design, at the squad's level, has at least a quarter more squad strength than it; with vanilla gear that
+  takes a big weapon jump, such as a starting rifle to a Hypervelocity or Polaron rifle, or a big armor jump: soldiers
+  from no armor to the Composite Vest, or from a Flak or Ceramic Vest to the Crystal Weave; vehicles from no plating
+  to any, or from Vehicle Plating to hull plates (3129 A, 3157). The AI checks its squads when its automatic design
+  changes (a new ground weapon, armor piece or weapon tech, a new body, or another number of heavy teams against its
+  enemies), as it checks its ships for refits when a tech arrives, and then each turn until
   no squad that could go qualifies: squads on colonies that do not train squads never count (3162).
   Qualifying squads on its safe colonies (not quarantined and not in a likely war zone) that train squads with no
   enemy troops leave for the queue, which places them with the ship refits; idle ships, as above, take theirs to such
@@ -289,7 +332,8 @@ needs `GroundEffectiveRange`.
 
 ### Coming in phase 4
 
-- Armor and gear items, each its own XML file unlocked by techs, with vehicle-only pieces (step 5; 2919 A, 3039).
+- Equipment pieces: personal shields, medkits and repair kits, scopes and targeting, jump packs and servos, in tiers by
+  tech (step 5b; 3164).
 - Aimed weapons: a troop type's XML will name body frames without the weapon and the point of the hand, and the
   weapon is drawn there, aimed (step 6; 2887 A).
 - The Codex and tooltips (step 7), then the balance pass and the AI-only galaxy probe (2969 A).
@@ -586,7 +630,18 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3159 | The AI refits squads only on its safe colonies, not quarantined and not in a likely war zone, that train squads with no enemy troops on them; its ships and stations hand squads over only while their colony is safe (Gilad, 2026-12-15). |
 | 3160 | An AI's squad refit goes in its colony's queue as a ship refit does: with the ship refits, behind the items kept first and the shipyards, and ahead of new buildings and ships (Gilad, 2026-12-15). |
 | 3161 | A squad refitting in its colony's queue to come back to that colony still counts in its system's garrison for the AI's troop planning, while one from a ship or station does not, and refit items never count toward the two new troops a colony's queue takes at once, so the AI neither builds nor sends troops to cover a refit (Claude, 2026-12-15, following from 3129 A). |
-| 3162 | The AI checks its squads for refits when its automatic design changes (a new ground weapon or weapon tech, a new body, or another number of heavy teams), as AI ships are checked when a tech arrives, and then each turn until a check finds no squad left that qualifies and could go: those on colonies that do not train squads are not counted. The cap of 3158 lets only some go at once, and others wait for a safe colony or an idle ship, so one check at the change would miss them (Gilad, 2026-12-15; revises 3157's every turn). |
+| 3162 | The AI checks its squads for refits when its automatic design changes (a new ground weapon or weapon tech, a new body, or another number of heavy teams), as AI ships are checked when a tech arrives, and then each turn until a check finds no squad left that qualifies and could go: those on colonies that do not train squads are not counted. The cap of 3158 lets only some go at once, and others wait for a safe colony or an idle ship, so one check at the change would miss them (Gilad, 2026-12-15; revises 3157's every turn). [A new armor piece too, since 5a.] |
+| 3163 | An armor piece adds to its wearer's armor, taken off every hit as the body's is; the heavier pieces also slow their wearer, a trade against closing in and crossing the tile (Gilad, 2026-12-15; the armor half of 2919 A and 3039). |
+| 3164 | Vanilla equipment comes in four kinds, each in tiers unlocked by techs and in infantry and vehicle versions where that makes sense: a personal shield that absorbs damage and recharges after a pause, a medkit (repair kit for vehicles) that heals the team's wounded during a fight, a scope (targeting for vehicles) that raises the hit chance at range, and a jump pack (servos for vehicles) that makes the wearer faster (Gilad, 2026-12-15). |
+| 3165 | Armor and equipment pieces are files in one GroundGear folder, one XML per piece naming its slot (Armor or Equipment), its class (Infantry or Vehicle), its picture, its cost and its effect; techs unlock them with a GroundGearUnlocked list, as they unlock ground weapons (Gilad, 2026-12-15). |
+| 3166 | Step 5 is built in parts, each shown before its commit: 5a the GroundGear data, the armor pieces, the Armory's Armor tab, costs, tech unlocks and the AI picking armor; 5b the equipment, one kind at a time (Gilad, 2026-12-15). |
+| 3167 | The vanilla armor pieces, approved from a table of eleven: infantry Flak Vest (+0.3 armor, cost 1, Armor Theory), Ceramic Vest (+0.6, 2, Ceramic Armor), Heavy Plate (+1.0, slows 20%, 3, Reactive Armor), Composite Vest (+0.9, 3.5, Composite Armor), Crystal Weave (+1.2, 5, Crystal Armor) and Powered Armor (+1.6, slows 30%, 6, Crystal Armor); vehicle Vehicle Plating (+0.5, 4, the Armor tech that brings the Spider Tank), Ceramic Hull Plates (+1.0, 8), Composite Hull Plates (+1.5, 12), Heavy Reactive Plates (+2.0, slows 20%, 12) and Crystal Hull Plates (+2.0, 18), each at its ship armor tech. How armor works in ground combat may change later (Gilad, 2026-12-15). |
+| 3168 | Each team walks at its own speed, a slowing piece slowing only the team that wears it, and the Armory's stats show the slowest; a squad's strength counts its units' average armor; and the AI's automatic design wears the strongest unlocked armor piece that does not slow, on every team (Gilad, 2026-12-15, with 3167). |
+| 3169 | The Flak Vest stays on Armor Theory, so the militaristic races, for whom it is a starting tech, have it from the first turn (Gilad, 2026-12-15). |
+| 3170 | Ground weapons can pierce armor: a weapon's `GroundArmorPiercing` of 1 ignores 1 point of its target's armor, a soldier's, a vehicle's or a combat building's, and adds nothing against less armor. A hit no stronger than the armor left does nothing unless it is a critical hit, which ignores armor (Gilad, 2026-12-15, keeping 2871 A and 2879 A). The AI's building weapon picks count it against enemy vehicles' armor. |
+| 3171 | The vanilla armor-piercing weapons: the Rail Rifle, Magrail Rifle, Hypervelocity Rifle and Plasma Thrower, 1 each, so the kinetic rail line and the plasma flamer answer armored infantry while the energy rifles hit harder; costs unchanged until the balance pass (Claude's proposal, approved by Gilad, 2026-12-15). |
+| 3172 | The Armory's Active item panel shows a weapon's effective range and max range as two rows, in place of one range row with two numbers, and its armor piercing (Gilad, 2026-12-15). |
+| 3173 | Parked for a performance pass after phase 4: a squad at full health outside a fight could drop its per-soldier list and keep only a shared loadout, rebuilding the soldiers when a fight starts (Gilad's idea). Measured 2026-12-15: an infantry squad's soldier list is about 1.8 KB of memory and 220 bytes of save, a vehicle squad's 0.4 KB and 37 bytes, so 2,000 squads hold about 3.6 MB and 0.45 MB; 52 places in 8 files read the list (Gilad, 2026-12-15). |
 
 ## How ground combat worked before Saturn
 
@@ -1158,10 +1213,14 @@ folded in below.
     them at their colony or sending them in shuttles (3130, 3132 A, 3133 C, 3145 A-3147 A, 3153-3156) (3be59fa35).
   - [x] 4p. Gear pictures at ship module scale on the team cards and shrunk in the gear list, picked as the
     shipyard picks modules, each named by an XML field; every ground weapon with a class (3148-3152) (6bf5c12c2).
-  - [x] 4c. The AI refitting its squads on colonies and aboard idle ships (3129 A, 3135 B, 3157-3162).
+  - [x] 4c. The AI refitting its squads on colonies and aboard idle ships (3129 A, 3135 B, 3157-3162) (9f0c73228).
 - [ ] **5. Armor and equipment.** The armor and equipment lists, personal shields included, each piece its own XML file
   unlocked by techs as the ground weapons are, with vehicle-only pieces (2919 A, 3039); the rest of the troop gear in
-  the current tech tree (2902); no squad-size techs (3028).
+  the current tech tree (2902); no squad-size techs (3028). In parts (3166):
+  - [x] 5a. The GroundGear data, eleven armor pieces on the armor techs, the Armory's Armor tab, costs, the
+    research screen's unlocks and the AI wearing armor (3163, 3165, 3167, 3168); armor piercing on ground weapons and
+    the Armory's effective and max range rows (3170-3172).
+  - [ ] 5b. Equipment: personal shields, medkits and repair kits, scopes and targeting, jump packs and servos (3164).
 - [ ] **6. Aimed weapons.** For troops with the new art, the weapon drawn at the hand and aimed, with a muzzle flash and
   a kick; the old attack frames otherwise (2887 A, 3034).
 - [x] **AI.** The AI picks troop designs and its building weapons from the gear its research has unlocked, and values
@@ -1177,6 +1236,11 @@ draws), of which one tile is about 137 x 108 px; building icons of 48 and 64 px 
 with 2880 A, the weapons' projectile art and sounds.
 
 Nothing open. Notes for later:
+- Balance pass, armor (5a, 3167-3171): the AI values armor piercing only in its building weapon picks, which no
+  vanilla piercing weapon fits; its squad weapon pick, its refit rating and squad strength ignore it, and a piercing
+  weapon's cost does not count it. The AI's troop estimates from troop templates ignore armor pieces, and its
+  anti-armor picks look at enemy vehicles, not armored infantry. Vehicle armor lifts the strength rating by 2.2 to
+  2.5 times though cannons barely notice it.
 - Balance pass (3097 B, 3098): with 10-HP soldiers the Spider Tank rates 17.7 against fresh Marines' 20.0 but wins 36 of 60
   duels (probe 2026-12-14). The rating counts the tank's 0.75 armor against rifles, but not that Marines lose a rifle
   with every soldier a cannon hit kills while rifle fire spreads over all four tanks. Heavy teams (3093) answer it in play.

@@ -16,11 +16,11 @@ namespace UnitTests.Troops;
 /// The colony build list's Troops tab (3058, 3096, 3103 B) groups the designs an empire can build under a header per
 /// body, infantry before vehicles, each header naming how many designs it holds. Under it come the body's best loadout,
 /// the player's default design (tagged), the premade design and the player's other designs by name; an AI empire lists
-/// only its best loadout and the premade design, and a creature only its own. A row shows its design's loadout in short
-/// and its price, and builds that design, the best loadout by its body alone. The player marks a premade design or one
-/// of his own obsolete (3052 A, 3095): an obsolete design leaves the list unless Show obsolete is checked, a premade one
-/// is kept per empire in the save, the player's own in its file, where it also stops being the default. The best
-/// loadout cannot be marked. Hovering a row or a queued squad shows that design's squad.
+/// only its best loadout and the premade design, and a creature only its own. A row shows its design's loadout in short,
+/// cut to fit the row, and its price, and builds that design, the best loadout by its body alone. The player marks a
+/// premade design or one of his own obsolete (3052 A, 3095): an obsolete design leaves the list unless Show obsolete
+/// is checked, a premade one is kept per empire in the save, the player's own in its file, where it also stops being
+/// the default. The best loadout cannot be marked. Hovering a row or a queued squad shows that design's squad.
 /// </summary>
 [TestClass]
 public class TroopBuildListTests : StarDriveTest
@@ -238,6 +238,26 @@ public class TroopBuildListTests : StarDriveTest
         var mixed = new TroopDesign { Weapons = new[] { Cannon, "", Cannon, Cannon } };
         Assert.AreEqual($"3 vehicles with {cannon}, 1 vehicle with {Localizer.Token(GameText.TroopSlotEmpty)}",
                         mixed.LoadoutSummary(4, vehicles: true));
+    }
+
+    [TestMethod]
+    public void ALoadoutLongerThanItsRowIsCutToFitItWithDots()
+    {
+        ColonyScreen screen = TroopsTab();
+        BuildableListItem row = Rows(List(screen).AllEntries[0]).First(r => r.TroopDesign != null);
+        string full = (string)typeof(BuildableListItem).GetField("TroopLoadout", Private).GetValue(row);
+        Assert.IsTrue(full.Length > 10, "setup: a loadout line");
+        float TextWidth() => (float)typeof(BuildableListItem).GetProperty("TextWidth", Private).GetValue(row);
+
+        row.Width = 2000f;
+        Assert.AreEqual(full, row.TroopLoadoutShown, "a line with room shows whole");
+        row.Width = 0f;
+        float iconAndPrice = -TextWidth();
+        row.Width = iconAndPrice + Fonts.Arial8Bold.TextWidth(full) / 2f;
+        string cut = row.TroopLoadoutShown;
+        StringAssert.EndsWith(cut, "...", "a longer one is cut and ends in dots");
+        Assert.IsTrue(Fonts.Arial8Bold.TextWidth(cut) <= TextWidth() - 8f, "so it never runs into the price");
+        StringAssert.StartsWith(full, cut.Substring(0, cut.Length - 3), "keeping its start");
     }
 
     ColonyScreen TroopsTab()

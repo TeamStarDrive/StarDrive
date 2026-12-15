@@ -59,6 +59,7 @@ namespace Ship_Game.Gameplay
         public GroundMount GroundMount => T.GroundMount;
         public float GroundEffectiveRange => T.GroundEffectiveRange;
         public float GroundMaxRange => T.GroundMaxRange;
+        public float GroundArmorPiercing => T.GroundArmorPiercing;
         public float GroundCost => T.GroundCost;
         public string GroundPicture => T.GroundPicture;
         public float PowerDamage => T.PowerDamage;

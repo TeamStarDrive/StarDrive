@@ -275,6 +275,7 @@ public class GroundWeaponTests : StarDriveTest
         marked.Units[0].Weapon = Rifle;
         marked.Units[0].Armor = "TEST_Plate";
         marked.Units[0].Equipment = "TEST_Shield";
+        marked.Units[1].Armor = null;
         string secondWeapon = marked.Units[1].Weapon;
         marked.UnitArmor = 3f;
         marked.UnitSpeed = 7f;
@@ -379,5 +380,10 @@ public class GroundWeaponTests : StarDriveTest
 
         rifle.GroundTarget = GroundTarget.Any;
         StringAssert.EndsWith(UnlockItem.GroundWeaponStats(rifle), "Aims at troops and combat buildings alike.");
+
+        rifle.GroundArmorPiercing = 1f;
+        Assert.AreEqual("Ground weapon: 1.85 damage per shot, fires every 0.92 s, range 15-30. "
+                        + "Armor piercing 1: its shots ignore that much of their target's armor. "
+                        + "Aims at troops and combat buildings alike.", UnlockItem.GroundWeaponStats(rifle), "and its armor piercing (3170)");
     }
 }

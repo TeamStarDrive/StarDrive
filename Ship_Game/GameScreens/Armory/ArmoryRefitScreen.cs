@@ -91,7 +91,7 @@ namespace Ship_Game.GameScreens.Armory
 
             public void Prepare()
             {
-                Shown = Fit(Font, ShownName, Popup.ColumnX(0) - 8f - (Popup.ListRect.X + TextOffset));
+                Shown = Font.FitText(ShownName, Popup.ColumnX(0) - 8f - (Popup.ListRect.X + TextOffset));
                 Values = new[] { Squads.Count.ToString(), Now.ToString(), Later.ToString(), Cost.String(0) };
             }
 
@@ -113,19 +113,6 @@ namespace Ship_Game.GameScreens.Armory
                 for (int c = 0; c < Values.Length; ++c)
                     batch.DrawString(font, Values[c], Popup.ColumnX(c), textY, Colors.Cream);
             }
-        }
-
-        static string Fit(Graphics.Font font, string text, float width)
-        {
-            if (font.TextWidth(text) <= width)
-                return text;
-            for (int n = text.Length - 1; n > 0; --n)
-            {
-                string cut = text.Substring(0, n) + "...";
-                if (font.TextWidth(cut) <= width)
-                    return cut;
-            }
-            return "...";
         }
 
         static void DrawBox(SpriteBatch batch, Rectangle box, bool ticked)

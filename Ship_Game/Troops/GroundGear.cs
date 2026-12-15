@@ -1,0 +1,37 @@
+using System.Xml.Serialization;
+using SDGraphics;
+using SDUtils;
+
+namespace Ship_Game
+{
+    public enum GearSlot
+    {
+        None,
+        Armor,
+        Equipment,
+    }
+
+    public sealed class GroundGear
+    {
+        public string UID;
+        public int NameIndex;
+        public GearSlot Slot;
+        public GroundMount GroundMount;
+        public float Armor;
+        public float SpeedPenalty;
+        public float GroundCost;
+        public string Picture;
+
+        [XmlIgnore] public string DebugSourceFile;
+
+        [XmlIgnore] public string DisplayName => NameIndex > 0 && Localizer.Contains(NameIndex) ? Localizer.Token(NameIndex) : UID;
+
+        [XmlIgnore] public bool Slows => SpeedPenalty > 0f;
+
+        [XmlIgnore] public SubTexture PictureTexture => Picture.NotEmpty() ? ResourceManager.TextureOrNull(Picture) : null;
+
+        public bool Fits(Troop body) => body != null && GroundMount == (body.IsVehicle ? GroundMount.Vehicle : GroundMount.Infantry);
+
+        public override string ToString() => $"GroundGear {UID} {Slot} {GroundMount}";
+    }
+}
