@@ -11,7 +11,7 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// Each tile with enemies on it runs its own fight. A squad's 20 soldiers (4 vehicles, 6 creatures) stand on a 200 x 120
+/// Each tile with enemies on it runs its own fight. A squad's 20 soldiers (4 vehicles, 8 creatures) stand on a 200 x 120
 /// field: soldiers of empires that do not hold the planet enter from the left, the owner's side from the right, and
 /// squads already there start at random spots close to the middle, or the owner's in front of a combat building, which
 /// stands 20 units in from the owner's edge. A soldier picks a random enemy soldier or building and keeps it until it

@@ -87,7 +87,7 @@ public class VanillaGroundContentTests : StarDriveTest
     }
 
     [TestMethod]
-    public void InfantrySquadsHaveTwentySoldiersTanksAndDronesFourAndTheLargerCreaturesSix()
+    public void InfantrySquadsHaveTwentySoldiersTanksAndDronesFourAndTheLargerCreaturesEight()
     {
         CreateUniverseAndPlayerEmpire();
         foreach (string troopType in VanillaTroops)
@@ -96,13 +96,15 @@ public class VanillaGroundContentTests : StarDriveTest
             int soldiers = troopType switch
             {
                 "Spider Tank" or "Ancient Assault Drone" => 4,
-                "Antlion" or "Wyvern" => 6,
+                "Antlion" or "Wyvern" => 8,
                 _ => 20,
             };
             AssertEqual(soldiers, troop.Units.Count, $"{troopType}: soldiers");
             AssertEqual(soldiers == 20 ? 10 : 3, troop.FireUnits, $"{troopType}: the units its numbers were made for");
         }
-        AssertEqual(2, ResourceManager.GetTroopTemplate("Wyvern").Figures, "six Wyverns are two teams, the second of two");
+        Troop wyvern = ResourceManager.GetTroopTemplate("Wyvern");
+        AssertEqual(2, wyvern.Figures, "eight Wyverns are two teams");
+        AssertEqual(wyvern.SquadSize, wyvern.Figures * wyvern.TeamSize, "both full");
 
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop tank), "setup: the Spider Tank");
         int xmlSoldiers = tank.Soldiers, xmlUnits = tank.UnitCount;

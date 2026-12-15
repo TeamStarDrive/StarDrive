@@ -20,7 +20,7 @@
   <Cost>25</Cost>
   <Strength>15</Strength>
   <UnitCount>3</UnitCount>
-  <Soldiers>6</Soldiers>
+  <Soldiers>8</Soldiers>
   <UnitDrawSize>1.5</UnitDrawSize>
   <MaxStrength>10</MaxStrength>
   <UnitSpeed>9</UnitSpeed>

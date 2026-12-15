@@ -64,8 +64,8 @@ public class TroopUnitTests : StarDriveTest
         Assert.IsTrue(marine.IsHealthFull, "a new squad is at full health");
 
         Troop wyvern = ResourceManager.CreateTroop("Wyvern", Player);
-        AssertHPs(wyvern, new[] { 50f, 50f, 50f, 50f, 50f, 50f }, "Wyvern, 6 soldiers of 50 HP, its Strength of 15 split across 3 units");
-        AssertEqual(0.001f, 300f, wyvern.MaxHP, "so the squad has twice the HP its Strength says");
+        AssertHPs(wyvern, new[] { 50f, 50f, 50f, 50f, 50f, 50f, 50f, 50f }, "Wyvern, 8 soldiers of 50 HP, its Strength of 15 split across 3 units");
+        AssertEqual(0.001f, 400f, wyvern.MaxHP, "so the squad has 8 / 3 times the HP its Strength says");
     }
 
     [TestMethod]

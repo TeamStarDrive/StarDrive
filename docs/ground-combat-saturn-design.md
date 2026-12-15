@@ -2,7 +2,7 @@
 
 Status: phases 1 (PR #588), 2 (PR #590) and 3 (PR #591, the zoomed fight) are merged into `saturn-1.70`. Phase 4,
 troop design, is being built on `features/saturn-1.70-groundcombat/phase4` and merges into `saturn-1.70` when it is
-done. Progress is tracked under [Release plan](#release-plan). Decisions 2815-3104 are settled (the numbers skip a
+done. Progress is tracked under [Release plan](#release-plan). Decisions 2815-3105 are settled (the numbers skip a
 few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-15,
-decisions up to 3104). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3105). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -60,7 +60,7 @@ fields the ground fight reads:
 
 Vanilla: every race has one infantry body, unlocked at Colonization (3104): 20 soldiers balanced as 10 units, so a
 Space Marine has 10 HP and a squad 200. The Spider Tank (Armor tech) and the Ancient Assault Drone (the Remnant troop
-tech) are vehicles, 4 balanced as 3. The creatures (Antlion, Wyvern 6 balanced as 3, and the Skeleton) come only from
+tech) are vehicles, 4 balanced as 3. The creatures (Antlion, Wyvern 8 balanced as 3, and the Skeleton) come only from
 events. A race may have several vehicles.
 
 ### Fireteams and troop designs
@@ -214,7 +214,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 2873 A | A troop with no unit data becomes identical units with HP of Strength divided by its unit count, so every mod works on day one. There is no soft or hard attack: combat works more like space combat. The weapon part was dropped: no weapon is made from the old numbers (2917 A, 2918 A). |
 | 2874 A | Units and premade loadouts are in phase 1, since the new combat is built on them. Only the player's troop designer and the equipment list stay in phase 4. |
 | 2875 A | When a squad-size tech is researched, every squad the empire has gets the new empty slot at once, filled by healing like a dead unit. Dropped by 3028: there are no squad-size techs. |
-| 2876 A | Each troop type sets its unit count in its XML, 5 when left out. Antlion, Wyvern, Spider Tank and Ancient Assault Drone have 3; Skeleton and all infantry have 5. Infantry went to 10 with 3027. [Now squads have `Soldiers` 20 / 4 / 6, balanced as `UnitCount` 10 / 3 units: 3073, 3078, 3087, 3089.] |
+| 2876 A | Each troop type sets its unit count in its XML, 5 when left out. Antlion, Wyvern, Spider Tank and Ancient Assault Drone have 3; Skeleton and all infantry have 5. Infantry went to 10 with 3027. [Now squads have `Soldiers` 20 / 4 / 8, balanced as `UnitCount` 10 / 3 units: 3073, 3078, 3087, 3089, 3105.] |
 | 2877 A | A squad-size tech names the troop class it applies to, such as "+1 unit for Infantry". The Spider Tank's XML class moves from Infantry to Armor. Event creatures belong to a faction that never researches. Dropped by 3028, the class move with it. |
 | 2878 | Units have positions on their tile and fire only when their target is within their weapon's range; speed sets how fast a unit gets there. The fight runs this way on every fighting tile, watched or not, and the zoomed view draws the real positions. |
 | 2879 A | Each weapon has its own critical chance, and a critical hit ignores armor. Targeting gear and techs can raise it. Every fight ends, since any weapon can crit. |
@@ -407,9 +407,9 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3084 | C: the zoomed view is seen in perspective, replacing 3003 B's flat ground: the field's far edge is 80% of its near edge, depth runs evenly down a field drawn 0.875 as deep, and units, health bars, falls, the building, shots and particles shrink toward the back (80% at the far edge); the building's pad and shadow are ellipses 0.56 as tall as wide. The ground is the tile's piece of the planet picture drawn row by row at each depth's width, the ground outside the field dimmed (phase 3 step 1 sheet C; Gilad, 2026-12-14). |
 | 3085 | A: going to 20 soldiers (4 vehicles) keeps each squad's totals: its HP, damage per second, price and strength stay as its troop's numbers give them today, and the soldiers only divide them (a soldier has the squad's HP over its soldiers and fires at its weapon's rate times today's units over its soldiers), so buildings, bombs, prices and the AI's sums stay where they are (Gilad, 2026-12-14). |
 | 3086 | A: a combat building stands about 20 units in from its defenders' edge, and the defenders' line starts just in front of it; the attackers start at their own edge (Gilad, 2026-12-14). |
-| 3087 | The creatures (Antlion, Wyvern) double their squad from 3 to 6 for now; balance later (Gilad, 2026-12-14). |
+| 3087 | The creatures (Antlion, Wyvern) double their squad from 3 to 6 for now; balance later (Gilad, 2026-12-14). [Revised by 3105: 8.] |
 | 3088 | The averaged squad fight is dropped after seeing it in the game: the line looked strange, and soldiers moving on their own were more interesting. Shares cannot say which soldiers carry what (laser riflemen with shields, the rest only armor), so the design goes back to giving each figure its own loadout, and the fight back to every soldier on his own (phases 1-3). Replaces 3071's shares, 3072, 3075, 3076, 3079 and 3083 (Gilad, 2026-12-14). |
-| 3089 | B: an Armory figure is a fireteam: an infantry squad of 20 is 5 fireteams of 4 soldiers, a vehicle squad's 4 vehicles are 4 figures of one. The squad keeps 20/4/6 soldiers (3073, 3078, 3087) and its totals (3085) (Gilad, 2026-12-14). |
+| 3089 | B: an Armory figure is a fireteam: an infantry squad of 20 is 5 fireteams of 4 soldiers, a vehicle squad's 4 vehicles are 4 figures of one. The squad keeps 20/4/6 soldiers (3073, 3078, 3087) and its totals (3085) (Gilad, 2026-12-14). [Revised by 3105: the larger creatures have 8.] |
 | 3090 | A: each figure carries 1 weapon, 1 armor piece and 1 gear piece; a vehicle's extra mounts fire its one weapon again (3074) (Gilad, 2026-12-14). |
 | 3091 | A: drop the uncommitted line fight and go back to the per-soldier fight, keeping 20/4/6 soldiers with their totals and the building on the owner's side (3086); replace 1d's shares, bar and triangle with the fireteam Armory in a new commit on top; the perspective commit stays (Gilad, 2026-12-14). |
 | 3092 | B: in the fireteam Armory every team is a card with its own weapon, armor and gear slots, always visible and editable, each with its own Copy to all and Clear; an item dragged onto a card's slot goes to that team, and a double-click gives it to every team. Chosen from a sheet of two layouts (Gilad, 2026-12-14). |
@@ -425,6 +425,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3102 A | A queued "best loadout" squad gets the best loadout when it is finished; its price is the one when queued (Gilad, 2026-12-14). |
 | 3103 B | The colony build list's Troops tab groups the designs under a header per body, opened and closed like the ship list's roles, the best loadout first (sheet phase4/c2) (Gilad, 2026-12-15). |
 | 3104 | One infantry body per race, and possibly several vehicles, since a squad's loadout is now designed (Gilad, 2026-12-15). Vanilla already unlocks one infantry body per race at Colonization; the Kulrathi Grenadier and the Vulfar Alpha are unlocked by nothing, in vanilla or the mods. |
+| 3105 | The larger creatures (Antlion, Wyvern) come in whole fireteams: 8 creatures, two teams of 4, in place of 6. They keep the firepower of 3 units and each creature its HP, so a squad has a third more HP than with 6 until the balance pass (Gilad, 2026-12-15). |
 
 ## How ground combat worked before Saturn
 
