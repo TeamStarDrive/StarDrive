@@ -22176,13 +22176,13 @@ TroopDesignNeedsResearch:
  ENG: "Needs research for some of its loadout"
 SquadColor:
  Id: 7369
- ENG: "Squad color"
+ ENG: "Team colors"
 SquadColorEmpireTip:
  Id: 7370
- ENG: "Your empire's own color."
+ ENG: "Your empire's own color. Drag it onto a team's card, or double-click it to give it to every team."
 SquadColorTip:
  Id: 7371
- ENG: "The squad wears this color."
+ ENG: "Drag this color onto a team's card, or double-click it to give it to every team."
 DefaultForAutomaticBuilds:
  Id: 7372
  ENG: "Default for automatic builds"
@@ -22287,13 +22287,13 @@ CopyToAllTeams:
  ENG: "Copy to all"
 CopyToAllTeamsTip:
  Id: 7406
- ENG: "Gives every team this team's weapon, armor and gear."
+ ENG: "Gives every team this team's weapon, armor, gear, Close in box and color."
 ClearTroopTeam:
  Id: 7407
  ENG: "Clear"
 ClearTroopTeamTip:
  Id: 7408
- ENG: "Gives this team its body's standard loadout again."
+ ENG: "Gives this team its body's standard loadout again, and its own colors."
 CloseInTeam:
  Id: 7409
  ENG: "Close in"
@@ -22302,10 +22302,10 @@ CloseInTeamTip:
  ENG: "Checked: it closes in to its weapon's effective range while it fires, where its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often."
 CopyToAllVehiclesTip:
  Id: 7411
- ENG: "Gives every vehicle this vehicle's weapon, armor and gear."
+ ENG: "Gives every vehicle this vehicle's weapon, armor, gear, Close in box and color."
 ClearVehicleTip:
  Id: 7412
- ENG: "Gives this vehicle its body's standard loadout again."
+ ENG: "Gives this vehicle its body's standard loadout again, and its own colors."
 TroopBestLoadout:
  Id: 7413
  ENG: "{0}: best loadout"
@@ -22368,7 +22368,7 @@ TroopModuleChoice:
  ENG: "Troops: {0}"
 SquadColorOriginalTip:
  Id: 7433
- ENG: "The squad keeps its own colors."
+ ENG: "The troops' own colors, as drawn. Drag it onto a team's card, or double-click it to give it to every team."
 BuildingWeapons:
  Id: 7434
  ENG: "Building weapons"

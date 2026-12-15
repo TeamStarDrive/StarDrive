@@ -198,12 +198,14 @@ namespace Ship_Game
             string armor = ItemOf(LoadoutKind.Armor, figure);
             string gear = ItemOf(LoadoutKind.Gear, figure);
             bool closesIn = ClosesIn(figure);
+            Color? color = Design.ColorOf(figure);
             for (int i = 0; i < Figures; ++i)
             {
                 SetItem(LoadoutKind.Weapons, i, weapon);
                 SetItem(LoadoutKind.Armor, i, armor);
                 SetItem(LoadoutKind.Gear, i, gear);
                 SetRange(i, closesIn);
+                SetTeamColor(i, color);
             }
             OnChanged();
             return true;
@@ -218,16 +220,39 @@ namespace Ship_Game
             SetItem(LoadoutKind.Armor, figure, standard?.ArmorOf(figure));
             SetItem(LoadoutKind.Gear, figure, standard?.GearOf(figure));
             SetRange(figure, standard?.ClosesIn(figure) ?? true);
+            SetTeamColor(figure, null);
             OnChanged();
             return true;
         }
 
-        public void SetColor(Color? color)
+        void SetTeamColor(int figure, Color? color)
         {
-            if (Design == null || Design.Color == color)
-                return;
-            Design.Color = color;
-            Changed = true;
+            var colors = new Color?[Figures];
+            for (int i = 0; i < colors.Length; ++i)
+                colors[i] = Design.ColorOf(i);
+            colors[figure] = color;
+            Design.Colors = colors;
+        }
+
+        public bool SetColor(int figure, Color? color)
+        {
+            if (Design == null || figure < 0 || figure >= Figures)
+                return false;
+            if (Design.ColorOf(figure) != color)
+            {
+                SetTeamColor(figure, color);
+                Changed = true;
+            }
+            return true;
+        }
+
+        public bool SetAllColors(Color? color)
+        {
+            if (Design == null)
+                return false;
+            for (int i = 0; i < Figures; ++i)
+                SetColor(i, color);
+            return true;
         }
 
         public void SetDefault(bool isDefault)

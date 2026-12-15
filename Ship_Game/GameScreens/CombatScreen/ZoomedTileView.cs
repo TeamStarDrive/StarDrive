@@ -92,6 +92,7 @@ namespace Ship_Game
         internal struct Fall
         {
             public Troop Troop;
+            public TroopUnit Unit;
             public float X;
             public float Y;
             public bool Right;
@@ -431,7 +432,7 @@ namespace Ship_Game
 
             float anchorX = right ? FrameMiddle : frame.Width - FrameMiddle;
             var at = new XnaVector2(feet.X - anchorX * zoom, feet.Y - frame.Height * FootShare * zoom);
-            Color? color = troop.SquadColor;
+            Color? color = troop.UnitColor(unit);
             DrawPainted(batch, frame, color != null ? troop.PaintOf(P.Universe, frame) : null, color, at, 1f, 0f,
                         XnaVector2.Zero, zoom, right ? SpriteEffects.None : SpriteEffects.FlipHorizontally);
 
@@ -449,7 +450,7 @@ namespace Ship_Game
                 UnitLook look = pair.Value;
                 if (look.Frame != DrawFrame - 1 || look.Troop == null || pair.Key.Alive || clock - look.TrackedAt > AttackTime)
                     continue;
-                Falls.Add(new Fall { Troop = look.Troop, X = look.X, Y = look.Y, Right = look.Right, Start = clock });
+                Falls.Add(new Fall { Troop = look.Troop, Unit = pair.Key, X = look.X, Y = look.Y, Right = look.Right, Start = clock });
                 look.Frame = int.MinValue;
             }
         }
@@ -493,7 +494,7 @@ namespace Ship_Game
                 float zoom = FrameSize * UnitSizeAt(fall.Troop, fall.Y) / FramePixels;
                 SpriteEffects flip = fall.Right ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
                 Vector2 feet = FieldToScreen(fall.X, fall.Y);
-                Color? color = fall.Troop.SquadColor;
+                Color? color = fall.Troop.UnitColor(fall.Unit);
                 SubTexture body = tip >= 1f ? BodyPictureOf(fall.Troop) : null;
                 if (body != null)
                 {

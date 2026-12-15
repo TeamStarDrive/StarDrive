@@ -1111,7 +1111,7 @@ namespace Ship_Game
             }
             Troop body = TroopsDict[design.Troop];
             if (design.Weapons.Length > body.Figures || design.Armor.Length > body.Figures || design.Gear.Length > body.Figures
-                || design.Ranges.Length > body.Figures)
+                || design.Ranges.Length > body.Figures || design.Colors.Length > body.Figures)
             {
                 Log.Warning($"Troop design '{design.Name}' at {source} lists more figures than a {design.Troop} squad's {body.Figures}");
                 return false;

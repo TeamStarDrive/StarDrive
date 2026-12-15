@@ -6528,11 +6528,11 @@ namespace Ship_Game
         TroopCostOfBodyAndLoadout = 7367,
         /// <summary>Needs research for some of its loadout</summary>
         TroopDesignNeedsResearch = 7368,
-        /// <summary>Squad color</summary>
+        /// <summary>Team colors</summary>
         SquadColor = 7369,
-        /// <summary>Your empire's own color.</summary>
+        /// <summary>Your empire's own color. Drag it onto a team's card, or double-click it to give it to every team.</summary>
         SquadColorEmpireTip = 7370,
-        /// <summary>The squad wears this color.</summary>
+        /// <summary>Drag this color onto a team's card, or double-click it to give it to every team.</summary>
         SquadColorTip = 7371,
         /// <summary>Default for automatic builds</summary>
         DefaultForAutomaticBuilds = 7372,
@@ -6602,19 +6602,19 @@ namespace Ship_Game
         TroopVehicleNumber = 7404,
         /// <summary>Copy to all</summary>
         CopyToAllTeams = 7405,
-        /// <summary>Gives every team this team's weapon, armor and gear.</summary>
+        /// <summary>Gives every team this team's weapon, armor, gear, Close in box and color.</summary>
         CopyToAllTeamsTip = 7406,
         /// <summary>Clear</summary>
         ClearTroopTeam = 7407,
-        /// <summary>Gives this team its body's standard loadout again.</summary>
+        /// <summary>Gives this team its body's standard loadout again, and its own colors.</summary>
         ClearTroopTeamTip = 7408,
         /// <summary>Close in</summary>
         CloseInTeam = 7409,
         /// <summary>Checked: it closes in to its weapon's effective range while it fires, where its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often.</summary>
         CloseInTeamTip = 7410,
-        /// <summary>Gives every vehicle this vehicle's weapon, armor and gear.</summary>
+        /// <summary>Gives every vehicle this vehicle's weapon, armor, gear, Close in box and color.</summary>
         CopyToAllVehiclesTip = 7411,
-        /// <summary>Gives this vehicle its body's standard loadout again.</summary>
+        /// <summary>Gives this vehicle its body's standard loadout again, and its own colors.</summary>
         ClearVehicleTip = 7412,
         /// <summary>{0}: best loadout</summary>
         TroopBestLoadout = 7413,
@@ -6656,7 +6656,7 @@ namespace Ship_Game
         TroopModuleVehicles = 7431,
         /// <summary>Troops: {0}</summary>
         TroopModuleChoice = 7432,
-        /// <summary>The squad keeps its own colors.</summary>
+        /// <summary>The troops' own colors, as drawn. Drag it onto a team's card, or double-click it to give it to every team.</summary>
         SquadColorOriginalTip = 7433,
         /// <summary>Building weapons</summary>
         BuildingWeapons = 7434,

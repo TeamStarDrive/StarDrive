@@ -22,8 +22,8 @@ namespace Ship_Game
         public string[] Armor = Empty<string>.Array;
         public string[] Gear = Empty<string>.Array;
         public string[] Ranges = Empty<string>.Array;
-        public Color? Color;
-        public static readonly Color OwnersColor = Microsoft.Xna.Framework.Color.Transparent;
+        public Color?[] Colors = Empty<Color?>.Array;
+        public static readonly Color OwnersColor = Color.Transparent;
         const string OwnersColorText = "Empire";
         public bool Obsolete;
         public bool IsDefault;
@@ -39,6 +39,7 @@ namespace Ship_Game
             copy.Armor = (string[])Armor.Clone();
             copy.Gear = (string[])Gear.Clone();
             copy.Ranges = (string[])Ranges.Clone();
+            copy.Colors = (Color?[])Colors.Clone();
             return copy;
         }
 
@@ -54,6 +55,7 @@ namespace Ship_Game
         public string ArmorOf(int figure) => ItemOf(Armor, figure);
         public string GearOf(int figure) => ItemOf(Gear, figure);
         public bool ClosesIn(int figure) => ItemOf(Ranges, figure) != MaxRange;
+        public Color? ColorOf(int figure) => Colors.Length == 0 ? null : Colors[Math.Clamp(figure, 0, Colors.Length - 1)];
 
         public bool IsCreature
             => ResourceManager.GetGroundWeapon(WeaponOf(0), out IWeaponTemplate w) && w.GroundMount == GroundMount.Creature;
@@ -143,7 +145,7 @@ namespace Ship_Game
                 else if (key == "Armor")     design.Armor = ParseItems(line.Text);
                 else if (key == "Gear")      design.Gear = ParseItems(line.Text);
                 else if (key == "Ranges")    design.Ranges = ParseRanges(line.Text);
-                else if (key == "Color")     design.Color = line == OwnersColorText ? OwnersColor : ParseColor(line);
+                else if (key == "Colors")    design.Colors = ParseColors(line.Text, p.Name);
                 else if (key == "Obsolete")  design.Obsolete = line.ToBool();
                 else if (key == "Default")   design.IsDefault = line.ToBool();
             }
@@ -185,23 +187,56 @@ namespace Ship_Game
             return ranges;
         }
 
-        public Color? PaintColor(Empire owner) => Color == OwnersColor ? owner?.EmpireColor : Color;
-
-        public static Color? SquadColor(Empire owner, string body, string designName)
-            => owner?.isPlayer == true && ResourceManager.GetTroopDesign(designName, out TroopDesign design)
-               && design.IsPlayerDesign && design.Troop == body ? design.PaintColor(owner) : null;
-
-        static Color? ParseColor(StringView value)
+        public Color? PaintColor(Empire owner, int figure)
         {
-            Array<StringView> parts = value.Split(',');
-            if (parts.Count != 3)
+            Color? color = ColorOf(figure);
+            return color == OwnersColor ? owner?.EmpireColor : color;
+        }
+
+        public static Color? TeamColor(Empire owner, string body, string designName, int figure)
+            => owner?.isPlayer == true && ResourceManager.GetTroopDesign(designName, out TroopDesign design)
+               && design.IsPlayerDesign && design.Troop == body ? design.PaintColor(owner, figure) : null;
+
+        static Color?[] ParseColors(string text, string source)
+        {
+            if (text.IsEmpty())
+                return Empty<Color?>.Array;
+            string[] parts = text.Split(';');
+            int count = parts.Length;
+            while (count > 0 && parts[count - 1].Trim().Length == 0)
+                --count;
+            var colors = new Color?[count];
+            for (int i = 0; i < count; ++i)
+            {
+                string part = parts[i].Trim();
+                colors[i] = part == OwnersColorText ? OwnersColor : ParseColor(part);
+                if (colors[i] == null && part != NoItem)
+                    Log.Warning($"Troop design {source}: '{part}' is no color; the team keeps its own colors");
+            }
+            return colors;
+        }
+
+        static string ColorText(Color? color)
+        {
+            if (color == null)
+                return NoItem;
+            if (color == OwnersColor)
+                return OwnersColorText;
+            Color c = color.Value;
+            return $"{c.R},{c.G},{c.B}";
+        }
+
+        static Color? ParseColor(string value)
+        {
+            string[] parts = value.Split(',');
+            if (parts.Length != 3)
                 return null;
             var channels = new int[3];
             for (int i = 0; i < 3; ++i)
             {
-                StringView part = parts[i];
-                part.Trim();
-                channels[i] = Math.Clamp(part.ToInt(), 0, 255);
+                if (!int.TryParse(parts[i].Trim(), out int channel))
+                    return null;
+                channels[i] = Math.Clamp(channel, 0, 255);
             }
             return new Color(channels[0], channels[1], channels[2]);
         }
@@ -238,10 +273,13 @@ namespace Ship_Game
             AppendItems(text, "Armor", Armor);
             AppendItems(text, "Gear", Gear);
             AppendItems(text, "Ranges", Ranges, CloseRange);
-            if (Color == OwnersColor)
-                text.Append("Color=").Append(OwnersColorText).Append('\n');
-            else if (Color is Color color)
-                text.Append("Color=").Append(color.R).Append(',').Append(color.G).Append(',').Append(color.B).Append('\n');
+            if (HasColors)
+            {
+                text.Append("Colors=");
+                for (int i = 0; i < Colors.Length; ++i)
+                    text.Append(i > 0 ? "; " : "").Append(ColorText(Colors[i]));
+                text.Append('\n');
+            }
             if (Obsolete)
                 text.Append("Obsolete=true\n");
             if (IsDefault)
@@ -268,7 +306,27 @@ namespace Ship_Game
             }
             return back != null && back.Name == Name && back.Troop == Troop && SameItems(back.Weapons, Weapons)
                 && SameItems(back.Armor, Armor) && SameItems(back.Gear, Gear) && SameItems(back.Ranges, Ranges)
-                && back.Color == Color && back.Obsolete == Obsolete && back.IsDefault == IsDefault;
+                && SameColors(back) && back.Obsolete == Obsolete && back.IsDefault == IsDefault;
+        }
+
+        bool HasColors
+        {
+            get
+            {
+                for (int i = 0; i < Colors.Length; ++i)
+                    if (Colors[i] != null)
+                        return true;
+                return false;
+            }
+        }
+
+        bool SameColors(TroopDesign other)
+        {
+            int count = Math.Max(Colors.Length, other.Colors.Length);
+            for (int i = 0; i < count; ++i)
+                if (ColorOf(i) != other.ColorOf(i))
+                    return false;
+            return true;
         }
 
         static bool SameItems(string[] a, string[] b)

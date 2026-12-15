@@ -466,6 +466,7 @@ public class ZoomedTileShotsTests : StarDriveTest
         AssertEqual(1, View.Falls.Count, "the killed unit falls");
         AssertEqual(0.001f, 60f, View.Falls[0].X, "where it stood");
         AssertEqual(0.001f, 20f, View.Falls[0].Y);
+        Assert.AreSame(killed, View.Falls[0].Unit, "the fallen soldier, so his body keeps his team's color");
 
         View.StepFigures(tile, 100.0);
         AssertEqual(1, View.Falls.Count, "and lies there while the fight goes on");

@@ -127,7 +127,9 @@ namespace Ship_Game
 
         [XmlIgnore] string FramesFolder => Path.GetDirectoryName("Textures/Troops/" + TexturePath).NormalizedFilePath();
 
-        [XmlIgnore] public Color? SquadColor => TroopDesign.SquadColor(Loyalty, Name, Design);
+        [XmlIgnore] public Color? SquadColor => TroopDesign.TeamColor(Loyalty, Name, Design, 0);
+
+        public Color? UnitColor(TroopUnit unit) => TroopDesign.TeamColor(Loyalty, Name, Design, unit?.Figure ?? 0);
 
         [XmlIgnore] TroopPaint FramesPaint;
         [XmlIgnore] TroopPaint PicturesPaint;
@@ -553,7 +555,8 @@ namespace Ship_Game
             {
                 int figure = FigureOf(i);
                 Units.Add(new TroopUnit { HP = hp, Weapon = design?.WeaponOf(figure), Armor = design?.ArmorOf(figure),
-                                          Equipment = design?.GearOf(figure), KeepsRange = design?.ClosesIn(figure) == false });
+                                          Equipment = design?.GearOf(figure), KeepsRange = design?.ClosesIn(figure) == false,
+                                          Figure = figure });
             }
         }
 

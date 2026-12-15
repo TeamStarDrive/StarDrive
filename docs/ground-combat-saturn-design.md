@@ -57,7 +57,7 @@ fields the ground fight reads:
 | `UnitDrawSize` | Size in the zoomed view. | 1 |
 | `UnitBodyPicture` | The picture of a fallen unit (no vanilla art yet). | the tipped-over frame |
 | `Cost` | The price of the troop's premade design; the body costs this less its premade gear (3054 A). | |
-| `PaintHue` | The hue, 0 to 360 degrees, of the body's paint: the part of its art that takes the squad's color (3045 A). | none |
+| `PaintHue` | The hue, 0 to 360 degrees, of the body's paint: the part of its art that takes its team's color (3045 A). | none |
 | `PaintHueRange` | How far from `PaintHue`, in degrees, the paint reaches; it fades out over 12 more. | 20 |
 | `PaintGray` | `true` makes the paint the art's gray parts instead, as the Spider Tank's plates. | false |
 | `PaintMaxBrightness` | Parts brighter than this, from 0 to 1, stay as drawn, such as a flash in the paint's hue. | 1 |
@@ -68,14 +68,15 @@ Space Marine has 10 HP and a squad 200. The Spider Tank (Armor tech) and the Anc
 tech) are vehicles, 4 balanced as 3. The creatures (Antlion, Wyvern 8 balanced as 3, and the Skeleton) come only from
 events. A race may have several vehicles.
 
-Squad colors (3040 A, 3045 A, 3046, 3110-3112): a squad of one of the player's designs wears the color its design
-picks in the Armory, the empire's color or one of 11 swatches, and follows it when the player changes it. Every other
-squad (AI squads, the player's automatic and premade designs) and a squad of a design left on Original, the first
-swatch and the default, keeps the art's own colors. The game finds the paint in each picture of the body (its frames,
-its icon and its fallen-unit picture) when the picture is first drawn, keeps the art's shading up to the paint's
-brightest part (the 95th percentile of the paint's brightness in the body's `TexturePath` frame), and draws it again
-over the picture in the squad's color: in the zoomed fight, on the combat screen's grid, in the troop panels, in the
-colony build list and queue, and on the colony screen. Hue paint takes pixels with a saturation of about 0.25 or more
+Squad colors (3040 A, 3045 A, 3046, 3110-3112, 3119-3122): each fireteam of one of the player's designs wears the
+color its design gives that team in the Armory, the empire's color or one of 11 swatches, and follows it when the
+player changes it. Every other squad (AI squads, the player's automatic and premade designs) and a team left on
+Original, the first swatch and the default, keeps the art's own colors. The game finds the paint in each picture of
+the body (its frames, its icon and its fallen-unit picture) when the picture is first drawn, keeps the art's shading up
+to the paint's brightest part (the 95th percentile of the paint's brightness in the body's `TexturePath` frame), and
+draws it again over the picture in the team's color: each soldier in the zoomed fight in his own team's, and a picture
+standing for the whole squad (the combat screen's grid, the troop panels, the colony build list and queue, the colony
+screen) in team 1's. Hue paint takes pixels with a saturation of about 0.25 or more
 that are not near black; gray paint takes pixels with a saturation under about 0.2 and a brightness over about 0.3.
 Only `.png` and `.dds` pictures are read, and a picture or mask whose size is not the size drawn is left unpainted. A
 body without paint fields, as the creatures, is drawn as its art. Vanilla paint: the Space
@@ -96,7 +97,7 @@ Name=Rocket Marines
 Troop=Space Marine
 Weapons=Laser Rifle; Laser Rifle; Laser Rifle; Rocket Launcher
 Ranges=Max; Max; Close
-Color=200,50,50
+Colors=Empire; Empire; Empire; 200,50,50
 Default=true
 ```
 
@@ -106,8 +107,9 @@ Default=true
 - `Ranges`: `Close` (the default) makes the team close in to its weapon's effective range; `Max` makes it stop as soon
   as its target is within the weapon's max range (3099, 3101).
 - `Armor` and `Gear` must stay empty until armor and gear items exist (coming, step 5).
-- `Color`, `Default` and `Obsolete` are the player's; premade designs leave them out. `Color=Empire` is the empire's
-  color and `Color=R,G,B` a swatch's; a design without it keeps the art's colors (3112).
+- `Colors`, `Default` and `Obsolete` are the player's; premade designs leave them out. `Colors` lists a color per
+  team: `Empire` for the empire's color, `R,G,B` for a swatch's, `-` for Original; teams past the list repeat its
+  last entry, and a design without the line keeps the art's colors (3112, 3119).
 - Every team needs a weapon that fits the body: infantry take `Infantry` and `Both` weapons, vehicles `Vehicle` and
   `Both` (3061, 3082). A design is rejected at load when a weapon does not exist or does not fit, a list is longer
   than the squad's teams, or none of its weapons does damage. Only version 4 is read.
@@ -408,7 +410,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3037 C | The ground design screen opens from its own button on the universe screen's top bar, beside Shipyard, and from a button on the ship designer that jumps to it (Gilad, 2026-12-14). |
 | 3038 A | One designer for every buildable troop body: its scroll list on the left groups the bodies, Infantry and Vehicles, as the ship designer groups hulls. Creatures (Antlion, Wyvern, Skeleton) come only from events and are not listed (Gilad, 2026-12-14). |
 | 3039 | A vehicle body sets how many weapon mounts each of its units carries (a soldier carries one), and vehicles get their own armor and equipment pieces, apart from infantry's (Gilad, 2026-12-14; weapon size classes not chosen). [Since 3090 extra mounts fire the unit's one weapon again.] |
-| 3040 A | The squad color is part of the troop design: every squad built from a design wears its color (Gilad, 2026-12-14). |
+| 3040 A | The squad color is part of the troop design: every squad built from a design wears its color (Gilad, 2026-12-14). [Per fireteam since 3119.] |
 | 3041 A | The player's troop and vehicle designs are saved in a Saved Troop Designs folder beside Saved Designs, shared by every game; the premade designs stay read-only in Content. A design is buildable once its body and all its gear are unlocked (Gilad, 2026-12-14). |
 | 3042 A | A design's gear adds to its production cost: each weapon, armor and equipment piece has a cost, paid once for every unit carrying it, on top of the body's cost, as modules add to a hull (Gilad, 2026-12-14). |
 | 3043 A | The designer comes before the equipment lists: weapon mounts work from the start, and the armor and equipment slots are shown but empty until step 1 fills them (Gilad, 2026-12-14). |
@@ -417,7 +419,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3046 | The squad color shows in the zoomed fight, on the combat screen's tile grid, and in the troop panels (combat screen, its In Orbit list, colony screen) (Gilad, 2026-12-14). |
 | 3047 A | The ground design screen is laid out like the ship designer: the body list (Infantry, Vehicles) and the gear list (Weapons, Armor, Equipment tabs) on the left, the squad in the middle with the picked unit's slots under it and Copy to all units, and the squad's stats, its color with the Default for automatic builds box, and the building weapons panel on the right. Chosen from a sheet of three layouts (Gilad, 2026-12-14). [Revised by 3065 and 3092.] |
 | 3048 A | Saved designs load from a Load screen, as ship designs do: a list filterable by body, with delete for the player's own; premade designs are listed but cannot be deleted (Gilad, 2026-12-14). |
-| 3049 C | A design's color is picked from a row of swatches: the empire's own color first, then about 11 fixed colors (Gilad, 2026-12-14). |
+| 3049 C | A design's color is picked from a row of swatches: the empire's own color first, then about 11 fixed colors (Gilad, 2026-12-14). [Original comes first by 3112; a swatch is dragged onto a team's card by 3120.] |
 | 3050 B | A squad on one of its empire's colonies can refit to another design of the same body, paying the production cost difference, as ships refit (Gilad, 2026-12-14). |
 | 3051 C | Every empire keeps an array of building weapon picks, one per slot number, saved with it. The AI fills its own with a mix: a weapon against buildings and armor (cannons, launchers), one against infantry (rifles, flamers), and the strongest overall, weighted by what its enemies field (more anti-armor against empires with many vehicles), and picks again when research unlocks better weapons (Gilad, 2026-12-14). [Settled by 3114; rifles no longer fit buildings by 3113.] |
 | 3052 A | A design can be marked obsolete, as ship designs can: it leaves the colony build lists, and the Load screen still shows it (Gilad, 2026-12-14). |
@@ -1050,13 +1052,13 @@ folded in below.
   recolors each troop type's paint, named by a hue or a mask in its XML (3045 A), in the zoomed fight, on the combat
   screen's grid and in the troop panels (3046); each body's paint (3110), squads following their design's color
   (3111), Original as the first swatch and the default (3112) (69e79c08b).
-  - [ ] 2b. Colors per fireteam, a swatch dragged onto a team's card, team 1's color for squad pictures, Copy to all
+  - [x] 2b. Colors per fireteam, a swatch dragged onto a team's card, team 1's color for squad pictures, Copy to all
     and Clear carrying the color (3119-3122).
 - [x] **3. Building weapons.** The panel on the design screen where the player picks a ground weapon for each slot
   number (2904), vehicle weapons only, dragged from a Buildings tab onto a slot list and applied by Execute (3113,
   3116, 3117); Automatic takes the AI's pick (3115). The picks are an array saved per empire, and the AI fills its own
   with a mix weighted by its enemies (3051 C, 3114). A fighting building keeps its weapons until its fight is over
-  (3118).
+  (3118) (02f4978a2).
 - [ ] **4. Refit.** A squad on its empire's colony refits to another design of its body for the cost difference
   (3050 B).
 - [ ] **5. Armor and equipment.** The armor and equipment lists, personal shields included, each piece its own XML file

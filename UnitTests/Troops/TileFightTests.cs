@@ -1149,6 +1149,7 @@ public class TileFightTests : StarDriveTest
         AssertEqual(0.001f, 7f, loadedDefenders.Units[1].Cooldown, "a unit's cooldown");
         AssertEqual(2, loadedDefenders.Units[1].SalvoLeft, "the shots left of its salvo");
         Assert.AreSame(loadedAttackers.Units[3], loadedDefenders.Units[1].Target, "a unit's target");
+        AssertEqual(4, loadedDefenders.Units[19].Figure, "the team a soldier belongs to, for its color");
 
         PlanetGridSquare loadedBuildingTile = planet.TilesList.First(t => t.X == buildingTile.X && t.Y == buildingTile.Y);
         Troop loadedRaiders = loadedBuildingTile.TroopsHere.First();

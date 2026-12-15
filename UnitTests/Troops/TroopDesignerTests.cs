@@ -221,9 +221,8 @@ public class TroopDesignerTests : StarDriveTest
     {
         var editor = new TroopDesignEditor(Player);
         editor.SetName("TEST_None");
-        editor.SetColor(Color.Red);
         editor.SetDefault(true);
-        Assert.IsFalse(editor.PutAll(LoadoutKind.Weapons, Rifle) || editor.Put(LoadoutKind.Weapons, 0, Rifle)
+        Assert.IsFalse(editor.SetColor(0, Color.Red) || editor.SetAllColors(Color.Red) || editor.PutAll(LoadoutKind.Weapons, Rifle) || editor.Put(LoadoutKind.Weapons, 0, Rifle)
                        || editor.Remove(LoadoutKind.Armor, 0) || editor.CopyToAll(0) || editor.Clear(0) || editor.Save() || editor.IsValid,
                        "nothing to change or save");
         AssertEqual(0, editor.WeaponsFor().Count, "and no gear to offer");
@@ -337,6 +336,104 @@ public class TroopDesignerTests : StarDriveTest
     }
 
     void Update() => Universe.Input.Update(new UpdateTimes(1 / 60f, 0f));
+
+    void Drag(Vector2 from, Vector2 to, System.Func<InputState, bool> handle)
+    {
+        try
+        {
+            MockInput.MousePos = from;
+            Update();
+            MockInput.LeftMouse = ButtonState.Pressed;
+            Update();
+            handle(Universe.Input);
+            MockInput.MousePos = to;
+            Update();
+            handle(Universe.Input);
+        }
+        finally
+        {
+            MockInput.LeftMouse = ButtonState.Released;
+            Update();
+            handle(Universe.Input);
+        }
+    }
+
+    void DoubleClick(Vector2 at, System.Func<InputState, bool> handle)
+    {
+        MockInput.MousePos = at;
+        Update();
+        for (int i = 0; i < 2; ++i)
+        {
+            MockInput.LeftMouse = ButtonState.Pressed;
+            Update();
+            handle(Universe.Input);
+            MockInput.LeftMouse = ButtonState.Released;
+            Update();
+            handle(Universe.Input);
+        }
+    }
+
+    [TestMethod]
+    public void ASwatchDraggedOntoATeamsCardColorsThatTeamAndADoubleClickColorsEveryTeam()
+    {
+        bool paused = UState.Paused;
+        var screen = new ArmoryScreen(Universe, null);
+        try
+        {
+            screen.LoadContent();
+            Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
+            Assert.IsTrue(screen.Editor.NewDesign(marine), "setup: a marine design");
+            screen.OnDesignChanged();
+            TroopDesign design = screen.Editor.Design;
+            Assert.IsNull(design.ColorOf(0), "a new design starts on Original");
+            var orange = new Color(235, 125, 40);
+
+            Drag(screen.SwatchRectForTesting(3).Center, screen.CardRectForTesting(1).Center, screen.HandleInput);
+            design = screen.Editor.Design;
+            Assert.AreEqual(orange, design.ColorOf(1), "the second team takes the swatch dragged onto its card");
+            Assert.IsTrue(design.ColorOf(0) == null && design.ColorOf(2) == null, "the others keep theirs");
+            Assert.IsTrue(screen.Editor.Changed, "a change to save");
+
+            Drag(screen.SwatchRectForTesting(4).Center, screen.TeamChecksForTesting[2].Center, screen.HandleInput);
+            Assert.AreEqual(new Color(230, 200, 50), screen.Editor.Design.ColorOf(2), "a drop on a card's Close in box colors that team");
+            Assert.IsTrue(screen.Editor.ClosesIn(2), "and leaves the box as it was");
+            CollectionAssert.AreEqual(new Color?[] { null, orange, new Color(230, 200, 50), null, null }, screen.Editor.Design.Colors,
+                                      "one entry per team once a team is colored");
+
+            Drag(screen.SwatchRectForTesting(1).Center, screen.CardRectForTesting(3).Center, screen.HandleInput);
+            Assert.AreEqual(TroopDesign.OwnersColor, screen.Editor.Design.ColorOf(3), "the empire's swatch gives that team the empire's color");
+            Drag(screen.SwatchRectForTesting(2).Center, new Vector2(5f, 5f), screen.HandleInput);
+            Assert.IsFalse(Enumerable.Range(0, 5).Any(f => screen.Editor.Design.ColorOf(f) == new Color(200, 50, 50)),
+                           "a swatch dropped off every card colors nobody");
+
+            UIButton copySecond = screen.TeamButtonsForTesting[2];
+            copySecond.OnClick(copySecond);
+            Assert.IsTrue(Enumerable.Range(0, 5).All(f => screen.Editor.Design.ColorOf(f) == orange), "Copy to all gives every team its color");
+            UIButton clearFirst = screen.TeamButtonsForTesting[1];
+            clearFirst.OnClick(clearFirst);
+            Assert.IsNull(screen.Editor.Design.ColorOf(0), "Clear sets the team back to Original");
+
+            DoubleClick(screen.SwatchRectForTesting(1).Center, screen.HandleInput);
+            Assert.IsTrue(Enumerable.Range(0, 5).All(f => screen.Editor.Design.ColorOf(f) == TroopDesign.OwnersColor),
+                          "a double-click on a swatch colors every team");
+
+            MockInput.MousePos = screen.SwatchRectForTesting(5).Center;
+            Update();
+            MockInput.LeftMouse = ButtonState.Pressed;
+            Update();
+            screen.HandleInput(Universe.Input);
+            Assert.IsTrue(screen.DraggingSwatchForTesting, "setup: a swatch is being dragged");
+            screen.Edit(screen.Editor.Design);
+            Assert.IsFalse(screen.DraggingSwatchForTesting, "another screen or design ends the drag, so it never drops later");
+            MockInput.LeftMouse = ButtonState.Released;
+            Update();
+        }
+        finally
+        {
+            screen.Dispose();
+            UState.Paused = paused;
+        }
+    }
 
     void Press(Vector2 at, bool right, System.Func<InputState, bool> handle)
     {
@@ -462,13 +559,14 @@ public class TroopDesignerTests : StarDriveTest
         TroopDesignEditor editor = EditMarines();
         editor.Put(LoadoutKind.Weapons, 1, Rifle);
         editor.SetName("TEST_Mine");
-        editor.SetColor(new Color(60, 100, 220));
+        editor.SetColor(1, new Color(60, 100, 220));
         editor.SetDefault(true);
 
         Assert.IsTrue(editor.Save(), "the design saves");
         Assert.IsFalse(editor.Changed, "and has nothing left to save");
         Assert.IsTrue(ResourceManager.GetTroopDesign("TEST_Mine", out TroopDesign saved) && saved.IsPlayerDesign);
-        Assert.IsTrue(saved.IsDefault && saved.Color == new Color(60, 100, 220), "with its color and its default box");
+        Assert.IsTrue(saved.IsDefault && saved.ColorOf(1) == new Color(60, 100, 220) && saved.ColorOf(0) == null,
+                      "with its second team's color and its default box");
 
         var again = new TroopDesignEditor(Player);
         Assert.IsTrue(again.Edit(saved));

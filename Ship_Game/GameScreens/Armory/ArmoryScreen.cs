@@ -44,6 +44,7 @@ namespace Ship_Game.GameScreens.Armory
         IWeaponTemplate HoveredGear;
         IWeaponTemplate HoveredSlotGear;
         readonly Array<RectF> SwatchRects = new();
+        int DraggedSwatch = -1;
         const int BuildingsTab = 3;
         SubmenuScrollList<BuildingSlotItem> SlotPanel;
         UIButton ExecuteButton;
@@ -305,6 +306,14 @@ namespace Ship_Game.GameScreens.Armory
         static GameText SwatchTip(int i)
             => i == 0 ? GameText.SquadColorOriginalTip : i == 1 ? GameText.SquadColorEmpireTip : GameText.SquadColorTip;
 
+        int CardAt(Vector2 pos)
+        {
+            for (int f = 0; f < Editor.Figures; ++f)
+                if (CardRect(f).HitTest(pos))
+                    return f;
+            return -1;
+        }
+
         RectF CardRect(int figure)
         {
             int figures = Math.Max(Editor.Figures, 1);
@@ -362,6 +371,7 @@ namespace Ship_Game.GameScreens.Armory
                 if (design != null ? Editor.Edit(design) : Editor.NewDesign(body))
                     OnDesignChanged();
             }
+            DraggedSwatch = -1;
             if (Editor.Changed && Editor.IsValid)
             {
                 MakeMessageBox(this, OpenSave, Start, GameText.TroopDesignUnsavedReplace,
@@ -428,6 +438,7 @@ namespace Ship_Game.GameScreens.Armory
 
         void OpenSave()
         {
+            DraggedSwatch = -1;
             if (!Editor.IsValid)
             {
                 GameAudio.NegativeClick();
@@ -436,10 +447,28 @@ namespace Ship_Game.GameScreens.Armory
             ScreenManager.AddScreen(new ArmorySaveScreen(this));
         }
 
-        void OpenLoad() => ScreenManager.AddScreen(new ArmoryLoadScreen(this));
+        void OpenLoad()
+        {
+            DraggedSwatch = -1;
+            ScreenManager.AddScreen(new ArmoryLoadScreen(this));
+        }
+
+        internal bool DraggingSwatchForTesting => DraggedSwatch >= 0;
 
         public override bool HandleInput(InputState input)
         {
+            if (DraggedSwatch >= 0)
+            {
+                if (input.LeftMouseUp)
+                {
+                    int swatch = DraggedSwatch;
+                    DraggedSwatch = -1;
+                    int figure = CardAt(input.CursorPosition);
+                    if (figure >= 0)
+                        Placed(Editor.SetColor(figure, SwatchColor(swatch)));
+                }
+                return true;
+            }
             if (base.HandleInput(input))
                 return true;
             if (EmpireUI != null && EmpireUI.HandleInput(input, this))
@@ -452,10 +481,14 @@ namespace Ship_Game.GameScreens.Armory
                 if (!SwatchRects[i].HitTest(input.CursorPosition))
                     continue;
                 ToolTip.CreateTooltip(SwatchTip(i));
+                if (input.LeftMouseDoubleClick)
+                {
+                    Placed(Editor.SetAllColors(SwatchColor(i)));
+                    return true;
+                }
                 if (input.LeftMouseClick)
                 {
-                    GameAudio.AcceptClick();
-                    Editor.SetColor(SwatchColor(i));
+                    DraggedSwatch = i;
                     return true;
                 }
             }
@@ -529,7 +562,7 @@ namespace Ship_Game.GameScreens.Armory
                 bottom = card.Bottom;
                 batch.FillRectangle(card, new Color(22, 28, 24));
                 batch.DrawRectangle(card, new Color(60, 70, 80));
-                DrawSoldiers(batch, new RectF(card.X + 6, card.Y + 6, card.W - 12, PictureHeight), SoldiersOf(f), clock);
+                DrawSoldiers(batch, new RectF(card.X + 6, card.Y + 6, card.W - 12, PictureHeight), SoldiersOf(f), f, clock);
                 string name = string.Format(Localizer.Token(label), f + 1);
                 batch.DrawString(Fonts.Arial12Bold, name, card.CenterX - Fonts.Arial12Bold.TextWidth(name) / 2f, card.Y + PictureHeight + 10, Colors.Cream);
                 for (int k = 0; k < Kinds.Length; ++k)
@@ -542,13 +575,13 @@ namespace Ship_Game.GameScreens.Armory
             batch.DrawString(Fonts.Arial10, Localizer.Token(GameText.ArmoryHint), CardsArea.X, bottom + 8, Color.Gray);
         }
 
-        void DrawSoldiers(SpriteBatch batch, in RectF area, int count, float clock)
+        void DrawSoldiers(SpriteBatch batch, in RectF area, int count, int figure, float clock)
         {
             Troop squad = Editor.Squad;
             if (squad == null || count <= 0)
                 return;
             SubTexture frame = squad.UnitFrame(ParentUniverse.UState, attacking: false, clock * 0.6f % 1f);
-            Color? color = Editor.Design?.PaintColor(Player);
+            Color? color = Editor.Design?.PaintColor(Player, figure);
             SubTexture paint = color != null ? squad.PaintOf(ParentUniverse.UState, frame) : null;
             float cell = area.W / count;
             float fit = Math.Min(1f, Math.Min(cell / frame.Width, area.H / frame.Height));
@@ -651,18 +684,28 @@ namespace Ship_Game.GameScreens.Armory
         {
             for (int i = 0; i < SwatchRects.Count; ++i)
             {
-                RectF r = SwatchRects[i];
-                if (i == 0)
-                    batch.DrawRectangle(r, OriginalSwatch);
-                else
-                    batch.FillRectangle(r, SwatchFill(i));
-                bool picked = Editor.Design.Color == SwatchColor(i);
-                if (picked)
-                    batch.DrawRectangle(r.Bevel(2), Color.White, 2f);
-                else if (i > 0)
-                    batch.DrawRectangle(r, Color.Black);
+                DrawSwatch(batch, SwatchRects[i], i);
+            }
+            if (DraggedSwatch >= 0)
+            {
+                Vector2 at = Input.CursorPosition;
+                DrawSwatch(batch, new RectF(at.X - 10f, at.Y - 10f, 20f, 20f), DraggedSwatch);
             }
         }
+
+        void DrawSwatch(SpriteBatch batch, in RectF r, int i)
+        {
+            if (i == 0)
+            {
+                batch.DrawRectangle(r, OriginalSwatch);
+                return;
+            }
+            batch.FillRectangle(r, SwatchFill(i));
+            batch.DrawRectangle(r, Color.Black);
+        }
+
+        internal RectF SwatchRectForTesting(int i) => SwatchRects[i];
+        internal RectF CardRectForTesting(int figure) => CardRect(figure);
 
         public override void Update(float fixedDeltaTime)
         {
@@ -697,6 +740,7 @@ namespace Ship_Game.GameScreens.Armory
 
         public override void ExitScreen()
         {
+            DraggedSwatch = -1;
             if (Editor.Changed && Editor.IsValid)
             {
                 ExitMessageBox(this, SaveInsteadOfLeaving, LeaveAfterDesign, GameText.YouHaveUnsavedChangesSave);

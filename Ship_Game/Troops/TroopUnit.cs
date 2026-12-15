@@ -16,6 +16,7 @@ namespace Ship_Game
         [StarData] public TroopUnit Target;
         [StarData] public bool TargetsBuilding;
         [StarData] public bool KeepsRange;
+        [StarData] public int Figure;
         public int ShotsFired;
 
         public bool Alive => HP > 0f;
