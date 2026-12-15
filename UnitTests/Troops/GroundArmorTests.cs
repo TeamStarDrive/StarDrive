@@ -6,6 +6,7 @@ using Ship_Game;
 using Ship_Game.Gameplay;
 using Ship_Game.GameScreens.Armory;
 using Ship_Game.GameScreens.LoadGame;
+using Color = Microsoft.Xna.Framework.Color;
 using Vector2 = SDGraphics.Vector2;
 
 namespace UnitTests.Troops;
@@ -17,13 +18,15 @@ namespace UnitTests.Troops;
 /// unit carrying them; a squad's strength counts its average armor, and each team moves at its own speed. The AI's
 /// automatic design wears the strongest armor that does not slow, and the Armory's Armor tab lists the pieces a body
 /// can wear (3167, 3168). A weapon's armor piercing ignores that much of its target's armor (3170, 3171), and the
-/// Armory shows a weapon's effective and max range as two rows (3172).
+/// Armory shows a weapon's effective and max range as two rows (3172). The armor piercing technologies add to kinetic
+/// ground weapons as to kinetic ship weapons (3174).
 /// </summary>
 [TestClass]
 public class GroundArmorTests : StarDriveTest
 {
     const string Gun = "TEST_ArmorGun";
     const string Piercer = "TEST_ArmorPiercer";
+    const string Kinetic = "TEST_KineticPiercer";
     readonly Planet Homeworld;
 
     public GroundArmorTests()
@@ -41,6 +44,7 @@ public class GroundArmorTests : StarDriveTest
     {
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         ResourceManager.RemoveGroundWeaponForTesting(Piercer);
+        ResourceManager.RemoveGroundWeaponForTesting(Kinetic);
         foreach (TroopDesign design in ResourceManager.TroopDesigns.Where(d => d.Name.StartsWith("TEST_")).ToArray())
             ResourceManager.RemoveTroopDesignForTesting(design.Name);
     }
@@ -276,13 +280,14 @@ public class GroundArmorTests : StarDriveTest
         }
     }
 
-    static WeaponTemplate AddPiercer(float damage, float armorPiercing)
+    static WeaponTemplate AddPiercer(float damage, float armorPiercing, bool kinetic = false)
     {
-        ResourceManager.RemoveGroundWeaponForTesting(Piercer);
+        string uid = kinetic ? Kinetic : Piercer;
+        ResourceManager.RemoveGroundWeaponForTesting(uid);
         var w = new WeaponTemplate
         {
-            UID = Piercer, Name = Piercer, DamageAmount = damage, HitChance = 100f, FireDelay = 100f, GroundEffectiveRange = 500f,
-            GroundMaxRange = 500f, GroundArmorPiercing = armorPiercing, GroundMount = GroundMount.Vehicle,
+            UID = uid, Name = uid, DamageAmount = damage, HitChance = 100f, FireDelay = 100f, GroundEffectiveRange = 500f,
+            GroundMaxRange = 500f, GroundArmorPiercing = armorPiercing, GroundMount = GroundMount.Vehicle, Tag_Kinetic = kinetic,
         };
         ResourceManager.AddGroundWeaponForTesting(w);
         return w;
@@ -352,6 +357,43 @@ public class GroundArmorTests : StarDriveTest
     }
 
     [TestMethod]
+    public void TheArmorPiercingTechnologiesAddToKineticGroundWeaponsOnly()
+    {
+        AddPiercer(damage: 2f, armorPiercing: 0f);
+        AddPiercer(damage: 2f, armorPiercing: 0f, kinetic: true);
+        Enemy.UnlockTech("Armor Piercing", TechUnlockType.Normal);
+        AssertEqual(1, Enemy.data.ArmorPiercingBonus, "setup: Armor Piercing gives 1");
+        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Player, out Troop defenders));
+        Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Enemy, out Troop attackers));
+        Homeworld.AddTroop(defenders, tile);
+        Homeworld.AddTroop(attackers, tile);
+        for (int i = 0; i < defenders.Units.Count; ++i)
+        {
+            TroopUnit d = defenders.Units[i];
+            TroopUnit a = attackers.Units[i];
+            d.Weapon = null;
+            d.HP = 100f;
+            d.Armor = "Ceramic Vest";
+            d.X = 5f;
+            d.Y = a.Y = 6f * i;
+            a.Weapon = i % 2 == 0 ? Kinetic : Piercer;
+            a.Cooldown = 0f;
+            a.Target = d;
+            a.X = 0f;
+        }
+        TileFight.Update(tile, Homeworld, 0.02f);
+        AssertEqual(0.001f, 98f, defenders.Units[0].HP, "a kinetic weapon ignores the technology's point of the vest's 0.6 (3174)");
+        AssertEqual(0.001f, 100f - (2f - 0.6f), defenders.Units[1].HP, "another does not");
+
+        IWeaponTemplate kinetic = ResourceManager.GetGroundWeaponOrNull(Kinetic);
+        float before = Player.BuildingPickDamagePerSecond(kinetic, 1.5f);
+        Player.UnlockTech("Armor Phasing", TechUnlockType.Normal);
+        AssertEqual(2, Player.data.ArmorPiercingBonus, "setup: Armor Phasing gives 2");
+        Assert.IsTrue(Player.BuildingPickDamagePerSecond(kinetic, 1.5f) > before * 3.9f, "the AI's building pick counts it: 2 of 2 through 1.5 armor, not 0.5");
+    }
+
+    [TestMethod]
     public void TheAIsBuildingWeaponPickCountsArmorPiercingAgainstTheEnemysVehicles()
     {
         IWeaponTemplate plain = AddPiercer(damage: 2f, armorPiercing: 0f);
@@ -376,12 +418,18 @@ public class GroundArmorTests : StarDriveTest
             Assert.IsTrue(screen.Editor.NewDesign(marine), "setup: a marine design");
             IWeaponTemplate rail = ResourceManager.GetGroundWeaponOrNull("Rail Rifle");
             var rows = new Map<GameText, string>();
-            screen.WeaponStatRows(rail, (label, value) => rows.Add(label, value));
+            var colors = new Map<GameText, Color>();
+            screen.WeaponStatRows(rail, (label, value, color) => { rows.Add(label, value); colors.Add(label, color); });
             Assert.AreEqual(rail.GroundEffectiveRange.String(), rows[GameText.ItemEffectiveRange], "the effective range has its own row (3172)");
             Assert.AreEqual(rail.GroundMaxRange.String(), rows[GameText.ItemMaxRange], "and so has the max range");
             Assert.IsTrue(rail.GroundMaxRange > rail.GroundEffectiveRange, "setup: two different numbers");
             Assert.IsFalse(rows.ContainsKey(GameText.Range), "no row gives both in one");
             Assert.AreEqual("1", rows[GameText.ItemArmorPiercing], "the armor piercing is shown (3170)");
+            Assert.AreEqual(Color.White, colors[GameText.ItemArmorPiercing], "in white while no technology raises it");
+            Player.UnlockTech("Armor Phasing", TechUnlockType.Normal);
+            screen.WeaponStatRows(rail, (label, value, color) => { rows[label] = value; colors[label] = color; });
+            Assert.AreEqual("3", rows[GameText.ItemArmorPiercing], "with the empire's armor piercing technologies, the Rail Rifle being kinetic (3174)");
+            Assert.AreEqual(Color.Gold, colors[GameText.ItemArmorPiercing], "in gold, as the ship designer marks a stat a bonus raised");
         }
         finally
         {

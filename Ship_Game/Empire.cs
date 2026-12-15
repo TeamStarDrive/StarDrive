@@ -1209,7 +1209,7 @@ namespace Ship_Game
         public float BuildingPickDamagePerSecond(IWeaponTemplate weapon, float armor)
         {
             float damage = WeaponTemplate.DamageWithTechs(weapon, data);
-            float dealt = TileFight.DamageThroughArmor(damage, armor, weapon.GroundArmorPiercing, critical: false);
+            float dealt = TileFight.DamageThroughArmor(damage, armor, TileFight.ArmorPiercingOf(weapon, this), critical: false);
             return damage > 0f ? BuildingPickDamagePerSecond(weapon) * Math.Max(0f, dealt) / damage : 0f;
         }
 

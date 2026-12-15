@@ -852,33 +852,35 @@ namespace Ship_Game.GameScreens.Armory
             batch.DrawString(Fonts.Arial10, Localizer.Token(fits), textX, top + 20, Color.Gray);
 
             float y = top + 44;
-            void Row(GameText label, string value)
+            void Row(GameText label, string value, Color color)
             {
                 batch.DrawString(Fonts.Arial12, Localizer.Token(label), GearStatsRect.X + 12, y, Color.LightGray);
-                batch.DrawString(Fonts.Arial12Bold, value, GearStatsRect.Right - 12 - Fonts.Arial12Bold.TextWidth(value), y, Color.White);
+                batch.DrawString(Fonts.Arial12Bold, value, GearStatsRect.Right - 12 - Fonts.Arial12Bold.TextWidth(value), y, color);
                 y += 22;
             }
             WeaponStatRows(w, Row);
         }
 
-        internal void WeaponStatRows(IWeaponTemplate w, Action<GameText, string> row)
+        internal void WeaponStatRows(IWeaponTemplate w, Action<GameText, string, Color> row)
         {
+            Color plain = Color.White;
+            float piercing = TileFight.ArmorPiercingOf(w, Player);
             GameText aim = w.GroundTarget switch
             {
                 GroundTarget.Units => GameText.ItemAimTroops,
                 GroundTarget.Buildings => GameText.ItemAimBuildings,
                 _ => GameText.ItemAimEither,
             };
-            row(GameText.ItemDamagePerShot, w.DamageAmount.String(2));
-            row(GameText.ItemArmorPiercing, w.GroundArmorPiercing.String(2));
-            row(GameText.ItemShotsPerFiring, WeaponTemplate.GroundShotsPerFiring(w).ToString());
-            row(GameText.ItemFiresEvery, string.Format(Localizer.Token(GameText.ItemSeconds), WeaponTemplate.GroundFiringCycle(w).String(2)));
-            row(GameText.ItemEffectiveRange, w.GroundEffectiveRange.String());
-            row(GameText.ItemMaxRange, w.GroundMaxRange.String());
-            row(GameText.ItemHitChance, $"{w.HitChance.String(0)}%");
-            row(GameText.ItemAimsAt, Localizer.Token(aim));
-            row(GameText.TroopDamagePerSecond, WeaponTemplate.GroundDamagePerSecondWithTechs(w, Player.data).String(2));
-            row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), Editor.ActualItemCost(w).String(1)));
+            row(GameText.ItemDamagePerShot, w.DamageAmount.String(2), plain);
+            row(GameText.ItemArmorPiercing, piercing.String(2), piercing > w.GroundArmorPiercing ? Color.Gold : plain);
+            row(GameText.ItemShotsPerFiring, WeaponTemplate.GroundShotsPerFiring(w).ToString(), plain);
+            row(GameText.ItemFiresEvery, string.Format(Localizer.Token(GameText.ItemSeconds), WeaponTemplate.GroundFiringCycle(w).String(2)), plain);
+            row(GameText.ItemEffectiveRange, w.GroundEffectiveRange.String(), plain);
+            row(GameText.ItemMaxRange, w.GroundMaxRange.String(), plain);
+            row(GameText.ItemHitChance, $"{w.HitChance.String(0)}%", plain);
+            row(GameText.ItemAimsAt, Localizer.Token(aim), plain);
+            row(GameText.TroopDamagePerSecond, WeaponTemplate.GroundDamagePerSecondWithTechs(w, Player.data).String(2), plain);
+            row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), Editor.ActualItemCost(w).String(1)), plain);
         }
 
         void DrawSwatches(SpriteBatch batch)

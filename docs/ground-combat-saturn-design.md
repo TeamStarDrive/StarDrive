@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-15,
-decisions up to 3173). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3174). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -131,7 +131,8 @@ Default=true
 ### Ground weapons
 
 Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format and loaded by the same code (2880 A,
-2896 B). Damage technologies apply through its `Tag_*` tags; range and speed technologies do not (2934 A, 2957 A).
+2896 B). Damage technologies apply through its `Tag_*` tags, and the armor piercing technologies to a kinetic weapon
+(3174); range and speed technologies do not (2934 A, 2957 A).
 
 | Field | Meaning |
 |---|---|
@@ -140,7 +141,7 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `FireDelay`, `SalvoCount`, `SalvoTimer`, `ProjectileCount` | Seconds between firings; a salvo fires its shots over `SalvoTimer`, each projectile a shot with its own roll (3026 B). |
 | `GroundEffectiveRange` | Full hit chance out to this distance, in field units (3101). |
 | `GroundMaxRange` | The weapon's reach. The hit chance falls evenly from full at the effective range to half at the max range. Left out, it equals the effective range and the weapon loses nothing over distance, as guided rockets do. |
-| `GroundArmorPiercing` | How much of its target's armor each shot ignores, a soldier's, a vehicle's or a combat building's: 1 ignores 1 point, and against less armor than that it adds nothing. Left out, 0 (3170). Vanilla: the Rail Rifle, Magrail Rifle, Hypervelocity Rifle and Plasma Thrower have 1 (3171). |
+| `GroundArmorPiercing` | How much of its target's armor each shot ignores, a soldier's, a vehicle's or a combat building's: 1 ignores 1 point, and against less armor than that it adds nothing. Left out, 0 (3170). Vanilla: the Rail Rifle, Magrail Rifle, Hypervelocity Rifle and Plasma Thrower have 1 (3171). A kinetic weapon (`Tag_Kinetic`) adds its empire's armor piercing technologies, Armor Piercing +1 and Armor Phasing +2 in vanilla, as kinetic ship weapons do; the Armory shows the total, in gold when a technology raised it, the research screen the base (3174). |
 | `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). |
 | `GroundMount` | Required: `Infantry`, `Vehicle`, or `Creature` for natural weapons, never offered in the Armory (3062 A). A file that names none is left out with a warning, and so is every design carrying it (3150). `Both` is gone: a file naming it fails to load. |
 | `GroundCost` | Production cost per soldier carrying it, at his share (3059 A). |
@@ -192,7 +193,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   Armor Theory is a starting tech for militaristic races (Human, Kulrathi, Opteris and Vulfen in vanilla), so they
   have the Flak Vest from the first turn; the others research it (3169).
 - Each unit's armor is its body's plus its team's piece. A shot loses that armor, less its weapon's
-  `GroundArmorPiercing`, from its damage, and a hit no stronger than that does nothing unless it is critical (3170).
+  `GroundArmorPiercing` and, for a kinetic weapon, its empire's armor piercing technologies (3174), from its damage,
+  and a hit no stronger than that does nothing unless it is critical (3170).
   A slowing piece slows only the team that wears it, each team walking at its own speed; the Armory's stats show the
   squad's average armor and its slowest speed. A squad's strength counts its units' average armor (3168).
 - The AI's automatic design wears the strongest unlocked piece that does not slow, on every team (3168).
@@ -642,6 +644,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3171 | The vanilla armor-piercing weapons: the Rail Rifle, Magrail Rifle, Hypervelocity Rifle and Plasma Thrower, 1 each, so the kinetic rail line and the plasma flamer answer armored infantry while the energy rifles hit harder; costs unchanged until the balance pass (Claude's proposal, approved by Gilad, 2026-12-15). |
 | 3172 | The Armory's Active item panel shows a weapon's effective range and max range as two rows, in place of one range row with two numbers, and its armor piercing (Gilad, 2026-12-15). |
 | 3173 | Parked for a performance pass after phase 4: a squad at full health outside a fight could drop its per-soldier list and keep only a shared loadout, rebuilding the soldiers when a fight starts (Gilad's idea). Measured 2026-12-15: an infantry squad's soldier list is about 1.8 KB of memory and 220 bytes of save, a vehicle squad's 0.4 KB and 37 bytes, so 2,000 squads hold about 3.6 MB and 0.45 MB; 52 places in 8 files read the list (Gilad, 2026-12-15). |
+| 3174 | The armor piercing technologies, which give kinetic ship weapons armor piercing (Armor Piercing +1, Armor Phasing +2), give kinetic ground weapons the same in points of armor; the AI's building weapon picks count it (Gilad, 2026-12-15). |
 
 ## How ground combat worked before Saturn
 
@@ -1219,7 +1222,8 @@ folded in below.
   the current tech tree (2902); no squad-size techs (3028). In parts (3166):
   - [x] 5a. The GroundGear data, eleven armor pieces on the armor techs, the Armory's Armor tab, costs, the
     research screen's unlocks and the AI wearing armor (3163, 3165, 3167, 3168); armor piercing on ground weapons and
-    the Armory's effective and max range rows (3170-3172).
+    the Armory's effective and max range rows (3170-3172) (2ac781b23); the armor piercing technologies on kinetic
+    ground weapons (3174).
   - [ ] 5b. Equipment: personal shields, medkits and repair kits, scopes and targeting, jump packs and servos (3164).
 - [ ] **6. Aimed weapons.** For troops with the new art, the weapon drawn at the hand and aimed, with a muzzle flash and
   a kick; the old attack frames otherwise (2887 A, 3034).
@@ -1236,9 +1240,10 @@ draws), of which one tile is about 137 x 108 px; building icons of 48 and 64 px 
 with 2880 A, the weapons' projectile art and sounds.
 
 Nothing open. Notes for later:
-- Balance pass, armor (5a, 3167-3171): the AI values armor piercing only in its building weapon picks, which no
-  vanilla piercing weapon fits; its squad weapon pick, its refit rating and squad strength ignore it, and a piercing
-  weapon's cost does not count it. The AI's troop estimates from troop templates ignore armor pieces, and its
+- Balance pass, armor (5a, 3167-3174): the AI values armor piercing only in its building weapon picks, where the
+  technologies raise the kinetic vehicle weapons'; its squad weapon pick, its refit rating and squad strength ignore
+  it, and a piercing weapon's cost does not count it. With both secret armor piercing technologies (+3) every kinetic
+  rifle ignores all vanilla armor, Powered Armor and a tank's Crystal Hull Plates included. The AI's troop estimates from troop templates ignore armor pieces, and its
   anti-armor picks look at enemy vehicles, not armored infantry. Vehicle armor lifts the strength rating by 2.2 to
   2.5 times though cannons barely notice it.
 - Balance pass (3097 B, 3098): with 10-HP soldiers the Spider Tank rates 17.7 against fresh Marines' 20.0 but wins 36 of 60

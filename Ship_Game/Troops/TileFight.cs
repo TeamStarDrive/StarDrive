@@ -683,6 +683,14 @@ namespace Ship_Game
             return WeaponTemplate.DamageWithTechs(weapon, empire.data) * damageMultiplier;
         }
 
+        public static float ArmorPiercingOf(IWeaponTemplate weapon, Empire empire)
+        {
+            if (weapon == null)
+                return 0f;
+            int bonus = weapon.Tag_Kinetic && empire != null ? empire.data.ArmorPiercingBonus : 0;
+            return weapon.GroundArmorPiercing + bonus;
+        }
+
         public static float DamageThroughArmor(float damage, float armor, float armorPiercing, bool critical)
         {
             return critical ? damage : damage - Math.Max(armor - armorPiercing, 0f);
@@ -807,7 +815,7 @@ namespace Ship_Game
             bool killed = false;
             if (hit)
             {
-                float armorPiercing = weapon?.GroundArmorPiercing ?? 0f;
+                float armorPiercing = ArmorPiercingOf(weapon, owner);
                 if (targetBuilding != null)
                 {
                     float dealt = DamageThroughArmor(damage, targetBuilding.ActualGroundArmor, armorPiercing, critical);
