@@ -36,6 +36,8 @@ namespace Ship_Game
                 return;
             bool atWar = false;
             int armored = 0, all = 0;
+            int squads = 0, vehicles = 0;
+            float vehicleArmor = 0f;
             IReadOnlyList<Empire> empires = Universe.Empires;
             for (int i = 0; i < empires.Count; ++i)
             {
@@ -55,24 +57,30 @@ namespace Ship_Game
                         }
                     }
                     foreach (Troop troop in planets[p].Troops.GetTroopsOf(enemy))
-                        CountSquad(troop, ref armored, ref all);
+                        CountSquad(troop, ref armored, ref all, ref squads, ref vehicles, ref vehicleArmor);
                 }
                 IReadOnlyList<Ship> ships = enemy.OwnedShips;
                 for (int s = 0; s < ships.Count; ++s)
                 {
                     IReadOnlyList<Troop> troops = ships[s].GetOurTroops();
                     for (int t = 0; t < troops.Count; ++t)
-                        CountSquad(troops[t], ref armored, ref all);
+                        CountSquad(troops[t], ref armored, ref all, ref squads, ref vehicles, ref vehicleArmor);
                 }
             }
             HeavyTeamsWanted = HeavyTeamsFor(atWar, armored, all);
+            SetEnemySquads(atWar, squads, vehicles, vehicleArmor);
         }
 
-        static void CountSquad(Troop troop, ref int armored, ref int all)
+        static void CountSquad(Troop troop, ref int armored, ref int all, ref int squads, ref int vehicles, ref float vehicleArmor)
         {
             ++all;
+            ++squads;
             if (troop.IsVehicle)
+            {
                 ++armored;
+                ++vehicles;
+                vehicleArmor += troop.UnitArmor;
+            }
         }
 
         internal void SetHeavyTeamsForTesting(int teams) => HeavyTeamsWanted = teams;

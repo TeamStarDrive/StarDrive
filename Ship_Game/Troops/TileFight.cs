@@ -219,6 +219,7 @@ namespace Ship_Game
                 tile.Building.GroundSlotCooldowns = null;
                 tile.Building.GroundSlotSalvoLeft = null;
                 tile.Building.GroundSlotTargets = null;
+                tile.Building.GroundSlotWeapons = null;
             }
             tile.ShotsInFlight = null;
             tile.LastActsFirst = false;
@@ -305,6 +306,7 @@ namespace Ship_Game
         static void StartBuildingFight(Building b, Planet planet)
         {
             int slots = b.GroundSlots;
+            b.LockGroundWeapons(planet.Owner);
             b.EnsureGroundSlotState(slots);
             for (int slot = 0; slot < slots; ++slot)
             {
@@ -509,6 +511,8 @@ namespace Ship_Game
             int slots = b.GroundSlots;
             if (slots <= 0)
                 return;
+            if (b.GroundSlotWeapons == null)
+                b.LockGroundWeapons(planet.Owner);
 
             b.EnsureGroundSlotState(slots);
             for (int slot = 0; slot < slots; ++slot)

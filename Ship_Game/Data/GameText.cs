@@ -6496,7 +6496,7 @@ namespace Ship_Game
         ZoomedTileGridTip = 7345,
         /// <summary>Armory</summary>
         Armory = 7346,
-        /// <summary>Opens the armory, where you design your troop squads and vehicles.</summary>
+        /// <summary>Opens the armory, where you design your troop squads and vehicles and arm your combat buildings.</summary>
         OpensTheArmory = 7347,
         /// <summary>Bodies</summary>
         TroopBodies = 7348,
@@ -6592,8 +6592,8 @@ namespace Ship_Game
         ItemAimEither = 7399,
         /// <summary>{0} per unit</summary>
         ItemCostPerUnit = 7400,
-        /// <summary>Item Stats</summary>
-        ItemStats = 7401,
+        /// <summary>Active Item</summary>
+        ArmoryActiveItem = 7401,
         /// <summary>{0}: {1} soldiers in {2} fireteams</summary>
         TroopSquadFireteams = 7402,
         /// <summary>Team {0}</summary>
@@ -6658,6 +6658,30 @@ namespace Ship_Game
         TroopModuleChoice = 7432,
         /// <summary>The squad keeps its own colors.</summary>
         SquadColorOriginalTip = 7433,
+        /// <summary>Building weapons</summary>
+        BuildingWeapons = 7434,
+        /// <summary>Slot {0}</summary>
+        BuildingWeaponSlot = 7435,
+        /// <summary>Automatic ({0})</summary>
+        BuildingWeaponAutomatic = 7436,
+        /// <summary>Execute</summary>
+        ExecuteBuildingWeapons = 7437,
+        /// <summary>Arms every combat building of yours with these weapons, at no cost. A building fighting on its tile keeps its weapons until that fight is over.</summary>
+        ExecuteBuildingWeaponsNote = 7438,
+        /// <summary>Buildings with {0} or more weapon slots fire this slot. Drag a weapon here from the Buildings tab; right-click to set it back to Automatic, the best weapon you have against your enemies' squads.</summary>
+        BuildingWeaponSlotTip = 7439,
+        /// <summary>Your building weapon changes are not executed yet. Execute them?</summary>
+        BuildingWeaponsNotExecuted = 7440,
+        /// <summary>No vehicle weapons unlocked yet.</summary>
+        NoBuildingWeaponsYet = 7441,
+        /// <summary>WPN</summary>
+        ArmoryTabWeapons = 7442,
+        /// <summary>ARM</summary>
+        ArmoryTabArmor = 7443,
+        /// <summary>GR</summary>
+        ArmoryTabGear = 7444,
+        /// <summary>BLD</summary>
+        ArmoryTabBuildings = 7445,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-15,
-decisions up to 3112). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3125). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -152,9 +152,25 @@ needs `GroundEffectiveRange`.
 
 - `GroundWeaponSlots`: how many ground weapons it fires, each on its own cooldown and target (2903 B); 1 when left out
   for a building that attacks.
-- `DefaultGroundWeapon`: what its slots fire while the owner has unlocked no ground weapon (2918 A). Otherwise every
-  slot fires the owner's strongest unlocked weapon that does not aim at soldiers first (2906 A, 2973 A); the player's
-  picks per slot are coming (step 3).
+- `DefaultGroundWeapon`: what its slots fire while the owner has no ground weapon that fits a building (2918 A).
+- Only vehicle weapons, and weapons with no `GroundMount`, fit a building slot (3113). Each empire picks a weapon per
+  slot number for all its combat buildings; a building with two slots fires slots 1 and 2 (2904). The player drags
+  them from the Armory's Buildings tab onto the slot list of its Building weapons panel, one row per slot up to the
+  most slots any building has, and presses Execute, which arms every combat building of theirs at no cost (3116,
+  3117). A slot left on Automatic fires what the AI would pick for it (3115). The picks are saved with the empire.
+- The AI's picks, and Automatic (3114): at peace every slot takes the strongest weapon by damage per second at 30
+  units, never one that aims at soldiers first (2973 A, 2977 A). At war, from the squads of the empires it is at war
+  with (combat buildings not counted), slot 1 takes the strongest against their share of vehicles: damage per second
+  against infantry times the infantry share, plus through their vehicles' average armor times the vehicle share; slot
+  2 the best against infantry, slot 3 the best against their vehicles' armor, and any further slot slot 1's weapon.
+  Measured with the heavy teams (3093), from the squads on the enemies' own planets and ships, and picked again when
+  research or the enemies' squads change. With no enemy vehicles slot 3 assumes 0.75 armor; when no weapon gets
+  through the armor, a slot takes the strongest. Factions never measure, so they keep the peace picks. No automatic
+  pick aims at soldiers first, at war either.
+- The weapons that fit are those unlocked by tech plus those the premade designs of the empire's troop bodies carry,
+  the same list as the Armory's; a mod whose techs unlock no ground weapons arms its buildings with those.
+- A building fighting on its tile keeps the weapons it had when the fight started, or when it first fires if it was
+  finished during the fight, until the fight is over, then takes the current picks; saved with the building (3118).
 - `GroundArmor` (0.75 when left out) and `ZoomedPicture` (an optional picture for the zoomed view, a path under
   Textures). Its ground HP is 10 for each point of its `Strength`.
 
@@ -216,7 +232,6 @@ needs `GroundEffectiveRange`.
 
 ### Coming in phase 4
 
-- The player's building weapon picks per slot, and the AI's mix (step 3; 2904, 3051 C).
 - Refit of a squad to another design of its body at a colony (step 4; 3050 B).
 - Armor and gear items, each its own XML file unlocked by techs, with vehicle-only pieces (step 5; 2919 A, 3039).
 - Aimed weapons: a troop type's XML will name body frames without the weapon and the point of the hand, and the
@@ -271,8 +286,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 2902 | Troop techs are part of the current tech tree, not a tree of their own: an empire that researches lasers also gets a laser rifle. The AI gets its troop gear through the research it already does; phase 4 adds an AI step for picking troop designs from what it has unlocked. |
 | 2903 B | A combat building keeps its one space weapon and gets several slots for ground weapons; its XML sets how many. Each slot fires on its own, at its own target. |
 | 2904 | The player picks a ground weapon for each slot number (slot 1, slot 2, slot 3), once, for all the empire's buildings. A building with one slot fires the slot 1 weapon, a building with two fires slots 1 and 2, and so on. The empire's weapon techs apply to them (2880 A). |
-| 2905 A | Any ground weapon the empire has unlocked fits a building slot: the same list as the troop designer. |
-| 2906 A | A slot the player has not picked takes the empire's strongest unlocked ground weapon, by a rule the AI also uses for its own picks. This is how buildings fight in phases 1-3 and in a new game, so ground weapons get their tech link in phase 1 step 2. |
+| 2905 A | Any ground weapon the empire has unlocked fits a building slot: the same list as the troop designer. [Replaced by 3113: vehicle weapons only.] |
+| 2906 A | A slot the player has not picked takes the empire's strongest unlocked ground weapon, by a rule the AI also uses for its own picks. This is how buildings fight in phases 1-3 and in a new game, so ground weapons get their tech link in phase 1 step 2. [At war the AI's and Automatic's picks follow 3114 and 3115.] |
 | 2907 A | A building whose XML sets no slot count has one slot. |
 | 2908 A | A tech unlocks ground weapons through a `GroundWeaponsUnlocked` list in its XML, like the modules, buildings and troops it unlocks. A merged federation gets its members' unlocked ground weapons, as it does troops. |
 | 2909 B | Phase 1 gives every vanilla troop its own ground weapon, with today's numbers converted, and adds ground weapons along the ship weapon techs (a laser rifle with the laser techs, plasma weapons with the plasma techs), so research makes buildings stronger from phase 1. The list and its numbers are approved from a sheet before they go in. Each ground weapon has its own projectiles and effects, as space weapons do. |
@@ -404,7 +419,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3048 A | Saved designs load from a Load screen, as ship designs do: a list filterable by body, with delete for the player's own; premade designs are listed but cannot be deleted (Gilad, 2026-12-14). |
 | 3049 C | A design's color is picked from a row of swatches: the empire's own color first, then about 11 fixed colors (Gilad, 2026-12-14). |
 | 3050 B | A squad on one of its empire's colonies can refit to another design of the same body, paying the production cost difference, as ships refit (Gilad, 2026-12-14). |
-| 3051 C | Every empire keeps an array of building weapon picks, one per slot number, saved with it. The AI fills its own with a mix: a weapon against buildings and armor (cannons, launchers), one against infantry (rifles, flamers), and the strongest overall, weighted by what its enemies field (more anti-armor against empires with many vehicles), and picks again when research unlocks better weapons (Gilad, 2026-12-14). |
+| 3051 C | Every empire keeps an array of building weapon picks, one per slot number, saved with it. The AI fills its own with a mix: a weapon against buildings and armor (cannons, launchers), one against infantry (rifles, flamers), and the strongest overall, weighted by what its enemies field (more anti-armor against empires with many vehicles), and picks again when research unlocks better weapons (Gilad, 2026-12-14). [Settled by 3114; rifles no longer fit buildings by 3113.] |
 | 3052 A | A design can be marked obsolete, as ship designs can: it leaves the colony build lists, and the Load screen still shows it (Gilad, 2026-12-14). |
 | 3053 | Phase 4 runs in this order: the designer, squad colors, building weapons, refit, armor and equipment with vehicle gear and their techs, aimed weapons, and the Codex (Gilad, 2026-12-14). |
 | 3054 A | Gear costs leave today's prices as they are: each body's cost drops by the cost of its premade design's gear, so every premade design costs what its troop costs today and only better gear costs more (Gilad, 2026-12-14). |
@@ -421,7 +436,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3065 | The ground forces designer is laid out as the shipyard is: the gear list (Weapons, Armor, Equipment tabs) at the top left like the module list, with a Gear Stats panel below it that shows the pointed-at or picked gear's stats and a frame for its picture (none drawn yet); the body list at the top right like the hull list, with Squad Stats and Squad color below it (Gilad, 2026-12-14, after a first look in the game). |
 | 3066 | The designer draws its troops and vehicles 1.5 times the size that fits their cell (Gilad, 2026-12-14). |
 | 3067 | The troop designer is the Armory: that is its top bar button's name and the ship designer's button's (was Ground Forces) (Gilad, 2026-12-14). |
-| 3068 A | The third gear tab is Gear (was Equipment), so the whole of what a unit carries is its loadout: the cost reads body + loadout, a unit's standard loadout, Copy to all units gives the unit's loadout, and the panel under the list is Item Stats. Chosen over keeping gear for both and over equipment for the whole (Gilad, 2026-12-14). |
+| 3068 A | The third gear tab is Gear (was Equipment), so the whole of what a unit carries is its loadout: the cost reads body + loadout, a unit's standard loadout, Copy to all units gives the unit's loadout, and the panel under the list is Item Stats [Active Item since 3124]. Chosen over keeping gear for both and over equipment for the whole (Gilad, 2026-12-14). |
 | 3069 | The designer draws its troops and vehicles at half the size that fits their cell. Replaces 3066, which had them 1.5 times bigger by a misreading (Gilad, 2026-12-14). |
 | 3070 | An item's picture shows beside it in the gear list, as the shipyard's module list shows each module's picture; the Item Stats panel has no picture frame. Amends 3065. Until there is art the list shows an empty frame (Gilad, 2026-12-14). |
 | 3071 | Squad loadouts replace unit loadouts: a design gives its squad up to 3 weapons, 3 armor pieces and 3 gear pieces, each with a share of the squad. Replaces 2919 A (each unit's own slots), 2920 B (Copy to all units) and the per-unit design of 1a and 1b (Gilad, 2026-12-14). |
@@ -466,6 +481,19 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3110 | Each body's paint, chosen from a sheet: the Space Marine's red armor, the Spider Tank's gray plates, the Kulrathi Swordsbear's gold plates, the Opteris Warrior's red stripes, the Owlwok Infantry's blue armor and gun, the Pollop Skroderiders' blue shell, the Ralyeh Cleric's staff glow, the Draylok Infiltrator's brown armor (its red slash kept), the Vulfar Grunt's blue armor and the Ancient Assault Drone's gold trim (its flash kept). The creatures keep their own colors (Gilad, 2026-12-15). |
 | 3111 | A squad follows its design's color: changing a design's color in the Armory repaints every squad of that design, and a squad whose design was deleted wears its empire's color (Gilad, 2026-12-15). [Since 3112 such a squad keeps the art's own colors.] |
 | 3112 | The Armory's first swatch is Original, an empty square in the panels' brown, and it is the default: a squad of a design left on it keeps the art's own colors. Only a squad of one of the player's designs with a picked color is painted; AI squads and the player's automatic and premade squads keep the art's colors. The swatches sit 23 px apart so all 13 fit (Gilad, 2026-12-15). |
+| 3113 | The player picks building weapons in a Building weapons panel in the Armory's right column, under Squad color: its slots are a scroll list, since buildings in mods may have more than 3 slots, and weapons are dragged onto them. Only vehicle weapons fit a building slot (and mods' weapons without a class). Replaces 2905 A's any unlocked weapon (Gilad, 2026-12-15). |
+| 3114 | The AI fills its building slots by the squads of the empires it is at war with: slot 1 the strongest against their share of vehicles (damage per second at 30 units against infantry times 1 - v, plus against their vehicles' armor times v), slot 2 the best against infantry, slot 3 the best against vehicles; at peace every slot keeps the strongest; picked again when its research or its enemies' squads change. Settles 3051 C (Gilad, 2026-12-15). |
+| 3115 | A player's slot left on Automatic fires the AI's pick for that slot, shown as Automatic (weapon) (Gilad, 2026-12-15). |
+| 3116 | The weapons for building slots are listed in a fourth gear tab of the Armory, Buildings, which lists the unlocked vehicle weapons (Gilad, 2026-12-15). |
+| 3117 | Building weapon picks take effect only when the player presses the panel's Execute button, which arms every combat building of the player's at no cost; the panel explains what it does. Leaving the Armory with picks not executed asks to execute or discard them (Gilad, 2026-12-15). |
+| 3118 | A combat building fighting on its tile keeps its weapons until the fight on its tile is over, then re-arms; buildings not fighting switch at once. This holds for Execute, for Automatic and for the AI's new picks (Gilad, 2026-12-15). |
+| 3119 | Squad colors are per fireteam, not per squad: each team of a design wears its own color (Gilad, 2026-12-15). Revises 3040 A. |
+| 3120 | C: a team gets its color by dragging a swatch from the Squad color panel onto its card, as weapons are dragged; double-clicking a swatch colors every team. Chosen from a sheet of three (Gilad, 2026-12-15). |
+| 3121 | A picture that stands for the whole squad (the combat screen's grid, the In Orbit list, the troop panel, the colony screen's icon, the build list and the queue) wears team 1's color; the zoomed fight shows each soldier in his team's color (Gilad, 2026-12-15). |
+| 3122 | A card's Copy to all gives every team its color too, and Clear sets the team back to Original (Gilad, 2026-12-15). |
+| 3123 | The Armory's gear tabs read WPN, ARM, GR and BLD, so all four fit the 320 px column (Gilad, 2026-12-15). |
+| 3124 | The panel under the gear list is Active Item, as the shipyard's Active Module (was Item Stats, 3068 A) (Gilad, 2026-12-15). |
+| 3125 | The design's name sits at the bottom of the Armory, as in the shipyard: a 210 x 25 box of the shipyard's gray on the bottom button row, the name white while saved and orange-red with changes not saved, still typed in place (Gilad, 2026-12-15). |
 
 ## How ground combat worked before Saturn
 
@@ -1021,10 +1049,14 @@ folded in below.
 - [x] **2. Squad colors.** A design's color (3040 A), picked from the empire's color and about 11 swatches (3049 C),
   recolors each troop type's paint, named by a hue or a mask in its XML (3045 A), in the zoomed fight, on the combat
   screen's grid and in the troop panels (3046); each body's paint (3110), squads following their design's color
-  (3111), Original as the first swatch and the default (3112).
-- [ ] **3. Building weapons.** The panel on the design screen where the player picks a ground weapon for each slot
-  number, from any unlocked ground weapon (2904, 2905 A); a slot left on Automatic takes the strongest (2906 A). The
-  picks are an array saved per empire, and the AI fills its own with a mix weighted by its enemies (3051 C).
+  (3111), Original as the first swatch and the default (3112) (69e79c08b).
+  - [ ] 2b. Colors per fireteam, a swatch dragged onto a team's card, team 1's color for squad pictures, Copy to all
+    and Clear carrying the color (3119-3122).
+- [x] **3. Building weapons.** The panel on the design screen where the player picks a ground weapon for each slot
+  number (2904), vehicle weapons only, dragged from a Buildings tab onto a slot list and applied by Execute (3113,
+  3116, 3117); Automatic takes the AI's pick (3115). The picks are an array saved per empire, and the AI fills its own
+  with a mix weighted by its enemies (3051 C, 3114). A fighting building keeps its weapons until its fight is over
+  (3118).
 - [ ] **4. Refit.** A squad on its empire's colony refits to another design of its body for the cost difference
   (3050 B).
 - [ ] **5. Armor and equipment.** The armor and equipment lists, personal shields included, each piece its own XML file

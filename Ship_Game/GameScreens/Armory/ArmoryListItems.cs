@@ -65,7 +65,7 @@ namespace Ship_Game.GameScreens.Armory
                 return;
             }
 
-            bool carried = Screen.Editor.Design?.Carries(Weapon.UID) == true;
+            bool carried = Screen.Highlights(Weapon);
             if (carried)
                 batch.FillRectangle(RectF, new Color(60, 90, 140).Alpha(0.35f));
 
@@ -80,5 +80,59 @@ namespace Ship_Game.GameScreens.Armory
                 WeaponTemplate.GroundFiringCycle(Weapon).String(2), WeaponTemplate.GroundRangeText(Weapon), Weapon.GroundCost.String(1));
             batch.DrawString(Fonts.Arial8Bold, stats, textX + 2, Y + 22, Color.Gray);
         }
+    }
+
+    public sealed class BuildingSlotItem : ScrollListItem<BuildingSlotItem>
+    {
+        readonly ArmoryScreen Screen;
+        public readonly int Slot;
+
+        public BuildingSlotItem(ArmoryScreen screen, int slot)
+        {
+            Screen = screen;
+            Slot = slot;
+        }
+
+        public override bool HandleInput(InputState input)
+        {
+            if (base.HandleInput(input))
+                return true;
+            if (!Hovered)
+                return false;
+            ToolTip.CreateTooltip(string.Format(Localizer.Token(GameText.BuildingWeaponSlotTip), Slot + 1));
+            if (input.RightMouseClick)
+            {
+                Screen.SetBuildingSlot(Slot, null);
+                return true;
+            }
+            return false;
+        }
+
+        public override void Draw(SpriteBatch batch, DrawTimes elapsed)
+        {
+            base.Draw(batch, elapsed);
+            string title = string.Format(Localizer.Token(GameText.BuildingWeaponSlot), Slot + 1);
+            batch.DrawString(Fonts.Arial10, title, X + 6, Y + 8, Color.Gray);
+            IWeaponTemplate picked = Screen.PendingBuildingWeapon(Slot);
+            IWeaponTemplate shown = picked ?? Screen.Player.AutomaticBuildingWeapon(Slot);
+            if (shown != ShownWeapon || picked == null != ShownAutomatic || Width != ShownWidth)
+            {
+                ShownWeapon = shown;
+                ShownAutomatic = picked == null;
+                ShownWidth = Width;
+                ShownName = picked != null ? WeaponTemplate.GroundDisplayName(picked)
+                     : shown != null ? string.Format(Localizer.Token(GameText.BuildingWeaponAutomatic), WeaponTemplate.GroundDisplayName(shown))
+                     : Localizer.Token(GameText.Automatic);
+                ShownFont = Fonts.Arial12Bold.TextWidth(ShownName) <= Width - 80f ? Fonts.Arial12Bold : Fonts.Arial10;
+            }
+            Color color = Screen.IsSlotChanged(Slot) ? Color.Gold : picked != null ? Color.White : Colors.Cream;
+            batch.DrawString(ShownFont, ShownName, X + 56, Y + (ShownFont == Fonts.Arial10 ? 8 : 6), color);
+        }
+
+        IWeaponTemplate ShownWeapon;
+        bool ShownAutomatic;
+        float ShownWidth;
+        string ShownName;
+        Graphics.Font ShownFont;
     }
 }

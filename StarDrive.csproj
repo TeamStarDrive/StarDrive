@@ -218,6 +218,7 @@
     <Compile Include="Ship_Game\Empire_RallyPlanets.cs" />
     <Compile Include="Ship_Game\Empire_ShipsWeCanBuild.cs" />
     <Compile Include="Ship_Game\Empire_TroopDesigns.cs" />
+    <Compile Include="Ship_Game\Empire_BuildingWeapons.cs" />
     <Compile Include="Ship_Game\ExtensionMethods\CollectionExclude.cs" />
     <Compile Include="Ship_Game\ExtensionMethods\CollectionSelect.cs" />
     <Compile Include="Ship_Game\ExtensionMethods\CollectionExtGameObj.cs" />

@@ -1169,52 +1169,20 @@ namespace Ship_Game
 
         public bool IsGroundWeaponUnlocked(string weaponUID) => Array.IndexOf(GroundWeaponsSnapshot, weaponUID) >= 0;
 
-        public IWeaponTemplate GroundWeaponForSlot(int slot) => StrongestGroundWeapon();
-
-        sealed record GroundWeaponPick(string[] Unlocked, int BonusVersion, IWeaponTemplate Weapon);
-
-        GroundWeaponPick StrongestPick;
         int GroundWeaponBonusVersion;
 
         public void GroundWeaponBonusesChanged() => System.Threading.Interlocked.Increment(ref GroundWeaponBonusVersion);
-
-        public IWeaponTemplate StrongestGroundWeapon()
-        {
-            string[] unlocked = GroundWeaponsSnapshot;
-            int bonusVersion = System.Threading.Volatile.Read(ref GroundWeaponBonusVersion);
-            GroundWeaponPick pick = StrongestPick;
-            if (pick != null && pick.Unlocked == unlocked && pick.BonusVersion == bonusVersion)
-                return pick.Weapon;
-
-            IWeaponTemplate strongest = FindStrongestGroundWeapon(unlocked);
-            StrongestPick = new GroundWeaponPick(unlocked, bonusVersion, strongest);
-            return strongest;
-        }
-
-        IWeaponTemplate FindStrongestGroundWeapon(string[] unlocked)
-        {
-            IWeaponTemplate strongest = null;
-            float bestDps = 0f;
-            for (int i = 0; i < unlocked.Length; ++i)
-            {
-                string uid = unlocked[i];
-                if (!ResourceManager.GetGroundWeapon(uid, out IWeaponTemplate weapon) || weapon.GroundTarget == GroundTarget.Units)
-                    continue;
-
-                float dps = BuildingPickDamagePerSecond(weapon);
-                if (dps > bestDps || dps == bestDps && strongest != null && string.CompareOrdinal(uid, strongest.UID) < 0)
-                {
-                    strongest = weapon;
-                    bestDps = dps;
-                }
-            }
-            return strongest;
-        }
 
         public float BuildingPickDamagePerSecond(IWeaponTemplate weapon)
         {
             float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(weapon, data);
             return weapon.HitChance > 0f ? dps * TileFight.HitChanceAt(weapon, TileFight.BuildingPickDistance) / weapon.HitChance : 0f;
+        }
+
+        public float BuildingPickDamagePerSecond(IWeaponTemplate weapon, float armor)
+        {
+            float damage = WeaponTemplate.DamageWithTechs(weapon, data);
+            return damage > 0f ? BuildingPickDamagePerSecond(weapon) * Math.Max(0f, damage - armor) / damage : 0f;
         }
 
         public void SetEmpireTechDiscovered(string techUID)
