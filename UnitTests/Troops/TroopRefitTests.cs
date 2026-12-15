@@ -4,6 +4,10 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDUtils;
 using Ship_Game;
+using Ship_Game.AI;
+using Ship_Game.AI.Tasks;
+using Ship_Game.Commands.Goals;
+using Ship_Game.Fleets;
 using Ship_Game.Gameplay;
 using Ship_Game.GameScreens.Armory;
 using Ship_Game.GameScreens.LoadGame;
@@ -28,6 +32,7 @@ public class TroopRefitTests : StarDriveTest
     const string Plasma = "TEST_RefitPlasma";
     const string Cannon = "TEST_RefitCannon";
     const string Carrier = "TEST_Excalibur-Class Supercarrier";
+    const string Draug = "Draug Asteroid Base";
     readonly string Folder;
     readonly Planet Homeworld;
     readonly TroopDesign Rifles;
@@ -35,7 +40,7 @@ public class TroopRefitTests : StarDriveTest
 
     public TroopRefitTests()
     {
-        LoadStarterShips(Carrier);
+        LoadStarterShips(Carrier, "Human Troop", "Assault Shuttle", Draug);
         CreateUniverseAndPlayerEmpire();
         UState.Paused = false;
         Universe.NotificationManager = new NotificationManager(Universe.ScreenManager, Universe);
@@ -259,11 +264,13 @@ public class TroopRefitTests : StarDriveTest
         Planet outpost = NoBarracks();
         Troop squad = Squad(Rifles, outpost);
         Player.SetRefitMarks(new[] { squad }, Empty<Troop>.Array, Plasmas.Name);
+        squad.RefitHome = Transport(Homeworld.Position + new Vector2(5000, 0));
         Assert.AreEqual(Plasmas.Name, squad.RefitTo, "setup: marked");
 
         squad.ChangeLoyalty(Enemy);
 
         Assert.IsNull(squad.RefitTo, "its new owner does not refit it to the player's design");
+        Assert.IsNull(squad.RefitHome, "nor send it to the player's ship");
     }
 
     [TestMethod]
@@ -427,11 +434,11 @@ public class TroopRefitTests : StarDriveTest
             ArmoryRefitScreen.RefitRow rifles = rows[3];
             Assert.IsTrue(type.IsType && !rifles.IsType);
             AssertEqual(6, type.Squads.Count);
-            AssertEqual(4, type.Now);
-            AssertEqual(2, type.Later);
+            AssertEqual(5, type.Now);
+            AssertEqual(1, type.Later);
             AssertEqual(4, rifles.Squads.Count);
-            AssertEqual(2, rifles.Now, "on the homeworld");
-            AssertEqual(2, rifles.Later, "on a colony that cannot train squads, and aboard a ship");
+            AssertEqual(3, rifles.Now, "on the homeworld, and aboard an idle ship");
+            AssertEqual(1, rifles.Later, "on a colony that cannot train squads");
             Assert.IsFalse(rows.Any(r => r.Ticked), "nothing marked yet");
 
             popup.ToggleForTesting(rows[1]);
@@ -442,10 +449,11 @@ public class TroopRefitTests : StarDriveTest
             popup.ToggleForTesting(rows[1]);
             popup.ToggleForTesting(rows[2]);
             popup.TotalsForTesting(out int now, out int later, out float cost);
-            AssertEqual(2, now);
-            AssertEqual(2, later);
-            AssertEqual(0.01f, Player.TroopRefitCost(a, Plasmas) + Player.TroopRefitCost(b, Plasmas), cost, "the cost of refitting now");
-            AssertEqual(string.Format(Localizer.Token(GameText.RefitTotals), 2, 2, cost.String(0)), popup.TotalsTextForTesting,
+            AssertEqual(3, now);
+            AssertEqual(1, later);
+            AssertEqual(0.01f, Player.TroopRefitCost(a, Plasmas) + Player.TroopRefitCost(b, Plasmas) + Player.TroopRefitCost(aboard, Plasmas), cost,
+                        "the cost of refitting now");
+            AssertEqual(string.Format(Localizer.Token(GameText.RefitTotals), 3, 1, cost.String(0)), popup.TotalsTextForTesting,
                         "the totals line follows the ticks");
 
             popup.ToggleForTesting(type);
@@ -460,7 +468,8 @@ public class TroopRefitTests : StarDriveTest
             Assert.IsTrue(!OnTiles(Homeworld, a) && !OnTiles(Homeworld, b), "the ticked squads that can refit now leave");
             AssertEqual(2, Homeworld.ConstructionQueue.Count(q => q.RefitTroop != null));
             Assert.IsTrue(OnTiles(outpost, far) && far.RefitTo == Plasmas.Name, "the one that must wait keeps its mark");
-            Assert.IsTrue(transport.GetOurTroops().ContainsRef(aboard) && aboard.RefitTo == Plasmas.Name, "as does the one aboard a ship");
+            Assert.IsTrue(transport.GetOurTroops().ContainsRef(aboard) && aboard.RefitTo == Plasmas.Name, "the one aboard a ship keeps its mark");
+            Assert.IsNotNull(Trip(transport), "while its idle ship sets off with it");
             Assert.IsTrue(OnTiles(Homeworld, premade) && premade.RefitTo == null, "the unticked are left alone");
 
             var again = new ArmoryRefitScreen(armory, Plasmas);
@@ -533,5 +542,540 @@ public class TroopRefitTests : StarDriveTest
             armory.Dispose();
             UState.Paused = paused;
         }
+    }
+
+    Troop Loose(TroopDesign design, int level = 0)
+    {
+        Assert.IsTrue(ResourceManager.TryCreateTroop(design, Player, out Troop squad), "setup: the squad");
+        squad.Level = level;
+        return squad;
+    }
+
+    Ship Transport(Vector2 at, params Troop[] squads)
+    {
+        Ship ship = SpawnShip(Carrier, Player, at);
+        ship.KillAllTroops();
+        foreach (Troop squad in squads)
+            squad.LandOnShip(ship);
+        UState.Objects.UpdateLists();
+        Assert.IsTrue(ship.TroopCapacity >= squads.Length && ship.TroopCount == squads.Length, "setup: the squads are aboard");
+        return ship;
+    }
+
+    RefitShipSquads Trip(Ship ship) => Player.AI.FindGoal(g => g is RefitShipSquads r && r.OldShip == ship) as RefitShipSquads;
+
+    static bool Orbits(Ship ship, Planet planet)
+        => ship.AI.OrderQueue.ToArray().Any(o => o.Plan == ShipAI.Plan.Orbit && o.TargetPlanet == planet);
+
+    void Mark(params Troop[] squads) => Player.SetRefitMarks(squads, Empty<Troop>.Array, Plasmas.Name);
+
+    RefitShipSquads InOrbitWithSquadsHanded(Ship ship)
+    {
+        Player.StartMarkedRefits();
+        RefitShipSquads trip = Trip(ship);
+        Assert.IsNotNull(trip, "setup: the ship sets off");
+        RunSimWhile((120, fatal: true), () => !ship.IsOrbiting(trip.PlanetBuildingAt));
+        trip.Evaluate();
+        Assert.IsTrue(trip.TakesSquadsBack, "setup: the ship waits in orbit");
+        return trip;
+    }
+
+    Ship Station(Planet tether, params Troop[] squads)
+    {
+        Ship station = SpawnShip(Draug, Player, tether.Position + new Vector2(2000, 0));
+        station.TetherToPlanet(tether);
+        station.KillAllTroops();
+        foreach (Troop squad in squads)
+            squad.LandOnShip(station);
+        UState.Objects.UpdateLists();
+        Assert.IsTrue(station.IsPlatformOrStation && station.TroopCapacity >= squads.Length, "setup: a station with room for the squads");
+        return station;
+    }
+
+    Troop OnColonyFromStation(Ship station, Planet planet, bool marked)
+    {
+        Troop squad = Squad(Rifles, planet);
+        squad.RefitHome = station;
+        if (marked)
+            Mark(squad);
+        return squad;
+    }
+
+    [TestMethod]
+    public void AnUntickedSquadThatLandedFliesBackToItsStationUnrefitted()
+    {
+        Ship station = Station(NoBarracks());
+        Troop squad = OnColonyFromStation(station, Homeworld, marked: false);
+
+        Player.StartMarkedRefits();
+
+        Assert.IsFalse(OnTiles(Homeworld, squad), "it leaves the colony");
+        Assert.IsTrue(squad.HostShip?.AI.EscortTarget == station && squad.Design == Rifles.Name, "for its station, as it was");
+        Assert.AreSame(station, squad.RefitHome, "still the station's until it is aboard");
+        Assert.IsNull(RefitItem(Homeworld));
+    }
+
+    [TestMethod]
+    public void ASquadThatJustLandedWaitsATurnToFlyHomeAndOneWithNoRoomHomeStays()
+    {
+        Ship station = Station(NoBarracks());
+        Troop squad = OnColonyFromStation(station, Homeworld, marked: false);
+        squad.LandedThisTurn = true;
+
+        Player.StartMarkedRefits();
+        Assert.IsTrue(OnTiles(Homeworld, squad) && squad.RefitHome == station, "landed this turn, it goes home next turn");
+
+        for (int i = 0; i < station.TroopCapacity; ++i)
+            Loose(Rifles).LandOnShip(station);
+        squad.LandedThisTurn = false;
+        Player.StartMarkedRefits();
+        Assert.IsTrue(OnTiles(Homeworld, squad) && squad.RefitHome == null, "with no room at its station it stays on the colony");
+    }
+
+    [TestMethod]
+    public void ASquadAboardAShuttleWhoseStationIsGoneIsNoLongerBoundForIt()
+    {
+        Ship station = Station(NoBarracks());
+        Troop squad = Loose(Rifles);
+        Ship shuttle = Transport(Homeworld.Position + new Vector2(5000, 0), squad);
+        squad.RefitHome = station;
+        station.QueueTotalRemoval();
+
+        Player.StartMarkedRefits();
+
+        Assert.IsNull(squad.RefitHome);
+        Assert.IsFalse(shuttle.OnSquadRefitTrip);
+    }
+
+    [TestMethod]
+    public void ASquadWhoseStationIsGoneIsNoLongerBoundForIt()
+    {
+        Ship station = Station(NoBarracks());
+        Troop squad = OnColonyFromStation(station, NoBarracks(), marked: true);
+        station.QueueTotalRemoval();
+        Assert.IsFalse(station.Active, "setup: the station is gone");
+
+        Player.StartMarkedRefits();
+
+        Assert.IsNull(squad.RefitHome, "no ship gone is kept, nor saved");
+    }
+
+    [TestMethod]
+    public void ASquadOnAColonyThatCannotTrainSquadsFliesBackToItsStation()
+    {
+        Ship station = Station(NoBarracks());
+        Planet outpost = NoBarracks();
+        Troop squad = OnColonyFromStation(station, outpost, marked: true);
+
+        Player.StartMarkedRefits();
+
+        Assert.IsTrue(squad.HostShip?.AI.EscortTarget == station, "it cannot be refit there, so it goes back to the station");
+        AssertEqual(Plasmas.Name, squad.RefitTo, "keeping its mark");
+    }
+
+    [TestMethod]
+    public void AStationSendsNoMoreSquadsThanTheColonyHasFreeTiles()
+    {
+        Troop a = Loose(Rifles);
+        Troop b = Loose(Rifles);
+        Ship station = Station(NoBarracks(), a, b);
+        Mark(a, b);
+        while (Homeworld.GetFreeTiles(Player) > 1)
+            Squad(Rifles, Homeworld);
+
+        Player.StartMarkedRefits();
+
+        AssertEqual(1, station.TroopCount, "one squad waits aboard for a tile");
+    }
+
+    [TestMethod]
+    public void AStationTetheredToItsColonyWaitsWhileEnemyTroopsAreThere()
+    {
+        Troop a = Loose(Rifles);
+        Ship station = Station(Homeworld, a);
+        Mark(a);
+        AddHomeWorldToEmpire(new Vector2(500_000), Player);
+        Assert.IsTrue(ResourceManager.TryCreateTroop("Space Marine", Enemy, out Troop invader));
+        Homeworld.AddTroop(invader, Homeworld.TilesList.First(t => t.CanLandOn(Enemy) && t.NoTroopsOnTile));
+
+        Player.StartMarkedRefits();
+
+        Assert.IsNull(Trip(station), "no refit at the colony while it is invaded");
+        Assert.IsTrue(station.GetOurTroops().ContainsRef(a), "nor is the squad sent to another colony");
+        Assert.IsFalse(Player.SquadsForRefit(Plasmas).Single(s => s.Squad == a).Now, "later");
+    }
+
+    [TestMethod]
+    public void AStationsSquadAwayAndTheRoomItHoldsAreSaved()
+    {
+        Troop a = Loose(Rifles);
+        Ship station = Station(NoBarracks(), a);
+        Mark(a);
+        Player.StartMarkedRefits();
+        UState.Objects.UpdateLists();
+        Assert.IsTrue(station.OnSquadRefitTrip && a.RefitHome == station, "setup: the squad is away");
+        UState.StarDate = 1001f;
+
+        SavedGame save = Universe.Save("UnitTest.TroopRefitStation", throwOnError: true);
+        UniverseScreen loaded = LoadSave(save.SaveFile);
+
+        Empire player = loaded.UState.Player;
+        Ship loadedStation = player.OwnedShips.Single(s => s.Id == station.Id);
+        Troop away = player.OwnedShips.Single(s => s.Id == a.HostShip.Id).GetOurTroops().Single();
+        Assert.AreSame(loadedStation, away.RefitHome, "the squad is still the station's");
+        Assert.IsTrue(loadedStation.OnSquadRefitTrip, "which still holds its room");
+    }
+
+    [TestMethod]
+    public void AShipWaitingForItsSquadsAsksForNoTroopsAndTheTripsEndLetsItAskAgain()
+    {
+        Troop a = Loose(Rifles);
+        Ship ship = Transport(Homeworld.Position + new Vector2(3000, 0), a);
+        Mark(a);
+        RefitShipSquads trip = InOrbitWithSquadsHanded(ship);
+        ship.Carrier.SetSendTroopsToShip(true);
+
+        Assert.AreNotEqual(ResupplyReason.LowTroops, ship.Supply.Resupply(), "its empty room is held for its own squads");
+
+        FinishQueue(Homeworld);
+        trip.Evaluate();
+        Assert.IsFalse(ship.OnSquadRefitTrip, "once the trip is over the ship is supplied as before");
+        ship.AI.SetPriorityOrder(false);
+        AssertEqual(ResupplyReason.LowTroops, ship.Supply.Resupply(), "and asks for troops to fill its room again");
+    }
+
+    [TestMethod]
+    public void AShipFlyingToOrbitAPlanetIsNotIdle()
+    {
+        Troop a = Loose(Rifles);
+        Planet far = AddDummyPlanet(new Vector2(700_000));
+        Ship ship = Transport(Homeworld.Position + new Vector2(3000, 0), a);
+        ship.AI.OrderToOrbit(far, clearOrders: true);
+        Assert.AreEqual(AIState.Orbit, ship.AI.State, "setup: an orbit order sets the state at once");
+
+        Assert.IsFalse(Empire.ShipTakesSquadsNow(ship), "it is still on its way");
+    }
+
+    [TestMethod]
+    public void AFightInOrbitDoesNotEndTheTripAndASquadDoneWhileItsShipIsAwayFliesUpToIt()
+    {
+        Troop a = Loose(Rifles);
+        Troop b = Loose(Rifles);
+        Ship ship = Transport(Homeworld.Position + new Vector2(3000, 0), a, b);
+        Mark(a, b);
+        RefitShipSquads trip = InOrbitWithSquadsHanded(ship);
+
+        ship.AI.ChangeAIState(AIState.Combat);
+        trip.Evaluate();
+        Assert.IsTrue(Player.AI.HasGoal(trip) && trip.TakesSquadsBack, "a fight is not an order: the trip goes on");
+
+        UState.Debug = true;
+        Homeworld.Construction.RushProduction(0, 100_000, rushButton: true);
+        Assert.AreEqual(1, ship.TroopCount, "the first one boards it in orbit");
+
+        ship.Position = Homeworld.Position + new Vector2(40_000, 0);
+        RunSimWhile((1, fatal: false), () => ship.IsOrbiting(Homeworld));
+        Homeworld.Construction.RushProduction(0, 100_000, rushButton: true);
+        UState.Debug = false;
+        UState.Objects.UpdateLists();
+        Ship shuttle = Player.OwnedShips.Single(s => s != ship && s.HasOurTroops);
+        Assert.IsTrue(shuttle.GetOurTroops()[0].Design == Plasmas.Name && shuttle.AI.EscortTarget == ship || shuttle.AI.OrderQueue.ToArray().Any(o => o.TargetShip == ship),
+                      "the second flies up to the ship, which is away fighting");
+        trip.Evaluate();
+        Player.StartMarkedRefits();
+        Assert.IsTrue(ship.OnSquadRefitTrip, "the ship holds its room until that squad is aboard");
+    }
+
+    [TestMethod]
+    public void TheShipGoesBackWhenItsColonyIsLostWhileItWaits()
+    {
+        Troop a = Loose(Rifles);
+        Vector2 start = Homeworld.Position + new Vector2(3000, 0);
+        Ship ship = Transport(start, a);
+        Mark(a);
+        RefitShipSquads trip = InOrbitWithSquadsHanded(ship);
+
+        Homeworld.ChangeOwnerByInvasion(Enemy, Homeworld.Level);
+        trip.Evaluate();
+
+        Assert.IsFalse(Player.AI.HasGoal(trip));
+        Assert.IsTrue(ship.AI.OrderQueue.ToArray().Any(o => o.MovePosition.InRadius(start, 10f)), "it heads back to where it left from");
+    }
+
+    [TestMethod]
+    public void AStationTetheredToAColonyThatTrainsSquadsRefitsThemThereWithoutMoving()
+    {
+        Troop a = Loose(Rifles, 3);
+        Ship station = Station(Homeworld, a);
+        Mark(a);
+
+        Player.StartMarkedRefits();
+        RefitShipSquads trip = Trip(station);
+        Assert.IsNotNull(trip, "the station's trip");
+        Assert.AreSame(Homeworld, trip.PlanetBuildingAt);
+        trip.Evaluate();
+        AssertEqual(0, station.TroopCount, "its squad goes to the colony's queue at once");
+        Assert.IsTrue(station.OnSquadRefitTrip, "and it holds the room");
+
+        FinishQueue(Homeworld);
+        Troop back = station.GetOurTroops().Single();
+        Assert.IsTrue(back.Design == Plasmas.Name && back.Level == 3, "refit, it comes back aboard");
+    }
+
+    [TestMethod]
+    public void AStationAwayFromAColonyThatTrainsSquadsSendsThemInShuttlesAndTheyFlyBackRefit()
+    {
+        Planet outpost = NoBarracks();
+        Troop a = Loose(Rifles, 3);
+        Ship station = Station(outpost, a);
+        Mark(a);
+
+        Player.StartMarkedRefits();
+
+        Assert.IsNull(Trip(station), "a station cannot fly to the colony");
+        AssertEqual(0, station.TroopCount, "its squad left it");
+        Assert.AreSame(station, a.RefitHome, "for a refit, to come back to it");
+        Ship shuttle = a.HostShip;
+        Assert.IsTrue(shuttle != null && shuttle != station && shuttle.AI.OrderQueue.ToArray().Any(o => o.TargetPlanet == Homeworld),
+                      "in a shuttle bound for the colony that trains squads");
+        UState.Objects.UpdateLists();
+        Player.StartMarkedRefits();
+        Assert.IsTrue(station.OnSquadRefitTrip, "the station holds its room while the squad is away");
+
+        a.LandOnShip(station);
+        a.RefitHome = station;
+        station.RemoveAnyTroop(a);
+        a.SetShip(null);
+        Homeworld.AddTroop(a, Homeworld.TilesList.First(t => t.CanLandOn(Player)));
+        Player.StartMarkedRefits();
+        Assert.IsTrue(station.OnSquadRefitTrip, "landed on the colony, it is still the station's");
+        Player.StartMarkedRefits();
+        Assert.IsTrue(RefitItem(Homeworld)?.RefitTroop == a && station.OnSquadRefitTrip, "and in its queue");
+        FinishQueue(Homeworld);
+        UState.Objects.UpdateLists();
+        Ship back = Player.OwnedShips.Single(s => s != station && s != shuttle && s.HasOurTroops);
+        Troop refit = back.GetOurTroops().Single();
+        Assert.IsTrue(refit.Design == Plasmas.Name && refit.Level == 3, "landed and refit at the colony");
+        Assert.IsTrue(back.AI.OrderQueue.ToArray().Any(o => o.TargetShip == station) || back.AI.EscortTarget == station,
+                      "it flies back to its station");
+
+        Player.StartMarkedRefits();
+        Assert.IsTrue(station.OnSquadRefitTrip, "the station holds its room until the squad is back");
+        Ship other = Transport(Homeworld.Position + new Vector2(5000, 0));
+        refit.LandOnShip(other);
+        Player.StartMarkedRefits();
+        Assert.IsFalse(station.OnSquadRefitTrip, "a squad that boards another ship is no longer the station's, which is supplied as before");
+    }
+
+    [TestMethod]
+    public void AnIdleShipTakesItsMarkedSquadsToAColonyThatTrainsSquadsOnceAtATime()
+    {
+        Troop a = Loose(Rifles, 2);
+        Troop b = Loose(Rifles, 5);
+        Ship ship = Transport(Homeworld.Position + new Vector2(3000, 0), a, b);
+        AddHomeWorldToEmpire(new Vector2(900_000), Player);
+        Assert.IsTrue(Empire.ShipTakesSquadsNow(ship), "setup: an idle ship");
+        Mark(a, b);
+
+        Player.StartMarkedRefits();
+
+        RefitShipSquads trip = Trip(ship);
+        Assert.IsNotNull(trip, "the ship sets off");
+        Assert.AreSame(Homeworld, trip.PlanetBuildingAt, "for the colony where the refit is done soonest");
+        Assert.IsTrue(Orbits(ship, Homeworld), "ordered into its orbit");
+        trip.Evaluate();
+        Assert.IsTrue(ship.TroopCount == 2 && RefitItem(Homeworld) == null, "its squads stay aboard until it is in orbit");
+        Player.StartMarkedRefits();
+        Assert.AreEqual(1, Player.AI.CountGoals(g => g is RefitShipSquads), "one trip per ship");
+    }
+
+    [TestMethod]
+    public void TheColonyChosenIsTheOneWhereTheRefitIsDoneSoonestCountingTheTripThereAndBack()
+    {
+        Planet other = AddHomeWorldToEmpire(new Vector2(260_000), Player);
+        Troop a = Loose(Rifles);
+        Ship ship = Transport(other.Position + new Vector2(30_000, 30_000), a);
+        Mark(a);
+        Homeworld.ProdHere = 1_000_000f;
+        other.ProdHere = 1_000_000f;
+        Assert.IsTrue(ship.GetAstrogateTimeTo(other) < ship.GetAstrogateTimeTo(Homeworld), "setup: the other colony is the quicker to reach");
+        Assert.AreSame(other, Player.SquadRefitColonyFor(ship, travelBack: true), "with the refit paid from storage at both, the nearer");
+
+        other.ProdHere = 0f;
+        float slower = Player.TroopRefitCost(a, Plasmas) / Math.Max(other.CurrentProductionToQueue, 0.01f);
+        float extraTrip = (ship.GetAstrogateTimeTo(Homeworld) - ship.GetAstrogateTimeTo(other)) * 2f;
+        Assert.IsTrue(slower > extraTrip, "setup: building it at the nearer takes longer than the longer trip");
+        Assert.AreSame(Homeworld, Player.SquadRefitColonyFor(ship, travelBack: true), "the farther one, with the production at hand");
+
+        Homeworld.Quarantine = true;
+        Assert.AreSame(other, Player.SquadRefitColonyFor(ship, travelBack: true), "never a colony that is not safe");
+    }
+
+    [TestMethod]
+    public void AShipBusyWithAnOrderOrInCombatWaitsAndItsSquadsCountAsLater()
+    {
+        Troop a = Loose(Rifles);
+        Ship ship = Transport(Homeworld.Position + new Vector2(3000, 0), a);
+        Mark(a);
+        ship.AI.OrderMoveTo(Homeworld.Position + new Vector2(200_000, 0), Vectors.Up);
+        Assert.IsFalse(Empire.ShipTakesSquadsNow(ship), "setup: busy");
+
+        Player.StartMarkedRefits();
+        Assert.IsNull(Trip(ship), "a ship with orders of its own keeps them");
+        Assert.IsFalse(Player.SquadsForRefit(Plasmas).Single(s => s.Squad == a).Now, "later");
+
+        ship.AI.OrderAwaitOrders();
+        ship.InCombat = true;
+        Player.StartMarkedRefits();
+        Assert.IsNull(Trip(ship), "nor does a ship in combat go");
+
+        ship.InCombat = false;
+        Assert.IsTrue(Player.SquadsForRefit(Plasmas).Single(s => s.Squad == a).Now, "an idle one counts as now");
+        Player.StartMarkedRefits();
+        Assert.IsNotNull(Trip(ship), "and goes");
+    }
+
+    [TestMethod]
+    public void AShipOfAFleetWithATaskWaitsAndOneOfAnIdleFleetGoes()
+    {
+        Troop a = Loose(Rifles);
+        Ship ship = Transport(Homeworld.Position + new Vector2(3000, 0), a);
+        Mark(a);
+        Fleet fleet = Player.CreateFleet(1, null);
+        fleet.AddShip(ship);
+        ship.AI.OrderHoldPosition();
+        fleet.FleetTask = MilitaryTask.CreateGuardTask(Player, Homeworld);
+
+        Player.StartMarkedRefits();
+        Assert.IsNull(Trip(ship), "the fleet keeps its ships until its task ends");
+
+        fleet.FleetTask = null;
+        Player.StartMarkedRefits();
+        Assert.IsNotNull(Trip(ship), "an idle fleet's ship goes");
+    }
+
+    [TestMethod]
+    public void InOrbitTheSquadsGoToTheQueueTheShipHoldsTheirRoomAndTakesThemBackThenReturns()
+    {
+        Troop a = Loose(Rifles, 2);
+        Troop b = Loose(Rifles, 5);
+        Vector2 start = Homeworld.Position + new Vector2(3000, 0);
+        Ship ship = Transport(start, a, b);
+        Mark(a, b);
+        RefitShipSquads trip = InOrbitWithSquadsHanded(ship);
+
+        AssertEqual(0, ship.TroopCount, "the squads left the ship");
+        AssertEqual(2, Homeworld.ConstructionQueue.Count(q => q.RefitTroop != null && q.Goal == trip), "for the colony's queue");
+
+        Troop spare = Squad(Rifles, Homeworld);
+        Homeworld.GarrisonSize = 0;
+        Assert.IsTrue(Homeworld.NumTroopsCanLaunch > 0, "setup: a squad the colony could load on the ship");
+        if (!Homeworld.System.ShipList.ContainsRef(ship))
+            Homeworld.System.ShipList.Add(ship);
+        Assert.IsTrue(trip.TakesSquadsBack, "setup: the ship waits in the colony's orbit");
+        Homeworld.GeodeticManager.AffectNearbyShips();
+        Assert.IsTrue(OnTiles(Homeworld, spare), "the ship keeps its room for its own squads");
+
+        FinishQueue(Homeworld);
+
+        Troop[] aboard = ship.GetOurTroops().ToArray();
+        AssertEqual(2, aboard.Length, "refit, they board it again");
+        Assert.IsTrue(aboard.All(t => t.Design == Plasmas.Name), "in the new gear");
+        CollectionAssert.AreEquivalent(new[] { 2, 5 }, aboard.Select(t => t.Level).ToArray(), "with their levels");
+
+        trip.Evaluate();
+        Assert.IsFalse(Player.AI.HasGoal(trip), "the trip is over");
+        Assert.IsTrue(ship.AI.OrderQueue.ToArray().Any(o => o.MovePosition.InRadius(start, 10f)), "and the ship heads back to where it left from");
+    }
+
+    [TestMethod]
+    public void NewOrdersEndTheTripAndSquadsAlreadyRefittingStayOnTheColony()
+    {
+        Troop a = Loose(Rifles);
+        Ship ship = Transport(Homeworld.Position + new Vector2(3000, 0), a);
+        Mark(a);
+        RefitShipSquads trip = InOrbitWithSquadsHanded(ship);
+
+        ship.AI.OrderMoveTo(Homeworld.Position + new Vector2(100_000, 0), Vectors.Up);
+        trip.Evaluate();
+        Assert.IsFalse(Player.AI.HasGoal(trip), "the trip ends");
+        Assert.IsNull(RefitItem(Homeworld).Goal, "the refit goes on for the colony");
+
+        FinishQueue(Homeworld);
+        AssertEqual(0, ship.TroopCount);
+        Assert.IsTrue(Homeworld.Troops.GetTroopsOf(Player).Any(t => t.Design == Plasmas.Name), "the refit squad lands on the colony");
+    }
+
+    [TestMethod]
+    public void NewOrdersBeforeTheShipArrivesEndTheTripWithItsSquadsAboardAndMarked()
+    {
+        Troop a = Loose(Rifles);
+        Ship ship = Transport(Homeworld.Position + new Vector2(30_000, 0), a);
+        Mark(a);
+        Player.StartMarkedRefits();
+        RefitShipSquads trip = Trip(ship);
+
+        ship.AI.OrderMoveTo(Homeworld.Position + new Vector2(100_000, 0), Vectors.Up);
+        trip.Evaluate();
+
+        Assert.IsFalse(Player.AI.HasGoal(trip));
+        Assert.IsTrue(ship.GetOurTroops().ContainsRef(a) && a.RefitTo == Plasmas.Name, "aboard, still marked");
+        Assert.IsNull(RefitItem(Homeworld));
+    }
+
+    [TestMethod]
+    public void ALoneTroopShipLandsItsMarkedSquadAtAColonyThatTrainsSquads()
+    {
+        Planet outpost = NoBarracks();
+        Troop squad = Squad(Rifles, outpost);
+        outpost.GarrisonSize = 0;
+        Ship lone = squad.Launch(forceLaunch: true);
+        Assert.IsNotNull(lone, "setup: launched in a troop ship");
+        UState.Objects.UpdateLists();
+        lone.AI.OrderAwaitOrders();
+        Assert.IsTrue(lone.IsDefaultTroopShip && Empire.ShipTakesSquadsNow(lone), "setup: an idle lone troop ship");
+        Mark(squad);
+
+        Player.StartMarkedRefits();
+
+        Assert.IsNull(Trip(lone), "no trip to wait in orbit");
+        AssertEqual(AIState.Rebase, lone.AI.State, "it lands its squad");
+        Assert.IsTrue(lone.AI.OrderQueue.ToArray().Any(o => o.TargetPlanet == Homeworld), "at the colony that trains squads");
+
+        while (Homeworld.GetFreeTiles(Player) > 0)
+            Squad(Rifles, Homeworld);
+        Assert.IsNull(Player.SquadRefitColonyFor(lone, travelBack: false, needsTile: true), "never at a colony with no free tile");
+    }
+
+    [TestMethod]
+    public void AShipsTripAndItsSquadsInTheQueueAreSaved()
+    {
+        Troop a = Loose(Rifles, 4);
+        Ship ship = Transport(Homeworld.Position + new Vector2(3000, 0), a);
+        Mark(a);
+        RefitShipSquads trip = InOrbitWithSquadsHanded(ship);
+        UState.StarDate = 1001f;
+
+        SavedGame save = Universe.Save("UnitTest.TroopRefitTrip", throwOnError: true);
+        UniverseScreen loaded = LoadSave(save.SaveFile);
+
+        Empire player = loaded.UState.Player;
+        var loadedTrip = player.AI.FindGoal(g => g is RefitShipSquads) as RefitShipSquads;
+        Assert.IsNotNull(loadedTrip, "the trip");
+        AssertEqual(ship.Id, loadedTrip.OldShip.Id, "with its ship");
+        AssertEqual(1, loadedTrip.Step, "waiting for its squads");
+        QueueItem item = loaded.UState.GetPlanet(Homeworld.Id).ConstructionQueue.Single(q => q.RefitTroop != null);
+        Assert.AreSame(loadedTrip, item.Goal, "the queued squad still belongs to the trip");
+        AssertEqual(4, item.RefitTroop.Level);
+
+        loaded.UState.Debug = true;
+        Planet home = loaded.UState.GetPlanet(Homeworld.Id);
+        Ship lship = loadedTrip.OldShip;
+        Assert.IsTrue(loadedTrip.TakesSquadsBack, "setup: the loaded ship still waits for its squad");
+        home.Construction.RushProduction(0, 100_000, rushButton: true);
+        loaded.UState.Objects.UpdateLists();
+        Troop back = lship.GetOurTroops().SingleOrDefault()
+                     ?? player.OwnedShips.Single(s => s != lship && s.HasOurTroops && s.AI.EscortTarget == lship).GetOurTroops().Single();
+        Assert.IsTrue(back.Design == Plasmas.Name && back.Level == 4, "refit after the load, it goes back to its ship");
     }
 }

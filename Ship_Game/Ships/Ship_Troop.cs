@@ -11,6 +11,7 @@ namespace Ship_Game.Ships
     {
         [StarData] Array<Troop> OurTroops = new();
         [StarData] Array<Troop> HostileTroops = new();
+        [StarData] public bool OnSquadRefitTrip;
 
         // OUR troops count
         public int TroopCount => OurTroops.Count;
@@ -319,6 +320,15 @@ namespace Ship_Game.Ships
                 return false;
             if (assaultShip.AI.State == AIState.AwaitingOrders) // nowhere to rebase
                 assaultShip.DoEscort(this);
+            return true;
+        }
+
+        public bool LaunchSquadTo(Troop troop, Planet colony)
+        {
+            Ship shuttle = CreateTroopShipAtPoint(Universe, Loyalty.GetAssaultShuttleName(), Loyalty, Position, troop, LaunchPlan.Hangar);
+            if (shuttle == null)
+                return false;
+            shuttle.AI.OrderRebase(colony, clearOrders: true);
             return true;
         }
 

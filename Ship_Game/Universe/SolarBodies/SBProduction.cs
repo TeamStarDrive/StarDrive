@@ -307,7 +307,8 @@ namespace Ship_Game.Universe.SolarBodies
                 return false;
             troop.Level = Math.Max(troop.Level, q.RefitTroop.Level);
             troop.HealTroop(troop.MaxHP);
-            if (!troop.PlaceNewTroop(P) && troop.Launch(P) == null)
+            if (!BoardWaitingShip(q.Goal, troop) && !SendHome(q.RefitTroop.RefitHome, troop)
+                && !troop.PlaceNewTroop(P) && troop.Launch(P) == null)
                 return false;
             q.RefitTroop = null;
             return true;
@@ -330,15 +331,75 @@ namespace Ship_Game.Universe.SolarBodies
             }
         }
 
-        void ReturnRefitSquad(Troop squad)
+        void ReturnRefitSquad(Troop squad, Goal trip)
         {
             squad.RefitTo = null;
             if (Owner == null)
                 return;
             if (squad.Loyalty != Owner)
                 squad.ChangeLoyalty(Owner);
-            if (!squad.PlaceNewTroop(P))
+            if (!BoardWaitingShip(trip, squad) && !SendHome(squad.RefitHome, squad) && !squad.PlaceNewTroop(P))
                 squad.Launch(P);
+        }
+
+        bool SendHome(Ship home, Troop squad)
+        {
+            if (home is not { Active: true, Dying: false } || home.Loyalty != Owner || home.TroopCount >= home.TroopCapacity)
+                return false;
+            if (squad.Launch(P) is not { } shuttle)
+                return false;
+            squad.RefitHome = home;
+            shuttle.AI.OrderRebaseToShip(home);
+            return true;
+        }
+
+        bool BoardWaitingShip(Goal trip, Troop squad)
+        {
+            if (trip is not RefitShipSquads { TakesSquadsBack: true } refit || refit.OldShip.TroopCount >= refit.OldShip.TroopCapacity)
+                return false;
+            if (refit.ShipNear)
+            {
+                squad.LandOnShip(refit.OldShip);
+                return true;
+            }
+            if (squad.Launch(P) is not { } shuttle)
+                return false;
+            squad.RefitHome = refit.OldShip;
+            shuttle.AI.OrderRebaseToShip(refit.OldShip);
+            return true;
+        }
+
+        public int SquadsRefittingFor(Goal trip)
+        {
+            int count = 0;
+            lock (ConstructionQueue)
+                for (int i = 0; i < ConstructionQueue.Count; ++i)
+                    if (ConstructionQueue[i].RefitTroop != null && ConstructionQueue[i].Goal == trip)
+                        ++count;
+            return count;
+        }
+
+        public void HoldRefitHomes(HashSet<Ship> holds, Predicate<Ship> live)
+        {
+            lock (ConstructionQueue)
+                for (int i = 0; i < ConstructionQueue.Count; ++i)
+                {
+                    Troop squad = ConstructionQueue[i].RefitTroop;
+                    if (squad?.RefitHome == null)
+                        continue;
+                    if (live(squad.RefitHome))
+                        holds.Add(squad.RefitHome);
+                    else
+                        squad.RefitHome = null;
+                }
+        }
+
+        public void ReleaseSquadsOf(Goal trip)
+        {
+            lock (ConstructionQueue)
+                for (int i = 0; i < ConstructionQueue.Count; ++i)
+                    if (ConstructionQueue[i].RefitTroop != null && ConstructionQueue[i].Goal == trip)
+                        ConstructionQueue[i].Goal = null;
         }
 
         bool OnShipComplete(QueueItem q)
@@ -596,10 +657,11 @@ namespace Ship_Game.Universe.SolarBodies
             AddToQueueAndPrioritize(item);
         }
 
-        public void EnqueueTroopRefit(Troop squad, TroopDesign design, float cost)
+        public void EnqueueTroopRefit(Troop squad, TroopDesign design, float cost, Goal trip = null)
         {
             AddToQueueAndPrioritize(new QueueItem(P)
             {
+                Goal            = trip,
                 isTroop         = true,
                 TroopType       = design.Troop,
                 TroopDesignName = design.Name,
@@ -797,7 +859,7 @@ namespace Ship_Game.Universe.SolarBodies
             q.pgs?.RemoveQueueItem();
             if (q.RefitTroop != null)
             {
-                ReturnRefitSquad(q.RefitTroop);
+                ReturnRefitSquad(q.RefitTroop, q.Goal);
                 q.RefitTroop = null;
             }
             if (q.Goal != null)

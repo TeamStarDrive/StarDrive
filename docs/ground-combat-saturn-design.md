@@ -243,12 +243,29 @@ needs `GroundEffectiveRange`.
   never below 0, the old price counting half when the body changes, plus a tenth of the new price (3127 A, 3141).
   Done, the squad comes back on a free tile in the new design with its level, at full strength, or launches to
   rebase with no free tile; cancelled, it comes back as it was, unmarked; a colony lost with it in the queue loses it,
-  and a colony given away launches it as it was, unmarked, with the colony's other squads (3128 B, 3138-3140, 3144). The queue item holds the squad (`RefitTroop`) in the save.
+  and a colony given away launches it as it was, unmarked, with the colony's other squads (3128 B, 3138-3140, 3144).
+  The queue item holds the squad (`RefitTroop`) in the save.
+- A ship carrying marked squads goes when it is idle: no orders of its own (idle, holding position or in orbit), not
+  in combat, and outside fleets or in a fleet with no task. It flies to the safe colony that trains squads where
+  their refits would be done soonest, counting the trip there and back, as a `RefitShipSquads` goal (saved). In orbit
+  it hands them to the queue; refit, they board it again, or fly up to it in a shuttle if a fight has taken it away
+  from the colony, and it returns to its fleet position or to where it left from. A fight does not end the trip;
+  new orders do, and squads already refitting then stay on the colony. A busy ship goes once it is idle, and the
+  popup counts its squads as later. A lone troop ship rebases to that colony, one with a free tile, and lands its
+  squad (3130, 3132 A, 3133 C, 3145 A-3147 A).
+- A station or platform tethered to a colony that trains squads refits them through that colony's queue without
+  moving, waiting while that colony has enemy troops; one elsewhere sends as many as the chosen colony has free
+  tiles in shuttles to rebase there, and refit, they fly back to it (3153, 3154, 3156). A squad away from its ship or
+  station for a refit names it (`RefitHome`, saved) until it boards any ship; one unmarked or landed on a colony that
+  cannot train squads flies back unrefitted (3155), and one whose home is gone, no longer its empire's or full stays where
+  it is.
+- From the start of its trip until its squads are back, a ship or station holds their room (`OnSquadRefitTrip`,
+  saved, worked out again each turn): the colony loads no other squads aboard, and it asks for no troops to
+  resupply (3132 A).
 
 ### Coming in phase 4
 
-- Ships taking their marked squads to a colony for refit, and the AI refitting its squads (step 4b and 4c; 3130,
-  3132-3135).
+- The AI refitting its squads (step 4c; 3129 A, 3135 B).
 - Armor and gear items, each its own XML file unlocked by techs, with vehicle-only pieces (step 5; 2919 A, 3039).
 - Aimed weapons: a troop type's XML will name body frames without the weapon and the point of the hand, and the
   weapon is drawn there, aimed (step 6; 2887 A).
@@ -529,6 +546,18 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3142 | The Armory's Refit button is off while the shown design has changes not saved or cannot be built yet, and squads already on the shown design, with its gear, are not listed (Gilad, 2026-12-15). |
 | 3143 | Step 4 is built in three parts, each shown before its commit: 4a squads on colonies, the popup and the queue; 4b the ships' goal; 4c the AI (Gilad, 2026-12-15). |
 | 3144 | A colony given away in diplomacy launches the squads refitting in its queue as they were, unrefitted, with its other squads, which launch before it changes hands (Gilad, 2026-12-15; 3139 still holds for colonies taken or lost). |
+| 3145 A | Only idle ships take their marked squads for refit: those with no orders of their own (idle, holding position or orbiting) and the ships of an idle fleet. A ship busy with an order or in combat goes once it is done, and the popup counts its squads as later; new orders during the trip end it, and squads already refitting then stay on the colony (Gilad, 2026-12-15). |
+| 3146 A | A lone troop ship, used up when it lands, carrying a marked squad rebases to a colony that trains squads and lands; the squad refits there as squads on the colony do and stays in its garrison (Gilad, 2026-12-15). |
+| 3147 A | A ship takes its marked squads to the colony, among those that train squads with no enemy troops, where their refits would be done soonest, counting the trip there and back, as a ship refit picks its port (Gilad, 2026-12-15). |
+| 3148 | Gear pictures are at ship module scale, 48 px a tile: equipment 2x2 (96 x 96), infantry weapons 3x2 (144 x 96), vehicle and building weapons 3x3 (144 x 144). The team cards show them full size; the gear list shows each shrunk to fit 30 px beside its name with its size, as the shipyard's module list does; Active Item shows none, as the shipyard's Active Module does (Gilad, 2026-12-15). |
+| 3149 | Gear is picked as modules are in the shipyard: clicking a list item puts its full-size picture on the cursor, clicking a team's slot puts it there, and again on more teams, until a right-click lets go. Dragging from the list as before keeps working (Gilad, 2026-12-15). |
+| 3150 | Every ground weapon has a class, Infantry, Vehicle or Creature: a ground weapon file that names none is left out with a warning, and a design carrying it fails to load as one with any missing weapon does (Gilad, 2026-12-15; revises 3061 and 3113, which let a weapon of no class, Both, fit every body and building slot). |
+| 3151 | A gear picture is named by a new field in its XML, the ground weapons' now and the armor and gear items' in step 5, so mods add their own; with none named the box stays empty (Gilad, 2026-12-15). |
+| 3152 | The gear pictures are built as their own step once 4b is committed, before 4c (Gilad, 2026-12-15). |
+| 3153 | A station or platform tethered to a colony that trains squads hands its marked squads to that colony's queue and takes them back, as a ship waiting in orbit does (Gilad, 2026-12-15). |
+| 3154 | A station or platform elsewhere, in deep space or tethered to a planet or colony that does not train squads, sends its marked squads in shuttles to rebase to a colony that does; refit, they fly back to it, and it holds their room meanwhile (Gilad, 2026-12-15). |
+| 3155 | A squad unticked while it flies out to a colony for refit lands there and flies back to its ship or station unrefitted, as a cancelled refit comes back as it was (Gilad, 2026-12-15). |
+| 3156 | A station tethered to a colony that trains squads waits while that colony has enemy troops on it, its squads counted as later, rather than sending them to another colony (Gilad, 2026-12-15). |
 
 ## How ground combat worked before Saturn
 
@@ -1095,8 +1124,11 @@ folded in below.
 - [ ] **4. Refit.** A squad on its empire's colony refits to another design of its body for the cost difference
   (3050 B), in three parts (3143):
   - [x] 4a. Squads on colonies: the Armory's Refit button and popup, the mark, the refit in the colony's queue
-    (3126-3128, 3131, 3134, 3136-3142, 3144).
-  - [ ] 4b. Ships taking their marked squads to a colony that trains squads and waiting for them (3130, 3132, 3133).
+    (3126-3128, 3131, 3134, 3136-3142, 3144) (9ec8a017b).
+  - [x] 4b. Ships taking their marked squads to a colony that trains squads and waiting for them, stations refitting
+    them at their colony or sending them in shuttles (3130, 3132 A, 3133 C, 3145 A-3147 A, 3153-3156).
+  - [ ] 4p. Gear pictures at ship module scale on the team cards and shrunk in the gear list, picked as the
+    shipyard picks modules, each named by an XML field; every ground weapon with a class (3148-3152).
   - [ ] 4c. The AI refitting its squads on colonies and aboard idle ships (3129 A, 3135 B).
 - [ ] **5. Armor and equipment.** The armor and equipment lists, personal shields included, each piece its own XML file
   unlocked by techs as the ground weapons are, with vehicle-only pieces (2919 A, 3039); the rest of the troop gear in

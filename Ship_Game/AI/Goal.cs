@@ -61,7 +61,8 @@ namespace Ship_Game.AI
         SalvageDerelict,
         DismantleOrbital,
         DeliverRefund,
-        SalvageMission
+        SalvageMission,
+        RefitShipSquads
     }
 
     public enum GoalStep

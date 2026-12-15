@@ -62,6 +62,7 @@ namespace Ship_Game
         [StarData] public int WeaponMounts;
         [StarData] public string Design;
         [StarData] [XmlIgnore] public string RefitTo;
+        [StarData] [XmlIgnore] public Ship RefitHome;
         [StarData] public float UnitHP;
         [StarData] public float UnitArmor;
         [StarData(DefaultValue = 5f)] public float UnitSpeed = 5f;
@@ -225,6 +226,7 @@ namespace Ship_Game
             Empire oldLoyalty = Loyalty;
             Loyalty = newOwner;
             RefitTo = null;
+            RefitHome = null;
             HostShip?.TroopsChanged();
             if (HostPlanet != null)
             {
@@ -912,6 +914,7 @@ namespace Ship_Game
 
         public void LandOnShip(Ship ship)
         {
+            RefitHome = null;
             RemoveTroopFromHostShip();
             ship.AddTroop(this);
 
