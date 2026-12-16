@@ -244,7 +244,7 @@ public class ZoomedTileShotsTests : StarDriveTest
     [TestMethod]
     public void EachKindOfWeaponHasItsOwnLook()
     {
-        Assert.AreEqual(ZoomedTileShots.Look.Tracer, ZoomedTileShots.LookOf(Weapon("Terran Rifle")));
+        Assert.AreEqual(ZoomedTileShots.Look.Tracer, ZoomedTileShots.LookOf(Weapon("Basic Rifle")));
         Assert.AreEqual(ZoomedTileShots.Look.Ball, ZoomedTileShots.LookOf(Weapon("Photon Rifle")));
         Assert.AreEqual(ZoomedTileShots.Look.Rocket, ZoomedTileShots.LookOf(Weapon("Rocket Launcher")));
         Assert.AreEqual(ZoomedTileShots.Look.Flame, ZoomedTileShots.LookOf(Weapon("Plasma Thrower")));
@@ -255,7 +255,7 @@ public class ZoomedTileShotsTests : StarDriveTest
     [TestMethod]
     public void AHitShowsTheWeaponsHitAMissDustAndCriticalHitsKillsAndExplosiveWeaponsExplode()
     {
-        IWeaponTemplate rifle = Weapon("Terran Rifle");
+        IWeaponTemplate rifle = Weapon("Basic Rifle");
         Assert.AreEqual(ZoomedTileShots.Impact.Hit, ZoomedTileShots.ImpactOf(rifle, hit: true, big: false));
         Assert.AreEqual(ZoomedTileShots.Impact.Dust, ZoomedTileShots.ImpactOf(rifle, hit: false, big: false));
         Assert.AreEqual(ZoomedTileShots.Impact.Explosion, ZoomedTileShots.ImpactOf(rifle, hit: true, big: true), "a critical hit or a kill");
@@ -273,14 +273,14 @@ public class ZoomedTileShotsTests : StarDriveTest
             Assert.AreEqual(sound, played, why);
             Assert.AreEqual(explosion, exploded, why);
         }
-        Check("Terran Rifle", ZoomedTileShots.Impact.Hit, false, "sd_impact_bullet_small_01", null, "a rifle hit, its own impact");
-        Check("Terran Rifle", ZoomedTileShots.Impact.Explosion, true, "sd_impact_bullet_small_01", null, "a rifle kill, still its own");
+        Check("Basic Rifle", ZoomedTileShots.Impact.Hit, false, "sd_impact_bullet_small_01", null, "a rifle hit, its own impact");
+        Check("Basic Rifle", ZoomedTileShots.Impact.Explosion, true, "sd_impact_bullet_small_01", null, "a rifle kill, still its own");
         Check("Mass Driver", ZoomedTileShots.Impact.Explosion, false, "sd_weapon_flakcannon_explode_01", null, "a cannon hit");
         Check("Mass Driver", ZoomedTileShots.Impact.Explosion, true, "sd_weapon_flakcannon_explode_01", "Explo1", "a cannon kill also explodes");
         Check("Rocket Launcher", ZoomedTileShots.Impact.Explosion, true, "Explo1", null, "a rocket's own impact is the explosion, once");
         Check("Laser Rifle", ZoomedTileShots.Impact.Hit, false, "sd_weapon_impact_explode_01", null, "a laser's impact from its XML");
         Check("Antlion Mandibles", ZoomedTileShots.Impact.Strike, true, "sd_troop_attack_hit", null, "melee keeps the troop hit");
-        Check("Terran Rifle", ZoomedTileShots.Impact.Dust, false, "sd_troop_attack_miss", null, "a miss");
+        Check("Basic Rifle", ZoomedTileShots.Impact.Dust, false, "sd_troop_attack_miss", null, "a miss");
     }
 
     [TestMethod]
@@ -289,13 +289,13 @@ public class ZoomedTileShotsTests : StarDriveTest
         (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
         TroopUnit target = targets.Units[2];
 
-        ZoomedTileShots.ShotPath(InFlight(shooters, 2, targets, "Terran Rifle", hit: true), out Vector2 from, out Vector2 to);
+        ZoomedTileShots.ShotPath(InFlight(shooters, 2, targets, "Basic Rifle", hit: true), out Vector2 from, out Vector2 to);
         AssertEqual(0.001f, 10f, from.X, "it leaves from the shooter");
         AssertEqual(0.001f, 15f - ZoomedTileShots.ShotHeight, from.Y, "at its chest");
         AssertEqual(0.001f, target.X, to.X, "a hit reaches the target");
         AssertEqual(0.001f, target.Y - ZoomedTileShots.ShotHeight, to.Y, "at its chest");
 
-        ZoomedTileShots.ShotPath(InFlight(shooters, 2, targets, "Terran Rifle", hit: false), out _, out to);
+        ZoomedTileShots.ShotPath(InFlight(shooters, 2, targets, "Basic Rifle", hit: false), out _, out to);
         AssertEqual(0.001f, target.X, to.X, "a miss across the field lands level with the target");
         AssertEqual(0.001f, ZoomedTileShots.MissOffset, System.Math.Abs(to.Y - target.Y), "beside it, on the ground");
     }
@@ -304,8 +304,8 @@ public class ZoomedTileShotsTests : StarDriveTest
     public void AShotLandsOnTheFightsLandingEventAndAnExplosionLeavesAFire()
     {
         (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
-        LandAll(tile, 10.0, InFlight(shooters, 0, targets, "Terran Rifle", hit: true),
-                            InFlight(shooters, 1, targets, "Terran Rifle", hit: false),
+        LandAll(tile, 10.0, InFlight(shooters, 0, targets, "Basic Rifle", hit: true),
+                            InFlight(shooters, 1, targets, "Basic Rifle", hit: false),
                             InFlight(shooters, 2, targets, "Rocket Launcher", hit: true));
 
         AssertEqual(0, Shots.InFlight, "the shots landed");
@@ -364,20 +364,20 @@ public class ZoomedTileShotsTests : StarDriveTest
         View.OnShotLanded(laser, 10.0);
         AssertEqual(1, Shots.Impacts.Count, "a laser lands at once");
 
-        GroundShotInFlight seen = InFlight(shooters, 1, targets, "Terran Rifle", hit: true);
+        GroundShotInFlight seen = InFlight(shooters, 1, targets, "Basic Rifle", hit: true);
         Track(tile, 10.1, seen);
         View.OnShotLanded(Landing(tile, seen, hit: true), 10.12);
         AssertEqual(2, Shots.Impacts.Count, "a rifle shot the view saw lands on its event");
         AssertEqual(0, Shots.InFlight, "and only once");
 
-        GroundShotInFlight unseen = InFlight(shooters, 2, targets, "Terran Rifle", hit: true);
+        GroundShotInFlight unseen = InFlight(shooters, 2, targets, "Basic Rifle", hit: true);
         View.OnShotLanded(Landing(tile, unseen, hit: true), 10.2);
         AssertEqual(3, Shots.Impacts.Count, "a shot too quick for the view to see still lands");
         AssertEqual(0.001f, 60f, Shots.Impacts[2].At.X, "at its target");
     }
 
     GroundShot RifleHit(PlanetGridSquare at, Troop shooters, Troop targets)
-        => new(at, shooters, shooters.Units[0], null, targets, targets.Units[0], null, Weapon("Terran Rifle"),
+        => new(at, shooters, shooters.Units[0], null, targets, targets.Units[0], null, Weapon("Basic Rifle"),
                hit: true, critical: false, killed: false, null, 10f, 10f, 60f, 10f);
 
     [TestMethod]

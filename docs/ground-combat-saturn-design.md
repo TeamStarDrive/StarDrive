@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-16,
-decisions up to 3185). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3190). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -104,7 +104,7 @@ Default=true
 ```
 
 - `Weapons`, `Armor`, `Gear` and `Ranges` list one entry per team, separated by `;`. `-` means none. A shorter list
-  repeats its last entry for the remaining teams, so `Weapons=Terran Rifle` arms every team. In the example teams 4
+  repeats its last entry for the remaining teams, so `Weapons=Basic Rifle` arms every team. In the example teams 4
   and 5 carry Rocket Launchers, and teams 1 and 2 keep their range while the others close in.
 - `Ranges`: `Close` (the default) makes the team close in to its weapon's effective range; `Max` makes it stop as soon
   as its target is within the weapon's max range (3099, 3101).
@@ -163,9 +163,9 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). |
 | `GroundMount` | Required: `Infantry`, `Vehicle`, or `Creature` for natural weapons, never offered in the Armory (3062 A). A file that names none is left out with a warning, and so is every design carrying it (3150). `Both` is gone: a file naming it fails to load. |
 | `GroundCost` | Production cost per soldier carrying it, at his share (3059 A). |
-| `GroundPicture` | Its picture in the Armory, a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty (3148, 3151). Vanilla has two so far, the Terran Rifle's `GroundWeapons/TerranRifle` and the Laser Rifle's `GroundWeapons/LaserRifle`. |
+| `GroundPicture` | Its picture in the Armory, a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty (3148, 3151). Vanilla has two so far, the Basic Rifle's `GroundWeapons/BasicRifle` and the Laser Rifle's `GroundWeapons/LaserRifle`. |
 | `ProjectileSpeed` | Field units per second; left out, the shot lands at once (2957 A). |
-| Art and sound | `ProjectileTexturePath`, `ModelPath`, `Scale`, `FireCueName`, `DieCue` (impact), `InFlightCue`, `WeaponType`, `WeaponTrailEffect`, as for ship weapons. |
+| Art and sound | `ProjectileTexturePath`, `ModelPath`, `Scale`, `FireCueName`, `DieCue` (impact), `InFlightCue`, `WeaponType`, `WeaponTrailEffect`, as for ship weapons. With no `FireCueName` a shot plays its shooter body's `sound_attack`. |
 
 A tech unlocks ground weapons as it unlocks troops (2908 A):
 
@@ -180,6 +180,10 @@ A tech unlocks ground weapons as it unlocks troops (2908 A):
 
 Bad numbers are replaced at load with a warning. A ground weapon that still has only the old `Range` is reported: it
 needs `GroundEffectiveRange`.
+
+In vanilla every race starts with the one Basic Rifle, the Terran Rifle renamed, which Colonization unlocks for every
+race (`<Type>ALL</Type>`) and every race's premade infantry design carries; it fires the Terran trooper's sound.
+Vanilla has no race rifles: the seven others, the same rifle with each race's own firing sound, are gone (3190).
 
 ### Armor and equipment pieces
 
@@ -292,7 +296,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   the soldier has left is lost, so heavy weapons waste much of theirs on infantry (3097 B).
 - Each level adds 5% to HP and damage and a point of critical chance (2894 A). A squad's strength, which the AI and the
   screens use, is a rating from its living soldiers' HP, shields, healing, armor and damage per second: a fresh Space Marines squad with
-  the Terran Rifle and no armor rates 20 (2966 A).
+  the Basic Rifle and no armor rates 20 (2966 A).
 - A bomb rolls for each soldier on its tile; a hit takes his share of the bomb's damage from his shield first, then
   as HP, less the same share of his armor (2980 A, 3179).
 - Tiles change hands as described under The new rules; the planet falls when the attacking side holds every tile.
@@ -713,6 +717,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3187 | A player troop design records the mod it was saved in, as ship designs do: `ModName=<mod>` in its file, none in vanilla. A design saved in a mod loads only in that mod; one saved in vanilla loads in vanilla and in mods that keep vanilla ships (`UseVanillaShips`), so not in Combined Arms or Star Trek (Gilad, 2026-12-16). Saving a design writes the mod it is saved in (Claude, with the choice). |
 | 3188 | A `GroundUnitsDesigns` folder, in Content and in a mod's Content, holds premade designs for the AI, each buildable once every weapon and piece in it is unlocked. For each body the AI builds the strongest of them it can build, unless its automatic design is a quarter stronger (the refit threshold); then the automatic one (Gilad, 2026-12-16). The folder loads as ship designs do, vanilla's and the mod's, or only the mod's in a mod that turns vanilla ships off; the `TroopDesigns` premade designs, one per body and buildable with the body, stay as they are (Claude, with the choice). |
 | 3189 | The player sees and builds the premade AI designs too, read-only in the Armory and the build lists once every weapon and piece in them is unlocked, as premade ship designs show in the shipyard, and can mark them obsolete (Gilad, 2026-12-16). |
+| 3190 | One Basic Rifle for every race, for now: the Terran Rifle becomes the Basic Rifle, id and name, unlocked by Colonization for every race and carried by all eight races' premade infantry designs, with the Terran trooper's firing sound; the seven other race rifles, which differed only in their race's firing sound, are removed with their texts (Gilad, 2026-12-16). |
 
 ## How ground combat worked before Saturn
 
@@ -898,7 +903,7 @@ How the numbers were made:
 
 | Weapon | Unlocked by (cost) | Damage | Hit % | Delay s | Range | Dmg/s | Projectile, sound |
 |---|---|---|---|---|---|---|---|
-| 8 race rifles (Terran, Draylok, Opteris, Ralyeh, Owlwok, Vulfar, Kulrathi, Pollop) | Colonization, own race only | 2 | 40 | 10 | 40 | 0.08 | superlong_yellow; each troop's own attack sound (sd_ground_humantrooper_01 ...) |
+| 8 race rifles (Terran, Draylok, Opteris, Ralyeh, Owlwok, Vulfar, Kulrathi, Pollop) [one Basic Rifle since 3190] | Colonization, own race only | 2 | 40 | 10 | 40 | 0.08 | superlong_yellow; each troop's own attack sound (sd_ground_humantrooper_01 ...) |
 | Rail Rifle | Kinetic Weapons (160) | 2.2 | 45 | 9 | 40 | 0.11 | superlong_yellow, sd_troop_attack_01 |
 | Laser Rifle | Energy Cannons (200) | 2.2 | 50 | 10 | 50 | 0.11 | projLong_02_red, sd_weapon_laser_burst_01 |
 | Plasma Thrower | Plasma Throwers (350) | 4 | 45 | 10 | 20 | 0.18 | the Plasma Thrower's flame, sd_weapon_flame_start_01 |
@@ -1033,7 +1038,7 @@ win, 3.5 squads lost) and 6 squads 25/30 (286 s, 3.8 lost).
 
 | Weapon (tech) | Role | Damage | Fire delay s | DPS before -> after |
 |---|---|---|---|---|
-| Race rifles, Terran (Colonization) | rifle, base | 2 | 1 | 0.80, same |
+| Race rifles, Terran (Colonization) [the Basic Rifle since 3190] | rifle, base | 2 | 1 | 0.80, same |
 | Rail Rifle (Kinetic Weapons) | rifle | 1.85 | 0.94 | 1.10 -> 0.89 |
 | Laser Rifle (Energy Cannons) | rifle | 2.2 | 1.1 | 1.10 -> 1.00 |
 | Magrail Rifle (Magnetic Turrets) | rifle | 2.6 | 1.24 | 1.67 -> 1.05 |
@@ -1302,9 +1307,9 @@ folded in below.
   the troop-only techs in its research (2902, 2904). (Done in phase 1; step 1's automatic designs and step 3's AI slot
   picks build on it.)
 - [ ] **7. Codex and tooltips.**
-- [ ] **8. Designs and mods.** Saved troop designs record the mod they were saved in and load only where they fit
-  (3187), built; a `GroundUnitsDesigns` folder of premade designs the AI builds while they are not outdated, and the
-  player can build too (3188, 3189), built.
+- [x] **8. Designs and mods.** Saved troop designs record the mod they were saved in and load only where they fit
+  (3187); a `GroundUnitsDesigns` folder of premade designs the AI builds while they are not outdated, and the player
+  can build too (3188, 3189) (8ae4408dd).
 
 ### Phase 5, boarding
 
@@ -1339,6 +1344,5 @@ Nothing open. Notes for later:
 ## Found along the way
 
 - Text 2207 `AutoGroundCombat` has no code using it.
-- Troop XML files carry `sound_attack`, `MaxStrength`, `Movement` and `MaintenanceCost`, which appear to have no matching
-  troop field and so are ignored. If `sound_attack` is confirmed ignored, the zoomed fight could start using it: the mods
-  already provide a sound per troop.
+- Troop XML files carry `MaxStrength`, `Movement` and `MaintenanceCost`, which have no matching troop field and so are
+  ignored. `sound_attack` is read: a ground weapon with no `FireCueName` plays its shooter body's `sound_attack`.

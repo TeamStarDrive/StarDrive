@@ -49,7 +49,7 @@ public class GroundShieldTests : StarDriveTest
     }
 
     static TroopDesign Marines(string gear, string armor = "-")
-        => TroopDesign.Parse("x", $"Version=4\nName=TEST_Shielded\nTroop=Space Marine\nWeapons=Terran Rifle\nArmor={armor}\nGear={gear}\n");
+        => TroopDesign.Parse("x", $"Version=4\nName=TEST_Shielded\nTroop=Space Marine\nWeapons=Basic Rifle\nArmor={armor}\nGear={gear}\n");
 
     static GroundGear Piece(string uid) => ResourceManager.GetGroundGearOrNull(uid);
 

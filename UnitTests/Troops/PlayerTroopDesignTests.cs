@@ -30,7 +30,7 @@ public class PlayerTroopDesignTests : StarDriveTest
     const string TankGun = "TEST_PDTankGun";
     readonly string Folder;
     readonly Planet Homeworld;
-    readonly float TerranRifleCost;
+    readonly float BasicRifleCost;
 
     public PlayerTroopDesignTests()
     {
@@ -41,7 +41,7 @@ public class PlayerTroopDesignTests : StarDriveTest
         AddWeapon(Rifle, cost: 0f);
         AddWeapon(Launcher, cost: 10f);
         AddWeapon(TankGun, cost: 10f, GroundMount.Vehicle);
-        TerranRifleCost = ResourceManager.GetGroundWeaponOrNull("Terran Rifle").GroundCost;
+        BasicRifleCost = ResourceManager.GetGroundWeaponOrNull("Basic Rifle").GroundCost;
     }
 
     [TestCleanup]
@@ -55,8 +55,8 @@ public class PlayerTroopDesignTests : StarDriveTest
         ResourceManager.RemoveGroundWeaponForTesting(Rifle);
         ResourceManager.RemoveGroundWeaponForTesting(Launcher);
         ResourceManager.RemoveGroundWeaponForTesting(TankGun);
-        if (ResourceManager.GetGroundWeapon("Terran Rifle", out IWeaponTemplate terran))
-            ((WeaponTemplate)terran).GroundCost = TerranRifleCost;
+        if (ResourceManager.GetGroundWeapon("Basic Rifle", out IWeaponTemplate basic))
+            ((WeaponTemplate)basic).GroundCost = BasicRifleCost;
         ResourceManager.SetTroopBodyCosts();
     }
 
@@ -189,7 +189,7 @@ public class PlayerTroopDesignTests : StarDriveTest
 
         Assert.IsTrue(ResourceManager.GetTroopDesign("TEST_Mine", out TroopDesign mine) && mine.IsPlayerDesign, "the player's design loads as theirs");
         Assert.IsTrue(ResourceManager.GetTroopDesign("Space Marine", out TroopDesign premade) && !premade.IsPlayerDesign
-                      && premade.WeaponOf(0) == "Terran Rifle", "a file with a premade design's name does not replace it");
+                      && premade.WeaponOf(0) == "Basic Rifle", "a file with a premade design's name does not replace it");
         Assert.IsFalse(ResourceManager.GetTroopDesign("TEST_Broken", out _), "a design naming a weapon that does not exist is left out");
     }
 
@@ -396,15 +396,15 @@ public class PlayerTroopDesignTests : StarDriveTest
     public void ASquadCostsItsBodyPlusItsUnitsGearSoAPremadeDesignCostsWhatItsTroopDoes()
     {
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
-        Assert.IsTrue(ResourceManager.GetGroundWeapon("Terran Rifle", out IWeaponTemplate terran), "setup: the Terran Rifle");
-        ((WeaponTemplate)terran).GroundCost = 4.5f;
+        Assert.IsTrue(ResourceManager.GetGroundWeapon("Basic Rifle", out IWeaponTemplate basic), "setup: the Basic Rifle");
+        ((WeaponTemplate)basic).GroundCost = 4.5f;
         ResourceManager.SetTroopBodyCosts();
 
         AssertEqual(0.001f, marine.Cost - 20 * 4.5f * 0.5f, ResourceManager.TroopBodyCost("Space Marine"),
                     "the body is its troop's cost less twenty rifles at a soldier's half share");
         AssertEqual(0.001f, marine.Cost, ResourceManager.TroopDesignCost(ResourceManager.PremadeTroopDesign("Space Marine")),
                     "the premade design costs what the troop does");
-        TroopDesign rocketeers = Marines("TEST_Rocketeers", $"Terran Rifle; Terran Rifle; Terran Rifle; Terran Rifle; {Launcher}");
+        TroopDesign rocketeers = Marines("TEST_Rocketeers", $"Basic Rifle; Basic Rifle; Basic Rifle; Basic Rifle; {Launcher}");
         float expected = marine.Cost - 20 * 4.5f * 0.5f + (16 * 4.5f + 4 * 10f) * 0.5f;
         AssertEqual(0.001f, expected, ResourceManager.TroopDesignCost(rocketeers), "four teams of rifles and one of launchers of 10");
 

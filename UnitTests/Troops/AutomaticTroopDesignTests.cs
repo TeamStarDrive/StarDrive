@@ -236,7 +236,7 @@ public class AutomaticTroopDesignTests : StarDriveTest
     {
         var mine = new TroopDesign
         {
-            Name = Default, Troop = "Space Marine", Weapons = new[] { "Terran Rifle" }, IsPlayerDesign = true, IsDefault = true,
+            Name = Default, Troop = "Space Marine", Weapons = new[] { "Basic Rifle" }, IsPlayerDesign = true, IsDefault = true,
         };
         ResourceManager.AddTroopDesignForTesting(mine);
 
@@ -262,7 +262,7 @@ public class AutomaticTroopDesignTests : StarDriveTest
         Assert.IsTrue(Enemy.AutomaticTroopDesign("Space Marine").IsAutomatic, "setup: the other empire has an automatic design for the body");
         Enemy.IsFaction = true;
         Troop factions = ResourceManager.CreateTroop("Space Marine", Enemy);
-        Assert.IsTrue(factions.Units.All(u => u.Weapon == "Terran Rifle"), "a faction's squad carries its premade gear");
+        Assert.IsTrue(factions.Units.All(u => u.Weapon == "Basic Rifle"), "a faction's squad carries its premade gear");
     }
 
     [TestMethod]

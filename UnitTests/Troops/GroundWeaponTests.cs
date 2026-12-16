@@ -320,12 +320,27 @@ public class GroundWeaponTests : StarDriveTest
         string race = Player.data.Traits.ShipType;
         Troop playersSoldier = SoldierUnlockedBy(colonization, race);
         Assert.IsNotNull(playersSoldier, $"setup: the first tech gives the {race} their soldier");
+        Assert.AreNotEqual("Kulrathi", race, "setup: the player is not Kulrathi");
+        var before = new Array<Technology.UnlockedGroundWeapon>(colonization.GroundWeaponsUnlocked);
+        colonization.GroundWeaponsUnlocked.Add(new() { Name = "Laser Rifle", Type = race });
+        colonization.GroundWeaponsUnlocked.Add(new() { Name = "Rail Rifle", Type = "Kulrathi" });
+        try
+        {
+            ShowsTheWeaponsOfThePlayersRace(colonization, playersSoldier);
+        }
+        finally
+        {
+            colonization.GroundWeaponsUnlocked = before;
+        }
+    }
 
+    void ShowsTheWeaponsOfThePlayersRace(Technology colonization, Troop playersSoldier)
+    {
         Array<UnlockItem> unlocks = UnlockItem.CreateUnlocksList(colonization, Player);
         UnlockItem[] weapons = unlocks.Filter(u => u.Type == UnlockType.GroundWeapon);
         int forThePlayer = colonization.GroundWeaponsUnlocked.Count(w => Technology.IsTypeUnlockableBy(w.Type, Player));
         Assert.IsTrue(forThePlayer >= 2 && forThePlayer < colonization.GroundWeaponsUnlocked.Count,
-                      "setup: the tech unlocks a rifle for each race and a weapon for every race");
+                      "setup: the tech unlocks weapons for every race, one for the player's race and one for another's");
         AssertEqual(forThePlayer, weapons.Length, "every ground weapon the player's race gets is shown, and no other race's");
         foreach (UnlockItem item in weapons)
         {

@@ -96,7 +96,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
         TroopDesign rockets = Design(Rockets);
         Assert.IsTrue(rockets is { IsAIDesign: true, IsPremade: false, IsPlayerDesign: false }, "a premade design for the AI (3188)");
         Assert.IsFalse(rockets.Obsolete || rockets.IsDefault, "the player's flags mean nothing in it");
-        Assert.AreEqual("Terran Rifle", Design(Marine).WeaponOf(0), "a body's premade design keeps its name");
+        Assert.AreEqual("Basic Rifle", Design(Marine).WeaponOf(0), "a body's premade design keeps its name");
         Assert.IsNull(Design(Broken), "a design naming a weapon that does not exist is left out");
         Assert.IsFalse(ResourceManager.IsUsableTroopDesignName(Rockets), "the player cannot save a design by its name");
         string twins = Path.Combine(Folder, "twins");
@@ -159,7 +159,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
     public void AnAISquadRefitsToThePremadeDesign()
     {
         Unlock(Enemy, Odd, Weak);
-        Assert.IsTrue(ResourceManager.TryCreateTroop(Design(Marine), Enemy, out Troop squad), "setup: a squad with Terran Rifles");
+        Assert.IsTrue(ResourceManager.TryCreateTroop(Design(Marine), Enemy, out Troop squad), "setup: a squad with Basic Rifles");
         Home.AddTroop(squad, Home.TilesList.First(t => t.CanLandOn(Enemy)));
         Enemy.StartMarkedRefits();
         QueueItem refit = Home.ConstructionQueue.Single(q => q.RefitTroop == squad);

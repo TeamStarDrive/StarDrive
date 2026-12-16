@@ -49,7 +49,7 @@ public class GroundArmorTests : StarDriveTest
             ResourceManager.RemoveTroopDesignForTesting(design.Name);
     }
 
-    static TroopDesign Marines(string armor, string weapon = "Terran Rifle", string body = "Space Marine")
+    static TroopDesign Marines(string armor, string weapon = "Basic Rifle", string body = "Space Marine")
         => TroopDesign.Parse("x", $"Version=4\nName=TEST_Armored\nTroop={body}\nWeapons={weapon}\nArmor={armor}\n");
 
     static GroundGear Piece(string uid) => ResourceManager.GetGroundGearOrNull(uid);
@@ -149,7 +149,7 @@ public class GroundArmorTests : StarDriveTest
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(Marines("Vehicle Plating"), "x"), "not a vehicle's");
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(Marines("TEST_NoSuchPiece"), "x"), "nor a piece that does not exist");
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(
-            TroopDesign.Parse("x", "Version=4\nName=TEST_Armored\nTroop=Space Marine\nWeapons=Terran Rifle\nGear=Flak Vest\n"), "x"),
+            TroopDesign.Parse("x", "Version=4\nName=TEST_Armored\nTroop=Space Marine\nWeapons=Basic Rifle\nGear=Flak Vest\n"), "x"),
             "and armor never goes in the gear slot");
         Assert.IsTrue(ResourceManager.IsValidTroopDesign(Marines("Vehicle Plating", "Spider Tank Cannon", "Spider Tank"), "x"),
                       "vehicles wear vehicle armor");

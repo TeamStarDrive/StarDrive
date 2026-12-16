@@ -6430,26 +6430,18 @@ namespace Ship_Game
         GroundWeaponAntlionMandibles = 7310,
         /// <summary>Autocannon</summary>
         GroundWeaponAutocannon = 7311,
-        /// <summary>Draylok Rifle</summary>
-        GroundWeaponDraylokRifle = 7312,
         /// <summary>Heavy Laser</summary>
         GroundWeaponHeavyLaser = 7313,
         /// <summary>Hypervelocity Cannon</summary>
         GroundWeaponHypervelocityCannon = 7314,
         /// <summary>Hypervelocity Rifle</summary>
         GroundWeaponHypervelocityRifle = 7315,
-        /// <summary>Kulrathi Rifle</summary>
-        GroundWeaponKulrathiRifle = 7317,
         /// <summary>Laser Rifle</summary>
         GroundWeaponLaserRifle = 7318,
         /// <summary>Magrail Rifle</summary>
         GroundWeaponMagrailRifle = 7319,
         /// <summary>Mass Driver</summary>
         GroundWeaponMassDriver = 7320,
-        /// <summary>Opteris Rifle</summary>
-        GroundWeaponOpterisRifle = 7321,
-        /// <summary>Owlwok Rifle</summary>
-        GroundWeaponOwlwokRifle = 7322,
         /// <summary>Photon Cannon</summary>
         GroundWeaponPhotonCannon = 7323,
         /// <summary>Photon Rifle</summary>
@@ -6462,12 +6454,8 @@ namespace Ship_Game
         GroundWeaponPolaronCannon = 7327,
         /// <summary>Polaron Rifle</summary>
         GroundWeaponPolaronRifle = 7328,
-        /// <summary>Pollop Rifle</summary>
-        GroundWeaponPollopRifle = 7329,
         /// <summary>Rail Rifle</summary>
         GroundWeaponRailRifle = 7330,
-        /// <summary>Ralyeh Rifle</summary>
-        GroundWeaponRalyehRifle = 7331,
         /// <summary>Remnant Pulse Cannon</summary>
         GroundWeaponRemnantPulseCannon = 7332,
         /// <summary>Rocket Launcher</summary>
@@ -6476,10 +6464,8 @@ namespace Ship_Game
         GroundWeaponSkeletonClaws = 7334,
         /// <summary>Spider Tank Cannon</summary>
         GroundWeaponSpiderTankCannon = 7335,
-        /// <summary>Terran Rifle</summary>
-        GroundWeaponTerranRifle = 7336,
-        /// <summary>Vulfar Rifle</summary>
-        GroundWeaponVulfarRifle = 7338,
+        /// <summary>Basic Rifle</summary>
+        GroundWeaponBasicRifle = 7336,
         /// <summary>Wyvern Talons</summary>
         GroundWeaponWyvernTalons = 7339,
         /// <summary>Ground weapon: {0} damage per shot, fires every {1} s, range {2}.</summary>

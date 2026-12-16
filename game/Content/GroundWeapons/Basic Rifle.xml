@@ -3,8 +3,8 @@
   <Tag_Kinetic>true</Tag_Kinetic>
   <Tag_Cannon>true</Tag_Cannon>
 
-  <UID>Kulrathi Rifle</UID>
-  <NameIndex>7317</NameIndex>
+  <UID>Basic Rifle</UID>
+  <NameIndex>7336</NameIndex>
   <DamageAmount>2</DamageAmount>
   <HitChance>40</HitChance>
   <CritChance>5</CritChance>
@@ -14,9 +14,10 @@
   <GroundMaxRange>40</GroundMaxRange>
   <GroundCost>4.5</GroundCost>
   <GroundMount>Infantry</GroundMount>
+  <GroundPicture>GroundWeapons/BasicRifle</GroundPicture>
   <ProjectileSpeed>200</ProjectileSpeed>
 
-  <FireCueName>sd_troop_kulrathi</FireCueName>
+  <FireCueName>sd_ground_humantrooper_01</FireCueName>
   <DieCue>sd_impact_bullet_small_01</DieCue>
   <MuzzleFlash>BallisticMuzzle</MuzzleFlash>
   <Scale>1</Scale>

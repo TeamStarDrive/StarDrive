@@ -16,7 +16,7 @@ namespace UnitTests.Troops;
 /// Each soldier has the HP of one of his troop's units, 10 for a Space Marine, so a Space Marines squad of twenty has 200;
 /// they fire at half their weapon's rate, for the ten units the squad weighs. A troop's Strength is a combat rating
 /// from its living units' HP and their weapons' damage per second, armor weighed against a rifle shot: a fresh level-0
-/// Space Marines squad with the Terran Rifle has twice the HP and twice the damage of the 10-rated reference, so 20. It
+/// Space Marines squad with the Basic Rifle has twice the HP and twice the damage of the 10-rated reference, so 20. It
 /// rises with better weapons and levels and falls with wounds and deaths; a squad without weapons rates 0 but lives
 /// while it has HP. A landing injury comes as 10 HP a point. A weapon's GroundTarget makes it fire at the building
 /// while it stands, or at units while any are on the tile; without one it picks at random. A rating is always finite:
@@ -96,14 +96,14 @@ public class TroopStrengthRatingTests : StarDriveTest
     bool Tick(PlanetGridSquare tile) => TileFight.Update(tile, Homeworld, 0.02f);
 
     [TestMethod]
-    public void ASpaceMarineHas10HPAndAFreshSquadOfTwentyWithTheTerranRifleIsStrength20()
+    public void ASpaceMarineHas10HPAndAFreshSquadOfTwentyWithTheBasicRifleIsStrength20()
     {
         Troop marines = Marines(Player);
 
         AssertEqual(20, marines.Units.Count, "a Space Marines squad has twenty soldiers");
         Assert.IsTrue(marines.Units.All(u => u.HP.AlmostEqual(10f)), "each Space Marine has 10 HP");
         AssertEqual(0.001f, 200f, marines.HP, "twenty of them");
-        AssertEqual(0.001f, 1f, ResourceManager.GetGroundWeaponOrNull("Terran Rifle").FireDelay, "the rifle fires every second");
+        AssertEqual(0.001f, 1f, ResourceManager.GetGroundWeaponOrNull("Basic Rifle").FireDelay, "the rifle fires every second");
         AssertEqual(0.001f, FreshMarines, marines.Strength,
                     "twice the HP and twice the damage of the 10-rated reference squad: 10 x sqrt(2 x 2)");
         AssertEqual(0.001f, FreshMarines, marines.ActualStrengthMax, "and that is its max");
@@ -113,11 +113,11 @@ public class TroopStrengthRatingTests : StarDriveTest
     [TestMethod]
     public void StrengthRisesWithABetterRifleWithLevelsAndWithDamageTechnologies()
     {
-        Troop terran = Marines(Player);
+        Troop basic = Marines(Player);
         Troop polaron = Marines(Player);
         Arm(polaron, "Polaron Rifle");
-        Assert.IsTrue(polaron.Strength > terran.Strength + 1f,
-                      $"a better rifle rates higher: {polaron.Strength} against {terran.Strength}");
+        Assert.IsTrue(polaron.Strength > basic.Strength + 1f,
+                      $"a better rifle rates higher: {polaron.Strength} against {basic.Strength}");
 
         Troop veteran = Marines(Player);
         veteran.Level = 5;
@@ -126,7 +126,7 @@ public class TroopStrengthRatingTests : StarDriveTest
         int before = Player.GetTypicalTroopStrength();
         Player.data.WeaponTags[WeaponTag.Kinetic].Damage += 1f;
         Assert.IsTrue(Player.GetTypicalTroopStrength() > before, "a damage technology raises the empire's typical troop");
-        Assert.IsTrue(terran.Strength > FreshMarines + 0.1f, "and its squads' strength");
+        Assert.IsTrue(basic.Strength > FreshMarines + 0.1f, "and its squads' strength");
     }
 
     [TestMethod]

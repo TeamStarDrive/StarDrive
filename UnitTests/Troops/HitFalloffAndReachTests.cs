@@ -96,7 +96,7 @@ public class HitFalloffAndReachTests : StarDriveTest
 
         IWeaponTemplate rockets = ResourceManager.GetGroundWeaponOrNull("Rocket Launcher");
         Assert.IsTrue(rockets.GroundEffectiveRange == 60f && rockets.GroundMaxRange == 60f, "guided rockets lose nothing out to 60");
-        IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull("Terran Rifle");
+        IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull("Basic Rifle");
         Assert.IsTrue(rifle.GroundEffectiveRange == 20f && rifle.GroundMaxRange == 40f, "a rifle hits fully to 20 and reaches 40");
     }
 

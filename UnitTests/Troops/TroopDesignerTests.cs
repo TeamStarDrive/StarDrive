@@ -173,7 +173,7 @@ public class TroopDesignerTests : StarDriveTest
             Assert.IsNull(ResourceManager.GetGroundWeaponOrNull(uid).GroundPicture, "it is dropped at load, so its box stays empty");
             Assert.IsNull(ArmoryScreen.PictureOf(ResourceManager.GetGroundWeaponOrNull(uid)));
 
-            foreach ((string weapon, string path) in new[] { ("Terran Rifle", "GroundWeapons/TerranRifle"), ("Laser Rifle", "GroundWeapons/LaserRifle") })
+            foreach ((string weapon, string path) in new[] { ("Basic Rifle", "GroundWeapons/BasicRifle"), ("Laser Rifle", "GroundWeapons/LaserRifle") })
             {
                 IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull(weapon);
                 Assert.AreEqual(path, rifle.GroundPicture, $"vanilla's {weapon} has its picture");
@@ -231,7 +231,7 @@ public class TroopDesignerTests : StarDriveTest
         TroopDesignEditor editor = EditMarines();
 
         Assert.AreEqual("Space Marine 2", editor.Design.Name, "a premade design's name is reserved, so the next free one");
-        CollectionAssert.AreEqual(Enumerable.Repeat("Terran Rifle", 5).ToArray(), Teams(editor), "the body's standard rifle for every team");
+        CollectionAssert.AreEqual(Enumerable.Repeat("Basic Rifle", 5).ToArray(), Teams(editor), "the body's standard rifle for every team");
         Assert.IsFalse(editor.Changed, "nothing to save yet");
         Assert.IsFalse(editor.Design.IsPremade || editor.Design.IsPlayerDesign, "a design being made is neither premade nor saved");
         Assert.IsTrue(ResourceManager.TryCreateTroop(ResourceManager.PremadeTroopDesign("Space Marine"), Player, out Troop standard),
@@ -346,12 +346,12 @@ public class TroopDesignerTests : StarDriveTest
         float before = editor.Cost;
 
         Assert.IsTrue(editor.Put(LoadoutKind.Weapons, 1, Rifle), "the second team takes a rifle");
-        CollectionAssert.AreEqual(new[] { "Terran Rifle", Rifle, "Terran Rifle", "Terran Rifle", "Terran Rifle" }, Teams(editor), "that team only");
+        CollectionAssert.AreEqual(new[] { "Basic Rifle", Rifle, "Basic Rifle", "Basic Rifle", "Basic Rifle" }, Teams(editor), "that team only");
         Assert.IsTrue(editor.Changed);
         Assert.IsTrue(editor.Squad.Units.Skip(4).Take(4).All(u => u.Weapon == Rifle) && editor.Squad.Units.Count(u => u.Weapon == Rifle) == 4,
                       "its four soldiers carry it in the squad shown");
-        float terran = ResourceManager.GetGroundWeaponOrNull("Terran Rifle").GroundCost;
-        AssertEqual(0.001f, before + 4 * (5f - terran) * 0.5f * editor.Cost / editor.Squad.BaseCost, editor.Cost,
+        float basic = ResourceManager.GetGroundWeaponOrNull("Basic Rifle").GroundCost;
+        AssertEqual(0.001f, before + 4 * (5f - basic) * 0.5f * editor.Cost / editor.Squad.BaseCost, editor.Cost,
                     "and the squad pays for four rifles, each soldier at his half share");
         float modifier = (1 + Player.DifficultyModifiers.TroopCostMod) * Player.Universe.ProductionPace;
         AssertEqual(0.001f, 5f * 0.5f * modifier, editor.ActualItemCost(ResourceManager.GetGroundWeaponOrNull(Rifle)),
@@ -373,7 +373,7 @@ public class TroopDesignerTests : StarDriveTest
         Assert.IsTrue(editor.CopyToAll(2), "the third team's loadout copied");
         CollectionAssert.AreEqual(Enumerable.Repeat(Rifle, 5).ToArray(), Teams(editor), "to every team");
         Assert.IsTrue(editor.Clear(0), "the first team cleared");
-        CollectionAssert.AreEqual(new[] { "Terran Rifle", Rifle, Rifle, Rifle, Rifle }, Teams(editor), "back to its body's standard loadout");
+        CollectionAssert.AreEqual(new[] { "Basic Rifle", Rifle, Rifle, Rifle, Rifle }, Teams(editor), "back to its body's standard loadout");
 
         editor.Design.Armor = new[] { "", "Plate", "" };
         Assert.IsTrue(editor.SetClosesIn(1, false), "the second team keeps its range");

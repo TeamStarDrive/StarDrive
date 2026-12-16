@@ -319,23 +319,23 @@ public class ShotFlightTests : StarDriveTest
         Assert.AreEqual(Gun, WeaponTemplate.GroundDisplayName(unnamed), "no text id shows the id");
 
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
-        int terranRifle = (int)GameText.GroundWeaponTerranRifle;
-        AddWeapon(damage: 1f, hit: 50f, speed: 0f, nameIndex: terranRifle);
+        int basicRifle = (int)GameText.GroundWeaponBasicRifle;
+        AddWeapon(damage: 1f, hit: 50f, speed: 0f, nameIndex: basicRifle);
         IWeaponTemplate named = ResourceManager.GetGroundWeaponOrNull(Gun);
-        Assert.AreEqual(Localizer.Token(terranRifle), WeaponTemplate.GroundDisplayName(named), "a text id shows its text");
+        Assert.AreEqual(Localizer.Token(basicRifle), WeaponTemplate.GroundDisplayName(named), "a text id shows its text");
         Assert.AreNotEqual(Gun, WeaponTemplate.GroundDisplayName(named));
 
         Troop squad = ResourceManager.CreateTroop("Space Marine", Player);
         foreach (TroopUnit unit in squad.Units)
             unit.Weapon = Gun;
-        Assert.AreEqual(Localizer.Token(terranRifle), squad.WeaponNames(), "the troop panel shows the name");
+        Assert.AreEqual(Localizer.Token(basicRifle), squad.WeaponNames(), "the troop panel shows the name");
     }
 
     [TestMethod]
     public void EveryVanillaGroundWeaponHasItsOwnName()
     {
         string[] uids = Directory.GetFiles("Content/GroundWeapons", "*.xml").Select(Path.GetFileNameWithoutExtension).ToArray();
-        AssertEqual(28, uids.Length, "setup: the vanilla ground weapons");
+        AssertEqual(21, uids.Length, "setup: the vanilla ground weapons");
         var ids = new Array<int>();
         foreach (string uid in uids)
         {

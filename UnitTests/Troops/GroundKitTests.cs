@@ -33,7 +33,7 @@ public class GroundKitTests : StarDriveTest
     public void RemoveTestContent() => ResourceManager.RemoveGroundGearForTesting("TEST_BadKit");
 
     static TroopDesign Marines(string gear)
-        => TroopDesign.Parse("x", $"Version=4\nName=TEST_Kitted\nTroop=Space Marine\nWeapons=Terran Rifle\nGear={gear}\n");
+        => TroopDesign.Parse("x", $"Version=4\nName=TEST_Kitted\nTroop=Space Marine\nWeapons=Basic Rifle\nGear={gear}\n");
 
     static GroundGear Piece(string uid) => ResourceManager.GetGroundGearOrNull(uid);
 
