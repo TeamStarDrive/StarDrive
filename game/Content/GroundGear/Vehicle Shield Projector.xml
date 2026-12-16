@@ -8,4 +8,5 @@
   <ShieldRechargeRate>3</ShieldRechargeRate>
   <ShieldRechargeDelay>4</ShieldRechargeDelay>
   <GroundCost>6</GroundCost>
+  <Picture>GroundGear/VehicleShieldProjector</Picture>
 </GroundGear>

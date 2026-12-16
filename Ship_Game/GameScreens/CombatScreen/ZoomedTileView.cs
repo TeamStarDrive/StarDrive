@@ -45,6 +45,7 @@ namespace Ship_Game
         static readonly Color ShieldBarColor = new(120, 190, 255);
         public const float ShieldFlashTime = 0.4f;
         public const float LeastShieldBubbleAlpha = 0.2f;
+        public const float RestingShieldBubbleAlpha = 0.5f;
         public const float SmallestShieldBubble = 0.85f;
         public const float ShieldBubbleSize = 0.75f;
         const string ShieldBubblePicture = "GroundCombat/shield_bubble";
@@ -477,9 +478,10 @@ namespace Ship_Game
 
             bool shielded = troop.ShieldLeftOf(unit, out float shieldLeft, out float shieldMax);
             float shieldShare = shielded ? (shieldLeft / shieldMax).Clamped(0f, 1f) : 0f;
-            if (shielded && Shots.ShieldHits.TryGetValue(unit, out double hitAt))
+            if (shielded)
             {
-                float alpha = ShieldBubbleAlpha(shieldShare, clock - hitAt);
+                double sinceHit = Shots.ShieldHits.TryGetValue(unit, out double hitAt) ? clock - hitAt : -1.0;
+                float alpha = ShieldBubbleAlpha(shieldShare, sinceHit);
                 SubTexture bubble = alpha > 0f ? ResourceManager.TextureOrNull(ShieldBubblePicture) : null;
                 if (bubble != null)
                     batch.Draw(bubble, ShieldBubbleRect(feet, frame.Height * zoom, shieldShare),
@@ -509,10 +511,11 @@ namespace Ship_Game
 
         public static float ShieldBubbleAlpha(float shieldShare, double sinceHit)
         {
+            float resting = RestingShieldBubbleAlpha * shieldShare.Clamped(0f, 1f);
             if (!(sinceHit >= 0.0) || sinceHit >= ShieldFlashTime)
-                return 0f;
+                return resting;
             float fade = 1f - (float)(sinceHit / ShieldFlashTime);
-            return Math.Max(shieldShare, LeastShieldBubbleAlpha) * fade;
+            return Math.Max(resting, Math.Max(shieldShare, LeastShieldBubbleAlpha) * fade);
         }
 
         public static float ShieldBubbleScale(float shieldShare)

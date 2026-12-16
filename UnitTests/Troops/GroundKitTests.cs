@@ -50,11 +50,10 @@ public class GroundKitTests : StarDriveTest
         {
             ("Medkit", GroundMount.Infantry, 0.05f, 1.5f, "SustainedWarefare"),
             ("Field Surgery Kit", GroundMount.Infantry, 0.1f, 3f, "Rapid Cloning"),
-            ("Nanite Medkit", GroundMount.Infantry, 0.2f, 5f, "Advanced Nanoweave Metallurgy"),
             ("Repair Kit", GroundMount.Vehicle, 0.4f, 4f, "Fleet Supply"),
-            ("Nanite Repair Swarm", GroundMount.Vehicle, 1f, 10f, "Advanced Nanoweave Metallurgy"),
         };
-        AssertEqual(expected.Length, ResourceManager.AllGroundGear.Count(p => p.HealPerSecond > 0f), "five kits (3184)");
+        AssertEqual(expected.Length, ResourceManager.AllGroundGear.Count(p => p.HealPerSecond > 0f), "three kits (3184)");
+        Assert.IsNull(Piece("Nanite Medkit") ?? Piece("Nanite Repair Swarm"), "the nanite kits are gone (3215)");
         foreach ((string uid, GroundMount mount, float heal, float cost, string tech) in expected)
         {
             GroundGear piece = Piece(uid);

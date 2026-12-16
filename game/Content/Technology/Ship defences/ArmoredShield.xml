@@ -20,10 +20,4 @@
   <BonusUnlocked />
   <TroopsUnlocked />
   <HullsUnlocked />
-  <GroundGearUnlocked>
-    <UnlockedGroundGear>
-      <Name>Armored Shield Pack</Name>
-      <Type>ALL</Type>
-    </UnlockedGroundGear>
-  </GroundGearUnlocked>
 </Technology>

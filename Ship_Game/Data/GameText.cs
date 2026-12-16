@@ -6754,16 +6754,10 @@ namespace Ship_Game
         PersonalShield = 7497,
         /// <summary>Heavy Personal Shield</summary>
         HeavyPersonalShield = 7498,
-        /// <summary>Armored Shield Pack</summary>
-        ArmoredShieldPack = 7499,
-        /// <summary>Canopy Shield</summary>
-        GroundCanopyShield = 7500,
         /// <summary>Vehicle Shield Projector</summary>
         VehicleShieldProjector = 7501,
         /// <summary>Heavy Vehicle Shield</summary>
         HeavyVehicleShield = 7502,
-        /// <summary>Canopy Vehicle Shield</summary>
-        CanopyVehicleShield = 7503,
         /// <summary>Indicates the shield each living unit has left on average, and its most when it is not full. A unit's shield takes every hit before its armor, and recharges after a pause without hits.</summary>
         TroopShieldTip = 7504,
         /// <summary>Heals</summary>
@@ -6778,12 +6772,8 @@ namespace Ship_Game
         GroundMedkit = 7510,
         /// <summary>Field Surgery Kit</summary>
         FieldSurgeryKit = 7511,
-        /// <summary>Nanite Medkit</summary>
-        NaniteMedkit = 7512,
         /// <summary>Repair Kit</summary>
         GroundRepairKit = 7513,
-        /// <summary>Nanite Repair Swarm</summary>
-        NaniteRepairSwarm = 7514,
         /// <summary>Kinetic</summary>
         ArmoryCategoryKinetic = 7515,
         /// <summary>Energy</summary>

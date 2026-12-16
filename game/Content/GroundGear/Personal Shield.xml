@@ -8,4 +8,5 @@
   <ShieldRechargeRate>1</ShieldRechargeRate>
   <ShieldRechargeDelay>4</ShieldRechargeDelay>
   <GroundCost>2</GroundCost>
+  <Picture>GroundGear/PersonalShield</Picture>
 </GroundGear>

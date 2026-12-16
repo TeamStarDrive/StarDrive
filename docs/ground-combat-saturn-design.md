@@ -22,8 +22,8 @@ until they are ready.
 
 ## Current state, for mods
 
-This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-16,
-decisions up to 3211). The decision log below records how it got here, in order; where an older decision or a later
+This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-17,
+decisions up to 3216). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -222,7 +222,7 @@ a slowdown (3175). A unit's armor, shield and slowdown are those of its armor pi
 | `ShieldRechargeDelay` | The pause, in seconds, after the unit's last hit; with two shielded pieces the longer. A unit's shield and rates are its pieces' added up. |
 | `HealPerSecond` | HP a second its living wearer heals in a tile's fight, given to the most wounded living unit of its squad; never the dead, and nothing outside a fight (3182, 3183). |
 | `GroundCost` | Production cost per soldier or vehicle wearing it, at his share, as a weapon's, but once per wearer whatever its weapon mounts. |
-| `Picture` | Its picture in the Armory and on the research screen, a path under `Textures` without the extension, 2x2 at 48 px a tile (96 x 96); left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that wears it (3148, 3151, 3196). Vanilla's armor pieces have theirs, cut from the ship armor module of the technology that unlocks them: an infantry piece a stripe with stars, one to three silver then gold in technology order, a vehicle piece a circle (3205, 3206): `GroundGear/FlakVest`, `GroundGear/CeramicVest`, `GroundGear/HeavyPlate`, `GroundGear/CompositeVest`, `GroundGear/CrystalWeave`, `GroundGear/VehiclePlating`, `GroundGear/CeramicHullPlates`, `GroundGear/HeavyReactivePlates`, `GroundGear/CompositeHullPlates` and `GroundGear/CrystalHullPlates`; the shields and kits have none yet. |
+| `Picture` | Its picture in the Armory and on the research screen, a path under `Textures` without the extension, 2x2 at 48 px a tile (96 x 96); left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that wears it (3148, 3151, 3196). Vanilla's armor pieces have theirs, cut from the ship armor module of the technology that unlocks them: an infantry piece a stripe with stars, one to three silver then gold in technology order, a vehicle piece a circle (3205, 3206): `GroundGear/FlakVest`, `GroundGear/CeramicVest`, `GroundGear/HeavyPlate`, `GroundGear/CompositeVest`, `GroundGear/CrystalWeave`, `GroundGear/VehiclePlating`, `GroundGear/CeramicHullPlates`, `GroundGear/HeavyReactivePlates`, `GroundGear/CompositeHullPlates` and `GroundGear/CrystalHullPlates`. The shields have theirs, painted from the ship shield module of their technology, a backpack for infantry and a device for vehicles (3214): `GroundGear/PersonalShield`, `GroundGear/HeavyPersonalShield`, `GroundGear/VehicleShieldProjector` and `GroundGear/HeavyVehicleShield`; the kits have none yet. |
 
 A tech unlocks pieces as it unlocks ground weapons:
 
@@ -247,24 +247,23 @@ A tech unlocks pieces as it unlocks ground weapons:
   (3170). A slowing piece slows only the team that wears it, each team walking at its own speed; the Armory's stats
   show the squad's average armor, its shield per unit, its healing and its slowest speed. A squad's strength counts
   its units' average armor (3168).
-- Vanilla has seven personal shields in the gear slot on the ship shield techs, each recharging after 4 s without a
-  hit: for infantry the Personal Shield (4, 1 a second, Energy Shielding), Heavy Personal Shield (7, 1.5, Heavy
-  Shields), Armored Shield Pack (6, 1.5, and +0.4 armor, Armored Shield) and Canopy Shield (10, 2, Canopy Shields);
-  for vehicles the Vehicle Shield Projector (10, 3), Heavy Vehicle Shield (20, 5) and Canopy Vehicle Shield (30, 7),
-  on the same techs. No race starts with one (3178).
+- Vanilla has four personal shields in the gear slot, two for infantry and two for vehicles, each recharging after
+  4 s without a hit: on Energy Shielding the Personal Shield (4, 1 a second) and the Vehicle Shield Projector (10,
+  3), on Heavy Shields the Heavy Personal Shield (7, 1.5) and the Heavy Vehicle Shield (20, 5). No race starts with
+  one (3178, 3212).
 - Shields spend themselves on bombs, landing injuries, boarding hits and ship beams that wound troops aboard as well (3179).
-- Vanilla has five kits in the gear slot: for infantry the Medkit (0.05 HP a second per wearer, Sustained Warfare),
-  Field Surgery Kit (0.1, Rapid Cloning) and Nanite Medkit (0.2, Advanced Nanoweave Metallurgy); for vehicles the
-  Repair Kit (0.4, Fleet Supply) and Nanite Repair Swarm (1.0, Advanced Nanoweave Metallurgy). A squad's strength
-  counts 20 s of its kits' healing as HP (3184).
+- Vanilla has three kits in the gear slot: for infantry the Medkit (0.05 HP a second per wearer, Sustained Warfare)
+  and Field Surgery Kit (0.1, Rapid Cloning); for vehicles the Repair Kit (0.4, Fleet Supply). A squad's strength
+  counts 20 s of its kits' healing as HP (3184, 3215).
 - In the zoomed fight small green plus signs rise off a unit whose HP goes up in a fight: one when it starts, and
   another every 0.35 s while the healing goes on, each a little to the side of the last, rising from the chest to just
   above the head of the unit's drawn frame over 1 s as it fades. They need no picture (3185).
-- In the zoomed fight a shielded unit has a thin blue shield bar under its health bar, and a hit its shield takes
-  flashes a bubble round it in its empire's color, its alpha the share of shield left (at least 20%) and a little
-  smaller as it drains. The bubble is `Textures/GroundCombat/shield_bubble.png`, a white disc, faint inside and
-  bright at the rim, that a mod can replace; it is tinted and sized to the unit's drawn frame. The troop
-  panel has a Shield row (3180, 3181).
+- In the zoomed fight a shielded unit has a thin blue shield bar under its health bar and, while its shield has
+  points left, a bubble round it in its empire's color, its alpha half the share of shield left and a little
+  smaller as it drains; a hit its shield takes flashes the bubble to the share left (at least 20%) for 0.4 s
+  (3213). The bubble is `Textures/GroundCombat/shield_bubble.png`, a white disc, faint inside and bright at the
+  rim, that a mod can replace; it is tinted and sized to the unit's drawn frame. The troop panel has a Shield row
+  (3180, 3181).
 - What a shield has spent is saved, set to none when the game is saved if it has recharged; a shield still
   recharging comes back with what it had left after its last hit, and its pause starts again when the game is
   loaded. A squad's strength counts its units' shields, at their most, as HP that armor does not protect (3178).
@@ -759,6 +758,11 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3209 | Vehicle Plating moves from the Armor technology that brings the Spider Tank to Armor Theory, the steel armor technology, beside the Flak Vest, so the militaristic races, for whom Armor Theory is a starting technology, have it from the first turn. Amends 3167 (Gilad, 2026-12-16). |
 | 3210 | The research popup shows (Infantry) or (Vehicles), in gray after the name, for every infantry or vehicle ground weapon and armor or gear piece a technology unlocks, as it shows a ship module's size (Gilad, 2026-12-16). |
 | 3211 | The Armory lists every armor piece under Armor, slowing or not; the Heavy Armor category is gone. Amends 3192 (Gilad, 2026-12-16). |
+| 3212 | Two shields for each body class, on the first two ship shield technologies: the Personal Shield and the Vehicle Shield Projector on Energy Shielding, the Heavy Personal Shield and the Heavy Vehicle Shield on Heavy Shields. The Armored Shield Pack, the Canopy Shield and the Canopy Vehicle Shield are removed, so Armored Shield and Canopy Shields unlock no ground gear. Amends 3178 (Gilad, 2026-12-17). |
+| 3213 | In the zoomed fight a unit's shield bubble shows all the time its shield has points left, at half strength times the share left, fading to nothing as it drains; a hit still flashes it to the share left, at least 20%, for 0.4 s. Amends 3180 (Gilad, 2026-12-17). |
+| 3214 | The shields' pictures are painted in ComfyUI from the ship shield module of their technology, the shield module for Energy Shielding and the heavy shield module for Heavy Shields, in those modules' blue and red: a backpack generator for infantry, a generator device on a mount for vehicles, seed 1002 of three for each (Gilad, 2026-12-17). |
+| 3215 | The Nanite Medkit and the Nanite Repair Swarm are removed, so Advanced Nanoweave Metallurgy unlocks no ground gear and vanilla has three kits. Amends 3184 (Gilad, 2026-12-17). |
+| 3216 | A planet's gravity, from its scale, slowing or speeding its ground units was proposed (1 g at a typical colony's scale of 2.25, speed times the square root of 2.25 over the scale, kept between 50% and 150%) and is dropped for now; ground speed does not depend on the planet (Gilad, 2026-12-17). |
 
 ## How ground combat worked before Saturn
 
@@ -1342,8 +1346,9 @@ folded in below.
     Advanced Materials and Vehicle Plating to Armor Theory, and (Infantry) or (Vehicles) in the research popup
     (3205-3210).
   - [ ] 5b. Equipment, one kind at a time (3164): personal shields built, any stat on any piece, with their look in
-    the zoomed fight and the troop panel (3175-3181) (8c727fa15); medkits and repair kits built, with plus signs on
-    a healed unit (3182-3185) (23766d05d); scopes and targeting, jump packs and servos after.
+    the zoomed fight and the troop panel (3175-3181) (8c727fa15), then cut to four with a steady bubble and
+    pictures (3212-3214); medkits and repair kits built, with plus signs on a healed unit (3182-3185)
+    (23766d05d), then cut to three (3215); scopes and targeting, jump packs and servos after.
 - [ ] **6. Aimed weapons.** For troops with the new art, the weapon drawn at the hand and aimed, with a muzzle flash and
   a kick; the old attack frames otherwise (2887 A, 3034).
 - [x] **AI.** The AI picks troop designs and its building weapons from the gear its research has unlocked, and values

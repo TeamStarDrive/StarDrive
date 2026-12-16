@@ -19,14 +19,4 @@
   </BonusUnlocked>
   <TroopsUnlocked />
   <HullsUnlocked />
-  <GroundGearUnlocked>
-    <UnlockedGroundGear>
-      <Name>Nanite Medkit</Name>
-      <Type>ALL</Type>
-    </UnlockedGroundGear>
-    <UnlockedGroundGear>
-      <Name>Nanite Repair Swarm</Name>
-      <Type>ALL</Type>
-    </UnlockedGroundGear>
-  </GroundGearUnlocked>
 </Technology>
