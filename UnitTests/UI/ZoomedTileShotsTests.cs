@@ -17,7 +17,8 @@ namespace UnitTests.UI;
 /// and one that vanishes with no landing event is dropped quietly. Explosions and flamers leave fires for a few
 /// seconds, and a combat building destroyed in the fight burns until it ends. A killed unit's body lies there until
 /// the fight ends, then fades. While a tile is open, the combat screen shows and sounds only that tile's shots, in the
-/// view. A hit a unit's shield took flashes its shield bubble for a moment (3180).
+/// view. A hit a unit's shield took flashes its shield bubble for a moment (3180), and a unit healed in a fight has green
+/// plus signs rise off it (3185).
 /// </summary>
 [TestClass]
 public class ZoomedTileShotsTests : StarDriveTest
@@ -500,6 +501,77 @@ public class ZoomedTileShotsTests : StarDriveTest
         AssertEqual(1, View.Falls.Count, "it starts to fade when the fight ends");
         View.StepFigures(tile, 100.1 + ZoomedTileView.FallFadeTime + 0.05);
         AssertEqual(0, View.Falls.Count, "and is gone once it has faded");
+    }
+
+    [TestMethod]
+    public void AUnitHealedInAFightHasGreenPlusSignsRiseOffIt()
+    {
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        Assert.IsTrue(tile.Fighting, "setup: the fight started");
+        View.Open(tile);
+        TroopUnit healed = targets.Units[2];
+        healed.HP = targets.UnitMaxHP / 2f;
+        View.StepFigures(tile, 0.0);
+        AssertEqual(0, View.HealMarks.Count, "units seen for the first time, as the screen opens, have none");
+        View.StepFigures(tile, 10.0);
+        View.StepFigures(tile, 10.02);
+        AssertEqual(0, View.HealMarks.Count, "a wounded unit no one heals has none");
+
+        healed.HP += 0.01f;
+        View.StepFigures(tile, 10.04);
+        AssertEqual(1, View.HealMarks.Count, "a unit whose HP rises in a fight gets a plus sign (3185)");
+        Assert.AreSame(healed, View.HealMarks[0].Unit, "on the unit healed");
+        healed.HP += 0.01f;
+        View.StepFigures(tile, 10.06);
+        AssertEqual(1, View.HealMarks.Count, "the next waits a moment");
+        healed.HP += 0.01f;
+        View.StepFigures(tile, 10.05 + ZoomedTileView.HealMarkGap);
+        AssertEqual(2, View.HealMarks.Count, "while the healing goes on another follows");
+        Assert.AreNotEqual(View.HealMarks[0].Side, View.HealMarks[1].Side, "a little to the side of the last");
+        View.StepFigures(tile, 10.04 + ZoomedTileView.HealMarkTime + 0.01);
+        AssertEqual(1, View.HealMarks.Count, "each is gone once it has risen");
+        View.StepFigures(tile, 12.0);
+        AssertEqual(0, View.HealMarks.Count);
+
+        healed.HP += 0.01f;
+        View.StepFigures(tile, 20.0);
+        AssertEqual(0, View.HealMarks.Count, "healing while the view was away shows nothing when it comes back");
+        PlanetGridSquare other = Homeworld.TilesList.First(t => t != tile && t.NothingOnTile);
+        View.StepFigures(other, 20.02);
+        healed.HP += 0.01f;
+        View.StepFigures(tile, 20.04);
+        AssertEqual(0, View.HealMarks.Count, "nor healing while another tile was open");
+
+        tile.Fighting = false;
+        View.StepFigures(tile, 20.06);
+        healed.HP += 0.01f;
+        View.StepFigures(tile, 30.0);
+        View.StepFigures(tile, 30.02);
+        healed.HP += 0.01f;
+        View.StepFigures(tile, 30.04);
+        AssertEqual(0, View.HealMarks.Count, "HP rising outside a fight shows none");
+
+        tile.Fighting = true;
+        healed.HP += 0.01f;
+        View.StepFigures(tile, 30.06);
+        AssertEqual(1, View.HealMarks.Count, "setup: a plus sign on the tile");
+        View.StepFigures(other, 30.08);
+        AssertEqual(0, View.HealMarks.Count, "another tile starts with none");
+    }
+
+    [TestMethod]
+    public void APlusSignRisesFromTheChestToAboveTheHeadAndFades()
+    {
+        var feet = new Vector2(100f, 200f);
+        Vector2 start = ZoomedTileView.HealMarkCenter(feet, 80f, 0.1f, 0.0);
+        Vector2 end = ZoomedTileView.HealMarkCenter(feet, 80f, 0.1f, ZoomedTileView.HealMarkTime);
+        AssertEqual(0.01f, 200f - ZoomedTileView.HealMarkFrom * 80f, start.Y, "it starts at the chest of the drawn frame");
+        AssertEqual(0.01f, 200f - (ZoomedTileView.HealMarkFrom + ZoomedTileView.HealMarkRise) * 80f, end.Y, "and rises above the head");
+        AssertEqual(0.01f, 108f, start.X, "off to its side");
+        AssertEqual(0.01f, start.X, end.X, "straight up");
+        AssertEqual(0.001f, 1f, ZoomedTileView.HealMarkAlpha(0.0), "it starts bright");
+        AssertEqual(0.001f, 0.5f, ZoomedTileView.HealMarkAlpha(ZoomedTileView.HealMarkTime / 2.0), "and fades as it rises");
+        AssertEqual(0f, ZoomedTileView.HealMarkAlpha(ZoomedTileView.HealMarkTime), "gone at the top");
     }
 
     [TestMethod]

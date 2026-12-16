@@ -117,7 +117,7 @@ namespace Ship_Game.GameScreens.Armory
             BodyList.OnClick = OnBodyClicked;
             FillBodies();
 
-            StatsRect = new RectF(rightX, bodiesRect.Bottom + 10, SideWidth, 222);
+            StatsRect = new RectF(rightX, bodiesRect.Bottom + 10, SideWidth, 244);
             Add(new Submenu(StatsRect, GameText.TroopSquad)).SetBackground(Colors.TransparentBlackFill);
             ColorRect = new RectF(rightX, StatsRect.Bottom + 10, SideWidth, 120);
             Add(new Submenu(ColorRect, GameText.SquadColor)).SetBackground(Colors.TransparentBlackFill);
@@ -741,6 +741,8 @@ namespace Ship_Game.GameScreens.Armory
                 Part(GameText.ItemPieceArmor, piece.Armor.String(2));
             if (piece.ShieldPowerMax > 0f)
                 Part(GameText.ItemPieceShield, piece.ShieldPowerMax.String(1));
+            if (piece.HealPerSecond > 0f)
+                Part(GameText.ItemPieceHeals, piece.HealPerSecond.String(2));
             if (piece.Slows)
                 Part(GameText.ItemPieceSlows, (piece.SpeedPenalty * 100f).String(0));
             Part(GameText.ItemPieceCost, piece.GroundCost.String(1));
@@ -809,6 +811,7 @@ namespace Ship_Game.GameScreens.Armory
             Row(GameText.TroopUnits, string.Format(Localizer.Token(GameText.TroopUnitsOfHP), squad.TotalUnits, squad.UnitMaxHP.String(0)), Color.White);
             Row(GameText.TroopArmor, squad.AverageArmor(livingOnly: false).String(2), Color.White);
             Row(GameText.ItemShieldPower, (squad.TotalShields(livingOnly: false) / Math.Max(squad.TotalUnits, 1)).String(1), Color.White);
+            Row(GameText.ItemSquadHealing, string.Format(Localizer.Token(GameText.ItemHpPerSecond), squad.SquadHealRate(livingOnly: false).String(2)), Color.White);
             Row(GameText.Speed, squad.SlowestSpeed.String(1), Color.White);
             Row(GameText.ProductionCost, Editor.Cost.String(1), Color.White);
             string split = string.Format(Localizer.Token(GameText.TroopCostOfBodyAndLoadout), Editor.BodyCost.String(1), Editor.LoadoutCost.String(1));
@@ -864,6 +867,8 @@ namespace Ship_Game.GameScreens.Armory
                 if (piece.ShieldRechargeCombatRate > 0f)
                     row(GameText.ItemShieldCombatRecharge, string.Format(Localizer.Token(GameText.ItemPerSecond), piece.ShieldRechargeCombatRate.String(1)));
             }
+            if (piece.HealPerSecond > 0f)
+                row(GameText.ItemHeals, string.Format(Localizer.Token(GameText.ItemHpPerSecond), piece.HealPerSecond.String(2)));
             row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), Editor.ActualPieceCost(piece).String(1)));
         }
 

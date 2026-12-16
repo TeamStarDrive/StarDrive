@@ -2776,6 +2776,7 @@ namespace Ship_Game
             g.ShieldRechargeRate = ValidGearStat(g, "ShieldRechargeRate", g.ShieldRechargeRate, 0f, MostShieldStat);
             g.ShieldRechargeCombatRate = ValidGearStat(g, "ShieldRechargeCombatRate", g.ShieldRechargeCombatRate, 0f, MostShieldStat);
             g.ShieldRechargeDelay = ValidGearStat(g, "ShieldRechargeDelay", g.ShieldRechargeDelay, 0f, MostShieldStat);
+            g.HealPerSecond = ValidGearStat(g, "HealPerSecond", g.HealPerSecond, 0f, MostShieldStat);
             g.GroundCost = ValidGearStat(g, "GroundCost", g.GroundCost, 0f, float.MaxValue);
             if (g.Picture.NotEmpty() && !TextureFileExists(g.Picture))
             {

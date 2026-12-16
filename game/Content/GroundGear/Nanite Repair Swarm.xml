@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Nanite Repair Swarm</UID>
+  <NameIndex>7514</NameIndex>
+  <Slot>Equipment</Slot>
+  <GroundMount>Vehicle</GroundMount>
+  <HealPerSecond>1</HealPerSecond>
+  <GroundCost>10</GroundCost>
+</GroundGear>

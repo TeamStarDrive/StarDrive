@@ -79,7 +79,7 @@ public class GroundShieldTests : StarDriveTest
             ("Vehicle Shield Projector", GroundMount.Vehicle, 10f, 3f, 0f, 6f), ("Heavy Vehicle Shield", GroundMount.Vehicle, 20f, 5f, 0f, 10f),
             ("Canopy Vehicle Shield", GroundMount.Vehicle, 30f, 7f, 0f, 14f),
         };
-        AssertEqual(expected.Length, ResourceManager.AllGroundGear.Count(p => p.Slot == GearSlot.Equipment), "seven shields (3178)");
+        AssertEqual(expected.Length, ResourceManager.AllGroundGear.Count(p => p.ShieldPowerMax > 0f), "seven shields (3178)");
         AssertEqual(ResourceManager.AllGroundGear.Count, Directory.GetFiles("Content/GroundGear", "*.xml").Length,
                     "armor and gear in one folder, one file per piece");
         foreach ((string uid, GroundMount mount, float shield, float rate, float armor, float cost) in expected)

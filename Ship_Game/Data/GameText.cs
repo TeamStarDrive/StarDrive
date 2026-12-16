@@ -6416,7 +6416,7 @@ namespace Ship_Game
         TroopArmor = 7303,
         /// <summary>Units</summary>
         TroopUnits = 7304,
-        /// <summary>Indicates this squad's strength, worked out from its living units' HP, shields and armor and the damage per second of their weapons. Wounds and lost units lower it, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength.</summary>
+        /// <summary>Indicates this squad's strength, worked out from its living units' HP, shields, kits' healing and armor and the damage per second of their weapons. Wounds and lost units lower it, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength.</summary>
         TroopStrengthTip = 7305,
         /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
         TroopDamagePerSecondTip = 7306,
@@ -6792,6 +6792,26 @@ namespace Ship_Game
         CanopyVehicleShield = 7503,
         /// <summary>Indicates the shield each living unit has left on average, and its most when it is not full. A unit's shield takes every hit before its armor, and recharges after a pause without hits.</summary>
         TroopShieldTip = 7504,
+        /// <summary>Heals</summary>
+        ItemHeals = 7505,
+        /// <summary>{0} HP per second</summary>
+        ItemHpPerSecond = 7506,
+        /// <summary>heals {0} HP/s</summary>
+        ItemPieceHeals = 7507,
+        /// <summary>Each wearer heals the squad's most wounded {0} HP per second in a fight.</summary>
+        GroundGearHeals = 7508,
+        /// <summary>Healing</summary>
+        ItemSquadHealing = 7509,
+        /// <summary>Medkit</summary>
+        GroundMedkit = 7510,
+        /// <summary>Field Surgery Kit</summary>
+        FieldSurgeryKit = 7511,
+        /// <summary>Nanite Medkit</summary>
+        NaniteMedkit = 7512,
+        /// <summary>Repair Kit</summary>
+        GroundRepairKit = 7513,
+        /// <summary>Nanite Repair Swarm</summary>
+        NaniteRepairSwarm = 7514,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

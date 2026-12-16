@@ -686,6 +686,9 @@ namespace Ship_Game
             float shields = t.TotalShields(livingOnly: false);
             if (shields > 0f)
                 DrawTitledLine(ref bCursor, GameText.ItemShieldPower, (shields / Math.Max(t.TotalUnits, 1)).String(1));
+            float healing = t.SquadHealRate(livingOnly: false);
+            if (healing > 0f)
+                DrawTitledLine(ref bCursor, GameText.ItemSquadHealing, string.Format(Localizer.Token(GameText.ItemHpPerSecond), healing.String(2)));
             DrawTitledLine(ref bCursor, GameText.TroopUnits, t.TotalUnits.ToString());
             DrawTitledLine(ref bCursor, GameText.Boarding, t.BoardingStrength.ToString());
             DrawTitledLine(ref bCursor, GameText.Level, t.Level.ToString());

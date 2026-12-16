@@ -361,6 +361,7 @@ namespace Ship_Game
                     if (unit.Alive)
                         UpdateUnit(tile, planet, troop, unit, dt);
                 }
+                troop.HealInFight(dt);
             }
 
             if (!lastFirst)

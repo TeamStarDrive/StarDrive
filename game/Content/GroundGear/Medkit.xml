@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Medkit</UID>
+  <NameIndex>7510</NameIndex>
+  <Slot>Equipment</Slot>
+  <GroundMount>Infantry</GroundMount>
+  <HealPerSecond>0.05</HealPerSecond>
+  <GroundCost>1.5</GroundCost>
+</GroundGear>

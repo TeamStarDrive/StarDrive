@@ -48,6 +48,14 @@ namespace Ship_Game
         public const float SmallestShieldBubble = 0.85f;
         public const float ShieldBubbleSize = 0.75f;
         const string ShieldBubblePicture = "GroundCombat/shield_bubble";
+        public const float HealMarkTime = 1f;
+        public const float HealMarkGap = 0.35f;
+        public const float HealMarkSize = 0.2f;
+        public const float HealMarkSpread = 0.35f;
+        public const float HealMarkFrom = 0.45f;
+        public const float HealMarkRise = 0.4f;
+        const float LeastHealMarkWidth = 1.5f;
+        static readonly Color HealMarkColor = new(90, 230, 110);
         public const float FallTipTime = 0.35f;
         public const float FallFadeTime = 1.2f;
         const int MaxLooks = 256;
@@ -94,6 +102,15 @@ namespace Ship_Game
             public bool Right;
             public int Frame;
             public double TrackedAt;
+            public float HP;
+            public double HealMarkAt = double.NegativeInfinity;
+        }
+
+        internal struct HealMark
+        {
+            public TroopUnit Unit;
+            public float Side;
+            public double Start;
         }
 
         internal struct Fall
@@ -117,6 +134,8 @@ namespace Ship_Game
         internal int BuildingAt;
         readonly Dictionary<TroopUnit, UnitLook> Looks = new();
         internal readonly Array<Fall> Falls = new();
+        internal readonly Array<HealMark> HealMarks = new();
+        int HealMarksMade;
         public readonly ZoomedTileShots Shots;
         PlanetGridSquare FiguresTile;
         int DrawFrame;
@@ -354,6 +373,7 @@ namespace Ship_Game
             if (FiguresTile != tile)
             {
                 Falls.Clear();
+                HealMarks.Clear();
                 FiguresTile = tile;
             }
 
@@ -363,6 +383,9 @@ namespace Ship_Game
             DetectFalls(clock);
             UpdateFalls(clock, fighting);
             TrackFigures(clock, fighting);
+            for (int i = HealMarks.Count - 1; i >= 0; --i)
+                if (clock - HealMarks[i].Start >= HealMarkTime)
+                    HealMarks.RemoveAt(i);
             return fighting;
         }
 
@@ -372,11 +395,20 @@ namespace Ship_Game
             {
                 Figure figure = Figures[i];
                 TroopUnit unit = figure.Unit;
+                float hp = unit.HP;
                 if (!Looks.TryGetValue(unit, out UnitLook look))
                 {
-                    look = new UnitLook { Shots = unit.ShotsFired, Seen = clock };
+                    look = new UnitLook { Shots = unit.ShotsFired, Seen = clock, HP = hp };
                     Looks[unit] = look;
                 }
+                bool seenLately = look.Frame == DrawFrame - 1 && clock - look.TrackedAt <= AttackTime;
+                if (fighting && seenLately && hp > look.HP && clock - look.HealMarkAt >= HealMarkGap)
+                {
+                    look.HealMarkAt = clock;
+                    float side = ((HealMarksMade++ & 1023) * GoldenShare % 1f - 0.5f) * HealMarkSpread;
+                    HealMarks.Add(new HealMark { Unit = unit, Side = side, Start = clock });
+                }
+                look.HP = hp;
                 look.Troop = figure.Troop;
                 look.X = figure.X;
                 look.Y = figure.Y;
@@ -453,6 +485,7 @@ namespace Ship_Game
                     batch.Draw(bubble, ShieldBubbleRect(feet, frame.Height * zoom, shieldShare),
                                (troop.Loyalty?.EmpireColor ?? Color.White).Alpha(alpha));
             }
+            DrawHealMarks(batch, unit, feet, frame.Height * zoom, clock);
 
             float barWidth = BarWidth * size;
             var bar = new RectF(feet.X - barWidth / 2f, feet.Y + BarGap, barWidth, BarHeight);
@@ -484,6 +517,46 @@ namespace Ship_Game
 
         public static float ShieldBubbleScale(float shieldShare)
             => SmallestShieldBubble + (1f - SmallestShieldBubble) * shieldShare.Clamped(0f, 1f);
+
+        void DrawHealMarks(SpriteBatch batch, TroopUnit unit, Vector2 feet, float frameHeight, double clock)
+        {
+            float size = HealMarkSize * frameHeight;
+            float width = Math.Max(size / 3f, LeastHealMarkWidth);
+            float arm = Math.Max((size - width) / 2f, 0f);
+            for (int pass = 0; pass < 2; ++pass)
+            {
+                for (int i = 0; i < HealMarks.Count; ++i)
+                {
+                    HealMark mark = HealMarks[i];
+                    double since = clock - mark.Start;
+                    float alpha = mark.Unit == unit ? HealMarkAlpha(since) : 0f;
+                    if (alpha <= 0f)
+                        continue;
+                    Vector2 c = HealMarkCenter(feet, frameHeight, mark.Side, since);
+                    var across = new RectF(c.X - size / 2f, c.Y - width / 2f, size, width);
+                    var up = new RectF(c.X - width / 2f, c.Y - size / 2f, width, arm);
+                    var down = new RectF(c.X - width / 2f, c.Y + width / 2f, width, arm);
+                    Color color = pass == 0 ? Color.Black.Alpha(BarBackAlpha * alpha) : HealMarkColor.Alpha(alpha);
+                    float rim = pass == 0 ? 1f : 0f;
+                    batch.FillRectangle(new RectF(across.X - rim, across.Y - rim, across.W + 2f * rim, across.H + 2f * rim), color);
+                    batch.FillRectangle(new RectF(up.X - rim, up.Y - rim, up.W + 2f * rim, up.H), color);
+                    batch.FillRectangle(new RectF(down.X - rim, down.Y + rim, down.W + 2f * rim, down.H), color);
+                }
+            }
+        }
+
+        public static float HealMarkAlpha(double since)
+        {
+            if (!(since >= 0.0) || since >= HealMarkTime)
+                return 0f;
+            return 1f - (float)(since / HealMarkTime);
+        }
+
+        public static Vector2 HealMarkCenter(Vector2 feet, float frameHeight, float side, double since)
+        {
+            float rise = (float)(since / HealMarkTime).Clamped(0.0, 1.0);
+            return new Vector2(feet.X + side * frameHeight, feet.Y - frameHeight * (HealMarkFrom + HealMarkRise * rise));
+        }
 
         internal void DetectFalls(double clock)
         {

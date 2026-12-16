@@ -238,7 +238,8 @@ namespace Ship_Game
         {
             float throughArmor = System.Math.Max(Troop.ReferenceShotDamage - (body.UnitArmor + piece.Armor),
                                                  Troop.ReferenceShotDamage * Troop.LeastShotShareThroughArmor);
-            return body.UnitHP * Troop.ReferenceShotDamage / throughArmor + piece.ShieldPowerMax;
+            float hp = body.UnitHP + piece.HealPerSecond * Troop.ReferenceHealTime;
+            return hp * Troop.ReferenceShotDamage / throughArmor + piece.ShieldPowerMax;
         }
 
         GroundGear BestPiece(Troop body, GearSlot slot)

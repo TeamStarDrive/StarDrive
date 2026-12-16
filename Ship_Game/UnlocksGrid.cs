@@ -109,6 +109,8 @@ namespace Ship_Game
                 if (piece.ShieldRechargeCombatRate > 0f)
                     Sentence(GameText.GroundGearShieldCombat, piece.ShieldRechargeCombatRate.String(1));
             }
+            if (piece.HealPerSecond > 0f)
+                Sentence(GameText.GroundGearHeals, piece.HealPerSecond.String(2));
             if (piece.Slows)
                 Sentence(GameText.GroundGearSlows, (piece.SpeedPenalty * 100f).String(0));
             return text;

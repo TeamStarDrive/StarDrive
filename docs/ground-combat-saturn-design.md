@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-16,
-decisions up to 3181). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3185). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -106,8 +106,8 @@ Default=true
   and 5 carry Rocket Launchers, and teams 1 and 2 keep their range while the others close in.
 - `Ranges`: `Close` (the default) makes the team close in to its weapon's effective range; `Max` makes it stop as soon
   as its target is within the weapon's max range (3099, 3101).
-- `Armor` names a GroundGear armor piece of the body's class per team (below); `Gear` names equipment pieces, which
-  do nothing until step 5b, and stays empty in vanilla.
+- `Armor` and `Gear` name a GroundGear piece of the body's class per team (below), an armor piece and an equipment
+  piece, such as a shield or a kit; vanilla's premade designs name none.
 - `Colors`, `Default` and `Obsolete` are the player's; premade designs leave them out. `Colors` lists a color per
   team: `Empire` for the empire's color, `R,G,B` for a swatch's, `-` for Original; teams past the list repeat its
   last entry, and a design without the line keeps the art's colors (3112, 3119).
@@ -128,8 +128,8 @@ Default=true
 - The Armory's Active item panel shows a weapon's damage per shot, armor piercing, shots per firing, firing time,
   effective range and max range as two rows, hit chance, aim, damage per second and cost (3172). The Armor and Gear
   tabs list the unlocked pieces of each slot that fit the body; a piece's panel lists every stat it has (armor,
-  slowdown, shield, its recharge, pause and recharge under fire) and its cost, and the squad's stats show its average
-  armor, its shield per unit and its slowest speed (3175).
+  slowdown, shield, its recharge, pause and recharge under fire, healing) and its cost, and the squad's stats show its
+  average armor, its shield per unit, its healing a second and its slowest speed (3175, 3184).
 
 ### Ground weapons
 
@@ -179,10 +179,11 @@ a slowdown (3175). A unit's armor, shield and slowdown are those of its armor pi
 | `GroundMount` | Required: `Infantry` or `Vehicle`, which bodies wear it; a file that names neither is left out. |
 | `Armor` | Armor it adds to its wearer's body armor, taken off every hit (3163). |
 | `SpeedPenalty` | The share of its wearer's speed it takes, 0.2 for a fifth; at most 0.9, and a unit's two pieces together take at most 0.9. Left out, none. |
-| `ShieldPowerMax` | A personal shield of this many points. Every hit spends it first, critical hits too; armor piercing does nothing to it, and what gets through meets armor. Bombs, landing injuries, boarding and beams that wound troops aboard spend it too (3176, 3179). At most 1,000,000, as are the three below. |
+| `ShieldPowerMax` | A personal shield of this many points. Every hit spends it first, critical hits too; armor piercing does nothing to it, and what gets through meets armor. Bombs, landing injuries, boarding and beams that wound troops aboard spend it too (3176, 3179). At most 1,000,000, as are the four below. |
 | `ShieldRechargeRate` | Points a second it recharges once its unit has gone `ShieldRechargeDelay` seconds without a hit (3177). |
 | `ShieldRechargeCombatRate` | Points a second it recharges during that pause, under fire, as a ship shield's combat rate does. Left out, none. |
 | `ShieldRechargeDelay` | The pause, in seconds, after the unit's last hit; with two shielded pieces the longer. A unit's shield and rates are its pieces' added up. |
+| `HealPerSecond` | HP a second its living wearer heals in a tile's fight, given to the most wounded living unit of its squad; never the dead, and nothing outside a fight (3182, 3183). |
 | `GroundCost` | Production cost per soldier or vehicle wearing it, at his share, as a weapon's, but once per wearer whatever its weapon mounts. |
 | `Picture` | Its picture, a path under `Textures` without the extension, 2x2 at 48 px a tile (96 x 96); left out, or naming a file that does not exist (reported at load), its box stays empty (3148, 3151). |
 
@@ -205,14 +206,21 @@ A tech unlocks pieces as it unlocks ground weapons:
   (3176); what is left loses that armor, less its weapon's `GroundArmorPiercing` and, for a kinetic weapon, its
   empire's armor piercing technologies (3174), and a hit no stronger than that does nothing unless it is critical
   (3170). A slowing piece slows only the team that wears it, each team walking at its own speed; the Armory's stats
-  show the squad's average armor, its shield per unit and its slowest speed. A squad's strength counts its units'
-  average armor (3168).
+  show the squad's average armor, its shield per unit, its healing and its slowest speed. A squad's strength counts
+  its units' average armor (3168).
 - Vanilla has seven personal shields in the gear slot on the ship shield techs, each recharging after 4 s without a
   hit: for infantry the Personal Shield (4, 1 a second, Energy Shielding), Heavy Personal Shield (7, 1.5, Heavy
   Shields), Armored Shield Pack (6, 1.5, and +0.4 armor, Armored Shield) and Canopy Shield (10, 2, Canopy Shields);
   for vehicles the Vehicle Shield Projector (10, 3), Heavy Vehicle Shield (20, 5) and Canopy Vehicle Shield (30, 7),
   on the same techs. No race starts with one (3178).
 - Shields spend themselves on bombs, landing injuries, boarding hits and beams that wound troops aboard as well (3179).
+- Vanilla has five kits in the gear slot: for infantry the Medkit (0.05 HP a second per wearer, Sustained Warfare),
+  Field Surgery Kit (0.1, Rapid Cloning) and Nanite Medkit (0.2, Advanced Nanoweave Metallurgy); for vehicles the
+  Repair Kit (0.4, Fleet Supply) and Nanite Repair Swarm (1.0, Advanced Nanoweave Metallurgy). A squad's strength
+  counts 20 s of its kits' healing as HP (3184).
+- In the zoomed fight small green plus signs rise off a unit whose HP goes up in a fight: one when it starts, and
+  another every 0.35 s while the healing goes on, each a little to the side of the last, rising from the chest to just
+  above the head of the unit's drawn frame over 1 s as it fades. They need no picture (3185).
 - In the zoomed fight a shielded unit has a thin blue shield bar under its health bar, and a hit its shield takes
   flashes a bubble round it in its empire's color, its alpha the share of shield left (at least 20%) and a little
   smaller as it drains. The bubble is `Textures/GroundCombat/shield_bubble.png`, a white disc, faint inside and
@@ -222,8 +230,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   recharging comes back with what it had left after its last hit, and its pause starts again when the game is
   loaded. A squad's strength counts its units' shields, at their most, as HP that armor does not protect (3178).
 - The AI's automatic design wears, on every team, the unlocked armor piece and the unlocked gear piece that do not
-  slow and give a bare body unit the most effective HP, each slot rated alone: its HP against a reference shot of 2
-  less its armor, plus its shield; ties go to more armor, then the cheaper (3168, 3178).
+  slow and give a bare body unit the most effective HP, each slot rated alone: its HP and 20 s of the piece's healing
+  against a reference shot of 2 less its armor, plus its shield; ties go to more armor, then the cheaper (3168, 3178,
+  3184).
 - A mod whose techs unlock no pieces has no armor; vanilla's pieces load with the mod, so its techs can name them.
 
 ### Combat buildings
@@ -267,7 +276,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   no stronger than that does nothing (3170). Damage beyond what
   the soldier has left is lost, so heavy weapons waste much of theirs on infantry (3097 B).
 - Each level adds 5% to HP and damage and a point of critical chance (2894 A). A squad's strength, which the AI and the
-  screens use, is a rating from its living soldiers' HP, shields, armor and damage per second: a fresh Space Marines squad with
+  screens use, is a rating from its living soldiers' HP, shields, healing, armor and damage per second: a fresh Space Marines squad with
   the Terran Rifle and no armor rates 20 (2966 A).
 - A bomb rolls for each soldier on its tile; a hit takes his share of the bomb's damage from his shield first, then
   as HP, less the same share of his armor (2980 A, 3179).
@@ -362,8 +371,8 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 4
 
-- Equipment pieces: medkits and repair kits, scopes and targeting, jump packs and servos, in tiers by tech (step 5b;
-  3164). Personal shields are built.
+- Equipment pieces: scopes and targeting, jump packs and servos, in tiers by tech (step 5b; 3164). Personal shields,
+  medkits and repair kits are built.
 - Aimed weapons: a troop type's XML will name body frames without the weapon and the point of the hand, and the
   weapon is drawn there, aimed (step 6; 2887 A).
 - The Codex and tooltips (step 7), then the balance pass and the AI-only galaxy probe (2969 A).
@@ -680,6 +689,14 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3179 | Bombs, landing injuries and boarding fights spend personal shields first too, and so do beams that wound troops aboard their target (Gilad, 2026-12-16). |
 | 3180 | B: a hit a unit's shield takes flashes a bubble round the unit in its empire's color for 0.4 s; its alpha is the share of shield left, never below 20%, and it is a little smaller the less is left, down to 0.85 of its size. Chosen from a sheet of four looks (blue bubble, empire-colored bubble, impact arc, color by shield left) (Gilad, 2026-12-16). |
 | 3181 | A shielded unit has a thin blue shield bar under its health bar in the zoomed fight; the troop panel gets a Shield row (the planetary shield icon, as the strength row has the shield icon), showing the shield left per living unit and its most while it recharges, and the colony build list's hover shows a design's shield per unit (Claude, 2026-12-16, with 3180). |
+| 3182 | A medkit, or a vehicle's repair kit, heals the whole squad: each living wearer heals the most wounded living unit anywhere in its squad at its `HealPerSecond`; the dead never come back in a fight (Gilad, 2026-12-16; revises 3164's "the team's wounded"). |
+| 3183 | Kits heal only while their tile has a fight, every moment, under fire or not; outside fights squads heal as before (Gilad, 2026-12-16). |
+| 3184 | The vanilla kits, approved from a table of five, all in the gear slot: Medkit (0.05 HP/s per wearer, cost 1.5, Sustained Warfare), Field Surgery Kit (0.1, 3, Rapid Cloning), Nanite Medkit (0.2, 5, Advanced Nanoweave Metallurgy), Repair Kit (0.4, 4, Fleet Supply), Nanite Repair Swarm (1.0, 10, Advanced Nanoweave Metallurgy). A squad's strength counts 20 s of its kits' healing as HP, and the AI's automatic design weighs kits against shields that way (Gilad, 2026-12-16). |
+| 3185 | A: in the zoomed fight a unit being healed has small green plus signs rise off it and fade, chosen from a sheet of four looks (rising plus signs, a green glow, a medic link from carrier to patient, a health bar flash) (Gilad, 2026-12-16). The view starts one when the unit's HP rises between frames of a fight, then one every 0.35 s while it keeps rising; each rises from the chest to above the head over 1 s (Claude, with the choice). |
+| 3186 | Boarding gets its own phase, phase 5: how squads of units fight aboard ships is designed there, with what kits, shields and armor do in it. Until then boarding keeps rolling on squad strength (2981 A), which counts 20 s of kits' healing (3184) though kits do not heal aboard (Gilad, 2026-12-16). |
+| 3187 | A player troop design records the mod it was saved in, as ship designs do: `ModName=<mod>` in its file, none in vanilla. A design saved in a mod loads only in that mod; one saved in vanilla loads in vanilla and in mods that keep vanilla ships (`UseVanillaShips`), so not in Combined Arms or Star Trek (Gilad, 2026-12-16). Saving a design writes the mod it is saved in (Claude, with the choice). |
+| 3188 | A `GroundUnitsDesigns` folder, in Content and in a mod's Content, holds premade designs for the AI, each buildable once every weapon and piece in it is unlocked. For each body the AI builds the strongest of them it can build, unless its automatic design is a quarter stronger (the refit threshold); then the automatic one (Gilad, 2026-12-16). The folder loads as ship designs do, vanilla's and the mod's, or only the mod's in a mod that turns vanilla ships off; the `TroopDesigns` premade designs, one per body and buildable with the body, stay as they are (Claude, with the choice). |
+| 3189 | The player sees and builds the premade AI designs too, read-only in the Armory and the build lists once every weapon and piece in them is unlocked, as premade ship designs show in the shipyard, and can mark them obsolete (Gilad, 2026-12-16). |
 
 ## How ground combat worked before Saturn
 
@@ -1122,7 +1139,8 @@ Tested with the AI-only probe for invasion pace and AI success rates before any 
     through, and two weaponless squads sharing a tile hold it forever.
   - The Bunker's XML has a CombatStrength of 50 but a Strength of 40.
   - The RUS, UKR and PTB lines of the texts reworded in phase 1 still have the old wording.
-  - 2980 and 2981: the whole bombing process, and boarding, are reviewed once the feature is complete.
+  - 2980 and 2981: the whole bombing process, and boarding, are reviewed once the feature is complete (boarding in
+    phase 5, 3186).
 
 ### Phase 2, the display
 
@@ -1260,14 +1278,22 @@ folded in below.
     the Armory's effective and max range rows (3170-3172) (2ac781b23); the armor piercing technologies on kinetic
     ground weapons (3174).
   - [ ] 5b. Equipment, one kind at a time (3164): personal shields built, any stat on any piece, with their look in
-    the zoomed fight and the troop panel (3175-3181); medkits and repair kits, scopes and targeting, jump packs and
-    servos after.
+    the zoomed fight and the troop panel (3175-3181) (8c727fa15); medkits and repair kits built, with plus signs on
+    a healed unit (3182-3185); scopes and targeting, jump packs and servos after.
 - [ ] **6. Aimed weapons.** For troops with the new art, the weapon drawn at the hand and aimed, with a muzzle flash and
   a kick; the old attack frames otherwise (2887 A, 3034).
 - [x] **AI.** The AI picks troop designs and its building weapons from the gear its research has unlocked, and values
   the troop-only techs in its research (2902, 2904). (Done in phase 1; step 1's automatic designs and step 3's AI slot
   picks build on it.)
 - [ ] **7. Codex and tooltips.**
+- [ ] **8. Designs and mods.** Saved troop designs record the mod they were saved in and load only where they fit
+  (3187); a `GroundUnitsDesigns` folder of premade designs the AI builds while they are not outdated, and the player
+  can build too (3188, 3189).
+
+### Phase 5, boarding
+
+- [ ] **1. Boarding.** How squads of units fight aboard ships, and what kits, shields and armor do there (3186), with
+  the boarding half of the 2980 and 2981 review in phase 1's notes.
 
 ## Open
 

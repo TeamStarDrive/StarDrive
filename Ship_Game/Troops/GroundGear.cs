@@ -23,6 +23,7 @@ namespace Ship_Game
         public float ShieldRechargeRate;
         public float ShieldRechargeCombatRate;
         public float ShieldRechargeDelay;
+        public float HealPerSecond;
         public float GroundCost;
         public string Picture;
 

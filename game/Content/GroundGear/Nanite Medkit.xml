@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Nanite Medkit</UID>
+  <NameIndex>7512</NameIndex>
+  <Slot>Equipment</Slot>
+  <GroundMount>Infantry</GroundMount>
+  <HealPerSecond>0.2</HealPerSecond>
+  <GroundCost>5</GroundCost>
+</GroundGear>

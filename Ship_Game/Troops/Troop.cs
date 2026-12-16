@@ -527,8 +527,8 @@ namespace Ship_Game
         {
             get
             {
-                Defenses(livingOnly: true, out float armor, out float shields);
-                return StrengthOf(HP, GroundDamagePerSecond(Loyalty, livingOnly: true), armor, shields);
+                Defenses(livingOnly: true, out float armor, out float shields, out float heals);
+                return StrengthOf(HP + heals * ReferenceHealTime, GroundDamagePerSecond(Loyalty, livingOnly: true), armor, shields);
             }
         }
 
@@ -536,15 +536,15 @@ namespace Ship_Game
         {
             get
             {
-                Defenses(livingOnly: false, out float armor, out float shields);
-                return StrengthOf(MaxHP, GroundDamagePerSecond(Loyalty, livingOnly: false), armor, shields);
+                Defenses(livingOnly: false, out float armor, out float shields, out float heals);
+                return StrengthOf(MaxHP + heals * ReferenceHealTime, GroundDamagePerSecond(Loyalty, livingOnly: false), armor, shields);
             }
         }
 
         public float StrengthFor(Empire empire)
         {
-            Defenses(livingOnly: false, out float armor, out float shields);
-            return StrengthOf(TotalUnits * UnitMaxHPWith(empire.data.Traits.GroundCombatModifier),
+            Defenses(livingOnly: false, out float armor, out float shields, out float heals);
+            return StrengthOf(TotalUnits * UnitMaxHPWith(empire.data.Traits.GroundCombatModifier) + heals * ReferenceHealTime,
                               GroundDamagePerSecond(empire, livingOnly: false), armor, shields);
         }
 
@@ -654,6 +654,61 @@ namespace Ship_Game
 
         public float ShieldMaxOf(TroopUnit unit) => ShieldOfPieces(unit).Max;
 
+        public const float ReferenceHealTime = 20f;
+
+        public static float HealRateOf(TroopUnit unit)
+        {
+            float rate = 0f;
+            if (ResourceManager.GetGroundGear(unit?.Armor, out GroundGear worn))
+                rate += worn.HealPerSecond;
+            if (ResourceManager.GetGroundGear(unit?.Equipment, out GroundGear carried))
+                rate += carried.HealPerSecond;
+            return rate;
+        }
+
+        public float SquadHealRate(bool livingOnly)
+        {
+            if (Units == null)
+                return 0f;
+            float rate = 0f;
+            for (int i = 0; i < Units.Count; ++i)
+            {
+                if (!livingOnly || Units[i].Alive)
+                    rate += HealRateOf(Units[i]);
+            }
+            return rate;
+        }
+
+        public void HealInFight(float dt)
+        {
+            if (Units == null)
+                return;
+            float max = UnitMaxHP;
+            bool wounded = false;
+            for (int i = 0; i < Units.Count && !wounded; ++i)
+                wounded = Units[i].Alive && Units[i].HP < max;
+            if (!wounded)
+                return;
+            float heal = SquadHealRate(livingOnly: true) * dt;
+            if (heal <= 0f)
+                return;
+            while (heal > 0f)
+            {
+                TroopUnit worst = null;
+                for (int i = 0; i < Units.Count; ++i)
+                {
+                    TroopUnit unit = Units[i];
+                    if (unit.Alive && unit.HP < max && (worst == null || unit.HP < worst.HP))
+                        worst = unit;
+                }
+                if (worst == null)
+                    return;
+                float given = Math.Min(heal, max - worst.HP);
+                worst.HP += given;
+                heal -= given;
+            }
+        }
+
         double ShieldClock => Loyalty?.Universe?.SimSeconds ?? 0.0;
 
         static float ShieldLeft(TroopUnit unit, in ShieldStats shield, double now)
@@ -690,10 +745,11 @@ namespace Ship_Game
             return damage - soaked;
         }
 
-        void Defenses(bool livingOnly, out float averageArmor, out float shields)
+        void Defenses(bool livingOnly, out float averageArmor, out float shields, out float heals)
         {
             averageArmor = UnitArmor;
             shields = 0f;
+            heals = 0f;
             if (Units == null)
                 return;
             float armor = 0f;
@@ -708,11 +764,13 @@ namespace Ship_Game
                 {
                     armor += worn.Armor;
                     shields += worn.ShieldPowerMax;
+                    heals += worn.HealPerSecond;
                 }
                 if (ResourceManager.GetGroundGear(unit.Equipment, out GroundGear carried))
                 {
                     armor += carried.Armor;
                     shields += carried.ShieldPowerMax;
+                    heals += carried.HealPerSecond;
                 }
                 ++counted;
             }
