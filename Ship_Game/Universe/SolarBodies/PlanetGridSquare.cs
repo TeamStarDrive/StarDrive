@@ -23,6 +23,7 @@ namespace Ship_Game
         [StarData] public bool Fighting;
         [StarData] public bool LastActsFirst;
         [StarData] public Array<GroundShotInFlight> ShotsInFlight;
+        [StarData] public Array<GroundBeam> Beams;
         [StarData] public Empire Holder;
         [StarData] public bool Biosphere;
         [StarData] public bool Terraformable; // This tile can be habitable if terraformed

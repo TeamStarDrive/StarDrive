@@ -135,7 +135,10 @@ namespace Ship_Game
         {
             int shots = WeaponTemplate.GroundShotsPerFiring(weapon);
             string every = WeaponTemplate.GroundFiringCycle(weapon).String(2);
-            string stats = shots > 1
+            string stats = weapon.IsBeam
+                ? string.Format(Localizer.Token(GameText.GroundWeaponBeamStats), weapon.DamageAmount.String(2),
+                                weapon.BeamDuration.String(2), every, WeaponTemplate.GroundRangeText(weapon))
+                : shots > 1
                 ? string.Format(Localizer.Token(GameText.GroundWeaponSalvoStats), weapon.DamageAmount.String(2), shots,
                                 every, WeaponTemplate.GroundRangeText(weapon))
                 : string.Format(Localizer.Token(GameText.GroundWeaponStats), weapon.DamageAmount.String(2), every,

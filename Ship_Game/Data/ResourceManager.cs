@@ -2708,6 +2708,11 @@ namespace Ship_Game
                 Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} names a GroundPicture 'Textures/{w.GroundPicture}' that does not exist, so its picture stays empty");
                 w.GroundPicture = null;
             }
+            if (w.IsBeam && w.BeamTexture.NotEmpty() && !TextureFileExists("Beams/" + w.BeamTexture))
+            {
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} names a BeamTexture 'Textures/Beams/{w.BeamTexture}' that does not exist, so its beam is drawn with its ProjectileTexturePath");
+                w.BeamTexture = null;
+            }
             AddGroundWeapon(w);
             return true;
         }
@@ -2740,6 +2745,11 @@ namespace Ship_Game
             {
                 Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has FireDelay {w.FireDelay}: using {FallbackGroundFireDelay}");
                 w.FireDelay = FallbackGroundFireDelay;
+            }
+            if (w.IsBeam && !(w.BeamDuration > 0f && float.IsFinite(w.BeamDuration)))
+            {
+                Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} is a beam with BeamDuration {w.BeamDuration}: it fires single shots instead");
+                w.IsBeam = false;
             }
         }
 

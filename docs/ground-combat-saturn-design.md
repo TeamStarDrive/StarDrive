@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-16,
-decisions up to 3196). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3201). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -161,7 +161,7 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | Field | Meaning |
 |---|---|
 | `UID`, `NameIndex` | Its id and the text id of its display name; without `NameIndex` the id shows. |
-| `DamageAmount`, `HitChance`, `CritChance` | Damage per shot; hit and critical chance in percent. |
+| `DamageAmount`, `HitChance`, `CritChance` | Damage per shot, or a beam's damage a second (3197); hit and critical chance in percent. |
 | `FireDelay`, `SalvoCount`, `SalvoTimer`, `ProjectileCount` | Seconds between firings; a salvo fires its shots over `SalvoTimer`, each projectile a shot with its own roll (3026 B). |
 | `GroundEffectiveRange` | Full hit chance out to this distance, in field units (3101). |
 | `GroundMaxRange` | The weapon's reach. The hit chance falls evenly from full at the effective range to half at the max range. Left out, it equals the effective range and the weapon loses nothing over distance, as guided rockets do. |
@@ -171,7 +171,16 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `GroundCost` | Production cost per soldier carrying it, at his share (3059 A). |
 | `GroundPicture` | Its picture in the Armory and among a technology's unlocks on the research screen (3196), a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that carries it (3148, 3151, 3196). Vanilla has four so far, the Basic Rifle's `GroundWeapons/BasicRifle`, the Rail Rifle's `GroundWeapons/RailRifle`, the Magrail Rifle's `GroundWeapons/MagrailRifle` and the Laser Rifle's `GroundWeapons/LaserRifle`. |
 | `ProjectileSpeed` | Field units per second; left out, the shot lands at once (2957 A). |
+| `IsBeam`, `BeamDuration` | A beam, as on ships (3197-3201): one hit and one critical roll when it starts, then it stays on its target for `BeamDuration` seconds, burning `DamageAmount` a second, and the weapon is ready again its `BeamDuration` plus `FireDelay` after the beam started, so a beam cut short does not fire sooner. `SalvoCount` and `SalvoTimer` do nothing for a beam, and each of its `ProjectileCount` is a beam. Armor, less armor piercing, is taken off each second of beam, a critical beam ignores armor, and a shield takes it first. When its target falls, a beam that hit swings with no new roll to the enemy soldier or vehicle nearest where its target stood within the shooter's `GroundMaxRange`; it ends when none is, when its target gets out of that reach, or when its shooter falls or changes sides. A combat building's beam reaches its whole tile, as its shots do (2974 A). A running beam is saved. A beam with no `BeamDuration` fires single shots (reported at load). |
+| `BeamTexture`, `BeamThickness` | A beam's look in the zoomed fight: a strip under `Textures/Beams`, as a ship beam's, as wide as `BeamThickness` against a ship beam's 20 (from half to three times a shot's flash); without a `BeamTexture` its `ProjectileTexturePath`. It fades in and out, flickers, throws sparks where it burns and flashes the shield it meets; its `FireCueName` sounds when it starts. |
 | Art and sound | `ProjectileTexturePath`, `ModelPath`, `Scale`, `FireCueName`, `DieCue` (impact), `InFlightCue`, `WeaponType`, `WeaponTrailEffect`, as for ship weapons. With no `FireCueName` a shot plays its shooter body's `sound_attack`. |
+
+A ground weapon can be a beam (`IsBeam`, 3197-3201): it burns one target at a time for its `BeamDuration`, armor
+coming off each second of it, and swings to the next enemy when its target falls. Its damage per second, which the
+Armory, the squad's strength and the AI's picks use, counts its damage a second over its beam time, at its hit
+chance, over the beam time plus its `FireDelay`. The research popup reads "a beam of 3 damage a second for 2 s, every
+6 s", and the Armory gives a beam's damage a second and how long it lasts in place of its shots. Vanilla gets two
+beam weapons (3200); they are not built yet.
 
 A tech unlocks ground weapons as it unlocks troops (2908 A):
 
@@ -204,7 +213,7 @@ a slowdown (3175). A unit's armor, shield and slowdown are those of its armor pi
 | `GroundMount` | Required: `Infantry` or `Vehicle`, which bodies wear it; a file that names neither is left out. |
 | `Armor` | Armor it adds to its wearer's body armor, taken off every hit (3163). |
 | `SpeedPenalty` | The share of its wearer's speed it takes, 0.2 for a fifth; at most 0.9, and a unit's two pieces together take at most 0.9. Left out, none. |
-| `ShieldPowerMax` | A personal shield of this many points. Every hit spends it first, critical hits too; armor piercing does nothing to it, and what gets through meets armor. Bombs, landing injuries, boarding and beams that wound troops aboard spend it too (3176, 3179). At most 1,000,000, as are the four below. |
+| `ShieldPowerMax` | A personal shield of this many points. Every hit spends it first, critical hits too; armor piercing does nothing to it, and what gets through meets armor. Bombs, landing injuries, boarding and ship beams that wound troops aboard spend it too (3176, 3179). At most 1,000,000, as are the four below. |
 | `ShieldRechargeRate` | Points a second it recharges once its unit has gone `ShieldRechargeDelay` seconds without a hit (3177). |
 | `ShieldRechargeCombatRate` | Points a second it recharges during that pause, under fire, as a ship shield's combat rate does. Left out, none. |
 | `ShieldRechargeDelay` | The pause, in seconds, after the unit's last hit; with two shielded pieces the longer. A unit's shield and rates are its pieces' added up. |
@@ -238,7 +247,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   Shields), Armored Shield Pack (6, 1.5, and +0.4 armor, Armored Shield) and Canopy Shield (10, 2, Canopy Shields);
   for vehicles the Vehicle Shield Projector (10, 3), Heavy Vehicle Shield (20, 5) and Canopy Vehicle Shield (30, 7),
   on the same techs. No race starts with one (3178).
-- Shields spend themselves on bombs, landing injuries, boarding hits and beams that wound troops aboard as well (3179).
+- Shields spend themselves on bombs, landing injuries, boarding hits and ship beams that wound troops aboard as well (3179).
 - Vanilla has five kits in the gear slot: for infantry the Medkit (0.05 HP a second per wearer, Sustained Warfare),
   Field Surgery Kit (0.1, Rapid Cloning) and Nanite Medkit (0.2, Advanced Nanoweave Metallurgy); for vehicles the
   Repair Kit (0.4, Fleet Supply) and Nanite Repair Swarm (1.0, Advanced Nanoweave Metallurgy). A squad's strength
@@ -730,6 +739,11 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3194 | With no stats line, an item's name in the gear list sits in the middle of its row, beside its picture (Gilad, 2026-12-16). |
 | 3195 | The four rifle pictures are remade in ComfyUI in place of the first ChatGPT ones, each drawn from its old picture's shape and painted in the old Laser Rifle's bronze gunmetal, so the set shares one metal; later weapon pictures are made the same way (Gilad, 2026-12-16). |
 | 3196 | On the research screen a ground weapon or piece shows its own picture, kept to its shape, in place of the soldier or vehicle that carries it; one without a picture yet still shows its carrier. Amends 2988 and 3064; the Codex line says so (Gilad, 2026-12-16). |
+| 3197 | A ground beam's `DamageAmount` is damage a second, not a ship beam's damage a frame (Gilad, 2026-12-16). |
+| 3198 | Armor, less armor piercing, is taken off each second of a beam, so a beam no stronger a second than the armor left does nothing, as a shot no stronger than it does nothing; a critical beam ignores armor for its whole run (Gilad, 2026-12-16). |
+| 3199 | When its target falls, a beam that hit swings to the enemy nearest where its target stood, within the shooter's reach, for the rest of its time, with no new roll; a beam that missed ends instead (Gilad, 2026-12-16). |
+| 3200 | Vanilla gets two beam weapons (Gilad, 2026-12-16). |
+| 3201 | The rest of the beam proposal, its open choices answered by 3197-3200: one hit and one critical roll when a beam starts; it stays on its target for its `BeamDuration`, and the weapon is ready again its `BeamDuration` plus `FireDelay` after it started; a shield takes it first; it ends when its target gets out of reach or its shooter falls or changes sides; combat buildings fire beams the same way, reaching their whole tile; a running beam is saved; the zoomed fight draws it from its start to its end, fading in and out; the Armory, the research popup and the Codex give its numbers, and its damage per second counts its beam time (Gilad, 2026-12-16). |
 
 ## How ground combat worked before Saturn
 
@@ -1322,6 +1336,9 @@ folded in below.
 - [x] **8. Designs and mods.** Saved troop designs record the mod they were saved in and load only where they fit
   (3187); a `GroundUnitsDesigns` folder of premade designs the AI builds while they are not outdated, and the player
   can build too (3188, 3189) (8ae4408dd).
+- [ ] **9. Beams.** Ground weapons that are beams (3197-3201):
+  - [x] 9a. The rules, the fight, saves, the zoomed fight's beam, the Armory, the research popup and the Codex.
+  - [ ] 9b. Two vanilla beam weapons with their pictures (3200).
 
 ### Phase 5, boarding
 

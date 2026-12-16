@@ -24,6 +24,7 @@ namespace UnitTests.UI;
 public class ZoomedTileShotsTests : StarDriveTest
 {
     const string Gun = "TEST_ZoomGun";
+    const string Ray = "TEST_ZoomBeam";
     readonly Planet Homeworld;
     readonly CombatScreen Screen;
     ZoomedTileView View => Screen.ZoomedTile;
@@ -39,7 +40,11 @@ public class ZoomedTileShotsTests : StarDriveTest
     }
 
     [TestCleanup]
-    public void RemoveTestWeapons() => ResourceManager.RemoveGroundWeaponForTesting(Gun);
+    public void RemoveTestWeapons()
+    {
+        ResourceManager.RemoveGroundWeaponForTesting(Gun);
+        ResourceManager.RemoveGroundWeaponForTesting(Ray);
+    }
 
     static IWeaponTemplate Weapon(string uid) => ResourceManager.GetGroundWeaponOrNull(uid);
 
@@ -146,6 +151,63 @@ public class ZoomedTileShotsTests : StarDriveTest
         View.OnShotLanded(Shot(targets.Units[0], shielded: true), 11.0);
         Shots.Update(Homeworld.TilesList.First(t => t != tile && t.NothingOnTile), 11.1);
         AssertEqual(0, Shots.ShieldHits.Count, "another tile starts with none");
+    }
+
+    static void AddRay()
+    {
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = Ray, Name = Ray, DamageAmount = 1f, HitChance = 100f, FireDelay = 100f, IsBeam = true, BeamDuration = 2f,
+            BeamThickness = 40, BeamTexture = "beam_red", GroundEffectiveRange = 100f, GroundMaxRange = 200f,
+        });
+    }
+
+    [TestMethod]
+    public void OnTheGridABeamsStartShowsNoHitAndTheKillItMakesDoes()
+    {
+        AddRay();
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        GroundShot Event(bool killed)
+            => new(tile, shooters, shooters.Units[0], null, targets, targets.Units[0], null, Weapon(Ray), hit: true, critical: false,
+                   killed: killed, shooterX: 10f, shooterY: 5f, targetX: 60f, targetY: 5f);
+        Screen.PlayGroundShot(Event(killed: false));
+        AssertEqual(0, Screen.GridExplosions, "a beam's start shows no hit on the grid: nothing is burned yet");
+        Screen.PlayGroundShot(Event(killed: true));
+        Assert.IsTrue(Screen.GridExplosions > 0, "the kill it makes does");
+    }
+
+    [TestMethod]
+    public void ABeamSoundsWhenItStartsLandsOnlyTheKillItMakesAndFlashesTheShieldItBurns()
+    {
+        AddRay();
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        View.Open(tile);
+        Shots.Update(tile, 10.0);
+        GroundShot Event(bool killed)
+            => new(tile, shooters, shooters.Units[0], null, targets, targets.Units[0], null, Weapon(Ray), hit: true, critical: false,
+                   killed: killed, shooterX: 10f, shooterY: 5f, targetX: 60f, targetY: 5f);
+        View.OnShotLanded(Event(killed: false), 10.0);
+        AssertEqual(0, Shots.Impacts.Count, "a beam's start lands nothing: it burns while it runs");
+        View.OnShotLanded(Event(killed: true), 10.5);
+        AssertEqual(1, Shots.Impacts.Count, "the kill it makes lands as a hit");
+
+        tile.Beams = new()
+        {
+            new GroundBeam
+            {
+                ShooterTroop = shooters, ShooterUnit = shooters.Units[0], TargetUnit = targets.Units[1], Weapon = Ray,
+                Hit = true, Shielded = true, TimeLeft = 1f, Duration = 2f,
+            },
+        };
+        Shots.Update(tile, 11.0);
+        Assert.IsTrue(Shots.ShieldHits.ContainsKey(targets.Units[1]), "a running beam a shield takes flashes its bubble");
+        tile.Beams = null;
+
+        AssertEqual(0.001f, 0f, ZoomedTileShots.RunningBeamAlpha(2f, 2f, 0.0), "a beam fades in");
+        AssertEqual(0.001f, 0f, ZoomedTileShots.RunningBeamAlpha(2f, 0f, 0.0), "and out");
+        Assert.IsTrue(ZoomedTileShots.RunningBeamAlpha(2f, 1f, 0.0) > 0.79f, "and burns bright between, with a flicker");
+        AssertEqual(0.001f, 2f * ZoomedTileShots.BeamWidth, ZoomedTileShots.RunningBeamWidth(Weapon(Ray)),
+                    "twice as thick as a flash for a BeamThickness of 40, twice a ship beam's 20");
     }
 
     [TestMethod]

@@ -28,6 +28,12 @@ namespace Ship_Game
         public const float MissOffset = 6f;
         public const float BeamTime = 0.15f;
         public const float BeamWidth = 0.8f;
+        public const float BeamFade = 0.1f;
+        public const float BeamThicknessUnit = 20f;
+        const float BeamFlicker = 0.2f;
+        const float BeamFlickerRate = 25f;
+        const float BeamSparkGap = 0.1f;
+        const int BeamSparkParticles = 2;
         public const float HitEffectTime = 0.15f;
         public const float ImpactRecordTime = 1f;
         public const float ExplosionFireTime = 6f;
@@ -255,6 +261,7 @@ namespace Ship_Game
             ++Frame;
 
             UpdateFlights(tile, clock, dt);
+            UpdateRunningBeams(tile, clock);
             UpdateBuilding(tile);
             UpdateFires(tile, clock, dt);
             UpdateHitEffects(clock, dt);
@@ -330,6 +337,11 @@ namespace Ship_Game
             IWeaponTemplate weapon = shot.Weapon;
             if (weapon == null)
                 return;
+            if (weapon.IsBeam)
+            {
+                OnBeam(shot, weapon, clock);
+                return;
+            }
             if (shot.Shielded && shot.TargetUnit != null)
                 ShieldHits[shot.TargetUnit] = clock;
 
@@ -364,6 +376,104 @@ namespace Ship_Game
             if (flight == null && LookOf(weapon) == Look.Beam)
                 Beams.Add(new Beam { Weapon = weapon, From = from, To = to, Start = clock });
             Land(weapon, to, shot.Hit, shot.Critical || shot.Killed, clock);
+        }
+
+        void OnBeam(in GroundShot shot, IWeaponTemplate weapon, double clock)
+        {
+            if (!shot.Killed)
+            {
+                Vector2 fromGround = new(shot.ShooterX, shot.ShooterY);
+                OnFired(weapon, shot.ShooterTroop, Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop)), clock);
+                return;
+            }
+            float height = shot.TargetUnit != null ? ShotHeight : BuildingShotHeight;
+            Land(weapon, Lifted(new Vector2(shot.TargetX, shot.TargetY), height), hit: true, big: true, clock);
+        }
+
+        void UpdateRunningBeams(PlanetGridSquare tile, double clock)
+        {
+            Array<GroundBeam> beams = tile.Beams;
+            if (beams == null)
+                return;
+            GroundBeam[] items = beams.GetInternalArrayItems();
+            int count = Math.Min(beams.Count, items.Length);
+            for (int i = 0; i < count; ++i)
+            {
+                GroundBeam beam = items[i];
+                if (beam == null || !beam.Hit)
+                    continue;
+                if (beam.Shielded && beam.TargetUnit != null)
+                    ShieldHits[beam.TargetUnit] = clock;
+                if (clock - beam.SparkAt < BeamSparkGap && clock >= beam.SparkAt)
+                    continue;
+                beam.SparkAt = clock;
+                RunningBeamEnds(beam, out _, out Vector2 to);
+                Emit(Particles?.Manager.Sparks, to, BeamSparkParticles, 1f, Vector2.Zero, Color.White);
+            }
+        }
+
+        static void RunningBeamEnds(GroundBeam beam, out Vector2 from, out Vector2 to)
+        {
+            TileFight.BeamSpan(beam, out float fromX, out float fromY, out float toX, out float toY, out _);
+            Vector2 fromGround = new(fromX, fromY);
+            Vector2 ground = new(toX, toY);
+            from = Lifted(fromGround, ShooterHeight(beam.ShooterUnit, beam.ShooterTroop));
+            float height = beam.TargetUnit != null ? ShotHeight : BuildingShotHeight;
+            to = beam.Hit ? Lifted(ground, height) : Beside(fromGround, ground, beam);
+        }
+
+        public static float RunningBeamAlpha(float duration, float timeLeft, double clock)
+        {
+            float elapsed = duration - timeLeft;
+            float fade = Math.Clamp(Math.Min(elapsed, timeLeft) / BeamFade, 0f, 1f);
+            return fade * (1f - BeamFlicker * (0.5f + 0.5f * MathF.Sin((float)(clock * BeamFlickerRate))));
+        }
+
+        public static float RunningBeamWidth(IWeaponTemplate weapon)
+        {
+            float thickness = weapon.BeamThickness > 0 ? weapon.BeamThickness / BeamThicknessUnit : 1f;
+            return BeamWidth * ScaleOf(weapon) * Math.Clamp(thickness, 0.5f, 3f);
+        }
+
+        void DrawRunningBeams(SpriteBatch batch, double clock)
+        {
+            Array<GroundBeam> beams = FlightsTile?.Beams;
+            if (beams == null)
+                return;
+            GroundBeam[] items = beams.GetInternalArrayItems();
+            int count = Math.Min(beams.Count, items.Length);
+            for (int i = 0; i < count; ++i)
+            {
+                GroundBeam beam = items[i];
+                IWeaponTemplate weapon = beam != null ? ResourceManager.GetGroundWeaponOrNull(beam.Weapon) : null;
+                if (weapon == null)
+                    continue;
+                RunningBeamEnds(beam, out Vector2 from, out Vector2 to);
+                Vector2 dir = to - from;
+                float length = dir.Length();
+                if (length <= 0f)
+                    continue;
+                SubTexture texture = BeamTextureOf(weapon);
+                Color color = Color.White.Alpha(RunningBeamAlpha(beam.Duration, beam.TimeLeft, clock));
+                DrawStretched(batch, texture, (from + to) / 2f, dir / length, length, RunningBeamWidth(weapon), color, foreshorten: true);
+            }
+        }
+
+        SubTexture BeamTextureOf(IWeaponTemplate weapon)
+        {
+            if (weapon.BeamTexture.NotEmpty())
+            {
+                string path = "Beams/" + weapon.BeamTexture;
+                if (ProjectileTextures.TryGetValue(path, out SubTexture texture) && texture?.Texture?.IsDisposed == false)
+                    return texture;
+                texture = ResourceManager.TextureOrNull(path);
+                if (texture != null)
+                {
+                    ProjectileTextures[path] = texture;
+                    return texture;
+                }
+            }
+            return ProjectileTexture(weapon.ProjectileTexturePath.NotEmpty() ? weapon.ProjectileTexturePath : Glow);
         }
 
         void OnFired(IWeaponTemplate weapon, Troop shooterTroop, Vector2 from, double clock)
@@ -584,6 +694,7 @@ namespace Ship_Game
                 Beam beam = Beams[i];
                 DrawBeam(batch, beam.Weapon, beam.From, beam.To, 1f - (float)((clock - beam.Start) / BeamTime));
             }
+            DrawRunningBeams(batch, clock);
         }
 
         static Vector2 Direction(Vector2 from, Vector2 to)

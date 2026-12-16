@@ -6804,6 +6804,12 @@ namespace Ship_Game
         ArmoryCategoryKits = 7522,
         /// <summary>Other</summary>
         ArmoryCategoryOther = 7523,
+        /// <summary>Ground weapon: a beam of {0} damage a second for {1} s, every {2} s, range {3}.</summary>
+        GroundWeaponBeamStats = 7524,
+        /// <summary>Damage a second</summary>
+        ItemBeamDamage = 7525,
+        /// <summary>Beam lasts</summary>
+        ItemBeamTime = 7526,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

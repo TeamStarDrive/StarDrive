@@ -971,9 +971,12 @@ namespace Ship_Game.GameScreens.Armory
                 GroundTarget.Buildings => GameText.ItemAimBuildings,
                 _ => GameText.ItemAimEither,
             };
-            row(GameText.ItemDamagePerShot, w.DamageAmount.String(2), plain);
+            row(w.IsBeam ? GameText.ItemBeamDamage : GameText.ItemDamagePerShot, w.DamageAmount.String(2), plain);
             row(GameText.ItemArmorPiercing, piercing.String(2), piercing > w.GroundArmorPiercing ? Color.Gold : plain);
-            row(GameText.ItemShotsPerFiring, WeaponTemplate.GroundShotsPerFiring(w).ToString(), plain);
+            if (w.IsBeam)
+                row(GameText.ItemBeamTime, string.Format(Localizer.Token(GameText.ItemSeconds), w.BeamDuration.String(2)), plain);
+            else
+                row(GameText.ItemShotsPerFiring, WeaponTemplate.GroundShotsPerFiring(w).ToString(), plain);
             row(GameText.ItemFiresEvery, string.Format(Localizer.Token(GameText.ItemSeconds), WeaponTemplate.GroundFiringCycle(w).String(2)), plain);
             row(GameText.ItemEffectiveRange, w.GroundEffectiveRange.String(), plain);
             row(GameText.ItemMaxRange, w.GroundMaxRange.String(), plain);
