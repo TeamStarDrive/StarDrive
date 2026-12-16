@@ -15,6 +15,7 @@
   <GroundArmorPiercing>1</GroundArmorPiercing>
   <GroundCost>5</GroundCost>
   <GroundMount>Infantry</GroundMount>
+  <GroundPicture>GroundWeapons/RailRifle</GroundPicture>
   <ProjectileSpeed>400</ProjectileSpeed>
 
   <FireCueName>sd_troop_attack_01</FireCueName>

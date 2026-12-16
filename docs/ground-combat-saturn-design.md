@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-16,
-decisions up to 3194). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3195). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -169,7 +169,7 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). |
 | `GroundMount` | Required: `Infantry`, `Vehicle`, or `Creature` for natural weapons, never offered in the Armory (3062 A). A file that names none is left out with a warning, and so is every design carrying it (3150). `Both` is gone: a file naming it fails to load. |
 | `GroundCost` | Production cost per soldier carrying it, at his share (3059 A). |
-| `GroundPicture` | Its picture in the Armory, a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty (3148, 3151). Vanilla has two so far, the Basic Rifle's `GroundWeapons/BasicRifle` and the Laser Rifle's `GroundWeapons/LaserRifle`. |
+| `GroundPicture` | Its picture in the Armory, a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty (3148, 3151). Vanilla has four so far, the Basic Rifle's `GroundWeapons/BasicRifle`, the Rail Rifle's `GroundWeapons/RailRifle`, the Magrail Rifle's `GroundWeapons/MagrailRifle` and the Laser Rifle's `GroundWeapons/LaserRifle`. |
 | `ProjectileSpeed` | Field units per second; left out, the shot lands at once (2957 A). |
 | Art and sound | `ProjectileTexturePath`, `ModelPath`, `Scale`, `FireCueName`, `DieCue` (impact), `InFlightCue`, `WeaponType`, `WeaponTrailEffect`, as for ship weapons. With no `FireCueName` a shot plays its shooter body's `sound_attack`. |
 
@@ -728,6 +728,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3192 | The Armory's gear list groups its items under category headers, as the shipyard does: weapons under Kinetic, Energy, Plasma and Missile by their damage tag (a mod's weapon with none under its WeaponType), armor under Armor and Heavy Armor (pieces that slow), gear under Shields and Kits (a piece doing several under its shield, then its healing); chosen over the shipyard's WeaponType names and over a category field in each XML (Gilad, 2026-12-16). Clicking a header keeps the item on the cursor, as in the shipyard. |
 | 3193 | The gear list shows no stats line under an item's name, the space left empty for now; the Active Item panel under the list shows the stats of the item the cursor is on (Gilad, 2026-12-16). |
 | 3194 | With no stats line, an item's name in the gear list sits in the middle of its row, beside its picture (Gilad, 2026-12-16). |
+| 3195 | The four rifle pictures are remade in ComfyUI in place of the first ChatGPT ones, each drawn from its old picture's shape and painted in the old Laser Rifle's bronze gunmetal, so the set shares one metal; later weapon pictures are made the same way (Gilad, 2026-12-16). |
 
 ## How ground combat worked before Saturn
 
