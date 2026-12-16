@@ -104,14 +104,17 @@ namespace Ship_Game
                                            : counts[i] == 1 ? GameText.TroopTeamOf : GameText.TroopTeamsOf;
                 text.Append(string.Format(Localizer.Token(format), counts[i], WeaponName(weapons[i])));
             }
-            var armor = new Array<string>();
+            var pieces = new Array<string>();
             for (int f = 0; f < figures; ++f)
-                if (ArmorOf(f) is { } piece && !armor.Contains(piece))
-                    armor.Add(piece);
-            for (int i = 0; i < armor.Count; ++i)
+                if (ArmorOf(f) is { } piece && !pieces.Contains(piece))
+                    pieces.Add(piece);
+            for (int f = 0; f < figures; ++f)
+                if (GearOf(f) is { } piece && !pieces.Contains(piece))
+                    pieces.Add(piece);
+            for (int i = 0; i < pieces.Count; ++i)
             {
                 text.Append(i == 0 ? "; " : ", ");
-                text.Append(ResourceManager.GetGroundGear(armor[i], out GroundGear g) ? g.DisplayName : armor[i]);
+                text.Append(ResourceManager.GetGroundGear(pieces[i], out GroundGear g) ? g.DisplayName : pieces[i]);
             }
             return text.ToString();
         }

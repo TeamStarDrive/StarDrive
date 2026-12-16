@@ -20,4 +20,14 @@
   <BonusUnlocked />
   <TroopsUnlocked />
   <HullsUnlocked />
+  <GroundGearUnlocked>
+    <UnlockedGroundGear>
+      <Name>Personal Shield</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundGear>
+    <UnlockedGroundGear>
+      <Name>Vehicle Shield Projector</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundGear>
+  </GroundGearUnlocked>
 </Technology>

@@ -41,6 +41,13 @@ namespace Ship_Game
         const float BarHeight = 3f;
         const float BarGap = 3f;
         const float BarBackAlpha = 0.6f;
+        const float ShieldBarHeight = 2f;
+        static readonly Color ShieldBarColor = new(120, 190, 255);
+        public const float ShieldFlashTime = 0.4f;
+        public const float LeastShieldBubbleAlpha = 0.2f;
+        public const float SmallestShieldBubble = 0.85f;
+        public const float ShieldBubbleSize = 0.75f;
+        const string ShieldBubblePicture = "GroundCombat/shield_bubble";
         public const float FallTipTime = 0.35f;
         public const float FallFadeTime = 1.2f;
         const int MaxLooks = 256;
@@ -436,12 +443,47 @@ namespace Ship_Game
             DrawPainted(batch, frame, color != null ? troop.PaintOf(P.Universe, frame) : null, color, at, 1f, 0f,
                         XnaVector2.Zero, zoom, right ? SpriteEffects.None : SpriteEffects.FlipHorizontally);
 
+            bool shielded = troop.ShieldLeftOf(unit, out float shieldLeft, out float shieldMax);
+            float shieldShare = shielded ? (shieldLeft / shieldMax).Clamped(0f, 1f) : 0f;
+            if (shielded && Shots.ShieldHits.TryGetValue(unit, out double hitAt))
+            {
+                float alpha = ShieldBubbleAlpha(shieldShare, clock - hitAt);
+                SubTexture bubble = alpha > 0f ? ResourceManager.TextureOrNull(ShieldBubblePicture) : null;
+                if (bubble != null)
+                    batch.Draw(bubble, ShieldBubbleRect(feet, frame.Height * zoom, shieldShare),
+                               (troop.Loyalty?.EmpireColor ?? Color.White).Alpha(alpha));
+            }
+
             float barWidth = BarWidth * size;
             var bar = new RectF(feet.X - barWidth / 2f, feet.Y + BarGap, barWidth, BarHeight);
             batch.FillRectangle(bar.Bevel(1), Color.Black.Alpha(BarBackAlpha));
             batch.FillRectangle(new RectF(bar.X, bar.Y, barWidth * HealthShare(troop, unit), BarHeight),
                                 troop.Loyalty?.EmpireColor ?? Color.Gray);
+            if (shielded)
+            {
+                var shieldBar = new RectF(bar.X, bar.Bottom + 1f, barWidth, ShieldBarHeight);
+                batch.FillRectangle(shieldBar.Bevel(1), Color.Black.Alpha(BarBackAlpha));
+                batch.FillRectangle(new RectF(shieldBar.X, shieldBar.Y, barWidth * shieldShare, ShieldBarHeight), ShieldBarColor);
+            }
         }
+
+        public static RectF ShieldBubbleRect(Vector2 feet, float frameHeight, float shieldShare)
+        {
+            float diameter = ShieldBubbleSize * frameHeight * ShieldBubbleScale(shieldShare);
+            float centerY = feet.Y - frameHeight * FootShare * 0.5f;
+            return new RectF(feet.X - diameter / 2f, centerY - diameter / 2f, diameter, diameter);
+        }
+
+        public static float ShieldBubbleAlpha(float shieldShare, double sinceHit)
+        {
+            if (!(sinceHit >= 0.0) || sinceHit >= ShieldFlashTime)
+                return 0f;
+            float fade = 1f - (float)(sinceHit / ShieldFlashTime);
+            return Math.Max(shieldShare, LeastShieldBubbleAlpha) * fade;
+        }
+
+        public static float ShieldBubbleScale(float shieldShare)
+            => SmallestShieldBubble + (1f - SmallestShieldBubble) * shieldShare.Clamped(0f, 1f);
 
         internal void DetectFalls(double clock)
         {

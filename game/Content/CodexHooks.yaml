@@ -225,6 +225,7 @@ TroopStrengthTip: ground_combat_squads
 TroopWeaponTip: ground_combat_squads
 TroopDamagePerSecondTip: ground_combat_squads
 TroopArmorTip: ground_combat_squads
+TroopShieldTip: ground_combat_squads
 TroopUnitsTip: ground_combat_squads
 IndicatesThisColonysTotalStrength: ground_combat_taking
 LandAllTroopsListedIn: ground_combat_landing

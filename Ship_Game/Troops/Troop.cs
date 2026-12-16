@@ -486,7 +486,7 @@ namespace Ship_Game
         public const float ReferenceSquadDPS = 4f;
         public const float ReferenceSquadStrength = 10f;
         public const float ReferenceShotDamage = 2f;
-        const float LeastShotShareThroughArmor = 0.1f;
+        public const float LeastShotShareThroughArmor = 0.1f;
 
         public const int DefaultSquadSize = 20;
         public const int DefaultFireUnits = 10;
@@ -523,21 +523,37 @@ namespace Ship_Game
 
         [XmlIgnore] public bool IsDead => HP <= 0f;
 
-        [XmlIgnore] public float Strength => StrengthOf(HP, GroundDamagePerSecond(Loyalty, livingOnly: true), AverageArmor(livingOnly: true));
+        [XmlIgnore] public float Strength
+        {
+            get
+            {
+                Defenses(livingOnly: true, out float armor, out float shields);
+                return StrengthOf(HP, GroundDamagePerSecond(Loyalty, livingOnly: true), armor, shields);
+            }
+        }
 
         [XmlIgnore] public float ActualStrengthMax
-            => StrengthOf(MaxHP, GroundDamagePerSecond(Loyalty, livingOnly: false), AverageArmor(livingOnly: false));
+        {
+            get
+            {
+                Defenses(livingOnly: false, out float armor, out float shields);
+                return StrengthOf(MaxHP, GroundDamagePerSecond(Loyalty, livingOnly: false), armor, shields);
+            }
+        }
 
         public float StrengthFor(Empire empire)
-            => StrengthOf(TotalUnits * UnitMaxHPWith(empire.data.Traits.GroundCombatModifier),
-                          GroundDamagePerSecond(empire, livingOnly: false), AverageArmor(livingOnly: false));
+        {
+            Defenses(livingOnly: false, out float armor, out float shields);
+            return StrengthOf(TotalUnits * UnitMaxHPWith(empire.data.Traits.GroundCombatModifier),
+                              GroundDamagePerSecond(empire, livingOnly: false), armor, shields);
+        }
 
-        public static float StrengthOf(float hp, float damagePerSecond, float armor)
+        public static float StrengthOf(float hp, float damagePerSecond, float armor, float shields = 0f)
         {
             if (hp <= 0f || damagePerSecond <= 0f)
                 return 0f;
             float throughArmor = Math.Max(ReferenceShotDamage - armor, ReferenceShotDamage * LeastShotShareThroughArmor);
-            float effectiveHP = hp * ReferenceShotDamage / throughArmor;
+            float effectiveHP = hp * ReferenceShotDamage / throughArmor + shields;
             float strength = ReferenceSquadStrength
                            * (float)Math.Sqrt(effectiveHP * damagePerSecond / (ReferenceSquadHP * ReferenceSquadDPS));
             return float.IsFinite(strength) ? strength : 0f;
@@ -591,10 +607,147 @@ namespace Ship_Game
         }
 
         public float ArmorOf(TroopUnit unit)
-            => ResourceManager.GetGroundGear(unit?.Armor, out GroundGear piece) ? UnitArmor + piece.Armor : UnitArmor;
+        {
+            float armor = UnitArmor;
+            if (ResourceManager.GetGroundGear(unit?.Armor, out GroundGear worn))
+                armor += worn.Armor;
+            if (ResourceManager.GetGroundGear(unit?.Equipment, out GroundGear carried))
+                armor += carried.Armor;
+            return armor;
+        }
 
         public float SpeedOf(TroopUnit unit)
-            => ResourceManager.GetGroundGear(unit?.Armor, out GroundGear piece) ? UnitSpeed * (1f - piece.SpeedPenalty) : UnitSpeed;
+        {
+            float penalty = 0f;
+            if (ResourceManager.GetGroundGear(unit?.Armor, out GroundGear worn))
+                penalty += worn.SpeedPenalty;
+            if (ResourceManager.GetGroundGear(unit?.Equipment, out GroundGear carried))
+                penalty += carried.SpeedPenalty;
+            return UnitSpeed * (1f - Math.Min(penalty, ResourceManager.MostSpeedPenalty));
+        }
+
+        public struct ShieldStats
+        {
+            public float Max;
+            public float Rate;
+            public float CombatRate;
+            public float Delay;
+
+            public void Add(GroundGear piece)
+            {
+                Max += piece.ShieldPowerMax;
+                Rate += piece.ShieldRechargeRate;
+                CombatRate += piece.ShieldRechargeCombatRate;
+                Delay = Math.Max(Delay, piece.ShieldRechargeDelay);
+            }
+        }
+
+        public static ShieldStats ShieldOfPieces(TroopUnit unit)
+        {
+            var shield = new ShieldStats();
+            if (ResourceManager.GetGroundGear(unit?.Armor, out GroundGear worn))
+                shield.Add(worn);
+            if (ResourceManager.GetGroundGear(unit?.Equipment, out GroundGear carried))
+                shield.Add(carried);
+            return shield;
+        }
+
+        public float ShieldMaxOf(TroopUnit unit) => ShieldOfPieces(unit).Max;
+
+        double ShieldClock => Loyalty?.Universe?.SimSeconds ?? 0.0;
+
+        static float ShieldLeft(TroopUnit unit, in ShieldStats shield, double now)
+        {
+            if (shield.Max <= 0f)
+                return 0f;
+            if (unit.ShieldSpent <= 0f)
+                return shield.Max;
+            float since = (float)Math.Max(now - unit.ShieldHitAt, 0.0);
+            float regained = shield.CombatRate * Math.Min(since, shield.Delay) + shield.Rate * Math.Max(since - shield.Delay, 0f);
+            return (shield.Max - unit.ShieldSpent + regained).Clamped(0f, shield.Max);
+        }
+
+        public float ShieldOf(TroopUnit unit) => ShieldLeft(unit, ShieldOfPieces(unit), ShieldClock);
+
+        public bool ShieldLeftOf(TroopUnit unit, out float left, out float max)
+        {
+            ShieldStats shield = ShieldOfPieces(unit);
+            max = shield.Max;
+            left = ShieldLeft(unit, shield, ShieldClock);
+            return max > 0f;
+        }
+
+        public float SoakWithShield(TroopUnit unit, float damage)
+        {
+            ShieldStats shield = ShieldOfPieces(unit);
+            if (shield.Max <= 0f || damage <= 0f)
+                return damage;
+            double now = ShieldClock;
+            float left = ShieldLeft(unit, shield, now);
+            float soaked = Math.Min(left, damage);
+            unit.ShieldSpent = shield.Max - (left - soaked);
+            unit.ShieldHitAt = now;
+            return damage - soaked;
+        }
+
+        void Defenses(bool livingOnly, out float averageArmor, out float shields)
+        {
+            averageArmor = UnitArmor;
+            shields = 0f;
+            if (Units == null)
+                return;
+            float armor = 0f;
+            int counted = 0;
+            for (int i = 0; i < Units.Count; ++i)
+            {
+                TroopUnit unit = Units[i];
+                if (livingOnly && !unit.Alive)
+                    continue;
+                armor += UnitArmor;
+                if (ResourceManager.GetGroundGear(unit.Armor, out GroundGear worn))
+                {
+                    armor += worn.Armor;
+                    shields += worn.ShieldPowerMax;
+                }
+                if (ResourceManager.GetGroundGear(unit.Equipment, out GroundGear carried))
+                {
+                    armor += carried.Armor;
+                    shields += carried.ShieldPowerMax;
+                }
+                ++counted;
+            }
+            if (counted > 0)
+                averageArmor = armor / counted;
+        }
+
+        public void SettleShields()
+        {
+            if (Units == null)
+                return;
+            double now = ShieldClock;
+            for (int i = 0; i < Units.Count; ++i)
+            {
+                TroopUnit unit = Units[i];
+                if (unit.ShieldSpent <= 0f)
+                    continue;
+                ShieldStats shield = ShieldOfPieces(unit);
+                if (ShieldLeft(unit, shield, now) >= shield.Max)
+                    unit.ShieldSpent = 0f;
+            }
+        }
+
+        public float TotalShields(bool livingOnly)
+        {
+            if (Units == null)
+                return 0f;
+            float shields = 0f;
+            for (int i = 0; i < Units.Count; ++i)
+            {
+                if (!livingOnly || Units[i].Alive)
+                    shields += ShieldMaxOf(Units[i]);
+            }
+            return shields;
+        }
 
         public float AverageArmor(bool livingOnly)
         {
@@ -725,6 +878,7 @@ namespace Ship_Game
         {
             while (damage > 0f && WeakestLivingUnit() is TroopUnit unit)
             {
+                damage = SoakWithShield(unit, damage);
                 float dealt = Math.Min(unit.HP, damage);
                 unit.HP -= dealt;
                 damage -= dealt;

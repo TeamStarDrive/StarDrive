@@ -16,6 +16,7 @@ namespace Ship_Game
         readonly Rectangle DefenseRect;
         readonly Rectangle DpsRect;
         readonly Rectangle ArmorRect;
+        readonly Rectangle ShieldRect;
         readonly Rectangle UnitsRect;
         readonly Rectangle WeaponRect;
         Rectangle ItemDisplayRect;
@@ -37,16 +38,18 @@ namespace Ship_Game
             DefenseRect       = new Rectangle(LeftRect.X + 12, LeftRect.Y + 18, 22, 22);
             DpsRect           = new Rectangle(LeftRect.X + 12, DefenseRect.Y + 22 + 5, 16, 16);
             ArmorRect         = new Rectangle(LeftRect.X + 12, DpsRect.Y + 16 + 5, 16, 16);
-            UnitsRect         = new Rectangle(LeftRect.X + 12, ArmorRect.Y + 16 + 5, 16, 16);
+            ShieldRect        = new Rectangle(LeftRect.X + 12, ArmorRect.Y + 16 + 5, 16, 16);
+            UnitsRect         = new Rectangle(LeftRect.X + 12, ShieldRect.Y + 16 + 5, 16, 16);
             WeaponRect        = new Rectangle(LeftRect.X + 12, UnitsRect.Y + 16 + 5, 16, 16);
             DefenseRect.X    -= 3;
             ItemDisplayRect   = new Rectangle(LeftRect.X + 85, LeftRect.Y + 5, 128, 128);
-            var desRect = new RectF(WeaponRect.X, WeaponRect.Y + 21, LeftRect.Width + 8, 219);
+            var desRect = new RectF(WeaponRect.X, WeaponRect.Y + 21, LeftRect.Width + 8, 198);
             DescriptionBox = Add(new UITextBox(desRect));
 
             ToolTipItems.Add(new(DefenseRect, GameText.TroopStrengthTip));
             ToolTipItems.Add(new(DpsRect, GameText.TroopDamagePerSecondTip));
             ToolTipItems.Add(new(ArmorRect, GameText.TroopArmorTip));
+            ToolTipItems.Add(new(ShieldRect, GameText.TroopShieldTip));
             ToolTipItems.Add(new(UnitsRect, GameText.TroopUnitsTip));
             ToolTipItems.Add(new(WeaponRect, GameText.TroopWeaponTip));
         }
@@ -72,7 +75,10 @@ namespace Ship_Game
             batch.Draw(ResourceManager.Texture("UI/icon_offense"), WeaponRect, color);
             bool showTroops = Tile.TroopsAreOnTile && !(ShowsBuilding && Tile.BuildingOnTile);
             if (showTroops)
+            {
                 batch.Draw(ResourceManager.Texture("UI/icon_troop"), UnitsRect, color);
+                batch.Draw(ResourceManager.Texture("Buildings/icon_pshield_small_48x48"), ShieldRect, color);
+            }
 
             if (showTroops) // draw troop_stats
             {
@@ -111,12 +117,37 @@ namespace Ship_Game
 
             DrawInfoData(batch, DpsRect, troop.GroundDamagePerSecond(troop.Loyalty).String(2), color, 5, 8);
             DrawInfoData(batch, ArmorRect, troop.AverageArmor(livingOnly: false).String(2), color, 5, 8);
+            DrawInfoData(batch, ShieldRect, ShieldText(troop), color, 5, 8);
             DrawInfoData(batch, UnitsRect, troop.LivingUnits + "/" + troop.TotalUnits, color, 5, 8);
             DrawInfoData(batch, WeaponRect, troop.WeaponNames(), color, 5, 8);
             ItemDisplayRect = new Rectangle(LeftRect.X + 85 + 16, LeftRect.Y + 5 + 16, 64, 64);
             DrawLaunchButton(batch, troop, slant);
             DrawLevelStars(batch, troop.Level, mousePos);
             slant.text = troop.Name;
+        }
+
+        public static string ShieldText(Troop troop)
+        {
+            Array<TroopUnit> units = troop.Units;
+            int living = 0;
+            float most = 0f, left = 0f;
+            for (int i = 0; units != null && i < units.Count; ++i)
+            {
+                TroopUnit unit = units[i];
+                if (!unit.Alive)
+                    continue;
+                ++living;
+                if (troop.ShieldLeftOf(unit, out float unitLeft, out float unitMost))
+                {
+                    most += unitMost;
+                    left += unitLeft;
+                }
+            }
+            if (living == 0)
+                return "0";
+            most /= living;
+            left /= living;
+            return left < most - 0.05f ? left.String(1) + "/" + most.String(1) : most.String(1);
         }
 
         void DrawInfoData(SpriteBatch batch, Rectangle rect, string data, Color color, int xOffSet, int yOffSet)

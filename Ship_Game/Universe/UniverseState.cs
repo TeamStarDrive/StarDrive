@@ -333,6 +333,10 @@ namespace Ship_Game.Universe
                 Empires[i].AI?.ApplyPendingChanges();
             ShipsToSave = ListedShips(Objects.GetShips());
             ProjectilesToSave = Objects.GetProjectiles();
+            for (int i = 0; i < AllPlanetsList.Count; ++i)
+                AllPlanetsList[i].Troops.SettleShields();
+            for (int i = 0; i < ShipsToSave.Length; ++i)
+                ShipsToSave[i].SettleTroopShields();
         }
 
         // the ships their empires list; one made on another thread during the tidy is left for after the save, as is one made while it is written

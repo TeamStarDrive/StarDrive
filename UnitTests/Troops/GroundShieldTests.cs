@@ -1,0 +1,397 @@
+using System.IO;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SDGraphics;
+using SDUtils;
+using Ship_Game;
+using Ship_Game.Gameplay;
+using Ship_Game.GameScreens.Armory;
+using Ship_Game.GameScreens.LoadGame;
+using Ship_Game.Ships;
+using Vector2 = SDGraphics.Vector2;
+
+namespace UnitTests.Troops;
+
+/// <summary>
+/// Any stat on a piece works whatever slot it sits in, as on ship modules (3175). Personal shields: a unit's shield takes
+/// every hit first, critical or not, and armor piercing does nothing to it; what gets through meets armor (3176). A
+/// spent shield recharges at its rate once its unit has gone its pause without a hit, and at its combat rate during the
+/// pause (3177). Seven vanilla shields sit on the ship shield techs; the AI's automatic design wears the best that does
+/// not slow, and a squad's strength counts shields as HP (3178). Bombs, landing injuries and boarding spend shields too
+/// (3179). A hit a shield takes flashes a bubble in the unit's empire color, its alpha the shield left (at least 20%)
+/// and a little smaller as it drains; a shield bar and the troop panel's Shield row show what is left (3180, 3181).
+/// </summary>
+[TestClass]
+public class GroundShieldTests : StarDriveTest
+{
+    const string Gun = "TEST_ShieldGun";
+    const string CritGun = "TEST_ShieldCritGun";
+    readonly Planet Homeworld;
+
+    public GroundShieldTests()
+    {
+        CreateUniverseAndPlayerEmpire();
+        UState.Paused = false;
+        Universe.NotificationManager = new NotificationManager(Universe.ScreenManager, Universe);
+        Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
+        Player.UnlockEmpireTroop("Space Marine");
+        Player.UnlockEmpireTroop("Spider Tank");
+    }
+
+    [TestCleanup]
+    public void RemoveTestContent()
+    {
+        ResourceManager.RemoveGroundWeaponForTesting(Gun);
+        ResourceManager.RemoveGroundWeaponForTesting(CritGun);
+        foreach (string uid in new[] { "TEST_ShieldedPlate", "TEST_SlowGear", "TEST_Rallying", "TEST_BadShield" })
+            ResourceManager.RemoveGroundGearForTesting(uid);
+        UState.SimSeconds = 0.0;
+    }
+
+    static TroopDesign Marines(string gear, string armor = "-")
+        => TroopDesign.Parse("x", $"Version=4\nName=TEST_Shielded\nTroop=Space Marine\nWeapons=Terran Rifle\nArmor={armor}\nGear={gear}\n");
+
+    static GroundGear Piece(string uid) => ResourceManager.GetGroundGearOrNull(uid);
+
+    static void AddGun(string uid, float damage, float crit = 0f, float armorPiercing = 0f)
+    {
+        ResourceManager.RemoveGroundWeaponForTesting(uid);
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = uid, Name = uid, DamageAmount = damage, HitChance = 100f, CritChance = crit, FireDelay = 100f,
+            GroundEffectiveRange = 500f, GroundMaxRange = 500f, GroundArmorPiercing = armorPiercing, GroundMount = GroundMount.Vehicle,
+        });
+    }
+
+    Troop Squad(TroopDesign design, Empire owner)
+    {
+        Assert.IsTrue(ResourceManager.TryCreateTroop(design, owner, out Troop squad), "setup: the squad");
+        return squad;
+    }
+
+    [TestMethod]
+    public void EveryVanillaShieldLoadsInTheGearSlotWithItsShieldRechargeAndCost()
+    {
+        var expected = new (string uid, GroundMount mount, float shield, float rate, float armor, float cost)[]
+        {
+            ("Personal Shield", GroundMount.Infantry, 4f, 1f, 0f, 2f), ("Heavy Personal Shield", GroundMount.Infantry, 7f, 1.5f, 0f, 4f),
+            ("Armored Shield Pack", GroundMount.Infantry, 6f, 1.5f, 0.4f, 5f), ("Canopy Shield", GroundMount.Infantry, 10f, 2f, 0f, 6f),
+            ("Vehicle Shield Projector", GroundMount.Vehicle, 10f, 3f, 0f, 6f), ("Heavy Vehicle Shield", GroundMount.Vehicle, 20f, 5f, 0f, 10f),
+            ("Canopy Vehicle Shield", GroundMount.Vehicle, 30f, 7f, 0f, 14f),
+        };
+        AssertEqual(expected.Length, ResourceManager.AllGroundGear.Count(p => p.Slot == GearSlot.Equipment), "seven shields (3178)");
+        AssertEqual(ResourceManager.AllGroundGear.Count, Directory.GetFiles("Content/GroundGear", "*.xml").Length,
+                    "armor and gear in one folder, one file per piece");
+        foreach ((string uid, GroundMount mount, float shield, float rate, float armor, float cost) in expected)
+        {
+            GroundGear piece = Piece(uid);
+            Assert.IsNotNull(piece, $"{uid} loads");
+            Assert.AreEqual(GearSlot.Equipment, piece.Slot, uid);
+            Assert.AreEqual(mount, piece.GroundMount, uid);
+            AssertEqual(0.001f, shield, piece.ShieldPowerMax, uid);
+            AssertEqual(0.001f, rate, piece.ShieldRechargeRate, uid);
+            AssertEqual(0.001f, 4f, piece.ShieldRechargeDelay, uid + " recharges after 4 s without a hit");
+            AssertEqual(0.001f, 0f, piece.ShieldRechargeCombatRate, uid + " not under fire");
+            AssertEqual(0.001f, armor, piece.Armor, uid);
+            AssertEqual(0.001f, cost, piece.GroundCost, uid);
+            Assert.AreEqual(Localizer.Token(piece.NameIndex), piece.DisplayName, uid);
+        }
+    }
+
+    [TestMethod]
+    public void TheShieldTechsUnlockThemAndTheResearchScreenGivesTheirShieldAndRecharge()
+    {
+        Assert.IsFalse(Player.IsGroundGearUnlocked("Personal Shield"), "setup: no race starts with shields");
+        Player.UnlockTech("EnergyShielding", TechUnlockType.Normal);
+        Assert.IsTrue(Player.IsGroundGearUnlocked("Personal Shield") && Player.IsGroundGearUnlocked("Vehicle Shield Projector"),
+                      "Energy Shielding unlocks the first infantry and vehicle shields");
+        UnlockItem shown = UnlockItem.CreateUnlocksList(ResourceManager.Tech("EnergyShielding"), Player)
+                                     .First(u => u.groundGear?.UID == "Personal Shield");
+        Assert.AreEqual("Gives a shield of 4. It recharges 1 per second after 4 s without a hit.", shown.Description);
+        UnlockItem pack = UnlockItem.CreateUnlocksList(ResourceManager.Tech("ArmoredShield"), Player)
+                                    .First(u => u.groundGear?.UID == "Armored Shield Pack");
+        StringAssert.StartsWith(pack.Description, "Adds 0.4 armor. Gives a shield of 6.", "a piece shows every stat it has");
+    }
+
+    [TestMethod]
+    public void AnyStatWorksFromEitherSlot()
+    {
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = "TEST_ShieldedPlate", Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = 0.5f, ShieldPowerMax = 5f,
+            SpeedPenalty = 0.5f,
+        });
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = "TEST_SlowGear", Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, SpeedPenalty = 0.6f,
+        });
+        Troop squad = Squad(Marines("Armored Shield Pack", armor: "TEST_ShieldedPlate"), Player);
+        TroopUnit unit = squad.Units[0];
+        AssertEqual(0.001f, squad.UnitArmor + 0.5f + 0.4f, squad.ArmorOf(unit), "armor from the armor slot and from the gear slot (3175)");
+        AssertEqual(0.001f, 5f + 6f, squad.ShieldMaxOf(unit), "and a shield from both");
+        AssertEqual(0.001f, squad.UnitSpeed * 0.5f, squad.SpeedOf(unit), "the armor piece's slowing");
+
+        unit.Equipment = "TEST_SlowGear";
+        AssertEqual(0.001f, squad.UnitSpeed * (1f - ResourceManager.MostSpeedPenalty), squad.SpeedOf(unit),
+                    "a slowing gear piece adds to it, never past the most a unit can be slowed");
+    }
+
+    [TestMethod]
+    public void AShieldTakesEveryHitFirstCriticalOrNotAndWhatGetsThroughMeetsArmor()
+    {
+        AddGun(Gun, damage: 6f, armorPiercing: 1f);
+        AddGun(CritGun, damage: 6f, crit: 100f);
+        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        Troop defenders = Squad(Marines("Personal Shield", armor: "Powered Armor"), Player);
+        Troop attackers = Squad(Marines("-"), Enemy);
+        Homeworld.AddTroop(defenders, tile);
+        Homeworld.AddTroop(attackers, tile);
+        for (int i = 0; i < defenders.Units.Count; ++i)
+        {
+            TroopUnit d = defenders.Units[i];
+            TroopUnit a = attackers.Units[i];
+            d.Weapon = null;
+            d.HP = 100f;
+            d.X = 5f;
+            d.Y = a.Y = 6f * i;
+            a.Weapon = i == 1 ? CritGun : i == 0 ? Gun : null;
+            a.Cooldown = 0f;
+            a.Target = d;
+            a.X = 0f;
+        }
+        TileFight.Update(tile, Homeworld, 0.02f);
+        AssertEqual(0.001f, 0f, defenders.ShieldOf(defenders.Units[0]), "the shield spends its 4 first (3176)");
+        AssertEqual(0.001f, 100f - (2f - (1.6f - 1f)), defenders.Units[0].HP,
+                    "then the 2 left meet Powered Armor's 1.6, less the gun's armor piercing of 1");
+        AssertEqual(0.001f, 0f, defenders.ShieldOf(defenders.Units[1]), "a critical hit spends the shield too");
+        AssertEqual(0.001f, 98f, defenders.Units[1].HP, "and only what gets through ignores the armor");
+        AssertEqual(0.001f, 4f, defenders.ShieldOf(defenders.Units[2]), "a unit not hit keeps its shield");
+    }
+
+    [TestMethod]
+    public void ASpentShieldRechargesAtItsRateAfterItsPauseAndAtItsCombatRateDuringIt()
+    {
+        Troop squad = Squad(Marines("Personal Shield"), Player);
+        TroopUnit unit = squad.Units[0];
+        UState.SimSeconds = 100.0;
+        AssertEqual(0.001f, 0f, squad.SoakWithShield(unit, 4f), "setup: a hit of 4 empties the shield");
+        UState.SimSeconds = 103.0;
+        AssertEqual(0.001f, 0f, squad.ShieldOf(unit), "nothing comes back during the 4 s pause (3177)");
+        UState.SimSeconds = 105.0;
+        AssertEqual(0.001f, 1f, squad.ShieldOf(unit), "then 1 per second");
+        AssertEqual(0.001f, 0f, squad.SoakWithShield(unit, 0.5f), "setup: a hit of 0.5 leaves 0.5");
+        UState.SimSeconds = 108.5;
+        AssertEqual(0.001f, 0.5f, squad.ShieldOf(unit), "a hit starts the pause again");
+        UState.SimSeconds = 500.0;
+        AssertEqual(0.001f, 4f, squad.ShieldOf(unit), "and it fills up to its most, no further");
+
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = "TEST_Rallying", Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, ShieldPowerMax = 10f,
+            ShieldRechargeRate = 1f, ShieldRechargeCombatRate = 2f, ShieldRechargeDelay = 4f,
+        });
+        unit.Equipment = "TEST_Rallying";
+        AssertEqual(0.001f, 3f, squad.SoakWithShield(unit, 13f), "setup: a hit of 13 empties the 10 and 3 get through");
+        UState.SimSeconds = 501.5;
+        AssertEqual(0.001f, 3f, squad.ShieldOf(unit), "a combat rate recharges it during the pause, as ship shields do");
+        UState.SimSeconds = 505.0;
+        AssertEqual(0.001f, 2f * 4f + 1f, squad.ShieldOf(unit), "and its rate after the pause");
+    }
+
+    [TestMethod]
+    public void AHitTheShieldTakesIsMarkedAndItsBubbleFadesAndShrinksWithTheShieldLeft()
+    {
+        AddGun(Gun, damage: 2f);
+        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        Troop defenders = Squad(Marines("Personal Shield"), Player);
+        Troop attackers = Squad(Marines("-"), Enemy);
+        Homeworld.AddTroop(defenders, tile);
+        Homeworld.AddTroop(attackers, tile);
+        for (int i = 0; i < defenders.Units.Count; ++i)
+        {
+            defenders.Units[i].Weapon = null;
+            defenders.Units[i].X = 5f;
+            defenders.Units[i].Y = attackers.Units[i].Y = 6f * i;
+            attackers.Units[i].Weapon = i < 2 ? Gun : null;
+            attackers.Units[i].Cooldown = 0f;
+            attackers.Units[i].Target = defenders.Units[i];
+            attackers.Units[i].X = 0f;
+        }
+        defenders.Units[1].ShieldSpent = 4f;
+        var shielded = new Map<TroopUnit, bool>();
+        UState.EvtOnGroundShot += shot => { if (shot.TargetUnit != null) shielded[shot.TargetUnit] = shot.Shielded; };
+        TileFight.Update(tile, Homeworld, 0.02f);
+        Assert.IsTrue(shielded[defenders.Units[0]], "a hit the shield took is marked for the zoomed view (3180)");
+        Assert.IsFalse(shielded[defenders.Units[1]], "a hit on a spent shield is not");
+
+        AssertEqual(0.001f, 0.5f, ZoomedTileView.ShieldBubbleAlpha(0.5f, 0.0), "the bubble's alpha is the share of shield left");
+        AssertEqual(0.001f, ZoomedTileView.LeastShieldBubbleAlpha, ZoomedTileView.ShieldBubbleAlpha(0.05f, 0.0), "never below 20%");
+        AssertEqual(0.001f, 0.25f, ZoomedTileView.ShieldBubbleAlpha(0.5f, ZoomedTileView.ShieldFlashTime / 2.0), "it fades out over the flash");
+        AssertEqual(0f, ZoomedTileView.ShieldBubbleAlpha(1f, ZoomedTileView.ShieldFlashTime), "and is gone after it");
+        Assert.IsNotNull(ResourceManager.TextureOrNull("GroundCombat/shield_bubble"), "the bubble's picture is there");
+        RectF full = ZoomedTileView.ShieldBubbleRect(new Vector2(100f, 200f), 80f, 1f);
+        AssertEqual(0.01f, ZoomedTileView.ShieldBubbleSize * 80f, full.W, "the bubble is sized to the unit's drawn frame");
+        AssertEqual(0.01f, 100f, full.CenterX, "centered over its feet");
+        AssertEqual(0.01f, 200f - 80f * ZoomedTileView.FootShare * 0.5f, full.CenterY, "at the middle of its body");
+        AssertEqual(0.001f, 1f, ZoomedTileView.ShieldBubbleScale(1f), "a full shield's bubble at its full size");
+        AssertEqual(0.001f, ZoomedTileView.SmallestShieldBubble, ZoomedTileView.ShieldBubbleScale(0f), "an empty one a little smaller");
+        Assert.IsTrue(ZoomedTileView.ShieldBubbleScale(0.5f) < 1f && ZoomedTileView.ShieldBubbleScale(0.5f) > ZoomedTileView.SmallestShieldBubble,
+                      "shrinking as it drains");
+
+        Troop panel = Squad(Marines("Personal Shield"), Player);
+        Assert.AreEqual("4", TroopInfoUIElement.ShieldText(panel), "the troop panel shows a full shield per unit");
+        panel.SoakWithShield(panel.Units[0], 4f);
+        panel.SoakWithShield(panel.Units[1], 4f);
+        Assert.AreEqual("3.6/4", TroopInfoUIElement.ShieldText(panel), "and what is left of it, on average, while it recharges");
+        panel.DamageUnit(panel.Units[0], 1000f);
+        Assert.AreEqual("3.8/4", TroopInfoUIElement.ShieldText(panel), "over the living units only");
+        Assert.AreEqual("0", TroopInfoUIElement.ShieldText(Squad(Marines("-"), Player)), "none without a shield");
+    }
+
+    [TestMethod]
+    public void BombsLandingInjuriesAndBoardingSpendShieldsFirst()
+    {
+        Troop boarders = Squad(Marines("Personal Shield"), Player);
+        float hp = boarders.Units[0].HP;
+        AssertEqual(0f, boarders.DamageUnits(3f), "setup: all of it lands");
+        AssertEqual(0.001f, hp, boarders.Units[0].HP, "the weakest unit's shield takes a landing injury or boarding hit (3179)");
+        AssertEqual(0.001f, 1f, boarders.ShieldOf(boarders.Units[0]), "and keeps what it did not spend");
+        boarders.DamageUnits(5f);
+        AssertEqual(0.001f, hp - 4f, boarders.Units[0].HP, "the next hit spends the rest first");
+
+        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        Troop marines = Squad(Marines("Personal Shield"), Enemy);
+        Homeworld.AddTroop(marines, tile);
+        var drop = new OrbitalDrop { TargetTile = tile, Surface = Homeworld };
+        for (int i = 0; i < 40 && marines.Units.All(u => u.ShieldSpent <= 0f); ++i)
+            drop.DamageTroops(5, Player);
+        Assert.IsTrue(marines.Units.Any(u => u.ShieldSpent > 0f), "setup: a bomb hit some soldiers");
+        Assert.IsTrue(marines.Units.All(u => u.HP.AlmostEqual(marines.UnitMaxHP, 0.001f)),
+                      "a bomb's share smaller than a soldier's shield is all spent on the shield");
+    }
+
+    [TestMethod]
+    public void ASquadsStrengthCountsItsShieldsAsHP()
+    {
+        Troop plain = Squad(Marines("-"), Player);
+        Troop shielded = Squad(Marines("Personal Shield"), Player);
+        AssertEqual(0.001f, 4f * shielded.TotalUnits, shielded.TotalShields(livingOnly: false), "setup: 4 for every soldier");
+        AssertEqual(0.001f, Troop.StrengthOf(plain.MaxHP, plain.GroundDamagePerSecond(Player), 0f, 4f * shielded.TotalUnits),
+                    shielded.StrengthFor(Player), "the shields count as HP (3178)");
+        Troop armored = Squad(Marines("Personal Shield", armor: "Powered Armor"), Player);
+        float dps = armored.GroundDamagePerSecond(Player);
+        float effectiveHP = armored.MaxHP * Troop.ReferenceShotDamage / (Troop.ReferenceShotDamage - 1.6f) + 4f * armored.TotalUnits;
+        float expected = Troop.ReferenceSquadStrength
+                       * (float)System.Math.Sqrt(effectiveHP * dps / (Troop.ReferenceSquadHP * Troop.ReferenceSquadDPS));
+        AssertEqual(0.01f, expected, armored.StrengthFor(Player), "as HP that armor does not protect, since a shield takes hits before armor");
+        Assert.IsTrue(shielded.Strength > plain.Strength, "for a living squad too");
+    }
+
+    [TestMethod]
+    public void TheAIsAutomaticDesignWearsTheShieldThatAddsTheMostEffectiveHP()
+    {
+        Enemy.UnlockEmpireTroop("Space Marine");
+        Enemy.UnlockEmpireTroop("Spider Tank");
+        Assert.AreEqual(null, Enemy.AutomaticTroopDesign("Space Marine").GearOf(0), "setup: no shield yet");
+        Enemy.UnlockEmpireGroundGear("Personal Shield");
+        Enemy.UnlockEmpireGroundGear("Vehicle Shield Projector");
+        Assert.AreEqual("Personal Shield", Enemy.AutomaticTroopDesign("Space Marine").GearOf(4), "on every team (3178)");
+        Assert.AreEqual("Vehicle Shield Projector", Enemy.AutomaticTroopDesign("Spider Tank").GearOf(0), "vehicles wear vehicle shields");
+        Enemy.UnlockEmpireGroundGear("Heavy Personal Shield");
+        Assert.AreEqual("Heavy Personal Shield", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
+                        "the bigger shield, though it costs more");
+        Enemy.UnlockEmpireGroundGear("Armored Shield Pack");
+        Assert.AreEqual("Armored Shield Pack", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
+                        "6 shield with 0.4 armor holds more than the Heavy Personal Shield's 7");
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop tank), "setup: the Spider Tank");
+        AssertEqual(0.01f, tank.UnitHP * 2f / (2f - tank.UnitArmor) + 30f, Empire.EffectiveHPWith(tank, Piece("Canopy Vehicle Shield")),
+                    "a shield adds its points to the HP its armor protects, not through the armor");
+    }
+
+    [TestMethod]
+    public void TheGearTabListsTheShieldsTheBodyCanCarryAndShowsTheirStats()
+    {
+        Player.UnlockEmpireGroundGear("Personal Shield");
+        Player.UnlockEmpireGroundGear("Armored Shield Pack");
+        Player.UnlockEmpireGroundGear("Vehicle Shield Projector");
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = "TEST_Rallying", Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, ShieldPowerMax = 10f,
+            ShieldRechargeRate = 1f, ShieldRechargeCombatRate = 2f, ShieldRechargeDelay = 4f,
+        });
+        bool paused = UState.Paused;
+        var screen = new ArmoryScreen(Universe, null);
+        try
+        {
+            screen.LoadContent();
+            Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
+            Assert.IsTrue(screen.Editor.NewDesign(marine), "setup: a marine design");
+            screen.OnDesignChanged();
+            screen.SelectGearTabForTesting(2);
+            CollectionAssert.AreEquivalent(new[] { "Personal Shield", "Armored Shield Pack" },
+                                           screen.GearListForTesting.AllEntries.Select(e => e.UID).ToArray(),
+                                           "the unlocked infantry gear, not the vehicles' nor locked pieces");
+
+            Assert.AreEqual("Shield 4, costs 2", ArmoryScreen.PieceStats(Piece("Personal Shield")), "the list line");
+            StringAssert.EndsWith(Marines("Personal Shield", armor: "Flak Vest").LoadoutSummary(5, vehicles: false),
+                                  $"; {Piece("Flak Vest").DisplayName}, {Piece("Personal Shield").DisplayName}",
+                                  "the build list's loadout line names the gear after the armor");
+            Assert.AreEqual("Armor +0.4, shield 6, costs 5", ArmoryScreen.PieceStats(Piece("Armored Shield Pack")), "with every stat");
+
+            var rows = new Map<GameText, string>();
+            screen.PieceStatRows(Piece("Personal Shield"), (label, value) => rows.Add(label, value));
+            Assert.AreEqual("4", rows[GameText.ItemShieldPower]);
+            Assert.AreEqual("1 per second", rows[GameText.ItemShieldRecharge]);
+            Assert.AreEqual("4 s", rows[GameText.ItemShieldPause]);
+            Assert.IsFalse(rows.ContainsKey(GameText.ItemShieldCombatRecharge), "no combat rate, no row");
+            Assert.IsFalse(rows.ContainsKey(GameText.ItemArmorAdded), "nor an armor row for a piece with none");
+            rows.Clear();
+            screen.PieceStatRows(Piece("TEST_Rallying"), (label, value) => rows.Add(label, value));
+            Assert.AreEqual("2 per second", rows[GameText.ItemShieldCombatRecharge], "a combat rate shows");
+        }
+        finally
+        {
+            screen.Dispose();
+            UState.Paused = paused;
+        }
+    }
+
+    [TestMethod]
+    public void BadShieldNumbersAreMadeValidAtLoadAndASpentShieldIsSaved()
+    {
+        var bad = new GroundGear
+        {
+            UID = "TEST_BadShield", Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, ShieldPowerMax = 1e12f,
+            ShieldRechargeRate = float.NaN, ShieldRechargeCombatRate = -1f, ShieldRechargeDelay = -2f,
+        };
+        Assert.IsTrue(ResourceManager.AddLoadedGroundGear(bad));
+        AssertEqual(ResourceManager.MostShieldStat, bad.ShieldPowerMax, "a shield too big to add up is cut to the most");
+        AssertEqual(0f, bad.ShieldRechargeRate, "a rate that is not a number is none");
+        AssertEqual(0f, bad.ShieldRechargeCombatRate, "and so is a negative one");
+        AssertEqual(0f, bad.ShieldRechargeDelay, "a negative pause is none");
+
+        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        Troop squad = Squad(Marines("Personal Shield"), Player);
+        Homeworld.AddTroop(squad, tile);
+        LoadStarterShips(Player.data.DefaultTroopShip);
+        Ship ship = SpawnShip(Player.data.DefaultTroopShip, Player, new Vector2(210_000));
+        Troop aboard = Squad(Marines("Personal Shield"), Player);
+        ship.AddTroop(aboard);
+        UState.SimSeconds = 100.0;
+        squad.SoakWithShield(squad.Units[2], 4f);
+        aboard.SoakWithShield(aboard.Units[0], 4f);
+        UState.SimSeconds = 200.0;
+        squad.SoakWithShield(squad.Units[3], 2.5f);
+        UState.PrepareForSave();
+        AssertEqual(0f, aboard.Units[0].ShieldSpent, "a shield aboard a ship that has recharged is saved as full");
+
+        AddHomeWorldToEmpire(new Vector2(-400_000), Enemy);
+        SavedGame save = Universe.Save("UnitTest.GroundShield", throwOnError: true);
+        UniverseScreen loaded = LoadSave(save.SaveFile);
+        Planet home = loaded.UState.Planets.First(p => p.Name == Homeworld.Name);
+        Troop back = home.Troops.GetTroopsOf(loaded.UState.Player).Single(t => t.Design == "TEST_Shielded");
+        AssertEqual(0.001f, 4f, back.ShieldOf(back.Units[2]), "a shield that recharged before the save comes back full");
+        AssertEqual(0.001f, 2.5f, back.Units[3].ShieldSpent, "one still recharging keeps what it had spent");
+        AssertEqual(0.001f, 1.5f, back.ShieldOf(back.Units[3]), "and recharges after a pause from the load on");
+    }
+}

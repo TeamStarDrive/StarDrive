@@ -125,6 +125,8 @@ namespace Ship_Game
         readonly Array<Beam> Beams = new();
         readonly Array<HitEffect> HitEffects = new();
         public readonly Array<ImpactRecord> Impacts = new();
+        public readonly Map<TroopUnit, double> ShieldHits = new();
+        readonly Array<TroopUnit> FadedShields = new();
         public readonly Array<Fire> Fires = new();
         readonly Random Jitter = new();
         ZoomedTileParticles Particles;
@@ -240,6 +242,7 @@ namespace Ship_Game
                 Beams.Clear();
                 HitEffects.Clear();
                 Impacts.Clear();
+                ShieldHits.Clear();
                 Fires.Clear();
                 FlightsTile = tile;
                 StandingBuilding = null;
@@ -262,6 +265,15 @@ namespace Ship_Game
             for (int i = Impacts.Count - 1; i >= 0; --i)
                 if (clock - Impacts[i].Start > ImpactRecordTime)
                     Impacts.RemoveAt(i);
+            if (ShieldHits.Count > 0)
+            {
+                foreach (KeyValuePair<TroopUnit, double> hit in ShieldHits)
+                    if (clock - hit.Value > ZoomedTileView.ShieldFlashTime)
+                        FadedShields.Add(hit.Key);
+                for (int i = 0; i < FadedShields.Count; ++i)
+                    ShieldHits.Remove(FadedShields[i]);
+                FadedShields.Clear();
+            }
         }
 
         void UpdateFlights(PlanetGridSquare tile, double clock, float dt)
@@ -318,6 +330,8 @@ namespace Ship_Game
             IWeaponTemplate weapon = shot.Weapon;
             if (weapon == null)
                 return;
+            if (shot.Shielded && shot.TargetUnit != null)
+                ShieldHits[shot.TargetUnit] = clock;
 
             Flight flight = null;
             if (shot.Flight != null && Flights.TryGetValue(shot.Flight, out flight))

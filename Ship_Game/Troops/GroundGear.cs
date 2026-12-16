@@ -19,6 +19,10 @@ namespace Ship_Game
         public GroundMount GroundMount;
         public float Armor;
         public float SpeedPenalty;
+        public float ShieldPowerMax;
+        public float ShieldRechargeRate;
+        public float ShieldRechargeCombatRate;
+        public float ShieldRechargeDelay;
         public float GroundCost;
         public string Picture;
 

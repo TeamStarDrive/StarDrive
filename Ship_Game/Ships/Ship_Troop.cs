@@ -66,6 +66,14 @@ namespace Ship_Game.Ships
                 HostileTroops.RemoveRef(troop);
         }
 
+        public void SettleTroopShields()
+        {
+            for (int i = 0; i < OurTroops.Count; ++i)
+                OurTroops[i].SettleShields();
+            for (int i = 0; i < HostileTroops.Count; ++i)
+                HostileTroops[i].SettleShields();
+        }
+
         // the empire's troop strength bonus changed: its troops aboard, crew or boarders, move with their max
         public void MoveTroopStrengthsWithMax(Empire empire, float groundCombatModifierBefore)
         {

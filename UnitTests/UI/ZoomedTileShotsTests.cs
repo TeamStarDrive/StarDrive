@@ -17,7 +17,7 @@ namespace UnitTests.UI;
 /// and one that vanishes with no landing event is dropped quietly. Explosions and flamers leave fires for a few
 /// seconds, and a combat building destroyed in the fight burns until it ends. A killed unit's body lies there until
 /// the fight ends, then fades. While a tile is open, the combat screen shows and sounds only that tile's shots, in the
-/// view.
+/// view. A hit a unit's shield took flashes its shield bubble for a moment (3180).
 /// </summary>
 [TestClass]
 public class ZoomedTileShotsTests : StarDriveTest
@@ -121,6 +121,30 @@ public class ZoomedTileShotsTests : StarDriveTest
         foreach (GroundShotInFlight shot in shots)
             View.OnShotLanded(Landing(tile, shot, shot.Hit), clock + 0.02);
         Shots.Update(tile, clock + 0.02);
+    }
+
+    [TestMethod]
+    public void AShotAShieldTookFlashesItsTargetsShieldBubbleUntilTheTileChanges()
+    {
+        AddGun(speed: 0f);
+        (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
+        View.Open(tile);
+        Shots.Update(tile, 10.0);
+        GroundShot Shot(TroopUnit target, bool shielded)
+            => new(tile, shooters, shooters.Units[0], null, targets, target, null, Weapon(Gun), hit: true, critical: false, killed: false,
+                   shooterX: 10f, shooterY: 5f, targetX: target.X, targetY: target.Y, shielded: shielded);
+        View.OnShotLanded(Shot(targets.Units[0], shielded: true), 10.0);
+        View.OnShotLanded(Shot(targets.Units[1], shielded: false), 10.0);
+        Assert.IsTrue(Shots.ShieldHits.TryGetValue(targets.Units[0], out double at) && at == 10.0,
+                      "a hit a shield took starts its unit's bubble (3180)");
+        Assert.IsFalse(Shots.ShieldHits.ContainsKey(targets.Units[1]), "a hit no shield took does not");
+        Shots.Update(tile, 10.0 + ZoomedTileView.ShieldFlashTime / 2.0);
+        Assert.IsTrue(Shots.ShieldHits.ContainsKey(targets.Units[0]), "the bubble lasts its flash");
+        Shots.Update(tile, 10.0 + ZoomedTileView.ShieldFlashTime + 0.05);
+        AssertEqual(0, Shots.ShieldHits.Count, "and is forgotten after it");
+        View.OnShotLanded(Shot(targets.Units[0], shielded: true), 11.0);
+        Shots.Update(Homeworld.TilesList.First(t => t != tile && t.NothingOnTile), 11.1);
+        AssertEqual(0, Shots.ShieldHits.Count, "another tile starts with none");
     }
 
     [TestMethod]

@@ -19,6 +19,8 @@ namespace Ship_Game
         readonly Color TitleColor;
         readonly Troop Icon;
         readonly UniverseState Us;
+        string InfoCut;
+        float InfoCutWidth;
 
         public TroopChoiceListItem(string choice, string title, string info, Color titleColor, Troop icon, UniverseState us)
         {
@@ -37,7 +39,13 @@ namespace Ship_Game
             var at = new Vector2(List.X + 15, Y);
             Icon?.Draw(Us, batch, at, new Vector2(30));
             batch.DrawString(Fonts.Arial12Bold, Title, at.X + 40f, at.Y + 1f, TitleColor);
-            batch.DrawString(Fonts.Arial8Bold, Info, at.X + 42f, at.Y + 17f, TitleColor == Color.White ? Color.Orange : Color.Gray);
+            float width = List.Right - 20f - (at.X + 42f);
+            if (InfoCut == null || InfoCutWidth != width)
+            {
+                InfoCut = Fonts.Arial8Bold.FitText(Info, width);
+                InfoCutWidth = width;
+            }
+            batch.DrawString(Fonts.Arial8Bold, InfoCut, at.X + 42f, at.Y + 17f, TitleColor == Color.White ? Color.Orange : Color.Gray);
         }
     }
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Armored Shield Pack</UID>
+  <NameIndex>7499</NameIndex>
+  <Slot>Equipment</Slot>
+  <GroundMount>Infantry</GroundMount>
+  <Armor>0.4</Armor>
+  <ShieldPowerMax>6</ShieldPowerMax>
+  <ShieldRechargeRate>1.5</ShieldRechargeRate>
+  <ShieldRechargeDelay>4</ShieldRechargeDelay>
+  <GroundCost>5</GroundCost>
+</GroundGear>

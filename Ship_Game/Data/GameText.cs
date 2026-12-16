@@ -6416,11 +6416,11 @@ namespace Ship_Game
         TroopArmor = 7303,
         /// <summary>Units</summary>
         TroopUnits = 7304,
-        /// <summary>Indicates this squad's strength, worked out from its living units' HP and armor and the damage per second of their weapons. Wounds and lost units lower it, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength.</summary>
+        /// <summary>Indicates this squad's strength, worked out from its living units' HP, shields and armor and the damage per second of their weapons. Wounds and lost units lower it, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength.</summary>
         TroopStrengthTip = 7305,
         /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
         TroopDamagePerSecondTip = 7306,
-        /// <summary>Indicates the squad's average armor, or the building's armor. Each unit's armor is its body's plus its team's armor piece; every shot loses its target's armor, less its weapon's armor piercing, from its damage, and a hit no stronger than that does nothing unless it is a critical hit, which ignores armor.</summary>
+        /// <summary>Indicates the squad's average armor, or the building's armor. Each unit's armor is its body's plus what its team's pieces add; every shot that gets past the unit's shield, if it has one, loses its target's armor, less its weapon's armor piercing, from its damage, and a hit no stronger than that does nothing unless it is a critical hit, which ignores armor.</summary>
         TroopArmorTip = 7307,
         /// <summary>Indicates the squad's living units and its full size.</summary>
         TroopUnitsTip = 7308,
@@ -6728,10 +6728,6 @@ namespace Ship_Game
         HeavyReactivePlates = 7468,
         /// <summary>Crystal Hull Plates</summary>
         CrystalHullPlates = 7469,
-        /// <summary>Armor +{0}, costs {1}</summary>
-        ItemArmorStats = 7470,
-        /// <summary>Armor +{0}, slows by {1}%, costs {2}</summary>
-        ItemArmorStatsSlow = 7471,
         /// <summary>Infantry armor</summary>
         ItemInfantryArmor = 7472,
         /// <summary>Vehicle armor</summary>
@@ -6742,8 +6738,6 @@ namespace Ship_Game
         ItemSlowsBy = 7475,
         /// <summary>Adds {0} armor.</summary>
         GroundArmorStats = 7476,
-        /// <summary>Adds {0} armor, and slows its wearer by {1}%.</summary>
-        GroundArmorStatsSlow = 7477,
         /// <summary>Effective range</summary>
         ItemEffectiveRange = 7478,
         /// <summary>Max range</summary>
@@ -6752,6 +6746,52 @@ namespace Ship_Game
         ItemArmorPiercing = 7480,
         /// <summary>Armor piercing {0}: its shots ignore that much of their target's armor.</summary>
         GroundWeaponPiercesArmor = 7481,
+        /// <summary>Infantry gear</summary>
+        ItemInfantryGear = 7482,
+        /// <summary>Vehicle gear</summary>
+        ItemVehicleGear = 7483,
+        /// <summary>Shield</summary>
+        ItemShieldPower = 7484,
+        /// <summary>Shield recharge</summary>
+        ItemShieldRecharge = 7485,
+        /// <summary>{0} per second</summary>
+        ItemPerSecond = 7486,
+        /// <summary>Recharge pause</summary>
+        ItemShieldPause = 7487,
+        /// <summary>Recharge under fire</summary>
+        ItemShieldCombatRecharge = 7488,
+        /// <summary>armor +{0}</summary>
+        ItemPieceArmor = 7489,
+        /// <summary>slows by {0}%</summary>
+        ItemPieceSlows = 7490,
+        /// <summary>shield {0}</summary>
+        ItemPieceShield = 7491,
+        /// <summary>costs {0}</summary>
+        ItemPieceCost = 7492,
+        /// <summary>Slows its wearer by {0}%.</summary>
+        GroundGearSlows = 7493,
+        /// <summary>Gives a shield of {0}.</summary>
+        GroundGearShield = 7494,
+        /// <summary>It recharges {0} per second after {1} s without a hit.</summary>
+        GroundGearShieldRecharge = 7495,
+        /// <summary>It recharges {0} per second under fire.</summary>
+        GroundGearShieldCombat = 7496,
+        /// <summary>Personal Shield</summary>
+        PersonalShield = 7497,
+        /// <summary>Heavy Personal Shield</summary>
+        HeavyPersonalShield = 7498,
+        /// <summary>Armored Shield Pack</summary>
+        ArmoredShieldPack = 7499,
+        /// <summary>Canopy Shield</summary>
+        GroundCanopyShield = 7500,
+        /// <summary>Vehicle Shield Projector</summary>
+        VehicleShieldProjector = 7501,
+        /// <summary>Heavy Vehicle Shield</summary>
+        HeavyVehicleShield = 7502,
+        /// <summary>Canopy Vehicle Shield</summary>
+        CanopyVehicleShield = 7503,
+        /// <summary>Indicates the shield each living unit has left on average, and its most when it is not full. A unit's shield takes every hit before its armor, and recharges after a pause without hits.</summary>
+        TroopShieldTip = 7504,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

@@ -221,28 +221,44 @@ namespace Ship_Game
             for (int f = 0; f < figures; ++f)
                 weapons[f] = f < figures - heavyCount ? main.UID : heavy.UID;
 
-            GroundGear armor = BestArmor(body);
+            GroundGear armor = BestPiece(body, GearSlot.Armor);
+            GroundGear gear = BestPiece(body, GearSlot.Equipment);
             return new TroopDesign
             {
                 Name = string.Format(Localizer.Token(GameText.TroopBestLoadout), body.Name),
                 Troop = body.Name,
                 Weapons = weapons,
                 Armor = armor != null ? new[] { armor.UID } : Empty<string>.Array,
+                Gear = gear != null ? new[] { gear.UID } : Empty<string>.Array,
                 IsAutomatic = true,
             };
         }
 
-        GroundGear BestArmor(Troop body)
+        public static float EffectiveHPWith(Troop body, GroundGear piece)
+        {
+            float throughArmor = System.Math.Max(Troop.ReferenceShotDamage - (body.UnitArmor + piece.Armor),
+                                                 Troop.ReferenceShotDamage * Troop.LeastShotShareThroughArmor);
+            return body.UnitHP * Troop.ReferenceShotDamage / throughArmor + piece.ShieldPowerMax;
+        }
+
+        GroundGear BestPiece(Troop body, GearSlot slot)
         {
             GroundGear best = null;
+            float bestHP = 0f;
             foreach (GroundGear piece in ResourceManager.AllGroundGear)
             {
-                if (!CanWear(body, piece, GearSlot.Armor) || piece.Slows)
+                if (!CanWear(body, piece, slot) || piece.Slows)
                     continue;
-                if (best == null || piece.Armor > best.Armor
-                    || piece.Armor == best.Armor && (piece.GroundCost < best.GroundCost
-                                                     || piece.GroundCost == best.GroundCost && string.CompareOrdinal(piece.UID, best.UID) < 0))
+                float hp = EffectiveHPWith(body, piece);
+                if (best == null || hp > bestHP
+                    || hp == bestHP && (piece.Armor > best.Armor
+                                        || piece.Armor == best.Armor && (piece.GroundCost < best.GroundCost
+                                                                         || piece.GroundCost == best.GroundCost
+                                                                            && string.CompareOrdinal(piece.UID, best.UID) < 0)))
+                {
                     best = piece;
+                    bestHP = hp;
+                }
             }
             return best;
         }

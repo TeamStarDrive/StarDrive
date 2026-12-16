@@ -19,6 +19,7 @@ namespace Ship_Game
         public readonly bool Hit;
         public readonly bool Critical;
         public readonly bool Killed;
+        public readonly bool Shielded;
         public readonly GroundShotInFlight Flight;
         public readonly float ShooterX;
         public readonly float ShooterY;
@@ -28,8 +29,9 @@ namespace Ship_Game
         public GroundShot(PlanetGridSquare tile, Troop shooterTroop, TroopUnit shooterUnit, Building shooterBuilding,
                           Troop targetTroop, TroopUnit targetUnit, Building targetBuilding, IWeaponTemplate weapon,
                           bool hit, bool critical, bool killed, GroundShotInFlight flight = null,
-                          float shooterX = 0f, float shooterY = 0f, float targetX = 0f, float targetY = 0f)
+                          float shooterX = 0f, float shooterY = 0f, float targetX = 0f, float targetY = 0f, bool shielded = false)
         {
+            Shielded = shielded;
             Flight = flight;
             ShooterX = shooterX;
             ShooterY = shooterY;
@@ -813,6 +815,7 @@ namespace Ship_Game
                 shooterUnit = null;
 
             bool killed = false;
+            bool shielded = false;
             if (hit)
             {
                 float armorPiercing = ArmorPiercingOf(weapon, owner);
@@ -827,7 +830,9 @@ namespace Ship_Game
                 }
                 else
                 {
-                    float dealt = DamageThroughArmor(damage, targetTroop.ArmorOf(targetUnit), armorPiercing, critical);
+                    float rest = targetTroop.SoakWithShield(targetUnit, damage);
+                    shielded = rest < damage;
+                    float dealt = DamageThroughArmor(rest, targetTroop.ArmorOf(targetUnit), armorPiercing, critical);
                     if (dealt > 0f)
                     {
                         killed = targetTroop.DamageUnit(targetUnit, dealt);
@@ -840,7 +845,7 @@ namespace Ship_Game
             if (weapon != null)
                 planet.RaiseGroundShot(new GroundShot(tile, shooterTroop, shooterUnit, shooterBuilding, targetTroop,
                                                       targetUnit, targetBuilding, weapon, hit, critical, killed,
-                                                      flight, shooterX, shooterY, targetX, targetY));
+                                                      flight, shooterX, shooterY, targetX, targetY, shielded));
         }
     }
 }

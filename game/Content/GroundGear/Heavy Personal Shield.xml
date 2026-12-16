@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Heavy Personal Shield</UID>
+  <NameIndex>7498</NameIndex>
+  <Slot>Equipment</Slot>
+  <GroundMount>Infantry</GroundMount>
+  <ShieldPowerMax>7</ShieldPowerMax>
+  <ShieldRechargeRate>1.5</ShieldRechargeRate>
+  <ShieldRechargeDelay>4</ShieldRechargeDelay>
+  <GroundCost>4</GroundCost>
+</GroundGear>

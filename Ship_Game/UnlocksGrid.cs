@@ -96,9 +96,22 @@ namespace Ship_Game
 
         public static string GroundGearStats(GroundGear piece)
         {
+            string text = "";
+            void Sentence(GameText format, params object[] values)
+                => text += (text.Length > 0 ? " " : "") + string.Format(Localizer.Token(format), values);
+            if (piece.Armor > 0f)
+                Sentence(GameText.GroundArmorStats, piece.Armor.String(2));
+            if (piece.ShieldPowerMax > 0f)
+            {
+                Sentence(GameText.GroundGearShield, piece.ShieldPowerMax.String(1));
+                if (piece.ShieldRechargeRate > 0f)
+                    Sentence(GameText.GroundGearShieldRecharge, piece.ShieldRechargeRate.String(1), piece.ShieldRechargeDelay.String(1));
+                if (piece.ShieldRechargeCombatRate > 0f)
+                    Sentence(GameText.GroundGearShieldCombat, piece.ShieldRechargeCombatRate.String(1));
+            }
             if (piece.Slows)
-                return string.Format(Localizer.Token(GameText.GroundArmorStatsSlow), piece.Armor.String(2), (piece.SpeedPenalty * 100f).String(0));
-            return string.Format(Localizer.Token(GameText.GroundArmorStats), piece.Armor.String(2));
+                Sentence(GameText.GroundGearSlows, (piece.SpeedPenalty * 100f).String(0));
+            return text;
         }
 
         public static string GroundWeaponStats(IWeaponTemplate weapon)

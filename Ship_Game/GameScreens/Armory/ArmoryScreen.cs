@@ -117,7 +117,7 @@ namespace Ship_Game.GameScreens.Armory
             BodyList.OnClick = OnBodyClicked;
             FillBodies();
 
-            StatsRect = new RectF(rightX, bodiesRect.Bottom + 10, SideWidth, 200);
+            StatsRect = new RectF(rightX, bodiesRect.Bottom + 10, SideWidth, 222);
             Add(new Submenu(StatsRect, GameText.TroopSquad)).SetBackground(Colors.TransparentBlackFill);
             ColorRect = new RectF(rightX, StatsRect.Bottom + 10, SideWidth, 120);
             Add(new Submenu(ColorRect, GameText.SquadColor)).SetBackground(Colors.TransparentBlackFill);
@@ -291,14 +291,13 @@ namespace Ship_Game.GameScreens.Armory
             switch (GearPanel.SelectedIndex)
             {
                 case 1:
-                    Array<GroundGear> armor = Editor.ArmorFor();
-                    if (armor.Count == 0)
-                        GearPanel.List.AddItem(new ArmoryItem(this, Localizer.Token(GameText.NoTroopArmorYet)));
-                    for (int i = 0; i < armor.Count; ++i)
-                        GearPanel.List.AddItem(new ArmoryItem(this, armor[i]));
-                    break;
                 case 2:
-                    GearPanel.List.AddItem(new ArmoryItem(this, Localizer.Token(GameText.NoTroopGearYet)));
+                    bool armorTab = GearPanel.SelectedIndex == 1;
+                    Array<GroundGear> pieces = Editor.PiecesFor(armorTab ? GearSlot.Armor : GearSlot.Equipment);
+                    if (pieces.Count == 0)
+                        GearPanel.List.AddItem(new ArmoryItem(this, Localizer.Token(armorTab ? GameText.NoTroopArmorYet : GameText.NoTroopGearYet)));
+                    for (int i = 0; i < pieces.Count; ++i)
+                        GearPanel.List.AddItem(new ArmoryItem(this, pieces[i]));
                     break;
                 case BuildingsTab:
                     Array<IWeaponTemplate> forBuildings = Player.BuildingWeapons();
@@ -735,10 +734,17 @@ namespace Ship_Game.GameScreens.Armory
 
         public static string PieceStats(GroundGear piece)
         {
+            string text = "";
+            void Part(GameText format, string value)
+                => text += (text.Length > 0 ? ", " : "") + string.Format(Localizer.Token(format), value);
+            if (piece.Armor > 0f)
+                Part(GameText.ItemPieceArmor, piece.Armor.String(2));
+            if (piece.ShieldPowerMax > 0f)
+                Part(GameText.ItemPieceShield, piece.ShieldPowerMax.String(1));
             if (piece.Slows)
-                return string.Format(Localizer.Token(GameText.ItemArmorStatsSlow), piece.Armor.String(2),
-                                     (piece.SpeedPenalty * 100f).String(0), piece.GroundCost.String(1));
-            return string.Format(Localizer.Token(GameText.ItemArmorStats), piece.Armor.String(2), piece.GroundCost.String(1));
+                Part(GameText.ItemPieceSlows, (piece.SpeedPenalty * 100f).String(0));
+            Part(GameText.ItemPieceCost, piece.GroundCost.String(1));
+            return char.ToUpperInvariant(text[0]) + text.Substring(1);
         }
 
         static readonly Color SlotFill = new(18, 24, 36);
@@ -802,6 +808,7 @@ namespace Ship_Game.GameScreens.Armory
             Row(GameText.TroopDamagePerSecond, squad.GroundDamagePerSecond(Player).String(1), Color.White);
             Row(GameText.TroopUnits, string.Format(Localizer.Token(GameText.TroopUnitsOfHP), squad.TotalUnits, squad.UnitMaxHP.String(0)), Color.White);
             Row(GameText.TroopArmor, squad.AverageArmor(livingOnly: false).String(2), Color.White);
+            Row(GameText.ItemShieldPower, (squad.TotalShields(livingOnly: false) / Math.Max(squad.TotalUnits, 1)).String(1), Color.White);
             Row(GameText.Speed, squad.SlowestSpeed.String(1), Color.White);
             Row(GameText.ProductionCost, Editor.Cost.String(1), Color.White);
             string split = string.Format(Localizer.Token(GameText.TroopCostOfBodyAndLoadout), Editor.BodyCost.String(1), Editor.LoadoutCost.String(1));
@@ -828,7 +835,9 @@ namespace Ship_Game.GameScreens.Armory
             float textX = GearStatsRect.X + 12;
             float top = GearStatsRect.Y + 36;
             batch.DrawString(Fonts.Arial12Bold, piece.DisplayName, textX, top, Colors.Cream);
-            GameText fits = piece.GroundMount == GroundMount.Vehicle ? GameText.ItemVehicleArmor : GameText.ItemInfantryArmor;
+            bool vehicle = piece.GroundMount == GroundMount.Vehicle;
+            GameText fits = piece.Slot == GearSlot.Equipment ? vehicle ? GameText.ItemVehicleGear : GameText.ItemInfantryGear
+                                                             : vehicle ? GameText.ItemVehicleArmor : GameText.ItemInfantryArmor;
             batch.DrawString(Fonts.Arial10, Localizer.Token(fits), textX, top + 20, Color.Gray);
 
             float y = top + 44;
@@ -838,9 +847,24 @@ namespace Ship_Game.GameScreens.Armory
                 batch.DrawString(Fonts.Arial12Bold, value, GearStatsRect.Right - 12 - Fonts.Arial12Bold.TextWidth(value), y, Color.White);
                 y += 22;
             }
-            Row(GameText.ItemArmorAdded, piece.Armor.String(2));
-            Row(GameText.ItemSlowsBy, $"{(piece.SpeedPenalty * 100f).String(0)}%");
-            Row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), Editor.ActualPieceCost(piece).String(1)));
+            PieceStatRows(piece, Row);
+        }
+
+        internal void PieceStatRows(GroundGear piece, Action<GameText, string> row)
+        {
+            if (piece.Armor > 0f)
+                row(GameText.ItemArmorAdded, piece.Armor.String(2));
+            if (piece.Slows)
+                row(GameText.ItemSlowsBy, $"{(piece.SpeedPenalty * 100f).String(0)}%");
+            if (piece.ShieldPowerMax > 0f)
+            {
+                row(GameText.ItemShieldPower, piece.ShieldPowerMax.String(1));
+                row(GameText.ItemShieldRecharge, string.Format(Localizer.Token(GameText.ItemPerSecond), piece.ShieldRechargeRate.String(1)));
+                row(GameText.ItemShieldPause, string.Format(Localizer.Token(GameText.ItemSeconds), piece.ShieldRechargeDelay.String(1)));
+                if (piece.ShieldRechargeCombatRate > 0f)
+                    row(GameText.ItemShieldCombatRecharge, string.Format(Localizer.Token(GameText.ItemPerSecond), piece.ShieldRechargeCombatRate.String(1)));
+            }
+            row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), Editor.ActualPieceCost(piece).String(1)));
         }
 
         void DrawWeaponStats(SpriteBatch batch, IWeaponTemplate w)

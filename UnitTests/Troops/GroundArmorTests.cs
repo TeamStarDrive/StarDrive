@@ -66,7 +66,7 @@ public class GroundArmorTests : StarDriveTest
             ("Composite Hull Plates", GroundMount.Vehicle, 1.5f, 0f, 12f), ("Heavy Reactive Plates", GroundMount.Vehicle, 2f, 0.2f, 12f),
             ("Crystal Hull Plates", GroundMount.Vehicle, 2f, 0f, 18f),
         };
-        AssertEqual(expected.Length, Directory.GetFiles("Content/GroundGear", "*.xml").Length, "setup: one file per piece");
+        AssertEqual(expected.Length, ResourceManager.AllGroundGear.Count(p => p.Slot == GearSlot.Armor), "eleven armor pieces");
         foreach ((string uid, GroundMount mount, float armor, float slows, float cost) in expected)
         {
             GroundGear piece = Piece(uid);
@@ -126,7 +126,8 @@ public class GroundArmorTests : StarDriveTest
         Assert.AreEqual(string.Format(Localizer.Token(GameText.GroundArmorStats), "0.6"), shown.Description, "with the armor it adds");
         UnlockItem heavy = UnlockItem.CreateUnlocksList(ResourceManager.Tech("Reactive Armor"), Player)
                                      .First(u => u.groundGear?.UID == "Heavy Plate");
-        Assert.AreEqual(string.Format(Localizer.Token(GameText.GroundArmorStatsSlow), "1", "20"), heavy.Description, "and how much a heavy one slows");
+        Assert.AreEqual(string.Format(Localizer.Token(GameText.GroundArmorStats), "1") + " " + string.Format(Localizer.Token(GameText.GroundGearSlows), "20"),
+                        heavy.Description, "and how much a heavy one slows");
 
         Player.UnlockEmpireGroundGear("Composite Vest");
         AddHomeWorldToEmpire(new Vector2(-400_000), Enemy);

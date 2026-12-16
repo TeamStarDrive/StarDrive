@@ -152,14 +152,14 @@ namespace Ship_Game
             return weapons;
         }
 
-        public Array<GroundGear> ArmorFor()
+        public Array<GroundGear> PiecesFor(GearSlot slot)
         {
             var pieces = new Array<GroundGear>();
             if (Body == null)
                 return pieces;
             foreach (GroundGear piece in ResourceManager.AllGroundGear)
             {
-                if (Player.CanWear(Body, piece, GearSlot.Armor))
+                if (Player.CanWear(Body, piece, slot))
                     pieces.Add(piece);
             }
             pieces.Sort(p => p.GroundCost);

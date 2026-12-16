@@ -22,8 +22,8 @@ until they are ready.
 
 ## Current state, for mods
 
-This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-15,
-decisions up to 3174). The decision log below records how it got here, in order; where an older decision or a later
+This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-16,
+decisions up to 3181). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -126,7 +126,10 @@ Default=true
   Save, Load, Refit and picking up a color. Dragging an item onto a slot, which leaves nothing on the cursor, and
   double-clicking it to give it to every team work too (3148, 3149).
 - The Armory's Active item panel shows a weapon's damage per shot, armor piercing, shots per firing, firing time,
-  effective range and max range as two rows, hit chance, aim, damage per second and cost (3172).
+  effective range and max range as two rows, hit chance, aim, damage per second and cost (3172). The Armor and Gear
+  tabs list the unlocked pieces of each slot that fit the body; a piece's panel lists every stat it has (armor,
+  slowdown, shield, its recharge, pause and recharge under fire) and its cost, and the squad's stats show its average
+  armor, its shield per unit and its slowest speed (3175).
 
 ### Ground weapons
 
@@ -165,7 +168,9 @@ needs `GroundEffectiveRange`.
 
 ### Armor and equipment pieces
 
-Each piece is a file in `GroundGear`, one per piece, loaded from vanilla and the mod together (3165):
+Each piece is a file in `GroundGear`, one per piece, loaded from vanilla and the mod together (3165). As on ship
+modules, every stat works on any piece, whatever its slot: an armor piece can carry a shield and a gear piece armor or
+a slowdown (3175). A unit's armor, shield and slowdown are those of its armor piece and its gear piece added up.
 
 | Field | Meaning |
 |---|---|
@@ -173,7 +178,11 @@ Each piece is a file in `GroundGear`, one per piece, loaded from vanilla and the
 | `Slot` | Required: `Armor` or `Equipment`. A file that names none is left out with a warning. |
 | `GroundMount` | Required: `Infantry` or `Vehicle`, which bodies wear it; a file that names neither is left out. |
 | `Armor` | Armor it adds to its wearer's body armor, taken off every hit (3163). |
-| `SpeedPenalty` | The share of its wearer's speed it takes, 0.2 for a fifth; at most 0.9. Left out, none. |
+| `SpeedPenalty` | The share of its wearer's speed it takes, 0.2 for a fifth; at most 0.9, and a unit's two pieces together take at most 0.9. Left out, none. |
+| `ShieldPowerMax` | A personal shield of this many points. Every hit spends it first, critical hits too; armor piercing does nothing to it, and what gets through meets armor. Bombs, landing injuries, boarding and beams that wound troops aboard spend it too (3176, 3179). At most 1,000,000, as are the three below. |
+| `ShieldRechargeRate` | Points a second it recharges once its unit has gone `ShieldRechargeDelay` seconds without a hit (3177). |
+| `ShieldRechargeCombatRate` | Points a second it recharges during that pause, under fire, as a ship shield's combat rate does. Left out, none. |
+| `ShieldRechargeDelay` | The pause, in seconds, after the unit's last hit; with two shielded pieces the longer. A unit's shield and rates are its pieces' added up. |
 | `GroundCost` | Production cost per soldier or vehicle wearing it, at his share, as a weapon's, but once per wearer whatever its weapon mounts. |
 | `Picture` | Its picture, a path under `Textures` without the extension, 2x2 at 48 px a tile (96 x 96); left out, or naming a file that does not exist (reported at load), its box stays empty (3148, 3151). |
 
@@ -192,12 +201,29 @@ A tech unlocks pieces as it unlocks ground weapons:
   Armor (+1.6, slowing 30%), and five for vehicles, from Vehicle Plating (+0.5) to Crystal Hull Plates (+2.0) (3167).
   Armor Theory is a starting tech for militaristic races (Human, Kulrathi, Opteris and Vulfen in vanilla), so they
   have the Flak Vest from the first turn; the others research it (3169).
-- Each unit's armor is its body's plus its team's piece. A shot loses that armor, less its weapon's
-  `GroundArmorPiercing` and, for a kinetic weapon, its empire's armor piercing technologies (3174), from its damage,
-  and a hit no stronger than that does nothing unless it is critical (3170).
-  A slowing piece slows only the team that wears it, each team walking at its own speed; the Armory's stats show the
-  squad's average armor and its slowest speed. A squad's strength counts its units' average armor (3168).
-- The AI's automatic design wears the strongest unlocked piece that does not slow, on every team (3168).
+- Each unit's armor is its body's plus its team's two pieces'. A shot first spends the unit's shield, if it has one
+  (3176); what is left loses that armor, less its weapon's `GroundArmorPiercing` and, for a kinetic weapon, its
+  empire's armor piercing technologies (3174), and a hit no stronger than that does nothing unless it is critical
+  (3170). A slowing piece slows only the team that wears it, each team walking at its own speed; the Armory's stats
+  show the squad's average armor, its shield per unit and its slowest speed. A squad's strength counts its units'
+  average armor (3168).
+- Vanilla has seven personal shields in the gear slot on the ship shield techs, each recharging after 4 s without a
+  hit: for infantry the Personal Shield (4, 1 a second, Energy Shielding), Heavy Personal Shield (7, 1.5, Heavy
+  Shields), Armored Shield Pack (6, 1.5, and +0.4 armor, Armored Shield) and Canopy Shield (10, 2, Canopy Shields);
+  for vehicles the Vehicle Shield Projector (10, 3), Heavy Vehicle Shield (20, 5) and Canopy Vehicle Shield (30, 7),
+  on the same techs. No race starts with one (3178).
+- Shields spend themselves on bombs, landing injuries, boarding hits and beams that wound troops aboard as well (3179).
+- In the zoomed fight a shielded unit has a thin blue shield bar under its health bar, and a hit its shield takes
+  flashes a bubble round it in its empire's color, its alpha the share of shield left (at least 20%) and a little
+  smaller as it drains. The bubble is `Textures/GroundCombat/shield_bubble.png`, a white disc, faint inside and
+  bright at the rim, that a mod can replace; it is tinted and sized to the unit's drawn frame. The troop
+  panel has a Shield row (3180, 3181).
+- What a shield has spent is saved, set to none when the game is saved if it has recharged; a shield still
+  recharging comes back with what it had left after its last hit, and its pause starts again when the game is
+  loaded. A squad's strength counts its units' shields, at their most, as HP that armor does not protect (3178).
+- The AI's automatic design wears, on every team, the unlocked armor piece and the unlocked gear piece that do not
+  slow and give a bare body unit the most effective HP, each slot rated alone: its HP against a reference shot of 2
+  less its armor, plus its shield; ties go to more armor, then the cheaper (3168, 3178).
 - A mod whose techs unlock no pieces has no armor; vanilla's pieces load with the mod, so its techs can name them.
 
 ### Combat buildings
@@ -236,14 +262,15 @@ A tech unlocks pieces as it unlocks ground weapons:
 - Each soldier picks an enemy soldier or the building by his weapon's aim and keeps it until it falls. He walks until
   it is within his weapon's max range, then, if his team closes in, keeps closing at half speed while he fires, until
   it is within the effective range (2976 A, 3101). Buildings reach their whole tile (2974 A).
-- A shot rolls its hit and critical when fired and lands after its flight. Armor, less the weapon's armor piercing,
-  comes off each hit unless it is a critical hit; a hit no stronger than that does nothing (3170). Damage beyond what
+- A shot rolls its hit and critical when fired and lands after its flight. A unit's shield takes the hit first
+  (3176); then armor, less the weapon's armor piercing, comes off what is left unless it is a critical hit, and a hit
+  no stronger than that does nothing (3170). Damage beyond what
   the soldier has left is lost, so heavy weapons waste much of theirs on infantry (3097 B).
 - Each level adds 5% to HP and damage and a point of critical chance (2894 A). A squad's strength, which the AI and the
-  screens use, is a rating from its living soldiers' HP, armor and damage per second: a fresh Space Marines squad with
+  screens use, is a rating from its living soldiers' HP, shields, armor and damage per second: a fresh Space Marines squad with
   the Terran Rifle and no armor rates 20 (2966 A).
-- A bomb rolls for each soldier on its tile; a hit takes his share of the bomb's damage as HP, less the same share of
-  his armor (2980 A).
+- A bomb rolls for each soldier on its tile; a hit takes his share of the bomb's damage from his shield first, then
+  as HP, less the same share of his armor (2980 A, 3179).
 - Tiles change hands as described under The new rules; the planet falls when the attacking side holds every tile.
 
 ### Who builds what
@@ -317,8 +344,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   of that design, at the squad's level, has at least a quarter more squad strength than it; with vanilla gear that
   takes a big weapon jump, such as a starting rifle to a Hypervelocity or Polaron rifle, or a big armor jump: soldiers
   from no armor to the Composite Vest, or from a Flak or Ceramic Vest to the Crystal Weave; vehicles from no plating
-  to any, or from Vehicle Plating to hull plates (3129 A, 3157). The AI checks its squads when its automatic design
-  changes (a new ground weapon, armor piece or weapon tech, a new body, or another number of heavy teams against its
+  to any, or from Vehicle Plating to hull plates; or a big shield jump for a squad with little armor, such as none to
+  the Heavy Personal Shield (3129 A, 3157). The AI checks its squads when its automatic design
+  changes (a new ground weapon, armor or gear piece or weapon tech, a new body, or another number of heavy teams against its
   enemies), as it checks its ships for refits when a tech arrives, and then each turn until
   no squad that could go qualifies: squads on colonies that do not train squads never count (3162).
   Qualifying squads on its safe colonies (not quarantined and not in a likely war zone) that train squads with no
@@ -334,8 +362,8 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 4
 
-- Equipment pieces: personal shields, medkits and repair kits, scopes and targeting, jump packs and servos, in tiers by
-  tech (step 5b; 3164).
+- Equipment pieces: medkits and repair kits, scopes and targeting, jump packs and servos, in tiers by tech (step 5b;
+  3164). Personal shields are built.
 - Aimed weapons: a troop type's XML will name body frames without the weapon and the point of the hand, and the
   weapon is drawn there, aimed (step 6; 2887 A).
 - The Codex and tooltips (step 7), then the balance pass and the AI-only galaxy probe (2969 A).
@@ -645,6 +673,13 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3172 | The Armory's Active item panel shows a weapon's effective range and max range as two rows, in place of one range row with two numbers, and its armor piercing (Gilad, 2026-12-15). |
 | 3173 | Parked for a performance pass after phase 4: a squad at full health outside a fight could drop its per-soldier list and keep only a shared loadout, rebuilding the soldiers when a fight starts (Gilad's idea). Measured 2026-12-15: an infantry squad's soldier list is about 1.8 KB of memory and 220 bytes of save, a vehicle squad's 0.4 KB and 37 bytes, so 2,000 squads hold about 3.6 MB and 0.45 MB; 52 places in 8 files read the list (Gilad, 2026-12-15). |
 | 3174 | The armor piercing technologies, which give kinetic ship weapons armor piercing (Armor Piercing +1, Armor Phasing +2), give kinetic ground weapons the same in points of armor; the AI's building weapon picks count it (Gilad, 2026-12-15). |
+| 3175 | As on ship modules, every stat works on any piece in either slot: an armor piece can carry a shield, a gear piece armor or a slowdown; a unit's armor, shield and slowdown are its two pieces' added up, the slowdown at most 0.9 (Gilad, 2026-12-16). |
+| 3176 | A personal shield takes every hit first, critical hits too, and armor piercing does nothing to it; what gets through meets armor as before (Gilad, 2026-12-16). |
+| 3177 | A spent shield recharges at its `ShieldRechargeRate` once its unit has gone its `ShieldRechargeDelay` without a hit, and at its `ShieldRechargeCombatRate` during that pause, as ship shields do (Gilad, 2026-12-16). |
+| 3178 | The vanilla shields, approved from a table of seven on the ship shield techs, all in the gear slot and recharging after 4 s: Personal Shield (4, 1/s, cost 2, Energy Shielding), Heavy Personal Shield (7, 1.5/s, 4, Heavy Shields), Armored Shield Pack (6, 1.5/s, +0.4 armor, 5, Armored Shield), Canopy Shield (10, 2/s, 6, Canopy Shields); Vehicle Shield Projector (10, 3/s, 6), Heavy Vehicle Shield (20, 5/s, 10), Canopy Vehicle Shield (30, 7/s, 14). The AI's automatic design wears the gear piece that adds a body unit the most effective HP and does not slow, and a squad's strength counts shields as HP that armor does not protect (Gilad, 2026-12-16). |
+| 3179 | Bombs, landing injuries and boarding fights spend personal shields first too, and so do beams that wound troops aboard their target (Gilad, 2026-12-16). |
+| 3180 | B: a hit a unit's shield takes flashes a bubble round the unit in its empire's color for 0.4 s; its alpha is the share of shield left, never below 20%, and it is a little smaller the less is left, down to 0.85 of its size. Chosen from a sheet of four looks (blue bubble, empire-colored bubble, impact arc, color by shield left) (Gilad, 2026-12-16). |
+| 3181 | A shielded unit has a thin blue shield bar under its health bar in the zoomed fight; the troop panel gets a Shield row (the planetary shield icon, as the strength row has the shield icon), showing the shield left per living unit and its most while it recharges, and the colony build list's hover shows a design's shield per unit (Claude, 2026-12-16, with 3180). |
 
 ## How ground combat worked before Saturn
 
@@ -1224,7 +1259,9 @@ folded in below.
     research screen's unlocks and the AI wearing armor (3163, 3165, 3167, 3168); armor piercing on ground weapons and
     the Armory's effective and max range rows (3170-3172) (2ac781b23); the armor piercing technologies on kinetic
     ground weapons (3174).
-  - [ ] 5b. Equipment: personal shields, medkits and repair kits, scopes and targeting, jump packs and servos (3164).
+  - [ ] 5b. Equipment, one kind at a time (3164): personal shields built, any stat on any piece, with their look in
+    the zoomed fight and the troop panel (3175-3181); medkits and repair kits, scopes and targeting, jump packs and
+    servos after.
 - [ ] **6. Aimed weapons.** For troops with the new art, the weapon drawn at the hand and aimed, with a muzzle flash and
   a kick; the old attack frames otherwise (2887 A, 3034).
 - [x] **AI.** The AI picks troop designs and its building weapons from the gear its research has unlocked, and values
@@ -1243,7 +1280,8 @@ Nothing open. Notes for later:
 - Balance pass, armor (5a, 3167-3174): the AI values armor piercing only in its building weapon picks, where the
   technologies raise the kinetic vehicle weapons'; its squad weapon pick, its refit rating and squad strength ignore
   it, and a piercing weapon's cost does not count it. With both secret armor piercing technologies (+3) every kinetic
-  rifle ignores all vanilla armor, Powered Armor and a tank's Crystal Hull Plates included. The AI's troop estimates from troop templates ignore armor pieces, and its
+  rifle ignores all vanilla armor, Powered Armor and a tank's Crystal Hull Plates included. The AI's troop estimates
+  from troop templates ignore armor and gear pieces, shields included, so it sends more troops than it needs, and its
   anti-armor picks look at enemy vehicles, not armored infantry. Vehicle armor lifts the strength rating by 2.2 to
   2.5 times though cannons barely notice it.
 - Balance pass (3097 B, 3098): with 10-HP soldiers the Spider Tank rates 17.7 against fresh Marines' 20.0 but wins 36 of 60
