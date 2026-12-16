@@ -6,4 +6,5 @@
   <GroundMount>Infantry</GroundMount>
   <Armor>1.2</Armor>
   <GroundCost>5</GroundCost>
+  <Picture>GroundGear/CrystalWeave</Picture>
 </GroundGear>

@@ -142,7 +142,7 @@ public class GroundShieldTests : StarDriveTest
         AddGun(Gun, damage: 6f, armorPiercing: 1f);
         AddGun(CritGun, damage: 6f, crit: 100f);
         PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
-        Troop defenders = Squad(Marines("Personal Shield", armor: "Powered Armor"), Player);
+        Troop defenders = Squad(Marines("Personal Shield", armor: "Crystal Weave"), Player);
         Troop attackers = Squad(Marines("-"), Enemy);
         Homeworld.AddTroop(defenders, tile);
         Homeworld.AddTroop(attackers, tile);
@@ -161,8 +161,8 @@ public class GroundShieldTests : StarDriveTest
         }
         TileFight.Update(tile, Homeworld, 0.02f);
         AssertEqual(0.001f, 0f, defenders.ShieldOf(defenders.Units[0]), "the shield spends its 4 first (3176)");
-        AssertEqual(0.001f, 100f - (2f - (1.6f - 1f)), defenders.Units[0].HP,
-                    "then the 2 left meet Powered Armor's 1.6, less the gun's armor piercing of 1");
+        AssertEqual(0.001f, 100f - (2f - (1.2f - 1f)), defenders.Units[0].HP,
+                    "then the 2 left meet the Crystal Weave's 1.2, less the gun's armor piercing of 1");
         AssertEqual(0.001f, 0f, defenders.ShieldOf(defenders.Units[1]), "a critical hit spends the shield too");
         AssertEqual(0.001f, 98f, defenders.Units[1].HP, "and only what gets through ignores the armor");
         AssertEqual(0.001f, 4f, defenders.ShieldOf(defenders.Units[2]), "a unit not hit keeps its shield");
@@ -278,9 +278,9 @@ public class GroundShieldTests : StarDriveTest
         AssertEqual(0.001f, 4f * shielded.TotalUnits, shielded.TotalShields(livingOnly: false), "setup: 4 for every soldier");
         AssertEqual(0.001f, Troop.StrengthOf(plain.MaxHP, plain.GroundDamagePerSecond(Player), 0f, 4f * shielded.TotalUnits),
                     shielded.StrengthFor(Player), "the shields count as HP (3178)");
-        Troop armored = Squad(Marines("Personal Shield", armor: "Powered Armor"), Player);
+        Troop armored = Squad(Marines("Personal Shield", armor: "Crystal Weave"), Player);
         float dps = armored.GroundDamagePerSecond(Player);
-        float effectiveHP = armored.MaxHP * Troop.ReferenceShotDamage / (Troop.ReferenceShotDamage - 1.6f) + 4f * armored.TotalUnits;
+        float effectiveHP = armored.MaxHP * Troop.ReferenceShotDamage / (Troop.ReferenceShotDamage - 1.2f) + 4f * armored.TotalUnits;
         float expected = Troop.ReferenceSquadStrength
                        * (float)System.Math.Sqrt(effectiveHP * dps / (Troop.ReferenceSquadHP * Troop.ReferenceSquadDPS));
         AssertEqual(0.01f, expected, armored.StrengthFor(Player), "as HP that armor does not protect, since a shield takes hits before armor");

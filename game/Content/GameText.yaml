@@ -3916,7 +3916,7 @@ Infantry:
  RUS: "Пехота"
  SPA: "Infantería"
  UKR: "Піхота"
- PTB: "Pesquisa Interestelar"
+ PTB: "Infantaria"
  GER: "Infanterie"
 BoldlyGoWhereNoOne:
  Id: 594
@@ -22432,9 +22432,6 @@ CompositeVest:
 CrystalWeave:
  Id: 7463
  ENG: "Crystal Weave"
-PoweredArmor:
- Id: 7464
- ENG: "Powered Armor"
 VehiclePlating:
  Id: 7465
  ENG: "Vehicle Plating"
@@ -22576,9 +22573,6 @@ ArmoryCategoryMissile:
 ArmoryCategoryArmor:
  Id: 7519
  ENG: "Armor"
-ArmoryCategoryHeavyArmor:
- Id: 7520
- ENG: "Heavy Armor"
 ArmoryCategoryShields:
  Id: 7521
  ENG: "Shields"

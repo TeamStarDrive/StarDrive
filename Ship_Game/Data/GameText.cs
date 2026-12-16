@@ -6700,8 +6700,6 @@ namespace Ship_Game
         CompositeVest = 7462,
         /// <summary>Crystal Weave</summary>
         CrystalWeave = 7463,
-        /// <summary>Powered Armor</summary>
-        PoweredArmor = 7464,
         /// <summary>Vehicle Plating</summary>
         VehiclePlating = 7465,
         /// <summary>Ceramic Hull Plates</summary>
@@ -6796,8 +6794,6 @@ namespace Ship_Game
         ArmoryCategoryMissile = 7518,
         /// <summary>Armor</summary>
         ArmoryCategoryArmor = 7519,
-        /// <summary>Heavy Armor</summary>
-        ArmoryCategoryHeavyArmor = 7520,
         /// <summary>Shields</summary>
         ArmoryCategoryShields = 7521,
         /// <summary>Kits</summary>

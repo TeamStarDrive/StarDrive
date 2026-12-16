@@ -612,9 +612,9 @@ public class TroopDesignerTests : StarDriveTest
             Assert.IsTrue(screen.Editor.NewDesign(marine), "setup: a marine design");
             screen.OnDesignChanged();
             AssertCategories(screen, 0, "Kinetic", "Energy", "Plasma", "Missile", "Zz Beam", "Other");
-            AssertCategories(screen, 1, "Armor", "Heavy Armor");
+            AssertCategories(screen, 1, "Armor");
             AssertCategories(screen, 2, "Shields", "Kits");
-            Assert.AreEqual("Heavy Armor", ArmoryScreen.PieceCategory(ResourceManager.GetGroundGearOrNull("Heavy Plate")), "armor that slows");
+            Assert.AreEqual("Armor", ArmoryScreen.PieceCategory(ResourceManager.GetGroundGearOrNull("Heavy Plate")), "armor that slows too (3211)");
             Assert.AreEqual("Shields", ArmoryScreen.PieceCategory(new GroundGear { Slot = GearSlot.Equipment, ShieldPowerMax = 1f, HealPerSecond = 1f }),
                             "a piece with a shield and healing goes under its shield");
             Assert.AreEqual("Other", ArmoryScreen.WeaponCategory(ResourceManager.GetGroundWeaponOrNull(Rifle)),

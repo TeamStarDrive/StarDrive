@@ -6,4 +6,5 @@
   <GroundMount>Vehicle</GroundMount>
   <Armor>1.0</Armor>
   <GroundCost>8</GroundCost>
+  <Picture>GroundGear/CeramicHullPlates</Picture>
 </GroundGear>

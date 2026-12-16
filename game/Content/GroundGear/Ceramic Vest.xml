@@ -6,4 +6,5 @@
   <GroundMount>Infantry</GroundMount>
   <Armor>0.6</Armor>
   <GroundCost>2</GroundCost>
+  <Picture>GroundGear/CeramicVest</Picture>
 </GroundGear>

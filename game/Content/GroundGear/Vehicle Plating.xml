@@ -6,4 +6,5 @@
   <GroundMount>Vehicle</GroundMount>
   <Armor>0.5</Armor>
   <GroundCost>4</GroundCost>
+  <Picture>GroundGear/VehiclePlating</Picture>
 </GroundGear>

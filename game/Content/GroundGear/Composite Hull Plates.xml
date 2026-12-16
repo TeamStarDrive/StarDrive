@@ -6,4 +6,5 @@
   <GroundMount>Vehicle</GroundMount>
   <Armor>1.5</Armor>
   <GroundCost>12</GroundCost>
+  <Picture>GroundGear/CompositeHullPlates</Picture>
 </GroundGear>

@@ -6,4 +6,5 @@
   <GroundMount>Vehicle</GroundMount>
   <Armor>2.0</Armor>
   <GroundCost>18</GroundCost>
+  <Picture>GroundGear/CrystalHullPlates</Picture>
 </GroundGear>

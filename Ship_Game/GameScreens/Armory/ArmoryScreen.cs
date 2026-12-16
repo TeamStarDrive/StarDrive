@@ -289,7 +289,7 @@ namespace Ship_Game.GameScreens.Armory
         static readonly GameText[] CategoryOrder =
         {
             GameText.ArmoryCategoryKinetic, GameText.ArmoryCategoryEnergy, GameText.ArmoryCategoryPlasma, GameText.ArmoryCategoryMissile,
-            GameText.ArmoryCategoryArmor, GameText.ArmoryCategoryHeavyArmor, GameText.ArmoryCategoryShields, GameText.ArmoryCategoryKits,
+            GameText.ArmoryCategoryArmor, GameText.ArmoryCategoryShields, GameText.ArmoryCategoryKits,
         };
 
         public static string WeaponCategory(IWeaponTemplate w)
@@ -304,7 +304,7 @@ namespace Ship_Game.GameScreens.Armory
         public static string PieceCategory(GroundGear piece)
         {
             if (piece.Slot == GearSlot.Armor)
-                return Localizer.Token(piece.Slows ? GameText.ArmoryCategoryHeavyArmor : GameText.ArmoryCategoryArmor);
+                return Localizer.Token(GameText.ArmoryCategoryArmor);
             if (piece.ShieldPowerMax > 0f)
                 return Localizer.Token(GameText.ArmoryCategoryShields);
             if (piece.HealPerSecond > 0f)

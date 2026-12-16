@@ -63,6 +63,30 @@ public sealed class ResearchPopup : PopupWindow
         UnlockSL.SetItems(items);
     }
 
+    public static string CommentOf(UnlockItem unlock, Empire player)
+    {
+        switch (unlock.Type)
+        {
+            case UnlockType.ShipModule:
+                return $" ({unlock.ModW}x{unlock.ModH})";
+            case UnlockType.Building:
+                return unlock.building != null ? $"    Production Cost: {unlock.building.ActualCost(player)}" : "";
+            case UnlockType.GroundWeapon:
+                return MountComment(unlock.groundWeapon?.GroundMount);
+            case UnlockType.GroundGear:
+                return MountComment(unlock.groundGear?.GroundMount);
+            default:
+                return "";
+        }
+    }
+
+    static string MountComment(GroundMount? mount)
+    {
+        if (mount == GroundMount.Vehicle)
+            return $" ({Localizer.Token(GameText.Vehicles)})";
+        return mount == GroundMount.Infantry ? $" ({Localizer.Token(GameText.Infantry)})" : "";
+    }
+
     class UnlockListItem : ScrollListItem<UnlockListItem>
     {
         readonly UnlockItem Unlock;
@@ -108,13 +132,12 @@ public sealed class ResearchPopup : PopupWindow
             try
             {
                 RectF iconRect = default;
-                string comment = "";
+                string comment = CommentOf(Unlock, Player);
 
                 switch (Unlock.Type)
                 {
                     case UnlockType.ShipModule:
                         iconRect = Unlock.GetModuleRect(X + 16, CenterY - 32, 64, 64);
-                        comment = $" ({Unlock.ModW}x{Unlock.ModH})";
                         break;
                     case UnlockType.Troop:
                     case UnlockType.GroundWeapon:
@@ -123,10 +146,6 @@ public sealed class ResearchPopup : PopupWindow
                         break;
                     case UnlockType.Building:
                         iconRect = new(X + 16, CenterY - 32, 64, 64);
-                        if (Unlock.building != null)
-                        {
-                            comment = $"    Production Cost: {Unlock.building.ActualCost(Player)}";
-                        }
                         break;
                     case UnlockType.Hull:
                         iconRect = new(X, CenterY - 48, 96, 96);

@@ -6,4 +6,5 @@
   <GroundMount>Infantry</GroundMount>
   <Armor>0.3</Armor>
   <GroundCost>1</GroundCost>
+  <Picture>GroundGear/FlakVest</Picture>
 </GroundGear>

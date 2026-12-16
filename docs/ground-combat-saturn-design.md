@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-16,
-decisions up to 3204). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3211). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -139,7 +139,7 @@ Default=true
   in tiles, with no frame behind it and no highlight behind the items the teams carry, under category headers, as the
   shipyard's module list does (3191, 3192): weapons, the building weapons too, under Kinetic, Energy, Plasma or
   Missile by their damage tag, else under their `WeaponType`, else under Other, which comes last; armor under Armor,
-  or Heavy Armor for a piece that slows; gear under Shields, Kits for a piece that heals, or Other. A category closed
+  slowing or not (3211); gear under Shields, Kits for a piece that heals, or Other. A category closed
   stays closed while the Armory is open. An item's name sits in the middle of its row beside the picture, with
   nothing under it (3194); the Active Item panel below the list shows the stats of the item the cursor is on (3193).
   An item clicked in the list rides on the cursor and goes into each team's slot, or Building weapons row, clicked,
@@ -222,7 +222,7 @@ a slowdown (3175). A unit's armor, shield and slowdown are those of its armor pi
 | `ShieldRechargeDelay` | The pause, in seconds, after the unit's last hit; with two shielded pieces the longer. A unit's shield and rates are its pieces' added up. |
 | `HealPerSecond` | HP a second its living wearer heals in a tile's fight, given to the most wounded living unit of its squad; never the dead, and nothing outside a fight (3182, 3183). |
 | `GroundCost` | Production cost per soldier or vehicle wearing it, at his share, as a weapon's, but once per wearer whatever its weapon mounts. |
-| `Picture` | Its picture in the Armory and on the research screen, a path under `Textures` without the extension, 2x2 at 48 px a tile (96 x 96); left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that wears it (3148, 3151, 3196). |
+| `Picture` | Its picture in the Armory and on the research screen, a path under `Textures` without the extension, 2x2 at 48 px a tile (96 x 96); left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that wears it (3148, 3151, 3196). Vanilla's armor pieces have theirs, cut from the ship armor module of the technology that unlocks them: an infantry piece a stripe with stars, one to three silver then gold in technology order, a vehicle piece a circle (3205, 3206): `GroundGear/FlakVest`, `GroundGear/CeramicVest`, `GroundGear/HeavyPlate`, `GroundGear/CompositeVest`, `GroundGear/CrystalWeave`, `GroundGear/VehiclePlating`, `GroundGear/CeramicHullPlates`, `GroundGear/HeavyReactivePlates`, `GroundGear/CompositeHullPlates` and `GroundGear/CrystalHullPlates`; the shields and kits have none yet. |
 
 A tech unlocks pieces as it unlocks ground weapons:
 
@@ -235,10 +235,12 @@ A tech unlocks pieces as it unlocks ground weapons:
 </GroundGearUnlocked>
 ```
 
-- Vanilla has eleven armor pieces on the armor techs: six for infantry, from the Flak Vest (+0.3) to Powered
-  Armor (+1.6, slowing 30%), and five for vehicles, from Vehicle Plating (+0.5) to Crystal Hull Plates (+2.0) (3167).
+- Vanilla has ten armor pieces on the armor techs: five for infantry, from the Flak Vest (+0.3) to the Crystal
+  Weave (+1.2), and five for vehicles, from Vehicle Plating (+0.5) to Crystal Hull Plates (+2.0) (3167, 3207).
   Armor Theory is a starting tech for militaristic races (Human, Kulrathi, Opteris and Vulfen in vanilla), so they
-  have the Flak Vest from the first turn; the others research it (3169).
+  have the Flak Vest and Vehicle Plating from the first turn; the others research them (3169, 3209). The research
+  popup shows (Infantry) or (Vehicles) after the name of each ground weapon and piece a technology unlocks, as it
+  shows a ship module's size; a creature weapon gets neither (3210).
 - Each unit's armor is its body's plus its team's two pieces'. A shot first spends the unit's shield, if it has one
   (3176); what is left loses that armor, less its weapon's `GroundArmorPiercing` and, for a kinetic weapon, its
   empire's armor piercing technologies (3174), and a hit no stronger than that does nothing unless it is critical
@@ -750,6 +752,13 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3202 | The four rifle pictures are remade once more with simple bold shapes, few large panels and minimal detail, in the same metal; later weapon pictures are made the same way. Amends 3195 (Gilad, 2026-12-16). |
 | 3203 | The first vanilla beam is the Fusion Beam Rifle, an infantry weapon the Fusion Beam technology unlocks for every race: 3 damage a second for 1.5 s, every 3 s, 60% hit, range 25-50, the ship fusion beam's purple beam, the larger fusion beam turrets' firing sound, and a picture after the ship fusion beam's needle threaded with disc coils, its tip unlit. The vehicle beam becomes a phasor gun, its design to come (Gilad, 2026-12-16). |
 | 3204 | The second vanilla beam is the Phasor Beam Rifle, in place of a phasor gun for vehicles: an infantry weapon the Phasors technology (cost 1200) unlocks for every race, 4 damage a second for 1.5 s, every 3 s, 60% hit, range 25-50, cost 7, with the ship phasor's red beam, the larger phasor turrets' firing sound and Gilad's own picture, its body in the house metal and its red disc-coil barrel as drawn. Amends 3203's vehicle phasor gun. The Armory lists a beam with no damage type under Energy, as beams are energy weapons, not under its `WeaponType` (Gilad, 2026-12-16). |
+| 3205 | A vehicle armor piece's picture is a circle cut from the ship armor module of the technology that unlocks it: Vehicle Plating steel, Heavy Reactive Plates plasteel (Advanced Materials, 3208), and the Ceramic, Composite and Crystal Hull Plates their own (Gilad, 2026-12-16). |
+| 3206 | An infantry armor piece's picture is one stripe cut from the middle of the same module, with stars in technology order: the Flak Vest one silver star, Heavy Plate two, the Ceramic Vest three, the Composite Vest one gold star and the Crystal Weave two. Chosen over painted vests, a shield cut and stripes without ranks (Gilad, 2026-12-16). |
+| 3207 | Powered Armor is removed, so the Crystal Armor technology unlocks the Crystal Weave alone. Amends 3167 (Gilad, 2026-12-16). |
+| 3208 | Heavy Plate and Heavy Reactive Plates move from Reactive Armor to Advanced Materials, the plasteel technology before Ceramic Armor, so every armor piece's technology, picture color and stars follow the tech tree, each of the five technologies with a ship armor module unlocking one infantry piece. There they give the Ceramic pieces' armor one technology early at a speed cost: Heavy Plate +0.6, slows 15%, cost 1.5; Heavy Reactive Plates +1.0, slows 15%, cost 6. Reactive Armor unlocks no ground gear. Amends 3167 (Gilad, 2026-12-16). |
+| 3209 | Vehicle Plating moves from the Armor technology that brings the Spider Tank to Armor Theory, the steel armor technology, beside the Flak Vest, so the militaristic races, for whom Armor Theory is a starting technology, have it from the first turn. Amends 3167 (Gilad, 2026-12-16). |
+| 3210 | The research popup shows (Infantry) or (Vehicles), in gray after the name, for every infantry or vehicle ground weapon and armor or gear piece a technology unlocks, as it shows a ship module's size (Gilad, 2026-12-16). |
+| 3211 | The Armory lists every armor piece under Armor, slowing or not; the Heavy Armor category is gone. Amends 3192 (Gilad, 2026-12-16). |
 
 ## How ground combat worked before Saturn
 
@@ -1326,10 +1335,12 @@ folded in below.
 - [ ] **5. Armor and equipment.** The armor and equipment lists, personal shields included, each piece its own XML file
   unlocked by techs as the ground weapons are, with vehicle-only pieces (2919 A, 3039); the rest of the troop gear in
   the current tech tree (2902); no squad-size techs (3028). In parts (3166):
-  - [x] 5a. The GroundGear data, eleven armor pieces on the armor techs, the Armory's Armor tab, costs, the
-    research screen's unlocks and the AI wearing armor (3163, 3165, 3167, 3168); armor piercing on ground weapons and
-    the Armory's effective and max range rows (3170-3172) (2ac781b23); the armor piercing technologies on kinetic
-    ground weapons (3174).
+  - [x] 5a. The GroundGear data, eleven armor pieces (ten since 3207) on the armor techs, the Armory's Armor tab,
+    costs, the research screen's unlocks and the AI wearing armor (3163, 3165, 3167, 3168); armor piercing on ground
+    weapons and the Armory's effective and max range rows (3170-3172) (2ac781b23); the armor piercing technologies on
+    kinetic ground weapons (3174); the armor pieces' pictures, Powered Armor removed, the heavy pieces moved to
+    Advanced Materials and Vehicle Plating to Armor Theory, and (Infantry) or (Vehicles) in the research popup
+    (3205-3210).
   - [ ] 5b. Equipment, one kind at a time (3164): personal shields built, any stat on any piece, with their look in
     the zoomed fight and the troop panel (3175-3181) (8c727fa15); medkits and repair kits built, with plus signs on
     a healed unit (3182-3185) (23766d05d); scopes and targeting, jump packs and servos after.
@@ -1364,7 +1375,7 @@ Nothing open. Notes for later:
 - Balance pass, armor (5a, 3167-3174): the AI values armor piercing only in its building weapon picks, where the
   technologies raise the kinetic vehicle weapons'; its squad weapon pick, its refit rating and squad strength ignore
   it, and a piercing weapon's cost does not count it. With both secret armor piercing technologies (+3) every kinetic
-  rifle ignores all vanilla armor, Powered Armor and a tank's Crystal Hull Plates included. The AI's troop estimates
+  rifle ignores all vanilla armor, the Crystal Weave and a tank's Crystal Hull Plates included. The AI's troop estimates
   from troop templates ignore armor and gear pieces, shields included, so it sends more troops than it needs, and its
   anti-armor picks look at enemy vehicles, not armored infantry. Vehicle armor lifts the strength rating by 2.2 to
   2.5 times though cannons barely notice it.
