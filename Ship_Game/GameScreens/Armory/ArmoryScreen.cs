@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework.Graphics;
 using SDGraphics;
 using SDUtils;
@@ -142,7 +143,11 @@ namespace Ship_Game.GameScreens.Armory
                 new LocalizedText[] { GameText.ArmoryTabWeapons, GameText.ArmoryTabArmor, GameText.ArmoryTabGear, GameText.ArmoryTabBuildings }, 40));
             GearPanel.SetBackground(Colors.TransparentBlackFill);
             GearPanel.List.EnableItemHighlight = true;
-            GearPanel.List.OnClick = item => HeldItem = item.UID != null ? item : null;
+            GearPanel.List.OnClick = item =>
+            {
+                if (!item.IsHeader)
+                    HeldItem = item.UID != null ? item : null;
+            };
             GearPanel.List.OnDoubleClick = OnGearDoubleClicked;
             GearPanel.List.OnDragOut = OnGearDragged;
             GearPanel.List.OnHovered = item =>
@@ -253,6 +258,7 @@ namespace Ship_Game.GameScreens.Armory
             FillGear();
         }
         internal ScrollList<ArmoryItem> GearListForTesting => GearPanel.List;
+        internal IReadOnlyList<ArmoryItem> ListedGearForTesting => ListedGear;
         internal RectF SlotRectForTesting(int figure, LoadoutKind kind) => SlotRect(figure, (int)kind);
         internal RectF PictureRectForTesting(int figure, LoadoutKind kind) => PictureBox(SlotRect(figure, (int)kind), SlotPictureSize((int)kind));
         internal ArmoryItem HeldGearForTesting => HeldItem;
@@ -280,9 +286,84 @@ namespace Ship_Game.GameScreens.Armory
             group?.Expand(true);
         }
 
+        static readonly GameText[] CategoryOrder =
+        {
+            GameText.ArmoryCategoryKinetic, GameText.ArmoryCategoryEnergy, GameText.ArmoryCategoryPlasma, GameText.ArmoryCategoryMissile,
+            GameText.ArmoryCategoryArmor, GameText.ArmoryCategoryHeavyArmor, GameText.ArmoryCategoryShields, GameText.ArmoryCategoryKits,
+        };
+
+        public static string WeaponCategory(IWeaponTemplate w)
+        {
+            if (w.Tag_Kinetic) return Localizer.Token(GameText.ArmoryCategoryKinetic);
+            if (w.Tag_Energy) return Localizer.Token(GameText.ArmoryCategoryEnergy);
+            if (w.Tag_Plasma) return Localizer.Token(GameText.ArmoryCategoryPlasma);
+            if (w.Tag_Missile) return Localizer.Token(GameText.ArmoryCategoryMissile);
+            return w.WeaponType.NotEmpty() ? w.WeaponType : Localizer.Token(GameText.ArmoryCategoryOther);
+        }
+
+        public static string PieceCategory(GroundGear piece)
+        {
+            if (piece.Slot == GearSlot.Armor)
+                return Localizer.Token(piece.Slows ? GameText.ArmoryCategoryHeavyArmor : GameText.ArmoryCategoryArmor);
+            if (piece.ShieldPowerMax > 0f)
+                return Localizer.Token(GameText.ArmoryCategoryShields);
+            if (piece.HealPerSecond > 0f)
+                return Localizer.Token(GameText.ArmoryCategoryKits);
+            return Localizer.Token(GameText.ArmoryCategoryOther);
+        }
+
+        static int CategoryRank(string category)
+        {
+            for (int i = 0; i < CategoryOrder.Length; ++i)
+                if (Localizer.Token(CategoryOrder[i]) == category)
+                    return i;
+            return category == Localizer.Token(GameText.ArmoryCategoryOther) ? CategoryOrder.Length + 1 : CategoryOrder.Length;
+        }
+
+        readonly Array<ArmoryItem> ListedGear = new();
+        readonly Map<string, bool> ClosedGearCategories = new();
+
+        void AddGearCategories(Array<(string Category, ArmoryItem Item)> items)
+        {
+            var categories = new Array<string>();
+            for (int i = 0; i < items.Count; ++i)
+                if (!categories.Contains(items[i].Category))
+                    categories.Add(items[i].Category);
+            categories.Sort((a, b) =>
+            {
+                int byRank = CategoryRank(a).CompareTo(CategoryRank(b));
+                return byRank != 0 ? byRank : string.CompareOrdinal(a, b);
+            });
+            for (int c = 0; c < categories.Count; ++c)
+            {
+                ArmoryItem header = GearPanel.List.AddItem(ArmoryItem.Category(categories[c]));
+                for (int i = 0; i < items.Count; ++i)
+                {
+                    if (items[i].Category != categories[c])
+                        continue;
+                    header.AddSubItem(items[i].Item);
+                    ListedGear.Add(items[i].Item);
+                }
+                header.Expand(!ClosedGearCategories.TryGetValue(GearPanel.SelectedIndex + ":" + categories[c], out bool closed) || !closed);
+            }
+        }
+
+        void RememberGearCategories()
+        {
+            IReadOnlyList<ArmoryItem> shown = GearPanel.List.AllEntries;
+            for (int i = 0; i < shown.Count; ++i)
+                if (shown[i].IsHeader)
+                    ClosedGearCategories[ShownGearTab + ":" + shown[i].HeaderText] = !shown[i].Expanded;
+        }
+
+        int ShownGearTab;
+
         void FillGear()
         {
+            RememberGearCategories();
+            ShownGearTab = GearPanel.SelectedIndex;
             GearPanel.List.Reset();
+            ListedGear.Clear();
             HoveredGear = null;
             HoveredPiece = null;
             HeldItem = null;
@@ -296,22 +377,29 @@ namespace Ship_Game.GameScreens.Armory
                     Array<GroundGear> pieces = Editor.PiecesFor(armorTab ? GearSlot.Armor : GearSlot.Equipment);
                     if (pieces.Count == 0)
                         GearPanel.List.AddItem(new ArmoryItem(this, Localizer.Token(armorTab ? GameText.NoTroopArmorYet : GameText.NoTroopGearYet)));
+                    var listedPieces = new Array<(string, ArmoryItem)>();
                     for (int i = 0; i < pieces.Count; ++i)
-                        GearPanel.List.AddItem(new ArmoryItem(this, pieces[i]));
+                        listedPieces.Add((PieceCategory(pieces[i]), new ArmoryItem(this, pieces[i])));
+                    AddGearCategories(listedPieces);
                     break;
                 case BuildingsTab:
                     Array<IWeaponTemplate> forBuildings = Player.BuildingWeapons();
                     if (forBuildings.Count == 0)
                         GearPanel.List.AddItem(new ArmoryItem(this, Localizer.Token(GameText.NoBuildingWeaponsYet)));
-                    for (int i = 0; i < forBuildings.Count; ++i)
-                        GearPanel.List.AddItem(new ArmoryItem(this, forBuildings[i]));
+                    AddGearCategories(WeaponItems(forBuildings));
                     break;
                 default:
-                    Array<IWeaponTemplate> weapons = Editor.WeaponsFor();
-                    for (int i = 0; i < weapons.Count; ++i)
-                        GearPanel.List.AddItem(new ArmoryItem(this, weapons[i]));
+                    AddGearCategories(WeaponItems(Editor.WeaponsFor()));
                     break;
             }
+        }
+
+        Array<(string, ArmoryItem)> WeaponItems(Array<IWeaponTemplate> weapons)
+        {
+            var items = new Array<(string, ArmoryItem)>();
+            for (int i = 0; i < weapons.Count; ++i)
+                items.Add((WeaponCategory(weapons[i]), new ArmoryItem(this, weapons[i])));
+            return items;
         }
 
         void LayoutSwatches()
@@ -480,7 +568,7 @@ namespace Ship_Game.GameScreens.Armory
 
         void OnGearDragged(ArmoryItem item, DragEvent evt, bool outside)
         {
-            if (evt == DragEvent.Begin)
+            if (evt == DragEvent.Begin && item?.IsHeader != true)
                 HeldItem = null;
             if (evt != DragEvent.End || !outside || item?.UID == null)
                 return;
@@ -731,23 +819,6 @@ namespace Ship_Game.GameScreens.Armory
         public const string EquipmentSizeText = "(2x2)";
 
         public static SubTexture PictureOf(GroundGear piece) => piece?.PictureTexture;
-
-        public static string PieceStats(GroundGear piece)
-        {
-            string text = "";
-            void Part(GameText format, string value)
-                => text += (text.Length > 0 ? ", " : "") + string.Format(Localizer.Token(format), value);
-            if (piece.Armor > 0f)
-                Part(GameText.ItemPieceArmor, piece.Armor.String(2));
-            if (piece.ShieldPowerMax > 0f)
-                Part(GameText.ItemPieceShield, piece.ShieldPowerMax.String(1));
-            if (piece.HealPerSecond > 0f)
-                Part(GameText.ItemPieceHeals, piece.HealPerSecond.String(2));
-            if (piece.Slows)
-                Part(GameText.ItemPieceSlows, (piece.SpeedPenalty * 100f).String(0));
-            Part(GameText.ItemPieceCost, piece.GroundCost.String(1));
-            return char.ToUpperInvariant(text[0]) + text.Substring(1);
-        }
 
         static readonly Color SlotFill = new(18, 24, 36);
         static readonly Color SlotEdge = new(80, 90, 110);

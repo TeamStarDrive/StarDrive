@@ -329,14 +329,12 @@ public class GroundShieldTests : StarDriveTest
             screen.OnDesignChanged();
             screen.SelectGearTabForTesting(2);
             CollectionAssert.AreEquivalent(new[] { "Personal Shield", "Armored Shield Pack" },
-                                           screen.GearListForTesting.AllEntries.Select(e => e.UID).ToArray(),
+                                           screen.ListedGearForTesting.Select(e => e.UID).ToArray(),
                                            "the unlocked infantry gear, not the vehicles' nor locked pieces");
 
-            Assert.AreEqual("Shield 4, costs 2", ArmoryScreen.PieceStats(Piece("Personal Shield")), "the list line");
             StringAssert.EndsWith(Marines("Personal Shield", armor: "Flak Vest").LoadoutSummary(5, vehicles: false),
                                   $"; {Piece("Flak Vest").DisplayName}, {Piece("Personal Shield").DisplayName}",
                                   "the build list's loadout line names the gear after the armor");
-            Assert.AreEqual("Armor +0.4, shield 6, costs 5", ArmoryScreen.PieceStats(Piece("Armored Shield Pack")), "with every stat");
 
             var rows = new Map<GameText, string>();
             screen.PieceStatRows(Piece("Personal Shield"), (label, value) => rows.Add(label, value));

@@ -526,8 +526,8 @@ public class TroopDesignerTests : StarDriveTest
             Assert.IsTrue(screen.Editor.NewDesign(marine), "setup: a marine design");
             screen.OnDesignChanged();
             ScrollList<ArmoryItem> list = screen.GearListForTesting;
-            ArmoryItem rifle = list.AllEntries.First(e => e.Weapon?.UID == Rifle);
-            ArmoryItem carbine = list.AllEntries.First(e => e.Weapon?.UID == Carbine);
+            ArmoryItem rifle = screen.ListedGearForTesting.First(e => e.Weapon?.UID == Rifle);
+            ArmoryItem carbine = screen.ListedGearForTesting.First(e => e.Weapon?.UID == Carbine);
             string[] standard = Teams(screen.Editor);
 
             list.OnItemClicked(rifle);
@@ -575,6 +575,73 @@ public class TroopDesignerTests : StarDriveTest
         }
     }
 
+    static void AssertCategories(ArmoryScreen screen, int tab, params string[] expected)
+    {
+        screen.SelectGearTabForTesting(tab);
+        string[] headers = screen.GearListForTesting.AllEntries.Where(e => e.IsHeader).Select(e => e.HeaderText).ToArray();
+        CollectionAssert.AreEqual(expected, headers, $"tab {tab}: its categories, in order (3192)");
+        string[] grouped = screen.ListedGearForTesting
+            .Select(i => i.Weapon != null ? ArmoryScreen.WeaponCategory(i.Weapon) : ArmoryScreen.PieceCategory(i.Piece)).Distinct().ToArray();
+        CollectionAssert.AreEqual(expected, grouped, $"tab {tab}: every item under its own category");
+        Assert.IsTrue(screen.GearListForTesting.AllEntries.All(e => e.IsHeader), $"tab {tab}: no item outside a category");
+    }
+
+    [TestMethod]
+    public void TheArmorysListGroupsItsItemsUnderCategoriesAsTheShipyardDoes()
+    {
+        bool paused = UState.Paused;
+        const string beam = "TEST_TDBeam";
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = beam, Name = beam, DamageAmount = 2f, HitChance = 50f, FireDelay = 1f, GroundMount = GroundMount.Infantry, WeaponType = "Zz Beam",
+        });
+        foreach (string uid in new[] { "Laser Rifle", "Plasma Thrower", "Rocket Launcher", "Heavy Laser", beam })
+            Player.UnlockEmpireGroundWeapon(uid);
+        foreach (string uid in new[] { "Flak Vest", "Heavy Plate", "Personal Shield", "Medkit" })
+            Player.UnlockEmpireGroundGear(uid);
+        var screen = new ArmoryScreen(Universe, null);
+        try
+        {
+            screen.LoadContent();
+            Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
+            Assert.IsTrue(screen.Editor.NewDesign(marine), "setup: a marine design");
+            screen.OnDesignChanged();
+            AssertCategories(screen, 0, "Kinetic", "Energy", "Plasma", "Missile", "Zz Beam", "Other");
+            AssertCategories(screen, 1, "Armor", "Heavy Armor");
+            AssertCategories(screen, 2, "Shields", "Kits");
+            Assert.AreEqual("Heavy Armor", ArmoryScreen.PieceCategory(ResourceManager.GetGroundGearOrNull("Heavy Plate")), "armor that slows");
+            Assert.AreEqual("Shields", ArmoryScreen.PieceCategory(new GroundGear { Slot = GearSlot.Equipment, ShieldPowerMax = 1f, HealPerSecond = 1f }),
+                            "a piece with a shield and healing goes under its shield");
+            Assert.AreEqual("Other", ArmoryScreen.WeaponCategory(ResourceManager.GetGroundWeaponOrNull(Rifle)),
+                            "a weapon with no damage type or weapon type, under Other, last, after a mod's own weapon type");
+
+            screen.SelectGearTabForTesting(0);
+            screen.GearListForTesting.AllEntries.First(e => e.HeaderText == "Energy").Expand(false);
+            screen.SelectGearTabForTesting(1);
+            screen.SelectGearTabForTesting(0);
+            Assert.IsFalse(screen.GearListForTesting.AllEntries.First(e => e.HeaderText == "Energy").Expanded,
+                           "a category the player closed stays closed");
+            Assert.IsTrue(screen.GearListForTesting.AllEntries.First(e => e.HeaderText == "Kinetic").Expanded, "the others open");
+            screen.SelectGearTabForTesting(3);
+            Assert.IsTrue(screen.GearListForTesting.AllEntries.First(e => e.HeaderText == "Energy").Expanded,
+                          "and the Buildings tab's Energy, a category of another tab, stays open");
+
+            screen.SelectGearTabForTesting(0);
+            ArmoryItem laser = screen.ListedGearForTesting.First(e => e.Weapon?.UID == "Laser Rifle");
+            screen.GearListForTesting.OnItemClicked(laser);
+            ArmoryItem kinetic = screen.GearListForTesting.AllEntries.First(e => e.HeaderText == "Kinetic");
+            screen.GearListForTesting.OnItemClicked(kinetic);
+            screen.GearListForTesting.OnItemDragged(kinetic, DragEvent.Begin, false);
+            Assert.AreSame(laser, screen.HeldGearForTesting, "clicking or dragging a header keeps the item on the cursor, as in the shipyard");
+        }
+        finally
+        {
+            screen.Dispose();
+            UState.Paused = paused;
+            ResourceManager.RemoveGroundWeaponForTesting(beam);
+        }
+    }
+
     [TestMethod]
     public void AnItemClickedInTheListRidesOnTheCursorToEachSlotClickedUntilARightClickLetsItGo()
     {
@@ -587,7 +654,7 @@ public class TroopDesignerTests : StarDriveTest
             Assert.IsTrue(screen.Editor.NewDesign(marine), "setup: a marine design");
             screen.OnDesignChanged();
             ScrollList<ArmoryItem> list = screen.GearListForTesting;
-            ArmoryItem carbine = list.AllEntries.First(e => e.Weapon?.UID == Carbine);
+            ArmoryItem carbine = screen.ListedGearForTesting.First(e => e.Weapon?.UID == Carbine);
             string[] standard = Teams(screen.Editor);
 
             list.OnItemClicked(carbine);

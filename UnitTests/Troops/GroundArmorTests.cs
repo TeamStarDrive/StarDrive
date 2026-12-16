@@ -258,17 +258,17 @@ public class GroundArmorTests : StarDriveTest
             screen.OnDesignChanged();
             screen.SelectGearTabForTesting(1);
             var list = screen.GearListForTesting;
-            string[] listed = list.AllEntries.Select(e => e.UID).ToArray();
+            string[] listed = screen.ListedGearForTesting.Select(e => e.UID).ToArray();
             CollectionAssert.AreEquivalent(new[] { "Flak Vest", "Ceramic Vest" }, listed,
                                            "the unlocked infantry armor, not the vehicles' nor locked pieces");
 
-            ArmoryItem vest = list.AllEntries.First(e => e.UID == "Ceramic Vest");
+            ArmoryItem vest = screen.ListedGearForTesting.First(e => e.UID == "Ceramic Vest");
             list.OnItemClicked(vest);
             Press(screen.SlotRectForTesting(2, LoadoutKind.Armor).Center, screen);
             Assert.AreEqual("Ceramic Vest", screen.Editor.ItemOf(LoadoutKind.Armor, 2), "a click on a team's armor slot puts it on");
             Press(screen.SlotRectForTesting(3, LoadoutKind.Weapons).Center, screen);
             Assert.AreNotEqual("Ceramic Vest", screen.Editor.ItemOf(LoadoutKind.Weapons, 3), "never in a weapon slot");
-            list.OnItemDoubleClicked(list.AllEntries.First(e => e.UID == "Flak Vest"));
+            list.OnItemDoubleClicked(screen.ListedGearForTesting.First(e => e.UID == "Flak Vest"));
             Assert.IsTrue(Enumerable.Range(0, screen.Editor.Figures).All(f => screen.Editor.ItemOf(LoadoutKind.Armor, f) == "Flak Vest"),
                           "a double-click gives every team one");
             Assert.IsTrue(screen.Editor.Cost > ResourceManager.TroopDesignCost(ResourceManager.PremadeTroopDesign("Space Marine")) * Player.TroopCostModifier,

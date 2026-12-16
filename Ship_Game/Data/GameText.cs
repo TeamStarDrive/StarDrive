@@ -6496,8 +6496,6 @@ namespace Ship_Game
         NoTroopArmorYet = 7352,
         /// <summary>No gear to choose yet.</summary>
         NoTroopGearYet = 7353,
-        /// <summary>{0} damage every {1} s, range {2}, costs {3}</summary>
-        ItemWeaponStats = 7354,
         /// <summary>{0}: {1} units, one weapon mount each</summary>
         TroopSquadOneMount = 7355,
         /// <summary>{0}: {1} units, {2} weapon mounts each</summary>
@@ -6746,14 +6744,6 @@ namespace Ship_Game
         ItemShieldPause = 7487,
         /// <summary>Recharge under fire</summary>
         ItemShieldCombatRecharge = 7488,
-        /// <summary>armor +{0}</summary>
-        ItemPieceArmor = 7489,
-        /// <summary>slows by {0}%</summary>
-        ItemPieceSlows = 7490,
-        /// <summary>shield {0}</summary>
-        ItemPieceShield = 7491,
-        /// <summary>costs {0}</summary>
-        ItemPieceCost = 7492,
         /// <summary>Slows its wearer by {0}%.</summary>
         GroundGearSlows = 7493,
         /// <summary>Gives a shield of {0}.</summary>
@@ -6782,8 +6772,6 @@ namespace Ship_Game
         ItemHeals = 7505,
         /// <summary>{0} HP per second</summary>
         ItemHpPerSecond = 7506,
-        /// <summary>heals {0} HP/s</summary>
-        ItemPieceHeals = 7507,
         /// <summary>Each wearer heals the squad's most wounded {0} HP per second in a fight.</summary>
         GroundGearHeals = 7508,
         /// <summary>Healing</summary>
@@ -6798,6 +6786,24 @@ namespace Ship_Game
         GroundRepairKit = 7513,
         /// <summary>Nanite Repair Swarm</summary>
         NaniteRepairSwarm = 7514,
+        /// <summary>Kinetic</summary>
+        ArmoryCategoryKinetic = 7515,
+        /// <summary>Energy</summary>
+        ArmoryCategoryEnergy = 7516,
+        /// <summary>Plasma</summary>
+        ArmoryCategoryPlasma = 7517,
+        /// <summary>Missile</summary>
+        ArmoryCategoryMissile = 7518,
+        /// <summary>Armor</summary>
+        ArmoryCategoryArmor = 7519,
+        /// <summary>Heavy Armor</summary>
+        ArmoryCategoryHeavyArmor = 7520,
+        /// <summary>Shields</summary>
+        ArmoryCategoryShields = 7521,
+        /// <summary>Kits</summary>
+        ArmoryCategoryKits = 7522,
+        /// <summary>Other</summary>
+        ArmoryCategoryOther = 7523,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

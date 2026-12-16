@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-16,
-decisions up to 3190). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3194). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -136,11 +136,17 @@ Default=true
 - In the Armory each team's card has a box for its weapon's, armor's and gear's picture at full size (a weapon's
   `GroundPicture`, a piece's `Picture`, below), shrunk to keep its shape on a card too narrow for it, which only a
   body of 6 or more teams has at 1680 px wide. The gear list shows each picture shrunk beside its name with its size
-  in tiles, as the shipyard's module list does. An item clicked in the list rides on the cursor and goes into each
-  team's slot, or Building weapons row, clicked, until a right-click lets it go, as do another tab, body or design,
+  in tiles, with no frame behind it and no highlight behind the items the teams carry, under category headers, as the
+  shipyard's module list does (3191, 3192): weapons, the building weapons too, under Kinetic, Energy, Plasma or
+  Missile by their damage tag, else under their `WeaponType`, else under Other, which comes last; armor under Armor,
+  or Heavy Armor for a piece that slows; gear under Shields, Kits for a piece that heals, or Other. A category closed
+  stays closed while the Armory is open. An item's name sits in the middle of its row beside the picture, with
+  nothing under it (3194); the Active Item panel below the list shows the stats of the item the cursor is on (3193).
+  An item clicked in the list rides on the cursor and goes into each team's slot, or Building weapons row, clicked,
+  until a right-click lets it go, as do another tab, body or design,
   Save, Load, Refit and picking up a color. Dragging an item onto a slot, which leaves nothing on the cursor, and
   double-clicking it to give it to every team work too (3148, 3149).
-- The Armory's Active item panel shows a weapon's damage per shot, armor piercing, shots per firing, firing time,
+- The Armory's Active Item panel shows a weapon's damage per shot, armor piercing, shots per firing, firing time,
   effective range and max range as two rows, hit chance, aim, damage per second and cost (3172). The Armor and Gear
   tabs list the unlocked pieces of each slot that fit the body; a piece's panel lists every stat it has (armor,
   slowdown, shield, its recharge, pause and recharge under fire, healing) and its cost, and the squad's stats show its
@@ -718,6 +724,10 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3188 | A `GroundUnitsDesigns` folder, in Content and in a mod's Content, holds premade designs for the AI, each buildable once every weapon and piece in it is unlocked. For each body the AI builds the strongest of them it can build, unless its automatic design is a quarter stronger (the refit threshold); then the automatic one (Gilad, 2026-12-16). The folder loads as ship designs do, vanilla's and the mod's, or only the mod's in a mod that turns vanilla ships off; the `TroopDesigns` premade designs, one per body and buildable with the body, stay as they are (Claude, with the choice). |
 | 3189 | The player sees and builds the premade AI designs too, read-only in the Armory and the build lists once every weapon and piece in them is unlocked, as premade ship designs show in the shipyard, and can mark them obsolete (Gilad, 2026-12-16). |
 | 3190 | One Basic Rifle for every race, for now: the Terran Rifle becomes the Basic Rifle, id and name, unlocked by Colonization for every race and carried by all eight races' premade infantry designs, with the Terran trooper's firing sound; the seven other race rifles, which differed only in their race's firing sound, are removed with their texts (Gilad, 2026-12-16). |
+| 3191 | The Armory's gear list looks like the shipyard's module list: no frame behind an item's small picture and no blue background behind the items the teams carry (Gilad, 2026-12-16). Amends 3070: an item with no picture shows a blank space, not an empty frame. |
+| 3192 | The Armory's gear list groups its items under category headers, as the shipyard does: weapons under Kinetic, Energy, Plasma and Missile by their damage tag (a mod's weapon with none under its WeaponType), armor under Armor and Heavy Armor (pieces that slow), gear under Shields and Kits (a piece doing several under its shield, then its healing); chosen over the shipyard's WeaponType names and over a category field in each XML (Gilad, 2026-12-16). Clicking a header keeps the item on the cursor, as in the shipyard. |
+| 3193 | The gear list shows no stats line under an item's name, the space left empty for now; the Active Item panel under the list shows the stats of the item the cursor is on (Gilad, 2026-12-16). |
+| 3194 | With no stats line, an item's name in the gear list sits in the middle of its row, beside its picture (Gilad, 2026-12-16). |
 
 ## How ground combat worked before Saturn
 

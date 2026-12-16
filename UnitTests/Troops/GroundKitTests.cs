@@ -149,7 +149,6 @@ public class GroundKitTests : StarDriveTest
     [TestMethod]
     public void TheArmoryShowsAKitsHealingAndBadNumbersAreMadeValid()
     {
-        Assert.AreEqual("Heals 0.05 HP/s, costs 1.5", ArmoryScreen.PieceStats(Piece("Medkit")), "the list line");
         bool paused = UState.Paused;
         var screen = new ArmoryScreen(Universe, null);
         try

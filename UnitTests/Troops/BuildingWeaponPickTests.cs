@@ -253,7 +253,7 @@ public class BuildingWeaponPickTests : StarDriveTest
             screen.LoadContent();
             screen.SelectGearTabForTesting(3);
             ScrollList<ArmoryItem> gear = screen.GearListForTesting;
-            string[] listed = gear.AllEntries.Where(e => e.Weapon != null).Select(e => e.Weapon.UID).ToArray();
+            string[] listed = screen.ListedGearForTesting.Where(e => e.Weapon != null).Select(e => e.Weapon.UID).ToArray();
             Assert.IsTrue(listed.Contains(Light) && listed.Contains(Cheap) && !listed.Contains(Rifle), "the Buildings tab: vehicle weapons only");
 
             LayOut(screen);
@@ -267,14 +267,14 @@ public class BuildingWeaponPickTests : StarDriveTest
             AssertEqual(most, slots.AllEntries.Count, "a row for every slot a building can have");
 
             Hover(slots.AllEntries[1].Center, screen);
-            gear.OnItemDragged(gear.AllEntries.First(e => e.Weapon?.UID == Heavy), DragEvent.End, true);
+            gear.OnItemDragged(screen.ListedGearForTesting.First(e => e.Weapon?.UID == Heavy), DragEvent.End, true);
             Assert.AreEqual(Heavy, screen.PendingBuildingWeapon(1)?.UID, "a drop on slot 2 picks it");
             Assert.IsTrue(screen.BuildingPicksPending && screen.IsSlotChanged(1), "not executed yet");
             Assert.AreEqual(Light, Player.GroundWeaponForSlot(1).UID, "so the buildings keep firing the old weapon");
 
             MockInput.MousePos = new Vector2(5f, 5f);
             Update();
-            gear.OnItemDragged(gear.AllEntries.First(e => e.Weapon?.UID == Light), DragEvent.End, true);
+            gear.OnItemDragged(screen.ListedGearForTesting.First(e => e.Weapon?.UID == Light), DragEvent.End, true);
             Assert.AreEqual(Heavy, screen.PendingBuildingWeapon(1)?.UID, "a drop after the mouse left the row picks nothing there");
 
             screen.ExecuteButtonForTesting.OnClick(screen.ExecuteButtonForTesting);
@@ -284,9 +284,9 @@ public class BuildingWeaponPickTests : StarDriveTest
             Press(slots.AllEntries[1].Center, right: true, screen.HandleInput);
             Assert.IsNull(screen.PendingBuildingWeapon(1), "a right-click sets the slot back to Automatic");
 
-            gear.OnItemDoubleClicked(gear.AllEntries.First(e => e.Weapon?.UID == Cheap));
+            gear.OnItemDoubleClicked(screen.ListedGearForTesting.First(e => e.Weapon?.UID == Cheap));
             Assert.IsTrue(Enumerable.Range(0, most).All(s => screen.PendingBuildingWeapon(s)?.UID == Cheap), "a double-click picks it for every slot");
-            gear.OnItemClicked(gear.AllEntries.First(e => e.Weapon?.UID == Light));
+            gear.OnItemClicked(screen.ListedGearForTesting.First(e => e.Weapon?.UID == Light));
             Press(slots.AllEntries[2].Center, right: false, screen.HandleInput);
             Assert.AreEqual(Light, screen.PendingBuildingWeapon(2)?.UID, "a weapon clicked in the list goes to the slot clicked next (3149)");
             Assert.AreEqual(Cheap, screen.PendingBuildingWeapon(1)?.UID, "only that one");
