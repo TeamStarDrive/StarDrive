@@ -15,6 +15,7 @@
   <GroundArmorPiercing>1</GroundArmorPiercing>
   <GroundCost>6</GroundCost>
   <GroundMount>Infantry</GroundMount>
+  <GroundPicture>GroundWeapons/PlasmaThrower</GroundPicture>
   <ProjectileSpeed>40</ProjectileSpeed>
 
   <FireCueName>sd_weapon_flame_start_01</FireCueName>

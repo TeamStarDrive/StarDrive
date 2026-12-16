@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-16,
-decisions up to 3201). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3202). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -169,7 +169,7 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). |
 | `GroundMount` | Required: `Infantry`, `Vehicle`, or `Creature` for natural weapons, never offered in the Armory (3062 A). A file that names none is left out with a warning, and so is every design carrying it (3150). `Both` is gone: a file naming it fails to load. |
 | `GroundCost` | Production cost per soldier carrying it, at his share (3059 A). |
-| `GroundPicture` | Its picture in the Armory and among a technology's unlocks on the research screen (3196), a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that carries it (3148, 3151, 3196). Vanilla has four so far, the Basic Rifle's `GroundWeapons/BasicRifle`, the Rail Rifle's `GroundWeapons/RailRifle`, the Magrail Rifle's `GroundWeapons/MagrailRifle` and the Laser Rifle's `GroundWeapons/LaserRifle`. |
+| `GroundPicture` | Its picture in the Armory and among a technology's unlocks on the research screen (3196), a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that carries it (3148, 3151, 3196). Vanilla has every infantry weapon's so far, the Basic Rifle's `GroundWeapons/BasicRifle`, the Rail Rifle's `GroundWeapons/RailRifle`, the Magrail Rifle's `GroundWeapons/MagrailRifle`, the Laser Rifle's `GroundWeapons/LaserRifle`, the Photon Rifle's `GroundWeapons/PhotonRifle`, the Polaron Rifle's `GroundWeapons/PolaronRifle`, the Hypervelocity Rifle's `GroundWeapons/HypervelocityRifle`, the Plasma Thrower's `GroundWeapons/PlasmaThrower` and the Rocket Launcher's `GroundWeapons/RocketLauncher`; no vehicle weapon has one yet. |
 | `ProjectileSpeed` | Field units per second; left out, the shot lands at once (2957 A). |
 | `IsBeam`, `BeamDuration` | A beam, as on ships (3197-3201): one hit and one critical roll when it starts, then it stays on its target for `BeamDuration` seconds, burning `DamageAmount` a second, and the weapon is ready again its `BeamDuration` plus `FireDelay` after the beam started, so a beam cut short does not fire sooner. `SalvoCount` and `SalvoTimer` do nothing for a beam, and each of its `ProjectileCount` is a beam. Armor, less armor piercing, is taken off each second of beam, a critical beam ignores armor, and a shield takes it first. When its target falls, a beam that hit swings with no new roll to the enemy soldier or vehicle nearest where its target stood within the shooter's `GroundMaxRange`; it ends when none is, when its target gets out of that reach, or when its shooter falls or changes sides. A combat building's beam reaches its whole tile, as its shots do (2974 A). A running beam is saved. A beam with no `BeamDuration` fires single shots (reported at load). |
 | `BeamTexture`, `BeamThickness` | A beam's look in the zoomed fight: a strip under `Textures/Beams`, as a ship beam's, as wide as `BeamThickness` against a ship beam's 20 (from half to three times a shot's flash); without a `BeamTexture` its `ProjectileTexturePath`. It fades in and out, flickers, throws sparks where it burns and flashes the shield it meets; its `FireCueName` sounds when it starts. |
@@ -744,6 +744,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3199 | When its target falls, a beam that hit swings to the enemy nearest where its target stood, within the shooter's reach, for the rest of its time, with no new roll; a beam that missed ends instead (Gilad, 2026-12-16). |
 | 3200 | Vanilla gets two beam weapons (Gilad, 2026-12-16). |
 | 3201 | The rest of the beam proposal, its open choices answered by 3197-3200: one hit and one critical roll when a beam starts; it stays on its target for its `BeamDuration`, and the weapon is ready again its `BeamDuration` plus `FireDelay` after it started; a shield takes it first; it ends when its target gets out of reach or its shooter falls or changes sides; combat buildings fire beams the same way, reaching their whole tile; a running beam is saved; the zoomed fight draws it from its start to its end, fading in and out; the Armory, the research popup and the Codex give its numbers, and its damage per second counts its beam time (Gilad, 2026-12-16). |
+| 3202 | The four rifle pictures are remade once more with simple bold shapes, few large panels and minimal detail, in the same metal; later weapon pictures are made the same way. Amends 3195 (Gilad, 2026-12-16). |
 
 ## How ground combat worked before Saturn
 
@@ -1337,7 +1338,8 @@ folded in below.
   (3187); a `GroundUnitsDesigns` folder of premade designs the AI builds while they are not outdated, and the player
   can build too (3188, 3189) (8ae4408dd).
 - [ ] **9. Beams.** Ground weapons that are beams (3197-3201):
-  - [x] 9a. The rules, the fight, saves, the zoomed fight's beam, the Armory, the research popup and the Codex.
+  - [x] 9a. The rules, the fight, saves, the zoomed fight's beam, the Armory, the research popup and the Codex
+    (7bb18da28).
   - [ ] 9b. Two vanilla beam weapons with their pictures (3200).
 
 ### Phase 5, boarding

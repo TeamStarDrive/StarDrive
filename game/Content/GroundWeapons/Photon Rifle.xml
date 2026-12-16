@@ -14,6 +14,7 @@
   <GroundMaxRange>55</GroundMaxRange>
   <GroundCost>6.5</GroundCost>
   <GroundMount>Infantry</GroundMount>
+  <GroundPicture>GroundWeapons/PhotonRifle</GroundPicture>
   <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>sd_weapon_pulse_alt2_01</FireCueName>

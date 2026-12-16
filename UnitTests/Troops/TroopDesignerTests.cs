@@ -174,7 +174,10 @@ public class TroopDesignerTests : StarDriveTest
             Assert.IsNull(ArmoryScreen.PictureOf(ResourceManager.GetGroundWeaponOrNull(uid)));
 
             foreach ((string weapon, string path) in new[] { ("Basic Rifle", "GroundWeapons/BasicRifle"), ("Laser Rifle", "GroundWeapons/LaserRifle"),
-                                                                      ("Magrail Rifle", "GroundWeapons/MagrailRifle"), ("Rail Rifle", "GroundWeapons/RailRifle") })
+                                                                      ("Magrail Rifle", "GroundWeapons/MagrailRifle"), ("Rail Rifle", "GroundWeapons/RailRifle"),
+                                                                      ("Photon Rifle", "GroundWeapons/PhotonRifle"), ("Polaron Rifle", "GroundWeapons/PolaronRifle"),
+                                                                      ("Hypervelocity Rifle", "GroundWeapons/HypervelocityRifle"), ("Plasma Thrower", "GroundWeapons/PlasmaThrower"),
+                                                                      ("Rocket Launcher", "GroundWeapons/RocketLauncher") })
             {
                 IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull(weapon);
                 Assert.AreEqual(path, rifle.GroundPicture, $"vanilla's {weapon} has its picture");

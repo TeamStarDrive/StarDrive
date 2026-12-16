@@ -15,6 +15,7 @@
   <GroundArmorPiercing>1</GroundArmorPiercing>
   <GroundCost>7</GroundCost>
   <GroundMount>Infantry</GroundMount>
+  <GroundPicture>GroundWeapons/HypervelocityRifle</GroundPicture>
   <ProjectileSpeed>600</ProjectileSpeed>
 
   <FireCueName>sd_troop_attack_01</FireCueName>
