@@ -172,6 +172,14 @@ public class TroopDesignerTests : StarDriveTest
             Assert.IsTrue(ResourceManager.AddLoadedGroundWeapon(Weapon("NewUI/TEST_no_such_picture")), "a missing picture never leaves the weapon out");
             Assert.IsNull(ResourceManager.GetGroundWeaponOrNull(uid).GroundPicture, "it is dropped at load, so its box stays empty");
             Assert.IsNull(ArmoryScreen.PictureOf(ResourceManager.GetGroundWeaponOrNull(uid)));
+
+            foreach ((string weapon, string path) in new[] { ("Terran Rifle", "GroundWeapons/TerranRifle"), ("Laser Rifle", "GroundWeapons/LaserRifle") })
+            {
+                IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull(weapon);
+                Assert.AreEqual(path, rifle.GroundPicture, $"vanilla's {weapon} has its picture");
+                SubTexture picture = ArmoryScreen.PictureOf(rifle);
+                Assert.IsTrue(picture != null && picture.Width == 144 && picture.Height == 96, "at an infantry weapon's 3x2, 144 x 96");
+            }
         }
         finally
         {

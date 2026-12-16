@@ -148,7 +148,7 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). |
 | `GroundMount` | Required: `Infantry`, `Vehicle`, or `Creature` for natural weapons, never offered in the Armory (3062 A). A file that names none is left out with a warning, and so is every design carrying it (3150). `Both` is gone: a file naming it fails to load. |
 | `GroundCost` | Production cost per soldier carrying it, at his share (3059 A). |
-| `GroundPicture` | Its picture in the Armory, a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty (3148, 3151). |
+| `GroundPicture` | Its picture in the Armory, a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty (3148, 3151). Vanilla has two so far, the Terran Rifle's `GroundWeapons/TerranRifle` and the Laser Rifle's `GroundWeapons/LaserRifle`. |
 | `ProjectileSpeed` | Field units per second; left out, the shot lands at once (2957 A). |
 | Art and sound | `ProjectileTexturePath`, `ModelPath`, `Scale`, `FireCueName`, `DieCue` (impact), `InFlightCue`, `WeaponType`, `WeaponTrailEffect`, as for ship weapons. |
 
@@ -1279,7 +1279,7 @@ folded in below.
     ground weapons (3174).
   - [ ] 5b. Equipment, one kind at a time (3164): personal shields built, any stat on any piece, with their look in
     the zoomed fight and the troop panel (3175-3181) (8c727fa15); medkits and repair kits built, with plus signs on
-    a healed unit (3182-3185); scopes and targeting, jump packs and servos after.
+    a healed unit (3182-3185) (23766d05d); scopes and targeting, jump packs and servos after.
 - [ ] **6. Aimed weapons.** For troops with the new art, the weapon drawn at the hand and aimed, with a muzzle flash and
   a kick; the old attack frames otherwise (2887 A, 3034).
 - [x] **AI.** The AI picks troop designs and its building weapons from the gear its research has unlocked, and values

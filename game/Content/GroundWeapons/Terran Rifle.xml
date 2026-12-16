@@ -14,6 +14,7 @@
   <GroundMaxRange>40</GroundMaxRange>
   <GroundCost>4.5</GroundCost>
   <GroundMount>Infantry</GroundMount>
+  <GroundPicture>GroundWeapons/TerranRifle</GroundPicture>
   <ProjectileSpeed>200</ProjectileSpeed>
 
   <FireCueName>sd_ground_humantrooper_01</FireCueName>
