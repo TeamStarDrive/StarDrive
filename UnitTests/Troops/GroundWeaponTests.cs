@@ -1,5 +1,6 @@
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SDGraphics;
 using SDUtils;
 using Ship_Game;
 using Ship_Game.Data;
@@ -369,6 +370,37 @@ public class GroundWeaponTests : StarDriveTest
         Assert.AreEqual("Spider Tank", massDriver.carrier?.Name, "soldiers cannot carry it, so the tank shows it");
         Assert.AreEqual("Spider Tank", UnlockItem.VehicleOf("ALL", Player)?.Name);
         Assert.IsFalse(UnlockItem.SoldierOf("ALL", Player).IsVehicle, "and a soldier's weapon still shows a soldier");
+    }
+
+    [TestMethod]
+    public void ATechShowsAGroundWeaponsPictureKeepingItsShapeAndItsCarrierUntilItHasOne()
+    {
+        UnlockItem rifle = UnlockItem.CreateUnlocksList(ResourceManager.Tech("Colonization"), Player)
+                                     .First(u => u.Type == UnlockType.GroundWeapon && u.groundWeapon.UID == "Basic Rifle");
+        SubTexture picture = ResourceManager.TextureOrNull(rifle.groundWeapon.GroundPicture);
+        Assert.IsNotNull(picture, "setup: the Basic Rifle has a picture");
+        Assert.AreSame(picture, rifle.Icon, "the rifle's own picture, not the soldier who carries it");
+        var box = new RectF(100, 200, 64, 64);
+        RectF fitted = rifle.FitIcon(box);
+        Assert.AreEqual(64f, fitted.W, "as wide as the icon's box");
+        Assert.AreEqual(42f, fitted.H, "and as tall as its 3:2 shape allows in whole pixels, not stretched");
+        Assert.AreEqual(box.CenterY, fitted.CenterY, 1f, "in the middle of the box");
+
+        Technology tech = ResourceManager.TechsList.First(t => t.GroundWeaponsUnlocked.Any(w => w.Name == "Mass Driver"));
+        Assert.IsTrue(ResourceManager.GetGroundWeapon("Mass Driver", out IWeaponTemplate driver), "setup: the Mass Driver");
+        var template = (WeaponTemplate)driver;
+        string kept = template.GroundPicture;
+        try
+        {
+            template.GroundPicture = null;
+            UnlockItem massDriver = UnlockItem.CreateUnlocksList(tech, Player).First(u => u.groundWeapon?.UID == "Mass Driver");
+            Assert.AreSame(massDriver.carrier.IconTexture, massDriver.Icon, "a weapon with no picture still shows its carrier");
+            Assert.AreEqual(box, massDriver.FitIcon(box), "filling the box as before");
+        }
+        finally
+        {
+            template.GroundPicture = kept;
+        }
     }
 
     [TestMethod]

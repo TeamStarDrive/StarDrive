@@ -119,7 +119,7 @@ public sealed class ResearchPopup : PopupWindow
                     case UnlockType.Troop:
                     case UnlockType.GroundWeapon:
                     case UnlockType.GroundGear:
-                        iconRect = new(X + 16, CenterY - 32, 64, 64);
+                        iconRect = Unlock.FitIcon(new(X + 16, CenterY - 32, 64, 64));
                         break;
                     case UnlockType.Building:
                         iconRect = new(X + 16, CenterY - 32, 64, 64);

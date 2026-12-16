@@ -6,6 +6,7 @@ using SDGraphics;
 using SDUtils;
 using Ship_Game.Ships;
 using Ship_Game.Gameplay;
+using Ship_Game.GameScreens.Armory;
 using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
 
@@ -36,6 +37,7 @@ namespace Ship_Game
         public string Title;
         public string Description;
         public SubTexture Icon;
+        public bool IconIsPicture;
 
         public UnlockItem(string tech, in Technology.UnlockedMod unlockedMod)
         {
@@ -75,7 +77,9 @@ namespace Ship_Game
             carrier = weapon?.GroundMount == GroundMount.Vehicle
                 ? VehicleOf(unlockedWeapon.Type, player) ?? SoldierOf(unlockedWeapon.Type, player)
                 : SoldierOf(unlockedWeapon.Type, player);
-            Icon = weapon != null ? carrier?.IconTexture ?? ResourceManager.InvalidTexture : ResourceManager.InvalidTexture;
+            SubTexture picture = ArmoryScreen.PictureOf(weapon);
+            IconIsPicture = picture != null;
+            Icon = picture ?? (weapon != null ? carrier?.IconTexture ?? ResourceManager.InvalidTexture : ResourceManager.InvalidTexture);
         }
 
         public UnlockItem(string tech, Empire player, in Technology.UnlockedGroundGear unlockedGear)
@@ -91,7 +95,18 @@ namespace Ship_Game
                 ? VehicleOf(unlockedGear.Type, player) ?? SoldierOf(unlockedGear.Type, player)
                 : SoldierOf(unlockedGear.Type, player);
             SubTexture picture = piece?.PictureTexture;
+            IconIsPicture = picture != null;
             Icon = picture ?? (piece != null ? carrier?.IconTexture ?? ResourceManager.InvalidTexture : ResourceManager.InvalidTexture);
+        }
+
+        public RectF FitIcon(in RectF box)
+        {
+            if (!IconIsPicture)
+                return box;
+            float fit = Math.Min(box.W / Icon.Width, box.H / Icon.Height);
+            float w = (float)Math.Floor(Icon.Width * fit);
+            float h = (float)Math.Floor(Icon.Height * fit);
+            return new RectF((float)Math.Floor(box.CenterX - w / 2f), (float)Math.Floor(box.CenterY - h / 2f), w, h);
         }
 
         public static string GroundGearStats(GroundGear piece)
@@ -331,14 +346,12 @@ namespace Ship_Game
             foreach (GridItem gi in GridOfUnlocks)
             {
                 UnlockItem unlock = gi.Item;
-                Rectangle iconRect = gi.Rect;
-
                 if (unlock.Type == UnlockType.ShipModule)
-                {
-                    iconRect = unlock.GetModuleRect(gi.Rect.X, gi.Rect.Y, gi.Rect.W, gi.Rect.H);
-                }
-
-                batch.Draw(unlock.Icon, iconRect, Color.White);
+                    batch.Draw(unlock.Icon, unlock.GetModuleRect(gi.Rect.X, gi.Rect.Y, gi.Rect.W, gi.Rect.H), Color.White);
+                else if (unlock.IconIsPicture)
+                    batch.Draw(unlock.Icon, unlock.FitIcon(gi.Rect), Color.White);
+                else
+                    batch.Draw(unlock.Icon, (Rectangle)gi.Rect, Color.White);
             }
         }
     }

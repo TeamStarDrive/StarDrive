@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-16,
-decisions up to 3195). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3196). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -169,7 +169,7 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). |
 | `GroundMount` | Required: `Infantry`, `Vehicle`, or `Creature` for natural weapons, never offered in the Armory (3062 A). A file that names none is left out with a warning, and so is every design carrying it (3150). `Both` is gone: a file naming it fails to load. |
 | `GroundCost` | Production cost per soldier carrying it, at his share (3059 A). |
-| `GroundPicture` | Its picture in the Armory, a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty (3148, 3151). Vanilla has four so far, the Basic Rifle's `GroundWeapons/BasicRifle`, the Rail Rifle's `GroundWeapons/RailRifle`, the Magrail Rifle's `GroundWeapons/MagrailRifle` and the Laser Rifle's `GroundWeapons/LaserRifle`. |
+| `GroundPicture` | Its picture in the Armory and among a technology's unlocks on the research screen (3196), a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that carries it (3148, 3151, 3196). Vanilla has four so far, the Basic Rifle's `GroundWeapons/BasicRifle`, the Rail Rifle's `GroundWeapons/RailRifle`, the Magrail Rifle's `GroundWeapons/MagrailRifle` and the Laser Rifle's `GroundWeapons/LaserRifle`. |
 | `ProjectileSpeed` | Field units per second; left out, the shot lands at once (2957 A). |
 | Art and sound | `ProjectileTexturePath`, `ModelPath`, `Scale`, `FireCueName`, `DieCue` (impact), `InFlightCue`, `WeaponType`, `WeaponTrailEffect`, as for ship weapons. With no `FireCueName` a shot plays its shooter body's `sound_attack`. |
 
@@ -210,7 +210,7 @@ a slowdown (3175). A unit's armor, shield and slowdown are those of its armor pi
 | `ShieldRechargeDelay` | The pause, in seconds, after the unit's last hit; with two shielded pieces the longer. A unit's shield and rates are its pieces' added up. |
 | `HealPerSecond` | HP a second its living wearer heals in a tile's fight, given to the most wounded living unit of its squad; never the dead, and nothing outside a fight (3182, 3183). |
 | `GroundCost` | Production cost per soldier or vehicle wearing it, at his share, as a weapon's, but once per wearer whatever its weapon mounts. |
-| `Picture` | Its picture, a path under `Textures` without the extension, 2x2 at 48 px a tile (96 x 96); left out, or naming a file that does not exist (reported at load), its box stays empty (3148, 3151). |
+| `Picture` | Its picture in the Armory and on the research screen, a path under `Textures` without the extension, 2x2 at 48 px a tile (96 x 96); left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that wears it (3148, 3151, 3196). |
 
 A tech unlocks pieces as it unlocks ground weapons:
 
@@ -526,7 +526,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 2985 A | Once a ground battle starts on a planet, every tile on the combat screen is tinted in the color of the empire that holds it: the owner's tiles in the owner's color, taken tiles in the taker's. |
 | 2986 B | The tint shows on the combat screen only, not on the colony screen. |
 | 2987 | Weapon effects show only in the zoomed tile view (phase 3), buildings' included; phase 2 adds none to the combat screen. |
-| 2988 | Until the troop design phase draws new tech and weapon icons, a ground weapon on the research screen shows the soldier icon of its race. |
+| 2988 | Until the troop design phase draws new tech and weapon icons, a ground weapon on the research screen shows the soldier icon of its race. [Amended by 3196: its picture once it has one.] |
 | 2989 A | The tech popup gives a ground weapon's damage per shot, how often it fires, its range, and whether it aims at troops or buildings first. |
 | 2990 A | Phase 2 starts with phase 1's leftovers: the combat screen's per-frame waste, the building weapon pick cached per empire, the Send Troops buttons refreshed, load checks on ground weapons (a troop whose design names no existing weapon is left out), the Bunker's CombatStrength 50 to 40, and the troop panel showing the building when the building is clicked. The Soft/Hard troop picks wait for phase 4, the translations for the release. |
 | 2995 A | Until phase 3's tile view, the combat screen keeps today's shot sounds, small explosions and troop attack frames. |
@@ -597,7 +597,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3061 | Ground weapons come in classes, named by a GroundMount tag in each weapon's XML: Infantry, Vehicle or Both. An infantry body carries Infantry and Both weapons; a vehicle's first mount takes Vehicle and Both, its other mounts any weapon; building slots take any weapon; a weapon with no tag, as in mods, counts as Both. A body is a vehicle when its TargetType is Hard (Gilad, 2026-12-14, settling the weapon size classes 3039 left open). [Per-mount rule revised by 3082; Both and weapons with no tag removed by 3150.] |
 | 3062 A | The split: every rifle, the Plasma Thrower, the Kulrathi Grenade Launcher and the Rocket Launcher are Infantry; the Autocannon, Heavy Laser, Mass Driver and every cannon are Vehicle; nothing is Both yet. The creature weapons are never listed in the designer (Gilad, 2026-12-14). [The Kulrathi Grenade Launcher was deleted by 3104.] |
 | 3063 A | An extra weapon mount whose target is beyond its weapon's range picks again among the enemies within that range, by the weapon's aim, and keeps its target when nobody is in range; otherwise it could stay silent all fight while its strength counted in full (Gilad, 2026-12-14, from the review of 1a and 1a2). [Replaced by 3090.] |
-| 3064 | On the research screen a vehicle-class ground weapon shows under the Spider Tank (the cheapest vehicle a tech unlocks), not the race's soldier, since soldiers cannot carry it; the Codex line says so (Gilad, 2026-12-14). |
+| 3064 | On the research screen a vehicle-class ground weapon shows under the Spider Tank (the cheapest vehicle a tech unlocks), not the race's soldier, since soldiers cannot carry it; the Codex line says so (Gilad, 2026-12-14). [Amended by 3196: its picture once it has one.] |
 | 3065 | The ground forces designer is laid out as the shipyard is: the gear list (Weapons, Armor, Equipment tabs) at the top left like the module list, with a Gear Stats panel below it that shows the pointed-at or picked gear's stats and a frame for its picture (none drawn yet); the body list at the top right like the hull list, with Squad Stats and Squad color below it (Gilad, 2026-12-14, after a first look in the game). |
 | 3066 | The designer draws its troops and vehicles 1.5 times the size that fits their cell (Gilad, 2026-12-14). |
 | 3067 | The troop designer is the Armory: that is its top bar button's name and the ship designer's button's (was Ground Forces) (Gilad, 2026-12-14). |
@@ -729,6 +729,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3193 | The gear list shows no stats line under an item's name, the space left empty for now; the Active Item panel under the list shows the stats of the item the cursor is on (Gilad, 2026-12-16). |
 | 3194 | With no stats line, an item's name in the gear list sits in the middle of its row, beside its picture (Gilad, 2026-12-16). |
 | 3195 | The four rifle pictures are remade in ComfyUI in place of the first ChatGPT ones, each drawn from its old picture's shape and painted in the old Laser Rifle's bronze gunmetal, so the set shares one metal; later weapon pictures are made the same way (Gilad, 2026-12-16). |
+| 3196 | On the research screen a ground weapon or piece shows its own picture, kept to its shape, in place of the soldier or vehicle that carries it; one without a picture yet still shows its carrier. Amends 2988 and 3064; the Codex line says so (Gilad, 2026-12-16). |
 
 ## How ground combat worked before Saturn
 
