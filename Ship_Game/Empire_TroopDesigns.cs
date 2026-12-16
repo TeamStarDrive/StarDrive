@@ -274,8 +274,11 @@ namespace Ship_Game
             for (int f = 0; f < figures; ++f)
                 weapons[f] = f < figures - heavyCount ? main.UID : heavy.UID;
 
-            GroundGear armor = BestPiece(body, GearSlot.Armor);
-            GroundGear gear = BestPiece(body, GearSlot.Equipment);
+            GroundGear armor = BestPiece(body, GearSlot.Armor, null);
+            var carried = new Array<GroundGear>();
+            GroundGear gear = BestPiece(body, GearSlot.Equipment, carried);
+            if (gear != null)
+                carried.Add(gear);
             return new TroopDesign
             {
                 Name = string.Format(Localizer.Token(GameText.TroopBestLoadout), body.Name),
@@ -283,8 +286,39 @@ namespace Ship_Game
                 Weapons = weapons,
                 Armor = armor != null ? new[] { armor.UID } : Empty<string>.Array,
                 Gear = gear != null ? new[] { gear.UID } : Empty<string>.Array,
+                MoreWeapons = MoreWeaponsFor(body, main),
+                MoreGear = MoreGearFor(body, carried),
                 IsAutomatic = true,
             };
+        }
+
+        string[][] MoreWeaponsFor(Troop body, IWeaponTemplate main)
+        {
+            int slots = body.WeaponSlotCount;
+            if (slots <= 1)
+                return Empty<string[]>.Array;
+            GroundTarget otherKind = main.GroundTarget == GroundTarget.Buildings ? GroundTarget.Units : GroundTarget.Buildings;
+            IWeaponTemplate other = BestGroundWeapon(body, otherKind) ?? main;
+            var more = new string[slots - 1];
+            for (int s = 1; s < slots; ++s)
+                more[s - 1] = s % 2 == 1 ? other.UID : main.UID;
+            return new[] { more };
+        }
+
+        string[][] MoreGearFor(Troop body, Array<GroundGear> carried)
+        {
+            if (body.GearSlotCount <= 1 || carried.Count == 0)
+                return Empty<string[]>.Array;
+            var more = new Array<string>();
+            for (int s = 1; s < body.GearSlotCount; ++s)
+            {
+                GroundGear next = BestPiece(body, GearSlot.Equipment, carried);
+                if (next == null)
+                    break;
+                carried.Add(next);
+                more.Add(next.UID);
+            }
+            return more.Count > 0 ? new[] { more.ToArray() } : Empty<string[]>.Array;
         }
 
         public static float EffectiveHPWith(Troop body, GroundGear piece)
@@ -295,13 +329,13 @@ namespace Ship_Game
             return hp * Troop.ReferenceShotDamage / throughArmor + piece.ShieldPowerMax;
         }
 
-        GroundGear BestPiece(Troop body, GearSlot slot)
+        GroundGear BestPiece(Troop body, GearSlot slot, Array<GroundGear> carried)
         {
             GroundGear best = null;
             float bestHP = 0f;
             foreach (GroundGear piece in ResourceManager.AllGroundGear)
             {
-                if (!CanWear(body, piece, slot) || piece.Slows)
+                if (!CanWear(body, piece, slot) || piece.Slows || carried != null && carried.ContainsRef(piece))
                     continue;
                 float hp = EffectiveHPWith(body, piece);
                 if (best == null || hp > bestHP

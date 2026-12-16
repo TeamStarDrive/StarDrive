@@ -59,7 +59,8 @@ namespace Ship_Game
         [StarData] public string Type;
         [StarData] public int UnitCount;
         [StarData] public int Soldiers;
-        [StarData] public int WeaponMounts;
+        [StarData] public int WeaponSlots;
+        [StarData] public int GearSlots;
         [StarData] public string Design;
         [StarData] [XmlIgnore] public string RefitTo;
         [StarData] [XmlIgnore] public Ship RefitHome;
@@ -111,14 +112,16 @@ namespace Ship_Game
             {
                 if (Units == null)
                     return Cost;
-                float weapons = 0f;
-                float pieces = 0f;
+                float items = 0f;
                 for (int i = 0; i < Units.Count; ++i)
                 {
-                    weapons += ResourceManager.GearCost(Units[i].Weapon);
-                    pieces += ResourceManager.PieceCost(Units[i].Armor) + ResourceManager.PieceCost(Units[i].Equipment);
+                    TroopUnit unit = Units[i];
+                    for (int s = 0; s < unit.WeaponSlots; ++s)
+                        items += ResourceManager.GearCost(unit.WeaponIn(s));
+                    for (int p = 0; p < unit.Pieces; ++p)
+                        items += ResourceManager.PieceCost(unit.PieceAt(p));
                 }
-                return ResourceManager.TroopBodyCost(Name) + (weapons * MountsPerUnit + pieces) * SoldierShare;
+                return ResourceManager.TroopBodyCost(Name) + items * SoldierShare;
             }
         }
 
@@ -499,7 +502,10 @@ namespace Ship_Game
         public int TeamSize => IsVehicle ? 1 : FireteamSize;
         public int Figures => Math.Max(1, (SquadSize + TeamSize - 1) / TeamSize);
         public int FigureOf(int soldier) => soldier / TeamSize;
-        public int MountsPerUnit => WeaponMounts > 0 ? WeaponMounts : 1;
+        public const int MostWeaponSlots = 6;
+        public const int MostGearSlots = 4;
+        public int WeaponSlotCount => IsVehicle ? Math.Clamp(WeaponSlots, 1, MostWeaponSlots) : 1;
+        public int GearSlotCount => IsVehicle ? Math.Clamp(GearSlots, 1, MostGearSlots) : 1;
 
         public float UnitMaxHP => UnitMaxHPWith(Loyalty?.data.Traits.GroundCombatModifier ?? 0f);
 
@@ -579,9 +585,15 @@ namespace Ship_Game
             for (int i = 0; i < SquadSize; ++i)
             {
                 int figure = FigureOf(i);
-                Units.Add(new TroopUnit { HP = hp, Weapon = design?.WeaponOf(figure), Armor = design?.ArmorOf(figure),
-                                          Equipment = design?.GearOf(figure), KeepsRange = design?.ClosesIn(figure) == false,
-                                          Figure = figure });
+                var unit = new TroopUnit { HP = hp, Weapon = design?.WeaponOf(figure), Armor = design?.ArmorOf(figure),
+                                           Equipment = design?.GearOf(figure), KeepsRange = design?.ClosesIn(figure) == false,
+                                           Figure = figure };
+                unit.SetMoreSlots(WeaponSlotCount, GearSlotCount);
+                for (int s = 1; s < WeaponSlotCount; ++s)
+                    unit.MoreWeapons[s - 1] = design?.WeaponAt(figure, s);
+                for (int s = 1; s < GearSlotCount; ++s)
+                    unit.MoreGear[s - 1] = design?.GearAt(figure, s);
+                Units.Add(unit);
             }
         }
 
@@ -592,9 +604,15 @@ namespace Ship_Game
             for (int i = 0; i < Units.Count; ++i)
             {
                 TroopUnit unit = Units[i];
-                if (!SameItem(unit.Weapon, design.WeaponOf(unit.Figure)) || !SameItem(unit.Armor, design.ArmorOf(unit.Figure))
-                    || !SameItem(unit.Equipment, design.GearOf(unit.Figure)) || unit.KeepsRange == design.ClosesIn(unit.Figure))
+                if (!SameItem(unit.Armor, design.ArmorOf(unit.Figure)) || unit.KeepsRange == design.ClosesIn(unit.Figure)
+                    || unit.WeaponSlots != WeaponSlotCount || unit.Pieces != GearSlotCount + 1)
                     return false;
+                for (int s = 0; s < unit.WeaponSlots; ++s)
+                    if (!SameItem(unit.WeaponIn(s), design.WeaponAt(unit.Figure, s)))
+                        return false;
+                for (int s = 0; s < GearSlotCount; ++s)
+                    if (!SameItem(unit.PieceAt(s + 1), design.GearAt(unit.Figure, s)))
+                        return false;
             }
             return true;
         }
@@ -606,23 +624,31 @@ namespace Ship_Game
             return ResourceManager.GetGroundWeaponOrNull(unit.Weapon);
         }
 
+        public IWeaponTemplate UnitWeapon(TroopUnit unit, int slot) => ResourceManager.GetGroundWeaponOrNull(unit.WeaponIn(slot));
+
+        public static GroundGear PieceOf(TroopUnit unit, int index)
+            => ResourceManager.GetGroundGear(unit.PieceAt(index), out GroundGear piece) ? piece : null;
+
         public float ArmorOf(TroopUnit unit)
         {
             float armor = UnitArmor;
-            if (ResourceManager.GetGroundGear(unit?.Armor, out GroundGear worn))
-                armor += worn.Armor;
-            if (ResourceManager.GetGroundGear(unit?.Equipment, out GroundGear carried))
-                armor += carried.Armor;
+            if (unit == null)
+                return armor;
+            for (int p = 0; p < unit.Pieces; ++p)
+                if (PieceOf(unit, p) is { } piece)
+                    armor += piece.Armor;
             return armor;
         }
 
         public float SpeedOf(TroopUnit unit)
         {
             float penalty = 0f;
-            if (ResourceManager.GetGroundGear(unit?.Armor, out GroundGear worn))
-                penalty += worn.SpeedPenalty;
-            if (ResourceManager.GetGroundGear(unit?.Equipment, out GroundGear carried))
-                penalty += carried.SpeedPenalty;
+            if (unit != null)
+            {
+                for (int p = 0; p < unit.Pieces; ++p)
+                    if (PieceOf(unit, p) is { } piece)
+                        penalty += piece.SpeedPenalty;
+            }
             return UnitSpeed * (1f - Math.Min(penalty, ResourceManager.MostSpeedPenalty));
         }
 
@@ -645,10 +671,11 @@ namespace Ship_Game
         public static ShieldStats ShieldOfPieces(TroopUnit unit)
         {
             var shield = new ShieldStats();
-            if (ResourceManager.GetGroundGear(unit?.Armor, out GroundGear worn))
-                shield.Add(worn);
-            if (ResourceManager.GetGroundGear(unit?.Equipment, out GroundGear carried))
-                shield.Add(carried);
+            if (unit == null)
+                return shield;
+            for (int p = 0; p < unit.Pieces; ++p)
+                if (PieceOf(unit, p) is { } piece)
+                    shield.Add(piece);
             return shield;
         }
 
@@ -659,10 +686,11 @@ namespace Ship_Game
         public static float HealRateOf(TroopUnit unit)
         {
             float rate = 0f;
-            if (ResourceManager.GetGroundGear(unit?.Armor, out GroundGear worn))
-                rate += worn.HealPerSecond;
-            if (ResourceManager.GetGroundGear(unit?.Equipment, out GroundGear carried))
-                rate += carried.HealPerSecond;
+            if (unit == null)
+                return rate;
+            for (int p = 0; p < unit.Pieces; ++p)
+                if (PieceOf(unit, p) is { } piece)
+                    rate += piece.HealPerSecond;
             return rate;
         }
 
@@ -760,17 +788,13 @@ namespace Ship_Game
                 if (livingOnly && !unit.Alive)
                     continue;
                 armor += UnitArmor;
-                if (ResourceManager.GetGroundGear(unit.Armor, out GroundGear worn))
+                for (int p = 0; p < unit.Pieces; ++p)
                 {
-                    armor += worn.Armor;
-                    shields += worn.ShieldPowerMax;
-                    heals += worn.HealPerSecond;
-                }
-                if (ResourceManager.GetGroundGear(unit.Equipment, out GroundGear carried))
-                {
-                    armor += carried.Armor;
-                    shields += carried.ShieldPowerMax;
-                    heals += carried.HealPerSecond;
+                    if (PieceOf(unit, p) is not { } piece)
+                        continue;
+                    armor += piece.Armor;
+                    shields += piece.ShieldPowerMax;
+                    heals += piece.HealPerSecond;
                 }
                 ++counted;
             }
@@ -854,12 +878,14 @@ namespace Ship_Game
 
         TroopDesign TemplateDesign => Units == null ? ResourceManager.PremadeTroopDesign(Name) : null;
 
-        string UnitWeaponName(TroopDesign premade, int unitIndex)
+        string UnitWeaponName(TroopDesign premade, int unitIndex, int slot)
         {
             if (Units != null)
-                return Units[unitIndex].Weapon;
-            return premade?.WeaponOf(FigureOf(unitIndex));
+                return slot < Units[unitIndex].WeaponSlots ? Units[unitIndex].WeaponIn(slot) : null;
+            return premade?.WeaponAt(FigureOf(unitIndex), slot);
         }
+
+        int UnitWeaponSlots(int unitIndex) => Units != null ? Units[unitIndex].WeaponSlots : WeaponSlotCount;
 
         bool UnitFights(int unitIndex) => Units == null || Units[unitIndex].Alive;
 
@@ -873,36 +899,47 @@ namespace Ship_Game
             {
                 if (livingOnly && !UnitFights(i))
                     continue;
-                if (!ResourceManager.GetGroundWeapon(UnitWeaponName(premade, i), out IWeaponTemplate w))
-                    continue;
-                dps += empire != null ? WeaponTemplate.GroundDamagePerSecondWithTechs(w, empire.data)
-                                      : WeaponTemplate.GroundDamagePerSecond(w);
+                for (int s = 0; s < UnitWeaponSlots(i); ++s)
+                {
+                    if (!ResourceManager.GetGroundWeapon(UnitWeaponName(premade, i, s), out IWeaponTemplate w))
+                        continue;
+                    dps += empire != null ? WeaponTemplate.GroundDamagePerSecondWithTechs(w, empire.data)
+                                          : WeaponTemplate.GroundDamagePerSecond(w);
+                }
             }
-            return dps * MountsPerUnit * SoldierShare * LevelDamageMultiplier;
+            return dps * SoldierShare * LevelDamageMultiplier;
         }
 
         sealed record WeaponNamesCache(object[] From, Language Language, string Names);
 
         WeaponNamesCache NamesCache;
 
-        object WeaponNameSource(TroopDesign premade, int unitIndex)
+        object WeaponNameSource(TroopDesign premade, int unitIndex, int slot)
         {
-            string weapon = UnitWeaponName(premade, unitIndex);
+            string weapon = UnitWeaponName(premade, unitIndex, slot);
             if (weapon.IsEmpty())
                 return null;
             return ResourceManager.GetGroundWeapon(weapon, out IWeaponTemplate w) ? w : weapon;
         }
 
+        object SlotNameSource(TroopDesign premade, int index)
+        {
+            int unit = index / MostWeaponSlots;
+            int slot = index % MostWeaponSlots;
+            return slot < UnitWeaponSlots(unit) ? WeaponNameSource(premade, unit, slot) : null;
+        }
+
         public string WeaponNames()
         {
             TroopDesign premade = TemplateDesign;
-            int count = TotalUnits;
+            int units = TotalUnits;
+            int count = units * MostWeaponSlots;
             WeaponNamesCache cache = NamesCache;
             if (cache != null && cache.From.Length == count && cache.Language == GlobalStats.Language)
             {
                 bool same = true;
                 for (int i = 0; same && i < count; ++i)
-                    same = cache.From[i] == WeaponNameSource(premade, i);
+                    same = cache.From[i] == SlotNameSource(premade, i);
                 if (same)
                     return cache.Names;
             }
@@ -911,7 +948,7 @@ namespace Ship_Game
             var names = new Array<string>();
             for (int i = 0; i < count; ++i)
             {
-                object source = WeaponNameSource(premade, i);
+                object source = SlotNameSource(premade, i);
                 from[i] = source;
                 if (source is IWeaponTemplate w)
                     names.AddUnique(WeaponTemplate.GroundDisplayName(w));

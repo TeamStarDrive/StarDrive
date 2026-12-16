@@ -126,7 +126,7 @@ public class PlayerTroopDesignTests : StarDriveTest
             + "Weapons=Cannon; Rifle; Cannon; Cannon\nArmor=Plate; -; Mesh; -\nGear=Sensor\nColors=1,2,3; -; Empire; -\nObsolete=true\nDefault=true\n");
         TroopDesign back = TroopDesign.Parse("y", design.ToText());
 
-        StringAssert.Contains(design.ToText(), "Version=4");
+        StringAssert.Contains(design.ToText(), "Version=5");
         Assert.AreEqual(design.Name, back.Name);
         Assert.AreEqual(design.Troop, back.Troop);
         CollectionAssert.AreEqual(design.Weapons, back.Weapons, "each figure's weapon");
@@ -156,24 +156,25 @@ public class PlayerTroopDesignTests : StarDriveTest
     }
 
     [TestMethod]
-    public void EveryMountOfAVehicleCarriesItsWeaponSoAnotherMountAddsToThePrice()
+    public void EveryWeaponSlotOfAVehicleAddsItsWeaponToThePrice()
     {
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop tank), "setup: the Spider Tank");
-        AssertEqual(1, tank.MountsPerUnit, "a body whose XML sets no mounts has one");
-        TroopDesign cannons = TroopDesign.Parse("x", $"Version=4\nName=TEST_Cannons\nTroop=Spider Tank\nWeapons={TankGun}\n");
-        float one = ResourceManager.TroopDesignCost(cannons);
-        int before = tank.WeaponMounts;
+        AssertEqual(1, tank.WeaponSlotCount, "a body whose XML sets no weapon slots has one");
+        TroopDesign cannons = TroopDesign.Parse("x", $"Version=5\nName=TEST_Cannons\nTroop=Spider Tank\nWeapons={TankGun} + {TankGun}\n");
+        int before = tank.WeaponSlots;
         try
         {
-            tank.WeaponMounts = 2;
+            tank.WeaponSlots = 1;
+            float one = ResourceManager.TroopDesignCost(TroopDesign.Parse("x", $"Version=5\nName=TEST_Cannons\nTroop=Spider Tank\nWeapons={TankGun}\n"));
+            tank.WeaponSlots = 2;
             Assert.IsTrue(ResourceManager.TryCreateTroop(cannons, Player, out Troop squad), "setup: a squad");
-            Assert.IsTrue(squad.MountsPerUnit == 2 && squad.Units.All(u => u.Weapon == TankGun), "every tank carries the cannon, on both mounts");
+            Assert.IsTrue(squad.Units.All(u => u.Weapon == TankGun && u.WeaponIn(1) == TankGun), "every tank carries the cannon in both slots");
             AssertEqual(0.001f, one + tank.FireUnits * 10f, ResourceManager.TroopDesignCost(cannons),
-                        "and the second mount is paid for, for the 3 tanks' worth the squad weighs");
+                        "and the second is paid for, for the 3 tanks' worth the squad weighs (3219)");
         }
         finally
         {
-            tank.WeaponMounts = before;
+            tank.WeaponSlots = before;
         }
     }
 
@@ -454,7 +455,7 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.IsTrue(ResourceManager.TryCreateTroop(ResourceManager.PremadeTroopDesign("Space Marine"), Player, out Troop standard),
                       "setup: a squad of the premade design");
         Assert.AreEqual("Space Marine", standard.Design, "a squad of a premade design knows it too");
-        squad.WeaponMounts = 2;
+        squad.WeaponSlots = 2;
         squad.Units[10].Weapon = Rifle;
         PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
         Homeworld.AddTroop(squad, tile);
@@ -466,7 +467,7 @@ public class PlayerTroopDesignTests : StarDriveTest
         Troop loadedSquad = loaded.UState.GetPlanet(Homeworld.Id).TilesList.First(t => t.X == tile.X && t.Y == tile.Y).TroopsHere.First();
         Assert.AreEqual("TEST_Rocketeers", loadedSquad.Design, "a loaded squad still knows its design");
         Assert.AreEqual(Rifle, loadedSquad.Units[10].Weapon, "and its soldiers the weapons they had, not those a new squad of it gets");
-        AssertEqual(2, loadedSquad.MountsPerUnit, "and its body's weapon mounts");
+        AssertEqual(2, loadedSquad.WeaponSlots, "and its body's weapon slots");
     }
 
     [TestMethod]

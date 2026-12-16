@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-17,
-decisions up to 3216). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3228). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -54,7 +54,8 @@ fields the ground fight reads:
 | `UnitHP` | Each soldier's HP, in place of the rule above. | from `Strength` |
 | `UnitArmor` | Armor of every soldier, taken off each hit. Vanilla tanks and drones have 0.75. | 0 |
 | `UnitSpeed` | Field units per second. | 5 |
-| `WeaponMounts` | Mounts per unit; each mount fires the unit's one weapon again. | 1 |
+| `WeaponSlots` | A vehicle's weapon slots, at most 6; each holds its own weapon, which fires on its own (3217-3219). Infantry always has one. | 1 |
+| `GearSlots` | A vehicle's gear slots, at most 4; each holds a different piece, and the pieces add up (3217, 3220). Infantry always has one. | 1 |
 | `TargetType` | `Hard` makes the body a vehicle: vehicle weapons, one vehicle per fireteam, the vehicle defaults above. | |
 | `UnitDrawSize` | Size in the zoomed view. | 1 |
 | `UnitBodyPicture` | The picture of a fallen unit (no vanilla art yet). | the tipped-over frame |
@@ -91,10 +92,11 @@ Vulfar's blue armor (220) and the Ancient Assault Drone's gold trim (35, 12, bri
 
 An infantry squad is made of fireteams of 4 soldiers (20 soldiers are 5 teams), a vehicle squad of one vehicle per
 team; when the soldiers do not divide by 4 the last team is smaller. Each team carries one weapon, one armor piece and
-one gear piece (3089, 3090). A design file (`.troop`, plain text):
+one gear piece, and each vehicle as many weapons and gear pieces as its type's `WeaponSlots` and `GearSlots` (3089,
+3090, 3217). A design file (`.troop`, plain text):
 
 ```
-Version=4
+Version=5
 Name=Rocket Marines
 Troop=Space Marine
 Weapons=Laser Rifle; Laser Rifle; Laser Rifle; Rocket Launcher
@@ -106,6 +108,10 @@ Default=true
 - `Weapons`, `Armor`, `Gear` and `Ranges` list one entry per team, separated by `;`. `-` means none. A shorter list
   repeats its last entry for the remaining teams, so `Weapons=Basic Rifle` arms every team. In the example teams 4
   and 5 carry Rocket Launchers, and teams 1 and 2 keep their range while the others close in.
+- A vehicle's slots go on its team's entry in order, joined by `+`: `Weapons=Heavy Laser + Autocannon` gives every
+  vehicle both, `Gear=Vehicle Shield Projector + Repair Kit` a shield and a kit. An extra weapon slot left out or
+  `-` stays empty, though the first must hold a weapon (3223); a gear piece goes on a vehicle once (3220). A slot
+  the body's premade design does not name starts empty in a new design and after Clear (3222).
 - `Ranges`: `Close` (the default) makes the team close in to its weapon's effective range; `Max` makes it stop as soon
   as its target is within the weapon's max range (3099, 3101).
 - `Armor` and `Gear` name a GroundGear piece of the body's class per team (below), an armor piece and an equipment
@@ -115,7 +121,8 @@ Default=true
   last entry, and a design without the line keeps the art's colors (3112, 3119).
 - Every team needs a weapon that fits the body: infantry take `Infantry` weapons, vehicles `Vehicle` weapons (3082,
   3150). A design is rejected at load when a weapon does not exist or does not fit, a list is longer than the squad's
-  teams, or none of its weapons does damage. Only version 4 is read.
+  teams, a team lists more weapons or gear than the body's slots, a gear piece is on a vehicle twice, or none of its
+  weapons does damage. Versions 4 and 5 are read; a version 4 file, from before slots, has one of each (3224).
 - The player's designs are saved in a `Saved Troop Designs` folder beside Saved Designs, shared by every game; premade
   designs stay read-only in Content (3041 A). A design saved in a mod records it in a `ModName=<mod>` line, one saved
   in vanilla has none, and each loads only where it fits, as ship designs do: a mod's only in that mod, vanilla's in
@@ -134,8 +141,13 @@ Default=true
 - The weapons a body's premade design carries are available to designs once the empire has that body, even without
   the tech that unlocks them for others.
 - In the Armory each team's card has a box for its weapon's, armor's and gear's picture at full size (a weapon's
-  `GroundPicture`, a piece's `Picture`, below), shrunk to keep its shape on a card too narrow for it, which only a
-  body of 6 or more teams has at 1680 px wide. The gear list shows each picture shrunk beside its name with its size
+  `GroundPicture`, a piece's `Picture`, below), shrunk to keep its shape on a card too narrow or too tall for the
+  screen. A vehicle with more than one weapon or gear slot shows a box for each: weapons three to a line, a shorter
+  last line centered below, and gear all on one line, a 2x2 picture being smaller. A box shows its item's
+  picture under the slot's title, its name and stats in the panel below the gear list when the cursor is on it, as
+  the shipyard does; an item without a picture yet shows its name in its box (3227). The cards stand five to a line; a body of more than five teams shows as many lines as
+  fit and scrolls a line at a time with the mouse wheel, or a screenful by a click on the scroll bar beside them
+  (3225, 3226). While an item rides on the cursor every slot that can take it is outlined in green (3228). The gear list shows each picture shrunk beside its name with its size
   in tiles, with no frame behind it and no highlight behind the items the teams carry, under category headers, as the
   shipyard's module list does (3191, 3192): weapons, the building weapons too, under Kinetic, Energy, Plasma or
   Missile by their damage tag, else under their `WeaponType`, else under Other, which comes last; armor under Armor,
@@ -145,7 +157,7 @@ Default=true
   An item clicked in the list rides on the cursor and goes into each team's slot, or Building weapons row, clicked,
   until a right-click lets it go, as do another tab, body or design,
   Save, Load, Refit and picking up a color. Dragging an item onto a slot, which leaves nothing on the cursor, and
-  double-clicking it to give it to every team work too (3148, 3149).
+  double-clicking it to give it to every team, in its first slot, work too (3148, 3149).
 - The Armory's Active Item panel shows a weapon's damage per shot, armor piercing, shots per firing, firing time,
   effective range and max range as two rows, hit chance, aim, damage per second and cost (3172). The Armor and Gear
   tabs list the unlocked pieces of each slot that fit the body; a piece's panel lists every stat it has (armor,
@@ -221,7 +233,7 @@ a slowdown (3175). A unit's armor, shield and slowdown are those of its armor pi
 | `ShieldRechargeCombatRate` | Points a second it recharges during that pause, under fire, as a ship shield's combat rate does. Left out, none. |
 | `ShieldRechargeDelay` | The pause, in seconds, after the unit's last hit; with two shielded pieces the longer. A unit's shield and rates are its pieces' added up. |
 | `HealPerSecond` | HP a second its living wearer heals in a tile's fight, given to the most wounded living unit of its squad; never the dead, and nothing outside a fight (3182, 3183). |
-| `GroundCost` | Production cost per soldier or vehicle wearing it, at his share, as a weapon's, but once per wearer whatever its weapon mounts. |
+| `GroundCost` | Production cost per soldier or vehicle wearing it, at his share, as a weapon's. |
 | `Picture` | Its picture in the Armory and on the research screen, a path under `Textures` without the extension, 2x2 at 48 px a tile (96 x 96); left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that wears it (3148, 3151, 3196). Vanilla's armor pieces have theirs, cut from the ship armor module of the technology that unlocks them: an infantry piece a stripe with stars, one to three silver then gold in technology order, a vehicle piece a circle (3205, 3206): `GroundGear/FlakVest`, `GroundGear/CeramicVest`, `GroundGear/HeavyPlate`, `GroundGear/CompositeVest`, `GroundGear/CrystalWeave`, `GroundGear/VehiclePlating`, `GroundGear/CeramicHullPlates`, `GroundGear/HeavyReactivePlates`, `GroundGear/CompositeHullPlates` and `GroundGear/CrystalHullPlates`. The shields have theirs, painted from the ship shield module of their technology, a backpack for infantry and a device for vehicles (3214): `GroundGear/PersonalShield`, `GroundGear/HeavyPersonalShield`, `GroundGear/VehicleShieldProjector` and `GroundGear/HeavyVehicleShield`; the kits have none yet. |
 
 A tech unlocks pieces as it unlocks ground weapons:
@@ -309,6 +321,9 @@ A tech unlocks pieces as it unlocks ground weapons:
 - Each soldier picks an enemy soldier or the building by his weapon's aim and keeps it until it falls. He walks until
   it is within his weapon's max range, then, if his team closes in, keeps closing at half speed while he fires, until
   it is within the effective range (2976 A, 3101). Buildings reach their whole tile (2974 A).
+- A vehicle with more than one weapon slot drives for its first weapon's target. Every other weapon fires on its own
+  cooldown at a target of its own, picked by its aim among the enemies, or the building, within its max range, and
+  holds fire while none is (3219).
 - A shot rolls its hit and critical when fired and lands after its flight. A unit's shield takes the hit first
   (3176); then armor, less the weapon's armor piercing, comes off what is left unless it is a critical hit, and a hit
   no stronger than that does nothing (3170). Damage beyond what
@@ -585,7 +600,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3036 A | The zoomed view's small grid gets a tooltip, linked to the Ground Battle Codex entry: "The planet's tiles, with the open one framed in white. Click a tile to open it, or press W, A, S or D to move to the neighboring one. Escape or a right-click closes the view." No other tooltip for the view (Gilad, 2026-12-14). |
 | 3037 C | The ground design screen opens from its own button on the universe screen's top bar, beside Shipyard, and from a button on the ship designer that jumps to it (Gilad, 2026-12-14). |
 | 3038 A | One designer for every buildable troop body: its scroll list on the left groups the bodies, Infantry and Vehicles, as the ship designer groups hulls. Creatures (Antlion, Wyvern, Skeleton) come only from events and are not listed (Gilad, 2026-12-14). |
-| 3039 | A vehicle body sets how many weapon mounts each of its units carries (a soldier carries one), and vehicles get their own armor and equipment pieces, apart from infantry's (Gilad, 2026-12-14; weapon size classes not chosen). [Since 3090 extra mounts fire the unit's one weapon again.] |
+| 3039 | A vehicle body sets how many weapon mounts each of its units carries (a soldier carries one), and vehicles get their own armor and equipment pieces, apart from infantry's (Gilad, 2026-12-14; weapon size classes not chosen). [Since 3090 extra mounts fire the unit's one weapon again.] [Amended by 3218: weapon and gear slots replace mounts.] |
 | 3040 A | The squad color is part of the troop design: every squad built from a design wears its color (Gilad, 2026-12-14). [Per fireteam since 3119.] |
 | 3041 A | The player's troop and vehicle designs are saved in a Saved Troop Designs folder beside Saved Designs, shared by every game; the premade designs stay read-only in Content. A design is buildable once its body and all its gear are unlocked (Gilad, 2026-12-14). |
 | 3042 A | A design's gear adds to its production cost: each weapon, armor and equipment piece has a cost, paid once for every unit carrying it, on top of the body's cost, as modules add to a hull (Gilad, 2026-12-14). |
@@ -620,7 +635,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3071 | Squad loadouts replace unit loadouts: a design gives its squad up to 3 weapons, 3 armor pieces and 3 gear pieces, each with a share of the squad. Replaces 2919 A (each unit's own slots), 2920 B (Copy to all units) and the per-unit design of 1a and 1b (Gilad, 2026-12-14). |
 | 3072 | The tile fight is a squad fight, everything averaged: each side's squad is a line of its soldiers that starts at its own edge and moves toward the middle at the squad's average speed. Each weapon fires once its target is within its range, at its own rate times the living soldiers times its share (so in a mix every weapon keeps its own rate); others join as the lines close, and a squad stops at its shortest weapon range. The squad's HP is one pool (soldier HP times soldiers); a soldier falls for every soldier's worth of HP lost, and the fire drops with it. A hit lands on a soldier with a shield or a piece of armor with that piece's share as its chance. Which soldier fires and which is hit is random and only for the looks. Replaces the per-unit fight of phases 1 to 3 (Gilad, 2026-12-14). |
 | 3073 | An infantry squad has 20 soldiers, for now (Gilad, 2026-12-14). |
-| 3074 | Vehicles use the same 3 weapons, 3 armor and 3 gear by share; a vehicle body's weapon mounts multiply its fire. The player sets only the shares (Gilad, 2026-12-14). |
+| 3074 | Vehicles use the same 3 weapons, 3 armor and 3 gear by share; a vehicle body's weapon mounts multiply its fire. The player sets only the shares (Gilad, 2026-12-14). [Amended by 3218: weapon slots replace mounts.] |
 | 3075 | In the Armory the player drags up to 3 items into a row's slots: one item takes 100%, two get a bar that divides the shares, three a triangle handle (a new UI control) (Gilad, 2026-12-14). |
 | 3076 | Loadout shares snap to 5%, one soldier in 20, so the drawn line can show the right number of soldiers for each item once items have art (Gilad, 2026-12-14). |
 | 3077 | In the squad fight a combat building stands behind its defenders and gives them fire support. Each weapon's aim still decides where its shots go: buildings-first weapons fire at the building while it stands, troops-first ones at the enemy squad; range to the building counts from its edge, and the building's slots fire at the enemy squad (Gilad, 2026-12-14). |
@@ -628,7 +643,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3079 | Salvo weapons fire at their average rate in the squad fight; the view may still draw them in bursts (Gilad, 2026-12-14). |
 | 3080 | Order of the rework: the design format and the Armory's loadout slots first, then the squad fight and the zoomed view, then 1c (build lists, defaults, automatic designs) (Gilad, 2026-12-14). |
 | 3081 B | The Armory's loadout sits in three columns, Weapons, Armor and Gear, each with its 3 slots stacked and its bar or triangle under them. Chosen from a sheet of three layouts (Gilad, 2026-12-14). |
-| 3082 | A vehicle's loadout takes only Vehicle weapons (and weapons without a class); its extra mounts only multiply its fire. An infantry squad takes Infantry weapons. Replaces 3061's per-mount rule (Gilad, 2026-12-14). |
+| 3082 | A vehicle's loadout takes only Vehicle weapons (and weapons without a class); its extra mounts only multiply its fire. An infantry squad takes Infantry weapons. Replaces 3061's per-mount rule (Gilad, 2026-12-14). [Amended by 3218: a vehicle's weapon slots each hold their own weapon.] |
 | 3083 | The Armory's share controls use the colony slider's look: two items get a colony bar (gradient fills meeting at the gold crosshair, frame color, a tick every 10%); three get a triangle filled with a red-green-blue blend, edged in the frame color with no ticks, the crosshair as its handle and each corner's name and share beside it. Slots 1-3 are red, green and blue, and every filled slot shows its share as a small bar under the weapon name (sheet E). The squad view draws one soldier at the art's size instead of the whole squad (Gilad, 2026-12-14). |
 | 3084 | C: the zoomed view is seen in perspective, replacing 3003 B's flat ground: the field's far edge is 80% of its near edge, depth runs evenly down a field drawn 0.875 as deep, and units, health bars, falls, the building, shots and particles shrink toward the back (80% at the far edge); the building's pad and shadow are ellipses 0.56 as tall as wide. The ground is the tile's piece of the planet picture drawn row by row at each depth's width, the ground outside the field dimmed (phase 3 step 1 sheet C; Gilad, 2026-12-14). |
 | 3085 | A: going to 20 soldiers (4 vehicles) keeps each squad's totals: its HP, damage per second, price and strength stay as its troop's numbers give them today, and the soldiers only divide them (a soldier has the squad's HP over its soldiers and fires at its weapon's rate times today's units over its soldiers), so buildings, bombs, prices and the AI's sums stay where they are (Gilad, 2026-12-14). |
@@ -636,7 +651,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3087 | The creatures (Antlion, Wyvern) double their squad from 3 to 6 for now; balance later (Gilad, 2026-12-14). [Revised by 3105: 8.] |
 | 3088 | The averaged squad fight is dropped after seeing it in the game: the line looked strange, and soldiers moving on their own were more interesting. Shares cannot say which soldiers carry what (laser riflemen with shields, the rest only armor), so the design goes back to giving each figure its own loadout, and the fight back to every soldier on his own (phases 1-3). Replaces 3071's shares, 3072, 3075, 3076, 3079 and 3083 (Gilad, 2026-12-14). |
 | 3089 | B: an Armory figure is a fireteam: an infantry squad of 20 is 5 fireteams of 4 soldiers, a vehicle squad's 4 vehicles are 4 figures of one. The squad keeps 20/4/6 soldiers (3073, 3078, 3087) and its totals (3085) (Gilad, 2026-12-14). [Revised by 3105: the larger creatures have 8.] |
-| 3090 | A: each figure carries 1 weapon, 1 armor piece and 1 gear piece; a vehicle's extra mounts fire its one weapon again (3074) (Gilad, 2026-12-14). |
+| 3090 | A: each figure carries 1 weapon, 1 armor piece and 1 gear piece; a vehicle's extra mounts fire its one weapon again (3074) (Gilad, 2026-12-14). [Amended by 3217 and 3218: a vehicle has as many weapon and gear slots as its type sets.] |
 | 3091 | A: drop the uncommitted line fight and go back to the per-soldier fight, keeping 20/4/6 soldiers with their totals and the building on the owner's side (3086); replace 1d's shares, bar and triangle with the fireteam Armory in a new commit on top; the perspective commit stays (Gilad, 2026-12-14). |
 | 3092 | B: in the fireteam Armory every team is a card with its own weapon, armor and gear slots, always visible and editable, each with its own Copy to all and Clear; an item dragged onto a card's slot goes to that team, and a double-click gives it to every team. Chosen from a sheet of two layouts (Gilad, 2026-12-14). |
 | 3093 | C: an automatic design (3044 B) arms 0 to 2 of an infantry squad's 5 fireteams with the best buildings-first weapon the body can use (the Rocket Launcher, or a body's own launcher), more when the empires at war with it field more combat buildings and vehicles; the other teams carry the best troops-first weapon; vehicles carry the best vehicle weapon on all 4; best = damage per second with the empire's techs, weapons under 40 range only when nothing else fits; the design changes as research and enemies change (Gilad, 2026-12-14). |
@@ -763,6 +778,18 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3214 | The shields' pictures are painted in ComfyUI from the ship shield module of their technology, the shield module for Energy Shielding and the heavy shield module for Heavy Shields, in those modules' blue and red: a backpack generator for infantry, a generator device on a mount for vehicles, seed 1002 of three for each (Gilad, 2026-12-17). |
 | 3215 | The Nanite Medkit and the Nanite Repair Swarm are removed, so Advanced Nanoweave Metallurgy unlocks no ground gear and vanilla has three kits. Amends 3184 (Gilad, 2026-12-17). |
 | 3216 | A planet's gravity, from its scale, slowing or speeding its ground units was proposed (1 g at a typical colony's scale of 2.25, speed times the square root of 2.25 over the scale, kept between 50% and 150%) and is dropped for now; ground speed does not depend on the planet (Gilad, 2026-12-17). |
+| 3217 | A vehicle troop type's XML sets `WeaponSlots` and `GearSlots`, 1 when left out, at most 6 weapon slots and 4 gear slots; the armor slot stays one. Infantry always has one weapon, one armor piece and one gear piece, and a value set on an infantry type is reported at load and ignored (Gilad, 2026-12-17). |
+| 3218 | `WeaponMounts` is removed in favor of `WeaponSlots`: a vehicle that wants twin guns puts the same weapon in two slots. Amends 3039, 3074, 3082 and 3090 (Gilad, 2026-12-17). |
+| 3219 | Each weapon slot fires on its own, with its own cooldown, salvo and target picked by its weapon's aim, as ship turrets do. The vehicle drives for its first weapon's target; another weapon fires only at a target within its reach. Gear in every slot adds up, and price, strength and a troop type's rating count every slot (Gilad, 2026-12-17). |
+| 3220 | A gear piece goes on a vehicle once; putting a piece a vehicle carries into another of its slots moves it there (Gilad, 2026-12-17). |
+| 3221 | The AI's automatic design fills a vehicle's extra weapon slots with its best weapon for the other kind of target, troops when its first weapon aims at buildings and buildings otherwise, then its best weapon again, alternating; it fills extra gear slots with its next best pieces (Gilad, 2026-12-17). |
+| 3222 | A body's premade design names each slot's standard item, what a new design and Clear give a team; a slot it does not name starts empty (Gilad, 2026-12-17). |
+| 3223 | A design may leave a vehicle's extra weapon slots empty, costing nothing; its first slot must hold a weapon (Gilad, 2026-12-17). |
+| 3224 | Design files go to version 5, a team's slots joined by `+` on its entry; version 4 files still load, with one of each (Gilad, 2026-12-17). |
+| 3225 | In the Armory a vehicle's weapon slots show three to a line on its card, a shorter last line centered below, and its gear slots all on one line, up to four, a 2x2 picture being smaller; each box shrinks its picture to keep its shape, and a card too tall for the screen shrinks every picture until it fits (Gilad, 2026-12-17). |
+| 3226 | The Armory's cards stand five to a line, and a body of more than five teams scrolls them a line at a time with the mouse wheel, or a screenful by a click on the scroll bar beside them (Gilad, 2026-12-17). |
+| 3227 | The Armory's slot boxes drop the item's name under its picture: the name and stats show in the panel below the gear list when the cursor is on the slot, as in the shipyard, and an item without a picture yet shows its name inside its box (Gilad, 2026-12-17). |
+| 3228 | While an item rides on the cursor in the Armory, every slot that can take it, on every card shown, is outlined in green (Gilad, 2026-12-17). |
 
 ## How ground combat worked before Saturn
 

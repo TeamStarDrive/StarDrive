@@ -6496,10 +6496,10 @@ namespace Ship_Game
         NoTroopArmorYet = 7352,
         /// <summary>No gear to choose yet.</summary>
         NoTroopGearYet = 7353,
-        /// <summary>{0}: {1} units, one weapon mount each</summary>
-        TroopSquadOneMount = 7355,
-        /// <summary>{0}: {1} units, {2} weapon mounts each</summary>
-        TroopSquadMounts = 7356,
+        /// <summary>{0}: {1} units</summary>
+        TroopSquadVehicles = 7355,
+        /// <summary>{0}: {1} units, each with weapon slots: {2}, gear slots: {3}</summary>
+        TroopSquadSlots = 7356,
         /// <summary>Empty</summary>
         TroopSlotEmpty = 7359,
         /// <summary>Click an item in the list to pick it up, then click a team's slot to put it there, and more slots after it, until a right-click lets it go. Dragging an item onto a slot works too, and a double-click gives it to every team. Right-click an armor or gear slot to empty it.</summary>

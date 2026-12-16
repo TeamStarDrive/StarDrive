@@ -35,7 +35,7 @@ public class TroopDesignerTests : StarDriveTest
     const string Carbine = "TEST_TDCarbine";
     readonly string Folder;
     readonly Troop Tank;
-    readonly int TankMounts;
+    readonly int TankWeaponSlots, TankGearSlots, TankSoldiers;
     TroopDesignEditor Editor;
 
     public TroopDesignerTests()
@@ -53,14 +53,18 @@ public class TroopDesignerTests : StarDriveTest
         Player.UnlockEmpireTroop("Space Marine");
         Player.UnlockEmpireTroop("Spider Tank");
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Tank), "setup: the Spider Tank");
-        TankMounts = Tank.WeaponMounts;
+        TankWeaponSlots = Tank.WeaponSlots;
+        TankGearSlots = Tank.GearSlots;
+        TankSoldiers = Tank.Soldiers;
         Editor = new TroopDesignEditor(Player);
     }
 
     [TestCleanup]
     public void RestoreContent()
     {
-        Tank.WeaponMounts = TankMounts;
+        Tank.WeaponSlots = TankWeaponSlots;
+        Tank.GearSlots = TankGearSlots;
+        Tank.Soldiers = TankSoldiers;
         foreach (TroopDesign design in ResourceManager.TroopDesigns.Where(d => d.IsPlayerDesign).ToArray())
             ResourceManager.RemoveTroopDesignForTesting(design.Name);
         ResourceManager.PlayerTroopDesignsFolderForTesting = null;
@@ -119,15 +123,13 @@ public class TroopDesignerTests : StarDriveTest
         Assert.IsTrue(Valid("Spider Tank", Cannon), "a cannon on a tank");
         Assert.IsFalse(Valid("Spider Tank", Rifle), "but not a rifle");
 
-        Tank.WeaponMounts = 2;
-        Assert.IsFalse(Valid("Spider Tank", $"{Cannon}; {Rifle}"), "not even with a second mount, which only adds fire (3082)");
+        Tank.WeaponSlots = 2;
+        Assert.IsFalse(Valid("Spider Tank", $"{Cannon} + {Rifle}"), "not even in a second weapon slot (3082)");
         var tanks = new TroopDesignEditor(Player);
         Assert.IsTrue(tanks.NewDesign(Tank), "setup: a tank design");
         IWeaponTemplate cannon = ResourceManager.GetGroundWeaponOrNull(Cannon);
-        float twoMounts = tanks.ActualItemCost(cannon);
-        Tank.WeaponMounts = 1;
-        AssertEqual(0.001f, twoMounts / 2f, tanks.ActualItemCost(cannon),
-                    "a weapon costs a two-mount tank twice what it costs a one-mount one, each mount carrying it");
+        AssertEqual(0.001f, cannon.GroundCost * Tank.SoldierShare * Player.TroopCostModifier, tanks.ActualItemCost(cannon),
+                    "a weapon's price is for each slot it fills, each vehicle at its share of the squad (3219)");
     }
 
     [TestMethod]
@@ -703,8 +705,6 @@ public class TroopDesignerTests : StarDriveTest
         Assert.AreEqual(new Vector2(144f, 144f), ArmoryScreen.PictureSize(cannon), "a vehicle weapon 3x3");
         Assert.AreEqual("(3x2)", ArmoryScreen.PictureSizeText(rifle));
         Assert.AreEqual("(3x3)", ArmoryScreen.PictureSizeText(cannon));
-        RectF full = ArmoryScreen.PictureBox(new RectF(0f, 0f, 200f, 300f), ArmoryScreen.InfantryWeaponPicture);
-        Assert.AreEqual(new Vector2(144f, 96f), full.Size, "a card wide enough shows it full size");
 
         bool paused = UState.Paused;
         var screen = new ArmoryScreen(Universe, null);
@@ -720,18 +720,159 @@ public class TroopDesignerTests : StarDriveTest
                 RectF weapon = screen.SlotRectForTesting(0, LoadoutKind.Weapons);
                 RectF armor = screen.SlotRectForTesting(0, LoadoutKind.Armor);
                 RectF gear = screen.SlotRectForTesting(0, LoadoutKind.Gear);
-                AssertEqual(0.01f, (vehicle ? 144f : 96f) + 38f, weapon.H, $"{body}: the weapon slot holds a full-size picture with its title and name");
-                AssertEqual(0.01f, 96f + 38f, armor.H, $"{body}: armor and gear are 2x2");
-                Assert.IsTrue(armor.Y >= weapon.Bottom && gear.Y >= armor.Bottom, $"{body}: the slots never overlap");
                 RectF picture = screen.PictureRectForTesting(0, LoadoutKind.Weapons);
+                AssertEqual(0.01f, picture.H + 20f, weapon.H,
+                            $"{body}: the weapon slot holds its picture under its title, its name shown when the cursor is on it (3227)");
+                RectF armorPicture = screen.PictureRectForTesting(0, LoadoutKind.Armor);
+                AssertEqual(0.01f, 1f, armorPicture.W / armorPicture.H, $"{body}: armor and gear are 2x2");
+                Assert.IsTrue(armor.Y >= weapon.Bottom && gear.Y >= armor.Bottom, $"{body}: the slots never overlap");
                 AssertEqual(0.01f, vehicle ? 1f : 1.5f, picture.W / picture.H, $"{body}: a card too narrow shrinks the picture, never stretches it");
                 Assert.IsTrue(picture.X >= weapon.X && picture.Right <= weapon.Right && picture.Y >= weapon.Y && picture.Bottom <= weapon.Bottom,
                               $"{body}: and keeps it inside its slot");
                 Assert.IsTrue(screen.CardRectForTesting(0).Bottom + 40f <= 1050f - 70f, $"{body}: the cards and the hint fit a 1050 px screen");
             }
+            Tank.Soldiers = 1;
+            Assert.IsTrue(screen.Editor.NewDesign(Tank), "setup: a lone tank's design");
+            screen.OnDesignChanged();
+            Assert.AreEqual(new Vector2(144f, 144f), screen.PictureRectForTesting(0, LoadoutKind.Weapons).Size,
+                            "a card wide enough shows its picture full size");
         }
         finally
         {
+            screen.Dispose();
+            UState.Paused = paused;
+        }
+    }
+
+    ArmoryScreen TankScreen()
+    {
+        var screen = new ArmoryScreen(Universe, null);
+        screen.LoadContent();
+        Assert.IsTrue(screen.Editor.NewDesign(Tank), "setup: a tank design");
+        screen.OnDesignChanged();
+        return screen;
+    }
+
+    void DropOn(ArmoryScreen screen, Vector2 at, string weapon)
+    {
+        ArmoryItem item = screen.ListedGearForTesting.First(e => e.Weapon?.UID == weapon);
+        MockInput.MousePos = at;
+        Update();
+        screen.GearListForTesting.OnItemClicked(item);
+        screen.GearListForTesting.OnItemDragged(item, DragEvent.Begin, false);
+        screen.GearListForTesting.OnItemDragged(item, DragEvent.End, true);
+    }
+
+    [TestMethod]
+    public void AVehiclesWeaponSlotsGoThreeToALineAShortLastLineCenteredAndADropFillsTheSlotItLandsOn()
+    {
+        Tank.WeaponSlots = 4;
+        Tank.GearSlots = 2;
+        bool paused = UState.Paused;
+        ArmoryScreen screen = TankScreen();
+        try
+        {
+            RectF card = screen.CardRectForTesting(0);
+            RectF first = screen.SlotRectForTesting(0, LoadoutKind.Weapons, 0);
+            RectF second = screen.SlotRectForTesting(0, LoadoutKind.Weapons, 1);
+            RectF third = screen.SlotRectForTesting(0, LoadoutKind.Weapons, 2);
+            RectF fourth = screen.SlotRectForTesting(0, LoadoutKind.Weapons, 3);
+            Assert.IsTrue(first.Y == third.Y && second.X >= first.Right && third.X >= second.Right, "three weapon slots share a line (3225)");
+            Assert.IsTrue(fourth.Y >= first.Bottom, "a fourth goes on the next line");
+            AssertEqual(0.5f, card.CenterX, fourth.CenterX, "centered");
+            RectF armor = screen.SlotRectForTesting(0, LoadoutKind.Armor);
+            RectF gear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 0);
+            RectF otherGear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 1);
+            Assert.IsTrue(armor.Y >= fourth.Bottom && gear.Y >= armor.Bottom && gear.Y == otherGear.Y,
+                          "then the armor, then both gear slots on one line");
+            RectF picture = screen.PictureRectForTesting(0, LoadoutKind.Weapons, 1);
+            AssertEqual(0.01f, 1f, picture.W / picture.H, "a 3x3 weapon keeps its shape in a third-width slot");
+            Assert.IsTrue(picture.X >= second.X && picture.Right <= second.Right && picture.Bottom <= second.Bottom, "inside its slot");
+
+            Assert.IsFalse(screen.SlotsLitForTesting(LoadoutKind.Weapons), "setup: nothing on the cursor, no slot lit");
+            screen.GearListForTesting.OnItemClicked(screen.ListedGearForTesting.First(e => e.Weapon?.UID == Cannon));
+            Assert.IsTrue(screen.SlotsLitForTesting(LoadoutKind.Weapons), "a weapon on the cursor lights every weapon slot green (3228)");
+            Assert.IsFalse(screen.SlotsLitForTesting(LoadoutKind.Armor) || screen.SlotsLitForTesting(LoadoutKind.Gear),
+                           "but not the armor or gear slots");
+            Press(screen.SlotRectForTesting(0, LoadoutKind.Weapons, 0).Center, right: true, screen.HandleInput);
+            Assert.IsFalse(screen.SlotsLitForTesting(LoadoutKind.Weapons), "and lets go of them when it is let go");
+
+            DropOn(screen, screen.SlotRectForTesting(1, LoadoutKind.Weapons, 2).Center, Cannon);
+            Assert.AreEqual(Cannon, screen.Editor.ItemOf(LoadoutKind.Weapons, 1, 2), "a drop fills the slot it lands on");
+            Press(screen.SlotRectForTesting(1, LoadoutKind.Weapons, 2).Center, right: true, screen.HandleInput);
+            Assert.IsNull(screen.Editor.ItemOf(LoadoutKind.Weapons, 1, 2), "a right-click empties an extra weapon slot");
+        }
+        finally
+        {
+            screen.Dispose();
+            UState.Paused = paused;
+        }
+    }
+
+    [TestMethod]
+    public void ACardWithSixWeaponAndFourGearSlotsStillFitsTheLowestScreen()
+    {
+        Tank.WeaponSlots = 6;
+        Tank.GearSlots = 4;
+        Tank.Soldiers = 1;
+        bool paused = UState.Paused;
+        ArmoryScreen screen = TankScreen();
+        try
+        {
+            screen.SetCardsAreaForTesting(new RectF(335f, 150f, 1010f, 830f));
+            RectF card = screen.CardRectForTesting(0);
+            Assert.IsTrue(screen.CardScaleForTesting < 1f,
+                          "at 1680 x 1050 a lone tank's wide card is too tall at full size, so its pictures shrink (3225)");
+            Assert.IsTrue(card.Bottom + 40f <= screen.CardsAreaForTesting.Bottom, "until the card and the hint fit the screen");
+            RectF firstGear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 0);
+            RectF lastGear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 3);
+            Assert.IsTrue(lastGear.Y == firstGear.Y && lastGear.X > firstGear.Right,
+                          "all four gear slots share one line, a 2x2 picture being smaller (3225)");
+            Assert.IsTrue(lastGear.Right <= card.Right && lastGear.Bottom <= card.Bottom, "every slot inside the card");
+            RectF fourthWeapon = screen.SlotRectForTesting(0, LoadoutKind.Weapons, 3);
+            Assert.IsTrue(fourthWeapon.Y > screen.SlotRectForTesting(0, LoadoutKind.Weapons, 2).Y
+                          && screen.SlotRectForTesting(0, LoadoutKind.Weapons, 5).Y == fourthWeapon.Y,
+                          "while weapon slots go three to a line, six on two lines");
+            RectF picture = screen.PictureRectForTesting(0, LoadoutKind.Weapons, 5);
+            AssertEqual(0.01f, 1f, picture.W / picture.H, "each picture keeps its shape");
+        }
+        finally
+        {
+            screen.Dispose();
+            UState.Paused = paused;
+        }
+    }
+
+    [TestMethod]
+    public void MoreThanFiveTeamsScrollALineOfFiveAtATime()
+    {
+        Tank.Soldiers = 12;
+        bool paused = UState.Paused;
+        ArmoryScreen screen = TankScreen();
+        try
+        {
+            Assert.IsTrue(screen.CardsScrollForTesting, "twelve teams need more lines than fit (3226)");
+            Assert.IsTrue(screen.CardShownForTesting(0) && screen.CardShownForTesting(4) && !screen.CardShownForTesting(5),
+                          "the first line shows teams 1 to 5");
+            AssertEqual(0.5f, screen.CardRectForTesting(0).Y, screen.CardRectForTesting(4).Y, "five to a line");
+            AssertEqual(10, screen.TeamButtonsForTesting.Count, "only the cards shown have their buttons");
+
+            MockInput.MousePos = screen.CardRectForTesting(0).Center;
+            Update();
+            MockInput.ScrollWheel -= 120;
+            Update();
+            screen.HandleInput(Universe.Input);
+            Assert.IsTrue(screen.CardShownForTesting(5) && screen.CardShownForTesting(9) && !screen.CardShownForTesting(0),
+                          "the wheel scrolls a line down");
+            AssertEqual(0.5f, screen.CardRectForTesting(0 + 5).Y, screen.CardsAreaForTesting.Y, "the second line now at the top");
+
+            DropOn(screen, screen.SlotRectForTesting(6, LoadoutKind.Weapons).Center, Cannon);
+            Assert.AreEqual(Cannon, screen.Editor.ItemOf(LoadoutKind.Weapons, 6), "a drop on a card scrolled to arms that team");
+            Assert.AreNotEqual(Cannon, screen.Editor.ItemOf(LoadoutKind.Weapons, 1), "not the one that was there before");
+        }
+        finally
+        {
+            MockInput.ScrollWheel = 0;
             screen.Dispose();
             UState.Paused = paused;
         }

@@ -29,7 +29,14 @@ namespace Ship_Game.GameScreens.Armory
         const float SlotsTop = PictureHeight + 32f;
         const float SlotGap = 6f;
         const float SlotTitleHeight = 16f;
-        const float SlotNameHeight = 22f;
+        const float BoxPadding = 4f;
+        const float BoxGap = 6f;
+        const float HintSpace = 40f;
+        const float ScrollBarWidth = 10f;
+        const float LeastCardScale = 0.3f;
+        public const int CardsPerLine = 5;
+        static readonly string[] SlotNumbers = { "1", "2", "3", "4", "5", "6" };
+        readonly Map<(string, int), string[]> WrappedNames = new();
         public static readonly Vector2 EquipmentPicture = new(96f, 96f);
         public static readonly Vector2 InfantryWeaponPicture = new(144f, 96f);
         public static readonly Vector2 VehicleWeaponPicture = new(144f, 144f);
@@ -43,6 +50,11 @@ namespace Ship_Game.GameScreens.Armory
         RectF CardsArea;
         readonly Array<UIButton> TeamButtons = new();
         readonly Array<UICheckBox> TeamChecks = new();
+        float CardWidth;
+        float CardScale = 1f;
+        int ShownLines = 1;
+        int FirstLine;
+        bool CardsScroll;
         RectF StatsRect;
         RectF ColorRect;
         RectF GearStatsRect;
@@ -259,8 +271,18 @@ namespace Ship_Game.GameScreens.Armory
         }
         internal ScrollList<ArmoryItem> GearListForTesting => GearPanel.List;
         internal IReadOnlyList<ArmoryItem> ListedGearForTesting => ListedGear;
-        internal RectF SlotRectForTesting(int figure, LoadoutKind kind) => SlotRect(figure, (int)kind);
-        internal RectF PictureRectForTesting(int figure, LoadoutKind kind) => PictureBox(SlotRect(figure, (int)kind), SlotPictureSize((int)kind));
+        internal RectF SlotRectForTesting(int figure, LoadoutKind kind, int slot = 0) => SlotRect(figure, (int)kind, slot);
+        internal RectF PictureRectForTesting(int figure, LoadoutKind kind, int slot = 0) => PictureRect(figure, (int)kind, slot);
+        internal bool CardShownForTesting(int figure) => CardShown(figure);
+        internal bool CardsScrollForTesting => CardsScroll;
+        internal float CardScaleForTesting => CardScale;
+        internal RectF CardsAreaForTesting => CardsArea;
+
+        internal void SetCardsAreaForTesting(RectF area)
+        {
+            CardsArea = area;
+            LayoutCards();
+        }
         internal ArmoryItem HeldGearForTesting => HeldItem;
         internal Array<UIButton> TeamButtonsForTesting => TeamButtons;
         internal Array<UICheckBox> TeamChecksForTesting => TeamChecks;
@@ -420,16 +442,82 @@ namespace Ship_Game.GameScreens.Armory
         int CardAt(Vector2 pos)
         {
             for (int f = 0; f < Editor.Figures; ++f)
-                if (CardRect(f).HitTest(pos))
+                if (CardShown(f) && CardRect(f).HitTest(pos))
                     return f;
             return -1;
         }
 
+        int CardLines => (Math.Max(Editor.Figures, 1) + CardsPerLine - 1) / CardsPerLine;
+
+        bool CardShown(int figure)
+        {
+            int line = figure / CardsPerLine - FirstLine;
+            return line >= 0 && line < ShownLines;
+        }
+
+        float CardHeight => ButtonsTop + 84f;
+
         RectF CardRect(int figure)
         {
-            int figures = Math.Max(Editor.Figures, 1);
-            float width = (CardsArea.W - (figures - 1) * CardGap) / figures;
-            return new RectF(CardsArea.X + figure * (width + CardGap), CardsArea.Y, width, ButtonsTop + 84f);
+            int line = figure / CardsPerLine - FirstLine;
+            int column = figure % CardsPerLine;
+            return new RectF(CardsArea.X + column * (CardWidth + CardGap), CardsArea.Y + line * (CardHeight + CardGap),
+                             CardWidth, CardHeight);
+        }
+
+        void MeasureCards()
+        {
+            int perLine = Math.Clamp(Editor.Figures, 1, CardsPerLine);
+            float available = CardsArea.H - HintSpace;
+            CardsScroll = false;
+            for (int pass = 0; pass < 2; ++pass)
+            {
+                float width = CardsArea.W - (CardsScroll ? ScrollBarWidth + CardGap : 0f);
+                CardWidth = (width - (perLine - 1) * CardGap) / perLine;
+                CardScale = 1f;
+                float natural = CardHeight;
+                if (natural > available)
+                {
+                    float pictures = PicturesHeight();
+                    CardScale = Math.Clamp((available - (natural - pictures)) / pictures, LeastCardScale, 1f);
+                }
+                ShownLines = Math.Max(1, (int)((available + CardGap) / (CardHeight + CardGap)));
+                if (CardsScroll || CardLines <= ShownLines)
+                    break;
+                CardsScroll = true;
+            }
+            FirstLine = Math.Clamp(FirstLine, 0, Math.Max(0, CardLines - ShownLines));
+        }
+
+        float PicturesHeight()
+        {
+            float height = 0f;
+            for (int k = 0; k < Kinds.Length; ++k)
+                height += SlotLines(k) * PictureHeightOf(k);
+            return height;
+        }
+
+        void ScrollCards(int lines)
+        {
+            int first = Math.Clamp(FirstLine + lines, 0, Math.Max(0, CardLines - ShownLines));
+            if (first == FirstLine)
+                return;
+            FirstLine = first;
+            LayoutCards();
+        }
+
+        RectF ScrollBarRect => new(CardsArea.Right - ScrollBarWidth, CardsArea.Y, ScrollBarWidth,
+                                   ShownLines * (CardHeight + CardGap) - CardGap);
+
+        RectF ScrollThumbRect
+        {
+            get
+            {
+                RectF bar = ScrollBarRect;
+                float h = Math.Max(20f, bar.H * ShownLines / CardLines);
+                float top = bar.Y + (bar.H - h) * FirstLine / Math.Max(1, CardLines - ShownLines);
+                return new RectF(bar.X, top, bar.W, h);
+            }
         }
 
         public static Vector2 PictureSize(IWeaponTemplate w) => w.GroundMount == GroundMount.Vehicle ? VehicleWeaponPicture : InfantryWeaponPicture;
@@ -454,7 +542,15 @@ namespace Ship_Game.GameScreens.Armory
             return Editor.Body?.IsVehicle == true ? VehicleWeaponPicture : InfantryWeaponPicture;
         }
 
-        float SlotHeightOf(int kind) => SlotTitleHeight + SlotPictureSize(kind).Y + SlotNameHeight;
+        int SlotsOf(int kind) => Math.Max(Editor.SlotsOf(Kinds[kind]), 1);
+        int SlotsPerLine(int kind) => Kinds[kind] == LoadoutKind.Gear ? Troop.MostGearSlots : 3;
+        int SlotLines(int kind) => (SlotsOf(kind) + SlotsPerLine(kind) - 1) / SlotsPerLine(kind);
+        int BoxesInLine(int kind) => Math.Min(SlotsOf(kind), SlotsPerLine(kind));
+        float BoxWidth(int kind) => (CardWidth - 16f - (BoxesInLine(kind) - 1) * BoxGap) / BoxesInLine(kind);
+        float PictureFit(int kind) => Math.Min(1f, (BoxWidth(kind) - 8f) / SlotPictureSize(kind).X) * CardScale;
+        float PictureHeightOf(int kind) => SlotPictureSize(kind).Y * PictureFit(kind);
+        float BoxHeight(int kind) => SlotTitleHeight + PictureHeightOf(kind) + BoxPadding;
+        float SlotHeightOf(int kind) => SlotLines(kind) * BoxHeight(kind) + (SlotLines(kind) - 1) * BoxGap;
 
         float SlotTop(int kind)
         {
@@ -467,18 +563,27 @@ namespace Ship_Game.GameScreens.Armory
         float ChecksTop => SlotTop(Kinds.Length) + 4f;
         float ButtonsTop => ChecksTop + 26f;
 
-        RectF SlotRect(int figure, int kind)
+        RectF SlotRect(int figure, int kind, int slot = 0)
         {
             RectF card = CardRect(figure);
-            return new RectF(card.X + 8, card.Y + SlotTop(kind), card.W - 16, SlotHeightOf(kind));
+            float w = BoxWidth(kind);
+            float h = BoxHeight(kind);
+            int perLine = SlotsPerLine(kind);
+            int line = slot / perLine;
+            int inLine = Math.Min(perLine, SlotsOf(kind) - line * perLine);
+            float lineWidth = inLine * w + (inLine - 1) * BoxGap;
+            float x = card.CenterX - lineWidth / 2f + slot % perLine * (w + BoxGap);
+            return new RectF(x, card.Y + SlotTop(kind) + line * (h + BoxGap), w, h);
         }
 
-        internal static RectF PictureBox(in RectF slot, Vector2 size)
+        RectF PictureRect(int figure, int kind, int slot)
         {
-            float fit = Math.Min(1f, (slot.W - 8f) / size.X);
+            RectF box = SlotRect(figure, kind, slot);
+            float fit = PictureFit(kind);
+            Vector2 size = SlotPictureSize(kind);
             float w = size.X * fit;
             float h = size.Y * fit;
-            return new RectF(slot.CenterX - w / 2f, slot.Y + SlotTitleHeight + (size.Y - h) / 2f, w, h);
+            return new RectF(box.CenterX - w / 2f, box.Y + SlotTitleHeight, w, h);
         }
 
         void LayoutCards()
@@ -489,9 +594,13 @@ namespace Ship_Game.GameScreens.Armory
             for (int i = 0; i < TeamChecks.Count; ++i)
                 TeamChecks[i].RemoveFromParent();
             TeamChecks.Clear();
+            WrappedNames.Clear();
+            MeasureCards();
             bool vehicles = Editor.Body?.IsVehicle == true;
             for (int f = 0; f < Editor.Figures; ++f)
             {
+                if (!CardShown(f))
+                    continue;
                 int figure = f;
                 RectF card = CardRect(f);
                 TeamChecks.Add(Checkbox(new Vector2(card.X + 12, card.Y + ChecksTop), () => Editor.ClosesIn(figure),
@@ -588,12 +697,17 @@ namespace Ship_Game.GameScreens.Armory
             }
             for (int f = 0; f < Editor.Figures; ++f)
             {
+                if (!CardShown(f))
+                    continue;
                 for (int k = 0; k < Kinds.Length; ++k)
                 {
-                    if (SlotRect(f, k).HitTest(pos))
+                    for (int s = 0; s < SlotsOf(k); ++s)
                     {
-                        Placed(Editor.Put(Kinds[k], f, item.UID));
-                        return true;
+                        if (SlotRect(f, k, s).HitTest(pos))
+                        {
+                            Placed(Editor.Put(Kinds[k], f, item.UID, s));
+                            return true;
+                        }
                     }
                 }
             }
@@ -685,6 +799,9 @@ namespace Ship_Game.GameScreens.Armory
             if (Editor.Design == null)
                 return false;
 
+            if (CardsScroll && HandleCardScroll(input))
+                return true;
+
             for (int i = 0; i < SwatchRects.Count; ++i)
             {
                 if (!SwatchRects[i].HitTest(input.CursorPosition))
@@ -707,20 +824,41 @@ namespace Ship_Game.GameScreens.Armory
             HoveredSlotPiece = null;
             for (int f = 0; f < Editor.Figures; ++f)
             {
+                if (!CardShown(f))
+                    continue;
                 for (int k = 0; k < Kinds.Length; ++k)
                 {
-                    if (!SlotRect(f, k).HitTest(input.CursorPosition))
-                        continue;
-                    if (Kinds[k] == LoadoutKind.Weapons)
-                        HoveredSlotGear = ResourceManager.GetGroundWeaponOrNull(Editor.ItemOf(LoadoutKind.Weapons, f));
-                    else
-                        HoveredSlotPiece = ResourceManager.GetGroundGearOrNull(Editor.ItemOf(Kinds[k], f));
-                    if (input.RightMouseClick)
+                    for (int s = 0; s < SlotsOf(k); ++s)
                     {
-                        Placed(Editor.Remove(Kinds[k], f));
-                        return true;
+                        if (!SlotRect(f, k, s).HitTest(input.CursorPosition))
+                            continue;
+                        if (Kinds[k] == LoadoutKind.Weapons)
+                            HoveredSlotGear = ResourceManager.GetGroundWeaponOrNull(Editor.ItemOf(LoadoutKind.Weapons, f, s));
+                        else
+                            HoveredSlotPiece = ResourceManager.GetGroundGearOrNull(Editor.ItemOf(Kinds[k], f, s));
+                        if (input.RightMouseClick)
+                        {
+                            Placed(Editor.Remove(Kinds[k], f, s));
+                            return true;
+                        }
                     }
                 }
+            }
+            return false;
+        }
+
+        bool HandleCardScroll(InputState input)
+        {
+            Vector2 at = input.CursorPosition;
+            if (CardsArea.HitTest(at) && (input.ScrollIn || input.ScrollOut))
+            {
+                ScrollCards(input.ScrollIn ? -1 : 1);
+                return true;
+            }
+            if (input.LeftMouseClick && ScrollBarRect.HitTest(at) && !ScrollThumbRect.HitTest(at))
+            {
+                ScrollCards(at.Y < ScrollThumbRect.Y ? -ShownLines : ShownLines);
+                return true;
             }
             return false;
         }
@@ -752,10 +890,11 @@ namespace Ship_Game.GameScreens.Armory
             string header;
             if (!Editor.Body.IsVehicle)
                 header = string.Format(Localizer.Token(GameText.TroopSquadFireteams), Editor.Body.Name, Editor.Units, Editor.Figures);
-            else if (Editor.Mounts == 1)
-                header = string.Format(Localizer.Token(GameText.TroopSquadOneMount), Editor.Body.Name, Editor.Units);
+            else if (Editor.WeaponSlots == 1 && Editor.GearSlots == 1)
+                header = string.Format(Localizer.Token(GameText.TroopSquadVehicles), Editor.Body.Name, Editor.Units);
             else
-                header = string.Format(Localizer.Token(GameText.TroopSquadMounts), Editor.Body.Name, Editor.Units, Editor.Mounts);
+                header = string.Format(Localizer.Token(GameText.TroopSquadSlots), Editor.Body.Name, Editor.Units,
+                                       Editor.WeaponSlots, Editor.GearSlots);
             batch.DrawString(Fonts.Arial14Bold, header, CardsArea.X, CardsArea.Y - 22, Colors.Cream);
         }
 
@@ -772,15 +911,23 @@ namespace Ship_Game.GameScreens.Armory
             float bottom = 0f;
             for (int f = 0; f < Editor.Figures; ++f)
             {
+                if (!CardShown(f))
+                    continue;
                 RectF card = CardRect(f);
-                bottom = card.Bottom;
+                bottom = Math.Max(bottom, card.Bottom);
                 batch.FillRectangle(card, new Color(22, 28, 24));
                 batch.DrawRectangle(card, new Color(60, 70, 80));
                 DrawSoldiers(batch, new RectF(card.X + 6, card.Y + 6, card.W - 12, PictureHeight), SoldiersOf(f), f, clock);
                 string name = string.Format(Localizer.Token(label), f + 1);
                 batch.DrawString(Fonts.Arial12Bold, name, card.CenterX - Fonts.Arial12Bold.TextWidth(name) / 2f, card.Y + PictureHeight + 10, Colors.Cream);
                 for (int k = 0; k < Kinds.Length; ++k)
-                    DrawSlot(batch, f, k);
+                    for (int s = 0; s < SlotsOf(k); ++s)
+                        DrawSlot(batch, f, k, s);
+            }
+            if (CardsScroll)
+            {
+                batch.FillRectangle(ScrollBarRect, new Color(22, 28, 36));
+                batch.FillRectangle(ScrollThumbRect, new Color(90, 105, 130));
             }
             batch.DrawString(Fonts.Arial10, Hint, CardsArea.X, bottom + 8, Color.Gray);
         }
@@ -823,26 +970,62 @@ namespace Ship_Game.GameScreens.Armory
         static readonly Color SlotFill = new(18, 24, 36);
         static readonly Color SlotEdge = new(80, 90, 110);
         static readonly Color PictureFill = new(14, 18, 28);
+        static readonly Color TakesHeldEdge = new(80, 210, 100);
 
-        void DrawSlot(SpriteBatch batch, int figure, int kind)
+        void DrawSlot(SpriteBatch batch, int figure, int kind, int slot)
         {
-            RectF rect = SlotRect(figure, kind);
-            Vector2 size = SlotPictureSize(kind);
-            string item = Editor.ItemOf(Kinds[kind], figure);
+            RectF rect = SlotRect(figure, kind, slot);
+            string item = Editor.ItemOf(Kinds[kind], figure, slot);
             batch.FillRectangle(rect, SlotFill);
             batch.DrawRectangle(rect, SlotEdge);
-            batch.DrawString(Fonts.Arial10, Localizer.Token(KindTitles[kind]), rect.X + 6, rect.Y + 3, Color.Gray);
-            RectF box = PictureBox(rect, size);
+            if (TakesHeldItem(kind))
+            {
+                batch.FillRectangle(rect, TakesHeldEdge.Alpha(0.12f));
+                batch.DrawRectangle(rect, TakesHeldEdge, 2f);
+            }
+            string title = Localizer.Token(KindTitles[kind]);
+            batch.DrawString(Fonts.Arial10, title, rect.X + 6, rect.Y + 3, Color.Gray);
+            if (SlotsOf(kind) > 1)
+                batch.DrawString(Fonts.Arial10, SlotNumbers[slot], rect.X + 9 + Fonts.Arial10.TextWidth(title), rect.Y + 3, Color.Gray);
+            RectF box = PictureRect(figure, kind, slot);
             batch.FillRectangle(box, PictureFill);
             batch.DrawRectangle(box, SlotEdge);
             SubTexture picture = Kinds[kind] == LoadoutKind.Weapons ? PictureOf(ResourceManager.GetGroundWeaponOrNull(item))
                                                                     : PictureOf(ResourceManager.GetGroundGearOrNull(item));
             if (picture != null)
                 DrawPicture(batch, picture, box, Color.White);
-            string name = item != null ? ItemName(item) : Localizer.Token(GameText.TroopSlotEmpty);
-            Graphics.Font font = Fonts.Arial12Bold.TextWidth(name) <= rect.W - 8f ? Fonts.Arial12Bold : Fonts.Arial10;
-            batch.DrawString(font, name, rect.CenterX - font.TextWidth(name) / 2f, rect.Y + SlotTitleHeight + size.Y + 3f,
-                             item != null ? Color.White : Color.DimGray);
+            if (picture != null || item == null)
+                return;
+            string[] lines = WrappedName(ItemName(item), box.W - 4f);
+            int shown = Math.Min(lines.Length, Math.Max(1, (int)(box.H / Fonts.Arial10.LineSpacing)));
+            float y = box.CenterY - shown * Fonts.Arial10.LineSpacing / 2f;
+            for (int i = 0; i < shown; ++i)
+                batch.DrawString(Fonts.Arial10, lines[i], box.CenterX - Fonts.Arial10.TextWidth(lines[i]) / 2f,
+                                 y + i * Fonts.Arial10.LineSpacing, Color.White);
+        }
+
+        bool TakesHeldItem(int kind)
+        {
+            ArmoryItem held = HeldItem;
+            if (held == null || held.UID == null)
+                return false;
+            if (held.Weapon != null)
+                return Kinds[kind] == LoadoutKind.Weapons && Editor.Fits(LoadoutKind.Weapons, held.UID);
+            LoadoutKind slot = held.Piece?.Slot == GearSlot.Armor ? LoadoutKind.Armor : LoadoutKind.Gear;
+            return Kinds[kind] == slot && Editor.Fits(slot, held.UID);
+        }
+
+        internal bool SlotsLitForTesting(LoadoutKind kind) => TakesHeldItem((int)kind);
+
+        string[] WrappedName(string name, float width)
+        {
+            var key = (name, (int)width);
+            if (!WrappedNames.TryGetValue(key, out string[] lines))
+            {
+                lines = Fonts.Arial10.ParseText(name, width).Split('\n');
+                WrappedNames[key] = lines;
+            }
+            return lines;
         }
 
         void DrawHeldGear(SpriteBatch batch)

@@ -1107,15 +1107,17 @@ namespace Ship_Game
         {
             if (design == null)
                 return 0f;
-            float weapons = 0f;
-            float pieces = 0f;
+            float items = 0f;
             for (int i = 0; i < body.SquadSize; ++i)
             {
                 int figure = body.FigureOf(i);
-                weapons += GearCost(design.WeaponOf(figure));
-                pieces += PieceCost(design.ArmorOf(figure)) + PieceCost(design.GearOf(figure));
+                for (int s = 0; s < body.WeaponSlotCount; ++s)
+                    items += GearCost(design.WeaponAt(figure, s));
+                items += PieceCost(design.ArmorOf(figure));
+                for (int s = 0; s < body.GearSlotCount; ++s)
+                    items += PieceCost(design.GearAt(figure, s));
             }
-            return (weapons * body.MountsPerUnit + pieces) * body.SoldierShare;
+            return items * body.SoldierShare;
         }
 
         public static float TroopDesignCost(TroopDesign design)
@@ -1206,12 +1208,99 @@ namespace Ship_Game
                     || !IsValidPiece(design, source, body, design.GearOf(i), GearSlot.Equipment))
                     return false;
             }
+            if (!HasValidMoreSlots(design, source, body, ref anyDamage))
+                return false;
             if (!anyDamage)
             {
                 Log.Warning($"Troop design '{design.Name}' at {source}: none of its weapons does damage, so its squads could never win a fight");
                 return false;
             }
             return true;
+        }
+
+        static int MostSlotsListed(string[][] slots)
+        {
+            int most = 0;
+            for (int i = 0; i < slots.Length; ++i)
+            {
+                string[] items = slots[i];
+                if (items == null)
+                    continue;
+                for (int s = items.Length - 1; s >= 0; --s)
+                {
+                    if (items[s].NotEmpty())
+                    {
+                        most = Math.Max(most, s + 1);
+                        break;
+                    }
+                }
+            }
+            return most;
+        }
+
+        static bool HasValidMoreSlots(TroopDesign design, string source, Troop body, ref bool anyDamage)
+        {
+            if (design.MoreWeapons.Length > body.Figures || design.MoreGear.Length > body.Figures)
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source} lists more figures than a {design.Troop} squad's {body.Figures}");
+                return false;
+            }
+            if (1 + MostSlotsListed(design.MoreWeapons) > body.WeaponSlotCount)
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source} lists more weapons per team than a {design.Troop}'s {body.WeaponSlotCount} weapon slots");
+                return false;
+            }
+            if (1 + MostSlotsListed(design.MoreGear) > body.GearSlotCount)
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source} lists more gear per team than a {design.Troop}'s {body.GearSlotCount} gear slots");
+                return false;
+            }
+            for (int i = 0; i < body.Figures; ++i)
+            {
+                for (int s = 1; s < body.WeaponSlotCount; ++s)
+                {
+                    string uid = design.WeaponAt(i, s);
+                    if (uid == null)
+                        continue;
+                    if (!GroundWeaponsDict.TryGetValue(uid, out IWeaponTemplate w))
+                    {
+                        Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does not exist");
+                        return false;
+                    }
+                    if (!GroundWeaponFits(body, w))
+                    {
+                        Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{uid}' ({w.GroundMount})");
+                        return false;
+                    }
+                    if (w.HitChance > 0f && w.DamageAmount > 0f)
+                        anyDamage = true;
+                    else if (i == 0 || design.WeaponAt(i - 1, s) != uid)
+                        Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does no damage, so the slot it fills adds nothing");
+                }
+                for (int s = 1; s < body.GearSlotCount; ++s)
+                {
+                    string uid = design.GearAt(i, s);
+                    if (!IsValidPiece(design, source, body, uid, GearSlot.Equipment))
+                        return false;
+                    for (int before = 0; uid != null && before < s; ++before)
+                    {
+                        if (design.GearAt(i, before) == uid)
+                        {
+                            Log.Warning($"Troop design '{design.Name}' at {source}: figure {i + 1} carries '{uid}' twice; each gear piece goes on once");
+                            return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        static void WarnAboutSlots(Troop troop, string source)
+        {
+            if (!troop.IsVehicle && (troop.WeaponSlots > 1 || troop.GearSlots > 1))
+                Log.Warning($"Troop type '{troop.Name}' at {source} sets WeaponSlots or GearSlots, but only a vehicle has more than one; it keeps one of each");
+            else if (troop.WeaponSlots > Troop.MostWeaponSlots || troop.GearSlots > Troop.MostGearSlots)
+                Log.Warning($"Troop type '{troop.Name}' at {source} sets more than {Troop.MostWeaponSlots} weapon slots or {Troop.MostGearSlots} gear slots; it gets that many");
         }
 
         static bool IsValidPiece(TroopDesign design, string source, Troop body, string uid, GearSlot slot)
@@ -1250,6 +1339,7 @@ namespace Ship_Game
                 Troop troop = pair.Entity;
                 troop.Name = pair.Info.NameNoExt();
                 troop.Type = pair.Info.NameNoExt();
+                WarnAboutSlots(troop, pair.Info.RelPath());
                 TroopsDict[troop.Name] = troop;
                 TroopsList.Add(troop);
 

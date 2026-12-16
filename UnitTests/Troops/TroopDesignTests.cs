@@ -68,11 +68,13 @@ public class TroopDesignTests : StarDriveTest
     public void ADesignWithoutTheRightVersionIsRejectedAndOneWithoutANameTakesItsFileName()
     {
         Assert.IsNull(TroopDesign.Parse("noversion", "Name=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "no version");
-        Assert.IsNull(TroopDesign.Parse("future", "Version=5\nName=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "a newer version");
+        Assert.IsNull(TroopDesign.Parse("future", "Version=6\nName=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "a newer version");
         Assert.IsNull(TroopDesign.Parse("shares", "Version=3\nName=Marines\nTroop=Space Marine\nWeapons=Rifle:100\n"), "versions 2 and 3, which never shipped");
         Assert.IsNull(TroopDesign.Parse("units", "Version=2\nName=Marines\nTroop=Space Marine\nWeapons=Rifle\n"));
         Assert.IsNull(TroopDesign.Parse("old", "Version=1\nName=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "version 1, a weapon for each unit before fireteams");
-        Assert.IsNotNull(TroopDesign.Parse("now", "Version=4\nName=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "this version");
+        Assert.IsNotNull(TroopDesign.Parse("now", "Version=5\nName=Marines\nTroop=Space Marine\nWeapons=Rifle\n"), "this version");
+        Assert.IsNotNull(TroopDesign.Parse("slotless", "Version=4\nName=Marines\nTroop=Space Marine\nWeapons=Rifle\n"),
+                         "and version 4, from before weapon and gear slots, with one of each (3217)");
         Assert.AreEqual("Unnamed", TroopDesign.Parse("Unnamed", "Version=4\nTroop=Space Marine\nWeapons=Rifle\n").Name);
     }
 

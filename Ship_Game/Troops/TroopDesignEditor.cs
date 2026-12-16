@@ -28,19 +28,27 @@ namespace Ship_Game
         }
 
         public int Units => Body?.SquadSize ?? 0;
-        public int Mounts => Body?.MountsPerUnit ?? 0;
+        public int WeaponSlots => Body?.WeaponSlotCount ?? 0;
+        public int GearSlots => Body?.GearSlotCount ?? 0;
+
+        public int SlotsOf(LoadoutKind kind) => kind switch
+        {
+            LoadoutKind.Armor => 1,
+            LoadoutKind.Gear => GearSlots,
+            _ => WeaponSlots,
+        };
         public int Figures => Body?.Figures ?? 0;
         public int TeamSize => Body?.TeamSize ?? 0;
 
-        public string ItemOf(LoadoutKind kind, int figure)
+        public string ItemOf(LoadoutKind kind, int figure, int slot = 0)
         {
             if (Design == null)
                 return null;
             return kind switch
             {
-                LoadoutKind.Armor => Design.ArmorOf(figure),
-                LoadoutKind.Gear => Design.GearOf(figure),
-                _ => Design.WeaponOf(figure),
+                LoadoutKind.Armor => slot == 0 ? Design.ArmorOf(figure) : null,
+                LoadoutKind.Gear => Design.GearAt(figure, slot),
+                _ => Design.WeaponAt(figure, slot),
             };
         }
 
@@ -66,8 +74,13 @@ namespace Ship_Game
             return true;
         }
 
-        void SetItem(LoadoutKind kind, int figure, string item)
+        void SetItem(LoadoutKind kind, int figure, string item, int slot = 0)
         {
+            if (slot > 0)
+            {
+                SetMoreItem(kind, figure, item, slot);
+                return;
+            }
             var items = new string[Figures];
             for (int i = 0; i < items.Length; ++i)
                 items[i] = ItemOf(kind, i) ?? "";
@@ -79,6 +92,36 @@ namespace Ship_Game
                 default: Design.Weapons = items; break;
             }
         }
+
+        void SetMoreItem(LoadoutKind kind, int figure, string item, int slot)
+        {
+            int slots = SlotsOf(kind);
+            var more = new string[Figures][];
+            for (int i = 0; i < more.Length; ++i)
+            {
+                more[i] = new string[slots - 1];
+                for (int s = 1; s < slots; ++s)
+                    more[i][s - 1] = ItemOf(kind, i, s) ?? "";
+            }
+            more[figure][slot - 1] = item ?? "";
+            if (kind == LoadoutKind.Gear)
+                Design.MoreGear = more;
+            else
+                Design.MoreWeapons = more;
+        }
+
+        void PutInSlot(LoadoutKind kind, int figure, string item, int slot)
+        {
+            if (kind == LoadoutKind.Gear && item != null)
+            {
+                for (int s = 0; s < GearSlots; ++s)
+                    if (s != slot && ItemOf(kind, figure, s) == item)
+                        SetItem(kind, figure, null, s);
+            }
+            SetItem(kind, figure, item, slot);
+        }
+
+        bool IsSlot(LoadoutKind kind, int slot) => slot >= 0 && slot < SlotsOf(kind);
 
         public Array<Troop> Bodies()
         {
@@ -167,7 +210,7 @@ namespace Ship_Game
             return pieces;
         }
 
-        bool Fits(LoadoutKind kind, string item)
+        public bool Fits(LoadoutKind kind, string item)
         {
             if (kind != LoadoutKind.Weapons)
             {
@@ -178,50 +221,63 @@ namespace Ship_Game
                 && ResourceManager.GroundWeaponFits(Body, w);
         }
 
-        public bool Put(LoadoutKind kind, int figure, string item)
+        public bool Put(LoadoutKind kind, int figure, string item, int slot = 0)
         {
-            if (Design == null || figure < 0 || figure >= Figures || item == null || !Fits(kind, item))
+            if (Design == null || figure < 0 || figure >= Figures || !IsSlot(kind, slot) || item == null || !Fits(kind, item))
                 return false;
-            if (ItemOf(kind, figure) == item)
+            if (ItemOf(kind, figure, slot) == item)
                 return true;
-            SetItem(kind, figure, item);
+            PutInSlot(kind, figure, item, slot);
             OnChanged();
             return true;
         }
 
-        public bool PutAll(LoadoutKind kind, string item)
+        public bool PutAll(LoadoutKind kind, string item, int slot = 0)
         {
-            if (Design == null || item == null || !Fits(kind, item))
+            if (Design == null || !IsSlot(kind, slot) || item == null || !Fits(kind, item))
                 return false;
             for (int i = 0; i < Figures; ++i)
-                SetItem(kind, i, item);
+                PutInSlot(kind, i, item, slot);
             OnChanged();
             return true;
         }
 
-        public bool Remove(LoadoutKind kind, int figure)
+        public bool Remove(LoadoutKind kind, int figure, int slot = 0)
         {
-            if (Design == null || kind == LoadoutKind.Weapons || figure < 0 || figure >= Figures || ItemOf(kind, figure) == null)
+            if (Design == null || kind == LoadoutKind.Weapons && slot == 0 || figure < 0 || figure >= Figures
+                || !IsSlot(kind, slot) || ItemOf(kind, figure, slot) == null)
                 return false;
-            SetItem(kind, figure, null);
+            SetItem(kind, figure, null, slot);
             OnChanged();
             return true;
+        }
+
+        void SetAllSlots(int figure, LoadoutKind kind, TroopDesign from, int fromFigure)
+        {
+            for (int s = 0; s < SlotsOf(kind); ++s)
+            {
+                string item = from == null ? null : kind switch
+                {
+                    LoadoutKind.Armor => from.ArmorOf(fromFigure),
+                    LoadoutKind.Gear => from.GearAt(fromFigure, s),
+                    _ => from.WeaponAt(fromFigure, s),
+                };
+                SetItem(kind, figure, item, s);
+            }
         }
 
         public bool CopyToAll(int figure)
         {
             if (Design == null || figure < 0 || figure >= Figures)
                 return false;
-            string weapon = ItemOf(LoadoutKind.Weapons, figure);
-            string armor = ItemOf(LoadoutKind.Armor, figure);
-            string gear = ItemOf(LoadoutKind.Gear, figure);
+            TroopDesign from = Design.Clone();
             bool closesIn = ClosesIn(figure);
             Color? color = Design.ColorOf(figure);
             for (int i = 0; i < Figures; ++i)
             {
-                SetItem(LoadoutKind.Weapons, i, weapon);
-                SetItem(LoadoutKind.Armor, i, armor);
-                SetItem(LoadoutKind.Gear, i, gear);
+                SetAllSlots(i, LoadoutKind.Weapons, from, figure);
+                SetAllSlots(i, LoadoutKind.Armor, from, figure);
+                SetAllSlots(i, LoadoutKind.Gear, from, figure);
                 SetRange(i, closesIn);
                 SetTeamColor(i, color);
             }
@@ -234,9 +290,9 @@ namespace Ship_Game
             if (Design == null || figure < 0 || figure >= Figures)
                 return false;
             TroopDesign standard = ResourceManager.PremadeTroopDesign(Body.Name);
-            SetItem(LoadoutKind.Weapons, figure, standard?.WeaponOf(figure));
-            SetItem(LoadoutKind.Armor, figure, standard?.ArmorOf(figure));
-            SetItem(LoadoutKind.Gear, figure, standard?.GearOf(figure));
+            SetAllSlots(figure, LoadoutKind.Weapons, standard, figure);
+            SetAllSlots(figure, LoadoutKind.Armor, standard, figure);
+            SetAllSlots(figure, LoadoutKind.Gear, standard, figure);
             SetRange(figure, standard?.ClosesIn(figure) ?? true);
             SetTeamColor(figure, null);
             OnChanged();
@@ -299,7 +355,7 @@ namespace Ship_Game
         public float BodyCost => Body == null ? 0f : ResourceManager.TroopBodyCost(Body.Name) * CostModifier;
         public float Cost => Squad?.ActualCost(Player) ?? 0f;
         public float LoadoutCost => Math.Max(Cost - BodyCost, 0f);
-        public float ActualItemCost(IWeaponTemplate weapon) => weapon.GroundCost * Mounts * (Body?.SoldierShare ?? 1f) * CostModifier;
+        public float ActualItemCost(IWeaponTemplate weapon) => weapon.GroundCost * (Body?.SoldierShare ?? 1f) * CostModifier;
         public float ActualPieceCost(GroundGear piece) => piece.GroundCost * (Body?.SoldierShare ?? 1f) * CostModifier;
         float CostModifier => Player.TroopCostModifier;
 
