@@ -92,6 +92,8 @@ namespace Ship_Game.GameScreens.Armory
             base.LoadContent();
         }
 
+        public static bool Shows(TroopDesign design, Empire player) => !design.IsAIDesign || player.CanBuildTroopDesign(design);
+
         void Fill(string filter)
         {
             if (filter == DefaultFilterText)
@@ -107,7 +109,7 @@ namespace Ship_Game.GameScreens.Armory
                 var designs = new Array<TroopDesign>();
                 foreach (TroopDesign design in ResourceManager.TroopDesigns)
                 {
-                    if (design.Troop != body)
+                    if (design.Troop != body || !Shows(design, Screen.Player))
                         continue;
                     if (filter.NotEmpty() && !design.Name.ToLower().Contains(filter) && !body.ToLower().Contains(filter))
                         continue;

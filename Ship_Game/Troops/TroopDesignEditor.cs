@@ -101,6 +101,7 @@ namespace Ship_Game
             TroopDesign design = source.Clone();
             design.IsPremade = false;
             design.IsPlayerDesign = false;
+            design.IsAIDesign = false;
             design.Source = null;
             if (!source.IsPlayerDesign)
             {

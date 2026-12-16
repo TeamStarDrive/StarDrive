@@ -273,7 +273,7 @@ namespace Ship_Game
         TroopDesign RefitTargetOf(Troop squad)
         {
             if (!isPlayer)
-                return AutomaticTroopDesign(squad.Name);
+                return AITroopDesign(squad.Name);
             return ResourceManager.GetTroopDesign(squad.RefitTo, out TroopDesign design) ? design : null;
         }
 
@@ -290,7 +290,7 @@ namespace Ship_Game
 
         bool GainsFromAutomaticRefit(Troop squad, Map<string, Troop> fresh)
         {
-            TroopDesign design = AutomaticTroopDesign(squad.Name);
+            TroopDesign design = AITroopDesign(squad.Name);
             if (!CanRefitTo(squad, design) || !CanBuildTroopDesign(design))
                 return false;
             if (!fresh.TryGetValue(squad.Name, out Troop rated))
@@ -380,7 +380,7 @@ namespace Ship_Game
                 }
                 int taken = Math.Min(gaining.Count, room);
                 for (int j = 0; j < taken; ++j)
-                    gaining[j].RefitTo = AutomaticTroopDesign(gaining[j].Name).Name;
+                    gaining[j].RefitTo = AITroopDesign(gaining[j].Name).Name;
                 if (RefitColonyForShip(ship) == null)
                 {
                     for (int j = 0; j < taken; ++j)
@@ -408,7 +408,7 @@ namespace Ship_Game
                         ++waiting;
                         continue;
                     }
-                    squad.RefitTo = AutomaticTroopDesign(squad.Name).Name;
+                    squad.RefitTo = AITroopDesign(squad.Name).Name;
                     if (--room == 0)
                         return;
                 }

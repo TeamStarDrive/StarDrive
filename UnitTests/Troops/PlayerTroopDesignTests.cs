@@ -19,7 +19,8 @@ namespace UnitTests.Troops;
 /// deleting removes it, never a premade one. A squad costs its body (its troop's cost less its premade design's gear)
 /// plus each soldier's gear at his share of the units the squad weighs, so a premade design costs what its troop costs.
 /// An empire builds a premade design whenever it has the body, and any other design once every weapon is unlocked too.
-/// A squad remembers the design it was built from, in a save as well.
+/// A squad remembers the design it was built from, in a save as well. A saved design records the mod it was saved in and
+/// loads only where it fits, as a ship design does (3187).
 /// </summary>
 [TestClass]
 public class PlayerTroopDesignTests : StarDriveTest
@@ -229,6 +230,81 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Named("NUL")), "nor a name Windows keeps for a device");
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Named("com1.old")), "in any case, with anything after a dot");
         Assert.AreEqual(1, Directory.GetFiles(Folder).Length, "only the one file was written");
+    }
+
+    static void PlayMod(string name, bool useVanillaShips)
+    {
+        var settings = new GamePlayGlobals { Mod = new ModInformation { Name = name, UseVanillaShips = useVanillaShips } };
+        GlobalStats.ActiveMod = new ModEntry(settings);
+        GlobalStats.ModName = name;
+        GlobalStats.Defaults = settings;
+    }
+
+    static (bool modA, bool vanilla) LoadedDesigns()
+    {
+        ResourceManager.RemoveTroopDesignForTesting("TEST_FromModA");
+        ResourceManager.RemoveTroopDesignForTesting("TEST_FromVanilla");
+        ResourceManager.LoadPlayerTroopDesigns();
+        return (ResourceManager.GetTroopDesign("TEST_FromModA", out _), ResourceManager.GetTroopDesign("TEST_FromVanilla", out _));
+    }
+
+    [TestMethod]
+    public void ASavedDesignRecordsItsModAndLoadsOnlyWhereItFitsAsAShipDesignDoes()
+    {
+        try
+        {
+            PlayMod("TEST_ModA", useVanillaShips: true);
+            Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("TEST_FromModA", Rifle)), "setup: a design saved in mod A");
+            AssertEqual("TEST_ModA", TroopDesign.Parse(new FileInfo(Path.Combine(Folder, "TEST_FromModA.troop"))).ModName,
+                        "its file records the mod (3187)");
+        }
+        finally
+        {
+            GlobalStats.SetActiveModNoSave(null);
+        }
+        Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("TEST_FromVanilla", Rifle)), "setup: one saved in vanilla");
+        Assert.IsFalse(File.ReadAllText(Path.Combine(Folder, "TEST_FromVanilla.troop")).Contains("ModName"), "which names no mod");
+
+        Assert.AreEqual((false, true), LoadedDesigns(), "vanilla loads its own, never a mod's");
+        try
+        {
+            PlayMod("TEST_ModA", useVanillaShips: true);
+            Assert.AreEqual((true, true), LoadedDesigns(), "a mod that keeps vanilla ships loads its own and vanilla's");
+            PlayMod("TEST_ModA", useVanillaShips: false);
+            Assert.AreEqual((true, false), LoadedDesigns(), "one that turns vanilla ships off only its own");
+            PlayMod("TEST_ModB", useVanillaShips: true);
+            Assert.AreEqual((false, true), LoadedDesigns(), "and another mod never loads mod A's");
+        }
+        finally
+        {
+            GlobalStats.SetActiveModNoSave(null);
+        }
+
+        TroopDesign modA = Marines("TEST_X", Rifle);
+        modA.ModName = "TEST_ModA";
+        Assert.AreEqual("TEST_ModA", TroopDesign.Parse("TEST_X", modA.ToText()).ModName, "a design reads back its mod");
+        Assert.IsTrue(modA.SurvivesSave());
+        TroopDesign copy = modA.Clone();
+        copy.ModName = "";
+        Assert.IsTrue(copy.SurvivesSave() && TroopDesign.Parse("TEST_X", copy.ToText()).ModName == "", "and vanilla's none");
+        copy.ModName = "TEST_\u041c\u043e\u0434";
+        Assert.IsFalse(copy.SurvivesSave(), "a design whose mod name its file cannot hold is not written");
+        try
+        {
+            PlayMod("TEST_\u041c\u043e\u0434", useVanillaShips: false);
+            Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("TEST_FromCyrillic", Rifle)), "but in a mod named outside Latin-1 a design saves");
+            ResourceManager.RemoveTroopDesignForTesting("TEST_FromCyrillic");
+            ResourceManager.LoadPlayerTroopDesigns();
+            Assert.IsTrue(ResourceManager.GetTroopDesign("TEST_FromCyrillic", out _), "and loads back in that mod");
+            PlayMod("TEST_ModA", useVanillaShips: true);
+            ResourceManager.RemoveTroopDesignForTesting("TEST_FromCyrillic");
+            ResourceManager.LoadPlayerTroopDesigns();
+            Assert.IsFalse(ResourceManager.GetTroopDesign("TEST_FromCyrillic", out _), "not in another");
+        }
+        finally
+        {
+            GlobalStats.SetActiveModNoSave(null);
+        }
     }
 
     [TestMethod]

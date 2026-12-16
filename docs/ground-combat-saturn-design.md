@@ -38,6 +38,8 @@ section of this document says otherwise, this section is right. Phase 4 is still
   a vehicle squad of 4 balanced as 3.
 - Vanilla ground weapons and troop designs load in every mod, even one that turns vanilla weapons off; a mod replaces
   one with a file of the same name (2921 A).
+- Optional: **premade designs for the AI** in a `GroundUnitsDesigns` folder, which load as ship designs do (below,
+  3188).
 
 ### Troop types (the body)
 
@@ -115,7 +117,20 @@ Default=true
   3150). A design is rejected at load when a weapon does not exist or does not fit, a list is longer than the squad's
   teams, or none of its weapons does damage. Only version 4 is read.
 - The player's designs are saved in a `Saved Troop Designs` folder beside Saved Designs, shared by every game; premade
-  designs stay read-only in Content (3041 A).
+  designs stay read-only in Content (3041 A). A design saved in a mod records it in a `ModName=<mod>` line, one saved
+  in vanilla has none, and each loads only where it fits, as ship designs do: a mod's only in that mod, vanilla's in
+  vanilla and in mods that keep vanilla ships (`UseVanillaShips`), so not in Combined Arms or Star Trek. Saving a
+  design writes the mod it is saved in, any letter of the mod's name outside Latin-1 as `?` (3187).
+- A `GroundUnitsDesigns` folder, in Content and in a mod's Content, holds premade designs for the AI in the same
+  format, loaded as ship designs are: vanilla's and the mod's, or only the mod's in a mod that turns vanilla ships
+  off. Vanilla has none yet. Unlike a body's premade design, one is built only once every weapon and piece in it is
+  unlocked; its name is taken, as a premade design's is, a later file's design of the same name replacing an earlier
+  one's; `Colors`, `Default` and `Obsolete` mean nothing in it. For each body an AI empire builds the strongest it can
+  build, rated as a fresh squad at the empire's lowest troop level, unless its automatic design is a quarter
+  stronger, and trains and refits its squads in that choice, each in its choice of when the squad is done (3188).
+  The player's squads keep the player's default or the automatic design; the player sees these designs in the build
+  list, the Armory and the shipyard's troop choices once they can be built, can mark them obsolete, and can copy one
+  in the Armory as a design of their own (3189).
 - The weapons a body's premade design carries are available to designs once the empire has that body, even without
   the tech that unlocks them for others.
 - In the Armory each team's card has a box for its weapon's, armor's and gear's picture at full size (a weapon's
@@ -285,8 +300,8 @@ A tech unlocks pieces as it unlocks ground weapons:
 ### Who builds what
 
 - Every squad an empire gets carries its design for that body: the player's default design while the player can
-  build it, else the empire's automatic design (3044 B). AI empires always use their automatic designs; factions use
-  the premade ones.
+  build it, else the empire's automatic design (3044 B). AI empires use their automatic designs, or a premade design
+  for the AI while the automatic one is not a quarter stronger (below, 3188); factions use the premade ones.
 - An automatic design arms its infantry teams with the best troops-first weapon the empire can use on the body, by
   damage per second with its techs, preferring weapons that reach 40 or more, and its last 0 to 2 teams with the best
   buildings-first weapon. How many heavy teams depends on the combat buildings and vehicle squads among what the
@@ -349,7 +364,8 @@ A tech unlocks pieces as it unlocks ground weapons:
 - From the start of its trip until its squads are back, a ship or station holds their room (`OnSquadRefitTrip`,
   saved, worked out again each turn): the colony loads no other squads aboard, and it asks for no troops to
   resupply (3132 A).
-- AI empires refit their squads to their automatic design for the squad's body. A squad qualifies when a fresh squad
+- AI empires refit their squads to the design they build for the squad's body, the automatic one or a premade design
+  for the AI (3188). A squad qualifies when a fresh squad
   of that design, at the squad's level, has at least a quarter more squad strength than it; with vanilla gear that
   takes a big weapon jump, such as a starting rifle to a Hypervelocity or Polaron rifle, or a big armor jump: soldiers
   from no armor to the Composite Vest, or from a Flak or Ceramic Vest to the Crystal Weave; vehicles from no plating
@@ -364,8 +380,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   (3135 B, 3159, 3160). At most a tenth of an empire's squads, at least one, are refitting at once, counting those in
   the queues and those on their way (3158). Ships get that room first: a ship goes with all its qualifying squads, or
   with as many as the room holds when nothing else is refitting. The AI marks a squad only while it is on its way; a
-  refit is priced by the automatic design when it is queued and comes back in the automatic design as it is when the
-  refit is done. A squad refitting to come back to its colony still counts in its system's garrison, one from a ship
+  refit is priced by that design when it is queued and comes back in the design the AI builds when the refit is
+  done. A squad refitting to come back to its colony still counts in its system's garrison, one from a ship
   or station does not, and refit items never fill a colony's room for two new troops in its queue (3161). Factions
   do not refit.
 
@@ -1287,8 +1303,8 @@ folded in below.
   picks build on it.)
 - [ ] **7. Codex and tooltips.**
 - [ ] **8. Designs and mods.** Saved troop designs record the mod they were saved in and load only where they fit
-  (3187); a `GroundUnitsDesigns` folder of premade designs the AI builds while they are not outdated, and the player
-  can build too (3188, 3189).
+  (3187), built; a `GroundUnitsDesigns` folder of premade designs the AI builds while they are not outdated, and the
+  player can build too (3188, 3189), built.
 
 ### Phase 5, boarding
 

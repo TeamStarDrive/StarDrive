@@ -125,6 +125,10 @@ namespace Ship_Game
             AddItem(new(choice, TitleOf(choice), InfoOf(choice), ColorOf(choice), icon, Screen.ParentUniverse.UState));
         }
 
+        public static bool Offers(TroopDesign design, Empire player, bool vehicles)
+            => (design.IsPlayerDesign || design.IsPremade || design.IsAIDesign) && !design.IsCreature && !player.IsObsolete(design)
+               && player.CanBuildTroopDesign(design) && (vehicles || !TroopModuleChoice.IsVehicle(design.Name));
+
         void Populate(bool vehicles)
         {
             Reset();
@@ -145,8 +149,7 @@ namespace Ship_Game
             var designs = new Array<TroopDesign>();
             foreach (TroopDesign design in ResourceManager.TroopDesigns)
             {
-                if (!design.IsPlayerDesign && !design.IsPremade || design.IsCreature || Player.IsObsolete(design)
-                    || !Player.CanBuildTroopDesign(design) || !vehicles && TroopModuleChoice.IsVehicle(design.Name))
+                if (!Offers(design, Player, vehicles))
                     continue;
                 designs.Add(design);
             }

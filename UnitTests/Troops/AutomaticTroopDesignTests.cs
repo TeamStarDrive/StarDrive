@@ -16,7 +16,7 @@ namespace UnitTests.Troops;
 /// of combat buildings and vehicles among what the empires at war with it field on their planets and ships, counted
 /// once a turn and saved: under 10% none, under 30% one, more two, and one at peace (3100 A); factions are not counted. Vehicles carry the best vehicle weapon on every tank, and
 /// creatures their own. The player's default design for a body, while the player can build it, comes before the
-/// automatic one; AI empires always build the automatic one. Every squad made for an empire gets that design, a
+/// automatic one; AI empires build the automatic one, or a premade design for the AI (3188, PremadeAITroopDesignTests). Every squad made for an empire gets that design, a
 /// faction's its premade one. A colony queues a squad by its design, the automatic one by its body alone, which gets
 /// the best loadout when it is finished (3102 A).
 /// </summary>

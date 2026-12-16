@@ -14,7 +14,8 @@ namespace Ship_Game
         [StarData(DefaultValue = 1)] int HeavyTeamsWanted = 1;
         [StarData] public Array<string> ObsoletePremadeTroopDesigns = new();
 
-        sealed record AutomaticTroopDesigns(string[] Unlocked, string[] Gear, int BonusVersion, int HeavyTeams, int Bodies, Map<string, TroopDesign> Designs);
+        sealed record AutomaticTroopDesigns(string[] Unlocked, string[] Gear, int BonusVersion, int HeavyTeams, int Bodies,
+                                            Map<string, TroopDesign> Designs, Map<string, TroopDesign> Chosen);
 
         AutomaticTroopDesigns Automatic;
 
@@ -94,12 +95,15 @@ namespace Ship_Game
                 foreach (TroopDesign design in ResourceManager.TroopDesigns)
                     if (design.IsPlayerDesign && design.IsDefault && !design.Obsolete && design.Troop == body && CanBuildTroopDesign(design))
                         return design;
+                return AutomaticTroopDesign(body);
             }
-            return AutomaticTroopDesign(body);
+            return AITroopDesign(body);
         }
 
         public TroopDesign QueuedTroopDesign(string body, string designName)
         {
+            if (!isPlayer)
+                return AITroopDesign(body);
             if (designName != null && ResourceManager.GetTroopDesign(designName, out TroopDesign named)
                 && named.Troop == body && CanBuildTroopDesign(named))
                 return named;
@@ -107,10 +111,11 @@ namespace Ship_Game
         }
 
         public bool IsObsolete(TroopDesign design)
-            => design.IsPlayerDesign ? design.Obsolete : design.IsPremade && ObsoletePremadeTroopDesigns.Contains(design.Name);
+            => design.IsPlayerDesign ? design.Obsolete
+             : (design.IsPremade || design.IsAIDesign) && ObsoletePremadeTroopDesigns.Contains(design.Name);
 
         public bool CanMarkObsolete(TroopDesign design)
-            => design.IsPlayerDesign || design.IsPremade && design != AutomaticTroopDesign(design.Troop);
+            => design.IsPlayerDesign || design.IsAIDesign || design.IsPremade && design != AutomaticTroopDesign(design.Troop);
 
         public void SetObsolete(TroopDesign design, bool obsolete)
         {
@@ -144,6 +149,13 @@ namespace Ship_Game
             TroopDesign premade = ResourceManager.PremadeTroopDesign(body);
             if (premade != null && premade != fallback && (withObsolete || !IsObsolete(premade)))
                 designs.Add(premade);
+
+            var ready = new Array<TroopDesign>();
+            foreach (TroopDesign design in ResourceManager.TroopDesigns)
+                if (design.IsAIDesign && design.Troop == body && (withObsolete || !IsObsolete(design)) && CanBuildTroopDesign(design))
+                    ready.Add(design);
+            ready.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
+            designs.AddRange(ready);
 
             if (isPlayer)
             {
@@ -179,6 +191,13 @@ namespace Ship_Game
             return design;
         }
 
+        public TroopDesign AITroopDesign(string body)
+        {
+            if (body == null)
+                return null;
+            return AutomaticDesigns().Chosen.TryGetValue(body, out TroopDesign design) ? design : AutomaticTroopDesign(body);
+        }
+
         AutomaticTroopDesigns AutomaticDesigns()
         {
             string[] unlocked = GroundWeaponsSnapshot;
@@ -192,16 +211,50 @@ namespace Ship_Game
                 return current;
 
             var designs = new Map<string, TroopDesign>();
+            var chosen = new Map<string, TroopDesign>();
             for (int i = 0; i < bodies; ++i)
             {
                 Troop body = UnlockedTroops[i];
                 TroopDesign design = BuildAutomaticDesign(body, heavy);
                 if (design != null)
                     designs[body.Name] = design;
+                TroopDesign premade = BestAIDesign(body, out float premadeStrength);
+                if (premade != null)
+                {
+                    TroopDesign automatic = design ?? ResourceManager.PremadeTroopDesign(body.Name);
+                    bool outdated = automatic != null && FreshStrength(body, automatic) >= premadeStrength * AutomaticRefitGain;
+                    chosen[body.Name] = outdated ? automatic : premade;
+                }
             }
-            current = new AutomaticTroopDesigns(unlocked, gear, bonusVersion, heavy, bodies, designs);
+            current = new AutomaticTroopDesigns(unlocked, gear, bonusVersion, heavy, bodies, designs, chosen);
             Automatic = current;
             return current;
+        }
+
+        TroopDesign BestAIDesign(Troop body, out float bestStrength)
+        {
+            TroopDesign best = null;
+            bestStrength = 0f;
+            foreach (TroopDesign design in ResourceManager.TroopDesigns)
+            {
+                if (!design.IsAIDesign || design.Troop != body.Name || !CanBuildTroopDesign(design))
+                    continue;
+                float strength = FreshStrength(body, design);
+                if (best == null || strength > bestStrength || strength == bestStrength && string.CompareOrdinal(design.Name, best.Name) < 0)
+                {
+                    best = design;
+                    bestStrength = strength;
+                }
+            }
+            return best;
+        }
+
+        float FreshStrength(Troop body, TroopDesign design)
+        {
+            Troop squad = body.Clone();
+            squad.FillUnits(design);
+            squad.Level = data.MinimumTroopLevel;
+            return squad.StrengthFor(this);
         }
 
         TroopDesign BuildAutomaticDesign(Troop body, int heavyTeams)

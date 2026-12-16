@@ -11,7 +11,8 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// AI empires refit their squads to their automatic design once a fresh squad of it, at the same level, is at least a
+/// AI empires refit their squads to their automatic design, or the premade design they build instead (3188,
+/// PremadeAITroopDesignTests), once a fresh squad of it, at the same level, is at least a
 /// quarter stronger (3129 A, 3157), checked from each change of that design until no squad left qualifies (3162): squads on their safe colonies that train squads leave for the colony's queue
 /// (3159), and idle ships take theirs to such a colony (3135 B). At most a tenth of an empire's squads, at least one, are
 /// refitting at once (3158). A refitting squad still counts in its system's garrison, and refits never fill a colony's

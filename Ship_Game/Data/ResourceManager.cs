@@ -796,7 +796,38 @@ namespace Ship_Game
             LeaveOutTroopsWithoutADesign(TroopsList, TroopsDict);
             TroopsDictKeys = TroopsDict.Keys.ToArr();
             SetTroopBodyCosts();
+            bool modOnly = GlobalStats.HasMod && !GlobalStats.Defaults.Mod.UseVanillaShips;
+            LoadAITroopDesigns(GatherFilesUnified(AITroopDesignsFolder, "troop", alwaysUnify: true, modOnly: modOnly));
             LoadPlayerTroopDesigns();
+        }
+
+        public const string AITroopDesignsFolder = "GroundUnitsDesigns";
+
+        internal static void LoadAITroopDesigns(FileInfo[] files)
+        {
+            DebugResourceLoading("LoadAITroopDesigns", files);
+            for (int i = 0; i < files.Length; ++i)
+            {
+                string source = files[i].RelPath();
+                TroopDesign design = ReadTroopDesign(files[i], source);
+                if (design == null || !IsValidTroopDesign(design, source))
+                    continue;
+                TroopDesign existing = FindTroopDesignIgnoringCase(design.Name);
+                if (existing is { IsAIDesign: false })
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source} is left out: a premade design has that name");
+                    continue;
+                }
+                if (existing != null)
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source} replaces another design of the same name");
+                    TroopDesignsDict.Remove(existing.Name);
+                }
+                design.IsAIDesign = true;
+                design.Obsolete = false;
+                design.IsDefault = false;
+                TroopDesignsDict[design.Name] = design;
+            }
         }
 
         internal static string PlayerTroopDesignsFolderForTesting;
@@ -814,7 +845,14 @@ namespace Ship_Game
             {
                 string source = files[i].FullName;
                 TroopDesign design = ReadTroopDesign(files[i], source);
-                if (design == null || !IsValidTroopDesign(design, source))
+                if (design == null)
+                    continue;
+                if (!design.IsValidForCurrentMod)
+                {
+                    Log.Info($"Troop design '{design.Name}' at {source} [Mod:{design.ModName}] is left out of {GlobalStats.ModOrVanillaName}");
+                    continue;
+                }
+                if (!IsValidTroopDesign(design, source))
                     continue;
                 if (FindTroopDesignIgnoringCase(design.Name) is TroopDesign existing)
                 {
@@ -890,8 +928,10 @@ namespace Ship_Game
                 return false;
 
             TroopDesign saved = design.Clone();
+            saved.ModName = TroopDesign.FileText(GlobalStats.ModName);
             saved.IsPlayerDesign = true;
             saved.IsPremade = false;
+            saved.IsAIDesign = false;
             TroopDesignsDict.TryGetValue(saved.Name, out TroopDesign old);
             saved.Obsolete = saved.Obsolete && !saved.IsDefault && old is { IsPlayerDesign: true, Obsolete: true };
             if (!saved.SurvivesSave())

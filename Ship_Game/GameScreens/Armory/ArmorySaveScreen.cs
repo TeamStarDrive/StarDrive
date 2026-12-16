@@ -68,12 +68,15 @@ namespace Ship_Game.GameScreens.Armory
             base.LoadContent();
         }
 
+        public static bool ListsAsSimilar(TroopDesign design, string body, Empire player, string filter)
+            => design.Troop == body && ArmoryLoadScreen.Shows(design, player) && design.Name.ToLower().Contains(filter);
+
         void ShowSimilar(string name)
         {
             string filter = (name ?? "").ToLower();
             var items = new Array<SavedDesignItem>();
             foreach (TroopDesign design in ResourceManager.TroopDesigns)
-                if (design.Troop == Screen.Editor.Body.Name && design.Name.ToLower().Contains(filter))
+                if (ListsAsSimilar(design, Screen.Editor.Body.Name, Screen.Player, filter))
                     items.Add(new SavedDesignItem(design, Screen.Player.CanBuildTroopDesign(design)));
             items.Sort(i => i.Design.Name);
             Designs.SetItems(items);

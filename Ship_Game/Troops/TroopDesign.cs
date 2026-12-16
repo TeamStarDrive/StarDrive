@@ -18,6 +18,7 @@ namespace Ship_Game
 
         public string Name;
         public string Troop;
+        public string ModName = "";
         public string[] Weapons = Empty<string>.Array;
         public string[] Armor = Empty<string>.Array;
         public string[] Gear = Empty<string>.Array;
@@ -29,6 +30,7 @@ namespace Ship_Game
         public bool IsDefault;
         public bool IsPremade;
         public bool IsPlayerDesign;
+        public bool IsAIDesign;
         public bool IsAutomatic;
         public FileInfo Source;
 
@@ -56,6 +58,11 @@ namespace Ship_Game
         public string GearOf(int figure) => ItemOf(Gear, figure);
         public bool ClosesIn(int figure) => ItemOf(Ranges, figure) != MaxRange;
         public Color? ColorOf(int figure) => Colors.Length == 0 ? null : Colors[Math.Clamp(figure, 0, Colors.Length - 1)];
+
+        public bool IsValidForCurrentMod
+            => GlobalStats.IsShipValidForCurrentMod(ModName == FileText(GlobalStats.ModName) ? GlobalStats.ModName : ModName);
+
+        public static string FileText(string text) => Encoding.Latin1.GetString(Encoding.Latin1.GetBytes(text ?? "")).Trim();
 
         public bool IsCreature
             => ResourceManager.GetGroundWeapon(WeaponOf(0), out IWeaponTemplate w) && w.GroundMount == GroundMount.Creature;
@@ -160,6 +167,7 @@ namespace Ship_Game
                 if      (key == "Version")   version = line.ToInt();
                 else if (key == "Name")      design.Name = line.Text;
                 else if (key == "Troop")     design.Troop = line.Text;
+                else if (key == "ModName")   design.ModName = line.Text;
                 else if (key == "Weapons")   design.Weapons = ParseItems(line.Text);
                 else if (key == "Armor")     design.Armor = ParseItems(line.Text);
                 else if (key == "Gear")      design.Gear = ParseItems(line.Text);
@@ -288,6 +296,8 @@ namespace Ship_Game
             text.Append("Version=").Append(Version).Append('\n');
             text.Append("Name=").Append(Name).Append('\n');
             text.Append("Troop=").Append(Troop).Append('\n');
+            if (ModName.NotEmpty())
+                text.Append("ModName=").Append(ModName).Append('\n');
             AppendItems(text, "Weapons", Weapons);
             AppendItems(text, "Armor", Armor);
             AppendItems(text, "Gear", Gear);
@@ -323,7 +333,8 @@ namespace Ship_Game
             {
                 return false;
             }
-            return back != null && back.Name == Name && back.Troop == Troop && SameItems(back.Weapons, Weapons)
+            return back != null && back.Name == Name && back.Troop == Troop && back.ModName == (ModName ?? "")
+                && SameItems(back.Weapons, Weapons)
                 && SameItems(back.Armor, Armor) && SameItems(back.Gear, Gear) && SameItems(back.Ranges, Ranges)
                 && SameColors(back) && back.Obsolete == Obsolete && back.IsDefault == IsDefault;
         }
