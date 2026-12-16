@@ -403,6 +403,29 @@ public class GroundBeamTests : StarDriveTest
     }
 
     [TestMethod]
+    public void TheBeamTechnologiesUnlockTheVanillaBeamRiflesForEveryRace()
+    {
+        foreach ((string name, string tech, float damage, string texture) in new[]
+                 {
+                     ("Fusion Beam Rifle", "Fusion Beam", 3f, "beam_purple"),
+                     ("Phasor Beam Rifle", "Phasors", 4f, "beam_red"),
+                 })
+        {
+            Assert.IsTrue(ResourceManager.GetGroundWeapon(name, out IWeaponTemplate w), $"the {name} loads");
+            Assert.IsTrue(w.IsBeam, $"{name}: a beam");
+            AssertEqual(0.001f, damage, w.DamageAmount, $"{name}: its damage a second");
+            AssertEqual(0.001f, 1.5f, w.BeamDuration, $"{name}: for 1.5 s");
+            AssertEqual(0.001f, 3f, WeaponTemplate.GroundFiringCycle(w), $"{name}: every 3 s");
+            Assert.AreEqual(GroundMount.Infantry, w.GroundMount, $"{name}: carried by soldiers");
+            Assert.AreEqual(name, WeaponTemplate.GroundDisplayName(w), $"{name}: under its name");
+            Assert.AreEqual(texture, w.BeamTexture, $"{name}: drawn with its ship beam's texture, which exists");
+            Assert.IsTrue(ResourceManager.Tech(tech).GroundWeaponsUnlocked.Any(u => u.Name == name && u.Type == "ALL"),
+                          $"{name}: the {tech} technology unlocks it for every race");
+            Assert.AreEqual("Energy", ArmoryScreen.WeaponCategory(w), $"{name}: listed in the Armory under Energy, as a beam");
+        }
+    }
+
+    [TestMethod]
     public void ABeamWithNoBeamDurationFiresSingleShots()
     {
         var bad = new WeaponTemplate { UID = "TEST_BadBeam", FireDelay = 1f, IsBeam = true, BeamDuration = 0f };

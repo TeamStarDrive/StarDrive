@@ -6810,6 +6810,10 @@ namespace Ship_Game
         ItemBeamDamage = 7525,
         /// <summary>Beam lasts</summary>
         ItemBeamTime = 7526,
+        /// <summary>Fusion Beam Rifle</summary>
+        GroundWeaponFusionBeamRifle = 7527,
+        /// <summary>Phasor Beam Rifle</summary>
+        GroundWeaponPhasorBeamRifle = 7528,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

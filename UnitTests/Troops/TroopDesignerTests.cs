@@ -177,7 +177,8 @@ public class TroopDesignerTests : StarDriveTest
                                                                       ("Magrail Rifle", "GroundWeapons/MagrailRifle"), ("Rail Rifle", "GroundWeapons/RailRifle"),
                                                                       ("Photon Rifle", "GroundWeapons/PhotonRifle"), ("Polaron Rifle", "GroundWeapons/PolaronRifle"),
                                                                       ("Hypervelocity Rifle", "GroundWeapons/HypervelocityRifle"), ("Plasma Thrower", "GroundWeapons/PlasmaThrower"),
-                                                                      ("Rocket Launcher", "GroundWeapons/RocketLauncher") })
+                                                                      ("Rocket Launcher", "GroundWeapons/RocketLauncher"), ("Fusion Beam Rifle", "GroundWeapons/FusionBeamRifle"),
+                                                                      ("Phasor Beam Rifle", "GroundWeapons/PhasorBeamRifle") })
             {
                 IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull(weapon);
                 Assert.AreEqual(path, rifle.GroundPicture, $"vanilla's {weapon} has its picture");

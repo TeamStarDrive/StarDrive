@@ -295,7 +295,7 @@ namespace Ship_Game.GameScreens.Armory
         public static string WeaponCategory(IWeaponTemplate w)
         {
             if (w.Tag_Kinetic) return Localizer.Token(GameText.ArmoryCategoryKinetic);
-            if (w.Tag_Energy) return Localizer.Token(GameText.ArmoryCategoryEnergy);
+            if (w.Tag_Energy || w.Tag_Beam) return Localizer.Token(GameText.ArmoryCategoryEnergy);
             if (w.Tag_Plasma) return Localizer.Token(GameText.ArmoryCategoryPlasma);
             if (w.Tag_Missile) return Localizer.Token(GameText.ArmoryCategoryMissile);
             return w.WeaponType.NotEmpty() ? w.WeaponType : Localizer.Token(GameText.ArmoryCategoryOther);

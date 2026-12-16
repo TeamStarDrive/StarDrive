@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Tag_Beam>true</Tag_Beam>
+  <UID>Phasor Beam Rifle</UID>
+  <NameIndex>7528</NameIndex>
+  <DamageAmount>4</DamageAmount>
+  <HitChance>60</HitChance>
+  <CritChance>5</CritChance>
+  <FireDelay>1.5</FireDelay>
+  <IsBeam>true</IsBeam>
+  <BeamDuration>1.5</BeamDuration>
+  <BeamTexture>beam_red</BeamTexture>
+  <BeamThickness>22</BeamThickness>
+  <GroundTarget>Units</GroundTarget>
+  <GroundEffectiveRange>25</GroundEffectiveRange>
+  <GroundMaxRange>50</GroundMaxRange>
+  <GroundCost>7</GroundCost>
+  <GroundMount>Infantry</GroundMount>
+  <GroundPicture>GroundWeapons/PhasorBeamRifle</GroundPicture>
+  <FireCueName>sd_weapon_flame_start_01</FireCueName>
+  <DieCue>sd_weapon_impact_explode_01</DieCue>
+  <ProjectileTexturePath>projLong_02_red</ProjectileTexturePath>
+  <WeaponType>Energy Beam</WeaponType>
+</Weapon>

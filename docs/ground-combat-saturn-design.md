@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-16,
-decisions up to 3202). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3204). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -169,7 +169,7 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). |
 | `GroundMount` | Required: `Infantry`, `Vehicle`, or `Creature` for natural weapons, never offered in the Armory (3062 A). A file that names none is left out with a warning, and so is every design carrying it (3150). `Both` is gone: a file naming it fails to load. |
 | `GroundCost` | Production cost per soldier carrying it, at his share (3059 A). |
-| `GroundPicture` | Its picture in the Armory and among a technology's unlocks on the research screen (3196), a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that carries it (3148, 3151, 3196). Vanilla has every infantry weapon's so far, the Basic Rifle's `GroundWeapons/BasicRifle`, the Rail Rifle's `GroundWeapons/RailRifle`, the Magrail Rifle's `GroundWeapons/MagrailRifle`, the Laser Rifle's `GroundWeapons/LaserRifle`, the Photon Rifle's `GroundWeapons/PhotonRifle`, the Polaron Rifle's `GroundWeapons/PolaronRifle`, the Hypervelocity Rifle's `GroundWeapons/HypervelocityRifle`, the Plasma Thrower's `GroundWeapons/PlasmaThrower` and the Rocket Launcher's `GroundWeapons/RocketLauncher`; no vehicle weapon has one yet. |
+| `GroundPicture` | Its picture in the Armory and among a technology's unlocks on the research screen (3196), a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that carries it (3148, 3151, 3196). Vanilla has every infantry weapon's so far, the Basic Rifle's `GroundWeapons/BasicRifle`, the Rail Rifle's `GroundWeapons/RailRifle`, the Magrail Rifle's `GroundWeapons/MagrailRifle`, the Laser Rifle's `GroundWeapons/LaserRifle`, the Photon Rifle's `GroundWeapons/PhotonRifle`, the Polaron Rifle's `GroundWeapons/PolaronRifle`, the Hypervelocity Rifle's `GroundWeapons/HypervelocityRifle`, the Plasma Thrower's `GroundWeapons/PlasmaThrower`, the Rocket Launcher's `GroundWeapons/RocketLauncher`, the Fusion Beam Rifle's `GroundWeapons/FusionBeamRifle` and the Phasor Beam Rifle's `GroundWeapons/PhasorBeamRifle`; no vehicle weapon has one yet. |
 | `ProjectileSpeed` | Field units per second; left out, the shot lands at once (2957 A). |
 | `IsBeam`, `BeamDuration` | A beam, as on ships (3197-3201): one hit and one critical roll when it starts, then it stays on its target for `BeamDuration` seconds, burning `DamageAmount` a second, and the weapon is ready again its `BeamDuration` plus `FireDelay` after the beam started, so a beam cut short does not fire sooner. `SalvoCount` and `SalvoTimer` do nothing for a beam, and each of its `ProjectileCount` is a beam. Armor, less armor piercing, is taken off each second of beam, a critical beam ignores armor, and a shield takes it first. When its target falls, a beam that hit swings with no new roll to the enemy soldier or vehicle nearest where its target stood within the shooter's `GroundMaxRange`; it ends when none is, when its target gets out of that reach, or when its shooter falls or changes sides. A combat building's beam reaches its whole tile, as its shots do (2974 A). A running beam is saved. A beam with no `BeamDuration` fires single shots (reported at load). |
 | `BeamTexture`, `BeamThickness` | A beam's look in the zoomed fight: a strip under `Textures/Beams`, as a ship beam's, as wide as `BeamThickness` against a ship beam's 20 (from half to three times a shot's flash); without a `BeamTexture` its `ProjectileTexturePath`. It fades in and out, flickers, throws sparks where it burns and flashes the shield it meets; its `FireCueName` sounds when it starts. |
@@ -179,8 +179,11 @@ A ground weapon can be a beam (`IsBeam`, 3197-3201): it burns one target at a ti
 coming off each second of it, and swings to the next enemy when its target falls. Its damage per second, which the
 Armory, the squad's strength and the AI's picks use, counts its damage a second over its beam time, at its hit
 chance, over the beam time plus its `FireDelay`. The research popup reads "a beam of 3 damage a second for 2 s, every
-6 s", and the Armory gives a beam's damage a second and how long it lasts in place of its shots. Vanilla gets two
-beam weapons (3200); they are not built yet.
+6 s", and the Armory gives a beam's damage a second and how long it lasts in place of its shots. Vanilla has the
+Fusion Beam Rifle and the Phasor Beam Rifle, infantry beams the Fusion Beam and Phasors technologies unlock for
+every race: 3 and 4 damage a second for 1.5 s, every 3 s, at 60%, range 25-50, with the ship fusion and phasor
+beams' purple and red beams and the firing sounds of those ships' larger beam turrets. The Armory lists beams under
+Energy (3203, 3204).
 
 A tech unlocks ground weapons as it unlocks troops (2908 A):
 
@@ -745,6 +748,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3200 | Vanilla gets two beam weapons (Gilad, 2026-12-16). |
 | 3201 | The rest of the beam proposal, its open choices answered by 3197-3200: one hit and one critical roll when a beam starts; it stays on its target for its `BeamDuration`, and the weapon is ready again its `BeamDuration` plus `FireDelay` after it started; a shield takes it first; it ends when its target gets out of reach or its shooter falls or changes sides; combat buildings fire beams the same way, reaching their whole tile; a running beam is saved; the zoomed fight draws it from its start to its end, fading in and out; the Armory, the research popup and the Codex give its numbers, and its damage per second counts its beam time (Gilad, 2026-12-16). |
 | 3202 | The four rifle pictures are remade once more with simple bold shapes, few large panels and minimal detail, in the same metal; later weapon pictures are made the same way. Amends 3195 (Gilad, 2026-12-16). |
+| 3203 | The first vanilla beam is the Fusion Beam Rifle, an infantry weapon the Fusion Beam technology unlocks for every race: 3 damage a second for 1.5 s, every 3 s, 60% hit, range 25-50, the ship fusion beam's purple beam, the larger fusion beam turrets' firing sound, and a picture after the ship fusion beam's needle threaded with disc coils, its tip unlit. The vehicle beam becomes a phasor gun, its design to come (Gilad, 2026-12-16). |
+| 3204 | The second vanilla beam is the Phasor Beam Rifle, in place of a phasor gun for vehicles: an infantry weapon the Phasors technology (cost 1200) unlocks for every race, 4 damage a second for 1.5 s, every 3 s, 60% hit, range 25-50, cost 7, with the ship phasor's red beam, the larger phasor turrets' firing sound and Gilad's own picture, its body in the house metal and its red disc-coil barrel as drawn. Amends 3203's vehicle phasor gun. The Armory lists a beam with no damage type under Energy, as beams are energy weapons, not under its `WeaponType` (Gilad, 2026-12-16). |
 
 ## How ground combat worked before Saturn
 
@@ -1337,10 +1342,11 @@ folded in below.
 - [x] **8. Designs and mods.** Saved troop designs record the mod they were saved in and load only where they fit
   (3187); a `GroundUnitsDesigns` folder of premade designs the AI builds while they are not outdated, and the player
   can build too (3188, 3189) (8ae4408dd).
-- [ ] **9. Beams.** Ground weapons that are beams (3197-3201):
+- [x] **9. Beams.** Ground weapons that are beams (3197-3201):
   - [x] 9a. The rules, the fight, saves, the zoomed fight's beam, the Armory, the research popup and the Codex
     (7bb18da28).
-  - [ ] 9b. Two vanilla beam weapons with their pictures (3200).
+  - [x] 9b. Two vanilla beam weapons with their pictures (3200): the Fusion Beam Rifle and the Phasor Beam Rifle
+    (3203, 3204).
 
 ### Phase 5, boarding
 
