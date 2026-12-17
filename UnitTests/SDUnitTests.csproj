@@ -264,6 +264,7 @@
     <Compile Include="Troops\AutomaticTroopRefitTests.cs" />
     <Compile Include="Troops\GroundArmorTests.cs" />
     <Compile Include="Troops\GroundShieldTests.cs" />
+    <Compile Include="Troops\GroundSpeedTests.cs" />
     <Compile Include="Troops\GroundKitTests.cs" />
     <Compile Include="Troops\PremadeAITroopDesignTests.cs" />
     <Compile Include="Troops\BuildingWeaponPickTests.cs" />

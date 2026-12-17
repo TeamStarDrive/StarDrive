@@ -12,6 +12,7 @@
   <GroundTarget>Buildings</GroundTarget>
   <GroundEffectiveRange>35</GroundEffectiveRange>
   <GroundMaxRange>70</GroundMaxRange>
+  <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>11</GroundCost>
   <GroundMount>Vehicle</GroundMount>
   <ProjectileSpeed>300</ProjectileSpeed>

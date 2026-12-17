@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-17,
-decisions up to 3228). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3250). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -53,7 +53,7 @@ fields the ground fight reads:
 | `Strength` | Each soldier's HP is `Strength / UnitCount x 10`, so a squad has `Soldiers / UnitCount` times the HP its Strength says (3098). | |
 | `UnitHP` | Each soldier's HP, in place of the rule above. | from `Strength` |
 | `UnitArmor` | Armor of every soldier, taken off each hit. Vanilla tanks and drones have 0.75. | 0 |
-| `UnitSpeed` | Field units per second. | 5 |
+| `UnitSpeed` | Field units per second, before its weapons' and pieces' `GroundSpeed` (3243). | 5 |
 | `WeaponSlots` | A vehicle's weapon slots, at most 6; each holds its own weapon, which fires on its own (3217-3219). Infantry always has one. | 1 |
 | `GearSlots` | A vehicle's gear slots, at most 4; each holds a different piece, and the pieces add up (3217, 3220). Infantry always has one. | 1 |
 | `TargetType` | `Hard` makes the body a vehicle: vehicle weapons, one vehicle per fireteam, the vehicle defaults above. | |
@@ -150,8 +150,8 @@ Default=true
   (3225, 3226). While an item rides on the cursor every slot that can take it is outlined in green (3228). The gear list shows each picture shrunk beside its name with its size
   in tiles, with no frame behind it and no highlight behind the items the teams carry, under category headers, as the
   shipyard's module list does (3191, 3192): weapons, the building weapons too, under Kinetic, Energy, Plasma or
-  Missile by their damage tag, else under their `WeaponType`, else under Other, which comes last; armor under Armor,
-  slowing or not (3211); gear under Shields, Kits for a piece that heals, or Other. A category closed
+  Missile by their damage tag, else under their `WeaponType`, else under Other, which comes last; armor under Armor
+  (3211); gear under Shields, Kits for a piece that heals, or Other. A category closed
   stays closed while the Armory is open. An item's name sits in the middle of its row beside the picture, with
   nothing under it (3194); the Active Item panel below the list shows the stats of the item the cursor is on (3193).
   An item clicked in the list rides on the cursor and goes into each team's slot, or Building weapons row, clicked,
@@ -159,10 +159,13 @@ Default=true
   Save, Load, Refit and picking up a color. Dragging an item onto a slot, which leaves nothing on the cursor, and
   double-clicking it to give it to every team, in its first slot, work too (3148, 3149).
 - The Armory's Active Item panel shows a weapon's damage per shot, armor piercing, shots per firing, firing time,
-  effective range and max range as two rows, hit chance, aim, damage per second and cost (3172). The Armor and Gear
+  effective range and max range as two rows, hit chance, aim, its speed if it has one (with its sign, never on the
+  Buildings tab, since buildings do not move), damage per second and cost (3172, 3243). The Armor and Gear
   tabs list the unlocked pieces of each slot that fit the body; a piece's panel lists every stat it has (armor,
-  slowdown, shield, its recharge, pause and recharge under fire, healing) and its cost, and the squad's stats show its
-  average armor, its shield per unit, its healing a second and its slowest speed (3175, 3184).
+  speed, shield, its recharge, pause and recharge under fire, healing) and its cost, and the squad's stats show its
+  average armor, its shield per unit, its healing a second and its speed from its slowest team to its fastest, as
+  "4.25-5", or one number when every team walks as fast (3175, 3184, 3249), in red, with a note that a team carries
+  too much to move, when the design cannot be built for that (3248).
 
 ### Ground weapons
 
@@ -181,6 +184,7 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). |
 | `GroundMount` | Required: `Infantry`, `Vehicle`, or `Creature` for natural weapons, never offered in the Armory (3062 A). A file that names none is left out with a warning, and so is every design carrying it (3150). `Both` is gone: a file naming it fails to load. |
 | `GroundCost` | Production cost per soldier carrying it, at his share (3059 A). |
+| `GroundSpeed` | Points it adds to the speed of the unit carrying it, in field units per second: negative slows it, positive speeds it up. A unit's speed is its body's `UnitSpeed` plus the `GroundSpeed` of all its weapons and pieces, never below 0. A design that would leave a team at 0 cannot be built, unless its body's own `UnitSpeed` is 0 (3248); a unit at 0 stays where it stands and fires only at what comes within its reach, picking a new target there when it must. At most 1,000 either way; left out, 0 (3243). The Armory shows it with its sign, and the research popup says "Slows the unit carrying it by 0.25." or "Makes the unit carrying it faster by 3." Vanilla: the Basic and Laser Rifles and the creatures' weapons 0, the other rifles and the beam rifles -0.25, the Plasma Thrower, the Rocket Launcher and every vehicle weapon -0.5 (3231). |
 | `GroundPicture` | Its picture in the Armory and among a technology's unlocks on the research screen (3196), a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that carries it (3148, 3151, 3196). Vanilla has every infantry weapon's so far, the Basic Rifle's `GroundWeapons/BasicRifle`, the Rail Rifle's `GroundWeapons/RailRifle`, the Magrail Rifle's `GroundWeapons/MagrailRifle`, the Laser Rifle's `GroundWeapons/LaserRifle`, the Photon Rifle's `GroundWeapons/PhotonRifle`, the Polaron Rifle's `GroundWeapons/PolaronRifle`, the Hypervelocity Rifle's `GroundWeapons/HypervelocityRifle`, the Plasma Thrower's `GroundWeapons/PlasmaThrower`, the Rocket Launcher's `GroundWeapons/RocketLauncher`, the Fusion Beam Rifle's `GroundWeapons/FusionBeamRifle` and the Phasor Beam Rifle's `GroundWeapons/PhasorBeamRifle`; no vehicle weapon has one yet. |
 | `ProjectileSpeed` | Field units per second; left out, the shot lands at once (2957 A). |
 | `IsBeam`, `BeamDuration` | A beam, as on ships (3197-3201): one hit and one critical roll when it starts, then it stays on its target for `BeamDuration` seconds, burning `DamageAmount` a second, and the weapon is ready again its `BeamDuration` plus `FireDelay` after the beam started, so a beam cut short does not fire sooner. `SalvoCount` and `SalvoTimer` do nothing for a beam, and each of its `ProjectileCount` is a beam. Armor, less armor piercing, is taken off each second of beam, a critical beam ignores armor, and a shield takes it first. When its target falls, a beam that hit swings with no new roll to the enemy soldier or vehicle nearest where its target stood within the shooter's `GroundMaxRange`; it ends when none is, when its target gets out of that reach, or when its shooter falls or changes sides. A combat building's beam reaches its whole tile, as its shots do (2974 A). A running beam is saved. A beam with no `BeamDuration` fires single shots (reported at load). |
@@ -219,7 +223,8 @@ Vanilla has no race rifles: the seven others, the same rifle with each race's ow
 
 Each piece is a file in `GroundGear`, one per piece, loaded from vanilla and the mod together (3165). As on ship
 modules, every stat works on any piece, whatever its slot: an armor piece can carry a shield and a gear piece armor or
-a slowdown (3175). A unit's armor, shield and slowdown are those of its armor piece and its gear piece added up.
+a speed (3175). A unit's armor and shield are those of its pieces added up, and its speed is its body's plus the
+`GroundSpeed` of its weapons and pieces (3243).
 
 | Field | Meaning |
 |---|---|
@@ -227,7 +232,7 @@ a slowdown (3175). A unit's armor, shield and slowdown are those of its armor pi
 | `Slot` | Required: `Armor` or `Equipment`. A file that names none is left out with a warning. |
 | `GroundMount` | Required: `Infantry` or `Vehicle`, which bodies wear it; a file that names neither is left out. |
 | `Armor` | Armor it adds to its wearer's body armor, taken off every hit (3163). |
-| `SpeedPenalty` | The share of its wearer's speed it takes, 0.2 for a fifth; at most 0.9, and a unit's two pieces together take at most 0.9. Left out, none. |
+| `GroundSpeed` | Points it adds to its wearer's speed, as a weapon's `GroundSpeed` does: negative slows, positive speeds up, at most 1,000 either way; left out, 0 (3243). Vanilla: the infantry vests and the shields -0.25, Heavy Plate -0.75, the vehicle armor pieces -0.5, the kits 0 (3231). The Armory and the research popup show it as they do a weapon's. `SpeedPenalty`, a share of speed, is gone. |
 | `ShieldPowerMax` | A personal shield of this many points. Every hit spends it first, critical hits too; armor piercing does nothing to it, and what gets through meets armor. Bombs, landing injuries, boarding and ship beams that wound troops aboard spend it too (3176, 3179). At most 1,000,000, as are the four below. |
 | `ShieldRechargeRate` | Points a second it recharges once its unit has gone `ShieldRechargeDelay` seconds without a hit (3177). |
 | `ShieldRechargeCombatRate` | Points a second it recharges during that pause, under fire, as a ship shield's combat rate does. Left out, none. |
@@ -256,7 +261,7 @@ A tech unlocks pieces as it unlocks ground weapons:
 - Each unit's armor is its body's plus its team's two pieces'. A shot first spends the unit's shield, if it has one
   (3176); what is left loses that armor, less its weapon's `GroundArmorPiercing` and, for a kinetic weapon, its
   empire's armor piercing technologies (3174), and a hit no stronger than that does nothing unless it is critical
-  (3170). A slowing piece slows only the team that wears it, each team walking at its own speed; the Armory's stats
+  (3170). Each team walks at its own speed, its weapon's and pieces' `GroundSpeed` added to its body's; the Armory's stats
   show the squad's average armor, its shield per unit, its healing and its slowest speed. A squad's strength counts
   its units' average armor (3168).
 - Vanilla has four personal shields in the gear slot, two for infantry and two for vehicles, each recharging after
@@ -279,10 +284,13 @@ A tech unlocks pieces as it unlocks ground weapons:
 - What a shield has spent is saved, set to none when the game is saved if it has recharged; a shield still
   recharging comes back with what it had left after its last hit, and its pause starts again when the game is
   loaded. A squad's strength counts its units' shields, at their most, as HP that armor does not protect (3178).
-- The AI's automatic design wears, on every team, the unlocked armor piece and the unlocked gear piece that do not
-  slow and give a bare body unit the most effective HP, each slot rated alone: its HP and 20 s of the piece's healing
-  against a reference shot of 2 less its armor, plus its shield; ties go to more armor, then the cheaper (3168, 3178,
-  3184).
+- The AI's automatic design wears, on every team, the unlocked armor piece and the unlocked gear piece that give a bare
+  body unit the most effective HP, each slot rated alone: its HP and 20 s of the piece's healing against a reference
+  shot of 2 less its armor, plus its shield; ties go to the faster piece, then the cheaper. It skips any weapon or
+  piece that would bring a unit's speed to 0, leaving an extra weapon slot empty if it must, unless the body's own
+  speed is 0. It spends the body's speed in this order: the main and heavy weapons, the extra weapon slots, where a
+  slot the alternating weapon would stop takes the other one, then the armor, then the gear (3168, 3178, 3184, 3237,
+  3244).
 - A mod whose techs unlock no pieces has no armor; vanilla's pieces load with the mod, so its techs can name them.
 
 ### Combat buildings
@@ -320,7 +328,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   (3086).
 - Each soldier picks an enemy soldier or the building by his weapon's aim and keeps it until it falls. He walks until
   it is within his weapon's max range, then, if his team closes in, keeps closing at half speed while he fires, until
-  it is within the effective range (2976 A, 3101). Buildings reach their whole tile (2974 A).
+  it is within the effective range (2976 A, 3101). Buildings reach their whole tile (2974 A). A unit at speed 0
+  stands still and fires only at what is within its reach, picking a new target there when its own is not (3243).
 - A vehicle with more than one weapon slot drives for its first weapon's target. Every other weapon fires on its own
   cooldown at a target of its own, picked by its aim among the enemies, or the building, within its max range, and
   holds fire while none is (3219).
@@ -349,7 +358,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   finished (3102 A).
 - The colony build list's Troops tab has a header per body the empire can train, infantry before vehicles, all open at
   first. Under each come the body's best loadout, the player's default design (tagged "default"), the premade design
-  and the player's other designs by name; a design the empire cannot build yet is left out. An AI empire's list holds
+  and the player's other designs by name; a design the empire cannot build yet is left out. A design that would leave
+  a team at speed 0 is listed with its name in red, and a click on it builds nothing (3248). An AI empire's list holds
   its best loadout and the premade design, and a creature's only its own design. A row shows its design's loadout in
   short ("4 Laser Rifle teams, 1 Rocket Launcher team") and its price (3058, 3096, 3103 B).
 - The button on a row marks a premade design or one of the player's obsolete, or brings it back: an obsolete design
@@ -425,8 +435,14 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 4
 
-- Equipment pieces: scopes and targeting, jump packs and servos, in tiers by tech (step 5b; 3164). Personal shields,
-  medkits and repair kits are built.
+- Equipment pieces: the Scope and Jump Jets for infantry and Stabilizers for vehicles (step 5b; 3246). Personal
+  shields, medkits and repair kits are built.
+- Firing on the move: 15% less of the hit chance unless the weapon is guided, 1.5 points less for each squad level,
+  none with vehicle Stabilizers (step 5b; 3230).
+- Airborne vehicles: a vehicle body marked airborne in its XML, with at most 3 weapon slots and 2 gear slots,
+  harder to hit for unguided weapons (step 10; 3233-3236).
+- Pictures of fallen units: bodies for infantry and wreckage for vehicles, named by `UnitBodyPicture` (step 11; 3242).
+- Stats per team in the Armory, each team's speed and the other stats its loadout gives it (step 12; 3250).
 - Aimed weapons: a troop type's XML will name body frames without the weapon and the point of the hand, and the
   weapon is drawn there, aimed (step 6; 2887 A).
 - The Codex and tooltips (step 7), then the balance pass and the AI-only galaxy probe (2969 A).
@@ -790,6 +806,28 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3226 | The Armory's cards stand five to a line, and a body of more than five teams scrolls them a line at a time with the mouse wheel, or a screenful by a click on the scroll bar beside them (Gilad, 2026-12-17). |
 | 3227 | The Armory's slot boxes drop the item's name under its picture: the name and stats show in the panel below the gear list when the cursor is on the slot, as in the shipyard, and an item without a picture yet shows its name inside its box (Gilad, 2026-12-17). |
 | 3228 | While an item rides on the cursor in the Armory, every slot that can take it, on every card shown, is outlined in green (Gilad, 2026-12-17). |
+| 3229 | A troop type's unit speed is to be checked when it loads, built later: a negative or non-number `UnitSpeed` becomes 5 with a warning in the log, and 0 stays allowed, for a unit that does not move (Gilad, 2026-12-17). |
+| 3230 | A unit firing while it moves hits at 15% less of its chance, at any range, unless its weapon is guided. Vehicle Stabilizers take the penalty away, and each level of the unit's squad takes 1.5 points off it, so a squad at the top level, 10, fires on the move as well as standing still (Gilad, 2026-12-17; step 5b). |
+| 3231 | Every ground weapon and every armor and gear piece weighs a number of speed points, in place of 3175's shares of speed and their 90% cap: a unit's speed is its body's speed less the weights of all it carries, and it can fall to 0, where the unit stays where it is and fires from there. The weights for now: the Basic and Laser Rifles 0; the heavier rifles and the beam rifles 0.25; the Plasma Thrower, the Rocket Launcher and vehicle weapons 0.5; infantry vests 0.25; Heavy Plate 0.75; vehicle armor pieces 0.5; shields 0.25; kits 0 (Gilad, 2026-12-17). |
+| 3232 | Jump Jets, 3164's jump pack for infantry, add 3 speed points (Gilad, 2026-12-17). |
+| 3233 | A vehicle troop type's XML can mark it airborne. An airborne body has at most 3 weapon slots and 2 gear slots, and the Armory and its tooltip say it is airborne (Gilad, 2026-12-17). |
+| 3234 | Unguided weapons hit an airborne unit at 25% less of their chance; guided weapons hit it as they hit anything else (Gilad, 2026-12-17). |
+| 3235 | Airborne squads take tiles and buildings as any other squad does (Gilad, 2026-12-17). |
+| 3236 | Vanilla gets an airborne vehicle with its own side-on idle and attack frames, painted in ComfyUI (Gilad, 2026-12-17). |
+| 3237 | The AI's automatic troop designs keep every unit's speed above 0 (Gilad, 2026-12-17). |
+| 3238 | In the zoomed fight an airborne unit is drawn raised above its spot by 0.6 of its picture's height, over a dark shadow on the ground at its spot, with a slow bob, each unit out of step with the others. Airborne units are drawn after every ground unit and the building; shots start from and land on the raised picture, and reach is measured from the spot (Gilad, 2026-12-17; option B of a preview sheet, at the middle of three heights). |
+| 3239 | An airborne unit has two short orange jets pointing down from under its hull, one under each side, flickering in length and ending well above its shadow (Gilad, 2026-12-17; J3 of a preview sheet of none, one blue, two blue and two orange). |
+| 3240 | An airborne unit's health and shield bars are drawn above it, not below as a ground unit's are, which also tells airborne units from ground units at a glance (Gilad, 2026-12-17). |
+| 3241 | An airborne body's XML can set where its jets sit in its picture and their color; left out, it gets 3239's two orange jets under the sides of its hull (Gilad, 2026-12-17). |
+| 3242 | Vanilla gets pictures of fallen units for `UnitBodyPicture` (3018), bodies for infantry and wreckage for vehicles, painted in ComfyUI, after step 5b (Gilad, 2026-12-17). |
+| 3243 | One XML field, `GroundSpeed`, on ground weapons and on armor and gear pieces alike, gives the points each adds to its unit's speed: negative slows, positive speeds up. A unit's speed is its body's plus all of its weapons' and pieces', never below 0. 3231's weights become negative speeds (Heavy Plate -0.75, and so on) and 3232's Jump Jets +3; replaces `SpeedPenalty` (Gilad, 2026-12-17). |
+| 3244 | The AI's automatic design picks each armor and gear piece by the strength it adds, a tie going to the faster piece, then the cheaper; it skips any weapon or piece that would bring a unit's speed to 0. Replaces 3168's rule that it wears only pieces that do not slow (Gilad, 2026-12-17). |
+| 3245 | Squad strength counts a Scope and Stabilizers by a formula, as ship strength counts weapons and modules; the formula comes for approval with the pieces (Gilad, 2026-12-17). |
+| 3246 | The three new pieces, in the gear slot: the Scope for infantry, its weapons' effective range 25% longer but never past their maximum range, speed 0, cost 1.5, on Crystalline Optics; Jump Jets for infantry, speed +3, cost 2, on Reaction Drive; Stabilizers for vehicles, no moving-fire penalty, speed -0.25, cost 4, on Rapid Fire PD. Their fields are `EffectiveRangeBonus` (a share) and `Stabilized` (true or false), and any piece can carry them (Gilad, 2026-12-17). |
+| 3247 | Step 5b's gear is built in three parts, each committed after Gilad sees it: speed in points (3231, 3243, 3244, 3237), firing on the move (3230), then the Scope, Jump Jets and Stabilizers (3245, 3246) (Gilad, 2026-12-17). |
+| 3248 | A design that would leave any of its teams at speed 0 cannot be built, by the player or the AI, unless its body's own speed is 0: the colony's build list still shows it, with its name in red, and a click on it builds nothing and plays the negative click; the Armory shows the squad's speed in red and says a team carries too much to move; a player's default design that cannot move is passed over for the best loadout (Gilad, 2026-12-17). |
+| 3249 | The Armory's squad stats show the squad's speed from its slowest team to its fastest, as "2-5", or one number when every team walks as fast (Gilad, 2026-12-17). |
+| 3250 | The Armory is to show stats per team, not only the squad's: each team's speed and the other stats its loadout gives it; planned, step 12 (Gilad, 2026-12-17). |
 
 ## How ground combat worked before Saturn
 
@@ -1375,7 +1413,9 @@ folded in below.
   - [ ] 5b. Equipment, one kind at a time (3164): personal shields built, any stat on any piece, with their look in
     the zoomed fight and the troop panel (3175-3181) (8c727fa15), then cut to four with a steady bubble and
     pictures (3212-3214); medkits and repair kits built, with plus signs on a healed unit (3182-3185)
-    (23766d05d), then cut to three (3215); scopes and targeting, jump packs and servos after.
+    (23766d05d), then cut to three (3215); then in three parts (3247): speed in points, every weapon and piece with a
+    `GroundSpeed` (3231, 3237, 3243, 3244); firing on the move (3230); the Scope, Jump Jets and Stabilizers (3245,
+    3246).
 - [ ] **6. Aimed weapons.** For troops with the new art, the weapon drawn at the hand and aimed, with a muzzle flash and
   a kick; the old attack frames otherwise (2887 A, 3034).
 - [x] **AI.** The AI picks troop designs and its building weapons from the gear its research has unlocked, and values
@@ -1390,6 +1430,12 @@ folded in below.
     (7bb18da28).
   - [x] 9b. Two vanilla beam weapons with their pictures (3200): the Fusion Beam Rifle and the Phasor Beam Rifle
     (3203, 3204).
+- [ ] **10. Airborne vehicles.** A vehicle body marked airborne, with at most 3 weapons and 2 gear pieces, unguided
+  weapons hitting it at 25% less of their chance, taking tiles as any squad does, and a vanilla airborne vehicle with
+  its own frames (3233-3236), drawn raised over a shadow with two jets and its bars above it (3238-3241).
+- [ ] **11. Fallen units' pictures.** Bodies for infantry and wreckage for vehicles, painted in ComfyUI (3242).
+- [ ] **12. Stats per team in the Armory.** Each team's speed and the other stats its loadout gives it, beside the
+  squad's (3250).
 
 ### Phase 5, boarding
 
@@ -1404,6 +1450,8 @@ draws), of which one tile is about 137 x 108 px; building icons of 48 and 64 px 
 with 2880 A, the weapons' projectile art and sounds.
 
 Nothing open. Notes for later:
+- Unit speed check (3229), not built yet: a troop type's `UnitSpeed` is not checked at load today. Since 3243 a
+  negative or non-number value makes its units stand still and fire, with no warning; the check would warn and use 5.
 - Balance pass, armor (5a, 3167-3174): the AI values armor piercing only in its building weapon picks, where the
   technologies raise the kinetic vehicle weapons'; its squad weapon pick, its refit rating and squad strength ignore
   it, and a piercing weapon's cost does not count it. With both secret armor piercing technologies (+3) every kinetic

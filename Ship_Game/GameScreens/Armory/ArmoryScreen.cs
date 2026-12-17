@@ -1066,23 +1066,24 @@ namespace Ship_Game.GameScreens.Armory
             Row(GameText.TroopArmor, squad.AverageArmor(livingOnly: false).String(2), Color.White);
             Row(GameText.ItemShieldPower, (squad.TotalShields(livingOnly: false) / Math.Max(squad.TotalUnits, 1)).String(1), Color.White);
             Row(GameText.ItemSquadHealing, string.Format(Localizer.Token(GameText.ItemHpPerSecond), squad.SquadHealRate(livingOnly: false).String(2)), Color.White);
-            Row(GameText.Speed, squad.SlowestSpeed.String(1), Color.White);
+            Row(GameText.Speed, SpeedRange(squad), Editor.CannotMove ? Color.IndianRed : Color.White);
             Row(GameText.ProductionCost, Editor.Cost.String(1), Color.White);
             string split = string.Format(Localizer.Token(GameText.TroopCostOfBodyAndLoadout), Editor.BodyCost.String(1), Editor.LoadoutCost.String(1));
             batch.DrawString(Fonts.Arial10, split, StatsRect.Right - 12 - Fonts.Arial10.TextWidth(split), y - 4, Color.Gray);
             y += 12;
             if (!Editor.CanBuild)
-                batch.DrawString(Fonts.Arial10, Localizer.Token(GameText.TroopDesignNeedsResearch), StatsRect.X + 12, y + 4, Color.IndianRed);
+                batch.DrawString(Fonts.Arial10, Localizer.Token(Editor.CannotMove ? GameText.TroopDesignCannotMove : GameText.TroopDesignNeedsResearch),
+                                 StatsRect.X + 12, y + 4, Color.IndianRed);
         }
 
         void DrawGearStats(SpriteBatch batch)
         {
             if (HoveredGear != null)
-                DrawWeaponStats(batch, HoveredGear);
+                DrawWeaponStats(batch, HoveredGear, GearPanel?.SelectedIndex == BuildingsTab);
             else if (HoveredPiece != null)
                 DrawPieceStats(batch, HoveredPiece);
             else if (HoveredSlotGear != null)
-                DrawWeaponStats(batch, HoveredSlotGear);
+                DrawWeaponStats(batch, HoveredSlotGear, forBuilding: false);
             else if (HoveredSlotPiece != null)
                 DrawPieceStats(batch, HoveredSlotPiece);
         }
@@ -1111,8 +1112,8 @@ namespace Ship_Game.GameScreens.Armory
         {
             if (piece.Armor > 0f)
                 row(GameText.ItemArmorAdded, piece.Armor.String(2));
-            if (piece.Slows)
-                row(GameText.ItemSlowsBy, $"{(piece.SpeedPenalty * 100f).String(0)}%");
+            if (piece.GroundSpeed != 0f)
+                row(GameText.ItemSpeed, SignedSpeed(piece.GroundSpeed));
             if (piece.ShieldPowerMax > 0f)
             {
                 row(GameText.ItemShieldPower, piece.ShieldPowerMax.String(1));
@@ -1126,7 +1127,16 @@ namespace Ship_Game.GameScreens.Armory
             row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), Editor.ActualPieceCost(piece).String(1)));
         }
 
-        void DrawWeaponStats(SpriteBatch batch, IWeaponTemplate w)
+        internal static string SignedSpeed(float speed) => speed > 0f ? "+" + speed.String(2) : speed.String(2);
+
+        internal static string SpeedRange(Troop squad)
+        {
+            string slowest = squad.SlowestSpeed.String(2);
+            string fastest = squad.FastestSpeed.String(2);
+            return slowest == fastest ? slowest : $"{slowest}-{fastest}";
+        }
+
+        void DrawWeaponStats(SpriteBatch batch, IWeaponTemplate w, bool forBuilding)
         {
             float textX = GearStatsRect.X + 12;
             float top = GearStatsRect.Y + 36;
@@ -1141,10 +1151,10 @@ namespace Ship_Game.GameScreens.Armory
                 batch.DrawString(Fonts.Arial12Bold, value, GearStatsRect.Right - 12 - Fonts.Arial12Bold.TextWidth(value), y, color);
                 y += 22;
             }
-            WeaponStatRows(w, Row);
+            WeaponStatRows(w, Row, forBuilding);
         }
 
-        internal void WeaponStatRows(IWeaponTemplate w, Action<GameText, string, Color> row)
+        internal void WeaponStatRows(IWeaponTemplate w, Action<GameText, string, Color> row, bool forBuilding = false)
         {
             Color plain = Color.White;
             float piercing = TileFight.ArmorPiercingOf(w, Player);
@@ -1165,6 +1175,8 @@ namespace Ship_Game.GameScreens.Armory
             row(GameText.ItemMaxRange, w.GroundMaxRange.String(), plain);
             row(GameText.ItemHitChance, $"{w.HitChance.String(0)}%", plain);
             row(GameText.ItemAimsAt, Localizer.Token(aim), plain);
+            if (w.GroundSpeed != 0f && !forBuilding)
+                row(GameText.ItemSpeed, SignedSpeed(w.GroundSpeed), plain);
             row(GameText.TroopDamagePerSecond, WeaponTemplate.GroundDamagePerSecondWithTechs(w, Player.data).String(2), plain);
             row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), Editor.ActualItemCost(w).String(1)), plain);
         }

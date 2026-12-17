@@ -14,6 +14,7 @@
   <GroundTarget>Units</GroundTarget>
   <GroundEffectiveRange>25</GroundEffectiveRange>
   <GroundMaxRange>50</GroundMaxRange>
+  <GroundSpeed>-0.25</GroundSpeed>
   <GroundCost>6.5</GroundCost>
   <GroundMount>Infantry</GroundMount>
   <GroundPicture>GroundWeapons/FusionBeamRifle</GroundPicture>

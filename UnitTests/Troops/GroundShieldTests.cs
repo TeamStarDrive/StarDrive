@@ -117,7 +117,8 @@ public class GroundShieldTests : StarDriveTest
                       "Energy Shielding unlocks the first infantry and vehicle shields");
         UnlockItem shown = UnlockItem.CreateUnlocksList(ResourceManager.Tech("EnergyShielding"), Player)
                                      .First(u => u.groundGear?.UID == "Personal Shield");
-        Assert.AreEqual("Gives a shield of 4. It recharges 1 per second after 4 s without a hit.", shown.Description);
+        Assert.AreEqual("Gives a shield of 4. It recharges 1 per second after 4 s without a hit. Slows the unit carrying it by 0.25.",
+                        shown.Description);
         AddArmoredPack();
         StringAssert.StartsWith(UnlockItem.GroundGearStats(Piece(ArmoredPack)), "Adds 0.4 armor. Gives a shield of 6.",
                                 "a piece shows every stat it has");
@@ -132,22 +133,21 @@ public class GroundShieldTests : StarDriveTest
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
             UID = "TEST_ShieldedPlate", Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = 0.5f, ShieldPowerMax = 5f,
-            SpeedPenalty = 0.5f,
+            GroundSpeed = -1f,
         });
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = "TEST_SlowGear", Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, SpeedPenalty = 0.6f,
+            UID = "TEST_SlowGear", Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, GroundSpeed = -10f,
         });
         AddArmoredPack();
         Troop squad = Squad(Marines(ArmoredPack, armor: "TEST_ShieldedPlate"), Player);
         TroopUnit unit = squad.Units[0];
         AssertEqual(0.001f, squad.UnitArmor + 0.5f + 0.4f, squad.ArmorOf(unit), "armor from the armor slot and from the gear slot (3175)");
         AssertEqual(0.001f, 5f + 6f, squad.ShieldMaxOf(unit), "and a shield from both");
-        AssertEqual(0.001f, squad.UnitSpeed * 0.5f, squad.SpeedOf(unit), "the armor piece's slowing");
+        AssertEqual(0.001f, squad.UnitSpeed - 1f, squad.SpeedOf(unit), "the armor piece's speed");
 
         unit.Equipment = "TEST_SlowGear";
-        AssertEqual(0.001f, squad.UnitSpeed * (1f - ResourceManager.MostSpeedPenalty), squad.SpeedOf(unit),
-                    "a slowing gear piece adds to it, never past the most a unit can be slowed");
+        AssertEqual(0f, squad.SpeedOf(unit), "a slowing gear piece adds to it, and a unit's speed never goes below 0 (3243)");
     }
 
     [TestMethod]

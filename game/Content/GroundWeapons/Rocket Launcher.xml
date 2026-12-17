@@ -11,6 +11,7 @@
   <FireDelay>3.8</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
   <GroundEffectiveRange>60</GroundEffectiveRange>
+  <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>8</GroundCost>
   <GroundMount>Infantry</GroundMount>
   <GroundPicture>GroundWeapons/RocketLauncher</GroundPicture>

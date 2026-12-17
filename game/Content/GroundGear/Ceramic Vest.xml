@@ -5,6 +5,7 @@
   <Slot>Armor</Slot>
   <GroundMount>Infantry</GroundMount>
   <Armor>0.6</Armor>
+  <GroundSpeed>-0.25</GroundSpeed>
   <GroundCost>2</GroundCost>
   <Picture>GroundGear/CeramicVest</Picture>
 </GroundGear>

@@ -642,14 +642,17 @@ namespace Ship_Game
 
         public float SpeedOf(TroopUnit unit)
         {
-            float penalty = 0f;
+            float speed = UnitSpeed;
             if (unit != null)
             {
                 for (int p = 0; p < unit.Pieces; ++p)
                     if (PieceOf(unit, p) is { } piece)
-                        penalty += piece.SpeedPenalty;
+                        speed += piece.GroundSpeed;
+                for (int s = 0; s < unit.WeaponSlots; ++s)
+                    if (UnitWeapon(unit, s) is { } weapon)
+                        speed += weapon.GroundSpeed;
             }
-            return UnitSpeed * (1f - Math.Min(penalty, ResourceManager.MostSpeedPenalty));
+            return Math.Max(speed, 0f);
         }
 
         public struct ShieldStats
@@ -857,6 +860,19 @@ namespace Ship_Game
                 for (int i = 0; i < Units.Count; ++i)
                     slowest = Math.Min(slowest, SpeedOf(Units[i]));
                 return slowest;
+            }
+        }
+
+        [XmlIgnore] public float FastestSpeed
+        {
+            get
+            {
+                if (Units == null || Units.Count == 0)
+                    return UnitSpeed;
+                float fastest = 0f;
+                for (int i = 0; i < Units.Count; ++i)
+                    fastest = Math.Max(fastest, SpeedOf(Units[i]));
+                return fastest;
             }
         }
 

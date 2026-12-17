@@ -13,6 +13,7 @@
   <GroundEffectiveRange>22.5</GroundEffectiveRange>
   <GroundMaxRange>45</GroundMaxRange>
   <GroundArmorPiercing>1</GroundArmorPiercing>
+  <GroundSpeed>-0.25</GroundSpeed>
   <GroundCost>6</GroundCost>
   <GroundMount>Infantry</GroundMount>
   <GroundPicture>GroundWeapons/MagrailRifle</GroundPicture>

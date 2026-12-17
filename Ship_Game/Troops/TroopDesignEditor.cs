@@ -21,6 +21,7 @@ namespace Ship_Game
         public Troop Squad { get; private set; }
         public bool Changed { get; private set; }
         public bool CanBuild { get; private set; }
+        public bool CannotMove { get; private set; }
 
         public TroopDesignEditor(Empire player)
         {
@@ -348,6 +349,7 @@ namespace Ship_Game
             ResourceManager.TryCreateTroop(Design, Player, out Troop squad);
             Squad = squad;
             CanBuild = Player.CanBuildTroopDesign(Design);
+            CannotMove = ResourceManager.TroopDesignCannotMove(Design);
         }
 
         public bool IsValid => Design != null && ResourceManager.IsValidTroopDesign(Design, Design.Name);

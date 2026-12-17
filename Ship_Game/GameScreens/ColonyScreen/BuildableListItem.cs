@@ -23,6 +23,7 @@ namespace Ship_Game
         string TroopLoadoutCut;
         float TroopLoadoutCutWidth;
         bool IsDefaultDesign;
+        internal readonly bool CannotMove;
         readonly SubTexture ProdIcon = ResourceManager.Texture("NewUI/icon_production");
         readonly SubTexture CostIcon = ResourceManager.Texture("UI/icon_money_22");
         readonly Font Font8 = Fonts.Arial8Bold;
@@ -55,6 +56,7 @@ namespace Ship_Game
                        : design.IsPremade ? sample.DisplayNameEmpire(owner) : design.Name;
             TroopLoadout = design.IsCreature ? sample.Class : design.LoadoutSummary(sample.Figures, sample.IsVehicle);
             IsDefaultDesign = design.IsPlayerDesign && owner.TroopDesignFor(design.Troop) == design;
+            CannotMove = ResourceManager.TroopDesignCannotMove(design);
             if (owner == screen.Player && owner.CanMarkObsolete(design))
                 AddCancel(new Vector2(LowRes ? -14 : -20, 0), GameText.TroopDesignObsoleteTip, OnObsoleteClicked);
         }
@@ -199,7 +201,7 @@ namespace Ship_Game
         {
             Empire owner = Screen.P.Owner;
             sample.Draw(Screen.Universe, batch, new Vector2(X, Y-2), new Vector2(IconSize));
-            batch.DrawString(Font12, TroopTitle, TextX+2, Y+2, owner.IsObsolete(design) ? Color.Red : Color.White);
+            batch.DrawString(Font12, TroopTitle, TextX+2, Y+2, owner.IsObsolete(design) || CannotMove ? Color.Red : Color.White);
             if (IsDefaultDesign)
                 batch.DrawString(Font8, Localizer.Token(GameText.TroopDefaultTag), TextX + 8 + Font12.TextWidth(TroopTitle), Y+5, Color.LightGreen);
             batch.DrawString(Font8, TroopLoadoutShown, TextX+4, Y+16, Color.Orange);

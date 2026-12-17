@@ -370,6 +370,11 @@ namespace Ship_Game
 
         public void Build(TroopDesign design, int repeat = 1)
         {
+            if (!P.Owner.CanBuildTroopDesign(design))
+            {
+                GameAudio.NegativeClick();
+                return;
+            }
             for (int i = 0; i < repeat; i++)
             {
                 P.Construction.Enqueue(design, design.IsAutomatic ? null : design.Name, QueueItemType.Troop);

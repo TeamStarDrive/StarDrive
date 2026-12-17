@@ -1102,6 +1102,9 @@ namespace Ship_Game
         public bool WeCanBuildTroop(string id) => UnlockedTroopDict.TryGetValue(id, out bool canBuild) && canBuild;
 
         public bool CanBuildTroopDesign(TroopDesign design)
+            => IsTroopDesignUnlocked(design) && !ResourceManager.TroopDesignCannotMove(design);
+
+        public bool IsTroopDesignUnlocked(TroopDesign design)
         {
             if (design?.Troop == null || !WeCanBuildTroop(design.Troop))
                 return false;

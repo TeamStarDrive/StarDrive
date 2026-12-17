@@ -31,6 +31,7 @@ namespace Ship_Game.GameScreens.Armory
             readonly ArmoryLoadScreen Screen;
             public readonly TroopDesign Design;
             public readonly bool CanBuild;
+            readonly GameText? WhyNot;
 
             public LoadItem(ArmoryLoadScreen screen, string header) : base(header)
             {
@@ -42,6 +43,7 @@ namespace Ship_Game.GameScreens.Armory
                 Screen = screen;
                 Design = design;
                 CanBuild = screen.Screen.Player.CanBuildTroopDesign(design);
+                WhyNot = WhyNotBuildable(design, screen.Screen.Player);
                 if (design.IsPlayerDesign)
                     AddCancel(new(-30, 0), Localizer.Token(GameText.DeleteTroopDesignTip), () => Screen.PromptDelete(design));
             }
@@ -53,8 +55,8 @@ namespace Ship_Game.GameScreens.Armory
                     return;
                 batch.DrawString(Fonts.Arial12Bold, Design.Name, X + 10, Y + 4, CanBuild ? Screen.Screen.Player.EmpireColor : Color.Gray);
                 string kind = Design.IsPlayerDesign ? Localizer.Token(GameText.TroopDesignYours) : Localizer.Token(GameText.TroopDesignPremade);
-                if (!CanBuild)
-                    kind += "  " + Localizer.Token(GameText.TroopDesignNeedsResearch);
+                if (WhyNot is GameText why)
+                    kind += "  " + Localizer.Token(why);
                 batch.DrawString(Fonts.Arial8Bold, kind, X + 12, Y + 20, Color.DarkGray);
             }
         }
@@ -90,6 +92,13 @@ namespace Ship_Game.GameScreens.Armory
             ButtonSmall(listRect.Right - 88, Filter.Y - 2, GameText.Load, b => LoadSelected());
             Fill(null);
             base.LoadContent();
+        }
+
+        internal static GameText? WhyNotBuildable(TroopDesign design, Empire player)
+        {
+            if (player.CanBuildTroopDesign(design))
+                return null;
+            return ResourceManager.TroopDesignCannotMove(design) ? GameText.TroopDesignCannotMove : GameText.TroopDesignNeedsResearch;
         }
 
         public static bool Shows(TroopDesign design, Empire player) => !design.IsAIDesign || player.CanBuildTroopDesign(design);

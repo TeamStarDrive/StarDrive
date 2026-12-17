@@ -6716,8 +6716,8 @@ namespace Ship_Game
         ItemVehicleArmor = 7473,
         /// <summary>Armor added</summary>
         ItemArmorAdded = 7474,
-        /// <summary>Slows its wearer by</summary>
-        ItemSlowsBy = 7475,
+        /// <summary>Speed</summary>
+        ItemSpeed = 7475,
         /// <summary>Adds {0} armor.</summary>
         GroundArmorStats = 7476,
         /// <summary>Effective range</summary>
@@ -6742,7 +6742,7 @@ namespace Ship_Game
         ItemShieldPause = 7487,
         /// <summary>Recharge under fire</summary>
         ItemShieldCombatRecharge = 7488,
-        /// <summary>Slows its wearer by {0}%.</summary>
+        /// <summary>Slows the unit carrying it by {0}.</summary>
         GroundGearSlows = 7493,
         /// <summary>Gives a shield of {0}.</summary>
         GroundGearShield = 7494,
@@ -6800,6 +6800,10 @@ namespace Ship_Game
         GroundWeaponFusionBeamRifle = 7527,
         /// <summary>Phasor Beam Rifle</summary>
         GroundWeaponPhasorBeamRifle = 7528,
+        /// <summary>Makes the unit carrying it faster by {0}.</summary>
+        GroundGearSpeedsUp = 7529,
+        /// <summary>A team carries too much to move, so it cannot be built</summary>
+        TroopDesignCannotMove = 7530,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

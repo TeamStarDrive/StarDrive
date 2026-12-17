@@ -1120,6 +1120,27 @@ namespace Ship_Game
             return items * body.SoldierShare;
         }
 
+        public static bool TroopDesignCannotMove(TroopDesign design)
+        {
+            if (design?.Troop == null || !GetTroopTemplate(design.Troop, out Troop body) || !(body.UnitSpeed > 0f))
+                return false;
+            for (int figure = 0; figure < body.Figures; ++figure)
+            {
+                float speed = body.UnitSpeed;
+                for (int s = 0; s < body.WeaponSlotCount; ++s)
+                    if (GetGroundWeapon(design.WeaponAt(figure, s), out IWeaponTemplate weapon))
+                        speed += weapon.GroundSpeed;
+                if (GetGroundGear(design.ArmorOf(figure), out GroundGear armor))
+                    speed += armor.GroundSpeed;
+                for (int s = 0; s < body.GearSlotCount; ++s)
+                    if (GetGroundGear(design.GearAt(figure, s), out GroundGear piece))
+                        speed += piece.GroundSpeed;
+                if (!(speed > 0f))
+                    return true;
+            }
+            return false;
+        }
+
         public static float TroopDesignCost(TroopDesign design)
         {
             if (design?.Troop == null || !GetTroopTemplate(design.Troop, out Troop body))
@@ -2829,6 +2850,7 @@ namespace Ship_Game
             w.ProjectileSpeed = ValidGroundStat(w, "ProjectileSpeed", w.ProjectileSpeed, 0f, float.MaxValue, 0f);
             w.SalvoDuration = ValidGroundStat(w, "SalvoTimer", w.SalvoDuration, 0f, float.MaxValue, 0f);
             w.GroundCost = ValidGroundStat(w, "GroundCost", w.GroundCost, 0f, float.MaxValue, 0f);
+            w.GroundSpeed = ValidGroundStat(w, "GroundSpeed", w.GroundSpeed, -MostGroundSpeed, MostGroundSpeed, 0f);
             w.SalvoCount = ValidGroundCount(w, "SalvoCount", w.SalvoCount);
             w.ProjectileCount = ValidGroundCount(w, "ProjectileCount", w.ProjectileCount);
             if (!float.IsFinite(w.FireDelay) || w.FireDelay <= 0f)
@@ -2911,7 +2933,7 @@ namespace Ship_Game
                 return false;
             }
             g.Armor = ValidGearStat(g, "Armor", g.Armor, 0f, float.MaxValue);
-            g.SpeedPenalty = ValidGearStat(g, "SpeedPenalty", g.SpeedPenalty, 0f, MostSpeedPenalty);
+            g.GroundSpeed = ValidGearStat(g, "GroundSpeed", g.GroundSpeed, -MostGroundSpeed, MostGroundSpeed);
             g.ShieldPowerMax = ValidGearStat(g, "ShieldPowerMax", g.ShieldPowerMax, 0f, MostShieldStat);
             g.ShieldRechargeRate = ValidGearStat(g, "ShieldRechargeRate", g.ShieldRechargeRate, 0f, MostShieldStat);
             g.ShieldRechargeCombatRate = ValidGearStat(g, "ShieldRechargeCombatRate", g.ShieldRechargeCombatRate, 0f, MostShieldStat);
@@ -2927,14 +2949,14 @@ namespace Ship_Game
             return true;
         }
 
-        public const float MostSpeedPenalty = 0.9f;
+        public const float MostGroundSpeed = 1000f;
         public const float MostShieldStat = 1_000_000f;
 
         static float ValidGearStat(GroundGear g, string field, float value, float min, float max)
         {
             if (float.IsFinite(value) && value >= min && value <= max)
                 return value;
-            float valid = float.IsFinite(value) ? Math.Clamp(value, min, max) : min;
+            float valid = Math.Clamp(float.IsFinite(value) ? value : 0f, min, max);
             Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} has {field} {value}: using {valid}");
             return valid;
         }

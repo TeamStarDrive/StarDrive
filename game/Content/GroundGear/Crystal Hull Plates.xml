@@ -5,6 +5,7 @@
   <Slot>Armor</Slot>
   <GroundMount>Vehicle</GroundMount>
   <Armor>2.0</Armor>
+  <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>18</GroundCost>
   <Picture>GroundGear/CrystalHullPlates</Picture>
 </GroundGear>

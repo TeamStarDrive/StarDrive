@@ -152,7 +152,7 @@ namespace Ship_Game
 
             var ready = new Array<TroopDesign>();
             foreach (TroopDesign design in ResourceManager.TroopDesigns)
-                if (design.IsAIDesign && design.Troop == body && (withObsolete || !IsObsolete(design)) && CanBuildTroopDesign(design))
+                if (design.IsAIDesign && design.Troop == body && (withObsolete || !IsObsolete(design)) && IsTroopDesignUnlocked(design))
                     ready.Add(design);
             ready.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
             designs.AddRange(ready);
@@ -162,7 +162,7 @@ namespace Ship_Game
                 var own = new Array<TroopDesign>();
                 foreach (TroopDesign design in ResourceManager.TroopDesigns)
                     if (design.IsPlayerDesign && design != byDefault && design.Troop == body
-                        && (withObsolete || !design.Obsolete) && CanBuildTroopDesign(design))
+                        && (withObsolete || !design.Obsolete) && IsTroopDesignUnlocked(design))
                         own.Add(design);
                 own.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
                 designs.AddRange(own);
@@ -263,10 +263,10 @@ namespace Ship_Game
             if (premade == null || premade.IsCreature)
                 return null;
 
-            IWeaponTemplate main = body.IsVehicle ? BestGroundWeapon(body, null) : BestGroundWeapon(body, GroundTarget.Units);
+            IWeaponTemplate main = BestGroundWeapon(body, body.IsVehicle ? null : GroundTarget.Units, body.UnitSpeed);
             if (main == null)
                 return null;
-            IWeaponTemplate heavy = body.IsVehicle || heavyTeams <= 0 ? null : BestGroundWeapon(body, GroundTarget.Buildings);
+            IWeaponTemplate heavy = body.IsVehicle || heavyTeams <= 0 ? null : BestGroundWeapon(body, GroundTarget.Buildings, body.UnitSpeed);
             int figures = body.Figures;
             int heavyCount = heavy == null ? 0 : System.Math.Min(heavyTeams, figures - 1);
 
@@ -274,11 +274,18 @@ namespace Ship_Game
             for (int f = 0; f < figures; ++f)
                 weapons[f] = f < figures - heavyCount ? main.UID : heavy.UID;
 
-            GroundGear armor = BestPiece(body, GearSlot.Armor, null);
+            float speed = body.UnitSpeed + (heavyCount > 0 ? System.Math.Min(main.GroundSpeed, heavy.GroundSpeed) : main.GroundSpeed);
+            string[][] moreWeapons = MoreWeaponsFor(body, main, ref speed);
+            GroundGear armor = BestPiece(body, GearSlot.Armor, null, speed);
+            if (armor != null)
+                speed += armor.GroundSpeed;
             var carried = new Array<GroundGear>();
-            GroundGear gear = BestPiece(body, GearSlot.Equipment, carried);
+            GroundGear gear = BestPiece(body, GearSlot.Equipment, carried, speed);
             if (gear != null)
+            {
                 carried.Add(gear);
+                speed += gear.GroundSpeed;
+            }
             return new TroopDesign
             {
                 Name = string.Format(Localizer.Token(GameText.TroopBestLoadout), body.Name),
@@ -286,36 +293,47 @@ namespace Ship_Game
                 Weapons = weapons,
                 Armor = armor != null ? new[] { armor.UID } : Empty<string>.Array,
                 Gear = gear != null ? new[] { gear.UID } : Empty<string>.Array,
-                MoreWeapons = MoreWeaponsFor(body, main),
-                MoreGear = MoreGearFor(body, carried),
+                MoreWeapons = moreWeapons,
+                MoreGear = MoreGearFor(body, carried, speed),
                 IsAutomatic = true,
             };
         }
 
-        string[][] MoreWeaponsFor(Troop body, IWeaponTemplate main)
+        static bool Stops(Troop body, float speed) => body.UnitSpeed > 0f && !(speed > 0f);
+
+        string[][] MoreWeaponsFor(Troop body, IWeaponTemplate main, ref float speed)
         {
             int slots = body.WeaponSlotCount;
             if (slots <= 1)
                 return Empty<string[]>.Array;
             GroundTarget otherKind = main.GroundTarget == GroundTarget.Buildings ? GroundTarget.Units : GroundTarget.Buildings;
-            IWeaponTemplate other = BestGroundWeapon(body, otherKind) ?? main;
-            var more = new string[slots - 1];
+            IWeaponTemplate other = BestGroundWeapon(body, otherKind, speed) ?? main;
+            var more = new Array<string>();
             for (int s = 1; s < slots; ++s)
-                more[s - 1] = s % 2 == 1 ? other.UID : main.UID;
-            return new[] { more };
+            {
+                IWeaponTemplate next = s % 2 == 1 ? other : main;
+                if (Stops(body, speed + next.GroundSpeed))
+                    next = next == main ? other : main;
+                if (Stops(body, speed + next.GroundSpeed))
+                    break;
+                speed += next.GroundSpeed;
+                more.Add(next.UID);
+            }
+            return more.Count > 0 ? new[] { more.ToArray() } : Empty<string[]>.Array;
         }
 
-        string[][] MoreGearFor(Troop body, Array<GroundGear> carried)
+        string[][] MoreGearFor(Troop body, Array<GroundGear> carried, float speed)
         {
             if (body.GearSlotCount <= 1 || carried.Count == 0)
                 return Empty<string[]>.Array;
             var more = new Array<string>();
             for (int s = 1; s < body.GearSlotCount; ++s)
             {
-                GroundGear next = BestPiece(body, GearSlot.Equipment, carried);
+                GroundGear next = BestPiece(body, GearSlot.Equipment, carried, speed);
                 if (next == null)
                     break;
                 carried.Add(next);
+                speed += next.GroundSpeed;
                 more.Add(next.UID);
             }
             return more.Count > 0 ? new[] { more.ToArray() } : Empty<string[]>.Array;
@@ -329,20 +347,20 @@ namespace Ship_Game
             return hp * Troop.ReferenceShotDamage / throughArmor + piece.ShieldPowerMax;
         }
 
-        GroundGear BestPiece(Troop body, GearSlot slot, Array<GroundGear> carried)
+        GroundGear BestPiece(Troop body, GearSlot slot, Array<GroundGear> carried, float speed)
         {
             GroundGear best = null;
             float bestHP = 0f;
             foreach (GroundGear piece in ResourceManager.AllGroundGear)
             {
-                if (!CanWear(body, piece, slot) || piece.Slows || carried != null && carried.ContainsRef(piece))
+                if (!CanWear(body, piece, slot) || carried != null && carried.ContainsRef(piece) || Stops(body, speed + piece.GroundSpeed))
                     continue;
                 float hp = EffectiveHPWith(body, piece);
                 if (best == null || hp > bestHP
-                    || hp == bestHP && (piece.Armor > best.Armor
-                                        || piece.Armor == best.Armor && (piece.GroundCost < best.GroundCost
-                                                                         || piece.GroundCost == best.GroundCost
-                                                                            && string.CompareOrdinal(piece.UID, best.UID) < 0)))
+                    || hp == bestHP && (piece.GroundSpeed > best.GroundSpeed
+                                        || piece.GroundSpeed == best.GroundSpeed && (piece.GroundCost < best.GroundCost
+                                                                                     || piece.GroundCost == best.GroundCost
+                                                                                        && string.CompareOrdinal(piece.UID, best.UID) < 0)))
                 {
                     best = piece;
                     bestHP = hp;
@@ -351,13 +369,13 @@ namespace Ship_Game
             return best;
         }
 
-        IWeaponTemplate BestGroundWeapon(Troop body, GroundTarget? aim)
+        IWeaponTemplate BestGroundWeapon(Troop body, GroundTarget? aim, float speed)
         {
             IWeaponTemplate bestLong = null, bestShort = null;
             float longDps = 0f, shortDps = 0f;
             foreach (IWeaponTemplate w in ResourceManager.GroundWeapons)
             {
-                if (!CanArm(body, w))
+                if (!CanArm(body, w) || Stops(body, speed + w.GroundSpeed))
                     continue;
                 if (aim != null && w.GroundTarget != aim && w.GroundTarget != GroundTarget.Any)
                     continue;

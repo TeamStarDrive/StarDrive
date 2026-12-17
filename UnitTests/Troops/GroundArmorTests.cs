@@ -55,27 +55,27 @@ public class GroundArmorTests : StarDriveTest
     static GroundGear Piece(string uid) => ResourceManager.GetGroundGearOrNull(uid);
 
     [TestMethod]
-    public void EveryVanillaArmorPieceLoadsWithItsClassArmorSlowdownAndCost()
+    public void EveryVanillaArmorPieceLoadsWithItsClassArmorSpeedAndCost()
     {
-        var expected = new (string uid, GroundMount mount, float armor, float slows, float cost)[]
+        var expected = new (string uid, GroundMount mount, float armor, float speed, float cost)[]
         {
-            ("Flak Vest", GroundMount.Infantry, 0.3f, 0f, 1f), ("Ceramic Vest", GroundMount.Infantry, 0.6f, 0f, 2f),
-            ("Heavy Plate", GroundMount.Infantry, 0.6f, 0.15f, 1.5f), ("Composite Vest", GroundMount.Infantry, 0.9f, 0f, 3.5f),
-            ("Crystal Weave", GroundMount.Infantry, 1.2f, 0f, 5f),
-            ("Vehicle Plating", GroundMount.Vehicle, 0.5f, 0f, 4f), ("Ceramic Hull Plates", GroundMount.Vehicle, 1f, 0f, 8f),
-            ("Composite Hull Plates", GroundMount.Vehicle, 1.5f, 0f, 12f), ("Heavy Reactive Plates", GroundMount.Vehicle, 1f, 0.15f, 6f),
-            ("Crystal Hull Plates", GroundMount.Vehicle, 2f, 0f, 18f),
+            ("Flak Vest", GroundMount.Infantry, 0.3f, -0.25f, 1f), ("Ceramic Vest", GroundMount.Infantry, 0.6f, -0.25f, 2f),
+            ("Heavy Plate", GroundMount.Infantry, 0.6f, -0.75f, 1.5f), ("Composite Vest", GroundMount.Infantry, 0.9f, -0.25f, 3.5f),
+            ("Crystal Weave", GroundMount.Infantry, 1.2f, -0.25f, 5f),
+            ("Vehicle Plating", GroundMount.Vehicle, 0.5f, -0.5f, 4f), ("Ceramic Hull Plates", GroundMount.Vehicle, 1f, -0.5f, 8f),
+            ("Composite Hull Plates", GroundMount.Vehicle, 1.5f, -0.5f, 12f), ("Heavy Reactive Plates", GroundMount.Vehicle, 1f, -0.5f, 6f),
+            ("Crystal Hull Plates", GroundMount.Vehicle, 2f, -0.5f, 18f),
         };
         AssertEqual(expected.Length, ResourceManager.AllGroundGear.Count(p => p.Slot == GearSlot.Armor), "ten armor pieces");
         Assert.IsNull(Piece("Powered Armor"), "Powered Armor is gone (3207)");
-        foreach ((string uid, GroundMount mount, float armor, float slows, float cost) in expected)
+        foreach ((string uid, GroundMount mount, float armor, float speed, float cost) in expected)
         {
             GroundGear piece = Piece(uid);
             Assert.IsNotNull(piece, $"{uid} loads (3167)");
             Assert.AreEqual(GearSlot.Armor, piece.Slot, uid);
             Assert.AreEqual(mount, piece.GroundMount, uid);
             AssertEqual(0.001f, armor, piece.Armor, uid);
-            AssertEqual(0.001f, slows, piece.SpeedPenalty, uid);
+            AssertEqual(0.001f, speed, piece.GroundSpeed, $"{uid}'s speed (3231, 3243)");
             AssertEqual(0.001f, cost, piece.GroundCost, uid);
             Assert.IsTrue(Localizer.Contains(piece.NameIndex), $"{uid} has its name in the text file");
             Assert.AreEqual(Localizer.Token(piece.NameIndex), piece.DisplayName, uid);
@@ -137,12 +137,12 @@ public class GroundArmorTests : StarDriveTest
 
             var odd = new GroundGear
             {
-                UID = "TEST_Odd", Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = -1f, SpeedPenalty = 2f,
+                UID = "TEST_Odd", Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = -1f, GroundSpeed = -5000f,
                 GroundCost = float.NaN, Picture = "NewUI/TEST_no_such_picture",
             };
             Assert.IsTrue(ResourceManager.AddLoadedGroundGear(odd), "bad numbers never leave a piece out");
             AssertEqual(0f, odd.Armor, "armor below 0 becomes 0");
-            AssertEqual(ResourceManager.MostSpeedPenalty, odd.SpeedPenalty, "a piece never stops its wearer");
+            AssertEqual(-ResourceManager.MostGroundSpeed, odd.GroundSpeed, "a speed past the most a piece can give is cut to it");
             AssertEqual(0f, odd.GroundCost, "a cost that is not a number becomes 0");
             Assert.IsNull(odd.Picture, "a picture that does not exist is dropped, so its box stays empty");
         }
@@ -164,10 +164,12 @@ public class GroundArmorTests : StarDriveTest
                                      .FirstOrDefault(u => u.Type == UnlockType.GroundGear && u.groundGear?.UID == "Ceramic Vest");
         Assert.IsNotNull(shown, "the research screen lists the piece among the tech's unlocks");
         Assert.AreEqual(Piece("Ceramic Vest").DisplayName, shown.Title);
-        Assert.AreEqual(string.Format(Localizer.Token(GameText.GroundArmorStats), "0.6"), shown.Description, "with the armor it adds");
+        Assert.AreEqual(string.Format(Localizer.Token(GameText.GroundArmorStats), "0.6") + " "
+                        + string.Format(Localizer.Token(GameText.GroundGearSlows), "0.25"), shown.Description,
+                        "with the armor it adds and how much it slows");
         Array<UnlockItem> plasteel = UnlockItem.CreateUnlocksList(ResourceManager.Tech("Advanced Materials"), Player);
         UnlockItem heavy = plasteel.First(u => u.groundGear?.UID == "Heavy Plate");
-        Assert.AreEqual(string.Format(Localizer.Token(GameText.GroundArmorStats), "0.6") + " " + string.Format(Localizer.Token(GameText.GroundGearSlows), "15"),
+        Assert.AreEqual(string.Format(Localizer.Token(GameText.GroundArmorStats), "0.6") + " " + string.Format(Localizer.Token(GameText.GroundGearSlows), "0.75"),
                         heavy.Description, "and how much a heavy one slows");
         Assert.IsTrue(plasteel.Any(u => u.groundGear?.UID == "Heavy Reactive Plates"),
                       "Advanced Materials unlocks both heavy pieces (3208)");
@@ -248,14 +250,15 @@ public class GroundArmorTests : StarDriveTest
         AssertEqual(0.001f, 98f, defenders.Units[1].HP, "an unarmored soldier takes it all");
 
         attackers.Units[0].Armor = "Heavy Plate";
-        AssertEqual(0.001f, attackers.UnitSpeed * 0.85f, attackers.SpeedOf(attackers.Units[0]), "Heavy Plate slows its wearer by 15%");
+        AssertEqual(0.001f, attackers.UnitSpeed - 0.75f, attackers.SpeedOf(attackers.Units[0]), "Heavy Plate takes 0.75 off its wearer's speed (3243)");
         AssertEqual(attackers.UnitSpeed, attackers.SpeedOf(attackers.Units[1]), "the others keep their speed");
-        AssertEqual(0.001f, attackers.UnitSpeed * 0.85f, attackers.SlowestSpeed, "the squad shows its slowest");
+        AssertEqual(0.001f, attackers.UnitSpeed - 0.75f, attackers.SlowestSpeed, "the squad shows its slowest");
         attackers.Units[0].X = attackers.Units[1].X = 0f;
         defenders.Units[0].X = defenders.Units[1].X = 100f;
         attackers.Units[0].Cooldown = attackers.Units[1].Cooldown = 100f;
         TileFight.Update(tile, Homeworld, 0.5f);
-        AssertEqual(0.01f, attackers.Units[1].X * 0.85f, attackers.Units[0].X, "the slowed soldier covers 15% less ground");
+        AssertEqual(0.01f, attackers.Units[1].X * (attackers.UnitSpeed - 0.75f) / attackers.UnitSpeed, attackers.Units[0].X,
+                    "the slowed soldier covers 0.75 less ground a second");
         Assert.IsTrue(attackers.Units[1].X > 0f, "setup: they walk toward their targets");
 
         Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Player, out Troop rated), "setup: a squad to rate");
@@ -271,15 +274,18 @@ public class GroundArmorTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheAIsAutomaticDesignWearsTheStrongestArmorThatDoesNotSlow()
+    public void TheAIsAutomaticDesignWearsTheStrongestArmorATieGoingToTheFasterPiece()
     {
         Enemy.UnlockEmpireTroop("Space Marine");
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundGear("Flak Vest");
         Enemy.UnlockEmpireGroundGear("Heavy Plate");
         Enemy.UnlockEmpireGroundGear("Vehicle Plating");
-        Assert.AreEqual("Flak Vest", Enemy.AutomaticTroopDesign("Space Marine").ArmorOf(0),
-                        "Heavy Plate adds more but slows (3168)");
+        Assert.AreEqual("Heavy Plate", Enemy.AutomaticTroopDesign("Space Marine").ArmorOf(0),
+                        "Heavy Plate adds more armor, and slowing no longer keeps the AI from wearing it (3244)");
+        Enemy.UnlockEmpireGroundGear("Ceramic Vest");
+        Assert.AreEqual("Ceramic Vest", Enemy.AutomaticTroopDesign("Space Marine").ArmorOf(0),
+                        "the Ceramic Vest adds as much and slows less, so it wins the tie");
         Assert.AreEqual("Vehicle Plating", Enemy.AutomaticTroopDesign("Spider Tank").ArmorOf(0), "vehicles wear vehicle armor");
 
         Enemy.UnlockEmpireGroundGear("Composite Vest");

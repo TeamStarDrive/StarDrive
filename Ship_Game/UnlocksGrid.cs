@@ -126,9 +126,17 @@ namespace Ship_Game
             }
             if (piece.HealPerSecond > 0f)
                 Sentence(GameText.GroundGearHeals, piece.HealPerSecond.String(2));
-            if (piece.Slows)
-                Sentence(GameText.GroundGearSlows, (piece.SpeedPenalty * 100f).String(0));
+            string speed = SpeedSentence(piece.GroundSpeed);
+            if (speed.Length > 0)
+                text += (text.Length > 0 ? " " : "") + speed;
             return text;
+        }
+
+        static string SpeedSentence(float speed)
+        {
+            if (speed < 0f)
+                return string.Format(Localizer.Token(GameText.GroundGearSlows), (-speed).String(2));
+            return speed > 0f ? string.Format(Localizer.Token(GameText.GroundGearSpeedsUp), speed.String(2)) : "";
         }
 
         public static string GroundWeaponStats(IWeaponTemplate weapon)
@@ -151,6 +159,9 @@ namespace Ship_Game
             };
             if (weapon.GroundArmorPiercing > 0f)
                 stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponPiercesArmor), weapon.GroundArmorPiercing.String(2));
+            string speed = SpeedSentence(weapon.GroundSpeed);
+            if (speed.Length > 0)
+                stats += " " + speed;
             return stats + " " + Localizer.Token(aims);
         }
 

@@ -5,7 +5,7 @@
   <Slot>Armor</Slot>
   <GroundMount>Infantry</GroundMount>
   <Armor>0.6</Armor>
-  <SpeedPenalty>0.15</SpeedPenalty>
+  <GroundSpeed>-0.75</GroundSpeed>
   <GroundCost>1.5</GroundCost>
   <Picture>GroundGear/HeavyPlate</Picture>
 </GroundGear>

@@ -5,6 +5,7 @@
   <Slot>Armor</Slot>
   <GroundMount>Vehicle</GroundMount>
   <Armor>0.5</Armor>
+  <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>4</GroundCost>
   <Picture>GroundGear/VehiclePlating</Picture>
 </GroundGear>

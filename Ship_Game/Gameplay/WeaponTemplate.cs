@@ -71,6 +71,7 @@ namespace Ship_Game.Gameplay
         public float GroundMaxRange { get; set; }
         public float GroundArmorPiercing { get; set; }
         public float GroundCost { get; set; }
+        public float GroundSpeed { get; set; }
         public string GroundPicture { get; set; }
         public float PowerDamage { get; set; }
         public float SiphonDamage { get; set; }

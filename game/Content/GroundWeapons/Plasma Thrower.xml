@@ -13,6 +13,7 @@
   <GroundEffectiveRange>10</GroundEffectiveRange>
   <GroundMaxRange>20</GroundMaxRange>
   <GroundArmorPiercing>1</GroundArmorPiercing>
+  <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>6</GroundCost>
   <GroundMount>Infantry</GroundMount>
   <GroundPicture>GroundWeapons/PlasmaThrower</GroundPicture>

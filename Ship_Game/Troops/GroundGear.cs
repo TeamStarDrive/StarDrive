@@ -18,7 +18,7 @@ namespace Ship_Game
         public GearSlot Slot;
         public GroundMount GroundMount;
         public float Armor;
-        public float SpeedPenalty;
+        public float GroundSpeed;
         public float ShieldPowerMax;
         public float ShieldRechargeRate;
         public float ShieldRechargeCombatRate;
@@ -30,8 +30,6 @@ namespace Ship_Game
         [XmlIgnore] public string DebugSourceFile;
 
         [XmlIgnore] public string DisplayName => NameIndex > 0 && Localizer.Contains(NameIndex) ? Localizer.Token(NameIndex) : UID;
-
-        [XmlIgnore] public bool Slows => SpeedPenalty > 0f;
 
         [XmlIgnore] public SubTexture PictureTexture => Picture.NotEmpty() ? ResourceManager.TextureOrNull(Picture) : null;
 

@@ -7,6 +7,7 @@
   <ShieldPowerMax>7</ShieldPowerMax>
   <ShieldRechargeRate>1.5</ShieldRechargeRate>
   <ShieldRechargeDelay>4</ShieldRechargeDelay>
+  <GroundSpeed>-0.25</GroundSpeed>
   <GroundCost>4</GroundCost>
   <Picture>GroundGear/HeavyPersonalShield</Picture>
 </GroundGear>

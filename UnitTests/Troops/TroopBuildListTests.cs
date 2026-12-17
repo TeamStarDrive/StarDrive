@@ -339,6 +339,41 @@ public class TroopBuildListTests : StarDriveTest
         }
     }
 
+    [TestMethod]
+    public void ADesignThatWouldLeaveATeamStandingIsListedInRedAndBuildsNothing()
+    {
+        const string anvil = "TEST_ListAnvil";
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = anvil, Name = anvil, DamageAmount = 1f, HitChance = 50f, FireDelay = 1f, GroundEffectiveRange = 20f,
+            GroundMaxRange = 40f, GroundMount = GroundMount.Infantry, GroundSpeed = -100f,
+        });
+        try
+        {
+            Player.UnlockEmpireGroundWeapon(anvil);
+            TroopDesign stuck = Marines("TEST_Stuck", isDefault: true, weapons: anvil);
+            Assert.AreSame(Player.AutomaticTroopDesign("Space Marine"), Player.TroopDesignFor("Space Marine"),
+                           "the default the player marked cannot be built, so squads are built to the best loadout (3248)");
+
+            ColonyScreen screen = TroopsTab();
+            BuildableListItem[] rows = Rows(List(screen).AllEntries[0]);
+            BuildableListItem row = rows.SingleOrDefault(r => r.TroopDesign == stuck);
+            Assert.IsNotNull(row, "the colony still lists it");
+            Assert.IsTrue(row.CannotMove, "with its name in red");
+            Assert.IsFalse(rows.Any(r => r != row && r.CannotMove), "and only it");
+
+            Homeworld.Construction.ClearQueue();
+            row.BuildIt();
+            Assert.AreEqual(0, Homeworld.ConstructionQueueSnapshot.Length, "a click on it builds nothing");
+            rows.First(r => r.TroopDesign.IsAutomatic).BuildIt();
+            Assert.AreEqual(1, Homeworld.ConstructionQueueSnapshot.Length, "setup: another row builds");
+        }
+        finally
+        {
+            ResourceManager.RemoveGroundWeaponForTesting(anvil);
+        }
+    }
+
     static ScrollListItemBase.Element[] Buttons(BuildableListItem row)
         => ((Array<ScrollListItemBase.Element>)typeof(ScrollListItemBase).GetField("DynamicElements", Private).GetValue(row)).ToArray();
 

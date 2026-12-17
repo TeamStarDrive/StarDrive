@@ -558,6 +558,13 @@ namespace Ship_Game
             if (weapon == null)
                 return;
 
+            float speed = troop.SpeedOf(unit);
+            if (!(speed > 0f))
+            {
+                FireStanding(tile, planet, troop, unit, weapon);
+                return;
+            }
+
             if (!HasValidTarget(tile, planet, troop, unit.Target, unit.TargetsBuilding, weapon)
                 && !PickTarget(tile, planet, troop, weapon, out unit.Target, out unit.TargetsBuilding))
                 return;
@@ -576,14 +583,14 @@ namespace Ship_Game
             float range = weapon.GroundMaxRange;
             if (distance > range + RangeTolerance)
             {
-                MoveTowards(unit, dx, dy, span, Math.Min(troop.SpeedOf(unit) * dt, distance - range));
+                MoveTowards(unit, dx, dy, span, Math.Min(speed * dt, distance - range));
                 return;
             }
 
             float fullChance = weapon.GroundEffectiveRange;
             if (!unit.KeepsRange && distance > fullChance + RangeTolerance)
             {
-                float move = Math.Min(troop.SpeedOf(unit) * ClosingSpeedShare * dt, distance - fullChance);
+                float move = Math.Min(speed * ClosingSpeedShare * dt, distance - fullChance);
                 MoveTowards(unit, dx, dy, span, move);
                 distance -= move;
             }
@@ -593,6 +600,19 @@ namespace Ship_Game
                 return;
 
             FireShots(tile, planet, troop, unit, 0, weapon, shots, targetsBuilding ? null : target, distance);
+        }
+
+        static void FireStanding(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, IWeaponTemplate weapon)
+        {
+            float distance = 0f;
+            if (!(HasValidTarget(tile, planet, troop, unit.Target, unit.TargetsBuilding, weapon)
+                  && InReach(unit, unit.Target, unit.TargetsBuilding, weapon, out distance))
+                && !PickTargetInReach(tile, planet, troop, unit, weapon, out unit.Target, out unit.TargetsBuilding, out distance))
+                return;
+
+            int shots = ShotsDue(weapon, ref unit.Cooldown, ref unit.SalvoLeft, troop.SoldierShare);
+            if (shots > 0)
+                FireShots(tile, planet, troop, unit, 0, weapon, shots, unit.TargetsBuilding ? null : unit.Target, distance);
         }
 
         static void FireShots(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, int slot, IWeaponTemplate weapon,
