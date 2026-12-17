@@ -6416,7 +6416,7 @@ namespace Ship_Game
         TroopArmor = 7303,
         /// <summary>Units</summary>
         TroopUnits = 7304,
-        /// <summary>Indicates this squad's strength, worked out from its living units' HP, shields, kits' healing and armor and the damage per second of their weapons. Wounds and lost units lower it, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength.</summary>
+        /// <summary>Indicates this squad's strength, worked out from its living units' HP, shields, kits' healing and armor and the damage their weapons land in a typical fight, where speed, reach and a steady aim count. Wounds and lost units lower it, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength.</summary>
         TroopStrengthTip = 7305,
         /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
         TroopDamagePerSecondTip = 7306,
@@ -6810,6 +6810,14 @@ namespace Ship_Game
         GroundGearStabilized = 7532,
         /// <summary>Guided</summary>
         ItemGuided = 7533,
+        /// <summary>Scope</summary>
+        GroundGearScope = 7534,
+        /// <summary>Jump Jets</summary>
+        GroundGearJumpJets = 7535,
+        /// <summary>Stabilizers</summary>
+        GroundGearStabilizers = 7536,
+        /// <summary>Its wearer's weapons hit {0}% more often, never above a 100% chance.</summary>
+        GroundGearHitChance = 7537,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

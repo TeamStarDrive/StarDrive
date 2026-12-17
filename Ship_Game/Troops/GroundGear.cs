@@ -25,6 +25,7 @@ namespace Ship_Game
         public float ShieldRechargeDelay;
         public float HealPerSecond;
         public bool Stabilized;
+        public float HitChanceBonus;
         public float GroundCost;
         public string Picture;
 

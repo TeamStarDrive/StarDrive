@@ -276,14 +276,17 @@ namespace Ship_Game
 
             float speed = body.UnitSpeed + (heavyCount > 0 ? System.Math.Min(main.GroundSpeed, heavy.GroundSpeed) : main.GroundSpeed);
             string[][] moreWeapons = MoreWeaponsFor(body, main, ref speed);
-            GroundGear armor = BestPiece(body, GearSlot.Armor, null, speed);
+            var worn = new Array<GroundGear>();
+            GroundGear armor = BestPiece(body, GearSlot.Armor, worn, speed, main);
             if (armor != null)
+            {
+                worn.Add(armor);
                 speed += armor.GroundSpeed;
-            var carried = new Array<GroundGear>();
-            GroundGear gear = BestPiece(body, GearSlot.Equipment, carried, speed);
+            }
+            GroundGear gear = BestPiece(body, GearSlot.Equipment, worn, speed, main);
             if (gear != null)
             {
-                carried.Add(gear);
+                worn.Add(gear);
                 speed += gear.GroundSpeed;
             }
             return new TroopDesign
@@ -294,7 +297,7 @@ namespace Ship_Game
                 Armor = armor != null ? new[] { armor.UID } : Empty<string>.Array,
                 Gear = gear != null ? new[] { gear.UID } : Empty<string>.Array,
                 MoreWeapons = moreWeapons,
-                MoreGear = MoreGearFor(body, carried, speed),
+                MoreGear = gear != null ? MoreGearFor(body, worn, speed, main) : Empty<string[]>.Array,
                 IsAutomatic = true,
             };
         }
@@ -307,7 +310,10 @@ namespace Ship_Game
             if (slots <= 1)
                 return Empty<string[]>.Array;
             GroundTarget otherKind = main.GroundTarget == GroundTarget.Buildings ? GroundTarget.Units : GroundTarget.Buildings;
-            IWeaponTemplate other = BestGroundWeapon(body, otherKind, speed) ?? main;
+            IWeaponTemplate other = BestGroundWeapon(body, otherKind, speed, main);
+            if (other == null || !(TileFight.AimFactor(other, main, keepsRange: false, System.Math.Max(speed + other.GroundSpeed, 0f),
+                                                       data.MinimumTroopLevel, false) > 0f))
+                other = main;
             var more = new Array<string>();
             for (int s = 1; s < slots; ++s)
             {
@@ -322,54 +328,77 @@ namespace Ship_Game
             return more.Count > 0 ? new[] { more.ToArray() } : Empty<string[]>.Array;
         }
 
-        string[][] MoreGearFor(Troop body, Array<GroundGear> carried, float speed)
+        string[][] MoreGearFor(Troop body, Array<GroundGear> worn, float speed, IWeaponTemplate main)
         {
-            if (body.GearSlotCount <= 1 || carried.Count == 0)
+            if (body.GearSlotCount <= 1)
                 return Empty<string[]>.Array;
             var more = new Array<string>();
             for (int s = 1; s < body.GearSlotCount; ++s)
             {
-                GroundGear next = BestPiece(body, GearSlot.Equipment, carried, speed);
+                GroundGear next = BestPiece(body, GearSlot.Equipment, worn, speed, main);
                 if (next == null)
                     break;
-                carried.Add(next);
+                worn.Add(next);
                 speed += next.GroundSpeed;
                 more.Add(next.UID);
             }
             return more.Count > 0 ? new[] { more.ToArray() } : Empty<string[]>.Array;
         }
 
-        public static float EffectiveHPWith(Troop body, GroundGear piece)
+        public static float EffectiveHPWith(Troop body, GroundGear piece) => EffectiveHPWith(body, null, piece);
+
+        public static float EffectiveHPWith(Troop body, Array<GroundGear> worn, GroundGear piece)
         {
-            float throughArmor = System.Math.Max(Troop.ReferenceShotDamage - (body.UnitArmor + piece.Armor),
-                                                 Troop.ReferenceShotDamage * Troop.LeastShotShareThroughArmor);
-            float hp = body.UnitHP + piece.HealPerSecond * Troop.ReferenceHealTime;
-            return hp * Troop.ReferenceShotDamage / throughArmor + piece.ShieldPowerMax;
+            float armor = body.UnitArmor + piece.Armor;
+            float heal = piece.HealPerSecond;
+            float shield = piece.ShieldPowerMax;
+            if (worn != null)
+            {
+                for (int i = 0; i < worn.Count; ++i)
+                {
+                    armor += worn[i].Armor;
+                    heal += worn[i].HealPerSecond;
+                    shield += worn[i].ShieldPowerMax;
+                }
+            }
+            float throughArmor = System.Math.Max(Troop.ReferenceShotDamage - armor, Troop.ReferenceShotDamage * Troop.LeastShotShareThroughArmor);
+            float hp = body.UnitHP + heal * Troop.ReferenceHealTime;
+            return hp * Troop.ReferenceShotDamage / throughArmor + shield;
         }
 
-        GroundGear BestPiece(Troop body, GearSlot slot, Array<GroundGear> carried, float speed)
+        GroundGear BestPiece(Troop body, GearSlot slot, Array<GroundGear> worn, float speed, IWeaponTemplate main)
         {
             GroundGear best = null;
-            float bestHP = 0f;
+            float bestRating = 0f;
             foreach (GroundGear piece in ResourceManager.AllGroundGear)
             {
-                if (!CanWear(body, piece, slot) || carried != null && carried.ContainsRef(piece) || Stops(body, speed + piece.GroundSpeed))
+                if (!CanWear(body, piece, slot) || worn.ContainsRef(piece) || Stops(body, speed + piece.GroundSpeed))
                     continue;
-                float hp = EffectiveHPWith(body, piece);
-                if (best == null || hp > bestHP
-                    || hp == bestHP && (piece.GroundSpeed > best.GroundSpeed
+                float rating = EffectiveHPWith(body, worn, piece) * AimWith(main, speed + piece.GroundSpeed, worn, piece);
+                if (best == null || rating > bestRating
+                    || rating == bestRating && (piece.GroundSpeed > best.GroundSpeed
                                         || piece.GroundSpeed == best.GroundSpeed && (piece.GroundCost < best.GroundCost
                                                                                      || piece.GroundCost == best.GroundCost
                                                                                         && string.CompareOrdinal(piece.UID, best.UID) < 0)))
                 {
                     best = piece;
-                    bestHP = hp;
+                    bestRating = rating;
                 }
             }
             return best;
         }
 
-        IWeaponTemplate BestGroundWeapon(Troop body, GroundTarget? aim, float speed)
+        float AimWith(IWeaponTemplate weapon, float speed, Array<GroundGear> worn, GroundGear piece)
+        {
+            var aim = new Troop.AimStats();
+            for (int i = 0; i < worn.Count; ++i)
+                aim.Add(worn[i]);
+            aim.Add(piece);
+            return TileFight.HitChanceFactor(weapon, aim.HitChanceBonus)
+                 * TileFight.AimFactor(weapon, weapon, keepsRange: false, System.Math.Max(speed, 0f), data.MinimumTroopLevel, aim.Stabilized);
+        }
+
+        IWeaponTemplate BestGroundWeapon(Troop body, GroundTarget? aim, float speed, IWeaponTemplate lead = null)
         {
             IWeaponTemplate bestLong = null, bestShort = null;
             float longDps = 0f, shortDps = 0f;
@@ -380,7 +409,8 @@ namespace Ship_Game
                 if (aim != null && w.GroundTarget != aim && w.GroundTarget != GroundTarget.Any)
                     continue;
 
-                float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(w, data);
+                float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(w, data)
+                          * TileFight.AimFactor(w, lead ?? w, keepsRange: false, System.Math.Max(speed + w.GroundSpeed, 0f), data.MinimumTroopLevel, false);
                 if (w.GroundMaxRange < ShortGroundRange)
                     KeepStronger(ref bestShort, ref shortDps, w, dps);
                 else

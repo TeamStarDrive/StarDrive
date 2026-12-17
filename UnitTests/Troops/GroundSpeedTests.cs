@@ -90,6 +90,7 @@ public class GroundSpeedTests : StarDriveTest
         {
             ["Personal Shield"] = -0.25f, ["Heavy Personal Shield"] = -0.25f, ["Vehicle Shield Projector"] = -0.25f,
             ["Heavy Vehicle Shield"] = -0.25f, ["Medkit"] = 0f, ["Field Surgery Kit"] = 0f, ["Repair Kit"] = 0f,
+            ["Scope"] = 0f, ["Jump Jets"] = 3f, ["Stabilizers"] = 0f,
         };
         foreach ((string uid, float speed) in gear)
         {
@@ -323,27 +324,37 @@ public class GroundSpeedTests : StarDriveTest
     {
         TankBody.WeaponSlots = 3;
         TankBody.GearSlots = 3;
-        TankBody.UnitSpeed = 1.2f;
-        float[] speeds = { -0.1f, -0.08f, -0.05f };
+        TankBody.UnitSpeed = 11f;
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = Heavy, Name = Heavy, DamageAmount = 50f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 20f,
+            GroundMaxRange = 40f, GroundMount = GroundMount.Vehicle, GroundTarget = GroundTarget.Buildings, GroundSpeed = -4f,
+        });
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = Lead, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 1f, GroundSpeed = -3.5f,
+        });
+        float[] speeds = { -1f, -1f, -1.5f };
+        float[] shields = { 5000f, 3000f, 100f };
         for (int i = 0; i < TankGear.Length; ++i)
         {
             ResourceManager.AddGroundGearForTesting(new GroundGear
             {
-                UID = TankGear[i], Slot = GearSlot.Equipment, GroundMount = GroundMount.Vehicle, ShieldPowerMax = 50f - 10f * i,
+                UID = TankGear[i], Slot = GearSlot.Equipment, GroundMount = GroundMount.Vehicle, ShieldPowerMax = shields[i],
                 ShieldRechargeDelay = 4f, GroundSpeed = speeds[i],
             });
             Enemy.UnlockEmpireGroundGear(TankGear[i]);
         }
         Enemy.UnlockEmpireTroop("Spider Tank");
-        Enemy.UnlockEmpireGroundGear("Vehicle Plating");
+        Enemy.UnlockEmpireGroundWeapon(Heavy);
+        Enemy.UnlockEmpireGroundGear(Lead);
         TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
-        Assert.AreEqual(-0.5f, Weapon(tank.WeaponAt(0, 0)).GroundSpeed, "setup: its weapon takes 0.5 off its 1.2");
-        Assert.IsNotNull(tank.WeaponAt(0, 1), "a second weapon leaves it 0.2");
-        Assert.AreEqual(-0.5f, Weapon(tank.WeaponAt(0, 1)).GroundSpeed, "setup: as slow");
+        Assert.AreEqual(Heavy, tank.WeaponAt(0, 0), "setup: its weapon takes 4 off its 11");
+        Assert.AreEqual(Heavy, tank.WeaponAt(0, 1), "a second leaves it 3");
         Assert.IsNull(tank.WeaponAt(0, 2), "a third would stop it, so that slot stays empty (3244)");
-        Assert.IsNull(tank.ArmorOf(0), "and so would its plating");
-        Assert.AreEqual(TankGear[0], tank.GearAt(0, 0), "its strongest gear leaves it 0.1");
-        Assert.AreEqual(TankGear[1], tank.GearAt(0, 1), "the next leaves it 0.02");
+        Assert.IsNull(tank.ArmorOf(0), "and so would its heavy armor");
+        Assert.AreEqual(TankGear[0], tank.GearAt(0, 0), "its strongest gear leaves it 2");
+        Assert.AreEqual(TankGear[1], tank.GearAt(0, 1), "the next leaves it 1");
         Assert.IsNull(tank.GearAt(0, 2), "the third would stop it: every piece already worn counts");
         Assert.IsTrue(ResourceManager.IsValidTroopDesign(tank, "x"), "a design it can build");
     }

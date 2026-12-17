@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Stabilizers</UID>
+  <NameIndex>7536</NameIndex>
+  <Slot>Equipment</Slot>
+  <GroundMount>Vehicle</GroundMount>
+  <Stabilized>true</Stabilized>
+  <GroundCost>4</GroundCost>
+</GroundGear>

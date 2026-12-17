@@ -23,4 +23,10 @@
   </BonusUnlocked>
   <TroopsUnlocked />
   <HullsUnlocked />
+  <GroundGearUnlocked>
+    <UnlockedGroundGear>
+      <Name>Jump Jets</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundGear>
+  </GroundGearUnlocked>
 </Technology>

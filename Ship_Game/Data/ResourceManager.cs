@@ -2939,6 +2939,7 @@ namespace Ship_Game
             g.ShieldRechargeCombatRate = ValidGearStat(g, "ShieldRechargeCombatRate", g.ShieldRechargeCombatRate, 0f, MostShieldStat);
             g.ShieldRechargeDelay = ValidGearStat(g, "ShieldRechargeDelay", g.ShieldRechargeDelay, 0f, MostShieldStat);
             g.HealPerSecond = ValidGearStat(g, "HealPerSecond", g.HealPerSecond, 0f, MostShieldStat);
+            g.HitChanceBonus = ValidGearStat(g, "HitChanceBonus", g.HitChanceBonus, 0f, MostHitChanceBonus);
             g.GroundCost = ValidGearStat(g, "GroundCost", g.GroundCost, 0f, float.MaxValue);
             if (g.Picture.NotEmpty() && !TextureFileExists(g.Picture))
             {
@@ -2951,6 +2952,7 @@ namespace Ship_Game
 
         public const float MostGroundSpeed = 1000f;
         public const float MostShieldStat = 1_000_000f;
+        public const float MostHitChanceBonus = 10f;
 
         static float ValidGearStat(GroundGear g, string field, float value, float min, float max)
         {

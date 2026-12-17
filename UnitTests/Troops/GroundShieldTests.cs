@@ -296,10 +296,13 @@ public class GroundShieldTests : StarDriveTest
         Troop plain = Squad(Marines("-"), Player);
         Troop shielded = Squad(Marines("Personal Shield"), Player);
         AssertEqual(0.001f, 4f * shielded.TotalUnits, shielded.TotalShields(livingOnly: false), "setup: 4 for every soldier");
-        AssertEqual(0.001f, Troop.StrengthOf(plain.MaxHP, plain.GroundDamagePerSecond(Player), 0f, 4f * shielded.TotalUnits),
-                    shielded.StrengthFor(Player), "the shields count as HP (3178)");
+        IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull("Basic Rifle");
+        float Landed(Troop squad)
+            => squad.GroundDamagePerSecond(Player) * TileFight.AimFactor(rifle, rifle, false, squad.SpeedOf(squad.Units[0]), 0, false);
+        AssertEqual(0.001f, Troop.StrengthOf(plain.MaxHP, Landed(shielded), 0f, 4f * shielded.TotalUnits),
+                    shielded.StrengthFor(Player), "the shields count as HP (3178), the damage at the speed the shield leaves (3251)");
         Troop armored = Squad(Marines("Personal Shield", armor: "Crystal Weave"), Player);
-        float dps = armored.GroundDamagePerSecond(Player);
+        float dps = Landed(armored);
         float effectiveHP = armored.MaxHP * Troop.ReferenceShotDamage / (Troop.ReferenceShotDamage - 1.2f) + 4f * armored.TotalUnits;
         float expected = Troop.ReferenceSquadStrength
                        * (float)System.Math.Sqrt(effectiveHP * dps / (Troop.ReferenceSquadHP * Troop.ReferenceSquadDPS));

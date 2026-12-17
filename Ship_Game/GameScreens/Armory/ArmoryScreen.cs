@@ -1124,6 +1124,8 @@ namespace Ship_Game.GameScreens.Armory
             }
             if (piece.HealPerSecond > 0f)
                 row(GameText.ItemHeals, string.Format(Localizer.Token(GameText.ItemHpPerSecond), piece.HealPerSecond.String(2)));
+            if (piece.HitChanceBonus > 0f)
+                row(GameText.ItemHitChance, $"+{(piece.HitChanceBonus * 100f).String(0)}%");
             if (piece.Stabilized)
                 row(GameText.ItemSteadyFire, Localizer.Token(GameText.Yes));
             row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), Editor.ActualPieceCost(piece).String(1)));

@@ -116,9 +116,12 @@ namespace Ship_Game
         const float RangeTolerance = 0.01f;
         public const float LeastHitShare = 0.25f;
         public const float MaxRangeHitShare = 0.5f;
-        public const float ClosingSpeedShare = 0.5f;
         public const float MovingFirePenalty = 0.15f;
         public const float MovingFirePenaltyPerLevel = 0.015f;
+        public const float ReferenceFightDistance = FieldWidth / 2f;
+        public const float ReferenceFightTime = 60f;
+        public const float ReferenceEffectiveRange = 20f;
+        public const float ReferenceMaxRange = 40f;
         public const float SlowestFieldCrossing = 10f;
         public const float BuildingPickDistance = 30f;
         public const float BuildingRadius = 8f;
@@ -594,7 +597,7 @@ namespace Ship_Game
             float fullChance = weapon.GroundEffectiveRange;
             if (!unit.KeepsRange && distance > fullChance + RangeTolerance)
             {
-                float move = Math.Min(speed * ClosingSpeedShare * dt, distance - fullChance);
+                float move = Math.Min(speed * dt, distance - fullChance);
                 MoveTowards(unit, dx, dy, span, move);
                 unit.Moving = true;
                 distance -= move;
@@ -666,24 +669,93 @@ namespace Ship_Game
         }
 
         public static float MovingFireShare(Troop troop, TroopUnit unit, IWeaponTemplate weapon)
+            => MovingFireShare(troop, unit, weapon, unit != null && Troop.IsStabilized(unit));
+
+        static float MovingFireShare(Troop troop, TroopUnit unit, IWeaponTemplate weapon, bool stabilized)
         {
-            if (troop == null || unit == null || !unit.Moving || weapon.Tag_Guided || Troop.IsStabilized(unit))
+            if (troop == null || unit == null || !unit.Moving || weapon.Tag_Guided || stabilized)
                 return 1f;
-            return 1f - Math.Max(MovingFirePenalty - MovingFirePenaltyPerLevel * troop.Level, 0f);
+            return 1f - MovingFirePenaltyAt(troop.Level);
         }
 
-        public static float HitChanceAt(IWeaponTemplate weapon, float distance)
+        public static float MovingFirePenaltyAt(int level) => Math.Max(MovingFirePenalty - MovingFirePenaltyPerLevel * level, 0f);
+
+        public static float ShotChance(IWeaponTemplate weapon, float distance, Troop troop, TroopUnit unit)
         {
+            Troop.AimStats aim = Troop.AimOfPieces(unit);
+            return HitChanceAt(weapon, distance, aim.HitChanceBonus) * MovingFireShare(troop, unit, weapon, aim.Stabilized);
+        }
+
+        public static float HitChanceAt(IWeaponTemplate weapon, float distance) => HitChanceAt(weapon, distance, 0f);
+
+        public static float HitChanceAt(IWeaponTemplate weapon, float distance, float hitChanceBonus)
+        {
+            float chance = HitChanceWith(weapon, hitChanceBonus);
             float effective = weapon.GroundEffectiveRange;
             float falloff = weapon.GroundMaxRange - effective;
             if (distance <= effective || !(falloff > 0f))
-                return weapon.HitChance;
+                return chance;
             float share = 1f - (1f - MaxRangeHitShare) * (distance - effective) / falloff;
             if (!(share >= LeastHitShare))
                 share = LeastHitShare;
             else if (share > 1f)
                 share = 1f;
-            return weapon.HitChance * share;
+            return chance * share;
+        }
+
+        public static float HitChanceWith(IWeaponTemplate weapon, float hitChanceBonus)
+        {
+            if (weapon.HitChance >= 100f || !(hitChanceBonus > 0f))
+                return weapon.HitChance;
+            return Math.Min(weapon.HitChance * (1f + hitChanceBonus), 100f);
+        }
+
+        public static float HitChanceFactor(IWeaponTemplate weapon, float hitChanceBonus)
+            => weapon.HitChance > 0f ? HitChanceWith(weapon, hitChanceBonus) / weapon.HitChance : 1f;
+
+        static readonly float ReferenceLandedShare = LandedShare(ReferenceEffectiveRange, ReferenceMaxRange, steady: false,
+                                                                 Troop.DefaultUnitSpeed, 0, ReferenceMaxRange, ReferenceEffectiveRange);
+
+        public static float AimFactor(IWeaponTemplate weapon, IWeaponTemplate lead, bool keepsRange, float speed, int level, bool stabilized)
+        {
+            if (lead == null)
+            {
+                lead = weapon;
+                speed = 0f;
+            }
+            float leadMax = Math.Max(lead.GroundMaxRange, lead.GroundEffectiveRange);
+            float stopAt = keepsRange ? leadMax : lead.GroundEffectiveRange;
+            return LandedShare(weapon.GroundEffectiveRange, weapon.GroundMaxRange, weapon.Tag_Guided || stabilized, speed, level,
+                               leadMax, stopAt) / ReferenceLandedShare;
+        }
+
+        public static float LandedShare(float effective, float max, bool steady, float speed, int level, float leadMax, float stopAt)
+        {
+            max = Math.Max(max, effective);
+            bool moves = speed > 0f;
+            float walk = moves ? speed : Troop.DefaultUnitSpeed;
+            float start = ReferenceFightDistance;
+            float window = Math.Max(start - leadMax, 0f) / walk + ReferenceFightTime;
+            float end = Math.Max(Math.Min(start, stopAt), start - walk * window);
+            float onTheMove = moves && !steady ? 1f - MovingFirePenaltyAt(level) : 1f;
+            float hits = onTheMove * ShareOverDistance(effective, max, end, start) / walk;
+            if (end <= max)
+                hits += (window - (start - end) / walk) * ShareAt(effective, max, end);
+            return hits / window;
+        }
+
+        static float ShareAt(float effective, float max, float distance)
+            => distance <= effective || !(max > effective) ? 1f : 1f - (1f - MaxRangeHitShare) * (distance - effective) / (max - effective);
+
+        static float ShareOverDistance(float effective, float max, float near, float far)
+        {
+            float top = Math.Min(far, max);
+            if (!(top > near))
+                return 0f;
+            float full = Math.Max(Math.Min(top, effective) - near, 0f);
+            float bandNear = Math.Max(near, effective);
+            float band = Math.Max(top - bandNear, 0f);
+            return full + (band > 0f ? band * ShareAt(effective, max, (top + bandNear) / 2f) : 0f);
         }
 
         static void UpdateBuilding(PlanetGridSquare tile, Planet planet, Building b, float dt)
@@ -923,7 +995,7 @@ namespace Ship_Game
                          Building shooterBuilding, IWeaponTemplate weapon, Empire empire, float damageMultiplier,
                          float critBonus, TroopUnit targetUnit, Building targetBuilding, float distance)
         {
-            bool hit = planet.Random.RollDice(HitChanceAt(weapon, distance) * MovingFireShare(shooterTroop, shooterUnit, weapon));
+            bool hit = planet.Random.RollDice(ShotChance(weapon, distance, shooterTroop, shooterUnit));
             bool critical = hit && planet.Random.RollDice(weapon.CritChance + critBonus);
             float damage = hit ? ShotDamage(weapon, empire, damageMultiplier) : 0f;
             float flightTime = FlightTime(weapon, distance);
@@ -958,7 +1030,7 @@ namespace Ship_Game
                               Building shooterBuilding, int slot, IWeaponTemplate weapon, Empire empire, float damageMultiplier,
                               float critBonus, TroopUnit targetUnit, Building targetBuilding, float distance)
         {
-            bool hit = planet.Random.RollDice(HitChanceAt(weapon, distance) * MovingFireShare(shooterTroop, shooterUnit, weapon));
+            bool hit = planet.Random.RollDice(ShotChance(weapon, distance, shooterTroop, shooterUnit));
             bool critical = hit && planet.Random.RollDice(weapon.CritChance + critBonus);
             var beam = new GroundBeam
             {

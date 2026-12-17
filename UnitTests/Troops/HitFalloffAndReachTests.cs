@@ -12,8 +12,8 @@ namespace UnitTests.Troops;
 /// A ground weapon hits at its full chance out to its GroundEffectiveRange; past that the chance falls evenly, to half
 /// at its GroundMaxRange. A weapon with no max range has its effective range as its max and loses nothing (guided
 /// rockets). A building's weapons reach its whole tile, and beyond the max range the chance keeps falling, to no less
-/// than a quarter. Once its target is within the max range, a unit keeps closing in at half its speed until it is at
-/// the effective range, firing as it goes, and then stands still.
+/// than a quarter. A unit walks at its full speed until its target is within the max range and keeps that speed while
+/// it closes in to the effective range, firing as it goes, and then stands still (3254).
 /// Distances to and from a combat building count from its edge, so units close in on it only as far as its edge.
 /// </summary>
 [TestClass]
@@ -256,7 +256,7 @@ public class HitFalloffAndReachTests : StarDriveTest
     }
 
     [TestMethod]
-    public void InRangeAUnitClosesInAtHalfItsSpeedWhileFiring()
+    public void InRangeAUnitClosesInAtItsFullSpeedWhileFiring()
     {
         ResourceManager.AddGroundWeaponForTesting(Weapon(hit: 0f, range: 40f));
         PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
@@ -272,8 +272,8 @@ public class HitFalloffAndReachTests : StarDriveTest
         UState.EvtOnGroundShot += shot => { if (shot.ShooterTroop == walkers) ++shots; };
         Tick(tile, dt: 1f);
 
-        Assert.IsTrue(walkers.Units.All(u => DistanceToTarget(u).AlmostEqual(35f, 0.01f)),
-                      $"in range at 40, each unit closes 5 in a second, half its speed: {DistanceToTarget(walkers.Units[0])}");
+        Assert.IsTrue(walkers.Units.All(u => DistanceToTarget(u).AlmostEqual(30f, 0.01f)),
+                      $"in range at 40, each unit closes 10 in a second, its full speed (3254): {DistanceToTarget(walkers.Units[0])}");
         AssertEqual(walkers.Units.Count, shots, "and each fires as it goes");
     }
 

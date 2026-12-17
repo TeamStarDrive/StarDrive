@@ -121,7 +121,11 @@ public class TroopStrengthRatingTests : StarDriveTest
 
         Troop veteran = Marines(Player);
         veteran.Level = 5;
-        AssertEqual(0.001f, 1.25f * FreshMarines, veteran.ActualStrengthMax, "level 5 adds 25% to HP and damage, so 25% to the rating");
+        IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull("Basic Rifle");
+        float steadier = TileFight.AimFactor(rifle, rifle, false, Troop.DefaultUnitSpeed, 5, false);
+        Assert.IsTrue(steadier > 1f, "setup: a squad at level 5 loses less of its aim on the move (3230)");
+        AssertEqual(0.001f, 1.25f * FreshMarines * (float)Math.Sqrt(steadier), veteran.ActualStrengthMax,
+                    "level 5 adds 25% to HP and damage, so 25% to the rating, and its steadier aim a little more (3251)");
 
         int before = Player.GetTypicalTroopStrength();
         Player.data.WeaponTags[WeaponTag.Kinetic].Damage += 1f;
