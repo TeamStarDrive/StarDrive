@@ -6,4 +6,5 @@
   <GroundMount>Infantry</GroundMount>
   <GroundSpeed>3</GroundSpeed>
   <GroundCost>2</GroundCost>
+  <Picture>GroundGear/JumpJets</Picture>
 </GroundGear>

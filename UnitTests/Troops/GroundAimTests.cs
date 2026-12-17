@@ -95,7 +95,7 @@ public class GroundAimTests : StarDriveTest
     static float Root(float value) => (float)Math.Sqrt(value);
 
     [TestMethod]
-    public void TheScopeJumpJetsAndStabilizersLoadInTheGearSlotWithTheirStatsCostsAndTechs()
+    public void TheScopeJumpJetsAndStabilizersLoadInTheGearSlotWithTheirStatsCostsTechsAndPictures()
     {
         var expected = new (string uid, string name, GroundMount mount, float speed, float cost, string tech)[]
         {
@@ -113,6 +113,8 @@ public class GroundAimTests : StarDriveTest
             AssertEqual(0.001f, cost, piece.GroundCost, uid);
             Assert.AreEqual(name, piece.DisplayName, uid);
             Assert.IsTrue(ResourceManager.Tech(tech).GroundGearUnlocked.Any(g => g.Name == uid), $"{tech} unlocks {uid} (3246)");
+            Assert.AreEqual("GroundGear/" + uid.Replace(" ", ""), piece.Picture, $"{uid} has its picture (3266)");
+            Assert.IsTrue(piece.PictureTexture is { Width: 96, Height: 96 }, $"{uid}'s is 2x2 tiles, 96 x 96");
         }
         AssertEqual(0.001f, 0.25f, Piece("Scope").HitChanceBonus, "the Scope adds a quarter of its wearer's hit chance (3258)");
         Assert.IsTrue(Piece("Stabilizers").Stabilized, "the Stabilizers steady the aim");

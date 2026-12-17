@@ -6,4 +6,5 @@
   <GroundMount>Infantry</GroundMount>
   <HealPerSecond>0.05</HealPerSecond>
   <GroundCost>1.5</GroundCost>
+  <Picture>GroundGear/Medkit</Picture>
 </GroundGear>

@@ -44,7 +44,7 @@ public class GroundKitTests : StarDriveTest
     }
 
     [TestMethod]
-    public void EveryVanillaKitLoadsInTheGearSlotWithItsHealingCostAndTech()
+    public void EveryVanillaKitLoadsInTheGearSlotWithItsHealingCostTechAndPicture()
     {
         var expected = new (string uid, GroundMount mount, float heal, float cost, string tech)[]
         {
@@ -64,6 +64,8 @@ public class GroundKitTests : StarDriveTest
             AssertEqual(0.001f, cost, piece.GroundCost, uid);
             Assert.AreEqual(Localizer.Token(piece.NameIndex), piece.DisplayName, uid);
             Assert.IsTrue(ResourceManager.Tech(tech).GroundGearUnlocked.Any(g => g.Name == uid), $"{tech} unlocks {uid}");
+            Assert.AreEqual("GroundGear/" + uid.Replace(" ", ""), piece.Picture, $"{uid} has its picture (3266)");
+            Assert.IsTrue(piece.PictureTexture is { Width: 96, Height: 96 }, $"{uid}'s is 2x2 tiles, 96 x 96");
         }
         UnlockItem shown = UnlockItem.CreateUnlocksList(ResourceManager.Tech("SustainedWarefare"), Player)
                                      .First(u => u.groundGear?.UID == "Medkit");

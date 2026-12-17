@@ -6,4 +6,5 @@
   <GroundMount>Infantry</GroundMount>
   <HitChanceBonus>0.25</HitChanceBonus>
   <GroundCost>1.5</GroundCost>
+  <Picture>GroundGear/Scope</Picture>
 </GroundGear>

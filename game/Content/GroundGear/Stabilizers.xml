@@ -6,4 +6,5 @@
   <GroundMount>Vehicle</GroundMount>
   <Stabilized>true</Stabilized>
   <GroundCost>4</GroundCost>
+  <Picture>GroundGear/Stabilizers</Picture>
 </GroundGear>

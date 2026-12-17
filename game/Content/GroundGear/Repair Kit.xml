@@ -6,4 +6,5 @@
   <GroundMount>Vehicle</GroundMount>
   <HealPerSecond>0.4</HealPerSecond>
   <GroundCost>4</GroundCost>
+  <Picture>GroundGear/RepairKit</Picture>
 </GroundGear>
