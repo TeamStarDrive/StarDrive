@@ -159,11 +159,12 @@ Default=true
   Save, Load, Refit and picking up a color. Dragging an item onto a slot, which leaves nothing on the cursor, and
   double-clicking it to give it to every team, in its first slot, work too (3148, 3149).
 - The Armory's Active Item panel shows a weapon's damage per shot, armor piercing, shots per firing, firing time,
-  effective range and max range as two rows, hit chance, aim, its speed if it has one (with its sign, never on the
-  Buildings tab, since buildings do not move), damage per second and cost (3172, 3243). The Armor and Gear
-  tabs list the unlocked pieces of each slot that fit the body; a piece's panel lists every stat it has (armor,
-  speed, shield, its recharge, pause and recharge under fire, healing) and its cost, and the squad's stats show its
-  average armor, its shield per unit, its healing a second and its speed from its slowest team to its fastest, as
+  effective range and max range as two rows, hit chance, aim, "Guided" if it is guided (3230) and its speed if it has
+  one (with its sign; neither on the Buildings tab, since buildings do not move), damage per second and cost (3172,
+  3243). The Armor and Gear tabs list
+  the unlocked pieces of each slot that fit the body; a piece's panel lists every stat it has (armor, speed, shield,
+  its recharge, pause and recharge under fire, healing, steady fire on the move) and its cost, and the squad's stats
+  show its average armor, its shield per unit, its healing a second and its speed from its slowest team to its fastest, as
   "4.25-5", or one number when every team walks as fast (3175, 3184, 3249), in red, with a note that a team carries
   too much to move, when the design cannot be built for that (3248).
 
@@ -238,6 +239,7 @@ a speed (3175). A unit's armor and shield are those of its pieces added up, and 
 | `ShieldRechargeCombatRate` | Points a second it recharges during that pause, under fire, as a ship shield's combat rate does. Left out, none. |
 | `ShieldRechargeDelay` | The pause, in seconds, after the unit's last hit; with two shielded pieces the longer. A unit's shield and rates are its pieces' added up. |
 | `HealPerSecond` | HP a second its living wearer heals in a tile's fight, given to the most wounded living unit of its squad; never the dead, and nothing outside a fight (3182, 3183). |
+| `Stabilized` | `true`: its wearer's shots on the move keep their whole chance, as guided weapons' do (3230). The Armory shows "Steady fire on the move" and the research popup "Its wearer aims as well on the move as standing still." Left out, false. No vanilla piece has it until the Stabilizers (3246). |
 | `GroundCost` | Production cost per soldier or vehicle wearing it, at his share, as a weapon's. |
 | `Picture` | Its picture in the Armory and on the research screen, a path under `Textures` without the extension, 2x2 at 48 px a tile (96 x 96); left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that wears it (3148, 3151, 3196). Vanilla's armor pieces have theirs, cut from the ship armor module of the technology that unlocks them: an infantry piece a stripe with stars, one to three silver then gold in technology order, a vehicle piece a circle (3205, 3206): `GroundGear/FlakVest`, `GroundGear/CeramicVest`, `GroundGear/HeavyPlate`, `GroundGear/CompositeVest`, `GroundGear/CrystalWeave`, `GroundGear/VehiclePlating`, `GroundGear/CeramicHullPlates`, `GroundGear/HeavyReactivePlates`, `GroundGear/CompositeHullPlates` and `GroundGear/CrystalHullPlates`. The shields have theirs, painted from the ship shield module of their technology, a backpack for infantry and a device for vehicles (3214): `GroundGear/PersonalShield`, `GroundGear/HeavyPersonalShield`, `GroundGear/VehicleShieldProjector` and `GroundGear/HeavyVehicleShield`; the kits have none yet. |
 
@@ -330,6 +332,10 @@ A tech unlocks pieces as it unlocks ground weapons:
   it is within his weapon's max range, then, if his team closes in, keeps closing at half speed while he fires, until
   it is within the effective range (2976 A, 3101). Buildings reach their whole tile (2974 A). A unit at speed 0
   stands still and fires only at what is within its reach, picking a new target there when its own is not (3243).
+- A shot fired on the move, by a unit closing in or by a vehicle's other weapons while it drives for its first one,
+  hits at 15% less of its chance (after the falloff with distance), less 1.5 points for each level of its squad, so
+  nothing at level 10. A guided weapon (`Tag_Guided`) and a unit wearing a `Stabilized` piece lose nothing; a unit
+  standing still, a unit at speed 0 and a combat building never lose it (3230).
 - A vehicle with more than one weapon slot drives for its first weapon's target. Every other weapon fires on its own
   cooldown at a target of its own, picked by its aim among the enemies, or the building, within its max range, and
   holds fire while none is (3219).
@@ -337,7 +343,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   (3176); then armor, less the weapon's armor piercing, comes off what is left unless it is a critical hit, and a hit
   no stronger than that does nothing (3170). Damage beyond what
   the soldier has left is lost, so heavy weapons waste much of theirs on infantry (3097 B).
-- Each level adds 5% to HP and damage and a point of critical chance (2894 A). A squad's strength, which the AI and the
+- Each level adds 5% to HP and damage and a point of critical chance (2894 A), and takes 1.5 points off the moving-fire
+  penalty (3230). A squad's strength, which the AI and the
   screens use, is a rating from its living soldiers' HP, shields, healing, armor and damage per second: a fresh Space Marines squad with
   the Basic Rifle and no armor rates 20 (2966 A).
 - A bomb rolls for each soldier on its tile; a hit takes his share of the bomb's damage from his shield first, then
@@ -437,8 +444,6 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 - Equipment pieces: the Scope and Jump Jets for infantry and Stabilizers for vehicles (step 5b; 3246). Personal
   shields, medkits and repair kits are built.
-- Firing on the move: 15% less of the hit chance unless the weapon is guided, 1.5 points less for each squad level,
-  none with vehicle Stabilizers (step 5b; 3230).
 - Airborne vehicles: a vehicle body marked airborne in its XML, with at most 3 weapon slots and 2 gear slots,
   harder to hit for unguided weapons (step 10; 3233-3236).
 - Pictures of fallen units: bodies for infantry and wreckage for vehicles, named by `UnitBodyPicture` (step 11; 3242).

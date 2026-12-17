@@ -126,6 +126,8 @@ namespace Ship_Game
             }
             if (piece.HealPerSecond > 0f)
                 Sentence(GameText.GroundGearHeals, piece.HealPerSecond.String(2));
+            if (piece.Stabilized)
+                Sentence(GameText.GroundGearStabilized);
             string speed = SpeedSentence(piece.GroundSpeed);
             if (speed.Length > 0)
                 text += (text.Length > 0 ? " " : "") + speed;

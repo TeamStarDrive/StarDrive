@@ -1124,6 +1124,8 @@ namespace Ship_Game.GameScreens.Armory
             }
             if (piece.HealPerSecond > 0f)
                 row(GameText.ItemHeals, string.Format(Localizer.Token(GameText.ItemHpPerSecond), piece.HealPerSecond.String(2)));
+            if (piece.Stabilized)
+                row(GameText.ItemSteadyFire, Localizer.Token(GameText.Yes));
             row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), Editor.ActualPieceCost(piece).String(1)));
         }
 
@@ -1175,6 +1177,8 @@ namespace Ship_Game.GameScreens.Armory
             row(GameText.ItemMaxRange, w.GroundMaxRange.String(), plain);
             row(GameText.ItemHitChance, $"{w.HitChance.String(0)}%", plain);
             row(GameText.ItemAimsAt, Localizer.Token(aim), plain);
+            if (w.Tag_Guided && !forBuilding)
+                row(GameText.ItemGuided, Localizer.Token(GameText.Yes), plain);
             if (w.GroundSpeed != 0f && !forBuilding)
                 row(GameText.ItemSpeed, SignedSpeed(w.GroundSpeed), plain);
             row(GameText.TroopDamagePerSecond, WeaponTemplate.GroundDamagePerSecondWithTechs(w, Player.data).String(2), plain);

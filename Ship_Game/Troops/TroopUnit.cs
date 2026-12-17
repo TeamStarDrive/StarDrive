@@ -26,6 +26,7 @@ namespace Ship_Game
         [StarData] public string[] MoreGear;
         public double ShieldHitAt;
         public int ShotsFired;
+        public bool Moving;
 
         public bool Alive => HP > 0f;
 

@@ -655,6 +655,14 @@ namespace Ship_Game
             return Math.Max(speed, 0f);
         }
 
+        public static bool IsStabilized(TroopUnit unit)
+        {
+            for (int p = 0; p < unit.Pieces; ++p)
+                if (PieceOf(unit, p) is { Stabilized: true })
+                    return true;
+            return false;
+        }
+
         public struct ShieldStats
         {
             public float Max;

@@ -6592,7 +6592,7 @@ namespace Ship_Game
         ClearTroopTeamTip = 7408,
         /// <summary>Close in</summary>
         CloseInTeam = 7409,
-        /// <summary>Checked: it closes in to its weapon's effective range while it fires, where its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often.</summary>
+        /// <summary>Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often.</summary>
         CloseInTeamTip = 7410,
         /// <summary>Gives every vehicle this vehicle's weapon, armor, gear, Close in box and color.</summary>
         CopyToAllVehiclesTip = 7411,
@@ -6804,6 +6804,12 @@ namespace Ship_Game
         GroundGearSpeedsUp = 7529,
         /// <summary>A team carries too much to move, so it cannot be built</summary>
         TroopDesignCannotMove = 7530,
+        /// <summary>Steady fire on the move</summary>
+        ItemSteadyFire = 7531,
+        /// <summary>Its wearer aims as well on the move as standing still.</summary>
+        GroundGearStabilized = 7532,
+        /// <summary>Guided</summary>
+        ItemGuided = 7533,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

@@ -117,6 +117,8 @@ namespace Ship_Game
         public const float LeastHitShare = 0.25f;
         public const float MaxRangeHitShare = 0.5f;
         public const float ClosingSpeedShare = 0.5f;
+        public const float MovingFirePenalty = 0.15f;
+        public const float MovingFirePenaltyPerLevel = 0.015f;
         public const float SlowestFieldCrossing = 10f;
         public const float BuildingPickDistance = 30f;
         public const float BuildingRadius = 8f;
@@ -552,6 +554,7 @@ namespace Ship_Game
 
         static void UpdateFirstWeapon(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, float dt)
         {
+            unit.Moving = false;
             unit.Cooldown = CooledDown(unit.Cooldown, unit.SalvoLeft, dt);
 
             IWeaponTemplate weapon = troop.UnitWeapon(unit);
@@ -584,6 +587,7 @@ namespace Ship_Game
             if (distance > range + RangeTolerance)
             {
                 MoveTowards(unit, dx, dy, span, Math.Min(speed * dt, distance - range));
+                unit.Moving = true;
                 return;
             }
 
@@ -592,6 +596,7 @@ namespace Ship_Game
             {
                 float move = Math.Min(speed * ClosingSpeedShare * dt, distance - fullChance);
                 MoveTowards(unit, dx, dy, span, move);
+                unit.Moving = true;
                 distance -= move;
             }
 
@@ -658,6 +663,13 @@ namespace Ship_Game
         {
             unit.X = (unit.X + dx / distance * move).Clamped(0f, FieldWidth);
             unit.Y = (unit.Y + dy / distance * move).Clamped(0f, FieldDepth);
+        }
+
+        public static float MovingFireShare(Troop troop, TroopUnit unit, IWeaponTemplate weapon)
+        {
+            if (troop == null || unit == null || !unit.Moving || weapon.Tag_Guided || Troop.IsStabilized(unit))
+                return 1f;
+            return 1f - Math.Max(MovingFirePenalty - MovingFirePenaltyPerLevel * troop.Level, 0f);
         }
 
         public static float HitChanceAt(IWeaponTemplate weapon, float distance)
@@ -911,7 +923,7 @@ namespace Ship_Game
                          Building shooterBuilding, IWeaponTemplate weapon, Empire empire, float damageMultiplier,
                          float critBonus, TroopUnit targetUnit, Building targetBuilding, float distance)
         {
-            bool hit = planet.Random.RollDice(HitChanceAt(weapon, distance));
+            bool hit = planet.Random.RollDice(HitChanceAt(weapon, distance) * MovingFireShare(shooterTroop, shooterUnit, weapon));
             bool critical = hit && planet.Random.RollDice(weapon.CritChance + critBonus);
             float damage = hit ? ShotDamage(weapon, empire, damageMultiplier) : 0f;
             float flightTime = FlightTime(weapon, distance);
@@ -946,7 +958,7 @@ namespace Ship_Game
                               Building shooterBuilding, int slot, IWeaponTemplate weapon, Empire empire, float damageMultiplier,
                               float critBonus, TroopUnit targetUnit, Building targetBuilding, float distance)
         {
-            bool hit = planet.Random.RollDice(HitChanceAt(weapon, distance));
+            bool hit = planet.Random.RollDice(HitChanceAt(weapon, distance) * MovingFireShare(shooterTroop, shooterUnit, weapon));
             bool critical = hit && planet.Random.RollDice(weapon.CritChance + critBonus);
             var beam = new GroundBeam
             {
