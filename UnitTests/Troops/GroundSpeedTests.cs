@@ -363,25 +363,25 @@ public class GroundSpeedTests : StarDriveTest
     public void AnExtraSlotTheAlternatingWeaponWouldStopTakesTheMainOne()
     {
         TankBody.WeaponSlots = 4;
-        TankBody.UnitSpeed = 2f;
+        TankBody.UnitSpeed = 4.1f;
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
             UID = LightCannon, Name = LightCannon, DamageAmount = 100f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 30f,
-            GroundMaxRange = 60f, GroundMount = GroundMount.Vehicle, GroundTarget = GroundTarget.Units, GroundSpeed = -0.25f,
+            GroundMaxRange = 60f, GroundMount = GroundMount.Vehicle, GroundTarget = GroundTarget.Units, GroundSpeed = -0.1f,
         });
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
             UID = HeavySiege, Name = HeavySiege, DamageAmount = 90f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 30f,
-            GroundMaxRange = 60f, GroundMount = GroundMount.Vehicle, GroundTarget = GroundTarget.Buildings, GroundSpeed = -1f,
+            GroundMaxRange = 60f, GroundMount = GroundMount.Vehicle, GroundTarget = GroundTarget.Buildings, GroundSpeed = -2f,
         });
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundWeapon(LightCannon);
         Enemy.UnlockEmpireGroundWeapon(HeavySiege);
         TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
-        Assert.AreEqual(LightCannon, tank.WeaponAt(0, 0), "setup: its strongest weapon first, leaving 1.75 of its 2");
-        Assert.AreEqual(HeavySiege, tank.WeaponAt(0, 1), "setup: its best for buildings second, leaving 0.75");
-        Assert.AreEqual(LightCannon, tank.WeaponAt(0, 2), "setup: the main one again third, leaving 0.5");
+        Assert.AreEqual(LightCannon, tank.WeaponAt(0, 0), "setup: its strongest weapon first, leaving 4 of its 4.1");
+        Assert.AreEqual(HeavySiege, tank.WeaponAt(0, 1), "setup: its best for buildings second, leaving 2");
+        Assert.AreEqual(LightCannon, tank.WeaponAt(0, 2), "setup: the main one again third, leaving 1.9");
         Assert.AreEqual(LightCannon, tank.WeaponAt(0, 3),
-                        "the siege weapon would stop it in the fourth slot, so the main weapon goes there, leaving 0.25 (3244)");
+                        "the siege weapon would stop it in the fourth slot, so the main weapon goes there, leaving 1.8 (3244)");
     }
 }

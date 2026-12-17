@@ -314,19 +314,39 @@ namespace Ship_Game
             if (other == null || !(TileFight.AimFactor(other, main, keepsRange: false, System.Math.Max(speed + other.GroundSpeed, 0f),
                                                        data.MinimumTroopLevel, false) > 0f))
                 other = main;
+            var carried = new Array<IWeaponTemplate> { main };
             var more = new Array<string>();
             for (int s = 1; s < slots; ++s)
             {
                 IWeaponTemplate next = s % 2 == 1 ? other : main;
-                if (Stops(body, speed + next.GroundSpeed))
+                if (!AddsStrength(body, main, carried, next, speed))
                     next = next == main ? other : main;
-                if (Stops(body, speed + next.GroundSpeed))
+                if (!AddsStrength(body, main, carried, next, speed))
                     break;
+                carried.Add(next);
                 speed += next.GroundSpeed;
                 more.Add(next.UID);
             }
             return more.Count > 0 ? new[] { more.ToArray() } : Empty<string[]>.Array;
         }
+
+        bool AddsStrength(Troop body, IWeaponTemplate main, Array<IWeaponTemplate> carried, IWeaponTemplate next, float speed)
+        {
+            float after = speed + next.GroundSpeed;
+            return !Stops(body, after) && LandedDps(main, carried, next, after) > LandedDps(main, carried, null, speed);
+        }
+
+        float LandedDps(IWeaponTemplate main, Array<IWeaponTemplate> weapons, IWeaponTemplate extra, float speed)
+        {
+            float landed = extra != null ? LandedDpsOf(extra, main, speed) : 0f;
+            for (int i = 0; i < weapons.Count; ++i)
+                landed += LandedDpsOf(weapons[i], main, speed);
+            return landed;
+        }
+
+        float LandedDpsOf(IWeaponTemplate weapon, IWeaponTemplate main, float speed)
+            => WeaponTemplate.GroundDamagePerSecondWithTechs(weapon, data)
+             * TileFight.AimFactor(weapon, main, keepsRange: false, System.Math.Max(speed, 0f), data.MinimumTroopLevel, false);
 
         string[][] MoreGearFor(Troop body, Array<GroundGear> worn, float speed, IWeaponTemplate main)
         {
@@ -349,9 +369,9 @@ namespace Ship_Game
 
         public static float EffectiveHPWith(Troop body, Array<GroundGear> worn, GroundGear piece)
         {
-            float armor = body.UnitArmor + piece.Armor;
-            float heal = piece.HealPerSecond;
-            float shield = piece.ShieldPowerMax;
+            float armor = body.UnitArmor + (piece?.Armor ?? 0f);
+            float heal = piece?.HealPerSecond ?? 0f;
+            float shield = piece?.ShieldPowerMax ?? 0f;
             if (worn != null)
             {
                 for (int i = 0; i < worn.Count; ++i)
@@ -369,14 +389,14 @@ namespace Ship_Game
         GroundGear BestPiece(Troop body, GearSlot slot, Array<GroundGear> worn, float speed, IWeaponTemplate main)
         {
             GroundGear best = null;
-            float bestRating = 0f;
+            float bestRating = EffectiveHPWith(body, worn, null) * AimWith(main, speed, worn, null);
             foreach (GroundGear piece in ResourceManager.AllGroundGear)
             {
                 if (!CanWear(body, piece, slot) || worn.ContainsRef(piece) || Stops(body, speed + piece.GroundSpeed))
                     continue;
                 float rating = EffectiveHPWith(body, worn, piece) * AimWith(main, speed + piece.GroundSpeed, worn, piece);
-                if (best == null || rating > bestRating
-                    || rating == bestRating && (piece.GroundSpeed > best.GroundSpeed
+                if (rating > bestRating
+                    || best != null && rating == bestRating && (piece.GroundSpeed > best.GroundSpeed
                                         || piece.GroundSpeed == best.GroundSpeed && (piece.GroundCost < best.GroundCost
                                                                                      || piece.GroundCost == best.GroundCost
                                                                                         && string.CompareOrdinal(piece.UID, best.UID) < 0)))
@@ -393,7 +413,8 @@ namespace Ship_Game
             var aim = new Troop.AimStats();
             for (int i = 0; i < worn.Count; ++i)
                 aim.Add(worn[i]);
-            aim.Add(piece);
+            if (piece != null)
+                aim.Add(piece);
             return TileFight.HitChanceFactor(weapon, aim.HitChanceBonus)
                  * TileFight.AimFactor(weapon, weapon, keepsRange: false, System.Math.Max(speed, 0f), data.MinimumTroopLevel, aim.Stabilized);
         }

@@ -33,6 +33,8 @@ public class GroundAimTests : StarDriveTest
     const string Heavy = "TEST_AimHeavy";
     const string BeamGun = "TEST_AimBeam";
     const string SteadyPlate = "TEST_AimSteadyPlate";
+    const string DragPlate = "TEST_AimDragPlate";
+    const string DragShield = "TEST_AimDragShield";
     readonly Planet Homeworld;
     readonly Troop TankBody;
     readonly int TankWeaponSlots;
@@ -60,6 +62,8 @@ public class GroundAimTests : StarDriveTest
         ResourceManager.RemoveGroundWeaponForTesting(Heavy);
         ResourceManager.RemoveGroundWeaponForTesting(BeamGun);
         ResourceManager.RemoveGroundGearForTesting(SteadyPlate);
+        ResourceManager.RemoveGroundGearForTesting(DragPlate);
+        ResourceManager.RemoveGroundGearForTesting(DragShield);
         ResourceManager.RemoveGroundGearForTesting(Faint);
         ResourceManager.RemoveGroundGearForTesting(FaintVehicle);
     }
@@ -68,12 +72,13 @@ public class GroundAimTests : StarDriveTest
     static IWeaponTemplate Weapon(string uid) => ResourceManager.GetGroundWeaponOrNull(uid);
 
     static IWeaponTemplate AddGun(string uid, float effective, float max, float hit = 100f, float damage = 100f, float delay = 1f,
-                                  GroundMount mount = GroundMount.Infantry, GroundTarget target = GroundTarget.Units)
+                                  GroundMount mount = GroundMount.Infantry, GroundTarget target = GroundTarget.Units,
+                                  float speed = 0f)
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
             UID = uid, Name = uid, DamageAmount = damage, HitChance = hit, FireDelay = delay, GroundEffectiveRange = effective,
-            GroundMaxRange = max, GroundTarget = target, GroundMount = mount,
+            GroundMaxRange = max, GroundTarget = target, GroundMount = mount, GroundSpeed = speed,
         });
         return Weapon(uid);
     }
@@ -403,6 +408,69 @@ public class GroundAimTests : StarDriveTest
         TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
         Assert.AreEqual(SteadyPlate, tank.ArmorOf(0), "setup: it wears armor that steadies its aim");
         Assert.AreEqual(FaintVehicle, tank.GearOf(0), "so Stabilizers would add nothing, and the faint shield wins");
+    }
+
+    [TestMethod]
+    public void APieceThatAddsNothingIsLeftOff()
+    {
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = SteadyPlate, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 0.5f, Stabilized = true,
+        });
+        Enemy.UnlockEmpireTroop("Spider Tank");
+        Enemy.UnlockEmpireGroundGear(SteadyPlate);
+        Enemy.UnlockEmpireGroundGear("Stabilizers");
+        TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
+        Assert.AreEqual(SteadyPlate, tank.ArmorOf(0), "setup: it wears armor that steadies its aim");
+        Assert.IsNull(tank.GearOf(0), "Stabilizers would add nothing over it, so the gear slot stays empty (3259)");
+    }
+
+    [TestMethod]
+    public void TheAIWearsAPieceOnlyWhenItAddsStrength()
+    {
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = DragShield, Slot = GearSlot.Equipment, GroundMount = GroundMount.Vehicle, ShieldPowerMax = 1f, ShieldRechargeDelay = 4f,
+            GroundSpeed = -0.9f,
+        });
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = DragPlate, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 0.05f, GroundSpeed = -2f,
+        });
+        Enemy.UnlockEmpireTroop("Spider Tank");
+        Enemy.UnlockEmpireGroundGear(DragShield);
+        Enemy.UnlockEmpireGroundGear(DragPlate);
+        TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
+        Assert.IsNull(tank.ArmorOf(0), "armor that slows it more than it protects is left off (3259)");
+        Assert.IsNull(tank.GearOf(0), "and so is a shield that slows it more than it shields");
+
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = FaintVehicle, Slot = GearSlot.Equipment, GroundMount = GroundMount.Vehicle, ShieldPowerMax = 0.25f, ShieldRechargeDelay = 4f,
+        });
+        Enemy.UnlockEmpireGroundGear(FaintVehicle);
+        Assert.AreEqual(FaintVehicle, Enemy.AutomaticTroopDesign("Spider Tank").GearOf(0), "a piece that adds a little is worn");
+    }
+
+    [TestMethod]
+    public void TheAIFillsAnExtraWeaponSlotOnlyWhenItAddsStrength()
+    {
+        TankBody.WeaponSlots = 2;
+        AddGun(Lead, 30f, 60f, damage: 1000f, mount: GroundMount.Vehicle);
+        AddGun(Heavy, 30f, 60f, damage: 1f, mount: GroundMount.Vehicle, target: GroundTarget.Buildings, speed: -2.5f);
+        Enemy.UnlockEmpireTroop("Spider Tank");
+        Enemy.UnlockEmpireGroundWeapon(Lead);
+        Enemy.UnlockEmpireGroundWeapon(Heavy);
+        TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
+        Assert.AreEqual(Lead, tank.WeaponAt(0, 0), "setup: the main weapon");
+        Assert.AreEqual(Lead, tank.WeaponAt(0, 1),
+                        "the slot for buildings would take a weak gun that slows it more than it adds, so the main one goes there (3259)");
+
+        AddGun(Lead, 30f, 60f, damage: 1000f, mount: GroundMount.Vehicle, speed: -1.5f);
+        Enemy.GroundWeaponBonusesChanged();
+        tank = Enemy.AutomaticTroopDesign("Spider Tank");
+        Assert.AreEqual(Lead, tank.WeaponAt(0, 0), "setup: the main weapon, now slowing the vehicle by 1.5");
+        Assert.IsNull(tank.WeaponAt(0, 1), "a second one would slow it more than it adds too, so the slot stays empty");
     }
 
     [TestMethod]

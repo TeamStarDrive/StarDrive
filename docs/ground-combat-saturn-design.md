@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-17,
-decisions up to 3258). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3263). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
 
@@ -297,11 +297,12 @@ A tech unlocks pieces as it unlocks ground weapons:
   armor, plus its shields) times the share of its weapon's damage that lands in the reference fight (The fight,
   below), so a piece's speed, its steady aim and its hit chance count too; ties go to the faster piece, then the
   cheaper (3251, 3253). A vehicle's extra weapon slots rate the weapon for the other kind of target as it fires
-  behind the main one (3256). It skips any weapon or
-  piece that would bring a unit's speed to 0, leaving an extra weapon slot empty if it must, unless the body's own
-  speed is 0. It spends the body's speed in this order: the main and heavy weapons, the extra weapon slots, where a
-  slot the alternating weapon would stop takes the other one, then the armor, then the gear (3168, 3178, 3184, 3237,
-  3244).
+  behind the main one (3256). It wears a piece only when it adds strength, so a piece that slows the unit more than
+  it helps is left off, and fills an extra weapon slot only when the weapon adds to the damage that lands: a slot
+  the alternating weapon would not add to takes the other one, and stays empty when neither would (3259). It skips
+  any weapon or piece that would bring a unit's speed to 0, unless the body's own speed is 0. It spends the body's
+  speed in this order: the main and heavy weapons, the extra weapon slots, then the armor, then the gear (3168, 3178,
+  3184, 3237, 3244).
 - A mod whose techs unlock no pieces has no armor; vanilla's pieces load with the mod, so its techs can name them.
 
 ### Combat buildings
@@ -800,14 +801,14 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3192 | The Armory's gear list groups its items under category headers, as the shipyard does: weapons under Kinetic, Energy, Plasma and Missile by their damage tag (a mod's weapon with none under its WeaponType), armor under Armor and Heavy Armor (pieces that slow), gear under Shields and Kits (a piece doing several under its shield, then its healing); chosen over the shipyard's WeaponType names and over a category field in each XML (Gilad, 2026-12-16). Clicking a header keeps the item on the cursor, as in the shipyard. |
 | 3193 | The gear list shows no stats line under an item's name, the space left empty for now; the Active Item panel under the list shows the stats of the item the cursor is on (Gilad, 2026-12-16). |
 | 3194 | With no stats line, an item's name in the gear list sits in the middle of its row, beside its picture (Gilad, 2026-12-16). |
-| 3195 | The four rifle pictures are remade in ComfyUI in place of the first ChatGPT ones, each drawn from its old picture's shape and painted in the old Laser Rifle's bronze gunmetal, so the set shares one metal; later weapon pictures are made the same way (Gilad, 2026-12-16). |
+| 3195 | The four rifle pictures are remade in ComfyUI in place of the first ChatGPT ones, each drawn from its old picture's shape and painted in the old Laser Rifle's bronze gunmetal, so the set shares one metal; later weapon pictures are made the same way (Gilad, 2026-12-16). [The four ChatGPT pictures are back in the game since 3262.] |
 | 3196 | On the research screen a ground weapon or piece shows its own picture, kept to its shape, in place of the soldier or vehicle that carries it; one without a picture yet still shows its carrier. Amends 2988 and 3064; the Codex line says so (Gilad, 2026-12-16). |
 | 3197 | A ground beam's `DamageAmount` is damage a second, not a ship beam's damage a frame (Gilad, 2026-12-16). |
 | 3198 | Armor, less armor piercing, is taken off each second of a beam, so a beam no stronger a second than the armor left does nothing, as a shot no stronger than it does nothing; a critical beam ignores armor for its whole run (Gilad, 2026-12-16). |
 | 3199 | When its target falls, a beam that hit swings to the enemy nearest where its target stood, within the shooter's reach, for the rest of its time, with no new roll; a beam that missed ends instead (Gilad, 2026-12-16). |
 | 3200 | Vanilla gets two beam weapons (Gilad, 2026-12-16). |
 | 3201 | The rest of the beam proposal, its open choices answered by 3197-3200: one hit and one critical roll when a beam starts; it stays on its target for its `BeamDuration`, and the weapon is ready again its `BeamDuration` plus `FireDelay` after it started; a shield takes it first; it ends when its target gets out of reach or its shooter falls or changes sides; combat buildings fire beams the same way, reaching their whole tile; a running beam is saved; the zoomed fight draws it from its start to its end, fading in and out; the Armory, the research popup and the Codex give its numbers, and its damage per second counts its beam time (Gilad, 2026-12-16). |
-| 3202 | The four rifle pictures are remade once more with simple bold shapes, few large panels and minimal detail, in the same metal; later weapon pictures are made the same way. Amends 3195 (Gilad, 2026-12-16). |
+| 3202 | The four rifle pictures are remade once more with simple bold shapes, few large panels and minimal detail, in the same metal; later weapon pictures are made the same way. Amends 3195 (Gilad, 2026-12-16). [Replaced by 3262.] |
 | 3203 | The first vanilla beam is the Fusion Beam Rifle, an infantry weapon the Fusion Beam technology unlocks for every race: 3 damage a second for 1.5 s, every 3 s, 60% hit, range 25-50, the ship fusion beam's purple beam, the larger fusion beam turrets' firing sound, and a picture after the ship fusion beam's needle threaded with disc coils, its tip unlit. The vehicle beam becomes a phasor gun, its design to come (Gilad, 2026-12-16). |
 | 3204 | The second vanilla beam is the Phasor Beam Rifle, in place of a phasor gun for vehicles: an infantry weapon the Phasors technology (cost 1200) unlocks for every race, 4 damage a second for 1.5 s, every 3 s, 60% hit, range 25-50, cost 7, with the ship phasor's red beam, the larger phasor turrets' firing sound and Gilad's own picture, its body in the house metal and its red disc-coil barrel as drawn. Amends 3203's vehicle phasor gun. The Armory lists a beam with no damage type under Energy, as beams are energy weapons, not under its `WeaponType` (Gilad, 2026-12-16). |
 | 3205 | A vehicle armor piece's picture is a circle cut from the ship armor module of the technology that unlocks it: Vehicle Plating steel, Heavy Reactive Plates plasteel (Advanced Materials, 3208), and the Ceramic, Composite and Crystal Hull Plates their own (Gilad, 2026-12-16). |
@@ -864,6 +865,10 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3256 | Strength counts a vehicle's other weapons as firing, on the move, from wherever it is while it drives for its first weapon's target, as they do in the fight (Gilad, 2026-12-17). |
 | 3257 | The Stabilizers do not slow: speed 0 in place of 3246's -0.25 (Gilad, 2026-12-17; B of A, keep them as decided, B, and C, hold them back until step 10). |
 | 3258 | The Scope raises its wearer's hit chance by a quarter of the weapon's own at every range, never above 100%, so a 40% rifle hits 50% of the time, in place of 3246's longer effective range and 3252; one field, `HitChanceBonus`, which strength counts through the damage it adds (Gilad, 2026-12-17; A of A, a quarter of its own, and B, 25 points). |
+| 3259 | The AI's automatic design wears an armor or gear piece only when it adds strength, and fills an extra weapon slot only when the unit's weapons together land more with the new one than without it, counting how much it slows the others: the alternating weapon, else the other one, else the slot stays empty (Gilad, 2026-12-17). |
+| 3260 | The six gear pieces without pictures, the Scope, Jump Jets, Stabilizers and the three kits, get pictures painted in ComfyUI as their own step after step 5b, each from a ship module where its technology has one and the Jump Jets from a ship engine module (Gilad, 2026-12-17; A of A, after 5b, and B, the three new pieces before 5b is committed). |
+| 3262 | The ComfyUI weapon pictures look good but not like StarDrive's art, and the first ChatGPT ones do: a weapon picture is designed in ComfyUI, then repainted by ChatGPT, given the ComfyUI picture and its nearest ChatGPT rifle and asked to keep the design in that rifle's style. The Hypervelocity Rifle's repaint goes into the game, the other six weapons drawn in ComfyUI follow, each seen by Gilad before it replaces the game's picture, and the four first ChatGPT pictures (the Basic, Rail, Magrail and Laser Rifles) go back into the game in place of 3202's (Gilad, 2026-12-17; A of A, this and the other six, B, the Hypervelocity Rifle only, and C, keep it as a trial). [ChatGPT refused the other six; see 3263.] |
+| 3263 | The six weapons ChatGPT would not repaint, the Photon, Polaron, Fusion Beam and Phasor Beam Rifles, the Plasma Thrower and the Rocket Launcher, take their ComfyUI design recolored to the metal of their nearest ChatGPT rifle, each color mapped and the glows kept: the Laser Rifle's for the four energy weapons, the Magrail Rifle's for the Plasma Thrower and the Basic Rifle's for the Rocket Launcher. The five ChatGPT pictures, the four first rifles and the Hypervelocity Rifle's repaint, are the others in the game (Gilad, 2026-12-17; picked from a sheet of the design, its recolor and light ComfyUI repaints at 35% and 50%, in place of more repaints of the Photon Rifle, its 50% repaint or ChatGPT again). |
 
 ## How ground combat worked before Saturn
 
@@ -1437,7 +1442,7 @@ folded in below.
   - [x] 4p. Gear pictures at ship module scale on the team cards and shrunk in the gear list, picked as the
     shipyard picks modules, each named by an XML field; every ground weapon with a class (3148-3152) (6bf5c12c2).
   - [x] 4c. The AI refitting its squads on colonies and aboard idle ships (3129 A, 3135 B, 3157-3162) (9f0c73228).
-- [x] **5. Armor and equipment.** The armor and equipment lists, personal shields included, each piece its own XML file
+- [ ] **5. Armor and equipment.** The armor and equipment lists, personal shields included, each piece its own XML file
   unlocked by techs as the ground weapons are, with vehicle-only pieces (2919 A, 3039); the rest of the troop gear in
   the current tech tree (2902); no squad-size techs (3028). In parts (3166):
   - [x] 5a. The GroundGear data, eleven armor pieces (ten since 3207) on the armor techs, the Armory's Armor tab,
@@ -1452,7 +1457,8 @@ folded in below.
     (23766d05d), then cut to three (3215); then in three parts (3247): speed in points, every weapon and piece with a
     `GroundSpeed` (3231, 3237, 3243, 3244) (347363b30); firing on the move (3230) (75cee95bc); the Scope, Jump Jets
     and Stabilizers, with every squad's strength counting the damage that lands in a reference fight and teams walking
-    at full speed (3245, 3246, 3251-3258).
+    at full speed (3245, 3246, 3251-3258) (3115b519f); the AI wearing and arming only what adds strength (3259).
+  - [ ] 5c. Pictures for the Scope, Jump Jets, Stabilizers and the three kits, painted in ComfyUI (3260).
 - [ ] **6. Aimed weapons.** For troops with the new art, the weapon drawn at the hand and aimed, with a muzzle flash and
   a kick; the old attack frames otherwise (2887 A, 3034).
 - [x] **AI.** The AI picks troop designs and its building weapons from the gear its research has unlocked, and values
