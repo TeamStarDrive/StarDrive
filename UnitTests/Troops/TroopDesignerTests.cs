@@ -195,6 +195,19 @@ public class TroopDesignerTests : StarDriveTest
     }
 
     [TestMethod]
+    public void EveryVanillaVehicleWeaponHasItsPictureAtThreeByThreeTiles()
+    {
+        foreach (string weapon in new[] { "Autocannon", "Mass Driver", "Heavy Laser", "Spider Tank Cannon", "Photon Cannon",
+                                          "Plasma Cannon", "Hypervelocity Cannon", "Polaron Cannon", "Remnant Pulse Cannon" })
+        {
+            IWeaponTemplate cannon = ResourceManager.GetGroundWeaponOrNull(weapon);
+            Assert.AreEqual("GroundWeapons/" + weapon.Replace(" ", ""), cannon.GroundPicture, $"vanilla's {weapon} has its picture (3269)");
+            SubTexture picture = ArmoryScreen.PictureOf(cannon);
+            Assert.IsTrue(picture != null && picture.Width == 144 && picture.Height == 144, $"{weapon}'s is a vehicle weapon's 3x3, 144 x 144");
+        }
+    }
+
+    [TestMethod]
     public void AWeaponABodyComesWithCanBeUsedInDesignsOnceTheEmpireHasThatBody()
     {
         Assert.IsFalse(Player.WeCanBuildTroop("Ancient Assault Drone"), "setup: the player has no Ancient Assault Drones");

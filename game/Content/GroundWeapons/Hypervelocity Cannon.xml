@@ -15,6 +15,7 @@
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>9.5</GroundCost>
   <GroundMount>Vehicle</GroundMount>
+  <GroundPicture>GroundWeapons/HypervelocityCannon</GroundPicture>
   <ProjectileSpeed>600</ProjectileSpeed>
 
   <FireCueName>sd_weapon_Turretgun_001</FireCueName>

@@ -15,6 +15,7 @@
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>11</GroundCost>
   <GroundMount>Vehicle</GroundMount>
+  <GroundPicture>GroundWeapons/PolaronCannon</GroundPicture>
   <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>heavylaser1</FireCueName>

@@ -15,6 +15,7 @@
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>5.5</GroundCost>
   <GroundMount>Vehicle</GroundMount>
+  <GroundPicture>GroundWeapons/Autocannon</GroundPicture>
   <ProjectileSpeed>150</ProjectileSpeed>
 
   <FireCueName>sd_weapon_flakcannon_01</FireCueName>

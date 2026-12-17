@@ -15,6 +15,7 @@
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>7</GroundCost>
   <GroundMount>Vehicle</GroundMount>
+  <GroundPicture>GroundWeapons/MassDriver</GroundPicture>
   <ProjectileSpeed>250</ProjectileSpeed>
 
   <FireCueName>heavy_1</FireCueName>

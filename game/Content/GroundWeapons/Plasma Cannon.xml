@@ -15,6 +15,7 @@
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>7.5</GroundCost>
   <GroundMount>Vehicle</GroundMount>
+  <GroundPicture>GroundWeapons/PlasmaCannon</GroundPicture>
   <ProjectileSpeed>50</ProjectileSpeed>
 
   <FireCueName>sd_weapon_flame_start_01</FireCueName>

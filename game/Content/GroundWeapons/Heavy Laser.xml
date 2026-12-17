@@ -15,6 +15,7 @@
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>5.5</GroundCost>
   <GroundMount>Vehicle</GroundMount>
+  <GroundPicture>GroundWeapons/HeavyLaser</GroundPicture>
 
   <FireCueName>heavylaser1</FireCueName>
   <DieCue>sd_weapon_impact_explode_01</DieCue>

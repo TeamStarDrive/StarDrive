@@ -15,6 +15,7 @@
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>8</GroundCost>
   <GroundMount>Vehicle</GroundMount>
+  <GroundPicture>GroundWeapons/RemnantPulseCannon</GroundPicture>
   <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>sd_ground_remenantdefender_01</FireCueName>

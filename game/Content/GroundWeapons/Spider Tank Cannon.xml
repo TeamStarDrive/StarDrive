@@ -15,6 +15,7 @@
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>7</GroundCost>
   <GroundMount>Vehicle</GroundMount>
+  <GroundPicture>GroundWeapons/SpiderTankCannon</GroundPicture>
   <ProjectileSpeed>150</ProjectileSpeed>
 
   <FireCueName>sd_ground_spidertank_01</FireCueName>
