@@ -116,7 +116,7 @@ public class GroundArmorTests : StarDriveTest
         foreach ((string uid, string picture) in expected)
         {
             GroundGear piece = Piece(uid);
-            Assert.AreEqual(picture, piece.Picture, $"{uid} has its picture (3205, 3267)");
+            Assert.AreEqual(picture, piece.Picture, $"{uid} has its picture (3267, 3268)");
             var texture = ArmoryScreen.PictureOf(piece);
             Assert.IsTrue(texture != null && texture.Width == 96 && texture.Height == 96, $"{uid}'s is 2x2 tiles, 96 x 96");
         }
