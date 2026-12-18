@@ -69,6 +69,7 @@ namespace Ship_Game
             foreach (Ship orbital in OrbitalStations)
             {
                 if (orbital.ShipData.Role == role && !orbital.ShipData.IsShipyard  // shipyards are not defense stations
+                                                  && !orbital.ShipData.IsHabitat   // nor are orbital habitats: never scrapped, refit or replaced here
                                                   && !orbital.IsConstructor)
                 {
                     orbitalList.Add(orbital);
@@ -93,7 +94,7 @@ namespace Ship_Game
                 if (g is DeepSpaceBuildGoal bg && bg.IsBuildingOrbitalFor(this))
                 {
                     IShipDesign orbital = bg.ToBuild;
-                    if (orbital.Role == role && !orbital.IsShipyard)
+                    if (orbital.Role == role && !orbital.IsShipyard && !orbital.IsHabitat)
                         ++numOrbitals;
                 }
             }

@@ -72,6 +72,7 @@ namespace Ship_Game.AI
                                           && !s.IsDysonSwarmController
                                           && !s.IsResearchStation
                                           && !s.IsMiningStation
+                                          && !s.IsHabitat // orbital habitats are not defense orbitals
                                           && !s.IsSalvageShip);
 
             if (potentialShips.Count == 0)
@@ -100,6 +101,7 @@ namespace Ship_Game.AI
             float Strength(IShipDesign s) => forHangar ? s.BaseStrength : s.GetStrength(empire);
 
             Array<IShipDesign> potentialShips = ShipsWeCanBuild(empire, design => design.Role == role && !design.IsSalvageShip
+                && !design.IsHabitat // orbital habitats are never picked as combat ships or defense orbitals
                 && (maxSize == 0 || design.SurfaceArea <= maxSize)
                 && (designation == HangarOptions.General || designation == design.HangarDesignation)
             );
