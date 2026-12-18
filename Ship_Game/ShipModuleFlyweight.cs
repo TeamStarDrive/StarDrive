@@ -106,11 +106,12 @@ namespace Ship_Game.Gameplay
         [StarData] public readonly string UID = string.Empty;
         [StarData] public float ResearchPerTurn;
         [StarData] public float Refining;
-        [StarData] public float MaxPopIncrease; // orbital habitat: extra max pop for the planet it orbits, in millions (same unit as Building.MaxPopIncrease)
-        // orbital habitat: per turn bonuses for the planet it orbits, same names and units as the Building fields
-        [StarData] public float PlusFlatFoodAmount;
-        [StarData] public float Income; // credits, taxed like a building's Income
-        [StarData] public float PlusFlatResearchAmount; // not ResearchPerTurn, which makes a research station
+        // orbital habitat stats: set once from the module XML, read through ShipModule's properties
+        [StarData] public readonly float MaxPopIncrease; // extra max pop for the planet it orbits, in millions (same unit as Building.MaxPopIncrease)
+        // per turn bonuses for the planet it orbits, same names and units as the Building fields
+        [StarData] public readonly float PlusFlatFoodAmount;
+        [StarData] public readonly float Income; // credits, taxed like a building's Income
+        [StarData] public readonly float PlusFlatResearchAmount; // not ResearchPerTurn, which makes a research station
         [StarData] public readonly bool Salvage;
         [StarData] public readonly float PercentLimitOnShips;
 

@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game;
+using Ship_Game.GameScreens.LoadGame;
 using Ship_Game.Ships;
 using Vector2 = SDGraphics.Vector2;
 #pragma warning disable CA2213
@@ -86,6 +87,47 @@ public class HabitatBonusTests : StarDriveTest
         AssertEqual(0f, Homeworld.HabitatsFoodBonus, "no food once destroyed");
         AssertEqual(0f, Homeworld.HabitatsCreditsBonus, "no credits");
         AssertEqual(0f, Homeworld.HabitatsResearchBonus, "no research");
+    }
+
+    // ---- recounted only when an orbital is added or removed, never every turn ----
+
+    [TestMethod]
+    public void TheBonusesAreGoneWhenTheHabitatIsScrapped()
+    {
+        Ship farm = AddFarm();
+        AssertEqual(Food, Homeworld.HabitatsFoodBonus, "setup: the habitat gives food");
+        farm.FinishDismantling(); // the end of a scrap order for an orbital
+        AssertEqual(0f, Homeworld.HabitatsFoodBonus, "no food once scrapped");
+        AssertEqual(0f, Homeworld.HabitatsResearchBonus, "no research");
+    }
+
+    [TestMethod]
+    public void TheBonusesAreNotRecountedEveryTurn()
+    {
+        AddFarm();
+        GlobalStats.Defaults.MaxHabitatFoodPerPlanet = 1; // only a recount would see the new cap
+        Homeworld.UpdateIncomes(); // the colony's every-turn update
+        AssertEqual(Food, Homeworld.HabitatsFoodBonus, "the turn update reads the stored bonus, it does not recount it");
+        AddFarm(); // an orbital added: now it is recounted
+        AssertEqual(1f, Homeworld.HabitatsFoodBonus, "recounted when an orbital is added");
+    }
+
+    [TestMethod]
+    public void TheBonusesAreRecountedWhenAGameLoads()
+    {
+        AddFarm();
+        SpawnShip("TEST_Habitat", Player, Homeworld.Position + new Vector2(2500, 0)).TetherToPlanet(Homeworld);
+        UState.StarDate = 1001f; // the loader needs a stardate past 1000
+        SavedGame save = Universe.Save("UnitTest.HabitatBonuses", throwOnError: true);
+        UniverseScreen loaded = LoadSave(save.SaveFile);
+        Assert.IsNotNull(loaded, "setup: the save loads");
+
+        Planet planet = loaded.UState.GetPlanet(Homeworld.Id);
+        Assert.IsTrue(loaded.UState.P.OrbitalHabitats, "the rule option is saved with the game");
+        AssertEqual(1000f, planet.HabitatsPopBonus, "population counted again after the load");
+        AssertEqual(Food, planet.HabitatsFoodBonus, "food counted again");
+        AssertEqual(Credits, planet.HabitatsCreditsBonus, "credits counted again");
+        AssertEqual(Research, planet.HabitatsResearchBonus, "research counted again");
     }
 
     // ---- the per-planet caps in Globals.yaml ----
