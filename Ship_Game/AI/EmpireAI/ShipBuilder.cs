@@ -271,6 +271,25 @@ namespace Ship_Game.AI
             return bestResearchStation ?? StationDesignOrNull(empire.data.ResearchStation);
         }
 
+        // The orbital habitat the empire can build with the most MaxPopIncrease per cost, null if it has none
+        public static IShipDesign PickHabitat(Empire empire)
+        {
+            IShipDesign best = null;
+            float bestScore = 0;
+            foreach (IShipDesign design in empire.ShipsWeCanBuildSnapshot)
+            {
+                if (!design.IsHabitat)
+                    continue;
+                float score = design.HabitatMaxPopIncrease / design.GetCost(empire).LowerBound(1);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = design;
+                }
+            }
+            return best;
+        }
+
         public static IShipDesign PickMiningStation(Empire empire)
         {
             if (empire.isPlayer && !empire.AutoPickBestMiningStation)

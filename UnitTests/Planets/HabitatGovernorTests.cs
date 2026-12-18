@@ -95,4 +95,104 @@ public class HabitatGovernorTests : StarDriveTest
         Assert.IsNull(ShipBuilder.PickCostEffectiveShipToBuild(RoleName.platform, Player, float.MaxValue, float.MaxValue),
                       "the cheapest good platform is never a habitat");
     }
+
+    // ---- the governor builds habitats ----
+
+    int HabitatsQueued => Player.AI.CountGoals(g => g is DeepSpaceBuildGoal b && b.ToBuild.IsHabitat);
+
+    void ReadyToBuildHabitat(float popShare = 1f)
+    {
+        Player.AddBuildableShip(Habitat);
+        Colony.SetWantedPlatforms(0);
+        Colony.SetManualCivBudget(1000);
+        Colony.Population = Colony.MaxPopulation * popShare;
+    }
+
+    [TestMethod]
+    public void AColonyNearlyFullOrdersAHabitat()
+    {
+        ReadyToBuildHabitat(popShare: 0.95f);
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "a colony at 95% of its max population orders a habitat");
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "one at a time");
+    }
+
+    [TestMethod]
+    public void AColonyBelowNinetyPercentOrdersNone()
+    {
+        ReadyToBuildHabitat(popShare: 0.85f);
+        Colony.DoGoverning();
+        AssertEqual(0, HabitatsQueued, "a colony at 85% of its max population orders no habitat");
+    }
+
+    [TestMethod]
+    public void AColonyAtTheLimitOrdersNone()
+    {
+        ReadyToBuildHabitat();
+        AddHabitat();
+        AddHabitat();
+        Colony.Population = Colony.MaxPopulation; // the max went up with the habitats
+        Colony.DoGoverning();
+        AssertEqual(0, HabitatsQueued, "a colony with the max number of habitats orders no more");
+    }
+
+    [TestMethod]
+    public void FightingNearTheColonyStopsIt()
+    {
+        ReadyToBuildHabitat();
+        typeof(Planet).GetProperty(nameof(Planet.SpaceCombatNearPlanet))!.SetValue(Colony, true);
+        Colony.DoGoverning();
+        AssertEqual(0, HabitatsQueued, "no habitat while there is fighting in space near the colony");
+    }
+
+    [TestMethod]
+    public void TooSmallACivilianBudgetStopsIt()
+    {
+        ReadyToBuildHabitat();
+        Colony.SetManualCivBudget(0.001f);
+        Colony.DoGoverning();
+        AssertEqual(0, HabitatsQueued, "no habitat when the civilian budget can't cover its upkeep");
+    }
+
+    [TestMethod]
+    public void NoHabitatDesignNoHabitat()
+    {
+        ReadyToBuildHabitat();
+        Player.RemoveBuildableShip(Habitat);
+        Colony.DoGoverning();
+        AssertEqual(0, HabitatsQueued, "an empire with no habitat design builds none, as in a mod without habitats");
+    }
+
+    [TestMethod]
+    public void AColonyWithoutAGovernorNeverGetsOne()
+    {
+        ReadyToBuildHabitat();
+        Colony.CType = Planet.ColonyType.Colony; // the player runs it by hand
+        Colony.DoGoverning();
+        AssertEqual(0, HabitatsQueued, "a colony the player runs by hand never gets a habitat automatically");
+    }
+
+    [TestMethod]
+    public void AGovernorThatDoesNotManageOrbitalsStillBuildsHabitats()
+    {
+        ReadyToBuildHabitat();
+        Colony.GovOrbitals = false;
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "any governed colony builds habitats");
+    }
+
+    [TestMethod]
+    public void TheBestHabitatIsTheMostPopulationForItsCost()
+    {
+        // an unarmed copy: the same population for less cost
+        ShipDesign unarmed = ((ShipDesign)Habitat).GetClone(UnarmedHabitat);
+        unarmed.SetDesignSlots(unarmed.GetOrLoadDesignSlots().Filter(s => !ResourceManager.GetModuleTemplate(s.ModuleUID).IsWeapon), updateRole: false);
+        ResourceManager.AddShipTemplate(unarmed, playerDesign: false);
+        Assert.IsTrue(((IShipDesign)unarmed).GetCost(Player) < Habitat.GetCost(Player), "setup: the unarmed habitat costs less");
+
+        Player.AddBuildableShip(Habitat);
+        Player.AddBuildableShip(ResourceManager.Ships.GetDesign(UnarmedHabitat));
+        AssertEqual(UnarmedHabitat, ShipBuilder.PickHabitat(Player)?.Name, "the habitat with the most population per cost");
+    }
 }

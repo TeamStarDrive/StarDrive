@@ -107,6 +107,7 @@ namespace Ship_Game
                     break;
             }
 
+            TryBuildHabitat(Budget); // any governed colony, even if the governor doesn't manage orbitals
             BuildPlatformsAndStations(Budget);
         }
 

@@ -363,6 +363,33 @@ namespace Ship_Game
             return rank.Clamped(0, 15);
         }
 
+        // a governed colony builds an orbital habitat once its population reaches this share of its max
+        public const float HabitatPopRatio = 0.9f;
+
+        // Orbital habitats are an economic build: a governed colony near its max population, with no
+        // fighting on the planet or in space near it, orders one at a time while under the habitat limit,
+        // if its civilian budget covers the upkeep. Does nothing if the empire has no habitat design.
+        void TryBuildHabitat(PlanetBudget budget)
+        {
+            if (CType == ColonyType.Colony || RecentCombat || SpaceCombatNearPlanet || !HasSpacePort
+                || MaxPopulation <= 0 || Population < MaxPopulation * HabitatPopRatio
+                || HabitatsBeingBuilt(Owner) > 0) // one at a time: a finished one raises the max population
+            {
+                return;
+            }
+
+            IShipDesign habitat = ShipBuilder.PickHabitat(Owner);
+            if (habitat == null
+                || IsOutOfOrbitalsLimit(habitat) // the habitat limit and the orbitals cap
+                || habitat.GetMaintenanceCost(Owner) > budget.RemainingCivilian
+                || !LogicalBuiltTimeVsCost(habitat.GetCost(Owner), TimeVsCostThreshold))
+            {
+                return;
+            }
+
+            AddOrbital(habitat);
+        }
+
         private void BuildOrScrapShipyard(int numWantedShipyards, float budget)
         {
             if (numWantedShipyards == 0 || OrbitalsInTheWorks
