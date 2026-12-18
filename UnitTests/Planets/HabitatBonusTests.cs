@@ -88,6 +88,48 @@ public class HabitatBonusTests : StarDriveTest
         AssertEqual(0f, Homeworld.HabitatsResearchBonus, "no research");
     }
 
+    // ---- the per-planet caps in Globals.yaml ----
+
+    [TestCleanup]
+    public override void Cleanup()
+    {
+        GamePlayGlobals g = GlobalStats.Defaults;
+        g.MaxHabitatPopPerPlanet = g.MaxHabitatFoodPerPlanet = g.MaxHabitatCreditsPerPlanet = g.MaxHabitatResearchPerPlanet = 0;
+        base.Cleanup();
+    }
+
+    [TestMethod]
+    public void TheCapsAreOffByDefault()
+    {
+        GamePlayGlobals g = GlobalStats.Defaults;
+        AssertEqual(0f, g.MaxHabitatPopPerPlanet, "no population cap");
+        AssertEqual(0f, g.MaxHabitatFoodPerPlanet, "no food cap");
+        AssertEqual(0f, g.MaxHabitatCreditsPerPlanet, "no credits cap");
+        AssertEqual(0f, g.MaxHabitatResearchPerPlanet, "no research cap");
+    }
+
+    [TestMethod]
+    public void EachBonusStopsAtItsCap()
+    {
+        GamePlayGlobals g = GlobalStats.Defaults;
+        g.MaxHabitatPopPerPlanet      = 1500; // two TEST_Habitats would add 2000
+        g.MaxHabitatFoodPerPlanet     = 7;    // two farms would add 10
+        g.MaxHabitatCreditsPerPlanet  = 6;    // 8
+        g.MaxHabitatResearchPerPlanet = 4;    // 6
+        AddFarm();
+        AssertEqual(Food, Homeworld.HabitatsFoodBonus, "under the cap the full bonus counts");
+        AddFarm();
+        AssertEqual(7f, Homeworld.HabitatsFoodBonus, "food stops at its cap");
+        AssertEqual(6f, Homeworld.HabitatsCreditsBonus, "credits stop at their cap");
+        AssertEqual(4f, Homeworld.HabitatsResearchBonus, "research stops at its cap");
+
+        float maxPop = Homeworld.MaxPopulation;
+        SpawnShip("TEST_Habitat", Player, Homeworld.Position + new Vector2(2500, 0)).TetherToPlanet(Homeworld);
+        SpawnShip("TEST_Habitat", Player, Homeworld.Position + new Vector2(-2500, 0)).TetherToPlanet(Homeworld);
+        AssertEqual(1500f, Homeworld.HabitatsPopBonus, "population stops at its cap");
+        AssertEqual(0.01f, maxPop + 1500, Homeworld.MaxPopulation, "the max population rises by the cap only");
+    }
+
     // ---- the Orbital Habitats rule option ----
 
     [TestMethod]

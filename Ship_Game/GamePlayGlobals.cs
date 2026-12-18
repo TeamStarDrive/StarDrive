@@ -45,6 +45,11 @@ public class GamePlayGlobals
     [StarData] public float ResearchStationProductionPerResearch = 2f; // Production consumed per 1 Research point
     [StarData] public float MiningStationFoodPerOneRefining = 1; // Food consumed per 1 refining point
     [StarData] public int MaxHabitatsPerPlanet = 2; // orbital habitats a planet may have, built + queued; 0 = no limit
+    // the most each bonus from all of a planet's orbital habitats together may add; 0 = no cap
+    [StarData] public float MaxHabitatPopPerPlanet;      // max population, in millions like MaxPopIncrease (1000 = 1 billion)
+    [StarData] public float MaxHabitatFoodPerPlanet;     // food per turn
+    [StarData] public float MaxHabitatCreditsPerPlanet;  // credits per turn, before tax
+    [StarData] public float MaxHabitatResearchPerPlanet; // research per turn
 
     // required empire pop ratio before expansion is considered
     [StarData] public float RequiredExpansionPopRatio = 0.2f;

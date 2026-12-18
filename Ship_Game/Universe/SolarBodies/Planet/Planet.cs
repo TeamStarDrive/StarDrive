@@ -1269,6 +1269,13 @@ namespace Ship_Game
                 }
             }
 
+            // the per-planet caps from Globals.yaml, 0 = no cap
+            GamePlayGlobals g = GlobalStats.Defaults;
+            bonus    = HabitatCap(bonus, g.MaxHabitatPopPerPlanet);
+            food     = HabitatCap(food, g.MaxHabitatFoodPerPlanet);
+            credits  = HabitatCap(credits, g.MaxHabitatCreditsPerPlanet);
+            research = HabitatCap(research, g.MaxHabitatResearchPerPlanet);
+
             // the colony's resources read these every turn, in UpdateIncomes()
             HabitatsFoodBonus     = food;
             HabitatsCreditsBonus  = credits;
@@ -1280,6 +1287,8 @@ namespace Ship_Game
             HabitatsPopBonus = bonus;
             UpdateMaxPopulation();
         }
+
+        static float HabitatCap(float total, float cap) => cap > 0 ? Math.Min(total, cap) : total;
 
         void CalcShipCostModifier(int numShipyards)
         {
