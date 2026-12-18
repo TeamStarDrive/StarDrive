@@ -17,7 +17,8 @@ namespace UnitTests.UI;
 /// and one that vanishes with no landing event is dropped quietly. Explosions and flamers leave fires for a few
 /// seconds, and a combat building destroyed in the fight burns until it ends. A killed unit's body, one of its body's
 /// fallen pictures picked at random, lies there until the fight ends, then fades; a soldier tips over first, a vehicle
-/// turns to its wreck at once (3278-3280), which burns, then smokes until the fight ends (3283); a unit that falls on
+/// turns to its wreck at once (3278-3280), which burns, then smokes until the fight ends (3283); an airborne one crashes
+/// nose-down trailing smoke, keeping its speed, and bursts into its wreck where it lands (3291); a unit that falls on
 /// another tile as the view moves leaves nothing on the new one. While a tile is open, the combat screen shows and
 /// sounds only that tile's shots, in the view. A hit a unit's shield took flashes its shield bubble for a moment (3180),
 /// and a unit healed in a fight has green plus signs rise off it (3185).
@@ -683,6 +684,164 @@ public class ZoomedTileShotsTests : StarDriveTest
         tile.Fighting = false;
         Shots.Update(tile, 300.1);
         AssertEqual(0, Shots.Fires.Count, "and stops when the fight ends, as its wreck starts to fade");
+    }
+
+    [TestMethod]
+    public void AnAirborneUnitCrashesNoseDownOverSixTenthsOfASecondKeepingItsSpeedOrSlidingForward()
+    {
+        AssertEqual(0.0001f, ZoomedTileView.AirLift, ZoomedTileView.CrashLiftShare(0.0), "it falls from where it flew");
+        AssertEqual(0.0001f, ZoomedTileView.AirLift * 0.75f, ZoomedTileView.CrashLiftShare(0.3), "faster and faster");
+        AssertEqual(0.0001f, 0f, ZoomedTileView.CrashLiftShare(ZoomedTileView.CrashTime), "down in 0.6 s");
+        AssertEqual(0.6f, ZoomedTileView.CrashTime);
+        AssertEqual(0.0001f, 35f * System.MathF.PI / 180f, ZoomedTileView.CrashTiltOf(1.0, right: true), "nose-down by 35 degrees");
+        AssertEqual(0.0001f, -35f * System.MathF.PI / 180f, ZoomedTileView.CrashTiltOf(1.0, right: false), "whichever way it faces");
+
+        var standing = new ZoomedTileView.Fall { X = 100f, Y = 60f, Right = true };
+        AssertEqual(0.0001f, 102f, ZoomedTileView.CrashSpot(standing, 1.0).X, "a unit standing still slides 2 forward");
+        standing.Right = false;
+        AssertEqual(0.0001f, 98f, ZoomedTileView.CrashSpot(standing, 1.0).X);
+        var moving = new ZoomedTileView.Fall { X = 100f, Y = 60f, VX = 10f, VY = -5f, Right = false };
+        Vector2 landed = ZoomedTileView.CrashSpot(moving, 1.0);
+        AssertEqual(0.0001f, 106f, landed.X, "a moving one keeps its speed while it falls");
+        AssertEqual(0.0001f, 57f, landed.Y);
+        moving.X = TileFight.FieldWidth - 1f;
+        AssertEqual(0.0001f, TileFight.FieldWidth, ZoomedTileView.CrashSpot(moving, 1.0).X, "and stays on the field");
+    }
+
+    [TestMethod]
+    public void AKilledAirborneUnitCrashesWhereItsSpeedTakesItThenBurstsIntoItsWreck()
+    {
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop body), "setup: the Spider Tank");
+        bool was = body.Airborne;
+        try
+        {
+            body.Airborne = true;
+            (PlanetGridSquare tile, Troop soldiers, Troop tanks) = TankLanes();
+            TroopUnit flier = tanks.Units[1];
+            float speed = tanks.SpeedOf(flier) * 0.9f;
+            Assert.IsTrue(speed > 1f, $"setup: the tank moves at {speed}");
+            View.Open(tile);
+            double clock = 10.0;
+            const double frame = 1.0 / 60.0;
+            for (int f = 0; f < 90; ++f)
+            {
+                flier.X += speed / 60f;
+                clock += frame;
+                Shots.Update(tile, clock);
+                View.StepFigures(tile, clock);
+            }
+            float deathX = flier.X;
+            flier.HP = 0f;
+            clock += frame;
+            Shots.Update(tile, clock);
+            View.StepFigures(tile, clock);
+            AssertEqual(1, View.Falls.Count, "setup: it falls");
+            double died = View.Falls[0].Start;
+            Assert.IsTrue(View.Falls[0].Crash, "an airborne unit crashes");
+            AssertEqual(speed * 0.1f, speed, View.Falls[0].VX, "at the speed it flew");
+            Assert.IsNull(ZoomedTileView.BodyPictureShown(View.Falls[0], clock), "showing no wreck while it falls");
+            AssertEqual(0, Shots.Fires.Count(fire => fire.Wreck), "and no wreck fire yet");
+
+            while (clock < died + ZoomedTileView.CrashTime + 0.05)
+            {
+                clock += frame;
+                Shots.Update(tile, clock);
+                View.StepFigures(tile, clock);
+            }
+            ZoomedTileView.Fall fall = View.Falls[0];
+            Assert.IsTrue(fall.Landed, "down after 0.6 s");
+            AssertEqual(0.3f, deathX + speed * ZoomedTileView.CrashTime, fall.X, "where its speed took it");
+            Assert.IsNotNull(ZoomedTileView.BodyPictureShown(fall, clock), "now its wreck");
+            ZoomedTileShots.Fire[] wrecks = Shots.Fires.Where(f => f.Wreck).ToArray();
+            AssertEqual(1, wrecks.Length, "burning");
+            AssertEqual(0.001f, fall.X, wrecks[0].At.X, "where it lands");
+            Assert.IsTrue(Shots.Impacts.Any(i => i.Kind == ZoomedTileShots.Impact.Explosion && System.Math.Abs(i.At.X - fall.X) < 0.01f),
+                          "and bursts there");
+        }
+        finally
+        {
+            body.Airborne = was;
+        }
+    }
+
+    [TestMethod]
+    public void ACrashNeverGoesFasterThanTheUnitCouldMoveAndOneMissedWhileTheViewWasAwayLandsQuietly()
+    {
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop body), "setup: the Spider Tank");
+        bool was = body.Airborne;
+        try
+        {
+            body.Airborne = true;
+            (PlanetGridSquare tile, Troop soldiers, Troop tanks) = TankLanes();
+            TroopUnit flier = tanks.Units[1];
+            View.Open(tile);
+            double clock = 10.0;
+            const double frame = 1.0 / 60.0;
+            for (int f = 0; f < 30; ++f)
+            {
+                clock += frame;
+                Shots.Update(tile, clock);
+                View.StepFigures(tile, clock);
+            }
+            flier.X += 30f;
+            clock += frame;
+            Shots.Update(tile, clock);
+            View.StepFigures(tile, clock);
+            flier.HP = 0f;
+            clock += frame;
+            Shots.Update(tile, clock);
+            View.StepFigures(tile, clock);
+            AssertEqual(1, View.Falls.Count, "setup: it falls");
+            float fastest = tanks.SpeedOf(flier);
+            float speed = System.MathF.Sqrt(View.Falls[0].VX * View.Falls[0].VX + View.Falls[0].VY * View.Falls[0].VY);
+            Assert.IsTrue(speed <= fastest + 0.001f, $"a unit set down 30 away in one frame crashes no faster than it moves: {speed} > {fastest}");
+
+            double died = View.Falls[0].Start;
+            int blasts = Shots.Impacts.Count(i => i.Kind == ZoomedTileShots.Impact.Explosion);
+            clock = died + 5.0;
+            Shots.Update(tile, clock);
+            View.StepFigures(tile, clock);
+            Assert.IsTrue(View.Falls[0].Landed, "seen again long after, it is down");
+            AssertEqual(blasts, Shots.Impacts.Count(i => i.Kind == ZoomedTileShots.Impact.Explosion), "with no burst heard so late");
+            ZoomedTileShots.Fire wreck = Shots.Fires.First(f => f.Wreck);
+            Assert.AreEqual(died + ZoomedTileView.CrashTime, wreck.Start, 0.0001, "its wreck burning as long as it has been down");
+        }
+        finally
+        {
+            body.Airborne = was;
+        }
+    }
+
+    [TestMethod]
+    public void AFireAHitOnAnAirborneUnitLeavesBurnsOnTheGroundBelowIt()
+    {
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop body), "setup: the Spider Tank");
+        bool was = body.Airborne;
+        try
+        {
+            body.Airborne = true;
+            (PlanetGridSquare tile, Troop soldiers, Troop tanks) = TankLanes();
+            View.Open(tile);
+            View.StepFigures(tile, 9.98);
+            Assert.IsTrue(View.LiftOf(tanks.Units[1]) > 1f, "setup: the view sees the tank fly");
+            GroundShotInFlight rocket = InFlight(soldiers, 1, tanks, "Rocket Launcher", hit: true);
+            Track(tile, 10.0, rocket);
+            View.OnShotLanded(Landing(tile, rocket, hit: true, critical: true), 10.02);
+            Shots.Update(tile, 10.02);
+            AssertEqual(1, Shots.Fires.Count, "setup: the rocket's explosion leaves a fire");
+            AssertEqual(0.001f, tanks.Units[1].Y, Shots.Fires[0].At.Y, "on the ground under the tank, not up where it flies");
+
+            GroundShotInFlight flame = InFlight(soldiers, 2, tanks, "Plasma Thrower", hit: true);
+            Track(tile, 11.0, flame);
+            View.OnShotLanded(Landing(tile, flame, hit: true), 11.02);
+            Shots.Update(tile, 11.02);
+            AssertEqual(2, Shots.Fires.Count, "setup: the flamer sets it alight");
+            AssertEqual(0.001f, tanks.Units[2].Y, Shots.Fires[1].At.Y, "a flamer's fire too");
+        }
+        finally
+        {
+            body.Airborne = was;
+        }
     }
 
     [TestMethod]

@@ -387,7 +387,7 @@ namespace Ship_Game
             Vector2 to = shot.Hit ? Lifted(ground, height) : Beside(fromGround, ground, side);
             if (flight == null && LookOf(weapon) == Look.Beam)
                 Beams.Add(new Beam { Weapon = weapon, From = from, To = to, Start = clock });
-            Land(weapon, to, shot.Hit, shot.Critical || shot.Killed, KillsVehicle(shot), clock);
+            Land(weapon, to, shot.Hit, shot.Critical || shot.Killed, KillsVehicle(shot), shot.Hit ? height : 0f, clock);
         }
 
         void OnBeam(in GroundShot shot, IWeaponTemplate weapon, double clock)
@@ -399,7 +399,7 @@ namespace Ship_Game
                 return;
             }
             float height = shot.TargetUnit != null ? ShotHeight + View.LiftOf(shot.TargetUnit) : BuildingShotHeight;
-            Land(weapon, Lifted(new Vector2(shot.TargetX, shot.TargetY), height), hit: true, big: true, KillsVehicle(shot), clock);
+            Land(weapon, Lifted(new Vector2(shot.TargetX, shot.TargetY), height), hit: true, big: true, KillsVehicle(shot), height, clock);
         }
 
         void UpdateRunningBeams(PlanetGridSquare tile, double clock)
@@ -506,7 +506,7 @@ namespace Ship_Game
 
         static bool KillsVehicle(in GroundShot shot) => shot.Killed && shot.TargetUnit != null && shot.TargetTroop?.IsVehicle == true;
 
-        void Land(IWeaponTemplate weapon, Vector2 at, bool hit, bool big, bool wreck, double clock)
+        void Land(IWeaponTemplate weapon, Vector2 at, bool hit, bool big, bool wreck, float drop, double clock)
         {
             Look look = LookOf(weapon);
             if (look == Look.Strike && !hit)
@@ -525,7 +525,7 @@ namespace Ship_Game
                     Emit(Particles?.Manager.Flash, at, 1, FlashScale, Vector2.Zero, Color.White);
                     Emit(Particles?.Smoke, at, ExplosionSmokeParticles, 1f, new Vector2(0f, -SmokeRise), Color.White);
                     if (!wreck)
-                        AddFire(new Vector2(at.X, at.Y + ShotHeight), clock + ExplosionFireTime, 1f);
+                        AddFire(new Vector2(at.X, at.Y + drop), clock + ExplosionFireTime, 1f);
                     break;
                 case Impact.Strike:
                     Emit(Particles?.Manager.Sparks, at, SparkParticles, 1f, Vector2.Zero, Color.White);
@@ -535,7 +535,7 @@ namespace Ship_Game
                     break;
             }
             if (look == Look.Flame && !wreck)
-                AddFire(hit ? new Vector2(at.X, at.Y + ShotHeight) : at, clock + FlameFireTime, 0.7f);
+                AddFire(new Vector2(at.X, at.Y + drop), clock + FlameFireTime, 0.7f);
 
             if (clock - ImpactSoundAt < SoundInterval)
                 return;
@@ -591,6 +591,23 @@ namespace Ship_Game
         public void AddFire(Vector2 at, double until, float size, bool untilFightEnds = false)
         {
             Fires.Add(new Fire { At = at, Until = until, Size = size, UntilFightEnds = untilFightEnds });
+        }
+
+        public void CrashTrail(Vector2 at, int puffs, float size)
+        {
+            Emit(Particles?.Smoke, at, puffs, TrailScale * size, Vector2.Zero, Color.White);
+        }
+
+        public void CrashBlast(Vector2 at, float size, double clock)
+        {
+            Impacts.Add(new ImpactRecord { Kind = Impact.Explosion, At = at, Start = clock });
+            Emit(Particles?.Manager.Explosion, at, ExplosionParticles, size, Vector2.Zero, Color.White);
+            Emit(Particles?.Manager.Flash, at, 1, FlashScale * size, Vector2.Zero, Color.White);
+            Emit(Particles?.Smoke, at, ExplosionSmokeParticles, size, new Vector2(0f, -SmokeRise), Color.White);
+            if (clock - ImpactSoundAt < SoundInterval)
+                return;
+            ImpactSoundAt = clock;
+            GameAudio.PlaySfxAsync(ExplosionSound);
         }
 
         public void AddWreckFire(Vector2 at, double start, float size)

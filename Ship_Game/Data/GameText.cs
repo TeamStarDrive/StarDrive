@@ -6824,7 +6824,7 @@ namespace Ship_Game
         TroopHealsColumn = 7539,
         /// <summary>{0} units, airborne</summary>
         TroopUnitsAirborne = 7540,
-        /// <summary>Airborne: it flies above the field. Weapons with a range under 10, such as claws and swords</summary>
+        /// <summary>Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons</summary>
         TroopAirborneTip = 7541,
         /// <summary>{0}, airborne</summary>
         TroopAirborneName = 7542,

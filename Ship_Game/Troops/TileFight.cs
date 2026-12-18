@@ -3,6 +3,7 @@ using SDGraphics;
 using SDUtils;
 using Ship_Game.Data.Serialization;
 using Ship_Game.Gameplay;
+using Ship_Game.Utils;
 
 namespace Ship_Game
 {
@@ -686,6 +687,9 @@ namespace Ship_Game
         public static bool CanHit(IWeaponTemplate weapon, Troop target)
             => !target.IsAirborne || weapon.GroundMaxRange >= LeastAirborneReach;
 
+        public static bool SwingLands(IWeaponTemplate weapon, Troop target, RandomBase random)
+            => !target.IsAirborne || weapon.Tag_Guided || random.RollDice(100f * (1f - AirborneMissShare));
+
         public static float TargetHitShare(PlanetGridSquare tile, IWeaponTemplate weapon, TroopUnit target)
             => target != null && !weapon.Tag_Guided && TryGetTroopOf(tile, target, out Troop troop) && troop.IsAirborne
                 ? 1f - AirborneMissShare : 1f;
@@ -1150,7 +1154,7 @@ namespace Ship_Game
                 if (enemy.Units == null || enemy.IsDead)
                     continue;
                 bool hostile = beam.ShooterBuilding != null ? BuildingFights(tile, planet, enemy) : AreHostile(beam.ShooterTroop, enemy);
-                if (!hostile)
+                if (!hostile || !CanHit(weapon, enemy))
                     continue;
                 for (int u = 0; u < enemy.Units.Count; ++u)
                 {
@@ -1172,6 +1176,8 @@ namespace Ship_Game
             }
 
             if (nearest == null)
+                return false;
+            if (!SwingLands(weapon, targetTroop, planet.Random))
                 return false;
 
             beam.TargetUnit = nearest;

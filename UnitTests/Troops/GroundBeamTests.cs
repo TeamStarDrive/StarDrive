@@ -196,6 +196,52 @@ public class GroundBeamTests : StarDriveTest
         AssertEqual(0.001f, Full, beyond.HP, "and the one out of reach is not touched");
     }
 
+    bool ShortBeamSwingsToATank(bool airborne)
+    {
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop body), "setup: the Spider Tank");
+        bool was = body.Airborne;
+        try
+        {
+            body.Airborne = airborne;
+            WeaponTemplate w = AddBeam(damage: 3f, duration: 5f, delay: 100f);
+            w.GroundEffectiveRange = 5f;
+            w.GroundMaxRange = 8f;
+            (PlanetGridSquare tile, _, TroopUnit shooter, Troop targets) = Duel();
+            for (int i = 1; i < targets.Units.Count; ++i)
+                targets.Units[i].HP = 0f;
+            TroopUnit first = targets.Units[0];
+            first.X = 14f;
+            first.HP = 0.5f;
+            Troop tanks = ResourceManager.CreateTroop("Spider Tank", Player);
+            Homeworld.AddTroop(tanks, tile);
+            foreach (TroopUnit unit in tanks.Units)
+            {
+                unit.X = 15f;
+                unit.Y = TileFight.MiddleY;
+                unit.HP = Full;
+                unit.Cooldown = 1000f;
+            }
+            TileFight.Update(tile, Homeworld, Step);
+            AssertEqual(1, tile.Beams?.Count ?? 0, "setup: the beam starts on the soldier");
+            shooter.Weapon = null;
+            Tick(tile, 0.5f);
+            Assert.IsFalse(first.Alive, "setup: the soldier falls");
+            return tile.Beams != null && tanks.Units.ContainsRef(tile.Beams[0].TargetUnit);
+        }
+        finally
+        {
+            body.Airborne = was;
+            ResourceManager.RemoveGroundWeaponForTesting(Beam);
+        }
+    }
+
+    [TestMethod]
+    public void ABeamWithLessThanTenRangeDoesNotSwingToAnAirborneUnit()
+    {
+        Assert.IsTrue(ShortBeamSwingsToATank(airborne: false), "a short beam swings to a tank on the ground");
+        Assert.IsFalse(ShortBeamSwingsToATank(airborne: true), "but not to one in the air, which it cannot reach (3287)");
+    }
+
     [TestMethod]
     public void AMissedBeamDoesNothingAndDoesNotSwing()
     {

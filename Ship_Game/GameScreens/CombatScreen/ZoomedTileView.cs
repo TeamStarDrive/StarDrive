@@ -76,6 +76,13 @@ namespace Ship_Game
         const string JetPicture = "GroundCombat/jet";
         public static readonly Vector2[] DefaultJetPoints = { new(48f, 87f), new(80f, 87f) };
         public static readonly Color DefaultJetColor = new(255, 150, 60);
+        public const float CrashTime = 0.6f;
+        public const float CrashTilt = 35f;
+        public const float CrashSlide = 2f;
+        public const float CrashTrailRate = 30f;
+        const float SpeedSmoothing = 0.25f;
+        const float LeastCrashSpeed = 0.5f;
+        const float CrashLate = 0.25f;
         public const float FallFadeTime = 1.2f;
         const int MaxLooks = 256;
         const int SquadOrder = 1 << 16;
@@ -123,6 +130,8 @@ namespace Ship_Game
             public double TrackedAt;
             public float HP;
             public double HealMarkAt = double.NegativeInfinity;
+            public float VX;
+            public float VY;
         }
 
         internal struct HealMark
@@ -137,6 +146,12 @@ namespace Ship_Game
             public Troop Troop;
             public TroopUnit Unit;
             public string Picture;
+            public bool Crash;
+            public bool Landed;
+            public float VX;
+            public float VY;
+            public float TrailOwed;
+            public double TrailAt;
             public float X;
             public float Y;
             public bool Right;
@@ -386,6 +401,14 @@ namespace Ship_Game
                 anyAirborne = true;
                 DrawAirShadow(batch, Figures[i], clock);
             }
+            bool anyCrash = false;
+            for (int i = 0; i < Falls.Count; ++i)
+            {
+                if (!Falls[i].Crash || Falls[i].Landed)
+                    continue;
+                anyCrash = true;
+                DrawCrashShadow(batch, Falls[i], clock);
+            }
             for (int i = 0; i <= Figures.Count; ++i)
             {
                 if (drawBuilding && i == BuildingAt)
@@ -393,6 +416,10 @@ namespace Ship_Game
                 if (i < Figures.Count && !Figures[i].Troop.IsAirborne)
                     DrawUnit(batch, Figures[i], fighting, clock);
             }
+            if (anyCrash)
+                for (int i = 0; i < Falls.Count; ++i)
+                    if (Falls[i].Crash && !Falls[i].Landed)
+                        DrawCrashUnit(batch, Falls[i], clock);
             if (!anyAirborne)
                 return;
 
@@ -524,6 +551,26 @@ namespace Ship_Game
                 }
                 look.HP = hp;
                 look.Troop = figure.Troop;
+                float since = (float)(clock - look.TrackedAt);
+                if (seenLately && since > 0f)
+                {
+                    float share = Math.Min(since / SpeedSmoothing, 1f);
+                    look.VX += ((figure.X - look.X) / since - look.VX) * share;
+                    look.VY += ((figure.Y - look.Y) / since - look.VY) * share;
+                    float most = Math.Max(figure.Troop.SpeedOf(unit), 0f);
+                    float speedSq = look.VX * look.VX + look.VY * look.VY;
+                    if (speedSq > most * most)
+                    {
+                        float cut = most / MathF.Sqrt(speedSq);
+                        look.VX *= cut;
+                        look.VY *= cut;
+                    }
+                }
+                else if (!seenLately)
+                {
+                    look.VX = 0f;
+                    look.VY = 0f;
+                }
                 look.X = figure.X;
                 look.Y = figure.Y;
                 look.Right = FacesRight(figure.Troop, unit, figure.X, fighting);
@@ -681,9 +728,11 @@ namespace Ship_Game
                 UnitLook look = pair.Value;
                 if (look.Frame != DrawFrame - 1 || look.Troop == null || pair.Key.Alive || clock - look.TrackedAt > AttackTime)
                     continue;
+                bool crash = look.Troop.IsAirborne;
                 Falls.Add(new Fall { Troop = look.Troop, Unit = pair.Key, Picture = PickBodyPicture(look.Troop, BodyPicks),
-                                     X = look.X, Y = look.Y, Right = look.Right, Start = clock });
-                if (look.Troop.IsVehicle)
+                                     X = look.X, Y = look.Y, Right = look.Right, Start = clock, Crash = crash,
+                                     VX = crash ? look.VX : 0f, VY = crash ? look.VY : 0f, TrailAt = clock });
+                if (look.Troop.IsVehicle && !crash)
                 {
                     float size = DrawSizeOf(look.Troop);
                     Shots.AddWreckFire(new Vector2(look.X, look.Y - ZoomedTileShots.WreckLift * size), clock, size);
@@ -717,13 +766,37 @@ namespace Ship_Game
         }
 
         internal static string BodyPictureShown(in Fall fall, double clock)
-            => fall.Troop.IsVehicle || FallTip(clock - fall.Start) >= 1f ? fall.Picture : null;
+            => (fall.Crash ? fall.Landed : fall.Troop.IsVehicle || FallTip(clock - fall.Start) >= 1f) ? fall.Picture : null;
+
+        public static float CrashShare(double sinceFall) => (float)Math.Min(sinceFall / CrashTime, 1.0);
+
+        public static float CrashLiftShare(double sinceFall)
+        {
+            float s = CrashShare(sinceFall);
+            return AirLift * (1f - s * s);
+        }
+
+        public static float CrashTiltOf(double sinceFall, bool right) => (right ? 1f : -1f) * CrashTilt * CrashShare(sinceFall) * MathF.PI / 180f;
+
+        internal static Vector2 CrashSpot(in Fall fall, double sinceFall)
+        {
+            float t = (float)Math.Min(Math.Max(sinceFall, 0.0), CrashTime);
+            bool moving = fall.VX * fall.VX + fall.VY * fall.VY >= LeastCrashSpeed * LeastCrashSpeed;
+            float x = moving ? fall.X + fall.VX * t : fall.X + (fall.Right ? 1f : -1f) * CrashSlide * t / CrashTime;
+            float y = moving ? fall.Y + fall.VY * t : fall.Y;
+            return new Vector2(x.Clamped(0f, TileFight.FieldWidth), y.Clamped(0f, TileFight.FieldDepth));
+        }
 
         void UpdateFalls(double clock, bool fighting)
         {
             for (int i = Falls.Count - 1; i >= 0; --i)
             {
                 Fall fall = Falls[i];
+                if (fall.Crash && !fall.Landed)
+                {
+                    UpdateCrash(ref fall, clock);
+                    Falls[i] = fall;
+                }
                 if (!fighting && fall.FadeFrom <= 0.0)
                 {
                     fall.FadeFrom = clock;
@@ -734,12 +807,77 @@ namespace Ship_Game
             }
         }
 
+        void UpdateCrash(ref Fall fall, double clock)
+        {
+            double since = clock - fall.Start;
+            Vector2 at = CrashSpot(fall, since);
+            float size = DrawSizeOf(fall.Troop);
+            float dt = (float)Math.Clamp(clock - fall.TrailAt, 0.0, ZoomedTileParticles.LongestGap);
+            fall.TrailAt = clock;
+            if (since >= CrashTime)
+            {
+                fall.Landed = true;
+                fall.X = at.X;
+                fall.Y = at.Y;
+                var spot = new Vector2(at.X, at.Y - ZoomedTileShots.WreckLift * size);
+                bool late = since > CrashTime + CrashLate;
+                if (!late)
+                    Shots.CrashBlast(spot, size, clock);
+                Shots.AddWreckFire(spot, late ? fall.Start + CrashTime : clock, size);
+                return;
+            }
+            fall.TrailOwed += CrashTrailRate * dt;
+            int puffs = (int)fall.TrailOwed;
+            fall.TrailOwed -= puffs;
+            if (puffs > 0)
+            {
+                float lift = AirLiftOf(fall.Troop, at.Y) * CrashLiftShare(since) / AirLift;
+                Shots.CrashTrail(new Vector2(at.X, at.Y - lift - ZoomedTileShots.ShotHeight * size), puffs, size);
+            }
+        }
+
+        static float FallAlphaAt(in Fall fall, double clock) => FallAlpha(fall.FadeFrom > 0.0 ? clock - fall.FadeFrom : 0.0);
+
+        void DrawCrashShadow(SpriteBatch batch, in Fall fall, double clock)
+        {
+            double since = clock - fall.Start;
+            Vector2 at = CrashSpot(fall, since);
+            float frameHeight = FrameSize * UnitSizeAt(fall.Troop, at.Y);
+            float share = CrashLiftShare(since);
+            Vector2 ground = FieldToScreen(at.X, at.Y);
+            float shadowWidth = frameHeight * AirShadowWidth * (1f - AirShadowShrink * (share - AirLift));
+            float shadowHeight = shadowWidth * AirShadowDepth;
+            batch.Draw(ResourceManager.Texture(ShadowDisc),
+                       new RectF(ground.X - shadowWidth / 2f, ground.Y - shadowHeight / 2f, shadowWidth, shadowHeight),
+                       Color.Black.Alpha(AirShadowAlpha * FallAlphaAt(fall, clock)));
+        }
+
+        void DrawCrashUnit(SpriteBatch batch, in Fall fall, double clock)
+        {
+            double since = fall.Landed ? CrashTime : clock - fall.Start;
+            Vector2 at = fall.Landed ? new Vector2(fall.X, fall.Y) : CrashSpot(fall, since);
+            float size = UnitSizeAt(fall.Troop, at.Y);
+            float zoom = FrameSize * size / FramePixels;
+            float lift = FrameSize * size * CrashLiftShare(since);
+            Vector2 ground = FieldToScreen(at.X, at.Y);
+            float alpha = FallAlphaAt(fall, clock);
+            SubTexture frame = fall.Troop.UnitFrame(P.Universe, attacking: false, 0f);
+            float anchorX = fall.Right ? FrameMiddle : frame.Width - FrameMiddle;
+            Color? color = fall.Troop.UnitColor(fall.Unit);
+            DrawPainted(batch, frame, color != null ? fall.Troop.PaintOf(P.Universe, frame) : null, color,
+                        new XnaVector2(ground.X, ground.Y - lift), alpha, CrashTiltOf(since, fall.Right),
+                        new XnaVector2(anchorX, frame.Height * FootShare), zoom,
+                        fall.Right ? SpriteEffects.None : SpriteEffects.FlipHorizontally);
+        }
+
         void DrawFalls(SpriteBatch batch, double clock)
         {
             for (int i = 0; i < Falls.Count; ++i)
             {
                 Fall fall = Falls[i];
                 float alpha = FallAlpha(fall.FadeFrom > 0.0 ? clock - fall.FadeFrom : 0.0);
+                if (fall.Crash && !fall.Landed)
+                    continue;
 
                 float tip = FallTip(clock - fall.Start);
                 float zoom = FrameSize * UnitSizeAt(fall.Troop, fall.Y) / FramePixels;
@@ -753,6 +891,11 @@ namespace Ship_Game
                     SubTexture bodyPaint = color != null ? fall.Troop.PicturePaint(shown) : null;
                     DrawPainted(batch, body, bodyPaint, color, new XnaVector2(feet.X, feet.Y), alpha, 0f,
                                 new XnaVector2(body.Width / 2f, body.Height), zoom, flip);
+                    continue;
+                }
+                if (fall.Crash)
+                {
+                    DrawCrashUnit(batch, fall, clock);
                     continue;
                 }
 

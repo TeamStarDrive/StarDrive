@@ -1,6 +1,6 @@
 ﻿<Troop>
   <Name>Ancient Assault Drone</Name>
-  <Description>An ancient and deadly Remnant tank design, that is very durable and highly mobile. </Description>
+  <Description>An ancient and deadly Remnant assault drone that flies above the field, very durable and highly mobile.</Description>
   <TexturePath>Remnant/assaultdrone_idle01</TexturePath>
   <Icon>remnant_drone</Icon>
   <PaintHue>35</PaintHue>
@@ -40,6 +40,7 @@
   <BoardingStrength>20</BoardingStrength>
   <SoftAttack>40</SoftAttack>
   <TargetType>Hard</TargetType>
+  <Airborne>true</Airborne>
   <Class>Armor</Class>
   <MovementCue>sd_tank_march_01</MovementCue>
 

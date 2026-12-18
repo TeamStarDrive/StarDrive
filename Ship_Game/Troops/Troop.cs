@@ -58,7 +58,7 @@ namespace Ship_Game
         [StarData] public int SoftAttack;
         [StarData] public string Class;
         [StarData] public TargetType TargetType;
-        [StarData] public bool Airborne;
+        public bool Airborne;
         [StarData] public float Cost;
         [StarData] public string Type;
         [StarData] public int UnitCount;
@@ -511,7 +511,8 @@ namespace Ship_Game
         public const int MostGearSlots = 4;
         public const int MostAirborneWeaponSlots = 3;
         public const int MostAirborneGearSlots = 2;
-        [XmlIgnore] public bool IsAirborne => Airborne && IsVehicle;
+        [XmlIgnore] public bool IsAirborne
+            => IsVehicle && (ResourceManager.GetTroopTemplate(Name, out Troop body) ? body.Airborne : Airborne);
 
         public static bool TryParseRgb(string text, out Color color)
         {
