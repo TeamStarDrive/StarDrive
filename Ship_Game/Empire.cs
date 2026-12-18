@@ -43,6 +43,7 @@ namespace Ship_Game
 
         [StarData] readonly Array<Troop> UnlockedTroops;
         [StarData] readonly HashSet<string> UnlockedGroundWeapons = new();
+        [StarData] readonly HashSet<string> UnlockedGroundGear = new();
         [StarData] public Array<Ship> Inhibitors;
 
         public const float StartingMoney = 1000f;
@@ -357,6 +358,7 @@ namespace Ship_Game
             RemoveResetFleets();
             dd = ResourceManager.GetDiplomacyDialog(data.DiplomacyDialogPath);
             GroundWeaponsSnapshot = SnapshotOfGroundWeapons();
+            GroundGearSnapshot = SnapshotOfGroundGear();
             CommonInitialize();
             if (!data.IsRebelFaction)
                 RecomputeRefiningRatioMultiplier();
@@ -1003,6 +1005,8 @@ namespace Ship_Game
             UnlockedTroops.Clear();
             UnlockedGroundWeapons.Clear();
             GroundWeaponsSnapshot = Empty<string>.Array;
+            UnlockedGroundGear.Clear();
+            GroundGearSnapshot = Empty<string>.Array;
             ClearShipsWeCanBuild();
         }
 
@@ -1097,6 +1101,51 @@ namespace Ship_Game
 
         public bool WeCanBuildTroop(string id) => UnlockedTroopDict.TryGetValue(id, out bool canBuild) && canBuild;
 
+        public bool CanBuildTroopDesign(TroopDesign design)
+            => IsTroopDesignUnlocked(design) && !ResourceManager.TroopDesignCannotMove(design);
+
+        public bool IsTroopDesignUnlocked(TroopDesign design)
+        {
+            if (design?.Troop == null || !WeCanBuildTroop(design.Troop))
+                return false;
+            if (design.IsPremade)
+                return true;
+            for (int i = 0; i < design.Weapons.Length; ++i)
+                if (design.Weapons[i].NotEmpty() && !IsGroundWeaponAvailableForDesigns(design.Weapons[i]))
+                    return false;
+            for (int i = 0; i < design.Armor.Length; ++i)
+                if (design.Armor[i].NotEmpty() && !IsGroundGearUnlocked(design.Armor[i]))
+                    return false;
+            for (int i = 0; i < design.Gear.Length; ++i)
+                if (design.Gear[i].NotEmpty() && !IsGroundGearUnlocked(design.Gear[i]))
+                    return false;
+            for (int i = 0; i < design.MoreWeapons.Length; ++i)
+            {
+                string[] slots = design.MoreWeapons[i];
+                for (int s = 0; slots != null && s < slots.Length; ++s)
+                    if (slots[s].NotEmpty() && !IsGroundWeaponAvailableForDesigns(slots[s]))
+                        return false;
+            }
+            for (int i = 0; i < design.MoreGear.Length; ++i)
+            {
+                string[] slots = design.MoreGear[i];
+                for (int s = 0; slots != null && s < slots.Length; ++s)
+                    if (slots[s].NotEmpty() && !IsGroundGearUnlocked(slots[s]))
+                        return false;
+            }
+            return true;
+        }
+
+        public bool IsGroundWeaponAvailableForDesigns(string weaponUID)
+        {
+            if (IsGroundWeaponUnlocked(weaponUID))
+                return true;
+            for (int i = 0; i < UnlockedTroops.Count; ++i)
+                if (ResourceManager.PremadeTroopDesign(UnlockedTroops[i].Name)?.Carries(weaponUID) == true)
+                    return true;
+            return false;
+        }
+
         public void UnlockEmpireShipModule(string moduleUID)
         {
             UnlockedModulesDict[moduleUID] = true;
@@ -1147,52 +1196,38 @@ namespace Ship_Game
 
         public bool IsGroundWeaponUnlocked(string weaponUID) => Array.IndexOf(GroundWeaponsSnapshot, weaponUID) >= 0;
 
-        public IWeaponTemplate GroundWeaponForSlot(int slot) => StrongestGroundWeapon();
+        string[] GroundGearSnapshot = Empty<string>.Array;
 
-        sealed record GroundWeaponPick(string[] Unlocked, int BonusVersion, IWeaponTemplate Weapon);
+        string[] SnapshotOfGroundGear()
+        {
+            var snapshot = new string[UnlockedGroundGear.Count];
+            UnlockedGroundGear.CopyTo(snapshot);
+            return snapshot;
+        }
 
-        GroundWeaponPick StrongestPick;
+        public void UnlockEmpireGroundGear(string gearUID)
+        {
+            if (UnlockedGroundGear.Add(gearUID))
+                GroundGearSnapshot = SnapshotOfGroundGear();
+        }
+
+        public bool IsGroundGearUnlocked(string gearUID) => Array.IndexOf(GroundGearSnapshot, gearUID) >= 0;
+
         int GroundWeaponBonusVersion;
 
         public void GroundWeaponBonusesChanged() => System.Threading.Interlocked.Increment(ref GroundWeaponBonusVersion);
-
-        public IWeaponTemplate StrongestGroundWeapon()
-        {
-            string[] unlocked = GroundWeaponsSnapshot;
-            int bonusVersion = System.Threading.Volatile.Read(ref GroundWeaponBonusVersion);
-            GroundWeaponPick pick = StrongestPick;
-            if (pick != null && pick.Unlocked == unlocked && pick.BonusVersion == bonusVersion)
-                return pick.Weapon;
-
-            IWeaponTemplate strongest = FindStrongestGroundWeapon(unlocked);
-            StrongestPick = new GroundWeaponPick(unlocked, bonusVersion, strongest);
-            return strongest;
-        }
-
-        IWeaponTemplate FindStrongestGroundWeapon(string[] unlocked)
-        {
-            IWeaponTemplate strongest = null;
-            float bestDps = 0f;
-            for (int i = 0; i < unlocked.Length; ++i)
-            {
-                string uid = unlocked[i];
-                if (!ResourceManager.GetGroundWeapon(uid, out IWeaponTemplate weapon) || weapon.GroundTarget == GroundTarget.Units)
-                    continue;
-
-                float dps = BuildingPickDamagePerSecond(weapon);
-                if (dps > bestDps || dps == bestDps && strongest != null && string.CompareOrdinal(uid, strongest.UID) < 0)
-                {
-                    strongest = weapon;
-                    bestDps = dps;
-                }
-            }
-            return strongest;
-        }
 
         public float BuildingPickDamagePerSecond(IWeaponTemplate weapon)
         {
             float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(weapon, data);
             return weapon.HitChance > 0f ? dps * TileFight.HitChanceAt(weapon, TileFight.BuildingPickDistance) / weapon.HitChance : 0f;
+        }
+
+        public float BuildingPickDamagePerSecond(IWeaponTemplate weapon, float armor)
+        {
+            float damage = WeaponTemplate.DamageWithTechs(weapon, data);
+            float dealt = TileFight.DamageThroughArmor(damage, armor, TileFight.ArmorPiercingOf(weapon, this), critical: false);
+            return damage > 0f ? BuildingPickDamagePerSecond(weapon) * Math.Max(0f, dealt) / damage : 0f;
         }
 
         public void SetEmpireTechDiscovered(string techUID)
@@ -1321,6 +1356,8 @@ namespace Ship_Game
                 }
 
                 UpdateInhibitors(EmpireShips.OwnedShips);
+                UpdateHeavyTeams();
+                StartMarkedRefits();
                 UpdateEmpirePlanets();
                 UpdatePopulation();
                 UpdateTroopsInSpaceConsumption();
@@ -2676,6 +2713,8 @@ namespace Ship_Game
             }
             foreach (string groundWeapon in target.GroundWeaponsSnapshot)
                 UnlockEmpireGroundWeapon(groundWeapon);
+            foreach (string groundGear in target.GroundGearSnapshot)
+                UnlockEmpireGroundGear(groundGear);
             foreach (Artifact artifact in target.data.OwnedArtifacts)
             {
                 AddArtifact(artifact);
@@ -2960,6 +2999,7 @@ namespace Ship_Game
             {
                 foreach (Troop troop in planet.Troops.GetTroopsOf(this))
                     troop.MoveStrengthWithMax(before);
+                planet.Construction.MoveRefitSquadStrengthsWithMax(this, before);
             }
 
             Ship[] ships = Universe.Objects.GetAllShipsSlow();

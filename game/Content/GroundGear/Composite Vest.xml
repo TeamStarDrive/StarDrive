@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Composite Vest</UID>
+  <NameIndex>7462</NameIndex>
+  <Slot>Armor</Slot>
+  <GroundMount>Infantry</GroundMount>
+  <Armor>0.9</Armor>
+  <GroundSpeed>-0.25</GroundSpeed>
+  <GroundCost>3.5</GroundCost>
+  <Picture>GroundGear/CompositeVest</Picture>
+</GroundGear>

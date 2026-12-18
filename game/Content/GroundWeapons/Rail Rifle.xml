@@ -10,7 +10,13 @@
   <CritChance>5</CritChance>
   <FireDelay>0.92</FireDelay>
   <GroundTarget>Units</GroundTarget>
-  <Range>40</Range>
+  <GroundEffectiveRange>20</GroundEffectiveRange>
+  <GroundMaxRange>40</GroundMaxRange>
+  <GroundArmorPiercing>1</GroundArmorPiercing>
+  <GroundSpeed>-0.25</GroundSpeed>
+  <GroundCost>5</GroundCost>
+  <GroundMount>Infantry</GroundMount>
+  <GroundPicture>GroundWeapons/RailRifle</GroundPicture>
   <ProjectileSpeed>400</ProjectileSpeed>
 
   <FireCueName>sd_troop_attack_01</FireCueName>

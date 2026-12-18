@@ -6,6 +6,7 @@ using SDUtils;
 using Ship_Game.Audio;
 using Ship_Game.GameScreens;
 using Ship_Game.GameScreens.Espionage;
+using Ship_Game.GameScreens.Armory;
 using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
 
@@ -92,14 +93,15 @@ namespace Ship_Game
             // ShipList + Fleets are optional top-bar buttons that only fit on wider screens.
             // Add as many as the free span between the money panel (res4) and the right
             // panel (res5) can hold, prioritizing Fleets over ShipList. The always-present
-            // cluster (Shipyard, Empire, Espionage, Diplomacy) spans ~757px with its gaps;
-            // each extra 168px button costs another 173px (button + 5px gap). The whole
+            // cluster (Shipyard, Armory, Empire, Espionage, Diplomacy) spans ~890px with
+            // its gaps; each extra 168px button costs another 173px (button + 5px gap). The whole
             // cluster is then centered in the available span.
             float rangeForButtons = r5.Rect.X - (r4.Rect.X + r4.Rect.Width);
             int btnWidth = ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px").Width;
             int btnHeight = ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px").Height;
-            // Shipyard..Diplomacy: 4 buttons plus their gaps (40 + 40 + 5, set below).
-            float baseClusterWidth = 4 * btnWidth + 40 + 40 + 5;
+            const int groupGap = 20;
+            // Shipyard..Diplomacy: 5 buttons plus their gaps (5 + 20 + 20 + 5, set below).
+            float baseClusterWidth = 5 * btnWidth + 5 + groupGap + groupGap + 5;
             const float extraButtonPadding = 10f; // breathing room so buttons don't kiss the panels
             float extraButtonStride = btnWidth + 5f;
 
@@ -146,7 +148,17 @@ namespace Ship_Game
             Shipyard.Text = Localizer.Token(GameText.Shipyard);
             Shipyard.launches = "Shipyard";
             Buttons.Add(Shipyard);
-            Cursor.X = Cursor.X + ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px_hover").Width + 40;
+            Cursor.X = Cursor.X + ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px_hover").Width + 5;
+
+            Button armory = new Button();
+            armory.Rect = new Rectangle((int)Cursor.X, 2, btnWidth, btnHeight);
+            armory.NormalTexture = ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px_military");
+            armory.HoverTexture = ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px_military_hover");
+            armory.PressedTexture = ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px_military_pressed");
+            armory.Text = Localizer.Token(GameText.Armory);
+            armory.launches = "Armory";
+            Buttons.Add(armory);
+            Cursor.X = Cursor.X + ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px_hover").Width + groupGap;
 
             Button empire = new Button();
             empire.Rect = new Rectangle((int)Cursor.X, 2, ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px").Width, ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px").Height);
@@ -156,7 +168,7 @@ namespace Ship_Game
             empire.launches = "Empire";
             empire.Text = Localizer.Token(GameText.Empire);
             Buttons.Add(empire);
-            Cursor.X = Cursor.X + ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px_hover").Width + 40;
+            Cursor.X = Cursor.X + ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px_hover").Width + groupGap;
 
             Button Espionage = new Button();
             Espionage.Rect = new Rectangle((int)Cursor.X, 2, ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px").Width, ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px").Height);
@@ -402,6 +414,11 @@ namespace Ship_Game
                                     ToolTip.CreateTooltip(GameText.OpensTheShipyard, "Y");
                                     break;
                                 }
+                            case "Armory":
+                                {
+                                    ToolTip.CreateTooltip(GameText.OpensTheArmory);
+                                    break;
+                                }
                             case "Empire":
                                 {
                                     ToolTip.CreateTooltip(GameText.OpensTheEmpireOverviewScreen, "U");
@@ -449,66 +466,48 @@ namespace Ship_Game
                         {
                             continue;
                         }
-                        if (b.launches == "Research")
-                        {
-                            GameAudio.EchoAffirmative();
-                            Universe.ScreenManager.AddScreen(new ResearchScreenNew(Universe, Universe, this));
-                        }
-                        else if (b.launches == "Budget")
-                        {
-                            GameAudio.EchoAffirmative();
-                            Universe.ScreenManager.AddScreen(new BudgetScreen(Universe));
-                        }
-
-                        if (b.launches == "Main Menu")
-                        {
-                            GameAudio.EchoAffirmative();
-                            Universe.ScreenManager.AddScreen(new GamePlayMenuScreen(Universe));
-                        }
-                        else if (b.launches == "Shipyard")
-                        {
-                            GameAudio.EchoAffirmative();
-                            Universe.ScreenManager.AddScreen(new ShipDesignScreen(Universe, this));
-                        }
-                        else if (b.launches == "Fleets")
-                        {
-                            GameAudio.EchoAffirmative();
-                            Universe.ScreenManager.AddScreen(new FleetDesignScreen(Universe, this));
-                        }
-                        else if (b.launches == "ShipList")
-                        {
-                            GameAudio.EchoAffirmative();
-                            Universe.ScreenManager.AddScreen(new ShipListScreen(Universe, this));
-                        }
-                        else if (b.launches == "Empire")
-                        {
-                            Universe.ScreenManager.AddScreen(new EmpireManagementScreen(Universe, this));
-                            GameAudio.EchoAffirmative();
-                        }
-                        else if (b.launches == "Diplomacy")
-                        {
-                            Universe.ScreenManager.AddScreen(new MainDiplomacyScreen(Universe));
-                            GameAudio.EchoAffirmative();
-                        }
-                        else if (b.launches == "Espionage")
-                        {
-                            if (Universe.Player.LegacyEspionageEnabled)
-                                Universe.ScreenManager.AddScreen(new EspionageScreen(Universe));
-                            else
-                                Universe.ScreenManager.AddScreen(new InfiltrationScreen(Universe));
-
-                            GameAudio.EchoAffirmative();
-                        }
-                        else if (b.launches == "?")
-                        {
-                            GameAudio.TacticalPause();
-                            Universe.ScreenManager.AddScreen(new Codex.CodexScreen(Universe));
-                        }
+                        Open(b.launches);
                         return true;
                     }
                 }
             }
             return false;
+        }
+
+        public GameScreen Open(string launches)
+        {
+            GameScreen screen = null;
+            if (launches == "Research")
+                screen = new ResearchScreenNew(Universe, Universe, this);
+            else if (launches == "Budget")
+                screen = new BudgetScreen(Universe);
+            else if (launches == "Main Menu")
+                screen = new GamePlayMenuScreen(Universe);
+            else if (launches == "Shipyard")
+                screen = new ShipDesignScreen(Universe, this);
+            else if (launches == "Armory")
+                screen = new ArmoryScreen(Universe, this);
+            else if (launches == "Fleets")
+                screen = new FleetDesignScreen(Universe, this);
+            else if (launches == "ShipList")
+                screen = new ShipListScreen(Universe, this);
+            else if (launches == "Empire")
+                screen = new EmpireManagementScreen(Universe, this);
+            else if (launches == "Diplomacy")
+                screen = new MainDiplomacyScreen(Universe);
+            else if (launches == "Espionage")
+                screen = Universe.Player.LegacyEspionageEnabled ? new EspionageScreen(Universe) : new InfiltrationScreen(Universe);
+            else if (launches == "?")
+                screen = new Codex.CodexScreen(Universe);
+
+            if (screen == null)
+                return null;
+            if (launches == "?")
+                GameAudio.TacticalPause();
+            else
+                GameAudio.EchoAffirmative();
+            Universe.ScreenManager.AddScreen(screen);
+            return screen;
         }
 
         // TODO: This is utterly retarded, needs a complete rewrite
@@ -530,6 +529,12 @@ namespace Ship_Game
 
                     if (input.LeftMouseClick)
                     {
+                        if (caller is ArmoryScreen armory)
+                        {
+                            if (b.launches != null && b.launches != "Armory")
+                                armory.ExitToMenu(b.launches);
+                            return true;
+                        }
                         if (caller is not ShipDesignScreen && caller is not FleetDesignScreen)
                         {
                             caller.ExitScreen();

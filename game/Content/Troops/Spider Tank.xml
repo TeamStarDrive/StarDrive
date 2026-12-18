@@ -3,6 +3,12 @@
   <Description>A heavily armored tank with flexible, all-terrain walking arms, whose cannon breaks buildings and armor.</Description>
   <TexturePath>Tank/tank_idle01</TexturePath>
   <Icon>tank</Icon>
+  <PaintGray>true</PaintGray>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/SpiderTank1</string>
+    <string>Troops/Fallen/SpiderTank2</string>
+    <string>Troops/Fallen/SpiderTank3</string>
+  </UnitBodyPictures>
 
 
   <RaceType>ALL</RaceType>
@@ -20,6 +26,7 @@
   <Cost>100</Cost>
   <Strength>15</Strength>
   <UnitCount>3</UnitCount>
+  <Soldiers>4</Soldiers>
   <MaxStrength>15</MaxStrength>
   <UnitArmor>0.75</UnitArmor>
   <UnitSpeed>3.5</UnitSpeed>

@@ -60,6 +60,7 @@ namespace Ship_Game
         public Array<UnlockedBonus> BonusUnlocked        = new();
         public Array<UnlockedTroop> TroopsUnlocked       = new();
         public Array<UnlockedGroundWeapon> GroundWeaponsUnlocked = new();
+        public Array<UnlockedGroundGear> GroundGearUnlocked = new();
         public Array<UnlockedHull> HullsUnlocked         = new();
         public Array<TriggeredEvent> EventsTriggered     = new();
         public Array<RevealedTech> TechsRevealed         = new();
@@ -134,6 +135,12 @@ namespace Ship_Game
         }
 
         public struct UnlockedGroundWeapon
+        {
+            public string Name;
+            public string Type;
+        }
+
+        public struct UnlockedGroundGear
         {
             public string Name;
             public string Type;
@@ -287,6 +294,9 @@ namespace Ship_Game
             for (int i = 0; i < GroundWeaponsUnlocked.Count; ++i)
                 if (IsTypeUnlockableBy(GroundWeaponsUnlocked[i].Type, forEmpire))
                     ++groundWeapons;
+            for (int i = 0; i < GroundGearUnlocked.Count; ++i)
+                if (IsTypeUnlockableBy(GroundGearUnlocked[i].Type, forEmpire))
+                    ++groundWeapons;
             return hulls + buildings + troops + modules + bonus + groundWeapons;
         }
 
@@ -315,6 +325,7 @@ namespace Ship_Game
             if (BuildingsUnlocked.NotEmpty) GetBuildingTechnologyType(types);
             if (TroopsUnlocked.NotEmpty)    types.Add(TechnologyType.GroundCombat);
             if (GroundWeaponsUnlocked.NotEmpty) WarnMissingGroundWeapons();
+            if (GroundGearUnlocked.NotEmpty) WarnMissingGroundGear();
 
             if (types.Count == 0) 
                 types.Add(TechnologyType.General);
@@ -326,6 +337,15 @@ namespace Ship_Game
             {
                 if (!ResourceManager.GetGroundWeapon(weaponU.Name, out _))
                     Log.Warning($"Tech={UID} GroundWeaponsUnlocked GroundWeapon={weaponU.Name} does not exist");
+            }
+        }
+
+        void WarnMissingGroundGear()
+        {
+            for (int i = 0; i < GroundGearUnlocked.Count; ++i)
+            {
+                if (!ResourceManager.GetGroundGear(GroundGearUnlocked[i].Name, out _))
+                    Log.Warning($"Tech={UID} GroundGearUnlocked GroundGear={GroundGearUnlocked[i].Name} does not exist");
             }
         }
 
@@ -542,6 +562,7 @@ namespace Ship_Game
                 && HullsUnlocked.Count == 0
                 && TroopsUnlocked.Count == 0
                 && GroundWeaponsUnlocked.Count == 0
+                && GroundGearUnlocked.Count == 0
                 && BonusUnlocked.Count > 0;
         }
     }

@@ -6,6 +6,7 @@ using SDGraphics;
 using SDUtils;
 using Ship_Game.Ships;
 using Ship_Game.Gameplay;
+using Ship_Game.GameScreens.Armory;
 using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
 
@@ -19,6 +20,7 @@ namespace Ship_Game
         Hull,
         Advance, // BONUS
         GroundWeapon,
+        GroundGear,
     }
 
     public sealed class UnlockItem
@@ -29,11 +31,13 @@ namespace Ship_Game
         public Building building;
         public ShipHull hull;
         public IWeaponTemplate groundWeapon;
-        public Troop soldier;
+        public GroundGear groundGear;
+        public Troop carrier;
 
         public string Title;
         public string Description;
         public SubTexture Icon;
+        public bool IconIsPicture;
 
         public UnlockItem(string tech, in Technology.UnlockedMod unlockedMod)
         {
@@ -70,29 +74,105 @@ namespace Ship_Game
             groundWeapon = weapon;
             Title = weapon != null ? WeaponTemplate.GroundDisplayName(weapon) : unlockedWeapon.Name;
             Description = weapon != null ? GroundWeaponStats(weapon) : unlockedWeapon.Name;
-            soldier = SoldierOf(unlockedWeapon.Type, player);
-            Icon = weapon != null ? soldier?.IconTexture ?? ResourceManager.InvalidTexture : ResourceManager.InvalidTexture;
+            carrier = weapon?.GroundMount == GroundMount.Vehicle
+                ? VehicleOf(unlockedWeapon.Type, player) ?? SoldierOf(unlockedWeapon.Type, player)
+                : SoldierOf(unlockedWeapon.Type, player);
+            SubTexture picture = ArmoryScreen.PictureOf(weapon);
+            IconIsPicture = picture != null;
+            Icon = picture ?? (weapon != null ? carrier?.IconTexture ?? ResourceManager.InvalidTexture : ResourceManager.InvalidTexture);
+        }
+
+        public UnlockItem(string tech, Empire player, in Technology.UnlockedGroundGear unlockedGear)
+        {
+            if (!ResourceManager.GetGroundGear(unlockedGear.Name, out GroundGear piece))
+                Log.Warning(ConsoleColor.Red, $"Tech={tech} unlock ground gear={unlockedGear.Name} missing");
+
+            Type = UnlockType.GroundGear;
+            groundGear = piece;
+            Title = piece != null ? piece.DisplayName : unlockedGear.Name;
+            Description = piece != null ? GroundGearStats(piece) : unlockedGear.Name;
+            carrier = piece?.GroundMount == GroundMount.Vehicle
+                ? VehicleOf(unlockedGear.Type, player) ?? SoldierOf(unlockedGear.Type, player)
+                : SoldierOf(unlockedGear.Type, player);
+            SubTexture picture = piece?.PictureTexture;
+            IconIsPicture = picture != null;
+            Icon = picture ?? (piece != null ? carrier?.IconTexture ?? ResourceManager.InvalidTexture : ResourceManager.InvalidTexture);
+        }
+
+        public RectF FitIcon(in RectF box)
+        {
+            if (!IconIsPicture)
+                return box;
+            float fit = Math.Min(box.W / Icon.Width, box.H / Icon.Height);
+            float w = (float)Math.Floor(Icon.Width * fit);
+            float h = (float)Math.Floor(Icon.Height * fit);
+            return new RectF((float)Math.Floor(box.CenterX - w / 2f), (float)Math.Floor(box.CenterY - h / 2f), w, h);
+        }
+
+        public static string GroundGearStats(GroundGear piece)
+        {
+            string text = "";
+            void Sentence(GameText format, params object[] values)
+                => text += (text.Length > 0 ? " " : "") + string.Format(Localizer.Token(format), values);
+            if (piece.Armor > 0f)
+                Sentence(GameText.GroundArmorStats, piece.Armor.String(2));
+            if (piece.ShieldPowerMax > 0f)
+            {
+                Sentence(GameText.GroundGearShield, piece.ShieldPowerMax.String(1));
+                if (piece.ShieldRechargeRate > 0f)
+                    Sentence(GameText.GroundGearShieldRecharge, piece.ShieldRechargeRate.String(1), piece.ShieldRechargeDelay.String(1));
+                if (piece.ShieldRechargeCombatRate > 0f)
+                    Sentence(GameText.GroundGearShieldCombat, piece.ShieldRechargeCombatRate.String(1));
+            }
+            if (piece.HealPerSecond > 0f)
+                Sentence(GameText.GroundGearHeals, piece.HealPerSecond.String(2));
+            if (piece.HitChanceBonus > 0f)
+                Sentence(GameText.GroundGearHitChance, (piece.HitChanceBonus * 100f).String(0));
+            if (piece.Stabilized)
+                Sentence(GameText.GroundGearStabilized);
+            string speed = SpeedSentence(piece.GroundSpeed);
+            if (speed.Length > 0)
+                text += (text.Length > 0 ? " " : "") + speed;
+            return text;
+        }
+
+        static string SpeedSentence(float speed)
+        {
+            if (speed < 0f)
+                return string.Format(Localizer.Token(GameText.GroundGearSlows), (-speed).String(2));
+            return speed > 0f ? string.Format(Localizer.Token(GameText.GroundGearSpeedsUp), speed.String(2)) : "";
         }
 
         public static string GroundWeaponStats(IWeaponTemplate weapon)
         {
             int shots = WeaponTemplate.GroundShotsPerFiring(weapon);
             string every = WeaponTemplate.GroundFiringCycle(weapon).String(2);
-            string stats = shots > 1
+            string stats = weapon.IsBeam
+                ? string.Format(Localizer.Token(GameText.GroundWeaponBeamStats), weapon.DamageAmount.String(2),
+                                weapon.BeamDuration.String(2), every, WeaponTemplate.GroundRangeText(weapon))
+                : shots > 1
                 ? string.Format(Localizer.Token(GameText.GroundWeaponSalvoStats), weapon.DamageAmount.String(2), shots,
-                                every, weapon.BaseRange.String(0))
+                                every, WeaponTemplate.GroundRangeText(weapon))
                 : string.Format(Localizer.Token(GameText.GroundWeaponStats), weapon.DamageAmount.String(2), every,
-                                weapon.BaseRange.String(0));
+                                WeaponTemplate.GroundRangeText(weapon));
             GameText aims = weapon.GroundTarget switch
             {
                 GroundTarget.Units     => GameText.GroundWeaponAimsAtTroopsFirst,
                 GroundTarget.Buildings => GameText.GroundWeaponAimsAtBuildingsFirst,
                 _                      => GameText.GroundWeaponAimsAtEither,
             };
+            if (weapon.GroundArmorPiercing > 0f)
+                stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponPiercesArmor), weapon.GroundArmorPiercing.String(2));
+            string speed = SpeedSentence(weapon.GroundSpeed);
+            if (speed.Length > 0)
+                stats += " " + speed;
             return stats + " " + Localizer.Token(aims);
         }
 
-        public static Troop SoldierOf(string unlockType, Empire player)
+        public static Troop SoldierOf(string unlockType, Empire player) => CheapestTroopOf(unlockType, player, vehicle: false);
+        public static Troop VehicleOf(string unlockType, Empire player) => CheapestTroopOf(unlockType, player, vehicle: true);
+
+        static Troop CheapestTroopOf(string unlockType, Empire player, bool vehicle)
         {
             string race = unlockType == null || unlockType == "ALL" ? player.data.Traits.ShipType : unlockType;
             Troop soldier = null, anyRace = null;
@@ -108,7 +188,7 @@ namespace Ship_Game
                     bool forAll = type == null || type == "ALL";
                     if (ofRace ? tech.Cost >= soldierCost : !forAll || tech.Cost >= anyRaceCost)
                         continue;
-                    if (!ResourceManager.GetTroopTemplate(tech.TroopsUnlocked[i].Name, out Troop troop))
+                    if (!ResourceManager.GetTroopTemplate(tech.TroopsUnlocked[i].Name, out Troop troop) || troop.IsVehicle != vehicle)
                         continue;
                     if (ofRace)
                     {
@@ -235,6 +315,12 @@ namespace Ship_Game
                 if (IsValidTypeForPlayer(weapon.Type))
                     unlocks.Add(new UnlockItem(tech.UID, player, weapon));
             }
+            foreach (Technology.UnlockedGroundGear gear in tech.GroundGearUnlocked)
+            {
+                if (unlocks.Count >= maxUnlocks) break;
+                if (IsValidTypeForPlayer(gear.Type))
+                    unlocks.Add(new UnlockItem(tech.UID, player, gear));
+            }
 
             return unlocks;
         }
@@ -278,14 +364,12 @@ namespace Ship_Game
             foreach (GridItem gi in GridOfUnlocks)
             {
                 UnlockItem unlock = gi.Item;
-                Rectangle iconRect = gi.Rect;
-
                 if (unlock.Type == UnlockType.ShipModule)
-                {
-                    iconRect = unlock.GetModuleRect(gi.Rect.X, gi.Rect.Y, gi.Rect.W, gi.Rect.H);
-                }
-
-                batch.Draw(unlock.Icon, iconRect, Color.White);
+                    batch.Draw(unlock.Icon, unlock.GetModuleRect(gi.Rect.X, gi.Rect.Y, gi.Rect.W, gi.Rect.H), Color.White);
+                else if (unlock.IconIsPicture)
+                    batch.Draw(unlock.Icon, unlock.FitIcon(gi.Rect), Color.White);
+                else
+                    batch.Draw(unlock.Icon, (Rectangle)gi.Rect, Color.White);
             }
         }
     }

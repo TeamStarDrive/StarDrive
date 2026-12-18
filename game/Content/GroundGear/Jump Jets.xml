@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Jump Jets</UID>
+  <NameIndex>7535</NameIndex>
+  <Slot>Equipment</Slot>
+  <GroundMount>Infantry</GroundMount>
+  <GroundSpeed>3</GroundSpeed>
+  <GroundCost>2</GroundCost>
+  <Picture>GroundGear/JumpJets</Picture>
+</GroundGear>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Composite Hull Plates</UID>
+  <NameIndex>7467</NameIndex>
+  <Slot>Armor</Slot>
+  <GroundMount>Vehicle</GroundMount>
+  <Armor>1.5</Armor>
+  <GroundSpeed>-0.5</GroundSpeed>
+  <GroundCost>12</GroundCost>
+  <Picture>GroundGear/CompositeHullPlates</Picture>
+</GroundGear>

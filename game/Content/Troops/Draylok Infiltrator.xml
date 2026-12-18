@@ -3,6 +3,13 @@
   <Description>These Draylok warriors rely on speed and skill in battle, preferring to fight with energy blades rather than blasters</Description>
   <TexturePath>Drylock/ninjabot_idle0000</TexturePath>
   <Icon>ninja</Icon>
+  <PaintHue>22</PaintHue>
+  <PaintHueRange>12</PaintHueRange>
+  <PaintMaxBrightness>0.9</PaintMaxBrightness>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/DraylokInfiltrator1</string>
+    <string>Troops/Fallen/DraylokInfiltrator2</string>
+  </UnitBodyPictures>
 
 
   <RaceType>Draylok</RaceType>

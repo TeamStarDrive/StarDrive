@@ -12,7 +12,8 @@ namespace UnitTests.UI;
 /// <summary>
 /// The zoomed tile view on the combat screen. A left click on a tile with a fight opens it, and still selects the
 /// squad under the cursor; the view fills the room right of the side panels at the field's shape, on the tile's own
-/// piece of the planet picture, unsquashed and cropped at the top and bottom. Escape, a right click or its close
+/// piece of the planet picture, cropped at the top and bottom and seen in perspective: the field's far edge
+/// is 80% of its near edge and everything on it is drawn smaller toward the back. Escape, a right click or its close
 /// button closes it without closing the combat screen; W, A, S and D (or the arrow keys) move it to the next tile, and
 /// any tile clicked on its small grid opens in its place; pointing at the small grid shows a tooltip that links the
 /// Ground Battle Codex entry. Clicks on the view stay on it, but a cursor merely resting on it leaves the keys to the
@@ -113,7 +114,7 @@ public class ZoomedTileViewTests : StarDriveTest
         Assert.AreEqual(1200f / 212f, scale, 0.001f, "about 5.7 px for each unit of the field");
         Assert.IsTrue(view.Y >= wide.Y, "and it stays below the title");
 
-        var tall = new RectF(480, 130, 1430, 897);
+        var tall = new RectF(480, 130, 1600, 897);
         view = ZoomedTileView.Fit(tall, out scale);
         Assert.AreEqual(tall.H, view.H, 0.01f, "where the room is wide and low, the view takes its whole height");
         Assert.IsTrue(view.W < tall.W, "and less than its width");
@@ -135,7 +136,8 @@ public class ZoomedTileViewTests : StarDriveTest
         Assert.AreEqual(0.79f * oldScale, ZoomedTileShots.ShotHeight * scale, 0.02f, "and so does its chest height");
         Assert.AreEqual(1.125f * oldScale, ZoomedTileView.BarWidth * scale, 0.01f, "and its health bar");
         Assert.AreEqual(3f * oldScale, ZoomedTileShots.MissOffset * scale, 0.01f, "and a miss lands as far beside it");
-        Assert.AreEqual(70f * oldScale, ZoomedTileView.Depth * scale, 0.01f, "the view keeps its shape, margins and all");
+        Assert.AreEqual(62.5f * oldScale, ZoomedTileView.Depth * scale, 0.01f,
+                        "the view keeps its margins, while the field in perspective shows 0.875 of its depth");
         Assert.AreEqual(4f * oldScale / 2f, ZoomedTileShots.TracerLength * scale, 0.01f,
                         "while a projectile, still 4 units long, draws at half the size it had");
     }
@@ -146,16 +148,7 @@ public class ZoomedTileViewTests : StarDriveTest
         const float width = 960f, height = 540f;
         const float tileWidth = width / 7f, tileHeight = height / 5f;
         PlanetGridSquare tile = Tile(3, 2);
-        RectF area = ZoomedTileView.PictureArea(tile, width, height);
-        Assert.AreEqual(View.Rect.W / View.Rect.H, area.W / area.H, 0.0001f,
-            "the picture area has the view's shape, so the picture is drawn unsquashed");
-
-        Vector2 PictureAt(float x, float y)
-        {
-            Vector2 at = View.FieldToScreen(x, y);
-            return new Vector2(area.X + (at.X - View.Rect.X) / View.Rect.W * area.W,
-                               area.Y + (at.Y - View.Rect.Y) / View.Rect.H * area.H);
-        }
+        Vector2 PictureAt(float x, float y) => ZoomedTileView.PictureOf(tile, width, height, x, y);
 
         Vector2 left = PictureAt(0f, TileFight.MiddleY);
         Vector2 right = PictureAt(TileFight.FieldWidth, TileFight.MiddleY);
@@ -169,6 +162,33 @@ public class ZoomedTileViewTests : StarDriveTest
             "a unit of depth is as long in the picture as a unit across");
         Assert.IsTrue(back.Y > 2 * tileHeight && front.Y < 3 * tileHeight,
             "so the field shows the middle of the tile's piece, cropped at its top and bottom");
+    }
+
+    [TestMethod]
+    public void TheFieldIsSeenInPerspectiveWithItsFarEdge80PercentOfItsNearEdge()
+    {
+        Vector2 backLeft = View.FieldToScreen(0f, 0f);
+        Vector2 backRight = View.FieldToScreen(TileFight.FieldWidth, 0f);
+        Vector2 frontLeft = View.FieldToScreen(0f, TileFight.FieldDepth);
+        Vector2 frontRight = View.FieldToScreen(TileFight.FieldWidth, TileFight.FieldDepth);
+        Assert.AreEqual(View.Field.W, frontRight.X - frontLeft.X, 0.01f, "the near edge spans the field's whole width");
+        Assert.AreEqual(View.Field.X, frontLeft.X, 0.01f, "from its left");
+        Assert.AreEqual(0.8f * View.Field.W, backRight.X - backLeft.X, 0.01f, "the far edge is 80% of the near edge");
+        Assert.AreEqual(View.Field.CenterX, (backLeft.X + backRight.X) / 2f, 0.01f, "and centered over it");
+        Assert.AreEqual(View.Field.Y, backLeft.Y, 0.01f, "the far edge is the field's top");
+        Assert.AreEqual(View.Field.Bottom, frontLeft.Y, 0.01f, "the near edge its bottom");
+        Assert.AreEqual(TileFight.FieldDepth * 0.875f * View.Scale, View.Field.H, 0.01f, "the field shows 0.875 of its depth");
+
+        Vector2 middle = View.FieldToScreen(TileFight.MiddleX, TileFight.MiddleY);
+        Assert.AreEqual(View.Field.CenterX, middle.X, 0.01f, "the field's middle is the outline's middle across");
+        Assert.AreEqual(View.Field.CenterY, middle.Y, 0.01f, "and halfway down, depth running evenly");
+        Assert.AreEqual(0.9f * View.Scale, View.ScaleAt(TileFight.MiddleY), 0.0001f, "where things are drawn at 90%");
+
+        Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
+        Assert.AreEqual(0.8f * View.UnitSizeAt(marine, TileFight.FieldDepth), View.UnitSizeAt(marine, 0f), 0.0001f,
+                        "a unit at the far edge is drawn at 80% of its size at the near edge");
+        Assert.AreEqual(ZoomedTileView.DrawSizeOf(marine) * View.Scale, View.UnitSizeAt(marine, TileFight.FieldDepth), 0.0001f,
+                        "and at the near edge at its full size");
     }
 
     [TestMethod]

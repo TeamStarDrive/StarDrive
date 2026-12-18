@@ -671,13 +671,24 @@ namespace Ship_Game
         {
             batch.DrawString(Font20, t.DisplayNameEmpire(P.Owner), bCursor, TextColor);
             bCursor.Y += Font20.LineSpacing + 2;
+            if (t.Design.NotEmpty() && t.Design != t.Name)
+            {
+                batch.DrawString(Font12, t.Design, bCursor, Color.Orange);
+                bCursor.Y += Font12.LineSpacing + 2;
+            }
             string strength = t.StrengthFor(P.Owner).String(1);
 
             DrawMultiLine(ref bCursor, t.Description);
             DrawTitledLine(ref bCursor, GameText.Strength, strength);
             DrawTitledLine(ref bCursor, GameText.TroopWeapon, t.WeaponNames());
             DrawTitledLine(ref bCursor, GameText.TroopDamagePerSecond, t.GroundDamagePerSecond(P.Owner).String(2));
-            DrawTitledLine(ref bCursor, GameText.TroopArmor, t.UnitArmor.String(2));
+            DrawTitledLine(ref bCursor, GameText.TroopArmor, t.AverageArmor(livingOnly: false).String(2));
+            float shields = t.TotalShields(livingOnly: false);
+            if (shields > 0f)
+                DrawTitledLine(ref bCursor, GameText.ItemShieldPower, (shields / Math.Max(t.TotalUnits, 1)).String(1));
+            float healing = t.SquadHealRate(livingOnly: false);
+            if (healing > 0f)
+                DrawTitledLine(ref bCursor, GameText.ItemSquadHealing, string.Format(Localizer.Token(GameText.ItemHpPerSecond), healing.String(2)));
             DrawTitledLine(ref bCursor, GameText.TroopUnits, t.TotalUnits.ToString());
             DrawTitledLine(ref bCursor, GameText.Boarding, t.BoardingStrength.ToString());
             DrawTitledLine(ref bCursor, GameText.Level, t.Level.ToString());

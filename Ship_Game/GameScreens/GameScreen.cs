@@ -202,6 +202,14 @@ namespace Ship_Game
         public void AssignLightRig(LightRigIdentity identity)
             => ScreenManager.AssignLightRig(identity);
 
+        public void TakePauseFrom(GameScreen other)
+        {
+            if (other.PausedUniverse == null || PausedUniverse != null)
+                return;
+            PausedUniverse = other.PausedUniverse;
+            other.PausedUniverse = null;
+        }
+
         // ExitScreen will also call this.Dispose(true)
         public virtual void ExitScreen()
         {

@@ -89,6 +89,19 @@ namespace Ship_Game.Graphics
         {
             return (int)MeasureString(text.Text).X;
         }
+
+        public string FitText(string text, float width)
+        {
+            if (string.IsNullOrEmpty(text) || TextWidth(text) <= width)
+                return text;
+            for (int n = text.Length - 1; n > 0; --n)
+            {
+                string cut = text.Substring(0, n) + "...";
+                if (TextWidth(cut) <= width)
+                    return cut;
+            }
+            return "...";
+        }
         
         public int TextHeight(string text)
         {

@@ -3,6 +3,12 @@
   <Description>The Warrior Caste of a cybernetic hive mind</Description>
   <TexturePath>Opteris/robot_idle01</TexturePath>
   <Icon>robot</Icon>
+  <PaintHue>340</PaintHue>
+  <PaintHueRange>15</PaintHueRange>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/OpterisWarrior1</string>
+    <string>Troops/Fallen/OpterisWarrior2</string>
+  </UnitBodyPictures>
   <first_frame>1</first_frame>
   <RaceType>Opteris</RaceType>
   <num_idle_frames>10</num_idle_frames>

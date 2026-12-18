@@ -19,4 +19,10 @@
   <BonusUnlocked />
   <TroopsUnlocked />
   <HullsUnlocked />
+  <GroundGearUnlocked>
+    <UnlockedGroundGear>
+      <Name>Medkit</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundGear>
+  </GroundGearUnlocked>
 </Technology>

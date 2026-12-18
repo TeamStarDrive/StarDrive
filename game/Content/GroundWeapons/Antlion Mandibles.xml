@@ -6,7 +6,10 @@
   <HitChance>45</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>1</FireDelay>
-  <Range>5</Range>
+  <GroundEffectiveRange>2.5</GroundEffectiveRange>
+  <GroundMaxRange>5</GroundMaxRange>
+  <GroundCost>0</GroundCost>
+  <GroundMount>Creature</GroundMount>
 
   <FireCueName>sd_troop_kulrathi</FireCueName>
 </Weapon>

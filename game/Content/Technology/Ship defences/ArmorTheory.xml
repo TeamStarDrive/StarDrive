@@ -35,4 +35,14 @@
     </RaceRequirements>
   </UnlockedAtGameStart>
   <Militaristic>true</Militaristic>
+  <GroundGearUnlocked>
+    <UnlockedGroundGear>
+      <Name>Flak Vest</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundGear>
+    <UnlockedGroundGear>
+      <Name>Vehicle Plating</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundGear>
+  </GroundGearUnlocked>
 </Technology>

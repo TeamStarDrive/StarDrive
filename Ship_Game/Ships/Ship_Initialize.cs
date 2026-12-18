@@ -744,9 +744,6 @@ namespace Ship_Game.Ships
             {
                 ShipModule module = ModuleSlotList[i];
 
-                if (!fromSave && module.TroopsSupplied > 0)
-                    SpawnTroopsForNewShip(module);
-
                 TroopCapacity += module.TroopCapacity;
                 MechanicalBoardingDefense += module.MechanicalBoardingDefense;
 
@@ -779,6 +776,8 @@ namespace Ship_Game.Ships
                     IsMeteor = true;
             }
 
+            if (!fromSave)
+                SpawnTroopsForNewShip();
             HealthMax = Health;
         }
 

@@ -3,6 +3,10 @@
   <Description>Ancient bones held together by a mysterious energy field</Description>
   <TexturePath>Skeleton/skeleton_idle_01</TexturePath>
   <Icon>skeleton</Icon>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/Skeleton1</string>
+    <string>Troops/Fallen/Skeleton2</string>
+  </UnitBodyPictures>
   <first_frame>1</first_frame>
   <RaceType>Unknown</RaceType>
   <num_idle_frames>8</num_idle_frames>

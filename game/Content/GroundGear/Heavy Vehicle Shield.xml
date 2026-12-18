@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Heavy Vehicle Shield</UID>
+  <NameIndex>7502</NameIndex>
+  <Slot>Equipment</Slot>
+  <GroundMount>Vehicle</GroundMount>
+  <ShieldPowerMax>20</ShieldPowerMax>
+  <ShieldRechargeRate>5</ShieldRechargeRate>
+  <ShieldRechargeDelay>4</ShieldRechargeDelay>
+  <GroundSpeed>-0.25</GroundSpeed>
+  <GroundCost>10</GroundCost>
+  <Picture>GroundGear/HeavyVehicleShield</Picture>
+</GroundGear>

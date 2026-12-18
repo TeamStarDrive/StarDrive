@@ -172,7 +172,7 @@ namespace Ship_Game.Ships
         private bool ResupplyNeededLowTroops()
         {
             // Logic shortcuts
-            if (Ship.TroopCapacity < 1
+            if (Ship.TroopCapacity < 1 || Ship.OnSquadRefitTrip
                 || !Ship.Carrier.SendTroopsToShip && (Ship.AI.HasPriorityTarget || PlayerKamikaze))
             {
                 return false;

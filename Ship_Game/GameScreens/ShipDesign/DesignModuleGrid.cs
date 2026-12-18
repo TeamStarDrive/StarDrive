@@ -137,6 +137,66 @@ namespace Ship_Game
         public int SlotsOfAfterReplace(string uid, string replacedUID)
             => replacedUID == uid ? SlotsOf(uid) : SlotsOf(uid) + SlotsOf(replacedUID);
 
+        public int VehicleSquads()
+        {
+            int squads = 0;
+            foreach (SlotStruct slot in Slots)
+                if (slot.Parent == null && slot.Module != null)
+                    squads += TroopModuleChoice.VehicleSquads(slot.Module);
+            return squads;
+        }
+
+        public int TroopBays()
+        {
+            int bays = 0;
+            foreach (SlotStruct slot in Slots)
+                if (slot.Parent == null && slot.Module is { IsTroopBay: true })
+                    ++bays;
+            return bays;
+        }
+
+        // a null slot installs nothing
+        public bool VehiclesPastTroopBaysAfterInstalls(SlotStruct slotA, ShipModule moduleA, SlotStruct slotB, ShipModule moduleB)
+        {
+            Covered.Clear();
+            AddInstall(null, slotA, moduleA);
+            AddInstall(null, slotB, moduleB);
+            int before = VehicleSquads();
+            int vehicles = before, bays = TroopBays();
+            foreach (ShipModule m in Covered)
+            {
+                vehicles -= TroopModuleChoice.VehicleSquads(m);
+                if (m.IsTroopBay)
+                    --bays;
+            }
+            AddTroops(slotA, moduleA, ref vehicles, ref bays);
+            AddTroops(slotB, moduleB, ref vehicles, ref bays);
+            return ShipDesignScreen.PastLimitOnShip(bays, before, vehicles);
+        }
+
+        static void AddTroops(SlotStruct slot, ShipModule module, ref int vehicles, ref int bays)
+        {
+            if (slot == null)
+                return;
+            vehicles += TroopModuleChoice.VehicleSquads(module);
+            if (module.IsTroopBay)
+                ++bays;
+        }
+
+        public bool VehiclesPastTroopBaysAfterReplace(ShipModule replacement, string replacedUID)
+        {
+            int before = VehicleSquads();
+            int vehicles = before, bays = TroopBays();
+            foreach (SlotStruct slot in Slots)
+            {
+                if (slot.Parent != null || slot.Module?.UID != replacedUID)
+                    continue;
+                vehicles += TroopModuleChoice.VehicleSquads(replacement) - TroopModuleChoice.VehicleSquads(slot.Module);
+                bays += (replacement.IsTroopBay ? 1 : 0) - (slot.Module.IsTroopBay ? 1 : 0);
+            }
+            return ShipDesignScreen.PastLimitOnShip(bays, before, vehicles);
+        }
+
         public bool IsEmptyDesign()
         {
             foreach (SlotStruct slot in Slots)

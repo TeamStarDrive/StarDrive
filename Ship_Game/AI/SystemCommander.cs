@@ -110,7 +110,7 @@ namespace Ship_Game.AI
             int idealTroopCount = (int)ourPlanets.Sum(PlanetTroopMin).Clamped(1, int.MaxValue);
 
             TroopCount          = 0;
-            int currentTroops   = ourPlanets.Sum(planet => planet.GetDefendingTroopCount());
+            int currentTroops   = ourPlanets.Sum(planet => planet.GetDefendingTroopCount() + planet.Construction.GarrisonSquadsRefitting);
             TroopCount         += currentTroops;
             IdealTroopCount     = idealTroopCount;
             TroopStrengthNeeded = idealTroopCount - currentTroops;

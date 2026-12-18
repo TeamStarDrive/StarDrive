@@ -66,8 +66,13 @@ namespace Ship_Game.Gameplay
         public float CritChance { get; set; }
         public int NameIndex { get; set; }
         public GroundTarget GroundTarget { get; set; }
-        public const float DefaultGroundHitFalloff = 0.5f;
-        public float GroundHitFalloff { get; set; } = DefaultGroundHitFalloff;
+        public GroundMount GroundMount { get; set; }
+        public float GroundEffectiveRange { get; set; }
+        public float GroundMaxRange { get; set; }
+        public float GroundArmorPiercing { get; set; }
+        public float GroundCost { get; set; }
+        public float GroundSpeed { get; set; }
+        public string GroundPicture { get; set; }
         public float PowerDamage { get; set; }
         public float SiphonDamage { get; set; }
         public int BeamThickness { get; set; }
@@ -448,12 +453,17 @@ namespace Ship_Game.Gameplay
 
         static float GroundDamagePerSecond(IWeaponTemplate w, float damage)
         {
-            return damage * w.HitChance / 100f * GroundShotsPerFiring(w) / GroundFiringCycle(w);
+            float seconds = w.IsBeam ? w.BeamDuration : 1f;
+            return damage * seconds * w.HitChance / 100f * GroundShotsPerFiring(w) / GroundFiringCycle(w);
         }
 
-        public static int GroundShotsPerFiring(IWeaponTemplate w) => w.SalvoCount * w.ProjectileCount;
+        public static int GroundShotsPerFiring(IWeaponTemplate w) => w.IsBeam ? w.ProjectileCount : w.SalvoCount * w.ProjectileCount;
 
-        public static float GroundFiringCycle(IWeaponTemplate w) => w.FireDelay + w.SalvoDuration;
+        public static float GroundFiringCycle(IWeaponTemplate w) => w.IsBeam ? w.FireDelay + w.BeamDuration : w.FireDelay + w.SalvoDuration;
+
+        public static string GroundRangeText(IWeaponTemplate w)
+            => w.GroundMaxRange > w.GroundEffectiveRange ? $"{w.GroundEffectiveRange.String()}-{w.GroundMaxRange.String()}"
+                                                         : w.GroundEffectiveRange.String();
 
         public static string GroundDisplayName(IWeaponTemplate w)
         {

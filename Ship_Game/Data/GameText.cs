@@ -6416,11 +6416,11 @@ namespace Ship_Game
         TroopArmor = 7303,
         /// <summary>Units</summary>
         TroopUnits = 7304,
-        /// <summary>Indicates this squad's strength, worked out from its living units' HP and armor and the damage per second of their weapons. Wounds and lost units lower it, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength.</summary>
+        /// <summary>Indicates this squad's strength, worked out from its living units' HP, shields, kits' healing and armor and the damage their weapons land in a typical fight, where speed, reach and a steady aim count. Wounds and lost units lower it, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength.</summary>
         TroopStrengthTip = 7305,
         /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
         TroopDamagePerSecondTip = 7306,
-        /// <summary>Indicates the armor. Every hit loses the armor from its damage, and a hit no stronger than the armor does nothing unless it is a critical hit, which ignores armor.</summary>
+        /// <summary>Indicates the squad's average armor, or the building's armor. Each unit's armor is its body's plus what its team's pieces add; every shot that gets past the unit's shield, if it has one, loses its target's armor, less its weapon's armor piercing, from its damage, and a hit no stronger than that does nothing unless it is a critical hit, which ignores armor.</summary>
         TroopArmorTip = 7307,
         /// <summary>Indicates the squad's living units and its full size.</summary>
         TroopUnitsTip = 7308,
@@ -6430,28 +6430,18 @@ namespace Ship_Game
         GroundWeaponAntlionMandibles = 7310,
         /// <summary>Autocannon</summary>
         GroundWeaponAutocannon = 7311,
-        /// <summary>Draylok Rifle</summary>
-        GroundWeaponDraylokRifle = 7312,
         /// <summary>Heavy Laser</summary>
         GroundWeaponHeavyLaser = 7313,
         /// <summary>Hypervelocity Cannon</summary>
         GroundWeaponHypervelocityCannon = 7314,
         /// <summary>Hypervelocity Rifle</summary>
         GroundWeaponHypervelocityRifle = 7315,
-        /// <summary>Kulrathi Grenade Launcher</summary>
-        GroundWeaponKulrathiGrenadeLauncher = 7316,
-        /// <summary>Kulrathi Rifle</summary>
-        GroundWeaponKulrathiRifle = 7317,
         /// <summary>Laser Rifle</summary>
         GroundWeaponLaserRifle = 7318,
         /// <summary>Magrail Rifle</summary>
         GroundWeaponMagrailRifle = 7319,
         /// <summary>Mass Driver</summary>
         GroundWeaponMassDriver = 7320,
-        /// <summary>Opteris Rifle</summary>
-        GroundWeaponOpterisRifle = 7321,
-        /// <summary>Owlwok Rifle</summary>
-        GroundWeaponOwlwokRifle = 7322,
         /// <summary>Photon Cannon</summary>
         GroundWeaponPhotonCannon = 7323,
         /// <summary>Photon Rifle</summary>
@@ -6464,12 +6454,8 @@ namespace Ship_Game
         GroundWeaponPolaronCannon = 7327,
         /// <summary>Polaron Rifle</summary>
         GroundWeaponPolaronRifle = 7328,
-        /// <summary>Pollop Rifle</summary>
-        GroundWeaponPollopRifle = 7329,
         /// <summary>Rail Rifle</summary>
         GroundWeaponRailRifle = 7330,
-        /// <summary>Ralyeh Rifle</summary>
-        GroundWeaponRalyehRifle = 7331,
         /// <summary>Remnant Pulse Cannon</summary>
         GroundWeaponRemnantPulseCannon = 7332,
         /// <summary>Rocket Launcher</summary>
@@ -6478,12 +6464,8 @@ namespace Ship_Game
         GroundWeaponSkeletonClaws = 7334,
         /// <summary>Spider Tank Cannon</summary>
         GroundWeaponSpiderTankCannon = 7335,
-        /// <summary>Terran Rifle</summary>
-        GroundWeaponTerranRifle = 7336,
-        /// <summary>Vulfar Alpha Rifle</summary>
-        GroundWeaponVulfarAlphaRifle = 7337,
-        /// <summary>Vulfar Rifle</summary>
-        GroundWeaponVulfarRifle = 7338,
+        /// <summary>Basic Rifle</summary>
+        GroundWeaponBasicRifle = 7336,
         /// <summary>Wyvern Talons</summary>
         GroundWeaponWyvernTalons = 7339,
         /// <summary>Ground weapon: {0} damage per shot, fires every {1} s, range {2}.</summary>
@@ -6498,6 +6480,356 @@ namespace Ship_Game
         GroundWeaponSalvoStats = 7344,
         /// <summary>The planet's tiles, with the open one framed in white. Click a tile to open it, or press W, A, S or D to move to the neighboring one. Escape or a right-click closes the view.</summary>
         ZoomedTileGridTip = 7345,
+        /// <summary>Armory</summary>
+        Armory = 7346,
+        /// <summary>Opens the armory, where you design your troop squads and vehicles and arm your combat buildings.</summary>
+        OpensTheArmory = 7347,
+        /// <summary>Bodies</summary>
+        TroopBodies = 7348,
+        /// <summary>Vehicles</summary>
+        Vehicles = 7349,
+        /// <summary>Weapons</summary>
+        ArmoryWeapons = 7350,
+        /// <summary>Gear</summary>
+        ArmoryGear = 7351,
+        /// <summary>No armor to choose yet.</summary>
+        NoTroopArmorYet = 7352,
+        /// <summary>No gear to choose yet.</summary>
+        NoTroopGearYet = 7353,
+        /// <summary>{0}: {1} units</summary>
+        TroopSquadVehicles = 7355,
+        /// <summary>{0}: {1} units, each with weapon slots: {2}, gear slots: {3}</summary>
+        TroopSquadSlots = 7356,
+        /// <summary>Empty</summary>
+        TroopSlotEmpty = 7359,
+        /// <summary>Click an item in the list to pick it up, then click a team's slot to put it there, and more slots after it, until a right-click lets it go. Dragging an item onto a slot works too, and a double-click gives it to every team. Right-click an armor or gear slot to empty it.</summary>
+        ArmoryHint = 7364,
+        /// <summary>Squad Stats</summary>
+        TroopSquad = 7365,
+        /// <summary>{0} x {1} HP</summary>
+        TroopUnitsOfHP = 7366,
+        /// <summary>body {0} + loadout {1}</summary>
+        TroopCostOfBodyAndLoadout = 7367,
+        /// <summary>Needs research for some of its loadout</summary>
+        TroopDesignNeedsResearch = 7368,
+        /// <summary>Team colors</summary>
+        SquadColor = 7369,
+        /// <summary>Your empire's own color. Drag it onto a team's card, or double-click it to give it to every team.</summary>
+        SquadColorEmpireTip = 7370,
+        /// <summary>Drag this color onto a team's card, or double-click it to give it to every team.</summary>
+        SquadColorTip = 7371,
+        /// <summary>Default for automatic builds</summary>
+        DefaultForAutomaticBuilds = 7372,
+        /// <summary>Colonies, events, and the barracks and sickbays of new ships set to Dynamic or to this body's current design, give you this design whenever they make this body for you. A body has one default at most; without one, they make it with the best loadout you have.</summary>
+        DefaultForAutomaticBuildsTip = 7373,
+        /// <summary>New</summary>
+        NewTroopDesign = 7374,
+        /// <summary>Starts a new design of this body with its standard loadout.</summary>
+        NewTroopDesignTip = 7375,
+        /// <summary>{0} units</summary>
+        TroopUnitsCount = 7376,
+        /// <summary>Save Troop Design</summary>
+        SaveTroopDesign = 7377,
+        /// <summary>{0} is a premade design's name and cannot be used for your own.</summary>
+        TroopDesignNameReserved = 7378,
+        /// <summary>{0} cannot be a design name: use plain letters, digits and spaces, and a name no other design has.</summary>
+        TroopDesignNameUnusable = 7379,
+        /// <summary>The design {0} could not be saved.</summary>
+        TroopDesignNotSaved = 7380,
+        /// <summary>Choose a design to load</summary>
+        ChooseATroopDesignToLoad = 7381,
+        /// <summary>Deletes this design.</summary>
+        DeleteTroopDesignTip = 7382,
+        /// <summary>Your design</summary>
+        TroopDesignYours = 7383,
+        /// <summary>Premade design</summary>
+        TroopDesignPremade = 7384,
+        /// <summary>You have unsaved changes. Save this design before you start another?</summary>
+        TroopDesignUnsavedReplace = 7385,
+        /// <summary>You have no troop bodies to design yet.</summary>
+        NoTroopBodiesYet = 7386,
+        /// <summary>Discard</summary>
+        DiscardTroopDesign = 7387,
+        /// <summary>Infantry weapon</summary>
+        ItemInfantryWeapon = 7388,
+        /// <summary>Vehicle weapon</summary>
+        ItemVehicleWeapon = 7389,
+        /// <summary>Damage per shot</summary>
+        ItemDamagePerShot = 7391,
+        /// <summary>Shots per firing</summary>
+        ItemShotsPerFiring = 7392,
+        /// <summary>Fires every</summary>
+        ItemFiresEvery = 7393,
+        /// <summary>{0} s</summary>
+        ItemSeconds = 7394,
+        /// <summary>Hit chance</summary>
+        ItemHitChance = 7395,
+        /// <summary>Aims at</summary>
+        ItemAimsAt = 7396,
+        /// <summary>Troops first</summary>
+        ItemAimTroops = 7397,
+        /// <summary>Buildings first</summary>
+        ItemAimBuildings = 7398,
+        /// <summary>Troops and buildings</summary>
+        ItemAimEither = 7399,
+        /// <summary>{0} per unit</summary>
+        ItemCostPerUnit = 7400,
+        /// <summary>Active Item</summary>
+        ArmoryActiveItem = 7401,
+        /// <summary>{0}: {1} soldiers in {2} fireteams</summary>
+        TroopSquadFireteams = 7402,
+        /// <summary>Team {0}</summary>
+        TroopTeamNumber = 7403,
+        /// <summary>Vehicle {0}</summary>
+        TroopVehicleNumber = 7404,
+        /// <summary>Copy to all</summary>
+        CopyToAllTeams = 7405,
+        /// <summary>Gives every team this team's weapon, armor, gear, Close in box and color.</summary>
+        CopyToAllTeamsTip = 7406,
+        /// <summary>Clear</summary>
+        ClearTroopTeam = 7407,
+        /// <summary>Gives this team its body's standard loadout again, and its own colors.</summary>
+        ClearTroopTeamTip = 7408,
+        /// <summary>Close in</summary>
+        CloseInTeam = 7409,
+        /// <summary>Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often.</summary>
+        CloseInTeamTip = 7410,
+        /// <summary>Gives every vehicle this vehicle's weapon, armor, gear, Close in box and color.</summary>
+        CopyToAllVehiclesTip = 7411,
+        /// <summary>Gives this vehicle its body's standard loadout again, and its own colors.</summary>
+        ClearVehicleTip = 7412,
+        /// <summary>{0}: best loadout</summary>
+        TroopBestLoadout = 7413,
+        /// <summary>Best loadout</summary>
+        TroopBestLoadoutRow = 7414,
+        /// <summary>default</summary>
+        TroopDefaultTag = 7415,
+        /// <summary>{0} (1 design)</summary>
+        TroopBodyOneDesign = 7416,
+        /// <summary>{0} ({1} designs)</summary>
+        TroopBodyDesigns = 7417,
+        /// <summary>{0} {1} team</summary>
+        TroopTeamOf = 7418,
+        /// <summary>{0} {1} teams</summary>
+        TroopTeamsOf = 7419,
+        /// <summary>{0} vehicle with {1}</summary>
+        TroopVehicleWith = 7420,
+        /// <summary>{0} vehicles with {1}</summary>
+        TroopVehiclesWith = 7421,
+        /// <summary>Marks this design obsolete, or brings it back if it is. An obsolete design leaves this list unless Show obsolete is checked, and it is no longer your default for its body.</summary>
+        TroopDesignObsoleteTip = 7422,
+        /// <summary>Show obsolete</summary>
+        ShowObsoleteTroopDesigns = 7423,
+        /// <summary>Also lists the troop designs marked obsolete, with their names in red, so you can bring them back.</summary>
+        ShowObsoleteTroopDesignsTip = 7424,
+        /// <summary>Choose Troops</summary>
+        ChooseTroops = 7425,
+        /// <summary>Dynamic</summary>
+        TroopChoiceDynamic = 7426,
+        /// <summary>Best infantry, and vehicles for the troop bays</summary>
+        TroopChoiceDynamicInfo = 7427,
+        /// <summary>{0}: current design</summary>
+        TroopChoiceCurrent = 7428,
+        /// <summary>Your default for this body, else its best loadout</summary>
+        TroopChoiceCurrentInfo = 7429,
+        /// <summary>Vehicle squads cannot outnumber this ship's troop bays ({0}).</summary>
+        TroopVehiclesOverBays = 7430,
+        /// <summary>Vehicle squads: {0} of {1} troop bays</summary>
+        TroopModuleVehicles = 7431,
+        /// <summary>Troops: {0}</summary>
+        TroopModuleChoice = 7432,
+        /// <summary>The troops' own colors, as drawn. Drag it onto a team's card, or double-click it to give it to every team.</summary>
+        SquadColorOriginalTip = 7433,
+        /// <summary>Building weapons</summary>
+        BuildingWeapons = 7434,
+        /// <summary>Slot {0}</summary>
+        BuildingWeaponSlot = 7435,
+        /// <summary>Automatic ({0})</summary>
+        BuildingWeaponAutomatic = 7436,
+        /// <summary>Execute</summary>
+        ExecuteBuildingWeapons = 7437,
+        /// <summary>Arms every combat building of yours with these weapons, at no cost. A building fighting on its tile keeps its weapons until that fight is over.</summary>
+        ExecuteBuildingWeaponsNote = 7438,
+        /// <summary>Buildings with {0} or more weapon slots fire this slot. Drag a weapon here from the Buildings tab, or click it there and then this slot. With nothing picked up, right-click to set it back to Automatic, the best weapon you have against your enemies' squads.</summary>
+        BuildingWeaponSlotTip = 7439,
+        /// <summary>Your building weapon changes are not executed yet. Execute them?</summary>
+        BuildingWeaponsNotExecuted = 7440,
+        /// <summary>No vehicle weapons unlocked yet.</summary>
+        NoBuildingWeaponsYet = 7441,
+        /// <summary>WPN</summary>
+        ArmoryTabWeapons = 7442,
+        /// <summary>ARM</summary>
+        ArmoryTabArmor = 7443,
+        /// <summary>GR</summary>
+        ArmoryTabGear = 7444,
+        /// <summary>BLD</summary>
+        ArmoryTabBuildings = 7445,
+        /// <summary>Refit to {0}</summary>
+        TroopRefitQueued = 7446,
+        /// <summary>Refit</summary>
+        RefitSquads = 7447,
+        /// <summary>Refit your squads to this design: lists your squads that can</summary>
+        RefitSquadsTip = 7448,
+        /// <summary>Refit infantry squads to {0}</summary>
+        RefitInfantryTitle = 7449,
+        /// <summary>Refit vehicle squads to {0}</summary>
+        RefitVehiclesTitle = 7450,
+        /// <summary>A ticked squad leaves its tile for the queue of its colony</summary>
+        RefitSquadsNote = 7451,
+        /// <summary>Troop type and design</summary>
+        RefitColumnType = 7452,
+        /// <summary>Squads</summary>
+        RefitColumnSquads = 7453,
+        /// <summary>Now</summary>
+        RefitColumnNow = 7454,
+        /// <summary>Later</summary>
+        RefitColumnLater = 7455,
+        /// <summary>Ticked: {0} refit now, {1} later. Refitting now costs {2}</summary>
+        RefitTotals = 7456,
+        /// <summary>{0}, earlier gear</summary>
+        RefitEarlierGear = 7457,
+        /// <summary>None of your squads can refit to this design.</summary>
+        RefitNoSquads = 7458,
+        /// <summary>Flak Vest</summary>
+        FlakVest = 7459,
+        /// <summary>Ceramic Vest</summary>
+        CeramicVest = 7460,
+        /// <summary>Heavy Plate</summary>
+        HeavyPlate = 7461,
+        /// <summary>Composite Vest</summary>
+        CompositeVest = 7462,
+        /// <summary>Crystal Weave</summary>
+        CrystalWeave = 7463,
+        /// <summary>Vehicle Plating</summary>
+        VehiclePlating = 7465,
+        /// <summary>Ceramic Hull Plates</summary>
+        CeramicHullPlates = 7466,
+        /// <summary>Composite Hull Plates</summary>
+        CompositeHullPlates = 7467,
+        /// <summary>Heavy Reactive Plates</summary>
+        HeavyReactivePlates = 7468,
+        /// <summary>Crystal Hull Plates</summary>
+        CrystalHullPlates = 7469,
+        /// <summary>Infantry armor</summary>
+        ItemInfantryArmor = 7472,
+        /// <summary>Vehicle armor</summary>
+        ItemVehicleArmor = 7473,
+        /// <summary>Armor added</summary>
+        ItemArmorAdded = 7474,
+        /// <summary>Speed</summary>
+        ItemSpeed = 7475,
+        /// <summary>Adds {0} armor.</summary>
+        GroundArmorStats = 7476,
+        /// <summary>Effective range</summary>
+        ItemEffectiveRange = 7478,
+        /// <summary>Max range</summary>
+        ItemMaxRange = 7479,
+        /// <summary>Armor piercing</summary>
+        ItemArmorPiercing = 7480,
+        /// <summary>Armor piercing {0}: its shots ignore that much of their target's armor.</summary>
+        GroundWeaponPiercesArmor = 7481,
+        /// <summary>Infantry gear</summary>
+        ItemInfantryGear = 7482,
+        /// <summary>Vehicle gear</summary>
+        ItemVehicleGear = 7483,
+        /// <summary>Shield</summary>
+        ItemShieldPower = 7484,
+        /// <summary>Shield recharge</summary>
+        ItemShieldRecharge = 7485,
+        /// <summary>{0} per second</summary>
+        ItemPerSecond = 7486,
+        /// <summary>Recharge pause</summary>
+        ItemShieldPause = 7487,
+        /// <summary>Recharge under fire</summary>
+        ItemShieldCombatRecharge = 7488,
+        /// <summary>Slows the unit carrying it by {0}.</summary>
+        GroundGearSlows = 7493,
+        /// <summary>Gives a shield of {0}.</summary>
+        GroundGearShield = 7494,
+        /// <summary>It recharges {0} per second after {1} s without a hit.</summary>
+        GroundGearShieldRecharge = 7495,
+        /// <summary>It recharges {0} per second under fire.</summary>
+        GroundGearShieldCombat = 7496,
+        /// <summary>Personal Shield</summary>
+        PersonalShield = 7497,
+        /// <summary>Heavy Personal Shield</summary>
+        HeavyPersonalShield = 7498,
+        /// <summary>Vehicle Shield Projector</summary>
+        VehicleShieldProjector = 7501,
+        /// <summary>Heavy Vehicle Shield</summary>
+        HeavyVehicleShield = 7502,
+        /// <summary>Indicates the shield each living unit has left on average, and its most when it is not full. A unit's shield takes every hit before its armor, and recharges after a pause without hits.</summary>
+        TroopShieldTip = 7504,
+        /// <summary>Heals</summary>
+        ItemHeals = 7505,
+        /// <summary>{0} HP per second</summary>
+        ItemHpPerSecond = 7506,
+        /// <summary>Each wearer heals the squad's most wounded {0} HP per second in a fight.</summary>
+        GroundGearHeals = 7508,
+        /// <summary>Healing</summary>
+        ItemSquadHealing = 7509,
+        /// <summary>Medkit</summary>
+        GroundMedkit = 7510,
+        /// <summary>Field Surgery Kit</summary>
+        FieldSurgeryKit = 7511,
+        /// <summary>Repair Kit</summary>
+        GroundRepairKit = 7513,
+        /// <summary>Kinetic</summary>
+        ArmoryCategoryKinetic = 7515,
+        /// <summary>Energy</summary>
+        ArmoryCategoryEnergy = 7516,
+        /// <summary>Plasma</summary>
+        ArmoryCategoryPlasma = 7517,
+        /// <summary>Missile</summary>
+        ArmoryCategoryMissile = 7518,
+        /// <summary>Armor</summary>
+        ArmoryCategoryArmor = 7519,
+        /// <summary>Shields</summary>
+        ArmoryCategoryShields = 7521,
+        /// <summary>Kits</summary>
+        ArmoryCategoryKits = 7522,
+        /// <summary>Other</summary>
+        ArmoryCategoryOther = 7523,
+        /// <summary>Ground weapon: a beam of {0} damage a second for {1} s, every {2} s, range {3}.</summary>
+        GroundWeaponBeamStats = 7524,
+        /// <summary>Damage a second</summary>
+        ItemBeamDamage = 7525,
+        /// <summary>Beam lasts</summary>
+        ItemBeamTime = 7526,
+        /// <summary>Fusion Beam Rifle</summary>
+        GroundWeaponFusionBeamRifle = 7527,
+        /// <summary>Phasor Beam Rifle</summary>
+        GroundWeaponPhasorBeamRifle = 7528,
+        /// <summary>Makes the unit carrying it faster by {0}.</summary>
+        GroundGearSpeedsUp = 7529,
+        /// <summary>A team carries too much to move, so it cannot be built</summary>
+        TroopDesignCannotMove = 7530,
+        /// <summary>Steady fire on the move</summary>
+        ItemSteadyFire = 7531,
+        /// <summary>Its wearer aims as well on the move as standing still.</summary>
+        GroundGearStabilized = 7532,
+        /// <summary>Guided</summary>
+        ItemGuided = 7533,
+        /// <summary>Scope</summary>
+        GroundGearScope = 7534,
+        /// <summary>Jump Jets</summary>
+        GroundGearJumpJets = 7535,
+        /// <summary>Stabilizers</summary>
+        GroundGearStabilizers = 7536,
+        /// <summary>Its wearer's weapons hit {0}% more often, never above a 100% chance.</summary>
+        GroundGearHitChance = 7537,
+        /// <summary>Damage/s</summary>
+        TroopDamageColumn = 7538,
+        /// <summary>Heals HP/s</summary>
+        TroopHealsColumn = 7539,
+        /// <summary>{0} units, airborne</summary>
+        TroopUnitsAirborne = 7540,
+        /// <summary>Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons</summary>
+        TroopAirborneTip = 7541,
+        /// <summary>{0}, airborne</summary>
+        TroopAirborneName = 7542,
+        /// <summary>Hits airborne units</summary>
+        ItemHitsAirborne = 7543,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

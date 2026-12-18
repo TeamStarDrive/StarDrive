@@ -1,5 +1,6 @@
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SDGraphics;
 using SDUtils;
 using Ship_Game;
 using Ship_Game.Data;
@@ -45,7 +46,7 @@ public class GroundWeaponTests : StarDriveTest
         WeaponTemplate w = new()
         {
             UID = uid, Name = uid, DamageAmount = damage, HitChance = hitChance, FireDelay = fireDelay, Tag_Kinetic = kinetic,
-            GroundTarget = target,
+            GroundTarget = target, GroundMount = GroundMount.Vehicle,
         };
         ResourceManager.AddGroundWeaponForTesting(w);
         return w;
@@ -158,7 +159,7 @@ public class GroundWeaponTests : StarDriveTest
         Player.UnlockEmpireGroundWeapon(plasma.UID);
 
         Assert.IsTrue(Player.BuildingPickDamagePerSecond(plasma) < Player.BuildingPickDamagePerSecond(autocannon),
-                      "at 30 units, past half its range of 25, its chance falls below the Autocannon's");
+                      "at 30 units, past its max range of 25, its chance falls below the Autocannon's");
         string expected = Player.IsGroundWeaponUnlocked("Heavy Laser") ? "Heavy Laser" : "Autocannon";
         Assert.AreEqual(expected, Player.StrongestGroundWeapon().UID, "so a building keeps the weapon it had");
     }
@@ -275,6 +276,7 @@ public class GroundWeaponTests : StarDriveTest
         marked.Units[0].Weapon = Rifle;
         marked.Units[0].Armor = "TEST_Plate";
         marked.Units[0].Equipment = "TEST_Shield";
+        marked.Units[1].Armor = null;
         string secondWeapon = marked.Units[1].Weapon;
         marked.UnitArmor = 3f;
         marked.UnitSpeed = 7f;
@@ -319,16 +321,34 @@ public class GroundWeaponTests : StarDriveTest
         string race = Player.data.Traits.ShipType;
         Troop playersSoldier = SoldierUnlockedBy(colonization, race);
         Assert.IsNotNull(playersSoldier, $"setup: the first tech gives the {race} their soldier");
+        Assert.AreNotEqual("Kulrathi", race, "setup: the player is not Kulrathi");
+        var before = new Array<Technology.UnlockedGroundWeapon>(colonization.GroundWeaponsUnlocked);
+        colonization.GroundWeaponsUnlocked.Add(new() { Name = "Laser Rifle", Type = race });
+        colonization.GroundWeaponsUnlocked.Add(new() { Name = "Rail Rifle", Type = "Kulrathi" });
+        try
+        {
+            ShowsTheWeaponsOfThePlayersRace(colonization, playersSoldier);
+        }
+        finally
+        {
+            colonization.GroundWeaponsUnlocked = before;
+        }
+    }
 
+    void ShowsTheWeaponsOfThePlayersRace(Technology colonization, Troop playersSoldier)
+    {
         Array<UnlockItem> unlocks = UnlockItem.CreateUnlocksList(colonization, Player);
         UnlockItem[] weapons = unlocks.Filter(u => u.Type == UnlockType.GroundWeapon);
         int forThePlayer = colonization.GroundWeaponsUnlocked.Count(w => Technology.IsTypeUnlockableBy(w.Type, Player));
         Assert.IsTrue(forThePlayer >= 2 && forThePlayer < colonization.GroundWeaponsUnlocked.Count,
-                      "setup: the tech unlocks a rifle for each race and a weapon for every race");
+                      "setup: the tech unlocks weapons for every race, one for the player's race and one for another's");
         AssertEqual(forThePlayer, weapons.Length, "every ground weapon the player's race gets is shown, and no other race's");
         foreach (UnlockItem item in weapons)
         {
-            Assert.AreSame(playersSoldier, item.soldier, $"{item.Title} shows the soldier of the player's race");
+            if (item.groundWeapon.GroundMount == GroundMount.Vehicle)
+                Assert.AreEqual("Spider Tank", item.carrier?.Name, $"{item.Title}, a vehicle's weapon, shows the tank");
+            else
+                Assert.AreSame(playersSoldier, item.carrier, $"{item.Title} shows the soldier of the player's race");
             Assert.AreEqual(WeaponTemplate.GroundDisplayName(item.groundWeapon), item.Title, "under the weapon's own name");
         }
         AssertEqual(unlocks.Count, colonization.NumStuffUnlocked(Player), "the research screen's + counts them too");
@@ -343,6 +363,47 @@ public class GroundWeaponTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ATechShowsAVehiclesWeaponUnderTheSpiderTank()
+    {
+        Technology tech = ResourceManager.TechsList.First(t => t.GroundWeaponsUnlocked.Any(w => w.Name == "Mass Driver"));
+        UnlockItem massDriver = UnlockItem.CreateUnlocksList(tech, Player).First(u => u.Type == UnlockType.GroundWeapon && u.groundWeapon.UID == "Mass Driver");
+        Assert.AreEqual("Spider Tank", massDriver.carrier?.Name, "soldiers cannot carry it, so the tank shows it");
+        Assert.AreEqual("Spider Tank", UnlockItem.VehicleOf("ALL", Player)?.Name);
+        Assert.IsFalse(UnlockItem.SoldierOf("ALL", Player).IsVehicle, "and a soldier's weapon still shows a soldier");
+    }
+
+    [TestMethod]
+    public void ATechShowsAGroundWeaponsPictureKeepingItsShapeAndItsCarrierUntilItHasOne()
+    {
+        UnlockItem rifle = UnlockItem.CreateUnlocksList(ResourceManager.Tech("Colonization"), Player)
+                                     .First(u => u.Type == UnlockType.GroundWeapon && u.groundWeapon.UID == "Basic Rifle");
+        SubTexture picture = ResourceManager.TextureOrNull(rifle.groundWeapon.GroundPicture);
+        Assert.IsNotNull(picture, "setup: the Basic Rifle has a picture");
+        Assert.AreSame(picture, rifle.Icon, "the rifle's own picture, not the soldier who carries it");
+        var box = new RectF(100, 200, 64, 64);
+        RectF fitted = rifle.FitIcon(box);
+        Assert.AreEqual(64f, fitted.W, "as wide as the icon's box");
+        Assert.AreEqual(42f, fitted.H, "and as tall as its 3:2 shape allows in whole pixels, not stretched");
+        Assert.AreEqual(box.CenterY, fitted.CenterY, 1f, "in the middle of the box");
+
+        Technology tech = ResourceManager.TechsList.First(t => t.GroundWeaponsUnlocked.Any(w => w.Name == "Mass Driver"));
+        Assert.IsTrue(ResourceManager.GetGroundWeapon("Mass Driver", out IWeaponTemplate driver), "setup: the Mass Driver");
+        var template = (WeaponTemplate)driver;
+        string kept = template.GroundPicture;
+        try
+        {
+            template.GroundPicture = null;
+            UnlockItem massDriver = UnlockItem.CreateUnlocksList(tech, Player).First(u => u.groundWeapon?.UID == "Mass Driver");
+            Assert.AreSame(massDriver.carrier.IconTexture, massDriver.Icon, "a weapon with no picture still shows its carrier");
+            Assert.AreEqual(box, massDriver.FitIcon(box), "filling the box as before");
+        }
+        finally
+        {
+            template.GroundPicture = kept;
+        }
+    }
+
+    [TestMethod]
     public void EveryTechsUnlockCountMatchesTheUnlocksTheResearchScreenShows()
     {
         foreach (Technology tech in ResourceManager.TechsList)
@@ -353,16 +414,23 @@ public class GroundWeaponTests : StarDriveTest
     public void AGroundWeaponsStatsGiveItsDamageFireRateRangeAndWhatItAimsAtFirst()
     {
         WeaponTemplate rifle = AddWeapon(Rifle, damage: 1.85f, hitChance: 70f, fireDelay: 0.92f, target: GroundTarget.Units);
-        rifle.BaseRange = 30f;
-        Assert.AreEqual("Ground weapon: 1.85 damage per shot, fires every 0.92 s, range 30. Aims at troops first.",
+        rifle.GroundEffectiveRange = 15f;
+        rifle.GroundMaxRange = 30f;
+        Assert.AreEqual("Ground weapon: 1.85 damage per shot, fires every 0.92 s, range 15-30. Aims at troops first.",
                         UnlockItem.GroundWeaponStats(rifle));
 
         WeaponTemplate cannon = AddWeapon(Cannon, damage: 12f, hitChance: 60f, fireDelay: 5f, target: GroundTarget.Buildings);
-        cannon.BaseRange = 45f;
+        cannon.GroundEffectiveRange = 45f;
+        cannon.GroundMaxRange = 45f;
         Assert.AreEqual("Ground weapon: 12 damage per shot, fires every 5 s, range 45. Aims at combat buildings first.",
                         UnlockItem.GroundWeaponStats(cannon));
 
         rifle.GroundTarget = GroundTarget.Any;
         StringAssert.EndsWith(UnlockItem.GroundWeaponStats(rifle), "Aims at troops and combat buildings alike.");
+
+        rifle.GroundArmorPiercing = 1f;
+        Assert.AreEqual("Ground weapon: 1.85 damage per shot, fires every 0.92 s, range 15-30. "
+                        + "Armor piercing 1: its shots ignore that much of their target's armor. "
+                        + "Aims at troops and combat buildings alike.", UnlockItem.GroundWeaponStats(rifle), "and its armor piercing (3170)");
     }
 }

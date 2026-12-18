@@ -3,6 +3,12 @@
   <Description>Pollops make up for their lack of strength and speed by mounting mobile weapons platforms called "skrodes". </Description>
   <TexturePath>Pollops/plant_idle-01</TexturePath>
   <Icon>plant</Icon>
+  <PaintHue>205</PaintHue>
+  <PaintHueRange>12</PaintHueRange>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/PollopSkroderiders1</string>
+    <string>Troops/Fallen/PollopSkroderiders2</string>
+  </UnitBodyPictures>
 
   <RaceType>Pollops</RaceType>
   <num_idle_frames>10</num_idle_frames>

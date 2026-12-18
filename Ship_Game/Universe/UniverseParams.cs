@@ -90,6 +90,7 @@ public class UniverseParams
     [StarData] public bool PrioitizeProjectors;
     [StarData(DefaultValue=true)] public bool ShowAllDesigns = true;
     [StarData] public bool FilterOldModules;
+    [StarData] public bool ShowObsoleteTroopDesigns;
 
     [StarData(NoDefaults = true)] public bool DisableRemnantStory; // always written, as a load starts from the mod's Globals
     [StarData] public bool EnableRandomizedAIFleetSizes;

@@ -10,7 +10,12 @@
   <CritChance>5</CritChance>
   <FireDelay>5</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
-  <Range>60</Range>
+  <GroundEffectiveRange>30</GroundEffectiveRange>
+  <GroundMaxRange>60</GroundMaxRange>
+  <GroundSpeed>-0.5</GroundSpeed>
+  <GroundCost>8.5</GroundCost>
+  <GroundMount>Vehicle</GroundMount>
+  <GroundPicture>GroundWeapons/PhotonCannon</GroundPicture>
   <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>sd_weapon_pulse_alt2_01</FireCueName>

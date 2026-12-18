@@ -210,7 +210,7 @@ public sealed partial class Empire
     {
         if (ports.Count != 0)
         {
-            float cost = troop.ActualCost(this);
+            float cost = TroopBuildCost(troop);
             chosen = FindPlanetToBuildAt(ports, cost, sData: null, 0.2f, priority);
             return chosen != null;
         }

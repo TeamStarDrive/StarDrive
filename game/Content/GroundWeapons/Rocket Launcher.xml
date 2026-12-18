@@ -9,9 +9,12 @@
   <HitChance>40</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>3.8</FireDelay>
-  <GroundHitFalloff>0</GroundHitFalloff>
   <GroundTarget>Buildings</GroundTarget>
-  <Range>60</Range>
+  <GroundEffectiveRange>60</GroundEffectiveRange>
+  <GroundSpeed>-0.5</GroundSpeed>
+  <GroundCost>8</GroundCost>
+  <GroundMount>Infantry</GroundMount>
+  <GroundPicture>GroundWeapons/RocketLauncher</GroundPicture>
   <ProjectileSpeed>30</ProjectileSpeed>
 
   <FireCueName>sd_weapon_missile_heavy_01</FireCueName>

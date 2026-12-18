@@ -24,6 +24,8 @@ namespace Ship_Game
 
         readonly FighterScrollList ChooseFighterSL;
         readonly SubmenuScrollList<FighterListItem> ChooseFighterSub;
+        internal readonly TroopChoiceScrollList ChooseTroopsSL;
+        internal readonly SubmenuScrollList<TroopChoiceListItem> ChooseTroopsSub;
         internal readonly ModuleSelectScrollList ModuleSelectList;
         readonly Submenu ActiveModSubMenu;
         readonly TexturedButton Obsolete;
@@ -58,6 +60,13 @@ namespace Ship_Game
             {
                 EnableItemHighlight = true
             });
+
+            ChooseTroopsSub = base.Add(new SubmenuScrollList<TroopChoiceListItem>(fighterR, GameText.ChooseTroops));
+            ChooseTroopsSub.SetBackground(Colors.TransparentBlackFill);
+            ChooseTroopsSL = ChooseTroopsSub.Add(new TroopChoiceScrollList(ChooseTroopsSub, Screen)
+            {
+                EnableItemHighlight = true
+            });
         }
 
         protected override void OnTabChangedEvt(int newIndex)
@@ -80,7 +89,7 @@ namespace Ship_Game
 
         public bool HitTest(InputState input)
         {
-            return base.HitTest(input.CursorPosition) || ChooseFighterSL.HitTest(input);
+            return base.HitTest(input.CursorPosition) || ChooseFighterSL.HitTest(input) || ChooseTroopsSL.HitTest(input);
         }
 
         public override bool HandleInput(InputState input)
@@ -117,6 +126,9 @@ namespace Ship_Game
 
             ActiveModSubMenu.Visible = Screen.ActiveModule != null || Screen.HighlightedModule != null;
             ChooseFighterSub.Visible = ChooseFighterSL.GetFighterHangar() != null;
+            ChooseTroopsSub.Visible = ChooseTroopsSL.GetTroopModule() != null;
+            if (ChooseTroopsSub.Visible)
+                ChooseTroopsSL.Refresh();
 
             base.Update(fixedDeltaTime);
         }
@@ -413,6 +425,12 @@ namespace Ship_Game
             if (mod.NumberOfColonists.Greater(0))
                 DrawStat(ref modTitlePos, "Colonists", mod.NumberOfColonists, GameText.ProsperInTerranWorldsAnd); // Number of Colonists
 
+            if (TroopModuleChoice.Takes(mod))
+            {
+                DrawTroopChoice(batch, mod, new Vector2(modTitlePos.X - 152f, Math.Max(modTitlePos.Y, maxDepth) + Fonts.Arial12Bold.LineSpacing + 5));
+                return;
+            }
+
             if (mod.PermittedHangarRoles.Length == 0 && !mod.IsSupplyBay && !mod.IsTroopBay && !mod.IsMiningBay && !mod.IsSalvageBay)
                 return;
 
@@ -442,6 +460,22 @@ namespace Ship_Game
                     DrawString(batch, ref bestShipSelectionPos, bestShip, color, Fonts.Arial10);
                 }
             }
+        }
+
+        void DrawTroopChoice(SpriteBatch batch, ShipModule mod, Vector2 at)
+        {
+            string choice = TroopModuleChoice.Normalized(mod.HangarShipUID);
+            string title = string.Format(Localizer.Token(GameText.TroopModuleChoice), TroopChoiceScrollList.TitleOf(choice));
+            batch.DrawString(Fonts.Arial12Bold, title, at, TroopChoiceScrollList.ColorOf(choice));
+            at.Y += Fonts.Arial12Bold.LineSpacing + 2;
+            string info = Fonts.Arial10.ParseText(TroopChoiceScrollList.InfoOf(choice), ActiveModSubMenu.Width - 20);
+            batch.DrawString(Fonts.Arial10, info, at, Color.Gray);
+            at.Y += Fonts.Arial10.MeasureString(info).Y + 4;
+            int bays = Screen.ModuleGrid.TroopBays();
+            int vehicles = Screen.ModuleGrid.VehicleSquads();
+            if (bays > 0 || vehicles > 0)
+                batch.DrawString(Fonts.Arial10, string.Format(Localizer.Token(GameText.TroopModuleVehicles), vehicles, bays), at,
+                                 vehicles > bays ? Color.Red : Color.LightSteelBlue);
         }
 
         string GetDynamicHangarText(DynamicHangarOptions hangarOption)

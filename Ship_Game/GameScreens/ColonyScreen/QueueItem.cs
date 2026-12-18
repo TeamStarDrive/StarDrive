@@ -27,6 +27,8 @@ namespace Ship_Game
         [StarData] public IShipDesign ShipData;
         [StarData] public Building Building;
         [StarData] public string TroopType;
+        [StarData] public string TroopDesignName;
+        [StarData] public Troop RefitTroop;
         [StarData] public Array<int> TradeRoutes = new();
         [StarData] public Array<Rectangle> AreaOfOperation = new();
         [StarData] public PlanetGridSquare pgs;
@@ -48,7 +50,10 @@ namespace Ship_Game
         [StarData] public bool LaunchFromPlanet;
 
         public bool IsCivilianBuilding => isBuilding && !IsMilitary;
-        public bool IsRefit => Goal is RefitShip or RefitOrbital;
+        public bool IsRefit => Goal is RefitShip or RefitOrbital || RefitTroop != null;
+        public bool TroopStaysHere => isTroop && (RefitTroop == null || Goal == null && RefitTroop.RefitHome == null);
+        string TroopLabel => RefitTroop != null ? string.Format(Localizer.Token(GameText.TroopRefitQueued), DesignLabel) : DesignLabel;
+        string DesignLabel => TroopDesignName ?? string.Format(Localizer.Token(GameText.TroopBestLoadout), TroopType);
         public Rectangle rect;
         public Rectangle removeRect;
 
@@ -105,8 +110,8 @@ namespace Ship_Game
             else if (isTroop)
             {
                 Troop template = ResourceManager.GetTroopTemplate(TroopType);
-                template.Draw(us, batch, r);
-                batch.DrawString(Fonts.Arial12Bold, TroopType, tCursor, Color.White);
+                template.Draw(us, batch, r, TroopDesign.TeamColor(Planet?.Owner, TroopType, TroopDesignName, 0));
+                batch.DrawString(Fonts.Arial12Bold, TroopLabel, tCursor, Color.White);
                 pb.Draw(batch);
             }
 
@@ -138,7 +143,7 @@ namespace Ship_Game
                 if (isShip || isOrbital)
                     return DisplayName ?? ShipData.Name;
                 if (isTroop)
-                    return TroopType;
+                    return TroopLabel;
                 return "";
             }
         }

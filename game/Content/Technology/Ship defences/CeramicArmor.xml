@@ -29,4 +29,14 @@
   <BonusUnlocked />
   <TroopsUnlocked />
   <HullsUnlocked />
+  <GroundGearUnlocked>
+    <UnlockedGroundGear>
+      <Name>Ceramic Vest</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundGear>
+    <UnlockedGroundGear>
+      <Name>Ceramic Hull Plates</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundGear>
+  </GroundGearUnlocked>
 </Technology>

@@ -26,8 +26,8 @@ namespace Ship_Game
     public abstract class ScrollListBase : UIElementContainer
     {
         // Top and Bottom padding for list items
-        const int PaddingTop   = 15;
-        const int PaddingBot   = 15;
+        public const int PaddingTop   = 15;
+        public const int PaddingBot   = 15;
         public const int PaddingLeft  = 8;
         public const int PaddingRight = 24; // leave extra room for scrollbar
 

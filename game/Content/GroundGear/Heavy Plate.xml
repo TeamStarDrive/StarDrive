@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Heavy Plate</UID>
+  <NameIndex>7461</NameIndex>
+  <Slot>Armor</Slot>
+  <GroundMount>Infantry</GroundMount>
+  <Armor>0.6</Armor>
+  <GroundSpeed>-0.75</GroundSpeed>
+  <GroundCost>1.5</GroundCost>
+  <Picture>GroundGear/HeavyPlate</Picture>
+</GroundGear>

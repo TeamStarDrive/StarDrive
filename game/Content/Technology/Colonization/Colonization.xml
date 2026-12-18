@@ -80,36 +80,8 @@
   <HullsUnlocked />
   <GroundWeaponsUnlocked>
     <UnlockedGroundWeapon>
-      <Name>Terran Rifle</Name>
-      <Type>Terran</Type>
-    </UnlockedGroundWeapon>
-    <UnlockedGroundWeapon>
-      <Name>Draylok Rifle</Name>
-      <Type>Draylok</Type>
-    </UnlockedGroundWeapon>
-    <UnlockedGroundWeapon>
-      <Name>Opteris Rifle</Name>
-      <Type>Opteris</Type>
-    </UnlockedGroundWeapon>
-    <UnlockedGroundWeapon>
-      <Name>Ralyeh Rifle</Name>
-      <Type>Ralyeh</Type>
-    </UnlockedGroundWeapon>
-    <UnlockedGroundWeapon>
-      <Name>Owlwok Rifle</Name>
-      <Type>Cordrazine</Type>
-    </UnlockedGroundWeapon>
-    <UnlockedGroundWeapon>
-      <Name>Vulfar Rifle</Name>
-      <Type>Vulfen</Type>
-    </UnlockedGroundWeapon>
-    <UnlockedGroundWeapon>
-      <Name>Kulrathi Rifle</Name>
-      <Type>Kulrathi</Type>
-    </UnlockedGroundWeapon>
-    <UnlockedGroundWeapon>
-      <Name>Pollop Rifle</Name>
-      <Type>Pollops</Type>
+      <Name>Basic Rifle</Name>
+      <Type>ALL</Type>
     </UnlockedGroundWeapon>
     <UnlockedGroundWeapon>
       <Name>Autocannon</Name>

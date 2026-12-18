@@ -26,7 +26,7 @@ public class ShotFlightTests : StarDriveTest
     const string Carrier = "TEST_Excalibur-Class Supercarrier";
     const string Gun = "TEST_FlightGun";
     const string Killer = "TEST_FlightKiller";
-    const int SquadUnits = 10;
+    const int SquadUnits = 20;
     readonly Planet Homeworld;
 
     public ShotFlightTests()
@@ -49,7 +49,7 @@ public class ShotFlightTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Killer, Name = Killer, DamageAmount = 1000f, HitChance = 100f, FireDelay = 100f, BaseRange = 200f
+            UID = Killer, Name = Killer, DamageAmount = 1000f, HitChance = 100f, FireDelay = 100f, GroundEffectiveRange = 100f, GroundMaxRange = 200f
         });
     }
 
@@ -78,7 +78,7 @@ public class ShotFlightTests : StarDriveTest
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
             UID = Gun, Name = Gun, DamageAmount = damage, HitChance = hit, CritChance = crit, FireDelay = delay,
-            BaseRange = 200f, ProjectileSpeed = speed, Tag_Kinetic = kinetic, NameIndex = nameIndex
+            GroundEffectiveRange = 100f, GroundMaxRange = 200f, ProjectileSpeed = speed, Tag_Kinetic = kinetic, NameIndex = nameIndex
         });
     }
 
@@ -87,6 +87,8 @@ public class ShotFlightTests : StarDriveTest
     Troop Place(string troopType, Empire owner, PlanetGridSquare tile)
     {
         Troop troop = ResourceManager.CreateTroop(troopType, owner);
+        foreach (TroopUnit unit in troop.Units)
+            unit.Armor = null;
         Homeworld.AddTroop(troop, tile);
         Assert.IsTrue(tile.TroopsHere.ContainsRef(troop), $"setup: {troopType} of {owner.Name} is on the tile");
         return troop;
@@ -97,7 +99,9 @@ public class ShotFlightTests : StarDriveTest
         PlanetGridSquare tile = EmptyTile();
         Troop defenders = Place("Space Marine", Player, tile);
         Troop attackers = Place("Space Marine", Enemy, tile);
-        AssertEqual(SquadUnits, defenders.Units.Count, "setup: a Space Marines squad has ten units");
+        AssertEqual(SquadUnits, defenders.Units.Count, "setup: a Space Marines squad has twenty soldiers");
+        defenders.UnitCount = SquadUnits;
+        attackers.UnitCount = SquadUnits;
         for (int i = 0; i < SquadUnits; ++i)
         {
             TroopUnit d = defenders.Units[i];
@@ -315,23 +319,23 @@ public class ShotFlightTests : StarDriveTest
         Assert.AreEqual(Gun, WeaponTemplate.GroundDisplayName(unnamed), "no text id shows the id");
 
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
-        int terranRifle = (int)GameText.GroundWeaponTerranRifle;
-        AddWeapon(damage: 1f, hit: 50f, speed: 0f, nameIndex: terranRifle);
+        int basicRifle = (int)GameText.GroundWeaponBasicRifle;
+        AddWeapon(damage: 1f, hit: 50f, speed: 0f, nameIndex: basicRifle);
         IWeaponTemplate named = ResourceManager.GetGroundWeaponOrNull(Gun);
-        Assert.AreEqual(Localizer.Token(terranRifle), WeaponTemplate.GroundDisplayName(named), "a text id shows its text");
+        Assert.AreEqual(Localizer.Token(basicRifle), WeaponTemplate.GroundDisplayName(named), "a text id shows its text");
         Assert.AreNotEqual(Gun, WeaponTemplate.GroundDisplayName(named));
 
         Troop squad = ResourceManager.CreateTroop("Space Marine", Player);
         foreach (TroopUnit unit in squad.Units)
             unit.Weapon = Gun;
-        Assert.AreEqual(Localizer.Token(terranRifle), squad.WeaponNames(), "the troop panel shows the name");
+        Assert.AreEqual(Localizer.Token(basicRifle), squad.WeaponNames(), "the troop panel shows the name");
     }
 
     [TestMethod]
     public void EveryVanillaGroundWeaponHasItsOwnName()
     {
         string[] uids = Directory.GetFiles("Content/GroundWeapons", "*.xml").Select(Path.GetFileNameWithoutExtension).ToArray();
-        AssertEqual(30, uids.Length, "setup: the vanilla ground weapons");
+        AssertEqual(23, uids.Length, "setup: the vanilla ground weapons");
         var ids = new Array<int>();
         foreach (string uid in uids)
         {
@@ -358,7 +362,7 @@ public class ShotFlightTests : StarDriveTest
         Assert.IsNotNull(tile.ShotsInFlight, "setup: with shots still in flight");
 
         int fightFrames = 0, shotFrames = 0;
-        for (int i = 0; i < 150; ++i)
+        for (int i = 0; i < 300; ++i)
         {
             if (Homeworld.Troops.UpdateTileFights(new FixedSimTime(0.02f), out bool shotsInFlight))
                 ++fightFrames;
@@ -380,7 +384,7 @@ public class ShotFlightTests : StarDriveTest
         invaders.Units[0].Cooldown = 0f;
         invaders.Units[0].Target = defenders.Units[0];
 
-        for (int i = 0; i < 200; ++i)
+        for (int i = 0; i < 400; ++i)
             Homeworld.Troops.Update(new FixedSimTime(0.02f));
 
         Assert.IsFalse(Homeworld.Troops.Contains(invaders), "setup: the invader died");

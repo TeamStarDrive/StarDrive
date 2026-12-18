@@ -234,7 +234,7 @@ namespace Ship_Game.Universe.SolarBodies // Fat Bastard - Refactored March 21, 2
 
         private void LoadTroops(Ship ship, int garrisonSize)
         {
-            if (ship.TroopCapacity == 0 || ship.TroopCapacity <= ship.TroopCount)
+            if (ship.TroopCapacity == 0 || ship.TroopCapacity <= ship.TroopCount || ship.OnSquadRefitTrip)
                 return;
 
             // a troop launched here joins the empire's OwnedShips only on the next update, so count our launches down ourselves

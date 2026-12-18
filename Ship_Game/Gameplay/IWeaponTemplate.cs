@@ -45,7 +45,13 @@ namespace Ship_Game.Gameplay
         float CritChance { get; }
         int NameIndex { get; }
         GroundTarget GroundTarget { get; }
-        float GroundHitFalloff { get; }
+        GroundMount GroundMount { get; }
+        float GroundEffectiveRange { get; }
+        float GroundMaxRange { get; }
+        float GroundArmorPiercing { get; }
+        float GroundCost { get; }
+        float GroundSpeed { get; }
+        string GroundPicture { get; }
         float PowerDamage { get; }
         float SiphonDamage { get; }
         int BeamThickness { get; }

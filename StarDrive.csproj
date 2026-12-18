@@ -157,6 +157,7 @@
     <Compile Include="Ship_Game\Commands\Goals\SalvageMission.cs" />
     <Compile Include="Ship_Game\Commands\Goals\DismantleOrbital.cs" />
     <Compile Include="Ship_Game\Commands\Goals\DeliverRefund.cs" />
+    <Compile Include="Ship_Game\Commands\Goals\RefitShipSquads.cs" />
     <Compile Include="Ship_Game\Commands\Goals\RemnantDefendPortal.cs" />
     <Compile Include="Ship_Game\Commands\Goals\InhibitorInvestigate.cs" />
     <Compile Include="Ship_Game\Commands\Goals\SupplyGoodsToStation.cs" />
@@ -217,6 +218,9 @@
     <Compile Include="Ship_Game\Empire_Fleets.cs" />
     <Compile Include="Ship_Game\Empire_RallyPlanets.cs" />
     <Compile Include="Ship_Game\Empire_ShipsWeCanBuild.cs" />
+    <Compile Include="Ship_Game\Empire_TroopDesigns.cs" />
+    <Compile Include="Ship_Game\Empire_BuildingWeapons.cs" />
+    <Compile Include="Ship_Game\Empire_TroopRefits.cs" />
     <Compile Include="Ship_Game\ExtensionMethods\CollectionExclude.cs" />
     <Compile Include="Ship_Game\ExtensionMethods\CollectionSelect.cs" />
     <Compile Include="Ship_Game\ExtensionMethods\CollectionExtGameObj.cs" />
@@ -595,6 +599,12 @@
     <Compile Include="Ship_Game\GameScreens\ShipDesign\HangarDesignationDropDown.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\DesignModuleGrid.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\FighterScrollList.cs" />
+    <Compile Include="Ship_Game\GameScreens\ShipDesign\TroopChoiceScrollList.cs" />
+    <Compile Include="Ship_Game\GameScreens\Armory\ArmoryListItems.cs" />
+    <Compile Include="Ship_Game\GameScreens\Armory\ArmoryLoadScreen.cs" />
+    <Compile Include="Ship_Game\GameScreens\Armory\ArmoryRefitScreen.cs" />
+    <Compile Include="Ship_Game\GameScreens\Armory\ArmorySaveScreen.cs" />
+    <Compile Include="Ship_Game\GameScreens\Armory\ArmoryScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ShipDesignLoadScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ModuleSelection.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ShipDesignScreen.CategoryDropDown.cs" />
@@ -850,7 +860,11 @@
     <Compile Include="Ship_Game\Troops\Troop.cs" />
     <Compile Include="Ship_Game\Troops\TroopUnit.cs" />
     <Compile Include="Ship_Game\Troops\TroopDesign.cs" />
+    <Compile Include="Ship_Game\Troops\TroopDesignEditor.cs" />
+    <Compile Include="Ship_Game\Troops\TroopModuleChoice.cs" />
+    <Compile Include="Ship_Game\Troops\TroopPaint.cs" />
     <Compile Include="Ship_Game\Troops\TileFight.cs" />
+    <Compile Include="Ship_Game\Troops\GroundGear.cs" />
     <Compile Include="Ship_Game\Gameplay\Asteroid.cs" />
     <Compile Include="Ship_Game\GameScreens\FleetDesign\FleetDesignScreen.cs" />
     <Compile Include="Ship_Game\SkinnableButton.cs" />

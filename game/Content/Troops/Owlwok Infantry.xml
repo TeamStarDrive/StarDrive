@@ -3,6 +3,11 @@
   <Description>These furry fellows will gleefully attack anything its Cordrazine master finds ugly.</Description>
   <TexturePath>Cordazine/column_idle0000</TexturePath>
   <Icon>column</Icon>
+  <PaintHue>220</PaintHue>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/OwlwokInfantry1</string>
+    <string>Troops/Fallen/OwlwokInfantry2</string>
+  </UnitBodyPictures>
   <first_frame>0</first_frame>
   <RaceType>Cordrazine</RaceType>
   <num_idle_frames>8</num_idle_frames>

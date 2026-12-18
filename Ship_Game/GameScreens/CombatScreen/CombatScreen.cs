@@ -167,7 +167,8 @@ namespace Ship_Game
         public void PlayGroundShot(in GroundShot shot)
         {
             Troop shooter = shot.ShooterTroop;
-            if (shooter != null)
+            bool beamKill = shot.Weapon.IsBeam && shot.Killed;
+            if (shooter != null && !beamKill)
             {
                 shooter.FaceEnemy(shot.Tile, shot.Tile);
                 shooter.DoAttack();
@@ -184,8 +185,10 @@ namespace Ship_Game
             string fireCue = shot.Weapon.FireCueName;
             if (fireCue.IsEmpty() && shooter != null && ResourceManager.GetTroopTemplate(shooter.Name, out Troop template))
                 fireCue = template.sound_attack;
-            if (sound && fireCue.NotEmpty())
+            if (sound && fireCue.NotEmpty() && !beamKill)
                 GameAudio.PlaySfxAsync(fireCue);
+            if (shot.Weapon.IsBeam && !shot.Killed)
+                return;
 
             if (!shot.Hit)
             {

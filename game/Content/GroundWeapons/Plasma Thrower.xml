@@ -10,7 +10,13 @@
   <CritChance>5</CritChance>
   <FireDelay>1</FireDelay>
   <GroundTarget>Units</GroundTarget>
-  <Range>20</Range>
+  <GroundEffectiveRange>10</GroundEffectiveRange>
+  <GroundMaxRange>20</GroundMaxRange>
+  <GroundArmorPiercing>1</GroundArmorPiercing>
+  <GroundSpeed>-0.5</GroundSpeed>
+  <GroundCost>6</GroundCost>
+  <GroundMount>Infantry</GroundMount>
+  <GroundPicture>GroundWeapons/PlasmaThrower</GroundPicture>
   <ProjectileSpeed>40</ProjectileSpeed>
 
   <FireCueName>sd_weapon_flame_start_01</FireCueName>

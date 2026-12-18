@@ -19,6 +19,7 @@ namespace Ship_Game
         void OnBuildableTabChanged(int tabIndex)
         {
             PlayerDesignsToggle.Visible    = BuildableTabs.IsSelected(ShipsTabText);
+            ShowObsoleteTroops.Visible     = BuildableTabs.IsSelected(TroopsTabText);
             BuildableList.EnableDragOutEvents = BuildableTabs.IsSelected(BuildingsTabText);
             ResetBuildableList = true;
         }
@@ -74,13 +75,7 @@ namespace Ship_Game
             }
             else if (BuildableTabs.IsSelected(TroopsTabText))
             {
-                string[] troopTypes = P.Owner.GetTroopsWeCanBuild();
-                ResetBuildableList |= BuildableList.NumEntries != troopTypes.Length;
-                if (ResetBuildableList)
-                {
-                    Troop[] troopTemplates = troopTypes.Select(ResourceManager.GetTroopTemplate);
-                    BuildableList.SetItems(troopTemplates.Select(t => new BuildableListItem(this, t)));
-                }
+                TryPopulateBuildableTroops();
             }
 
             if (!ConstructionQueue.IsDragging)
@@ -195,6 +190,87 @@ namespace Ship_Game
             }
         }
 
+        sealed class TroopBodyDesigns
+        {
+            public string Body;
+            public Troop Template;
+            public Array<TroopDesign> Designs;
+        }
+
+        TroopBodyDesigns[] BuildableTroopHierarchy = Empty<TroopBodyDesigns>.Array;
+        Array<string> ExpandedTroopBodies;
+
+        bool BuildableTroopsChanged(TroopBodyDesigns[] newHierarchy)
+        {
+            return !BuildableTroopHierarchy.EqualElements(newHierarchy, (a, b) =>
+                a.Body == b.Body && a.Designs.EqualElements(b.Designs, (x, y) => x == y));
+        }
+
+        static int CompareTroopBodies(TroopBodyDesigns a, TroopBodyDesigns b)
+        {
+            if (a.Template.IsVehicle != b.Template.IsVehicle)
+                return a.Template.IsVehicle ? 1 : -1;
+            return string.CompareOrdinal(a.Body, b.Body);
+        }
+
+        void RememberExpandedTroopBodies()
+        {
+            Array<string> expanded = null;
+            var entries = BuildableList.AllEntries;
+            for (int i = 0; i < entries.Count; ++i)
+            {
+                BuildableListItem header = entries[i];
+                if (header.TroopBody == null)
+                    continue;
+                expanded ??= new();
+                if (header.Expanded)
+                    expanded.Add(header.TroopBody);
+            }
+            if (expanded != null)
+                ExpandedTroopBodies = expanded;
+        }
+
+        void TryPopulateBuildableTroops()
+        {
+            Empire owner = P.Owner;
+            bool withObsolete = Universe.P.ShowObsoleteTroopDesigns;
+            string[] bodies = owner.GetTroopsWeCanBuild();
+            var hierarchy = new Array<TroopBodyDesigns>();
+            for (int i = 0; i < bodies.Length; ++i)
+            {
+                if (!ResourceManager.GetTroopTemplate(bodies[i], out Troop template))
+                    continue;
+                Array<TroopDesign> designs = owner.BuildListTroopDesigns(bodies[i], withObsolete);
+                if (designs.NotEmpty)
+                    hierarchy.Add(new() { Body = bodies[i], Template = template, Designs = designs });
+            }
+            hierarchy.Sort(CompareTroopBodies);
+            TroopBodyDesigns[] newHierarchy = hierarchy.ToArray();
+
+            if (!ResetBuildableList)
+                RememberExpandedTroopBodies();
+            if (!ResetBuildableList && !BuildableTroopsChanged(newHierarchy))
+                return;
+
+            BuildableTroopHierarchy = newHierarchy;
+            BuildableList.Reset();
+            bool firstTime = ExpandedTroopBodies == null;
+            foreach (TroopBodyDesigns body in newHierarchy)
+            {
+                string name = body.Template.DisplayNameEmpire(owner);
+                string header = body.Designs.Count == 1
+                    ? string.Format(Localizer.Token(GameText.TroopBodyOneDesign), name)
+                    : string.Format(Localizer.Token(GameText.TroopBodyDesigns), name, body.Designs.Count);
+                BuildableListItem bodyHeader = BuildableList.AddItem(new(this, header, body.Body));
+                foreach (TroopDesign design in body.Designs)
+                    if (ResourceManager.TryCreateTroop(design, owner, out Troop sample))
+                        bodyHeader.AddSubItem(new BuildableListItem(this, design, sample));
+                if (firstTime || ExpandedTroopBodies.Contains(body.Body))
+                    bodyHeader.Expand(true);
+            }
+            RememberExpandedTroopBodies();
+        }
+
         void OnBuildableItemDoubleClicked(BuildableListItem item)
         {
             if (P.Owner != Player && !P.Universe.Debug)
@@ -292,11 +368,16 @@ namespace Ship_Game
             GameAudio.AcceptClick();
         }
 
-        public void Build(Troop troop, int repeat = 1)
+        public void Build(TroopDesign design, int repeat = 1)
         {
+            if (!P.Owner.CanBuildTroopDesign(design))
+            {
+                GameAudio.NegativeClick();
+                return;
+            }
             for (int i = 0; i < repeat; i++)
             {
-                P.Construction.Enqueue(troop, QueueItemType.Troop);
+                P.Construction.Enqueue(design, design.IsAutomatic ? null : design.Name, QueueItemType.Troop);
             }
 
             GameAudio.AcceptClick();

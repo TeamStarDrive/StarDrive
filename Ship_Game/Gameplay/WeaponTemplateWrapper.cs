@@ -56,7 +56,13 @@ namespace Ship_Game.Gameplay
         public float CritChance => T.CritChance;
         public int NameIndex => T.NameIndex;
         public GroundTarget GroundTarget => T.GroundTarget;
-        public float GroundHitFalloff => T.GroundHitFalloff;
+        public GroundMount GroundMount => T.GroundMount;
+        public float GroundEffectiveRange => T.GroundEffectiveRange;
+        public float GroundMaxRange => T.GroundMaxRange;
+        public float GroundArmorPiercing => T.GroundArmorPiercing;
+        public float GroundCost => T.GroundCost;
+        public float GroundSpeed => T.GroundSpeed;
+        public string GroundPicture => T.GroundPicture;
         public float PowerDamage => T.PowerDamage;
         public float SiphonDamage => T.SiphonDamage;
         public int BeamThickness => T.BeamThickness;

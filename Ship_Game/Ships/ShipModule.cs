@@ -461,7 +461,7 @@ namespace Ship_Game.Ships
             ShipModule template = ResourceManager.GetModuleTemplate(slot.ModuleUID);
             ShipModule m = CreateNoParent(us, template, parent.Loyalty);
 
-            if (m.ModuleType == ShipModuleType.Hangar && !m.IsTroopBay && !m.IsMiningBay)
+            if (m.ModuleType == ShipModuleType.Hangar && !m.IsTroopBay && !m.IsMiningBay || TroopModuleChoice.Takes(m))
                 m.HangarShipUID = slot.HangarShipUID;
 
             m.SetModuleSizeRotAngle(slot.Size, slot.ModuleRot, slot.TurretAngle);
@@ -502,6 +502,8 @@ namespace Ship_Game.Ships
                 m.HangarShipUID = SalvageDerelict.ConstructorName(us.Player);
             else if (m.ModuleType == ShipModuleType.Hangar)
                 m.HangarShipUID = m.IsTroopBay ? us.Player.GetAssaultShuttleName() : hangarShipUID;
+            else if (TroopModuleChoice.Takes(m))
+                m.HangarShipUID = TroopModuleChoice.Normalized(hangarShipUID);
 
             m.SetModuleRotation(m.XSize, m.YSize, moduleRot, turretAngle);
             m.InstallModule(us, null, hull, Point.Zero);

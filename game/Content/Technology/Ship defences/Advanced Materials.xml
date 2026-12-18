@@ -28,4 +28,14 @@
   <BuildingsUnlocked />
   <TroopsUnlocked />
   <HullsUnlocked />
+  <GroundGearUnlocked>
+    <UnlockedGroundGear>
+      <Name>Heavy Plate</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundGear>
+    <UnlockedGroundGear>
+      <Name>Heavy Reactive Plates</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundGear>
+  </GroundGearUnlocked>
 </Technology>

@@ -10,7 +10,12 @@
   <CritChance>5</CritChance>
   <FireDelay>5.2</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
-  <Range>70</Range>
+  <GroundEffectiveRange>35</GroundEffectiveRange>
+  <GroundMaxRange>70</GroundMaxRange>
+  <GroundSpeed>-0.5</GroundSpeed>
+  <GroundCost>11</GroundCost>
+  <GroundMount>Vehicle</GroundMount>
+  <GroundPicture>GroundWeapons/PolaronCannon</GroundPicture>
   <ProjectileSpeed>300</ProjectileSpeed>
 
   <FireCueName>heavylaser1</FireCueName>

@@ -86,6 +86,15 @@ namespace Ship_Game
             Ground = planet;
         }
 
+        public void SettleShields()
+        {
+            lock (TroopsHere)
+            {
+                for (int i = 0; i < TroopsHere.Count; ++i)
+                    TroopsHere[i].SettleShields();
+            }
+        }
+
         #region Troop List Add/Remove
 
         public bool Contains(Troop troop) // troop exists here?

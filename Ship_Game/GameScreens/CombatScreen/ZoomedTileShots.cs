@@ -28,6 +28,12 @@ namespace Ship_Game
         public const float MissOffset = 6f;
         public const float BeamTime = 0.15f;
         public const float BeamWidth = 0.8f;
+        public const float BeamFade = 0.1f;
+        public const float BeamThicknessUnit = 20f;
+        const float BeamFlicker = 0.2f;
+        const float BeamFlickerRate = 25f;
+        const float BeamSparkGap = 0.1f;
+        const int BeamSparkParticles = 2;
         public const float HitEffectTime = 0.15f;
         public const float ImpactRecordTime = 1f;
         public const float ExplosionFireTime = 6f;
@@ -57,6 +63,13 @@ namespace Ship_Game
         const float FireSmokeScale = 0.6f;
         const float FireRise = 7f;
         const float BuildingFireSize = 2f;
+        internal const float WreckBurnTime = 5f;
+        const float WreckDieDownTime = 2f;
+        const float WreckThinTime = 10f;
+        const float WreckSmokeRate = 10f;
+        const float WreckSmokeScale = 0.9f;
+        const float WreckLeastSmoke = 0.25f;
+        public const float WreckLift = 1f;
         const string Glow = "projTear_03_orange";
         const string NoArt = "blank";
         const string DefaultHitEffect = "Kinetic_Hit_Armor";
@@ -80,6 +93,8 @@ namespace Ship_Game
             public double Until;
             public float Size;
             public bool UntilFightEnds;
+            public bool Wreck;
+            public double Start;
             public float FlamesOwed;
             public float SmokeOwed;
         }
@@ -96,6 +111,7 @@ namespace Ship_Game
         {
             public ParticleEffect Effect;
             public Vector3 At;
+            public float Scale;
             public double Until;
         }
 
@@ -124,6 +140,8 @@ namespace Ship_Game
         readonly Array<Beam> Beams = new();
         readonly Array<HitEffect> HitEffects = new();
         public readonly Array<ImpactRecord> Impacts = new();
+        public readonly Map<TroopUnit, double> ShieldHits = new();
+        readonly Array<TroopUnit> FadedShields = new();
         public readonly Array<Fire> Fires = new();
         readonly Random Jitter = new();
         ZoomedTileParticles Particles;
@@ -190,10 +208,13 @@ namespace Ship_Game
 
         static float ShooterHeight(TroopUnit shooterUnit, Troop shooterTroop)
         {
-            return shooterUnit != null ? ShotHeight * ZoomedTileView.DrawSizeOf(shooterTroop) : BuildingShotHeight;
+            if (shooterUnit == null)
+                return BuildingShotHeight;
+            float lift = shooterTroop?.IsAirborne == true ? ZoomedTileView.AirLiftOf(shooterTroop, shooterUnit.Y) : 0f;
+            return ShotHeight * ZoomedTileView.DrawSizeOf(shooterTroop) + lift;
         }
 
-        static void TargetGround(GroundShotInFlight shot, out Vector2 ground, out float height)
+        void TargetGround(GroundShotInFlight shot, out Vector2 ground, out float height)
         {
             if (shot.TargetBuilding != null || shot.TargetUnit == null)
             {
@@ -203,11 +224,11 @@ namespace Ship_Game
             else
             {
                 ground = new Vector2(shot.TargetUnit.X, shot.TargetUnit.Y);
-                height = ShotHeight;
+                height = ShotHeight + View.LiftOf(shot.TargetUnit);
             }
         }
 
-        public static void ShotPath(GroundShotInFlight shot, out Vector2 from, out Vector2 to)
+        public void ShotPath(GroundShotInFlight shot, out Vector2 from, out Vector2 to)
         {
             var fromGround = new Vector2(shot.FromX, shot.FromY);
             from = ShotStart(shot, fromGround);
@@ -219,7 +240,7 @@ namespace Ship_Game
             return Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop));
         }
 
-        static Vector2 ShotEnd(GroundShotInFlight shot, Vector2 fromGround, out Vector2 ground, out float height)
+        Vector2 ShotEnd(GroundShotInFlight shot, Vector2 fromGround, out Vector2 ground, out float height)
         {
             TargetGround(shot, out ground, out height);
             return shot.Hit ? Lifted(ground, height) : Beside(fromGround, ground, shot);
@@ -239,6 +260,7 @@ namespace Ship_Game
                 Beams.Clear();
                 HitEffects.Clear();
                 Impacts.Clear();
+                ShieldHits.Clear();
                 Fires.Clear();
                 FlightsTile = tile;
                 StandingBuilding = null;
@@ -251,6 +273,7 @@ namespace Ship_Game
             ++Frame;
 
             UpdateFlights(tile, clock, dt);
+            UpdateRunningBeams(tile, clock);
             UpdateBuilding(tile);
             UpdateFires(tile, clock, dt);
             UpdateHitEffects(clock, dt);
@@ -261,6 +284,15 @@ namespace Ship_Game
             for (int i = Impacts.Count - 1; i >= 0; --i)
                 if (clock - Impacts[i].Start > ImpactRecordTime)
                     Impacts.RemoveAt(i);
+            if (ShieldHits.Count > 0)
+            {
+                foreach (KeyValuePair<TroopUnit, double> hit in ShieldHits)
+                    if (clock - hit.Value > ZoomedTileView.ShieldFlashTime)
+                        FadedShields.Add(hit.Key);
+                for (int i = 0; i < FadedShields.Count; ++i)
+                    ShieldHits.Remove(FadedShields[i]);
+                FadedShields.Clear();
+            }
         }
 
         void UpdateFlights(PlanetGridSquare tile, double clock, float dt)
@@ -317,6 +349,13 @@ namespace Ship_Game
             IWeaponTemplate weapon = shot.Weapon;
             if (weapon == null)
                 return;
+            if (weapon.IsBeam)
+            {
+                OnBeam(shot, weapon, clock);
+                return;
+            }
+            if (shot.Shielded && shot.TargetUnit != null)
+                ShieldHits[shot.TargetUnit] = clock;
 
             Flight flight = null;
             if (shot.Flight != null && Flights.TryGetValue(shot.Flight, out flight))
@@ -339,7 +378,7 @@ namespace Ship_Game
                 fromGround = new Vector2(shot.ShooterX, shot.ShooterY);
                 from = Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop));
                 ground = new Vector2(shot.TargetX, shot.TargetY);
-                height = shot.TargetUnit != null ? ShotHeight : BuildingShotHeight;
+                height = shot.TargetUnit != null ? ShotHeight + View.LiftOf(shot.TargetUnit) : BuildingShotHeight;
                 if (flight == null)
                     OnFired(weapon, shot.ShooterTroop, from, clock);
             }
@@ -348,7 +387,105 @@ namespace Ship_Game
             Vector2 to = shot.Hit ? Lifted(ground, height) : Beside(fromGround, ground, side);
             if (flight == null && LookOf(weapon) == Look.Beam)
                 Beams.Add(new Beam { Weapon = weapon, From = from, To = to, Start = clock });
-            Land(weapon, to, shot.Hit, shot.Critical || shot.Killed, clock);
+            Land(weapon, to, shot.Hit, shot.Critical || shot.Killed, KillsVehicle(shot), shot.Hit ? height : 0f, clock);
+        }
+
+        void OnBeam(in GroundShot shot, IWeaponTemplate weapon, double clock)
+        {
+            if (!shot.Killed)
+            {
+                Vector2 fromGround = new(shot.ShooterX, shot.ShooterY);
+                OnFired(weapon, shot.ShooterTroop, Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop)), clock);
+                return;
+            }
+            float height = shot.TargetUnit != null ? ShotHeight + View.LiftOf(shot.TargetUnit) : BuildingShotHeight;
+            Land(weapon, Lifted(new Vector2(shot.TargetX, shot.TargetY), height), hit: true, big: true, KillsVehicle(shot), height, clock);
+        }
+
+        void UpdateRunningBeams(PlanetGridSquare tile, double clock)
+        {
+            Array<GroundBeam> beams = tile.Beams;
+            if (beams == null)
+                return;
+            GroundBeam[] items = beams.GetInternalArrayItems();
+            int count = Math.Min(beams.Count, items.Length);
+            for (int i = 0; i < count; ++i)
+            {
+                GroundBeam beam = items[i];
+                if (beam == null || !beam.Hit)
+                    continue;
+                if (beam.Shielded && beam.TargetUnit != null)
+                    ShieldHits[beam.TargetUnit] = clock;
+                if (clock - beam.SparkAt < BeamSparkGap && clock >= beam.SparkAt)
+                    continue;
+                beam.SparkAt = clock;
+                RunningBeamEnds(beam, out _, out Vector2 to);
+                Emit(Particles?.Manager.Sparks, to, BeamSparkParticles, 1f, Vector2.Zero, Color.White);
+            }
+        }
+
+        void RunningBeamEnds(GroundBeam beam, out Vector2 from, out Vector2 to)
+        {
+            TileFight.BeamSpan(beam, out float fromX, out float fromY, out float toX, out float toY, out _);
+            Vector2 fromGround = new(fromX, fromY);
+            Vector2 ground = new(toX, toY);
+            from = Lifted(fromGround, ShooterHeight(beam.ShooterUnit, beam.ShooterTroop));
+            float height = beam.TargetUnit != null ? ShotHeight + View.LiftOf(beam.TargetUnit) : BuildingShotHeight;
+            to = beam.Hit ? Lifted(ground, height) : Beside(fromGround, ground, beam);
+        }
+
+        public static float RunningBeamAlpha(float duration, float timeLeft, double clock)
+        {
+            float elapsed = duration - timeLeft;
+            float fade = Math.Clamp(Math.Min(elapsed, timeLeft) / BeamFade, 0f, 1f);
+            return fade * (1f - BeamFlicker * (0.5f + 0.5f * MathF.Sin((float)(clock * BeamFlickerRate))));
+        }
+
+        public static float RunningBeamWidth(IWeaponTemplate weapon)
+        {
+            float thickness = weapon.BeamThickness > 0 ? weapon.BeamThickness / BeamThicknessUnit : 1f;
+            return BeamWidth * ScaleOf(weapon) * Math.Clamp(thickness, 0.5f, 3f);
+        }
+
+        void DrawRunningBeams(SpriteBatch batch, double clock)
+        {
+            Array<GroundBeam> beams = FlightsTile?.Beams;
+            if (beams == null)
+                return;
+            GroundBeam[] items = beams.GetInternalArrayItems();
+            int count = Math.Min(beams.Count, items.Length);
+            for (int i = 0; i < count; ++i)
+            {
+                GroundBeam beam = items[i];
+                IWeaponTemplate weapon = beam != null ? ResourceManager.GetGroundWeaponOrNull(beam.Weapon) : null;
+                if (weapon == null)
+                    continue;
+                RunningBeamEnds(beam, out Vector2 from, out Vector2 to);
+                Vector2 dir = to - from;
+                float length = dir.Length();
+                if (length <= 0f)
+                    continue;
+                SubTexture texture = BeamTextureOf(weapon);
+                Color color = Color.White.Alpha(RunningBeamAlpha(beam.Duration, beam.TimeLeft, clock));
+                DrawStretched(batch, texture, (from + to) / 2f, dir / length, length, RunningBeamWidth(weapon), color, foreshorten: true);
+            }
+        }
+
+        SubTexture BeamTextureOf(IWeaponTemplate weapon)
+        {
+            if (weapon.BeamTexture.NotEmpty())
+            {
+                string path = "Beams/" + weapon.BeamTexture;
+                if (ProjectileTextures.TryGetValue(path, out SubTexture texture) && texture?.Texture?.IsDisposed == false)
+                    return texture;
+                texture = ResourceManager.TextureOrNull(path);
+                if (texture != null)
+                {
+                    ProjectileTextures[path] = texture;
+                    return texture;
+                }
+            }
+            return ProjectileTexture(weapon.ProjectileTexturePath.NotEmpty() ? weapon.ProjectileTexturePath : Glow);
         }
 
         void OnFired(IWeaponTemplate weapon, Troop shooterTroop, Vector2 from, double clock)
@@ -367,7 +504,9 @@ namespace Ship_Game
             GameAudio.PlaySfxAsync(cue);
         }
 
-        void Land(IWeaponTemplate weapon, Vector2 at, bool hit, bool big, double clock)
+        static bool KillsVehicle(in GroundShot shot) => shot.Killed && shot.TargetUnit != null && shot.TargetTroop?.IsVehicle == true;
+
+        void Land(IWeaponTemplate weapon, Vector2 at, bool hit, bool big, bool wreck, float drop, double clock)
         {
             Look look = LookOf(weapon);
             if (look == Look.Strike && !hit)
@@ -385,7 +524,8 @@ namespace Ship_Game
                     Emit(Particles?.Manager.Explosion, at, ExplosionParticles, 1f, Vector2.Zero, Color.White);
                     Emit(Particles?.Manager.Flash, at, 1, FlashScale, Vector2.Zero, Color.White);
                     Emit(Particles?.Smoke, at, ExplosionSmokeParticles, 1f, new Vector2(0f, -SmokeRise), Color.White);
-                    AddFire(new Vector2(at.X, at.Y + ShotHeight), clock + ExplosionFireTime, 1f);
+                    if (!wreck)
+                        AddFire(new Vector2(at.X, at.Y + drop), clock + ExplosionFireTime, 1f);
                     break;
                 case Impact.Strike:
                     Emit(Particles?.Manager.Sparks, at, SparkParticles, 1f, Vector2.Zero, Color.White);
@@ -394,8 +534,8 @@ namespace Ship_Game
                     Emit(Particles?.Dust, at, DustParticles, DustScale, Vector2.Zero, Color.White);
                     break;
             }
-            if (look == Look.Flame)
-                AddFire(hit ? new Vector2(at.X, at.Y + ShotHeight) : at, clock + FlameFireTime, 0.7f);
+            if (look == Look.Flame && !wreck)
+                AddFire(new Vector2(at.X, at.Y + drop), clock + FlameFireTime, 0.7f);
 
             if (clock - ImpactSoundAt < SoundInterval)
                 return;
@@ -429,7 +569,8 @@ namespace Ship_Game
                 && !manager.TryGetEffectTemplate(DefaultHitEffect, out template))
                 return;
             Vector3 world = World(at);
-            HitEffects.Add(new HitEffect { Effect = new ParticleEffect(template, world, null), At = world, Until = clock + HitEffectTime });
+            HitEffects.Add(new HitEffect { Effect = new ParticleEffect(template, world, null), At = world,
+                                           Scale = HitEffectScale * ZoomedTileView.DepthScale(at.Y), Until = clock + HitEffectTime });
         }
 
         void UpdateHitEffects(double clock, float dt)
@@ -443,7 +584,7 @@ namespace Ship_Game
                     continue;
                 }
                 if (dt > 0f)
-                    hit.Effect.Update(new FixedSimTime(dt), hit.At, HitEffectScale);
+                    hit.Effect.Update(new FixedSimTime(dt), hit.At, hit.Scale);
             }
         }
 
@@ -451,6 +592,53 @@ namespace Ship_Game
         {
             Fires.Add(new Fire { At = at, Until = until, Size = size, UntilFightEnds = untilFightEnds });
         }
+
+        public void CrashTrail(Vector2 at, int puffs, float size)
+        {
+            Emit(Particles?.Smoke, at, puffs, TrailScale * size, Vector2.Zero, Color.White);
+        }
+
+        public void CrashBlast(Vector2 at, float size, double clock)
+        {
+            Impacts.Add(new ImpactRecord { Kind = Impact.Explosion, At = at, Start = clock });
+            Emit(Particles?.Manager.Explosion, at, ExplosionParticles, size, Vector2.Zero, Color.White);
+            Emit(Particles?.Manager.Flash, at, 1, FlashScale * size, Vector2.Zero, Color.White);
+            Emit(Particles?.Smoke, at, ExplosionSmokeParticles, size, new Vector2(0f, -SmokeRise), Color.White);
+            if (clock - ImpactSoundAt < SoundInterval)
+                return;
+            ImpactSoundAt = clock;
+            GameAudio.PlaySfxAsync(ExplosionSound);
+        }
+
+        public void AddWreckFire(Vector2 at, double start, float size)
+        {
+            Fires.Add(new Fire { At = at, Until = double.PositiveInfinity, Size = size, Wreck = true, Start = start });
+        }
+
+        public static bool FireEnded(in Fire fire, bool fighting, double clock)
+            => fire.Wreck ? !fighting && clock - fire.Start >= WreckBurnTime
+             : fire.UntilFightEnds ? !fighting : clock > fire.Until;
+
+        static float DieDown(double age) => (float)((age - WreckBurnTime) / WreckDieDownTime).Clamped(0.0, 1.0);
+
+        public static float WreckFlameShare(double age) => 1f - DieDown(age);
+
+        public static float WreckSmokePerSecond(double age)
+        {
+            float thin = (float)((age - WreckBurnTime - WreckDieDownTime) / WreckThinTime).Clamped(0.0, 1.0);
+            return FireSmokeRate.LerpTo(WreckSmokeRate * 1f.LerpTo(WreckLeastSmoke, thin), DieDown(age));
+        }
+
+        public static float WreckSmokeSize(double age) => FireSmokeScale.LerpTo(WreckSmokeScale, DieDown(age));
+
+        public static float FlamesPerSecond(in Fire fire, double clock)
+            => FireRate * fire.Size * (fire.Wreck ? WreckFlameShare(clock - fire.Start) : 1f);
+
+        public static float SmokePerSecond(in Fire fire, double clock)
+            => fire.Size * (fire.Wreck ? WreckSmokePerSecond(clock - fire.Start) : FireSmokeRate);
+
+        public static float SmokeSizeOf(in Fire fire, double clock)
+            => fire.Size * (fire.Wreck ? WreckSmokeSize(clock - fire.Start) : FireSmokeScale);
 
         void UpdateBuilding(PlanetGridSquare tile)
         {
@@ -464,7 +652,7 @@ namespace Ship_Game
                 return;
             StandingBuilding = null;
             if (tile.Fighting)
-                AddFire(new Vector2(TileFight.MiddleX, TileFight.MiddleY), double.PositiveInfinity, BuildingFireSize, untilFightEnds: true);
+                AddFire(new Vector2(TileFight.BuildingX, TileFight.BuildingY), double.PositiveInfinity, BuildingFireSize, untilFightEnds: true);
         }
 
         void UpdateFires(PlanetGridSquare tile, double clock, float dt)
@@ -472,14 +660,15 @@ namespace Ship_Game
             for (int i = Fires.Count - 1; i >= 0; --i)
             {
                 Fire fire = Fires[i];
-                if (fire.UntilFightEnds ? !tile.Fighting : clock > fire.Until)
+                if (FireEnded(fire, tile.Fighting, clock))
                 {
                     Fires.RemoveAt(i);
                     continue;
                 }
 
-                fire.FlamesOwed += FireRate * fire.Size * dt;
-                fire.SmokeOwed += FireSmokeRate * fire.Size * dt;
+                fire.FlamesOwed += FlamesPerSecond(fire, clock) * dt;
+                fire.SmokeOwed += SmokePerSecond(fire, clock) * dt;
+                float smokeScale = SmokeSizeOf(fire, clock);
                 int flames = (int)fire.FlamesOwed;
                 int smoke = (int)fire.SmokeOwed;
                 fire.FlamesOwed -= flames;
@@ -490,7 +679,7 @@ namespace Ship_Game
                     Emit(Particles?.Manager.Fire, Spread(fire.At, fire.Size), 1, FireScale * fire.Size, new Vector2(0f, -FireRise), Color.White);
                 for (int s = 0; s < smoke; ++s)
                     Emit(Particles?.Smoke, Spread(fire.At, fire.Size) - new Vector2(0f, fire.Size), 1,
-                         FireSmokeScale * fire.Size, new Vector2(0f, -SmokeRise), Color.White);
+                         smokeScale, new Vector2(0f, -SmokeRise), Color.White);
             }
         }
 
@@ -522,16 +711,22 @@ namespace Ship_Game
             }
         }
 
-        public static Vector3 World(Vector2 at) => new(at.X * WorldPerUnit, at.Y * WorldPerUnit, 0f);
+        public Vector3 World(Vector2 at)
+        {
+            Vector2 screen = View.FieldToScreen(at.X, at.Y);
+            float perPixel = WorldPerUnit / View.Scale;
+            return new Vector3((screen.X - View.Field.X) * perPixel, (screen.Y - View.Field.Y) * perPixel, 0f);
+        }
 
-        static void Emit(IParticle pool, Vector2 at, int count, float scale, Vector2 velocity, Color color)
+        void Emit(IParticle pool, Vector2 at, int count, float scale, Vector2 velocity, Color color)
         {
             if (pool == null)
                 return;
             Vector3 world = World(at);
-            var worldVelocity = new Vector3(velocity.X * WorldPerUnit, velocity.Y * WorldPerUnit, 0f);
+            float depth = ZoomedTileView.DepthScale(at.Y);
+            var worldVelocity = new Vector3(velocity.X * WorldPerUnit * depth, velocity.Y * WorldPerUnit * depth, 0f);
             for (int i = 0; i < count; ++i)
-                pool.AddParticle(world, worldVelocity, scale, color);
+                pool.AddParticle(world, worldVelocity, scale * depth, color);
         }
 
         public void EnsureParticles()
@@ -562,6 +757,7 @@ namespace Ship_Game
                 Beam beam = Beams[i];
                 DrawBeam(batch, beam.Weapon, beam.From, beam.To, 1f - (float)((clock - beam.Start) / BeamTime));
             }
+            DrawRunningBeams(batch, clock);
         }
 
         static Vector2 Direction(Vector2 from, Vector2 to)
@@ -573,7 +769,6 @@ namespace Ship_Game
 
         void DrawProjectile(SpriteBatch batch, IWeaponTemplate weapon, Vector2 at, Vector2 dir, double clock)
         {
-            float rotation = MathF.Atan2(dir.Y, dir.X) + MathF.PI / 2f;
             Look look = LookOf(weapon);
             if (look == Look.Ball)
             {
@@ -582,7 +777,7 @@ namespace Ship_Game
                 {
                     SubTexture frame = atlas[(int)(clock * BallFramesPerSecond) % atlas.Count];
                     float size = BallSize * ScaleOf(weapon);
-                    DrawStretched(batch, frame, at, size, size, rotation, Color.White);
+                    DrawStretched(batch, frame, at, dir, size, size, Color.White, foreshorten: false);
                     return;
                 }
             }
@@ -593,7 +788,7 @@ namespace Ship_Game
             float width = Math.Max(length * texture.Width / texture.Height, MinTracerWidth * ScaleOf(weapon));
             int passes = tracer ? TracerPasses : 1;
             for (int pass = 0; pass < passes; ++pass)
-                DrawStretched(batch, texture, at, length, width, rotation, Color.White);
+                DrawStretched(batch, texture, at, dir, length, width, Color.White, foreshorten: true);
         }
 
         void DrawBeam(SpriteBatch batch, IWeaponTemplate weapon, Vector2 from, Vector2 to, float alpha)
@@ -603,9 +798,8 @@ namespace Ship_Game
             float length = dir.Length();
             if (length <= 0f)
                 return;
-            float rotation = MathF.Atan2(dir.Y, dir.X) + MathF.PI / 2f;
             for (int pass = 0; pass < TracerPasses; ++pass)
-                DrawStretched(batch, texture, (from + to) / 2f, length, BeamWidth * ScaleOf(weapon), rotation, Color.White.Alpha(alpha));
+                DrawStretched(batch, texture, (from + to) / 2f, dir / length, length, BeamWidth * ScaleOf(weapon), Color.White.Alpha(alpha), foreshorten: true);
         }
 
         TextureAtlas BallAtlas(string animationPath)
@@ -626,11 +820,18 @@ namespace Ship_Game
             return texture;
         }
 
-        void DrawStretched(SpriteBatch batch, SubTexture texture, Vector2 at, float length, float width, float rotation, Color color)
+        void DrawStretched(SpriteBatch batch, SubTexture texture, Vector2 at, Vector2 dir, float length, float width, Color color, bool foreshorten)
         {
-            Vector2 screen = View.FieldToScreen(at.X, at.Y);
+            Vector2 half = dir * (length / 2f);
+            Vector2 back = View.FieldToScreen(at.X - half.X, at.Y - half.Y);
+            Vector2 front = View.FieldToScreen(at.X + half.X, at.Y + half.Y);
+            Vector2 along = front - back;
+            float across = View.ScaleAt(at.Y);
+            float onScreen = foreshorten ? along.Length() : length * across;
+            float rotation = MathF.Atan2(along.Y, along.X) + MathF.PI / 2f;
+            Vector2 screen = (back + front) / 2f;
             Rectangle sub = texture.Rect;
-            var scale = new XnaVector2(width * View.Scale / sub.Width, length * View.Scale / sub.Height);
+            var scale = new XnaVector2(width * across / sub.Width, onScreen / sub.Height);
             batch.Draw(texture.Texture, new XnaVector2(screen.X, screen.Y), new XnaRect(sub.X, sub.Y, sub.Width, sub.Height),
                        color, rotation, new XnaVector2(sub.Width / 2f, sub.Height / 2f), scale, SpriteEffects.None, 0f);
         }

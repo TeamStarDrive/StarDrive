@@ -189,6 +189,7 @@ namespace Ship_Game
         [XmlIgnore] [StarData] public float[] GroundSlotCooldowns;
         [XmlIgnore] [StarData] public int[] GroundSlotSalvoLeft;
         [XmlIgnore] [StarData] public TroopUnit[] GroundSlotTargets;
+        [XmlIgnore] [StarData] public string[] GroundSlotWeapons;
 
         [XmlIgnore] public float ActualGroundArmor => ResourceManager.GetBuildingTemplate(BID).GroundArmor;
 
@@ -207,8 +208,20 @@ namespace Ship_Game
         {
             if (slot < 0 || slot >= GroundSlots)
                 return null;
+            string[] locked = GroundSlotWeapons;
+            if (locked != null && slot < locked.Length)
+                return ResourceManager.GetGroundWeaponOrNull(locked[slot]);
             return owner?.GroundWeaponForSlot(slot)
                 ?? ResourceManager.GetGroundWeaponOrNull(ResourceManager.GetBuildingTemplate(BID).DefaultGroundWeapon);
+        }
+
+        public void LockGroundWeapons(Empire owner)
+        {
+            GroundSlotWeapons = null;
+            var locked = new string[GroundSlots];
+            for (int slot = 0; slot < locked.Length; ++slot)
+                locked[slot] = GroundWeapon(slot, owner)?.UID;
+            GroundSlotWeapons = locked;
         }
 
         public float GroundDamagePerSecond(Empire owner)

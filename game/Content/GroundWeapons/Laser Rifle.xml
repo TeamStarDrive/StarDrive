@@ -10,7 +10,11 @@
   <CritChance>5</CritChance>
   <FireDelay>1.05</FireDelay>
   <GroundTarget>Units</GroundTarget>
-  <Range>50</Range>
+  <GroundEffectiveRange>25</GroundEffectiveRange>
+  <GroundMaxRange>50</GroundMaxRange>
+  <GroundCost>6</GroundCost>
+  <GroundMount>Infantry</GroundMount>
+  <GroundPicture>GroundWeapons/LaserRifle</GroundPicture>
 
   <FireCueName>sd_weapon_laser_burst_01</FireCueName>
   <DieCue>sd_weapon_impact_explode_01</DieCue>

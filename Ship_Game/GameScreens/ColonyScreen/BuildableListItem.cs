@@ -15,7 +15,15 @@ namespace Ship_Game
         public Building Building;
         public IShipDesign Ship;
         public Troop Troop;
+        public TroopDesign TroopDesign;
+        public string TroopBody;
         string BuildingDescr;
+        string TroopTitle;
+        string TroopLoadout;
+        string TroopLoadoutCut;
+        float TroopLoadoutCutWidth;
+        bool IsDefaultDesign;
+        internal readonly bool CannotMove;
         readonly SubTexture ProdIcon = ResourceManager.Texture("NewUI/icon_production");
         readonly SubTexture CostIcon = ResourceManager.Texture("UI/icon_money_22");
         readonly Font Font8 = Fonts.Arial8Bold;
@@ -35,9 +43,22 @@ namespace Ship_Game
         {
             Ship = s;
         }
-        public BuildableListItem(ColonyScreen screen, Troop t) : this(screen, true, false)
+        public BuildableListItem(ColonyScreen screen, string headerText, string troopBody) : this(screen, headerText)
         {
-            Troop = t;
+            TroopBody = troopBody;
+        }
+        public BuildableListItem(ColonyScreen screen, TroopDesign design, Troop sample) : this(screen, true, false)
+        {
+            TroopDesign = design;
+            Troop = sample;
+            Empire owner = screen.P.Owner;
+            TroopTitle = design.IsAutomatic ? Localizer.Token(GameText.TroopBestLoadoutRow)
+                       : design.IsPremade ? sample.DisplayNameEmpire(owner) : design.Name;
+            TroopLoadout = design.IsCreature ? sample.Class : design.LoadoutSummary(sample.Figures, sample.IsVehicle);
+            IsDefaultDesign = design.IsPlayerDesign && owner.TroopDesignFor(design.Troop) == design;
+            CannotMove = ResourceManager.TroopDesignCannotMove(design);
+            if (owner == screen.Player && owner.CanMarkObsolete(design))
+                AddCancel(new Vector2(LowRes ? -14 : -20, 0), GameText.TroopDesignObsoleteTip, OnObsoleteClicked);
         }
 
         BuildableListItem(ColonyScreen screen, bool plus, bool edit)
@@ -56,6 +77,26 @@ namespace Ship_Game
             BuildIt(repeat);
         }
 
+        void OnObsoleteClicked()
+        {
+            Empire owner = Screen.P.Owner;
+            TroopDesign design = TroopDesign;
+            bool obsolete = !owner.IsObsolete(design);
+            Screen.P.Universe.Screen.RunOnSimThread(() => owner.SetObsolete(design, obsolete));
+        }
+
+        public BuildableListItem HoveredRow()
+        {
+            if (!IsHeader)
+                return Hovered ? this : null;
+            if (!Expanded)
+                return null;
+            for (int i = 0; i < SubEntries.Count; ++i)
+                if (((BuildableListItem)SubEntries[i]).HoveredRow() is BuildableListItem row)
+                    return row;
+            return null;
+        }
+
         void OnEditClicked()
         {
             if (Ship != null)
@@ -71,7 +112,7 @@ namespace Ship_Game
             // Note: for ships, the queue item code knows how to handle production cost modifiers
             if (Building != null)   Screen.Build(Building);
             else if (Ship != null)  Screen.Build(Ship, numItemsToBuild);
-            else if (Troop != null) Screen.Build(Troop, numItemsToBuild);
+            else if (TroopDesign != null) Screen.Build(TroopDesign, numItemsToBuild);
         }
 
         public override bool HandleInput(InputState input)
@@ -93,11 +134,25 @@ namespace Ship_Game
         float TextWidth => Width - IconSize - ProdWidth;
         float TextX     => X + IconSize;
 
+        internal string TroopLoadoutShown
+        {
+            get
+            {
+                float width = TextWidth - 8f;
+                if (TroopLoadoutCut == null || TroopLoadoutCutWidth != width)
+                {
+                    TroopLoadoutCut = Font8.FitText(TroopLoadout, width);
+                    TroopLoadoutCutWidth = width;
+                }
+                return TroopLoadoutCut;
+            }
+        }
+
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)
         {
             base.Draw(batch, elapsed);
             if   (Building != null)  DrawBuilding(batch, Building);
-            else if (Troop != null)  DrawTroop(batch, Troop);
+            else if (TroopDesign != null) DrawTroopDesign(batch, TroopDesign, Troop);
             else if (Ship != null)   DrawShip(batch, Ship);
         }
 
@@ -144,12 +199,15 @@ namespace Ship_Game
             DrawProductionInfo(batch, GetMaintenance(b), b.ActualCost(Screen.Player), creditCost);
         }
 
-        void DrawTroop(SpriteBatch batch, Troop troop)
+        void DrawTroopDesign(SpriteBatch batch, TroopDesign design, Troop sample)
         {
-            troop.Draw(Screen.Universe, batch, new Vector2(X, Y-2), new Vector2(IconSize)); // Icon
-            batch.DrawString(Font12, troop.DisplayNameEmpire(Screen.P.Owner), TextX+2, Y+2); // Title
-            batch.DrawString(Font8, troop.Class, TextX+4, Y+16, Color.Orange); // Description
-            DrawProductionInfo(batch, ShipMaintenance.TroopMaint, troop.ActualCost(Screen.P.Owner));
+            Empire owner = Screen.P.Owner;
+            sample.Draw(Screen.Universe, batch, new Vector2(X, Y-2), new Vector2(IconSize));
+            batch.DrawString(Font12, TroopTitle, TextX+2, Y+2, owner.IsObsolete(design) || CannotMove ? Color.Red : Color.White);
+            if (IsDefaultDesign)
+                batch.DrawString(Font8, Localizer.Token(GameText.TroopDefaultTag), TextX + 8 + Font12.TextWidth(TroopTitle), Y+5, Color.LightGreen);
+            batch.DrawString(Font8, TroopLoadoutShown, TextX+4, Y+16, Color.Orange);
+            DrawProductionInfo(batch, ShipMaintenance.TroopMaint, owner.TroopDesignActualCost(design));
         }
 
         void DrawShip(SpriteBatch batch, IShipDesign ship)

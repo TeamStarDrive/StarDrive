@@ -9,10 +9,11 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// A ground weapon hits at its full chance out to half its range; past that the chance falls evenly, by half of it at
-/// full range unless the weapon's XML sets its own falloff (guided rockets none). A building's weapons reach its whole
-/// tile, and beyond the XML range the chance keeps falling, to no less than a quarter. Once its target is in range, a
-/// unit keeps closing in at half its speed until it is at half its range, firing as it goes, and then stands still.
+/// A ground weapon hits at its full chance out to its GroundEffectiveRange; past that the chance falls evenly, to half
+/// at its GroundMaxRange. A weapon with no max range has its effective range as its max and loses nothing (guided
+/// rockets). A building's weapons reach its whole tile, and beyond the max range the chance keeps falling, to no less
+/// than a quarter. A unit walks at its full speed until its target is within the max range and keeps that speed while
+/// it closes in to the effective range, firing as it goes, and then stands still (3254).
 /// Distances to and from a combat building count from its edge, so units close in on it only as far as its edge.
 /// </summary>
 [TestClass]
@@ -32,12 +33,13 @@ public class HitFalloffAndReachTests : StarDriveTest
     [TestCleanup]
     public void RemoveTestWeapons() => ResourceManager.RemoveGroundWeaponForTesting(Gun);
 
-    static WeaponTemplate Weapon(float hit, float range, float falloff = 0.5f, float damage = 0.001f, float delay = 1f)
+    static WeaponTemplate Weapon(float hit, float range, float effective = -1f, float damage = 0.001f, float delay = 1f)
     {
         return new WeaponTemplate
         {
-            UID = Gun, Name = Gun, DamageAmount = damage, HitChance = hit, FireDelay = delay, BaseRange = range,
-            GroundHitFalloff = falloff, GroundTarget = GroundTarget.Buildings,
+            UID = Gun, Name = Gun, DamageAmount = damage, HitChance = hit, FireDelay = delay,
+            GroundEffectiveRange = effective < 0f ? range / 2f : effective, GroundMaxRange = range, GroundTarget = GroundTarget.Buildings,
+            GroundMount = GroundMount.Vehicle,
         };
     }
 
@@ -73,26 +75,29 @@ public class HitFalloffAndReachTests : StarDriveTest
     bool Tick(PlanetGridSquare tile, float dt = 0.02f) => TileFight.Update(tile, Homeworld, dt);
 
     [TestMethod]
-    public void TheHitChanceIsFullToHalfRangeThenFallsToHalfAtFullRange()
+    public void TheHitChanceIsFullToTheEffectiveRangeThenFallsToHalfAtTheMaxRange()
     {
-        WeaponTemplate w = Weapon(hit: 60f, range: 40f);
-        AssertEqual(0.001f, 60f, TileFight.HitChanceAt(w, 10f), "well inside half its range");
-        AssertEqual(0.001f, 60f, TileFight.HitChanceAt(w, 20f), "at half its range");
-        AssertEqual(0.001f, 45f, TileFight.HitChanceAt(w, 30f), "three quarters of the way");
-        AssertEqual(0.001f, 30f, TileFight.HitChanceAt(w, 40f), "half the chance at full range");
+        WeaponTemplate w = Weapon(hit: 60f, range: 40f, effective: 10f);
+        AssertEqual(0.001f, 60f, TileFight.HitChanceAt(w, 5f), "well inside its effective range");
+        AssertEqual(0.001f, 60f, TileFight.HitChanceAt(w, 10f), "at its effective range");
+        AssertEqual(0.001f, 45f, TileFight.HitChanceAt(w, 25f), "halfway to its max range it has lost a quarter");
+        AssertEqual(0.001f, 30f, TileFight.HitChanceAt(w, 40f), "half the chance at its max range");
     }
 
     [TestMethod]
-    public void AWeaponCanSetItsOwnFalloffOrNone()
+    public void AWeaponWithNoMaxRangeLosesNothingAnywhereItReaches()
     {
-        AssertEqual(0.001f, 48f, TileFight.HitChanceAt(Weapon(hit: 60f, range: 40f, falloff: 0.2f), 40f),
-                    "a falloff of 0.2 loses a fifth of the chance at full range");
-        AssertEqual(0.001f, 60f, TileFight.HitChanceAt(Weapon(hit: 60f, range: 40f, falloff: 0f), 40f), "no falloff");
-        AssertEqual(0.001f, 60f, TileFight.HitChanceAt(Weapon(hit: 60f, range: 40f, falloff: 0f), 90f),
-                    "nor beyond its range");
+        AssertEqual(0.001f, 60f, TileFight.HitChanceAt(Weapon(hit: 60f, range: 40f, effective: 40f), 40f), "no falloff");
+        AssertEqual(0.001f, 60f, TileFight.HitChanceAt(Weapon(hit: 60f, range: 40f, effective: 40f), 90f), "nor beyond its range");
 
-        AssertEqual(0f, ResourceManager.GetGroundWeaponOrNull("Rocket Launcher").GroundHitFalloff, "guided rockets lose none");
-        AssertEqual(0.5f, ResourceManager.GetGroundWeaponOrNull("Terran Rifle").GroundHitFalloff, "a weapon without its own loses half");
+        var rocket = new WeaponTemplate { UID = "TEST_Rocket", FireDelay = 1f, GroundEffectiveRange = 60f };
+        ResourceManager.ValidateGroundWeaponStats(rocket);
+        AssertEqual(0.001f, 60f, rocket.GroundMaxRange, "a weapon given no max range has its effective range as its max");
+
+        IWeaponTemplate rockets = ResourceManager.GetGroundWeaponOrNull("Rocket Launcher");
+        Assert.IsTrue(rockets.GroundEffectiveRange == 60f && rockets.GroundMaxRange == 60f, "guided rockets lose nothing out to 60");
+        IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull("Basic Rifle");
+        Assert.IsTrue(rifle.GroundEffectiveRange == 20f && rifle.GroundMaxRange == 40f, "a rifle hits fully to 20 and reaches 40");
     }
 
     [TestMethod]
@@ -109,14 +114,16 @@ public class HitFalloffAndReachTests : StarDriveTest
     {
         var bad = new WeaponTemplate
         {
-            UID = "TEST_Bad", DamageAmount = float.NaN, HitChance = 150f, CritChance = -5f, BaseRange = -10f,
-            ProjectileSpeed = float.PositiveInfinity, FireDelay = 0f,
+            UID = "TEST_Bad", DamageAmount = float.NaN, HitChance = 150f, CritChance = -5f, GroundEffectiveRange = -10f, GroundMaxRange = float.NaN,
+            ProjectileSpeed = float.PositiveInfinity, FireDelay = 0f, GroundArmorPiercing = -1f,
         };
         ResourceManager.ValidateGroundWeaponStats(bad);
         AssertEqual(0.001f, 0f, bad.DamageAmount, "not a number does no damage");
         AssertEqual(0.001f, 100f, bad.HitChance, "a chance above 100 is certain");
         AssertEqual(0.001f, 0f, bad.CritChance, "a negative chance is none");
-        AssertEqual(0.001f, 0f, bad.BaseRange, "a negative range is none, so units still close in");
+        AssertEqual(0.001f, 0f, bad.GroundEffectiveRange, "a negative range is none, so units still close in");
+        AssertEqual(0.001f, 0f, bad.GroundMaxRange, "and a max range that is not a number is none");
+        AssertEqual(0.001f, 0f, bad.GroundArmorPiercing, "negative armor piercing is none, so it never adds armor");
         AssertEqual(0.001f, 0f, bad.ProjectileSpeed, "an endless speed lands at once");
         AssertEqual(0.001f, ResourceManager.FallbackGroundFireDelay, bad.FireDelay, "no fire delay fires at the fallback rate");
         Assert.IsTrue(float.IsFinite(Troop.StrengthOf(100f, bad.DamageAmount * bad.HitChance / 100f / bad.FireDelay, 0f)),
@@ -124,31 +131,30 @@ public class HitFalloffAndReachTests : StarDriveTest
 
         var good = new WeaponTemplate
         {
-            UID = "TEST_Good", DamageAmount = 2f, HitChance = 40f, CritChance = 5f, BaseRange = 40f, ProjectileSpeed = 200f, FireDelay = 1f,
+            UID = "TEST_Good", DamageAmount = 2f, HitChance = 40f, CritChance = 5f, GroundEffectiveRange = 20f, GroundMaxRange = 40f, ProjectileSpeed = 200f, FireDelay = 1f,
         };
         ResourceManager.ValidateGroundWeaponStats(good);
-        Assert.IsTrue(good.DamageAmount == 2f && good.HitChance == 40f && good.CritChance == 5f && good.BaseRange == 40f
+        Assert.IsTrue(good.DamageAmount == 2f && good.HitChance == 40f && good.CritChance == 5f && good.GroundEffectiveRange == 20f && good.GroundMaxRange == 40f
                       && good.ProjectileSpeed == 200f && good.FireDelay == 1f, "good numbers stay as they are");
     }
 
     [TestMethod]
-    public void ABadFalloffIsClampedAtLoadAndTheChanceStaysBetweenAQuarterAndFull()
+    public void ABadMaxRangeIsFixedAtLoadAndTheChanceStaysBetweenAQuarterAndFull()
     {
-        Assert.IsFalse(ResourceManager.ValidGroundHitFalloff(-0.5f, out float v) || v != 0f, $"a negative falloff becomes 0: {v}");
-        Assert.IsFalse(ResourceManager.ValidGroundHitFalloff(1.5f, out v) || v != 1f, $"above 1 becomes 1: {v}");
-        Assert.IsFalse(ResourceManager.ValidGroundHitFalloff(float.NaN, out v) || v != 0.5f, $"not a number becomes the default: {v}");
-        Assert.IsTrue(ResourceManager.ValidGroundHitFalloff(0.3f, out v) && v == 0.3f, "0.3 is fine");
+        var shortMax = new WeaponTemplate { UID = "TEST_ShortMax", FireDelay = 1f, GroundEffectiveRange = 30f, GroundMaxRange = 10f };
+        ResourceManager.ValidateGroundWeaponStats(shortMax);
+        AssertEqual(0.001f, 30f, shortMax.GroundMaxRange, "a max range short of the effective range becomes the effective range");
 
-        AssertEqual(0.001f, 60f, TileFight.HitChanceAt(Weapon(hit: 60f, range: 40f, falloff: -1f), 40f),
-                    "a negative falloff never raises the chance past the weapon's own");
-        AssertEqual(0.001f, 15f, TileFight.HitChanceAt(Weapon(hit: 60f, range: 40f, falloff: float.NaN), 40f),
-                    "one that is not a number falls to the quarter floor, never to no chance at all");
+        AssertEqual(0.001f, 60f, TileFight.HitChanceAt(Weapon(hit: 60f, range: 40f, effective: float.NaN), 40f),
+                    "an effective range that is not a number never changes the chance");
+        AssertEqual(0.001f, 15f, TileFight.HitChanceAt(Weapon(hit: 60f, range: 40f), 1_000_000f),
+                    "a target far past the max range falls to the quarter floor, never to no chance at all");
     }
 
     [TestMethod]
     public void AShotRollsItsChanceAtTheDistanceWhenFired()
     {
-        ResourceManager.AddGroundWeaponForTesting(Weapon(hit: 100f, range: 40f, falloff: 1f, delay: 0.016f));
+        ResourceManager.AddGroundWeaponForTesting(Weapon(hit: 100f, range: 40f, effective: 0f, delay: 0.016f));
         PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
         Troop shooters = Place(Enemy, tile);
         Troop targets = Place(Player, tile);
@@ -169,8 +175,8 @@ public class HitFalloffAndReachTests : StarDriveTest
         for (int i = 0; i < 100; ++i)
             Tick(tile);
 
-        Assert.IsTrue(shots >= 200, $"setup: many shots fired from the full range of 40: {shots}");
-        Assert.IsTrue(hits < shots * 0.5f, $"a 100% weapon that loses all its chance at full range hits about a quarter: {hits} of {shots}");
+        Assert.IsTrue(shots >= 200, $"setup: many shots fired from the max range of 40: {shots}");
+        Assert.IsTrue(hits > shots * 0.35f && hits < shots * 0.65f, $"a 100% weapon hits about half the time at its max range: {hits} of {shots}");
     }
 
     [TestMethod]
@@ -193,7 +199,7 @@ public class HitFalloffAndReachTests : StarDriveTest
         UState.EvtOnGroundShot += shot => { if (shot.ShooterBuilding == b) ++shots; };
         Tick(tile);
 
-        AssertEqual(b.GroundSlots, shots, "every slot fires at raiders 100 away from the middle, twenty times its weapon's range");
+        AssertEqual(b.GroundSlots, shots, "every slot fires at raiders at the far edge, many times its weapon's range away");
     }
 
     [TestMethod]
@@ -207,16 +213,16 @@ public class HitFalloffAndReachTests : StarDriveTest
         foreach (TroopUnit unit in raiders.Units)
             unit.HP = 1_000_000f;
 
-        for (int i = 0; i < 200; ++i)
+        for (int i = 0; i < 400; ++i)
             Tick(tile, dt: 0.13f);
 
         Assert.IsTrue(tile.Fighting, "setup: the fight goes on");
         Assert.IsTrue(raiders.Units.All(u => u.TargetsBuilding), "setup: every raider fights the building");
-        float expected = TileFight.BuildingRadius + TileFight.FullChanceDistance(ResourceManager.GetGroundWeaponOrNull(Gun));
+        float expected = TileFight.BuildingRadius + ResourceManager.GetGroundWeaponOrNull(Gun).GroundEffectiveRange;
         foreach (TroopUnit unit in raiders.Units)
         {
-            float fromMiddle = new Vector2(unit.X, unit.Y).Distance(new Vector2(TileFight.MiddleX, TileFight.MiddleY));
-            AssertEqual(0.02f, expected, fromMiddle, "a range 5 unit stops half its range from the building's edge, not its middle");
+            float fromMiddle = new Vector2(unit.X, unit.Y).Distance(new Vector2(TileFight.BuildingX, TileFight.BuildingY));
+            AssertEqual(0.02f, expected, fromMiddle, "a range 5 soldier stops at his effective range from the building's edge, not its middle");
         }
     }
 
@@ -225,13 +231,13 @@ public class HitFalloffAndReachTests : StarDriveTest
     {
         PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
         Building b = tile.Building;
-        ResourceManager.AddGroundWeaponForTesting(Weapon(hit: 100f, range: 20f, falloff: 1f, delay: 0.05f, damage: 1000f));
+        ResourceManager.AddGroundWeaponForTesting(Weapon(hit: 100f, range: 20f, delay: 0.05f, damage: 1000f));
         Player.UnlockEmpireGroundWeapon(Gun);
         Assert.AreEqual(Gun, b.GroundWeapon(0, Player).UID, "setup: the building fires the test weapon, full chance to 10");
         Troop raiders = Place(Enemy, tile);
         Arm(raiders, null);
         raiders.UnitSpeed = 0f;
-        PutAt(raiders, TileFight.MiddleX - TileFight.BuildingRadius - 10f, TileFight.MiddleY);
+        PutAt(raiders, TileFight.BuildingX - TileFight.BuildingRadius - 10f, TileFight.BuildingY);
         foreach (TroopUnit unit in raiders.Units)
             unit.HP = 1_000_000f;
 
@@ -246,11 +252,11 @@ public class HitFalloffAndReachTests : StarDriveTest
             Tick(tile);
 
         Assert.IsTrue(shots >= 20, $"setup: the building fired many shots: {shots}");
-        AssertEqual(shots, hits, "raiders 10 from its edge are within half its range: every shot hits");
+        AssertEqual(shots, hits, "raiders 10 from its edge are within its effective range: every shot hits");
     }
 
     [TestMethod]
-    public void InRangeAUnitClosesInAtHalfItsSpeedWhileFiring()
+    public void InRangeAUnitClosesInAtItsFullSpeedWhileFiring()
     {
         ResourceManager.AddGroundWeaponForTesting(Weapon(hit: 0f, range: 40f));
         PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
@@ -266,15 +272,15 @@ public class HitFalloffAndReachTests : StarDriveTest
         UState.EvtOnGroundShot += shot => { if (shot.ShooterTroop == walkers) ++shots; };
         Tick(tile, dt: 1f);
 
-        Assert.IsTrue(walkers.Units.All(u => DistanceToTarget(u).AlmostEqual(35f, 0.01f)),
-                      $"in range at 40, each unit closes 5 in a second, half its speed: {DistanceToTarget(walkers.Units[0])}");
+        Assert.IsTrue(walkers.Units.All(u => DistanceToTarget(u).AlmostEqual(30f, 0.01f)),
+                      $"in range at 40, each unit closes 10 in a second, its full speed (3254): {DistanceToTarget(walkers.Units[0])}");
         AssertEqual(walkers.Units.Count, shots, "and each fires as it goes");
     }
 
     [TestMethod]
-    public void AUnitStandsStillOnceAtHalfItsRangeAndNeverStepsBack()
+    public void AUnitStandsStillOnceAtItsEffectiveRangeAndNeverStepsBack()
     {
-        ResourceManager.AddGroundWeaponForTesting(Weapon(hit: 0f, range: 40f));
+        ResourceManager.AddGroundWeaponForTesting(Weapon(hit: 0f, range: 40f, effective: 12f));
         PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
         Troop walkers = Place(Enemy, tile);
         Troop targets = Place(Player, tile);
@@ -291,7 +297,7 @@ public class HitFalloffAndReachTests : StarDriveTest
             Assert.IsTrue(distance <= last + 0.001f, $"tick {i}: the distance never grows, {distance} after {last}");
             last = distance;
         }
-        AssertEqual(0.02f, 20f, last, "it ends at half its range");
+        AssertEqual(0.02f, 12f, last, "it ends at its effective range of 12, whatever share of its max range that is");
 
         float x = walkers.Units[0].X;
         for (int i = 0; i < 50; ++i)

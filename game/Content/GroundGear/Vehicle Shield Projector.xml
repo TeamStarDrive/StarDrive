@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GroundGear>
+  <UID>Vehicle Shield Projector</UID>
+  <NameIndex>7501</NameIndex>
+  <Slot>Equipment</Slot>
+  <GroundMount>Vehicle</GroundMount>
+  <ShieldPowerMax>10</ShieldPowerMax>
+  <ShieldRechargeRate>3</ShieldRechargeRate>
+  <ShieldRechargeDelay>4</ShieldRechargeDelay>
+  <GroundSpeed>-0.25</GroundSpeed>
+  <GroundCost>6</GroundCost>
+  <Picture>GroundGear/VehicleShieldProjector</Picture>
+</GroundGear>

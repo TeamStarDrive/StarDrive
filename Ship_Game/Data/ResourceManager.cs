@@ -263,6 +263,7 @@ namespace Ship_Game
             Profiled(LoadTroops);
             Profiled(LoadWeapons);
             Profiled(LoadGroundWeapons);
+            Profiled(LoadGroundGear);
             Profiled(LoadTroopDesigns);
             Profiled(LoadShipModules); // Hotspot #4 124.9ms  5.65%
             Profiled(LoadGoods);
@@ -399,7 +400,8 @@ namespace Ship_Game
             RandomItemsList = Empty<RandomItem>.Array;
             WeaponsDict.Clear();
             GroundWeaponsDict.Clear();
-            TroopDesignsDict.Clear();
+            GroundGearDict.Clear();
+            TroopDesignsDict = new();
 
             ShipNames.Clear();
 
@@ -724,6 +726,22 @@ namespace Ship_Game
         }
 
         public static bool TryCreateTroop(string troopType, Empire forOwner, out Troop troop)
+            => TryCreateTroop(troopType, forOwner, DesignFor(troopType, forOwner), out troop);
+
+        static TroopDesign DesignFor(string troopType, Empire owner)
+            => owner != null && !owner.IsFaction ? owner.TroopDesignFor(troopType) : PremadeTroopDesign(troopType);
+
+        public static bool TryCreateTroop(TroopDesign design, Empire forOwner, out Troop troop)
+        {
+            if (design?.Troop == null)
+            {
+                troop = null;
+                return false;
+            }
+            return TryCreateTroop(design.Troop, forOwner, design, out troop);
+        }
+
+        static bool TryCreateTroop(string troopType, Empire forOwner, TroopDesign design, out Troop troop)
         {
             if (!GetTroopTemplate(troopType, out Troop template))
             {
@@ -740,11 +758,12 @@ namespace Ship_Game
                 troop.SetOwner(forOwner);
                 troop.Level = forOwner.data.MinimumTroopLevel;
             }
-            troop.FillUnits(PremadeTroopDesign(troopType));
+            troop.FillUnits(design);
+            troop.Design = design?.Name;
             return true;
         }
 
-        static readonly Map<string, TroopDesign> TroopDesignsDict = new();
+        static Map<string, TroopDesign> TroopDesignsDict = new();
 
         public static bool GetTroopDesign(string name, out TroopDesign design)
         {
@@ -759,7 +778,7 @@ namespace Ship_Game
 
         static void LoadTroopDesigns()
         {
-            TroopDesignsDict.Clear();
+            TroopDesignsDict = new();
             FileInfo[] files = GatherFilesUnified("TroopDesigns", "troop", alwaysUnify: true);
             DebugResourceLoading("LoadTroopDesigns", files);
             for (int i = 0; i < files.Length; ++i)
@@ -770,11 +789,363 @@ namespace Ship_Game
                     continue;
                 if (TroopDesignsDict.ContainsKey(design.Name))
                     Log.Warning($"Troop design '{design.Name}' at {source} replaces another design of the same name");
+                design.IsPremade = true;
                 TroopDesignsDict[design.Name] = design;
             }
 
             LeaveOutTroopsWithoutADesign(TroopsList, TroopsDict);
             TroopsDictKeys = TroopsDict.Keys.ToArr();
+            SetTroopBodyCosts();
+            bool modOnly = GlobalStats.HasMod && !GlobalStats.Defaults.Mod.UseVanillaShips;
+            LoadAITroopDesigns(GatherFilesUnified(AITroopDesignsFolder, "troop", alwaysUnify: true, modOnly: modOnly));
+            LoadPlayerTroopDesigns();
+        }
+
+        public const string AITroopDesignsFolder = "GroundUnitsDesigns";
+
+        internal static void LoadAITroopDesigns(FileInfo[] files)
+        {
+            DebugResourceLoading("LoadAITroopDesigns", files);
+            for (int i = 0; i < files.Length; ++i)
+            {
+                string source = files[i].RelPath();
+                TroopDesign design = ReadTroopDesign(files[i], source);
+                if (design == null || !IsValidTroopDesign(design, source))
+                    continue;
+                TroopDesign existing = FindTroopDesignIgnoringCase(design.Name);
+                if (existing is { IsAIDesign: false })
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source} is left out: a premade design has that name");
+                    continue;
+                }
+                if (existing != null)
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source} replaces another design of the same name");
+                    TroopDesignsDict.Remove(existing.Name);
+                }
+                design.IsAIDesign = true;
+                design.Obsolete = false;
+                design.IsDefault = false;
+                TroopDesignsDict[design.Name] = design;
+            }
+        }
+
+        internal static string PlayerTroopDesignsFolderForTesting;
+
+        internal static string PlayerTroopDesignsFolder
+            => PlayerTroopDesignsFolderForTesting ?? (GlobalStats.IsUnitTest ? null : Dir.StarDriveAppData + "/Saved Troop Designs");
+
+        internal static void LoadPlayerTroopDesigns()
+        {
+            string folder = PlayerTroopDesignsFolder;
+            if (folder == null)
+                return;
+            FileInfo[] files = Dir.GetFilesNoSub(folder, "troop");
+            for (int i = 0; i < files.Length; ++i)
+            {
+                string source = files[i].FullName;
+                TroopDesign design = ReadTroopDesign(files[i], source);
+                if (design == null)
+                    continue;
+                if (!design.IsValidForCurrentMod)
+                {
+                    Log.Info($"Troop design '{design.Name}' at {source} [Mod:{design.ModName}] is left out of {GlobalStats.ModOrVanillaName}");
+                    continue;
+                }
+                if (!IsValidTroopDesign(design, source))
+                    continue;
+                if (FindTroopDesignIgnoringCase(design.Name) is TroopDesign existing)
+                {
+                    Log.Warning(existing.IsPlayerDesign
+                        ? $"Troop design '{design.Name}' at {source} is left out: {existing.Source?.FullName} has that name"
+                        : $"Troop design '{design.Name}' at {source} is left out: a premade design has that name");
+                    continue;
+                }
+                design.IsPlayerDesign = true;
+                design.Source = files[i];
+                if (design.Obsolete)
+                    design.IsDefault = false;
+                if (design.IsDefault && HasPlayerDefault(design.Troop))
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source} is not a default: another {design.Troop} design is");
+                    design.IsDefault = false;
+                }
+                TroopDesignsDict[design.Name] = design;
+            }
+        }
+
+        static bool HasPlayerDefault(string body)
+        {
+            foreach (TroopDesign design in TroopDesignsDict.Values)
+                if (design.IsPlayerDesign && design.IsDefault && design.Troop == body)
+                    return true;
+            return false;
+        }
+
+        static TroopDesign FindTroopDesignIgnoringCase(string name)
+        {
+            foreach (TroopDesign design in TroopDesignsDict.Values)
+                if (string.Equals(design.Name, name, StringComparison.OrdinalIgnoreCase))
+                    return design;
+            return null;
+        }
+
+        static readonly string[] DeviceNames =
+        {
+            "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+            "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+        };
+
+        static bool IsDeviceName(string name)
+        {
+            int dot = name.IndexOf('.');
+            string stem = (dot >= 0 ? name.Substring(0, dot) : name).TrimEnd();
+            for (int i = 0; i < DeviceNames.Length; ++i)
+                if (string.Equals(stem, DeviceNames[i], StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
+
+        public static bool IsUsableTroopDesignName(string name)
+        {
+            if (name.IsEmpty() || name.Trim().Length != name.Length || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                return false;
+            for (int i = 0; i < name.Length; ++i)
+                if (name[i] < ' ' || name[i] > '~')
+                    return false;
+            if (IsDeviceName(name))
+                return false;
+            TroopDesign existing = FindTroopDesignIgnoringCase(name);
+            return existing == null || existing.IsPlayerDesign && existing.Name == name;
+        }
+
+        public static IReadOnlyCollection<TroopDesign> TroopDesigns => TroopDesignsDict.Values;
+
+        public static bool SaveTroopDesign(TroopDesign design)
+        {
+            string folder = PlayerTroopDesignsFolder;
+            if (folder == null || design == null || !IsUsableTroopDesignName(design.Name) || !IsValidTroopDesign(design, design.Name))
+                return false;
+
+            TroopDesign saved = design.Clone();
+            saved.ModName = TroopDesign.FileText(GlobalStats.ModName);
+            saved.IsPlayerDesign = true;
+            saved.IsPremade = false;
+            saved.IsAIDesign = false;
+            TroopDesignsDict.TryGetValue(saved.Name, out TroopDesign old);
+            saved.Obsolete = saved.Obsolete && !saved.IsDefault && old is { IsPlayerDesign: true, Obsolete: true };
+            if (!saved.SurvivesSave())
+            {
+                Log.Warning($"Troop design '{saved.Name}' is not saved: its file would not read back the same");
+                return false;
+            }
+            FileInfo file = old?.Source != null
+                ? old.Source
+                : FreeTroopDesignFile(folder, saved.Name);
+            if (file == null)
+            {
+                Log.Warning($"Troop design '{saved.Name}' is not saved: no free file name in {folder}");
+                return false;
+            }
+            try
+            {
+                saved.Save(file);
+            }
+            catch (Exception e)
+            {
+                Log.Error(e, $"Failed to save troop design '{saved.Name}' to {file.FullName}");
+                return false;
+            }
+            saved.Source = file;
+            SetTroopDesign(saved);
+            if (saved.IsDefault)
+                ClearOtherDefaults(saved);
+            return true;
+        }
+
+        public static bool SetTroopDesignObsolete(TroopDesign design, bool obsolete)
+        {
+            if (design?.Name == null || !TroopDesignsDict.TryGetValue(design.Name, out TroopDesign current)
+                || !current.IsPlayerDesign || current.Source == null)
+                return false;
+            if (current.Obsolete == obsolete)
+                return true;
+            TroopDesign changed = current.Clone();
+            changed.Obsolete = obsolete;
+            if (obsolete)
+                changed.IsDefault = false;
+            try
+            {
+                changed.Save(changed.Source);
+            }
+            catch (Exception e)
+            {
+                Log.Error(e, $"Failed to save troop design '{changed.Name}' to {changed.Source.FullName}");
+                return false;
+            }
+            SetTroopDesign(changed);
+            return true;
+        }
+
+        static void ClearOtherDefaults(TroopDesign kept)
+        {
+            foreach (TroopDesign design in TroopDesignsDict.Values)
+            {
+                if (design == kept || !design.IsPlayerDesign || !design.IsDefault || design.Troop != kept.Troop)
+                    continue;
+                TroopDesign cleared = design.Clone();
+                cleared.IsDefault = false;
+                try
+                {
+                    cleared.Save(cleared.Source);
+                }
+                catch (Exception e)
+                {
+                    Log.Error(e, $"Failed to clear the default of troop design '{design.Name}' at {design.Source?.FullName}");
+                }
+                SetTroopDesign(cleared);
+            }
+        }
+
+        static void SetTroopDesign(TroopDesign design)
+        {
+            var designs = new Map<string, TroopDesign>(TroopDesignsDict);
+            designs[design.Name] = design;
+            TroopDesignsDict = designs;
+        }
+
+        static void RemoveTroopDesign(string name)
+        {
+            var designs = new Map<string, TroopDesign>(TroopDesignsDict);
+            designs.Remove(name);
+            TroopDesignsDict = designs;
+        }
+
+        static FileInfo FreeTroopDesignFile(string folder, string name)
+        {
+            for (int n = 1; n <= 1000; ++n)
+            {
+                var file = new FileInfo(n == 1 ? $"{folder}/{name}.troop" : $"{folder}/{name} ({n}).troop");
+                if (!file.Exists && !IsTroopDesignSource(file))
+                    return file;
+            }
+            return null;
+        }
+
+        static bool IsTroopDesignSource(FileInfo file)
+        {
+            foreach (TroopDesign design in TroopDesignsDict.Values)
+                if (design.Source != null && string.Equals(design.Source.FullName, file.FullName, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
+
+        public static bool DeleteTroopDesign(string name)
+        {
+            if (name == null || !TroopDesignsDict.TryGetValue(name, out TroopDesign design) || !design.IsPlayerDesign)
+                return false;
+            if (design.Source != null)
+            {
+                try
+                {
+                    design.Source.Refresh();
+                    if (design.Source.Exists)
+                        design.Source.Delete();
+                }
+                catch (Exception e)
+                {
+                    Log.Error(e, $"Failed to delete troop design '{name}' at {design.Source.FullName}");
+                    return false;
+                }
+            }
+            RemoveTroopDesign(name);
+            return true;
+        }
+
+        static readonly Map<string, float> TroopBodyCosts = new();
+
+        internal static void SetTroopBodyCosts()
+        {
+            TroopBodyCosts.Clear();
+            for (int i = 0; i < TroopsList.Count; ++i)
+            {
+                Troop troop = TroopsList[i];
+                float body = BodyCostOf(troop);
+                if (body <= 0f && troop.Cost > 0f)
+                    Log.Warning($"Troop '{troop.Name}' costs {troop.Cost}, no more than its premade design's gear: its body costs 0");
+                TroopBodyCosts[troop.Name] = body;
+            }
+        }
+
+        static float BodyCostOf(Troop template)
+            => Math.Max(template.Cost - DesignGearCost(PremadeTroopDesign(template.Name), template), 0f);
+
+        public static float TroopBodyCost(string troopType)
+        {
+            if (troopType == null)
+                return 0f;
+            if (TroopBodyCosts.TryGetValue(troopType, out float cost))
+                return cost;
+            return GetTroopTemplate(troopType, out Troop template) ? BodyCostOf(template) : 0f;
+        }
+
+        public static float GearCost(string weapon)
+            => GetGroundWeapon(weapon, out IWeaponTemplate w) ? w.GroundCost : 0f;
+
+        public static float PieceCost(string piece)
+            => GetGroundGear(piece, out GroundGear g) ? g.GroundCost : 0f;
+
+        static bool CarriedBefore(TroopDesign design, string weapon, int figure)
+        {
+            for (int i = 0; i < figure; ++i)
+                if (design.WeaponOf(i) == weapon)
+                    return true;
+            return false;
+        }
+
+        static float DesignGearCost(TroopDesign design, Troop body)
+        {
+            if (design == null)
+                return 0f;
+            float items = 0f;
+            for (int i = 0; i < body.SquadSize; ++i)
+            {
+                int figure = body.FigureOf(i);
+                for (int s = 0; s < body.WeaponSlotCount; ++s)
+                    items += GearCost(design.WeaponAt(figure, s));
+                items += PieceCost(design.ArmorOf(figure));
+                for (int s = 0; s < body.GearSlotCount; ++s)
+                    items += PieceCost(design.GearAt(figure, s));
+            }
+            return items * body.SoldierShare;
+        }
+
+        public static bool TroopDesignCannotMove(TroopDesign design)
+        {
+            if (design?.Troop == null || !GetTroopTemplate(design.Troop, out Troop body) || !(body.UnitSpeed > 0f))
+                return false;
+            for (int figure = 0; figure < body.Figures; ++figure)
+            {
+                float speed = body.UnitSpeed;
+                for (int s = 0; s < body.WeaponSlotCount; ++s)
+                    if (GetGroundWeapon(design.WeaponAt(figure, s), out IWeaponTemplate weapon))
+                        speed += weapon.GroundSpeed;
+                if (GetGroundGear(design.ArmorOf(figure), out GroundGear armor))
+                    speed += armor.GroundSpeed;
+                for (int s = 0; s < body.GearSlotCount; ++s)
+                    if (GetGroundGear(design.GearAt(figure, s), out GroundGear piece))
+                        speed += piece.GroundSpeed;
+                if (!(speed > 0f))
+                    return true;
+            }
+            return false;
+        }
+
+        public static float TroopDesignCost(TroopDesign design)
+        {
+            if (design?.Troop == null || !GetTroopTemplate(design.Troop, out Troop body))
+                return 0f;
+            return TroopBodyCost(design.Troop) + DesignGearCost(design, body);
         }
 
         internal static TroopDesign ReadTroopDesign(FileInfo file, string source)
@@ -811,24 +1182,55 @@ namespace Ship_Game
                 Log.Warning($"Troop design '{design.Name}' at {source}: troop type '{design.Troop}' does not exist");
                 return false;
             }
-            if (design.Weapons.Length == 0)
+            Troop body = TroopsDict[design.Troop];
+            if (design.Weapons.Length > body.Figures || design.Armor.Length > body.Figures || design.Gear.Length > body.Figures
+                || design.Ranges.Length > body.Figures || design.Colors.Length > body.Figures)
             {
-                Log.Warning($"Troop design '{design.Name}' at {source} names no weapons");
+                Log.Warning($"Troop design '{design.Name}' at {source} lists more figures than a {design.Troop} squad's {body.Figures}");
                 return false;
             }
             bool anyDamage = false;
-            for (int i = 0; i < design.Weapons.Length; ++i)
+            for (int i = 0; i < body.Figures; ++i)
             {
-                if (!GroundWeaponsDict.TryGetValue(design.Weapons[i], out IWeaponTemplate w))
+                string uid = design.WeaponOf(i);
+                if (uid == null)
                 {
-                    Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{design.Weapons[i]}' does not exist");
+                    Log.Warning($"Troop design '{design.Name}' at {source}: figure {i + 1} carries no weapon");
+                    return false;
+                }
+                if (!GroundWeaponsDict.TryGetValue(uid, out IWeaponTemplate w))
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does not exist");
+                    return false;
+                }
+                if (!GroundWeaponFits(body, w))
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{uid}' ({w.GroundMount})");
+                    return false;
+                }
+                if (!TroopDesign.IsRange(design.Ranges.Length > i ? design.Ranges[i] : null))
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source}: figure {i + 1} has range '{design.Ranges[i]}', expected Close or {TroopDesign.MaxRange}");
                     return false;
                 }
                 if (w.HitChance <= 0f || w.DamageAmount <= 0f)
-                    Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{design.Weapons[i]}' does no damage, so its units rate 0 and the AI never lands them");
+                {
+                    if (!CarriedBefore(design, uid, i))
+                        Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does no damage, so its units rate 0 and the AI never lands them");
+                }
                 else
+                {
                     anyDamage = true;
+                }
             }
+            for (int i = 0; i < body.Figures; ++i)
+            {
+                if (!IsValidPiece(design, source, body, design.ArmorOf(i), GearSlot.Armor)
+                    || !IsValidPiece(design, source, body, design.GearOf(i), GearSlot.Equipment))
+                    return false;
+            }
+            if (!HasValidMoreSlots(design, source, body, ref anyDamage))
+                return false;
             if (!anyDamage)
             {
                 Log.Warning($"Troop design '{design.Name}' at {source}: none of its weapons does damage, so its squads could never win a fight");
@@ -837,8 +1239,134 @@ namespace Ship_Game
             return true;
         }
 
-        internal static void AddTroopDesignForTesting(TroopDesign design) => TroopDesignsDict[design.Name] = design;
-        internal static void RemoveTroopDesignForTesting(string name) => TroopDesignsDict.Remove(name);
+        static int MostSlotsListed(string[][] slots)
+        {
+            int most = 0;
+            for (int i = 0; i < slots.Length; ++i)
+            {
+                string[] items = slots[i];
+                if (items == null)
+                    continue;
+                for (int s = items.Length - 1; s >= 0; --s)
+                {
+                    if (items[s].NotEmpty())
+                    {
+                        most = Math.Max(most, s + 1);
+                        break;
+                    }
+                }
+            }
+            return most;
+        }
+
+        static bool HasValidMoreSlots(TroopDesign design, string source, Troop body, ref bool anyDamage)
+        {
+            if (design.MoreWeapons.Length > body.Figures || design.MoreGear.Length > body.Figures)
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source} lists more figures than a {design.Troop} squad's {body.Figures}");
+                return false;
+            }
+            if (1 + MostSlotsListed(design.MoreWeapons) > body.WeaponSlotCount)
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source} lists more weapons per team than a {design.Troop}'s {body.WeaponSlotCount} weapon slots");
+                return false;
+            }
+            if (1 + MostSlotsListed(design.MoreGear) > body.GearSlotCount)
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source} lists more gear per team than a {design.Troop}'s {body.GearSlotCount} gear slots");
+                return false;
+            }
+            for (int i = 0; i < body.Figures; ++i)
+            {
+                for (int s = 1; s < body.WeaponSlotCount; ++s)
+                {
+                    string uid = design.WeaponAt(i, s);
+                    if (uid == null)
+                        continue;
+                    if (!GroundWeaponsDict.TryGetValue(uid, out IWeaponTemplate w))
+                    {
+                        Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does not exist");
+                        return false;
+                    }
+                    if (!GroundWeaponFits(body, w))
+                    {
+                        Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{uid}' ({w.GroundMount})");
+                        return false;
+                    }
+                    if (w.HitChance > 0f && w.DamageAmount > 0f)
+                        anyDamage = true;
+                    else if (i == 0 || design.WeaponAt(i - 1, s) != uid)
+                        Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does no damage, so the slot it fills adds nothing");
+                }
+                for (int s = 1; s < body.GearSlotCount; ++s)
+                {
+                    string uid = design.GearAt(i, s);
+                    if (!IsValidPiece(design, source, body, uid, GearSlot.Equipment))
+                        return false;
+                    for (int before = 0; uid != null && before < s; ++before)
+                    {
+                        if (design.GearAt(i, before) == uid)
+                        {
+                            Log.Warning($"Troop design '{design.Name}' at {source}: figure {i + 1} carries '{uid}' twice; each gear piece goes on once");
+                            return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        static void CheckJets(Troop troop, string source)
+        {
+            if (troop.JetColor.NotEmpty())
+            {
+                if (Troop.TryParseRgb(troop.JetColor, out var tint))
+                    troop.JetTint = tint;
+                else
+                    Log.Warning($"Troop type '{troop.Name}' at {source} sets JetColor '{troop.JetColor}', which is not R,G,B with each from 0 to 255; its jets are orange");
+            }
+            if ((troop.JetPoints != null || troop.JetColor.NotEmpty()) && !troop.IsAirborne)
+                Log.Warning($"Troop type '{troop.Name}' at {source} sets its jets, but only an airborne vehicle has them");
+        }
+
+        static void WarnAboutSlots(Troop troop, string source)
+        {
+            if (troop.Airborne && !troop.IsVehicle)
+                Log.Warning($"Troop type '{troop.Name}' at {source} is Airborne, but only a vehicle can be; it fights on the ground");
+            if (!troop.IsVehicle && (troop.WeaponSlots > 1 || troop.GearSlots > 1))
+                Log.Warning($"Troop type '{troop.Name}' at {source} sets WeaponSlots or GearSlots, but only a vehicle has more than one; it keeps one of each");
+            else if (troop.IsAirborne && (troop.WeaponSlots > Troop.MostAirborneWeaponSlots || troop.GearSlots > Troop.MostAirborneGearSlots))
+                Log.Warning($"Troop type '{troop.Name}' at {source} is airborne and sets more than {Troop.MostAirborneWeaponSlots} weapon slots or {Troop.MostAirborneGearSlots} gear slots; it gets that many");
+            else if (troop.WeaponSlots > Troop.MostWeaponSlots || troop.GearSlots > Troop.MostGearSlots)
+                Log.Warning($"Troop type '{troop.Name}' at {source} sets more than {Troop.MostWeaponSlots} weapon slots or {Troop.MostGearSlots} gear slots; it gets that many");
+        }
+
+        static bool IsValidPiece(TroopDesign design, string source, Troop body, string uid, GearSlot slot)
+        {
+            if (uid == null)
+                return true;
+            if (!GroundGearDict.TryGetValue(uid, out GroundGear piece))
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source}: {slot} piece '{uid}' does not exist");
+                return false;
+            }
+            if (piece.Slot != slot || !piece.Fits(body))
+            {
+                Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot wear '{uid}' ({piece.Slot}, {piece.GroundMount}) as {slot}");
+                return false;
+            }
+            return true;
+        }
+
+        public static bool GroundWeaponFits(Troop body, IWeaponTemplate weapon)
+        {
+            if (weapon.GroundMount == GroundMount.Creature)
+                return true;
+            return weapon.GroundMount == (body.IsVehicle ? GroundMount.Vehicle : GroundMount.Infantry);
+        }
+
+        internal static void AddTroopDesignForTesting(TroopDesign design) => SetTroopDesign(design);
+        internal static void RemoveTroopDesignForTesting(string name) => RemoveTroopDesign(name);
 
         static void LoadTroops()
         {
@@ -849,11 +1377,13 @@ namespace Ship_Game
                 Troop troop = pair.Entity;
                 troop.Name = pair.Info.NameNoExt();
                 troop.Type = pair.Info.NameNoExt();
+                WarnAboutSlots(troop, pair.Info.RelPath());
+                CheckJets(troop, pair.Info.RelPath());
                 TroopsDict[troop.Name] = troop;
                 TroopsList.Add(troop);
 
                 if (troop.UnitHP <= 0f)
-                    troop.UnitHP = troop.BaseStrength / troop.SquadSize * Troop.HPPerStrength;
+                    troop.UnitHP = troop.BaseStrength / troop.FireUnits * Troop.HPPerStrength;
             }
             TroopsDictKeys = TroopsDict.Keys.ToArr();
         }
@@ -2264,6 +2794,8 @@ namespace Ship_Game
             return uid != null && GroundWeaponsDict.TryGetValue(uid, out template);
         }
 
+        public static IReadOnlyCollection<IWeaponTemplate> GroundWeapons => GroundWeaponsDict.Values;
+
         public static IWeaponTemplate GetGroundWeaponOrNull(string uid)
         {
             return GetGroundWeapon(uid, out IWeaponTemplate t) ? t : null;
@@ -2281,19 +2813,42 @@ namespace Ship_Game
             {
                 w.DebugSourceFile = file.RelPath();
                 w.UID = uid;
-                ValidateGroundWeaponStats(w);
-                if (w.HitChance <= 0f)
-                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it never hits");
-                if (TakesTooLongToCrossATile(w))
-                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} takes over {TileFight.SlowestFieldCrossing} s to cross a tile: raise its ProjectileSpeed");
-                if (!ValidGroundHitFalloff(w.GroundHitFalloff, out float falloff))
-                {
-                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has GroundHitFalloff {w.GroundHitFalloff}, outside 0 to 1: using {falloff}");
-                    w.GroundHitFalloff = falloff;
-                }
-                AddGroundWeapon(w);
+                AddLoadedGroundWeapon(w);
             }
         }
+
+        internal static bool AddLoadedGroundWeapon(WeaponTemplate w)
+        {
+            string uid = w.UID;
+            if (w.GroundMount == GroundMount.None)
+            {
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} names no GroundMount: Infantry, Vehicle or Creature. It is left out");
+                return false;
+            }
+            ValidateGroundWeaponStats(w);
+            if (w.HitChance <= 0f)
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it never hits");
+            if (TakesTooLongToCrossATile(w))
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} takes over {TileFight.SlowestFieldCrossing} s to cross a tile: raise its ProjectileSpeed");
+            if (w.BaseRange > 0f && w.GroundEffectiveRange <= 0f)
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has a Range but no GroundEffectiveRange: ground weapons reach by GroundEffectiveRange and GroundMaxRange");
+            if (w.GroundPicture.NotEmpty() && !TextureFileExists(w.GroundPicture))
+            {
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} names a GroundPicture 'Textures/{w.GroundPicture}' that does not exist, so its picture stays empty");
+                w.GroundPicture = null;
+            }
+            if (w.IsBeam && w.BeamTexture.NotEmpty() && !TextureFileExists("Beams/" + w.BeamTexture))
+            {
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} names a BeamTexture 'Textures/Beams/{w.BeamTexture}' that does not exist, so its beam is drawn with its ProjectileTexturePath");
+                w.BeamTexture = null;
+            }
+            AddGroundWeapon(w);
+            return true;
+        }
+
+        static bool TextureFileExists(string path)
+            => GetModOrVanillaFile($"Textures/{path}.png") != null || GetModOrVanillaFile($"Textures/{path}.dds") != null
+            || GetModOrVanillaFile($"Textures/{path}.xnb") != null;
 
         internal const float FallbackGroundFireDelay = 1f;
 
@@ -2302,15 +2857,29 @@ namespace Ship_Game
             w.DamageAmount = ValidGroundStat(w, "DamageAmount", w.DamageAmount, 0f, float.MaxValue, 0f);
             w.HitChance = ValidGroundStat(w, "HitChance", w.HitChance, 0f, 100f, 0f);
             w.CritChance = ValidGroundStat(w, "CritChance", w.CritChance, 0f, 100f, 0f);
-            w.BaseRange = ValidGroundStat(w, "Range", w.BaseRange, 0f, float.MaxValue, 0f);
+            w.GroundEffectiveRange = ValidGroundStat(w, "GroundEffectiveRange", w.GroundEffectiveRange, 0f, float.MaxValue, 0f);
+            w.GroundMaxRange = ValidGroundStat(w, "GroundMaxRange", w.GroundMaxRange, 0f, float.MaxValue, 0f);
+            if (w.GroundMaxRange > 0f && w.GroundMaxRange < w.GroundEffectiveRange)
+                Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has GroundMaxRange {w.GroundMaxRange} below its GroundEffectiveRange {w.GroundEffectiveRange}: using {w.GroundEffectiveRange}");
+            else if (w.GroundMaxRange > 0f && w.GroundEffectiveRange <= 0f)
+                Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has a GroundMaxRange but no GroundEffectiveRange, so its shots fall off from point blank");
+            w.GroundMaxRange = Math.Max(w.GroundMaxRange, w.GroundEffectiveRange);
+            w.GroundArmorPiercing = ValidGroundStat(w, "GroundArmorPiercing", w.GroundArmorPiercing, 0f, float.MaxValue, 0f);
             w.ProjectileSpeed = ValidGroundStat(w, "ProjectileSpeed", w.ProjectileSpeed, 0f, float.MaxValue, 0f);
             w.SalvoDuration = ValidGroundStat(w, "SalvoTimer", w.SalvoDuration, 0f, float.MaxValue, 0f);
+            w.GroundCost = ValidGroundStat(w, "GroundCost", w.GroundCost, 0f, float.MaxValue, 0f);
+            w.GroundSpeed = ValidGroundStat(w, "GroundSpeed", w.GroundSpeed, -MostGroundSpeed, MostGroundSpeed, 0f);
             w.SalvoCount = ValidGroundCount(w, "SalvoCount", w.SalvoCount);
             w.ProjectileCount = ValidGroundCount(w, "ProjectileCount", w.ProjectileCount);
             if (!float.IsFinite(w.FireDelay) || w.FireDelay <= 0f)
             {
                 Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has FireDelay {w.FireDelay}: using {FallbackGroundFireDelay}");
                 w.FireDelay = FallbackGroundFireDelay;
+            }
+            if (w.IsBeam && !(w.BeamDuration > 0f && float.IsFinite(w.BeamDuration)))
+            {
+                Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} is a beam with BeamDuration {w.BeamDuration}: it fires single shots instead");
+                w.IsBeam = false;
             }
         }
 
@@ -2330,12 +2899,6 @@ namespace Ship_Game
             return valid;
         }
 
-        internal static bool ValidGroundHitFalloff(float falloff, out float valid)
-        {
-            valid = float.IsFinite(falloff) ? falloff.Clamped(0f, 1f) : WeaponTemplate.DefaultGroundHitFalloff;
-            return valid == falloff;
-        }
-
         internal static bool TakesTooLongToCrossATile(IWeaponTemplate w)
             => w.ProjectileSpeed > 0f && TileFight.FieldWidth / w.ProjectileSpeed > TileFight.SlowestFieldCrossing;
 
@@ -2348,6 +2911,78 @@ namespace Ship_Game
 
         internal static void AddGroundWeaponForTesting(WeaponTemplate w) => AddGroundWeapon(w);
         internal static void RemoveGroundWeaponForTesting(string uid) => GroundWeaponsDict.Remove(uid);
+
+        static readonly Map<string, GroundGear> GroundGearDict = new();
+
+        public static IReadOnlyCollection<GroundGear> AllGroundGear => GroundGearDict.Values;
+
+        public static bool GetGroundGear(string uid, out GroundGear gear)
+        {
+            gear = null;
+            return uid != null && GroundGearDict.TryGetValue(uid, out gear);
+        }
+
+        public static GroundGear GetGroundGearOrNull(string uid) => GetGroundGear(uid, out GroundGear gear) ? gear : null;
+
+        static void LoadGroundGear()
+        {
+            GroundGearDict.Clear();
+            UIDEntityInfo<GroundGear>[] pieces = LoadUniqueEntitiesByFileUID<GroundGear>(
+                "GroundGear", "LoadGroundGear", g => g.UID, modOnly: false
+            );
+            foreach ((FileInfo file, GroundGear g, string uid) in pieces)
+            {
+                g.DebugSourceFile = file.RelPath();
+                g.UID = uid;
+                AddLoadedGroundGear(g);
+            }
+        }
+
+        internal static bool AddLoadedGroundGear(GroundGear g)
+        {
+            if (g.Slot == GearSlot.None)
+            {
+                Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} names no Slot: Armor or Equipment. It is left out");
+                return false;
+            }
+            if (g.GroundMount is not (GroundMount.Infantry or GroundMount.Vehicle))
+            {
+                Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} names no GroundMount: Infantry or Vehicle. It is left out");
+                return false;
+            }
+            g.Armor = ValidGearStat(g, "Armor", g.Armor, 0f, float.MaxValue);
+            g.GroundSpeed = ValidGearStat(g, "GroundSpeed", g.GroundSpeed, -MostGroundSpeed, MostGroundSpeed);
+            g.ShieldPowerMax = ValidGearStat(g, "ShieldPowerMax", g.ShieldPowerMax, 0f, MostShieldStat);
+            g.ShieldRechargeRate = ValidGearStat(g, "ShieldRechargeRate", g.ShieldRechargeRate, 0f, MostShieldStat);
+            g.ShieldRechargeCombatRate = ValidGearStat(g, "ShieldRechargeCombatRate", g.ShieldRechargeCombatRate, 0f, MostShieldStat);
+            g.ShieldRechargeDelay = ValidGearStat(g, "ShieldRechargeDelay", g.ShieldRechargeDelay, 0f, MostShieldStat);
+            g.HealPerSecond = ValidGearStat(g, "HealPerSecond", g.HealPerSecond, 0f, MostShieldStat);
+            g.HitChanceBonus = ValidGearStat(g, "HitChanceBonus", g.HitChanceBonus, 0f, MostHitChanceBonus);
+            g.GroundCost = ValidGearStat(g, "GroundCost", g.GroundCost, 0f, float.MaxValue);
+            if (g.Picture.NotEmpty() && !TextureFileExists(g.Picture))
+            {
+                Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} names a Picture 'Textures/{g.Picture}' that does not exist, so its picture stays empty");
+                g.Picture = null;
+            }
+            GroundGearDict[g.UID] = g;
+            return true;
+        }
+
+        public const float MostGroundSpeed = 1000f;
+        public const float MostShieldStat = 1_000_000f;
+        public const float MostHitChanceBonus = 10f;
+
+        static float ValidGearStat(GroundGear g, string field, float value, float min, float max)
+        {
+            if (float.IsFinite(value) && value >= min && value <= max)
+                return value;
+            float valid = Math.Clamp(float.IsFinite(value) ? value : 0f, min, max);
+            Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} has {field} {value}: using {valid}");
+            return valid;
+        }
+
+        internal static void AddGroundGearForTesting(GroundGear g) => GroundGearDict[g.UID] = g;
+        internal static void RemoveGroundGearForTesting(string uid) => GroundGearDict.Remove(uid);
 
         static void LoadShipRoles()
         {

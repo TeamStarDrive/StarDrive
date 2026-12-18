@@ -10,7 +10,12 @@
   <CritChance>5</CritChance>
   <FireDelay>2.6</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
-  <Range>40</Range>
+  <GroundEffectiveRange>20</GroundEffectiveRange>
+  <GroundMaxRange>40</GroundMaxRange>
+  <GroundSpeed>-0.5</GroundSpeed>
+  <GroundCost>5.5</GroundCost>
+  <GroundMount>Vehicle</GroundMount>
+  <GroundPicture>GroundWeapons/Autocannon</GroundPicture>
   <ProjectileSpeed>150</ProjectileSpeed>
 
   <FireCueName>sd_weapon_flakcannon_01</FireCueName>
