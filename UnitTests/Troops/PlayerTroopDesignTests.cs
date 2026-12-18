@@ -312,7 +312,7 @@ public class PlayerTroopDesignTests : StarDriveTest
     public void ADesignIsDeletedByTheFileItCameFromWhateverThatFileIsCalled()
     {
         Directory.CreateDirectory(Folder);
-        string renamed = Path.Combine(Folder, "renamed by hand.troop");
+        string renamed = Path.Combine(Folder, "TEST_renamed by hand.troop");
         File.WriteAllText(renamed, Marines("TEST_Mine", Rifle).ToText());
         ResourceManager.LoadPlayerTroopDesigns();
         Assert.IsTrue(ResourceManager.GetTroopDesign("TEST_Mine", out _), "setup: the design loads by its own name");
@@ -325,7 +325,7 @@ public class PlayerTroopDesignTests : StarDriveTest
     public void ANewDesignNeverWritesOverAFileAlreadyThere()
     {
         Directory.CreateDirectory(Folder);
-        string renamed = Path.Combine(Folder, "renamed by hand.troop");
+        string renamed = Path.Combine(Folder, "TEST_renamed by hand.troop");
         string mine = Marines("TEST_Mine", Rifle).ToText();
         File.WriteAllText(renamed, mine);
         string other = Path.Combine(Folder, "TEST_Other.troop");
@@ -335,21 +335,21 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.IsTrue(ResourceManager.GetTroopDesign("TEST_Mine", out _) && !ResourceManager.GetTroopDesign("TEST_Other", out _),
                       "setup: one design loads from a renamed file, another is left out");
 
-        Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("renamed by hand", Launcher)), "a design named like the renamed file saves");
+        Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("TEST_renamed by hand", Launcher)), "a design named like the renamed file saves");
         Assert.AreEqual(mine, File.ReadAllText(renamed), "but not over the file of the design it came from");
-        Assert.AreEqual(Launcher, TroopDesign.Parse(new FileInfo(Path.Combine(Folder, "renamed by hand (2).troop"))).WeaponOf(0), "it takes the next free name");
+        Assert.AreEqual(Launcher, TroopDesign.Parse(new FileInfo(Path.Combine(Folder, "TEST_renamed by hand (2).troop"))).WeaponOf(0), "it takes the next free name");
 
         Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("TEST_Other", Launcher)), "a design named like the left-out one saves");
         Assert.AreEqual(otherMod, File.ReadAllText(other), "and leaves its file, which another mod may read, as it was");
 
         Assert.IsTrue(ResourceManager.DeleteTroopDesign("TEST_Mine"));
-        Assert.IsTrue(File.Exists(Path.Combine(Folder, "renamed by hand (2).troop")), "deleting the first design leaves the new one's file");
+        Assert.IsTrue(File.Exists(Path.Combine(Folder, "TEST_renamed by hand (2).troop")), "deleting the first design leaves the new one's file");
 
-        File.Delete(Path.Combine(Folder, "renamed by hand (2).troop"));
-        Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("renamed by hand (2)", Rifle)), "a design named like a file deleted outside the game saves");
-        string third = Path.Combine(Folder, "renamed by hand (2) (2).troop");
+        File.Delete(Path.Combine(Folder, "TEST_renamed by hand (2).troop"));
+        Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("TEST_renamed by hand (2)", Rifle)), "a design named like a file deleted outside the game saves");
+        string third = Path.Combine(Folder, "TEST_renamed by hand (2) (2).troop");
         Assert.IsTrue(File.Exists(third), "but not into that file, which a loaded design still came from");
-        Assert.IsTrue(ResourceManager.DeleteTroopDesign("renamed by hand"));
+        Assert.IsTrue(ResourceManager.DeleteTroopDesign("TEST_renamed by hand"));
         Assert.IsTrue(File.Exists(third), "so deleting that design leaves the new one's file");
     }
 

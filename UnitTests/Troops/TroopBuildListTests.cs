@@ -391,8 +391,11 @@ public class TroopBuildListTests : StarDriveTest
 
         BuildableListItem premade = rows.Single(r => r.TroopDesign.IsPremade);
         ObsoleteButton(premade).OnClick();
+        Assert.IsFalse(Player.IsObsolete(premade.TroopDesign), "the mark is made on the sim thread");
+        Universe.InvokePendingSimThreadActions();
         Assert.IsTrue(Player.IsObsolete(premade.TroopDesign));
         ObsoleteButton(premade).OnClick();
+        Universe.InvokePendingSimThreadActions();
         Assert.IsFalse(Player.IsObsolete(premade.TroopDesign), "a second click brings it back");
 
         Enemy.UnlockEmpireTroop("Space Marine");

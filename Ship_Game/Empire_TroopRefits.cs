@@ -27,6 +27,7 @@ namespace Ship_Game
 
         AutomaticTroopDesigns CheckedAutomaticDesigns;
         bool SquadRefitCheckDue;
+        int CheckedTrainingColonies;
 
         internal bool SquadRefitCheckDueForTesting => SquadRefitCheckDue;
 
@@ -142,7 +143,7 @@ namespace Ship_Game
                 if (!CanRefitSquadsAt(planet) || !planet.Safe || needsTile && planet.FreeTilesWithRebaseOnTheWay(this) == 0)
                     continue;
                 float turns = Math.Max(cost - planet.ProdHere, 0f) / Math.Max(planet.CurrentProductionToQueue, 0.01f);
-                float time = turns + ship.GetAstrogateTimeTo(planet) * (travelBack ? 2f : 1f);
+                float time = turns + SquadTripTurns(ship, planet) * (travelBack ? 2f : 1f);
                 if (time < bestTime)
                 {
                     best = planet;
@@ -150,6 +151,16 @@ namespace Ship_Game
                 }
             }
             return best;
+        }
+
+        internal float SquadTripTurns(Ship ship, Planet planet)
+        {
+            if (!ship.IsPlatformOrStation || !ResourceManager.Ships.GetDesign(GetAssaultShuttleName(), out IShipDesign shuttle))
+                return ship.GetAstrogateTimeTo(planet);
+            float distance = ship.Position.Distance(planet.Position);
+            float slow = Math.Min(planet.GravityWellForEmpire(this), distance);
+            return ((distance - slow) / Math.Max(ShipStats.GetFTLSpeed(shuttle, this), 1f)
+                    + slow / Math.Max(ShipStats.GetSTLSpeed(shuttle, this), 1f)) / Universe.P.TurnTimer;
         }
 
         void SendSquadsForRefit(Ship ship)
@@ -312,12 +323,23 @@ namespace Ship_Game
             => squad.RefitHome != null || ship != null && (AI.HasGoal(GoalType.RefitShipSquads, ship)
                                                              || IsLoneTroopShip(ship) && ship.AI.State == AIState.Rebase);
 
+        int TrainingColoniesKey()
+        {
+            int key = 17;
+            for (int i = 0; i < OwnedPlanets.Count; ++i)
+                if (OwnedPlanets[i].CanBuildInfantry)
+                    key = key * 31 + OwnedPlanets[i].Id;
+            return key;
+        }
+
         void MarkSquadsForAutomaticRefit()
         {
             AutomaticTroopDesigns designs = AutomaticDesigns();
-            if (!ReferenceEquals(designs, CheckedAutomaticDesigns))
+            int training = TrainingColoniesKey();
+            if (!ReferenceEquals(designs, CheckedAutomaticDesigns) || training != CheckedTrainingColonies)
             {
                 CheckedAutomaticDesigns = designs;
+                CheckedTrainingColonies = training;
                 SquadRefitCheckDue = true;
             }
             if (!SquadRefitCheckDue)

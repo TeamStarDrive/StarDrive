@@ -333,6 +333,8 @@ namespace Ship_Game
             OnDesignChanged();
         }
 
+        public void OnTroopChoiceChanged() => ShipSaved = false;
+
         void StripModules()
         {
             ModuleGrid.StartUndoableAction();

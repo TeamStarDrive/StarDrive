@@ -369,6 +369,37 @@ namespace Ship_Game.Universe.SolarBodies
             return true;
         }
 
+        public bool BuildsTroopDesign(string designName)
+        {
+            lock (ConstructionQueue)
+                for (int i = 0; i < ConstructionQueue.Count; ++i)
+                    if (ConstructionQueue[i].isTroop
+                        && string.Equals(ConstructionQueue[i].TroopDesignName, designName, StringComparison.OrdinalIgnoreCase))
+                        return true;
+            return false;
+        }
+
+        public void RepriceTroopDesign(string designName)
+        {
+            lock (ConstructionQueue)
+                for (int i = 0; i < ConstructionQueue.Count; ++i)
+                {
+                    QueueItem q = ConstructionQueue[i];
+                    if (!q.isTroop || !string.Equals(q.TroopDesignName, designName, StringComparison.OrdinalIgnoreCase)
+                        || Owner.QueuedTroopDesign(q.TroopType, q.TroopDesignName) is not { } built)
+                        continue;
+                    q.Cost = q.RefitTroop != null ? Owner.TroopRefitCost(q.RefitTroop, built) : Owner.TroopDesignActualCost(built);
+                }
+        }
+
+        public void MoveRefitSquadStrengthsWithMax(Empire owner, float before)
+        {
+            lock (ConstructionQueue)
+                for (int i = 0; i < ConstructionQueue.Count; ++i)
+                    if (ConstructionQueue[i].RefitTroop is { } squad && squad.Loyalty == owner)
+                        squad.MoveStrengthWithMax(before);
+        }
+
         public int SquadsRefittingFor(Goal trip)
         {
             int count = 0;
@@ -390,7 +421,7 @@ namespace Ship_Game.Universe.SolarBodies
                 for (int i = 0; i < ConstructionQueue.Count; ++i)
                 {
                     QueueItem q = ConstructionQueue[i];
-                    if (q.RefitTroop != null && (!forGarrison || q.Goal == null && q.RefitTroop.RefitHome == null))
+                    if (q.RefitTroop != null && (!forGarrison || q.TroopStaysHere))
                         ++count;
                 }
             return count;

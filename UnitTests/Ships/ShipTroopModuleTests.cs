@@ -306,6 +306,8 @@ public class ShipTroopModuleTests : StarDriveTest
             ShipModule bay = Module(Bay);
             shipyard.ModuleGrid.InstallModule(FreeFor(shipyard.ModuleGrid, bay), bay);
             TroopChoiceScrollList list = modules.ChooseTroopsSL;
+            FieldInfo saved = typeof(ShipDesignScreen).GetField("ShipSaved", Private);
+            saved.SetValue(shipyard, true);
 
             shipyard.ActiveModule = Module(BigBarracks);
             list.Refresh();
@@ -316,6 +318,7 @@ public class ShipTroopModuleTests : StarDriveTest
             list.Refresh();
             list.OnItemClicked(list.AllEntries.First(e => e.Choice == "*Spider Tank"));
             AssertEqual("*Spider Tank", shipyard.ActiveModule.HangarShipUID, "1 for 1");
+            Assert.IsTrue((bool)saved.GetValue(shipyard), "a choice for the module in hand changes the design only once it is placed");
         }
     }
 
@@ -375,16 +378,20 @@ public class ShipTroopModuleTests : StarDriveTest
             grid.InstallModule(FreeFor(grid, infantry), infantry);
             TroopChoiceScrollList list = modules.ChooseTroopsSL;
             shipyard.ActiveModule = null;
+            FieldInfo saved = typeof(ShipDesignScreen).GetField("ShipSaved", Private);
+            saved.SetValue(shipyard, true);
 
             shipyard.HighlightedModule = infantry;
             list.Refresh();
             list.OnItemClicked(list.AllEntries.First(e => e.Choice == "*Spider Tank"));
             Assert.IsNull(infantry.HangarShipUID, "a second tank squad for one bay");
+            Assert.IsTrue((bool)saved.GetValue(shipyard), "a refused choice changes nothing");
 
             shipyard.HighlightedModule = tanks;
             list.Refresh();
             list.OnItemClicked(list.AllEntries.First(e => e.Choice == "Spider Tank"));
             AssertEqual("Spider Tank", tanks.HangarShipUID, "the tank squad there may change its design");
+            Assert.IsFalse((bool)saved.GetValue(shipyard), "and the ship's design then has changes to save");
         }
     }
 

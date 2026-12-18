@@ -75,9 +75,9 @@ public partial class Planet
     public bool CivilianBuildingInTheWorks => ConstructionQueue.Any(qi => qi.IsCivilianBuilding && !qi.IsTerraformer);
 
     public bool CanBuildInfantry         => HasBuilding(b => b.AllowInfantry);
-    public bool TroopsInTheWorks         => ConstructionQueue.Any(t => t.isTroop);
+    public bool TroopsInTheWorks         => ConstructionQueue.Any(t => t.TroopStaysHere);
     public bool OrbitalsInTheWorks       => ConstructionQueue.Any(b => b.isOrbital || b.ShipData?.IsShipyard == true);
-    public int NumTroopsInTheWorks       => ConstructionQueue.Count(t => t.isTroop);
+    public int NumTroopsInTheWorks       => ConstructionQueue.Count(t => t.TroopStaysHere);
     public bool SwarmSatInTheWorks       => ConstructionQueue.Any(qi => qi.QType is QueueItemType.SwarmController);
 
     public bool TerraformerInTheWorks    => BuildingInQueue(Building.TerraformerId);

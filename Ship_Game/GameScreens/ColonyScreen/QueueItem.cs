@@ -51,6 +51,7 @@ namespace Ship_Game
 
         public bool IsCivilianBuilding => isBuilding && !IsMilitary;
         public bool IsRefit => Goal is RefitShip or RefitOrbital || RefitTroop != null;
+        public bool TroopStaysHere => isTroop && (RefitTroop == null || Goal == null && RefitTroop.RefitHome == null);
         string TroopLabel => RefitTroop != null ? string.Format(Localizer.Token(GameText.TroopRefitQueued), DesignLabel) : DesignLabel;
         string DesignLabel => TroopDesignName ?? string.Format(Localizer.Token(GameText.TroopBestLoadout), TroopType);
         public Rectangle rect;

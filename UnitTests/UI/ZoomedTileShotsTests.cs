@@ -897,6 +897,90 @@ public class ZoomedTileShotsTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AWreckLiesThereUntilItsFlamesAreOutEvenWhenItsDeathEndsTheFight()
+    {
+        (PlanetGridSquare tile, Troop soldiers, Troop tanks) = TankLanes();
+        View.Open(tile);
+        Shots.Update(tile, 10.0);
+        View.StepFigures(tile, 10.0);
+        tanks.Units[0].HP = 0f;
+        tile.Fighting = false;
+        Shots.Update(tile, 10.02);
+        View.StepFigures(tile, 10.02);
+        AssertEqual(1, View.Falls.Count, "setup: the tank falls as the fight ends");
+
+        View.StepFigures(tile, 10.02 + 4.9);
+        AssertEqual(1, View.Falls.Count, "its wreck lies there while it burns (3294)");
+        Assert.AreEqual(10.02 + ZoomedTileShots.WreckBurnTime, View.Falls[0].FadeFrom, 0.0001, "and starts to fade as its flames go out");
+        View.StepFigures(tile, 10.02 + ZoomedTileShots.WreckBurnTime + ZoomedTileView.FallFadeTime + 0.05);
+        AssertEqual(0, View.Falls.Count, "then it is gone");
+    }
+
+    [TestMethod]
+    public void ACrashThatEndsTheFightFallsUnfadedAndItsWreckLiesThereUntilItsFlamesAreOut()
+    {
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop body), "setup: the Spider Tank");
+        bool was = body.Airborne;
+        try
+        {
+            body.Airborne = true;
+            (PlanetGridSquare tile, Troop soldiers, Troop tanks) = TankLanes();
+            View.Open(tile);
+            Shots.Update(tile, 10.0);
+            View.StepFigures(tile, 10.0);
+            tanks.Units[1].HP = 0f;
+            tile.Fighting = false;
+            Shots.Update(tile, 10.02);
+            View.StepFigures(tile, 10.02);
+            AssertEqual(1, View.Falls.Count, "setup: it falls as the fight ends");
+            Assert.IsTrue(View.Falls[0].Crash, "setup: it crashes");
+            Assert.AreEqual(10.02 + ZoomedTileView.CrashTime + ZoomedTileShots.WreckBurnTime, View.Falls[0].FadeFrom, 0.0001,
+                            "it fades only once its wreck has burned 5 s where it landed, not while it falls (3294)");
+        }
+        finally
+        {
+            body.Airborne = was;
+        }
+    }
+
+    [TestMethod]
+    public void AtAFasterGameSpeedACrashKeepsTheSpeedItFlewAtOnScreen()
+    {
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop body), "setup: the Spider Tank");
+        bool was = body.Airborne;
+        float gameSpeed = UState.GameSpeed;
+        try
+        {
+            body.Airborne = true;
+            UState.GameSpeed = 4f;
+            (PlanetGridSquare tile, Troop soldiers, Troop tanks) = TankLanes();
+            TroopUnit flier = tanks.Units[1];
+            float speed = tanks.SpeedOf(flier) * 3f;
+            View.Open(tile);
+            double clock = 10.0;
+            const double frame = 1.0 / 60.0;
+            for (int f = 0; f < 90; ++f)
+            {
+                flier.X += speed / 60f;
+                clock += frame;
+                Shots.Update(tile, clock);
+                View.StepFigures(tile, clock);
+            }
+            flier.HP = 0f;
+            clock += frame;
+            Shots.Update(tile, clock);
+            View.StepFigures(tile, clock);
+            AssertEqual(1, View.Falls.Count, "setup: it falls");
+            AssertEqual(speed * 0.1f, speed, View.Falls[0].VX, "at 4x it crossed the screen at three times its speed, and so it crashes");
+        }
+        finally
+        {
+            UState.GameSpeed = gameSpeed;
+            body.Airborne = was;
+        }
+    }
+
+    [TestMethod]
     public void AShotThatKillsAVehicleLeavesNoFireOfItsOwnForItsWreckBurnsInstead()
     {
         (PlanetGridSquare tile, Troop soldiers, Troop tanks) = TankLanes();

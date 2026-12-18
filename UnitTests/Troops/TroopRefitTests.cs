@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDUtils;
 using Ship_Game;
@@ -33,6 +34,7 @@ public class TroopRefitTests : StarDriveTest
     const string Cannon = "TEST_RefitCannon";
     const string Carrier = "TEST_Excalibur-Class Supercarrier";
     const string Draug = "Draug Asteroid Base";
+    const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
     readonly string Folder;
     readonly Planet Homeworld;
     readonly TroopDesign Rifles;
@@ -542,6 +544,132 @@ public class TroopRefitTests : StarDriveTest
             armory.Dispose();
             UState.Paused = paused;
         }
+    }
+
+    void AcceptTheMessage()
+    {
+        Game.Tick();
+        MessageBoxScreen box = Game.Manager.Screens.OfType<MessageBoxScreen>().Last();
+        box.Accepted?.Invoke();
+        Game.Manager.RemoveScreen(box);
+    }
+
+    [TestMethod]
+    public void SavingADesignRepricesItsQueuedSquadsAndRefitsButOneWithSquadsQueuedIsNotDeleted()
+    {
+        AssertEqual("", Player.PlanetsBuildingTroopDesign(Rifles.Name), "setup: none queued");
+        Homeworld.Construction.Enqueue(Rifles, Rifles.Name, QueueItemType.Troop);
+        QueueItem fresh = Homeworld.ConstructionQueue.Single(q => q.isTroop && q.RefitTroop == null);
+        Troop squad = Squad(Rifles, Homeworld);
+        Refit(squad);
+        QueueItem refit = RefitItem(Homeworld);
+        AssertEqual(Homeworld.Name, Player.PlanetsBuildingTroopDesign(Rifles.Name), "a squad of it in a queue");
+        AssertEqual(Homeworld.Name, Player.PlanetsBuildingTroopDesign(Plasmas.Name.ToLower()), "a squad refitting to it, named in any case");
+
+        var armory = new ArmoryScreen(Universe, null);
+        try
+        {
+            armory.LoadContent();
+            TroopDesign dearer = SaveOver(armory, Rifles.Name, Plasma);
+            Assert.IsTrue(Player.TroopDesignActualCost(dearer) > Player.TroopDesignActualCost(Rifles), "setup: it costs more now");
+            AssertEqual(0.01f, Player.TroopDesignActualCost(dearer), fresh.Cost, "a queued squad of it costs what it is now built as (3293)");
+
+            TroopDesign cheaper = SaveOver(armory, Plasmas.Name, Rifle);
+            Assert.IsTrue(Player.TroopRefitCost(squad, cheaper) < Player.TroopRefitCost(squad, Plasmas), "setup: refitting to it costs less now");
+            AssertEqual(0.01f, Player.TroopRefitCost(squad, cheaper), refit.Cost, "and so does a refit to it");
+
+            var load = new ArmoryLoadScreen(armory);
+            load.LoadContent();
+            MethodInfo promptDelete = typeof(ArmoryLoadScreen).GetMethod("PromptDelete", Private);
+            promptDelete.Invoke(load, new object[] { cheaper });
+            AcceptTheMessage();
+            Assert.IsTrue(ResourceManager.GetTroopDesign(Plasmas.Name, out _), "a design with a squad refitting to it is not deleted");
+            Homeworld.Construction.Cancel(refit);
+            promptDelete.Invoke(load, new object[] { cheaper });
+            AcceptTheMessage();
+            Assert.IsFalse(ResourceManager.GetTroopDesign(Plasmas.Name, out _), "with none, it is once the player agrees");
+        }
+        finally
+        {
+            armory.Dispose();
+        }
+    }
+
+    TroopDesign SaveOver(ArmoryScreen armory, string name, string weapon)
+    {
+        Assert.IsTrue(ResourceManager.GetTroopDesign(name, out TroopDesign current), $"setup: {name}");
+        armory.Edit(current);
+        armory.Editor.Put(LoadoutKind.Weapons, 0, weapon);
+        var save = new ArmorySaveScreen(armory);
+        save.LoadContent();
+        typeof(ArmorySaveScreen).GetMethod("TrySave", Private).Invoke(save, null);
+        AcceptTheMessage();
+        Universe.InvokePendingSimThreadActions();
+        Assert.IsTrue(ResourceManager.GetTroopDesign(name, out TroopDesign saved) && saved.WeaponOf(0) == weapon, $"setup: {name} is saved over");
+        return saved;
+    }
+
+    [TestMethod]
+    public void AStationsSquadsRefitWhereTheyAreDoneSoonestCountingTheirShuttlesTrip()
+    {
+        Planet outpost = NoBarracks();
+        Planet far = AddHomeWorldToEmpire(new Vector2(650_000), Player);
+        Troop a = Loose(Rifles);
+        Ship station = Station(outpost, a);
+        Mark(a);
+        Assert.IsTrue(station.Position.Distance(Homeworld.Position) < station.Position.Distance(far.Position),
+                      "setup: the other colony is farther from the station");
+
+        Homeworld.ProdHere = 0f;
+        far.ProdHere = 1_000_000f;
+        Assert.AreSame(far, Player.SquadRefitColonyFor(station, travelBack: true, needsTile: true),
+                       "the farther one, with the production at hand, by the shuttles' trip and not the station's own speed (3147 A)");
+
+        Homeworld.ProdHere = 1_000_000f;
+        Assert.AreSame(Homeworld, Player.SquadRefitColonyFor(station, travelBack: true, needsTile: true),
+                       "with the refit paid from storage at both, the nearer");
+
+        float trip = Player.SquadTripTurns(station, far);
+        Player.data.FTLModifier *= 4f;
+        Assert.IsTrue(Player.SquadTripTurns(station, far) < trip * 0.5f, "its empire's faster shuttles make the trip shorter");
+    }
+
+    [TestMethod]
+    public void AStationsSquadRefittingOnAColonyLetsItsGarrisonTrainButTheColonysOwnSquadDoesNot()
+    {
+        Planet outpost = NoBarracks();
+        Ship station = Station(outpost);
+        Troop visitor = OnColonyFromStation(station, Homeworld, marked: true);
+        for (int i = 0; i < 3 && RefitItem(Homeworld)?.RefitTroop != visitor; ++i)
+            Player.StartMarkedRefits();
+        Assert.AreSame(visitor, RefitItem(Homeworld)?.RefitTroop, "setup: the station's squad refits on the colony");
+        Assert.IsFalse(Homeworld.TroopsInTheWorks, "a squad that flies back to its station is no troop of the colony's");
+
+        Homeworld.AutoBuildTroops = true;
+        Homeworld.GarrisonSize = Homeworld.Troops.Count + 2;
+        Homeworld.BuildTroops();
+        Assert.IsTrue(Homeworld.ConstructionQueue.Any(q => q.isTroop && q.RefitTroop == null), "so its garrison trains one (3161)");
+
+        Refit(Squad(Rifles, Homeworld));
+        AssertEqual(1, Homeworld.ConstructionQueue.Count(q => q.RefitTroop != null && q.TroopStaysHere), "setup: the colony's own squad refits");
+        AssertEqual(2, Homeworld.NumTroopsInTheWorks, "and counts, as it comes back to the colony");
+    }
+
+    [TestMethod]
+    public void ASquadRefittingInTheQueueMovesWithTheStrengthBonus()
+    {
+        Troop squad = Squad(Rifles, Homeworld, level: 3);
+        squad.DamageUnits(1f);
+        float maxBefore = squad.MaxHP;
+        float before = squad.HP;
+        Assert.IsTrue(before < maxBefore, "setup: a wounded squad");
+        Refit(squad);
+        Assert.AreSame(squad, RefitItem(Homeworld)?.RefitTroop, "setup: it refits");
+
+        Player.AddGroundCombatModifier(0.5f);
+
+        Assert.IsTrue(squad.MaxHP > maxBefore, "setup: the bonus raised its max");
+        AssertEqual(0.001f, before + squad.MaxHP - maxBefore, squad.HP, "its HP moved by as much as its max, should its refit be cancelled");
     }
 
     Troop Loose(TroopDesign design, int level = 0)

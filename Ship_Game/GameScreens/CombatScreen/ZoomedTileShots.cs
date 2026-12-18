@@ -63,7 +63,7 @@ namespace Ship_Game
         const float FireSmokeScale = 0.6f;
         const float FireRise = 7f;
         const float BuildingFireSize = 2f;
-        const float WreckBurnTime = 5f;
+        internal const float WreckBurnTime = 5f;
         const float WreckDieDownTime = 2f;
         const float WreckThinTime = 10f;
         const float WreckSmokeRate = 10f;

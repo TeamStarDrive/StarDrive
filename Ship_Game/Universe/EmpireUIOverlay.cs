@@ -93,7 +93,7 @@ namespace Ship_Game
             // ShipList + Fleets are optional top-bar buttons that only fit on wider screens.
             // Add as many as the free span between the money panel (res4) and the right
             // panel (res5) can hold, prioritizing Fleets over ShipList. The always-present
-            // cluster (Shipyard, Ground Forces, Empire, Espionage, Diplomacy) spans ~890px with
+            // cluster (Shipyard, Armory, Empire, Espionage, Diplomacy) spans ~890px with
             // its gaps; each extra 168px button costs another 173px (button + 5px gap). The whole
             // cluster is then centered in the available span.
             float rangeForButtons = r5.Rect.X - (r4.Rect.X + r4.Rect.Width);

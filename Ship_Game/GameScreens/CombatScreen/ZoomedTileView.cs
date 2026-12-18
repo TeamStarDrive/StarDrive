@@ -557,7 +557,7 @@ namespace Ship_Game
                     float share = Math.Min(since / SpeedSmoothing, 1f);
                     look.VX += ((figure.X - look.X) / since - look.VX) * share;
                     look.VY += ((figure.Y - look.Y) / since - look.VY) * share;
-                    float most = Math.Max(figure.Troop.SpeedOf(unit), 0f);
+                    float most = Math.Max(figure.Troop.SpeedOf(unit), 0f) * P.Universe.GameSpeed;
                     float speedSq = look.VX * look.VX + look.VY * look.VY;
                     if (speedSq > most * most)
                     {
@@ -799,7 +799,7 @@ namespace Ship_Game
                 }
                 if (!fighting && fall.FadeFrom <= 0.0)
                 {
-                    fall.FadeFrom = clock;
+                    fall.FadeFrom = FadeStartOf(fall, clock);
                     Falls[i] = fall;
                 }
                 if (fall.FadeFrom > 0.0 && FallAlpha(clock - fall.FadeFrom) <= 0f)
@@ -835,6 +835,9 @@ namespace Ship_Game
                 Shots.CrashTrail(new Vector2(at.X, at.Y - lift - ZoomedTileShots.ShotHeight * size), puffs, size);
             }
         }
+
+        internal static double FadeStartOf(in Fall fall, double clock)
+            => fall.Troop.IsVehicle ? Math.Max(clock, fall.Start + (fall.Crash ? CrashTime : 0.0) + ZoomedTileShots.WreckBurnTime) : clock;
 
         static float FallAlphaAt(in Fall fall, double clock) => FallAlpha(fall.FadeFrom > 0.0 ? clock - fall.FadeFrom : 0.0);
 

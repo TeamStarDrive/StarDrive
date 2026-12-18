@@ -136,6 +136,13 @@ namespace Ship_Game.GameScreens.Armory
 
         void PromptDelete(TroopDesign design)
         {
+            if (Screen.Player.PlanetsBuildingTroopDesign(design.Name) is { Length: > 0 } planets)
+            {
+                GameAudio.NegativeClick();
+                ScreenManager.AddScreen(new MessageBoxScreen(this, string.Format(Localizer.Token(GameText.DesignInOurQueuesNoDelete), design.Name, planets),
+                                                             MessageBoxButtons.Ok, MessageWidth));
+                return;
+            }
             ScreenManager.AddScreen(new MessageBoxScreen(this, string.Format(Localizer.Token(GameText.ConfirmDeleteDesign), design.Name),
                                                          width: MessageWidth)
             {

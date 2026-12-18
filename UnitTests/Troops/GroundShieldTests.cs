@@ -402,18 +402,29 @@ public class GroundShieldTests : StarDriveTest
         UState.SimSeconds = 100.0;
         squad.SoakWithShield(squad.Units[2], 4f);
         aboard.SoakWithShield(aboard.Units[0], 4f);
+        UState.SimSeconds = 102.0;
+        UState.PrepareForSave();
+        AssertEqual(0.001f, 2f, squad.Units[2].ShieldHitAgo, "setup: saved while recharging, its last hit 2 s before");
+        UState.SimSeconds = 194.0;
+        squad.SoakWithShield(squad.Units[4], 4f);
         UState.SimSeconds = 200.0;
         squad.SoakWithShield(squad.Units[3], 2.5f);
         UState.PrepareForSave();
         AssertEqual(0f, aboard.Units[0].ShieldSpent, "a shield aboard a ship that has recharged is saved as full");
+        AssertEqual(0f, squad.Units[2].ShieldHitAgo, "and one that has recharged since an earlier save saves no hit time");
 
         AddHomeWorldToEmpire(new Vector2(-400_000), Enemy);
         SavedGame save = Universe.Save("UnitTest.GroundShield", throwOnError: true);
         UniverseScreen loaded = LoadSave(save.SaveFile);
         Planet home = loaded.UState.Planets.First(p => p.Name == Homeworld.Name);
         Troop back = home.Troops.GetTroopsOf(loaded.UState.Player).Single(t => t.Design == "TEST_Shielded");
+        loaded.UState.SimSeconds = 0.0;
         AssertEqual(0.001f, 4f, back.ShieldOf(back.Units[2]), "a shield that recharged before the save comes back full");
         AssertEqual(0.001f, 2.5f, back.Units[3].ShieldSpent, "one still recharging keeps what it had spent");
-        AssertEqual(0.001f, 1.5f, back.ShieldOf(back.Units[3]), "and recharges after a pause from the load on");
+        AssertEqual(0.001f, 1.5f, back.ShieldOf(back.Units[3]), "with what it had left");
+        AssertEqual(0.001f, 2f, back.ShieldOf(back.Units[4]), "one partly recharged comes back with what it had regained");
+        loaded.UState.SimSeconds = 1.0;
+        AssertEqual(0.001f, 3f, back.ShieldOf(back.Units[4]), "and goes on recharging, its pause already over");
+        AssertEqual(0.001f, 1.5f, back.ShieldOf(back.Units[3]), "while one hit just before the save still waits out its pause");
     }
 }

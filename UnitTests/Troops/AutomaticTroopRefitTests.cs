@@ -136,6 +136,28 @@ public class AutomaticTroopRefitTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AColonyThatStartsTrainingSquadsStartsTheCheckAgainForTheSquadsOnIt()
+    {
+        Planet outpost = AddHomeWorldToEmpire(new Vector2(-800_000), Enemy);
+        foreach (Building b in outpost.Buildings.ToArray())
+            if (b.AllowInfantry)
+                outpost.ScrapBuilding(b);
+        Assert.IsTrue(!outpost.CanBuildInfantry && outpost.Safe, "setup: a safe colony that cannot train squads");
+        Troop squad = Squad(Enemy, outpost);
+        Enemy.UnlockEmpireGroundWeapon(Strong);
+
+        Enemy.StartMarkedRefits();
+        Assert.IsTrue(OnTiles(outpost, squad) && RefitItems(outpost).Length == 0, "it cannot refit where it stands");
+        Assert.IsFalse(Enemy.SquadRefitCheckDueForTesting, "and does not keep the check going (3162)");
+
+        Building barracks = ResourceManager.CreateBuilding(outpost, "Military Outpost");
+        outpost.TilesList.First(t => t.CanPlaceBuildingHere(barracks)).PlaceBuilding(barracks, outpost);
+        Assert.IsTrue(outpost.CanBuildInfantry, "setup: now the colony trains squads");
+        Enemy.StartMarkedRefits();
+        Assert.IsFalse(OnTiles(outpost, squad), "the check starts again, and the squad refits there (3295)");
+    }
+
+    [TestMethod]
     public void ARefitThatRaisesASquadToItsEmpiresMinimumLevelCountsThatToo()
     {
         Squad(Enemy, Home);

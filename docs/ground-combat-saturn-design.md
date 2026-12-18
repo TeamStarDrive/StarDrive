@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590) and 3 (PR #591, the zoomed fight) are merged into `saturn-1.70`. Phase 4,
 troop design, is being built on `features/saturn-1.70-groundcombat/phase4` and merges into `saturn-1.70` when it is
 done. Progress is tracked under [Release plan](#release-plan). Phase 5 replaces the tiles with one field for the whole
-planet (3271), and boarding is phase 6. Decisions 2815-3291 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+planet (3271), and boarding is phase 6. Decisions 2815-3295 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-18,
-decisions up to 3291). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3295). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
@@ -33,6 +33,9 @@ section of this document says otherwise, this section is right. Phase 4 is still
   type without one is left out at load with a warning (2917 A), so a mod's races have no troops until it adds them.
 - **Ground weapons** in a `GroundWeapons` folder, and `GroundWeaponsUnlocked` lists in the mod's techs, including its
   own `Colonization.xml` when it replaces vanilla's.
+- **Armor and gear**: `GroundGearUnlocked` lists in the mod's techs. Vanilla's pieces load with the mod, but only a tech
+  that lists a piece unlocks it, so a mod whose copies of vanilla's armor, shield and other gear techs leave the lists
+  out never gets those pieces, and nothing at load says so.
 - **Combat buildings**: `DefaultGroundWeapon` and `GroundWeaponSlots`.
 - **Troop XML**: `Soldiers` and `UnitCount` for any troop that is not an infantry squad of 20 balanced as 10 units, or
   a vehicle squad of 4 balanced as 3.
@@ -61,7 +64,7 @@ fields the ground fight reads:
 | `JetPoints` | Where an airborne unit's jets start, as `<Vector2><X>..</X><Y>..</Y></Vector2>` points in its `TexturePath` frame's pixels, the frame facing right; each jet points down, flickering in length, and turns with the unit (3241). | two, at 48,87 and 80,87, under the sides of a 128-pixel frame's hull |
 | `JetColor` | The jets' color, as `R,G,B` from 0 to 255 (3241). | 255,150,60, orange |
 | `UnitDrawSize` | Size in the zoomed view. | 1 |
-| `UnitBodyPictures` | Pictures of a fallen unit, each a `<string>` path under `Textures` (vanilla's are in `Troops/Fallen`: two for each body, three for the Spider Tank and the Ancient Assault Drone). Each unit that falls gets one of those that load, picked at random. A vehicle shows it the moment it dies; a soldier tips over backward in 0.2 s first. Drawn at the frames' scale, facing right (a body's head on the left), its bottom edge on the ground and its middle where the unit stood (3278-3280). Any vehicle (`TargetType` `Hard`) that falls burns where it lies, with or without these pictures: for 5 s, then its flames die down over 2 s into heavy smoke, which thins to a quarter over 10 s and rises until the fight ends, all larger for a body drawn larger (3283). It burns its first 5 s even if the fight ends sooner (3285), and a shot that kills a vehicle leaves no fire of its own (3284). | none: the unit tips over and its frame lies there |
+| `UnitBodyPictures` | Pictures of a fallen unit, each a `<string>` path under `Textures` (vanilla's are in `Troops/Fallen`: two for each body, three for the Spider Tank and the Ancient Assault Drone). Each unit that falls gets one of those that load, picked at random. A vehicle shows it the moment it dies; a soldier tips over backward in 0.2 s first. Drawn at the frames' scale, facing right (a body's head on the left), its bottom edge on the ground and its middle where the unit stood (3278-3280). Any vehicle (`TargetType` `Hard`) that falls burns where it lies, with or without these pictures: for 5 s, then its flames die down over 2 s into heavy smoke, which thins to a quarter over 10 s and rises until the fight ends, all larger for a body drawn larger (3283). It burns its first 5 s even if the fight ends sooner (3285), and its wreck lies there until then before it fades, 5 s from when it lands for an airborne one (3294); a shot that kills a vehicle leaves no fire of its own (3284). | none: the unit tips over and its frame lies there |
 | `Cost` | The price of the troop's premade design; the body costs this less its premade gear (3054 A). | |
 | `PaintHue` | The hue, 0 to 360 degrees, of the body's paint: the part of its art that takes its team's color (3045 A). | none |
 | `PaintHueRange` | How far from `PaintHue`, in degrees, the paint reaches; it fades out over 12 more. | 20 |
@@ -130,7 +133,10 @@ Default=true
   designs stay read-only in Content (3041 A). A design saved in a mod records it in a `ModName=<mod>` line, one saved
   in vanilla has none, and each loads only where it fits, as ship designs do: a mod's only in that mod, vanilla's in
   vanilla and in mods that keep vanilla ships (`UseVanillaShips`), so not in Combined Arms or Star Trek. Saving a
-  design writes the mod it is saved in, any letter of the mod's name outside Latin-1 as `?` (3187).
+  design writes the mod it is saved in, any letter of the mod's name outside Latin-1 as `?` (3187). Saving one of
+  the player's designs over itself reprices every squad of it in the player's build queues, and every refit to it, at
+  its new cost, keeping the production already spent; deleting one is refused while a squad of it is queued or
+  refitting to it, and the message names the colonies (3293).
 - A `GroundUnitsDesigns` folder, in Content and in a mod's Content, holds premade designs for the AI in the same
   format, loaded as ship designs are: vanilla's and the mod's, or only the mod's in a mod that turns vanilla ships
   off. Vanilla has none yet. Unlike a body's premade design, one is built only once every weapon and piece in it is
@@ -190,7 +196,7 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `GroundMaxRange` | The weapon's reach. The hit chance falls evenly from full at the effective range to half at the max range. Left out, it equals the effective range and the weapon loses nothing over distance, as guided rockets do. |
 | `GroundArmorPiercing` | How much of its target's armor each shot ignores, a soldier's, a vehicle's or a combat building's: 1 ignores 1 point, and against less armor than that it adds nothing. Left out, 0 (3170). Vanilla: the Rail Rifle, Magrail Rifle, Hypervelocity Rifle and Plasma Thrower have 1 (3171). A kinetic weapon (`Tag_Kinetic`) adds its empire's armor piercing technologies, Armor Piercing +1 and Armor Phasing +2 in vanilla, as kinetic ship weapons do; the Armory shows the total, in gold when a technology raised it, the research screen the base (3174). |
 | `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). |
-| `GroundMount` | Required: `Infantry`, `Vehicle`, or `Creature` for natural weapons, never offered in the Armory (3062 A). A file that names none is left out with a warning, and so is every design carrying it (3150). `Both` is gone: a file naming it fails to load. |
+| `GroundMount` | Required: `Infantry`, `Vehicle`, or `Creature` for natural weapons, never offered in the Armory (3062 A). A file that names none is left out with a warning, and so is every design carrying it (3150). A value it does not know, such as the old `Both` or a misspelling, stops the whole mod from loading, with an error, as a wrong value in any content file does. |
 | `GroundCost` | Production cost per soldier carrying it, at his share (3059 A). |
 | `GroundSpeed` | Points it adds to the speed of the unit carrying it, in field units per second: negative slows it, positive speeds it up. A unit's speed is its body's `UnitSpeed` plus the `GroundSpeed` of all its weapons and pieces, never below 0. A design that would leave a team at 0 cannot be built, unless its body's own `UnitSpeed` is 0 (3248); a unit at 0 stays where it stands and fires only at what comes within its reach, picking a new target there when it must. At most 1,000 either way; left out, 0 (3243). The Armory shows it with its sign, and the research popup says "Slows the unit carrying it by 0.25." or "Makes the unit carrying it faster by 3." Vanilla: the Basic and Laser Rifles and the creatures' weapons 0, the other rifles and the beam rifles -0.25, the Plasma Thrower, the Rocket Launcher and every vehicle weapon -0.5 (3231). |
 | `GroundPicture` | Its picture in the Armory and among a technology's unlocks on the research screen (3196), a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that carries it (3148, 3151, 3196). Vanilla has every infantry weapon's so far, the Basic Rifle's `GroundWeapons/BasicRifle`, the Rail Rifle's `GroundWeapons/RailRifle`, the Magrail Rifle's `GroundWeapons/MagrailRifle`, the Laser Rifle's `GroundWeapons/LaserRifle`, the Photon Rifle's `GroundWeapons/PhotonRifle`, the Polaron Rifle's `GroundWeapons/PolaronRifle`, the Hypervelocity Rifle's `GroundWeapons/HypervelocityRifle`, the Plasma Thrower's `GroundWeapons/PlasmaThrower`, the Rocket Launcher's `GroundWeapons/RocketLauncher`, the Fusion Beam Rifle's `GroundWeapons/FusionBeamRifle` and the Phasor Beam Rifle's `GroundWeapons/PhasorBeamRifle`; and every vehicle weapon its own (3269): `GroundWeapons/Autocannon`, `GroundWeapons/MassDriver`, `GroundWeapons/HeavyLaser`, `GroundWeapons/SpiderTankCannon`, `GroundWeapons/PhotonCannon`, `GroundWeapons/PlasmaCannon`, `GroundWeapons/HypervelocityCannon`, `GroundWeapons/PolaronCannon` and `GroundWeapons/RemnantPulseCannon`. |
@@ -237,8 +243,8 @@ a speed (3175). A unit's armor and shield are those of its pieces added up, and 
 | Field | Meaning |
 |---|---|
 | `UID`, `NameIndex` | Its id and the text id of its display name; without `NameIndex` the id shows. |
-| `Slot` | Required: `Armor` or `Equipment`. A file that names none is left out with a warning. |
-| `GroundMount` | Required: `Infantry` or `Vehicle`, which bodies wear it; a file that names neither is left out. |
+| `Slot` | Required: `Armor` or `Equipment`. A file that names none is left out with a warning; a value it does not know stops the whole mod from loading, with an error. |
+| `GroundMount` | Required: `Infantry` or `Vehicle`, which bodies wear it; a file that names neither is left out, and a value it does not know stops the mod from loading as above. |
 | `Armor` | Armor it adds to its wearer's body armor, taken off every hit (3163). |
 | `GroundSpeed` | Points it adds to its wearer's speed, as a weapon's `GroundSpeed` does: negative slows, positive speeds up, at most 1,000 either way; left out, 0 (3243). Vanilla: the infantry vests and the shields -0.25, Heavy Plate -0.75, the vehicle armor pieces -0.5, Jump Jets +3, the kits, the Scope and the Stabilizers 0 (3231, 3246, 3257). The Armory and the research popup show it as they do a weapon's. `SpeedPenalty`, a share of speed, is gone. |
 | `ShieldPowerMax` | A personal shield of this many points. Every hit spends it first, critical hits too; armor piercing does nothing to it, and what gets through meets armor. Bombs, landing injuries, boarding and ship beams that wound troops aboard spend it too (3176, 3179). At most 1,000,000, as are the four below. |
@@ -268,11 +274,12 @@ A tech unlocks pieces as it unlocks ground weapons:
   have the Flak Vest and Vehicle Plating from the first turn; the others research them (3169, 3209). The research
   popup shows (Infantry) or (Vehicles) after the name of each ground weapon and piece a technology unlocks, as it
   shows a ship module's size; a creature weapon gets neither (3210).
-- Each unit's armor is its body's plus its team's two pieces'. A shot first spends the unit's shield, if it has one
+- Each unit's armor is its body's plus that of every piece its team wears, its armor piece, its gear piece and a
+  vehicle's extra gear pieces. A shot first spends the unit's shield, if it has one
   (3176); what is left loses that armor, less its weapon's `GroundArmorPiercing` and, for a kinetic weapon, its
   empire's armor piercing technologies (3174), and a hit no stronger than that does nothing unless it is critical
   (3170). Each team walks at its own speed, its weapon's and pieces' `GroundSpeed` added to its body's; the Armory's stats
-  show the squad's average armor, its shield per unit, its healing and its slowest speed. A squad's strength counts
+  show the squad's average armor, its shield per unit, its healing and its speed from its slowest team to its fastest. A squad's strength counts
   its units' average armor (3168).
 - Vanilla has four personal shields in the gear slot, two for infantry and two for vehicles, each recharging after
   4 s without a hit: on Energy Shielding the Personal Shield (4, 1 a second) and the Vehicle Shield Projector (10,
@@ -296,8 +303,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   rim, that a mod can replace; it is tinted and sized to the unit's drawn frame. The troop panel has a Shield row
   (3180, 3181).
 - What a shield has spent is saved, set to none when the game is saved if it has recharged; a shield still
-  recharging comes back with what it had left after its last hit, and its pause starts again when the game is
-  loaded. A squad's strength counts its units' shields, at their most, as HP that armor does not protect (3178).
+  recharging comes back with what it had regained, and its pause goes on from where it was when the game was saved. A squad's strength counts its units' shields, at their most, as HP that armor does not protect (3178).
 - The AI's automatic design wears, on every team, the unlocked armor piece and the unlocked gear piece that add the
   most strength to a body unit with its main weapon and what it already wears (the armor first, then the gear slots
   in order): the unit's effective HP (its HP and 20 s of its pieces' healing against a reference shot of 2 less its
@@ -402,10 +408,11 @@ A tech unlocks pieces as it unlocks ground weapons:
 - A colony queues a squad by its design at the design's price; a "best loadout" squad gets the loadout of when it is
   finished (3102 A).
 - The colony build list's Troops tab has a header per body the empire can train, infantry before vehicles, all open at
-  first. Under each come the body's best loadout, the player's default design (tagged "default"), the premade design
-  and the player's other designs by name; a design the empire cannot build yet is left out. A design that would leave
+  first. Under each come the body's best loadout, the player's default design (tagged "default"), the premade design,
+  the `GroundUnitsDesigns` designs the empire can build and the player's other designs by name; a design the empire cannot build yet is left out. A design that would leave
   a team at speed 0 is listed with its name in red, and a click on it builds nothing (3248). An AI empire's list holds
-  its best loadout and the premade design, and a creature's only its own design. A row shows its design's loadout in
+  its best loadout, the premade design and the `GroundUnitsDesigns` designs it can build, and a creature's only its own
+  design. A row shows its design's loadout in
   short ("4 Laser Rifle teams, 1 Rocket Launcher team") and its price (3058, 3096, 3103 B).
 - The button on a row marks a premade design or one of the player's obsolete, or brings it back: an obsolete design
   leaves the list unless Show obsolete is checked (3052 A, 3095). Each empire keeps its marks on premade designs in the
@@ -466,7 +473,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   the Heavy Personal Shield (3129 A, 3157). The AI checks its squads when its automatic design
   changes (a new ground weapon, armor or gear piece or weapon tech, a new body, or another number of heavy teams against its
   enemies), as it checks its ships for refits when a tech arrives, and then each turn until
-  no squad that could go qualifies: squads on colonies that do not train squads never count (3162).
+  no squad that could go qualifies: squads on colonies that do not train squads never count (3162), and a colony
+  that starts training squads starts the check again (3295).
   Qualifying squads on its safe colonies (not quarantined and not in a likely war zone) that train squads with no
   enemy troops leave for the queue, which places them with the ship refits; idle ships, as above, take theirs to such
   a colony and hand them over only while it is safe, and a station refits at its colony only while that is safe
@@ -480,7 +488,6 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 4
 
-- The Codex and tooltips (step 7).
 - Aimed weapons are parked (step 6, 3270).
 
 ### Coming in phase 5
@@ -489,6 +496,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   at most 30 squads a side, and the planet falls when no defending squad or combat building is left.
 - Smaller vanilla squads (3276): 12 soldiers for infantry, in 3 teams of 4, and 3 vehicles. A mod sets its own
   with `Soldiers`; a team stays 4 soldiers, or one vehicle.
+- The Codex and tooltips for phases 4 and 5 (3292).
 - Then the balance pass and the AI-only galaxy probe (2969 A).
 
 ## Decided
@@ -903,15 +911,19 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3280 | A body's XML lists its fallen pictures (`UnitBodyPictures`, in place of 3018's one `UnitBodyPicture`), and each unit that falls gets one of them at random, so a field of fallen units looks varied. Vanilla gives 2 or 3 a body; a picture that does not load is skipped (Gilad, 2026-12-18). |
 | 3281 | ChatGPT paints the fallen units' pictures from each unit's own frames, in the sprites' look, colors and angle: a soldier lying on his back, head to the left, without his weapon; a vehicle wrecked. ComfyUI's tries read the rifle as a raised limb and left the Spider Tank whole (Gilad, 2026-12-18). The Space Marine lies on his back or on his side; the Spider Tank's wreck is collapsed on its broken legs, blown apart, or its hull alone. |
 | 3282 | A vehicle's wreck smokes, the smoke made by the particle system rather than painted in its pictures (ChatGPT's smoke is cut away), built after every fallen picture is in (Gilad, 2026-12-18). |
-| 3283 | A vehicle's wreck burns as an explosion's fire does, flames and smoke, for 5 s; the flames die down over 2 s into heavy smoke (10 puffs a second, half as large again), which thins to a quarter over 10 s and stays a wisp until the fight ends, when its wreck starts to fade. A body drawn larger burns and smokes as much larger. A fallen soldier does not burn (Gilad, 2026-12-18: C, then D, from a preview sheet of four). |
+| 3283 | A vehicle's wreck burns as an explosion's fire does, flames and smoke, for 5 s; the flames die down over 2 s into heavy smoke (10 puffs a second, half as large again), which thins to a quarter over 10 s and stays a wisp until the fight ends, when its wreck starts to fade. A body drawn larger burns and smokes as much larger. A fallen soldier does not burn (Gilad, 2026-12-18: C, then D, from a preview sheet of four). [Amended by 3294: a wreck starts to fade only once its 5 s of flames are over.] |
 | 3284 | A: a shot that kills a vehicle leaves no fire of its own (an explosion's or a flamer's), so its wreck burns as 3283 says and not twice as hard; a shot that kills a soldier, or hits a building, leaves its fire as before (Gilad, 2026-12-18). |
 | 3285 | A: a wreck burns its first 5 s even if the fight ends sooner, so the fight's last vehicle burns too; only the smoke after its flames stops with the fight (Gilad, 2026-12-18). |
 | 3286 | C: the Ancient Assault Drone becomes airborne, and each race gets an airborne vehicle of its own (Gilad, 2026-12-18). |
 | 3287 | B: a weapon with less than 10 range cannot hit an airborne unit at all, so its wielder, or a combat building's slot, never picks one as a target. Vanilla's are the creatures' claws, mandibles and talons, at 5 (Gilad, 2026-12-18). |
 | 3288 | A: a squad's strength does not count being airborne until the balance pass after phase 5 (Gilad, 2026-12-18). |
 | 3289 | Each race also gets a ground vehicle of its own, and the Spider Tank becomes one race's (Gilad, 2026-12-18). |
-| 3290 | A: the races' own airborne and ground vehicles come in phase 5, with its balance pass; which race gets the Spider Tank, the technologies that unlock them and their art are decided then. Phase 4 ends with the Ancient Assault Drone airborne, the crash and the Codex (Gilad, 2026-12-18). |
+| 3290 | A: the races' own airborne and ground vehicles come in phase 5, with its balance pass; which race gets the Spider Tank, the technologies that unlock them and their art are decided then. Phase 4 ends with the Ancient Assault Drone airborne, the crash and the Codex (Gilad, 2026-12-18). [Amended by 3292: the Codex moves to phase 5.] |
 | 3291 | B, with C's smoke trail: a killed airborne unit crashes over 0.6 s, falling from its height faster and faster while it tips nose-down by 35 degrees, its jets out, trailing smoke; one that was moving keeps its speed and direction while it falls, one standing still slides 2 forward; where it lands it bursts as an explosion and turns to its wreck, whose fire (3283) starts then (Gilad, 2026-12-18; from a preview of three). |
+| 3292 | Phase 4's Codex and tooltips (step 7) move to phase 5, whose step 3 writes them for both phases: phase 5 changes the squads and the field that text would describe. Phase 4 merges into `saturn-1.70` after its PR review without them (Gilad, 2026-12-18). |
+| 3293 | B: saving one of the player's designs over itself reprices every squad of it queued on the player's colonies, and every refit to it, at the new design's cost, keeping the production already spent; deleting a design is refused while a squad of it is queued or refitting to it, naming the colonies, as the ship designer does for ships. A queued squad is priced when it is queued and built from the design as it is when it is done, so a design changed in between came out at the old price. A, refusing to save over such a design too, was chosen first and dropped when the review of the fixes found it would mostly block the player's default design, which the garrison keeps queued (Gilad, 2026-12-18; from the phase 4 PR review). |
+| 3294 | A: a vehicle's wreck starts to fade only once its 5 s of flames are over, counted from when it lands for an airborne one, even when its death ends the fight; before, the fight's last vehicle faded at once while its fire burned on, and an airborne one faded as it fell (Gilad, 2026-12-18; from the phase 4 PR review). Amends 3283. |
+| 3295 | A: a colony that starts training squads (a barracks built, or a colony with one gained) starts the AI's refit check again, so squads on it that qualify refit there; squads on colonies that cannot train squads still never keep the check going (3162 kept). Counting them as waiting, which the PR review suggested, would run the check every turn while an AI holds a colony without a barracks (Gilad, 2026-12-18; from the review of the PR review's fixes). |
 
 ## How ground combat worked before Saturn
 
@@ -1508,7 +1520,7 @@ folded in below.
 - [x] **AI.** The AI picks troop designs and its building weapons from the gear its research has unlocked, and values
   the troop-only techs in its research (2902, 2904). (Done in phase 1; step 1's automatic designs and step 3's AI slot
   picks build on it.)
-- [ ] **7. Codex and tooltips.** For what phase 4 changed; phase 5 rewrites the entries about tiles.
+- [ ] **7. Codex and tooltips: moved to phase 5, step 3 (3292).**
 - [x] **8. Designs and mods.** Saved troop designs record the mod they were saved in and load only where they fit
   (3187); a `GroundUnitsDesigns` folder of premade designs the AI builds while they are not outdated, and the player
   can build too (3188, 3189) (8ae4408dd).
@@ -1547,8 +1559,16 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
   others at half alpha (3275).
 - [ ] **2. Squad size.** Infantry squads of 12 soldiers in 3 teams of 4, vehicle squads of 3 vehicles (3276).
 - [ ] **2b. Race vehicles.** An airborne vehicle and a ground vehicle of its own for each race, the Spider Tank becoming one race's; which race, the technologies that unlock them and their art are settled then (3286, 3289, 3290).
-- [ ] **3. Codex and tooltips.** The Battle, Landing and Bombardment entries, and whatever phase 4's text says
-  about tiles.
+- [ ] **3. Codex and tooltips**, for phases 4 and 5 (3292). The Battle, Landing and Bombardment entries, and whatever
+  phase 4's text says about tiles. From phase 4:
+  - Airborne units: their slots, unguided weapons hitting them 25% less, no weapon under 10 range reaching them, the
+    beam swing, their look and the crash.
+  - Fallen units: a soldier's body, a vehicle's wreck at once, the wreck's fire and smoke.
+  - An entry for the Armory: designs, teams and their shares, Close in, team colors, Default and Obsolete, premade
+    designs and mods, refitting squads, repricing queued squads when a design is saved and refusing to delete a queued
+    one (3293), combat buildings' weapons and the team table; F1 in the Armory opens it and its tooltips link to it.
+  - Squads and Weapons (6,555 characters, 11 sections) and The Ground Battle (4,747) split into shorter topics.
+  - The other languages' Remnant troop description (`BB_RemnTroopDescr`) still calls the drone a tank.
 - [ ] **4. The balance pass** and the AI-only galaxy probe (2969 A), with the squad sizes' `UnitCount`, HP and prices
   (3276) and the balance notes under Open.
 

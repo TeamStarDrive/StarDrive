@@ -110,6 +110,21 @@ namespace Ship_Game
             return AutomaticTroopDesign(body);
         }
 
+        public void RepriceQueuedTroopDesign(string designName)
+        {
+            for (int i = 0; i < OwnedPlanets.Count; ++i)
+                OwnedPlanets[i].Construction.RepriceTroopDesign(designName);
+        }
+
+        public string PlanetsBuildingTroopDesign(string designName)
+        {
+            string planets = "";
+            for (int i = 0; i < OwnedPlanets.Count; ++i)
+                if (OwnedPlanets[i].Construction.BuildsTroopDesign(designName))
+                    planets = planets.IsEmpty() ? OwnedPlanets[i].Name : $"{planets}, {OwnedPlanets[i].Name}";
+            return planets;
+        }
+
         public bool IsObsolete(TroopDesign design)
             => design.IsPlayerDesign ? design.Obsolete
              : (design.IsPremade || design.IsAIDesign) && ObsoletePremadeTroopDesigns.Contains(design.Name);
@@ -174,6 +189,8 @@ namespace Ship_Game
 
         public float TroopDesignActualCost(TroopDesign design) => ResourceManager.TroopDesignCost(design) * TroopCostModifier;
 
+        public float TroopBuildCost(Troop body) => TroopDesignFor(body.Name) is { } design ? TroopDesignActualCost(design) : body.ActualCost(this);
+
         public bool CanWear(Troop body, GroundGear piece, GearSlot slot)
             => piece != null && piece.Slot == slot && piece.Fits(body) && IsGroundGearUnlocked(piece.UID);
 
@@ -195,6 +212,8 @@ namespace Ship_Game
         {
             if (body == null)
                 return null;
+            if (IsFaction && ResourceManager.PremadeTroopDesign(body) is { } premade)
+                return premade;
             return AutomaticDesigns().Chosen.TryGetValue(body, out TroopDesign design) ? design : AutomaticTroopDesign(body);
         }
 

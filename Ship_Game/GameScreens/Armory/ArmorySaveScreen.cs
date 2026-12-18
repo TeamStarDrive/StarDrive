@@ -144,6 +144,9 @@ namespace Ship_Game.GameScreens.Armory
                 return;
             }
             GameAudio.AffirmativeClick();
+            Empire player = Screen.Player;
+            string saved = Screen.Editor.Design.Name;
+            Screen.ParentUniverse.RunOnSimThread(() => player.RepriceQueuedTroopDesign(saved));
             Screen.OnDesignChanged();
             ExitScreen();
         }

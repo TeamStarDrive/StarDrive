@@ -182,6 +182,8 @@ namespace Ship_Game
                 }
                 else
                 {
+                    if (ActiveModule != Screen.ActiveModule && TroopModuleChoice.Normalized(ActiveModule.HangarShipUID) != choice)
+                        Screen.OnTroopChoiceChanged();
                     ActiveModule.HangarShipUID = choice;
                 }
             }

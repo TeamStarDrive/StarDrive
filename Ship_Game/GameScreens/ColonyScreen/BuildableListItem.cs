@@ -80,7 +80,9 @@ namespace Ship_Game
         void OnObsoleteClicked()
         {
             Empire owner = Screen.P.Owner;
-            owner.SetObsolete(TroopDesign, !owner.IsObsolete(TroopDesign));
+            TroopDesign design = TroopDesign;
+            bool obsolete = !owner.IsObsolete(design);
+            Screen.P.Universe.Screen.RunOnSimThread(() => owner.SetObsolete(design, obsolete));
         }
 
         public BuildableListItem HoveredRow()

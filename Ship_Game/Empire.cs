@@ -2999,6 +2999,7 @@ namespace Ship_Game
             {
                 foreach (Troop troop in planet.Troops.GetTroopsOf(this))
                     troop.MoveStrengthWithMax(before);
+                planet.Construction.MoveRefitSquadStrengthsWithMax(this, before);
             }
 
             Ship[] ships = Universe.Objects.GetAllShipsSlow();

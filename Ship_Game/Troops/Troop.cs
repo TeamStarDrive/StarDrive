@@ -867,11 +867,14 @@ namespace Ship_Game
             for (int i = 0; i < Units.Count; ++i)
             {
                 TroopUnit unit = Units[i];
+                unit.ShieldHitAgo = 0f;
                 if (unit.ShieldSpent <= 0f)
                     continue;
                 ShieldStats shield = ShieldOfPieces(unit);
                 if (ShieldLeft(unit, shield, now) >= shield.Max)
                     unit.ShieldSpent = 0f;
+                else
+                    unit.ShieldHitAgo = (float)(now - unit.ShieldHitAt);
             }
         }
 

@@ -91,6 +91,30 @@ public class PremadeAITroopDesignTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AFactionTrainsTheBodysPremadeDesign()
+    {
+        CreateAMinorFaction("Corsairs");
+        Assert.IsTrue(Faction.IsFaction, "setup: a faction");
+        Faction.UnlockEmpireTroop(Marine);
+        Unlock(Faction, Strong);
+        TroopDesign premade = ResourceManager.PremadeTroopDesign(Marine);
+        Assert.AreNotSame(premade, Faction.AutomaticTroopDesign(Marine), "setup: its unlocks make a design of their own");
+        Assert.AreSame(premade, Faction.TroopDesignFor(Marine), "the body's premade design, not one from its unlocks");
+        Assert.AreSame(premade, Faction.QueuedTroopDesign(Marine, null), "also for a squad in its queue");
+    }
+
+    [TestMethod]
+    public void TheAIPlansATroopAtThePriceOfTheDesignItBuilds()
+    {
+        Unlock(Enemy, Super);
+        Troop body = ResourceManager.GetTroopTemplate(Marine);
+        Assert.AreNotEqual(body.ActualCost(Enemy), Enemy.TroopDesignActualCost(Enemy.TroopDesignFor(Marine)),
+                           "setup: the design it builds costs other than the body alone");
+        Home.Construction.Enqueue(body, QueueItemType.Troop);
+        AssertEqual(0.001f, Home.ConstructionQueue.Last().Cost, Enemy.TroopBuildCost(body), "the price it plans with is the price it pays");
+    }
+
+    [TestMethod]
     public void APremadeAIDesignLoadsAsItsOwnKindWithItsNameReservedAndNeedsItsWeaponsUnlocked()
     {
         TroopDesign rockets = Design(Rockets);

@@ -24,11 +24,15 @@ namespace Ship_Game
         [StarData] public TroopUnit[] MoreTargets;
         [StarData] public bool[] MoreTargetsBuilding;
         [StarData] public string[] MoreGear;
+        [StarData] public float ShieldHitAgo;
         public double ShieldHitAt;
         public int ShotsFired;
         public bool Moving;
 
         public bool Alive => HP > 0f;
+
+        [StarDataDeserialized]
+        void OnDeserialized() => ShieldHitAt = -ShieldHitAgo;
 
         public int WeaponSlots => 1 + (MoreWeapons?.Length ?? 0);
 
