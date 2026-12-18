@@ -2,8 +2,8 @@
 
 Status: phases 1 (PR #588), 2 (PR #590) and 3 (PR #591, the zoomed fight) are merged into `saturn-1.70`. Phase 4,
 troop design, is being built on `features/saturn-1.70-groundcombat/phase4` and merges into `saturn-1.70` when it is
-done. Progress is tracked under [Release plan](#release-plan). Decisions 2815-3109 are settled (the numbers skip a
-few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+done. Progress is tracked under [Release plan](#release-plan). Phase 5 replaces the tiles with one field for the whole
+planet (3271), and boarding is phase 6. Decisions 2815-3276 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -22,10 +22,10 @@ until they are ready.
 
 ## Current state, for mods
 
-This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-17,
-decisions up to 3269). The decision log below records how it got here, in order; where an older decision or a later
+This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-18,
+decisions up to 3276). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
-"coming" are planned but not built, and the balance numbers will change in a balance pass after phase 4.
+"coming" are planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
 ### What a mod needs for Saturn
 
@@ -371,7 +371,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   (`ReferenceEffectiveRange`, `ReferenceMaxRange`), which counts whole; a fresh Space Marines squad rates 20 while its
   rifle keeps those ranges. The damage per second the screens show is the whole chance with any `HitChanceBonus`,
   and leaves the fight out. Boarding and landing still go by strength, so a squad's speed and stance count there too,
-  though they mean nothing aboard (3186, phase 5).
+  though they mean nothing aboard (3186, phase 6).
 - A bomb rolls for each soldier on its tile; a hit takes his share of the bomb's damage from his shield first, then
   as HP, less the same share of his armor (2980 A, 3179).
 - Tiles change hands as described under The new rules; the planet falls when the attacking side holds every tile.
@@ -472,9 +472,16 @@ A tech unlocks pieces as it unlocks ground weapons:
   harder to hit for unguided weapons (step 10; 3233-3236).
 - Pictures of fallen units: bodies for infantry and wreckage for vehicles, named by `UnitBodyPicture` (step 11; 3242).
 - Stats per team in the Armory, each team's speed and the other stats its loadout gives it (step 12; 3250).
-- Aimed weapons: a troop type's XML will name body frames without the weapon and the point of the hand, and the
-  weapon is drawn there, aimed (step 6; 2887 A).
-- The Codex and tooltips (step 7), then the balance pass and the AI-only galaxy probe (2969 A).
+- The Codex and tooltips (step 7).
+- Aimed weapons are parked (step 6, 3270).
+
+### Coming in phase 5
+
+- The tiles go for troops (3271-3275): every squad on a planet fights on one 200 x 120 field, the whole planet's,
+  at most 30 squads a side, and the planet falls when no defending squad or combat building is left.
+- Smaller vanilla squads (3276): 12 soldiers for infantry, in 3 teams of 4, and 3 vehicles. A mod sets its own
+  with `Soldiers`; a team stays 4 soldiers, or one vehicle.
+- Then the balance pass and the AI-only galaxy probe (2969 A).
 
 ## Decided
 
@@ -792,7 +799,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3183 | Kits heal only while their tile has a fight, every moment, under fire or not; outside fights squads heal as before (Gilad, 2026-12-16). |
 | 3184 | The vanilla kits, approved from a table of five, all in the gear slot: Medkit (0.05 HP/s per wearer, cost 1.5, Sustained Warfare), Field Surgery Kit (0.1, 3, Rapid Cloning), Nanite Medkit (0.2, 5, Advanced Nanoweave Metallurgy), Repair Kit (0.4, 4, Fleet Supply), Nanite Repair Swarm (1.0, 10, Advanced Nanoweave Metallurgy). A squad's strength counts 20 s of its kits' healing as HP, and the AI's automatic design weighs kits against shields that way (Gilad, 2026-12-16). |
 | 3185 | A: in the zoomed fight a unit being healed has small green plus signs rise off it and fade, chosen from a sheet of four looks (rising plus signs, a green glow, a medic link from carrier to patient, a health bar flash) (Gilad, 2026-12-16). The view starts one when the unit's HP rises between frames of a fight, then one every 0.35 s while it keeps rising; each rises from the chest to above the head over 1 s (Claude, with the choice). |
-| 3186 | Boarding gets its own phase, phase 5: how squads of units fight aboard ships is designed there, with what kits, shields and armor do in it. Until then boarding keeps rolling on squad strength (2981 A), which counts 20 s of kits' healing (3184) though kits do not heal aboard (Gilad, 2026-12-16). |
+| 3186 | Boarding gets its own phase, phase 5: how squads of units fight aboard ships is designed there, with what kits, shields and armor do in it. Until then boarding keeps rolling on squad strength (2981 A), which counts 20 s of kits' healing (3184) though kits do not heal aboard (Gilad, 2026-12-16). [Boarding is phase 6 since 3271.] |
 | 3187 | A player troop design records the mod it was saved in, as ship designs do: `ModName=<mod>` in its file, none in vanilla. A design saved in a mod loads only in that mod; one saved in vanilla loads in vanilla and in mods that keep vanilla ships (`UseVanillaShips`), so not in Combined Arms or Star Trek (Gilad, 2026-12-16). Saving a design writes the mod it is saved in (Claude, with the choice). |
 | 3188 | A `GroundUnitsDesigns` folder, in Content and in a mod's Content, holds premade designs for the AI, each buildable once every weapon and piece in it is unlocked. For each body the AI builds the strongest of them it can build, unless its automatic design is a quarter stronger (the refit threshold); then the automatic one (Gilad, 2026-12-16). The folder loads as ship designs do, vanilla's and the mod's, or only the mod's in a mod that turns vanilla ships off; the `TroopDesigns` premade designs, one per body and buildable with the body, stay as they are (Claude, with the choice). |
 | 3189 | The player sees and builds the premade AI designs too, read-only in the Armory and the build lists once every weapon and piece in them is unlocked, as premade ship designs show in the shipyard, and can mark them obsolete (Gilad, 2026-12-16). |
@@ -875,6 +882,13 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3267 | The five infantry armor pieces' pictures are vests painted by ChatGPT, in place of 3206's stripes: the Flak Vest drawn from the ship's steel armor plating alone, then each later tier as a vest of the same family made of its own module's plating, each a little different in shape, Heavy Plate the heaviest. A piece's tier shows in its module's color alone, without 3206's stars (Gilad, 2026-12-18; color only, over stars at the bottom or in the corner). |
 | 3268 | The five vehicle armor pieces' pictures are sets of armor plates painted by ChatGPT, in place of 3205's circles: Vehicle Plating a hull plate and leg guards made for the Spider Tank, drawn from the Spider Tank and the ship's steel armor plating in its three sizes, then each later tier a set of the same family made of its own module's plating, each a little different: reactive blocks on the Heavy Reactive Plates, overlapping tiles on the Ceramic Hull Plates, bonded layers on the Composite Hull Plates and facets on the Crystal Hull Plates (Gilad, 2026-12-18; picked over a single slab, a blend of the three module sizes and a tank leg wearing the plates). |
 | 3269 | The nine vehicle weapons have pictures, painted by ChatGPT as one family of vehicle turrets, each with one barrel on the same kind of rotating base: the Autocannon from the ship's Flak Turret, then each other one from the ship weapon module of its technology with a detail of its own, the Heavy Laser's red lens, the Hypervelocity Cannon's rail, the Mass Driver's ringed coils, the Photon Cannon's blue coils, the Polaron Cannon's purple rings and the Remnant Pulse Cannon's green alien parts; the Plasma Cannon green like the infantry Plasma Thrower, and the Spider Tank Cannon from the Spider Tank's own (Gilad, 2026-12-18; one barrel for the Autocannon over its first twin barrels, and the green Plasma Cannon over an orange one with a flared nozzle). |
+| 3270 | Step 6, aimed weapons, is parked: with the whole planet as one field (3271) the weapon drawn at the hand may not be needed (Gilad, 2026-12-18). |
+| 3271 | The tiles go for troops: every squad on a planet fights on one field, the whole planet's, 200 x 120, in the zoomed fight's perspective (3084), and there is no tile view, since a tile's fight, one squad a side, looks empty. The player sees all the units fight together, tanks, infantry and aircraft. It is phase 5, built on its own branch once phase 4 is merged: phase 4 is finished with steps 12, 11 and 10 and its Codex, then merged after its PR review. Boarding moves to phase 6 (Gilad, 2026-12-18). |
+| 3272 | On the planet's field the squads that do not own the planet enter from the left, and the owner's and its allies' from the right; the garrison already on the planet when attackers land starts in the right half, near the buildings (Gilad, 2026-12-18). |
+| 3273 | At most 30 squads a side on a planet, allies counting in their side's 30, in place of the room the tiles gave (Gilad, 2026-12-18). |
+| 3274 | The planet changes hands when no defending squad and no combat building is left, and its owner keeps it when no attacker is left, as before Saturn; invaders hostile to each other fight on until one side is left. Replaces 2816 B and 2819 A; 2820 A's rule for allied invaders is to be decided again (Gilad, 2026-12-18). |
+| 3275 | Buildings stay on their tile's spot on the field. Combat buildings fight there, drawn on the pad with the owner's color rim as in the zoomed tile; the other buildings are drawn at half alpha (Gilad, 2026-12-18). |
+| 3276 | Infantry squads have 12 soldiers in 3 teams of 4, vehicle squads 3 vehicles, one per team. The balance numbers (`UnitCount`), squad HP and prices wait for the balance pass after phase 5 (Gilad, 2026-12-18; over 5 teams of 2, 4 teams of 3 and 2 vehicles). |
 
 ## How ground combat worked before Saturn
 
@@ -1318,7 +1332,7 @@ Tested with the AI-only probe for invasion pace and AI success rates before any 
   - The Bunker's XML has a CombatStrength of 50 but a Strength of 40.
   - The RUS, UKR and PTB lines of the texts reworded in phase 1 still have the old wording.
   - 2980 and 2981: the whole bombing process, and boarding, are reviewed once the feature is complete (boarding in
-    phase 5, 3186).
+    phase 6, 3186, 3271).
 
 ### Phase 2, the display
 
@@ -1466,12 +1480,12 @@ folded in below.
     at full speed (3245, 3246, 3251-3258) (3115b519f); the AI wearing and arming only what adds strength (3259).
   - [x] 5c. Pictures for the Scope, Jump Jets, Stabilizers and the three kits, designed in ComfyUI and repainted by
     ChatGPT (3260, 3266).
-- [ ] **6. Aimed weapons.** For troops with the new art, the weapon drawn at the hand and aimed, with a muzzle flash and
-  a kick; the old attack frames otherwise (2887 A, 3034).
+- [ ] **6. Aimed weapons, parked (3270).** For troops with the new art, the weapon drawn at the hand and aimed, with a
+  muzzle flash and a kick; the old attack frames otherwise (2887 A, 3034).
 - [x] **AI.** The AI picks troop designs and its building weapons from the gear its research has unlocked, and values
   the troop-only techs in its research (2902, 2904). (Done in phase 1; step 1's automatic designs and step 3's AI slot
   picks build on it.)
-- [ ] **7. Codex and tooltips.**
+- [ ] **7. Codex and tooltips.** For what phase 4 changed; phase 5 rewrites the entries about tiles.
 - [x] **8. Designs and mods.** Saved troop designs record the mod they were saved in and load only where they fit
   (3187); a `GroundUnitsDesigns` folder of premade designs the AI builds while they are not outdated, and the player
   can build too (3188, 3189) (8ae4408dd).
@@ -1487,7 +1501,40 @@ folded in below.
 - [ ] **12. Stats per team in the Armory.** Each team's speed and the other stats its loadout gives it, beside the
   squad's (3250).
 
-### Phase 5, boarding
+### Phase 5, the whole planet's field
+
+The tiles go for troops: every squad on a planet fights on one field, the whole planet's (3271). Built on
+`features/saturn-1.70-groundcombat/phase5`, cut from `saturn-1.70` once phase 4 is merged.
+
+- [ ] **1. The field.** One 200 x 120 field per planet, in the zoomed fight's perspective, with the whole planet
+  picture as its ground; no tile view, and no tiles for troops (3271). Attackers enter from the left, the owner's
+  and its allies' squads from the right, and the garrison starts in the right half near the buildings (3272). At
+  most 30 squads a side, allies in their side's 30 (3273). The planet falls when no defending squad or combat
+  building is left and holds when no attacker is left; invaders hostile to each other fight on until one side is
+  left (3274). Buildings stand on their tile's spot, combat buildings on the pad with the owner's color rim, the
+  others at half alpha (3275).
+- [ ] **2. Squad size.** Infantry squads of 12 soldiers in 3 teams of 4, vehicle squads of 3 vehicles (3276).
+- [ ] **3. Codex and tooltips.** The Battle, Landing and Bombardment entries, and whatever phase 4's text says
+  about tiles.
+- [ ] **4. The balance pass** and the AI-only galaxy probe (2969 A), with the squad sizes' `UnitCount`, HP and prices
+  (3276) and the balance notes under Open.
+
+Open (2026-12-18):
+- Bombing on the field: Gilad is thinking about it.
+- The screen: Gilad wants it to grow when the fight starts, how is open. A mockup sheet showed the field where the
+  zoomed tile opens today, beside the side panels (6.8 px a field unit at 1920 x 1080, a soldier's frame 46 px),
+  and over the whole screen with the panels folded into a bar (8.2 px, 55 px), each with a small fight and with 30
+  squads a side.
+- Who takes the planet when allied invaders are left (2820 A gave it to the one holding the most tiles).
+- To settle while building it: soldiers picking near enemies first (today any enemy on the tile, at random); a
+  combat building reaching its weapons' max range instead of its whole tile (2974 A); the fight's lookup of a
+  target's squad, which today scans every unit; health bars only on wounded units when the field is crowded;
+  whether units are drawn larger.
+- What it replaces: tiles changing hands and the sweep (2816 B, 2819 A, 2820 A), bombing by held tiles (2821 A),
+  one squad a side on a tile (3012 B), fights only on their own tile (2881), a building reaching its whole tile
+  (2974 A), the flashing and tinted tiles (phase 2) and the zoomed tile with its small grid (phase 3).
+
+### Phase 6, boarding
 
 - [ ] **1. Boarding.** How squads of units fight aboard ships, and what kits, shields and armor do there (3186), with
   the boarding half of the 2980 and 2981 review in phase 1's notes.
