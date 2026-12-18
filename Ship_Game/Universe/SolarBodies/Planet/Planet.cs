@@ -1288,6 +1288,7 @@ namespace Ship_Game
             UpdateMaxPopulation();
         }
 
+        // a planet's total of one habitat bonus, held to its Globals.yaml cap (0 = no cap)
         static float HabitatCap(float total, float cap) => cap > 0 ? Math.Min(total, cap) : total;
 
         void CalcShipCostModifier(int numShipyards)

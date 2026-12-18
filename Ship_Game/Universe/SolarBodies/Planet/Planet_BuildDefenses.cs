@@ -140,7 +140,7 @@ namespace Ship_Game
         public static string HabitatsLimitText => string.Format(Localizer.Token(GameText.MaxHabitatsPerPlanet), HabitatsLimit);
 
         // Orbital habitats `owner` has at this planet: built ones it owns + ones it has queued here.
-        // Only habitats count: platforms, stations and shipyards without a MaxPopIncrease module never do.
+        // Only habitats count: platforms, stations and shipyards without a habitat module never do.
         int NumHabitats(Empire owner)
         {
             return OrbitalStations.Count(s => s.ShipData.IsHabitat && s.Loyalty == owner) + HabitatsBeingBuilt(owner);
@@ -449,7 +449,7 @@ namespace Ship_Game
             if (numShipyards >= ShipBuilder.ShipYardsLimit + overLimit && ship.IsShipyard)
                 return true;
 
-            // orbital habitats (does nothing for designs without a MaxPopIncrease module)
+            // orbital habitats: their own per-planet limit, and the Orbital Habitats rule (does nothing for other designs)
             if (IsOutOfHabitatsLimit(ship, owner, overLimit, extraHabitatsPending))
                 return true;
 
