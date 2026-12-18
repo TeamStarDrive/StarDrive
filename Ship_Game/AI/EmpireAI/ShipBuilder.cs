@@ -271,9 +271,31 @@ namespace Ship_Game.AI
             return bestResearchStation ?? StationDesignOrNull(empire.data.ResearchStation);
         }
 
-        // The orbital habitat the empire can build with the most MaxPopIncrease per cost, null if it has none
-        // or the Orbital Habitats rule option is off
-        public static IShipDesign PickHabitat(Empire empire)
+        // what +1 billion max population is worth per turn next to food, credits and research:
+        // about a billion workers' output plus their taxes
+        public const float HabitatValuePerBillionPop = 2f;
+
+        // A habitat's total value per turn from all four bonuses. Food and research count at face value;
+        // credits are taxed like a building's Income, so they count at the empire's tax rate.
+        // With a planet, a bonus counts only up to the room left under that planet's Globals cap.
+        public static float HabitatValue(IShipDesign design, Empire empire, Planet planet = null)
+        {
+            GamePlayGlobals g = GlobalStats.Defaults;
+            float pop      = HabitatRoom(design.HabitatMaxPopIncrease, g.MaxHabitatPopPerPlanet, planet?.HabitatsPopBonus);
+            float food     = HabitatRoom(design.HabitatFood, g.MaxHabitatFoodPerPlanet, planet?.HabitatsFoodBonus);
+            float credits  = HabitatRoom(design.HabitatCredits, g.MaxHabitatCreditsPerPlanet, planet?.HabitatsCreditsBonus);
+            float research = HabitatRoom(design.HabitatResearch, g.MaxHabitatResearchPerPlanet, planet?.HabitatsResearchBonus);
+            return pop / 1000f * HabitatValuePerBillionPop + food + credits * empire.data.TaxRate + research;
+        }
+
+        // the part of a habitat bonus that still counts at a planet, under its cap (0 = no cap)
+        static float HabitatRoom(float bonus, float cap, float? planetHas)
+            => cap > 0 && planetHas != null ? Math.Min(bonus, (cap - planetHas.Value).LowerBound(0)) : bonus;
+
+        // The orbital habitat the empire can build with the best total value per cost (HabitatValue),
+        // null if it has none worth anything, or the Orbital Habitats rule option is off.
+        // With a planet, bonuses already at that planet's caps are worth nothing.
+        public static IShipDesign PickHabitat(Empire empire, Planet planet = null)
         {
             if (!empire.Universe.P.OrbitalHabitats)
                 return null;
@@ -284,7 +306,7 @@ namespace Ship_Game.AI
             {
                 if (!design.IsHabitat)
                     continue;
-                float score = design.HabitatMaxPopIncrease / design.GetCost(empire).LowerBound(1);
+                float score = HabitatValue(design, empire, planet) / design.GetCost(empire).LowerBound(1);
                 if (score > bestScore)
                 {
                     bestScore = score;

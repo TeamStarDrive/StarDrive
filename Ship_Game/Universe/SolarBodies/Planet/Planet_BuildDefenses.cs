@@ -379,7 +379,7 @@ namespace Ship_Game
                 return;
             }
 
-            IShipDesign habitat = ShipBuilder.PickHabitat(Owner);
+            IShipDesign habitat = ShipBuilder.PickHabitat(Owner, this); // best value here, under this planet's caps
             if (habitat == null
                 || IsOutOfOrbitalsLimit(habitat) // the habitat limit and the orbitals cap
                 || habitat.GetMaintenanceCost(Owner) > budget.RemainingCivilian

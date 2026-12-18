@@ -24,7 +24,7 @@ public class HabitatGovernorTests : StarDriveTest
 
     public HabitatGovernorTests()
     {
-        LoadStarterShips(Platform, HabitatName);
+        LoadStarterShips(Platform, HabitatName, "TEST_HabitatFarm");
         CreateUniverseAndPlayerEmpire();
         UState.P.OrbitalHabitats = true; // the Orbital Habitats rule option, off by default
         Player.ClearShipsWeCanBuild();
@@ -85,7 +85,12 @@ public class HabitatGovernorTests : StarDriveTest
     const string UnarmedHabitat = "Unarmed Habitat Test";
 
     [TestCleanup]
-    public void RemoveUnarmedHabitat() => ResourceManager.Ships.Delete(UnarmedHabitat);
+    public void RemoveUnarmedHabitatAndResetCaps()
+    {
+        ResourceManager.Ships.Delete(UnarmedHabitat);
+        GamePlayGlobals g = GlobalStats.Defaults;
+        g.MaxHabitatPopPerPlanet = g.MaxHabitatFoodPerPlanet = g.MaxHabitatCreditsPerPlanet = g.MaxHabitatResearchPerPlanet = 0;
+    }
 
     [TestMethod]
     public void AHabitatIsNeverPickedAsADefensePlatform()
@@ -205,5 +210,44 @@ public class HabitatGovernorTests : StarDriveTest
         Player.AddBuildableShip(Habitat);
         Player.AddBuildableShip(ResourceManager.Ships.GetDesign(UnarmedHabitat));
         AssertEqual(UnarmedHabitat, ShipBuilder.PickHabitat(Player)?.Name, "the habitat with the most population per cost");
+    }
+
+    // ---- the best total value per cost, from all four bonuses ----
+
+    const string FarmName = "TEST_HabitatFarm"; // +5 food, +4 credits, +3 research, no population
+
+    [TestMethod]
+    public void AHabitatsValueCountsAllFourBonuses()
+    {
+        IShipDesign farm = ResourceManager.Ships.GetDesign(FarmName);
+        AssertEqual(0.01f, 5 + 4 * Player.data.TaxRate + 3, ShipBuilder.HabitatValue(farm, Player),
+                    "food and research at face value, credits at the tax rate as they are taxed");
+        AssertEqual(0.01f, ShipBuilder.HabitatValuePerBillionPop, ShipBuilder.HabitatValue(Habitat, Player),
+                    "+1 billion max population");
+    }
+
+    [TestMethod]
+    public void TheBestHabitatIsTheBestTotalValueForItsCost()
+    {
+        Player.AddBuildableShip(Habitat);
+        Player.AddBuildableShip(ResourceManager.Ships.GetDesign(FarmName));
+        AssertEqual(FarmName, ShipBuilder.PickHabitat(Player)?.Name, "the farm is worth more than +1 billion people for about the same cost");
+    }
+
+    [TestMethod]
+    public void BonusesAtThePlanetsCapsAreWorthNothingThere()
+    {
+        Player.AddBuildableShip(Habitat);
+        Player.AddBuildableShip(ResourceManager.Ships.GetDesign(FarmName));
+        GamePlayGlobals g = GlobalStats.Defaults;
+        g.MaxHabitatFoodPerPlanet = 5; g.MaxHabitatCreditsPerPlanet = 4; g.MaxHabitatResearchPerPlanet = 3;
+        SpawnShip(FarmName, Player, Colony.Position + new Vector2(2500, 0)).TetherToPlanet(Colony); // fills all three caps
+
+        AssertEqual(HabitatName, ShipBuilder.PickHabitat(Player, Colony)?.Name, "here only population still counts");
+        AssertEqual(FarmName, ShipBuilder.PickHabitat(Player)?.Name, "elsewhere the farm is still the best");
+
+        g.MaxHabitatPopPerPlanet = 1000;
+        AddHabitat(); // fills the population cap
+        Assert.IsNull(ShipBuilder.PickHabitat(Player, Colony), "with every cap full no habitat is worth building here");
     }
 }
