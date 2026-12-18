@@ -15,10 +15,11 @@ namespace UnitTests.UI;
 /// at the target's chest, a miss or a wasted shot on the ground beside it, the weapon's hit, an explosion for critical
 /// hits, kills and explosive weapons, dust for misses, or a melee strike. A shot stops following a target that falls,
 /// and one that vanishes with no landing event is dropped quietly. Explosions and flamers leave fires for a few
-/// seconds, and a combat building destroyed in the fight burns until it ends. A killed unit's body lies there until
-/// the fight ends, then fades. While a tile is open, the combat screen shows and sounds only that tile's shots, in the
-/// view. A hit a unit's shield took flashes its shield bubble for a moment (3180), and a unit healed in a fight has green
-/// plus signs rise off it (3185).
+/// seconds, and a combat building destroyed in the fight burns until it ends. A killed unit's body, one of its body's
+/// fallen pictures picked at random, lies there until the fight ends, then fades; a soldier tips over first, a vehicle
+/// turns to its wreck at once (3278-3280). While a tile is open, the combat screen shows and sounds only that tile's
+/// shots, in the view. A hit a unit's shield took flashes its shield bubble for a moment (3180), and a unit healed in a
+/// fight has green plus signs rise off it (3185).
 /// </summary>
 [TestClass]
 public class ZoomedTileShotsTests : StarDriveTest
@@ -554,6 +555,8 @@ public class ZoomedTileShotsTests : StarDriveTest
         AssertEqual(0.001f, 60f, View.Falls[0].X, "where it stood");
         AssertEqual(0.001f, 20f, View.Falls[0].Y);
         Assert.AreSame(killed, View.Falls[0].Unit, "the fallen soldier, so his body keeps his team's color");
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop body), "setup: the body");
+        CollectionAssert.Contains(body.UnitBodyPictures, View.Falls[0].Picture, "with one of his body's fallen pictures");
 
         View.StepFigures(tile, 100.0);
         AssertEqual(1, View.Falls.Count, "and lies there while the fight goes on");
@@ -563,6 +566,77 @@ public class ZoomedTileShotsTests : StarDriveTest
         AssertEqual(1, View.Falls.Count, "it starts to fade when the fight ends");
         View.StepFigures(tile, 100.1 + ZoomedTileView.FallFadeTime + 0.05);
         AssertEqual(0, View.Falls.Count, "and is gone once it has faded");
+    }
+
+    [TestMethod]
+    public void EachFallenUnitGetsOneOfItsBodysPicturesAtRandomAndOnesThatDoNotLoadAreSkipped()
+    {
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop body), "setup: the body");
+        string[] pictures = body.UnitBodyPictures;
+        Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
+        const string first = "Troops/Fallen/SpaceMarine1";
+        const string second = "Troops/Human/marine_attack0003";
+        try
+        {
+            body.UnitBodyPictures = new[] { first, "Troops/Fallen/NoSuchPicture", "", second };
+            var random = new System.Random(7);
+            int firsts = 0, seconds = 0;
+            for (int i = 0; i < 200; ++i)
+            {
+                string picked = ZoomedTileView.PickBodyPicture(marine, random);
+                if (picked == first)
+                    ++firsts;
+                else if (picked == second)
+                    ++seconds;
+                else
+                    Assert.Fail($"only a picture that loads is picked, not '{picked}'");
+            }
+            Assert.IsTrue(firsts > 60 && seconds > 60, $"each about half the time: {firsts} and {seconds} of 200");
+
+            body.UnitBodyPictures = new[] { "Troops/Fallen/NoSuchPicture" };
+            Assert.IsNull(ZoomedTileView.PickBodyPicture(marine, random), "none when no picture loads, so the tipped-over frame lies there");
+            body.UnitBodyPictures = null;
+            Assert.IsNull(ZoomedTileView.PickBodyPicture(marine, random), "and none when the body names none");
+        }
+        finally
+        {
+            body.UnitBodyPictures = pictures;
+        }
+    }
+
+    [TestMethod]
+    public void EveryVanillaBodyHasFallenPicturesAndEachLoads()
+    {
+        int bodies = 0;
+        foreach (string type in ResourceManager.TroopTypes)
+        {
+            Assert.IsTrue(ResourceManager.GetTroopTemplate(type, out Troop body), $"setup: {type}");
+            Assert.IsTrue(body.UnitBodyPictures?.Length > 0, $"{type} has fallen pictures");
+            foreach (string picture in body.UnitBodyPictures)
+                Assert.IsNotNull(ResourceManager.TextureOrNull(picture), $"{type}'s fallen picture '{picture}' loads");
+            ++bodies;
+        }
+        AssertEqual(13, bodies, "setup: the 13 vanilla bodies");
+    }
+
+    [TestMethod]
+    public void AKilledVehicleTurnsToItsWreckAtOnceAndASoldierLiesAsHisBodyOnceHeHasTippedOver()
+    {
+        var tank = new ZoomedTileView.Fall
+        {
+            Troop = ResourceManager.CreateTroop("Spider Tank", Player), Picture = "Troops/Fallen/SpiderTank1", Start = 10.0,
+        };
+        var soldier = new ZoomedTileView.Fall
+        {
+            Troop = ResourceManager.CreateTroop("Space Marine", Player), Picture = "Troops/Fallen/SpaceMarine1", Start = 10.0,
+        };
+        Assert.AreEqual(tank.Picture, ZoomedTileView.BodyPictureShown(tank, 10.0), "a vehicle shows its wreck the moment it dies");
+        Assert.IsNull(ZoomedTileView.BodyPictureShown(soldier, 10.0 + ZoomedTileView.FallTipTime * 0.5), "a soldier first tips over");
+        Assert.AreEqual(soldier.Picture, ZoomedTileView.BodyPictureShown(soldier, 10.0 + ZoomedTileView.FallTipTime),
+                        "and lies as his body once he has");
+        tank.Picture = null;
+        Assert.IsNull(ZoomedTileView.BodyPictureShown(tank, 10.0), "a vehicle without a picture tips over as a soldier does");
+        AssertEqual(0.0001f, 0.2f, ZoomedTileView.FallTipTime, "which takes 0.2 s (3278)");
     }
 
     [TestMethod]

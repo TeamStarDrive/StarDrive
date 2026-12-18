@@ -3,6 +3,10 @@
   <Description>These flying creatures are fast and strong</Description>
   <TexturePath>Wyvern/wyvern_idle_00</TexturePath>
   <Icon>wyvern</Icon>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/Wyvern1</string>
+    <string>Troops/Fallen/Wyvern2</string>
+  </UnitBodyPictures>
 
 
   <first_frame>0</first_frame>

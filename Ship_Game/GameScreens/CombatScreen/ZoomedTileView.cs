@@ -57,7 +57,7 @@ namespace Ship_Game
         public const float HealMarkRise = 0.4f;
         const float LeastHealMarkWidth = 1.5f;
         static readonly Color HealMarkColor = new(90, 230, 110);
-        public const float FallTipTime = 0.35f;
+        public const float FallTipTime = 0.2f;
         public const float FallFadeTime = 1.2f;
         const int MaxLooks = 256;
         const int SquadOrder = 1 << 16;
@@ -118,6 +118,7 @@ namespace Ship_Game
         {
             public Troop Troop;
             public TroopUnit Unit;
+            public string Picture;
             public float X;
             public float Y;
             public bool Right;
@@ -135,6 +136,7 @@ namespace Ship_Game
         internal int BuildingAt;
         readonly Dictionary<TroopUnit, UnitLook> Looks = new();
         internal readonly Array<Fall> Falls = new();
+        readonly Random BodyPicks = new();
         internal readonly Array<HealMark> HealMarks = new();
         int HealMarksMade;
         public readonly ZoomedTileShots Shots;
@@ -568,7 +570,8 @@ namespace Ship_Game
                 UnitLook look = pair.Value;
                 if (look.Frame != DrawFrame - 1 || look.Troop == null || pair.Key.Alive || clock - look.TrackedAt > AttackTime)
                     continue;
-                Falls.Add(new Fall { Troop = look.Troop, Unit = pair.Key, X = look.X, Y = look.Y, Right = look.Right, Start = clock });
+                Falls.Add(new Fall { Troop = look.Troop, Unit = pair.Key, Picture = PickBodyPicture(look.Troop, BodyPicks),
+                                     X = look.X, Y = look.Y, Right = look.Right, Start = clock });
                 look.Frame = int.MinValue;
             }
         }
@@ -577,14 +580,28 @@ namespace Ship_Game
 
         public static float FallAlpha(double sinceFightEnd) => (float)(1.0 - sinceFightEnd / FallFadeTime).Clamped(0.0, 1.0);
 
-        public static SubTexture BodyPictureOf(Troop troop)
+        public static string PickBodyPicture(Troop troop, Random random)
         {
-            string body = BodyPictureNameOf(troop);
-            return body.NotEmpty() ? ResourceManager.TextureOrNull(body) : null;
+            string[] pictures = ResourceManager.GetTroopTemplate(troop.Name, out Troop template) ? template.UnitBodyPictures : null;
+            if (pictures == null)
+                return null;
+            int shown = 0;
+            for (int i = 0; i < pictures.Length; ++i)
+                if (Shows(pictures[i]))
+                    ++shown;
+            if (shown == 0)
+                return null;
+            int pick = random.Next(shown);
+            for (int i = 0; i < pictures.Length; ++i)
+                if (Shows(pictures[i]) && pick-- == 0)
+                    return pictures[i];
+            return null;
+
+            static bool Shows(string picture) => picture.NotEmpty() && ResourceManager.TextureOrNull(picture) != null;
         }
 
-        static string BodyPictureNameOf(Troop troop)
-            => ResourceManager.GetTroopTemplate(troop.Name, out Troop template) ? template.UnitBodyPicture : null;
+        internal static string BodyPictureShown(in Fall fall, double clock)
+            => fall.Troop.IsVehicle || FallTip(clock - fall.Start) >= 1f ? fall.Picture : null;
 
         void UpdateFalls(double clock, bool fighting)
         {
@@ -613,10 +630,11 @@ namespace Ship_Game
                 SpriteEffects flip = fall.Right ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
                 Vector2 feet = FieldToScreen(fall.X, fall.Y);
                 Color? color = fall.Troop.UnitColor(fall.Unit);
-                SubTexture body = tip >= 1f ? BodyPictureOf(fall.Troop) : null;
+                string shown = BodyPictureShown(fall, clock);
+                SubTexture body = shown != null ? ResourceManager.TextureOrNull(shown) : null;
                 if (body != null)
                 {
-                    SubTexture bodyPaint = color != null ? fall.Troop.PicturePaint(BodyPictureNameOf(fall.Troop)) : null;
+                    SubTexture bodyPaint = color != null ? fall.Troop.PicturePaint(shown) : null;
                     DrawPainted(batch, body, bodyPaint, color, new XnaVector2(feet.X, feet.Y), alpha, 0f,
                                 new XnaVector2(body.Width / 2f, body.Height), zoom, flip);
                     continue;

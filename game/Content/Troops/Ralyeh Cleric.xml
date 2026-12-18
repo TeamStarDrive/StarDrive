@@ -5,6 +5,10 @@
   <Icon>squid</Icon>
   <PaintHue>185</PaintHue>
   <PaintHueRange>10</PaintHueRange>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/RalyehCleric1</string>
+    <string>Troops/Fallen/RalyehCleric2</string>
+  </UnitBodyPictures>
 
 
   <RaceType>Ralyeh</RaceType>

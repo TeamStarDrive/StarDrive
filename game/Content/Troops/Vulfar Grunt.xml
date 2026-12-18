@@ -4,6 +4,10 @@
   <TexturePath>VulfarBasic/grunt_idle0000</TexturePath>
   <Icon>grunt</Icon>
   <PaintHue>220</PaintHue>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/VulfarGrunt1</string>
+    <string>Troops/Fallen/VulfarGrunt2</string>
+  </UnitBodyPictures>
 
 
   <first_frame>0</first_frame>

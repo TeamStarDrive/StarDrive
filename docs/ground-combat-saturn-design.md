@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590) and 3 (PR #591, the zoomed fight) are merged into `saturn-1.70`. Phase 4,
 troop design, is being built on `features/saturn-1.70-groundcombat/phase4` and merges into `saturn-1.70` when it is
 done. Progress is tracked under [Release plan](#release-plan). Phase 5 replaces the tiles with one field for the whole
-planet (3271), and boarding is phase 6. Decisions 2815-3277 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+planet (3271), and boarding is phase 6. Decisions 2815-3282 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-18,
-decisions up to 3277). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3282). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
@@ -58,7 +58,7 @@ fields the ground fight reads:
 | `GearSlots` | A vehicle's gear slots, at most 4; each holds a different piece, and the pieces add up (3217, 3220). Infantry always has one. | 1 |
 | `TargetType` | `Hard` makes the body a vehicle: vehicle weapons, one vehicle per fireteam, the vehicle defaults above. | |
 | `UnitDrawSize` | Size in the zoomed view. | 1 |
-| `UnitBodyPicture` | The picture of a fallen unit (no vanilla art yet). | the tipped-over frame |
+| `UnitBodyPictures` | Pictures of a fallen unit, each a `<string>` path under `Textures` (vanilla's are in `Troops/Fallen`: two for each body, three for the Spider Tank and the Ancient Assault Drone). Each unit that falls gets one of those that load, picked at random. A vehicle shows it the moment it dies; a soldier tips over backward in 0.2 s first. Drawn at the frames' scale, facing right (a body's head on the left), its bottom edge on the ground and its middle where the unit stood (3278-3280). | none: the unit tips over and its frame lies there |
 | `Cost` | The price of the troop's premade design; the body costs this less its premade gear (3054 A). | |
 | `PaintHue` | The hue, 0 to 360 degrees, of the body's paint: the part of its art that takes its team's color (3045 A). | none |
 | `PaintHueRange` | How far from `PaintHue`, in degrees, the paint reaches; it fades out over 12 more. | 20 |
@@ -75,7 +75,7 @@ Squad colors (3040 A, 3045 A, 3046, 3110-3112, 3119-3122): each fireteam of one 
 color its design gives that team in the Armory, the empire's color or one of 11 swatches, and follows it when the
 player changes it. Every other squad (AI squads, the player's automatic and premade designs) and a team left on
 Original, the first swatch and the default, keeps the art's own colors. The game finds the paint in each picture of
-the body (its frames, its icon and its fallen-unit picture) when the picture is first drawn, keeps the art's shading up
+the body (its frames, its icon and its fallen-unit pictures) when the picture is first drawn, keeps the art's shading up
 to the paint's brightest part (the 95th percentile of the paint's brightness in the body's `TexturePath` frame), and
 draws it again over the picture in the team's color: each soldier in the zoomed fight in his own team's, and a picture
 standing for the whole squad (the combat screen's grid, the troop panels, the colony build list and queue, the colony
@@ -474,7 +474,7 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 - Airborne vehicles: a vehicle body marked airborne in its XML, with at most 3 weapon slots and 2 gear slots,
   harder to hit for unguided weapons (step 10; 3233-3236).
-- Pictures of fallen units: bodies for infantry and wreckage for vehicles, named by `UnitBodyPicture` (step 11; 3242).
+- Smoke rising from a vehicle's wreck, made by the particle system (step 11; 3282).
 - The Codex and tooltips (step 7).
 - Aimed weapons are parked (step 6, 3270).
 
@@ -634,7 +634,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3015 | Squads already on a tile when its fight starts (an invader walking into a garrison, or a declaration of war) each start at a random spot close to the middle, within 15 field units (`TileFight.StartSpread`), and on a combat building's tile not on the building: at least 10 units out, its edge plus 2 (Gilad's own pick, 2026-12-13). The zoomed view scatters a squad on a tile without a fight the same way, at fixed spots. [Since 3086 the owner's squad on a combat building's tile starts in front of the building, near the owner's edge.] |
 | 3016 B | A projectile in the zoomed view is drawn 4 field units long, times its weapon's XML `Scale` (Gilad, 2026-12-14). |
 | 3017 B | A missed shot lands on the ground beside its target with a puff of dust (Gilad, 2026-12-14). |
-| 3018 | A killed unit tips over backward and its body lies there until the tile's fight is over, then fades. A troop's XML can name the body's picture (`UnitBodyPicture`); until there is art, the tipped-over frame lies there (Gilad, 2026-12-14). |
+| 3018 | A killed unit tips over backward and its body lies there until the tile's fight is over, then fades. A troop's XML can name the body's picture (`UnitBodyPicture`); until there is art, the tipped-over frame lies there (Gilad, 2026-12-14). [Amended by 3278: it tips over in 0.2 s; by 3279: a vehicle shows its wreck at once; by 3280: a list of pictures, `UnitBodyPictures`.] |
 | 3019 B | On the open tile the fire sound plays when the shot leaves, and a hit plays the weapon's own impact sound (`DieCue`); other tiles keep the old sounds on landing (Gilad, 2026-12-14). |
 | 3020 C+ | Fire and smoke: a destroyed combat building burns until the fight ends; critical hits and kills leave a small fire; flamers set the ground alight where they land; every explosion leaves fire and smoke for several seconds. Effects use the particle system (Gilad, 2026-12-14). |
 | 3021 | Units are drawn at 0.3 of 3007 B: a 128 px troop frame is 4.5 field units tall (a Space Marine about 25 px at 1680 x 1050), so the field feels bigger; the chest height shots fly at and the health bar shrink with them. Seen in game (Gilad, 2026-12-14). |
@@ -858,7 +858,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3239 | An airborne unit has two short orange jets pointing down from under its hull, one under each side, flickering in length and ending well above its shadow (Gilad, 2026-12-17; J3 of a preview sheet of none, one blue, two blue and two orange). |
 | 3240 | An airborne unit's health and shield bars are drawn above it, not below as a ground unit's are, which also tells airborne units from ground units at a glance (Gilad, 2026-12-17). |
 | 3241 | An airborne body's XML can set where its jets sit in its picture and their color; left out, it gets 3239's two orange jets under the sides of its hull (Gilad, 2026-12-17). |
-| 3242 | Vanilla gets pictures of fallen units for `UnitBodyPicture` (3018), bodies for infantry and wreckage for vehicles, painted in ComfyUI, after step 5b (Gilad, 2026-12-17). |
+| 3242 | Vanilla gets pictures of fallen units for `UnitBodyPicture` (3018), bodies for infantry and wreckage for vehicles, painted in ComfyUI, after step 5b (Gilad, 2026-12-17). [Amended by 3280: a list of pictures; by 3281: ChatGPT paints them.] |
 | 3243 | One XML field, `GroundSpeed`, on ground weapons and on armor and gear pieces alike, gives the points each adds to its unit's speed: negative slows, positive speeds up. A unit's speed is its body's plus all of its weapons' and pieces', never below 0. 3231's weights become negative speeds (Heavy Plate -0.75, and so on) and 3232's Jump Jets +3; replaces `SpeedPenalty` (Gilad, 2026-12-17). |
 | 3244 | The AI's automatic design picks each armor and gear piece by the strength it adds, a tie going to the faster piece, then the cheaper; it skips any weapon or piece that would bring a unit's speed to 0. Replaces 3168's rule that it wears only pieces that do not slow (Gilad, 2026-12-17). |
 | 3245 | Squad strength counts a Scope and Stabilizers by a formula, as ship strength counts weapons and modules; the formula comes for approval with the pieces (Gilad, 2026-12-17). [Built as 3251-3256.] |
@@ -893,6 +893,11 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3275 | Buildings stay on their tile's spot on the field. Combat buildings fight there, drawn on the pad with the owner's color rim as in the zoomed tile; the other buildings are drawn at half alpha (Gilad, 2026-12-18). |
 | 3276 | Infantry squads have 12 soldiers in 3 teams of 4, vehicle squads 3 vehicles, one per team. The balance numbers (`UnitCount`), squad HP and prices wait for the balance pass after phase 5 (Gilad, 2026-12-18; over 5 teams of 2, 4 teams of 3 and 2 vehicles). |
 | 3277 | C: the Armory shows each team's stats in a table under the cards, a row a team: damage per second, range, speed, armor, shield, healing a second and cost. It shows five rows and scrolls the rest, since a body may have more teams, and gives no soldier count, every team having as many (Gilad, 2026-12-18; picked from a sheet of three over the stats on each card and the team under the cursor in the Squad panel). The teams' damage, healing and costs add up to the squad's, and a team's speed shows in red when it cannot move (Claude, with the choice). |
+| 3278 | A killed unit tips over in 0.2 s, in place of 0.35 s (Gilad, 2026-12-18). |
+| 3279 | A vehicle does not tip over when it dies: it shows its wreck picture at once. A vehicle with no picture still tips over, the only look it has. An airborne vehicle will crash instead, with step 10 (Gilad, 2026-12-18). |
+| 3280 | A body's XML lists its fallen pictures (`UnitBodyPictures`, in place of 3018's one `UnitBodyPicture`), and each unit that falls gets one of them at random, so a field of fallen units looks varied. Vanilla gives 2 or 3 a body; a picture that does not load is skipped (Gilad, 2026-12-18). |
+| 3281 | ChatGPT paints the fallen units' pictures from each unit's own frames, in the sprites' look, colors and angle: a soldier lying on his back, head to the left, without his weapon; a vehicle wrecked. ComfyUI's tries read the rifle as a raised limb and left the Spider Tank whole (Gilad, 2026-12-18). The Space Marine lies on his back or on his side; the Spider Tank's wreck is collapsed on its broken legs, blown apart, or its hull alone. |
+| 3282 | A vehicle's wreck smokes, the smoke made by the particle system rather than painted in its pictures (ChatGPT's smoke is cut away), built after every fallen picture is in (Gilad, 2026-12-18). |
 
 ## How ground combat worked before Saturn
 
@@ -1500,8 +1505,13 @@ folded in below.
     (3203, 3204).
 - [ ] **10. Airborne vehicles.** A vehicle body marked airborne, with at most 3 weapons and 2 gear pieces, unguided
   weapons hitting it at 25% less of their chance, taking tiles as any squad does, and a vanilla airborne vehicle with
-  its own frames (3233-3236), drawn raised over a shadow with two jets and its bars above it (3238-3241).
-- [ ] **11. Fallen units' pictures.** Bodies for infantry and wreckage for vehicles, painted in ComfyUI (3242).
+  its own frames (3233-3236), drawn raised over a shadow with two jets and its bars above it (3238-3241). When it
+  dies it crashes (3279).
+- [ ] **11. Fallen units' pictures.** Bodies for infantry and wreckage for vehicles, painted by ChatGPT from each
+  unit's frames (3242, 3281), one or more a body, one picked at random for each unit that falls (3280); a vehicle
+  shows its wreck the moment it dies (3279). Done: two for every vanilla body, three for the Spider Tank and the
+  Ancient Assault Drone. Last, once every picture is in: smoke rising from a vehicle's wreck, made by the particle
+  system (3282).
 - [x] **12. Stats per team in the Armory.** Each team's speed and the other stats its loadout gives it, beside the
   squad's (3250), in a table under the cards that shows five rows and scrolls the rest (3277).
 

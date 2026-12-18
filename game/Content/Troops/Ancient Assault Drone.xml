@@ -6,6 +6,11 @@
   <PaintHue>35</PaintHue>
   <PaintHueRange>12</PaintHueRange>
   <PaintMaxBrightness>0.85</PaintMaxBrightness>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/AncientAssaultDrone1</string>
+    <string>Troops/Fallen/AncientAssaultDrone2</string>
+    <string>Troops/Fallen/AncientAssaultDrone3</string>
+  </UnitBodyPictures>
 
   <RaceType>Remnant</RaceType>
   <first_frame>1</first_frame>

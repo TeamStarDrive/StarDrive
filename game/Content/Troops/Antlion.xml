@@ -3,6 +3,10 @@
   <Description>Strange and violent creatures.</Description>
   <TexturePath>Antlion/antlion_idle_01</TexturePath>
   <Icon>antlion</Icon>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/Antlion1</string>
+    <string>Troops/Fallen/Antlion2</string>
+  </UnitBodyPictures>
   <first_frame>1</first_frame>
   <RaceType>Unknown</RaceType>
   <num_idle_frames>7</num_idle_frames>

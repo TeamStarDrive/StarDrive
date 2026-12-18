@@ -28,7 +28,7 @@ namespace Ship_Game
         [StarData] public string MovementCue;
         public string sound_attack;
         public float UnitDrawSize = 1f;
-        public string UnitBodyPicture;
+        public string[] UnitBodyPictures;
         public float PaintHue = -1f;
         public float PaintHueRange = 20f;
         public bool PaintGray;

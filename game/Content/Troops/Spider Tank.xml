@@ -4,6 +4,11 @@
   <TexturePath>Tank/tank_idle01</TexturePath>
   <Icon>tank</Icon>
   <PaintGray>true</PaintGray>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/SpiderTank1</string>
+    <string>Troops/Fallen/SpiderTank2</string>
+    <string>Troops/Fallen/SpiderTank3</string>
+  </UnitBodyPictures>
 
 
   <RaceType>ALL</RaceType>

@@ -5,6 +5,10 @@
   <Icon>marine</Icon>
   <PaintHue>340</PaintHue>
   <PaintHueRange>30</PaintHueRange>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/SpaceMarine1</string>
+    <string>Troops/Fallen/SpaceMarine2</string>
+  </UnitBodyPictures>
 
 
   <RaceType>Terran</RaceType>
