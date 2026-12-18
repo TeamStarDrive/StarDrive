@@ -26,6 +26,7 @@ public class HabitatGovernorTests : StarDriveTest
     {
         LoadStarterShips(Platform, HabitatName);
         CreateUniverseAndPlayerEmpire();
+        UState.P.OrbitalHabitats = true; // the Orbital Habitats rule option, off by default
         Player.ClearShipsWeCanBuild();
         UnlockAllTechsForShip(Player, Platform);
         Habitat = ResourceManager.Ships.GetDesign(HabitatName);
@@ -171,6 +172,16 @@ public class HabitatGovernorTests : StarDriveTest
         Colony.CType = Planet.ColonyType.Colony; // the player runs it by hand
         Colony.DoGoverning();
         AssertEqual(0, HabitatsQueued, "a colony the player runs by hand never gets a habitat automatically");
+    }
+
+    [TestMethod]
+    public void WithTheRuleOffTheGovernorIgnoresHabitats()
+    {
+        ReadyToBuildHabitat();
+        UState.P.OrbitalHabitats = false;
+        Colony.DoGoverning();
+        AssertEqual(0, HabitatsQueued, "with the Orbital Habitats rule off no colony builds a habitat");
+        Assert.IsNull(ShipBuilder.PickHabitat(Player), "nor picks a habitat design");
     }
 
     [TestMethod]

@@ -91,7 +91,9 @@ public sealed class RuleOptionsScreen : GameScreen
         bool hullPlatesEnabled = GlobalStats.Defaults.EnableHullPlates;
         if (hullPlatesEnabled) // shown only while its Globals flag is on
             Checkbox(ftlRect.X + indent, ftlRect.Y + 25*11, () => P.HullPlates, title: GameText.HullPlatesExtension, tooltip: GameText.HullPlatesExtensionTip);
-        int slidersY = ftlRect.Y + (hullPlatesEnabled ? 300 : 275);
+        int habitatsRow = hullPlatesEnabled ? 12 : 11; // the row after the last feature rule
+        Checkbox(ftlRect.X + indent, ftlRect.Y + 25*habitatsRow, () => P.OrbitalHabitats, title: GameText.OrbitalHabitatsExtension, tooltip: GameText.OrbitalHabitatsExtensionTip);
+        int slidersY = ftlRect.Y + 25 * (habitatsRow + 1);
 
         var mdRect = new Rectangle(ftlRect.X + indent+2, slidersY, 270, 50);
         CustomMineralDecay = SliderDecimal1(mdRect, GameText.MineralDecayRate, 0.2f, 3, P.CustomMineralDecay);

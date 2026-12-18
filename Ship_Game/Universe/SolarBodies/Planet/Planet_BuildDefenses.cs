@@ -155,8 +155,8 @@ namespace Ship_Game
         {
             if (!ship.IsHabitat)
                 return false;
-            if (owner == null)
-                return true; // orbital habitats only at an owned planet
+            if (owner == null || !Universe.P.OrbitalHabitats)
+                return true; // orbital habitats only at an owned planet, and only with the Orbital Habitats rule on
             int limit = HabitatsLimit;
             if (limit <= 0)
                 return false;
@@ -371,7 +371,8 @@ namespace Ship_Game
         // if its civilian budget covers the upkeep. Does nothing if the empire has no habitat design.
         void TryBuildHabitat(PlanetBudget budget)
         {
-            if (CType == ColonyType.Colony || RecentCombat || SpaceCombatNearPlanet || !HasSpacePort
+            if (!Universe.P.OrbitalHabitats // the rule option is off: habitats are ignored
+                || CType == ColonyType.Colony || RecentCombat || SpaceCombatNearPlanet || !HasSpacePort
                 || MaxPopulation <= 0 || Population < MaxPopulation * HabitatPopRatio
                 || HabitatsBeingBuilt(Owner) > 0) // one at a time: a finished one raises the max population
             {

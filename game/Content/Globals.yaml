@@ -59,6 +59,7 @@ Globals:
   DisablePirates: false
   EnableSalvageOps: true # salvageable derelicts and salvage ships; mods do not inherit it and set it themselves
   EnableHullPlates: true # hull plates that ships lose in battle, on hulls whose models are cut into plates; mods do not inherit it and set it themselves
+  EnableOrbitalHabitats: false # whether the Orbital Habitats rule option starts ticked in a new game (stations with habitat modules)
   AIUsesPlayerDesigns: true
   EnableRandomizedAIFleetSizes: false # Allows Ai to slightly alter fleet sizes within range specified in FleetBuildRatios.yaml
 

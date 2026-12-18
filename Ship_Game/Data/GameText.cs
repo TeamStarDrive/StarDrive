@@ -6430,6 +6430,10 @@ namespace Ship_Game
         ScrapBuildingConfirm = 7300,
         /// <summary>Max {0} habitats per planet</summary>
         MaxHabitatsPerPlanet = 7301,
+        /// <summary>Orbital Habitats</summary>
+        OrbitalHabitatsExtension = 7302,
+        /// <summary>Stations and platforms with habitat modules add population, food, credits or research to the planet they orbit. Switched off, they can't be built and give nothing.</summary>
+        OrbitalHabitatsExtensionTip = 7303,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

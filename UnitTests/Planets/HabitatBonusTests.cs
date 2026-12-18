@@ -21,9 +21,10 @@ public class HabitatBonusTests : StarDriveTest
 
     public HabitatBonusTests()
     {
-        LoadStarterShips("TEST_HabitatFarm");
+        LoadStarterShips("TEST_HabitatFarm", "TEST_Habitat");
         CreateUniverseAndPlayerEmpire();
         UState.Objects.EnableParallelUpdate = false;
+        UState.P.OrbitalHabitats = true; // the Orbital Habitats rule option, off by default
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         Farm = ResourceManager.Ships.GetDesign("TEST_HabitatFarm");
     }
@@ -85,5 +86,44 @@ public class HabitatBonusTests : StarDriveTest
         AssertEqual(0f, Homeworld.HabitatsFoodBonus, "no food once destroyed");
         AssertEqual(0f, Homeworld.HabitatsCreditsBonus, "no credits");
         AssertEqual(0f, Homeworld.HabitatsResearchBonus, "no research");
+    }
+
+    // ---- the Orbital Habitats rule option ----
+
+    [TestMethod]
+    public void WithTheRuleOffHabitatsGiveNothing()
+    {
+        UState.P.OrbitalHabitats = false;
+        float maxPop = Homeworld.MaxPopulation;
+        AddFarm();
+        SpawnShip("TEST_Habitat", Player, Homeworld.Position + new Vector2(2500, 0)).TetherToPlanet(Homeworld);
+        Homeworld.UpdateIncomes();
+        AssertEqual(0f, Homeworld.HabitatsPopBonus, "no population");
+        AssertEqual(0.01f, maxPop, Homeworld.MaxPopulation, "the max population is unchanged");
+        AssertEqual(0f, Homeworld.HabitatsFoodBonus, "no food");
+        AssertEqual(0f, Homeworld.HabitatsCreditsBonus, "no credits");
+        AssertEqual(0f, Homeworld.HabitatsResearchBonus, "no research");
+    }
+
+    [TestMethod]
+    public void WithTheRuleOffHabitatsCanNotBeBuilt()
+    {
+        Assert.IsTrue(Farm.CanBeAddedToBuildableShips(Player), "setup: with the rule on a habitat can be built");
+        Assert.IsFalse(Homeworld.IsOutOfOrbitalsLimit(Farm), "setup: and queued at the planet");
+
+        UState.P.OrbitalHabitats = false;
+        Assert.IsFalse(Farm.CanBeAddedToBuildableShips(Player), "with the rule off no habitat design is buildable");
+        Assert.IsTrue(Homeworld.IsOutOfOrbitalsLimit(Farm), "nor can one be queued");
+        Assert.IsTrue(ModuleSelectScrollList.IsTurnedOff(ResourceManager.GetModuleTemplate("TEST_HabitatFarmModule"), UState.P),
+                      "the ship designer hides habitat modules");
+        Assert.IsTrue(ModuleSelectScrollList.IsTurnedOff(ResourceManager.GetModuleTemplate("TEST_HabitatModule"), UState.P),
+                      "population ones too");
+    }
+
+    [TestMethod]
+    public void TheDesignerShowsHabitatModulesWithTheRuleOn()
+    {
+        Assert.IsFalse(ModuleSelectScrollList.IsTurnedOff(ResourceManager.GetModuleTemplate("TEST_HabitatFarmModule"), UState.P),
+                       "with the rule on habitat modules are listed");
     }
 }

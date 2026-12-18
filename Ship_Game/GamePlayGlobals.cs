@@ -106,6 +106,8 @@ public class GamePlayGlobals
     [StarData] public bool EnableSalvageOps;
     // hull plates that ships lose in battle; off, the Hull Plates rule option is hidden
     [StarData] public bool EnableHullPlates;
+    // orbital habitats (stations with habitat modules): whether the Orbital Habitats rule option starts ticked in a new game
+    [StarData] public bool EnableOrbitalHabitats;
     [StarData] public bool AIUsesPlayerDesigns = true; // Can AI use player designs? This will make the AI stronger.
     // changes how upkeep is calculated, default:false means upkeep depends on ship cost
     // setting this to true means upkeep depends on number of hull design slots

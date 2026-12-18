@@ -1194,7 +1194,30 @@ namespace UnitTests.Serialization
             AssertEqual(instance.DisableMiningOps, result.DisableMiningOps);
             AssertEqual(instance.DisableSalvageOps, result.DisableSalvageOps);
             AssertEqual(instance.DisableHullPlates, result.DisableHullPlates);
+            AssertEqual(instance.OrbitalHabitats, result.OrbitalHabitats);
             AssertEqual(instance.PrioitizeProjectors, result.PrioitizeProjectors);
+        }
+
+        [TestMethod]
+        public void TheOrbitalHabitatsRuleIsSavedWithTheGame()
+        {
+            bool habitats = GlobalStats.Defaults.EnableOrbitalHabitats;
+            try
+            {
+                GlobalStats.Defaults.EnableOrbitalHabitats = false;
+                Assert.IsFalse(new UniverseParams().OrbitalHabitats, "with EnableOrbitalHabitats off the box starts unticked");
+                var ticked = new UniverseParams { OrbitalHabitats = true };
+                Assert.IsTrue(SerDes(ticked).OrbitalHabitats, "ticked by the player, it loads ticked whatever the Globals say");
+
+                GlobalStats.Defaults.EnableOrbitalHabitats = true;
+                Assert.IsTrue(new UniverseParams().OrbitalHabitats, "with EnableOrbitalHabitats on the box starts ticked");
+                var unticked = new UniverseParams { OrbitalHabitats = false };
+                Assert.IsFalse(SerDes(unticked).OrbitalHabitats, "unticked by the player, it loads unticked whatever the Globals say");
+            }
+            finally
+            {
+                GlobalStats.Defaults.EnableOrbitalHabitats = habitats;
+            }
         }
 
         [TestMethod]

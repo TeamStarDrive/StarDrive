@@ -342,6 +342,7 @@ public partial class ShipDesign
             && (empire.isPlayer || IsShipGoodForGoals(empire))
             && (!IsPlayerDesign || empire.Universe.P.AIUsesPlayerDesigns || empire.isPlayer)
             && !IsSalvageStation // no empire builds a salvage station, as salvage ships salvage
+            && (!IsHabitat || empire.Universe.P.OrbitalHabitats) // the Orbital Habitats rule option
             && (!IsSalvageShip || empire.Universe.P.SalvageOps && !empire.IsFaction); // factions build no salvage ships
     }
 

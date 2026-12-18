@@ -28,6 +28,7 @@ public class HabitatStationTests : StarDriveTest
         LoadStarterShips("TEST_Habitat", "Platform Base mk1-a", "Shipyard");
         CreateUniverseAndPlayerEmpire();
         UState.Objects.EnableParallelUpdate = false;
+        UState.P.OrbitalHabitats = true; // the Orbital Habitats rule option, off by default
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         Habitat   = ResourceManager.Ships.GetDesign("TEST_Habitat");
         Platform  = ResourceManager.Ships.GetDesign("Platform Base mk1-a");

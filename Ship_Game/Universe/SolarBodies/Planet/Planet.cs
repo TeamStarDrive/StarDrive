@@ -1257,9 +1257,10 @@ namespace Ship_Game
         public void UpdateHabitats()
         {
             float bonus = 0, food = 0, credits = 0, research = 0;
+            bool habitatsOn = Universe?.P.OrbitalHabitats == true; // the rule option is off: habitats give nothing
             foreach (Ship s in OrbitalStations)
             {
-                if (s.Active && s.ShipData.IsHabitat && s.Loyalty == Owner)
+                if (habitatsOn && s.Active && s.ShipData.IsHabitat && s.Loyalty == Owner)
                 {
                     bonus    += s.ShipData.HabitatMaxPopIncrease;
                     food     += s.ShipData.HabitatFood;

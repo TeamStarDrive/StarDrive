@@ -272,8 +272,12 @@ namespace Ship_Game.AI
         }
 
         // The orbital habitat the empire can build with the most MaxPopIncrease per cost, null if it has none
+        // or the Orbital Habitats rule option is off
         public static IShipDesign PickHabitat(Empire empire)
         {
+            if (!empire.Universe.P.OrbitalHabitats)
+                return null;
+
             IShipDesign best = null;
             float bestScore = 0;
             foreach (IShipDesign design in empire.ShipsWeCanBuildSnapshot)
