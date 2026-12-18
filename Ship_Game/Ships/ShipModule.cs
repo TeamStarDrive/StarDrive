@@ -193,6 +193,9 @@ namespace Ship_Game.Ships
         public float ResearchPerTurn             => Flyweight.ResearchPerTurn;
         public float Refining                    => Flyweight.Refining;
         public float MaxPopIncrease              => Flyweight.MaxPopIncrease; // orbital habitat pop bonus, in millions
+        public float PlusFlatFoodAmount          => Flyweight.PlusFlatFoodAmount; // orbital habitat food per turn
+        public float Income                      => Flyweight.Income; // orbital habitat credits per turn
+        public float PlusFlatResearchAmount      => Flyweight.PlusFlatResearchAmount; // orbital habitat research per turn
         public bool Salvage                      => Flyweight.Salvage;
         public float PercentLimitOnShips         => Flyweight.PercentLimitOnShips;
 

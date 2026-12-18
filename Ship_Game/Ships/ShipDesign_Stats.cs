@@ -27,8 +27,11 @@ public partial class ShipDesign
     public bool IsFreighter         { get; private set; }
     public bool IsResearchStation   { get; private set; }
     public bool IsMiningStation     { get; private set; }
-    public bool IsHabitat           { get; private set; } // orbital habitat: station/platform with a MaxPopIncrease module, never a shipyard
+    public bool IsHabitat           { get; private set; } // orbital habitat: station/platform with a habitat module (pop, food, credits, research), never a shipyard
     public float HabitatMaxPopIncrease { get; private set; } // biggest module MaxPopIncrease (millions), 0 if not a habitat
+    public float HabitatFood     { get; private set; } // biggest module PlusFlatFoodAmount, 0 if not a habitat
+    public float HabitatCredits  { get; private set; } // biggest module Income, 0 if not a habitat
+    public float HabitatResearch { get; private set; } // biggest module PlusFlatResearchAmount, 0 if not a habitat
     public bool IsSalvageStation    { get; private set; }
     // the one fixed platform design a salvage ship's constructor builds beside a derelict, which the player never designs, builds, orders or refits
     public const string SalvagePlatformName = "Salvage Platform";
@@ -93,6 +96,7 @@ public partial class ShipDesign
         float baseResearchPerTurn = 0;
         float baseProcessingPerTurn = 0;
         float maxModulePopIncrease = 0; // orbital habitat: biggest module MaxPopIncrease
+        float maxModuleFood = 0, maxModuleCredits = 0, maxModuleResearch = 0; // orbital habitat: biggest module per turn bonuses
         byte numConstructionModules = 0;
         byte numSalvageModules = 0;
 
@@ -124,6 +128,9 @@ public partial class ShipDesign
             baseResearchPerTurn += m.ResearchPerTurn;
             baseProcessingPerTurn += m.Refining;
             maxModulePopIncrease = Math.Max(maxModulePopIncrease, m.MaxPopIncrease);
+            maxModuleFood        = Math.Max(maxModuleFood, m.PlusFlatFoodAmount);
+            maxModuleCredits     = Math.Max(maxModuleCredits, m.Income);
+            maxModuleResearch    = Math.Max(maxModuleResearch, m.PlusFlatResearchAmount);
 
             if (m.ModuleType == ShipModuleType.Construction)
                 numConstructionModules++;
@@ -198,11 +205,16 @@ public partial class ShipDesign
         IsCandidateForTradingBuild = IsFreighter && !IsConstructor;
         IsResearchStation = IsPlatformOrStation && BaseResearchPerTurn > 0;
         IsMiningStation   = IsPlatformOrStation && BaseRefiningPerTurn > 0;
-        // Orbital habitat: a station or platform with a MaxPopIncrease module. A shipyard never counts as one.
-        IsHabitat             = IsPlatformOrStation && !IsShipyard && maxModulePopIncrease > 0;
+        // Orbital habitat: a station or platform with a habitat module (MaxPopIncrease, food, credits or research).
+        // A shipyard never counts as one. Each bonus is the biggest module's, like MaxPopIncrease.
+        bool hasHabitatModule = maxModulePopIncrease > 0 || maxModuleFood > 0 || maxModuleCredits > 0 || maxModuleResearch > 0;
+        IsHabitat             = IsPlatformOrStation && !IsShipyard && hasHabitatModule;
         HabitatMaxPopIncrease = IsHabitat ? maxModulePopIncrease : 0;
-        if (IsShipyard && maxModulePopIncrease > 0)
-            Log.Warning($"ShipDesign '{Name}' is a shipyard with a MaxPopIncrease module - shipyards never count as habitats");
+        HabitatFood           = IsHabitat ? maxModuleFood : 0;
+        HabitatCredits        = IsHabitat ? maxModuleCredits : 0;
+        HabitatResearch       = IsHabitat ? maxModuleResearch : 0;
+        if (IsShipyard && hasHabitatModule)
+            Log.Warning($"ShipDesign '{Name}' is a shipyard with a habitat module - shipyards never count as habitats");
         IsDysonSwarmController  = Name == DysonSwarm.DysonSwarmControllerName;
 
         // after the role, which decides whether it is stationary

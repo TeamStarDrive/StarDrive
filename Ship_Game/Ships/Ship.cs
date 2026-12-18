@@ -538,7 +538,7 @@ namespace Ship_Game.Ships
 
         public bool IsPlatformOrStation => ShipData.IsPlatformOrStation;
         public bool IsShipyard => ShipData.IsShipyard;
-        public bool IsHabitat => ShipData.IsHabitat; // orbital habitat, adds max pop to the planet it orbits
+        public bool IsHabitat => ShipData.IsHabitat; // orbital habitat, adds max pop, food, credits or research to the planet it orbits
         public bool IsStation => ShipData.IsStation;
 
         public void CauseEmpDamage(float empDamage) // FB - also used for recover EMP

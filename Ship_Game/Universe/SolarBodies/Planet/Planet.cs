@@ -1039,6 +1039,10 @@ namespace Ship_Game
         [StarData] float BasePopPerTileVal;
         float MaxPopValFromTiles, PopulationBonus, MaxPopBillionVal;
         public float HabitatsPopBonus { get; private set; } // orbital habitats' max pop bonus, recounted in UpdateHabitats()
+        // orbital habitats' per turn bonuses, recounted in UpdateHabitats() and added like the buildings' flat bonuses
+        public float HabitatsFoodBonus { get; private set; }
+        public float HabitatsCreditsBonus { get; private set; }
+        public float HabitatsResearchBonus { get; private set; }
 
         public float BasePopPerTile // population per tile with no racial modifiers
         {
@@ -1248,13 +1252,26 @@ namespace Ship_Game
         }
 
         // Orbital habitats: each active habitat owned by the planet's owner adds its biggest
-        // module MaxPopIncrease to the planet's max population. Recounted like shipyards.
+        // module MaxPopIncrease to the planet's max population, and its biggest module food,
+        // credits and research per turn to the planet's. Recounted like shipyards.
         public void UpdateHabitats()
         {
-            float bonus = 0;
+            float bonus = 0, food = 0, credits = 0, research = 0;
             foreach (Ship s in OrbitalStations)
+            {
                 if (s.Active && s.ShipData.IsHabitat && s.Loyalty == Owner)
-                    bonus += s.ShipData.HabitatMaxPopIncrease;
+                {
+                    bonus    += s.ShipData.HabitatMaxPopIncrease;
+                    food     += s.ShipData.HabitatFood;
+                    credits  += s.ShipData.HabitatCredits;
+                    research += s.ShipData.HabitatResearch;
+                }
+            }
+
+            // the colony's resources read these every turn, in UpdateIncomes()
+            HabitatsFoodBonus     = food;
+            HabitatsCreditsBonus  = credits;
+            HabitatsResearchBonus = research;
 
             if (bonus == HabitatsPopBonus)
                 return;

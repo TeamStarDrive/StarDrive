@@ -107,6 +107,10 @@ namespace Ship_Game.Gameplay
         [StarData] public float ResearchPerTurn;
         [StarData] public float Refining;
         [StarData] public float MaxPopIncrease; // orbital habitat: extra max pop for the planet it orbits, in millions (same unit as Building.MaxPopIncrease)
+        // orbital habitat: per turn bonuses for the planet it orbits, same names and units as the Building fields
+        [StarData] public float PlusFlatFoodAmount;
+        [StarData] public float Income; // credits, taxed like a building's Income
+        [StarData] public float PlusFlatResearchAmount; // not ResearchPerTurn, which makes a research station
         [StarData] public readonly bool Salvage;
         [StarData] public readonly float PercentLimitOnShips;
 
@@ -210,6 +214,9 @@ namespace Ship_Game.Gameplay
             ResearchPerTurn             = s.ResearchPerTurn;
             Refining                    = s.Refining;
             MaxPopIncrease              = s.MaxPopIncrease;
+            PlusFlatFoodAmount          = s.PlusFlatFoodAmount;
+            Income                      = s.Income;
+            PlusFlatResearchAmount      = s.PlusFlatResearchAmount;
             Salvage                     = s.Salvage;
             PercentLimitOnShips         = s.PercentLimitOnShips;
             WeaponInaccuracyBase        = WeaponTemplate.GetWeaponInaccuracyBase(s.XSize * s.YSize, s.AccuracyPercent);
@@ -341,6 +348,9 @@ namespace Ship_Game.Gameplay
         public float ResearchPerTurn;
         public float Refining;
         public float MaxPopIncrease; // orbital habitat pop bonus, in millions
+        public float PlusFlatFoodAmount; // orbital habitat food per turn
+        public float Income; // orbital habitat credits per turn
+        public float PlusFlatResearchAmount; // orbital habitat research per turn
         public bool Salvage;
         public float PercentLimitOnShips;
     }
