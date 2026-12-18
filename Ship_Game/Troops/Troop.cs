@@ -939,13 +939,15 @@ namespace Ship_Game
 
         public float GroundDamagePerSecond(Empire empire) => GroundDamagePerSecond(empire, livingOnly: true);
 
-        float GroundDamagePerSecond(Empire empire, bool livingOnly, bool aimed = false)
+        public float TeamDamagePerSecond(Empire empire, int figure) => GroundDamagePerSecond(empire, livingOnly: true, figure: figure);
+
+        float GroundDamagePerSecond(Empire empire, bool livingOnly, bool aimed = false, int figure = -1)
         {
             float dps = 0f;
             TroopDesign premade = TemplateDesign;
             for (int i = 0; i < TotalUnits; ++i)
             {
-                if (livingOnly && !UnitFights(i))
+                if ((livingOnly && !UnitFights(i)) || (figure >= 0 && FigureOf(i) != figure))
                     continue;
                 TroopUnit unit = Units?[i];
                 AimStats aim = AimOfPieces(unit);

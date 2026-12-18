@@ -361,6 +361,61 @@ namespace Ship_Game
         public float ActualPieceCost(GroundGear piece) => piece.GroundCost * (Body?.SoldierShare ?? 1f) * CostModifier;
         float CostModifier => Player.TroopCostModifier;
 
+        public struct TeamStats
+        {
+            public float Speed;
+            public float Armor;
+            public float Shield;
+            public float Healing;
+            public float DamagePerSecond;
+            public IWeaponTemplate Weapon;
+            public float Cost;
+        }
+
+        public TeamStats StatsOf(int figure)
+        {
+            var stats = new TeamStats();
+            Troop squad = Squad;
+            if (squad?.Units == null || figure < 0 || figure >= Figures)
+                return stats;
+
+            TroopUnit first = null;
+            int soldiers = 0;
+            for (int i = 0; i < squad.Units.Count; ++i)
+            {
+                if (squad.FigureOf(i) != figure)
+                    continue;
+                TroopUnit unit = squad.Units[i];
+                first ??= unit;
+                ++soldiers;
+                stats.Healing += Troop.HealRateOf(unit);
+                stats.Cost += ItemsCostOf(unit);
+            }
+            if (first == null)
+                return stats;
+
+            stats.Speed = squad.SpeedOf(first);
+            stats.Armor = squad.ArmorOf(first);
+            stats.Shield = squad.ShieldMaxOf(first);
+            stats.DamagePerSecond = squad.TeamDamagePerSecond(Player, figure);
+            stats.Weapon = squad.UnitWeapon(first);
+            if (Units > 0)
+                stats.Cost += BodyCost * soldiers / Units;
+            return stats;
+        }
+
+        float ItemsCostOf(TroopUnit unit)
+        {
+            float cost = 0f;
+            for (int s = 0; s < unit.WeaponSlots; ++s)
+                if (ResourceManager.GetGroundWeapon(unit.WeaponIn(s), out IWeaponTemplate weapon))
+                    cost += ActualItemCost(weapon);
+            for (int p = 0; p < unit.Pieces; ++p)
+                if (Troop.PieceOf(unit, p) is { } piece)
+                    cost += ActualPieceCost(piece);
+            return cost;
+        }
+
         public bool Save()
         {
             if (Design == null || !ResourceManager.SaveTroopDesign(Design))

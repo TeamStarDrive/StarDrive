@@ -6818,6 +6818,10 @@ namespace Ship_Game
         GroundGearStabilizers = 7536,
         /// <summary>Its wearer's weapons hit {0}% more often, never above a 100% chance.</summary>
         GroundGearHitChance = 7537,
+        /// <summary>Damage/s</summary>
+        TroopDamageColumn = 7538,
+        /// <summary>Heals HP/s</summary>
+        TroopHealsColumn = 7539,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

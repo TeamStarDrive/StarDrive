@@ -35,6 +35,10 @@ namespace Ship_Game.GameScreens.Armory
         const float ScrollBarWidth = 10f;
         const float LeastCardScale = 0.3f;
         public const int CardsPerLine = 5;
+        public const int TeamTableRows = 5;
+        const float TableRow = 20f;
+        const float TableHead = 22f;
+        const float TableGap = 10f;
         static readonly string[] SlotNumbers = { "1", "2", "3", "4", "5", "6" };
         readonly Map<(string, int), string[]> WrappedNames = new();
         public static readonly Vector2 EquipmentPicture = new(96f, 96f);
@@ -48,6 +52,8 @@ namespace Ship_Game.GameScreens.Armory
         RectF NameBox;
         static readonly Color NameBoxFill = new(54, 54, 54);
         RectF CardsArea;
+        ScrollList<TeamStatsItem> TeamTable;
+        RectF TeamTableFrame;
         readonly Array<UIButton> TeamButtons = new();
         readonly Array<UICheckBox> TeamChecks = new();
         float CardWidth;
@@ -149,6 +155,9 @@ namespace Ship_Game.GameScreens.Armory
 
             CardsArea = new RectF(midX, Top + 50, midWidth, bottom - Top - 50);
             Hint = Fonts.Arial10.ParseText(Localizer.Token(GameText.ArmoryHint), CardsArea.W);
+            TeamTable = Add(new ScrollList<TeamStatsItem>(CardsArea, (int)TableRow));
+            TeamTable.ItemPadding = Vector2.Zero;
+            TeamTable.EnableItemEvents = false;
             LayoutCards();
 
             GearPanel = Add(new SubmenuScrollList<ArmoryItem>(gearRect,
@@ -277,6 +286,8 @@ namespace Ship_Game.GameScreens.Armory
         internal bool CardsScrollForTesting => CardsScroll;
         internal float CardScaleForTesting => CardScale;
         internal RectF CardsAreaForTesting => CardsArea;
+        internal ScrollList<TeamStatsItem> TeamTableForTesting => TeamTable;
+        internal RectF TeamTableFrameForTesting => TeamTableFrame;
 
         internal void SetCardsAreaForTesting(RectF area)
         {
@@ -468,7 +479,7 @@ namespace Ship_Game.GameScreens.Armory
         void MeasureCards()
         {
             int perLine = Math.Clamp(Editor.Figures, 1, CardsPerLine);
-            float available = CardsArea.H - HintSpace;
+            float available = CardsArea.H - HintSpace - TableHeight;
             CardsScroll = false;
             for (int pass = 0; pass < 2; ++pass)
             {
@@ -563,6 +574,24 @@ namespace Ship_Game.GameScreens.Armory
         float ChecksTop => SlotTop(Kinds.Length) + 4f;
         float ButtonsTop => ChecksTop + 26f;
 
+        int TableRowsShown => Math.Clamp(Editor.Figures, 1, TeamTableRows);
+
+        float TableListHeight => TableRowsShown * TableRow + ScrollListBase.PaddingTop + ScrollListBase.PaddingBot;
+
+        float TableFrameHeight => TableHead + TableRowsShown * TableRow + 6f;
+
+        float TableHeight => TableGap + TableFrameHeight;
+
+        static readonly GameText[] TeamColumns =
+        {
+            GameText.TroopDamageColumn, GameText.Range, GameText.Speed, GameText.TroopArmor, GameText.ItemShieldPower,
+            GameText.TroopHealsColumn, GameText.Cost,
+        };
+
+        static string RangeText(in TroopDesignEditor.TeamStats s) => s.Weapon != null ? WeaponTemplate.GroundRangeText(s.Weapon) : "-";
+
+        bool TeamCannotMove(in TroopDesignEditor.TeamStats s) => !(s.Speed > 0f) && Editor.Body?.UnitSpeed > 0f;
+
         RectF SlotRect(int figure, int kind, int slot = 0)
         {
             RectF card = CardRect(figure);
@@ -614,6 +643,22 @@ namespace Ship_Game.GameScreens.Armory
                 TeamButtons.Add(copy);
                 TeamButtons.Add(clear);
             }
+            LayoutTeamTable();
+        }
+
+        void LayoutTeamTable()
+        {
+            int lines = Math.Min(ShownLines, CardLines);
+            float top = CardsArea.Y + lines * (CardHeight + CardGap) - CardGap + TableGap;
+            TeamTableFrame = new RectF(CardsArea.X, top, CardsArea.W, TableFrameHeight);
+            TeamTable.RectF = new RectF(CardsArea.X, top + TableHead - ScrollListBase.PaddingTop, CardsArea.W, TableListHeight);
+            TeamTable.RequiresLayout = true;
+            if (TeamTable.NumEntries == Editor.Figures)
+                return;
+            var rows = new Array<TeamStatsItem>();
+            for (int f = 0; f < Editor.Figures; ++f)
+                rows.Add(new TeamStatsItem(this, f));
+            TeamTable.SetItems(rows);
         }
 
         LoadoutKind KindOfTab => Kinds[Math.Clamp(GearPanel.SelectedIndex, 0, Kinds.Length - 1)];
@@ -621,6 +666,7 @@ namespace Ship_Game.GameScreens.Armory
         public void OnDesignChanged()
         {
             NameEntry.Text = Editor.Design?.Name ?? "";
+            TeamTable.ScrollToTop();
             FillGear();
             LayoutCards();
         }
@@ -850,7 +896,7 @@ namespace Ship_Game.GameScreens.Armory
         bool HandleCardScroll(InputState input)
         {
             Vector2 at = input.CursorPosition;
-            if (CardsArea.HitTest(at) && (input.ScrollIn || input.ScrollOut))
+            if (CardsArea.HitTest(at) && !TeamTableFrame.HitTest(at) && (input.ScrollIn || input.ScrollOut))
             {
                 ScrollCards(input.ScrollIn ? -1 : 1);
                 return true;
@@ -908,13 +954,11 @@ namespace Ship_Game.GameScreens.Armory
         void DrawCards(SpriteBatch batch, float clock)
         {
             GameText label = Editor.Body.IsVehicle ? GameText.TroopVehicleNumber : GameText.TroopTeamNumber;
-            float bottom = 0f;
             for (int f = 0; f < Editor.Figures; ++f)
             {
                 if (!CardShown(f))
                     continue;
                 RectF card = CardRect(f);
-                bottom = Math.Max(bottom, card.Bottom);
                 batch.FillRectangle(card, new Color(22, 28, 24));
                 batch.DrawRectangle(card, new Color(60, 70, 80));
                 DrawSoldiers(batch, new RectF(card.X + 6, card.Y + 6, card.W - 12, PictureHeight), SoldiersOf(f), f, clock);
@@ -929,7 +973,46 @@ namespace Ship_Game.GameScreens.Armory
                 batch.FillRectangle(ScrollBarRect, new Color(22, 28, 36));
                 batch.FillRectangle(ScrollThumbRect, new Color(90, 105, 130));
             }
-            batch.DrawString(Fonts.Arial10, Hint, CardsArea.X, bottom + 8, Color.Gray);
+            DrawTeamTableHead(batch);
+            batch.DrawString(Fonts.Arial10, Hint, CardsArea.X, TeamTableFrame.Bottom + 8, Color.Gray);
+        }
+
+        static float TeamColumnWidth(float rowWidth, int columns) => rowWidth / (columns + 1);
+
+        void DrawTeamTableHead(SpriteBatch batch)
+        {
+            batch.FillRectangle(TeamTableFrame, new Color(22, 28, 24));
+            batch.DrawRectangle(TeamTableFrame, new Color(60, 70, 80));
+            float x = TeamTableFrame.X + ScrollListBase.PaddingLeft;
+            float width = TeamColumnWidth(TeamTableFrame.W - ScrollListBase.PaddingLeft - ScrollListBase.PaddingRight, TeamColumns.Length);
+            for (int c = 0; c < TeamColumns.Length; ++c)
+            {
+                string head = Localizer.Token(TeamColumns[c]);
+                float center = x + (c + 1.5f) * width;
+                batch.DrawString(Fonts.Arial12Bold, head, center - Fonts.Arial12Bold.TextWidth(head) / 2f, TeamTableFrame.Y + 5f, Color.LightGray);
+            }
+        }
+
+        internal void DrawTeamRow(SpriteBatch batch, in RectF row, int figure)
+        {
+            TroopDesignEditor.TeamStats s = Editor.StatsOf(figure);
+            float width = TeamColumnWidth(row.W, TeamColumns.Length);
+            float y = row.CenterY - Fonts.Arial12.LineSpacing / 2f;
+            float x = row.X;
+            void Cell(string text, Color color)
+            {
+                batch.DrawString(Fonts.Arial12, text, x + width / 2f - Fonts.Arial12.TextWidth(text) / 2f, y, color);
+                x += width;
+            }
+            GameText name = Editor.Body.IsVehicle ? GameText.TroopVehicleNumber : GameText.TroopTeamNumber;
+            Cell(string.Format(Localizer.Token(name), figure + 1), Colors.Cream);
+            Cell(s.DamagePerSecond.String(2), Color.White);
+            Cell(RangeText(s), Color.White);
+            Cell(s.Speed.String(2), TeamCannotMove(s) ? Color.IndianRed : Color.White);
+            Cell(s.Armor.String(2), Color.White);
+            Cell(s.Shield.String(1), Color.White);
+            Cell(s.Healing.String(2), Color.White);
+            Cell(s.Cost.String(1), Color.White);
         }
 
         void DrawSoldiers(SpriteBatch batch, in RectF area, int count, int figure, float clock)

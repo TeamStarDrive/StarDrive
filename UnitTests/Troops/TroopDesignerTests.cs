@@ -23,7 +23,8 @@ namespace UnitTests.Troops;
 /// clicked in the list rides on the cursor and goes to each team's slot clicked until a right-click lets it go, an item
 /// dropped on a team's slot goes to that team, a double-click gives it to every team, Copy to all gives every team one
 /// team's loadout, Clear gives a team its standard loadout back, and a right-click empties an armor or gear slot but
-/// never a weapon. The squad it shows is built and priced team by team. With no body to design the screen shows only a note, and leaving it for another screen hands
+/// never a weapon. The squad it shows is built and priced team by team, and a table under the cards shows each team's
+/// stats, five rows at a time. With no body to design the screen shows only a note, and leaving it for another screen hands
 /// that screen its pause.
 /// </summary>
 [TestClass]
@@ -742,7 +743,9 @@ public class TroopDesignerTests : StarDriveTest
                 AssertEqual(0.01f, vehicle ? 1f : 1.5f, picture.W / picture.H, $"{body}: a card too narrow shrinks the picture, never stretches it");
                 Assert.IsTrue(picture.X >= weapon.X && picture.Right <= weapon.Right && picture.Y >= weapon.Y && picture.Bottom <= weapon.Bottom,
                               $"{body}: and keeps it inside its slot");
-                Assert.IsTrue(screen.CardRectForTesting(0).Bottom + 40f <= 1050f - 70f, $"{body}: the cards and the hint fit a 1050 px screen");
+                RectF table = screen.TeamTableFrameForTesting;
+                Assert.IsTrue(screen.CardRectForTesting(0).Bottom <= table.Y && table.Bottom + 40f <= 1050f - 70f,
+                              $"{body}: the cards, the team table under them and the hint fit a 1050 px screen");
             }
             Tank.Soldiers = 1;
             Assert.IsTrue(screen.Editor.NewDesign(Tank), "setup: a lone tank's design");
@@ -836,7 +839,9 @@ public class TroopDesignerTests : StarDriveTest
             RectF card = screen.CardRectForTesting(0);
             Assert.IsTrue(screen.CardScaleForTesting < 1f,
                           "at 1680 x 1050 a lone tank's wide card is too tall at full size, so its pictures shrink (3225)");
-            Assert.IsTrue(card.Bottom + 40f <= screen.CardsAreaForTesting.Bottom, "until the card and the hint fit the screen");
+            RectF table = screen.TeamTableFrameForTesting;
+            Assert.IsTrue(card.Bottom <= table.Y && table.Bottom + 40f <= screen.CardsAreaForTesting.Bottom,
+                          "until the card, the team table and the hint fit the screen");
             RectF firstGear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 0);
             RectF lastGear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 3);
             Assert.IsTrue(lastGear.Y == firstGear.Y && lastGear.X > firstGear.Right,
@@ -882,6 +887,107 @@ public class TroopDesignerTests : StarDriveTest
             DropOn(screen, screen.SlotRectForTesting(6, LoadoutKind.Weapons).Center, Cannon);
             Assert.AreEqual(Cannon, screen.Editor.ItemOf(LoadoutKind.Weapons, 6), "a drop on a card scrolled to arms that team");
             Assert.AreNotEqual(Cannon, screen.Editor.ItemOf(LoadoutKind.Weapons, 1), "not the one that was there before");
+        }
+        finally
+        {
+            MockInput.ScrollWheel = 0;
+            screen.Dispose();
+            UState.Paused = paused;
+        }
+    }
+
+    [TestMethod]
+    public void TheTeamTableShowsEachTeamsStatsFromItsLoadoutAndTheyAddUpToTheSquads()
+    {
+        Player.UnlockEmpireGroundGear("Jump Jets");
+        Player.UnlockEmpireGroundGear("Medkit");
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
+        int soldiers = marine.Soldiers;
+        bool paused = UState.Paused;
+        var screen = new ArmoryScreen(Universe, null);
+        try
+        {
+            screen.LoadContent();
+            TroopDesignEditor editor = screen.Editor;
+            Assert.IsTrue(editor.NewDesign(marine) && editor.PutAll(LoadoutKind.Weapons, Rifle) && editor.Put(LoadoutKind.Weapons, 1, Carbine)
+                          && editor.Put(LoadoutKind.Gear, 2, "Jump Jets") && editor.Put(LoadoutKind.Gear, 3, "Medkit"),
+                          "setup: rifles, a carbine team, a Jump Jets team and a Medkit team");
+            screen.OnDesignChanged();
+
+            TroopDesignEditor.TeamStats rifles = editor.StatsOf(0);
+            TroopDesignEditor.TeamStats carbines = editor.StatsOf(1);
+            TroopDesignEditor.TeamStats jets = editor.StatsOf(2);
+            TroopDesignEditor.TeamStats medics = editor.StatsOf(3);
+            AssertEqual(0.01f, rifles.Speed + ResourceManager.GetGroundGearOrNull("Jump Jets").GroundSpeed, jets.Speed,
+                        "Jump Jets make their own team faster (3250, 3277)");
+            AssertEqual(0.0001f, 4f * ResourceManager.GetGroundGearOrNull("Medkit").HealPerSecond, medics.Healing,
+                        "the Medkit team heals by its four kits");
+            Assert.AreEqual(0f, rifles.Healing, "a team without kits heals nothing");
+            Assert.AreEqual(Carbine, carbines.Weapon?.UID, "a team shows its own weapon's range");
+            AssertEqual(0.01f, 4f * (5f - 4f) * marine.SoldierShare * Player.TroopCostModifier, rifles.Cost - carbines.Cost,
+                        "a team's cost counts its own weapon");
+
+            float cost = 0f, dps = 0f;
+            for (int f = 0; f < editor.Figures; ++f)
+            {
+                cost += editor.StatsOf(f).Cost;
+                dps += editor.StatsOf(f).DamagePerSecond;
+            }
+            AssertEqual(0.01f, editor.Cost, cost, "the teams' costs add up to the squad's");
+            AssertEqual(0.001f, editor.Squad.GroundDamagePerSecond(Player), dps, "and their damage to its damage per second");
+            Assert.IsTrue(rifles.DamagePerSecond > 0f && rifles.DamagePerSecond < dps, "each team counting only its own");
+
+            AssertEqual(editor.Figures, screen.TeamTableForTesting.NumEntries, "the table under the cards has a row for every team");
+            RectF table = screen.TeamTableFrameForTesting;
+            Assert.IsTrue(table.Y >= screen.CardRectForTesting(0).Bottom && table.Bottom <= screen.CardsAreaForTesting.Bottom,
+                          "under the cards, on the screen");
+
+            marine.Soldiers = 18;
+            Assert.IsTrue(editor.NewDesign(marine), "setup: 18 soldiers, so a last team of 2");
+            screen.OnDesignChanged();
+            cost = 0f;
+            for (int f = 0; f < editor.Figures; ++f)
+                cost += editor.StatsOf(f).Cost;
+            AssertEqual(0.01f, editor.Cost, cost, "a smaller last team's cost still adds up to the squad's");
+            AssertEqual(0.01f, editor.StatsOf(0).Cost / 2f, editor.StatsOf(4).Cost, "the last team, of 2, costs half one of 4");
+        }
+        finally
+        {
+            marine.Soldiers = soldiers;
+            screen.Dispose();
+            UState.Paused = paused;
+        }
+    }
+
+    [TestMethod]
+    public void TheTeamTableShowsFiveRowsAndTheWheelOverItScrollsTheRest()
+    {
+        Tank.Soldiers = 12;
+        bool paused = UState.Paused;
+        ArmoryScreen screen = TankScreen();
+        try
+        {
+            Tank.Soldiers = 5;
+            Assert.IsTrue(screen.Editor.NewDesign(Tank), "setup: five vehicles");
+            screen.OnDesignChanged();
+            float fiveRows = screen.TeamTableFrameForTesting.H;
+            Tank.Soldiers = 12;
+            Assert.IsTrue(screen.Editor.NewDesign(Tank), "setup: twelve vehicles");
+            screen.OnDesignChanged();
+            ScrollList<TeamStatsItem> table = screen.TeamTableForTesting;
+            AssertEqual(12, table.NumEntries, "a row for each of twelve vehicles (3277)");
+            AssertEqual(0.01f, fiveRows, screen.TeamTableFrameForTesting.H, "in a table no taller than five rows");
+            screen.Update(1f / 60f);
+            AssertEqual(0, table.ItemAtTop.Figure, "starting from the first");
+
+            MockInput.MousePos = screen.TeamTableFrameForTesting.Center;
+            Update();
+            MockInput.ScrollWheel -= 120;
+            Update();
+            screen.HandleInput(Universe.Input);
+            screen.Update(1f / 60f);
+            Assert.IsTrue(table.ItemAtTop.Figure > 0, "five rows show, and the wheel over the table scrolls to the rest");
+            Assert.IsTrue(screen.CardShownForTesting(0), "leaving the cards where they were");
         }
         finally
         {

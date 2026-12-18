@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590) and 3 (PR #591, the zoomed fight) are merged into `saturn-1.70`. Phase 4,
 troop design, is being built on `features/saturn-1.70-groundcombat/phase4` and merges into `saturn-1.70` when it is
 done. Progress is tracked under [Release plan](#release-plan). Phase 5 replaces the tiles with one field for the whole
-planet (3271), and boarding is phase 6. Decisions 2815-3276 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+planet (3271), and boarding is phase 6. Decisions 2815-3277 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-18,
-decisions up to 3276). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3277). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
@@ -167,6 +167,10 @@ Default=true
   show its average armor, its shield per unit, its healing a second and its speed from its slowest team to its fastest, as
   "4.25-5", or one number when every team walks as fast (3175, 3184, 3249), in red, with a note that a team carries
   too much to move, when the design cannot be built for that (3248).
+- Under the cards a table gives each team's stats, a row a team: its damage per second, its main weapon's effective
+  and max range, its speed, in red when the team cannot move, its armor, its shield per unit, its healing a second and its
+  cost. The teams' damage, healing and costs add up to the squad's. It shows five rows and scrolls the rest with the
+  mouse wheel or its scroll bar (3250, 3277).
 
 ### Ground weapons
 
@@ -471,7 +475,6 @@ A tech unlocks pieces as it unlocks ground weapons:
 - Airborne vehicles: a vehicle body marked airborne in its XML, with at most 3 weapon slots and 2 gear slots,
   harder to hit for unguided weapons (step 10; 3233-3236).
 - Pictures of fallen units: bodies for infantry and wreckage for vehicles, named by `UnitBodyPicture` (step 11; 3242).
-- Stats per team in the Armory, each team's speed and the other stats its loadout gives it (step 12; 3250).
 - The Codex and tooltips (step 7).
 - Aimed weapons are parked (step 6, 3270).
 
@@ -889,6 +892,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3274 | The planet changes hands when no defending squad and no combat building is left, and its owner keeps it when no attacker is left, as before Saturn; invaders hostile to each other fight on until one side is left. Replaces 2816 B and 2819 A; 2820 A's rule for allied invaders is to be decided again (Gilad, 2026-12-18). |
 | 3275 | Buildings stay on their tile's spot on the field. Combat buildings fight there, drawn on the pad with the owner's color rim as in the zoomed tile; the other buildings are drawn at half alpha (Gilad, 2026-12-18). |
 | 3276 | Infantry squads have 12 soldiers in 3 teams of 4, vehicle squads 3 vehicles, one per team. The balance numbers (`UnitCount`), squad HP and prices wait for the balance pass after phase 5 (Gilad, 2026-12-18; over 5 teams of 2, 4 teams of 3 and 2 vehicles). |
+| 3277 | C: the Armory shows each team's stats in a table under the cards, a row a team: damage per second, range, speed, armor, shield, healing a second and cost. It shows five rows and scrolls the rest, since a body may have more teams, and gives no soldier count, every team having as many (Gilad, 2026-12-18; picked from a sheet of three over the stats on each card and the team under the cursor in the Squad panel). The teams' damage, healing and costs add up to the squad's, and a team's speed shows in red when it cannot move (Claude, with the choice). |
 
 ## How ground combat worked before Saturn
 
@@ -1498,8 +1502,8 @@ folded in below.
   weapons hitting it at 25% less of their chance, taking tiles as any squad does, and a vanilla airborne vehicle with
   its own frames (3233-3236), drawn raised over a shadow with two jets and its bars above it (3238-3241).
 - [ ] **11. Fallen units' pictures.** Bodies for infantry and wreckage for vehicles, painted in ComfyUI (3242).
-- [ ] **12. Stats per team in the Armory.** Each team's speed and the other stats its loadout gives it, beside the
-  squad's (3250).
+- [x] **12. Stats per team in the Armory.** Each team's speed and the other stats its loadout gives it, beside the
+  squad's (3250), in a table under the cards that shows five rows and scrolls the rest (3277).
 
 ### Phase 5, the whole planet's field
 
