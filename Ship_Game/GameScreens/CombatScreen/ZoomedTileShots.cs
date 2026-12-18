@@ -208,10 +208,13 @@ namespace Ship_Game
 
         static float ShooterHeight(TroopUnit shooterUnit, Troop shooterTroop)
         {
-            return shooterUnit != null ? ShotHeight * ZoomedTileView.DrawSizeOf(shooterTroop) : BuildingShotHeight;
+            if (shooterUnit == null)
+                return BuildingShotHeight;
+            float lift = shooterTroop?.IsAirborne == true ? ZoomedTileView.AirLiftOf(shooterTroop, shooterUnit.Y) : 0f;
+            return ShotHeight * ZoomedTileView.DrawSizeOf(shooterTroop) + lift;
         }
 
-        static void TargetGround(GroundShotInFlight shot, out Vector2 ground, out float height)
+        void TargetGround(GroundShotInFlight shot, out Vector2 ground, out float height)
         {
             if (shot.TargetBuilding != null || shot.TargetUnit == null)
             {
@@ -221,11 +224,11 @@ namespace Ship_Game
             else
             {
                 ground = new Vector2(shot.TargetUnit.X, shot.TargetUnit.Y);
-                height = ShotHeight;
+                height = ShotHeight + View.LiftOf(shot.TargetUnit);
             }
         }
 
-        public static void ShotPath(GroundShotInFlight shot, out Vector2 from, out Vector2 to)
+        public void ShotPath(GroundShotInFlight shot, out Vector2 from, out Vector2 to)
         {
             var fromGround = new Vector2(shot.FromX, shot.FromY);
             from = ShotStart(shot, fromGround);
@@ -237,7 +240,7 @@ namespace Ship_Game
             return Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop));
         }
 
-        static Vector2 ShotEnd(GroundShotInFlight shot, Vector2 fromGround, out Vector2 ground, out float height)
+        Vector2 ShotEnd(GroundShotInFlight shot, Vector2 fromGround, out Vector2 ground, out float height)
         {
             TargetGround(shot, out ground, out height);
             return shot.Hit ? Lifted(ground, height) : Beside(fromGround, ground, shot);
@@ -375,7 +378,7 @@ namespace Ship_Game
                 fromGround = new Vector2(shot.ShooterX, shot.ShooterY);
                 from = Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop));
                 ground = new Vector2(shot.TargetX, shot.TargetY);
-                height = shot.TargetUnit != null ? ShotHeight : BuildingShotHeight;
+                height = shot.TargetUnit != null ? ShotHeight + View.LiftOf(shot.TargetUnit) : BuildingShotHeight;
                 if (flight == null)
                     OnFired(weapon, shot.ShooterTroop, from, clock);
             }
@@ -395,7 +398,7 @@ namespace Ship_Game
                 OnFired(weapon, shot.ShooterTroop, Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop)), clock);
                 return;
             }
-            float height = shot.TargetUnit != null ? ShotHeight : BuildingShotHeight;
+            float height = shot.TargetUnit != null ? ShotHeight + View.LiftOf(shot.TargetUnit) : BuildingShotHeight;
             Land(weapon, Lifted(new Vector2(shot.TargetX, shot.TargetY), height), hit: true, big: true, KillsVehicle(shot), clock);
         }
 
@@ -421,13 +424,13 @@ namespace Ship_Game
             }
         }
 
-        static void RunningBeamEnds(GroundBeam beam, out Vector2 from, out Vector2 to)
+        void RunningBeamEnds(GroundBeam beam, out Vector2 from, out Vector2 to)
         {
             TileFight.BeamSpan(beam, out float fromX, out float fromY, out float toX, out float toY, out _);
             Vector2 fromGround = new(fromX, fromY);
             Vector2 ground = new(toX, toY);
             from = Lifted(fromGround, ShooterHeight(beam.ShooterUnit, beam.ShooterTroop));
-            float height = beam.TargetUnit != null ? ShotHeight : BuildingShotHeight;
+            float height = beam.TargetUnit != null ? ShotHeight + View.LiftOf(beam.TargetUnit) : BuildingShotHeight;
             to = beam.Hit ? Lifted(ground, height) : Beside(fromGround, ground, beam);
         }
 

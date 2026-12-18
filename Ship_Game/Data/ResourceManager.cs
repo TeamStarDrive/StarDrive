@@ -1316,10 +1316,27 @@ namespace Ship_Game
             return true;
         }
 
+        static void CheckJets(Troop troop, string source)
+        {
+            if (troop.JetColor.NotEmpty())
+            {
+                if (Troop.TryParseRgb(troop.JetColor, out var tint))
+                    troop.JetTint = tint;
+                else
+                    Log.Warning($"Troop type '{troop.Name}' at {source} sets JetColor '{troop.JetColor}', which is not R,G,B with each from 0 to 255; its jets are orange");
+            }
+            if ((troop.JetPoints != null || troop.JetColor.NotEmpty()) && !troop.IsAirborne)
+                Log.Warning($"Troop type '{troop.Name}' at {source} sets its jets, but only an airborne vehicle has them");
+        }
+
         static void WarnAboutSlots(Troop troop, string source)
         {
+            if (troop.Airborne && !troop.IsVehicle)
+                Log.Warning($"Troop type '{troop.Name}' at {source} is Airborne, but only a vehicle can be; it fights on the ground");
             if (!troop.IsVehicle && (troop.WeaponSlots > 1 || troop.GearSlots > 1))
                 Log.Warning($"Troop type '{troop.Name}' at {source} sets WeaponSlots or GearSlots, but only a vehicle has more than one; it keeps one of each");
+            else if (troop.IsAirborne && (troop.WeaponSlots > Troop.MostAirborneWeaponSlots || troop.GearSlots > Troop.MostAirborneGearSlots))
+                Log.Warning($"Troop type '{troop.Name}' at {source} is airborne and sets more than {Troop.MostAirborneWeaponSlots} weapon slots or {Troop.MostAirborneGearSlots} gear slots; it gets that many");
             else if (troop.WeaponSlots > Troop.MostWeaponSlots || troop.GearSlots > Troop.MostGearSlots)
                 Log.Warning($"Troop type '{troop.Name}' at {source} sets more than {Troop.MostWeaponSlots} weapon slots or {Troop.MostGearSlots} gear slots; it gets that many");
         }
@@ -1361,6 +1378,7 @@ namespace Ship_Game
                 troop.Name = pair.Info.NameNoExt();
                 troop.Type = pair.Info.NameNoExt();
                 WarnAboutSlots(troop, pair.Info.RelPath());
+                CheckJets(troop, pair.Info.RelPath());
                 TroopsDict[troop.Name] = troop;
                 TroopsList.Add(troop);
 

@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590) and 3 (PR #591, the zoomed fight) are merged into `saturn-1.70`. Phase 4,
 troop design, is being built on `features/saturn-1.70-groundcombat/phase4` and merges into `saturn-1.70` when it is
 done. Progress is tracked under [Release plan](#release-plan). Phase 5 replaces the tiles with one field for the whole
-planet (3271), and boarding is phase 6. Decisions 2815-3285 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+planet (3271), and boarding is phase 6. Decisions 2815-3290 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-18,
-decisions up to 3285). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3290). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
@@ -57,6 +57,9 @@ fields the ground fight reads:
 | `WeaponSlots` | A vehicle's weapon slots, at most 6; each holds its own weapon, which fires on its own (3217-3219). Infantry always has one. | 1 |
 | `GearSlots` | A vehicle's gear slots, at most 4; each holds a different piece, and the pieces add up (3217, 3220). Infantry always has one. | 1 |
 | `TargetType` | `Hard` makes the body a vehicle: vehicle weapons, one vehicle per fireteam, the vehicle defaults above. | |
+| `Airborne` | `true` makes a vehicle fly above the field: it carries at most 3 weapon slots and 2 gear slots, and unguided weapons hit it at 25% less of their chance, while a weapon with less than 10 range cannot hit it at all (3287). The Armory's body list and header say it is airborne, and its tooltip says what that means. A body that is not a vehicle ignores it, with a warning (3233-3235). In the zoomed fight an airborne unit flies 0.6 of its picture's height above a dark shadow at its spot, bobbing slowly out of step with the others, drawn over every ground unit and the building, with its jets under it and its health and shield bars above it; shots leave from and land on it up there, while its reach is measured on the ground (3238-3240). | false |
+| `JetPoints` | Where an airborne unit's jets start, as `<Vector2><X>..</X><Y>..</Y></Vector2>` points in its `TexturePath` frame's pixels, the frame facing right; each jet points down, flickering in length, and turns with the unit (3241). | two, at 48,87 and 80,87, under the sides of a 128-pixel frame's hull |
+| `JetColor` | The jets' color, as `R,G,B` from 0 to 255 (3241). | 255,150,60, orange |
 | `UnitDrawSize` | Size in the zoomed view. | 1 |
 | `UnitBodyPictures` | Pictures of a fallen unit, each a `<string>` path under `Textures` (vanilla's are in `Troops/Fallen`: two for each body, three for the Spider Tank and the Ancient Assault Drone). Each unit that falls gets one of those that load, picked at random. A vehicle shows it the moment it dies; a soldier tips over backward in 0.2 s first. Drawn at the frames' scale, facing right (a body's head on the left), its bottom edge on the ground and its middle where the unit stood (3278-3280). Any vehicle (`TargetType` `Hard`) that falls burns where it lies, with or without these pictures: for 5 s, then its flames die down over 2 s into heavy smoke, which thins to a quarter over 10 s and rises until the fight ends, all larger for a body drawn larger (3283). It burns its first 5 s even if the fight ends sooner (3285), and a shot that kills a vehicle leaves no fire of its own (3284). | none: the unit tips over and its frame lies there |
 | `Cost` | The price of the troop's premade design; the body costs this less its premade gear (3054 A). | |
@@ -350,6 +353,11 @@ A tech unlocks pieces as it unlocks ground weapons:
   hits at 15% less of its chance (after the falloff with distance), less 1.5 points for each level of its squad, so
   nothing at level 10. A guided weapon (`Tag_Guided`) and a unit wearing a `Stabilized` piece lose nothing; a unit
   standing still, a unit at speed 0 and a combat building never lose it (3230).
+- A shot at an airborne unit, a combat building's too, hits at 25% less of its chance unless the weapon is guided
+  (3234). A weapon with less than 10 range, such as claws and talons, cannot hit an airborne unit, so its wielder
+  never picks one as a target and goes for the combat building, or nothing, when only airborne enemies are left; the
+  Armory shows "Hits airborne units: No" on such a weapon (3287). A squad's strength does not count being airborne
+  yet (3288).
 - A vehicle with more than one weapon slot drives for its first weapon's target. Every other weapon fires on its own
   cooldown at a target of its own, picked by its aim among the enemies, or the building, within its max range, and
   holds fire while none is (3219).
@@ -472,8 +480,7 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 4
 
-- Airborne vehicles: a vehicle body marked airborne in its XML, with at most 3 weapon slots and 2 gear slots,
-  harder to hit for unguided weapons (step 10; 3233-3236).
+- Airborne vehicles crashing when they die, and the Ancient Assault Drone airborne (step 10; 3279, 3286).
 - The Codex and tooltips (step 7).
 - Aimed weapons are parked (step 6, 3270).
 
@@ -851,7 +858,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3233 | A vehicle troop type's XML can mark it airborne. An airborne body has at most 3 weapon slots and 2 gear slots, and the Armory and its tooltip say it is airborne (Gilad, 2026-12-17). |
 | 3234 | Unguided weapons hit an airborne unit at 25% less of their chance; guided weapons hit it as they hit anything else (Gilad, 2026-12-17). |
 | 3235 | Airborne squads take tiles and buildings as any other squad does (Gilad, 2026-12-17). |
-| 3236 | Vanilla gets an airborne vehicle with its own side-on idle and attack frames, painted in ComfyUI (Gilad, 2026-12-17). |
+| 3236 | Vanilla gets an airborne vehicle with its own side-on idle and attack frames, painted in ComfyUI (Gilad, 2026-12-17). [Amended by 3286: the Ancient Assault Drone and one for each race.] |
 | 3237 | The AI's automatic troop designs keep every unit's speed above 0 (Gilad, 2026-12-17). |
 | 3238 | In the zoomed fight an airborne unit is drawn raised above its spot by 0.6 of its picture's height, over a dark shadow on the ground at its spot, with a slow bob, each unit out of step with the others. Airborne units are drawn after every ground unit and the building; shots start from and land on the raised picture, and reach is measured from the spot (Gilad, 2026-12-17; option B of a preview sheet, at the middle of three heights). |
 | 3239 | An airborne unit has two short orange jets pointing down from under its hull, one under each side, flickering in length and ending well above its shadow (Gilad, 2026-12-17; J3 of a preview sheet of none, one blue, two blue and two orange). |
@@ -900,6 +907,11 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3283 | A vehicle's wreck burns as an explosion's fire does, flames and smoke, for 5 s; the flames die down over 2 s into heavy smoke (10 puffs a second, half as large again), which thins to a quarter over 10 s and stays a wisp until the fight ends, when its wreck starts to fade. A body drawn larger burns and smokes as much larger. A fallen soldier does not burn (Gilad, 2026-12-18: C, then D, from a preview sheet of four). |
 | 3284 | A: a shot that kills a vehicle leaves no fire of its own (an explosion's or a flamer's), so its wreck burns as 3283 says and not twice as hard; a shot that kills a soldier, or hits a building, leaves its fire as before (Gilad, 2026-12-18). |
 | 3285 | A: a wreck burns its first 5 s even if the fight ends sooner, so the fight's last vehicle burns too; only the smoke after its flames stops with the fight (Gilad, 2026-12-18). |
+| 3286 | C: the Ancient Assault Drone becomes airborne, and each race gets an airborne vehicle of its own (Gilad, 2026-12-18). |
+| 3287 | B: a weapon with less than 10 range cannot hit an airborne unit at all, so its wielder, or a combat building's slot, never picks one as a target. Vanilla's are the creatures' claws, mandibles and talons, at 5 (Gilad, 2026-12-18). |
+| 3288 | A: a squad's strength does not count being airborne until the balance pass after phase 5 (Gilad, 2026-12-18). |
+| 3289 | Each race also gets a ground vehicle of its own, and the Spider Tank becomes one race's (Gilad, 2026-12-18). |
+| 3290 | A: the races' own airborne and ground vehicles come in phase 5, with its balance pass; which race gets the Spider Tank, the technologies that unlock them and their art are decided then. Phase 4 ends with the Ancient Assault Drone airborne, the crash and the Codex (Gilad, 2026-12-18). |
 
 ## How ground combat worked before Saturn
 
@@ -1509,6 +1521,11 @@ folded in below.
   weapons hitting it at 25% less of their chance, taking tiles as any squad does, and a vanilla airborne vehicle with
   its own frames (3233-3236), drawn raised over a shadow with two jets and its bars above it (3238-3241). When it
   dies it crashes (3279).
+  - [x] 10a. The rules: the `Airborne` field, the slot limits, the 25% miss for unguided weapons, the Armory's
+    list, header and tooltip (3233-3235).
+  - [x] 10b. The look in the zoomed fight: raised over its shadow, bobbing, its jets and its bars (3238-3241).
+  - [ ] 10c. The crash (3279).
+  - [ ] 10d. The Ancient Assault Drone becomes airborne (3286); the races' own vehicles come in phase 5 (3290).
 - [x] **11. Fallen units' pictures.** Bodies for infantry and wreckage for vehicles, painted by ChatGPT from each
   unit's frames (3242, 3281), one or more a body, one picked at random for each unit that falls (3280); a vehicle
   shows its wreck the moment it dies (3279). Done: two for every vanilla body, three for the Spider Tank and the
@@ -1529,6 +1546,7 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
   left (3274). Buildings stand on their tile's spot, combat buildings on the pad with the owner's color rim, the
   others at half alpha (3275).
 - [ ] **2. Squad size.** Infantry squads of 12 soldiers in 3 teams of 4, vehicle squads of 3 vehicles (3276).
+- [ ] **2b. Race vehicles.** An airborne vehicle and a ground vehicle of its own for each race, the Spider Tank becoming one race's; which race, the technologies that unlock them and their art are settled then (3286, 3289, 3290).
 - [ ] **3. Codex and tooltips.** The Battle, Landing and Bombardment entries, and whatever phase 4's text says
   about tiles.
 - [ ] **4. The balance pass** and the AI-only galaxy probe (2969 A), with the squad sizes' `UnitCount`, HP and prices

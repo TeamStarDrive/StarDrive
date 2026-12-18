@@ -58,6 +58,24 @@ namespace Ship_Game
         const float LeastHealMarkWidth = 1.5f;
         static readonly Color HealMarkColor = new(90, 230, 110);
         public const float FallTipTime = 0.2f;
+        public const float AirLift = 0.6f;
+        public const float AirBob = 0.06f;
+        public const float AirBobCycle = 2.4f;
+        const float AirShadowAlpha = 0.85f;
+        const float AirShadowWidth = 0.85f;
+        const float AirShadowDepth = 0.38f;
+        const float AirShadowShrink = 0.6f;
+        public const float AirBarTop = 0.3f;
+        public const float JetLength = 0.32f;
+        const float JetWidth = 0.1f;
+        const float LoneJetWidth = 0.14f;
+        const float JetCoreWidth = 0.45f;
+        const float JetCoreLength = 0.55f;
+        const float JetCoreAlpha = 0.85f;
+        public const float JetFlickerShare = 0.18f;
+        const string JetPicture = "GroundCombat/jet";
+        public static readonly Vector2[] DefaultJetPoints = { new(48f, 87f), new(80f, 87f) };
+        public static readonly Color DefaultJetColor = new(255, 150, 60);
         public const float FallFadeTime = 1.2f;
         const int MaxLooks = 256;
         const int SquadOrder = 1 << 16;
@@ -360,12 +378,103 @@ namespace Ship_Game
             DrawFalls(batch, clock);
             Building building = tile.Building;
             bool drawBuilding = building != null && building.IsAttackable;
+            bool anyAirborne = false;
+            for (int i = 0; i < Figures.Count; ++i)
+            {
+                if (!Figures[i].Troop.IsAirborne)
+                    continue;
+                anyAirborne = true;
+                DrawAirShadow(batch, Figures[i], clock);
+            }
             for (int i = 0; i <= Figures.Count; ++i)
             {
                 if (drawBuilding && i == BuildingAt)
                     DrawBuilding(batch, building);
-                if (i < Figures.Count)
+                if (i < Figures.Count && !Figures[i].Troop.IsAirborne)
                     DrawUnit(batch, Figures[i], fighting, clock);
+            }
+            if (!anyAirborne)
+                return;
+
+            batch.SafeEnd();
+            batch.SafeBegin(SpriteBlendMode.Additive, RenderStates.ScissorEnabled);
+            for (int i = 0; i < Figures.Count; ++i)
+                if (Figures[i].Troop.IsAirborne)
+                    DrawJets(batch, Figures[i], fighting, clock);
+            batch.SafeEnd();
+            batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled);
+            for (int i = 0; i < Figures.Count; ++i)
+                if (Figures[i].Troop.IsAirborne)
+                    DrawUnit(batch, Figures[i], fighting, clock);
+        }
+
+        public static float AirLiftShare(double clock, int order)
+            => AirLift + AirBob * MathF.Sin((float)(clock / AirBobCycle * 2.0 * Math.PI) + order * GoldenAngle);
+
+        public static float AirLiftOf(Troop troop, float y) => AirLift * FrameSize * DrawSizeOf(troop) * DepthScale(y) / FieldDepthOnScreen;
+
+        internal float LiftOf(TroopUnit unit)
+            => unit != null && Looks.TryGetValue(unit, out UnitLook look) && look.Troop?.IsAirborne == true ? AirLiftOf(look.Troop, unit.Y) : 0f;
+
+        public static float JetFlicker(double clock, int order, int jet)
+        {
+            float t = (float)clock;
+            return 1f + JetFlickerShare * MathF.Sin(t * 31f + order * 1.3f + jet * 2.1f) * MathF.Sin(t * 17f + jet * 0.7f);
+        }
+
+        public static Vector2 JetRoot(Vector2 feet, Vector2 point, float framePixels, float zoom, bool right)
+            => new(feet.X + (right ? 1f : -1f) * (point.X - FrameMiddle) * zoom, feet.Y + (point.Y - framePixels * FootShare) * zoom);
+
+        public static void JetsOf(Troop troop, out Vector2[] points, out Color color)
+        {
+            bool found = ResourceManager.GetTroopTemplate(troop.Name, out Troop template);
+            points = found && template.JetPoints?.Length > 0 ? template.JetPoints : DefaultJetPoints;
+            color = found && template.JetTint is Color tint ? tint : DefaultJetColor;
+        }
+
+        public static float BarTop(bool airborne, Vector2 feet, float frameHeight)
+            => airborne ? feet.Y - (FootShare - AirBarTop) * frameHeight - BarGap - BarHeight - ShieldBarHeight - 1f : feet.Y + BarGap;
+
+        Vector2 FeetOf(in Figure figure, double clock)
+        {
+            Vector2 feet = FieldToScreen(figure.X, figure.Y);
+            if (!figure.Troop.IsAirborne)
+                return feet;
+            float frameHeight = FrameSize * UnitSizeAt(figure.Troop, figure.Y);
+            return new Vector2(feet.X, feet.Y - frameHeight * AirLiftShare(clock, figure.Order));
+        }
+
+        void DrawAirShadow(SpriteBatch batch, in Figure figure, double clock)
+        {
+            float frameHeight = FrameSize * UnitSizeAt(figure.Troop, figure.Y);
+            Vector2 ground = FieldToScreen(figure.X, figure.Y);
+            float width = frameHeight * AirShadowWidth * (1f - AirShadowShrink * (AirLiftShare(clock, figure.Order) - AirLift));
+            float height = width * AirShadowDepth;
+            batch.Draw(ResourceManager.Texture(ShadowDisc), new RectF(ground.X - width / 2f, ground.Y - height / 2f, width, height),
+                       Color.Black.Alpha(AirShadowAlpha));
+        }
+
+        void DrawJets(SpriteBatch batch, in Figure figure, bool fighting, double clock)
+        {
+            SubTexture jet = ResourceManager.TextureOrNull(JetPicture);
+            if (jet == null)
+                return;
+            Troop troop = figure.Troop;
+            SubTexture frame = troop.UnitFrame(P.Universe, attacking: false, 0f);
+            float size = UnitSizeAt(troop, figure.Y);
+            float zoom = FrameSize * size / FramePixels;
+            float frameHeight = FrameSize * size;
+            bool right = FacesRight(troop, figure.Unit, figure.X, fighting);
+            Vector2 feet = FeetOf(figure, clock);
+            JetsOf(troop, out Vector2[] points, out Color color);
+            float width = (points.Length == 1 ? LoneJetWidth : JetWidth) * frameHeight;
+            float core = width * JetCoreWidth;
+            for (int j = 0; j < points.Length; ++j)
+            {
+                Vector2 root = JetRoot(feet, points[j], frame.Height, zoom, right);
+                float length = JetLength * frameHeight * JetFlicker(clock, figure.Order, j);
+                batch.Draw(jet, new RectF(root.X - width / 2f, root.Y, width, length), color);
+                batch.Draw(jet, new RectF(root.X - core / 2f, root.Y, core, length * JetCoreLength), Color.White.Alpha(JetCoreAlpha));
             }
         }
 
@@ -472,7 +581,7 @@ namespace Ship_Game
             float size = UnitSizeAt(troop, figure.Y);
             float zoom = FrameSize * size / FramePixels;
             bool right = FacesRight(troop, unit, figure.X, fighting);
-            Vector2 feet = FieldToScreen(figure.X, figure.Y);
+            Vector2 feet = FeetOf(figure, clock);
 
             float anchorX = right ? FrameMiddle : frame.Width - FrameMiddle;
             var at = new XnaVector2(feet.X - anchorX * zoom, feet.Y - frame.Height * FootShare * zoom);
@@ -494,7 +603,7 @@ namespace Ship_Game
             DrawHealMarks(batch, unit, feet, frame.Height * zoom, clock);
 
             float barWidth = BarWidth * size;
-            var bar = new RectF(feet.X - barWidth / 2f, feet.Y + BarGap, barWidth, BarHeight);
+            var bar = new RectF(feet.X - barWidth / 2f, BarTop(troop.IsAirborne, feet, frame.Height * zoom), barWidth, BarHeight);
             batch.FillRectangle(bar.Bevel(1), Color.Black.Alpha(BarBackAlpha));
             batch.FillRectangle(new RectF(bar.X, bar.Y, barWidth * HealthShare(troop, unit), BarHeight),
                                 troop.Loyalty?.EmpireColor ?? Color.Gray);

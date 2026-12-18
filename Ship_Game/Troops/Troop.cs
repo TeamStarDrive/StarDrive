@@ -29,6 +29,9 @@ namespace Ship_Game
         public string sound_attack;
         public float UnitDrawSize = 1f;
         public string[] UnitBodyPictures;
+        public Vector2[] JetPoints;
+        public string JetColor;
+        [XmlIgnore] public Color? JetTint;
         public float PaintHue = -1f;
         public float PaintHueRange = 20f;
         public bool PaintGray;
@@ -55,6 +58,7 @@ namespace Ship_Game
         [StarData] public int SoftAttack;
         [StarData] public string Class;
         [StarData] public TargetType TargetType;
+        [StarData] public bool Airborne;
         [StarData] public float Cost;
         [StarData] public string Type;
         [StarData] public int UnitCount;
@@ -505,8 +509,25 @@ namespace Ship_Game
         public int FigureOf(int soldier) => soldier / TeamSize;
         public const int MostWeaponSlots = 6;
         public const int MostGearSlots = 4;
-        public int WeaponSlotCount => IsVehicle ? Math.Clamp(WeaponSlots, 1, MostWeaponSlots) : 1;
-        public int GearSlotCount => IsVehicle ? Math.Clamp(GearSlots, 1, MostGearSlots) : 1;
+        public const int MostAirborneWeaponSlots = 3;
+        public const int MostAirborneGearSlots = 2;
+        [XmlIgnore] public bool IsAirborne => Airborne && IsVehicle;
+
+        public static bool TryParseRgb(string text, out Color color)
+        {
+            color = default;
+            string[] parts = text?.Split(',');
+            if (parts == null || parts.Length != 3)
+                return false;
+            var rgb = new int[3];
+            for (int i = 0; i < 3; ++i)
+                if (!int.TryParse(parts[i].Trim(), out rgb[i]) || rgb[i] < 0 || rgb[i] > 255)
+                    return false;
+            color = new Color(rgb[0], rgb[1], rgb[2]);
+            return true;
+        }
+        public int WeaponSlotCount => IsVehicle ? Math.Clamp(WeaponSlots, 1, IsAirborne ? MostAirborneWeaponSlots : MostWeaponSlots) : 1;
+        public int GearSlotCount => IsVehicle ? Math.Clamp(GearSlots, 1, IsAirborne ? MostAirborneGearSlots : MostGearSlots) : 1;
 
         public float UnitMaxHP => UnitMaxHPWith(Loyalty?.data.Traits.GroundCombatModifier ?? 0f);
 

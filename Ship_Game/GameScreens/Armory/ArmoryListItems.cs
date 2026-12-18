@@ -22,6 +22,18 @@ namespace Ship_Game.GameScreens.Armory
             Body = body;
         }
 
+        public static string UnitsLine(Troop body)
+            => string.Format(Localizer.Token(body.IsAirborne ? GameText.TroopUnitsAirborne : GameText.TroopUnitsCount), body.SquadSize);
+
+        public override bool HandleInput(InputState input)
+        {
+            if (base.HandleInput(input))
+                return true;
+            if (Hovered && Body?.IsAirborne == true)
+                ToolTip.CreateTooltip(GameText.TroopAirborneTip);
+            return false;
+        }
+
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)
         {
             base.Draw(batch, elapsed);
@@ -33,8 +45,7 @@ namespace Ship_Game.GameScreens.Armory
             int h = (int)Height;
             batch.Draw(Body.IconTexture, new RectF(X + 2, Y + 4, h - 8, h - 8), Color.White);
             batch.DrawString(Fonts.Arial12Bold, Body.Name, X + h + 4, Y + 6, current ? Color.White : Colors.Cream);
-            string units = string.Format(Localizer.Token(GameText.TroopUnitsCount), Body.SquadSize);
-            batch.DrawString(Fonts.Arial8Bold, units, X + h + 6, Y + 22, Color.Gray);
+            batch.DrawString(Fonts.Arial8Bold, UnitsLine(Body), X + h + 6, Y + 22, Color.Gray);
         }
     }
 

@@ -371,13 +371,13 @@ public class ZoomedTileShotsTests : StarDriveTest
         (PlanetGridSquare tile, Troop shooters, Troop targets) = Lanes();
         TroopUnit target = targets.Units[2];
 
-        ZoomedTileShots.ShotPath(InFlight(shooters, 2, targets, "Basic Rifle", hit: true), out Vector2 from, out Vector2 to);
+        Shots.ShotPath(InFlight(shooters, 2, targets, "Basic Rifle", hit: true), out Vector2 from, out Vector2 to);
         AssertEqual(0.001f, 10f, from.X, "it leaves from the shooter");
         AssertEqual(0.001f, 15f - ZoomedTileShots.ShotHeight, from.Y, "at its chest");
         AssertEqual(0.001f, target.X, to.X, "a hit reaches the target");
         AssertEqual(0.001f, target.Y - ZoomedTileShots.ShotHeight, to.Y, "at its chest");
 
-        ZoomedTileShots.ShotPath(InFlight(shooters, 2, targets, "Basic Rifle", hit: false), out _, out to);
+        Shots.ShotPath(InFlight(shooters, 2, targets, "Basic Rifle", hit: false), out _, out to);
         AssertEqual(0.001f, target.X, to.X, "a miss across the field lands level with the target");
         AssertEqual(0.001f, ZoomedTileShots.MissOffset, System.Math.Abs(to.Y - target.Y), "beside it, on the ground");
     }
@@ -683,6 +683,36 @@ public class ZoomedTileShotsTests : StarDriveTest
         tile.Fighting = false;
         Shots.Update(tile, 300.1);
         AssertEqual(0, Shots.Fires.Count, "and stops when the fight ends, as its wreck starts to fade");
+    }
+
+    [TestMethod]
+    public void ShotsAtAndFromAnAirborneUnitLeaveAndLandOnItsRaisedPicture()
+    {
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop body), "setup: the Spider Tank");
+        bool was = body.Airborne;
+        try
+        {
+            body.Airborne = true;
+            (PlanetGridSquare tile, Troop soldiers, Troop tanks) = TankLanes();
+            Assert.IsTrue(tanks.IsAirborne, "setup: the tanks fly");
+            View.Open(tile);
+            View.StepFigures(tile, 10.0);
+            float lift = ZoomedTileView.AirLiftOf(tanks, tanks.Units[1].Y);
+            Assert.IsTrue(lift > 1f, $"setup: a lift of {lift} field units");
+
+            Shots.ShotPath(InFlight(soldiers, 1, tanks, "Basic Rifle", hit: true), out Vector2 from, out Vector2 to);
+            AssertEqual(0.001f, soldiers.Units[1].Y - ZoomedTileShots.ShotHeight, from.Y, "a soldier fires from his chest");
+            AssertEqual(0.001f, tanks.Units[1].Y - ZoomedTileShots.ShotHeight - lift, to.Y, "at the raised tank");
+
+            Shots.ShotPath(InFlight(tanks, 1, soldiers, "Basic Rifle", hit: true), out from, out to);
+            AssertEqual(0.001f, tanks.Units[1].Y - ZoomedTileShots.ShotHeight * ZoomedTileView.DrawSizeOf(tanks) - lift, from.Y,
+                        "and the tank fires from its raised picture");
+            AssertEqual(0.001f, soldiers.Units[1].Y - ZoomedTileShots.ShotHeight, to.Y, "at the soldier on the ground");
+        }
+        finally
+        {
+            body.Airborne = was;
+        }
     }
 
     [TestMethod]

@@ -6822,6 +6822,14 @@ namespace Ship_Game
         TroopDamageColumn = 7538,
         /// <summary>Heals HP/s</summary>
         TroopHealsColumn = 7539,
+        /// <summary>{0} units, airborne</summary>
+        TroopUnitsAirborne = 7540,
+        /// <summary>Airborne: it flies above the field. Weapons with a range under 10, such as claws and swords</summary>
+        TroopAirborneTip = 7541,
+        /// <summary>{0}, airborne</summary>
+        TroopAirborneName = 7542,
+        /// <summary>Hits airborne units</summary>
+        ItemHitsAirborne = 7543,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

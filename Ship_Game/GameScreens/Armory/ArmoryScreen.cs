@@ -933,15 +933,18 @@ namespace Ship_Game.GameScreens.Armory
 
         void DrawHeader(SpriteBatch batch)
         {
-            string header;
-            if (!Editor.Body.IsVehicle)
-                header = string.Format(Localizer.Token(GameText.TroopSquadFireteams), Editor.Body.Name, Editor.Units, Editor.Figures);
-            else if (Editor.WeaponSlots == 1 && Editor.GearSlots == 1)
-                header = string.Format(Localizer.Token(GameText.TroopSquadVehicles), Editor.Body.Name, Editor.Units);
-            else
-                header = string.Format(Localizer.Token(GameText.TroopSquadSlots), Editor.Body.Name, Editor.Units,
-                                       Editor.WeaponSlots, Editor.GearSlots);
-            batch.DrawString(Fonts.Arial14Bold, header, CardsArea.X, CardsArea.Y - 22, Colors.Cream);
+            batch.DrawString(Fonts.Arial14Bold, HeaderText(), CardsArea.X, CardsArea.Y - 22, Colors.Cream);
+        }
+
+        internal string HeaderText()
+        {
+            Troop body = Editor.Body;
+            string name = body.IsAirborne ? string.Format(Localizer.Token(GameText.TroopAirborneName), body.Name) : body.Name;
+            if (!body.IsVehicle)
+                return string.Format(Localizer.Token(GameText.TroopSquadFireteams), name, Editor.Units, Editor.Figures);
+            if (Editor.WeaponSlots == 1 && Editor.GearSlots == 1)
+                return string.Format(Localizer.Token(GameText.TroopSquadVehicles), name, Editor.Units);
+            return string.Format(Localizer.Token(GameText.TroopSquadSlots), name, Editor.Units, Editor.WeaponSlots, Editor.GearSlots);
         }
 
         int SoldiersOf(int figure)
@@ -1264,6 +1267,8 @@ namespace Ship_Game.GameScreens.Armory
             row(GameText.ItemAimsAt, Localizer.Token(aim), plain);
             if (w.Tag_Guided && !forBuilding)
                 row(GameText.ItemGuided, Localizer.Token(GameText.Yes), plain);
+            if (w.GroundMaxRange < TileFight.LeastAirborneReach)
+                row(GameText.ItemHitsAirborne, Localizer.Token(GameText.No), plain);
             if (w.GroundSpeed != 0f && !forBuilding)
                 row(GameText.ItemSpeed, SignedSpeed(w.GroundSpeed), plain);
             row(GameText.TroopDamagePerSecond, WeaponTemplate.GroundDamagePerSecondWithTechs(w, Player.data).String(2), plain);
