@@ -121,6 +121,47 @@ namespace Ship_Game
             return shipyardsInQ;
         }
 
+        // Orbital habitats queued for this planet, counted like ShipyardsBeingBuilt
+        int HabitatsBeingBuilt(Empire owner)
+        {
+            if (owner == null)
+                return 0;
+
+            return owner.AI.CountGoals(g => g is DeepSpaceBuildGoal b
+                                         && b.IsBuildingOrbitalFor(this)
+                                         && b.ToBuild.IsHabitat);
+        }
+
+        // Max orbital habitats per planet (built + queued), Globals.yaml MaxHabitatsPerPlanet; 0 = no limit
+        public static int HabitatsLimit => GlobalStats.Defaults.MaxHabitatsPerPlanet;
+
+        // "Max {N} habitats per planet", shown when another habitat can't be queued
+        public static string HabitatsLimitText => string.Format(Localizer.Token(GameText.MaxHabitatsPerPlanet), HabitatsLimit);
+
+        // Orbital habitats `owner` has at this planet: built ones it owns + ones it has queued here.
+        // Only habitats count: platforms, stations and shipyards without a MaxPopIncrease module never do.
+        int NumHabitats(Empire owner)
+        {
+            return OrbitalStations.Count(s => s.ShipData.IsHabitat && s.Loyalty == owner) + HabitatsBeingBuilt(owner);
+        }
+
+        // true if `ship` is an orbital habitat and this planet's owner already has the max number of them here.
+        // extraHabitatsPending: habitats queued earlier in the same batch, not yet in the goals list
+        public bool IsOutOfHabitatsLimit(IShipDesign ship, int extraHabitatsPending = 0)
+            => IsOutOfHabitatsLimit(ship, Owner, 0, extraHabitatsPending);
+
+        bool IsOutOfHabitatsLimit(IShipDesign ship, Empire owner, int overLimit, int extraHabitatsPending)
+        {
+            if (!ship.IsHabitat)
+                return false;
+            if (owner == null)
+                return true; // orbital habitats only at an owned planet
+            int limit = HabitatsLimit;
+            if (limit <= 0)
+                return false;
+            return NumHabitats(owner) + extraHabitatsPending >= limit + overLimit;
+        }
+
         private void BuildOrScrapOrbitals(Array<Ship> orbitalList, byte orbitalsWeWant, RoleName role, float budget, float tolerance)
         {
             int orbitalsWeHave = orbitalList.Filter(o => !o.ShipData.IsShipyard).Length + OrbitalsBeingBuilt(role);
@@ -364,10 +405,12 @@ namespace Ship_Game
         // Assumes a homogeneous batch (one design repeated): extraPending is added to both the orbital
         // and shipyard counts, which is only safe because the unused count's gate can't fire for that
         // design (a platform never trips the shipyard branch). Mixed-design batches would miscount.
-        public bool IsOutOfOrbitalsLimit(IShipDesign ship, int extraPending = 0) => IsOutOfOrbitalsLimit(ship, Owner, 0, extraPending);
-        public bool IsOverOrbitalsLimit(IShipDesign ship)  => IsOutOfOrbitalsLimit(ship, Owner, 1, 0);
+        // extraHabitatsPending: the habitats among them, counted separately so only habitats count for the habitat limit
+        public bool IsOutOfOrbitalsLimit(IShipDesign ship, int extraPending = 0, int extraHabitatsPending = 0)
+            => IsOutOfOrbitalsLimit(ship, Owner, 0, extraPending, extraHabitatsPending);
+        public bool IsOverOrbitalsLimit(IShipDesign ship)  => IsOutOfOrbitalsLimit(ship, Owner, 1, 0, 0);
 
-        bool IsOutOfOrbitalsLimit(IShipDesign ship, Empire owner, int overLimit, int extraPending)
+        bool IsOutOfOrbitalsLimit(IShipDesign ship, Empire owner, int overLimit, int extraPending, int extraHabitatsPending)
         {
             int numOrbitals  = OrbitalStations.Count + AllOrbitalsBeingBuilt(owner) + extraPending;
             int numShipyards = OrbitalStations.Count(s => s.ShipData.IsShipyard) + ShipyardsBeingBuilt(owner) + extraPending;
@@ -375,6 +418,10 @@ namespace Ship_Game
                 return true;
 
             if (numShipyards >= ShipBuilder.ShipYardsLimit + overLimit && ship.IsShipyard)
+                return true;
+
+            // orbital habitats (does nothing for designs without a MaxPopIncrease module)
+            if (IsOutOfHabitatsLimit(ship, owner, overLimit, extraHabitatsPending))
                 return true;
 
             return false;

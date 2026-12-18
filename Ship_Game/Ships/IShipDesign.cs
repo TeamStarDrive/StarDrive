@@ -101,6 +101,8 @@ public interface IShipDesign
     bool IsBomber          { get; }
     bool IsResearchStation { get; }
     bool IsMiningStation   { get; }
+    bool IsHabitat         { get; } // orbital habitat: station/platform with a MaxPopIncrease module, never a shipyard
+    float HabitatMaxPopIncrease { get; } // biggest module MaxPopIncrease (millions), 0 if not a habitat
     bool IsSalvageStation  { get; }
     bool IsSalvagePlatform { get; }
     bool IsSalvageShip     { get; }

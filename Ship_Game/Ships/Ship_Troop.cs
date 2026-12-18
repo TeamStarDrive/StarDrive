@@ -34,8 +34,8 @@ namespace Ship_Game.Ships
         public bool HasTroopsPresentOrLaunched => HasOurTroops || Carrier.LaunchedAssaultShuttlesWithTroops > 0;
 
         public bool TroopsAreBoardingShip => HostileTroops.Count > 0;
-        // only pirates board a salvage platform
-        public bool CanBeBoardedBy(Empire boarder) => !IsSalvagePlatform || boarder.WeArePirates;
+        // only pirates board a salvage platform; nobody boards an orbital habitat, it changes hands only with its planet
+        public bool CanBeBoardedBy(Empire boarder) => !IsHabitat && (!IsSalvagePlatform || boarder.WeArePirates);
         public int NumPlayerTroopsOnShip  => Loyalty.isPlayer ? OurTroops.Count : HostileTroops.Count;
         public int NumAiTroopsOnShip      => Loyalty.isPlayer ? HostileTroops.Count : OurTroops.Count;
 

@@ -44,6 +44,7 @@ public class GamePlayGlobals
     [StarData] public float HangarCombatShipCostMultiplier = 1;
     [StarData] public float ResearchStationProductionPerResearch = 2f; // Production consumed per 1 Research point
     [StarData] public float MiningStationFoodPerOneRefining = 1; // Food consumed per 1 refining point
+    [StarData] public int MaxHabitatsPerPlanet = 2; // orbital habitats a planet may have, built + queued; 0 = no limit
 
     // required empire pop ratio before expansion is considered
     [StarData] public float RequiredExpansionPopRatio = 0.2f;

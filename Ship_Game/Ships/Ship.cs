@@ -80,7 +80,12 @@ namespace Ship_Game.Ships
         // This is accessed a lot, so we keep it as a public field
         [StarData] public Empire Loyalty;
         public LoyaltyChanges LoyaltyTracker { get; private set; }
-        public void LoyaltyChangeFromBoarding(Empire empire, bool addNotification = true) => LoyaltyTracker.SetBoardingLoyalty(empire, addNotification);
+        public void LoyaltyChangeFromBoarding(Empire empire, bool addNotification = true)
+        {
+            if (IsHabitat) // an orbital habitat is never captured, it changes hands only with its planet
+                return;
+            LoyaltyTracker.SetBoardingLoyalty(empire, addNotification);
+        }
         public void LoyaltyChangeByGift(Empire empire, bool addNotification = true) => LoyaltyTracker.SetLoyaltyForAbsorbedShip(empire, addNotification);
         public void LoyaltyChangeAtSpawn(Empire empire) => LoyaltyTracker.SetLoyaltyForNewShip(empire);
 
@@ -533,6 +538,7 @@ namespace Ship_Game.Ships
 
         public bool IsPlatformOrStation => ShipData.IsPlatformOrStation;
         public bool IsShipyard => ShipData.IsShipyard;
+        public bool IsHabitat => ShipData.IsHabitat; // orbital habitat, adds max pop to the planet it orbits
         public bool IsStation => ShipData.IsStation;
 
         public void CauseEmpDamage(float empDamage) // FB - also used for recover EMP
@@ -875,8 +881,8 @@ namespace Ship_Game.Ships
             TetheredTo = p;
             TetherOffset = Position - p.Position;
             p.OrbitalStations.Add(this);
-            if (IsShipyard)
-                p.UpdateShipyards();
+            if (IsShipyard || IsHabitat)
+                p.UpdateShipyards(); // also recounts orbital habitats
         }
 
         public Planet GetTether()

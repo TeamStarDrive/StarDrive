@@ -27,6 +27,8 @@ public partial class ShipDesign
     public bool IsFreighter         { get; private set; }
     public bool IsResearchStation   { get; private set; }
     public bool IsMiningStation     { get; private set; }
+    public bool IsHabitat           { get; private set; } // orbital habitat: station/platform with a MaxPopIncrease module, never a shipyard
+    public float HabitatMaxPopIncrease { get; private set; } // biggest module MaxPopIncrease (millions), 0 if not a habitat
     public bool IsSalvageStation    { get; private set; }
     // the one fixed platform design a salvage ship's constructor builds beside a derelict, which the player never designs, builds, orders or refits
     public const string SalvagePlatformName = "Salvage Platform";
@@ -90,6 +92,7 @@ public partial class ShipDesign
         int numBuildingsDeployed = 0;
         float baseResearchPerTurn = 0;
         float baseProcessingPerTurn = 0;
+        float maxModulePopIncrease = 0; // orbital habitat: biggest module MaxPopIncrease
         byte numConstructionModules = 0;
         byte numSalvageModules = 0;
 
@@ -120,6 +123,7 @@ public partial class ShipDesign
             baseOrdnanceMax += m.OrdinanceCapacity;
             baseResearchPerTurn += m.ResearchPerTurn;
             baseProcessingPerTurn += m.Refining;
+            maxModulePopIncrease = Math.Max(maxModulePopIncrease, m.MaxPopIncrease);
 
             if (m.ModuleType == ShipModuleType.Construction)
                 numConstructionModules++;
@@ -194,6 +198,11 @@ public partial class ShipDesign
         IsCandidateForTradingBuild = IsFreighter && !IsConstructor;
         IsResearchStation = IsPlatformOrStation && BaseResearchPerTurn > 0;
         IsMiningStation   = IsPlatformOrStation && BaseRefiningPerTurn > 0;
+        // Orbital habitat: a station or platform with a MaxPopIncrease module. A shipyard never counts as one.
+        IsHabitat             = IsPlatformOrStation && !IsShipyard && maxModulePopIncrease > 0;
+        HabitatMaxPopIncrease = IsHabitat ? maxModulePopIncrease : 0;
+        if (IsShipyard && maxModulePopIncrease > 0)
+            Log.Warning($"ShipDesign '{Name}' is a shipyard with a MaxPopIncrease module - shipyards never count as habitats");
         IsDysonSwarmController  = Name == DysonSwarm.DysonSwarmControllerName;
 
         // after the role, which decides whether it is stationary

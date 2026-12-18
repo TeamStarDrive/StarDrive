@@ -1,0 +1,185 @@
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Ship_Game;
+using Ship_Game.Gameplay;
+using Ship_Game.Ships;
+using Vector2 = SDGraphics.Vector2;
+#pragma warning disable CA2213
+
+namespace UnitTests.Planets;
+
+/// <summary>
+/// Orbital habitats: a station or platform with a module that has MaxPopIncrease adds that much
+/// max population to the planet it orbits. Only habitats owned by the planet's owner count, at most
+/// Globals MaxHabitatsPerPlanet of them (built + queued, 0 = no limit), and a shipyard never counts.
+/// The tests use their own TEST_HabitatModule and TEST_Habitat design, so no shared module is changed.
+/// </summary>
+[TestClass]
+public class HabitatStationTests : StarDriveTest
+{
+    const float Bonus = 1000; // TEST_HabitatModule MaxPopIncrease: +1 billion, same unit as Building.MaxPopIncrease
+    readonly Planet Homeworld;
+    readonly IShipDesign Habitat;
+    readonly IShipDesign Platform;
+    readonly int DefaultLimit = GlobalStats.Defaults.MaxHabitatsPerPlanet;
+
+    public HabitatStationTests()
+    {
+        LoadStarterShips("TEST_Habitat", "Platform Base mk1-a", "Shipyard");
+        CreateUniverseAndPlayerEmpire();
+        UState.Objects.EnableParallelUpdate = false;
+        Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
+        Habitat   = ResourceManager.Ships.GetDesign("TEST_Habitat");
+        Platform  = ResourceManager.Ships.GetDesign("Platform Base mk1-a");
+        Assert.IsTrue(Habitat.IsHabitat, "setup: a platform with a MaxPopIncrease module is a habitat");
+        AssertEqual(Bonus, Habitat.HabitatMaxPopIncrease, "setup: habitat bonus");
+        Assert.IsFalse(Platform.IsHabitat, "setup: a normal platform is not a habitat");
+    }
+
+    [TestCleanup]
+    public override void Cleanup()
+    {
+        GlobalStats.Defaults.MaxHabitatsPerPlanet = DefaultLimit;
+        base.Cleanup();
+    }
+
+    Ship AddHabitat(Empire owner = null)
+    {
+        Ship habitat = SpawnShip("TEST_Habitat", owner ?? Player, Homeworld.Position + new Vector2(0, 2500));
+        habitat.TetherToPlanet(Homeworld);
+        return habitat;
+    }
+
+    [TestMethod]
+    public void EachHabitatAddsItsBonusToMaxPopulation()
+    {
+        float before = Homeworld.MaxPopulation;
+        AddHabitat();
+        AssertEqual(0.01f, before + Bonus, Homeworld.MaxPopulation, "one habitat adds its bonus");
+        AddHabitat();
+        AssertEqual(0.01f, before + 2*Bonus, Homeworld.MaxPopulation, "two habitats add twice the bonus");
+    }
+
+    [TestMethod]
+    public void TheDefaultLimitIsTwo()
+    {
+        AssertEqual(2, DefaultLimit, "a mod that does not set MaxHabitatsPerPlanet gets 2");
+        AddHabitat();
+        Assert.IsFalse(Homeworld.IsOutOfOrbitalsLimit(Habitat), "one habitat, a second can be queued");
+        AddHabitat();
+        Assert.IsTrue(Homeworld.IsOutOfHabitatsLimit(Habitat), "two habitats, a third is blocked");
+        Assert.IsTrue(Homeworld.IsOutOfOrbitalsLimit(Habitat), "two habitats, a third can't be queued");
+    }
+
+    [TestMethod]
+    public void TheLimitComesFromTheSetting()
+    {
+        GlobalStats.Defaults.MaxHabitatsPerPlanet = 3;
+        AddHabitat();
+        AddHabitat();
+        Assert.IsFalse(Homeworld.IsOutOfOrbitalsLimit(Habitat), "a limit of 3 allows a third habitat");
+        AddHabitat();
+        Assert.IsTrue(Homeworld.IsOutOfOrbitalsLimit(Habitat), "a limit of 3 blocks a fourth");
+        StringAssert.Contains(Planet.HabitatsLimitText, "3", "the message shows the setting");
+
+        GlobalStats.Defaults.MaxHabitatsPerPlanet = 0;
+        Assert.IsFalse(Homeworld.IsOutOfOrbitalsLimit(Habitat), "0 means no limit");
+    }
+
+    [TestMethod]
+    public void QueuedHabitatsCountTowardsTheLimit()
+    {
+        AddHabitat();
+        Homeworld.AddOrbital(Habitat);
+        Assert.IsTrue(Homeworld.IsOutOfOrbitalsLimit(Habitat), "one built + one queued, a third can't be queued");
+    }
+
+    [TestMethod]
+    public void OnlyHabitatsCountTowardsTheLimit()
+    {
+        AddHabitat();
+        Homeworld.AddOrbital(Platform);
+        SpawnShip("Platform Base mk1-a", Player, Homeworld.Position + new Vector2(2500, 0)).TetherToPlanet(Homeworld);
+        SpawnShip("Shipyard", Player, Homeworld.Position + new Vector2(-2500, 0)).TetherToPlanet(Homeworld);
+        Assert.IsFalse(Homeworld.IsOutOfHabitatsLimit(Habitat), "a normal platform, queued or built, and a shipyard are not habitats");
+        Assert.IsFalse(Homeworld.IsOutOfOrbitalsLimit(Habitat), "a second habitat can still be queued");
+        // a batch from the colony screen: one platform queued earlier in the same batch is no habitat
+        Assert.IsFalse(Homeworld.IsOutOfOrbitalsLimit(Habitat, extraPending: 1, extraHabitatsPending: 0),
+                       "an orbital queued in the same batch counts only if it is a habitat");
+        Assert.IsTrue(Homeworld.IsOutOfOrbitalsLimit(Habitat, extraPending: 1, extraHabitatsPending: 1),
+                      "a habitat queued in the same batch counts");
+    }
+
+    [TestMethod]
+    public void HabitatsOfAnotherEmpireDoNotCount()
+    {
+        float before = Homeworld.MaxPopulation;
+        AddHabitat(Enemy);
+        AddHabitat(Enemy);
+        AssertEqual(0.01f, before, Homeworld.MaxPopulation, "another empire's habitats add nothing");
+        Assert.IsFalse(Homeworld.IsOutOfHabitatsLimit(Habitat), "another empire's habitats don't use up the owner's limit");
+    }
+
+    [TestMethod]
+    public void TheBonusIsGoneWhenTheHabitatIsDestroyed()
+    {
+        float before = Homeworld.MaxPopulation;
+        Ship habitat = AddHabitat();
+        AssertEqual(0.01f, before + Bonus, Homeworld.MaxPopulation, "setup: habitat adds its bonus");
+        habitat.QueueTotalRemoval();
+        AssertEqual(0.01f, before, Homeworld.MaxPopulation, "a destroyed habitat no longer adds its bonus");
+    }
+
+    [TestMethod]
+    public void AnInvadedPlanetRecountsItsHabitats()
+    {
+        Ship habitat = AddHabitat();
+        AssertEqual(Bonus, Homeworld.HabitatsPopBonus, "setup: habitat adds its bonus");
+
+        Homeworld.ChangeOwnerByInvasion(Enemy, planetLevel: 2);
+        AssertEqual(Enemy, Homeworld.Owner, "setup: the planet changes hands");
+        RunObjectsSim(TestSimStep);
+        AssertEqual(Enemy, habitat.Loyalty, "setup: the habitat goes over with the planet");
+        AssertEqual(Bonus, Homeworld.HabitatsPopBonus, "the new owner's habitat counts for the planet");
+    }
+
+    [TestMethod]
+    public void AHabitatCanNotBeCapturedByBoarding()
+    {
+        Ship habitat = AddHabitat();
+        Assert.IsFalse(habitat.CanBeBoardedBy(Enemy), "no empire may board a habitat");
+        habitat.LoyaltyChangeFromBoarding(Enemy, addNotification: false);
+        RunObjectsSim(TestSimStep);
+        AssertEqual(Player, habitat.Loyalty, "a habitat changes hands only with its planet");
+        AssertEqual(Bonus, Homeworld.HabitatsPopBonus, "it keeps counting for its planet");
+    }
+
+    [TestMethod]
+    public void APlanetLeftToNoOneLosesItsHabitats()
+    {
+        Ship habitat = AddHabitat();
+        Homeworld.WipeOutColony(Enemy);
+        Assert.IsNull(Homeworld.Owner, "setup: the colony is gone");
+        Assert.IsFalse(habitat.Active, "its habitat is destroyed with it");
+        AssertEqual(0, Homeworld.HabitatsPopBonus, "no bonus is left");
+        Assert.IsTrue(Homeworld.IsOutOfOrbitalsLimit(Habitat), "no habitat may be built at a planet nobody owns");
+        Assert.IsFalse(Homeworld.IsOutOfOrbitalsLimit(Platform), "other platforms still may");
+    }
+
+    [TestMethod]
+    public void AShipyardNeverCountsAsAHabitat()
+    {
+        // a local copy of the shipyard design with the habitat module, not added to the game's designs
+        ShipDesign shipyard = ResourceManager.Ships.GetDesign("Shipyard").GetClone("TEST Shipyard Habitat");
+        DesignSlot[] slots = shipyard.GetOrLoadDesignSlots().ToArray();
+        slots[0] = new DesignSlot(slots[0].Pos, "TEST_HabitatModule", slots[0].Size, 0, ModuleOrientation.Normal, null);
+        shipyard.SetDesignSlots(slots, updateRole: false);
+
+        Assert.IsTrue(shipyard.IsShipyard, "setup: shipyard");
+        Assert.IsFalse(shipyard.IsHabitat, "a shipyard with a MaxPopIncrease module is still not a habitat");
+        AssertEqual(0f, shipyard.HabitatMaxPopIncrease, "a shipyard adds no population");
+        AddHabitat();
+        AddHabitat();
+        Assert.IsFalse(Homeworld.IsOutOfHabitatsLimit(shipyard), "the habitat limit never blocks a shipyard");
+    }
+}

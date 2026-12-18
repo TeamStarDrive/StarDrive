@@ -174,8 +174,8 @@ namespace Ship_Game.Ships.Components
             (oldLoyalty as IEmpireShipLists).RemoveShipAtEndOfTurn(ship);
             (newLoyalty as IEmpireShipLists).AddNewShipAtEndOfTurn(ship);
 
-            if (ship.IsShipyard)
-                ship.GetTether()?.UpdateShipyards();
+            if (ship.IsShipyard || ship.IsHabitat)
+                ship.GetTether()?.UpdateShipyards(); // also recounts orbital habitats
         }
     }
 }

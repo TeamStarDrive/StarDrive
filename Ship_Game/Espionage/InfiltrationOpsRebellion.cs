@@ -97,7 +97,7 @@ namespace Ship_Game
             {
                 foreach (Ship orbital in targetPlanet.OrbitalStations)
                 {
-                    if (Them.Random.RollDice(takeoverOrbitalChance))
+                    if (Them.Random.RollDice(takeoverOrbitalChance) && !orbital.IsHabitat) // habitats change hands only with their planet
                     {
                         var troops = orbital.GetOurTroops();
                         foreach (Troop troop in troops)

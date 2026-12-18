@@ -106,6 +106,7 @@ namespace Ship_Game.Gameplay
         [StarData] public readonly string UID = string.Empty;
         [StarData] public float ResearchPerTurn;
         [StarData] public float Refining;
+        [StarData] public float MaxPopIncrease; // orbital habitat: extra max pop for the planet it orbits, in millions (same unit as Building.MaxPopIncrease)
         [StarData] public readonly bool Salvage;
         [StarData] public readonly float PercentLimitOnShips;
 
@@ -208,6 +209,7 @@ namespace Ship_Game.Gameplay
             AccuracyPercent             = s.AccuracyPercent;
             ResearchPerTurn             = s.ResearchPerTurn;
             Refining                    = s.Refining;
+            MaxPopIncrease              = s.MaxPopIncrease;
             Salvage                     = s.Salvage;
             PercentLimitOnShips         = s.PercentLimitOnShips;
             WeaponInaccuracyBase        = WeaponTemplate.GetWeaponInaccuracyBase(s.XSize * s.YSize, s.AccuracyPercent);
@@ -338,6 +340,7 @@ namespace Ship_Game.Gameplay
         public float AccuracyPercent = -1;
         public float ResearchPerTurn;
         public float Refining;
+        public float MaxPopIncrease; // orbital habitat pop bonus, in millions
         public bool Salvage;
         public float PercentLimitOnShips;
     }

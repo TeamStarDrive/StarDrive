@@ -675,8 +675,8 @@ namespace Ship_Game
         public void RemoveFromOrbitalStations(Ship orbital)
         {
             OrbitalStations.RemoveSwapLast(orbital);
-            if (orbital.IsShipyard)
-                UpdateShipyards();
+            if (orbital.IsShipyard || orbital.IsHabitat)
+                UpdateShipyards(); // also recounts orbital habitats
         }
 
         void UpdateDysonSwarmLaunch(FixedSimTime timeStep)
@@ -1038,6 +1038,7 @@ namespace Ship_Game
         // these are intentionally duplicated so we don't easily modify them...
         [StarData] float BasePopPerTileVal;
         float MaxPopValFromTiles, PopulationBonus, MaxPopBillionVal;
+        public float HabitatsPopBonus { get; private set; } // orbital habitats' max pop bonus, recounted in UpdateHabitats()
 
         public float BasePopPerTile // population per tile with no racial modifiers
         {
@@ -1055,7 +1056,8 @@ namespace Ship_Game
                 return;
 
             int numBaseHabitableTiles = TilesList.Count(t => t.Habitable && !t.Biosphere);
-            PopulationBonus    = SumBuildings(b => !b.IsBiospheres ? b.MaxPopIncrease : 0);
+            PopulationBonus    = SumBuildings(b => !b.IsBiospheres ? b.MaxPopIncrease : 0)
+                               + HabitatsPopBonus; // orbital habitats
             MaxPopValFromTiles = (BasePopPerTile * numBaseHabitableTiles) 
                                + CountBuildings(b => b.IsBiospheres) * BasePopPerBioSphere;
 
@@ -1242,6 +1244,23 @@ namespace Ship_Game
 
             NumShipyards = OrbitalStations.Count(s => s.Active && s.ShipData.IsShipyard && s.Loyalty == Owner);
             CalcShipCostModifier(NumShipyards);
+            UpdateHabitats();
+        }
+
+        // Orbital habitats: each active habitat owned by the planet's owner adds its biggest
+        // module MaxPopIncrease to the planet's max population. Recounted like shipyards.
+        public void UpdateHabitats()
+        {
+            float bonus = 0;
+            foreach (Ship s in OrbitalStations)
+                if (s.Active && s.ShipData.IsHabitat && s.Loyalty == Owner)
+                    bonus += s.ShipData.HabitatMaxPopIncrease;
+
+            if (bonus == HabitatsPopBonus)
+                return;
+
+            HabitatsPopBonus = bonus;
+            UpdateMaxPopulation();
         }
 
         void CalcShipCostModifier(int numShipyards)

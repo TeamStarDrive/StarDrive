@@ -180,6 +180,8 @@ namespace Ship_Game
             else
             {
                 GameAudio.NegativeClick();
+                if (TargetPlanet?.Owner == Player && TargetPlanet.IsOutOfHabitatsLimit(ShipToBuild)) // tell the player why
+                    Screen.ScreenManager.AddScreen(new MessageBoxScreen(Screen, Planet.HabitatsLimitText, MessageBoxButtons.Ok));
             }
         }
 
@@ -217,13 +219,14 @@ namespace Ship_Game
                     if (targetPlanet.Owner != null && targetPlanet.Owner != Player)
                         return false;
 
-                    if (ShipToBuild.IsShipyard && targetPlanet.Owner != Player)
+                    // shipyards and orbital habitats only at our own planets
+                    if ((ShipToBuild.IsShipyard || ShipToBuild.IsHabitat) && targetPlanet.Owner != Player)
                         return false;
                 }
             }
             else // There is no target planet
             {
-                if (ShipToBuild.IsShipyard || ShipToBuild.IsMiningStation)
+                if (ShipToBuild.IsShipyard || ShipToBuild.IsMiningStation || ShipToBuild.IsHabitat)
                     return false;
 
                 if (targetSystem != null && ShipToBuild.IsResearchStation)

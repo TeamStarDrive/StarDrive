@@ -270,11 +270,14 @@ namespace Ship_Game
             // Orbitals are added via marshalled goals that don't apply until the sim thread runs,
             // so the limit check can't see what we queued earlier in this same loop. Track it locally.
             int orbitalsQueued = 0;
+            int habitatsQueued = 0; // only orbital habitats count for the habitat limit
             for (int i = 0; i < repeat; i++)
             {
-                if (P.IsOutOfOrbitalsLimit(ship, orbitalsQueued))
+                if (P.IsOutOfOrbitalsLimit(ship, orbitalsQueued, habitatsQueued))
                 {
                     GameAudio.NegativeClick();
+                    if (P.IsOutOfHabitatsLimit(ship, habitatsQueued)) // tell the player why
+                        ScreenManager.AddScreen(new MessageBoxScreen(this, Planet.HabitatsLimitText, MessageBoxButtons.Ok));
                     return;
                 }
 
@@ -282,6 +285,8 @@ namespace Ship_Game
                 {
                     P.AddOrbital(ship);
                     orbitalsQueued++;
+                    if (ship.IsHabitat)
+                        habitatsQueued++;
                 }
                 else
                 {
