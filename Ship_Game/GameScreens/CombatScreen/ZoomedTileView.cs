@@ -373,7 +373,8 @@ namespace Ship_Game
         {
             if (Looks.Count > MaxLooks)
                 Looks.Clear();
-            if (FiguresTile != tile)
+            bool switched = FiguresTile != tile;
+            if (switched)
             {
                 Falls.Clear();
                 HealMarks.Clear();
@@ -383,7 +384,8 @@ namespace Ship_Game
             ++DrawFrame;
             bool fighting = tile.Fighting;
             CollectFigures(tile, fighting);
-            DetectFalls(clock);
+            if (!switched)
+                DetectFalls(clock);
             UpdateFalls(clock, fighting);
             TrackFigures(clock, fighting);
             for (int i = HealMarks.Count - 1; i >= 0; --i)
@@ -572,6 +574,11 @@ namespace Ship_Game
                     continue;
                 Falls.Add(new Fall { Troop = look.Troop, Unit = pair.Key, Picture = PickBodyPicture(look.Troop, BodyPicks),
                                      X = look.X, Y = look.Y, Right = look.Right, Start = clock });
+                if (look.Troop.IsVehicle)
+                {
+                    float size = DrawSizeOf(look.Troop);
+                    Shots.AddWreckFire(new Vector2(look.X, look.Y - ZoomedTileShots.WreckLift * size), clock, size);
+                }
                 look.Frame = int.MinValue;
             }
         }

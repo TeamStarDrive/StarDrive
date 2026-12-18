@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590) and 3 (PR #591, the zoomed fight) are merged into `saturn-1.70`. Phase 4,
 troop design, is being built on `features/saturn-1.70-groundcombat/phase4` and merges into `saturn-1.70` when it is
 done. Progress is tracked under [Release plan](#release-plan). Phase 5 replaces the tiles with one field for the whole
-planet (3271), and boarding is phase 6. Decisions 2815-3282 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+planet (3271), and boarding is phase 6. Decisions 2815-3285 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -23,7 +23,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase4` (2026-12-18,
-decisions up to 3282). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3285). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 4 is still in progress: the parts marked
 "coming" are planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
@@ -58,7 +58,7 @@ fields the ground fight reads:
 | `GearSlots` | A vehicle's gear slots, at most 4; each holds a different piece, and the pieces add up (3217, 3220). Infantry always has one. | 1 |
 | `TargetType` | `Hard` makes the body a vehicle: vehicle weapons, one vehicle per fireteam, the vehicle defaults above. | |
 | `UnitDrawSize` | Size in the zoomed view. | 1 |
-| `UnitBodyPictures` | Pictures of a fallen unit, each a `<string>` path under `Textures` (vanilla's are in `Troops/Fallen`: two for each body, three for the Spider Tank and the Ancient Assault Drone). Each unit that falls gets one of those that load, picked at random. A vehicle shows it the moment it dies; a soldier tips over backward in 0.2 s first. Drawn at the frames' scale, facing right (a body's head on the left), its bottom edge on the ground and its middle where the unit stood (3278-3280). | none: the unit tips over and its frame lies there |
+| `UnitBodyPictures` | Pictures of a fallen unit, each a `<string>` path under `Textures` (vanilla's are in `Troops/Fallen`: two for each body, three for the Spider Tank and the Ancient Assault Drone). Each unit that falls gets one of those that load, picked at random. A vehicle shows it the moment it dies; a soldier tips over backward in 0.2 s first. Drawn at the frames' scale, facing right (a body's head on the left), its bottom edge on the ground and its middle where the unit stood (3278-3280). Any vehicle (`TargetType` `Hard`) that falls burns where it lies, with or without these pictures: for 5 s, then its flames die down over 2 s into heavy smoke, which thins to a quarter over 10 s and rises until the fight ends, all larger for a body drawn larger (3283). It burns its first 5 s even if the fight ends sooner (3285), and a shot that kills a vehicle leaves no fire of its own (3284). | none: the unit tips over and its frame lies there |
 | `Cost` | The price of the troop's premade design; the body costs this less its premade gear (3054 A). | |
 | `PaintHue` | The hue, 0 to 360 degrees, of the body's paint: the part of its art that takes its team's color (3045 A). | none |
 | `PaintHueRange` | How far from `PaintHue`, in degrees, the paint reaches; it fades out over 12 more. | 20 |
@@ -474,7 +474,6 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 - Airborne vehicles: a vehicle body marked airborne in its XML, with at most 3 weapon slots and 2 gear slots,
   harder to hit for unguided weapons (step 10; 3233-3236).
-- Smoke rising from a vehicle's wreck, made by the particle system (step 11; 3282).
 - The Codex and tooltips (step 7).
 - Aimed weapons are parked (step 6, 3270).
 
@@ -636,7 +635,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3017 B | A missed shot lands on the ground beside its target with a puff of dust (Gilad, 2026-12-14). |
 | 3018 | A killed unit tips over backward and its body lies there until the tile's fight is over, then fades. A troop's XML can name the body's picture (`UnitBodyPicture`); until there is art, the tipped-over frame lies there (Gilad, 2026-12-14). [Amended by 3278: it tips over in 0.2 s; by 3279: a vehicle shows its wreck at once; by 3280: a list of pictures, `UnitBodyPictures`.] |
 | 3019 B | On the open tile the fire sound plays when the shot leaves, and a hit plays the weapon's own impact sound (`DieCue`); other tiles keep the old sounds on landing (Gilad, 2026-12-14). |
-| 3020 C+ | Fire and smoke: a destroyed combat building burns until the fight ends; critical hits and kills leave a small fire; flamers set the ground alight where they land; every explosion leaves fire and smoke for several seconds. Effects use the particle system (Gilad, 2026-12-14). |
+| 3020 C+ | Fire and smoke: a destroyed combat building burns until the fight ends; critical hits and kills leave a small fire; flamers set the ground alight where they land; every explosion leaves fire and smoke for several seconds. Effects use the particle system (Gilad, 2026-12-14). [Amended by 3283: a vehicle's wreck burns, then smokes until the fight ends; by 3284: a shot that kills a vehicle leaves no fire, its wreck's fire takes its place.] |
 | 3021 | Units are drawn at 0.3 of 3007 B: a 128 px troop frame is 4.5 field units tall (a Space Marine about 25 px at 1680 x 1050), so the field feels bigger; the chest height shots fly at and the health bar shrink with them. Seen in game (Gilad, 2026-12-14). |
 | 3022 | Units are drawn at 0.75 of 3021: a 128 px troop frame is 3.375 field units tall; the chest height shots fly at and the health bar shrink with them (Gilad, 2026-12-14). |
 | 3023 | Every troop moves at half its speed: the default `UnitSpeed` is 5 field units per second (was 10, see 2911), and the vanilla troops that set their own are halved (Antlion 7.5, Wyvern 9, Vulfar Alpha 6, Ancient Assault Drone 4, Skeleton 4, Spider Tank 3.5) (Gilad, 2026-12-14). [The Vulfar Alpha was deleted by 3104.] |
@@ -898,6 +897,9 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3280 | A body's XML lists its fallen pictures (`UnitBodyPictures`, in place of 3018's one `UnitBodyPicture`), and each unit that falls gets one of them at random, so a field of fallen units looks varied. Vanilla gives 2 or 3 a body; a picture that does not load is skipped (Gilad, 2026-12-18). |
 | 3281 | ChatGPT paints the fallen units' pictures from each unit's own frames, in the sprites' look, colors and angle: a soldier lying on his back, head to the left, without his weapon; a vehicle wrecked. ComfyUI's tries read the rifle as a raised limb and left the Spider Tank whole (Gilad, 2026-12-18). The Space Marine lies on his back or on his side; the Spider Tank's wreck is collapsed on its broken legs, blown apart, or its hull alone. |
 | 3282 | A vehicle's wreck smokes, the smoke made by the particle system rather than painted in its pictures (ChatGPT's smoke is cut away), built after every fallen picture is in (Gilad, 2026-12-18). |
+| 3283 | A vehicle's wreck burns as an explosion's fire does, flames and smoke, for 5 s; the flames die down over 2 s into heavy smoke (10 puffs a second, half as large again), which thins to a quarter over 10 s and stays a wisp until the fight ends, when its wreck starts to fade. A body drawn larger burns and smokes as much larger. A fallen soldier does not burn (Gilad, 2026-12-18: C, then D, from a preview sheet of four). |
+| 3284 | A: a shot that kills a vehicle leaves no fire of its own (an explosion's or a flamer's), so its wreck burns as 3283 says and not twice as hard; a shot that kills a soldier, or hits a building, leaves its fire as before (Gilad, 2026-12-18). |
+| 3285 | A: a wreck burns its first 5 s even if the fight ends sooner, so the fight's last vehicle burns too; only the smoke after its flames stops with the fight (Gilad, 2026-12-18). |
 
 ## How ground combat worked before Saturn
 
@@ -1507,11 +1509,10 @@ folded in below.
   weapons hitting it at 25% less of their chance, taking tiles as any squad does, and a vanilla airborne vehicle with
   its own frames (3233-3236), drawn raised over a shadow with two jets and its bars above it (3238-3241). When it
   dies it crashes (3279).
-- [ ] **11. Fallen units' pictures.** Bodies for infantry and wreckage for vehicles, painted by ChatGPT from each
+- [x] **11. Fallen units' pictures.** Bodies for infantry and wreckage for vehicles, painted by ChatGPT from each
   unit's frames (3242, 3281), one or more a body, one picked at random for each unit that falls (3280); a vehicle
   shows its wreck the moment it dies (3279). Done: two for every vanilla body, three for the Spider Tank and the
-  Ancient Assault Drone. Last, once every picture is in: smoke rising from a vehicle's wreck, made by the particle
-  system (3282).
+  Ancient Assault Drone (6658444f7). A vehicle's wreck burns, then smokes, from the particle system (3282, 3283).
 - [x] **12. Stats per team in the Armory.** Each team's speed and the other stats its loadout gives it, beside the
   squad's (3250), in a table under the cards that shows five rows and scrolls the rest (3277).
 

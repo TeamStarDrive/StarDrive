@@ -63,6 +63,13 @@ namespace Ship_Game
         const float FireSmokeScale = 0.6f;
         const float FireRise = 7f;
         const float BuildingFireSize = 2f;
+        const float WreckBurnTime = 5f;
+        const float WreckDieDownTime = 2f;
+        const float WreckThinTime = 10f;
+        const float WreckSmokeRate = 10f;
+        const float WreckSmokeScale = 0.9f;
+        const float WreckLeastSmoke = 0.25f;
+        public const float WreckLift = 1f;
         const string Glow = "projTear_03_orange";
         const string NoArt = "blank";
         const string DefaultHitEffect = "Kinetic_Hit_Armor";
@@ -86,6 +93,8 @@ namespace Ship_Game
             public double Until;
             public float Size;
             public bool UntilFightEnds;
+            public bool Wreck;
+            public double Start;
             public float FlamesOwed;
             public float SmokeOwed;
         }
@@ -375,7 +384,7 @@ namespace Ship_Game
             Vector2 to = shot.Hit ? Lifted(ground, height) : Beside(fromGround, ground, side);
             if (flight == null && LookOf(weapon) == Look.Beam)
                 Beams.Add(new Beam { Weapon = weapon, From = from, To = to, Start = clock });
-            Land(weapon, to, shot.Hit, shot.Critical || shot.Killed, clock);
+            Land(weapon, to, shot.Hit, shot.Critical || shot.Killed, KillsVehicle(shot), clock);
         }
 
         void OnBeam(in GroundShot shot, IWeaponTemplate weapon, double clock)
@@ -387,7 +396,7 @@ namespace Ship_Game
                 return;
             }
             float height = shot.TargetUnit != null ? ShotHeight : BuildingShotHeight;
-            Land(weapon, Lifted(new Vector2(shot.TargetX, shot.TargetY), height), hit: true, big: true, clock);
+            Land(weapon, Lifted(new Vector2(shot.TargetX, shot.TargetY), height), hit: true, big: true, KillsVehicle(shot), clock);
         }
 
         void UpdateRunningBeams(PlanetGridSquare tile, double clock)
@@ -492,7 +501,9 @@ namespace Ship_Game
             GameAudio.PlaySfxAsync(cue);
         }
 
-        void Land(IWeaponTemplate weapon, Vector2 at, bool hit, bool big, double clock)
+        static bool KillsVehicle(in GroundShot shot) => shot.Killed && shot.TargetUnit != null && shot.TargetTroop?.IsVehicle == true;
+
+        void Land(IWeaponTemplate weapon, Vector2 at, bool hit, bool big, bool wreck, double clock)
         {
             Look look = LookOf(weapon);
             if (look == Look.Strike && !hit)
@@ -510,7 +521,8 @@ namespace Ship_Game
                     Emit(Particles?.Manager.Explosion, at, ExplosionParticles, 1f, Vector2.Zero, Color.White);
                     Emit(Particles?.Manager.Flash, at, 1, FlashScale, Vector2.Zero, Color.White);
                     Emit(Particles?.Smoke, at, ExplosionSmokeParticles, 1f, new Vector2(0f, -SmokeRise), Color.White);
-                    AddFire(new Vector2(at.X, at.Y + ShotHeight), clock + ExplosionFireTime, 1f);
+                    if (!wreck)
+                        AddFire(new Vector2(at.X, at.Y + ShotHeight), clock + ExplosionFireTime, 1f);
                     break;
                 case Impact.Strike:
                     Emit(Particles?.Manager.Sparks, at, SparkParticles, 1f, Vector2.Zero, Color.White);
@@ -519,7 +531,7 @@ namespace Ship_Game
                     Emit(Particles?.Dust, at, DustParticles, DustScale, Vector2.Zero, Color.White);
                     break;
             }
-            if (look == Look.Flame)
+            if (look == Look.Flame && !wreck)
                 AddFire(hit ? new Vector2(at.X, at.Y + ShotHeight) : at, clock + FlameFireTime, 0.7f);
 
             if (clock - ImpactSoundAt < SoundInterval)
@@ -578,6 +590,36 @@ namespace Ship_Game
             Fires.Add(new Fire { At = at, Until = until, Size = size, UntilFightEnds = untilFightEnds });
         }
 
+        public void AddWreckFire(Vector2 at, double start, float size)
+        {
+            Fires.Add(new Fire { At = at, Until = double.PositiveInfinity, Size = size, Wreck = true, Start = start });
+        }
+
+        public static bool FireEnded(in Fire fire, bool fighting, double clock)
+            => fire.Wreck ? !fighting && clock - fire.Start >= WreckBurnTime
+             : fire.UntilFightEnds ? !fighting : clock > fire.Until;
+
+        static float DieDown(double age) => (float)((age - WreckBurnTime) / WreckDieDownTime).Clamped(0.0, 1.0);
+
+        public static float WreckFlameShare(double age) => 1f - DieDown(age);
+
+        public static float WreckSmokePerSecond(double age)
+        {
+            float thin = (float)((age - WreckBurnTime - WreckDieDownTime) / WreckThinTime).Clamped(0.0, 1.0);
+            return FireSmokeRate.LerpTo(WreckSmokeRate * 1f.LerpTo(WreckLeastSmoke, thin), DieDown(age));
+        }
+
+        public static float WreckSmokeSize(double age) => FireSmokeScale.LerpTo(WreckSmokeScale, DieDown(age));
+
+        public static float FlamesPerSecond(in Fire fire, double clock)
+            => FireRate * fire.Size * (fire.Wreck ? WreckFlameShare(clock - fire.Start) : 1f);
+
+        public static float SmokePerSecond(in Fire fire, double clock)
+            => fire.Size * (fire.Wreck ? WreckSmokePerSecond(clock - fire.Start) : FireSmokeRate);
+
+        public static float SmokeSizeOf(in Fire fire, double clock)
+            => fire.Size * (fire.Wreck ? WreckSmokeSize(clock - fire.Start) : FireSmokeScale);
+
         void UpdateBuilding(PlanetGridSquare tile)
         {
             Building building = tile.Building;
@@ -598,14 +640,15 @@ namespace Ship_Game
             for (int i = Fires.Count - 1; i >= 0; --i)
             {
                 Fire fire = Fires[i];
-                if (fire.UntilFightEnds ? !tile.Fighting : clock > fire.Until)
+                if (FireEnded(fire, tile.Fighting, clock))
                 {
                     Fires.RemoveAt(i);
                     continue;
                 }
 
-                fire.FlamesOwed += FireRate * fire.Size * dt;
-                fire.SmokeOwed += FireSmokeRate * fire.Size * dt;
+                fire.FlamesOwed += FlamesPerSecond(fire, clock) * dt;
+                fire.SmokeOwed += SmokePerSecond(fire, clock) * dt;
+                float smokeScale = SmokeSizeOf(fire, clock);
                 int flames = (int)fire.FlamesOwed;
                 int smoke = (int)fire.SmokeOwed;
                 fire.FlamesOwed -= flames;
@@ -616,7 +659,7 @@ namespace Ship_Game
                     Emit(Particles?.Manager.Fire, Spread(fire.At, fire.Size), 1, FireScale * fire.Size, new Vector2(0f, -FireRise), Color.White);
                 for (int s = 0; s < smoke; ++s)
                     Emit(Particles?.Smoke, Spread(fire.At, fire.Size) - new Vector2(0f, fire.Size), 1,
-                         FireSmokeScale * fire.Size, new Vector2(0f, -SmokeRise), Color.White);
+                         smokeScale, new Vector2(0f, -SmokeRise), Color.White);
             }
         }
 
