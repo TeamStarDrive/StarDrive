@@ -22075,6 +22075,41 @@ OrbitalHabitatsExtensionTip:
  SPA: "Las estaciones y plataformas con módulos de hábitat añaden población, comida, créditos o investigación al planeta que orbitan. Desactivados, no se pueden construir y no dan nada."
  UKR: "Станції та платформи з житловими модулями додають населення, їжу, кредити або дослідження планеті, на орбіті якої перебувають. Якщо вимкнути, їх не можна збудувати і вони нічого не дають."
  PTB: "Estações e plataformas com módulos de habitat adicionam população, comida, créditos ou pesquisa ao planeta que orbitam. Com a extensão desativada, não podem ser construídas e não dão nada."
+Credits:
+ Id: 7304
+ ENG: "Credits"
+ RUS: "Кредиты"
+ SPA: "Créditos"
+ UKR: "Кредити"
+ PTB: "Créditos"
+HabitatPopulationTip:
+ Id: 7305
+ ENG: "Raises this planet's max population"
+ RUS: "Повышает максимальное население этой планеты"
+ SPA: "Aumenta la población máxima de este planeta"
+ UKR: "Підвищує максимальне населення цієї планети"
+ PTB: "Aumenta a população máxima deste planeta"
+HabitatFoodTip:
+ Id: 7306
+ ENG: "Adds this much food to the planet every turn"
+ RUS: "Добавляет планете столько еды каждый ход"
+ SPA: "Añade esta cantidad de comida al planeta cada turno"
+ UKR: "Додає планеті стільки їжі щоходу"
+ PTB: "Adiciona esta quantidade de comida ao planeta a cada turno"
+HabitatCreditsTip:
+ Id: 7307
+ ENG: "Adds this many credits every turn"
+ RUS: "Добавляет столько кредитов каждый ход"
+ SPA: "Añade esta cantidad de créditos cada turno"
+ UKR: "Додає стільки кредитів щоходу"
+ PTB: "Adiciona esta quantidade de créditos a cada turno"
+HabitatResearchTip:
+ Id: 7308
+ ENG: "Adds this much research every turn"
+ RUS: "Добавляет столько исследований каждый ход"
+ SPA: "Añade esta cantidad de investigación cada turno"
+ UKR: "Додає стільки досліджень щоходу"
+ PTB: "Adiciona esta quantidade de pesquisa a cada turno"
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"
