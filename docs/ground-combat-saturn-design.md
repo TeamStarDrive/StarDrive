@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight) and 4 (PR #593, troop design) are merged into
 `saturn-1.70`. Phase 5, which replaces the tiles with one field for the whole planet (3271), is being built on
 `features/saturn-1.70-groundcombat/phase5`, and boarding is phase 6. Progress is tracked under
-[Release plan](#release-plan). Decisions 2815-3329 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+[Release plan](#release-plan). Decisions 2815-3330 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -22,7 +22,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-19,
-decisions up to 3329). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3330). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2) and the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') are built, the parts marked "coming" are
@@ -1007,6 +1007,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3327 | Each new vehicle has its idle frames, an icon and 2 wreck pictures (Gilad, 2026-12-19). |
 | 3328 | Airborne vehicles keep 1 gear slot and get 2 weapon slots, the Ancient Assault Drone first and its copies after it (Gilad, 2026-12-19; over 2 gear slots). |
 | 3329 | The Ancient Assault Drone's premade design keeps one weapon, its second slot empty, until the balance pass, so Remnant and event drones fire one Remnant Pulse Cannon (Gilad, 2026-12-19; over two). |
+| 3330 | The troops' attack frames, 194 pictures that nothing reads after 3326, are deleted from the game, and kept in the art archive outside the repository (Gilad, 2026-12-19). |
 
 ## How ground combat worked before Saturn
 
@@ -1372,6 +1373,10 @@ against 2 Marines squads and a Bunker, 4 squads win 8/30 and 6 squads 30/30.
   under [Current state, for mods](#current-state-for-mods). Combined Arms' own `Spider Tank.xml` needs `UnitArmor`
   0.75 (its soldier counts now come from the vehicle defaults) and no longer needs `MoveTimerBase`. Without designs,
   Combined Arms' Chukk and Dauntless and every Star Trek race have no troops at all.
+- Saturn's delete list: a Saturn install over Jupiter keeps the files Saturn deleted. Jupiter ships the troop attack
+  frames under `Content\Textures\Troops` (194 pictures, every file with `attack` in its name there; 3330) and the
+  Kulrathi Grenadier's and Vulfar Alpha's troop files (phase 4); the frames would still load into each troop's
+  pictures, and the troop files load and are left out with a warning at every start.
 
 ### Phase 1, the rules
 
@@ -1673,7 +1678,7 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     and `attack_width`, and a mod's that keeps them loads as before. The Spider Tank Cannon stays unlocked by Armor
     for every race, for the races' ground vehicles of 2b-3. Until then a race other than the Opteris has no ground
     vehicle, and the research screen shows a vehicle weapon without a picture of its own under its soldier (3064).
-    The attack frames' art (194 files) is still in the game folder. On the grid a squad whose frames start at 0, as
+    The attack frames' art, 194 pictures, is deleted from the game and kept outside the repository (3330). On the grid a squad whose frames start at 0, as
     the Space Marine's, no longer steps one past its last frame. A mod with its own `Armor.xml`, as Star Trek, still
     unlocks the Spider Tank for every race, and one without its own `Spider Tank.xml` gets vanilla's, with 2 gear
     slots.

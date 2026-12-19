@@ -305,7 +305,7 @@ public class TroopPaintTests : StarDriveTest
     public void AFallenUnitsPictureIsPaintedFromItsOwnFile()
     {
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
-        SubTexture paint = marine.PicturePaint("Troops/Human/marine_attack0003.png");
+        SubTexture paint = marine.PicturePaint("Troops/Human/marine_idle0003.png");
         Assert.IsTrue(paint != null && paint.Width == 128 && paint.Height == 128, "a picture named with its folder and extension");
         Assert.IsNull(marine.PicturePaint("Troops/Human/no_such_picture"), "a picture that does not exist");
     }

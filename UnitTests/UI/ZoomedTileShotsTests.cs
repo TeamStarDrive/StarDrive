@@ -592,7 +592,7 @@ public class ZoomedTileShotsTests : StarDriveTest
         string[] pictures = body.UnitBodyPictures;
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
         const string first = "Troops/Fallen/SpaceMarine1";
-        const string second = "Troops/Human/marine_attack0003";
+        const string second = "Troops/Human/marine_idle0003";
         try
         {
             body.UnitBodyPictures = new[] { first, "Troops/Fallen/NoSuchPicture", "", second };
