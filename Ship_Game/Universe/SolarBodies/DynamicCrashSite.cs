@@ -76,6 +76,7 @@ namespace Ship_Game.Universe.SolarBodies
             }
 
             tile.PlaceBuilding(b, p);
+            tile.CrashSite = this;
             return true;
         }
 
