@@ -240,6 +240,19 @@ public class GroundWeaponTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ATroopForTheEmpiresRaceDoesNotMakeTheTechsContentRestrictedToIt()
+    {
+        Assert.AreEqual("Terran", Player.data.Traits.ShipType, "setup: a Terran player");
+        foreach (string uid in new[] { "Armor", "FighterTheory" })
+        {
+            TechEntry entry = Player.GetTechEntry(uid);
+            Assert.IsTrue(entry.Tech.TroopsUnlocked.Any(t => t.Type == "Terran"), $"setup: {uid} unlocks a vehicle for the Terrans only");
+            Assert.IsFalse(entry.ContentRestrictedTo(Player),
+                           $"{uid}: no other race can get a race's troop, so it leaves the technology to be leeched, stolen and traded as any other (3338)");
+        }
+    }
+
+    [TestMethod]
     public void ATroopMakesATechAGroundCombatTechOnlyWhenNothingElseItUnlocksGivesItAType()
     {
         Technology troopsOnly = new() { UID = "TEST_TroopTech" };

@@ -22,7 +22,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-19,
-decisions up to 3337). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3338). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') and every race's own vehicles (2b-3) are built, the parts marked "coming" are
@@ -88,7 +88,9 @@ Kite Gunship, the Pollop Sky Skrode, the Ralyeh Jellyship and the Vulfar Howler,
 Opteris have the Opteris Beetle Gunship, airborne, at Fighter Theory (2b-3). A mod with its own `Armor.xml` or
 `FighterTheory.xml`, as Combined Arms and Star Trek have, unlocks these
 vehicles only once it adds their `UnlockedTroop` entries. A troop on a technology that unlocks other things leaves
-its type for the AI's research as those make it; only a technology of troops alone is a ground-combat one (3335). The creatures (Antlion, Wyvern 8 balanced as 3, and the Skeleton) come only from
+its type for the AI's research as those make it; only a technology of troops alone is a ground-combat one (3335). A troop for one race is not
+that race's own content of its technology, as no other race can get it, so the races' vehicles leave Armor and
+Fighter Theory to be leeched, stolen and traded as any other technology (3338). The creatures (Antlion, Wyvern 8 balanced as 3, and the Skeleton) come only from
 events. A race may have several vehicles. Rebels rise as their race's soldier, and as a vehicle only in a race that
 has no soldier, whatever its troop files' names (3337).
 
@@ -1034,6 +1036,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3335 | A: a troop unlock makes a technology a ground-combat technology for the AI's research only when nothing else it unlocks gives it a type, as ground weapons leave a technology's type alone, so Fighter Theory stays a ship technology for every race though it unlocks the Terrans' gunship, and Armor stays a ground-combat one. B, the AI's ship-technology check reading every type a technology has, so a technology can be both a ship and a ground-combat one, comes with the balance pass, since 18 vanilla technologies already have both kinds, the hull technologies among them, and it moves how every AI climbs the hull line (Gilad, 2026-12-19; over B now and over unlocking the airborne vehicles at a ground-combat technology). |
 | 3336 | An airborne unit's weapon with less than 10 range, such as claws or talons, reaches an airborne target: 3287 keeps such weapons from units in the air only when their wielder is on the ground or is a combat building. The Armory says such a weapon cannot hit airborne units only when the body being designed is not airborne (Gilad, 2026-12-19). |
 | 3337 | Rebels rise as their race's soldier, whether an espionage operation or an agent raises them or an empire that cannot pay its way: the first troop type the empire can build that is not a vehicle, or the first vehicle if it has no other. Before, they rose as the first troop type it could build in file-name order, so a Terran empire past Armor raised Federation Battle Tanks and a Cordrazine one past Fighter Theory Cordrazine War Orbs (Gilad, 2026-12-19; over leaving it). |
+| 3338 | A: a troop unlocked for one race only no longer counts as that race's own content of its technology, as a ground weapon, a hull, a building or a module for one race does: no other race can get the troop, whether by espionage, by spying or by trade. Before, the races' vehicles made Armor and Fighter Theory every race's own content, so espionage could leech neither from anyone, stealing either failed half the time, and either could be traded to an empire that already had it for nothing; now they are leeched, stolen and traded as on main (Gilad, 2026-12-19; over leaving it). |
 
 ## How ground combat worked before Saturn
 

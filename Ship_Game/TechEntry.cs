@@ -266,12 +266,11 @@ namespace Ship_Game
         {
             bool hulls     = Tech.HullsUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.ShipType, empire));
             bool buildings = Tech.BuildingsUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
-            bool troops    = Tech.TroopsUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
             bool groundWeapons = Tech.GroundWeaponsUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire))
                               || Tech.GroundGearUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
             bool modules   = Tech.ModulesUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
             bool bonus     = Tech.BonusUnlocked.Any(item => Technology.IsTypeRestrictedTo(item.Type, empire));
-            return hulls || buildings || troops || groundWeapons || modules || bonus;
+            return hulls || buildings || groundWeapons || modules || bonus;
         }
 
         float LookAheadCost(TechnologyType techType, Empire empire)
