@@ -22111,9 +22111,6 @@ TroopBodies:
 Vehicles:
  Id: 7349
  ENG: "Vehicles"
-ArmoryWeapons:
- Id: 7350
- ENG: "Weapons"
 ArmoryGear:
  Id: 7351
  ENG: "Gear"
@@ -22132,9 +22129,6 @@ TroopSquadSlots:
 TroopSlotEmpty:
  Id: 7359
  ENG: "Empty"
-ArmoryHint:
- Id: 7364
- ENG: "Click an item in the list to pick it up, then click a team's slot to put it there, and more slots after it, until a right-click lets it go. Dragging an item onto a slot works too, and a double-click gives it to every team. Right-click an armor or gear slot, or a vehicle's extra weapon slot, to empty it."
 TroopSquad:
  Id: 7365
  ENG: "Squad Stats"
@@ -22149,13 +22143,13 @@ TroopDesignNeedsResearch:
  ENG: "Needs research for some of its loadout"
 SquadColor:
  Id: 7369
- ENG: "Team colors"
+ ENG: "Squad color"
 SquadColorEmpireTip:
  Id: 7370
- ENG: "Your empire's own color. Drag it onto a team's card, or double-click it to give it to every team."
+ ENG: "Your empire's own color. Click it to paint the squad in it."
 SquadColorTip:
  Id: 7371
- ENG: "Drag this color onto a team's card, or double-click it to give it to every team."
+ ENG: "Click this color to paint the squad in it."
 DefaultForAutomaticBuilds:
  Id: 7372
  ENG: "Default for automatic builds"
@@ -22257,13 +22251,13 @@ CopyToAllTeams:
  ENG: "Copy to all"
 CopyToAllTeamsTip:
  Id: 7406
- ENG: "Gives every team this team's weapon, armor, gear, Close in box and color."
+ ENG: "Gives every team this team's weapon, armor, gear and Close in box."
 ClearTroopTeam:
  Id: 7407
  ENG: "Clear"
 ClearTroopTeamTip:
  Id: 7408
- ENG: "Gives this team its body's standard loadout again, and its own colors."
+ ENG: "Gives this team its body's standard loadout again."
 CloseInTeam:
  Id: 7409
  ENG: "Close in"
@@ -22272,10 +22266,10 @@ CloseInTeamTip:
  ENG: "Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often."
 CopyToAllVehiclesTip:
  Id: 7411
- ENG: "Gives every vehicle this vehicle's weapons, armor, gear, Close in box and color."
+ ENG: "Gives every vehicle this vehicle's weapons, armor, gear and Close in box."
 ClearVehicleTip:
  Id: 7412
- ENG: "Gives this vehicle its body's standard loadout again, and its own colors."
+ ENG: "Gives this vehicle its body's standard loadout again."
 TroopBestLoadout:
  Id: 7413
  ENG: "{0}: best loadout"
@@ -22338,7 +22332,7 @@ TroopModuleChoice:
  ENG: "Troops: {0}"
 SquadColorOriginalTip:
  Id: 7433
- ENG: "The troops' own colors, as drawn. Drag it onto a team's card, or double-click it to give it to every team."
+ ENG: "The troops' own colors, as drawn. Click it to give them back to the squad."
 BuildingWeapons:
  Id: 7434
  ENG: "Building weapons"

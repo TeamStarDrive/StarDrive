@@ -145,7 +145,6 @@ namespace Ship_Game
         internal struct Fall
         {
             public Troop Troop;
-            public TroopUnit Unit;
             public string Picture;
             public bool Crash;
             public bool Landed;
@@ -662,7 +661,7 @@ namespace Ship_Game
             Vector2 feet = FeetOf(figure, clock);
 
             XnaVector2 at = FrameCorner(frame, feet, zoom, right);
-            Color? color = troop.UnitColor(unit);
+            Color? color = troop.SquadColor;
             SpriteEffects flip = right ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
             DrawOutline(batch, frame, at, zoom, flip);
             DrawPainted(batch, frame, color != null ? troop.PaintOf(P.Universe, frame) : null, color, at, 1f, 0f,
@@ -767,7 +766,7 @@ namespace Ship_Game
                 if (look.Frame != DrawFrame - 1 || look.Troop == null || pair.Key.Alive || clock - look.TrackedAt > SeenTime)
                     continue;
                 bool crash = look.Troop.IsAirborne;
-                Falls.Add(new Fall { Troop = look.Troop, Unit = pair.Key, Picture = PickBodyPicture(look.Troop, BodyPicks),
+                Falls.Add(new Fall { Troop = look.Troop, Picture = PickBodyPicture(look.Troop, BodyPicks),
                                      X = look.X, Y = look.Y, Right = look.Right, Start = clock, Crash = crash,
                                      VX = crash ? look.VX : 0f, VY = crash ? look.VY : 0f, TrailAt = clock });
                 if (look.Troop.IsVehicle && !crash)
@@ -904,7 +903,7 @@ namespace Ship_Game
             float alpha = FallAlphaAt(fall, clock);
             SubTexture frame = fall.Troop.UnitFrame(P.Universe, 0f);
             float anchorX = fall.Right ? FrameMiddle : frame.Width - FrameMiddle;
-            Color? color = fall.Troop.UnitColor(fall.Unit);
+            Color? color = fall.Troop.SquadColor;
             DrawPainted(batch, frame, color != null ? fall.Troop.PaintOf(P.Universe, frame) : null, color,
                         new XnaVector2(ground.X, ground.Y - lift), alpha, CrashTiltOf(since, fall.Right),
                         new XnaVector2(anchorX, frame.Height * FootShare), zoom,
@@ -924,7 +923,7 @@ namespace Ship_Game
                 float zoom = FrameSize * UnitSizeAt(fall.Troop, fall.Y) / FramePixels;
                 SpriteEffects flip = fall.Right ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
                 Vector2 feet = FieldToScreen(fall.X, fall.Y);
-                Color? color = fall.Troop.UnitColor(fall.Unit);
+                Color? color = fall.Troop.SquadColor;
                 string shown = BodyPictureShown(fall, clock);
                 SubTexture body = shown != null ? ResourceManager.TextureOrNull(shown) : null;
                 if (body != null)

@@ -143,7 +143,7 @@ public class ZoomedTileUnitsTests : StarDriveTest
         bool right = View.FacesRight(troop, figure.Unit, figure.X, fighting: false);
         Vector2 feet = View.FieldToScreen(figure.X, figure.Y);
         XnaVector2 at = ZoomedTileView.FrameCorner(frame, feet, zoom, right);
-        XnaColor? paint = troop.UnitColor(figure.Unit);
+        XnaColor? paint = troop.SquadColor;
         XnaColor[] bare = Render(width, height, batch => ZoomedTileView.DrawPainted(batch, frame,
             paint != null ? troop.PaintOf(Homeworld.Universe, frame) : null, paint, at, 1f, 0f, XnaVector2.Zero, zoom,
             right ? SpriteEffects.None : SpriteEffects.FlipHorizontally));

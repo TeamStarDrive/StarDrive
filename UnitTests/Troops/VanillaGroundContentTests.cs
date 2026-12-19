@@ -192,6 +192,13 @@ public class VanillaGroundContentTests : StarDriveTest
         Troop squad = ResourceManager.CreateTroop(name, Player);
         for (int i = 0; i < 4; ++i)
             Assert.AreEqual($"{frames}{i + 1:00}", squad.UnitFrame(UState, (i + 0.5f) / 4f).Name, $"{name}: its four idle frames");
+        SDGraphics.SubTexture first = squad.UnitFrame(UState, 0.125f);
+        for (int i = 0; i < 4; ++i)
+        {
+            SDGraphics.SubTexture large = ResourceManager.TextureOrNull(body.LargeFramePath((i + 0.5f) / 4f));
+            Assert.IsTrue(large != null && large.Width == 2 * first.Width && large.Height == 2 * first.Height,
+                          $"{name}: its four large frames for the Armory, twice its frames' size (3351)");
+        }
         Assert.IsNotNull(ResourceManager.TextureOrNull("TroopIcons/" + body.Icon + "_icon"), $"{name}: its icon");
         AssertEqual(2, body.UnitBodyPictures.Count(p => ResourceManager.TextureOrNull(p) != null), $"{name}: its two wrecks");
     }

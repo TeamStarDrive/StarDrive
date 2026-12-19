@@ -9,12 +9,11 @@ using Color = Microsoft.Xna.Framework.Color;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// A team wears its color on its troop type's paint (3040 A, 3045 A, 3110, 3119): the troop XML names the paint as one hue
-/// of its art with a range around it, or as the art's gray parts, or as a mask picture beside each picture, and may cap
-/// the brightness so flashes in the paint's hue stay as drawn. The game finds the paint in each picture, keeps its
-/// shading up to the paint's brightest part, and draws it again over the picture in the team's color, a picture of the
-/// whole squad in team 1's (3121). Only a player squad of a player design with a color is painted, and it follows its
-/// design's current colors: the empire's color or one of the swatches. Every other squad, and one whose design is gone
+/// A squad wears its color on its troop type's paint (3040 A, 3045 A, 3110, 3347): the troop XML names the paint as one
+/// hue of its art with a range around it, or as the art's gray parts, or as a mask picture beside each picture, and may
+/// cap the brightness so flashes in the paint's hue stay as drawn. The game finds the paint in each picture, keeps its
+/// shading up to the paint's brightest part, and draws it again over the picture in the squad's color. Only a player
+/// squad of a player design with a color is painted, and it follows its design's current color: the empire's color or one of the swatches. Every other squad, and one whose design is gone
 /// or left on Original, keeps the art's own colors (3111, 3112). Creatures have no paint.
 /// </summary>
 [TestClass]
@@ -219,7 +218,7 @@ public class TroopPaintTests : StarDriveTest
         design.Name = Mine;
         design.IsPremade = false;
         design.IsPlayerDesign = true;
-        design.Colors = new[] { color };
+        design.SquadColor = color;
         ResourceManager.AddTroopDesignForTesting(design);
         return design;
     }
@@ -227,7 +226,7 @@ public class TroopPaintTests : StarDriveTest
     static TroopDesign Resaved(TroopDesign design, Color? color)
     {
         TroopDesign saved = design.Clone();
-        saved.Colors = new[] { color };
+        saved.SquadColor = color;
         ResourceManager.AddTroopDesignForTesting(saved);
         return saved;
     }
@@ -244,24 +243,6 @@ public class TroopPaintTests : StarDriveTest
         Assert.AreEqual(Player.EmpireColor, squad.SquadColor, "the empire's color swatch gives the empire's color");
         Resaved(design, null);
         Assert.IsNull(squad.SquadColor, "and Original keeps the art's own colors");
-    }
-
-    [TestMethod]
-    public void EachTeamWearsItsOwnColorAndTheSquadsPictureTeamOnes()
-    {
-        TroopDesign design = MyDesign(Teal);
-        design.Colors = new Color?[] { Teal, TroopDesign.OwnersColor };
-        Assert.IsTrue(ResourceManager.TryCreateTroop(design, Player, out Troop squad), "setup: a squad of my design");
-        AssertEqual(4, squad.TeamSize, "setup: teams of 4");
-        AssertEqual(3, squad.Figures, "setup: three teams");
-        Assert.AreEqual(Teal, squad.UnitColor(squad.Units[3]), "the first team's soldiers in its color");
-        Assert.AreEqual(Player.EmpireColor, squad.UnitColor(squad.Units[4]), "the second team's in the empire's color");
-        Assert.AreEqual(Player.EmpireColor, squad.UnitColor(squad.Units[11]), "and the third team, past the list, repeats its last entry");
-        design.Colors = new Color?[] { Teal, null };
-        Assert.IsTrue(ResourceManager.TryCreateTroop(design, Player, out Troop original), "setup: a squad whose second team is on Original");
-        Assert.IsNull(original.UnitColor(original.Units[4]), "a team on Original is drawn as painted");
-        Assert.IsNull(original.UnitColor(original.Units[11]), "and so is the team after it");
-        Assert.AreEqual(Teal, squad.SquadColor, "a picture of the whole squad wears the first team's color");
     }
 
     [TestMethod]
@@ -287,7 +268,7 @@ public class TroopPaintTests : StarDriveTest
         Assert.IsNull(ResourceManager.CreateTroop("Space Marine", Player).SquadColor, "a player squad of the automatic design");
         Assert.IsNull(ResourceManager.CreateTroop("Space Marine", Enemy).SquadColor, "an AI squad");
         Assert.IsNull(ResourceManager.GetTroopTemplate("Space Marine").SquadColor, "a troop of no empire");
-        Assert.AreEqual(Teal, TroopDesign.TeamColor(Player, "Space Marine", Mine, 0), "a queued squad of my design, by its name");
+        Assert.AreEqual(Teal, TroopDesign.SquadColorOf(Player, "Space Marine", Mine), "a queued squad of my design, by its name");
     }
 
     [TestMethod]

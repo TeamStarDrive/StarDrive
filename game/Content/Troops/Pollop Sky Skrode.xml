@@ -22,6 +22,7 @@
   <idle_x_offset>0</idle_x_offset>
   <idle_y_offset>0</idle_y_offset>
   <idle_path>PollopSkySkrode/skyskrode_idle</idle_path>
+  <LargeIdlePath>PollopSkySkrode/Large/skyskrode_idle</LargeIdlePath>
 
   <sound_attack>sd_ground_spidertank_01</sound_attack>
 

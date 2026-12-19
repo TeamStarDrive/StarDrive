@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight) and 4 (PR #593, troop design) are merged into
 `saturn-1.70`. Phase 5, which replaces the tiles with one field for the whole planet (3271), is being built on
 `features/saturn-1.70-groundcombat/phase5`, and boarding is phase 6. Progress is tracked under
-[Release plan](#release-plan). Decisions 2815-3340 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+[Release plan](#release-plan). Decisions 2815-3354 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -22,7 +22,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-19,
-decisions up to 3340). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3354). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') and every race's own vehicles (2b-3) are built, the parts marked "coming" are
@@ -66,6 +66,7 @@ fields the ground fight reads:
 | `JetColor` | The jets' color, as `R,G,B` from 0 to 255 (3241). | 255,150,60, orange |
 | `UnitDrawSize` | Size in the zoomed view. | 1 |
 | `animated`, `idle_path`, `num_idle_frames`, `first_frame` | With `animated` true, the body's frames: `idle_path`'s file name followed by the frame's number in two digits, from `first_frame`, read from the folder of `TexturePath` (the folder in `idle_path` is not read). A unit shows them in the zoomed fight, on the combat screen's grid and in the panels, while it fires as at any other time; the shots show the firing. A body needs no attack frames: `num_attack_frames`, `attack_path` and `attack_width` are no longer read (3326). | `first_frame` 1 |
+| `LargeIdlePath` | A vehicle's idle frames at twice their size, for its card in the Armory: the path under `Textures/Troops` before the frame's number, numbered as the idle frames, such as `FederationGunship/Large/gunship_idle`. The card draws the vehicle cut to its solid pixels and as large as the card allows, at most at the large frames' own size; a vehicle without them is drawn from its idle frames at up to twice their size, which looks softer. A body painted from masks (`PaintMask`) needs masks for the large frames too, in the `Large` folder's `Paint` folder. Vanilla's race vehicles have them, made from their master pictures; the Spider Tank and the Ancient Assault Drone have none (3351). | none |
 | `UnitBodyPictures` | Pictures of a fallen unit, each a `<string>` path under `Textures` (vanilla's are in `Troops/Fallen`: two for each body, three for the Spider Tank and the Ancient Assault Drone). Each unit that falls gets one of those that load, picked at random. A vehicle shows it the moment it dies; a soldier tips over backward in 0.2 s first. Drawn at the frames' scale, facing right (a body's head on the left), its bottom edge on the ground and its middle where the unit stood (3278-3280). Any vehicle (`TargetType` `Hard`) that falls burns where it lies, with or without these pictures: for 5 s, then its flames die down over 2 s into heavy smoke, which thins to a quarter over 10 s and rises until the fight ends, all larger for a body drawn larger (3283). It burns its first 5 s even if the fight ends sooner (3285), and its wreck lies there until then before it fades, 5 s from when it lands for an airborne one (3294); a shot that kills a vehicle leaves no fire of its own (3284). | none: the unit tips over and its frame lies there |
 | `Cost` | The price of the troop's premade design; the body costs this less its premade gear (3054 A). | |
 | `PaintHue` | The hue, 0 to 360 degrees, of the body's paint: the part of its art that takes its team's color (3045 A). | none |
@@ -94,15 +95,14 @@ Fighter Theory to be leeched, stolen and traded as any other technology (3338). 
 events. A race may have several vehicles. Rebels rise as their race's soldier, and as a vehicle only in a race that
 has no soldier, whatever its troop files' names (3337).
 
-Squad colors (3040 A, 3045 A, 3046, 3110-3112, 3119-3122): each fireteam of one of the player's designs wears the
-color its design gives that team in the Armory, the empire's color or one of 11 swatches, and follows it when the
-player changes it. Every other squad (AI squads, the player's automatic and premade designs) and a team left on
-Original, the first swatch and the default, keeps the art's own colors. The game finds the paint in each picture of
+Squad colors (3040 A, 3045 A, 3046, 3110-3112, 3347, 3348): every squad of one of the player's designs wears the one
+color its design gives it in the Armory, the empire's color or one of 11 swatches, and follows it when the player
+changes it. Every other squad (AI squads, the player's automatic and premade designs) and a design left on Original,
+the first swatch and the default, keeps the art's own colors; the hull color boxes do not change troops (3348). The game finds the paint in each picture of
 the body (its frames, its icon and its fallen-unit pictures) when the picture is first drawn, keeps the art's shading up
 to the paint's brightest part (the 95th percentile of the paint's brightness in the body's `TexturePath` frame), and
-draws it again over the picture in the team's color: each soldier in the zoomed fight in his own team's, and a picture
-standing for the whole squad (the combat screen's grid, the troop panels, the colony build list and queue, the colony
-screen) in team 1's. Hue paint takes pixels with a saturation of about 0.25 or more
+draws it again over the picture in the squad's color: on the field, on the combat screen's grid, in the troop panels,
+the colony build list and queue and the colony screen. Hue paint takes pixels with a saturation of about 0.25 or more
 that are not near black; gray paint takes pixels with a saturation under about 0.2 and a brightness over about 0.3.
 Only `.png` and `.dds` pictures are read, and a picture or mask whose size is not the size drawn is left unpainted. A
 body without paint fields, as the creatures, is drawn as its art. Vanilla paint: the Space
@@ -134,7 +134,7 @@ Name=Rocket Marines
 Troop=Space Marine
 Weapons=Laser Rifle; Laser Rifle; Rocket Launcher
 Ranges=Max; Max; Close
-Colors=Empire; Empire; 200,50,50
+Color=200,50,50
 Default=true
 ```
 
@@ -149,9 +149,9 @@ Default=true
   as its target is within the weapon's max range (3099, 3101).
 - `Armor` and `Gear` name a GroundGear piece of the body's class per team (below), an armor piece and an equipment
   piece, such as a shield or a kit; vanilla's premade designs name none.
-- `Colors`, `Default` and `Obsolete` are the player's; premade designs leave them out. `Colors` lists a color per
-  team: `Empire` for the empire's color, `R,G,B` for a swatch's, `-` for Original; teams past the list repeat its
-  last entry, and a design without the line keeps the art's colors (3112, 3119).
+- `Color`, `Default` and `Obsolete` are the player's; premade designs leave them out. `Color` is the squad's one color:
+  `Empire` for the empire's color, `R,G,B` for a swatch's, `-` for Original; a design without the line keeps the
+  art's colors (3112, 3347).
 - Every team needs a weapon that fits the body: infantry take `Infantry` weapons, vehicles `Vehicle` weapons (3082,
   3150). A design is rejected at load when a weapon does not exist or does not fit, a list is longer than the squad's
   teams, a team lists more weapons or gear than the body's slots, a gear piece is on a vehicle twice, or none of its
@@ -168,7 +168,7 @@ Default=true
   format, loaded as ship designs are: vanilla's and the mod's, or only the mod's in a mod that turns vanilla ships
   off. Vanilla has none yet. Unlike a body's premade design, one is built only once every weapon and piece in it is
   unlocked; its name is taken, as a premade design's is, a later file's design of the same name replacing an earlier
-  one's; `Colors`, `Default` and `Obsolete` mean nothing in it. For each body an AI empire builds the strongest it can
+  one's; `Color`, `Default` and `Obsolete` mean nothing in it. For each body an AI empire builds the strongest it can
   build, rated as a fresh squad at the empire's lowest troop level, unless its automatic design is a quarter
   stronger, and trains and refits its squads in that choice, each in its choice of when the squad is done (3188).
   The player's squads keep the player's default or the automatic design; the player sees these designs in the build
@@ -180,8 +180,10 @@ Default=true
   `GroundPicture`, a piece's `Picture`, below), shrunk to keep its shape on a card too narrow or too tall for the
   screen. A vehicle with more than one weapon or gear slot shows a box for each: weapons three to a line, a shorter
   last line centered below, and gear all on one line, a 2x2 picture being smaller. A box shows its item's
-  picture under the slot's title, its name and stats in the panel below the gear list when the cursor is on it, as
-  the shipyard does; an item without a picture yet shows its name in its box (3227). The cards stand five to a line; a body of more than five teams shows as many lines as
+  picture, its name and stats in the panel below the gear list when the cursor is on it, as the shipyard does; an
+  item without a picture yet shows its name in its box, and an empty box its slot's kind, Weapon, Armor or Gear,
+  with no number (3227, 3342, 3349). The box is the slot: there is no frame around it,
+  and it alone takes a click or a drop (3344). The cards stand five to a line; a body of more than five teams shows as many lines as
   fit and scrolls a line at a time with the mouse wheel, or a screenful by a click on the scroll bar beside them
   (3225, 3226). While an item rides on the cursor every slot that can take it is outlined in green (3228). The gear list shows each picture shrunk beside its name with its size
   in tiles, with no frame behind it and no highlight behind the items the teams carry, under category headers, as the
@@ -192,7 +194,7 @@ Default=true
   nothing under it (3194); the Active Item panel below the list shows the stats of the item the cursor is on (3193).
   An item clicked in the list rides on the cursor and goes into each team's slot, or Building weapons row, clicked,
   until a right-click lets it go, as do another tab, body or design,
-  Save, Load, Refit and picking up a color. Dragging an item onto a slot, which leaves nothing on the cursor, and
+  Save, Load, Refit and a click on a color. Dragging an item onto a slot, which leaves nothing on the cursor, and
   double-clicking it to give it to every team, in its first slot, work too (3148, 3149).
 - The Armory's Active Item panel shows a weapon's damage per shot, armor piercing, shots per firing, firing time,
   effective range and max range as two rows, hit chance, aim, "Guided" if it is guided (3230) and its speed if it has
@@ -203,10 +205,10 @@ Default=true
   show its average armor, its shield per unit, its healing a second and its speed from its slowest team to its fastest, as
   "4.25-5", or one number when every team walks as fast (3175, 3184, 3249), in red, with a note that a team carries
   too much to move, when the design cannot be built for that (3248).
-- Under the cards a table gives each team's stats, a row a team: its damage per second, its main weapon's effective
-  and max range, its speed, in red when the team cannot move, its armor, its shield per unit, its healing a second and its
-  cost. The teams' damage, healing and costs add up to the squad's. It shows five rows and scrolls the rest with the
-  mouse wheel or its scroll bar (3250, 3277).
+- Each card shows its team's stats under its slots, in two columns: its main weapon's hit chance with its gear's aim,
+  its damage per second, its main weapon's effective and max range and its speed, in red when the team cannot move;
+  then its armor, its shield per unit, its healing a second and its cost. The teams' damage, healing and costs add up
+  to the squad's (3250, 3345, 3350, 3353). No hint text stands under the cards (3354).
 
 ### Ground weapons
 
@@ -740,7 +742,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3037 C | The ground design screen opens from its own button on the universe screen's top bar, beside Shipyard, and from a button on the ship designer that jumps to it (Gilad, 2026-12-14). |
 | 3038 A | One designer for every buildable troop body: its scroll list on the left groups the bodies, Infantry and Vehicles, as the ship designer groups hulls. Creatures (Antlion, Wyvern, Skeleton) come only from events and are not listed (Gilad, 2026-12-14). |
 | 3039 | A vehicle body sets how many weapon mounts each of its units carries (a soldier carries one), and vehicles get their own armor and equipment pieces, apart from infantry's (Gilad, 2026-12-14; weapon size classes not chosen). [Since 3090 extra mounts fire the unit's one weapon again.] [Amended by 3218: weapon and gear slots replace mounts.] |
-| 3040 A | The squad color is part of the troop design: every squad built from a design wears its color (Gilad, 2026-12-14). [Per fireteam since 3119.] |
+| 3040 A | The squad color is part of the troop design: every squad built from a design wears its color (Gilad, 2026-12-14). [Per fireteam from 3119; one per squad again with 3347.] |
 | 3041 A | The player's troop and vehicle designs are saved in a Saved Troop Designs folder beside Saved Designs, shared by every game; the premade designs stay read-only in Content. A design is buildable once its body and all its gear are unlocked (Gilad, 2026-12-14). |
 | 3042 A | A design's gear adds to its production cost: each weapon, armor and equipment piece has a cost, paid once for every unit carrying it, on top of the body's cost, as modules add to a hull (Gilad, 2026-12-14). |
 | 3043 A | The designer comes before the equipment lists: weapon mounts work from the start, and the armor and equipment slots are shown but empty until step 1 fills them (Gilad, 2026-12-14). |
@@ -749,7 +751,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3046 | The squad color shows in the zoomed fight, on the combat screen's tile grid, and in the troop panels (combat screen, its In Orbit list, colony screen) (Gilad, 2026-12-14). |
 | 3047 A | The ground design screen is laid out like the ship designer: the body list (Infantry, Vehicles) and the gear list (Weapons, Armor, Equipment tabs) on the left, the squad in the middle with the picked unit's slots under it and Copy to all units, and the squad's stats, its color with the Default for automatic builds box, and the building weapons panel on the right. Chosen from a sheet of three layouts (Gilad, 2026-12-14). [Revised by 3065 and 3092.] |
 | 3048 A | Saved designs load from a Load screen, as ship designs do: a list filterable by body, with delete for the player's own; premade designs are listed but cannot be deleted (Gilad, 2026-12-14). |
-| 3049 C | A design's color is picked from a row of swatches: the empire's own color first, then about 11 fixed colors (Gilad, 2026-12-14). [Original comes first by 3112; a swatch is dragged onto a team's card by 3120.] |
+| 3049 C | A design's color is picked from a row of swatches: the empire's own color first, then about 11 fixed colors (Gilad, 2026-12-14). [Original comes first by 3112; a swatch is dragged onto a team's card by 3120, and clicked to color the squad by 3347.] |
 | 3050 B | A squad on one of its empire's colonies can refit to another design of the same body, paying the production cost difference, as ships refit (Gilad, 2026-12-14). |
 | 3051 C | Every empire keeps an array of building weapon picks, one per slot number, saved with it. The AI fills its own with a mix: a weapon against buildings and armor (cannons, launchers), one against infantry (rifles, flamers), and the strongest overall, weighted by what its enemies field (more anti-armor against empires with many vehicles), and picks again when research unlocks better weapons (Gilad, 2026-12-14). [Settled by 3114; rifles no longer fit buildings by 3113.] |
 | 3052 A | A design can be marked obsolete, as ship designs can: it leaves the colony build lists, and the Load screen still shows it (Gilad, 2026-12-14). |
@@ -819,10 +821,10 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3116 | The weapons for building slots are listed in a fourth gear tab of the Armory, Buildings, which lists the unlocked vehicle weapons (Gilad, 2026-12-15). |
 | 3117 | Building weapon picks take effect only when the player presses the panel's Execute button, which arms every combat building of the player's at no cost; the panel explains what it does. Leaving the Armory with picks not executed asks to execute or discard them (Gilad, 2026-12-15). |
 | 3118 | A combat building fighting on its tile keeps its weapons until the fight on its tile is over, then re-arms; buildings not fighting switch at once. This holds for Execute, for Automatic and for the AI's new picks (Gilad, 2026-12-15). |
-| 3119 | Squad colors are per fireteam, not per squad: each team of a design wears its own color (Gilad, 2026-12-15). Revises 3040 A. |
-| 3120 | C: a team gets its color by dragging a swatch from the Squad color panel onto its card, as weapons are dragged; double-clicking a swatch colors every team. Chosen from a sheet of three (Gilad, 2026-12-15). |
-| 3121 | A picture that stands for the whole squad (the combat screen's grid, the In Orbit list, the troop panel, the colony screen's icon, the build list and the queue) wears team 1's color; the zoomed fight shows each soldier in his team's color (Gilad, 2026-12-15). |
-| 3122 | A card's Copy to all gives every team its color too, and Clear sets the team back to Original (Gilad, 2026-12-15). |
+| 3119 | Squad colors are per fireteam, not per squad: each team of a design wears its own color (Gilad, 2026-12-15). Revises 3040 A. [Reversed by 3347.] |
+| 3120 | C: a team gets its color by dragging a swatch from the Squad color panel onto its card, as weapons are dragged; double-clicking a swatch colors every team. Chosen from a sheet of three (Gilad, 2026-12-15). [Replaced by 3347: a click on a swatch colors the squad.] |
+| 3121 | A picture that stands for the whole squad (the combat screen's grid, the In Orbit list, the troop panel, the colony screen's icon, the build list and the queue) wears team 1's color; the zoomed fight shows each soldier in his team's color (Gilad, 2026-12-15). [Gone with 3347: a squad has one color.] |
+| 3122 | A card's Copy to all gives every team its color too, and Clear sets the team back to Original (Gilad, 2026-12-15). [Gone with 3347: Copy to all and Clear leave the squad's color.] |
 | 3123 | The Armory's gear tabs read WPN, ARM, GR and BLD, so all four fit the 320 px column (Gilad, 2026-12-15). |
 | 3124 | The panel under the gear list is Active Item, as the shipyard's Active Module (was Item Stats, 3068 A) (Gilad, 2026-12-15). |
 | 3125 | The design's name sits at the bottom of the Armory, as in the shipyard: a 210 x 25 box of the shipyard's gray on the bottom button row, the name white while saved and orange-red with changes not saved, still typed in place (Gilad, 2026-12-15). |
@@ -976,7 +978,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3274 | The planet changes hands when no defending squad and no combat building is left, and its owner keeps it when no attacker is left, as before Saturn; invaders hostile to each other fight on until one side is left. Replaces 2816 B and 2819 A; 2820 A's rule for allied invaders is to be decided again (Gilad, 2026-12-18). [Decided by 3305.] |
 | 3275 | Buildings stay on their tile's spot on the field. Combat buildings fight there, drawn on the pad with the owner's color rim as in the zoomed tile; the other buildings are drawn at half alpha (Gilad, 2026-12-18). [Replaced by 3303.] |
 | 3276 | Infantry squads have 12 soldiers in 3 teams of 4, vehicle squads 3 vehicles, one per team. The balance numbers (`UnitCount`), squad HP and prices wait for the balance pass after phase 5 (Gilad, 2026-12-18; over 5 teams of 2, 4 teams of 3 and 2 vehicles). |
-| 3277 | C: the Armory shows each team's stats in a table under the cards, a row a team: damage per second, range, speed, armor, shield, healing a second and cost. It shows five rows and scrolls the rest, since a body may have more teams, and gives no soldier count, every team having as many (Gilad, 2026-12-18; picked from a sheet of three over the stats on each card and the team under the cursor in the Squad panel). The teams' damage, healing and costs add up to the squad's, and a team's speed shows in red when it cannot move (Claude, with the choice). |
+| 3277 | C: the Armory shows each team's stats in a table under the cards, a row a team: damage per second, range, speed, armor, shield, healing a second and cost. It shows five rows and scrolls the rest, since a body may have more teams, and gives no soldier count, every team having as many (Gilad, 2026-12-18; picked from a sheet of three over the stats on each card and the team under the cursor in the Squad panel). The teams' damage, healing and costs add up to the squad's, and a team's speed shows in red when it cannot move (Claude, with the choice). [Reversed by 3345: the stats are on each card.] |
 | 3278 | A killed unit tips over in 0.2 s, in place of 0.35 s (Gilad, 2026-12-18). |
 | 3279 | A vehicle does not tip over when it dies: it shows its wreck picture at once. A vehicle with no picture still tips over, the only look it has. An airborne vehicle will crash instead, with step 10 (Gilad, 2026-12-18). [Amended by 3291: how it crashes.] |
 | 3280 | A body's XML lists its fallen pictures (`UnitBodyPictures`, in place of 3018's one `UnitBodyPicture`), and each unit that falls gets one of them at random, so a field of fallen units looks varied. Vanilla gives 2 or 3 a body; a picture that does not load is skipped (Gilad, 2026-12-18). |
@@ -1040,6 +1042,20 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3338 | A: a troop unlocked for one race only no longer counts as that race's own content of its technology, as a ground weapon, a hull, a building or a module for one race does: no other race can get the troop, whether by espionage, by spying or by trade. Before, the races' vehicles made Armor and Fighter Theory every race's own content, so espionage could leech neither from anyone, stealing either failed half the time, and either could be traded to an empire that already had it for nothing; now they are leeched, stolen and traded as on main (Gilad, 2026-12-19; over leaving it). |
 | 3339 | The Codex and tooltips for phases 4 and 5, phase 5's step 3, move to the last phase, phase 6, as its last step, which writes them for phases 4, 5 and 6; phase 5 merges into `saturn-1.70` without them, as phase 4 did. Amends 3292 and 3309 (Gilad, 2026-12-19). |
 | 3340 | Phase 5's step 3 becomes UI improvements, in place of the Codex; which ones is to be decided (Gilad, 2026-12-19). |
+| 3341 | In the Armory a card's team or vehicle number stands at its top, above the team's soldiers or its vehicle (Gilad, 2026-12-19). |
+| 3342 | An empty slot names its kind inside its picture box, Weapons, Armor or Gear, with its number when the kind has more than one; a filled slot shows only its item (Gilad, 2026-12-19). [Amended by 3349: Weapon, Armor or Gear, with no number.] |
+| 3343 | While an item rides on the cursor, the slots that can take it light up on their picture boxes (Gilad, 2026-12-19). |
+| 3344 | The wider frames around the slots' picture boxes go, with the titles they held: the picture box is the slot, and it alone takes a click or a drop (Gilad, 2026-12-19). |
+| 3345 | Each card shows its team's stats under its slots, damage per second, range, speed, armor, shield, healing a second and cost, so the player sees a team's numbers change where he puts its gear; the table under the cards goes. Reverses 3277 C (Gilad, 2026-12-19). |
+| 3346 | The color panel sits above the Squad stats panel in the Armory's right column: the bodies, the colors, the squad's stats, then the building weapons (Gilad, 2026-12-19). |
+| 3347 | One color per squad again: a design has one color, which every unit of its squads wears wherever a squad is drawn, the field, the grid, the panels and the Armory. A click on a swatch colors the squad, and the chosen swatch is framed; Copy to all and Clear leave the color as it is. A design file holds it on a `Color=` line; the per-team `Colors=` line, never released, is no longer read. The panel is Squad color again. Reverses 3119 and replaces 3120-3122: with every squad on one field, a color picks out a squad, which three colors a squad would not (Gilad, 2026-12-19; Claude's proposal). |
+| 3348 | A squad always wears its design's color: the hull color boxes (Your Hull Color, Opponents' Hull Color) do not touch troops, and squads of automatic, premade and AI designs keep the art's own colors (Gilad, 2026-12-19; over the boxes giving them their empire's color). |
+| 3349 | An empty slot's box names just its kind, Weapon, Armor or Gear, with no number, in the print size of the panels, or in the small one where that does not fit. Amends 3342 (Gilad, 2026-12-19). |
+| 3350 | B: a card's team stats stand in two columns in the panels' print size, damage, range, speed and armor on the left and shield, healing and cost on the right (Gilad, 2026-12-19; picked from a sheet of three over the small one-column rows of 3345 and one larger column in the middle of the card). |
+| 3351 | A vehicle is drawn larger on its Armory card, cut to its solid pixels and as large as the card allows: from copies of its idle frames at twice their size (`LargeIdlePath`), which the 15 race vehicles get from their master pictures, or from its idle frames at up to twice their size for a vehicle without them, as the Spider Tank and the Ancient Assault Drone (Gilad, 2026-12-19). |
+| 3352 | An empty slot's name is in bold, in the panels' size of print or, where that does not fit, the small one. Amends 3349 (Gilad, 2026-12-19). |
+| 3353 | A card's team stats begin with the team's hit chance, its main weapon's with its gear's aim as the fight counts it, above its damage per second, and the second column begins with its armor: hit chance, damage, range and speed on the left, armor, shield, healing and cost on the right. Amends 3350 (Gilad, 2026-12-20). |
+| 3354 | The hint under the Armory's cards ("Click an item in the list to pick it up...") goes, and its text with it (Gilad, 2026-12-20). |
 
 ## How ground combat worked before Saturn
 
@@ -1603,7 +1619,7 @@ folded in below.
   screen's grid and in the troop panels (3046); each body's paint (3110), squads following their design's color
   (3111), Original as the first swatch and the default (3112) (69e79c08b).
   - [x] 2b. Colors per fireteam, a swatch dragged onto a team's card, team 1's color for squad pictures, Copy to all
-    and Clear carrying the color (3119-3122) (037cf187e).
+    and Clear carrying the color (3119-3122) (037cf187e). [One color per squad again with phase 5's 3347.]
 - [x] **3. Building weapons.** The panel on the design screen where the player picks a ground weapon for each slot
   number (2904), vehicle weapons only, dragged from a Buildings tab onto a slot list and applied by Execute (3113,
   3116, 3117); Automatic takes the AI's pick (3115). The picks are an array saved per empire, and the AI fills its own
@@ -1664,7 +1680,8 @@ folded in below.
   shows its wreck the moment it dies (3279). Done: two for every vanilla body, three for the Spider Tank and the
   Ancient Assault Drone (6658444f7). A vehicle's wreck burns, then smokes, from the particle system (3282, 3283).
 - [x] **12. Stats per team in the Armory.** Each team's speed and the other stats its loadout gives it, beside the
-  squad's (3250), in a table under the cards that shows five rows and scrolls the rest (3277).
+  squad's (3250), in a table under the cards that shows five rows and scrolls the rest (3277). [In phase 5 the
+  stats moved onto each card and the table went, 3345.]
 
 ### Phase 5, the whole planet's field
 
@@ -1733,7 +1750,17 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     under its bell, and the Ralyeh Shrine Crawler, its obelisk's crystal and runes pulsing. Built for the Vulfen:
     the Vulfar Howler, its orange lights pulsing, its jets under its jet pods, and the Vulfar War Wagon. Every race
     has its own vehicles.
-- [ ] **3. UI improvements** (3340), which ones to be decided. The Codex and tooltips moved to phase 6, step 5 (3339).
+- [ ] **3. UI improvements** (3340). The Codex and tooltips moved to phase 6, step 5 (3339).
+  - [x] 3a. The Armory: a card's team number at its top, above its pictures (3341); an empty slot naming its kind in
+    its picture box (3342), the box lighting up when a held item fits it (3343), and no wider frame around it, the
+    box alone taking clicks and drops (3344); each team's stats on its card under its slots in place of the table
+    under the cards (3345); the color panel above the Squad stats (3346).
+  - [x] 3b. One color per squad again, set by a click on a swatch, which is framed (3347), and not linked to the hull
+    color boxes (3348); an empty box naming just its kind, Weapon, Armor or Gear, in larger print (3349); each
+    team's stats in two columns (3350); a vehicle's card drawing it larger, from copies of its idle frames at
+    twice their size, made for the 15 race vehicles from their master pictures (3351); the empty boxes' names in bold
+    (3352); each team's hit chance at the top of its stats and its armor at the top of the second column (3353); no hint
+    text under the cards (3354).
 - [ ] **4. The balance pass** and the AI-only galaxy probe (2969 A), with the squad sizes' `UnitCount`, HP and prices
   (3276), the Ancient Assault Drone premade's second weapon (3329), the AI's ship-technology check reading every
   type a technology has, with an AI-only galaxy run before and after (3335 B), and the balance notes under Open.
@@ -1790,11 +1817,18 @@ Open (2026-12-18):
     unless its wielder flies too (3336, also in the airborne tooltip `TroopAirborneTip`), the
     beam swing, their look and the crash.
   - Fallen units: a soldier's body, a vehicle's wreck at once, the wreck's fire and smoke.
-  - An entry for the Armory: designs, teams and their shares, Close in, team colors, Default and Obsolete, premade
+  - An entry for the Armory: designs, teams and their shares, Close in, the squad's color, Default and Obsolete, premade
     designs and mods, refitting squads, repricing queued squads when a design is saved and refusing to delete a queued
-    one (3293), combat buildings' weapons and the team table; F1 in the Armory opens it and its tooltips link to it.
+    one (3293), combat buildings' weapons and each team's stats on its card (3345); F1 in the Armory opens it and
+    its tooltips link to it.
+  - The Armory's hint under the cards is gone (3354): the Armory entry says how an item is picked up and put in
+    a slot, dragged, given to every team with a double-click, let go with a right-click and taken out of a slot.
   - Squads and Weapons (6,555 characters, 11 sections) and The Ground Battle (4,747) split into shorter topics.
   - The other languages' Remnant troop description (`BB_RemnTroopDescr`) still calls the drone a tank.
+
+  From phase 5, step 3a (found 2026-12-19):
+  - Squads (`CodexGroundCombatSquadsText`), "Speed": the Armory shows each team's speed, with its other stats, "in
+    the table under the team cards"; they are on each team's card now (3345).
 
   From phase 5, step 1a, the texts that still speak of troops on tiles (found 2026-12-19):
   - Codex: Ground Combat (`CodexWarfareGroundCombatText`), Landing, The Battle (and its short text), Bombardment,

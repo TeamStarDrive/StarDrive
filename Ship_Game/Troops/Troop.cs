@@ -29,6 +29,7 @@ namespace Ship_Game
         public string sound_attack;
         public float UnitDrawSize = 1f;
         public string[] UnitBodyPictures;
+        public string LargeIdlePath;
         public Vector2[] JetPoints;
         public string JetColor;
         [XmlIgnore] public Color? JetTint;
@@ -131,9 +132,7 @@ namespace Ship_Game
 
         [XmlIgnore] string FramesFolder => Path.GetDirectoryName("Textures/Troops/" + TexturePath).NormalizedFilePath();
 
-        [XmlIgnore] public Color? SquadColor => TroopDesign.TeamColor(Loyalty, Name, Design, 0);
-
-        public Color? UnitColor(TroopUnit unit) => TroopDesign.TeamColor(Loyalty, Name, Design, unit?.Figure ?? 0);
+        [XmlIgnore] public Color? SquadColor => TroopDesign.SquadColorOf(Loyalty, Name, Design);
 
         [XmlIgnore] TroopPaint FramesPaint;
         [XmlIgnore] TroopPaint PicturesPaint;
@@ -154,6 +153,16 @@ namespace Ship_Game
         public SubTexture PaintOf(UniverseState us, SubTexture frame)
             => frame == null ? null : PaintIn(ref FramesPaint, us.Screen?.TransientContent, "Frames")
                                           ?.Of(frame, FramesPaintFolder ??= FramesFolder);
+
+        public string LargeFramePath(float share)
+        {
+            if (LargeIdlePath.IsEmpty() || num_idle_frames <= 0)
+                return null;
+            int frame = first_frame + ((int)(share * num_idle_frames)).Clamped(0, num_idle_frames - 1);
+            return $"Troops/{LargeIdlePath}{frame:00}";
+        }
+
+        public string FramePath(SubTexture frame) => (FramesPaintFolder ??= FramesFolder) + "/" + frame.Name;
 
         public SubTexture IconPaint
             => PaintIn(ref PicturesPaint, ResourceManager.RootContent, "Pictures")?.Of(IconTexture, "Textures/TroopIcons");

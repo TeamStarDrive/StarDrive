@@ -23,9 +23,9 @@ namespace UnitTests.Troops;
 /// clicked in the list rides on the cursor and goes to each team's slot clicked until a right-click lets it go, an item
 /// dropped on a team's slot goes to that team, a double-click gives it to every team, Copy to all gives every team one
 /// team's loadout, Clear gives a team its standard loadout back, and a right-click empties an armor or gear slot but
-/// never a weapon. The squad it shows is built and priced team by team, and a table under the cards shows each team's
-/// stats, five rows at a time. With no body to design the screen shows only a note, and leaving it for another screen hands
-/// that screen its pause.
+/// never a weapon. The squad it shows is built and priced team by team, and each team's card shows its name at its top,
+/// its slots as bare picture boxes that name their kind while empty, and its own stats under them. With no body to design
+/// the screen shows only a note, and leaving it for another screen hands that screen its pause.
 /// </summary>
 [TestClass]
 public class TroopDesignerTests : StarDriveTest
@@ -301,7 +301,7 @@ public class TroopDesignerTests : StarDriveTest
         var editor = new TroopDesignEditor(Player);
         editor.SetName("TEST_None");
         editor.SetDefault(true);
-        Assert.IsFalse(editor.SetColor(0, Color.Red) || editor.SetAllColors(Color.Red) || editor.PutAll(LoadoutKind.Weapons, Rifle) || editor.Put(LoadoutKind.Weapons, 0, Rifle)
+        Assert.IsFalse(editor.SetColor(Color.Red) || editor.PutAll(LoadoutKind.Weapons, Rifle) || editor.Put(LoadoutKind.Weapons, 0, Rifle)
                        || editor.Remove(LoadoutKind.Armor, 0) || editor.CopyToAll(0) || editor.Clear(0) || editor.Save() || editor.IsValid,
                        "nothing to change or save");
         AssertEqual(0, editor.WeaponsFor().Count, "and no gear to offer");
@@ -416,44 +416,8 @@ public class TroopDesignerTests : StarDriveTest
 
     void Update() => Universe.Input.Update(new UpdateTimes(1 / 60f, 0f));
 
-    void Drag(Vector2 from, Vector2 to, System.Func<InputState, bool> handle)
-    {
-        try
-        {
-            MockInput.MousePos = from;
-            Update();
-            MockInput.LeftMouse = ButtonState.Pressed;
-            Update();
-            handle(Universe.Input);
-            MockInput.MousePos = to;
-            Update();
-            handle(Universe.Input);
-        }
-        finally
-        {
-            MockInput.LeftMouse = ButtonState.Released;
-            Update();
-            handle(Universe.Input);
-        }
-    }
-
-    void DoubleClick(Vector2 at, System.Func<InputState, bool> handle)
-    {
-        MockInput.MousePos = at;
-        Update();
-        for (int i = 0; i < 2; ++i)
-        {
-            MockInput.LeftMouse = ButtonState.Pressed;
-            Update();
-            handle(Universe.Input);
-            MockInput.LeftMouse = ButtonState.Released;
-            Update();
-            handle(Universe.Input);
-        }
-    }
-
     [TestMethod]
-    public void ASwatchDraggedOntoATeamsCardColorsThatTeamAndADoubleClickColorsEveryTeam()
+    public void AClickOnASwatchColorsTheWholeSquadAndCopyToAllAndClearLeaveItsColor()
     {
         bool paused = UState.Paused;
         var screen = new ArmoryScreen(Universe, null);
@@ -463,49 +427,26 @@ public class TroopDesignerTests : StarDriveTest
             Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
             Assert.IsTrue(screen.Editor.NewDesign(marine), "setup: a marine design");
             screen.OnDesignChanged();
-            TroopDesign design = screen.Editor.Design;
-            Assert.IsNull(design.ColorOf(0), "a new design starts on Original");
+            Assert.IsNull(screen.Editor.Design.SquadColor, "a new design starts on Original");
+            Assert.IsTrue(screen.SwatchChosenForTesting(0), "with the Original swatch framed");
             var orange = new Color(235, 125, 40);
 
-            Drag(screen.SwatchRectForTesting(3).Center, screen.CardRectForTesting(1).Center, screen.HandleInput);
-            design = screen.Editor.Design;
-            Assert.AreEqual(orange, design.ColorOf(1), "the second team takes the swatch dragged onto its card");
-            Assert.IsTrue(design.ColorOf(0) == null && design.ColorOf(2) == null, "the others keep theirs");
+            Press(screen.SwatchRectForTesting(3).Center, right: false, screen.HandleInput);
+            Assert.AreEqual(orange, screen.Editor.Design.SquadColor, "a click on a swatch colors the squad (3347)");
             Assert.IsTrue(screen.Editor.Changed, "a change to save");
+            Assert.IsTrue(screen.SwatchChosenForTesting(3) && !screen.SwatchChosenForTesting(0), "and frames that swatch in place of Original");
 
-            Drag(screen.SwatchRectForTesting(4).Center, screen.TeamChecksForTesting[2].Center, screen.HandleInput);
-            Assert.AreEqual(new Color(230, 200, 50), screen.Editor.Design.ColorOf(2), "a drop on a card's Close in box colors that team");
-            Assert.IsTrue(screen.Editor.ClosesIn(2), "and leaves the box as it was");
-            CollectionAssert.AreEqual(new Color?[] { null, orange, new Color(230, 200, 50) }, screen.Editor.Design.Colors,
-                                      "one entry per team once a team is colored");
-
-            Drag(screen.SwatchRectForTesting(1).Center, screen.CardRectForTesting(0).Center, screen.HandleInput);
-            Assert.AreEqual(TroopDesign.OwnersColor, screen.Editor.Design.ColorOf(0), "the empire's swatch gives that team the empire's color");
-            Drag(screen.SwatchRectForTesting(2).Center, new Vector2(5f, 5f), screen.HandleInput);
-            Assert.IsFalse(Enumerable.Range(0, 3).Any(f => screen.Editor.Design.ColorOf(f) == new Color(200, 50, 50)),
-                           "a swatch dropped off every card colors nobody");
+            Press(screen.SwatchRectForTesting(1).Center, right: false, screen.HandleInput);
+            Assert.AreEqual(TroopDesign.OwnersColor, screen.Editor.Design.SquadColor, "the empire's swatch gives it the empire's color");
 
             UIButton copySecond = screen.TeamButtonsForTesting[2];
             copySecond.OnClick(copySecond);
-            Assert.IsTrue(Enumerable.Range(0, 3).All(f => screen.Editor.Design.ColorOf(f) == orange), "Copy to all gives every team its color");
             UIButton clearFirst = screen.TeamButtonsForTesting[1];
             clearFirst.OnClick(clearFirst);
-            Assert.IsNull(screen.Editor.Design.ColorOf(0), "Clear sets the team back to Original");
+            Assert.AreEqual(TroopDesign.OwnersColor, screen.Editor.Design.SquadColor, "Copy to all and Clear leave the squad's color");
 
-            DoubleClick(screen.SwatchRectForTesting(1).Center, screen.HandleInput);
-            Assert.IsTrue(Enumerable.Range(0, 3).All(f => screen.Editor.Design.ColorOf(f) == TroopDesign.OwnersColor),
-                          "a double-click on a swatch colors every team");
-
-            MockInput.MousePos = screen.SwatchRectForTesting(5).Center;
-            Update();
-            MockInput.LeftMouse = ButtonState.Pressed;
-            Update();
-            screen.HandleInput(Universe.Input);
-            Assert.IsTrue(screen.DraggingSwatchForTesting, "setup: a swatch is being dragged");
-            screen.Edit(screen.Editor.Design);
-            Assert.IsFalse(screen.DraggingSwatchForTesting, "another screen or design ends the drag, so it never drops later");
-            MockInput.LeftMouse = ButtonState.Released;
-            Update();
+            Press(screen.SwatchRectForTesting(0).Center, right: false, screen.HandleInput);
+            Assert.IsNull(screen.Editor.Design.SquadColor, "and the Original swatch gives back the art's own colors");
         }
         finally
         {
@@ -695,7 +636,7 @@ public class TroopDesignerTests : StarDriveTest
 
             list.OnItemClicked(carbine);
             Press(screen.SwatchRectForTesting(3).Center, right: false, screen.HandleInput);
-            Assert.IsNull(screen.HeldGearForTesting, "picking up a color lets the item go");
+            Assert.IsNull(screen.HeldGearForTesting, "a click on a color lets the item go");
             list.OnItemClicked(carbine);
             list.OnItemDoubleClicked(carbine);
             Assert.IsNull(screen.HeldGearForTesting, "as does a double-click, which gives it to every team");
@@ -734,23 +675,19 @@ public class TroopDesignerTests : StarDriveTest
                 RectF weapon = screen.SlotRectForTesting(0, LoadoutKind.Weapons);
                 RectF armor = screen.SlotRectForTesting(0, LoadoutKind.Armor);
                 RectF gear = screen.SlotRectForTesting(0, LoadoutKind.Gear);
-                RectF picture = screen.PictureRectForTesting(0, LoadoutKind.Weapons);
-                AssertEqual(0.01f, picture.H + 20f, weapon.H,
-                            $"{body}: the weapon slot holds its picture under its title, its name shown when the cursor is on it (3227)");
-                RectF armorPicture = screen.PictureRectForTesting(0, LoadoutKind.Armor);
-                AssertEqual(0.01f, 1f, armorPicture.W / armorPicture.H, $"{body}: armor and gear are 2x2");
+                AssertEqual(0.01f, vehicle ? 1f : 1.5f, weapon.W / weapon.H,
+                            $"{body}: a weapon slot is its picture's box alone, with no wider frame or title around it (3344); a card too narrow shrinks the picture, never stretches it");
+                AssertEqual(0.01f, 1f, armor.W / armor.H, $"{body}: armor and gear are 2x2");
+                AssertEqual(0.01f, 1f, gear.W / gear.H, $"{body}: gear too");
                 Assert.IsTrue(armor.Y >= weapon.Bottom && gear.Y >= armor.Bottom, $"{body}: the slots never overlap");
-                AssertEqual(0.01f, vehicle ? 1f : 1.5f, picture.W / picture.H, $"{body}: a card too narrow shrinks the picture, never stretches it");
-                Assert.IsTrue(picture.X >= weapon.X && picture.Right <= weapon.Right && picture.Y >= weapon.Y && picture.Bottom <= weapon.Bottom,
-                              $"{body}: and keeps it inside its slot");
-                RectF table = screen.TeamTableFrameForTesting;
-                Assert.IsTrue(screen.CardRectForTesting(0).Bottom <= table.Y && table.Bottom + 40f <= 1050f - 70f,
-                              $"{body}: the cards, the team table under them and the hint fit a 1050 px screen");
+                RectF card = screen.CardRectForTesting(0);
+                Assert.IsTrue(weapon.X >= card.X && weapon.Right <= card.Right, $"{body}: and stay inside the card");
+                Assert.IsTrue(card.Bottom <= 1050f - 70f, $"{body}: the cards fit a 1050 px screen");
             }
             Tank.Soldiers = 1;
             Assert.IsTrue(screen.Editor.NewDesign(Tank), "setup: a lone tank's design");
             screen.OnDesignChanged();
-            Assert.AreEqual(new Vector2(144f, 144f), screen.PictureRectForTesting(0, LoadoutKind.Weapons).Size,
+            Assert.AreEqual(new Vector2(144f, 144f), screen.SlotRectForTesting(0, LoadoutKind.Weapons).Size,
                             "a card wide enough shows its picture full size");
         }
         finally
@@ -758,6 +695,78 @@ public class TroopDesignerTests : StarDriveTest
             screen.Dispose();
             UState.Paused = paused;
         }
+    }
+
+    [TestMethod]
+    public void AVehiclesCardDrawsItFromItsLargeFramesAndOneWithoutThemAtUpToTwiceItsFrames()
+    {
+        bool paused = UState.Paused;
+        var screen = new ArmoryScreen(Universe, null);
+        try
+        {
+            screen.LoadContent();
+            var room = new RectF(0f, 0f, 600f, 300f);
+            Troop gunship = ResourceManager.CreateTroop("Federation Gunship", Player);
+            SubTexture frame = gunship.UnitFrame(UState, 0f);
+            ArmoryScreen.VehicleLook large = screen.LookOfVehicle(gunship, room, 0f, Color.Orange);
+            AssertEqual(2 * frame.Width, large.Frame.Width, "a vehicle with large frames is drawn from them, twice its frames' size (3351)");
+            Assert.IsTrue(large.Paint != null && large.Paint.Width == large.Frame.Width, "and painted from them");
+            Assert.IsTrue(large.Solid.Width < large.Frame.Width && large.Solid.Height < large.Frame.Height, "cut to its solid pixels");
+            Troop kite = ResourceManager.CreateTroop("Kulrathi Kite Gunship", Player);
+            Rectangle kiteSolid = screen.LookOfVehicle(kite, room, 0f, null).Solid;
+            bool differ = false;
+            Rectangle firstSolid = SolidPixels("Textures/" + kite.LargeFramePath(0.125f));
+            for (int i = 0; i < 4; ++i)
+            {
+                Rectangle solid = SolidPixels("Textures/" + kite.LargeFramePath((i + 0.5f) / 4f));
+                differ |= !solid.Equals(firstSolid);
+                Assert.IsTrue(solid.X >= kiteSolid.X && solid.Y >= kiteSolid.Y && solid.Right <= kiteSolid.Right
+                              && solid.Bottom <= kiteSolid.Bottom, $"the solid pixels hold every idle frame's, frame {i + 1}'s too");
+            }
+            Assert.IsTrue(differ, "setup: the kite gunship's frames differ in outline");
+            AssertEqual(0.5f, large.Solid.Width, large.Drawn.W, "at their own size where there is room, never stretched");
+            ArmoryScreen.VehicleLook narrow = screen.LookOfVehicle(gunship, new RectF(0f, 0f, 60f, 104f), 0f, null);
+            AssertEqual(0.5f, 60f, narrow.Drawn.W, "shrunk to fit a narrower card");
+            Assert.IsNull(narrow.Paint, "and with no paint for a squad on Original");
+
+            ArmoryScreen.VehicleLook small = screen.LookOfVehicle(Tank, room, 0f, null);
+            AssertEqual(Tank.UnitFrame(UState, 0f).Width, small.Frame.Width, "a vehicle without large frames is drawn from its frames");
+            AssertEqual(0.5f, 2f * small.Solid.Width, small.Drawn.W, "at up to twice their size");
+            bool offAtlasCorner = false;
+            for (int i = 0; i < 4; ++i)
+            {
+                ArmoryScreen.VehicleLook look = screen.LookOfVehicle(Tank, room, (i + 0.5f) / 4f, null);
+                Rectangle sub = look.Frame.Rect;
+                offAtlasCorner |= sub.X > 0 || sub.Y > 0;
+                Assert.IsTrue(look.Source.X >= sub.X && look.Source.Y >= sub.Y && look.Source.Right <= sub.Right && look.Source.Bottom <= sub.Bottom,
+                              $"frame {i + 1}: its solid pixels taken from its own place in the frames' atlas");
+            }
+            Assert.IsTrue(offAtlasCorner, "setup: a frame away from the atlas's corner");
+            Assert.AreSame(Fonts.Arial12Bold, ArmoryScreen.SlotTitleFont("Weapon", 200f), "an empty slot's name in bold (3352)");
+            Assert.AreSame(Fonts.Arial8Bold, ArmoryScreen.SlotTitleFont("Weapon", 30f), "and in the small bold print where it does not fit (3349)");
+        }
+        finally
+        {
+            screen.Dispose();
+            UState.Paused = paused;
+        }
+    }
+
+    static Rectangle SolidPixels(string picture)
+    {
+        Color[] pixels = TroopPaint.LoadPixels(picture, out int width, out int height);
+        Assert.IsNotNull(pixels, $"setup: {picture} reads");
+        int left = width, top = height, right = -1, bottom = -1;
+        for (int y = 0; y < height; ++y)
+            for (int x = 0; x < width; ++x)
+                if (pixels[y * width + x].A > 16)
+                {
+                    left = Math.Min(left, x);
+                    right = Math.Max(right, x);
+                    top = Math.Min(top, y);
+                    bottom = Math.Max(bottom, y);
+                }
+        return new Rectangle(left, top, right - left + 1, bottom - top + 1);
     }
 
     ArmoryScreen TankScreen()
@@ -801,9 +810,8 @@ public class TroopDesignerTests : StarDriveTest
             RectF otherGear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 1);
             Assert.IsTrue(armor.Y >= fourth.Bottom && gear.Y >= armor.Bottom && gear.Y == otherGear.Y,
                           "then the armor, then both gear slots on one line");
-            RectF picture = screen.PictureRectForTesting(0, LoadoutKind.Weapons, 1);
-            AssertEqual(0.01f, 1f, picture.W / picture.H, "a 3x3 weapon keeps its shape in a third-width slot");
-            Assert.IsTrue(picture.X >= second.X && picture.Right <= second.Right && picture.Bottom <= second.Bottom, "inside its slot");
+            AssertEqual(0.01f, 1f, second.W / second.H, "a 3x3 weapon keeps its shape in a third of the card");
+            Assert.IsTrue(first.X >= card.X && third.Right <= card.Right, "inside the card");
 
             Assert.IsFalse(screen.SlotsLitForTesting(LoadoutKind.Weapons), "setup: nothing on the cursor, no slot lit");
             screen.GearListForTesting.OnItemClicked(screen.ListedGearForTesting.First(e => e.Weapon?.UID == Cannon));
@@ -815,6 +823,10 @@ public class TroopDesignerTests : StarDriveTest
 
             DropOn(screen, screen.SlotRectForTesting(1, LoadoutKind.Weapons, 2).Center, Cannon);
             Assert.AreEqual(Cannon, screen.Editor.ItemOf(LoadoutKind.Weapons, 1, 2), "a drop fills the slot it lands on");
+            RectF filled = screen.SlotRectForTesting(1, LoadoutKind.Weapons, 2);
+            Assert.IsTrue(filled.Right + 4f < screen.CardRectForTesting(1).Right, "setup: room on the card beside the last slot of the line");
+            Press(new Vector2(filled.Right + 3f, filled.CenterY), right: true, screen.HandleInput);
+            Assert.AreEqual(Cannon, screen.Editor.ItemOf(LoadoutKind.Weapons, 1, 2), "a right-click beside a slot's box leaves it: the box alone takes the click (3344)");
             Press(screen.SlotRectForTesting(1, LoadoutKind.Weapons, 2).Center, right: true, screen.HandleInput);
             Assert.IsNull(screen.Editor.ItemOf(LoadoutKind.Weapons, 1, 2), "a right-click empties an extra weapon slot");
         }
@@ -839,9 +851,7 @@ public class TroopDesignerTests : StarDriveTest
             RectF card = screen.CardRectForTesting(0);
             Assert.IsTrue(screen.CardScaleForTesting < 1f,
                           "at 1680 x 1050 a lone tank's wide card is too tall at full size, so its pictures shrink (3225)");
-            RectF table = screen.TeamTableFrameForTesting;
-            Assert.IsTrue(card.Bottom <= table.Y && table.Bottom + 40f <= screen.CardsAreaForTesting.Bottom,
-                          "until the card, the team table and the hint fit the screen");
+            Assert.IsTrue(card.Bottom <= screen.CardsAreaForTesting.Bottom + 0.01f, "until the card fits the screen");
             RectF firstGear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 0);
             RectF lastGear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 3);
             Assert.IsTrue(lastGear.Y == firstGear.Y && lastGear.X > firstGear.Right,
@@ -851,8 +861,8 @@ public class TroopDesignerTests : StarDriveTest
             Assert.IsTrue(fourthWeapon.Y > screen.SlotRectForTesting(0, LoadoutKind.Weapons, 2).Y
                           && screen.SlotRectForTesting(0, LoadoutKind.Weapons, 5).Y == fourthWeapon.Y,
                           "while weapon slots go three to a line, six on two lines");
-            RectF picture = screen.PictureRectForTesting(0, LoadoutKind.Weapons, 5);
-            AssertEqual(0.01f, 1f, picture.W / picture.H, "each picture keeps its shape");
+            RectF sixth = screen.SlotRectForTesting(0, LoadoutKind.Weapons, 5);
+            AssertEqual(0.01f, 1f, sixth.W / sixth.H, "each picture keeps its shape");
         }
         finally
         {
@@ -897,10 +907,11 @@ public class TroopDesignerTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheTeamTableShowsEachTeamsStatsFromItsLoadoutAndTheyAddUpToTheSquads()
+    public void EachCardShowsItsOwnTeamsStatsUnderItsSlotsAndTheyAddUpToTheSquads()
     {
         Player.UnlockEmpireGroundGear("Jump Jets");
         Player.UnlockEmpireGroundGear("Medkit");
+        Player.UnlockEmpireGroundGear("Scope");
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
         int soldiers = marine.Soldiers;
         bool paused = UState.Paused;
@@ -939,10 +950,50 @@ public class TroopDesignerTests : StarDriveTest
             AssertEqual(0.001f, editor.Squad.GroundDamagePerSecond(Player), dps, "and their damage to its damage per second");
             Assert.IsTrue(rifles.DamagePerSecond > 0f && rifles.DamagePerSecond < dps, "each team counting only its own");
 
-            AssertEqual(editor.Figures, screen.TeamTableForTesting.NumEntries, "the table under the cards has a row for every team");
-            RectF table = screen.TeamTableFrameForTesting;
-            Assert.IsTrue(table.Y >= screen.CardRectForTesting(0).Bottom && table.Bottom <= screen.CardsAreaForTesting.Bottom,
-                          "under the cards, on the screen");
+            for (int f = 0; f < editor.Figures; ++f)
+            {
+                TroopDesignEditor.TeamStats s = editor.StatsOf(f);
+                var shown = new Array<string>();
+                var labels = new Array<GameText>();
+                screen.TeamStatRows(f, (label, value, color) =>
+                {
+                    shown.Add(value);
+                    labels.Add(label);
+                });
+                AssertEqual(8, shown.Count, "hit chance, damage, range, speed, armor, shield, healing and cost");
+                Assert.IsTrue(labels[0] == GameText.ItemHitChance && labels[1] == GameText.TroopDamageColumn,
+                              $"card {f + 1}: hit chance at the top, above damage per second (3353)");
+                Assert.IsTrue(labels[4] == GameText.TroopArmor && labels[5] == GameText.ItemShieldPower,
+                              $"card {f + 1}: armor at the top of the second column, above shield");
+                Assert.AreEqual($"{s.HitChance.String(0)}%", shown[0], $"card {f + 1} shows its own team's hit chance first (3353)");
+                Assert.AreEqual(s.DamagePerSecond.String(2), shown[1], $"card {f + 1} its own damage per second (3345)");
+                Assert.AreEqual(s.Speed.String(2), shown[3], $"card {f + 1} its own speed");
+                Assert.AreEqual(s.Armor.String(2), shown[4], $"card {f + 1} its own armor");
+                Assert.AreEqual(s.Healing.String(2), shown[6], $"card {f + 1} its own healing");
+                Assert.AreEqual(s.Cost.String(1), shown[7], $"card {f + 1} its own cost");
+                RectF card = screen.CardRectForTesting(f);
+                RectF stats = screen.TeamStatsRectForTesting(f);
+                Assert.IsTrue(stats.Y >= screen.SlotRectForTesting(f, LoadoutKind.Gear).Bottom && stats.Bottom <= screen.TeamChecksForTesting[f].Y
+                              && stats.X >= card.X && stats.Right <= card.Right,
+                              $"card {f + 1}: the stats under its slots, above its Close in box, on the card");
+                RectF first = ArmoryScreen.TeamStatCell(stats, 0);
+                RectF fourth = ArmoryScreen.TeamStatCell(stats, 3);
+                RectF fifth = ArmoryScreen.TeamStatCell(stats, 4);
+                RectF last = ArmoryScreen.TeamStatCell(stats, 7);
+                Assert.IsTrue(first.X == stats.X && fourth.X == stats.X && fourth.Y > first.Y && fourth.Bottom <= stats.Bottom + 0.5f,
+                              $"card {f + 1}: hit chance, damage, range and speed down the left column (3350, 3353)");
+                Assert.IsTrue(fifth.X >= first.Right && fifth.Y == first.Y && last.Right <= stats.Right + 0.5f && last.Bottom <= stats.Bottom + 0.5f,
+                              $"card {f + 1}: armor, shield, healing and cost down the right one");
+            }
+            Assert.AreNotEqual(rifles.Speed.String(2), jets.Speed.String(2), "setup: the Jump Jets team's speed differs from the rifles'");
+
+            IWeaponTemplate carbine = ResourceManager.GetGroundWeaponOrNull(Carbine);
+            Assert.IsTrue(carbine.HitChance < 100f, "setup: the carbine can miss");
+            AssertEqual(0.01f, carbine.HitChance, editor.StatsOf(1).HitChance, "a team's hit chance is its weapon's");
+            Assert.IsTrue(editor.Put(LoadoutKind.Gear, 1, "Scope"), "setup: a Scope for the carbine team");
+            AssertEqual(0.01f, GroundFight.HitChanceWith(carbine, ResourceManager.GetGroundGearOrNull("Scope").HitChanceBonus),
+                        editor.StatsOf(1).HitChance, "with its gear's better aim, as the fight counts it");
+            Assert.IsTrue(editor.StatsOf(1).HitChance > carbine.HitChance, "so the Scope raises it");
 
             marine.Soldiers = 18;
             Assert.IsTrue(editor.NewDesign(marine), "setup: 18 soldiers, so a last team of 2");
@@ -962,38 +1013,59 @@ public class TroopDesignerTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheTeamTableShowsFiveRowsAndTheWheelOverItScrollsTheRest()
+    public void ACardNamesItsTeamAboveItsPicturesAndAnEmptySlotNamesItsKindInItsBox()
     {
-        Tank.Soldiers = 12;
+        Tank.WeaponSlots = 2;
+        Tank.GearSlots = 2;
         bool paused = UState.Paused;
         ArmoryScreen screen = TankScreen();
         try
         {
-            Tank.Soldiers = 5;
-            Assert.IsTrue(screen.Editor.NewDesign(Tank), "setup: five vehicles");
-            screen.OnDesignChanged();
-            float fiveRows = screen.TeamTableFrameForTesting.H;
-            Tank.Soldiers = 12;
-            Assert.IsTrue(screen.Editor.NewDesign(Tank), "setup: twelve vehicles");
-            screen.OnDesignChanged();
-            ScrollList<TeamStatsItem> table = screen.TeamTableForTesting;
-            AssertEqual(12, table.NumEntries, "a row for each of twelve vehicles (3277)");
-            AssertEqual(0.01f, fiveRows, screen.TeamTableFrameForTesting.H, "in a table no taller than five rows");
-            screen.Update(1f / 60f);
-            AssertEqual(0, table.ItemAtTop.Figure, "starting from the first");
+            for (int f = 0; f < screen.Editor.Figures; ++f)
+            {
+                float nameY = screen.TeamNameYForTesting(f);
+                RectF pictures = screen.SoldiersRectForTesting(f);
+                Assert.IsTrue(nameY >= screen.CardRectForTesting(f).Y && nameY + Fonts.Arial12Bold.LineSpacing <= pictures.Y,
+                              $"card {f + 1}: its Vehicle number at its top, above its vehicles' pictures (3341)");
+                Assert.IsTrue(pictures.Bottom <= screen.SlotRectForTesting(f, LoadoutKind.Weapons).Y, $"card {f + 1}: and the pictures above its slots");
+            }
 
-            MockInput.MousePos = screen.TeamTableFrameForTesting.Center;
-            Update();
-            MockInput.ScrollWheel -= 120;
-            Update();
-            screen.HandleInput(Universe.Input);
-            screen.Update(1f / 60f);
-            Assert.IsTrue(table.ItemAtTop.Figure > 0, "five rows show, and the wheel over the table scrolls to the rest");
-            Assert.IsTrue(screen.CardShownForTesting(0), "leaving the cards where they were");
+            TroopDesignEditor editor = screen.Editor;
+            Assert.IsTrue(editor.ItemOf(LoadoutKind.Weapons, 0, 0) != null && editor.ItemOf(LoadoutKind.Weapons, 0, 1) == null
+                          && editor.ItemOf(LoadoutKind.Armor, 0) == null && editor.ItemOf(LoadoutKind.Gear, 0, 1) == null,
+                          "setup: the premade design arms the first weapon slot only");
+            Assert.AreEqual(Localizer.Token(GameText.TroopWeapon), screen.EmptySlotTitleForTesting(0, LoadoutKind.Weapons, 1),
+                            "an empty slot names its kind in its box, Weapon with no number though the kind has two slots (3342, 3349)");
+            Assert.AreEqual(Localizer.Token(GameText.TroopArmor), screen.EmptySlotTitleForTesting(0, LoadoutKind.Armor), "Armor");
+            Assert.AreEqual(Localizer.Token(GameText.ArmoryGear), screen.EmptySlotTitleForTesting(0, LoadoutKind.Gear, 1), "and Gear");
+            Assert.IsNull(screen.EmptySlotTitleForTesting(0, LoadoutKind.Weapons, 0), "a filled slot shows only its item");
+            DropOn(screen, screen.SlotRectForTesting(0, LoadoutKind.Weapons, 1).Center, Cannon);
+            Assert.AreEqual(Cannon, editor.ItemOf(LoadoutKind.Weapons, 0, 1), "setup: a cannon dropped on the empty slot");
+            Assert.IsNull(screen.EmptySlotTitleForTesting(0, LoadoutKind.Weapons, 1), "which no longer names its kind");
         }
         finally
         {
-            MockInput.ScrollWheel = 0;
+            screen.Dispose();
+            UState.Paused = paused;
+        }
+    }
+
+    [TestMethod]
+    public void TheColorPanelSitsAboveTheSquadStatsAndTheBuildingWeaponsUnderThem()
+    {
+        bool paused = UState.Paused;
+        ArmoryScreen screen = TankScreen();
+        try
+        {
+            RectF colors = screen.ColorRectForTesting;
+            RectF stats = screen.StatsRectForTesting;
+            Assert.IsTrue(colors.Bottom <= stats.Y, "the color panel sits above the squad stats (3346)");
+            RectF swatch = screen.SwatchRectForTesting(1);
+            Assert.IsTrue(swatch.Y >= colors.Y && swatch.Bottom <= colors.Bottom, "its swatches with it");
+            Assert.IsTrue(screen.SlotListForTesting.Y >= stats.Bottom, "and the building weapons under the squad stats");
+        }
+        finally
+        {
             screen.Dispose();
             UState.Paused = paused;
         }
@@ -1044,14 +1116,13 @@ public class TroopDesignerTests : StarDriveTest
         TroopDesignEditor editor = EditMarines();
         editor.Put(LoadoutKind.Weapons, 1, Rifle);
         editor.SetName("TEST_Mine");
-        editor.SetColor(1, new Color(60, 100, 220));
+        editor.SetColor(new Color(60, 100, 220));
         editor.SetDefault(true);
 
         Assert.IsTrue(editor.Save(), "the design saves");
         Assert.IsFalse(editor.Changed, "and has nothing left to save");
         Assert.IsTrue(ResourceManager.GetTroopDesign("TEST_Mine", out TroopDesign saved) && saved.IsPlayerDesign);
-        Assert.IsTrue(saved.IsDefault && saved.ColorOf(1) == new Color(60, 100, 220) && saved.ColorOf(0) == null,
-                      "with its second team's color and its default box");
+        Assert.IsTrue(saved.IsDefault && saved.SquadColor == new Color(60, 100, 220), "with its color and its default box");
 
         var again = new TroopDesignEditor(Player);
         Assert.IsTrue(again.Edit(saved));

@@ -20,6 +20,7 @@
   <idle_x_offset>0</idle_x_offset>
   <idle_y_offset>0</idle_y_offset>
   <idle_path>VulfarHowler/howler_idle</idle_path>
+  <LargeIdlePath>VulfarHowler/Large/howler_idle</LargeIdlePath>
 
   <sound_attack>sd_ground_spidertank_01</sound_attack>
 

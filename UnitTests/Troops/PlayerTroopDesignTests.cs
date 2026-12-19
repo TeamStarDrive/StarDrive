@@ -82,7 +82,7 @@ public class PlayerTroopDesignTests : StarDriveTest
     public void AVersion4DesignGivesEachFigureItsWeaponArmorAndGearWithColorAndFlags()
     {
         TroopDesign design = TroopDesign.Parse("Lancers", "Version=4\nName=TEST_Lancers\nTroop=Space Marine\n"
-            + "Weapons=Cannon; Rifle ; -\nArmor=Plate; -\nGear=-; -; Medkit\nColors=60,120,235; Empire; -\nObsolete=true\nDefault=true\n");
+            + "Weapons=Cannon; Rifle ; -\nArmor=Plate; -\nGear=-; -; Medkit\nColor=60,120,235\nObsolete=true\nDefault=true\n");
 
         CollectionAssert.AreEqual(new[] { "Cannon", "Rifle", "" }, design.Weapons, "a weapon for each figure, spaces trimmed, - for none");
         Assert.AreEqual("Rifle", design.WeaponOf(1));
@@ -92,15 +92,12 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.IsNull(design.ArmorOf(3));
         Assert.AreEqual("Medkit", design.GearOf(2));
         Assert.AreEqual("Medkit", design.GearOf(4), "the last entry repeats");
-        Assert.AreEqual(new Color(60, 120, 235), design.ColorOf(0), "the first team's color");
-        Assert.AreEqual(TroopDesign.OwnersColor, design.ColorOf(1), "Empire for the second: its empire's color");
-        Assert.IsNull(design.ColorOf(2), "- for the third: Original");
-        Assert.IsNull(design.ColorOf(4), "and the teams after the list repeat its last entry");
+        Assert.AreEqual(new Color(60, 120, 235), design.SquadColor, "the squad's color");
         Assert.IsTrue(design.Obsolete && design.IsDefault, "both flags");
 
         TroopDesign plain = Marines("TEST_Plain", "Rifle");
         Assert.AreEqual("Rifle", plain.WeaponOf(4), "one weapon arms every figure");
-        Assert.IsNull(plain.ColorOf(0), "no colors: Original, the art's own colors");
+        Assert.IsNull(plain.SquadColor, "no color: Original, the art's own colors");
         Assert.IsFalse(plain.Obsolete || plain.IsDefault, "no flags");
         AssertEqual(0, plain.Armor.Length + plain.Gear.Length, "no armor or gear");
     }
@@ -126,7 +123,7 @@ public class PlayerTroopDesignTests : StarDriveTest
     public void ADesignWrittenOutReadsBackTheSame()
     {
         TroopDesign design = TroopDesign.Parse("x", "Version=4\nName=TEST_Lancers\nTroop=Spider Tank\n"
-            + "Weapons=Cannon; Rifle; Cannon; Cannon\nArmor=Plate; -; Mesh; -\nGear=Sensor\nColors=1,2,3; -; Empire; -\nObsolete=true\nDefault=true\n");
+            + "Weapons=Cannon; Rifle; Cannon; Cannon\nArmor=Plate; -; Mesh; -\nGear=Sensor\nColor=1,2,3\nObsolete=true\nDefault=true\n");
         TroopDesign back = TroopDesign.Parse("y", design.ToText());
 
         StringAssert.Contains(design.ToText(), "Version=5");
@@ -135,26 +132,24 @@ public class PlayerTroopDesignTests : StarDriveTest
         CollectionAssert.AreEqual(design.Weapons, back.Weapons, "each figure's weapon");
         CollectionAssert.AreEqual(design.Armor, back.Armor, "armor, empty figures included");
         CollectionAssert.AreEqual(design.Gear, back.Gear);
-        CollectionAssert.AreEqual(design.Colors, back.Colors, "each team's color, Original and Empire included");
-        StringAssert.Contains(design.ToText(), "Colors=1,2,3; -; Empire; -");
+        Assert.AreEqual(design.SquadColor, back.SquadColor, "the squad's color");
+        StringAssert.Contains(design.ToText(), "Color=1,2,3");
         Assert.IsTrue(design.SurvivesSave(), "and the read-back check agrees");
         Assert.IsTrue(back.Obsolete && back.IsDefault);
 
         TroopDesign plain = TroopDesign.Parse("z", Marines("TEST_Plain", "Rifle").ToText());
-        Assert.IsTrue(plain.Colors.Length == 0 && !plain.Obsolete && !plain.IsDefault, "a design without them reads back without them");
-        TroopDesign empire = TroopDesign.Parse("e", "Version=4\nName=TEST_Empire\nTroop=Space Marine\nWeapons=Rifle\nColors=Empire;\n");
-        Assert.AreEqual(TroopDesign.OwnersColor, empire.ColorOf(3), "one color gives every team the same, a trailing ; ignored");
-        TroopDesign allOriginal = Marines("TEST_Original", "Rifle");
-        allOriginal.Colors = new Color?[] { null, null };
-        StringAssert.DoesNotMatch(allOriginal.ToText(), new System.Text.RegularExpressions.Regex("Colors"), "every team on Original writes no line");
+        Assert.IsTrue(plain.SquadColor == null && !plain.Obsolete && !plain.IsDefault, "a design without them reads back without them");
+        TroopDesign empire = TroopDesign.Parse("e", "Version=4\nName=TEST_Empire\nTroop=Space Marine\nWeapons=Rifle\nColor=Empire\n");
+        Assert.AreEqual(TroopDesign.OwnersColor, empire.SquadColor, "Empire: the empire's color");
+        StringAssert.Contains(empire.ToText(), "Color=Empire", "and written back as Empire");
+        TroopDesign dash = TroopDesign.Parse("d", "Version=4\nName=TEST_Dash\nTroop=Space Marine\nWeapons=Rifle\nColor=-\n");
+        Assert.IsNull(dash.SquadColor, "- is Original");
+        TroopDesign named = TroopDesign.Parse("n", "Version=4\nName=TEST_Named\nTroop=Space Marine\nWeapons=Rifle\nColor=blue\n");
+        Assert.IsNull(named.SquadColor, "a value that is no color leaves the art's own colors");
         TroopDesign faded = Marines("TEST_Faded", "Rifle");
-        faded.Colors = new Color?[] { new Color(10, 20, 30, 128) };
+        faded.SquadColor = new Color(10, 20, 30, 128);
         Assert.IsFalse(faded.SurvivesSave(), "a color the file cannot hold fails the read-back check");
-        TroopDesign three = TroopDesign.Parse("t", $"Version=4\nName=TEST_Three\nTroop=Space Marine\nWeapons={Rifle}\nColors=Empire; Empire; Empire\n");
-        Assert.IsTrue(ResourceManager.IsValidTroopDesign(three, "t"), "setup: a color for each of the three teams");
-        TroopDesign tooMany = TroopDesign.Parse("t", $"Version=4\nName=TEST_Four\nTroop=Space Marine\nWeapons={Rifle}\nColors=Empire; Empire; Empire; Empire\n");
-        Assert.IsFalse(ResourceManager.IsValidTroopDesign(tooMany, "t"), "four colors for a squad of three teams");
-        StringAssert.DoesNotMatch(plain.ToText(), new System.Text.RegularExpressions.Regex("Colors"), "and writes no Colors line");
+        StringAssert.DoesNotMatch(plain.ToText(), new System.Text.RegularExpressions.Regex("Color"), "and writes no Color line");
         AssertEqual(0, plain.Armor.Length + plain.Gear.Length, "and without armor or gear lines");
     }
 

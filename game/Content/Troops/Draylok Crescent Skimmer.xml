@@ -20,6 +20,7 @@
   <idle_x_offset>0</idle_x_offset>
   <idle_y_offset>0</idle_y_offset>
   <idle_path>DraylokCrescentSkimmer/skimmer_idle</idle_path>
+  <LargeIdlePath>DraylokCrescentSkimmer/Large/skimmer_idle</LargeIdlePath>
 
   <sound_attack>sd_ground_spidertank_01</sound_attack>
 

@@ -571,7 +571,7 @@ public class ZoomedTileShotsTests : StarDriveTest
         AssertEqual(1, View.Falls.Count, "the killed unit falls");
         AssertEqual(0.001f, TargetX, View.Falls[0].X, "where it stood");
         AssertEqual(0.001f, 20f, View.Falls[0].Y);
-        Assert.AreSame(killed, View.Falls[0].Unit, "the fallen soldier, so his body keeps his team's color");
+        Assert.AreSame(targets, View.Falls[0].Troop, "the fallen soldier's squad, whose color his body keeps");
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop body), "setup: the body");
         CollectionAssert.Contains(body.UnitBodyPictures, View.Falls[0].Picture, "with one of his body's fallen pictures");
 

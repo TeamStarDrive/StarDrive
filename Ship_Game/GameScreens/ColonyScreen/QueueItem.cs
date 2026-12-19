@@ -110,7 +110,7 @@ namespace Ship_Game
             else if (isTroop)
             {
                 Troop template = ResourceManager.GetTroopTemplate(TroopType);
-                template.Draw(us, batch, r, TroopDesign.TeamColor(Planet?.Owner, TroopType, TroopDesignName, 0));
+                template.Draw(us, batch, r, TroopDesign.SquadColorOf(Planet?.Owner, TroopType, TroopDesignName));
                 batch.DrawString(Fonts.Arial12Bold, TroopLabel, tCursor, Color.White);
                 pb.Draw(batch);
             }

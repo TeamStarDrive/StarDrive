@@ -118,24 +118,6 @@ namespace Ship_Game.GameScreens.Armory
         }
     }
 
-    public sealed class TeamStatsItem : ScrollListItem<TeamStatsItem>
-    {
-        readonly ArmoryScreen Screen;
-        public readonly int Figure;
-
-        public TeamStatsItem(ArmoryScreen screen, int figure)
-        {
-            Screen = screen;
-            Figure = figure;
-        }
-
-        public override void Draw(SpriteBatch batch, DrawTimes elapsed)
-        {
-            base.Draw(batch, elapsed);
-            Screen.DrawTeamRow(batch, RectF, Figure);
-        }
-    }
-
     public sealed class BuildingSlotItem : ScrollListItem<BuildingSlotItem>
     {
         readonly ArmoryScreen Screen;

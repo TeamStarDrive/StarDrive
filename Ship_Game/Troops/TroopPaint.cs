@@ -109,7 +109,7 @@ namespace Ship_Game
                              : picture.Substring(0, slash + 1) + MaskFolder + picture.Substring(slash);
         }
 
-        static Color[] LoadPixels(string picture, out int width, out int height)
+        internal static Color[] LoadPixels(string picture, out int width, out int height)
         {
             width = height = 0;
             try

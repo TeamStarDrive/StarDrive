@@ -273,14 +273,12 @@ namespace Ship_Game
                 return false;
             TroopDesign from = Design.Clone();
             bool closesIn = ClosesIn(figure);
-            Color? color = Design.ColorOf(figure);
             for (int i = 0; i < Figures; ++i)
             {
                 SetAllSlots(i, LoadoutKind.Weapons, from, figure);
                 SetAllSlots(i, LoadoutKind.Armor, from, figure);
                 SetAllSlots(i, LoadoutKind.Gear, from, figure);
                 SetRange(i, closesIn);
-                SetTeamColor(i, color);
             }
             OnChanged();
             return true;
@@ -295,38 +293,19 @@ namespace Ship_Game
             SetAllSlots(figure, LoadoutKind.Armor, standard, figure);
             SetAllSlots(figure, LoadoutKind.Gear, standard, figure);
             SetRange(figure, standard?.ClosesIn(figure) ?? true);
-            SetTeamColor(figure, null);
             OnChanged();
             return true;
         }
 
-        void SetTeamColor(int figure, Color? color)
-        {
-            var colors = new Color?[Figures];
-            for (int i = 0; i < colors.Length; ++i)
-                colors[i] = Design.ColorOf(i);
-            colors[figure] = color;
-            Design.Colors = colors;
-        }
-
-        public bool SetColor(int figure, Color? color)
-        {
-            if (Design == null || figure < 0 || figure >= Figures)
-                return false;
-            if (Design.ColorOf(figure) != color)
-            {
-                SetTeamColor(figure, color);
-                Changed = true;
-            }
-            return true;
-        }
-
-        public bool SetAllColors(Color? color)
+        public bool SetColor(Color? color)
         {
             if (Design == null)
                 return false;
-            for (int i = 0; i < Figures; ++i)
-                SetColor(i, color);
+            if (Design.SquadColor != color)
+            {
+                Design.SquadColor = color;
+                Changed = true;
+            }
             return true;
         }
 
@@ -368,6 +347,7 @@ namespace Ship_Game
             public float Shield;
             public float Healing;
             public float DamagePerSecond;
+            public float HitChance;
             public IWeaponTemplate Weapon;
             public float Cost;
         }
@@ -399,6 +379,8 @@ namespace Ship_Game
             stats.Shield = squad.ShieldMaxOf(first);
             stats.DamagePerSecond = squad.TeamDamagePerSecond(Player, figure);
             stats.Weapon = squad.UnitWeapon(first);
+            if (stats.Weapon != null)
+                stats.HitChance = GroundFight.HitChanceWith(stats.Weapon, Troop.AimOfPieces(first).HitChanceBonus);
             if (Units > 0)
                 stats.Cost += BodyCost * soldiers / Units;
             return stats;

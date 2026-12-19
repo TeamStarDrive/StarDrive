@@ -16,6 +16,7 @@
   <idle_x_offset>0</idle_x_offset>
   <idle_y_offset>0</idle_y_offset>
   <idle_path>OwlwokStomper/stomper_idle</idle_path>
+  <LargeIdlePath>OwlwokStomper/Large/stomper_idle</LargeIdlePath>
 
   <sound_attack>sd_ground_spidertank_01</sound_attack>
 
