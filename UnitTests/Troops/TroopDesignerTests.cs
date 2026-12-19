@@ -111,7 +111,7 @@ public class TroopDesignerTests : StarDriveTest
         AssertEqual(Directory.GetFiles("Content/GroundWeapons", "*.xml").Length, ResourceManager.GroundWeapons.Count(w => !w.UID.StartsWith("TEST_")),
                     "every vanilla ground weapon file names its class, so none is left out (3150)");
 
-        AssertEqual(15, ResourceManager.TroopTypes.Count, "every vanilla troop keeps its premade design, so none is left out");
+        AssertEqual(17, ResourceManager.TroopTypes.Count, "every vanilla troop keeps its premade design, so none is left out");
         foreach (string body in ResourceManager.TroopTypes)
             Assert.IsTrue(ResourceManager.IsValidTroopDesign(ResourceManager.PremadeTroopDesign(body), body), $"{body}'s premade gear fits its body");
     }

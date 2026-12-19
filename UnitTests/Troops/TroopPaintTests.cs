@@ -135,6 +135,8 @@ public class TroopPaintTests : StarDriveTest
         Painted("Ancient Assault Drone", 35f, 12f, cap: 0.85f);
         Painted("Federation Gunship", 355f, 20f, cap: 0.85f);
         Painted("Federation Battle Tank", 355f, 20f, cap: 0.85f);
+        Painted("Cordrazine War Orb", 30f, 15f);
+        Painted("Owlwok Stomper", 220f, 20f);
         foreach (string creature in new[] { "Antlion", "Wyvern", "Skeleton" })
             Assert.IsFalse(PaintRule.Of(ResourceManager.GetTroopTemplate(creature), out _), $"{creature} keeps its own colors");
     }
@@ -173,6 +175,8 @@ public class TroopPaintTests : StarDriveTest
         Finds("Ancient Assault Drone", 615);
         Finds("Federation Gunship", 399);
         Finds("Federation Battle Tank", 946);
+        Finds("Cordrazine War Orb", 945);
+        Finds("Owlwok Stomper", 1137);
     }
 
     [TestMethod]

@@ -1,0 +1,42 @@
+<Troop>
+  <Name>Cordrazine War Orb</Name>
+  <Description>A floating Cordrazine orb of riveted bronze plates, made in its masters' image, that hovers above the field and fires from its one glowing eye.</Description>
+  <TexturePath>CordrazineWarOrb/warorb_idle01</TexturePath>
+  <Icon>cordrazine_war_orb</Icon>
+  <PaintHue>30</PaintHue>
+  <PaintHueRange>15</PaintHueRange>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/CordrazineWarOrb1</string>
+    <string>Troops/Fallen/CordrazineWarOrb2</string>
+  </UnitBodyPictures>
+  <JetPoints>
+    <Vector2><X>63</X><Y>89</Y></Vector2>
+  </JetPoints>
+  <JetColor>110,240,255</JetColor>
+
+  <RaceType>Cordrazine</RaceType>
+  <first_frame>1</first_frame>
+  <num_idle_frames>4</num_idle_frames>
+  <animated>true</animated>
+  <idle_x_offset>0</idle_x_offset>
+  <idle_y_offset>0</idle_y_offset>
+  <idle_path>CordrazineWarOrb/warorb_idle</idle_path>
+
+  <sound_attack>sd_ground_spidertank_01</sound_attack>
+
+  <Cost>112.5</Cost>
+  <Strength>18</Strength>
+  <UnitCount>3</UnitCount>
+  <Soldiers>3</Soldiers>
+  <WeaponSlots>2</WeaponSlots>
+  <UnitDrawSize>1.5</UnitDrawSize>
+  <UnitArmor>0.75</UnitArmor>
+  <UnitSpeed>4</UnitSpeed>
+  <HardAttack>50</HardAttack>
+  <BoardingStrength>20</BoardingStrength>
+  <SoftAttack>40</SoftAttack>
+  <TargetType>Hard</TargetType>
+  <Airborne>true</Airborne>
+  <Class>Armor</Class>
+  <MovementCue>sd_tank_march_01</MovementCue>
+</Troop>

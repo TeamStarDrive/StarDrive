@@ -5,6 +5,7 @@ using Ship_Game;
 using Ship_Game.Data;
 using Ship_Game.Gameplay;
 using Vector2 = SDGraphics.Vector2;
+using Color = Microsoft.Xna.Framework.Color;
 
 namespace UnitTests.Troops;
 
@@ -18,7 +19,8 @@ namespace UnitTests.Troops;
 /// vehicle, which Armor unlocks for them only, with 2 gear slots, and the Ancient Assault Drone has 2 weapon slots (3322,
 /// 3325, 3328). The Terrans have their own vehicles: the Federation Gunship, airborne, which Fighter Theory unlocks for
 /// them only, with the drone's numbers, and the Federation Battle Tank, which Armor unlocks for them only, with the Spider
-/// Tank's, both until the balance pass, each with its own frames, wrecks and icon (3323, 3325, 3331).
+/// Tank's, both until the balance pass, each with its own frames, wrecks and icon (3323, 3325, 3331), and so have the
+/// Cordrazine: the Cordrazine War Orb, airborne, at Fighter Theory, and the Owlwok Stomper at Armor.
 /// </summary>
 [TestClass]
 public class VanillaGroundContentTests : StarDriveTest
@@ -27,8 +29,9 @@ public class VanillaGroundContentTests : StarDriveTest
 
     static readonly string[] VanillaTroops =
     {
-        "Ancient Assault Drone", "Antlion", "Draylok Infiltrator", "Federation Battle Tank", "Federation Gunship",
-        "Kulrathi Swordsbear", "Opteris Warrior", "Owlwok Infantry", "Pollop Skroderiders", "Ralyeh Cleric", "Skeleton", "Space Marine", "Spider Tank",
+        "Ancient Assault Drone", "Antlion", "Cordrazine War Orb", "Draylok Infiltrator", "Federation Battle Tank",
+        "Federation Gunship", "Kulrathi Swordsbear", "Opteris Warrior", "Owlwok Infantry", "Owlwok Stomper", "Pollop Skroderiders",
+        "Ralyeh Cleric", "Skeleton", "Space Marine", "Spider Tank",
         "Vulfar Grunt", "Wyvern",
     };
 
@@ -107,7 +110,8 @@ public class VanillaGroundContentTests : StarDriveTest
             Troop troop = ResourceManager.CreateTroop(troopType, Player);
             int soldiers = troopType switch
             {
-                "Spider Tank" or "Ancient Assault Drone" or "Federation Gunship" or "Federation Battle Tank" => 3,
+                "Spider Tank" or "Ancient Assault Drone" or "Federation Gunship" or "Federation Battle Tank"
+                    or "Cordrazine War Orb" or "Owlwok Stomper" => 3,
                 "Antlion" or "Wyvern" => 8,
                 _ => 12,
             };
@@ -197,6 +201,23 @@ public class VanillaGroundContentTests : StarDriveTest
     {
         CreateUniverseAndPlayerEmpire("Human");
         ARaceVehicle("Federation Battle Tank", "Terran", "Armor", "Spider Tank", "Spider Tank Cannon", "battletank_idle", airborne: false);
+    }
+
+    [TestMethod]
+    public void TheCordrazineWarOrbIsTheCordrazinesAirborneVehicleAtFighterTheory()
+    {
+        CreateUniverseAndPlayerEmpire("Cordrazine", "Human");
+        ARaceVehicle("Cordrazine War Orb", "Cordrazine", "FighterTheory", "Ancient Assault Drone", "Autocannon", "warorb_idle", airborne: true);
+        Troop orb = ResourceManager.GetTroopTemplate("Cordrazine War Orb");
+        Assert.IsTrue(orb.JetPoints.Length == 1 && orb.JetPoints[0] == new Vector2(63f, 89f), "its one jet starts under the middle of the orb");
+        Assert.AreEqual(new Color(110, 240, 255), orb.JetTint, "in the cyan of its eye");
+    }
+
+    [TestMethod]
+    public void TheOwlwokStomperIsTheCordrazinesGroundVehicleAtArmor()
+    {
+        CreateUniverseAndPlayerEmpire("Cordrazine", "Human");
+        ARaceVehicle("Owlwok Stomper", "Cordrazine", "Armor", "Spider Tank", "Spider Tank Cannon", "stomper_idle", airborne: false);
     }
 
     [TestMethod]

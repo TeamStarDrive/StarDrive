@@ -25,7 +25,7 @@ This section describes ground combat as it is built now on `features/saturn-1.70
 decisions up to 3336). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
-vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') and the Terrans' two vehicles (2b-3) are built, the parts marked "coming" are
+vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') and the Terrans' and the Cordrazine's vehicles (2b-3) are built, the parts marked "coming" are
 planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
 ### What a mod needs for Saturn
@@ -81,8 +81,9 @@ as 3; the drone is airborne (3286). The Spider Tank has 1 weapon slot and 2 gear
 1 gear slot, its premade design filling one until the balance pass (3322, 3325, 3328, 3329). The Terrans have
 their own: the Federation Battle Tank, which Armor unlocks for them only, with the Spider Tank's numbers and its
 cannon in its premade design, and the Federation Gunship, airborne, which Fighter Theory unlocks for them only, with
-the drone's numbers and body price and the Autocannon (3323, 3325, 3331); the other races' vehicles are coming
-(2b-3). A mod with its own `Armor.xml` or `FighterTheory.xml`, as Combined Arms and Star Trek have, unlocks these
+the drone's numbers and body price and the Autocannon (3323, 3325, 3331). So have the Cordrazine, made the same
+way: the Owlwok Stomper at Armor and the Cordrazine War Orb, airborne, at Fighter Theory. The other races' vehicles
+are coming (2b-3). A mod with its own `Armor.xml` or `FighterTheory.xml`, as Combined Arms and Star Trek have, unlocks these
 vehicles only once it adds their `UnlockedTroop` entries. A troop on a technology that unlocks other things leaves
 its type for the AI's research as those make it; only a technology of troops alone is a ground-combat one (3335). The creatures (Antlion, Wyvern 8 balanced as 3, and the Skeleton) come only from
 events. A race may have several vehicles.
@@ -102,8 +103,9 @@ body without paint fields, as the creatures, is drawn as its art. Vanilla paint:
 Marine's red armor (340, range 30), the Spider Tank's gray plates, the Kulrathi Swordsbear's gold plates (45), the
 Opteris Warrior's red stripes (340, 15), the Owlwok's blue armor and gun (220), the Pollop's blue shell (205, 12), the
 Ralyeh Cleric's staff glow (185, 10), the Draylok's brown armor (22, 12, brightness 0.9, so its red slash stays), the
-Vulfar's blue armor (220), the Ancient Assault Drone's gold trim (35, 12, brightness 0.85, so its flash stays)
-and the Terran vehicles' crimson panels (355, 20, brightness 0.85, so their orange lights stay).
+Vulfar's blue armor (220), the Ancient Assault Drone's gold trim (35, 12, brightness 0.85, so its flash stays),
+the Terran vehicles' crimson panels (355, 20, brightness 0.85, so their orange lights stay), the Cordrazine War
+Orb's bronze plates (30, 15) and the Owlwok Stomper's blue armor (220), as its soldier's.
 
 ### Fireteams and troop designs
 
@@ -1702,7 +1704,9 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     unlocks (3323). The Terrans first (3332), each vehicle from a ChatGPT master picture (3333). Built for the
     Terrans: the Federation Gunship and the Federation Battle Tank, 4 idle frames each, made from the master by
     pitching it a little and pulsing its lights, a 48 px icon and 2 wrecks; the gunship's jets start under its two
-    thrust pods. The other seven races' 13 vehicles follow.
+    thrust pods. Built for the Cordrazine: the Cordrazine War Orb, made the same way with its eye and vents
+    pulsing, whose one jet, cyan as its eye, starts under its middle, and the Owlwok Stomper. The other six races' 11
+    vehicles follow.
 - [ ] **3. Codex and tooltips**, for phases 4 and 5 (3292). The Battle, Landing and Bombardment entries, and whatever
   phase 4's text says about tiles. From phase 4:
   - Airborne units: their slots, unguided weapons hitting them 25% less, no weapon under 10 range reaching them
@@ -1739,15 +1743,17 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
 
   From step 2b-1 (found 2026-12-19):
   - The Armor technology's description (`BB_Tech_Armor_Desc`): "this technology unlocks the Spider Tank for use in
-    planetary assaults"; it unlocks it for the Opteris only, the Federation Battle Tank for the Terrans, and each
-    other race's ground vehicle once 2b-3 is built (3322, 3323).
+    planetary assaults"; it unlocks it for the Opteris only, the Federation Battle Tank for the Terrans, the Owlwok
+    Stomper for the Cordrazine, and each other race's ground vehicle once 2b-3 is built (3322, 3323).
   - Fighter Theory's description (`BB_Tech_FighterTheory_Desc`, 565) speaks only of fighters; it also unlocks each
-    race's airborne vehicle, the Federation Gunship for the Terrans so far (3323).
+    race's airborne vehicle, the Federation Gunship for the Terrans and the Cordrazine War Orb for the Cordrazine so
+    far (3323).
   - Squads (`CodexGroundCombatSquadsText`): "Tanks, drones and combat buildings are armored" leaves out the races'
-    own vehicles, the gunships among them.
+    own vehicles, the airborne ones among them.
   - Squads (`CodexGroundCombatSquadsText`): a vehicle weapon without a picture shows on the research screen "under
-    the Spider Tank if it is a vehicle's"; under the race's own ground vehicle, the Spider Tank for the Opteris and the
-    Federation Battle Tank for the Terrans, and under the soldier of a race whose vehicle 2b-3 has not built yet
+    the Spider Tank if it is a vehicle's"; under the race's own ground vehicle, the Spider Tank for the Opteris, the
+    Federation Battle Tank for the Terrans and the Owlwok Stomper for the Cordrazine, and under the soldier of a race
+    whose vehicle 2b-3 has not built yet
     (3064).
 
   From step 1b (found 2026-12-19):

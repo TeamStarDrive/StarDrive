@@ -26,6 +26,10 @@
       <Name>Federation Gunship</Name>
       <Type>Terran</Type>
     </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Cordrazine War Orb</Name>
+      <Type>Cordrazine</Type>
+    </UnlockedTroop>
   </TroopsUnlocked>
   <HullsUnlocked />
 </Technology>

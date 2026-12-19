@@ -23,6 +23,10 @@
       <Name>Federation Battle Tank</Name>
       <Type>Terran</Type>
     </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Owlwok Stomper</Name>
+      <Type>Cordrazine</Type>
+    </UnlockedTroop>
   </TroopsUnlocked>
   <HullsUnlocked />
   <GroundWeaponsUnlocked>
