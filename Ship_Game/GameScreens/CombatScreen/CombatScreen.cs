@@ -650,6 +650,8 @@ namespace Ship_Game
 
             OrbitSL.Visible = OrbitSL.NumEntries > 0;
             UpdateOrbitalAssets(elapsedTime);
+            if (DidHandleInput)
+                ZoomedTile.MoveView(Input, elapsedTime);
             Clock += elapsedTime;
 
             Troop[] onPlanet = P.Troops.TroopsSafeToRead(out int onPlanetCount);

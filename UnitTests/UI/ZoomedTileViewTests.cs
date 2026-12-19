@@ -13,7 +13,9 @@ namespace UnitTests.UI;
 /// The planet's field on the combat screen. At peace the screen shows the tile grid beside its side panels; it switches
 /// to the field by itself when a fight starts on the planet or when it opens during one, and only then: a click on the
 /// grid selects the building under it (3310, 3314). The field is drawn over the whole screen under a bar, fitted to the
-/// screen with no scrolling (3299, 3311), and seen in perspective: its far edge is 80% of its near edge and everything
+/// screen (3299, 3311); the mouse wheel zooms it toward the pointer, a little a notch, up to twice and back to the
+/// whole field, and a zoomed field moves by dragging it, also off the field, or with WASD or the arrow keys while the
+/// combat screen has the input, never past its edges (3334). It is seen in perspective: its far edge is 80% of its near edge and everything
 /// on it is drawn smaller toward the back. Over the field the side panels fold into the bar: Land All, Launch All,
 /// Bombard and an In Orbit button that drops the In Orbit list under it. A right click or the field's close button
 /// brings back the grid and its panels without closing the combat screen, and the field stays closed until the
@@ -82,6 +84,146 @@ public class ZoomedTileViewTests : StarDriveTest
             MockInput.KeysDown.Clear();
             Update();
         }
+    }
+
+    void Scroll(Vector2 at, int notches)
+    {
+        Vector2 mouseBefore = MockInput.MousePos;
+        try
+        {
+            MockInput.MousePos = at;
+            Update();
+            for (int i = 0; i < System.Math.Abs(notches); ++i)
+            {
+                MockInput.ScrollWheel += notches > 0 ? 120 : -120;
+                Update();
+                Screen.HandleInput(Universe.Input);
+            }
+        }
+        finally
+        {
+            MockInput.MousePos = mouseBefore;
+            MockInput.ScrollWheel = 0;
+            Update();
+        }
+    }
+
+    void Drag(Vector2 from, Vector2 by)
+    {
+        Vector2 mouseBefore = MockInput.MousePos;
+        try
+        {
+            MockInput.MousePos = from;
+            Update();
+            MockInput.LeftMouse = ButtonState.Pressed;
+            Update();
+            Screen.HandleInput(Universe.Input);
+            MockInput.MousePos = new Vector2(from.X + by.X, from.Y + by.Y);
+            Update();
+            Screen.DidHandleInput = true;
+            Screen.Update(1 / 60f);
+        }
+        finally
+        {
+            MockInput.LeftMouse = ButtonState.Released;
+            MockInput.MousePos = mouseBefore;
+            Update();
+            Screen.Update(1 / 60f);
+        }
+    }
+
+    void Hold(Keys key, int frames, bool focused = true)
+    {
+        try
+        {
+            MockInput.KeysDown.Add(key);
+            for (int i = 0; i < frames; ++i)
+            {
+                Update();
+                Screen.DidHandleInput = focused;
+                Screen.Update(1 / 60f);
+            }
+        }
+        finally
+        {
+            MockInput.KeysDown.Clear();
+            Update();
+        }
+    }
+
+    void OpenField()
+    {
+        Fight();
+        Step();
+        Assert.IsTrue(View.IsOpen, "setup: the fight shows the field");
+    }
+
+    [TestMethod]
+    public void TheWheelZoomsTheFieldTowardThePointerALittleANotchUpToTwiceAndBack()
+    {
+        OpenField();
+        var pointer = new Vector2(View.Rect.X + View.Rect.W * 0.3f, View.Rect.Y + View.Rect.H * 0.6f);
+        Scroll(pointer, 1);
+        AssertEqual(0.001f, ZoomedTileView.ZoomStep, View.Zoom, "a notch zooms in a little (3334)");
+        Assert.IsTrue(View.Zoomed(pointer).Distance(pointer) < 0.5f, "what was under the pointer stays under it");
+
+        Scroll(pointer, 10);
+        AssertEqual(0.001f, ZoomedTileView.MostZoom, View.Zoom, "up to twice, however far it is turned");
+        Assert.IsTrue(View.Zoomed(pointer).Distance(pointer) < 0.5f, "still toward the pointer");
+
+        Scroll(pointer, -10);
+        AssertEqual(1f, View.Zoom, "turned back, it shows the whole field");
+        Assert.AreEqual(Vector2.Zero, View.Pan, "as before");
+
+        Scroll(new Vector2(View.Rect.X + 20f, View.Rect.Y - 10f), 3);
+        AssertEqual(1f, View.Zoom, "the wheel off the field does not zoom it");
+    }
+
+    [TestMethod]
+    public void AZoomedFieldMovesByDraggingOrWithWasdButNeverPastItsEdges()
+    {
+        OpenField();
+        Vector2 middle = View.Rect.Center;
+        Drag(middle, new Vector2(80f, 40f));
+        Hold(Keys.D, 10);
+        Assert.AreEqual(Vector2.Zero, View.Pan, "the whole field does not move");
+
+        Scroll(middle, 4);
+        Vector2 pan = View.Pan;
+        Drag(middle, new Vector2(80f, 40f));
+        AssertEqual(0.5f, pan.X + 80f, View.Pan.X, "dragging moves the zoomed field with the pointer (3334)");
+        AssertEqual(0.5f, pan.Y + 40f, View.Pan.Y, "both ways");
+
+        pan = View.Pan;
+        Hold(Keys.D, 10);
+        Assert.IsTrue(View.Pan.X < pan.X - 1f, "D shows more of the right");
+        pan = View.Pan;
+        Hold(Keys.W, 10);
+        Assert.IsTrue(View.Pan.Y > pan.Y + 1f, "W more of the top");
+        pan = View.Pan;
+        Hold(Keys.Left, 10);
+        Assert.IsTrue(View.Pan.X > pan.X + 1f, "and the arrow keys as WASD");
+        pan = View.Pan;
+        Hold(Keys.D, 10, focused: false);
+        Assert.AreEqual(pan, View.Pan, "not while a window over the screen has the keys");
+
+        pan = View.Pan;
+        Drag(middle, new Vector2(-View.Rect.W, 0f));
+        Assert.IsTrue(View.Pan.X < pan.X - 100f, "a drag goes on when the pointer leaves the field");
+        View.Open();
+        AssertEqual(0.001f, ZoomedTileView.MostZoom, View.Zoom, "a fight starting while the field is open keeps its zoom");
+
+        for (int i = 0; i < 20; ++i)
+            Drag(middle, new Vector2(300f, 300f));
+        Assert.IsTrue(View.Zoomed(new Vector2(View.Rect.X, View.Rect.Y)).Distance(new Vector2(View.Rect.X, View.Rect.Y)) < 0.5f,
+                      "dragged far, it stops at the field's top left corner");
+        Hold(Keys.S, 600);
+        Hold(Keys.D, 600);
+        Assert.IsTrue(View.Zoomed(new Vector2(View.Rect.Right, View.Rect.Bottom)).Distance(new Vector2(View.Rect.Right, View.Rect.Bottom)) < 0.5f,
+                      "and with keys at its bottom right corner");
+
+        View.Close();
+        AssertEqual(1f, View.Zoom, "closed, the field forgets its zoom");
     }
 
     Troop Place(string troopType, Empire owner)

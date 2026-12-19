@@ -9,6 +9,7 @@ using Color = Microsoft.Xna.Framework.Color;
 using Vector2 = SDGraphics.Vector2;
 using XnaRect = Microsoft.Xna.Framework.Rectangle;
 using XnaVector2 = Microsoft.Xna.Framework.Vector2;
+using XnaMatrix = Microsoft.Xna.Framework.Matrix;
 
 namespace Ship_Game
 {
@@ -32,6 +33,9 @@ namespace Ship_Game
         public const float FootShare = 0.8f;
         const float SeenTime = 0.75f;
         public const float IdleCycle = 1f;
+        public const float MostZoom = 2f;
+        public const float ZoomStep = 1.1892071f;
+        public const float PanSpeed = 0.75f;
         public const float FaceTolerance = 0.5f;
         public const float BarWidth = FrameSize / 3f;
         const float GoldenShare = 0.618034f;
@@ -184,6 +188,9 @@ namespace Ship_Game
         int DrawFrame;
         public Planet Planet => P;
         public bool IsOpen { get; private set; }
+        public float Zoom { get; private set; } = 1f;
+        public Vector2 Pan { get; private set; }
+        bool Dragging;
 
         public ZoomedTileView(Planet p, in RectF room)
         {
@@ -216,12 +223,48 @@ namespace Ship_Game
 
         public void Open()
         {
+            if (IsOpen)
+                return;
             IsOpen = true;
+            ZoomAt(Vector2.Zero, 1f);
         }
 
         public void Close()
         {
             IsOpen = false;
+            ZoomAt(Vector2.Zero, 1f);
+        }
+
+        public Vector2 Zoomed(Vector2 screen) => new(screen.X * Zoom + Pan.X, screen.Y * Zoom + Pan.Y);
+
+        XnaMatrix ZoomMatrix => XnaMatrix.CreateScale(Zoom, Zoom, 1f) * XnaMatrix.CreateTranslation(Pan.X, Pan.Y, 0f);
+
+        void ZoomAt(Vector2 pointer, float zoom)
+        {
+            var under = new Vector2((pointer.X - Pan.X) / Zoom, (pointer.Y - Pan.Y) / Zoom);
+            Zoom = zoom < 1.001f ? 1f : Math.Min(zoom, MostZoom);
+            PanTo(new Vector2(pointer.X - under.X * Zoom, pointer.Y - under.Y * Zoom));
+        }
+
+        void PanTo(Vector2 pan)
+        {
+            Pan = new Vector2(pan.X.Clamped(Rect.Right * (1f - Zoom), Rect.X * (1f - Zoom)),
+                              pan.Y.Clamped(Rect.Bottom * (1f - Zoom), Rect.Y * (1f - Zoom)));
+        }
+
+        public void MoveView(InputState input, float dt)
+        {
+            if (!input.LeftMouseDown)
+                Dragging = false;
+            if (!IsOpen || Zoom <= 1f)
+                return;
+            if (Dragging)
+                PanTo(Pan - input.CursorVelocity);
+            float step = PanSpeed * Rect.W * dt;
+            float dx = (input.KeysLeftHeld() ? step : 0f) - (input.KeysRightHeld() ? step : 0f);
+            float dy = (input.KeysUpHeld() ? step : 0f) - (input.KeysDownHeld() ? step : 0f);
+            if (dx != 0f || dy != 0f)
+                PanTo(new Vector2(Pan.X + dx, Pan.Y + dy));
         }
 
         public bool HandleKeys(InputState input)
@@ -242,7 +285,16 @@ namespace Ship_Game
         {
             if (CloseButton.HandleInput(input))
                 return true;
-            return IsOpen && input.LeftMouseClick && Rect.HitTest(input.CursorPosition);
+            if (!IsOpen)
+                return false;
+            if (input.ScrollIn || input.ScrollOut)
+            {
+                ZoomAt(input.CursorPosition, input.ScrollIn ? Zoom * ZoomStep : Zoom / ZoomStep);
+                return true;
+            }
+            if (input.LeftMouseClick)
+                Dragging = true;
+            return input.LeftMouseClick && Rect.HitTest(input.CursorPosition);
         }
 
         public void Draw(SpriteBatch batch, DrawTimes elapsed, double clock)
@@ -252,9 +304,10 @@ namespace Ship_Game
 
             SubTexture picture = ResourceManager.Texture(PlanetPictures + P.PlanetTileId);
             Rectangle clip = new Rectangle((int)Rect.X, (int)Rect.Y, (int)MathF.Ceiling(Rect.W), (int)MathF.Ceiling(Rect.H));
+            XnaMatrix zoom = ZoomMatrix;
             batch.SafeEnd();
             RenderStates.EnableScissorTest(batch.GraphicsDevice, clip);
-            batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled);
+            batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled, zoom);
             batch.FillRectangle(Rect, Backdrop);
             DrawGround(batch, picture);
             Shots.EnsureParticles();
@@ -262,14 +315,16 @@ namespace Ship_Game
             DrawFigures(batch, clock);
             batch.SafeEnd();
             Shots.DrawParticles(batch.GraphicsDevice);
-            batch.SafeBegin(SpriteBlendMode.Additive, RenderStates.ScissorEnabled);
+            batch.SafeBegin(SpriteBlendMode.Additive, RenderStates.ScissorEnabled, zoom);
             Shots.DrawProjectiles(batch, clock);
+            batch.SafeEnd();
+            batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled, zoom);
+            DrawStagingLine(batch);
+            DrawFieldOutline(batch, P.Owner?.EmpireColor ?? Color.Gray);
             batch.SafeEnd();
             RenderStates.DisableScissorTest(batch.GraphicsDevice);
             batch.SafeBegin();
 
-            DrawStagingLine(batch);
-            DrawFieldOutline(batch, P.Owner?.EmpireColor ?? Color.Gray);
             CloseButton.Draw(batch, elapsed);
         }
 
@@ -355,12 +410,12 @@ namespace Ship_Game
                 return;
 
             batch.SafeEnd();
-            batch.SafeBegin(SpriteBlendMode.Additive, RenderStates.ScissorEnabled);
+            batch.SafeBegin(SpriteBlendMode.Additive, RenderStates.ScissorEnabled, ZoomMatrix);
             for (int i = 0; i < Figures.Count; ++i)
                 if (Figures[i].Troop.IsAirborne)
                     DrawJets(batch, Figures[i], fighting, clock);
             batch.SafeEnd();
-            batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled);
+            batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled, ZoomMatrix);
             for (int i = 0; i < Figures.Count; ++i)
                 if (Figures[i].Troop.IsAirborne)
                     DrawUnit(batch, Figures[i], fighting, clock);
