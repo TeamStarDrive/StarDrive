@@ -113,7 +113,7 @@ public class TroopPaintTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TenBodiesHaveTheirChosenPaintAndTheCreaturesNone()
+    public void EachBodyHasItsChosenPaintAndTheCreaturesNone()
     {
         void Painted(string body, float hue, float range, bool gray = false, float cap = 1f)
         {
@@ -133,6 +133,8 @@ public class TroopPaintTests : StarDriveTest
         Painted("Draylok Infiltrator", 22f, 12f, cap: 0.9f);
         Painted("Vulfar Grunt", 220f, 20f);
         Painted("Ancient Assault Drone", 35f, 12f, cap: 0.85f);
+        Painted("Federation Gunship", 355f, 20f, cap: 0.85f);
+        Painted("Federation Battle Tank", 355f, 20f, cap: 0.85f);
         foreach (string creature in new[] { "Antlion", "Wyvern", "Skeleton" })
             Assert.IsFalse(PaintRule.Of(ResourceManager.GetTroopTemplate(creature), out _), $"{creature} keeps its own colors");
     }
@@ -169,6 +171,8 @@ public class TroopPaintTests : StarDriveTest
         Finds("Draylok Infiltrator", 864);
         Finds("Vulfar Grunt", 534);
         Finds("Ancient Assault Drone", 615);
+        Finds("Federation Gunship", 399);
+        Finds("Federation Battle Tank", 946);
     }
 
     [TestMethod]

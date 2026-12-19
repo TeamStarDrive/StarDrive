@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight) and 4 (PR #593, troop design) are merged into
 `saturn-1.70`. Phase 5, which replaces the tiles with one field for the whole planet (3271), is being built on
 `features/saturn-1.70-groundcombat/phase5`, and boarding is phase 6. Progress is tracked under
-[Release plan](#release-plan). Decisions 2815-3330 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+[Release plan](#release-plan). Decisions 2815-3336 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -22,10 +22,10 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-19,
-decisions up to 3330). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3336). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
-view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2) and the first part of the races'
-vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') are built, the parts marked "coming" are
+view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
+vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') and the Terrans' two vehicles (2b-3) are built, the parts marked "coming" are
 planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
 ### What a mod needs for Saturn
@@ -61,7 +61,7 @@ fields the ground fight reads:
 | `WeaponSlots` | A vehicle's weapon slots, at most 6; each holds its own weapon, which fires on its own (3217-3219). Infantry always has one. | 1 |
 | `GearSlots` | A vehicle's gear slots, at most 4; each holds a different piece, and the pieces add up (3217, 3220). Infantry always has one. | 1 |
 | `TargetType` | `Hard` makes the body a vehicle: vehicle weapons, one vehicle per fireteam, the vehicle defaults above. | |
-| `Airborne` | `true` makes a vehicle fly above the field: it carries at most 3 weapon slots and 2 gear slots, and unguided weapons hit it at 25% less of their chance, while a weapon with less than 10 range cannot hit it at all (3287). The Armory's body list and header say it is airborne, and its tooltip says what that means. A body that is not a vehicle ignores it, with a warning (3233-3235). In the zoomed fight an airborne unit flies 0.6 of its picture's height above a dark shadow at its spot, bobbing slowly out of step with the others, drawn over every ground unit and the building, with its jets under it and its health and shield bars above it; shots leave from and land on it up there, while its reach is measured on the ground (3238-3240). When it dies it crashes in 0.6 s, falling faster and faster while it tips nose-down by 35 degrees, trailing smoke, keeping its speed if it was moving or sliding 2 forward if not; where it lands it bursts and turns to its wreck, whose fire starts then (3291). | false |
+| `Airborne` | `true` makes a vehicle fly above the field: it carries at most 3 weapon slots and 2 gear slots, and unguided weapons hit it at 25% less of their chance, while a weapon with less than 10 range cannot hit it at all (3287), unless its wielder is airborne too (3336). The Armory's body list and header say it is airborne, and its tooltip says what that means. A body that is not a vehicle ignores it, with a warning (3233-3235). In the zoomed fight an airborne unit flies 0.6 of its picture's height above a dark shadow at its spot, bobbing slowly out of step with the others, drawn over every ground unit and the building, with its jets under it and its health and shield bars above it; shots leave from and land on it up there, while its reach is measured on the ground (3238-3240). When it dies it crashes in 0.6 s, falling faster and faster while it tips nose-down by 35 degrees, trailing smoke, keeping its speed if it was moving or sliding 2 forward if not; where it lands it bursts and turns to its wreck, whose fire starts then (3291). | false |
 | `JetPoints` | Where an airborne unit's jets start, as `<Vector2><X>..</X><Y>..</Y></Vector2>` points in its `TexturePath` frame's pixels, the frame facing right; each jet points down, flickering in length, and turns with the unit (3241). | two, at 48,87 and 80,87, under the sides of a 128-pixel frame's hull |
 | `JetColor` | The jets' color, as `R,G,B` from 0 to 255 (3241). | 255,150,60, orange |
 | `UnitDrawSize` | Size in the zoomed view. | 1 |
@@ -78,7 +78,13 @@ Vanilla: every race has one infantry body, unlocked at Colonization (3104): 12 s
 10 units, so a Space Marine has 10 HP and a squad 120 (3276). The Spider Tank, the Opteris' ground vehicle, which
 the Armor tech unlocks for them only, and the Ancient Assault Drone (the Remnant troop tech) are vehicles, 3 balanced
 as 3; the drone is airborne (3286). The Spider Tank has 1 weapon slot and 2 gear slots, the drone 2 weapon slots and
-1 gear slot, its premade design filling one until the balance pass (3322, 3325, 3328, 3329). The creatures (Antlion, Wyvern 8 balanced as 3, and the Skeleton) come only from
+1 gear slot, its premade design filling one until the balance pass (3322, 3325, 3328, 3329). The Terrans have
+their own: the Federation Battle Tank, which Armor unlocks for them only, with the Spider Tank's numbers and its
+cannon in its premade design, and the Federation Gunship, airborne, which Fighter Theory unlocks for them only, with
+the drone's numbers and body price and the Autocannon (3323, 3325, 3331); the other races' vehicles are coming
+(2b-3). A mod with its own `Armor.xml` or `FighterTheory.xml`, as Combined Arms and Star Trek have, unlocks these
+vehicles only once it adds their `UnlockedTroop` entries. A troop on a technology that unlocks other things leaves
+its type for the AI's research as those make it; only a technology of troops alone is a ground-combat one (3335). The creatures (Antlion, Wyvern 8 balanced as 3, and the Skeleton) come only from
 events. A race may have several vehicles.
 
 Squad colors (3040 A, 3045 A, 3046, 3110-3112, 3119-3122): each fireteam of one of the player's designs wears the
@@ -96,7 +102,8 @@ body without paint fields, as the creatures, is drawn as its art. Vanilla paint:
 Marine's red armor (340, range 30), the Spider Tank's gray plates, the Kulrathi Swordsbear's gold plates (45), the
 Opteris Warrior's red stripes (340, 15), the Owlwok's blue armor and gun (220), the Pollop's blue shell (205, 12), the
 Ralyeh Cleric's staff glow (185, 10), the Draylok's brown armor (22, 12, brightness 0.9, so its red slash stays), the
-Vulfar's blue armor (220) and the Ancient Assault Drone's gold trim (35, 12, brightness 0.85, so its flash stays).
+Vulfar's blue armor (220), the Ancient Assault Drone's gold trim (35, 12, brightness 0.85, so its flash stays)
+and the Terran vehicles' crimson panels (355, 20, brightness 0.85, so their orange lights stay).
 
 ### Fireteams and troop designs
 
@@ -1008,6 +1015,11 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3328 | Airborne vehicles keep 1 gear slot and get 2 weapon slots, the Ancient Assault Drone first and its copies after it (Gilad, 2026-12-19; over 2 gear slots). |
 | 3329 | The Ancient Assault Drone's premade design keeps one weapon, its second slot empty, until the balance pass, so Remnant and event drones fire one Remnant Pulse Cannon (Gilad, 2026-12-19; over two). |
 | 3330 | The troops' attack frames, 194 pictures that nothing reads after 3326, are deleted from the game, and kept in the art archive outside the repository (Gilad, 2026-12-19). |
+| 3331 | The races' vehicles, from a sheet of three names and looks each (airborne, then ground): Terran Federation Gunship, a squat armored VTOL with stub wings, downward thrust nozzles and a chin gun, and Federation Battle Tank, a low tracked tank with a long turret, both grey with the marines' red; Draylok Crescent Skimmer, a crescent flyer like their ships, purple and white with gold trim and glowing blade edges, and Draylok Skitter, a low six-legged lizard-like walker with a blade-cannon head; Opteris Beetle Gunship, a golden beetle shell like their ships with its wing cases open; Ralyeh Jellyship, a pale translucent jellyfish bio-craft with a cyan core and trailing tentacles, and Ralyeh Shrine Crawler, a war-altar on tentacle limbs carrying a glowing obelisk gun; Cordrazine War Orb, a bronze-plated orb in the masters' image whose one cyan eye is its gun, and Owlwok Stomper, a stubby owl-shaped two-legged walker with round sensor eyes and a gun under its beak; Vulfar Howler, a heavy armored brick with jet pods and a wolf-head prow whose jaws are the gun, and Vulfar War Wagon, a crude spiked six-wheeled armored truck with a gun on top; Kulrathi Kite Gunship, a war-kite flyer in gold lacquered plates with a banner, and Kulrathi Battle Sledge, a heavy tracked sledge with a blade plough and twin guns; Pollop Sky Skrode, a skrode lifted by a glowing seed bulb with a Pollop riding it, and Pollop Root Crawler, a plant walking on root legs under a blue shell with a thorn gun in front (Gilad, 2026-12-19; his own picks for the Kulrathi and Pollops ground vehicles, over the Ironclad and the Great Skrode). |
+| 3332 | The Terran vehicles are made first, as the pilot for the races' art (Gilad, 2026-12-19; over the Opteris and the Kulrathi). |
+| 3333 | ChatGPT paints one side-on master picture of each vehicle, from a pack of the game's sprites and the race's colors, and then its 2 wrecks in the same chat; its idle frames, 2 to 4, and its icon are made from the master (Gilad, 2026-12-19; over ChatGPT painting every frame, and over ComfyUI). |
+| 3335 | A: a troop unlock makes a technology a ground-combat technology for the AI's research only when nothing else it unlocks gives it a type, as ground weapons leave a technology's type alone, so Fighter Theory stays a ship technology for every race though it unlocks the Terrans' gunship, and Armor stays a ground-combat one. B, the AI's ship-technology check reading every type a technology has, so a technology can be both a ship and a ground-combat one, comes with the balance pass, since 18 vanilla technologies already have both kinds, the hull technologies among them, and it moves how every AI climbs the hull line (Gilad, 2026-12-19; over B now and over unlocking the airborne vehicles at a ground-combat technology). |
+| 3336 | An airborne unit's weapon with less than 10 range, such as claws or talons, reaches an airborne target: 3287 keeps such weapons from units in the air only when their wielder is on the ground or is a combat building. The Armory says such a weapon cannot hit airborne units only when the body being designed is not airborne (Gilad, 2026-12-19). |
 
 ## How ground combat worked before Saturn
 
@@ -1682,12 +1694,16 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     the Space Marine's, no longer steps one past its last frame. A mod with its own `Armor.xml`, as Star Trek, still
     unlocks the Spider Tank for every race, and one without its own `Spider Tank.xml` gets vanilla's, with 2 gear
     slots.
-  - [ ] 2b-2. The vehicles' names and looks, race by race, from a preview sheet.
+  - [x] 2b-2. The vehicles' names and looks, race by race, from a preview sheet (3331).
   - [ ] 2b-3. Their art, one race first: idle frames, icon, 2 wrecks (3327); then their XML, premade designs and
-    unlocks (3323).
+    unlocks (3323). The Terrans first (3332), each vehicle from a ChatGPT master picture (3333). Built for the
+    Terrans: the Federation Gunship and the Federation Battle Tank, 4 idle frames each, made from the master by
+    pitching it a little and pulsing its lights, a 48 px icon and 2 wrecks; the gunship's jets start under its two
+    thrust pods. The other seven races' 13 vehicles follow.
 - [ ] **3. Codex and tooltips**, for phases 4 and 5 (3292). The Battle, Landing and Bombardment entries, and whatever
   phase 4's text says about tiles. From phase 4:
-  - Airborne units: their slots, unguided weapons hitting them 25% less, no weapon under 10 range reaching them, the
+  - Airborne units: their slots, unguided weapons hitting them 25% less, no weapon under 10 range reaching them
+    unless its wielder flies too (3336, also in the airborne tooltip `TroopAirborneTip`), the
     beam swing, their look and the crash.
   - Fallen units: a soldier's body, a vehicle's wreck at once, the wreck's fire and smoke.
   - An entry for the Armory: designs, teams and their shares, Close in, team colors, Default and Obsolete, premade
@@ -1720,11 +1736,16 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
 
   From step 2b-1 (found 2026-12-19):
   - The Armor technology's description (`BB_Tech_Armor_Desc`): "this technology unlocks the Spider Tank for use in
-    planetary assaults"; it unlocks it for the Opteris only, and each race's ground vehicle once 2b-3 is built
-    (3322, 3323).
+    planetary assaults"; it unlocks it for the Opteris only, the Federation Battle Tank for the Terrans, and each
+    other race's ground vehicle once 2b-3 is built (3322, 3323).
+  - Fighter Theory's description (`BB_Tech_FighterTheory_Desc`, 565) speaks only of fighters; it also unlocks each
+    race's airborne vehicle, the Federation Gunship for the Terrans so far (3323).
+  - Squads (`CodexGroundCombatSquadsText`): "Tanks, drones and combat buildings are armored" leaves out the races'
+    own vehicles, the gunships among them.
   - Squads (`CodexGroundCombatSquadsText`): a vehicle weapon without a picture shows on the research screen "under
-    the Spider Tank if it is a vehicle's"; under the race's own ground vehicle once 2b-3 is built, and under its
-    soldier until then (3064).
+    the Spider Tank if it is a vehicle's"; under the race's own ground vehicle, the Spider Tank for the Opteris and the
+    Federation Battle Tank for the Terrans, and under the soldier of a race whose vehicle 2b-3 has not built yet
+    (3064).
 
   From step 1b (found 2026-12-19):
   - The Battle (`CodexGroundCombatBattleText`): "The tactical view" speaks of watching the fight on the 7 by 5 grid
@@ -1738,7 +1759,8 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
   - The In Orbit button's tooltip (`OpensAPanelDisplayingAny`, listed above) and Land All's
     (`LandAllTroopsListedIn`: "listed in the orbital assets", a panel folded away over the field).
 - [ ] **4. The balance pass** and the AI-only galaxy probe (2969 A), with the squad sizes' `UnitCount`, HP and prices
-  (3276), the Ancient Assault Drone premade's second weapon (3329) and the balance notes under Open.
+  (3276), the Ancient Assault Drone premade's second weapon (3329), the AI's ship-technology check reading every
+  type a technology has, with an AI-only galaxy run before and after (3335 B), and the balance notes under Open.
 
 Open (2026-12-18):
 - Bombing on the field (phase 6, 3318). A point to return to (3308): until then meteors and crashing ships kill no squad, a

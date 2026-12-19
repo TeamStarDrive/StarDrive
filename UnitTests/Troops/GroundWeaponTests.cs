@@ -229,7 +229,7 @@ public class GroundWeaponTests : StarDriveTest
     public void AGroundWeaponForTheEmpiresRaceMakesTheTechsContentRestrictedToIt()
     {
         AddWeapon(Rifle, damage: 4f, hitChance: 50f, fireDelay: 2f);
-        TechEntry entry = Player.GetTechEntry("Armor");
+        TechEntry entry = Player.GetTechEntry("KineticWeapons");
         WithTechGroundWeapons(entry.Tech, () =>
         {
             entry.Tech.GroundWeaponsUnlocked.Clear();
@@ -237,6 +237,23 @@ public class GroundWeaponTests : StarDriveTest
             entry.Tech.GroundWeaponsUnlocked.Add(new() { Name = Rifle, Type = Player.data.Traits.ShipType });
             Assert.IsTrue(entry.ContentRestrictedTo(Player), "the weapon is for the player's race only");
         });
+    }
+
+    [TestMethod]
+    public void ATroopMakesATechAGroundCombatTechOnlyWhenNothingElseItUnlocksGivesItAType()
+    {
+        Technology troopsOnly = new() { UID = "TEST_TroopTech" };
+        troopsOnly.TroopsUnlocked.Add(new() { Name = "Space Marine", Type = "Terran" });
+        troopsOnly.UpdateTechnologyTypesFromUnlocks();
+        Assert.IsTrue(troopsOnly.TechnologyTypes.SetEquals(new[] { TechnologyType.GroundCombat }), "a tech of troops alone is a ground combat tech");
+
+        Technology fighters = ResourceManager.Tech("FighterTheory");
+        Assert.IsTrue(fighters.TroopsUnlocked.Count > 0, "setup: Fighter Theory unlocks the Terrans' gunship");
+        Assert.IsFalse(fighters.TechnologyTypes.Contains(TechnologyType.GroundCombat),
+                       "but stays the ship tech its modules make it for the AI's research, for every race (3335)");
+        Assert.IsTrue(Player.GetTechEntry("FighterTheory").IsPrimaryShipTech(), "so the AI still looks for it among ship techs");
+        Assert.IsTrue(ResourceManager.Tech("Armor").TechnologyTypes.Contains(TechnologyType.GroundCombat),
+                      "while Armor, which unlocks only ground things, stays a ground combat tech");
     }
 
     [TestMethod]
@@ -372,9 +389,13 @@ public class GroundWeaponTests : StarDriveTest
         Empire opteris = UState.CreateEmpire(ResourceManager.MajorRaces.First(r => r.Traits.ShipType == "Opteris"), isPlayer: false);
         Assert.AreEqual("Spider Tank", MassDriverFor(opteris).carrier?.Name, "soldiers cannot carry it, so the Opteris see it on their Spider Tank (3322)");
 
-        Assert.AreNotEqual("Opteris", Player.data.Traits.ShipType, "setup: the player is of another race");
-        Assert.IsNull(UnlockItem.VehicleOf("ALL", Player), "setup: which has no ground vehicle of its own yet");
-        Assert.AreSame(UnlockItem.SoldierOf("ALL", Player), MassDriverFor(Player).carrier, "so it sees the weapon on its soldier");
+        Assert.AreEqual("Terran", Player.data.Traits.ShipType, "setup: a Terran player");
+        Assert.AreEqual("Federation Battle Tank", MassDriverFor(Player).carrier?.Name,
+                        "the Terrans see it on their Federation Battle Tank, the vehicle of their cheapest technology (3064, 3331)");
+
+        Empire draylok = UState.CreateEmpire(ResourceManager.MajorRaces.First(r => r.Traits.ShipType == "Draylok"), isPlayer: false);
+        Assert.IsNull(UnlockItem.VehicleOf("ALL", draylok), "setup: the Draylok have no ground vehicle of their own yet");
+        Assert.AreSame(UnlockItem.SoldierOf("ALL", draylok), MassDriverFor(draylok).carrier, "so they see the weapon on their soldier");
         Assert.IsFalse(UnlockItem.SoldierOf("ALL", Player).IsVehicle, "and a soldier's weapon still shows a soldier");
     }
 

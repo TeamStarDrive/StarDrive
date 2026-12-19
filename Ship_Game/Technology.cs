@@ -323,7 +323,7 @@ namespace Ship_Game
             if (HullsUnlocked.NotEmpty)     GetHullTechTypes(types);
             if (BonusUnlocked.NotEmpty)     GetBonusTechTypes(types);
             if (BuildingsUnlocked.NotEmpty) GetBuildingTechnologyType(types);
-            if (TroopsUnlocked.NotEmpty)    types.Add(TechnologyType.GroundCombat);
+            if (TroopsUnlocked.NotEmpty && types.Count == 0) types.Add(TechnologyType.GroundCombat);
             if (GroundWeaponsUnlocked.NotEmpty) WarnMissingGroundWeapons();
             if (GroundGearUnlocked.NotEmpty) WarnMissingGroundGear();
 

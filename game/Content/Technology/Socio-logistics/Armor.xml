@@ -19,6 +19,10 @@
       <Name>Spider Tank</Name>
       <Type>Opteris</Type>
     </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Federation Battle Tank</Name>
+      <Type>Terran</Type>
+    </UnlockedTroop>
   </TroopsUnlocked>
   <HullsUnlocked />
   <GroundWeaponsUnlocked>

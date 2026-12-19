@@ -616,7 +616,7 @@ namespace Ship_Game
         static bool Targetable(Troop troop, TroopUnit candidate, IWeaponTemplate weapon)
         {
             Troop squad = candidate.Squad;
-            return candidate.Alive && squad != null && !squad.IsDead && AreHostile(troop, squad) && CanHit(weapon, squad);
+            return candidate.Alive && squad != null && !squad.IsDead && AreHostile(troop, squad) && CanHit(weapon, troop, squad);
         }
 
         static bool PickTargetInReach(Planet planet, Troop troop, TroopUnit unit, IWeaponTemplate weapon,
@@ -818,8 +818,8 @@ namespace Ship_Game
         public const float AirborneMissShare = 0.25f;
         public const float LeastAirborneReach = 10f;
 
-        public static bool CanHit(IWeaponTemplate weapon, Troop target)
-            => !target.IsAirborne || weapon.GroundMaxRange >= LeastAirborneReach;
+        public static bool CanHit(IWeaponTemplate weapon, Troop shooter, Troop target)
+            => !target.IsAirborne || weapon.GroundMaxRange >= LeastAirborneReach || shooter?.IsAirborne == true;
 
         public static bool SwingLands(IWeaponTemplate weapon, Troop target, RandomBase random)
             => !target.IsAirborne || weapon.Tag_Guided || random.RollDice(100f * (1f - AirborneMissShare));
@@ -974,7 +974,7 @@ namespace Ship_Game
                     && (weapon.GroundTarget != GroundTarget.Units || !AnyHittableUnit(planet, troop, weapon));
 
             return target != null && target.Alive && !InStaging(target)
-                && SquadOf(planet, target, out Troop targetTroop) && AreHostile(troop, targetTroop) && CanHit(weapon, targetTroop);
+                && SquadOf(planet, target, out Troop targetTroop) && AreHostile(troop, targetTroop) && CanHit(weapon, troop, targetTroop);
         }
 
         static bool AnyHittableUnit(Planet planet, Troop troop, IWeaponTemplate weapon)
@@ -983,7 +983,7 @@ namespace Ship_Game
             for (int i = 0; i < troops.Count; ++i)
             {
                 Troop enemy = troops[i];
-                if (enemy.Units == null || enemy.IsDead || !AreHostile(troop, enemy) || !CanHit(weapon, enemy))
+                if (enemy.Units == null || enemy.IsDead || !AreHostile(troop, enemy) || !CanHit(weapon, troop, enemy))
                     continue;
                 for (int u = 0; u < enemy.Units.Count; ++u)
                     if (enemy.Units[u].Alive && !InStaging(enemy.Units[u]))
@@ -1120,7 +1120,7 @@ namespace Ship_Game
         static bool IsBuildingTarget(Planet planet, Building b, TroopUnit unit, IWeaponTemplate weapon)
         {
             return unit != null && unit.Alive && !InStaging(unit)
-                && SquadOf(planet, unit, out Troop owner) && BuildingFights(b, planet, owner) && CanHit(weapon, owner)
+                && SquadOf(planet, unit, out Troop owner) && BuildingFights(b, planet, owner) && CanHit(weapon, null, owner)
                 && DistanceFromBuilding(unit, b) <= weapon.GroundMaxRange + RangeTolerance;
         }
 
@@ -1147,7 +1147,7 @@ namespace Ship_Game
                             TroopUnit unit = cell[i];
                             Troop squad = unit.Squad;
                             if (!unit.Alive || squad == null || squad.IsDead || !BuildingFights(b, planet, squad)
-                                || !CanHit(weapon, squad) || DistanceFromBuilding(unit, b) > reach)
+                                || !CanHit(weapon, null, squad) || DistanceFromBuilding(unit, b) > reach)
                                 continue;
                             if (pass == 0)
                                 ++candidates;
@@ -1385,7 +1385,7 @@ namespace Ship_Game
                         bool hostile = beam.ShooterBuilding != null
                             ? BuildingFights(beam.ShooterBuilding, planet, enemy)
                             : AreHostile(beam.ShooterTroop, enemy);
-                        if (!hostile || !CanHit(weapon, enemy))
+                        if (!hostile || !CanHit(weapon, beam.ShooterTroop, enemy))
                             continue;
                         float fromShooter = beam.ShooterBuilding != null
                             ? DistanceFromBuilding(candidate, beam.ShooterBuilding)

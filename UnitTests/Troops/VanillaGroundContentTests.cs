@@ -16,7 +16,9 @@ namespace UnitTests.Troops;
 /// and starts with Energy Cannons, whose Heavy Laser is stronger. Every body costs something, and so does every ground
 /// weapon a technology unlocks; only the creatures' natural weapons are free. The Spider Tank is the Opteris' ground
 /// vehicle, which Armor unlocks for them only, with 2 gear slots, and the Ancient Assault Drone has 2 weapon slots (3322,
-/// 3325, 3328).
+/// 3325, 3328). The Terrans have their own vehicles: the Federation Gunship, airborne, which Fighter Theory unlocks for
+/// them only, with the drone's numbers, and the Federation Battle Tank, which Armor unlocks for them only, with the Spider
+/// Tank's, both until the balance pass, each with its own frames, wrecks and icon (3323, 3325, 3331).
 /// </summary>
 [TestClass]
 public class VanillaGroundContentTests : StarDriveTest
@@ -25,8 +27,8 @@ public class VanillaGroundContentTests : StarDriveTest
 
     static readonly string[] VanillaTroops =
     {
-        "Ancient Assault Drone", "Antlion", "Draylok Infiltrator", "Kulrathi Swordsbear", "Opteris Warrior",
-        "Owlwok Infantry", "Pollop Skroderiders", "Ralyeh Cleric", "Skeleton", "Space Marine", "Spider Tank",
+        "Ancient Assault Drone", "Antlion", "Draylok Infiltrator", "Federation Battle Tank", "Federation Gunship",
+        "Kulrathi Swordsbear", "Opteris Warrior", "Owlwok Infantry", "Pollop Skroderiders", "Ralyeh Cleric", "Skeleton", "Space Marine", "Spider Tank",
         "Vulfar Grunt", "Wyvern",
     };
 
@@ -105,7 +107,7 @@ public class VanillaGroundContentTests : StarDriveTest
             Troop troop = ResourceManager.CreateTroop(troopType, Player);
             int soldiers = troopType switch
             {
-                "Spider Tank" or "Ancient Assault Drone" => 3,
+                "Spider Tank" or "Ancient Assault Drone" or "Federation Gunship" or "Federation Battle Tank" => 3,
                 "Antlion" or "Wyvern" => 8,
                 _ => 12,
             };
@@ -149,6 +151,52 @@ public class VanillaGroundContentTests : StarDriveTest
         Troop drone = ResourceManager.GetTroopTemplate("Ancient Assault Drone");
         AssertEqual(2, drone.WeaponSlotCount, "the Ancient Assault Drone has two weapon slots (3328)");
         AssertEqual(1, drone.GearSlotCount, "and one gear slot");
+    }
+
+    void ARaceVehicle(string name, string race, string tech, string copied, string weapon, string frames, bool airborne)
+    {
+        Assert.AreEqual(race, Player.data.Traits.ShipType, $"setup: a {race} empire");
+        Assert.AreNotEqual(race, Enemy.data.Traits.ShipType, "setup: and one of another race");
+        Assert.IsFalse(Player.WeCanBuildTroop(name), $"setup: no {name} before its technology");
+        Player.UnlockTech(tech, TechUnlockType.Normal);
+        Enemy.UnlockTech(tech, TechUnlockType.Normal);
+        Assert.IsTrue(Player.WeCanBuildTroop(name), $"{tech} unlocks the {name} for its race (3323)");
+        Assert.IsFalse(Enemy.WeCanBuildTroop(name), $"and the {name} for no other race");
+
+        Troop body = ResourceManager.GetTroopTemplate(name);
+        Troop model = ResourceManager.GetTroopTemplate(copied);
+        Assert.IsTrue(body.IsVehicle, $"{name}: a vehicle");
+        Assert.AreEqual(airborne, body.IsAirborne, $"{name}: airborne or not");
+        AssertEqual(model.WeaponSlotCount, body.WeaponSlotCount, $"{name}: the {copied}'s weapon slots (3325, 3328)");
+        AssertEqual(model.GearSlotCount, body.GearSlotCount, $"{name}: and gear slots");
+        AssertEqual(model.BaseStrength, body.BaseStrength, $"{name}: the {copied}'s strength until the balance pass (3325)");
+        AssertEqual(model.UnitArmor, body.UnitArmor, $"{name}: its armor");
+        AssertEqual(model.UnitSpeed, body.UnitSpeed, $"{name}: its speed");
+        AssertEqual(0.01f, ResourceManager.TroopBodyCost(copied), ResourceManager.TroopBodyCost(name), $"{name}: and its body's price");
+        Assert.IsTrue(ResourceManager.PremadeTroopDesign(name).Carries(weapon), $"{name}: its premade design carries the {weapon}");
+
+        Troop squad = ResourceManager.CreateTroop(name, Player);
+        for (int i = 0; i < 4; ++i)
+            Assert.AreEqual($"{frames}{i + 1:00}", squad.UnitFrame(UState, (i + 0.5f) / 4f).Name, $"{name}: its four idle frames");
+        Assert.IsNotNull(ResourceManager.TextureOrNull("TroopIcons/" + body.Icon + "_icon"), $"{name}: its icon");
+        AssertEqual(2, body.UnitBodyPictures.Count(p => ResourceManager.TextureOrNull(p) != null), $"{name}: its two wrecks");
+    }
+
+    [TestMethod]
+    public void TheFederationGunshipIsTheTerransAirborneVehicleAtFighterTheory()
+    {
+        CreateUniverseAndPlayerEmpire("Human");
+        ARaceVehicle("Federation Gunship", "Terran", "FighterTheory", "Ancient Assault Drone", "Autocannon", "gunship_idle", airborne: true);
+        Vector2[] jets = ResourceManager.GetTroopTemplate("Federation Gunship").JetPoints;
+        Assert.IsTrue(jets.Length == 2 && jets[0] == new Vector2(50f, 87f) && jets[1] == new Vector2(70f, 89f),
+                      "its jets start under its two thrust pods");
+    }
+
+    [TestMethod]
+    public void TheFederationBattleTankIsTheTerransGroundVehicleAtArmor()
+    {
+        CreateUniverseAndPlayerEmpire("Human");
+        ARaceVehicle("Federation Battle Tank", "Terran", "Armor", "Spider Tank", "Spider Tank Cannon", "battletank_idle", airborne: false);
     }
 
     [TestMethod]

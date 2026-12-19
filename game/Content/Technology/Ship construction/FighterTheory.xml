@@ -21,6 +21,11 @@
   </ModulesUnlocked>
   <BuildingsUnlocked />
   <BonusUnlocked />
-  <TroopsUnlocked />
+  <TroopsUnlocked>
+    <UnlockedTroop>
+      <Name>Federation Gunship</Name>
+      <Type>Terran</Type>
+    </UnlockedTroop>
+  </TroopsUnlocked>
   <HullsUnlocked />
 </Technology>

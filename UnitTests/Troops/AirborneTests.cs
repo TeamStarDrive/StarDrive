@@ -16,7 +16,7 @@ namespace UnitTests.Troops;
 /// A vehicle troop type's XML can mark it Airborne (3233): it carries at most 3 weapons and 2 gear pieces, the Armory
 /// says it is airborne, and unguided weapons, a combat building's too, hit it at 25% less of their chance while guided
 /// ones hit it as anything else (3234); a weapon with less than 10 range cannot hit it at all, so its wielder never
-/// picks it as a target (3287). An infantry body marked Airborne fights on the ground. In the zoomed fight an
+/// picks it as a target (3287), unless the wielder flies too (3336). An infantry body marked Airborne fights on the ground. In the zoomed fight an
 /// airborne unit flies 0.6 of its picture's height above its shadow, bobbing out of step with the others, with two
 /// flickering orange jets under its hull that its XML can move and recolor, and its bars above it (3238-3241).
 /// </summary>
@@ -153,8 +153,36 @@ public class AirborneTests : StarDriveTest
         AssertEqual(0.0001f, 10f, GroundFight.LeastAirborneReach, "a range of 10 or more reaches it (3287)");
         Tank.Airborne = true;
         Troop flying = ResourceManager.CreateTroop("Spider Tank", Player);
-        Assert.IsTrue(GroundFight.CanHit(ResourceManager.GetGroundWeaponOrNull("Basic Rifle"), flying), "a rifle can");
-        Assert.IsFalse(GroundFight.CanHit(ResourceManager.GetGroundWeaponOrNull("Wyvern Talons"), flying), "talons cannot");
+        Assert.IsTrue(GroundFight.CanHit(ResourceManager.GetGroundWeaponOrNull("Basic Rifle"), null, flying), "a rifle can");
+        Assert.IsFalse(GroundFight.CanHit(ResourceManager.GetGroundWeaponOrNull("Wyvern Talons"), null, flying), "talons cannot");
+    }
+
+    [TestMethod]
+    public void AnAirborneUnitReachesAnotherInTheAirWithAWeaponOfLessThanTenRange()
+    {
+        Tank.Airborne = true;
+        Planet p = QuietPlanet();
+        Troop attackers = ResourceManager.CreateTroop("Spider Tank", Enemy);
+        Troop defenders = ResourceManager.CreateTroop("Spider Tank", Player);
+        p.AddTroop(attackers);
+        p.AddTroop(defenders);
+        Assert.IsTrue(p.Troops.Contains(attackers) && p.Troops.Contains(defenders), "setup: both in the air over the planet");
+        foreach (TroopUnit unit in attackers.Units)
+            unit.Weapon = "Wyvern Talons";
+        foreach (TroopUnit unit in defenders.Units)
+        {
+            unit.HP = 1_000_000f;
+            unit.Cooldown = 1000f;
+        }
+        for (int i = 0; i < 10; ++i)
+            GroundFight.Update(p, 0.02f);
+        Assert.IsTrue(attackers.Units.Any(u => u.Target != null && defenders.Units.ContainsRef(u.Target)),
+                      "flying units with talons go for the enemy flying beside them (3336)");
+
+        IWeaponTemplate talons = ResourceManager.GetGroundWeaponOrNull("Wyvern Talons");
+        Assert.IsTrue(GroundFight.CanHit(talons, attackers, defenders), "an airborne wielder's talons reach an airborne target");
+        Assert.IsFalse(GroundFight.CanHit(talons, ResourceManager.CreateTroop("Antlion", Enemy), defenders), "a wielder on the ground's do not");
+        Assert.IsFalse(GroundFight.CanHit(talons, null, defenders), "nor a combat building's");
     }
 
     [TestMethod]
@@ -364,16 +392,19 @@ public class AirborneTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheAncientAssaultDroneIsVanillasOnlyAirborneBodyForNow()
+    public void VanillasAirborneBodiesAreTheDroneAndTheRacesOwn()
     {
-        Assert.IsTrue(ResourceManager.GetTroopTemplate("Ancient Assault Drone", out Troop drone), "setup: the drone");
-        Assert.IsTrue(drone.IsAirborne, "the Remnant's drone flies (3286)");
-        Assert.IsTrue(drone.WeaponSlotCount <= Troop.MostAirborneWeaponSlots && drone.GearSlotCount <= Troop.MostAirborneGearSlots,
-                      "within an airborne body's slots");
         Tank.Airborne = TankWasAirborne;
-        string[] others = ResourceManager.TroopTypes.Where(t => t != drone.Name && ResourceManager.GetTroopTemplate(t, out Troop b)
-                                                                && b.IsAirborne).ToArray();
-        AssertEqual(0, others.Length, $"the races' own airborne vehicles come in phase 5 (3290): {string.Join(", ", others)}");
+        string[] airborne = ResourceManager.TroopTypes.Where(t => ResourceManager.GetTroopTemplate(t, out Troop b) && b.IsAirborne)
+                                                      .OrderBy(t => t).ToArray();
+        Assert.AreEqual("Ancient Assault Drone, Federation Gunship", string.Join(", ", airborne),
+                        "the Remnant's drone (3286) and the races' own, the Terrans' so far (3331)");
+        foreach (string name in airborne)
+        {
+            Troop body = ResourceManager.GetTroopTemplate(name);
+            Assert.IsTrue(body.WeaponSlotCount <= Troop.MostAirborneWeaponSlots && body.GearSlotCount <= Troop.MostAirborneGearSlots,
+                          $"{name} is within an airborne body's slots");
+        }
     }
 
     [TestMethod]

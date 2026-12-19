@@ -1267,7 +1267,7 @@ namespace Ship_Game.GameScreens.Armory
             row(GameText.ItemAimsAt, Localizer.Token(aim), plain);
             if (w.Tag_Guided && !forBuilding)
                 row(GameText.ItemGuided, Localizer.Token(GameText.Yes), plain);
-            if (w.GroundMaxRange < GroundFight.LeastAirborneReach)
+            if (w.GroundMaxRange < GroundFight.LeastAirborneReach && Editor.Body?.IsAirborne != true)
                 row(GameText.ItemHitsAirborne, Localizer.Token(GameText.No), plain);
             if (w.GroundSpeed != 0f && !forBuilding)
                 row(GameText.ItemSpeed, SignedSpeed(w.GroundSpeed), plain);
