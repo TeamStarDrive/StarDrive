@@ -17,9 +17,10 @@ namespace UnitTests.UI;
 /// The soldiers in the field view. Each living soldier is drawn where the fight put him, back to front, at his troop
 /// type's draw size; at peace a squad stands scattered where a fight would start it, the owner's side in front of the
 /// combat buildings and the others past the staging area. A unit faces its target, or the enemy's side without one. It
-/// plays its troop's attack frames for a moment each time it fires, which the fight counts unit by unit, and its idle
-/// frames otherwise. A health bar in its empire's color shows how hurt it is. Every living unit has a black outline, its
-/// sprite drawn in black 1 px off on each of the four diagonals behind it (3306). An event's building, or a crashed
+/// shows its troop's idle frames while it fires as at any other time, here and on the combat screen's grid, the shots
+/// showing the firing (3326); on the grid a squad cycles through its idle frames and no further. A health bar in its
+/// empire's color shows how hurt it is. Every living unit has a black outline, its sprite drawn in black 1 px off on
+/// each of the four diagonals behind it (3306). An event's building, or a crashed
 /// ship's wreck, stands at its tile's spot on the battlefield; a wreck on a combat building stands in that building's
 /// place among the combat buildings, at peace and in a fight, and at its tile's spot on a planet with no owner, which
 /// has no combat buildings on its field (3302, 3303, 3312).
@@ -137,7 +138,7 @@ public class ZoomedTileUnitsTests : StarDriveTest
         int height = Screen.ScreenHeight;
         XnaColor[] drawn = Render(width, height, batch => View.DrawUnit(batch, figure, fighting: false, clock: 0.0));
 
-        SubTexture frame = troop.UnitFrame(Homeworld.Universe, attacking: false, ZoomedTileView.IdleShare(0.0, figure.Order));
+        SubTexture frame = troop.UnitFrame(Homeworld.Universe, ZoomedTileView.IdleShare(0.0, figure.Order));
         float zoom = ZoomedTileView.FrameSize * View.UnitSizeAt(troop, figure.Y) / ZoomedTileView.FramePixels;
         bool right = View.FacesRight(troop, figure.Unit, figure.X, fighting: false);
         Vector2 feet = View.FieldToScreen(figure.X, figure.Y);
@@ -315,74 +316,70 @@ public class ZoomedTileUnitsTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheFightCountsEachShotAUnitFires()
+    public void AUnitThatFiresShowsItsIdleFramesOnTheFieldAndOnTheGrid()
     {
         DisarmBuildings(Homeworld);
-        Troop invaders = Place("Space Marine", Enemy);
-        Troop defenders = Place("Space Marine", Player);
-        int landed = 0;
-        UState.EvtOnGroundShot += shot => { if (shot.ShooterTroop == invaders) ++landed; };
+        Troop marines = Place("Space Marine", Player);
+        Troop enemies = Place("Space Marine", Enemy);
+        foreach (TroopUnit unit in enemies.Units)
+            unit.Cooldown = 1000f;
+        UState.EvtOnGroundShot += shot => Screen.PlayGroundShot(shot);
+        View.CollectFigures(fighting: true);
+        ZoomedTileView.Figure figure = View.Figures.First(f => f.Troop == marines);
+        XnaColor[] OnTheField() => Render(Screen.ScreenWidth, Screen.ScreenHeight,
+                                          batch => View.DrawUnit(batch, figure, fighting: true, clock: 10.0));
+        XnaColor[] before = OnTheField();
+        int drawn = before.Count(c => !White(c));
+        Assert.IsTrue(drawn > 100, $"setup: the unit is drawn ({drawn} pixels)");
+        string onTheGrid = marines.CurrentFrame(UState).Name;
 
-        for (int frame = 0; frame < 3600 && !invaders.IsDead && !defenders.IsDead
-                            && invaders.Units.Count(u => u.ShotsFired > 0) < 3; ++frame)
+        bool fired = false;
+        UState.EvtOnGroundShot += shot => fired |= shot.ShooterUnit == figure.Unit;
+        for (int frame = 0; frame < 3600 && !fired; ++frame)
             GroundFight.Update(Homeworld, 1f / 60f);
-        Assert.IsTrue(Homeworld.Troops.Contains(invaders), "setup: the invaders are still there to be named as shooters");
+        Assert.IsTrue(fired, "setup: the unit fired");
+        AssertEqual(marines.UnitMaxHP, figure.Unit.HP, "setup: and nothing hit it");
 
-        int inFlight = Homeworld.Troops.Field.ShotsInFlight?.Count(s => s.ShooterTroop == invaders) ?? 0;
-        int counted = invaders.Units.Sum(u => u.ShotsFired);
-        Assert.IsTrue(counted > 0, "setup: the invaders fired");
-        Assert.AreEqual(landed + inFlight, counted, "each shot is counted once, on the unit that fired it");
-        Assert.IsTrue(invaders.Units.Count(u => u.ShotsFired > 0) > 1, "each unit keeps its own count");
+        XnaColor[] after = OnTheField();
+        int changed = 0;
+        for (int i = 0; i < before.Length; ++i)
+            if (after[i] != before[i])
+                ++changed;
+        AssertEqual(0, changed, "on the field it is drawn in the idle frame it showed before it fired");
+        Assert.AreEqual(onTheGrid, marines.CurrentFrame(UState).Name, "and on the grid its squad keeps its idle frame");
     }
 
     [TestMethod]
-    public void AUnitPlaysItsAttackFramesForAMomentEachTimeItFires()
+    public void OnTheGridASquadCyclesThroughItsIdleFramesAndNoFurther()
     {
-        const double attack = ZoomedTileView.AttackTime;
-        Troop troop = Place("Space Marine", Player);
-        TroopUnit firing = troop.Units[0];
-        TroopUnit quiet = troop.Units[1];
-        firing.ShotsFired = 3;
-
-        Assert.IsFalse(View.PlaysAttack(firing, 10.0, out _), "shots fired before the view saw the unit play nothing");
-        Assert.IsFalse(View.PlaysAttack(quiet, 10.0, out _));
-
-        ++firing.ShotsFired;
-        Assert.IsTrue(View.PlaysAttack(firing, 10.25, out float share), "a new shot starts the attack frames");
-        Assert.AreEqual(0f, share, 0.0001f, "from the first one");
-        Assert.IsFalse(View.PlaysAttack(quiet, 10.25, out _), "only on the unit that fired");
-        Assert.IsTrue(View.PlaysAttack(firing, 10.25 + attack / 2.0, out share));
-        Assert.AreEqual(0.5f, share, 0.0001f, "half way through after half the attack time");
-
-        ++firing.ShotsFired;
-        Assert.IsTrue(View.PlaysAttack(firing, 10.25 + attack * 0.75, out share), "a shot while they play");
-        Assert.AreEqual(0.75f, share, 0.0001f, "does not start them over");
-        Assert.IsFalse(View.PlaysAttack(firing, 10.25 + attack, out _), "then the unit is idle again");
-
-        ++firing.ShotsFired;
-        Assert.IsTrue(View.PlaysAttack(firing, 11.25, out share), "the next shot plays them again");
-        Assert.AreEqual(0f, share, 0.0001f);
-
-        ++firing.ShotsFired;
-        Assert.IsFalse(View.PlaysAttack(firing, 30.0, out _), "a shot fired while the view was not drawing the unit plays nothing when it is back");
-        Assert.IsFalse(View.PlaysAttack(firing, 30.25, out _));
+        foreach (string type in new[] { "Space Marine", "Spider Tank" })
+        {
+            Troop troop = ResourceManager.CreateTroop(type, Player);
+            int lowest = int.MaxValue, highest = int.MinValue;
+            for (int i = 0; i < 3 * troop.num_idle_frames; ++i)
+            {
+                troop.Update(1f);
+                lowest = Math.Min(lowest, troop.WhichFrame);
+                highest = Math.Max(highest, troop.WhichFrame);
+            }
+            AssertEqual(troop.first_frame, lowest, $"{type}: from its first frame");
+            AssertEqual(troop.first_frame + troop.num_idle_frames - 1, highest, $"{type}: to its last, and no further");
+        }
     }
 
     [TestMethod]
-    public void AUnitsFramesRunFromItsTroopsFirstFrameThroughItsIdleAndAttackFrames()
+    public void AUnitsFramesRunFromItsTroopsFirstFrameThroughItsIdleFrames()
     {
         Troop marine = Place("Space Marine", Player);
-        Assert.AreEqual("marine_idle0000", marine.UnitFrame(UState, attacking: false, 0f).Name);
-        Assert.AreEqual("marine_idle0003", marine.UnitFrame(UState, attacking: false, 0.99f).Name, "4 idle frames from frame 0");
-        Assert.AreEqual("marine_attack0005", marine.UnitFrame(UState, attacking: true, 0.5f).Name, "10 attack frames");
+        Assert.AreEqual("marine_idle0000", marine.UnitFrame(UState, 0f).Name);
+        Assert.AreEqual("marine_idle0003", marine.UnitFrame(UState, 0.99f).Name, "4 idle frames from frame 0");
 
         Troop tank = ResourceManager.CreateTroop("Spider Tank", Player);
-        Assert.AreEqual("tank_idle02", tank.UnitFrame(UState, attacking: false, 0.99f).Name, "2 idle frames from frame 1");
-        Assert.AreEqual("tank_attack05", tank.UnitFrame(UState, attacking: true, 0.5f).Name, "9 attack frames from frame 1");
+        Assert.AreEqual("tank_idle02", tank.UnitFrame(UState, 0.99f).Name, "2 idle frames from frame 1");
 
         Universe.TransientContent.Unload();
-        SubTexture frame = marine.UnitFrame(UState, attacking: true, 0.5f);
-        Assert.AreEqual("marine_attack0005", frame.Name, "after a load from the game unloads the troop art");
+        SubTexture frame = marine.UnitFrame(UState, 0.5f);
+        Assert.AreEqual("marine_idle0002", frame.Name, "after a load from the game unloads the troop art");
         Assert.IsFalse(frame.Texture.IsDisposed, "the frames come from the art loaded again");
     }
 

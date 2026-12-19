@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight) and 4 (PR #593, troop design) are merged into
 `saturn-1.70`. Phase 5, which replaces the tiles with one field for the whole planet (3271), is being built on
 `features/saturn-1.70-groundcombat/phase5`, and boarding is phase 6. Progress is tracked under
-[Release plan](#release-plan). Decisions 2815-3321 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+[Release plan](#release-plan). Decisions 2815-3329 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -22,10 +22,11 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-19,
-decisions up to 3321). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3329). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
-view (step 1b), the squads on the tiles (step 1c) and the smaller squads (step 2) are built, the parts marked "coming"
-are planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
+view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2) and the first part of the races'
+vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') are built, the parts marked "coming" are
+planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
 ### What a mod needs for Saturn
 
@@ -51,7 +52,7 @@ fields the ground fight reads:
 
 | Field | Meaning | Default |
 |---|---|---|
-| `Soldiers` | Soldiers (or vehicles) in a squad. | 20 for infantry, 4 for vehicles |
+| `Soldiers` | Soldiers (or vehicles) in a squad. | 12 for infantry, 3 for vehicles |
 | `UnitCount` | How many units the troop's numbers are made for. Each soldier fires at his weapon's rate times `UnitCount / Soldiers`, and the squad's price scales the same way, so a squad's firepower and price are those of `UnitCount` units. | 10 for infantry, 3 for vehicles |
 | `Strength` | Each soldier's HP is `Strength / UnitCount x 10`, so a squad has `Soldiers / UnitCount` times the HP its Strength says (3098). | |
 | `UnitHP` | Each soldier's HP, in place of the rule above. | from `Strength` |
@@ -64,6 +65,7 @@ fields the ground fight reads:
 | `JetPoints` | Where an airborne unit's jets start, as `<Vector2><X>..</X><Y>..</Y></Vector2>` points in its `TexturePath` frame's pixels, the frame facing right; each jet points down, flickering in length, and turns with the unit (3241). | two, at 48,87 and 80,87, under the sides of a 128-pixel frame's hull |
 | `JetColor` | The jets' color, as `R,G,B` from 0 to 255 (3241). | 255,150,60, orange |
 | `UnitDrawSize` | Size in the zoomed view. | 1 |
+| `animated`, `idle_path`, `num_idle_frames`, `first_frame` | With `animated` true, the body's frames: `idle_path`'s file name followed by the frame's number in two digits, from `first_frame`, read from the folder of `TexturePath` (the folder in `idle_path` is not read). A unit shows them in the zoomed fight, on the combat screen's grid and in the panels, while it fires as at any other time; the shots show the firing. A body needs no attack frames: `num_attack_frames`, `attack_path` and `attack_width` are no longer read (3326). | `first_frame` 1 |
 | `UnitBodyPictures` | Pictures of a fallen unit, each a `<string>` path under `Textures` (vanilla's are in `Troops/Fallen`: two for each body, three for the Spider Tank and the Ancient Assault Drone). Each unit that falls gets one of those that load, picked at random. A vehicle shows it the moment it dies; a soldier tips over backward in 0.2 s first. Drawn at the frames' scale, facing right (a body's head on the left), its bottom edge on the ground and its middle where the unit stood (3278-3280). Any vehicle (`TargetType` `Hard`) that falls burns where it lies, with or without these pictures: for 5 s, then its flames die down over 2 s into heavy smoke, which thins to a quarter over 10 s and rises until the fight ends, all larger for a body drawn larger (3283). It burns its first 5 s even if the fight ends sooner (3285), and its wreck lies there until then before it fades, 5 s from when it lands for an airborne one (3294); a shot that kills a vehicle leaves no fire of its own (3284). | none: the unit tips over and its frame lies there |
 | `Cost` | The price of the troop's premade design; the body costs this less its premade gear (3054 A). | |
 | `PaintHue` | The hue, 0 to 360 degrees, of the body's paint: the part of its art that takes its team's color (3045 A). | none |
@@ -73,8 +75,10 @@ fields the ground fight reads:
 | `PaintMask` | `true` takes the paint from mask pictures instead: for each picture, one of the same name and size in a `Paint` folder beside it, white where the paint is. | false |
 
 Vanilla: every race has one infantry body, unlocked at Colonization (3104): 12 soldiers in 3 teams of 4, balanced as
-10 units, so a Space Marine has 10 HP and a squad 120 (3276). The Spider Tank (Armor tech) and the Ancient Assault
-Drone (the Remnant troop tech) are vehicles, 3 balanced as 3; the drone is airborne (3286). The creatures (Antlion, Wyvern 8 balanced as 3, and the Skeleton) come only from
+10 units, so a Space Marine has 10 HP and a squad 120 (3276). The Spider Tank, the Opteris' ground vehicle, which
+the Armor tech unlocks for them only, and the Ancient Assault Drone (the Remnant troop tech) are vehicles, 3 balanced
+as 3; the drone is airborne (3286). The Spider Tank has 1 weapon slot and 2 gear slots, the drone 2 weapon slots and
+1 gear slot, its premade design filling one until the balance pass (3322, 3325, 3328, 3329). The creatures (Antlion, Wyvern 8 balanced as 3, and the Skeleton) come only from
 events. A race may have several vehicles.
 
 Squad colors (3040 A, 3045 A, 3046, 3110-3112, 3119-3122): each fireteam of one of the player's designs wears the
@@ -107,15 +111,15 @@ one gear piece, and each vehicle as many weapons and gear pieces as its type's `
 Version=5
 Name=Rocket Marines
 Troop=Space Marine
-Weapons=Laser Rifle; Laser Rifle; Laser Rifle; Rocket Launcher
+Weapons=Laser Rifle; Laser Rifle; Rocket Launcher
 Ranges=Max; Max; Close
-Colors=Empire; Empire; Empire; 200,50,50
+Colors=Empire; Empire; 200,50,50
 Default=true
 ```
 
 - `Weapons`, `Armor`, `Gear` and `Ranges` list one entry per team, separated by `;`. `-` means none. A shorter list
-  repeats its last entry for the remaining teams, so `Weapons=Basic Rifle` arms every team. In the example teams 4
-  and 5 carry Rocket Launchers, and teams 1 and 2 keep their range while the others close in.
+  repeats its last entry for the remaining teams, so `Weapons=Basic Rifle` arms every team. In the example team 3
+  carries Rocket Launchers, and teams 1 and 2 keep their range while it closes in.
 - A vehicle's slots go on its team's entry in order, joined by `+`: `Weapons=Heavy Laser + Autocannon` gives every
   vehicle both, `Gear=Vehicle Shield Projector + Repair Kit` a shield and a kit. An extra weapon slot left out or
   `-` stays empty, though the first must hold a weapon (3223); a gear piece goes on a vehicle once (3220). A slot
@@ -585,7 +589,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 2897 A | Troop design files are plain text like ship `.design` files: `Version`, `Name`, `Troop` (the troop type) and `Weapons` (one weapon for every unit, or a list that fills the units in order, the last repeating). The phase 4 designer saves the player's troop designs the same way. [Version 4 lists one entry per fireteam: 3089-3099.] |
 | 2884 B | To start with, the zoomed tile's background is the tile's own piece of the planet picture, blown up. A small grid in a corner shows which tile is open. The view may grow past half the screen. |
 | 2885 C | A combat building's XML can name a larger picture for the zoomed tile, possibly an upscale of its icon; without one, its 64 px icon is drawn on a dark pad with a shadow. |
-| 2887 A | A troop's XML can name body frames without the weapon and the point where the hand is. The weapon's picture comes with its ground weapon and is drawn at the hand, aimed at the target, with a muzzle flash and a kick when it fires; a tank's turret can be its weapon. Troops without the new art, and creatures that fight without weapons, are drawn as today with their attack frames. |
+| 2887 A | A troop's XML can name body frames without the weapon and the point where the hand is. The weapon's picture comes with its ground weapon and is drawn at the hand, aimed at the target, with a muzzle flash and a kick when it fires; a tank's turret can be its weapon. Troops without the new art, and creatures that fight without weapons, are drawn as today with their attack frames. [Amended by 3326: no troop shows attack frames; one without the new art shows its idle frames as it fires.] |
 | 2899 | The experience level tooltip (2138) says each level adds 5% to the troop's base attack values and its maximum strength, in place of 1 to its maximum strength. |
 | 2900 A | Step 1's review nits were all fixed: the attack values use the same 5% level bonus, the troop panel and orbit list read wounded troops and strength from the units, a troop loaded from XML gets its Strength from its units, and the tests wound troops through their units. |
 | 2901 B | Saturn saves are version 30, leaving 22-29 free so a Jupiter hotfix that bumps the save version never collides with Saturn. |
@@ -670,7 +674,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 2988 | Until the troop design phase draws new tech and weapon icons, a ground weapon on the research screen shows the soldier icon of its race. [Amended by 3196: its picture once it has one.] |
 | 2989 A | The tech popup gives a ground weapon's damage per shot, how often it fires, its range, and whether it aims at troops or buildings first. |
 | 2990 A | Phase 2 starts with phase 1's leftovers: the combat screen's per-frame waste, the building weapon pick cached per empire, the Send Troops buttons refreshed, load checks on ground weapons (a troop whose design names no existing weapon is left out), the Bunker's CombatStrength 50 to 40, and the troop panel showing the building when the building is clicked. The Soft/Hard troop picks wait for phase 4, the translations for the release. |
-| 2995 A | Until phase 3's tile view, the combat screen keeps today's shot sounds, small explosions and troop attack frames. |
+| 2995 A | Until phase 3's tile view, the combat screen keeps today's shot sounds, small explosions and troop attack frames. [The attack frames ended with 3326.] |
 | 2997 A | A fight's pulse runs from 80 to 160 (of 255) once a second, in real time, so it keeps pulsing while the game is paused. |
 | 2998 | The tints sit between the white grid lines, which stay untinted. A tile with a fight keeps a steady frame in the owner's color, and its inner square pulses in the invading empire's color (2997 A); the frame does not flash (Gilad, 2026-12-13). Revises 2984. |
 | 2999 A | Fights the owner is not a side of (on a planet nobody owns, or the owner's ally against an empire at peace with the owner) get no tint or frame; the squads' attack frames and hits still show them. |
@@ -995,6 +999,14 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3319 | Escape on the field leaves the combat screen for the universe, during a fight or after it, as it does from the grid; a right click or the field's close button still closes the field and brings back the grid. Amends 3310 (Gilad, 2026-12-19). |
 | 3320 | An automatic infantry design gets at most one heavy team: under 10% of combat buildings and vehicles among what the empires at war with it field none, from 10% one, and one at peace, so a squad of three teams keeps two for its main weapon. Amends 3093 and 3100 A for step 2's squads of 3 teams (Gilad, 2026-12-19; over keeping up to two). |
 | 3321 | A troop design that lists more teams than its body has, such as one saved when infantry squads had 5 teams or a design file edited by hand, is left out at load with a warning and shows in no list; the player deletes the old ones (Gilad, 2026-12-19; over keeping its first teams). |
+| 3322 | The Spider Tank becomes the Opteris ground vehicle (Gilad, 2026-12-19; over Terran and Draylok). |
+| 3323 | Each race's ground vehicle is unlocked by Armor (450) and its airborne vehicle by Fighter Theory (550), each for its own race only, as Colonization unlocks the races' infantry (Gilad, 2026-12-19; over both at Armor, and the airborne one at Reaction Drive). |
+| 3324 | A new vehicle needs its idle frames and a picture; attack frames are to be removed from the combat (Gilad, 2026-12-19). |
+| 3325 | The races' vehicles start with the numbers of the vehicle of their kind, the ground ones the Spider Tank's and the airborne ones the Ancient Assault Drone's, until the balance pass (3290); the Spider Tank gets 2 gear slots first, so its copies do too (Gilad, 2026-12-19; over giving each race its leaning now). |
+| 3326 | Attack frames go from the combat now, for every troop: units show their idle frames while they fire, and the shots and their muzzle effects show the firing; the field, the grid and the panels draw idle frames only, so a body needs none (Gilad, 2026-12-19; over a fallback only for bodies without them). |
+| 3327 | Each new vehicle has its idle frames, an icon and 2 wreck pictures (Gilad, 2026-12-19). |
+| 3328 | Airborne vehicles keep 1 gear slot and get 2 weapon slots, the Ancient Assault Drone first and its copies after it (Gilad, 2026-12-19; over 2 gear slots). |
+| 3329 | The Ancient Assault Drone's premade design keeps one weapon, its second slot empty, until the balance pass, so Remnant and event drones fire one Remnant Pulse Cannon (Gilad, 2026-12-19; over two). |
 
 ## How ground combat worked before Saturn
 
@@ -1587,7 +1599,7 @@ folded in below.
   - [x] 5c. Pictures for the Scope, Jump Jets, Stabilizers and the three kits, designed in ComfyUI and repainted by
     ChatGPT (3260, 3266).
 - [ ] **6. Aimed weapons, parked (3270).** For troops with the new art, the weapon drawn at the hand and aimed, with a
-  muzzle flash and a kick; the old attack frames otherwise (2887 A, 3034).
+  muzzle flash and a kick; its idle frames otherwise (2887 A, 3034, 3326).
 - [x] **AI.** The AI picks troop designs and its building weapons from the gear its research has unlocked, and values
   the troop-only techs in its research (2902, 2904). (Done in phase 1; step 1's automatic designs and step 3's AI slot
   picks build on it.)
@@ -1648,7 +1660,26 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
   (3320); a design with more teams than its body left out (3321). The squads' total firepower stays, each soldier
   firing as often as his share of the 10 units allows; their HP falls to 60% for infantry and 75% for vehicles until
   the balance pass (3276).
-- [ ] **2b. Race vehicles.** An airborne vehicle and a ground vehicle of its own for each race, the Spider Tank becoming one race's; which race, the technologies that unlock them and their art are settled then (3286, 3289, 3290).
+- [ ] **2b. Race vehicles.** An airborne vehicle and a ground vehicle of its own for each race, the Spider Tank becoming
+  the Opteris one (3286, 3289, 3322); ground vehicles unlocked by Armor and airborne ones by Fighter Theory, each for
+  its own race (3323); each new vehicle with its idle frames and a picture, attack frames to be removed from the
+  combat (3324, 3326), and 2 wreck pictures (3327); their numbers copied from the Spider Tank, with 2 gear slots, and
+  the Ancient Assault Drone, with 2 weapon slots, until the balance pass (3325, 3328). 15 new bodies: 8 airborne, 7
+  ground. In parts:
+  - [x] 2b-1. No art: attack frames out of the combat (3326), the Spider Tank the Opteris' with 2 gear slots, unlocked
+    by Armor for them only (3322, 3325), the Ancient Assault Drone with 2 weapon slots (3328). Units show their idle
+    frames while they fire, in the zoomed fight, on the grid and in the panels; the fight no longer counts each
+    unit's shots, which only the attack frames read; vanilla's troop XML loses `num_attack_frames`, `attack_path`
+    and `attack_width`, and a mod's that keeps them loads as before. The Spider Tank Cannon stays unlocked by Armor
+    for every race, for the races' ground vehicles of 2b-3. Until then a race other than the Opteris has no ground
+    vehicle, and the research screen shows a vehicle weapon without a picture of its own under its soldier (3064).
+    The attack frames' art (194 files) is still in the game folder. On the grid a squad whose frames start at 0, as
+    the Space Marine's, no longer steps one past its last frame. A mod with its own `Armor.xml`, as Star Trek, still
+    unlocks the Spider Tank for every race, and one without its own `Spider Tank.xml` gets vanilla's, with 2 gear
+    slots.
+  - [ ] 2b-2. The vehicles' names and looks, race by race, from a preview sheet.
+  - [ ] 2b-3. Their art, one race first: idle frames, icon, 2 wrecks (3327); then their XML, premade designs and
+    unlocks (3323).
 - [ ] **3. Codex and tooltips**, for phases 4 and 5 (3292). The Battle, Landing and Bombardment entries, and whatever
   phase 4's text says about tiles. From phase 4:
   - Airborne units: their slots, unguided weapons hitting them 25% less, no weapon under 10 range reaching them, the
@@ -1682,6 +1713,14 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     larger creatures eight", "a squad of twenty fires as hard as its troop's numbers say", and "A fresh squad of
     Space Marines in their premade design with no bonuses has 20"; now twelve and three, and about 15.5 (3276).
 
+  From step 2b-1 (found 2026-12-19):
+  - The Armor technology's description (`BB_Tech_Armor_Desc`): "this technology unlocks the Spider Tank for use in
+    planetary assaults"; it unlocks it for the Opteris only, and each race's ground vehicle once 2b-3 is built
+    (3322, 3323).
+  - Squads (`CodexGroundCombatSquadsText`): a vehicle weapon without a picture shows on the research screen "under
+    the Spider Tank if it is a vehicle's"; under the race's own ground vehicle once 2b-3 is built, and under its
+    soldier until then (3064).
+
   From step 1b (found 2026-12-19):
   - The Battle (`CodexGroundCombatBattleText`): "The tactical view" speaks of watching the fight on the 7 by 5 grid
     and of pointing at a squad or a building to see its details in the panel on the left (right again at peace
@@ -1694,7 +1733,7 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
   - The In Orbit button's tooltip (`OpensAPanelDisplayingAny`, listed above) and Land All's
     (`LandAllTroopsListedIn`: "listed in the orbital assets", a panel folded away over the field).
 - [ ] **4. The balance pass** and the AI-only galaxy probe (2969 A), with the squad sizes' `UnitCount`, HP and prices
-  (3276) and the balance notes under Open.
+  (3276), the Ancient Assault Drone premade's second weapon (3329) and the balance notes under Open.
 
 Open (2026-12-18):
 - Bombing on the field (phase 6, 3318). A point to return to (3308): until then meteors and crashing ships kill no squad, a

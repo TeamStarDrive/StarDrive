@@ -17,7 +17,7 @@
   <TroopsUnlocked>
     <UnlockedTroop>
       <Name>Spider Tank</Name>
-      <Type>ALL</Type>
+      <Type>Opteris</Type>
     </UnlockedTroop>
   </TroopsUnlocked>
   <HullsUnlocked />

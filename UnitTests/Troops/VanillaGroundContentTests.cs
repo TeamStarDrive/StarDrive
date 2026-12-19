@@ -14,7 +14,9 @@ namespace UnitTests.Troops;
 /// the Autocannon and the Basic Rifle, which every race's premade infantry design carries, there being no race rifles
 /// (3190), so a new empire's buildings fire the Autocannon, unless it is militaristic
 /// and starts with Energy Cannons, whose Heavy Laser is stronger. Every body costs something, and so does every ground
-/// weapon a technology unlocks; only the creatures' natural weapons are free.
+/// weapon a technology unlocks; only the creatures' natural weapons are free. The Spider Tank is the Opteris' ground
+/// vehicle, which Armor unlocks for them only, with 2 gear slots, and the Ancient Assault Drone has 2 weapon slots (3322,
+/// 3325, 3328).
 /// </summary>
 [TestClass]
 public class VanillaGroundContentTests : StarDriveTest
@@ -128,6 +130,25 @@ public class VanillaGroundContentTests : StarDriveTest
             tank.Soldiers = xmlSoldiers;
             tank.UnitCount = xmlUnits;
         }
+    }
+
+    [TestMethod]
+    public void TheSpiderTankIsTheOpterisVehicleWithTwoGearSlotsAndTheDroneHasTwoWeaponSlots()
+    {
+        CreateUniverseAndPlayerEmpire("Opteris");
+        Assert.AreEqual("Opteris", Player.data.Traits.ShipType, "setup: an Opteris empire");
+        Assert.AreNotEqual("Opteris", Enemy.data.Traits.ShipType, "setup: and one of another race");
+        Player.UnlockTech("Armor", TechUnlockType.Normal);
+        Enemy.UnlockTech("Armor", TechUnlockType.Normal);
+        Assert.IsTrue(Player.WeCanBuildTroop("Spider Tank"), "Armor unlocks the Spider Tank for the Opteris (3322)");
+        Assert.IsFalse(Enemy.WeCanBuildTroop("Spider Tank"), "and for no other race");
+
+        Troop tank = ResourceManager.GetTroopTemplate("Spider Tank");
+        AssertEqual(1, tank.WeaponSlotCount, "the Spider Tank has one weapon slot");
+        AssertEqual(2, tank.GearSlotCount, "and two gear slots (3325)");
+        Troop drone = ResourceManager.GetTroopTemplate("Ancient Assault Drone");
+        AssertEqual(2, drone.WeaponSlotCount, "the Ancient Assault Drone has two weapon slots (3328)");
+        AssertEqual(1, drone.GearSlotCount, "and one gear slot");
     }
 
     [TestMethod]

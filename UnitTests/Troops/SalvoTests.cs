@@ -161,7 +161,6 @@ public class SalvoTests : StarDriveTest
 
         AssertEqual(20, shots, "one firing of a weapon with 20 projectiles is 20 shots");
         Assert.IsTrue(hits > 0 && hits < 20, $"each rolls its own hit at 50%: {hits} of 20 hit");
-        AssertEqual(1, shooter.ShotsFired, "and the unit is seen firing once");
     }
 
     [TestMethod]
@@ -175,7 +174,6 @@ public class SalvoTests : StarDriveTest
         Tick(ticks: 7, dt: 1f / 60f);
 
         AssertEqual(10, shots, "ten shots 0.01 s apart within 0.1 s at 60 ticks a second");
-        AssertEqual(10, shooter.ShotsFired, "and the unit is seen firing each of them");
     }
 
     [TestMethod]

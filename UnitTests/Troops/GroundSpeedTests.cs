@@ -167,11 +167,14 @@ public class GroundSpeedTests : StarDriveTest
         TroopUnit walker = marines.Units[1];
         walker.Weapon = "Basic Rifle";
         walker.Armor = walker.Equipment = null;
+        int landed = 0;
+        UState.EvtOnGroundShot += shot => { if (shot.ShooterUnit == soldier) ++landed; };
+        int Fired() => landed + (Homeworld.Troops.Field.ShotsInFlight?.Count(s => s.ShooterUnit == soldier) ?? 0);
         GroundFight.Update(Homeworld, 0.5f);
         AssertEqual(60f, soldier.X, "a unit slowed to 0 stays where it stands");
         Assert.IsTrue(walker.X > 60f, "setup: the others walk toward their targets");
 
-        Assert.AreEqual(0, soldier.ShotsFired, "with nothing in its reach it holds its fire");
+        Assert.AreEqual(0, Fired(), "with nothing in its reach it holds its fire");
         TroopUnit target = enemies.Units[0];
         target.X = 90f;
         target.Y = 60f;
@@ -179,7 +182,7 @@ public class GroundSpeedTests : StarDriveTest
                       "setup: the enemy comes within the Rail Rifle's reach, short of its full-chance range");
         soldier.Cooldown = 0f;
         GroundFight.Update(Homeworld, 0.02f);
-        Assert.IsTrue(soldier.ShotsFired > 0, "it turns to the enemy that came within its reach and fires");
+        Assert.IsTrue(Fired() > 0, "it turns to the enemy that came within its reach and fires");
         Assert.AreSame(target, soldier.Target, "at him");
         AssertEqual(60f, soldier.X, "from where it stands, never closing in");
     }

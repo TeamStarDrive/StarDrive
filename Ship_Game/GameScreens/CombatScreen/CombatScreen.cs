@@ -210,8 +210,6 @@ namespace Ship_Game
         {
             Troop shooter = shot.ShooterTroop;
             bool beamKill = shot.Weapon.IsBeam && shot.Killed;
-            if (shooter != null && !beamKill)
-                shooter.DoAttack();
 
             if (ZoomShown)
             {

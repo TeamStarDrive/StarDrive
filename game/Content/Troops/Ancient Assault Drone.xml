@@ -15,13 +15,10 @@
   <RaceType>Remnant</RaceType>
   <first_frame>1</first_frame>
   <num_idle_frames>11</num_idle_frames>
-  <num_attack_frames>14</num_attack_frames>
   <animated>true</animated>
   <idle_x_offset>16</idle_x_offset>
   <idle_y_offset>16</idle_y_offset>
-  <attack_width>97</attack_width>
   <idle_path>Remnant/assaultdrone_idle</idle_path>
-  <attack_path>Remnant/assaultdrone_attack</attack_path>
 
   <sound_attack>sd_ground_remenantdefender_01</sound_attack>
 
@@ -29,6 +26,7 @@
   <Strength>18</Strength>
   <UnitCount>3</UnitCount>
   <Soldiers>3</Soldiers>
+  <WeaponSlots>2</WeaponSlots>
   <UnitDrawSize>1.5</UnitDrawSize>
   <MaxStrength>18</MaxStrength>
   <UnitArmor>0.75</UnitArmor>

@@ -762,7 +762,6 @@ namespace Ship_Game
         static void FireShots(Planet planet, Troop troop, TroopUnit unit, int slot, IWeaponTemplate weapon,
                               int shots, TroopUnit target, Building building, float distance)
         {
-            unit.ShotsFired += shots;
             int projectiles = shots * weapon.ProjectileCount;
             for (int i = 0; i < projectiles; ++i)
             {

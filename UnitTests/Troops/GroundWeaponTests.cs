@@ -343,10 +343,11 @@ public class GroundWeaponTests : StarDriveTest
         Assert.IsTrue(forThePlayer >= 2 && forThePlayer < colonization.GroundWeaponsUnlocked.Count,
                       "setup: the tech unlocks weapons for every race, one for the player's race and one for another's");
         AssertEqual(forThePlayer, weapons.Length, "every ground weapon the player's race gets is shown, and no other race's");
+        Troop vehicle = UnlockItem.VehicleOf("ALL", Player);
         foreach (UnlockItem item in weapons)
         {
             if (item.groundWeapon.GroundMount == GroundMount.Vehicle)
-                Assert.AreEqual("Spider Tank", item.carrier?.Name, $"{item.Title}, a vehicle's weapon, shows the tank");
+                Assert.AreSame(vehicle ?? playersSoldier, item.carrier, $"{item.Title}, a vehicle's weapon, shows the race's vehicle, or its soldier while it has none");
             else
                 Assert.AreSame(playersSoldier, item.carrier, $"{item.Title} shows the soldier of the player's race");
             Assert.AreEqual(WeaponTemplate.GroundDisplayName(item.groundWeapon), item.Title, "under the weapon's own name");
@@ -363,12 +364,17 @@ public class GroundWeaponTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ATechShowsAVehiclesWeaponUnderTheSpiderTank()
+    public void ATechShowsAVehiclesWeaponUnderTheRacesVehicleOrItsSoldierWithoutOne()
     {
         Technology tech = ResourceManager.TechsList.First(t => t.GroundWeaponsUnlocked.Any(w => w.Name == "Mass Driver"));
-        UnlockItem massDriver = UnlockItem.CreateUnlocksList(tech, Player).First(u => u.Type == UnlockType.GroundWeapon && u.groundWeapon.UID == "Mass Driver");
-        Assert.AreEqual("Spider Tank", massDriver.carrier?.Name, "soldiers cannot carry it, so the tank shows it");
-        Assert.AreEqual("Spider Tank", UnlockItem.VehicleOf("ALL", Player)?.Name);
+        UnlockItem MassDriverFor(Empire e)
+            => UnlockItem.CreateUnlocksList(tech, e).First(u => u.Type == UnlockType.GroundWeapon && u.groundWeapon.UID == "Mass Driver");
+        Empire opteris = UState.CreateEmpire(ResourceManager.MajorRaces.First(r => r.Traits.ShipType == "Opteris"), isPlayer: false);
+        Assert.AreEqual("Spider Tank", MassDriverFor(opteris).carrier?.Name, "soldiers cannot carry it, so the Opteris see it on their Spider Tank (3322)");
+
+        Assert.AreNotEqual("Opteris", Player.data.Traits.ShipType, "setup: the player is of another race");
+        Assert.IsNull(UnlockItem.VehicleOf("ALL", Player), "setup: which has no ground vehicle of its own yet");
+        Assert.AreSame(UnlockItem.SoldierOf("ALL", Player), MassDriverFor(Player).carrier, "so it sees the weapon on its soldier");
         Assert.IsFalse(UnlockItem.SoldierOf("ALL", Player).IsVehicle, "and a soldier's weapon still shows a soldier");
     }
 

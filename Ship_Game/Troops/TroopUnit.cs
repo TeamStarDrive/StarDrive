@@ -26,7 +26,6 @@ namespace Ship_Game
         [StarData] public string[] MoreGear;
         [StarData] public float ShieldHitAgo;
         public double ShieldHitAt;
-        public int ShotsFired;
         public bool Moving;
         public Troop Squad;
 

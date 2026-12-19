@@ -39,17 +39,13 @@ namespace Ship_Game
         public bool PaintMask;
         [StarData] public int Level;
         [StarData] public int num_idle_frames;
-        [StarData] public int num_attack_frames;
         [StarData] public int idle_x_offset;
         [StarData] public int idle_y_offset;
-        [StarData] public int attack_width = 128;
-        [StarData] public string attack_path;
         [StarData] public bool facingRight;
         [StarData] public string Description;
         [StarData] public int BoardingStrength;
         [StarData] public bool LandedThisTurn;
         [StarData] public string TexturePath;
-        [StarData] public bool Idle = true;
         [StarData] public int WhichFrame = 1;
         [XmlElement(ElementName = "Strength")] public float BaseStrength;
         [StarData] public int HardAttack;
@@ -127,7 +123,6 @@ namespace Ship_Game
         SpriteSystem.TextureAtlas TroopAnim;
         SpriteSystem.TextureAtlas FramesFrom;
         SubTexture[] IdleFrames;
-        SubTexture[] AttackFrames;
 
         void InitializeAtlas(GameScreen screen)
         {
@@ -181,9 +176,8 @@ namespace Ship_Game
 
         SubTexture GetDefaultTex() => GetAnimation(TexturePath) ?? ResourceManager.RootContent.DefaultTexture();
         SubTexture GetIdleTex(int whichFrame) => GetAnimation($"{idle_path}{whichFrame:00}") ?? GetDefaultTex();
-        SubTexture GetAttackTex(int whichFrame) => GetAnimation($"{attack_path}{whichFrame:00}") ?? GetDefaultTex();
 
-        public SubTexture UnitFrame(UniverseState us, bool attacking, float share)
+        public SubTexture UnitFrame(UniverseState us, float share)
         {
             if (TroopAnim == null || TroopAnim.IsDisposed)
                 InitializeAtlas(us.Screen);
@@ -193,20 +187,19 @@ namespace Ship_Game
             if (FramesFrom != TroopAnim)
             {
                 FramesFrom = TroopAnim;
-                IdleFrames = AttackFrames = null;
+                IdleFrames = null;
             }
-            SubTexture[] frames = attacking ? (AttackFrames ??= LoadFrames(attacking: true))
-                                            : (IdleFrames ??= LoadFrames(attacking: false));
+            SubTexture[] frames = IdleFrames ??= LoadFrames();
             if (frames.Length == 0)
                 return GetDefaultTex();
             return frames[((int)(share * frames.Length)).Clamped(0, frames.Length - 1)];
         }
 
-        SubTexture[] LoadFrames(bool attacking)
+        SubTexture[] LoadFrames()
         {
-            var frames = new SubTexture[Math.Max(attacking ? num_attack_frames : num_idle_frames, 0)];
+            var frames = new SubTexture[Math.Max(num_idle_frames, 0)];
             for (int i = 0; i < frames.Length; ++i)
-                frames[i] = attacking ? GetAttackTex(first_frame + i) : GetIdleTex(first_frame + i);
+                frames[i] = GetIdleTex(first_frame + i);
             return frames;
         }
 
@@ -241,12 +234,6 @@ namespace Ship_Game
             }
         }
 
-        public void DoAttack()
-        {
-            Idle       = false;
-            WhichFrame = first_frame;
-        }
-
         public string StrengthText => $"Strength: {Strength.String(1)}";
 
         public void Draw(UniverseState us, SpriteBatch batch, Vector2 pos, Vector2 size)
@@ -256,14 +243,18 @@ namespace Ship_Game
 
         public void Draw(UniverseState us, SpriteBatch sb, Rectangle drawRect) => Draw(us, sb, drawRect, SquadColor);
 
-        public void Draw(UniverseState us, SpriteBatch sb, Rectangle drawRect, Color? color)
+        internal SubTexture CurrentFrame(UniverseState us)
         {
             // TransientContent.Unload() (load-from-in-game) disposes the cached atlas;
             // without the IsDisposed check the stale ref serves x_red forever.
             if (TroopAnim == null || TroopAnim.IsDisposed)
                 InitializeAtlas(us.Screen);
+            return animated ? GetIdleTex(WhichFrame) : GetDefaultTex();
+        }
 
-            SubTexture tex = !animated ? GetDefaultTex() : Idle ? GetIdleTex(WhichFrame) : GetAttackTex(WhichFrame);
+        public void Draw(UniverseState us, SpriteBatch sb, Rectangle drawRect, Color? color)
+        {
+            SubTexture tex = CurrentFrame(us);
             SubTexture paint = color != null ? PaintOf(us, tex) : null;
             if (!animated)
             {
@@ -283,7 +274,7 @@ namespace Ship_Game
         {
             int x_offset = idle_x_offset;
             int y_offset = idle_y_offset;
-            int width = Idle ? tex.Width : attack_width;
+            int width = tex.Width;
 
             float scale = drawRect.Width / 128f;
             drawRect.Width = (int)(width * scale);
@@ -348,33 +339,15 @@ namespace Ship_Game
             if (UpdateTimer > 0f)
                 return;
 
-            if (!Idle)
+            UpdateTimer = 1f / num_idle_frames;
+            if (WhichFrame >= first_frame + num_idle_frames - 1)
             {
-                UpdateTimer = 0.75f / num_attack_frames;
-                if (WhichFrame >= num_attack_frames)
-                {
-                    WhichFrame = first_frame;
-                    Idle = true;
-                }
-                else
-                {
-                    WhichFrame++;
-                }
+                WhichFrame = first_frame;
             }
             else
             {
-                UpdateTimer = 1f / num_idle_frames;
-                if (WhichFrame >= num_idle_frames)
-                {
-                    WhichFrame = first_frame;
-                }
-                else
-                {
-                    WhichFrame++;
-                }
+                WhichFrame++;
             }
-
-            //Log.Write(ConsoleColor.Blue, $"Frame={WhichFrame} first={first_frame} idle={num_idle_frames} attack={num_attack_frames}");
         }
 
         // Added by McShooterz, FB: changed it to level up every kill with decreasing chances

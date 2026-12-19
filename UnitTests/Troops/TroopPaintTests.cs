@@ -143,7 +143,7 @@ public class TroopPaintTests : StarDriveTest
         void Finds(string body, int sheetPixels)
         {
             Troop troop = ResourceManager.CreateTroop(body, Player);
-            SubTexture frame = troop.UnitFrame(UState, attacking: false, 0f);
+            SubTexture frame = troop.UnitFrame(UState, 0f);
             SubTexture paint = troop.PaintOf(UState, frame);
             Assert.IsNotNull(paint, $"{body} has a paint picture for {frame.Name}");
             Assert.IsTrue(paint.Width == frame.Width && paint.Height == frame.Height, $"{body}: the paint covers its frame exactly");
@@ -179,7 +179,7 @@ public class TroopPaintTests : StarDriveTest
         Assert.IsNotNull(icon, "the colony screen's marine icon has paint");
         Assert.IsTrue(icon.Width == marine.IconTexture.Width && icon.Height == marine.IconTexture.Height, "the size of the icon");
         Troop antlion = ResourceManager.CreateTroop("Antlion", Player);
-        Assert.IsNull(antlion.PaintOf(UState, antlion.UnitFrame(UState, attacking: false, 0f)), "an Antlion is drawn as it is");
+        Assert.IsNull(antlion.PaintOf(UState, antlion.UnitFrame(UState, 0f)), "an Antlion is drawn as it is");
         Assert.IsNull(antlion.IconPaint, "and so is its icon");
     }
 
@@ -281,11 +281,11 @@ public class TroopPaintTests : StarDriveTest
     public void ThePaintGoesWithItsContentAndIsMadeAgainAfter()
     {
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
-        SubTexture paint = marine.PaintOf(UState, marine.UnitFrame(UState, attacking: false, 0f));
+        SubTexture paint = marine.PaintOf(UState, marine.UnitFrame(UState, 0f));
         Assert.IsNotNull(paint, "setup: the marine's paint");
         UState.Screen.TransientContent.Unload();
         Assert.IsTrue(paint.Texture.IsDisposed, "unloading the universe's content disposes it");
-        SubTexture again = marine.PaintOf(UState, marine.UnitFrame(UState, attacking: false, 0f));
+        SubTexture again = marine.PaintOf(UState, marine.UnitFrame(UState, 0f));
         Assert.IsTrue(again != null && !again.Texture.IsDisposed, "and the next draw makes it again");
     }
 
@@ -293,7 +293,7 @@ public class TroopPaintTests : StarDriveTest
     public void APictureGetsNoPaintWhenItsFileIsAnotherSize()
     {
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
-        SubTexture frame = marine.UnitFrame(UState, attacking: false, 0f);
+        SubTexture frame = marine.UnitFrame(UState, 0f);
         var paint = new TroopPaint(Hue(340f, 30f), UState.Screen.TransientContent.Device, "Textures/Troops/Human/marine_idle0000");
         var smaller = new SubTexture(frame.Name, frame.X, frame.Y, 64, 64, frame.Texture, null);
         Assert.IsNull(paint.Of(smaller, "Textures/Troops/Human"), "a picture drawn at another size than its file");

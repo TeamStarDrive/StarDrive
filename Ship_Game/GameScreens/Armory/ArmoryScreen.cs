@@ -1023,7 +1023,7 @@ namespace Ship_Game.GameScreens.Armory
             Troop squad = Editor.Squad;
             if (squad == null || count <= 0)
                 return;
-            SubTexture frame = squad.UnitFrame(ParentUniverse.UState, attacking: false, clock * 0.6f % 1f);
+            SubTexture frame = squad.UnitFrame(ParentUniverse.UState, clock * 0.6f % 1f);
             Color? color = Editor.Design?.PaintColor(Player, figure);
             SubTexture paint = color != null ? squad.PaintOf(ParentUniverse.UState, frame) : null;
             float cell = area.W / count;

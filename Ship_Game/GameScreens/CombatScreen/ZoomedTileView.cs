@@ -30,7 +30,7 @@ namespace Ship_Game
         public const float FramePixels = 128f;
         public const float FrameMiddle = 64f;
         public const float FootShare = 0.8f;
-        public const float AttackTime = 0.75f;
+        const float SeenTime = 0.75f;
         public const float IdleCycle = 1f;
         public const float FaceTolerance = 0.5f;
         public const float BarWidth = FrameSize / 3f;
@@ -119,9 +119,6 @@ namespace Ship_Game
 
         sealed class UnitLook
         {
-            public int Shots;
-            public double Seen;
-            public double AttackStart = double.NegativeInfinity;
             public Troop Troop;
             public float X;
             public float Y;
@@ -302,35 +299,6 @@ namespace Ship_Game
             return new Vector2(center.X + MathF.Cos(angle) * distance, center.Y + MathF.Sin(angle) * distance);
         }
 
-        public bool PlaysAttack(TroopUnit unit, double clock, out float share)
-        {
-            int shots = unit.ShotsFired;
-            share = 0f;
-            if (!Looks.TryGetValue(unit, out UnitLook look))
-            {
-                Looks[unit] = new UnitLook { Shots = shots, Seen = clock };
-                return false;
-            }
-
-            bool seenLately = clock - look.Seen <= AttackTime;
-            look.Seen = clock;
-            double sinceAttack = clock - look.AttackStart;
-            if (look.Shots != shots)
-            {
-                look.Shots = shots;
-                if (seenLately && sinceAttack >= AttackTime)
-                {
-                    look.AttackStart = clock;
-                    sinceAttack = 0.0;
-                }
-            }
-
-            if (sinceAttack >= AttackTime)
-                return false;
-            share = (float)(sinceAttack / AttackTime);
-            return true;
-        }
-
         public void OnShotLanded(in GroundShot shot, double clock)
         {
             if (shot.Planet == P)
@@ -450,7 +418,7 @@ namespace Ship_Game
             if (jet == null)
                 return;
             Troop troop = figure.Troop;
-            SubTexture frame = troop.UnitFrame(P.Universe, attacking: false, 0f);
+            SubTexture frame = troop.UnitFrame(P.Universe, 0f);
             float size = UnitSizeAt(troop, figure.Y);
             float zoom = FrameSize * size / FramePixels;
             float frameHeight = FrameSize * size;
@@ -503,10 +471,10 @@ namespace Ship_Game
                 float hp = unit.HP;
                 if (!Looks.TryGetValue(unit, out UnitLook look))
                 {
-                    look = new UnitLook { Shots = unit.ShotsFired, Seen = clock, HP = hp };
+                    look = new UnitLook { HP = hp };
                     Looks[unit] = look;
                 }
-                bool seenLately = look.Frame == DrawFrame - 1 && clock - look.TrackedAt <= AttackTime;
+                bool seenLately = look.Frame == DrawFrame - 1 && clock - look.TrackedAt <= SeenTime;
                 if (fighting && seenLately && hp > look.HP && clock - look.HealMarkAt >= HealMarkGap)
                 {
                     look.HealMarkAt = clock;
@@ -631,10 +599,7 @@ namespace Ship_Game
         {
             Troop troop = figure.Troop;
             TroopUnit unit = figure.Unit;
-            bool attacking = PlaysAttack(unit, clock, out float share);
-            if (!attacking)
-                share = IdleShare(clock, figure.Order);
-            SubTexture frame = troop.UnitFrame(P.Universe, attacking, share);
+            SubTexture frame = troop.UnitFrame(P.Universe, IdleShare(clock, figure.Order));
 
             float size = UnitSizeAt(troop, figure.Y);
             float zoom = FrameSize * size / FramePixels;
@@ -744,7 +709,7 @@ namespace Ship_Game
             foreach (KeyValuePair<TroopUnit, UnitLook> pair in Looks)
             {
                 UnitLook look = pair.Value;
-                if (look.Frame != DrawFrame - 1 || look.Troop == null || pair.Key.Alive || clock - look.TrackedAt > AttackTime)
+                if (look.Frame != DrawFrame - 1 || look.Troop == null || pair.Key.Alive || clock - look.TrackedAt > SeenTime)
                     continue;
                 bool crash = look.Troop.IsAirborne;
                 Falls.Add(new Fall { Troop = look.Troop, Unit = pair.Key, Picture = PickBodyPicture(look.Troop, BodyPicks),
@@ -882,7 +847,7 @@ namespace Ship_Game
             float lift = FrameSize * size * CrashLiftShare(since);
             Vector2 ground = FieldToScreen(at.X, at.Y);
             float alpha = FallAlphaAt(fall, clock);
-            SubTexture frame = fall.Troop.UnitFrame(P.Universe, attacking: false, 0f);
+            SubTexture frame = fall.Troop.UnitFrame(P.Universe, 0f);
             float anchorX = fall.Right ? FrameMiddle : frame.Width - FrameMiddle;
             Color? color = fall.Troop.UnitColor(fall.Unit);
             DrawPainted(batch, frame, color != null ? fall.Troop.PaintOf(P.Universe, frame) : null, color,
@@ -920,7 +885,7 @@ namespace Ship_Game
                     continue;
                 }
 
-                SubTexture frame = fall.Troop.UnitFrame(P.Universe, attacking: false, 0f);
+                SubTexture frame = fall.Troop.UnitFrame(P.Universe, 0f);
                 float anchorX = fall.Right ? FrameMiddle : frame.Width - FrameMiddle;
                 float rotation = (fall.Right ? -1f : 1f) * tip * MathF.PI / 2f;
                 DrawPainted(batch, frame, color != null ? fall.Troop.PaintOf(P.Universe, frame) : null, color,
