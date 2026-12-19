@@ -12,9 +12,10 @@ namespace UnitTests.Troops;
 /// <summary>
 /// An empire's automatic design for a body (3044 B, 3093 C) arms its fireteams with the best weapon the empire can use
 /// on that body, by damage per second with its techs, leaving out weapons that reach under 40 while anything else fits.
-/// An infantry squad's last 0 to 2 teams carry the best weapon aimed at buildings first; how many depends on the share
-/// of combat buildings and vehicles among what the empires at war with it field on their planets and ships, counted
-/// once a turn and saved: under 10% none, under 30% one, more two, and one at peace (3100 A); factions are not counted. Vehicles carry the best vehicle weapon on every tank, and
+/// An infantry squad's last team carries the best weapon aimed at buildings first, or none does; which depends on the
+/// share of combat buildings and vehicles among what the empires at war with it field on their planets and ships, counted
+/// once a turn and saved: under 10% none, from 10% one, never more, and one at peace (3100 A, 3320); factions are not
+/// counted. Vehicles carry the best vehicle weapon on every tank, and
 /// creatures their own. The player's default design for a body, while the player can build it, comes before the
 /// automatic one; AI empires build the automatic one, or a premade design for the AI (3188, PremadeAITroopDesignTests). Every squad made for an empire gets that design, a
 /// faction's its premade one. A colony queues a squad by its design, the automatic one by its body alone, which gets
@@ -83,8 +84,8 @@ public class AutomaticTroopDesignTests : StarDriveTest
         AssertEqual(0, Empire.HeavyTeamsFor(atWar: true, 0, 0), "an enemy with nothing on the ground");
         AssertEqual(0, Empire.HeavyTeamsFor(atWar: true, 9, 100), "under 10%");
         AssertEqual(1, Empire.HeavyTeamsFor(atWar: true, 10, 100), "from 10%");
-        AssertEqual(1, Empire.HeavyTeamsFor(atWar: true, 29, 100), "under 30%");
-        AssertEqual(2, Empire.HeavyTeamsFor(atWar: true, 30, 100), "from 30%");
+        AssertEqual(1, Empire.HeavyTeamsFor(atWar: true, 30, 100), "still one from 30%");
+        AssertEqual(1, Empire.HeavyTeamsFor(atWar: true, 100, 100), "and one at most, all armor: a squad of three teams keeps two for its main weapon");
     }
 
     [TestMethod]
@@ -105,27 +106,26 @@ public class AutomaticTroopDesignTests : StarDriveTest
 
         SetWar(Player, Enemy, true);
         Player.UpdateHeavyTeams();
-        AssertEqual(2, Player.HeavyTeams, $"an enemy with only its {buildings} combat buildings is all armor");
+        AssertEqual(1, Player.HeavyTeams, $"an enemy with only its {buildings} combat buildings is all armor");
 
         var added = new Array<Troop>();
-        Assert.IsTrue(theirs.RoomForSquads(Enemy) >= 5 * buildings, "setup: room for five squads per building");
-        for (int i = 0; i < 4 * buildings; ++i)
+        for (int i = 0; i < 10 * buildings; ++i)
         {
             Troop marines = ResourceManager.CreateTroop("Space Marine", Enemy);
             added.Add(marines);
             theirs.AddTroop(marines);
         }
         Player.UpdateHeavyTeams();
-        AssertEqual(1, Player.HeavyTeams, "four infantry squads for every building make a fifth of it armor");
+        AssertEqual(0, Player.HeavyTeams, "ten infantry squads for every building bring its armor under a tenth");
 
-        for (int i = 4 * buildings; i < 5 * buildings; ++i)
+        for (int i = 0; i < buildings; ++i)
         {
             Troop tanks = ResourceManager.CreateTroop("Spider Tank", Enemy);
             added.Add(tanks);
             theirs.AddTroop(tanks);
         }
         Player.UpdateHeavyTeams();
-        AssertEqual(2, Player.HeavyTeams, "and a tank squad for every building brings it to a third, as tanks are armor too");
+        AssertEqual(1, Player.HeavyTeams, "and a tank squad for every building brings it back over a tenth, as tanks are armor too");
 
         foreach (Troop t in added)
             theirs.Troops.TryRemoveTroop(t, quiet: true);
@@ -134,11 +134,11 @@ public class AutomaticTroopDesignTests : StarDriveTest
         Assert.IsTrue(Enemy.OwnedShips.Contains(carrier), "setup: the carrier is theirs");
         foreach (Troop crew in carrier.GetOurTroops().ToArray())
             carrier.RemoveAnyTroop(crew);
-        for (int i = 0; i < 4 * buildings; ++i)
+        for (int i = 0; i < 10 * buildings; ++i)
             ResourceManager.CreateTroop("Space Marine", Enemy).LandOnShip(carrier);
-        Assert.IsTrue(carrier.TroopCount >= 4 * buildings, "setup: the squads are aboard");
+        Assert.IsTrue(carrier.TroopCount >= 10 * buildings, "setup: the squads are aboard");
         Player.UpdateHeavyTeams();
-        AssertEqual(1, Player.HeavyTeams, "squads aboard their ships count as well");
+        AssertEqual(0, Player.HeavyTeams, "squads aboard their ships count as well");
     }
 
     [TestMethod]
@@ -161,7 +161,7 @@ public class AutomaticTroopDesignTests : StarDriveTest
     [TestMethod]
     public void TheHeavyTeamCountAndAQueuedDesignAreSaved()
     {
-        Player.SetHeavyTeamsForTesting(2);
+        Player.SetHeavyTeamsForTesting(0);
         var mine = new TroopDesign
         {
             Name = Default, Troop = "Space Marine", Weapons = new[] { Launcher }, IsPlayerDesign = true, IsDefault = true,
@@ -175,7 +175,7 @@ public class AutomaticTroopDesignTests : StarDriveTest
         SavedGame save = Universe.Save("UnitTest.AutomaticTroopDesigns", throwOnError: true);
         UniverseScreen loaded = LoadSave(save.SaveFile);
 
-        AssertEqual(2, loaded.UState.Player.HeavyTeams, "the heavy-team count is saved, so a squad finished before the next count gets the same loadout");
+        AssertEqual(0, loaded.UState.Player.HeavyTeams, "the heavy-team count is saved, so a squad finished before the next count gets the same loadout");
         Assert.AreEqual(Default, loaded.UState.GetPlanet(Homeworld.Id).ConstructionQueueSnapshot.Single().TroopDesignName,
                         "and so is the design a queued squad was ordered with");
     }
@@ -222,17 +222,14 @@ public class AutomaticTroopDesignTests : StarDriveTest
         TroopDesign marines = Player.AutomaticTroopDesign("Space Marine");
         Assert.IsTrue(marines.IsAutomatic, "the automatic design");
         Assert.AreEqual("Space Marine: best loadout", marines.Name);
-        CollectionAssert.AreEqual(Weapons((Rifle, 4), (Launcher, 1)), Teams(marines, 5),
-                                  "four teams of the best rifle that reaches 40, not the stronger short one, and a heavy team");
-        Assert.IsTrue(Enumerable.Range(0, 5).All(marines.ClosesIn), "every team closes in to its effective range");
+        CollectionAssert.AreEqual(Weapons((Rifle, 2), (Launcher, 1)), Teams(marines, 3),
+                                  "two teams of the best rifle that reaches 40, not the stronger short one, and a heavy team");
+        Assert.IsTrue(Enumerable.Range(0, 3).All(marines.ClosesIn), "every team closes in to its effective range");
 
-        Player.SetHeavyTeamsForTesting(2);
-        CollectionAssert.AreEqual(Weapons((Rifle, 3), (Launcher, 2)), Teams(Player.AutomaticTroopDesign("Space Marine"), 5),
-                                  "two heavy teams when the enemies field much armor");
         Player.SetHeavyTeamsForTesting(0);
-        CollectionAssert.AreEqual(Weapons((Rifle, 5)), Teams(Player.AutomaticTroopDesign("Space Marine"), 5), "none when they field little");
+        CollectionAssert.AreEqual(Weapons((Rifle, 3)), Teams(Player.AutomaticTroopDesign("Space Marine"), 3), "none when they field little");
 
-        CollectionAssert.AreEqual(Weapons((Cannon, 4)), Teams(Player.AutomaticTroopDesign("Spider Tank"), 4),
+        CollectionAssert.AreEqual(Weapons((Cannon, 3)), Teams(Player.AutomaticTroopDesign("Spider Tank"), 3),
                                   "every tank carries the best vehicle weapon");
         Player.UnlockEmpireTroop("Wyvern");
         Assert.AreSame(ResourceManager.PremadeTroopDesign("Wyvern"), Player.AutomaticTroopDesign("Wyvern"), "a creature keeps its own");
@@ -262,7 +259,7 @@ public class AutomaticTroopDesignTests : StarDriveTest
     {
         Player.SetHeavyTeamsForTesting(1);
         Troop marines = ResourceManager.CreateTroop("Space Marine", Player);
-        AssertEqual(16, marines.Units.Count(u => u.Weapon == Rifle), "four teams of four with the best rifle");
+        AssertEqual(8, marines.Units.Count(u => u.Weapon == Rifle), "two teams of four with the best rifle");
         AssertEqual(4, marines.Units.Count(u => u.Weapon == Launcher), "and one with the launcher");
 
         Enemy.UnlockEmpireTroop("Space Marine");
@@ -284,9 +281,9 @@ public class AutomaticTroopDesignTests : StarDriveTest
         AssertEqual(0.001f, Player.TroopDesignActualCost(Player.AutomaticTroopDesign("Space Marine")), queued.Cost,
                     "at the price of the loadout when queued");
 
-        Player.SetHeavyTeamsForTesting(2);
+        Player.SetHeavyTeamsForTesting(0);
         Troop built = Rush();
-        AssertEqual(8, built.Units.Count(u => u.Weapon == Launcher), "it comes out with the loadout of when it is finished: two heavy teams");
+        AssertEqual(0, built.Units.Count(u => u.Weapon == Launcher), "it comes out with the loadout of when it is finished: no heavy team");
 
         var mine = new TroopDesign
         {

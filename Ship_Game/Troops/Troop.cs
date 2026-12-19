@@ -436,9 +436,9 @@ namespace Ship_Game
         public const float ReferenceShotDamage = 2f;
         public const float LeastShotShareThroughArmor = 0.1f;
 
-        public const int DefaultSquadSize = 20;
+        public const int DefaultSquadSize = 12;
         public const int DefaultFireUnits = 10;
-        public const int DefaultVehicleSquadSize = 4;
+        public const int DefaultVehicleSquadSize = 3;
         public const int DefaultVehicleFireUnits = 3;
         public int SquadSize => Soldiers > 0 ? Soldiers : IsVehicle ? DefaultVehicleSquadSize : DefaultSquadSize;
         public int FireUnits => UnitCount > 0 ? UnitCount : IsVehicle ? DefaultVehicleFireUnits : DefaultFireUnits;

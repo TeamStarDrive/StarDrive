@@ -28,7 +28,7 @@
   <Cost>120</Cost>
   <Strength>18</Strength>
   <UnitCount>3</UnitCount>
-  <Soldiers>4</Soldiers>
+  <Soldiers>3</Soldiers>
   <UnitDrawSize>1.5</UnitDrawSize>
   <MaxStrength>18</MaxStrength>
   <UnitArmor>0.75</UnitArmor>

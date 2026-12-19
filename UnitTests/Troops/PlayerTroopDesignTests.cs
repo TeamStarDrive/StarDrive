@@ -110,8 +110,11 @@ public class PlayerTroopDesignTests : StarDriveTest
     {
         Assert.IsTrue(ResourceManager.IsValidTroopDesign(Marines("x", $"{Rifle}; {Launcher}"), "x"), "setup: two teams' weapons, the last repeating");
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(Marines("x", $"{Rifle}; -"), "x"), "a team with no weapon");
-        Assert.IsFalse(ResourceManager.IsValidTroopDesign(Marines("x", $"{Rifle}; {Rifle}; {Rifle}; {Rifle}; {Rifle}; {Rifle}"), "x"),
-                       "six teams for a squad of five");
+        Assert.IsTrue(ResourceManager.IsValidTroopDesign(Marines("x", $"{Rifle}; {Rifle}; {Launcher}"), "x"), "three teams for a squad of three");
+        Assert.IsFalse(ResourceManager.IsValidTroopDesign(Marines("x", $"{Rifle}; {Rifle}; {Rifle}; {Rifle}"), "x"),
+                       "four teams for a squad of three, as a design saved when squads had five is left out (3321)");
+        Assert.IsFalse(ResourceManager.IsValidTroopDesign(TroopDesign.Parse("x", $"Version=4\nName=x\nTroop=Spider Tank\nWeapons={TankGun}; {TankGun}; {TankGun}; {TankGun}\n"), "x"),
+                       "and four vehicles' weapons for a squad of three");
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(TroopDesign.Parse("x", "Version=4\nName=x\nTroop=Space Marine\n"), "x"), "no weapon");
         TroopDesign plated = Marines("x", Rifle);
         plated.Armor = new[] { "Plate" };
@@ -147,10 +150,10 @@ public class PlayerTroopDesignTests : StarDriveTest
         TroopDesign faded = Marines("TEST_Faded", "Rifle");
         faded.Colors = new Color?[] { new Color(10, 20, 30, 128) };
         Assert.IsFalse(faded.SurvivesSave(), "a color the file cannot hold fails the read-back check");
-        TroopDesign five = TroopDesign.Parse("t", $"Version=4\nName=TEST_Five\nTroop=Space Marine\nWeapons={Rifle}\nColors=Empire; Empire; Empire; Empire; Empire\n");
-        Assert.IsTrue(ResourceManager.IsValidTroopDesign(five, "t"), "setup: a color for each of the five teams");
-        TroopDesign tooMany = TroopDesign.Parse("t", $"Version=4\nName=TEST_Six\nTroop=Space Marine\nWeapons={Rifle}\nColors=Empire; Empire; Empire; Empire; Empire; Empire\n");
-        Assert.IsFalse(ResourceManager.IsValidTroopDesign(tooMany, "t"), "six colors for a squad of five teams");
+        TroopDesign three = TroopDesign.Parse("t", $"Version=4\nName=TEST_Three\nTroop=Space Marine\nWeapons={Rifle}\nColors=Empire; Empire; Empire\n");
+        Assert.IsTrue(ResourceManager.IsValidTroopDesign(three, "t"), "setup: a color for each of the three teams");
+        TroopDesign tooMany = TroopDesign.Parse("t", $"Version=4\nName=TEST_Four\nTroop=Space Marine\nWeapons={Rifle}\nColors=Empire; Empire; Empire; Empire\n");
+        Assert.IsFalse(ResourceManager.IsValidTroopDesign(tooMany, "t"), "four colors for a squad of three teams");
         StringAssert.DoesNotMatch(plain.ToText(), new System.Text.RegularExpressions.Regex("Colors"), "and writes no Colors line");
         AssertEqual(0, plain.Armor.Length + plain.Gear.Length, "and without armor or gear lines");
     }
@@ -401,13 +404,14 @@ public class PlayerTroopDesignTests : StarDriveTest
         ((WeaponTemplate)basic).GroundCost = 4.5f;
         ResourceManager.SetTroopBodyCosts();
 
-        AssertEqual(0.001f, marine.Cost - 20 * 4.5f * 0.5f, ResourceManager.TroopBodyCost("Space Marine"),
-                    "the body is its troop's cost less twenty rifles at a soldier's half share");
+        const float share = 10f / 12f;
+        AssertEqual(0.001f, marine.Cost - 12 * 4.5f * share, ResourceManager.TroopBodyCost("Space Marine"),
+                    "the body is its troop's cost less twelve rifles at a soldier's share, 10 units over 12 soldiers");
         AssertEqual(0.001f, marine.Cost, ResourceManager.TroopDesignCost(ResourceManager.PremadeTroopDesign("Space Marine")),
                     "the premade design costs what the troop does");
-        TroopDesign rocketeers = Marines("TEST_Rocketeers", $"Basic Rifle; Basic Rifle; Basic Rifle; Basic Rifle; {Launcher}");
-        float expected = marine.Cost - 20 * 4.5f * 0.5f + (16 * 4.5f + 4 * 10f) * 0.5f;
-        AssertEqual(0.001f, expected, ResourceManager.TroopDesignCost(rocketeers), "four teams of rifles and one of launchers of 10");
+        TroopDesign rocketeers = Marines("TEST_Rocketeers", $"Basic Rifle; Basic Rifle; {Launcher}");
+        float expected = marine.Cost - 12 * 4.5f * share + (8 * 4.5f + 4 * 10f) * share;
+        AssertEqual(0.001f, expected, ResourceManager.TroopDesignCost(rocketeers), "two teams of rifles and one of launchers of 10");
 
         Assert.IsTrue(ResourceManager.TryCreateTroop(rocketeers, Player, out Troop built), "setup: a squad of the design");
         AssertEqual(0.001f, expected, built.BaseCost, "the squad costs its design");

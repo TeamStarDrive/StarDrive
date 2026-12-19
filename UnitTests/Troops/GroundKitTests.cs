@@ -91,12 +91,12 @@ public class GroundKitTests : StarDriveTest
         float max = squad.UnitMaxHP;
         squad.Units[7].HP = 8f;
         squad.Units[10].HP = 5f;
-        squad.Units[12].HP = 0f;
+        squad.Units[11].HP = 0f;
         FightWith(squad);
         Assert.IsTrue(GroundFight.Update(Homeworld, 1f), "setup: a fight runs");
         AssertEqual(0.001f, 5f + 0.2f, squad.Units[10].HP, "the most wounded unit, in another team, gets the second's healing (3182)");
         AssertEqual(0.001f, 8f, squad.Units[7].HP, "a less wounded one waits");
-        AssertEqual(0f, squad.Units[12].HP, "the dead stay dead");
+        AssertEqual(0f, squad.Units[11].HP, "the dead stay dead");
 
         GroundFight.Update(Homeworld, 100f);
         AssertEqual(0.001f, max, squad.Units[10].HP, "a long fight heals the wounded to full");

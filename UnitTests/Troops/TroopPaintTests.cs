@@ -220,13 +220,17 @@ public class TroopPaintTests : StarDriveTest
     public void EachTeamWearsItsOwnColorAndTheSquadsPictureTeamOnes()
     {
         TroopDesign design = MyDesign(Teal);
-        design.Colors = new Color?[] { Teal, TroopDesign.OwnersColor, null };
+        design.Colors = new Color?[] { Teal, TroopDesign.OwnersColor };
         Assert.IsTrue(ResourceManager.TryCreateTroop(design, Player, out Troop squad), "setup: a squad of my design");
         AssertEqual(4, squad.TeamSize, "setup: teams of 4");
+        AssertEqual(3, squad.Figures, "setup: three teams");
         Assert.AreEqual(Teal, squad.UnitColor(squad.Units[3]), "the first team's soldiers in its color");
         Assert.AreEqual(Player.EmpireColor, squad.UnitColor(squad.Units[4]), "the second team's in the empire's color");
-        Assert.IsNull(squad.UnitColor(squad.Units[8]), "the third team's as drawn");
-        Assert.IsNull(squad.UnitColor(squad.Units[19]), "and the last team repeats the last entry");
+        Assert.AreEqual(Player.EmpireColor, squad.UnitColor(squad.Units[11]), "and the third team, past the list, repeats its last entry");
+        design.Colors = new Color?[] { Teal, null };
+        Assert.IsTrue(ResourceManager.TryCreateTroop(design, Player, out Troop original), "setup: a squad whose second team is on Original");
+        Assert.IsNull(original.UnitColor(original.Units[4]), "a team on Original is drawn as painted");
+        Assert.IsNull(original.UnitColor(original.Units[11]), "and so is the team after it");
         Assert.AreEqual(Teal, squad.SquadColor, "a picture of the whole squad wears the first team's color");
     }
 

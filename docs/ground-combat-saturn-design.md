@@ -3,11 +3,11 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight) and 4 (PR #593, troop design) are merged into
 `saturn-1.70`. Phase 5, which replaces the tiles with one field for the whole planet (3271), is being built on
 `features/saturn-1.70-groundcombat/phase5`, and boarding is phase 6. Progress is tracked under
-[Release plan](#release-plan). Decisions 2815-3319 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+[Release plan](#release-plan). Decisions 2815-3321 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
-A troop is a squad that ships carry and land as before: 20 soldiers in 5 fireteams of 4 for infantry, 4 vehicles,
+A troop is a squad that ships carry and land as before: 12 soldiers in 3 fireteams of 4 for infantry, 3 vehicles,
 or a few creatures. Every squad on a planet fights on one field, the whole planet's, and every soldier fights on his
 own there, with his own HP, armor and weapon. The planet changes hands when no defending squad or combat building is
 left. Combat buildings fight with real ground weapons, effects and sounds. The player can open the planet's field in
@@ -22,10 +22,10 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-19,
-decisions up to 3315). The decision log below records how it got here, in order; where an older decision or a later
-section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a) and its
-view (step 1b) are built, the parts marked "coming" are planned but not built, and the balance numbers will change in a balance pass
-after phase 5 (3276).
+decisions up to 3321). The decision log below records how it got here, in order; where an older decision or a later
+section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
+view (step 1b), the squads on the tiles (step 1c) and the smaller squads (step 2) are built, the parts marked "coming"
+are planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
 ### What a mod needs for Saturn
 
@@ -37,8 +37,8 @@ after phase 5 (3276).
   that lists a piece unlocks it, so a mod whose copies of vanilla's armor, shield and other gear techs leave the lists
   out never gets those pieces, and nothing at load says so.
 - **Combat buildings**: `DefaultGroundWeapon` and `GroundWeaponSlots`.
-- **Troop XML**: `Soldiers` and `UnitCount` for any troop that is not an infantry squad of 20 balanced as 10 units, or
-  a vehicle squad of 4 balanced as 3.
+- **Troop XML**: `Soldiers` and `UnitCount` for any troop that is not an infantry squad of 12 balanced as 10 units, or
+  a vehicle squad of 3 balanced as 3 (3276).
 - Vanilla ground weapons and troop designs load in every mod, even one that turns vanilla weapons off; a mod replaces
   one with a file of the same name (2921 A).
 - Optional: **premade designs for the AI** in a `GroundUnitsDesigns` folder, which load as ship designs do (below,
@@ -72,9 +72,9 @@ fields the ground fight reads:
 | `PaintMaxBrightness` | Parts brighter than this, from 0 to 1, stay as drawn, such as a flash in the paint's hue. | 1 |
 | `PaintMask` | `true` takes the paint from mask pictures instead: for each picture, one of the same name and size in a `Paint` folder beside it, white where the paint is. | false |
 
-Vanilla: every race has one infantry body, unlocked at Colonization (3104): 20 soldiers balanced as 10 units, so a
-Space Marine has 10 HP and a squad 200. The Spider Tank (Armor tech) and the Ancient Assault Drone (the Remnant troop
-tech) are vehicles, 4 balanced as 3; the drone is airborne (3286). The creatures (Antlion, Wyvern 8 balanced as 3, and the Skeleton) come only from
+Vanilla: every race has one infantry body, unlocked at Colonization (3104): 12 soldiers in 3 teams of 4, balanced as
+10 units, so a Space Marine has 10 HP and a squad 120 (3276). The Spider Tank (Armor tech) and the Ancient Assault
+Drone (the Remnant troop tech) are vehicles, 3 balanced as 3; the drone is airborne (3286). The creatures (Antlion, Wyvern 8 balanced as 3, and the Skeleton) come only from
 events. A race may have several vehicles.
 
 Squad colors (3040 A, 3045 A, 3046, 3110-3112, 3119-3122): each fireteam of one of the player's designs wears the
@@ -96,8 +96,10 @@ Vulfar's blue armor (220) and the Ancient Assault Drone's gold trim (35, 12, bri
 
 ### Fireteams and troop designs
 
-An infantry squad is made of fireteams of 4 soldiers (20 soldiers are 5 teams), a vehicle squad of one vehicle per
-team; when the soldiers do not divide by 4 the last team is smaller. Each team carries one weapon, one armor piece and
+An infantry squad is made of fireteams of 4 soldiers (12 soldiers are 3 teams), a vehicle squad of one vehicle per
+team; when the soldiers do not divide by 4 the last team is smaller. A design that lists more teams than its body has,
+such as one saved when infantry squads had 5 teams or edited by hand, is left out at load with a warning and shows in
+no list (3321). Each team carries one weapon, one armor piece and
 one gear piece, and each vehicle as many weapons and gear pieces as its type's `WeaponSlots` and `GearSlots` (3089,
 3090, 3217). A design file (`.troop`, plain text):
 
@@ -396,7 +398,8 @@ A tech unlocks pieces as it unlocks ground weapons:
 - Each level adds 5% to HP and damage and a point of critical chance (2894 A), and takes 1.5 points off the moving-fire
   penalty (3230). A squad's strength, which the AI and the screens use, is a rating from its living soldiers' HP,
   shields, healing, armor and the damage their weapons land in a reference fight: a fresh Space Marines squad with
-  the Basic Rifle and no armor rates 20 (2966 A, 3251).
+  the Basic Rifle and no armor rates 10 x sqrt(1.2 x 2), about 15.5: 1.2 times the reference squad's HP and twice its
+  damage (2966 A, 3251, 3276).
 - The reference fight (3251, 3253-3256): a target standing still 100 away, half the field (`ReferenceFightDistance`).
   The unit walks at its full speed until the target is within its first weapon's max range, then on to that weapon's
   effective range if its team closes in, or stands there if it does not, and fires for 60 s
@@ -406,8 +409,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   move unless guided or `Stabilized`. A unit that cannot move, or has no first weapon, waits for its target to walk
   in at the default speed of 5 and loses nothing on the move. Each weapon's damage per second counts at the share of
   it that lands, set against that of a reference rifle of 20 and 40, the Basic Rifle's ranges, at speed 5 closing in
-  (`ReferenceEffectiveRange`, `ReferenceMaxRange`), which counts whole; a fresh Space Marines squad rates 20 while its
-  rifle keeps those ranges. The damage per second the screens show is the whole chance with any `HitChanceBonus`,
+  (`ReferenceEffectiveRange`, `ReferenceMaxRange`), which counts whole; a fresh Space Marines squad rates by its HP and
+  damage alone while its rifle keeps those ranges. The damage per second the screens show is the whole chance with any `HitChanceBonus`,
   and leaves the fight out. Boarding and landing still go by strength, so a squad's speed and stance count there too,
   though they mean nothing aboard (3186, phase 6).
 - A squad landing on another empire's planet takes the damage of its buildings' landing defenses
@@ -442,9 +445,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   for the AI while the automatic one is not a quarter stronger (below, 3188); factions use the premade ones.
 - An automatic design arms its infantry teams with the best troops-first weapon the empire can use on the body, by
   the share of its damage per second with its techs that lands in the reference fight (3251), preferring weapons
-  that reach 40 or more, and its last 0 to 2 teams with the best
-  buildings-first weapon. How many heavy teams depends on the combat buildings and vehicle squads among what the
-  empires at war with it field: under 10% none, under 30% one, more two, and one at peace (3093, 3100 A). Vehicles carry
+  that reach 40 or more, and its last team, or none, with the best buildings-first weapon. Whether it gets that heavy
+  team depends on the combat buildings and vehicle squads among what the empires at war with it field: under 10%
+  none, from 10% one, never more, and one at peace (3093, 3100 A, 3320). Vehicles carry
   the best vehicle weapon on every vehicle; creatures keep their own.
 - A colony queues a squad by its design at the design's price; a "best loadout" squad gets the loadout of when it is
   finished (3102 A).
@@ -533,8 +536,6 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 5
 
-- Smaller vanilla squads (3276): 12 soldiers for infantry, in 3 teams of 4, and 3 vehicles. A mod sets its own
-  with `Soldiers`; a team stays 4 soldiers, or one vehicle.
 - The Codex and tooltips for phases 4 and 5 (3292).
 - Then the balance pass and the AI-only galaxy probe (2969 A).
 
@@ -992,6 +993,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3317 | When a combat building leaves the owner's side with more squads than its room of 3301, its squads over the room launch into space, as a finished troop with no room does (3307): at the planet's next ground turn with no fight, the owner's own squads first, the last landed first, then its allies'. In place of the owner's squad over the room taking a second spot, as Claude proposed (Gilad, 2026-12-19; which squads and when as Claude proposed it). |
 | 3318 | The colony screen's troops tab (3298) and bombing on the field (3308), the open parts of phase 5's step 1c, move to phase 6; step 1c ends with the squads on the tiles (3313, 3316, 3317) (Gilad, 2026-12-19). |
 | 3319 | Escape on the field leaves the combat screen for the universe, during a fight or after it, as it does from the grid; a right click or the field's close button still closes the field and brings back the grid. Amends 3310 (Gilad, 2026-12-19). |
+| 3320 | An automatic infantry design gets at most one heavy team: under 10% of combat buildings and vehicles among what the empires at war with it field none, from 10% one, and one at peace, so a squad of three teams keeps two for its main weapon. Amends 3093 and 3100 A for step 2's squads of 3 teams (Gilad, 2026-12-19; over keeping up to two). |
+| 3321 | A troop design that lists more teams than its body has, such as one saved when infantry squads had 5 teams or a design file edited by hand, is left out at load with a warning and shows in no list; the player deletes the old ones (Gilad, 2026-12-19; over keeping its first teams). |
 
 ## How ground combat worked before Saturn
 
@@ -1640,7 +1643,11 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     selecting one and a right click launching it (3313), none on a combat building's tile (3316), and the owner's
     squads over its room launching when a combat building is finished (3317). The troops tab and bombing on the
     field move to phase 6 (3318).
-- [ ] **2. Squad size.** Infantry squads of 12 soldiers in 3 teams of 4, vehicle squads of 3 vehicles (3276).
+- [x] **2. Squad size.** Infantry squads of 12 soldiers in 3 teams of 4, vehicle squads of 3 vehicles (3276), the
+  Spider Tank and the Ancient Assault Drone 3 in their XML, the larger creatures staying 8; at most one heavy team
+  (3320); a design with more teams than its body left out (3321). The squads' total firepower stays, each soldier
+  firing as often as his share of the 10 units allows; their HP falls to 60% for infantry and 75% for vehicles until
+  the balance pass (3276).
 - [ ] **2b. Race vehicles.** An airborne vehicle and a ground vehicle of its own for each race, the Spider Tank becoming one race's; which race, the technologies that unlock them and their art are settled then (3286, 3289, 3290).
 - [ ] **3. Codex and tooltips**, for phases 4 and 5 (3292). The Battle, Landing and Bombardment entries, and whatever
   phase 4's text says about tiles. From phase 4:
@@ -1669,6 +1676,11 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     of them says that no troop is drawn on the tiles during a fight, that none stands on a combat building's tile
     (3316), or that a right click on a squad on the combat screen's grid launches it. Nothing says either that
     the owner's squads over its room launch when a combat building is finished (3317).
+
+  From step 2 (found 2026-12-19):
+  - Squads (`CodexGroundCombatSquadsText`): "Infantry squads have twenty soldiers, tanks and drones four, and the
+    larger creatures eight", "a squad of twenty fires as hard as its troop's numbers say", and "A fresh squad of
+    Space Marines in their premade design with no bonuses has 20"; now twelve and three, and about 15.5 (3276).
 
   From step 1b (found 2026-12-19):
   - The Battle (`CodexGroundCombatBattleText`): "The tactical view" speaks of watching the fight on the 7 by 5 grid
@@ -1751,6 +1763,10 @@ Nothing open. Notes for later:
 - Balance pass (3097 B, 3098): with 10-HP soldiers the Spider Tank rates 17.7 against fresh Marines' 20.0 but wins 36 of 60
   duels (probe 2026-12-14). The rating counts the tank's 0.75 armor against rifles, but not that Marines lose a rifle
   with every soldier a cannon hit kills while rifle fire spreads over all four tanks. Heavy teams (3093) answer it in play.
+- Balance pass, squad size (3276): with 12 soldiers a fresh Space Marines squad rates about 15.5 in place of 20, its
+  HP 120 in place of 200, its firepower the same. Flat strength numbers outside the field now buy more squads: the
+  AI's `LeastTroopStrengthOffEnemyPlanets` of 40 was two fresh squads and is now three, and a ship's mechanical boarding
+  defense (10, 30 or 50) weighs more against a squad, as with 3033 A.
 - Units might act smarter as they level up (Gilad, 2026-12-13): for example closing in or choosing targets better.
   Not in phase 1; to be decided with the zoomed fight (phase 3) or the troop designer (phase 4).
 - 2884 was chosen from a sheet of four backgrounds: the whole picture, the tile's piece blown up, ground built from

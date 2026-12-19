@@ -9,7 +9,7 @@ namespace Ship_Game
     public partial class Empire
     {
         public const float ShortGroundRange = 40f;
-        public const int MaxHeavyTeams = 2;
+        public const int MaxHeavyTeams = 1;
 
         [StarData(DefaultValue = 1)] int HeavyTeamsWanted = 1;
         [StarData] public Array<string> ObsoletePremadeTroopDesigns = new();
@@ -28,7 +28,7 @@ namespace Ship_Game
             if (all <= 0)
                 return 0;
             float share = armored / (float)all;
-            return share < 0.1f ? 0 : share < 0.3f ? 1 : MaxHeavyTeams;
+            return share < 0.1f ? 0 : MaxHeavyTeams;
         }
 
         public void UpdateHeavyTeams()

@@ -146,9 +146,9 @@ public class TroopDesignTests : StarDriveTest
 
         Troop marine = ResourceManager.CreateTroop("Space Marine", null);
 
-        CollectionAssert.AreEqual(Enumerable.Repeat(Rifle, 4).Concat(Enumerable.Repeat(Launcher, 16)).ToArray(),
+        CollectionAssert.AreEqual(Enumerable.Repeat(Rifle, 4).Concat(Enumerable.Repeat(Launcher, 8)).ToArray(),
                                 UnitWeapons(marine), "a troop made for no empire gets its premade design: the first fireteam of four the first weapon, the others the last");
-        Assert.AreEqual(Launcher, marine.UnitWeapon(marine.Units[19]).UID, "a soldier's weapon resolves to its template");
+        Assert.AreEqual(Launcher, marine.UnitWeapon(marine.Units[11]).UID, "a soldier's weapon resolves to its template");
     }
 
     [TestMethod]

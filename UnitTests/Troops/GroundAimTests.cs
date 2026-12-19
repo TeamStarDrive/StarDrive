@@ -17,7 +17,8 @@ namespace UnitTests.Troops;
 /// minute from first reaching it; the walk counts against it. Each of its weapons fires whenever the target is within
 /// its own reach, losing 15% of its chance on the move, less 1.5 points a level, unless guided or steadied. A unit that
 /// cannot move waits for its target to walk in at the default speed. The share is set against a Basic Rifle's at the
-/// default speed, so fresh Space Marines stay at 20 (3251, 3253, 3255, 3256). Teams walk at their full speed (3254).
+/// default speed, so fresh Space Marines rate by their HP and damage alone (3251, 3253, 3255, 3256). Teams walk at their
+/// full speed (3254).
 /// Three new gear pieces: the Scope, its wearer's weapons hitting a quarter more often, never above 100% (3258); Jump
 /// Jets, 3 points of speed; Stabilizers, steady fire on the move at no cost in speed (3246, 3257). The AI's automatic
 /// design rates weapons and pieces by the same measure.
@@ -147,13 +148,13 @@ public class GroundAimTests : StarDriveTest
     public void ASoldierWearingAScopeHitsAQuarterMoreOftenInAFight()
     {
         AddGun(Gun, 100f, 200f, hit: 40f, damage: 0.001f, delay: 0.05f);
-        AssertHitsAQuarterMore(FireScoped(Gun, ticks: 120), "a 40% gun");
+        AssertHitsAQuarterMore(FireScoped(Gun, ticks: 200), "a 40% gun");
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
             UID = BeamGun, Name = BeamGun, DamageAmount = 0.001f, HitChance = 40f, FireDelay = 0.05f, IsBeam = true, BeamDuration = 0.05f,
             GroundEffectiveRange = 100f, GroundMaxRange = 200f, GroundTarget = GroundTarget.Units, GroundMount = GroundMount.Infantry,
         });
-        AssertHitsAQuarterMore(FireScoped(BeamGun, ticks: 240), "a 40% beam");
+        AssertHitsAQuarterMore(FireScoped(BeamGun, ticks: 400), "a 40% beam");
     }
 
     static void AssertHitsAQuarterMore((int hits, int shots) fired, string weapon)
@@ -234,7 +235,7 @@ public class GroundAimTests : StarDriveTest
 
         IWeaponTemplate basic = Weapon("Basic Rifle");
         AssertEqual(0.0001f, 1f, GroundFight.AimFactor(basic, basic, false, Troop.DefaultUnitSpeed, 0, false),
-                    "the Basic Rifle at the default speed counts whole, so fresh Space Marines stay at 20");
+                    "the Basic Rifle at the default speed counts whole, so fresh Space Marines rate by their HP and damage alone");
         AssertEqual(0.0001f, (4f * 0.75f + 56f) / 72f / rifle, GroundFight.AimFactor(basic, null, false, 5f, 0, false),
                     "a unit with no first weapon stands, and its others wait for their targets to walk in");
     }
@@ -244,15 +245,16 @@ public class GroundAimTests : StarDriveTest
     {
         IWeaponTemplate rifle = Weapon("Basic Rifle");
         Troop plain = Squad("Space Marine");
-        AssertEqual(0.001f, 20f, plain.StrengthFor(Player), "setup: fresh Space Marines are 20");
+        float fresh = 10f * Root(2.4f);
+        AssertEqual(0.001f, fresh, plain.StrengthFor(Player), "setup: fresh Space Marines are 10 x sqrt(1.2 x 2)");
 
         Troop jets = Squad("Space Marine", "Jump Jets");
-        AssertEqual(0.001f, 20f * Root(GroundFight.AimFactor(rifle, rifle, false, 8f, 0, false)), jets.StrengthFor(Player),
+        AssertEqual(0.001f, fresh * Root(GroundFight.AimFactor(rifle, rifle, false, 8f, 0, false)), jets.StrengthFor(Player),
                     "Jump Jets bring them to the fight sooner (3253)");
-        Assert.IsTrue(jets.StrengthFor(Player) > 20.5f, "and that counts");
+        Assert.IsTrue(jets.StrengthFor(Player) > fresh * 1.025f, "and that counts");
 
         Troop scoped = Squad("Space Marine", "Scope");
-        AssertEqual(0.001f, 20f * Root(1.25f), scoped.StrengthFor(Player), "a Scope lands a quarter more of their damage (3258)");
+        AssertEqual(0.001f, fresh * Root(1.25f), scoped.StrengthFor(Player), "a Scope lands a quarter more of their damage (3258)");
         AssertEqual(0.001f, 1.25f * plain.GroundDamagePerSecond(Player), scoped.GroundDamagePerSecond(Player),
                     "the damage per second shown counts it too");
         AssertEqual(0.001f, plain.GroundDamagePerSecond(Player), jets.GroundDamagePerSecond(Player),
@@ -261,9 +263,9 @@ public class GroundAimTests : StarDriveTest
         Troop held = Squad("Space Marine");
         foreach (TroopUnit unit in held.Units)
             unit.KeepsRange = true;
-        AssertEqual(0.001f, 20f * Root(GroundFight.AimFactor(rifle, rifle, true, 5f, 0, false)), held.StrengthFor(Player),
+        AssertEqual(0.001f, fresh * Root(GroundFight.AimFactor(rifle, rifle, true, 5f, 0, false)), held.StrengthFor(Player),
                     "a team held at its max range lands less (3255)");
-        Assert.IsTrue(held.StrengthFor(Player) < 18f, "much less");
+        Assert.IsTrue(held.StrengthFor(Player) < 0.9f * fresh, "much less");
 
         Troop tank = Squad("Spider Tank");
         Troop steadied = Squad("Spider Tank", "Stabilizers");

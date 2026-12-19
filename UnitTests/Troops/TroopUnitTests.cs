@@ -10,7 +10,7 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// A troop is a squad of soldiers: its troop type's soldier count, 20 when the XML leaves it out, each with the HP of
+/// A troop is a squad of soldiers: its troop type's soldier count, 12 when the XML leaves it out, each with the HP of
 /// one of its troop's units when the XML gives no unit HP: 10 for each point of the XML Strength split across its
 /// UnitCount, so a squad has more HP than its Strength says when it has more soldiers than units. HP is the living soldiers'
 /// total; damage and healing given in strength points come as 10 HP each. Damage goes to the weakest living soldier
@@ -30,7 +30,7 @@ public class TroopUnitTests : StarDriveTest
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
     }
 
-    const int InfantryUnits = 20;
+    const int InfantryUnits = 12;
 
     static float[] HPs(Troop troop) => troop.Units.Select(u => u.HP).ToArray();
 
@@ -58,7 +58,7 @@ public class TroopUnitTests : StarDriveTest
     public void ANewSquadHasItsTypesSoldierCountEachWithTheHPOfOneOfItsUnits()
     {
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
-        AssertHPs(marine, Squad(10f), "Space Marine, no soldier or unit count in its XML: 20 soldiers of 10 HP, as one of its 10 units");
+        AssertHPs(marine, Squad(10f), "Space Marine, no soldier or unit count in its XML: 12 soldiers of 10 HP, as one of its 10 units");
         Assert.IsTrue(marine.IsHealthFull, "a new squad is at full health");
 
         Troop wyvern = ResourceManager.CreateTroop("Wyvern", Player);
@@ -75,7 +75,7 @@ public class TroopUnitTests : StarDriveTest
 
         Assert.IsFalse(dead, "the squad lives on");
         AssertHPs(marine, Squad(10f, 0f, 0f, 5f), "after 2.5 damage");
-        Assert.AreEqual(18, marine.Units.Count(u => u.Alive), "two soldiers fell");
+        Assert.AreEqual(10, marine.Units.Count(u => u.Alive), "two soldiers fell");
 
         marine.DamageTroop(0.5f, Homeworld, out _);
         AssertHPs(marine, Squad(10f, 0f, 0f, 0f), "the wounded soldier takes the next hit");
@@ -86,7 +86,7 @@ public class TroopUnitTests : StarDriveTest
     {
         Troop marine = Marine();
 
-        marine.DamageTroop(19.5f, Homeworld, out bool dead);
+        marine.DamageTroop(11.5f, Homeworld, out bool dead);
         Assert.IsFalse(dead, "setup: one soldier is left");
 
         marine.DamageTroop(0.5f, Homeworld, out dead);
@@ -101,7 +101,7 @@ public class TroopUnitTests : StarDriveTest
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
         marine.LandOnShip(ship);
 
-        float damage = 22f;
+        float damage = 14f;
         marine.DamageTroop(ship, ref damage);
 
         AssertEqual(0.001f, 2f, damage, "the damage beyond the squad's HP is left over");
@@ -133,7 +133,7 @@ public class TroopUnitTests : StarDriveTest
         marine.Level = 4;
 
         AssertEqual(0.001f, 12f, marine.UnitMaxHP, "level 4: +20%");
-        AssertEqual(0.001f, 240f, marine.MaxHP, "twenty soldiers of 12");
+        AssertEqual(0.001f, 144f, marine.MaxHP, "twelve soldiers of 12");
         Assert.IsTrue(marine.IsWounded, "a level gained raises the max, not the HP");
     }
 

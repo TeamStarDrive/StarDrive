@@ -263,9 +263,9 @@ public class GroundShieldTests : StarDriveTest
         Assert.AreEqual("4", TroopInfoUIElement.ShieldText(panel), "the troop panel shows a full shield per unit");
         panel.SoakWithShield(panel.Units[0], 4f);
         panel.SoakWithShield(panel.Units[1], 4f);
-        Assert.AreEqual("3.6/4", TroopInfoUIElement.ShieldText(panel), "and what is left of it, on average, while it recharges");
+        Assert.AreEqual("3.3/4", TroopInfoUIElement.ShieldText(panel), "and what is left of it, on average, while it recharges");
         panel.DamageUnit(panel.Units[0], 1000f);
-        Assert.AreEqual("3.8/4", TroopInfoUIElement.ShieldText(panel), "over the living units only");
+        Assert.AreEqual("3.6/4", TroopInfoUIElement.ShieldText(panel), "over the living units only");
         Assert.AreEqual("0", TroopInfoUIElement.ShieldText(Squad(Marines("-"), Player)), "none without a shield");
     }
 
@@ -285,7 +285,7 @@ public class GroundShieldTests : StarDriveTest
         Homeworld.AddTroop(marines);
         var drop = new OrbitalDrop { TargetTile = tile, Surface = Homeworld };
         for (int i = 0; i < 40 && marines.Units.All(u => u.ShieldSpent <= 0f); ++i)
-            drop.DamageTroops(5, Player);
+            drop.DamageTroops(4, Player);
         Assert.IsTrue(marines.Units.Any(u => u.ShieldSpent > 0f), "setup: a bomb hit some soldiers");
         Assert.IsTrue(marines.Units.All(u => u.HP.AlmostEqual(marines.UnitMaxHP, 0.001f)),
                       "a bomb's share smaller than a soldier's shield is all spent on the shield");

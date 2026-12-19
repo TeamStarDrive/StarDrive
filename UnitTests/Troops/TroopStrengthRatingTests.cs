@@ -14,10 +14,11 @@ using static UnitTests.Troops.FieldSetup;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// Each soldier has the HP of one of his troop's units, 10 for a Space Marine, so a Space Marines squad of twenty has 200;
-/// they fire at half their weapon's rate, for the ten units the squad weighs. A troop's Strength is a combat rating
+/// Each soldier has the HP of one of his troop's units, 10 for a Space Marine, so a Space Marines squad of twelve has 120;
+/// they fire at 10/12 of their weapon's rate, for the ten units the squad weighs. A troop's Strength is a combat rating
 /// from its living units' HP and their weapons' damage per second, armor weighed against a rifle shot: a fresh level-0
-/// Space Marines squad with the Basic Rifle has twice the HP and twice the damage of the 10-rated reference, so 20. It
+/// Space Marines squad with the Basic Rifle has 1.2 times the HP and twice the damage of the 10-rated reference, so
+/// 10 x sqrt(2.4), about 15.5. It
 /// rises with better weapons and levels and falls with wounds and deaths; a squad without weapons rates 0 but lives
 /// while it has HP. A landing injury comes as 10 HP a point. A weapon's GroundTarget makes it fire at a building
 /// while one stands, or at units while any are on the field; without one a unit on the move goes for the nearer, and
@@ -62,7 +63,7 @@ public class TroopStrengthRatingTests : StarDriveTest
         }
     }
 
-    const float FreshMarines = 20f;
+    static readonly float FreshMarines = 10f * (float)Math.Sqrt(2.4);
 
     static Troop Marines(Empire owner)
     {
@@ -89,16 +90,16 @@ public class TroopStrengthRatingTests : StarDriveTest
     bool Tick() => GroundFight.Update(Homeworld, 0.02f);
 
     [TestMethod]
-    public void ASpaceMarineHas10HPAndAFreshSquadOfTwentyWithTheBasicRifleIsStrength20()
+    public void ASpaceMarineHas10HPAndAFreshSquadOfTwelveWithTheBasicRifleIsStrength15Point5()
     {
         Troop marines = Marines(Player);
 
-        AssertEqual(20, marines.Units.Count, "a Space Marines squad has twenty soldiers");
+        AssertEqual(12, marines.Units.Count, "a Space Marines squad has twelve soldiers");
         Assert.IsTrue(marines.Units.All(u => u.HP.AlmostEqual(10f)), "each Space Marine has 10 HP");
-        AssertEqual(0.001f, 200f, marines.HP, "twenty of them");
+        AssertEqual(0.001f, 120f, marines.HP, "twelve of them");
         AssertEqual(0.001f, 1f, ResourceManager.GetGroundWeaponOrNull("Basic Rifle").FireDelay, "the rifle fires every second");
-        AssertEqual(0.001f, FreshMarines, marines.Strength,
-                    "twice the HP and twice the damage of the 10-rated reference squad: 10 x sqrt(2 x 2)");
+        AssertEqual(0.001f, 15.4919f, marines.Strength,
+                    "1.2 times the HP and twice the damage of the 10-rated reference squad: 10 x sqrt(1.2 x 2)");
         AssertEqual(0.001f, FreshMarines, marines.ActualStrengthMax, "and that is its max");
         AssertEqual(0.001f, FreshMarines, ResourceManager.GetTroopTemplate("Space Marine").Strength, "its template rates the same");
     }
@@ -132,18 +133,18 @@ public class TroopStrengthRatingTests : StarDriveTest
         Troop marines = Marines(Player);
 
         marines.DamageUnits(5f);
-        AssertEqual(0.001f, FreshMarines * (float)Math.Sqrt(0.975), marines.Strength, "a wound of 5 of 200 HP, every soldier still firing");
+        AssertEqual(0.001f, FreshMarines * (float)Math.Sqrt(115.0 / 120.0), marines.Strength, "a wound of 5 of 120 HP, every soldier still firing");
 
         marines.HealTroop(0.25f);
-        AssertEqual(0.001f, 197.5f, marines.HP, "a quarter of a strength point of healing is 2.5 HP on the wounded soldier");
+        AssertEqual(0.001f, 117.5f, marines.HP, "a quarter of a strength point of healing is 2.5 HP on the wounded soldier");
 
-        marines.DamageUnits(77.5f);
-        AssertEqual(12, marines.LivingUnits, "setup: eight soldiers fell");
-        AssertEqual(0.001f, FreshMarines * 0.6f, marines.Strength, "twelve soldiers with 120 HP fire three fifths as much: sqrt(0.6 x 0.6)");
+        marines.DamageUnits(57.5f);
+        AssertEqual(6, marines.LivingUnits, "setup: six soldiers fell");
+        AssertEqual(0.001f, FreshMarines * 0.5f, marines.Strength, "six soldiers with 60 HP fire half as much: sqrt(0.5 x 0.5)");
 
         marines.HealTroop(2f);
-        AssertEqual(14, marines.LivingUnits, "two strength points of healing, 20 HP, bring two soldiers back");
-        Assert.IsTrue(marines.Strength > FreshMarines * 0.6f, "and raises the strength");
+        AssertEqual(8, marines.LivingUnits, "two strength points of healing, 20 HP, bring two soldiers back");
+        Assert.IsTrue(marines.Strength > FreshMarines * 0.5f, "and raises the strength");
     }
 
     [TestMethod]
@@ -175,7 +176,7 @@ public class TroopStrengthRatingTests : StarDriveTest
 
         Assert.IsTrue(marines.TryLandTroop(theirs), "setup: the troop lands");
 
-        AssertEqual(0.001f, 190f, marines.HP, "an injury of 1 point takes 10 HP");
+        AssertEqual(0.001f, 110f, marines.HP, "an injury of 1 point takes 10 HP");
     }
 
     [TestMethod]
@@ -301,7 +302,7 @@ public class TroopStrengthRatingTests : StarDriveTest
         Deploy(defenders, b.FieldX - GroundFight.BuildingRadius - 80f, b.FieldY);
 
         int atBuilding = 0, atUnits = 0;
-        for (int i = 0; i < 200; ++i)
+        for (int i = 0; i < 335; ++i)
         {
             foreach (TroopUnit unit in raiders.Units)
                 unit.ClearTarget();
@@ -312,7 +313,7 @@ public class TroopStrengthRatingTests : StarDriveTest
 
         float share = atBuilding / (float)(atBuilding + atUnits);
         Assert.IsTrue(share > 0.07f && share < 0.115f,
-                      $"the building is picked about once in 11, weighing as much as one of the ten units its enemy's twenty soldiers stand for: building {atBuilding}, units {atUnits}");
+                      $"the building is picked about once in 11, weighing as much as one of the ten units its enemy's twelve soldiers stand for: building {atBuilding}, units {atUnits}");
     }
 
     static void AddBrokenGun(float damage)

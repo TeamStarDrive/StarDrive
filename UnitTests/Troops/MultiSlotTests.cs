@@ -173,7 +173,7 @@ public class MultiSlotTests : StarDriveTest
         int cannonAlone = Of(ShotsInSixSeconds(Cannon), Cannon);
         int rifleAlone = Of(ShotsInSixSeconds(Rifle), Rifle);
         Map<string, int> both = ShotsInSixSeconds($"{Cannon} + {Rifle}");
-        AssertEqual(8, cannonAlone, "setup: each of the 4 tanks fires its cannon at once and again 4 s later, every 3 s at its 3/4 share");
+        AssertEqual(6, cannonAlone, "setup: each of the 3 tanks fires its cannon at once and again 3 s later, every 3 s at its full share");
         Assert.IsTrue(rifleAlone > cannonAlone, "setup: the rifle fires more often");
         AssertEqual(cannonAlone, Of(both, Cannon), "the cannon keeps its own rate beside the rifle (3219)");
         AssertEqual(rifleAlone, Of(both, Rifle), "and the rifle its own");
@@ -310,10 +310,10 @@ public class MultiSlotTests : StarDriveTest
 
         Assert.IsTrue(editor.Put(LoadoutKind.Weapons, 0, Rifle, 1), "setup: the rifle back in the second slot");
         Assert.IsTrue(editor.CopyToAll(0), "Copy to all");
-        Assert.IsTrue(editor.ItemOf(LoadoutKind.Weapons, 3, 1) == Rifle && editor.ItemOf(LoadoutKind.Gear, 3, 1) == "Repair Kit",
+        Assert.IsTrue(editor.ItemOf(LoadoutKind.Weapons, 2, 1) == Rifle && editor.ItemOf(LoadoutKind.Gear, 2, 1) == "Repair Kit",
                       "copies every slot to every team");
-        Assert.IsTrue(editor.Clear(3), "Clear");
-        Assert.IsTrue(editor.ItemOf(LoadoutKind.Weapons, 3, 1) == null && editor.ItemOf(LoadoutKind.Gear, 3, 1) == null,
+        Assert.IsTrue(editor.Clear(2), "Clear");
+        Assert.IsTrue(editor.ItemOf(LoadoutKind.Weapons, 2, 1) == null && editor.ItemOf(LoadoutKind.Gear, 2, 1) == null,
                       "gives the team its standard loadout back, the extra slots empty when it names none");
         Assert.IsTrue(editor.Squad.Units[0].MoreWeapons[0] == Rifle, "and the squad it shows carries what the design says");
     }
@@ -326,13 +326,13 @@ public class MultiSlotTests : StarDriveTest
         Assert.IsTrue(editor.Put(LoadoutKind.Weapons, 1, Rifle, 1), "setup: a rifle in team 2's second slot");
         Assert.IsTrue(editor.Design.SurvivesSave(), "it saves (3224)");
         TroopDesign back = TroopDesign.Parse("x", editor.Design.ToText());
-        Assert.IsTrue(back.WeaponAt(3, 0) == editor.Design.WeaponAt(3, 0) && back.WeaponAt(1, 1) == Rifle && back.WeaponAt(2, 1) == null,
+        Assert.IsTrue(back.WeaponAt(0, 0) == editor.Design.WeaponAt(0, 0) && back.WeaponAt(1, 1) == Rifle && back.WeaponAt(2, 1) == null,
                       "and every team reads back as it was");
 
         Assert.IsTrue(editor.Edit(Tanks($"{Cannon} + {Rifle}")), "setup: a design whose one entry arms every team with both");
         Assert.IsTrue(editor.Put(LoadoutKind.Weapons, 1, Short, 0), "setup: another first weapon for team 2");
         back = TroopDesign.Parse("x", editor.Design.ToText());
-        Assert.IsTrue(back.WeaponAt(1, 0) == Short && back.WeaponAt(1, 1) == Rifle && back.WeaponAt(3, 1) == Rifle,
+        Assert.IsTrue(back.WeaponAt(1, 0) == Short && back.WeaponAt(1, 1) == Rifle && back.WeaponAt(2, 1) == Rifle,
                       "every team keeps the second weapon the shared entry gave it");
         Assert.IsTrue(editor.Design.SurvivesSave());
     }

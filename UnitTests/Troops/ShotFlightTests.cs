@@ -27,7 +27,7 @@ public class ShotFlightTests : StarDriveTest
     const string Carrier = "TEST_Excalibur-Class Supercarrier";
     const string Gun = "TEST_FlightGun";
     const string Killer = "TEST_FlightKiller";
-    const int SquadUnits = 20;
+    const int SquadUnits = 12;
     readonly Planet Homeworld;
     GroundField Field => Homeworld.Troops.Field;
 
@@ -99,7 +99,7 @@ public class ShotFlightTests : StarDriveTest
         DisarmBuildings(Homeworld);
         Troop defenders = Place("Space Marine", Player);
         Troop attackers = Place("Space Marine", Enemy);
-        AssertEqual(SquadUnits, defenders.Units.Count, "setup: a Space Marines squad has twenty soldiers");
+        AssertEqual(SquadUnits, defenders.Units.Count, "setup: a Space Marines squad has twelve soldiers");
         defenders.UnitCount = SquadUnits;
         attackers.UnitCount = SquadUnits;
         for (int i = 0; i < SquadUnits; ++i)

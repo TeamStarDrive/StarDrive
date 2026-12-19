@@ -69,7 +69,7 @@ public class ZoomedTileUnitsTests : StarDriveTest
         dead.HP = 0f;
 
         View.CollectFigures(fighting: true);
-        Assert.AreEqual(39, View.Figures.Count, "every living soldier of both squads, and not the dead one");
+        Assert.AreEqual(23, View.Figures.Count, "every living soldier of both squads of 12, and not the dead one");
         for (int i = 0; i < View.Figures.Count; ++i)
         {
             ZoomedTileView.Figure figure = View.Figures[i];
@@ -246,7 +246,7 @@ public class ZoomedTileUnitsTests : StarDriveTest
         Place("Space Marine", Player);
         Assert.IsFalse(Homeworld.Troops.Field.Fighting, "setup: no fight");
         View.CollectFigures(fighting: false);
-        AssertEqual(20, View.Figures.Count);
+        AssertEqual(12, View.Figures.Count);
         foreach (Building b in Homeworld.Buildings)
             Assert.AreEqual(0f, b.FieldX, "the view leaves the buildings' spots to the fight, on the sim thread");
         GroundField.PlaceBuildings(Homeworld);
@@ -256,7 +256,7 @@ public class ZoomedTileUnitsTests : StarDriveTest
         Assert.IsTrue(View.Figures.All(f => new Vector2(f.X, f.Y).Distance(garrison) <= GroundFight.StartSpread + 0.001f),
                       "the owner's squad stands in front of the combat buildings, where its fight starts");
         Assert.IsTrue(View.Figures.All(f => f.X < front - GroundFight.BuildingClearance + 0.001f), "clear of them");
-        AssertEqual(20, View.Figures.Select(f => (f.X, f.Y)).Distinct().ToArray().Length, "each at his own spot");
+        AssertEqual(12, View.Figures.Select(f => (f.X, f.Y)).Distinct().ToArray().Length, "each at his own spot");
 
         SetWar(Player, Enemy, false);
         Troop guests = Place("Space Marine", Enemy);
@@ -277,7 +277,7 @@ public class ZoomedTileUnitsTests : StarDriveTest
         }
         Troop invaders = Homeworld.Troops.FieldTroops.First(t => t.Loyalty == Enemy);
         View.StepFigures(10.0);
-        Assert.IsTrue(View.Figures.Count > 1024, $"setup: {View.Figures.Count} units on the field");
+        AssertEqual(2 * TroopManager.MaxSquadsASide * 12, View.Figures.Count, "setup: a full field, 35 squads of 12 a side");
         View.StepFigures(10.02);
         invaders.Units[3].HP = 0f;
         View.StepFigures(10.04);

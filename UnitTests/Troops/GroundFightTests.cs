@@ -30,7 +30,8 @@ public class GroundFightTests : StarDriveTest
     const string Carrier = "TEST_Excalibur-Class Supercarrier";
     const string Gun = "TEST_FightGun";
     const string Rifle = "TEST_FightRifle";
-    const int SquadUnits = 20;
+    const int SquadUnits = 12;
+    const float MarineShare = 10f / 12f;
     readonly Planet Homeworld;
 
     public GroundFightTests()
@@ -101,7 +102,7 @@ public class GroundFightTests : StarDriveTest
         Arm(marines, Gun);
         float before = tank.Units.Sum(u => u.HP);
         Assert.IsTrue(Tick(), "a fight runs on the planet");
-        AssertEqual(0.001f, before - SquadUnits * 1.25f, tank.Units.Sum(u => u.HP), "twenty hits of 2 less 0.75 armor");
+        AssertEqual(0.001f, before - SquadUnits * 1.25f, tank.Units.Sum(u => u.HP), "twelve hits of 2 less 0.75 armor");
 
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         AddWeapon(Gun, damage: 0.5f, hit: 100f);
@@ -194,7 +195,7 @@ public class GroundFightTests : StarDriveTest
         Arm(invaders, Gun);
         Homeworld.AddTroop(invaders);
 
-        AssertEqual(SquadUnits, invaders.Units.Count, "setup: a Space Marines squad has twenty soldiers");
+        AssertEqual(SquadUnits, invaders.Units.Count, "setup: a Space Marines squad has twelve soldiers");
         Vector2 garrison = GroundFight.GarrisonSpot(GroundFight.FieldWidth, 0, 1);
         AssertEqual(0.001f, GroundFight.FieldWidth - GroundFight.BuildingClearance - GroundFight.StartSpread, garrison.X,
                     "with no combat building the garrison's spot is near the right end");
@@ -204,7 +205,7 @@ public class GroundFightTests : StarDriveTest
         {
             Assert.IsTrue(unit.X >= 0f && unit.X <= GroundFight.EntrySpread, $"an invader enters at the left: {unit.X}");
             Assert.IsTrue(GroundFight.InStaging(unit), "in the staging area");
-            Assert.IsTrue(unit.Cooldown >= 0f && unit.Cooldown <= 16f, "a random part of the fire delay, twice as long at half rate");
+            Assert.IsTrue(unit.Cooldown >= 0f && unit.Cooldown <= 8f / MarineShare + 0.001f, "a random part of the fire delay, longer at the squad's 10/12 rate");
         }
         Assert.IsTrue(defenders.Units.All(u => From(u, garrison) <= GroundFight.StartSpread + 0.001f), "the squad already there takes the garrison's spot");
 
@@ -550,29 +551,29 @@ public class GroundFightTests : StarDriveTest
         var drop = new OrbitalDrop { TargetTile = target, Surface = Homeworld };
         for (int i = 0; i < 40 && !marines.Units.Any(u => u.Alive && u.HP < marines.UnitMaxHP); ++i)
             drop.DamageTroops(5, Player);
-        Assert.IsTrue(marines.Units.Any(u => u.Alive && (marines.UnitMaxHP - u.HP).AlmostEqual(2.5f, 0.001f)),
-                      "a bomb of 5 over 20 soldiers is a quarter of a strength point: a hit soldier loses 2.5 of his 5 HP");
+        Assert.IsTrue(marines.Units.Any(u => u.Alive && (marines.UnitMaxHP - u.HP).AlmostEqual(50f / 12f, 0.001f)),
+                      "a bomb of 5 over 12 soldiers is 5/12 of a strength point: a hit soldier loses 4.17 HP");
         Assert.IsTrue(marines.Units.All(u => !u.Alive || (marines.UnitMaxHP - u.HP).AlmostEqual(0f, 0.001f)
-                                          || (marines.UnitMaxHP - u.HP).AlmostEqual(2.5f, 0.001f)),
+                                          || (marines.UnitMaxHP - u.HP).AlmostEqual(50f / 12f, 0.001f)),
                       "and every soldier hit loses the same, a second hit killing him");
         Assert.IsTrue(Homeworld.Troops.TryRemoveTroop(marines), "setup: the marines leave");
 
         Troop tanks = Place("Spider Tank", Enemy);
         float armor = tanks.UnitArmor;
         AssertEqual(0.001f, 0.75f, armor, "setup: the Spider Tank's armor");
-        AssertEqual(4, tanks.TotalUnits, "setup: a squad of 4 tanks");
+        AssertEqual(3, tanks.TotalUnits, "setup: a squad of 3 tanks");
         tanks.UnitArmor = 10f;
         for (int i = 0; i < 20; ++i)
             drop.DamageTroops(3, Player);
-        AssertEqual(0.001f, tanks.MaxHP, tanks.HP, "3 over 4 tanks is 7.5 HP each, no more than an armor of 10 at the tanks' 3/4 share");
+        AssertEqual(0.001f, tanks.MaxHP, tanks.HP, "3 over 3 tanks is 10 HP each, no more than an armor of 10 at the tanks' full share");
 
         tanks.UnitArmor = armor;
         for (int i = 0; i < 40 && tanks.Units.All(u => u.HP >= tanks.UnitMaxHP); ++i)
             drop.DamageTroops(3, Player);
         Assert.IsTrue(tanks.Units.Any(u => u.HP < tanks.UnitMaxHP), "setup: a bomb hit some tanks");
         Assert.IsTrue(tanks.Units.All(u => (tanks.UnitMaxHP - u.HP).AlmostEqual(0f, 0.001f)
-                                        || (tanks.UnitMaxHP - u.HP).AlmostEqual(6.9375f, 0.001f)),
-                      "a hit tank loses 7.5 HP less its 0.75 armor at its 3/4 share, as the squad's totals were");
+                                        || (tanks.UnitMaxHP - u.HP).AlmostEqual(9.25f, 0.001f)),
+                      "a hit tank loses 10 HP less its 0.75 armor, its squad weighing a unit for each tank");
 
         for (int i = 0; i < 60 && Homeworld.Troops.Contains(tanks); ++i)
             drop.DamageTroops(1000, Player);
@@ -588,13 +589,13 @@ public class GroundFightTests : StarDriveTest
         squad.Units[0].Weapon = Rifle;
         for (int i = 1; i < squad.Units.Count; ++i)
             squad.Units[i].Weapon = Gun;
-        AssertEqual(0.001f, (0.2f + (SquadUnits - 1) * 0.1f) * 0.5f, squad.GroundDamagePerSecond(Player),
-                    "each living soldier's damage after its hit chance, at half rate: 20 soldiers fire for the 10 units the squad weighs");
+        AssertEqual(0.001f, (0.2f + (SquadUnits - 1) * 0.1f) * MarineShare, squad.GroundDamagePerSecond(Player),
+                    "each living soldier's damage after its hit chance, at 10/12 rate: 12 soldiers fire for the 10 units the squad weighs");
         Assert.AreEqual($"{Rifle}, {Gun}", squad.WeaponNames(), "each weapon once");
 
         squad.Level = 2;
         squad.DamageUnit(squad.Units[1], 1000f);
-        AssertEqual(0.001f, (0.2f + (SquadUnits - 2) * 0.1f) * 0.5f * 1.1f, squad.GroundDamagePerSecond(Player), "dead soldiers do not count, the level does");
+        AssertEqual(0.001f, (0.2f + (SquadUnits - 2) * 0.1f) * MarineShare * 1.1f, squad.GroundDamagePerSecond(Player), "dead soldiers do not count, the level does");
         AssertEqual(SquadUnits - 1, squad.LivingUnits, "living units");
         AssertEqual(SquadUnits, squad.TotalUnits, "the squad's size");
 
@@ -700,14 +701,14 @@ public class GroundFightTests : StarDriveTest
         Deploy(shooters);
         Arm(targets, null);
         Arm(shooters, Gun);
-        AssertEqual(0.001f, 0.5f, shooters.SoldierShare, "setup: twenty soldiers for the ten units a squad of marines weighs");
+        AssertEqual(0.001f, MarineShare, shooters.SoldierShare, "setup: twelve soldiers for the ten units a squad of marines weighs");
 
         Tick(dt: 0.1f);
-        Assert.IsTrue(shooters.Units.All(u => u.Cooldown.AlmostEqual(2f, 0.001f)),
-                      "after his shot a soldier waits 2 s with a 1 s weapon, so twenty fire as ten units did");
+        Assert.IsTrue(shooters.Units.All(u => u.Cooldown.AlmostEqual(1.2f, 0.001f)),
+                      "after his shot a soldier waits 1.2 s with a 1 s weapon, so twelve fire as ten units did");
 
         Troop tanks = ResourceManager.CreateTroop("Spider Tank", Player);
-        AssertEqual(0.001f, 0.75f, tanks.SoldierShare, "4 tanks for the 3 units their squad weighs");
+        AssertEqual(0.001f, 1f, tanks.SoldierShare, "3 tanks for the 3 units their squad weighs, each firing at his weapon's rate");
     }
 
     [TestMethod]
@@ -841,6 +842,8 @@ public class GroundFightTests : StarDriveTest
         AddWeapon(Gun, damage: 1f, hit: 0f, delay: 8f);
         Troop ours = Place("Space Marine", Player);
         Troop theirs = Place("Space Marine", Enemy);
+        ours.UnitCount = theirs.UnitCount = 6;
+        AssertEqual(0.001f, 0.5f, ours.SoldierShare, "setup: twelve soldiers weighing six units fire at half rate");
         Arm(ours, Gun);
         Arm(theirs, Gun);
         Assert.IsFalse(Tick(), "setup: at peace they do not fight");
@@ -1179,7 +1182,7 @@ public class GroundFightTests : StarDriveTest
         AssertEqual(0.001f, 7f, loadedDefenders.Units[1].Cooldown, "a unit's cooldown");
         AssertEqual(2, loadedDefenders.Units[1].SalvoLeft, "the shots left of its salvo");
         Assert.AreSame(loadedAttackers.Units[3], loadedDefenders.Units[1].Target, "a unit's target");
-        AssertEqual(4, loadedDefenders.Units[19].Figure, "the team a soldier belongs to, for its color");
+        AssertEqual(2, loadedDefenders.Units[11].Figure, "the team a soldier belongs to, for its color");
 
         Building loadedBuilding = planet.TilesList.First(t => t.X == buildingTile.X && t.Y == buildingTile.Y).Building;
         Assert.AreSame(loadedBuilding, loadedRaiders.Units[0].TargetBuilding, "a unit that targets the building");
