@@ -22,6 +22,10 @@
   <HullsUnlocked />
   <GroundWeaponsUnlocked>
     <UnlockedGroundWeapon>
+      <Name>Rail Rifle</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundWeapon>
+    <UnlockedGroundWeapon>
       <Name>Mass Driver</Name>
       <Type>ALL</Type>
     </UnlockedGroundWeapon>

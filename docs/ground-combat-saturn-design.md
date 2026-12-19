@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight) and 4 (PR #593, troop design) are merged into
 `saturn-1.70`. Phase 5, which replaces the tiles with one field for the whole planet (3271), is being built on
 `features/saturn-1.70-groundcombat/phase5`, and boarding is phase 6. Progress is tracked under
-[Release plan](#release-plan). Decisions 2815-3355 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+[Release plan](#release-plan). Decisions 2815-3356 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -22,7 +22,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-20,
-decisions up to 3355). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3356). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') and every race's own vehicles (2b-3) are built, the parts marked "coming" are
@@ -1059,6 +1059,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3353 | A card's team stats begin with the team's hit chance, its main weapon's with its gear's aim as the fight counts it, above its damage per second, and the second column begins with its armor: hit chance, damage, range and speed on the left, armor, shield, healing and cost on the right. Amends 3350 (Gilad, 2026-12-20). |
 | 3354 | The hint under the Armory's cards ("Click an item in the list to pick it up...") goes, and its text with it (Gilad, 2026-12-20). |
 | 3355 | An Armory card draws four lines in its frame's color: one between its pictures and its Weapon slots, one between its Gear slots and its stats, one between its stats and its Close in box, and one down between its two stat columns. D of the preview sheet, with the line above the slots added (Gilad, 2026-12-20). |
+| 3356 | The Rail Rifle moves from Kinetic Weapons to Magnetic Artillery, beside the Mass Driver, so the militaristic races, for whom Kinetic Weapons is a starting technology, no longer have it from the first turn (Gilad, 2026-12-20). |
 
 ## How ground combat worked before Saturn
 
@@ -1245,7 +1246,7 @@ How the numbers were made:
 | Weapon | Unlocked by (cost) | Damage | Hit % | Delay s | Range | Dmg/s | Projectile, sound |
 |---|---|---|---|---|---|---|---|
 | 8 race rifles (Terran, Draylok, Opteris, Ralyeh, Owlwok, Vulfar, Kulrathi, Pollop) [one Basic Rifle since 3190] | Colonization, own race only | 2 | 40 | 10 | 40 | 0.08 | superlong_yellow; each troop's own attack sound (sd_ground_humantrooper_01 ...) |
-| Rail Rifle | Kinetic Weapons (160) | 2.2 | 45 | 9 | 40 | 0.11 | superlong_yellow, sd_troop_attack_01 |
+| Rail Rifle | Kinetic Weapons (160) [Magnetic Artillery (530) since 3356] | 2.2 | 45 | 9 | 40 | 0.11 | superlong_yellow, sd_troop_attack_01 |
 | Laser Rifle | Energy Cannons (200) | 2.2 | 50 | 10 | 50 | 0.11 | projLong_02_red, sd_weapon_laser_burst_01 |
 | Plasma Thrower | Plasma Throwers (350) | 4 | 45 | 10 | 20 | 0.18 | the Plasma Thrower's flame, sd_weapon_flame_start_01 |
 | Magrail Rifle | Magnetic Turrets (1000) | 3 | 50 | 9 | 45 | 0.17 | projTear_03_orange, sd_troop_attack_01 |
@@ -1380,7 +1381,7 @@ win, 3.5 squads lost) and 6 squads 25/30 (286 s, 3.8 lost).
 | Weapon (tech) | Role | Damage | Fire delay s | DPS before -> after |
 |---|---|---|---|---|
 | Race rifles, Terran (Colonization) [the Basic Rifle since 3190] | rifle, base | 2 | 1 | 0.80, same |
-| Rail Rifle (Kinetic Weapons) | rifle | 1.85 | 0.94 | 1.10 -> 0.89 |
+| Rail Rifle (Kinetic Weapons) [Magnetic Artillery since 3356] | rifle | 1.85 | 0.94 | 1.10 -> 0.89 |
 | Laser Rifle (Energy Cannons) | rifle | 2.2 | 1.1 | 1.10 -> 1.00 |
 | Magrail Rifle (Magnetic Turrets) | rifle | 2.6 | 1.24 | 1.67 -> 1.05 |
 | Photon Rifle | rifle | 2.6 | 1.29 | 1.65 -> 1.11 |
