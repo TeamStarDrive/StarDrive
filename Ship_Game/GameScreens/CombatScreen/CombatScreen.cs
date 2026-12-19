@@ -47,6 +47,7 @@ namespace Ship_Game
         bool ResetNextFrame;
         public PlanetGridSquare ActiveTile;
         public readonly ZoomedTileView ZoomedTile;
+        readonly TileSquads Squads;
         float OrbitalAssetsTimer; // X seconds per Orbital Assets update
 
         readonly Array<PlanetGridSquare> ReversedList = new();
@@ -104,6 +105,7 @@ namespace Ship_Game
             OrbitSL.OnDoubleClick = OnTroopItemDoubleClick;
 
             ZoomedTile = new ZoomedTileView(p, new RectF(BarLeft, FieldTop, ScreenWidth - 2f * BarLeft, ScreenHeight - FieldTop - BarLeft));
+            Squads = new TileSquads(p);
 
             var colonyGrid = new Rectangle(ScreenWidth / 2 - ScreenWidth * 2 / 3 / 2, 130, ScreenWidth * 2 / 3, ScreenWidth * 2 / 3 * 5 / 7);
             GridPos = new Rectangle(colonyGrid.X + 20, colonyGrid.Y + 20, colonyGrid.Width - 40, colonyGrid.Height - 40);
@@ -275,9 +277,10 @@ namespace Ship_Game
                     batch.Draw(icon, bRect, Color.White);
                 }
             }
-            foreach (PlanetGridSquare pgs in ReversedList)
+            for (int i = 0; i < P.TilesList.Count; ++i)
             {
-                DrawTileIcons(pgs);
+                PlanetGridSquare pgs = P.TilesList[i];
+                DrawTileIcons(pgs, i);
                 DrawCombatInfo(pgs);
             }
 
@@ -308,11 +311,72 @@ namespace Ship_Game
             ScreenManager.SpriteBatch.Draw(ResourceManager.Texture("Ground_UI/GC_Square Selection"), activeSel, Color.White);
         }
 
-        void DrawTileIcons(PlanetGridSquare pgs)
+        static Rectangle SquadRect(PlanetGridSquare pgs, int count, int which)
+        {
+            int width = (pgs.Y * 15 + 64).UpperBound(128);
+            Rectangle rect = pgs.ClickRect;
+            if (count < 2)
+                return new Rectangle(rect.X + rect.Width / 2 - width / 2, rect.Y + rect.Height / 2 - width / 2, width, width);
+            int size = (int)(width * 0.8f);
+            if (which == 0)
+                return new Rectangle(rect.X + rect.Width / 2 + width / 10, rect.Y + (int)(rect.Height / 1.33f) - width / 2, size, size);
+            return new Rectangle(rect.X + rect.Width / 2 - (int)(width / 1.2f), rect.Y + rect.Height / 3 - width / 2, size, size);
+        }
+
+        internal Troop SquadAt(Vector2 cursor, out PlanetGridSquare tile)
+        {
+            tile = null;
+            for (int i = P.TilesList.Count - 1; i >= 0; --i)
+            {
+                PlanetGridSquare pgs = P.TilesList[i];
+                int count = Squads.On(i, out Troop a, out Troop b);
+                for (int which = count - 1; which >= 0; --which)
+                {
+                    if (SquadRect(pgs, count, which).HitTest(cursor))
+                    {
+                        tile = pgs;
+                        return which == 0 ? a : b;
+                    }
+                }
+            }
+            return null;
+        }
+
+        void DrawSquads(SpriteBatch batch, PlanetGridSquare pgs, int count, Troop a, Troop b)
+        {
+            for (int which = 0; which < count; ++which)
+            {
+                Troop troop = which == 0 ? a : b;
+                Rectangle rect = SquadRect(pgs, count, which);
+                troop.Draw(P.Universe, batch, rect);
+                var strengthRect = new Rectangle(rect.X + rect.Width + 2, rect.Y + 5, Fonts.Arial12.LineSpacing + 8, Fonts.Arial12.LineSpacing + 4);
+                DrawTroopData(batch, strengthRect, troop, troop.Strength.String(1), Color.White);
+                if (troop.Level > 0)
+                {
+                    var levelRect = new Rectangle(rect.X + rect.Width + 2, rect.Y + 52, Fonts.Arial12.LineSpacing + 8, Fonts.Arial12.LineSpacing + 4);
+                    DrawTroopData(batch, levelRect, troop, troop.Level.ToString(), Color.Gold);
+                }
+            }
+        }
+
+        static void DrawTroopData(SpriteBatch batch, Rectangle rect, Troop troop, string data, Color color)
+        {
+            Graphics.Font font = Fonts.Arial12;
+            batch.FillRectangle(rect, new Color(0, 0, 0, 200));
+            batch.DrawRectangle(rect, troop.Loyalty.EmpireColor);
+            var cursor = new Vector2((rect.X + rect.Width / 2) - font.MeasureString(data).X / 2f,
+                                     (1 + rect.Y + rect.Height / 2 - font.LineSpacing / 2));
+            batch.DrawString(font, data, cursor, color);
+        }
+
+        void DrawTileIcons(PlanetGridSquare pgs, int tile)
         {
             SpriteBatch batch = ScreenManager.SpriteBatch;
+            int squads = Squads.On(tile, out Troop a, out Troop b);
+            if (squads > 0)
+                DrawSquads(batch, pgs, squads, a, b);
 
-            if (pgs.BuildingOnTile)
+            if (pgs.BuildingOnTile && (squads == 0 || pgs.CombatBuildingOnTile))
             {
                 if (!pgs.CombatBuildingOnTile)
                 {
@@ -501,20 +565,24 @@ namespace Ship_Game
                 return inputCaptured;
             }
 
-            foreach (PlanetGridSquare pgs in P.TilesList)
+            Troop hoveredTroop = SquadAt(input.CursorPosition, out HoveredSquare);
+            if (hoveredTroop == null)
             {
-                if (pgs.ClickRect.HitTest(input.CursorPosition) && pgs.Building != null)
-                    HoveredSquare = pgs;
+                foreach (PlanetGridSquare pgs in P.TilesList)
+                {
+                    if (pgs.ClickRect.HitTest(input.CursorPosition) && pgs.Building != null)
+                        HoveredSquare = pgs;
+                }
             }
 
-            inputCaptured |= HandleInputPlanetGridSquares();
+            inputCaptured |= HandleInputPlanetGridSquares(hoveredTroop);
             
             if (ActiveTile != null && !inputCaptured && Input.LeftMouseClick && !SelectedItemRect.HitTest(input.CursorPosition))
                 ActiveTile = null;
             
             TInfo.SetTile(ActiveTile);
-            HInfo.SetTileUnderCursor(HoveredSquare, null);
-            HInfo.ShowBuilding(HoveredSquare != null);
+            HInfo.SetTileUnderCursor(HoveredSquare, hoveredTroop);
+            HInfo.ShowBuilding(HoveredSquare != null && hoveredTroop == null);
             if (HInfo.Visible)
                 TInfo.Visible = false;
             else
@@ -525,7 +593,7 @@ namespace Ship_Game
         }
 
         // TODO: this needs a majro refactor
-        bool HandleInputPlanetGridSquares()
+        bool HandleInputPlanetGridSquares(Troop hoveredTroop)
         {
             bool capturedInput = false;
             foreach (PlanetGridSquare pgs in P.TilesList)
@@ -548,6 +616,22 @@ namespace Ship_Game
                     capturedInput = true;
                 }
             }
+
+            if (hoveredTroop != null && Input.LeftMouseClick)
+            {
+                ActiveTile = HoveredSquare;
+                TInfo.SetTile(HoveredSquare, hoveredTroop);
+                TInfo.ShowBuilding(false);
+                capturedInput = true;
+            }
+            else if (hoveredTroop != null && Input.RightMouseClick && hoveredTroop.Loyalty == Player)
+            {
+                if (TryLaunch(hoveredTroop))
+                    GameAudio.TroopTakeOff();
+                else
+                    GameAudio.NegativeClick();
+                capturedInput = true;
+            }
             return capturedInput;
         }
 
@@ -559,6 +643,7 @@ namespace Ship_Game
                 ResetNextFrame     = false;
             }
 
+            Squads.Update();
             bool fighting = P.Troops.Field.Fighting;
             if (fighting && !WasFighting)
                 ZoomedTile.Open();

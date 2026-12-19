@@ -232,7 +232,7 @@ namespace Ship_Game
             if (!IsOpen)
                 return false;
 
-            if (input.Escaped || input.RightMouseClick)
+            if (input.RightMouseClick)
             {
                 GameAudio.EchoAffirmative();
                 Close();

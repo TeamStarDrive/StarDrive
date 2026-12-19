@@ -119,6 +119,7 @@ namespace Ship_Game
                 // not using RemoveSwapLast since the order of troop is important for allied invasion
                 if (TroopsHere.Remove(troop))
                 {
+                    troop.ShownTile = null;
                     GroundFight.ClearFightState(troop);
                     UpdateFactionTroopsPresentHere(troop.Loyalty);
                     return true;
@@ -171,7 +172,10 @@ namespace Ship_Game
             if (Init)
                 ChangeLoyaltyAbsorbed();
 
-            bool startCombatTimer = UpdateGroundTurn(timeStep) && MakeCombatDecisions();
+            bool turn = UpdateGroundTurn(timeStep);
+            if (turn)
+                LaunchSquadsOverRoom();
+            bool startCombatTimer = turn && MakeCombatDecisions();
             if (InCombatTimer > 0 || Init || startCombatTimer)
             {
                 InCombatTimer -= timeStep.FixedTime;
@@ -198,6 +202,30 @@ namespace Ship_Game
                     TroopsHere[i].LandedThisTurn = false;
             }
             return true;
+        }
+
+        void LaunchSquadsOverRoom()
+        {
+            int buildings = GroundFight.CombatBuildings(Ground);
+            if (Owner == null || TroopsHere.Count + buildings <= MaxSquadsASide)
+                return;
+            Troop[] troops;
+            lock (TroopsHere)
+                troops = TroopsHere.ToArray();
+            int over = buildings - MaxSquadsASide;
+            for (int i = 0; i < troops.Length; ++i)
+                if (GroundFight.OnOwnersSide(troops[i], Ground))
+                    ++over;
+            if (over <= 0 || GroundFight.HasFight(Ground))
+                return;
+
+            for (int i = troops.Length - 1; i >= 0 && over > 0; --i)
+                if (troops[i].Loyalty == Owner && troops[i].Launch(forceLaunch: true) != null)
+                    --over;
+            for (int i = troops.Length - 1; i >= 0 && over > 0; --i)
+                if (troops[i].Loyalty != Owner && GroundFight.OnOwnersSide(troops[i], Ground)
+                    && troops[i].Launch(forceLaunch: true) != null)
+                    --over;
         }
 
         bool MakeCombatDecisions()

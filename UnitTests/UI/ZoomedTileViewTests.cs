@@ -15,9 +15,10 @@ namespace UnitTests.UI;
 /// grid selects the building under it (3310, 3314). The field is drawn over the whole screen under a bar, fitted to the
 /// screen with no scrolling (3299, 3311), and seen in perspective: its far edge is 80% of its near edge and everything
 /// on it is drawn smaller toward the back. Over the field the side panels fold into the bar: Land All, Launch All,
-/// Bombard and an In Orbit button that drops the In Orbit list under it. Escape, a right click or the field's close
-/// button brings back the grid and its panels without closing the combat screen, and the field stays closed until the
-/// next fight starts; once the fight is over it stays until closed. Clicks on the field stay on it, but a cursor merely
+/// Bombard and an In Orbit button that drops the In Orbit list under it. A right click or the field's close button
+/// brings back the grid and its panels without closing the combat screen, and the field stays closed until the
+/// next fight starts; once the fight is over it stays until closed. Escape leaves the combat screen for the universe,
+/// on the field as from the grid (3319). Clicks on the field stay on it, but a cursor merely
 /// resting on it leaves the keys to the rest of the game. A squad in orbit lands by a double click on it in the In Orbit
 /// list; it is not dragged out of the list, since where it is dropped does not matter on the field (3315).
 /// </summary>
@@ -64,6 +65,9 @@ public class ZoomedTileViewTests : StarDriveTest
             Update();
         }
     }
+
+    void CloseWithRightClick()
+        => ClickAt(new Vector2(View.Rect.X + View.Rect.W / 2f, View.Rect.Bottom - 5f), right: true);
 
     void PressKey(Keys key)
     {
@@ -195,7 +199,7 @@ public class ZoomedTileViewTests : StarDriveTest
 
         Fight();
         Step();
-        PressKey(Keys.Escape);
+        CloseWithRightClick();
         Step();
         Assert.IsFalse(View.IsOpen, "setup: the field is closed during a fight");
         ClickAt(tile.ClickRect.CenterF);
@@ -225,9 +229,9 @@ public class ZoomedTileViewTests : StarDriveTest
         Assert.IsTrue(View.IsOpen, "a fight starting while the screen is open switches it to the field");
         Assert.IsTrue(Screen.ShowsField, "over the whole screen");
 
-        PressKey(Keys.Escape);
+        CloseWithRightClick();
         Step();
-        Assert.IsFalse(View.IsOpen, "Escape closes it during the fight");
+        Assert.IsFalse(View.IsOpen, "a right click closes it during the fight");
         Assert.IsFalse(Screen.ShowsField, "and brings back the grid");
         Step();
         Assert.IsFalse(View.IsOpen, "and it stays closed while that fight goes on");
@@ -281,9 +285,9 @@ public class ZoomedTileViewTests : StarDriveTest
         ClickAt(inOrbit.Center);
         Assert.IsFalse(orbit.Visible, "and a second click folds it again");
 
-        PressKey(Keys.Escape);
+        CloseWithRightClick();
         Step();
-        Assert.IsFalse(Screen.ShowsField, "Escape closes the field");
+        Assert.IsFalse(Screen.ShowsField, "a right click closes the field");
         Assert.AreEqual(homes[0], landAll.Pos, "Land All goes back on its panel");
         Assert.AreEqual(homes[1], launchAll.Pos, "Launch All too");
         Assert.AreEqual(homes[2], bombard.Pos, "and Bombard");
@@ -294,17 +298,12 @@ public class ZoomedTileViewTests : StarDriveTest
     }
 
     [TestMethod]
-    public void EscapeARightClickOrTheCloseButtonClosesTheViewAndNotTheCombatScreen()
+    public void ARightClickOrTheCloseButtonClosesTheViewAndEscapeLeavesTheCombatScreen()
     {
         Fight();
         View.Open();
-        PressKey(Keys.Escape);
-        Assert.IsFalse(View.IsOpen, "Escape closes the view");
-        Assert.IsFalse(Screen.IsExiting, "and leaves the combat screen open");
-
-        View.Open();
-        ClickAt(new Vector2(View.Rect.X + View.Rect.W / 2f, View.Rect.Bottom - 5f), right: true);
-        Assert.IsFalse(View.IsOpen, "a right click closes it");
+        CloseWithRightClick();
+        Assert.IsFalse(View.IsOpen, "a right click closes the view");
         Assert.IsFalse(Screen.IsExiting, "and leaves the combat screen open");
 
         View.Open();
@@ -312,8 +311,17 @@ public class ZoomedTileViewTests : StarDriveTest
         Assert.IsFalse(View.IsOpen, "its close button closes it");
         Assert.IsFalse(Screen.IsExiting, "and leaves the combat screen open");
 
+        View.Open();
         PressKey(Keys.Escape);
-        Assert.IsTrue(Screen.IsExiting, "with the view closed, Escape closes the combat screen as before");
+        Assert.IsTrue(Screen.IsExiting, "Escape in the middle of a fight leaves the combat screen, back to the universe");
+    }
+
+    [TestMethod]
+    public void EscapeFromTheGridLeavesTheCombatScreenAsBefore()
+    {
+        Assert.IsFalse(View.IsOpen, "setup: the grid");
+        PressKey(Keys.Escape);
+        Assert.IsTrue(Screen.IsExiting, "Escape from the grid leaves the combat screen");
     }
 
     [TestMethod]

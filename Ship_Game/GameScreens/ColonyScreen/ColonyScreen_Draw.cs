@@ -71,6 +71,53 @@ namespace Ship_Game
             cursor.Y += font.LineSpacing + 5;
         }
 
+        void DrawTroopLevel(Troop troop, Rectangle rect)
+        {
+            Font font = Font12;
+            var levelRect = new Rectangle(rect.X + 30, rect.Y + 22, font.LineSpacing, font.LineSpacing + 5);
+            var pos = new Vector2((rect.X + 15 + rect.Width / 2) - font.MeasureString(troop.Strength.String(1)).X / 2f,
+                (1 + rect.Y + 5 + rect.Height / 2 - font.LineSpacing / 2));
+
+            ScreenManager.SpriteBatch.FillRectangle(levelRect, new Color(0, 0, 0, 200));
+            ScreenManager.SpriteBatch.DrawRectangle(levelRect, troop.Loyalty.EmpireColor);
+            ScreenManager.SpriteBatch.DrawString(font, troop.Level.ToString(), pos, Color.Gold);
+        }
+
+        static Rectangle SquadRect(PlanetGridSquare pgs, int count, int which)
+        {
+            Rectangle rect = pgs.ClickRect;
+            if (count < 2)
+                return new Rectangle(rect.X + rect.Width - 48, rect.Y, 48, 48);
+            return which == 0 ? new Rectangle(rect.X + rect.Width - 48, rect.Y + 36, 48, 48)
+                              : new Rectangle(rect.X, rect.Y, 48, 48);
+        }
+
+        Troop SquadAt(Vector2 cursor)
+        {
+            for (int i = 0; i < P.TilesList.Count; ++i)
+            {
+                PlanetGridSquare pgs = P.TilesList[i];
+                int count = Squads.On(i, out Troop a, out Troop b);
+                for (int which = count - 1; which >= 0; --which)
+                    if (SquadRect(pgs, count, which).HitTest(cursor))
+                        return which == 0 ? a : b;
+            }
+            return null;
+        }
+
+        void DrawSquads(SpriteBatch batch, PlanetGridSquare pgs, int tile)
+        {
+            int count = Squads.On(tile, out Troop a, out Troop b);
+            for (int which = 0; which < count; ++which)
+            {
+                Troop troop = which == 0 ? a : b;
+                Rectangle rect = SquadRect(pgs, count, which);
+                troop.DrawIcon(batch, rect);
+                if (troop.Level > 0)
+                    DrawTroopLevel(troop, rect);
+            }
+        }
+
         // Mirrors what the governor actually honors, so the badge never promises more than it does:
         // PlayerBuiltIsProtected is false on AI colonies (a mole's view) and under exclusive blueprints,
         // and terraformers are cleared on completion regardless of who built them. Unscrappable buildings
@@ -98,7 +145,7 @@ namespace Ship_Game
         static Rectangle BuildingIconRect(PlanetGridSquare pgs)
             => new(pgs.ClickRect.X + pgs.ClickRect.Width / 2 - 32, pgs.ClickRect.Y + pgs.ClickRect.Height / 2 - 32, 64, 64);
 
-        void DrawTileIcons(SpriteBatch batch, PlanetGridSquare pgs)
+        void DrawTileIcons(SpriteBatch batch, PlanetGridSquare pgs, int tile)
         {
             if (pgs.Biosphere)
             {
@@ -108,6 +155,8 @@ namespace Ship_Game
                 if (hoveringOverBio) 
                     ToolTip.CreateTooltip(GameText.BioshperesAreBuiltHere);
             }
+
+            DrawSquads(batch, pgs, tile);
 
             if (pgs.CanTerraform || pgs.BioCanTerraform)
             {
@@ -433,8 +482,9 @@ namespace Ship_Game
             var planetGridRect = new Rectangle(GridPos.X, GridPos.Y + 1, GridPos.Width - 4, GridPos.Height - 3);
             batch.Draw(ResourceManager.Texture("PlanetTiles/" + P.PlanetTileId), planetGridRect, Color.White);
 
-            foreach (PlanetGridSquare pgs in P.TilesList)
+            for (int i = 0; i < P.TilesList.Count; ++i)
             {
+                PlanetGridSquare pgs = P.TilesList[i];
                 if (!pgs.Habitable)
                     batch.FillRectangle(pgs.ClickRect, new Color(0, 0, 0, 200));
 
@@ -455,7 +505,7 @@ namespace Ship_Game
                     batch.FillRectangle(pgs.ClickRect, P.Owner.EmpireColor.Alpha(0.4f));
                 }
 
-                DrawTileIcons(batch, pgs);
+                DrawTileIcons(batch, pgs, i);
             }
 
             foreach (PlanetGridSquare planetGridSquare in P.TilesList)

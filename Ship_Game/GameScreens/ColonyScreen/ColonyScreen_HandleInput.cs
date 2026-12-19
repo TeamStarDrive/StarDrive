@@ -39,6 +39,9 @@ namespace Ship_Game
                 }
             }
 
+            if (SquadAt(input.CursorPosition) is { } squad)
+                return squad;
+
             foreach (PlanetGridSquare pgs in P.TilesList)
                 if (pgs.ClickRect.HitTest(input.CursorPosition))
                     return pgs;
@@ -125,7 +128,24 @@ namespace Ship_Game
 
                     pgs.Highlighted = true;
                 }
+            }
 
+            if ((Input.RightMouseClick || Input.LeftMouseClick) && SquadAt(MousePos) is { } squad)
+            {
+                if (Input.RightMouseClick && squad.Loyalty == Player)
+                {
+                    if (squad.CanLaunch)
+                    {
+                        P.QueueLaunch(squad);
+                        GameAudio.TroopTakeOff();
+                    }
+                    else
+                    {
+                        GameAudio.NegativeClick();
+                    }
+                }
+                ClickedTroop = true;
+                return true;
             }
 
             if (!ClickedTroop && (P.OwnerIsPlayer || P.Universe.Debug))
@@ -205,6 +225,7 @@ namespace Ship_Game
             return true;
         }
 
+        // Checked before the troops, whose icons can cover part of the lock
         bool HandlePlayerBuiltClick(InputState input)
         {
             if (!input.LeftMouseClick)

@@ -81,6 +81,8 @@ namespace Ship_Game
         [StarData] [XmlIgnore] public Ship HostShip { get; private set; }
 
         [XmlIgnore] float UpdateTimer;
+        [XmlIgnore] internal PlanetGridSquare ShownTile;
+        [XmlIgnore] internal bool ShownSecond;
         [XmlIgnore] public string DisplayName   => DisplayNameEmpire(Loyalty);
         [XmlIgnore] public bool IsHealthFull    => HP.AlmostEqual(MaxHP, 0.01f);
         [XmlIgnore] public bool IsWounded       => !IsHealthFull;

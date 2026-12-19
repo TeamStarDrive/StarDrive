@@ -14,7 +14,9 @@ namespace UnitTests.Troops;
 /// The planet falls when no squad that can fight the invaders is left on the owner's side and no combat building
 /// stands, and holds when no invader is left. Invaders at war with each other fight on; invaders at peace with each
 /// other are one side, and the one with the most squads gets the planet, the first to land on a tie. Each side has
-/// room for 35 squads, the owner's side 35 less its combat buildings. A squad landing on another empire's planet takes
+/// room for 35 squads, the owner's side 35 less its combat buildings; when a combat building leaves the owner's side
+/// over its room, its last squads launch into space at the next ground turn with no fight, the owner's own before an
+/// ally's (3317). A squad landing on another empire's planet takes
 /// the damage of its landing defenses, and waits for the next ground turn to launch. Events and crash sites wait until
 /// the fight is over. Until bombing on the field: a bomb on a combat building's tile hits no squad, any other tile
 /// hits one squad at war with the bomber, picked at random. A ship that crashes on a building leaves a crash site there
@@ -293,6 +295,37 @@ public class PlanetFieldTests : StarDriveTest
         Planet bare = AddDummyPlanetToEmpire(new Vector2(900_000), Player);
         AssertEqual(0, bare.TilesList.Count, "setup: a planet with no tiles");
         AssertEqual(0, bare.RoomForSquads(Player), "has no room, as before the field");
+    }
+
+    [TestMethod]
+    public void ACombatBuildingThatLeavesTheOwnersSideOverItsRoomLaunchesItsLastSquadsAtTheNextGroundTurn()
+    {
+        Ally(Enemy, ThirdMajor);
+        SetWar(ThirdMajor, Player, false);
+        var owners = new Array<Troop>();
+        while (Target.RoomForSquads(Enemy) > 1)
+            owners.Add(Place(Enemy));
+        Troop ally = Place(ThirdMajor);
+        AssertEqual(0, Target.RoomForSquads(Enemy), "setup: the owner's side is full, the ally's squad the last to land");
+        NextTurn();
+        Assert.IsTrue(Target.Troops.Contains(owners[owners.Count - 1]) && Target.Troops.Contains(ally), "a full side launches no squad");
+
+        AddUnarmedCombatBuildings(Target, 1);
+        NextTurn();
+        Troop last = owners[owners.Count - 1];
+        Assert.IsFalse(Target.Troops.Contains(last), "a combat building finished on a full side launches the owner's last squad");
+        Assert.IsNotNull(last.HostShip, "into space");
+        Assert.IsTrue(Target.Troops.Contains(ally), "the owner's own squads go before an ally's, though the ally's landed last");
+        AssertEqual(35 - GroundFight.CombatBuildings(Target), Target.Troops.Count,
+                    "the side is back within its room");
+
+        AddUnarmedCombatBuildings(Target, 1);
+        Place(Player);
+        Assert.IsTrue(GroundFight.HasFight(Target), "setup: a fight");
+        NextTurn();
+        foreach (Troop troop in owners)
+            Assert.IsTrue(troop == last || troop.HostShip == null, "while the planet has a fight none of the owner's squads launches");
+        Assert.IsNull(ally.HostShip, "nor the ally's, though it is at peace with the invaders and stays out of the fight");
     }
 
     PlanetGridSquare CrashSite(Planet p, int survivors, int skip = 0)
