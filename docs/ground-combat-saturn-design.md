@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight) and 4 (PR #593, troop design) are merged into
 `saturn-1.70`. Phase 5, which replaces the tiles with one field for the whole planet (3271), is being built on
 `features/saturn-1.70-groundcombat/phase5`, and boarding is phase 6. Progress is tracked under
-[Release plan](#release-plan). Decisions 2815-3336 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+[Release plan](#release-plan). Decisions 2815-3340 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -22,7 +22,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-19,
-decisions up to 3338). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3340). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') and every race's own vehicles (2b-3) are built, the parts marked "coming" are
@@ -561,13 +561,14 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 5
 
-- The Codex and tooltips for phases 4 and 5 (3292).
+- UI improvements, which ones to be decided (3340).
 - Then the balance pass and the AI-only galaxy probe (2969 A).
 
 ### Coming in phase 6
 
 - Boarding with squads of units (3186), and a badly wounded squad falling back to the staging area to launch (3297).
 - The colony screen's troops tab (3298), what it shows to be decided, and bombing on the field (3318).
+- Last, the Codex and tooltips for phases 4, 5 and 6 (3292, 3339).
 
 ## Decided
 
@@ -1037,6 +1038,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3336 | An airborne unit's weapon with less than 10 range, such as claws or talons, reaches an airborne target: 3287 keeps such weapons from units in the air only when their wielder is on the ground or is a combat building. The Armory says such a weapon cannot hit airborne units only when the body being designed is not airborne (Gilad, 2026-12-19). |
 | 3337 | Rebels rise as their race's soldier, whether an espionage operation or an agent raises them or an empire that cannot pay its way: the first troop type the empire can build that is not a vehicle, or the first vehicle if it has no other. Before, they rose as the first troop type it could build in file-name order, so a Terran empire past Armor raised Federation Battle Tanks and a Cordrazine one past Fighter Theory Cordrazine War Orbs (Gilad, 2026-12-19; over leaving it). |
 | 3338 | A: a troop unlocked for one race only no longer counts as that race's own content of its technology, as a ground weapon, a hull, a building or a module for one race does: no other race can get the troop, whether by espionage, by spying or by trade. Before, the races' vehicles made Armor and Fighter Theory every race's own content, so espionage could leech neither from anyone, stealing either failed half the time, and either could be traded to an empire that already had it for nothing; now they are leeched, stolen and traded as on main (Gilad, 2026-12-19; over leaving it). |
+| 3339 | The Codex and tooltips for phases 4 and 5, phase 5's step 3, move to the last phase, phase 6, as its last step, which writes them for phases 4, 5 and 6; phase 5 merges into `saturn-1.70` without them, as phase 4 did. Amends 3292 and 3309 (Gilad, 2026-12-19). |
+| 3340 | Phase 5's step 3 becomes UI improvements, in place of the Codex; which ones is to be decided (Gilad, 2026-12-19). |
 
 ## How ground combat worked before Saturn
 
@@ -1397,7 +1400,8 @@ against 2 Marines squads and a Bunker, 4 squads win 8/30 and 6 squads 30/30.
   cc328667f) was renamed to `features/saturn-1.70-groundcombat/phase1`, and `saturn-1.70` was cut again from `main`
   cc328667f. `main` is merged into `saturn-1.70` after every Jupiter patch. No branch may be named
   `features/saturn-1.70-groundcombat` itself: git cannot hold it beside the phase branches.
-- Each phase ends with the Codex and tooltips rewritten for what it changed.
+- Phases 1 to 3 ended with the Codex and tooltips rewritten for what they changed; those of phases 4, 5 and 6 are
+  written as phase 6's last step (3292, 3339).
 - Combined Arms and Star Trek get Saturn branches when they are ready to add their data; what they need is listed
   under [Current state, for mods](#current-state-for-mods). Combined Arms' own `Spider Tank.xml` needs `UnitArmor`
   0.75 (its soldier counts now come from the vehicle defaults) and no longer needs `MoveTimerBase`. Without designs,
@@ -1637,7 +1641,7 @@ folded in below.
 - [x] **AI.** The AI picks troop designs and its building weapons from the gear its research has unlocked, and values
   the troop-only techs in its research (2902, 2904). (Done in phase 1; step 1's automatic designs and step 3's AI slot
   picks build on it.)
-- [ ] **7. Codex and tooltips: moved to phase 5, step 3 (3292).**
+- [ ] **7. Codex and tooltips: moved to phase 5, step 3 (3292), then to phase 6, step 5 (3339).**
 - [x] **8. Designs and mods.** Saved troop designs record the mod they were saved in and load only where they fit
   (3187); a `GroundUnitsDesigns` folder of premade designs the AI builds while they are not outdated, and the player
   can build too (3188, 3189) (8ae4408dd).
@@ -1667,7 +1671,7 @@ folded in below.
 The tiles go for troops: every squad on a planet fights on one field, the whole planet's (3271). Built on
 `features/saturn-1.70-groundcombat/phase5`, cut from `saturn-1.70` once phase 4 is merged.
 
-- [ ] **1. The field.** One field per planet, in the zoomed fight's perspective, with the whole planet picture as
+- [x] **1. The field.** One field per planet, in the zoomed fight's perspective, with the whole planet picture as
   its ground; no tile view, and no tiles for troops (3271). A 200 x 120 battlefield with a 50-wide staging area on
   its left: the attackers enter through it, and nobody stops in it, fires from it or fires into it; the defenders
   never go into it (3296). The owner's and its allies' squads enter from the right, and the garrison starts in the
@@ -1696,7 +1700,7 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
   (3320); a design with more teams than its body left out (3321). The squads' total firepower stays, each soldier
   firing as often as his share of the 10 units allows; their HP falls to 60% for infantry and 75% for vehicles until
   the balance pass (3276).
-- [ ] **2b. Race vehicles.** An airborne vehicle and a ground vehicle of its own for each race, the Spider Tank becoming
+- [x] **2b. Race vehicles.** An airborne vehicle and a ground vehicle of its own for each race, the Spider Tank becoming
   the Opteris one (3286, 3289, 3322); ground vehicles unlocked by Armor and airborne ones by Fighter Theory, each for
   its own race (3323); each new vehicle with its idle frames and a picture, attack frames to be removed from the
   combat (3324, 3326), and 2 wreck pictures (3327); their numbers copied from the Spider Tank, with 2 gear slots, and
@@ -1729,75 +1733,7 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     under its bell, and the Ralyeh Shrine Crawler, its obelisk's crystal and runes pulsing. Built for the Vulfen:
     the Vulfar Howler, its orange lights pulsing, its jets under its jet pods, and the Vulfar War Wagon. Every race
     has its own vehicles.
-- [ ] **3. Codex and tooltips**, for phases 4 and 5 (3292). The Battle, Landing and Bombardment entries, and whatever
-  phase 4's text says about tiles. From phase 4:
-  - Airborne units: their slots, unguided weapons hitting them 25% less, no weapon under 10 range reaching them
-    unless its wielder flies too (3336, also in the airborne tooltip `TroopAirborneTip`), the
-    beam swing, their look and the crash.
-  - Fallen units: a soldier's body, a vehicle's wreck at once, the wreck's fire and smoke.
-  - An entry for the Armory: designs, teams and their shares, Close in, team colors, Default and Obsolete, premade
-    designs and mods, refitting squads, repricing queued squads when a design is saved and refusing to delete a queued
-    one (3293), combat buildings' weapons and the team table; F1 in the Armory opens it and its tooltips link to it.
-  - Squads and Weapons (6,555 characters, 11 sections) and The Ground Battle (4,747) split into shorter topics.
-  - The other languages' Remnant troop description (`BB_RemnTroopDescr`) still calls the drone a tank.
-
-  From step 1a, the texts that still speak of troops on tiles (found 2026-12-19):
-  - Codex: Ground Combat (`CodexWarfareGroundCombatText`), Landing, The Battle (and its short text), Bombardment,
-    Squads and Taking a Planet (and its short text, `CodexGroundCombatTakingShort`); the colony screen's entry (`CodexEconomyTheColonyScreenText`: "shows the troops
-    standing on it"), Garrison and Ports (`CodexColonyGarrisonAndPortsText`: a right click on a troop in the tile
-    grid) and Scouting (`CodexExpansionScoutingText`: an anomaly explored by moving a troop onto its tile).
-  - Tooltips and notes: the colony strength tooltip (`IndicatesThisColonysTotalStrength`), the In Orbit list's
-    (`OpensAPanelDisplayingAny`), the Gun Emplacements' description (`GunEmplacementsFireStandardFlak`), and the
-    Armory's Execute and Refit notes (`ExecuteBuildingWeaponsNote`, `RefitSquadsNote`), the airborne tooltip
-    (`TroopAirborneTip`: "it takes tiles and buildings as any other squad does") and the colony screen's Launch Single
-    tooltip (`LaunchASingleRandomTroop`: a right click on a troop in the grid, which 1a removed).
-  - With 3313, built in 1c, the colony screen's entry ("shows the troops standing on it"), Garrison and Ports
-    and the Launch Single tooltip (a right click on a troop in the grid launches it) are right again while the
-    planet has no fight, and so is The Battle's pointing at a squad on the grid to see it in the left panel; none
-    of them says that no troop is drawn on the tiles during a fight, that none stands on a combat building's tile
-    (3316), or that a right click on a squad on the combat screen's grid launches it. Nothing says either that
-    the owner's squads over its room launch when a combat building is finished (3317).
-
-  From step 2 (found 2026-12-19):
-  - Squads (`CodexGroundCombatSquadsText`): "Infantry squads have twenty soldiers, tanks and drones four, and the
-    larger creatures eight", "a squad of twenty fires as hard as its troop's numbers say", and "A fresh squad of
-    Space Marines in their premade design with no bonuses has 20"; now twelve and three, and about 15.5 (3276).
-
-  From step 2b-1 (found 2026-12-19):
-  - The Armor technology's description (`BB_Tech_Armor_Desc`): "this technology unlocks the Spider Tank for use in
-    planetary assaults"; it unlocks it for the Opteris only, the Federation Battle Tank for the Terrans, the Owlwok
-    Stomper for the Cordrazine, the Draylok Skitter for the Draylok, the Kulrathi Battle Sledge for the Kulrathi, the
-    Pollop Root Crawler for the Pollops, the Ralyeh Shrine Crawler for the Ralyeh and the Vulfar War Wagon for the
-    Vulfen (3322, 3323).
-  - Fighter Theory's description (`BB_Tech_FighterTheory_Desc`, 565) speaks only of fighters; it also unlocks each
-    race's airborne vehicle, the Federation Gunship for the Terrans, the Cordrazine War Orb for the Cordrazine, the
-    Draylok Crescent Skimmer for the Draylok, the Kulrathi Kite Gunship for the Kulrathi, the Opteris Beetle Gunship
-    for the Opteris, the Pollop Sky Skrode for the Pollops, the Ralyeh Jellyship for the Ralyeh and the Vulfar Howler
-    for the Vulfen (3323).
-  - Squads (`CodexGroundCombatSquadsText`): "Tanks, drones and combat buildings are armored" leaves out the races'
-    own vehicles, the airborne ones among them, and its opening, "a group of soldiers, or a few tanks or
-    creatures", leaves out the airborne vehicles.
-  - Squads (`CodexGroundCombatSquadsText`): a vehicle weapon without a picture shows on the research screen "under
-    the Spider Tank if it is a vehicle's"; under the race's own ground vehicle, the Spider Tank for the Opteris, the
-    Federation Battle Tank for the Terrans, the Owlwok Stomper for the Cordrazine, the Draylok Skitter for the Draylok,
-    the Kulrathi Battle Sledge for the Kulrathi, the Pollop Root Crawler for the Pollops, the Ralyeh Shrine Crawler
-    for the Ralyeh and the Vulfar War Wagon for the Vulfen, and under the soldier of a mod's race with no vehicle of
-    its own (3064).
-
-  From step 1b (found 2026-12-19):
-  - The Battle (`CodexGroundCombatBattleText`): "The tactical view" speaks of watching the fight on the 7 by 5 grid
-    and of pointing at a squad or a building to see its details in the panel on the left (right again at peace
-    with 1c), and "Watching a fight" of
-    clicking a tile where a fight is going on to watch it up close. Nothing yet says that the screen switches to the
-    field over the whole screen when a fight starts (3310), that the panels fold into a bar with an In Orbit button,
-    or that events' buildings and wrecks stand on the field (3302, 3312).
-  - The Battle's "Moving the view": "press Escape, right-click or use the close button to leave"; Escape now leaves
-    the combat screen (3319).
-  - The Battle: nothing says that the mouse wheel zooms the field toward the pointer, up to twice, or that a zoomed
-    field moves by dragging it or with WASD or the arrow keys (3334); its "Moving the view" still says that W, A, S, D
-    or the arrow keys move to another tile of the small grid, which 1a removed.
-  - The In Orbit button's tooltip (`OpensAPanelDisplayingAny`, listed above) and Land All's
-    (`LandAllTroopsListedIn`: "listed in the orbital assets", a panel folded away over the field).
+- [ ] **3. UI improvements** (3340), which ones to be decided. The Codex and tooltips moved to phase 6, step 5 (3339).
 - [ ] **4. The balance pass** and the AI-only galaxy probe (2969 A), with the squad sizes' `UnitCount`, HP and prices
   (3276), the Ancient Assault Drone premade's second weapon (3329), the AI's ship-technology check reading every
   type a technology has, with an AI-only galaxy run before and after (3335 B), and the balance notes under Open.
@@ -1838,7 +1774,7 @@ Open (2026-12-18):
   (2974 A), the flashing and tinted tiles (phase 2), the zoomed tile with its small grid (phase 3), and buildings
   on their tile's spot (3275).
 
-### Phase 6, boarding, the troops tab and bombing
+### Phase 6, boarding, the troops tab, bombing and the Codex
 
 - [ ] **1. Boarding.** How squads of units fight aboard ships, and what kits, shields and armor do there (3186), with
   the boarding half of the 2980 and 2981 review in phase 1's notes.
@@ -1848,6 +1784,75 @@ Open (2026-12-18):
   step 1c (3318).
 - [ ] **4. Bombing on the field.** How a bomb, a meteor and a crashing ship hit the squads on the field; until then
   3308's rule holds. From phase 5, step 1c (3318).
+- [ ] **5. Codex and tooltips**, for phases 4, 5 and 6, written last (3292, 3339). The Battle, Landing and
+  Bombardment entries, whatever phase 4's text says about tiles, and what steps 1 to 4 here change. From phase 4:
+  - Airborne units: their slots, unguided weapons hitting them 25% less, no weapon under 10 range reaching them
+    unless its wielder flies too (3336, also in the airborne tooltip `TroopAirborneTip`), the
+    beam swing, their look and the crash.
+  - Fallen units: a soldier's body, a vehicle's wreck at once, the wreck's fire and smoke.
+  - An entry for the Armory: designs, teams and their shares, Close in, team colors, Default and Obsolete, premade
+    designs and mods, refitting squads, repricing queued squads when a design is saved and refusing to delete a queued
+    one (3293), combat buildings' weapons and the team table; F1 in the Armory opens it and its tooltips link to it.
+  - Squads and Weapons (6,555 characters, 11 sections) and The Ground Battle (4,747) split into shorter topics.
+  - The other languages' Remnant troop description (`BB_RemnTroopDescr`) still calls the drone a tank.
+
+  From phase 5, step 1a, the texts that still speak of troops on tiles (found 2026-12-19):
+  - Codex: Ground Combat (`CodexWarfareGroundCombatText`), Landing, The Battle (and its short text), Bombardment,
+    Squads and Taking a Planet (and its short text, `CodexGroundCombatTakingShort`); the colony screen's entry (`CodexEconomyTheColonyScreenText`: "shows the troops
+    standing on it"), Garrison and Ports (`CodexColonyGarrisonAndPortsText`: a right click on a troop in the tile
+    grid) and Scouting (`CodexExpansionScoutingText`: an anomaly explored by moving a troop onto its tile).
+  - Tooltips and notes: the colony strength tooltip (`IndicatesThisColonysTotalStrength`), the In Orbit list's
+    (`OpensAPanelDisplayingAny`), the Gun Emplacements' description (`GunEmplacementsFireStandardFlak`), and the
+    Armory's Execute and Refit notes (`ExecuteBuildingWeaponsNote`, `RefitSquadsNote`), the airborne tooltip
+    (`TroopAirborneTip`: "it takes tiles and buildings as any other squad does") and the colony screen's Launch Single
+    tooltip (`LaunchASingleRandomTroop`: a right click on a troop in the grid, which 1a removed).
+  - With 3313, built in 1c, the colony screen's entry ("shows the troops standing on it"), Garrison and Ports
+    and the Launch Single tooltip (a right click on a troop in the grid launches it) are right again while the
+    planet has no fight, and so is The Battle's pointing at a squad on the grid to see it in the left panel; none
+    of them says that no troop is drawn on the tiles during a fight, that none stands on a combat building's tile
+    (3316), or that a right click on a squad on the combat screen's grid launches it. Nothing says either that
+    the owner's squads over its room launch when a combat building is finished (3317).
+
+  From phase 5, step 2 (found 2026-12-19):
+  - Squads (`CodexGroundCombatSquadsText`): "Infantry squads have twenty soldiers, tanks and drones four, and the
+    larger creatures eight", "a squad of twenty fires as hard as its troop's numbers say", and "A fresh squad of
+    Space Marines in their premade design with no bonuses has 20"; now twelve and three, and about 15.5 (3276).
+
+  From phase 5, step 2b-1 (found 2026-12-19):
+  - The Armor technology's description (`BB_Tech_Armor_Desc`): "this technology unlocks the Spider Tank for use in
+    planetary assaults"; it unlocks it for the Opteris only, the Federation Battle Tank for the Terrans, the Owlwok
+    Stomper for the Cordrazine, the Draylok Skitter for the Draylok, the Kulrathi Battle Sledge for the Kulrathi, the
+    Pollop Root Crawler for the Pollops, the Ralyeh Shrine Crawler for the Ralyeh and the Vulfar War Wagon for the
+    Vulfen (3322, 3323).
+  - Fighter Theory's description (`BB_Tech_FighterTheory_Desc`, 565) speaks only of fighters; it also unlocks each
+    race's airborne vehicle, the Federation Gunship for the Terrans, the Cordrazine War Orb for the Cordrazine, the
+    Draylok Crescent Skimmer for the Draylok, the Kulrathi Kite Gunship for the Kulrathi, the Opteris Beetle Gunship
+    for the Opteris, the Pollop Sky Skrode for the Pollops, the Ralyeh Jellyship for the Ralyeh and the Vulfar Howler
+    for the Vulfen (3323).
+  - Squads (`CodexGroundCombatSquadsText`): "Tanks, drones and combat buildings are armored" leaves out the races'
+    own vehicles, the airborne ones among them, and its opening, "a group of soldiers, or a few tanks or
+    creatures", leaves out the airborne vehicles.
+  - Squads (`CodexGroundCombatSquadsText`): a vehicle weapon without a picture shows on the research screen "under
+    the Spider Tank if it is a vehicle's"; under the race's own ground vehicle, the Spider Tank for the Opteris, the
+    Federation Battle Tank for the Terrans, the Owlwok Stomper for the Cordrazine, the Draylok Skitter for the Draylok,
+    the Kulrathi Battle Sledge for the Kulrathi, the Pollop Root Crawler for the Pollops, the Ralyeh Shrine Crawler
+    for the Ralyeh and the Vulfar War Wagon for the Vulfen, and under the soldier of a mod's race with no vehicle of
+    its own (3064).
+
+  From phase 5, step 1b (found 2026-12-19):
+  - The Battle (`CodexGroundCombatBattleText`): "The tactical view" speaks of watching the fight on the 7 by 5 grid
+    and of pointing at a squad or a building to see its details in the panel on the left (right again at peace
+    with 1c), and "Watching a fight" of
+    clicking a tile where a fight is going on to watch it up close. Nothing yet says that the screen switches to the
+    field over the whole screen when a fight starts (3310), that the panels fold into a bar with an In Orbit button,
+    or that events' buildings and wrecks stand on the field (3302, 3312).
+  - The Battle's "Moving the view": "press Escape, right-click or use the close button to leave"; Escape now leaves
+    the combat screen (3319).
+  - The Battle: nothing says that the mouse wheel zooms the field toward the pointer, up to twice, or that a zoomed
+    field moves by dragging it or with WASD or the arrow keys (3334); its "Moving the view" still says that W, A, S, D
+    or the arrow keys move to another tile of the small grid, which 1a removed.
+  - The In Orbit button's tooltip (`OpensAPanelDisplayingAny`, listed above) and Land All's
+    (`LandAllTroopsListedIn`: "listed in the orbital assets", a panel folded away over the field).
 
 ## Open
 
