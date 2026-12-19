@@ -7,27 +7,25 @@ using Ship_Game.Gameplay;
 using Ship_Game.GameScreens.LoadGame;
 using Ship_Game.Ships;
 using Vector2 = SDGraphics.Vector2;
+using static UnitTests.Troops.FieldSetup;
 
 namespace UnitTests.Troops;
 
 /// <summary>
-/// Each tile with enemies on it runs its own fight. A squad's 20 soldiers (4 vehicles, 8 creatures) stand on a 200 x 120
-/// field: soldiers of empires that do not hold the planet enter from the left, the owner's side from the right, and
-/// squads already there start at random spots close to the middle, or the owner's in front of a combat building, which
-/// stands 20 units in from the owner's edge. A soldier picks a random enemy soldier or building and keeps it until it
+/// Every squad on a planet fights on one field, 250 x 120: a staging area 50 wide at the left and the battlefield.
+/// Squads of empires that do not hold the planet enter at the left, in the staging area, where they cannot stop, fire or
+/// be fired on; the owner's side enters at the right. Squads already there when a fight starts take the garrison's spots
+/// in front of the combat buildings or the invaders' spots past the staging area. The combat buildings stand in a block
+/// at the right end. A soldier picks one of the 3 enemies nearest to him, or the nearest building, and keeps it until it
 /// dies, walks into his weapon's max range, closes in to its effective range unless his team keeps its range, and fires
-/// when his cooldown is ready, at his weapon's rate times the units his squad weighs over its soldiers, so a squad keeps
-/// the totals it had. A shot hits on its weapon's hit chance, less with distance past its effective range, and is
-/// critical on its critical chance
-/// plus one point per level; damage has the empire's weapon techs and 5% per level, armor comes off unless the hit is
-/// critical, and a hit no stronger than the armor does nothing. A combat building fights the units on its tile with
-/// armor 0.75; its ground HP is 10 for each point of its Strength, and it carries fractional damage. Squads meet by
-/// stepping into a next tile with an enemy; a squad in a fight stays. A tile takes a second squad only to fight the
-/// first, never an ally's or one at peace with it. A combat building's tile takes two squads, but landing never picks
-/// it. A bomb rolls for each unit.
+/// when his cooldown is ready, at his weapon's rate times the units his squad weighs over its soldiers. A shot hits on
+/// its weapon's hit chance, less with distance past its effective range, and is critical on its critical chance plus one
+/// point per level; damage has the empire's weapon techs and 5% per level, armor comes off unless the hit is critical,
+/// and a hit no stronger than the armor does nothing. A combat building fires at the units in its weapons' reach with
+/// armor 0.75; its ground HP is 10 for each point of its Strength, and it carries fractional damage.
 /// </summary>
 [TestClass]
-public class TileFightTests : StarDriveTest
+public class GroundFightTests : StarDriveTest
 {
     const string Carrier = "TEST_Excalibur-Class Supercarrier";
     const string Gun = "TEST_FightGun";
@@ -35,7 +33,7 @@ public class TileFightTests : StarDriveTest
     const int SquadUnits = 20;
     readonly Planet Homeworld;
 
-    public TileFightTests()
+    public GroundFightTests()
     {
         LoadStarterShips(Carrier);
         CreateUniverseAndPlayerEmpire();
@@ -69,43 +67,31 @@ public class TileFightTests : StarDriveTest
         }
     }
 
-    PlanetGridSquare EmptyTile(int skip = 0)
-    {
-        return Homeworld.TilesList.Where(t => t.NothingOnTile).Skip(skip).First();
-    }
+    Troop Place(string troopType, Empire owner) => Place(Homeworld, troopType, owner);
 
-    PlanetGridSquare CombatBuildingTile()
-    {
-        return Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
-    }
-
-    (PlanetGridSquare, PlanetGridSquare) NextEmptyTiles()
-    {
-        foreach (PlanetGridSquare a in Homeworld.TilesList)
-            foreach (PlanetGridSquare b in Homeworld.TilesList)
-                if (a != b && a.NothingOnTile && b.NothingOnTile && a.InRangeOf(b, 1))
-                    return (a, b);
-        throw new AssertFailedException("setup: no two empty tiles next to each other");
-    }
-
-    Troop Place(string troopType, Empire owner, PlanetGridSquare tile)
+    static Troop Place(Planet planet, string troopType, Empire owner)
     {
         Troop troop = ResourceManager.CreateTroop(troopType, owner);
         foreach (TroopUnit unit in troop.Units)
             unit.Armor = null;
-        Homeworld.AddTroop(troop, tile);
-        Assert.IsTrue(tile.TroopsHere.ContainsRef(troop), $"setup: {troopType} of {owner.Name} is on the tile");
+        planet.AddTroop(troop);
+        Assert.IsTrue(planet.Troops.Contains(troop), $"setup: {troopType} of {owner.Name} is on the planet");
         return troop;
     }
 
-    bool Tick(PlanetGridSquare tile, float dt = 0.02f) => TileFight.Update(tile, Homeworld, dt);
+    bool Tick(float dt = 0.02f) => GroundFight.Update(Homeworld, dt);
+
+    static float From(TroopUnit unit, Vector2 spot) => new Vector2(unit.X, unit.Y).Distance(spot);
+
+    static float Between(TroopUnit a, TroopUnit b) => new Vector2(a.X, a.Y).Distance(new Vector2(b.X, b.Y));
 
     [TestMethod]
     public void ArmorComesOffEachHitAndAHitNoStrongerThanTheArmorDoesNothingUnlessItIsCritical()
     {
-        PlanetGridSquare tile = EmptyTile();
-        Troop tank = Place("Spider Tank", Player, tile);
-        Troop marines = Place("Space Marine", Enemy, tile);
+        DisarmBuildings(Homeworld);
+        Troop tank = Place("Spider Tank", Player);
+        Troop marines = Place("Space Marine", Enemy);
+        Deploy(marines);
         AssertEqual(0.001f, 0.75f, tank.ArmorOf(tank.Units[0]), "setup: the Spider Tank's armor");
         Arm(tank, null);
         foreach (TroopUnit unit in tank.Units)
@@ -114,41 +100,42 @@ public class TileFightTests : StarDriveTest
         AddWeapon(Gun, damage: 2f, hit: 100f);
         Arm(marines, Gun);
         float before = tank.Units.Sum(u => u.HP);
-        Assert.IsTrue(Tick(tile), "a fight runs on the tile");
+        Assert.IsTrue(Tick(), "a fight runs on the planet");
         AssertEqual(0.001f, before - SquadUnits * 1.25f, tank.Units.Sum(u => u.HP), "twenty hits of 2 less 0.75 armor");
 
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         AddWeapon(Gun, damage: 0.5f, hit: 100f);
         Arm(marines, Gun);
         before = tank.Units.Sum(u => u.HP);
-        Tick(tile);
+        Tick();
         AssertEqual(0.001f, before, tank.Units.Sum(u => u.HP), "a hit no stronger than the armor does nothing");
 
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         AddWeapon(Gun, damage: 0.5f, hit: 100f, crit: 100f);
         Arm(marines, Gun);
-        Tick(tile);
+        Tick();
         AssertEqual(0.001f, before - SquadUnits * 0.5f, tank.Units.Sum(u => u.HP), "a critical hit ignores the armor");
     }
 
     [TestMethod]
     public void AMissDoesNoDamageAndEveryShotIsReported()
     {
-        PlanetGridSquare tile = EmptyTile();
-        Troop defenders = Place("Space Marine", Player, tile);
-        Troop attackers = Place("Space Marine", Enemy, tile);
+        DisarmBuildings(Homeworld);
+        Troop defenders = Place("Space Marine", Player);
+        Troop attackers = Place("Space Marine", Enemy);
+        Deploy(attackers);
         Arm(defenders, null);
         AddWeapon(Gun, damage: 2f, hit: 0f);
         Arm(attackers, Gun);
 
         var shots = new Array<GroundShot>();
         UState.EvtOnGroundShot += shot => shots.Add(shot);
-        Tick(tile);
+        Tick();
 
         AssertEqual(0.001f, defenders.MaxHP, defenders.HP, "no shot hits at 0%");
         AssertEqual(SquadUnits, shots.Count, "each unit's shot is reported");
         GroundShot first = shots[0];
-        Assert.AreSame(tile, first.Tile);
+        Assert.AreSame(Homeworld, first.Planet);
         Assert.AreSame(attackers, first.ShooterTroop);
         Assert.AreSame(defenders, first.TargetTroop);
         Assert.AreEqual(Gun, first.Weapon.UID);
@@ -158,9 +145,10 @@ public class TileFightTests : StarDriveTest
     [TestMethod]
     public void EachLevelAddsFivePercentDamageAndAPointOfCriticalChance()
     {
-        PlanetGridSquare tile = EmptyTile();
-        Troop defenders = Place("Space Marine", Player, tile);
-        Troop veterans = Place("Space Marine", Enemy, tile);
+        DisarmBuildings(Homeworld);
+        Troop defenders = Place("Space Marine", Player);
+        Troop veterans = Place("Space Marine", Enemy);
+        Deploy(veterans);
         Arm(defenders, null);
         foreach (TroopUnit unit in defenders.Units)
             unit.HP = 1000f;
@@ -169,7 +157,7 @@ public class TileFightTests : StarDriveTest
         veterans.Level = 2;
         Arm(veterans, Gun);
         float before = defenders.Units.Sum(u => u.HP);
-        Tick(tile);
+        Tick();
         AssertEqual(0.01f, before - SquadUnits * 1.1f, defenders.Units.Sum(u => u.HP), "level 2 adds 10% damage");
 
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
@@ -179,111 +167,173 @@ public class TileFightTests : StarDriveTest
         int hits = 0, criticals = 0;
         UState.EvtOnGroundShot += shot => { if (shot.Hit) ++hits; if (shot.Critical) ++criticals; };
         for (int i = 0; i < 30; ++i)
-            Tick(tile);
+            Tick();
         Assert.IsTrue(hits >= 100, $"setup: enough shots, {hits}");
         AssertEqual(hits, criticals, "90% critical chance and 10 levels make every hit critical");
     }
 
     [TestMethod]
-    public void InvadersEnterFromTheLeftTheOwnersSideFromTheRightAndThoseAlreadyThereStartNearTheMiddle()
+    public void InvadersEnterInTheStagingAreaTheOwnersSideAtTheRightAndThoseAlreadyThereTakeTheirSidesSpots()
     {
+        DisarmBuildings(Homeworld);
         AddWeapon(Gun, damage: 1f, hit: 0f, delay: 8f);
-        PlanetGridSquare tile = EmptyTile();
         Troop defenders = ResourceManager.CreateTroop("Space Marine", Player);
         foreach (TroopUnit unit in defenders.Units)
         {
             unit.X = 33f;
             unit.Y = 11f;
             unit.Cooldown = 4f;
-            unit.TargetsBuilding = true;
+            unit.TargetBuilding = Homeworld.Buildings[0];
         }
-        Homeworld.AddTroop(defenders, tile);
-        Assert.IsFalse(tile.Fighting, "setup: no fight yet");
-        Assert.IsTrue(defenders.Units.All(u => u.X == 0f && u.Y == 0f && u.Cooldown == 0f && u.Target == null && !u.TargetsBuilding),
-                      "a squad entering a quiet tile has no fight state");
-        foreach (TroopUnit unit in defenders.Units)
-            unit.X = 80f;
+        Homeworld.AddTroop(defenders);
+        Assert.IsFalse(Homeworld.Troops.Field.Fighting, "setup: no fight yet");
+        Assert.IsTrue(defenders.Units.All(u => u.X == 0f && u.Y == 0f && u.Cooldown == 0f && u.Target == null && u.TargetBuilding == null),
+                      "a squad entering a quiet planet has no fight state");
 
         Troop invaders = ResourceManager.CreateTroop("Space Marine", Enemy);
         Arm(invaders, Gun);
-        Homeworld.AddTroop(invaders, tile);
+        Homeworld.AddTroop(invaders);
 
         AssertEqual(SquadUnits, invaders.Units.Count, "setup: a Space Marines squad has twenty soldiers");
-        for (int i = 0; i < SquadUnits; ++i)
+        Vector2 garrison = GroundFight.GarrisonSpot(GroundFight.FieldWidth, 0, 1);
+        AssertEqual(0.001f, GroundFight.FieldWidth - GroundFight.BuildingClearance - GroundFight.StartSpread, garrison.X,
+                    "with no combat building the garrison's spot is near the right end");
+        float top = invaders.Units.Min(u => u.Y), bottom = invaders.Units.Max(u => u.Y);
+        Assert.IsTrue(bottom - top <= 2f * GroundFight.EntrySpread + 0.001f, $"the invaders come in one lane, {top} to {bottom}");
+        foreach (TroopUnit unit in invaders.Units)
         {
-            AssertEqual(0.001f, 0f, invaders.Units[i].X, "an invader enters at the left");
-            AssertEqual(0.001f, 3f + 6f * i, invaders.Units[i].Y, "spread evenly across the field's depth of 120");
-            Assert.IsTrue(FromMiddle(defenders.Units[i]) <= TileFight.StartSpread + 0.001f, "the squad already there moves near the middle");
-            Assert.IsTrue(invaders.Units[i].Cooldown >= 0f && invaders.Units[i].Cooldown <= 16f, "a random part of the fire delay, twice as long at half rate");
+            Assert.IsTrue(unit.X >= 0f && unit.X <= GroundFight.EntrySpread, $"an invader enters at the left: {unit.X}");
+            Assert.IsTrue(GroundFight.InStaging(unit), "in the staging area");
+            Assert.IsTrue(unit.Cooldown >= 0f && unit.Cooldown <= 16f, "a random part of the fire delay, twice as long at half rate");
         }
+        Assert.IsTrue(defenders.Units.All(u => From(u, garrison) <= GroundFight.StartSpread + 0.001f), "the squad already there takes the garrison's spot");
 
-        PlanetGridSquare other = EmptyTile();
-        Troop raiders = Place("Space Marine", Enemy, other);
-        Troop guards = Place("Space Marine", Player, other);
-        Assert.IsTrue(guards.Units.All(u => u.X == 200f), "the owner's side enters at the right, 200 across");
-        Assert.IsTrue(raiders.Units.All(u => FromMiddle(u) <= TileFight.StartSpread + 0.001f), "the invaders already there start near the middle");
+        Planet other = AddHomeWorldToEmpire(new Vector2(600_000), Player);
+        DisarmBuildings(other);
+        Troop raiders = Place(other, "Space Marine", Enemy);
+        Assert.IsFalse(other.Troops.Field.Fighting, "setup: raiders alone on a planet with no combat building do not fight");
+        Troop guards = Place(other, "Space Marine", Player);
+        Assert.IsTrue(guards.Units.All(u => u.X >= GroundFight.FieldWidth - GroundFight.EntrySpread && u.X <= GroundFight.FieldWidth),
+                      "the owner's side enters at the right, 250 across");
+        Vector2 invaderSpot = GroundFight.InvaderSpot(0, 1);
+        AssertEqual(0.001f, GroundFight.StagingWidth + GroundFight.StartSpread, invaderSpot.X, "the invaders' spot is past the staging area");
+        Assert.IsTrue(raiders.Units.All(u => From(u, invaderSpot) <= GroundFight.StartSpread + 0.001f && !GroundFight.InStaging(u)),
+                      "the invaders already there start at their spot, out of the staging area");
         AssertEqual(SquadUnits, raiders.Units.Select(u => (u.X, u.Y)).Distinct().ToArray().Length, "each at its own random spot");
     }
 
-    static float FromMiddle(TroopUnit unit)
-        => new Vector2(unit.X, unit.Y).Distance(new Vector2(TileFight.MiddleX, TileFight.MiddleY));
-
     [TestMethod]
-    public void TheOwnersSquadAlreadyOnABuildingsTileStartsInFrontOfIt()
+    public void TheGarrisonStartsInFrontOfTheCombatBuildings()
     {
-        PlanetGridSquare tile = CombatBuildingTile();
-        Troop guards = Place("Space Marine", Player, tile);
-        Place("Space Marine", Enemy, tile);
-        Assert.IsTrue(tile.Fighting, "setup: the fight started");
-        AssertEqual(0.001f, TileFight.FieldWidth - 20f, TileFight.BuildingX, "the building stands 20 units in from the owner's edge");
-        Vector2 spot = TileFight.StartSpot(guards, tile, Homeworld);
-        AssertEqual(0.001f, TileFight.BuildingX - TileFight.BuildingRadius - TileFight.BuildingClearance - TileFight.StartSpread, spot.X,
-                    "the owner's spot is a start spread short of the building's clearance, on the owner's side");
-        Troop invaders = tile.TroopsHere.First(t => t.Loyalty == Enemy);
-        AssertEqual(0.001f, TileFight.MiddleX, TileFight.StartSpot(invaders, tile, Homeworld).X, "any other squad's spot is the middle");
+        Troop guards = Place("Space Marine", Player);
+        Place("Space Marine", Enemy);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: the fight started");
+        float front = GroundField.FrontOfBuildings(Homeworld);
+        foreach (Building b in Homeworld.Buildings)
+            if (GroundFight.StandsInFight(b))
+                Assert.IsTrue(b.FieldX - GroundFight.BuildingRadius >= front - 0.001f, "the front is the nearest building's edge");
+        Assert.IsTrue(front < GroundFight.FieldWidth, "setup: the planet has combat buildings");
+
+        Vector2 spot = GroundFight.GarrisonSpot(front, 0, 1);
+        AssertEqual(0.001f, front - GroundFight.BuildingClearance - GroundFight.StartSpread, spot.X,
+                    "the garrison's spot is a start spread short of the buildings' clearance");
         foreach (TroopUnit unit in guards.Units)
         {
-            var at = new Vector2(unit.X, unit.Y);
-            Assert.IsTrue(at.Distance(spot) <= TileFight.StartSpread + 0.001f, $"close to the spot in front of it: {at}");
-            Assert.IsTrue(unit.X < TileFight.BuildingX - TileFight.BuildingRadius - TileFight.BuildingClearance + 0.001f,
-                          $"between it and the invaders, clear of its edge: {at}");
+            Assert.IsTrue(From(unit, spot) <= GroundFight.StartSpread + 0.001f, $"close to the spot in front of them: {unit.X}, {unit.Y}");
+            Assert.IsTrue(unit.X < front - GroundFight.BuildingClearance + 0.001f, $"between them and the invaders: {unit.X}");
         }
+    }
+
+    [TestMethod]
+    public void AUnitInTheStagingAreaWalksOutOfItAndNobodyFiresFromItOrIntoIt()
+    {
+        DisarmBuildings(Homeworld);
+        AddWeapon(Gun, damage: 1f, hit: 0f, delay: 0.1f);
+        Troop defenders = Place("Space Marine", Player);
+        Troop invaders = Place("Space Marine", Enemy);
+        Arm(defenders, Gun);
+        Arm(invaders, Gun);
+        Assert.IsTrue(invaders.Units.All(GroundFight.InStaging), "setup: the invaders are in the staging area");
+        var shots = new Array<GroundShot>();
+        UState.EvtOnGroundShot += shot => shots.Add(shot);
+
+        Tick(dt: 1f);
+        AssertEqual(0, shots.Count, "nobody fires into the staging area or out of it");
+        Assert.IsTrue(invaders.Units.All(u => u.Target == null) && defenders.Units.All(u => u.Target == null), "nor picks a target there");
+        Assert.IsTrue(invaders.Units.All(u => u.X >= invaders.UnitSpeed - 0.001f), "the invaders walk right at their speed");
+
+        for (int i = 0; i < 12 && invaders.Units.Any(GroundFight.InStaging); ++i)
+            Tick(dt: 1f);
+        Assert.IsFalse(invaders.Units.Any(GroundFight.InStaging), "they cross the staging area, 50 wide, at 5 a second");
+        Tick(dt: 0.5f);
+        Assert.IsTrue(shots.Any(s => s.ShooterTroop == invaders) && shots.Any(s => s.ShooterTroop == defenders), "out of it, both sides fire");
+    }
+
+    [TestMethod]
+    public void AnInvaderThatCannotMoveEntersAtTheEdgeOfTheStagingArea()
+    {
+        DisarmBuildings(Homeworld);
+        Place("Space Marine", Player);
+        Troop turrets = ResourceManager.CreateTroop("Space Marine", Enemy);
+        turrets.UnitSpeed = 0f;
+        Homeworld.AddTroop(turrets);
+        Assert.IsTrue(turrets.Units.All(u => u.X == GroundFight.StagingWidth), "it stands just past the staging area");
+        Assert.IsTrue(turrets.Units.All(u => !GroundFight.InStaging(u)), "so it can fight");
+    }
+
+    [TestMethod]
+    public void AUnitPicksOneOfTheThreeEnemiesNearestToIt()
+    {
+        DisarmBuildings(Homeworld);
+        AddWeapon(Gun, damage: 1f, hit: 0f, range: 500f);
+        Troop targets = Place("Space Marine", Enemy);
+        Troop shooters = Place("Space Marine", Player);
+        Arm(targets, null);
+        Arm(shooters, Gun);
+        Deploy(shooters, 100f, 60f);
+        Deploy(targets, 200f, 60f);
+        for (int i = 0; i < 3; ++i)
+        {
+            targets.Units[i].X = 110f;
+            targets.Units[i].Y = 55f + 5f * i;
+        }
+
+        Tick();
+        TroopUnit[] near = targets.Units.Take(3).ToArray();
+        Assert.IsTrue(shooters.Units.All(u => near.Contains(u.Target)), "every soldier picks one of the 3 nearest enemies");
+        Assert.IsTrue(shooters.Units.Select(u => u.Target).Distinct().ToArray().Length > 1, "at random among them, not always the nearest");
     }
 
     [TestMethod]
     public void AUnitWalksIntoItsWeaponsRangeThenClosesToHalfOfIt()
     {
+        DisarmBuildings(Homeworld);
         AddWeapon(Gun, damage: 1f, hit: 0f, range: 10f);
-        PlanetGridSquare tile = EmptyTile();
-        Troop targets = Place("Space Marine", Enemy, tile);
-        Troop walkers = Place("Space Marine", Player, tile);
+        Troop targets = Place("Space Marine", Enemy);
+        Troop walkers = Place("Space Marine", Player);
         Arm(targets, null);
         Arm(walkers, Gun);
 
-        Tick(tile, dt: 1f);
+        Tick(dt: 1f);
         foreach (TroopUnit unit in walkers.Units)
         {
             Assert.IsNotNull(unit.Target, "it picked a target");
-            float distance = new Vector2(unit.X, unit.Y).Distance(new Vector2(unit.Target.X, unit.Target.Y));
-            Assert.IsTrue(distance > 10f, "still out of range after one second");
+            Assert.IsTrue(Between(unit, unit.Target) > 10f, "still out of range after one second");
         }
 
-        for (int i = 0; i < 40; ++i)
-            Tick(tile, dt: 1f);
+        for (int i = 0; i < 60; ++i)
+            Tick(dt: 1f);
         foreach (TroopUnit unit in walkers.Units)
-        {
-            float distance = new Vector2(unit.X, unit.Y).Distance(new Vector2(unit.Target.X, unit.Target.Y));
-            AssertEqual(0.05f, 5f, distance, "it closes in to its weapon's effective range, where it hits at its full chance, and stops");
-        }
+            AssertEqual(0.05f, 5f, Between(unit, unit.Target), "it closes in to its weapon's effective range, where it hits at its full chance, and stops");
     }
 
     [TestMethod]
     public void AUnitThatKeepsItsRangeStopsAsSoonAsItsTargetIsInRangeAndFiresFromThere()
     {
+        DisarmBuildings(Homeworld);
         AddWeapon(Gun, damage: 1f, hit: 0f, delay: 1f, range: 10f);
-        PlanetGridSquare tile = EmptyTile();
-        Troop targets = Place("Space Marine", Enemy, tile);
-        Troop walkers = Place("Space Marine", Player, tile);
+        Troop targets = Place("Space Marine", Enemy);
+        Troop walkers = Place("Space Marine", Player);
         Arm(targets, null);
         Arm(walkers, Gun);
         foreach (TroopUnit unit in walkers.Units)
@@ -291,42 +341,39 @@ public class TileFightTests : StarDriveTest
         int shots = 0;
         UState.EvtOnGroundShot += shot => { if (walkers.Units.ContainsRef(shot.ShooterUnit)) ++shots; };
 
-        for (int i = 0; i < 40; ++i)
-            Tick(tile, dt: 1f);
+        for (int i = 0; i < 60; ++i)
+            Tick(dt: 1f);
         foreach (TroopUnit unit in walkers.Units)
-        {
-            float distance = new Vector2(unit.X, unit.Y).Distance(new Vector2(unit.Target.X, unit.Target.Y));
-            AssertEqual(0.05f, 10f, distance, "it stops at its weapon's max range");
-        }
+            AssertEqual(0.05f, 10f, Between(unit, unit.Target), "it stops at its weapon's max range");
         Assert.IsTrue(shots > 0, "and fires from there");
     }
 
     [TestMethod]
     public void AUnitMovesAtItsSpeed()
     {
+        DisarmBuildings(Homeworld);
         AddWeapon(Gun, damage: 1f, hit: 0f, range: 1f);
-        PlanetGridSquare tile = EmptyTile();
-        Troop target = Place("Space Marine", Enemy, tile);
-        Troop walker = Place("Space Marine", Player, tile);
+        Troop target = Place("Space Marine", Enemy);
+        Troop walker = Place("Space Marine", Player);
         Arm(target, null);
         Arm(walker, Gun);
         TroopUnit unit = walker.Units[2];
-        Tick(tile, dt: 0.5f);
+        Tick(dt: 0.5f);
         float x0 = unit.X, y0 = unit.Y;
-        Tick(tile, dt: 1f);
+        Tick(dt: 1f);
         float moved = new Vector2(unit.X, unit.Y).Distance(new Vector2(x0, y0));
         AssertEqual(0.01f, walker.UnitSpeed, moved, "it covers its speed in a second");
     }
 
     [TestMethod]
-    public void ACombatBuildingFightsTheUnitsOnItsTileWithArmorAndAddsUpFractionalDamage()
+    public void ACombatBuildingFightsWithArmorAndAddsUpFractionalDamage()
     {
-        PlanetGridSquare tile = CombatBuildingTile();
-        Building b = tile.Building;
+        Building b = OnlyArmedBuilding(Homeworld);
         AssertEqual(0.001f, 0.75f, b.ActualGroundArmor, "setup: a combat building's armor");
 
         AddWeapon(Gun, damage: 5.75f, hit: 100f, delay: 0.016f);
-        Troop attackers = Place("Space Marine", Enemy, tile);
+        Troop attackers = Place("Space Marine", Enemy);
+        Deploy(attackers);
         Arm(attackers, null);
         attackers.Units[0].Weapon = Gun;
         attackers.Units[0].Cooldown = 0f;
@@ -337,99 +384,170 @@ public class TileFightTests : StarDriveTest
             b.GroundSlotCooldowns[slot] = 1000f;
 
         int strength = b.Strength;
-        Tick(tile);
+        Tick();
+        Assert.AreSame(b, attackers.Units[0].TargetBuilding, "setup: the soldier fires at the building");
         AssertEqual(strength, b.Strength, "5.75 less 0.75 armor is 5 HP, half a point of Strength, carried");
-        Tick(tile);
+        Tick();
         AssertEqual(strength - 1, b.Strength, "two half points make one");
     }
 
     [TestMethod]
-    public void ACombatBuildingFiresEverySlotAtUnitsOnItsTile()
+    public void ACombatBuildingFiresEverySlotAtUnitsInItsReach()
     {
-        PlanetGridSquare tile = CombatBuildingTile();
-        Building b = tile.Building;
+        Building b = OnlyArmedBuilding(Homeworld);
         AddWeapon(Rifle, damage: 1000f, hit: 100f, delay: 5f);
         Player.UnlockEmpireGroundWeapon(Rifle);
         Assert.AreEqual(Rifle, b.GroundWeapon(0, Player).UID, "setup: the building fires the test weapon");
         Assert.IsTrue(b.GroundSlots >= 1 && b.GroundSlots < 5, $"setup: the building has {b.GroundSlots} slots");
 
-        Troop attackers = Place("Space Marine", Enemy, tile);
+        Troop attackers = Place("Space Marine", Enemy);
+        Deploy(attackers);
         Arm(attackers, null);
         for (int slot = 0; slot < b.GroundSlots; ++slot)
             b.GroundSlotCooldowns[slot] = 0f;
 
-        Tick(tile);
+        Tick();
         AssertEqual(SquadUnits - b.GroundSlots, attackers.LivingUnits, "each slot kills a soldier");
+    }
+
+    [TestMethod]
+    public void ACombatBuildingReachesAsFarAsItsWeaponsMaxRange()
+    {
+        Building b = OnlyArmedBuilding(Homeworld);
+        AddWeapon(Rifle, damage: 1000f, hit: 100f, delay: 0.1f, range: 30f);
+        Player.UnlockEmpireGroundWeapon(Rifle);
+        Assert.AreEqual(Rifle, b.GroundWeapon(0, Player).UID, "setup: the building fires the test weapon");
+        Troop attackers = Place("Space Marine", Enemy);
+        Arm(attackers, null);
+        int shots = 0;
+        UState.EvtOnGroundShot += shot => { if (shot.ShooterBuilding == b) ++shots; };
+
+        Deploy(attackers, b.FieldX - GroundFight.BuildingRadius - 32f, b.FieldY);
+        Tick(dt: 0.5f);
+        AssertEqual(0, shots, "a unit 32 from its edge is out of its weapon's 30");
+        Deploy(attackers, b.FieldX - GroundFight.BuildingRadius - 28f, b.FieldY);
+        Tick(dt: 0.5f);
+        Assert.IsTrue(shots > 0, "a unit 28 from its edge is in reach");
+    }
+
+    [TestMethod]
+    public void TheCombatBuildingsStandInABlockAtTheRightEndWithTheUnarmedOnesAtTheBack()
+    {
+        AddUnarmedCombatBuildings(Homeworld, 6);
+        GroundField.PlaceBuildings(Homeworld);
+        Building[] standing = Homeworld.Buildings.ToArray().Where(GroundFight.StandsInFight).ToArray();
+        Assert.IsTrue(standing.Length >= 7, $"setup: {standing.Length} combat buildings");
+        Assert.IsTrue(standing.Any(b => b.GroundSlots == 0) && standing.Any(b => b.GroundSlots > 0), "setup: armed and unarmed ones");
+
+        float[] columns = standing.Select(b => b.FieldX).Distinct().OrderByDescending(x => x).ToArray();
+        AssertEqual(0.001f, GroundFight.FieldWidth - GroundFight.BuildingRadius, columns[0], "the back column touches the right end");
+        for (int i = 1; i < columns.Length; ++i)
+            AssertEqual(0.001f, columns[0] - GroundField.BuildingColumnGap * i, columns[i], "the columns are 20 apart");
+        AssertEqual((standing.Length + GroundField.BuildingRows - 1) / GroundField.BuildingRows, columns.Length, "5 a column");
+        foreach (float x in columns)
+        {
+            float[] ys = standing.Where(b => b.FieldX == x).Select(b => b.FieldY).OrderBy(y => y).ToArray();
+            for (int i = 1; i < ys.Length; ++i)
+                Assert.IsTrue(ys[i] - ys[i - 1] >= GroundField.BuildingRowGap - 2f * GroundField.BuildingScatter - 0.001f, "rows 24 apart");
+        }
+        Assert.IsTrue(standing.Any(b => (b.FieldY - 12f) % GroundField.BuildingRowGap is > 0.001f and < 23.999f), "scattered off the rows");
+        float unarmedFront = standing.Where(b => b.GroundSlots == 0).Min(b => b.FieldX);
+        Assert.IsTrue(standing.Where(b => b.GroundSlots > 0).All(b => b.FieldX <= unarmedFront), "the unarmed ones stand at the back");
+
+        float[] before = standing.Select(b => b.FieldY).ToArray();
+        GroundField.PlaceBuildings(Homeworld);
+        CollectionAssert.AreEqual(before, standing.Select(b => b.FieldY).ToArray(), "a planet's buildings always stand at the same spots");
+    }
+
+    [TestMethod]
+    public void ACombatBuildingFinishedDuringAFightTakesTheNextFreeSpotInTheBlock()
+    {
+        Building first = OnlyArmedBuilding(Homeworld);
+        Place("Space Marine", Enemy);
+        float x = first.FieldX, y = first.FieldY;
+        AssertEqual(0.001f, GroundField.BuildingBackX, x, "setup: the building stands at the back");
+
+        AddUnarmedCombatBuildings(Homeworld, 1);
+        Building late = Homeworld.Buildings.ToArray().First(b => GroundFight.StandsInFight(b) && b != first);
+        Assert.AreEqual(0f, late.FieldX, "setup: a combat building finished during the fight has no spot yet");
+        Tick();
+        AssertEqual(0.001f, GroundField.BuildingBackX, late.FieldX, "it takes the next free spot in the block");
+        Assert.IsTrue(System.Math.Abs(late.FieldY - GroundField.RowY(1)) <= GroundField.BuildingScatter + 0.001f, "the next row");
+        Assert.IsTrue(x == first.FieldX && y == first.FieldY, "and the buildings already fighting stay where they are");
+    }
+
+    [TestMethod]
+    public void ABuildingRemovedFromThePlanetIsFoughtNoMore()
+    {
+        Building b = OnlyArmedBuilding(Homeworld);
+        PlanetGridSquare tile = TileOf(Homeworld, b);
+        AddWeapon(Gun, damage: 0.001f, hit: 100f, delay: 0.1f);
+        Troop defenders = Place("Space Marine", Player);
+        Troop raiders = Place("Space Marine", Enemy);
+        Arm(defenders, null);
+        Arm(raiders, Gun);
+        Deploy(raiders);
+        Deploy(defenders, 200f);
+        foreach (TroopUnit unit in raiders.Units)
+            unit.TargetBuilding = b;
+        Tick();
+        Assert.IsTrue(raiders.Units.All(u => u.TargetBuilding == b), "setup: the raiders fire at the building");
+
+        Homeworld.DestroyBuildingOn(tile);
+        Assert.IsTrue(GroundFight.StandsInFight(b), "setup: the building is gone from the planet, though not destroyed");
+        int atIt = 0;
+        UState.EvtOnGroundShot += shot => { if (shot.TargetBuilding == b) ++atIt; };
+        Tick(dt: 0.5f);
+        AssertEqual(0, atIt, "no shot is fired at it");
+        Assert.IsTrue(raiders.Units.All(u => u.TargetBuilding == null && defenders.Units.ContainsRef(u.Target)),
+                      "the raiders turn to the defenders");
+    }
+
+    [TestMethod]
+    public void ASquadThatCameWhileOnlyShotsFlewTakesItsSidesSpotWhenTheFightResumes()
+    {
+        DisarmBuildings(Homeworld);
+        AddWeapon(Gun, damage: 1f, hit: 0f, delay: 100f);
+        Place("Space Marine", Player);
+        Place("Space Marine", Enemy);
+        Homeworld.Troops.Field.ShotsInFlight = new() { new GroundShotInFlight { Owner = Enemy, Weapon = Gun, TimeLeft = 100f, FlightTime = 100f } };
+        SetWar(Player, Enemy, false);
+        Assert.IsFalse(Tick(), "setup: at peace, only a shot flies");
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: so the fight has not ended");
+
+        Troop late = Place("Space Marine", Player);
+        Assert.IsTrue(late.Units.All(u => u.X == 0f && u.Y == 0f), "setup: it came onto a field with no fight");
+        SetWar(Player, Enemy, true);
+        Assert.IsTrue(Tick(), "setup: the war starts the fight again");
+        Assert.IsTrue(late.Units.All(u => !GroundFight.InStaging(u) && u.X > GroundFight.MiddleX),
+                      "it takes the garrison's side, not the staging area");
     }
 
     [TestMethod]
     public void ASquadWipedOutLeavesThePlanetAndTheSquadThatKilledItGainsALevel()
     {
-        PlanetGridSquare tile = EmptyTile();
-        Troop victims = Place("Space Marine", Enemy, tile);
-        Troop killers = Place("Space Marine", Player, tile);
+        DisarmBuildings(Homeworld);
+        Troop victims = Place("Space Marine", Enemy);
+        Troop killers = Place("Space Marine", Player);
         Arm(victims, null);
-        AddWeapon(Gun, damage: 100f, hit: 100f);
+        AddWeapon(Gun, damage: 100f, hit: 100f, delay: 0.5f);
         Arm(killers, Gun);
         AssertEqual(0, killers.Level, "setup");
 
-        Tick(tile);
+        for (int i = 0; i < 60 && Homeworld.Troops.Contains(victims); ++i)
+            Tick(dt: 1f);
 
-        Assert.IsFalse(tile.TroopsHere.ContainsRef(victims), "off the tile");
         Assert.IsFalse(Homeworld.Troops.Contains(victims), "off the planet");
         AssertEqual(1, killers.Level, "a level 0 squad always levels up on a kill");
-        Assert.IsFalse(Tick(tile), "no fight is left");
-    }
-
-    [TestMethod]
-    public void ATroopStepsIntoANextTileWithAnEnemyAndATroopInAFightStays()
-    {
-        (PlanetGridSquare a, PlanetGridSquare b) = NextEmptyTiles();
-        Troop ours = Place("Space Marine", Player, a);
-        Troop theirs = Place("Space Marine", Enemy, b);
-        Homeworld.SetInGroundCombat(Enemy);
-        Homeworld.Troops.Update(new FixedSimTime(0.1f));
-
-        PlanetGridSquare fightTile = a.TroopsHere.Count == 2 ? a : b;
-        AssertEqual(2, fightTile.TroopsHere.Count, "one stepped into the other's tile");
-        Assert.IsTrue(TileFight.HasFight(fightTile, Homeworld), "and they fight there");
-
-        PlanetGridSquare third = Homeworld.TilesList.First(t => t.NothingOnTile && t.InRangeOf(fightTile, 1));
-        Troop reserve = Place("Space Marine", Enemy, third);
-        Homeworld.SetInGroundCombat(Enemy);
-        Homeworld.Troops.Update(new FixedSimTime(Homeworld.Troops.SecondsToNextTurn + 0.01f));
-        Assert.IsTrue(fightTile.TroopsHere.ContainsRef(ours) && fightTile.TroopsHere.ContainsRef(theirs),
-                      "neither squad leaves a tile with a fight");
-        AssertEqual(2, fightTile.TroopsHere.Count, "a full tile takes no third squad");
-        Assert.IsFalse(fightTile.TroopsHere.ContainsRef(reserve), "the reserve stays out of the full tile");
-    }
-
-    [TestMethod]
-    public void ACombatBuildingsTileTakesTwoSquadsButLandingNeverPicksIt()
-    {
-        PlanetGridSquare tile = CombatBuildingTile();
-        Assert.IsTrue(tile.CanEnter(Enemy), "an attacker may enter");
-        Assert.IsFalse(tile.CanLandOn(Enemy), "but not land there");
-        Place("Space Marine", Player, tile);
-        Place("Space Marine", Enemy, tile);
-        Assert.IsFalse(tile.CanEnter(UState.Remnants), "two squads fill it");
-
-        for (int i = 0; i < 40; ++i)
-        {
-            Troop lander = ResourceManager.CreateTroop("Space Marine", Enemy);
-            if (!lander.TryLandTroop(Homeworld))
-                break;
-            Assert.IsFalse(Homeworld.TilesList.Any(t => t.CombatBuildingOnTile && t.TroopsHere.ContainsRef(lander)),
-                           "a landing troop never lands on a combat building's tile");
-        }
+        Assert.IsFalse(Tick(), "no fight is left");
     }
 
     [TestMethod]
     public void ABombRollsForEachSoldierAndArmorCountsAgainstIt()
     {
-        PlanetGridSquare marineTile = EmptyTile();
-        Troop marines = Place("Space Marine", Enemy, marineTile);
-        var drop = new OrbitalDrop { TargetTile = marineTile, Surface = Homeworld };
+        PlanetGridSquare target = EmptyTile(Homeworld);
+        Troop marines = Place("Space Marine", Enemy);
+        var drop = new OrbitalDrop { TargetTile = target, Surface = Homeworld };
         for (int i = 0; i < 40 && !marines.Units.Any(u => u.Alive && u.HP < marines.UnitMaxHP); ++i)
             drop.DamageTroops(5, Player);
         Assert.IsTrue(marines.Units.Any(u => u.Alive && (marines.UnitMaxHP - u.HP).AlmostEqual(2.5f, 0.001f)),
@@ -437,13 +555,12 @@ public class TileFightTests : StarDriveTest
         Assert.IsTrue(marines.Units.All(u => !u.Alive || (marines.UnitMaxHP - u.HP).AlmostEqual(0f, 0.001f)
                                           || (marines.UnitMaxHP - u.HP).AlmostEqual(2.5f, 0.001f)),
                       "and every soldier hit loses the same, a second hit killing him");
+        Assert.IsTrue(Homeworld.Troops.TryRemoveTroop(marines), "setup: the marines leave");
 
-        PlanetGridSquare tankTile = EmptyTile(skip: 1);
-        Troop tanks = Place("Spider Tank", Enemy, tankTile);
+        Troop tanks = Place("Spider Tank", Enemy);
         float armor = tanks.UnitArmor;
         AssertEqual(0.001f, 0.75f, armor, "setup: the Spider Tank's armor");
         AssertEqual(4, tanks.TotalUnits, "setup: a squad of 4 tanks");
-        drop = new OrbitalDrop { TargetTile = tankTile, Surface = Homeworld };
         tanks.UnitArmor = 10f;
         for (int i = 0; i < 20; ++i)
             drop.DamageTroops(3, Player);
@@ -457,7 +574,7 @@ public class TileFightTests : StarDriveTest
                                         || (tanks.UnitMaxHP - u.HP).AlmostEqual(6.9375f, 0.001f)),
                       "a hit tank loses 7.5 HP less its 0.75 armor at its 3/4 share, as the squad's totals were");
 
-        for (int i = 0; i < 60 && tankTile.TroopsHere.ContainsRef(tanks); ++i)
+        for (int i = 0; i < 60 && Homeworld.Troops.Contains(tanks); ++i)
             drop.DamageTroops(1000, Player);
         Assert.IsFalse(Homeworld.Troops.Contains(tanks), "a squad bombed to its last tank leaves the planet");
     }
@@ -486,7 +603,7 @@ public class TileFightTests : StarDriveTest
         Assert.AreEqual(WeaponTemplate.GroundDisplayName(ResourceManager.GetGroundWeaponOrNull(ResourceManager.PremadeTroopDesign("Space Marine").WeaponOf(0))),
                         template.WeaponNames(), "a template shows its premade design");
 
-        Building b = CombatBuildingTile().Building;
+        Building b = ArmedBuilding(Homeworld);
         IWeaponTemplate slotWeapon = b.GroundWeapon(0, Player);
         AssertEqual(0.001f, b.GroundSlots * WeaponTemplate.GroundDamagePerSecondWithTechs(slotWeapon, Player.data),
                     b.GroundDamagePerSecond(Player), "every slot's weapon");
@@ -494,20 +611,19 @@ public class TileFightTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheTroopPanelShowsACombatBuildingWhenItsIconIsChosenAndATroopWhenTheTroopIs()
+    public void TheTroopPanelShowsACombatBuildingWhenItsIconIsChosenAndASquadWhenTheSquadIs()
     {
-        PlanetGridSquare buildingTile = CombatBuildingTile();
-        Troop mine = Place("Space Marine", Player, buildingTile);
-        Troop theirs = Place("Space Marine", Enemy, buildingTile);
-        PlanetGridSquare troopTile = EmptyTile();
-        Place("Space Marine", Player, troopTile);
+        PlanetGridSquare buildingTile = TileOf(Homeworld, ArmedBuilding(Homeworld));
+        Troop mine = Place("Space Marine", Player);
+        Troop theirs = Place("Space Marine", Enemy);
+        PlanetGridSquare emptyTile = EmptyTile(Homeworld);
         var panel = new TroopInfoUIElement(new Rectangle(10, 250, 225, 380), ScreenManager.Instance, Universe);
 
         panel.SetTile(buildingTile, theirs);
         Assert.AreSame(theirs, panel.DescribedTroop, "choosing the enemy squad describes it");
-        Assert.AreSame(theirs, panel.RefreshShown(), "and draws its stats, though the player's squad shares the tile");
+        Assert.AreSame(theirs, panel.RefreshShown(), "and draws its stats");
         panel.SetTile(buildingTile, mine);
-        Assert.AreSame(mine, panel.DescribedTroop, "choosing the other squad on the same tile describes it");
+        Assert.AreSame(mine, panel.DescribedTroop, "choosing another squad describes it");
         Assert.AreSame(mine, panel.RefreshShown(), "and draws its stats");
 
         panel.ShowBuilding(true);
@@ -518,11 +634,11 @@ public class TileFightTests : StarDriveTest
 
         panel.ShowBuilding(false);
         Assert.AreSame(mine, panel.RefreshShown(), "setup: the squad is shown again");
-        Homeworld.Troops.TryRemoveTroop(buildingTile, theirs, quiet: true);
-        Homeworld.Troops.TryRemoveTroop(buildingTile, mine, quiet: true);
-        Assert.IsNull(panel.RefreshShown(), "a building tile whose squads are gone draws the building");
-        Assert.IsNull(panel.DescribedTroop, "and no longer describes the squad that left");
-        Homeworld.AddTroop(mine, buildingTile);
+        Homeworld.Troops.TryRemoveTroop(theirs, quiet: true);
+        Homeworld.Troops.TryRemoveTroop(mine, quiet: true);
+        Assert.IsNull(panel.RefreshShown(), "a squad that left is no longer drawn");
+        Assert.IsNull(panel.DescribedTroop, "nor described");
+        Homeworld.AddTroop(mine);
         panel.SetTile(buildingTile, mine);
         panel.ShowBuilding(true);
 
@@ -530,46 +646,10 @@ public class TileFightTests : StarDriveTest
         Assert.AreSame(mine, panel.RefreshShown(), "a destroyed building gives way to the squad last chosen");
         Assert.IsFalse(panel.ShowsBuilding, "and is no longer shown or described");
 
-        panel.SetTile(troopTile);
-        Assert.IsFalse(panel.ShowsBuilding, "another tile starts with its squad");
+        panel.SetTile(emptyTile);
+        Assert.IsFalse(panel.ShowsBuilding, "another tile starts with no building shown");
         panel.ShowBuilding(true);
         Assert.IsFalse(panel.ShowsBuilding, "and a tile with no building never shows one");
-    }
-
-    [TestMethod]
-    public void HoveringATileShowsItsBuildingUnlessTheCursorIsOnASquad()
-    {
-        PlanetGridSquare tile = CombatBuildingTile();
-        Troop squad = Place("Space Marine", Player, tile);
-        tile.ClickRect = new Rectangle(100, 100, 64, 64);
-        squad.SetCombatScreenRect(tile, 64);
-        Assert.AreSame(squad, CombatScreen.TroopUnderCursor(tile, squad.ClickRect.CenterF), "the cursor on the squad shows the squad");
-        Assert.IsNull(CombatScreen.TroopUnderCursor(tile, new Vector2(101, 101)), "elsewhere on the tile it shows the building");
-    }
-
-    [TestMethod]
-    public void TheHoverPanelShowsTheSquadUnderTheCursorThoughThePlayersSquadSharesTheTile()
-    {
-        PlanetGridSquare tile = EmptyTile();
-        Troop theirs = Place("Space Marine", Enemy, tile);
-        Troop mine = Place("Space Marine", Player, tile);
-        Assert.AreSame(theirs, tile.TroopsHere[0], "setup: the enemy squad comes first on the tile");
-        var panel = new TroopInfoUIElement(new Rectangle(10, 250, 225, 380), ScreenManager.Instance, Universe);
-
-        panel.SetTile(tile);
-        Assert.AreSame(mine, panel.RefreshShown(), "with no squad under the cursor the player's squad is shown");
-        theirs.Hovered = true;
-        Assert.AreSame(theirs, panel.RefreshShown(), "the enemy squad under the cursor is shown, not the player's after it");
-        Assert.AreSame(theirs, panel.DescribedTroop, "and described");
-        theirs.Hovered = false;
-
-        panel.SetTileUnderCursor(tile, theirs);
-        Assert.AreSame(theirs, panel.RefreshShown(), "the squad the screen finds under the cursor is shown");
-        panel.SetTileUnderCursor(tile, null);
-        Assert.AreSame(mine, panel.RefreshShown(), "off the squad, the panel goes back to the player's squad");
-        panel.SetTileUnderCursor(tile, theirs);
-        panel.SetTileUnderCursor(tile, mine);
-        Assert.AreSame(mine, panel.RefreshShown(), "and it follows the cursor from one squad to the other");
     }
 
     [TestMethod]
@@ -586,7 +666,7 @@ public class TileFightTests : StarDriveTest
         squad.Units[0].Weapon = Rifle;
         Assert.AreEqual($"{Rifle}, {Gun}", squad.WeaponNames(), "a unit's new weapon is named at once");
 
-        Building b = CombatBuildingTile().Building;
+        Building b = ArmedBuilding(Homeworld);
         string before = b.GroundWeaponNames(Player);
         AddWeapon(Gun, damage: 100000f, hit: 100f, delay: 1f);
         Player.UnlockEmpireGroundWeapon(Gun);
@@ -610,30 +690,19 @@ public class TileFightTests : StarDriveTest
         Assert.IsFalse(Player.IsGroundWeaponUnlocked(Gun), "a reset clears it");
     }
 
-    void SetWar(Empire a, Empire b, bool atWar)
-    {
-        a.GetRelations(b).AtWar = atWar;
-        b.GetRelations(a).AtWar = atWar;
-    }
-
-    void Ally(Empire a, Empire b)
-    {
-        a.GetRelations(b).Treaty_Alliance = true;
-        b.GetRelations(a).Treaty_Alliance = true;
-    }
-
     [TestMethod]
     public void EachSoldierFiresAtHisWeaponsRateTimesTheUnitsHisSquadWeighsOverItsSoldiers()
     {
+        DisarmBuildings(Homeworld);
         AddWeapon(Gun, damage: 1f, hit: 0f, delay: 1f);
-        PlanetGridSquare tile = EmptyTile();
-        Troop targets = Place("Space Marine", Player, tile);
-        Troop shooters = Place("Space Marine", Enemy, tile);
+        Troop targets = Place("Space Marine", Player);
+        Troop shooters = Place("Space Marine", Enemy);
+        Deploy(shooters);
         Arm(targets, null);
         Arm(shooters, Gun);
         AssertEqual(0.001f, 0.5f, shooters.SoldierShare, "setup: twenty soldiers for the ten units a squad of marines weighs");
 
-        Tick(tile, dt: 0.1f);
+        Tick(dt: 0.1f);
         Assert.IsTrue(shooters.Units.All(u => u.Cooldown.AlmostEqual(2f, 0.001f)),
                       "after his shot a soldier waits 2 s with a 1 s weapon, so twenty fire as ten units did");
 
@@ -644,23 +713,24 @@ public class TileFightTests : StarDriveTest
     [TestMethod]
     public void AUnitKeepsItsTargetUntilItDies()
     {
+        DisarmBuildings(Homeworld);
         AddWeapon(Gun, damage: 1f, hit: 0f, delay: 1f);
-        PlanetGridSquare tile = EmptyTile();
-        Troop defenders = Place("Space Marine", Player, tile);
-        Troop attackers = Place("Space Marine", Enemy, tile);
+        Troop defenders = Place("Space Marine", Player);
+        Troop attackers = Place("Space Marine", Enemy);
+        Deploy(attackers);
         Arm(defenders, Gun);
         Arm(attackers, Gun);
 
-        Tick(tile);
+        Tick();
         TroopUnit[] targets = attackers.Units.Select(u => u.Target).ToArray();
         Assert.IsTrue(targets.All(t => t != null), "setup: every unit picked a target");
         for (int i = 0; i < 10; ++i)
-            Tick(tile, dt: 0.5f);
+            Tick(dt: 0.5f);
         CollectionAssert.AreEqual(targets, attackers.Units.Select(u => u.Target).ToArray(), "each keeps its target");
 
         TroopUnit victim = targets[0];
         defenders.DamageUnit(victim, 1000f);
-        Tick(tile);
+        Tick();
         for (int i = 0; i < attackers.Units.Count; ++i)
         {
             TroopUnit target = attackers.Units[i].Target;
@@ -672,58 +742,33 @@ public class TileFightTests : StarDriveTest
     }
 
     [TestMethod]
-    public void SquadsOfAlliesOnOneTileDoNotFight()
+    public void SquadsOfAlliesOnAPlanetDoNotFight()
     {
         CreateThirdMajorEmpire();
         Ally(Player, ThirdMajor);
         SetWar(Player, ThirdMajor, false);
-        PlanetGridSquare tile = EmptyTile();
-        Place("Space Marine", Player, tile);
-        Place("Space Marine", ThirdMajor, tile);
+        Place("Space Marine", Player);
+        Place("Space Marine", ThirdMajor);
 
         var shots = new Array<GroundShot>();
         UState.EvtOnGroundShot += shot => shots.Add(shot);
-        Assert.IsFalse(Tick(tile), "no fight between allies");
-        Assert.IsFalse(tile.Fighting);
+        Assert.IsFalse(Tick(), "no fight between allies");
+        Assert.IsFalse(Homeworld.Troops.Field.Fighting);
         AssertEqual(0, shots.Count, "nobody fires");
-    }
-
-    [TestMethod]
-    public void ASecondSquadComesOntoATileOnlyToFightTheFirst()
-    {
-        CreateThirdMajorEmpire();
-        PlanetGridSquare tile = EmptyTile();
-        Place("Space Marine", Player, tile);
-        Assert.IsFalse(tile.CanEnter(Player), "not a second squad of the same empire");
-
-        Ally(Player, ThirdMajor);
-        SetWar(Player, ThirdMajor, false);
-        Assert.IsFalse(tile.CanEnter(ThirdMajor), "nor an ally's");
-        Assert.IsFalse(tile.CanLandOn(ThirdMajor), "so an ally's squad does not land there either");
-
-        Player.GetRelations(ThirdMajor).Treaty_Alliance = false;
-        ThirdMajor.GetRelations(Player).Treaty_Alliance = false;
-        Assert.IsFalse(tile.CanEnter(ThirdMajor), "nor one at peace with it");
-
-        Assert.IsTrue(TileFight.AtWar(Player, Enemy), "setup: the player and the enemy are at war");
-        Assert.IsTrue(tile.CanEnter(Enemy), "a squad at war with it comes in to fight");
-        Place("Space Marine", Enemy, tile);
-        SetWar(Player, ThirdMajor, true);
-        SetWar(Enemy, ThirdMajor, true);
-        Assert.IsFalse(tile.CanEnter(ThirdMajor), "and two squads fill the tile");
     }
 
     [TestMethod]
     public void AnAllyOfTheOwnerEntersFromTheOwnersSide()
     {
+        DisarmBuildings(Homeworld);
         CreateThirdMajorEmpire();
         Ally(Player, ThirdMajor);
         SetWar(ThirdMajor, Enemy, true);
-        PlanetGridSquare tile = EmptyTile();
-        Troop invaders = Place("Space Marine", Enemy, tile);
-        Troop allies = Place("Space Marine", ThirdMajor, tile);
-        Assert.IsTrue(allies.Units.All(u => u.X == TileFight.FieldWidth), "the owner's ally enters from the right");
-        Assert.IsTrue(invaders.Units.All(u => FromMiddle(u) <= TileFight.StartSpread + 0.001f), "the invaders already there start near the middle");
+        Troop invaders = Place("Space Marine", Enemy);
+        Troop allies = Place("Space Marine", ThirdMajor);
+        Assert.IsTrue(allies.Units.All(u => u.X >= GroundFight.FieldWidth - GroundFight.EntrySpread), "the owner's ally enters from the right");
+        Vector2 spot = GroundFight.InvaderSpot(0, 1);
+        Assert.IsTrue(invaders.Units.All(u => From(u, spot) <= GroundFight.StartSpread + 0.001f), "the invaders already there start at their spot");
     }
 
     [TestMethod]
@@ -731,13 +776,13 @@ public class TileFightTests : StarDriveTest
     {
         Planet wild = AddHomeWorldToEmpire(new Vector2(600_000), Enemy);
         wild.SetOwner(null);
-        PlanetGridSquare tile = wild.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
-        Building bunker = tile.Building;
+        Building bunker = ArmedBuilding(wild);
         Troop raiders = ResourceManager.CreateTroop("Space Marine", Player);
-        wild.AddTroop(raiders, tile);
+        wild.AddTroop(raiders);
+        Deploy(raiders);
         int strength = bunker.Strength;
 
-        Assert.IsFalse(TileFight.Update(tile, wild, 1f), "no fight");
+        Assert.IsFalse(GroundFight.Update(wild, 1f), "no fight");
         AssertEqual(strength, bunker.Strength, "the building is not attacked");
         AssertEqual(0.001f, raiders.MaxHP, raiders.HP, "and does not attack");
     }
@@ -745,174 +790,164 @@ public class TileFightTests : StarDriveTest
     [TestMethod]
     public void ABuildingDestroyedMidVolleyTakesNoMoreShots()
     {
-        PlanetGridSquare tile = CombatBuildingTile();
-        Building b = tile.Building;
+        Building b = OnlyArmedBuilding(Homeworld);
+        PlanetGridSquare tile = TileOf(Homeworld, b);
         b.Strength = 1;
         b.CombatStrength = 1;
         AddWeapon(Gun, damage: 100f, hit: 100f);
-        Troop raiders = Place("Space Marine", Enemy, tile);
+        Troop raiders = Place("Space Marine", Enemy);
+        Deploy(raiders);
         Arm(raiders, Gun);
         for (int slot = 0; slot < b.GroundSlots; ++slot)
             b.GroundSlotCooldowns[slot] = 1000f;
 
         var shots = new Array<GroundShot>();
         UState.EvtOnGroundShot += shot => shots.Add(shot);
-        Tick(tile);
+        Tick();
 
         Assert.IsNull(tile.Building, "the building is destroyed");
         AssertEqual(1, shots.Count, "the rest of the volley has nothing left to fire at");
         Assert.AreSame(b, shots[0].TargetBuilding);
         Assert.IsTrue(shots[0].Killed, "the shot that destroyed it says so");
-        Assert.IsFalse(tile.Fighting, "the fight is over");
+        Assert.IsFalse(Homeworld.Troops.Field.Fighting, "the fight is over");
     }
 
     [TestMethod]
     public void BuildingShotsAreReported()
     {
-        PlanetGridSquare tile = CombatBuildingTile();
-        Building b = tile.Building;
+        Building b = OnlyArmedBuilding(Homeworld);
         AddWeapon(Rifle, damage: 1000f, hit: 1f, delay: 0.5f);
         Player.UnlockEmpireGroundWeapon(Rifle);
         Assert.AreEqual(Rifle, b.GroundWeapon(0, Player).UID, "setup: the building fires the test weapon");
-        Troop raiders = Place("Space Marine", Enemy, tile);
+        Troop raiders = Place("Space Marine", Enemy);
+        Deploy(raiders);
         Arm(raiders, null);
         for (int slot = 0; slot < b.GroundSlots; ++slot)
             b.GroundSlotCooldowns[slot] = 0f;
 
         var shots = new Array<GroundShot>();
         UState.EvtOnGroundShot += shot => shots.Add(shot);
-        Tick(tile);
+        Tick();
 
         AssertEqual(b.GroundSlots, shots.Count, "one shot per slot");
         Assert.IsTrue(shots.All(s => s.ShooterBuilding == b && s.ShooterTroop == null && s.TargetTroop == raiders && s.Weapon.UID == Rifle));
     }
 
     [TestMethod]
-    public void AFightStartedByADeclarationOfWarStartsEveryoneInTheMiddleWithStaggeredCooldowns()
+    public void AFightStartedByADeclarationOfWarPutsEachSideAtItsSpotWithStaggeredCooldowns()
     {
+        DisarmBuildings(Homeworld);
         SetWar(Player, Enemy, false);
         AddWeapon(Gun, damage: 1f, hit: 0f, delay: 8f);
-        PlanetGridSquare tile = EmptyTile();
-        Troop ours = Place("Space Marine", Player, tile);
-        Troop theirs = Place("Space Marine", Enemy, tile);
+        Troop ours = Place("Space Marine", Player);
+        Troop theirs = Place("Space Marine", Enemy);
         Arm(ours, Gun);
         Arm(theirs, Gun);
-        Assert.IsFalse(Tick(tile), "setup: at peace they do not fight");
-        foreach (TroopUnit unit in ours.Units.Concat(theirs.Units))
-            unit.X = 77f;
+        Assert.IsFalse(Tick(), "setup: at peace they do not fight");
 
         SetWar(Player, Enemy, true);
-        Assert.IsTrue(Tick(tile, dt: 0.001f), "war starts the fight");
-        Assert.IsTrue(tile.Fighting);
+        Assert.IsTrue(Tick(dt: 0.001f), "war starts the fight");
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting);
+        Vector2 garrison = GroundFight.GarrisonSpot(GroundFight.FieldWidth, 0, 1);
+        Vector2 invaders = GroundFight.InvaderSpot(0, 1);
+        Assert.IsTrue(ours.Units.All(u => From(u, garrison) <= GroundFight.StartSpread + 0.001f), "nobody entered: the owner's squad takes the garrison's spot");
+        Assert.IsTrue(theirs.Units.All(u => From(u, invaders) <= GroundFight.StartSpread + 0.001f), "and the other the invaders' spot");
         foreach (TroopUnit unit in ours.Units.Concat(theirs.Units))
-        {
-            Assert.IsTrue(FromMiddle(unit) <= TileFight.StartSpread + 0.001f, "nobody entered, so everyone starts near the middle");
-            Assert.IsTrue(unit.Cooldown >= 0f && unit.Cooldown <= 16f, "a random part of the fire delay, twice as long at half rate");
-        }
+            Assert.IsTrue(unit.Cooldown >= 0f && unit.Cooldown <= 16.001f, "a random part of the fire delay, twice as long at half rate");
         Assert.IsTrue(ours.Units.Concat(theirs.Units).Select(u => u.Cooldown).Distinct().ToArray().Length > 1, "the cooldowns are staggered");
         Assert.IsTrue(ours.Units.Concat(theirs.Units).Max(u => u.Cooldown) > 8f,
                       "over the longer cycle of a soldier firing at half rate, so some wait longer than the weapon's fire delay of 8");
     }
 
     [TestMethod]
-    public void AFightEndsWhenItsLastEnemyLeavesTheTile()
+    public void AFightEndsWhenItsLastEnemyLeavesThePlanet()
     {
-        PlanetGridSquare tile = CombatBuildingTile();
-        Building b = tile.Building;
-        Troop raiders = Place("Space Marine", Enemy, tile);
-        Assert.IsTrue(tile.Fighting, "setup: the raiders fight the building");
+        Building b = ArmedBuilding(Homeworld);
+        Troop raiders = Place("Space Marine", Enemy);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: the raiders fight the buildings");
 
-        Assert.IsTrue(Homeworld.Troops.TryRemoveTroop(tile, raiders), "setup: the raiders leave");
+        Assert.IsTrue(Homeworld.Troops.TryRemoveTroop(raiders), "setup: the raiders leave");
         Homeworld.SetInGroundCombat(Player);
         Homeworld.Troops.Update(new FixedSimTime(0.1f));
 
-        Assert.IsFalse(tile.Fighting, "the tile is quiet again");
-        Assert.IsNull(b.GroundSlotCooldowns, "and the building's fight state is cleared");
+        Assert.IsFalse(Homeworld.Troops.Field.Fighting, "the planet is quiet again");
+        Assert.IsNull(b.GroundSlotCooldowns, "and the buildings' fight state is cleared");
     }
 
     [TestMethod]
     public void ASquadJoiningAFightEntersFromItsSideAndTheFightersStayWhereTheyAre()
     {
-        PlanetGridSquare tile = CombatBuildingTile();
-        Troop raiders = Place("Space Marine", Enemy, tile);
-        foreach (TroopUnit unit in raiders.Units)
-            unit.X = 21f;
+        Troop raiders = Place("Space Marine", Enemy);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: the raiders fight the buildings");
+        Deploy(raiders, 121f);
 
-        Troop defenders = Place("Space Marine", Player, tile);
-        Assert.IsTrue(defenders.Units.All(u => u.X == TileFight.FieldWidth), "the owner's squad enters from the right");
-        Assert.IsTrue(raiders.Units.All(u => u.X == 21f), "the raiders already fighting stay where they are");
+        Troop defenders = Place("Space Marine", Player);
+        Assert.IsTrue(defenders.Units.All(u => u.X >= GroundFight.FieldWidth - GroundFight.EntrySpread), "the owner's squad enters from the right");
+        Assert.IsTrue(raiders.Units.All(u => u.X == 121f), "the raiders already fighting stay where they are");
     }
 
     [TestMethod]
     public void TheFightStateIsClearedWhenTheFightEnds()
     {
-        PlanetGridSquare tile = CombatBuildingTile();
-        Building b = tile.Building;
+        Building b = OnlyArmedBuilding(Homeworld);
         AddWeapon(Rifle, damage: 1000f, hit: 100f, delay: 1f);
         Player.UnlockEmpireGroundWeapon(Rifle);
-        Troop defenders = Place("Space Marine", Player, tile);
-        Troop raiders = Place("Space Marine", Enemy, tile);
+        Troop defenders = Place("Space Marine", Player);
+        Troop raiders = Place("Space Marine", Enemy);
+        Deploy(raiders);
         Arm(raiders, null);
-        Assert.IsTrue(tile.Fighting && b.GroundSlotCooldowns != null, "setup: the fight started");
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting && b.GroundSlotCooldowns != null, "setup: the fight started");
 
         for (int i = 0; i < 100 && !raiders.IsDead; ++i)
-            Tick(tile, dt: 0.5f);
-        for (int i = 0; i < 10 && tile.ShotsInFlight != null; ++i)
-            Tick(tile, dt: 0.5f);
+            Tick(dt: 0.5f);
+        for (int i = 0; i < 10 && Homeworld.Troops.Field.ShotsInFlight != null; ++i)
+            Tick(dt: 0.5f);
 
         Assert.IsFalse(Homeworld.Troops.Contains(raiders), "setup: the raiders are gone");
-        Assert.IsNull(tile.ShotsInFlight, "setup: the last shots in flight landed");
-        Assert.IsFalse(tile.Fighting, "the tile is quiet");
+        Assert.IsNull(Homeworld.Troops.Field.ShotsInFlight, "setup: the last shots in flight landed");
+        Assert.IsFalse(Homeworld.Troops.Field.Fighting, "the planet is quiet");
         Assert.IsNull(b.GroundSlotCooldowns, "the building's slot cooldowns are cleared");
         Assert.IsNull(b.GroundSlotTargets, "and its slot targets");
         Assert.IsNull(b.GroundSlotSalvoLeft, "and its slot salvos");
-        Assert.IsTrue(defenders.Units.All(u => u.X == 0f && u.Y == 0f && u.Cooldown == 0f && u.Target == null && !u.TargetsBuilding),
+        Assert.IsTrue(defenders.Units.All(u => u.X == 0f && u.Y == 0f && u.Cooldown == 0f && u.Target == null && u.TargetBuilding == null),
                       "the survivors' fight state is cleared, so none of it is saved");
         defenders.Units[0].SalvoLeft = 2;
-        TileFight.ClearFightState(defenders);
+        GroundFight.ClearFightState(defenders);
         AssertEqual(0, defenders.Units[0].SalvoLeft, "nor a salvo a unit was in the middle of");
     }
 
     [TestMethod]
-    public void ThePanelLaunchesThePlayersTroopNotTheOneFirstOnTheTile()
+    public void ASquadInAFightCannotLaunchWhileOneTheFightLeavesAloneCan()
     {
-        SetWar(Player, Enemy, false);
-        PlanetGridSquare tile = EmptyTile();
-        Troop theirs = Place("Space Marine", Enemy, tile);
-        Troop ours = Place("Space Marine", Player, tile);
-        Assert.AreSame(theirs, tile.TroopsHere[0], "setup: their troop is first on the tile");
-        Assert.AreSame(ours, CombatScreen.PlayerTroopToLaunch(tile, Player));
-    }
-
-    [TestMethod]
-    public void ATroopInAFightCannotLaunchWhileOneOnAQuietTileCan()
-    {
-        PlanetGridSquare fightTile = EmptyTile();
-        Troop fighter = Place("Space Marine", Player, fightTile);
-        Place("Space Marine", Enemy, fightTile);
-        Troop idle = Place("Space Marine", Player, EmptyTile());
+        CreateThirdMajorEmpire();
+        SetWar(Player, ThirdMajor, false);
+        SetWar(Enemy, ThirdMajor, true);
+        Troop fighter = Place("Space Marine", Player);
+        Place("Space Marine", Enemy);
+        Troop bystander = Place("Space Marine", ThirdMajor);
 
         Assert.IsTrue(fighter.InGroundFight, "setup: it is in a fight");
         Assert.IsFalse(fighter.CanLaunch || fighter.CanLaunchWounded, "a squad in a fight fights to the end");
-        Assert.IsNull(CombatScreen.PlayerTroopToLaunch(fightTile, Player), "the panel cannot launch it");
         Assert.IsNull(Homeworld.LaunchIfStillHere(fighter), "nor a queued launch");
         Assert.IsNull(fighter.Launch(forceLaunch: true), "nor a forced one");
         foreach (Troop launchable in Homeworld.Troops.GetLaunchableTroops(Player))
             Assert.AreNotSame(fighter, launchable, "the AI does not count it as launchable");
-        Assert.IsTrue(fightTile.TroopsHere.ContainsRef(fighter), "it is still on its tile");
+        Assert.IsTrue(Homeworld.Troops.Contains(fighter), "it is still on the planet");
 
-        Assert.IsTrue(idle.CanLaunch, "a squad on a quiet tile can launch");
-        Assert.IsNotNull(Homeworld.LaunchIfStillHere(idle), "and leaves in a troop ship");
-        Assert.IsFalse(Homeworld.Troops.Contains(idle), "off the planet");
+        Assert.IsTrue(bystander.InGroundFight, "setup: the enemy fights the third empire's squad too");
+        SetWar(Enemy, ThirdMajor, false);
+        Assert.IsFalse(bystander.InGroundFight, "at peace with everyone on the planet a squad is in no fight");
+        Assert.IsTrue(bystander.CanLaunch, "so it can launch");
+        Assert.IsNotNull(Homeworld.LaunchIfStillHere(bystander), "and leaves in a troop ship");
+        Assert.IsFalse(Homeworld.Troops.Contains(bystander), "off the planet");
     }
 
     [TestMethod]
     public void AQueuedLaunchOnlyLaunchesFromThePlanetItWasQueuedOn()
     {
         Planet other = AddHomeWorldToEmpire(new Vector2(800_000), Player);
-        PlanetGridSquare tile = other.TilesList.First(t => t.NothingOnTile);
         Troop troop = ResourceManager.CreateTroop("Space Marine", Player);
-        other.AddTroop(troop, tile);
+        other.AddTroop(troop);
         Assert.IsTrue(troop.CanLaunch, "setup: it could launch from its own planet");
 
         Assert.IsNull(Homeworld.LaunchIfStillHere(troop), "a launch queued on another planet does nothing");
@@ -922,7 +957,7 @@ public class TileFightTests : StarDriveTest
     [TestMethod]
     public void RecallTroopsIsQueuedAndLaunchesOnlyWhenTheSimRunsIt()
     {
-        Troop troop = Place("Space Marine", Player, EmptyTile());
+        Troop troop = Place("Space Marine", Player);
         Assert.IsTrue(Homeworld.QueueRecallTroops(Player), "setup: a troop to recall");
         Assert.IsTrue(Homeworld.Troops.Contains(troop), "nothing launches from the UI thread");
 
@@ -934,7 +969,7 @@ public class TileFightTests : StarDriveTest
     public void SendTroopsIsQueuedAndPicksItsShipOnlyWhenTheSimRunsIt()
     {
         Planet target = AddDummyPlanet(new Vector2(900_000));
-        Troop troop = Place("Space Marine", Player, EmptyTile());
+        Troop troop = Place("Space Marine", Player);
         Ship sent = null;
         bool noShip = false;
         Player.QueueTroopShipTo(target, ship => sent = ship, () => noShip = true);
@@ -954,12 +989,11 @@ public class TileFightTests : StarDriveTest
         SetWar(Player, Enemy, false);
         SetWar(Player, ThirdMajor, false);
         SetWar(Enemy, ThirdMajor, true);
-        Place("Space Marine", Player, EmptyTile());
+        Place("Space Marine", Player);
         Assert.IsFalse(Homeworld.HasGroundFight, "the owner's squads alone are no fight");
 
-        PlanetGridSquare tile = EmptyTile();
-        Troop enemy = Place("Space Marine", Enemy, tile);
-        Place("Space Marine", ThirdMajor, tile);
+        Troop enemy = Place("Space Marine", Enemy);
+        Place("Space Marine", ThirdMajor);
         Assert.IsTrue(enemy.InGroundFight, "two foreign empires fight on the owner's planet");
         Assert.IsTrue(Homeworld.HasGroundFight, "and the planet has a fight");
     }
@@ -968,20 +1002,18 @@ public class TileFightTests : StarDriveTest
     public void APlanetWithAGroundFightCannotBeOfferedUntilTheFightEnds()
     {
         Assert.IsTrue(Player.CanOfferColonyTo(Homeworld, Enemy), "setup: a quiet colony can be offered");
-        PlanetGridSquare tile = EmptyTile();
-        Place("Space Marine", Player, tile);
-        Troop raiders = Place("Space Marine", Enemy, tile);
+        Place("Space Marine", Player);
+        Troop raiders = Place("Space Marine", Enemy);
         Assert.IsFalse(Player.CanOfferColonyTo(Homeworld, Enemy), "the player cannot offer it");
         Assert.IsFalse(Player.CanOfferColonyInTrade(Homeworld, Enemy), "it is not in the player's list");
 
         Planet theirs = AddHomeWorldToEmpire(new Vector2(700_000), Enemy);
         Assert.IsTrue(Enemy.CanOfferColonyInTrade(theirs, Player), "setup: the AI's quiet colony is listed");
-        PlanetGridSquare theirTile = theirs.TilesList.First(t => t.NothingOnTile);
-        theirs.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy), theirTile);
-        theirs.AddTroop(ResourceManager.CreateTroop("Space Marine", Player), theirTile);
+        theirs.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy));
+        theirs.AddTroop(ResourceManager.CreateTroop("Space Marine", Player));
         Assert.IsFalse(Enemy.CanOfferColonyInTrade(theirs, Player), "the AI's fighting colony is not listed either");
 
-        raiders.KillTroop(Homeworld, tile);
+        raiders.KillTroop(Homeworld);
         Assert.IsTrue(Player.CanOfferColonyTo(Homeworld, Enemy), "offerable again once the fight ends");
     }
 
@@ -992,10 +1024,9 @@ public class TileFightTests : StarDriveTest
         fighting.Name = "TEST_Fighting";
         Planet quiet = AddHomeWorldToEmpire(new Vector2(900_000), Enemy);
         quiet.Name = "TEST_Quiet";
-        PlanetGridSquare tile = fighting.TilesList.First(t => t.NothingOnTile);
         Troop defenders = ResourceManager.CreateTroop("Space Marine", Enemy);
-        fighting.AddTroop(defenders, tile);
-        fighting.AddTroop(ResourceManager.CreateTroop("Space Marine", Player), tile);
+        fighting.AddTroop(defenders);
+        fighting.AddTroop(ResourceManager.CreateTroop("Space Marine", Player));
         Assert.IsTrue(fighting.HasGroundFight, "setup: a fight on it");
 
         var gift = new Offer();
@@ -1011,17 +1042,15 @@ public class TileFightTests : StarDriveTest
     [TestMethod]
     public void APlanetFightingOnlyThePartnerIsListedOnceTheDealMakesPeace()
     {
-        PlanetGridSquare tile = EmptyTile();
-        Place("Space Marine", Player, tile);
-        Place("Space Marine", Enemy, tile);
+        Place("Space Marine", Player);
+        Place("Space Marine", Enemy);
         Assert.IsFalse(Player.CanOfferColonyInTrade(Homeworld, Enemy), "not listed without peace");
         Assert.IsTrue(Player.CanOfferColonyInTrade(Homeworld, Enemy, dealMakesPeace: true),
                       "listed when the deal makes peace with the empire it fights");
 
         Planet theirs = AddHomeWorldToEmpire(new Vector2(700_000), Enemy);
-        PlanetGridSquare theirTile = theirs.TilesList.First(t => t.NothingOnTile);
-        theirs.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy), theirTile);
-        theirs.AddTroop(ResourceManager.CreateTroop("Space Marine", Player), theirTile);
+        theirs.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy));
+        theirs.AddTroop(ResourceManager.CreateTroop("Space Marine", Player));
         Assert.IsFalse(Enemy.CanOfferColonyInTrade(theirs, Player), "the AI's list leaves it out without peace");
         Assert.IsTrue(Enemy.CanOfferColonyInTrade(theirs, Player, dealMakesPeace: true), "and lists it with peace");
     }
@@ -1031,12 +1060,9 @@ public class TileFightTests : StarDriveTest
     {
         CreateThirdMajorEmpire();
         SetWar(Player, ThirdMajor, true);
-        PlanetGridSquare first = EmptyTile();
-        Place("Space Marine", Player, first);
-        Place("Space Marine", Enemy, first);
-        PlanetGridSquare second = EmptyTile();
-        Place("Space Marine", Player, second);
-        Place("Space Marine", ThirdMajor, second);
+        Place("Space Marine", Player);
+        Place("Space Marine", Enemy);
+        Place("Space Marine", ThirdMajor);
 
         Assert.IsFalse(Player.CanOfferColonyInTrade(Homeworld, Enemy, dealMakesPeace: true),
                        "peace with one empire does not end the fight with the other");
@@ -1047,10 +1073,9 @@ public class TileFightTests : StarDriveTest
     {
         Planet ceded = AddHomeWorldToEmpire(new Vector2(700_000), Enemy);
         ceded.Name = "TEST_Ceded";
-        PlanetGridSquare tile = ceded.TilesList.First(t => t.NothingOnTile);
         Troop defenders = ResourceManager.CreateTroop("Space Marine", Enemy);
-        ceded.AddTroop(defenders, tile);
-        ceded.AddTroop(ResourceManager.CreateTroop("Space Marine", Player), tile);
+        ceded.AddTroop(defenders);
+        ceded.AddTroop(ResourceManager.CreateTroop("Space Marine", Player));
         Assert.IsTrue(ceded.HasGroundFight, "setup: a fight on it");
 
         var theirOffer = new Offer { PeaceTreaty = true };
@@ -1065,9 +1090,8 @@ public class TileFightTests : StarDriveTest
     [TestMethod]
     public void AfterAPeaceDealTheInvadersLaunch()
     {
-        PlanetGridSquare tile = EmptyTile();
-        Place("Space Marine", Player, tile);
-        Troop invaders = Place("Space Marine", Enemy, tile);
+        Place("Space Marine", Player);
+        Troop invaders = Place("Space Marine", Enemy);
         Assert.IsTrue(invaders.InGroundFight, "setup: they fight");
 
         Enemy.AI.AcceptOffer(new Offer { PeaceTreaty = true }, new Offer { PeaceTreaty = true }, Enemy, Player, Offer.Attitude.Respectful, 1f);
@@ -1076,77 +1100,80 @@ public class TileFightTests : StarDriveTest
     }
 
     [TestMethod]
-    public void FreedOwlwoksOnATileWithAFightAreSeenFighting()
+    public void FreedOwlwoksOnAPlanetWithACombatBuildingAreSeenFighting()
     {
         Empire cordrazine = UState.Cordrazine
             ?? UState.CreateEmpire(ResourceManager.MajorRaces.First(e => e.ArchetypeName.Contains("Cordrazine")), isPlayer: false);
         Planet colony = AddHomeWorldToEmpire(new Vector2(700_000), cordrazine);
-        PlanetGridSquare tile = colony.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
+        ArmedBuilding(colony);
         Troop owlwoks = ResourceManager.CreateTroop("Owlwok Infantry", cordrazine);
-        colony.AddTroop(owlwoks, tile);
+        colony.AddTroop(owlwoks);
         Empire bomber = cordrazine == Enemy ? Player : Enemy;
         SetWar(bomber, cordrazine, true);
-        Assert.IsFalse(colony.HasGroundFight, "setup: the Owlwoks stand with their own building");
+        Assert.IsFalse(colony.HasGroundFight, "setup: the Owlwoks stand with their own buildings");
 
         var antidote = new Bomb(new SDGraphics.Vector3(0f, 0f, 0f), bomber, "Owlwok Antidote", 1, 1f);
         antidote.ResolveSpecialBombActions(colony);
 
         Assert.AreSame(bomber, owlwoks.Loyalty, "setup: the Owlwoks are freed to the bomber");
-        Assert.IsTrue(owlwoks.InGroundFight, "they now fight their old masters' building");
+        Assert.IsTrue(owlwoks.InGroundFight, "they now fight their old masters' buildings");
         Assert.IsTrue(colony.HasGroundFight, "and the planet has a fight");
     }
 
     [TestMethod]
     public void ASquadLeavingThePlanetCarriesNoFightState()
     {
-        Troop leaving = Place("Space Marine", Player, EmptyTile());
+        Troop leaving = Place("Space Marine", Player);
         foreach (TroopUnit unit in leaving.Units)
         {
             unit.X = 40f;
             unit.Y = 20f;
             unit.Cooldown = 3f;
             unit.Target = leaving.Units[0];
-            unit.TargetsBuilding = true;
+            unit.TargetBuilding = Homeworld.Buildings[0];
         }
 
         Assert.IsNotNull(Homeworld.LaunchIfStillHere(leaving), "setup: it launches");
-        Assert.IsTrue(leaving.Units.All(u => u.X == 0f && u.Y == 0f && u.Cooldown == 0f && u.Target == null && !u.TargetsBuilding),
+        Assert.IsTrue(leaving.Units.All(u => u.X == 0f && u.Y == 0f && u.Cooldown == 0f && u.Target == null && u.TargetBuilding == null),
                       "its ship carries none of the fight's state into a save");
     }
 
     [TestMethod]
-    public void PositionsCooldownsSalvosAndTargetsAreSaved()
+    public void PositionsCooldownsSalvosTargetsAndTheBuildingsSpotsAreSaved()
     {
         AddWeapon(Gun, damage: 1f, hit: 0f, delay: 50f);
-        PlanetGridSquare tile = EmptyTile();
-        Troop defenders = Place("Space Marine", Player, tile);
-        Troop attackers = Place("Space Marine", Enemy, tile);
+        Building b = ArmedBuilding(Homeworld);
+        PlanetGridSquare buildingTile = TileOf(Homeworld, b);
+        Troop defenders = Place("Space Marine", Player);
+        Troop attackers = Place("Space Marine", Enemy);
+        Troop raiders = Place("Space Marine", Enemy);
+        Deploy(attackers);
+        Deploy(raiders);
         Arm(defenders, Gun, cooldown: 7f);
         Arm(attackers, Gun, cooldown: 9f);
+        Arm(raiders, Gun, cooldown: 3f);
         defenders.Units[1].X = 61f;
         defenders.Units[1].Y = 12f;
         defenders.Units[1].Target = attackers.Units[3];
         defenders.Units[1].SalvoLeft = 2;
-
-        PlanetGridSquare buildingTile = CombatBuildingTile();
-        Troop raiders = Place("Space Marine", Enemy, buildingTile);
-        Arm(raiders, Gun, cooldown: 3f);
-        raiders.Units[0].TargetsBuilding = true;
-        Building b = buildingTile.Building;
+        raiders.Units[0].TargetBuilding = b;
         b.EnsureGroundSlotState(b.GroundSlots);
         b.GroundSlotCooldowns[0] = 4.5f;
         b.GroundSlotSalvoLeft[0] = 1;
         b.GroundSlotTargets[0] = raiders.Units[2];
         b.GroundDamageCarry = 0.5f;
+        float fieldX = b.FieldX, fieldY = b.FieldY;
+        Assert.IsTrue(fieldX > 0f && fieldY > 0f, "setup: the building has its spot on the field");
         UState.StarDate = 1001f;
 
-        SavedGame save = Universe.Save("UnitTest.TileFight", throwOnError: true);
+        SavedGame save = Universe.Save("UnitTest.GroundFight", throwOnError: true);
         UniverseScreen loaded = LoadSave(save.SaveFile);
 
         Planet planet = loaded.UState.GetPlanet(Homeworld.Id);
-        PlanetGridSquare loadedTile = planet.TilesList.First(t => t.X == tile.X && t.Y == tile.Y);
-        Troop loadedDefenders = loadedTile.TroopsHere.First(t => t.Loyalty == loaded.UState.Player);
-        Troop loadedAttackers = loadedTile.TroopsHere.First(t => t.Loyalty != loaded.UState.Player);
+        Troop loadedDefenders = planet.Troops.FieldTroops.First(t => t.Loyalty == loaded.UState.Player);
+        Troop[] foreign = planet.Troops.FieldTroops.Where(t => t.Loyalty != loaded.UState.Player).ToArray();
+        Troop loadedAttackers = foreign[0];
+        Troop loadedRaiders = foreign[1];
         AssertEqual(0.001f, 61f, loadedDefenders.Units[1].X, "a unit's position");
         AssertEqual(0.001f, 12f, loadedDefenders.Units[1].Y, "a unit's position");
         AssertEqual(0.001f, 7f, loadedDefenders.Units[1].Cooldown, "a unit's cooldown");
@@ -1154,18 +1181,18 @@ public class TileFightTests : StarDriveTest
         Assert.AreSame(loadedAttackers.Units[3], loadedDefenders.Units[1].Target, "a unit's target");
         AssertEqual(4, loadedDefenders.Units[19].Figure, "the team a soldier belongs to, for its color");
 
-        PlanetGridSquare loadedBuildingTile = planet.TilesList.First(t => t.X == buildingTile.X && t.Y == buildingTile.Y);
-        Troop loadedRaiders = loadedBuildingTile.TroopsHere.First();
-        Assert.IsTrue(loadedRaiders.Units[0].TargetsBuilding, "a unit that targets the building");
-        Building loadedBuilding = loadedBuildingTile.Building;
+        Building loadedBuilding = planet.TilesList.First(t => t.X == buildingTile.X && t.Y == buildingTile.Y).Building;
+        Assert.AreSame(loadedBuilding, loadedRaiders.Units[0].TargetBuilding, "a unit that targets the building");
+        AssertEqual(0.001f, fieldX, loadedBuilding.FieldX, "the building's spot on the field");
+        AssertEqual(0.001f, fieldY, loadedBuilding.FieldY, "the building's spot on the field");
         AssertEqual(0.001f, 4.5f, loadedBuilding.GroundSlotCooldowns[0], "a slot's cooldown");
         AssertEqual(1, loadedBuilding.GroundSlotSalvoLeft[0], "the shots left of its salvo");
         Assert.AreSame(loadedRaiders.Units[2], loadedBuilding.GroundSlotTargets[0], "a slot's target");
         AssertEqual(0.001f, 0.5f, loadedBuilding.GroundDamageCarry, "the damage carried");
 
-        Assert.IsTrue(loadedTile.Fighting && loadedBuildingTile.Fighting, "the tiles' fight flags are saved");
+        Assert.IsTrue(planet.Troops.Field.Fighting, "the field's fight flag is saved");
         float attackerX = loadedAttackers.Units[0].X;
-        TileFight.Update(loadedTile, planet, 0.001f);
+        GroundFight.Update(planet, 0.001f);
         AssertEqual(0.001f, 61f, loadedDefenders.Units[1].X, "a tick after loading keeps the positions");
         AssertEqual(0.001f, attackerX, loadedAttackers.Units[0].X, "and does not start the fight over");
         AssertEqual(0.0001f, 6.999f, loadedDefenders.Units[1].Cooldown, "the cooldown runs on");

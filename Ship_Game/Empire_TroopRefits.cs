@@ -103,12 +103,12 @@ namespace Ship_Game
         Planet RefitColonyForShip(Ship ship)
         {
             if (IsLoneTroopShip(ship))
-                return SquadRefitColonyFor(ship, travelBack: false, needsTile: true);
+                return SquadRefitColonyFor(ship, travelBack: false, needsRoom: true);
             if (ship.IsPlatformOrStation)
             {
                 if (ship.GetTether() is { } tether && TrainsSquads(tether, this))
                     return TakesSquadRefitsAt(tether) ? tether : null;
-                return SquadRefitColonyFor(ship, travelBack: true, needsTile: true);
+                return SquadRefitColonyFor(ship, travelBack: true, needsRoom: true);
             }
             return SquadRefitColonyFor(ship, travelBack: true);
         }
@@ -132,7 +132,7 @@ namespace Ship_Game
             return cost;
         }
 
-        public Planet SquadRefitColonyFor(Ship ship, bool travelBack, bool needsTile = false)
+        public Planet SquadRefitColonyFor(Ship ship, bool travelBack, bool needsRoom = false)
         {
             float cost = MarkedRefitCost(ship);
             Planet best = null;
@@ -140,7 +140,7 @@ namespace Ship_Game
             for (int i = 0; i < OwnedPlanets.Count; ++i)
             {
                 Planet planet = OwnedPlanets[i];
-                if (!CanRefitSquadsAt(planet) || !planet.Safe || needsTile && planet.FreeTilesWithRebaseOnTheWay(this) == 0)
+                if (!CanRefitSquadsAt(planet) || !planet.Safe || needsRoom && planet.RoomForSquadsWithRebaseOnTheWay(this) == 0)
                     continue;
                 float turns = Math.Max(cost - planet.ProdHere, 0f) / Math.Max(planet.CurrentProductionToQueue, 0.01f);
                 float time = turns + SquadTripTurns(ship, planet) * (travelBack ? 2f : 1f);
@@ -184,7 +184,7 @@ namespace Ship_Game
 
         void SendStationSquadsForRefit(Ship station, Planet colony)
         {
-            int room = colony.FreeTilesWithRebaseOnTheWay(this);
+            int room = colony.RoomForSquadsWithRebaseOnTheWay(this);
             IReadOnlyList<Troop> aboard = station.GetOurTroops();
             var marked = new Array<Troop>();
             for (int i = 0; i < aboard.Count; ++i)
@@ -479,7 +479,7 @@ namespace Ship_Game
             if (RefitDesignOf(squad) is not { } design)
                 return false;
             float cost = TroopRefitCost(squad, design);
-            if (!planet.Troops.TryRemoveTroopToLaunch(null, squad))
+            if (!planet.Troops.TryRemoveTroopToLaunch(squad))
                 return false;
             squad.SetPlanet(null);
             planet.Construction.EnqueueTroopRefit(squad, design, cost);

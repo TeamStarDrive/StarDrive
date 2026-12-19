@@ -457,14 +457,13 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.AreEqual("Space Marine", standard.Design, "a squad of a premade design knows it too");
         squad.WeaponSlots = 2;
         squad.Units[10].Weapon = Rifle;
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
-        Homeworld.AddTroop(squad, tile);
+        Homeworld.AddTroop(squad);
         UState.StarDate = 1001f;
 
         var save = Universe.Save("UnitTest.PlayerTroopDesign", throwOnError: true);
         UniverseScreen loaded = LoadSave(save.SaveFile);
 
-        Troop loadedSquad = loaded.UState.GetPlanet(Homeworld.Id).TilesList.First(t => t.X == tile.X && t.Y == tile.Y).TroopsHere.First();
+        Troop loadedSquad = loaded.UState.GetPlanet(Homeworld.Id).Troops.FieldTroops.First();
         Assert.AreEqual("TEST_Rocketeers", loadedSquad.Design, "a loaded squad still knows its design");
         Assert.AreEqual(Rifle, loadedSquad.Units[10].Weapon, "and its soldiers the weapons they had, not those a new squad of it gets");
         AssertEqual(2, loadedSquad.WeaponSlots, "and its body's weapon slots");

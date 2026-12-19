@@ -1247,7 +1247,7 @@ namespace Ship_Game.GameScreens.Armory
         internal void WeaponStatRows(IWeaponTemplate w, Action<GameText, string, Color> row, bool forBuilding = false)
         {
             Color plain = Color.White;
-            float piercing = TileFight.ArmorPiercingOf(w, Player);
+            float piercing = GroundFight.ArmorPiercingOf(w, Player);
             GameText aim = w.GroundTarget switch
             {
                 GroundTarget.Units => GameText.ItemAimTroops,
@@ -1267,7 +1267,7 @@ namespace Ship_Game.GameScreens.Armory
             row(GameText.ItemAimsAt, Localizer.Token(aim), plain);
             if (w.Tag_Guided && !forBuilding)
                 row(GameText.ItemGuided, Localizer.Token(GameText.Yes), plain);
-            if (w.GroundMaxRange < TileFight.LeastAirborneReach)
+            if (w.GroundMaxRange < GroundFight.LeastAirborneReach)
                 row(GameText.ItemHitsAirborne, Localizer.Token(GameText.No), plain);
             if (w.GroundSpeed != 0f && !forBuilding)
                 row(GameText.ItemSpeed, SignedSpeed(w.GroundSpeed), plain);

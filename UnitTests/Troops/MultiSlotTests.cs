@@ -5,6 +5,7 @@ using Ship_Game;
 using Ship_Game.Gameplay;
 using Ship_Game.GameScreens.LoadGame;
 using Vector2 = SDGraphics.Vector2;
+using static UnitTests.Troops.FieldSetup;
 
 namespace UnitTests.Troops;
 
@@ -114,7 +115,7 @@ public class MultiSlotTests : StarDriveTest
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(Tanks($"- + {Cannon}"), "x"), "but the first weapon slot needs a weapon");
     }
 
-    void Place(Troop tanks, Troop marines, float tankX, float marineX, float y = TileFight.MiddleY)
+    void Place(Troop tanks, Troop marines, float tankX, float marineX, float y = GroundFight.MiddleY)
     {
         tanks.UnitSpeed = 0f;
         foreach (TroopUnit unit in tanks.Units)
@@ -142,11 +143,11 @@ public class MultiSlotTests : StarDriveTest
 
     Map<string, int> ShotsInSixSeconds(string weapons, float marineX = 100f)
     {
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        DisarmBuildings(Homeworld);
         Assert.IsTrue(ResourceManager.TryCreateTroop(Tanks(weapons), Enemy, out Troop tanks), "setup: a squad of the design");
-        Homeworld.AddTroop(tanks, tile);
+        Homeworld.AddTroop(tanks);
         Troop marines = ResourceManager.CreateTroop("Space Marine", Player);
-        Homeworld.AddTroop(marines, tile);
+        Homeworld.AddTroop(marines);
         Place(tanks, marines, 50f, marineX);
 
         var shots = new Map<string, int>();
@@ -157,10 +158,10 @@ public class MultiSlotTests : StarDriveTest
         }
         UState.EvtOnGroundShot += Count;
         for (int i = 0; i < 60; ++i)
-            TileFight.Update(tile, Homeworld, 0.1f);
+            GroundFight.Update(Homeworld, 0.1f);
         UState.EvtOnGroundShot -= Count;
-        Homeworld.Troops.TryRemoveTroop(tile, tanks, quiet: true);
-        Homeworld.Troops.TryRemoveTroop(tile, marines, quiet: true);
+        Homeworld.Troops.TryRemoveTroop(tanks, quiet: true);
+        Homeworld.Troops.TryRemoveTroop(marines, quiet: true);
         return shots;
     }
 
@@ -179,18 +180,33 @@ public class MultiSlotTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AVehiclesOtherWeaponsCoolDownWhileItCrossesTheStagingArea()
+    {
+        DisarmBuildings(Homeworld);
+        Homeworld.AddTroop(ResourceManager.CreateTroop("Space Marine", Player));
+        Assert.IsTrue(ResourceManager.TryCreateTroop(Tanks($"{Cannon} + {Rifle}"), Enemy, out Troop tanks), "setup: a squad");
+        Homeworld.AddTroop(tanks);
+        TroopUnit tank = tanks.Units[0];
+        Assert.IsTrue(GroundFight.InStaging(tank), "setup: it enters in the staging area");
+        tank.MoreCooldowns[0] = 5f;
+        GroundFight.Update(Homeworld, 1f);
+        Assert.IsTrue(GroundFight.InStaging(tank), "setup: still crossing it");
+        AssertEqual(0.001f, 4f, tank.MoreCooldowns[0], "its rifle's cooldown runs down as its cannon's does");
+    }
+
+    [TestMethod]
     public void EachWeaponSlotPicksItsOwnTarget()
     {
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
+        Building b = OnlyArmedBuilding(Homeworld);
         Assert.IsTrue(ResourceManager.TryCreateTroop(Tanks($"{Cannon} + {Rifle}"), Enemy, out Troop tanks), "setup: a squad");
-        Homeworld.AddTroop(tanks, tile);
+        Homeworld.AddTroop(tanks);
         Troop marines = ResourceManager.CreateTroop("Space Marine", Player);
-        Homeworld.AddTroop(marines, tile);
-        Place(tanks, marines, TileFight.BuildingX - 40f, TileFight.BuildingX - 60f, TileFight.BuildingY);
-        TileFight.Update(tile, Homeworld, 0.02f);
+        Homeworld.AddTroop(marines);
+        Place(tanks, marines, b.FieldX - 40f, b.FieldX - 60f, b.FieldY);
+        GroundFight.Update(Homeworld, 0.02f);
         TroopUnit tank = tanks.Units[0];
-        Assert.IsTrue(tank.TargetsBuilding, "the cannon, preferring buildings, aims at the combat building");
-        Assert.IsTrue(!tank.MoreTargetsBuilding[0] && marines.Units.Contains(tank.MoreTargets[0]),
+        Assert.AreSame(b, tank.TargetBuilding, "the cannon, preferring buildings, aims at the combat building");
+        Assert.IsTrue(tank.MoreTargetBuildings[0] == null && marines.Units.Contains(tank.MoreTargets[0]),
                       "while the rifle, preferring troops, aims at a soldier (3219)");
     }
 
@@ -328,14 +344,13 @@ public class MultiSlotTests : StarDriveTest
                       "setup: a squad");
         TroopDesign twin = Tanks($"{Cannon} + {Rifle}", "Vehicle Shield Projector + Repair Kit");
         ResourceManager.AddTroopDesignForTesting(twin);
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
-        Homeworld.AddTroop(tanks, tile);
+        Homeworld.AddTroop(tanks);
         tanks.Units[0].MoreCooldowns[0] = 0.75f;
         AddHomeWorldToEmpire(new Vector2(-400_000), Enemy);
 
         var save = Universe.Save("UnitTest.MultiSlot", throwOnError: true);
         UniverseScreen loaded = LoadSave(save.SaveFile);
-        Troop back = loaded.UState.GetPlanet(Homeworld.Id).TilesList.First(t => t.X == tile.X && t.Y == tile.Y).TroopsHere.First();
+        Troop back = loaded.UState.GetPlanet(Homeworld.Id).Troops.FieldTroops.First();
         TroopUnit tank = back.Units[0];
         Assert.IsTrue(tank.WeaponIn(1) == Rifle && tank.MoreGear[0] == "Repair Kit", "a loaded tank keeps its extra weapon and gear");
         AssertEqual(0.001f, 0.75f, tank.MoreCooldowns[0], "and where its extra weapon's cooldown stood");

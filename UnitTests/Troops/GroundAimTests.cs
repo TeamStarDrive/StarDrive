@@ -6,6 +6,7 @@ using Ship_Game;
 using Ship_Game.Gameplay;
 using Ship_Game.GameScreens.Armory;
 using Vector2 = SDGraphics.Vector2;
+using static UnitTests.Troops.FieldSetup;
 
 namespace UnitTests.Troops;
 
@@ -127,19 +128,19 @@ public class GroundAimTests : StarDriveTest
     {
         IWeaponTemplate rifle = Weapon("Basic Rifle");
         AssertEqual(0.001f, 40f, rifle.HitChance, "setup: the Basic Rifle hits 40% of the time to 20, half that at 40");
-        AssertEqual(0.001f, 50f, TileFight.HitChanceAt(rifle, 10f, 0.25f), "a quarter more: 50% (3258)");
-        AssertEqual(0.001f, 25f, TileFight.HitChanceAt(rifle, 40f, 0.25f), "at any range: half of that at its max range");
-        AssertEqual(0.001f, 75f, TileFight.HitChanceAt(Weapon("Polaron Rifle"), 10f, 0.25f), "the Polaron Rifle's 60% becomes 75%");
-        AssertEqual(0.001f, 100f, TileFight.HitChanceAt(AddGun(Gun, 20f, 40f, hit: 90f), 10f, 0.25f), "never above 100%");
-        AssertEqual(0.001f, 120f, TileFight.HitChanceAt(AddGun(LongGun, 20f, 40f, hit: 120f), 10f, 0.25f),
+        AssertEqual(0.001f, 50f, GroundFight.HitChanceAt(rifle, 10f, 0.25f), "a quarter more: 50% (3258)");
+        AssertEqual(0.001f, 25f, GroundFight.HitChanceAt(rifle, 40f, 0.25f), "at any range: half of that at its max range");
+        AssertEqual(0.001f, 75f, GroundFight.HitChanceAt(Weapon("Polaron Rifle"), 10f, 0.25f), "the Polaron Rifle's 60% becomes 75%");
+        AssertEqual(0.001f, 100f, GroundFight.HitChanceAt(AddGun(Gun, 20f, 40f, hit: 90f), 10f, 0.25f), "never above 100%");
+        AssertEqual(0.001f, 120f, GroundFight.HitChanceAt(AddGun(LongGun, 20f, 40f, hit: 120f), 10f, 0.25f),
                     "and a chance already above it is left as it is");
 
         Troop squad = Squad("Space Marine");
         TroopUnit scoped = squad.Units[0];
         scoped.Equipment = "Scope";
-        AssertEqual(0.001f, 50f, TileFight.ShotChance(rifle, 10f, squad, scoped), "a soldier wearing a Scope fires at 50%");
-        AssertEqual(0.001f, 40f, TileFight.ShotChance(rifle, 10f, squad, squad.Units[1]), "his comrade without one at 40%");
-        AssertEqual(0.001f, 40f, TileFight.ShotChance(rifle, 10f, null, null), "and a building at the weapon's own");
+        AssertEqual(0.001f, 50f, GroundFight.ShotChance(rifle, 10f, squad, scoped), "a soldier wearing a Scope fires at 50%");
+        AssertEqual(0.001f, 40f, GroundFight.ShotChance(rifle, 10f, squad, squad.Units[1]), "his comrade without one at 40%");
+        AssertEqual(0.001f, 40f, GroundFight.ShotChance(rifle, 10f, null, null), "and a building at the weapon's own");
     }
 
     [TestMethod]
@@ -166,24 +167,24 @@ public class GroundAimTests : StarDriveTest
 
     (int hits, int shots) FireScoped(string weapon, int ticks)
     {
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        DisarmBuildings(Homeworld);
         Troop shooters = Squad("Space Marine", "Scope", Enemy);
-        Homeworld.AddTroop(shooters, tile);
+        Homeworld.AddTroop(shooters);
         Troop targets = Squad("Space Marine");
-        Homeworld.AddTroop(targets, tile);
+        Homeworld.AddTroop(targets);
         foreach (TroopUnit unit in targets.Units)
         {
             unit.Weapon = null;
             unit.HP = 1_000_000f;
             unit.X = 100f;
-            unit.Y = TileFight.MiddleY;
+            unit.Y = GroundFight.MiddleY;
         }
         foreach (TroopUnit unit in shooters.Units)
         {
             unit.Weapon = weapon;
             unit.Cooldown = 0f;
             unit.X = 50f;
-            unit.Y = TileFight.MiddleY;
+            unit.Y = GroundFight.MiddleY;
             unit.ClearTarget();
         }
 
@@ -200,10 +201,10 @@ public class GroundAimTests : StarDriveTest
         }
         UState.EvtOnGroundShot += Count;
         for (int i = 0; i < ticks; ++i)
-            TileFight.Update(tile, Homeworld, 0.1f);
+            GroundFight.Update(Homeworld, 0.1f);
         UState.EvtOnGroundShot -= Count;
-        Homeworld.Troops.TryRemoveTroop(tile, shooters, quiet: true);
-        Homeworld.Troops.TryRemoveTroop(tile, targets, quiet: true);
+        Homeworld.Troops.TryRemoveTroop(shooters, quiet: true);
+        Homeworld.Troops.TryRemoveTroop(targets, quiet: true);
 
         AssertEqual(0, moving, "setup: every shot fired standing, within the effective range");
         return (hits, shots);
@@ -212,29 +213,29 @@ public class GroundAimTests : StarDriveTest
     [TestMethod]
     public void StrengthCountsTheShareOfAWeaponsChanceThatLandsInTheReferenceFight()
     {
-        float rifle = TileFight.LandedShare(20f, 40f, steady: false, speed: 5f, level: 0, leadMax: 40f, stopAt: 20f);
+        float rifle = GroundFight.LandedShare(20f, 40f, steady: false, speed: 5f, level: 0, leadMax: 40f, stopAt: 20f);
         AssertEqual(0.0001f, (4f * 0.75f * 0.85f + 56f) / 72f, rifle,
                     "a rifle of 20 and 40 at speed 5 walks 60 in 12 s, closes 20 in 4 s at three quarters of its chance on average, less 15% on the move, then fires 56 s more (3251, 3254)");
-        AssertEqual(0.0001f, (4f * 0.75f + 56f) / 72f, TileFight.LandedShare(20f, 40f, true, 5f, 0, 40f, 20f),
+        AssertEqual(0.0001f, (4f * 0.75f + 56f) / 72f, GroundFight.LandedShare(20f, 40f, true, 5f, 0, 40f, 20f),
                     "a guided or steadied weapon loses nothing on the move");
-        AssertEqual(0.0001f, (4f * 0.75f + 56f) / 72f, TileFight.LandedShare(20f, 40f, false, 5f, 10, 40f, 20f), "nor at level 10");
-        AssertEqual(0.0001f, (4f * 0.75f + 56f) / 72f, TileFight.LandedShare(20f, 40f, false, 0f, 0, 40f, 20f),
+        AssertEqual(0.0001f, (4f * 0.75f + 56f) / 72f, GroundFight.LandedShare(20f, 40f, false, 5f, 10, 40f, 20f), "nor at level 10");
+        AssertEqual(0.0001f, (4f * 0.75f + 56f) / 72f, GroundFight.LandedShare(20f, 40f, false, 0f, 0, 40f, 20f),
                     "a unit that cannot move waits for its target to walk in at speed 5, and loses nothing on the move");
-        AssertEqual(0.0001f, (2.5f * 0.75f * 0.85f + 57.5f) / 67.5f, TileFight.LandedShare(20f, 40f, false, 8f, 0, 40f, 20f),
+        AssertEqual(0.0001f, (2.5f * 0.75f * 0.85f + 57.5f) / 67.5f, GroundFight.LandedShare(20f, 40f, false, 8f, 0, 40f, 20f),
                     "Jump Jets' 3 points bring it there in 7.5 s and close in 2.5 s (3253)");
-        AssertEqual(0.0001f, 60f * 0.5f / 72f, TileFight.LandedShare(20f, 40f, false, 5f, 0, 40f, 40f),
+        AssertEqual(0.0001f, 60f * 0.5f / 72f, GroundFight.LandedShare(20f, 40f, false, 5f, 0, 40f, 40f),
                     "a team that does not close in stands at the max range, at half its chance (3255)");
 
-        float extra = TileFight.LandedShare(35f, 70f, false, 3f, 0, leadMax: 40f, stopAt: 20f);
+        float extra = GroundFight.LandedShare(35f, 70f, false, 3f, 0, leadMax: 40f, stopAt: 20f);
         AssertEqual(0.0001f, ((15f + 35f * 0.75f) / 3f * 0.85f + (80f - 80f / 3f)) / 80f, extra,
                     "a vehicle's other weapon of 35 and 70 fires on the move from 70 while it drives on to its first weapon's 20, then stands for the rest of the 20 s walk and its minute (3256)");
-        AssertEqual(0f, TileFight.LandedShare(20f, 40f, false, 5f, 0, leadMax: 60f, stopAt: 60f),
+        AssertEqual(0f, GroundFight.LandedShare(20f, 40f, false, 5f, 0, leadMax: 60f, stopAt: 60f),
                     "one that never reaches while its vehicle holds at its first weapon's 60 lands nothing");
 
         IWeaponTemplate basic = Weapon("Basic Rifle");
-        AssertEqual(0.0001f, 1f, TileFight.AimFactor(basic, basic, false, Troop.DefaultUnitSpeed, 0, false),
+        AssertEqual(0.0001f, 1f, GroundFight.AimFactor(basic, basic, false, Troop.DefaultUnitSpeed, 0, false),
                     "the Basic Rifle at the default speed counts whole, so fresh Space Marines stay at 20");
-        AssertEqual(0.0001f, (4f * 0.75f + 56f) / 72f / rifle, TileFight.AimFactor(basic, null, false, 5f, 0, false),
+        AssertEqual(0.0001f, (4f * 0.75f + 56f) / 72f / rifle, GroundFight.AimFactor(basic, null, false, 5f, 0, false),
                     "a unit with no first weapon stands, and its others wait for their targets to walk in");
     }
 
@@ -246,7 +247,7 @@ public class GroundAimTests : StarDriveTest
         AssertEqual(0.001f, 20f, plain.StrengthFor(Player), "setup: fresh Space Marines are 20");
 
         Troop jets = Squad("Space Marine", "Jump Jets");
-        AssertEqual(0.001f, 20f * Root(TileFight.AimFactor(rifle, rifle, false, 8f, 0, false)), jets.StrengthFor(Player),
+        AssertEqual(0.001f, 20f * Root(GroundFight.AimFactor(rifle, rifle, false, 8f, 0, false)), jets.StrengthFor(Player),
                     "Jump Jets bring them to the fight sooner (3253)");
         Assert.IsTrue(jets.StrengthFor(Player) > 20.5f, "and that counts");
 
@@ -260,7 +261,7 @@ public class GroundAimTests : StarDriveTest
         Troop held = Squad("Space Marine");
         foreach (TroopUnit unit in held.Units)
             unit.KeepsRange = true;
-        AssertEqual(0.001f, 20f * Root(TileFight.AimFactor(rifle, rifle, true, 5f, 0, false)), held.StrengthFor(Player),
+        AssertEqual(0.001f, 20f * Root(GroundFight.AimFactor(rifle, rifle, true, 5f, 0, false)), held.StrengthFor(Player),
                     "a team held at its max range lands less (3255)");
         Assert.IsTrue(held.StrengthFor(Player) < 18f, "much less");
 
@@ -285,9 +286,9 @@ public class GroundAimTests : StarDriveTest
         AssertEqual(0.001f, one.SpeedOf(one.Units[0]), two.SpeedOf(two.Units[0]), "setup: the second weapon weighs nothing");
 
         float speed = one.SpeedOf(one.Units[0]);
-        float first = WeaponTemplate.GroundDamagePerSecondWithTechs(cannon, Player.data) * TileFight.AimFactor(cannon, cannon, false, speed, 0, false);
-        float other = WeaponTemplate.GroundDamagePerSecondWithTechs(reach, Player.data) * TileFight.AimFactor(reach, cannon, false, speed, 0, false);
-        Assert.AreNotEqual(TileFight.AimFactor(reach, reach, false, speed, 0, false), TileFight.AimFactor(reach, cannon, false, speed, 0, false),
+        float first = WeaponTemplate.GroundDamagePerSecondWithTechs(cannon, Player.data) * GroundFight.AimFactor(cannon, cannon, false, speed, 0, false);
+        float other = WeaponTemplate.GroundDamagePerSecondWithTechs(reach, Player.data) * GroundFight.AimFactor(reach, cannon, false, speed, 0, false);
+        Assert.AreNotEqual(GroundFight.AimFactor(reach, reach, false, speed, 0, false), GroundFight.AimFactor(reach, cannon, false, speed, 0, false),
                            "setup: it matters which weapon leads");
         float ratio = two.StrengthFor(Player) / one.StrengthFor(Player);
         AssertEqual(0.0001f, Root((first + other) / first), ratio,
@@ -371,9 +372,9 @@ public class GroundAimTests : StarDriveTest
         IWeaponTemplate reach = AddGun(Reach, 30f, 60f, damage: 100f, mount: GroundMount.Vehicle, target: GroundTarget.Buildings);
         IWeaponTemplate heavy = AddGun(Heavy, 20f, 40f, damage: 110f, mount: GroundMount.Vehicle, target: GroundTarget.Buildings);
         float speed = TankBody.UnitSpeed;
-        Assert.IsTrue(110f * TileFight.AimFactor(heavy, heavy, false, speed, 0, false) > 100f * TileFight.AimFactor(reach, reach, false, speed, 0, false),
+        Assert.IsTrue(110f * GroundFight.AimFactor(heavy, heavy, false, speed, 0, false) > 100f * GroundFight.AimFactor(reach, reach, false, speed, 0, false),
                       "setup: alone the heavier gun lands more");
-        AssertEqual(0f, TileFight.AimFactor(heavy, lead, false, speed, 0, false),
+        AssertEqual(0f, GroundFight.AimFactor(heavy, lead, false, speed, 0, false),
                     "setup: but behind a main weapon that stops 50 away it never reaches");
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundWeapon(Lead);

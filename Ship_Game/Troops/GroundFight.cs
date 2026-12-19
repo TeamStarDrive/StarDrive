@@ -9,7 +9,7 @@ namespace Ship_Game
 {
     public readonly struct GroundShot
     {
-        public readonly PlanetGridSquare Tile;
+        public readonly Planet Planet;
         public readonly Troop ShooterTroop;
         public readonly TroopUnit ShooterUnit;
         public readonly Building ShooterBuilding;
@@ -27,18 +27,18 @@ namespace Ship_Game
         public readonly float TargetX;
         public readonly float TargetY;
 
-        public GroundShot(PlanetGridSquare tile, Troop shooterTroop, TroopUnit shooterUnit, Building shooterBuilding,
+        public GroundShot(Planet planet, Troop shooterTroop, TroopUnit shooterUnit, Building shooterBuilding,
                           Troop targetTroop, TroopUnit targetUnit, Building targetBuilding, IWeaponTemplate weapon,
                           bool hit, bool critical, bool killed, GroundShotInFlight flight = null,
                           float shooterX = 0f, float shooterY = 0f, float targetX = 0f, float targetY = 0f, bool shielded = false)
         {
+            Planet = planet;
             Shielded = shielded;
             Flight = flight;
             ShooterX = shooterX;
             ShooterY = shooterY;
             TargetX = targetX;
             TargetY = targetY;
-            Tile = tile;
             ShooterTroop = shooterTroop;
             ShooterUnit = shooterUnit;
             ShooterBuilding = shooterBuilding;
@@ -108,29 +108,31 @@ namespace Ship_Game
         public double SparkAt;
     }
 
-    public static class TileFight
+    public static class GroundFight
     {
-        public const float FieldWidth = 200f;
+        public const float StagingWidth = 50f;
+        public const float BattleWidth = 200f;
+        public const float FieldWidth = StagingWidth + BattleWidth;
         public const float FieldDepth = 120f;
-        public const float MiddleX = FieldWidth / 2f;
+        public const float MiddleX = StagingWidth + BattleWidth / 2f;
         public const float MiddleY = FieldDepth / 2f;
         const float RangeTolerance = 0.01f;
         public const float LeastHitShare = 0.25f;
         public const float MaxRangeHitShare = 0.5f;
         public const float MovingFirePenalty = 0.15f;
         public const float MovingFirePenaltyPerLevel = 0.015f;
-        public const float ReferenceFightDistance = FieldWidth / 2f;
+        public const float ReferenceFightDistance = BattleWidth / 2f;
         public const float ReferenceFightTime = 60f;
         public const float ReferenceEffectiveRange = 20f;
         public const float ReferenceMaxRange = 40f;
         public const float SlowestFieldCrossing = 10f;
         public const float BuildingPickDistance = 30f;
-        public const float BuildingRadius = 8f;
+        public const float BuildingRadius = 6f;
         public const float BuildingClearance = 2f;
-        public const float BuildingInset = 20f;
-        public const float BuildingX = FieldWidth - BuildingInset;
-        public const float BuildingY = MiddleY;
-        public const float StartSpread = 15f;
+        public const float StartSpread = 8f;
+        public const float EntrySpread = 8f;
+        public const float GarrisonGap = 12f;
+        public const int NearestPicks = 3;
 
         public static bool AtWar(Empire a, Empire b)
         {
@@ -142,20 +144,53 @@ namespace Ship_Game
             return a != b && AtWar(a.Loyalty, b.Loyalty);
         }
 
-        public static bool BuildingFights(PlanetGridSquare tile, Planet planet, Troop troop)
+        public static bool OnOwnersSide(Troop troop, Planet planet) => OnOwnersSide(troop.Loyalty, planet);
+
+        public static bool OnOwnersSide(Empire empire, Planet planet)
         {
-            return tile.CombatBuildingOnTile && AtWar(troop.Loyalty, planet.Owner);
+            return planet.Owner != null && empire != null && (empire == planet.Owner || empire.IsAlliedWith(planet.Owner));
         }
 
-        public static bool HasFight(PlanetGridSquare tile, Planet planet, Troop ignoring = null)
+        public static bool InStaging(TroopUnit unit) => unit.X < StagingWidth;
+
+        public static bool StandsInFight(Building b) => b != null && b.IsAttackable && !b.IsDestroyed;
+
+        static bool Stands(Planet planet, Building b) => StandsInFight(b) && planet.HoldsBuilding(b);
+
+        public static bool BuildingFights(Building b, Planet planet, Troop troop)
+            => StandsInFight(b) && AtWar(troop.Loyalty, planet.Owner);
+
+        public static bool AnyCombatBuilding(Planet planet)
         {
-            Troop[] troops = tile.TroopsSafeToRead(out int count);
+            if (planet.Owner == null)
+                return false;
+            ReadOnlySpan<Building> buildings = planet.Buildings;
+            for (int i = 0; i < buildings.Length; ++i)
+                if (StandsInFight(buildings[i]))
+                    return true;
+            return false;
+        }
+
+        public static int CombatBuildings(Planet planet)
+        {
+            int count = 0;
+            ReadOnlySpan<Building> buildings = planet.Buildings;
+            for (int i = 0; i < buildings.Length; ++i)
+                if (StandsInFight(buildings[i]))
+                    ++count;
+            return count;
+        }
+
+        public static bool HasFight(Planet planet, Troop ignoring = null)
+        {
+            Troop[] troops = planet.Troops.TroopsSafeToRead(out int count);
+            bool building = AnyCombatBuilding(planet);
             for (int i = 0; i < count; ++i)
             {
                 Troop a = troops[i];
                 if (a == null || a == ignoring || a.IsDead)
                     continue;
-                if (BuildingFights(tile, planet, a))
+                if (building && AtWar(a.Loyalty, planet.Owner))
                     return true;
                 for (int j = i + 1; j < count; ++j)
                 {
@@ -167,17 +202,28 @@ namespace Ship_Game
             return false;
         }
 
-        public static bool IsOnlyBetween(PlanetGridSquare tile, Planet planet, Empire a, Empire b)
+        public static bool Fights(Planet planet, Troop troop)
         {
-            Array<Troop> troops = tile.TroopsHere;
-            for (int i = 0; i < troops.Count; ++i)
+            if (troop.IsDead)
+                return false;
+            if (AtWar(troop.Loyalty, planet.Owner) && AnyCombatBuilding(planet))
+                return true;
+            Troop[] troops = planet.Troops.TroopsSafeToRead(out int count);
+            return FightsATroop(troops, count, troop);
+        }
+
+        public static bool IsOnlyBetween(Planet planet, Empire a, Empire b)
+        {
+            Troop[] troops = planet.Troops.TroopsSafeToRead(out int count);
+            bool building = AnyCombatBuilding(planet);
+            for (int i = 0; i < count; ++i)
             {
                 Troop troop = troops[i];
-                if (troop.IsDead)
+                if (troop == null || troop.IsDead)
                     continue;
 
-                bool fightsBuilding = BuildingFights(tile, planet, troop);
-                if (!fightsBuilding && !FightsATroop(tile, troop))
+                bool fightsBuilding = building && AtWar(troop.Loyalty, planet.Owner);
+                if (!fightsBuilding && !FightsATroop(troops, count, troop))
                     continue;
                 if (troop.Loyalty != a && troop.Loyalty != b)
                     return false;
@@ -187,74 +233,92 @@ namespace Ship_Game
             return true;
         }
 
-        static bool FightsATroop(PlanetGridSquare tile, Troop troop)
+        static bool FightsATroop(Troop[] troops, int count, Troop troop)
         {
-            Array<Troop> troops = tile.TroopsHere;
-            for (int i = 0; i < troops.Count; ++i)
+            for (int i = 0; i < count; ++i)
             {
-                if (!troops[i].IsDead && AreHostile(troop, troops[i]))
+                Troop other = troops[i];
+                if (other != null && !other.IsDead && AreHostile(troop, other))
                     return true;
             }
             return false;
         }
 
-        public static bool OnOwnersSide(Troop troop, Planet planet) => OnOwnersSide(troop.Loyalty, planet);
-
-        public static bool OnOwnersSide(Empire empire, Planet planet)
-        {
-            return planet.Owner != null && empire != null && (empire == planet.Owner || empire.IsAlliedWith(planet.Owner));
-        }
-
-        public static void OnTroopEntered(PlanetGridSquare tile, Troop troop, Planet planet)
+        public static void OnTroopEntered(Planet planet, Troop troop)
         {
             if (troop.Units == null)
                 return;
 
-            if (!HasFight(tile, planet))
+            GroundField field = planet.Troops.Field;
+            if (!HasFight(planet))
                 ClearFightState(troop);
-            else if (!tile.Fighting || !HasFight(tile, planet, ignoring: troop))
-                StartFight(tile, planet, troop);
+            else if (!field.Fighting || !HasFight(planet, ignoring: troop))
+                StartFight(planet, troop);
             else
-                StartFighting(troop, EntrySide(troop, planet), planet);
+                Enter(troop, planet);
         }
 
-        static float EntrySide(Troop troop, Planet planet) => OnOwnersSide(troop, planet) ? FieldWidth : 0f;
-
-        static void StartFight(PlanetGridSquare tile, Planet planet, Troop entering)
+        static void StartFight(Planet planet, Troop entering)
         {
-            Array<Troop> troops = tile.TroopsHere;
+            if (!planet.Troops.Field.Fighting)
+                GroundField.PlaceBuildings(planet);
+            Array<Troop> troops = planet.Troops.FieldTroops;
+            int ours = 0;
+            int theirs = 0;
             for (int i = 0; i < troops.Count; ++i)
             {
                 Troop troop = troops[i];
-                if (troop == entering)
-                    StartFighting(troop, EntrySide(troop, planet), planet);
+                if (troop == entering || troop.Units == null)
+                    continue;
+                if (OnOwnersSide(troop, planet))
+                    ++ours;
                 else
-                    StartFightingWhereItStands(troop, tile, planet);
+                    ++theirs;
             }
 
-            if (tile.CombatBuildingOnTile)
-                StartBuildingFight(tile.Building, planet);
-            tile.Fighting = true;
+            float front = GroundField.FrontOfBuildings(planet);
+            int ourIndex = 0;
+            int theirIndex = 0;
+            for (int i = 0; i < troops.Count; ++i)
+            {
+                Troop troop = troops[i];
+                if (troop.Units == null)
+                    continue;
+                if (troop == entering)
+                    Enter(troop, planet);
+                else if (OnOwnersSide(troop, planet))
+                    StartWhereItStands(troop, planet, GarrisonSpot(front, ourIndex++, ours));
+                else
+                    StartWhereItStands(troop, planet, InvaderSpot(theirIndex++, theirs));
+            }
+
+            ReadOnlySpan<Building> buildings = planet.Buildings;
+            for (int i = 0; i < buildings.Length; ++i)
+                if (StandsInFight(buildings[i]))
+                    StartBuildingFight(buildings[i], planet);
+            planet.Troops.Field.Fighting = true;
         }
 
-        static void EndFight(PlanetGridSquare tile, Planet planet)
+        static void EndFight(Planet planet)
         {
-            tile.Fighting = false;
-            Array<Troop> troops = tile.TroopsHere;
+            GroundField field = planet.Troops.Field;
+            field.Fighting = false;
+            Array<Troop> troops = planet.Troops.FieldTroops;
             for (int i = 0; i < troops.Count; ++i)
                 ClearFightState(troops[i]);
 
-            if (tile.Building != null)
+            ReadOnlySpan<Building> buildings = planet.Buildings;
+            for (int i = 0; i < buildings.Length; ++i)
             {
-                tile.Building.GroundSlotCooldowns = null;
-                tile.Building.GroundSlotSalvoLeft = null;
-                tile.Building.GroundSlotTargets = null;
-                tile.Building.GroundSlotWeapons = null;
+                Building b = buildings[i];
+                b.GroundSlotCooldowns = null;
+                b.GroundSlotSalvoLeft = null;
+                b.GroundSlotTargets = null;
+                b.GroundSlotWeapons = null;
             }
-            tile.ShotsInFlight = null;
-            tile.Beams = null;
-            tile.LastActsFirst = false;
-            planet.Troops.TakeTileFromSurvivors(tile);
+            field.ShotsInFlight = null;
+            field.Beams = null;
+            field.LastActsFirst = false;
         }
 
         public static void ClearFightState(Troop troop)
@@ -274,53 +338,63 @@ namespace Ship_Game
             }
         }
 
-        static void PlaceUnits(Troop troop, float x)
+        static bool Placed(Troop troop)
         {
-            int count = troop.Units.Count;
-            for (int i = 0; i < count; ++i)
+            for (int i = 0; i < troop.Units.Count; ++i)
             {
                 TroopUnit unit = troop.Units[i];
-                unit.X = x;
-                unit.Y = FieldDepth * (i + 0.5f) / count;
+                if (unit.X != 0f || unit.Y != 0f)
+                    return true;
+            }
+            return false;
+        }
+
+        public static Vector2 GarrisonSpot(float front, int index, int count)
+        {
+            float x = front - BuildingClearance - StartSpread - (index % 2) * GarrisonGap;
+            float y = FieldDepth * (index + 0.5f) / Math.Max(count, 1);
+            return new Vector2(Math.Max(x, StagingWidth + StartSpread), y);
+        }
+
+        public static Vector2 InvaderSpot(int index, int count)
+        {
+            float x = StagingWidth + StartSpread + (index % 2) * GarrisonGap;
+            float y = FieldDepth * (index + 0.5f) / Math.Max(count, 1);
+            return new Vector2(x, y);
+        }
+
+        static void Enter(Troop troop, Planet planet)
+        {
+            bool ours = OnOwnersSide(troop, planet);
+            float lane = planet.Random.Float(EntrySpread, FieldDepth - EntrySpread);
+            for (int i = 0; i < troop.Units.Count; ++i)
+            {
+                TroopUnit unit = troop.Units[i];
+                float inward = planet.Random.Float(0f, EntrySpread);
+                if (ours)
+                    unit.X = FieldWidth - inward;
+                else
+                    unit.X = troop.SpeedOf(unit) > 0f ? inward : StagingWidth;
+                unit.Y = (lane + planet.Random.Float(-EntrySpread, EntrySpread)).Clamped(0f, FieldDepth);
                 unit.ClearTarget();
             }
+            StaggerCooldowns(troop, planet);
         }
 
-        public static Vector2 StartSpot(Troop troop, PlanetGridSquare tile, Planet planet)
+        static void StartWhereItStands(Troop troop, Planet planet, Vector2 spot)
         {
-            if (tile.CombatBuildingOnTile && OnOwnersSide(troop, planet))
-                return new Vector2(BuildingX - BuildingRadius - BuildingClearance - StartSpread, BuildingY);
-            return new Vector2(MiddleX, MiddleY);
-        }
+            if (Placed(troop))
+                return;
 
-        static void PlaceNear(Troop troop, Vector2 spot, Planet planet)
-        {
             for (int i = 0; i < troop.Units.Count; ++i)
             {
                 TroopUnit unit = troop.Units[i];
                 float angle = planet.Random.Float(0f, 2f * MathF.PI);
                 float distance = MathF.Sqrt(planet.Random.Float(0f, StartSpread * StartSpread));
-                unit.X = spot.X + MathF.Cos(angle) * distance;
-                unit.Y = spot.Y + MathF.Sin(angle) * distance;
+                unit.X = (spot.X + MathF.Cos(angle) * distance).Clamped(StagingWidth, FieldWidth);
+                unit.Y = (spot.Y + MathF.Sin(angle) * distance).Clamped(0f, FieldDepth);
                 unit.ClearTarget();
             }
-        }
-
-        static void StartFighting(Troop troop, float x, Planet planet)
-        {
-            if (troop.Units == null)
-                return;
-
-            PlaceUnits(troop, x);
-            StaggerCooldowns(troop, planet);
-        }
-
-        static void StartFightingWhereItStands(Troop troop, PlanetGridSquare tile, Planet planet)
-        {
-            if (troop.Units == null)
-                return;
-
-            PlaceNear(troop, StartSpot(troop, tile, planet), planet);
             StaggerCooldowns(troop, planet);
         }
 
@@ -359,35 +433,40 @@ namespace Ship_Game
             }
         }
 
-        public static bool Update(PlanetGridSquare tile, Planet planet, float dt)
+        public static bool Update(Planet planet, float dt)
         {
-            if (!HasFight(tile, planet))
+            GroundField field = planet.Troops.Field;
+            if (!HasFight(planet))
             {
-                tile.Beams = null;
-                if (tile.ShotsInFlight != null)
+                field.Beams = null;
+                if (field.ShotsInFlight != null)
                 {
-                    UpdateShotsInFlight(tile, planet, dt);
-                    RemoveDeadTroops(tile, planet);
-                    if (tile.ShotsInFlight != null)
+                    field.Grid.Rebuild(planet.Troops.FieldTroops);
+                    UpdateShotsInFlight(planet, dt);
+                    RemoveDeadTroops(planet);
+                    if (field.ShotsInFlight != null)
                         return false;
                 }
-                if (tile.Fighting)
-                    EndFight(tile, planet);
+                if (field.Fighting)
+                    EndFight(planet);
                 return false;
             }
 
-            if (!tile.Fighting)
-                StartFight(tile, planet, entering: null);
+            if (!field.Fighting)
+                StartFight(planet, entering: null);
+            GroundField.PlaceLateBuildings(planet);
+            PlaceLateSquads(planet);
 
-            UpdateShotsInFlight(tile, planet, dt);
-            UpdateBeams(tile, planet, dt);
+            Array<Troop> troops = planet.Troops.FieldTroops;
+            field.Grid.Rebuild(troops);
+            UpdateShotsInFlight(planet, dt);
+            UpdateBeams(planet, dt);
 
-            bool lastFirst = tile.LastActsFirst;
-            tile.LastActsFirst = !lastFirst;
+            bool lastFirst = field.LastActsFirst;
+            field.LastActsFirst = !lastFirst;
             if (lastFirst)
-                UpdateBuildingOn(tile, planet, dt);
+                UpdateBuildings(planet, dt);
 
-            Array<Troop> troops = tile.TroopsHere;
             int count = troops.Count;
             for (int i = 0; i < count; ++i)
             {
@@ -401,29 +480,50 @@ namespace Ship_Game
                 {
                     TroopUnit unit = troop.Units[u];
                     if (unit.Alive)
-                        UpdateUnit(tile, planet, troop, unit, dt);
+                        UpdateUnit(planet, troop, unit, dt);
                 }
                 troop.HealInFight(dt);
             }
 
             if (!lastFirst)
-                UpdateBuildingOn(tile, planet, dt);
+                UpdateBuildings(planet, dt);
 
-            RemoveDeadTroops(tile, planet);
-            if (!HasFight(tile, planet) && tile.ShotsInFlight == null)
-                EndFight(tile, planet);
+            RemoveDeadTroops(planet);
+            if (!HasFight(planet) && field.ShotsInFlight == null)
+                EndFight(planet);
             return true;
         }
 
-        static void UpdateBuildingOn(PlanetGridSquare tile, Planet planet, float dt)
+        static void PlaceLateSquads(Planet planet)
         {
-            if (tile.CombatBuildingOnTile && planet.Owner != null)
-                UpdateBuilding(tile, planet, tile.Building, dt);
+            Array<Troop> troops = planet.Troops.FieldTroops;
+            float front = -1f;
+            for (int i = 0; i < troops.Count; ++i)
+            {
+                Troop troop = troops[i];
+                if (troop.Units == null || Placed(troop))
+                    continue;
+                if (front < 0f)
+                    front = GroundField.FrontOfBuildings(planet);
+                StartWhereItStands(troop, planet, OnOwnersSide(troop, planet)
+                    ? GarrisonSpot(front, i, troops.Count) : InvaderSpot(i, troops.Count));
+            }
         }
 
-        static void UpdateShotsInFlight(PlanetGridSquare tile, Planet planet, float dt)
+        static void UpdateBuildings(Planet planet, float dt)
         {
-            Array<GroundShotInFlight> shots = tile.ShotsInFlight;
+            if (planet.Owner == null)
+                return;
+            ReadOnlySpan<Building> buildings = planet.Buildings;
+            for (int i = 0; i < buildings.Length; ++i)
+                if (StandsInFight(buildings[i]))
+                    UpdateBuilding(planet, buildings[i], dt);
+        }
+
+        static void UpdateShotsInFlight(Planet planet, float dt)
+        {
+            GroundField field = planet.Troops.Field;
+            Array<GroundShotInFlight> shots = field.ShotsInFlight;
             if (shots == null)
                 return;
 
@@ -435,34 +535,53 @@ namespace Ship_Game
                     continue;
 
                 shots.RemoveAt(i--);
-                Land(tile, planet, ResourceManager.GetGroundWeaponOrNull(shot.Weapon), shot.Owner, shot.ShooterTroop,
+                Land(planet, ResourceManager.GetGroundWeaponOrNull(shot.Weapon), shot.Owner, shot.ShooterTroop,
                      shot.ShooterUnit, shot.ShooterBuilding, shot.TargetUnit, shot.TargetBuilding, shot.Damage, shot.Hit,
                      shot.Critical, shot);
             }
 
-            if (shots.Count == 0 && tile.ShotsInFlight == shots)
-                tile.ShotsInFlight = null;
+            if (shots.Count == 0 && field.ShotsInFlight == shots)
+                field.ShotsInFlight = null;
         }
 
-        static void RemoveDeadTroops(PlanetGridSquare tile, Planet planet)
+        static void RemoveDeadTroops(Planet planet)
         {
-            Array<Troop> troops = tile.TroopsHere;
+            Array<Troop> troops = planet.Troops.FieldTroops;
             for (int i = troops.Count - 1; i >= 0; --i)
             {
                 Troop troop = troops[i];
                 if (troop.IsDead)
-                    planet.Troops.TryRemoveTroop(tile, troop, quiet: true);
+                    planet.Troops.TryRemoveTroop(troop, quiet: true);
             }
         }
 
-        static void UpdateUnit(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, float dt)
+        static void UpdateUnit(Planet planet, Troop troop, TroopUnit unit, float dt)
         {
-            UpdateFirstWeapon(tile, planet, troop, unit, dt);
+            if (InStaging(unit))
+            {
+                CrossStaging(troop, unit, dt);
+                return;
+            }
+            UpdateFirstWeapon(planet, troop, unit, dt);
             if (unit.MoreWeapons != null)
-                UpdateMoreWeapons(tile, planet, troop, unit, dt);
+                UpdateMoreWeapons(planet, troop, unit, dt);
         }
 
-        static void UpdateMoreWeapons(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, float dt)
+        static void CrossStaging(Troop troop, TroopUnit unit, float dt)
+        {
+            unit.Cooldown = CooledDown(unit.Cooldown, unit.SalvoLeft, dt);
+            if (unit.MoreWeapons != null)
+            {
+                unit.EnsureMoreWeaponState();
+                for (int i = 0; i < unit.MoreWeapons.Length; ++i)
+                    unit.MoreCooldowns[i] = CooledDown(unit.MoreCooldowns[i], unit.MoreSalvoLeft[i], dt);
+            }
+            float speed = troop.SpeedOf(unit);
+            unit.X = speed > 0f ? Math.Min(unit.X + speed * dt, FieldWidth) : StagingWidth;
+            unit.Moving = true;
+        }
+
+        static void UpdateMoreWeapons(Planet planet, Troop troop, TroopUnit unit, float dt)
         {
             unit.EnsureMoreWeaponState();
             for (int s = 1; s < unit.WeaponSlots; ++s)
@@ -474,9 +593,9 @@ namespace Ship_Game
                     continue;
 
                 float distance = 0f;
-                if (!(HasValidTarget(tile, planet, troop, unit.MoreTargets[i], unit.MoreTargetsBuilding[i], weapon)
-                      && InReach(unit, unit.MoreTargets[i], unit.MoreTargetsBuilding[i], weapon, out distance))
-                    && !PickTargetInReach(tile, planet, troop, unit, weapon, out unit.MoreTargets[i], out unit.MoreTargetsBuilding[i],
+                if (!(HasValidTarget(planet, troop, unit.MoreTargets[i], unit.MoreTargetBuildings[i], weapon)
+                      && InReach(unit, unit.MoreTargets[i], unit.MoreTargetBuildings[i], weapon, out distance))
+                    && !PickTargetInReach(planet, troop, unit, weapon, out unit.MoreTargets[i], out unit.MoreTargetBuildings[i],
                                           out distance))
                     continue;
 
@@ -484,50 +603,61 @@ namespace Ship_Game
                 if (shots == 0)
                     continue;
 
-                TroopUnit target = unit.MoreTargetsBuilding[i] ? null : unit.MoreTargets[i];
-                FireShots(tile, planet, troop, unit, s, weapon, shots, target, distance);
+                FireShots(planet, troop, unit, s, weapon, shots, unit.MoreTargets[i], unit.MoreTargetBuildings[i], distance);
             }
         }
 
-        static bool InReach(TroopUnit unit, TroopUnit target, bool targetsBuilding, IWeaponTemplate weapon, out float distance)
+        static bool InReach(TroopUnit unit, TroopUnit target, Building building, IWeaponTemplate weapon, out float distance)
         {
-            distance = targetsBuilding ? DistanceFromBuilding(unit) : Distance(unit, target.X, target.Y);
+            distance = building != null ? DistanceFromBuilding(unit, building) : Distance(unit, target.X, target.Y);
             return distance <= weapon.GroundMaxRange + RangeTolerance;
         }
 
-        static bool PickTargetInReach(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, IWeaponTemplate weapon,
-                                      out TroopUnit target, out bool targetsBuilding, out float distance)
+        static bool Targetable(Troop troop, TroopUnit candidate, IWeaponTemplate weapon)
+        {
+            Troop squad = candidate.Squad;
+            return candidate.Alive && squad != null && !squad.IsDead && AreHostile(troop, squad) && CanHit(weapon, squad);
+        }
+
+        static bool PickTargetInReach(Planet planet, Troop troop, TroopUnit unit, IWeaponTemplate weapon,
+                                      out TroopUnit target, out Building building, out float distance)
         {
             target = null;
-            targetsBuilding = false;
+            building = null;
             distance = 0f;
             float reach = weapon.GroundMaxRange + RangeTolerance;
-            float toBuilding = DistanceFromBuilding(unit);
-            bool building = BuildingFights(tile, planet, troop) && !tile.Building.IsDestroyed && toBuilding <= reach;
+            Building nearest = NearestBuilding(planet, troop, unit.X, unit.Y, out float toBuilding);
+            bool canBuilding = nearest != null && toBuilding <= reach;
 
+            UnitGrid grid = planet.Troops.Field.Grid;
+            int left = UnitGrid.Column(unit.X - reach), right = UnitGrid.Column(unit.X + reach);
+            int top = UnitGrid.Row(unit.Y - reach), bottom = UnitGrid.Row(unit.Y + reach);
             int units = 0;
             float weight = 0f;
-            Array<Troop> troops = tile.TroopsHere;
-            for (int t = 0; t < troops.Count; ++t)
+            for (int r = top; r <= bottom; ++r)
             {
-                if (troops[t].Units == null || !AreHostile(troop, troops[t]) || !CanHit(weapon, troops[t]))
-                    continue;
-                for (int u = 0; u < troops[t].Units.Count; ++u)
+                for (int c = left; c <= right; ++c)
                 {
-                    TroopUnit candidate = troops[t].Units[u];
-                    if (candidate.Alive && Distance(unit, candidate.X, candidate.Y) <= reach)
+                    Array<TroopUnit> cell = grid.At(c, r);
+                    if (cell == null)
+                        continue;
+                    for (int i = 0; i < cell.Count; ++i)
                     {
-                        ++units;
-                        weight += troops[t].SoldierShare;
+                        TroopUnit candidate = cell[i];
+                        if (Targetable(troop, candidate, weapon) && Distance(unit, candidate.X, candidate.Y) <= reach)
+                        {
+                            ++units;
+                            weight += candidate.Squad.SoldierShare;
+                        }
                     }
                 }
             }
 
             GroundTarget prefers = weapon.GroundTarget;
-            if (building && (prefers == GroundTarget.Buildings || units == 0
-                             || prefers == GroundTarget.Any && planet.Random.Float(0f, weight + 1f) < 1f))
+            if (canBuilding && (prefers == GroundTarget.Buildings || units == 0
+                                || prefers == GroundTarget.Any && planet.Random.Float(0f, weight + 1f) < 1f))
             {
-                targetsBuilding = true;
+                building = nearest;
                 distance = toBuilding;
                 return true;
             }
@@ -535,28 +665,32 @@ namespace Ship_Game
                 return false;
 
             int pick = planet.Random.Int(0, units - 1);
-            for (int t = 0; t < troops.Count; ++t)
+            for (int r = top; r <= bottom; ++r)
             {
-                if (troops[t].Units == null || !AreHostile(troop, troops[t]) || !CanHit(weapon, troops[t]))
-                    continue;
-                for (int u = 0; u < troops[t].Units.Count; ++u)
+                for (int c = left; c <= right; ++c)
                 {
-                    TroopUnit candidate = troops[t].Units[u];
-                    if (!candidate.Alive)
+                    Array<TroopUnit> cell = grid.At(c, r);
+                    if (cell == null)
                         continue;
-                    float span = Distance(unit, candidate.X, candidate.Y);
-                    if (span <= reach && pick-- == 0)
+                    for (int i = 0; i < cell.Count; ++i)
                     {
-                        target = candidate;
-                        distance = span;
-                        return true;
+                        TroopUnit candidate = cell[i];
+                        if (!Targetable(troop, candidate, weapon))
+                            continue;
+                        float span = Distance(unit, candidate.X, candidate.Y);
+                        if (span <= reach && pick-- == 0)
+                        {
+                            target = candidate;
+                            distance = span;
+                            return true;
+                        }
                     }
                 }
             }
             return false;
         }
 
-        static void UpdateFirstWeapon(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, float dt)
+        static void UpdateFirstWeapon(Planet planet, Troop troop, TroopUnit unit, float dt)
         {
             unit.Moving = false;
             unit.Cooldown = CooledDown(unit.Cooldown, unit.SalvoLeft, dt);
@@ -568,25 +702,25 @@ namespace Ship_Game
             float speed = troop.SpeedOf(unit);
             if (!(speed > 0f))
             {
-                FireStanding(tile, planet, troop, unit, weapon);
+                FireStanding(planet, troop, unit, weapon);
                 return;
             }
 
-            if (!HasValidTarget(tile, planet, troop, unit.Target, unit.TargetsBuilding, weapon)
-                && !PickTarget(tile, planet, troop, weapon, out unit.Target, out unit.TargetsBuilding))
+            if (!HasValidTarget(planet, troop, unit.Target, unit.TargetBuilding, weapon)
+                && !PickTarget(planet, troop, unit, weapon, out unit.Target, out unit.TargetBuilding))
                 return;
 
-            bool targetsBuilding = unit.TargetsBuilding;
+            Building building = unit.TargetBuilding;
             TroopUnit target = unit.Target;
-            if (!targetsBuilding && target == null)
+            if (building == null && target == null)
                 return;
 
-            float targetX = targetsBuilding ? BuildingX : target.X;
-            float targetY = targetsBuilding ? BuildingY : target.Y;
+            float targetX = building?.FieldX ?? target.X;
+            float targetY = building?.FieldY ?? target.Y;
             float dx = targetX - unit.X;
             float dy = targetY - unit.Y;
             float span = (float)Math.Sqrt(dx*dx + dy*dy);
-            float distance = targetsBuilding ? Math.Max(span - BuildingRadius, 0f) : span;
+            float distance = building != null ? Math.Max(span - BuildingRadius, 0f) : span;
             float range = weapon.GroundMaxRange;
             if (distance > range + RangeTolerance)
             {
@@ -608,35 +742,36 @@ namespace Ship_Game
             if (shots == 0)
                 return;
 
-            FireShots(tile, planet, troop, unit, 0, weapon, shots, targetsBuilding ? null : target, distance);
+            FireShots(planet, troop, unit, 0, weapon, shots, building != null ? null : target, building, distance);
         }
 
-        static void FireStanding(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, IWeaponTemplate weapon)
+        static void FireStanding(Planet planet, Troop troop, TroopUnit unit, IWeaponTemplate weapon)
         {
             float distance = 0f;
-            if (!(HasValidTarget(tile, planet, troop, unit.Target, unit.TargetsBuilding, weapon)
-                  && InReach(unit, unit.Target, unit.TargetsBuilding, weapon, out distance))
-                && !PickTargetInReach(tile, planet, troop, unit, weapon, out unit.Target, out unit.TargetsBuilding, out distance))
+            if (!(HasValidTarget(planet, troop, unit.Target, unit.TargetBuilding, weapon)
+                  && InReach(unit, unit.Target, unit.TargetBuilding, weapon, out distance))
+                && !PickTargetInReach(planet, troop, unit, weapon, out unit.Target, out unit.TargetBuilding, out distance))
                 return;
 
             int shots = ShotsDue(weapon, ref unit.Cooldown, ref unit.SalvoLeft, troop.SoldierShare);
             if (shots > 0)
-                FireShots(tile, planet, troop, unit, 0, weapon, shots, unit.TargetsBuilding ? null : unit.Target, distance);
+                FireShots(planet, troop, unit, 0, weapon, shots, unit.TargetBuilding != null ? null : unit.Target,
+                          unit.TargetBuilding, distance);
         }
 
-        static void FireShots(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit unit, int slot, IWeaponTemplate weapon,
-                              int shots, TroopUnit target, float distance)
+        static void FireShots(Planet planet, Troop troop, TroopUnit unit, int slot, IWeaponTemplate weapon,
+                              int shots, TroopUnit target, Building building, float distance)
         {
             unit.ShotsFired += shots;
             int projectiles = shots * weapon.ProjectileCount;
             for (int i = 0; i < projectiles; ++i)
             {
                 if (weapon.IsBeam)
-                    StartBeam(tile, planet, troop, unit, null, slot, weapon, troop.Loyalty, troop.LevelDamageMultiplier, troop.Level,
-                              target, target == null ? tile.Building : null, distance);
+                    StartBeam(planet, troop, unit, null, slot, weapon, troop.Loyalty, troop.LevelDamageMultiplier, troop.Level,
+                              target, building, distance);
                 else
-                    Fire(tile, planet, troop, unit, null, weapon, troop.Loyalty, troop.LevelDamageMultiplier, troop.Level,
-                         target, target == null ? tile.Building : null, distance);
+                    Fire(planet, troop, unit, null, weapon, troop.Loyalty, troop.LevelDamageMultiplier, troop.Level,
+                         target, building, distance);
             }
         }
 
@@ -665,7 +800,7 @@ namespace Ship_Game
 
         static void MoveTowards(TroopUnit unit, float dx, float dy, float distance, float move)
         {
-            unit.X = (unit.X + dx / distance * move).Clamped(0f, FieldWidth);
+            unit.X = (unit.X + dx / distance * move).Clamped(StagingWidth, FieldWidth);
             unit.Y = (unit.Y + dy / distance * move).Clamped(0f, FieldDepth);
         }
 
@@ -690,8 +825,8 @@ namespace Ship_Game
         public static bool SwingLands(IWeaponTemplate weapon, Troop target, RandomBase random)
             => !target.IsAirborne || weapon.Tag_Guided || random.RollDice(100f * (1f - AirborneMissShare));
 
-        public static float TargetHitShare(PlanetGridSquare tile, IWeaponTemplate weapon, TroopUnit target)
-            => target != null && !weapon.Tag_Guided && TryGetTroopOf(tile, target, out Troop troop) && troop.IsAirborne
+        public static float TargetHitShare(Planet planet, IWeaponTemplate weapon, TroopUnit target)
+            => target != null && !weapon.Tag_Guided && SquadOf(planet, target, out Troop troop) && troop.IsAirborne
                 ? 1f - AirborneMissShare : 1f;
 
         public static float ShotChance(IWeaponTemplate weapon, float distance, Troop troop, TroopUnit unit)
@@ -772,7 +907,7 @@ namespace Ship_Game
             return full + (band > 0f ? band * ShareAt(effective, max, (top + bandNear) / 2f) : 0f);
         }
 
-        static void UpdateBuilding(PlanetGridSquare tile, Planet planet, Building b, float dt)
+        static void UpdateBuilding(Planet planet, Building b, float dt)
         {
             int slots = b.GroundSlots;
             if (slots <= 0)
@@ -790,9 +925,9 @@ namespace Ship_Game
                     continue;
 
                 TroopUnit target = b.GroundSlotTargets[slot];
-                if (!IsBuildingTarget(tile, planet, target, weapon))
+                if (!IsBuildingTarget(planet, b, target, weapon))
                 {
-                    target = PickBuildingTarget(tile, planet, weapon);
+                    target = PickBuildingTarget(planet, b, weapon);
                     b.GroundSlotTargets[slot] = target;
                 }
 
@@ -801,150 +936,229 @@ namespace Ship_Game
 
                 int projectiles = ShotsDue(weapon, ref b.GroundSlotCooldowns[slot], ref b.GroundSlotSalvoLeft[slot], 1f)
                                 * weapon.ProjectileCount;
-                float distance = DistanceFromBuilding(target);
+                float distance = DistanceFromBuilding(target, b);
                 for (int i = 0; i < projectiles; ++i)
                 {
                     if (weapon.IsBeam)
-                        StartBeam(tile, planet, null, null, b, slot, weapon, planet.Owner, 1f, 0f, target, null, distance);
+                        StartBeam(planet, null, null, b, slot, weapon, planet.Owner, 1f, 0f, target, null, distance);
                     else
-                        Fire(tile, planet, null, null, b, weapon, planet.Owner, 1f, 0f, target, null, distance);
+                        Fire(planet, null, null, b, weapon, planet.Owner, 1f, 0f, target, null, distance);
                 }
             }
         }
 
-        static bool TryGetTroopOf(PlanetGridSquare tile, TroopUnit unit, out Troop owner)
+        public static bool SquadOf(Planet planet, TroopUnit unit, out Troop squad)
         {
-            Array<Troop> troops = tile.TroopsHere;
+            squad = unit?.Squad;
+            if (squad != null && squad.Units != null && squad.Units.ContainsRef(unit) && planet.Troops.Contains(squad))
+                return true;
+
+            Array<Troop> troops = planet.Troops.FieldTroops;
             for (int i = 0; i < troops.Count; ++i)
             {
                 Troop troop = troops[i];
                 if (troop.Units != null && troop.Units.ContainsRef(unit))
                 {
-                    owner = troop;
+                    unit.Squad = troop;
+                    squad = troop;
                     return true;
                 }
             }
-            owner = null;
+            squad = null;
             return false;
         }
 
-        static bool HasValidTarget(PlanetGridSquare tile, Planet planet, Troop troop, TroopUnit target, bool targetsBuilding,
-                                   IWeaponTemplate weapon)
+        static bool HasValidTarget(Planet planet, Troop troop, TroopUnit target, Building building, IWeaponTemplate weapon)
         {
-            if (targetsBuilding)
-                return BuildingFights(tile, planet, troop) && !tile.Building.IsDestroyed
-                    && (weapon.GroundTarget != GroundTarget.Units || HittableUnitsOn(tile, troop, weapon) == 0);
+            if (building != null)
+                return Stands(planet, building) && AtWar(troop.Loyalty, planet.Owner)
+                    && (weapon.GroundTarget != GroundTarget.Units || !AnyHittableUnit(planet, troop, weapon));
 
-            return target != null && target.Alive
-                && TryGetTroopOf(tile, target, out Troop targetTroop) && AreHostile(troop, targetTroop) && CanHit(weapon, targetTroop);
+            return target != null && target.Alive && !InStaging(target)
+                && SquadOf(planet, target, out Troop targetTroop) && AreHostile(troop, targetTroop) && CanHit(weapon, targetTroop);
         }
 
-        static int HittableUnitsOn(PlanetGridSquare tile, Troop troop, IWeaponTemplate weapon)
+        static bool AnyHittableUnit(Planet planet, Troop troop, IWeaponTemplate weapon)
         {
-            int units = 0;
-            Array<Troop> troops = tile.TroopsHere;
-            for (int i = 0; i < troops.Count; ++i)
-                if (AreHostile(troop, troops[i]) && CanHit(weapon, troops[i]))
-                    units += troops[i].LivingUnits;
-            return units;
-        }
-
-        static float HittableWeightOn(PlanetGridSquare tile, Troop troop, IWeaponTemplate weapon)
-        {
-            float weight = 0f;
-            Array<Troop> troops = tile.TroopsHere;
-            for (int i = 0; i < troops.Count; ++i)
-                if (AreHostile(troop, troops[i]) && CanHit(weapon, troops[i]))
-                    weight += troops[i].LivingUnits * troops[i].SoldierShare;
-            return weight;
-        }
-
-        static bool PickTarget(PlanetGridSquare tile, Planet planet, Troop troop, IWeaponTemplate weapon,
-                               out TroopUnit target, out bool targetsBuilding)
-        {
-            target = null;
-            targetsBuilding = false;
-            bool building = BuildingFights(tile, planet, troop) && !tile.Building.IsDestroyed;
-            int units = HittableUnitsOn(tile, troop, weapon);
-            GroundTarget prefers = weapon.GroundTarget;
-            if (building && (prefers == GroundTarget.Buildings || prefers == GroundTarget.Units && units == 0))
-            {
-                targetsBuilding = true;
-                return true;
-            }
-
-            if (building && prefers == GroundTarget.Any
-                && planet.Random.Float(0f, HittableWeightOn(tile, troop, weapon) + 1f) < 1f)
-            {
-                targetsBuilding = true;
-                return true;
-            }
-            if (units == 0)
-                return false;
-
-            int pick = planet.Random.Int(0, units - 1);
-
-            Array<Troop> troops = tile.TroopsHere;
+            Array<Troop> troops = planet.Troops.FieldTroops;
             for (int i = 0; i < troops.Count; ++i)
             {
                 Troop enemy = troops[i];
-                if (!AreHostile(troop, enemy) || !CanHit(weapon, enemy))
+                if (enemy.Units == null || enemy.IsDead || !AreHostile(troop, enemy) || !CanHit(weapon, enemy))
                     continue;
                 for (int u = 0; u < enemy.Units.Count; ++u)
-                {
-                    TroopUnit candidate = enemy.Units[u];
-                    if (candidate.Alive && pick-- == 0)
-                    {
-                        target = candidate;
+                    if (enemy.Units[u].Alive && !InStaging(enemy.Units[u]))
                         return true;
-                    }
-                }
             }
             return false;
         }
 
-        static float DistanceFromBuilding(TroopUnit unit)
+        static Building NearestBuilding(Planet planet, Troop troop, float x, float y, out float distance)
         {
-            float dx = unit.X - BuildingX;
-            float dy = unit.Y - BuildingY;
+            distance = float.MaxValue;
+            if (!AtWar(troop.Loyalty, planet.Owner))
+                return null;
+
+            Building nearest = null;
+            ReadOnlySpan<Building> buildings = planet.Buildings;
+            for (int i = 0; i < buildings.Length; ++i)
+            {
+                Building b = buildings[i];
+                if (!StandsInFight(b))
+                    continue;
+                float dx = x - b.FieldX;
+                float dy = y - b.FieldY;
+                float span = Math.Max((float)Math.Sqrt(dx*dx + dy*dy) - BuildingRadius, 0f);
+                if (span < distance)
+                {
+                    distance = span;
+                    nearest = b;
+                }
+            }
+            return nearest;
+        }
+
+        static bool PickTarget(Planet planet, Troop troop, TroopUnit unit, IWeaponTemplate weapon,
+                               out TroopUnit target, out Building building)
+        {
+            target = null;
+            building = null;
+            Building nearestBuilding = NearestBuilding(planet, troop, unit.X, unit.Y, out float toBuilding);
+            GroundTarget prefers = weapon.GroundTarget;
+            if (nearestBuilding != null && prefers == GroundTarget.Buildings)
+            {
+                building = nearestBuilding;
+                return true;
+            }
+
+            TroopUnit nearUnit = PickNearUnit(planet, troop, weapon, unit.X, unit.Y, out float toUnit);
+            if (nearestBuilding != null && (nearUnit == null || prefers == GroundTarget.Any && toBuilding < toUnit))
+            {
+                building = nearestBuilding;
+                return true;
+            }
+            if (nearUnit == null)
+                return false;
+
+            target = nearUnit;
+            return true;
+        }
+
+        static TroopUnit PickNearUnit(Planet planet, Troop troop, IWeaponTemplate weapon, float x, float y, out float distance)
+        {
+            UnitGrid grid = planet.Troops.Field.Grid;
+            TroopUnit u0 = null, u1 = null, u2 = null;
+            float d0 = float.MaxValue, d1 = float.MaxValue, d2 = float.MaxValue;
+            int found = 0;
+            int column = UnitGrid.Column(x);
+            int row = UnitGrid.Row(y);
+            int rings = Math.Max(UnitGrid.Columns, UnitGrid.Rows);
+            for (int ring = 0; ring <= rings; ++ring)
+            {
+                if (found >= NearestPicks && (ring - 1) * UnitGrid.CellSize > d2)
+                    break;
+                for (int r = row - ring; r <= row + ring; ++r)
+                {
+                    if (r < 0 || r >= UnitGrid.Rows)
+                        continue;
+                    bool edgeRow = r == row - ring || r == row + ring;
+                    for (int c = column - ring; c <= column + ring; ++c)
+                    {
+                        if (c < 0 || c >= UnitGrid.Columns || !edgeRow && c != column - ring && c != column + ring)
+                            continue;
+                        Array<TroopUnit> cell = grid.At(c, r);
+                        if (cell == null)
+                            continue;
+                        for (int i = 0; i < cell.Count; ++i)
+                        {
+                            TroopUnit candidate = cell[i];
+                            if (!Targetable(troop, candidate, weapon))
+                                continue;
+                            float dx = candidate.X - x;
+                            float dy = candidate.Y - y;
+                            float span = (float)Math.Sqrt(dx*dx + dy*dy);
+                            if (span >= d2)
+                                continue;
+                            ++found;
+                            if (span < d0)
+                            {
+                                u2 = u1; d2 = d1;
+                                u1 = u0; d1 = d0;
+                                u0 = candidate; d0 = span;
+                            }
+                            else if (span < d1)
+                            {
+                                u2 = u1; d2 = d1;
+                                u1 = candidate; d1 = span;
+                            }
+                            else
+                            {
+                                u2 = candidate; d2 = span;
+                            }
+                        }
+                    }
+                }
+            }
+
+            int kept = Math.Min(found, NearestPicks);
+            if (kept == 0)
+            {
+                distance = 0f;
+                return null;
+            }
+            int pick = planet.Random.Int(0, kept - 1);
+            distance = pick == 0 ? d0 : pick == 1 ? d1 : d2;
+            return pick == 0 ? u0 : pick == 1 ? u1 : u2;
+        }
+
+        public static float DistanceFromBuilding(TroopUnit unit, Building b)
+        {
+            float dx = unit.X - b.FieldX;
+            float dy = unit.Y - b.FieldY;
             return Math.Max((float)Math.Sqrt(dx*dx + dy*dy) - BuildingRadius, 0f);
         }
 
-        static bool IsBuildingTarget(PlanetGridSquare tile, Planet planet, TroopUnit unit, IWeaponTemplate weapon)
+        static bool IsBuildingTarget(Planet planet, Building b, TroopUnit unit, IWeaponTemplate weapon)
         {
-            return unit != null && unit.Alive
-                && TryGetTroopOf(tile, unit, out Troop owner) && BuildingFights(tile, planet, owner) && CanHit(weapon, owner);
+            return unit != null && unit.Alive && !InStaging(unit)
+                && SquadOf(planet, unit, out Troop owner) && BuildingFights(b, planet, owner) && CanHit(weapon, owner)
+                && DistanceFromBuilding(unit, b) <= weapon.GroundMaxRange + RangeTolerance;
         }
 
-        static TroopUnit PickBuildingTarget(PlanetGridSquare tile, Planet planet, IWeaponTemplate weapon)
+        static TroopUnit PickBuildingTarget(Planet planet, Building b, IWeaponTemplate weapon)
         {
+            float reach = weapon.GroundMaxRange + RangeTolerance;
+            float box = reach + BuildingRadius;
+            UnitGrid grid = planet.Troops.Field.Grid;
+            int left = UnitGrid.Column(b.FieldX - box), right = UnitGrid.Column(b.FieldX + box);
+            int top = UnitGrid.Row(b.FieldY - box), bottom = UnitGrid.Row(b.FieldY + box);
             int candidates = 0;
-            Array<Troop> troops = tile.TroopsHere;
-            for (int i = 0; i < troops.Count; ++i)
+            for (int pass = 0; pass < 2; ++pass)
             {
-                Troop troop = troops[i];
-                if (troop.Units == null || !BuildingFights(tile, planet, troop) || !CanHit(weapon, troop))
-                    continue;
-                for (int u = 0; u < troop.Units.Count; ++u)
-                    if (troop.Units[u].Alive)
-                        ++candidates;
-            }
-
-            if (candidates == 0)
-                return null;
-
-            int pick = planet.Random.Int(0, candidates - 1);
-            for (int i = 0; i < troops.Count; ++i)
-            {
-                Troop troop = troops[i];
-                if (troop.Units == null || !BuildingFights(tile, planet, troop) || !CanHit(weapon, troop))
-                    continue;
-                for (int u = 0; u < troop.Units.Count; ++u)
+                int pick = pass == 1 ? planet.Random.Int(0, candidates - 1) : -1;
+                for (int r = top; r <= bottom; ++r)
                 {
-                    TroopUnit unit = troop.Units[u];
-                    if (unit.Alive && pick-- == 0)
-                        return unit;
+                    for (int c = left; c <= right; ++c)
+                    {
+                        Array<TroopUnit> cell = grid.At(c, r);
+                        if (cell == null)
+                            continue;
+                        for (int i = 0; i < cell.Count; ++i)
+                        {
+                            TroopUnit unit = cell[i];
+                            Troop squad = unit.Squad;
+                            if (!unit.Alive || squad == null || squad.IsDead || !BuildingFights(b, planet, squad)
+                                || !CanHit(weapon, squad) || DistanceFromBuilding(unit, b) > reach)
+                                continue;
+                            if (pass == 0)
+                                ++candidates;
+                            else if (pick-- == 0)
+                                return unit;
+                        }
+                    }
                 }
+                if (candidates == 0)
+                    return null;
             }
             return null;
         }
@@ -972,12 +1186,12 @@ namespace Ship_Game
             return weapon.ProjectileSpeed > 0f ? distance / weapon.ProjectileSpeed : 0f;
         }
 
-        public static void BuildingEdgeToward(float towardX, float towardY, out float x, out float y)
+        public static void BuildingEdgeToward(Building b, float towardX, float towardY, out float x, out float y)
         {
-            x = BuildingX;
-            y = BuildingY;
-            float dx = towardX - BuildingX;
-            float dy = towardY - BuildingY;
+            x = b.FieldX;
+            y = b.FieldY;
+            float dx = towardX - b.FieldX;
+            float dy = towardY - b.FieldY;
             float distance = (float)Math.Sqrt(dx*dx + dy*dy);
             if (distance > 0f)
             {
@@ -987,41 +1201,47 @@ namespace Ship_Game
             }
         }
 
-        public static void ShotStart(TroopUnit shooterUnit, TroopUnit targetUnit, out float x, out float y)
+        public static void ShotStart(TroopUnit shooterUnit, Building shooterBuilding, TroopUnit targetUnit, out float x, out float y)
         {
             if (shooterUnit != null)
             {
                 x = shooterUnit.X;
                 y = shooterUnit.Y;
             }
-            else if (targetUnit != null)
+            else if (shooterBuilding != null && targetUnit != null)
             {
-                BuildingEdgeToward(targetUnit.X, targetUnit.Y, out x, out y);
+                BuildingEdgeToward(shooterBuilding, targetUnit.X, targetUnit.Y, out x, out y);
+            }
+            else if (shooterBuilding != null)
+            {
+                x = shooterBuilding.FieldX;
+                y = shooterBuilding.FieldY;
             }
             else
             {
-                x = BuildingX;
-                y = BuildingY;
+                x = 0f;
+                y = 0f;
             }
         }
 
-        static void Fire(PlanetGridSquare tile, Planet planet, Troop shooterTroop, TroopUnit shooterUnit,
+        static void Fire(Planet planet, Troop shooterTroop, TroopUnit shooterUnit,
                          Building shooterBuilding, IWeaponTemplate weapon, Empire empire, float damageMultiplier,
                          float critBonus, TroopUnit targetUnit, Building targetBuilding, float distance)
         {
-            bool hit = planet.Random.RollDice(ShotChance(weapon, distance, shooterTroop, shooterUnit) * TargetHitShare(tile, weapon, targetUnit));
+            bool hit = planet.Random.RollDice(ShotChance(weapon, distance, shooterTroop, shooterUnit) * TargetHitShare(planet, weapon, targetUnit));
             bool critical = hit && planet.Random.RollDice(weapon.CritChance + critBonus);
             float damage = hit ? ShotDamage(weapon, empire, damageMultiplier) : 0f;
             float flightTime = FlightTime(weapon, distance);
             if (flightTime <= 0f)
             {
-                Land(tile, planet, weapon, empire, shooterTroop, shooterUnit, shooterBuilding, targetUnit,
+                Land(planet, weapon, empire, shooterTroop, shooterUnit, shooterBuilding, targetUnit,
                      targetBuilding, damage, hit, critical);
                 return;
             }
 
-            ShotStart(shooterUnit, targetUnit, out float fromX, out float fromY);
-            (tile.ShotsInFlight ??= new()).Add(new GroundShotInFlight
+            ShotStart(shooterUnit, shooterBuilding, targetUnit, out float fromX, out float fromY);
+            GroundField field = planet.Troops.Field;
+            (field.ShotsInFlight ??= new()).Add(new GroundShotInFlight
             {
                 Owner = empire,
                 ShooterTroop = shooterTroop,
@@ -1040,11 +1260,11 @@ namespace Ship_Game
             });
         }
 
-        static void StartBeam(PlanetGridSquare tile, Planet planet, Troop shooterTroop, TroopUnit shooterUnit,
+        static void StartBeam(Planet planet, Troop shooterTroop, TroopUnit shooterUnit,
                               Building shooterBuilding, int slot, IWeaponTemplate weapon, Empire empire, float damageMultiplier,
                               float critBonus, TroopUnit targetUnit, Building targetBuilding, float distance)
         {
-            bool hit = planet.Random.RollDice(ShotChance(weapon, distance, shooterTroop, shooterUnit) * TargetHitShare(tile, weapon, targetUnit));
+            bool hit = planet.Random.RollDice(ShotChance(weapon, distance, shooterTroop, shooterUnit) * TargetHitShare(planet, weapon, targetUnit));
             bool critical = hit && planet.Random.RollDice(weapon.CritChance + critBonus);
             var beam = new GroundBeam
             {
@@ -1065,36 +1285,38 @@ namespace Ship_Game
             BeamSpan(beam, out float fromX, out float fromY, out float toX, out float toY, out _);
             beam.EndX = toX;
             beam.EndY = toY;
-            (tile.Beams ??= new()).Add(beam);
+            GroundField field = planet.Troops.Field;
+            (field.Beams ??= new()).Add(beam);
 
             Troop targetTroop = null;
             if (targetUnit != null)
-                TryGetTroopOf(tile, targetUnit, out targetTroop);
-            planet.RaiseGroundShot(new GroundShot(tile, shooterTroop, shooterUnit, shooterBuilding, targetTroop, targetUnit,
+                SquadOf(planet, targetUnit, out targetTroop);
+            planet.RaiseGroundShot(new GroundShot(planet, shooterTroop, shooterUnit, shooterBuilding, targetTroop, targetUnit,
                                                   targetBuilding, weapon, hit, critical, killed: false, flight: null,
                                                   fromX, fromY, toX, toY));
         }
 
-        static void UpdateBeams(PlanetGridSquare tile, Planet planet, float dt)
+        static void UpdateBeams(Planet planet, float dt)
         {
-            Array<GroundBeam> beams = tile.Beams;
+            GroundField field = planet.Troops.Field;
+            Array<GroundBeam> beams = field.Beams;
             if (beams == null)
                 return;
 
             for (int i = 0; i < beams.Count; ++i)
             {
-                if (!UpdateBeam(tile, planet, beams[i], dt))
+                if (!UpdateBeam(planet, beams[i], dt))
                     beams.RemoveAt(i--);
             }
 
-            if (beams.Count == 0 && tile.Beams == beams)
-                tile.Beams = null;
+            if (beams.Count == 0 && field.Beams == beams)
+                field.Beams = null;
         }
 
-        static bool UpdateBeam(PlanetGridSquare tile, Planet planet, GroundBeam beam, float dt)
+        static bool UpdateBeam(Planet planet, GroundBeam beam, float dt)
         {
             IWeaponTemplate weapon = ResourceManager.GetGroundWeaponOrNull(beam.Weapon);
-            if (weapon == null || !BeamShooterStands(tile, planet, beam))
+            if (weapon == null || !BeamShooterStands(planet, beam))
                 return false;
             if (dt <= 0f)
                 return true;
@@ -1104,73 +1326,82 @@ namespace Ship_Game
             if (seconds <= 0f)
                 return false;
 
-            if (!BeamOnTarget(tile, planet, beam, out Troop targetTroop)
-                && !(beam.Hit && SwingBeam(tile, planet, beam, weapon, out targetTroop)))
+            if (!BeamOnTarget(planet, beam, out Troop targetTroop)
+                && !(beam.Hit && SwingBeam(planet, beam, weapon, out targetTroop)))
                 return false;
 
             BeamSpan(beam, out float fromX, out float fromY, out float toX, out float toY, out float distance);
-            if (beam.ShooterBuilding == null && distance > weapon.GroundMaxRange + RangeTolerance)
+            if (distance > weapon.GroundMaxRange + RangeTolerance)
                 return false;
             beam.EndX = toX;
             beam.EndY = toY;
 
             if (beam.Hit)
-                Burn(tile, planet, beam, weapon, targetTroop, seconds, fromX, fromY, toX, toY);
+                Burn(planet, beam, weapon, targetTroop, seconds, fromX, fromY, toX, toY);
             return beam.TimeLeft > 0f;
         }
 
-        static bool BeamShooterStands(PlanetGridSquare tile, Planet planet, GroundBeam beam)
+        static bool BeamShooterStands(Planet planet, GroundBeam beam)
         {
             if (beam.ShooterBuilding != null)
-                return tile.Building == beam.ShooterBuilding && tile.CombatBuildingOnTile && !beam.ShooterBuilding.IsDestroyed
-                    && planet.Owner == beam.Owner;
+                return Stands(planet, beam.ShooterBuilding) && planet.Owner == beam.Owner;
 
             return beam.ShooterUnit != null && beam.ShooterUnit.Alive && beam.ShooterTroop != null
                 && !beam.ShooterTroop.IsDead && beam.ShooterTroop.Loyalty == beam.Owner
-                && tile.TroopsHere.ContainsRef(beam.ShooterTroop);
+                && planet.Troops.Contains(beam.ShooterTroop);
         }
 
-        static bool BeamOnTarget(PlanetGridSquare tile, Planet planet, GroundBeam beam, out Troop targetTroop)
+        static bool BeamOnTarget(Planet planet, GroundBeam beam, out Troop targetTroop)
         {
             targetTroop = null;
             if (beam.TargetBuilding != null)
-                return tile.Building == beam.TargetBuilding && tile.CombatBuildingOnTile && !beam.TargetBuilding.IsDestroyed
-                    && AtWar(beam.Owner, planet.Owner);
+                return Stands(planet, beam.TargetBuilding) && AtWar(beam.Owner, planet.Owner);
 
-            return beam.TargetUnit != null && beam.TargetUnit.Alive && TryGetTroopOf(tile, beam.TargetUnit, out targetTroop)
+            return beam.TargetUnit != null && beam.TargetUnit.Alive && SquadOf(planet, beam.TargetUnit, out targetTroop)
                 && AtWar(beam.Owner, targetTroop.Loyalty);
         }
 
-        static bool SwingBeam(PlanetGridSquare tile, Planet planet, GroundBeam beam, IWeaponTemplate weapon, out Troop targetTroop)
+        static bool SwingBeam(Planet planet, GroundBeam beam, IWeaponTemplate weapon, out Troop targetTroop)
         {
             targetTroop = null;
             TroopUnit nearest = null;
             float nearestSq = float.MaxValue;
             float reach = weapon.GroundMaxRange + RangeTolerance;
-            Array<Troop> troops = tile.TroopsHere;
-            for (int i = 0; i < troops.Count; ++i)
+            UnitGrid grid = planet.Troops.Field.Grid;
+            int left = UnitGrid.Column(beam.EndX - reach * 2f), right = UnitGrid.Column(beam.EndX + reach * 2f);
+            int top = UnitGrid.Row(beam.EndY - reach * 2f), bottom = UnitGrid.Row(beam.EndY + reach * 2f);
+            for (int r = top; r <= bottom; ++r)
             {
-                Troop enemy = troops[i];
-                if (enemy.Units == null || enemy.IsDead)
-                    continue;
-                bool hostile = beam.ShooterBuilding != null ? BuildingFights(tile, planet, enemy) : AreHostile(beam.ShooterTroop, enemy);
-                if (!hostile || !CanHit(weapon, enemy))
-                    continue;
-                for (int u = 0; u < enemy.Units.Count; ++u)
+                for (int c = left; c <= right; ++c)
                 {
-                    TroopUnit candidate = enemy.Units[u];
-                    if (!candidate.Alive || candidate == beam.TargetUnit)
+                    Array<TroopUnit> cell = grid.At(c, r);
+                    if (cell == null)
                         continue;
-                    if (beam.ShooterBuilding == null && Distance(beam.ShooterUnit, candidate.X, candidate.Y) > reach)
-                        continue;
-                    float dx = candidate.X - beam.EndX;
-                    float dy = candidate.Y - beam.EndY;
-                    float sq = dx*dx + dy*dy;
-                    if (sq < nearestSq)
+                    for (int i = 0; i < cell.Count; ++i)
                     {
-                        nearestSq = sq;
-                        nearest = candidate;
-                        targetTroop = enemy;
+                        TroopUnit candidate = cell[i];
+                        Troop enemy = candidate.Squad;
+                        if (!candidate.Alive || candidate == beam.TargetUnit || enemy == null || enemy.IsDead)
+                            continue;
+                        bool hostile = beam.ShooterBuilding != null
+                            ? BuildingFights(beam.ShooterBuilding, planet, enemy)
+                            : AreHostile(beam.ShooterTroop, enemy);
+                        if (!hostile || !CanHit(weapon, enemy))
+                            continue;
+                        float fromShooter = beam.ShooterBuilding != null
+                            ? DistanceFromBuilding(candidate, beam.ShooterBuilding)
+                            : Distance(beam.ShooterUnit, candidate.X, candidate.Y);
+                        if (fromShooter > reach)
+                            continue;
+                        float dx = candidate.X - beam.EndX;
+                        float dy = candidate.Y - beam.EndY;
+                        float sq = dx*dx + dy*dy;
+                        if (sq < nearestSq)
+                        {
+                            nearestSq = sq;
+                            nearest = candidate;
+                            targetTroop = enemy;
+                        }
                     }
                 }
             }
@@ -1187,15 +1418,15 @@ namespace Ship_Game
                 TroopUnit shooter = beam.ShooterUnit;
                 int more = beam.ShooterSlot - 1;
                 if (more >= 0 && shooter.MoreTargets != null && more < shooter.MoreTargets.Length
-                    && shooter.MoreTargetsBuilding != null && more < shooter.MoreTargetsBuilding.Length)
+                    && shooter.MoreTargetBuildings != null && more < shooter.MoreTargetBuildings.Length)
                 {
                     shooter.MoreTargets[more] = nearest;
-                    shooter.MoreTargetsBuilding[more] = false;
+                    shooter.MoreTargetBuildings[more] = null;
                 }
                 else
                 {
                     shooter.Target = nearest;
-                    shooter.TargetsBuilding = false;
+                    shooter.TargetBuilding = null;
                 }
             }
             else if (beam.ShooterBuilding.GroundSlotTargets != null && beam.ShooterSlot >= 0
@@ -1216,19 +1447,27 @@ namespace Ship_Game
         public static void BeamSpan(GroundBeam beam, out float fromX, out float fromY, out float toX, out float toY, out float distance)
         {
             TroopUnit target = beam.TargetUnit;
-            ShotStart(beam.ShooterUnit, target, out fromX, out fromY);
+            ShotStart(beam.ShooterUnit, beam.ShooterBuilding, target, out fromX, out fromY);
             if (target != null)
             {
                 toX = target.X;
                 toY = target.Y;
-                distance = beam.ShooterUnit != null ? Distance(beam.ShooterUnit, toX, toY) : DistanceFromBuilding(target);
+                distance = beam.ShooterUnit != null ? Distance(beam.ShooterUnit, toX, toY)
+                         : beam.ShooterBuilding != null ? DistanceFromBuilding(target, beam.ShooterBuilding) : 0f;
+            }
+            else if (beam.TargetBuilding != null)
+            {
+                Building b = beam.TargetBuilding;
+                BuildingEdgeToward(b, fromX, fromY, out toX, out toY);
+                float dx = b.FieldX - fromX;
+                float dy = b.FieldY - fromY;
+                distance = Math.Max((float)Math.Sqrt(dx*dx + dy*dy) - BuildingRadius, 0f);
             }
             else
             {
-                BuildingEdgeToward(fromX, fromY, out toX, out toY);
-                float dx = BuildingX - fromX;
-                float dy = BuildingY - fromY;
-                distance = Math.Max((float)Math.Sqrt(dx*dx + dy*dy) - BuildingRadius, 0f);
+                toX = fromX;
+                toY = fromY;
+                distance = 0f;
             }
         }
 
@@ -1237,7 +1476,7 @@ namespace Ship_Game
             return critical ? damage : damage - Math.Max(armor - armorPiercing, 0f) * seconds;
         }
 
-        static void Burn(PlanetGridSquare tile, Planet planet, GroundBeam beam, IWeaponTemplate weapon, Troop targetTroop,
+        static void Burn(Planet planet, GroundBeam beam, IWeaponTemplate weapon, Troop targetTroop,
                          float seconds, float fromX, float fromY, float toX, float toY)
         {
             float damage = beam.DamagePerSecond * seconds;
@@ -1266,12 +1505,12 @@ namespace Ship_Game
             }
 
             if (killed)
-                planet.RaiseGroundShot(new GroundShot(tile, beam.ShooterTroop, beam.ShooterUnit, beam.ShooterBuilding, targetTroop,
+                planet.RaiseGroundShot(new GroundShot(planet, beam.ShooterTroop, beam.ShooterUnit, beam.ShooterBuilding, targetTroop,
                                                       beam.TargetUnit, beam.TargetBuilding, weapon, hit: true, beam.Critical,
                                                       killed: true, flight: null, fromX, fromY, toX, toY));
         }
 
-        static void Land(PlanetGridSquare tile, Planet planet, IWeaponTemplate weapon, Empire owner,
+        static void Land(Planet planet, IWeaponTemplate weapon, Empire owner,
                          Troop shooterTroop, TroopUnit shooterUnit, Building shooterBuilding, TroopUnit targetUnit,
                          Building targetBuilding, float damage, bool hit, bool critical, GroundShotInFlight flight = null)
         {
@@ -1283,23 +1522,27 @@ namespace Ship_Game
             }
             else
             {
-                ShotStart(shooterUnit, targetUnit, out shooterX, out shooterY);
+                ShotStart(shooterUnit, shooterBuilding, targetUnit, out shooterX, out shooterY);
             }
             if (targetUnit != null)
             {
                 targetX = targetUnit.X;
                 targetY = targetUnit.Y;
             }
+            else if (targetBuilding != null)
+            {
+                BuildingEdgeToward(targetBuilding, shooterX, shooterY, out targetX, out targetY);
+            }
             else
             {
-                BuildingEdgeToward(shooterX, shooterY, out targetX, out targetY);
+                targetX = shooterX;
+                targetY = shooterY;
             }
 
             Troop targetTroop = null;
             bool onTarget = targetBuilding != null
-                ? tile.Building == targetBuilding && tile.CombatBuildingOnTile && !targetBuilding.IsDestroyed
-                  && AtWar(owner, planet.Owner)
-                : targetUnit != null && targetUnit.Alive && TryGetTroopOf(tile, targetUnit, out targetTroop)
+                ? Stands(planet, targetBuilding) && AtWar(owner, planet.Owner)
+                : targetUnit != null && targetUnit.Alive && SquadOf(planet, targetUnit, out targetTroop)
                   && AtWar(owner, targetTroop.Loyalty);
             if (!onTarget)
             {
@@ -1309,7 +1552,7 @@ namespace Ship_Game
                 critical = false;
             }
 
-            if (shooterTroop != null && !tile.TroopsHere.ContainsRef(shooterTroop))
+            if (shooterTroop != null && !planet.Troops.Contains(shooterTroop))
                 shooterTroop = null;
             if (shooterTroop == null)
                 shooterUnit = null;
@@ -1343,7 +1586,7 @@ namespace Ship_Game
             }
 
             if (weapon != null)
-                planet.RaiseGroundShot(new GroundShot(tile, shooterTroop, shooterUnit, shooterBuilding, targetTroop,
+                planet.RaiseGroundShot(new GroundShot(planet, shooterTroop, shooterUnit, shooterBuilding, targetTroop,
                                                       targetUnit, targetBuilding, weapon, hit, critical, killed,
                                                       flight, shooterX, shooterY, targetX, targetY, shielded));
         }

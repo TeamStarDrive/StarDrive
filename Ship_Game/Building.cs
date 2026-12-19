@@ -190,6 +190,8 @@ namespace Ship_Game
         [XmlIgnore] [StarData] public int[] GroundSlotSalvoLeft;
         [XmlIgnore] [StarData] public TroopUnit[] GroundSlotTargets;
         [XmlIgnore] [StarData] public string[] GroundSlotWeapons;
+        [XmlIgnore] [StarData] public float FieldX;
+        [XmlIgnore] [StarData] public float FieldY;
 
         [XmlIgnore] public float ActualGroundArmor => ResourceManager.GetBuildingTemplate(BID).GroundArmor;
 

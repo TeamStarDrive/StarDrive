@@ -226,7 +226,7 @@ public class LeftBehindHangarShipTests : StarDriveTest
     {
         Ship shuttle = Launched(NoWarpAssaultShuttleWithATroop(Beside(Homeworld)));
         RecallCheck(shuttle);
-        Assert.IsTrue(Homeworld.FreeTilesWithRebaseOnTheWay(Player) > 0, "setup: the colony has room for a troop");
+        Assert.IsTrue(Homeworld.RoomForSquadsWithRebaseOnTheWay(Player) > 0, "setup: the colony has room for a troop");
 
         Assert.IsFalse(CarrierHolds(shuttle), "the carrier's bay is freed");
         AssertEqual(AIState.Rebase, shuttle.AI.State, "the shuttle takes its troop down to the colony");
@@ -236,9 +236,11 @@ public class LeftBehindHangarShipTests : StarDriveTest
     [TestMethod]
     public void AnAssaultShuttleIsScuttledWhereOurColonyHasNoRoom()
     {
+        while (OurOutpost.RoomForSquads(Player) > 0)
+            OurOutpost.AddTroop(ResourceManager.CreateTroop("Space Marine", Player));
         Ship shuttle = Launched(NoWarpAssaultShuttleWithATroop(Beside(OurOutpost)));
         RecallCheck(shuttle);
-        AssertEqual(0, OurOutpost.FreeTilesWithRebaseOnTheWay(Player), "setup: our colony has no room for a troop");
+        AssertEqual(0, OurOutpost.RoomForSquadsWithRebaseOnTheWay(Player), "setup: our colony has no room for a troop");
 
         AssertScuttled(shuttle);
     }
@@ -259,7 +261,7 @@ public class LeftBehindHangarShipTests : StarDriveTest
         Ship fighter = Launched(NoWarpFighter(Beside(Homeworld)));
         ResourceManager.CreateTroop("Wyvern", Player).LandOnShip(fighter);
         RecallCheck(fighter);
-        Assert.IsTrue(!fighter.IsDefaultTroopTransport && Homeworld.FreeTilesWithRebaseOnTheWay(Player) > 0, "setup: a fighter with a troop by a colony with room");
+        Assert.IsTrue(!fighter.IsDefaultTroopTransport && Homeworld.RoomForSquadsWithRebaseOnTheWay(Player) > 0, "setup: a fighter with a troop by a colony with room");
 
         AssertScuttled(fighter);
     }

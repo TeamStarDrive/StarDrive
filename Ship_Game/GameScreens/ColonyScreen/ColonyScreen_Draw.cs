@@ -71,19 +71,6 @@ namespace Ship_Game
             cursor.Y += font.LineSpacing + 5;
         }
 
-        void DrawTroopLevel(Troop troop)
-        {
-            Font font = Font12;
-            Rectangle rect = troop.ClickRect;
-            var levelRect = new Rectangle(rect.X + 30, rect.Y + 22, font.LineSpacing, font.LineSpacing + 5);
-            var pos = new Vector2((rect.X + 15 + rect.Width / 2) - font.MeasureString(troop.Strength.String(1)).X / 2f,
-                (1 + rect.Y + 5 + rect.Height / 2 - font.LineSpacing / 2));
-
-            ScreenManager.SpriteBatch.FillRectangle(levelRect, new Color(0, 0, 0, 200));
-            ScreenManager.SpriteBatch.DrawRectangle(levelRect, troop.Loyalty.EmpireColor);
-            ScreenManager.SpriteBatch.DrawString(font, troop.Level.ToString(), pos, Color.Gold);
-        }
-
         // Mirrors what the governor actually honors, so the badge never promises more than it does:
         // PlayerBuiltIsProtected is false on AI colonies (a mole's view) and under exclusive blueprints,
         // and terraformers are cleared on completion regardless of who built them. Unscrappable buildings
@@ -120,18 +107,6 @@ namespace Ship_Game
                 batch.Draw(ResourceManager.Texture("Buildings/icon_biosphere_48x48"), biosphere, hoveringOverBio ? Color.Red : Color.White);
                 if (hoveringOverBio) 
                     ToolTip.CreateTooltip(GameText.BioshperesAreBuiltHere);
-            }
-
-            if (pgs.TroopsAreOnTile)
-            {
-                for (int i = 0; i < pgs.TroopsHere.Count; ++i)
-                {
-                    Troop troop = pgs.TroopsHere[i];
-                    troop.SetColonyScreenRect(pgs);
-                    troop.DrawIcon(batch, troop.ClickRect);
-                    if (troop.Level > 0)
-                        DrawTroopLevel(troop);
-                }
             }
 
             if (pgs.CanTerraform || pgs.BioCanTerraform)

@@ -6478,8 +6478,6 @@ namespace Ship_Game
         GroundWeaponAimsAtEither = 7343,
         /// <summary>Ground weapon: {0} damage per shot, {1} shots every {2} s, range {3}.</summary>
         GroundWeaponSalvoStats = 7344,
-        /// <summary>The planet's tiles, with the open one framed in white. Click a tile to open it, or press W, A, S or D to move to the neighboring one. Escape or a right-click closes the view.</summary>
-        ZoomedTileGridTip = 7345,
         /// <summary>Armory</summary>
         Armory = 7346,
         /// <summary>Opens the armory, where you design your troop squads and vehicles and arm your combat buildings.</summary>

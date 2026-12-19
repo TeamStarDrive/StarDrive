@@ -173,7 +173,7 @@ public class GroundWeaponTests : StarDriveTest
                       "setup: talons have more damage per second and may be picked");
         Player.UnlockEmpireGroundWeapon(talons.UID);
 
-        AssertEqual(0.001f, RawDps(talons) * TileFight.LeastHitShare, Player.BuildingPickDamagePerSecond(talons),
+        AssertEqual(0.001f, RawDps(talons) * GroundFight.LeastHitShare, Player.BuildingPickDamagePerSecond(talons),
                     "at 30 units a weapon of range 5 hits at the quarter floor");
         Assert.AreNotEqual(talons.UID, Player.StrongestGroundWeapon().UID, "so it never beats the Autocannon");
     }

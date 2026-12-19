@@ -109,7 +109,7 @@ public class TroopDesignTests : StarDriveTest
         {
             Assert.IsFalse(ResourceManager.IsValidTroopDesign(
                 TroopDesign.Parse("bad", $"Version=4\nName=bad\nTroop=Space Marine\nWeapons={dud}\n"), "bad"),
-                "a squad whose weapons all do no damage could never win, and two of them would hold a tile forever");
+                "a squad whose weapons all do no damage could never win, and two of them would hold a planet forever");
             Assert.IsTrue(ResourceManager.IsValidTroopDesign(
                 TroopDesign.Parse("ok", $"Version=4\nName=ok\nTroop=Space Marine\nWeapons={Rifle};{dud}\n"), "ok"),
                 "one weapon that does damage is enough");

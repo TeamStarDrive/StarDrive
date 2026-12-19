@@ -62,7 +62,7 @@ public class SafeRebaseTests : StarDriveTest
         Planet far = HomeWorld(Player, new Vector2(700_000f), "Far");
         EnemyBeside(near, Enemy);
         Ship troops = TroopShip(Player, near.System.Position + new Vector2(-100_000f, 0f));
-        Assert.IsTrue(near.FreeTilesWithRebaseOnTheWay(Player) > 0 && far.FreeTilesWithRebaseOnTheWay(Player) > 0, "setup: both planets have room");
+        Assert.IsTrue(near.RoomForSquadsWithRebaseOnTheWay(Player) > 0 && far.RoomForSquadsWithRebaseOnTheWay(Player) > 0, "setup: both planets have room");
 
         troops.AI.OrderRebaseToNearest();
 

@@ -61,8 +61,8 @@ class StoryAndEventsDebug : DebugPage
                 item.OnClick = () =>
                 {
                     Planet homeworld = Player.GetPlanets()[0];
-                    PlanetGridSquare tile = homeworld.TilesList.Find(t => t.CanLandOn(Player));
-                    evt.DebugTriggerOutcome(homeworld, Player, outcome, tile);
+                    PlanetGridSquare tile = homeworld.TilesList.Find(t => t.NoBuildingOnTile) ?? homeworld.TilesList[0];
+                    homeworld.Universe.Screen.RunOnSimThread(() => evt.DebugTriggerOutcome(homeworld, Player, outcome, tile));
                 };
             }
         }

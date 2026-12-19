@@ -2840,7 +2840,7 @@ namespace Ship_Game.Fleets
                 planetAssaultStrength += ship.Carrier.PlanetAssaultStrength; 
 
                 if (ship.AI.State == AIState.AssaultPlanet && !ship.IsLanding && ship.CanLandTroops && LandingOn(ship, task.TargetPlanet)) // one already touching down is counted by the planet
-                    troopsLanding += ship.TroopCount; // a carrier's troops still aboard hold their tiles
+                    troopsLanding += ship.TroopCount; // a carrier's troops still aboard hold their room
                 troopsLanding += ShuttlesFlyingTroopsTo(ship, task.TargetPlanet);
             }
 
@@ -2852,10 +2852,10 @@ namespace Ship_Game.Fleets
             float landingSpotRatio = theirGroundStrength / planetAssaultStrength.LowerBound(1);
             int landingSpotsNeeded = targetBeingBombed ? 0 : (int)(1 * landingSpotRatio).Clamped(1, 10);
 
-            int freeLandingSpots = task.TargetPlanet.GetFreeTiles(Owner);
+            int freeLandingSpots = task.TargetPlanet.RoomForSquads(Owner);
 
             // If we arent bombing and no troops are fighting or on their way
-            // and we dont have enough strength to open a few tiles with brute force troops.
+            // and we dont have enough room to land brute force troops.
             // give up. 
             if (!targetBeingBombed && ourGroundStrength < 1 && troopsLanding < 1 && freeLandingSpots < landingSpotsNeeded)
                 return false;

@@ -8,6 +8,7 @@ using Ship_Game.GameScreens.Armory;
 using Ship_Game.GameScreens.LoadGame;
 using Color = Microsoft.Xna.Framework.Color;
 using Vector2 = SDGraphics.Vector2;
+using static UnitTests.Troops.FieldSetup;
 
 namespace UnitTests.Troops;
 
@@ -226,11 +227,11 @@ public class GroundArmorTests : StarDriveTest
             UID = Gun, Name = Gun, DamageAmount = 2f, HitChance = 100f, FireDelay = 100f, GroundEffectiveRange = 5f,
             GroundMaxRange = 10f, GroundMount = GroundMount.Infantry,
         });
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        DisarmBuildings(Homeworld);
         Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Player, out Troop defenders));
         Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Enemy, out Troop attackers));
-        Homeworld.AddTroop(defenders, tile);
-        Homeworld.AddTroop(attackers, tile);
+        Homeworld.AddTroop(defenders);
+        Homeworld.AddTroop(attackers);
         for (int i = 0; i < defenders.Units.Count; ++i)
         {
             TroopUnit d = defenders.Units[i];
@@ -238,14 +239,14 @@ public class GroundArmorTests : StarDriveTest
             d.Weapon = null;
             d.HP = 100f;
             d.Armor = i == 0 ? "Ceramic Vest" : null;
-            d.X = 5f;
+            d.X = 65f;
             d.Y = a.Y = 6f * i;
             a.Weapon = Gun;
             a.Cooldown = 0f;
             a.Target = d;
-            a.X = 0f;
+            a.X = 60f;
         }
-        TileFight.Update(tile, Homeworld, 0.02f);
+        GroundFight.Update(Homeworld, 0.02f);
         AssertEqual(0.001f, 100f - (2f - 0.6f), defenders.Units[0].HP, "a hit loses the wearer's armor (3163)");
         AssertEqual(0.001f, 98f, defenders.Units[1].HP, "an unarmored soldier takes it all");
 
@@ -253,13 +254,13 @@ public class GroundArmorTests : StarDriveTest
         AssertEqual(0.001f, attackers.UnitSpeed - 0.75f, attackers.SpeedOf(attackers.Units[0]), "Heavy Plate takes 0.75 off its wearer's speed (3243)");
         AssertEqual(attackers.UnitSpeed, attackers.SpeedOf(attackers.Units[1]), "the others keep their speed");
         AssertEqual(0.001f, attackers.UnitSpeed - 0.75f, attackers.SlowestSpeed, "the squad shows its slowest");
-        attackers.Units[0].X = attackers.Units[1].X = 0f;
-        defenders.Units[0].X = defenders.Units[1].X = 100f;
+        attackers.Units[0].X = attackers.Units[1].X = 60f;
+        defenders.Units[0].X = defenders.Units[1].X = 160f;
         attackers.Units[0].Cooldown = attackers.Units[1].Cooldown = 100f;
-        TileFight.Update(tile, Homeworld, 0.5f);
-        AssertEqual(0.01f, attackers.Units[1].X * (attackers.UnitSpeed - 0.75f) / attackers.UnitSpeed, attackers.Units[0].X,
+        GroundFight.Update(Homeworld, 0.5f);
+        AssertEqual(0.01f, 60f + (attackers.Units[1].X - 60f) * (attackers.UnitSpeed - 0.75f) / attackers.UnitSpeed, attackers.Units[0].X,
                     "the slowed soldier covers 0.75 less ground a second");
-        Assert.IsTrue(attackers.Units[1].X > 0f, "setup: they walk toward their targets");
+        Assert.IsTrue(attackers.Units[1].X > 60f, "setup: they walk toward their targets");
 
         Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Player, out Troop rated), "setup: a squad to rate");
         float bare = rated.StrengthFor(Player);
@@ -361,11 +362,11 @@ public class GroundArmorTests : StarDriveTest
     public void ArmorPiercingIgnoresThatMuchOfASoldiersOrABuildingsArmorAndNeverAddsDamage()
     {
         AddPiercer(damage: 2f, armorPiercing: 1f);
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        DisarmBuildings(Homeworld);
         Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Player, out Troop defenders));
         Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Enemy, out Troop attackers));
-        Homeworld.AddTroop(defenders, tile);
-        Homeworld.AddTroop(attackers, tile);
+        Homeworld.AddTroop(defenders);
+        Homeworld.AddTroop(attackers);
         string[] worn = { "Crystal Weave", "Flak Vest", null };
         for (int i = 0; i < defenders.Units.Count; ++i)
         {
@@ -374,24 +375,25 @@ public class GroundArmorTests : StarDriveTest
             d.Weapon = null;
             d.HP = 100f;
             d.Armor = worn[i % worn.Length];
-            d.X = 5f;
+            d.X = 65f;
             d.Y = a.Y = 6f * i;
             a.Weapon = Piercer;
             a.Cooldown = 0f;
             a.Target = d;
-            a.X = 0f;
+            a.X = 60f;
         }
-        TileFight.Update(tile, Homeworld, 0.02f);
+        GroundFight.Update(Homeworld, 0.02f);
         AssertEqual(0.001f, 100f - (2f - (1.2f - 1f)), defenders.Units[0].HP, "armor piercing 1 ignores a point of the Crystal Weave's 1.2 (3170)");
         AssertEqual(0.001f, 98f, defenders.Units[1].HP, "and adds nothing against a Flak Vest's 0.3");
         AssertEqual(0.001f, 98f, defenders.Units[2].HP, "nor against no armor");
 
         AddPiercer(damage: 10.25f, armorPiercing: 0.5f);
-        PlanetGridSquare buildingTile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
-        Building b = buildingTile.Building;
+        Planet fort = AddHomeWorldToEmpire(new Vector2(600_000), Player);
+        Building b = OnlyArmedBuilding(fort);
         AssertEqual(0.001f, 0.75f, b.ActualGroundArmor, "setup: a combat building's armor");
         Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Enemy, out Troop raiders));
-        Homeworld.AddTroop(raiders, buildingTile);
+        fort.AddTroop(raiders);
+        Deploy(raiders);
         foreach (TroopUnit unit in raiders.Units)
         {
             unit.Weapon = null;
@@ -403,7 +405,7 @@ public class GroundArmorTests : StarDriveTest
         for (int slot = 0; slot < b.GroundSlots; ++slot)
             b.GroundSlotCooldowns[slot] = 1000f;
         int strength = b.Strength;
-        TileFight.Update(buildingTile, Homeworld, 0.02f);
+        GroundFight.Update(fort, 0.02f);
         AssertEqual(strength - 1, b.Strength, "10.25 less 0.25 of the building's 0.75 armor is 10 HP, a point of Strength");
     }
 
@@ -414,11 +416,11 @@ public class GroundArmorTests : StarDriveTest
         AddPiercer(damage: 2f, armorPiercing: 0f, kinetic: true);
         Enemy.UnlockTech("Armor Piercing", TechUnlockType.Normal);
         AssertEqual(1, Enemy.data.ArmorPiercingBonus, "setup: Armor Piercing gives 1");
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        DisarmBuildings(Homeworld);
         Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Player, out Troop defenders));
         Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Enemy, out Troop attackers));
-        Homeworld.AddTroop(defenders, tile);
-        Homeworld.AddTroop(attackers, tile);
+        Homeworld.AddTroop(defenders);
+        Homeworld.AddTroop(attackers);
         for (int i = 0; i < defenders.Units.Count; ++i)
         {
             TroopUnit d = defenders.Units[i];
@@ -426,14 +428,14 @@ public class GroundArmorTests : StarDriveTest
             d.Weapon = null;
             d.HP = 100f;
             d.Armor = "Ceramic Vest";
-            d.X = 5f;
+            d.X = 65f;
             d.Y = a.Y = 6f * i;
             a.Weapon = i % 2 == 0 ? Kinetic : Piercer;
             a.Cooldown = 0f;
             a.Target = d;
-            a.X = 0f;
+            a.X = 60f;
         }
-        TileFight.Update(tile, Homeworld, 0.02f);
+        GroundFight.Update(Homeworld, 0.02f);
         AssertEqual(0.001f, 98f, defenders.Units[0].HP, "a kinetic weapon ignores the technology's point of the vest's 0.6 (3174)");
         AssertEqual(0.001f, 100f - (2f - 0.6f), defenders.Units[1].HP, "another does not");
 

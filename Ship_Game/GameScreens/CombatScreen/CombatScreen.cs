@@ -43,7 +43,7 @@ namespace Ship_Game
 
         readonly Array<PlanetGridSquare> ReversedList = new();
         readonly Array<SmallExplosion> Explosions = new();
-        readonly Map<PlanetGridSquare, double> ShotSoundsAt = new();
+        double ShotSoundAt = double.NegativeInfinity;
         double Clock;
         public const float ShotSoundInterval = 0.25f;
 
@@ -96,11 +96,6 @@ namespace Ship_Game
             foreach (PlanetGridSquare pgs in p.TilesList)
             {
                 pgs.ClickRect = new Rectangle(GridPos.X + pgs.X * xSize, GridPos.Y + pgs.Y * ySize, xSize, ySize);
-                foreach (var troop in pgs.TroopsHere)
-                {
-                    //@TODO HACK. first frame is getting overwritten or lost somewhere.
-                    troop.WhichFrame = troop.first_frame;
-                }
             }
             for (int row = 0; row < 6; row++)
             {
@@ -148,20 +143,15 @@ namespace Ship_Game
 
             foreach (PlanetGridSquare pgs in p.TilesList)
                 ReversedList.Add(pgs);
-            LoadGridCells();
-
+            if (p.Troops.Field.Fighting)
+                ZoomedTile.Open();
         }
 
-        public bool PlaysFightOn(PlanetGridSquare tile) => !ZoomShown || tile == ZoomedTile.Tile;
-
-        public bool PlayBombImpact(PlanetGridSquare tile)
+        public void PlayBombImpact(PlanetGridSquare tile)
         {
-            if (!PlaysFightOn(tile))
-                return false;
             GameAudio.PlaySfxAsync("Explo1");
             if (!ZoomShown)
                 AddExplosion(tile.ClickRect, 4);
-            return true;
         }
 
         public void PlayGroundShot(in GroundShot shot)
@@ -169,19 +159,15 @@ namespace Ship_Game
             Troop shooter = shot.ShooterTroop;
             bool beamKill = shot.Weapon.IsBeam && shot.Killed;
             if (shooter != null && !beamKill)
-            {
-                shooter.FaceEnemy(shot.Tile, shot.Tile);
                 shooter.DoAttack();
-            }
 
             if (ZoomShown)
             {
-                if (shot.Tile == ZoomedTile.Tile)
-                    ZoomedTile.OnShotLanded(shot, Clock);
+                ZoomedTile.OnShotLanded(shot, Clock);
                 return;
             }
 
-            bool sound = ShotSoundAllowed(shot.Tile);
+            bool sound = ShotSoundAllowed();
             string fireCue = shot.Weapon.FireCueName;
             if (fireCue.IsEmpty() && shooter != null && ResourceManager.GetTroopTemplate(shooter.Name, out Troop template))
                 fireCue = template.sound_attack;
@@ -189,193 +175,22 @@ namespace Ship_Game
                 GameAudio.PlaySfxAsync(fireCue);
             if (shot.Weapon.IsBeam && !shot.Killed)
                 return;
-
-            if (!shot.Hit)
-            {
-                if (sound)
-                    GameAudio.PlaySfxAsync("sd_troop_attack_miss");
-                return;
-            }
-
-            Rectangle hitRect = shot.TargetTroop?.ClickRect ?? shot.Tile.ClickRect;
             if (sound)
-                GameAudio.PlaySfxAsync("sd_troop_attack_hit");
-            AddExplosion(hitRect, 1);
-            if (shot.Critical || shot.Killed)
-            {
-                if (sound)
-                    GameAudio.PlaySfxAsync("Explo1");
-                AddExplosion(shot.Tile.ClickRect, 4);
-            }
+                GameAudio.PlaySfxAsync(shot.Hit ? "sd_troop_attack_hit" : "sd_troop_attack_miss");
         }
 
         internal int GridExplosions => Explosions.Count;
-        internal bool ShotSoundedAt(PlanetGridSquare tile) => ShotSoundsAt.ContainsKey(tile);
+        internal bool ShotSounded => ShotSoundAt > double.NegativeInfinity;
 
-        bool ShotSoundAllowed(PlanetGridSquare tile)
+        bool ShotSoundAllowed()
         {
-            if (ShotSoundsAt.TryGetValue(tile, out double at) && Clock - at < ShotSoundInterval)
+            if (Clock - ShotSoundAt < ShotSoundInterval)
                 return false;
-            ShotSoundsAt[tile] = Clock;
+            ShotSoundAt = Clock;
             return true;
         }
 
-        void DrawTroopDragDestinations()
-        {
-            if (!IsDraggingTroop)
-                return;
-
-            foreach (PlanetGridSquare pgs in ReversedList)
-            {
-                if ((pgs.Building == null && pgs.TroopsHere.Count == 0) ||
-                    (pgs.Building != null && pgs.Building.CombatStrength == 0 && pgs.TroopsHere.Count == 0))
-                {
-                    Vector2 center = pgs.ClickRect.CenterF;
-                    DrawCircle(center, 8f, Color.White, 4f);
-                    DrawCircle(center, 6f, Color.Black, 3f);
-                }
-            }
-
-            PlanetGridSquare toLand = P.FindTileUnderMouse(Input.CursorPosition);
-            if (toLand != null)
-            {
-                DrawCircle(toLand.ClickRect.CenterF, 12f, Color.Orange, 2f);
-            }
-        }
-
         Color OwnerColor => P.Owner?.EmpireColor ?? Color.Gray;
-
-        public const float TileTintAlpha = 80f / 255f;
-        public const float FightTintLowAlpha = 80f / 255f;
-        public const float FightTintHighAlpha = 160f / 255f;
-        public const float FightTintPeriod = 1f;
-        public const float FightFrameAlpha = 1f;
-        public const byte GridLineAlpha = 32;
-        public const string GridPicture = "Textures/Ground_UI/grid.png";
-        const int FightFrameWidth = 4;
-        static GridCells Cells;
-        static string CellsFile;
-
-        public static float FightTintAlpha(float clock)
-        {
-            float wave = 0.5f - 0.5f * MathF.Cos(clock * (2f * MathF.PI / FightTintPeriod));
-            return FightTintLowAlpha + (FightTintHighAlpha - FightTintLowAlpha) * wave;
-        }
-
-        public static Color TileTint(Planet p, PlanetGridSquare tile, float clock, out Color frame)
-        {
-            frame = Color.Transparent;
-            Empire owner = p.Owner;
-            if (owner == null)
-                return Color.Transparent;
-
-            Empire invader = InvaderInAFight(p, tile, owner);
-            if (invader != null)
-            {
-                frame = owner.EmpireColor.Alpha(FightFrameAlpha);
-                return invader.EmpireColor.Alpha(FightTintAlpha(clock));
-            }
-            return (tile.Holder ?? owner).EmpireColor.Alpha(TileTintAlpha);
-        }
-
-        static Empire InvaderInAFight(Planet p, PlanetGridSquare tile, Empire owner)
-        {
-            if (!tile.TroopsAreOnTile || !TileFight.HasFight(tile, p))
-                return null;
-
-            Empire invader = null;
-            Troop[] troops = tile.TroopsSafeToRead(out int count);
-            for (int i = 0; i < count; ++i)
-            {
-                Troop troop = troops[i];
-                if (troop == null || troop.IsDead || !TileFight.AtWar(troop.Loyalty, owner))
-                    continue;
-                if (troop.Loyalty != tile.Holder)
-                    return troop.Loyalty;
-                invader = troop.Loyalty;
-            }
-            return invader;
-        }
-
-        static void LoadGridCells()
-        {
-            string file = ResourceManager.GetModOrVanillaFile(GridPicture)?.FullName;
-            if (file == CellsFile)
-                return;
-
-            CellsFile = file;
-            Cells = null;
-            if (file == null)
-                return;
-            try
-            {
-                Color[] pixels = ImageUtils.LoadPngPixels(file, out int width, out int height);
-                Cells = GridCells.Find(pixels, width, height, GridLineAlpha);
-                if (Cells == null)
-                    Log.Warning($"No 7 x 5 grid found in {file}: the combat screen shows no tile colors");
-            }
-            catch (Exception e)
-            {
-                Log.Warning($"{e.Message}: the combat screen shows no tile colors");
-            }
-        }
-
-        void DrawTileTints(SpriteBatch batch)
-        {
-            if (Cells == null || !P.Troops.GroundBattle)
-                return;
-
-            const int tiles = GridCells.Columns * GridCells.Rows;
-            Span<Color> fills = stackalloc Color[tiles];
-            Span<Color> frames = stackalloc Color[tiles];
-            float phase = (float)(Clock % FightTintPeriod);
-            for (int i = 0; i < P.TilesList.Count; ++i)
-            {
-                PlanetGridSquare tile = P.TilesList[i];
-                if (tile.X < GridCells.Columns && tile.Y < GridCells.Rows)
-                {
-                    int index = tile.X + tile.Y * GridCells.Columns;
-                    fills[index] = TileTint(P, tile, phase, out frames[index]);
-                }
-            }
-
-            float scaleX = GridRect.Width / (float)Cells.Width;
-            for (int screenRow = 0; screenRow < GridRect.Height; ++screenRow)
-            {
-                int y = screenRow * Cells.Height / GridRect.Height;
-                int row = Cells.RowAt(y);
-                if (row < 0)
-                    continue;
-
-                int screenY = GridRect.Y + screenRow;
-                bool frameRow = y < Cells.Top(row) + FightFrameWidth || y >= Cells.Bottom(row) - FightFrameWidth;
-                for (int col = 0; col < GridCells.Columns; ++col)
-                {
-                    Color fill = fills[col + row * GridCells.Columns];
-                    Color frame = frames[col + row * GridCells.Columns];
-                    Cells.Span(y, col, out int start, out int end);
-                    int x0 = GridRect.X + (int)MathF.Ceiling(start * scaleX);
-                    int x1 = GridRect.X + (int)(end * scaleX);
-                    if (x1 <= x0)
-                        continue;
-                    if (frame.A == 0)
-                    {
-                        if (fill.A > 0)
-                            batch.FillRectangle(new Rectangle(x0, screenY, x1 - x0, 1), fill);
-                    }
-                    else if (frameRow || x1 - x0 <= 2 * FightFrameWidth)
-                    {
-                        batch.FillRectangle(new Rectangle(x0, screenY, x1 - x0, 1), frame);
-                    }
-                    else
-                    {
-                        batch.FillRectangle(new Rectangle(x0, screenY, FightFrameWidth, 1), frame);
-                        batch.FillRectangle(new Rectangle(x0 + FightFrameWidth, screenY, x1 - x0 - 2 * FightFrameWidth, 1), fill);
-                        batch.FillRectangle(new Rectangle(x1 - FightFrameWidth, screenY, FightFrameWidth, 1), frame);
-                    }
-                }
-            }
-        }
 
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)
         {
@@ -383,7 +198,6 @@ namespace Ship_Game
                 return;
 
             batch.Draw(ResourceManager.Texture($"PlanetTiles/{P.PlanetTileId}_tilt"), GridRect, Color.White);
-            DrawTileTints(batch);
             batch.Draw(ResourceManager.Texture("Ground_UI/grid"), GridRect, Color.White);
             batch.DrawString(Fonts.Arial20Bold, P.Name, TitlePos, OwnerColor);
 
@@ -403,8 +217,6 @@ namespace Ship_Game
                 DrawTileIcons(pgs);
                 DrawCombatInfo(pgs);
             }
-
-            DrawTroopDragDestinations();
 
             base.Draw(batch, elapsed);
             batch.SafeEnd();
@@ -436,72 +248,11 @@ namespace Ship_Game
             ScreenManager.SpriteBatch.Draw(ResourceManager.Texture("Ground_UI/GC_Square Selection"), activeSel, Color.White);
         }
 
-        int SecondsToNextTurn = -1;
-        string SecondsToNextTurnString;
-
-        string SecondsToNextTurnText()
-        {
-            int seconds = P.Troops.WholeSecondsToNextTurn;
-            if (seconds != SecondsToNextTurn)
-            {
-                SecondsToNextTurn = seconds;
-                SecondsToNextTurnString = seconds.ToString();
-            }
-            return SecondsToNextTurnString;
-        }
-
         void DrawTileIcons(PlanetGridSquare pgs)
         {
             SpriteBatch batch = ScreenManager.SpriteBatch;
 
-            int width = (pgs.Y * 15 + 64).UpperBound(128);
-            if (pgs.CombatBuildingOnTile)
-                width = 64;
-
-            if (pgs.TroopsAreOnTile)
-            {
-                bool fighting = TileFight.HasFight(pgs, P);
-                Troop[] troops = pgs.TroopsSafeToRead(out int count);
-                for (int i = 0; i < count; ++i)
-                {
-                    Troop troop = troops[i];
-                    if (troop == null)
-                        continue;
-                    troop.SetCombatScreenRect(pgs, width);
-                    Rectangle troopClickRect = troop.ClickRect;
-                    if (troop.MovingTimer > 0f)
-                    {
-                        float amount = 1f - troop.MovingTimer;
-                        troopClickRect.X = troop.FromRect.X.LerpTo(troop.ClickRect.X, amount);
-                        troopClickRect.Y = troop.FromRect.Y.LerpTo(troop.ClickRect.Y, amount);
-                        troopClickRect.Width = troop.FromRect.Width.LerpTo(troop.ClickRect.Width, amount);
-                        troopClickRect.Height = troop.FromRect.Height.LerpTo(troop.ClickRect.Height, amount);
-                    }
-                    troop.Draw(P.Universe, batch, troopClickRect);
-                    var moveRect = new Rectangle(troopClickRect.X + troopClickRect.Width + 2, troopClickRect.Y + 38, 12, 12);
-                    if (!fighting && !troop.CanMove)
-                    {
-                        batch.DrawDropShadowText1(SecondsToNextTurnText(), new Vector2((moveRect.X + 4), moveRect.Y), Fonts.Arial12, Color.White);
-                    }
-                    else if (!fighting)
-                    {
-                        batch.Draw(ResourceManager.Texture("Ground_UI/Ground_Move"), moveRect, Color.White);
-                    }
-                    var strengthRect = new Rectangle(troopClickRect.X + troopClickRect.Width + 2, troopClickRect.Y + 5,
-                                                     Fonts.Arial12.LineSpacing + 8, Fonts.Arial12.LineSpacing + 4);
-                    DrawTroopData(batch, strengthRect, troop, troop.Strength.String(1), Color.White);
-
-                    //Fat Bastard - show TroopLevel
-                    if (troop.Level > 0)
-                    {
-                        var levelRect = new Rectangle(troopClickRect.X + troopClickRect.Width + 2, troopClickRect.Y + 52,
-                                                      Fonts.Arial12.LineSpacing + 8, Fonts.Arial12.LineSpacing + 4);
-                        DrawTroopData(batch, levelRect, troop, troop.Level.ToString(), Color.Gold);
-                    }
-                }
-            }
-
-            if (pgs.BuildingOnTile && (pgs.NoTroopsOnTile || pgs.CombatBuildingOnTile))
+            if (pgs.BuildingOnTile)
             {
                 if (!pgs.CombatBuildingOnTile)
                 {
@@ -525,16 +276,6 @@ namespace Ship_Game
             }
         }
 
-        void DrawTroopData(SpriteBatch batch, Rectangle rect, Troop troop, string data, Color color)
-        {
-            Graphics.Font font = Fonts.Arial12;
-            batch.FillRectangle(rect, new Color(0, 0, 0, 200));
-            batch.DrawRectangle(rect, troop.Loyalty.EmpireColor);
-            var cursor = new Vector2((rect.X + rect.Width / 2) - font.MeasureString(troop.Strength.String(1)).X / 2f,
-                (1 + rect.Y + rect.Height / 2 - font.LineSpacing / 2));
-            batch.DrawString(font, data, cursor, color);
-        }
-
         void OnLandAllClicked(UIButton b)
         {
             if (Player.InvasionBlockedNotEnoughWarmup(P.Owner))
@@ -543,14 +284,14 @@ namespace Ship_Game
                 return;
             }
             bool instantLand = P.WeCanLandTroopsViaSpacePort(Player);
-            int freeTiles = P.GetFreeTiles(Player);
+            int room = P.RoomForSquads(Player);
             for (int i = OrbitSL.AllEntries.Count-1; i >= 0; i--)
             {
                 CombatScreenOrbitListItem item = OrbitSL.AllEntries[i];
                 if (instantLand)
                 {
-                    if (freeTiles > 0 && TryLandTroop(item))
-                        --freeTiles;
+                    if (room > 0 && TryLandTroop(item))
+                        --room;
                     continue;
                 }
 
@@ -569,14 +310,10 @@ namespace Ship_Game
         void OnLaunchAllClicked(UIButton b)
         {
             bool play = false;
-            foreach (PlanetGridSquare pgs in P.TilesList)
+            foreach (Troop troop in P.Troops.GetLaunchableTroops(Player))
             {
-                Troop troop = PlayerTroopToLaunch(pgs, Player);
-                if (troop != null)
-                {
-                    P.QueueLaunch(troop);
-                    play = true;
-                }
+                P.QueueLaunch(troop);
+                play = true;
             }
 
             if (!play)
@@ -650,9 +387,8 @@ namespace Ship_Game
                 IsDraggingTroop = false;
                 if (outside && item != null) // TODO: not sure how this can be null, but somehow it happens
                 {
-                    PlanetGridSquare toLand = P.FindTileUnderMouse(Input.CursorPosition);
                     if (P.WeCanLandTroopsViaSpacePort(item.Troop.Loyalty))
-                        TryLandTroop(item, toLand);
+                        TryLandTroop(item);
                     else
                         TryLandTroopViaShip(item);
                 }
@@ -670,11 +406,10 @@ namespace Ship_Game
                 shuttle.AI.OrderLandAllTroops(P, clearOrders: true, Input.CursorPosition);
         }
 
-        bool TryLandTroop(CombatScreenOrbitListItem item,
-                          PlanetGridSquare where = null)
+        bool TryLandTroop(CombatScreenOrbitListItem item)
         {
             Troop troop = item.Troop;
-            if (Player.InvasionBlockedNotEnoughWarmup(P.Owner) || P.GetFreeTiles(troop.Loyalty) == 0)
+            if (Player.InvasionBlockedNotEnoughWarmup(P.Owner) || P.RoomForSquads(troop.Loyalty) == 0)
             {
                 GameAudio.NegativeClick();
                 return false;
@@ -686,7 +421,7 @@ namespace Ship_Game
             Universe.Screen.RunOnSimThread(() =>
             {
                 bool landed = troop.HostShip is { Active: true } && troop.HostPlanet == null && !troop.IsDead
-                           && troop.TryLandTroop(planet, where);
+                           && troop.TryLandTroop(planet);
                 if (landed)
                     GameAudio.TroopLand();
                 else
@@ -726,7 +461,7 @@ namespace Ship_Game
             {
                 foreach (PlanetGridSquare pgs in P.TilesList)
                 {
-                    if (pgs.ClickRect.HitTest(input.CursorPosition) && (pgs.TroopsHere.Count != 0 || pgs.Building != null))
+                    if (pgs.ClickRect.HitTest(input.CursorPosition) && pgs.Building != null)
                         HoveredSquare = pgs;
                 }
             }
@@ -737,9 +472,8 @@ namespace Ship_Game
                 ActiveTile = null;
             
             TInfo.SetTile(ActiveTile);
-            Troop hoveredTroop = HoveredSquare != null ? TroopUnderCursor(HoveredSquare, input.CursorPosition) : null;
-            HInfo.SetTileUnderCursor(HoveredSquare, hoveredTroop);
-            HInfo.ShowBuilding(HoveredSquare != null && hoveredTroop == null);
+            HInfo.SetTileUnderCursor(HoveredSquare, null);
+            HInfo.ShowBuilding(HoveredSquare != null);
             if (HInfo.Visible)
                 TInfo.Visible = false;
             else
@@ -747,18 +481,6 @@ namespace Ship_Game
 
 
             return inputCaptured;
-        }
-
-        internal static Troop TroopUnderCursor(PlanetGridSquare tile, Vector2 cursor)
-        {
-            Troop[] troops = tile.TroopsSafeToRead(out int count);
-            for (int i = 0; i < count; ++i)
-            {
-                Troop troop = troops[i];
-                if (troop != null && troop.ClickRect.HitTest(cursor))
-                    return troop;
-            }
-            return null;
         }
 
         // TODO: this needs a majro refactor
@@ -784,49 +506,11 @@ namespace Ship_Game
                     TInfo.ShowBuilding(true);
                     capturedInput = true;
                 }
-
-                if (pgs.TroopsAreOnTile)
-                {
-                    Troop[] troops = pgs.TroopsSafeToRead(out int count);
-                    for (int i = 0; i < count; ++i)
-                    {
-                        Troop troop = troops[i];
-                        if (troop != null && troop.ClickRect.HitTest(Input.CursorPosition) && Input.LeftMouseClick)
-                        {
-                            ActiveTile = pgs;
-                            TInfo.SetTile(pgs, troop);
-                            TInfo.ShowBuilding(false);
-                            capturedInput = true;
-                        }
-                    }
-                }
             }
 
-            if (Input.LeftMouseClick && TileAt(Input.CursorPosition) is PlanetGridSquare clicked && TileFight.HasFight(clicked, P))
-                ZoomedTile.Open(clicked);
+            if (Input.LeftMouseClick && GridRect.HitTest(Input.CursorPosition) && (P.Troops.Count > 0 || P.Troops.Field.Fighting))
+                ZoomedTile.Open();
             return capturedInput;
-        }
-
-        internal PlanetGridSquare TileAt(Vector2 cursor)
-        {
-            if (Cells == null)
-                return P.FindTileUnderMouse(cursor);
-            if (!GridRect.HitTest(cursor))
-                return null;
-
-            int y = (int)((cursor.Y - GridRect.Y) * Cells.Height / GridRect.Height);
-            int row = y >= 0 && y < Cells.Height ? Cells.RowAt(y) : -1;
-            if (row < 0)
-                return null;
-
-            float x = (cursor.X - GridRect.X) * Cells.Width / GridRect.Width;
-            for (int col = 0; col < GridCells.Columns; ++col)
-            {
-                Cells.Span(y, col, out int start, out int end);
-                if (x >= start && x < end)
-                    return P.GetTileByCoordinates(col, row);
-            }
-            return null;
         }
 
         public override void Update(float elapsedTime)
@@ -841,15 +525,9 @@ namespace Ship_Game
             UpdateOrbitalAssets(elapsedTime);
             Clock += elapsedTime;
 
-            foreach (PlanetGridSquare pgs in P.TilesList)
-            {
-                if (pgs.TroopsAreOnTile)
-                {
-                    Troop[] troops = pgs.TroopsSafeToRead(out int count);
-                    for (int i = 0; i < count; ++i)
-                        troops[i]?.Update(elapsedTime);
-                }
-            }
+            Troop[] onPlanet = P.Troops.TroopsSafeToRead(out int onPlanetCount);
+            for (int i = 0; i < onPlanetCount; ++i)
+                onPlanet[i]?.Update(elapsedTime);
 
             for (int i = Explosions.Count - 1; i >= 0; --i)
             {
@@ -936,7 +614,7 @@ namespace Ship_Game
             if (numTroops > 0)
             {
                 LandAll.Enabled = true;
-                LandAll.Text    = $"Land All ({Math.Min(OrbitSL.NumEntries, P.GetFreeTiles(Player))})";
+                LandAll.Text    = $"Land All ({Math.Min(OrbitSL.NumEntries, P.RoomForSquads(Player))})";
             }
             else
             {
@@ -980,20 +658,14 @@ namespace Ship_Game
             }
         }
 
-        public bool TryLaunchTroopFromActiveTile()
+        public bool TryLaunch(Troop troop)
         {
-            Troop troop = PlayerTroopToLaunch(ActiveTile, Player);
-            if (troop == null)
+            if (troop == null || troop.Loyalty != Player || !troop.CanLaunch || !P.Troops.Contains(troop))
                 return false;
 
             P.QueueLaunch(troop);
             ActiveTile = null;
             return true;
-        }
-
-        public static Troop PlayerTroopToLaunch(PlanetGridSquare tile, Empire player)
-        {
-            return tile != null && tile.LockOnOurTroop(player, out Troop troop) && troop.CanLaunch ? troop : null;
         }
 
         public void AddExplosion(Rectangle grid, int size)

@@ -5,6 +5,7 @@ using SDUtils;
 using Ship_Game;
 using Ship_Game.Gameplay;
 using Vector2 = SDGraphics.Vector2;
+using static UnitTests.Troops.FieldSetup;
 
 namespace UnitTests.Troops;
 
@@ -48,11 +49,11 @@ public class SalvoTests : StarDriveTest
         return w;
     }
 
-    Troop Place(Empire owner, PlanetGridSquare tile)
+    Troop Place(Empire owner)
     {
         Troop troop = ResourceManager.CreateTroop("Space Marine", owner);
-        Homeworld.AddTroop(troop, tile);
-        Assert.IsTrue(tile.TroopsHere.ContainsRef(troop), $"setup: the troop of {owner.Name} is on the tile");
+        Homeworld.AddTroop(troop);
+        Assert.IsTrue(Homeworld.Troops.Contains(troop), $"setup: the troop of {owner.Name} is on the planet");
         return troop;
     }
 
@@ -65,7 +66,7 @@ public class SalvoTests : StarDriveTest
             unit.Weapon = null;
             unit.HP = 1_000_000f;
             unit.X = x;
-            unit.Y = TileFight.MiddleY;
+            unit.Y = GroundFight.MiddleY;
         }
     }
 
@@ -75,31 +76,31 @@ public class SalvoTests : StarDriveTest
             unit.X = x;
     }
 
-    (PlanetGridSquare tile, TroopUnit shooter, Troop targets) Duel()
+    (TroopUnit shooter, Troop targets) Duel()
     {
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
-        Troop shooters = Place(Enemy, tile);
-        Troop targets = Place(Player, tile);
-        Ready(shooters, 10f);
-        Ready(targets, 50f);
+        DisarmBuildings(Homeworld);
+        Troop shooters = Place(Enemy);
+        Troop targets = Place(Player);
+        Ready(shooters, 60f);
+        Ready(targets, 100f);
         TroopUnit shooter = shooters.Units[0];
         shooter.Weapon = Gun;
         shooter.Cooldown = 0f;
         shooter.Target = targets.Units[0];
-        return (tile, shooter, targets);
+        return (shooter, targets);
     }
 
-    void Tick(PlanetGridSquare tile, int ticks = 1, float dt = Step)
+    void Tick(int ticks = 1, float dt = Step)
     {
         for (int i = 0; i < ticks; ++i)
-            TileFight.Update(tile, Homeworld, dt);
+            GroundFight.Update(Homeworld, dt);
     }
 
     [TestMethod]
     public void AWeaponFiresItsSalvoOverTheSalvosTimeAndIsReadyAgainItsFireDelayAfterIt()
     {
         AddGun(salvo: 3, salvoTime: 0.3f, delay: 1f);
-        (PlanetGridSquare tile, TroopUnit shooter, _) = Duel();
+        (TroopUnit shooter, _) = Duel();
         var times = new Array<float>();
         float now = 0f;
         UState.EvtOnGroundShot += shot => { if (shot.ShooterUnit == shooter) times.Add(now); };
@@ -107,7 +108,7 @@ public class SalvoTests : StarDriveTest
         for (int i = 0; i < 100; ++i)
         {
             now = i * Step;
-            Tick(tile);
+            Tick();
         }
 
         AssertEqual(6, times.Count, "two salvos of three in 2 s");
@@ -122,8 +123,8 @@ public class SalvoTests : StarDriveTest
     public void AtHalfRateASoldiersSalvoAndTheDelayAfterItTakeTwiceAsLong()
     {
         AddGun(salvo: 3, salvoTime: 0.3f, delay: 1f);
-        (PlanetGridSquare tile, TroopUnit shooter, _) = Duel();
-        Troop shooters = tile.TroopsHere.First(t => t.Units.ContainsRef(shooter));
+        (TroopUnit shooter, _) = Duel();
+        Troop shooters = Homeworld.Troops.FieldTroops.First(t => t.Units.ContainsRef(shooter));
         shooters.UnitCount = shooters.Units.Count / 2;
         AssertEqual(0.001f, 0.5f, shooters.SoldierShare, "setup: each soldier fires at half his weapon's rate");
         var times = new Array<float>();
@@ -133,7 +134,7 @@ public class SalvoTests : StarDriveTest
         for (int i = 0; i < 200; ++i)
         {
             now = i * Step;
-            Tick(tile);
+            Tick();
         }
 
         AssertEqual(6, times.Count, "two salvos of three in 4 s");
@@ -146,7 +147,7 @@ public class SalvoTests : StarDriveTest
     public void EveryProjectileIsAShotWithItsOwnHitRoll()
     {
         AddGun(salvo: 1, salvoTime: 0f, projectiles: 20, delay: 100f, hit: 50f);
-        (PlanetGridSquare tile, TroopUnit shooter, _) = Duel();
+        (TroopUnit shooter, _) = Duel();
         int shots = 0, hits = 0;
         UState.EvtOnGroundShot += shot =>
         {
@@ -156,7 +157,7 @@ public class SalvoTests : StarDriveTest
             if (shot.Hit) ++hits;
         };
 
-        Tick(tile);
+        Tick();
 
         AssertEqual(20, shots, "one firing of a weapon with 20 projectiles is 20 shots");
         Assert.IsTrue(hits > 0 && hits < 20, $"each rolls its own hit at 50%: {hits} of 20 hit");
@@ -167,11 +168,11 @@ public class SalvoTests : StarDriveTest
     public void AGapShorterThanATickStillFiresTheSalvoInItsTime()
     {
         AddGun(salvo: 10, salvoTime: 0.1f, delay: 100f);
-        (PlanetGridSquare tile, TroopUnit shooter, _) = Duel();
+        (TroopUnit shooter, _) = Duel();
         int shots = 0;
         UState.EvtOnGroundShot += shot => { if (shot.ShooterUnit == shooter) ++shots; };
 
-        Tick(tile, ticks: 7, dt: 1f / 60f);
+        Tick(ticks: 7, dt: 1f / 60f);
 
         AssertEqual(10, shots, "ten shots 0.01 s apart within 0.1 s at 60 ticks a second");
         AssertEqual(10, shooter.ShotsFired, "and the unit is seen firing each of them");
@@ -181,22 +182,22 @@ public class SalvoTests : StarDriveTest
     public void TheRestOfASalvoWaitsWhileNothingIsInRangeAndDoesNotFireAllAtOnce()
     {
         AddGun(salvo: 3, salvoTime: 0.3f, delay: 100f);
-        (PlanetGridSquare tile, TroopUnit shooter, Troop targets) = Duel();
+        (TroopUnit shooter, Troop targets) = Duel();
         int shots = 0;
         UState.EvtOnGroundShot += shot => { if (shot.ShooterUnit == shooter) ++shots; };
-        Tick(tile);
+        Tick();
         AssertEqual(1, shots, "setup: the salvo began");
 
-        MoveTo(targets, TileFight.FieldWidth);
-        Tick(tile, ticks: 50);
+        MoveTo(targets, GroundFight.FieldWidth);
+        Tick(ticks: 50);
         AssertEqual(1, shots, "with its target 190 away and a range of 100, the salvo waits");
 
-        MoveTo(targets, 50f);
-        Tick(tile);
+        MoveTo(targets, 100f);
+        Tick();
         AssertEqual(2, shots, "back in range, the salvo goes on");
-        Tick(tile, ticks: 3);
+        Tick(ticks: 3);
         AssertEqual(2, shots, "with the shot after it a gap later, not at once");
-        Tick(tile, ticks: 3);
+        Tick(ticks: 3);
         AssertEqual(3, shots);
     }
 
@@ -204,12 +205,12 @@ public class SalvoTests : StarDriveTest
     public void ASalvoCutShortByANewWeaponDoesNotGoOnWithIt()
     {
         AddGun(salvo: 1, salvoTime: 0f, delay: 100f);
-        (PlanetGridSquare tile, TroopUnit shooter, _) = Duel();
+        (TroopUnit shooter, _) = Duel();
         shooter.SalvoLeft = 5;
         int shots = 0;
         UState.EvtOnGroundShot += shot => { if (shot.ShooterUnit == shooter) ++shots; };
 
-        Tick(tile);
+        Tick();
 
         AssertEqual(1, shots, "a weapon of one shot fires one, not the five left of the old weapon's salvo");
         AssertEqual(0, shooter.SalvoLeft);
@@ -219,12 +220,12 @@ public class SalvoTests : StarDriveTest
     public void AFightStartsWithCooldownsSpreadOverTheWholeFiringCycle()
     {
         AddGun(salvo: 3, salvoTime: 9f, delay: 1f);
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
-        Troop shooters = Place(Enemy, tile);
+        DisarmBuildings(Homeworld);
+        Troop shooters = Place(Enemy);
         foreach (TroopUnit unit in shooters.Units)
             unit.Weapon = Gun;
-        Place(Player, tile);
-        Assert.IsTrue(tile.Fighting, "setup: the fight started");
+        Place(Player);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: the fight started");
 
         float latest = shooters.Units.Max(u => u.Cooldown);
         Assert.IsTrue(latest > 2f && latest < 20f,
@@ -234,20 +235,19 @@ public class SalvoTests : StarDriveTest
     [TestMethod]
     public void ABuildingFiresItsSalvosTheSameWay()
     {
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
-        Building b = tile.Building;
+        Building b = OnlyArmedBuilding(Homeworld);
         AddGun(salvo: 3, salvoTime: 0.3f, projectiles: 2, delay: 100f, damage: 10_000f, target: GroundTarget.Buildings);
         Player.UnlockEmpireGroundWeapon(Gun);
         Assert.AreEqual(Gun, b.GroundWeapon(0, Player).UID, "setup: the building fires the test weapon");
-        Troop raiders = Place(Enemy, tile);
-        Ready(raiders, 0f);
+        Troop raiders = Place(Enemy);
+        Ready(raiders, b.FieldX - GroundFight.BuildingRadius - 20f);
         b.EnsureGroundSlotState(b.GroundSlots);
         for (int slot = 0; slot < b.GroundSlots; ++slot)
             b.GroundSlotCooldowns[slot] = 0f;
         int shots = 0;
         UState.EvtOnGroundShot += shot => { if (shot.ShooterBuilding == b) ++shots; };
 
-        Tick(tile, ticks: 13);
+        Tick(ticks: 13);
 
         AssertEqual(6 * b.GroundSlots, shots, "every slot fires its salvo of three shots of two projectiles in 0.3 s");
     }
@@ -261,7 +261,7 @@ public class SalvoTests : StarDriveTest
         AssertEqual(0.001f, WeaponTemplate.DamageWithTechs(w, Player.data) * 0.5f * 6f / 1.5f,
                     WeaponTemplate.GroundDamagePerSecondWithTechs(w, Player.data), "and with the empire's damage technologies");
 
-        Troop squad = Place(Player, Homeworld.TilesList.First(t => t.NothingOnTile));
+        Troop squad = Place(Player);
         foreach (TroopUnit unit in squad.Units)
             unit.Weapon = Gun;
         AssertEqual(0.001f, squad.Units.Count * 4f * squad.SoldierShare * squad.LevelDamageMultiplier, squad.GroundDamagePerSecond(null),

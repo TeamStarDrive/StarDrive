@@ -6,6 +6,7 @@ using Ship_Game;
 using Ship_Game.Gameplay;
 using Ship_Game.GameScreens.Armory;
 using Vector2 = SDGraphics.Vector2;
+using static UnitTests.Troops.FieldSetup;
 
 namespace UnitTests.Troops;
 
@@ -146,14 +147,14 @@ public class GroundSpeedTests : StarDriveTest
         soldier.Equipment = Anchor;
         AssertEqual(0f, marines.SpeedOf(soldier), "never below 0");
 
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        DisarmBuildings(Homeworld);
         Troop enemies = ResourceManager.CreateTroop("Space Marine", Enemy);
-        Homeworld.AddTroop(marines, tile);
-        Homeworld.AddTroop(enemies, tile);
-        Assert.IsTrue(tile.Fighting, "setup: a fight");
+        Homeworld.AddTroop(marines);
+        Homeworld.AddTroop(enemies);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: a fight");
         foreach (TroopUnit unit in marines.Units)
         {
-            unit.X = 0f;
+            unit.X = 60f;
             unit.Y = 60f;
             unit.HP = 1000f;
         }
@@ -166,21 +167,21 @@ public class GroundSpeedTests : StarDriveTest
         TroopUnit walker = marines.Units[1];
         walker.Weapon = "Basic Rifle";
         walker.Armor = walker.Equipment = null;
-        TileFight.Update(tile, Homeworld, 0.5f);
-        AssertEqual(0f, soldier.X, "a unit slowed to 0 stays where it stands");
-        Assert.IsTrue(walker.X > 0f, "setup: the others walk toward their targets");
+        GroundFight.Update(Homeworld, 0.5f);
+        AssertEqual(60f, soldier.X, "a unit slowed to 0 stays where it stands");
+        Assert.IsTrue(walker.X > 60f, "setup: the others walk toward their targets");
 
         Assert.AreEqual(0, soldier.ShotsFired, "with nothing in its reach it holds its fire");
         TroopUnit target = enemies.Units[0];
-        target.X = 30f;
+        target.X = 90f;
         target.Y = 60f;
-        Assert.IsTrue(target.X > Weapon("Rail Rifle").GroundEffectiveRange && target.X < Weapon("Rail Rifle").GroundMaxRange,
+        Assert.IsTrue(target.X - 60f > Weapon("Rail Rifle").GroundEffectiveRange && target.X - 60f < Weapon("Rail Rifle").GroundMaxRange,
                       "setup: the enemy comes within the Rail Rifle's reach, short of its full-chance range");
         soldier.Cooldown = 0f;
-        TileFight.Update(tile, Homeworld, 0.02f);
+        GroundFight.Update(Homeworld, 0.02f);
         Assert.IsTrue(soldier.ShotsFired > 0, "it turns to the enemy that came within its reach and fires");
         Assert.AreSame(target, soldier.Target, "at him");
-        AssertEqual(0f, soldier.X, "from where it stands, never closing in");
+        AssertEqual(60f, soldier.X, "from where it stands, never closing in");
     }
 
     [TestMethod]

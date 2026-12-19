@@ -117,11 +117,11 @@ namespace Ship_Game.Universe.SolarBodies // Fat Bastard - Refactored March 21, 2
             Empire bomber = bomb.Owner;
             float baseHitChance = ((85 + bomb.ShipLevel) * bomb.ShipHealthPercent).Clamped(10, 100);
             if (!P.Random.RollDice(baseHitChance))
-                return P.Random.ItemFilter(TilesList, t => !P.Troops.SideHolds(t, bomber));
+                return P.Random.Item(TilesList);
 
-            PlanetGridSquare priorityTarget = bomber.Random.ItemFilter(TilesList, t => !P.Troops.SideHolds(t, bomber)
-                                                                                   && (t.CombatBuildingOnTile || t.EnemyTroopsHere(bomber)));
-            return priorityTarget ?? P.Random.ItemFilter(TilesList, t => !P.Troops.SideHolds(t, bomber));
+            PlanetGridSquare priorityTarget = P.Troops.TroopsHereAreEnemies(bomber)
+                ? null : bomber.Random.ItemFilter(TilesList, t => t.CombatBuildingOnTile);
+            return priorityTarget ?? bomber.Random.ItemFilter(TilesList, t => !t.CombatBuildingOnTile) ?? P.Random.Item(TilesList);
         }
 
         private void DeclareWarOnBombingEmpire(Bomb bomb)
@@ -239,20 +239,17 @@ namespace Ship_Game.Universe.SolarBodies // Fat Bastard - Refactored March 21, 2
 
             // a troop launched here joins the empire's OwnedShips only on the next update, so count our launches down ourselves
             int room = ship.TroopCapacity - ship.Carrier.NumTroopsInShipAndInSpace - ship.NumTroopsRebasingHere;
-            foreach (PlanetGridSquare pgs in TilesList)
+            foreach (Troop troop in P.Troops.GetTroopsOf(ship.Loyalty))
             {
                 if (room <= 0 || garrisonSize == 0)
                     break;
 
-                if (pgs.LockOnOurTroop(ship.Loyalty, out Troop troop))
+                Ship troopShip = troop.Launch();
+                if (troopShip != null)
                 {
-                    Ship troopShip = troop.Launch();
-                    if (troopShip != null)
-                    {
-                        garrisonSize--;
-                        room--;
-                        troopShip.AI.OrderRebaseToShip(ship);
-                    }
+                    garrisonSize--;
+                    room--;
+                    troopShip.AI.OrderRebaseToShip(ship);
                 }
             }
         }

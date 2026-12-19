@@ -97,7 +97,7 @@ public class AutomaticTroopDesignTests : StarDriveTest
                 ++buildings;
         Assert.IsTrue(buildings > 0, "setup: their homeworld has combat buildings");
         foreach (Troop t in theirs.Troops.GetTroopsOf(Enemy).ToArray())
-            theirs.Troops.TryRemoveTroop(theirs.TilesList.First(tile => tile.TroopsHere.ContainsRef(t)), t, quiet: true);
+            theirs.Troops.TryRemoveTroop(t, quiet: true);
 
         SetWar(Player, Enemy, false);
         Player.UpdateHeavyTeams();
@@ -107,21 +107,28 @@ public class AutomaticTroopDesignTests : StarDriveTest
         Player.UpdateHeavyTeams();
         AssertEqual(2, Player.HeavyTeams, $"an enemy with only its {buildings} combat buildings is all armor");
 
-        PlanetGridSquare[] free = theirs.TilesList.Where(t => t.NothingOnTile).ToArray();
-        Assert.IsTrue(free.Length >= 4 * buildings, "setup: room for four squads per building");
+        var added = new Array<Troop>();
+        Assert.IsTrue(theirs.RoomForSquads(Enemy) >= 5 * buildings, "setup: room for five squads per building");
         for (int i = 0; i < 4 * buildings; ++i)
-            theirs.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy), free[i]);
+        {
+            Troop marines = ResourceManager.CreateTroop("Space Marine", Enemy);
+            added.Add(marines);
+            theirs.AddTroop(marines);
+        }
         Player.UpdateHeavyTeams();
         AssertEqual(1, Player.HeavyTeams, "four infantry squads for every building make a fifth of it armor");
 
-        Assert.IsTrue(free.Length >= 5 * buildings, "setup: room for a tank squad per building too");
         for (int i = 4 * buildings; i < 5 * buildings; ++i)
-            theirs.AddTroop(ResourceManager.CreateTroop("Spider Tank", Enemy), free[i]);
+        {
+            Troop tanks = ResourceManager.CreateTroop("Spider Tank", Enemy);
+            added.Add(tanks);
+            theirs.AddTroop(tanks);
+        }
         Player.UpdateHeavyTeams();
         AssertEqual(2, Player.HeavyTeams, "and a tank squad for every building brings it to a third, as tanks are armor too");
 
-        for (int i = 0; i < 5 * buildings; ++i)
-            theirs.Troops.TryRemoveTroop(free[i], free[i].TroopsHere[0], quiet: true);
+        foreach (Troop t in added)
+            theirs.Troops.TryRemoveTroop(t, quiet: true);
         Ship carrier = SpawnShip(Carrier, Enemy, new Vector2(400_000));
         UState.Objects.UpdateLists(true);
         Assert.IsTrue(Enemy.OwnedShips.Contains(carrier), "setup: the carrier is theirs");
@@ -138,7 +145,7 @@ public class AutomaticTroopDesignTests : StarDriveTest
     public void AFactionIsNeverCountedAsAnEnemyAndCountsNothingItself()
     {
         Planet theirs = AddHomeWorldToEmpire(new Vector2(400_000), Enemy);
-        theirs.AddTroop(ResourceManager.CreateTroop("Spider Tank", Enemy), theirs.TilesList.First(t => t.NothingOnTile));
+        theirs.AddTroop(ResourceManager.CreateTroop("Spider Tank", Enemy));
         Enemy.IsFaction = true;
         SetWar(Player, Enemy, false);
         Assert.IsTrue(Player.IsAtWarWith(Enemy), "setup: a faction counts as at war with everyone without a pact");

@@ -642,7 +642,7 @@ namespace Ship_Game.AI
 
         public void OrderRebase(Planet p, bool clearOrders)
         {
-            if (p.FreeTilesWithRebaseOnTheWay(Owner.Loyalty) == 0)
+            if (p.RoomForSquadsWithRebaseOnTheWay(Owner.Loyalty) == 0)
                 return;
 
             if (clearOrders)
@@ -676,7 +676,7 @@ namespace Ship_Game.AI
             }
 
             Planet planet = planets.FindClosestTo(Owner.Position, p => !p.MightBeAWarZone(Owner.Loyalty)
-                                                                       && p.FreeTilesWithRebaseOnTheWay(Owner.Loyalty) > 0);
+                                                                       && p.RoomForSquadsWithRebaseOnTheWay(Owner.Loyalty) > 0);
             if (planet == null)
             {
                 if (WaitAtNearestOwnedSystem())

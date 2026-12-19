@@ -40,16 +40,6 @@ namespace Ship_Game
             }
 
             foreach (PlanetGridSquare pgs in P.TilesList)
-            {
-                if (pgs.TroopsAreOnTile)
-                {
-                    for (int i = 0; i < pgs.TroopsHere.Count; ++i)
-                        if (pgs.TroopsHere[i].ClickRect.HitTest(input.CursorPosition))
-                            return pgs.TroopsHere[i];
-                }
-            }
-
-            foreach (PlanetGridSquare pgs in P.TilesList)
                 if (pgs.ClickRect.HitTest(input.CursorPosition))
                     return pgs;
 
@@ -136,31 +126,6 @@ namespace Ship_Game
                     pgs.Highlighted = true;
                 }
 
-                if (pgs.TroopsAreOnTile)
-                {
-                    for (int i = 0; i < pgs.TroopsHere.Count; ++i)
-                    {
-                        Troop troop = pgs.TroopsHere[i];
-                        if (troop.ClickRect.HitTest(MousePos))
-                        {
-                            if (input.RightMouseClick && troop.Loyalty == Player)
-                            {
-                                if (troop.CanLaunch)
-                                {
-                                    P.QueueLaunch(troop);
-                                    GameAudio.TroopTakeOff();
-                                    ClickedTroop = true;
-                                }
-                                else
-                                {
-                                    GameAudio.NegativeClick();
-                                }
-                            }
-
-                            return true;
-                        }
-                    }
-                }
             }
 
             if (!ClickedTroop && (P.OwnerIsPlayer || P.Universe.Debug))
@@ -240,7 +205,6 @@ namespace Ship_Game
             return true;
         }
 
-        // Checked before the troops, whose icons can cover part of the lock
         bool HandlePlayerBuiltClick(InputState input)
         {
             if (!input.LeftMouseClick)

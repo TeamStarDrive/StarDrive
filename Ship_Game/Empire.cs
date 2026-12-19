@@ -1220,13 +1220,13 @@ namespace Ship_Game
         public float BuildingPickDamagePerSecond(IWeaponTemplate weapon)
         {
             float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(weapon, data);
-            return weapon.HitChance > 0f ? dps * TileFight.HitChanceAt(weapon, TileFight.BuildingPickDistance) / weapon.HitChance : 0f;
+            return weapon.HitChance > 0f ? dps * GroundFight.HitChanceAt(weapon, GroundFight.BuildingPickDistance) / weapon.HitChance : 0f;
         }
 
         public float BuildingPickDamagePerSecond(IWeaponTemplate weapon, float armor)
         {
             float damage = WeaponTemplate.DamageWithTechs(weapon, data);
-            float dealt = TileFight.DamageThroughArmor(damage, armor, TileFight.ArmorPiercingOf(weapon, this), critical: false);
+            float dealt = GroundFight.DamageThroughArmor(damage, armor, GroundFight.ArmorPiercingOf(weapon, this), critical: false);
             return damage > 0f ? BuildingPickDamagePerSecond(weapon) * Math.Max(0f, dealt) / damage : 0f;
         }
 
@@ -2425,7 +2425,7 @@ namespace Ship_Game
                         for (int index = 0; index < planet.PopulationBillion * 2; ++index)
                         {
                             Troop troop = Universe.CreateRebelTroop(rebels);
-                            var chance = (planet.TileArea - planet.GetFreeTiles(this)) / planet.TileArea;
+                            var chance = (planet.TileArea - planet.RoomForSquads(this)) / planet.TileArea;
                             if (planet.Troops.Count > 0 && Random.Roll3DiceAvg(chance * 50))
                             {
                                 // convert some random troops to rebels
@@ -2658,7 +2658,6 @@ namespace Ship_Game
             {
                 foreach (Troop troop in planet.Troops.GetTroopsOf(target))
                     troop.ChangeLoyalty(this);
-                planet.Troops.PassHeldTiles(target, this);
             }
 
             for (int i = 0; i < planets.Count; i++)

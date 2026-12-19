@@ -413,7 +413,7 @@ namespace Ship_Game
                 return; // We are already building troops
 
             int troopsWeHave = Troops.Count; // No need to filter our troops here since the planet must not be in RecentCombat
-            if (troopsWeHave < GarrisonSize && GetFreeTiles(Owner) > 0)
+            if (troopsWeHave < GarrisonSize && RoomForSquads(Owner) > 0)
             {
                 if (CanBuildInfantry)
                     BuildSingleMilitiaTroop();
@@ -523,10 +523,10 @@ namespace Ship_Game
             return true;
         }
 
-        public void AddTroop(Troop troop, PlanetGridSquare tile)
+        public void AddTroop(Troop troop)
         {
-            Troops.AddTroop(tile, troop);
             troop.SetPlanet(this);
+            Troops.AddTroop(troop);
         }
 
         public void UpdateWantedOrbitals(int rank)

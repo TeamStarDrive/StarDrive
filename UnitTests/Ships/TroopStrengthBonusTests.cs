@@ -58,8 +58,7 @@ public class TroopStrengthBonusTests : StarDriveTest
 
     static void WoundOnPlanet(Troop troop, Planet planet, float wound)
     {
-        PlanetGridSquare tile = planet.TilesList.Find(t => t.TroopsHere.ContainsRef(troop));
-        troop.DamageTroop(wound / Troop.HPPerStrength, planet, tile, out _);
+        troop.DamageTroop(wound / Troop.HPPerStrength, planet, out _);
         AssertEqual(0.001f, wound, troop.MaxHP - troop.HP, "setup: the troop is wounded");
     }
 

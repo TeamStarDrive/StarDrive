@@ -11,20 +11,12 @@ using System.Drawing.Drawing2D;
 namespace Ship_Game
 {
     // Refactored by Fat Bastard, Feb 6, 2019
-    // Converted to 2 troops per tile support by Fat Bastard, Feb 28, 2020
     [StarDataType]
     public sealed class PlanetGridSquare
     {
         [StarData] public Planet P;
         [StarData] public int X;
         [StarData] public int Y;
-        public int MaxAllowedTroops = 2; // FB allow 2 troops of different loyalties
-        [StarData] public Array<Troop> TroopsHere = new();
-        [StarData] public bool Fighting;
-        [StarData] public bool LastActsFirst;
-        [StarData] public Array<GroundShotInFlight> ShotsInFlight;
-        [StarData] public Array<GroundBeam> Beams;
-        [StarData] public Empire Holder;
         [StarData] public bool Biosphere;
         [StarData] public bool Terraformable; // This tile can be habitable if terraformed
         [StarData] public Building Building { get; private set; }
@@ -34,12 +26,9 @@ namespace Ship_Game
         [StarData] public short EventOutcomeNum { get; private set; }
         public bool Highlighted;
 
-        public bool NoTroopsOnTile       => TroopsHere.IsEmpty;
-        public bool TroopsAreOnTile      => TroopsHere.NotEmpty;
         public bool NoBuildingOnTile     => Building == null;
         public bool BuildingOnTile       => Building != null;
         public bool CombatBuildingOnTile => Building is Building building && building.IsAttackable;
-        public bool NothingOnTile        => NoTroopsOnTile && NoBuildingOnTile;
         public bool BuildingDestroyed    => BuildingOnTile && Building.IsDestroyed;
         public bool EventOnTile          => BuildingOnTile && (Building.EventHere || IsCrashSiteActive);
         public bool BioCanTerraform      => Biosphere && Terraformable;
@@ -75,27 +64,9 @@ namespace Ship_Game
             string stuffOnTile = "";
             if (BuildingOnTile)
                 stuffOnTile += "building="+Building.Name;
-            if (TroopsAreOnTile)
-                stuffOnTile += ":troops="+TroopsHere.Count;
             if (Biosphere)
                 stuffOnTile += ":biosphere";
             return $"Tile X:{X} Y:{Y} {stuffOnTile} Planet={P}";
-        }
-
-        public bool CanLandOn(Empire empire) => !CombatBuildingOnTile && CanEnter(empire);
-
-        public bool CanEnter(Empire empire)
-        {
-            if (TroopsHere.Count >= MaxAllowedTroops)
-                return false;
-
-            for (int i = 0; i < TroopsHere.Count; ++i)
-            {
-                if (!TileFight.AtWar(TroopsHere[i].Loyalty, empire))
-                    return false;
-            }
-
-            return true;
         } 
 
         public void SetHabitable(bool value)
@@ -122,71 +93,6 @@ namespace Ship_Game
                 Building.IsPlayerAdded = false;
             else if (QItem != null)
                 QItem.IsPlayerAdded = false;
-        }
-
-        // Get a troop that is not ours
-        public bool LockOnEnemyTroop(Empire us, out Troop troop)
-        {
-            troop = null;
-            for (int i = 0; i < TroopsHere.Count; ++i)
-            {
-                Troop t = TroopsHere[i];
-                if (TileFight.AtWar(t.Loyalty, us))
-                {
-                    troop = t;
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        // Get a troop that is ours
-        public bool LockOnOurTroop(Empire us, out Troop troop)
-        {
-            troop = null;
-            for (int i = 0; i < TroopsHere.Count; ++i)
-            {
-                Troop t = TroopsHere[i];
-                if (t.Loyalty == us)
-                {
-                    troop = t;
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        public Troop TryGetFirstTroop()
-        {
-            if (TroopsAreOnTile)
-                return TroopsHere[0];
-            return null;
-        }
-
-        public void KillAllTroops(Planet p)
-        {
-            for (int i = TroopsHere.Count - 1; i >= 0; --i)
-            {
-                Troop t = TroopsHere[i];
-                t.KillTroop(p, this);
-            }
-        }
-
-        public bool EnemyTroopsHere(Empire us)
-        {
-            return LockOnEnemyTroop(us, out _);
-        }
-
-        public void AddTroop(Troop troop)
-        {
-            TroopsHere.AddUniqueRef(troop);
-        }
-
-        public Troop[] TroopsSafeToRead(out int count)
-        {
-            Troop[] items = TroopsHere.GetInternalArrayItems();
-            count = Math.Min(TroopsHere.Count, items.Length);
-            return items;
         }
 
         public void CreateVolcano(Planet p)
@@ -239,51 +145,6 @@ namespace Ship_Game
             Building = null;
         }
 
-        public int CalculateNearbyTileScore(Troop troop, float troopStrength, Empire planetOwner)
-        {
-            int score = 0;
-            if (CombatBuildingOnTile) // is attackable building on tile?
-            {
-                if (troop.Loyalty != planetOwner) // hostile building
-                {
-                    score += Building.GroundSlots > 0 && Building.Strength > troopStrength ? -1 : 1;
-
-                    if (Building.IsCapital)
-                        score = -2; // never land on capital directly
-
-                    if (Building.PlanetaryShieldStrengthAdded > 0)
-                        score += 2; // Land near shields to destroy them
-
-                    if (Building.InvadeInjurePoints > 0)
-                        score += 2; // Land near AA anti troop defense to destroy it
-                }
-                else // friendly building
-                {
-                    score += Building.GroundSlots > 0 ? 3 : 2;
-                    if (Building.Strength < troopStrength)
-                        score += 1; // Defend friendly building
-                }
-
-                return score;
-            }
-
-            if (LockOnOurTroop(troop.Loyalty, out Troop friendly))
-            {
-                score += 3;
-                if (friendly.Strength < troopStrength)
-                    score += 1; // Aid friends in need
-            }
-
-            if (LockOnEnemyTroop(troop.Loyalty, out Troop enemy))
-            {
-                score -= 1;
-                if (enemy.Strength > troopStrength)
-                    score -= 1; // Stay away from stronger enemy
-            }
-
-            return score;
-        }
-
         public bool InRangeOf(PlanetGridSquare tileToCheck, int range)
         {
             return Math.Abs(X - tileToCheck.X) <= range
@@ -300,7 +161,7 @@ namespace Ship_Game
 
         public void CheckAndTriggerEvent(Planet planet, Empire empire)
         {
-            if (EventOnTile && LockOnOurTroop(empire, out _))
+            if (EventOnTile)
             {
                 if (IsCrashSiteActive)
                 {

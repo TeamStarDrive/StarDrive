@@ -7,6 +7,7 @@ using Ship_Game.Gameplay;
 using Ship_Game.GameScreens.Armory;
 using Ship_Game.Utils;
 using Vector2 = SDGraphics.Vector2;
+using static UnitTests.Troops.FieldSetup;
 using Color = Microsoft.Xna.Framework.Color;
 
 namespace UnitTests.Troops;
@@ -60,29 +61,38 @@ public class AirborneTests : StarDriveTest
         };
     }
 
-    (PlanetGridSquare, Troop, Troop) Lanes()
+    int Planets;
+
+    Planet QuietPlanet()
     {
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        Planet p = AddHomeWorldToEmpire(new Vector2(400_000 + 200_000 * ++Planets), Player);
+        DisarmBuildings(p);
+        return p;
+    }
+
+    (Planet, Troop, Troop) Lanes()
+    {
+        Planet p = QuietPlanet();
         Troop soldiers = ResourceManager.CreateTroop("Space Marine", Enemy);
         Troop tanks = ResourceManager.CreateTroop("Spider Tank", Player);
-        Homeworld.AddTroop(soldiers, tile);
-        Homeworld.AddTroop(tanks, tile);
-        Assert.IsTrue(tile.TroopsHere.ContainsRef(soldiers) && tile.TroopsHere.ContainsRef(tanks), "setup: both on the tile");
+        p.AddTroop(soldiers);
+        p.AddTroop(tanks);
+        Assert.IsTrue(p.Troops.Contains(soldiers) && p.Troops.Contains(tanks), "setup: both on the planet");
         foreach (TroopUnit unit in soldiers.Units)
         {
-            unit.X = 10f;
+            unit.X = 60f;
             unit.Y = 30f;
             unit.Weapon = Gun;
             unit.Cooldown = 0f;
         }
         foreach (TroopUnit unit in tanks.Units)
         {
-            unit.X = 60f;
+            unit.X = 110f;
             unit.Y = 30f;
             unit.HP = 1_000_000f;
             unit.Cooldown = 1000f;
         }
-        return (tile, soldiers, tanks);
+        return (p, soldiers, tanks);
     }
 
     float HitShareOfOneVolley(bool airborne, bool guided)
@@ -90,13 +100,13 @@ public class AirborneTests : StarDriveTest
         Tank.Airborne = airborne;
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         ResourceManager.AddGroundWeaponForTesting(Weapon(guided));
-        (PlanetGridSquare tile, Troop soldiers, Troop tanks) = Lanes();
+        (Planet p, Troop soldiers, Troop tanks) = Lanes();
         Assert.AreEqual(airborne, tanks.IsAirborne, "setup: the tanks fly or not");
         GroundShotInFlight[] volley = new GroundShotInFlight[0];
         for (int i = 0; i < 20 && volley.Length < 500; ++i)
         {
-            TileFight.Update(tile, Homeworld, 0.02f);
-            volley = tile.ShotsInFlight?.Where(s => s.ShooterTroop == soldiers).ToArray() ?? volley;
+            GroundFight.Update(p, 0.02f);
+            volley = p.Troops.Field.ShotsInFlight?.Where(s => s.ShooterTroop == soldiers).ToArray() ?? volley;
         }
         Assert.IsTrue(volley.Length >= 500, $"setup: the soldiers fire a volley at the tanks: {volley.Length} shots");
         return volley.Count(s => s.Hit) / (float)volley.Length;
@@ -116,20 +126,20 @@ public class AirborneTests : StarDriveTest
     bool AntlionsGoFor(bool airborne)
     {
         Tank.Airborne = airborne;
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        Planet p = QuietPlanet();
         Troop antlions = ResourceManager.CreateTroop("Antlion", Enemy);
         Troop tanks = ResourceManager.CreateTroop("Spider Tank", Player);
-        Homeworld.AddTroop(antlions, tile);
-        Homeworld.AddTroop(tanks, tile);
-        Assert.IsTrue(tile.TroopsHere.ContainsRef(antlions) && tile.TroopsHere.ContainsRef(tanks), "setup: both on the tile");
-        Assert.IsTrue(antlions.Units.All(u => troopWeaponRange(antlions, u) < TileFight.LeastAirborneReach), "setup: claws");
+        p.AddTroop(antlions);
+        p.AddTroop(tanks);
+        Assert.IsTrue(p.Troops.Contains(antlions) && p.Troops.Contains(tanks), "setup: both on the planet");
+        Assert.IsTrue(antlions.Units.All(u => troopWeaponRange(antlions, u) < GroundFight.LeastAirborneReach), "setup: claws");
         foreach (TroopUnit unit in tanks.Units)
         {
             unit.HP = 1_000_000f;
             unit.Cooldown = 1000f;
         }
         for (int i = 0; i < 10; ++i)
-            TileFight.Update(tile, Homeworld, 0.02f);
+            GroundFight.Update(p, 0.02f);
         return antlions.Units.Any(u => u.Target != null && tanks.Units.ContainsRef(u.Target));
 
         static float troopWeaponRange(Troop troop, TroopUnit unit) => troop.UnitWeapon(unit).GroundMaxRange;
@@ -140,23 +150,24 @@ public class AirborneTests : StarDriveTest
     {
         Assert.IsTrue(AntlionsGoFor(airborne: false), "Antlions go for a tank on the ground");
         Assert.IsFalse(AntlionsGoFor(airborne: true), "but not for one in the air, which their mandibles cannot reach");
-        AssertEqual(0.0001f, 10f, TileFight.LeastAirborneReach, "a range of 10 or more reaches it (3287)");
+        AssertEqual(0.0001f, 10f, GroundFight.LeastAirborneReach, "a range of 10 or more reaches it (3287)");
         Tank.Airborne = true;
         Troop flying = ResourceManager.CreateTroop("Spider Tank", Player);
-        Assert.IsTrue(TileFight.CanHit(ResourceManager.GetGroundWeaponOrNull("Basic Rifle"), flying), "a rifle can");
-        Assert.IsFalse(TileFight.CanHit(ResourceManager.GetGroundWeaponOrNull("Wyvern Talons"), flying), "talons cannot");
+        Assert.IsTrue(GroundFight.CanHit(ResourceManager.GetGroundWeaponOrNull("Basic Rifle"), flying), "a rifle can");
+        Assert.IsFalse(GroundFight.CanHit(ResourceManager.GetGroundWeaponOrNull("Wyvern Talons"), flying), "talons cannot");
     }
 
     [TestMethod]
-    public void ShortWeaponsTurnToTheCombatBuildingWhenOnlyAirborneEnemiesAreLeft()
+    public void ShortWeaponsTurnToTheCombatBuildingsWhenOnlyAirborneEnemiesAreLeft()
     {
         Tank.Airborne = true;
-        PlanetGridSquare fort = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
+        ArmedBuilding(Homeworld);
         Troop tanks = ResourceManager.CreateTroop("Spider Tank", Player);
         Troop antlions = ResourceManager.CreateTroop("Antlion", Enemy);
-        Homeworld.AddTroop(tanks, fort);
-        Homeworld.AddTroop(antlions, fort);
-        Assert.IsTrue(fort.TroopsHere.ContainsRef(tanks) && fort.TroopsHere.ContainsRef(antlions), "setup: both on the fort's tile");
+        Homeworld.AddTroop(tanks);
+        Homeworld.AddTroop(antlions);
+        Deploy(antlions);
+        Assert.IsTrue(Homeworld.Troops.Contains(tanks) && Homeworld.Troops.Contains(antlions), "setup: both on the planet");
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
@@ -171,22 +182,22 @@ public class AirborneTests : StarDriveTest
             unit.Cooldown = 1000f;
         }
         for (int i = 0; i < 10; ++i)
-            TileFight.Update(fort, Homeworld, 0.02f);
-        TroopUnit[] aiming = antlions.Units.Where(u => u.Alive && (u.Target != null || u.TargetsBuilding)).ToArray();
+            GroundFight.Update(Homeworld, 0.02f);
+        TroopUnit[] aiming = antlions.Units.Where(u => u.Alive && (u.Target != null || u.TargetBuilding != null)).ToArray();
         Assert.IsTrue(aiming.Length > 0, "setup: the Antlions pick targets");
-        Assert.IsTrue(aiming.All(u => u.TargetsBuilding),
-                      "weapons for enemy troops first turn to the combat building, the tanks above being out of their reach");
+        Assert.IsTrue(aiming.All(u => u.TargetBuilding != null),
+                      "weapons for enemy troops first turn to the combat buildings, the tanks above being out of their reach");
     }
 
     [TestMethod]
     public void ACombatBuildingsSlotWithAShortWeaponLeavesAirborneEnemiesAlone()
     {
         Tank.Airborne = true;
-        PlanetGridSquare fort = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
-        Building building = fort.Building;
+        Building building = OnlyArmedBuilding(Homeworld);
         Troop tanks = ResourceManager.CreateTroop("Spider Tank", Enemy);
-        Homeworld.AddTroop(tanks, fort);
-        Assert.IsTrue(fort.TroopsHere.ContainsRef(tanks), "setup: airborne enemies on the fort's tile");
+        Homeworld.AddTroop(tanks);
+        Deploy(tanks, building.FieldX - GroundFight.BuildingRadius - 3f, building.FieldY);
+        Assert.IsTrue(Homeworld.Troops.Contains(tanks), "setup: airborne enemies 3 from the building, in a talon's reach");
         foreach (TroopUnit unit in tanks.Units)
         {
             unit.HP = 1_000_000f;
@@ -196,12 +207,12 @@ public class AirborneTests : StarDriveTest
         Assert.IsTrue(building.GroundSlots > 0, "setup: the building has weapon slots");
         building.GroundSlotWeapons = Enumerable.Repeat("Wyvern Talons", building.GroundSlots).ToArray();
         for (int i = 0; i < 10; ++i)
-            TileFight.Update(fort, Homeworld, 0.02f);
+            GroundFight.Update(Homeworld, 0.02f);
         Assert.IsTrue(building.GroundSlotTargets == null || building.GroundSlotTargets.All(t => t == null),
                       "talons in its slots cannot reach the tanks above");
         building.GroundSlotWeapons = Enumerable.Repeat("Autocannon", building.GroundSlots).ToArray();
         for (int i = 0; i < 10; ++i)
-            TileFight.Update(fort, Homeworld, 0.02f);
+            GroundFight.Update(Homeworld, 0.02f);
         Assert.IsTrue(building.GroundSlotTargets.Any(t => t != null && tanks.Units.ContainsRef(t)), "an autocannon can");
     }
 
@@ -218,10 +229,10 @@ public class AirborneTests : StarDriveTest
         const int Tries = 4000;
         for (int i = 0; i < Tries; ++i)
         {
-            if (TileFight.SwingLands(unguided, flying, random)) ++lands;
-            if (TileFight.SwingLands(guided, flying, random)) ++guidedLands;
+            if (GroundFight.SwingLands(unguided, flying, random)) ++lands;
+            if (GroundFight.SwingLands(guided, flying, random)) ++guidedLands;
             Tank.Airborne = false;
-            if (TileFight.SwingLands(unguided, ground, random)) ++groundLands;
+            if (GroundFight.SwingLands(unguided, ground, random)) ++groundLands;
             Tank.Airborne = true;
         }
         Assert.AreEqual(0.75, lands / (double)Tries, 0.04, "three swings in four land on an airborne unit");

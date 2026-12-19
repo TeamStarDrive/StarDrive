@@ -239,7 +239,7 @@ namespace Ship_Game.Ships
 
                 if (troopsToLand[i].TryLandTroop(planet))
                     ++landed;
-                else break; // no more free tiles, probably
+                else break; // no more room, probably
             }
 
             if (landed > 0 && (IsHangarShip ? Mothership : this)?.Fleet?.FleetTask is { } task && task.TargetPlanet == planet)

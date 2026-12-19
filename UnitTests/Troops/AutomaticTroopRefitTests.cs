@@ -66,7 +66,7 @@ public class AutomaticTroopRefitTests : StarDriveTest
     {
         Assert.IsTrue(ResourceManager.TryCreateTroop(Weaklings, owner, out Troop squad), "setup: the squad");
         squad.Level = level;
-        planet.AddTroop(squad, planet.TilesList.First(t => t.CanLandOn(owner)));
+        planet.AddTroop(squad);
         Assert.AreSame(planet, squad.HostPlanet, "setup: the squad stands on the planet");
         return squad;
     }
@@ -80,7 +80,7 @@ public class AutomaticTroopRefitTests : StarDriveTest
 
     static QueueItem[] RefitItems(Planet planet) => planet.ConstructionQueue.Where(q => q.RefitTroop != null).ToArray();
 
-    static bool OnTiles(Planet planet, Troop squad) => planet.TilesList.Any(t => t.TroopsHere.ContainsRef(squad));
+    static bool OnPlanet(Planet planet, Troop squad) => planet.Troops.Contains(squad);
 
     void FinishQueue(Planet planet)
     {
@@ -96,11 +96,11 @@ public class AutomaticTroopRefitTests : StarDriveTest
         Troop squad = Squad(Enemy, Home, level: 5);
         Enemy.UnlockEmpireGroundWeapon(Better);
         Enemy.StartMarkedRefits();
-        Assert.IsTrue(OnTiles(Home, squad) && RefitItems(Home).Length == 0, "a design 18% stronger is not enough (3157)");
+        Assert.IsTrue(OnPlanet(Home, squad) && RefitItems(Home).Length == 0, "a design 18% stronger is not enough (3157)");
 
         Enemy.UnlockEmpireGroundWeapon(Strong);
         Enemy.StartMarkedRefits();
-        Assert.IsFalse(OnTiles(Home, squad), "a quarter stronger or more: the squad leaves its tile (3129 A)");
+        Assert.IsFalse(OnPlanet(Home, squad), "a quarter stronger or more: the squad leaves the field (3129 A)");
         QueueItem item = RefitItems(Home).Single();
         Assert.AreSame(squad, item.RefitTroop, "for its colony's queue");
 
@@ -129,10 +129,10 @@ public class AutomaticTroopRefitTests : StarDriveTest
 
         Troop late = Squad(Enemy, Home);
         Enemy.StartMarkedRefits();
-        Assert.IsTrue(OnTiles(Home, late), "a squad that would qualify waits while it rests");
+        Assert.IsTrue(OnPlanet(Home, late), "a squad that would qualify waits while it rests");
         Enemy.SetHeavyTeamsForTesting(1);
         Enemy.StartMarkedRefits();
-        Assert.IsFalse(OnTiles(Home, late), "until the automatic design changes again");
+        Assert.IsFalse(OnPlanet(Home, late), "until the automatic design changes again");
     }
 
     [TestMethod]
@@ -147,14 +147,14 @@ public class AutomaticTroopRefitTests : StarDriveTest
         Enemy.UnlockEmpireGroundWeapon(Strong);
 
         Enemy.StartMarkedRefits();
-        Assert.IsTrue(OnTiles(outpost, squad) && RefitItems(outpost).Length == 0, "it cannot refit where it stands");
+        Assert.IsTrue(OnPlanet(outpost, squad) && RefitItems(outpost).Length == 0, "it cannot refit where it stands");
         Assert.IsFalse(Enemy.SquadRefitCheckDueForTesting, "and does not keep the check going (3162)");
 
         Building barracks = ResourceManager.CreateBuilding(outpost, "Military Outpost");
         outpost.TilesList.First(t => t.CanPlaceBuildingHere(barracks)).PlaceBuilding(barracks, outpost);
         Assert.IsTrue(outpost.CanBuildInfantry, "setup: now the colony trains squads");
         Enemy.StartMarkedRefits();
-        Assert.IsFalse(OnTiles(outpost, squad), "the check starts again, and the squad refits there (3295)");
+        Assert.IsFalse(OnPlanet(outpost, squad), "the check starts again, and the squad refits there (3295)");
     }
 
     [TestMethod]
@@ -208,27 +208,27 @@ public class AutomaticTroopRefitTests : StarDriveTest
 
         Home.Quarantine = true;
         Enemy.StartMarkedRefits();
-        Assert.IsTrue(OnTiles(Home, theirs) && theirs.RefitTo == null, "a colony that is not safe gives up no squad (3159)");
+        Assert.IsTrue(OnPlanet(Home, theirs) && theirs.RefitTo == null, "a colony that is not safe gives up no squad (3159)");
         Ship away = SpawnShip("Human Troop", Enemy, Home.Position + new Vector2(-40_000));
         UState.Objects.UpdateLists();
         theirs.RefitHome = away;
         theirs.RefitTo = "x";
         Enemy.StartMarkedRefits();
-        Assert.IsTrue(OnTiles(Home, theirs), "not even one landed there for a refit, from a station");
+        Assert.IsTrue(OnPlanet(Home, theirs), "not even one landed there for a refit, from a station");
         theirs.RefitHome = null;
         theirs.RefitTo = null;
         Home.Quarantine = false;
         Enemy.StartMarkedRefits();
-        Assert.IsFalse(OnTiles(Home, theirs), "a safe one does");
+        Assert.IsFalse(OnPlanet(Home, theirs), "a safe one does");
 
         Player.StartMarkedRefits();
-        Assert.IsTrue(OnTiles(playerHome, mine) && RefitItems(playerHome).Length == 0, "the player's squads refit only when marked");
+        Assert.IsTrue(OnPlanet(playerHome, mine) && RefitItems(playerHome).Length == 0, "the player's squads refit only when marked");
     }
 
     [TestMethod]
     public void AtMostATenthOfAnAIEmpiresSquadsRefitAtOnceAndTheyStillCountInTheGarrison()
     {
-        Assert.IsTrue(Home.TilesList.Count(t => t.CanLandOn(Enemy)) >= 20, "setup: room for 20 squads");
+        Assert.IsTrue(Home.RoomForSquads(Enemy) >= 20, "setup: room for 20 squads");
         for (int i = 0; i < 20; ++i)
             Squad(Enemy, Home);
         var commander = new SystemCommander(Enemy.AI.DefensiveCoordinator, Home.ParentSystem, Enemy);
@@ -303,7 +303,7 @@ public class AutomaticTroopRefitTests : StarDriveTest
         Troop late = Squad(Enemy, Home);
         Enemy.StartMarkedRefits();
         Assert.IsTrue(aboard.RefitTo != null && alone.RefitTo != null, "both keep their marks on the way");
-        Assert.IsTrue(OnTiles(Home, late), "and, 2 of 21 squads, fill the room (3158)");
+        Assert.IsTrue(OnPlanet(Home, late), "and, 2 of 21 squads, fill the room (3158)");
 
         var commander = new SystemCommander(Enemy.AI.DefensiveCoordinator, Home.ParentSystem, Enemy);
         commander.UpdatePlanetTracker();
@@ -316,10 +316,10 @@ public class AutomaticTroopRefitTests : StarDriveTest
 
         lone.RemoveAnyTroop(alone);
         alone.SetShip(null);
-        Home.AddTroop(alone, Home.TilesList.First(t => t.CanLandOn(Enemy)));
+        Home.AddTroop(alone);
         Troop latest = Squad(Enemy, Home);
         Enemy.StartMarkedRefits();
         Assert.IsTrue(RefitItems(Home).Any(q => q.RefitTroop == alone), "the lone ship's squad, landed, refits with its mark");
-        Assert.IsTrue(OnTiles(Home, late) && OnTiles(Home, latest), "in the room it held, which no other squad takes");
+        Assert.IsTrue(OnPlanet(Home, late) && OnPlanet(Home, latest), "in the room it held, which no other squad takes");
     }
 }

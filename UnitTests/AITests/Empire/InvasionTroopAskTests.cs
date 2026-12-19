@@ -9,16 +9,16 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.AITests.Empire;
 
 /// <summary>
-/// A planet is taken tile by tile, and the number of squads sets how fast the tiles fall, so the AI asks at least four
-/// squads of its strongest troop for an enemy's planet, also while its troops sweep one, and still four squads once
-/// troop strength bonuses make each squad stronger. Its troops are never pulled off a planet where its side holds a tile.
+/// The AI asks at least four squads of its strongest troop for an enemy's planet, also while its own squads are already
+/// on it, and still four squads once troop strength bonuses make each squad stronger. Its squads are pulled off a
+/// peaceful planet of another empire.
 /// </summary>
 [TestClass]
-public class InvasionSweepTests : StarDriveTest
+public class InvasionTroopAskTests : StarDriveTest
 {
     readonly Planet Target;
 
-    public InvasionSweepTests()
+    public InvasionTroopAskTests()
     {
         LoadStarterShips();
         CreateUniverseAndPlayerEmpire();
@@ -39,11 +39,11 @@ public class InvasionSweepTests : StarDriveTest
         return p;
     }
 
-    Troop Place(Planet p, Ship_Game.Empire owner, PlanetGridSquare tile)
+    Troop Place(Planet p, Ship_Game.Empire owner)
     {
         Troop troop = ResourceManager.CreateTroop("Space Marine", owner);
-        p.AddTroop(troop, tile);
-        Assert.IsTrue(tile.TroopsHere.ContainsRef(troop), $"setup: a troop of {owner.Name} is on the tile");
+        p.AddTroop(troop);
+        Assert.IsTrue(p.Troops.Contains(troop), $"setup: a squad of {owner.Name} is on the planet");
         return troop;
     }
 
@@ -79,16 +79,14 @@ public class InvasionSweepTests : StarDriveTest
     }
 
     [TestMethod]
-    public void WhileItsTroopsSweepAnUndefendedEnemyPlanetEachAskIsStillTheFullFourSquads()
+    public void WithItsSquadsOnAnUndefendedEnemyPlanetEachAskIsStillTheFullFourSquads()
     {
         for (int i = 0; i < 3; ++i)
-            Place(Target, Enemy, Target.TilesList[i]);
-        AssertEqual(3, Target.TilesList.Count(t => t.Holder == Enemy), "setup: its troops took three tiles");
-        Assert.IsTrue(Target.TilesList.Any(t => t.Holder == null), "setup: tiles are left to take");
+            Place(Target, Enemy);
         Assert.IsFalse(Target.Troops.GetTroopsNotOf(Enemy).Any(), "setup: no defender is left");
-        Assert.IsTrue(Target.GetGroundStrength(Enemy) > 0f, "setup: its troops on the planet have strength");
+        Assert.IsTrue(Target.GetGroundStrength(Enemy) > 0f, "setup: its squads on the planet have strength");
 
-        AssertEqual(FourSquads(), TroopsAskedFor(Target), "the troops already sweeping are not taken off what it asks");
+        AssertEqual(FourSquads(), TroopsAskedFor(Target), "the squads already there are not taken off what it asks");
     }
 
     [TestMethod]
@@ -98,32 +96,19 @@ public class InvasionSweepTests : StarDriveTest
         Planet free = AddDummyPlanet(new Vector2(600_000));
         Assert.IsNull(free.Owner, "setup: nobody owns the planet");
         AssertEqual((int)(40 * Enemy.DifficultyModifiers.EnemyTroopStrength), TroopsAskedFor(free),
-                    "a planet with no owner has no tiles to sweep");
+                    "a planet with no owner is asked for at least 40");
     }
 
     [TestMethod]
-    public void TheAIDoesNotPullItsTroopsOffAPlanetWhereItsSideHoldsATile()
-    {
-        Troop sweeper = Place(Target, Enemy, Target.TilesList[0]);
-        Assert.IsTrue(Target.Troops.SideTookATile(Enemy), "setup: its troop took a tile");
-        Target.Troops.SetInCombat(0f);
-        Assert.IsFalse(Target.RecentCombat, "setup: the planet does not count as in combat");
-
-        Enemy.AI.DefensiveCoordinator.ClearEmptyPlanetsOfTroops();
-        Assert.IsTrue(Target.Troops.Contains(sweeper), "the troop stays to take the rest of the planet");
-    }
-
-    [TestMethod]
-    public void TheAIStillPullsItsTroopsOffAPeacefulPlanetOfAnotherEmpire()
+    public void TheAIPullsItsTroopsOffAPeacefulPlanetOfAnotherEmpire()
     {
         CreateThirdMajorEmpire();
         Planet peaceful = UndefendedPlanet(new Vector2(600_000), ThirdMajor);
         Assert.IsFalse(Enemy.IsAtWarWith(ThirdMajor) || ThirdMajor.IsAtWarWith(Enemy), "setup: they are at peace");
-        Troop visitor = Place(peaceful, Enemy, peaceful.TilesList[0]);
-        Assert.IsFalse(peaceful.Troops.SideTookATile(Enemy), "setup: it took no tile");
+        Troop visitor = Place(peaceful, Enemy);
         peaceful.Troops.SetInCombat(0f);
 
         Enemy.AI.DefensiveCoordinator.ClearEmptyPlanetsOfTroops();
-        Assert.IsFalse(peaceful.Troops.Contains(visitor), "the troop is pulled off");
+        Assert.IsFalse(peaceful.Troops.Contains(visitor), "the squad is pulled off");
     }
 }

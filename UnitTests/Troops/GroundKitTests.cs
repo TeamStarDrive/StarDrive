@@ -5,12 +5,13 @@ using Ship_Game;
 using Ship_Game.Gameplay;
 using Ship_Game.GameScreens.Armory;
 using Vector2 = SDGraphics.Vector2;
+using static UnitTests.Troops.FieldSetup;
 
 namespace UnitTests.Troops;
 
 /// <summary>
-/// Medkits and repair kits: in a tile fight, each living wearer heals the most wounded living unit anywhere in its squad
-/// at its HealPerSecond, never bringing the dead back (3182), and only while its tile has a fight (3183). Five vanilla
+/// Medkits and repair kits: in a fight, each living wearer heals the most wounded living unit anywhere in its squad
+/// at its HealPerSecond, never bringing the dead back (3182), and only while its planet has a fight (3183). Five vanilla
 /// kits in the gear slot; a squad's strength counts 20 s of its kits' healing as HP, and the AI's automatic design
 /// weighs kits against shields that way (3184).
 /// </summary>
@@ -72,15 +73,14 @@ public class GroundKitTests : StarDriveTest
         Assert.AreEqual("Each wearer heals the squad's most wounded 0.05 HP per second in a fight.", shown.Description, "the research screen");
     }
 
-    PlanetGridSquare FightWith(Troop squad)
+    void FightWith(Troop squad)
     {
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        DisarmBuildings(Homeworld);
         Troop enemies = Squad(Marines("-"), Enemy);
-        Homeworld.AddTroop(squad, tile);
-        Homeworld.AddTroop(enemies, tile);
+        Homeworld.AddTroop(squad);
+        Homeworld.AddTroop(enemies);
         foreach (TroopUnit unit in squad.Units.Concat(enemies.Units))
             unit.Weapon = null;
-        return tile;
     }
 
     [TestMethod]
@@ -92,13 +92,13 @@ public class GroundKitTests : StarDriveTest
         squad.Units[7].HP = 8f;
         squad.Units[10].HP = 5f;
         squad.Units[12].HP = 0f;
-        PlanetGridSquare tile = FightWith(squad);
-        Assert.IsTrue(TileFight.Update(tile, Homeworld, 1f), "setup: a fight runs");
+        FightWith(squad);
+        Assert.IsTrue(GroundFight.Update(Homeworld, 1f), "setup: a fight runs");
         AssertEqual(0.001f, 5f + 0.2f, squad.Units[10].HP, "the most wounded unit, in another team, gets the second's healing (3182)");
         AssertEqual(0.001f, 8f, squad.Units[7].HP, "a less wounded one waits");
         AssertEqual(0f, squad.Units[12].HP, "the dead stay dead");
 
-        TileFight.Update(tile, Homeworld, 100f);
+        GroundFight.Update(Homeworld, 100f);
         AssertEqual(0.001f, max, squad.Units[10].HP, "a long fight heals the wounded to full");
         AssertEqual(0.001f, max, squad.Units[7].HP, "one after another");
         Assert.IsTrue(squad.Units.All(u => u.HP <= max), "and never past it");
@@ -106,18 +106,17 @@ public class GroundKitTests : StarDriveTest
         for (int i = 0; i < 4; ++i)
             squad.Units[i].HP = 0f;
         squad.Units[10].HP = 5f;
-        TileFight.Update(tile, Homeworld, 1f);
+        GroundFight.Update(Homeworld, 1f);
         AssertEqual(5f, squad.Units[10].HP, "dead wearers heal nobody");
     }
 
     [TestMethod]
-    public void KitsHealOnlyWhileTheirTileHasAFight()
+    public void KitsHealOnlyWhileTheirPlanetHasAFight()
     {
         Troop squad = Squad(Marines("Medkit"), Player);
         squad.Units[5].HP = 4f;
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
-        Homeworld.AddTroop(squad, tile);
-        Assert.IsFalse(TileFight.Update(tile, Homeworld, 5f), "setup: no fight on the tile");
+        Homeworld.AddTroop(squad);
+        Assert.IsFalse(GroundFight.Update(Homeworld, 5f), "setup: no fight on the planet");
         AssertEqual(4f, squad.Units[5].HP, "no fight, no healing (3183)");
     }
 

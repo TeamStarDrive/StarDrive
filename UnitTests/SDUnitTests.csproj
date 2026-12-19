@@ -53,7 +53,7 @@
     <Compile Include="AITests\Empire\OpenBordersOfferTests.cs" />
     <Compile Include="AITests\Empire\SharedSystemColonyGiftTests.cs" />
     <Compile Include="AITests\Empire\InvasionNeedsByLevelTests.cs" />
-    <Compile Include="AITests\Empire\InvasionSweepTests.cs" />
+    <Compile Include="AITests\Empire\InvasionTroopAskTests.cs" />
     <Compile Include="AITests\Empire\StrikeRequisitionTests.cs" />
     <Compile Include="AITests\Empire\TreatyTrustOfferTests.cs" />
     <Compile Include="AITests\Empire\TrustGainTests.cs" />
@@ -189,7 +189,6 @@
     <Compile Include="Planets\PlanetCallForHelpTests.cs" />
     <Compile Include="Planets\YoungColonyTradeStateTests.cs" />
     <Compile Include="Planets\RebellionDamageTests.cs" />
-    <Compile Include="Planets\LandOnTiles.cs" />
     <Compile Include="Planets\TestOrbitalBomb.cs" />
     <Compile Include="Planets\TestOrbitalBuildLimit.cs" />
     <Compile Include="Planets\StarRadiationTests.cs" />
@@ -255,9 +254,10 @@
     <Compile Include="Troops\GroundWeaponTests.cs" />
     <Compile Include="Troops\TroopDesignTests.cs" />
     <Compile Include="Troops\VanillaGroundContentTests.cs" />
-    <Compile Include="Troops\TileFightTests.cs" />
+    <Compile Include="Troops\FieldSetup.cs" />
+    <Compile Include="Troops\GroundFightTests.cs" />
     <Compile Include="Troops\ShotFlightTests.cs" />
-    <Compile Include="Troops\TileHoldingTests.cs" />
+    <Compile Include="Troops\PlanetFieldTests.cs" />
     <Compile Include="Troops\AutomaticTroopDesignTests.cs" />
     <Compile Include="Troops\TroopPaintTests.cs" />
     <Compile Include="Troops\TroopRefitTests.cs" />
@@ -279,7 +279,6 @@
     <Compile Include="Troops\MovingFireTests.cs" />
     <Compile Include="Troops\MultiSlotTests.cs" />
     <Compile Include="Troops\TroopDesignerTests.cs" />
-    <Compile Include="Troops\LandingTileChoiceTests.cs" />
     <Compile Include="Ships\ShipTroopHealingTests.cs" />
     <Compile Include="Ships\WarpExitTests.cs" />
     <Compile Include="Ships\WeaponFanTests.cs" />

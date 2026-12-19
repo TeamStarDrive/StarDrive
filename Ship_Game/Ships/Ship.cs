@@ -1337,7 +1337,7 @@ namespace Ship_Game.Ships
             // only a troop ship or an assault shuttle lands its troops on a colony
             Planet colony = !HasOurTroops ? Loyalty.SublightScrapPlanet(this)
                           : !IsDefaultTroopTransport ? null
-                          : System?.PlanetList.FindClosestTo(this, p => p.Owner == Loyalty && p.Safe && p.FreeTilesWithRebaseOnTheWay(Loyalty) > 0);
+                          : System?.PlanetList.FindClosestTo(this, p => p.Owner == Loyalty && p.Safe && p.RoomForSquadsWithRebaseOnTheWay(Loyalty) > 0);
             if (colony == null)
                 AI.OrderScuttleShip();
             else if (HasOurTroops)

@@ -1164,7 +1164,7 @@ namespace Ship_Game
             var planet = ship.AI.OrbitTarget;
             if (ship.AI.State == AIState.AssaultPlanet && planet != null)
             {
-                int spots = planet.GetFreeTiles(Player);
+                int spots = planet.RoomForSquads(Player);
                 if (spots > 4)
                     DrawLineToPlanet(start, planet.Position, Colors.CombatOrders(alpha));
                 else if (spots > 0)

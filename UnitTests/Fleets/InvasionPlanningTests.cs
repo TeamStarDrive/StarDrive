@@ -460,13 +460,11 @@ public class InvasionPlanningTests : StarDriveTest
         return troopShip;
     }
 
-    // troops of ours stand on every tile of the planet free to us but the given number
-    void LeaveFreeTiles(Planet planet, int free)
+    void LeaveRoom(Planet planet, int room)
     {
-        foreach (PlanetGridSquare tile in planet.TilesList)
-            if (planet.GetFreeTiles(Player) > free && tile.CanLandOn(Player))
-                Assert.IsTrue(ResourceManager.CreateTroop("Wyvern", Player).TryLandTroop(planet, tile), "setup: a troop of ours takes the tile");
-        AssertEqual(free, planet.GetFreeTiles(Player), "setup: free tiles left for our troops");
+        for (int i = 0; i < 100 && planet.RoomForSquads(Player) > room; ++i)
+            Assert.IsTrue(ResourceManager.CreateTroop("Wyvern", Player).TryLandTroop(planet), "setup: a troop of ours lands");
+        AssertEqual(room, planet.RoomForSquads(Player), "setup: room left for our troops");
     }
 
     (Fleet Fleet, MilitaryTask Task, Planet Target) InvasionOfAnEnemyHomeworld()
@@ -488,7 +486,7 @@ public class InvasionPlanningTests : StarDriveTest
         fleet.AddShip(troopShip);
         Assert.IsTrue(carrier.AI.OrderLandAllTroops(target, clearOrders: true) && carrier.AI.State == AIState.AssaultPlanet,
                       "setup: the carrier is landing its troops");
-        LeaveFreeTiles(target, carrier.TroopCount);
+        LeaveRoom(target, carrier.TroopCount);
 
         CallFleet(fleet, "OrderShipsToInvade", new[] { troopShip, carrier }, task, false);
 
@@ -503,7 +501,7 @@ public class InvasionPlanningTests : StarDriveTest
         Ship troopShip = TroopShipNear(target);
         fleet.AddShip(troopShip);
         fleet.AddShip(carrier);
-        LeaveFreeTiles(target, 1);
+        LeaveRoom(target, 1);
 
         CallFleet(fleet, "OrderShipsToInvade", new[] { troopShip, carrier }, task, false);
 
@@ -519,7 +517,7 @@ public class InvasionPlanningTests : StarDriveTest
         Ship troopShip = TroopShipNear(target);
         fleet.AddShip(troopShip);
         fleet.AddShip(carrier);
-        LeaveFreeTiles(target, carrier.TroopCount);
+        LeaveRoom(target, carrier.TroopCount);
 
         CallFleet(fleet, "OrderShipsToInvade", new[] { troopShip, carrier }, task, false);
 
@@ -538,7 +536,7 @@ public class InvasionPlanningTests : StarDriveTest
         foreach (ShipModule bay in carrier.Carrier.AllTroopBays)
             bay.SetHealth(0f, "Test");
         Assert.IsTrue(carrier.HasOurTroops && !carrier.CanLandTroops, "setup: the carrier's troops are aboard, with no bay left to launch them");
-        LeaveFreeTiles(target, 1);
+        LeaveRoom(target, 1);
 
         CallFleet(fleet, "OrderShipsToInvade", new[] { carrier, troopShip }, task, false);
 
@@ -556,7 +554,7 @@ public class InvasionPlanningTests : StarDriveTest
         fleet.AddShip(troopShip);
         Assert.IsTrue(carrier.AI.OrderLandAllTroops(other, clearOrders: true) && carrier.AI.State == AIState.AssaultPlanet,
                       "setup: the carrier is landing its troops on another planet");
-        LeaveFreeTiles(target, 1);
+        LeaveRoom(target, 1);
 
         CallFleet(fleet, "OrderShipsToInvade", new[] { troopShip, carrier }, task, false);
 
@@ -591,7 +589,7 @@ public class InvasionPlanningTests : StarDriveTest
             bay.SetHealth(0f, "Test");
         Assert.IsTrue(carrier.HasOurTroops && !carrier.CanLandTroops && carrier.AI.State == AIState.AssaultPlanet,
                       "setup: then loses every troop bay while still landing");
-        LeaveFreeTiles(target, 1);
+        LeaveRoom(target, 1);
 
         CallFleet(fleet, "OrderShipsToInvade", new[] { troopShip, carrier }, task, false);
 
@@ -645,7 +643,7 @@ public class InvasionPlanningTests : StarDriveTest
         Assert.IsTrue(landing.AI.OrderLandAllTroops(target, clearOrders: true), "setup: a troop ship is ordered to land");
         RunSimWhile((simTimeout: 60, fatal: true), () => !landing.IsLanding);
         Assert.IsTrue(landing.IsLanding && landing.HasOurTroops && landing.AI.State == AIState.AssaultPlanet, "setup: it touches down with its troop");
-        LeaveFreeTiles(target, 2);
+        LeaveRoom(target, 2);
 
         CallFleet(fleet, "OrderShipsToInvade", new[] { next }, task, false);
 

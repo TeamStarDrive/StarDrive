@@ -47,8 +47,6 @@ namespace Ship_Game
         [StarData] public bool facingRight;
         [StarData] public string Description;
         [StarData] public int BoardingStrength;
-        [StarData] public float MovingTimer = 1f;
-        [StarData] public bool MovedThisTurn;
         [StarData] public bool LandedThisTurn;
         [StarData] public string TexturePath;
         [StarData] public bool Idle = true;
@@ -82,13 +80,8 @@ namespace Ship_Game
         [StarData] [XmlIgnore] public Planet HostPlanet { get; private set; }
         [StarData] [XmlIgnore] public Ship HostShip { get; private set; }
 
-        [XmlIgnore] public Rectangle FromRect { get; private set; }
-        [XmlIgnore] public Rectangle ClickRect { get; private set; }
-        [XmlIgnore] public bool Hovered;
-
         [XmlIgnore] float UpdateTimer;
         [XmlIgnore] public string DisplayName   => DisplayNameEmpire(Loyalty);
-        [XmlIgnore] public bool CanMove         => !MovedThisTurn && !LandedThisTurn;
         [XmlIgnore] public bool IsHealthFull    => HP.AlmostEqual(MaxHP, 0.01f);
         [XmlIgnore] public bool IsWounded       => !IsHealthFull;
         [XmlIgnore] public bool CanLaunchWounded => !LandedThisTurn && !InGroundFight;
@@ -259,56 +252,6 @@ namespace Ship_Game
             Draw(us, batch, new Rectangle(pos, size));
         }
 
-        public void SetCombatScreenRect(PlanetGridSquare tile, int width)
-        {
-            Rectangle rect = tile.ClickRect;
-            if (tile.TroopsHere.Count < 2 && !tile.CombatBuildingOnTile)
-            {
-                ClickRect = new Rectangle(rect.X + rect.Width / 2 - width / 2,
-                                       rect.Y + rect.Height / 2 - width / 2,
-                                       width, width);
-            }
-            else
-            {
-                if (tile.TroopsHere[0] == this)
-                {
-                    ClickRect = new Rectangle(rect.X + rect.Width / 2 + width / 10,
-                                               rect.Y + (int)(rect.Height / 1.33) - width / 2,
-                                               (int)(width * 0.8), (int)(width * 0.8));
-                }
-                else
-                {
-                    ClickRect = new Rectangle(rect.X + rect.Width / 2 - (int)(width / 1.2f),
-                                              rect.Y + rect.Height / 3 - width / 2,
-                                               (int)(width * 0.8), (int)(width * 0.8));
-                }
-            }
-        }
-
-        public void SetColonyScreenRect(PlanetGridSquare tile)
-        {
-            Rectangle rect = tile.ClickRect;
-            if (tile.TroopsHere.Count < 2)
-            {
-                ClickRect = new Rectangle(rect.X + rect.Width - 48, rect.Y, 48, 48);
-            }
-            else // 2 troops on tile
-            {
-                if (tile.TroopsHere[0] == this)
-                    ClickRect = new Rectangle(rect.X + rect.Width - 48, rect.Y + 36, 48, 48);
-                else
-                    ClickRect = new Rectangle(rect.X, rect.Y, 48, 48);
-            }
-        }
-
-        public void FaceEnemy(PlanetGridSquare targetTile, PlanetGridSquare ourTile)
-        {
-            if (targetTile != ourTile)
-                facingRight = targetTile.X >= ourTile.X;
-            else // troops are on the same tile
-                facingRight = ClickRect.X < ourTile.ClickRect.X + ClickRect.Width / 2;
-        }
-
         public void Draw(UniverseState us, SpriteBatch sb, Rectangle drawRect) => Draw(us, sb, drawRect, SquadColor);
 
         public void Draw(UniverseState us, SpriteBatch sb, Rectangle drawRect, Color? color)
@@ -382,11 +325,6 @@ namespace Ship_Game
                 spriteBatch.Draw(paint, drawRect, color.Value);
         }
 
-        public void SetFromRect(Rectangle from)
-        {
-            FromRect = from;
-        }
-
         public void SetOwner(Empire e)
         {
             Loyalty = e;
@@ -451,17 +389,17 @@ namespace Ship_Game
         /// <summary>
         /// Damages the troop also removes the troop from relevant lists, if it was destroyed.
         /// </summary>
-        public void DamageTroop(float amount, Planet planet, PlanetGridSquare tile, out bool dead)
+        public void DamageTroop(float amount, Planet planet, out bool dead)
         {
             dead = false;
             DamageUnits(amount * HPPerStrength);
             if (IsDead)
             {
-                // quiet: another path (orbital bombing, allied troop sweep, prior combat in same
+                // quiet: another path (orbital bombing, a fight in the same
                 // tick) can pull this troop out of TroopsHere while Combat still holds a direct
                 // ref. The troop is genuinely dead — caller marks dead=true and the Combat cleans
                 // itself up — but TryRemoveTroop would otherwise spam Sentry on the second remove.
-                planet.Troops.TryRemoveTroop(tile, this, quiet: true);
+                planet.Troops.TryRemoveTroop(this, quiet: true);
                 dead = true;
             }
         }
@@ -482,9 +420,9 @@ namespace Ship_Game
             HealUnits(hp, max, alive: false);
         }
 
-        public void KillTroop(Planet planet, PlanetGridSquare tile)
+        public void KillTroop(Planet planet)
         {
-            DamageTroop(float.MaxValue, planet, tile, out _);
+            DamageTroop(float.MaxValue, planet, out _);
         }
 
         public const float LevelBonus = 0.05f; // each level adds 5% to unit HP and weapon damage
@@ -984,9 +922,9 @@ namespace Ship_Game
                         continue;
                     float weaponDps = (empire != null ? WeaponTemplate.GroundDamagePerSecondWithTechs(w, empire.data)
                                                       : WeaponTemplate.GroundDamagePerSecond(w))
-                                    * TileFight.HitChanceFactor(w, aim.HitChanceBonus);
+                                    * GroundFight.HitChanceFactor(w, aim.HitChanceBonus);
                     if (aimed)
-                        weaponDps *= TileFight.AimFactor(w, lead, unit is { KeepsRange: true }, speed, Level, aim.Stabilized);
+                        weaponDps *= GroundFight.AimFactor(w, lead, unit is { KeepsRange: true }, speed, Level, aim.Stabilized);
                     dps += weaponDps;
                 }
             }
@@ -1102,26 +1040,10 @@ namespace Ship_Game
             return amount;
         }
 
-        // Launch a troop which it's tile location is unknown
         // @param forceLaunch if true, then even wounded troops will be launched
         public Ship Launch(bool forceLaunch = false)
         {
-            if (HostPlanet == null)
-                return null;
-
-            foreach (PlanetGridSquare tile in HostPlanet.TilesList)
-            {
-                if (tile.TroopsHere.ContainsRef(this))
-                    return LaunchToSpace(tile, forceLaunch);
-            }
-            // Tile not found
-            return null;
-        }
-
-        // Launch a troop from a specific tile
-        public Ship Launch(PlanetGridSquare tile, bool forceLaunch = false)
-        {
-            return HostPlanet != null ? LaunchToSpace(tile, forceLaunch) : null;
+            return HostPlanet != null ? LaunchToSpace(forceLaunch) : null;
         }
 
         // Launch a troop which was created in a planet but there was no room for it.
@@ -1132,14 +1054,13 @@ namespace Ship_Game
 
         // tries to launch troop to space, returns null on failure
         // @param forceLaunch if true, always tries to launch, even if troops are wounded
-        Ship LaunchToSpace(PlanetGridSquare tile, bool forceLaunch = false)
+        Ship LaunchToSpace(bool forceLaunch = false)
         {
             if (!forceLaunch && !CanLaunchOutsideFight)
                 return null;
-            if (HostPlanet?.Troops.TryRemoveTroopToLaunch(tile, this) != true)
+            if (HostPlanet?.Troops.TryRemoveTroopToLaunch(this) != true)
                 return null;
 
-            MovedThisTurn = false;
             LandedThisTurn = false;
             Ship troopShip = CreateShipForTroop(HostPlanet);
             HostPlanet = null;
@@ -1155,58 +1076,36 @@ namespace Ship_Game
             return Ship.CreateTroopShipAtPoint(planet.Universe, Loyalty.data.DefaultTroopShip, Loyalty, createAt, this, LaunchPlan.Planet);
         }
 
-        // FB - this is the main logic for land troops
-        // if tile != null, it will assign troops to nearest available tile
-        public bool TryLandTroop(Planet planet, PlanetGridSquare tile = null)
+        public bool TryLandTroop(Planet planet)
         {
             planet ??= HostPlanet;
-            if (planet.GetFreeTiles(Loyalty) == 0)
-                return false;
-
-            return tile != null ? AssignTroopToNearestAvailableTile(tile, planet)
-                                : AssignTroopToRandomFreeTile(planet);
+            return planet.RoomForSquads(Loyalty) > 0 && LandOn(planet);
         }
 
-        // FB - For newly recruited troops (so they will be able to launch or move immediately)
+        // FB - For newly recruited troops (so they will be able to launch immediately)
         public bool PlaceNewTroop(Planet planet)
         {
-            return planet.GetFreeTiles(Loyalty) > 0 && AssignTroopToRandomFreeTile(planet, resetMove: false);
+            return planet.RoomForSquads(Loyalty) > 0 && LandOn(planet, resetMove: false);
         }
 
-        bool AssignTroopToNearestAvailableTile(PlanetGridSquare tile, Planet planet)
+        public bool TrySpawnOn(Planet planet)
         {
-            if (tile.CanLandOn(Loyalty))
-            {
-                AssignTroopToTile(planet, tile);
-                return true;
-            }
-
-            PlanetGridSquare randomNearbyFreeTile = planet.Random.ItemFilter(planet.TilesList,
-                pgs => pgs.CanLandOn(Loyalty) && tile.InRangeOf(pgs, 1)
-            );
-
-            if (randomNearbyFreeTile == null)
-                return AssignTroopToRandomFreeTile(planet); // Fallback to assign troop to any available tile if no close tile available
-
-            AssignTroopToTile(planet, randomNearbyFreeTile);
-            return true;
+            return planet.RoomForSquads(Loyalty) > 0 && LandOn(planet, injured: false);
         }
 
-        bool AssignTroopToRandomFreeTile(Planet planet, bool resetMove = true)
+        bool LandOn(Planet planet, bool resetMove = true, bool injured = true)
         {
-            PlanetGridSquare[] freeTiles = planet.TilesList.Filter(t => t.CanLandOn(Loyalty));
-            if (freeTiles.Length == 0)
-                return false;
-
-            PlanetGridSquare tileToLand = PickTileToLand(planet, freeTiles);
             // some buildings can injure landing troops
-            if (Loyalty != planet.Owner && !Loyalty.data.IsRebelFaction && planet.TotalInvadeInjure > 0)
+            if (injured && Loyalty != planet.Owner && !Loyalty.data.IsRebelFaction && planet.TotalInvadeInjure > 0)
                 DamageUnits(planet.TotalInvadeInjure * HPPerStrength);
 
             if (!IsDead)
             {
-                AssignTroopToTile(planet, tileToLand, resetMove);
-                tileToLand.CheckAndTriggerEvent(planet, Loyalty);
+                planet.AddTroop(this);
+                RemoveTroopFromHostShip();
+                facingRight = !GroundFight.OnOwnersSide(this, planet);
+                if (resetMove)
+                    LandedThisTurn = true;
             }
             else
             {
@@ -1215,62 +1114,6 @@ namespace Ship_Game
 
             planet.SetInGroundCombat(Loyalty, notify: true);
             return true;
-        }
-
-        void AssignTroopToTile(Planet planet, PlanetGridSquare tile, bool resetMove = true)
-        {
-            planet.AddTroop(this, tile);
-            RemoveTroopFromHostShip();
-            facingRight = tile.X < SolarSystemBody.TileMaxX / 2;
-            if (resetMove)
-                LandedThisTurn = true;
-
-            planet.SetInGroundCombat(Loyalty, notify: true);
-        }
-
-        PlanetGridSquare PickTileToLand(Planet planet, PlanetGridSquare[] freeTiles)
-        {
-            if (!planet.RecentCombat && planet.GetEnemyAssets(Loyalty) == 0)
-                return planet.Random.Item(freeTiles); // Non Combat landing
-
-            var bestTiles = new Array<PlanetGridSquare>();
-            int bestScore = int.MinValue;
-            float strength = Strength;
-            for (int i = 0; i < freeTiles.Length; ++i)
-            {
-                PlanetGridSquare tile = freeTiles[i];
-                int score = CombatLandingTileScore(tile, planet, strength);
-                if (score > bestScore) // this is the new best tile
-                {
-                    bestTiles.Clear();
-                    bestScore = score;
-                    bestTiles.Add(tile);
-                }
-                else if (score == bestScore)
-                {
-                    bestTiles.Add(tile); // add to possible list of tiles
-                }
-            }
-
-            return bestTiles.Count > 0 ? planet.Random.Item(bestTiles) : planet.Random.Item(freeTiles);
-        }
-
-        public const int LandingTakesTileScore = 100;
-
-        internal int CombatLandingTileScore(PlanetGridSquare tile, Planet planet, float strength)
-        {
-            int score = planet.Troops.LandingTakes(tile, Loyalty) ? LandingTakesTileScore : 0;
-            PlanetGridSquare.Ping ping = new(tile, 1);
-            for (int y = ping.Top; y <= ping.Bottom; ++y)
-            {
-                for (int x = ping.Left; x <= ping.Right; ++x)
-                {
-                    PlanetGridSquare checkedTile = planet.TilesList[x + y*ping.Width];
-                    score += checkedTile.CalculateNearbyTileScore(this, strength, planet.Owner);
-                }
-            }
-
-            return score;
         }
 
         void RemoveTroopFromHostShip()

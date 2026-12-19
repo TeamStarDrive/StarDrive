@@ -9,6 +9,7 @@ using Ship_Game.GameScreens.Armory;
 using Ship_Game.GameScreens.LoadGame;
 using Ship_Game.Ships;
 using Vector2 = SDGraphics.Vector2;
+using static UnitTests.Troops.FieldSetup;
 
 namespace UnitTests.Troops;
 
@@ -155,25 +156,25 @@ public class GroundShieldTests : StarDriveTest
     {
         AddGun(Gun, damage: 6f, armorPiercing: 1f);
         AddGun(CritGun, damage: 6f, crit: 100f);
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        DisarmBuildings(Homeworld);
         Troop defenders = Squad(Marines("Personal Shield", armor: "Crystal Weave"), Player);
         Troop attackers = Squad(Marines("-"), Enemy);
-        Homeworld.AddTroop(defenders, tile);
-        Homeworld.AddTroop(attackers, tile);
+        Homeworld.AddTroop(defenders);
+        Homeworld.AddTroop(attackers);
         for (int i = 0; i < defenders.Units.Count; ++i)
         {
             TroopUnit d = defenders.Units[i];
             TroopUnit a = attackers.Units[i];
             d.Weapon = null;
             d.HP = 100f;
-            d.X = 5f;
+            d.X = 65f;
             d.Y = a.Y = 6f * i;
             a.Weapon = i == 1 ? CritGun : i == 0 ? Gun : null;
             a.Cooldown = 0f;
             a.Target = d;
-            a.X = 0f;
+            a.X = 60f;
         }
-        TileFight.Update(tile, Homeworld, 0.02f);
+        GroundFight.Update(Homeworld, 0.02f);
         AssertEqual(0.001f, 0f, defenders.ShieldOf(defenders.Units[0]), "the shield spends its 4 first (3176)");
         AssertEqual(0.001f, 100f - (2f - (1.2f - 1f)), defenders.Units[0].HP,
                     "then the 2 left meet the Crystal Weave's 1.2, less the gun's armor piercing of 1");
@@ -216,25 +217,25 @@ public class GroundShieldTests : StarDriveTest
     public void AHitTheShieldTakesIsMarkedAndItsBubbleFadesAndShrinksWithTheShieldLeft()
     {
         AddGun(Gun, damage: 2f);
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        DisarmBuildings(Homeworld);
         Troop defenders = Squad(Marines("Personal Shield"), Player);
         Troop attackers = Squad(Marines("-"), Enemy);
-        Homeworld.AddTroop(defenders, tile);
-        Homeworld.AddTroop(attackers, tile);
+        Homeworld.AddTroop(defenders);
+        Homeworld.AddTroop(attackers);
         for (int i = 0; i < defenders.Units.Count; ++i)
         {
             defenders.Units[i].Weapon = null;
-            defenders.Units[i].X = 5f;
+            defenders.Units[i].X = 65f;
             defenders.Units[i].Y = attackers.Units[i].Y = 6f * i;
             attackers.Units[i].Weapon = i < 2 ? Gun : null;
             attackers.Units[i].Cooldown = 0f;
             attackers.Units[i].Target = defenders.Units[i];
-            attackers.Units[i].X = 0f;
+            attackers.Units[i].X = 60f;
         }
         defenders.Units[1].ShieldSpent = 4f;
         var shielded = new Map<TroopUnit, bool>();
         UState.EvtOnGroundShot += shot => { if (shot.TargetUnit != null) shielded[shot.TargetUnit] = shot.Shielded; };
-        TileFight.Update(tile, Homeworld, 0.02f);
+        GroundFight.Update(Homeworld, 0.02f);
         Assert.IsTrue(shielded[defenders.Units[0]], "a hit the shield took is marked for the zoomed view (3180)");
         Assert.IsFalse(shielded[defenders.Units[1]], "a hit on a spent shield is not");
 
@@ -279,9 +280,9 @@ public class GroundShieldTests : StarDriveTest
         boarders.DamageUnits(5f);
         AssertEqual(0.001f, hp - 4f, boarders.Units[0].HP, "the next hit spends the rest first");
 
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
+        PlanetGridSquare tile = EmptyTile(Homeworld);
         Troop marines = Squad(Marines("Personal Shield"), Enemy);
-        Homeworld.AddTroop(marines, tile);
+        Homeworld.AddTroop(marines);
         var drop = new OrbitalDrop { TargetTile = tile, Surface = Homeworld };
         for (int i = 0; i < 40 && marines.Units.All(u => u.ShieldSpent <= 0f); ++i)
             drop.DamageTroops(5, Player);
@@ -298,7 +299,7 @@ public class GroundShieldTests : StarDriveTest
         AssertEqual(0.001f, 4f * shielded.TotalUnits, shielded.TotalShields(livingOnly: false), "setup: 4 for every soldier");
         IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull("Basic Rifle");
         float Landed(Troop squad)
-            => squad.GroundDamagePerSecond(Player) * TileFight.AimFactor(rifle, rifle, false, squad.SpeedOf(squad.Units[0]), 0, false);
+            => squad.GroundDamagePerSecond(Player) * GroundFight.AimFactor(rifle, rifle, false, squad.SpeedOf(squad.Units[0]), 0, false);
         AssertEqual(0.001f, Troop.StrengthOf(plain.MaxHP, Landed(shielded), 0f, 4f * shielded.TotalUnits),
                     shielded.StrengthFor(Player), "the shields count as HP (3178), the damage at the speed the shield leaves (3251)");
         Troop armored = Squad(Marines("Personal Shield", armor: "Crystal Weave"), Player);
@@ -392,9 +393,8 @@ public class GroundShieldTests : StarDriveTest
         AssertEqual(0f, bad.ShieldRechargeCombatRate, "and so is a negative one");
         AssertEqual(0f, bad.ShieldRechargeDelay, "a negative pause is none");
 
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
         Troop squad = Squad(Marines("Personal Shield"), Player);
-        Homeworld.AddTroop(squad, tile);
+        Homeworld.AddTroop(squad);
         LoadStarterShips(Player.data.DefaultTroopShip);
         Ship ship = SpawnShip(Player.data.DefaultTroopShip, Player, new Vector2(210_000));
         Troop aboard = Squad(Marines("Personal Shield"), Player);

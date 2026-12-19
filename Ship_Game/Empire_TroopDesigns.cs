@@ -330,7 +330,7 @@ namespace Ship_Game
                 return Empty<string[]>.Array;
             GroundTarget otherKind = main.GroundTarget == GroundTarget.Buildings ? GroundTarget.Units : GroundTarget.Buildings;
             IWeaponTemplate other = BestGroundWeapon(body, otherKind, speed, main);
-            if (other == null || !(TileFight.AimFactor(other, main, keepsRange: false, System.Math.Max(speed + other.GroundSpeed, 0f),
+            if (other == null || !(GroundFight.AimFactor(other, main, keepsRange: false, System.Math.Max(speed + other.GroundSpeed, 0f),
                                                        data.MinimumTroopLevel, false) > 0f))
                 other = main;
             var carried = new Array<IWeaponTemplate> { main };
@@ -365,7 +365,7 @@ namespace Ship_Game
 
         float LandedDpsOf(IWeaponTemplate weapon, IWeaponTemplate main, float speed)
             => WeaponTemplate.GroundDamagePerSecondWithTechs(weapon, data)
-             * TileFight.AimFactor(weapon, main, keepsRange: false, System.Math.Max(speed, 0f), data.MinimumTroopLevel, false);
+             * GroundFight.AimFactor(weapon, main, keepsRange: false, System.Math.Max(speed, 0f), data.MinimumTroopLevel, false);
 
         string[][] MoreGearFor(Troop body, Array<GroundGear> worn, float speed, IWeaponTemplate main)
         {
@@ -434,8 +434,8 @@ namespace Ship_Game
                 aim.Add(worn[i]);
             if (piece != null)
                 aim.Add(piece);
-            return TileFight.HitChanceFactor(weapon, aim.HitChanceBonus)
-                 * TileFight.AimFactor(weapon, weapon, keepsRange: false, System.Math.Max(speed, 0f), data.MinimumTroopLevel, aim.Stabilized);
+            return GroundFight.HitChanceFactor(weapon, aim.HitChanceBonus)
+                 * GroundFight.AimFactor(weapon, weapon, keepsRange: false, System.Math.Max(speed, 0f), data.MinimumTroopLevel, aim.Stabilized);
         }
 
         IWeaponTemplate BestGroundWeapon(Troop body, GroundTarget? aim, float speed, IWeaponTemplate lead = null)
@@ -450,7 +450,7 @@ namespace Ship_Game
                     continue;
 
                 float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(w, data)
-                          * TileFight.AimFactor(w, lead ?? w, keepsRange: false, System.Math.Max(speed + w.GroundSpeed, 0f), data.MinimumTroopLevel, false);
+                          * GroundFight.AimFactor(w, lead ?? w, keepsRange: false, System.Math.Max(speed + w.GroundSpeed, 0f), data.MinimumTroopLevel, false);
                 if (w.GroundMaxRange < ShortGroundRange)
                     KeepStronger(ref bestShort, ref shortDps, w, dps);
                 else

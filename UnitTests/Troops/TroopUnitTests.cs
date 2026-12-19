@@ -54,8 +54,6 @@ public class TroopUnitTests : StarDriveTest
         return troop;
     }
 
-    PlanetGridSquare TileOf(Troop troop) => Homeworld.TilesList.Find(t => t.TroopsHere.ContainsRef(troop));
-
     [TestMethod]
     public void ANewSquadHasItsTypesSoldierCountEachWithTheHPOfOneOfItsUnits()
     {
@@ -73,13 +71,13 @@ public class TroopUnitTests : StarDriveTest
     {
         Troop marine = Marine();
 
-        marine.DamageTroop(2.5f, Homeworld, TileOf(marine), out bool dead);
+        marine.DamageTroop(2.5f, Homeworld, out bool dead);
 
         Assert.IsFalse(dead, "the squad lives on");
         AssertHPs(marine, Squad(10f, 0f, 0f, 5f), "after 2.5 damage");
         Assert.AreEqual(18, marine.Units.Count(u => u.Alive), "two soldiers fell");
 
-        marine.DamageTroop(0.5f, Homeworld, TileOf(marine), out _);
+        marine.DamageTroop(0.5f, Homeworld, out _);
         AssertHPs(marine, Squad(10f, 0f, 0f, 0f), "the wounded soldier takes the next hit");
     }
 
@@ -87,12 +85,11 @@ public class TroopUnitTests : StarDriveTest
     public void TheSquadDiesWithItsLastSoldier()
     {
         Troop marine = Marine();
-        PlanetGridSquare tile = TileOf(marine);
 
-        marine.DamageTroop(19.5f, Homeworld, tile, out bool dead);
+        marine.DamageTroop(19.5f, Homeworld, out bool dead);
         Assert.IsFalse(dead, "setup: one soldier is left");
 
-        marine.DamageTroop(0.5f, Homeworld, tile, out dead);
+        marine.DamageTroop(0.5f, Homeworld, out dead);
         Assert.IsTrue(dead, "the squad dies with its last soldier");
         Assert.IsFalse(Homeworld.Troops.Contains(marine), "a dead squad leaves the planet");
     }
@@ -115,7 +112,7 @@ public class TroopUnitTests : StarDriveTest
     public void HealingTopsUpTheWoundedBeforeBringingFallenSoldiersBack()
     {
         Troop marine = Marine();
-        marine.DamageTroop(2.5f, Homeworld, TileOf(marine), out _);
+        marine.DamageTroop(2.5f, Homeworld, out _);
         AssertHPs(marine, Squad(10f, 0f, 0f, 5f), "setup: two fell, one wounded");
 
         marine.HealTroop(0.5f);
@@ -156,7 +153,7 @@ public class TroopUnitTests : StarDriveTest
     public void SoldiersAndTheirHPAreSaved()
     {
         Troop marine = Marine();
-        marine.DamageTroop(2.5f, Homeworld, TileOf(marine), out _);
+        marine.DamageTroop(2.5f, Homeworld, out _);
         UState.StarDate = 1001f; // the loader needs a stardate past 1000
 
         SavedGame save = Universe.Save("UnitTest.TroopUnits", throwOnError: true);

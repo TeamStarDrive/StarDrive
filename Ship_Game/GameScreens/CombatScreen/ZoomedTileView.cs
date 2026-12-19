@@ -19,15 +19,13 @@ namespace Ship_Game
         public const float FootRoom = 4f;
         public const float FarWidth = 0.8f;
         public const float FieldDepthOnScreen = 0.875f;
-        public const float Width = TileFight.FieldWidth + 2f * SideRoom;
-        public const float Depth = TileFight.FieldDepth * FieldDepthOnScreen + HeadRoom + FootRoom;
-        public const float SurroundingsShade = 0.6f;
+        public const float Width = GroundFight.FieldWidth + 2f * SideRoom;
+        public const float CenterX = GroundFight.FieldWidth / 2f;
+        public const float Depth = GroundFight.FieldDepth * FieldDepthOnScreen + HeadRoom + FootRoom;
         public const float PadSize = 1.25f;
         public const float PadSquash = 0.56f;
-        public const float BuildingSize = 2f * TileFight.BuildingRadius / PadSize;
+        public const float BuildingSize = 2f * GroundFight.BuildingRadius / PadSize;
         public const float IconLift = 0.12f;
-        public const int MiniCellWidth = 24;
-        public const int MiniCellHeight = 19;
         public const float FrameSize = 6.75f;
         public const float FramePixels = 128f;
         public const float FrameMiddle = 64f;
@@ -96,7 +94,9 @@ namespace Ship_Game
         static readonly Color Backdrop = new(8, 8, 12);
         static readonly Color Border = new(150, 150, 150);
         static readonly Color PadColor = new(28, 30, 34);
-        static readonly Color MiniLine = new(0, 0, 0, 150);
+        static readonly Color StagingShade = new(140, 145, 160);
+        static readonly Color StagingLine = new(235, 235, 235, 200);
+        const float StagingDash = 3f;
 
         internal struct Figure
         {
@@ -163,30 +163,35 @@ namespace Ship_Game
         public readonly RectF Rect;
         public readonly float Scale;
         public readonly RectF Field;
-        public readonly RectF MiniGrid;
         readonly UIButton CloseButton;
         internal readonly Array<Figure> Figures = new();
-        internal int BuildingAt;
+        internal struct StandingBuilding
+        {
+            public Building Building;
+            public float X;
+            public float Y;
+        }
+
+        internal readonly Array<StandingBuilding> Standing = new();
+        readonly Array<Building> LayoutBuildings = new();
+        readonly Array<Vector2> LayoutSpots = new();
+        readonly Array<TroopUnit> Forgotten = new();
         readonly Dictionary<TroopUnit, UnitLook> Looks = new();
         internal readonly Array<Fall> Falls = new();
         readonly Random BodyPicks = new();
         internal readonly Array<HealMark> HealMarks = new();
         int HealMarksMade;
         public readonly ZoomedTileShots Shots;
-        PlanetGridSquare FiguresTile;
         int DrawFrame;
-        public PlanetGridSquare Tile { get; private set; }
         public Planet Planet => P;
-        public bool IsOpen => Tile != null;
+        public bool IsOpen { get; private set; }
 
         public ZoomedTileView(Planet p, in RectF room)
         {
             P = p;
             Rect = Fit(room, out Scale);
             Field = new RectF(Rect.X + SideRoom * Scale, Rect.Y + HeadRoom * Scale,
-                              TileFight.FieldWidth * Scale, TileFight.FieldDepth * FieldDepthOnScreen * Scale);
-            MiniGrid = new RectF(Rect.X + Margin, Rect.Y + Margin,
-                                 GridCells.Columns * MiniCellWidth, GridCells.Rows * MiniCellHeight);
+                              GroundFight.FieldWidth * Scale, GroundFight.FieldDepth * FieldDepthOnScreen * Scale);
             CloseButton = new UIButton(ButtonStyle.Close, Vector2.Zero, "");
             CloseButton.Pos = new Vector2(Rect.Right - CloseButton.Width - Margin, Rect.Y + Margin);
             CloseButton.OnClick = _ => Close();
@@ -201,48 +206,23 @@ namespace Ship_Game
             return new RectF(room.X + (room.W - width) / 2f, room.Bottom - height, width, height);
         }
 
-        public static float DepthScale(float y) => FarWidth + (1f - FarWidth) * y / TileFight.FieldDepth;
+        public static float DepthScale(float y) => FarWidth + (1f - FarWidth) * y / GroundFight.FieldDepth;
 
         public float ScaleAt(float y) => Scale * DepthScale(y);
 
         public Vector2 FieldToScreen(float x, float y)
         {
-            return new Vector2(Field.CenterX + (x - TileFight.MiddleX) * ScaleAt(y), Field.Y + y * FieldDepthOnScreen * Scale);
+            return new Vector2(Field.CenterX + (x - CenterX) * ScaleAt(y), Field.Y + y * FieldDepthOnScreen * Scale);
         }
 
-        float FieldYAt(float screenY) => (screenY - Field.Y) / (FieldDepthOnScreen * Scale);
-
-        public static float PicturePerUnit(float pictureWidth) => pictureWidth / GridCells.Columns / TileFight.FieldWidth;
-
-        public static Vector2 PictureOf(PlanetGridSquare tile, float pictureWidth, float pictureHeight, float x, float y)
+        public void Open()
         {
-            float unit = PicturePerUnit(pictureWidth);
-            float middleY = (tile.Y + 0.5f) * pictureHeight / GridCells.Rows;
-            return new Vector2(tile.X * pictureWidth / GridCells.Columns + x * unit, middleY + (y - TileFight.MiddleY) * unit);
-        }
-
-        public RectF MiniCell(int x, int y)
-        {
-            return new RectF(MiniGrid.X + x * MiniCellWidth, MiniGrid.Y + y * MiniCellHeight, MiniCellWidth, MiniCellHeight);
-        }
-
-        public PlanetGridSquare MiniTileAt(Vector2 cursor)
-        {
-            if (!MiniGrid.HitTest(cursor))
-                return null;
-            int x = (int)((cursor.X - MiniGrid.X) / MiniCellWidth);
-            int y = (int)((cursor.Y - MiniGrid.Y) / MiniCellHeight);
-            return P.GetTileByCoordinates(x, y);
-        }
-
-        public void Open(PlanetGridSquare tile)
-        {
-            Tile = tile;
+            IsOpen = true;
         }
 
         public void Close()
         {
-            Tile = null;
+            IsOpen = false;
         }
 
         public bool HandleKeys(InputState input)
@@ -256,37 +236,19 @@ namespace Ship_Game
                 Close();
                 return true;
             }
-
-            int dx = input.Left ? -1 : input.Right ? 1 : 0;
-            int dy = input.Up ? -1 : input.Down ? 1 : 0;
-            if (dx == 0 && dy == 0)
-                return false;
-
-            PlanetGridSquare next = P.GetTileByCoordinates(Tile.X + dx, Tile.Y + dy);
-            if (next != null)
-                Tile = next;
-            return true;
+            return false;
         }
 
         public bool HandleInput(InputState input)
         {
             if (CloseButton.HandleInput(input))
                 return true;
-            if (IsOpen && MiniGrid.HitTest(input.CursorPosition))
-                ToolTip.CreateTooltip(GameText.ZoomedTileGridTip);
-            if (!IsOpen || !input.LeftMouseClick)
-                return false;
-
-            PlanetGridSquare tile = MiniTileAt(input.CursorPosition);
-            if (tile != null)
-                Tile = tile;
-            return true;
+            return IsOpen && input.LeftMouseClick && Rect.HitTest(input.CursorPosition);
         }
 
         public void Draw(SpriteBatch batch, DrawTimes elapsed, double clock)
         {
-            PlanetGridSquare tile = Tile;
-            if (tile == null)
+            if (!IsOpen)
                 return;
 
             SubTexture picture = ResourceManager.Texture(PlanetPictures + P.PlanetTileId);
@@ -295,10 +257,10 @@ namespace Ship_Game
             RenderStates.EnableScissorTest(batch.GraphicsDevice, clip);
             batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled);
             batch.FillRectangle(Rect, Backdrop);
-            DrawGround(batch, picture, tile);
+            DrawGround(batch, picture);
             Shots.EnsureParticles();
-            Shots.Update(tile, clock);
-            DrawFigures(batch, tile, clock);
+            Shots.Update(clock);
+            DrawFigures(batch, clock);
             batch.SafeEnd();
             Shots.DrawParticles(batch.GraphicsDevice);
             batch.SafeBegin(SpriteBlendMode.Additive, RenderStates.ScissorEnabled);
@@ -307,10 +269,9 @@ namespace Ship_Game
             RenderStates.DisableScissorTest(batch.GraphicsDevice);
             batch.SafeBegin();
 
-            Empire holder = tile.Holder ?? P.Owner;
-            DrawFieldOutline(batch, holder?.EmpireColor ?? Color.Gray);
+            DrawStagingLine(batch);
+            DrawFieldOutline(batch, P.Owner?.EmpireColor ?? Color.Gray);
             batch.DrawRectangle(Rect, Border);
-            DrawMiniGrid(batch, picture, tile, (float)(clock % CombatScreen.FightTintPeriod));
             CloseButton.Draw(batch, elapsed);
         }
 
@@ -335,7 +296,7 @@ namespace Ship_Game
         public static Vector2 QuietSpot(int order, Vector2 center)
         {
             float share = order * GoldenShare % 1f;
-            float distance = MathF.Sqrt(share) * TileFight.StartSpread;
+            float distance = MathF.Sqrt(share) * GroundFight.StartSpread;
             float angle = order * GoldenAngle;
             return new Vector2(center.X + MathF.Cos(angle) * distance, center.Y + MathF.Sin(angle) * distance);
         }
@@ -371,28 +332,27 @@ namespace Ship_Game
 
         public void OnShotLanded(in GroundShot shot, double clock)
         {
-            if (shot.Tile == Tile)
+            if (shot.Planet == P)
                 Shots.OnShotLanded(shot, clock);
         }
 
         public bool FacesRight(Troop troop, TroopUnit unit, float x, bool fighting)
         {
             if (!fighting)
-                return x <= TileFight.MiddleX;
+                return !GroundFight.OnOwnersSide(troop, P);
 
             TroopUnit target = unit.Target;
-            float dx = unit.TargetsBuilding ? TileFight.BuildingX - x : target != null ? target.X - x : 0f;
+            Building building = unit.TargetBuilding;
+            float dx = building != null ? building.FieldX - x : target != null ? target.X - x : 0f;
             if (Math.Abs(dx) >= FaceTolerance)
                 return dx > 0f;
-            return !TileFight.OnOwnersSide(troop, P);
+            return !GroundFight.OnOwnersSide(troop, P);
         }
 
-        void DrawFigures(SpriteBatch batch, PlanetGridSquare tile, double clock)
+        void DrawFigures(SpriteBatch batch, double clock)
         {
-            bool fighting = StepFigures(tile, clock);
+            bool fighting = StepFigures(clock);
             DrawFalls(batch, clock);
-            Building building = tile.Building;
-            bool drawBuilding = building != null && building.IsAttackable;
             bool anyAirborne = false;
             for (int i = 0; i < Figures.Count; ++i)
             {
@@ -409,10 +369,12 @@ namespace Ship_Game
                 anyCrash = true;
                 DrawCrashShadow(batch, Falls[i], clock);
             }
+            int nextBuilding = 0;
             for (int i = 0; i <= Figures.Count; ++i)
             {
-                if (drawBuilding && i == BuildingAt)
-                    DrawBuilding(batch, building);
+                float y = i < Figures.Count ? Figures[i].Y : float.MaxValue;
+                while (nextBuilding < Standing.Count && Standing[nextBuilding].Y <= y)
+                    DrawBuilding(batch, Standing[nextBuilding++]);
                 if (i < Figures.Count && !Figures[i].Troop.IsAirborne)
                     DrawUnit(batch, Figures[i], fighting, clock);
             }
@@ -505,29 +467,30 @@ namespace Ship_Game
             }
         }
 
-        internal bool StepFigures(PlanetGridSquare tile, double clock)
+        internal bool StepFigures(double clock)
         {
-            if (Looks.Count > MaxLooks)
-                Looks.Clear();
-            bool switched = FiguresTile != tile;
-            if (switched)
-            {
-                Falls.Clear();
-                HealMarks.Clear();
-                FiguresTile = tile;
-            }
-
             ++DrawFrame;
-            bool fighting = tile.Fighting;
-            CollectFigures(tile, fighting);
-            if (!switched)
-                DetectFalls(clock);
+            bool fighting = P.Troops.Field.Fighting;
+            CollectFigures(fighting);
+            if (Looks.Count > Figures.Count + MaxLooks)
+                ForgetLooks();
+            DetectFalls(clock);
             UpdateFalls(clock, fighting);
             TrackFigures(clock, fighting);
             for (int i = HealMarks.Count - 1; i >= 0; --i)
                 if (clock - HealMarks[i].Start >= HealMarkTime)
                     HealMarks.RemoveAt(i);
             return fighting;
+        }
+
+        void ForgetLooks()
+        {
+            foreach (KeyValuePair<TroopUnit, UnitLook> pair in Looks)
+                if (pair.Value.Frame < DrawFrame - 1)
+                    Forgotten.Add(pair.Key);
+            for (int i = 0; i < Forgotten.Count; ++i)
+                Looks.Remove(Forgotten[i]);
+            Forgotten.Clear();
         }
 
         void TrackFigures(double clock, bool fighting)
@@ -579,20 +542,39 @@ namespace Ship_Game
             }
         }
 
-        internal void CollectFigures(PlanetGridSquare tile, bool fighting)
+        internal void CollectFigures(bool fighting)
         {
             Figures.Clear();
-            Troop[] troops = tile.TroopsSafeToRead(out int count);
+            CollectStanding(fighting);
+            float front = GroundFight.FieldWidth;
+            for (int i = 0; i < Standing.Count; ++i)
+                front = Math.Min(front, Standing[i].X - GroundFight.BuildingRadius);
+            Troop[] troops = P.Troops.TroopsSafeToRead(out int count);
+            int ours = 0, theirs = 0;
+            for (int s = 0; s < count; ++s)
+            {
+                if (troops[s] == null)
+                    continue;
+                if (GroundFight.OnOwnersSide(troops[s], P))
+                    ++ours;
+                else
+                    ++theirs;
+            }
+            int ourIndex = 0, theirIndex = 0;
             for (int s = 0; s < count; ++s)
             {
                 Troop troop = troops[s];
-                Array<TroopUnit> units = troop?.Units;
+                if (troop == null)
+                    continue;
+                Vector2 center = GroundFight.OnOwnersSide(troop, P)
+                    ? GroundFight.GarrisonSpot(front, ourIndex++, ours)
+                    : GroundFight.InvaderSpot(theirIndex++, theirs);
+                Array<TroopUnit> units = troop.Units;
                 if (units == null)
                     continue;
 
                 TroopUnit[] items = units.GetInternalArrayItems();
                 int n = Math.Min(units.Count, items.Length);
-                Vector2 center = fighting ? Vector2.Zero : TileFight.StartSpot(troop, tile, P);
                 for (int u = 0; u < n; ++u)
                 {
                     TroopUnit unit = items[u];
@@ -604,16 +586,31 @@ namespace Ship_Game
                 }
             }
             Figures.Sort(BackToFront.Instance);
+        }
 
-            BuildingAt = Figures.Count;
-            for (int i = 0; i < Figures.Count; ++i)
+        void CollectStanding(bool fighting)
+        {
+            Standing.Clear();
+            if (P.Owner == null)
+                return;
+            if (fighting)
             {
-                if (Figures[i].Y > TileFight.MiddleY)
+                ReadOnlySpan<Building> buildings = P.Buildings;
+                for (int i = 0; i < buildings.Length; ++i)
                 {
-                    BuildingAt = i;
-                    break;
+                    Building b = buildings[i];
+                    if (GroundFight.StandsInFight(b) && b.FieldX > 0f)
+                        Standing.Add(new StandingBuilding { Building = b, X = b.FieldX, Y = b.FieldY });
                 }
             }
+            else
+            {
+                GroundField.Layout(P, LayoutBuildings, LayoutSpots);
+                for (int i = 0; i < LayoutBuildings.Count; ++i)
+                    Standing.Add(new StandingBuilding { Building = LayoutBuildings[i], X = LayoutSpots[i].X, Y = LayoutSpots[i].Y });
+                LayoutBuildings.Clear();
+            }
+            Standing.Sort(s => s.Y);
         }
 
         void DrawUnit(SpriteBatch batch, in Figure figure, bool fighting, double clock)
@@ -784,7 +781,7 @@ namespace Ship_Game
             bool moving = fall.VX * fall.VX + fall.VY * fall.VY >= LeastCrashSpeed * LeastCrashSpeed;
             float x = moving ? fall.X + fall.VX * t : fall.X + (fall.Right ? 1f : -1f) * CrashSlide * t / CrashTime;
             float y = moving ? fall.Y + fall.VY * t : fall.Y;
-            return new Vector2(x.Clamped(0f, TileFight.FieldWidth), y.Clamped(0f, TileFight.FieldDepth));
+            return new Vector2(x.Clamped(0f, GroundFight.FieldWidth), y.Clamped(0f, GroundFight.FieldDepth));
         }
 
         void UpdateFalls(double clock, bool fighting)
@@ -924,66 +921,56 @@ namespace Ship_Game
                        rotation, origin, zoom, flip, 0f);
         }
 
-        void DrawGround(SpriteBatch batch, SubTexture picture, PlanetGridSquare tile)
+        void DrawGround(SpriteBatch batch, SubTexture picture)
         {
-            float unit = PicturePerUnit(picture.Width);
-            Vector2 origin = PictureOf(tile, picture.Width, picture.Height, 0f, 0f);
-            float originX = origin.X;
-            float originY = origin.Y;
-            int firstRow = Math.Max((int)MathF.Floor(originY + FieldYAt(Rect.Y) * unit), 0);
-            int endRow = Math.Min((int)MathF.Ceiling(originY + FieldYAt(Rect.Bottom) * unit), picture.Height);
             Rectangle sub = picture.Rect;
-            Color shade = Color.Black.Alpha(SurroundingsShade);
-            for (int row = firstRow; row < endRow; ++row)
+            float unitX = picture.Width / GroundFight.BattleWidth;
+            float unitY = picture.Height / GroundFight.FieldDepth;
+            int stagingColumns = Math.Max((int)(GroundFight.StagingWidth * unitX), 1);
+            for (int row = 0; row < picture.Height; ++row)
             {
-                float y0 = (row - originY) / unit;
-                float y1 = (row + 1 - originY) / unit;
+                float y0 = row / unitY;
+                float y1 = (row + 1) / unitY;
                 float top = FieldToScreen(0f, y0).Y;
                 float bottom = FieldToScreen(0f, y1).Y;
                 float across = ScaleAt((y0 + y1) / 2f);
-                float leftX = TileFight.MiddleX + (Rect.X - Field.CenterX) / across;
-                float rightX = TileFight.MiddleX + (Rect.Right - Field.CenterX) / across;
-                int firstColumn = Math.Max((int)MathF.Floor(originX + leftX * unit), 0);
-                int endColumn = Math.Min((int)MathF.Ceiling(originX + rightX * unit), picture.Width);
-                if (endColumn > firstColumn)
-                {
-                    float x = Field.CenterX + ((firstColumn - originX) / unit - TileFight.MiddleX) * across;
-                    var stretch = new XnaVector2(across / unit, bottom - top);
-                    batch.Draw(picture.Texture, new XnaVector2(x, top), new XnaRect(sub.X + firstColumn, sub.Y + row, endColumn - firstColumn, 1),
-                               Color.White, 0f, XnaVector2.Zero, stretch, SpriteEffects.None, 0f);
-                }
-
-                float bandTop = Math.Max(top, Field.Y);
-                float bandBottom = Math.Min(bottom, Field.Bottom);
-                if (bandBottom > bandTop)
-                {
-                    float fieldLeft = Field.CenterX - TileFight.MiddleX * across;
-                    float fieldRight = Field.CenterX + TileFight.MiddleX * across;
-                    batch.FillRectangle(new RectF(Rect.X, bandTop, fieldLeft - Rect.X, bandBottom - bandTop), shade);
-                    batch.FillRectangle(new RectF(fieldRight, bandTop, Rect.Right - fieldRight, bandBottom - bandTop), shade);
-                }
+                float left = FieldToScreen(GroundFight.StagingWidth, (y0 + y1) / 2f).X;
+                var stretch = new XnaVector2(across / unitX, bottom - top);
+                batch.Draw(picture.Texture, new XnaVector2(left, top), new XnaRect(sub.X, sub.Y + row, picture.Width, 1),
+                           Color.White, 0f, XnaVector2.Zero, stretch, SpriteEffects.None, 0f);
+                float stagingLeft = FieldToScreen(0f, (y0 + y1) / 2f).X;
+                batch.Draw(picture.Texture, new XnaVector2(stagingLeft, top), new XnaRect(sub.X, sub.Y + row, stagingColumns, 1),
+                           StagingShade, 0f, XnaVector2.Zero, stretch, SpriteEffects.FlipHorizontally, 0f);
             }
+        }
 
-            batch.FillRectangle(new RectF(Rect.X, Rect.Y, Rect.W, Field.Y - Rect.Y), shade);
-            batch.FillRectangle(new RectF(Rect.X, Field.Bottom, Rect.W, Rect.Bottom - Field.Bottom), shade);
+        void DrawStagingLine(SpriteBatch batch)
+        {
+            for (float y = 0f; y < GroundFight.FieldDepth; y += 2f * StagingDash)
+            {
+                Vector2 from = FieldToScreen(GroundFight.StagingWidth, y);
+                Vector2 to = FieldToScreen(GroundFight.StagingWidth, Math.Min(y + StagingDash, GroundFight.FieldDepth));
+                batch.DrawLine(from, to, StagingLine, OutlineWidth);
+            }
         }
 
         void DrawFieldOutline(SpriteBatch batch, Color color)
         {
             Vector2 backLeft = FieldToScreen(0f, 0f);
-            Vector2 backRight = FieldToScreen(TileFight.FieldWidth, 0f);
-            Vector2 frontRight = FieldToScreen(TileFight.FieldWidth, TileFight.FieldDepth);
-            Vector2 frontLeft = FieldToScreen(0f, TileFight.FieldDepth);
+            Vector2 backRight = FieldToScreen(GroundFight.FieldWidth, 0f);
+            Vector2 frontRight = FieldToScreen(GroundFight.FieldWidth, GroundFight.FieldDepth);
+            Vector2 frontLeft = FieldToScreen(0f, GroundFight.FieldDepth);
             batch.DrawLine(backLeft, backRight, color, OutlineWidth);
             batch.DrawLine(backRight, frontRight, color, OutlineWidth);
             batch.DrawLine(frontRight, frontLeft, color, OutlineWidth);
             batch.DrawLine(frontLeft, backLeft, color, OutlineWidth);
         }
 
-        void DrawBuilding(SpriteBatch batch, Building building)
+        void DrawBuilding(SpriteBatch batch, in StandingBuilding standing)
         {
-            Vector2 center = FieldToScreen(TileFight.BuildingX, TileFight.BuildingY);
-            float size = BuildingSize * ScaleAt(TileFight.BuildingY);
+            Building building = standing.Building;
+            Vector2 center = FieldToScreen(standing.X, standing.Y);
+            float size = BuildingSize * ScaleAt(standing.Y);
             string larger = ResourceManager.GetBuildingTemplate(building.BID).ZoomedPicture;
             SubTexture picture = larger.NotEmpty() ? ResourceManager.TextureOrNull(larger) : null;
             float pad = size * PadSize;
@@ -1005,29 +992,6 @@ namespace Ship_Game
             batch.Draw(disc, new RectF(center.X - rim / 2f, center.Y - rimHeight / 2f, rim, rimHeight), P.Owner?.EmpireColor ?? Color.Gray);
             batch.Draw(disc, new RectF(center.X - pad / 2f, center.Y - pad * PadSquash / 2f, pad, pad * PadSquash), PadColor);
             batch.Draw(building.IconTex64, new RectF(center.X - size / 2f, center.Y - size * (0.5f + IconLift), size, size), Color.White);
-        }
-
-        void DrawMiniGrid(SpriteBatch batch, SubTexture picture, PlanetGridSquare open, float pulsePhase)
-        {
-            batch.FillRectangle(MiniGrid.Bevel(2), Color.Black);
-            batch.Draw(picture, MiniGrid, Color.White);
-            bool battle = P.Troops.GroundBattle;
-            for (int i = 0; i < P.TilesList.Count; ++i)
-            {
-                PlanetGridSquare tile = P.TilesList[i];
-                RectF cell = MiniCell(tile.X, tile.Y);
-                if (battle)
-                {
-                    Color fill = CombatScreen.TileTint(P, tile, pulsePhase, out Color frame);
-                    if (fill.A > 0)
-                        batch.FillRectangle(cell, fill);
-                    if (frame.A > 0)
-                        batch.DrawRectangle(cell.Bevel(-1), frame, OutlineWidth);
-                }
-                batch.DrawRectangle(cell, MiniLine);
-            }
-            batch.DrawRectangle(MiniCell(open.X, open.Y).Bevel(1), Color.White, OutlineWidth);
-            batch.DrawRectangle(MiniGrid.Bevel(2), Border);
         }
     }
 }

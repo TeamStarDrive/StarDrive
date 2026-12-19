@@ -216,14 +216,10 @@ namespace Ship_Game.Universe.SolarBodies
             }
         }
 
-        // the troop slots a finished item takes: one for a troop, and for a combat building the slots left on its tile
+        // the squads' room a finished item takes: one for a troop, and one for a combat building
         static int TroopRoomTakenBy(QueueItem q)
         {
-            if (q.isTroop)
-                return 1;
-            if (q.isBuilding && q.Building.CombatStrength > 0 && q.pgs != null && TroopsCanStandOn(q.pgs))
-                return Math.Max(0, q.pgs.MaxAllowedTroops - q.pgs.TroopsHere.Count);
-            return 0;
+            return q.isTroop || q.isBuilding && q.Building.CombatStrength > 0 ? 1 : 0;
         }
 
         void ProcessCompleteQueueItem(QueueItem q)
@@ -237,29 +233,9 @@ namespace Ship_Game.Universe.SolarBodies
             Finish(q, success: ok);
         }
 
-        bool HasRoomForTroops()
-        {
-            foreach (PlanetGridSquare tile in P.TilesList)
-            {
-                if (tile.TroopsHere.Count < tile.MaxAllowedTroops && TroopsCanStandOn(tile))
-                    return true;
-            }
-            return false;
-        }
+        bool HasRoomForTroops() => TroopRoom() > 0;
 
-        // the troop slots left on the surface, as HasRoomForTroops counts them
-        int TroopRoom()
-        {
-            int room = 0;
-            foreach (PlanetGridSquare tile in P.TilesList)
-            {
-                if (TroopsCanStandOn(tile))
-                    room += Math.Max(0, tile.MaxAllowedTroops - tile.TroopsHere.Count);
-            }
-            return room;
-        }
-
-        static bool TroopsCanStandOn(PlanetGridSquare tile) => tile.Building == null || tile.Building.CombatStrength == 0;
+        int TroopRoom() => P.Troops.RoomToTrain;
 
         bool OnBuildingComplete(QueueItem q)
         {

@@ -22099,9 +22099,6 @@ GroundWeaponAimsAtEither:
 GroundWeaponSalvoStats:
  Id: 7344
  ENG: "Ground weapon: {0} damage per shot, {1} shots every {2} s, range {3}."
-ZoomedTileGridTip:
- Id: 7345
- ENG: "The planet's tiles, with the open one framed in white. Click a tile to open it, or press W, A, S or D to move to the neighboring one. Escape or a right-click closes the view."
 Armory:
  Id: 7346
  ENG: "Armory"

@@ -64,8 +64,8 @@ namespace Ship_Game
                 envDamage *= 0.1f;
             }
 
-            DamageTile(hardDamage);
             DamageTroops(softDamage, bomb.Owner);
+            DamageTile(hardDamage);
             DamageBuildings(hardDamage, bomb.ShipLevel);
             TryCreateVolcano(hardDamage);
             Surface.ApplyBombEnvEffects(popKilled, envDamage, bomb.Owner); // Fertility and pop loss
@@ -105,17 +105,27 @@ namespace Ship_Game
 
         internal void DamageTroops(int damage, Empire bombOwner)
         {
-            if (!TargetTile.TroopsAreOnTile)
+            if (TargetTile.CombatBuildingOnTile)
                 return;
 
-            for (int i = TargetTile.TroopsHere.Count - 1; i >= 0; --i)
+            Troop[] troops = Surface.Troops.TroopsSafeToRead(out int count);
+            int hostile = 0;
+            for (int i = 0; i < count; ++i)
+                if (troops[i] != null && !troops[i].IsDead && GroundFight.AtWar(bombOwner, troops[i].Loyalty))
+                    ++hostile;
+            if (hostile == 0)
+                return;
+
+            int pick = Surface.Random.Int(0, hostile - 1);
+            for (int i = 0; i < count; ++i)
             {
-                Troop troop = TargetTile.TroopsHere[i];
-                if (!TileFight.AtWar(bombOwner, troop.Loyalty))
+                Troop troop = troops[i];
+                if (troop == null || troop.IsDead || !GroundFight.AtWar(bombOwner, troop.Loyalty) || pick-- != 0)
                     continue;
                 BombTroop(troop, damage);
                 if (troop.IsDead)
-                    Surface.Troops.TryRemoveTroop(TargetTile, troop, quiet: true);
+                    Surface.Troops.TryRemoveTroop(troop, quiet: true);
+                return;
             }
         }
 
@@ -232,6 +242,7 @@ namespace Ship_Game
 
         [StarData] protected Array<Building> BuildingList = new();
         public int NumBuildings => BuildingList.Count;
+        public bool HoldsBuilding(Building b) => BuildingList.ContainsRef(b);
 
         public int NumMilitaryBuildings => BuildingList.Count(b => b.IsMilitary);
         public ReadOnlySpan<Building> Buildings => BuildingList.AsReadOnlySpan();

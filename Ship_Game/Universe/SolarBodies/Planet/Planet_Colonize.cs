@@ -109,8 +109,6 @@ namespace Ship_Game
                 SupplyShuttlesOut = 0;
                 foreach (Building b in Buildings)
                     b.EndLaunchWait();
-                for (int i = 0; i < TilesList.Count; ++i)
-                    TilesList[i].Holder = null;
             }
 
             UpdateShipyards();

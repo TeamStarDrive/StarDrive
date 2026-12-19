@@ -144,7 +144,7 @@ public class RefitTroopsTests : StarDriveTest
     {
         QueueItem refit = CarrierRefitQueued(out Troop[] veterans);
         Assert.IsTrue(veterans.Length >= 2, "setup: the carrier had a recruit and veterans aboard");
-        Assert.IsTrue(Homeworld.GetFreeTiles(Player) >= veterans.Length, "setup: the homeworld has room for every troop");
+        Assert.IsTrue(Homeworld.RoomForSquads(Player) >= veterans.Length, "setup: the homeworld has room for every troop");
         Troop recruit = veterans[0];
         recruit.Level = 0;
         veterans[1].Level = 1;
@@ -162,8 +162,8 @@ public class RefitTroopsTests : StarDriveTest
     public void ARefitRemovedFromTheQueueAtAFullPortLaunchesItsTroops()
     {
         QueueItem refit = CarrierRefitQueued(out Troop[] veterans);
-        while (Homeworld.GetFreeTiles(Player) > 0)
-            Assert.IsTrue(ResourceManager.CreateTroop("Wyvern", Player).PlaceNewTroop(Homeworld), "setup: a troop fills a free tile");
+        while (Homeworld.RoomForSquads(Player) > 0)
+            Assert.IsTrue(ResourceManager.CreateTroop("Wyvern", Player).PlaceNewTroop(Homeworld), "setup: a troop takes up room");
 
         Homeworld.Construction.Cancel(refit);
 

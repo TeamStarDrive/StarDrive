@@ -87,8 +87,8 @@ public class PlanetViewTests : StarDriveTest
     // a scrappable building on the first free tile whose right-hand neighbor is free too
     PlanetGridSquare TileWithBuilding()
     {
-        PlanetGridSquare tile = First.TilesList.First(t => t.Habitable && t.NoBuildingOnTile && !t.TroopsAreOnTile && t.X < 6
-            && First.GetTileByCoordinates(t.X + 1, t.Y) is { NoBuildingOnTile: true, TroopsAreOnTile: false, Biosphere: false });
+        PlanetGridSquare tile = First.TilesList.First(t => t.Habitable && t.NoBuildingOnTile && t.X < 6
+            && First.GetTileByCoordinates(t.X + 1, t.Y) is { NoBuildingOnTile: true, Biosphere: false });
         string name = ResourceManager.BuildingsDict.Values.First(b => b.Scrappable && !b.IsBiospheres).Name;
         tile.PlaceBuilding(ResourceManager.CreateBuilding(First, name), First);
         return tile;
@@ -226,19 +226,17 @@ public class PlanetViewTests : StarDriveTest
 
     static Vector2 BuildingCenter(PlanetGridSquare tile) => new(tile.ClickRect.X + tile.ClickRect.Width / 2, tile.ClickRect.Y + tile.ClickRect.Height / 2);
 
-    // an enemy troop fighting on the first colony, on a tile of its own
     void StartGroundCombat()
     {
         Universe.NotificationManager ??= new NotificationManager(Universe.ScreenManager, Universe);
-        PlanetGridSquare free = First.TilesList.First(t => t.Habitable && t.NoBuildingOnTile && !t.TroopsAreOnTile && !t.Biosphere);
-        Assert.IsTrue(ResourceManager.CreateTroop("Wyvern", Enemy).TryLandTroop(First, free), "setup: an enemy troop lands");
+        Assert.IsTrue(ResourceManager.CreateTroop("Wyvern", Enemy).TryLandTroop(First), "setup: an enemy troop lands");
         First.SetInGroundCombat(Enemy);
         Assert.IsTrue(First.RecentCombat, "setup: the colony is in ground combat");
     }
 
     PlanetGridSquare TileWithBiospheres()
     {
-        PlanetGridSquare tile = First.TilesList.First(t => t.Habitable && t.NoBuildingOnTile && !t.TroopsAreOnTile && !t.Biosphere);
+        PlanetGridSquare tile = First.TilesList.First(t => t.Habitable && t.NoBuildingOnTile && !t.Biosphere);
         tile.Biosphere = true;
         return tile;
     }

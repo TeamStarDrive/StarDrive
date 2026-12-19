@@ -19,7 +19,7 @@ namespace UnitTests.Troops;
 /// building of the player's at no cost (3117); a slot left on Automatic fires the AI's pick for it (3115). The AI's
 /// picks (3114): at peace every slot takes the strongest weapon; at war slot 1 takes the strongest against the enemies'
 /// share of vehicles, slot 2 the best against infantry and slot 3 the best against vehicles, and further slots slot
-/// 1's. A building fighting on its tile keeps the weapons it had when the fight started until the fight is over
+/// 1's. A building in a fight keeps the weapons it had when the fight started until the fight is over
 /// (3118).
 /// </summary>
 [TestClass]
@@ -156,13 +156,12 @@ public class BuildingWeaponPickTests : StarDriveTest
     {
         Planet theirs = AddHomeWorldToEmpire(new Vector2(400_000), Enemy);
         foreach (Troop t in theirs.Troops.GetTroopsOf(Enemy).ToArray())
-            theirs.Troops.TryRemoveTroop(theirs.TilesList.First(tile => tile.TroopsHere.ContainsRef(t)), t, quiet: true);
-        PlanetGridSquare[] free = theirs.TilesList.Where(t => t.NothingOnTile).ToArray();
+            theirs.Troops.TryRemoveTroop(t, quiet: true);
         for (int i = 0; i < 3; ++i)
-            theirs.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy), free[i]);
+            theirs.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy));
         Troop tank = ResourceManager.CreateTroop("Spider Tank", Enemy);
         tank.UnitArmor = 0.6f;
-        theirs.AddTroop(tank, free[3]);
+        theirs.AddTroop(tank);
 
         SetWar(Player, Enemy, false);
         Player.UpdateHeavyTeams();
@@ -178,22 +177,21 @@ public class BuildingWeaponPickTests : StarDriveTest
     public void AFightingBuildingKeepsItsWeaponsUntilTheFightIsOver()
     {
         Player.SetEnemySquadsForTesting(-1f, 750f);
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
-        Building b = tile.Building;
+        Building b = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.Building.GroundSlots > 0).Building;
         Assert.AreEqual(Light, b.GroundWeapon(0, Player).UID, "setup: the building fires the strongest");
         Troop raiders = ResourceManager.CreateTroop("Space Marine", Enemy);
-        Homeworld.AddTroop(raiders, tile);
-        TileFight.Update(tile, Homeworld, 0.02f);
-        Assert.IsTrue(tile.Fighting, "setup: the fight started");
+        Homeworld.AddTroop(raiders);
+        GroundFight.Update(Homeworld, 0.02f);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: the fight started");
 
         Player.SetBuildingWeaponPicks(new[] { Heavy });
         Assert.AreEqual(Light, b.GroundWeapon(0, Player).UID, "the fight goes on with the weapon it started with");
         Assert.AreEqual(Heavy, Player.GroundWeaponForSlot(0).UID, "while a building not fighting takes the new pick at once");
 
-        Homeworld.Troops.TryRemoveTroop(tile, raiders, quiet: true);
-        for (int i = 0; i < 500 && tile.Fighting; ++i)
-            TileFight.Update(tile, Homeworld, 0.02f);
-        Assert.IsFalse(tile.Fighting, "setup: the fight is over");
+        Homeworld.Troops.TryRemoveTroop(raiders, quiet: true);
+        for (int i = 0; i < 500 && Homeworld.Troops.Field.Fighting; ++i)
+            GroundFight.Update(Homeworld, 0.02f);
+        Assert.IsFalse(Homeworld.Troops.Field.Fighting, "setup: the fight is over");
         Assert.AreEqual(Heavy, b.GroundWeapon(0, Player).UID, "then it re-arms");
     }
 
@@ -201,15 +199,14 @@ public class BuildingWeaponPickTests : StarDriveTest
     public void ABuildingFinishedDuringAFightLocksItsWeaponsWhenItFirstFights()
     {
         Player.SetEnemySquadsForTesting(-1f, 750f);
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
-        Building b = tile.Building;
-        Homeworld.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy), tile);
-        TileFight.Update(tile, Homeworld, 0.02f);
-        Assert.IsTrue(tile.Fighting, "setup: the fight started");
+        Building b = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.Building.GroundSlots > 0).Building;
+        Homeworld.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy));
+        GroundFight.Update(Homeworld, 0.02f);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: the fight started");
         b.GroundSlotWeapons = null;
         Player.SetBuildingWeaponPicks(new[] { Heavy });
-        TileFight.Update(tile, Homeworld, 0.02f);
-        TileFight.Update(tile, Homeworld, 0.02f);
+        GroundFight.Update(Homeworld, 0.02f);
+        GroundFight.Update(Homeworld, 0.02f);
         Player.SetBuildingWeaponPicks(new[] { Cheap });
         Assert.AreEqual(Heavy, b.GroundWeapon(0, Player).UID, "it locks the pick it had when it first fought");
     }
@@ -227,7 +224,7 @@ public class BuildingWeaponPickTests : StarDriveTest
     {
         Player.SetEnemySquadsForTesting(0.4f, 0.5f);
         Player.SetBuildingWeaponPicks(new[] { null, Heavy });
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
+        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.Building.GroundSlots > 0);
         tile.Building.GroundSlotWeapons = new[] { Cheap };
         UState.StarDate = 1001f;
 

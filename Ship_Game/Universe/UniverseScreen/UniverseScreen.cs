@@ -241,7 +241,7 @@ namespace Ship_Game
 
         void OnGroundShot(GroundShot shot)
         {
-            if (!LookingAtPlanet || workersPanel is not CombatScreen viewed || viewed.P != shot.Tile.P || !viewed.PlaysFightOn(shot.Tile))
+            if (!LookingAtPlanet || workersPanel is not CombatScreen viewed || viewed.P != shot.Planet)
                 return;
 
             if (Interlocked.Increment(ref QueuedGroundShots) > MaxQueuedGroundShots)
@@ -253,7 +253,7 @@ namespace Ship_Game
             RunOnNextFrame(() =>
             {
                 Interlocked.Decrement(ref QueuedGroundShots);
-                if (LookingAtPlanet && workersPanel is CombatScreen screen && screen.P == shot.Tile.P)
+                if (LookingAtPlanet && workersPanel is CombatScreen screen && screen.P == shot.Planet)
                     screen.PlayGroundShot(shot);
             });
         }

@@ -184,7 +184,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
     {
         Unlock(Enemy, Odd, Weak);
         Assert.IsTrue(ResourceManager.TryCreateTroop(Design(Marine), Enemy, out Troop squad), "setup: a squad with Basic Rifles");
-        Home.AddTroop(squad, Home.TilesList.First(t => t.CanLandOn(Enemy)));
+        Home.AddTroop(squad);
         Enemy.StartMarkedRefits();
         QueueItem refit = Home.ConstructionQueue.Single(q => q.RefitTroop == squad);
         AssertEqual(Rockets, refit.TroopDesignName, "it leaves for a refit to the premade design, priced by it");
@@ -203,7 +203,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
         Unlock(Enemy, Meh, Odd, Weak);
         TroopDesign mehs = TroopDesign.Parse("x", $"Version=4\nName=TEST_AIDMehs\nTroop={Marine}\nWeapons={Meh}\n");
         Assert.IsTrue(ResourceManager.TryCreateTroop(mehs, Enemy, out Troop squad), "setup: a squad with weaker rifles");
-        Home.AddTroop(squad, Home.TilesList.First(t => t.CanLandOn(Enemy)));
+        Home.AddTroop(squad);
         Enemy.StartMarkedRefits();
         Assert.IsTrue(squad.RefitTo == null && !Home.ConstructionQueue.Any(q => q.RefitTroop == squad),
                       "the premade design would make it 22% stronger, too little, though the automatic one would make it 29%");

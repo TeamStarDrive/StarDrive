@@ -206,14 +206,14 @@ namespace Ship_Game
             return false;
         }
 
-        void TroopActions(Empire triggeredBy, Planet p, PlanetGridSquare eventLocation)
+        void TroopActions(Empire triggeredBy, Planet p)
         {
             if (TroopsGranted != null)
             {
                 foreach (string troopName in TroopsGranted)
                 {
                     if (ResourceManager.TryCreateTroop(troopName, triggeredBy, out Troop t) &&
-                        !t.TryLandTroop(p, eventLocation))
+                        !t.TrySpawnOn(p))
                     {
                         t.Launch(p);
                     }
@@ -224,16 +224,10 @@ namespace Ship_Game
             {
                 foreach (string troopName in TroopsToSpawn)
                 {
-                    if (p.GetFreeTiles(p.Universe.Unknown) == 0 && !p.BumpOutTroop(p.Universe.Unknown))
-                    {
-                        Log.Warning($"Could not bump out any troop from {p.Name} after event");
-                        return;
-                    }
-
                     if (!ResourceManager.TryCreateTroop(troopName, p.Universe.Unknown, out Troop t))
                         continue;
 
-                    if (!t.TryLandTroop(p, eventLocation))
+                    if (!t.TrySpawnOn(p))
                     {
                         t.SetOwner(p.Universe.Remnants);
                         t.Launch(p);
@@ -283,7 +277,7 @@ namespace Ship_Game
             if (p != null)
             {
                 BuildingActions(p, eventLocation);
-                TroopActions(triggeredBy, p, eventLocation);
+                TroopActions(triggeredBy, p);
             }
             else if (SetRandomPlanet(triggeredBy.Universe)) //events that trigger on other planets
             {
@@ -292,7 +286,7 @@ namespace Ship_Game
                     eventLocation = p.TilesList[p.TilesList.Count / 2];
 
                 BuildingActions(p, eventLocation);
-                TroopActions(triggeredBy, p, eventLocation);
+                TroopActions(triggeredBy, p);
             }
         }
     }

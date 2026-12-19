@@ -863,7 +863,8 @@
     <Compile Include="Ship_Game\Troops\TroopDesignEditor.cs" />
     <Compile Include="Ship_Game\Troops\TroopModuleChoice.cs" />
     <Compile Include="Ship_Game\Troops\TroopPaint.cs" />
-    <Compile Include="Ship_Game\Troops\TileFight.cs" />
+    <Compile Include="Ship_Game\Troops\GroundFight.cs" />
+    <Compile Include="Ship_Game\Troops\GroundField.cs" />
     <Compile Include="Ship_Game\Troops\GroundGear.cs" />
     <Compile Include="Ship_Game\Gameplay\Asteroid.cs" />
     <Compile Include="Ship_Game\GameScreens\FleetDesign\FleetDesignScreen.cs" />
@@ -910,7 +911,6 @@
     <Compile Include="Ship_Game\AI\ShipAI\ShipAI.cs" />
     <Compile Include="Ship_Game\UI\Submenu.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatScreen.cs" />
-    <Compile Include="Ship_Game\GameScreens\CombatScreen\GridCells.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileParticles.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileShots.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileView.cs" />

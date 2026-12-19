@@ -111,8 +111,7 @@ namespace Ship_Game
         public int NumTroopsCanLaunchFor(Empire empire) => Troops.NumTroopsCanLaunchFor(empire);
 
         public bool AnyOfOurTroops(Empire us)           => Troops.WeHaveTroopsHere(us);
-        public int GetFreeTiles(Empire us)              => Troops.NumFreeTiles(us);
-        public int GetEnemyAssets(Empire us)            => Troops.GetEnemyAssets(us);
+        public int RoomForSquads(Empire us)             => Troops.RoomFor(us);
         public float GetGroundStrength(Empire empire)   => Troops.GroundStrength(empire);
         public bool TroopsHereAreEnemies(Empire empire) => Troops.TroopsHereAreEnemies(empire);
         public bool WeAreInvadingHere(Empire empire)    => Troops.WeAreInvadingHere(empire);
@@ -244,7 +243,7 @@ namespace Ship_Game
             return (maxPopValToUse * Empire.RacialEnvModifer(Category, empire) + PopulationBonus).LowerBound(minimumPop);
         }
 
-        public int FreeTilesWithRebaseOnTheWay(Empire empire)
+        public int RoomForSquadsWithRebaseOnTheWay(Empire empire)
         {
             int rebasingTroops = 0;
             if (Owner != null)
@@ -257,7 +256,7 @@ namespace Ship_Game
                         rebasingTroops++;
                 }
             }
-            return (GetFreeTiles(empire) - rebasingTroops).Clamped(0, TileArea);
+            return (RoomForSquads(empire) - rebasingTroops).Clamped(0, TroopManager.MaxSquadsASide);
         }
 
         public int ShipsLandingTroopsHere(Empire empire)
@@ -439,7 +438,7 @@ namespace Ship_Game
             Budget = new(this, owner);
         }
 
-        public bool HasGroundFight => Troops.AnyTileFight;
+        public bool HasGroundFight => Troops.AnyFight;
 
         public bool GroundFightBlocksDeal(Empire us, Empire them, bool dealMakesPeace)
             => HasGroundFight && !(dealMakesPeace && Troops.FightsOnlyBetween(us, them));
@@ -1339,13 +1338,6 @@ namespace Ship_Game
             }
         }
 
-        public void SearchAndRemoveTroopFromAllTiles(Troop t)
-        {
-            for (int i = 0; i < TilesList.Count; i++)
-                if (TilesList[i].TroopsHere.Remove(t))
-                    return;
-        }
-
         // the chance in percent that a ship crashing here leaves a crash site, or a meteor a crater
         internal float CrashChance(Ship ship)
         {
@@ -1434,7 +1426,6 @@ namespace Ship_Game
 
         void CrashMeteor(Ship meteor, PlanetGridSquare tile)
         {
-            tile.KillAllTroops(this);
             if (tile.BuildingOnTile)
             {
                 if (tile.BuildingOnTile)
@@ -1689,14 +1680,6 @@ namespace Ship_Game
         public int NumActiveCrashSites => TilesList.Count(t => t.IsCrashSiteActive);
 
         // Bump out an enemy troop to make room available (usually for spawned troops via events)
-        public bool BumpOutTroop(Empire empire)
-        {
-            Troop[] enemyTroops = Troops.GetTroopsNotOf(empire).ToArr();
-            if (enemyTroops.Length == 0) // we completely filled the planet by ourselves
-                return false;
-            Troop lastEnemyTroop = enemyTroops[enemyTroops.Length - 1];
-            return lastEnemyTroop.Launch(forceLaunch: true) != null;
-        }
 
 
         public float TotalGeodeticOffense => BuildingGeodeticOffense + OrbitalStations.Sum(o => o.BaseStrength);

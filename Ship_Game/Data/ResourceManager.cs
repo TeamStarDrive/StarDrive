@@ -2828,8 +2828,8 @@ namespace Ship_Game
             ValidateGroundWeaponStats(w);
             if (w.HitChance <= 0f)
                 Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it never hits");
-            if (TakesTooLongToCrossATile(w))
-                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} takes over {TileFight.SlowestFieldCrossing} s to cross a tile: raise its ProjectileSpeed");
+            if (TakesTooLongToCrossTheBattlefield(w))
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} takes over {GroundFight.SlowestFieldCrossing} s to cross the battlefield: raise its ProjectileSpeed");
             if (w.BaseRange > 0f && w.GroundEffectiveRange <= 0f)
                 Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has a Range but no GroundEffectiveRange: ground weapons reach by GroundEffectiveRange and GroundMaxRange");
             if (w.GroundPicture.NotEmpty() && !TextureFileExists(w.GroundPicture))
@@ -2899,8 +2899,8 @@ namespace Ship_Game
             return valid;
         }
 
-        internal static bool TakesTooLongToCrossATile(IWeaponTemplate w)
-            => w.ProjectileSpeed > 0f && TileFight.FieldWidth / w.ProjectileSpeed > TileFight.SlowestFieldCrossing;
+        internal static bool TakesTooLongToCrossTheBattlefield(IWeaponTemplate w)
+            => w.ProjectileSpeed > 0f && GroundFight.BattleWidth / w.ProjectileSpeed > GroundFight.SlowestFieldCrossing;
 
         static void AddGroundWeapon(WeaponTemplate w)
         {
