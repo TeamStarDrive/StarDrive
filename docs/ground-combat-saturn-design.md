@@ -22,7 +22,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-19,
-decisions up to 3336). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3337). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') and the Terrans' and the Cordrazine's vehicles (2b-3) are built, the parts marked "coming" are
@@ -86,7 +86,8 @@ way: the Owlwok Stomper at Armor and the Cordrazine War Orb, airborne, at Fighte
 are coming (2b-3). A mod with its own `Armor.xml` or `FighterTheory.xml`, as Combined Arms and Star Trek have, unlocks these
 vehicles only once it adds their `UnlockedTroop` entries. A troop on a technology that unlocks other things leaves
 its type for the AI's research as those make it; only a technology of troops alone is a ground-combat one (3335). The creatures (Antlion, Wyvern 8 balanced as 3, and the Skeleton) come only from
-events. A race may have several vehicles.
+events. A race may have several vehicles. Rebels rise as their race's soldier, and as a vehicle only in a race that
+has no soldier, whatever its troop files' names (3337).
 
 Squad colors (3040 A, 3045 A, 3046, 3110-3112, 3119-3122): each fireteam of one of the player's designs wears the
 color its design gives that team in the Armory, the empire's color or one of 11 swatches, and follows it when the
@@ -1023,6 +1024,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3334 | On the combat screen the mouse wheel zooms the field toward the pointer, a little a notch, up to twice its size, and back to the whole field; a zoomed field moves by dragging it with the left button or with WASD or the arrow keys while the combat screen has the input, and never past its edges; the field's outline in its owner's color zooms with it, its close button and the bar stay as they are, and a field that closes forgets its zoom (Gilad, 2026-12-19; smooth over one step to twice, and dragging and WASD over dragging alone). |
 | 3335 | A: a troop unlock makes a technology a ground-combat technology for the AI's research only when nothing else it unlocks gives it a type, as ground weapons leave a technology's type alone, so Fighter Theory stays a ship technology for every race though it unlocks the Terrans' gunship, and Armor stays a ground-combat one. B, the AI's ship-technology check reading every type a technology has, so a technology can be both a ship and a ground-combat one, comes with the balance pass, since 18 vanilla technologies already have both kinds, the hull technologies among them, and it moves how every AI climbs the hull line (Gilad, 2026-12-19; over B now and over unlocking the airborne vehicles at a ground-combat technology). |
 | 3336 | An airborne unit's weapon with less than 10 range, such as claws or talons, reaches an airborne target: 3287 keeps such weapons from units in the air only when their wielder is on the ground or is a combat building. The Armory says such a weapon cannot hit airborne units only when the body being designed is not airborne (Gilad, 2026-12-19). |
+| 3337 | Rebels rise as their race's soldier, whether an espionage operation or an agent raises them or an empire that cannot pay its way: the first troop type the empire can build that is not a vehicle, or the first vehicle if it has no other. Before, they rose as the first troop type it could build in file-name order, so a Terran empire past Armor raised Federation Battle Tanks and a Cordrazine one past Fighter Theory Cordrazine War Orbs (Gilad, 2026-12-19; over leaving it). |
 
 ## How ground combat worked before Saturn
 

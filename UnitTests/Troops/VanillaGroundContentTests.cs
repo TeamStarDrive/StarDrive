@@ -20,7 +20,8 @@ namespace UnitTests.Troops;
 /// 3325, 3328). The Terrans have their own vehicles: the Federation Gunship, airborne, which Fighter Theory unlocks for
 /// them only, with the drone's numbers, and the Federation Battle Tank, which Armor unlocks for them only, with the Spider
 /// Tank's, both until the balance pass, each with its own frames, wrecks and icon (3323, 3325, 3331), and so have the
-/// Cordrazine: the Cordrazine War Orb, airborne, at Fighter Theory, and the Owlwok Stomper at Armor.
+/// Cordrazine: the Cordrazine War Orb, airborne, at Fighter Theory, and the Owlwok Stomper at Armor. Rebels rise as
+/// their race's soldier, not its vehicles (3337).
 /// </summary>
 [TestClass]
 public class VanillaGroundContentTests : StarDriveTest
@@ -218,6 +219,29 @@ public class VanillaGroundContentTests : StarDriveTest
     {
         CreateUniverseAndPlayerEmpire("Cordrazine", "Human");
         ARaceVehicle("Owlwok Stomper", "Cordrazine", "Armor", "Spider Tank", "Spider Tank Cannon", "stomper_idle", airborne: false);
+    }
+
+    [TestMethod]
+    public void RebelsRiseAsTheirRacesSoldierAndNotItsVehicles()
+    {
+        CreateUniverseAndPlayerEmpire("Cordrazine", "Human");
+        foreach (string tech in new[] { "Armor", "FighterTheory" })
+        {
+            Player.UnlockTech(tech, TechUnlockType.Normal);
+            Enemy.UnlockTech(tech, TechUnlockType.Normal);
+        }
+        Assert.IsTrue(Player.WeCanBuildTroop("Cordrazine War Orb") && Enemy.WeCanBuildTroop("Federation Battle Tank"),
+                      "setup: both races have vehicles whose names come before their soldiers'");
+        Assert.AreEqual("Owlwok Infantry", Player.RebelTroopType(), "the Cordrazine's rebels are Owlwoks (3337)");
+        Assert.AreEqual("Space Marine", Enemy.RebelTroopType(), "and the Terrans' Space Marines");
+
+        Planet colony = AddHomeWorldToEmpire(new Vector2(200_000), Enemy);
+        Enemy.AddRebellion(colony, 2);
+        Empire rebels = UState.GetEmpireByName(Enemy.data.RebelName);
+        Troop[] risen = colony.Troops.GetTroopsOf(rebels).ToArray();
+        Assert.IsTrue(risen.Length == 2 && risen.All(t => !t.IsVehicle), $"a rebellion lands soldiers ({risen.Length})");
+        Troop deserter = UState.CreateRebelTroop(rebels);
+        Assert.IsTrue(deserter != null && !deserter.IsVehicle, "and so does an empire that cannot pay its troops");
     }
 
     [TestMethod]

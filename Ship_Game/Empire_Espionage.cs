@@ -108,21 +108,32 @@ namespace Ship_Game
             if (rebels == null)
                 rebels = Universe.GetEmpireByName(data.RebelName);
 
-            for (int i = 0; i < numTroops; i++)
+            string troopType = RebelTroopType();
+            for (int i = 0; i < numTroops && troopType != null; i++)
             {
-                foreach (string troopType in ResourceManager.TroopTypes)
+                if (ResourceManager.TryCreateTroop(troopType, rebels, out Troop t))
                 {
-                    if (WeCanBuildTroop(troopType) && ResourceManager.TryCreateTroop(troopType, rebels, out Troop t))
-                    {
-                        t.Name = rebels.data.TroopName.Text;
-                        t.Description = rebels.data.TroopDescription.Text;
-                        if (!t.TryLandTroop(targetPlanet))
-                            t.Launch(targetPlanet); // launch the rebels
-
-                        break;
-                    }
+                    t.Name = rebels.data.TroopName.Text;
+                    t.Description = rebels.data.TroopDescription.Text;
+                    if (!t.TryLandTroop(targetPlanet))
+                        t.Launch(targetPlanet); // launch the rebels
                 }
             }
+        }
+
+        public string RebelTroopType()
+        {
+            string vehicle = null;
+            var types = ResourceManager.TroopTypes;
+            for (int i = 0; i < types.Count; ++i)
+            {
+                if (!WeCanBuildTroop(types[i]) || !ResourceManager.GetTroopTemplate(types[i], out Troop body))
+                    continue;
+                if (!body.IsVehicle)
+                    return types[i];
+                vehicle ??= types[i];
+            }
+            return vehicle;
         }
 
         public bool TryGetRebels(out Empire rebels)
