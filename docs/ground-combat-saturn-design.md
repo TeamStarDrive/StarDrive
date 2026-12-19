@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight) and 4 (PR #593, troop design) are merged into
 `saturn-1.70`. Phase 5, which replaces the tiles with one field for the whole planet (3271), is being built on
 `features/saturn-1.70-groundcombat/phase5`, and boarding is phase 6. Progress is tracked under
-[Release plan](#release-plan). Decisions 2815-3354 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+[Release plan](#release-plan). Decisions 2815-3355 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -21,8 +21,8 @@ until they are ready.
 
 ## Current state, for mods
 
-This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-19,
-decisions up to 3354). The decision log below records how it got here, in order; where an older decision or a later
+This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-20,
+decisions up to 3355). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') and every race's own vehicles (2b-3) are built, the parts marked "coming" are
@@ -209,6 +209,8 @@ Default=true
   its damage per second, its main weapon's effective and max range and its speed, in red when the team cannot move;
   then its armor, its shield per unit, its healing a second and its cost. The teams' damage, healing and costs add up
   to the squad's (3250, 3345, 3350, 3353). No hint text stands under the cards (3354).
+- Lines in the color of a card's frame part its pictures from its slots, its slots from its stats and its stats
+  from its Close in box, and one runs down between its two stat columns (3355).
 
 ### Ground weapons
 
@@ -1056,6 +1058,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3352 | An empty slot's name is in bold, in the panels' size of print or, where that does not fit, the small one. Amends 3349 (Gilad, 2026-12-19). |
 | 3353 | A card's team stats begin with the team's hit chance, its main weapon's with its gear's aim as the fight counts it, above its damage per second, and the second column begins with its armor: hit chance, damage, range and speed on the left, armor, shield, healing and cost on the right. Amends 3350 (Gilad, 2026-12-20). |
 | 3354 | The hint under the Armory's cards ("Click an item in the list to pick it up...") goes, and its text with it (Gilad, 2026-12-20). |
+| 3355 | An Armory card draws four lines in its frame's color: one between its pictures and its Weapon slots, one between its Gear slots and its stats, one between its stats and its Close in box, and one down between its two stat columns. D of the preview sheet, with the line above the slots added (Gilad, 2026-12-20). |
 
 ## How ground combat worked before Saturn
 
@@ -1761,6 +1764,8 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     twice their size, made for the 15 race vehicles from their master pictures (3351); the empty boxes' names in bold
     (3352); each team's hit chance at the top of its stats and its armor at the top of the second column (3353); no hint
     text under the cards (3354).
+  - [x] 3c. Lines on a card between its pictures and its slots, its slots and its stats, its stats and its Close in
+    box, and down between its two stat columns (3355).
 - [ ] **4. The balance pass** and the AI-only galaxy probe (2969 A), with the squad sizes' `UnitCount`, HP and prices
   (3276), the Ancient Assault Drone premade's second weapon (3329), the AI's ship-technology check reading every
   type a technology has, with an AI-only galaxy run before and after (3335 B), and the balance notes under Open.

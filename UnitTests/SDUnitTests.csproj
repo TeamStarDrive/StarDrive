@@ -373,6 +373,7 @@
     <Compile Include="Ships\ShipAITests.cs" />
     <Compile Include="Ships\ShipDesignUtilsTests.cs" />
     <Compile Include="StarDriveTest.Assert.cs" />
+    <Compile Include="StarDriveTest.Render.cs" />
     <Compile Include="StarDriveTestContext.cs" />
     <Compile Include="StoryAndEvents\ArtifactDiscoveryTests.cs" />
     <Compile Include="StoryAndEvents\OwlwokFreedomEventTests.cs" />

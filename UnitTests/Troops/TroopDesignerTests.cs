@@ -24,7 +24,8 @@ namespace UnitTests.Troops;
 /// dropped on a team's slot goes to that team, a double-click gives it to every team, Copy to all gives every team one
 /// team's loadout, Clear gives a team its standard loadout back, and a right-click empties an armor or gear slot but
 /// never a weapon. The squad it shows is built and priced team by team, and each team's card shows its name at its top,
-/// its slots as bare picture boxes that name their kind while empty, and its own stats under them. With no body to design
+/// its slots as bare picture boxes that name their kind while empty, and its own stats under them, with a line above its
+/// slots, one above and one under its stats and one between their two columns. With no body to design
 /// the screen shows only a note, and leaving it for another screen hands that screen its pause.
 /// </summary>
 [TestClass]
@@ -1008,6 +1009,67 @@ public class TroopDesignerTests : StarDriveTest
         {
             marine.Soldiers = soldiers;
             screen?.Dispose();
+            UState.Paused = paused;
+        }
+    }
+
+    static bool DrawnAlong(Color[] pixels, int width, in RectF line)
+    {
+        for (int k = 1; k <= 3; ++k)
+        {
+            int x = (int)(line.X + line.W * k / 4f);
+            int y = (int)(line.Y + line.H * k / 4f);
+            bool found = false;
+            for (int dy = -1; dy <= 1; ++dy)
+                for (int dx = -1; dx <= 1; ++dx)
+                    found |= pixels[(y + dy) * width + x + dx] == ArmoryScreen.CardFrameColor;
+            if (!found)
+                return false;
+        }
+        return true;
+    }
+
+    [TestMethod]
+    public void ACardDrawsALineAboveItsSlotsAboveAndUnderItsStatsAndBetweenItsTwoStatColumns()
+    {
+        bool paused = UState.Paused;
+        ArmoryScreen screen = TankScreen();
+        try
+        {
+            Assert.IsTrue(screen.Editor.Figures > 1, "setup: more than one card");
+            for (int f = 0; f < screen.Editor.Figures; ++f)
+            {
+                RectF card = screen.CardRectForTesting(f);
+                RectF stats = screen.TeamStatsRectForTesting(f);
+                RectF gear = screen.SlotRectForTesting(f, LoadoutKind.Gear, screen.Editor.SlotsOf(LoadoutKind.Gear) - 1);
+                RectF aboveSlots = screen.Separator(f, 0);
+                RectF aboveStats = screen.Separator(f, 1);
+                RectF underStats = screen.Separator(f, 2);
+                RectF between = screen.Separator(f, 3);
+                Assert.IsTrue(aboveSlots.Y - screen.SoldiersRectForTesting(f).Bottom >= 5f
+                              && screen.SlotRectForTesting(f, LoadoutKind.Weapons).Y - aboveSlots.Bottom >= 5f,
+                              $"card {f + 1}: a line in the space between its pictures and its Weapon slots (3355)");
+                Assert.IsTrue(aboveStats.Y - gear.Bottom >= 5f && stats.Y - aboveStats.Bottom >= 5f,
+                              $"card {f + 1}: one in the space between its Gear slots and its stats");
+                Assert.IsTrue(underStats.Y >= stats.Bottom && screen.TeamChecksForTesting[f].Y - underStats.Bottom >= 5f,
+                              $"card {f + 1}: one between its stats and its Close in box");
+                foreach (RectF line in new[] { aboveSlots, aboveStats, underStats })
+                    Assert.IsTrue(line.H == 1f && line.X > card.X && line.X <= card.X + 10.5f && line.Right < card.Right && line.Right >= card.Right - 10.5f,
+                                  $"card {f + 1}: each across the card, inside its frame");
+                Assert.IsTrue(between.W == 1f && between.X > ArmoryScreen.TeamStatCell(stats, 0).Right
+                              && between.Right < ArmoryScreen.TeamStatCell(stats, 4).X && between.Y >= stats.Y && between.Bottom <= stats.Bottom,
+                              $"card {f + 1}: and one down between its two stat columns");
+            }
+
+            int width = GameBase.ScreenWidth;
+            Color[] drawn = RenderSprites(width, GameBase.ScreenHeight, screen.DrawCardsForTesting);
+            for (int f = 0; f < screen.Editor.Figures; ++f)
+                for (int i = 0; i < ArmoryScreen.Separators; ++i)
+                    Assert.IsTrue(DrawnAlong(drawn, width, screen.Separator(f, i)), $"card {f + 1}: line {i + 1} drawn in the card frame's color");
+        }
+        finally
+        {
+            screen.Dispose();
             UState.Paused = paused;
         }
     }

@@ -92,29 +92,6 @@ public class ZoomedTileUnitsTests : StarDriveTest
             Assert.IsTrue(View.Standing[i - 1].Y <= View.Standing[i].Y, "back to front");
     }
 
-    XnaColor[] Render(int width, int height, Action<SpriteBatch> draw)
-    {
-        GraphicsDevice device = Game.GraphicsDevice;
-        using var target = new RenderTarget2D(device, width, height, mipMap: false, SurfaceFormat.Color, DepthFormat.None);
-        RenderTargetBinding[] before = device.GetRenderTargets();
-        try
-        {
-            device.SetRenderTarget(target);
-            device.Clear(XnaColor.White);
-            using var batch = new SpriteBatch(device);
-            batch.SafeBegin(SpriteBlendMode.AlphaBlend);
-            draw(batch);
-            batch.SafeEnd();
-        }
-        finally
-        {
-            device.SetRenderTargets(before);
-        }
-        var pixels = new XnaColor[width * height];
-        target.GetData(pixels);
-        return pixels;
-    }
-
     static bool White(XnaColor c) => c.R >= 250 && c.G >= 250 && c.B >= 250;
     static bool Darkened(XnaColor c) => c.R <= 200 && c.G <= 200 && c.B <= 200;
 
@@ -136,7 +113,7 @@ public class ZoomedTileUnitsTests : StarDriveTest
         Troop troop = figure.Troop;
         int width = Screen.ScreenWidth;
         int height = Screen.ScreenHeight;
-        XnaColor[] drawn = Render(width, height, batch => View.DrawUnit(batch, figure, fighting: false, clock: 0.0));
+        XnaColor[] drawn = RenderSprites(width, height, batch => View.DrawUnit(batch, figure, fighting: false, clock: 0.0));
 
         SubTexture frame = troop.UnitFrame(Homeworld.Universe, ZoomedTileView.IdleShare(0.0, figure.Order));
         float zoom = ZoomedTileView.FrameSize * View.UnitSizeAt(troop, figure.Y) / ZoomedTileView.FramePixels;
@@ -144,7 +121,7 @@ public class ZoomedTileUnitsTests : StarDriveTest
         Vector2 feet = View.FieldToScreen(figure.X, figure.Y);
         XnaVector2 at = ZoomedTileView.FrameCorner(frame, feet, zoom, right);
         XnaColor? paint = troop.SquadColor;
-        XnaColor[] bare = Render(width, height, batch => ZoomedTileView.DrawPainted(batch, frame,
+        XnaColor[] bare = RenderSprites(width, height, batch => ZoomedTileView.DrawPainted(batch, frame,
             paint != null ? troop.PaintOf(Homeworld.Universe, frame) : null, paint, at, 1f, 0f, XnaVector2.Zero, zoom,
             right ? SpriteEffects.None : SpriteEffects.FlipHorizontally));
 
@@ -326,8 +303,8 @@ public class ZoomedTileUnitsTests : StarDriveTest
         UState.EvtOnGroundShot += shot => Screen.PlayGroundShot(shot);
         View.CollectFigures(fighting: true);
         ZoomedTileView.Figure figure = View.Figures.First(f => f.Troop == marines);
-        XnaColor[] OnTheField() => Render(Screen.ScreenWidth, Screen.ScreenHeight,
-                                          batch => View.DrawUnit(batch, figure, fighting: true, clock: 10.0));
+        XnaColor[] OnTheField() => RenderSprites(Screen.ScreenWidth, Screen.ScreenHeight,
+                                                 batch => View.DrawUnit(batch, figure, fighting: true, clock: 10.0));
         XnaColor[] before = OnTheField();
         int drawn = before.Count(c => !White(c));
         Assert.IsTrue(drawn > 100, $"setup: the unit is drawn ({drawn} pixels)");

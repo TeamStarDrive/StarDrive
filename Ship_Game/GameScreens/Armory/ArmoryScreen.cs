@@ -28,12 +28,16 @@ namespace Ship_Game.GameScreens.Armory
         const float NameTop = 6f;
         const float PicturesTop = 26f;
         const float PictureHeight = 104f;
-        const float SlotsTop = PicturesTop + PictureHeight + 8f;
+        const float SeparatorSpace = 7f;
+        const float PicturesLineTop = PicturesTop + PictureHeight + SeparatorSpace;
+        const float SlotsTop = PicturesLineTop + SeparatorSpace;
         const float SlotGap = 8f;
         const float BoxGap = 8f;
         const float StatRow = 17f;
         const int StatLines = 4;
         const float StatColumnGap = 24f;
+        internal const int Separators = 4;
+        internal static readonly Color CardFrameColor = new(60, 70, 80);
         const float MostVehicleUpscale = 2f;
         const float ScrollBarWidth = 10f;
         const float LeastCardScale = 0.3f;
@@ -560,8 +564,10 @@ namespace Ship_Game.GameScreens.Armory
             return top;
         }
 
-        float StatsTop => SlotTop(Kinds.Length) + 2f;
-        float ChecksTop => StatsTop + StatLines * StatRow + 6f;
+        float SlotsLineTop => SlotTop(Kinds.Length) - SlotGap + SeparatorSpace;
+        float StatsTop => SlotsLineTop + SeparatorSpace;
+        float StatsLineTop => StatsTop + StatLines * StatRow + 3f;
+        float ChecksTop => StatsLineTop + SeparatorSpace + 1f;
         float ButtonsTop => ChecksTop + 26f;
 
         static float NameY(in RectF card) => card.Y + NameTop;
@@ -904,7 +910,7 @@ namespace Ship_Game.GameScreens.Armory
                     continue;
                 RectF card = CardRect(f);
                 batch.FillRectangle(card, new Color(22, 28, 24));
-                batch.DrawRectangle(card, new Color(60, 70, 80));
+                batch.DrawRectangle(card, CardFrameColor);
                 string name = string.Format(Localizer.Token(label), f + 1);
                 batch.DrawString(Fonts.Arial12Bold, name, card.CenterX - Fonts.Arial12Bold.TextWidth(name) / 2f, NameY(card), Colors.Cream);
                 DrawSoldiers(batch, SoldiersRect(card), SoldiersOf(f), clock);
@@ -912,6 +918,8 @@ namespace Ship_Game.GameScreens.Armory
                     for (int s = 0; s < SlotsOf(k); ++s)
                         DrawSlot(batch, f, k, s);
                 DrawTeamStats(batch, f);
+                for (int i = 0; i < Separators; ++i)
+                    batch.FillRectangle(Separator(f, i), CardFrameColor);
             }
             if (CardsScroll)
             {
@@ -919,6 +927,20 @@ namespace Ship_Game.GameScreens.Armory
                 batch.FillRectangle(ScrollThumbRect, new Color(90, 105, 130));
             }
         }
+
+        internal RectF Separator(int figure, int index)
+        {
+            if (index == Separators - 1)
+            {
+                RectF stats = TeamStatsRect(figure);
+                return new RectF(stats.CenterX, stats.Y, 1f, stats.H - 2f);
+            }
+            RectF card = CardRect(figure);
+            float top = index == 0 ? PicturesLineTop : index == 1 ? SlotsLineTop : StatsLineTop;
+            return new RectF(card.X + 10f, card.Y + top, card.W - 20f, 1f);
+        }
+
+        internal void DrawCardsForTesting(SpriteBatch batch) => DrawCards(batch, 0f);
 
         void DrawTeamStats(SpriteBatch batch, int figure)
         {
