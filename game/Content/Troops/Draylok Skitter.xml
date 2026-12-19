@@ -1,0 +1,37 @@
+<Troop>
+  <Name>Draylok Skitter</Name>
+  <Description>A low, fast six-legged Draylok walker shaped like a lizard, in brown armor with the soldiers' red slash, its long head a gun with a glowing edge.</Description>
+  <TexturePath>DraylokSkitter/skitter_idle01</TexturePath>
+  <Icon>draylok_skitter</Icon>
+  <PaintHue>12</PaintHue>
+  <PaintHueRange>6</PaintHueRange>
+  <PaintMaxBrightness>0.75</PaintMaxBrightness>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/DraylokSkitter1</string>
+    <string>Troops/Fallen/DraylokSkitter2</string>
+  </UnitBodyPictures>
+
+  <RaceType>Draylok</RaceType>
+  <first_frame>1</first_frame>
+  <num_idle_frames>4</num_idle_frames>
+  <animated>true</animated>
+  <idle_x_offset>0</idle_x_offset>
+  <idle_y_offset>0</idle_y_offset>
+  <idle_path>DraylokSkitter/skitter_idle</idle_path>
+
+  <sound_attack>sd_ground_spidertank_01</sound_attack>
+
+  <Cost>100</Cost>
+  <Strength>15</Strength>
+  <UnitCount>3</UnitCount>
+  <Soldiers>3</Soldiers>
+  <GearSlots>2</GearSlots>
+  <UnitArmor>0.75</UnitArmor>
+  <UnitSpeed>3.5</UnitSpeed>
+  <HardAttack>60</HardAttack>
+  <BoardingStrength>15</BoardingStrength>
+  <SoftAttack>15</SoftAttack>
+  <TargetType>Hard</TargetType>
+  <Class>Armor</Class>
+  <MovementCue>sd_mech_march_03</MovementCue>
+</Troop>

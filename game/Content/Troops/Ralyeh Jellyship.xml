@@ -1,0 +1,42 @@
+<Troop>
+  <Name>Ralyeh Jellyship</Name>
+  <Description>A pale, glistening Ralyeh bio-craft like a jellyfish, its cyan core glowing in its bell and its tentacles trailing as it drifts above the field.</Description>
+  <TexturePath>RalyehJellyship/jellyship_idle01</TexturePath>
+  <Icon>ralyeh_jellyship</Icon>
+  <PaintHue>352</PaintHue>
+  <PaintHueRange>5</PaintHueRange>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/RalyehJellyship1</string>
+    <string>Troops/Fallen/RalyehJellyship2</string>
+  </UnitBodyPictures>
+  <JetPoints>
+    <Vector2><X>80</X><Y>57</Y></Vector2>
+  </JetPoints>
+  <JetColor>110,240,255</JetColor>
+
+  <RaceType>Ralyeh</RaceType>
+  <first_frame>1</first_frame>
+  <num_idle_frames>4</num_idle_frames>
+  <animated>true</animated>
+  <idle_x_offset>0</idle_x_offset>
+  <idle_y_offset>0</idle_y_offset>
+  <idle_path>RalyehJellyship/jellyship_idle</idle_path>
+
+  <sound_attack>sd_ground_spidertank_01</sound_attack>
+
+  <Cost>112.5</Cost>
+  <Strength>18</Strength>
+  <UnitCount>3</UnitCount>
+  <Soldiers>3</Soldiers>
+  <WeaponSlots>2</WeaponSlots>
+  <UnitDrawSize>1.5</UnitDrawSize>
+  <UnitArmor>0.75</UnitArmor>
+  <UnitSpeed>4</UnitSpeed>
+  <HardAttack>50</HardAttack>
+  <BoardingStrength>20</BoardingStrength>
+  <SoftAttack>40</SoftAttack>
+  <TargetType>Hard</TargetType>
+  <Airborne>true</Airborne>
+  <Class>Armor</Class>
+  <MovementCue>sd_tank_march_01</MovementCue>
+</Troop>

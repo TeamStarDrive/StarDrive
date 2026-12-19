@@ -137,6 +137,17 @@ public class TroopPaintTests : StarDriveTest
         Painted("Federation Battle Tank", 355f, 20f, cap: 0.85f);
         Painted("Cordrazine War Orb", 30f, 15f);
         Painted("Owlwok Stomper", 220f, 20f);
+        Painted("Draylok Crescent Skimmer", 310f, 20f);
+        Painted("Draylok Skitter", 12f, 6f, cap: 0.75f);
+        Painted("Kulrathi Kite Gunship", 45f, 20f);
+        Painted("Kulrathi Battle Sledge", 45f, 20f, cap: 0.9f);
+        Painted("Opteris Beetle Gunship", 355f, 15f);
+        Painted("Pollop Sky Skrode", 205f, 12f);
+        Painted("Pollop Root Crawler", 205f, 12f);
+        Painted("Ralyeh Jellyship", 352f, 5f);
+        Painted("Ralyeh Shrine Crawler", 352f, 5f);
+        Painted("Vulfar Howler", 220f, 20f);
+        Painted("Vulfar War Wagon", -1f, 20f, gray: true);
         foreach (string creature in new[] { "Antlion", "Wyvern", "Skeleton" })
             Assert.IsFalse(PaintRule.Of(ResourceManager.GetTroopTemplate(creature), out _), $"{creature} keeps its own colors");
     }
@@ -177,6 +188,17 @@ public class TroopPaintTests : StarDriveTest
         Finds("Federation Battle Tank", 946);
         Finds("Cordrazine War Orb", 945);
         Finds("Owlwok Stomper", 1137);
+        Finds("Draylok Crescent Skimmer", 686);
+        Finds("Draylok Skitter", 1457);
+        Finds("Kulrathi Kite Gunship", 1147);
+        Finds("Kulrathi Battle Sledge", 2304);
+        Finds("Opteris Beetle Gunship", 276);
+        Finds("Pollop Sky Skrode", 323);
+        Finds("Pollop Root Crawler", 880);
+        Finds("Ralyeh Jellyship", 138);
+        Finds("Ralyeh Shrine Crawler", 195);
+        Finds("Vulfar Howler", 234);
+        Finds("Vulfar War Wagon", 1152);
     }
 
     [TestMethod]

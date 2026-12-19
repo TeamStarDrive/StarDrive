@@ -20,8 +20,12 @@ namespace UnitTests.Troops;
 /// 3325, 3328). The Terrans have their own vehicles: the Federation Gunship, airborne, which Fighter Theory unlocks for
 /// them only, with the drone's numbers, and the Federation Battle Tank, which Armor unlocks for them only, with the Spider
 /// Tank's, both until the balance pass, each with its own frames, wrecks and icon (3323, 3325, 3331), and so have the
-/// Cordrazine: the Cordrazine War Orb, airborne, at Fighter Theory, and the Owlwok Stomper at Armor. Rebels rise as
-/// their race's soldier, not its vehicles (3337).
+/// Cordrazine, the Draylok, the Kulrathi, the Pollops, the Ralyeh and the Vulfen, each an airborne vehicle at Fighter
+/// Theory and a ground one at Armor: the Cordrazine War Orb and the Owlwok Stomper, the Draylok Crescent Skimmer and
+/// the Draylok Skitter, the Kulrathi Kite Gunship and the Kulrathi Battle Sledge, the Pollop Sky Skrode and the Pollop
+/// Root Crawler, the Ralyeh Jellyship and the Ralyeh Shrine Crawler, and the Vulfar Howler and the Vulfar War Wagon;
+/// the Opteris add the Opteris Beetle Gunship to their Spider Tank. Rebels rise as their race's soldier, not its
+/// vehicles (3337).
 /// </summary>
 [TestClass]
 public class VanillaGroundContentTests : StarDriveTest
@@ -30,10 +34,12 @@ public class VanillaGroundContentTests : StarDriveTest
 
     static readonly string[] VanillaTroops =
     {
-        "Ancient Assault Drone", "Antlion", "Cordrazine War Orb", "Draylok Infiltrator", "Federation Battle Tank",
-        "Federation Gunship", "Kulrathi Swordsbear", "Opteris Warrior", "Owlwok Infantry", "Owlwok Stomper", "Pollop Skroderiders",
-        "Ralyeh Cleric", "Skeleton", "Space Marine", "Spider Tank",
-        "Vulfar Grunt", "Wyvern",
+        "Ancient Assault Drone", "Antlion", "Cordrazine War Orb", "Draylok Crescent Skimmer", "Draylok Infiltrator",
+        "Draylok Skitter", "Federation Battle Tank", "Federation Gunship", "Kulrathi Battle Sledge", "Kulrathi Kite Gunship",
+        "Kulrathi Swordsbear", "Opteris Beetle Gunship", "Opteris Warrior", "Owlwok Infantry", "Owlwok Stomper",
+        "Pollop Root Crawler", "Pollop Skroderiders", "Pollop Sky Skrode", "Ralyeh Cleric", "Ralyeh Jellyship",
+        "Ralyeh Shrine Crawler", "Skeleton", "Space Marine", "Spider Tank", "Vulfar Grunt", "Vulfar Howler",
+        "Vulfar War Wagon", "Wyvern",
     };
 
     static readonly Map<string, int> BuildingSlots = new()
@@ -112,7 +118,10 @@ public class VanillaGroundContentTests : StarDriveTest
             int soldiers = troopType switch
             {
                 "Spider Tank" or "Ancient Assault Drone" or "Federation Gunship" or "Federation Battle Tank"
-                    or "Cordrazine War Orb" or "Owlwok Stomper" => 3,
+                    or "Cordrazine War Orb" or "Owlwok Stomper" or "Draylok Crescent Skimmer" or "Draylok Skitter"
+                    or "Kulrathi Kite Gunship" or "Kulrathi Battle Sledge" or "Opteris Beetle Gunship" or "Pollop Sky Skrode"
+                    or "Pollop Root Crawler" or "Ralyeh Jellyship" or "Ralyeh Shrine Crawler" or "Vulfar Howler"
+                    or "Vulfar War Wagon" => 3,
                 "Antlion" or "Wyvern" => 8,
                 _ => 12,
             };
@@ -219,6 +228,102 @@ public class VanillaGroundContentTests : StarDriveTest
     {
         CreateUniverseAndPlayerEmpire("Cordrazine", "Human");
         ARaceVehicle("Owlwok Stomper", "Cordrazine", "Armor", "Spider Tank", "Spider Tank Cannon", "stomper_idle", airborne: false);
+    }
+
+    [TestMethod]
+    public void TheDraylokCrescentSkimmerIsTheDrayloksAirborneVehicleAtFighterTheory()
+    {
+        CreateUniverseAndPlayerEmpire("Draylok", "Human");
+        ARaceVehicle("Draylok Crescent Skimmer", "Draylok", "FighterTheory", "Ancient Assault Drone", "Autocannon", "skimmer_idle", airborne: true);
+        Vector2[] jets = ResourceManager.GetTroopTemplate("Draylok Crescent Skimmer").JetPoints;
+        Assert.IsTrue(jets.Length == 2 && jets[0] == new Vector2(42f, 84f) && jets[1] == new Vector2(62f, 89f),
+                      "its jets start under the lower curve of its crescent");
+    }
+
+    [TestMethod]
+    public void TheDraylokSkitterIsTheDrayloksGroundVehicleAtArmor()
+    {
+        CreateUniverseAndPlayerEmpire("Draylok", "Human");
+        ARaceVehicle("Draylok Skitter", "Draylok", "Armor", "Spider Tank", "Spider Tank Cannon", "skitter_idle", airborne: false);
+    }
+
+    [TestMethod]
+    public void TheKulrathiKiteGunshipIsTheKulrathisAirborneVehicleAtFighterTheory()
+    {
+        CreateUniverseAndPlayerEmpire("Kulrathi", "Human");
+        ARaceVehicle("Kulrathi Kite Gunship", "Kulrathi", "FighterTheory", "Ancient Assault Drone", "Autocannon", "kitegunship_idle", airborne: true);
+        Vector2[] jets = ResourceManager.GetTroopTemplate("Kulrathi Kite Gunship").JetPoints;
+        Assert.IsTrue(jets.Length == 2 && jets[0] == new Vector2(50f, 78f) && jets[1] == new Vector2(72f, 77f),
+                      "its jets start under its body");
+    }
+
+    [TestMethod]
+    public void TheKulrathiBattleSledgeIsTheKulrathisGroundVehicleAtArmor()
+    {
+        CreateUniverseAndPlayerEmpire("Kulrathi", "Human");
+        ARaceVehicle("Kulrathi Battle Sledge", "Kulrathi", "Armor", "Spider Tank", "Spider Tank Cannon", "sledge_idle", airborne: false);
+    }
+
+    [TestMethod]
+    public void TheOpterisBeetleGunshipIsTheOpterisAirborneVehicleAtFighterTheory()
+    {
+        CreateUniverseAndPlayerEmpire("Opteris", "Human");
+        ARaceVehicle("Opteris Beetle Gunship", "Opteris", "FighterTheory", "Ancient Assault Drone", "Autocannon", "beetle_idle", airborne: true);
+        Vector2[] jets = ResourceManager.GetTroopTemplate("Opteris Beetle Gunship").JetPoints;
+        Assert.IsTrue(jets.Length == 2 && jets[0] == new Vector2(50f, 78f) && jets[1] == new Vector2(64f, 78f),
+                      "its jets start under its belly");
+    }
+
+    [TestMethod]
+    public void ThePollopSkySkrodeIsThePollopsAirborneVehicleAtFighterTheory()
+    {
+        CreateUniverseAndPlayerEmpire("Pollops", "Human");
+        ARaceVehicle("Pollop Sky Skrode", "Pollops", "FighterTheory", "Ancient Assault Drone", "Autocannon", "skyskrode_idle", airborne: true);
+        Troop skrode = ResourceManager.GetTroopTemplate("Pollop Sky Skrode");
+        Assert.IsTrue(skrode.JetPoints.Length == 2 && skrode.JetPoints[0] == new Vector2(40f, 89f) && skrode.JetPoints[1] == new Vector2(62f, 89f),
+                      "its jets start under its hull");
+        Assert.AreEqual(new Color(190, 255, 100), skrode.JetTint, "in the lime of its seed bulb");
+    }
+
+    [TestMethod]
+    public void ThePollopRootCrawlerIsThePollopsGroundVehicleAtArmor()
+    {
+        CreateUniverseAndPlayerEmpire("Pollops", "Human");
+        ARaceVehicle("Pollop Root Crawler", "Pollops", "Armor", "Spider Tank", "Spider Tank Cannon", "rootcrawler_idle", airborne: false);
+    }
+
+    [TestMethod]
+    public void TheRalyehJellyshipIsTheRalyehsAirborneVehicleAtFighterTheory()
+    {
+        CreateUniverseAndPlayerEmpire("Ralyeh", "Human");
+        ARaceVehicle("Ralyeh Jellyship", "Ralyeh", "FighterTheory", "Ancient Assault Drone", "Autocannon", "jellyship_idle", airborne: true);
+        Troop jellyship = ResourceManager.GetTroopTemplate("Ralyeh Jellyship");
+        Assert.IsTrue(jellyship.JetPoints.Length == 1 && jellyship.JetPoints[0] == new Vector2(80f, 57f), "its one jet starts under its bell");
+        Assert.AreEqual(new Color(110, 240, 255), jellyship.JetTint, "in the cyan of its core");
+    }
+
+    [TestMethod]
+    public void TheRalyehShrineCrawlerIsTheRalyehsGroundVehicleAtArmor()
+    {
+        CreateUniverseAndPlayerEmpire("Ralyeh", "Human");
+        ARaceVehicle("Ralyeh Shrine Crawler", "Ralyeh", "Armor", "Spider Tank", "Spider Tank Cannon", "shrinecrawler_idle", airborne: false);
+    }
+
+    [TestMethod]
+    public void TheVulfarHowlerIsTheVulfensAirborneVehicleAtFighterTheory()
+    {
+        CreateUniverseAndPlayerEmpire("Vulfen", "Human");
+        ARaceVehicle("Vulfar Howler", "Vulfen", "FighterTheory", "Ancient Assault Drone", "Autocannon", "howler_idle", airborne: true);
+        Vector2[] jets = ResourceManager.GetTroopTemplate("Vulfar Howler").JetPoints;
+        Assert.IsTrue(jets.Length == 2 && jets[0] == new Vector2(38f, 82f) && jets[1] == new Vector2(66f, 84f),
+                      "its jets start under its jet pods");
+    }
+
+    [TestMethod]
+    public void TheVulfarWarWagonIsTheVulfensGroundVehicleAtArmor()
+    {
+        CreateUniverseAndPlayerEmpire("Vulfen", "Human");
+        ARaceVehicle("Vulfar War Wagon", "Vulfen", "Armor", "Spider Tank", "Spider Tank Cannon", "warwagon_idle", airborne: false);
     }
 
     [TestMethod]

@@ -1,0 +1,41 @@
+<Troop>
+  <Name>Draylok Crescent Skimmer</Name>
+  <Description>A crescent-shaped Draylok craft like their starships, purple and white with gold trim, that skims above the field with the inner edges of its crescent glowing and a short gun under its middle.</Description>
+  <TexturePath>DraylokCrescentSkimmer/skimmer_idle01</TexturePath>
+  <Icon>draylok_crescent_skimmer</Icon>
+  <PaintHue>310</PaintHue>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/DraylokCrescentSkimmer1</string>
+    <string>Troops/Fallen/DraylokCrescentSkimmer2</string>
+  </UnitBodyPictures>
+  <JetPoints>
+    <Vector2><X>42</X><Y>84</Y></Vector2>
+    <Vector2><X>62</X><Y>89</Y></Vector2>
+  </JetPoints>
+
+  <RaceType>Draylok</RaceType>
+  <first_frame>1</first_frame>
+  <num_idle_frames>4</num_idle_frames>
+  <animated>true</animated>
+  <idle_x_offset>0</idle_x_offset>
+  <idle_y_offset>0</idle_y_offset>
+  <idle_path>DraylokCrescentSkimmer/skimmer_idle</idle_path>
+
+  <sound_attack>sd_ground_spidertank_01</sound_attack>
+
+  <Cost>112.5</Cost>
+  <Strength>18</Strength>
+  <UnitCount>3</UnitCount>
+  <Soldiers>3</Soldiers>
+  <WeaponSlots>2</WeaponSlots>
+  <UnitDrawSize>1.5</UnitDrawSize>
+  <UnitArmor>0.75</UnitArmor>
+  <UnitSpeed>4</UnitSpeed>
+  <HardAttack>50</HardAttack>
+  <BoardingStrength>20</BoardingStrength>
+  <SoftAttack>40</SoftAttack>
+  <TargetType>Hard</TargetType>
+  <Airborne>true</Airborne>
+  <Class>Armor</Class>
+  <MovementCue>sd_tank_march_01</MovementCue>
+</Troop>

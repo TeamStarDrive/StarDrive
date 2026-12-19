@@ -1,0 +1,41 @@
+<Troop>
+  <Name>Vulfar Howler</Name>
+  <Description>A heavy armored Vulfar gunship like a flying brick, jet pods on its flanks and a wolf-head prow whose jaws hold its gun.</Description>
+  <TexturePath>VulfarHowler/howler_idle01</TexturePath>
+  <Icon>vulfar_howler</Icon>
+  <PaintHue>220</PaintHue>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/VulfarHowler1</string>
+    <string>Troops/Fallen/VulfarHowler2</string>
+  </UnitBodyPictures>
+  <JetPoints>
+    <Vector2><X>38</X><Y>82</Y></Vector2>
+    <Vector2><X>66</X><Y>84</Y></Vector2>
+  </JetPoints>
+
+  <RaceType>Vulfen</RaceType>
+  <first_frame>1</first_frame>
+  <num_idle_frames>4</num_idle_frames>
+  <animated>true</animated>
+  <idle_x_offset>0</idle_x_offset>
+  <idle_y_offset>0</idle_y_offset>
+  <idle_path>VulfarHowler/howler_idle</idle_path>
+
+  <sound_attack>sd_ground_spidertank_01</sound_attack>
+
+  <Cost>112.5</Cost>
+  <Strength>18</Strength>
+  <UnitCount>3</UnitCount>
+  <Soldiers>3</Soldiers>
+  <WeaponSlots>2</WeaponSlots>
+  <UnitDrawSize>1.5</UnitDrawSize>
+  <UnitArmor>0.75</UnitArmor>
+  <UnitSpeed>4</UnitSpeed>
+  <HardAttack>50</HardAttack>
+  <BoardingStrength>20</BoardingStrength>
+  <SoftAttack>40</SoftAttack>
+  <TargetType>Hard</TargetType>
+  <Airborne>true</Airborne>
+  <Class>Armor</Class>
+  <MovementCue>sd_tank_march_01</MovementCue>
+</Troop>

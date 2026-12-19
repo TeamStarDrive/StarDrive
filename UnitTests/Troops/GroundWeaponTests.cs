@@ -393,9 +393,24 @@ public class GroundWeaponTests : StarDriveTest
         Assert.AreEqual("Federation Battle Tank", MassDriverFor(Player).carrier?.Name,
                         "the Terrans see it on their Federation Battle Tank, the vehicle of their cheapest technology (3064, 3331)");
 
-        Empire draylok = UState.CreateEmpire(ResourceManager.MajorRaces.First(r => r.Traits.ShipType == "Draylok"), isPlayer: false);
-        Assert.IsNull(UnlockItem.VehicleOf("ALL", draylok), "setup: the Draylok have no ground vehicle of their own yet");
-        Assert.AreSame(UnlockItem.SoldierOf("ALL", draylok), MassDriverFor(draylok).carrier, "so they see the weapon on their soldier");
+        Empire vulfen = UState.CreateEmpire(ResourceManager.MajorRaces.First(r => r.Traits.ShipType == "Vulfen"), isPlayer: false);
+        Assert.AreEqual("Vulfar War Wagon", MassDriverFor(vulfen).carrier?.Name, "the Vulfen see it on their War Wagon");
+        Technology armor = ResourceManager.TechsList.First(t => t.UID == "Armor");
+        Technology fighters = ResourceManager.TechsList.First(t => t.UID == "FighterTheory");
+        Technology.UnlockedTroop wagon = armor.TroopsUnlocked.First(u => u.Name == "Vulfar War Wagon");
+        Technology.UnlockedTroop howler = fighters.TroopsUnlocked.First(u => u.Name == "Vulfar Howler");
+        armor.TroopsUnlocked.Remove(wagon);
+        fighters.TroopsUnlocked.Remove(howler);
+        try
+        {
+            Assert.IsNull(UnlockItem.VehicleOf("ALL", vulfen), "setup: with no technology unlocking their vehicles the Vulfen have none");
+            Assert.AreSame(UnlockItem.SoldierOf("ALL", vulfen), MassDriverFor(vulfen).carrier, "so a race without one sees the weapon on its soldier");
+        }
+        finally
+        {
+            armor.TroopsUnlocked.Add(wagon);
+            fighters.TroopsUnlocked.Add(howler);
+        }
         Assert.IsFalse(UnlockItem.SoldierOf("ALL", Player).IsVehicle, "and a soldier's weapon still shows a soldier");
     }
 

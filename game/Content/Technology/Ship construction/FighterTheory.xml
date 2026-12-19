@@ -30,6 +30,30 @@
       <Name>Cordrazine War Orb</Name>
       <Type>Cordrazine</Type>
     </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Draylok Crescent Skimmer</Name>
+      <Type>Draylok</Type>
+    </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Kulrathi Kite Gunship</Name>
+      <Type>Kulrathi</Type>
+    </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Opteris Beetle Gunship</Name>
+      <Type>Opteris</Type>
+    </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Pollop Sky Skrode</Name>
+      <Type>Pollops</Type>
+    </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Ralyeh Jellyship</Name>
+      <Type>Ralyeh</Type>
+    </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Vulfar Howler</Name>
+      <Type>Vulfen</Type>
+    </UnlockedTroop>
   </TroopsUnlocked>
   <HullsUnlocked />
 </Technology>

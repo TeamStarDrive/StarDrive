@@ -397,8 +397,9 @@ public class AirborneTests : StarDriveTest
         Tank.Airborne = TankWasAirborne;
         string[] airborne = ResourceManager.TroopTypes.Where(t => ResourceManager.GetTroopTemplate(t, out Troop b) && b.IsAirborne)
                                                       .OrderBy(t => t).ToArray();
-        Assert.AreEqual("Ancient Assault Drone, Cordrazine War Orb, Federation Gunship", string.Join(", ", airborne),
-                        "the Remnant's drone (3286) and the races' own, the Terrans' and the Cordrazine's so far (3331)");
+        Assert.AreEqual("Ancient Assault Drone, Cordrazine War Orb, Draylok Crescent Skimmer, Federation Gunship, Kulrathi Kite Gunship, "
+                        + "Opteris Beetle Gunship, Pollop Sky Skrode, Ralyeh Jellyship, Vulfar Howler", string.Join(", ", airborne),
+                        "the Remnant's drone (3286) and every race's own (3331)");
         foreach (string name in airborne)
         {
             Troop body = ResourceManager.GetTroopTemplate(name);

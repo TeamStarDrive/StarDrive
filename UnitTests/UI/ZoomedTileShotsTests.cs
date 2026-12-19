@@ -633,7 +633,7 @@ public class ZoomedTileShotsTests : StarDriveTest
                 Assert.IsNotNull(ResourceManager.TextureOrNull(picture), $"{type}'s fallen picture '{picture}' loads");
             ++bodies;
         }
-        AssertEqual(17, bodies, "setup: the 17 vanilla bodies");
+        AssertEqual(28, bodies, "setup: the 28 vanilla bodies");
     }
 
     [TestMethod]

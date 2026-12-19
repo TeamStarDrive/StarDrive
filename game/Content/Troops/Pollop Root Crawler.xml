@@ -1,0 +1,36 @@
+<Troop>
+  <Name>Pollop Root Crawler</Name>
+  <Description>A Pollop plant walking on root legs under a blue shell, a thorn gun in front.</Description>
+  <TexturePath>PollopRootCrawler/rootcrawler_idle01</TexturePath>
+  <Icon>pollop_root_crawler</Icon>
+  <PaintHue>205</PaintHue>
+  <PaintHueRange>12</PaintHueRange>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/PollopRootCrawler1</string>
+    <string>Troops/Fallen/PollopRootCrawler2</string>
+  </UnitBodyPictures>
+
+  <RaceType>Pollops</RaceType>
+  <first_frame>1</first_frame>
+  <num_idle_frames>4</num_idle_frames>
+  <animated>true</animated>
+  <idle_x_offset>0</idle_x_offset>
+  <idle_y_offset>0</idle_y_offset>
+  <idle_path>PollopRootCrawler/rootcrawler_idle</idle_path>
+
+  <sound_attack>sd_ground_spidertank_01</sound_attack>
+
+  <Cost>100</Cost>
+  <Strength>15</Strength>
+  <UnitCount>3</UnitCount>
+  <Soldiers>3</Soldiers>
+  <GearSlots>2</GearSlots>
+  <UnitArmor>0.75</UnitArmor>
+  <UnitSpeed>3.5</UnitSpeed>
+  <HardAttack>60</HardAttack>
+  <BoardingStrength>15</BoardingStrength>
+  <SoftAttack>15</SoftAttack>
+  <TargetType>Hard</TargetType>
+  <Class>Armor</Class>
+  <MovementCue>sd_mech_march_03</MovementCue>
+</Troop>
