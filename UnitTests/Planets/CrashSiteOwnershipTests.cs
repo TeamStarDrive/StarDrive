@@ -8,6 +8,7 @@ namespace UnitTests.Planets;
 /// <summary>
 /// Issue #343: a crashed ship may only be recovered on a planet you own or one nobody owns.
 /// Landing troops on a crash site mid-invasion used to pay the invader on the defender's world.
+/// A ship that crashes on a building leaves its crash site there to recover, as on an empty tile.
 /// </summary>
 [TestClass]
 public class CrashSiteOwnershipTests : StarDriveTest
@@ -89,6 +90,27 @@ public class CrashSiteOwnershipTests : StarDriveTest
         P.SetOwner(Player);
         Assert.IsTrue(tile.HostilesTargetsOnTile(Player, P.Owner, spaceCombat: false),
             "once the planet is ours the site is worth walking to again");
+    }
+
+    [TestMethod]
+    public void AShipCrashingOnABuildingStillLeavesACrashSiteToRecover()
+    {
+        Planet home = AddHomeWorldToEmpire(new Vector2(9000), Player);
+        PlanetGridSquare tile = home.TilesList.Find(t => t.Habitable && t.CanCrashHere && !t.BuildingOnTile);
+        Assert.IsNotNull(tile, "test needs a habitable tile a ship can crash on");
+        const string plain = "Cloning Center";
+        tile.PlaceBuilding(ResourceManager.CreateBuilding(home, plain), home);
+        Assert.IsTrue(tile.BuildingOnTile && tile.CanCrashHere, "test setup failed to place the building");
+
+        tile.CrashShip(Enemy, "Rocket Scout", "Wyvern", numTroopsSurvived: 0, home, shipSize: 100);
+        Assert.AreNotEqual(plain, tile.Building?.Name, "the crash destroys the building");
+        Assert.IsTrue(tile.IsCrashSiteActive, "and leaves its site on the tile");
+
+        home.AddTroop(ResourceManager.CreateTroop("Wyvern", Player), tile);
+        Assert.IsTrue(tile.LockOnOurTroop(Player, out _), "test setup failed to land our troop");
+        tile.CheckAndTriggerEvent(home, Player);
+        Assert.IsFalse(tile.IsCrashSiteActive, "a squad of the planet's owner recovers it");
+        Assert.IsFalse(tile.BuildingOnTile, "and the wreck is cleared");
     }
 
     // Only a crash site waits for ownership. A ruin event on the tile is triggerable by whoever
