@@ -17,7 +17,9 @@ namespace UnitTests.Troops;
 /// room for 35 squads, the owner's side 35 less its combat buildings. A squad landing on another empire's planet takes
 /// the damage of its landing defenses, and waits for the next ground turn to launch. Events and crash sites wait until
 /// the fight is over. Until bombing on the field: a bomb on a combat building's tile hits no squad, any other tile
-/// hits one squad at war with the bomber, picked at random.
+/// hits one squad at war with the bomber, picked at random. A ship that crashes on a building leaves a crash site there
+/// to recover, and one that crashes on a combat building leaves its wreck in that building's place among the combat
+/// buildings, also during a fight, where a combat building finished later does not take it (3302).
 /// </summary>
 [TestClass]
 public class PlanetFieldTests : StarDriveTest
@@ -301,6 +303,84 @@ public class PlanetFieldTests : StarDriveTest
         Assert.IsNotNull(ResourceManager.GetShipTemplate("Rocket Scout", false), "setup: the crashed ship's design");
         typeof(Ship_Game.Universe.SolarBodies.DynamicCrashSite).GetProperty("RecoverShip")!.SetValue(tile.CrashSite, true);
         return tile;
+    }
+
+    [TestMethod]
+    public void AShipCrashingOnACombatBuildingLeavesItsWreckInThatBuildingsPlaceAmongTheCombatBuildings()
+    {
+        Planet home = AddHomeWorldToEmpire(new Vector2(600_000), Player);
+        AddUnarmedCombatBuildings(home, 3);
+        PlanetGridSquare hit = PlaceArmedBuilding(home, EmptyTile(home));
+        AddUnarmedCombatBuildings(home, 1);
+        var buildings = new Array<Building>();
+        var spots = new Array<Vector2>();
+        GroundField.Layout(home, buildings, spots);
+        int place = buildings.IndexOfRef(hit.Building);
+        Assert.IsTrue(buildings.Take(place).Count(b => b.GroundSlots == 0) >= 4, "setup: the unarmed combat buildings stand behind the armed one");
+        Vector2 spot = spots[place];
+        int count = buildings.Count;
+
+        hit.CrashShip(Enemy, "Rocket Scout", "Wyvern", numTroopsSurvived: 0, home, shipSize: 100);
+        Assert.IsTrue(hit.IsCrashSiteActive, "setup: the ship crashed on the building");
+        Assert.IsFalse(GroundFight.StandsInFight(hit.Building), "setup: the building is gone, the wreck on its tile");
+
+        GroundField.Layout(home, buildings, spots);
+        AssertEqual(count, buildings.Count, "the wreck stays among the combat buildings");
+        Assert.AreSame(hit.Building, buildings[place], "in the building's place, among the armed ones");
+        Assert.AreEqual(spot, spots[place], "at its spot");
+    }
+
+    [TestMethod]
+    public void AShipCrashingOnACombatBuildingDuringAFightLeavesItsWreckWhereTheBuildingStood()
+    {
+        Planet home = AddHomeWorldToEmpire(new Vector2(600_000), Player);
+        AddUnarmedCombatBuildings(home, 3);
+        PlanetGridSquare hit = PlaceArmedBuilding(home, EmptyTile(home));
+        Place(home, Player);
+        Place(home, Enemy);
+        Assert.IsTrue(home.Troops.Field.Fighting, "setup: a fight, with the combat buildings at their spots");
+        float x = hit.Building.FieldX;
+        float y = hit.Building.FieldY;
+        Assert.IsTrue(x > GroundFight.StagingWidth, "setup: the building has its spot");
+
+        hit.CrashShip(Enemy, "Rocket Scout", "Wyvern", numTroopsSurvived: 0, home, shipSize: 100);
+        Assert.IsTrue(hit.IsCrashSiteActive, "setup: the ship crashed on the building");
+        Assert.AreEqual(x, hit.Building.FieldX, "the wreck lies where the building stood");
+        Assert.AreEqual(y, hit.Building.FieldY, "at the same depth");
+    }
+
+    [TestMethod]
+    public void AShipCrashingOnABuildingStillLeavesACrashSiteToRecover()
+    {
+        Planet home = AddHomeWorldToEmpire(new Vector2(600_000), Player);
+        PlanetGridSquare tile = PlaceBuilding(home, EmptyTile(home));
+        tile.CrashShip(Enemy, "Rocket Scout", "Wyvern", numTroopsSurvived: 0, home, shipSize: 100);
+        Assert.IsTrue(tile.IsCrashSiteActive, "the crash destroys the building and leaves its site on the tile");
+
+        tile.CheckAndTriggerEvent(home, Player);
+        Assert.IsFalse(tile.IsCrashSiteActive, "a squad of the planet's owner recovers it");
+        Assert.IsFalse(tile.BuildingOnTile, "and the wreck is cleared");
+    }
+
+    [TestMethod]
+    public void ACombatBuildingFinishedDuringAFightDoesNotTakeAWrecksPlace()
+    {
+        Planet home = AddHomeWorldToEmpire(new Vector2(600_000), Player);
+        AddUnarmedCombatBuildings(home, 3);
+        PlanetGridSquare hit = PlaceArmedBuilding(home, EmptyTile(home));
+        Place(home, Player);
+        Place(home, Enemy);
+        Assert.IsTrue(home.Troops.Field.Fighting, "setup: a fight, with the combat buildings at their spots");
+        hit.CrashShip(Enemy, "Rocket Scout", "Wyvern", numTroopsSurvived: 0, home, shipSize: 100);
+        Building wreck = hit.Building;
+        Assert.IsTrue(hit.IsCrashSiteActive && wreck.FieldX > 0f, "setup: the wreck lies among the combat buildings");
+
+        Building late = PlaceArmedBuilding(home, EmptyTile(home)).Building;
+        home.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
+        Assert.IsTrue(late.FieldX > 0f, "setup: the new building takes a place among the others");
+        bool samePlace = System.Math.Abs(late.FieldX - wreck.FieldX) < 1f
+                      && System.Math.Abs(late.FieldY - wreck.FieldY) <= 2f * GroundField.BuildingScatter;
+        Assert.IsFalse(samePlace, "but not the wreck's");
     }
 
     [TestMethod]

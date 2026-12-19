@@ -10,12 +10,16 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.UI;
 
 /// <summary>
-/// The planet's field view on the combat screen. A left click on the grid of a planet with squads or a fight opens it,
-/// and it opens by itself when the combat screen opens during a fight; the view fills the room right of the side panels
-/// at the field's shape, seen in perspective: the field's far edge is 80% of its near edge and everything on it is
-/// drawn smaller toward the back. Escape, a right click or its close button closes it without closing the combat
-/// screen. Clicks on the view stay on it, but a cursor merely resting on it leaves the keys to the rest of the game,
-/// and while a squad is dragged from orbit the view hides.
+/// The planet's field on the combat screen. At peace the screen shows the tile grid beside its side panels; it switches
+/// to the field by itself when a fight starts on the planet or when it opens during one, and only then: a click on the
+/// grid selects the building under it (3310, 3314). The field is drawn over the whole screen under a bar, fitted to the
+/// screen with no scrolling (3299, 3311), and seen in perspective: its far edge is 80% of its near edge and everything
+/// on it is drawn smaller toward the back. Over the field the side panels fold into the bar: Land All, Launch All,
+/// Bombard and an In Orbit button that drops the In Orbit list under it. Escape, a right click or the field's close
+/// button brings back the grid and its panels without closing the combat screen, and the field stays closed until the
+/// next fight starts; once the fight is over it stays until closed. Clicks on the field stay on it, but a cursor merely
+/// resting on it leaves the keys to the rest of the game. A squad in orbit lands by a double click on it in the In Orbit
+/// list; it is not dragged out of the list, since where it is dropped does not matter on the field (3315).
 /// </summary>
 [TestClass]
 public class ZoomedTileViewTests : StarDriveTest
@@ -91,25 +95,29 @@ public class ZoomedTileViewTests : StarDriveTest
         Assert.IsTrue(GroundFight.HasFight(Homeworld), "setup: the planet has a fight");
     }
 
-    PlanetGridSquare BuildingTile(bool underView)
+    PlanetGridSquare BuildingTile()
     {
-        PlanetGridSquare built = Homeworld.TilesList.FirstOrDefault(t => t.BuildingOnTile && View.Rect.HitTest(t.ClickRect.CenterF) == underView);
-        return built ?? Troops.FieldSetup.PlaceBuilding(Homeworld,
-            Homeworld.TilesList.First(t => t.NoBuildingOnTile && View.Rect.HitTest(t.ClickRect.CenterF) == underView));
+        PlanetGridSquare built = Homeworld.TilesList.FirstOrDefault(t => t.BuildingOnTile);
+        return built ?? Troops.FieldSetup.PlaceBuilding(Homeworld, Homeworld.TilesList.First(t => t.NoBuildingOnTile));
     }
 
-    Rectangle GridRect => (Rectangle)typeof(CombatScreen).GetField("GridRect", Private).GetValue(Screen);
+    T Member<T>(string name) => (T)typeof(CombatScreen).GetField(name, Private).GetValue(Screen);
+
+    void Step() => Screen.Update(1 / 60f);
+
+    static bool Inside(UIElementV2 inner, UIElementV2 outer)
+        => inner.X >= outer.X && inner.Y >= outer.Y && inner.Right <= outer.Right && inner.Bottom <= outer.Bottom;
 
     [TestMethod]
-    public void TheViewFillsTheRoomRightOfThePanelsAtTheFieldsShape()
+    public void TheViewFitsItsRoomAtTheFieldsShape()
     {
         var wide = new RectF(470, 130, 1200, 867);
         RectF view = ZoomedTileView.Fit(wide, out float scale);
-        Assert.AreEqual(1200f, view.W, 0.01f, "at 1680 x 1050 the view takes the room's whole width");
-        Assert.AreEqual(wide.X, view.X, 0.01f, "from the panels");
-        Assert.AreEqual(wide.Bottom, view.Bottom, 0.01f, "its bottom on the grid's");
+        Assert.AreEqual(1200f, view.W, 0.01f, "where the room is narrow for the field, the view takes its whole width");
+        Assert.AreEqual(wide.X, view.X, 0.01f, "from its left");
+        Assert.AreEqual(wide.Bottom, view.Bottom, 0.01f, "its bottom on the room's");
         Assert.AreEqual(1200f / ZoomedTileView.Width, scale, 0.001f, "the field and its side room across the room's width");
-        Assert.IsTrue(view.Y >= wide.Y, "and it stays below the title");
+        Assert.IsTrue(view.Y >= wide.Y, "and it stays inside the room");
 
         var tall = new RectF(480, 130, 2400, 897);
         view = ZoomedTileView.Fit(tall, out scale);
@@ -157,17 +165,41 @@ public class ZoomedTileViewTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AClickOnTheGridOpensTheFieldOfAPlanetWithSquadsAndStillSelectsTheBuildingClicked()
+    public void TheFieldFillsTheScreenUnderTheBarFittedToItWithNoScrolling()
     {
-        PlanetGridSquare tile = BuildingTile(underView: false);
-        ClickAt(tile.ClickRect.CenterF);
-        Assert.IsFalse(View.IsOpen, "a planet with no squad and no fight opens nothing");
-        Assert.AreSame(tile, Screen.ActiveTile, "setup: the building is selected for the left panel");
+        var room = new RectF(CombatScreen.BarLeft, CombatScreen.FieldTop, Screen.ScreenWidth - 2f * CombatScreen.BarLeft,
+                             Screen.ScreenHeight - CombatScreen.FieldTop - CombatScreen.BarLeft);
+        RectF fitted = ZoomedTileView.Fit(room, out float scale);
+        Assert.AreEqual(fitted, View.Rect, "the field takes the screen under the bar, at the field's shape");
+        Assert.AreEqual(scale, View.Scale, 0.0001f, "at the scale that fits it");
+        Assert.IsTrue(CombatScreen.FieldTop >= Screen.BarRect.Bottom, "its room starts under the bar, so on any screen the field is under it");
+        Assert.IsTrue(View.Rect.Bottom <= Screen.ScreenHeight, "and its near edge is on the screen");
+        Assert.IsTrue(View.FieldToScreen(0f, GroundFight.FieldDepth).X >= 0f, "the staging area's near corner is on the screen");
+        Assert.IsTrue(View.FieldToScreen(GroundFight.FieldWidth, GroundFight.FieldDepth).X <= Screen.ScreenWidth,
+                      "and the battlefield's, so the whole field shows with no scrolling");
 
+        ZoomedTileView.Fit(new RectF(CombatScreen.BarLeft, CombatScreen.FieldTop, 1920f - 2f * CombatScreen.BarLeft,
+                                     1080f - CombatScreen.FieldTop - CombatScreen.BarLeft), out float hd);
+        Assert.AreEqual(7.25f, hd, 0.01f, "on a 1920 x 1080 screen 7.25 px a field unit, fitted to its width");
+        Assert.AreEqual(49f, ZoomedTileView.FrameSize * hd, 0.5f, "a soldier's frame 49 px");
+    }
+
+    [TestMethod]
+    public void AClickOnTheGridSelectsTheBuildingAndNeverOpensTheField()
+    {
+        PlanetGridSquare tile = BuildingTile();
         Place("Space Marine", Player);
         ClickAt(tile.ClickRect.CenterF);
-        Assert.IsTrue(View.IsOpen, "with a squad on the planet the field opens, though it has no fight");
-        Assert.AreSame(tile, Screen.ActiveTile, "and the building stays selected");
+        Assert.AreSame(tile, Screen.ActiveTile, "a click on a building selects it for the left panel");
+        Assert.IsFalse(View.IsOpen, "and opens no field, though the planet has a squad: the field opens only by itself");
+
+        Fight();
+        Step();
+        PressKey(Keys.Escape);
+        Step();
+        Assert.IsFalse(View.IsOpen, "setup: the field is closed during a fight");
+        ClickAt(tile.ClickRect.CenterF);
+        Assert.IsFalse(View.IsOpen, "a click on the grid does not open it during a fight either");
     }
 
     [TestMethod]
@@ -177,6 +209,88 @@ public class ZoomedTileViewTests : StarDriveTest
         Fight();
         var screen = new CombatScreen(Universe, Homeworld);
         Assert.IsTrue(screen.ZoomedTile.IsOpen, "during a fight the screen opens on the field");
+    }
+
+    [TestMethod]
+    public void TheScreenSwitchesToTheFieldWhenAFightStartsAndBackToTheGridWhenTheFieldIsClosed()
+    {
+        Place("Space Marine", Player);
+        Step();
+        Assert.IsFalse(View.IsOpen, "a planet with a squad and no fight stays on the grid");
+        Assert.IsFalse(Screen.ShowsField, "with its side panels");
+
+        Troop raiders = Place("Space Marine", Enemy);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: a fight starts");
+        Step();
+        Assert.IsTrue(View.IsOpen, "a fight starting while the screen is open switches it to the field");
+        Assert.IsTrue(Screen.ShowsField, "over the whole screen");
+
+        PressKey(Keys.Escape);
+        Step();
+        Assert.IsFalse(View.IsOpen, "Escape closes it during the fight");
+        Assert.IsFalse(Screen.ShowsField, "and brings back the grid");
+        Step();
+        Assert.IsFalse(View.IsOpen, "and it stays closed while that fight goes on");
+
+        raiders.KillTroop(Homeworld);
+        Homeworld.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
+        Assert.IsFalse(Homeworld.Troops.Field.Fighting, "setup: the fight is over");
+        Step();
+        Troop more = Place("Space Marine", Enemy);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: another fight starts");
+        Step();
+        Assert.IsTrue(View.IsOpen, "the next fight switches the screen to the field again");
+
+        more.KillTroop(Homeworld);
+        Homeworld.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
+        Assert.IsFalse(Homeworld.Troops.Field.Fighting, "setup: the fight is over");
+        Step();
+        Assert.IsTrue(View.IsOpen, "once the fight is over the field stays until it is closed");
+    }
+
+    [TestMethod]
+    public void OverTheFieldThePanelsFoldIntoABarAndComeBackWhenItCloses()
+    {
+        var landAll = Member<UIButton>("LandAll");
+        var launchAll = Member<UIButton>("LaunchAll");
+        var bombard = Member<UIButton>("Bombard");
+        var inOrbit = Member<UIButton>("InOrbit");
+        var assets = Member<UIElementV2>("AssetsPanel");
+        var orbit = Member<UIElementV2>("OrbitPanel");
+        var orbitList = Member<UIElementV2>("OrbitSL");
+        Vector2[] homes = { landAll.Pos, launchAll.Pos, bombard.Pos, orbit.Pos };
+        Assert.IsFalse(inOrbit.Visible, "setup: on the grid the In Orbit list shows beside the panels, with no button for it");
+
+        View.Open();
+        Step();
+        Assert.IsTrue(Screen.ShowsField, "setup: the field is open");
+        Assert.AreEqual(new Vector2(CombatScreen.BarLeft, CombatScreen.BarTop), landAll.Pos, "Land All starts the bar");
+        Assert.AreEqual(new Vector2(landAll.Right + CombatScreen.BarGap, CombatScreen.BarTop), launchAll.Pos, "Launch All beside it");
+        Assert.AreEqual(new Vector2(launchAll.Right + CombatScreen.BarGap, CombatScreen.BarTop), bombard.Pos, "then Bombard");
+        Assert.AreEqual(new Vector2(bombard.Right + CombatScreen.BarGap, CombatScreen.BarTop), inOrbit.Pos, "then the In Orbit button");
+        Assert.IsTrue(inOrbit.Visible, "which shows on the bar");
+        Assert.IsFalse(assets.Visible, "the Orbital Assets panel folds away");
+        Assert.IsFalse(orbit.Visible, "and the In Orbit list until its button is clicked");
+        Assert.IsTrue(View.Rect.Y >= CombatScreen.FieldTop, "the field lies under the bar");
+        Assert.IsTrue(Screen.FieldTitlePos.Y >= Screen.BarRect.Bottom, "and the planet's name too, clear of the bar on any screen");
+
+        ClickAt(inOrbit.Center);
+        Assert.IsTrue(orbit.Visible, "the In Orbit button drops the list");
+        Assert.AreEqual(new Vector2(inOrbit.X, inOrbit.Bottom + CombatScreen.BarGap), orbit.Pos, "under the button");
+        Assert.IsTrue(Inside(orbitList, orbit), "its squads with it");
+        ClickAt(inOrbit.Center);
+        Assert.IsFalse(orbit.Visible, "and a second click folds it again");
+
+        PressKey(Keys.Escape);
+        Step();
+        Assert.IsFalse(Screen.ShowsField, "Escape closes the field");
+        Assert.AreEqual(homes[0], landAll.Pos, "Land All goes back on its panel");
+        Assert.AreEqual(homes[1], launchAll.Pos, "Launch All too");
+        Assert.AreEqual(homes[2], bombard.Pos, "and Bombard");
+        Assert.AreEqual(homes[3], orbit.Pos, "the In Orbit list beside them");
+        Assert.IsTrue(orbit.Visible && assets.Visible, "both panels show again");
+        Assert.IsTrue(Inside(orbitList, orbit), "the list with its squads");
+        Assert.IsFalse(inOrbit.Visible, "and the In Orbit button goes");
     }
 
     [TestMethod]
@@ -203,20 +317,12 @@ public class ZoomedTileViewTests : StarDriveTest
     }
 
     [TestMethod]
-    public void OnTheCombatScreenTheViewSitsRightOfTheInOrbitListOnTheGridsBottom()
-    {
-        var orbit = (UIElementV2)typeof(CombatScreen).GetField("OrbitSL", Private).GetValue(Screen);
-        Assert.IsTrue(View.Rect.X > orbit.Rect.Right, "right of the In Orbit list");
-        Assert.IsTrue(View.Rect.Right <= Screen.ScreenWidth, "within the screen");
-        Assert.AreEqual(GridRect.Bottom, View.Rect.Bottom, 0.01f, "with its bottom on the grid's");
-    }
-
-    [TestMethod]
     public void ClicksOnTheViewStayOnItButHoveringItLeavesTheKeysToTheRestOfTheGame()
     {
         Fight();
-        PlanetGridSquare under = BuildingTile(underView: true);
+        PlanetGridSquare under = BuildingTile();
         View.Open();
+        Assert.IsTrue(View.Rect.HitTest(under.ClickRect.CenterF), "setup: the building's tile lies under the field");
 
         ClickAt(under.ClickRect.CenterF);
         Assert.IsTrue(View.IsOpen, "a click on the view keeps it open");
@@ -239,39 +345,10 @@ public class ZoomedTileViewTests : StarDriveTest
     }
 
     [TestMethod]
-    public void WhileASquadIsDraggedFromOrbitTheViewHidesAndItComesBackWhenTheButtonIsUp()
+    public void ASquadInOrbitLandsByADoubleClickAndIsNotDraggedOutOfTheList()
     {
-        Fight();
-        PlanetGridSquare under = BuildingTile(underView: true);
-        View.Open();
-        FieldInfo dragging = typeof(CombatScreen).GetField("IsDraggingTroop", Private);
-        FieldInfo hovered = typeof(CombatScreen).GetField("HoveredSquare", Private);
-        Vector2 mouseBefore = MockInput.MousePos;
-        try
-        {
-            MockInput.MousePos = under.ClickRect.CenterF;
-            MockInput.LeftMouse = ButtonState.Pressed;
-            Update();
-            Update();
-            dragging.SetValue(Screen, true);
-            Screen.HandleInput(Universe.Input);
-            Assert.AreSame(under, hovered.GetValue(Screen), "while the squad is dragged, the tile under the view is the one pointed at");
-
-            MockInput.LeftMouse = ButtonState.Released;
-            Update();
-            Screen.HandleInput(Universe.Input);
-            Assert.IsFalse((bool)dragging.GetValue(Screen), "with the button up the drag is over, even if the list never ended it");
-            Assert.IsNull(hovered.GetValue(Screen), "and the view is back over the grid");
-        }
-        finally
-        {
-            MockInput.LeftMouse = ButtonState.Released;
-            MockInput.MousePos = mouseBefore;
-            Update();
-        }
-
-        PressKey(Keys.Escape);
-        Assert.IsFalse(View.IsOpen, "Escape closes the view again");
-        Assert.IsFalse(Screen.IsExiting, "not the combat screen");
+        var orbitList = Member<ScrollList<CombatScreenOrbitListItem>>("OrbitSL");
+        Assert.IsTrue(orbitList.EnableItemEvents, "a double click on a squad in the In Orbit list lands it");
+        Assert.IsFalse(orbitList.EnableDragOutEvents, "where it lands on the field does not matter, so it is not dragged out of the list");
     }
 }

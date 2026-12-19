@@ -24,6 +24,14 @@ namespace Ship_Game
         readonly Rectangle GridPos;
 
         readonly ScrollList<CombatScreenOrbitListItem> OrbitSL;
+        readonly SubmenuScrollList<CombatScreenOrbitListItem> OrbitPanel;
+        readonly OrbitalAssetsUIElement AssetsPanel;
+        readonly UIButton InOrbit;
+        readonly Vector2[] ButtonHomes;
+        readonly Vector2 OrbitHome;
+        bool FieldLayout;
+        bool OrbitDropped;
+        bool WasFighting;
         PlanetGridSquare HoveredSquare;
         readonly Rectangle SelectedItemRect;
         Rectangle HoveredItemRect;
@@ -51,6 +59,13 @@ namespace Ship_Game
         readonly float[] WidthByRow     = { 110f, 120f, 132f, 144f, 162f, 183f };
         readonly float[] StartXByRow    =  { 254f, 222f, 181f, 133f, 74f, 0f };
         const string BombardDefaultText = "Bombard";
+        const string InOrbitText = "In Orbit";
+        public const float BarLeft = 10f;
+        public const float BarTop = 62f;
+        public const float BarGap = 6f;
+        public const float FieldTop = 92f;
+        static readonly Color BarColor = new(22, 30, 44, 210);
+        static readonly Color BarEdge = new(80, 110, 150);
 
         public CombatScreen(GameScreen parent, Planet p) : base(parent, p)
         {
@@ -60,7 +75,7 @@ namespace Ship_Game
             AssetsRect          = new Rectangle(10, 48, 225, 200);
             SelectedItemRect    = new Rectangle(10, 250, 225, 380);
             HoveredItemRect     = new Rectangle(10, 250, 225, 380);
-            Add(new OrbitalAssetsUIElement(AssetsRect, ScreenManager, p.Universe.Screen, p));
+            AssetsPanel = Add(new OrbitalAssetsUIElement(AssetsRect, ScreenManager, p.Universe.Screen, p));
             TInfo = Add(new TroopInfoUIElement(SelectedItemRect, ScreenManager, p.Universe.Screen));
             HInfo = Add(new TroopInfoUIElement(HoveredItemRect, ScreenManager, p.Universe.Screen));
             TInfo.Visible = HInfo.Visible = false;
@@ -73,21 +88,22 @@ namespace Ship_Game
             LandAll.Tooltip   = GameText.LandAllTroopsListedIn;
             LaunchAll.Tooltip = GameText.LaunchToSpaceAllTroops;
             Bombard.Tooltip   = GameText.OrdersAllBombequippedShipsIn;
-            LandAll.TextAlign = LaunchAll.TextAlign = Bombard.TextAlign = ButtonTextAlign.Left;
+            InOrbit   = Button(ButtonStyle.DanButtonBlue, assetsX, AssetsRect.Y, InOrbitText, OnInOrbitClicked);
+            InOrbit.Visible = false;
+            InOrbit.Tooltip = GameText.OpensAPanelDisplayingAny;
+            LandAll.TextAlign = LaunchAll.TextAlign = Bombard.TextAlign = InOrbit.TextAlign = ButtonTextAlign.Left;
+            ButtonHomes = new[] { LandAll.Pos, LaunchAll.Pos, Bombard.Pos };
 
             if (IsPlayerBombing())
                 Bombard.Style = ButtonStyle.DanButtonRed;
 
             RectF orbitalAssetRect = new(assetsX + 220, AssetsRect.Y, 200, AssetsRect.Height * 2);
-            var orbitalAssets = Add(new SubmenuScrollList<CombatScreenOrbitListItem>(orbitalAssetRect, "In Orbit", style:ListStyle.Blue));
-            OrbitSL = orbitalAssets.List;
+            OrbitPanel = Add(new SubmenuScrollList<CombatScreenOrbitListItem>(orbitalAssetRect, InOrbitText, style:ListStyle.Blue));
+            OrbitHome = OrbitPanel.Pos;
+            OrbitSL = OrbitPanel.List;
             OrbitSL.OnDoubleClick = OnTroopItemDoubleClick;
-            OrbitSL.OnDragOut = OnTroopItemDrag;
-            OrbitSL.EnableDragOutEvents = true;
 
-            float zoomLeft = orbitalAssetRect.Right + 20f;
-            float zoomTop = titleRect.Bottom + 6f;
-            ZoomedTile = new ZoomedTileView(p, new RectF(zoomLeft, zoomTop, ScreenWidth - 10f - zoomLeft, GridRect.Bottom - zoomTop));
+            ZoomedTile = new ZoomedTileView(p, new RectF(BarLeft, FieldTop, ScreenWidth - 2f * BarLeft, ScreenHeight - FieldTop - BarLeft));
 
             var colonyGrid = new Rectangle(ScreenWidth / 2 - ScreenWidth * 2 / 3 / 2, 130, ScreenWidth * 2 / 3, ScreenWidth * 2 / 3 * 5 / 7);
             GridPos = new Rectangle(colonyGrid.X + 20, colonyGrid.Y + 20, colonyGrid.Width - 40, colonyGrid.Height - 40);
@@ -143,8 +159,42 @@ namespace Ship_Game
 
             foreach (PlanetGridSquare pgs in p.TilesList)
                 ReversedList.Add(pgs);
-            if (p.Troops.Field.Fighting)
+            WasFighting = p.Troops.Field.Fighting;
+            if (WasFighting)
                 ZoomedTile.Open();
+        }
+
+        internal bool ShowsField => FieldLayout;
+        internal Vector2 FieldTitlePos => new(TitlePos.X, FieldTop + BarGap);
+        internal RectF BarRect => new(BarLeft - 4f, BarTop - 4f, InOrbit.Right - BarLeft + 8f, InOrbit.Height + 8f);
+
+        void ArrangeFor(bool field)
+        {
+            if (field == FieldLayout)
+                return;
+            FieldLayout = field;
+            AssetsPanel.Visible = !field;
+            InOrbit.Visible = field;
+            UIButton[] buttons = { LandAll, LaunchAll, Bombard };
+            float x = BarLeft;
+            for (int i = 0; i < buttons.Length; ++i)
+            {
+                buttons[i].Pos = field ? new Vector2(x, BarTop) : ButtonHomes[i];
+                x += buttons[i].Width + BarGap;
+            }
+            InOrbit.Pos = new Vector2(x, BarTop);
+            OrbitPanel.Pos = field ? new Vector2(x, BarTop + InOrbit.Height + BarGap) : OrbitHome;
+            OrbitPanel.PerformLayout();
+            OrbitSL.PerformLayout();
+            OrbitPanel.Visible = !field || OrbitDropped;
+            if (field)
+                TInfo.Visible = HInfo.Visible = false;
+        }
+
+        void OnInOrbitClicked(UIButton b)
+        {
+            OrbitDropped = !OrbitDropped;
+            OrbitPanel.Visible = OrbitDropped;
         }
 
         public void PlayBombImpact(PlanetGridSquare tile)
@@ -197,6 +247,19 @@ namespace Ship_Game
             if (TransientContent == null) // disposed
                 return;
 
+            ArrangeFor(ZoomShown);
+            if (FieldLayout)
+            {
+                batch.FillRectangle(new RectF(0f, FieldTop, ScreenWidth, ScreenHeight - FieldTop), ZoomedTileView.Backdrop);
+                ZoomedTile.Draw(batch, elapsed, Clock);
+                RectF bar = BarRect;
+                batch.FillRectangle(bar, BarColor);
+                batch.DrawRectangle(bar, BarEdge);
+                batch.DrawString(Fonts.Arial20Bold, P.Name, FieldTitlePos, OwnerColor);
+                base.Draw(batch, elapsed);
+                return;
+            }
+
             batch.Draw(ResourceManager.Texture($"PlanetTiles/{P.PlanetTileId}_tilt"), GridRect, Color.White);
             batch.Draw(ResourceManager.Texture("Ground_UI/grid"), GridRect, Color.White);
             batch.DrawString(Fonts.Arial20Bold, P.Name, TitlePos, OwnerColor);
@@ -229,13 +292,10 @@ namespace Ship_Game
                 exp.Draw(batch);
             }
             batch.SafeEnd();
-
             batch.SafeBegin();
-            if (ZoomShown)
-                ZoomedTile.Draw(batch, elapsed, Clock);
         }
 
-        bool ZoomShown => ZoomedTile.IsOpen && !IsDraggingTroop;
+        bool ZoomShown => ZoomedTile.IsOpen;
 
         void DrawCombatInfo(PlanetGridSquare pgs)
         {
@@ -374,31 +434,6 @@ namespace Ship_Game
                 TryLandTroopViaShip(item);
         }
 
-        bool IsDraggingTroop;
-
-        void OnTroopItemDrag(CombatScreenOrbitListItem item, DragEvent evt, bool outside)
-        {
-            if (evt == DragEvent.Begin)
-            {
-                IsDraggingTroop = true;
-            }
-            else if (evt == DragEvent.End)
-            {
-                IsDraggingTroop = false;
-                if (outside && item != null) // TODO: not sure how this can be null, but somehow it happens
-                {
-                    if (P.WeCanLandTroopsViaSpacePort(item.Troop.Loyalty))
-                        TryLandTroop(item);
-                    else
-                        TryLandTroopViaShip(item);
-                }
-                else
-                {
-                    GameAudio.NegativeClick();
-                }
-            }
-        }
-
         void TryLandTroopViaShip(CombatScreenOrbitListItem item)
         {
             Ship ship = item.Troop.HostShip;
@@ -433,10 +468,12 @@ namespace Ship_Game
 
         public override bool HandleInput(InputState input)
         {
-            if (IsDraggingTroop && input.LeftMouseHeldUp)
-                IsDraggingTroop = false;
+            ArrangeFor(ZoomShown);
             if (ZoomShown && ZoomedTile.HandleKeys(input))
+            {
+                ArrangeFor(ZoomShown);
                 return true;
+            }
 
             bool inputCaptured = base.HandleInput(input);
 
@@ -455,18 +492,22 @@ namespace Ship_Game
                 }
             }
 
-            bool overZoom = ZoomShown && ZoomedTile.Rect.HitTest(input.CursorPosition);
             HoveredSquare = null;
-            if (!overZoom)
+            if (FieldLayout)
             {
-                foreach (PlanetGridSquare pgs in P.TilesList)
-                {
-                    if (pgs.ClickRect.HitTest(input.CursorPosition) && pgs.Building != null)
-                        HoveredSquare = pgs;
-                }
+                if (!inputCaptured && ZoomedTile.Rect.HitTest(input.CursorPosition))
+                    inputCaptured = ZoomedTile.HandleInput(input);
+                ArrangeFor(ZoomShown);
+                return inputCaptured;
             }
 
-            inputCaptured |= overZoom ? ZoomedTile.HandleInput(input) : HandleInputPlanetGridSquares();
+            foreach (PlanetGridSquare pgs in P.TilesList)
+            {
+                if (pgs.ClickRect.HitTest(input.CursorPosition) && pgs.Building != null)
+                    HoveredSquare = pgs;
+            }
+
+            inputCaptured |= HandleInputPlanetGridSquares();
             
             if (ActiveTile != null && !inputCaptured && Input.LeftMouseClick && !SelectedItemRect.HitTest(input.CursorPosition))
                 ActiveTile = null;
@@ -507,9 +548,6 @@ namespace Ship_Game
                     capturedInput = true;
                 }
             }
-
-            if (Input.LeftMouseClick && GridRect.HitTest(Input.CursorPosition) && (P.Troops.Count > 0 || P.Troops.Field.Fighting))
-                ZoomedTile.Open();
             return capturedInput;
         }
 
@@ -520,6 +558,12 @@ namespace Ship_Game
                 OrbitalAssetsTimer = 2;
                 ResetNextFrame     = false;
             }
+
+            bool fighting = P.Troops.Field.Fighting;
+            if (fighting && !WasFighting)
+                ZoomedTile.Open();
+            WasFighting = fighting;
+            ArrangeFor(ZoomShown);
 
             OrbitSL.Visible = OrbitSL.NumEntries > 0;
             UpdateOrbitalAssets(elapsedTime);
@@ -557,6 +601,7 @@ namespace Ship_Game
 
             UpdateLaunchAllButton(P.Troops.NumTroopsCanLaunchFor(P.Universe.Player));
             UpdateLandAllButton(OrbitSL.NumEntries);
+            InOrbit.Text = $"{InOrbitText} ({OrbitSL.NumEntries})";
             UpdateBombersButton();
         }
 

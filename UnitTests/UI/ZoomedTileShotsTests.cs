@@ -512,6 +512,18 @@ public class ZoomedTileShotsTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AWholePlanetsFightQueuesUpTo512ShotsForTheScreenBetweenTwoFrames()
+    {
+        (Troop shooters, Troop targets) = Lanes();
+        Universe.LookingAtPlanet = true;
+        Universe.workersPanel = Screen;
+        View.Open();
+        for (int i = 0; i < 600; ++i)
+            Homeworld.RaiseGroundShot(RifleHit(Homeworld, shooters, targets));
+        AssertEqual(512, Universe.GroundShotsQueued, "the screen takes up to 512 shots before its next frame draws them, and drops the rest");
+    }
+
+    [TestMethod]
     public void AShotStopsFollowingATargetThatFallsAndAWastedShotLandsAsAMiss()
     {
         (Troop shooters, Troop targets) = Lanes();

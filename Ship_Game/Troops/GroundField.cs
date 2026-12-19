@@ -2,6 +2,7 @@ using System;
 using SDGraphics;
 using SDUtils;
 using Ship_Game.Data.Serialization;
+using Ship_Game.Universe.SolarBodies;
 
 namespace Ship_Game
 {
@@ -21,9 +22,35 @@ namespace Ship_Game
         public const float BuildingColumnGap = 20f;
         public const float BuildingScatter = 4f;
         public const float BuildingBackX = GroundFight.FieldWidth - GroundFight.BuildingRadius;
+        public const float TileSpotsShare = 0.75f;
         static readonly float[] RowOrder = { 2, 1, 3, 0, 4 };
 
         public static float RowY(int row) => GroundFight.FieldDepth / 2f + (RowOrder[row] - 2f) * BuildingRowGap;
+
+        public static Vector2 TileSpot(PlanetGridSquare tile)
+        {
+            float x = GroundFight.StagingWidth + (tile.X + 0.5f) * GroundFight.BattleWidth * TileSpotsShare / SolarSystemBody.TileMaxX;
+            float y = (tile.Y + 0.5f) * GroundFight.FieldDepth / SolarSystemBody.TileMaxY;
+            return new Vector2(x, y);
+        }
+
+        public static Building BlockBuilding(PlanetGridSquare tile, out bool armed)
+        {
+            armed = false;
+            Building b = tile.Building;
+            if (b == null)
+                return null;
+            if (GroundFight.StandsInFight(b))
+            {
+                armed = b.GroundSlots > 0;
+                return b;
+            }
+            DynamicCrashSite crash = tile.CrashSite;
+            if (crash is not { Active: true, OnCombatBuilding: true })
+                return null;
+            armed = crash.OnArmedBuilding;
+            return b;
+        }
 
         public static void Layout(Planet planet, Array<Building> buildings, Array<Vector2> spots)
         {
@@ -35,8 +62,8 @@ namespace Ship_Game
                 for (int i = 0; i < tiles.Count; ++i)
                 {
                     PlanetGridSquare tile = tiles[i];
-                    Building b = tile.Building;
-                    if (!GroundFight.StandsInFight(b) || (b.GroundSlots > 0) != (pass == 1))
+                    Building b = BlockBuilding(tile, out bool armed);
+                    if (b == null || armed != (pass == 1))
                         continue;
                     spots.Add(Spot(planet, tile, buildings.Count));
                     buildings.Add(b);
@@ -70,8 +97,8 @@ namespace Ship_Game
             Array<PlanetGridSquare> tiles = planet.TilesList;
             for (int i = 0; i < tiles.Count; ++i)
             {
-                Building b = tiles[i].Building;
-                if (GroundFight.StandsInFight(b) && !(b.FieldX > 0f))
+                Building b = BlockBuilding(tiles[i], out _);
+                if (b != null && !(b.FieldX > 0f))
                     PlaceLate(planet, tiles[i], b);
             }
         }
@@ -91,11 +118,11 @@ namespace Ship_Game
 
         static bool SpotTaken(Planet planet, float x, float rowY)
         {
-            ReadOnlySpan<Building> buildings = planet.Buildings;
-            for (int i = 0; i < buildings.Length; ++i)
+            Array<PlanetGridSquare> tiles = planet.TilesList;
+            for (int i = 0; i < tiles.Count; ++i)
             {
-                Building b = buildings[i];
-                if (GroundFight.StandsInFight(b) && b.FieldX > 0f && Math.Abs(b.FieldX - x) < 1f
+                Building b = BlockBuilding(tiles[i], out _);
+                if (b != null && b.FieldX > 0f && Math.Abs(b.FieldX - x) < 1f
                     && Math.Abs(b.FieldY - rowY) <= BuildingScatter + 0.01f)
                     return true;
             }
@@ -105,11 +132,11 @@ namespace Ship_Game
         public static float FrontOfBuildings(Planet planet)
         {
             float front = GroundFight.FieldWidth;
-            ReadOnlySpan<Building> buildings = planet.Buildings;
-            for (int i = 0; i < buildings.Length; ++i)
+            Array<PlanetGridSquare> tiles = planet.TilesList;
+            for (int i = 0; i < tiles.Count; ++i)
             {
-                Building b = buildings[i];
-                if (GroundFight.StandsInFight(b) && b.FieldX > 0f)
+                Building b = BlockBuilding(tiles[i], out _);
+                if (b != null && b.FieldX > 0f)
                     front = Math.Min(front, b.FieldX - GroundFight.BuildingRadius);
             }
             return front;

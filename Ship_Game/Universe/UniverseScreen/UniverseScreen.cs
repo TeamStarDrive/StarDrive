@@ -235,7 +235,7 @@ namespace Ship_Game
             RunOnNextFrame(RemoveShip);
         }
 
-        const int MaxQueuedGroundShots = 64;
+        const int MaxQueuedGroundShots = 512;
         int QueuedGroundShots;
         internal int GroundShotsQueued => QueuedGroundShots;
 

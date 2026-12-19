@@ -86,13 +86,13 @@ namespace Ship_Game
         const int SquadOrder = 1 << 16;
         const int Margin = 10;
         const int OutlineWidth = 2;
+        const float UnitOutlineShift = 1f;
         const int PadRim = 2;
         const string PlanetPictures = "PlanetTiles/";
         const string PadDisc = "UI/node1";
         const string ShadowDisc = "UI/node";
 
-        static readonly Color Backdrop = new(8, 8, 12);
-        static readonly Color Border = new(150, 150, 150);
+        public static readonly Color Backdrop = new(8, 8, 12);
         static readonly Color PadColor = new(28, 30, 34);
         static readonly Color StagingShade = new(140, 145, 160);
         static readonly Color StagingLine = new(235, 235, 235, 200);
@@ -170,6 +170,8 @@ namespace Ship_Game
             public Building Building;
             public float X;
             public float Y;
+            public bool InBlock;
+            public bool Pad;
         }
 
         internal readonly Array<StandingBuilding> Standing = new();
@@ -271,7 +273,6 @@ namespace Ship_Game
 
             DrawStagingLine(batch);
             DrawFieldOutline(batch, P.Owner?.EmpireColor ?? Color.Gray);
-            batch.DrawRectangle(Rect, Border);
             CloseButton.Draw(batch, elapsed);
         }
 
@@ -548,7 +549,8 @@ namespace Ship_Game
             CollectStanding(fighting);
             float front = GroundFight.FieldWidth;
             for (int i = 0; i < Standing.Count; ++i)
-                front = Math.Min(front, Standing[i].X - GroundFight.BuildingRadius);
+                if (Standing[i].InBlock)
+                    front = Math.Min(front, Standing[i].X - GroundFight.BuildingRadius);
             Troop[] troops = P.Troops.TroopsSafeToRead(out int count);
             int ours = 0, theirs = 0;
             for (int s = 0; s < count; ++s)
@@ -591,29 +593,41 @@ namespace Ship_Game
         void CollectStanding(bool fighting)
         {
             Standing.Clear();
-            if (P.Owner == null)
-                return;
-            if (fighting)
+            Array<PlanetGridSquare> tiles = P.TilesList;
+            if (P.Owner != null && fighting)
             {
-                ReadOnlySpan<Building> buildings = P.Buildings;
-                for (int i = 0; i < buildings.Length; ++i)
+                for (int i = 0; i < tiles.Count; ++i)
                 {
-                    Building b = buildings[i];
-                    if (GroundFight.StandsInFight(b) && b.FieldX > 0f)
-                        Standing.Add(new StandingBuilding { Building = b, X = b.FieldX, Y = b.FieldY });
+                    Building b = GroundField.BlockBuilding(tiles[i], out _);
+                    if (b != null && b.FieldX > 0f)
+                        Standing.Add(new StandingBuilding { Building = b, X = b.FieldX, Y = b.FieldY, InBlock = true,
+                                                            Pad = GroundFight.StandsInFight(b) });
                 }
             }
-            else
+            else if (P.Owner != null)
             {
                 GroundField.Layout(P, LayoutBuildings, LayoutSpots);
                 for (int i = 0; i < LayoutBuildings.Count; ++i)
-                    Standing.Add(new StandingBuilding { Building = LayoutBuildings[i], X = LayoutSpots[i].X, Y = LayoutSpots[i].Y });
+                {
+                    Building b = LayoutBuildings[i];
+                    Standing.Add(new StandingBuilding { Building = b, X = LayoutSpots[i].X, Y = LayoutSpots[i].Y, InBlock = true,
+                                                        Pad = GroundFight.StandsInFight(b) });
+                }
                 LayoutBuildings.Clear();
+            }
+            for (int i = 0; i < tiles.Count; ++i)
+            {
+                PlanetGridSquare tile = tiles[i];
+                Building b = tile.Building;
+                if (b == null || !(b.EventHere || tile.IsCrashSiteActive) || P.Owner != null && GroundField.BlockBuilding(tile, out _) != null)
+                    continue;
+                Vector2 spot = GroundField.TileSpot(tile);
+                Standing.Add(new StandingBuilding { Building = b, X = spot.X, Y = spot.Y });
             }
             Standing.Sort(s => s.Y);
         }
 
-        void DrawUnit(SpriteBatch batch, in Figure figure, bool fighting, double clock)
+        internal void DrawUnit(SpriteBatch batch, in Figure figure, bool fighting, double clock)
         {
             Troop troop = figure.Troop;
             TroopUnit unit = figure.Unit;
@@ -627,11 +641,12 @@ namespace Ship_Game
             bool right = FacesRight(troop, unit, figure.X, fighting);
             Vector2 feet = FeetOf(figure, clock);
 
-            float anchorX = right ? FrameMiddle : frame.Width - FrameMiddle;
-            var at = new XnaVector2(feet.X - anchorX * zoom, feet.Y - frame.Height * FootShare * zoom);
+            XnaVector2 at = FrameCorner(frame, feet, zoom, right);
             Color? color = troop.UnitColor(unit);
+            SpriteEffects flip = right ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
+            DrawOutline(batch, frame, at, zoom, flip);
             DrawPainted(batch, frame, color != null ? troop.PaintOf(P.Universe, frame) : null, color, at, 1f, 0f,
-                        XnaVector2.Zero, zoom, right ? SpriteEffects.None : SpriteEffects.FlipHorizontally);
+                        XnaVector2.Zero, zoom, flip);
 
             bool shielded = troop.ShieldLeftOf(unit, out float shieldLeft, out float shieldMax);
             float shieldShare = shielded ? (shieldLeft / shieldMax).Clamped(0f, 1f) : 0f;
@@ -657,6 +672,12 @@ namespace Ship_Game
                 batch.FillRectangle(shieldBar.Bevel(1), Color.Black.Alpha(BarBackAlpha));
                 batch.FillRectangle(new RectF(shieldBar.X, shieldBar.Y, barWidth * shieldShare, ShieldBarHeight), ShieldBarColor);
             }
+        }
+
+        public static XnaVector2 FrameCorner(SubTexture frame, Vector2 feet, float zoom, bool right)
+        {
+            float anchorX = right ? FrameMiddle : frame.Width - FrameMiddle;
+            return new XnaVector2(feet.X - anchorX * zoom, feet.Y - frame.Height * FootShare * zoom);
         }
 
         public static RectF ShieldBubbleRect(Vector2 feet, float frameHeight, float shieldShare)
@@ -908,7 +929,19 @@ namespace Ship_Game
             }
         }
 
-        static void DrawPainted(SpriteBatch batch, SubTexture picture, SubTexture paint, Color? paintColor, XnaVector2 at,
+        static void DrawOutline(SpriteBatch batch, SubTexture picture, XnaVector2 at, float zoom, SpriteEffects flip)
+        {
+            Rectangle sub = picture.Rect;
+            var source = new XnaRect(sub.X, sub.Y, sub.Width, sub.Height);
+            for (int i = 0; i < 4; ++i)
+            {
+                var shift = new XnaVector2((i & 1) == 0 ? -UnitOutlineShift : UnitOutlineShift,
+                                           (i & 2) == 0 ? -UnitOutlineShift : UnitOutlineShift);
+                batch.Draw(picture.Texture, at + shift, source, Color.Black, 0f, XnaVector2.Zero, zoom, flip, 0f);
+            }
+        }
+
+        internal static void DrawPainted(SpriteBatch batch, SubTexture picture, SubTexture paint, Color? paintColor, XnaVector2 at,
                                 float alpha, float rotation, XnaVector2 origin, float zoom, SpriteEffects flip)
         {
             Rectangle sub = picture.Rect;
@@ -983,6 +1016,11 @@ namespace Ship_Game
             {
                 float height = pad * picture.Height / picture.Width;
                 batch.Draw(picture, new RectF(center.X - pad / 2f, center.Y - height / 2f, pad, height), Color.White);
+                return;
+            }
+            if (!standing.Pad)
+            {
+                batch.Draw(building.IconTex64, new RectF(center.X - size / 2f, center.Y - size * (0.5f + IconLift), size, size), Color.White);
                 return;
             }
 

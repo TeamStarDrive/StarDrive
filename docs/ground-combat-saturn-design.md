@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight) and 4 (PR #593, troop design) are merged into
 `saturn-1.70`. Phase 5, which replaces the tiles with one field for the whole planet (3271), is being built on
 `features/saturn-1.70-groundcombat/phase5`, and boarding is phase 6. Progress is tracked under
-[Release plan](#release-plan). Decisions 2815-3309 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+[Release plan](#release-plan). Decisions 2815-3315 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -22,9 +22,9 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-19,
-decisions up to 3309). The decision log below records how it got here, in order; where an older decision or a later
-section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a) are
-built, the parts marked "coming" are planned but not built, and the balance numbers will change in a balance pass
+decisions up to 3315). The decision log below records how it got here, in order; where an older decision or a later
+section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a) and its
+view (step 1b) are built, the parts marked "coming" are planned but not built, and the balance numbers will change in a balance pass
 after phase 5 (3276).
 
 ### What a mod needs for Saturn
@@ -356,7 +356,11 @@ A tech unlocks pieces as it unlocks ground weapons:
   with shots still flying, leaves them where they stand.
 - The combat buildings stand in a block at the battlefield's right end, 12 across, in columns of 5 rows 24 apart and
   20 apart from the right end toward the attackers, each scattered up to 4 off its row; the buildings without weapons,
-  such as shields, stand at the back (3300, 3303). The other buildings are not on the field.
+  such as shields, stand at the back (3300, 3303). The other buildings are not on the field, except an event's
+  building, which stands at its tile's spot on the battlefield: the tile grid's 7 columns spread over the
+  battlefield's left three quarters and its 5 rows over its depth (3312). A crashed ship's wreck stands at its tile's
+  spot too, or, when the ship crashed on a combat building, in that building's place among the combat buildings,
+  also during a fight (3302).
 - At most 35 squads a side may be on a planet; the owner's side, its allies counting in it, has room for 35 less its
   combat buildings (3301). No squad lands, rebases or comes back from a refit beyond its side's room. A colony
   still trains queued troops past it, as in Jupiter: its queue counts two squads for each tile without a combat
@@ -416,6 +420,10 @@ A tech unlocks pieces as it unlocks ground weapons:
   land on a tie (3305).
 - Events and crash sites wait until the planet's fight is over; at the first ground turn after it, a squad anywhere
   on the planet sets them off (3304).
+- The combat screen shows the tile grid beside its side panels at peace and switches to the field over the whole
+  screen when a fight starts on the planet, or when it opens during one (3310). The field is fitted to the screen
+  with no scrolling: on a 1920 x 1080 screen 7.25 px a field unit, so the 128 px frame of a troop type of
+  `UnitDrawSize` 1 is drawn 49 px tall at the front (3311). Every living unit has a thin black outline (3306).
 
 ### Who builds what
 
@@ -515,11 +523,9 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 5
 
-- The view (step 1b): the field over the whole screen with the panels folded into a bar, scrolling (3299),
-  landing a squad by dropping it on the field, and a black outline on living units (3306). An event's building on
-  the field at its tile's spot, and a crash on a combat building leaving its wreck in that building's place (3302).
-- The colony screen's troops tab with a launch button on each row (3298), and bombing on the field (step 1c). Until
-  then the colony screen shows no squads.
+- Squads drawn on the colony and combat screens' tiles while the planet has no fight, as in Jupiter (3313), the
+  colony screen's troops tab (3298), and bombing on the field (step 1c). Until then the colony screen shows no
+  squads.
 - Smaller vanilla squads (3276): 12 soldiers for infantry, in 3 teams of 4, and 3 vehicles. A mod sets its own
   with `Soldiers`; a team stays 4 soldiers, or one vehicle.
 - The Codex and tooltips for phases 4 and 5 (3292).
@@ -656,8 +662,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 2998 | The tints sit between the white grid lines, which stay untinted. A tile with a fight keeps a steady frame in the owner's color, and its inner square pulses in the invading empire's color (2997 A); the frame does not flash (Gilad, 2026-12-13). Revises 2984. |
 | 2999 A | Fights the owner is not a side of (on a planet nobody owns, or the owner's ally against an empire at peace with the owner) get no tint or frame; the squads' attack frames and hits still show them. |
 | 3000 | The fight frame in the owner's color is fully solid (Gilad, 2026-12-13). |
-| 3001 A | A left click on a tile with a fight opens the zoomed view; the click still selects the squad or building under it for the left panel. Escape, the close button in its corner or a right click closes it, and only then do they close the combat screen. A fighting tile clicked on the view's small grid opens in its place. While a squad is dragged from the In Orbit list the view hides, so it can be dropped on any tile. |
-| 3002 B | The view takes all the room right of the side panels and the In Orbit list, its bottom on the grid's: 1200 px wide at 1680 x 1050, about 11.3 px for each field unit. It covers most of the grid; the small grid shows the other tiles. |
+| 3001 A | A left click on a tile with a fight opens the zoomed view; the click still selects the squad or building under it for the left panel. Escape, the close button in its corner or a right click closes it, and only then do they close the combat screen. A fighting tile clicked on the view's small grid opens in its place. While a squad is dragged from the In Orbit list the view hides, so it can be dropped on any tile. [Replaced by 3271, 3310 and 3315: no tile view, and a squad lands by a double click on the In Orbit list, not by dragging.] |
+| 3002 B | The view takes all the room right of the side panels and the In Orbit list, its bottom on the grid's: 1200 px wide at 1680 x 1050, about 11.3 px for each field unit. It covers most of the grid; the small grid shows the other tiles. [Replaced by 3299 and 3311: the field over the whole screen.] |
 | 3003 B | The zoomed ground is flat: the tile's piece of the planet picture blown up unsquashed, cropped at its top and bottom to the field's 5:3. The ground around the field, the neighbors' edges, shows dimmed. |
 | 3004 A | When the open tile's fight ends, the view stays open on the survivors until it is closed; the field's outline shows who holds the tile. |
 | 3005 | W, A, S and D move the open view to the next tile in that direction, any tile, with a fight or not; at the grid's edge it stays (Gilad, 2026-12-13). The arrow keys do the same, as the game pairs them with W, A, S and D. |
@@ -685,7 +691,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3027 | Infantry squads have 10 units: `UnitCount` is 10 when the troop XML leaves it out (was 5, 2876 A), so Space Marines, Skeletons and every racial infantry squad have 10. Vehicles and the large creatures keep the 3 their XML sets (Spider Tank, Ancient Assault Drone, Antlion, Wyvern). A unit's HP is the troop's Strength split across its units, so a squad keeps its total HP and each Space Marine has 10 HP (was 20) (Gilad, 2026-12-14). [Revised by 3089 and 3098: 20 soldiers, each with one unit's HP.] |
 | 3028 | No technology changes a squad's unit count: there are no squad-size techs (drops 2875 A and 2877 A, and with them the Spider Tank's class move) (Gilad, 2026-12-14). |
 | 3029 C | Weapons stay as they are with 3027: each unit still fires its own weapon, so a 10-unit infantry squad deals twice the damage of a 5-unit one with the same total HP. A fresh level-0 Space Marines squad rates 10 x sqrt(2), about 14.1 (was 10); infantry beats tanks, drones and buildings more easily, and fights with infantry end sooner. The duel figures in the vanilla ground weapons section are from 5-unit squads (Gilad, 2026-12-14). [A fresh Space Marines squad rates 20 since 3098.] |
-| 3030 | While a tile is open in the zoomed view, the combat screen plays only that tile's fight: the other tiles' shots make no sound and no flash on the grid, and the open tile's own shots land only in the view. Bombs too: a bomb on another tile is neither heard nor shown, one on the open tile is heard. Other tiles' shots are not even queued for the screen, so they cannot crowd the open tile's out of the 64-shot queue (Gilad, 2026-12-14). |
+| 3030 | While a tile is open in the zoomed view, the combat screen plays only that tile's fight: the other tiles' shots make no sound and no flash on the grid, and the open tile's own shots land only in the view. Bombs too: a bomb on another tile is neither heard nor shown, one on the open tile is heard. Other tiles' shots are not even queued for the screen, so they cannot crowd the open tile's out of the 64-shot queue (Gilad, 2026-12-14). [The queue holds 512 shots since phase 5 step 1b, for a whole planet's fight.] |
 | 3031 B | The fight's field is 200 x 120 (was 100 x 60, 2898 A), drawn in the same room on screen, so a field unit takes half the pixels. Units keep their size on screen: the frame is 6.75 field units (was 3.375, 3022), and the health bar, chest height, the miss beside a target and the view's margins (6 at the sides, 16 above, 4 below) double with it. Everything else keeps its numbers, so on screen it halves: weapon ranges, speeds (a unit takes 40 s to cross), the scatter of squads that start near the middle (15), the building (radius 8), the quiet-tile scatter, projectiles and particle effects. A squad that joins a fight still enters at the field's edge, so it starts 100 from the middle (was 50): Space Marines arriving beside a combat building walk about 10 s under its fire before they can shoot back (was about 0.4 s). The building weapon pick distance stays 30 (3014 A) and the slow-shot load warning moves to 10 s to cross, the same 20 units a second (Gilad, 2026-12-14). |
 | 3032 | Projectiles draw at half the size they had: with 3031 B their 4 field units times the weapon's Scale (3016 B) already are half on screen, so no further factor (Gilad, 2026-12-14, "for now"). |
 | 3033 A | Strength used outside the tile fight stays as it is with 3029 C: infantry boarding gets about 41% stronger against a ship's mechanical defense, and the AI's least invasion force of 40 strength is 3 Marine squads instead of 4 (Gilad, 2026-12-14). |
@@ -952,8 +958,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3295 | A: a colony that starts training squads (a barracks built, or a colony with one gained) starts the AI's refit check again, so squads on it that qualify refit there; squads on colonies that cannot train squads still never keep the check going (3162 kept). Counting them as waiting, which the PR review suggested, would run the check every turn while an AI holds a colony without a barracks (Gilad, 2026-12-18; from the review of the PR review's fixes). |
 | 3296 | The planet's field is 250 x 120: its left 50 is a staging area where the attackers enter, and the 200 x 120 battlefield of 3271 lies to its right. A unit cannot stop in the staging area but moves on until it is out of it, it cannot fire from it, and nothing can fire into it (Gilad, 2026-12-18). The defenders never go into it (Claude, with the choice). |
 | 3297 | Retreat comes in phase 6: a badly wounded squad may fall back into the staging area and launch to space from there (Gilad, 2026-12-18). |
-| 3298 | The colony screen gets a tab listing the troops on the planet, which the player toggles with the tile map, each row with a button that launches its squad, in place of the troops drawn on their tiles (Gilad, 2026-12-18). |
-| 3299 | B: the field is drawn over the whole screen with the side panels folded into a bar, at 8.2 px a field unit on a 1920 x 1080 screen, a soldier's frame 55 px. The staging area adds 50 to its width at the same scale, so the field is wider than the screen and the view scrolls along it (Gilad, 2026-12-18; over A, the whole 250 x 120 on the screen at 6.8 px). |
+| 3298 | The colony screen gets a tab listing the troops on the planet, which the player toggles with the tile map, each row with a button that launches its squad, in place of the troops drawn on their tiles (Gilad, 2026-12-18). [Amended by 3313: the squads are drawn on their tiles again, and what the tab shows is decided later.] |
+| 3299 | B: the field is drawn over the whole screen with the side panels folded into a bar, at 8.2 px a field unit on a 1920 x 1080 screen, a soldier's frame 55 px. The staging area adds 50 to its width at the same scale, so the field is wider than the screen and the view scrolls along it (Gilad, 2026-12-18; over A, the whole 250 x 120 on the screen at 6.8 px). [Amended by 3311: the field is fitted to the screen, with no scrolling.] |
 | 3300 | A combat building on the field is 12 across, 75% of the zoomed tile's 16 (Gilad, 2026-12-18; over 16 and 10 across, from a sheet with 20 and 35 buildings). |
 | 3301 | At most 35 squads a side on a planet, allies counting in their side's; the owner's side holds at most 35 less its combat buildings, at war or at peace. Replaces 3273 (Gilad, 2026-12-18). |
 | 3302 | B: a ship that crashes on a combat building leaves its wreck in that building's place among the combat buildings; one that crashes on any other tile leaves it at that tile's spot on the battlefield (Gilad, 2026-12-18; over A, ships never crashing on a combat building, and C, the building gone from among the others while the wreck lies at its tile's spot). |
@@ -964,6 +970,12 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3307 | A colony keeps training queued troops when its side is full, as in Jupiter: the queue counts two squads for each tile without a combat building, less every squad on the planet, and drops a queued troop only when that is used up; a finished troop with no room on its side launches to orbit (Gilad, 2026-12-19). Room on the field stays 3301's for landing, rebasing and refits. |
 | 3308 | Until bombing on the field is designed (phase 5, step 1c): meteors and crashing ships kill no squad, a bomb on a combat building's tile hits no squad, and a bomb on any other tile hits one squad at war with the bomber, picked at random on the planet. A point to return to (Gilad, 2026-12-19). |
 | 3309 | The Codex entries and tooltips that phase 5 step 1a makes wrong are fixed with phase 4's and 5's in step 3, under 3292 (Gilad, 2026-12-19). |
+| 3310 | A: at peace the combat screen shows the tile grid beside its side panels. When a fight starts on the planet, or when the screen opens during one, it switches at once to the field over the whole screen, with the panels folded into a bar under the game's top bar (3299): Land All, Launch All, Bombard and an In Orbit button that drops the In Orbit list under it. A click on the grid of a planet with squads opens the field too. Escape, a right click or the field's close button brings back the grid and its panels, and the field does not open by itself again until the next fight starts; once a fight is over the field stays until it is closed. While a squad is dragged from the In Orbit list the field stays, and dropping the squad anywhere lands it, entering at its side's edge (Gilad, 2026-12-19; over C, the field at all times with the grid deleted, and B, A with the field growing out of the grid over half a second). [Amended by 3314 and 3315: a click on the grid no longer opens the field, and squads land by a double click, not by dragging.] |
+| 3311 | The field is fitted to the screen instead of scrolling: the whole 250 x 120 under the bar, 7.25 px a field unit on a 1920 x 1080 screen, a soldier's frame 49 px. Amends 3299's 8.2 px and scrolling (Gilad, 2026-12-19: "the size of the map should change to fit that resolution"; over scrolling with the mouse at the screen's edge or the keys, a scroll bar, and dragging the field). |
+| 3312 | An event's building, or a crashed ship's wreck not on a combat building, stands on the battlefield at its tile's spot: the tile grid's 7 columns spread over the battlefield's left three quarters, clear of the combat buildings up to 15 of them, and its 5 rows over the field's depth; a bigger block's front columns cover the spots of the rightmost tiles, which only changes how they are drawn. It is drawn as its icon with a shadow, on no pad (Claude, with the choice, 2026-12-19). |
+| 3313 | The colony screen and the combat screen draw the squads on their tiles while the planet has no fight, as in Jupiter: the owner's side one squad to a tile without a combat building, which always fits since its room is 35 less its combat buildings and a planet has 35 tiles, and any other squad in a tile's second spot, none beyond that. The tile is for the screens only: a squad keeps its tile while it stays, and it is not saved. A click on a squad selects it and a right click launches it. During a fight no squad is drawn on the tiles. The troops tab of 3298 stays, and what it shows is decided later, perhaps fight statistics. Amends 3298; built in phase 5 step 1c (Gilad, 2026-12-19; the placement as Claude proposed it). |
+| 3314 | The field opens only by itself, when a fight starts on the planet or when the combat screen opens during one; a click on the grid no longer opens it, and at peace a click on the grid selects the building under it, and from 1c the squad (3313), for the left panel. Amends 3310 (Gilad, 2026-12-19). |
+| 3315 | A squad lands from the In Orbit list by a double click on it, or with Land All; dragging it out of the list goes, since where a squad is dropped no longer matters on the field. Amends 3310 (Gilad, 2026-12-19). |
 
 ## How ground combat worked before Saturn
 
@@ -1604,10 +1616,12 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
   - [x] 1a. The rules: the troops leave the tiles for the planet's field, one fight per planet in place of one a
     tile, the room of 3301, the win rules, the buildings' block, events and crash sites. Held tiles, the sweep and
     the fight a tile go.
-  - [ ] 1b. The view: the field over the whole screen with the panels folded into a bar, at 8.2 px a field unit,
-    scrolling (3299), landing a squad by dropping it anywhere on the field, and the units' black outline (3306).
-  - [ ] 1c. The rest: the colony screen's troops tab with a launch button on each row (3298), the same button in
-    the combat screen's squad list, and bombing on the field.
+  - [x] 1b. The view: the combat screen switching to the field over the whole screen when a fight starts, with the
+    panels folded into a bar (3299, 3310), opening only by itself (3314), the field fitted to the screen (3311),
+    squads landing by a double click on the In Orbit list (3315), the units' black outline (3306), and events' buildings and wrecks on the field (3302,
+    3312).
+  - [ ] 1c. The rest: the squads drawn on the colony and combat screens' tiles while the planet has no fight
+    (3313), the colony screen's troops tab (3298), what it shows to be decided, and bombing on the field.
 - [ ] **2. Squad size.** Infantry squads of 12 soldiers in 3 teams of 4, vehicle squads of 3 vehicles (3276).
 - [ ] **2b. Race vehicles.** An airborne vehicle and a ground vehicle of its own for each race, the Spider Tank becoming one race's; which race, the technologies that unlock them and their art are settled then (3286, 3289, 3290).
 - [ ] **3. Codex and tooltips**, for phases 4 and 5 (3292). The Battle, Landing and Bombardment entries, and whatever
@@ -1631,6 +1645,17 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     Armory's Execute and Refit notes (`ExecuteBuildingWeaponsNote`, `RefitSquadsNote`), the airborne tooltip
     (`TroopAirborneTip`: "it takes tiles and buildings as any other squad does") and the colony screen's Launch Single
     tooltip (`LaunchASingleRandomTroop`: a right click on a troop in the grid, which 1a removed).
+  - With 3313 the colony screen's entry, Garrison and Ports and the Launch Single tooltip come right again once 1c
+    draws the squads on their tiles; check them then.
+
+  From step 1b (found 2026-12-19):
+  - The Battle (`CodexGroundCombatBattleText`): "The tactical view" speaks of watching the fight on the 7 by 5 grid
+    and of pointing at a squad or a building to see its details in the panel on the left, and "Watching a fight" of
+    clicking a tile where a fight is going on to watch it up close. Nothing yet says that the screen switches to the
+    field over the whole screen when a fight starts (3310), that the panels fold into a bar with an In Orbit button,
+    or that events' buildings and wrecks stand on the field (3302, 3312).
+  - The In Orbit button's tooltip (`OpensAPanelDisplayingAny`, listed above) and Land All's
+    (`LandAllTroopsListedIn`: "listed in the orbital assets", a panel folded away over the field).
 - [ ] **4. The balance pass** and the AI-only galaxy probe (2969 A), with the squad sizes' `UnitCount`, HP and prices
   (3276) and the balance notes under Open.
 
@@ -1639,9 +1664,11 @@ Open (2026-12-18):
   bomb on a combat building's tile hits no squad, and a bomb on any other tile hits one squad at war with the bomber,
   picked at random on the planet; a bomber aims at the tiles without a combat building while a squad at war with it
   is on the planet, and at the combat buildings otherwise.
-- The screen: the field over the whole screen, the panels folded into a bar, at 8.2 px a field unit and
-  scrolling, since the staging area makes it wider than the screen (3299). How the screen grows when a fight
-  starts is open.
+- Built in 1b, to check in play: the combat screen switching to the field when a fight starts (3310), the field
+  fitted to the screen (3311), the bar with its In Orbit button, the units' outline (3306), and events' buildings
+  and wrecks on the field (3302, 3312). Squads are drawn on the tiles again at peace in 1c (3313);
+  whether the field's bar gets a Squads list is decided with the troops tab (3298). A squad does not walk to an event yet (3304): the event goes off at
+  a ground turn with no fight, from any squad on the planet.
 - Built in 1a, to check in play: a unit picks at random among the 3 enemies nearest to it; a combat building
   reaches its weapons' max range instead of its whole tile (2974 A); a target's squad is found through a grid of
   10-unit cells rebuilt each update. Still to settle: health bars only on wounded units when the field is crowded;
@@ -1655,9 +1682,9 @@ Open (2026-12-18):
   - On a planet with no owner every squad enters from the left, and when a fight starts there the squads
     already on it all take the invaders' spots: there is no owner's side. Two empires invading an empty world meet
     that way.
-  - The colony screen shows no troops until its troops tab (1c); Launch All still launches them. The combat screen
+  - The colony screen shows no troops until 1c draws them on their tiles (3313); Launch All still launches them. The combat screen
     shows no troops on its grid and no tinted tiles: a dropped squad lands on the field, and clicking the grid
-    opens the field view, which also opens by itself when the screen is opened during a fight.
+    opens the field, which also opens by itself when a fight starts (3310).
 - What it replaces: tiles changing hands and the sweep (2816 B, 2819 A, 2820 A), bombing by held tiles (2821 A),
   one squad a side on a tile (3012 B), fights only on their own tile (2881), a building reaching its whole tile
   (2974 A), the flashing and tinted tiles (phase 2), the zoomed tile with its small grid (phase 3), and buildings
@@ -1701,3 +1728,6 @@ Nothing open. Notes for later:
 - Text 2207 `AutoGroundCombat` has no code using it.
 - Troop XML files carry `MaxStrength`, `Movement` and `MaintenanceCost`, which have no matching troop field and so are
   ignored. `sound_attack` is read: a ground weapon with no `FireCueName` plays its shooter body's `sound_attack`.
+- A ship that crashed on a tile with a building lost its crash site: destroying the building cleared the tile's
+  site, so the wreck set off the Default event and never gave back the ship or its crew. Jupiter has it too. Fixed in
+  phase 5 step 1b, and to be fixed in Jupiter as well (Gilad, 2026-12-19).

@@ -43,6 +43,14 @@ static class FieldSetup
         return tile;
     }
 
+    public static PlanetGridSquare PlaceArmedBuilding(Planet p, PlanetGridSquare tile)
+    {
+        string armed = ResourceManager.BuildingsDict.Values.First(b => Building.GroundSlotsOf(b) > 0 && !b.IsCapitalOrOutpost).Name;
+        tile.PlaceBuilding(ResourceManager.CreateBuilding(p, armed), p);
+        Assert.IsTrue(GroundFight.StandsInFight(tile.Building) && tile.Building.GroundSlots > 0, "setup: an armed combat building on the tile");
+        return tile;
+    }
+
     public static void AddUnarmedCombatBuildings(Planet p, int count)
     {
         foreach (PlanetGridSquare tile in p.TilesList)

@@ -1,9 +1,14 @@
+using System;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Xna.Framework.Graphics;
 using SDGraphics;
 using SDUtils;
 using Ship_Game;
+using Ship_Game.Graphics;
 using Vector2 = SDGraphics.Vector2;
+using XnaColor = Microsoft.Xna.Framework.Color;
+using XnaVector2 = Microsoft.Xna.Framework.Vector2;
 using static UnitTests.Troops.FieldSetup;
 
 namespace UnitTests.UI;
@@ -13,7 +18,11 @@ namespace UnitTests.UI;
 /// type's draw size; at peace a squad stands scattered where a fight would start it, the owner's side in front of the
 /// combat buildings and the others past the staging area. A unit faces its target, or the enemy's side without one. It
 /// plays its troop's attack frames for a moment each time it fires, which the fight counts unit by unit, and its idle
-/// frames otherwise. A health bar in its empire's color shows how hurt it is.
+/// frames otherwise. A health bar in its empire's color shows how hurt it is. Every living unit has a black outline, its
+/// sprite drawn in black 1 px off on each of the four diagonals behind it (3306). An event's building, or a crashed
+/// ship's wreck, stands at its tile's spot on the battlefield; a wreck on a combat building stands in that building's
+/// place among the combat buildings, at peace and in a fight, and at its tile's spot on a planet with no owner, which
+/// has no combat buildings on its field (3302, 3303, 3312).
 /// </summary>
 [TestClass]
 public class ZoomedTileUnitsTests : StarDriveTest
@@ -28,6 +37,7 @@ public class ZoomedTileUnitsTests : StarDriveTest
         CreateUniverseAndPlayerEmpire();
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000f), Player);
         GlobalStats.TakingInput = false;
+        Universe.NotificationManager = new NotificationManager(Universe.ScreenManager, Universe);
         Screen = new CombatScreen(Universe, Homeworld);
     }
 
@@ -79,6 +89,155 @@ public class ZoomedTileUnitsTests : StarDriveTest
         AssertEqual(standing, View.Standing.Count, "every standing combat building is drawn");
         for (int i = 1; i < View.Standing.Count; ++i)
             Assert.IsTrue(View.Standing[i - 1].Y <= View.Standing[i].Y, "back to front");
+    }
+
+    XnaColor[] Render(int width, int height, Action<SpriteBatch> draw)
+    {
+        GraphicsDevice device = Game.GraphicsDevice;
+        using var target = new RenderTarget2D(device, width, height, mipMap: false, SurfaceFormat.Color, DepthFormat.None);
+        RenderTargetBinding[] before = device.GetRenderTargets();
+        try
+        {
+            device.SetRenderTarget(target);
+            device.Clear(XnaColor.White);
+            using var batch = new SpriteBatch(device);
+            batch.SafeBegin(SpriteBlendMode.AlphaBlend);
+            draw(batch);
+            batch.SafeEnd();
+        }
+        finally
+        {
+            device.SetRenderTargets(before);
+        }
+        var pixels = new XnaColor[width * height];
+        target.GetData(pixels);
+        return pixels;
+    }
+
+    static bool White(XnaColor c) => c.R >= 250 && c.G >= 250 && c.B >= 250;
+    static bool Darkened(XnaColor c) => c.R <= 200 && c.G <= 200 && c.B <= 200;
+
+    static bool NextToTheUnit(XnaColor[] bare, int width, int x, int y)
+    {
+        for (int dy = -1; dy <= 1; ++dy)
+            for (int dx = -1; dx <= 1; ++dx)
+                if (!White(bare[(y + dy) * width + x + dx]))
+                    return true;
+        return false;
+    }
+
+    [TestMethod]
+    public void EveryLivingUnitIsOutlinedInBlackOnePixelOutOnEachDiagonal()
+    {
+        Place("Space Marine", Player);
+        View.CollectFigures(fighting: false);
+        ZoomedTileView.Figure figure = View.Figures[0];
+        Troop troop = figure.Troop;
+        int width = Screen.ScreenWidth;
+        int height = Screen.ScreenHeight;
+        XnaColor[] drawn = Render(width, height, batch => View.DrawUnit(batch, figure, fighting: false, clock: 0.0));
+
+        SubTexture frame = troop.UnitFrame(Homeworld.Universe, attacking: false, ZoomedTileView.IdleShare(0.0, figure.Order));
+        float zoom = ZoomedTileView.FrameSize * View.UnitSizeAt(troop, figure.Y) / ZoomedTileView.FramePixels;
+        bool right = View.FacesRight(troop, figure.Unit, figure.X, fighting: false);
+        Vector2 feet = View.FieldToScreen(figure.X, figure.Y);
+        XnaVector2 at = ZoomedTileView.FrameCorner(frame, feet, zoom, right);
+        XnaColor? paint = troop.UnitColor(figure.Unit);
+        XnaColor[] bare = Render(width, height, batch => ZoomedTileView.DrawPainted(batch, frame,
+            paint != null ? troop.PaintOf(Homeworld.Universe, frame) : null, paint, at, 1f, 0f, XnaVector2.Zero, zoom,
+            right ? SpriteEffects.None : SpriteEffects.FlipHorizontally));
+
+        int outline = 0;
+        int upperLeft = 0;
+        int lowerRight = 0;
+        int bottom = Math.Min(height - 1, (int)feet.Y);
+        for (int y = 1; y < bottom; ++y)
+        {
+            for (int x = 1; x < width - 1; ++x)
+            {
+                XnaColor c = drawn[y * width + x];
+                if (!White(bare[y * width + x]) || !Darkened(c))
+                    continue;
+                ++outline;
+                Assert.IsTrue(NextToTheUnit(bare, width, x, y), $"the black at ({x},{y}) is only right around the unit");
+                Assert.IsTrue(Math.Abs(c.R - c.G) <= 12 && Math.Abs(c.G - c.B) <= 12,
+                              $"the outline at ({x},{y}) is black, gray where the unit's edge is soft, not a color: {c}");
+                if (!White(bare[(y + 1) * width + x + 1]))
+                    ++upperLeft;
+                if (!White(bare[(y - 1) * width + x - 1]))
+                    ++lowerRight;
+            }
+        }
+        Assert.IsTrue(outline >= 20, $"the unit is outlined in black: {outline} pixels around it");
+        Assert.IsTrue(upperLeft >= 5 && lowerRight >= 5,
+                      $"on every side, not a shadow on one: {upperLeft} pixels up and left of its edge, {lowerRight} down and right");
+    }
+
+    [TestMethod]
+    public void AnEventsBuildingOrAWreckStandsAtItsTilesSpotAndAWreckOnACombatBuildingInThatBuildingsPlace()
+    {
+        PlanetGridSquare corner = Homeworld.TilesList.First(t => t.X == 0 && t.Y == 0);
+        Assert.AreEqual(GroundFight.StagingWidth + 150f / 14f, GroundField.TileSpot(corner).X, 0.001f,
+                        "the first column's spot is at the battlefield's left");
+        Assert.AreEqual(12f, GroundField.TileSpot(corner).Y, 0.001f, "the first row's at its back");
+        PlanetGridSquare last = Homeworld.TilesList.First(t => t.X == 6 && t.Y == 4);
+        Assert.AreEqual(GroundFight.StagingWidth + 150f * 13f / 14f, GroundField.TileSpot(last).X, 0.001f,
+                        "the tiles spread over the battlefield's left three quarters, clear of the combat buildings' quarter");
+        Assert.AreEqual(108f, GroundField.TileSpot(last).Y, 0.001f, "and over its whole depth");
+
+        PlanetGridSquare ruins = PlaceBuilding(Homeworld, EmptyTile(Homeworld));
+        ruins.Building.EventTriggerUID = "TEST_Ruins";
+        PlanetGridSquare wreck = EmptyTile(Homeworld);
+        wreck.CrashShip(Enemy, "TEST_Spearhead mk1-a", "Wyvern", numTroopsSurvived: 0, Homeworld, shipSize: 100);
+        Assert.IsTrue(wreck.IsCrashSiteActive, "setup: a ship crashed on an empty tile");
+        AddUnarmedCombatBuildings(Homeworld, 1);
+        PlanetGridSquare onBuilding = Homeworld.TilesList.Last(t => GroundFight.StandsInFight(t.Building) && t.CanCrashHere);
+        onBuilding.CrashShip(Enemy, "TEST_Spearhead mk1-a", "Wyvern", numTroopsSurvived: 0, Homeworld, shipSize: 100);
+        Assert.IsTrue(onBuilding.IsCrashSiteActive, "setup: a ship crashed on a combat building");
+
+        View.CollectFigures(fighting: false);
+        foreach (PlanetGridSquare tile in new[] { ruins, wreck })
+        {
+            ZoomedTileView.StandingBuilding drawn = View.Standing.First(s => s.Building == tile.Building);
+            Assert.AreEqual(GroundField.TileSpot(tile), new Vector2(drawn.X, drawn.Y), "at its tile's spot on the battlefield");
+            Assert.IsFalse(drawn.InBlock || drawn.Pad, "not among the combat buildings, and on no pad");
+        }
+
+        var buildings = new Array<Building>();
+        var spots = new Array<Vector2>();
+        GroundField.Layout(Homeworld, buildings, spots);
+        int place = buildings.IndexOfRef(onBuilding.Building);
+        Assert.IsTrue(place >= 0, "the wreck on the combat building is among the combat buildings");
+        ZoomedTileView.StandingBuilding inBlock = View.Standing.First(s => s.Building == onBuilding.Building);
+        Assert.AreEqual(spots[place], new Vector2(inBlock.X, inBlock.Y), "drawn in that building's place");
+        Assert.IsTrue(inBlock.InBlock && !inBlock.Pad, "among the combat buildings, on no pad");
+        AssertEqual(1, View.Standing.Count(s => s.Building == onBuilding.Building), "and only there");
+
+        Place("Space Marine", Player);
+        Place("Space Marine", Enemy);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: a fight, with the combat buildings at their spots");
+        View.CollectFigures(fighting: true);
+        inBlock = View.Standing.First(s => s.Building == onBuilding.Building);
+        Assert.AreEqual(new Vector2(onBuilding.Building.FieldX, onBuilding.Building.FieldY), new Vector2(inBlock.X, inBlock.Y),
+                        "in a fight the wreck stands where the fight placed it among the combat buildings");
+        Assert.IsTrue(inBlock.InBlock && !inBlock.Pad, "still on no pad");
+        ZoomedTileView.StandingBuilding ruinsInFight = View.Standing.First(s => s.Building == ruins.Building);
+        Assert.AreEqual(GroundField.TileSpot(ruins), new Vector2(ruinsInFight.X, ruinsInFight.Y), "and the event's building at its tile's spot");
+    }
+
+    [TestMethod]
+    public void OnAPlanetWithNoOwnerAWreckFromACombatBuildingStandsAtItsTilesSpot()
+    {
+        AddUnarmedCombatBuildings(Homeworld, 1);
+        PlanetGridSquare onBuilding = Homeworld.TilesList.Last(t => GroundFight.StandsInFight(t.Building) && t.CanCrashHere);
+        onBuilding.CrashShip(Enemy, "TEST_Spearhead mk1-a", "Wyvern", numTroopsSurvived: 0, Homeworld, shipSize: 100);
+        Assert.IsTrue(onBuilding.IsCrashSiteActive, "setup: a ship crashed on a combat building");
+        Homeworld.SetOwner(null);
+
+        View.CollectFigures(fighting: false);
+        Assert.IsTrue(View.Standing.Any(s => s.Building == onBuilding.Building), "with no owner there is no block of combat buildings, but the wreck is drawn");
+        ZoomedTileView.StandingBuilding drawn = View.Standing.First(s => s.Building == onBuilding.Building);
+        Assert.AreEqual(GroundField.TileSpot(onBuilding), new Vector2(drawn.X, drawn.Y), "at its tile's spot");
     }
 
     [TestMethod]

@@ -16,6 +16,8 @@ namespace Ship_Game.Universe.SolarBodies
         [StarData] public bool Active { get; private set; }
         [StarData] public string TroopName { get; private set; }
         [StarData] public bool RecoverShip { get; private set; }
+        [StarData] public bool OnCombatBuilding { get; private set; }
+        [StarData] public bool OnArmedBuilding { get; private set; }
 
         [StarDataConstructor]
         private DynamicCrashSite() {}
@@ -55,6 +57,15 @@ namespace Ship_Game.Universe.SolarBodies
             if (b == null)
                 return false;
 
+            Building hit = tile.Building;
+            OnCombatBuilding = GroundFight.StandsInFight(hit);
+            OnArmedBuilding = OnCombatBuilding && hit.GroundSlots > 0;
+            if (OnCombatBuilding && p.Troops.Field.Fighting)
+            {
+                b.FieldX = hit.FieldX;
+                b.FieldY = hit.FieldY;
+            }
+
             if (tile.BuildingOnTile)
             {
                 message = $"{message}\n Unfortunately, it crashed on the {tile.Building.TranslatedName.Text}.";
@@ -70,6 +81,7 @@ namespace Ship_Game.Universe.SolarBodies
             }
 
             tile.PlaceBuilding(b, p);
+            tile.CrashSite = this;
             return true;
         }
 
