@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game;
 using SDUtils;
@@ -90,6 +91,48 @@ public class HabitatGovernorTests : StarDriveTest
         ResourceManager.Ships.Delete(UnarmedHabitat);
         GamePlayGlobals g = GlobalStats.Defaults;
         g.MaxHabitatPopPerPlanet = g.MaxHabitatFoodPerPlanet = g.MaxHabitatCreditsPerPlanet = g.MaxHabitatResearchPerPlanet = 0;
+    }
+
+    // the per-turn upkeep count (Planet.UpdateOrbitalsMaintenance)
+    void CountOrbitalUpkeep()
+        => typeof(Planet).GetMethod("UpdateOrbitalsMaintenance", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(Colony, null);
+
+    [TestMethod]
+    public void FinishingAHabitatDoesNotScrapADefensePlatform()
+    {
+        Ship platform = SpawnShip(Platform, Player, Colony.Position + new Vector2(2500, 0));
+        platform.TetherToPlanet(Colony);
+        Colony.SetWantedPlatforms(1);
+        CountOrbitalUpkeep();
+        float platformUpkeep = Colony.SpaceDefMaintenance;
+        Colony.SetManualSpaceDefBudget(platformUpkeep + 0.1f); // just room for the platform
+
+        AddHabitat();
+        CountOrbitalUpkeep();
+        Assert.IsTrue(Colony.HabitatMaintenance > 0f, "setup: the habitat has upkeep");
+        AssertEqual(0.001f, platformUpkeep, Colony.SpaceDefMaintenance, "the habitat's upkeep is not charged to space defense");
+
+        Colony.DoGoverning();
+        Assert.IsFalse(Player.AI.HasGoal(g => g is DismantleOrbital), "no defense platform is scrapped to pay for a habitat");
+    }
+
+    [TestMethod]
+    public void ASecondHabitatMustFitTheCivilianBudgetAfterTheFirstsUpkeep()
+    {
+        ReadyToBuildHabitat();
+        AddHabitat();
+        CountOrbitalUpkeep();
+        float habitatUpkeep = Colony.HabitatMaintenance;
+        float buildingsUpkeep = Colony.Money.Maintenance - Colony.GroundDefMaintenance;
+        Colony.SetManualCivBudget(buildingsUpkeep + habitatUpkeep * 1.5f); // room for one habitat, not two
+        Colony.Population = Colony.MaxPopulation;
+
+        Colony.DoGoverning();
+        AssertEqual(0, HabitatsQueued, "the first habitat's upkeep leaves no civilian budget for a second");
+
+        Colony.SetManualCivBudget(1000f);
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "with the budget for it, the second is ordered");
     }
 
     [TestMethod]

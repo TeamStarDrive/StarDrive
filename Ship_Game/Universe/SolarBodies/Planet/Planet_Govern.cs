@@ -116,7 +116,7 @@ namespace Ship_Game
             BiosphereInTheWorks = BuildingInQueue(Building.BiospheresId);
         }
 
-        public float CivilianBuildingsMaintenance  => Money.Maintenance - GroundDefMaintenance;
+        public float CivilianBuildingsMaintenance  => Money.Maintenance - GroundDefMaintenance + HabitatMaintenance;
 
         public float GetColonyInitialBudgetTolerance()
         {

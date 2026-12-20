@@ -77,6 +77,7 @@ namespace Ship_Game
         public float ColonyValue { get; private set; }
         public float ExcessGoodsIncome { get; private set; } // FB - excess goods tax for empire to collect
         public float SpaceDefMaintenance { get; private set; }
+        public float HabitatMaintenance { get; private set; }
         public float GroundDefMaintenance { get; private set; }
         public float InfraStructure { get; private set; }
         public bool HasDynamicBuildings { get; private set; } // Has buildings which should update per turn even if no owner
@@ -1138,12 +1139,17 @@ namespace Ship_Game
             else                         return 5;
         }
 
+        // habitats are an economic build: their upkeep is charged to the civilian budget, not the space defense one
         void UpdateOrbitalsMaintenance()
         {
             SpaceDefMaintenance = 0;
+            HabitatMaintenance = 0;
             foreach (Ship orbital in OrbitalStations)
             {
-                SpaceDefMaintenance += orbital.GetMaintCost(Owner);
+                if (orbital.IsHabitat)
+                    HabitatMaintenance += orbital.GetMaintCost(Owner);
+                else
+                    SpaceDefMaintenance += orbital.GetMaintCost(Owner);
             }
         }
 
