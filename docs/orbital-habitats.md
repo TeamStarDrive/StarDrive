@@ -1,0 +1,83 @@
+# Orbital Habitats
+
+Stations and platforms with habitat modules add population, food, credits or research to the planet they orbit.
+It is a new-game rule, offered only when the content has a habitat module; a mod can have it start ticked.
+
+## Habitat modules
+
+Four module XML fields, named and measured like the building ones:
+
+| Field | Gives the planet | Unit |
+|---|---|---|
+| `MaxPopIncrease` | max population | millions (1000 = +1 billion) |
+| `PlusFlatFoodAmount` | food per turn | |
+| `Income` | credits per turn | taxed like a building's Income |
+| `PlusFlatResearchAmount` | research per turn | gets the race's research bonus |
+
+`PlusFlatResearchAmount` is not `ResearchPerTurn`: that one makes a research station.
+
+## What counts as a habitat
+
+- A station or platform design with at least one habitat module.
+- Never a shipyard, a research station or a mining station, even with a habitat module; the log warns about such a
+  design.
+- Each bonus is the biggest module's on the design. Two modules of the same kind don't add up.
+
+## What it gives
+
+- Only the planet owner's own habitats count. Another empire's habitat in orbit gives nothing.
+- Max population adds to the planet's like a building's. Food and research add to the colony's flat output and
+  credits to its building income.
+- Its upkeep is paid from the colony's civilian budget, like a building's, not the space defense budget.
+- A cybernetic empire's governor and AI value habitat food at nothing.
+
+## Where it can be built, and who owns it
+
+- Only at the builder's own planets: never at an unowned or foreign planet, never in deep space. A habitat whose
+  constructor arrives after the planet changed hands is removed and its cost refunded.
+- It can be boarded and taken by rebels like any station. A captured habitat stops giving its bonus to the planet, so
+  the extra population leaves over a few turns; retaking it brings the bonus back.
+- It moves with its planet when the planet is invaded or traded.
+- A planet left to no one (the colony wiped out) loses its habitats.
+- A refit never turns a habitat into another orbital or another orbital into a habitat. The AI never refits one.
+
+## Globals settings
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `EnableOrbitalHabitats` | false | whether the rule starts ticked in a new game |
+| `MaxHabitatsPerPlanet` | 2 | habitats a planet's owner may have there, built plus queued; 0 = no limit |
+| `MaxHabitatPopPerPlanet` | 0 | the most all of a planet's habitats together may add; 0 = no cap. Millions |
+| `MaxHabitatFoodPerPlanet` | 0 | as above, food per turn |
+| `MaxHabitatCreditsPerPlanet` | 0 | as above, credits per turn before tax |
+| `MaxHabitatResearchPerPlanet` | 0 | as above, research per turn |
+
+Habitats also take orbital room: they count toward the 27-orbital limit of a planet like any station or platform.
+
+## The rule
+
+- "Orbital Habitats" in Rule Options, shown only when the content has a habitat module. It is saved with the game.
+- Off: habitat designs can't be built or queued, give nothing, and the AI ignores them. The ship designer hides
+  habitat modules and Load Design doesn't list habitat designs.
+- A game saved before the rule existed loads with it off.
+
+## Governor and AI
+
+- A governed colony (an AI colony, or a player colony with a governor, even with "manages orbitals" off) orders a
+  habitat when all of these hold:
+  - its population is at 90% of its max or more, and there is no fighting near it;
+  - it has a space port and no habitat already on the way (one at a time);
+  - it is under the habitat limit, and the habitat doesn't take orbital room the governor still wants for its
+    platforms, stations and shipyards;
+  - its civilian budget covers the upkeep, and the build time is worth the cost.
+- It picks the design with the best total value per cost: +1 billion max population counts as 2 per turn, food and
+  research at face value, credits at the tax rate. A bonus already at the planet's cap is worth nothing.
+- The governor never scraps, refits or replaces a habitat as a defense orbital, and never builds one as such.
+- Colonies the player runs by hand never get one automatically.
+
+## Text
+
+- 7302, 7303: the rule's label and tooltip.
+- 7305-7308: the ship designer tooltips. The labels reuse Max Population (1403), Food (161), Credits per turn (4369)
+  and Research p/turn (4417).
+- Codex: the entry `expansion_orbital_habitats` (100298-100300), linked from the rule and the designer tooltips.
