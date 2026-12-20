@@ -129,10 +129,15 @@ namespace Ship_Game
                 return 0;
 
             // a refit replaces a habitat that is already counted
-            return owner.AI.CountGoals(g => g is DeepSpaceBuildGoal b
-                                         && b.OldShip == null
-                                         && b.IsBuildingOrbitalFor(this)
-                                         && b.ToBuild.IsHabitat);
+            int numHabitats = 0;
+            var goals = owner.AI.Goals;
+            for (int i = 0; i < goals.Count; i++)
+            {
+                if (goals[i] is DeepSpaceBuildGoal b && b.OldShip == null && b.IsBuildingOrbitalFor(this) && b.ToBuild.IsHabitat)
+                    ++numHabitats;
+            }
+
+            return numHabitats;
         }
 
         // Max orbital habitats per planet (built + queued), Globals.yaml MaxHabitatsPerPlanet; 0 = no limit
@@ -368,27 +373,13 @@ namespace Ship_Game
         // Orbital habitats are an economic build: a governed colony near its max population, with no
         // fighting on the planet or in space near it, orders one at a time while under the habitat limit,
         // if its civilian budget covers the upkeep. Does nothing if the empire has no habitat design.
-        // the governor's habitat never takes the orbital room it still wants for its platforms, stations and shipyards
-        bool HabitatLeavesRoomForDefense
-            => OrbitalStations.Count + AllOrbitalsBeingBuilt(Owner) + 1 + DefenseOrbitalsStillWanted() <= ShipBuilder.OrbitalsLimit;
-
-        int DefenseOrbitalsStillWanted()
-        {
-            if (OwnerIsPlayer && (!GovOrbitals || SpecializedTradeHub))
-                return 0;
-            int platforms = FilterOrbitals(RoleName.platform).Count + OrbitalsBeingBuilt(RoleName.platform);
-            int stations  = FilterOrbitals(RoleName.station).Count + OrbitalsBeingBuilt(RoleName.station);
-            int shipyards = NumShipyards + ShipyardsBeingBuilt(Owner);
-            return Math.Max(0, WantedPlatforms - platforms) + Math.Max(0, WantedStations - stations)
-                 + Math.Max(0, WantedShipyards - shipyards);
-        }
-
         void TryBuildHabitat(PlanetBudget budget)
         {
             if (!Universe.P.OrbitalHabitats // the rule option is off: habitats are ignored
                 || CType == ColonyType.Colony || RecentCombat || SpaceCombatNearPlanet || !HasSpacePort
                 || MaxPopulation <= 0 || Population < MaxPopulation * HabitatPopRatio
                 || HabitatsBeingBuilt(Owner) > 0 // one at a time: a finished one raises the max population
+                || HabitatsLimit > 0 && NumHabitats(Owner) >= HabitatsLimit
                 || !HabitatLeavesRoomForDefense)
             {
                 return;
@@ -404,6 +395,21 @@ namespace Ship_Game
             }
 
             AddOrbital(habitat);
+        }
+
+        // the governor's habitat never takes the orbital room it still wants for its platforms, stations and shipyards
+        bool HabitatLeavesRoomForDefense
+            => OrbitalStations.Count + AllOrbitalsBeingBuilt(Owner) + 1 + DefenseOrbitalsStillWanted() <= ShipBuilder.OrbitalsLimit;
+
+        int DefenseOrbitalsStillWanted()
+        {
+            if (OwnerIsPlayer && (!GovOrbitals || SpecializedTradeHub))
+                return 0;
+            int platforms = FilterOrbitals(RoleName.platform).Count + OrbitalsBeingBuilt(RoleName.platform);
+            int stations  = FilterOrbitals(RoleName.station).Count + OrbitalsBeingBuilt(RoleName.station);
+            int shipyards = NumShipyards + ShipyardsBeingBuilt(Owner);
+            return Math.Max(0, WantedPlatforms - platforms) + Math.Max(0, WantedStations - stations)
+                 + Math.Max(0, WantedShipyards - shipyards);
         }
 
         private void BuildOrScrapShipyard(int numWantedShipyards, float budget)
