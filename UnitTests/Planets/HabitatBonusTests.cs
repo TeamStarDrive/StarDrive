@@ -15,6 +15,7 @@ public class HabitatBonusTests : StarDriveTest
     const float Food = 5, Credits = 4, Research = 3; // TEST_HabitatFarmModule
     readonly Planet Homeworld;
     readonly IShipDesign Farm;
+    readonly (float, float, float, float) FoundCaps;
 
     public HabitatBonusTests()
     {
@@ -24,6 +25,8 @@ public class HabitatBonusTests : StarDriveTest
         UState.P.OrbitalHabitats = true;
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         Farm = ResourceManager.Ships.GetDesign("TEST_HabitatFarm");
+        GamePlayGlobals g = GlobalStats.Defaults;
+        FoundCaps = (g.MaxHabitatPopPerPlanet, g.MaxHabitatFoodPerPlanet, g.MaxHabitatCreditsPerPlanet, g.MaxHabitatResearchPerPlanet);
     }
 
     Ship AddFarm(Empire owner = null)
@@ -120,9 +123,20 @@ public class HabitatBonusTests : StarDriveTest
     {
         Ship farm = AddFarm();
         AssertEqual(Food, Homeworld.HabitatsFoodBonus, "setup: the habitat gives food");
-        farm.FinishDismantling();
-        AssertEqual(0f, Homeworld.HabitatsFoodBonus, "no food once scrapped");
+        farm.StartDismantling(3);
+        AssertEqual(0f, Homeworld.HabitatsFoodBonus, "no food from the moment its scrap starts");
         AssertEqual(0f, Homeworld.HabitatsResearchBonus, "no research");
+    }
+
+    [TestMethod]
+    public void TheBonusesComeBackWhenAScrapIsCalledOff()
+    {
+        Ship farm = AddFarm();
+        farm.StartDismantling(3);
+        AssertEqual(0f, Homeworld.HabitatsFoodBonus, "setup: being scrapped, it gives nothing");
+        farm.StopDismantling();
+        AssertEqual(Food, Homeworld.HabitatsFoodBonus, "the scrap called off, it gives food again");
+        AssertEqual(Research, Homeworld.HabitatsResearchBonus, "and research");
     }
 
     [TestMethod]
@@ -158,7 +172,7 @@ public class HabitatBonusTests : StarDriveTest
     public override void Cleanup()
     {
         GamePlayGlobals g = GlobalStats.Defaults;
-        g.MaxHabitatPopPerPlanet = g.MaxHabitatFoodPerPlanet = g.MaxHabitatCreditsPerPlanet = g.MaxHabitatResearchPerPlanet = 0;
+        (g.MaxHabitatPopPerPlanet, g.MaxHabitatFoodPerPlanet, g.MaxHabitatCreditsPerPlanet, g.MaxHabitatResearchPerPlanet) = FoundCaps;
         base.Cleanup();
     }
 

@@ -59,7 +59,8 @@ public class HabitatStationTests : StarDriveTest
     [TestMethod]
     public void TheDefaultLimitIsTwo()
     {
-        AssertEqual(2, DefaultLimit, "a mod that does not set MaxHabitatsPerPlanet gets 2");
+        GlobalStats.Defaults.MaxHabitatsPerPlanet = new GamePlayGlobals().MaxHabitatsPerPlanet;
+        AssertEqual(2, Planet.HabitatsLimit, "a mod that does not set MaxHabitatsPerPlanet gets 2");
         AddHabitat();
         Assert.IsFalse(Homeworld.IsOutOfOrbitalsLimit(Habitat), "one habitat, a second can be queued");
         AddHabitat();
@@ -129,6 +130,7 @@ public class HabitatStationTests : StarDriveTest
 
         Homeworld.ChangeOwnerByInvasion(Enemy, planetLevel: 2);
         AssertEqual(Enemy, Homeworld.Owner, "setup: the planet changes hands");
+        AssertEqual(0f, Homeworld.HabitatsPopBonus, "while the habitat is still the old owner's, it gives the planet nothing");
         RunObjectsSim(TestSimStep);
         AssertEqual(Enemy, habitat.Loyalty, "setup: the habitat goes over with the planet");
         AssertEqual(Bonus, Homeworld.HabitatsPopBonus, "the new owner's habitat counts for the planet");

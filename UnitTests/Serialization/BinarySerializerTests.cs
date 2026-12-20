@@ -1139,7 +1139,7 @@ namespace UnitTests.Serialization
             UniverseParams instance, result;
             try
             {
-                instance = new UniverseParams { DisableSalvageOps = true, DisableBoardingWarning = true, DisableTechLeechWarning = true, DisableHullPlates = true }; // off their defaults, so they must be written
+                instance = new UniverseParams { DisableSalvageOps = true, DisableBoardingWarning = true, DisableTechLeechWarning = true, DisableHullPlates = true, OrbitalHabitats = true }; // off their defaults, so they must be written
                 result = SerDes(instance);
             }
             finally

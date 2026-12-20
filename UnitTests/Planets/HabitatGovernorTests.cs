@@ -18,6 +18,8 @@ public class HabitatGovernorTests : StarDriveTest
     const string HabitatName = "TEST_Habitat";
     readonly Planet Colony;
     readonly IShipDesign Habitat;
+    readonly (float, float, float, float) FoundCaps;
+    readonly int FoundLimit = GlobalStats.Defaults.MaxHabitatsPerPlanet;
 
     public HabitatGovernorTests()
     {
@@ -27,6 +29,8 @@ public class HabitatGovernorTests : StarDriveTest
         Player.ClearShipsWeCanBuild();
         UnlockAllTechsForShip(Player, Platform);
         Habitat = ResourceManager.Ships.GetDesign(HabitatName);
+        GamePlayGlobals g = GlobalStats.Defaults;
+        FoundCaps = (g.MaxHabitatPopPerPlanet, g.MaxHabitatFoodPerPlanet, g.MaxHabitatCreditsPerPlanet, g.MaxHabitatResearchPerPlanet);
         Assert.IsTrue(Habitat.IsHabitat, "setup: habitat design");
 
         Colony = AddHomeWorldToEmpire(new Vector2(200_000), Player);
@@ -92,10 +96,17 @@ public class HabitatGovernorTests : StarDriveTest
     [TestCleanup]
     public void RemoveUnarmedHabitatAndResetCaps()
     {
-        ResourceManager.Ships.Delete(UnarmedHabitat);
-        ResourceManager.Ships.Delete(UnarmedPlatform);
         GamePlayGlobals g = GlobalStats.Defaults;
-        g.MaxHabitatPopPerPlanet = g.MaxHabitatFoodPerPlanet = g.MaxHabitatCreditsPerPlanet = g.MaxHabitatResearchPerPlanet = 0;
+        g.MaxHabitatsPerPlanet = FoundLimit;
+        (g.MaxHabitatPopPerPlanet, g.MaxHabitatFoodPerPlanet, g.MaxHabitatCreditsPerPlanet, g.MaxHabitatResearchPerPlanet) = FoundCaps;
+        try
+        {
+            ResourceManager.Ships.Delete(UnarmedHabitat);
+        }
+        finally
+        {
+            ResourceManager.Ships.Delete(UnarmedPlatform);
+        }
     }
 
     void CountOrbitalUpkeep()
@@ -233,6 +244,9 @@ public class HabitatGovernorTests : StarDriveTest
         ReadyToBuildHabitat(popShare: 0.85f);
         Colony.DoGoverning();
         AssertEqual(0, HabitatsQueued, "a colony at 85% of its max population orders no habitat");
+        Colony.Population = Colony.MaxPopulation * 0.95f;
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "at 95% it does");
     }
 
     [TestMethod]
@@ -244,6 +258,9 @@ public class HabitatGovernorTests : StarDriveTest
         Colony.Population = Colony.MaxPopulation;
         Colony.DoGoverning();
         AssertEqual(0, HabitatsQueued, "a colony with the max number of habitats orders no more");
+        GlobalStats.Defaults.MaxHabitatsPerPlanet = 3;
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "under a higher limit, it orders one");
     }
 
     [TestMethod]
@@ -275,6 +292,9 @@ public class HabitatGovernorTests : StarDriveTest
         typeof(Planet).GetProperty(nameof(Planet.SpaceCombatNearPlanet))!.SetValue(Colony, true);
         Colony.DoGoverning();
         AssertEqual(0, HabitatsQueued, "no habitat while there is fighting in space near the colony");
+        typeof(Planet).GetProperty(nameof(Planet.SpaceCombatNearPlanet))!.SetValue(Colony, false);
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "once the fighting is over, it is ordered");
     }
 
     [TestMethod]
@@ -284,6 +304,9 @@ public class HabitatGovernorTests : StarDriveTest
         Colony.SetManualCivBudget(0.001f);
         Colony.DoGoverning();
         AssertEqual(0, HabitatsQueued, "no habitat when the civilian budget can't cover its upkeep");
+        Colony.SetManualCivBudget(1000);
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "with the budget for it, it is ordered");
     }
 
     [TestMethod]
@@ -293,6 +316,9 @@ public class HabitatGovernorTests : StarDriveTest
         Player.RemoveBuildableShip(Habitat);
         Colony.DoGoverning();
         AssertEqual(0, HabitatsQueued, "an empire with no habitat design builds none, as in a mod without habitats");
+        Player.AddBuildableShip(Habitat);
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "with a habitat design, it builds one");
     }
 
     [TestMethod]
@@ -302,6 +328,9 @@ public class HabitatGovernorTests : StarDriveTest
         Colony.CType = Planet.ColonyType.Colony;
         Colony.DoGoverning();
         AssertEqual(0, HabitatsQueued, "a colony the player runs by hand never gets a habitat automatically");
+        Colony.CType = Planet.ColonyType.Core;
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "with a governor, it gets one");
     }
 
     [TestMethod]
@@ -312,6 +341,9 @@ public class HabitatGovernorTests : StarDriveTest
         Colony.DoGoverning();
         AssertEqual(0, HabitatsQueued, "with the Orbital Habitats rule off no colony builds a habitat");
         Assert.IsNull(ShipBuilder.PickHabitat(Player), "nor picks a habitat design");
+        UState.P.OrbitalHabitats = true;
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "with the rule on, it builds one");
     }
 
     [TestMethod]
