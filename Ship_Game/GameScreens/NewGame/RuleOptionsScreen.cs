@@ -59,7 +59,11 @@ public sealed class RuleOptionsScreen : GameScreen
 
         var titleRect = new Rectangle(width / 2 - 203, (LowRes ? 10 : 44), 406, 80);
         var nameRect  = new Rectangle(width / 2 - height / 4, titleRect.Y + titleRect.Height + 5, width / 2, 150);
-        var leftRect  = new Rectangle(width / 2 - width / 4,  height /2 -(nameRect.Y + nameRect.Height + 5), width / 2, 580);
+        bool hullPlatesEnabled = GlobalStats.Defaults.EnableHullPlates;
+        bool habitatsShown     = UniverseParams.ContentHasHabitatModules; // shown only when it can apply, as Hull Plates
+        int rows = 11 + (hullPlatesEnabled ? 1 : 0) + (habitatsShown ? 1 : 0);
+        int extraHeight = rows > 12 ? 25 * (rows - 12) : 0; // a 13th checkbox row would push the sliders into the Load/Save buttons
+        var leftRect  = new Rectangle(width / 2 - width / 4,  height /2 -(nameRect.Y + nameRect.Height + 5), width / 2, 580 + extraHeight);
         int x = leftRect.X + 60;
         MainMenu = Add(new Menu2(leftRect, Color.Black));
         CloseButton(leftRect.X + leftRect.Width - 40, leftRect.Y + 20);
@@ -88,12 +92,10 @@ public sealed class RuleOptionsScreen : GameScreen
         bool salvageOpsEnabled = GlobalStats.Defaults.EnableSalvageOps;
         Checkbox(ftlRect.X + indent, ftlRect.Y + 25*10, () => P.SalvageOps, title: GameText.SalvageOpsExtension,
                  tooltip: salvageOpsEnabled ? GameText.SalvageOpsExtensionTip : GameText.DisableSalvageOpsModTip).Locked = !salvageOpsEnabled;
-        bool hullPlatesEnabled = GlobalStats.Defaults.EnableHullPlates;
         if (hullPlatesEnabled) // shown only while its Globals flag is on
             Checkbox(ftlRect.X + indent, ftlRect.Y + 25*11, () => P.HullPlates, title: GameText.HullPlatesExtension, tooltip: GameText.HullPlatesExtensionTip);
-        int rows = hullPlatesEnabled ? 12 : 11;
-        if (UniverseParams.ContentHasHabitatModules) // shown only when it can apply, as Hull Plates
-            Checkbox(ftlRect.X + indent, ftlRect.Y + 25*rows++, () => P.OrbitalHabitats, title: GameText.OrbitalHabitatsExtension, tooltip: GameText.OrbitalHabitatsExtensionTip);
+        if (habitatsShown)
+            Checkbox(ftlRect.X + indent, ftlRect.Y + 25*(rows-1), () => P.OrbitalHabitats, title: GameText.OrbitalHabitatsExtension, tooltip: GameText.OrbitalHabitatsExtensionTip);
         int slidersY = ftlRect.Y + 25 * rows;
 
         var mdRect = new Rectangle(ftlRect.X + indent+2, slidersY, 270, 50);
