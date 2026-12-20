@@ -41,21 +41,9 @@ namespace Ship_Game
         }
 
         // in the layout of the screen being handled (see UI.UIScale)
-        public Vector2 CursorPosition { get; private set; }
-        public Vector2 PrevCursorPos { get; private set; }
-
+        public Vector2 CursorPosition => ScreenCursorPos / UI.UIScale.Current;
+        public Vector2 PrevCursorPos => ScreenPrevCursorPos / UI.UIScale.Current;
         Vector2 ScreenCursorPos, ScreenPrevCursorPos;
-        public int CursorScale { get; private set; } = 1;
-
-        /// <summary>Reports the cursor in the layout of a screen drawn `scale` times bigger</summary>
-        public void SetCursorScale(int scale)
-        {
-            CursorScale = Math.Max(1, scale);
-            CursorPosition = ToLayout(ScreenCursorPos);
-            PrevCursorPos = ToLayout(ScreenPrevCursorPos);
-        }
-
-        Vector2 ToLayout(Vector2 screenPos) => screenPos / CursorScale;
         public Vector2 CursorDirection => PrevCursorPos.DirectionToTarget(CursorPosition);
         public Vector2 CursorVelocity  => PrevCursorPos - CursorPosition;
         public float CursorX => CursorPosition.X;
@@ -284,7 +272,6 @@ namespace Ship_Game
             MouseX = MouseCurr.X;
             MouseY = MouseCurr.Y;
             ScreenCursorPos = new Vector2(MouseX, MouseY);
-            SetCursorScale(CursorScale);
             MouseMoved = ScreenCursorPos.Distance(ScreenPrevCursorPos) > 1;
 
             UpdateDoubleClick(elapsed);

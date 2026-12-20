@@ -239,7 +239,7 @@ namespace Ship_Game
 
             // graphics rows get +30px between the setting name and its option
             Add(graphics, GameText.Resolution, ResolutionDropDown, 30);
-            Add(graphics, "UI Scale", UIScaleDropDown, 30);
+            Add(graphics, GameText.UIScale, UIScaleDropDown, 30);
             Add(graphics, GameText.ScreenMode,   l => New.Mode.ToString(),               Fullscreen_OnClick, 30);
             Add(graphics, GameText.AntiAliasing, l => AntiAliasString(),                 AntiAliasing_OnClick, 30);
             Add(graphics, GameText.TextureQuality, l => QualityString(New.TextureQuality), TextureQuality_OnClick, 30);
@@ -255,13 +255,13 @@ namespace Ship_Game
             botLeft.Padding = new Vector2(2f, 8f);
             botLeft.LayoutStyle = ListLayoutStyle.Clip;
             SoundDevices = new DropOptions<MMDevice>(216, 18);
-            botLeft.AddSplit(new UILabel(GameText.SoundDevice), SoundDevices);
+            botLeft.AddSplit(new UILabel(GameText.SoundDevice), SoundDevices).Split = botLeft.Width*0.4f + 30; // in line with the drop-downs above
             MusicVolumeSlider   = botLeft.Add(new FloatSlider(SliderStyle.Percent, 288f, 50f, GameText.MusicVolume, 0f, 1f, GlobalStats.MusicVolume));
             EffectsVolumeSlider = botLeft.Add(new FloatSlider(SliderStyle.Percent, 288f, 50f, GameText.EffectsVolume, 0f, 1f, GlobalStats.EffectsVolume));
             EffectsInfluenceNodeAlpha = botLeft.Add(new FloatSlider(SliderStyle.Percent, 288f, 50f, GameText.GameOptionsInfluenceAlpha, 0f, 1f, GlobalStats.InfluenceNodeAlpha));
             EffectsInfluenceNodeAlpha.Tip = GameText.GameOptionsInfluenceAlphaTip;
             CurrentLanguage = new DropOptions<Language>(126, 18);
-            Add(botLeft, GameText.Language, CurrentLanguage);
+            Add(botLeft, GameText.Language, CurrentLanguage, 30);
             botLeft.ReverseZOrder(); // @todo This is a hacky workaround to zorder limitations
             
             UIList botRight = AddList(new Vector2(RightArea.X, lowerY), RightArea.Size());
@@ -309,8 +309,8 @@ namespace Ship_Game
 
         void CreateResolutionDropOptions()
         {
-            int screenWidth  = ScreenWidth;
-            int screenHeight = ScreenHeight;
+            int screenWidth  = GameBase.ScreenWidth; // the real resolution, not this screen's scaled layout
+            int screenHeight = GameBase.ScreenHeight;
 
             DisplayModeCollection displayModes = GraphicsAdapter.DefaultAdapter.SupportedDisplayModes;
             foreach (DisplayMode mode in displayModes)
@@ -327,17 +327,12 @@ namespace Ship_Game
             }
         }
 
-        // the player's choice, else the default for this screen
+        // only the scales that fit this screen; the one shown is the one screens get
         void CreateUIScaleDropOptions()
         {
-            for (int scale = 1; scale <= UIScale.Max; ++scale)
-            {
-                // a scale too big for this screen is drawn at the biggest that fits
-                int fits = UIScale.Fit(scale, GameBase.ScreenWidth, GameBase.ScreenHeight);
-                string name = fits == scale ? $"{scale}x" : $"{scale}x (needs {scale * UIScale.MinLayoutHeight} tall)";
-                UIScaleDropDown.AddOption(name, scale);
-            }
-            UIScaleDropDown.ActiveValue = UIScale.Setting;
+            for (int scale = 1; scale <= UIScale.Fit(UIScale.Max, GameBase.ScreenWidth, GameBase.ScreenHeight); ++scale)
+                UIScaleDropDown.AddOption($"{scale}x", scale);
+            UIScaleDropDown.ActiveValue = UIScale.ForScreens;
             UIScaleDropDown.OnValueChange = OnUIScaleDropDownChange;
         }
 

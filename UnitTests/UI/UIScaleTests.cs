@@ -7,7 +7,7 @@ using Ship_Game.UI;
 namespace UnitTests.UI;
 
 [TestClass]
-public class UIScaleTests : StarDriveTest
+public class UIScaleTests : ScreenTest
 {
     [TestMethod]
     public void TheGamePicksTwoTimesFromFourteenFortyTall()
@@ -58,25 +58,30 @@ public class UIScaleTests : StarDriveTest
         input.Update(new UpdateTimes(1 / 60f, 0f));
         input.Update(new UpdateTimes(1 / 60f, 0f)); // a hold starts on the second frame the button is down
 
-        input.SetCursorScale(2);
-        AssertEqual(new Vector2(500, 300), input.CursorPosition);
-        AssertEqual(new Vector2(500, 300), input.StartLeftHold, "holds follow the cursor's scale");
+        OnScreen(3840, 2160, 2, () =>
+        {
+            var screen = new MockGameScreen();
+            AssertEqual(2, screen.LayoutScale);
+            using (UIScale.Enter(screen))
+            {
+                AssertEqual(new Vector2(500, 300), input.CursorPosition);
+                AssertEqual(new Vector2(500, 300), input.StartLeftHold, "holds follow the cursor's scale");
 
-        mouse.SetMouse(1200, 800);
-        input.Update(new UpdateTimes(1 / 60f, 0f));
-        AssertEqual(new Vector2(600, 400), input.CursorPosition, "the next frame keeps the scale it is handled in");
-        AssertEqual(new Vector2(500, 300), input.PrevCursorPos);
-        AssertEqual(new Vector2(600, 400), input.EndLeftHold);
-
-        input.SetCursorScale(1);
-        AssertEqual(new Vector2(1200, 800), input.CursorPosition, "and back to screen pixels outside the screen");
+                mouse.SetMouse(1200, 800);
+                input.Update(new UpdateTimes(1 / 60f, 0f));
+                AssertEqual(new Vector2(600, 400), input.CursorPosition);
+                AssertEqual(new Vector2(500, 300), input.PrevCursorPos);
+                AssertEqual(new Vector2(600, 400), input.EndLeftHold);
+            }
+            AssertEqual(new Vector2(1200, 800), input.CursorPosition, "screen pixels outside the screen");
+        });
     }
 
     [TestMethod]
     public void OutsideAnyScaledScreenNothingIsScaled()
     {
         AssertEqual(1, UIScale.Current);
-        Assert.IsNull(UIScale.Transform);
+        Assert.AreEqual(Microsoft.Xna.Framework.Matrix.Identity, UIScale.Transform);
         var r = new Rectangle(10, 20, 30, 40);
         AssertEqual(r, UIScale.ToScreen(r));
         using (UIScale.Enter(null))
@@ -92,7 +97,7 @@ public class UIScaleTests : StarDriveTest
         AssertEqual(0f, noOffset, "a base font draws where it measures");
 
         var atlas = font.AtlasFor(2, out float drawScale, out _);
-        Font twice = font.Scaled(2f);
+        Font twice = font.Scaled(2);
         Assert.AreSame(twice.XnaFont, atlas);
         AssertEqual(twice.DrawScale / 2f, drawScale, "the batch doubles it, so the atlas is drawn at half its own final scale");
     }

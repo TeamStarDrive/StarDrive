@@ -6,7 +6,7 @@
 /platform:Windows
 /config:
 /profile:Reach
-/compress:True
+/compress:False
 
 #-------------------------------- References --------------------------------#
 
@@ -27,40 +27,12 @@
 /processorParam:TextureFormat=Color
 /build:Fonts/Arial10.spritefont
 
-#begin Fonts/Arial10_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Arial10_2x.spritefont
-
-#begin Fonts/Arial10_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Arial10_3x.spritefont
-
 #begin Fonts/Arial11Bold.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
 /processorParam:PremultiplyAlpha=True
 /processorParam:TextureFormat=Color
 /build:Fonts/Arial11Bold.spritefont
-
-#begin Fonts/Arial11Bold_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Arial11Bold_2x.spritefont
-
-#begin Fonts/Arial11Bold_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Arial11Bold_3x.spritefont
 
 #begin Fonts/Arial12.spritefont
 /importer:FontDescriptionImporter
@@ -69,40 +41,12 @@
 /processorParam:TextureFormat=Color
 /build:Fonts/Arial12.spritefont
 
-#begin Fonts/Arial12_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Arial12_2x.spritefont
-
-#begin Fonts/Arial12_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Arial12_3x.spritefont
-
 #begin Fonts/Arial12Bold.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
 /processorParam:PremultiplyAlpha=True
 /processorParam:TextureFormat=Color
 /build:Fonts/Arial12Bold.spritefont
-
-#begin Fonts/Arial12Bold_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Arial12Bold_2x.spritefont
-
-#begin Fonts/Arial12Bold_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Arial12Bold_3x.spritefont
 
 #begin Fonts/Arial14Bold.spritefont
 /importer:FontDescriptionImporter
@@ -111,40 +55,12 @@
 /processorParam:TextureFormat=Color
 /build:Fonts/Arial14Bold.spritefont
 
-#begin Fonts/Arial14Bold_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Arial14Bold_2x.spritefont
-
-#begin Fonts/Arial14Bold_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Arial14Bold_3x.spritefont
-
 #begin Fonts/Arial20Bold.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
 /processorParam:PremultiplyAlpha=True
 /processorParam:TextureFormat=Color
 /build:Fonts/Arial20Bold.spritefont
-
-#begin Fonts/Arial20Bold_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Arial20Bold_2x.spritefont
-
-#begin Fonts/Arial20Bold_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Arial20Bold_3x.spritefont
 
 #begin Fonts/Arial8Bold.spritefont
 /importer:FontDescriptionImporter
@@ -153,40 +69,12 @@
 /processorParam:TextureFormat=Color
 /build:Fonts/Arial8Bold.spritefont
 
-#begin Fonts/Arial8Bold_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Arial8Bold_2x.spritefont
-
-#begin Fonts/Arial8Bold_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Arial8Bold_3x.spritefont
-
 #begin Fonts/Consolas18.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
 /processorParam:PremultiplyAlpha=True
 /processorParam:TextureFormat=Color
 /build:Fonts/Consolas18.spritefont
-
-#begin Fonts/Consolas18_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Consolas18_2x.spritefont
-
-#begin Fonts/Consolas18_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Consolas18_3x.spritefont
 
 #begin Fonts/Corbel14.spritefont
 /importer:FontDescriptionImporter
@@ -202,20 +90,6 @@
 /processorParam:TextureFormat=Color
 /build:Fonts/Laserian14.spritefont
 
-#begin Fonts/Laserian14_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Laserian14_2x.spritefont
-
-#begin Fonts/Laserian14_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Laserian14_3x.spritefont
-
 #begin Fonts/Pirulen12.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
@@ -230,20 +104,6 @@
 /processorParam:TextureFormat=Color
 /build:Fonts/Pirulen12a.spritefont
 
-#begin Fonts/Pirulen12a_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Pirulen12a_2x.spritefont
-
-#begin Fonts/Pirulen12a_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Pirulen12a_3x.spritefont
-
 #begin Fonts/Pirulen16.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
@@ -251,40 +111,12 @@
 /processorParam:TextureFormat=Color
 /build:Fonts/Pirulen16.spritefont
 
-#begin Fonts/Pirulen16_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Pirulen16_2x.spritefont
-
-#begin Fonts/Pirulen16_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Pirulen16_3x.spritefont
-
 #begin Fonts/Pirulen20.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
 /processorParam:PremultiplyAlpha=True
 /processorParam:TextureFormat=Color
 /build:Fonts/Pirulen20.spritefont
-
-#begin Fonts/Pirulen20_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Pirulen20_2x.spritefont
-
-#begin Fonts/Pirulen20_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Pirulen20_3x.spritefont
 
 #begin Fonts/Stratum72.spritefont
 /importer:FontDescriptionImporter
@@ -300,40 +132,12 @@
 /processorParam:TextureFormat=Color
 /build:Fonts/Tahoma10.spritefont
 
-#begin Fonts/Tahoma10_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Tahoma10_2x.spritefont
-
-#begin Fonts/Tahoma10_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Tahoma10_3x.spritefont
-
 #begin Fonts/Tahoma11.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
 /processorParam:PremultiplyAlpha=True
 /processorParam:TextureFormat=Color
 /build:Fonts/Tahoma11.spritefont
-
-#begin Fonts/Tahoma11_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Tahoma11_2x.spritefont
-
-#begin Fonts/Tahoma11_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Tahoma11_3x.spritefont
 
 #begin Fonts/TahomaBold9.spritefont
 /importer:FontDescriptionImporter
@@ -342,40 +146,12 @@
 /processorParam:TextureFormat=Color
 /build:Fonts/TahomaBold9.spritefont
 
-#begin Fonts/TahomaBold9_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/TahomaBold9_2x.spritefont
-
-#begin Fonts/TahomaBold9_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/TahomaBold9_3x.spritefont
-
 #begin Fonts/Verdana10.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
 /processorParam:PremultiplyAlpha=True
 /processorParam:TextureFormat=Color
 /build:Fonts/Verdana10.spritefont
-
-#begin Fonts/Verdana10_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Verdana10_2x.spritefont
-
-#begin Fonts/Verdana10_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Verdana10_3x.spritefont
 
 #begin Fonts/Verdana12.spritefont
 /importer:FontDescriptionImporter
@@ -384,40 +160,12 @@
 /processorParam:TextureFormat=Color
 /build:Fonts/Verdana12.spritefont
 
-#begin Fonts/Verdana12_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Verdana12_2x.spritefont
-
-#begin Fonts/Verdana12_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Verdana12_3x.spritefont
-
 #begin Fonts/Verdana12Bold.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
 /processorParam:PremultiplyAlpha=True
 /processorParam:TextureFormat=Color
 /build:Fonts/Verdana12Bold.spritefont
-
-#begin Fonts/Verdana12Bold_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Verdana12Bold_2x.spritefont
-
-#begin Fonts/Verdana12Bold_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Verdana12Bold_3x.spritefont
 
 #begin Fonts/Verdana14Bold.spritefont
 /importer:FontDescriptionImporter
@@ -426,40 +174,12 @@
 /processorParam:TextureFormat=Color
 /build:Fonts/Verdana14Bold.spritefont
 
-#begin Fonts/Verdana14Bold_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Verdana14Bold_2x.spritefont
-
-#begin Fonts/Verdana14Bold_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Verdana14Bold_3x.spritefont
-
 #begin Fonts/Visitor10.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
 /processorParam:PremultiplyAlpha=True
 /processorParam:TextureFormat=Color
 /build:Fonts/Visitor10.spritefont
-
-#begin Fonts/Visitor10_2x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Visitor10_2x.spritefont
-
-#begin Fonts/Visitor10_3x.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Visitor10_3x.spritefont
 
 #begin Fonts/Visitor12.spritefont
 /importer:FontDescriptionImporter

@@ -212,9 +212,6 @@ namespace Ship_Game
             }
         }
 
-        // solar system names over the universe
-        static Graphics.Font SysLabelFont => SolarsystemOverlay.SysFont;
-
         void DrawSolarSystemNames(SpriteBatch batch, SolarSystem sys)
         {
             if (!Debug && !sys.IsExploredBy(Player))
@@ -245,7 +242,7 @@ namespace Ship_Game
                 DrawCircle(solarSysPos, radiusOnScreen, Colors.TransparentDarkGray);
             }
 
-            sysPos.X -= SysLabelFont.TextWidth(sys.Name) / 2f;
+            sysPos.X -= SolarsystemOverlay.SysFont.TextWidth(sys.Name) / 2f;
 
             DrawSolarSystemName(batch, sys, sysPos);
             DrawSolarSystemAnomalyAndDangerIcons(batch, sys, sysPos);
@@ -257,11 +254,11 @@ namespace Ship_Game
 
             if (owners.Count == 0)
             {
-                batch.DrawOutlineText(sys.Name, sysPos, SysLabelFont, Color.Gray, Color.Black, 1f);
+                batch.DrawOutlineText(sys.Name, sysPos, SolarsystemOverlay.SysFont, Color.Gray, Color.Black, 1f);
             }
             else if (owners.Count == 1)
             {
-                batch.DrawOutlineText(sys.Name, sysPos, SysLabelFont, owners.First.EmpireColor, Color.Black, 1f);
+                batch.DrawOutlineText(sys.Name, sysPos, SolarsystemOverlay.SysFont, owners.First.EmpireColor, Color.Black, 1f);
             }
             else
             {
@@ -274,8 +271,8 @@ namespace Ship_Game
                         ++i;
                     string namePart = sys.Name[j].ToString();
                     Empire current = owners.Count > i ? owners[i] : owners.Last;
-                    batch.DrawOutlineText(namePart, sysPos, SysLabelFont, current.EmpireColor, Color.Black, 1f);
-                    sysPos.X += SysLabelFont.TextWidth(namePart);
+                    batch.DrawOutlineText(namePart, sysPos, SolarsystemOverlay.SysFont, current.EmpireColor, Color.Black, 1f);
+                    sysPos.X += SolarsystemOverlay.SysFont.TextWidth(namePart);
                 }
             }
         }
@@ -283,51 +280,83 @@ namespace Ship_Game
         void DrawSolarSystemAnomalyAndDangerIcons(SpriteBatch batch, SolarSystem sys, Vector2 sysPos)
         {
             sysPos.Y -= 3f;
-            sysPos.X += SysLabelFont.TextWidth(sys.Name) + 6f;
+            sysPos.X += SolarsystemOverlay.SysFont.TextWidth(sys.Name) + 6f;
 
             if (Player.KnownEnemyStrengthIn(sys) > 0f)
             {
-                DrawSystemIcon(batch, ResourceManager.Texture("Ground_UI/EnemyHere"), ref sysPos, GameText.IndicatesThatHostileForcesWere);
+                var enemyHere = ResourceManager.Texture("Ground_UI/EnemyHere");
+                var enemyRect = new RectF(sysPos.X, sysPos.Y, enemyHere.Width, enemyHere.Height);
+                sysPos.X += 20f;
+
+                batch.Draw(enemyHere, enemyRect, CurrentFlashColor);
+                if (enemyRect.HitTest(Input.CursorPosition))
+                    ToolTip.CreateTooltip(GameText.IndicatesThatHostileForcesWere);
+
                 if (sys.HasPlanetsOwnedBy(Player) && sys.PlanetList.Any(p => p.SpaceCombatNearPlanet))
-                    DrawSystemIcon(batch, ResourceManager.Texture("Ground_UI/Ground_Attack"), ref sysPos, GameText.IndicatesThatSpaceCombatIs);
+                {
+                    var battleHere = ResourceManager.Texture("Ground_UI/Ground_Attack");
+                    var battleRect = new RectF(sysPos.X, sysPos.Y, battleHere.Width, battleHere.Height);
+                    sysPos.X += 20f;
+
+                    batch.Draw(battleHere, battleRect, CurrentFlashColor);
+                    if (battleRect.HitTest(Input.CursorPosition))
+                        ToolTip.CreateTooltip(GameText.IndicatesThatSpaceCombatIs);
+                }
             }
 
             if (Player.Universe.IsSectorViewOrCloser)
                 return;
 
-            if (sys.IsAnomalyOnAnyKnownPlanets(Player))
-                DrawSystemIcon(batch, ResourceManager.Texture("UI/icon_anomaly_small"), ref sysPos, GameText.IndicatesThatAnAnomalyHas);
+            bool isAnomalyHere = sys.IsAnomalyOnAnyKnownPlanets(Player);
+            if (isAnomalyHere)
+            {
+                var anomalyHere = ResourceManager.Texture("UI/icon_anomaly_small");
+                var anomalyRect = new RectF(sysPos.X, sysPos.Y, anomalyHere.Width, anomalyHere.Height);
+                sysPos.X += 20f;
+
+                batch.Draw(anomalyHere, anomalyRect, CurrentFlashColor);
+                if (anomalyRect.HitTest(Input.CursorPosition))
+                    ToolTip.CreateTooltip(GameText.IndicatesThatAnAnomalyHas);
+            }
 
             if (sys.IsResearchable && !sys.IsResearchStationDeployedBy(Player) || sys.IsAnyKnownPlanetCanBeResearched(Player))
-                DrawSystemIcon(batch, ResourceManager.Texture("NewUI/icon_science"), ref sysPos,
-                               sys.IsResearchable ? GameText.ResearchStationCanBePlacedSystem : GameText.ResearchStationCanBePlaced);
+            {
+                var research_icon = ResourceManager.Texture("NewUI/icon_science");
+                var researchRect = new RectF(sysPos.X, sysPos.Y, research_icon.Width, research_icon.Height);
+                sysPos.X += 20f;
+
+                batch.Draw(research_icon, researchRect, CurrentFlashColor);
+                if (researchRect.HitTest(Input.CursorPosition))
+                    ToolTip.CreateTooltip(sys.IsResearchable ? GameText.ResearchStationCanBePlacedSystem 
+                                                              : GameText.ResearchStationCanBePlaced);
+            }
 
             if (sys.IsAnyKnownPlanetCanBeMined(Player))
-                DrawSystemIcon(batch, Mineable.Icon, ref sysPos, GameText.MiningStationsCanBePlaced);
+            {
+                var mining_icon = Mineable.Icon;
+                var miningRect = new RectF(sysPos.X, sysPos.Y, mining_icon.Width, mining_icon.Height);
+                sysPos.X += 20f;
+
+                batch.Draw(mining_icon, miningRect, CurrentFlashColor);
+                if (miningRect.HitTest(Input.CursorPosition))
+                    ToolTip.CreateTooltip(GameText.MiningStationsCanBePlaced);
+            }
 
             if (sys.HasMinables())
             {
                 foreach (Planet planet in sys.PlanetList)
                 {
                     if (planet.IsMineable && planet.IsExploredBy(Player))
-                        DrawSystemIcon(batch, planet.Mining.ExoticResourceIcon, ref sysPos, planet.Mining.ResourceDescription,
-                                       gapBefore: 2f, size: new Vector2(20f));
+                    {
+                        sysPos.X += 2f;
+                        var resourceRect = new RectF(sysPos.X, sysPos.Y, 20, 20);
+                        sysPos.X += 20f;
+                        batch.Draw(planet.Mining.ExoticResourceIcon, resourceRect, CurrentFlashColor);
+                        if (resourceRect.HitTest(Input.CursorPosition))
+                            ToolTip.CreateTooltip(planet.Mining.ResourceDescription);
+                    }
                 }
             }
-        }
-
-        // one icon after a solar system's name, with a tooltip on hover; then `pos` steps right
-        void DrawSystemIcon(SpriteBatch batch, SubTexture icon, ref Vector2 pos, LocalizedText tooltip,
-                            float gapBefore = 0f, Vector2? size = null)
-        {
-            pos.X += gapBefore;
-            Vector2 iconSize = size ?? icon.SizeF;
-            var rect = new RectF(pos.X, pos.Y, iconSize.X, iconSize.Y);
-            pos.X += 20f;
-
-            batch.Draw(icon, rect, CurrentFlashColor);
-            if (rect.HitTest(Input.CursorPosition))
-                ToolTip.CreateTooltip(tooltip);
         }
 
         void RenderThrusters()

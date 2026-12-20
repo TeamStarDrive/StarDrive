@@ -28,15 +28,10 @@ namespace Ship_Game.UI
         public const int MinLayoutWidth = 1280, MinLayoutHeight = 720;
 
         // per thread: LoadGame loads the UniverseScreen on a worker while the main thread draws
-        [ThreadStatic] static int CurrentOnThread; // 0 means 1x
-        [ThreadStatic] static GameScreen CurrentScreenOnThread;
+        [ThreadStatic] static GameScreen CurrentScreen;
 
-        /// <summary>The scale of the screen being handled right now on this thread, 1 outside any scaled screen</summary>
-        public static int Current
-        {
-            get => CurrentOnThread == 0 ? 1 : CurrentOnThread;
-            private set => CurrentOnThread = value;
-        }
+        /// <summary>The scale of the screen being handled right now on this thread, 1 outside any screen</summary>
+        public static int Current => CurrentScreen?.LayoutScale ?? 1;
 
         /// <summary>The scale used until the player picks one: 2x from 1440 tall</summary>
         public static int DefaultFor(int screenWidth, int screenHeight) => screenHeight >= 2 * MinLayoutHeight ? 2 : 1;
@@ -70,8 +65,8 @@ namespace Ship_Game.UI
         /// <summary>The whole screen in the current scale's layout coordinates</summary>
         public static Vector2 ScreenSize => GameBase.ScreenSize / Current;
 
-        /// <summary>The sprite transform for the current scale, or null at 1x</summary>
-        public static XnaMatrix? Transform => Current > 1 ? XnaMatrix.CreateScale(Current, Current, 1f) : null;
+        /// <summary>The sprite transform for the current scale</summary>
+        public static XnaMatrix Transform => XnaMatrix.CreateScale(Current, Current, 1f);
 
         /// <summary>A rect in the current scale's layout coordinates, as screen pixels</summary>
         public static Rectangle ToScreen(in Rectangle r)
@@ -90,39 +85,20 @@ namespace Ship_Game.UI
         /// <summary>A point in the current scale's layout coordinates, as screen pixels</summary>
         public static Vector2 ToScreen(Vector2 pos) => Current == 1 ? pos : pos * Current;
 
-        /// <summary>The screen being handled right now on this thread, null outside any screen</summary>
-        public static GameScreen CurrentScreen
-        {
-            get => CurrentScreenOnThread;
-            private set => CurrentScreenOnThread = value;
-        }
-
         /// <summary>Handles `screen` in its scale until disposed: `using (UIScale.Enter(screen)) screen.Draw(...)`</summary>
         public static Scope Enter(GameScreen screen) => new(screen);
 
         public readonly struct Scope : IDisposable
         {
-            readonly int PreviousScale;
             readonly GameScreen PreviousScreen;
-            readonly InputState Input;
 
             internal Scope(GameScreen screen)
             {
-                PreviousScale = Current;
                 PreviousScreen = CurrentScreen;
-                bool mainThread = System.Threading.Thread.CurrentThread.ManagedThreadId == GameBase.MainThreadId;
-                Input = mainThread ? screen?.Input : null;
-                Current = screen?.LayoutScale ?? 1;
                 CurrentScreen = screen;
-                Input?.SetCursorScale(Current);
             }
 
-            public void Dispose()
-            {
-                Current = PreviousScale;
-                CurrentScreen = PreviousScreen;
-                Input?.SetCursorScale(PreviousScale);
-            }
+            public void Dispose() => CurrentScreen = PreviousScreen;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////
@@ -161,15 +137,23 @@ namespace Ship_Game.UI
         /// <summary>When set, gets every text draw. Only tests set it.</summary>
         public static Action<TextDraw> OnTextDrawn;
 
+        // the transform the sprite batch was begun with on this thread, before the UI Scale (for ReportText)
+        [ThreadStatic] internal static XnaMatrix? BatchTransform;
+
         internal static void ReportText(Graphics.Font font, string text, Vector2 pos, float extraScale = 1f)
         {
             Action<TextDraw> report = OnTextDrawn;
             if (report == null || text.IsEmpty())
                 return;
             int s = Current;
-            Vector2 size = font.MeasureString(text) * (extraScale * s);
+            Vector2 size = font.MeasureString(text) * extraScale;
+            if (BatchTransform is XnaMatrix m) // where the batch's own transform (a camera, a zoom) puts it
+            {
+                pos = new(pos.X * m.M11 + pos.Y * m.M21 + m.M41, pos.X * m.M12 + pos.Y * m.M22 + m.M42);
+                size *= m.M11;
+            }
             report(new(CurrentScreen?.GetType().Name ?? "", text, font.Name, font.PixelScale * extraScale * s,
-                       new RectF(pos.X * s, pos.Y * s, size.X, size.Y)));
+                       new RectF(pos.X * s, pos.Y * s, size.X * s, size.Y * s)));
         }
 
         /// <summary>Turns the debug overlay on or off, and starts its gap log over</summary>

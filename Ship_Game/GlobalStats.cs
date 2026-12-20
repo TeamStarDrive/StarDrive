@@ -478,12 +478,8 @@ public static class GlobalStats
         }
     }
 
-    // First-launch only: stamp XRES/YRES from the primary monitor's native bounds,
-    // capped at 2560x1440 so 4K/ultrawide users don't land at panel-max with no
-    // chance to dial it back before the first menu render. User can change this
-    // freely afterwards through OptionsScreen — it only fires when no user.config
-    // exists in %APPDATA%/StarDrive yet.
-    // the first launch fills the screen, at least 800x600; the UI Scale keeps menus readable on big screens
+    // First launch only (no user.config in %APPDATA%/StarDrive yet): the primary monitor's full resolution,
+    // at least 800x600. The UI Scale keeps menus readable on big screens.
     public static (int Width, int Height) FirstLaunchResolution(int screenWidth, int screenHeight)
         => (Math.Max(screenWidth, 800), Math.Max(screenHeight, 600));
 

@@ -1,7 +1,6 @@
 using System;
 using System.Drawing;
 using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Xna.Framework.Graphics;
@@ -17,21 +16,6 @@ namespace Ship_Game.GameScreens
         public Cursor OSCursor;
         public Texture2D SoftwareCursor;
         public Vector2 HotSpot;
-
-        // to load it again at another UI Scale
-        internal string FileName;
-        internal bool Software;
-        internal float HotSpotX, HotSpotY;
-
-        // takes the images of `loaded`, so references to this cursor stay valid; returns the old ones to dispose
-        internal (Cursor, Texture2D) ReplaceWith(GameCursor loaded)
-        {
-            var old = (OSCursor, SoftwareCursor);
-            OSCursor = loaded.OSCursor;
-            SoftwareCursor = loaded.SoftwareCursor;
-            HotSpot = loaded.HotSpot;
-            return old;
-        }
     }
 
     public static class GameCursors
@@ -93,7 +77,7 @@ namespace Ship_Game.GameScreens
                 return; // unit tests don't load cursors
 
             if (LoadedScale != UI.UIScale.ForScreens)
-                Reload(game);
+                Reload(game, software);
 
             // attempt to draw software cursor, if that fails, draw OS cursor instead
             if (software && CurrentCursor.SoftwareCursor?.IsDisposed == false)
@@ -116,37 +100,18 @@ namespace Ship_Game.GameScreens
             }
         }
 
-        // loads every cursor again at the current UI Scale, in place
-        static void Reload(GameBase game)
+        // loads every cursor again at the current UI Scale
+        static void Reload(GameBase game, bool software)
         {
-            LoadedScale = UI.UIScale.ForScreens;
-            Cursor onWindow = TargetForm?.Cursor;
-            Cursor onWindowReloaded = null;
-            var replaced = new SDUtils.Array<(Cursor, Texture2D)>();
-
-            var all = new[] { DefaultOSCursor, Regular, RegularNav, Cinematic, Aggressive, AggressiveNav, StandGround, StandGroundNav };
-            foreach (GameCursor cursor in all.Distinct()) // a missing cursor file shares Regular
-            {
-                if (cursor?.FileName == null)
-                    continue;
-                GameCursor loaded = LoadCursor(game, cursor.Software, cursor.FileName, cursor.HotSpotX, cursor.HotSpotY);
-                if (loaded == null || loaded == cursor)
-                    continue;
-                bool wasOnWindow = onWindow != null && cursor.OSCursor == onWindow;
-                replaced.Add(cursor.ReplaceWith(loaded));
-                if (wasOnWindow)
-                    onWindowReloaded = cursor.OSCursor;
-            }
-
+            GameCursor[] old = { DefaultOSCursor, Regular, RegularNav, Cinematic, Aggressive, AggressiveNav, StandGround, StandGroundNav };
+            Initialize(game, software);
             // the window may hold an old OS cursor: replace it before the old ones are disposed
-            if (onWindowReloaded != null)
-                TargetForm.Cursor = onWindowReloaded;
-            foreach ((Cursor os, Texture2D software) in replaced)
+            TargetForm.Cursor = CurrentOSCursor = DefaultOSCursor.OSCursor;
+            foreach (GameCursor cursor in old)
             {
-                os?.Dispose();
-                software?.Dispose();
+                cursor?.OSCursor?.Dispose();
+                cursor?.SoftwareCursor?.Dispose();
             }
-            CurrentOSCursor = TargetForm?.Cursor;
         }
 
         static GameCursor LoadCursor(GameBase game, bool software, string fileName, float hotSpotX=0f, float hotSpotY=0f)
@@ -158,7 +123,7 @@ namespace Ship_Game.GameScreens
                 return Regular;
             }
 
-            var wrappedCursor = new GameCursor { FileName = fileName, Software = software, HotSpotX = hotSpotX, HotSpotY = hotSpotY };
+            var wrappedCursor = new GameCursor();
             if (software)
             {
                 try

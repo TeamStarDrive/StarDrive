@@ -17,9 +17,7 @@ namespace Ship_Game
 
     public sealed class FloatSlider : UIElementV2
     {
-        Rectangle SliderRect; // colored slider
-        /// <summary>The bar the knob slides along, leaving room for the value at its right</summary>
-        public Rectangle BarRect => SliderRect;
+        internal Rectangle SliderRect; // colored slider
         Rectangle KnobRect;   // knob area used to move the slider value
 
         /// <summary>The right edge of the knob at its rightmost</summary>
@@ -142,7 +140,8 @@ namespace Ship_Game
             UpdateSliderRect(); // the value's room depends on the style
         }
 
-        // room at the slider's right for the value text: at least 32, more for a wide value like "100%"
+        // room at the slider's right for the value text: the same on every slider, wide enough for "100%",
+        // so the bars in a column end together; more only for a slider whose own values are wider
         int ValueTextRoom
         {
             get
@@ -150,7 +149,8 @@ namespace Ship_Game
                 if (Fonts.Arial12Bold == null)
                     return 32; // fonts not loaded yet; laid out again once they are
                 int knobHalf = (SliderKnob?.Width ?? 0) - (SliderKnob?.Width ?? 0) / 2;
-                float widest = Math.Max(Fonts.Arial12Bold.TextWidth(Styled(Min)), Fonts.Arial12Bold.TextWidth(Styled(Max)));
+                float widest = Math.Max(Fonts.Arial12Bold.TextWidth("100%"),
+                               Math.Max(Fonts.Arial12Bold.TextWidth(Styled(Min)), Fonts.Arial12Bold.TextWidth(Styled(Max))));
                 if (ZeroString.IsValid)
                     widest = Math.Max(widest, Fonts.Arial12Bold.TextWidth(ZeroString.Text));
                 return Math.Max(32, knobHalf + 4 + (int)Math.Ceiling(widest) + 2);
@@ -218,7 +218,7 @@ namespace Ship_Game
             knobRect.X -= knobRect.Width / 2;
             batch.Draw(Hover ? SliderKnobHover : SliderKnob, knobRect, Color.White);
 
-            var textPos = new Vector2(ValueTextLeft, Fonts.Arial12Bold.TextTop(SliderRect.Y + SliderRect.Height / 2));
+            var textPos = new Vector2(ValueTextLeft, SliderRect.Y + SliderRect.Height / 2 - Fonts.Arial12Bold.LineSpacing / 2);
             batch.DrawString(Fonts.Arial12Bold, StyledValue, textPos, Colors.Cream);
 
             if (Hover)

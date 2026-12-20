@@ -89,7 +89,7 @@ namespace Ship_Game
                 batch.Draw(LoadingScreenTexture, new Rectangle(width / 2 - 960, height / 2 - 540, 1920, 1080), Color.White);
 
             var r = new Rectangle(width / 2 - 150, height - 25, 300, 25);
-            new ProgressBar(r) { Max = 100f, Progress = Generator.Progress.Percent * 100f, CenterText = true }.Draw(batch);
+            new ProgressBar(r) { Max = 100f, Progress = Generator.Progress.Percent * 100f }.Draw(batch);
 
             var position = new Vector2(ScreenCenter.X - 250f, (float)(r.Y - Fonts.Arial12Bold.MeasureString(AdviceText).Y - 5.0));
             batch.DrawString(Fonts.Arial12Bold, AdviceText, position, Color.White);

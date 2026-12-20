@@ -24,7 +24,7 @@ namespace Ship_Game
 
         readonly FighterScrollList ChooseFighterSL;
         readonly SubmenuScrollList<FighterListItem> ChooseFighterSub;
-        public readonly ModuleSelectScrollList ModuleSelectList;
+        internal readonly ModuleSelectScrollList ModuleSelectList;
         readonly Submenu ActiveModSubMenu;
         readonly TexturedButton Obsolete;
 

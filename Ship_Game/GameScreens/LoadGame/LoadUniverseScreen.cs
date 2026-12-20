@@ -103,8 +103,7 @@ namespace Ship_Game
             var pb = new ProgressBar(meterBar)
             {
                 Max = 100f,
-                Progress = percentLoaded * 100f,
-                CenterText = true,
+                Progress = percentLoaded * 100f
             };
             pb.Draw(batch);
 

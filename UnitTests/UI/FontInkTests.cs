@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Reflection;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework.Graphics;
@@ -25,19 +24,11 @@ public class FontInkTests : ScreenTest
         public ScaledScreen() : base(null, new Rectangle(0, 0, GameBase.ScreenWidth, GameBase.ScreenHeight), null) { }
     }
 
-    static Font[] AllFonts()
-    {
-        const BindingFlags all = BindingFlags.Public | BindingFlags.Static;
-        return typeof(Fonts).GetProperties(all).Select(p => p.GetValue(null))
-               .Concat(typeof(Fonts).GetFields(all).Select(f => f.GetValue(null)))
-               .OfType<Font>().Distinct().ToArray();
-    }
-
     [TestMethod]
     public void EveryFontsLettersLandWhereTheLayoutPutsThemAtEachScale()
     {
         LoadAllGameData();
-        Font[] fonts = AllFonts();
+        Font[] fonts = FontScaleTests.AllFonts;
         Assert.IsTrue(fonts.Length >= 20, $"only {fonts.Length} fonts found");
         var problems = new StringBuilder();
         var at = new Vector2(100, 100); // in the layout

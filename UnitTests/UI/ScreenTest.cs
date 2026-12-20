@@ -71,6 +71,9 @@ public class ScreenTest : StarDriveTest
             var timer = Stopwatch.StartNew();
             while (timer.Elapsed.TotalSeconds < seconds)
                 Game.Tick();
+            // a slow frame can leave a screen still sliding in, and its parts a few pixels from where they settle
+            while (screen.IsTransitioning && timer.Elapsed.TotalSeconds < seconds + 10)
+                Game.Tick();
 
             var shot = new ScreenShot { Name = name, Width = width, Height = height, UIScale = screen.LayoutScale };
             GameBase.ScreenTarget = frame; // screens that draw through render targets of their own come back to it
@@ -85,7 +88,6 @@ public class ScreenTest : StarDriveTest
             finally
             {
                 UIScale.OnTextDrawn = null;
-                GameBase.ScreenTarget = null;
             }
             device.SetRenderTarget(null);
 
@@ -142,6 +144,39 @@ public class ScreenTest : StarDriveTest
     /// The screen's text at 1x, 2x and 3x, all laid out the same: on 1920x1080, 3840x2160 and 5760x3240
     /// the layout is 1920x1080 every time, so each text should be exactly 2x and 3x its 1x self.
     /// </summary>
+    /// <summary>Every element inside `container`, at any depth</summary>
+    protected static System.Collections.Generic.IEnumerable<UIElementV2> AllElements(UIElementContainer container)
+    {
+        foreach (UIElementV2 e in container.GetElements())
+        {
+            yield return e;
+            if (e is SplitElement split) // a label and its control in one row
+            {
+                yield return split.First;
+                yield return split.Second;
+            }
+            if (e is UIElementContainer inner)
+                foreach (UIElementV2 nested in AllElements(inner))
+                    yield return nested;
+        }
+    }
+
+    /// <summary>Fails unless each of `texts` drawn by `screen` is centered across the screen, to a layout pixel</summary>
+    protected static void AssertCenteredAcross(ScreenShot[] shots, Type screen, params string[] texts)
+    {
+        foreach (ScreenShot shot in shots)
+            foreach (string text in texts)
+            {
+                UIScale.TextDraw[] drawn = shot.Of(screen).Filter(t => t.Text == text);
+                Assert.IsTrue(drawn.Length > 0, $"{shot.Name}: no \"{text}\" drawn");
+                // a drop shadow is drawn a few pixels right of the text: the leftmost draw is the text
+                float center = drawn.Min(t => t.Rect.X) + drawn[0].Rect.W / 2;
+                float off = center - shot.Width / 2f;
+                Assert.IsTrue(Math.Abs(off) <= shot.UIScale + 0.5f,
+                              $"{shot.Name}: \"{text}\" is {off:0.#} pixels off the middle of the screen (see {shot.PngPath})");
+            }
+    }
+
     protected ScreenShot[] CaptureAtEachScale(string name, Func<GameScreen> open)
     {
         var shots = new ScreenShot[UIScale.Max];
@@ -205,7 +240,7 @@ public class ScreenTest : StarDriveTest
         return kept.ToArray();
     }
 
-    static UIScale.TextDraw[] OffScreen(ScreenShot shot, UIScale.TextDraw[] texts)
+    protected static UIScale.TextDraw[] OffScreen(ScreenShot shot, UIScale.TextDraw[] texts)
         => texts.Filter(t => t.Rect.X < -1 || t.Rect.Y < -1 || t.Rect.Right > shot.Width + 1 || t.Rect.Bottom > shot.Height + 1);
 
     // A text's box is its line height, with room above and below the letters, so boxes are trimmed to the
@@ -247,7 +282,11 @@ public class ScreenTest : StarDriveTest
                 && Math.Abs(s.Rect.W - t.Rect.W * scale) <= tolerance + t.Rect.W * scale * 0.04f
                 && Math.Abs(s.Rect.H - t.Rect.H * scale) <= tolerance + t.Rect.H * scale * 0.04f);
             if (!found)
+            {
                 bad.Add(t);
+                foreach (UIScale.TextDraw s in texts.Filter(s => s.Text == t.Text))
+                    Console.WriteLine($"NotScaledFrom: \"{t.Text}\" at {scale}x was drawn x{s.PixelScale:0.##} at {s.Rect.X:0},{s.Rect.Y:0} {s.Rect.W:0}x{s.Rect.H:0}");
+            }
         }
         if (bad.Count > 0) // what was drawn instead, to tell a moved text from a changed one
         {

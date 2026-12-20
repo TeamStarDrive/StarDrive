@@ -20,7 +20,7 @@ namespace Ship_Game
         public readonly Empire Player;
         public Camera2D camera = new();
 
-        public readonly Map<string, RootNode> RootNodes = new(StringComparer.OrdinalIgnoreCase);
+        internal readonly Map<string, RootNode> RootNodes = new(StringComparer.OrdinalIgnoreCase);
         public Map<string, TreeNode> SubNodes = new(StringComparer.OrdinalIgnoreCase);
 
         CloseButton Close;
@@ -143,12 +143,11 @@ namespace Ship_Game
             }
             batch.SafeEnd();
 
+            batch.SafeBegin(SpriteBlendMode.AlphaBlend, sortImmediate:false, saveState:false,
+                            Matrix.CreateScale(new Vector3(NodeScale, NodeScale, 1f)) * camera.Transform);
             foreach (TreeNode treeNode in SubNodes.Values)
-            {
-                batch.SafeBegin(SpriteBlendMode.AlphaBlend, sortImmediate:false, saveState:false, treeNode.DrawTransform * camera.Transform);
                 treeNode.Draw(batch);
-                batch.SafeEnd();
-            }
+            batch.SafeEnd();
 
             batch.SafeBegin();
             base.Draw(batch, elapsed);
@@ -401,8 +400,7 @@ namespace Ship_Game
             return (MainMenuOffset + cursor*GridSize).Rounded();
         }
 
-        /// <summary>Shows the tech tree under `root`, laid out in SubNodes</summary>
-        public void PopulateNodesFromRoot(RootNode root)
+        internal void PopulateNodesFromRoot(RootNode root)
         {
             foreach (RootNode node in RootNodes.Values)
                 node.nodeState = (node == root) ? NodeState.Press : NodeState.Normal;
@@ -446,7 +444,8 @@ namespace Ship_Game
 
                 if (!SubNodes.ContainsKey(child.UID)) // only ever add unique entries
                 {
-                    var newNode = new TreeNode(GetCurrentCursorOffset(nodePos), child, this) { NodePosition = nodePos };
+                    var newNode = TreeNode.OnTree(GetCurrentCursorOffset(nodePos), child, this, NodeScale);
+                    newNode.NodePosition = nodePos;
                     SubNodes[newNode.Entry.UID] = newNode;
                     PopulateNodesFromSubNode(newNode, ref nodePos);
                 }
@@ -467,7 +466,8 @@ namespace Ship_Game
 
                 if (child.Discovered && !SubNodes.ContainsKey(child.UID))
                 {
-                    var newNode = new TreeNode(GetCurrentCursorOffset(nodePos), child, this) { NodePosition = nodePos };
+                    var newNode = TreeNode.OnTree(GetCurrentCursorOffset(nodePos), child, this, NodeScale);
+                    newNode.NodePosition = nodePos;
                     SubNodes[newNode.Entry.UID] = newNode;
                     PopulateNodesFromSubNode(newNode, ref nodePos);
                 }

@@ -64,7 +64,7 @@ namespace Ship_Game.Codex
             {
                 new Selector(r, HeaderBackground).Draw(batch, elapsed);
 
-                var textPos = new Vector2(r.X + barLead, Fonts.Arial12Bold.TextTop(r.CenterY()));
+                var textPos = new Vector2(r.X + barLead, r.CenterY() - Fonts.Arial12Bold.LineSpacing / 2);
                 batch.DrawString(Fonts.Arial12Bold, HeaderText, textPos, CodexStyles.NestedHeader);
             }
 

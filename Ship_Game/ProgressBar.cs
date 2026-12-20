@@ -18,7 +18,6 @@ public sealed class ProgressBar
     public bool DrawProgressText = true; // draw "50%" or "50/100"
     public bool DrawPercentage = false;
     public bool Fraction10Values = false;
-    public bool CenterText = false; // the text centered in the bar, else at its left end
     private Rectangle Left;
     private Rectangle Right;
     private Rectangle Middle;
@@ -104,15 +103,10 @@ public sealed class ProgressBar
         }
 
         if (DrawProgressText)
-            DrawText(batch, Colors.Cream);
-    }
-
-    void DrawText(SpriteBatch batch, Color color)
-    {
-        Graphics.Font font = Fonts.TahomaBold9;
-        string text = Fraction10Values ? Values10 : Values;
-        float x = CenterText ? (int)(pBar.CenterX() - font.MeasureString(text).X / 2f) : Left.X + 7;
-        batch.DrawString(font, text, new Vector2(x, font.TextTop(Left.Y + Left.Height / 2f)), color);
+        {
+            var textPos = new Vector2(Left.X + 7, Left.Y + Left.Height / 2 - Fonts.TahomaBold9.LineSpacing / 2);
+            batch.DrawString(Fonts.TahomaBold9, Fraction10Values ? Values10 : Values, textPos, Colors.Cream);
+        }
     }
 
     public void DrawGrayed(SpriteBatch batch)
@@ -147,7 +141,8 @@ public sealed class ProgressBar
             batch.Draw(ResourceManager.Texture("NewUI/progressbar_container_mid"), Middle, Color.DarkGray);
             batch.Draw(ResourceManager.Texture("NewUI/progressbar_container_right"), Right, Color.DarkGray);
         }
-        DrawText(batch, Color.DarkGray);
+        var textPos = new Vector2(Left.X + 7, Left.Y + Left.Height / 2 - Fonts.TahomaBold9.LineSpacing / 2);
+        batch.DrawString(Fonts.TahomaBold9, Fraction10Values ? Values10 : Values, textPos, Color.DarkGray);
     }
 
     string Values10 => DrawPercentage ? $"{Progress.String(1)}%" : $"{Progress.String(1)}/{Max.String(1)}";

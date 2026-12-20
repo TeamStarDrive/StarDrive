@@ -406,7 +406,7 @@ public class Submenu : UIPanel
 
         void DrawTabText(Tab t, in RectF r)
         {
-            var textPos = new Vector2(r.X, Font.TextTop(r.Y + r.H / 2));
+            var textPos = new Vector2(r.X, (r.Y + r.H / 2 - Font.LineSpacing / 2));
             batch.DrawString(Font, t.Title, textPos, Colors.Cream);
         }
     }

@@ -255,23 +255,22 @@ namespace Ship_Game
         }
 
         // every Font draw: picks the atlas for the UI Scale (Font.AtlasFor)
-        static void DrawFontString(SpriteBatch batch, Font font, string text, Vector2 pos, Color color)
+        static void DrawFontString(SpriteBatch batch, Font font, string text, Vector2 pos, Color color,
+                                   float rotation = 0f, Vector2 origin = default, float scale = 1f, float layerDepth = 0f)
         {
+            Vector2 topLeft = pos - origin * scale;
             if (UI.UIScale.IsGap(font, text))
             {
                 color = UI.UIScale.GapColor;
-                Vector2 size = font.MeasureString(text);
-                batch.DrawRectangle(new RectF(pos.X - 1, pos.Y - 1, size.X + 2, size.Y + 2), UI.UIScale.GapColor);
+                Vector2 size = font.MeasureString(text) * scale;
+                batch.DrawRectangle(new RectF(topLeft.X - 1, topLeft.Y - 1, size.X + 2, size.Y + 2), color);
             }
-            UI.UIScale.ReportText(font, text, pos);
+            UI.UIScale.ReportText(font, text, topLeft, scale);
 
-            SpriteFont atlas = font.AtlasFor(UI.UIScale.Current, out float scale, out float offsetY);
-            pos.Y += offsetY;
-            if (scale == 1f)
-                batch.DrawString(atlas, text, pos, color);
-            else
-                batch.DrawString(atlas, text, pos, color,
-                                 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+            // origin is in the font's measure: converted to atlas pixels, and moved up by offsetY
+            SpriteFont atlas = font.AtlasFor(UI.UIScale.Current, out float drawScale, out float offsetY);
+            origin.Y -= offsetY;
+            batch.DrawString(atlas, text, pos, color, rotation, origin / drawScale, scale * drawScale, SpriteEffects.None, layerDepth);
         }
 
         public static void DrawString(this SpriteBatch batch, Font font,
@@ -296,14 +295,7 @@ namespace Ship_Game
                                       string text, Vector2 pos, Color color,
                                       float rotation, Vector2 origin, float scale = 1f)
         {
-            if (UI.UIScale.IsGap(font, text))
-                color = UI.UIScale.GapColor;
-            UI.UIScale.ReportText(font, text, pos - origin * scale, scale);
-            // origin is in the font's measure: converted to atlas pixels, and moved up by offsetY
-            SpriteFont atlas = font.AtlasFor(UI.UIScale.Current, out float drawScale, out float offsetY);
-            origin.Y -= offsetY;
-            batch.DrawString(atlas, text, pos, color,
-                             rotation, origin / drawScale, scale * drawScale, SpriteEffects.None, 1f);
+            DrawFontString(batch, font, text, pos, color, rotation, origin, scale, layerDepth: 1f);
         }
 
         // Special Multi-Colored line draw
@@ -328,22 +320,19 @@ namespace Ship_Game
         static bool SafeBeginUI(SpriteBatch batch, SpriteSortMode sortMode = SpriteSortMode.Deferred,
                                 BlendState blend = null, RasterizerState rasterizer = null, XnaMatrix? transform = null)
         {
-            XnaMatrix? uiScale = UI.UIScale.Transform;
-            XnaMatrix? t = transform is XnaMatrix tr ? (uiScale is XnaMatrix s ? tr * s : tr) : uiScale;
+            XnaMatrix t = (transform ?? XnaMatrix.Identity) * UI.UIScale.Transform;
             try
             {
                 batch.Begin(sortMode, blend, samplerState: null, depthStencilState: null, rasterizer, transformMatrix: t);
-                return true;
             }
             catch
             {
-                if (batch.SafeEnd())
-                {
-                    batch.Begin(sortMode, blend, samplerState: null, depthStencilState: null, rasterizer, transformMatrix: t);
-                    return true;
-                }
-                return false;
+                if (!batch.SafeEnd())
+                    return false;
+                batch.Begin(sortMode, blend, samplerState: null, depthStencilState: null, rasterizer, transformMatrix: t);
             }
+            UI.UIScale.BatchTransform = transform;
+            return true;
         }
 
         public static bool SafeBegin(this SpriteBatch batch) => SafeBeginUI(batch);
@@ -385,6 +374,7 @@ namespace Ship_Game
 
         public static bool SafeEnd(this SpriteBatch batch)
         {
+            UI.UIScale.BatchTransform = null;
             try
             {
                 batch.End();

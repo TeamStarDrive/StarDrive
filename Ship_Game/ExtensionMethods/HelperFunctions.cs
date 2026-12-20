@@ -175,7 +175,6 @@ namespace Ship_Game
         {
             pos.X = (int)pos.X;
             pos.Y = (int)pos.Y;
-            shadowOffset = (float)Math.Round(shadowOffset * font.PixelScale);
             batch.DrawString(font, text, pos + new Vector2(shadowOffset), Color.Black);
             batch.DrawString(font, text, pos, c);
         }

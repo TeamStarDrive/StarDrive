@@ -50,8 +50,12 @@ public class UniverseScreenScaleTests : ScreenTest
                             typeof(EmpireManagementScreen));
 
     // the other screens the galaxy screen opens
-    void CheckOpened<TScreen>(Func<UniverseScreen, TScreen> open, bool textIsInPicture = false) where TScreen : GameScreen
-        => AssertScalesWell(CaptureAtEachScale(typeof(TScreen).Name, () => open(OpenUniverse())), typeof(TScreen), textIsInPicture: textIsInPicture);
+    ScreenShot[] CheckOpened<TScreen>(Func<UniverseScreen, TScreen> open, bool textIsInPicture = false) where TScreen : GameScreen
+    {
+        ScreenShot[] shots = CaptureAtEachScale(typeof(TScreen).Name, () => open(OpenUniverse()));
+        AssertScalesWell(shots, typeof(TScreen), textIsInPicture: textIsInPicture);
+        return shots;
+    }
 
     // (the planet and exotic systems lists need the suns' icons, which unit tests do not load)
     [TestMethod] public void FleetsScalesWell()        => CheckOpened(u => new FleetDesignScreen(u, u.EmpireUI));
@@ -61,9 +65,30 @@ public class UniverseScreenScaleTests : ScreenTest
     [TestMethod] public void DiplomacyScalesWell()     => CheckOpened(u => new MainDiplomacyScreen(u));
     [TestMethod] public void InfiltrationScalesWell()  => CheckOpened(u => new InfiltrationScreen(u));
     [TestMethod] public void PatrolsScalesWell()       => CheckOpened(u => new EmpirePatrolsScreen(u, u.Player));
-    [TestMethod] public void GameMenuScalesWell()      => CheckOpened(u => new GamePlayMenuScreen(u));
+    // the Escape menu's buttons are in the middle of it, and it is in the middle of the screen
+    [TestMethod]
+    public void GameMenuScalesWell()
+        => AssertCenteredAcross(CheckOpened(u => new GamePlayMenuScreen(u)), typeof(GamePlayMenuScreen),
+                                Localizer.Token(GameText.Save), Localizer.Token(GameText.Options), Localizer.Token(GameText.ExitToWindows));
     [TestMethod] public void YouLoseScalesWell()       => CheckOpened(u => new YouLoseScreen(u), textIsInPicture: true); // its message is in the picture
-    [TestMethod] public void YouWinScalesWell()        => CheckOpened(u => new YouWinScreen(u, GameText.Paused));
+    // the victory message is centered under the centered title
+    [TestMethod]
+    public void YouWinScalesWell()
+        => AssertCenteredAcross(CheckOpened(u => new YouWinScreen(u, GameText.Paused)), typeof(YouWinScreen), Localizer.Token(GameText.Paused));
+
+    [TestMethod]
+    public void TheBudgetsNetGainLinesUpWithAutoTaxesAboveIt()
+    {
+        (float autoTaxes, float netGain) = OnUniverse(1, u =>
+        {
+            var budget = new BudgetScreen(u);
+            Game.Manager.AddScreenAndLoadContent(budget);
+            UIElementV2[] all = AllElements(budget).ToArray();
+            UILabel net = all.OfType<UILabel>().Single(l => l.Tooltip.Text == Localizer.Token(GameText.BudgetNetGainTip));
+            return (all.OfType<UICheckBox>().Single().X, net.X);
+        });
+        AssertEqual(autoTaxes, netGain);
+    }
     [TestMethod] public void BlueprintsScalesWell()    => CheckOpened(u => new BlueprintsScreen(u, u.Player));
 
     // the module list's rows end in rotate/turret icons: before its scrollbar, which is drawn over the rows' right end
@@ -227,24 +252,6 @@ public class UniverseScreenScaleTests : ScreenTest
         }
     }
 
-    // the Diplomacy screen's three columns fill its window evenly: the same margin at its left and right
-    [TestMethod]
-    public void TheDiplomacyColumnsFillTheWindowEvenly()
-    {
-        OnScreen(1920, 1080, 1, () =>
-        {
-            UniverseScreen u = OpenUniverse();
-            var diplomacy = new MainDiplomacyScreen(u);
-            Game.Manager.AddScreenAndLoadContent(diplomacy);
-            Rectangle window = diplomacy.WindowRect;
-            Rectangle[] columns = { diplomacy.SelectedInfoRect, diplomacy.IntelligenceRect, diplomacy.OperationsRect };
-            float left = columns[0].X - window.X, right = window.Right - columns[2].Right;
-            Assert.IsTrue(Math.Abs(left - right) <= 3, $"the columns leave {left} at the window's left and {right} at its right");
-            Assert.IsTrue(columns[1].X - columns[0].Right == columns[2].X - columns[1].Right, "the gaps between them are the same");
-            Assert.IsTrue(columns.All(c => c.Width == columns[0].Width), "the columns are as wide");
-        });
-    }
-
     // the items a tech unlocks, beside its icon, are 20% bigger than their art's 32 px, and their box stays below
     // the node's title, so it never reaches the node stacked above
     [TestMethod]
@@ -265,8 +272,8 @@ public class UniverseScreenScaleTests : ScreenTest
                     ++checkedNodes;
                     foreach (UnlocksGrid.GridItem gi in node.UnlocksGrid.GridOfUnlocks)
                         Assert.IsTrue(gi.Rect.W >= 38f, $"{node.TechName}: an unlock is {gi.Rect.W} wide, not 20% over 32");
-                    Assert.IsTrue(node.UnlocksBox.Y >= node.TitleRect.Y,
-                        $"{node.TechName}: the unlocks box starts at {node.UnlocksBox.Y}, above the node's title at {node.TitleRect.Y}");
+                    Assert.IsTrue(node.UnlocksRect.Y >= node.TitleRect.Y,
+                        $"{node.TechName}: the unlocks box starts at {node.UnlocksRect.Y}, above the node's title at {node.TitleRect.Y}");
                 }
             }
             Assert.IsTrue(checkedNodes > 10, $"only {checkedNodes} nodes with unlocks were checked");

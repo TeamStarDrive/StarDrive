@@ -18,35 +18,30 @@ namespace Ship_Game
         public RectF TitleRect;
         public RectF BaseRect = new(0, 0, 105, 98);
 
-        // Nodes are drawn smaller than their art (ResearchScreenNew.NodeScale) so stacked nodes do not touch,
-        // shrunk toward where the connecting line enters (Pivot). BaseRect, TitleRect and the rest stay in the
-        // art's units; Shrunk() gives where they land on the tree.
+        // Nodes on the research tree are drawn smaller than their art (ResearchScreenNew.NodeScale) so stacked
+        // nodes do not touch: laid out at their place divided by Scale (OnTree) and drawn in a batch scaled by it.
+        // BaseRect, TitleRect and the rest are in the art's units; Shrunk() gives where they land on the tree.
         public const float MaxDrawScale = 0.87f;
         /// <summary>A node's full height in its art's units: title 22 above a base 98 tall</summary>
         public const float FullHeight = 22f + 98f;
-        float DrawScale => Screen?.NodeScale ?? MaxDrawScale;
-        Vector2 Pivot => new(BaseRect.X, BaseRect.CenterY - 10);
-        public Matrix DrawTransform => Matrix.CreateTranslation(new Vector3(-Pivot.X, -Pivot.Y, 0f))
-                                     * Matrix.CreateScale(new Vector3(DrawScale, DrawScale, 1f))
-                                     * Matrix.CreateTranslation(new Vector3(Pivot.X, Pivot.Y, 0f));
-        public Vector2 Shrunk(Vector2 p) => Pivot + (p - Pivot) * DrawScale;
-        public RectF Shrunk(in RectF r) => new(Shrunk(r.Pos), r.Size * DrawScale);
+        const float LineY = 98f / 2 - 10; // where the connecting lines meet the node, below its top
+        public float Scale { get; private init; } = 1f;
+        public Vector2 Shrunk(Vector2 p) => p * Scale;
+        public RectF Shrunk(in RectF r) => new(r.Pos * Scale, r.Size * Scale);
         /// <summary>Where the node's base lands on the tree, as drawn</summary>
         public RectF DrawnRect => Shrunk(BaseRect);
         /// <summary>Where the node's title (the part above its base) lands on the tree, as drawn</summary>
         public RectF DrawnTitleRect => Shrunk(TitleRect);
 
-        public Vector2 RightPoint => Shrunk(new Vector2(BaseRect.Right - 25, BaseRect.CenterY - 10));
+        public Vector2 RightPoint => Shrunk(new Vector2(BaseRect.Right - 25, BaseRect.Y + LineY));
         /// <summary>Where the line from the parent ends, on the node's left</summary>
-        public Vector2 LeftPoint => Shrunk(new Vector2(BaseRect.X + 13f, BaseRect.CenterY - 10));
+        public Vector2 LeftPoint => Shrunk(new Vector2(BaseRect.X + 13f, BaseRect.Y + LineY));
         public bool Complete;
         RectF IconRect;
-        RectF UnlocksRect;
+        internal RectF UnlocksRect;
         RectF MultiLevelRect;
         readonly Array<UnlockItem> UnlocksGridItems;
         internal UnlocksGrid UnlocksGrid;
-        /// <summary>The box of unlocked items right of the icon, in the art's units (for tests)</summary>
-        internal RectF UnlocksBox => UnlocksRect;
         RectF ProgressRect;
         readonly float TitleWidth = 73f;
         readonly Color MultiLevelColor = new Color(210, 155, 255);
@@ -69,6 +64,13 @@ namespace Ship_Game
             Complete = Entry.Unlocked;
             UnlocksGridItems = UnlockItem.CreateUnlocksList(TechTemplate, Screen.Player, maxUnlocks: MaxUnlockItems);
             SetPos(pos);
+        }
+
+        /// <summary>A node at `pos` on the tree, drawn `scale` times its size, shrunk toward where its lines meet it</summary>
+        public static TreeNode OnTree(Vector2 pos, TechEntry entry, ResearchScreenNew screen, float scale)
+        {
+            var linePoint = new Vector2(pos.X, pos.Y + LineY);
+            return new(linePoint / scale - new Vector2(0, LineY), entry, screen) { Scale = scale };
         }
 
         public void SetPos(Vector2 pos)

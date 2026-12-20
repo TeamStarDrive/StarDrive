@@ -127,7 +127,7 @@ namespace Ship_Game
 
             if (TitleText != null)
             {
-                var pos = new Vector2(TitleRect.X, Fonts.Arial20Bold.TextTop(TitleRect.CenterY()));
+                var pos = new Vector2(TitleRect.X, TitleRect.CenterY() - Fonts.Arial20Bold.LineSpacing / 2);
                 TitleLabel = Label(pos.Rounded(), TitleText, Fonts.Arial20Bold);
             }
 

@@ -27,7 +27,7 @@ namespace Ship_Game
 			Pos = pos;
 			r = new Rectangle((int)pos.X, (int)pos.Y, 182, 25);
 			Text = text;
-			TextPos = new Vector2(r.X + 20, Fonts.Arial12Bold.TextTop(r.Y + 12) - 2);
+			TextPos = new Vector2(r.X + 20, r.Y + 12 - Fonts.Arial12Bold.LineSpacing / 2 - 2);
 			ToggledText = text;
 		}
 
@@ -55,7 +55,7 @@ namespace Ship_Game
 		{
 		    Color color;
 			screenManager.SpriteBatch.Draw(ResourceManager.Texture("UI/dan_button"), rect, Color.White);
-			var tPos = new Vector2(rect.X + 25, Fonts.Arial12Bold.TextTop(rect.Y + 12));
+			var tPos = new Vector2(rect.X + 25, rect.Y + 12 - Fonts.Arial12Bold.LineSpacing / 2);
 			Vector2 pos = tPos;
 			SpriteBatch spriteBatch = screenManager.SpriteBatch;
 			Graphics.Font arial12Bold = Fonts.Arial12Bold;

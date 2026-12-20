@@ -76,10 +76,10 @@ namespace Ship_Game
 			}
 			if (hover)
 			{
-				batch.DrawString(Fonts.Arial12Bold, Options[ActiveIndex], new Vector2(r.X + 8, Fonts.Arial12Bold.TextTop(r.Y + r.Height / 2)), Color.White);
+				batch.DrawString(Fonts.Arial12Bold, Options[ActiveIndex], new Vector2(r.X + 8, r.Y + r.Height / 2 - Fonts.Arial12Bold.LineSpacing / 2), Color.White);
 				return;
 			}
-			batch.DrawString(Fonts.Arial12Bold, Options[ActiveIndex], new Vector2(this.r.X + 8, Fonts.Arial12Bold.TextTop(this.r.Y + this.r.Height / 2)), Colors.Cream);
+			batch.DrawString(Fonts.Arial12Bold, Options[ActiveIndex], new Vector2(this.r.X + 8, this.r.Y + this.r.Height / 2 - Fonts.Arial12Bold.LineSpacing / 2), Colors.Cream);
 		}
 
 		public void DrawGrayed(SpriteBatch spriteBatch)
@@ -88,7 +88,7 @@ namespace Ship_Game
 			{
 				spriteBatch.Draw(ResourceManager.Texture(r.tex), r.r, Color.DarkGray);
 			}
-			spriteBatch.DrawString(Fonts.Arial12Bold, "-", new Vector2(this.r.X + 8, Fonts.Arial12Bold.TextTop(this.r.Y + this.r.Height / 2)), Color.DarkGray);
+			spriteBatch.DrawString(Fonts.Arial12Bold, "-", new Vector2(this.r.X + 8, this.r.Y + this.r.Height / 2 - Fonts.Arial12Bold.LineSpacing / 2), Color.DarkGray);
 		}
 
 		public void Toggle()

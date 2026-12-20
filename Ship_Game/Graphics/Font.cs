@@ -1,12 +1,12 @@
-using Microsoft.Xna.Framework.Graphics;
+﻿using Microsoft.Xna.Framework.Graphics;
 using Ship_Game.Data;
 using System;
 using System.Text;
 using Vector2 = SDGraphics.Vector2;
+using SDUtils;
 using System.Collections.Generic;
 using XnaRectangle = Microsoft.Xna.Framework.Rectangle;
 using XnaVector3 = Microsoft.Xna.Framework.Vector3;
-using SDUtils;
 
 namespace Ship_Game.Graphics
 {
@@ -21,7 +21,7 @@ namespace Ship_Game.Graphics
         public readonly float DrawScale;
 
         /// <summary>Size of this font relative to its base font: 2 is twice as big</summary>
-        public readonly float PixelScale;
+        public readonly int PixelScale;
 
         public readonly int LineSpacing;
         public readonly float SpaceWidth; // width of a single whitespace " " character in fractions of a pixel
@@ -33,45 +33,35 @@ namespace Ship_Game.Graphics
         readonly float AtlasOffsetY;
         public int NumCharacters => XnaFont.Characters.Count;
 
-        // atlases baked 2 and 3 times bigger (Fonts/<fontPath>_2x.xnb, _3x.xnb, see Tools/BakeFonts.ps1)
-        readonly HiResAtlas[] HiResAtlases;
-        readonly record struct HiResAtlas(SpriteFont Font, float Scale);
-        static readonly (string Suffix, int Size)[] HiResSuffixes = { ("_2x", 2), ("_3x", 3) };
         readonly Font BaseFont; // the unscaled font, this for a base font
-        Map<int, Font> ScaledFonts; // cache of Scaled() variants, owned by the base font
+        // this font at each UI Scale, [1] is the base font: drawn from atlases baked that many times bigger
+        // (Fonts/<fontPath>_2x.xnb, _3x.xnb, see Tools/BakeFonts.ps1), else the biggest one below stretched
+        readonly Font[] ScaledFonts;
 
         public override string ToString() => $"{Name} LineHeight={LineSpacing} Scale={PixelScale}";
 
-        public Font(GameContentManager content, string name, string fontPath)
-            : this(content, name, fontPath, null)
-        {
-        }
-
-        public Font(GameContentManager content, string name, string fontPath, float monoSpaceSpacing)
-            : this(content, name, fontPath, (float?)monoSpaceSpacing)
-        {
-        }
-
-        Font(GameContentManager content, string name, string fontPath, float? monoSpaceSpacing)
+        public Font(GameContentManager content, string name, string fontPath, float? monoSpaceSpacing = null)
         {
             Name = name;
             XnaFont = LoadAtlas(content, fontPath, monoSpaceSpacing);
-            var hiRes = new Array<HiResAtlas>();
-            foreach ((string suffix, int size) in HiResSuffixes)
-            {
-                if (!HiResAtlasExists(content, fontPath, suffix))
-                    continue;
-                SpriteFont atlas = LoadAtlas(content, fontPath + suffix, monoSpaceSpacing * size);
-                hiRes.Add(new(WithAdvancesOf(XnaFont, atlas, size), size));
-            }
-            HiResAtlases = hiRes.ToArray();
             BaseFont = this;
             DrawScale = 1f;
-            PixelScale = 1f;
+            PixelScale = 1;
 
             LineSpacing = XnaFont.LineSpacing;
             SpaceWidth = XnaFont.MeasureString(" ").X;
             CapCenter = MeasureCapCenter(XnaFont);
+
+            ScaledFonts = new Font[UI.UIScale.Max + 1];
+            ScaledFonts[0] = ScaledFonts[1] = this;
+            (SpriteFont atlas, int atlasScale) = (XnaFont, 1);
+            for (int scale = 2; scale <= UI.UIScale.Max; ++scale)
+            {
+                string hiRes = $"{fontPath}_{scale}x";
+                if (HiResAtlasExists(content, fontPath, hiRes))
+                    (atlas, atlasScale) = (WithAdvancesOf(XnaFont, LoadAtlas(content, hiRes, monoSpaceSpacing * scale), scale), scale);
+                ScaledFonts[scale] = new Font(this, atlas, atlasScale, scale);
+            }
         }
 
         // the ink of 'H' in the atlas: where it starts under the line top, and how tall it is
@@ -83,21 +73,20 @@ namespace Ship_Game.Graphics
         }
 
         // A scaled variant of baseFont, drawing from `atlas` which is `atlasScale` times the base point size
-        Font(Font baseFont, SpriteFont atlas, float atlasScale, float pixelScale)
+        Font(Font baseFont, SpriteFont atlas, int atlasScale, int pixelScale)
         {
             Name = baseFont.Name;
             XnaFont = atlas;
-            HiResAtlases = baseFont.HiResAtlases;
             BaseFont = baseFont;
+            ScaledFonts = baseFont.ScaledFonts;
             PixelScale = pixelScale;
-            DrawScale = pixelScale / atlasScale;
+            DrawScale = pixelScale / (float)atlasScale;
 
-            LineSpacing = (int)Math.Round(baseFont.LineSpacing * pixelScale);
+            LineSpacing = baseFont.LineSpacing * pixelScale;
             SpaceWidth = XnaFont.MeasureString(" ").X * DrawScale;
             CapCenter = baseFont.CapCenter * pixelScale; // in proportion to the base font, as LineSpacing is
             AtlasOffsetY = MathF.Round(CapCenter - MeasureCapCenter(atlas) * DrawScale);
         }
-
 
         static SpriteFont LoadAtlas(GameContentManager content, string fontPath, float? monoSpaceSpacing)
         {
@@ -107,7 +96,6 @@ namespace Ship_Game.Graphics
                 atlas.Spacing = monoSpaceSpacing.Value;
             return atlas;
         }
-
         // `atlas` with each glyph given exactly `scale` times its room in `baseFont`, so text lays out the same
         // at every scale: the hinted 1x fonts are not spaced in proportion to their bigger bakes
         static SpriteFont WithAdvancesOf(SpriteFont baseFont, SpriteFont atlas, float scale)
@@ -142,10 +130,10 @@ namespace Ship_Game.Graphics
         }
 
         // a mod that replaces a font without its own _2x/_3x gets its font scaled up, not vanilla's atlases
-        static bool HiResAtlasExists(GameContentManager content, string fontPath, string suffix)
+        static bool HiResAtlasExists(GameContentManager content, string fontPath, string hiResPath)
         {
             string font = $"Fonts/{fontPath}.xnb";
-            string hiRes = $"Fonts/{fontPath}{suffix}.xnb";
+            string hiRes = $"Fonts/{hiResPath}.xnb";
             if (GlobalStats.HasMod)
             {
                 bool modFont = System.IO.File.Exists(GlobalStats.ModPath + font);
@@ -156,42 +144,14 @@ namespace Ship_Game.Graphics
             return System.IO.File.Exists(System.IO.Path.Combine(content.RootDirectory, hiRes));
         }
 
-        /// <summary>This font `scale` times bigger, from a sharper atlas when there is one. Cached.</summary>
-        public Font Scaled(float scale)
+        /// <summary>This font `scale` times bigger, from a sharper atlas when there is one</summary>
+        public Font Scaled(int scale)
         {
-            int key = (int)Math.Round(scale * 8f);
-            if (key <= 0)
-                key = 1;
-            if (key == 8)
-                return BaseFont;
-
-            Font baseFont = BaseFont;
-            lock (baseFont)
-            {
-                baseFont.ScaledFonts ??= new();
-                if (!baseFont.ScaledFonts.TryGetValue(key, out Font scaled))
-                {
-                    float pixelScale = key / 8f;
-                    scaled = pixelScale > 1f && baseFont.SharpestAtlas(pixelScale) is HiResAtlas hiRes
-                        ? new Font(baseFont, hiRes.Font, hiRes.Scale, pixelScale)
-                        : new Font(baseFont, baseFont.XnaFont, 1f, pixelScale);
-                    baseFont.ScaledFonts.Add(key, scaled);
-                }
-                return scaled;
-            }
+            if (scale <= UI.UIScale.Max)
+                return ScaledFonts[Math.Max(scale, 1)];
+            Font biggest = ScaledFonts[UI.UIScale.Max]; // stretched further
+            return new Font(BaseFont, biggest.XnaFont, (int)(UI.UIScale.Max / biggest.DrawScale), scale);
         }
-
-        // The smallest atlas at least as big as `pixelScale` (shrinking stays sharp), else the biggest there is
-        HiResAtlas? SharpestAtlas(float pixelScale)
-        {
-            if (HiResAtlases.Length == 0)
-                return null;
-            foreach (HiResAtlas atlas in HiResAtlases)
-                if (atlas.Scale >= pixelScale - 0.01f)
-                    return atlas;
-            return HiResAtlases[^1];
-        }
-
         /// <summary>
         /// The atlas to draw this font with, and its scale, inside a sprite batch already scaled `contextScale` times;
         /// `offsetY` moves the text down so its letters land where this font's measurements put them.

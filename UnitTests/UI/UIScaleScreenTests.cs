@@ -27,18 +27,62 @@ public class UIScaleScreenTests : ScreenTest
     static MainMenuScreen MainMenu() => Open(new MainMenuScreen());
     static RaceDesignScreen RaceDesign() => Open(new RaceDesignScreen(MainMenu()));
 
-    void CheckScreen(Type screen, Func<GameScreen> open, string[] textChangesWithScale = null, bool textIsInPicture = false)
+    ScreenShot[] CheckScreen(Type screen, Func<GameScreen> open, string[] textChangesWithScale = null, bool textIsInPicture = false)
     {
         LoadAllGameData();
-        AssertScalesWell(CaptureAtEachScale(screen.Name, open), screen, textChangesWithScale, textIsInPicture);
+        ScreenShot[] shots = CaptureAtEachScale(screen.Name, open);
+        AssertScalesWell(shots, screen, textChangesWithScale, textIsInPicture);
+        return shots;
     }
 
     [TestMethod] public void MainMenuScales()   => CheckScreen(typeof(MainMenuScreen), MainMenu);
     // the UI Scale dropdown shows the scale it was drawn at
     [TestMethod] public void OptionsScales()    => CheckScreen(typeof(OptionsScreen), () => new OptionsScreen(MainMenu()),
-                                                               textChangesWithScale: new[] { "1x", "2x", "3x" });
+                                                               textChangesWithScale: new[] { "1x", "2x", "3x", "1920 x 1080" }); // and the screen's resolution
     [TestMethod] public void MessageBoxScales() => CheckScreen(typeof(MessageBoxScreen), () => new MessageBoxScreen(MainMenu(), "Is this text as big as the UI Scale?"));
-    [TestMethod] public void ModsScales()       => CheckScreen(typeof(ModManager), () => new ModManager(MainMenu()));
+    [TestMethod]
+    public void ModsScales()
+    {
+        ScreenShot[] shots = CheckScreen(typeof(ModManager), () => new ModManager(MainMenu()));
+        // one panel loads the mod named in it, the other lists the installed mods: each titled for what it is
+        var titles = shots[0].Of<ModManager>().Select(t => t.Text.ToUpperInvariant()).ToArray();
+        AssertEqual(1, titles.Count(t => t == Localizer.Token(GameText.LoadModification).ToUpperInvariant()), "one Load Modification panel");
+        AssertEqual(1, titles.Count(t => t == Localizer.Token(GameText.AvailableModifications).ToUpperInvariant()), "one Available Modifications list");
+    }
+
+    // Options on a 3840x2160 screen at 2x, laid out in 1920x1080
+    [TestMethod]
+    public void OptionsShowsTheRealResolutionAndOnlyTheScalesThatFit()
+    {
+        LoadAllGameData();
+        OnScreen(3840, 2160, 2, () =>
+        {
+            var options = Open(new OptionsScreen(MainMenu()));
+            AssertEqual(2, options.LayoutScale);
+            UIElementV2[] all = AllElements(options).ToArray();
+
+            var resolution = all.OfType<DropOptions<Microsoft.Xna.Framework.Graphics.DisplayMode>>().Single();
+            if (resolution.IndexOfEntry("3840 x 2160") >= 0) // the modes listed are the test machine's own
+                AssertEqual("3840 x 2160", resolution.ActiveName, "the screen's resolution, not its 1920x1080 layout");
+            else
+                Assert.AreNotEqual("1920 x 1080", resolution.ActiveName, "not the layout's size");
+
+            var scales = all.OfType<DropOptions<int>>().Single();
+            AssertEqual(3, scales.Count, "3840x2160 fits 1x, 2x and 3x");
+            AssertEqual("2x", scales.ActiveName);
+
+            // the drop-downs down the left column (resolution, scale, sound device, language) start in one line
+            UIElementV2[] dropDowns = all.Filter(e => e.GetType().IsGenericType && e.GetType().GetGenericTypeDefinition() == typeof(DropOptions<>));
+            AssertEqual(4, dropDowns.Length);
+            foreach (UIElementV2 dropDown in dropDowns)
+                AssertEqual(resolution.X, dropDown.X, $"{dropDown.GetType().GenericTypeArguments[0].Name} is not in line with the Resolution drop-down");
+        });
+        OnScreen(2560, 1440, 2, () =>
+        {
+            var options = Open(new OptionsScreen(MainMenu()));
+            AssertEqual(2, AllElements(options).OfType<DropOptions<int>>().Single().Count, "3x needs 3840x2160, so 2560x1440 lists 1x and 2x");
+        });
+    }
     [TestMethod] public void AvailableModsScales() => CheckScreen(typeof(AvailableModsScreen), () => new AvailableModsScreen(MainMenu()));
     // its controls are text in the slide picture, which scales with the screen
     [TestMethod] public void TutorialScales()   => CheckScreen(typeof(TutorialScreen), () => new TutorialScreen(MainMenu()), textIsInPicture: true);
@@ -62,7 +106,7 @@ public class UIScaleScreenTests : ScreenTest
 
             int selected = race.AllTraits.Count(t => t.Selected && t.Trait.Cost >= 0);
             Assert.IsTrue(list.NumEntries > selected, $"the summary's rows are in the list: {list.NumEntries} rows for {selected} positive traits");
-            Assert.IsTrue(list.HasScrollBar, "the description and summary do not fit, so the panel has a scrollbar");
+            Assert.IsTrue(list.ShouldDrawScrollBar, "the description and summary do not fit, so the panel has a scrollbar");
         });
     }
     [TestMethod] public void LoadRaceScales()   => CheckScreen(typeof(LoadRaceScreen), () => new LoadRaceScreen(RaceDesign()));
@@ -131,12 +175,8 @@ public class UIScaleScreenTests : ScreenTest
         return (top, bottom);
     }
 
-    // what Options' Apply does after a new UI Scale or resolution: ScreenManager.LoadContent(deviceWasReset:true)
-    static void ReloadAllScreens()
-    {
-        foreach (GameScreen screen in Game.Manager.Screens.ToArray())
-            screen.ReloadContent();
-    }
+    // what Options' Apply does after a new UI Scale or resolution
+    static void ReloadAllScreens() => Game.Manager.ReloadScreensLaidOutAtAnotherScale();
 
     [TestMethod]
     public void ANewScaleSetsTheLowResLayoutAgain()
@@ -188,12 +228,7 @@ public class UIScaleScreenTests : ScreenTest
         LoadAllGameData();
         ScreenShot shot = Capture("RaceDesign_3440x1440_2x", 3440, 1440, 2, RaceDesign);
         AssertEqual(2, shot.UIScale);
-        UIScale_TextOnScreen(shot, typeof(RaceDesignScreen));
-    }
-
-    static void UIScale_TextOnScreen(ScreenShot shot, Type screen)
-    {
-        var off = shot.Of(screen).Filter(t => t.Rect.Y < -1 || t.Rect.Bottom > shot.Height + 1 || t.Rect.X < -1 || t.Rect.Right > shot.Width + 1);
+        UIScale.TextDraw[] off = OffScreen(shot, shot.Of(typeof(RaceDesignScreen)));
         if (off.Length > 0)
             Assert.Fail($"{shot.Name}: {off.Length} texts off the {shot.Width}x{shot.Height} screen (see {shot.PngPath}):\n{Describe(off)}");
     }

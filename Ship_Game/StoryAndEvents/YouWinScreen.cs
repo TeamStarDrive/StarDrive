@@ -82,10 +82,14 @@ namespace Ship_Game
             {
                 if (txt != null)
                 {
+                    // each line centered under the title
                     Vector2 pos = ScreenCenter;
-                    pos.X -= 250;
                     pos.Y -= 50;
-                    batch.DrawDropShadowText(txt, pos, Fonts.Arial20Bold);
+                    foreach (string line in txt.Split('\n'))
+                    {
+                        batch.DrawDropShadowText(line, new(pos.X - Fonts.Arial20Bold.TextWidth(line) / 2, pos.Y), Fonts.Arial20Bold);
+                        pos.Y += Fonts.Arial20Bold.LineSpacing;
+                    }
                 }
                 batch.Draw(Reason, ReasonRect, Color.White);
                 if (!IsExiting && ShowingReplay)
