@@ -22068,13 +22068,6 @@ OrbitalHabitatsExtensionTip:
  SPA: "Las estaciones y plataformas con módulos de hábitat añaden población, comida, créditos o investigación al planeta que orbitan. Desactivados, no se pueden construir y no dan nada."
  UKR: "Станції та платформи з житловими модулями додають населення, їжу, кредити або дослідження планеті, на орбіті якої перебувають. Якщо вимкнути, їх не можна збудувати і вони нічого не дають."
  PTB: "Estações e plataformas com módulos de habitat adicionam população, comida, créditos ou pesquisa ao planeta que orbitam. Com a extensão desativada, não podem ser construídas e não dão nada."
-Credits:
- Id: 7304
- ENG: "Credits"
- RUS: "Кредиты"
- SPA: "Créditos"
- UKR: "Кредити"
- PTB: "Créditos"
 HabitatPopulationTip:
  Id: 7305
  ENG: "Raises the max population of the planet its habitat orbits. Only the biggest such module on a habitat counts."

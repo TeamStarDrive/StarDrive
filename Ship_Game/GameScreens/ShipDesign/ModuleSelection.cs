@@ -319,10 +319,10 @@ namespace Ship_Game
         {
             Color c = Color.LightGreen;
             // MaxPopIncrease is in millions like the building field: shown in billions, 1000 = +1
-            DrawStatCustomColor(ref cursor, GameText.Population, (mod.MaxPopIncrease / 1000f).LowerBound(0), GameText.HabitatPopulationTip, c, isPercent: false);
+            DrawStatCustomColor(ref cursor, GameText.MaxPopulation, (mod.MaxPopIncrease / 1000f).LowerBound(0), GameText.HabitatPopulationTip, c, isPercent: false);
             DrawStatCustomColor(ref cursor, GameText.Food, mod.PlusFlatFoodAmount.LowerBound(0), GameText.HabitatFoodTip, c, isPercent: false);
-            DrawStatCustomColor(ref cursor, GameText.Credits, mod.Income.LowerBound(0), GameText.HabitatCreditsTip, c, isPercent: false);
-            DrawStatCustomColor(ref cursor, GameText.Research, mod.PlusFlatResearchAmount.LowerBound(0), GameText.HabitatResearchTip, c, isPercent: false);
+            DrawStatCustomColor(ref cursor, GameText.CreditsPerTurn, mod.Income.LowerBound(0), GameText.HabitatCreditsTip, c, isPercent: false);
+            DrawStatCustomColor(ref cursor, GameText.ResearchPerTurnModule, mod.PlusFlatResearchAmount.LowerBound(0), GameText.HabitatResearchTip, c, isPercent: false);
         }
 
         void DrawModuleStats(SpriteBatch batch, ShipModule mod, Vector2 modTitlePos, float starty)
