@@ -2242,6 +2242,8 @@ namespace Ship_Game
             if (UpdateIsEmpireDefeated())
                 return;
 
+            UpdateBuildingSwitch();
+
             var list1 = new Array<Planet>();
             foreach (Planet planet in OwnedPlanets)
             {

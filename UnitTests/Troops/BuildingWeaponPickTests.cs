@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDGraphics;
@@ -7,20 +8,24 @@ using Ship_Game;
 using Ship_Game.GameScreens.Armory;
 using Ship_Game.Gameplay;
 using Ship_Game.UI;
-using Color = Microsoft.Xna.Framework.Color;
 using Vector2 = SDGraphics.Vector2;
 
 namespace UnitTests.Troops;
 
 /// <summary>
 /// Every empire arms its combat buildings slot by slot: a building with two slots fires slots 1 and 2 (2904). Only
-/// vehicle weapons fit a building slot (3113, 3150). The player drags them onto the slot list
-/// of the Armory's Building weapons panel from its Buildings tab (3116) and presses Execute, which arms every combat
-/// building of the player's at no cost (3117); a slot left on Automatic fires the AI's pick for it (3115). The AI's
-/// picks (3114): at peace every slot takes the strongest weapon; at war slot 1 takes the strongest against the enemies'
-/// share of vehicles, slot 2 the best against infantry and slot 3 the best against vehicles, and further slots slot
-/// 1's. A building in a fight keeps the weapons it had when the fight started until the fight is over
-/// (3118).
+/// vehicle weapons fit a building slot (3113, 3150). There are as many slots to set as the game's largest building has
+/// weapon slots, at most five, and a building with more starts over at slot 1 (3360). Each slot holds Balanced, Infantry
+/// or Vehicle automatic or a weapon: at the start slot 1 is Balanced, slot 2 Infantry, slot 3 Vehicle and any further
+/// slot Balanced, which the AI keeps (3361). The automatic picks (3114): at peace each takes the strongest weapon; at war
+/// Balanced takes the strongest against the enemies' share of vehicles, Infantry the best against soldiers and Vehicle
+/// the best against vehicles, each switching to a better weapon as soon as the empire has it (3362). The player sets the
+/// slots on the Building weapons screen, which a button in the Armory opens, the Armory's own tabs being Weapons, Armor
+/// and Gear (3359); Execute switches every combat building of the player's 25 turns later at the normal pace, later at a
+/// slower one, at no cost; executing again starts the wait over and Cancel drops it, and a building in a fight keeps the
+/// weapons it had when the fight started until the fight is over (3118, 3363). While a switch waits the screen shows the
+/// turns left (3364). It lists the planets with combat buildings, their total first, and a click on one opens its
+/// colony screen (3365).
 /// </summary>
 [TestClass]
 public class BuildingWeaponPickTests : StarDriveTest
@@ -30,6 +35,9 @@ public class BuildingWeaponPickTests : StarDriveTest
     const string Cheap = "TEST_CheapGun";
     const string Rifle = "TEST_PickRifle";
     const string Locked = "TEST_LockedGun";
+    const string Balanced = Empire.BalancedAutomatic;
+    const string Infantry = Empire.InfantryAutomatic;
+    const string Vehicle = Empire.VehicleAutomatic;
     readonly Planet Homeworld;
 
     public BuildingWeaponPickTests()
@@ -67,15 +75,6 @@ public class BuildingWeaponPickTests : StarDriveTest
 
     void Update() => Universe.Input.Update(new UpdateTimes(1 / 60f, 0f));
 
-    void Hover(Vector2 at, ArmoryScreen screen)
-    {
-        MockInput.MousePos = at;
-        Update();
-        screen.HandleInput(Universe.Input);
-    }
-
-    static void LayOut(ArmoryScreen screen) => screen.Update(1f / 60f);
-
     void Press(Vector2 at, bool right, System.Func<InputState, bool> handle)
     {
         try
@@ -103,6 +102,22 @@ public class BuildingWeaponPickTests : StarDriveTest
         b.GetRelations(a).AtWar = atWar;
     }
 
+    void PassTurns(int turns)
+    {
+        for (int i = 0; i < turns; ++i)
+        {
+            UState.StarDate += 0.1f;
+            Player.UpdateBuildingSwitchForTesting();
+        }
+    }
+
+    void SwitchNow(params string[] settings)
+    {
+        Assert.IsTrue(Player.OrderBuildingSwitch(settings), "setup: the switch is ordered");
+        PassTurns(Player.BuildingSwitchTurnsLeft);
+        Assert.AreEqual(0, Player.BuildingSwitchTurnsLeft, "setup: the switch is done");
+    }
+
     [TestMethod]
     public void OnlyVehicleWeaponsFitABuildingSlot()
     {
@@ -112,7 +127,37 @@ public class BuildingWeaponPickTests : StarDriveTest
         Assert.IsFalse(Empire.FitsBuildings(ResourceManager.GetGroundWeaponOrNull(Rifle)), "never an infantry weapon");
         Assert.IsFalse(Empire.FitsBuildings(ResourceManager.GetGroundWeaponOrNull("Antlion Mandibles")), "nor a creature's");
         string[] listed = Player.BuildingWeapons().Select(w => w.UID).Where(uid => uid.StartsWith("TEST_")).ToArray();
-        CollectionAssert.AreEqual(new[] { Cheap, Light, Heavy }, listed, "the Buildings tab lists the unlocked ones that fit, cheapest first");
+        CollectionAssert.AreEqual(new[] { Cheap, Light, Heavy }, listed, "the screen lists the unlocked ones that fit, cheapest first");
+    }
+
+    [TestMethod]
+    public void TheSlotsStartBalancedInfantryAndVehicleAndABuildingWithMoreThanFiveStartsOver()
+    {
+        AssertEqual(3, Empire.BuildingSlotSettingCount(), "as many slots as vanilla's largest buildings have (3360)");
+        CollectionAssert.AreEqual(new[] { Balanced, Infantry, Vehicle }, Player.CurrentBuildingSlotSettings(),
+                                  "slot 1 Balanced, slot 2 Infantry and slot 3 Vehicle automatic at the start (3361)");
+        Player.SetBuildingSlotSettingsForTesting(new[] { Heavy, "TEST_Missing", "TEST_Missing", Light });
+        CollectionAssert.AreEqual(new[] { Heavy, Infantry, Vehicle }, Player.CurrentBuildingSlotSettings(),
+                                  "a saved weapon that is gone leaves its slot on its first setting, and a slot past the count is dropped");
+        Player.SetBuildingSlotSettingsForTesting(new string[0]);
+        Building template = ResourceManager.GetBuildingTemplate("Gun Emplacement");
+        int slots = template.GroundWeaponSlots;
+        try
+        {
+            template.GroundWeaponSlots = 7;
+            Empire.RecountBuildingSlotSettingsForTesting();
+            AssertEqual(5, Empire.BuildingSlotSettingCount(), "a building of 7 slots: at most five to set");
+            CollectionAssert.AreEqual(new[] { Balanced, Infantry, Vehicle, Balanced, Balanced }, Player.CurrentBuildingSlotSettings(),
+                                      "slots 4 and 5 Balanced");
+            Player.SetBuildingSlotSettingsForTesting(new[] { Heavy, Cheap, Light, Light, Light });
+            CollectionAssert.AreEqual(new[] { Heavy, Cheap, Light, Light, Light, Heavy, Cheap }, Slots(7),
+                                      "its sixth slot fires slot 1's weapon and its seventh slot 2's");
+        }
+        finally
+        {
+            template.GroundWeaponSlots = slots;
+            Empire.RecountBuildingSlotSettingsForTesting();
+        }
     }
 
     [TestMethod]
@@ -124,31 +169,80 @@ public class BuildingWeaponPickTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AtWarSlotOneWeighsTheEnemiesVehiclesSlotTwoFightsInfantryAndSlotThreeVehicles()
+    public void AtWarBalancedWeighsTheEnemiesVehiclesInfantryFightsSoldiersAndVehicleVehicles()
     {
         Player.SetEnemySquadsForTesting(0.2f, 750f);
         CollectionAssert.AreEqual(new[] { Light, Light, Heavy, Light }, Slots(4),
-            "a fifth vehicles: the light gun's 1700 beats the heavy's 1462 in slot 1; the light is best against infantry, "
-            + "the heavy against 750 armor (1312 to 500); a fourth slot fires slot 1's weapon");
+            "a fifth vehicles: the light gun's 1700 beats the heavy's 1462 in Balanced; the light is best against infantry, "
+            + "the heavy against 750 armor (1312 to 500); a fourth slot starts over at slot 1");
         Player.SetEnemySquadsForTesting(0.8f, 750f);
-        CollectionAssert.AreEqual(new[] { Heavy, Light, Heavy, Heavy }, Slots(4), "four fifths vehicles: the heavy gun takes slot 1");
+        CollectionAssert.AreEqual(new[] { Heavy, Light, Heavy, Heavy }, Slots(4), "four fifths vehicles: the heavy gun takes Balanced");
         Player.SetEnemySquadsForTesting(0.8f, 0f);
         Assert.AreEqual(Light, Player.GroundWeaponForSlot(0).UID, "against vehicles without armor the light gun is better again");
     }
 
     [TestMethod]
-    public void ThePlayersPicksFillTheirSlotsAndTheRestStayAutomatic()
+    public void AnAutomaticSlotTakesABetterWeaponAsSoonAsItIsUnlocked()
+    {
+        Player.SetEnemySquadsForTesting(0.5f, 750f);
+        Assert.AreEqual(Heavy, Player.GroundWeaponForSlot(2).UID, "setup: Vehicle automatic fires the heavy gun");
+        Player.UnlockEmpireGroundWeapon(Locked);
+        Assert.AreEqual(Locked, Player.GroundWeaponForSlot(2).UID, "and the new gun as soon as it is unlocked, with no switch to wait for (3362)");
+        Assert.AreEqual(0, Player.BuildingSwitchTurnsLeft, "nothing waits");
+    }
+
+    [TestMethod]
+    public void ExecuteSwitchesTheBuildingsTwentyFiveTurnsLaterAtNoCostAndAgainStartsTheWaitOver()
     {
         Player.SetEnemySquadsForTesting(-1f, 750f);
-        Player.SetBuildingWeaponPicks(new[] { null, Heavy, Rifle, Locked, null });
-        CollectionAssert.AreEqual(new[] { Light, Heavy, Light, Light }, Slots(4),
-            "slot 2 fires the pick; an infantry weapon and one not unlocked are refused, so those slots stay automatic");
-        AssertEqual(2, Player.BuildingWeaponPicksCopy().Length, "only up to the last pick kept");
-        Player.UnlockEmpireGroundWeapon(Locked);
-        Player.SetBuildingWeaponPicks(new[] { Locked });
-        Assert.AreEqual(Locked, Player.GroundWeaponForSlot(0).UID, "once unlocked it can be picked");
-        Player.SetBuildingWeaponPicks(new string[0]);
-        Assert.AreEqual(Locked, Player.GroundWeaponForSlot(0).UID, "and Automatic takes it as the strongest");
+        float money = Player.Money;
+        Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Balanced, Heavy, Vehicle }), "a weapon in slot 2");
+        AssertEqual(25, Player.BuildingSwitchTurnsLeft, "25 turns at the normal pace (3363)");
+        Assert.AreEqual(Light, Player.GroundWeaponForSlot(1).UID, "the buildings keep their weapons meanwhile");
+        PassTurns(24);
+        Assert.AreEqual(Light, Player.GroundWeaponForSlot(1).UID, "for 24 turns");
+        AssertEqual(1, Player.BuildingSwitchTurnsLeft, "with one left");
+        PassTurns(1);
+        Assert.AreEqual(Heavy, Player.GroundWeaponForSlot(1).UID, "and switch on the 25th");
+        Assert.IsNull(Player.PendingBuildingSlotSettingsCopy(), "with nothing left waiting");
+        AssertEqual(money, Player.Money, "at no cost");
+
+        Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Balanced, Cheap, Vehicle }), "setup: another switch");
+        PassTurns(10);
+        Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Cheap, Cheap, Vehicle }), "a change to it, executed");
+        AssertEqual(25, Player.BuildingSwitchTurnsLeft, "starts the wait over");
+        CollectionAssert.AreEqual(new[] { Cheap, Cheap, Vehicle }, Player.PendingBuildingSlotSettingsCopy(), "with the new slots");
+        Player.CancelBuildingSwitch();
+        Assert.IsNull(Player.PendingBuildingSlotSettingsCopy(), "Cancel drops it");
+        PassTurns(30);
+        Assert.AreEqual(Heavy, Player.GroundWeaponForSlot(1).UID, "and the buildings keep what they have");
+
+        Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Balanced, Cheap, Vehicle }), "setup: a switch waits");
+        Assert.IsTrue(Player.OrderBuildingSwitch(Player.CurrentBuildingSlotSettings()), "executing the slots the buildings have");
+        Assert.IsNull(Player.PendingBuildingSlotSettingsCopy(), "drops the switch");
+
+        Assert.IsFalse(Player.OrderBuildingSwitch(new[] { Balanced, Rifle, Vehicle }), "an infantry weapon never fits");
+        Assert.IsFalse(Player.OrderBuildingSwitch(new[] { Balanced, Locked, Vehicle }), "nor one not unlocked");
+        Assert.IsFalse(Player.OrderBuildingSwitch(new[] { Balanced, Heavy }), "and every slot is set");
+
+        UState.P.Pace = 3f;
+        Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Balanced, Cheap, Vehicle }), "setup: a switch at pace 3");
+        AssertEqual(50, Player.BuildingSwitchTurnsLeft, "takes longer at a slower pace, 25 turns times the production pace of 2");
+        UState.P.Pace = 2f;
+        Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Balanced, Light, Vehicle }), "setup: a switch at pace 2");
+        AssertEqual(38, Player.BuildingSwitchTurnsLeft, "37.5 turns at a production pace of 1.5, rounded up");
+    }
+
+    [TestMethod]
+    public void TheEmpiresTurnCarriesOutTheSwitchWhenItsTurnsArePast()
+    {
+        AddDummyPlanetToEmpire(new Vector2(-400_000), Enemy);
+        Player.SetEnemySquadsForTesting(-1f, 750f);
+        Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Balanced, Heavy, Vehicle }), "setup: a switch is ordered");
+        PassTurns(24);
+        Assert.AreEqual(Light, Player.GroundWeaponForSlot(1).UID, "setup: still waiting");
+        Assert.IsTrue(Player.Update(UState, new FixedSimTime(UState.P.TurnTimer + 1f)), "setup: the empire's turn ran");
+        Assert.AreEqual(Heavy, Player.GroundWeaponForSlot(1).UID, "the empire's own 25th turn switches the buildings (3363)");
     }
 
     [TestMethod]
@@ -184,15 +278,15 @@ public class BuildingWeaponPickTests : StarDriveTest
         GroundFight.Update(Homeworld, 0.02f);
         Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: the fight started");
 
-        Player.SetBuildingWeaponPicks(new[] { Heavy });
+        SwitchNow(Heavy, Infantry, Vehicle);
         Assert.AreEqual(Light, b.GroundWeapon(0, Player).UID, "the fight goes on with the weapon it started with");
-        Assert.AreEqual(Heavy, Player.GroundWeaponForSlot(0).UID, "while a building not fighting takes the new pick at once");
+        Assert.AreEqual(Heavy, Player.GroundWeaponForSlot(0).UID, "while a building not fighting switches with the rest");
 
         Homeworld.Troops.TryRemoveTroop(raiders, quiet: true);
         for (int i = 0; i < 500 && Homeworld.Troops.Field.Fighting; ++i)
             GroundFight.Update(Homeworld, 0.02f);
         Assert.IsFalse(Homeworld.Troops.Field.Fighting, "setup: the fight is over");
-        Assert.AreEqual(Heavy, b.GroundWeapon(0, Player).UID, "then it re-arms");
+        Assert.AreEqual(Heavy, b.GroundWeapon(0, Player).UID, "then it switches");
     }
 
     [TestMethod]
@@ -204,11 +298,11 @@ public class BuildingWeaponPickTests : StarDriveTest
         GroundFight.Update(Homeworld, 0.02f);
         Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: the fight started");
         b.GroundSlotWeapons = null;
-        Player.SetBuildingWeaponPicks(new[] { Heavy });
+        SwitchNow(Heavy, Infantry, Vehicle);
         GroundFight.Update(Homeworld, 0.02f);
         GroundFight.Update(Homeworld, 0.02f);
-        Player.SetBuildingWeaponPicks(new[] { Cheap });
-        Assert.AreEqual(Heavy, b.GroundWeapon(0, Player).UID, "it locks the pick it had when it first fought");
+        SwitchNow(Cheap, Infantry, Vehicle);
+        Assert.AreEqual(Heavy, b.GroundWeapon(0, Player).UID, "it locks the weapon it had when it first fought");
     }
 
     [TestMethod]
@@ -216,23 +310,27 @@ public class BuildingWeaponPickTests : StarDriveTest
     {
         Player.SetEnemySquadsForTesting(0.5f, 1_000_000f);
         Assert.AreEqual(Light, Player.GroundWeaponForSlot(2).UID, "the strongest, not the building's own default weapon");
-        Assert.AreEqual(Light, Player.GroundWeaponForSlot(0).UID, "and slot 1 still weighs infantry");
+        Assert.AreEqual(Light, Player.GroundWeaponForSlot(0).UID, "and Balanced still weighs infantry");
     }
 
     [TestMethod]
-    public void PicksTheEnemyMixAndAFightingBuildingsWeaponsAreSaved()
+    public void TheSlotsTheSwitchWaitingAndAFightingBuildingsWeaponsAreSaved()
     {
         Player.SetEnemySquadsForTesting(0.4f, 0.5f);
-        Player.SetBuildingWeaponPicks(new[] { null, Heavy });
+        Player.SetBuildingSlotSettingsForTesting(new[] { Balanced, Heavy, Vehicle });
+        UState.StarDate = 1001f;
+        Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Cheap, Heavy, Infantry }), "setup: a switch waits");
+        PassTurns(5);
         PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.Building.GroundSlots > 0);
         tile.Building.GroundSlotWeapons = new[] { Cheap };
-        UState.StarDate = 1001f;
 
         SavedGame save = Universe.Save("UnitTest.BuildingWeaponPicks", throwOnError: true);
         UniverseScreen loaded = LoadSave(save.SaveFile);
         Empire player = loaded.UState.Player;
 
-        CollectionAssert.AreEqual(new[] { null, Heavy }, player.BuildingWeaponPicksCopy());
+        CollectionAssert.AreEqual(new[] { Balanced, Heavy, Vehicle }, player.CurrentBuildingSlotSettings());
+        CollectionAssert.AreEqual(new[] { Cheap, Heavy, Infantry }, player.PendingBuildingSlotSettingsCopy());
+        AssertEqual(20, player.BuildingSwitchTurnsLeft, "with its turns left");
         AssertEqual(0.4f, player.VehicleShareOfEnemies);
         AssertEqual(0.5f, player.VehicleArmorOfEnemies);
         Building back = loaded.UState.GetPlanet(Homeworld.Id).TilesList.First(t => t.X == tile.X && t.Y == tile.Y).Building;
@@ -240,58 +338,149 @@ public class BuildingWeaponPickTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheArmoryListsBuildingWeaponsInItsOwnTabAndExecuteArmsTheBuildings()
+    public void TheArmorysButtonOpensTheBuildingWeaponsScreenWhereTheSlotsAreSetAndExecuted()
     {
         Player.SetEnemySquadsForTesting(-1f, 750f);
         bool paused = UState.Paused;
-        var screen = new ArmoryScreen(Universe, null);
+        var armory = new ArmoryScreen(Universe, null);
+        BuildingWeaponsScreen screen = null;
         try
         {
-            screen.LoadContent();
-            screen.SelectGearTabForTesting(3);
-            ScrollList<ArmoryItem> gear = screen.GearListForTesting;
-            string[] listed = screen.ListedGearForTesting.Where(e => e.Weapon != null).Select(e => e.Weapon.UID).ToArray();
-            Assert.IsTrue(listed.Contains(Light) && listed.Contains(Cheap) && !listed.Contains(Rifle), "the Buildings tab: vehicle weapons only");
+            armory.LoadContent();
+            CollectionAssert.AreEqual(new[] { Localizer.Token(GameText.ArmoryTabWeapons), Localizer.Token(GameText.ArmoryTabArmor),
+                                              Localizer.Token(GameText.ArmoryTabGear) }, armory.GearTabsForTesting.Select(t => t.Title).ToArray(),
+                                      "the Armory's tabs: Weapons, Armor and Gear, no Buildings (3359)");
+            UIButton button = armory.BuildingWeaponsButtonForTesting;
+            button.OnClick(button);
+            Game.Tick();
+            screen = Universe.ScreenManager.FindScreen<BuildingWeaponsScreen>();
+            Assert.IsNotNull(screen, "its button opens the Building weapons screen");
+            screen.Update(1f / 60f);
 
-            LayOut(screen);
-            Assert.IsTrue(screen.NameBoxForTesting.Y > screen.ScreenHeight - 60 && screen.NameEntryForTesting.Color == Color.White,
-                          "the design's name sits at the bottom, white while saved, as in the shipyard");
-            screen.Editor.SetName("TEST_Renamed");
-            LayOut(screen);
-            Assert.AreEqual(Color.OrangeRed, screen.NameEntryForTesting.Color, "and orange-red with changes not saved");
-            ScrollList<BuildingSlotItem> slots = screen.SlotListForTesting;
-            int most = ResourceManager.BuildingsDict.Values.Max(Building.GroundSlotsOf);
-            AssertEqual(most, slots.AllEntries.Count, "a row for every slot a building can have");
+            ScrollList<BuildingWeaponItem> list = screen.WeaponListForTesting;
+            IReadOnlyList<BuildingWeaponItem> listed = screen.ListedForTesting;
+            Assert.IsTrue(list.AllEntries[0].IsHeader && list.AllEntries[0].HeaderText == Localizer.Token(GameText.Automatic)
+                          && listed.Take(3).Select(e => e.Setting).SequenceEqual(new[] { Balanced, Infantry, Vehicle }),
+                          "the list starts with the three automatic settings under Automatic (3361)");
+            string[] weapons = listed.Select(e => e.Setting).ToArray();
+            Assert.IsTrue(weapons.Contains(Light) && weapons.Contains(Cheap) && !weapons.Contains(Rifle), "then the vehicle weapons only");
+            AssertEqual(3, screen.SlotCountForTesting, "a row for each slot");
+            Assert.IsFalse(screen.ExecuteButtonForTesting.Enabled || screen.CancelButtonForTesting.Enabled,
+                           "with nothing changed and no switch waiting, Execute and Cancel are grayed out (3368)");
+            Assert.IsTrue(screen.ExecuteButtonForTesting.Visible && screen.CancelButtonForTesting.Visible, "but shown");
 
-            Hover(slots.AllEntries[1].Center, screen);
-            gear.OnItemDragged(screen.ListedGearForTesting.First(e => e.Weapon?.UID == Heavy), DragEvent.End, true);
-            Assert.AreEqual(Heavy, screen.PendingBuildingWeapon(1)?.UID, "a drop on slot 2 picks it");
-            Assert.IsTrue(screen.BuildingPicksPending && screen.IsSlotChanged(1), "not executed yet");
-            Assert.AreEqual(Light, Player.GroundWeaponForSlot(1).UID, "so the buildings keep firing the old weapon");
-
-            MockInput.MousePos = new Vector2(5f, 5f);
-            Update();
-            gear.OnItemDragged(screen.ListedGearForTesting.First(e => e.Weapon?.UID == Light), DragEvent.End, true);
-            Assert.AreEqual(Heavy, screen.PendingBuildingWeapon(1)?.UID, "a drop after the mouse left the row picks nothing there");
+            Assert.IsFalse(list.EnableDragOutEvents, "nothing is dragged out of the list (3369)");
+            list.OnItemClicked(listed.First(e => e.Setting == Heavy));
+            Press(screen.SlotRow(1).Center, right: false, screen.HandleInput);
+            Assert.AreEqual(Heavy, screen.EditedSettingForTesting(1), "a weapon picked up and clicked onto slot 2 sets it");
+            Assert.IsTrue(screen.SlotHoverLitForTesting(1) && !screen.SlotHoverLitForTesting(0),
+                          "the slot under it framed in white while it is picked up (3370)");
+            Assert.IsTrue(screen.IsSlotChangedForTesting(1) && screen.HasUnexecutedChanges, "not executed yet");
+            Assert.IsTrue(screen.ExecuteButtonForTesting.Enabled && screen.CancelButtonForTesting.Enabled, "a change lights both");
+            list.OnItemClicked(listed.First(e => e.Setting == Vehicle));
+            Press(screen.SlotRow(0).Center, right: false, screen.HandleInput);
+            Assert.AreEqual(Vehicle, screen.EditedSettingForTesting(0), "an automatic setting is put in as a weapon is");
+            Press(new Vector2(2f, 2f), right: true, screen.HandleInput);
+            Assert.IsTrue(screen.HeldItemForTesting == null && !screen.SlotHoverLitForTesting(0), "a right-click lets it go, and no slot is framed");
+            Assert.AreEqual(Light, Player.GroundWeaponForSlot(1).UID, "the buildings keep firing the old weapon");
+            Assert.IsNull(screen.SwitchLine(), "and no switch waits");
 
             screen.ExecuteButtonForTesting.OnClick(screen.ExecuteButtonForTesting);
-            Assert.AreEqual(Heavy, Player.GroundWeaponForSlot(1).UID, "Execute arms the buildings");
-            Assert.IsFalse(screen.BuildingPicksPending, "and nothing is pending");
+            CollectionAssert.AreEqual(new[] { Vehicle, Heavy, Vehicle }, Player.PendingBuildingSlotSettingsCopy(), "Execute orders the switch");
+            StringAssert.Contains(screen.SwitchLine(), "25", "and the screen shows its 25 turns left (3364)");
+            Assert.IsFalse(screen.HasUnexecutedChanges, "nothing left to execute");
+            Assert.IsTrue(!screen.ExecuteButtonForTesting.Enabled && screen.CancelButtonForTesting.Enabled,
+                          "so Execute grays out while Cancel stays lit for the waiting switch");
+            var again = new BuildingWeaponsScreen(armory);
+            CollectionAssert.AreEqual(Player.PendingBuildingSlotSettingsCopy(), Enumerable.Range(0, 3).Select(again.EditedSettingForTesting).ToArray(),
+                                      "opened again, the screen shows the slots waiting to switch");
+            again.Dispose();
 
-            Press(slots.AllEntries[1].Center, right: true, screen.HandleInput);
-            Assert.IsNull(screen.PendingBuildingWeapon(1), "a right-click sets the slot back to Automatic");
+            list.OnItemClicked(listed.First(e => e.Setting == Light));
+            Press(screen.SlotRow(0).Center, right: true, screen.HandleInput);
+            Assert.IsTrue(screen.HeldItemForTesting == null && screen.EditedSettingForTesting(0) == Vehicle,
+                          "a right-click with a weapon picked up lets it go and leaves the slot as it was");
 
-            gear.OnItemDoubleClicked(screen.ListedGearForTesting.First(e => e.Weapon?.UID == Cheap));
-            Assert.IsTrue(Enumerable.Range(0, most).All(s => screen.PendingBuildingWeapon(s)?.UID == Cheap), "a double-click picks it for every slot");
-            gear.OnItemClicked(screen.ListedGearForTesting.First(e => e.Weapon?.UID == Light));
-            Press(slots.AllEntries[2].Center, right: false, screen.HandleInput);
-            Assert.AreEqual(Light, screen.PendingBuildingWeapon(2)?.UID, "a weapon clicked in the list goes to the slot clicked next (3149)");
-            Assert.AreEqual(Cheap, screen.PendingBuildingWeapon(1)?.UID, "only that one");
-            Assert.IsFalse(screen.SetBuildingSlot(0, Rifle), "an infantry weapon never fits");
+            Press(screen.SlotRow(1).Center, right: true, screen.HandleInput);
+            Assert.AreEqual(Infantry, screen.EditedSettingForTesting(1), "a right-click sets slot 2 back to Infantry automatic, its first setting");
+            list.OnItemDoubleClicked(listed.First(e => e.Setting == Cheap));
+            Assert.IsTrue(Enumerable.Range(0, 3).All(s => screen.EditedSettingForTesting(s) == Cheap), "a double-click puts it in every slot");
+            list.OnItemClicked(listed.First(e => e.Setting == Light));
+            Press(screen.SlotRow(2).Center, right: false, screen.HandleInput);
+            Assert.AreEqual(Light, screen.EditedSettingForTesting(2), "a weapon clicked in the list goes to the slot clicked next (3149)");
+            Assert.AreEqual(Cheap, screen.EditedSettingForTesting(1), "only that one");
+            Assert.IsFalse(screen.SetSlot(0, Rifle), "an infantry weapon never fits");
+
+            screen.ExitScreen();
+            Game.Tick();
+            MessageBoxScreen ask = Universe.ScreenManager.FindScreen<MessageBoxScreen>();
+            Assert.IsTrue(ask != null && !screen.IsExiting, "leaving with changes not executed asks to execute or discard them first (3363)");
+            Universe.ScreenManager.RemoveScreen(ask);
+
+            var rows = new Map<GameText, string>();
+            ArmoryScreen.WeaponStatRows(ResourceManager.GetGroundWeaponOrNull(Light), Player, (label, value, _) => rows.Add(label, value), forBuilding: true);
+            Assert.IsTrue(rows.ContainsKey(GameText.TroopDamagePerSecond) && !rows.ContainsKey(GameText.ProductionCost),
+                          "the Active Item panel gives a weapon's numbers without its cost, as arming buildings costs nothing (3366)");
+
+            screen.CancelButtonForTesting.OnClick(screen.CancelButtonForTesting);
+            Assert.IsNull(Player.PendingBuildingSlotSettingsCopy(), "Cancel drops the waiting switch");
+            CollectionAssert.AreEqual(Player.CurrentBuildingSlotSettings(), Enumerable.Range(0, 3).Select(screen.EditedSettingForTesting).ToArray(),
+                                      "and the changes not executed");
+            Assert.IsNull(screen.SwitchLine(), "and no turns are shown");
+            Assert.IsFalse(screen.ExecuteButtonForTesting.Enabled || screen.CancelButtonForTesting.Enabled, "and both gray out again");
+        }
+        finally
+        {
+            if (screen != null)
+            {
+                Universe.ScreenManager.RemoveScreen(screen);
+                screen.Dispose();
+            }
+            armory.Dispose();
+            UState.Paused = paused;
+        }
+    }
+
+    [TestMethod]
+    public void TheScreenListsThePlanetsWithCombatBuildingsTheirTotalFirstAndAClickOpensTheColony()
+    {
+        Planet second = AddHomeWorldToEmpire(new Vector2(600_000), Player);
+        PlanetGridSquare free = Homeworld.TilesList.First(t => !t.BuildingOnTile);
+        free.PlaceBuilding(ResourceManager.CreateBuilding(Homeworld, "Bunker"), Homeworld);
+        int expected = 0;
+        int homeSlots = 0;
+        foreach (Planet p in new[] { Homeworld, second })
+            foreach (Building b in p.Buildings)
+                if (b.GroundSlots > 0)
+                {
+                    ++expected;
+                    if (p == Homeworld)
+                        homeSlots += b.GroundSlots;
+                }
+        Assert.IsTrue(expected > 2 && homeSlots > 1, "setup: combat buildings on both planets");
+        bool paused = UState.Paused;
+        var armory = new ArmoryScreen(Universe, null);
+        var screen = new BuildingWeaponsScreen(armory);
+        try
+        {
+            armory.LoadContent();
+            screen.LoadContent();
+            AssertEqual(expected, screen.CombatBuildings, "the total of combat buildings (3365)");
+            BuildingPlanetItem home = screen.PlanetListForTesting.AllEntries.First(e => e.Planet == Homeworld);
+            AssertEqual(2, screen.PlanetListForTesting.AllEntries.Count, "a row for each planet with combat buildings");
+            AssertEqual(homeSlots, home.Slots, "with its total slots");
+            Assert.IsTrue(home.Buildings > 0 && home.Buildings + screen.PlanetListForTesting.AllEntries.First(e => e.Planet == second).Buildings == expected,
+                          "and its combat buildings");
+
+            Universe.pInfoUI ??= new PlanetInfoUIElement(new SDGraphics.Rectangle(0, 0, 407, 242), Universe.ScreenManager, Universe);
+            screen.PlanetListForTesting.OnItemClicked(home);
+            Assert.IsTrue(screen.IsExiting && armory.IsExiting, "a click on a planet leaves the screen and the Armory");
+            Assert.AreEqual(Homeworld, Universe.SelectedPlanet, "for that planet's colony screen");
         }
         finally
         {
             screen.Dispose();
+            armory.Dispose();
             UState.Paused = paused;
         }
     }

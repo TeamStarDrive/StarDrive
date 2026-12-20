@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight) and 4 (PR #593, troop design) are merged into
 `saturn-1.70`. Phase 5, which replaces the tiles with one field for the whole planet (3271), is being built on
 `features/saturn-1.70-groundcombat/phase5`, and boarding is phase 6. Progress is tracked under
-[Release plan](#release-plan). Decisions 2815-3358 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+[Release plan](#release-plan). Decisions 2815-3370 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -22,7 +22,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-20,
-decisions up to 3358). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3370). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') and every race's own vehicles (2b-3) are built, the parts marked "coming" are
@@ -185,21 +185,22 @@ Default=true
   with no number (3227, 3342, 3349). The box is the slot: there is no frame around it,
   and it alone takes a click or a drop (3344). The cards stand five to a line; a body of more than five teams shows as many lines as
   fit and scrolls a line at a time with the mouse wheel, or a screenful by a click on the scroll bar beside them
-  (3225, 3226). While an item rides on the cursor every slot that can take it is outlined in green (3228). The gear list shows each picture shrunk beside its name with its size
+  (3225, 3226). While an item rides on the cursor every slot that can take it is outlined in green (3228), the one
+  under the cursor in white (3370). The gear list shows each picture shrunk beside its name with its size
   in tiles, with no frame behind it and no highlight behind the items the teams carry, under category headers, as the
-  shipyard's module list does (3191, 3192): weapons, the building weapons too, under Kinetic, Energy, Plasma or
+  shipyard's module list does (3191, 3192): weapons under Kinetic, Energy, Plasma or
   Missile by their damage tag, else under their `WeaponType`, else under Other, which comes last; armor under Armor
   (3211); gear under Shields, Kits for a piece that heals, or Other. A category closed
   stays closed while the Armory is open. An item's name sits in the middle of its row beside the picture, with
   nothing under it (3194); the Active Item panel below the list shows the stats of the item the cursor is on (3193).
-  An item clicked in the list rides on the cursor and goes into each team's slot, or Building weapons row, clicked,
+  An item clicked in the list rides on the cursor and goes into each team's slot clicked,
   until a right-click lets it go, as do another tab, body or design,
-  Save, Load, Refit and a click on a color. Dragging an item onto a slot, which leaves nothing on the cursor, and
-  double-clicking it to give it to every team, in its first slot, work too (3148, 3149).
+  Save, Load, Refit and a click on a color; an item is not dragged out of the list (3369). Double-clicking an item
+  gives it to every team, in its first slot (3148, 3149).
 - The Armory's Active Item panel shows a weapon's damage per shot, armor piercing, shots per firing, firing time,
   effective range and max range as two rows, hit chance, aim, "Guided" if it is guided (3230) and its speed if it has
-  one (with its sign; neither on the Buildings tab, since buildings do not move), damage per second and cost (3172,
-  3243). The Armor and Gear tabs list
+  one (with its sign), damage per second and cost (3172, 3243); on the Building weapons screen without its speed,
+  guidance and cost, as buildings never move and arming them costs nothing (3366). The Armor and Gear tabs list
   the unlocked pieces of each slot that fit the body; a piece's panel lists every stat it has (armor, speed, shield,
   its recharge, pause and recharge under fire, healing, hit chance, steady fire on the move) and its cost, and the squad's stats
   show its average armor, its shield per unit, its healing a second and its speed from its slowest team to its fastest, as
@@ -214,6 +215,14 @@ Default=true
   and one runs down between its two stat columns (3355).
 - No line above the cards names the body, its units and its teams or slots: the cards and the body list show them
   (3358).
+- Building weapons have a screen of their own, opened by the Armory's Building weapons button (3359): the weapons on
+  the left, the three automatic settings first, Balanced, Infantry and Vehicle automatic (3361), the slots in the
+  middle, as many as the largest building has weapon slots, at most five, a building with more starting over at slot
+  1 (3360), and on the right the total of combat buildings and each planet with them, its population, combat buildings
+  and weapon slots, a click opening its colony screen (3365). An automatic slot takes a better weapon at once (3362);
+  Execute switches every combat building 25 turns later, times the production pace, at no cost, a building in a fight
+  when its fight is over, and a flashing line counts the turns down (3363, 3364). A mod building with
+  `GroundWeaponSlots` above 5 starts over: its sixth slot fires slot 1's weapon, its seventh slot 2's.
 
 ### Ground weapons
 
@@ -357,20 +366,23 @@ A tech unlocks pieces as it unlocks ground weapons:
 - `GroundWeaponSlots`: how many ground weapons it fires, each on its own cooldown and target (2903 B); 1 when left out
   for a building that attacks.
 - `DefaultGroundWeapon`: what its slots fire while the owner has no ground weapon that fits a building (2918 A).
-- Only vehicle weapons fit a building slot (3113, 3150). Each empire picks a weapon per
-  slot number for all its combat buildings; a building with two slots fires slots 1 and 2 (2904). The player puts
-  them from the Armory's Buildings tab onto the slot list of its Building weapons panel, one row per slot up to the
-  most slots any building has, and presses Execute, which arms every combat building of theirs at no cost (3116,
-  3117). A slot left on Automatic fires what the AI would pick for it (3115). The picks are saved with the empire.
-- The AI's picks, and Automatic (3114): at peace every slot takes the strongest weapon by damage per second at 30
+- Only vehicle weapons fit a building slot (3113, 3150). Each empire sets each slot number for all its combat
+  buildings; a building with two slots fires slots 1 and 2 (2904). There are as many slots as the game's largest
+  building has weapon slots, at most five; a building with more starts over, its sixth slot firing slot 1's (3360).
+  A slot holds a weapon or Balanced, Infantry or Vehicle automatic; at the start slot 1 is Balanced, slot 2
+  Infantry, slot 3 Vehicle and slots 4 and 5 Balanced, which the AI keeps (3361). The player sets them on the
+  Building weapons screen, which the Armory's button opens, and presses Execute: every combat building of theirs
+  switches 25 turns later, times the production pace, at no cost; executing again starts the wait over and Cancel
+  drops it (3359, 3363). The slots, and a switch waiting with its date, are saved with the empire.
+- The automatic settings (3114, 3361): at peace each takes the strongest weapon by damage per second at 30
   units, never one that aims at soldiers first (2973 A, 2977 A). At war, from the squads of the empires it is at war
-  with (combat buildings not counted), slot 1 takes the strongest against their share of vehicles: damage per second
+  with (combat buildings not counted), Balanced takes the strongest against their share of vehicles: damage per second
   against infantry times the infantry share, plus through their vehicles' average armor, less the weapon's armor
-  piercing, times the vehicle share; slot 2 the best against infantry, slot 3 the best against their vehicles' armor,
-  and any further slot slot 1's weapon.
+  piercing, times the vehicle share; Infantry the best against infantry and Vehicle the best against their vehicles'
+  armor. An automatic slot takes a better weapon as soon as the empire has it, with no switch to wait for (3362).
   Measured with the heavy teams (3093), from the squads on the enemies' own planets and ships, and picked again when
-  research or the enemies' squads change. With no enemy vehicles slot 3 assumes 0.75 armor; when no weapon gets
-  through the armor, a slot takes the strongest. Factions never measure, so they keep the peace picks. No automatic
+  research or the enemies' squads change. With no enemy vehicles Vehicle automatic assumes 0.75 armor; when no
+  weapon gets through the armor, it takes the strongest. Factions never measure, so they keep the peace picks. No automatic
   pick aims at soldiers first, at war either.
 - The weapons that fit are those unlocked by tech plus those the premade designs of the empire's troop bodies carry,
   the same list as the Armory's; a mod whose techs unlock no ground weapons arms its buildings with those.
@@ -820,17 +832,17 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3110 | Each body's paint, chosen from a sheet: the Space Marine's red armor, the Spider Tank's gray plates, the Kulrathi Swordsbear's gold plates, the Opteris Warrior's red stripes, the Owlwok Infantry's blue armor and gun, the Pollop Skroderiders' blue shell, the Ralyeh Cleric's staff glow, the Draylok Infiltrator's brown armor (its red slash kept), the Vulfar Grunt's blue armor and the Ancient Assault Drone's gold trim (its flash kept). The creatures keep their own colors (Gilad, 2026-12-15). |
 | 3111 | A squad follows its design's color: changing a design's color in the Armory repaints every squad of that design, and a squad whose design was deleted wears its empire's color (Gilad, 2026-12-15). [Since 3112 such a squad keeps the art's own colors.] |
 | 3112 | The Armory's first swatch is Original, an empty square in the panels' brown, and it is the default: a squad of a design left on it keeps the art's own colors. Only a squad of one of the player's designs with a picked color is painted; AI squads and the player's automatic and premade squads keep the art's colors. The swatches sit 23 px apart so all 13 fit (Gilad, 2026-12-15). |
-| 3113 | The player picks building weapons in a Building weapons panel in the Armory's right column, under Squad color: its slots are a scroll list, since buildings in mods may have more than 3 slots, and weapons are dragged onto them. Only vehicle weapons fit a building slot (and mods' weapons without a class). Replaces 2905 A's any unlocked weapon (Gilad, 2026-12-15). [Weapons without a class removed by 3150.] |
-| 3114 | The AI fills its building slots by the squads of the empires it is at war with: slot 1 the strongest against their share of vehicles (damage per second at 30 units against infantry times 1 - v, plus against their vehicles' armor times v), slot 2 the best against infantry, slot 3 the best against vehicles; at peace every slot keeps the strongest; picked again when its research or its enemies' squads change. Settles 3051 C (Gilad, 2026-12-15). |
-| 3115 | A player's slot left on Automatic fires the AI's pick for that slot, shown as Automatic (weapon) (Gilad, 2026-12-15). |
-| 3116 | The weapons for building slots are listed in a fourth gear tab of the Armory, Buildings, which lists the unlocked vehicle weapons (Gilad, 2026-12-15). |
-| 3117 | Building weapon picks take effect only when the player presses the panel's Execute button, which arms every combat building of the player's at no cost; the panel explains what it does. Leaving the Armory with picks not executed asks to execute or discard them (Gilad, 2026-12-15). |
-| 3118 | A combat building fighting on its tile keeps its weapons until the fight on its tile is over, then re-arms; buildings not fighting switch at once. This holds for Execute, for Automatic and for the AI's new picks (Gilad, 2026-12-15). |
+| 3113 | The player picks building weapons in a Building weapons panel in the Armory's right column, under Squad color: its slots are a scroll list, since buildings in mods may have more than 3 slots, and weapons are dragged onto them. Only vehicle weapons fit a building slot (and mods' weapons without a class). Replaces 2905 A's any unlocked weapon (Gilad, 2026-12-15). [Weapons without a class removed by 3150. The panel replaced by a screen of its own, 3359.] |
+| 3114 | The AI fills its building slots by the squads of the empires it is at war with: slot 1 the strongest against their share of vehicles (damage per second at 30 units against infantry times 1 - v, plus against their vehicles' armor times v), slot 2 the best against infantry, slot 3 the best against vehicles; at peace every slot keeps the strongest; picked again when its research or its enemies' squads change. Settles 3051 C (Gilad, 2026-12-15). [The player's slots became Balanced, Infantry and Vehicle automatic, which the AI keeps, 3361.] |
+| 3115 | A player's slot left on Automatic fires the AI's pick for that slot, shown as Automatic (weapon) (Gilad, 2026-12-15). [Replaced by three automatic settings, 3361.] |
+| 3116 | The weapons for building slots are listed in a fourth gear tab of the Armory, Buildings, which lists the unlocked vehicle weapons (Gilad, 2026-12-15). [Moved to the Building weapons screen, 3359.] |
+| 3117 | Building weapon picks take effect only when the player presses the panel's Execute button, which arms every combat building of the player's at no cost; the panel explains what it does. Leaving the Armory with picks not executed asks to execute or discard them (Gilad, 2026-12-15). [Amended by 3363: the buildings switch 25 turns after Execute, times the production pace.] |
+| 3118 | A combat building fighting on its tile keeps its weapons until the fight on its tile is over, then re-arms; buildings not fighting switch at once. This holds for Execute, for Automatic and for the AI's new picks (Gilad, 2026-12-15). [Execute's switch now waits 25 turns, times the production pace, 3363.] |
 | 3119 | Squad colors are per fireteam, not per squad: each team of a design wears its own color (Gilad, 2026-12-15). Revises 3040 A. [Reversed by 3347.] |
 | 3120 | C: a team gets its color by dragging a swatch from the Squad color panel onto its card, as weapons are dragged; double-clicking a swatch colors every team. Chosen from a sheet of three (Gilad, 2026-12-15). [Replaced by 3347: a click on a swatch colors the squad.] |
 | 3121 | A picture that stands for the whole squad (the combat screen's grid, the In Orbit list, the troop panel, the colony screen's icon, the build list and the queue) wears team 1's color; the zoomed fight shows each soldier in his team's color (Gilad, 2026-12-15). [Gone with 3347: a squad has one color.] |
 | 3122 | A card's Copy to all gives every team its color too, and Clear sets the team back to Original (Gilad, 2026-12-15). [Gone with 3347: Copy to all and Clear leave the squad's color.] |
-| 3123 | The Armory's gear tabs read WPN, ARM, GR and BLD, so all four fit the 320 px column (Gilad, 2026-12-15). |
+| 3123 | The Armory's gear tabs read WPN, ARM, GR and BLD, so all four fit the 320 px column (Gilad, 2026-12-15). [Replaced by 3359: WEAPONS, ARMOR and GEAR.] |
 | 3124 | The panel under the gear list is Active Item, as the shipyard's Active Module (was Item Stats, 3068 A) (Gilad, 2026-12-15). |
 | 3125 | The design's name sits at the bottom of the Armory, as in the shipyard: a 210 x 25 box of the shipyard's gray on the bottom button row, the name white while saved and orange-red with changes not saved, still typed in place (Gilad, 2026-12-15). |
 | 3126 | Squads are refit from the Armory: its Refit button opens a list of the empire's squads by troop type, with how many can refit now and how many later (those in a fight), and a box beside each type marks its squads for refit to the shown design. Infantry refits to any infantry design and vehicles to any vehicle design (Gilad, 2026-12-15; revises 3050 B, which kept the body). |
@@ -856,7 +868,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3146 A | A lone troop ship, used up when it lands, carrying a marked squad rebases to a colony that trains squads and lands; the squad refits there as squads on the colony do and stays in its garrison (Gilad, 2026-12-15). |
 | 3147 A | A ship takes its marked squads to the colony, among those that train squads with no enemy troops, where their refits would be done soonest, counting the trip there and back, as a ship refit picks its port (Gilad, 2026-12-15). |
 | 3148 | Gear pictures are at ship module scale, 48 px a tile: equipment 2x2 (96 x 96), infantry weapons 3x2 (144 x 96), vehicle and building weapons 3x3 (144 x 144). The team cards show them full size; the gear list shows each shrunk to fit 30 px beside its name with its size, as the shipyard's module list does; Active Item shows none, as the shipyard's Active Module does (Gilad, 2026-12-15). |
-| 3149 | Gear is picked as modules are in the shipyard: clicking a list item puts its full-size picture on the cursor, clicking a team's slot puts it there, and again on more teams, until a right-click lets go. Dragging from the list as before keeps working (Gilad, 2026-12-15). |
+| 3149 | Gear is picked as modules are in the shipyard: clicking a list item puts its full-size picture on the cursor, clicking a team's slot puts it there, and again on more teams, until a right-click lets go. Dragging from the list as before keeps working (Gilad, 2026-12-15). [Dragging removed by 3369.] |
 | 3150 | Every ground weapon has a class, Infantry, Vehicle or Creature: a ground weapon file that names none is left out with a warning, and a design carrying it fails to load as one with any missing weapon does (Gilad, 2026-12-15; revises 3061 and 3113, which let a weapon of no class, Both, fit every body and building slot). |
 | 3151 | A gear picture is named by a new field in its XML, the ground weapons' now and the armor and gear items' in step 5, so mods add their own; with none named the box stays empty (Gilad, 2026-12-15). |
 | 3152 | The gear pictures are built as their own step once 4b is committed, before 4c (Gilad, 2026-12-15). |
@@ -1052,7 +1064,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3343 | While an item rides on the cursor, the slots that can take it light up on their picture boxes (Gilad, 2026-12-19). |
 | 3344 | The wider frames around the slots' picture boxes go, with the titles they held: the picture box is the slot, and it alone takes a click or a drop (Gilad, 2026-12-19). |
 | 3345 | Each card shows its team's stats under its slots, damage per second, range, speed, armor, shield, healing a second and cost, so the player sees a team's numbers change where he puts its gear; the table under the cards goes. Reverses 3277 C (Gilad, 2026-12-19). |
-| 3346 | The color panel sits above the Squad stats panel in the Armory's right column: the bodies, the colors, the squad's stats, then the building weapons (Gilad, 2026-12-19). |
+| 3346 | The color panel sits above the Squad stats panel in the Armory's right column: the bodies, the colors, the squad's stats, then the building weapons (Gilad, 2026-12-19). [The building weapons now a button opening their own screen, 3359.] |
 | 3347 | One color per squad again: a design has one color, which every unit of its squads wears wherever a squad is drawn, the field, the grid, the panels and the Armory. A click on a swatch colors the squad, and the chosen swatch is framed; Copy to all and Clear leave the color as it is. A design file holds it on a `Color=` line; the per-team `Colors=` line, never released, is no longer read. The panel is Squad color again. Reverses 3119 and replaces 3120-3122: with every squad on one field, a color picks out a squad, which three colors a squad would not (Gilad, 2026-12-19; Claude's proposal). |
 | 3348 | A squad always wears its design's color: the hull color boxes (Your Hull Color, Opponents' Hull Color) do not touch troops, and squads of automatic, premade and AI designs keep the art's own colors (Gilad, 2026-12-19; over the boxes giving them their empire's color). |
 | 3349 | An empty slot's box names just its kind, Weapon, Armor or Gear, with no number, in the print size of the panels, or in the small one where that does not fit. Amends 3342 (Gilad, 2026-12-19). |
@@ -1065,6 +1077,18 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3356 | The Rail Rifle moves from Kinetic Weapons to Magnetic Artillery, beside the Mass Driver, so the militaristic races, for whom Kinetic Weapons is a starting technology, no longer have it from the first turn (Gilad, 2026-12-20). |
 | 3357 | An Armory card is framed as the screen's side panels are, the brown panel frame, with its team or vehicle number in the frame's tab, in the panels' tab font, in place of the thin blue-gray outline and the number in print at its top. B of the preview sheet. Amends 3341 and 3355 (Gilad, 2026-12-20). |
 | 3358 | The line above the Armory's cards naming the body, airborne or not, its units and its teams or slots ("Space Marine: 12 soldiers in 3 fireteams") goes, and its four texts with it: the cards and the body list show the same. The cards stay where they were, under an empty band, not moved up to the side panels' tabs (A of the preview sheet) (Gilad, 2026-12-20). |
+| 3359 | Building weapons leave the Armory for a screen of their own, opened by a Building weapons button under the Squad stats; the Armory's gear tabs read WEAPONS, ARMOR and GEAR, its Buildings tab and building weapons panel gone. The screen lists the building weapons on the left with the Active Item panel under them, the slots in the middle as rows in one panel with Execute and Cancel under them (B of the preview sheet), and Statistics on the right. Replaces 3113's panel and 3116's tab (Gilad, 2026-12-20). |
+| 3360 | The screen has as many slots as the game's largest building has weapon slots, at most five, three in vanilla; a building with more starts over at slot 1, its sixth slot firing slot 1's weapon and its seventh slot 2's (Gilad, 2026-12-20). |
+| 3361 | A slot holds a weapon or one of three automatic settings, listed first and dragged onto a slot as a weapon is: Balanced automatic, the best against the enemies' mix of soldiers and vehicles, Infantry automatic, the best against soldiers, and Vehicle automatic, the best against vehicles; at peace each takes the strongest. At the start slot 1 is Balanced, slot 2 Infantry, slot 3 Vehicle and slots 4 and 5 Balanced, the AI's picks of 3114, which the AI keeps. A right-click sets a slot back to its first setting. Replaces 3115's Automatic (Gilad, 2026-12-20). |
+| 3362 | An automatic slot takes a better weapon for its focus as soon as the empire has it, with no switch to wait for (Gilad, 2026-12-20). |
+| 3363 | Execute switches every combat building of the empire to the screen's slots 25 turns later, times the production pace (50 turns at pace 3), all at once and at no cost; a building fighting keeps its weapons until its fight is over (3118). Executing again starts the wait over with the new slots, executing the slots the buildings have drops it, and Cancel drops it too, with the changes not executed. A building finished meanwhile switches with the rest; one captured takes its new owner's slots at once. Leaving the screen with changes not executed asks to execute or discard them. Amends 3117 (Gilad, 2026-12-20). |
+| 3364 | While a switch waits, a flashing gold line at the top of the screen gives its turns left, and each slot it will change shows in gold with what the buildings fire now (Gilad, 2026-12-20). |
+| 3365 | The screen's Statistics panel gives the empire's total of combat buildings, then lists each planet with combat buildings: its picture, its population and its most, its number of combat buildings and their total weapon slots. A click on one leaves the screen and the Armory for its colony screen (Gilad, 2026-12-20). |
+| 3366 | The screen's Active Item panel shows a weapon's numbers as the Armory's does, without its cost, since arming buildings costs nothing, and as before without its speed and guidance; each slot row gives its weapon's damage per second against soldiers and against the enemies' vehicles, and its range (Claude's proposal, approved by Gilad, 2026-12-20). |
+| 3367 | The note under the Building weapons screen's Execute and Cancel buttons is in bold, and the slot rows get no green outline while a weapon rides on the cursor, since every listed weapon fits every slot; the Statistics panel's first line reads Total combat buildings (Gilad, 2026-12-20). |
+| 3368 | The Building weapons screen's Execute and Cancel stay in place, grayed out when there is nothing to do, as the Armory's Refit is: Execute lights up when the slots differ from those set or waiting, Cancel when a switch waits or slots were changed and not executed (Gilad, 2026-12-20). |
+| 3369 | In the Armory and on the Building weapons screen an item is no longer dragged out of the list: a click picks it up, it rides on the cursor and a click on a slot puts it there, again on more slots, until a right-click lets it go. Reverses 3149's dragging (Gilad, 2026-12-20). |
+| 3370 | While an item rides on the cursor, the slot under it that can take it is framed in white, a card's slot in the Armory over its green outline (3228) and a slot row on the Building weapons screen, in a thin 1-pixel frame (Gilad, 2026-12-20). |
 
 ## How ground combat worked before Saturn
 
@@ -1774,6 +1798,9 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     box, and down between its two stat columns (3355).
   - [x] 3d. A card framed as the side panels are, its number in the frame's tab (3357).
   - [x] 3e. No line above the cards naming the body and its squad (3358).
+  - [x] 3f. The Building weapons screen, out of the Armory: three automatic settings, up to five slots, the switch
+    25 turns after Execute with a flashing count, and the planets' combat buildings (3359-3368); no dragging out of
+    the lists and a white frame on the slot under a picked-up item, in the Armory too (3369, 3370).
 - [ ] **4. The balance pass** and the AI-only galaxy probe (2969 A), with the squad sizes' `UnitCount`, HP and prices
   (3276), the Ancient Assault Drone premade's second weapon (3329), the AI's ship-technology check reading every
   type a technology has, with an AI-only galaxy run before and after (3335 B), and the balance notes under Open.
@@ -1832,12 +1859,23 @@ Open (2026-12-18):
   - Fallen units: a soldier's body, a vehicle's wreck at once, the wreck's fire and smoke.
   - An entry for the Armory: designs, teams and their shares, Close in, the squad's color, Default and Obsolete, premade
     designs and mods, refitting squads, repricing queued squads when a design is saved and refusing to delete a queued
-    one (3293), combat buildings' weapons and each team's stats on its card (3345); F1 in the Armory opens it and
+    one (3293), each team's stats on its card (3345) and the button to the Building weapons screen (3359); F1 in the
+    Armory opens it and
     its tooltips link to it.
   - The Armory's hint under the cards is gone (3354): the Armory entry says how an item is picked up and put in
-    a slot, dragged, given to every team with a double-click, let go with a right-click and taken out of a slot.
+    a slot, given to every team with a double-click, let go with a right-click and taken out of a slot, and that
+    nothing is dragged out of the list (3369).
+  - The Building weapons screen (3359-3366): opened from the Armory, no Buildings tab; the three automatic settings
+    and what each picks, up to five slots and a building with more starting over, the switch 25 turns after Execute,
+    times the production pace, with its flashing count and Cancel, and the Statistics panel.
   - Squads and Weapons (6,555 characters, 11 sections) and The Ground Battle (4,747) split into shorter topics.
   - The other languages' Remnant troop description (`BB_RemnTroopDescr`) still calls the drone a tank.
+
+  From phase 5, step 3f (found 2026-12-20):
+  - The Battle (`CodexGroundCombatBattleText`), "Combat buildings": "Its weapon slots fire the vehicle weapons its
+    owner picked for them in the Armory; a slot left on Automatic fires the best its owner has unlocked"; they are
+    set on the Building weapons screen now, with three automatic settings, and switch 25 turns after Execute
+    (3359-3363).
 
   From phase 5, step 3a (found 2026-12-19):
   - Squads (`CodexGroundCombatSquadsText`), "Speed": the Armory shows each team's speed, with its other stats, "in
@@ -1850,7 +1888,7 @@ Open (2026-12-18):
     grid) and Scouting (`CodexExpansionScoutingText`: an anomaly explored by moving a troop onto its tile).
   - Tooltips and notes: the colony strength tooltip (`IndicatesThisColonysTotalStrength`), the In Orbit list's
     (`OpensAPanelDisplayingAny`), the Gun Emplacements' description (`GunEmplacementsFireStandardFlak`), and the
-    Armory's Execute and Refit notes (`ExecuteBuildingWeaponsNote`, `RefitSquadsNote`), the airborne tooltip
+    Armory's Refit note (`RefitSquadsNote`; the Execute note was rewritten by 3363), the airborne tooltip
     (`TroopAirborneTip`: "it takes tiles and buildings as any other squad does") and the colony screen's Launch Single
     tooltip (`LaunchASingleRandomTroop`: a right click on a troop in the grid, which 1a removed).
   - With 3313, built in 1c, the colony screen's entry ("shows the troops standing on it"), Garrison and Ports

@@ -22330,18 +22330,15 @@ BuildingWeapons:
 BuildingWeaponSlot:
  Id: 7435
  ENG: "Slot {0}"
-BuildingWeaponAutomatic:
- Id: 7436
- ENG: "Automatic ({0})"
 ExecuteBuildingWeapons:
  Id: 7437
  ENG: "Execute"
 ExecuteBuildingWeaponsNote:
  Id: 7438
- ENG: "Arms every combat building of yours with these weapons, at no cost. A building fighting on its tile keeps its weapons until that fight is over."
+ ENG: "Every combat building of yours switches to these slots {0} turns after Execute, at no cost; one fighting on its planet switches once that fight is over. An automatic slot takes the best weapon for its focus as soon as you have it. A building with more weapon slots than there are here starts over at slot 1."
 BuildingWeaponSlotTip:
  Id: 7439
- ENG: "Buildings with {0} or more weapon slots fire this slot. Drag a weapon here from the Buildings tab, or click it there and then this slot. With nothing picked up, right-click to set it back to Automatic, the best weapon you have against your enemies' squads."
+ ENG: "Buildings with {0} or more weapon slots fire this slot. Click a weapon or an automatic setting in the list, then this slot; double-click one in the list to put it in every slot. With nothing picked up, right-click to set this slot back to its first setting."
 BuildingWeaponsNotExecuted:
  Id: 7440
  ENG: "Your building weapon changes are not executed yet. Execute them?"
@@ -22350,16 +22347,13 @@ NoBuildingWeaponsYet:
  ENG: "No vehicle weapons unlocked yet."
 ArmoryTabWeapons:
  Id: 7442
- ENG: "WPN"
+ ENG: "WEAPONS"
 ArmoryTabArmor:
  Id: 7443
- ENG: "ARM"
+ ENG: "ARMOR"
 ArmoryTabGear:
  Id: 7444
- ENG: "GR"
-ArmoryTabBuildings:
- Id: 7445
- ENG: "BLD"
+ ENG: "GEAR"
 TroopRefitQueued:
  Id: 7446
  ENG: "Refit to {0}"
@@ -22606,6 +22600,63 @@ TroopAirborneTip:
 ItemHitsAirborne:
  Id: 7543
  ENG: "Hits airborne units"
+BalancedAutomatic:
+ Id: 7544
+ ENG: "Balanced automatic"
+InfantryAutomatic:
+ Id: 7545
+ ENG: "Infantry automatic"
+VehicleAutomatic:
+ Id: 7546
+ ENG: "Vehicle automatic"
+BalancedAutomaticTip:
+ Id: 7547
+ ENG: "The best weapon you have against your enemies' mix of soldiers and vehicles, or at peace the strongest. It changes as soon as you have a better one."
+InfantryAutomaticTip:
+ Id: 7548
+ ENG: "The best weapon you have against soldiers, or at peace the strongest. It changes as soon as you have a better one."
+VehicleAutomaticTip:
+ Id: 7549
+ ENG: "The best weapon you have against your enemies' vehicles and their armor, or at peace the strongest. It changes as soon as you have a better one."
+BuildingWeaponSlots:
+ Id: 7550
+ ENG: "Weapon slots"
+CombatBuildings:
+ Id: 7551
+ ENG: "Total combat buildings"
+PlanetCombatBuildings:
+ Id: 7552
+ ENG: "Combat buildings: {0}"
+PlanetTotalSlots:
+ Id: 7553
+ ENG: "Total slots: {0}"
+BuildingSwitchTurnsLeft:
+ Id: 7554
+ ENG: "Switching the buildings' weapons: {0} turns left"
+BuildingsNowUse:
+ Id: 7555
+ ENG: "Buildings now: {0}"
+VsSoldiers:
+ Id: 7556
+ ENG: "Vs soldiers"
+VsVehicles:
+ Id: 7557
+ ENG: "Vs vehicles"
+OpenBuildingWeaponsTip:
+ Id: 7558
+ ENG: "Choose the weapons all your combat buildings fire, slot by slot."
+ViewColonyTip:
+ Id: 7559
+ ENG: "Click to open this planet's colony screen."
+CancelBuildingSwitchTip:
+ Id: 7560
+ ENG: "Drops the switch waiting to happen, and your changes not executed yet."
+BuildingSwitchOneTurnLeft:
+ Id: 7561
+ ENG: "Switching the buildings' weapons: 1 turn left"
+PlanetPopulationOf:
+ Id: 7562
+ ENG: "Population: {0} / {1}"
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"

@@ -605,6 +605,7 @@
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryRefitScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmorySaveScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryScreen.cs" />
+    <Compile Include="Ship_Game\GameScreens\Armory\BuildingWeaponsScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ShipDesignLoadScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ModuleSelection.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ShipDesignScreen.CategoryDropDown.cs" />

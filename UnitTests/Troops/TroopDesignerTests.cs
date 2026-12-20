@@ -479,7 +479,7 @@ public class TroopDesignerTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AClickPicksAnItemUpADoubleClickArmsEveryTeamADropArmsTheTeamItLandsOnAndEachTeamHasItsButtons()
+    public void AClickPicksAnItemUpADoubleClickArmsEveryTeamAClickOnASlotArmsThatTeamAndEachTeamHasItsButtons()
     {
         bool paused = UState.Paused;
         var screen = new ArmoryScreen(Universe, null);
@@ -495,17 +495,17 @@ public class TroopDesignerTests : StarDriveTest
             string[] standard = Teams(screen.Editor);
 
             list.OnItemClicked(rifle);
-            CollectionAssert.AreEqual(standard, Teams(screen.Editor), "a click, which also starts every drag, gives it to nobody");
+            CollectionAssert.AreEqual(standard, Teams(screen.Editor), "a click picks it up and gives it to nobody");
             list.OnItemDoubleClicked(rifle);
             CollectionAssert.AreEqual(Enumerable.Repeat(Rifle, 3).ToArray(), Teams(screen.Editor), "a double-click gives it to every team");
 
-            MockInput.MousePos = screen.SlotRectForTesting(1, LoadoutKind.Weapons).Center;
-            Update();
+            Assert.IsFalse(list.EnableDragOutEvents, "an item is never dragged out of the list (3369)");
             list.OnItemClicked(carbine);
-            list.OnItemDragged(carbine, DragEvent.Begin, false);
-            list.OnItemDragged(carbine, DragEvent.End, true);
-            CollectionAssert.AreEqual(new[] { Rifle, Carbine, Rifle }, Teams(screen.Editor), "a drop on a team's weapon slot arms that team");
-            Assert.IsNull(screen.HeldGearForTesting, "and leaves nothing on the cursor, as a drag did before (3149)");
+            Press(screen.SlotRectForTesting(1, LoadoutKind.Weapons).Center, right: false, screen.HandleInput);
+            CollectionAssert.AreEqual(new[] { Rifle, Carbine, Rifle }, Teams(screen.Editor), "a click on a team's weapon slot with it picked up arms that team");
+            Assert.AreSame(carbine, screen.HeldGearForTesting, "and it stays on the cursor for the next team (3149)");
+            Press(new Vector2(2f, 2f), right: true, screen.HandleInput);
+            Assert.IsNull(screen.HeldGearForTesting, "until a right-click lets it go");
 
             screen.Editor.Design.Armor = new[] { "", "", "Plate" };
             Press(screen.SlotRectForTesting(2, LoadoutKind.Armor).Center, right: true, screen.HandleInput);
@@ -586,17 +586,13 @@ public class TroopDesignerTests : StarDriveTest
             Assert.IsFalse(screen.GearListForTesting.AllEntries.First(e => e.HeaderText == "Energy").Expanded,
                            "a category the player closed stays closed");
             Assert.IsTrue(screen.GearListForTesting.AllEntries.First(e => e.HeaderText == "Kinetic").Expanded, "the others open");
-            screen.SelectGearTabForTesting(3);
-            Assert.IsTrue(screen.GearListForTesting.AllEntries.First(e => e.HeaderText == "Energy").Expanded,
-                          "and the Buildings tab's Energy, a category of another tab, stays open");
 
             screen.SelectGearTabForTesting(0);
             ArmoryItem laser = screen.ListedGearForTesting.First(e => e.Weapon?.UID == "Laser Rifle");
             screen.GearListForTesting.OnItemClicked(laser);
             ArmoryItem kinetic = screen.GearListForTesting.AllEntries.First(e => e.HeaderText == "Kinetic");
             screen.GearListForTesting.OnItemClicked(kinetic);
-            screen.GearListForTesting.OnItemDragged(kinetic, DragEvent.Begin, false);
-            Assert.AreSame(laser, screen.HeldGearForTesting, "clicking or dragging a header keeps the item on the cursor, as in the shipyard");
+            Assert.AreSame(laser, screen.HeldGearForTesting, "clicking a header keeps the item on the cursor, as in the shipyard");
         }
         finally
         {
@@ -780,18 +776,15 @@ public class TroopDesignerTests : StarDriveTest
         return screen;
     }
 
-    void DropOn(ArmoryScreen screen, Vector2 at, string weapon)
+    void PlaceOn(ArmoryScreen screen, Vector2 at, string weapon)
     {
-        ArmoryItem item = screen.ListedGearForTesting.First(e => e.Weapon?.UID == weapon);
-        MockInput.MousePos = at;
-        Update();
-        screen.GearListForTesting.OnItemClicked(item);
-        screen.GearListForTesting.OnItemDragged(item, DragEvent.Begin, false);
-        screen.GearListForTesting.OnItemDragged(item, DragEvent.End, true);
+        screen.GearListForTesting.OnItemClicked(screen.ListedGearForTesting.First(e => e.Weapon?.UID == weapon));
+        Press(at, right: false, screen.HandleInput);
+        Press(new Vector2(2f, 2f), right: true, screen.HandleInput);
     }
 
     [TestMethod]
-    public void AVehiclesWeaponSlotsGoThreeToALineAShortLastLineCenteredAndADropFillsTheSlotItLandsOn()
+    public void AVehiclesWeaponSlotsGoThreeToALineAShortLastLineCenteredAndAClickFillsTheSlotClicked()
     {
         Tank.WeaponSlots = 4;
         Tank.GearSlots = 2;
@@ -820,11 +813,18 @@ public class TroopDesignerTests : StarDriveTest
             Assert.IsTrue(screen.SlotsLitForTesting(LoadoutKind.Weapons), "a weapon on the cursor lights every weapon slot green (3228)");
             Assert.IsFalse(screen.SlotsLitForTesting(LoadoutKind.Armor) || screen.SlotsLitForTesting(LoadoutKind.Gear),
                            "but not the armor or gear slots");
+            MockInput.MousePos = screen.SlotRectForTesting(0, LoadoutKind.Weapons, 1).Center;
+            Update();
+            Assert.IsTrue(screen.SlotHoverLitForTesting(0, LoadoutKind.Weapons, 1), "the weapon slot under the cursor is framed in white (3370)");
+            Assert.IsFalse(screen.SlotHoverLitForTesting(0, LoadoutKind.Weapons, 0), "not the others");
+            MockInput.MousePos = screen.SlotRectForTesting(0, LoadoutKind.Armor).Center;
+            Update();
+            Assert.IsFalse(screen.SlotHoverLitForTesting(0, LoadoutKind.Armor, 0), "nor an armor slot the weapon cannot go in");
             Press(screen.SlotRectForTesting(0, LoadoutKind.Weapons, 0).Center, right: true, screen.HandleInput);
             Assert.IsFalse(screen.SlotsLitForTesting(LoadoutKind.Weapons), "and lets go of them when it is let go");
 
-            DropOn(screen, screen.SlotRectForTesting(1, LoadoutKind.Weapons, 2).Center, Cannon);
-            Assert.AreEqual(Cannon, screen.Editor.ItemOf(LoadoutKind.Weapons, 1, 2), "a drop fills the slot it lands on");
+            PlaceOn(screen, screen.SlotRectForTesting(1, LoadoutKind.Weapons, 2).Center, Cannon);
+            Assert.AreEqual(Cannon, screen.Editor.ItemOf(LoadoutKind.Weapons, 1, 2), "a click fills the slot clicked");
             RectF filled = screen.SlotRectForTesting(1, LoadoutKind.Weapons, 2);
             Assert.IsTrue(filled.Right + 4f < screen.CardRectForTesting(1).Right, "setup: room on the card beside the last slot of the line");
             Press(new Vector2(filled.Right + 3f, filled.CenterY), right: true, screen.HandleInput);
@@ -896,8 +896,8 @@ public class TroopDesignerTests : StarDriveTest
                           "the wheel scrolls a line down");
             AssertEqual(0.5f, screen.CardRectForTesting(0 + 5).Y, screen.CardsAreaForTesting.Y, "the second line now at the top");
 
-            DropOn(screen, screen.SlotRectForTesting(6, LoadoutKind.Weapons).Center, Cannon);
-            Assert.AreEqual(Cannon, screen.Editor.ItemOf(LoadoutKind.Weapons, 6), "a drop on a card scrolled to arms that team");
+            PlaceOn(screen, screen.SlotRectForTesting(6, LoadoutKind.Weapons).Center, Cannon);
+            Assert.AreEqual(Cannon, screen.Editor.ItemOf(LoadoutKind.Weapons, 6), "a click on a card scrolled to arms that team");
             Assert.AreNotEqual(Cannon, screen.Editor.ItemOf(LoadoutKind.Weapons, 1), "not the one that was there before");
         }
         finally
@@ -1161,8 +1161,8 @@ public class TroopDesignerTests : StarDriveTest
             Assert.AreEqual(Localizer.Token(GameText.TroopArmor), screen.EmptySlotTitleForTesting(0, LoadoutKind.Armor), "Armor");
             Assert.AreEqual(Localizer.Token(GameText.ArmoryGear), screen.EmptySlotTitleForTesting(0, LoadoutKind.Gear, 1), "and Gear");
             Assert.IsNull(screen.EmptySlotTitleForTesting(0, LoadoutKind.Weapons, 0), "a filled slot shows only its item");
-            DropOn(screen, screen.SlotRectForTesting(0, LoadoutKind.Weapons, 1).Center, Cannon);
-            Assert.AreEqual(Cannon, editor.ItemOf(LoadoutKind.Weapons, 0, 1), "setup: a cannon dropped on the empty slot");
+            PlaceOn(screen, screen.SlotRectForTesting(0, LoadoutKind.Weapons, 1).Center, Cannon);
+            Assert.AreEqual(Cannon, editor.ItemOf(LoadoutKind.Weapons, 0, 1), "setup: a cannon put in the empty slot");
             Assert.IsNull(screen.EmptySlotTitleForTesting(0, LoadoutKind.Weapons, 1), "which no longer names its kind");
         }
         finally
@@ -1173,7 +1173,7 @@ public class TroopDesignerTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheColorPanelSitsAboveTheSquadStatsAndTheBuildingWeaponsUnderThem()
+    public void TheColorPanelSitsAboveTheSquadStatsAndTheBuildingWeaponsButtonUnderThem()
     {
         bool paused = UState.Paused;
         ArmoryScreen screen = TankScreen();
@@ -1184,7 +1184,7 @@ public class TroopDesignerTests : StarDriveTest
             Assert.IsTrue(colors.Bottom <= stats.Y, "the color panel sits above the squad stats (3346)");
             RectF swatch = screen.SwatchRectForTesting(1);
             Assert.IsTrue(swatch.Y >= colors.Y && swatch.Bottom <= colors.Bottom, "its swatches with it");
-            Assert.IsTrue(screen.SlotListForTesting.Y >= stats.Bottom, "and the building weapons under the squad stats");
+            Assert.IsTrue(screen.BuildingWeaponsButtonForTesting.Y >= stats.Bottom, "and the Building weapons button under the squad stats (3359)");
         }
         finally
         {

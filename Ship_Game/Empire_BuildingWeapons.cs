@@ -9,9 +9,16 @@ namespace Ship_Game
     public partial class Empire
     {
         public const float DefaultEnemyVehicleArmor = 0.75f;
-        public const int MixedBuildingSlots = 3;
+        public const int MostBuildingSlotSettings = 5;
+        public const float BuildingSwitchTurns = 25f;
+        public const string BalancedAutomatic = "@BalancedAutomatic";
+        public const string InfantryAutomatic = "@InfantryAutomatic";
+        public const string VehicleAutomatic = "@VehicleAutomatic";
+        public static readonly string[] AutomaticBuildingSettings = { BalancedAutomatic, InfantryAutomatic, VehicleAutomatic };
 
-        [StarData] string[] BuildingWeaponPicks = Empty<string>.Array;
+        [StarData] string[] BuildingSlotSettings = Empty<string>.Array;
+        [StarData] string[] PendingBuildingSlotSettings;
+        [StarData] float BuildingSwitchStarDate;
         [StarData(DefaultValue = -1f)] float EnemyVehicleShare = -1f;
         [StarData(DefaultValue = DefaultEnemyVehicleArmor)] float EnemyVehicleArmor = DefaultEnemyVehicleArmor;
 
@@ -19,6 +26,9 @@ namespace Ship_Game
                                              IWeaponTemplate Strongest, IWeaponTemplate[] Weapons);
 
         AutomaticBuildingPicks AutomaticBuilding;
+
+        static int SlotSettingsContentId = -1;
+        static int SlotSettingsCount = 1;
 
         public float VehicleShareOfEnemies => EnemyVehicleShare;
         public float VehicleArmorOfEnemies => EnemyVehicleArmor;
@@ -40,42 +50,117 @@ namespace Ship_Game
             return weapons;
         }
 
-        public string[] BuildingWeaponPicksCopy() => (string[])BuildingWeaponPicks.Clone();
-
-        public void SetBuildingWeaponPicks(string[] picks)
+        public static int BuildingSlotSettingCount()
         {
-            var kept = new string[picks.Length];
-            int count = 0;
-            for (int i = 0; i < picks.Length; ++i)
+            if (SlotSettingsContentId != ResourceManager.ContentId)
             {
-                if (CanArmBuildings(ResourceManager.GetGroundWeaponOrNull(picks[i])))
-                {
-                    kept[i] = picks[i];
-                    count = i + 1;
-                }
+                int most = 1;
+                foreach (Building b in ResourceManager.BuildingsDict.Values)
+                    most = Math.Max(most, Building.GroundSlotsOf(b));
+                SlotSettingsCount = Math.Min(most, MostBuildingSlotSettings);
+                SlotSettingsContentId = ResourceManager.ContentId;
             }
-            Array.Resize(ref kept, count);
-            BuildingWeaponPicks = kept;
+            return SlotSettingsCount;
         }
 
-        public IWeaponTemplate PickedBuildingWeapon(int slot)
+        internal static void RecountBuildingSlotSettingsForTesting() => SlotSettingsContentId = -1;
+
+        public static string DefaultBuildingSlotSetting(int slot)
+            => slot == 1 ? InfantryAutomatic : slot == 2 ? VehicleAutomatic : BalancedAutomatic;
+
+        public static bool IsAutomaticBuildingSetting(string setting) => Array.IndexOf(AutomaticBuildingSettings, setting) >= 0;
+
+        public bool IsBuildingSettingValid(string setting)
+            => IsAutomaticBuildingSetting(setting) || CanArmBuildings(ResourceManager.GetGroundWeaponOrNull(setting));
+
+        public string[] CurrentBuildingSlotSettings() => FilledBuildingSettings(BuildingSlotSettings);
+
+        public string[] PendingBuildingSlotSettingsCopy()
         {
-            string[] picks = BuildingWeaponPicks;
-            if (slot < 0 || slot >= picks.Length)
-                return null;
-            IWeaponTemplate w = ResourceManager.GetGroundWeaponOrNull(picks[slot]);
-            return CanArmBuildings(w) ? w : null;
+            string[] pending = Volatile.Read(ref PendingBuildingSlotSettings);
+            return pending != null ? FilledBuildingSettings(pending) : null;
         }
 
-        public IWeaponTemplate GroundWeaponForSlot(int slot) => PickedBuildingWeapon(slot) ?? AutomaticBuildingWeapon(slot);
-
-        public IWeaponTemplate AutomaticBuildingWeapon(int slot)
+        string[] FilledBuildingSettings(string[] settings)
         {
-            if (slot < 0)
-                return null;
-            IWeaponTemplate[] weapons = AutomaticBuildingPicksNow().Weapons;
-            return weapons[slot < weapons.Length ? slot : 0];
+            var filled = new string[BuildingSlotSettingCount()];
+            for (int slot = 0; slot < filled.Length; ++slot)
+                filled[slot] = slot < settings.Length && IsBuildingSettingValid(settings[slot]) ? settings[slot] : DefaultBuildingSlotSetting(slot);
+            return filled;
         }
+
+        public int BuildingSwitchTurnsLeft
+        {
+            get
+            {
+                if (Volatile.Read(ref PendingBuildingSlotSettings) == null)
+                    return 0;
+                return Math.Max(1, (int)Math.Round((BuildingSwitchStarDate - Universe.StarDate) * 10f));
+            }
+        }
+
+        public int BuildingSwitchTurnsFromNow => Math.Max(1, (int)Math.Ceiling(BuildingSwitchTurns * Universe.ProductionPace));
+
+        public bool OrderBuildingSwitch(string[] settings)
+        {
+            if (settings == null || settings.Length != BuildingSlotSettingCount())
+                return false;
+            for (int slot = 0; slot < settings.Length; ++slot)
+                if (!IsBuildingSettingValid(settings[slot]))
+                    return false;
+            if (SameBuildingSettings(settings, CurrentBuildingSlotSettings()))
+            {
+                CancelBuildingSwitch();
+                return true;
+            }
+            BuildingSwitchStarDate = Universe.StarDate + BuildingSwitchTurnsFromNow * 0.1f;
+            Volatile.Write(ref PendingBuildingSlotSettings, (string[])settings.Clone());
+            return true;
+        }
+
+        public void CancelBuildingSwitch() => Volatile.Write(ref PendingBuildingSlotSettings, null);
+
+        public static bool SameBuildingSettings(string[] a, string[] b)
+        {
+            if (a.Length != b.Length)
+                return false;
+            for (int i = 0; i < a.Length; ++i)
+                if (a[i] != b[i])
+                    return false;
+            return true;
+        }
+
+        void UpdateBuildingSwitch()
+        {
+            string[] pending = Volatile.Read(ref PendingBuildingSlotSettings);
+            if (pending == null || Universe.StarDate < BuildingSwitchStarDate - 0.05f)
+                return;
+            if (Interlocked.CompareExchange(ref PendingBuildingSlotSettings, null, pending) == pending)
+                BuildingSlotSettings = pending;
+        }
+
+        internal void UpdateBuildingSwitchForTesting() => UpdateBuildingSwitch();
+
+        public string BuildingSlotSetting(int slot)
+        {
+            int count = BuildingSlotSettingCount();
+            int index = slot % count;
+            string[] settings = BuildingSlotSettings;
+            return index < settings.Length && IsBuildingSettingValid(settings[index]) ? settings[index] : DefaultBuildingSlotSetting(index);
+        }
+
+        public IWeaponTemplate GroundWeaponForSlot(int slot) => slot < 0 ? null : BuildingSettingWeapon(BuildingSlotSetting(slot));
+
+        public IWeaponTemplate BuildingSettingWeapon(string setting)
+        {
+            int focus = Array.IndexOf(AutomaticBuildingSettings, setting);
+            if (focus >= 0)
+                return AutomaticBuildingWeapon(focus);
+            IWeaponTemplate w = ResourceManager.GetGroundWeaponOrNull(setting);
+            return CanArmBuildings(w) ? w : AutomaticBuildingWeapon(0);
+        }
+
+        public IWeaponTemplate AutomaticBuildingWeapon(int focus) => AutomaticBuildingPicksNow().Weapons[focus];
 
         public IWeaponTemplate StrongestGroundWeapon() => AutomaticBuildingPicksNow().Strongest;
 
@@ -92,7 +177,7 @@ namespace Ship_Game
                 return current;
 
             IWeaponTemplate strongest = BestBuildingWeapon(0f, 0f);
-            var weapons = new IWeaponTemplate[MixedBuildingSlots];
+            var weapons = new IWeaponTemplate[AutomaticBuildingSettings.Length];
             if (share < 0f)
             {
                 for (int i = 0; i < weapons.Length; ++i)
@@ -139,5 +224,7 @@ namespace Ship_Game
             EnemyVehicleShare = share;
             EnemyVehicleArmor = armor;
         }
+
+        internal void SetBuildingSlotSettingsForTesting(string[] settings) => BuildingSlotSettings = settings;
     }
 }

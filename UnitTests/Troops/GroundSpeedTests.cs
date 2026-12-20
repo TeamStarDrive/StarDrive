@@ -267,7 +267,7 @@ public class GroundSpeedTests : StarDriveTest
             screen.WeaponStatRows(Weapon("Basic Rifle"), (label, value, _) => weaponRows.Add(label, value));
             Assert.IsFalse(weaponRows.ContainsKey(GameText.ItemSpeed), "the Basic Rifle has none");
             weaponRows.Clear();
-            screen.WeaponStatRows(Weapon("Mass Driver"), (label, value, _) => weaponRows.Add(label, value), forBuilding: true);
+            ArmoryScreen.WeaponStatRows(Weapon("Mass Driver"), Player, (label, value, _) => weaponRows.Add(label, value), forBuilding: true);
             Assert.IsFalse(weaponRows.ContainsKey(GameText.ItemSpeed), "a building's weapon shows none, since buildings never move");
         }
         finally

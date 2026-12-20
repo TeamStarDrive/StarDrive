@@ -73,12 +73,8 @@ namespace Ship_Game.GameScreens.Armory
         GroundGear HoveredSlotPiece;
         readonly Array<RectF> SwatchRects = new();
         ArmoryItem HeldItem;
-        const int BuildingsTab = 3;
-        SubmenuScrollList<BuildingSlotItem> SlotPanel;
-        UIButton ExecuteButton;
-        RectF ExecuteNoteRect;
-        string ExecuteNote;
-        string[] PendingPicks = Empty<string>.Array;
+        UIButton BuildingWeaponsButton;
+        Planet ColonyAfterLeaving;
 
         static readonly LoadoutKind[] Kinds = { LoadoutKind.Weapons, LoadoutKind.Armor, LoadoutKind.Gear };
         static readonly GameText[] KindTitles = { GameText.TroopWeapon, GameText.TroopArmor, GameText.ArmoryGear };
@@ -144,7 +140,9 @@ namespace Ship_Game.GameScreens.Armory
                      b => Editor.SetDefault(b), GameText.DefaultForAutomaticBuilds, GameText.DefaultForAutomaticBuildsTip);
             StatsRect = new RectF(rightX, ColorRect.Bottom + 10, SideWidth, 244);
             Add(new Submenu(StatsRect, GameText.TroopSquad)).SetBackground(Colors.TransparentBlackFill);
-            CreateBuildingWeapons(rightX, bottom);
+            BuildingWeaponsButton = Button(ButtonStyle.Default, 0, 0, GameText.BuildingWeapons, b => OpenBuildingWeapons());
+            BuildingWeaponsButton.Tooltip = GameText.OpenBuildingWeaponsTip;
+            BuildingWeaponsButton.Pos = new Vector2(rightX + SideWidth / 2f - BuildingWeaponsButton.Width / 2f, StatsRect.Bottom + 12f);
 
             float midX = SideWidth + 15;
             float midWidth = ScreenWidth - 2 * (SideWidth + 15);
@@ -158,7 +156,7 @@ namespace Ship_Game.GameScreens.Armory
             LayoutCards();
 
             GearPanel = Add(new SubmenuScrollList<ArmoryItem>(gearRect,
-                new LocalizedText[] { GameText.ArmoryTabWeapons, GameText.ArmoryTabArmor, GameText.ArmoryTabGear, GameText.ArmoryTabBuildings }, 40));
+                new LocalizedText[] { GameText.ArmoryTabWeapons, GameText.ArmoryTabArmor, GameText.ArmoryTabGear }, 40));
             GearPanel.SetBackground(Colors.TransparentBlackFill);
             GearPanel.List.EnableItemHighlight = true;
             GearPanel.List.OnClick = item =>
@@ -167,7 +165,6 @@ namespace Ship_Game.GameScreens.Armory
                     HeldItem = item.UID != null ? item : null;
             };
             GearPanel.List.OnDoubleClick = OnGearDoubleClicked;
-            GearPanel.List.OnDragOut = OnGearDragged;
             GearPanel.List.OnHovered = item =>
             {
                 HoveredGear = item?.Weapon;
@@ -191,85 +188,23 @@ namespace Ship_Game.GameScreens.Armory
             CloseButton(ScreenWidth - 27, 75);
         }
 
-        void CreateBuildingWeapons(float rightX, float bottom)
+        void OpenBuildingWeapons()
         {
-            if (PendingPicks.Length == 0)
-            {
-                PendingPicks = new string[BuildingSlotCount()];
-                for (int slot = 0; slot < PendingPicks.Length; ++slot)
-                    PendingPicks[slot] = Player.PickedBuildingWeapon(slot)?.UID;
-            }
-            float top = StatsRect.Bottom + 10;
-            var slotsRect = new RectF(rightX, top, SideWidth, Math.Max(90f, bottom - top - 80f));
-            SlotPanel = Add(new SubmenuScrollList<BuildingSlotItem>(slotsRect, GameText.BuildingWeapons, 28));
-            SlotPanel.SetBackground(Colors.TransparentBlackFill);
-            for (int slot = 0; slot < PendingPicks.Length; ++slot)
-                SlotPanel.List.AddItem(new BuildingSlotItem(this, slot));
-            ExecuteButton = ButtonMedium(0, 0, GameText.ExecuteBuildingWeapons, b => ExecuteBuildingPicks());
-            ExecuteButton.Tooltip = GameText.ExecuteBuildingWeaponsNote;
-            ExecuteButton.Pos = new Vector2(rightX, slotsRect.Bottom + 6f);
-            ExecuteNoteRect = new RectF(rightX, ExecuteButton.Bottom + 4f, SideWidth, bottom - ExecuteButton.Bottom - 4f);
-            ExecuteNote = Fonts.Arial10.ParseText(Localizer.Token(GameText.ExecuteBuildingWeaponsNote), ExecuteNoteRect.W);
+            LetGo();
+            ScreenManager.AddScreen(new BuildingWeaponsScreen(this));
         }
 
-        static int BuildingSlotCount()
+        internal void LeaveToColony(Planet p)
         {
-            int most = 1;
-            foreach (Building b in ResourceManager.BuildingsDict.Values)
-                most = Math.Max(most, Building.GroundSlotsOf(b));
-            return most;
+            ColonyAfterLeaving = p;
+            ExitScreen();
         }
 
-        internal IWeaponTemplate PendingBuildingWeapon(int slot)
-            => slot >= 0 && slot < PendingPicks.Length ? ResourceManager.GetGroundWeaponOrNull(PendingPicks[slot]) : null;
-
-        internal bool IsSlotChanged(int slot)
-            => slot >= 0 && slot < PendingPicks.Length && PendingPicks[slot] != Player.PickedBuildingWeapon(slot)?.UID;
-
-        internal bool BuildingPicksPending
-        {
-            get
-            {
-                for (int slot = 0; slot < PendingPicks.Length; ++slot)
-                    if (IsSlotChanged(slot))
-                        return true;
-                return false;
-            }
-        }
-
-        internal bool SetBuildingSlot(int slot, string weaponUID)
-        {
-            bool fits = slot >= 0 && slot < PendingPicks.Length
-                        && (weaponUID == null || Player.CanArmBuildings(ResourceManager.GetGroundWeaponOrNull(weaponUID)));
-            if (fits)
-                PendingPicks[slot] = weaponUID;
-            Placed(fits);
-            return fits;
-        }
-
-        internal void ExecuteBuildingPicks()
-        {
-            if (!BuildingPicksPending)
-            {
-                GameAudio.NegativeClick();
-                return;
-            }
-            Player.SetBuildingWeaponPicks(PendingPicks);
-            for (int slot = 0; slot < PendingPicks.Length; ++slot)
-                PendingPicks[slot] = Player.PickedBuildingWeapon(slot)?.UID;
-            GameAudio.AcceptClick();
-        }
-
-        internal bool Highlights(string uid)
-        {
-            if (GearPanel?.SelectedIndex == BuildingsTab)
-                return System.Array.IndexOf(PendingPicks, uid) >= 0;
-            return Editor.Design?.Uses(uid) == true;
-        }
+        internal bool Highlights(string uid) => Editor.Design?.Uses(uid) == true;
 
         internal ScrollList<ArmoryBodyItem> BodyListForTesting => BodyList;
-        internal ScrollList<BuildingSlotItem> SlotListForTesting => SlotPanel.List;
-        internal UIButton ExecuteButtonForTesting => ExecuteButton;
+        internal UIButton BuildingWeaponsButtonForTesting => BuildingWeaponsButton;
+        internal Array<Submenu.Tab> GearTabsForTesting => GearPanel.Tabs;
         internal void SelectGearTabForTesting(int tab)
         {
             GearPanel.SelectedIndex = tab;
@@ -345,6 +280,12 @@ namespace Ship_Game.GameScreens.Armory
             return Localizer.Token(GameText.ArmoryCategoryOther);
         }
 
+        internal static int CompareCategories(string a, string b)
+        {
+            int byRank = CategoryRank(a).CompareTo(CategoryRank(b));
+            return byRank != 0 ? byRank : string.CompareOrdinal(a, b);
+        }
+
         static int CategoryRank(string category)
         {
             for (int i = 0; i < CategoryOrder.Length; ++i)
@@ -362,11 +303,7 @@ namespace Ship_Game.GameScreens.Armory
             for (int i = 0; i < items.Count; ++i)
                 if (!categories.Contains(items[i].Category))
                     categories.Add(items[i].Category);
-            categories.Sort((a, b) =>
-            {
-                int byRank = CategoryRank(a).CompareTo(CategoryRank(b));
-                return byRank != 0 ? byRank : string.CompareOrdinal(a, b);
-            });
+            categories.Sort(CompareCategories);
             for (int c = 0; c < categories.Count; ++c)
             {
                 ArmoryItem header = GearPanel.List.AddItem(ArmoryItem.Category(categories[c]));
@@ -414,12 +351,6 @@ namespace Ship_Game.GameScreens.Armory
                     for (int i = 0; i < pieces.Count; ++i)
                         listedPieces.Add((PieceCategory(pieces[i]), new ArmoryItem(this, pieces[i])));
                     AddGearCategories(listedPieces);
-                    break;
-                case BuildingsTab:
-                    Array<IWeaponTemplate> forBuildings = Player.BuildingWeapons();
-                    if (forBuildings.Count == 0)
-                        GearPanel.List.AddItem(new ArmoryItem(this, Localizer.Token(GameText.NoBuildingWeaponsYet)));
-                    AddGearCategories(WeaponItems(forBuildings));
                     break;
                 default:
                     AddGearCategories(WeaponItems(Editor.WeaponsFor()));
@@ -680,38 +611,11 @@ namespace Ship_Game.GameScreens.Armory
             HeldItem = null;
             if (item.UID == null)
                 return;
-            if (GearPanel.SelectedIndex == BuildingsTab)
-            {
-                bool fits = Player.CanArmBuildings(item.Weapon);
-                if (fits)
-                    for (int slot = 0; slot < PendingPicks.Length; ++slot)
-                        PendingPicks[slot] = item.Weapon.UID;
-                Placed(fits);
-                return;
-            }
             Placed(Editor.PutAll(KindOfTab, item.UID));
-        }
-
-        void OnGearDragged(ArmoryItem item, DragEvent evt, bool outside)
-        {
-            if (evt == DragEvent.Begin && item?.IsHeader != true)
-                HeldItem = null;
-            if (evt != DragEvent.End || !outside || item?.UID == null)
-                return;
-            PutItemAt(item, Input.CursorPosition);
         }
 
         bool PutItemAt(ArmoryItem item, Vector2 pos)
         {
-            BuildingSlotItem slot = SlotPanel?.List.VisibleItemAt(pos);
-            if (slot != null)
-            {
-                if (item.Weapon != null)
-                    SetBuildingSlot(slot.Slot, item.UID);
-                else
-                    Placed(false);
-                return true;
-            }
             for (int f = 0; f < Editor.Figures; ++f)
             {
                 if (!CardShown(f))
@@ -877,7 +781,6 @@ namespace Ship_Game.GameScreens.Armory
                 DrawStats(batch);
                 DrawSwatches(batch);
                 DrawGearStats(batch);
-                DrawExecuteNote(batch);
             }
             EmpireUI?.Draw(batch);
             DrawHeldGear(batch);
@@ -1118,6 +1021,11 @@ namespace Ship_Game.GameScreens.Armory
             return Localizer.Token(KindTitles[kind]);
         }
 
+        bool SlotHoverLit(int kind, in RectF box) => TakesHeldItem(kind) && box.HitTest(Input.CursorPosition);
+
+        internal bool SlotHoverLitForTesting(int figure, LoadoutKind kind, int slot)
+            => SlotHoverLit((int)kind, SlotRect(figure, (int)kind, slot));
+
         void DrawSlot(SpriteBatch batch, int figure, int kind, int slot)
         {
             RectF box = SlotRect(figure, kind, slot);
@@ -1127,7 +1035,7 @@ namespace Ship_Game.GameScreens.Armory
             if (TakesHeldItem(kind))
             {
                 batch.FillRectangle(box, TakesHeldEdge.Alpha(0.12f));
-                batch.DrawRectangle(box, TakesHeldEdge, 2f);
+                batch.DrawRectangle(box, SlotHoverLit(kind, box) ? Color.White : TakesHeldEdge, 2f);
             }
             string title = EmptySlotTitle(figure, kind, slot);
             if (title != null)
@@ -1228,11 +1136,11 @@ namespace Ship_Game.GameScreens.Armory
         void DrawGearStats(SpriteBatch batch)
         {
             if (HoveredGear != null)
-                DrawWeaponStats(batch, HoveredGear, GearPanel?.SelectedIndex == BuildingsTab);
+                DrawWeaponStats(batch, HoveredGear);
             else if (HoveredPiece != null)
                 DrawPieceStats(batch, HoveredPiece);
             else if (HoveredSlotGear != null)
-                DrawWeaponStats(batch, HoveredSlotGear, forBuilding: false);
+                DrawWeaponStats(batch, HoveredSlotGear);
             else if (HoveredSlotPiece != null)
                 DrawPieceStats(batch, HoveredSlotPiece);
         }
@@ -1289,7 +1197,7 @@ namespace Ship_Game.GameScreens.Armory
             return slowest == fastest ? slowest : $"{slowest}-{fastest}";
         }
 
-        void DrawWeaponStats(SpriteBatch batch, IWeaponTemplate w, bool forBuilding)
+        void DrawWeaponStats(SpriteBatch batch, IWeaponTemplate w)
         {
             float textX = GearStatsRect.X + 12;
             float top = GearStatsRect.Y + 36;
@@ -1304,13 +1212,17 @@ namespace Ship_Game.GameScreens.Armory
                 batch.DrawString(Fonts.Arial12Bold, value, GearStatsRect.Right - 12 - Fonts.Arial12Bold.TextWidth(value), y, color);
                 y += 22;
             }
-            WeaponStatRows(w, Row, forBuilding);
+            WeaponStatRows(w, Row);
         }
 
-        internal void WeaponStatRows(IWeaponTemplate w, Action<GameText, string, Color> row, bool forBuilding = false)
+        internal void WeaponStatRows(IWeaponTemplate w, Action<GameText, string, Color> row)
+            => WeaponStatRows(w, Player, row, forBuilding: false, Editor.Body?.IsAirborne == true, Editor.ActualItemCost(w));
+
+        internal static void WeaponStatRows(IWeaponTemplate w, Empire player, Action<GameText, string, Color> row, bool forBuilding,
+                                            bool airborne = false, float cost = 0f)
         {
             Color plain = Color.White;
-            float piercing = GroundFight.ArmorPiercingOf(w, Player);
+            float piercing = GroundFight.ArmorPiercingOf(w, player);
             GameText aim = w.GroundTarget switch
             {
                 GroundTarget.Units => GameText.ItemAimTroops,
@@ -1330,12 +1242,13 @@ namespace Ship_Game.GameScreens.Armory
             row(GameText.ItemAimsAt, Localizer.Token(aim), plain);
             if (w.Tag_Guided && !forBuilding)
                 row(GameText.ItemGuided, Localizer.Token(GameText.Yes), plain);
-            if (w.GroundMaxRange < GroundFight.LeastAirborneReach && Editor.Body?.IsAirborne != true)
+            if (w.GroundMaxRange < GroundFight.LeastAirborneReach && !airborne)
                 row(GameText.ItemHitsAirborne, Localizer.Token(GameText.No), plain);
             if (w.GroundSpeed != 0f && !forBuilding)
                 row(GameText.ItemSpeed, SignedSpeed(w.GroundSpeed), plain);
-            row(GameText.TroopDamagePerSecond, WeaponTemplate.GroundDamagePerSecondWithTechs(w, Player.data).String(2), plain);
-            row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), Editor.ActualItemCost(w).String(1)), plain);
+            row(GameText.TroopDamagePerSecond, WeaponTemplate.GroundDamagePerSecondWithTechs(w, player.data).String(2), plain);
+            if (!forBuilding)
+                row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), cost.String(1)), plain);
         }
 
         void DrawSwatches(SpriteBatch batch)
@@ -1382,13 +1295,6 @@ namespace Ship_Game.GameScreens.Armory
         internal RectF NameBoxForTesting => NameBox;
         internal UITextEntry NameEntryForTesting => NameEntry;
 
-        void DrawExecuteNote(SpriteBatch batch)
-        {
-            if (SlotPanel == null)
-                return;
-            batch.DrawString(Fonts.Arial10, ExecuteNote, ExecuteNoteRect.X, ExecuteNoteRect.Y, BuildingPicksPending ? Color.Gold : Color.Gray);
-        }
-
         public void ExitToMenu(string launches)
         {
             ScreenToLaunch = launches;
@@ -1406,35 +1312,23 @@ namespace Ship_Game.GameScreens.Armory
             LeaveAfterDesign();
         }
 
-        void LeaveAfterDesign()
-        {
-            if (BuildingPicksPending)
-            {
-                MakeMessageBox(this, ExecuteAndLeave, Leave, GameText.BuildingWeaponsNotExecuted,
-                               Localizer.Token(GameText.ExecuteBuildingWeapons), Localizer.Token(GameText.DiscardTroopDesign));
-                return;
-            }
-            Leave();
-        }
-
-        void ExecuteAndLeave()
-        {
-            Player.SetBuildingWeaponPicks(PendingPicks);
-            Leave();
-        }
-
         void SaveInsteadOfLeaving()
         {
             ScreenToLaunch = null;
+            ColonyAfterLeaving = null;
             OpenSave();
         }
 
-        void Leave()
+        void LeaveAfterDesign()
         {
             string launch = ScreenToLaunch;
             ScreenToLaunch = null;
+            Planet colony = ColonyAfterLeaving;
+            ColonyAfterLeaving = null;
             HandPauseTo(launch != null ? EmpireUI?.Open(launch) : null);
             base.ExitScreen();
+            if (colony != null)
+                ParentUniverse.SnapViewColony(colony, combatView: false, stayOnPlanet: true);
         }
 
         internal void HandPauseTo(GameScreen next) => next?.TakePauseFrom(this);

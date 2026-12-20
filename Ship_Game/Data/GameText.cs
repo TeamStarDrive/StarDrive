@@ -6632,26 +6632,22 @@ namespace Ship_Game
         BuildingWeapons = 7434,
         /// <summary>Slot {0}</summary>
         BuildingWeaponSlot = 7435,
-        /// <summary>Automatic ({0})</summary>
-        BuildingWeaponAutomatic = 7436,
         /// <summary>Execute</summary>
         ExecuteBuildingWeapons = 7437,
-        /// <summary>Arms every combat building of yours with these weapons, at no cost. A building fighting on its tile keeps its weapons until that fight is over.</summary>
+        /// <summary>Every combat building of yours switches to these slots {0} turns after Execute, at no cost;</summary>
         ExecuteBuildingWeaponsNote = 7438,
-        /// <summary>Buildings with {0} or more weapon slots fire this slot. Drag a weapon here from the Buildings tab, or click it there and then this slot. With nothing picked up, right-click to set it back to Automatic, the best weapon you have against your enemies' squads.</summary>
+        /// <summary>Buildings with {0} or more weapon slots fire this slot. Click a weapon or an automatic</summary>
         BuildingWeaponSlotTip = 7439,
         /// <summary>Your building weapon changes are not executed yet. Execute them?</summary>
         BuildingWeaponsNotExecuted = 7440,
         /// <summary>No vehicle weapons unlocked yet.</summary>
         NoBuildingWeaponsYet = 7441,
-        /// <summary>WPN</summary>
+        /// <summary>WEAPONS</summary>
         ArmoryTabWeapons = 7442,
-        /// <summary>ARM</summary>
+        /// <summary>ARMOR</summary>
         ArmoryTabArmor = 7443,
-        /// <summary>GR</summary>
+        /// <summary>GEAR</summary>
         ArmoryTabGear = 7444,
-        /// <summary>BLD</summary>
-        ArmoryTabBuildings = 7445,
         /// <summary>Refit to {0}</summary>
         TroopRefitQueued = 7446,
         /// <summary>Refit</summary>
@@ -6816,6 +6812,44 @@ namespace Ship_Game
         TroopAirborneTip = 7541,
         /// <summary>Hits airborne units</summary>
         ItemHitsAirborne = 7543,
+        /// <summary>Balanced automatic</summary>
+        BalancedAutomatic = 7544,
+        /// <summary>Infantry automatic</summary>
+        InfantryAutomatic = 7545,
+        /// <summary>Vehicle automatic</summary>
+        VehicleAutomatic = 7546,
+        /// <summary>The best weapon you have against your enemies' mix of soldiers and vehicles, or at peace</summary>
+        BalancedAutomaticTip = 7547,
+        /// <summary>The best weapon you have against soldiers, or at peace the strongest. It changes as soon as</summary>
+        InfantryAutomaticTip = 7548,
+        /// <summary>The best weapon you have against your enemies' vehicles and their armor, or at peace the</summary>
+        VehicleAutomaticTip = 7549,
+        /// <summary>Weapon slots</summary>
+        BuildingWeaponSlots = 7550,
+        /// <summary>Total combat buildings</summary>
+        CombatBuildings = 7551,
+        /// <summary>Combat buildings: {0}</summary>
+        PlanetCombatBuildings = 7552,
+        /// <summary>Total slots: {0}</summary>
+        PlanetTotalSlots = 7553,
+        /// <summary>Switching the buildings' weapons: {0} turns left</summary>
+        BuildingSwitchTurnsLeft = 7554,
+        /// <summary>Buildings now: {0}</summary>
+        BuildingsNowUse = 7555,
+        /// <summary>Vs soldiers</summary>
+        VsSoldiers = 7556,
+        /// <summary>Vs vehicles</summary>
+        VsVehicles = 7557,
+        /// <summary>Choose the weapons all your combat buildings fire, slot by slot.</summary>
+        OpenBuildingWeaponsTip = 7558,
+        /// <summary>Click to open this planet's colony screen.</summary>
+        ViewColonyTip = 7559,
+        /// <summary>Drops the switch waiting to happen, and your changes not executed yet.</summary>
+        CancelBuildingSwitchTip = 7560,
+        /// <summary>Switching the buildings' weapons: 1 turn left</summary>
+        BuildingSwitchOneTurnLeft = 7561,
+        /// <summary>Population: {0} / {1}</summary>
+        PlanetPopulationOf = 7562,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

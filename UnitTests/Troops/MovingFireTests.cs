@@ -299,7 +299,7 @@ public class MovingFireTests : StarDriveTest
             screen.WeaponStatRows(rifle, (label, value, _) => rows.Add(label, value));
             Assert.IsFalse(rows.ContainsKey(GameText.ItemGuided), "but not an unguided one");
             rows.Clear();
-            screen.WeaponStatRows(rocket, (label, value, _) => rows.Add(label, value), forBuilding: true);
+            ArmoryScreen.WeaponStatRows(rocket, Player, (label, value, _) => rows.Add(label, value), forBuilding: true);
             Assert.IsFalse(rows.ContainsKey(GameText.ItemGuided), "nor a building's, which never moves");
         }
         finally
