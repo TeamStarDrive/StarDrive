@@ -9,12 +9,6 @@ using Vector2 = SDGraphics.Vector2;
 
 namespace UnitTests.Planets;
 
-/// <summary>
-/// Orbital habitats: a station or platform with a module that has MaxPopIncrease adds that much
-/// max population to the planet it orbits. Only habitats owned by the planet's owner count, at most
-/// Globals MaxHabitatsPerPlanet of them (built + queued, 0 = no limit), and a shipyard never counts.
-/// The tests use their own TEST_HabitatModule and TEST_Habitat design, so no shared module is changed.
-/// </summary>
 [TestClass]
 public class HabitatStationTests : StarDriveTest
 {
@@ -29,7 +23,7 @@ public class HabitatStationTests : StarDriveTest
         LoadStarterShips("TEST_Habitat", "Platform Base mk1-a", "Shipyard", "Basic Research Station", "Basic Mining Station");
         CreateUniverseAndPlayerEmpire();
         UState.Objects.EnableParallelUpdate = false;
-        UState.P.OrbitalHabitats = true; // the Orbital Habitats rule option, off by default
+        UState.P.OrbitalHabitats = true;
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         Habitat   = ResourceManager.Ships.GetDesign("TEST_Habitat");
         Platform  = ResourceManager.Ships.GetDesign("Platform Base mk1-a");
@@ -143,7 +137,6 @@ public class HabitatStationTests : StarDriveTest
     [TestMethod]
     public void AHabitatDeployedAtAPlanetItsEmpireDoesNotOwnIsRefunded()
     {
-        // as when the planet was invaded while the habitat's constructor was on its way
         Ship habitat = AddHabitat(Enemy);
         float money = Enemy.Money;
         Assert.IsTrue(Homeworld.IsMisplacedHabitat(habitat), "setup: an enemy habitat at the player's planet");
@@ -161,7 +154,7 @@ public class HabitatStationTests : StarDriveTest
     {
         Ship habitat = AddHabitat();
         if (!Player.TryGetRebels(out _))
-            CreateRebelFaction(); // the player's rebels
+            CreateRebelFaction();
         Assert.IsTrue(Player.TryGetRebels(out Empire rebels), "setup: the player has rebels");
 
         new InfiltrationOpsRebellion(Enemy, Player, levelCost: 10).TakeOverOrbitals(Homeworld, 100f);
@@ -202,7 +195,6 @@ public class HabitatStationTests : StarDriveTest
     [TestMethod]
     public void AShipyardNeverCountsAsAHabitat()
     {
-        // a local copy of the shipyard design with the habitat module, not added to the game's designs
         ShipDesign shipyard = ResourceManager.Ships.GetDesign("Shipyard").GetClone("TEST Shipyard Habitat");
         DesignSlot[] slots = shipyard.GetOrLoadDesignSlots().ToArray();
         slots[0] = new DesignSlot(slots[0].Pos, "TEST_HabitatModule", slots[0].Size, 0, ModuleOrientation.Normal, null);
@@ -216,7 +208,6 @@ public class HabitatStationTests : StarDriveTest
         Assert.IsFalse(Homeworld.IsOutOfHabitatsLimit(shipyard), "the habitat limit never blocks a shipyard");
     }
 
-    // a local copy of a design with one ordinary 1x1 module swapped for the habitat module, not added to the game's designs
     static ShipDesign WithHabitatModule(string designName)
     {
         ShipDesign copy = ResourceManager.Ships.GetDesign(designName).GetClone(designName + " Habitat");

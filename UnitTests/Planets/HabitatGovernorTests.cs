@@ -11,10 +11,6 @@ using Vector2 = SDGraphics.Vector2;
 
 namespace UnitTests.Planets;
 
-/// <summary>
-/// The governor and the AI treat orbital habitats like shipyards: they are not defense orbitals,
-/// so they are never scrapped, refit or replaced as one, nor picked as a platform or station to build.
-/// </summary>
 [TestClass]
 public class HabitatGovernorTests : StarDriveTest
 {
@@ -27,7 +23,7 @@ public class HabitatGovernorTests : StarDriveTest
     {
         LoadStarterShips(Platform, HabitatName, "TEST_HabitatFarm");
         CreateUniverseAndPlayerEmpire();
-        UState.P.OrbitalHabitats = true; // the Orbital Habitats rule option, off by default
+        UState.P.OrbitalHabitats = true;
         Player.ClearShipsWeCanBuild();
         UnlockAllTechsForShip(Player, Platform);
         Habitat = ResourceManager.Ships.GetDesign(HabitatName);
@@ -44,7 +40,7 @@ public class HabitatGovernorTests : StarDriveTest
         Colony.SetManualSpaceDefBudget(1000);
         Colony.Population = Colony.MaxPopulation;
         Colony.UpdateIncomes();
-        Player.UpdateRallyPoints(); // a refit needs a safe space port to be built at
+        Player.UpdateRallyPoints();
     }
 
     Ship AddHabitat()
@@ -54,14 +50,13 @@ public class HabitatGovernorTests : StarDriveTest
         return habitat;
     }
 
-    // a dismantle or a refit of any orbital: the habitat is the only one in orbit
     bool HasGoalFor(Ship orbital) => Player.AI.HasGoal(g => g is DismantleOrbital || g.Type == GoalType.RefitOrbital || g.OldShip == orbital);
 
     [TestMethod]
     public void TheGovernorNeverScrapsAHabitat()
     {
         Ship habitat = AddHabitat();
-        Colony.SetWantedPlatforms(0); // the governor wants no platforms at all
+        Colony.SetWantedPlatforms(0);
         Colony.DoGoverning();
         Assert.IsFalse(HasGoalFor(habitat), "the governor scrapped a habitat as a surplus platform");
         Assert.IsTrue(Colony.OrbitalStations.Contains(habitat), "the habitat is still in orbit");
@@ -70,7 +65,6 @@ public class HabitatGovernorTests : StarDriveTest
     [TestMethod]
     public void TheGovernorNeverRefitsOrReplacesAHabitat()
     {
-        // an unarmed habitat: far weaker than the armed platform the empire can build
         ShipDesign unarmed = ((ShipDesign)Habitat).GetClone(UnarmedHabitat);
         unarmed.SetDesignSlots(unarmed.GetOrLoadDesignSlots().Filter(s => !ResourceManager.GetModuleTemplate(s.ModuleUID).IsWeapon), updateRole: false);
         ResourceManager.AddShipTemplate(unarmed, playerDesign: false);
@@ -87,7 +81,6 @@ public class HabitatGovernorTests : StarDriveTest
 
     const string UnarmedPlatform = "Unarmed Platform Test";
 
-    // a copy of `from` without its weapons, added to the game's designs: the same kind of orbital, but weaker
     static IShipDesign UnarmedCopy(IShipDesign from, string name)
     {
         ShipDesign unarmed = ((ShipDesign)from).GetClone(name);
@@ -105,7 +98,6 @@ public class HabitatGovernorTests : StarDriveTest
         g.MaxHabitatPopPerPlanet = g.MaxHabitatFoodPerPlanet = g.MaxHabitatCreditsPerPlanet = g.MaxHabitatResearchPerPlanet = 0;
     }
 
-    // the per-turn upkeep count (Planet.UpdateOrbitalsMaintenance)
     void CountOrbitalUpkeep()
         => typeof(Planet).GetMethod("UpdateOrbitalsMaintenance", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(Colony, null);
 
@@ -117,7 +109,7 @@ public class HabitatGovernorTests : StarDriveTest
         Colony.SetWantedPlatforms(1);
         CountOrbitalUpkeep();
         float platformUpkeep = Colony.SpaceDefMaintenance;
-        Colony.SetManualSpaceDefBudget(platformUpkeep + 0.1f); // just room for the platform
+        Colony.SetManualSpaceDefBudget(platformUpkeep + 0.1f);
 
         AddHabitat();
         CountOrbitalUpkeep();
@@ -147,8 +139,6 @@ public class HabitatGovernorTests : StarDriveTest
         AssertEqual(1, HabitatsQueued, "with the budget for it, the second is ordered");
     }
 
-    // ---- refits: a refit never makes or unmakes a habitat ----
-
     [TestMethod]
     public void APlayerRefitKeepsAHabitatAHabitatAndAPlatformAPlatform()
     {
@@ -169,7 +159,7 @@ public class HabitatGovernorTests : StarDriveTest
         Ship platform = SpawnShip(UnarmedPlatform, Player, Colony.Position + new Vector2(2500, 0));
         Player.ClearShipsWeCanBuild();
         Player.AddBuildableShip(weak);
-        Player.AddBuildableShip(Habitat); // stronger, on the same hull
+        Player.AddBuildableShip(Habitat);
         Assert.IsNull(ShipBuilder.PickShipToRefit(platform, Player), "a habitat is never a refit for a platform");
 
         Player.AddBuildableShip(ResourceManager.Ships.GetDesign(Platform));
@@ -182,11 +172,11 @@ public class HabitatGovernorTests : StarDriveTest
         IShipDesign weak = UnarmedCopy(Habitat, UnarmedHabitat);
         IShipDesign weakPlatform = UnarmedCopy(ResourceManager.Ships.GetDesign(Platform), UnarmedPlatform);
         Ship habitat = SpawnShip(UnarmedHabitat, Enemy, new Vector2(-300_000f));
-        Ship platform = SpawnShip(UnarmedPlatform, Enemy, new Vector2(-300_000f, -310_000f)); // the control
+        Ship platform = SpawnShip(UnarmedPlatform, Enemy, new Vector2(-300_000f, -310_000f));
         Enemy.AddBuildableShip(weak);
         Enemy.AddBuildableShip(weakPlatform);
-        Enemy.AddBuildableShip(Habitat); // a stronger habitat it could refit into
-        Enemy.AddBuildableShip(ResourceManager.Ships.GetDesign(Platform)); // or a defense platform
+        Enemy.AddBuildableShip(Habitat);
+        Enemy.AddBuildableShip(ResourceManager.Ships.GetDesign(Platform));
         RunObjectsSim(TestSimStep);
         Assert.IsNotNull(ShipBuilder.PickShipToRefit(habitat, Enemy), "setup: a stronger habitat exists to refit into");
 
@@ -211,13 +201,11 @@ public class HabitatGovernorTests : StarDriveTest
     public void AHabitatIsNeverPickedAsADefensePlatform()
     {
         Player.ClearShipsWeCanBuild();
-        Player.AddBuildableShip(Habitat); // the only platform the empire can build is a habitat
+        Player.AddBuildableShip(Habitat);
         Assert.IsNull(ShipBuilder.BestShipWeCanBuild(RoleName.platform, Player), "the best platform is never a habitat");
         Assert.IsNull(ShipBuilder.PickCostEffectiveShipToBuild(RoleName.platform, Player, float.MaxValue, float.MaxValue),
                       "the cheapest good platform is never a habitat");
     }
-
-    // ---- the governor builds habitats ----
 
     int HabitatsQueued => Player.AI.CountGoals(g => g is DeepSpaceBuildGoal b && b.ToBuild.IsHabitat);
 
@@ -253,7 +241,7 @@ public class HabitatGovernorTests : StarDriveTest
         ReadyToBuildHabitat();
         AddHabitat();
         AddHabitat();
-        Colony.Population = Colony.MaxPopulation; // the max went up with the habitats
+        Colony.Population = Colony.MaxPopulation;
         Colony.DoGoverning();
         AssertEqual(0, HabitatsQueued, "a colony with the max number of habitats orders no more");
     }
@@ -264,9 +252,9 @@ public class HabitatGovernorTests : StarDriveTest
         int limit = GlobalStats.Defaults.MaxHabitatsPerPlanet;
         try
         {
-            GlobalStats.Defaults.MaxHabitatsPerPlanet = 0; // no habitat limit
+            GlobalStats.Defaults.MaxHabitatsPerPlanet = 0;
             ReadyToBuildHabitat();
-            Colony.SetWantedPlatforms(ShipBuilder.OrbitalsLimit); // every orbital slot wanted for defense platforms
+            Colony.SetWantedPlatforms(ShipBuilder.OrbitalsLimit);
             Colony.DoGoverning();
             AssertEqual(0, HabitatsQueued, "no habitat in the room the governor wants for defense");
 
@@ -311,7 +299,7 @@ public class HabitatGovernorTests : StarDriveTest
     public void AColonyWithoutAGovernorNeverGetsOne()
     {
         ReadyToBuildHabitat();
-        Colony.CType = Planet.ColonyType.Colony; // the player runs it by hand
+        Colony.CType = Planet.ColonyType.Colony;
         Colony.DoGoverning();
         AssertEqual(0, HabitatsQueued, "a colony the player runs by hand never gets a habitat automatically");
     }
@@ -338,7 +326,6 @@ public class HabitatGovernorTests : StarDriveTest
     [TestMethod]
     public void TheBestHabitatIsTheMostPopulationForItsCost()
     {
-        // an unarmed copy: the same population for less cost
         ShipDesign unarmed = ((ShipDesign)Habitat).GetClone(UnarmedHabitat);
         unarmed.SetDesignSlots(unarmed.GetOrLoadDesignSlots().Filter(s => !ResourceManager.GetModuleTemplate(s.ModuleUID).IsWeapon), updateRole: false);
         ResourceManager.AddShipTemplate(unarmed, playerDesign: false);
@@ -348,8 +335,6 @@ public class HabitatGovernorTests : StarDriveTest
         Player.AddBuildableShip(ResourceManager.Ships.GetDesign(UnarmedHabitat));
         AssertEqual(UnarmedHabitat, ShipBuilder.PickHabitat(Player)?.Name, "the habitat with the most population per cost");
     }
-
-    // ---- the best total value per cost, from all four bonuses ----
 
     const string FarmName = "TEST_HabitatFarm"; // +5 food, +4 credits, +3 research, no population
 
@@ -395,13 +380,13 @@ public class HabitatGovernorTests : StarDriveTest
         Player.AddBuildableShip(ResourceManager.Ships.GetDesign(FarmName));
         GamePlayGlobals g = GlobalStats.Defaults;
         g.MaxHabitatFoodPerPlanet = 5; g.MaxHabitatCreditsPerPlanet = 4; g.MaxHabitatResearchPerPlanet = 3;
-        SpawnShip(FarmName, Player, Colony.Position + new Vector2(2500, 0)).TetherToPlanet(Colony); // fills all three caps
+        SpawnShip(FarmName, Player, Colony.Position + new Vector2(2500, 0)).TetherToPlanet(Colony);
 
         AssertEqual(HabitatName, ShipBuilder.PickHabitat(Player, Colony)?.Name, "here only population still counts");
         AssertEqual(FarmName, ShipBuilder.PickHabitat(Player)?.Name, "elsewhere the farm is still the best");
 
         g.MaxHabitatPopPerPlanet = 1000;
-        AddHabitat(); // fills the population cap
+        AddHabitat();
         Assert.IsNull(ShipBuilder.PickHabitat(Player, Colony), "with every cap full no habitat is worth building here");
     }
 }

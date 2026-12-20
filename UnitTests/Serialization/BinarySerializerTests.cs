@@ -1204,7 +1204,7 @@ namespace UnitTests.Serialization
             bool habitats = GlobalStats.Defaults.EnableOrbitalHabitats;
             try
             {
-                GlobalStats.Defaults.EnableOrbitalHabitats = true; // a mod that turns it on
+                GlobalStats.Defaults.EnableOrbitalHabitats = true;
                 var p = new UniverseParams(); // a load builds it as a new game does, then sets the fields its save has
                 Assert.IsTrue(p.OrbitalHabitats, "setup: built as for a new game, the rule is on");
                 p.OnDeserialized(); // a save from before the rule has none of its fields

@@ -9,12 +9,6 @@ using Vector2 = SDGraphics.Vector2;
 
 namespace UnitTests.Planets;
 
-/// <summary>
-/// Orbital habitats can also give the planet they orbit food, credits and research per turn,
-/// from module fields named like the building ones: PlusFlatFoodAmount, Income, PlusFlatResearchAmount.
-/// They are counted like MaxPopIncrease: the biggest module's, only for the planet owner's habitats.
-/// The tests use their own TEST_HabitatFarmModule (+5 food, +4 credits, +3 research) and TEST_HabitatFarm design.
-/// </summary>
 [TestClass]
 public class HabitatBonusTests : StarDriveTest
 {
@@ -27,7 +21,7 @@ public class HabitatBonusTests : StarDriveTest
         LoadStarterShips("TEST_HabitatFarm", "TEST_Habitat", "Platform Base mk1-a");
         CreateUniverseAndPlayerEmpire();
         UState.Objects.EnableParallelUpdate = false;
-        UState.P.OrbitalHabitats = true; // the Orbital Habitats rule option, off by default
+        UState.P.OrbitalHabitats = true;
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         Farm = ResourceManager.Ships.GetDesign("TEST_HabitatFarm");
     }
@@ -102,7 +96,7 @@ public class HabitatBonusTests : StarDriveTest
     [TestMethod]
     public void HabitatTooltipsOpenTheirCodexEntries()
     {
-        Ship_Game.Codex.CodexHooks.Reload(); // the shipped hooks: a row naming a missing or hidden entry is dropped
+        Ship_Game.Codex.CodexHooks.Reload();
         AssertEqual("overview_rule_options", Ship_Game.Codex.CodexHooks.Find(GameText.OrbitalHabitatsExtensionTip), "the rule, like the other rules");
         foreach (GameText tip in new[] { GameText.HabitatPopulationTip, GameText.HabitatFoodTip, GameText.HabitatCreditsTip,
                                          GameText.HabitatResearchTip })
@@ -121,14 +115,12 @@ public class HabitatBonusTests : StarDriveTest
         StringAssert.Contains(Localizer.Token(GameText.HabitatCreditsTip), "taxed", "credits are taxed like a building's Income");
     }
 
-    // ---- recounted only when an orbital is added or removed, never every turn ----
-
     [TestMethod]
     public void TheBonusesAreGoneWhenTheHabitatIsScrapped()
     {
         Ship farm = AddFarm();
         AssertEqual(Food, Homeworld.HabitatsFoodBonus, "setup: the habitat gives food");
-        farm.FinishDismantling(); // the end of a scrap order for an orbital
+        farm.FinishDismantling();
         AssertEqual(0f, Homeworld.HabitatsFoodBonus, "no food once scrapped");
         AssertEqual(0f, Homeworld.HabitatsResearchBonus, "no research");
     }
@@ -137,10 +129,10 @@ public class HabitatBonusTests : StarDriveTest
     public void TheBonusesAreNotRecountedEveryTurn()
     {
         AddFarm();
-        GlobalStats.Defaults.MaxHabitatFoodPerPlanet = 1; // only a recount would see the new cap
-        Homeworld.UpdateIncomes(); // the colony's every-turn update
+        GlobalStats.Defaults.MaxHabitatFoodPerPlanet = 1;
+        Homeworld.UpdateIncomes();
         AssertEqual(Food, Homeworld.HabitatsFoodBonus, "the turn update reads the stored bonus, it does not recount it");
-        AddFarm(); // an orbital added: now it is recounted
+        AddFarm();
         AssertEqual(1f, Homeworld.HabitatsFoodBonus, "recounted when an orbital is added");
     }
 
@@ -149,7 +141,7 @@ public class HabitatBonusTests : StarDriveTest
     {
         AddFarm();
         SpawnShip("TEST_Habitat", Player, Homeworld.Position + new Vector2(2500, 0)).TetherToPlanet(Homeworld);
-        UState.StarDate = 1001f; // the loader needs a stardate past 1000
+        UState.StarDate = 1001f;
         SavedGame save = Universe.Save("UnitTest.HabitatBonuses", throwOnError: true);
         UniverseScreen loaded = LoadSave(save.SaveFile);
         Assert.IsNotNull(loaded, "setup: the save loads");
@@ -161,8 +153,6 @@ public class HabitatBonusTests : StarDriveTest
         AssertEqual(Credits, planet.HabitatsCreditsBonus, "credits counted again");
         AssertEqual(Research, planet.HabitatsResearchBonus, "research counted again");
     }
-
-    // ---- the per-planet caps in Globals.yaml ----
 
     [TestCleanup]
     public override void Cleanup()
@@ -203,8 +193,6 @@ public class HabitatBonusTests : StarDriveTest
         AssertEqual(1500f, Homeworld.HabitatsPopBonus, "population stops at its cap");
         AssertEqual(0.01f, maxPop + 1500, Homeworld.MaxPopulation, "the max population rises by the cap only");
     }
-
-    // ---- the Orbital Habitats rule option ----
 
     [TestMethod]
     public void WithTheRuleOffHabitatsGiveNothing()
