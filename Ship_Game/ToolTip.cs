@@ -6,6 +6,7 @@ using SDUtils;
 using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
 using Ship_Game.Graphics;
+using Ship_Game.UI;
 
 namespace Ship_Game
 {
@@ -44,7 +45,7 @@ namespace Ship_Game
         public static void CreateFloatingText(in LocalizedText tip, string hotKey, Vector2? position, float lifeTime) 
             => CreateTooltip(tip, hotKey, position, lifeTime);
 
-        static Font GetTipFont => GameBase.ScreenManager.ScreenCenter.Y >= 720 ? Fonts.Arial14Bold : Fonts.Arial12Bold;
+        static Font GetTipFont => UIScale.LayoutHeight >= 1440 ? Fonts.Arial14Bold : Fonts.Arial12Bold;
 
         /// <summary>
         /// Sets the currently active Tooltip
@@ -84,13 +85,15 @@ namespace Ship_Game
             if (maxWidth == 0)
                 maxWidth = DefaultWidth;
 
-            var font = GetTipFont;
-            tipItem = new(minShowTime);
+            // tips are drawn at the UI Scale and placed in screen pixels
+            int uiScale = UIScale.ForScreens;
+            var font = GetTipFont.Scaled(uiScale);
+            tipItem = new(minShowTime, font);
             ActiveTips.Add(tipItem);
             LastHovered = tipItem;
 
             tipItem.RawText = rawText;
-            tipItem.Text = font.ParseText(rawText, maxWidth);
+            tipItem.Text = font.ParseText(rawText, maxWidth * uiScale);
             tipItem.HotKey = hotKey;
             tipItem.CodexUid = codexUid;
 
@@ -100,12 +103,12 @@ namespace Ship_Game
             if (codexUid != null) // Reserve space for the codex hint line.
                 size.Y += font.LineSpacing;
 
-            Vector2 pos = position ?? GameBase.ScreenManager.input.CursorPosition;
-            var tipRect = new Rectangle((int)pos.X  + 10, (int)pos.Y  + 10,
-                                        (int)size.X + 20, (int)size.Y + 10);
+            Vector2 pos = UIScale.ToScreen(position ?? GameBase.ScreenManager.input.CursorPosition);
+            var tipRect = new Rectangle((int)pos.X  + 10*uiScale, (int)pos.Y  + 10*uiScale,
+                                        (int)size.X + 20*uiScale, (int)size.Y + 10*uiScale);
 
             if (tipRect.X + tipRect.Width > GameBase.ScreenWidth)
-                tipRect.X -= (tipRect.Width + 10);
+                tipRect.X -= (tipRect.Width + 10*uiScale);
 
             while (tipRect.Y + tipRect.Height > GameBase.ScreenHeight)
                 tipRect.Y -= 1;
@@ -153,10 +156,10 @@ namespace Ship_Game
             float LifeTime;
             bool Visible;
 
-            public TipItem(float minShowTime)
+            public TipItem(float minShowTime, Font tipFont)
             {
                 MinShowTime = minShowTime;
-                TipFont = GetTipFont;
+                TipFont = tipFont;
             }
 
             // @return FALSE: tip died, TRUE: tip is OK
@@ -206,7 +209,7 @@ namespace Ship_Game
                     return;
 
                 float alpha = (255 * LifeTime / TipFadeInOutTime).Clamped(0, 255);
-                var textPos = new Vector2(Rect.X + 10, Rect.Y + 5);
+                var textPos = new Vector2(Rect.X + 10*TipFont.PixelScale, Rect.Y + 5*TipFont.PixelScale);
                 var sel = new Selector(Rect, new Color(Color.Black, (byte)alpha),  alpha);
                 sel.Draw(batch, elapsed);
 

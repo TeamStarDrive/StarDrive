@@ -132,6 +132,8 @@ public sealed class AvailableModsScreen : GameScreen
 
     void CheckLatestVersions()
     {
+        if (GlobalStats.IsUnitTest)
+            return; // tests stay offline
         CheckTask = Parallel.Run(() =>
         {
             foreach (AvailableMod mod in Mods)

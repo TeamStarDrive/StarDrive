@@ -31,6 +31,12 @@ namespace Ship_Game
         public static Vector2 ScreenCenter { get; protected set; }
         public static int MainThreadId { get; protected set; }
 
+        /// <summary>
+        /// Where screens draw: null for the back buffer, or a screen test's virtual screen.
+        /// Switch back to it with SetScreenTarget(), not SetRenderTarget(null).
+        /// </summary>
+        public static RenderTarget2D ScreenTarget;
+
         public static GameBase Base;
         public new GameContentManager Content { get; }
         public static GameContentManager GameContent => Base?.Content;

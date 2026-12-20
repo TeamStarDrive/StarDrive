@@ -86,17 +86,18 @@ namespace Ship_Game
 
         public bool MouseDrag => LeftMouseHeldDown || RightMouseHeldDown;
 
-        public Vector2 StartLeftHold  => LeftHold.StartPos;
-        public Vector2 EndLeftHold    => LeftHold.EndPos;
-        public Vector2 StartRightHold => RightHold.StartPos;
-        public Vector2 EndRightHold   => RightHold.EndPos;
+        // tracked in screen pixels, reported in the current UI Scale
+        public Vector2 StartLeftHold  => ToLayout(LeftHold.StartPos);
+        public Vector2 EndLeftHold    => ToLayout(LeftHold.EndPos);
+        public Vector2 StartRightHold => ToLayout(RightHold.StartPos);
+        public Vector2 EndRightHold   => ToLayout(RightHold.EndPos);
 
 
         void UpdateHolding(UpdateTimes elapsed)
         {
-            LeftHold.Update(elapsed, (ButtonState)MouseCurr.LeftButton, CursorPosition);
-            RightHold.Update(elapsed, (ButtonState)MouseCurr.RightButton, CursorPosition);
-            MiddleHold.Update(elapsed, (ButtonState)MouseCurr.MiddleButton, CursorPosition);
+            LeftHold.Update(elapsed, (ButtonState)MouseCurr.LeftButton, ScreenCursorPos);
+            RightHold.Update(elapsed, (ButtonState)MouseCurr.RightButton, ScreenCursorPos);
+            MiddleHold.Update(elapsed, (ButtonState)MouseCurr.MiddleButton, ScreenCursorPos);
         }
     }
 }

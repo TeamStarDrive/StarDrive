@@ -22,8 +22,9 @@ namespace Ship_Game
 
         Vector2 ProjectToScreenPos(in Vector3 worldPos)
         {
+            // projected screen pixels, divided by the UI Scale
             var p = new Vector3(Viewport.Project(worldPos, Projection, View, Matrix.Identity));
-            return new Vector2(p.X, p.Y);
+            return new Vector2(p.X, p.Y) / LayoutScale;
         }
 
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)

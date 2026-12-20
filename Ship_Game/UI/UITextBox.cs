@@ -58,7 +58,9 @@ namespace Ship_Game
         public void AddLines(string textBlock, Graphics.Font font, Color color)
         {
             font ??= DefaultFont;
-            string[] lines = font.ParseTextToLines(textBlock, ItemsList.ItemsHousing.W);
+            // lines are drawn inset by the item padding on both sides, so wrap to what is left
+            float width = ItemsList.ItemsHousing.W - ItemsList.ItemPadding.X * 2;
+            string[] lines = font.ParseTextToLines(textBlock, width);
             foreach (string line in lines)
                 AddLine(line, font, color);
         }

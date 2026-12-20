@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Xna.Framework.Graphics;
@@ -16,6 +17,21 @@ namespace Ship_Game.GameScreens
         public Cursor OSCursor;
         public Texture2D SoftwareCursor;
         public Vector2 HotSpot;
+
+        // to load it again at another UI Scale
+        internal string FileName;
+        internal bool Software;
+        internal float HotSpotX, HotSpotY;
+
+        // takes the images of `loaded`, so references to this cursor stay valid; returns the old ones to dispose
+        internal (Cursor, Texture2D) ReplaceWith(GameCursor loaded)
+        {
+            var old = (OSCursor, SoftwareCursor);
+            OSCursor = loaded.OSCursor;
+            SoftwareCursor = loaded.SoftwareCursor;
+            HotSpot = loaded.HotSpot;
+            return old;
+        }
     }
 
     public static class GameCursors
@@ -42,8 +58,11 @@ namespace Ship_Game.GameScreens
         static Cursor CurrentOSCursor;
         static Form TargetForm;
 
+        static int LoadedScale = 1;
+
         public static void Initialize(GameBase game, bool software)
         {
+            LoadedScale = UI.UIScale.ForScreens;
             DefaultOSCursor = LoadCursor(game, software:false, "Cursors/Regular.png");
             if (DefaultOSCursor == null)
                 throw new NullReferenceException("GameCursors.Initialize: Default OS Cursor cannot be null! [Cursors/Cursor.png]");
@@ -73,13 +92,16 @@ namespace Ship_Game.GameScreens
             if (DefaultOSCursor == null)
                 return; // unit tests don't load cursors
 
+            if (LoadedScale != UI.UIScale.ForScreens)
+                Reload(game);
+
             // attempt to draw software cursor, if that fails, draw OS cursor instead
             if (software && CurrentCursor.SoftwareCursor?.IsDisposed == false)
             {
                 game.IsMouseVisible = false;
                 batch.SafeBegin();
                 batch.Draw(CurrentCursor.SoftwareCursor, cursorScreenPos, null, Color.White, 0f, 
-                           CurrentCursor.HotSpot, 1f, SpriteEffects.None, 1f);
+                           CurrentCursor.HotSpot, LoadedScale, SpriteEffects.None, 1f);
                 batch.SafeEnd();
             }
             else
@@ -94,6 +116,39 @@ namespace Ship_Game.GameScreens
             }
         }
 
+        // loads every cursor again at the current UI Scale, in place
+        static void Reload(GameBase game)
+        {
+            LoadedScale = UI.UIScale.ForScreens;
+            Cursor onWindow = TargetForm?.Cursor;
+            Cursor onWindowReloaded = null;
+            var replaced = new SDUtils.Array<(Cursor, Texture2D)>();
+
+            var all = new[] { DefaultOSCursor, Regular, RegularNav, Cinematic, Aggressive, AggressiveNav, StandGround, StandGroundNav };
+            foreach (GameCursor cursor in all.Distinct()) // a missing cursor file shares Regular
+            {
+                if (cursor?.FileName == null)
+                    continue;
+                GameCursor loaded = LoadCursor(game, cursor.Software, cursor.FileName, cursor.HotSpotX, cursor.HotSpotY);
+                if (loaded == null || loaded == cursor)
+                    continue;
+                bool wasOnWindow = onWindow != null && cursor.OSCursor == onWindow;
+                replaced.Add(cursor.ReplaceWith(loaded));
+                if (wasOnWindow)
+                    onWindowReloaded = cursor.OSCursor;
+            }
+
+            // the window may hold an old OS cursor: replace it before the old ones are disposed
+            if (onWindowReloaded != null)
+                TargetForm.Cursor = onWindowReloaded;
+            foreach ((Cursor os, Texture2D software) in replaced)
+            {
+                os?.Dispose();
+                software?.Dispose();
+            }
+            CurrentOSCursor = TargetForm?.Cursor;
+        }
+
         static GameCursor LoadCursor(GameBase game, bool software, string fileName, float hotSpotX=0f, float hotSpotY=0f)
         {
             FileInfo file = ResourceManager.GetModOrVanillaFile(fileName);
@@ -103,16 +158,24 @@ namespace Ship_Game.GameScreens
                 return Regular;
             }
 
-            var wrappedCursor = new GameCursor();
+            var wrappedCursor = new GameCursor { FileName = fileName, Software = software, HotSpotX = hotSpotX, HotSpotY = hotSpotY };
             if (software)
             {
-                // Direct PNG load with premultiplyAlpha:true — software cursors are
-                // drawn via SpriteBatch.AlphaBlend (premul math), so the cursor PNG
-                // must be premul to avoid bright-and-transparent edges saturating to white.
-                Texture2D texture = ImageUtils.LoadPng(game.GraphicsDevice, file.FullName, premultiplyAlpha:true);
-                texture.Name = file.FullName;
-                wrappedCursor.SoftwareCursor = texture;
-                wrappedCursor.HotSpot = new Vector2(hotSpotX*texture.Width, hotSpotY*texture.Height);
+                try
+                {
+                    // Direct PNG load with premultiplyAlpha:true — software cursors are
+                    // drawn via SpriteBatch.AlphaBlend (premul math), so the cursor PNG
+                    // must be premul to avoid bright-and-transparent edges saturating to white.
+                    Texture2D texture = ImageUtils.LoadPng(game.GraphicsDevice, file.FullName, premultiplyAlpha:true);
+                    texture.Name = file.FullName;
+                    wrappedCursor.SoftwareCursor = texture;
+                    wrappedCursor.HotSpot = new Vector2(hotSpotX*texture.Width, hotSpotY*texture.Height);
+                }
+                catch (Exception e)
+                {
+                    Log.Warning($"GameCursors: {file.FullName} would not load: {e.Message}");
+                    return null;
+                }
             }
             else
             {
@@ -128,10 +191,23 @@ namespace Ship_Game.GameScreens
                     {
                         bitmap = new Bitmap(file.FullName, useIcm: false);
                     }
-                    catch
+                    catch (Exception e)
                     {
-                        return null; // uhhh, is the file corrupted?
+                        Log.Warning($"GameCursors: {file.FullName} would not load: {e.Message}");
+                        return null; // is the file corrupted?
                     }
+                }
+                if (LoadedScale > 1) // OS cursors are shown at their own size
+                {
+                    var scaled = new Bitmap(bitmap.Width * LoadedScale, bitmap.Height * LoadedScale);
+                    using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(scaled))
+                    {
+                        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                        g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                        g.DrawImage(bitmap, 0, 0, scaled.Width, scaled.Height);
+                    }
+                    bitmap.Dispose();
+                    bitmap = scaled;
                 }
                 int hotX = (int)(bitmap.Width * hotSpotX);
                 int hotY = (int)(bitmap.Height * hotSpotY);

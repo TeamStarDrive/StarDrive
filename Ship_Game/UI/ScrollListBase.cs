@@ -38,6 +38,9 @@ namespace Ship_Game
         protected RectF ScrollDown, ScrollDownClickArea;
         protected RectF ScrollBar, ScrollBarClickArea;
         protected RectF ScrollHousing;
+
+        /// <summary>The left edge of the scrollbar, which is drawn over the items' right end</summary>
+        public float ScrollBarLeft => ScrollUp.X;
         protected int ScrollBarHover;
         protected bool ScrollUpHover, ScrollDownHover;
         
@@ -46,6 +49,8 @@ namespace Ship_Game
         protected bool DraggingScrollBar;
         protected bool ScrollBarPosChanged;
         protected bool ShouldDrawScrollBar;
+        /// <summary>True when the items do not all fit and the scrollbar is shown</summary>
+        public bool HasScrollBar => ShouldDrawScrollBar;
         protected bool FirstUpdateDone; // If true, ScrollList.Update() has been called
 
         // if not null, this Rect will be updated during every PerformLayout()

@@ -260,6 +260,9 @@ internal static class Program
         CultureInfo.DefaultThreadCurrentCulture   = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
+        // the monitor's real resolution, not one shrunk by display scaling; before any window is made
+        System.Windows.Forms.Application.SetHighDpiMode(System.Windows.Forms.HighDpiMode.SystemAware);
+
         EnsureNativeDependenciesLoadable();
 
         try

@@ -988,6 +988,7 @@
     <Compile Include="Ship_Game\Graphics\Particles\ParticleEmitter.cs" />
     <Compile Include="Ship_Game\StoryAndEvents\MarkovNameGenerator.cs" />
     <Compile Include="Ship_Game\UI\Fonts.cs" />
+    <Compile Include="Ship_Game\UI\UIScale.cs" />
     <Compile Include="Ship_Game\StoryAndEvents\RandomEventManager.cs" />
     <Compile Include="Ship_Game\DropOptions.cs" />
     <Compile Include="Ship_Game\Debug\DebugPrimitives.cs" />

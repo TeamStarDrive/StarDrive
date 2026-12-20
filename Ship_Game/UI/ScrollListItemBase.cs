@@ -243,7 +243,7 @@ namespace Ship_Game
             {
                 new Selector(r, HeaderBackground).Draw(batch, elapsed);
 
-                var textPos = new Vector2(r.X + 10, r.CenterY() - Fonts.Pirulen12.LineSpacing / 2);
+                var textPos = new Vector2(r.X + 10, Fonts.Pirulen12.TextTop(r.CenterY()));
                 batch.DrawString(Fonts.Pirulen12, HeaderText, textPos, Color.White);
             }
 
@@ -259,7 +259,7 @@ namespace Ship_Game
             if (SubEntries != null && SubEntries.NotEmpty)
             {
                 string open = Expanded ? "-" : "+";
-                var textPos = new Vector2(header.Right - 26, header.CenterY() - Fonts.Arial20Bold.LineSpacing / 2 - 2);
+                var textPos = new Vector2(header.Right - 26, Fonts.Arial20Bold.TextTop(header.CenterY()) - 2);
                 batch.DrawString(Fonts.Arial20Bold, open, textPos, Color.White);
             }
         }

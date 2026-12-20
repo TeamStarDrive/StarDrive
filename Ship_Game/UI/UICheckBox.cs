@@ -78,7 +78,7 @@ namespace Ship_Game
 
             if (Text.NotEmpty)
             {
-                var textPos = new Vector2(checkBox.X + CheckBoxSize + TextPadding, (int)CenterY - Font.LineSpacing / 2);
+                var textPos = new Vector2(checkBox.X + CheckBoxSize + TextPadding, Font.TextTop(CenterY));
                 batch.DrawString(Font, Text, textPos, Locked ? LockedColor : Binding.Value ? CheckedTextColor : TextColor);
             }
 

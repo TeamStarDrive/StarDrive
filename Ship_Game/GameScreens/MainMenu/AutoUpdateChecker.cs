@@ -54,6 +54,10 @@ public class AutoUpdateChecker : UIElementContainer
             return;
         }
 
+        // screen tests open the main menu, and must not go online
+        if (GlobalStats.IsUnitTest)
+            return;
+
         AsyncTask = Parallel.Run(() =>
         {
             string vanillaUrl = GlobalStats.VanillaDefaults.DownloadSite;

@@ -32,7 +32,7 @@ namespace Ship_Game
             public RaceTextBuilder Singular(GameText text) { Sb.Append(SingularText).Append(Localizer.Token(text)); return this; }
         }
 
-        protected void DoRaceDescription()
+        protected internal void DoRaceDescription()
         {
             CreateRaceSummary();
             RacialTrait race = RaceSummary;
@@ -165,6 +165,7 @@ namespace Ship_Game
                 b.Plural(GameText.AreNaturalSailorsAndShipwrights); // | HUMANS | are natural sailors and shipwrights
             }
             DescriptionTextList.SetLines(b.ToString(), DescriptionTextFont, Color.White);
+            AddSelectedTraitsSummary(); // scrolls with the text
         }
 
     

@@ -158,6 +158,14 @@ public static class GlobalStats
     public static int IconSize = 1;
 
     // USER_EXPERIENCE
+    // 1, 2 or 3; 0 until the player picks one (see UI.UIScale.Setting)
+    public static int UIScale;
+
+    // DEVELOPER
+    // Ctrl+Shift+F12: draws text the UI Scale misses in magenta (UI.UIScale.IsGap)
+    public static bool UIScaleDebug;
+
+    // USER_EXPERIENCE
     // autosave frequency in seconds
     public static int AutoSaveFreq = 300;
 
@@ -352,6 +360,7 @@ public static class GlobalStats
         GetSetting(config, "RestrictAIPlayerInteraction", ref RestrictAIPlayerInteractionSetting);
         GetSetting(config, "XRES", ref XRES);
         GetSetting(config, "YRES", ref YRES);
+        MoveResolutionSavedBeforeDpiAware();
         GetSetting(config, "MaxParallelism", ref MaxParallelism);
         GetSetting(config, "WindowMode", ref WindowMode);
         GetSetting(config, "AutoSaveFreq", ref AutoSaveFreq);
@@ -372,6 +381,7 @@ public static class GlobalStats
         GetSetting(config, "PauseOnNotification", ref PauseOnNotification);
         GetSetting(config, "IconSize", ref IconSize);
         IconSize = Math.Max(1, IconSize); // BUGFIX: must be at least 1
+        GetSetting(config, "UIScale", ref UIScale);
         GetSetting(config, "ZoomTracking", ref ZoomTracking);
         GetSetting(config, "CameraPanSpeed", ref CameraPanSpeed);
         GetSetting(config, "AltArcControl", ref AltArcControl);
@@ -473,13 +483,16 @@ public static class GlobalStats
     // chance to dial it back before the first menu render. User can change this
     // freely afterwards through OptionsScreen — it only fires when no user.config
     // exists in %APPDATA%/StarDrive yet.
+    // the first launch fills the screen, at least 800x600; the UI Scale keeps menus readable on big screens
+    public static (int Width, int Height) FirstLaunchResolution(int screenWidth, int screenHeight)
+        => (Math.Max(screenWidth, 800), Math.Max(screenHeight, 600));
+
     static void AutoDetectScreenResolution(Configuration exeCfg)
     {
         try
         {
             var bounds = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
-            int w = Math.Min(bounds.Width, 2560);
-            int h = Math.Min(bounds.Height, 1440);
+            (int w, int h) = FirstLaunchResolution(bounds.Width, bounds.Height);
             var settings = exeCfg.AppSettings.Settings;
             if (settings["XRES"] != null) settings["XRES"].Value = w.ToString();
             if (settings["YRES"] != null) settings["YRES"].Value = h.ToString();
@@ -487,6 +500,34 @@ public static class GlobalStats
         catch
         {
             // fall back to shipped XRES/YRES defaults from app.config
+        }
+    }
+
+    // A resolution saved before the game was DPI-aware (Program.Main) may be the full screen as display scaling
+    // shrank it, e.g. 2752x1152 for 3440x1440 at 125%: that exact size becomes the real screen size.
+    static void MoveResolutionSavedBeforeDpiAware()
+    {
+        try
+        {
+            float dpi;
+            using (var g = System.Drawing.Graphics.FromHwnd(IntPtr.Zero))
+                dpi = g.DpiX;
+            if (dpi <= 96f)
+                return;
+            var screen = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+            float scaling = dpi / 96f;
+            // Windows rounds the virtual size either way
+            bool IsVirtual(int saved, int real) => Math.Abs(saved - real / scaling) <= 1f;
+            if (IsVirtual(XRES, screen.Width) && IsVirtual(YRES, screen.Height))
+            {
+                // no Log here: LoadConfig runs before Log.Initialize
+                XRES = screen.Width;
+                YRES = screen.Height;
+            }
+        }
+        catch
+        {
+            // keep the saved resolution
         }
     }
 
@@ -567,6 +608,7 @@ public static class GlobalStats
         WriteSetting(config, "NotifyEmptyPlanetQueue", NotifyEmptyPlanetQueue);
         WriteSetting(config, "PauseOnNotification", PauseOnNotification);
         WriteSetting(config, "IconSize", IconSize);
+        WriteSetting(config, "UIScale", UIScale);
         WriteSetting(config, "ZoomTracking", ZoomTracking);
         WriteSetting(config, "CameraPanSpeed", CameraPanSpeed);
         WriteSetting(config, "AltArcControl", AltArcControl);

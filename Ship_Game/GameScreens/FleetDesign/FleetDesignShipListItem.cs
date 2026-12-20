@@ -43,9 +43,9 @@ namespace Ship_Game
                 batch.DrawString(Fonts.Arial12Bold, Ship?.VanityName ?? design.Name, tCursor, Color.White);
                 tCursor.Y += Fonts.Arial12Bold.LineSpacing;
 
-                if (Hovered)
+                if (Hovered) // the role, also on the tab that otherwise shows where the ship is; as big as when not hovered
                 {
-                    batch.DrawString(Fonts.Arial8Bold, design.GetRole(), tCursor, Color.Orange);
+                    batch.DrawString(Fonts.Arial12Bold, design.GetRole(), tCursor, Color.Orange);
                 }
                 else
                 {

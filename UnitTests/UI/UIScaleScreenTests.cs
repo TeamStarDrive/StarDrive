@@ -1,0 +1,200 @@
+using System;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SDUtils;
+using Ship_Game;
+using Ship_Game.Gameplay;
+using Ship_Game.GameScreens.MainMenu;
+using Ship_Game.GameScreens.NewGame;
+using Ship_Game.UI;
+
+namespace UnitTests.UI;
+
+/// <summary>
+/// The screens drawn at the UI Scale (GameScreen.ScalesWithUI), run by the engine at 1x, 2x and 3x.
+/// At each scale all of a screen's own text must be that many times bigger than at 1x, in the same place
+/// scaled, on the screen, and not overlapping other text. Frames are saved to ScreenTest.ShotsFolder.
+/// </summary>
+[TestClass]
+public class UIScaleScreenTests : ScreenTest
+{
+    static T Open<T>(T screen) where T : GameScreen
+    {
+        Game.Manager.AddScreenAndLoadContent(screen);
+        return screen;
+    }
+
+    static MainMenuScreen MainMenu() => Open(new MainMenuScreen());
+    static RaceDesignScreen RaceDesign() => Open(new RaceDesignScreen(MainMenu()));
+
+    void CheckScreen(Type screen, Func<GameScreen> open, string[] textChangesWithScale = null, bool textIsInPicture = false)
+    {
+        LoadAllGameData();
+        AssertScalesWell(CaptureAtEachScale(screen.Name, open), screen, textChangesWithScale, textIsInPicture);
+    }
+
+    [TestMethod] public void MainMenuScales()   => CheckScreen(typeof(MainMenuScreen), MainMenu);
+    // the UI Scale dropdown shows the scale it was drawn at
+    [TestMethod] public void OptionsScales()    => CheckScreen(typeof(OptionsScreen), () => new OptionsScreen(MainMenu()),
+                                                               textChangesWithScale: new[] { "1x", "2x", "3x" });
+    [TestMethod] public void MessageBoxScales() => CheckScreen(typeof(MessageBoxScreen), () => new MessageBoxScreen(MainMenu(), "Is this text as big as the UI Scale?"));
+    [TestMethod] public void ModsScales()       => CheckScreen(typeof(ModManager), () => new ModManager(MainMenu()));
+    [TestMethod] public void AvailableModsScales() => CheckScreen(typeof(AvailableModsScreen), () => new AvailableModsScreen(MainMenu()));
+    // its controls are text in the slide picture, which scales with the screen
+    [TestMethod] public void TutorialScales()   => CheckScreen(typeof(TutorialScreen), () => new TutorialScreen(MainMenu()), textIsInPicture: true);
+    [TestMethod] public void CodexScales()      => CheckScreen(typeof(Ship_Game.Codex.CodexScreen), () => new Ship_Game.Codex.CodexScreen(MainMenu()));
+    [TestMethod] public void LoadGameScales()   => CheckScreen(typeof(LoadSaveScreen), () => new LoadSaveScreen(MainMenu()));
+    [TestMethod] public void RaceDesignScales() => CheckScreen(typeof(RaceDesignScreen), RaceDesign);
+    // with many traits the description and the points summary under it do not fit in their panel: the summary is
+    // rows of the description's list, so a scrollbar appears and it scrolls into view, never drawn past the panel
+    [TestMethod]
+    public void TheRaceDescriptionAndPointsSummaryScrollInTheirPanel()
+    {
+        LoadAllGameData();
+        OnScreen(1280, 720, 1, () =>
+        {
+            RaceDesignScreen race = RaceDesign();
+            foreach (TraitEntry t in race.AllTraits)
+                t.Selected = true;
+            race.DoRaceDescription();
+            ScrollList<UITextBox.TextBoxItem> list = race.DescriptionTextList.ItemsList;
+            list.Update(0f);
+
+            int selected = race.AllTraits.Count(t => t.Selected && t.Trait.Cost >= 0);
+            Assert.IsTrue(list.NumEntries > selected, $"the summary's rows are in the list: {list.NumEntries} rows for {selected} positive traits");
+            Assert.IsTrue(list.HasScrollBar, "the description and summary do not fit, so the panel has a scrollbar");
+        });
+    }
+    [TestMethod] public void LoadRaceScales()   => CheckScreen(typeof(LoadRaceScreen), () => new LoadRaceScreen(RaceDesign()));
+    [TestMethod] public void LoadSetupScales()  => CheckScreen(typeof(LoadNewGameSetupScreen), () => new LoadNewGameSetupScreen(RaceDesign()));
+    [TestMethod] public void GameSetupScales()  => CheckScreen(typeof(GameSetupScreen), () => new GameSetupScreen(RaceDesign()));
+    [TestMethod] public void RuleOptionsScales()
+    {
+        CheckScreen(typeof(RuleOptionsScreen), () =>
+        {
+            RaceDesignScreen race = RaceDesign();
+            return new RuleOptionsScreen(race, race);
+        });
+    }
+
+    [TestMethod]
+    public void TwoTimesFallsBackToOneWhenTheScreenIsTooShort()
+    {
+        LoadAllGameData();
+        // 3440x1440 under 125% Windows scaling, as the game saw it before it was DPI-aware
+        ScreenShot shot = Capture("MainMenu_2752x1152_asked2x", 2752, 1152, 2, MainMenu);
+        AssertEqual(1, shot.UIScale, "a 2x layout would be 576 tall, under the 720 minimum");
+    }
+
+    // the letters of "New Game", as drawn in the frame, in the middle of the button: measured on the picture,
+    // from the rows that hold its cream ink, so it checks what the player sees
+    [TestMethod]
+    public void MainMenuButtonTextIsInTheMiddleOfTheButton()
+    {
+        LoadAllGameData();
+        UIButton newGame = null;
+        foreach (ScreenShot shot in CaptureAtEachScale("MainMenuButtons", () =>
+                 {
+                     MainMenuScreen menu = MainMenu();
+                     Assert.IsTrue(menu.Find("buttons", out UIList list) && list.Find("new_game", out newGame));
+                     return menu;
+                 }))
+        {
+            int scale = shot.UIScale;
+            UIScale.TextDraw text = shot.Of<MainMenuScreen>().First(t => t.Text == newGame.Text.Text);
+            (int top, int bottom) = InkRows(shot.PngPath, text.Rect);
+            float inkCenter = (top + bottom + 1) / 2f;
+            float buttonCenter = (newGame.Y + newGame.Height / 2f) * scale;
+            Assert.AreEqual(buttonCenter, inkCenter, 1.5f, $"{shot.Name}: ink rows {top}..{bottom}, button center {buttonCenter}");
+        }
+    }
+
+    // the first and last rows in `area` with the menu's cream text color in them
+    static (int Top, int Bottom) InkRows(string png, SDGraphics.RectF area)
+    {
+        using var image = new System.Drawing.Bitmap(png);
+        int top = -1, bottom = -1;
+        for (int y = (int)area.Y; y < (int)area.Bottom && y < image.Height; ++y)
+        {
+            for (int x = (int)area.X; x < (int)area.Right && x < image.Width; ++x)
+            {
+                System.Drawing.Color c = image.GetPixel(x, y);
+                if (c.R > 200 && c.G > 190 && c.B is > 120 and < 220) // cream, not the plate's grey highlight
+                {
+                    if (top < 0) top = y;
+                    bottom = y;
+                    break;
+                }
+            }
+        }
+        Assert.IsTrue(top >= 0, $"no text ink found in {area} of {png}");
+        return (top, bottom);
+    }
+
+    // what Options' Apply does after a new UI Scale or resolution: ScreenManager.LoadContent(deviceWasReset:true)
+    static void ReloadAllScreens()
+    {
+        foreach (GameScreen screen in Game.Manager.Screens.ToArray())
+            screen.ReloadContent();
+    }
+
+    [TestMethod]
+    public void ANewScaleSetsTheLowResLayoutAgain()
+    {
+        LoadAllGameData();
+        OnScreen(2560, 1440, 1, () =>
+        {
+            MainMenuScreen menu = MainMenu();
+            AssertEqual(false, menu.LowRes, "2560x1440 at 1x");
+
+            GlobalStats.UIScale = 2;
+            ReloadAllScreens();
+            AssertEqual(2, menu.LayoutScale);
+            AssertEqual(true, menu.LowRes, "laid out in 1280x720 at 2x");
+
+            GlobalStats.UIScale = 1;
+            ReloadAllScreens();
+            AssertEqual(false, menu.LowRes, "2560x1440 at 1x again");
+        });
+    }
+
+    // the game picks the scale: 2x at 3840x2160, 1x at 1920x1080, the same 1920x1080 layout
+    [TestMethod]
+    public void AFullScreenScreenStaysFullScreenWhenResolutionAndScaleChangeTogether()
+    {
+        LoadAllGameData();
+        OnScreen(3840, 2160, 0, () =>
+        {
+            MainMenuScreen menu = MainMenu();
+            AssertEqual(2, menu.LayoutScale);
+            AssertEqual(new SDGraphics.Rectangle(0, 0, 1920, 1080), menu.Rect);
+
+            Game.SetVirtualScreen(1920, 1080);
+            ReloadAllScreens();
+            AssertEqual(1, menu.LayoutScale);
+            AssertEqual(new SDGraphics.Rectangle(0, 0, 1920, 1080), menu.Rect, "1920x1080 at 1x");
+
+            Game.SetVirtualScreen(3840, 2160);
+            ReloadAllScreens();
+            AssertEqual(2, menu.LayoutScale);
+            AssertEqual(new SDGraphics.Rectangle(0, 0, 1920, 1080), menu.Rect, "back to 3840x2160 at 2x");
+        });
+    }
+
+    // 720 tall is the smallest layout the game supports, and what a 1440-tall screen gets at 2x
+    [TestMethod]
+    public void RaceDesignFitsTheSmallestLayout()
+    {
+        LoadAllGameData();
+        ScreenShot shot = Capture("RaceDesign_3440x1440_2x", 3440, 1440, 2, RaceDesign);
+        AssertEqual(2, shot.UIScale);
+        UIScale_TextOnScreen(shot, typeof(RaceDesignScreen));
+    }
+
+    static void UIScale_TextOnScreen(ScreenShot shot, Type screen)
+    {
+        var off = shot.Of(screen).Filter(t => t.Rect.Y < -1 || t.Rect.Bottom > shot.Height + 1 || t.Rect.X < -1 || t.Rect.Right > shot.Width + 1);
+        if (off.Length > 0)
+            Assert.Fail($"{shot.Name}: {off.Length} texts off the {shot.Width}x{shot.Height} screen (see {shot.PngPath}):\n{Describe(off)}");
+    }
+}

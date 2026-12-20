@@ -6,6 +6,10 @@ namespace Ship_Game
     {
         private Matrix WorldMatrix;
         private bool Changed = true;
+        Vector2 TransformCenter;
+
+        // the middle of the screen in the sprite batch's units
+        static Vector2 ScreenCenter => GameBase.ScreenCenter / Ship_Game.UI.UIScale.Current;
 
         private Vector2 CamPos = Vector2.Zero;
         private float CamRot;
@@ -44,14 +48,14 @@ namespace Ship_Game
         {
             WorldMatrix = Matrix.CreateTranslation(new Vector3(-CamPos.X, -CamPos.Y, 0f))
                         * Matrix.CreateScale(new Vector3(CamZoom, CamZoom, 1f))
-                        * Matrix.CreateTranslation(new Vector3(GameBase.ScreenCenter, 0f));
+                        * Matrix.CreateTranslation(new Vector3(TransformCenter = ScreenCenter, 0f));
         }
 
         public Matrix Transform
         {
             get
             {
-                if (Changed)
+                if (Changed || TransformCenter != ScreenCenter)
                     UpdateTransform();
                 return WorldMatrix;
             }
@@ -59,7 +63,7 @@ namespace Ship_Game
 
         public Vector2 GetScreenSpaceFromWorldSpace(Vector2 worldCoord)
         {
-            if (Changed)
+            if (Changed || TransformCenter != ScreenCenter)
                 UpdateTransform();
             return worldCoord.Transform(WorldMatrix);
         }
@@ -67,7 +71,7 @@ namespace Ship_Game
         public Vector2 GetWorldSpaceFromScreenSpace(Vector2 screenCoord)
         {
             Vector2 worldPos = screenCoord;
-            worldPos -= GameBase.ScreenCenter;
+            worldPos -= ScreenCenter;
             worldPos /= Zoom;
             worldPos += Pos;
             return worldPos;

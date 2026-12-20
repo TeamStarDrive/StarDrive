@@ -81,7 +81,7 @@ namespace Ship_Game
 			{
 				SpriteBatch.Draw(ResourceManager.Texture("NewUI/slider_crosshair"), drawRect, Color.White);
 			}
-			Vector2 textPos = new Vector2(rect.X + rect.Width + 8, rect.Y + rect.Height / 2 - Fonts.Arial12Bold.LineSpacing / 2);
+			Vector2 textPos = new Vector2(rect.X + rect.Width + 8, Fonts.Arial12Bold.TextTop(rect.Y + rect.Height / 2));
 			string text = "";
 			if (amount > 0.5f)
 			{

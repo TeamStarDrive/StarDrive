@@ -145,6 +145,8 @@ namespace Ship_Game
         public AutomationWindow aw;
 
         public override bool HelpKeyOpensCodex => true;
+
+        // the HUD is drawn at the UI Scale, the 3D galaxy at full resolution: ProjectToScreen converts between them
         public ExoticBonusesWindow ExoticBonusesWindow;
         public FreighterUtilizationWindow FreighterUtilizationWindow;
         public bool DefiningAO; // are we defining a new AO?
@@ -376,7 +378,8 @@ namespace Ship_Game
             MaxCamHeight = CAM_MAX;
             SetPerspectiveProjection(maxDistance: CAM_MAX);
 
-            while (univSizeOnScreen < (ScreenWidth + 50))
+            // Viewport.Project gives screen pixels, so this compares with the screen, not the HUD's layout
+            while (univSizeOnScreen < (Viewport.Width + 50))
             {
                 float univRadius = UState.Size / 2f;
                 var camMaxToUnivCenter = Matrices.CreateLookAtDown(-univRadius, univRadius, MaxCamHeight);
@@ -388,7 +391,7 @@ namespace Ship_Game
                     Viewport.Project(new Vector3(UState.Size * 1.25f, UState.Size * 1.25f, 0.0f), Projection, camMaxToUnivCenter, Matrix.Identity)
                 );
                 univSizeOnScreen = Math.Abs(univBotRight.X - univTopLeft.X);
-                if (univSizeOnScreen < (ScreenWidth + 50))
+                if (univSizeOnScreen < (Viewport.Width + 50))
                     MaxCamHeight -= 0.1 * MaxCamHeight;
             }
 
@@ -507,8 +510,8 @@ namespace Ship_Game
             const int minimapOffSet = 14;
 
             var device  = ScreenManager.GraphicsDevice;
-            int width   = GameBase.ScreenWidth;
-            int height  = GameBase.ScreenHeight;
+            int width   = ScreenWidth;
+            int height  = ScreenHeight;
 
             Particles = new ParticleManager(TransientContent);
             LightPillars = new LightPillarRenderer(device);
@@ -648,7 +651,7 @@ namespace Ship_Game
             device.Clear(Color.Transparent);
             device.SetRenderTarget(FogMapTargetB);
             device.Clear(Color.Transparent);
-            device.SetRenderTarget(null);
+            device.SetScreenTarget();
             FogMap = FogMapTargetA;
 
             if (UState.FogMapBytes != null)
@@ -666,7 +669,7 @@ namespace Ship_Game
                     sb.Begin(blendState: Microsoft.Xna.Framework.Graphics.BlendState.Opaque);
                     sb.Draw(loaded, new Rectangle(0, 0, 512, 512), Color.White);
                     sb.End();
-                    device.SetRenderTarget(null);
+                    device.SetScreenTarget();
                     loaded.Dispose();
                 }
             }

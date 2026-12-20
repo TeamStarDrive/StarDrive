@@ -6,6 +6,7 @@ using SDGraphics;
 using SDUtils;
 using Ship_Game.Audio;
 using Ship_Game.GameScreens.MainMenu;
+using Ship_Game.UI;
 using SynapseGaming.LightingSystem.Core;
 using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
@@ -103,6 +104,7 @@ namespace Ship_Game
         DropOptions<DisplayMode> ResolutionDropDown;
         DropOptions<MMDevice> SoundDevices;
         DropOptions<Language> CurrentLanguage;
+        DropOptions<int> UIScaleDropDown;
         Rectangle LeftArea;
         Rectangle RightArea;
 
@@ -120,7 +122,9 @@ namespace Ship_Game
         FloatSlider SimulationFps;
         FloatSlider MaxDynamicLightSources;
 
-        public OptionsScreen(MainMenuScreen mainMenu) : base(mainMenu, 720, 640)
+        const int RowHeight = 24;
+
+        public OptionsScreen(MainMenuScreen mainMenu) : base(mainMenu, 720, 640 + RowHeight)
         {
             IsPopup           = true;
             TransitionOnTime  = 0.25f;
@@ -131,7 +135,7 @@ namespace Ship_Game
             New = Original.GetClone();
         }
 
-        public OptionsScreen(UniverseScreen universe) : base(universe, 720, 640)
+        public OptionsScreen(UniverseScreen universe) : base(universe, 720, 640 + RowHeight)
         {
             Fade              = false;
             IsPopup           = true;
@@ -224,15 +228,18 @@ namespace Ship_Game
 
         void InitScreen()
         {
-            LeftArea  = new Rectangle(Rect.X + 24,         Rect.Y + 150, 348, 375);
-            RightArea = new Rectangle(LeftArea.Right + 10, LeftArea.Y,   252, 375);
+            LeftArea  = new Rectangle(Rect.X + 24,         Rect.Y + 150, 348, 375 + RowHeight);
+            RightArea = new Rectangle(LeftArea.Right + 10, LeftArea.Y,   252, 375 + RowHeight);
+            int lowerY = LeftArea.Y + 180 + RowHeight;
 
             UIList graphics = AddList(LeftArea.PosVec(), LeftArea.Size());
             graphics.Padding = new Vector2(2f, 4f);
             ResolutionDropDown = new DropOptions<DisplayMode>(126, 18);
+            UIScaleDropDown = new DropOptions<int>(126, 18);
 
             // graphics rows get +30px between the setting name and its option
             Add(graphics, GameText.Resolution, ResolutionDropDown, 30);
+            Add(graphics, "UI Scale", UIScaleDropDown, 30);
             Add(graphics, GameText.ScreenMode,   l => New.Mode.ToString(),               Fullscreen_OnClick, 30);
             Add(graphics, GameText.AntiAliasing, l => AntiAliasString(),                 AntiAliasing_OnClick, 30);
             Add(graphics, GameText.TextureQuality, l => QualityString(New.TextureQuality), TextureQuality_OnClick, 30);
@@ -244,7 +251,7 @@ namespace Ship_Game
             graphics.ReverseZOrder(); // @todo This is a hacky workaround to zorder limitations
             graphics.ZOrder = 10;
 
-            UIList botLeft = AddList(new Vector2(LeftArea.X, LeftArea.Y + 180), LeftArea.Size());
+            UIList botLeft = AddList(new Vector2(LeftArea.X, lowerY), LeftArea.Size());
             botLeft.Padding = new Vector2(2f, 8f);
             botLeft.LayoutStyle = ListLayoutStyle.Clip;
             SoundDevices = new DropOptions<MMDevice>(216, 18);
@@ -257,7 +264,7 @@ namespace Ship_Game
             Add(botLeft, GameText.Language, CurrentLanguage);
             botLeft.ReverseZOrder(); // @todo This is a hacky workaround to zorder limitations
             
-            UIList botRight = AddList(new Vector2(RightArea.X, RightArea.Y + 180), RightArea.Size());
+            UIList botRight = AddList(new Vector2(RightArea.X, lowerY), RightArea.Size());
             botRight.Padding = new Vector2(2f, 8f);
             botRight.LayoutStyle = ListLayoutStyle.Clip;
             MaxDynamicLightSources = botRight.Add(new FloatSlider(SliderStyle.Decimal, 288f, 50f, GameText.MaxDynamicLightSources, 0, 1000, GlobalStats.MaxDynamicLightSources));
@@ -295,6 +302,7 @@ namespace Ship_Game
             RefreshZOrder();
             PerformLayout();
             CreateResolutionDropOptions();
+            CreateUIScaleDropOptions();
             CreateSoundDevicesDropOptions();
             CreateLanguageDropOptions();
         }
@@ -318,6 +326,22 @@ namespace Ship_Game
                     ResolutionDropDown.ActiveIndex = ResolutionDropDown.Count-1;
             }
         }
+
+        // the player's choice, else the default for this screen
+        void CreateUIScaleDropOptions()
+        {
+            for (int scale = 1; scale <= UIScale.Max; ++scale)
+            {
+                // a scale too big for this screen is drawn at the biggest that fits
+                int fits = UIScale.Fit(scale, GameBase.ScreenWidth, GameBase.ScreenHeight);
+                string name = fits == scale ? $"{scale}x" : $"{scale}x (needs {scale * UIScale.MinLayoutHeight} tall)";
+                UIScaleDropDown.AddOption(name, scale);
+            }
+            UIScaleDropDown.ActiveValue = UIScale.Setting;
+            UIScaleDropDown.OnValueChange = OnUIScaleDropDownChange;
+        }
+
+        void OnUIScaleDropDownChange(int scale) => GlobalStats.UIScale = scale;
 
         void CreateSoundDevicesDropOptions()
         {
@@ -437,6 +461,7 @@ namespace Ship_Game
         {
             GlobalStats.SaveSettings();
             base.ExitScreen();
+            ScreenManager.ReloadScreensLaidOutAtAnotherScale(except: this);
         }
 
         public override bool HandleInput(InputState input)

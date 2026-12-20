@@ -339,6 +339,9 @@ namespace Ship_Game
             SliderSize.SetAmount(0.5f);
             SliderSize.Tooltip = GameText.DeterminesWhetherAShipPrefers;
 
+            // the hovered design's info is drawn over the buttons
+            BringToFrontZOrder(ShipInfoOverlay);
+
             base.LoadContent();
         }
 

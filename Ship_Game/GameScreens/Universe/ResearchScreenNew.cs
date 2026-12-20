@@ -20,7 +20,7 @@ namespace Ship_Game
         public readonly Empire Player;
         public Camera2D camera = new();
 
-        readonly Map<string, RootNode> RootNodes = new(StringComparer.OrdinalIgnoreCase);
+        public readonly Map<string, RootNode> RootNodes = new(StringComparer.OrdinalIgnoreCase);
         public Map<string, TreeNode> SubNodes = new(StringComparer.OrdinalIgnoreCase);
 
         CloseButton Close;
@@ -55,7 +55,7 @@ namespace Ship_Game
 
         public override void LoadContent()
         {
-            camera = new Camera2D { Pos = new Vector2(Viewport.Width, Viewport.Height) / 2f };
+            camera = new Camera2D { Pos = new Vector2(ScreenWidth, ScreenHeight) / 2f };
             var main = new Rectangle(0, 0, ScreenWidth, ScreenHeight);
             MainMenu = new Menu2(main);
             MainMenuOffset = new Vector2(main.X + 20, main.Y + 30);
@@ -140,12 +140,15 @@ namespace Ship_Game
                     rootNode.Draw(batch);
                 }
 
-                foreach (TreeNode treeNode in SubNodes.Values)
-                {
-                    treeNode.Draw(batch);
-                }
             }
             batch.SafeEnd();
+
+            foreach (TreeNode treeNode in SubNodes.Values)
+            {
+                batch.SafeBegin(SpriteBlendMode.AlphaBlend, sortImmediate:false, saveState:false, treeNode.DrawTransform * camera.Transform);
+                treeNode.Draw(batch);
+                batch.SafeEnd();
+            }
 
             batch.SafeBegin();
             base.Draw(batch, elapsed);
@@ -186,8 +189,8 @@ namespace Ship_Game
             if (SubNodes.TryGetValue(child.UID, out TreeNode node))
             {
                 Vector2 branchMidPoint = GetBranchMidPoint(parent);
-                Vector2 verticalEnd = new(branchMidPoint.X, node.BaseRect.CenterY - 10);
-                Vector2 endPos = new(node.BaseRect.X + 13f, verticalEnd.Y);
+                Vector2 verticalEnd = new(branchMidPoint.X, node.LeftPoint.Y);
+                Vector2 endPos = node.LeftPoint;
 
                 // draw the vertical line which connects us from branch middle junction towards the child tech
                 DrawResearchLineVertical(batch, branchMidPoint, verticalEnd, child.Unlocked);
@@ -389,13 +392,17 @@ namespace Ship_Game
 
         Vector2 GridSize => new(GridWidth, GridHeight);
 
+        /// <summary>How much smaller than their art tech nodes are drawn, so stacked nodes keep a gap</summary>
+        public float NodeScale => Math.Min(TreeNode.MaxDrawScale, (GridHeight - 6f) / TreeNode.FullHeight);
+
         Vector2 GetCurrentCursorOffset(in Vector2 cursorPos, float yOffset = 0)
         {
             var cursor = new Vector2(cursorPos.X, cursorPos.Y + yOffset);
             return (MainMenuOffset + cursor*GridSize).Rounded();
         }
 
-        void PopulateNodesFromRoot(RootNode root)
+        /// <summary>Shows the tech tree under `root`, laid out in SubNodes</summary>
+        public void PopulateNodesFromRoot(RootNode root)
         {
             foreach (RootNode node in RootNodes.Values)
                 node.nodeState = (node == root) ? NodeState.Press : NodeState.Normal;

@@ -1,3 +1,4 @@
+using Ship_Game.Graphics;
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -47,9 +48,8 @@ namespace Ship_Game
             BloomCombine = Content.Load<Effect>("Effects/BloomCombine");
             GaussianBlur = Content.Load<Effect>("Effects/GaussianBlur");
 
-            PresentationParameters pp = Device.PresentationParameters;
-            int width  = Math.Max(1, pp.BackBufferWidth  / 2);
-            int height = Math.Max(1, pp.BackBufferHeight / 2);
+            int width  = Math.Max(1, GameBase.ScreenWidth  / 2);
+            int height = Math.Max(1, GameBase.ScreenHeight / 2);
 
             RenderTarget1 = new RenderTarget2D(Device, width, height, mipMap: false,
                                                SurfaceFormat.Color, DepthFormat.None);
@@ -91,8 +91,8 @@ namespace Ship_Game
             BloomCombine.Parameters["BaseSaturation"] ?.SetValue(Settings.BaseSaturation);
             BloomCombine.Parameters["BaseTexture"]?.SetValue((Texture2D)source);
 
-            int destW = destination?.Width  ?? Device.PresentationParameters.BackBufferWidth;
-            int destH = destination?.Height ?? Device.PresentationParameters.BackBufferHeight;
+            int destW = destination?.Width  ?? GameBase.ScreenWidth;
+            int destH = destination?.Height ?? GameBase.ScreenHeight;
             SetMatrixTransform(BloomCombine, destW, destH);
             DrawFullscreenQuad(batch, RenderTarget1, destW, destH, BloomCombine);
 
@@ -100,7 +100,7 @@ namespace Ship_Game
             // draw flow (fog-of-war composite, borders, UI) targets the back
             // buffer; without this, MonoGame crashes at Present time with
             // "Cannot call Present when a render target is active."
-            Device.SetRenderTarget(null);
+            Device.SetScreenTarget();
         }
 
         // SpriteBatch in MonoGame 3.8.1.303 does NOT auto-populate the

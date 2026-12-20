@@ -35,16 +35,19 @@ namespace UnitTests.UI
             Game.Manager.AddScreenAndLoadContent(screen);
             try
             {
-                MockInput.SetMouse(200, 126); // the knob, at 50% of a slider 200 wide starting at x=100
+                // the bar leaves room at the slider's right for its value ("100%"), so it is narrower than 232
+                Rectangle bar = slider.BarRect;
+                int At(float value) => bar.X + (int)System.Math.Round(bar.Width * value);
+                MockInput.SetMouse(At(0.5f), 126); // the knob, at 50%
                 MockInput.LeftMouse = ButtonState.Pressed;
                 Game.Tick();
                 Game.Tick();
-                MockInput.SetMouse(240, 126);
+                MockInput.SetMouse(At(0.7f), 126);
                 Game.Tick();
-                MockInput.SetMouse(260, 126);
+                MockInput.SetMouse(At(0.8f), 126);
                 Game.Tick();
 
-                AssertEqual(0.001f, 0.8f, slider.RelativeValue, "setup: the drag must have moved the slider");
+                AssertEqual(0.011f, 0.8f, slider.RelativeValue, "setup: the drag must have moved the slider");
                 Assert.AreEqual(2, calls, "one OnChange per step of the drag");
                 Assert.AreEqual(0, repeats, "no OnChange repeats a value it already reported");
             }

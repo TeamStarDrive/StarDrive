@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A MonoGame content processor that bakes .spritefont files the way XNA 3.1's font processor did:
+    GDI+ text, grid fitted and antialiased. The game's original 1x fonts were made by XNA 3.1, and
+    MonoGame's own processor (FreeType) draws letters visibly differently, so the sharper _2x/_3x fonts
+    for UI Scale are baked with this one. Built and used by Tools/BakeFonts.ps1; not part of the game.
+  -->
+  <PropertyGroup>
+    <!-- dotnet-mgcb 3.8.1.303 runs on .NET 6, and can only load a processor built for it -->
+    <TargetFramework>net6.0</TargetFramework>
+    <NoWarn>$(NoWarn);NETSDK1138</NoWarn> <!-- net6.0 is out of support: it is what mgcb runs on -->
+    <Nullable>disable</Nullable>
+    <!-- mgcb loads this dll and resolves its dependencies from this folder: System.Drawing.Common is copied here -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- copies System.Drawing.Common's Windows implementation, not its placeholder that throws, next to the dll -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- the same version as the dotnet-mgcb tool that loads this processor; mgcb provides it at runtime -->
+    <PackageReference Include="MonoGame.Framework.Content.Pipeline" Version="3.8.1.303">
+      <ExcludeAssets>runtime</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <!-- Color, Rectangle and Vector3, compile only: mgcb ships its own MonoGame.Framework.dll -->
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.1.303">
+      <ExcludeAssets>runtime;native</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="System.Drawing.Common" Version="6.0.0" />
+  </ItemGroup>
+
+</Project>

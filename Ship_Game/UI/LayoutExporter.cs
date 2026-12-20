@@ -48,7 +48,7 @@ namespace Ship_Game.UI
             Root = new RootElementInfo
             {
                 Name = container.Name,
-                VirtualSize = GameBase.ScreenSize,
+                VirtualSize = UIScale.ScreenSize, // the layout's coordinates are the screen's at its UI Scale
                 Elements = elements.ToArray()
             };
         }

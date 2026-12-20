@@ -171,7 +171,7 @@ namespace Ship_Game.Graphics
             if (PreviousTargets != null && PreviousTargets.Length > 0)
                 Device.SetRenderTargets(PreviousTargets);
             else
-                Device.SetRenderTarget(null);
+                Device.SetScreenTarget();
             PreviousTargets = null;
             PassActive = false;
         }

@@ -1,0 +1,329 @@
+using System;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SDGraphics;
+using SDUtils;
+using Ship_Game;
+using Ship_Game.UI;
+using Ship_Game.Ships;
+using Ship_Game.GameScreens;
+using Ship_Game.GameScreens.ShipDesign;
+using Ship_Game.GameScreens.Espionage;
+using Vector2 = SDGraphics.Vector2;
+
+namespace UnitTests.UI;
+
+/// <summary>
+/// The galaxy screen (UniverseScreen) at 1x, 2x and 3x:
+/// the HUD scales, the galaxy itself keeps drawing at the screen's full resolution.
+/// </summary>
+[TestClass]
+public class UniverseScreenScaleTests : ScreenTest
+{
+    UniverseScreen OpenUniverse()
+    {
+        CreateCustomUniverseSandbox(numOpponents: 1, GalSize.Tiny);
+        Universe.UState.Paused = true;
+        Game.Manager.AddScreenNoLoad(Universe);
+        return Universe;
+    }
+
+    [TestMethod]
+    public void TheHudScalesWell()
+    {
+        // the top bar ("Ships Array", "Fleets", ...), StarDate, Ships/Planets counters and status text
+        ScreenShot[] shots = CaptureAtEachScale("Universe", OpenUniverse);
+        AssertScalesWell(shots, typeof(UniverseScreen));
+        foreach (string button in new[] { "Ships Array", "Fleets", "Shipyard", "Empire", "Espionage", "Diplomacy" })
+            Assert.IsTrue(shots[0].Texts.Any(t => t.Text == button), $"no \"{button}\" button in the top bar");
+    }
+
+    // the screens the top bar's buttons open: their whole rows, not only the text, as big as the UI Scale
+    [TestMethod]
+    public void ShipsArrayScalesWell()
+        => AssertScalesWell(CaptureAtEachScale("ShipsArray", () => { var u = OpenUniverse(); return new ShipListScreen(u, u.EmpireUI); }),
+                            typeof(ShipListScreen));
+
+    [TestMethod]
+    public void EmpireScalesWell()
+        => AssertScalesWell(CaptureAtEachScale("Empire", () => { var u = OpenUniverse(); return new EmpireManagementScreen(u, u.EmpireUI); }),
+                            typeof(EmpireManagementScreen));
+
+    // the other screens the galaxy screen opens
+    void CheckOpened<TScreen>(Func<UniverseScreen, TScreen> open, bool textIsInPicture = false) where TScreen : GameScreen
+        => AssertScalesWell(CaptureAtEachScale(typeof(TScreen).Name, () => open(OpenUniverse())), typeof(TScreen), textIsInPicture: textIsInPicture);
+
+    // (the planet and exotic systems lists need the suns' icons, which unit tests do not load)
+    [TestMethod] public void FleetsScalesWell()        => CheckOpened(u => new FleetDesignScreen(u, u.EmpireUI));
+    [TestMethod] public void ShipyardScalesWell()      => CheckOpened(u => new ShipDesignScreen(u, u.EmpireUI));
+    [TestMethod] public void ResearchScalesWell()      => CheckOpened(u => new ResearchScreenNew(u, u, u.EmpireUI));
+    [TestMethod] public void BudgetScalesWell()        => CheckOpened(u => new BudgetScreen(u));
+    [TestMethod] public void DiplomacyScalesWell()     => CheckOpened(u => new MainDiplomacyScreen(u));
+    [TestMethod] public void InfiltrationScalesWell()  => CheckOpened(u => new InfiltrationScreen(u));
+    [TestMethod] public void PatrolsScalesWell()       => CheckOpened(u => new EmpirePatrolsScreen(u, u.Player));
+    [TestMethod] public void GameMenuScalesWell()      => CheckOpened(u => new GamePlayMenuScreen(u));
+    [TestMethod] public void YouLoseScalesWell()       => CheckOpened(u => new YouLoseScreen(u), textIsInPicture: true); // its message is in the picture
+    [TestMethod] public void YouWinScalesWell()        => CheckOpened(u => new YouWinScreen(u, GameText.Paused));
+    [TestMethod] public void BlueprintsScalesWell()    => CheckOpened(u => new BlueprintsScreen(u, u.Player));
+
+    // the module list's rows end in rotate/turret icons: before its scrollbar, which is drawn over the rows' right end
+    [TestMethod]
+    public void ShipyardModuleIconsAreClearOfTheScrollBar()
+    {
+        for (int scale = 1; scale <= UIScale.Max; ++scale)
+        {
+            (float iconsRight, float scrollBarLeft) = OnUniverse(scale, u =>
+            {
+                var design = new ShipDesignScreen(u, u.EmpireUI);
+                Game.Manager.AddScreenAndLoadContent(design);
+                for (int i = 0; i < 5; ++i) Game.Tick();
+                ModuleSelectScrollList list = design.ModuleSelectComponent.ModuleSelectList;
+                var row = new ModuleSelectListItem(u.Player, "row") { List = list };
+                return (row.IconsRight, list.ScrollBarLeft);
+            });
+            Assert.IsTrue(iconsRight <= scrollBarLeft - 2,
+                          $"at {scale}x the module icons end at {iconsRight}, under the scrollbar at {scrollBarLeft}");
+        }
+    }
+
+    // the Active Module panel scrolls when a module's stats run past its bottom: on the smallest layout (720 tall)
+    // a weapon has more than fit; a module with a few stats fits and does not scroll
+    [TestMethod]
+    public void ShipyardActiveModuleStatsScrollWhenTheyDoNotFit()
+    {
+        float mostScroll = 0f, leastScroll = 0f;
+        OnScreen(1280, 720, 1, () =>
+        {
+            UniverseScreen u = OpenUniverse();
+            var design = new ShipDesignScreen(u, u.EmpireUI);
+            Game.Manager.AddScreenAndLoadContent(design);
+            ModuleSelection panel = design.ModuleSelectComponent;
+            float most = 0f, least = float.MaxValue;
+            foreach (ShipModule m in ResourceManager.ShipModuleTemplates.Where(m => m.IsWeapon).Take(25)
+                                     .Concat(ResourceManager.ShipModuleTemplates.Where(m => !m.IsWeapon).Take(25)))
+            {
+                design.SetActiveModule(m.UID, ModuleOrientation.Normal, 0, "");
+                Game.Tick(); Game.Tick(); // the first draw measures the stats, the next has the scroll
+                most = Math.Max(most, panel.ActiveModMaxScroll);
+                least = Math.Min(least, panel.ActiveModMaxScroll);
+            }
+            (mostScroll, leastScroll) = (most, least);
+        });
+        Assert.IsTrue(mostScroll > 0f, "no module's stats run past the Active Module panel at 1280x720: nothing to test");
+        Assert.AreEqual(0f, leastScroll, "a module with few stats fits the panel and does not scroll");
+    }
+
+    // the clouds over the galaxy's background cover the whole screen at every scale, not a quarter of it at 2x
+    [TestMethod]
+    public void TheBackgroundCloudsCoverTheWholeScreenAtEachScale()
+    {
+        for (int scale = 1; scale <= UIScale.Max; ++scale)
+        {
+            RectF clouds = OnUniverse(scale, u => Background.CloudsRect(u));
+            Assert.AreEqual(new RectF(0, 0, 1920 * scale, 1080 * scale), clouds, $"the clouds at {scale}x");
+        }
+    }
+
+    // in every tech tree, nodes stacked in a column leave a gap between them: the lower one's title does not
+    // touch the upper one's base. The trees with the most rows space them closest: (menu height - 40) / 9
+    [TestMethod]
+    public void ResearchNodesStackedInAColumnDoNotTouch()
+    {
+        foreach ((int w, int h) in new[] { (1920, 1080), (1280, 720) })
+        {
+            string closest = "";
+            OnScreen(w, h, 1, () =>
+            {
+                UniverseScreen u = OpenUniverse();
+                var research = new ResearchScreenNew(u, u, u.EmpireUI);
+                Game.Manager.AddScreenAndLoadContent(research);
+                float least = float.MaxValue; string where = "";
+                foreach (RootNode root in research.RootNodes.Values.ToArray())
+                {
+                    research.PopulateNodesFromRoot(root);
+                    foreach (IGrouping<float, TreeNode> column in Enumerable.GroupBy(research.SubNodes.Values, n => n.BaseRect.X))
+                    {
+                        TreeNode[] stacked = column.OrderBy(n => n.BaseRect.Y).ToArray();
+                        for (int i = 1; i < stacked.Length; ++i)
+                        {
+                            float gap = stacked[i].DrawnTitleRect.Y - stacked[i - 1].DrawnRect.Bottom;
+                            if (gap < least) { least = gap; where = $"{stacked[i - 1].TechName} / {stacked[i].TechName}, gap {gap:0.#}"; }
+                        }
+                    }
+                }
+                closest = where;
+            });
+            Assert.IsFalse(closest.Contains("gap -") || closest.EndsWith("gap 0") || closest.EndsWith("gap 1"),
+                           $"at {w}x{h} the closest stacked nodes touch: {closest}");
+            Log.Write($"research nodes at {w}x{h}: closest {closest}");
+        }
+    }
+
+    // the blueprints tab's texts wrap to the panel's width wherever the panel is: in Empire Management it is
+    // far to the right, where wrapping to its Right edge (a screen position) let them run past it
+    [TestMethod]
+    public void TheBlueprintsTabsTextWrapsInsideItsPanelWhereverItIs()
+    {
+        OnScreen(1920, 1080, 1, () =>
+        {
+            UniverseScreen u = OpenUniverse();
+            foreach (float x in new[] { 20f, 1400f })
+            {
+                var panel = new GovernorDetailsComponent(u, u, u.Player.Capital, new RectF(x, 500, 480, 400), selectedIndex: 3);
+                panel.PerformLayout();
+                float maxWidth = panel.Width - 20; // the text starts 10 in from the panel's left, and keeps 10 from its right
+                foreach (UILabel label in panel.BlueprintsWrappedTexts)
+                {
+                    string[] lines = label.Text.Text.Split('\n');
+                    Assert.IsTrue(lines.Length > 0 && lines[0].Length > 0, "setup: the text is there");
+                    foreach (string line in lines)
+                        Assert.IsTrue(label.Font.TextWidth(line) <= maxWidth,
+                                      $"panel at x={x}: \"{line}\" is {label.Font.TextWidth(line):0} wide, the panel fits {maxWidth:0}");
+                }
+            }
+        });
+    }
+
+    // in Fleet Design, the info shown when hovering a design in the list is drawn over the
+    // Requisition... / Save Design... buttons, not under them: it comes after them in drawing order
+    [TestMethod]
+    public void TheHoveredDesignsInfoIsDrawnOverTheFleetButtons()
+    {
+        OnScreen(1920, 1080, 1, () =>
+        {
+            UniverseScreen u = OpenUniverse();
+            var fleets = new FleetDesignScreen(u, u.EmpireUI);
+            Game.Manager.AddScreenAndLoadContent(fleets);
+            var elements = fleets.GetElements().ToList();
+            int overlay = elements.FindIndex(e => e is ShipInfoOverlayComponent);
+            int lastButton = elements.FindLastIndex(e => e is BlueButton);
+            Assert.IsTrue(overlay >= 0 && lastButton >= 0, "setup: the screen has the overlay and its buttons");
+            Assert.IsTrue(overlay > lastButton, $"the overlay is drawn at {overlay}, before the last button at {lastButton}");
+        });
+    }
+
+    // the Shipyard's bottom bar: the role and name boxes, then the buttons spaced evenly to the right edge, none
+    // overlapping and all on screen, also on the narrowest layout (1280 wide: a 1440p screen at 2x)
+    [TestMethod]
+    public void TheShipyardsBottomBarDoesNotOverlap()
+    {
+        foreach ((int w, int h) in new[] { (1920, 1080), (1280, 720) })
+        {
+            OnScreen(w, h, 1, () =>
+            {
+                UniverseScreen u = OpenUniverse();
+                var design = new ShipDesignScreen(u, u.EmpireUI);
+                Game.Manager.AddScreenAndLoadContent(design);
+                RectF[] parts = design.BottomBarParts;
+                for (int i = 0; i < parts.Length; ++i)
+                {
+                    Assert.IsTrue(parts[i].X >= 0 && parts[i].Right <= w, $"at {w}x{h} part {i} {parts[i]} is off screen");
+                    if (i > 0)
+                        Assert.IsTrue(parts[i].X >= parts[i - 1].Right + 4, $"at {w}x{h} part {i} {parts[i]} touches part {i - 1} {parts[i - 1]}");
+                }
+                float[] gaps = Enumerable.Range(3, parts.Length - 3).Select(i => parts[i].X - parts[i - 1].Right).ToArray();
+                Assert.IsTrue(gaps.Max() - gaps.Min() <= 2, $"at {w}x{h} the buttons are not evenly spaced: {string.Join(", ", gaps)}");
+            });
+        }
+    }
+
+    // the Diplomacy screen's three columns fill its window evenly: the same margin at its left and right
+    [TestMethod]
+    public void TheDiplomacyColumnsFillTheWindowEvenly()
+    {
+        OnScreen(1920, 1080, 1, () =>
+        {
+            UniverseScreen u = OpenUniverse();
+            var diplomacy = new MainDiplomacyScreen(u);
+            Game.Manager.AddScreenAndLoadContent(diplomacy);
+            Rectangle window = diplomacy.WindowRect;
+            Rectangle[] columns = { diplomacy.SelectedInfoRect, diplomacy.IntelligenceRect, diplomacy.OperationsRect };
+            float left = columns[0].X - window.X, right = window.Right - columns[2].Right;
+            Assert.IsTrue(Math.Abs(left - right) <= 3, $"the columns leave {left} at the window's left and {right} at its right");
+            Assert.IsTrue(columns[1].X - columns[0].Right == columns[2].X - columns[1].Right, "the gaps between them are the same");
+            Assert.IsTrue(columns.All(c => c.Width == columns[0].Width), "the columns are as wide");
+        });
+    }
+
+    // the items a tech unlocks, beside its icon, are 20% bigger than their art's 32 px, and their box stays below
+    // the node's title, so it never reaches the node stacked above
+    [TestMethod]
+    public void ResearchUnlockIconsAreBiggerAndStayInTheirNode()
+    {
+        OnScreen(1920, 1080, 1, () =>
+        {
+            UniverseScreen u = OpenUniverse();
+            var research = new ResearchScreenNew(u, u, u.EmpireUI);
+            Game.Manager.AddScreenAndLoadContent(research);
+            int checkedNodes = 0;
+            foreach (RootNode root in research.RootNodes.Values.ToArray())
+            {
+                research.PopulateNodesFromRoot(root);
+                foreach (TreeNode node in research.SubNodes.Values)
+                {
+                    if (node.UnlocksGrid.GridOfUnlocks.IsEmpty) continue;
+                    ++checkedNodes;
+                    foreach (UnlocksGrid.GridItem gi in node.UnlocksGrid.GridOfUnlocks)
+                        Assert.IsTrue(gi.Rect.W >= 38f, $"{node.TechName}: an unlock is {gi.Rect.W} wide, not 20% over 32");
+                    Assert.IsTrue(node.UnlocksBox.Y >= node.TitleRect.Y,
+                        $"{node.TechName}: the unlocks box starts at {node.UnlocksBox.Y}, above the node's title at {node.TitleRect.Y}");
+                }
+            }
+            Assert.IsTrue(checkedNodes > 10, $"only {checkedNodes} nodes with unlocks were checked");
+        });
+    }
+
+    // runs `read` on the galaxy screen opened at `scale`, after a few frames
+    T OnUniverse<T>(int scale, Func<UniverseScreen, T> read)
+    {
+        T result = default;
+        OnScreen(1920 * scale, 1080 * scale, scale, () =>
+        {
+            UniverseScreen u = OpenUniverse();
+            for (int i = 0; i < 5; ++i) Game.Tick();
+            result = read(u);
+        });
+        return result;
+    }
+
+    [TestMethod]
+    public void TheMinimapIsLaidOutTheSameAndDrawnBiggerAtEachScale()
+    {
+        Rectangle oneX = OnUniverse(1, u => u.Minimap.Rect);
+        for (int scale = 2; scale <= UIScale.Max; ++scale)
+        {
+            (Rectangle minimap, int w, int h, int layoutScale) = OnUniverse(scale, u => (u.Minimap.Rect, u.ScreenWidth, u.ScreenHeight, u.LayoutScale));
+            Assert.AreEqual(scale, layoutScale, "the galaxy screen is not drawn at the UI Scale");
+            Assert.AreEqual((1920, 1080), (w, h), $"the HUD's layout at {scale}x");
+            Assert.AreEqual(oneX, minimap, $"the minimap moved at {scale}x");
+            // in the bottom right corner, so on the screen it is `scale` times as big
+            Assert.AreEqual(1920f, minimap.Right, 1f);
+            Assert.AreEqual(1080f, minimap.Bottom, 1f);
+        }
+    }
+
+    [TestMethod]
+    public void ClicksLandOnTheSameWorldPositionAtEachScale()
+    {
+        // where the capital is on the HUD's layout, and the world position a click there finds
+        (Vector2 onScreen, Vector2 clicked, Vector2 planet) At(int scale) => OnUniverse(scale, u =>
+        {
+            Vector2 planet = u.Player.Capital.Position;
+            Vector2 onScreen = u.ProjectToScreenPosition(planet).ToVec2f();
+            return (onScreen, u.UnprojectToWorldPosition(onScreen), planet);
+        });
+
+        var oneX = At(1);
+        Assert.IsTrue(oneX.onScreen.X is > 0 and < 1920 && oneX.onScreen.Y is > 0 and < 1080, $"capital off screen at {oneX.onScreen}");
+        for (int scale = 1; scale <= UIScale.Max; ++scale)
+        {
+            var p = scale == 1 ? oneX : At(scale);
+            // the camera sees the same galaxy, so the planet is in the same place on the HUD's layout
+            Assert.AreEqual(oneX.onScreen.X, p.onScreen.X, 1f, $"capital on screen X at {scale}x");
+            Assert.AreEqual(oneX.onScreen.Y, p.onScreen.Y, 1f, $"capital on screen Y at {scale}x");
+            // and a click there lands on it (a few world units per pixel at the starting zoom)
+            Assert.AreEqual(p.planet.X, p.clicked.X, 50f, $"click X at {scale}x");
+            Assert.AreEqual(p.planet.Y, p.clicked.Y, 50f, $"click Y at {scale}x");
+        }
+    }
+}

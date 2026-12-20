@@ -74,6 +74,27 @@ namespace UnitTests
             }
         }
 
+        /// <summary>
+        /// Makes the game see a `width` x `height` screen, of any size, without resizing the window:
+        /// draw into a render target of that size while it is set (see UI/ScreenTest). Undo with RestoreScreen.
+        /// </summary>
+        public void SetVirtualScreen(int width, int height)
+        {
+            ScreenWidth  = width;
+            ScreenHeight = height;
+            ScreenSize   = new Vector2(width, height);
+            ScreenCenter = ScreenSize * 0.5f;
+            Viewport     = new Viewport(0, 0, width, height);
+            ScreenManager.UpdateViewports();
+        }
+
+        /// <summary>Back to the window's own back buffer size, after SetVirtualScreen</summary>
+        public void RestoreScreen()
+        {
+            PresentationParameters p = GraphicsDevice.PresentationParameters;
+            SetVirtualScreen(p.BackBufferWidth, p.BackBufferHeight);
+        }
+
         public void AddComponent(TestGameComponent component)
         {
             component.Game = this;

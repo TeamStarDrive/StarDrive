@@ -170,8 +170,7 @@ public sealed class ShieldManager : IDisposable
     // destination's UV space, and appends to `output`. Up to MaxShields
     // entries; further hits are dropped silently (the visible shield bubble
     // from DrawShield still draws — we only lose the screen-space ripple
-    // for the overflow). The destination is normally the post-bloom RT;
-    // its width/height drive the UV projection.
+    // for the overflow). destWidth/destHeight are in ProjectToScreenPosition's units.
     public void BuildDistortionSources(int destWidth, int destHeight,
                                        List<DistortionComponent.DistortionSource> output)
     {

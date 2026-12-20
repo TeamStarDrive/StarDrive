@@ -254,30 +254,56 @@ namespace Ship_Game
                        color, rotation, origin, effects, layerDepth);
         }
 
+        // every Font draw: picks the atlas for the UI Scale (Font.AtlasFor)
+        static void DrawFontString(SpriteBatch batch, Font font, string text, Vector2 pos, Color color)
+        {
+            if (UI.UIScale.IsGap(font, text))
+            {
+                color = UI.UIScale.GapColor;
+                Vector2 size = font.MeasureString(text);
+                batch.DrawRectangle(new RectF(pos.X - 1, pos.Y - 1, size.X + 2, size.Y + 2), UI.UIScale.GapColor);
+            }
+            UI.UIScale.ReportText(font, text, pos);
+
+            SpriteFont atlas = font.AtlasFor(UI.UIScale.Current, out float scale, out float offsetY);
+            pos.Y += offsetY;
+            if (scale == 1f)
+                batch.DrawString(atlas, text, pos, color);
+            else
+                batch.DrawString(atlas, text, pos, color,
+                                 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+        }
+
         public static void DrawString(this SpriteBatch batch, Font font,
                                       in LocalizedText text, Vector2 position, Color color)
         {
-            batch.DrawString(font.XnaFont, text.Text, position, color);
+            DrawFontString(batch, font, text.Text, position, color);
         }
 
         public static void DrawString(this SpriteBatch batch, Font font,
                                       string text, float x, float y)
         {
-            batch.DrawString(font.XnaFont, text, new Vector2(x, y), Color.White);
+            DrawFontString(batch, font, text, new Vector2(x, y), Color.White);
         }
 
         public static void DrawString(this SpriteBatch batch, Font font,
                                       string text, float x, float y, Color color)
         {
-            batch.DrawString(font.XnaFont, text, new Vector2(x, y), color);
+            DrawFontString(batch, font, text, new Vector2(x, y), color);
         }
 
         public static void DrawString(this SpriteBatch batch, Font font,
-                                      string text, Vector2 pos, Color color, 
+                                      string text, Vector2 pos, Color color,
                                       float rotation, Vector2 origin, float scale = 1f)
         {
-            batch.DrawString(font.XnaFont, text, pos, color, 
-                             rotation, origin, scale, SpriteEffects.None, 1f);
+            if (UI.UIScale.IsGap(font, text))
+                color = UI.UIScale.GapColor;
+            UI.UIScale.ReportText(font, text, pos - origin * scale, scale);
+            // origin is in the font's measure: converted to atlas pixels, and moved up by offsetY
+            SpriteFont atlas = font.AtlasFor(UI.UIScale.Current, out float drawScale, out float offsetY);
+            origin.Y -= offsetY;
+            batch.DrawString(atlas, text, pos, color,
+                             rotation, origin / drawScale, scale * drawScale, SpriteEffects.None, 1f);
         }
 
         // Special Multi-Colored line draw
@@ -287,7 +313,7 @@ namespace Ship_Game
         {
             for (int i = 0; i < textSequence.Length; ++i)
             {
-                batch.DrawString(font.XnaFont, textSequence[i].Text, new Vector2(x, y), textSequence[i].Color);
+                DrawFontString(batch, font, textSequence[i].Text, new Vector2(x, y), textSequence[i].Color);
                 x += font.TextWidth(textSequence[i].Text);
             }
         }
@@ -298,23 +324,29 @@ namespace Ship_Game
         public static float GetWidthFromHeightAspect(this Texture2D tex, float wantedHeight)
             => SubTexture.GetWidthFromHeightAspect(tex.Width, tex.Height, wantedHeight);
 
-        public static bool SafeBegin(this SpriteBatch batch)
+        // every SafeBegin: begins `batch` at the current UI Scale, after `transform` if any
+        static bool SafeBeginUI(SpriteBatch batch, SpriteSortMode sortMode = SpriteSortMode.Deferred,
+                                BlendState blend = null, RasterizerState rasterizer = null, XnaMatrix? transform = null)
         {
+            XnaMatrix? uiScale = UI.UIScale.Transform;
+            XnaMatrix? t = transform is XnaMatrix tr ? (uiScale is XnaMatrix s ? tr * s : tr) : uiScale;
             try
             {
-                batch.Begin();
+                batch.Begin(sortMode, blend, samplerState: null, depthStencilState: null, rasterizer, transformMatrix: t);
                 return true;
             }
             catch
             {
                 if (batch.SafeEnd())
                 {
-                    batch.Begin();
+                    batch.Begin(sortMode, blend, samplerState: null, depthStencilState: null, rasterizer, transformMatrix: t);
                     return true;
                 }
                 return false;
             }
         }
+
+        public static bool SafeBegin(this SpriteBatch batch) => SafeBeginUI(batch);
 
         // MonoGame removed SpriteBlendMode and SaveStateMode; mapped to BlendState below.
         // The saveState parameter is preserved for source-compat but ignored — MonoGame's
@@ -328,48 +360,17 @@ namespace Ship_Game
             _                                => BlendState.AlphaBlend,
         };
 
+        static SpriteSortMode ToSortMode(bool sortImmediate) => sortImmediate ? SpriteSortMode.Immediate : SpriteSortMode.Deferred;
+
         public static bool SafeBegin(this SpriteBatch batch, SpriteBlendMode blendMode)
-        {
-            BlendState bs = ToBlendState(blendMode);
-            try
-            {
-                batch.Begin(blendState: bs);
-                return true;
-            }
-            catch
-            {
-                if (batch.SafeEnd())
-                {
-                    batch.Begin(blendState: bs);
-                    return true;
-                }
-                return false;
-            }
-        }
+            => SafeBeginUI(batch, blend: ToBlendState(blendMode));
 
         /// <param name="batch"></param>
         /// <param name="blendMode">Sprite blending mode</param>
         /// <param name="sortImmediate">Sorts the sprites immediately. The default is false ("Deferred")</param>
         /// <param name="saveState">Ignored under MonoGame; SpriteBatch handles state save/restore implicitly.</param>
         public static bool SafeBegin(this SpriteBatch batch, SpriteBlendMode blendMode, bool sortImmediate, bool saveState = false)
-        {
-            SpriteSortMode sortMode = sortImmediate ? SpriteSortMode.Immediate : SpriteSortMode.Deferred;
-            BlendState bs = ToBlendState(blendMode);
-            try
-            {
-                batch.Begin(sortMode, bs);
-                return true;
-            }
-            catch
-            {
-                if (batch.SafeEnd())
-                {
-                    batch.Begin(sortMode, bs);
-                    return true;
-                }
-                return false;
-            }
-        }
+            => SafeBeginUI(batch, ToSortMode(sortImmediate), ToBlendState(blendMode));
 
         // Overload that lets the caller pin a custom RasterizerState (e.g. one with
         // ScissorTestEnable=true). Needed for scroll-list scissor clipping under
@@ -377,48 +378,10 @@ namespace Ship_Game
         // but the safest path is to bind it to the SpriteBatch directly so End
         // doesn't lose it after subsequent Begin calls.
         public static bool SafeBegin(this SpriteBatch batch, SpriteBlendMode blendMode, RasterizerState rasterizer)
-        {
-            BlendState bs = ToBlendState(blendMode);
-            try
-            {
-                batch.Begin(SpriteSortMode.Deferred, bs,
-                            samplerState: null, depthStencilState: null,
-                            rasterizerState: rasterizer);
-                return true;
-            }
-            catch
-            {
-                if (batch.SafeEnd())
-                {
-                    batch.Begin(SpriteSortMode.Deferred, bs,
-                                samplerState: null, depthStencilState: null,
-                                rasterizerState: rasterizer);
-                    return true;
-                }
-                return false;
-            }
-        }
+            => SafeBeginUI(batch, blend: ToBlendState(blendMode), rasterizer: rasterizer);
 
         public static bool SafeBegin(this SpriteBatch batch, SpriteBlendMode blendMode, bool sortImmediate, bool saveState, in XnaMatrix transform)
-        {
-            SpriteSortMode sortMode = sortImmediate ? SpriteSortMode.Immediate : SpriteSortMode.Deferred;
-            BlendState bs = ToBlendState(blendMode);
-            XnaMatrix t = transform;
-            try
-            {
-                batch.Begin(sortMode, bs, transformMatrix: t);
-                return true;
-            }
-            catch
-            {
-                if (batch.SafeEnd())
-                {
-                    batch.Begin(sortMode, bs, transformMatrix: t);
-                    return true;
-                }
-                return false;
-            }
-        }
+            => SafeBeginUI(batch, ToSortMode(sortImmediate), ToBlendState(blendMode), transform: transform);
 
         public static bool SafeEnd(this SpriteBatch batch)
         {

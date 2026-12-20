@@ -203,7 +203,7 @@ namespace Ship_Game
             if (IconTexture == null)
             {
                 WordPos = new Vector2(X + 12 - Fonts.Arial12Bold.MeasureString(IconPath).X / 2f,
-                                      Y + 12 - Fonts.Arial12Bold.LineSpacing / 2f);             
+                                      Fonts.Arial12Bold.TextTop(Y + 12));             
             }
             else
             {

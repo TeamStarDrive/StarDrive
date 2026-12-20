@@ -40,9 +40,22 @@ namespace Ship_Game
             return KeysCurr.GetPressedKeys().Select(xnaKey => (Keys)xnaKey);
         }
 
-        // Mouse position
+        // in the layout of the screen being handled (see UI.UIScale)
         public Vector2 CursorPosition { get; private set; }
         public Vector2 PrevCursorPos { get; private set; }
+
+        Vector2 ScreenCursorPos, ScreenPrevCursorPos;
+        public int CursorScale { get; private set; } = 1;
+
+        /// <summary>Reports the cursor in the layout of a screen drawn `scale` times bigger</summary>
+        public void SetCursorScale(int scale)
+        {
+            CursorScale = Math.Max(1, scale);
+            CursorPosition = ToLayout(ScreenCursorPos);
+            PrevCursorPos = ToLayout(ScreenPrevCursorPos);
+        }
+
+        Vector2 ToLayout(Vector2 screenPos) => screenPos / CursorScale;
         public Vector2 CursorDirection => PrevCursorPos.DirectionToTarget(CursorPosition);
         public Vector2 CursorVelocity  => PrevCursorPos - CursorPosition;
         public float CursorX => CursorPosition.X;
@@ -262,7 +275,7 @@ namespace Ship_Game
             GamepadPrev = GamepadCurr;
             MousePrev   = MouseCurr;
             ScrollWheelPrev = MouseCurr.ScrollWheelValue;
-            PrevCursorPos = CursorPosition;
+            ScreenPrevCursorPos = ScreenCursorPos;
 
             MouseCurr = Provider.GetMouse();
             KeysCurr = Provider.GetKeyboard();
@@ -270,8 +283,9 @@ namespace Ship_Game
 
             MouseX = MouseCurr.X;
             MouseY = MouseCurr.Y;
-            CursorPosition = new Vector2(MouseX, MouseY);
-            MouseMoved = CursorPosition.Distance(PrevCursorPos) > 1;
+            ScreenCursorPos = new Vector2(MouseX, MouseY);
+            SetCursorScale(CursorScale);
+            MouseMoved = ScreenCursorPos.Distance(ScreenPrevCursorPos) > 1;
 
             UpdateDoubleClick(elapsed);
             UpdateHolding(elapsed);
