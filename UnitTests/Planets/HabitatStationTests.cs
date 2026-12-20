@@ -145,14 +145,34 @@ public class HabitatStationTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AHabitatCanNotBeCapturedByBoarding()
+    public void RebelsTakeAHabitatLikeAnyStation()
     {
         Ship habitat = AddHabitat();
-        Assert.IsFalse(habitat.CanBeBoardedBy(Enemy), "no empire may board a habitat");
+        if (!Player.TryGetRebels(out _))
+            CreateRebelFaction(); // the player's rebels
+        Assert.IsTrue(Player.TryGetRebels(out Empire rebels), "setup: the player has rebels");
+
+        new InfiltrationOpsRebellion(Enemy, Player, levelCost: 10).TakeOverOrbitals(Homeworld, 100f);
+        RunObjectsSim(TestSimStep);
+        AssertEqual(rebels, habitat.Loyalty, "the Rebellion operation takes the habitat with the other stations");
+        AssertEqual(0f, Homeworld.HabitatsPopBonus, "and it stops counting for the planet");
+    }
+
+    [TestMethod]
+    public void ABoardedHabitatStopsCountingUntilItIsRetaken()
+    {
+        Ship habitat = AddHabitat();
+        Assert.IsTrue(habitat.CanBeBoardedBy(Enemy), "a habitat is boarded like any station");
+
         habitat.LoyaltyChangeFromBoarding(Enemy, addNotification: false);
         RunObjectsSim(TestSimStep);
-        AssertEqual(Player, habitat.Loyalty, "a habitat changes hands only with its planet");
-        AssertEqual(Bonus, Homeworld.HabitatsPopBonus, "it keeps counting for its planet");
+        AssertEqual(Enemy, habitat.Loyalty, "setup: the boarders take it");
+        AssertEqual(0f, Homeworld.HabitatsPopBonus, "only the planet owner's habitats count");
+
+        habitat.LoyaltyChangeFromBoarding(Player, addNotification: false);
+        RunObjectsSim(TestSimStep);
+        AssertEqual(Player, habitat.Loyalty, "setup: the planet's owner boards it back");
+        AssertEqual(Bonus, Homeworld.HabitatsPopBonus, "and its bonus returns");
     }
 
     [TestMethod]

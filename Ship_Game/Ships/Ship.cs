@@ -80,12 +80,7 @@ namespace Ship_Game.Ships
         // This is accessed a lot, so we keep it as a public field
         [StarData] public Empire Loyalty;
         public LoyaltyChanges LoyaltyTracker { get; private set; }
-        public void LoyaltyChangeFromBoarding(Empire empire, bool addNotification = true)
-        {
-            if (IsHabitat) // an orbital habitat is never captured, it changes hands only with its planet
-                return;
-            LoyaltyTracker.SetBoardingLoyalty(empire, addNotification);
-        }
+        public void LoyaltyChangeFromBoarding(Empire empire, bool addNotification = true) => LoyaltyTracker.SetBoardingLoyalty(empire, addNotification);
         public void LoyaltyChangeByGift(Empire empire, bool addNotification = true) => LoyaltyTracker.SetLoyaltyForAbsorbedShip(empire, addNotification);
         public void LoyaltyChangeAtSpawn(Empire empire) => LoyaltyTracker.SetLoyaltyForNewShip(empire);
 
