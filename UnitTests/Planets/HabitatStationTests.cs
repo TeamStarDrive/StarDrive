@@ -104,11 +104,7 @@ public class HabitatStationTests : StarDriveTest
         SpawnShip("Shipyard", Player, Homeworld.Position + new Vector2(-2500, 0)).TetherToPlanet(Homeworld);
         Assert.IsFalse(Homeworld.IsOutOfHabitatsLimit(Habitat), "a normal platform, queued or built, and a shipyard are not habitats");
         Assert.IsFalse(Homeworld.IsOutOfOrbitalsLimit(Habitat), "a second habitat can still be queued");
-        // a batch from the colony screen: one platform queued earlier in the same batch is no habitat
-        Assert.IsFalse(Homeworld.IsOutOfOrbitalsLimit(Habitat, extraPending: 1, extraHabitatsPending: 0),
-                       "an orbital queued in the same batch counts only if it is a habitat");
-        Assert.IsTrue(Homeworld.IsOutOfOrbitalsLimit(Habitat, extraPending: 1, extraHabitatsPending: 1),
-                      "a habitat queued in the same batch counts");
+        Assert.IsTrue(Homeworld.IsOutOfOrbitalsLimit(Habitat, extraPending: 1), "a habitat queued earlier in the same colony screen batch counts");
     }
 
     [TestMethod]

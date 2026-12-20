@@ -150,12 +150,9 @@ namespace Ship_Game
             return OrbitalStations.Count(s => s.ShipData.IsHabitat && s.Loyalty == owner) + HabitatsBeingBuilt(owner);
         }
 
-        // true if `ship` is an orbital habitat and this planet's owner already has the max number of them here.
-        // extraHabitatsPending: habitats queued earlier in the same batch, not yet in the goals list
-        public bool IsOutOfHabitatsLimit(IShipDesign ship, int extraHabitatsPending = 0)
-            => IsOutOfHabitatsLimit(ship, Owner, 0, extraHabitatsPending);
+        public bool IsOutOfHabitatsLimit(IShipDesign ship) => IsOutOfHabitatsLimit(ship, Owner, 0, 0);
 
-        bool IsOutOfHabitatsLimit(IShipDesign ship, Empire owner, int overLimit, int extraHabitatsPending)
+        bool IsOutOfHabitatsLimit(IShipDesign ship, Empire owner, int overLimit, int extraPending)
         {
             if (!ship.IsHabitat)
                 return false;
@@ -164,7 +161,7 @@ namespace Ship_Game
             int limit = HabitatsLimit;
             if (limit <= 0)
                 return false;
-            return NumHabitats(owner) + extraHabitatsPending >= limit + overLimit;
+            return NumHabitats(owner) + extraPending >= limit + overLimit;
         }
 
         private void BuildOrScrapOrbitals(Array<Ship> orbitalList, byte orbitalsWeWant, RoleName role, float budget, float tolerance)
@@ -376,7 +373,7 @@ namespace Ship_Game
         void TryBuildHabitat(PlanetBudget budget)
         {
             if (!Universe.P.OrbitalHabitats // the rule option is off: habitats are ignored
-                || CType == ColonyType.Colony || RecentCombat || SpaceCombatNearPlanet || !HasSpacePort
+                || SpaceCombatNearPlanet || !HasSpacePort
                 || MaxPopulation <= 0 || Population < MaxPopulation * HabitatPopRatio
                 || HabitatsBeingBuilt(Owner) > 0 // one at a time: a finished one raises the max population
                 || HabitatsLimit > 0 && NumHabitats(Owner) >= HabitatsLimit
@@ -455,12 +452,10 @@ namespace Ship_Game
         // Assumes a homogeneous batch (one design repeated): extraPending is added to both the orbital
         // and shipyard counts, which is only safe because the unused count's gate can't fire for that
         // design (a platform never trips the shipyard branch). Mixed-design batches would miscount.
-        // extraHabitatsPending: the habitats among them, counted separately so only habitats count for the habitat limit
-        public bool IsOutOfOrbitalsLimit(IShipDesign ship, int extraPending = 0, int extraHabitatsPending = 0)
-            => IsOutOfOrbitalsLimit(ship, Owner, 0, extraPending, extraHabitatsPending);
-        public bool IsOverOrbitalsLimit(IShipDesign ship)  => IsOutOfOrbitalsLimit(ship, Owner, 1, 0, 0);
+        public bool IsOutOfOrbitalsLimit(IShipDesign ship, int extraPending = 0) => IsOutOfOrbitalsLimit(ship, Owner, 0, extraPending);
+        public bool IsOverOrbitalsLimit(IShipDesign ship)  => IsOutOfOrbitalsLimit(ship, Owner, 1, 0);
 
-        bool IsOutOfOrbitalsLimit(IShipDesign ship, Empire owner, int overLimit, int extraPending, int extraHabitatsPending)
+        bool IsOutOfOrbitalsLimit(IShipDesign ship, Empire owner, int overLimit, int extraPending)
         {
             int numOrbitals  = OrbitalStations.Count + AllOrbitalsBeingBuilt(owner) + extraPending;
             int numShipyards = OrbitalStations.Count(s => s.ShipData.IsShipyard) + ShipyardsBeingBuilt(owner) + extraPending;
@@ -471,7 +466,7 @@ namespace Ship_Game
                 return true;
 
             // orbital habitats: their own per-planet limit, and the Orbital Habitats rule (does nothing for other designs)
-            if (IsOutOfHabitatsLimit(ship, owner, overLimit, extraHabitatsPending))
+            if (IsOutOfHabitatsLimit(ship, owner, overLimit, extraPending))
                 return true;
 
             return false;
