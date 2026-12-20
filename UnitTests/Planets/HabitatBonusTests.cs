@@ -99,6 +99,16 @@ public class HabitatBonusTests : StarDriveTest
     }
 
     [TestMethod]
+    public void HabitatTooltipsOpenTheirCodexEntries()
+    {
+        Ship_Game.Codex.CodexHooks.Reload(); // the shipped hooks: a row naming a missing or hidden entry is dropped
+        AssertEqual("overview_rule_options", Ship_Game.Codex.CodexHooks.Find(GameText.OrbitalHabitatsExtensionTip), "the rule, like the other rules");
+        foreach (GameText tip in new[] { GameText.HabitatPopulationTip, GameText.HabitatFoodTip, GameText.HabitatCreditsTip,
+                                         GameText.HabitatResearchTip, GameText.MaxHabitatsPerPlanet })
+            AssertEqual("expansion_orbital_habitats", Ship_Game.Codex.CodexHooks.Find(tip), $"{tip} opens the Orbital Habitats entry");
+    }
+
+    [TestMethod]
     public void TheDesignerTooltipsSayWhatTheBonusesDo()
     {
         foreach (GameText tip in new[] { GameText.HabitatPopulationTip, GameText.HabitatFoodTip, GameText.HabitatCreditsTip, GameText.HabitatResearchTip })

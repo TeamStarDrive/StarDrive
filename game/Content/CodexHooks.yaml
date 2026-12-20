@@ -27,6 +27,7 @@ ResearchStationsExtensionTip: overview_rule_options
 MiningOpsExtensionTip: overview_rule_options
 SalvageOpsExtensionTip: overview_rule_options
 HullPlatesExtensionTip: overview_rule_options
+OrbitalHabitatsExtensionTip: overview_rule_options
 DisableSalvageOpsModTip: overview_rule_options
 AddToAllStartingEmpire: overview_rule_options
 HigherMineralDecayIncreasesThe: overview_rule_options
@@ -494,3 +495,10 @@ SystemSalvageProductionTip: warfare_derelicts
 
 # Salvage platform panel
 SalvageHoldTip: derelicts_salvaging
+
+# Orbital habitats: the ship designer's habitat stats and the habitat limit message
+HabitatPopulationTip: expansion_orbital_habitats
+HabitatFoodTip: expansion_orbital_habitats
+HabitatCreditsTip: expansion_orbital_habitats
+HabitatResearchTip: expansion_orbital_habitats
+MaxHabitatsPerPlanet: expansion_orbital_habitats
