@@ -364,6 +364,23 @@ public class HabitatGovernorTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ACyberneticEmpireValuesNoFood()
+    {
+        IShipDesign farm = ResourceManager.Ships.GetDesign(FarmName);
+        int cybernetic = Player.data.Traits.Cybernetic;
+        try
+        {
+            Player.data.Traits.Cybernetic = 1;
+            AssertEqual(0.01f, 4 * Player.data.TaxRate + 3, ShipBuilder.HabitatValue(farm, Player),
+                        "a cybernetic empire doesn't eat: only the credits and the research count");
+        }
+        finally
+        {
+            Player.data.Traits.Cybernetic = cybernetic;
+        }
+    }
+
+    [TestMethod]
     public void TheBestHabitatIsTheBestTotalValueForItsCost()
     {
         Player.AddBuildableShip(Habitat);

@@ -276,14 +276,14 @@ namespace Ship_Game.AI
         // about a billion workers' output plus their taxes
         public const float HabitatValuePerBillionPop = 2f;
 
-        // A habitat's total value per turn from all four bonuses. Food and research count at face value;
-        // credits are taxed like a building's Income, so they count at the empire's tax rate.
-        // With a planet, a bonus counts only up to the room left under that planet's Globals cap.
+        // A habitat's total value per turn from all four bonuses. Food and research count at face value, food
+        // nothing for a cybernetic empire, which doesn't eat; credits are taxed like a building's Income, so they
+        // count at the empire's tax rate. With a planet, a bonus counts only up to the room left under its cap.
         public static float HabitatValue(IShipDesign design, Empire empire, Planet planet = null)
         {
             GamePlayGlobals g = GlobalStats.Defaults;
             float pop      = HabitatRoom(design.HabitatMaxPopIncrease, g.MaxHabitatPopPerPlanet, planet?.HabitatsPopBonus);
-            float food     = HabitatRoom(design.HabitatFood, g.MaxHabitatFoodPerPlanet, planet?.HabitatsFoodBonus);
+            float food     = empire.IsCybernetic ? 0f : HabitatRoom(design.HabitatFood, g.MaxHabitatFoodPerPlanet, planet?.HabitatsFoodBonus);
             float credits  = HabitatRoom(design.HabitatCredits, g.MaxHabitatCreditsPerPlanet, planet?.HabitatsCreditsBonus);
             float research = HabitatRoom(design.HabitatResearch, g.MaxHabitatResearchPerPlanet, planet?.HabitatsResearchBonus);
             return pop / 1000f * HabitatValuePerBillionPop + food + credits * empire.data.TaxRate + research;
