@@ -563,7 +563,9 @@
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\ColonySliderGroup.cs" />
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\ConstructionQueueScrollListItem.cs" />
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\GovernorDetailsComponent.cs" />
-    <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatScreenOrbitListItem.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatAssetListItem.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatBomberListItem.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatSquadListItem.cs" />
     <Compile Include="Ship_Game\GameScreens\DiplomacyScreen\DiplomacyOffersComponent.cs" />
     <Compile Include="Ship_Game\GameScreens\Espionage\AgentsPanel.cs" />
     <Compile Include="Ship_Game\GameScreens\Espionage\DossierPanel.cs" />
@@ -1022,7 +1024,6 @@
     <Compile Include="Ship_Game\StoryAndEvents\RandomEventManager.cs" />
     <Compile Include="Ship_Game\DropOptions.cs" />
     <Compile Include="Ship_Game\Debug\DebugPrimitives.cs" />
-    <Compile Include="Ship_Game\OrbitalAssetsUIElement.cs" />
     <Compile Include="Ship_Game\GameScreens\Universe\ColoniesListItem.cs" />
     <Compile Include="Ship_Game\StatTracker.cs" />
     <Compile Include="Ship_Game\Snapshot.cs" />

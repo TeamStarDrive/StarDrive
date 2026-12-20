@@ -23,19 +23,21 @@ namespace Ship_Game
         readonly Vector2 TitlePos;
         readonly Rectangle GridPos;
 
-        readonly ScrollList<CombatScreenOrbitListItem> OrbitSL;
-        readonly SubmenuScrollList<CombatScreenOrbitListItem> OrbitPanel;
-        readonly OrbitalAssetsUIElement AssetsPanel;
-        readonly UIButton InOrbit;
-        readonly Vector2[] ButtonHomes;
-        readonly Vector2 OrbitHome;
+        readonly ScrollList<CombatAssetListItem> AssetList;
+        readonly SubmenuScrollList<CombatAssetListItem> AssetPanel;
+        readonly Array<CombatSquadListItem> SurfaceItems = new();
+        readonly Array<CombatSquadListItem> SpaceItems = new();
+        readonly Array<CombatBomberListItem> BomberItems = new();
+        readonly UIButton FoldButton;
+        readonly UIButton UnfoldButton;
+        readonly float PanelHeight;
+        bool Folded;
         bool FieldLayout;
-        bool OrbitDropped;
+        bool TabChosen;
         bool WasFighting;
         PlanetGridSquare HoveredSquare;
         readonly Rectangle SelectedItemRect;
         Rectangle HoveredItemRect;
-        Rectangle AssetsRect;
         readonly TroopInfoUIElement TInfo;
         readonly TroopInfoUIElement HInfo;
         readonly UIButton LandAll;
@@ -48,7 +50,7 @@ namespace Ship_Game
         public PlanetGridSquare ActiveTile;
         public readonly ZoomedTileView ZoomedTile;
         readonly TileSquads Squads;
-        float OrbitalAssetsTimer; // X seconds per Orbital Assets update
+        float AssetsTimer;
 
         readonly Array<PlanetGridSquare> ReversedList = new();
         readonly Array<SmallExplosion> Explosions = new();
@@ -71,52 +73,56 @@ namespace Ship_Game
         readonly float[] DistancesByRow = { 437f, 379f, 311f, 229f, 128f, 0f };
         readonly float[] WidthByRow     = { 110f, 120f, 132f, 144f, 162f, 183f };
         readonly float[] StartXByRow    =  { 254f, 222f, 181f, 133f, 74f, 0f };
-        const string BombardDefaultText = "Bombard";
-        const string InOrbitText = "In Orbit";
-        public const float BarLeft = 10f;
-        public const float BarTop = 62f;
-        public const float BarGap = 6f;
+        public const int SurfaceTab = 0;
+        public const int SpaceTab = 1;
+        public const int BombersTab = 2;
+        public const float PanelLeft = 10f;
+        public const float PanelTop = 48f;
+        public const float PanelWidth = 470f;
+        public const int RowHeight = 48;
+        public const float TabsAndBorders = 34f;
+        public const float FoldedHeight = 34f;
+        public const float ButtonStrip = 40f;
+        public const float FieldLeft = 10f;
         public const float FieldTop = 92f;
-        static readonly Color BarColor = new(22, 30, 44, 210);
-        static readonly Color BarEdge = new(80, 110, 150);
 
         public CombatScreen(GameScreen parent, Planet p) : base(parent, p)
         {
             GridRect            = new Rectangle(ScreenWidth / 2 - 639, ScreenHeight - 490, 1278, 437);
             Rectangle titleRect = new Rectangle(ScreenWidth / 2 - 250, 44, 500, 80);
             TitlePos            = new Vector2(titleRect.X + titleRect.Width / 2 - Fonts.Arial20Bold.MeasureString(p.Name).X / 2f, titleRect.Y + titleRect.Height / 2 - Fonts.Laserian14.LineSpacing / 2);
-            AssetsRect          = new Rectangle(10, 48, 225, 200);
-            SelectedItemRect    = new Rectangle(10, 250, 225, 380);
-            HoveredItemRect     = new Rectangle(10, 250, 225, 380);
-            AssetsPanel = Add(new OrbitalAssetsUIElement(AssetsRect, ScreenManager, p.Universe.Screen, p));
+            PanelHeight         = PanelHeightFor(RowsFor(ScreenHeight));
+            var panelRect       = new RectF(PanelLeft, PanelTop, PanelWidth, PanelHeight);
+            SelectedItemRect    = new Rectangle((int)PanelLeft, (int)panelRect.Bottom + 10, 225, 380);
+            HoveredItemRect     = SelectedItemRect;
             TInfo = Add(new TroopInfoUIElement(SelectedItemRect, ScreenManager, p.Universe.Screen));
             HInfo = Add(new TroopInfoUIElement(HoveredItemRect, ScreenManager, p.Universe.Screen));
             TInfo.Visible = HInfo.Visible = false;
-            
-            int assetsX = AssetsRect.X + 20;
 
-            LandAll   = Button(ButtonStyle.DanButtonBlue, assetsX, AssetsRect.Y + 80, "Land All", OnLandAllClicked);
-            LaunchAll = Button(ButtonStyle.DanButtonBlue, assetsX, AssetsRect.Y + 110, "Launch All", OnLaunchAllClicked);
-            Bombard   = Button(ButtonStyle.DanButtonBlue, assetsX, AssetsRect.Y + 140, BombardDefaultText, OnBombardClicked);
+            AssetPanel = Add(new SubmenuScrollList<CombatAssetListItem>(panelRect,
+                new LocalizedText[] { GameText.SquadsOnSurface, GameText.SquadsInSpace, GameText.SquadsTabBombers }, RowHeight));
+            AssetPanel.SetBackground(Colors.TransparentBlackFill);
+            AssetList = AssetPanel.List;
+            AssetList.EnableItemEvents = false;
+            AssetList.ClientAreaSource = new ListArea(AssetPanel);
+
+            LaunchAll = Button(ButtonStyle.DanButton, 0f, 0f, GameText.LaunchAll, OnLaunchAllClicked);
+            LandAll   = Button(ButtonStyle.DanButton, 0f, 0f, GameText.LandAll, OnLandAllClicked);
+            Bombard   = Button(ButtonStyle.DanButton, 0f, 0f, GameText.BombardAll, OnBombardClicked);
             LandAll.Tooltip   = GameText.LandAllTroopsListedIn;
             LaunchAll.Tooltip = GameText.LaunchToSpaceAllTroops;
             Bombard.Tooltip   = GameText.OrdersAllBombequippedShipsIn;
-            InOrbit   = Button(ButtonStyle.DanButtonBlue, assetsX, AssetsRect.Y, InOrbitText, OnInOrbitClicked);
-            InOrbit.Visible = false;
-            InOrbit.Tooltip = GameText.OpensAPanelDisplayingAny;
-            LandAll.TextAlign = LaunchAll.TextAlign = Bombard.TextAlign = InOrbit.TextAlign = ButtonTextAlign.Left;
-            ButtonHomes = new[] { LandAll.Pos, LaunchAll.Pos, Bombard.Pos };
-
+            LandAll.TextAlign = LaunchAll.TextAlign = Bombard.TextAlign = ButtonTextAlign.Left;
             if (IsPlayerBombing())
                 Bombard.Style = ButtonStyle.DanButtonRed;
 
-            RectF orbitalAssetRect = new(assetsX + 220, AssetsRect.Y, 200, AssetsRect.Height * 2);
-            OrbitPanel = Add(new SubmenuScrollList<CombatScreenOrbitListItem>(orbitalAssetRect, InOrbitText, style:ListStyle.Blue));
-            OrbitHome = OrbitPanel.Pos;
-            OrbitSL = OrbitPanel.List;
-            OrbitSL.OnDoubleClick = OnTroopItemDoubleClick;
+            FoldButton = Arrow("NewUI/icon_queue_arrow_up", GameText.FoldAssetsTip, () => Fold(true));
+            UnfoldButton = Arrow("NewUI/icon_queue_arrow_down", GameText.UnfoldAssetsTip, () => Fold(false));
 
-            ZoomedTile = new ZoomedTileView(p, new RectF(BarLeft, FieldTop, ScreenWidth - 2f * BarLeft, ScreenHeight - FieldTop - BarLeft));
+            AssetPanel.OnTabChange = _ => OnTabChanged();
+            ApplyFold();
+
+            ZoomedTile = new ZoomedTileView(p, new RectF(FieldLeft, FieldTop, ScreenWidth - 2f * FieldLeft, ScreenHeight - FieldTop - FieldLeft));
             Squads = new TileSquads(p);
 
             var colonyGrid = new Rectangle(ScreenWidth / 2 - ScreenWidth * 2 / 3 / 2, 130, ScreenWidth * 2 / 3, ScreenWidth * 2 / 3 * 5 / 7);
@@ -179,36 +185,75 @@ namespace Ship_Game
         }
 
         internal bool ShowsField => FieldLayout;
-        internal Vector2 FieldTitlePos => new(TitlePos.X, FieldTop + BarGap);
-        internal RectF BarRect => new(BarLeft - 4f, BarTop - 4f, InOrbit.Right - BarLeft + 8f, InOrbit.Height + 8f);
+
+        sealed class ListArea : IClientArea
+        {
+            readonly Submenu Panel;
+            public ListArea(Submenu panel) { Panel = panel; }
+            public RectF ClientArea => new(Panel.ClientArea.X, Panel.ClientArea.Y, Panel.ClientArea.W, Panel.ClientArea.H - ButtonStrip);
+        }
+
+        internal static int RowsFor(int screenHeight) => screenHeight > 1200 ? 7 : 5;
+
+        static float PanelHeightFor(int rows)
+            => TabsAndBorders + ScrollListBase.PaddingTop + ScrollListBase.PaddingBot + rows * (RowHeight + 4f) + 4f + ButtonStrip;
+
+        UIButton Arrow(string texture, GameText tip, Action click)
+        {
+            var style = new UIButton.StyleTextures(texture, texture + "_hover1", texture + "_hover2");
+            UIButton arrow = Add(new UIButton(style, new Vector2(18f, 16f), LocalizedText.None));
+            arrow.OnClick += _ => click();
+            arrow.Tooltip = tip;
+            arrow.Pos = new Vector2(PanelLeft + PanelWidth - 26f, PanelTop + 4f);
+            return arrow;
+        }
+
+        bool ShowsFolded => Folded && FieldLayout;
+
+        void Fold(bool fold)
+        {
+            Folded = fold;
+            ApplyFold();
+        }
+
+        void ApplyFold()
+        {
+            AssetPanel.Size = new Vector2(PanelWidth, ShowsFolded ? FoldedHeight : PanelHeight);
+            AssetPanel.PerformLayout();
+            AssetList.PerformLayout();
+            AssetList.Visible = !ShowsFolded && AssetList.NumEntries > 0;
+            FoldButton.Visible = FieldLayout && !Folded;
+            UnfoldButton.Visible = FieldLayout && Folded;
+            PlaceTabButtons();
+        }
+
+        void OnTabChanged()
+        {
+            ShowTab();
+            if (ShowsFolded)
+                Fold(false);
+        }
 
         void ArrangeFor(bool field)
         {
             if (field == FieldLayout)
                 return;
             FieldLayout = field;
-            AssetsPanel.Visible = !field;
-            InOrbit.Visible = field;
-            UIButton[] buttons = { LandAll, LaunchAll, Bombard };
-            float x = BarLeft;
-            for (int i = 0; i < buttons.Length; ++i)
-            {
-                buttons[i].Pos = field ? new Vector2(x, BarTop) : ButtonHomes[i];
-                x += buttons[i].Width + BarGap;
-            }
-            InOrbit.Pos = new Vector2(x, BarTop);
-            OrbitPanel.Pos = field ? new Vector2(x, BarTop + InOrbit.Height + BarGap) : OrbitHome;
-            OrbitPanel.PerformLayout();
-            OrbitSL.PerformLayout();
-            OrbitPanel.Visible = !field || OrbitDropped;
             if (field)
                 TInfo.Visible = HInfo.Visible = false;
+            ApplyFold();
         }
 
-        void OnInOrbitClicked(UIButton b)
+        void PlaceTabButtons()
         {
-            OrbitDropped = !OrbitDropped;
-            OrbitPanel.Visible = OrbitDropped;
+            RectF area = AssetPanel.ClientArea;
+            UIButton[] buttons = { LaunchAll, LandAll, Bombard };
+            for (int i = 0; i < buttons.Length; ++i)
+            {
+                UIButton button = buttons[i];
+                button.Pos = new Vector2(area.CenterX - button.Width / 2f, area.Bottom - ButtonStrip / 2f - button.Height / 2f);
+                button.Visible = i == AssetPanel.SelectedIndex && !ShowsFolded;
+            }
         }
 
         public void PlayBombImpact(PlanetGridSquare tile)
@@ -270,20 +315,11 @@ namespace Ship_Game
             else
                 DrawGridSurface(batch);
 
-            if (FieldLayout)
-            {
-                RectF bar = BarRect;
-                batch.FillRectangle(bar, BarColor);
-                batch.DrawRectangle(bar, BarEdge);
-                batch.DrawString(Fonts.Arial20Bold, P.Name, FieldTitlePos, OwnerColor);
-                base.Draw(batch, elapsed);
-                return;
-            }
-
             batch.DrawString(Fonts.Arial20Bold, P.Name, TitlePos, OwnerColor);
-            LaunchAll.Draw(batch, elapsed);
-            LandAll.Draw(batch, elapsed);
             base.Draw(batch, elapsed);
+            if (FieldLayout)
+                return;
+
             batch.SafeEnd();
 
             batch.SafeBegin(SpriteBlendMode.Additive);
@@ -566,9 +602,9 @@ namespace Ship_Game
             }
             bool instantLand = P.WeCanLandTroopsViaSpacePort(Player);
             int room = P.RoomForSquads(Player);
-            for (int i = OrbitSL.AllEntries.Count-1; i >= 0; i--)
+            for (int i = SpaceItems.Count - 1; i >= 0; i--)
             {
-                CombatScreenOrbitListItem item = OrbitSL.AllEntries[i];
+                CombatSquadListItem item = SpaceItems[i];
                 if (instantLand)
                 {
                     if (room > 0 && TryLandTroop(item))
@@ -585,7 +621,8 @@ namespace Ship_Game
                     troopShip.AI.OrderLandAllTroops(P, clearOrders: true, Input.CursorPosition);
                 }
             }
-            OrbitSL.Reset();
+            SpaceItems.Clear();
+            ShowTab();
         }
 
         void OnLaunchAllClicked(UIButton b)
@@ -606,12 +643,29 @@ namespace Ship_Game
             }
         }
 
+        internal bool IsBombing(Ship ship)
+        {
+            return ship.AI.State == AI.AIState.Bombard && ship.AI.OrderQueue.Any(g => g.TargetPlanet == P);
+        }
+
         bool IsPlayerBombing()
         {
             if (!TryGetNumBombersCanBomb(out Ship[] bomberList))
                 return false;
+            for (int i = 0; i < bomberList.Length; ++i)
+                if (IsBombing(bomberList[i]))
+                    return true;
+            return false;
+        }
 
-            return bomberList.Any(s => s.AI.State == AI.AIState.Bombard && s.AI.OrderQueue.Any(o => o.TargetPlanet == P));
+        internal void ToggleBombing(CombatBomberListItem item)
+        {
+            Ship bomber = item.Bomber;
+            if (IsBombing(bomber))
+                bomber.OrderToOrbit(P, clearOrders: true, AI.MoveOrder.Aggressive);
+            else
+                bomber.AI.OrderBombardPlanet(P, clearOrders: true);
+            Bombard.Style = IsPlayerBombing() ? ButtonStyle.DanButtonRed : ButtonStyle.DanButton;
         }
 
         void OnBombardClicked(UIButton b)
@@ -619,16 +673,15 @@ namespace Ship_Game
             if (!TryGetNumBombersCanBomb(out Ship[] bomberList))
                 return;
 
-            var bombingNowList = bomberList.Filter(s => s.AI.State == AI.AIState.Bombard && s.AI.OrderQueue.Any(o => o.TargetPlanet == P));
+            var bombingNowList = bomberList.Filter(IsBombing);
             if (bombingNowList.Length > 0) // need to cancel bombing
             {
-                Bombard.Style = ButtonStyle.DanButtonBlue;
+                Bombard.Style = ButtonStyle.DanButton;
                 foreach (Ship bomber in bombingNowList)
                     bomber.OrderToOrbit(P, clearOrders:!Input.IsShiftKeyDown, AI.MoveOrder.Aggressive);
             }
             else
             {
-                // Cancel bombardment 
                 Bombard.Style = ButtonStyle.DanButtonRed;
                 foreach (Ship bomber in bomberList)
                 {
@@ -647,7 +700,13 @@ namespace Ship_Game
             return bombersList?.Length > 0;
         }
 
-        void OnTroopItemDoubleClick(CombatScreenOrbitListItem item)
+        internal bool SquadCanLand(Troop troop)
+            => troop.HostShip is { Active: true } && !Player.InvasionBlockedNotEnoughWarmup(P.Owner) && P.RoomForSquads(troop.Loyalty) > 0;
+
+        internal bool SquadCanLaunch(Troop troop)
+            => troop.Loyalty == Player && troop.CanLaunch && P.Troops.Contains(troop);
+
+        internal void LandSquad(CombatSquadListItem item)
         {
             if (P.WeCanLandTroopsViaSpacePort(item.Troop.Loyalty))
                 TryLandTroop(item);
@@ -655,14 +714,43 @@ namespace Ship_Game
                 TryLandTroopViaShip(item);
         }
 
-        void TryLandTroopViaShip(CombatScreenOrbitListItem item)
+        internal void LaunchSquad(CombatSquadListItem item)
         {
-            Ship ship = item.Troop.HostShip;
-            if (ship != null && ship.Carrier.TryScrambleSingleAssaultShuttle(item.Troop, out Ship shuttle))
-                shuttle.AI.OrderLandAllTroops(P, clearOrders: true, Input.CursorPosition);
+            if (!TryLaunch(item.Troop))
+            {
+                GameAudio.NegativeClick();
+                return;
+            }
+            GameAudio.TroopTakeOff();
+            SurfaceItems.Remove(item);
+            ShowTab();
+            ResetNextFrame = true;
         }
 
-        bool TryLandTroop(CombatScreenOrbitListItem item)
+        void TryLandTroopViaShip(CombatSquadListItem item)
+        {
+            Ship ship = item.Troop.HostShip;
+            if (ship == null || !SquadCanLand(item.Troop))
+            {
+                GameAudio.NegativeClick();
+                return;
+            }
+            bool sent;
+            if (ship.ShipData.Role == RoleName.troop || !ship.Carrier.HasActiveTroopBays)
+                sent = ship.AI.OrderLandAllTroops(P, clearOrders: true, Input.CursorPosition);
+            else
+                sent = ship.Carrier.TryScrambleSingleAssaultShuttle(item.Troop, out Ship shuttle)
+                    && shuttle.AI.OrderLandAllTroops(P, clearOrders: true, Input.CursorPosition);
+            if (!sent)
+            {
+                GameAudio.NegativeClick();
+                return;
+            }
+            SpaceItems.Remove(item);
+            ShowTab();
+        }
+
+        bool TryLandTroop(CombatSquadListItem item)
         {
             Troop troop = item.Troop;
             if (Player.InvasionBlockedNotEnoughWarmup(P.Owner) || P.RoomForSquads(troop.Loyalty) == 0)
@@ -671,8 +759,9 @@ namespace Ship_Game
                 return false;
             }
 
-            OrbitSL.Remove(item);
-            OrbitalAssetsTimer = 0;
+            SpaceItems.Remove(item);
+            ShowTab();
+            AssetsTimer = 0;
             Planet planet = P;
             Universe.Screen.RunOnSimThread(() =>
             {
@@ -716,7 +805,7 @@ namespace Ship_Game
             HoveredSquare = null;
             if (FieldLayout)
             {
-                if (!inputCaptured && ZoomedTile.Rect.HitTest(input.CursorPosition))
+                if (!inputCaptured && ZoomedTile.Rect.HitTest(input.CursorPosition) && !AssetPanel.Rect.HitTest(input.CursorPosition))
                     inputCaptured = ZoomedTile.HandleInput(input);
                 ArrangeFor(FieldShown);
                 return inputCaptured;
@@ -796,7 +885,7 @@ namespace Ship_Game
         {
             if (ResetNextFrame)
             {
-                OrbitalAssetsTimer = 2;
+                AssetsTimer = 2;
                 ResetNextFrame     = false;
             }
 
@@ -808,7 +897,7 @@ namespace Ship_Game
             ArrangeFor(FieldShown);
             PlayRumble(fighting && !P.Universe.Paused);
 
-            OrbitSL.Visible = OrbitSL.NumEntries > 0;
+            AssetList.Visible = AssetList.NumEntries > 0 && !ShowsFolded;
             UpdateOrbitalAssets(elapsedTime);
             if (DidHandleInput)
                 ZoomedTile.MoveView(Input, elapsedTime);
@@ -829,25 +918,126 @@ namespace Ship_Game
 
         void UpdateOrbitalAssets(float elapsedTime)
         {
-            OrbitalAssetsTimer -= elapsedTime;
-            if (OrbitalAssetsTimer > 0f)
+            AssetsTimer -= elapsedTime;
+            if (AssetsTimer > 0f)
                 return;
 
-            OrbitalAssetsTimer = 1;
+            AssetsTimer = 1;
 
-            Array<Troop> orbitingTroops = GetOrbitingTroops(Player);
-
-            OrbitSL.RemoveFirstIf(item => !orbitingTroops.ContainsRef(item.Troop));
-            Troop[] toAdd = orbitingTroops.Filter(troop => !OrbitSL.Any(item => item.Troop == troop));
-
-            foreach (Troop troop in toAdd)
-                OrbitSL.AddItem(new CombatScreenOrbitListItem(P.Universe, troop));
+            bool changed = Refresh(SpaceItems, GetOrbitingTroops(Player), t => new CombatSquadListItem(this, t, inSpace: true));
+            changed |= Refresh(SurfaceItems, SquadsOnSurface(Player), t => new CombatSquadListItem(this, t, inSpace: false));
+            changed |= Refresh(BomberItems, AvailableBombers(), s => new CombatBomberListItem(this, s));
+            if (!TabChosen)
+            {
+                TabChosen = true;
+                AssetPanel.SelectedIndex = SpaceItems.Count > 0 ? SpaceTab : SurfaceTab;
+            }
+            UpdateTabTitles();
+            if (changed)
+                ShowTab();
 
             UpdateLaunchAllButton(P.Troops.NumTroopsCanLaunchFor(P.Universe.Player));
-            UpdateLandAllButton(OrbitSL.NumEntries);
-            InOrbit.Text = $"{InOrbitText} ({OrbitSL.NumEntries})";
+            UpdateLandAllButton(SpaceItems.Count);
             UpdateBombersButton();
         }
+
+        static bool Refresh<TItem, TAsset>(Array<TItem> items, Array<TAsset> assets, Func<TAsset, TItem> make)
+            where TItem : CombatAssetListItem where TAsset : class
+        {
+            bool changed = false;
+            for (int i = items.Count - 1; i >= 0; --i)
+            {
+                if (!assets.ContainsRef((TAsset)items[i].Asset))
+                {
+                    items.RemoveAt(i);
+                    changed = true;
+                }
+            }
+            for (int i = 0; i < assets.Count; ++i)
+            {
+                if (!Lists(items, assets[i]))
+                {
+                    items.Add(make(assets[i]));
+                    changed = true;
+                }
+            }
+            return changed;
+        }
+
+        static bool Lists<TItem>(Array<TItem> items, object asset) where TItem : CombatAssetListItem
+        {
+            for (int i = 0; i < items.Count; ++i)
+                if (items[i].Asset == asset)
+                    return true;
+            return false;
+        }
+
+        Array<Ship> AvailableBombers()
+        {
+            var bombers = new Array<Ship>();
+            if (P.Owner == null || P.Owner == Player || !TryGetNumBombersCanBomb(out Ship[] ships))
+                return bombers;
+            for (int i = 0; i < ships.Length; ++i)
+                bombers.Add(ships[i]);
+            return bombers;
+        }
+
+        Array<Troop> SquadsOnSurface(Empire owner)
+        {
+            var squads = new Array<Troop>();
+            Troop[] here = P.Troops.TroopsSafeToRead(out int count);
+            for (int i = 0; i < count; ++i)
+            {
+                Troop troop = here[i];
+                if (troop != null && troop.Loyalty == owner)
+                    squads.Add(troop);
+            }
+            return squads;
+        }
+
+        void UpdateTabTitles()
+        {
+            string[] titles =
+            {
+                $"{Localizer.Token(GameText.SquadsOnSurface)} ({SurfaceItems.Count})",
+                $"{Localizer.Token(GameText.SquadsInSpace)} ({SpaceItems.Count})",
+                $"{Localizer.Token(GameText.SquadsTabBombers)} ({BomberItems.Count})",
+            };
+            bool changed = false;
+            for (int i = 0; i < titles.Length; ++i)
+            {
+                if (AssetPanel.Tabs[i].Title != titles[i])
+                {
+                    AssetPanel.Tabs[i].Title = titles[i];
+                    changed = true;
+                }
+            }
+            if (!changed)
+                return;
+            AssetPanel.PerformLayout();
+            AssetList.PerformLayout();
+            PlaceTabButtons();
+        }
+
+        void ShowTab()
+        {
+            int tab = AssetPanel.SelectedIndex;
+            if (tab == BombersTab)
+                AssetList.SetItems(BomberItems);
+            else
+                AssetList.SetItems(tab == SpaceTab ? SpaceItems : SurfaceItems);
+            UpdateTabTitles();
+            PlaceTabButtons();
+        }
+
+        internal Submenu AssetPanelForTesting => AssetPanel;
+        internal ScrollList<CombatAssetListItem> AssetListForTesting => AssetList;
+        internal Array<CombatSquadListItem> SpaceItemsForTesting => SpaceItems;
+        internal Array<CombatSquadListItem> SurfaceItemsForTesting => SurfaceItems;
+        internal Array<CombatBomberListItem> BomberItemsForTesting => BomberItems;
+        internal UIButton FoldButtonForTesting => FoldButton;
+        internal UIButton UnfoldButtonForTesting => UnfoldButton;
+        internal UIButton TabButtonForTesting(int tab) => tab == SurfaceTab ? LaunchAll : tab == SpaceTab ? LandAll : Bombard;
 
         Array<Troop> GetOrbitingTroops(Empire owner)
         {
@@ -903,12 +1093,12 @@ namespace Ship_Game
             if (numTroops > 0)
             {
                 LandAll.Enabled = true;
-                LandAll.Text    = $"Land All ({Math.Min(OrbitSL.NumEntries, P.RoomForSquads(Player))})";
+                LandAll.Text    = $"{Localizer.Token(GameText.LandAll)} ({Math.Min(numTroops, P.RoomForSquads(Player))})";
             }
             else
             {
                 LandAll.Enabled = false;
-                LandAll.Text     = "Land All";
+                LandAll.Text     = GameText.LandAll;
             }
 
         }
@@ -918,38 +1108,26 @@ namespace Ship_Game
             if (numTroopsCanLaunch > 0)
             {
                 LaunchAll.Enabled = true;
-                LaunchAll.Text    = $"Launch All ({numTroopsCanLaunch})";
+                LaunchAll.Text    = $"{Localizer.Token(GameText.LaunchAll)} ({numTroopsCanLaunch})";
             }
             else
             {
                 LaunchAll.Enabled = false;
-                LaunchAll.Text    = "Launch All";
+                LaunchAll.Text    = GameText.LaunchAll;
             }
         }
 
         void UpdateBombersButton()
         {
-            if (P.Owner == null || P.Owner == Player)
-            {
-                Bombard.Enabled = false;
-                return;
-            }
-
-            if (TryGetNumBombersCanBomb(out Ship[] bomberList))
-            {
-                Bombard.Enabled = true;
-                Bombard.Text = $"{BombardDefaultText} ({bomberList.Length})";
-            }
-            else
-            {
-                Bombard.Enabled = false;
-                Bombard.Text    = BombardDefaultText;
-            }
+            Bombard.Enabled = BomberItems.Count > 0;
+            Bombard.Text = BomberItems.Count > 0
+                ? $"{Localizer.Token(GameText.BombardAll)} ({BomberItems.Count})"
+                : Localizer.Token(GameText.BombardAll);
         }
 
         public bool TryLaunch(Troop troop)
         {
-            if (troop == null || troop.Loyalty != Player || !troop.CanLaunch || !P.Troops.Contains(troop))
+            if (troop == null || !SquadCanLaunch(troop))
                 return false;
 
             P.QueueLaunch(troop);

@@ -404,6 +404,7 @@
     <Compile Include="Universe\TroopOrderButtonsTests.cs" />
     <Compile Include="UI\PlanetViewTests.cs" />
     <Compile Include="UI\BattleRumbleTests.cs" />
+    <Compile Include="UI\CombatAssetPanelTests.cs" />
     <Compile Include="UI\TileSquadsTests.cs" />
     <Compile Include="UI\ZoomedTileViewTests.cs" />
     <Compile Include="UI\ZoomedTileUnitsTests.cs" />

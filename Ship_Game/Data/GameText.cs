@@ -6846,6 +6846,32 @@ namespace Ship_Game
         PlanetPopulationOf = 7562,
         /// <summary>DPS (soft/hard)</summary>
         GroundDpsSoftHard = 7563,
+        /// <summary>Surface</summary>
+        SquadsOnSurface = 7564,
+        /// <summary>Space</summary>
+        SquadsInSpace = 7565,
+        /// <summary>Land</summary>
+        LandSquad = 7566,
+        /// <summary>Launch</summary>
+        LaunchSquad = 7567,
+        /// <summary>Land this squad on the planet: at once through the space</summary>
+        LandSquadTip = 7568,
+        /// <summary>Launch this squad into orbit aboard a troop ship. Grayed</summary>
+        LaunchSquadTip = 7569,
+        /// <summary>Bombers</summary>
+        SquadsTabBombers = 7570,
+        /// <summary>Bombard All</summary>
+        BombardAll = 7571,
+        /// <summary>Order this ship to bombard the planet. While it is</summary>
+        BombardShipTip = 7572,
+        /// <summary>Fold the panel up to its tabs, to see the field under</summary>
+        FoldAssetsTip = 7573,
+        /// <summary>Open the panel again.</summary>
+        UnfoldAssetsTip = 7574,
+        /// <summary>Land All</summary>
+        LandAll = 7575,
+        /// <summary>Launch All</summary>
+        LaunchAll = 7576,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

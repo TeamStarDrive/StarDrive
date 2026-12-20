@@ -12,19 +12,18 @@ namespace UnitTests.UI;
 /// <summary>
 /// The planet's field on the combat screen. At peace the screen shows the tile grid beside its side panels; it switches
 /// to the field by itself when a fight starts on the planet or when it opens during one, and only then: a click on the
-/// grid selects the building under it (3310, 3314). The field is drawn over the whole screen under a bar, fitted to the
+/// grid selects the building under it (3310, 3314). The field is drawn over the whole screen, fitted to the
 /// screen (3299, 3311); the mouse wheel zooms it toward the pointer, a little a notch, up to twice and back to the
 /// whole field, and a zoomed field moves by dragging it, also off the field, or with WASD or the arrow keys while the
 /// combat screen has the input, never past its edges (3334). It is seen in perspective: its far edge is 80% of its near edge and everything
-/// on it is drawn smaller toward the back. Over the field the side panels fold into the bar: Land All, Launch All,
-/// Bombard and an In Orbit button that drops the In Orbit list under it. A right click or the field's close button
-/// brings back the grid and its panels without closing the combat screen, and the field stays closed until the
+/// on it is drawn smaller toward the back. The assets panel stays at the top left over the field as over the grid,
+/// with no bar (3395). A right click or the field's close button
+/// brings back the grid without closing the combat screen, and the field stays closed until the
 /// next fight starts; once the fight is over it stays 2 s, then goes back to the grid by itself. Each switch takes
 /// 0.9 s: the planet's map and its grid fade out as the field fades in, at the same time, rising into place, and back
-/// the other way, the field fading as it sinks, the panels and the bar changing places halfway (3385, 3390, 3391). Escape leaves the combat screen for the universe,
+/// the other way, the field fading as it sinks (3385, 3390, 3391). Escape leaves the combat screen for the universe,
 /// on the field as from the grid (3319). Clicks on the field stay on it, but a cursor merely
-/// resting on it leaves the keys to the rest of the game. A squad in orbit lands by a double click on it in the In Orbit
-/// list; it is not dragged out of the list, since where it is dropped does not matter on the field (3315).
+/// resting on it leaves the keys to the rest of the game.
 /// </summary>
 [TestClass]
 public class ZoomedTileViewTests : StarDriveTest
@@ -321,21 +320,20 @@ public class ZoomedTileViewTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheFieldFillsTheScreenUnderTheBarFittedToItWithNoScrolling()
+    public void TheFieldFillsTheScreenFittedToItWithNoScrolling()
     {
-        var room = new RectF(CombatScreen.BarLeft, CombatScreen.FieldTop, Screen.ScreenWidth - 2f * CombatScreen.BarLeft,
-                             Screen.ScreenHeight - CombatScreen.FieldTop - CombatScreen.BarLeft);
+        var room = new RectF(CombatScreen.FieldLeft, CombatScreen.FieldTop, Screen.ScreenWidth - 2f * CombatScreen.FieldLeft,
+                             Screen.ScreenHeight - CombatScreen.FieldTop - CombatScreen.FieldLeft);
         RectF fitted = ZoomedTileView.Fit(room, out float scale);
-        Assert.AreEqual(fitted, View.Rect, "the field takes the screen under the bar, at the field's shape");
+        Assert.AreEqual(fitted, View.Rect, "the field takes the screen under the planet's name, at the field's shape");
         Assert.AreEqual(scale, View.Scale, 0.0001f, "at the scale that fits it");
-        Assert.IsTrue(CombatScreen.FieldTop >= Screen.BarRect.Bottom, "its room starts under the bar, so on any screen the field is under it");
         Assert.IsTrue(View.Rect.Bottom <= Screen.ScreenHeight, "and its near edge is on the screen");
         Assert.IsTrue(View.FieldToScreen(0f, GroundFight.FieldDepth).X >= 0f, "the staging area's near corner is on the screen");
         Assert.IsTrue(View.FieldToScreen(GroundFight.FieldWidth, GroundFight.FieldDepth).X <= Screen.ScreenWidth,
                       "and the battlefield's, so the whole field shows with no scrolling");
 
-        ZoomedTileView.Fit(new RectF(CombatScreen.BarLeft, CombatScreen.FieldTop, 1920f - 2f * CombatScreen.BarLeft,
-                                     1080f - CombatScreen.FieldTop - CombatScreen.BarLeft), out float hd);
+        ZoomedTileView.Fit(new RectF(CombatScreen.FieldLeft, CombatScreen.FieldTop, 1920f - 2f * CombatScreen.FieldLeft,
+                                     1080f - CombatScreen.FieldTop - CombatScreen.FieldLeft), out float hd);
         Assert.AreEqual(7.25f, hd, 0.01f, "on a 1920 x 1080 screen 7.25 px a field unit, fitted to its width");
         Assert.AreEqual(49f, ZoomedTileView.FrameSize * hd, 0.5f, "a soldier's frame 49 px");
     }
@@ -425,7 +423,7 @@ public class ZoomedTileViewTests : StarDriveTest
                       $"the map and its grid fading away as the field fades in: {Screen.GridSwitchAlpha}, {Screen.FieldSwitchAlpha}");
         AssertEqual(0.0001f, 1f, Screen.GridSwitchAlpha + Screen.FieldSwitchAlpha, "at the same time, one as much as the other (3391)");
         StepFor(CombatScreen.SwitchTime * 0.4f);
-        Assert.IsTrue(Screen.ShowsField, "past its middle the bar takes the panels' place");
+        Assert.IsTrue(Screen.ShowsField, "past its middle the field's layout takes over");
         Assert.IsTrue(Screen.FieldSwitchAlpha > Screen.GridSwitchAlpha && Screen.FieldSwitchAlpha < 1f,
                       $"the field more there than the map, still fading in: {Screen.FieldSwitchAlpha}");
         AssertEqual(0.0001f, 1f, Screen.GridSwitchAlpha + Screen.FieldSwitchAlpha, "the map fading out as much as the field fades in");
@@ -444,7 +442,7 @@ public class ZoomedTileViewTests : StarDriveTest
         Assert.IsFalse(Screen.Switching, "before it switches back");
         StepFor(0.2f + CombatScreen.SwitchTime * 0.3f);
         Assert.IsTrue(Screen.Switching, "then the switch plays back");
-        Assert.IsTrue(Screen.ShowsField, "the bar staying for its first half");
+        Assert.IsTrue(Screen.ShowsField, "the field's layout staying for its first half");
         Assert.IsTrue(Screen.FieldSwitchAlpha < 1f && Screen.FieldSwitchDrop > 0f,
                       $"the field fading as it sinks: {Screen.FieldSwitchAlpha}, {Screen.FieldSwitchDrop} px");
         StepFor(CombatScreen.SwitchTime * 0.4f);
@@ -484,7 +482,7 @@ public class ZoomedTileViewTests : StarDriveTest
     }
 
     [TestMethod]
-    public void EachFrameOfTheSwitchBackTheLayoutMatchesItSoDrawingNeverShowsTheInOrbitListBeforeItsUpdate()
+    public void EachFrameOfTheSwitchBackTheLayoutMatchesItSoDrawingNeverShowsAPanelBeforeItsUpdate()
     {
         Troop raiders = Place("Space Marine", Enemy);
         Place("Space Marine", Player);
@@ -502,7 +500,7 @@ public class ZoomedTileViewTests : StarDriveTest
                         $"frame {frame}: the update arranges the panels for the switch as it is drawn, so drawing never changes them");
             flipped |= !Screen.ShowsField;
         }
-        Assert.IsTrue(flipped, "setup: the switch back brought the side panels and the In Orbit list back");
+        Assert.IsTrue(flipped, "setup: the switch back brought the grid's layout back");
     }
 
     [TestMethod]
@@ -547,48 +545,26 @@ public class ZoomedTileViewTests : StarDriveTest
     }
 
     [TestMethod]
-    public void OverTheFieldThePanelsFoldIntoABarAndComeBackWhenItCloses()
+    public void TheAssetsPanelStaysAtTheTopLeftOverTheGridAndTheFieldWithNoBar()
     {
-        var landAll = Member<UIButton>("LandAll");
-        var launchAll = Member<UIButton>("LaunchAll");
-        var bombard = Member<UIButton>("Bombard");
-        var inOrbit = Member<UIButton>("InOrbit");
-        var assets = Member<UIElementV2>("AssetsPanel");
-        var orbit = Member<UIElementV2>("OrbitPanel");
-        var orbitList = Member<UIElementV2>("OrbitSL");
-        Vector2[] homes = { landAll.Pos, launchAll.Pos, bombard.Pos, orbit.Pos };
-        Assert.IsFalse(inOrbit.Visible, "setup: on the grid the In Orbit list shows beside the panels, with no button for it");
+        var panel = Member<UIElementV2>("AssetPanel");
+        var list = Member<UIElementV2>("AssetList");
+        Vector2 home = panel.Pos;
+        Assert.AreEqual(new Vector2(CombatScreen.PanelLeft, CombatScreen.PanelTop), home, "setup: on the grid the assets panel is at the top left");
+        Assert.IsTrue(panel.Visible, "and shows");
 
         View.Open();
         Step();
         Assert.IsTrue(Screen.ShowsField, "setup: the field is open");
-        Assert.AreEqual(new Vector2(CombatScreen.BarLeft, CombatScreen.BarTop), landAll.Pos, "Land All starts the bar");
-        Assert.AreEqual(new Vector2(landAll.Right + CombatScreen.BarGap, CombatScreen.BarTop), launchAll.Pos, "Launch All beside it");
-        Assert.AreEqual(new Vector2(launchAll.Right + CombatScreen.BarGap, CombatScreen.BarTop), bombard.Pos, "then Bombard");
-        Assert.AreEqual(new Vector2(bombard.Right + CombatScreen.BarGap, CombatScreen.BarTop), inOrbit.Pos, "then the In Orbit button");
-        Assert.IsTrue(inOrbit.Visible, "which shows on the bar");
-        Assert.IsFalse(assets.Visible, "the Orbital Assets panel folds away");
-        Assert.IsFalse(orbit.Visible, "and the In Orbit list until its button is clicked");
-        Assert.IsTrue(View.Rect.Y >= CombatScreen.FieldTop, "the field lies under the bar");
-        Assert.IsTrue(Screen.FieldTitlePos.Y >= Screen.BarRect.Bottom, "and the planet's name too, clear of the bar on any screen");
-
-        ClickAt(inOrbit.Center);
-        Assert.IsTrue(orbit.Visible, "the In Orbit button drops the list");
-        Assert.AreEqual(new Vector2(inOrbit.X, inOrbit.Bottom + CombatScreen.BarGap), orbit.Pos, "under the button");
-        Assert.IsTrue(Inside(orbitList, orbit), "its squads with it");
-        ClickAt(inOrbit.Center);
-        Assert.IsFalse(orbit.Visible, "and a second click folds it again");
+        Assert.AreEqual(home, panel.Pos, "over the field the panel stays where it was");
+        Assert.IsTrue(panel.Visible, "and shows, with no bar and no button to drop it");
+        Assert.IsTrue(Inside(list, panel), "its list with it");
 
         CloseWithRightClick();
         Step();
         Assert.IsFalse(Screen.ShowsField, "a right click closes the field");
-        Assert.AreEqual(homes[0], landAll.Pos, "Land All goes back on its panel");
-        Assert.AreEqual(homes[1], launchAll.Pos, "Launch All too");
-        Assert.AreEqual(homes[2], bombard.Pos, "and Bombard");
-        Assert.AreEqual(homes[3], orbit.Pos, "the In Orbit list beside them");
-        Assert.IsTrue(orbit.Visible && assets.Visible, "both panels show again");
-        Assert.IsTrue(Inside(orbitList, orbit), "the list with its squads");
-        Assert.IsFalse(inOrbit.Visible, "and the In Orbit button goes");
+        Assert.AreEqual(home, panel.Pos, "and the panel is still there over the grid");
+        Assert.IsTrue(panel.Visible, "showing");
     }
 
     [TestMethod]
@@ -644,13 +620,5 @@ public class ZoomedTileViewTests : StarDriveTest
             MockInput.MousePos = mouseBefore;
             Update();
         }
-    }
-
-    [TestMethod]
-    public void ASquadInOrbitLandsByADoubleClickAndIsNotDraggedOutOfTheList()
-    {
-        var orbitList = Member<ScrollList<CombatScreenOrbitListItem>>("OrbitSL");
-        Assert.IsTrue(orbitList.EnableItemEvents, "a double click on a squad in the In Orbit list lands it");
-        Assert.IsFalse(orbitList.EnableDragOutEvents, "where it lands on the field does not matter, so it is not dragged out of the list");
     }
 }
