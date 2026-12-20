@@ -371,12 +371,28 @@ namespace Ship_Game
         // Orbital habitats are an economic build: a governed colony near its max population, with no
         // fighting on the planet or in space near it, orders one at a time while under the habitat limit,
         // if its civilian budget covers the upkeep. Does nothing if the empire has no habitat design.
+        // the governor's habitat never takes the orbital room it still wants for its platforms, stations and shipyards
+        bool HabitatLeavesRoomForDefense
+            => OrbitalStations.Count + AllOrbitalsBeingBuilt(Owner) + 1 + DefenseOrbitalsStillWanted() <= ShipBuilder.OrbitalsLimit;
+
+        int DefenseOrbitalsStillWanted()
+        {
+            if (OwnerIsPlayer && (!GovOrbitals || SpecializedTradeHub))
+                return 0;
+            int platforms = FilterOrbitals(RoleName.platform).Count + OrbitalsBeingBuilt(RoleName.platform);
+            int stations  = FilterOrbitals(RoleName.station).Count + OrbitalsBeingBuilt(RoleName.station);
+            int shipyards = NumShipyards + ShipyardsBeingBuilt(Owner);
+            return Math.Max(0, WantedPlatforms - platforms) + Math.Max(0, WantedStations - stations)
+                 + Math.Max(0, WantedShipyards - shipyards);
+        }
+
         void TryBuildHabitat(PlanetBudget budget)
         {
             if (!Universe.P.OrbitalHabitats // the rule option is off: habitats are ignored
                 || CType == ColonyType.Colony || RecentCombat || SpaceCombatNearPlanet || !HasSpacePort
                 || MaxPopulation <= 0 || Population < MaxPopulation * HabitatPopRatio
-                || HabitatsBeingBuilt(Owner) > 0) // one at a time: a finished one raises the max population
+                || HabitatsBeingBuilt(Owner) > 0 // one at a time: a finished one raises the max population
+                || !HabitatLeavesRoomForDefense)
             {
                 return;
             }

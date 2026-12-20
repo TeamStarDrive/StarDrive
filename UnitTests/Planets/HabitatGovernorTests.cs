@@ -259,6 +259,28 @@ public class HabitatGovernorTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AHabitatNeverTakesTheRoomTheGovernorWantsForDefense()
+    {
+        int limit = GlobalStats.Defaults.MaxHabitatsPerPlanet;
+        try
+        {
+            GlobalStats.Defaults.MaxHabitatsPerPlanet = 0; // no habitat limit
+            ReadyToBuildHabitat();
+            Colony.SetWantedPlatforms(ShipBuilder.OrbitalsLimit); // every orbital slot wanted for defense platforms
+            Colony.DoGoverning();
+            AssertEqual(0, HabitatsQueued, "no habitat in the room the governor wants for defense");
+
+            Colony.SetWantedPlatforms(0);
+            Colony.DoGoverning();
+            AssertEqual(1, HabitatsQueued, "with the room free, it is ordered");
+        }
+        finally
+        {
+            GlobalStats.Defaults.MaxHabitatsPerPlanet = limit;
+        }
+    }
+
+    [TestMethod]
     public void FightingNearTheColonyStopsIt()
     {
         ReadyToBuildHabitat();
