@@ -85,10 +85,22 @@ public class HabitatGovernorTests : StarDriveTest
 
     const string UnarmedHabitat = "Unarmed Habitat Test";
 
+    const string UnarmedPlatform = "Unarmed Platform Test";
+
+    // a copy of `from` without its weapons, added to the game's designs: the same kind of orbital, but weaker
+    static IShipDesign UnarmedCopy(IShipDesign from, string name)
+    {
+        ShipDesign unarmed = ((ShipDesign)from).GetClone(name);
+        unarmed.SetDesignSlots(unarmed.GetOrLoadDesignSlots().Filter(s => !ResourceManager.GetModuleTemplate(s.ModuleUID).IsWeapon), updateRole: false);
+        ResourceManager.AddShipTemplate(unarmed, playerDesign: false);
+        return ResourceManager.Ships.GetDesign(name);
+    }
+
     [TestCleanup]
     public void RemoveUnarmedHabitatAndResetCaps()
     {
         ResourceManager.Ships.Delete(UnarmedHabitat);
+        ResourceManager.Ships.Delete(UnarmedPlatform);
         GamePlayGlobals g = GlobalStats.Defaults;
         g.MaxHabitatPopPerPlanet = g.MaxHabitatFoodPerPlanet = g.MaxHabitatCreditsPerPlanet = g.MaxHabitatResearchPerPlanet = 0;
     }
@@ -133,6 +145,66 @@ public class HabitatGovernorTests : StarDriveTest
         Colony.SetManualCivBudget(1000f);
         Colony.DoGoverning();
         AssertEqual(1, HabitatsQueued, "with the budget for it, the second is ordered");
+    }
+
+    // ---- refits: a refit never makes or unmakes a habitat ----
+
+    [TestMethod]
+    public void APlayerRefitKeepsAHabitatAHabitatAndAPlatformAPlatform()
+    {
+        IShipDesign platformDesign = ResourceManager.Ships.GetDesign(Platform);
+        Assert.AreEqual(platformDesign.Hull, Habitat.Hull, "setup: the platform and the habitat share a hull");
+        Ship platform = SpawnShip(Platform, Player, Colony.Position + new Vector2(2500, 0));
+        Ship habitat = AddHabitat();
+
+        Assert.IsFalse(RefitToWindow.CanRefitTo(platform, Habitat), "a defense platform can't be refit into a habitat, past its limit");
+        Assert.IsFalse(RefitToWindow.CanRefitTo(habitat, platformDesign), "nor a habitat into a defense platform");
+        Assert.IsTrue(RefitToWindow.CanRefitTo(habitat, UnarmedCopy(Habitat, UnarmedHabitat)), "a habitat may be refit into another habitat");
+    }
+
+    [TestMethod]
+    public void TheAIsRefitPickerNeverTurnsAPlatformIntoAHabitat()
+    {
+        IShipDesign weak = UnarmedCopy(ResourceManager.Ships.GetDesign(Platform), UnarmedPlatform);
+        Ship platform = SpawnShip(UnarmedPlatform, Player, Colony.Position + new Vector2(2500, 0));
+        Player.ClearShipsWeCanBuild();
+        Player.AddBuildableShip(weak);
+        Player.AddBuildableShip(Habitat); // stronger, on the same hull
+        Assert.IsNull(ShipBuilder.PickShipToRefit(platform, Player), "a habitat is never a refit for a platform");
+
+        Player.AddBuildableShip(ResourceManager.Ships.GetDesign(Platform));
+        AssertEqual(Platform, ShipBuilder.PickShipToRefit(platform, Player)?.Name, "a stronger platform is");
+    }
+
+    [TestMethod]
+    public void TheAINeverRefitsAHabitat()
+    {
+        IShipDesign weak = UnarmedCopy(Habitat, UnarmedHabitat);
+        IShipDesign weakPlatform = UnarmedCopy(ResourceManager.Ships.GetDesign(Platform), UnarmedPlatform);
+        Ship habitat = SpawnShip(UnarmedHabitat, Enemy, new Vector2(-300_000f));
+        Ship platform = SpawnShip(UnarmedPlatform, Enemy, new Vector2(-300_000f, -310_000f)); // the control
+        Enemy.AddBuildableShip(weak);
+        Enemy.AddBuildableShip(weakPlatform);
+        Enemy.AddBuildableShip(Habitat); // a stronger habitat it could refit into
+        Enemy.AddBuildableShip(ResourceManager.Ships.GetDesign(Platform)); // or a defense platform
+        RunObjectsSim(TestSimStep);
+        Assert.IsNotNull(ShipBuilder.PickShipToRefit(habitat, Enemy), "setup: a stronger habitat exists to refit into");
+
+        // the AI's rule for which of its ships it refits on a new tech (EmpireAI.TriggerRefit -> MayRefit)
+        bool MayRefit(Ship ship) => (bool)typeof(EmpireAI).GetMethod("MayRefit", BindingFlags.NonPublic | BindingFlags.Static)!
+                                                            .Invoke(null, new object[] { ship })!;
+        Assert.IsTrue(MayRefit(platform), "setup: the AI refits a weak platform in the same place");
+        Assert.IsFalse(MayRefit(habitat), "but never one of its habitats");
+    }
+
+    [TestMethod]
+    public void AHabitatBeingRefitIsNotCountedTwiceAgainstTheLimit()
+    {
+        Ship habitat = AddHabitat();
+        Player.AI.AddGoal(new RefitOrbital(habitat, UnarmedCopy(Habitat, UnarmedHabitat), Player));
+        Assert.IsFalse(Colony.IsOutOfHabitatsLimit(Habitat), "one habitat, being refit, still leaves room for a second");
+        AddHabitat();
+        Assert.IsTrue(Colony.IsOutOfHabitatsLimit(Habitat), "two built: the limit is reached");
     }
 
     [TestMethod]

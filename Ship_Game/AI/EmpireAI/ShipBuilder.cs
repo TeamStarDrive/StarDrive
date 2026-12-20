@@ -218,6 +218,7 @@ namespace Ship_Game.AI
             Array<IShipDesign> ships = ShipsWeCanBuild(empire, s => s.Hull == oldShip.ShipData.Hull
                                                             && s.Role == oldShip.DesignRole
                                                             && !s.IsSalvageShip
+                                                            && s.IsHabitat == oldShip.IsHabitat
                                                             && s.GetStrength(empire).Greater(oldShip.ShipData.GetStrength(empire) * 1.1f)
                                                             && s.Name != oldShip.Name);
             if (ships.Count == 0)

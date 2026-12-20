@@ -128,7 +128,9 @@ namespace Ship_Game
             if (owner == null)
                 return 0;
 
+            // a refit replaces a habitat that is already counted
             return owner.AI.CountGoals(g => g is DeepSpaceBuildGoal b
+                                         && b.OldShip == null
                                          && b.IsBuildingOrbitalFor(this)
                                          && b.ToBuild.IsHabitat);
         }
