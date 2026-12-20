@@ -5,7 +5,8 @@
 
   <UID>Basic Rifle</UID>
   <NameIndex>7336</NameIndex>
-  <DamageAmount>2</DamageAmount>
+  <GroundDamageSoft>2</GroundDamageSoft>
+  <GroundDamageHard>2</GroundDamageHard>
   <HitChance>40</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>1</FireDelay>

@@ -5,7 +5,8 @@
 
   <UID>Plasma Cannon</UID>
   <NameIndex>7325</NameIndex>
-  <DamageAmount>14</DamageAmount>
+  <GroundDamageSoft>14</GroundDamageSoft>
+  <GroundDamageHard>14</GroundDamageHard>
   <HitChance>45</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>4.3</FireDelay>

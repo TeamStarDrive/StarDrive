@@ -14,7 +14,7 @@ namespace UnitTests.Troops;
 
 /// <summary>
 /// A ground weapon with IsBeam fires a beam (3197-3201): one hit and one critical roll when it starts, then it stays on
-/// its target for its BeamDuration, its DamageAmount being damage a second, and the weapon is ready again its FireDelay
+/// its target for its BeamDuration, its GroundDamageSoft and GroundDamageHard being damage a second, and the weapon is ready again its FireDelay
 /// after the beam ends. Armor, less armor piercing, is taken off each second of beam, and a critical beam ignores
 /// armor; a shield takes the beam first. When its target falls a beam that hit swings, with no new roll, to the enemy
 /// nearest where its target stood within the shooter's reach, and ends when none is left; a beam also ends when its
@@ -52,7 +52,7 @@ public class GroundBeamTests : StarDriveTest
     {
         var w = new WeaponTemplate
         {
-            UID = Beam, Name = Beam, DamageAmount = damage, HitChance = hit, CritChance = crit, FireDelay = delay,
+            UID = Beam, Name = Beam, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = hit, CritChance = crit, FireDelay = delay,
             IsBeam = true, BeamDuration = duration, GroundEffectiveRange = 50f, GroundMaxRange = 100f,
             SalvoCount = 1, ProjectileCount = 1, GroundTarget = target, GroundMount = GroundMount.Vehicle,
         };
@@ -109,7 +109,7 @@ public class GroundBeamTests : StarDriveTest
     }
 
     static float DamageASecond(IWeaponTemplate w, Troop shooters)
-        => GroundFight.ShotDamage(w, shooters.Loyalty, shooters.LevelDamageMultiplier);
+        => GroundFight.ShotDamage(w, shooters.Loyalty, shooters.LevelDamageMultiplier, hard: false);
 
     [TestMethod]
     public void ABeamBurnsItsTargetEverySecondOfItsDurationThenWaitsItsFireDelay()
@@ -359,7 +359,7 @@ public class GroundBeamTests : StarDriveTest
         GroundFight.Update(Homeworld, Step);
         AssertEqual(b.GroundSlots, Field.Beams?.Count(beam => beam.ShooterBuilding == b && beam.Hit) ?? 0, "every slot starts a beam");
         Tick(1f);
-        float perSlot = GroundFight.ShotDamage(w, Player, 1f);
+        float perSlot = GroundFight.ShotDamage(w, Player, 1f, hard: false);
         float burned = raiders.Units.Sum(u => 100_000f - u.HP);
         AssertEqual(0.5f, b.GroundSlots * perSlot, burned, "each burning its damage a second");
 
@@ -400,7 +400,7 @@ public class GroundBeamTests : StarDriveTest
         AssertEqual(1, loadedField.Beams?.Count ?? 0, "the running beam is saved");
         GroundBeam beam = loadedField.Beams[0];
         AssertEqual(0.001f, 1.5f, beam.TimeLeft, "with its time left");
-        AssertEqual(0.001f, perSecond, beam.DamagePerSecond, "its damage a second");
+        AssertEqual(0.001f, perSecond, beam.SoftDamagePerSecond, "its damage a second");
         Assert.IsTrue(beam.Hit, "its roll");
         Assert.AreSame(loadedTargets.Units[0], beam.TargetUnit, "its target");
         Assert.AreSame(loadedShooters.Units[0], beam.ShooterUnit, "and its shooter");
@@ -417,8 +417,8 @@ public class GroundBeamTests : StarDriveTest
     {
         WeaponTemplate w = AddBeam(damage: 3f, duration: 2f, delay: 4f, hit: 50f);
         AssertEqual(0.001f, 6f, WeaponTemplate.GroundFiringCycle(w), "a beam of 2 s every 4 s fires every 6 s");
-        AssertEqual(0.001f, 0.5f, WeaponTemplate.GroundDamagePerSecond(w), "3 a second for 2 s at half chance every 6 s");
-        Assert.AreEqual("Ground weapon: a beam of 3 damage a second for 2 s, every 6 s, range 50-100. Aims at troops and combat buildings alike.",
+        AssertEqual(0.001f, 0.5f, WeaponTemplate.GroundDamagePerSecond(w, hard: false), "3 a second for 2 s at half chance every 6 s");
+        Assert.AreEqual("Ground weapon: a beam of 3 / 3 damage a second (soft/hard) for 2 s, every 6 s, range 50-100. Aims at troops and combat buildings alike.",
                         UnlockItem.GroundWeaponStats(w));
 
         bool paused = UState.Paused;
@@ -428,7 +428,7 @@ public class GroundBeamTests : StarDriveTest
             screen.LoadContent();
             var rows = new Map<GameText, string>();
             screen.WeaponStatRows(w, (label, value, _) => rows.Add(label, value));
-            Assert.AreEqual("3", rows[GameText.ItemBeamDamage], "the Armory gives its damage a second");
+            Assert.AreEqual("3 / 3", rows[GameText.ItemBeamDamage], "the Armory gives its damage a second");
             Assert.AreEqual("2 s", rows[GameText.ItemBeamTime], "how long the beam lasts");
             Assert.AreEqual("6 s", rows[GameText.ItemFiresEvery], "how often it fires");
             Assert.IsFalse(rows.ContainsKey(GameText.ItemDamagePerShot) || rows.ContainsKey(GameText.ItemShotsPerFiring),
@@ -469,7 +469,8 @@ public class GroundBeamTests : StarDriveTest
         {
             Assert.IsTrue(ResourceManager.GetGroundWeapon(name, out IWeaponTemplate w), $"the {name} loads");
             Assert.IsTrue(w.IsBeam, $"{name}: a beam");
-            AssertEqual(0.001f, damage, w.DamageAmount, $"{name}: its damage a second");
+            AssertEqual(0.001f, damage, w.GroundDamageSoft, $"{name}: its soft damage a second");
+            AssertEqual(0.001f, damage, w.GroundDamageHard, $"{name}: its hard damage a second");
             AssertEqual(0.001f, 1.5f, w.BeamDuration, $"{name}: for 1.5 s");
             AssertEqual(0.001f, 3f, WeaponTemplate.GroundFiringCycle(w), $"{name}: every 3 s");
             Assert.AreEqual(GroundMount.Infantry, w.GroundMount, $"{name}: carried by soldiers");

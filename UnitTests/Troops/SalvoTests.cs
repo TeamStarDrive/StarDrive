@@ -42,7 +42,7 @@ public class SalvoTests : StarDriveTest
     {
         var w = new WeaponTemplate
         {
-            UID = Gun, Name = Gun, DamageAmount = damage, HitChance = hit, FireDelay = delay, GroundEffectiveRange = 50f, GroundMaxRange = 100f,
+            UID = Gun, Name = Gun, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = hit, FireDelay = delay, GroundEffectiveRange = 50f, GroundMaxRange = 100f,
             SalvoCount = salvo, SalvoDuration = salvoTime, ProjectileCount = projectiles, GroundTarget = target, GroundMount = GroundMount.Vehicle,
         };
         ResourceManager.AddGroundWeaponForTesting(w);
@@ -254,15 +254,15 @@ public class SalvoTests : StarDriveTest
     public void TheDamagePerSecondCountsEveryShot()
     {
         WeaponTemplate w = AddGun(salvo: 3, salvoTime: 0.5f, projectiles: 2, delay: 1f, hit: 50f, damage: 2f);
-        AssertEqual(0.001f, 4f, WeaponTemplate.GroundDamagePerSecond(w),
+        AssertEqual(0.001f, 4f, WeaponTemplate.GroundDamagePerSecond(w, hard: false),
                     "2 damage at half chance, 3 shots of 2 projectiles every 1.5 s");
-        AssertEqual(0.001f, WeaponTemplate.DamageWithTechs(w, Player.data) * 0.5f * 6f / 1.5f,
-                    WeaponTemplate.GroundDamagePerSecondWithTechs(w, Player.data), "and with the empire's damage technologies");
+        AssertEqual(0.001f, WeaponTemplate.GroundDamageWithTechs(w, Player.data, hard: false) * 0.5f * 6f / 1.5f,
+                    WeaponTemplate.GroundDamagePerSecondWithTechs(w, Player.data, hard: false), "and with the empire's damage technologies");
 
         Troop squad = Place(Player);
         foreach (TroopUnit unit in squad.Units)
             unit.Weapon = Gun;
-        AssertEqual(0.001f, squad.Units.Count * 4f * squad.SoldierShare * squad.LevelDamageMultiplier, squad.GroundDamagePerSecond(null),
+        AssertEqual(0.001f, squad.Units.Count * 4f * squad.SoldierShare * squad.LevelDamageMultiplier, squad.GroundDamagePerSecond(null, hard: false),
                     "a squad's damage per second counts them too, each soldier at his share of the units the squad weighs");
     }
 
@@ -270,11 +270,11 @@ public class SalvoTests : StarDriveTest
     public void TheResearchPopupGivesASalvoWeaponsShotsAndHowOftenAWeaponFires()
     {
         WeaponTemplate w = AddGun(salvo: 3, salvoTime: 0.5f, projectiles: 2, delay: 1f, damage: 2f);
-        Assert.AreEqual("Ground weapon: 2 damage per shot, 6 shots every 1.5 s, range 50-100. Aims at troops and combat buildings alike.",
+        Assert.AreEqual("Ground weapon: 2 / 2 damage per shot (soft/hard), 6 shots every 1.5 s, range 50-100. Aims at troops and combat buildings alike.",
                         UnlockItem.GroundWeaponStats(w));
 
         WeaponTemplate single = AddGun(salvo: 1, salvoTime: 0.5f, delay: 1f, damage: 2f);
-        Assert.AreEqual("Ground weapon: 2 damage per shot, fires every 1.5 s, range 50-100. Aims at troops and combat buildings alike.",
+        Assert.AreEqual("Ground weapon: 2 / 2 damage per shot (soft/hard), fires every 1.5 s, range 50-100. Aims at troops and combat buildings alike.",
                         UnlockItem.GroundWeaponStats(single), "one shot fires every fire delay plus salvo time, as the fight does");
     }
 

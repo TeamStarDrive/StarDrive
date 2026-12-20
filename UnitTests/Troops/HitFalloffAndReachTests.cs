@@ -38,7 +38,7 @@ public class HitFalloffAndReachTests : StarDriveTest
     {
         return new WeaponTemplate
         {
-            UID = Gun, Name = Gun, DamageAmount = damage, HitChance = hit, FireDelay = delay,
+            UID = Gun, Name = Gun, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = hit, FireDelay = delay,
             GroundEffectiveRange = effective < 0f ? range / 2f : effective, GroundMaxRange = range, GroundTarget = GroundTarget.Buildings,
             GroundMount = GroundMount.Vehicle,
         };
@@ -115,11 +115,12 @@ public class HitFalloffAndReachTests : StarDriveTest
     {
         var bad = new WeaponTemplate
         {
-            UID = "TEST_Bad", DamageAmount = float.NaN, HitChance = 150f, CritChance = -5f, GroundEffectiveRange = -10f, GroundMaxRange = float.NaN,
+            UID = "TEST_Bad", GroundDamageSoft = float.NaN, GroundDamageHard = -3f, HitChance = 150f, CritChance = -5f, GroundEffectiveRange = -10f, GroundMaxRange = float.NaN,
             ProjectileSpeed = float.PositiveInfinity, FireDelay = 0f, GroundArmorPiercing = -1f,
         };
         ResourceManager.ValidateGroundWeaponStats(bad);
-        AssertEqual(0.001f, 0f, bad.DamageAmount, "not a number does no damage");
+        AssertEqual(0.001f, 0f, bad.GroundDamageSoft, "not a number does no damage");
+        AssertEqual(0.001f, 0f, bad.GroundDamageHard, "and negative damage is none");
         AssertEqual(0.001f, 100f, bad.HitChance, "a chance above 100 is certain");
         AssertEqual(0.001f, 0f, bad.CritChance, "a negative chance is none");
         AssertEqual(0.001f, 0f, bad.GroundEffectiveRange, "a negative range is none, so units still close in");
@@ -127,15 +128,15 @@ public class HitFalloffAndReachTests : StarDriveTest
         AssertEqual(0.001f, 0f, bad.GroundArmorPiercing, "negative armor piercing is none, so it never adds armor");
         AssertEqual(0.001f, 0f, bad.ProjectileSpeed, "an endless speed lands at once");
         AssertEqual(0.001f, ResourceManager.FallbackGroundFireDelay, bad.FireDelay, "no fire delay fires at the fallback rate");
-        Assert.IsTrue(float.IsFinite(Troop.StrengthOf(100f, bad.DamageAmount * bad.HitChance / 100f / bad.FireDelay, 0f)),
+        Assert.IsTrue(float.IsFinite(Troop.StrengthOf(100f, bad.GroundDamageSoft * bad.HitChance / 100f / bad.FireDelay, 0f)),
                       "so no strength is endless or not a number");
 
         var good = new WeaponTemplate
         {
-            UID = "TEST_Good", DamageAmount = 2f, HitChance = 40f, CritChance = 5f, GroundEffectiveRange = 20f, GroundMaxRange = 40f, ProjectileSpeed = 200f, FireDelay = 1f,
+            UID = "TEST_Good", GroundDamageSoft = 2f, GroundDamageHard = 2f, HitChance = 40f, CritChance = 5f, GroundEffectiveRange = 20f, GroundMaxRange = 40f, ProjectileSpeed = 200f, FireDelay = 1f,
         };
         ResourceManager.ValidateGroundWeaponStats(good);
-        Assert.IsTrue(good.DamageAmount == 2f && good.HitChance == 40f && good.CritChance == 5f && good.GroundEffectiveRange == 20f && good.GroundMaxRange == 40f
+        Assert.IsTrue(good.GroundDamageSoft == 2f && good.GroundDamageHard == 2f && good.HitChance == 40f && good.CritChance == 5f && good.GroundEffectiveRange == 20f && good.GroundMaxRange == 40f
                       && good.ProjectileSpeed == 200f && good.FireDelay == 1f, "good numbers stay as they are");
     }
 

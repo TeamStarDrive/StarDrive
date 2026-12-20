@@ -49,7 +49,7 @@ public class TroopStrengthRatingTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Gun, Name = Gun, DamageAmount = 1f, HitChance = 0f, FireDelay = 1f, GroundEffectiveRange = 100f, GroundMaxRange = 200f,
+            UID = Gun, Name = Gun, GroundDamageSoft = 1f, GroundDamageHard = 1f, HitChance = 0f, FireDelay = 1f, GroundEffectiveRange = 100f, GroundMaxRange = 200f,
             GroundTarget = target,
         });
     }
@@ -320,7 +320,7 @@ public class TroopStrengthRatingTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Gun, Name = Gun, DamageAmount = damage, HitChance = 50f, FireDelay = 0f, GroundEffectiveRange = 20f, GroundMaxRange = 40f,
+            UID = Gun, Name = Gun, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = 50f, FireDelay = 0f, GroundEffectiveRange = 20f, GroundMaxRange = 40f,
         });
     }
 

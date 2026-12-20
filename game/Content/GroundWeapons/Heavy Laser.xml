@@ -5,7 +5,8 @@
 
   <UID>Heavy Laser</UID>
   <NameIndex>7313</NameIndex>
-  <DamageAmount>10</DamageAmount>
+  <GroundDamageSoft>10</GroundDamageSoft>
+  <GroundDamageHard>10</GroundDamageHard>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>6</FireDelay>

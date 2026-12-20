@@ -55,7 +55,7 @@ public class AirborneTests : StarDriveTest
     {
         return new WeaponTemplate
         {
-            UID = Gun, Name = Gun, DamageAmount = 0.001f, HitChance = 100f, FireDelay = 100f, ProjectileCount = 50,
+            UID = Gun, Name = Gun, GroundDamageSoft = 0.001f, GroundDamageHard = 0.001f, HitChance = 100f, FireDelay = 100f, ProjectileCount = 50,
             ProjectileSpeed = 100f, GroundEffectiveRange = 200f, GroundMaxRange = 200f, GroundTarget = GroundTarget.Units,
             Tag_Guided = guided,
         };
@@ -199,7 +199,7 @@ public class AirborneTests : StarDriveTest
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Gun, Name = Gun, DamageAmount = 0.001f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 3f,
+            UID = Gun, Name = Gun, GroundDamageSoft = 0.001f, GroundDamageHard = 0.001f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 3f,
             GroundMaxRange = 5f, GroundTarget = GroundTarget.Units,
         });
         foreach (TroopUnit unit in antlions.Units)

@@ -67,7 +67,7 @@ public class GroundShieldTests : StarDriveTest
         ResourceManager.RemoveGroundWeaponForTesting(uid);
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = damage, HitChance = 100f, CritChance = crit, FireDelay = 100f,
+            UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = 100f, CritChance = crit, FireDelay = 100f,
             GroundEffectiveRange = 500f, GroundMaxRange = 500f, GroundArmorPiercing = armorPiercing, GroundMount = GroundMount.Vehicle,
         });
     }
@@ -299,7 +299,7 @@ public class GroundShieldTests : StarDriveTest
         AssertEqual(0.001f, 4f * shielded.TotalUnits, shielded.TotalShields(livingOnly: false), "setup: 4 for every soldier");
         IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull("Basic Rifle");
         float Landed(Troop squad)
-            => squad.GroundDamagePerSecond(Player) * GroundFight.AimFactor(rifle, rifle, false, squad.SpeedOf(squad.Units[0]), 0, false);
+            => squad.GroundDamagePerSecond(Player, hard: false) * GroundFight.AimFactor(rifle, rifle, false, squad.SpeedOf(squad.Units[0]), 0, false);
         AssertEqual(0.001f, Troop.StrengthOf(plain.MaxHP, Landed(shielded), 0f, 4f * shielded.TotalUnits),
                     shielded.StrengthFor(Player), "the shields count as HP (3178), the damage at the speed the shield leaves (3251)");
         Troop armored = Squad(Marines("Personal Shield", armor: "Crystal Weave"), Player);

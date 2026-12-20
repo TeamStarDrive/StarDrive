@@ -13,6 +13,8 @@ namespace Ship_Game
         [StarData] public bool LastActsFirst;
         [StarData] public Array<GroundShotInFlight> ShotsInFlight;
         [StarData] public Array<GroundBeam> Beams;
+        public bool MeetPending = true;
+        public float MeetTimer;
 
         UnitGrid GridOrNull;
         public UnitGrid Grid => GridOrNull ??= new();
@@ -114,6 +116,7 @@ namespace Ship_Game
             }
             late.FieldX = spot.X;
             late.FieldY = spot.Y;
+            planet.Troops.Field.MeetPending = true;
         }
 
         static bool SpotTaken(Planet planet, float x, float rowY)

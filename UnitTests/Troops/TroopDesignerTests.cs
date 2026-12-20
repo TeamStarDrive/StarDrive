@@ -81,7 +81,7 @@ public class TroopDesignerTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = 2f, HitChance = 50f, FireDelay = 1f, GroundEffectiveRange = 20f, GroundMaxRange = 40f,
+            UID = uid, Name = uid, GroundDamageSoft = 2f, GroundDamageHard = 2f, HitChance = 50f, FireDelay = 1f, GroundEffectiveRange = 20f, GroundMaxRange = 40f,
             GroundMount = mount, GroundCost = cost,
         });
     }
@@ -141,7 +141,7 @@ public class TroopDesignerTests : StarDriveTest
         const string noClass = "TEST_TDNoClass";
         var weapon = new WeaponTemplate
         {
-            UID = noClass, Name = noClass, DamageAmount = 2f, HitChance = 50f, FireDelay = 1f, GroundEffectiveRange = 20f, GroundMaxRange = 40f,
+            UID = noClass, Name = noClass, GroundDamageSoft = 2f, GroundDamageHard = 2f, HitChance = 50f, FireDelay = 1f, GroundEffectiveRange = 20f, GroundMaxRange = 40f,
             GroundCost = 4f,
         };
         try
@@ -166,7 +166,7 @@ public class TroopDesignerTests : StarDriveTest
         const string uid = "TEST_TDPictured";
         WeaponTemplate Weapon(string picture) => new()
         {
-            UID = uid, Name = uid, DamageAmount = 2f, HitChance = 50f, FireDelay = 1f, GroundMount = GroundMount.Infantry, GroundPicture = picture,
+            UID = uid, Name = uid, GroundDamageSoft = 2f, GroundDamageHard = 2f, HitChance = 50f, FireDelay = 1f, GroundMount = GroundMount.Infantry, GroundPicture = picture,
         };
         try
         {
@@ -557,7 +557,7 @@ public class TroopDesignerTests : StarDriveTest
         const string beam = "TEST_TDBeam";
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = beam, Name = beam, DamageAmount = 2f, HitChance = 50f, FireDelay = 1f, GroundMount = GroundMount.Infantry, WeaponType = "Zz Beam",
+            UID = beam, Name = beam, GroundDamageSoft = 2f, GroundDamageHard = 2f, HitChance = 50f, FireDelay = 1f, GroundMount = GroundMount.Infantry, WeaponType = "Zz Beam",
         });
         foreach (string uid in new[] { "Laser Rifle", "Plasma Thrower", "Rocket Launcher", "Heavy Laser", beam })
             Player.UnlockEmpireGroundWeapon(uid);
@@ -946,11 +946,11 @@ public class TroopDesignerTests : StarDriveTest
             for (int f = 0; f < editor.Figures; ++f)
             {
                 cost += editor.StatsOf(f).Cost;
-                dps += editor.StatsOf(f).DamagePerSecond;
+                dps += editor.StatsOf(f).SoftDamagePerSecond;
             }
             AssertEqual(0.01f, editor.Cost, cost, "the teams' costs add up to the squad's");
-            AssertEqual(0.001f, editor.Squad.GroundDamagePerSecond(Player), dps, "and their damage to its damage per second");
-            Assert.IsTrue(rifles.DamagePerSecond > 0f && rifles.DamagePerSecond < dps, "each team counting only its own");
+            AssertEqual(0.001f, editor.Squad.GroundDamagePerSecond(Player, hard: false), dps, "and their damage to its damage per second");
+            Assert.IsTrue(rifles.SoftDamagePerSecond > 0f && rifles.SoftDamagePerSecond < dps, "each team counting only its own");
 
             for (int f = 0; f < editor.Figures; ++f)
             {
@@ -963,12 +963,12 @@ public class TroopDesignerTests : StarDriveTest
                     labels.Add(label);
                 });
                 AssertEqual(8, shown.Count, "hit chance, damage, range, speed, armor, shield, healing and cost");
-                Assert.IsTrue(labels[0] == GameText.ItemHitChance && labels[1] == GameText.TroopDamageColumn,
+                Assert.IsTrue(labels[0] == GameText.ItemHitChance && labels[1] == GameText.GroundDpsSoftHard,
                               $"card {f + 1}: hit chance at the top, above damage per second (3353)");
                 Assert.IsTrue(labels[4] == GameText.TroopArmor && labels[5] == GameText.ItemShieldPower,
                               $"card {f + 1}: armor at the top of the second column, above shield");
                 Assert.AreEqual($"{s.HitChance.String(0)}%", shown[0], $"card {f + 1} shows its own team's hit chance first (3353)");
-                Assert.AreEqual(s.DamagePerSecond.String(2), shown[1], $"card {f + 1} its own damage per second (3345)");
+                Assert.AreEqual(WeaponTemplate.SoftHardText(s.SoftDamagePerSecond, s.HardDamagePerSecond, 2), shown[1], $"card {f + 1} its own damage per second (3345)");
                 Assert.AreEqual(s.Speed.String(2), shown[3], $"card {f + 1} its own speed");
                 Assert.AreEqual(s.Armor.String(2), shown[4], $"card {f + 1} its own armor");
                 Assert.AreEqual(s.Healing.String(2), shown[6], $"card {f + 1} its own healing");

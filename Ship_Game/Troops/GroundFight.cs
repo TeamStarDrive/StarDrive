@@ -97,7 +97,8 @@ namespace Ship_Game
         [StarData] public TroopUnit TargetUnit;
         [StarData] public Building TargetBuilding;
         [StarData] public string Weapon;
-        [StarData] public float DamagePerSecond;
+        [StarData] public float SoftDamagePerSecond;
+        [StarData] public float HardDamagePerSecond;
         [StarData] public bool Hit;
         [StarData] public bool Critical;
         [StarData] public float TimeLeft;
@@ -133,6 +134,7 @@ namespace Ship_Game
         public const float EntrySpread = 8f;
         public const float GarrisonGap = 12f;
         public const int NearestPicks = 3;
+        public const float MeetInterval = 5f;
 
         public static bool AtWar(Empire a, Empire b)
         {
@@ -250,6 +252,8 @@ namespace Ship_Game
                 return;
 
             GroundField field = planet.Troops.Field;
+            troop.MetByEmpires = null;
+            field.MeetPending = true;
             if (!HasFight(planet))
                 ClearFightState(troop);
             else if (!field.Fighting || !HasFight(planet, ignoring: troop))
@@ -297,6 +301,55 @@ namespace Ship_Game
                 if (StandsInFight(buildings[i]))
                     StartBuildingFight(buildings[i], planet);
             planet.Troops.Field.Fighting = true;
+            planet.Troops.Field.MeetPending = true;
+        }
+
+        static void MeetEnemies(Planet planet)
+        {
+            Array<Troop> troops = planet.Troops.FieldTroops;
+            Empire owner = planet.Owner;
+            ReadOnlySpan<Building> buildings = planet.Buildings;
+            bool buildingsFight = false;
+            for (int i = 0; owner != null && i < buildings.Length && !buildingsFight; ++i)
+                buildingsFight = StandsInFight(buildings[i]);
+
+            for (int i = 0; i < troops.Count; ++i)
+            {
+                Troop seen = troops[i];
+                if (seen.Units == null || seen.IsDead)
+                    continue;
+                for (int j = 0; j < troops.Count; ++j)
+                {
+                    Troop seer = troops[j];
+                    if (seer.Units != null && !seer.IsDead && AreHostile(seer, seen))
+                        Meet(seer.Loyalty, seen);
+                }
+                if (buildingsFight && AtWar(owner, seen.Loyalty))
+                {
+                    Meet(owner, seen);
+                    for (int b = 0; b < buildings.Length; ++b)
+                        if (StandsInFight(buildings[b]))
+                            Meet(seen.Loyalty, owner, buildings[b]);
+                }
+            }
+        }
+
+        static void Meet(Empire seer, Troop seen)
+        {
+            if (seer.IsFaction || seen.Loyalty.IsFaction || seen.MetByEmpires?.Contains(seer.Id) == true)
+                return;
+            (seen.MetByEmpires ??= new()).Add(seer.Id);
+            bool vehicle = seen.IsVehicle;
+            seer.NoteGroundForceMet(seen.Loyalty, vehicle ? MetGroundForce.Vehicles : MetGroundForce.Soldiers,
+                                    vehicle ? seen.AverageArmor(livingOnly: false) : 0f);
+        }
+
+        static void Meet(Empire seer, Empire owner, Building seen)
+        {
+            if (seer.IsFaction || owner.IsFaction || seen.MetByEmpires?.Contains(seer.Id) == true)
+                return;
+            (seen.MetByEmpires ??= new()).Add(seer.Id);
+            seer.NoteGroundForceMet(owner, MetGroundForce.Building, 0f);
         }
 
         static void EndFight(Planet planet)
@@ -305,7 +358,10 @@ namespace Ship_Game
             field.Fighting = false;
             Array<Troop> troops = planet.Troops.FieldTroops;
             for (int i = 0; i < troops.Count; ++i)
+            {
                 ClearFightState(troops[i]);
+                troops[i].MetByEmpires = null;
+            }
 
             ReadOnlySpan<Building> buildings = planet.Buildings;
             for (int i = 0; i < buildings.Length; ++i)
@@ -315,6 +371,7 @@ namespace Ship_Game
                 b.GroundSlotSalvoLeft = null;
                 b.GroundSlotTargets = null;
                 b.GroundSlotWeapons = null;
+                b.MetByEmpires = null;
             }
             field.ShotsInFlight = null;
             field.Beams = null;
@@ -456,6 +513,13 @@ namespace Ship_Game
                 StartFight(planet, entering: null);
             GroundField.PlaceLateBuildings(planet);
             PlaceLateSquads(planet);
+            field.MeetTimer -= dt;
+            if (field.MeetPending || field.MeetTimer <= 0f)
+            {
+                field.MeetPending = false;
+                field.MeetTimer = MeetInterval;
+                MeetEnemies(planet);
+            }
 
             Array<Troop> troops = planet.Troops.FieldTroops;
             field.Grid.Rebuild(troops);
@@ -619,6 +683,12 @@ namespace Ship_Game
             return candidate.Alive && squad != null && !squad.IsDead && AreHostile(troop, squad) && CanHit(weapon, troop, squad);
         }
 
+        public static bool? PrefersVehicles(IWeaponTemplate weapon)
+            => weapon.GroundDamageHard > weapon.GroundDamageSoft ? true
+             : weapon.GroundDamageSoft > weapon.GroundDamageHard ? false : (bool?)null;
+
+        static bool OfKind(TroopUnit candidate, bool? vehicles) => vehicles == null || candidate.Squad.IsVehicle == vehicles.Value;
+
         static bool PickTargetInReach(Planet planet, Troop troop, TroopUnit unit, IWeaponTemplate weapon,
                                       out TroopUnit target, out Building building, out float distance)
         {
@@ -632,7 +702,8 @@ namespace Ship_Game
             UnitGrid grid = planet.Troops.Field.Grid;
             int left = UnitGrid.Column(unit.X - reach), right = UnitGrid.Column(unit.X + reach);
             int top = UnitGrid.Row(unit.Y - reach), bottom = UnitGrid.Row(unit.Y + reach);
-            int units = 0;
+            bool? vehicles = PrefersVehicles(weapon);
+            int units = 0, kindUnits = 0;
             float weight = 0f;
             for (int r = top; r <= bottom; ++r)
             {
@@ -648,6 +719,8 @@ namespace Ship_Game
                         {
                             ++units;
                             weight += candidate.Squad.SoldierShare;
+                            if (OfKind(candidate, vehicles))
+                                ++kindUnits;
                         }
                     }
                 }
@@ -664,7 +737,8 @@ namespace Ship_Game
             if (units == 0)
                 return false;
 
-            int pick = planet.Random.Int(0, units - 1);
+            bool? kind = kindUnits > 0 ? vehicles : null;
+            int pick = planet.Random.Int(0, (kindUnits > 0 ? kindUnits : units) - 1);
             for (int r = top; r <= bottom; ++r)
             {
                 for (int c = left; c <= right; ++c)
@@ -675,7 +749,7 @@ namespace Ship_Game
                     for (int i = 0; i < cell.Count; ++i)
                     {
                         TroopUnit candidate = cell[i];
-                        if (!Targetable(troop, candidate, weapon))
+                        if (!Targetable(troop, candidate, weapon) || !OfKind(candidate, kind))
                             continue;
                         float span = Distance(unit, candidate.X, candidate.Y);
                         if (span <= reach && pick-- == 0)
@@ -1045,6 +1119,19 @@ namespace Ship_Game
 
         static TroopUnit PickNearUnit(Planet planet, Troop troop, IWeaponTemplate weapon, float x, float y, out float distance)
         {
+            bool? vehicles = PrefersVehicles(weapon);
+            if (vehicles != null)
+            {
+                TroopUnit preferred = NearUnitOfKind(planet, troop, weapon, x, y, vehicles, out distance);
+                if (preferred != null)
+                    return preferred;
+            }
+            return NearUnitOfKind(planet, troop, weapon, x, y, null, out distance);
+        }
+
+        static TroopUnit NearUnitOfKind(Planet planet, Troop troop, IWeaponTemplate weapon, float x, float y, bool? vehicles,
+                                        out float distance)
+        {
             UnitGrid grid = planet.Troops.Field.Grid;
             TroopUnit u0 = null, u1 = null, u2 = null;
             float d0 = float.MaxValue, d1 = float.MaxValue, d2 = float.MaxValue;
@@ -1071,7 +1158,7 @@ namespace Ship_Game
                         for (int i = 0; i < cell.Count; ++i)
                         {
                             TroopUnit candidate = cell[i];
-                            if (!Targetable(troop, candidate, weapon))
+                            if (!Targetable(troop, candidate, weapon) || !OfKind(candidate, vehicles))
                                 continue;
                             float dx = candidate.X - x;
                             float dy = candidate.Y - y;
@@ -1131,10 +1218,12 @@ namespace Ship_Game
             UnitGrid grid = planet.Troops.Field.Grid;
             int left = UnitGrid.Column(b.FieldX - box), right = UnitGrid.Column(b.FieldX + box);
             int top = UnitGrid.Row(b.FieldY - box), bottom = UnitGrid.Row(b.FieldY + box);
-            int candidates = 0;
+            bool? vehicles = PrefersVehicles(weapon);
+            int candidates = 0, kindCandidates = 0;
             for (int pass = 0; pass < 2; ++pass)
             {
-                int pick = pass == 1 ? planet.Random.Int(0, candidates - 1) : -1;
+                bool? kind = kindCandidates > 0 ? vehicles : null;
+                int pick = pass == 1 ? planet.Random.Int(0, (kindCandidates > 0 ? kindCandidates : candidates) - 1) : -1;
                 for (int r = top; r <= bottom; ++r)
                 {
                     for (int c = left; c <= right; ++c)
@@ -1150,9 +1239,15 @@ namespace Ship_Game
                                 || !CanHit(weapon, null, squad) || DistanceFromBuilding(unit, b) > reach)
                                 continue;
                             if (pass == 0)
+                            {
                                 ++candidates;
-                            else if (pick-- == 0)
+                                if (OfKind(unit, vehicles))
+                                    ++kindCandidates;
+                            }
+                            else if (OfKind(unit, kind) && pick-- == 0)
+                            {
                                 return unit;
+                            }
                         }
                     }
                 }
@@ -1162,10 +1257,13 @@ namespace Ship_Game
             return null;
         }
 
-        public static float ShotDamage(IWeaponTemplate weapon, Empire empire, float damageMultiplier)
+        public static float ShotDamage(IWeaponTemplate weapon, Empire empire, float damageMultiplier, bool hard)
         {
-            return WeaponTemplate.DamageWithTechs(weapon, empire.data) * damageMultiplier;
+            return WeaponTemplate.GroundDamageWithTechs(weapon, empire.data, hard) * damageMultiplier;
         }
+
+        public static bool HitsHard(Planet planet, TroopUnit targetUnit, Building targetBuilding)
+            => targetBuilding != null || targetUnit != null && SquadOf(planet, targetUnit, out Troop squad) && squad.IsVehicle;
 
         public static float ArmorPiercingOf(IWeaponTemplate weapon, Empire empire)
         {
@@ -1229,7 +1327,7 @@ namespace Ship_Game
         {
             bool hit = planet.Random.RollDice(ShotChance(weapon, distance, shooterTroop, shooterUnit) * TargetHitShare(planet, weapon, targetUnit));
             bool critical = hit && planet.Random.RollDice(weapon.CritChance + critBonus);
-            float damage = hit ? ShotDamage(weapon, empire, damageMultiplier) : 0f;
+            float damage = hit ? ShotDamage(weapon, empire, damageMultiplier, HitsHard(planet, targetUnit, targetBuilding)) : 0f;
             float flightTime = FlightTime(weapon, distance);
             if (flightTime <= 0f)
             {
@@ -1275,7 +1373,8 @@ namespace Ship_Game
                 TargetUnit = targetUnit,
                 TargetBuilding = targetBuilding,
                 Weapon = weapon.UID,
-                DamagePerSecond = ShotDamage(weapon, empire, damageMultiplier),
+                SoftDamagePerSecond = ShotDamage(weapon, empire, damageMultiplier, hard: false),
+                HardDamagePerSecond = ShotDamage(weapon, empire, damageMultiplier, hard: true),
                 Hit = hit,
                 Critical = critical,
                 TimeLeft = weapon.BeamDuration,
@@ -1478,7 +1577,7 @@ namespace Ship_Game
         static void Burn(Planet planet, GroundBeam beam, IWeaponTemplate weapon, Troop targetTroop,
                          float seconds, float fromX, float fromY, float toX, float toY)
         {
-            float damage = beam.DamagePerSecond * seconds;
+            float damage = (beam.TargetBuilding != null || targetTroop.IsVehicle ? beam.HardDamagePerSecond : beam.SoftDamagePerSecond) * seconds;
             float armorPiercing = ArmorPiercingOf(weapon, beam.Owner);
             bool killed = false;
             if (beam.TargetBuilding != null)

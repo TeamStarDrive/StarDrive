@@ -857,7 +857,7 @@ namespace Ship_Game.GameScreens.Armory
         {
             TroopDesignEditor.TeamStats s = Editor.StatsOf(figure);
             row(GameText.ItemHitChance, s.Weapon != null ? $"{s.HitChance.String(0)}%" : "-", Color.White);
-            row(GameText.TroopDamageColumn, s.DamagePerSecond.String(2), Color.White);
+            row(GameText.GroundDpsSoftHard, WeaponTemplate.SoftHardText(s.SoftDamagePerSecond, s.HardDamagePerSecond, 2), Color.White);
             row(GameText.Range, RangeText(s), Color.White);
             row(GameText.Speed, s.Speed.String(2), TeamCannotMove(s) ? Color.IndianRed : Color.White);
             row(GameText.TroopArmor, s.Armor.String(2), Color.White);
@@ -1118,7 +1118,7 @@ namespace Ship_Game.GameScreens.Armory
                 y += 22;
             }
             Row(GameText.Strength, squad.Strength.String(1), Color.White);
-            Row(GameText.TroopDamagePerSecond, squad.GroundDamagePerSecond(Player).String(1), Color.White);
+            Row(GameText.GroundDpsSoftHard, squad.GroundDamagePerSecondText(Player, 1), Color.White);
             Row(GameText.TroopUnits, string.Format(Localizer.Token(GameText.TroopUnitsOfHP), squad.TotalUnits, squad.UnitMaxHP.String(0)), Color.White);
             Row(GameText.TroopArmor, squad.AverageArmor(livingOnly: false).String(2), Color.White);
             Row(GameText.ItemShieldPower, (squad.TotalShields(livingOnly: false) / Math.Max(squad.TotalUnits, 1)).String(1), Color.White);
@@ -1229,7 +1229,7 @@ namespace Ship_Game.GameScreens.Armory
                 GroundTarget.Buildings => GameText.ItemAimBuildings,
                 _ => GameText.ItemAimEither,
             };
-            row(w.IsBeam ? GameText.ItemBeamDamage : GameText.ItemDamagePerShot, w.DamageAmount.String(2), plain);
+            row(w.IsBeam ? GameText.ItemBeamDamage : GameText.ItemDamagePerShot, WeaponTemplate.GroundDamageText(w), plain);
             row(GameText.ItemArmorPiercing, piercing.String(2), piercing > w.GroundArmorPiercing ? Color.Gold : plain);
             if (w.IsBeam)
                 row(GameText.ItemBeamTime, string.Format(Localizer.Token(GameText.ItemSeconds), w.BeamDuration.String(2)), plain);
@@ -1246,7 +1246,8 @@ namespace Ship_Game.GameScreens.Armory
                 row(GameText.ItemHitsAirborne, Localizer.Token(GameText.No), plain);
             if (w.GroundSpeed != 0f && !forBuilding)
                 row(GameText.ItemSpeed, SignedSpeed(w.GroundSpeed), plain);
-            row(GameText.TroopDamagePerSecond, WeaponTemplate.GroundDamagePerSecondWithTechs(w, player.data).String(2), plain);
+            row(GameText.GroundDpsSoftHard, WeaponTemplate.SoftHardText(WeaponTemplate.GroundDamagePerSecondWithTechs(w, player.data, hard: false),
+                                                                        WeaponTemplate.GroundDamagePerSecondWithTechs(w, player.data, hard: true), 2), plain);
             if (!forBuilding)
                 row(GameText.ProductionCost, string.Format(Localizer.Token(GameText.ItemCostPerUnit), cost.String(1)), plain);
         }

@@ -5,7 +5,8 @@
 
   <UID>Spider Tank Cannon</UID>
   <NameIndex>7335</NameIndex>
-  <DamageAmount>12</DamageAmount>
+  <GroundDamageSoft>12</GroundDamageSoft>
+  <GroundDamageHard>12</GroundDamageHard>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>5.5</FireDelay>

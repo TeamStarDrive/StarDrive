@@ -81,7 +81,7 @@ public class TroopRefitTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = 100f, HitChance = 50f, FireDelay = 1f, GroundCost = cost,
+            UID = uid, Name = uid, GroundDamageSoft = 100f, GroundDamageHard = 100f, HitChance = 50f, FireDelay = 1f, GroundCost = cost,
             GroundEffectiveRange = 60f, GroundMaxRange = 60f, GroundMount = mount, GroundTarget = GroundTarget.Any,
         });
     }

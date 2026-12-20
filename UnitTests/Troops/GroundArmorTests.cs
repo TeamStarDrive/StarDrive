@@ -224,7 +224,7 @@ public class GroundArmorTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Gun, Name = Gun, DamageAmount = 2f, HitChance = 100f, FireDelay = 100f, GroundEffectiveRange = 5f,
+            UID = Gun, Name = Gun, GroundDamageSoft = 2f, GroundDamageHard = 2f, HitChance = 100f, FireDelay = 100f, GroundEffectiveRange = 5f,
             GroundMaxRange = 10f, GroundMount = GroundMount.Infantry,
         });
         DisarmBuildings(Homeworld);
@@ -338,7 +338,7 @@ public class GroundArmorTests : StarDriveTest
         ResourceManager.RemoveGroundWeaponForTesting(uid);
         var w = new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = damage, HitChance = 100f, FireDelay = 100f, GroundEffectiveRange = 500f,
+            UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = 100f, FireDelay = 100f, GroundEffectiveRange = 500f,
             GroundMaxRange = 500f, GroundArmorPiercing = armorPiercing, GroundMount = GroundMount.Vehicle, Tag_Kinetic = kinetic,
         };
         ResourceManager.AddGroundWeaponForTesting(w);

@@ -1217,17 +1217,22 @@ namespace Ship_Game
 
         public void GroundWeaponBonusesChanged() => System.Threading.Interlocked.Increment(ref GroundWeaponBonusVersion);
 
-        public float BuildingPickDamagePerSecond(IWeaponTemplate weapon)
+        public float BuildingPickDamagePerSecond(IWeaponTemplate weapon) => BuildingPickDps(weapon, hard: false);
+
+        float BuildingPickDps(IWeaponTemplate weapon, bool hard)
         {
-            float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(weapon, data);
+            float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(weapon, data, hard);
             return weapon.HitChance > 0f ? dps * GroundFight.HitChanceAt(weapon, GroundFight.BuildingPickDistance) / weapon.HitChance : 0f;
         }
 
         public float BuildingPickDamagePerSecond(IWeaponTemplate weapon, float armor)
         {
-            float damage = WeaponTemplate.DamageWithTechs(weapon, data);
+            float damage = WeaponTemplate.GroundDamageWithTechs(weapon, data, hard: true);
             float dealt = GroundFight.DamageThroughArmor(damage, armor, GroundFight.ArmorPiercingOf(weapon, this), critical: false);
-            return damage > 0f ? BuildingPickDamagePerSecond(weapon) * Math.Max(0f, dealt) / damage : 0f;
+            if (!(damage > 0f))
+                return 0f;
+            float dps = BuildingPickDps(weapon, hard: true);
+            return dealt >= damage ? dps : dps * Math.Max(0f, dealt) / damage;
         }
 
         public void SetEmpireTechDiscovered(string techUID)
@@ -1481,6 +1486,7 @@ namespace Ship_Game
             ShipsReadyForFleet = new FleetShips(this, AllFleetReadyShips()); // fleets read it before the empire's first turn after a load
             CalculateScore(fromSave: true);
             UpdateRelationships(takeTurn: false);
+            UpdateHeavyTeams();
             UpdateShipMaintenance();
             UpdateMaxColonyValues();
             CalcWeightedCenter(calcNow: true);

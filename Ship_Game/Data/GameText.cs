@@ -6410,15 +6410,13 @@ namespace Ship_Game
         ScrapBuildingConfirm = 7300,
         /// <summary>Weapon</summary>
         TroopWeapon = 7301,
-        /// <summary>Damage per Second</summary>
-        TroopDamagePerSecond = 7302,
         /// <summary>Armor</summary>
         TroopArmor = 7303,
         /// <summary>Units</summary>
         TroopUnits = 7304,
         /// <summary>Indicates this squad's strength, worked out from its living units' HP, shields, kits' healing and armor and the damage their weapons land in a typical fight, where speed, reach and a steady aim count. Wounds and lost units lower it, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength.</summary>
         TroopStrengthTip = 7305,
-        /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
+        /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, soft against soldiers and hard against vehicles and buildings, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
         TroopDamagePerSecondTip = 7306,
         /// <summary>Indicates the squad's average armor, or the building's armor. Each unit's armor is its body's plus what its team's pieces add; every shot that gets past the unit's shield, if it has one, loses its target's armor, less its weapon's armor piercing, from its damage, and a hit no stronger than that does nothing unless it is a critical hit, which ignores armor.</summary>
         TroopArmorTip = 7307,
@@ -6468,7 +6466,7 @@ namespace Ship_Game
         GroundWeaponBasicRifle = 7336,
         /// <summary>Wyvern Talons</summary>
         GroundWeaponWyvernTalons = 7339,
-        /// <summary>Ground weapon: {0} damage per shot, fires every {1} s, range {2}.</summary>
+        /// <summary>Ground weapon: {0} damage per shot (soft/hard), fires every {1} s, range {2}.</summary>
         GroundWeaponStats = 7340,
         /// <summary>Aims at troops first.</summary>
         GroundWeaponAimsAtTroopsFirst = 7341,
@@ -6476,7 +6474,7 @@ namespace Ship_Game
         GroundWeaponAimsAtBuildingsFirst = 7342,
         /// <summary>Aims at troops and combat buildings alike.</summary>
         GroundWeaponAimsAtEither = 7343,
-        /// <summary>Ground weapon: {0} damage per shot, {1} shots every {2} s, range {3}.</summary>
+        /// <summary>Ground weapon: {0} damage per shot (soft/hard), {1} shots every {2} s, range {3}.</summary>
         GroundWeaponSalvoStats = 7344,
         /// <summary>Armory</summary>
         Armory = 7346,
@@ -6544,7 +6542,7 @@ namespace Ship_Game
         ItemInfantryWeapon = 7388,
         /// <summary>Vehicle weapon</summary>
         ItemVehicleWeapon = 7389,
-        /// <summary>Damage per shot</summary>
+        /// <summary>Damage (soft/hard)</summary>
         ItemDamagePerShot = 7391,
         /// <summary>Shots per firing</summary>
         ItemShotsPerFiring = 7392,
@@ -6774,9 +6772,9 @@ namespace Ship_Game
         ArmoryCategoryKits = 7522,
         /// <summary>Other</summary>
         ArmoryCategoryOther = 7523,
-        /// <summary>Ground weapon: a beam of {0} damage a second for {1} s, every {2} s, range {3}.</summary>
+        /// <summary>Ground weapon: a beam of {0} damage a second (soft/hard) for {1} s, every {2} s, range {3}.</summary>
         GroundWeaponBeamStats = 7524,
-        /// <summary>Damage a second</summary>
+        /// <summary>Damage a second (soft/hard)</summary>
         ItemBeamDamage = 7525,
         /// <summary>Beam lasts</summary>
         ItemBeamTime = 7526,
@@ -6802,8 +6800,6 @@ namespace Ship_Game
         GroundGearStabilizers = 7536,
         /// <summary>Its wearer's weapons hit {0}% more often, never above a 100% chance.</summary>
         GroundGearHitChance = 7537,
-        /// <summary>Damage/s</summary>
-        TroopDamageColumn = 7538,
         /// <summary>Heals HP/s</summary>
         TroopHealsColumn = 7539,
         /// <summary>{0} units, airborne</summary>
@@ -6818,11 +6814,11 @@ namespace Ship_Game
         InfantryAutomatic = 7545,
         /// <summary>Vehicle automatic</summary>
         VehicleAutomatic = 7546,
-        /// <summary>The best weapon you have against your enemies' mix of soldiers and vehicles, or at peace</summary>
+        /// <summary>The best weapon you have against both soldiers and vehicles: the one whose weaker side, its</summary>
         BalancedAutomaticTip = 7547,
-        /// <summary>The best weapon you have against soldiers, or at peace the strongest. It changes as soon as</summary>
+        /// <summary>The best weapon you have against soldiers, by its soft damage. It changes as soon as you have</summary>
         InfantryAutomaticTip = 7548,
-        /// <summary>The best weapon you have against your enemies' vehicles and their armor, or at peace the</summary>
+        /// <summary>The best weapon you have against vehicles, by its hard damage through the armor of the enemy</summary>
         VehicleAutomaticTip = 7549,
         /// <summary>Weapon slots</summary>
         BuildingWeaponSlots = 7550,
@@ -6836,10 +6832,8 @@ namespace Ship_Game
         BuildingSwitchTurnsLeft = 7554,
         /// <summary>Buildings now: {0}</summary>
         BuildingsNowUse = 7555,
-        /// <summary>Vs soldiers</summary>
-        VsSoldiers = 7556,
-        /// <summary>Vs vehicles</summary>
-        VsVehicles = 7557,
+        /// <summary>DPS (soldiers/vehicles)</summary>
+        DpsVsSoldiersVehicles = 7556,
         /// <summary>Choose the weapons all your combat buildings fire, slot by slot.</summary>
         OpenBuildingWeaponsTip = 7558,
         /// <summary>Click to open this planet's colony screen.</summary>
@@ -6850,6 +6844,8 @@ namespace Ship_Game
         BuildingSwitchOneTurnLeft = 7561,
         /// <summary>Population: {0} / {1}</summary>
         PlanetPopulationOf = 7562,
+        /// <summary>DPS (soft/hard)</summary>
+        GroundDpsSoftHard = 7563,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

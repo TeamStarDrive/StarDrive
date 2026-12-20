@@ -346,7 +346,8 @@ namespace Ship_Game
             public float Armor;
             public float Shield;
             public float Healing;
-            public float DamagePerSecond;
+            public float SoftDamagePerSecond;
+            public float HardDamagePerSecond;
             public float HitChance;
             public IWeaponTemplate Weapon;
             public float Cost;
@@ -377,7 +378,7 @@ namespace Ship_Game
             stats.Speed = squad.SpeedOf(first);
             stats.Armor = squad.ArmorOf(first);
             stats.Shield = squad.ShieldMaxOf(first);
-            stats.DamagePerSecond = squad.TeamDamagePerSecond(Player, figure);
+            squad.TeamDamagePerSecond(Player, figure, out stats.SoftDamagePerSecond, out stats.HardDamagePerSecond);
             stats.Weapon = squad.UnitWeapon(first);
             if (stats.Weapon != null)
                 stats.HitChance = GroundFight.HitChanceWith(stats.Weapon, Troop.AimOfPieces(first).HitChanceBonus);

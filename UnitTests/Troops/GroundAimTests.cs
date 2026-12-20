@@ -79,7 +79,7 @@ public class GroundAimTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = damage, HitChance = hit, FireDelay = delay, GroundEffectiveRange = effective,
+            UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = hit, FireDelay = delay, GroundEffectiveRange = effective,
             GroundMaxRange = max, GroundTarget = target, GroundMount = mount, GroundSpeed = speed,
         });
         return Weapon(uid);
@@ -151,7 +151,7 @@ public class GroundAimTests : StarDriveTest
         AssertHitsAQuarterMore(FireScoped(Gun, ticks: 200), "a 40% gun");
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = BeamGun, Name = BeamGun, DamageAmount = 0.001f, HitChance = 40f, FireDelay = 0.05f, IsBeam = true, BeamDuration = 0.05f,
+            UID = BeamGun, Name = BeamGun, GroundDamageSoft = 0.001f, GroundDamageHard = 0.001f, HitChance = 40f, FireDelay = 0.05f, IsBeam = true, BeamDuration = 0.05f,
             GroundEffectiveRange = 100f, GroundMaxRange = 200f, GroundTarget = GroundTarget.Units, GroundMount = GroundMount.Infantry,
         });
         AssertHitsAQuarterMore(FireScoped(BeamGun, ticks: 400), "a 40% beam");
@@ -255,9 +255,9 @@ public class GroundAimTests : StarDriveTest
 
         Troop scoped = Squad("Space Marine", "Scope");
         AssertEqual(0.001f, fresh * Root(1.25f), scoped.StrengthFor(Player), "a Scope lands a quarter more of their damage (3258)");
-        AssertEqual(0.001f, 1.25f * plain.GroundDamagePerSecond(Player), scoped.GroundDamagePerSecond(Player),
+        AssertEqual(0.001f, 1.25f * plain.GroundDamagePerSecond(Player, hard: false), scoped.GroundDamagePerSecond(Player, hard: false),
                     "the damage per second shown counts it too");
-        AssertEqual(0.001f, plain.GroundDamagePerSecond(Player), jets.GroundDamagePerSecond(Player),
+        AssertEqual(0.001f, plain.GroundDamagePerSecond(Player, hard: false), jets.GroundDamagePerSecond(Player, hard: false),
                     "but not the walk, which only strength weighs");
 
         Troop held = Squad("Space Marine");
@@ -288,8 +288,8 @@ public class GroundAimTests : StarDriveTest
         AssertEqual(0.001f, one.SpeedOf(one.Units[0]), two.SpeedOf(two.Units[0]), "setup: the second weapon weighs nothing");
 
         float speed = one.SpeedOf(one.Units[0]);
-        float first = WeaponTemplate.GroundDamagePerSecondWithTechs(cannon, Player.data) * GroundFight.AimFactor(cannon, cannon, false, speed, 0, false);
-        float other = WeaponTemplate.GroundDamagePerSecondWithTechs(reach, Player.data) * GroundFight.AimFactor(reach, cannon, false, speed, 0, false);
+        float first = WeaponTemplate.GroundDamagePerSecondWithTechs(cannon, Player.data, hard: false) * GroundFight.AimFactor(cannon, cannon, false, speed, 0, false);
+        float other = WeaponTemplate.GroundDamagePerSecondWithTechs(reach, Player.data, hard: false) * GroundFight.AimFactor(reach, cannon, false, speed, 0, false);
         Assert.AreNotEqual(GroundFight.AimFactor(reach, reach, false, speed, 0, false), GroundFight.AimFactor(reach, cannon, false, speed, 0, false),
                            "setup: it matters which weapon leads");
         float ratio = two.StrengthFor(Player) / one.StrengthFor(Player);

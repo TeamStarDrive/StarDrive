@@ -59,7 +59,7 @@ public class MovingFireTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = 0.001f, HitChance = 100f, FireDelay = delay, GroundEffectiveRange = effective,
+            UID = uid, Name = uid, GroundDamageSoft = 0.001f, GroundDamageHard = 0.001f, HitChance = 100f, FireDelay = delay, GroundEffectiveRange = effective,
             GroundMaxRange = max, GroundTarget = GroundTarget.Units, GroundMount = mount, Tag_Guided = guided,
         });
         return ResourceManager.GetGroundWeaponOrNull(uid);
@@ -231,7 +231,7 @@ public class MovingFireTests : StarDriveTest
 
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Beam, Name = Beam, DamageAmount = 0.001f, HitChance = 100f, FireDelay = 0.01f, IsBeam = true, BeamDuration = 0.05f,
+            UID = Beam, Name = Beam, GroundDamageSoft = 0.001f, GroundDamageHard = 0.001f, HitChance = 100f, FireDelay = 0.01f, IsBeam = true, BeamDuration = 0.05f,
             GroundEffectiveRange = 200f, GroundMaxRange = 200f, GroundTarget = GroundTarget.Units, GroundMount = GroundMount.Vehicle,
         });
         (int hits, int shots) beams = Drive($"{Stub} + {Beam}", _ => { });

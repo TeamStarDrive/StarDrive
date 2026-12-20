@@ -54,7 +54,7 @@ public class GroundFightTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = damage, HitChance = hit, CritChance = crit, FireDelay = delay, GroundEffectiveRange = range / 2f, GroundMaxRange = range,
+            UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = hit, CritChance = crit, FireDelay = delay, GroundEffectiveRange = range / 2f, GroundMaxRange = range,
             GroundMount = GroundMount.Vehicle,
         });
     }
@@ -589,13 +589,13 @@ public class GroundFightTests : StarDriveTest
         squad.Units[0].Weapon = Rifle;
         for (int i = 1; i < squad.Units.Count; ++i)
             squad.Units[i].Weapon = Gun;
-        AssertEqual(0.001f, (0.2f + (SquadUnits - 1) * 0.1f) * MarineShare, squad.GroundDamagePerSecond(Player),
+        AssertEqual(0.001f, (0.2f + (SquadUnits - 1) * 0.1f) * MarineShare, squad.GroundDamagePerSecond(Player, hard: false),
                     "each living soldier's damage after its hit chance, at 10/12 rate: 12 soldiers fire for the 10 units the squad weighs");
         Assert.AreEqual($"{Rifle}, {Gun}", squad.WeaponNames(), "each weapon once");
 
         squad.Level = 2;
         squad.DamageUnit(squad.Units[1], 1000f);
-        AssertEqual(0.001f, (0.2f + (SquadUnits - 2) * 0.1f) * MarineShare * 1.1f, squad.GroundDamagePerSecond(Player), "dead soldiers do not count, the level does");
+        AssertEqual(0.001f, (0.2f + (SquadUnits - 2) * 0.1f) * MarineShare * 1.1f, squad.GroundDamagePerSecond(Player, hard: false), "dead soldiers do not count, the level does");
         AssertEqual(SquadUnits - 1, squad.LivingUnits, "living units");
         AssertEqual(SquadUnits, squad.TotalUnits, "the squad's size");
 
@@ -606,8 +606,8 @@ public class GroundFightTests : StarDriveTest
 
         Building b = ArmedBuilding(Homeworld);
         IWeaponTemplate slotWeapon = b.GroundWeapon(0, Player);
-        AssertEqual(0.001f, b.GroundSlots * WeaponTemplate.GroundDamagePerSecondWithTechs(slotWeapon, Player.data),
-                    b.GroundDamagePerSecond(Player), "every slot's weapon");
+        AssertEqual(0.001f, b.GroundSlots * WeaponTemplate.GroundDamagePerSecondWithTechs(slotWeapon, Player.data, hard: false),
+                    b.GroundDamagePerSecond(Player, hard: false), "every slot's weapon");
         Assert.AreEqual(WeaponTemplate.GroundDisplayName(slotWeapon), b.GroundWeaponNames(Player));
     }
 

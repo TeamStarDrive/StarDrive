@@ -4,6 +4,7 @@ using Color = Microsoft.Xna.Framework.Color;
 using SDGraphics;
 using SDUtils;
 using Ship_Game.Audio;
+using Ship_Game.Gameplay;
 using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
 
@@ -94,7 +95,8 @@ namespace Ship_Game
 
                 slant.text = Tile.Building.TranslatedName.Text;
                 Empire owner = Tile.P.Owner;
-                DrawInfoData(batch, DpsRect, Tile.Building.GroundDamagePerSecond(owner).String(2), color, 5, 8);
+                DrawInfoData(batch, DpsRect, WeaponTemplate.SoftHardText(Tile.Building.GroundDamagePerSecond(owner, hard: false),
+                                                                         Tile.Building.GroundDamagePerSecond(owner, hard: true), 1), color, 5, 8);
                 DrawInfoData(batch, ArmorRect, Tile.Building.ActualGroundArmor.String(2), color, 5, 8);
                 DrawInfoData(batch, WeaponRect, Tile.Building.GroundWeaponNames(owner), color, 5, 8);
                 ItemDisplayRect = new Rectangle(LeftRect.X + 85 + 16, LeftRect.Y + 5 + 16, 64, 64);
@@ -115,7 +117,7 @@ namespace Ship_Game
             else
                 DrawInfoData(batch, DefenseRect, troop.ActualStrengthMax.String(1), color, 2, 11);
 
-            DrawInfoData(batch, DpsRect, troop.GroundDamagePerSecond(troop.Loyalty).String(2), color, 5, 8);
+            DrawInfoData(batch, DpsRect, troop.GroundDamagePerSecondText(troop.Loyalty, 1), color, 5, 8);
             DrawInfoData(batch, ArmorRect, troop.AverageArmor(livingOnly: false).String(2), color, 5, 8);
             DrawInfoData(batch, ShieldRect, ShieldText(troop), color, 5, 8);
             DrawInfoData(batch, UnitsRect, troop.LivingUnits + "/" + troop.TotalUnits, color, 5, 8);

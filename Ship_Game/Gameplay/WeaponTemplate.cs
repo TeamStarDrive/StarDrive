@@ -67,6 +67,8 @@ namespace Ship_Game.Gameplay
         public int NameIndex { get; set; }
         public GroundTarget GroundTarget { get; set; }
         public GroundMount GroundMount { get; set; }
+        public float GroundDamageSoft { get; set; }
+        public float GroundDamageHard { get; set; }
         public float GroundEffectiveRange { get; set; }
         public float GroundMaxRange { get; set; }
         public float GroundArmorPiercing { get; set; }
@@ -420,9 +422,10 @@ namespace Ship_Game.Gameplay
         }
 
         // what one projectile or beam tick deals with the empire's weapon technologies, before crew levels, as combat applies them
-        public static float DamageWithTechs(IWeaponTemplate w, EmpireData empire)
+        public static float DamageWithTechs(IWeaponTemplate w, EmpireData empire) => WithDamageTechs(w, empire, w.DamageAmount);
+
+        static float WithDamageTechs(IWeaponTemplate w, EmpireData empire, float damage)
         {
-            float damage = w.DamageAmount;
             if (w.OrdinanceRequiredToFire > 0f)
                 damage += damage * empire.OrdnanceEffectivenessBonus;
             for (int i = 0; i < w.ActiveWeaponTags.Length; ++i)
@@ -444,14 +447,29 @@ namespace Ship_Game.Gameplay
             return dps;
         }
 
-        public static float GroundDamagePerSecondWithTechs(IWeaponTemplate w, EmpireData empire)
-        {
-            return GroundDamagePerSecond(w, DamageWithTechs(w, empire));
-        }
+        public static float GroundDamage(IWeaponTemplate w, bool hard) => hard ? w.GroundDamageHard : w.GroundDamageSoft;
 
-        public static float GroundDamagePerSecond(IWeaponTemplate w) => GroundDamagePerSecond(w, w.DamageAmount);
+        public static bool DealsGroundDamage(IWeaponTemplate w) => w.GroundDamageSoft > 0f || w.GroundDamageHard > 0f;
 
-        static float GroundDamagePerSecond(IWeaponTemplate w, float damage)
+        public static float GroundDamageWithTechs(IWeaponTemplate w, EmpireData empire, bool hard)
+            => WithDamageTechs(w, empire, GroundDamage(w, hard));
+
+        public static float GroundDamagePerSecondWithTechs(IWeaponTemplate w, EmpireData empire, bool hard)
+            => GroundDamagePerSecondOf(w, GroundDamageWithTechs(w, empire, hard));
+
+        public static float GroundDamagePerSecond(IWeaponTemplate w, bool hard) => GroundDamagePerSecondOf(w, GroundDamage(w, hard));
+
+        public static float GroundDamagePerSecond(IWeaponTemplate w, EmpireData empire, bool hard)
+            => empire != null ? GroundDamagePerSecondWithTechs(w, empire, hard) : GroundDamagePerSecond(w, hard);
+
+        public static float GroundMeanDamagePerSecond(IWeaponTemplate w, EmpireData empire)
+            => (GroundDamagePerSecond(w, empire, hard: false) + GroundDamagePerSecond(w, empire, hard: true)) / 2f;
+
+        public static string SoftHardText(float soft, float hard, int decimals) => $"{soft.String(decimals)} / {hard.String(decimals)}";
+
+        public static string GroundDamageText(IWeaponTemplate w) => SoftHardText(w.GroundDamageSoft, w.GroundDamageHard, 2);
+
+        static float GroundDamagePerSecondOf(IWeaponTemplate w, float damage)
         {
             float seconds = w.IsBeam ? w.BeamDuration : 1f;
             return damage * seconds * w.HitChance / 100f * GroundShotsPerFiring(w) / GroundFiringCycle(w);

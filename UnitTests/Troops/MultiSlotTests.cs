@@ -64,7 +64,7 @@ public class MultiSlotTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = damage, HitChance = 100f, FireDelay = delay, GroundEffectiveRange = range / 2f,
+            UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = 100f, FireDelay = delay, GroundEffectiveRange = range / 2f,
             GroundMaxRange = range, GroundTarget = target, GroundCost = cost, GroundMount = GroundMount.Vehicle,
         });
     }
@@ -224,9 +224,9 @@ public class MultiSlotTests : StarDriveTest
     public void StrengthPriceAndATroopTypesRatingCountEverySlot()
     {
         Assert.IsTrue(ResourceManager.TryCreateTroop(Tanks($"{Cannon} + {Rifle}"), Enemy, out Troop tanks), "setup: a squad");
-        float cannon = WeaponTemplate.GroundDamagePerSecond(ResourceManager.GetGroundWeaponOrNull(Cannon));
-        float rifle = WeaponTemplate.GroundDamagePerSecond(ResourceManager.GetGroundWeaponOrNull(Rifle));
-        AssertEqual(0.0001f, 3 * (cannon + rifle) * tanks.LevelDamageMultiplier, tanks.GroundDamagePerSecond(null),
+        float cannon = WeaponTemplate.GroundDamagePerSecond(ResourceManager.GetGroundWeaponOrNull(Cannon), hard: false);
+        float rifle = WeaponTemplate.GroundDamagePerSecond(ResourceManager.GetGroundWeaponOrNull(Rifle), hard: false);
+        AssertEqual(0.0001f, 3 * (cannon + rifle) * tanks.LevelDamageMultiplier, tanks.GroundDamagePerSecond(null, hard: false),
                     "both slots' damage, for the 3 tanks' worth the squad weighs (3219)");
         AssertEqual(0.001f, ResourceManager.TroopBodyCost("Spider Tank") + 3 * (7f + 4.5f), tanks.BaseCost, "and both slots' price");
         AssertEqual(0.001f, tanks.BaseCost, ResourceManager.TroopDesignCost(Tanks($"{Cannon} + {Rifle}")), "a design's price too");
@@ -239,7 +239,7 @@ public class MultiSlotTests : StarDriveTest
         try
         {
             ResourceManager.AddTroopDesignForTesting(twinPremade);
-            AssertEqual(0.0001f, 3 * 2 * cannon, TankBody.GroundDamagePerSecond(null), "a troop type rates its premade design's every slot");
+            AssertEqual(0.0001f, 3 * 2 * cannon, TankBody.GroundDamagePerSecond(null, hard: false), "a troop type rates its premade design's every slot");
         }
         finally
         {

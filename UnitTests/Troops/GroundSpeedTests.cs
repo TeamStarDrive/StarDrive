@@ -289,7 +289,7 @@ public class GroundSpeedTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Heavy, Name = Heavy, DamageAmount = 50f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 30f,
+            UID = Heavy, Name = Heavy, GroundDamageSoft = 50f, GroundDamageHard = 50f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 30f,
             GroundMaxRange = 60f, GroundMount = GroundMount.Infantry, GroundTarget = GroundTarget.Units, GroundSpeed = -10f,
         });
         ResourceManager.AddGroundGearForTesting(new GroundGear
@@ -331,7 +331,7 @@ public class GroundSpeedTests : StarDriveTest
         TankBody.UnitSpeed = 11f;
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Heavy, Name = Heavy, DamageAmount = 50f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 20f,
+            UID = Heavy, Name = Heavy, GroundDamageSoft = 50f, GroundDamageHard = 50f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 20f,
             GroundMaxRange = 40f, GroundMount = GroundMount.Vehicle, GroundTarget = GroundTarget.Buildings, GroundSpeed = -4f,
         });
         ResourceManager.AddGroundGearForTesting(new GroundGear
@@ -370,12 +370,12 @@ public class GroundSpeedTests : StarDriveTest
         TankBody.UnitSpeed = 4.1f;
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = LightCannon, Name = LightCannon, DamageAmount = 100f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 30f,
+            UID = LightCannon, Name = LightCannon, GroundDamageSoft = 100f, GroundDamageHard = 100f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 30f,
             GroundMaxRange = 60f, GroundMount = GroundMount.Vehicle, GroundTarget = GroundTarget.Units, GroundSpeed = -0.1f,
         });
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = HeavySiege, Name = HeavySiege, DamageAmount = 90f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 30f,
+            UID = HeavySiege, Name = HeavySiege, GroundDamageSoft = 90f, GroundDamageHard = 90f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 30f,
             GroundMaxRange = 60f, GroundMount = GroundMount.Vehicle, GroundTarget = GroundTarget.Buildings, GroundSpeed = -2f,
         });
         Enemy.UnlockEmpireTroop("Spider Tank");

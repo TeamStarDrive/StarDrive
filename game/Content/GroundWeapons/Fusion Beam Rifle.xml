@@ -3,7 +3,8 @@
   <Tag_Beam>true</Tag_Beam>
   <UID>Fusion Beam Rifle</UID>
   <NameIndex>7527</NameIndex>
-  <DamageAmount>3</DamageAmount>
+  <GroundDamageSoft>3</GroundDamageSoft>
+  <GroundDamageHard>3</GroundDamageHard>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>1.5</FireDelay>

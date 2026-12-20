@@ -1213,7 +1213,7 @@ namespace Ship_Game
                     Log.Warning($"Troop design '{design.Name}' at {source}: figure {i + 1} has range '{design.Ranges[i]}', expected Close or {TroopDesign.MaxRange}");
                     return false;
                 }
-                if (w.HitChance <= 0f || w.DamageAmount <= 0f)
+                if (w.HitChance <= 0f || !WeaponTemplate.DealsGroundDamage(w))
                 {
                     if (!CarriedBefore(design, uid, i))
                         Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does no damage, so its units rate 0 and the AI never lands them");
@@ -1293,7 +1293,7 @@ namespace Ship_Game
                         Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{uid}' ({w.GroundMount})");
                         return false;
                     }
-                    if (w.HitChance > 0f && w.DamageAmount > 0f)
+                    if (w.HitChance > 0f && WeaponTemplate.DealsGroundDamage(w))
                         anyDamage = true;
                     else if (i == 0 || design.WeaponAt(i - 1, s) != uid)
                         Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does no damage, so the slot it fills adds nothing");
@@ -2827,6 +2827,8 @@ namespace Ship_Game
                 return false;
             }
             ValidateGroundWeaponStats(w);
+            if (!WeaponTemplate.DealsGroundDamage(w))
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no GroundDamageSoft or GroundDamageHard, so it does no damage: ground weapons do not read DamageAmount");
             if (w.HitChance <= 0f)
                 Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it never hits");
             if (TakesTooLongToCrossTheBattlefield(w))
@@ -2855,7 +2857,8 @@ namespace Ship_Game
 
         internal static void ValidateGroundWeaponStats(WeaponTemplate w)
         {
-            w.DamageAmount = ValidGroundStat(w, "DamageAmount", w.DamageAmount, 0f, float.MaxValue, 0f);
+            w.GroundDamageSoft = ValidGroundStat(w, "GroundDamageSoft", w.GroundDamageSoft, 0f, float.MaxValue, 0f);
+            w.GroundDamageHard = ValidGroundStat(w, "GroundDamageHard", w.GroundDamageHard, 0f, float.MaxValue, 0f);
             w.HitChance = ValidGroundStat(w, "HitChance", w.HitChance, 0f, 100f, 0f);
             w.CritChance = ValidGroundStat(w, "CritChance", w.CritChance, 0f, 100f, 0f);
             w.GroundEffectiveRange = ValidGroundStat(w, "GroundEffectiveRange", w.GroundEffectiveRange, 0f, float.MaxValue, 0f);

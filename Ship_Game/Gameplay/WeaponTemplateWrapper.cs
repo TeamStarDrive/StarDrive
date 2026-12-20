@@ -57,6 +57,8 @@ namespace Ship_Game.Gameplay
         public int NameIndex => T.NameIndex;
         public GroundTarget GroundTarget => T.GroundTarget;
         public GroundMount GroundMount => T.GroundMount;
+        public float GroundDamageSoft => T.GroundDamageSoft;
+        public float GroundDamageHard => T.GroundDamageHard;
         public float GroundEffectiveRange => T.GroundEffectiveRange;
         public float GroundMaxRange => T.GroundMaxRange;
         public float GroundArmorPiercing => T.GroundArmorPiercing;

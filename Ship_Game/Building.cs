@@ -190,6 +190,7 @@ namespace Ship_Game
         [XmlIgnore] [StarData] public int[] GroundSlotSalvoLeft;
         [XmlIgnore] [StarData] public TroopUnit[] GroundSlotTargets;
         [XmlIgnore] [StarData] public string[] GroundSlotWeapons;
+        [XmlIgnore] [StarData] public Array<int> MetByEmpires;
         [XmlIgnore] [StarData] public float FieldX;
         [XmlIgnore] [StarData] public float FieldY;
 
@@ -226,15 +227,14 @@ namespace Ship_Game
             GroundSlotWeapons = locked;
         }
 
-        public float GroundDamagePerSecond(Empire owner)
+        public float GroundDamagePerSecond(Empire owner, bool hard)
         {
             float dps = 0f;
             for (int slot = 0; slot < GroundSlots; ++slot)
             {
                 IWeaponTemplate w = GroundWeapon(slot, owner);
                 if (w != null)
-                    dps += owner != null ? WeaponTemplate.GroundDamagePerSecondWithTechs(w, owner.data)
-                                         : WeaponTemplate.GroundDamagePerSecond(w);
+                    dps += WeaponTemplate.GroundDamagePerSecond(w, owner?.data, hard);
             }
             return dps;
         }

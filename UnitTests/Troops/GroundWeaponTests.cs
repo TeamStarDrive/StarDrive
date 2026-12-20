@@ -45,7 +45,7 @@ public class GroundWeaponTests : StarDriveTest
     {
         WeaponTemplate w = new()
         {
-            UID = uid, Name = uid, DamageAmount = damage, HitChance = hitChance, FireDelay = fireDelay, Tag_Kinetic = kinetic,
+            UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = hitChance, FireDelay = fireDelay, Tag_Kinetic = kinetic,
             GroundTarget = target, GroundMount = GroundMount.Vehicle,
         };
         ResourceManager.AddGroundWeaponForTesting(w);
@@ -148,7 +148,7 @@ public class GroundWeaponTests : StarDriveTest
         Assert.AreEqual(Cannon, bunker.GroundWeapon(0, Player).UID, "so a building slot fires the cannon");
     }
 
-    static float RawDps(IWeaponTemplate w) => w.DamageAmount * w.HitChance / 100f / w.FireDelay;
+    static float RawDps(IWeaponTemplate w) => w.GroundDamageSoft * w.HitChance / 100f / w.FireDelay;
 
     [TestMethod]
     public void APlasmaCannonLosesTheBuildingPickDespiteMoreDamagePerSecond()
@@ -201,9 +201,9 @@ public class GroundWeaponTests : StarDriveTest
     public void AGroundDamageTechRaisesEveryGroundWeapon()
     {
         WeaponTemplate rifle = AddWeapon(Rifle, damage: 6f, hitChance: 50f, fireDelay: 2f);
-        AssertEqual(0.001f, 1.5f, WeaponTemplate.GroundDamagePerSecondWithTechs(rifle, Player.data), "before the tech");
+        AssertEqual(0.001f, 1.5f, WeaponTemplate.GroundDamagePerSecondWithTechs(rifle, Player.data, hard: false), "before the tech");
         Player.data.WeaponTags[WeaponTag.Ground].Damage = 0.5f;
-        AssertEqual(0.001f, 2.25f, WeaponTemplate.GroundDamagePerSecondWithTechs(rifle, Player.data), "after a +50% ground damage tech");
+        AssertEqual(0.001f, 2.25f, WeaponTemplate.GroundDamagePerSecondWithTechs(rifle, Player.data, hard: false), "after a +50% ground damage tech");
     }
 
     [TestMethod]
@@ -471,20 +471,20 @@ public class GroundWeaponTests : StarDriveTest
         WeaponTemplate rifle = AddWeapon(Rifle, damage: 1.85f, hitChance: 70f, fireDelay: 0.92f, target: GroundTarget.Units);
         rifle.GroundEffectiveRange = 15f;
         rifle.GroundMaxRange = 30f;
-        Assert.AreEqual("Ground weapon: 1.85 damage per shot, fires every 0.92 s, range 15-30. Aims at troops first.",
+        Assert.AreEqual("Ground weapon: 1.85 / 1.85 damage per shot (soft/hard), fires every 0.92 s, range 15-30. Aims at troops first.",
                         UnlockItem.GroundWeaponStats(rifle));
 
         WeaponTemplate cannon = AddWeapon(Cannon, damage: 12f, hitChance: 60f, fireDelay: 5f, target: GroundTarget.Buildings);
         cannon.GroundEffectiveRange = 45f;
         cannon.GroundMaxRange = 45f;
-        Assert.AreEqual("Ground weapon: 12 damage per shot, fires every 5 s, range 45. Aims at combat buildings first.",
+        Assert.AreEqual("Ground weapon: 12 / 12 damage per shot (soft/hard), fires every 5 s, range 45. Aims at combat buildings first.",
                         UnlockItem.GroundWeaponStats(cannon));
 
         rifle.GroundTarget = GroundTarget.Any;
         StringAssert.EndsWith(UnlockItem.GroundWeaponStats(rifle), "Aims at troops and combat buildings alike.");
 
         rifle.GroundArmorPiercing = 1f;
-        Assert.AreEqual("Ground weapon: 1.85 damage per shot, fires every 0.92 s, range 15-30. "
+        Assert.AreEqual("Ground weapon: 1.85 / 1.85 damage per shot (soft/hard), fires every 0.92 s, range 15-30. "
                         + "Armor piercing 1: its shots ignore that much of their target's armor. "
                         + "Aims at troops and combat buildings alike.", UnlockItem.GroundWeaponStats(rifle), "and its armor piercing (3170)");
     }

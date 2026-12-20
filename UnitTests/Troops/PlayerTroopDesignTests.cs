@@ -64,7 +64,7 @@ public class PlayerTroopDesignTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = 2f, HitChance = 50f, FireDelay = 1f, GroundCost = cost, GroundMount = mount,
+            UID = uid, Name = uid, GroundDamageSoft = 2f, GroundDamageHard = 2f, HitChance = 50f, FireDelay = 1f, GroundCost = cost, GroundMount = mount,
         });
     }
 

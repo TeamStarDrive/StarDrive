@@ -866,6 +866,7 @@
     <Compile Include="Ship_Game\Troops\TroopPaint.cs" />
     <Compile Include="Ship_Game\Troops\GroundFight.cs" />
     <Compile Include="Ship_Game\Troops\GroundField.cs" />
+    <Compile Include="Ship_Game\Troops\GroundForcesMet.cs" />
     <Compile Include="Ship_Game\Troops\TileSquads.cs" />
     <Compile Include="Ship_Game\Troops\GroundGear.cs" />
     <Compile Include="Ship_Game\Gameplay\Asteroid.cs" />

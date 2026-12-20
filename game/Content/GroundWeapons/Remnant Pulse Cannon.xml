@@ -5,7 +5,8 @@
 
   <UID>Remnant Pulse Cannon</UID>
   <NameIndex>7332</NameIndex>
-  <DamageAmount>10</DamageAmount>
+  <GroundDamageSoft>10</GroundDamageSoft>
+  <GroundDamageHard>10</GroundDamageHard>
   <HitChance>40</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>2.5</FireDelay>

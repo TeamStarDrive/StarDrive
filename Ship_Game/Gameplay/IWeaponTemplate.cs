@@ -46,6 +46,8 @@ namespace Ship_Game.Gameplay
         int NameIndex { get; }
         GroundTarget GroundTarget { get; }
         GroundMount GroundMount { get; }
+        float GroundDamageSoft { get; }
+        float GroundDamageHard { get; }
         float GroundEffectiveRange { get; }
         float GroundMaxRange { get; }
         float GroundArmorPiercing { get; }

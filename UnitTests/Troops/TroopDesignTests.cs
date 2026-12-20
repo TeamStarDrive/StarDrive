@@ -43,7 +43,7 @@ public class TroopDesignTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = 2f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
+            UID = uid, Name = uid, GroundDamageSoft = 2f, GroundDamageHard = 2f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
         });
     }
 
@@ -103,7 +103,7 @@ public class TroopDesignTests : StarDriveTest
         AddWeapon(Rifle);
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = dud, Name = dud, DamageAmount = 0f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
+            UID = dud, Name = dud, GroundDamageSoft = 0f, GroundDamageHard = 0f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
         });
         try
         {
@@ -208,7 +208,7 @@ public class TroopDesignTests : StarDriveTest
         AddWeapon(Rifle);
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Launcher, Name = Launcher, DamageAmount = 6f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
+            UID = Launcher, Name = Launcher, GroundDamageSoft = 6f, GroundDamageHard = 6f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
         });
         ResourceManager.AddTroopDesignForTesting(
             TroopDesign.Parse("Space Marine", $"Version=4\nName=Space Marine\nTroop=Space Marine\nWeapons={Rifle}; {Rifle}; {Launcher}; {Launcher}; {Rifle}\n"));
@@ -216,7 +216,7 @@ public class TroopDesignTests : StarDriveTest
         Assert.IsNull(template.Units, "setup: the troop type has no units of its own");
 
         Troop marine = ResourceManager.CreateTroop("Space Marine", null);
-        Assert.AreEqual(marine.GroundDamagePerSecond(null), template.GroundDamagePerSecond(null), 0.0001f,
+        Assert.AreEqual(marine.GroundDamagePerSecond(null, hard: false), template.GroundDamagePerSecond(null, hard: false), 0.0001f,
                         "the troop type rates its squad as a built one, team by team");
     }
 

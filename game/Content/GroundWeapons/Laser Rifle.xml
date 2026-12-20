@@ -5,7 +5,8 @@
 
   <UID>Laser Rifle</UID>
   <NameIndex>7318</NameIndex>
-  <DamageAmount>2.2</DamageAmount>
+  <GroundDamageSoft>2.2</GroundDamageSoft>
+  <GroundDamageHard>2.2</GroundDamageHard>
   <HitChance>50</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>1.05</FireDelay>

@@ -398,10 +398,9 @@ namespace Ship_Game.GameScreens.Armory
                 batch.DrawString(Fonts.Arial12, Localizer.Token(label), x, rowY, Color.LightGray);
                 batch.DrawString(Fonts.Arial12Bold, value, x + width - Fonts.Arial12Bold.TextWidth(value), rowY, Color.White);
             }
-            Row(GameText.VsSoldiers, string.Format(Localizer.Token(GameText.ItemPerSecond), Player.BuildingPickDamagePerSecond(w).String(2)), y);
-            Row(GameText.VsVehicles, string.Format(Localizer.Token(GameText.ItemPerSecond),
-                Player.BuildingPickDamagePerSecond(w, Player.VehicleArmorOfEnemies).String(2)), y + 17);
-            Row(GameText.Range, WeaponTemplate.GroundRangeText(w), y + 34);
+            Row(GameText.DpsVsSoldiersVehicles, WeaponTemplate.SoftHardText(Player.BuildingPickDamagePerSecond(w),
+                Player.BuildingPickDamagePerSecond(w, Player.BuildingPickArmor), 2), y);
+            Row(GameText.Range, WeaponTemplate.GroundRangeText(w), y + 17);
         }
 
         void DrawActiveItem(SpriteBatch batch)

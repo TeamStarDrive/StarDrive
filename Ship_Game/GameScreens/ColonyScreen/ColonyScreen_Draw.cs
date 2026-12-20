@@ -706,7 +706,7 @@ namespace Ship_Game
             DrawMultiLine(ref bCursor, t.Description);
             DrawTitledLine(ref bCursor, GameText.Strength, strength);
             DrawTitledLine(ref bCursor, GameText.TroopWeapon, t.WeaponNames());
-            DrawTitledLine(ref bCursor, GameText.TroopDamagePerSecond, t.GroundDamagePerSecond(P.Owner).String(2));
+            DrawTitledLine(ref bCursor, GameText.GroundDpsSoftHard, t.GroundDamagePerSecondText(P.Owner, 2));
             DrawTitledLine(ref bCursor, GameText.TroopArmor, t.AverageArmor(livingOnly: false).String(2));
             float shields = t.TotalShields(livingOnly: false);
             if (shields > 0f)

@@ -71,7 +71,7 @@ public class TroopBuildListTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = 100f, HitChance = 50f, FireDelay = 1f,
+            UID = uid, Name = uid, GroundDamageSoft = 100f, GroundDamageHard = 100f, HitChance = 50f, FireDelay = 1f,
             GroundEffectiveRange = 60f, GroundMaxRange = 60f, GroundMount = mount, GroundTarget = aim,
         });
     }
@@ -345,7 +345,7 @@ public class TroopBuildListTests : StarDriveTest
         const string anvil = "TEST_ListAnvil";
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = anvil, Name = anvil, DamageAmount = 1f, HitChance = 50f, FireDelay = 1f, GroundEffectiveRange = 20f,
+            UID = anvil, Name = anvil, GroundDamageSoft = 1f, GroundDamageHard = 1f, HitChance = 50f, FireDelay = 1f, GroundEffectiveRange = 20f,
             GroundMaxRange = 40f, GroundMount = GroundMount.Infantry, GroundSpeed = -100f,
         });
         try

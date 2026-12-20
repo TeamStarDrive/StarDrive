@@ -16,10 +16,11 @@ namespace UnitTests.Troops;
 /// Every empire arms its combat buildings slot by slot: a building with two slots fires slots 1 and 2 (2904). Only
 /// vehicle weapons fit a building slot (3113, 3150). There are as many slots to set as the game's largest building has
 /// weapon slots, at most five, and a building with more starts over at slot 1 (3360). Each slot holds Balanced, Infantry
-/// or Vehicle automatic or a weapon: at the start slot 1 is Balanced, slot 2 Infantry, slot 3 Vehicle and any further
-/// slot Balanced, which the AI keeps (3361). The automatic picks (3114): at peace each takes the strongest weapon; at war
-/// Balanced takes the strongest against the enemies' share of vehicles, Infantry the best against soldiers and Vehicle
-/// the best against vehicles, each switching to a better weapon as soon as the empire has it (3362). The player sets the
+/// or Vehicle automatic or a weapon: at the start slot 1 is Balanced, slot 2 Infantry, slot 3 Vehicle, slot 4 Infantry
+/// and slot 5 Vehicle, which the AI keeps (3361, 3378). The automatic picks (3114, 3374): Infantry takes the weapon with
+/// the most soft damage, Vehicle the most hard damage through the armor of the enemy vehicles the empire's own fights
+/// have met (3380), and Balanced the best all-rounder (3379), each switching to a better weapon as soon as the empire has
+/// it (3362). Each side of a ground fight remembers the enemy squads and combat buildings it meets there (3380). The player sets the
 /// slots on the Building weapons screen, which a button in the Armory opens, the Armory's own tabs being Weapons, Armor
 /// and Gear (3359); Execute switches every combat building of the player's 25 turns later at the normal pace, later at a
 /// slower one, at no cost; executing again starts the wait over and Cancel drops it, and a building in a fight keeps the
@@ -66,7 +67,7 @@ public class BuildingWeaponPickTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = damage, HitChance = 100f, FireDelay = delay, GroundMount = mount,
+            UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = 100f, FireDelay = delay, GroundMount = mount,
             GroundTarget = GroundTarget.Buildings, GroundEffectiveRange = 100f, GroundMaxRange = 100f, GroundCost = cost,
         });
     }
@@ -122,7 +123,7 @@ public class BuildingWeaponPickTests : StarDriveTest
     public void OnlyVehicleWeaponsFitABuildingSlot()
     {
         Assert.IsTrue(Empire.FitsBuildings(ResourceManager.GetGroundWeaponOrNull(Light)), "a vehicle weapon");
-        Assert.IsFalse(Empire.FitsBuildings(new WeaponTemplate { UID = "TEST_NoClass", DamageAmount = 500f, HitChance = 100f, FireDelay = 1f }),
+        Assert.IsFalse(Empire.FitsBuildings(new WeaponTemplate { UID = "TEST_NoClass", GroundDamageSoft = 500f, GroundDamageHard = 500f, HitChance = 100f, FireDelay = 1f }),
                        "never a weapon naming no class, which never loads (3150)");
         Assert.IsFalse(Empire.FitsBuildings(ResourceManager.GetGroundWeaponOrNull(Rifle)), "never an infantry weapon");
         Assert.IsFalse(Empire.FitsBuildings(ResourceManager.GetGroundWeaponOrNull("Antlion Mandibles")), "nor a creature's");
@@ -147,8 +148,8 @@ public class BuildingWeaponPickTests : StarDriveTest
             template.GroundWeaponSlots = 7;
             Empire.RecountBuildingSlotSettingsForTesting();
             AssertEqual(5, Empire.BuildingSlotSettingCount(), "a building of 7 slots: at most five to set");
-            CollectionAssert.AreEqual(new[] { Balanced, Infantry, Vehicle, Balanced, Balanced }, Player.CurrentBuildingSlotSettings(),
-                                      "slots 4 and 5 Balanced");
+            CollectionAssert.AreEqual(new[] { Balanced, Infantry, Vehicle, Infantry, Vehicle }, Player.CurrentBuildingSlotSettings(),
+                                      "slot 4 Infantry and slot 5 Vehicle automatic, as slots 2 and 3 (3378)");
             Player.SetBuildingSlotSettingsForTesting(new[] { Heavy, Cheap, Light, Light, Light });
             CollectionAssert.AreEqual(new[] { Heavy, Cheap, Light, Light, Light, Heavy, Cheap }, Slots(7),
                                       "its sixth slot fires slot 1's weapon and its seventh slot 2's");
@@ -163,28 +164,26 @@ public class BuildingWeaponPickTests : StarDriveTest
     [TestMethod]
     public void AtPeaceEverySlotTakesTheStrongestWeapon()
     {
-        Player.SetEnemySquadsForTesting(-1f, 750f);
+        Player.SetEnemyVehiclesForTesting(atWar: false, 750f);
         Assert.AreEqual(Light, Player.StrongestGroundWeapon().UID, "2000 per second unarmored, to the heavy gun's 1500");
         CollectionAssert.AreEqual(new[] { Light, Light, Light, Light }, Slots(4));
     }
 
     [TestMethod]
-    public void AtWarBalancedWeighsTheEnemiesVehiclesInfantryFightsSoldiersAndVehicleVehicles()
+    public void AtWarBalancedTakesTheBestAllRounderInfantryFightsSoldiersAndVehicleVehicles()
     {
-        Player.SetEnemySquadsForTesting(0.2f, 750f);
-        CollectionAssert.AreEqual(new[] { Light, Light, Heavy, Light }, Slots(4),
-            "a fifth vehicles: the light gun's 1700 beats the heavy's 1462 in Balanced; the light is best against infantry, "
-            + "the heavy against 750 armor (1312 to 500); a fourth slot starts over at slot 1");
-        Player.SetEnemySquadsForTesting(0.8f, 750f);
-        CollectionAssert.AreEqual(new[] { Heavy, Light, Heavy, Heavy }, Slots(4), "four fifths vehicles: the heavy gun takes Balanced");
-        Player.SetEnemySquadsForTesting(0.8f, 0f);
+        Player.SetEnemyVehiclesForTesting(atWar: true, 750f);
+        CollectionAssert.AreEqual(new[] { Heavy, Light, Heavy, Heavy }, Slots(4),
+            "against 750 armor Balanced takes the heavy gun, whose weaker side, 1312 through the armor, beats the light gun's 500 (3379); "
+            + "the light is best against infantry, the heavy against the armor; a fourth slot starts over at slot 1");
+        Player.SetEnemyVehiclesForTesting(atWar: true, 0f);
         Assert.AreEqual(Light, Player.GroundWeaponForSlot(0).UID, "against vehicles without armor the light gun is better again");
     }
 
     [TestMethod]
     public void AnAutomaticSlotTakesABetterWeaponAsSoonAsItIsUnlocked()
     {
-        Player.SetEnemySquadsForTesting(0.5f, 750f);
+        Player.SetEnemyVehiclesForTesting(atWar: true, 750f);
         Assert.AreEqual(Heavy, Player.GroundWeaponForSlot(2).UID, "setup: Vehicle automatic fires the heavy gun");
         Player.UnlockEmpireGroundWeapon(Locked);
         Assert.AreEqual(Locked, Player.GroundWeaponForSlot(2).UID, "and the new gun as soon as it is unlocked, with no switch to wait for (3362)");
@@ -194,7 +193,7 @@ public class BuildingWeaponPickTests : StarDriveTest
     [TestMethod]
     public void ExecuteSwitchesTheBuildingsTwentyFiveTurnsLaterAtNoCostAndAgainStartsTheWaitOver()
     {
-        Player.SetEnemySquadsForTesting(-1f, 750f);
+        Player.SetEnemyVehiclesForTesting(atWar: false, 750f);
         float money = Player.Money;
         Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Balanced, Heavy, Vehicle }), "a weapon in slot 2");
         AssertEqual(25, Player.BuildingSwitchTurnsLeft, "25 turns at the normal pace (3363)");
@@ -237,7 +236,7 @@ public class BuildingWeaponPickTests : StarDriveTest
     public void TheEmpiresTurnCarriesOutTheSwitchWhenItsTurnsArePast()
     {
         AddDummyPlanetToEmpire(new Vector2(-400_000), Enemy);
-        Player.SetEnemySquadsForTesting(-1f, 750f);
+        Player.SetEnemyVehiclesForTesting(atWar: false, 750f);
         Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Balanced, Heavy, Vehicle }), "setup: a switch is ordered");
         PassTurns(24);
         Assert.AreEqual(Light, Player.GroundWeaponForSlot(1).UID, "setup: still waiting");
@@ -246,31 +245,131 @@ public class BuildingWeaponPickTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AnEmpireMeasuresTheVehiclesAmongTheSquadsOfTheEmpiresAtWarWithIt()
+    public void AnEmpireLearnsTheArmorOfTheEnemysVehiclesOnlyFromItsOwnGroundFights()
     {
         Planet theirs = AddHomeWorldToEmpire(new Vector2(400_000), Enemy);
         foreach (Troop t in theirs.Troops.GetTroopsOf(Enemy).ToArray())
             theirs.Troops.TryRemoveTroop(t, quiet: true);
-        for (int i = 0; i < 3; ++i)
-            theirs.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy));
+        Troop far = ResourceManager.CreateTroop("Spider Tank", Enemy);
+        far.UnitArmor = 3f;
+        theirs.AddTroop(far);
+        SetWar(Player, Enemy, true);
+        Player.UpdateHeavyTeams();
+        AssertEqual(Empire.DefaultEnemyVehicleArmor, Player.BuildingPickArmor,
+                    "a tank on the enemy's own planet that no fight of ours met is not counted: 0.75 until we meet one (3380)");
+
         Troop tank = ResourceManager.CreateTroop("Spider Tank", Enemy);
         tank.UnitArmor = 0.6f;
-        theirs.AddTroop(tank);
+        foreach (TroopUnit unit in tank.Units)
+        {
+            unit.Armor = null;
+            unit.Equipment = null;
+            unit.MoreGear = null;
+        }
+        Homeworld.AddTroop(tank);
+        for (int i = 0; i < 5; ++i)
+            GroundFight.Update(Homeworld, 0.02f);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: a fight on our homeworld");
+        Player.UpdateHeavyTeams();
+        AssertEqual(0.6f, Player.BuildingPickArmor, "the tank our buildings fight is: the picks count its armor");
+        AssertEqual(1, Player.GroundForcesMetForTesting(Enemy).Length, "once, though the fight goes on");
 
         SetWar(Player, Enemy, false);
         Player.UpdateHeavyTeams();
-        AssertEqual(-1f, Player.VehicleShareOfEnemies, "at peace nothing is measured");
+        AssertEqual(0f, Player.BuildingPickArmor, "at peace the picks count no armor");
+    }
 
+    [TestMethod]
+    public void AWarDeclaredDuringAFightIsMetWithinItsNextFiveSeconds()
+    {
+        Homeworld.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy));
+        CreateThirdMajorEmpire();
+        SetWar(Player, ThirdMajor, false);
+        Troop guests = ResourceManager.CreateTroop("Space Marine", ThirdMajor);
+        Homeworld.AddTroop(guests);
+        GroundFight.Update(Homeworld, 0.02f);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: we fight the enemy");
+        AssertEqual(0, Player.GroundForcesMetForTesting(ThirdMajor).Length, "setup: at peace with the guests, they are not met");
+
+        SetWar(Player, ThirdMajor, true);
+        for (int i = 0; i < 260; ++i)
+            GroundFight.Update(Homeworld, 0.02f);
+        AssertEqual(1, Player.GroundForcesMetForTesting(ThirdMajor).Length, "a war declared during the fight: met within 5 s (3380)");
+    }
+
+    [TestMethod]
+    public void AFightThatStartsAgainWithNoSquadLandingMeetsItsEnemiesAgain()
+    {
+        Troop raiders = ResourceManager.CreateTroop("Space Marine", Enemy);
+        Homeworld.AddTroop(raiders);
+        GroundFight.Update(Homeworld, 0.02f);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: the fight started");
+        AssertEqual(1, Player.GroundForcesMetForTesting(Enemy).Length, "setup: the raiders met");
+
+        SetWar(Player, Enemy, false);
+        for (int i = 0; i < 500 && Homeworld.Troops.Field.Fighting; ++i)
+            GroundFight.Update(Homeworld, 0.02f);
+        Assert.IsFalse(Homeworld.Troops.Field.Fighting, "setup: peace ends the fight, the raiders staying");
         SetWar(Player, Enemy, true);
-        Player.UpdateHeavyTeams();
-        AssertEqual(0.25f, Player.VehicleShareOfEnemies, "one tank squad of four squads; their combat buildings do not count");
-        AssertEqual(0.6f, Player.VehicleArmorOfEnemies, "the armor of their vehicles");
+        GroundFight.Update(Homeworld, 0.02f);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: war starts it again");
+        AssertEqual(2, Player.GroundForcesMetForTesting(Enemy).Length, "the new fight meets them again (3380)");
+    }
+
+    [TestMethod]
+    public void EachSideOfAGroundFightRemembersEveryEnemySquadAndCombatBuildingOncePerFight()
+    {
+        Troop ours = ResourceManager.CreateTroop("Space Marine", Player);
+        Homeworld.AddTroop(ours);
+        Troop raiders = ResourceManager.CreateTroop("Space Marine", Enemy);
+        Troop tanks = ResourceManager.CreateTroop("Spider Tank", Enemy);
+        Homeworld.AddTroop(raiders);
+        Homeworld.AddTroop(tanks);
+        int buildings = Homeworld.Buildings.ToArray().Count(GroundFight.StandsInFight);
+        Assert.IsTrue(buildings > 0, "setup: our combat buildings stand in the fight");
+        for (int i = 0; i < 5; ++i)
+            GroundFight.Update(Homeworld, 0.02f);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: the fight goes on");
+
+        GroundForceMet[] seenByUs = Player.GroundForcesMetForTesting(Enemy);
+        AssertEqual(2, seenByUs.Length, "we met their two squads once each, though our squad and our buildings both fought them (3380)");
+        Assert.IsTrue(seenByUs.Count(m => m.Kind == MetGroundForce.Soldiers) == 1 && seenByUs.Count(m => m.Kind == MetGroundForce.Vehicles) == 1,
+                      "their marines as soldiers and their tanks as vehicles");
+        AssertEqual(0.001f, tanks.AverageArmor(livingOnly: false), seenByUs.First(m => m.Kind == MetGroundForce.Vehicles).Armor,
+                    "with the tanks' armor");
+        GroundForceMet[] seenByThem = Enemy.GroundForcesMetForTesting(Player);
+        AssertEqual(1 + buildings, seenByThem.Length, "they met our squad and each of our combat buildings");
+        AssertEqual(buildings, seenByThem.Count(m => m.Kind == MetGroundForce.Building), "the buildings as buildings");
+
+        Homeworld.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy));
+        GroundFight.Update(Homeworld, 0.02f);
+        AssertEqual(3, Player.GroundForcesMetForTesting(Enemy).Length, "a squad landing during the fight is met when it joins");
+        Homeworld.Troops.TryRemoveTroop(tanks, quiet: true);
+        Homeworld.AddTroop(tanks);
+        GroundFight.Update(Homeworld, 0.02f);
+        AssertEqual(4, Player.GroundForcesMetForTesting(Enemy).Length, "and one that left and landed again is met again");
+
+        foreach (Troop t in Homeworld.Troops.GetTroopsOf(Enemy).ToArray())
+            Homeworld.Troops.TryRemoveTroop(t, quiet: true);
+        for (int i = 0; i < 500 && Homeworld.Troops.Field.Fighting; ++i)
+            GroundFight.Update(Homeworld, 0.02f);
+        Assert.IsFalse(Homeworld.Troops.Field.Fighting, "setup: the fight is over");
+        Homeworld.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy));
+        GroundFight.Update(Homeworld, 0.02f);
+        AssertEqual(2 * buildings, Enemy.GroundForcesMetForTesting(Player).Count(m => m.Kind == MetGroundForce.Building),
+                    "a new fight meets our combat buildings again");
+
+        for (int i = 0; i < Empire.GroundForcesRemembered; ++i)
+            Player.NoteGroundForceMet(Enemy, MetGroundForce.Soldiers, 0f);
+        GroundForceMet[] kept = Player.GroundForcesMetForTesting(Enemy);
+        Assert.IsTrue(kept.Length == Empire.GroundForcesRemembered && kept.All(m => m.Kind == MetGroundForce.Soldiers),
+                      "only the last 30 are remembered");
     }
 
     [TestMethod]
     public void AFightingBuildingKeepsItsWeaponsUntilTheFightIsOver()
     {
-        Player.SetEnemySquadsForTesting(-1f, 750f);
+        Player.SetEnemyVehiclesForTesting(atWar: false, 750f);
         Building b = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.Building.GroundSlots > 0).Building;
         Assert.AreEqual(Light, b.GroundWeapon(0, Player).UID, "setup: the building fires the strongest");
         Troop raiders = ResourceManager.CreateTroop("Space Marine", Enemy);
@@ -292,7 +391,7 @@ public class BuildingWeaponPickTests : StarDriveTest
     [TestMethod]
     public void ABuildingFinishedDuringAFightLocksItsWeaponsWhenItFirstFights()
     {
-        Player.SetEnemySquadsForTesting(-1f, 750f);
+        Player.SetEnemyVehiclesForTesting(atWar: false, 750f);
         Building b = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.Building.GroundSlots > 0).Building;
         Homeworld.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy));
         GroundFight.Update(Homeworld, 0.02f);
@@ -308,21 +407,23 @@ public class BuildingWeaponPickTests : StarDriveTest
     [TestMethod]
     public void ArmorNoWeaponGetsThroughLeavesTheStrongestInTheVehicleSlot()
     {
-        Player.SetEnemySquadsForTesting(0.5f, 1_000_000f);
+        Player.SetEnemyVehiclesForTesting(atWar: true, 1_000_000f);
         Assert.AreEqual(Light, Player.GroundWeaponForSlot(2).UID, "the strongest, not the building's own default weapon");
-        Assert.AreEqual(Light, Player.GroundWeaponForSlot(0).UID, "and Balanced still weighs infantry");
+        Assert.AreEqual(Light, Player.GroundWeaponForSlot(0).UID, "and Balanced, with no weapon getting through, the best on average");
     }
 
     [TestMethod]
     public void TheSlotsTheSwitchWaitingAndAFightingBuildingsWeaponsAreSaved()
     {
-        Player.SetEnemySquadsForTesting(0.4f, 0.5f);
+        SetWar(Player, Enemy, true);
+        Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, 0.5f);
         Player.SetBuildingSlotSettingsForTesting(new[] { Balanced, Heavy, Vehicle });
         UState.StarDate = 1001f;
         Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Cheap, Heavy, Infantry }), "setup: a switch waits");
         PassTurns(5);
         PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.Building.GroundSlots > 0);
         tile.Building.GroundSlotWeapons = new[] { Cheap };
+        tile.Building.MetByEmpires = new() { Enemy.Id };
 
         SavedGame save = Universe.Save("UnitTest.BuildingWeaponPicks", throwOnError: true);
         UniverseScreen loaded = LoadSave(save.SaveFile);
@@ -331,16 +432,19 @@ public class BuildingWeaponPickTests : StarDriveTest
         CollectionAssert.AreEqual(new[] { Balanced, Heavy, Vehicle }, player.CurrentBuildingSlotSettings());
         CollectionAssert.AreEqual(new[] { Cheap, Heavy, Infantry }, player.PendingBuildingSlotSettingsCopy());
         AssertEqual(20, player.BuildingSwitchTurnsLeft, "with its turns left");
-        AssertEqual(0.4f, player.VehicleShareOfEnemies);
-        AssertEqual(0.5f, player.VehicleArmorOfEnemies);
+        Empire enemy = loaded.UState.GetEmpireById(Enemy.Id);
+        GroundForceMet[] met = player.GroundForcesMetForTesting(enemy);
+        Assert.IsTrue(met.Length == 1 && met[0].Kind == MetGroundForce.Vehicles && met[0].Armor == 0.5f, "the enemy forces it met (3380)");
+        AssertEqual(0.5f, player.BuildingPickArmor, "and what they tell, worked out again at load");
         Building back = loaded.UState.GetPlanet(Homeworld.Id).TilesList.First(t => t.X == tile.X && t.Y == tile.Y).Building;
         Assert.AreEqual(Cheap, back.GroundWeapon(0, player).UID, "the weapon a fighting building locked");
+        CollectionAssert.AreEqual(new[] { Enemy.Id }, back.MetByEmpires?.ToArray(), "and who has met it in this fight");
     }
 
     [TestMethod]
     public void TheArmorysButtonOpensTheBuildingWeaponsScreenWhereTheSlotsAreSetAndExecuted()
     {
-        Player.SetEnemySquadsForTesting(-1f, 750f);
+        Player.SetEnemyVehiclesForTesting(atWar: false, 750f);
         bool paused = UState.Paused;
         var armory = new ArmoryScreen(Universe, null);
         BuildingWeaponsScreen screen = null;
@@ -419,7 +523,7 @@ public class BuildingWeaponPickTests : StarDriveTest
 
             var rows = new Map<GameText, string>();
             ArmoryScreen.WeaponStatRows(ResourceManager.GetGroundWeaponOrNull(Light), Player, (label, value, _) => rows.Add(label, value), forBuilding: true);
-            Assert.IsTrue(rows.ContainsKey(GameText.TroopDamagePerSecond) && !rows.ContainsKey(GameText.ProductionCost),
+            Assert.IsTrue(rows.ContainsKey(GameText.GroundDpsSoftHard) && !rows.ContainsKey(GameText.ProductionCost),
                           "the Active Item panel gives a weapon's numbers without its cost, as arming buildings costs nothing (3366)");
 
             screen.CancelButtonForTesting.OnClick(screen.CancelButtonForTesting);

@@ -67,6 +67,7 @@ namespace Ship_Game
         [StarData] public float UnitArmor;
         [StarData(DefaultValue = DefaultUnitSpeed)] public float UnitSpeed = DefaultUnitSpeed;
         [StarData] [XmlIgnore] public Array<TroopUnit> Units;
+        [StarData] [XmlIgnore] public Array<int> MetByEmpires;
 
         // The [XmlIgnore] is required because we load some Troop data from XML
         [StarData] [XmlIgnore] public Empire Loyalty;
@@ -479,7 +480,7 @@ namespace Ship_Game
             get
             {
                 Defenses(livingOnly: true, out float armor, out float shields, out float heals);
-                return StrengthOf(HP + heals * ReferenceHealTime, GroundDamagePerSecond(Loyalty, livingOnly: true, aimed: true), armor, shields);
+                return StrengthOf(HP + heals * ReferenceHealTime, RatedDamagePerSecond(Loyalty, livingOnly: true), armor, shields);
             }
         }
 
@@ -488,7 +489,7 @@ namespace Ship_Game
             get
             {
                 Defenses(livingOnly: false, out float armor, out float shields, out float heals);
-                return StrengthOf(MaxHP + heals * ReferenceHealTime, GroundDamagePerSecond(Loyalty, livingOnly: false, aimed: true), armor, shields);
+                return StrengthOf(MaxHP + heals * ReferenceHealTime, RatedDamagePerSecond(Loyalty, livingOnly: false), armor, shields);
             }
         }
 
@@ -496,7 +497,7 @@ namespace Ship_Game
         {
             Defenses(livingOnly: false, out float armor, out float shields, out float heals);
             return StrengthOf(TotalUnits * UnitMaxHPWith(empire.data.Traits.GroundCombatModifier) + heals * ReferenceHealTime,
-                              GroundDamagePerSecond(empire, livingOnly: false, aimed: true), armor, shields);
+                              RatedDamagePerSecond(empire, livingOnly: false), armor, shields);
         }
 
         public static float StrengthOf(float hp, float damagePerSecond, float armor, float shields = 0f)
@@ -884,13 +885,31 @@ namespace Ship_Game
 
         bool UnitFights(int unitIndex) => Units == null || Units[unitIndex].Alive;
 
-        public float GroundDamagePerSecond(Empire empire) => GroundDamagePerSecond(empire, livingOnly: true);
-
-        public float TeamDamagePerSecond(Empire empire, int figure) => GroundDamagePerSecond(empire, livingOnly: true, figure: figure);
-
-        float GroundDamagePerSecond(Empire empire, bool livingOnly, bool aimed = false, int figure = -1)
+        public float GroundDamagePerSecond(Empire empire, bool hard)
         {
-            float dps = 0f;
+            GroundDamagesPerSecond(empire, livingOnly: true, aimed: false, figure: -1, out float soft, out float hardDps);
+            return hard ? hardDps : soft;
+        }
+
+        public void TeamDamagePerSecond(Empire empire, int figure, out float soft, out float hard)
+            => GroundDamagesPerSecond(empire, livingOnly: true, aimed: false, figure, out soft, out hard);
+
+        public string GroundDamagePerSecondText(Empire empire, int decimals)
+        {
+            GroundDamagesPerSecond(empire, livingOnly: true, aimed: false, figure: -1, out float soft, out float hard);
+            return WeaponTemplate.SoftHardText(soft, hard, decimals);
+        }
+
+        float RatedDamagePerSecond(Empire empire, bool livingOnly)
+        {
+            GroundDamagesPerSecond(empire, livingOnly, aimed: true, figure: -1, out float soft, out float hard);
+            return (soft + hard) / 2f;
+        }
+
+        void GroundDamagesPerSecond(Empire empire, bool livingOnly, bool aimed, int figure, out float soft, out float hard)
+        {
+            soft = 0f;
+            hard = 0f;
             TroopDesign premade = TemplateDesign;
             for (int i = 0; i < TotalUnits; ++i)
             {
@@ -904,15 +923,21 @@ namespace Ship_Game
                 {
                     if (!ResourceManager.GetGroundWeapon(UnitWeaponName(premade, i, s), out IWeaponTemplate w))
                         continue;
-                    float weaponDps = (empire != null ? WeaponTemplate.GroundDamagePerSecondWithTechs(w, empire.data)
-                                                      : WeaponTemplate.GroundDamagePerSecond(w))
-                                    * GroundFight.HitChanceFactor(w, aim.HitChanceBonus);
+                    float hitFactor = GroundFight.HitChanceFactor(w, aim.HitChanceBonus);
+                    float softDps = WeaponTemplate.GroundDamagePerSecond(w, empire?.data, hard: false) * hitFactor;
+                    float hardDps = WeaponTemplate.GroundDamagePerSecond(w, empire?.data, hard: true) * hitFactor;
                     if (aimed)
-                        weaponDps *= GroundFight.AimFactor(w, lead, unit is { KeepsRange: true }, speed, Level, aim.Stabilized);
-                    dps += weaponDps;
+                    {
+                        float aimFactor = GroundFight.AimFactor(w, lead, unit is { KeepsRange: true }, speed, Level, aim.Stabilized);
+                        softDps *= aimFactor;
+                        hardDps *= aimFactor;
+                    }
+                    soft += softDps;
+                    hard += hardDps;
                 }
             }
-            return dps * SoldierShare * LevelDamageMultiplier;
+            soft = soft * SoldierShare * LevelDamageMultiplier;
+            hard = hard * SoldierShare * LevelDamageMultiplier;
         }
 
         float TemplateSpeedOf(TroopDesign premade, int unitIndex)

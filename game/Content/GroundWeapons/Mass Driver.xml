@@ -5,7 +5,8 @@
 
   <UID>Mass Driver</UID>
   <NameIndex>7320</NameIndex>
-  <DamageAmount>12</DamageAmount>
+  <GroundDamageSoft>12</GroundDamageSoft>
+  <GroundDamageHard>12</GroundDamageHard>
   <HitChance>55</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>4.9</FireDelay>
