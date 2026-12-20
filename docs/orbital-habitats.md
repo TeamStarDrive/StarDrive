@@ -46,7 +46,7 @@ Four module XML fields, named and measured like the building ones:
 | Setting | Default | Meaning |
 |---|---|---|
 | `EnableOrbitalHabitats` | false | whether the rule starts ticked in a new game |
-| `MaxHabitatsPerPlanet` | 2 | habitats a planet's owner may have there, built plus queued; 0 = no limit |
+| `MaxHabitatsPerPlanet` | 2 | habitats a planet's owner may have there, built plus queued; 1 to 10, below 1 reads as 2 |
 | `MaxHabitatPopPerPlanet` | 0 | the most all of a planet's habitats together may add; 0 = no cap. Millions |
 | `MaxHabitatFoodPerPlanet` | 0 | as above, food per turn |
 | `MaxHabitatCreditsPerPlanet` | 0 | as above, credits per turn before tax |

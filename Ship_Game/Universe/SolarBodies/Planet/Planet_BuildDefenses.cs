@@ -131,7 +131,10 @@ namespace Ship_Game
             return owner.AI.CountGoals(g => g is DeepSpaceBuildGoal b && b.OldShip == null && b.IsBuildingOrbitalFor(this) && b.ToBuild.IsHabitat);
         }
 
-        public static int HabitatsLimit => GlobalStats.Defaults.MaxHabitatsPerPlanet;
+        // always a real cap, so no governor can fill a planet's orbit with habitats: below 1 reads as the default 2, and at most 10
+        public const int DefaultHabitatsLimit = 2, MaxHabitatsLimit = 10;
+        public static int HabitatsLimit
+            => GlobalStats.Defaults.MaxHabitatsPerPlanet < 1 ? DefaultHabitatsLimit : Math.Min(GlobalStats.Defaults.MaxHabitatsPerPlanet, MaxHabitatsLimit);
 
         int NumHabitats(Empire owner)
         {
@@ -146,10 +149,7 @@ namespace Ship_Game
                 return false;
             if (owner == null || !Universe.P.OrbitalHabitats)
                 return true;
-            int limit = HabitatsLimit;
-            if (limit <= 0)
-                return false;
-            return NumHabitats(owner) + extraPending >= limit + overLimit;
+            return NumHabitats(owner) + extraPending >= HabitatsLimit + overLimit;
         }
 
         private void BuildOrScrapOrbitals(Array<Ship> orbitalList, byte orbitalsWeWant, RoleName role, float budget, float tolerance)
@@ -360,7 +360,7 @@ namespace Ship_Game
                 || SpaceCombatNearPlanet || !HasSpacePort
                 || MaxPopulation <= 0 || Population < MaxPopulation * HabitatPopRatio
                 || HabitatsBeingBuilt(Owner) > 0 // one at a time: a finished one raises the max population
-                || HabitatsLimit > 0 && NumHabitats(Owner) >= HabitatsLimit
+                || NumHabitats(Owner) >= HabitatsLimit
                 || !HabitatLeavesRoomForDefense)
             {
                 return;

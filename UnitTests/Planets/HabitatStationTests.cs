@@ -79,7 +79,11 @@ public class HabitatStationTests : StarDriveTest
         Assert.IsTrue(Homeworld.IsOutOfOrbitalsLimit(Habitat), "a limit of 3 blocks a fourth");
 
         GlobalStats.Defaults.MaxHabitatsPerPlanet = 0;
-        Assert.IsFalse(Homeworld.IsOutOfOrbitalsLimit(Habitat), "0 means no limit");
+        AssertEqual(2, Planet.HabitatsLimit, "0 reads as the default 2, never as no limit");
+        Assert.IsTrue(Homeworld.IsOutOfOrbitalsLimit(Habitat), "so three habitats block a fourth");
+
+        GlobalStats.Defaults.MaxHabitatsPerPlanet = 25;
+        AssertEqual(10, Planet.HabitatsLimit, "a mod can set at most 10");
     }
 
     [TestMethod]

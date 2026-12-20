@@ -266,23 +266,27 @@ public class HabitatGovernorTests : StarDriveTest
     [TestMethod]
     public void AHabitatNeverTakesTheRoomTheGovernorWantsForDefense()
     {
-        int limit = GlobalStats.Defaults.MaxHabitatsPerPlanet;
-        try
-        {
-            GlobalStats.Defaults.MaxHabitatsPerPlanet = 0;
-            ReadyToBuildHabitat();
-            Colony.SetWantedPlatforms(ShipBuilder.OrbitalsLimit);
-            Colony.DoGoverning();
-            AssertEqual(0, HabitatsQueued, "no habitat in the room the governor wants for defense");
+        ReadyToBuildHabitat();
+        Colony.SetWantedPlatforms(ShipBuilder.OrbitalsLimit);
+        Colony.DoGoverning();
+        AssertEqual(0, HabitatsQueued, "no habitat in the room the governor wants for defense");
 
-            Colony.SetWantedPlatforms(0);
-            Colony.DoGoverning();
-            AssertEqual(1, HabitatsQueued, "with the room free, it is ordered");
-        }
-        finally
-        {
-            GlobalStats.Defaults.MaxHabitatsPerPlanet = limit;
-        }
+        Colony.SetWantedPlatforms(0);
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "with the room free, it is ordered");
+    }
+
+    [TestMethod]
+    public void AGovernorNeverBuildsMoreThanTheMostAModMaySet()
+    {
+        GlobalStats.Defaults.MaxHabitatsPerPlanet = 0; // a mod that wrote 0, once "no limit"
+        ReadyToBuildHabitat();
+        Colony.GovOrbitals = false; // it keeps no orbital room for defense
+        for (int i = 0; i < 2; i++)
+            AddHabitat();
+        Colony.Population = Colony.MaxPopulation;
+        Colony.DoGoverning();
+        AssertEqual(0, HabitatsQueued, "at the default 2 it orders no more, though its population stays near its max");
     }
 
     [TestMethod]

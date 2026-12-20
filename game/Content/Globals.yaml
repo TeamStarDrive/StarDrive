@@ -28,7 +28,7 @@ Globals:
   StartingPlanetRichnessBonus: 1 # bonus richness for empire capitals (default is 1 for richness of 2)
   ShipMaintenanceMultiplier: 1 # default 1
   ResearchStationProductionPerResearch: 2 # default 2
-  MaxHabitatsPerPlanet: 2 # default 2, orbital habitats (stations with a habitat module) per planet, built + queued; 0 = no limit
+  MaxHabitatsPerPlanet: 2 # default 2, orbital habitats (stations with a habitat module) per planet, built + queued; 1 to 10, below 1 reads as 2
   # the most all of a planet's orbital habitats together may add, for each bonus; 0 = no cap
   MaxHabitatPopPerPlanet: 0 # max population, in millions like MaxPopIncrease (1000 = 1 billion)
   MaxHabitatFoodPerPlanet: 0 # food per turn
