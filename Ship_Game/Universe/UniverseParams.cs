@@ -106,6 +106,7 @@ public class UniverseParams
     // the Orbital Habitats rule: off, habitats can't be built, give no bonuses and the AI ignores them.
     // Starts as Globals EnableOrbitalHabitats; always written, as a load starts from the Globals flag
     [StarData(NoDefaults = true)] public bool OrbitalHabitats;
+    [StarData] bool SavedWithOrbitalHabitats; // set as it is saved, so a game saved before the rule existed loads with it off
 
     // whether the loaded content has a habitat module (test-only TEST_ modules aren't content): the rule shows only then
     public static bool ContentHasHabitatModules
@@ -128,6 +129,7 @@ public class UniverseParams
         SavedWithSalvageOps = true;
         SavedWithHullColors = true;
         SavedWithHullPlates = true;
+        SavedWithOrbitalHabitats = true;
         return null;
     }
 
@@ -173,6 +175,9 @@ public class UniverseParams
 
         if (!SavedWithHullPlates)
             DisableHullPlates = true;
+
+        if (!SavedWithOrbitalHabitats)
+            OrbitalHabitats = false;
     }
 
     // drops a chosen opponent and the look picked for it, so choosing it again shows its race's own

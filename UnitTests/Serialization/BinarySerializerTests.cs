@@ -1199,6 +1199,24 @@ namespace UnitTests.Serialization
         }
 
         [TestMethod]
+        public void AGameSavedBeforeTheOrbitalHabitatsRuleLoadsWithItOff()
+        {
+            bool habitats = GlobalStats.Defaults.EnableOrbitalHabitats;
+            try
+            {
+                GlobalStats.Defaults.EnableOrbitalHabitats = true; // a mod that turns it on
+                var p = new UniverseParams(); // a load builds it as a new game does, then sets the fields its save has
+                Assert.IsTrue(p.OrbitalHabitats, "setup: built as for a new game, the rule is on");
+                p.OnDeserialized(); // a save from before the rule has none of its fields
+                Assert.IsFalse(p.OrbitalHabitats, "a game saved before the rule existed loads with it off");
+            }
+            finally
+            {
+                GlobalStats.Defaults.EnableOrbitalHabitats = habitats;
+            }
+        }
+
+        [TestMethod]
         public void TheOrbitalHabitatsRuleIsSavedWithTheGame()
         {
             bool habitats = GlobalStats.Defaults.EnableOrbitalHabitats;
