@@ -23,10 +23,11 @@ namespace UnitTests.Troops;
 /// clicked in the list rides on the cursor and goes to each team's slot clicked until a right-click lets it go, an item
 /// dropped on a team's slot goes to that team, a double-click gives it to every team, Copy to all gives every team one
 /// team's loadout, Clear gives a team its standard loadout back, and a right-click empties an armor or gear slot but
-/// never a weapon. The squad it shows is built and priced team by team, and each team's card shows its name at its top,
-/// its slots as bare picture boxes that name their kind while empty, and its own stats under them, with a line above its
-/// slots, one above and one under its stats and one between their two columns. With no body to design
-/// the screen shows only a note, and leaving it for another screen hands that screen its pause.
+/// never a weapon. The squad it shows is built and priced team by team, and each team's card is framed as the screen's
+/// panels are, with its name in the frame's tab, and shows its slots as bare picture boxes that name their kind while
+/// empty, and its own stats under them, with a line above its slots, one above and one under its stats and one
+/// between their two columns. With no body to design the screen shows only a note, and leaving it for another screen
+/// hands that screen its pause.
 /// </summary>
 [TestClass]
 public class TroopDesignerTests : StarDriveTest
@@ -1022,7 +1023,7 @@ public class TroopDesignerTests : StarDriveTest
             bool found = false;
             for (int dy = -1; dy <= 1; ++dy)
                 for (int dx = -1; dx <= 1; ++dx)
-                    found |= pixels[(y + dy) * width + x + dx] == ArmoryScreen.CardFrameColor;
+                    found |= pixels[(y + dy) * width + x + dx] == ArmoryScreen.SeparatorColor;
             if (!found)
                 return false;
         }
@@ -1065,7 +1066,7 @@ public class TroopDesignerTests : StarDriveTest
             Color[] drawn = RenderSprites(width, GameBase.ScreenHeight, screen.DrawCardsForTesting);
             for (int f = 0; f < screen.Editor.Figures; ++f)
                 for (int i = 0; i < ArmoryScreen.Separators; ++i)
-                    Assert.IsTrue(DrawnAlong(drawn, width, screen.Separator(f, i)), $"card {f + 1}: line {i + 1} drawn in the card frame's color");
+                    Assert.IsTrue(DrawnAlong(drawn, width, screen.Separator(f, i)), $"card {f + 1}: line {i + 1} drawn in the separators' color");
         }
         finally
         {
@@ -1075,7 +1076,71 @@ public class TroopDesignerTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ACardNamesItsTeamAboveItsPicturesAndAnEmptySlotNamesItsKindInItsBox()
+    public void ACardIsFramedAsThePanelsAreWithItsNumberInTheFramesTabAboveItsPictures()
+    {
+        Tank.Soldiers = 10;
+        bool paused = UState.Paused;
+        ArmoryScreen screen = TankScreen();
+        try
+        {
+            screen.SetCardsAreaForTesting(new RectF(335f, 150f, 1010f, 830f));
+            Assert.IsTrue(screen.CardShownForTesting(4) && !screen.CardShownForTesting(5),
+                          "setup: at 1680 x 1050, five cards to a line, as narrow as they get");
+            Color[] drawn = RenderSprites(1680, 1050, screen.DrawCardsForTesting);
+            for (int f = 0; f < 5; ++f)
+            {
+                RectF card = screen.CardRectForTesting(f);
+                Submenu frame = screen.CardFrameForTesting(f);
+                Assert.IsTrue(Math.Abs(frame.RectF.X - card.X) < 1f && Math.Abs(frame.RectF.Y - card.Y) < 1f
+                              && Math.Abs(frame.RectF.W - card.W) < 1f && Math.Abs(frame.RectF.H - card.H) < 1f,
+                              $"card {f + 1}: framed as the screen's panels are (3357)");
+                Assert.AreEqual(1, frame.NumTabs, $"card {f + 1}: with one tab");
+                Submenu.Tab tab = frame.Tabs[0];
+                Assert.AreEqual(string.Format(Localizer.Token(GameText.TroopVehicleNumber), f + 1), tab.Title, $"card {f + 1}: its Vehicle number in it");
+                Assert.IsTrue(Math.Abs(tab.Rect.Y - card.Y) < 1f && tab.Rect.Bottom <= screen.SoldiersRectForTesting(f).Y && tab.Rect.Right <= card.Right,
+                              $"card {f + 1}: the tab at its top, on one line, above its vehicle (3341, 3357)");
+                int covered = 0, pixels = 0;
+                for (int y = (int)tab.Rect.Y + 2; y < (int)tab.Rect.Bottom - 2; ++y)
+                    for (int x = (int)tab.Rect.X + 2; x < (int)tab.Rect.Right - 2; ++x, ++pixels)
+                        if (drawn[y * 1680 + x] != ArmoryScreen.CardFill && drawn[y * 1680 + x] != Color.White)
+                            ++covered;
+                Assert.IsTrue(covered > pixels / 2, $"card {f + 1}: the tab is drawn ({covered} of {pixels} pixels)");
+                int beside = 0;
+                for (int y = (int)card.Y + 2; y < (int)card.Y + 18; ++y)
+                    for (int x = (int)tab.Rect.Right + 4; x < (int)card.Right - 4; ++x)
+                        if (drawn[y * 1680 + x] != Color.White)
+                            ++beside;
+                AssertEqual(0, beside, $"card {f + 1}: nothing drawn beside its tab, as beside a side panel's");
+                Color inside = drawn[(int)(card.Y + 40) * 1680 + (int)card.X + 4];
+                Assert.AreEqual(ArmoryScreen.CardFill, inside, $"card {f + 1}: its own fill inside the frame");
+            }
+            Assert.IsNull(screen.CardFrameForTesting(5), "a card off the screen has no frame");
+
+            MockInput.MousePos = screen.CardRectForTesting(0).Center;
+            Update();
+            MockInput.ScrollWheel -= 120;
+            Update();
+            screen.HandleInput(Universe.Input);
+            Assert.IsTrue(screen.CardShownForTesting(9), "setup: scrolled to the second line");
+            Submenu.Tab tenth = screen.CardFrameForTesting(9).Tabs[0];
+            Assert.AreEqual(string.Format(Localizer.Token(GameText.TroopVehicleNumber), 10), tenth.Title, "Vehicle 10");
+            Assert.IsTrue(tenth.Rect.Bottom <= screen.SoldiersRectForTesting(9).Y, "its tab too on one line, above its vehicle");
+
+            Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine) && screen.Editor.NewDesign(marine),
+                          "setup: a marine design");
+            screen.OnDesignChanged();
+            Assert.AreEqual(string.Format(Localizer.Token(GameText.TroopTeamNumber), 1), screen.CardFrameForTesting(0).Tabs[0].Title,
+                            "an infantry card's tab names its team");
+        }
+        finally
+        {
+            screen.Dispose();
+            UState.Paused = paused;
+        }
+    }
+
+    [TestMethod]
+    public void ACardsPicturesStandAboveItsSlotsAndAnEmptySlotNamesItsKindInItsBox()
     {
         Tank.WeaponSlots = 2;
         Tank.GearSlots = 2;
@@ -1084,13 +1149,8 @@ public class TroopDesignerTests : StarDriveTest
         try
         {
             for (int f = 0; f < screen.Editor.Figures; ++f)
-            {
-                float nameY = screen.TeamNameYForTesting(f);
-                RectF pictures = screen.SoldiersRectForTesting(f);
-                Assert.IsTrue(nameY >= screen.CardRectForTesting(f).Y && nameY + Fonts.Arial12Bold.LineSpacing <= pictures.Y,
-                              $"card {f + 1}: its Vehicle number at its top, above its vehicles' pictures (3341)");
-                Assert.IsTrue(pictures.Bottom <= screen.SlotRectForTesting(f, LoadoutKind.Weapons).Y, $"card {f + 1}: and the pictures above its slots");
-            }
+                Assert.IsTrue(screen.SoldiersRectForTesting(f).Bottom <= screen.SlotRectForTesting(f, LoadoutKind.Weapons).Y,
+                              $"card {f + 1}: its pictures above its slots");
 
             TroopDesignEditor editor = screen.Editor;
             Assert.IsTrue(editor.ItemOf(LoadoutKind.Weapons, 0, 0) != null && editor.ItemOf(LoadoutKind.Weapons, 0, 1) == null

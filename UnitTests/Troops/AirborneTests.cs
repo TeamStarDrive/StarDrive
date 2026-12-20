@@ -409,26 +409,12 @@ public class AirborneTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheArmorySaysABodyIsAirborneInItsListAndHeader()
+    public void TheArmorysBodyListSaysABodyIsAirborne()
     {
         Tank.Airborne = false;
         AssertEqual(string.Format(Localizer.Token(GameText.TroopUnitsCount), Tank.SquadSize), ArmoryBodyItem.UnitsLine(Tank), "a ground vehicle's units");
         Tank.Airborne = true;
         AssertEqual(string.Format(Localizer.Token(GameText.TroopUnitsAirborne), Tank.SquadSize), ArmoryBodyItem.UnitsLine(Tank),
                     "the body list says the airborne one is airborne");
-        bool paused = UState.Paused;
-        var screen = new ArmoryScreen(Universe, null);
-        try
-        {
-            screen.LoadContent();
-            Assert.IsTrue(screen.Editor.NewDesign(Tank), "setup: a design of it");
-            StringAssert.StartsWith(screen.HeaderText(), string.Format(Localizer.Token(GameText.TroopAirborneName), Tank.Name),
-                                    "and so does the Armory's header");
-        }
-        finally
-        {
-            screen.Dispose();
-            UState.Paused = paused;
-        }
     }
 }

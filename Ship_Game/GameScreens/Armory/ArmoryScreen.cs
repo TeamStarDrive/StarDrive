@@ -25,7 +25,6 @@ namespace Ship_Game.GameScreens.Armory
         const float Top = 100f;
         const float SideWidth = 320f;
         const float CardGap = 12f;
-        const float NameTop = 6f;
         const float PicturesTop = 26f;
         const float PictureHeight = 104f;
         const float SeparatorSpace = 7f;
@@ -37,7 +36,8 @@ namespace Ship_Game.GameScreens.Armory
         const int StatLines = 4;
         const float StatColumnGap = 24f;
         internal const int Separators = 4;
-        internal static readonly Color CardFrameColor = new(60, 70, 80);
+        internal static readonly Color SeparatorColor = new(60, 70, 80);
+        internal static readonly Color CardFill = new(22, 28, 24);
         const float MostVehicleUpscale = 2f;
         const float ScrollBarWidth = 10f;
         const float LeastCardScale = 0.3f;
@@ -58,6 +58,7 @@ namespace Ship_Game.GameScreens.Armory
         RectF CardsArea;
         readonly Array<UIButton> TeamButtons = new();
         readonly Array<UICheckBox> TeamChecks = new();
+        readonly Array<Submenu> CardFrames = new();
         float CardWidth;
         float CardScale = 1f;
         int ShownLines = 1;
@@ -278,7 +279,7 @@ namespace Ship_Game.GameScreens.Armory
         internal IReadOnlyList<ArmoryItem> ListedGearForTesting => ListedGear;
         internal RectF SlotRectForTesting(int figure, LoadoutKind kind, int slot = 0) => SlotRect(figure, (int)kind, slot);
         internal string EmptySlotTitleForTesting(int figure, LoadoutKind kind, int slot = 0) => EmptySlotTitle(figure, (int)kind, slot);
-        internal float TeamNameYForTesting(int figure) => NameY(CardRect(figure));
+        internal Submenu CardFrameForTesting(int figure) => CardFrames[figure];
         internal RectF SoldiersRectForTesting(int figure) => SoldiersRect(CardRect(figure));
         internal RectF TeamStatsRectForTesting(int figure) => TeamStatsRect(figure);
         internal RectF StatsRectForTesting => StatsRect;
@@ -570,8 +571,6 @@ namespace Ship_Game.GameScreens.Armory
         float ChecksTop => StatsLineTop + SeparatorSpace + 1f;
         float ButtonsTop => ChecksTop + 26f;
 
-        static float NameY(in RectF card) => card.Y + NameTop;
-
         static RectF SoldiersRect(in RectF card) => new(card.X + 6, card.Y + PicturesTop, card.W - 12, PictureHeight);
 
         RectF TeamStatsRect(int figure)
@@ -605,15 +604,23 @@ namespace Ship_Game.GameScreens.Armory
             for (int i = 0; i < TeamChecks.Count; ++i)
                 TeamChecks[i].RemoveFromParent();
             TeamChecks.Clear();
+            CardFrames.Clear();
             WrappedNames.Clear();
             MeasureCards();
             bool vehicles = Editor.Body?.IsVehicle == true;
+            GameText label = vehicles ? GameText.TroopVehicleNumber : GameText.TroopTeamNumber;
             for (int f = 0; f < Editor.Figures; ++f)
             {
                 if (!CardShown(f))
+                {
+                    CardFrames.Add(null);
                     continue;
+                }
                 int figure = f;
                 RectF card = CardRect(f);
+                var frame = new Submenu(card, string.Format(Localizer.Token(label), f + 1));
+                frame.SetBackground(CardFill);
+                CardFrames.Add(frame);
                 TeamChecks.Add(Checkbox(new Vector2(card.X + 12, card.Y + ChecksTop), () => Editor.ClosesIn(figure),
                                         b => Editor.SetClosesIn(figure, b), GameText.CloseInTeam, GameText.CloseInTeamTip));
                 UIButton copy = ButtonMedium(0, 0, GameText.CopyToAllTeams, b => Placed(Editor.CopyToAll(figure)));
@@ -863,11 +870,10 @@ namespace Ship_Game.GameScreens.Armory
             if (NameEntry != null)
                 batch.FillRectangle(NameBox, NameBoxFill);
             if (Editor.Design != null)
-                DrawCards(batch, elapsed.CurrentGameTime);
+                DrawCards(batch, elapsed);
             base.Draw(batch, elapsed);
             if (Editor.Design != null)
             {
-                DrawHeader(batch);
                 DrawStats(batch);
                 DrawSwatches(batch);
                 DrawGearStats(batch);
@@ -878,22 +884,6 @@ namespace Ship_Game.GameScreens.Armory
             batch.SafeEnd();
         }
 
-        void DrawHeader(SpriteBatch batch)
-        {
-            batch.DrawString(Fonts.Arial14Bold, HeaderText(), CardsArea.X, CardsArea.Y - 22, Colors.Cream);
-        }
-
-        internal string HeaderText()
-        {
-            Troop body = Editor.Body;
-            string name = body.IsAirborne ? string.Format(Localizer.Token(GameText.TroopAirborneName), body.Name) : body.Name;
-            if (!body.IsVehicle)
-                return string.Format(Localizer.Token(GameText.TroopSquadFireteams), name, Editor.Units, Editor.Figures);
-            if (Editor.WeaponSlots == 1 && Editor.GearSlots == 1)
-                return string.Format(Localizer.Token(GameText.TroopSquadVehicles), name, Editor.Units);
-            return string.Format(Localizer.Token(GameText.TroopSquadSlots), name, Editor.Units, Editor.WeaponSlots, Editor.GearSlots);
-        }
-
         int SoldiersOf(int figure)
         {
             int first = figure * Editor.TeamSize;
@@ -901,25 +891,21 @@ namespace Ship_Game.GameScreens.Armory
             return Math.Max(last - first, 0);
         }
 
-        void DrawCards(SpriteBatch batch, float clock)
+        void DrawCards(SpriteBatch batch, DrawTimes elapsed)
         {
-            GameText label = Editor.Body.IsVehicle ? GameText.TroopVehicleNumber : GameText.TroopTeamNumber;
-            for (int f = 0; f < Editor.Figures; ++f)
+            for (int f = 0; f < CardFrames.Count; ++f)
             {
-                if (!CardShown(f))
+                Submenu frame = CardFrames[f];
+                if (frame == null)
                     continue;
-                RectF card = CardRect(f);
-                batch.FillRectangle(card, new Color(22, 28, 24));
-                batch.DrawRectangle(card, CardFrameColor);
-                string name = string.Format(Localizer.Token(label), f + 1);
-                batch.DrawString(Fonts.Arial12Bold, name, card.CenterX - Fonts.Arial12Bold.TextWidth(name) / 2f, NameY(card), Colors.Cream);
-                DrawSoldiers(batch, SoldiersRect(card), SoldiersOf(f), clock);
+                frame.Draw(batch, elapsed);
+                DrawSoldiers(batch, SoldiersRect(CardRect(f)), SoldiersOf(f), elapsed.CurrentGameTime);
                 for (int k = 0; k < Kinds.Length; ++k)
                     for (int s = 0; s < SlotsOf(k); ++s)
                         DrawSlot(batch, f, k, s);
                 DrawTeamStats(batch, f);
                 for (int i = 0; i < Separators; ++i)
-                    batch.FillRectangle(Separator(f, i), CardFrameColor);
+                    batch.FillRectangle(Separator(f, i), SeparatorColor);
             }
             if (CardsScroll)
             {
@@ -940,7 +926,7 @@ namespace Ship_Game.GameScreens.Armory
             return new RectF(card.X + 10f, card.Y + top, card.W - 20f, 1f);
         }
 
-        internal void DrawCardsForTesting(SpriteBatch batch) => DrawCards(batch, 0f);
+        internal void DrawCardsForTesting(SpriteBatch batch) => DrawCards(batch, new DrawTimes());
 
         void DrawTeamStats(SpriteBatch batch, int figure)
         {

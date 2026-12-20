@@ -22120,12 +22120,6 @@ NoTroopArmorYet:
 NoTroopGearYet:
  Id: 7353
  ENG: "No gear to choose yet."
-TroopSquadVehicles:
- Id: 7355
- ENG: "{0}: {1} units"
-TroopSquadSlots:
- Id: 7356
- ENG: "{0}: {1} units, each with weapon slots: {2}, gear slots: {3}"
 TroopSlotEmpty:
  Id: 7359
  ENG: "Empty"
@@ -22237,9 +22231,6 @@ ItemCostPerUnit:
 ArmoryActiveItem:
  Id: 7401
  ENG: "Active Item"
-TroopSquadFireteams:
- Id: 7402
- ENG: "{0}: {1} soldiers in {2} fireteams"
 TroopTeamNumber:
  Id: 7403
  ENG: "Team {0}"
@@ -22612,9 +22603,6 @@ TroopUnitsAirborne:
 TroopAirborneTip:
  Id: 7541
  ENG: "Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons, cannot hit it, and other unguided weapons hit it at 25% less of their chance; guided weapons hit it as they hit anything else. It carries at most 3 weapons and 2 gear pieces, and it takes tiles and buildings as any other squad does."
-TroopAirborneName:
- Id: 7542
- ENG: "{0}, airborne"
 ItemHitsAirborne:
  Id: 7543
  ENG: "Hits airborne units"

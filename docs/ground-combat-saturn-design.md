@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight) and 4 (PR #593, troop design) are merged into
 `saturn-1.70`. Phase 5, which replaces the tiles with one field for the whole planet (3271), is being built on
 `features/saturn-1.70-groundcombat/phase5`, and boarding is phase 6. Progress is tracked under
-[Release plan](#release-plan). Decisions 2815-3356 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+[Release plan](#release-plan). Decisions 2815-3358 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -22,7 +22,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-20,
-decisions up to 3356). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3358). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') and every race's own vehicles (2b-3) are built, the parts marked "coming" are
@@ -61,7 +61,7 @@ fields the ground fight reads:
 | `WeaponSlots` | A vehicle's weapon slots, at most 6; each holds its own weapon, which fires on its own (3217-3219). Infantry always has one. | 1 |
 | `GearSlots` | A vehicle's gear slots, at most 4; each holds a different piece, and the pieces add up (3217, 3220). Infantry always has one. | 1 |
 | `TargetType` | `Hard` makes the body a vehicle: vehicle weapons, one vehicle per fireteam, the vehicle defaults above. | |
-| `Airborne` | `true` makes a vehicle fly above the field: it carries at most 3 weapon slots and 2 gear slots, and unguided weapons hit it at 25% less of their chance, while a weapon with less than 10 range cannot hit it at all (3287), unless its wielder is airborne too (3336). The Armory's body list and header say it is airborne, and its tooltip says what that means. A body that is not a vehicle ignores it, with a warning (3233-3235). In the zoomed fight an airborne unit flies 0.6 of its picture's height above a dark shadow at its spot, bobbing slowly out of step with the others, drawn over every ground unit and the building, with its jets under it and its health and shield bars above it; shots leave from and land on it up there, while its reach is measured on the ground (3238-3240). When it dies it crashes in 0.6 s, falling faster and faster while it tips nose-down by 35 degrees, trailing smoke, keeping its speed if it was moving or sliding 2 forward if not; where it lands it bursts and turns to its wreck, whose fire starts then (3291). | false |
+| `Airborne` | `true` makes a vehicle fly above the field: it carries at most 3 weapon slots and 2 gear slots, and unguided weapons hit it at 25% less of their chance, while a weapon with less than 10 range cannot hit it at all (3287), unless its wielder is airborne too (3336). The Armory's body list says it is airborne, and its tooltip says what that means. A body that is not a vehicle ignores it, with a warning (3233-3235). In the zoomed fight an airborne unit flies 0.6 of its picture's height above a dark shadow at its spot, bobbing slowly out of step with the others, drawn over every ground unit and the building, with its jets under it and its health and shield bars above it; shots leave from and land on it up there, while its reach is measured on the ground (3238-3240). When it dies it crashes in 0.6 s, falling faster and faster while it tips nose-down by 35 degrees, trailing smoke, keeping its speed if it was moving or sliding 2 forward if not; where it lands it bursts and turns to its wreck, whose fire starts then (3291). | false |
 | `JetPoints` | Where an airborne unit's jets start, as `<Vector2><X>..</X><Y>..</Y></Vector2>` points in its `TexturePath` frame's pixels, the frame facing right; each jet points down, flickering in length, and turns with the unit (3241). | two, at 48,87 and 80,87, under the sides of a 128-pixel frame's hull |
 | `JetColor` | The jets' color, as `R,G,B` from 0 to 255 (3241). | 255,150,60, orange |
 | `UnitDrawSize` | Size in the zoomed view. | 1 |
@@ -209,8 +209,11 @@ Default=true
   its damage per second, its main weapon's effective and max range and its speed, in red when the team cannot move;
   then its armor, its shield per unit, its healing a second and its cost. The teams' damage, healing and costs add up
   to the squad's (3250, 3345, 3350, 3353). No hint text stands under the cards (3354).
-- Lines in the color of a card's frame part its pictures from its slots, its slots from its stats and its stats
-  from its Close in box, and one runs down between its two stat columns (3355).
+- A card is framed as the screen's side panels are, with its team or vehicle number in the frame's tab (3357).
+  Blue-gray lines part its pictures from its slots, its slots from its stats and its stats from its Close in box,
+  and one runs down between its two stat columns (3355).
+- No line above the cards names the body, its units and its teams or slots: the cards and the body list show them
+  (3358).
 
 ### Ground weapons
 
@@ -1044,7 +1047,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3338 | A: a troop unlocked for one race only no longer counts as that race's own content of its technology, as a ground weapon, a hull, a building or a module for one race does: no other race can get the troop, whether by espionage, by spying or by trade. Before, the races' vehicles made Armor and Fighter Theory every race's own content, so espionage could leech neither from anyone, stealing either failed half the time, and either could be traded to an empire that already had it for nothing; now they are leeched, stolen and traded as on main (Gilad, 2026-12-19; over leaving it). |
 | 3339 | The Codex and tooltips for phases 4 and 5, phase 5's step 3, move to the last phase, phase 6, as its last step, which writes them for phases 4, 5 and 6; phase 5 merges into `saturn-1.70` without them, as phase 4 did. Amends 3292 and 3309 (Gilad, 2026-12-19). |
 | 3340 | Phase 5's step 3 becomes UI improvements, in place of the Codex; which ones is to be decided (Gilad, 2026-12-19). |
-| 3341 | In the Armory a card's team or vehicle number stands at its top, above the team's soldiers or its vehicle (Gilad, 2026-12-19). |
+| 3341 | In the Armory a card's team or vehicle number stands at its top, above the team's soldiers or its vehicle (Gilad, 2026-12-19). [Amended by 3357: in the tab of the card's frame.] |
 | 3342 | An empty slot names its kind inside its picture box, Weapons, Armor or Gear, with its number when the kind has more than one; a filled slot shows only its item (Gilad, 2026-12-19). [Amended by 3349: Weapon, Armor or Gear, with no number.] |
 | 3343 | While an item rides on the cursor, the slots that can take it light up on their picture boxes (Gilad, 2026-12-19). |
 | 3344 | The wider frames around the slots' picture boxes go, with the titles they held: the picture box is the slot, and it alone takes a click or a drop (Gilad, 2026-12-19). |
@@ -1058,8 +1061,10 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3352 | An empty slot's name is in bold, in the panels' size of print or, where that does not fit, the small one. Amends 3349 (Gilad, 2026-12-19). |
 | 3353 | A card's team stats begin with the team's hit chance, its main weapon's with its gear's aim as the fight counts it, above its damage per second, and the second column begins with its armor: hit chance, damage, range and speed on the left, armor, shield, healing and cost on the right. Amends 3350 (Gilad, 2026-12-20). |
 | 3354 | The hint under the Armory's cards ("Click an item in the list to pick it up...") goes, and its text with it (Gilad, 2026-12-20). |
-| 3355 | An Armory card draws four lines in its frame's color: one between its pictures and its Weapon slots, one between its Gear slots and its stats, one between its stats and its Close in box, and one down between its two stat columns. D of the preview sheet, with the line above the slots added (Gilad, 2026-12-20). |
+| 3355 | An Armory card draws four lines in its frame's color: one between its pictures and its Weapon slots, one between its Gear slots and its stats, one between its stats and its Close in box, and one down between its two stat columns. D of the preview sheet, with the line above the slots added (Gilad, 2026-12-20). [Amended by 3357: the frame is now the panels' brown one; the lines keep their blue-gray.] |
 | 3356 | The Rail Rifle moves from Kinetic Weapons to Magnetic Artillery, beside the Mass Driver, so the militaristic races, for whom Kinetic Weapons is a starting technology, no longer have it from the first turn (Gilad, 2026-12-20). |
+| 3357 | An Armory card is framed as the screen's side panels are, the brown panel frame, with its team or vehicle number in the frame's tab, in the panels' tab font, in place of the thin blue-gray outline and the number in print at its top. B of the preview sheet. Amends 3341 and 3355 (Gilad, 2026-12-20). |
+| 3358 | The line above the Armory's cards naming the body, airborne or not, its units and its teams or slots ("Space Marine: 12 soldiers in 3 fireteams") goes, and its four texts with it: the cards and the body list show the same. The cards stay where they were, under an empty band, not moved up to the side panels' tabs (A of the preview sheet) (Gilad, 2026-12-20). |
 
 ## How ground combat worked before Saturn
 
@@ -1675,7 +1680,7 @@ folded in below.
   its own frames (3233-3236), drawn raised over a shadow with two jets and its bars above it (3238-3241). When it
   dies it crashes (3279).
   - [x] 10a. The rules: the `Airborne` field, the slot limits, the 25% miss for unguided weapons, the Armory's
-    list, header and tooltip (3233-3235).
+    list, header and tooltip (3233-3235). [The header went in phase 5, 3358.]
   - [x] 10b. The look in the zoomed fight: raised over its shadow, bobbing, its jets and its bars (3238-3241).
   - [x] 10c. The crash: nose-down, trailing smoke, keeping its speed, bursting into its wreck (3279, 3291).
   - [x] 10d. The Ancient Assault Drone becomes airborne (3286); the races' own vehicles come in phase 5 (3290).
@@ -1767,6 +1772,8 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     text under the cards (3354).
   - [x] 3c. Lines on a card between its pictures and its slots, its slots and its stats, its stats and its Close in
     box, and down between its two stat columns (3355).
+  - [x] 3d. A card framed as the side panels are, its number in the frame's tab (3357).
+  - [x] 3e. No line above the cards naming the body and its squad (3358).
 - [ ] **4. The balance pass** and the AI-only galaxy probe (2969 A), with the squad sizes' `UnitCount`, HP and prices
   (3276), the Ancient Assault Drone premade's second weapon (3329), the AI's ship-technology check reading every
   type a technology has, with an AI-only galaxy run before and after (3335 B), and the balance notes under Open.

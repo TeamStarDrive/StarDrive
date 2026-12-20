@@ -6492,10 +6492,6 @@ namespace Ship_Game
         NoTroopArmorYet = 7352,
         /// <summary>No gear to choose yet.</summary>
         NoTroopGearYet = 7353,
-        /// <summary>{0}: {1} units</summary>
-        TroopSquadVehicles = 7355,
-        /// <summary>{0}: {1} units, each with weapon slots: {2}, gear slots: {3}</summary>
-        TroopSquadSlots = 7356,
         /// <summary>Empty</summary>
         TroopSlotEmpty = 7359,
         /// <summary>Squad Stats</summary>
@@ -6570,8 +6566,6 @@ namespace Ship_Game
         ItemCostPerUnit = 7400,
         /// <summary>Active Item</summary>
         ArmoryActiveItem = 7401,
-        /// <summary>{0}: {1} soldiers in {2} fireteams</summary>
-        TroopSquadFireteams = 7402,
         /// <summary>Team {0}</summary>
         TroopTeamNumber = 7403,
         /// <summary>Vehicle {0}</summary>
@@ -6820,8 +6814,6 @@ namespace Ship_Game
         TroopUnitsAirborne = 7540,
         /// <summary>Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons</summary>
         TroopAirborneTip = 7541,
-        /// <summary>{0}, airborne</summary>
-        TroopAirborneName = 7542,
         /// <summary>Hits airborne units</summary>
         ItemHitsAirborne = 7543,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
