@@ -1,4 +1,5 @@
-﻿using SDGraphics;
+﻿using System.Linq;
+using SDGraphics;
 using SDUtils;
 using Ship_Game.Data.Serialization;
 using static Ship_Game.RaceDesignScreen;
@@ -106,7 +107,11 @@ public class UniverseParams
     // Starts as Globals EnableOrbitalHabitats; always written, as a load starts from the Globals flag
     [StarData(NoDefaults = true)] public bool OrbitalHabitats;
 
-    // the Globals flags, vanilla's or a mod's, are hard switches: with one off its feature stays off whatever the rule option says
+    // whether the loaded content has a habitat module (test-only TEST_ modules aren't content): the rule shows only then
+    public static bool ContentHasHabitatModules
+        => ResourceManager.ShipModuleTemplates.Any(m => m.IsHabitatModule && !m.UID.StartsWith("TEST_"));
+
+    // these two Globals flags, vanilla's or a mod's, are hard switches: with one off its feature stays off whatever the rule option says
     public bool SalvageOps { get => !DisableSalvageOps && GlobalStats.Defaults.EnableSalvageOps; set => DisableSalvageOps = !value; }
     public bool HullPlates { get => !DisableHullPlates && GlobalStats.Defaults.EnableHullPlates; set => DisableHullPlates = !value; }
 

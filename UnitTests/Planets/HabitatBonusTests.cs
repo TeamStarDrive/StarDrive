@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game;
 using Ship_Game.GameScreens.LoadGame;
@@ -87,6 +88,14 @@ public class HabitatBonusTests : StarDriveTest
         AssertEqual(0f, Homeworld.HabitatsFoodBonus, "no food once destroyed");
         AssertEqual(0f, Homeworld.HabitatsCreditsBonus, "no credits");
         AssertEqual(0f, Homeworld.HabitatsResearchBonus, "no research");
+    }
+
+    [TestMethod]
+    public void TheRuleIsHiddenWhenTheContentHasNoHabitatModule()
+    {
+        Assert.IsTrue(ResourceManager.ShipModuleTemplates.Any(m => m.IsHabitatModule), "setup: the test-only habitat modules are loaded");
+        Assert.IsFalse(Ship_Game.Universe.UniverseParams.ContentHasHabitatModules,
+                       "vanilla has no habitat module of its own, so Rule Options doesn't show a box that would change nothing");
     }
 
     [TestMethod]
