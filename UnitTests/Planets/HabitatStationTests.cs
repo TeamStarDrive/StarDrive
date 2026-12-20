@@ -145,6 +145,22 @@ public class HabitatStationTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AHabitatDeployedAtAPlanetItsEmpireDoesNotOwnIsRefunded()
+    {
+        // as when the planet was invaded while the habitat's constructor was on its way
+        Ship habitat = AddHabitat(Enemy);
+        float money = Enemy.Money;
+        Assert.IsTrue(Homeworld.IsMisplacedHabitat(habitat), "setup: an enemy habitat at the player's planet");
+        Homeworld.TryRemoveExcessOrbital(habitat);
+        Assert.IsFalse(habitat.Active, "it doesn't stay where it would give nothing");
+        Assert.IsTrue(Enemy.Money > money, "and its cost is refunded, as for an orbital over the limit");
+
+        Ship ours = AddHabitat();
+        Homeworld.TryRemoveExcessOrbital(ours);
+        Assert.IsTrue(ours.Active, "a habitat at its own empire's planet stays");
+    }
+
+    [TestMethod]
     public void RebelsTakeAHabitatLikeAnyStation()
     {
         Ship habitat = AddHabitat();

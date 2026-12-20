@@ -458,10 +458,13 @@ namespace Ship_Game
             return false;
         }
 
+        // a habitat deployed at a planet its empire doesn't own, e.g. one invaded while the constructor was on its way
+        public bool IsMisplacedHabitat(Ship orbital) => orbital.IsHabitat && Owner != orbital.Loyalty;
+
         // Used when mostly the player places orbital in orbit of unowned planet
         public void TryRemoveExcessOrbital(Ship orbital)
         {
-            if (Owner == orbital.Loyalty || !IsOverOrbitalsLimit(orbital.ShipData))
+            if (!IsMisplacedHabitat(orbital) && (Owner == orbital.Loyalty || !IsOverOrbitalsLimit(orbital.ShipData)))
                 return;
 
             float cost = orbital.GetCost(orbital.Loyalty) * orbital.Loyalty.DifficultyModifiers.CreditsMultiplier;
