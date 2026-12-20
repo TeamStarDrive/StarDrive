@@ -438,10 +438,12 @@ namespace Ship_Game.GameScreens.ShipDesign
                 && ResourceManager.ShipRoles.TryGetValue(design.Role, out ShipRole sr) && !sr.Protected;
         }
 
-        // with salvage ops off, the salvage stations, the salvage ships and the salvage platform are not listed, debug features or not
+        // with salvage ops off, the salvage stations, the salvage ships and the salvage platform are not listed, debug features or not;
+        // with the Orbital Habitats rule off, nor are habitats
         public static bool IsTurnedOff(IShipDesign design, UniverseParams p)
         {
-            return !p.SalvageOps && (design.IsSalvageStation || design.IsSalvageShip || design.IsSalvagePlatform);
+            return !p.SalvageOps && (design.IsSalvageStation || design.IsSalvageShip || design.IsSalvagePlatform)
+                || !p.OrbitalHabitats && design.IsHabitat;
         }
 
         void LoadShipToScreen()

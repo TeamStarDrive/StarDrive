@@ -2,6 +2,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game;
 using Ship_Game.GameScreens.LoadGame;
+using Ship_Game.GameScreens.ShipDesign;
 using Ship_Game.Ships;
 using Vector2 = SDGraphics.Vector2;
 #pragma warning disable CA2213
@@ -23,7 +24,7 @@ public class HabitatBonusTests : StarDriveTest
 
     public HabitatBonusTests()
     {
-        LoadStarterShips("TEST_HabitatFarm", "TEST_Habitat");
+        LoadStarterShips("TEST_HabitatFarm", "TEST_Habitat", "Platform Base mk1-a");
         CreateUniverseAndPlayerEmpire();
         UState.Objects.EnableParallelUpdate = false;
         UState.P.OrbitalHabitats = true; // the Orbital Habitats rule option, off by default
@@ -233,6 +234,9 @@ public class HabitatBonusTests : StarDriveTest
                       "the ship designer hides habitat modules");
         Assert.IsTrue(ModuleSelectScrollList.IsTurnedOff(ResourceManager.GetModuleTemplate("TEST_HabitatModule"), UState.P),
                       "population ones too");
+        Assert.IsTrue(ShipDesignLoadScreen.IsTurnedOff(Farm, UState.P), "and Load Design doesn't list habitat designs");
+        Assert.IsFalse(ShipDesignLoadScreen.IsTurnedOff(ResourceManager.Ships.GetDesign("Platform Base mk1-a"), UState.P),
+                       "while a platform with no habitat module is still listed");
     }
 
     [TestMethod]
