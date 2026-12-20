@@ -533,7 +533,7 @@ namespace Ship_Game.Ships
 
         public bool IsPlatformOrStation => ShipData.IsPlatformOrStation;
         public bool IsShipyard => ShipData.IsShipyard;
-        public bool IsHabitat => ShipData.IsHabitat; // orbital habitat, adds max pop, food, credits or research to the planet it orbits
+        public bool IsHabitat => ShipData.IsHabitat;
         public bool IsStation => ShipData.IsStation;
 
         public void CauseEmpDamage(float empDamage) // FB - also used for recover EMP
@@ -877,7 +877,7 @@ namespace Ship_Game.Ships
             TetherOffset = Position - p.Position;
             p.OrbitalStations.Add(this);
             if (IsShipyard || IsHabitat)
-                p.UpdateShipyards(); // also recounts orbital habitats
+                p.UpdateShipyards();
         }
 
         public Planet GetTether()

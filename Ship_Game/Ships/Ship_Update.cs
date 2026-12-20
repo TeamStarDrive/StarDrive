@@ -293,7 +293,7 @@ namespace Ship_Game.Ships
             Universe.Screen?.ResetConstructionParts(Id);
             if (TetheredTo is { } planet && (planet.Owner == null || planet.Owner == Loyalty || planet.Owner == passingTo || LoyaltyTracker.ChangesTo(planet.Owner))
                 && planet.OrbitalStations.AddUniqueRef(this) && (IsShipyard || IsHabitat))
-                planet.UpdateShipyards(); // also recounts orbital habitats
+                planet.UpdateShipyards();
         }
 
         // from the UI: Scrap takes an orbital apart where it stands, or calls that off while its place is free; another ship flies off to be scrapped

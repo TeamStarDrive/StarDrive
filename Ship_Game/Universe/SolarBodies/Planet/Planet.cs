@@ -677,7 +677,7 @@ namespace Ship_Game
         {
             OrbitalStations.RemoveSwapLast(orbital);
             if (orbital.IsShipyard || orbital.IsHabitat)
-                UpdateShipyards(); // also recounts orbital habitats
+                UpdateShipyards();
         }
 
         void UpdateDysonSwarmLaunch(FixedSimTime timeStep)
@@ -1039,8 +1039,7 @@ namespace Ship_Game
         // these are intentionally duplicated so we don't easily modify them...
         [StarData] float BasePopPerTileVal;
         float MaxPopValFromTiles, PopulationBonus, MaxPopBillionVal;
-        public float HabitatsPopBonus { get; private set; } // orbital habitats' max pop bonus, recounted in UpdateHabitats()
-        // orbital habitats' per turn bonuses, recounted in UpdateHabitats() and added like the buildings' flat bonuses
+        public float HabitatsPopBonus { get; private set; }
         public float HabitatsFoodBonus { get; private set; }
         public float HabitatsCreditsBonus { get; private set; }
         public float HabitatsResearchBonus { get; private set; }
@@ -1062,7 +1061,7 @@ namespace Ship_Game
 
             int numBaseHabitableTiles = TilesList.Count(t => t.Habitable && !t.Biosphere);
             PopulationBonus    = SumBuildings(b => !b.IsBiospheres ? b.MaxPopIncrease : 0)
-                               + HabitatsPopBonus; // orbital habitats
+                               + HabitatsPopBonus;
             MaxPopValFromTiles = (BasePopPerTile * numBaseHabitableTiles) 
                                + CountBuildings(b => b.IsBiospheres) * BasePopPerBioSphere;
 
@@ -1257,13 +1256,10 @@ namespace Ship_Game
             UpdateHabitats();
         }
 
-        // Orbital habitats: each active habitat owned by the planet's owner adds its biggest
-        // module MaxPopIncrease to the planet's max population, and its biggest module food,
-        // credits and research per turn to the planet's. Recounted like shipyards.
         public void UpdateHabitats()
         {
             float bonus = 0, food = 0, credits = 0, research = 0;
-            bool habitatsOn = Universe?.P.OrbitalHabitats == true; // the rule option is off: habitats give nothing
+            bool habitatsOn = Universe?.P.OrbitalHabitats == true;
             for (int i = 0; habitatsOn && i < OrbitalStations.Count; i++)
             {
                 Ship s = OrbitalStations[i];
@@ -1276,14 +1272,12 @@ namespace Ship_Game
                 }
             }
 
-            // the per-planet caps from Globals.yaml, 0 = no cap
             GamePlayGlobals g = GlobalStats.Defaults;
             bonus    = HabitatCap(bonus, g.MaxHabitatPopPerPlanet);
             food     = HabitatCap(food, g.MaxHabitatFoodPerPlanet);
             credits  = HabitatCap(credits, g.MaxHabitatCreditsPerPlanet);
             research = HabitatCap(research, g.MaxHabitatResearchPerPlanet);
 
-            // the colony's resources read these every turn, in UpdateIncomes()
             HabitatsFoodBonus     = food;
             HabitatsCreditsBonus  = credits;
             HabitatsResearchBonus = research;

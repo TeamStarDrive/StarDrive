@@ -101,11 +101,11 @@ public interface IShipDesign
     bool IsBomber          { get; }
     bool IsResearchStation { get; }
     bool IsMiningStation   { get; }
-    bool IsHabitat         { get; } // orbital habitat: station/platform with a habitat module (pop, food, credits, research), never a shipyard, research or mining station
-    float HabitatMaxPopIncrease { get; } // biggest module MaxPopIncrease (millions), 0 if not a habitat
-    float HabitatFood     { get; } // biggest module food per turn, 0 if not a habitat
-    float HabitatCredits  { get; } // biggest module credits per turn, 0 if not a habitat
-    float HabitatResearch { get; } // biggest module research per turn, 0 if not a habitat
+    bool IsHabitat         { get; } // never a shipyard, research or mining station
+    float HabitatMaxPopIncrease { get; }
+    float HabitatFood     { get; }
+    float HabitatCredits  { get; }
+    float HabitatResearch { get; }
     bool IsSalvageStation  { get; }
     bool IsSalvagePlatform { get; }
     bool IsSalvageShip     { get; }

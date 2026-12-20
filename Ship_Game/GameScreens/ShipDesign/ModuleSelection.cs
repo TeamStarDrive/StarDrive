@@ -314,7 +314,6 @@ namespace Ship_Game
             Screen.DrawStat(ref cursor, text, stat, color, toolTipId, spacing: ActiveModStatSpacing, isPercent: isPercent);
         }
 
-        // orbital habitat bonuses, in green, each only when above 0 (DrawStatCustomColor skips 0)
         void DrawHabitatStats(ref Vector2 cursor, ShipModule mod)
         {
             Color c = Color.LightGreen;

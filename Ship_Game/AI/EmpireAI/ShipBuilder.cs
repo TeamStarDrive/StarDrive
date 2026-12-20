@@ -72,7 +72,7 @@ namespace Ship_Game.AI
                                           && !s.IsDysonSwarmController
                                           && !s.IsResearchStation
                                           && !s.IsMiningStation
-                                          && !s.IsHabitat // orbital habitats are not defense orbitals
+                                          && !s.IsHabitat
                                           && !s.IsSalvageShip);
 
             if (potentialShips.Count == 0)
@@ -101,7 +101,7 @@ namespace Ship_Game.AI
             float Strength(IShipDesign s) => forHangar ? s.BaseStrength : s.GetStrength(empire);
 
             Array<IShipDesign> potentialShips = ShipsWeCanBuild(empire, design => design.Role == role && !design.IsSalvageShip
-                && !design.IsHabitat // orbital habitats are never picked as combat ships or defense orbitals
+                && !design.IsHabitat
                 && (maxSize == 0 || design.SurfaceArea <= maxSize)
                 && (designation == HangarOptions.General || designation == design.HangarDesignation)
             );
@@ -276,9 +276,6 @@ namespace Ship_Game.AI
         // about a billion workers' output plus their taxes
         public const float HabitatValuePerBillionPop = 2f;
 
-        // A habitat's total value per turn from all four bonuses. Food and research count at face value, food
-        // nothing for a cybernetic empire, which doesn't eat; credits are taxed like a building's Income, so they
-        // count at the empire's tax rate. With a planet, a bonus counts only up to the room left under its cap.
         public static float HabitatValue(IShipDesign design, Empire empire, Planet planet = null)
         {
             GamePlayGlobals g = GlobalStats.Defaults;
@@ -289,13 +286,9 @@ namespace Ship_Game.AI
             return pop / 1000f * HabitatValuePerBillionPop + food + credits * empire.data.TaxRate + research;
         }
 
-        // the part of a habitat bonus that still counts at a planet, under its cap (0 = no cap)
         static float HabitatRoom(float bonus, float cap, float? planetHas)
             => cap > 0 && planetHas != null ? Math.Min(bonus, (cap - planetHas.Value).LowerBound(0)) : bonus;
 
-        // The orbital habitat the empire can build with the best total value per cost (HabitatValue),
-        // null if it has none worth anything, or the Orbital Habitats rule option is off.
-        // With a planet, bonuses already at that planet's caps are worth nothing.
         public static IShipDesign PickHabitat(Empire empire, Planet planet = null)
         {
             if (!empire.Universe.P.OrbitalHabitats)

@@ -27,11 +27,11 @@ public partial class ShipDesign
     public bool IsFreighter         { get; private set; }
     public bool IsResearchStation   { get; private set; }
     public bool IsMiningStation     { get; private set; }
-    public bool IsHabitat           { get; private set; } // orbital habitat: station/platform with a habitat module (pop, food, credits, research), never a shipyard, research or mining station
-    public float HabitatMaxPopIncrease { get; private set; } // biggest module MaxPopIncrease (millions), 0 if not a habitat
-    public float HabitatFood     { get; private set; } // biggest module PlusFlatFoodAmount, 0 if not a habitat
-    public float HabitatCredits  { get; private set; } // biggest module Income, 0 if not a habitat
-    public float HabitatResearch { get; private set; } // biggest module PlusFlatResearchAmount, 0 if not a habitat
+    public bool IsHabitat           { get; private set; } // never a shipyard, research or mining station
+    public float HabitatMaxPopIncrease { get; private set; }
+    public float HabitatFood     { get; private set; }
+    public float HabitatCredits  { get; private set; }
+    public float HabitatResearch { get; private set; }
     public bool IsSalvageStation    { get; private set; }
     // the one fixed platform design a salvage ship's constructor builds beside a derelict, which the player never designs, builds, orders or refits
     public const string SalvagePlatformName = "Salvage Platform";
@@ -95,8 +95,8 @@ public partial class ShipDesign
         int numBuildingsDeployed = 0;
         float baseResearchPerTurn = 0;
         float baseProcessingPerTurn = 0;
-        float maxModulePopIncrease = 0; // orbital habitat: biggest module MaxPopIncrease
-        float maxModuleFood = 0, maxModuleCredits = 0, maxModuleResearch = 0; // orbital habitat: biggest module per turn bonuses
+        float maxModulePopIncrease = 0;
+        float maxModuleFood = 0, maxModuleCredits = 0, maxModuleResearch = 0;
         byte numConstructionModules = 0;
         byte numSalvageModules = 0;
 
@@ -205,8 +205,6 @@ public partial class ShipDesign
         IsCandidateForTradingBuild = IsFreighter && !IsConstructor;
         IsResearchStation = IsPlatformOrStation && BaseResearchPerTurn > 0;
         IsMiningStation   = IsPlatformOrStation && BaseRefiningPerTurn > 0;
-        // Orbital habitat: a station or platform with a habitat module (MaxPopIncrease, food, credits or research).
-        // A shipyard never counts as one. Each bonus is the biggest module's, like MaxPopIncrease.
         bool hasHabitatModule = maxModulePopIncrease > 0 || maxModuleFood > 0 || maxModuleCredits > 0 || maxModuleResearch > 0;
         bool otherKindOfStation = IsShipyard || IsResearchStation || IsMiningStation;
         IsHabitat             = IsPlatformOrStation && !otherKindOfStation && hasHabitatModule;
@@ -343,7 +341,7 @@ public partial class ShipDesign
             && (empire.isPlayer || IsShipGoodForGoals(empire))
             && (!IsPlayerDesign || empire.Universe.P.AIUsesPlayerDesigns || empire.isPlayer)
             && !IsSalvageStation // no empire builds a salvage station, as salvage ships salvage
-            && (!IsHabitat || empire.Universe.P.OrbitalHabitats) // the Orbital Habitats rule option
+            && (!IsHabitat || empire.Universe.P.OrbitalHabitats)
             && (!IsSalvageShip || empire.Universe.P.SalvageOps && !empire.IsFaction); // factions build no salvage ships
     }
 

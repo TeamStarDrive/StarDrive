@@ -60,7 +60,7 @@ public sealed class RuleOptionsScreen : GameScreen
         var titleRect = new Rectangle(width / 2 - 203, (LowRes ? 10 : 44), 406, 80);
         var nameRect  = new Rectangle(width / 2 - height / 4, titleRect.Y + titleRect.Height + 5, width / 2, 150);
         bool hullPlatesEnabled = GlobalStats.Defaults.EnableHullPlates;
-        bool habitatsShown     = UniverseParams.ContentHasHabitatModules; // shown only when it can apply, as Hull Plates
+        bool habitatsShown     = UniverseParams.ContentHasHabitatModules;
         int rows = 11 + (hullPlatesEnabled ? 1 : 0) + (habitatsShown ? 1 : 0);
         int extraHeight = rows > 12 ? 25 * (rows - 12) : 0; // a 13th checkbox row would push the sliders into the Load/Save buttons
         var leftRect  = new Rectangle(width / 2 - width / 4,  height /2 -(nameRect.Y + nameRect.Height + 5), width / 2, 580 + extraHeight);

@@ -217,7 +217,6 @@ namespace Ship_Game
                     if (targetPlanet.Owner != null && targetPlanet.Owner != Player)
                         return false;
 
-                    // shipyards and orbital habitats only at our own planets
                     if ((ShipToBuild.IsShipyard || ShipToBuild.IsHabitat) && targetPlanet.Owner != Player)
                         return false;
                 }

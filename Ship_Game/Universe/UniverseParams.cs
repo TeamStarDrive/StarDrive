@@ -103,16 +103,15 @@ public class UniverseParams
     [StarData] bool SavedWithSalvageOps; // set as it is saved, so a game saved before salvage ops existed loads with them off
     [StarData(NoDefaults = true)] public bool DisableHullPlates; // always written, as a load starts from the Globals flag
     [StarData] bool SavedWithHullPlates; // set as it is saved, so a game saved before the base game had hull plates keeps its ships in one piece
-    // the Orbital Habitats rule: off, habitats can't be built, give no bonuses and the AI ignores them.
-    // Starts as Globals EnableOrbitalHabitats; always written, as a load starts from the Globals flag
+    // starts as Globals EnableOrbitalHabitats; always written, as a load starts from the Globals flag
     [StarData(NoDefaults = true)] public bool OrbitalHabitats;
     [StarData] bool SavedWithOrbitalHabitats; // set as it is saved, so a game saved before the rule existed loads with it off
 
-    // whether the loaded content has a habitat module (test-only TEST_ modules aren't content): the rule shows only then
+    // test-only TEST_ modules aren't content
     public static bool ContentHasHabitatModules
         => ResourceManager.ShipModuleTemplates.Any(m => m.IsHabitatModule && !m.UID.StartsWith("TEST_"));
 
-    // these two Globals flags, vanilla's or a mod's, are hard switches: with one off its feature stays off whatever the rule option says
+    // the Globals flags, vanilla's or a mod's, are hard switches: with one off its feature stays off whatever the rule option says
     public bool SalvageOps { get => !DisableSalvageOps && GlobalStats.Defaults.EnableSalvageOps; set => DisableSalvageOps = !value; }
     public bool HullPlates { get => !DisableHullPlates && GlobalStats.Defaults.EnableHullPlates; set => DisableHullPlates = !value; }
 

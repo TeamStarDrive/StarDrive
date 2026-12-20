@@ -69,7 +69,7 @@ namespace Ship_Game
             foreach (Ship orbital in OrbitalStations)
             {
                 if (orbital.ShipData.Role == role && !orbital.ShipData.IsShipyard  // shipyards are not defense stations
-                                                  && !orbital.ShipData.IsHabitat   // nor are orbital habitats: never scrapped, refit or replaced here
+                                                  && !orbital.ShipData.IsHabitat
                                                   && !orbital.IsConstructor)
                 {
                     orbitalList.Add(orbital);
@@ -122,7 +122,6 @@ namespace Ship_Game
             return shipyardsInQ;
         }
 
-        // Orbital habitats queued for this planet, counted like ShipyardsBeingBuilt
         int HabitatsBeingBuilt(Empire owner)
         {
             if (owner == null)
@@ -140,11 +139,8 @@ namespace Ship_Game
             return numHabitats;
         }
 
-        // Max orbital habitats per planet (built + queued), Globals.yaml MaxHabitatsPerPlanet; 0 = no limit
         public static int HabitatsLimit => GlobalStats.Defaults.MaxHabitatsPerPlanet;
 
-        // Orbital habitats `owner` has at this planet: built ones it owns + ones it has queued here.
-        // Only habitats count: platforms, stations and shipyards without a habitat module never do.
         int NumHabitats(Empire owner)
         {
             return OrbitalStations.Count(s => s.ShipData.IsHabitat && s.Loyalty == owner) + HabitatsBeingBuilt(owner);
@@ -157,7 +153,7 @@ namespace Ship_Game
             if (!ship.IsHabitat)
                 return false;
             if (owner == null || !Universe.P.OrbitalHabitats)
-                return true; // orbital habitats only at an owned planet, and only with the Orbital Habitats rule on
+                return true;
             int limit = HabitatsLimit;
             if (limit <= 0)
                 return false;
@@ -364,15 +360,11 @@ namespace Ship_Game
             return rank.Clamped(0, 15);
         }
 
-        // a governed colony builds an orbital habitat once its population reaches this share of its max
         public const float HabitatPopRatio = 0.9f;
 
-        // Orbital habitats are an economic build: a governed colony near its max population, with no
-        // fighting on the planet or in space near it, orders one at a time while under the habitat limit,
-        // if its civilian budget covers the upkeep. Does nothing if the empire has no habitat design.
         void TryBuildHabitat(PlanetBudget budget)
         {
-            if (!Universe.P.OrbitalHabitats // the rule option is off: habitats are ignored
+            if (!Universe.P.OrbitalHabitats
                 || SpaceCombatNearPlanet || !HasSpacePort
                 || MaxPopulation <= 0 || Population < MaxPopulation * HabitatPopRatio
                 || HabitatsBeingBuilt(Owner) > 0 // one at a time: a finished one raises the max population
@@ -382,9 +374,9 @@ namespace Ship_Game
                 return;
             }
 
-            IShipDesign habitat = ShipBuilder.PickHabitat(Owner, this); // best value here, under this planet's caps
+            IShipDesign habitat = ShipBuilder.PickHabitat(Owner, this);
             if (habitat == null
-                || IsOutOfOrbitalsLimit(habitat) // the habitat limit and the orbitals cap
+                || IsOutOfOrbitalsLimit(habitat)
                 || habitat.GetMaintenanceCost(Owner) > budget.RemainingCivilian
                 || !LogicalBuiltTimeVsCost(habitat.GetCost(Owner), TimeVsCostThreshold))
             {
@@ -465,7 +457,6 @@ namespace Ship_Game
             if (numShipyards >= ShipBuilder.ShipYardsLimit + overLimit && ship.IsShipyard)
                 return true;
 
-            // orbital habitats: their own per-planet limit, and the Orbital Habitats rule (does nothing for other designs)
             if (IsOutOfHabitatsLimit(ship, owner, overLimit, extraPending))
                 return true;
 
