@@ -19,7 +19,9 @@ namespace UnitTests.UI;
 /// on it is drawn smaller toward the back. Over the field the side panels fold into the bar: Land All, Launch All,
 /// Bombard and an In Orbit button that drops the In Orbit list under it. A right click or the field's close button
 /// brings back the grid and its panels without closing the combat screen, and the field stays closed until the
-/// next fight starts; once the fight is over it stays until closed. Escape leaves the combat screen for the universe,
+/// next fight starts; once the fight is over it stays 2 s, then goes back to the grid by itself. Each switch takes
+/// 0.9 s: the planet's map and its grid fade out as the field fades in, at the same time, rising into place, and back
+/// the other way, the field fading as it sinks, the panels and the bar changing places halfway (3385, 3390, 3391). Escape leaves the combat screen for the universe,
 /// on the field as from the grid (3319). Clicks on the field stay on it, but a cursor merely
 /// resting on it leaves the keys to the rest of the game. A squad in orbit lands by a double click on it in the In Orbit
 /// list; it is not dragged out of the list, since where it is dropped does not matter on the field (3315).
@@ -154,7 +156,7 @@ public class ZoomedTileViewTests : StarDriveTest
     void OpenField()
     {
         Fight();
-        Step();
+        Switch();
         Assert.IsTrue(View.IsOpen, "setup: the fight shows the field");
     }
 
@@ -251,6 +253,14 @@ public class ZoomedTileViewTests : StarDriveTest
 
     void Step() => Screen.Update(1 / 60f);
 
+    void StepFor(float seconds)
+    {
+        for (float t = 0f; t < seconds; t += 1 / 60f)
+            Step();
+    }
+
+    void Switch() => StepFor(CombatScreen.SwitchTime + 0.05f);
+
     static bool Inside(UIElementV2 inner, UIElementV2 outer)
         => inner.X >= outer.X && inner.Y >= outer.Y && inner.Right <= outer.Right && inner.Bottom <= outer.Bottom;
 
@@ -340,7 +350,7 @@ public class ZoomedTileViewTests : StarDriveTest
         Assert.IsFalse(View.IsOpen, "and opens no field, though the planet has a squad: the field opens only by itself");
 
         Fight();
-        Step();
+        Switch();
         CloseWithRightClick();
         Step();
         Assert.IsFalse(View.IsOpen, "setup: the field is closed during a fight");
@@ -367,7 +377,7 @@ public class ZoomedTileViewTests : StarDriveTest
 
         Troop raiders = Place("Space Marine", Enemy);
         Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: a fight starts");
-        Step();
+        Switch();
         Assert.IsTrue(View.IsOpen, "a fight starting while the screen is open switches it to the field");
         Assert.IsTrue(Screen.ShowsField, "over the whole screen");
 
@@ -382,16 +392,158 @@ public class ZoomedTileViewTests : StarDriveTest
         Homeworld.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
         Assert.IsFalse(Homeworld.Troops.Field.Fighting, "setup: the fight is over");
         Step();
+        StepFor(CombatScreen.FieldCloseDelay + 0.1f);
+        Assert.IsFalse(Screen.Switching, "a field closed during the fight has nothing to go back from when it ends");
         Troop more = Place("Space Marine", Enemy);
         Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: another fight starts");
-        Step();
+        Switch();
         Assert.IsTrue(View.IsOpen, "the next fight switches the screen to the field again");
 
         more.KillTroop(Homeworld);
         Homeworld.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
         Assert.IsFalse(Homeworld.Troops.Field.Fighting, "setup: the fight is over");
         Step();
-        Assert.IsTrue(View.IsOpen, "once the fight is over the field stays until it is closed");
+        Assert.IsTrue(View.IsOpen, "once the fight is over the field stays a moment");
+        StepFor(CombatScreen.FieldCloseDelay + CombatScreen.SwitchTime + 0.1f);
+        Assert.IsFalse(View.IsOpen, "then goes back to the grid by itself (3385)");
+        Assert.IsFalse(Screen.ShowsField, "with its side panels");
+    }
+
+    [TestMethod]
+    public void TheGridFadesAwayAndTheFieldFadesInRisingIntoPlaceAndBackWhenTheFightIsOver()
+    {
+        Place("Space Marine", Player);
+        Step();
+        Troop raiders = Place("Space Marine", Enemy);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: a fight starts");
+        Step();
+        Assert.IsTrue(Screen.Switching, "a fight starting starts the switch to the field (3390)");
+        Assert.IsTrue(View.IsOpen, "the field opens at once, to take the fight's shots");
+        StepFor(CombatScreen.SwitchTime * 0.3f);
+        Assert.IsFalse(Screen.ShowsField, "for the switch's first half the side panels stay");
+        Assert.IsTrue(Screen.GridSwitchAlpha < 1f && Screen.FieldSwitchAlpha > 0f,
+                      $"the map and its grid fading away as the field fades in: {Screen.GridSwitchAlpha}, {Screen.FieldSwitchAlpha}");
+        AssertEqual(0.0001f, 1f, Screen.GridSwitchAlpha + Screen.FieldSwitchAlpha, "at the same time, one as much as the other (3391)");
+        StepFor(CombatScreen.SwitchTime * 0.4f);
+        Assert.IsTrue(Screen.ShowsField, "past its middle the bar takes the panels' place");
+        Assert.IsTrue(Screen.FieldSwitchAlpha > Screen.GridSwitchAlpha && Screen.FieldSwitchAlpha < 1f,
+                      $"the field more there than the map, still fading in: {Screen.FieldSwitchAlpha}");
+        AssertEqual(0.0001f, 1f, Screen.GridSwitchAlpha + Screen.FieldSwitchAlpha, "the map fading out as much as the field fades in");
+        Assert.IsTrue(Screen.FieldSwitchDrop > 0f, $"from below, rising into place: {Screen.FieldSwitchDrop} px");
+        StepFor(CombatScreen.SwitchTime * 0.4f);
+        Assert.IsFalse(Screen.Switching, "the switch takes 0.9 s");
+        AssertEqual(1f, Screen.FieldSwitchAlpha, "and leaves the field whole");
+        AssertEqual(0f, Screen.FieldSwitchDrop, "in its place");
+
+        raiders.KillTroop(Homeworld);
+        Homeworld.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
+        Assert.IsFalse(Homeworld.Troops.Field.Fighting, "setup: the fight is over");
+        Step();
+        StepFor(CombatScreen.FieldCloseDelay - 0.2f);
+        Assert.IsTrue(View.IsOpen, "the field stays 2 s after the fight");
+        Assert.IsFalse(Screen.Switching, "before it switches back");
+        StepFor(0.2f + CombatScreen.SwitchTime * 0.3f);
+        Assert.IsTrue(Screen.Switching, "then the switch plays back");
+        Assert.IsTrue(Screen.ShowsField, "the bar staying for its first half");
+        Assert.IsTrue(Screen.FieldSwitchAlpha < 1f && Screen.FieldSwitchDrop > 0f,
+                      $"the field fading as it sinks: {Screen.FieldSwitchAlpha}, {Screen.FieldSwitchDrop} px");
+        StepFor(CombatScreen.SwitchTime * 0.4f);
+        Assert.IsFalse(Screen.ShowsField, "past its middle the side panels come back");
+        Assert.IsTrue(Screen.GridSwitchAlpha > 0f, $"and the map and its grid fade back in: {Screen.GridSwitchAlpha}");
+        StepFor(CombatScreen.SwitchTime * 0.4f);
+        Assert.IsFalse(Screen.Switching, "the switch back takes 0.9 s too");
+        Assert.IsFalse(View.IsOpen, "and closes the field at its end");
+        AssertEqual(1f, Screen.GridSwitchAlpha, "leaving the map whole");
+    }
+
+    [TestMethod]
+    public void AFightStartingAgainBeforeTheFieldHasGoneTurnsTheSwitchAroundAndKeepsIt()
+    {
+        Troop raiders = Place("Space Marine", Enemy);
+        Place("Space Marine", Player);
+        Switch();
+        Assert.IsTrue(View.IsOpen, "setup: the fight shows the field");
+        raiders.KillTroop(Homeworld);
+        Homeworld.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
+        Step();
+        StepFor(CombatScreen.FieldCloseDelay + CombatScreen.SwitchTime * 0.25f);
+        Assert.IsTrue(Screen.Switching && View.IsOpen, "setup: the field is switching back");
+
+        float before = Screen.FieldSwitchAlpha;
+        Place("Space Marine", Enemy);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: another fight starts");
+        Step();
+        Assert.IsTrue(Screen.Switching, "a fight starting again turns the switch back around (3394)");
+        AssertEqual(0.05f, before, Screen.FieldSwitchAlpha, "from where it was, with no jump");
+        StepFor(CombatScreen.SwitchTime / 2f);
+        Assert.IsTrue(Screen.FieldSwitchAlpha > before, $"the field coming back: {Screen.FieldSwitchAlpha}");
+        StepFor(CombatScreen.SwitchTime * 2f);
+        Assert.IsFalse(Screen.Switching, "setup: the switch is over");
+        Assert.IsTrue(View.IsOpen, "and the field stays for the new fight");
+        AssertEqual(1f, Screen.FieldSwitchAlpha, "whole");
+    }
+
+    [TestMethod]
+    public void EachFrameOfTheSwitchBackTheLayoutMatchesItSoDrawingNeverShowsTheInOrbitListBeforeItsUpdate()
+    {
+        Troop raiders = Place("Space Marine", Enemy);
+        Place("Space Marine", Player);
+        Switch();
+        raiders.KillTroop(Homeworld);
+        Homeworld.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
+        StepFor(CombatScreen.FieldCloseDelay + 0.05f);
+        Assert.IsTrue(Screen.Switching && Screen.ShowsField, "setup: the field switches back to the grid");
+
+        bool flipped = false;
+        for (int frame = 0; frame < 70; ++frame)
+        {
+            Step();
+            AssertEqual(Screen.FieldShown, Screen.ShowsField,
+                        $"frame {frame}: the update arranges the panels for the switch as it is drawn, so drawing never changes them");
+            flipped |= !Screen.ShowsField;
+        }
+        Assert.IsTrue(flipped, "setup: the switch back brought the side panels and the In Orbit list back");
+    }
+
+    [TestMethod]
+    public void ClosingTheFieldDuringTheSwitchEndsIt()
+    {
+        Fight();
+        Step();
+        StepFor(CombatScreen.SwitchTime * 0.6f);
+        Assert.IsTrue(Screen.Switching && View.IsOpen, "setup: the field is switching in");
+        CloseWithRightClick();
+        Step();
+        Assert.IsFalse(Screen.Switching, "a right click on the field ends the switch");
+        Assert.IsFalse(Screen.ShowsField, "and brings back the grid");
+    }
+
+    [TestMethod]
+    public void TheScreenSoundsDistantBlastsOnlyWhileItsFightGoesOnUnpaused()
+    {
+        UState.Paused = false;
+        Place("Space Marine", Player);
+        for (int i = 0; i < 160; ++i)
+            Screen.Update(0.25f);
+        AssertEqual(0, Screen.RumblesPlayed, "none at peace");
+
+        Troop raiders = Place("Space Marine", Enemy);
+        for (int i = 0; i < 160; ++i)
+            Screen.Update(0.25f);
+        int during = Screen.RumblesPlayed;
+        Assert.IsTrue(during > 2, $"a fight sounds them now and then (3384): {during} in 40 s");
+
+        UState.Paused = true;
+        for (int i = 0; i < 160; ++i)
+            Screen.Update(0.25f);
+        AssertEqual(during, Screen.RumblesPlayed, "none while the game is paused");
+
+        UState.Paused = false;
+        raiders.KillTroop(Homeworld);
+        Homeworld.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
+        for (int i = 0; i < 160; ++i)
+            Screen.Update(0.25f);
+        AssertEqual(during, Screen.RumblesPlayed, "nor once the fight is over");
     }
 
     [TestMethod]

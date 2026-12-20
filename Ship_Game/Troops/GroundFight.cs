@@ -122,6 +122,8 @@ namespace Ship_Game
         public const float MaxRangeHitShare = 0.5f;
         public const float MovingFirePenalty = 0.15f;
         public const float MovingFirePenaltyPerLevel = 0.015f;
+        public const float BackOffSpeedShare = 0.75f;
+        public const float MeleeRange = 10f;
         public const float ReferenceFightDistance = BattleWidth / 2f;
         public const float ReferenceFightTime = 60f;
         public const float ReferenceEffectiveRange = 20f;
@@ -804,12 +806,20 @@ namespace Ship_Game
             }
 
             float fullChance = weapon.GroundEffectiveRange;
+            float stopAt = unit.KeepsRange ? range : Math.Min(fullChance, range);
             if (!unit.KeepsRange && distance > fullChance + RangeTolerance)
             {
                 float move = Math.Min(speed * dt, distance - fullChance);
                 MoveTowards(unit, dx, dy, span, move);
                 unit.Moving = true;
                 distance -= move;
+            }
+            else if (building == null && distance >= MeleeRange && distance < stopAt - RangeTolerance && CanWalk(target))
+            {
+                float x = unit.X, y = unit.Y;
+                MoveTowards(unit, dx, dy, span, -Math.Min(speed * BackOffSpeedShare * dt, stopAt - distance));
+                unit.Moving = Distance(unit, x, y) > 0f;
+                distance = Distance(unit, target.X, target.Y);
             }
 
             int shots = ShotsDue(weapon, ref unit.Cooldown, ref unit.SalvoLeft, troop.SoldierShare);
@@ -818,6 +828,9 @@ namespace Ship_Game
 
             FireShots(planet, troop, unit, 0, weapon, shots, building != null ? null : target, building, distance);
         }
+
+        static bool CanWalk(TroopUnit unit)
+            => unit.Squad is Troop squad && squad.UnitWeapon(unit) != null && squad.SpeedOf(unit) > 0f;
 
         static void FireStanding(Planet planet, Troop troop, TroopUnit unit, IWeaponTemplate weapon)
         {

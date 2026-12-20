@@ -74,7 +74,6 @@ namespace Ship_Game
         const string NoArt = "blank";
         const string DefaultHitEffect = "Kinetic_Hit_Armor";
         const string HitSound = "sd_troop_attack_hit";
-        const string MissSound = "sd_troop_attack_miss";
         const string ExplosionSound = "Explo1";
 
         public enum Look { Tracer, Ball, Rocket, Flame, Beam, Strike }
@@ -148,7 +147,7 @@ namespace Ship_Game
         readonly Array<Building> StandingBuildings = new();
         int Frame;
         double LastClock = double.NaN;
-        double FireSoundAt = double.NegativeInfinity;
+        internal int FireCuesPlayed;
         double ImpactSoundAt = double.NegativeInfinity;
 
         public ZoomedTileShots(ZoomedTileView view)
@@ -312,7 +311,7 @@ namespace Ship_Game
                         flight.FromGround = new Vector2(shot.FromX, shot.FromY);
                         flight.From = ShotStart(shot, flight.FromGround);
                         Flights[shot] = flight;
-                        OnFired(weapon, shot.ShooterTroop, flight.From, clock);
+                        OnFired(weapon, shot.ShooterTroop, flight.From);
                     }
                     if (!flight.Blind && TargetStands(flight))
                     {
@@ -373,7 +372,7 @@ namespace Ship_Game
                 ground = new Vector2(shot.TargetX, shot.TargetY);
                 height = shot.TargetUnit != null ? ShotHeight + View.LiftOf(shot.TargetUnit) : BuildingShotHeight;
                 if (flight == null)
-                    OnFired(weapon, shot.ShooterTroop, from, clock);
+                    OnFired(weapon, shot.ShooterTroop, from);
             }
 
             object side = shot.Flight ?? shot.ShooterUnit ?? (object)shot.ShooterBuilding;
@@ -388,7 +387,7 @@ namespace Ship_Game
             if (!shot.Killed)
             {
                 Vector2 fromGround = new(shot.ShooterX, shot.ShooterY);
-                OnFired(weapon, shot.ShooterTroop, Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop)), clock);
+                OnFired(weapon, shot.ShooterTroop, Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop)));
                 return;
             }
             float height = shot.TargetUnit != null ? ShotHeight + View.LiftOf(shot.TargetUnit) : BuildingShotHeight;
@@ -481,19 +480,17 @@ namespace Ship_Game
             return ProjectileTexture(weapon.ProjectileTexturePath.NotEmpty() ? weapon.ProjectileTexturePath : Glow);
         }
 
-        void OnFired(IWeaponTemplate weapon, Troop shooterTroop, Vector2 from, double clock)
+        void OnFired(IWeaponTemplate weapon, Troop shooterTroop, Vector2 from)
         {
             if (weapon.MuzzleFlash.NotEmpty())
                 Emit(Particles?.Manager.BeamFlash, from, 1, MuzzleFlashScale, Vector2.Zero, Color.White);
 
-            if (clock - FireSoundAt < SoundInterval)
-                return;
             string cue = weapon.FireCueName;
             if (cue.IsEmpty() && shooterTroop != null && ResourceManager.GetTroopTemplate(shooterTroop.Name, out Troop template))
                 cue = template.sound_attack;
             if (cue.IsEmpty())
                 return;
-            FireSoundAt = clock;
+            ++FireCuesPlayed;
             GameAudio.PlaySfxAsync(cue);
         }
 
@@ -532,8 +529,10 @@ namespace Ship_Game
 
             if (clock - ImpactSoundAt < SoundInterval)
                 return;
-            ImpactSoundAt = clock;
             ImpactSounds(weapon, kind, big, out string sound, out string explosion);
+            if (sound == null)
+                return;
+            ImpactSoundAt = clock;
             GameAudio.PlaySfxAsync(sound);
             if (explosion != null)
                 GameAudio.PlaySfxAsync(explosion);
@@ -544,7 +543,7 @@ namespace Ship_Game
             explosion = null;
             if (kind == Impact.Dust)
             {
-                sound = MissSound;
+                sound = null;
                 return;
             }
             sound = weapon.DieCue.NotEmpty() ? weapon.DieCue : HitSound;

@@ -335,7 +335,7 @@ public class ZoomedTileShotsTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AHitSoundsTheWeaponsOwnImpactAndAnExplosiveWeaponsCriticalHitAlsoExplodes()
+    public void AHitSoundsTheWeaponsOwnImpactAnExplosiveWeaponsCriticalHitAlsoExplodesAndAMissIsSilent()
     {
         void Check(string weapon, ZoomedTileShots.Impact kind, bool big, string sound, string explosion, string why)
         {
@@ -350,7 +350,7 @@ public class ZoomedTileShotsTests : StarDriveTest
         Check("Rocket Launcher", ZoomedTileShots.Impact.Explosion, true, "Explo1", null, "a rocket's own impact is the explosion, once");
         Check("Laser Rifle", ZoomedTileShots.Impact.Hit, false, "sd_weapon_impact_explode_01", null, "a laser's impact from its XML");
         Check("Antlion Mandibles", ZoomedTileShots.Impact.Strike, true, "sd_troop_attack_hit", null, "melee keeps the troop hit");
-        Check("Basic Rifle", ZoomedTileShots.Impact.Dust, false, "sd_troop_attack_miss", null, "a miss");
+        Check("Basic Rifle", ZoomedTileShots.Impact.Dust, false, null, null, "a miss makes no sound");
     }
 
     [TestMethod]
@@ -450,6 +450,22 @@ public class ZoomedTileShotsTests : StarDriveTest
     static GroundShot RifleHit(Planet at, Troop shooters, Troop targets)
         => new(at, shooters, shooters.Units[0], null, targets, targets.Units[0], null, Weapon("Basic Rifle"),
                hit: true, critical: false, killed: false, null, ShooterX, 10f, TargetX, 10f);
+
+    [TestMethod]
+    public void EveryShotSoundsItsFireCueEvenManyAtOnce()
+    {
+        (Troop shooters, Troop targets) = Lanes();
+        View.Open();
+        Shots.Update(10.0);
+        for (int i = 0; i < 5; ++i)
+            Shots.OnShotLanded(RifleHit(Homeworld, shooters, targets), 10.0);
+        AssertEqual(5, Shots.FireCuesPlayed, "five shots at the same moment on the field, five fire sounds (3388)");
+
+        View.Close();
+        for (int i = 0; i < 5; ++i)
+            Screen.PlayGroundShot(RifleHit(Homeworld, shooters, targets));
+        AssertEqual(5, Screen.FireCuesPlayed, "and on the grid too");
+    }
 
     [TestMethod]
     public void WithTheFieldOpenAShotLandsInTheViewAndABombIsHeardButNeitherShowsOnTheGrid()

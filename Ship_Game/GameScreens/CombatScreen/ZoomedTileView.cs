@@ -96,7 +96,6 @@ namespace Ship_Game
         const string PadDisc = "UI/node1";
         const string ShadowDisc = "UI/node";
 
-        public static readonly Color Backdrop = new(8, 8, 12);
         static readonly Color PadColor = new(28, 30, 34);
         static readonly Color StagingShade = new(140, 145, 160);
         static readonly Color StagingLine = new(235, 235, 235, 200);
@@ -307,7 +306,6 @@ namespace Ship_Game
             batch.SafeEnd();
             RenderStates.EnableScissorTest(batch.GraphicsDevice, clip);
             batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled, zoom);
-            batch.FillRectangle(Rect, Backdrop);
             DrawGround(batch, picture);
             Shots.EnsureParticles();
             Shots.Update(clock);

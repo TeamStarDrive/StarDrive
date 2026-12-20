@@ -42,6 +42,7 @@ namespace Ship_Game
         public Array<Bomb> BombList  = new();
         readonly AutoResetEvent DrawCompletedEvt = new(false);
         bool LoggedGeneralUIDrawError;
+        bool LoggedSwitchLayersError;
 
         public const double MinCamHeight = 450.0;
         protected double MaxCamHeight;
@@ -117,6 +118,8 @@ namespace Ship_Game
         // no shield is actively hit, the pass is skipped and the composite reads
         // from the prior stage instead.
         RenderTarget2D PostDistortTarget;
+        RenderTarget2D SwitchGridLayer;
+        RenderTarget2D SwitchFieldLayer;
 
         #pragma warning disable CA2213 // managed by Content Manager
         public Effect basicFogOfWarEffect;
@@ -811,6 +814,8 @@ namespace Ship_Game
             Mem.Dispose(ref LightsTarget);
             Mem.Dispose(ref PostBloomTarget);
             Mem.Dispose(ref PostDistortTarget);
+            Mem.Dispose(ref SwitchGridLayer);
+            Mem.Dispose(ref SwitchFieldLayer);
             Mem.Dispose(ref Particles);
             Mem.Dispose(ref GroundParticles);
             Mem.Dispose(ref LightPillars);

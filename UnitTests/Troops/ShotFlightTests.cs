@@ -62,6 +62,7 @@ public class ShotFlightTests : StarDriveTest
         (Troop defenders, Troop invaders) = Facing();
         for (int i = 1; i < SquadUnits; ++i)
             invaders.DamageUnit(invaders.Units[i], 1000f);
+        defenders.UnitSpeed = 0f;
         defenders.Units[0].Weapon = Killer;
         defenders.Units[0].Cooldown = 0.05f;
         defenders.Units[0].Target = invaders.Units[0];

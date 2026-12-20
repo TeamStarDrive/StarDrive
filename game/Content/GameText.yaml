@@ -22247,7 +22247,7 @@ CloseInTeam:
  ENG: "Close in"
 CloseInTeamTip:
  Id: 7410
- ENG: "Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often."
+ ENG: "Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often. Either way, when a target that can walk comes nearer than that, it backs away at three quarters of its speed while it fires until the target is that far again, but not once the target is within 10, in melee."
 CopyToAllVehiclesTip:
  Id: 7411
  ENG: "Gives every vehicle this vehicle's weapons, armor, gear and Close in box."

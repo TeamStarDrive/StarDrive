@@ -913,6 +913,7 @@
     <Compile Include="Ship_Game\GameScreens\Universe\EmpireManagementScreen.cs" />
     <Compile Include="Ship_Game\AI\ShipAI\ShipAI.cs" />
     <Compile Include="Ship_Game\UI\Submenu.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\BattleRumble.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileParticles.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileShots.cs" />

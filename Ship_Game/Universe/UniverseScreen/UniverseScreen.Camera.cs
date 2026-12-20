@@ -273,6 +273,11 @@ namespace Ship_Game
                 }
                 else
                 {
+                    if (LookingAtPlanet && workersPanel?.P is Planet arriving)
+                    {
+                        CamDestination.X = arriving.Position.X;
+                        CamDestination.Y = arriving.Position.Y + 400f;
+                    }
                     CamPos = CamPos.SmoothStep(CamDestination, amount);
 
                     if (transitionElapsedTime > transDuration ||
@@ -286,10 +291,10 @@ namespace Ship_Game
                 if (UState.CamPos.Z < minCamHeight)
                     UState.CamPos.Z = minCamHeight;
             }
-            else if (LookingAtPlanet && SelectedPlanet != null)
+            else if (LookingAtPlanet && workersPanel?.P is Planet viewed)
             {
-                UState.CamPos.X = UState.CamPos.X.SmoothStep(SelectedPlanet.Position.X, 0.2);
-                UState.CamPos.Y = UState.CamPos.Y.SmoothStep(SelectedPlanet.Position.Y + 400f, 0.2);
+                UState.CamPos.X = UState.CamPos.X.SmoothStep(viewed.Position.X, 0.2);
+                UState.CamPos.Y = UState.CamPos.Y.SmoothStep(viewed.Position.Y + 400f, 0.2);
             }
             else if (!ViewingShip) // regular free camera movement in Universe
             {

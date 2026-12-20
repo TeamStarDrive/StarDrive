@@ -350,6 +350,191 @@ public class GroundFightTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AUnitWhoseTargetCanWalkAndIsNearerThanWhereItStopsBacksAwayAtThreeQuartersOfItsSpeedFiringOnTheMove()
+    {
+        DisarmBuildings(Homeworld);
+        AddWeapon(Gun, damage: 1f, hit: 0f, range: 40f);
+        Troop targets = Place("Space Marine", Enemy);
+        Troop walkers = Place("Space Marine", Player);
+        Arm(targets, Gun);
+        Arm(walkers, Gun);
+        Deploy(targets, 162f, 60f);
+        Deploy(walkers, 150f, 60f);
+
+        Tick(dt: 0.2f);
+        float step = walkers.UnitSpeed * 0.75f * 0.2f;
+        foreach (TroopUnit unit in walkers.Units)
+        {
+            AssertEqual(0.001f, 150f - step, unit.X, "it backs away from its target at three quarters of its speed (3386)");
+            AssertEqual(0.001f, 60f, unit.Y, "straight away from it");
+            Assert.IsTrue(unit.Moving, "and fires on the move as it does");
+        }
+        foreach (TroopUnit unit in targets.Units)
+            AssertEqual(0.001f, 162f + step, unit.X, "and so does its target, as near to the walkers as they are to it");
+
+        for (int i = 0; i < 30; ++i)
+            Tick(dt: 1f);
+        foreach (TroopUnit unit in walkers.Units)
+        {
+            AssertEqual(0.05f, 20f, Between(unit, unit.Target), "until its target is at its weapon's effective range again");
+            Assert.IsFalse(unit.Moving, "where it stands");
+        }
+    }
+
+    [TestMethod]
+    public void AUnitStopsBackingAwayOnceItsTargetIsWithin10InMelee()
+    {
+        DisarmBuildings(Homeworld);
+        AddWeapon(Gun, damage: 1f, hit: 0f, range: 40f);
+        Troop targets = Place("Space Marine", Enemy);
+        Troop walkers = Place("Space Marine", Player);
+        Arm(targets, Gun);
+        Arm(walkers, Gun);
+        Deploy(targets, 158f, 60f);
+        Deploy(walkers, 150f, 60f);
+
+        for (int i = 0; i < 10; ++i)
+            Tick(dt: 0.2f);
+        foreach (TroopUnit unit in walkers.Units)
+        {
+            Assert.IsNotNull(unit.Target, "setup: it fires at a soldier that can walk");
+            AssertEqual(0.001f, 150f, unit.X, "a target 8 away is in melee, so it stands and fights");
+            Assert.IsFalse(unit.Moving, "and fires standing");
+        }
+    }
+
+    [TestMethod]
+    public void AUnitDoesNotBackAwayFromATargetThatCannotWalk()
+    {
+        DisarmBuildings(Homeworld);
+        AddWeapon(Gun, damage: 1f, hit: 0f, range: 40f);
+        Troop targets = Place("Space Marine", Enemy);
+        Troop walkers = Place("Space Marine", Player);
+        Arm(targets, null);
+        Arm(walkers, Gun);
+        Deploy(targets, 162f, 60f);
+        Deploy(walkers, 150f, 60f);
+
+        for (int i = 0; i < 10; ++i)
+            Tick(dt: 0.2f);
+        foreach (TroopUnit unit in walkers.Units)
+        {
+            Assert.IsNotNull(unit.Target, "setup: it fires at a soldier");
+            AssertEqual(0.001f, 150f, unit.X, "a target with no weapon never walks in, so it stands");
+            Assert.IsFalse(unit.Moving, "and fires standing");
+        }
+
+        Arm(targets, Gun);
+        targets.UnitSpeed = 0f;
+        for (int i = 0; i < 10; ++i)
+            Tick(dt: 0.2f);
+        foreach (TroopUnit unit in walkers.Units)
+            AssertEqual(0.001f, 150f, unit.X, "nor does an armed one at speed 0");
+    }
+
+    [TestMethod]
+    public void AUnitThatKeepsItsRangeBacksAwayToItsWeaponsMaxRange()
+    {
+        DisarmBuildings(Homeworld);
+        AddWeapon(Gun, damage: 1f, hit: 0f, range: 40f);
+        Troop targets = Place("Space Marine", Enemy);
+        Troop walkers = Place("Space Marine", Player);
+        Arm(targets, Gun);
+        Arm(walkers, Gun);
+        Deploy(targets, 175f, 60f);
+        Deploy(walkers, 150f, 60f);
+        foreach (TroopUnit unit in walkers.Units.Concat(targets.Units))
+            unit.KeepsRange = true;
+
+        for (int i = 0; i < 30; ++i)
+            Tick(dt: 1f);
+        foreach (TroopUnit unit in walkers.Units)
+            AssertEqual(0.05f, 40f, Between(unit, unit.Target), "a target within its max range but nearer backs it away to the max range");
+    }
+
+    [TestMethod]
+    public void AUnitChasedByAnEnemyThatClosesInFurtherBacksAwayAtThreeQuartersOfItsSpeedUntilTheChaserIsInMelee()
+    {
+        DisarmBuildings(Homeworld);
+        AddWeapon(Gun, damage: 1f, hit: 0f, range: 40f);
+        AddWeapon(Rifle, damage: 1f, hit: 0f, range: 2f);
+        Troop chasers = Place("Space Marine", Enemy);
+        Troop walkers = Place("Space Marine", Player);
+        Arm(chasers, Rifle);
+        Arm(walkers, Gun);
+        Deploy(chasers, 168f, 60f);
+        Deploy(walkers, 150f, 60f);
+        float speed = walkers.UnitSpeed;
+        AssertEqual(0.001f, speed, chasers.UnitSpeed, "setup: both walk as fast");
+
+        for (int i = 0; i < 10; ++i)
+            Tick(dt: 0.2f);
+        foreach (TroopUnit unit in walkers.Units)
+        {
+            float backed = 150f - unit.X;
+            Assert.IsTrue(backed > speed * 0.75f * 1.79f && backed < speed * 0.75f * 2.01f,
+                          $"it backs away at three quarters of its speed while the chaser closes in: {backed} in 2 s at speed {speed}");
+            float apart = Between(unit, unit.Target);
+            Assert.IsTrue(apart > 10f && apart < 18f, $"so a chaser as fast as it still gains on it: {apart} apart");
+        }
+
+        for (int i = 0; i < 50; ++i)
+            Tick(dt: 0.2f);
+        foreach (TroopUnit unit in walkers.Units)
+        {
+            float backed = 150f - unit.X;
+            Assert.IsTrue(backed > 21.5f && backed < 25.5f,
+                          $"it backs away until the chaser, gaining a quarter of its speed, is within 10: about 24 in all: {backed}");
+            Assert.IsTrue(Between(unit, unit.Target) < 2f, "then the chaser closes in to its own range");
+            Assert.IsFalse(unit.Moving, "and the two fight it out in melee, standing");
+        }
+    }
+
+    [TestMethod]
+    public void AUnitBacksAwayNeitherFromABuildingNorIntoTheStagingArea()
+    {
+        Building b = OnlyArmedBuilding(Homeworld);
+        AddWeapon(Gun, damage: 0.001f, hit: 0f, range: 40f);
+        Troop attackers = Place("Space Marine", Enemy);
+        Arm(attackers, Gun);
+        foreach (TroopUnit unit in attackers.Units)
+            unit.HP = 1_000_000f;
+        Deploy(attackers, b.FieldX - GroundFight.BuildingRadius - 12f, b.FieldY);
+        float x = attackers.Units[0].X;
+
+        for (int i = 0; i < 10; ++i)
+            Tick(dt: 0.5f);
+        foreach (TroopUnit unit in attackers.Units)
+        {
+            Assert.AreSame(b, unit.TargetBuilding, "setup: it fires at the building");
+            AssertEqual(0.001f, x, unit.X, "a building never walks in, so the unit stands where it is");
+            Assert.IsFalse(unit.Moving, "and fires standing");
+        }
+
+        DisarmBuildings(Homeworld);
+        AddWeapon(Rifle, damage: 0.001f, hit: 0f, range: 15f);
+        Troop targets = Place("Space Marine", Player);
+        Arm(targets, Rifle);
+        foreach (TroopUnit unit in targets.Units)
+            unit.KeepsRange = true;
+        Deploy(targets, GroundFight.StagingWidth + 16f, 60f);
+        Deploy(attackers, GroundFight.StagingWidth + 1f, 60f);
+        foreach (TroopUnit unit in attackers.Units)
+            unit.ClearTarget();
+        for (int i = 0; i < 10; ++i)
+            Tick(dt: 0.5f);
+        foreach (TroopUnit unit in attackers.Units)
+        {
+            Assert.IsNotNull(unit.Target, "setup: it fires at a soldier");
+            float apart = Between(unit, unit.Target);
+            Assert.IsTrue(apart >= 10f && apart < 20f, $"setup: its target has followed it to the edge, near but not in melee: {apart}");
+            AssertEqual(0.001f, GroundFight.StagingWidth, unit.X, "it backs away only as far as the staging area's edge");
+            Assert.IsFalse(GroundFight.InStaging(unit), "and never into it");
+            Assert.IsFalse(unit.Moving, "where, its target still near, it stands and fires standing");
+        }
+    }
+
+    [TestMethod]
     public void AUnitMovesAtItsSpeed()
     {
         DisarmBuildings(Homeworld);
@@ -1196,8 +1381,8 @@ public class GroundFightTests : StarDriveTest
         Assert.IsTrue(planet.Troops.Field.Fighting, "the field's fight flag is saved");
         float attackerX = loadedAttackers.Units[0].X;
         GroundFight.Update(planet, 0.001f);
-        AssertEqual(0.001f, 61f, loadedDefenders.Units[1].X, "a tick after loading keeps the positions");
-        AssertEqual(0.001f, attackerX, loadedAttackers.Units[0].X, "and does not start the fight over");
+        AssertEqual(0.01f, 61f, loadedDefenders.Units[1].X, "a tick after loading keeps the positions, a unit backing away from a near target moving a step");
+        AssertEqual(0.01f, attackerX, loadedAttackers.Units[0].X, "and does not start the fight over");
         AssertEqual(0.0001f, 6.999f, loadedDefenders.Units[1].Cooldown, "the cooldown runs on");
     }
 }

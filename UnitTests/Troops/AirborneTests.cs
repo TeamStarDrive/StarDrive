@@ -78,6 +78,7 @@ public class AirborneTests : StarDriveTest
         p.AddTroop(soldiers);
         p.AddTroop(tanks);
         Assert.IsTrue(p.Troops.Contains(soldiers) && p.Troops.Contains(tanks), "setup: both on the planet");
+        soldiers.UnitSpeed = 0f;
         foreach (TroopUnit unit in soldiers.Units)
         {
             unit.X = 60f;

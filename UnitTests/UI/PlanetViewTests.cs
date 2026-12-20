@@ -17,7 +17,8 @@ namespace UnitTests.UI;
 /// confirmation stay gone. Nothing is scrapped during ground combat, or on a colony that changed hands after the offer.
 /// A planet view moved on to another colony with the arrow keys or buttons, or opened from the
 /// colonies list, closes on the colony it shows, even when a ship was followed; one opened from the map goes back to
-/// where the camera was, or to the followed ship.
+/// where the camera was, or to the followed ship. While a planet view is open, the colony or the combat screen, the
+/// camera stays over its planet as the planet moves along its orbit, whatever is selected (3393).
 /// </summary>
 [TestClass]
 public class PlanetViewTests : StarDriveTest
@@ -332,6 +333,42 @@ public class PlanetViewTests : StarDriveTest
 
         Close();
         AssertCameraOver(Second, "closing the view leaves the camera over that colony");
+    }
+
+    void MoveCamera(float seconds)
+    {
+        MethodInfo adjust = typeof(UniverseScreen).GetMethod("AdjustCamera", Private);
+        for (float t = 0f; t < seconds; t += 1 / 60f)
+            adjust.Invoke(Universe, new object[] { 1 / 60f });
+    }
+
+    void AssertCameraFollows(Planet planet, string message)
+    {
+        AssertEqual(1f, planet.Position.X, (float)Universe.CamPos.X, message);
+        AssertEqual(1f, planet.Position.Y + 400f, (float)Universe.CamPos.Y, message);
+    }
+
+    [TestMethod]
+    public void AnOpenPlanetViewKeepsTheCameraOverItsPlanetAsItOrbitsWhateverIsSelected()
+    {
+        OpenFromMap(First);
+        MoveCamera(0.5f);
+        First.Position += new Vector2(1500f, -800f);
+        MoveCamera(0.05f);
+        AssertCameraOver(First, "while the camera glides in, it glides to where the planet is now (3393)");
+        MoveCamera(3f);
+        AssertCameraFollows(First, "and once there the colony screen's camera stays over it");
+        First.Position += new Vector2(3000f, -2000f);
+        MoveCamera(2f);
+        AssertCameraFollows(First, "as the planet moves along its orbit");
+        Close();
+
+        Universe.OpenCombatMenu(Second);
+        MoveCamera(3f);
+        Universe.ClearSelectedItems();
+        Second.Position += new Vector2(-2500f, 1800f);
+        MoveCamera(2f);
+        AssertCameraFollows(Second, "the combat screen's camera follows its planet too, even with nothing selected");
     }
 
     void FollowAShip()

@@ -22,10 +22,11 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-20,
-decisions up to 3380). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3394). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
-vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') every race's own vehicles (2b-3), the Armory and Building weapons screen work (step 3) and soft and hard damage (step 4a) are built, the parts marked "coming" are
+vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') every race's own vehicles (2b-3), the Armory and Building weapons screen work (step 3), soft and hard damage and no godsight (steps 4a, 4b), backing away from a
+nearer target and no miss sounds (4d), and distant blasts and the switch to the field (4e) are built, the parts marked "coming" are
 planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
 ### What a mod needs for Saturn
@@ -421,7 +422,12 @@ A tech unlocks pieces as it unlocks ground weapons:
 - Each soldier picks by his weapon's aim one of the 3 enemy soldiers nearest to him, at random, or the nearest
   building, and keeps it until it falls. With no aim he goes for the nearer of the building and the soldiers. He walks
   at his full speed until it is within his weapon's max range, then, if his team closes in, keeps walking at full
-  speed while he fires, until it is within the effective range (2976 A, 3101, 3254). A unit at speed 0 stands still
+  speed while he fires, until it is within the effective range (2976 A, 3101, 3254). While his target is a unit that can walk, one with a
+  weapon and a speed above 0, and is nearer than where he stops, the effective range or, if his team does not close in,
+  the max range, he backs away from it at three quarters of his speed while he fires (3386), until it is that far
+  again; never into the staging area or off the field, standing where he can back no further (3381), and not once
+  it is within 10 of him:
+  then they are in melee and he stands and fights (3383). A unit at speed 0 stands still
   and fires only at what is within its reach, picking a new target there when its own is not (3243), at random among
   the enemies in reach and the nearest building if it is in reach. A combat building's weapons reach as far as their
   max range, as a unit's do. A weapon whose soft and hard damage differ looks first among the kind of unit it hurts
@@ -429,7 +435,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   nearer units of the other kind, and a unit that stands and a combat building among that kind in reach; each picks
   among the others only when none of that kind is there. A weapon that aims at either then goes for the nearer of the
   building and that unit.
-- A shot fired on the move, by a unit closing in or by a vehicle's other weapons while it drives for its first one,
+- A shot fired on the move, by a unit closing in or backing away (3381) or by a vehicle's other weapons while it drives for its first one,
   hits at 15% less of its chance (after the falloff with distance), less 1.5 points for each level of its squad, so
   nothing at level 10. A guided weapon (`Tag_Guided`) and a unit wearing a `Stabilized` piece lose nothing; a unit
   standing still, a unit at speed 0 and a combat building never lose it (3230).
@@ -490,9 +496,25 @@ A tech unlocks pieces as it unlocks ground weapons:
   on the planet sets them off (3304).
 - The combat screen shows the tile grid beside its side panels at peace and switches to the field over the whole
   screen when a fight starts on the planet, or when it opens during one (3310); a right click or the field's close
-  button brings back the grid, and Escape leaves the combat screen (3319). The field is fitted to the screen
-  with no scrolling: on a 1920 x 1080 screen 7.25 px a field unit, so the 128 px frame of a troop type of
-  `UnitDrawSize` 1 is drawn 49 px tall at the front (3311). Every living unit has a thin black outline (3306).
+  button brings back the grid, and Escape leaves the combat screen (3319). A fight starting while the screen is open
+  switches to the field over 0.9 s: the planet's map and its grid fade out as the field fades in, at the same time,
+  the field rising into place from a tenth of its height below, the panels and the bar staying as they are and
+  changing places halfway (3385, 3390, 3391). 2 s after the fight is over the field switches back the same way, fading as it sinks while the map
+  fades back in, unless it was closed during the fight; a fight starting again before the field has gone turns the
+  switch around from where it is and keeps the field (3394), and closing the field during a switch ends it (3385).
+  The two pictures the switch blends are the universe's, made once at the screen's size while a switch plays. The field is fitted to the screen with no scrolling: on a 1920 x 1080 screen 7.25 px a field unit, so the
+  128 px frame of a troop type of `UnitDrawSize` 1 is drawn 49 px tall at the front (3311), with the universe showing
+  around it as around the grid, no dark box behind it (3392). While the combat screen or the colony screen is open the
+  camera stays over the planet as it moves along its orbit, also as it glides in, whatever is selected (3393). Every
+  living unit has a thin black outline (3306).
+- While the combat screen shows a planet whose fight goes on, unpaused, distant blasts sound now and then (3384):
+  near ones (`sd_ground_rumble_near`, the `Explo1` sounds), muffled ones with a short echo
+  (`sd_ground_rumble_muffled`) and far ones, a low rumble with a long tail (`sd_ground_rumble_far`), each at random
+  15 to 30, 9 to 18 and 7 to 14 s after the last of its kind, never two within 2 s, the first 2 s or more after the
+  fight starts. The muffled and far sounds are the game's explosion sounds filtered low with an echo added. They are
+  in the Explosions audio category, where the fight's shots cannot crowd them out (3387).
+- Every shot sounds its weapon's fire cue, or its shooter's attack sound, as it is fired, however many fire at once;
+  the audio categories' own limits on sounds a frame and at once still apply (3388).
 - While the planet has no fight, the colony screen and the combat screen's grid draw the squads on the tiles, as in
   Jupiter (3313): the owner's side one squad to a tile, any other squad in a tile's second spot, none beyond that,
   and no squad on a tile with a combat building (3316). A squad arriving takes a free spot at random and keeps it
@@ -714,7 +736,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 2964 | Heavy weapons fire at buildings when they can; each weapon may name a target priority in its XML (Gilad, from the fight sheet: buildings with several slots cost far more squads than today). |
 | 2965 A | The critical chance per level stays +1 point; checked again after the rescale. |
 | 2966 A | A troop's strength (what the AI's estimates, troop counts, ships' troop strength and the screens use) becomes a combat rating, separate from HP: from its living units' HP and their weapons' damage per second, with level and techs, scaled so a fresh level-0 Space Marines squad with the Terran Rifle is 10 as today [20 since 3098], falling as units are hurt or die. Better weapons raise it (Gilad). Weapons, bombs, landing injuries and healing act on the soldiers' HP. Revises step 1's "Strength is the total HP". |
-| 2967 A | Every ground weapon fires 10 times as often (a rifle every second), with the same damage per shot and armor, so fights last about as long as measured; combat buildings get 10 times their Strength as ground HP. Fire rates are then balanced weapon by weapon. A slow-weapon warning means over 5 s to cross the field, and the combat screen limits its shot sounds. Gilad sees ground fights more like space battles: machine guns, rockets. |
+| 2967 A | Every ground weapon fires 10 times as often (a rifle every second), with the same damage per shot and armor, so fights last about as long as measured; combat buildings get 10 times their Strength as ground HP. Fire rates are then balanced weapon by weapon. A slow-weapon warning means over 5 s to cross the field, and the combat screen limits its shot sounds. Gilad sees ground fights more like space battles: machine guns, rockets. [Amended by 3388: every shot sounds its fire cue.] |
 | 2968 A | A weapon's XML may set `GroundTarget`: `Buildings` fires at an enemy combat building on its tile while one stands, else at units; `Units` fires at units while any are on the tile, then at the building; left out picks at random (2923 B). Vanilla: cannons and launchers `Buildings`, rifles and the Plasma Thrower `Units`, melee left out. Buildings' own weapons fire at units. |
 | 2969 A | The galaxy probe leaves phase 1 and runs once the troop balance settles, after phase 4. Phase 1 ends with the rescale, the fight sheet measured again for Gilad's approval, then the Codex. Replaces 2955 B. |
 | 2970 A | The weapons are balanced to targets, then shown on a weapon sheet for Gilad's approval: equal squads about 30 s and even; each rifle tier beats the one before about 65-75% of the time; a Bunker costs about 3 Space Marines squads with the Autocannon (today 2.8) and buildings with several slots within about 20% of today's counts; late building weapons make buildings at most about 1.5 times harder; rifles fire often for low damage, like machine guns, and cannons and rockets fire slowly for high damage and break buildings and armor. |
@@ -759,7 +781,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3016 B | A projectile in the zoomed view is drawn 4 field units long, times its weapon's XML `Scale` (Gilad, 2026-12-14). |
 | 3017 B | A missed shot lands on the ground beside its target with a puff of dust (Gilad, 2026-12-14). |
 | 3018 | A killed unit tips over backward and its body lies there until the tile's fight is over, then fades. A troop's XML can name the body's picture (`UnitBodyPicture`); until there is art, the tipped-over frame lies there (Gilad, 2026-12-14). [Amended by 3278: it tips over in 0.2 s; by 3279: a vehicle shows its wreck at once; by 3280: a list of pictures, `UnitBodyPictures`.] |
-| 3019 B | On the open tile the fire sound plays when the shot leaves, and a hit plays the weapon's own impact sound (`DieCue`); other tiles keep the old sounds on landing (Gilad, 2026-12-14). |
+| 3019 B | On the open tile the fire sound plays when the shot leaves, and a hit plays the weapon's own impact sound (`DieCue`); other tiles keep the old sounds on landing (Gilad, 2026-12-14). [Amended by 3382: a miss makes no sound.] |
 | 3020 C+ | Fire and smoke: a destroyed combat building burns until the fight ends; critical hits and kills leave a small fire; flamers set the ground alight where they land; every explosion leaves fire and smoke for several seconds. Effects use the particle system (Gilad, 2026-12-14). [Amended by 3283: a vehicle's wreck burns, then smokes until the fight ends; by 3284: a shot that kills a vehicle leaves no fire, its wreck's fire takes its place.] |
 | 3021 | Units are drawn at 0.3 of 3007 B: a 128 px troop frame is 4.5 field units tall (a Space Marine about 25 px at 1680 x 1050), so the field feels bigger; the chest height shots fly at and the health bar shrink with them. Seen in game (Gilad, 2026-12-14). |
 | 3022 | Units are drawn at 0.75 of 3021: a 128 px troop frame is 3.375 field units tall; the chest height shots fly at and the health bar shrink with them (Gilad, 2026-12-14). |
@@ -1049,7 +1071,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3307 | A colony keeps training queued troops when its side is full, as in Jupiter: the queue counts two squads for each tile without a combat building, less every squad on the planet, and drops a queued troop only when that is used up; a finished troop with no room on its side launches to orbit (Gilad, 2026-12-19). Room on the field stays 3301's for landing, rebasing and refits. |
 | 3308 | Until bombing on the field is designed (phase 5, step 1c): meteors and crashing ships kill no squad, a bomb on a combat building's tile hits no squad, and a bomb on any other tile hits one squad at war with the bomber, picked at random on the planet. A point to return to (Gilad, 2026-12-19). [Moved to phase 6 by 3318.] |
 | 3309 | The Codex entries and tooltips that phase 5 step 1a makes wrong are fixed with phase 4's and 5's in step 3, under 3292 (Gilad, 2026-12-19). |
-| 3310 | A: at peace the combat screen shows the tile grid beside its side panels. When a fight starts on the planet, or when the screen opens during one, it switches at once to the field over the whole screen, with the panels folded into a bar under the game's top bar (3299): Land All, Launch All, Bombard and an In Orbit button that drops the In Orbit list under it. A click on the grid of a planet with squads opens the field too. Escape, a right click or the field's close button brings back the grid and its panels, and the field does not open by itself again until the next fight starts; once a fight is over the field stays until it is closed. While a squad is dragged from the In Orbit list the field stays, and dropping the squad anywhere lands it, entering at its side's edge (Gilad, 2026-12-19; over C, the field at all times with the grid deleted, and B, A with the field growing out of the grid over half a second). [Amended by 3314 and 3315: a click on the grid no longer opens the field, and squads land by a double click, not by dragging. Amended by 3319: Escape leaves the combat screen.] |
+| 3310 | A: at peace the combat screen shows the tile grid beside its side panels. When a fight starts on the planet, or when the screen opens during one, it switches at once to the field over the whole screen, with the panels folded into a bar under the game's top bar (3299): Land All, Launch All, Bombard and an In Orbit button that drops the In Orbit list under it. A click on the grid of a planet with squads opens the field too. Escape, a right click or the field's close button brings back the grid and its panels, and the field does not open by itself again until the next fight starts; once a fight is over the field stays until it is closed. While a squad is dragged from the In Orbit list the field stays, and dropping the squad anywhere lands it, entering at its side's edge (Gilad, 2026-12-19; over C, the field at all times with the grid deleted, and B, A with the field growing out of the grid over half a second). [Amended by 3314 and 3315: a click on the grid no longer opens the field, and squads land by a double click, not by dragging. Amended by 3319: Escape leaves the combat screen. Amended by 3385: the switch is a dive of 0.9 s, and 2 s after a fight is over the field dives back to the grid by itself. Amended by 3390: a fade and a rise in place of the dive.] |
 | 3311 | The field is fitted to the screen instead of scrolling: the whole 250 x 120 under the bar, 7.25 px a field unit on a 1920 x 1080 screen, a soldier's frame 49 px. Amends 3299's 8.2 px and scrolling (Gilad, 2026-12-19: "the size of the map should change to fit that resolution"; over scrolling with the mouse at the screen's edge or the keys, a scroll bar, and dragging the field). |
 | 3312 | An event's building, or a crashed ship's wreck not on a combat building, stands on the battlefield at its tile's spot: the tile grid's 7 columns spread over the battlefield's left three quarters, clear of the combat buildings up to 15 of them, and its 5 rows over the field's depth; a bigger block's front columns cover the spots of the rightmost tiles, which only changes how they are drawn. It is drawn as its icon with a shadow, on no pad (Claude, with the choice, 2026-12-19). |
 | 3313 | The colony screen and the combat screen draw the squads on their tiles while the planet has no fight, as in Jupiter: the owner's side one squad to a tile without a combat building, which always fits since its room is 35 less its combat buildings and a planet has 35 tiles, and any other squad in a tile's second spot, none beyond that. The tile is for the screens only: a squad keeps its tile while it stays, and it is not saved. A click on a squad selects it and a right click launches it. During a fight no squad is drawn on the tiles. The troops tab of 3298 stays, and what it shows is decided later, perhaps fight statistics. Amends 3298; built in phase 5 step 1c (Gilad, 2026-12-19; the placement as Claude proposed it). [Amended by 3316: no squad on a combat building's tile, of any side.] |
@@ -1120,6 +1142,20 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3378 | Combat buildings' weapon slots start as Balanced, Infantry, Vehicle, Infantry and Vehicle automatic, which the AI keeps: slots 4 and 5 Infantry and Vehicle in place of 3361's Balanced and Balanced. A building with one slot, such as the Bunker, fires Balanced's weapon (Gilad, 2026-12-20). |
 | 3379 | Balanced automatic takes the best all-rounder: the weapon whose weaker side, its soft damage per second or its hard damage per second through the enemies' vehicle armor, is strongest, a tie going to the higher average of the two, then by name, so a building with one slot can hurt both kinds; not weighed by the enemies' mix (A), nor the best average (C), which can pick a weapon that hurts one kind only. At peace through no armor. Amends 3374 (Gilad, 2026-12-20; B of Claude's three). |
 | 3380 | No godsight: an empire counts only the enemy forces its own ground fights have met. When a fight starts, a squad joins one or a combat building is finished during it, and every 5 s while it lasts, each empire there notes every squad of an empire it is at war with, soldiers or a vehicle with its armor, and an invader notes each combat building standing there, each once per fight whether its squads or its buildings fought it; a squad that leaves and lands again is met again. It keeps the last 30 per enemy, saved with the empire; factions are neither noted nor note. The building picks' vehicle armor and the AI's heavy teams read only what it remembers of the empires it is at war with now: before it has met anything of them, 0.75 armor, and one heavy team as at peace. Replaces the count of every squad on the enemies' planets and ships (3093, 3114); the share, armor and heavy-team count saved with the empire go, worked out again at load from what it met (Gilad, 2026-12-20; option 2 of Claude's two, with its four parts). |
+| 3381 | A unit backs away from its target at half its speed while the target is nearer than where the unit stops, its weapon's effective range if its team closes in and its max range if not, until the target is that far again. Only from a target that can walk in, a unit with a weapon and a speed above 0: one that never moves does not try to come closer, and neither does a building. It fires on the move as it does, losing the moving-fire penalty unless guided or `Stabilized`; it never backs into the staging area or off the field, and stands where it can back no further. Only its first weapon's target counts; a squad's strength does not count it, the reference fight's target standing still (Gilad, 2026-12-20). [Amended by 3383: not while the target is within 10. Amended by 3386: at three quarters of its speed.] |
+| 3382 | No miss sounds in ground combat: a shot that misses still sounds as it is fired, but makes no sound where it lands, on the field and on the grid. The `sd_troop_attack_miss` sound stays in the audio list for mods (Gilad, 2026-12-20). |
+| 3383 | A unit whose target is within 10 of it stops backing away: the two are in melee, and it stands and fights. Amends 3381 (Gilad, 2026-12-20). |
+| 3384 | While the combat screen shows a planet whose fight goes on, unpaused, distant blasts sound now and then in the background, all three kinds of Claude's samples together: near (the `Explo1` sounds, quiet), muffled with a short echo and far, a low rumble with a long tail. Each kind sounds at random between its own least and most time after the last of its kind, 15 to 30, 9 to 18 and 7 to 14 s, never two within 2 s of each other, the first 2 s or more after the fight starts; the timing is the screen's own, not the game's random numbers (Gilad, 2026-12-20; A, B and C together). [Amended by 3387: louder, and in the Explosions audio category.] |
+| 3385 | The combat screen dives between the grid and the field (A of Claude's four, over B a sensor scan, C blast doors and D the tiles folding away): over 0.9 s the grid zooms in toward the ground as it darkens, and the field, taking its place at the darkest, settles in from 82% of its size as it brightens; the panels and the bar stay as they are and change places at the darkest. When a fight is over the field stays 2 s, then dives back to the grid the same way, unless it was closed during the fight; a fight starting again before the field has gone keeps it. Replaces 3310's field staying after a fight until it is closed (Gilad, 2026-12-20). [Amended by 3389: the field appears through the fading grid, with no darkening between them. Amended by 3390: no dive; the map fades away and the field fades in rising into place.] |
+| 3386 | A unit backs away at three quarters of its speed, not half. Amends 3381 (Gilad, 2026-12-20). |
+| 3387 | The distant blasts are louder, about 1.7 times (cue volumes 0.28, 0.45 and 0.57), and move to the Explosions audio category, so the fight's shot sounds, which fill the Ground category now that every shot sounds (3388), cannot crowd them out. Amends 3384 (Gilad, 2026-12-20). |
+| 3388 | Every shot sounds its fire cue as it is fired, on the field and on the grid, however many fire at once: the screen's limit of one fire sound every 0.25 s goes, and only the audio categories' own limits on new sounds a frame and sounds at once remain. A hit on the grid still sounds at most every 0.25 s. Amends 2967 A (Gilad, 2026-12-20). |
+| 3389 | The dive morphs into the battlefield: as the grid zooms in and fades, the field appears through it, settling in from 82% of its size, with no darkening between them. Each view is drawn into a picture of its own at the start of the frame and the two are blended. The field opens as the dive starts, so it takes the fight's shots, and closes as the dive back ends; the panels and the bar change places halfway, and closing the field during a dive ends it. Amends 3385 (Gilad, 2026-12-20). [Replaced by 3390: a fade and a rise in place of the dive; the two pictures and the blend stay.] |
+| 3390 | No dive: when a fight starts the planet's map and its grid fade away and the field fades in, rising into place from a tenth of its height below, over 0.9 s, the map gone by 60% of it and the field fading in from 30%; when the field goes back after the fight it fades as it sinks while the map fades back in. The two pictures, their blend, the field opening as the switch starts and the panels and the bar changing places halfway stay as in 3389. Replaces 3389's zooms (Gilad, 2026-12-20). [Amended by 3391: the map fades out as the field fades in, at the same time.] |
+| 3391 | The map and its grid fade out while the field fades in, at the same time over the whole switch, one as much as the other, in place of 3390's map gone by 60% and field from 30%; the field still rises into place as it fades in. Amends 3390 (Gilad, 2026-12-20). |
+| 3392 | The field has no dark box behind it: around the field the universe shows, as it does around the grid (Gilad, 2026-12-20). |
+| 3393 | While a planet view is open, the colony screen or the combat screen, the camera stays over the planet as it moves along its orbit, and glides in to where the planet is now rather than where it was when the view opened. It follows the planet the view shows, not the selected planet, which opening the colony screen cleared, so the camera stood still and the planet drifted away (Gilad, 2026-12-20). |
+| 3394 | A fight starting during the switch back to the grid turns the switch around from where it is, the field coming back with no jump, in place of stopping it at once. Amends 3385 (Gilad, 2026-12-20; from the review). |
 
 ## How ground combat worked before Saturn
 
@@ -1843,6 +1879,13 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
   - [x] 4b. No godsight: the enemies' vehicles and buildings the AI and the automatic slots count come from the last
     30 per enemy its own ground fights met, not from every enemy squad in the galaxy (3380).
   - [ ] 4c. Each vanilla weapon's soft and hard damage.
+  - [x] 4d. A unit backs away at three quarters of its speed from a target that can walk and is nearer than where it
+    stops (3381, 3386),
+    until it is within 10, in melee (3383); no miss sounds (3382).
+  - [x] 4e. Distant blasts while the combat screen shows a fight (3384, 3387); every shot sounding its fire cue (3388);
+    the switch between the grid and the field, the map fading out as the field fades in rising into place, and
+    the field going back to the grid 2 s after a fight (3385, 3390, 3391); the universe around the field (3392); the
+    camera staying over the viewed planet (3393).
 
 Open (2026-12-18):
 - Bombing on the field (phase 6, 3318). A point to return to (3308): until then meteors and crashing ships kill no squad, a
@@ -1925,6 +1968,14 @@ Open (2026-12-18):
     and hard damage through the armor of the enemy vehicles your own fights have met, and the slots starting
     Balanced, Infantry, Vehicle, Infantry, Vehicle (3374, 3378, 3380).
   - The strength tooltip (`TroopStrengthTip`): the damage their weapons land, the average of soft and hard (3376).
+
+  From phase 5, step 4d (found 2026-12-20):
+  - The Battle (`CodexGroundCombatBattleText`), "Range and aim": a unit backs away at three quarters of its speed
+    (3386), firing on the move, from an enemy unit that can walk and comes nearer than where it stops, the effective range or, with Close in
+    unchecked, the maximum range (3381), until it is that far again, but not once it is within 10, in melee (3383).
+  - The Battle (`CodexGroundCombatBattleText`): "You see each weapon's own shots and hear its sounds, with the hits,
+    the misses..."; a miss makes no sound now (3382). Also the distant blasts (3384), and the switch into the field and
+    back 2 s after the fight (3385, 3390).
 
   From phase 5, step 3a (found 2026-12-19):
   - Squads (`CodexGroundCombatSquadsText`), "Speed": the Armory shows each team's speed, with its other stats, "in

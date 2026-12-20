@@ -251,6 +251,38 @@ namespace Ship_Game
             }
         }
 
+        void DrawSwitchLayers(CombatScreen combat, SpriteBatch batch, DrawTimes elapsed, GraphicsDevice device)
+        {
+            int w = GameBase.ScreenWidth;
+            int h = GameBase.ScreenHeight;
+            if (RtNeedsRebuild(SwitchGridLayer, w, h))
+            {
+                SwitchGridLayer?.Dispose();
+                SwitchGridLayer = RenderTargets.Create(device);
+            }
+            if (RtNeedsRebuild(SwitchFieldLayer, w, h))
+            {
+                SwitchFieldLayer?.Dispose();
+                SwitchFieldLayer = RenderTargets.Create(device);
+            }
+            try
+            {
+                combat.DrawSwitchLayers(batch, elapsed, SwitchGridLayer, SwitchFieldLayer);
+            }
+            catch (ObjectDisposedException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                if (!LoggedSwitchLayersError)
+                {
+                    LoggedSwitchLayersError = true;
+                    Log.Error(ex, "Drawing the combat screen's switch failed (shown unblended, sim kept alive)");
+                }
+            }
+        }
+
         static bool RtNeedsRebuild(RenderTarget2D rt, int w, int h)
         {
             return rt == null || rt.IsDisposed || rt.IsContentLost
@@ -352,6 +384,8 @@ namespace Ship_Game
 
             GraphicsDevice graphics = ScreenManager.GraphicsDevice;
             EnsureScreenSizedRTs(graphics);
+            if (LookingAtPlanet && workersPanel is CombatScreen { Switching: true } combat)
+                DrawSwitchLayers(combat, batch, elapsed, graphics);
             graphics.SetRenderTarget(MainTarget);
             // §4.6 #1.b regression follow-up: MainTarget is now PreserveContents
             // so the shadow pre-pass's RT swap in SunBurnStubs.RenderScene doesn't

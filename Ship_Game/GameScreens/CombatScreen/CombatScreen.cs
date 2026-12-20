@@ -55,6 +55,18 @@ namespace Ship_Game
         double ShotSoundAt = double.NegativeInfinity;
         double Clock;
         public const float ShotSoundInterval = 0.25f;
+        public const float SwitchTime = 0.9f;
+        public const float FieldRise = 0.1f;
+        public const float FieldCloseDelay = 2f;
+        double SwitchStart = double.NaN;
+        bool SwitchOpensField;
+        RenderTarget2D GridLayer;
+        RenderTarget2D FieldLayer;
+        bool LayersFresh;
+        double FightEndedAt = double.NaN;
+        readonly BattleRumble Rumble = new(new Random());
+        internal int RumblesPlayed;
+        internal int FireCuesPlayed;
 
         readonly float[] DistancesByRow = { 437f, 379f, 311f, 229f, 128f, 0f };
         readonly float[] WidthByRow     = { 110f, 120f, 132f, 144f, 162f, 183f };
@@ -217,16 +229,18 @@ namespace Ship_Game
                 return;
             }
 
-            bool sound = ShotSoundAllowed();
             string fireCue = shot.Weapon.FireCueName;
             if (fireCue.IsEmpty() && shooter != null && ResourceManager.GetTroopTemplate(shooter.Name, out Troop template))
                 fireCue = template.sound_attack;
-            if (sound && fireCue.NotEmpty() && !beamKill)
+            if (fireCue.NotEmpty() && !beamKill)
+            {
+                ++FireCuesPlayed;
                 GameAudio.PlaySfxAsync(fireCue);
+            }
             if (shot.Weapon.IsBeam && !shot.Killed)
                 return;
-            if (sound)
-                GameAudio.PlaySfxAsync(shot.Hit ? "sd_troop_attack_hit" : "sd_troop_attack_miss");
+            if (shot.Hit && ShotSoundAllowed())
+                GameAudio.PlaySfxAsync("sd_troop_attack_hit");
         }
 
         internal int GridExplosions => Explosions.Count;
@@ -247,11 +261,17 @@ namespace Ship_Game
             if (TransientContent == null) // disposed
                 return;
 
-            ArrangeFor(ZoomShown);
+            bool blend = Switching && LayersFresh;
+            LayersFresh = false;
+            if (blend)
+                DrawSwitch(batch);
+            else if (FieldLayout)
+                DrawField(batch, elapsed);
+            else
+                DrawGridSurface(batch);
+
             if (FieldLayout)
             {
-                batch.FillRectangle(new RectF(0f, FieldTop, ScreenWidth, ScreenHeight - FieldTop), ZoomedTileView.Backdrop);
-                ZoomedTile.Draw(batch, elapsed, Clock);
                 RectF bar = BarRect;
                 batch.FillRectangle(bar, BarColor);
                 batch.DrawRectangle(bar, BarEdge);
@@ -260,12 +280,32 @@ namespace Ship_Game
                 return;
             }
 
-            batch.Draw(ResourceManager.Texture($"PlanetTiles/{P.PlanetTileId}_tilt"), GridRect, Color.White);
-            batch.Draw(ResourceManager.Texture("Ground_UI/grid"), GridRect, Color.White);
             batch.DrawString(Fonts.Arial20Bold, P.Name, TitlePos, OwnerColor);
-
             LaunchAll.Draw(batch, elapsed);
             LandAll.Draw(batch, elapsed);
+            base.Draw(batch, elapsed);
+            batch.SafeEnd();
+
+            batch.SafeBegin(SpriteBlendMode.Additive);
+
+            for (int i = 0; i < Explosions.Count; ++i)
+            {
+                SmallExplosion exp = Explosions[i];
+                exp.Draw(batch);
+            }
+            batch.SafeEnd();
+            batch.SafeBegin();
+        }
+
+        void DrawField(SpriteBatch batch, DrawTimes elapsed)
+        {
+            ZoomedTile.Draw(batch, elapsed, Clock);
+        }
+
+        void DrawGridSurface(SpriteBatch batch)
+        {
+            batch.Draw(ResourceManager.Texture($"PlanetTiles/{P.PlanetTileId}_tilt"), GridRect, Color.White);
+            batch.Draw(ResourceManager.Texture("Ground_UI/grid"), GridRect, Color.White);
             foreach (PlanetGridSquare pgs in ReversedList)
             {
                 if (pgs.BuildingOnTile)
@@ -281,22 +321,141 @@ namespace Ship_Game
                 DrawTileIcons(pgs, i);
                 DrawCombatInfo(pgs);
             }
-
-            base.Draw(batch, elapsed);
-            batch.SafeEnd();
-
-            batch.SafeBegin(SpriteBlendMode.Additive);
-
-            for (int i = 0; i < Explosions.Count; ++i)
-            {
-                SmallExplosion exp = Explosions[i];
-                exp.Draw(batch);
-            }
-            batch.SafeEnd();
-            batch.SafeBegin();
         }
 
         bool ZoomShown => ZoomedTile.IsOpen;
+
+        internal bool Switching => !double.IsNaN(SwitchStart);
+
+        static float Ease(float t) => t * t * (3f - 2f * t);
+
+        internal float SwitchShare
+        {
+            get
+            {
+                if (!Switching)
+                    return ZoomedTile.IsOpen ? 1f : 0f;
+                float t = ((float)((Clock - SwitchStart) / SwitchTime)).Clamped(0f, 1f);
+                return Ease(SwitchOpensField ? t : 1f - t);
+            }
+        }
+
+        internal bool FieldShown => Switching ? SwitchShare >= 0.5f : ZoomedTile.IsOpen;
+        internal float GridSwitchAlpha => 1f - SwitchShare;
+        internal float FieldSwitchAlpha => SwitchShare;
+        internal float FieldSwitchDrop => FieldRise * ZoomedTile.Rect.H * (1f - FieldSwitchAlpha);
+
+        RectF SurfaceArea => new(0f, FieldTop, ScreenWidth, ScreenHeight - FieldTop);
+
+        internal void DrawSwitchLayers(SpriteBatch batch, DrawTimes elapsed, RenderTarget2D grid, RenderTarget2D field)
+        {
+            if (!Switching || TransientContent == null)
+                return;
+            GraphicsDevice device = batch.GraphicsDevice;
+            GridLayer = grid;
+            FieldLayer = field;
+            LayersFresh = false;
+            RenderTargetBinding[] previous = device.GetRenderTargets();
+            try
+            {
+                device.SetRenderTarget(grid);
+                device.Clear(Color.Transparent);
+                batch.SafeBegin();
+                DrawGridSurface(batch);
+                batch.SafeEnd();
+
+                device.SetRenderTarget(field);
+                device.Clear(Color.Transparent);
+                batch.SafeBegin();
+                DrawField(batch, elapsed);
+                batch.SafeEnd();
+                LayersFresh = true;
+            }
+            finally
+            {
+                if (!LayersFresh)
+                {
+                    batch.SafeEnd();
+                    Graphics.RenderStates.DisableScissorTest(device);
+                }
+                device.SetRenderTargets(previous);
+            }
+        }
+
+        void DrawSwitch(SpriteBatch batch)
+        {
+            RectF area = SurfaceArea;
+            batch.SafeEnd();
+            Graphics.RenderStates.EnableScissorTest(batch.GraphicsDevice, new Rectangle((int)area.X, (int)area.Y, (int)area.W, (int)area.H));
+            DrawLayer(batch, GridLayer, 0f, GridSwitchAlpha);
+            DrawLayer(batch, FieldLayer, MathF.Round(FieldSwitchDrop), FieldSwitchAlpha);
+            Graphics.RenderStates.DisableScissorTest(batch.GraphicsDevice);
+            batch.SafeBegin();
+        }
+
+        static void DrawLayer(SpriteBatch batch, RenderTarget2D layer, float drop, float alpha)
+        {
+            if (!(alpha > 0f))
+                return;
+            batch.SafeBegin(SpriteBlendMode.AlphaBlend, Graphics.RenderStates.ScissorEnabled);
+            batch.Draw(layer, new Microsoft.Xna.Framework.Vector2(0f, drop), Color.White * alpha);
+            batch.SafeEnd();
+        }
+
+        void StartSwitch(bool opensField)
+        {
+            SwitchStart = Clock;
+            SwitchOpensField = opensField;
+            if (opensField)
+                ZoomedTile.Open();
+        }
+
+        void StepSwitch()
+        {
+            if (!Switching || Clock - SwitchStart < SwitchTime)
+                return;
+            SwitchStart = double.NaN;
+            if (!SwitchOpensField)
+                ZoomedTile.Close();
+        }
+
+        void OnFightStarted()
+        {
+            FightEndedAt = double.NaN;
+            if (Switching && !SwitchOpensField)
+            {
+                SwitchStart = 2.0 * Clock - SwitchStart - SwitchTime;
+                SwitchOpensField = true;
+            }
+            else if (!ZoomedTile.IsOpen)
+                StartSwitch(opensField: true);
+        }
+
+        void UpdateSwitch(bool fighting)
+        {
+            if (Switching && !ZoomedTile.IsOpen)
+                SwitchStart = double.NaN;
+            if (fighting && !WasFighting)
+                OnFightStarted();
+            else if (!fighting && WasFighting && ZoomedTile.IsOpen)
+                FightEndedAt = Clock;
+            if (!fighting && !double.IsNaN(FightEndedAt) && Clock - FightEndedAt >= FieldCloseDelay)
+            {
+                FightEndedAt = double.NaN;
+                if (ZoomedTile.IsOpen && !Switching)
+                    StartSwitch(opensField: false);
+            }
+            StepSwitch();
+        }
+
+        void PlayRumble(bool fighting)
+        {
+            string cue = Rumble.Update(fighting, Clock);
+            if (cue == null)
+                return;
+            ++RumblesPlayed;
+            GameAudio.PlaySfxAsync(cue);
+        }
 
         void DrawCombatInfo(PlanetGridSquare pgs)
         {
@@ -530,10 +689,10 @@ namespace Ship_Game
 
         public override bool HandleInput(InputState input)
         {
-            ArrangeFor(ZoomShown);
+            ArrangeFor(FieldShown);
             if (ZoomShown && ZoomedTile.HandleKeys(input))
             {
-                ArrangeFor(ZoomShown);
+                ArrangeFor(FieldShown);
                 return true;
             }
 
@@ -559,7 +718,7 @@ namespace Ship_Game
             {
                 if (!inputCaptured && ZoomedTile.Rect.HitTest(input.CursorPosition))
                     inputCaptured = ZoomedTile.HandleInput(input);
-                ArrangeFor(ZoomShown);
+                ArrangeFor(FieldShown);
                 return inputCaptured;
             }
 
@@ -641,18 +800,18 @@ namespace Ship_Game
                 ResetNextFrame     = false;
             }
 
+            Clock += elapsedTime;
             Squads.Update();
             bool fighting = P.Troops.Field.Fighting;
-            if (fighting && !WasFighting)
-                ZoomedTile.Open();
+            UpdateSwitch(fighting);
             WasFighting = fighting;
-            ArrangeFor(ZoomShown);
+            ArrangeFor(FieldShown);
+            PlayRumble(fighting && !P.Universe.Paused);
 
             OrbitSL.Visible = OrbitSL.NumEntries > 0;
             UpdateOrbitalAssets(elapsedTime);
             if (DidHandleInput)
                 ZoomedTile.MoveView(Input, elapsedTime);
-            Clock += elapsedTime;
 
             Troop[] onPlanet = P.Troops.TroopsSafeToRead(out int onPlanetCount);
             for (int i = 0; i < onPlanetCount; ++i)
