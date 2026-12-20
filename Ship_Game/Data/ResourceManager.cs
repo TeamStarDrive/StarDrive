@@ -2648,6 +2648,7 @@ namespace Ship_Game
         public static void LoadContentForTesting()
         {
             Verbose = false;
+            ++ContentId;
             LoadContent(loadShips:false);
 
             // essential graphics:
