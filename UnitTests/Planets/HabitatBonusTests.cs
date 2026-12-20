@@ -68,6 +68,18 @@ public class HabitatBonusTests : StarDriveTest
     }
 
     [TestMethod]
+    public void HabitatCreditsAreTaxedLikeABuildingsIncome()
+    {
+        Player.data.TaxRate = 0.5f;
+        Homeworld.UpdateIncomes();
+        float before = Homeworld.Money.GrossRevenue;
+        AddFarm();
+        float taxRate = Player.data.TaxRate * Homeworld.Money.TaxRateMultiplier;
+        AssertEqual(0.01f, before + Credits * taxRate * Player.ExoticCreditsBonus, Homeworld.Money.GrossRevenue,
+                    "at a 50% tax the habitat's credits add half their value to the colony's revenue");
+    }
+
+    [TestMethod]
     public void HabitatsOfAnotherEmpireGiveNothing()
     {
         AddFarm(Enemy);

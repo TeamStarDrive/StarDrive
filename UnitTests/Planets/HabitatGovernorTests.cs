@@ -23,7 +23,7 @@ public class HabitatGovernorTests : StarDriveTest
 
     public HabitatGovernorTests()
     {
-        LoadStarterShips(Platform, HabitatName, "TEST_HabitatFarm");
+        LoadStarterShips(Platform, HabitatName, "TEST_HabitatFarm", "Terran Constructor");
         CreateUniverseAndPlayerEmpire();
         UState.P.OrbitalHabitats = true;
         Player.ClearShipsWeCanBuild();
@@ -353,6 +353,20 @@ public class HabitatGovernorTests : StarDriveTest
         Colony.GovOrbitals = false;
         Colony.DoGoverning();
         AssertEqual(1, HabitatsQueued, "any governed colony builds habitats");
+    }
+
+    [TestMethod]
+    public void AnAIColonyNearlyFullOrdersAHabitat()
+    {
+        Planet theirs = AddHomeWorldToEmpire(new Vector2(800_000), Enemy);
+        theirs.HasSpacePort = true;
+        theirs.CType = Planet.ColonyType.Core;
+        theirs.Population = theirs.MaxPopulation;
+        Enemy.AddBuildableShip(ResourceManager.Ships.GetDesign("Terran Constructor"));
+        Enemy.AddBuildableShip(Habitat);
+        theirs.DoGoverning();
+        AssertEqual(1, Enemy.AI.CountGoals(g => g is DeepSpaceBuildGoal b && b.ToBuild.IsHabitat && b.IsBuildingOrbitalFor(theirs)),
+                    "an AI colony at its max population orders a habitat");
     }
 
     [TestMethod]

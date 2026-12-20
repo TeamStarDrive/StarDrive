@@ -234,4 +234,56 @@ public class HabitatStationTests : StarDriveTest
         Assert.IsFalse(mining.IsHabitat, "nor is a mining station");
         AssertEqual(0f, mining.HabitatMaxPopIncrease, "it adds no population");
     }
+
+    [TestMethod]
+    public void OnlyTheBiggestOfTwoDifferentModulesCounts()
+    {
+        ShipDesign mixed = ResourceManager.Ships.GetDesign("TEST_Habitat").GetClone("TEST Habitat Mixed");
+        DesignSlot[] slots = mixed.GetOrLoadDesignSlots().ToArray();
+        int i = Array.FindIndex(slots, s => s.ModuleUID == "TEST_HabitatModule");
+        slots[i] = new DesignSlot(slots[i].Pos, "TEST_HabitatModuleSmall", slots[i].Size, 0, ModuleOrientation.Normal, null);
+        mixed.SetDesignSlots(slots, updateRole: false);
+        Assert.IsTrue(mixed.GetOrLoadDesignSlots().Any(s => s.ModuleUID == "TEST_HabitatModule"), "setup: a +1 billion module stays");
+        AssertEqual(Bonus, mixed.HabitatMaxPopIncrease, "a +1 billion and a +0.4 billion module give +1 billion, not their sum");
+    }
+
+    [TestMethod]
+    public void ATradedPlanetTakesItsHabitatsWithIt()
+    {
+        Ship habitat = AddHabitat();
+        var offer = new Offer();
+        offer.ColoniesOffered.Add(Homeworld.Name);
+        Player.AI.AcceptOffer(offer, new Offer(), Player, Enemy, Offer.Attitude.Respectful, 1f);
+        RunObjectsSim(TestSimStep);
+        AssertEqual(Enemy, Homeworld.Owner, "setup: the planet is traded");
+        AssertEqual(Enemy, habitat.Loyalty, "the habitat goes with it");
+        AssertEqual(Bonus, Homeworld.HabitatsPopBonus, "and counts for its new owner");
+    }
+
+    [TestMethod]
+    public void APlanetTakenByRebelsTakesItsHabitats()
+    {
+        Ship habitat = AddHabitat();
+        if (!Player.TryGetRebels(out _))
+            CreateRebelFaction();
+        Assert.IsTrue(Player.TryGetRebels(out Empire rebels), "setup: the player has rebels");
+        Homeworld.ChangeOwnerByInvasion(rebels, planetLevel: 2);
+        RunObjectsSim(TestSimStep);
+        AssertEqual(rebels, habitat.Loyalty, "the rebels who take the planet take its habitat");
+        AssertEqual(Bonus, Homeworld.HabitatsPopBonus, "and it counts for them");
+    }
+
+    [TestMethod]
+    public void AnAbsorbedEmpiresHabitatsCountForTheAbsorber()
+    {
+        Planet theirs = AddHomeWorldToEmpire(new Vector2(800_000), Enemy);
+        Ship habitat = SpawnShip("TEST_Habitat", Enemy, theirs.Position + new Vector2(0, 2500));
+        habitat.TetherToPlanet(theirs);
+        RunObjectsSim(TestSimStep);
+        Player.AbsorbEmpire(Enemy);
+        RunObjectsSim(TestSimStep);
+        AssertEqual(Player, theirs.Owner, "setup: their planet is ours");
+        AssertEqual(Player, habitat.Loyalty, "its habitat too");
+        AssertEqual(Bonus, theirs.HabitatsPopBonus, "and it counts for us");
+    }
 }
