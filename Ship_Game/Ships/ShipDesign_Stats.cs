@@ -27,7 +27,7 @@ public partial class ShipDesign
     public bool IsFreighter         { get; private set; }
     public bool IsResearchStation   { get; private set; }
     public bool IsMiningStation     { get; private set; }
-    public bool IsHabitat           { get; private set; } // orbital habitat: station/platform with a habitat module (pop, food, credits, research), never a shipyard
+    public bool IsHabitat           { get; private set; } // orbital habitat: station/platform with a habitat module (pop, food, credits, research), never a shipyard, research or mining station
     public float HabitatMaxPopIncrease { get; private set; } // biggest module MaxPopIncrease (millions), 0 if not a habitat
     public float HabitatFood     { get; private set; } // biggest module PlusFlatFoodAmount, 0 if not a habitat
     public float HabitatCredits  { get; private set; } // biggest module Income, 0 if not a habitat
@@ -208,13 +208,14 @@ public partial class ShipDesign
         // Orbital habitat: a station or platform with a habitat module (MaxPopIncrease, food, credits or research).
         // A shipyard never counts as one. Each bonus is the biggest module's, like MaxPopIncrease.
         bool hasHabitatModule = maxModulePopIncrease > 0 || maxModuleFood > 0 || maxModuleCredits > 0 || maxModuleResearch > 0;
-        IsHabitat             = IsPlatformOrStation && !IsShipyard && hasHabitatModule;
+        bool otherKindOfStation = IsShipyard || IsResearchStation || IsMiningStation;
+        IsHabitat             = IsPlatformOrStation && !otherKindOfStation && hasHabitatModule;
         HabitatMaxPopIncrease = IsHabitat ? maxModulePopIncrease : 0;
         HabitatFood           = IsHabitat ? maxModuleFood : 0;
         HabitatCredits        = IsHabitat ? maxModuleCredits : 0;
         HabitatResearch       = IsHabitat ? maxModuleResearch : 0;
-        if (IsShipyard && hasHabitatModule)
-            Log.Warning($"ShipDesign '{Name}' is a shipyard with a habitat module - shipyards never count as habitats");
+        if (otherKindOfStation && hasHabitatModule)
+            Log.Warning($"ShipDesign '{Name}' is a shipyard, research or mining station with a habitat module - it never counts as a habitat");
         IsDysonSwarmController  = Name == DysonSwarm.DysonSwarmControllerName;
 
         // after the role, which decides whether it is stationary

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game;
@@ -25,7 +26,7 @@ public class HabitatStationTests : StarDriveTest
 
     public HabitatStationTests()
     {
-        LoadStarterShips("TEST_Habitat", "Platform Base mk1-a", "Shipyard");
+        LoadStarterShips("TEST_Habitat", "Platform Base mk1-a", "Shipyard", "Basic Research Station", "Basic Mining Station");
         CreateUniverseAndPlayerEmpire();
         UState.Objects.EnableParallelUpdate = false;
         UState.P.OrbitalHabitats = true; // the Orbital Habitats rule option, off by default
@@ -218,5 +219,31 @@ public class HabitatStationTests : StarDriveTest
         AddHabitat();
         AddHabitat();
         Assert.IsFalse(Homeworld.IsOutOfHabitatsLimit(shipyard), "the habitat limit never blocks a shipyard");
+    }
+
+    // a local copy of a design with one ordinary 1x1 module swapped for the habitat module, not added to the game's designs
+    static ShipDesign WithHabitatModule(string designName)
+    {
+        ShipDesign copy = ResourceManager.Ships.GetDesign(designName).GetClone(designName + " Habitat");
+        DesignSlot[] slots = copy.GetOrLoadDesignSlots().ToArray();
+        int i = Array.FindIndex(slots, s => s.Size.X == 1 && s.Size.Y == 1 && ResourceManager.GetModuleTemplate(s.ModuleUID) is
+                                            { ResearchPerTurn: 0f, Refining: 0f, IsCommandModule: false });
+        Assert.IsTrue(i >= 0, $"setup: {designName} has an ordinary 1x1 module");
+        slots[i] = new DesignSlot(slots[i].Pos, "TEST_HabitatModule", slots[i].Size, 0, ModuleOrientation.Normal, null);
+        copy.SetDesignSlots(slots, updateRole: false);
+        return copy;
+    }
+
+    [TestMethod]
+    public void AResearchOrMiningStationNeverCountsAsAHabitat()
+    {
+        ShipDesign research = WithHabitatModule("Basic Research Station");
+        Assert.IsTrue(research.IsResearchStation, "setup: still a research station");
+        Assert.IsFalse(research.IsHabitat, "a research station with a habitat module is not a habitat");
+
+        ShipDesign mining = WithHabitatModule("Basic Mining Station");
+        Assert.IsTrue(mining.IsMiningStation, "setup: still a mining station");
+        Assert.IsFalse(mining.IsHabitat, "nor is a mining station");
+        AssertEqual(0f, mining.HabitatMaxPopIncrease, "it adds no population");
     }
 }
