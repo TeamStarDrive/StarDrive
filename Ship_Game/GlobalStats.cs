@@ -160,6 +160,8 @@ public static class GlobalStats
     // USER_EXPERIENCE
     // 1, 2 or 3; 0 until the player picks one (see UI.UIScale.Setting)
     public static int UIScale;
+    // set once the saved resolution has been through MoveResolutionSavedBeforeDpiAware, so a chosen size stays
+    public static bool ResolutionIsDpiAware;
 
     // DEVELOPER
     // Ctrl+Shift+F12: draws text the UI Scale misses in magenta (UI.UIScale.IsGap)
@@ -360,7 +362,10 @@ public static class GlobalStats
         GetSetting(config, "RestrictAIPlayerInteraction", ref RestrictAIPlayerInteractionSetting);
         GetSetting(config, "XRES", ref XRES);
         GetSetting(config, "YRES", ref YRES);
-        MoveResolutionSavedBeforeDpiAware();
+        GetSetting(config, "ResolutionIsDpiAware", ref ResolutionIsDpiAware);
+        if (!ResolutionIsDpiAware)
+            MoveResolutionSavedBeforeDpiAware();
+        ResolutionIsDpiAware = true; // saved with the next settings
         GetSetting(config, "MaxParallelism", ref MaxParallelism);
         GetSetting(config, "WindowMode", ref WindowMode);
         GetSetting(config, "AutoSaveFreq", ref AutoSaveFreq);
@@ -605,6 +610,7 @@ public static class GlobalStats
         WriteSetting(config, "PauseOnNotification", PauseOnNotification);
         WriteSetting(config, "IconSize", IconSize);
         WriteSetting(config, "UIScale", UIScale);
+        WriteSetting(config, "ResolutionIsDpiAware", ResolutionIsDpiAware);
         WriteSetting(config, "ZoomTracking", ZoomTracking);
         WriteSetting(config, "CameraPanSpeed", CameraPanSpeed);
         WriteSetting(config, "AltArcControl", AltArcControl);

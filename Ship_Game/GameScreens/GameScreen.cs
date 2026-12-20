@@ -914,7 +914,9 @@ namespace Ship_Game
             Vector2 size = font.MeasureString(text);
             if (Primitives2D.IsIntersectingScreenPosSize(pos, size))
             {
+                UI.UIScale.DrawingInWorld = true;
                 ScreenManager.SpriteBatch.DrawString(font, text, pos, textColor, rotation, size * 0.5f, textScale);
+                UI.UIScale.DrawingInWorld = false;
             }
         }
 
@@ -924,10 +926,12 @@ namespace Ship_Game
             Vector2 size = Fonts.Arial12Bold.MeasureString(text);
             if (Primitives2D.IsIntersectingScreenPosSize(pos, size))
             {
+                UI.UIScale.DrawingInWorld = true;
                 ScreenManager.SpriteBatch.DrawString(Fonts.Arial12Bold, text,
                     pos+new Vector2(2), Color.Black, rotation, size * 0.5f, textScale);
                 ScreenManager.SpriteBatch.DrawString(Fonts.Arial12Bold, text,
                     pos, textColor, rotation, size * 0.5f, textScale);
+                UI.UIScale.DrawingInWorld = false;
             }
         }
 
@@ -950,11 +954,13 @@ namespace Ship_Game
                 double widthOnScreen = Math.Abs(screenPos2.X - screenPos.X);
                 double scale = widthOnScreen / size.Y;
                 Vector2 origin = center ? size * 0.5f : Vector2.Zero;
+                UI.UIScale.DrawingInWorld = true;
                 if (shadow)
                 {
                     ScreenManager.SpriteBatch.DrawString(font, text, pos+new Vector2(2), Color.Black, 0f, origin, (float)scale);
                 }
                 ScreenManager.SpriteBatch.DrawString(font, text, pos, textColor, 0f, origin, (float)scale);
+                UI.UIScale.DrawingInWorld = false;
             }
         }
 

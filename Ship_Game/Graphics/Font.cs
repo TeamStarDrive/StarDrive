@@ -59,7 +59,16 @@ namespace Ship_Game.Graphics
             {
                 string hiRes = $"{fontPath}_{scale}x";
                 if (HiResAtlasExists(content, fontPath, hiRes))
-                    (atlas, atlasScale) = (WithAdvancesOf(XnaFont, LoadAtlas(content, hiRes, monoSpaceSpacing * scale), scale), scale);
+                {
+                    try
+                    {
+                        (atlas, atlasScale) = (WithAdvancesOf(XnaFont, LoadAtlas(content, hiRes, monoSpaceSpacing * scale), scale), scale);
+                    }
+                    catch (Exception e) // a broken bake: the atlas below it, scaled up
+                    {
+                        Log.Warning($"Font {hiRes} failed to load: {e.Message}");
+                    }
+                }
                 ScaledFonts[scale] = new Font(this, atlas, atlasScale, scale);
             }
         }

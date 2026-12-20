@@ -140,10 +140,6 @@ public class ScreenTest : StarDriveTest
         Game.RestoreScreen();
     }
 
-    /// <summary>
-    /// The screen's text at 1x, 2x and 3x, all laid out the same: on 1920x1080, 3840x2160 and 5760x3240
-    /// the layout is 1920x1080 every time, so each text should be exactly 2x and 3x its 1x self.
-    /// </summary>
     /// <summary>Every element inside `container`, at any depth</summary>
     protected static System.Collections.Generic.IEnumerable<UIElementV2> AllElements(UIElementContainer container)
     {
@@ -276,6 +272,7 @@ public class ScreenTest : StarDriveTest
         var bad = new Array<UIScale.TextDraw>();
         foreach (UIScale.TextDraw t in oneX)
         {
+            if (t.InWorld) continue; // where the camera puts it, and the camera may still be moving
             float tolerance = scale + 1f; // whole-pixel layout and rounding at each scale
             bool found = texts.Any(s => s.Text == t.Text
                 && Math.Abs(s.Rect.X - t.Rect.X * scale) <= tolerance && Math.Abs(s.Rect.Y - t.Rect.Y * scale) <= tolerance

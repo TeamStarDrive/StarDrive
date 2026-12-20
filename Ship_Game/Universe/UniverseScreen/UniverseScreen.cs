@@ -349,6 +349,10 @@ namespace Ship_Game
         public override void LoadContent()
         {
             Log.Write(ConsoleColor.Cyan, "UniverseScreen.LoadContent");
+            // a reload (UI Scale or graphics change) disposes the open planet's panel: it opens again below
+            Planet viewedPlanet = LookingAtPlanet ? workersPanel?.P : null;
+            bool combatView = workersPanel is CombatScreen;
+            var viewBefore = (transitionStartPosition, HeightBeforePlanetView, returnToShip, StayOnViewedPlanet);
             RemoveAll();
             UnloadGraphics();
 
@@ -364,6 +368,13 @@ namespace Ship_Game
             LoadGraphics();
 
             InitializeUniverse();
+
+            if (viewedPlanet != null)
+            {
+                SnapViewColony(viewedPlanet, combatView, viewBefore.StayOnViewedPlanet);
+                (transitionStartPosition, HeightBeforePlanetView, returnToShip, StayOnViewedPlanet) = viewBefore;
+                LookingAtPlanet = workersPanel != null; // it may not open again (e.g. the debug view of an unexplored system)
+            }
         }
 
         // So this should be the absolute max height for the camera
@@ -398,7 +409,7 @@ namespace Ship_Game
             if (MaxCamHeight > CAM_MAX)
                 MaxCamHeight = CAM_MAX;
 
-            if (!loading)
+            if (!loading && !IsUniverseInitialized) // a new game starts over its capital; a reload keeps the view
                 CamPos = new Vector3d(Player.GetPlanets()[0].Position, 2750);
 
             CamDestination = CamPos;

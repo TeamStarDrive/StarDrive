@@ -72,6 +72,7 @@ public class UIScaleTests : ScreenTest
                 AssertEqual(new Vector2(600, 400), input.CursorPosition);
                 AssertEqual(new Vector2(500, 300), input.PrevCursorPos);
                 AssertEqual(new Vector2(600, 400), input.EndLeftHold);
+                Assert.AreEqual(new RectF(500, 300, 100, 100), input.LeftHold.GetSelectionBox(), "a drag selects what is under the cursor");
             }
             AssertEqual(new Vector2(1200, 800), input.CursorPosition, "screen pixels outside the screen");
         });

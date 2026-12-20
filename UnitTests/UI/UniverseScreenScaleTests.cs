@@ -89,6 +89,31 @@ public class UniverseScreenScaleTests : ScreenTest
         });
         AssertEqual(autoTaxes, netGain);
     }
+
+    // a new UI Scale (or graphics setting) loads the galaxy screen again: the planet open in it opens again,
+    // and the camera stays where it was
+    [TestMethod]
+    public void ReloadingTheGalaxyScreenKeepsTheOpenPlanetAndTheView()
+    {
+        OnUniverse(2, u =>
+        {
+            Planet home = u.Player.GetPlanets()[0];
+            u.SnapViewColony(home, combatView: false);
+            for (int i = 0; i < 5; ++i) Game.Tick();
+            Assert.IsTrue(u.LookingAtPlanet && u.workersPanel is ColonyScreen);
+            var camera = new Vector3d(home.Position.X + 50_000, home.Position.Y, 90_000);
+            u.CamPos = camera;
+
+            u.ReloadContent();
+            // checked before any input: a planet view without its panel throws there, on the UI thread
+            Assert.IsTrue(u.LookingAtPlanet, "still looking at the planet");
+            Assert.IsInstanceOfType(u.workersPanel, typeof(ColonyScreen));
+            Assert.AreEqual(home, u.workersPanel.P);
+            for (int i = 0; i < 5; ++i) Game.Tick();
+            Assert.AreNotEqual(new Vector3d(home.Position, 2750), u.CamPos, "the camera went back to the capital");
+            return 0;
+        });
+    }
     [TestMethod] public void BlueprintsScalesWell()    => CheckOpened(u => new BlueprintsScreen(u, u.Player));
 
     // the module list's rows end in rotate/turret icons: before its scrollbar, which is drawn over the rows' right end

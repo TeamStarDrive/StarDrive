@@ -46,10 +46,11 @@ namespace Ship_Game
                 }
             }
 
+            // in the current UI Scale, like the cursor
             public RectF GetSelectionBox()
             {
-                Vector2 a = StartPos;
-                Vector2 b = EndPos;
+                Vector2 a = StartPos / UI.UIScale.Current;
+                Vector2 b = EndPos / UI.UIScale.Current;
                 RectF selection;
                 selection.X = Math.Min(a.X, b.X);
                 selection.Y = Math.Min(a.Y, b.Y);

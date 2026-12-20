@@ -196,7 +196,6 @@ namespace Ship_Game
             DescriptionTextList.ItemsList.SetBackground(new Menu1(description));
             DescriptionTextList.ItemsList.ItemPadding = new Vector2(10, 0);
 
-
             Picker = Add(new UIColorPicker(new Rectangle(ScreenWidth / 2 - 310, ScreenHeight / 2 - 280, 620, 560)));
             Picker.Visible = false;
             // the cruiser goes under the picker, above the buttons
@@ -551,7 +550,7 @@ namespace Ship_Game
                     batch.DrawString(Font, RightText, new Vector2(pos.X + NegativeX, pos.Y), Color.Red);
             }
         }
-                public enum GameMode
+        public enum GameMode
         {
             Sandbox, SpiralTwoArm, SpiralFourArm, SpiralBarred, SpiralMagellanic, Random, Ring, SmallClusters, BigClusters, Elimination, Corners
         }

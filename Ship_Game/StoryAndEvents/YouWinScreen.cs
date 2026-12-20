@@ -12,7 +12,7 @@ namespace Ship_Game
     public sealed class YouWinScreen : GameScreen
     {
         UniverseScreen Universe;
-        string txt;
+        string[] txt; // the message's lines
         Rectangle Portrait;
         Rectangle SourceRect;
 
@@ -41,7 +41,7 @@ namespace Ship_Game
             TransitionOffTime = 0; // exit immediately
 
             if (text.IsValid)
-                txt = Fonts.Arial20Bold.ParseText(text, 500f);
+                txt = Fonts.Arial20Bold.ParseText(text, 500f).Split('\n');
 
             Log.LogEventStats(Log.GameEvent.YouWin, parent.UState.P);
         }
@@ -85,7 +85,7 @@ namespace Ship_Game
                     // each line centered under the title
                     Vector2 pos = ScreenCenter;
                     pos.Y -= 50;
-                    foreach (string line in txt.Split('\n'))
+                    foreach (string line in txt)
                     {
                         batch.DrawDropShadowText(line, new(pos.X - Fonts.Arial20Bold.TextWidth(line) / 2, pos.Y), Fonts.Arial20Bold);
                         pos.Y += Fonts.Arial20Bold.LineSpacing;

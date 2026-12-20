@@ -77,7 +77,7 @@ namespace Ship_Game
                 return ProjectToScreenPosition(SelectedShip.Position).ToVec2f();
             if (SelectedPlanet != null)
                 return ProjectToScreenPosition(SelectedPlanet.Position3D).ToVec2f();
-            return ScreenManager.ScreenCenter;
+            return ScreenCenter; // the HUD's, in its UI Scale
         }
 
         public void OpenCombatMenu(Planet planet, bool stayOnPlanet = false)
