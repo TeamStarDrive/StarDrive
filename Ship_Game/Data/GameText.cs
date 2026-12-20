@@ -6436,13 +6436,13 @@ namespace Ship_Game
         OrbitalHabitatsExtensionTip = 7303,
         /// <summary>Credits</summary>
         Credits = 7304,
-        /// <summary>Raises this planet's max population</summary>
+        /// <summary>Raises the max population of the planet its habitat orbits. Only the biggest such module on a habitat counts.</summary>
         HabitatPopulationTip = 7305,
-        /// <summary>Adds this much food to the planet every turn</summary>
+        /// <summary>Food per turn for the planet its habitat orbits. Only the biggest such module on a habitat counts.</summary>
         HabitatFoodTip = 7306,
-        /// <summary>Adds this many credits every turn</summary>
+        /// <summary>Income per turn for the planet its habitat orbits, taxed like a building's income. Only the biggest such module on a habitat counts.</summary>
         HabitatCreditsTip = 7307,
-        /// <summary>Adds this much research every turn</summary>
+        /// <summary>Research per turn for the planet its habitat orbits. Only the biggest such module on a habitat counts.</summary>
         HabitatResearchTip = 7308,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,

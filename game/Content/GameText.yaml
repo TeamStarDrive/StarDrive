@@ -22084,32 +22084,32 @@ Credits:
  PTB: "Créditos"
 HabitatPopulationTip:
  Id: 7305
- ENG: "Raises this planet's max population"
- RUS: "Повышает максимальное население этой планеты"
- SPA: "Aumenta la población máxima de este planeta"
- UKR: "Підвищує максимальне населення цієї планети"
- PTB: "Aumenta a população máxima deste planeta"
+ ENG: "Raises the max population of the planet its habitat orbits. Only the biggest such module on a habitat counts."
+ RUS: "Повышает максимальное население планеты, на орбите которой находится станция. Учитывается только самый большой такой модуль на станции."
+ SPA: "Aumenta la población máxima del planeta que orbita su hábitat. Solo cuenta el mayor de estos módulos en un hábitat."
+ UKR: "Підвищує максимальне населення планети, на орбіті якої перебуває станція. Враховується лише найбільший такий модуль на станції."
+ PTB: "Aumenta a população máxima do planeta que o seu habitat orbita. Só conta o maior desses módulos em um habitat."
 HabitatFoodTip:
  Id: 7306
- ENG: "Adds this much food to the planet every turn"
- RUS: "Добавляет планете столько еды каждый ход"
- SPA: "Añade esta cantidad de comida al planeta cada turno"
- UKR: "Додає планеті стільки їжі щоходу"
- PTB: "Adiciona esta quantidade de comida ao planeta a cada turno"
+ ENG: "Food per turn for the planet its habitat orbits. Only the biggest such module on a habitat counts."
+ RUS: "Еда за ход для планеты, на орбите которой находится станция. Учитывается только самый большой такой модуль на станции."
+ SPA: "Comida por turno para el planeta que orbita su hábitat. Solo cuenta el mayor de estos módulos en un hábitat."
+ UKR: "Їжа за хід для планети, на орбіті якої перебуває станція. Враховується лише найбільший такий модуль на станції."
+ PTB: "Comida por turno para o planeta que o seu habitat orbita. Só conta o maior desses módulos em um habitat."
 HabitatCreditsTip:
  Id: 7307
- ENG: "Adds this many credits every turn"
- RUS: "Добавляет столько кредитов каждый ход"
- SPA: "Añade esta cantidad de créditos cada turno"
- UKR: "Додає стільки кредитів щоходу"
- PTB: "Adiciona esta quantidade de créditos a cada turno"
+ ENG: "Income per turn for the planet its habitat orbits, taxed like a building's income. Only the biggest such module on a habitat counts."
+ RUS: "Доход за ход для планеты, на орбите которой находится станция, облагается налогом, как доход здания. Учитывается только самый большой такой модуль на станции."
+ SPA: "Ingresos por turno para el planeta que orbita su hábitat, con impuestos como los de un edificio. Solo cuenta el mayor de estos módulos en un hábitat."
+ UKR: "Дохід за хід для планети, на орбіті якої перебуває станція, оподатковується, як дохід будівлі. Враховується лише найбільший такий модуль на станції."
+ PTB: "Renda por turno para o planeta que o seu habitat orbita, tributada como a renda de um edifício. Só conta o maior desses módulos em um habitat."
 HabitatResearchTip:
  Id: 7308
- ENG: "Adds this much research every turn"
- RUS: "Добавляет столько исследований каждый ход"
- SPA: "Añade esta cantidad de investigación cada turno"
- UKR: "Додає стільки досліджень щоходу"
- PTB: "Adiciona esta quantidade de pesquisa a cada turno"
+ ENG: "Research per turn for the planet its habitat orbits. Only the biggest such module on a habitat counts."
+ RUS: "Исследования за ход для планеты, на орбите которой находится станция. Учитывается только самый большой такой модуль на станции."
+ SPA: "Investigación por turno para el planeta que orbita su hábitat. Solo cuenta el mayor de estos módulos en un hábitat."
+ UKR: "Дослідження за хід для планети, на орбіті якої перебуває станція. Враховується лише найбільший такий модуль на станції."
+ PTB: "Pesquisa por turno para o planeta que o seu habitat orbita. Só conta o maior desses módulos em um habitat."
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"

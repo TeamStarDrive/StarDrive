@@ -89,6 +89,18 @@ public class HabitatBonusTests : StarDriveTest
         AssertEqual(0f, Homeworld.HabitatsResearchBonus, "no research");
     }
 
+    [TestMethod]
+    public void TheDesignerTooltipsSayWhatTheBonusesDo()
+    {
+        foreach (GameText tip in new[] { GameText.HabitatPopulationTip, GameText.HabitatFoodTip, GameText.HabitatCreditsTip, GameText.HabitatResearchTip })
+        {
+            string text = Localizer.Token(tip);
+            StringAssert.Contains(text, "the planet its habitat orbits", $"{tip}: the designer has no planet of its own");
+            StringAssert.Contains(text, "Only the biggest such module on a habitat counts", $"{tip}: as ShipDesign counts them");
+        }
+        StringAssert.Contains(Localizer.Token(GameText.HabitatCreditsTip), "taxed", "credits are taxed like a building's Income");
+    }
+
     // ---- recounted only when an orbital is added or removed, never every turn ----
 
     [TestMethod]
