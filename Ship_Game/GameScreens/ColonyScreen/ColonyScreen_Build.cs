@@ -276,8 +276,6 @@ namespace Ship_Game
                 if (P.IsOutOfOrbitalsLimit(ship, orbitalsQueued, habitatsQueued))
                 {
                     GameAudio.NegativeClick();
-                    if (P.IsOutOfHabitatsLimit(ship, habitatsQueued)) // tell the player why
-                        ScreenManager.AddScreen(new MessageBoxScreen(this, Planet.HabitatsLimitText, MessageBoxButtons.Ok));
                     return;
                 }
 

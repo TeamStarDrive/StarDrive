@@ -82,7 +82,6 @@ public class HabitatStationTests : StarDriveTest
         Assert.IsFalse(Homeworld.IsOutOfOrbitalsLimit(Habitat), "a limit of 3 allows a third habitat");
         AddHabitat();
         Assert.IsTrue(Homeworld.IsOutOfOrbitalsLimit(Habitat), "a limit of 3 blocks a fourth");
-        StringAssert.Contains(Planet.HabitatsLimitText, "3", "the message shows the setting");
 
         GlobalStats.Defaults.MaxHabitatsPerPlanet = 0;
         Assert.IsFalse(Homeworld.IsOutOfOrbitalsLimit(Habitat), "0 means no limit");

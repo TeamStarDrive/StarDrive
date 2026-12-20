@@ -22054,13 +22054,6 @@ ScrapBuildingConfirm:
  SPA: "¿Deseas demoler {0}? La mitad del coste de construcción del edificio va al almacenamiento de producción de esta colonia, hasta donde quepa. Un edificio militar también devuelve la mitad de su coste en créditos."
  UKR: "Бажаєте розібрати будівлю «{0}»? Половина вартості її будівництва надійде до сховища виробництва колонії, наскільки вистачить місця. Військова будівля також повертає половину своєї вартості в кредитах."
  PTB: "Deseja sucatear {0}? Metade do custo de construção vai para o armazenamento de produção desta colônia, até onde houver espaço. Um edifício militar também devolve metade do seu custo em créditos."
-MaxHabitatsPerPlanet:
- Id: 7301
- ENG: "Max {0} habitats per planet"
- RUS: "Не более {0} жилых станций на планету"
- SPA: "Máximo {0} hábitats por planeta"
- UKR: "Не більше {0} житлових станцій на планету"
- PTB: "Máximo de {0} habitats por planeta"
 OrbitalHabitatsExtension:
  Id: 7302
  ENG: "Orbital Habitats"

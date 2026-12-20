@@ -6428,8 +6428,6 @@ namespace Ship_Game
         GroupAllowBoardingTip = 7299,
         /// <summary>Do you wish to scrap {0}? Half of the building's construction cost goes to this colony's production storage, as far as it has room. A military building also returns half its credit cost.</summary>
         ScrapBuildingConfirm = 7300,
-        /// <summary>Max {0} habitats per planet</summary>
-        MaxHabitatsPerPlanet = 7301,
         /// <summary>Orbital Habitats</summary>
         OrbitalHabitatsExtension = 7302,
         /// <summary>Stations and platforms with habitat modules add population, food, credits or research to the planet they orbit. Switched off, they can't be built and give nothing.</summary>

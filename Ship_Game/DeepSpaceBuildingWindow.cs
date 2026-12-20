@@ -180,8 +180,6 @@ namespace Ship_Game
             else
             {
                 GameAudio.NegativeClick();
-                if (TargetPlanet?.Owner == Player && TargetPlanet.IsOutOfHabitatsLimit(ShipToBuild)) // tell the player why
-                    Screen.ScreenManager.AddScreen(new MessageBoxScreen(Screen, Planet.HabitatsLimitText, MessageBoxButtons.Ok));
             }
         }
 

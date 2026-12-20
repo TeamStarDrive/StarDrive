@@ -138,9 +138,6 @@ namespace Ship_Game
         // Max orbital habitats per planet (built + queued), Globals.yaml MaxHabitatsPerPlanet; 0 = no limit
         public static int HabitatsLimit => GlobalStats.Defaults.MaxHabitatsPerPlanet;
 
-        // "Max {N} habitats per planet", shown when another habitat can't be queued
-        public static string HabitatsLimitText => string.Format(Localizer.Token(GameText.MaxHabitatsPerPlanet), HabitatsLimit);
-
         // Orbital habitats `owner` has at this planet: built ones it owns + ones it has queued here.
         // Only habitats count: platforms, stations and shipyards without a habitat module never do.
         int NumHabitats(Empire owner)
