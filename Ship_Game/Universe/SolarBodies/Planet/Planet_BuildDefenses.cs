@@ -69,7 +69,7 @@ namespace Ship_Game
             foreach (Ship orbital in OrbitalStations)
             {
                 if (orbital.ShipData.Role == role && !orbital.ShipData.IsShipyard  // shipyards are not defense stations
-                                                  && !orbital.ShipData.IsHabitat
+                                                  && !CountsAsHabitat(orbital.ShipData)
                                                   && !orbital.IsConstructor)
                 {
                     orbitalList.Add(orbital);
@@ -94,7 +94,7 @@ namespace Ship_Game
                 if (g is DeepSpaceBuildGoal bg && bg.IsBuildingOrbitalFor(this))
                 {
                     IShipDesign orbital = bg.ToBuild;
-                    if (orbital.Role == role && !orbital.IsShipyard && !orbital.IsHabitat)
+                    if (orbital.Role == role && !orbital.IsShipyard && !CountsAsHabitat(orbital))
                         ++numOrbitals;
                 }
             }
@@ -128,15 +128,7 @@ namespace Ship_Game
                 return 0;
 
             // a refit replaces a habitat that is already counted
-            int numHabitats = 0;
-            var goals = owner.AI.Goals;
-            for (int i = 0; i < goals.Count; i++)
-            {
-                if (goals[i] is DeepSpaceBuildGoal b && b.OldShip == null && b.IsBuildingOrbitalFor(this) && b.ToBuild.IsHabitat)
-                    ++numHabitats;
-            }
-
-            return numHabitats;
+            return owner.AI.CountGoals(g => g is DeepSpaceBuildGoal b && b.OldShip == null && b.IsBuildingOrbitalFor(this) && b.ToBuild.IsHabitat);
         }
 
         public static int HabitatsLimit => GlobalStats.Defaults.MaxHabitatsPerPlanet;
@@ -464,7 +456,10 @@ namespace Ship_Game
         }
 
         // a habitat deployed at a planet its empire doesn't own, e.g. one invaded while the constructor was on its way
-        public bool IsMisplacedHabitat(Ship orbital) => orbital.IsHabitat && Owner != orbital.Loyalty;
+        public bool IsMisplacedHabitat(Ship orbital) => CountsAsHabitat(orbital.ShipData) && Owner != orbital.Loyalty;
+
+        // with the Orbital Habitats rule off, a station with a habitat module is an ordinary station
+        public bool CountsAsHabitat(IShipDesign design) => design.IsHabitat && Universe?.P.OrbitalHabitats == true;
 
         // Used when mostly the player places orbital in orbit of unowned planet
         public void TryRemoveExcessOrbital(Ship orbital)

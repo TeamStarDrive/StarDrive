@@ -286,4 +286,19 @@ public class HabitatStationTests : StarDriveTest
         AssertEqual(Player, habitat.Loyalty, "its habitat too");
         AssertEqual(Bonus, theirs.HabitatsPopBonus, "and it counts for us");
     }
+
+    [TestMethod]
+    public void WithTheRuleOffAHabitatIsAnOrdinaryStation()
+    {
+        Ship habitat = AddHabitat();
+        Ship enemyHabitat = AddHabitat(Enemy);
+        UState.P.OrbitalHabitats = false;
+        Assert.IsFalse(Homeworld.CountsAsHabitat(Habitat), "with the rule off a habitat design is an ordinary station");
+        Assert.IsFalse(Homeworld.IsMisplacedHabitat(enemyHabitat), "so one at another empire's planet is never refunded as misplaced");
+        Homeworld.WipeOutColony(Enemy);
+        Assert.IsTrue(habitat.Active, "nor destroyed when its planet is left to no one");
+
+        UState.P.OrbitalHabitats = true;
+        Assert.IsTrue(Homeworld.CountsAsHabitat(Habitat), "with the rule on it is a habitat");
+    }
 }

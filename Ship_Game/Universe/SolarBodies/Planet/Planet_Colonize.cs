@@ -113,7 +113,7 @@ namespace Ship_Game
 
             // orbital habitats exist only at an owned planet: a planet left to no one loses them
             if (newOwner == null && oldOwner != null)
-                foreach (Ship habitat in OrbitalStations.Filter(s => s.IsHabitat))
+                foreach (Ship habitat in OrbitalStations.Filter(s => CountsAsHabitat(s.ShipData)))
                     habitat.InstantKill();
 
             UpdateShipyards();

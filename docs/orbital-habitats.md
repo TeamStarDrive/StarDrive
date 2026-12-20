@@ -57,7 +57,7 @@ Habitats also take orbital room: they count toward the 27-orbital limit of a pla
 ## The rule
 
 - "Orbital Habitats" in Rule Options, shown only when the content has a habitat module. It is saved with the game.
-- Off: habitat designs can't be built or queued, give nothing, and the AI ignores them. The ship designer hides
+- Off: habitat designs can't be built or queued, give nothing, and the AI ignores them. One already in orbit acts as an ordinary station. The ship designer hides
   habitat modules and Load Design doesn't list habitat designs.
 - A game saved before the rule existed loads with it off.
 

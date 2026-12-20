@@ -1145,7 +1145,7 @@ namespace Ship_Game
             HabitatMaintenance = 0;
             foreach (Ship orbital in OrbitalStations)
             {
-                if (orbital.IsHabitat)
+                if (CountsAsHabitat(orbital.ShipData))
                     HabitatMaintenance += orbital.GetMaintCost(Owner);
                 else
                     SpaceDefMaintenance += orbital.GetMaintCost(Owner);

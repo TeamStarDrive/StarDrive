@@ -435,4 +435,18 @@ public class HabitatGovernorTests : StarDriveTest
         AddHabitat();
         Assert.IsNull(ShipBuilder.PickHabitat(Player, Colony), "with every cap full no habitat is worth building here");
     }
+
+    [TestMethod]
+    public void WithTheRuleOffAHabitatsUpkeepIsSpaceDefense()
+    {
+        Ship habitat = AddHabitat();
+        float upkeep = habitat.GetMaintCost(Player);
+        CountOrbitalUpkeep();
+        AssertEqual(0.001f, upkeep, Colony.HabitatMaintenance, "setup: with the rule on its upkeep is civilian");
+
+        UState.P.OrbitalHabitats = false;
+        CountOrbitalUpkeep();
+        AssertEqual(0f, Colony.HabitatMaintenance, "with the rule off it is not");
+        AssertEqual(0.001f, upkeep, Colony.SpaceDefMaintenance, "but space defense, like any orbital");
+    }
 }
