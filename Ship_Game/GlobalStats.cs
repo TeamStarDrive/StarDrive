@@ -160,8 +160,8 @@ public static class GlobalStats
     public static int IconSize = 1;
 
     // USER_EXPERIENCE
-    // 1, 1.5, 2 or 3; 0 until the player picks one (see UI.UIScale.Setting)
-    public static float UIScale;
+    public static bool EnableUIScale;
+    public static float UIScale = 1.5f;
     // set once the saved resolution has been through MoveResolutionSavedBeforeDpiAware, so a chosen size stays
     public static bool ResolutionIsDpiAware;
 
@@ -387,7 +387,7 @@ public static class GlobalStats
         GetSetting(config, "PauseOnNotification", ref PauseOnNotification);
         GetSetting(config, "IconSize", ref IconSize);
         IconSize = Math.Max(1, IconSize); // BUGFIX: must be at least 1
-        // written with InvariantCulture (WriteSetting), so 1.5 is not read as 15 where ',' is the decimal point
+        GetSetting(config, "EnableUIScale", ref EnableUIScale);
         GetSetting(config, "UIScale", ref UIScale, (string s, out float v) => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v));
         GetSetting(config, "ZoomTracking", ref ZoomTracking);
         GetSetting(config, "CameraPanSpeed", ref CameraPanSpeed);
@@ -604,6 +604,7 @@ public static class GlobalStats
         WriteSetting(config, "NotifyEmptyPlanetQueue", NotifyEmptyPlanetQueue);
         WriteSetting(config, "PauseOnNotification", PauseOnNotification);
         WriteSetting(config, "IconSize", IconSize);
+        WriteSetting(config, "EnableUIScale", EnableUIScale);
         WriteSetting(config, "UIScale", UIScale);
         WriteSetting(config, "ResolutionIsDpiAware", ResolutionIsDpiAware);
         WriteSetting(config, "ZoomTracking", ZoomTracking);

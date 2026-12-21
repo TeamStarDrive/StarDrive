@@ -68,7 +68,7 @@ public class UIScaleScreenTests : ScreenTest
                 Assert.AreNotEqual("1920 x 1080", resolution.ActiveName, "not the layout's size");
 
             var scales = all.OfType<DropOptions<float>>().Single();
-            AssertEqual(4, scales.Count, "3840x2160 fits 1x, 1.5x, 2x and 3x");
+            AssertEqual(3, scales.Count, "3840x2160 fits 1.5x, 2x and 3x");
             AssertEqual("2x", scales.ActiveName);
 
             // the drop-downs down the left column (resolution, scale, language) start in one line; the sound device's
@@ -82,7 +82,7 @@ public class UIScaleScreenTests : ScreenTest
         OnScreen(2560, 1440, 2, () =>
         {
             var options = Open(new OptionsScreen(MainMenu()));
-            AssertEqual(3, AllElements(options).OfType<DropOptions<float>>().Single().Count, "3x needs 3840x2160, so 2560x1440 lists 1x, 1.5x and 2x");
+            AssertEqual(2, AllElements(options).OfType<DropOptions<float>>().Single().Count, "3x needs 3840x2160, so 2560x1440 lists 1.5x and 2x");
         });
     }
     [TestMethod] public void AvailableModsScales() => CheckScreen(typeof(AvailableModsScreen), () => new AvailableModsScreen(MainMenu()));
@@ -205,23 +205,22 @@ public class UIScaleScreenTests : ScreenTest
             MainMenuScreen menu = MainMenu();
             AssertEqual(false, menu.LowRes, "2560x1440 at 1x");
 
-            GlobalStats.UIScale = 2;
+            SetUIScale(2);
             ReloadAllScreens();
             AssertEqual(2, menu.LayoutScale);
             AssertEqual(true, menu.LowRes, "laid out in 1280x720 at 2x");
 
-            GlobalStats.UIScale = 1;
+            SetUIScale(1);
             ReloadAllScreens();
             AssertEqual(false, menu.LowRes, "2560x1440 at 1x again");
         });
     }
 
-    // the game picks the scale: 2x at 3840x2160, 1x at 1920x1080, the same 1920x1080 layout
     [TestMethod]
     public void AFullScreenScreenStaysFullScreenWhenResolutionAndScaleChangeTogether()
     {
         LoadAllGameData();
-        OnScreen(3840, 2160, 0, () =>
+        OnScreen(3840, 2160, 2, () =>
         {
             MainMenuScreen menu = MainMenu();
             AssertEqual(2, menu.LayoutScale);
@@ -229,8 +228,8 @@ public class UIScaleScreenTests : ScreenTest
 
             Game.SetVirtualScreen(1920, 1080);
             ReloadAllScreens();
-            AssertEqual(1, menu.LayoutScale);
-            AssertEqual(new SDGraphics.Rectangle(0, 0, 1920, 1080), menu.Rect, "1920x1080 at 1x");
+            AssertEqual(1.5f, menu.LayoutScale);
+            AssertEqual(new SDGraphics.Rectangle(0, 0, 1280, 720), menu.Rect, "1920x1080 fits 1.5x");
 
             Game.SetVirtualScreen(3840, 2160);
             ReloadAllScreens();

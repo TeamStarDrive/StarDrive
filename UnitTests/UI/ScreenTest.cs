@@ -51,13 +51,13 @@ public class ScreenTest : StarDriveTest
     protected ScreenShot Capture(string name, int width, int height, float uiScale, Func<GameScreen> open, float seconds = 1.5f,
                                  Func<GameScreen, bool> ready = null)
     {
-        float oldScale = GlobalStats.UIScale;
+        var oldScale = (GlobalStats.EnableUIScale, GlobalStats.UIScale);
         GraphicsDevice device = Game.GraphicsDevice;
         using var frame = new RenderTarget2D(device, width, height, mipMap: false, SurfaceFormat.Color,
                                              DepthFormat.Depth24Stencil8, 0, RenderTargetUsage.PreserveContents);
         try
         {
-            GlobalStats.UIScale = uiScale;
+            SetUIScale(uiScale);
             Game.SetVirtualScreen(width, height);
             // the same untouched screen at every scale: no real mouse, and the cursor hovering nothing
             EnableMockInput(true);
@@ -117,15 +117,15 @@ public class ScreenTest : StarDriveTest
 
     /// <summary>
     /// Runs `test` on a `width` x `height` virtual screen with the UI Scale option at `uiScale`
-    /// (0: the game picks), then closes every screen it opened and puts the screen and option back.
+    /// (1: turned off), then closes every screen it opened and puts the screen and option back.
     /// For tests that change the screen or the option while screens are open, e.g. as Options' Apply does.
     /// </summary>
     protected static void OnScreen(int width, int height, float uiScale, Action test)
     {
-        float oldScale = GlobalStats.UIScale;
+        var oldScale = (GlobalStats.EnableUIScale, GlobalStats.UIScale);
         try
         {
-            GlobalStats.UIScale = uiScale;
+            SetUIScale(uiScale);
             Game.SetVirtualScreen(width, height);
             test();
         }
@@ -135,13 +135,19 @@ public class ScreenTest : StarDriveTest
         }
     }
 
-    static void CloseScreensAndRestore(float oldScale)
+    protected static void SetUIScale(float uiScale)
+    {
+        GlobalStats.EnableUIScale = uiScale > 1f;
+        GlobalStats.UIScale = uiScale;
+    }
+
+    static void CloseScreensAndRestore((bool Enabled, float Scale) old)
     {
         foreach (GameScreen screen in Game.Manager.Screens.Reverse().ToArray())
             Game.Manager.RemoveScreen(screen); // not ExitScreen: some screens save settings when they exit
         // as the game does before a universe loads: the main menu's ships are in the 3D scene still, unloaded
         Game.Manager.ClearScene();
-        GlobalStats.UIScale = oldScale;
+        (GlobalStats.EnableUIScale, GlobalStats.UIScale) = old;
         Game.RestoreScreen();
     }
 

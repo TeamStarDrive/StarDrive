@@ -428,7 +428,7 @@ files while the game runs.
 
 #### UI Scale (`UI/UIScale.cs`)
 
-The UI Scale option (Options → UI Scale: 1x, 1.5x, 2x, 3x; 2x by default from 1440 tall, 3x from 2880) draws screens
+The UI Scale option (Options → Enable UI Scale, off by default, then 1.5x, 2x or 3x; from 1920x1080) draws screens
 bigger on high-resolution displays. A screen is laid out once, in small "layout" units, and drawn that many times bigger:
 
 - **Every screen scales.** `GameScreen.ScalesWithUI` is true for every screen; a screen laid out in the screen's own

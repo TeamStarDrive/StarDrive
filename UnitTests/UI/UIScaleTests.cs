@@ -1,6 +1,8 @@
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDGraphics;
 using Ship_Game;
+using Ship_Game.GameScreens.MainMenu;
 using Ship_Game.Graphics;
 using Ship_Game.UI;
 
@@ -9,19 +11,6 @@ namespace UnitTests.UI;
 [TestClass]
 public class UIScaleTests : ScreenTest
 {
-    [TestMethod]
-    public void TheGamePicksTwoTimesFrom1440TallAndThreeTimesFrom5K()
-    {
-        AssertEqual(3, UIScale.DefaultFor(7680, 4320), "8K");
-        AssertEqual(3, UIScale.DefaultFor(5120, 2880), "5K");
-        AssertEqual(2, UIScale.DefaultFor(3840, 2160));
-        AssertEqual(2, UIScale.DefaultFor(5120, 2160), "ultrawide 4K");
-        AssertEqual(2, UIScale.DefaultFor(3440, 1440), "ultrawide 1440p");
-        AssertEqual(2, UIScale.DefaultFor(2560, 1440));
-        AssertEqual(1, UIScale.DefaultFor(2752, 1152), "3440x1440 under 125% Windows scaling is too short for 2x");
-        AssertEqual(1, UIScale.DefaultFor(1920, 1080));
-    }
-
     [TestMethod]
     public void TheScaleFallsBackToTheBiggestThatLeavesAPlayableLayout()
     {
@@ -33,21 +22,112 @@ public class UIScaleTests : ScreenTest
         AssertEqual(1, UIScale.Fit(0, 3840, 2160), "never below 1x");
     }
 
+    static readonly (int W, int H)[] CommonScreens = { (1366, 768), (1920, 1080), (2560, 1440), (3440, 1440), (3840, 2160), (7680, 4320) };
+
     [TestMethod]
-    public void ThePlayersChoiceWinsOverTheDefault()
+    public void NoScreenIsScaledUntilThePlayerEnablesIt()
     {
-        float saved = GlobalStats.UIScale;
-        try
+        foreach ((int w, int h) in CommonScreens)
         {
-            GlobalStats.UIScale = 3;
-            AssertEqual(3, UIScale.Setting);
-            GlobalStats.UIScale = 0;
-            AssertEqual(UIScale.DefaultFor(GameBase.ScreenWidth, GameBase.ScreenHeight), UIScale.Setting, "not chosen yet");
+            OnScreen(w, h, 2, () =>
+            {
+                GlobalStats.EnableUIScale = false;
+                AssertEqual(1, UIScale.ForScreens, $"{w}x{h}");
+            });
         }
-        finally
+    }
+
+    static InputState ClickAt(Vector2 pos)
+    {
+        var mouse = new MockInputProvider { MousePos = pos };
+        var input = new InputState { Provider = mouse };
+        input.Update(new UpdateTimes(1 / 60f, 0f));
+        mouse.LeftMouse = SDGraphics.Input.ButtonState.Pressed;
+        input.Update(new UpdateTimes(1 / 60f, 0f));
+        return input;
+    }
+
+    static (UICheckBox Enable, DropOptions<float> Scales) OpenOptions()
+    {
+        var options = new OptionsScreen(new MainMenuScreen());
+        Game.Manager.AddScreenAndLoadContent(options);
+        UIElementV2[] all = AllElements(options).ToArray();
+        return (all.OfType<UICheckBox>().Single(c => c.Text.Text == Localizer.Token(GameText.EnableUIScale)),
+                all.OfType<DropOptions<float>>().Single());
+    }
+
+    [TestMethod]
+    public void TickingEnableUIScaleTurnsTheListOnAt1p5x()
+    {
+        LoadAllGameData();
+        OnScreen(3840, 2160, 1, () =>
         {
-            GlobalStats.UIScale = saved;
+            GlobalStats.UIScale = 1.5f;
+            (UICheckBox enable, DropOptions<float> scales) = OpenOptions();
+            AssertEqual(false, enable.Locked);
+            AssertEqual(true, scales.Locked, "grayed out while UI Scale is off");
+            AssertEqual("1x", scales.ActiveName);
+            scales.HandleInput(ClickAt(scales.Center));
+            AssertEqual(false, scales.Open, "a grayed out list does not open");
+
+            enable.HandleInput(ClickAt(enable.Center));
+            AssertEqual(true, enable.Checked);
+            AssertEqual(false, GlobalStats.EnableUIScale, "not before Apply");
+            AssertEqual(false, scales.Locked);
+            AssertEqual("1.5x", scales.ActiveName);
+            AssertEqual(3, scales.Count, "1.5x, 2x and 3x");
+            scales.HandleInput(ClickAt(scales.Center));
+            AssertEqual(true, scales.Open);
+
+            enable.HandleInput(ClickAt(enable.Center));
+            AssertEqual(true, scales.Locked);
+            AssertEqual("1x", scales.ActiveName);
+            AssertEqual(1, UIScale.ForScreens);
+        });
+    }
+
+    [TestMethod]
+    public void Below1080pEnableUIScaleIsGrayedOut()
+    {
+        LoadAllGameData();
+        foreach ((int w, int h, bool fits) in new[] { (1366, 768, false), (1600, 900, false), (1920, 1080, true) })
+        {
+            OnScreen(w, h, 1, () =>
+            {
+                (UICheckBox enable, _) = OpenOptions();
+                AssertEqual(!fits, enable.Locked, $"{w}x{h}");
+                AssertEqual(Localizer.Token(fits ? GameText.EnableUIScaleTip : GameText.UIScaleTooSmallTip), enable.Tooltip.Text);
+                enable.HandleInput(ClickAt(enable.Center));
+                AssertEqual(fits, enable.Checked, $"{w}x{h}");
+            });
         }
+    }
+
+    [TestMethod]
+    public void EnableUIScaleFitsBesideItsListInEveryLanguage()
+    {
+        LoadAllGameData();
+        OnScreen(1920, 1080, 1, () =>
+        {
+            Language before = GlobalStats.Language;
+            try
+            {
+                foreach (Language language in System.Enum.GetValues(typeof(Language)))
+                {
+                    GlobalStats.Language = language;
+                    ResourceManager.LoadLanguage(language);
+                    Fonts.LoadFonts(ResourceManager.RootContent, language);
+                    (UICheckBox enable, DropOptions<float> scales) = OpenOptions();
+                    Assert.IsTrue(enable.Right <= scales.X, $"{language}: '{enable.Text.Text}' ends at {enable.Right}, its list starts at {scales.X}");
+                }
+            }
+            finally
+            {
+                GlobalStats.Language = before;
+                ResourceManager.LoadLanguage(before);
+                Fonts.LoadFonts(ResourceManager.RootContent, before);
+            }
+        });
     }
 
     [TestMethod]
@@ -136,7 +216,5 @@ public class UIScaleTests : ScreenTest
         Assert.AreEqual((3440, 1440), GlobalStats.FirstLaunchResolution(3440, 1440));
         Assert.AreEqual((1920, 1080), GlobalStats.FirstLaunchResolution(1920, 1080));
         Assert.AreEqual((800, 600), GlobalStats.FirstLaunchResolution(640, 480));
-        // and a 4K screen gets the 2x UI Scale by default, so it is readable
-        Assert.AreEqual(2, UIScale.DefaultFor(3840, 2160));
     }
 }

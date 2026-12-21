@@ -6428,8 +6428,12 @@ namespace Ship_Game
         GroupAllowBoardingTip = 7299,
         /// <summary>Do you wish to scrap {0}? Half of the building's construction cost goes to this colony's production storage, as far as it has room. A military building also returns half its credit cost.</summary>
         ScrapBuildingConfirm = 7300,
-        /// <summary>UI Scale</summary>
-        UIScale = 7301,
+        /// <summary>Enable UI Scale</summary>
+        EnableUIScale = 7301,
+        /// <summary>Makes menus, buttons and text bigger, for high resolution screens. Choose how much bigger in the list beside it.</summary>
+        EnableUIScaleTip = 7302,
+        /// <summary>UI Scale needs a resolution of at least 1920x1080.</summary>
+        UIScaleTooSmallTip = 7303,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>
