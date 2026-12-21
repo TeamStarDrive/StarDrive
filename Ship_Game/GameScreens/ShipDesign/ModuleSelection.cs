@@ -183,6 +183,7 @@ namespace Ship_Game
         ShipModule ScrolledModule;
 
         void NoteBottom(float y) => StatsBottom = Math.Max(StatsBottom, y);
+        void NoteStatBottom(in Vector2 cursor) => NoteBottom(cursor.Y + Fonts.Arial12Bold.LineSpacing);
 
         // where the stats show: under the panel's tab, inside its frame
         RectF ActiveModView => new(ActiveModSubMenu.X, ActiveModSubMenu.Y + 30,
@@ -370,7 +371,7 @@ namespace Ship_Game
                 return;
 
             Screen.DrawStat(ref cursor, text, stat, Color.White, toolTipId, spacing: ActiveModStatSpacing, isPercent: isPercent);
-            NoteBottom(cursor.Y);
+            NoteStatBottom(cursor);
         }
 
         void DrawStatCustomColor(ref Vector2 cursor, LocalizedText text, float stat, LocalizedText toolTipId, Color color, bool isPercent = true)
@@ -378,7 +379,7 @@ namespace Ship_Game
             if (stat.AlmostEqual(0))
                 return;
             Screen.DrawStat(ref cursor, text, stat, color, toolTipId, spacing: ActiveModStatSpacing, isPercent: isPercent);
-            NoteBottom(cursor.Y);
+            NoteStatBottom(cursor);
         }
 
         void DrawModuleStats(SpriteBatch batch, ShipModule mod, Vector2 modTitlePos, float starty)
@@ -724,7 +725,7 @@ namespace Ship_Game
             if (effect.NotEqual(1))
             {
                 Screen.DrawStatBadPercentLower1(ref cursor, description, effect, Color.White, GameText.IndicatesAnyBonusOrPenalty, ActiveModStatSpacing);
-                NoteBottom(cursor.Y);
+                NoteStatBottom(cursor);
             }
         }
     }

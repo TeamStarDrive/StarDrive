@@ -57,4 +57,82 @@ public class ShipyardLayoutTests : UIScaleTestBase
                 AssertEqual(left[0].Y, button.Y, $"{button.Text.Text} is not in line with the buttons on the left");
         });
     }
+
+    static IEnumerable<string> TallModules => ResourceManager.ShipModuleTemplates.Where(m => m.IsWeapon).Select(m => m.UID).Take(25);
+
+    [TestMethod]
+    public void AllOfTheActiveModulesStatsScrollIntoView()
+    {
+        OnScreen(1280, 720, 1, () =>
+        {
+            ShipDesignScreen shipyard = OpenShipyard();
+            ModuleSelection panel = shipyard.ModuleSelectComponent;
+            RectF module = AllElements(shipyard).OfType<Submenu>().Single(s => s.Tabs.Count > 0 && s.Tabs[0].Title == "Active Module").RectF;
+            int viewBottom = (int)module.Bottom - 8;
+            using var frame = new RenderTarget2D(Game.GraphicsDevice, 1280, 720);
+            int scrolled = 0;
+            foreach (string uid in TallModules)
+            {
+                shipyard.SetActiveModule(uid, ModuleOrientation.Normal, 0, "");
+                Draw(shipyard, frame);
+                if (panel.ActiveModMaxScroll <= 0f)
+                    continue;
+                ++scrolled;
+                ScrollToTheEnd(panel, module.Center);
+                XnaColor[] pixels = Draw(shipyard, frame);
+                for (int y = viewBottom - 4; y < viewBottom; ++y)
+                    for (int x = (int)module.X + 12; x < module.Right - 12; ++x)
+                        Assert.IsTrue(pixels[y * frame.Width + x].G < 150, $"{uid}: a stat is still cut off at the panel's bottom ({x},{y}) when scrolled to the end");
+            }
+            Assert.IsTrue(scrolled > 0, "setup: no module's stats run past the panel");
+        });
+    }
+
+    static XnaColor[] Draw(ShipDesignScreen shipyard, RenderTarget2D frame)
+    {
+        Game.GraphicsDevice.SetRenderTarget(frame);
+        Game.GraphicsDevice.Clear(XnaColor.Black);
+        SpriteBatch batch = Game.Manager.SpriteBatch;
+        batch.SafeBegin();
+        shipyard.ModuleSelectComponent.Update(1 / 60f);
+        shipyard.ModuleSelectComponent.Draw(batch, new DrawTimes());
+        batch.SafeEnd();
+        Game.GraphicsDevice.SetRenderTarget(null);
+        var pixels = new XnaColor[frame.Width * frame.Height];
+        frame.GetData(pixels);
+        return pixels;
+    }
+
+    static InputState WheelDownAt(Vector2 pos)
+    {
+        var mouse = new MockInputProvider { MousePos = pos };
+        var input = new InputState { Provider = mouse };
+        input.Update(new UpdateTimes(1 / 60f, 0f));
+        mouse.ScrollWheel = -120;
+        input.Update(new UpdateTimes(1 / 60f, 0f));
+        return input;
+    }
+
+    static void ScrollToTheEnd(ModuleSelection panel, Vector2 over)
+    {
+        for (int i = 0; i < 30; ++i)
+            Assert.IsTrue(panel.HandleInput(WheelDownAt(over)), "the wheel scrolls stats that do not fit");
+    }
+
+    [TestMethod]
+    public void TheActiveModuleTakesTheWheelOnlyWhenItScrolls()
+    {
+        OnScreen(1920, 1080, 1, () =>
+        {
+            ShipDesignScreen shipyard = OpenShipyard();
+            ModuleSelection panel = shipyard.ModuleSelectComponent;
+            shipyard.SetActiveModule(ResourceManager.ShipModuleTemplates.First(m => !m.IsWeapon).UID, ModuleOrientation.Normal, 0, "");
+            using var frame = new RenderTarget2D(Game.GraphicsDevice, 1920, 1080);
+            Draw(shipyard, frame);
+            AssertEqual(0f, panel.ActiveModMaxScroll, "its stats fit");
+            RectF module = AllElements(shipyard).OfType<Submenu>().Single(s => s.Tabs.Count > 0 && s.Tabs[0].Title == "Active Module").RectF;
+            Assert.IsFalse(panel.HandleInput(WheelDownAt(module.Center)), "the panel took the wheel with nothing to scroll");
+        });
+    }
+
 }
