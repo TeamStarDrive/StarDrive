@@ -350,12 +350,11 @@ namespace Ship_Game
         public override void LoadContent()
         {
             Log.Write(ConsoleColor.Cyan, "UniverseScreen.LoadContent");
-            // a reload (UI Scale or graphics change) disposes the open planet's panel: it opens again below
+            if (FogMap != null)
+                UState.FogMapBytes = ContentManager.RawContent.TexExport.ToAlphaBytes(FogMap);
             Planet viewedPlanet = LookingAtPlanet ? workersPanel?.P : null;
             bool combatView = workersPanel is CombatScreen;
             var viewBefore = (transitionStartPosition, HeightBeforePlanetView, returnToShip, StayOnViewedPlanet);
-            if (FogMap != null)
-                UState.FogMapBytes = ContentManager.RawContent.TexExport.ToAlphaBytes(FogMap);
             RemoveAll();
             UnloadGraphics();
 
