@@ -431,8 +431,7 @@ files while the game runs.
 The UI Scale option (Options → Enable UI Scale, off by default, then 1.5x, 2x or 3x; from 1920x1080) draws screens
 bigger on high-resolution displays. A screen is laid out once, in small "layout" units, and drawn that many times bigger:
 
-- **Every screen scales.** `GameScreen.ScalesWithUI` is true for every screen; a screen laid out in the screen's own
-  pixels could override it to false (none does). A screen's `LayoutScale` is the UI Scale, the biggest of
+- **Every screen scales.** A screen's `LayoutScale` is the UI Scale, the biggest of
   `UIScale.Scales` up to the option that keeps the layout 1280x720 or more (`UIScale.Fit`), and its
   `ScreenWidth`/`ScreenHeight` are the screen's pixels divided by it, rounded up (`UIScale.LayoutSize`: 2560 at 1.5x
   is 1707), so a full-screen layout covers every pixel. Lay out with `ScreenWidth`, `ScreenHeight` and `ScreenCenter`, never

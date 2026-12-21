@@ -90,14 +90,8 @@ namespace Ship_Game
         public Vector2 ScreenArea   => new(ScreenWidth, ScreenHeight);
         public Vector2 ScreenCenter => ScreenArea * 0.5f;
 
-        /// <summary>
-        /// Drawn bigger by the UI Scale option (see UI.UIScale): lay out with ScreenWidth and ScreenHeight, not
-        /// GameBase's screen size. A screen laid out in the screen's own pixels overrides this to false.
-        /// </summary>
-        protected virtual bool ScalesWithUI => true;
-
         /// <summary>The UI Scale setting changed since this screen was laid out</summary>
-        internal bool LaidOutAtAnotherScale => LayoutScale != (ScalesWithUI ? UIScale.ForScreens : 1);
+        internal bool LaidOutAtAnotherScale => LayoutScale != UIScale.ForScreens;
 
         /// <summary>How many times bigger this screen is drawn</summary>
         public float LayoutScale { get; private set; } = 1f;
@@ -107,7 +101,7 @@ namespace Ship_Game
 
         void UpdateLayoutScale()
         {
-            float scale = ScalesWithUI ? UIScale.ForScreens : 1f;
+            float scale = UIScale.ForScreens;
             if (scale != LayoutScale)
             {
                 bool fullScreen = Rect.X == 0 && Rect.Y == 0 && Rect.Width == LaidOutWidth && Rect.Height == LaidOutHeight;
