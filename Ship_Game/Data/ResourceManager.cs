@@ -921,6 +921,8 @@ namespace Ship_Game
 
         public static IReadOnlyCollection<TroopDesign> TroopDesigns => TroopDesignsDict.Values;
 
+        internal static object TroopDesignsVersion => TroopDesignsDict;
+
         public static bool SaveTroopDesign(TroopDesign design)
         {
             string folder = PlayerTroopDesignsFolder;

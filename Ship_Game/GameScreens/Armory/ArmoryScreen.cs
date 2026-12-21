@@ -74,6 +74,7 @@ namespace Ship_Game.GameScreens.Armory
         readonly Array<RectF> SwatchRects = new();
         ArmoryItem HeldItem;
         UIButton BuildingWeaponsButton;
+        UIButton TroopDoctrineButton;
         Planet ColonyAfterLeaving;
 
         static readonly LoadoutKind[] Kinds = { LoadoutKind.Weapons, LoadoutKind.Armor, LoadoutKind.Gear };
@@ -143,6 +144,9 @@ namespace Ship_Game.GameScreens.Armory
             BuildingWeaponsButton = Button(ButtonStyle.Default, 0, 0, GameText.BuildingWeapons, b => OpenBuildingWeapons());
             BuildingWeaponsButton.Tooltip = GameText.OpenBuildingWeaponsTip;
             BuildingWeaponsButton.Pos = new Vector2(rightX + SideWidth / 2f - BuildingWeaponsButton.Width / 2f, StatsRect.Bottom + 12f);
+            TroopDoctrineButton = Button(ButtonStyle.Default, 0, 0, GameText.TroopDoctrine, b => OpenTroopDoctrine());
+            TroopDoctrineButton.Tooltip = GameText.OpenTroopDoctrineTip;
+            TroopDoctrineButton.Pos = new Vector2(BuildingWeaponsButton.X, BuildingWeaponsButton.Bottom + 8f);
 
             float midX = SideWidth + 15;
             float midWidth = ScreenWidth - 2 * (SideWidth + 15);
@@ -194,6 +198,12 @@ namespace Ship_Game.GameScreens.Armory
             ScreenManager.AddScreen(new BuildingWeaponsScreen(this));
         }
 
+        void OpenTroopDoctrine()
+        {
+            LetGo();
+            ScreenManager.AddScreen(new TroopDoctrineScreen(this));
+        }
+
         internal void LeaveToColony(Planet p)
         {
             ColonyAfterLeaving = p;
@@ -204,6 +214,7 @@ namespace Ship_Game.GameScreens.Armory
 
         internal ScrollList<ArmoryBodyItem> BodyListForTesting => BodyList;
         internal UIButton BuildingWeaponsButtonForTesting => BuildingWeaponsButton;
+        internal UIButton TroopDoctrineButtonForTesting => TroopDoctrineButton;
         internal Array<Submenu.Tab> GearTabsForTesting => GearPanel.Tabs;
         internal void SelectGearTabForTesting(int tab)
         {

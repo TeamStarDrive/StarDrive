@@ -14,9 +14,10 @@ namespace UnitTests.Troops;
 /// AI empires refit their squads to their automatic design, or the premade design they build instead (3188,
 /// PremadeAITroopDesignTests), once a fresh squad of it, at the same level, is at least a
 /// quarter stronger (3129 A, 3157), checked from each change of that design until no squad left qualifies (3162): squads on their safe colonies that train squads leave for the colony's queue
-/// (3159), and idle ships take theirs to such a colony (3135 B). At most a tenth of an empire's squads, at least one, are
-/// refitting at once (3158). A refitting squad still counts in its system's garrison, and refits never fill a colony's
-/// room for new troops in its queue (3161). The player's squads refit only when the player marks them.
+/// (3159), and idle lone troop ships take theirs to such a colony (3135 B). At most a tenth of an empire's squads, at
+/// least one, are refitting at once (3158). A refitting squad still counts in its system's garrison, and refits never
+/// fill a colony's room for new troops in its queue (3161). Squads aboard a ship with barracks follow its Troop
+/// Doctrine instead (3408, 3409, TroopDoctrineTests). The player's squads refit only when the player marks them.
 /// </summary>
 [TestClass]
 public class AutomaticTroopRefitTests : StarDriveTest
@@ -168,31 +169,18 @@ public class AutomaticTroopRefitTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AShipWaitsUntilThereIsRoomForAllItsSquadsUnlessTheyAreMoreThanTheRoomEverHolds()
+    public void ASquadAboardAnAIShipWithBarracksWaitsForItsDoctrine()
     {
+        Enemy.UnlockEmpireGroundWeapon(Strong);
         Ship carrier = SpawnShip(Carrier, Enemy, Home.Position + new Vector2(40_000));
         carrier.KillAllTroops();
-        Troop[] aboard = { Aboard(carrier), Aboard(carrier), Aboard(carrier) };
-        Squad(Enemy, Home);
-        for (int i = 0; i < 16; ++i)
-            foreach (TroopUnit unit in Squad(Enemy, Home).Units)
-                unit.Weapon = Strong;
+        Troop aboard = Aboard(carrier);
         UState.Objects.UpdateLists();
-        Enemy.UnlockEmpireGroundWeapon(Strong);
-
-        carrier.AI.OrderMoveTo(Home.Position + new Vector2(80_000), Vector2.Up);
-        Enemy.StartMarkedRefits();
-        AssertEqual(1, RefitItems(Home).Length, "setup: the colony's squad refits while the ship is busy");
-        carrier.AI.ClearOrders();
-        Assert.IsTrue(Empire.ShipTakesSquadsNow(carrier), "setup: the ship is idle again");
+        Assert.IsTrue(Empire.ShipTakesSquadsNow(carrier), "setup: the ship is idle");
 
         Enemy.StartMarkedRefits();
-        Assert.IsTrue(!Enemy.AI.HasGoal(GoalType.RefitShipSquads, carrier) && aboard.All(s => s.RefitTo == null),
-                      "with room for 1 of its 3 squads it waits, rather than make a trip for each");
-        FinishQueue(Home);
-        Enemy.StartMarkedRefits();
-        Assert.IsTrue(Enemy.AI.HasGoal(GoalType.RefitShipSquads, carrier), "with the whole room free it goes");
-        AssertEqual(2, aboard.Count(s => s.RefitTo != null), "with as many as the room holds, 2 of 20 squads");
+        Assert.IsTrue(aboard.RefitTo == null && !Enemy.AI.HasGoal(GoalType.RefitShipSquads, carrier),
+                      "a squad that would refit off a lone troop ship is left to the ship's Doctrine (3413)");
     }
 
     [TestMethod]
@@ -263,11 +251,13 @@ public class AutomaticTroopRefitTests : StarDriveTest
         station.KillAllTroops();
         Troop onStation = Aboard(station);
         UState.Objects.UpdateLists();
+        Enemy.StartMarkedRefits();
         Enemy.UnlockEmpireGroundWeapon(Strong);
 
         Home.Quarantine = true;
         Enemy.StartMarkedRefits();
-        Assert.IsTrue(!Enemy.AI.HasGoal(GoalType.RefitShipSquads, station) && onStation.HostShip == station && onStation.RefitTo == null,
+        Assert.IsTrue(onStation.RefitTo != null, "setup: its Doctrine marks its squad once the new weapon changes its pick (3408)");
+        Assert.IsTrue(!Enemy.AI.HasGoal(GoalType.RefitShipSquads, station) && onStation.HostShip == station,
                       "a station keeps its squads while its colony is not safe (3159)");
 
         Home.Quarantine = false;
@@ -288,22 +278,23 @@ public class AutomaticTroopRefitTests : StarDriveTest
         Ship lone = SpawnShip("Human Troop", Enemy, Home.Position + new Vector2(-40_000));
         lone.KillAllTroops();
         Troop alone = Aboard(lone);
-        for (int i = 0; i < 18; ++i)
+        for (int i = 0; i < 17; ++i)
             foreach (TroopUnit unit in Squad(Enemy, Home).Units)
                 unit.Weapon = Strong;
         UState.Objects.UpdateLists();
         Assert.IsTrue(Empire.ShipTakesSquadsNow(carrier) && Empire.ShipTakesSquadsNow(lone), "setup: both ships are idle");
+        Enemy.StartMarkedRefits();
 
         Enemy.UnlockEmpireGroundWeapon(Strong);
         Enemy.StartMarkedRefits();
         Assert.IsTrue(Enemy.AI.HasGoal(GoalType.RefitShipSquads, carrier) && aboard.RefitTo != null,
-                      "the idle ship sets off with its squad marked (3135 B)");
+                      "the idle ship sets off with its squad, marked by its Doctrine (3135 B, 3408)");
         Assert.IsTrue(lone.AI.State == AIState.Rebase && alone.RefitTo != null, "the lone troop ship flies its squad to the colony");
 
         Troop late = Squad(Enemy, Home);
         Enemy.StartMarkedRefits();
         Assert.IsTrue(aboard.RefitTo != null && alone.RefitTo != null, "both keep their marks on the way");
-        Assert.IsTrue(OnPlanet(Home, late), "and, 2 of 21 squads, fill the room (3158)");
+        Assert.IsTrue(OnPlanet(Home, late), "and the lone ship's squad, 1 of 19 outside ships with barracks, fills the room (3158)");
 
         var commander = new SystemCommander(Enemy.AI.DefensiveCoordinator, Home.ParentSystem, Enemy);
         commander.UpdatePlanetTracker();

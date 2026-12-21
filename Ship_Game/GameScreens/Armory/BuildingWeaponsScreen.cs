@@ -102,8 +102,8 @@ namespace Ship_Game.GameScreens.Armory
             list.Reset();
             Listed.Clear();
             BuildingWeaponItem automatic = list.AddItem(new BuildingWeaponItem(Localizer.Token(GameText.Automatic)));
-            for (int focus = 0; focus < Empire.AutomaticBuildingSettings.Length; ++focus)
-                automatic.AddSubItem(Listing(new BuildingWeaponItem(this, Empire.AutomaticBuildingSettings[focus])));
+            for (int focus = 0; focus < Empire.AutomaticSettings.Length; ++focus)
+                automatic.AddSubItem(Listing(new BuildingWeaponItem(this, Empire.AutomaticSettings[focus])));
             automatic.Expand(true);
 
             Array<IWeaponTemplate> weapons = Player.BuildingWeapons();
@@ -158,7 +158,7 @@ namespace Ship_Game.GameScreens.Armory
 
         public static string SettingName(string setting)
         {
-            int focus = Array.IndexOf(Empire.AutomaticBuildingSettings, setting);
+            int focus = Array.IndexOf(Empire.AutomaticSettings, setting);
             if (focus >= 0)
                 return Localizer.Token(AutomaticNames[focus]);
             IWeaponTemplate w = ResourceManager.GetGroundWeaponOrNull(setting);
@@ -170,7 +170,7 @@ namespace Ship_Game.GameScreens.Armory
 
         string[] Shown => Player.PendingBuildingSlotSettingsCopy() ?? Player.CurrentBuildingSlotSettings();
 
-        public bool HasUnexecutedChanges => !Empire.SameBuildingSettings(Edited, Shown);
+        public bool HasUnexecutedChanges => !Empire.SameSettings(Edited, Shown);
 
         internal string EditedSettingForTesting(int slot) => Edited[slot];
 
@@ -209,7 +209,7 @@ namespace Ship_Game.GameScreens.Armory
 
         public void CancelSwitch()
         {
-            if (Player.BuildingSwitchTurnsLeft == 0 && Empire.SameBuildingSettings(Edited, Player.CurrentBuildingSlotSettings()))
+            if (Player.BuildingSwitchTurnsLeft == 0 && Empire.SameSettings(Edited, Player.CurrentBuildingSlotSettings()))
             {
                 GameAudio.NegativeClick();
                 return;
@@ -223,7 +223,7 @@ namespace Ship_Game.GameScreens.Armory
         void UpdateButtons()
         {
             ExecuteButton.Enabled = HasUnexecutedChanges;
-            CancelButton.Enabled = Player.BuildingSwitchTurnsLeft > 0 || !Empire.SameBuildingSettings(Edited, Player.CurrentBuildingSlotSettings());
+            CancelButton.Enabled = Player.BuildingSwitchTurnsLeft > 0 || !Empire.SameSettings(Edited, Player.CurrentBuildingSlotSettings());
         }
 
         void OnWeaponDoubleClicked(BuildingWeaponItem item)
@@ -277,7 +277,7 @@ namespace Ship_Game.GameScreens.Armory
                 }
                 if (input.RightMouseClick)
                 {
-                    SetSlot(HoveredSlot, Empire.DefaultBuildingSlotSetting(HoveredSlot));
+                    SetSlot(HoveredSlot, Empire.DefaultSlotSetting(HoveredSlot));
                     return true;
                 }
             }
@@ -376,7 +376,7 @@ namespace Ship_Game.GameScreens.Armory
             if (art != null)
                 ArmoryScreen.DrawPicture(batch, art, box, Color.White);
 
-            bool automatic = Empire.IsAutomaticBuildingSetting(setting);
+            bool automatic = Empire.IsAutomaticSetting(setting);
             bool changed = Edited[slot] != current[slot];
             float textX = box.Right + 14;
             batch.DrawString(Fonts.Arial14Bold, SettingName(setting), textX, row.Y + 14, changed ? Color.Gold : automatic ? Colors.Cream : Color.White);
@@ -475,7 +475,7 @@ namespace Ship_Game.GameScreens.Armory
         {
             if (base.HandleInput(input))
                 return true;
-            int focus = Setting != null ? Array.IndexOf(Empire.AutomaticBuildingSettings, Setting) : -1;
+            int focus = Setting != null ? Array.IndexOf(Empire.AutomaticSettings, Setting) : -1;
             if (Hovered && focus >= 0)
                 ToolTip.CreateTooltip(BuildingWeaponsScreen.AutomaticTips[focus]);
             return false;
@@ -491,7 +491,7 @@ namespace Ship_Game.GameScreens.Armory
                 batch.DrawString(Fonts.Arial10, Note, X + 6, Y + 12, Color.Gray);
                 return;
             }
-            bool automatic = Empire.IsAutomaticBuildingSetting(Setting);
+            bool automatic = Empire.IsAutomaticSetting(Setting);
             IWeaponTemplate w = ShownWeapon;
             SubTexture art = w != null ? ArmoryScreen.PictureOf(w) : null;
             if (art != null)

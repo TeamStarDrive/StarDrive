@@ -22293,18 +22293,12 @@ ShowObsoleteTroopDesignsTip:
 ChooseTroops:
  Id: 7425
  ENG: "Choose Troops"
-TroopChoiceDynamic:
+TroopChoiceDoctrine:
  Id: 7426
- ENG: "Dynamic"
-TroopChoiceDynamicInfo:
+ ENG: "Doctrine"
+TroopChoiceDoctrineInfo:
  Id: 7427
- ENG: "Best infantry, and vehicles for the troop bays"
-TroopChoiceCurrent:
- Id: 7428
- ENG: "{0}: current design"
-TroopChoiceCurrentInfo:
- Id: 7429
- ENG: "Your default for this body, else its best loadout"
+ ENG: "Follows your Troop Doctrine: vehicles for the troop bays from its vehicle slots, the other squads from its infantry slots"
 TroopVehiclesOverBays:
  Id: 7430
  ENG: "Vehicle squads cannot outnumber this ship's troop bays ({0})."
@@ -22686,6 +22680,90 @@ LandAll:
 LaunchAll:
  Id: 7576
  ENG: "Launch All"
+TroopDesignInShipDesignsNoDelete:
+ Id: 7577
+ ENG: "{0} is chosen for the barracks of these ship designs, so it cannot be deleted:\n{1}"
+TroopDesignInDoctrineNoDelete:
+ Id: 7578
+ ENG: "{0} is in your Troop Doctrine, so it cannot be deleted. Take it out of these slots first:\n{1}"
+DoctrineInfantrySlot:
+ Id: 7579
+ ENG: "Infantry slot {0}"
+DoctrineVehicleSlot:
+ Id: 7580
+ ENG: "Vehicle slot {0}"
+GarrisonInfantrySlot:
+ Id: 7581
+ ENG: "Garrison infantry"
+GarrisonVehicleSlot:
+ Id: 7582
+ ENG: "Garrison vehicles"
+TroopDoctrine:
+ Id: 7583
+ ENG: "Troop Doctrine"
+OpenTroopDoctrineTip:
+ Id: 7584
+ ENG: "Choose the squads your ships' barracks carry and the squads your planets' auto garrison trains."
+DoctrineGarrisonTab:
+ Id: 7585
+ ENG: "Garrison"
+InfantrySlots:
+ Id: 7586
+ ENG: "Infantry slots"
+VehicleSlots:
+ Id: 7587
+ ENG: "Vehicle slots"
+DoctrineNote:
+ Id: 7588
+ ENG: "A ship whose barracks follow the Doctrine takes infantry slot 1 for its first infantry squad, slot 2 for its second and so on, starting over after slot 5, and its vehicles for the troop bays from the vehicle slots the same way. Execute marks every squad aboard such a ship that does not match for refit, and the ship takes it to a colony that trains squads once it is idle. When research changes what an automatic slot picks, the squads aboard that then differ from the Doctrine are marked for refit at once."
+GarrisonNote:
+ Id: 7589
+ ENG: "A planet with auto garrison trains the vehicle slot's design while its vehicles stay at or under this share of its squads, else the infantry slot's. Squads already on a planet are not refit."
+GarrisonVehicleShare:
+ Id: 7590
+ ENG: "Vehicles"
+DoctrineNotExecuted:
+ Id: 7591
+ ENG: "Your Troop Doctrine changes are not executed yet. Execute them?"
+ShipsToRefit:
+ Id: 7592
+ ENG: "Ships to refit"
+SquadsToRefit:
+ Id: 7593
+ ENG: "Squads to refit"
+DoctrineSlotTip:
+ Id: 7594
+ ENG: "Slot {0}: click a design or an automatic setting, then click here to place it. Right-click to reset the slot."
+ShipsNowUse:
+ Id: 7595
+ ENG: "Now: {0}"
+StrengthVsSoldiersVehicles:
+ Id: 7596
+ ENG: "Strength (soldiers/vehicles)"
+DoctrineBalancedTip:
+ Id: 7597
+ ENG: "The best design you have against both soldiers and vehicles: the one whose weaker side, its strength against soldiers or against the armor of the enemy vehicles you have fought, is strongest."
+DoctrineInfantryTip:
+ Id: 7598
+ ENG: "The design you have that is strongest against soldiers, by its soft damage and how long it lasts."
+DoctrineVehicleTip:
+ Id: 7599
+ ENG: "The design you have that is strongest against vehicles, by its hard damage through the armor of the enemy vehicles you have fought, at peace by its hard damage alone, and how long it lasts."
+ShipDesignRefits:
+ Id: 7600
+ ENG: "{0} ships, {1} squads"
+PlanetGarrisonLine:
+ Id: 7601
+ ENG: "Garrison {0}: infantry {1}, vehicles {2}"
+CancelDoctrineTip:
+ Id: 7603
+ ENG: "Drops your changes not executed yet."
+NoAutoGarrisonPlanets:
+ Id: 7604
+ ENG: "No planet of yours has auto garrison on."
+NoDoctrineRefits:
+ Id: 7605
+ ENG: "Every squad aboard your ships matches this Doctrine."
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"

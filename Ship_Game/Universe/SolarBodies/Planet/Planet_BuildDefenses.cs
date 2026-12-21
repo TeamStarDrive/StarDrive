@@ -416,10 +416,17 @@ namespace Ship_Game
             if (troopsWeHave < GarrisonSize && RoomForSquads(Owner) > 0)
             {
                 if (CanBuildInfantry)
-                    BuildSingleMilitiaTroop();
+                    BuildGarrisonSquad();
                 else
                     TryBuildMilitaryBase();
             }
+        }
+
+        void BuildGarrisonSquad()
+        {
+            if (TroopsInTheWorks || Owner.NextGarrisonDesign(this) is not { } design)
+                return;
+            Construction.Enqueue(design, design.IsAutomatic ? null : design.Name, QueueItemType.Troop);
         }
 
         void TryBuildMilitaryBase()

@@ -21,12 +21,12 @@ until they are ready.
 
 ## Current state, for mods
 
-This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-20,
-decisions up to 3402). The decision log below records how it got here, in order; where an older decision or a later
+This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-21,
+decisions up to 3417). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') every race's own vehicles (2b-3), the Armory and Building weapons screen work (step 3), soft and hard damage and no godsight (steps 4a, 4b), backing away from a
-nearer target and no miss sounds (4d), distant blasts and the switch to the field (4e), and the combat screen's assets panel (4f) are built, the parts marked "coming" are
+nearer target and no miss sounds (4d), distant blasts and the switch to the field (4e), the combat screen's assets panel (4f) and the Troop Doctrine (4g) are built, the parts marked "coming" are
 planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
 ### What a mod needs for Saturn
@@ -569,16 +569,44 @@ A tech unlocks pieces as it unlocks ground weapons:
   file has both flags is not used as the default. The best loadout cannot be marked. In the Armory, saving a design as
   the default, or under a new name, saves it without the mark.
 - A new ship comes with the squads its troop modules supply (modules with `TroopsSupplied`, other than hangars:
-  barracks and sickbays). In the ship designer each is set to Dynamic, to a body's current design or to one design by
-  name (3094, 3106). Dynamic gives the best infantry body by its `SoftAttack`, and the best vehicle by its
-  `HardAttack` for the squads beyond the ship's troop bays, up to their number, with none on a ship without troop bays
-  (3108; the old count gave one more). A body's current design is the player's default for it, else its best loadout; a design by name is built as
-  saved while the empire can build it, else the module is dynamic. AI ships are always dynamic. Creatures are never
-  picked.
+  barracks and sickbays). In the ship designer each is set to the Doctrine or to one design by name (3403). A design
+  by name is built as saved while the empire can build it, even once obsolete, else the module follows the Doctrine;
+  the designer lists no obsolete design. AI ships always follow the Doctrine (3409). Creatures are never picked.
+- The Doctrine makes vehicles of the ship's squads beyond its troop bays, up to their number, none on a ship without
+  troop bays (3108), the first from vehicle slot 1, the second from slot 2 and so on, and infantry of the others from
+  the infantry slots the same way, starting over after slot 5 (3406). Squads by name come first, and their vehicles
+  count against the bays. With no vehicle body researched, all are infantry.
 - Vehicles are offered only for a design with troop bays, and the designer refuses a module or a choice that would
   give the ship more vehicle squads than troop bays; vehicles set on a ship whose bays were taken out come as infantry
-  (3109). A troop module's choice is saved in its slot's hangar column of the `.design` file: empty for Dynamic,
-  `*` and the troop type for a body's current design (`*Space Marine`), else a troop design's name.
+  (3109). A troop module's choice is saved in its slot's hangar column of the `.design` file: empty for the Doctrine,
+  else a troop design's name. A body's current design saved before the Doctrine (`*` and the troop type,
+  `*Space Marine`) now follows the Doctrine (3403).
+- The Troop Doctrine screen, opened by the Troop Doctrine button in the Armory, sets the Doctrine (3405, 3411): the
+  designs on the left with Troops and Vehicles tabs, the three automatic settings first, and on the Ships tab 5
+  infantry slots and 5 vehicle slots, each a design or Balanced, Infantry or Vehicle automatic. They start Balanced,
+  Infantry, Vehicle, Infantry, Vehicle. Infantry automatic takes the design strongest against soldiers, by its soft
+  damage and how long it lasts; Vehicle automatic the one strongest against vehicles, by its hard damage through the
+  armor of the enemy vehicles the empire's own fights met (3380), at peace by its hard damage alone; Balanced the one
+  whose weaker side is strongest. The player's slots choose among every design the player can build that is not
+  obsolete, the best loadouts with them; an AI's among its bodies, each in the design it builds for it (3188, 3413),
+  and its slots stay as they start (3409).
+- A change on the screen is a draft until Execute (3407, 3414). The Statistics panel gives the production cost of the
+  refits, the ships and squads aboard that differ from the draft, and each ship design with its refits. Execute makes
+  the draft the Doctrine and marks the squads aboard that differ for refit, below, matching each ship's squads to what
+  its barracks give it now, each squad first to its own design and a squad left over refitting first within its body;
+  a squad that matches again loses its old mark, and Execute stays lit while one differs without its mark or matches
+  with one (3416). New ships follow the Doctrine executed;
+  squads on planets are not refit by it. When research changes what an automatic slot picks, the squads aboard that
+  differ are marked at once, with no quarter-stronger rule and no tenth at a time (3408). The Doctrine is saved with
+  the empire (`Doctrine`: `Infantry`, `Vehicles`, `GarrisonInfantry`, `GarrisonVehicles`, `GarrisonVehiclePercent`).
+- The Garrison tab holds one infantry slot and one vehicle slot, both Balanced automatic at first, and the vehicles'
+  share, 0 to 100% in steps of 5%, 25% at first (3410, 3412). A planet with auto garrison trains the vehicle slot's
+  design while one more keeps its vehicles at or under that share, else the infantry slot's, still stopping at the
+  planet's room (3301), and trains nothing the empire cannot build (3417). On this tab the Statistics list the planets with auto garrison, each with its garrison size
+  and the infantry and vehicles on it. Squads on planets are not refit automatically; the AI has no auto garrison.
+- A troop design that a barracks of one of the player's saved ship designs names, or of a design one of the
+  player's ships is built to, or that a Doctrine slot holds, cannot be deleted; the Armory says which ship designs or
+  slots hold it (3404).
 - A refitted ship comes with new squads, at full strength, and they take over the levels of as many old squads, the
   most experienced, each to a squad of its own body while one is left; old squads left over take any free room, and
   the rest leave to rebase (3107). A station refitted in place does the same.
@@ -586,8 +614,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   build (3126, 3142). Its popup lists the player's squads that can take the design, infantry for an infantry design
   and vehicles for a vehicle one, any body of the class, by troop type with a row per design under it, the squads
   already on the design with its gear left out, each with how many refit now and later and the cost (3136 B).
-  Ticking marks the squads, and the mark is the squad's `RefitTo` in the save; unticking a marked row clears it, and
-  a squad that changes sides loses it (3137).
+  Ticking marks the squads, and the mark is the squad's `RefitTo` in the save, a design's name or, for an automatic
+  design, `*` and its troop type (3415); unticking a marked row clears it, and a squad that changes sides loses it
+  (3137).
 - A marked squad on a colony of its empire that trains squads (a building with `AllowInfantry`) with no enemy troops
   on it leaves the field for that colony's queue, where its refit goes ahead of the other items as a ship refit does;
   others keep the mark until they stand on such a colony (3131 A, 3134 B). The refit costs the price difference,
@@ -613,8 +642,9 @@ A tech unlocks pieces as it unlocks ground weapons:
 - From the start of its trip until its squads are back, a ship or station holds their room (`OnSquadRefitTrip`,
   saved, worked out again each turn): the colony loads no other squads aboard, and it asks for no troops to
   resupply (3132 A).
-- AI empires refit their squads to the design they build for the squad's body, the automatic one or a premade design
-  for the AI (3188). A squad qualifies when a fresh squad
+- AI empires refit their squads on planets and aboard lone troop ships to the design they build for the squad's
+  body, the automatic one or a premade design for the AI (3188); squads aboard their ships with barracks follow the
+  Doctrine instead, above (3413). A squad qualifies when a fresh squad
   of that design, at the squad's level, has at least a quarter more squad strength than it; with vanilla gear that
   takes a big weapon jump, such as a starting rifle to a Hypervelocity or Polaron rifle, or a big armor jump: soldiers
   from no armor to the Composite Vest, or from a Flak or Ceramic Vest to the Crystal Weave; vehicles from no plating
@@ -627,9 +657,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   Qualifying squads on its safe colonies (not quarantined and not in a likely war zone) that train squads with no
   enemy troops leave for the queue, which places them with the ship refits; idle ships, as above, take theirs to such
   a colony and hand them over only while it is safe, and a station refits at its colony only while that is safe
-  (3135 B, 3159, 3160). At most a tenth of an empire's squads, at least one, are refitting at once, counting those in
-  the queues and those on their way (3158). Ships get that room first: a ship goes with all its qualifying squads, or
-  with as many as the room holds when nothing else is refitting. The AI marks a squad only while it is on its way; a
+  (3135 B, 3159, 3160). At most a tenth of an empire's squads outside ships with barracks, at least one, are
+  refitting at once, counting all those in the queues and those on their way (3158). Ships get that room first: a
+  ship goes with all its qualifying squads, or with as many as the room holds when nothing else is refitting. The AI marks a squad only while it is on its way; a
   refit is priced by that design when it is queued and comes back in the design the AI builds when the refit is
   done. A squad refitting to come back to its colony still counts in its system's garrison, one from a ship
   or station does not, and refit items never fill a colony's room for two new troops in its queue (3161). Factions
@@ -874,7 +904,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3091 | A: drop the uncommitted line fight and go back to the per-soldier fight, keeping 20/4/6 soldiers with their totals and the building on the owner's side (3086); replace 1d's shares, bar and triangle with the fireteam Armory in a new commit on top; the perspective commit stays (Gilad, 2026-12-14). |
 | 3092 | B: in the fireteam Armory every team is a card with its own weapon, armor and gear slots, always visible and editable, each with its own Copy to all and Clear; an item dragged onto a card's slot goes to that team, and a double-click gives it to every team. Chosen from a sheet of two layouts (Gilad, 2026-12-14). |
 | 3093 | C: an automatic design (3044 B) arms 0 to 2 of an infantry squad's 5 fireteams with the best buildings-first weapon the body can use (the Rocket Launcher, or a body's own launcher), more when the empires at war with it field more combat buildings and vehicles; the other teams carry the best troops-first weapon; vehicles carry the best vehicle weapon on all 4; best = damage per second with the empire's techs, weapons under 40 range only when nothing else fits; the design changes as research and enemies change (Gilad, 2026-12-14). [Amended by 3380: counted from the enemy forces its own fights met.] |
-| 3094 | Troops that come with ships work like hangar fighters: in the ship designer each troop module is either dynamic (the empire's current design for the body: the player's default, else the automatic design) or static (one design the player picks); the AI always uses dynamic (Gilad, 2026-12-14). |
+| 3094 | Troops that come with ships work like hangar fighters: in the ship designer each troop module is either dynamic (the empire's current design for the body: the player's default, else the automatic design) or static (one design the player picks); the AI always uses dynamic (Gilad, 2026-12-14). [Amended by 3403: the Doctrine replaces dynamic and a body's current design.] |
 | 3095 | A: a premade design can be marked obsolete; each empire keeps the list, saved with the game, as obsolete ship modules are kept (Gilad, 2026-12-14). |
 | 3096 | A: the colony build list shows each buildable body's automatic design as an entry of its own ("best loadout"), beside its premade design and the player's designs; it updates as research unlocks weapons (Gilad, 2026-12-14). |
 | 3097 | B: a hit's damage beyond the soldier's HP stays lost, so heavy weapons do less against infantry than against buildings and vehicles; weapons, armor and gear get balanced later (Gilad, 2026-12-14). |
@@ -886,9 +916,9 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3103 B | The colony build list's Troops tab groups the designs under a header per body, opened and closed like the ship list's roles, the best loadout first (sheet phase4/c2) (Gilad, 2026-12-15). |
 | 3104 | One infantry body per race, and possibly several vehicles, since a squad's loadout is now designed (Gilad, 2026-12-15). Vanilla already unlocks one infantry body per race at Colonization; the Kulrathi Grenadier and the Vulfar Alpha are unlocked by nothing, in vanilla or the mods. |
 | 3105 | The larger creatures (Antlion, Wyvern) come in whole fireteams: 8 creatures, two teams of 4, in place of 6. They keep the firepower of 3 units and each creature its HP, so a squad has a third more HP than with 6 until the balance pass (Gilad, 2026-12-15). |
-| 3106 | C: in the ship designer, a selected barracks or sickbay shows a Choose Troops list: Dynamic first (new modules start on it), then each body's current design, then the designs by name (sheet phase4/c3). Barracks and sickbays offer only infantry unless the ship has troop bays, and its vehicle squads never outnumber its troop bays. Troop bays hold no troops, in vanilla or Combined Arms; only the pirates' assault bays do (Gilad, 2026-12-15). |
+| 3106 | C: in the ship designer, a selected barracks or sickbay shows a Choose Troops list: Dynamic first (new modules start on it), then each body's current design, then the designs by name (sheet phase4/c3). Barracks and sickbays offer only infantry unless the ship has troop bays, and its vehicle squads never outnumber its troop bays. Troop bays hold no troops, in vanilla or Combined Arms; only the pirates' assault bays do (Gilad, 2026-12-15). [Amended by 3403: the Doctrine first, then the designs by name, with no body's current design.] |
 | 3107 | A refit gives new loadouts and keeps levels: the refitted ship's squads come from its modules' choices, and take over the old squads' levels, the most experienced first, each to a squad of its own body while one is left; old squads no new squad takes over leave to rebase, after filling any free room (Gilad, 2026-12-15). |
-| 3108 | Dynamic keeps today's numbers with their bug fixed: vehicles only for the squads beyond the ship's troop bays, up to the number of bays. The old count (`<=` where `<` was meant) gave a ship without troop bays one tank, and one tank too many whenever the squads beyond the bays outnumbered them (Gilad, 2026-12-15). |
+| 3108 | Dynamic keeps today's numbers with their bug fixed: vehicles only for the squads beyond the ship's troop bays, up to the number of bays. The old count (`<=` where `<` was meant) gave a ship without troop bays one tank, and one tank too many whenever the squads beyond the bays outnumbered them (Gilad, 2026-12-15). [Amended by 3406: the Doctrine keeps these numbers.] |
 | 3109 | The designer blocks a vehicle choice or module that would give a ship more vehicle squads than troop bays; on a ship whose bays were later taken out, those squads come as infantry (Gilad, 2026-12-15). |
 | 3110 | Each body's paint, chosen from a sheet: the Space Marine's red armor, the Spider Tank's gray plates, the Kulrathi Swordsbear's gold plates, the Opteris Warrior's red stripes, the Owlwok Infantry's blue armor and gun, the Pollop Skroderiders' blue shell, the Ralyeh Cleric's staff glow, the Draylok Infiltrator's brown armor (its red slash kept), the Vulfar Grunt's blue armor and the Ancient Assault Drone's gold trim (its flash kept). The creatures keep their own colors (Gilad, 2026-12-15). |
 | 3111 | A squad follows its design's color: changing a design's color in the Armory repaints every squad of that design, and a squad whose design was deleted wears its empire's color (Gilad, 2026-12-15). [Since 3112 such a squad keeps the art's own colors.] |
@@ -915,7 +945,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3132 A | A ship landing its squads for refit waits in orbit, holding its room for them, and loads no other squads meanwhile; refit, they board it again, and it goes back to its fleet position, or else to where it left from (Gilad, 2026-12-15). |
 | 3133 C | The ships that take their squads for refit are those outside fleets and those of fleets with no task; a fleet with a task keeps its ships until the task ends, and the popup counts their squads as later (Gilad, 2026-12-15). |
 | 3134 B | Squads refit only at colonies that can train squads (a building with `AllowInfantry`, as barracks and capitals have); squads on other colonies count as later and keep their mark until moved to one, and ships take their squads only to such colonies (Gilad, 2026-12-15). |
-| 3135 B | AI empires also send idle ships, those outside fleets with tasks, to refit their squads at colonies when their automatic design has become clearly stronger (Gilad, 2026-12-15). |
+| 3135 B | AI empires also send idle ships, those outside fleets with tasks, to refit their squads at colonies when their automatic design has become clearly stronger (Gilad, 2026-12-15). [Amended by 3413: an AI ship with barracks refits its squads by its Doctrine.] |
 | 3136 B | The Refit popup groups the squads by troop type, with a row under each type for every design its squads carry, the best loadout included, each with the troop's picture in that design's color; the box on a type ticks all its designs. Its columns are squads, now, later and cost, with the totals and the Refit button at the bottom, and the Armory's Refit button sits left of New. Chosen from a sheet of three (Gilad, 2026-12-15). |
 | 3137 | Ticking marks the squads, and the mark is saved with each squad; a marked squad refits as soon as it can, on a colony that trains squads with no enemy troops on it, or when its ship is free to take it to one (Gilad, 2026-12-15). |
 | 3138 | Cancelling a squad's refit in the queue puts the squad back as it was, on a free tile or aboard its ship, and clears its mark (Gilad, 2026-12-15). |
@@ -938,7 +968,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3155 | A squad unticked while it flies out to a colony for refit lands there and flies back to its ship or station unrefitted, as a cancelled refit comes back as it was (Gilad, 2026-12-15). |
 | 3156 | A station tethered to a colony that trains squads waits while that colony has enemy troops on it, its squads counted as later, rather than sending them to another colony (Gilad, 2026-12-15). |
 | 3157 | An AI squad qualifies for a refit when a fresh squad of its empire's automatic design for its body, at the squad's level, has at least 25% more squad strength than it (the game's strength: the square root of toughness through armor times damage per second), checked as 3162 says. With vanilla weapons that takes a big weapon jump, such as a starting rifle to a Hypervelocity or Polaron rifle; the Laser Rifle's 15% does not (Gilad, 2026-12-15; settles 3129 A's "about 25%"). |
-| 3158 | At most a tenth of an AI empire's squads, at least one, are refitting at once, counting those in refit queue items and those marked on their way to a colony (Gilad, 2026-12-15; settles 3129 A's "a few at a time"). |
+| 3158 | At most a tenth of an AI empire's squads, at least one, are refitting at once, counting those in refit queue items and those marked on their way to a colony (Gilad, 2026-12-15; settles 3129 A's "a few at a time"). [Amended by 3413: squads aboard ships with barracks no longer count, though their refits in the queues do.] |
 | 3159 | The AI refits squads only on its safe colonies, not quarantined and not in a likely war zone, that train squads with no enemy troops on them; its ships and stations hand squads over only while their colony is safe (Gilad, 2026-12-15). |
 | 3160 | An AI's squad refit goes in its colony's queue as a ship refit does: with the ship refits, behind the items kept first and the shipyards, and ahead of new buildings and ships (Gilad, 2026-12-15). |
 | 3161 | A squad refitting in its colony's queue to come back to that colony still counts in its system's garrison for the AI's troop planning, while one from a ship or station does not, and refit items never count toward the two new troops a colony's queue takes at once, so the AI neither builds nor sends troops to cover a refit (Claude, 2026-12-15, following from 3129 A). |
@@ -1182,6 +1212,21 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3400 | The Bombers tab lists, when another empire holds the planet, the player's ships with bomb bays in its system within 15,000 of it, as Bombard counted them. A row gives the ship's picture, its name in its empire's color and, in gold, its ordnance and, while it bombs the planet, Bombarding, with a Bombard button that reads Cancel while it bombs the planet and then calls it back to orbit. Bombard All, once Bombard, orders every one to bomb the planet, or calls them all back while any is bombing it (Gilad, 2026-12-20; the row's ordnance and Cancel as Claude proposed them). |
 | 3401 | Over the field an arrow at the right end of the assets panel's tab row folds the panel to its tabs, to see the field under it; the other arrow, or a click on another tab, opens it again. On the grid the panel is always open, with no arrow, and over the field again it is folded or open as it was left (Gilad, 2026-12-20; the arrow's place, the tab click and keeping it as Claude proposed them). |
 | 3402 | The assets panel's list holds 5 rows on a screen up to 1200 px high and 7 on a taller one, the panel growing to fit, and the panel is 470 px wide, so the tabs keep one row with two-figure counts and the arrow (Gilad, 2026-12-20; the 1200 px and 7 rows as Claude proposed them). |
+| 3403 | A barracks or sickbay is set in the ship designer to the Doctrine or to a design by name. The Doctrine replaces Dynamic and a body's current design: a saved ship design with either follows the Doctrine. A design by name is always used, even once obsolete, while the empire can build it; the designer's list leaves obsolete designs out (Gilad, 2026-12-21). |
+| 3404 | A troop design named by a barracks of any of the player's saved ship designs, or of a design a ship of the player's is built to, or held in a Doctrine slot, cannot be deleted; the Armory's refusal names the ship designs, or the slots to take it out of first (Gilad, 2026-12-21). |
+| 3405 | The Troop Doctrine screen, opened by a Troop Doctrine button in the Armory under Building weapons and made as the Building weapons screen is: the designs on the left with Troops and Vehicles tabs, the three automatic settings first; 5 infantry slots and 5 vehicle slots, each a design or Balanced, Infantry or Vehicle automatic, which take the buildable design, not obsolete, strongest against both, against soldiers by its soft damage, or against vehicles by its hard damage through the armor of the enemy vehicles the empire's own fights met (at peace by its hard damage alone), its strength counting how long it lasts too; both columns start Balanced, Infantry, Vehicle, Infantry, Vehicle, as the building slots do (Gilad, 2026-12-21). |
+| 3406 | A ship's squads under the Doctrine: as many vehicles as Dynamic gave, those beyond its troop bays up to their number, from vehicle slots 1, 2, 3 and so on, and the others from infantry slots 1, 2, 3 and so on, starting over after slot 5; squads by name come first and their vehicles count against the bays. Lone troop ships, which carry launched squads, have no barracks and are left alone (Gilad, 2026-12-21). |
+| 3407 | Changes on the screen are a draft. The Statistics panel gives the production cost of the refits, the ships and squads aboard that differ from the draft, and each ship design with its refits; Execute makes the draft the Doctrine and marks those squads for the squad refit, Cancel drops the draft, and new ships follow the Doctrine executed. Squads on planets are not refit by it (Gilad, 2026-12-21). |
+| 3408 | When research changes what an automatic slot picks, new ships take the new pick and every squad aboard that differs is marked for refit at once, with no quarter-stronger rule and no tenth at a time; research that changes no pick marks nothing (Gilad, 2026-12-21). |
+| 3409 | AI empires always use their Doctrine, a design named on their ships ignored as on their hangars, its slots kept at the start's settings as their building slots are (Gilad, 2026-12-21). |
+| 3410 | A Garrison tab on the Troop Doctrine screen: one infantry slot, one vehicle slot and a slider for the vehicles' share of a planet's squads, and auto garrison trains the kind under that share. Squads on planets are not refit automatically, and the AI does not use auto garrison (Gilad, 2026-12-21). |
+| 3411 | Layout A: the infantry and vehicle slots side by side in two columns of five under Ships and Garrison tabs, each slot with its number, its body's picture, its setting (gold while changed, with what ships use now under it), the design an automatic setting picks, and the design's strength against soldiers / vehicles and its cost (Gilad, 2026-12-21, over B's one list of ten; sheet phase5/doctrine). |
+| 3412 | The garrison's two slots start Balanced automatic and the slider runs from 0 to 100% in steps of 5%, starting at 25%. A planet trains a vehicle while one more keeps its vehicles at or under the share, else infantry, so at 25% it trains three infantry squads and then a vehicle. On the Garrison tab the Statistics list the planets with auto garrison, each with its garrison size and the infantry and vehicles on it (Claude, with the sheet, 2026-12-21; Gilad took layout A with them). |
+| 3413 | The AI's Doctrine picks among its bodies, each in the design the AI builds for it (3188), so a refit comes back in the AI's choice of when it is done and is never paid twice. Squads aboard an AI ship with barracks follow the Doctrine only, no longer 3129 A's quarter-stronger refit or 3158's tenth, which keep the AI's planets and lone troop ships (Claude, 2026-12-21, found by a test while building 3409). |
+| 3414 | Execute stays lit while a squad aboard differs from the Doctrine without its refit mark, and orders those refits from either tab, so the refit totals show on both (Claude, 2026-12-21). |
+| 3415 | A squad marked for an automatic design is marked by its body, `*` and the troop type in its `RefitTo`, so a refit may change its body, as a design by name could already (Claude, 2026-12-21). |
+| 3416 | A ship's squads are matched to what its barracks give it, each squad first to its own design, then by loadout, and a squad left over refits first to the design it is marked for, then to one of its own body, then to any; a squad that matches again loses its mark when the Doctrine is executed or research marks squads, and Execute stays lit while one carries such a mark (Claude, 2026-12-21, from the review: a squad marked for a design the player executed and then went back from would still fly off to refit to it, and two vehicles could swap bodies at a body-change price). |
+| 3417 | Auto garrison trains only a design the empire can build, so an empire with no troop body it can train trains none, as before 3410 (Claude, 2026-12-21, from the review). |
 
 ## How ground combat worked before Saturn
 
@@ -1914,6 +1959,9 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     camera staying over the viewed planet (3393).
   - [x] 4f. The combat screen's assets panel: Surface, Space and Bombers tabs, a row's Launch, Land or Bombard
     button and each tab's button for all, with no bar over the field, and its fold (3395-3402).
+  - [x] 4g. The Troop Doctrine: barracks set to the Doctrine or a design by name, the Troop Doctrine screen with its
+    infantry, vehicle and garrison slots, refits on Execute and on research, the AI's Doctrine, auto garrison by the
+    vehicles' share, and no deleting a troop design in use (3403-3417).
 
 Open (2026-12-18):
 - Bombing on the field (phase 6, 3318). A point to return to (3308): until then meteors and crashing ships kill no squad, a
@@ -1995,6 +2043,26 @@ Open (2026-12-18):
     and hard damage through the armor of the enemy vehicles your own fights have met, and the slots starting
     Balanced, Infantry, Vehicle, Infantry, Vehicle (3374, 3378, 3380).
   - The strength tooltip (`TroopStrengthTip`): the damage their weapons land, the average of soft and hard (3376).
+
+  From phase 5, step 4g (found 2026-12-21):
+  - Landing (`CodexGroundCombatLandingText`), "Troops a new ship comes with": each barracks "set to Dynamic, to a
+    body's current design, or to a design by name", what Dynamic brings and what a body's current design is, and a
+    design by name built "as Dynamic otherwise"; a module is set to the Doctrine or a design by name now, the Doctrine's
+    slots giving its squads (3403, 3406), and research and Execute refit them (3407, 3408).
+  - Garrison and Ports (`CodexColonyGarrisonAndPortsText`), "Garrison": "using the cheapest infantry it can build,
+    with your default design for it or else its best loadout"; auto garrison trains the Troop Doctrine's garrison
+    designs by the vehicles' share now (3410, 3412).
+  - Capturing Ships (`CodexWarfareCapturingShipsText`), "Troops aboard": barracks come with their troops, but nothing
+    says they come from the Troop Doctrine or a design named in the designer, or that the Doctrine and research
+    refit them (3403, 3406-3408).
+  - The Armory entry, planned above, also covers the Troop Doctrine screen (3405, 3407, 3410, 3411) and the refusal
+    to delete a troop design in use (3404).
+  - The Armory's Default checkbox tooltip (`DefaultForAutomaticBuildsTip`): "Colonies, events, and the barracks and
+    sickbays of new ships set to Dynamic or to this body's current design" get the default design; barracks follow the
+    Doctrine now and auto garrison its garrison slots (3403, 3410).
+  - Tooltip hooks (`game/Content/CodexHooks.yaml`): the Troop Doctrine button's tooltip (`OpenTroopDoctrineTip`),
+    the slots' (`DoctrineSlotTip`), the automatic settings' (`DoctrineBalancedTip`, `DoctrineInfantryTip`,
+    `DoctrineVehicleTip`) and Cancel's (`CancelDoctrineTip`) have no rows yet.
 
   From phase 5, step 4f (found 2026-12-20):
   - The Battle (`CodexGroundCombatBattleText`), "The tactical view", Landing (`CodexGroundCombatLandingText`),

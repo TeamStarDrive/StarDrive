@@ -6610,14 +6610,10 @@ namespace Ship_Game
         ShowObsoleteTroopDesignsTip = 7424,
         /// <summary>Choose Troops</summary>
         ChooseTroops = 7425,
-        /// <summary>Dynamic</summary>
-        TroopChoiceDynamic = 7426,
-        /// <summary>Best infantry, and vehicles for the troop bays</summary>
-        TroopChoiceDynamicInfo = 7427,
-        /// <summary>{0}: current design</summary>
-        TroopChoiceCurrent = 7428,
-        /// <summary>Your default for this body, else its best loadout</summary>
-        TroopChoiceCurrentInfo = 7429,
+        /// <summary>Doctrine</summary>
+        TroopChoiceDoctrine = 7426,
+        /// <summary>Follows your Troop Doctrine: vehicles for the troop bays from its vehicle slots, the other squads from its infantry slots</summary>
+        TroopChoiceDoctrineInfo = 7427,
         /// <summary>Vehicle squads cannot outnumber this ship's troop bays ({0}).</summary>
         TroopVehiclesOverBays = 7430,
         /// <summary>Vehicle squads: {0} of {1} troop bays</summary>
@@ -6872,6 +6868,62 @@ namespace Ship_Game
         LandAll = 7575,
         /// <summary>Launch All</summary>
         LaunchAll = 7576,
+        /// <summary>{0} is chosen for the barracks of these ship designs, so it cannot be</summary>
+        TroopDesignInShipDesignsNoDelete = 7577,
+        /// <summary>{0} is in your Troop Doctrine, so it cannot be deleted. Take it out</summary>
+        TroopDesignInDoctrineNoDelete = 7578,
+        /// <summary>Infantry slot {0}</summary>
+        DoctrineInfantrySlot = 7579,
+        /// <summary>Vehicle slot {0}</summary>
+        DoctrineVehicleSlot = 7580,
+        /// <summary>Garrison infantry</summary>
+        GarrisonInfantrySlot = 7581,
+        /// <summary>Garrison vehicles</summary>
+        GarrisonVehicleSlot = 7582,
+        /// <summary>Troop Doctrine</summary>
+        TroopDoctrine = 7583,
+        /// <summary>Choose the squads your ships' barracks carry and the squads your</summary>
+        OpenTroopDoctrineTip = 7584,
+        /// <summary>Garrison</summary>
+        DoctrineGarrisonTab = 7585,
+        /// <summary>Infantry slots</summary>
+        InfantrySlots = 7586,
+        /// <summary>Vehicle slots</summary>
+        VehicleSlots = 7587,
+        /// <summary>A ship whose barracks follow the Doctrine takes infantry slot 1 for</summary>
+        DoctrineNote = 7588,
+        /// <summary>A planet with auto garrison trains the vehicle slot's design while</summary>
+        GarrisonNote = 7589,
+        /// <summary>Vehicles</summary>
+        GarrisonVehicleShare = 7590,
+        /// <summary>Your Troop Doctrine changes are not executed yet. Execute them?</summary>
+        DoctrineNotExecuted = 7591,
+        /// <summary>Ships to refit</summary>
+        ShipsToRefit = 7592,
+        /// <summary>Squads to refit</summary>
+        SquadsToRefit = 7593,
+        /// <summary>Slot {0}: click a design or an automatic setting, then click here to</summary>
+        DoctrineSlotTip = 7594,
+        /// <summary>Now: {0}</summary>
+        ShipsNowUse = 7595,
+        /// <summary>Strength (soldiers/vehicles)</summary>
+        StrengthVsSoldiersVehicles = 7596,
+        /// <summary>The best design you have against both soldiers and vehicles: the one</summary>
+        DoctrineBalancedTip = 7597,
+        /// <summary>The design you have that is strongest against soldiers, by its soft</summary>
+        DoctrineInfantryTip = 7598,
+        /// <summary>The design you have that is strongest against vehicles, by its hard</summary>
+        DoctrineVehicleTip = 7599,
+        /// <summary>{0} ships, {1} squads</summary>
+        ShipDesignRefits = 7600,
+        /// <summary>Garrison {0}: infantry {1}, vehicles {2}</summary>
+        PlanetGarrisonLine = 7601,
+        /// <summary>Drops your changes not executed yet.</summary>
+        CancelDoctrineTip = 7603,
+        /// <summary>No planet of yours has auto garrison on.</summary>
+        NoAutoGarrisonPlanets = 7604,
+        /// <summary>Every squad aboard your ships matches this Doctrine.</summary>
+        NoDoctrineRefits = 7605,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

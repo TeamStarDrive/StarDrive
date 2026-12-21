@@ -219,6 +219,7 @@
     <Compile Include="Ship_Game\Empire_RallyPlanets.cs" />
     <Compile Include="Ship_Game\Empire_ShipsWeCanBuild.cs" />
     <Compile Include="Ship_Game\Empire_TroopDesigns.cs" />
+    <Compile Include="Ship_Game\Empire_TroopDoctrine.cs" />
     <Compile Include="Ship_Game\Empire_BuildingWeapons.cs" />
     <Compile Include="Ship_Game\Empire_TroopRefits.cs" />
     <Compile Include="Ship_Game\ExtensionMethods\CollectionExclude.cs" />
@@ -608,6 +609,7 @@
     <Compile Include="Ship_Game\GameScreens\Armory\ArmorySaveScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\BuildingWeaponsScreen.cs" />
+    <Compile Include="Ship_Game\GameScreens\Armory\TroopDoctrineScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ShipDesignLoadScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ModuleSelection.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ShipDesignScreen.CategoryDropDown.cs" />
@@ -863,6 +865,7 @@
     <Compile Include="Ship_Game\Troops\Troop.cs" />
     <Compile Include="Ship_Game\Troops\TroopUnit.cs" />
     <Compile Include="Ship_Game\Troops\TroopDesign.cs" />
+    <Compile Include="Ship_Game\Troops\TroopDoctrine.cs" />
     <Compile Include="Ship_Game\Troops\TroopDesignEditor.cs" />
     <Compile Include="Ship_Game\Troops\TroopModuleChoice.cs" />
     <Compile Include="Ship_Game\Troops\TroopPaint.cs" />

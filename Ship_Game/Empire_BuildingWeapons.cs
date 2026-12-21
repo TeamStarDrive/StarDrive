@@ -14,7 +14,7 @@ namespace Ship_Game
         public const string BalancedAutomatic = "@BalancedAutomatic";
         public const string InfantryAutomatic = "@InfantryAutomatic";
         public const string VehicleAutomatic = "@VehicleAutomatic";
-        public static readonly string[] AutomaticBuildingSettings = { BalancedAutomatic, InfantryAutomatic, VehicleAutomatic };
+        public static readonly string[] AutomaticSettings = { BalancedAutomatic, InfantryAutomatic, VehicleAutomatic };
 
         [StarData] string[] BuildingSlotSettings = Empty<string>.Array;
         [StarData] string[] PendingBuildingSlotSettings;
@@ -64,13 +64,13 @@ namespace Ship_Game
 
         internal static void RecountBuildingSlotSettingsForTesting() => SlotSettingsContentId = -1;
 
-        public static string DefaultBuildingSlotSetting(int slot)
+        public static string DefaultSlotSetting(int slot)
             => slot == 0 ? BalancedAutomatic : slot % 2 == 1 ? InfantryAutomatic : VehicleAutomatic;
 
-        public static bool IsAutomaticBuildingSetting(string setting) => Array.IndexOf(AutomaticBuildingSettings, setting) >= 0;
+        public static bool IsAutomaticSetting(string setting) => Array.IndexOf(AutomaticSettings, setting) >= 0;
 
         public bool IsBuildingSettingValid(string setting)
-            => IsAutomaticBuildingSetting(setting) || CanArmBuildings(ResourceManager.GetGroundWeaponOrNull(setting));
+            => IsAutomaticSetting(setting) || CanArmBuildings(ResourceManager.GetGroundWeaponOrNull(setting));
 
         public string[] CurrentBuildingSlotSettings() => FilledBuildingSettings(BuildingSlotSettings);
 
@@ -84,7 +84,7 @@ namespace Ship_Game
         {
             var filled = new string[BuildingSlotSettingCount()];
             for (int slot = 0; slot < filled.Length; ++slot)
-                filled[slot] = slot < settings.Length && IsBuildingSettingValid(settings[slot]) ? settings[slot] : DefaultBuildingSlotSetting(slot);
+                filled[slot] = slot < settings.Length && IsBuildingSettingValid(settings[slot]) ? settings[slot] : DefaultSlotSetting(slot);
             return filled;
         }
 
@@ -107,7 +107,7 @@ namespace Ship_Game
             for (int slot = 0; slot < settings.Length; ++slot)
                 if (!IsBuildingSettingValid(settings[slot]))
                     return false;
-            if (SameBuildingSettings(settings, CurrentBuildingSlotSettings()))
+            if (SameSettings(settings, CurrentBuildingSlotSettings()))
             {
                 CancelBuildingSwitch();
                 return true;
@@ -119,7 +119,7 @@ namespace Ship_Game
 
         public void CancelBuildingSwitch() => Volatile.Write(ref PendingBuildingSlotSettings, null);
 
-        public static bool SameBuildingSettings(string[] a, string[] b)
+        public static bool SameSettings(string[] a, string[] b)
         {
             if (a.Length != b.Length)
                 return false;
@@ -145,14 +145,14 @@ namespace Ship_Game
             int count = BuildingSlotSettingCount();
             int index = slot % count;
             string[] settings = BuildingSlotSettings;
-            return index < settings.Length && IsBuildingSettingValid(settings[index]) ? settings[index] : DefaultBuildingSlotSetting(index);
+            return index < settings.Length && IsBuildingSettingValid(settings[index]) ? settings[index] : DefaultSlotSetting(index);
         }
 
         public IWeaponTemplate GroundWeaponForSlot(int slot) => slot < 0 ? null : BuildingSettingWeapon(BuildingSlotSetting(slot));
 
         public IWeaponTemplate BuildingSettingWeapon(string setting)
         {
-            int focus = Array.IndexOf(AutomaticBuildingSettings, setting);
+            int focus = Array.IndexOf(AutomaticSettings, setting);
             if (focus >= 0)
                 return AutomaticBuildingWeapon(focus);
             IWeaponTemplate w = ResourceManager.GetGroundWeaponOrNull(setting);
@@ -177,7 +177,7 @@ namespace Ship_Game
 
             IWeaponTemplate strongest = BestBuildingWeapon(0.5f, 0f);
             float pickArmor = atWar ? armor : 0f;
-            var weapons = new IWeaponTemplate[AutomaticBuildingSettings.Length];
+            var weapons = new IWeaponTemplate[AutomaticSettings.Length];
             weapons[0] = AllRoundBuildingWeapon(pickArmor) ?? strongest;
             weapons[1] = BestBuildingWeapon(0f, pickArmor) ?? strongest;
             weapons[2] = BestBuildingWeapon(1f, pickArmor) ?? strongest;

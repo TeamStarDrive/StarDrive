@@ -138,9 +138,17 @@ namespace Ship_Game.GameScreens.Armory
         {
             if (Screen.Player.PlanetsBuildingTroopDesign(design.Name) is { Length: > 0 } planets)
             {
-                GameAudio.NegativeClick();
-                ScreenManager.AddScreen(new MessageBoxScreen(this, string.Format(Localizer.Token(GameText.DesignInOurQueuesNoDelete), design.Name, planets),
-                                                             MessageBoxButtons.Ok, MessageWidth));
+                RefuseDelete(string.Format(Localizer.Token(GameText.DesignInOurQueuesNoDelete), design.Name, planets));
+                return;
+            }
+            if (Screen.Player.ShipDesignsNaming(design.Name) is { Length: > 0 } ships)
+            {
+                RefuseDelete(string.Format(Localizer.Token(GameText.TroopDesignInShipDesignsNoDelete), design.Name, ships));
+                return;
+            }
+            if (Screen.Player.DoctrineSlotsHolding(design.Name) is { Length: > 0 } slots)
+            {
+                RefuseDelete(string.Format(Localizer.Token(GameText.TroopDesignInDoctrineNoDelete), design.Name, slots));
                 return;
             }
             ScreenManager.AddScreen(new MessageBoxScreen(this, string.Format(Localizer.Token(GameText.ConfirmDeleteDesign), design.Name),
@@ -155,6 +163,12 @@ namespace Ship_Game.GameScreens.Armory
                     Fill(Filter.Text);
                 }
             });
+        }
+
+        void RefuseDelete(string why)
+        {
+            GameAudio.NegativeClick();
+            ScreenManager.AddScreen(new MessageBoxScreen(this, why, MessageBoxButtons.Ok, MessageWidth));
         }
 
         void LoadSelected()

@@ -290,7 +290,7 @@ public class SoftHardDamageTests : StarDriveTest
         AddWeapon(Fifth, soft: 50f, hard: 50f, aim: GroundTarget.Buildings, delay: 1f);
         foreach (string uid in new[] { Gun, Other, Third, Fourth, Fifth })
             Player.UnlockEmpireGroundWeapon(uid);
-        string[] Picks() => Empire.AutomaticBuildingSettings.Select(s => Player.BuildingSettingWeapon(s)?.UID).ToArray();
+        string[] Picks() => Empire.AutomaticSettings.Select(s => Player.BuildingSettingWeapon(s)?.UID).ToArray();
 
         Player.SetEnemyVehiclesForTesting(atWar: false, Empire.DefaultEnemyVehicleArmor);
         CollectionAssert.AreEqual(new[] { Third, Gun, Other }, Picks(),

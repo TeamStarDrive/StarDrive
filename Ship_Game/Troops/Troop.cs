@@ -500,6 +500,15 @@ namespace Ship_Game
                               RatedDamagePerSecond(empire, livingOnly: false), armor, shields);
         }
 
+        public void StrengthsFor(Empire empire, float vehicleArmor, out float vsSoldiers, out float vsVehicles)
+        {
+            Defenses(livingOnly: false, out float armor, out float shields, out float heals);
+            float hp = TotalUnits * UnitMaxHPWith(empire.data.Traits.GroundCombatModifier) + heals * ReferenceHealTime;
+            GroundDamagesPerSecond(empire, livingOnly: false, aimed: true, figure: -1, out float soft, out float hard, vehicleArmor);
+            vsSoldiers = StrengthOf(hp, soft, armor, shields);
+            vsVehicles = StrengthOf(hp, hard, armor, shields);
+        }
+
         public static float StrengthOf(float hp, float damagePerSecond, float armor, float shields = 0f)
         {
             if (hp <= 0f || damagePerSecond <= 0f)
@@ -543,9 +552,11 @@ namespace Ship_Game
             }
         }
 
-        public bool Wears(TroopDesign design)
+        public bool Wears(TroopDesign design) => design != null && design.Name == Design && WearsLoadoutOf(design);
+
+        public bool WearsLoadoutOf(TroopDesign design)
         {
-            if (design == null || Units == null || design.Troop != Name || design.Name != Design)
+            if (design == null || Units == null || design.Troop != Name)
                 return false;
             for (int i = 0; i < Units.Count; ++i)
             {
@@ -906,7 +917,8 @@ namespace Ship_Game
             return (soft + hard) / 2f;
         }
 
-        void GroundDamagesPerSecond(Empire empire, bool livingOnly, bool aimed, int figure, out float soft, out float hard)
+        void GroundDamagesPerSecond(Empire empire, bool livingOnly, bool aimed, int figure, out float soft, out float hard,
+                                    float vehicleArmor = 0f)
         {
             soft = 0f;
             hard = 0f;
@@ -926,6 +938,8 @@ namespace Ship_Game
                     float hitFactor = GroundFight.HitChanceFactor(w, aim.HitChanceBonus);
                     float softDps = WeaponTemplate.GroundDamagePerSecond(w, empire?.data, hard: false) * hitFactor;
                     float hardDps = WeaponTemplate.GroundDamagePerSecond(w, empire?.data, hard: true) * hitFactor;
+                    if (vehicleArmor > 0f)
+                        hardDps *= ShareThroughArmor(w, empire, vehicleArmor);
                     if (aimed)
                     {
                         float aimFactor = GroundFight.AimFactor(w, lead, unit is { KeepsRange: true }, speed, Level, aim.Stabilized);
@@ -938,6 +952,15 @@ namespace Ship_Game
             }
             soft = soft * SoldierShare * LevelDamageMultiplier;
             hard = hard * SoldierShare * LevelDamageMultiplier;
+        }
+
+        static float ShareThroughArmor(IWeaponTemplate w, Empire empire, float armor)
+        {
+            float damage = empire != null ? WeaponTemplate.GroundDamageWithTechs(w, empire.data, hard: true) : w.GroundDamageHard;
+            if (!(damage > 0f))
+                return 0f;
+            float dealt = GroundFight.DamageThroughArmor(damage, armor, GroundFight.ArmorPiercingOf(w, empire), critical: false);
+            return Math.Clamp(dealt / damage, 0f, 1f);
         }
 
         float TemplateSpeedOf(TroopDesign premade, int unitIndex)

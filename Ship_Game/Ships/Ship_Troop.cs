@@ -249,69 +249,12 @@ namespace Ship_Game.Ships
 
         void SpawnTroopsForNewShip()
         {
-            int squads = 0;
-            for (int i = 0; i < ModuleSlotList.Length; ++i)
-                squads += ModuleSlotList[i].TroopsSupplied;
-            if (squads <= 0)
+            if (Loyalty == null)
                 return;
-
-            int bays = Carrier.AllTroopBays.Length;
-            int chosenVehicles = 0, dynamicSquads = 0, overBays = 0;
-            for (int i = 0; i < ModuleSlotList.Length; ++i)
-            {
-                ShipModule module = ModuleSlotList[i];
-                if (module.TroopsSupplied <= 0)
-                    continue;
-                TroopDesign design = TroopModuleChoice.Takes(module) ? TroopModuleChoice.DesignFor(module.HangarShipUID, Loyalty) : null;
-                bool vehicle = design != null && ResourceManager.GetTroopTemplate(design.Troop, out Troop body) && body.IsVehicle;
-                for (int n = 0; n < module.TroopsSupplied; ++n)
-                {
-                    if (design == null)
-                    {
-                        ++dynamicSquads;
-                    }
-                    else if (vehicle && chosenVehicles >= bays)
-                    {
-                        ++overBays;
-                    }
-                    else
-                    {
-                        if (vehicle)
-                            ++chosenVehicles;
-                        if (ResourceManager.TryCreateTroop(design, Loyalty, out Troop troop))
-                            troop.LandOnShip(this);
-                    }
-                }
-            }
-
-            IReadOnlyList<Troop> unlocked = Loyalty?.GetUnlockedTroops();
-            string infantry = BestTroopBody(unlocked, vehicles: false) ?? "Wyvern";
-            string vehicles = BestTroopBody(unlocked, vehicles: true);
-            int dynamicVehicles = vehicles == null ? 0 : Math.Clamp(Math.Min(bays, squads - bays) - chosenVehicles, 0, dynamicSquads);
-            for (int n = 0; n < dynamicSquads + overBays; ++n)
-            {
-                bool vehicle = n >= dynamicSquads - dynamicVehicles && n < dynamicSquads;
-                if (ResourceManager.TryCreateTroop(vehicle ? vehicles : infantry, Loyalty, out Troop troop))
+            Array<TroopDesign> designs = Loyalty.SquadDesignsFor(this);
+            for (int i = 0; i < designs.Count; ++i)
+                if (ResourceManager.TryCreateTroop(designs[i], Loyalty, out Troop troop))
                     troop.LandOnShip(this);
-            }
-        }
-
-        static string BestTroopBody(IReadOnlyList<Troop> unlocked, bool vehicles)
-        {
-            if (unlocked == null)
-                return null;
-            Troop best = null, anyBest = null;
-            for (int i = 0; i < unlocked.Count; ++i)
-            {
-                Troop body = unlocked[i];
-                if (anyBest == null || body.SoftAttack > anyBest.SoftAttack)
-                    anyBest = body;
-                if (body.IsVehicle != vehicles || ResourceManager.PremadeTroopDesign(body.Name)?.IsCreature == true)
-                    continue;
-                if (best == null || (vehicles ? body.HardAttack > best.HardAttack : body.SoftAttack > best.SoftAttack))
-                    best = body;
-            }
-            return (best ?? (vehicles ? null : anyBest))?.Name;
         }
 
         public void DisengageExcessTroops(int troopsToRemove) // excess troops will leave the ship, usually after successful boarding

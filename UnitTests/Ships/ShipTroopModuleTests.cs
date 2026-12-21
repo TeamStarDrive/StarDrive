@@ -15,12 +15,12 @@ namespace UnitTests.Ships;
 
 /// <summary>
 /// A new ship's barracks and sickbays come with troops (3094, 3106-3109). In the ship designer each such module is set
-/// to Dynamic, to a body's current design (the player's default for it, else its best loadout) or to one design by
-/// name, saved with the design in the slot's hangar column. Dynamic gives the empire's best infantry, and vehicles only
-/// for the squads beyond the ship's troop bays, up to their number; a ship without troop bays gets no vehicles. A design
-/// the empire cannot build, and every module of an AI ship, is dynamic. The designer lists vehicles only for a design
-/// with troop bays and refuses a module or a choice that would give the ship more vehicle squads than troop bays;
-/// vehicles chosen on a ship whose bays are gone come as infantry. Creatures are never chosen.
+/// to the Doctrine or to one design by name, saved with the design in the slot's hangar column (3403). The Doctrine
+/// gives vehicles only for the squads beyond the ship's troop bays, up to their number, and infantry for the rest; a
+/// ship without troop bays gets no vehicles. A design the empire cannot build, a body's current design saved before the
+/// Doctrine, and every module of an AI ship, follow the Doctrine. The designer lists vehicles only for a design with
+/// troop bays and refuses a module or a choice that would give the ship more vehicle squads than troop bays; vehicles
+/// chosen on a ship whose bays are gone come as infantry. Creatures are never chosen.
 /// </summary>
 [TestClass]
 public class ShipTroopModuleTests : StarDriveTest
@@ -29,6 +29,7 @@ public class ShipTroopModuleTests : StarDriveTest
     const string CarrierName = "TEST_Excalibur-Class Supercarrier";
     const string Marine = "Space Marine";
     const string Tank = "Spider Tank";
+    const string TankDesign = "Spider Tank";
     const string Barracks = "MarineBarracks2x2";
     const string BigBarracks = "MarineBarracks8x4";
     const string Bay = "TroopAssaultBay";
@@ -87,11 +88,11 @@ public class ShipTroopModuleTests : StarDriveTest
     static int Vehicles(Ship ship) => Aboard(ship).Count(t => t.IsVehicle);
 
     [TestMethod]
-    public void DynamicGivesTheBestInfantryAndVehiclesOnlyForSquadsBeyondTheBays()
+    public void TheDoctrineGivesVehiclesOnlyForSquadsBeyondTheBays()
     {
         Ship noVehicleBody = Carrier(Player);
         AssertEqual(8, Aboard(noVehicleBody).Length, "8 barracks, 8 squads");
-        Assert.IsTrue(Aboard(noVehicleBody).All(t => t.Name == Marine), "the best infantry, with no vehicle researched");
+        Assert.IsTrue(Aboard(noVehicleBody).All(t => t.Name == Marine), "infantry, with no vehicle researched");
 
         Player.UnlockEmpireTroop(Tank);
         AssertEqual(2, Vehicles(Carrier(Player)), "8 squads and 2 bays: tanks for the squads beyond the bays, up to their number");
@@ -102,7 +103,7 @@ public class ShipTroopModuleTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ACreatureIsNeverTheDynamicInfantry()
+    public void ACreatureIsNeverTheDoctrinesInfantry()
     {
         Player.UnlockEmpireTroop("Wyvern");
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Wyvern").SoftAttack > ResourceManager.GetTroopTemplate(Marine).SoftAttack,
@@ -119,45 +120,44 @@ public class ShipTroopModuleTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AModuleSetToABodysCurrentDesignFollowsTheDefaultElseTheBestLoadout()
+    public void ABodysCurrentDesignSavedBeforeTheDoctrineFollowsIt()
     {
         Player.UnlockEmpireTroop(Tank);
-        string current = TroopModuleChoice.Current(Tank);
-        Troop[] squads = Aboard(Carrier(Player, current, barracks: 2));
-        Assert.IsTrue(squads.Length == 2 && squads.All(t => t.Name == Tank && t.Design == Player.AutomaticTroopDesign(Tank).Name),
-                      "2 squads for 2 bays, which Dynamic makes infantry: tanks with the best loadout while there is no default");
-        AddDesign("TEST_ShipDefault", Tank, isDefault: true);
-        Assert.IsTrue(Aboard(Carrier(Player, current, barracks: 2)).All(t => t.Design == "TEST_ShipDefault"), "the default once there is one");
+        Troop[] squads = Aboard(Carrier(Player, "*" + Tank, barracks: 2));
+        AssertEqual(2, squads.Length);
+        AssertEqual(0, squads.Count(t => t.IsVehicle), "2 squads for 2 bays, which the Doctrine makes infantry, where the tanks' current design gave tanks");
     }
 
     [TestMethod]
-    public void ADesignTheEmpireCannotBuildIsDynamic()
+    public void ADesignTheEmpireCannotBuildFollowsTheDoctrine()
     {
         AddDesign("TEST_Locked", Marine, weapons: new[] { "Polaron Rifle" });
         Assert.IsFalse(Player.CanBuildTroopDesign(ResourceManager.GetTroopDesign("TEST_Locked", out TroopDesign d) ? d : null), "setup: locked");
-        Assert.IsTrue(Aboard(Carrier(Player, "TEST_Locked", barracks: 2)).All(t => t.Design == Player.TroopDesignFor(Marine).Name));
+        string[] designs = Aboard(Carrier(Player, "TEST_Locked", barracks: 2)).Select(t => t.Design).ToArray();
+        CollectionAssert.AreEqual(new[] { Player.DoctrinePick(Empire.BalancedAutomatic, vehicles: false).Name,
+                                          Player.DoctrinePick(Empire.InfantryAutomatic, vehicles: false).Name }, designs,
+                                  "infantry slots 1 and 2");
     }
 
     [TestMethod]
-    public void AnAIShipIsAlwaysDynamic()
+    public void AnAIShipAlwaysFollowsItsDoctrine()
     {
         AddDesign("TEST_ShipMarines", Marine);
         Enemy.UnlockEmpireTroop(Marine);
         Ship theirs = Carrier(Enemy, "TEST_ShipMarines", barracks: 2);
         Assert.IsTrue(Aboard(theirs).Length == 2 && Aboard(theirs).All(t => t.Design != "TEST_ShipMarines"), "a design by name");
         Enemy.UnlockEmpireTroop(Tank);
-        theirs = Carrier(Enemy, TroopModuleChoice.Current(Tank), barracks: 2);
-        AssertEqual(0, Vehicles(theirs), "nor a body's current design: 2 squads for 2 bays come as infantry");
+        theirs = Carrier(Enemy, TankDesign, barracks: 2);
+        AssertEqual(0, Vehicles(theirs), "2 squads for 2 bays come as infantry");
     }
 
     [TestMethod]
     public void VehiclesChosenBeyondTheBaysComeAsInfantry()
     {
         Player.UnlockEmpireTroop(Tank);
-        string tanks = TroopModuleChoice.Current(Tank);
-        AssertEqual(2, Vehicles(Carrier(Player, tanks, barracks: 3)), "3 barracks set to tanks and 2 bays: 2 tanks");
-        AssertEqual(3, Aboard(Carrier(Player, tanks, barracks: 3)).Length, "and an infantry squad");
-        AssertEqual(0, Vehicles(Carrier(Player, tanks, barracks: 3, bays: false)), "with the bays gone, infantry");
+        AssertEqual(2, Vehicles(Carrier(Player, TankDesign, barracks: 3)), "3 barracks set to tanks and 2 bays: 2 tanks");
+        AssertEqual(3, Aboard(Carrier(Player, TankDesign, barracks: 3)).Length, "and an infantry squad");
+        AssertEqual(0, Vehicles(Carrier(Player, TankDesign, barracks: 3, bays: false)), "with the bays gone, infantry");
     }
 
     [TestMethod]
@@ -187,11 +187,11 @@ public class ShipTroopModuleTests : StarDriveTest
     public void TheDesignerKeepsATroopModulesChoiceAndDropsAnyOther()
     {
         AddDesign("TEST_ShipMarines", Marine);
-        AssertEqual("*Space Marine", Module(Barracks, "*Space Marine").HangarShipUID, "a body's current design");
+        Assert.IsNull(Module(Barracks, "*Space Marine").HangarShipUID, "a body's current design, saved before the Doctrine, is the Doctrine");
         AssertEqual("TEST_ShipMarines", Module(Barracks, "TEST_ShipMarines").HangarShipUID, "a design");
-        Assert.IsNull(Module(Barracks, "DynamicLaunch").HangarShipUID, "a hangar's setting is Dynamic");
+        Assert.IsNull(Module(Barracks, "DynamicLaunch").HangarShipUID, "a hangar's setting is the Doctrine");
         Assert.IsNull(Module(Barracks, "TEST_NoSuchDesign").HangarShipUID, "and so is a design that is gone");
-        Assert.IsNull(Module("PowerConduit", "*Space Marine").HangarShipUID, "a module that brings no troops takes none");
+        Assert.IsNull(Module("PowerConduit", "TEST_ShipMarines").HangarShipUID, "a module that brings no troops takes none");
         Assert.IsFalse(TroopModuleChoice.Takes(ResourceManager.GetModuleTemplate("PirateAssaultBay")),
                        "nor a hangar that does, the pirates' assault bay, which keeps its shuttle");
     }
@@ -221,7 +221,7 @@ public class ShipTroopModuleTests : StarDriveTest
     public void TheGridRefusesVehicleSquadsBeyondItsTroopBays()
     {
         Player.UnlockEmpireTroop(Tank);
-        string tanks = TroopModuleChoice.Current(Tank);
+        string tanks = TankDesign;
         DesignModuleGrid grid = Grid();
         ShipModule tankBarracks = Module(Barracks, tanks);
         Assert.IsTrue(grid.VehiclesPastTroopBaysAfterInstalls(FreeFor(grid, tankBarracks), tankBarracks, null, null), "no bays");
@@ -252,7 +252,7 @@ public class ShipTroopModuleTests : StarDriveTest
     public void ADesignOverTheCapMayShedVehiclesButNotAddThem()
     {
         Player.UnlockEmpireTroop(Tank);
-        string tanks = TroopModuleChoice.Current(Tank);
+        string tanks = TankDesign;
         DesignModuleGrid grid = Grid();
         SlotStruct at = FreeFor(grid, Module(Barracks, tanks));
         grid.InstallModule(at, Module(Barracks, tanks));
@@ -273,7 +273,7 @@ public class ShipTroopModuleTests : StarDriveTest
     static string[] Choices(ModuleSelection modules) => modules.ChooseTroopsSL.AllEntries.Select(e => e.Choice).ToArray();
 
     [TestMethod]
-    public void TheListOffersDynamicCurrentDesignsAndDesignsVehiclesOnlyWithBays()
+    public void TheListOffersTheDoctrineAndDesignsVehiclesOnlyWithBays()
     {
         Player.UnlockEmpireTroop(Tank);
         Player.UnlockEmpireTroop("Wyvern");
@@ -285,13 +285,13 @@ public class ShipTroopModuleTests : StarDriveTest
         {
             shipyard.ActiveModule = Module(Barracks);
             modules.ChooseTroopsSL.Refresh();
-            CollectionAssert.AreEqual(new[] { null, "*Space Marine", "TEST_ShipMarines" }, Choices(modules),
-                                      "Dynamic, the infantry's current design and its designs; no vehicles, creatures or obsolete designs");
+            CollectionAssert.AreEqual(new[] { null, "TEST_ShipMarines" }, Choices(modules),
+                                      "the Doctrine and the infantry's designs; no vehicles, creatures or obsolete designs");
 
             ShipModule bay = Module(Bay);
             shipyard.ModuleGrid.InstallModule(FreeFor(shipyard.ModuleGrid, bay), bay);
             modules.ChooseTroopsSL.Refresh();
-            CollectionAssert.AreEqual(new[] { null, "*Space Marine", "*Spider Tank", "Spider Tank", "TEST_ShipMarines", "TEST_ShipTanks" },
+            CollectionAssert.AreEqual(new[] { null, "Spider Tank", "TEST_ShipMarines", "TEST_ShipTanks" },
                                       Choices(modules), "once a troop bay is placed, the vehicles too");
         }
     }
@@ -311,13 +311,13 @@ public class ShipTroopModuleTests : StarDriveTest
 
             shipyard.ActiveModule = Module(BigBarracks);
             list.Refresh();
-            list.OnItemClicked(list.AllEntries.First(e => e.Choice == "*Spider Tank"));
+            list.OnItemClicked(list.AllEntries.First(e => e.Choice == TankDesign));
             Assert.IsNull(shipyard.ActiveModule.HangarShipUID, "6 tank squads for 1 bay");
 
             shipyard.ActiveModule = Module(Barracks);
             list.Refresh();
-            list.OnItemClicked(list.AllEntries.First(e => e.Choice == "*Spider Tank"));
-            AssertEqual("*Spider Tank", shipyard.ActiveModule.HangarShipUID, "1 for 1");
+            list.OnItemClicked(list.AllEntries.First(e => e.Choice == TankDesign));
+            AssertEqual(TankDesign, shipyard.ActiveModule.HangarShipUID, "1 for 1");
             Assert.IsTrue((bool)saved.GetValue(shipyard), "a choice for the module in hand changes the design only once it is placed");
         }
     }
@@ -345,7 +345,7 @@ public class ShipTroopModuleTests : StarDriveTest
                 mirror = args[1];
                 return outcome;
             }
-            string tanks = TroopModuleChoice.Current(Tank);
+            string tanks = TankDesign;
 
             AssertEqual("RefusedForBays", Outcome(Module(Barracks, tanks), null, out _), "no bays");
             ShipModule bay = Module(Bay);
@@ -366,13 +366,14 @@ public class ShipTroopModuleTests : StarDriveTest
     public void APlacedModuleIsRefusedAVehicleChoiceBeyondTheBays()
     {
         Player.UnlockEmpireTroop(Tank);
+        AddDesign("TEST_ShipTanks", Tank);
         var (shipyard, modules) = Shipyard();
         using (shipyard)
         {
             DesignModuleGrid grid = shipyard.ModuleGrid;
             ShipModule bay = Module(Bay);
             grid.InstallModule(FreeFor(grid, bay), bay);
-            ShipModule tanks = Module(Barracks, TroopModuleChoice.Current(Tank));
+            ShipModule tanks = Module(Barracks, TankDesign);
             grid.InstallModule(FreeFor(grid, tanks), tanks);
             ShipModule infantry = Module(Barracks);
             grid.InstallModule(FreeFor(grid, infantry), infantry);
@@ -383,14 +384,14 @@ public class ShipTroopModuleTests : StarDriveTest
 
             shipyard.HighlightedModule = infantry;
             list.Refresh();
-            list.OnItemClicked(list.AllEntries.First(e => e.Choice == "*Spider Tank"));
+            list.OnItemClicked(list.AllEntries.First(e => e.Choice == TankDesign));
             Assert.IsNull(infantry.HangarShipUID, "a second tank squad for one bay");
             Assert.IsTrue((bool)saved.GetValue(shipyard), "a refused choice changes nothing");
 
             shipyard.HighlightedModule = tanks;
             list.Refresh();
-            list.OnItemClicked(list.AllEntries.First(e => e.Choice == "Spider Tank"));
-            AssertEqual("Spider Tank", tanks.HangarShipUID, "the tank squad there may change its design");
+            list.OnItemClicked(list.AllEntries.First(e => e.Choice == "TEST_ShipTanks"));
+            AssertEqual("TEST_ShipTanks", tanks.HangarShipUID, "the tank squad there may change its design");
             Assert.IsFalse((bool)saved.GetValue(shipyard), "and the ship's design then has changes to save");
         }
     }
@@ -408,7 +409,7 @@ public class ShipTroopModuleTests : StarDriveTest
             SlotStruct first = FreeFor(grid, Module(Barracks));
             grid.InstallModule(first, Module(Barracks));
             grid.InstallModule(FreeFor(grid, Module(Barracks)), Module(Barracks));
-            shipyard.ActiveModule = Module(Barracks, TroopModuleChoice.Current(Tank));
+            shipyard.ActiveModule = Module(Barracks, TankDesign);
 
             object outcome = typeof(ShipDesignScreen).GetMethod("ReplaceModulesWith", Private).Invoke(shipyard, new object[] { first, shipyard.ActiveModule });
 
