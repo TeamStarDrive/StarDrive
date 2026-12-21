@@ -141,7 +141,7 @@ namespace Ship_Game.Graphics
                 chars.Add(c);
                 kerning.Add(k);
             }
-            return new SpriteFont(atlas.Texture, bounds, cropping, chars, atlas.LineSpacing,
+            return new SpriteFont(atlas.Texture, bounds, cropping, chars, (int)MathF.Round(baseFont.LineSpacing * scale),
                                   baseFont.Spacing * scale, kerning, atlas.DefaultCharacter);
         }
 

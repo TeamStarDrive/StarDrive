@@ -87,4 +87,47 @@ public class FontInkTests : ScreenTest
         if (problems.Length > 0)
             Assert.Fail($"letters off where the layout puts them:\n{problems}");
     }
+
+    [TestMethod]
+    public void TheLastOfSeveralLinesLandsWhereTheLayoutPutsIt()
+    {
+        const int lines = 5;
+        LoadAllGameData();
+        var problems = new StringBuilder();
+        foreach (float s in UIScale.Scales)
+        {
+            OnScreen((int)(1920 * s), (int)(1080 * s), s, () =>
+            {
+                var screen = new ScaledScreen();
+                using var frame = new RenderTarget2D(Game.GraphicsDevice, (int)(200 * s), (int)(300 * s));
+                foreach (Font font in FontScaleTests.AllFonts)
+                {
+                    int below = LowestRow(font, string.Join("\n", Enumerable.Repeat("H", lines))) - LowestRow(font, "H");
+                    float expected = (lines - 1) * font.LineSpacing * s;
+                    float rounding = s == 1.5f ? (lines - 1) * 0.5f : 0f;
+                    if (System.Math.Abs(below - expected) > rounding)
+                        problems.AppendLine($"{font.Name} at {s}x: line {lines} is {below} pixels under the first, the layout expects {expected}");
+                }
+
+                int LowestRow(Font font, string text)
+                {
+                    SpriteBatch batch = Game.Manager.SpriteBatch;
+                    Game.GraphicsDevice.SetRenderTarget(frame);
+                    Game.GraphicsDevice.Clear(XnaColor.Black);
+                    using (UIScale.Enter(screen))
+                    {
+                        batch.SafeBegin();
+                        batch.DrawString(font, text, new Vector2(20, 10), XnaColor.White);
+                        batch.SafeEnd();
+                    }
+                    Game.GraphicsDevice.SetRenderTarget(null);
+                    var pixels = new XnaColor[frame.Width * frame.Height];
+                    frame.GetData(pixels);
+                    return System.Array.FindLastIndex(pixels, p => p.R > 128) / frame.Width;
+                }
+            });
+        }
+        if (problems.Length > 0)
+            Assert.Fail($"lines off where the layout puts them:\n{problems}");
+    }
 }
