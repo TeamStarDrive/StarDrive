@@ -104,7 +104,7 @@ namespace Ship_Game
 
             TransitionOnTime = 0.75f;
             Player.UpdateShipsWeCanBuild();
-            ShipInfoOverlay = Add(new ShipInfoOverlayComponent(this, u.UState));
+            ShipInfoOverlay = Add(new ShipInfoOverlayComponent(this, u.UState) { Enabled = false });
 
             FleetNameEntry = new();
             FleetNameEntry.OnTextChanged = (text) => SelectedFleet.Name = text;
@@ -339,7 +339,6 @@ namespace Ship_Game
             SliderSize.SetAmount(0.5f);
             SliderSize.Tooltip = GameText.DeterminesWhetherAShipPrefers;
 
-            // the hovered design's info is drawn over the buttons
             BringToFrontZOrder(ShipInfoOverlay);
 
             base.LoadContent();
