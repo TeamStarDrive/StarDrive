@@ -53,10 +53,11 @@ public class FontScaleTests : StarDriveTest
         // by the 1x font's measurements, right-aligned or centered text would otherwise drift at 2x and 3x
         string[] texts = { "New Game", "Research 1,234", "Mm Ww Ii ll 0.5%", "THE QUICK BROWN FOX", "a" };
         foreach (Font font in AllFonts)
-            foreach (int scale in new[] { 2, 3 })
+            foreach (float scale in new[] { 1.5f, 2f, 3f })
             {
                 Font big = font.Scaled(scale);
                 Assert.AreNotSame(font.XnaFont, big.XnaFont, $"{font.Name} has a {scale}x atlas");
+                Assert.AreEqual(1f, big.DrawScale, $"{font.Name} at {scale}x is drawn from another scale's atlas");
                 foreach (string text in texts)
                 {
                     float want = font.MeasureString(text).X * scale;
@@ -77,13 +78,13 @@ public class FontScaleTests : StarDriveTest
         {
             var have = new System.Collections.Generic.HashSet<char>(font.XnaFont.Characters);
             var inked = font.XnaFont.GetGlyphs();
-            foreach (int scale in new[] { 2, 3 })
+            foreach (float scale in new[] { 1.5f, 2f, 3f })
             {
                 var bake = font.Scaled(scale).XnaFont.GetGlyphs();
                 string lost = new(have.Where(c => !bake.ContainsKey(c)).OrderBy(c => c).ToArray());
                 // a letter of the translations that the 1x font draws, the bake must draw too, not as blank space
                 string blank = new(Letters.Where(c => inked.TryGetValue(c, out var g) && g.BoundsInTexture.Width > 1
-                    && bake.TryGetValue(c, out var b) && b.BoundsInTexture.Width <= 1).ToArray());
+                    && bake.TryGetValue(c, out var b) && b.BoundsInTexture.Width <= 1 && b.BoundsInTexture.Height <= 1).ToArray());
                 if (lost.Length > 0 || blank.Length > 0)
                 {
                     missing = true;
