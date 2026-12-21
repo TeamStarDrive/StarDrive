@@ -463,6 +463,17 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   at every scale. Every bake has every character of every original (Latin to Extended-B for Polish, Cyrillic with
   Ukrainian's Ґ, dashes and quotes); a letter the typeface lacks is drawn by GDI+'s fallback font, as the originals'
   were. `FontScaleTests` fails if a bake loses a character its 1x font has.
+- **Windows' own scaling.** The game is always DPI-aware (`HighDpiMode.SystemAware`, set in `Program.Main`), so it sees
+  the display's real pixels. `GlobalStats.WindowsScaling` is Windows' scaling when the game started. With UI Scale on,
+  the game draws every pixel. With it off, it draws at the resolution it did before it was DPI-aware (2752x1152 on a
+  3440x1440 display at 125%) into `GameBase.ScreenTarget`, which is stretched over a window as big as Windows would have
+  made it (`GameBase.EnlargedByWindows`); `WindowToScreen`/`ScreenToWindow` convert the mouse. At 100% there is no
+  `ScreenTarget` and nothing is stretched, except in fullscreen at a lower resolution than the display's.
+  Turning UI Scale on saves the resolution as `XRESBeforeUIScale`/`YRESBeforeUIScale` and changes it to real pixels;
+  turning it off puts it back, unless the player has picked another since, which is then kept.
+  On a monitor with another scaling, or when Windows' scaling changes while the game runs, Windows resizes the game's
+  picture itself: the window keeps its size to the eye and the mouse stays right, but the picture is softer until the
+  game runs on the monitor it started on, or is started again.
 - **Centering text.** `font.TextTop(centerY)` gives the Y to draw one line at so its capital letters are centered
   on `centerY`, the same at every scale. Use it instead of `y - font.LineSpacing / 2`, which sits a few pixels high.
 - **Finding what does not scale.** Ctrl+Shift+F12 turns on a magenta overlay over text drawn at 1x on a scaled screen.

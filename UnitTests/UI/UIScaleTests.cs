@@ -284,41 +284,87 @@ public class UIScaleTests : UIScaleTestBase
         (settings.Width, settings.Height) = (2560, 1080);
         settings.SetUIScaleEnabled(false, 3440, 1440, 1.25f);
         Assert.AreEqual((2560, 1080), (settings.Width, settings.Height), "a size the player picked since stays");
+
+        foreach (float scaling in new[] { 1f, 1.25f, 1.5f, 2f })
+        {
+            (int w, int h) = ((int)(3840 / scaling), (int)(2160 / scaling));
+            settings = new GraphicsSettings { Width = w, Height = h };
+            settings.SetUIScaleEnabled(true, 3840, 2160, scaling);
+            Assert.AreEqual((3840, 2160), (settings.Width, settings.Height), $"on at {scaling:P0}");
+            settings.SetUIScaleEnabled(false, 3840, 2160, scaling);
+            Assert.AreEqual((w, h), (settings.Width, settings.Height), $"off again at {scaling:P0}");
+        }
     }
 
     [TestMethod]
-    public void WithUIScaleOffAScaledWindowStretchesTheChosenSize()
+    [DataRow(1.25f, WindowMode.Windowed)]
+    [DataRow(1.5f,  WindowMode.Windowed)]
+    [DataRow(2f,    WindowMode.Windowed)]
+    [DataRow(1.25f, WindowMode.Borderless)]
+    [DataRow(1.5f,  WindowMode.Borderless)]
+    [DataRow(2f,    WindowMode.Borderless)]
+    public void WithUIScaleOffWindowsScalingEnlargesThePictureNotTheResolution(float windowsScaling, WindowMode mode)
+    {
+        ApplyGraphicsAndRestore(windowsScaling, mode, enableUIScale: false, () =>
+        {
+            (int w, int h) = ((int)(640 * windowsScaling), (int)(480 * windowsScaling));
+            Assert.AreEqual((w, h), BackBuffer(), "the window is as big as Windows made it");
+            Assert.AreEqual((640, 480), (GameBase.ScreenWidth, GameBase.ScreenHeight), "the game draws the size the player chose");
+            Assert.AreEqual((640, 480), (GameBase.ScreenTarget.Width, GameBase.ScreenTarget.Height));
+            AssertEqual(1f, UIScale.ForScreens);
+            var picture = GameBase.FitScreen(w, h, GameBase.ScreenWidth, GameBase.ScreenHeight);
+            Assert.AreEqual(new Microsoft.Xna.Framework.Rectangle(0, 0, w, h), picture, "so the UI is that many times bigger, with no bars");
+
+            Assert.AreEqual((0, 0), GameBase.WindowToScreen(0, 0));
+            Assert.AreEqual((639, 479), GameBase.WindowToScreen(w - 1, h - 1));
+            Assert.AreEqual((320, 240), GameBase.WindowToScreen(w / 2, h / 2));
+            Assert.AreEqual((100, 200), GameBase.WindowToScreen((int)((100 + 0.5f) * windowsScaling), (int)((200 + 0.5f) * windowsScaling)));
+            (int x, int y) = GameBase.ScreenToWindow(100, 200);
+            Assert.AreEqual((100, 200), GameBase.WindowToScreen(x, y), "a cursor the game moves is read back where it was put");
+        });
+    }
+
+    [TestMethod]
+    [DataRow(1f, WindowMode.Windowed, false)]
+    [DataRow(1f, WindowMode.Borderless, false)]
+    [DataRow(1.25f, WindowMode.Windowed, true)]
+    [DataRow(1.25f, WindowMode.Borderless, true)]
+    public void NothingIsStretchedAt100PercentOrWithUIScaleOn(float windowsScaling, WindowMode mode, bool enableUIScale)
+    {
+        ApplyGraphicsAndRestore(windowsScaling, mode, enableUIScale, () =>
+        {
+            Assert.AreEqual((640, 480), BackBuffer());
+            Assert.AreEqual((640, 480), (GameBase.ScreenWidth, GameBase.ScreenHeight));
+            Assert.IsNull(GameBase.ScreenTarget);
+            Assert.AreEqual((321, 123), GameBase.WindowToScreen(321, 123));
+        });
+    }
+
+    static (int, int) BackBuffer()
+    {
+        var p = Game.GraphicsDevice.PresentationParameters;
+        return (p.BackBufferWidth, p.BackBufferHeight);
+    }
+
+    static void ApplyGraphicsAndRestore(float windowsScaling, WindowMode mode, bool enableUIScale, System.Action test)
     {
         GraphicsSettings before = GraphicsSettings.FromGlobalStats();
-        var device = Game.GraphicsDevice.PresentationParameters;
-        (before.Mode, before.Width, before.Height) = (WindowMode.Borderless, device.BackBufferWidth, device.BackBufferHeight);
+        (int width, int height) = BackBuffer();
+        (before.Mode, before.Width, before.Height) = (WindowMode.Borderless, width, height);
         float scaling = GlobalStats.WindowsScaling;
         try
         {
-            GlobalStats.WindowsScaling = 1.25f;
+            GlobalStats.WindowsScaling = windowsScaling;
             GraphicsSettings settings = before.GetClone();
-            (settings.Width, settings.Height, settings.EnableUIScale) = (640, 480, false);
+            (settings.Mode, settings.Width, settings.Height, settings.EnableUIScale) = (mode, 640, 480, enableUIScale);
             Game.ApplyGraphics(settings);
-            Assert.AreEqual((800, 600), BackBuffer());
-            Assert.AreEqual((640, 480), (GameBase.ScreenWidth, GameBase.ScreenHeight), "the game draws the size the player chose");
-            Assert.AreEqual((640, 480), (GameBase.ScreenTarget.Width, GameBase.ScreenTarget.Height));
-
-            settings.EnableUIScale = true;
-            Game.ApplyGraphics(settings);
-            Assert.AreEqual((640, 480), BackBuffer());
-            Assert.IsNull(GameBase.ScreenTarget, "real pixels, nothing stretched");
+            test();
         }
         finally
         {
             GlobalStats.WindowsScaling = scaling;
             before.EnableUIScale = true;
             Game.ApplyGraphics(before);
-        }
-
-        static (int, int) BackBuffer()
-        {
-            var p = Game.GraphicsDevice.PresentationParameters;
-            return (p.BackBufferWidth, p.BackBufferHeight);
         }
     }
 
