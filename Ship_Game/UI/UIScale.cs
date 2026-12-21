@@ -75,8 +75,8 @@ namespace Ship_Game.UI
         public static int LayoutWidth  => LayoutSize(GameBase.ScreenWidth,  ForScreens);
         public static int LayoutHeight => LayoutSize(GameBase.ScreenHeight, ForScreens);
 
-        /// <summary>The whole screen in the current scale's layout coordinates</summary>
-        public static Vector2 ScreenSize => GameBase.ScreenSize / Current;
+        /// <summary>The whole screen in the current scale's layout coordinates, rounded up as GameScreen.ScreenWidth is</summary>
+        public static Vector2 ScreenSize => new(LayoutSize(GameBase.ScreenWidth, Current), LayoutSize(GameBase.ScreenHeight, Current));
 
         /// <summary>The sprite transform for the current scale</summary>
         public static XnaMatrix Transform => XnaMatrix.CreateScale(Current, Current, 1f);

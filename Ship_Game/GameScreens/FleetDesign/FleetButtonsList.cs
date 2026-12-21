@@ -100,8 +100,9 @@ public class FleetButtonsList : UIList
 
         foreach (FleetButton b in Buttons)
         {
-            // always handle hotkeys, since they can be used to create new fleets
-            if (InputFleetSelection(input, Us.ScreenHeight) == b.FleetKey)
+            // always handle hotkeys, since they can be used to create new fleets; fleets 10 to 20 by the screen's
+            // own height in pixels, as the Codex says, not its layout's, which the UI Scale makes smaller
+            if (InputFleetSelection(input, GameBase.ScreenHeight) == b.FleetKey)
             {
                 b.OnHotKey?.Invoke(b);
                 return true;

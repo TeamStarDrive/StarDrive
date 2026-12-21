@@ -401,6 +401,29 @@ public class UniverseScreenScaleTests : ScreenTest
         return result;
     }
 
+    // fleets 10 to 15 answer their keys on screens at least 1024 pixels tall, 16 to 20 from 1440 (the Codex says so):
+    // the screen's pixels, so 2560x1440 at 2x, laid out in 1280x720, still answers Alt+6 for fleet 16
+    [TestMethod]
+    public void FleetHotkeysGoByTheScreensPixelsNotItsLayout()
+    {
+        int answered = -1;
+        OnScreen(2560, 1440, 2, () =>
+        {
+            UniverseScreen u = OpenUniverse();
+            AssertEqual(2, u.LayoutScale);
+            var list = new Ship_Game.GameScreens.FleetDesign.FleetButtonsList(new RectF(20, 60, 200, 500), u, u,
+                onClick: _ => {}, onHotKey: b => answered = b.FleetKey, isSelected: _ => false);
+            EnableMockInput(true);
+            Game.Tick();
+            MockInput.KeysDown.Add(SDGraphics.Input.Keys.LeftAlt);
+            MockInput.KeysDown.Add(SDGraphics.Input.Keys.D6);
+            Game.Tick();
+            list.HandleInput(Game.Manager.input);
+            MockInput.KeysDown.Clear();
+        });
+        AssertEqual(16, answered, "Alt+6 selects fleet 16 on a 1440-pixel screen at 2x");
+    }
+
     [TestMethod]
     public void TheMinimapIsLaidOutTheSameAndDrawnBiggerAtEachScale()
     {

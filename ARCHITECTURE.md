@@ -259,18 +259,19 @@ SunBurn namespaces used throughout codebase (409 files import `Microsoft.Xna.Fra
 
 #### UI Scale (`UI/UIScale.cs`)
 
-The UI Scale option (Options → UI Scale: 1x, 2x, 3x; 2x by default from 1440 tall) draws screens bigger on
-high-resolution displays. A screen is laid out once, in small "layout" units, and drawn that many times bigger:
+The UI Scale option (Options → UI Scale: 1x, 1.5x, 2x, 3x; 2x by default from 1440 tall, 3x from 2880) draws screens
+bigger on high-resolution displays. A screen is laid out once, in small "layout" units, and drawn that many times bigger:
 
-- **Every screen scales.** `GameScreen.ScalesWithUI` is true unless a screen overrides it to false, as only
-  `DebugInfoScreen` does (its overlays mark ships where the universe projects them). A screen's `LayoutScale` is
-  the UI Scale, at most what keeps the layout 1280x720 or more (`UIScale.Fit`), and its `ScreenWidth`/`ScreenHeight`
-  are the screen's pixels divided by it. Lay out with `ScreenWidth`, `ScreenHeight` and `ScreenCenter`, never
+- **Every screen scales.** `GameScreen.ScalesWithUI` is true for every screen; a screen laid out in the screen's own
+  pixels could override it to false (none does). A screen's `LayoutScale` is the UI Scale, the biggest of
+  `UIScale.Scales` up to the option that keeps the layout 1280x720 or more (`UIScale.Fit`), and its
+  `ScreenWidth`/`ScreenHeight` are the screen's pixels divided by it, rounded up (`UIScale.LayoutSize`: 2560 at 1.5x
+  is 1707), so a full-screen layout covers every pixel. Lay out with `ScreenWidth`, `ScreenHeight` and `ScreenCenter`, never
   `GameBase.ScreenWidth`/`Viewport`, which are the screen's pixels.
 - **What scales.** `ScreenManager` runs a screen's Draw, HandleInput, Update and LoadContent inside
   `UIScale.Enter(screen)`. There `SafeBegin` adds the scale to the sprite batch's transform (after any camera
-  transform it is given), scissor rectangles are scaled, the cursor is divided, and fonts draw from their sharp
-  `_2x`/`_3x` atlases (`Font.AtlasFor`). Code inside a screen needs no scale of its own: multiplying by it again
+  transform it is given), scissor rectangles are scaled (each edge rounded to a pixel, `UIScale.ToScreen`), the cursor
+  is divided, and fonts draw from their sharp `_1p5x`/`_2x`/`_3x` atlases (`Font.AtlasFor`). Code inside a screen needs no scale of its own: multiplying by it again
   draws things twice too big.
 - **3D views.** `ProjectToScreenPosition` returns layout units and `UnprojectToWorldPosition` takes them;
   `Viewport.Project` gives pixels, so divide what it gives by `LayoutScale` (see `FleetDesignScreen.ProjectToScreenPos`,
@@ -282,12 +283,13 @@ high-resolution displays. A screen is laid out once, in small "layout" units, an
   stretches the texture past its own size; cursors would load theirs in `GameCursors.LoadCursor`.
 - **Render targets.** After drawing into a render target, go back with `device.SetScreenTarget()`, not
   `SetRenderTarget(null)`: in screen tests the screen is an offscreen target (`GameBase.ScreenTarget`).
-- **The 2x and 3x fonts.** The 1x fonts are the original XNA 3.1 bakes and are never rebuilt. Their
-  `Fonts/*_2x.xnb`/`_3x.xnb` are baked by `Tools/BakeFonts.ps1` with `Tools/XnaStyleFontProcessor`, which draws text
+- **The 1.5x, 2x and 3x fonts.** The 1x fonts are the original XNA 3.1 bakes and are never rebuilt. Their
+  `Fonts/*_1p5x.xnb`/`_2x.xnb`/`_3x.xnb` are baked by `Tools/BakeFonts.ps1` with `Tools/XnaStyleFontProcessor`, which draws text
   through GDI+ as XNA 3.1 did; MonoGame's own font processor draws letters visibly differently. Each `.spritefont`
-  gives its size in pixels, chosen so its letters are as big as the original's drawn 2x or 3x, and its weight as the
+  gives its size in pixels, chosen so its letters are as big as the original's drawn 2x or 3x (1.5x is three quarters
+  of the 2x size; `1p5` because a dot in a content name reads as an extension), and its weight as the
   original's, which is not always what the name says (the original `Arial8Bold.xnb` is regular Arial). The game gives
-  every 2x/3x letter exactly 2 or 3 times its 1x letter's spacing (`Font.WithAdvancesOf`), so text lays out the same
+  every bigger letter exactly 1.5, 2 or 3 times its 1x letter's spacing (`Font.WithAdvancesOf`), so text lays out the same
   at every scale. Every bake has every character of every original (Latin to Extended-B for Polish, Cyrillic with
   Ukrainian's Ґ, dashes and quotes); a letter the typeface lacks is drawn by GDI+'s fallback font, as the originals'
   were. `FontScaleTests` fails if a bake loses a character its 1x font has.
@@ -300,15 +302,17 @@ high-resolution displays. A screen is laid out once, in small "layout" units, an
 A `ScreenTest` runs the real game on a virtual screen of any size and captures one frame: its PNG goes to
 `UnitTests/bin/ScreenShots`, and every text drawn is recorded with its font, scale and rectangle.
 
-- `CaptureAtEachScale(name, open)` opens the screen `open` returns on 1920x1080 at 1x, 3840x2160 at 2x and
-  5760x3240 at 3x: the layout is 1920x1080 each time, so every text should be exactly 2x and 3x its 1x self.
+- `CaptureAtEachScale(name, open)` opens the screen `open` returns at each of `UIScale.Scales`: 1920x1080 at 1x,
+  2880x1620 at 1.5x, 3840x2160 at 2x and 5760x3240 at 3x. The layout is 1920x1080 each time, so every text should be
+  exactly 1.5, 2 and 3 times its 1x self.
 - `AssertScalesWell(shots, typeof(TheScreen))` fails, listing every problem, if a text is under its scale, off the
   screen, overlapping another, or not where its 1x self times the scale would be. Options: `textChangesWithScale`
-  for texts naming the scale, `textIsInPicture` for screens whose text is in an image.
+  for texts naming the scale, `textIsInPicture` for screens whose text is in an image, `sameTextAtEachScale: false`
+  where each capture shows other content (a new random galaxy).
 - `Capture(name, w, h, scale, open)` for one size, and `OnScreen(w, h, scale, test)` to check a screen's layout
   without capturing. Screens are removed afterwards and the 3D scene cleared, so tests do not leak into each other.
 - Screens opened from the galaxy screen are in `UniverseScreenScaleTests` (`CheckOpened(u => new TheScreen(u))`).
-  Unit tests do not load the suns' icons, so lists showing them cannot be captured yet.
+  Unit tests do not load the suns' icons: a test of a list showing them calls `SunType.LoadMissingIcons()`.
 
 ---
 
