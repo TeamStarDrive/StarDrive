@@ -38,6 +38,10 @@ namespace Ship_Game.GameScreens
         public static GameCursor StandGround;
         public static GameCursor StandGroundNav;
 
+        // Full Speed Fleet Move Cursor
+        public static GameCursor FullSpeed;
+        public static GameCursor FullSpeedNav;
+
         static GameCursor CurrentCursor;
         static Cursor CurrentOSCursor;
         static Form TargetForm;
@@ -60,6 +64,9 @@ namespace Ship_Game.GameScreens
 
             StandGround    = LoadCursor(game, software, "Cursors/StandGround.png");
             StandGroundNav = LoadCursor(game, software, "Cursors/StandGroundNav.png");
+
+            FullSpeed    = LoadCursor(game, software, "Cursors/FullSpeed.png");
+            FullSpeedNav = LoadCursor(game, software, "Cursors/FullSpeedNav.png");
 
             TargetForm = game.Form;
             CurrentCursor = Regular;
@@ -103,7 +110,7 @@ namespace Ship_Game.GameScreens
         // loads every cursor again at the current UI Scale
         static void Reload(GameBase game, bool software)
         {
-            GameCursor[] old = { DefaultOSCursor, Regular, RegularNav, Cinematic, Aggressive, AggressiveNav, StandGround, StandGroundNav };
+            GameCursor[] old = { DefaultOSCursor, Regular, RegularNav, Cinematic, Aggressive, AggressiveNav, StandGround, StandGroundNav, FullSpeed, FullSpeedNav };
             Initialize(game, software);
             // the window may hold an old OS cursor: replace it before the old ones are disposed
             TargetForm.Cursor = CurrentOSCursor = DefaultOSCursor.OSCursor;

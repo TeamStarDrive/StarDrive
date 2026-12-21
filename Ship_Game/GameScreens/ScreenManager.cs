@@ -482,7 +482,7 @@ namespace Ship_Game
                             : "";
                         Log.Error(e, $"Draw Screen failed: {screen.GetType().GetTypeName()}{extra}");
                         // a screen that failed while drawing into its own render target would leave it bound
-                        try { GraphicsDevice.SetScreenTarget(); }
+                        try { GameBase.DrawToScreen(GraphicsDevice); }
                         catch (Exception unbind) { Log.Error(unbind, "Draw Screen failed: could not unbind its render target"); }
                         if (!batch.SafeEnd())
                         {

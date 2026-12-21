@@ -272,7 +272,7 @@ namespace Ship_Game
                     ShipInfoOverlay.ShowToLeftOf(Vector2.Zero, null); // hide it
                     return;
                 }
-                string tooltip = "Drag and drop this Ship into the Fleet our double click to auto-add to a squad";
+                string tooltip = "Drag and drop this Ship into the Fleet or double click to auto-add to a squad";
                 ToolTip.CreateTooltip(tooltip, "", item.BotLeft, minShowTime:2f);
                 ShipInfoOverlay.ShowToLeftOf(item.Pos, item.Ship?.ShipData ?? item.Design);
             };
@@ -380,7 +380,7 @@ namespace Ship_Game
                                               && Ship.CanBeAddedToFleets(s, Player);
 
             // allow player to add ships which already exist in the universe and don't have a fleet
-            bool CanShowShip(Ship s) => s.Fleet == null && s.IsAlive && CanShowDesign(s.ShipData);
+            bool CanShowShip(Ship s) => Fleet.CanJoinFleet(s) && CanShowDesign(s.ShipData);
 
             if (SubShips.SelectedIndex == 0) // ShipsWeCanBuild
             {

@@ -356,13 +356,14 @@ namespace UnitTests.AITests.Empire
             AssertEqual(0, Player.OwnedShips.Count);
             string shipName = "Fang Strafer";
 
-            // test that ships are removed from empire on defeat
-            SpawnShip(shipName, Player, Vector2.Zero);
+            // a defeated empire's ships stay its own and self-destruct within a few minutes
+            Ship ship = SpawnShip(shipName, Player, Vector2.Zero);
             UState.Objects.UpdateLists();
             AssertEqual(1, Player.OwnedShips.Count);
             Player.SetAsDefeated();
             UState.Objects.UpdateLists();
-            AssertEqual(0, Player.OwnedShips.Count);
+            AssertEqual(1, Player.OwnedShips.Count, "the ship is not handed to the rebels");
+            Assert.IsTrue(ship.ScuttleTimer > 0f, "it counts down to its self-destruct");
         }
 
         [TestMethod]
@@ -392,6 +393,22 @@ namespace UnitTests.AITests.Empire
             AssertEqual(1, Player.OwnedShips.Count);
             // test that ship is removed from target empire
             AssertEqual(0, Enemy.OwnedShips.Count);
+        }
+
+        [TestMethod]
+        public void AnAbsorbedEmpiresProjectorsSelfDestruct()
+        {
+            Ship ours = Ship.CreateShipAtPoint(UState, "Subspace Projector", Player, new(100_000, 0));
+            Ship theirs = Ship.CreateShipAtPoint(UState, "Subspace Projector", Enemy, new(100_050, 0));
+            UState.Objects.UpdateLists(true);
+            AssertEqual(1, Enemy.OwnedProjectors.Count, "setup: the enemy has a projector next to ours");
+
+            Player.AbsorbEmpire(Enemy);
+            UState.Objects.UpdateLists(true);
+
+            Assert.IsFalse(theirs.Active, "a merger hands over no projector, so none doubles ours");
+            Assert.IsTrue(ours.Active, "ours stays");
+            AssertEqual(1, Player.OwnedProjectors.Count);
         }
     }
 }

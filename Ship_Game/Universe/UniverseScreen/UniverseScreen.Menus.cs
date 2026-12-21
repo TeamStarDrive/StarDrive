@@ -40,10 +40,13 @@ namespace Ship_Game
             shipMenu.Children?.Clear();
             if (s.Loyalty.isPlayer)
             {
-                var orders = new PieMenuNode(GameText.Orders2, ResourceManager.Texture("UI/OrdersIcon"), null);
-                orders.Add(new(GameText.GoExploring, ResourceManager.Texture("UI/marketIcon"), () => DoExplore(s)));
-                //orders.Add(new("Empire Defense", ResourceManager.Texture("UI/PatrolIcon"), () => DoDefense(s)));
-                shipMenu.Add(orders);
+                if (s.CanExplore)
+                {
+                    var orders = new PieMenuNode(GameText.Orders2, ResourceManager.Texture("UI/OrdersIcon"), null);
+                    orders.Add(new(GameText.GoExploring, ResourceManager.Texture("UI/marketIcon"), () => DoExplore(s)));
+                    //orders.Add(new("Empire Defense", ResourceManager.Texture("UI/PatrolIcon"), () => DoDefense(s)));
+                    shipMenu.Add(orders);
+                }
 
                 var followIcon = ResourceManager.Texture("UI/FollowIcon");
                 var holdPosition = ResourceManager.Texture("UI/HoldPositionIcon");

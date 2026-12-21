@@ -55,6 +55,7 @@ namespace Ship_Game
         // Dictionaries set to ignore case actively replace the xml UID settings, if there, to the filename.
         // the dictionary uses the file name as the key for the item. Case in these cases is not useful
         static readonly Map<string, SubTexture> Textures = new();
+        static readonly Map<string, SubTexture[]> OrientedModuleTextures = new();
 
         public static Map<string, Technology> TechTree = new();
         static readonly Map<string, ShipModule> ModuleTemplates = new();
@@ -274,6 +275,8 @@ namespace Ship_Game
             Profiled(LoadRandomItems);
             Profiled(LoadDialogs);
             Profiled(LoadTechTree);
+            if (loadShips)
+                Profiled(CheckRacesCanBuildFreightersAndConstructors);
             Profiled(LoadEncounters);
             Profiled(LoadExpEvents);
 
@@ -357,6 +360,7 @@ namespace Ship_Game
 
             // Texture caches MUST be cleared before triggering content reload!
             Textures.Clear();
+            OrientedModuleTextures.Clear();
 
             // This is a destructive operation that invalidates ALL game resources!
             // @note It HAS to be done after clearing all ResourceManager texture caches!
@@ -844,6 +848,19 @@ namespace Ship_Game
             loaded = RootContent.LoadSubTexture("Textures/" + textureName);
             Textures[textureName] = loaded; // save even if null
             return loaded;
+        }
+
+        // a module icon's sideways (_90) or rear (_180) art, null where it has none; the names are built once per icon
+        public static SubTexture OrientedModuleTexture(string iconPath, bool rear)
+        {
+            if (iconPath == null)
+                return null;
+            if (!OrientedModuleTextures.TryGetValue(iconPath, out SubTexture[] oriented))
+            {
+                oriented = [TextureOrNull(iconPath + "_90"), TextureOrNull(iconPath + "_180")];
+                OrientedModuleTextures[iconPath] = oriented;
+            }
+            return oriented[rear ? 1 : 0];
         }
 
         public static SubTexture TextureOrDefault(string textureName, string defaultTex)
@@ -2300,6 +2317,48 @@ namespace Ship_Game
         // the race's salvage ship design, or null when it names none, or names a design that is not one
         public static IShipDesign SalvageShipDesignOf(EmpireData race)
             => Ships.GetDesign(race.DefaultSalvageShip, out IShipDesign ship) && ship.IsSalvageShip ? ship : null;
+
+        // a major race whose techs unlock no hull of a freighter or of a constructor for it is reported at load
+        static void CheckRacesCanBuildFreightersAndConstructors()
+        {
+            var freighterHulls = new HashSet<string>();
+            var constructorHulls = new HashSet<string>();
+            foreach (IShipDesign design in Ships.Designs)
+            {
+                if (!design.IsValidDesign || design.IsPlayerDesign)
+                    continue;
+                if (design.IsCandidateForTradingBuild)
+                    freighterHulls.Add(design.Hull);
+                if (design.IsConstructor)
+                    constructorHulls.Add(design.Hull);
+            }
+
+            foreach (EmpireData e in Empires)
+            {
+                if (e.IsFactionOrMinorRace)
+                    continue;
+
+                if (!CanUnlockAnyHull(e.Traits.ShipType, TechsList, freighterHulls))
+                    Log.Error($"Race {e.Name}: no tech unlocks a freighter's hull for ShipType {e.Traits.ShipType}, so its AI crashes the first time it builds a freighter");
+                if (!CanUnlockAnyHull(e.Traits.ShipType, TechsList, constructorHulls))
+                    Log.Error($"Race {e.Name}: no tech unlocks a constructor's hull for ShipType {e.Traits.ShipType}, so its AI crashes the first time it needs a constructor");
+            }
+        }
+
+        // a hull taken from another race by trade, theft or conquest does not count
+        internal static bool CanUnlockAnyHull(string shipType, IEnumerable<Technology> techs, HashSet<string> hulls)
+        {
+            foreach (Technology tech in techs)
+            {
+                for (int i = 0; i < tech.HullsUnlocked.Count; ++i)
+                {
+                    Technology.UnlockedHull hull = tech.HullsUnlocked[i];
+                    if (hulls.Contains(hull.Name) && Technology.IsTypeUnlockableBy(hull.ShipType, shipType))
+                        return true;
+                }
+            }
+            return false;
+        }
 
         // Added by RedFox: makes sure all required ship designs are present
         static void CheckForRequiredShipDesigns()

@@ -270,6 +270,9 @@ namespace Ship_Game.Ships
                        DesignRole == RoleName.carrier;
         }
 
+        // support ships, carriers and bombers hold back from a player's attack they make with warships
+        public bool HoldsBackFromAttacks => DesignRoleType == RoleType.WarSupport;
+
         public bool IsGoodScout() => ShipData.Role != RoleName.supply 
                                      && Fleet == null
                                      && IsScoutForExploring;
@@ -669,15 +672,17 @@ namespace Ship_Game.Ships
                         && !attackerToUs.Treaty_NAPact && !attackerToUs.Treaty_Peace)
                         return true;
 
-                    if (DesignRole == RoleName.troop &&
-                        attacker.GetOwnedSystems().ContainsRef(system))
+                    if (DesignRole == RoleName.troop && !attackerToUs.Treaty_NAPact && !attackerToUs.Treaty_Peace
+                        && attacker.GetOwnedSystems().ContainsRef(system))
                         return true;
                 }
 
                 if (attackerToUs.AttackForTransgressions(attacker.data.DiplomaticPersonality))
                     return true;
 
-                if (AI.Target?.GetLoyalty() == attacker)
+                // a ship targeting one of ours, under a non-aggression pact or peace only once its empire has hit that ship
+                if (AI.Target is { } victim && victim.Loyalty == attacker
+                    && (!attackerToUs.Treaty_NAPact && !attackerToUs.Treaty_Peace || victim.LastDamagedBy?.GetLoyalty() == Loyalty))
                     return true;
             }
 
@@ -713,6 +718,7 @@ namespace Ship_Game.Ships
         public bool CanBeScrapped  => !IsHangarShip && !IsHomeDefense && LandShip is not { Trades: false } && !IsSalvagePlatform && !WorksForSalvage && !DeliversRefund;
         public bool DeliversRefund => IsSupplyShuttle && AI != null && AI.OrderQueue.TryPeekFirst(out ShipAI.ShipGoal order) && order.Plan == ShipAI.Plan.DeliverRefund; // a builder carrying a refund takes no orders
         public bool CombatDisabled => EMPDisabled || Dying || !Active || !HasCommand;
+        public bool CanExplore     => ShipDesign.IsMilitaryOrScoutShipRole(ShipData.Role) && !IsHangarShip && AI.State != AIState.Colonize && ShipData.ShipCategory != ShipCategory.Civilian;
 
         public bool SupplyShipCanSupply => Carrier.HasSupplyBays && !Dismantling
             && OrdnanceStatusWithIncoming(OrdAddedPerSecond * 60) > Status.Critical
@@ -1033,6 +1039,18 @@ namespace Ship_Game.Ships
 
         // @return Filtered list of purely offensive weapons
         public Weapon[] OffensiveWeapons => Weapons.Filter(w => w.DamageAmount > 0.1f && !w.TruePD);
+
+        // whether one of its weapons, point defense included, is still in working order
+        public bool HasWorkingWeapon
+        {
+            get
+            {
+                for (int i = 0; i < Weapons.Count; ++i)
+                    if (Weapons[i].Module?.Active == true)
+                        return true;
+                return false;
+            }
+        }
 
         /// <summary>
         /// Get Active weapons, preferring Offensive weapons at first.
@@ -1364,7 +1382,7 @@ namespace Ship_Game.Ships
         public void UpdateModulePositions(FixedSimTime timeStep, bool forceUpdate = false)
         {
             bool visible = IsVisibleToPlayer;
-            if (Active && (AI.BadGuysNear || visible || forceUpdate))
+            if (Active && (AI.BadGuysNear || AI.BadPlanetsNear || visible || forceUpdate))
             {
                 var a = new ShipModule.UpdateEveryFrameArgs
                 {
@@ -1472,7 +1490,7 @@ namespace Ship_Game.Ships
                 LastDamagedBy = null; // we need to clear this to avoid memory leaks
 
             if (!AI.BadGuysNear)
-                Universe.Shields?.RemoveShieldLights(GetActiveShields());
+                Universe.Shields?.RemoveShieldLights(this);
         }
 
         public void UpdateResupply()
@@ -1835,6 +1853,18 @@ namespace Ship_Game.Ships
             }
         }
 
+        // a ship that crashes on a planet does not roll for a derelict; the hull's roll is made only with salvage ops on, as with them off every derelict drifts
+        bool RollForDerelict(bool crashes)
+        {
+            if (CanBecomeDerelict && (DebugDerelict != DebugDerelictKind.None || !crashes && Loyalty.Random.RollDice(Universe.Derelicts.Chance(Universe))))
+            {
+                RolledDrifting = DebugDerelict == DebugDerelictKind.Drifting
+                    || DebugDerelict == DebugDerelictKind.None && (!Universe.P.SalvageOps || Universe.Derelicts.RollsDrifting(ShipData.HullRole, Loyalty.Random));
+                RolledDerelict = true;
+            }
+            return RolledDerelict;
+        }
+
         bool WillShipDieNow(Projectile proj)
         {
             if (Dying) // already dying, no need to calc explosion chances again
@@ -1847,14 +1877,8 @@ namespace Ship_Game.Ships
             Planet crashPlanet = null;
             bool crashes = tumbles && PlanetCrash.GetPlanetToCrashOn(this, out crashPlanet);
 
-            // a ship that crashes on a planet does not roll for a derelict; the hull's roll is made only with salvage ops on, as with them off every derelict drifts
-            if (CanBecomeDerelict && (DebugDerelict != DebugDerelictKind.None || !crashes && Loyalty.Random.RollDice(Universe.Derelicts.Chance(Universe))))
-            {
-                RolledDrifting = DebugDerelict == DebugDerelictKind.Drifting
-                    || DebugDerelict == DebugDerelictKind.None && (!Universe.P.SalvageOps || Universe.Derelicts.RollsDrifting(ShipData.HullRole, Loyalty.Random));
-                RolledDerelict = true;
+            if (RollForDerelict(crashes))
                 return true;
-            }
 
             if (instantKill)
                 return true;

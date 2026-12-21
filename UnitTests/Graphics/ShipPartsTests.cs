@@ -195,6 +195,159 @@ public class ShipPartsTests : StarDriveTest
         return drawn;
     }
 
+    // a model's parts read from its file alone, as for a hull no ship of has been drawn
+    static StaticMesh PartsOnly(string model)
+        => new MeshImporter(Content).ImportParts(Ship_Game.Data.RawContentLoader.GetContentPath(model), model);
+
+    [TestMethod]
+    public void AModelsPartsReadFromItsFileAloneAreTheDrawnModelsParts()
+    {
+        const string model = "Model/Ships/Terran/HeavyGunboat/ship10b.fbx";
+        StaticMesh drawn = Content.LoadStaticMesh(model);
+        StaticMesh parts = PartsOnly(model);
+        Assert.IsNotNull(parts, "the file reads");
+        Assert.AreEqual(0, parts.RawMeshes?.Count ?? 0, "with no meshes made");
+        Assert.AreEqual(drawn.NumParts, parts.NumParts, "the same parts");
+        for (int part = 0; part < drawn.NumParts; ++part)
+            CollectionAssert.AreEqual(drawn.PartTriangles[part], parts.PartTriangles[part], $"part {part}'s triangles, in the same order");
+
+        StaticMesh onePiece = PartsOnly("Model/Ships/Terran/Shuttle/ship08.fbx");
+        Assert.IsNotNull(onePiece, "a model in one piece reads");
+        Assert.AreEqual(0, onePiece.NumParts, "with no parts");
+    }
+
+    [TestMethod]
+    public void AnAnimatedModelsPartsReadFromItsFileAloneAreItsDrawnParts()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "ShipPartsTests_animated_parts_only.fbx");
+        AnimatedPartsModel.Write(path);
+        try
+        {
+            var importer = new MeshImporter(Content);
+            StaticMesh drawn = importer.ImportStaticMesh(path, "animated_parts");
+            StaticMesh parts = importer.ImportParts(path, "animated_parts");
+            Assert.IsTrue(drawn.IsSkinned, "setup: the model has bones");
+            Assert.AreEqual(2, parts.NumParts, "the core and one part");
+            for (int part = 0; part < 2; ++part)
+                CollectionAssert.AreEqual(drawn.PartTriangles[part], parts.PartTriangles[part], $"part {part}'s triangles, in the same order");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [TestMethod]
+    public void AHullsModelLoadedAfterItsPartsWereReadTakesThemOverAsTheyStand()
+    {
+        Assert.IsTrue(Ship_Game.ResourceManager.Hull("Terran/HeavyGunboat", out ShipHull real), "setup: the Heavy Gunboat hull");
+        ShipHull hull = real.GetClone();
+        const System.Reflection.BindingFlags instance = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        var triangles = typeof(ShipHull).GetField("PartTriangles", instance)!;
+        typeof(ShipHull).GetField("PartLinksFound", instance)!.SetValue(hull, null);
+        typeof(ShipHull).GetField("PartMapGrid", instance)!.SetValue(hull, null);
+        typeof(ShipHull).GetField("ThrusterPartsFound", instance)!.SetValue(hull, null);
+        triangles.SetValue(hull, PartsOnly(hull.ModelPath + ".fbx").PartTriangles); // as read from the file before any ship on it was drawn
+        uint[] links = hull.PartLinks;
+        byte[,] map = hull.PartMap;
+        byte[] thrusters = hull.ThrusterParts;
+        Assert.IsTrue(thrusters.Length > 0, "setup: the hull has thrusters");
+
+        Assert.IsTrue(hull.LoadModel(out SceneObject _, Content, findPartLinks: true), "setup: its model loads");
+        Assert.AreSame(Content.LoadStaticMesh(hull.ModelPath).PartTriangles, triangles.GetValue(hull), "the hull keeps the model's parts, so the next load compares nothing");
+        Assert.AreSame(links, hull.PartLinks, "what was found from the read stands: its links");
+        Assert.AreSame(map, hull.PartMap, "and its part map");
+        Assert.AreSame(thrusters, hull.ThrusterParts, "and its thrusters' parts");
+    }
+
+    [TestMethod]
+    public void AHullWhoseFileDoesNotReadPlaysInOnePieceTillItsModelLoads()
+    {
+        Assert.IsTrue(Ship_Game.ResourceManager.Hull("Terran/HeavyGunboat", out ShipHull real), "setup: the Heavy Gunboat hull");
+        ShipHull hull = real.GetClone();
+        const System.Reflection.BindingFlags instance = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        typeof(ShipHull).GetField("PartTriangles", instance)!.SetValue(hull, null);
+        typeof(ShipHull).GetProperty(nameof(ShipHull.ModelInOnePiece))!.SetValue(hull, false);
+        hull.ModelPath = "Model/Ships/Terran/HeavyGunboat/no_such_model";
+
+        Assert.IsFalse(hull.LoadParts(Content), "the file does not read");
+        Assert.IsTrue(hull.ModelInOnePiece, "so its ships count no parts and ask for none, till its model loads");
+        hull.ModelPath = real.ModelPath;
+        Assert.IsTrue(hull.LoadModel(out SceneObject _, Content), "setup: then its model loads");
+        Assert.IsFalse(hull.ModelInOnePiece, "and its parts count");
+        Assert.AreEqual(7, hull.NumParts);
+
+        ShipHull badPath = real.GetClone();
+        typeof(ShipHull).GetField("PartTriangles", instance)!.SetValue(badPath, null);
+        typeof(ShipHull).GetProperty(nameof(ShipHull.ModelInOnePiece))!.SetValue(badPath, false);
+        badPath.ModelPath = "x";
+        Assert.IsFalse(badPath.LoadParts(Content), "a model path the content cannot even name reads nothing, and throws nothing into the frame");
+        Assert.IsTrue(badPath.ModelInOnePiece, "and plays in one piece");
+    }
+
+    [TestMethod]
+    public void AShipHitOutOfSightHasItsHullsPartsReadAndLosesAPartAsInSight()
+    {
+        SetupGunboats();
+        Ship ship = SpawnShip(GunboatDesign, Player, new(200_000f, 200_000f)); // never drawn
+        ShipHull hull = ship.BaseHull;
+        const System.Reflection.BindingFlags instance = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        var triangles = typeof(ShipHull).GetField("PartTriangles", instance)!;
+        var onePiece = typeof(ShipHull).GetProperty(nameof(ShipHull.ModelInOnePiece))!;
+        var gridParts = typeof(ModuleGridFlyweight).GetField("Parts", instance)!;
+        object hullTriangles = triangles.GetValue(hull);
+        bool hullOnePiece = hull.ModelInOnePiece;
+        try
+        {
+            triangles.SetValue(hull, null);
+            onePiece.SetValue(hull, false);
+            gridParts.SetValue(ship.Grid, null);
+
+            Kill(ship.Modules[0]);
+            Assert.AreEqual(0, hull.NumParts, "a hit only asks for the hull's parts");
+            Universe.LoadAskedHullParts();
+            Assert.AreEqual(7, hull.NumParts, "the next frame gives the hull its parts, with no ship of the hull drawn");
+            Assert.IsTrue(ship.Grid.GetParts(out int[] _), "and its ships can count them");
+
+            foreach (ShipModule m in ModulesOf(ship, 3, out int _))
+                Kill(m);
+            float[] shown = ship.PartShownNow();
+            Assert.IsTrue(shown != null && shown[3] < 1f, "the ship out of sight loses the part its modules died under");
+        }
+        finally
+        {
+            triangles.SetValue(hull, hullTriangles);
+            onePiece.SetValue(hull, hullOnePiece);
+            gridParts.SetValue(ship.Grid, null);
+        }
+    }
+
+    // a model of radius 100 at the given distance in front of the eye, on a screen 1024 pixels tall
+    static bool InsidesShownAt(float distance, Microsoft.Xna.Framework.Matrix projection, float radius = 100f)
+    {
+        var so = new SceneObject { ObjectBoundingSphere = new(Microsoft.Xna.Framework.Vector3.Zero, radius) };
+        var view = Microsoft.Xna.Framework.Matrix.CreateLookAt(new(0, 0, distance), Microsoft.Xna.Framework.Vector3.Zero, Microsoft.Xna.Framework.Vector3.Up);
+        return SynapseGaming.LightingSystem.Core.SceneInterface.BigEnoughForInsides(so, Microsoft.Xna.Framework.Matrix.Identity, view, projection, halfHeight: 512f);
+    }
+
+    [TestMethod]
+    public void AModelDrawnTooSmallToSeeIntoShowsNoInsides()
+    {
+        var perspective = Microsoft.Xna.Framework.Matrix.CreatePerspectiveFieldOfView(Microsoft.Xna.Framework.MathHelper.PiOver4, 1f, 1f, 1_000_000f);
+        // radius 100 * cot(22.5 degrees) 2.414 * 512 pixels / distance is 8 pixels at a distance of about 15,450
+        Assert.IsTrue(InsidesShownAt(1000f, perspective), "close up, its insides show through a gap");
+        Assert.IsTrue(InsidesShownAt(15_000f, perspective), "and still at a radius of just over 8 pixels");
+        Assert.IsFalse(InsidesShownAt(16_000f, perspective), "but not under 8 pixels");
+
+        var orthographic = Microsoft.Xna.Framework.Matrix.CreateOrthographic(400, 400, 1, 100_000);
+        Assert.IsTrue(InsidesShownAt(500f, orthographic), "an orthographic view goes by the view's size: 256 pixels");
+        Assert.IsTrue(InsidesShownAt(50_000f, orthographic), "at any distance");
+        var wideOrthographic = Microsoft.Xna.Framework.Matrix.CreateOrthographic(20_000, 20_000, 1, 100_000);
+        Assert.IsFalse(InsidesShownAt(500f, wideOrthographic), "and a view 20,000 across makes it 5 pixels");
+
+        Assert.IsTrue(InsidesShownAt(1_000_000f, perspective, radius: 0f), "a model whose bounds are unknown shows its insides");
+    }
+
     [TestMethod]
     public void AShipModelLeavesOutThePartsItNoLongerShows()
     {
@@ -553,7 +706,7 @@ public class ShipPartsTests : StarDriveTest
     [DataRow(4)]
     [DataRow(5)]
     [DataRow(6)]
-    public void APlateCanGoOnlyOnceMoreThanThreeQuartersOfItIsDead(int plate)
+    public void APlateCanGoOnlyOnceMoreThanHalfOfItIsDead(int plate)
     {
         SetupGunboats();
         Ship ship = SpawnGunboat();
@@ -566,7 +719,7 @@ public class ShipPartsTests : StarDriveTest
             Kill(m);
             dead += m.Area;
             float[] shown = ship.PartShownNow();
-            if (dead <= 0.75f * area)
+            if (dead <= Ship.PartLossDeadShare * area)
             {
                 Assert.IsNull(shown, $"{dead} of {area} dead, the plate stays on whatever the roll");
                 continue;
@@ -585,7 +738,7 @@ public class ShipPartsTests : StarDriveTest
     [DataRow(4)]
     [DataRow(5)]
     [DataRow(6)]
-    public void ADeathPastThreeQuartersLosesThePlateByTwiceTheShareDeadPastItAndTheLastWithNoRoll(int plate)
+    public void ADeathPastHalfLosesThePlateByAChanceGrowingWithTheShareDeadPastItAndTheLastWithNoRoll(int plate)
     {
         SetupGunboats(sureRolls: false);
         Ship ship = SpawnGunboat();
@@ -593,12 +746,15 @@ public class ShipPartsTests : StarDriveTest
         const int tries = 4000;
 
         int before = 0, killed = 0;
-        while (before + modules[killed].Area <= 0.75f * area)
+        while (before + modules[killed].Area <= Ship.PartLossDeadShare * area)
             before += modules[killed++].Area;
         int dead = before + modules[killed].Area;
         if (dead < area)
-            AssertLossRate(2f * (dead / (float)area - 0.75f), LossRate(ship, modules, System.MemoryExtensions.AsSpan(modules, 0, killed).ToArray(), modules[killed], tries), tries,
+        {
+            float expected = (dead / (float)area - Ship.PartLossDeadShare) / (1f - Ship.PartLossDeadShare) * Ship.PartLossTopChance;
+            AssertLossRate(expected, LossRate(ship, modules, System.MemoryExtensions.AsSpan(modules, 0, killed).ToArray(), modules[killed], tries), tries,
                            $"the death taking the plate to {dead} of {area} dead");
+        }
 
         FixedDice never = NeverDice();
         SetDice(ship.Loyalty, never);
@@ -663,12 +819,12 @@ public class ShipPartsTests : StarDriveTest
         ShipModule[] modules = ModulesOf(ship, 1, out int area);
         int together = modules.Length - 3; // its three biggest die in one update
         int dead = 0;
-        for (int i = 1; i < together && dead + modules[i].Area <= 0.75f * area; ++i) // its smallest lives, so the plate goes by a roll
+        for (int i = 1; i < together && dead + modules[i].Area <= Ship.PartLossDeadShare * area; ++i) // its smallest lives, so the plate goes by a roll
         {
             dead += modules[i].Area;
             Kill(modules[i]);
         }
-        Assert.IsNull(ship.PartShownNow(), "setup: three quarters dead or less, the plate is on");
+        Assert.IsNull(ship.PartShownNow(), "setup: half dead or less, the plate is on");
 
         FixedDice dice = NeverDice();
         SetDice(Player, dice);
@@ -677,7 +833,7 @@ public class ShipPartsTests : StarDriveTest
             Kill(modules[i]);
             dead += modules[i].Area;
         }
-        Assert.IsTrue(dead > 0.75f * area, "setup: they take it past three quarters");
+        Assert.IsTrue(dead > Ship.PartLossDeadShare * area, "setup: they take it past half");
         Assert.IsTrue(modules[0].Active, "setup: with a module alive under it");
         ship.PartShownNow();
         Assert.AreEqual(1, dice.Count, "three deaths under it in one update roll once");
@@ -707,14 +863,14 @@ public class ShipPartsTests : StarDriveTest
         try
         {
             int dead = 0;
-            for (int i = modules.Length - 1; i >= 0 && dead <= 0.75f * area; --i) // the biggest first, sparing the blaster, with no count between
+            for (int i = modules.Length - 1; i >= 0 && dead <= Ship.PartLossDeadShare * area; --i) // the biggest first, sparing the blaster, with no count between
             {
                 if (modules[i] == blaster)
                     continue;
                 Kill(modules[i]);
                 dead += modules[i].Area;
             }
-            Assert.IsTrue(dead > 0.75f * area, "setup: more than three quarters of the plate dead");
+            Assert.IsTrue(dead > Ship.PartLossDeadShare * area, "setup: more than half of the plate dead");
             Assert.IsTrue(blaster.Active && blaster.Explodes, "setup: the module that blasts as it dies still alive on the plate");
             ship.SetLastDamagedBy(attacker); // so a death in a fight would blast
             Assert.AreEqual(0f, ship.PartShownNow()?[plate], "setup: the plate is lost");
@@ -1131,7 +1287,7 @@ public class ShipPartsTests : StarDriveTest
         int dead = 0;
         foreach (ShipModule m in modules)
         {
-            if (dead + m.Area > 0.75f * area)
+            if (dead + m.Area > Ship.PartLossDeadShare * area)
                 break;
             Kill(m);
             dead += m.Area;
@@ -1183,15 +1339,15 @@ public class ShipPartsTests : StarDriveTest
             {
                 if (!m.Active)
                     dead += m.Area;
-                deadOn |= dead > 0.75f * area;
+                deadOn |= dead > Ship.PartLossDeadShare * area;
             }
             Assert.AreEqual(1f, shown[part], $"part {part} stays on through the recovery's damage");
         }
-        Assert.IsTrue(deadOn, "setup: the recovery leaves another plate more than three quarters dead");
+        Assert.IsTrue(deadOn, "setup: the recovery leaves another plate more than half dead");
     }
 
-    // a plate more than three quarters dead, 0 for none
-    static int ThreeQuartersDeadPlate(Ship ship)
+    // a plate more than half dead, 0 for none
+    static int MoreThanHalfDeadPlate(Ship ship)
     {
         ship.Grid.GetParts(out int[] partArea);
         for (int part = 1; part < partArea.Length; ++part)
@@ -1201,7 +1357,7 @@ public class ShipPartsTests : StarDriveTest
             foreach (ShipModule m in modules)
                 if (!m.Active)
                     dead += m.Area;
-            if (dead > 0.75f * area)
+            if (dead > Ship.PartLossDeadShare * area)
                 return part;
         }
         return 0;
@@ -1215,8 +1371,8 @@ public class ShipPartsTests : StarDriveTest
         var d = new Derelict(ship, null, salvageable: false, seen: false);
         Ship recovered = Ship.CreateRecoveredShip(UState, d, Player, model: null);
         Assert.IsNull(recovered.PartShownNow(), "setup: the recovery's damage loses no plate");
-        int deadOn = ThreeQuartersDeadPlate(recovered);
-        Assert.IsTrue(deadOn > 0, "setup: the recovery leaves a plate more than three quarters dead");
+        int deadOn = MoreThanHalfDeadPlate(recovered);
+        Assert.IsTrue(deadOn > 0, "setup: the recovery leaves a plate more than half dead");
 
         int other = deadOn == 1 ? 2 : 1;
         ShipModule alive = System.Array.Find(ModulesOf(recovered, other, out int _), m => m.Active);

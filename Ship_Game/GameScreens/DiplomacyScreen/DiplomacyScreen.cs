@@ -586,7 +586,7 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
         void BeginNegotiations()
         {
             OurOffer   = new Offer();
-            TheirOffer = new Offer { Them = Them };
+            TheirOffer = new Offer();
             OurOffersList.StartNegotiation(TheirOffersList, OurOffer, TheirOffer);
             TheirOffersList.StartNegotiation(OurOffersList, TheirOffer, OurOffer);
 
@@ -674,7 +674,7 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
         {
             DoNegotiationResponse(Them.AI.AnalyzeOffer(OurOffer, TheirOffer, Us, Attitude));
             OurOffer   = new Offer();
-            TheirOffer = new Offer { Them = Them };
+            TheirOffer = new Offer();
         }
 
         void OnAttitudePleadingClicked(GenericButton b)
@@ -807,11 +807,7 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
                 return "Debug info: Error. Expected " + WhichDialog;
             }
 
-            string[] words = text.Split(' ');
-            for (int i = 0; i < words.Length; i++)
-                words[i] = ConvertDiplomacyKeyword(words[i]);
-
-            return string.Join(" ", words);
+            return Localizer.ReplaceKeywords(text, DiplomacyKeywordValue);
         }
 
         string UsSingular => Us?.data.Traits.Singular ?? "HUMAN";
@@ -831,42 +827,15 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
             }
         }
 
-        string ConvertDiplomacyKeyword(string keyword)
+        string DiplomacyKeywordValue(string keyword) => keyword switch
         {
-            switch (keyword)
-            {
-                default: return keyword; // it wasn't a keyword
-                case "SING":   return UsSingular;
-                case "SING.":  return UsSingular + ".";
-                case "SING,":  return UsSingular + ",";
-                case "SING?":  return UsSingular + "?";
-                case "SING!":  return UsSingular + "!";
-
-                case "PLURAL":  return UsPlural;
-                case "PLURAL.": return UsPlural + ".";
-                case "PLURAL,": return UsPlural + ",";
-                case "PLURAL?": return UsPlural + "?";
-                case "PLURAL!": return UsPlural + "!";
-
-                case "TARSYS":  return SysToDiscussName;
-                case "TARSYS.": return SysToDiscussName + ".";
-                case "TARSYS,": return SysToDiscussName + ",";
-                case "TARSYS?": return SysToDiscussName + "?";
-                case "TARSYS!": return SysToDiscussName + "!";
-
-                case "TAREMP":  return EmpireToDiscussName;
-                case "TAREMP.": return EmpireToDiscussName + ".";
-                case "TAREMP,": return EmpireToDiscussName + ",";
-                case "TAREMP?": return EmpireToDiscussName + "?";
-                case "TAREMP!": return EmpireToDiscussName + "!";
-
-                case "TECH_DEMAND":  return TechDemanded;
-                case "TECH_DEMAND.": return TechDemanded + ".";
-                case "TECH_DEMAND,": return TechDemanded + ",";
-                case "TECH_DEMAND?": return TechDemanded + "?";
-                case "TECH_DEMAND!": return TechDemanded + "!";
-            }
-        }
+            "SING"        => UsSingular,
+            "PLURAL"      => UsPlural,
+            "TARSYS"      => SysToDiscussName,
+            "TAREMP"      => EmpireToDiscussName,
+            "TECH_DEMAND" => TechDemanded,
+            _ => null,
+        };
 
         void Respond(DialogOption resp)
         {
@@ -1053,7 +1022,6 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
                     {
                         text += GetDialogueByName(dialog);
                         Them.AI.DeclareWarOn(EmpireToDiscuss, WarType.ImperialistWar, Us.isPlayer);
-                        EmpireToDiscuss.AI.GetWarDeclaredOnUs(Them, WarType.ImperialistWar);
                     }
                     else
                     {
@@ -1076,7 +1044,6 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
                 {
                     text += GetDialogueByName("JoinWar_OK");
                     Them.AI.DeclareWarOn(EmpireToDiscuss, WarType.ImperialistWar, Us.isPlayer);
-                    EmpireToDiscuss.AI.GetWarDeclaredOnUs(Them, WarType.ImperialistWar);
                 }
                 else
                 {

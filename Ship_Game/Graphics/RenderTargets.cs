@@ -29,7 +29,7 @@ namespace Ship_Game.Graphics
         }
 
         /// <summary>
-        /// Creates a BackBuffer-Compatible RenderTarget the size of the screen
+        /// Creates a BackBuffer-Compatible RenderTarget the size of the game's screen
         /// </summary>
         public static RenderTarget2D Create(GraphicsDevice device,
                                             RenderTargetUsage usage = RenderTargetUsage.DiscardContents)
@@ -45,11 +45,5 @@ namespace Ship_Game.Graphics
             newHeight = height;
             return false;
         }
-    }
-
-    public static class ScreenTargetExtensions
-    {
-        /// <summary>Back to drawing on the screen (GameBase.ScreenTarget)</summary>
-        public static void SetScreenTarget(this GraphicsDevice device) => device.SetRenderTarget(GameBase.ScreenTarget);
     }
 }

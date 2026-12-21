@@ -25,6 +25,8 @@ namespace Ship_Game.Universe
         public AI.MoveOrder GetMoveOrderType()
         {
             AI.MoveOrder addWayPoint = Input.QueueAction ? AI.MoveOrder.AddWayPoint : AI.MoveOrder.Regular;
+            if (Input.IsCtrlKeyDown && Input.IsAltKeyDown && Universe.SelectedFleet != null)
+                return addWayPoint|AI.MoveOrder.Regular|AI.MoveOrder.FullSpeed;
             return addWayPoint|GetStanceType();
         }
 
@@ -65,7 +67,7 @@ namespace Ship_Game.Universe
             }
             else if (selectedShip.DesignRole == RoleName.troop)
             {
-                if (!targetShip.CanBeBoardedBy(selectedShip.Loyalty))
+                if (!targetShip.CanBeBoardedBy(selectedShip.Loyalty) || selectedShip.Loyalty.MayNotBoard(targetShip.Loyalty))
                     return false;
                 selectedShip.AI.OrderTroopToBoardShip(targetShip);
             }
@@ -75,6 +77,40 @@ namespace Ship_Game.Universe
                 selectedShip.AI.OrderAttackSpecificTarget(targetShip);
 
             return true;
+        }
+
+        // each selected ship takes the right click on a ship, but on an attack the warships take, support ships, carriers and bombers hold back
+        public void RightClickOnShip(Array<Ship> selected, Ship target)
+        {
+            Ship[] ships = selected.ToArray();
+            bool withWarships = target != null && !target.Loyalty.isPlayer && ShipGroup.HasWarshipForAttack(ships);
+            for (int i = 0; i < ships.Length; ++i)
+            {
+                if (!(withWarships && ships[i].HoldsBackFromAttacks))
+                    RightClickOnShip(ships[i], target);
+            }
+
+            if (!withWarships)
+                return;
+
+            bool holdBack = ShipGroup.WarshipTookTheAttack(ships, target);
+            for (int i = 0; i < ships.Length; ++i)
+            {
+                Ship ship = ships[i];
+                if (!ship.HoldsBackFromAttacks)
+                    continue;
+                if (holdBack)
+                    HoldBackFromAttack(ship, target, target.Position, ship.Position.DirectionToTarget(target.Position));
+                else
+                    RightClickOnShip(ship, target);
+            }
+        }
+
+        // a queued attack leaves the ship's orders as they are
+        void HoldBackFromAttack(Ship ship, Ship target, Vector2 toward, Vector2 finalDir)
+        {
+            if (!Input.QueueAction && ship.PlayerShipCanTakeFleetOrders(forAttack: true))
+                ship.AI.OrderHoldBack(target, toward, finalDir);
         }
 
         public static void SpreadGroupAttack(Array<Ship> ships, Ship target)
@@ -235,7 +271,8 @@ namespace Ship_Game.Universe
         public bool AttackSpecificShip(Ship ship, Ship target)
         {
             if (ship.IsConstructor || ship.IsSupplyShuttle || ship.IsSalvagePlatform || ship.WorksForSalvage
-                || ship.ShipData.Role == RoleName.troop && target.Loyalty != Universe.Player && !target.CanBeBoardedBy(ship.Loyalty))
+                || ship.ShipData.Role == RoleName.troop && target.Loyalty != Universe.Player
+                   && (!target.CanBeBoardedBy(ship.Loyalty) || ship.Loyalty.MayNotBoard(target.Loyalty)))
             {
                 GameAudio.NegativeClick();
                 return false;
@@ -271,7 +308,8 @@ namespace Ship_Game.Universe
         {
             fleet.FinalPosition = shipToAttack.Position;
             fleet.AssignPositions(Vectors.Up);
-            if (fleet.Ships.Any(s => s.Active
+            Ship[] ships = fleet.Ships.ToArray();
+            if (ships.Any(s => s.Active
                    && s.Position.Distance(shipToAttack.Position) > 7500f
                    && !HelperFunctions.CanExitWarpForChangingDirectionByCommand([s], s.AI.PotentialTargets)))
             {
@@ -279,17 +317,39 @@ namespace Ship_Game.Universe
                 return false;
             }
 
-            foreach (Ship fleetShip in fleet.Ships)
+            bool withWarships = ShipGroup.HasWarshipForAttack(ships);
+            for (int i = 0; i < ships.Length; ++i)
             {
-                if (fleetShip.PlayerShipCanTakeFleetOrders(forAttack: true))
+                if (!(withWarships && ships[i].HoldsBackFromAttacks))
+                    FleetShipAttacks(ships[i], shipToAttack);
+            }
+
+            if (withWarships)
+            {
+                bool holdBack = ShipGroup.WarshipTookTheAttack(ships, shipToAttack);
+                for (int i = 0; i < ships.Length; ++i)
                 {
-                    ResetShipsTargetAndPriorityOrders(fleetShip);
-                    AttackSpecificShip(fleetShip, shipToAttack);
+                    Ship ship = ships[i];
+                    if (!ship.HoldsBackFromAttacks)
+                        continue;
+                    if (holdBack)
+                        HoldBackFromAttack(ship, shipToAttack, fleet.GetFinalPos(ship), Vectors.Up);
+                    else
+                        FleetShipAttacks(ship, shipToAttack);
                 }
             }
 
             GameAudio.AffirmativeClick();
             return true;
+        }
+
+        void FleetShipAttacks(Ship ship, Ship target)
+        {
+            if (ship.PlayerShipCanTakeFleetOrders(forAttack: true))
+            {
+                ResetShipsTargetAndPriorityOrders(ship);
+                AttackSpecificShip(ship, target);
+            }
         }
 
         bool QueueFleetMovement(Vector2 movePosition, Vector2 direction, ShipGroup fleet)
@@ -327,7 +387,7 @@ namespace Ship_Game.Universe
             if (QueueFleetMovement(movePosition, facingDir, fleet))
                 return;
 
-            Vector2 corrected = HelperFunctions.GetCorrectedMovePosWithAudio(fleet.Ships, enemyShips, movePosition);
+            Vector2 corrected = HelperFunctions.GetCorrectedMovePosWithAudio(fleet, enemyShips, movePosition, facingDir);
             // ForceReassembly so AssembleFleet rotates every ship's FleetOffset to the
             // new facingDir even for ships already moving; without it, AssembleFleet
             // only touches AwaitingOrders ships and the fleet keeps its old formation
@@ -350,7 +410,7 @@ namespace Ship_Game.Universe
                 return;
             }
 
-            Vector2 corrected = HelperFunctions.GetCorrectedMovePosWithAudio([ship], enemyShips, pos);
+            Vector2 corrected = HelperFunctions.GetCorrectedMovePosWithAudio(ship, enemyShips, pos);
             ship.AI.OrderMoveTo(corrected, direction, GetMoveOrderType());
             if (!Input.QueueAction) // a queued waypoint is not a change of mind
                 CancelAbandonedColonizationGoal(ship);

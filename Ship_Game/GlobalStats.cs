@@ -127,6 +127,8 @@ public static class GlobalStats
     // USER_EXPERIENCE
     // automatic error reporting via Sentry.io
     public static bool AutoErrorReport = true;
+    // a new game starts from the setup of the last game started, see LastSetup
+    public static bool UseLastSetup;
         
     // USER_EXPERIENCE
     // global option, if enabled, scrolling will always zoom into selected objects
@@ -253,12 +255,7 @@ public static class GlobalStats
     //////// DEV AppConfig Options
 
     // DEV APP CONFIG OPTION
-    // Dev Option for AUTOPERF.
-    // Backing field holds ONLY the value read from / written to the user config.
-    // AUTO/AUTOFAST soak builds force the *effective* value on via the getter below, but
-    // must never persist that forced value: SaveSettings writes the backing field, not the
-    // getter, so an Auto run can't leak RestrictAIPlayerInteraction=true into the shared
-    // user config and poison subsequent normal Debug/Release play.
+    // the user config's value: the AUTO and AUTOFAST builds lock the player out through the getter, and never save that
     static bool RestrictAIPlayerInteractionSetting;
     public static bool RestrictAIPlayerInteraction
     {
@@ -270,12 +267,15 @@ public static class GlobalStats
         set => RestrictAIPlayerInteractionSetting = value;
     }
 
-    // When TRUE, UniverseScreen.UpdateGame auto-ramps UState.GameSpeed up to whatever
-    // the simulation can sustain, until the player lowers it, and again once the player raises it
-    // above 5x — used by AUTOFAST soak runs.
-    // The 'Auto' build config locks player input the same way but leaves this OFF so the
-    // game runs at the rate the player selected. Set from the AUTOFAST #if block at startup.
-    public static bool AutoRampGameSpeed;
+    // the game speed ramps up in AUTOFAST builds, never in Auto, and otherwise while the config locks the player out
+    public static bool AutoRampGameSpeed =>
+#if AUTOFAST
+        true;
+#elif AUTO
+        false;
+#else
+        RestrictAIPlayerInteractionSetting;
+#endif
 
     // DEV APP CONFIG OPTION
     // Debug log options
@@ -380,6 +380,7 @@ public static class GlobalStats
         GetSetting(config, "ShadowDetail", ref ShadowDetail);
         GetSetting(config, "EffectDetail", ref EffectDetail);
         GetSetting(config, "AutoErrorReport", ref AutoErrorReport);
+        GetSetting(config, "UseLastSetup", ref UseLastSetup);
         GetSetting(config, "ActiveMod", ref ModPath);
 
         GetSetting(config, "NotifyEmptyPlanetQueue", ref NotifyEmptyPlanetQueue);
@@ -410,14 +411,6 @@ public static class GlobalStats
         #if DEBUG
             VerboseLogging = true;
         #endif
-        #if AUTOFAST
-            // Player lockout is forced on via the RestrictAIPlayerInteraction getter (not
-            // persisted). AUTOFAST also ramps the sim speed.
-            AutoRampGameSpeed = true;
-        #endif
-        // NOTE: AUTO is the same player lockout as AUTOFAST without sim-speed ramping; it is
-        // handled entirely by the RestrictAIPlayerInteraction getter, so nothing to force here.
-
         Log.Write(ConsoleColor.DarkYellow, "Loaded App Settings");
 
         // update TimesPlayed stats
@@ -582,8 +575,8 @@ public static class GlobalStats
 
     public static void SaveSettings()
     {
-        XRES = StarDriveGame.Instance.Graphics.PreferredBackBufferWidth;
-        YRES = StarDriveGame.Instance.Graphics.PreferredBackBufferHeight;
+        XRES = GameBase.ScreenWidth;
+        YRES = GameBase.ScreenHeight;
 
         Configuration config = OpenUserConfiguration();
 
@@ -605,6 +598,7 @@ public static class GlobalStats
         WriteSetting(config, "ShadowDetail", ShadowDetail);
         WriteSetting(config, "EffectDetail", EffectDetail);
         WriteSetting(config, "AutoErrorReport", AutoErrorReport);
+        WriteSetting(config, "UseLastSetup", UseLastSetup);
         WriteSetting(config, "ActiveMod", ModPath);
 
         WriteSetting(config, "NotifyEmptyPlanetQueue", NotifyEmptyPlanetQueue);

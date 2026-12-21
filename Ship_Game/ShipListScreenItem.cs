@@ -76,13 +76,7 @@ namespace Ship_Game
             while (width % 10f != 0f)
                 width += 1f;
 
-            if (!Ship.IsPlatformOrStation && !Ship.IsHangarShip 
-                                          && Ship.ShipData.Role != RoleName.troop 
-                                          && Ship.AI.State != AIState.Colonize 
-                                          && Ship.ShipData.Role != RoleName.freighter 
-                                          && Ship.ShipData.ShipCategory != ShipCategory.Civilian
-                                          && !Ship.DeliversRefund)
-                IsCombat = true;
+            IsCombat = Ship.CanExplore;
 
             Rectangle refit = new Rectangle(RefitRect.X + RefitRect.Width / 2 - 5 - ResourceManager.Texture("NewUI/icon_queue_rushconstruction_hover1").Width, RefitRect.Y + RefitRect.Height / 2 - ResourceManager.Texture("NewUI/icon_queue_rushconstruction_hover2").Height / 2, ResourceManager.Texture("NewUI/icon_queue_rushconstruction_hover2").Width, ResourceManager.Texture("NewUI/icon_queue_rushconstruction_hover2").Height);
 
@@ -260,7 +254,9 @@ namespace Ship_Game
                             case ShipAI.Plan.PickupGoods:  status = Localizer.Token(GameText.PickingUp); break;
                             case ShipAI.Plan.DropOffGoods: status = Localizer.Token(GameText.Delivering); break;
                         }
-                        return $"{status} {goodsType} from {last2.Trade?.ExportFrom.Name} to {last2.Trade?.ImportTo?.Name ?? last2.Trade?.TargetStation.Name} {blockade}";
+                        // a fast-track trip names its importer as its export planet too
+                        string from = last2.Trade?.ExportFrom == last2.Trade?.ImportTo ? "" : $"from {last2.Trade?.ExportFrom.Name} ";
+                        return $"{status} {goodsType} {from}to {last2.Trade?.ImportTo?.Name ?? last2.Trade?.TargetStation.Name} {blockade}";
                     }
                     return $"{Localizer.Token(GameText.TradingGoods)} \n {Localizer.Token(GameText.SeekingRoute)}";
                 case AIState.Research:
@@ -369,7 +365,7 @@ namespace Ship_Game
                         return Localizer.Token(GameText.FerryingOrdnance);
                     return "Building Structure";
                 case AIState.Refit:            return ship.IsPlatformOrStation ? Localizer.Token(GameText.WaitingForRefitShip) : Localizer.Token(GameText.MovingToShipyardForRefit);
-                case AIState.FormationMoveTo:    return "Moving in Formation";
+                case AIState.FormationMoveTo:    return ship.AI.MovesAtFullSpeed ? Localizer.Token(GameText.MovingAtFullSpeed) : "Moving in Formation";
                 case AIState.Scuttle:          return "Self Destruct: " + ship.ScuttleTimer.ToString("#");
                 case AIState.ReturnHome:       return "Defense Ship Returning Home";
                 case AIState.SupplyReturnHome: return "Supply Ship Returning Home";

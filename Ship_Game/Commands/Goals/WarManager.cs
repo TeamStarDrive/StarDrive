@@ -59,9 +59,10 @@ namespace Ship_Game.Commands.Goals
             return GoalStep.GoToNextStep;
         }
 
+        // with no targets left, the first step decides between waiting for the missions and peace or escalation
         GoalStep ProcessWar()
         {
-            return Owner.GetPotentialTargetPlanets(TargetEmpire, GetWarType(), out _) && Owner.CanAddAnotherWarGoal(TargetEmpire)
+            return !Owner.GetPotentialTargetPlanets(TargetEmpire, GetWarType(), out _) || Owner.CanAddAnotherWarGoal(TargetEmpire)
                 ? GoalStep.RestartGoal 
                 : GoalStep.TryAgain;
         }

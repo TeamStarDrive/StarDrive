@@ -57,7 +57,7 @@ namespace Ship_Game.AI
                         offer.RejectDL = "HelpUS_War_No_BreakAlliance";
                         OwnerEmpire.BreakAllianceWith(ally);
                         if (!OwnerEmpire.IsPacifist && !OwnerEmpire.IsCunning)
-                            ourRelationToAlly.PrepareForWar(WarType.ImperialistWar, OwnerEmpire);
+                            ourRelationToAlly.PrepareForWar(WarType.ImperialistWar, OwnerEmpire, reprisal: true);
                     }
                 })
             };
@@ -89,7 +89,7 @@ namespace Ship_Game.AI
             Relationship usToThem = us.GetRelations(them);
             Relationship themToUs = them.GetRelations(OwnerEmpire);
             usToThem.CancelPrepareForWar();
-            if (us.IsFaction || us.IsDefeated || them.IsFaction || them.IsDefeated)
+            if (us.IsFaction || us.IsDefeated || them.IsFaction || them.IsDefeated || usToThem.AtWar)
                 return;
 
             usToThem.FedQuest = null;
@@ -115,7 +115,7 @@ namespace Ship_Game.AI
             if (usToThem.Treaty_Alliance)
                 UpdateEveryoneWeDeclaredWarOnAllies();
 
-            if (them.isPlayer && !usToThem.AtWar)
+            if (them.isPlayer)
                 AIDeclaresWarOnPlayer(them, warType, usToThem);
 
             ShowWarDeclaredNotification(us, them);
@@ -148,10 +148,15 @@ namespace Ship_Game.AI
                         DiplomacyScreen.Show(OwnerEmpire, player, "Declare War Imperialism Break NA");
                         foreach (Relationship rel in OwnerEmpire.AllRelations)
                         {
-                            if (rel.Them != player)
+                            if (rel.Them != player
+                                && rel.Known
+                                && !rel.Them.IsFaction
+                                && !rel.AtWar
+                                && !rel.Treaty_Alliance
+                                && rel.Them.GetRelationsOrNull(OwnerEmpire) is Relationship theirsToUs)
                             {
-                                rel.Trust -= 50f;
-                                rel.AddAngerDiplomaticConflict(20f);
+                                theirsToUs.Trust -= 50f;
+                                theirsToUs.AddAngerDiplomaticConflict(20f);
                             }
                         }
                     }
@@ -168,14 +173,6 @@ namespace Ship_Game.AI
                         OwnerEmpire.BreakTreatyWith(player, TreatyType.NonAggression);
                         aiRelationToPlayer.Trust -= 50f;
                         aiRelationToPlayer.AddAngerDiplomaticConflict(50);
-                        foreach (Relationship rel in OwnerEmpire.AllRelations)
-                        {
-                            if (rel.Them != player)
-                            {
-                                rel.Trust -= 50f;
-                                rel.AddAngerDiplomaticConflict(20);
-                            }
-                        }
                     }
                     else
                     {
@@ -194,7 +191,7 @@ namespace Ship_Game.AI
             Empire us = OwnerEmpire;
             Relationship usToThem = us.GetRelations(them);
             usToThem.CancelPrepareForWar();
-            if (us.IsFaction || us.IsDefeated || them.IsDefeated || them.IsFaction)
+            if (us.IsFaction || us.IsDefeated || them.IsDefeated || them.IsFaction || usToThem.AtWar)
                 return;
 
             usToThem.FedQuest = null;
@@ -205,7 +202,7 @@ namespace Ship_Game.AI
                 themToUs.AddAngerDiplomaticConflict(50);
             }
 
-            if (them.isPlayer && !usToThem.AtWar)
+            if (them.isPlayer)
             {
                 AIDeclaresWarOnPlayer(them, wt, usToThem);
                 us.Universe.Notifications.AddDeclareWarViaAllyCall(OwnerEmpire, requestingEmpire);
@@ -293,6 +290,7 @@ namespace Ship_Game.AI
                     rel.CancelPrepareForWar();
                     rel.ActiveWar.EndStarDate = rel.Them.Universe.StarDate;
                     rel.WarHistory.Add(rel.ActiveWar);
+                    rel.ActiveWar = null;
                     rel.Posture = Posture.Neutral;
                 }
             }

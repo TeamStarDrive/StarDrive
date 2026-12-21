@@ -64,6 +64,7 @@ namespace Ship_Game
         public ParticleManager Particles;
         LightPillarRenderer LightPillars;
         public readonly CargoShuttles CargoShuttles = new();
+        public readonly ModuleListMemory ShipyardModuleList = new();
 
         public Background3D bg3d;
         public Empire Player => UState.Player;
@@ -662,7 +663,7 @@ namespace Ship_Game
             device.Clear(Color.Transparent);
             device.SetRenderTarget(FogMapTargetB);
             device.Clear(Color.Transparent);
-            device.SetScreenTarget();
+            GameBase.DrawToScreen(device);
             FogMap = FogMapTargetA;
 
             if (UState.FogMapBytes != null)
@@ -680,7 +681,7 @@ namespace Ship_Game
                     sb.Begin(blendState: Microsoft.Xna.Framework.Graphics.BlendState.Opaque);
                     sb.Draw(loaded, new Rectangle(0, 0, 512, 512), Color.White);
                     sb.End();
-                    device.SetScreenTarget();
+                    GameBase.DrawToScreen(device);
                     loaded.Dispose();
                 }
             }

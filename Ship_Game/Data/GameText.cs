@@ -3088,8 +3088,6 @@ namespace Ship_Game
         SoftAttack = 2219,
         /// <summary>Let's Discuss</summary>
         LetsDiscuss = 2220,
-        /// <summary>We want you to Declare War on...</summary>
-        WeWantYouToDeclare = 2221,
         /// <summary>Scuttle</summary>
         Scuttle = 2222,
         /// <summary>Orders this platform or station to self destruct</summary>
@@ -3778,7 +3776,7 @@ namespace Ship_Game
         Military = 4068,
         /// <summary>Orbital Assets</summary>
         OrbitalAssets = 4069,
-        /// <summary>You may scrap this building by right clicking on it</summary>
+        /// <summary>You may scrap this building by right clicking on it, except during ground combat</summary>
         YouMayScrapThisBuilding = 4070,
         /// <summary>Increased Lifespans</summary>
         IncreasedLifespans = 4071,
@@ -6414,8 +6412,24 @@ namespace Ship_Game
         UpdateBreaksSaves = 7291,
         /// <summary>This update changes how games are saved. Games saved before it cannot be loaded after it and will no longer be listed under Load Game, and the same goes for saved races. Continue?</summary>
         UpdateBreaksSavesWarning = 7292,
+        /// <summary>Standby Fleet - {0}</summary>
+        StandbyFleet = 7293,
+        /// <summary>Use Last Setup</summary>
+        UseLastSetup = 7294,
+        /// <summary>Loads the galaxy, opponents, game extensions and rule options of the last game you started. While this is ticked, every new game starts from them.</summary>
+        UseLastSetupTip = 7295,
+        /// <summary>Left Click - Launches the assault shuttles of the selected ships to escort them Right Click - Recovers them to their hangars</summary>
+        GroupAssaultShuttlesTip = 7296,
+        /// <summary>Moving at Full Speed</summary>
+        MovingAtFullSpeed = 7297,
+        /// <summary>Allow Boarding - when lit, this ship may send its assault shuttles to board the enemy ship it is fighting. When not lit, it sends none, and turning it off turns back the shuttles still on their way.</summary>
+        AllowBoardingTip = 7298,
+        /// <summary>Left Click - Lets the selected ships send their assault shuttles to board the enemy ships they fight Right Click - Stops them sending any and turns back the shuttles still on their way</summary>
+        GroupAllowBoardingTip = 7299,
+        /// <summary>Do you wish to scrap {0}? Half of the building's construction cost goes to this colony's production storage, as far as it has room. A military building also returns half its credit cost.</summary>
+        ScrapBuildingConfirm = 7300,
         /// <summary>UI Scale</summary>
-        UIScale = 7293,
+        UIScale = 7301,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

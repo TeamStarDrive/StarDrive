@@ -153,6 +153,9 @@ namespace Ship_Game
             HeightBeforePlanetView = heightBefore;
         }
 
+        // the planet view, now on another of the player's colonies, closes on that colony
+        public void StayOnViewedPlanetWhenClosed() => StayOnViewedPlanet = true;
+
         public void SnapViewTo(Vector3d worldPos, float duration, float adjustCamTimer = 2f)
         {
             CamDestination = worldPos;

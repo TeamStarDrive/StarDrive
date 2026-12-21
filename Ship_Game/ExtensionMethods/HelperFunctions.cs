@@ -244,8 +244,8 @@ namespace Ship_Game
         }
 
         // Gets a more human readable number string that also supports large numbers.
-        // Default:        0.25, 95.75, 950.7, 9500, 57.75k, 950.7k, 1.25M, 950.7M, 1000M
-        // compact:true:   0.25, 95.75, 950.7, 9500, 57.8k,  950.7k, 1.3M,  950.7M, 1000M
+        // Default:        0.25, 95.75, 950.7, 9500, 57.75k, 950.7k, 1.25M, 950.7M, 1.25B, 950.7B
+        // compact:true:   0.25, 95.75, 950.7, 9500, 57.8k,  950.7k, 1.3M,  950.7M, 1.3B,  950.7B
         public static string GetNumberString(this float stat, bool compact = false)
         {
             CultureInfo invariant = CultureInfo.InvariantCulture;
@@ -263,7 +263,12 @@ namespace Ship_Game
             float absM = Math.Abs(m);
             if (absM < 100f && !compact) return m.ToString("0.##", invariant) + "M";
             if (absM < 1000f)            return m.ToString("0.#",  invariant) + "M";
-            return m.ToString("#", invariant) + "M";
+
+            float b = stat / 1_000_000_000f;
+            float absB = Math.Abs(b);
+            if (absB < 100f && !compact) return b.ToString("0.##", invariant) + "B";
+            if (absB < 1000f)            return b.ToString("0.#",  invariant) + "B";
+            return b.ToString("#", invariant) + "B";
         }
 
         static string HostilesText(in ThreatMatrix.HostilePresence hostiles, bool withLabel)
@@ -391,12 +396,51 @@ namespace Ship_Game
             return (oldValue * oldWeight) + (newValue * (1 - oldWeight));
         }
 
-        static public bool InGoodDistanceForReseachOrMiningOps(Empire owner, SolarSystem system, float averageDist, InfluenceStatus influence)
+        // a research or mining station goes to a system holding a colony of ours, no farther from our weighted center than our systems lie on average,
+        // or inside our borders or those of an empire we have an alliance or open borders with
+        static public bool InGoodDistanceForStations(Empire owner, SolarSystem system, float averageDistance)
         {
             return system.HasPlanetsOwnedBy(owner)
-                   || system.Position.SqDist(owner.WeightedCenter) < averageDist * 1.5f
-                   || system.FiveClosestSystems.Any(s => s.HasPlanetsOwnedBy(owner))
-                   || influence == InfluenceStatus.Friendly;
+                   || system.Position.InRadius(owner.WeightedCenter, averageDistance)
+                   || InOwnOrTrustedBorders(owner, system.Position);
+        }
+
+        static bool InOwnOrTrustedBorders(Empire owner, Vector2 position)
+        {
+            InfluenceTree influence = owner.Universe.Influence;
+            if (owner.InfluenceActive && influence.IsInInfluenceOf(owner, position))
+                return true;
+
+            var relations = owner.AllRelations;
+            for (int i = 0; i < relations.Length; ++i)
+            {
+                Empire them = relations[i].Them;
+                if ((owner.IsAlliedWith(them) || owner.IsOpenBordersTreaty(them)) && them.InfluenceActive && influence.IsInInfluenceOf(them, position))
+                    return true;
+            }
+            return false;
+        }
+
+        // salvage also goes to a system one of whose five closest systems holds a colony of ours
+        static public bool InGoodDistanceForSalvageOps(Empire owner, SolarSystem system, float averageDistance)
+        {
+            return InGoodDistanceForStations(owner, system, averageDistance)
+                   || system.FiveClosestSystems.Any(s => s.HasPlanetsOwnedBy(owner));
+        }
+
+        // a fleet goes to clear a system for research, mining or salvage only near home, or wherever a faction such as pirates or the Remnants is known
+        static public bool WorthAFleetToClear(Empire owner, SolarSystem system)
+        {
+            if (system.HasPlanetsOwnedBy(owner) || system.Position.InRadius(owner.WeightedCenter, owner.AverageSystemDistanceFromCenter))
+                return true;
+
+            ThreatCluster[] clusters = owner.AI.ThreatMatrix.FindHostileClusters(system.Position, system.Radius);
+            for (int i = 0; i < clusters.Length; ++i)
+            {
+                if (clusters[i].Loyalty.IsFaction)
+                    return true;
+            }
+            return false;
         }
 
         static public int GetMiddlePosForTitle(string title, Font font, float width, int x)
@@ -409,12 +453,25 @@ namespace Ship_Game
             return new Vector2(right - font.MeasureString(title).X - offest, y);
         }
 
-        static public Vector2 GetCorrectedMovePosWithAudio(Array<Ship> ships, Ship[] enemyShips, Vector2 pos)
+        // a move whose ships taking it all reach their spots at sublight is followed as given, even next to an enemy
+        static public Vector2 GetCorrectedMovePosWithAudio(ShipGroup group, Ship[] enemyShips, Vector2 pos, Vector2 direction)
         {
-            float minimumDistance = (ships.Count * 100).LowerBound(5000);
-            float minimumDistanceInBattle = (minimumDistance * 2).LowerBound(5000);
+            bool anyWarps = group.Ships.Any(s => s.PlayerShipCanTakeFleetOrders() && WarpsTo(s, pos + group.GetPositionFromDirection(s, direction)));
+            return GetCorrectedMovePosWithAudio(group.Ships.Count, enemyShips, pos, anyWarps);
+        }
+
+        static public Vector2 GetCorrectedMovePosWithAudio(Ship ship, Ship[] enemyShips, Vector2 pos)
+        {
+            return GetCorrectedMovePosWithAudio(1, enemyShips, pos, WarpsTo(ship, pos));
+        }
+
+        static bool WarpsTo(Ship ship, Vector2 spot) => ship.IsSpoolingOrInWarp || !ship.Position.InRadius(spot, ShipAI.FormationWarpExitDistance);
+
+        static Vector2 GetCorrectedMovePosWithAudio(int shipCount, Ship[] enemyShips, Vector2 pos, bool anyWarps)
+        {
+            float minimumDistance = (shipCount * 100).LowerBound(5000);
             var enemyShipsTooClose = enemyShips.Filter(s => s.Position.Distance(pos) <= minimumDistance);
-            if (ships.All(s => s.InFrustum && !s.IsInWarp && s.Position.Distance(pos) < minimumDistanceInBattle) || enemyShipsTooClose.Length == 0)
+            if (!anyWarps || enemyShipsTooClose.Length == 0)
             {
                 GameAudio.AffirmativeClick();
                 return pos;

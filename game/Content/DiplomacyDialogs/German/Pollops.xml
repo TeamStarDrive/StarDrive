@@ -4,7 +4,7 @@
       <DialogType>First Contact</DialogType>
       <Friendly>Wir wünschen dir klare Tage und warme Sonnenstrahlen! Hör&apos; eine Weile den Liedern der Freundschaft zu, denn wir sind Pollops und wünschen, in Frieden mit dir zu leben.</Friendly>
       <Neutral>Wolkenwetter, Reisender. Wir sind Pollops, und wir spielen ein Grußlied für dich.</Neutral>
-      <Hostile>Dunkle Wolken am Horizont – vielleicht ein Sturm. Wir sind Pollops. Bitte halte dich von uns fern.</Hostile>
+      <Hostile>Dunkle Wolken am Horizont - vielleicht ein Sturm. Wir sind Pollops. Bitte halte dich von uns fern.</Hostile>
     </DialogLine>
     <DialogLine>
       <DialogType>Colonized Warning</DialogType>

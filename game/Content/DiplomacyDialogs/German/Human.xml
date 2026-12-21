@@ -4,7 +4,7 @@
       <DialogType>First Contact</DialogType>
       <Friendly>Die Menschheit grüßt dich im Namen der Vereinigten Föderation. Es ist unsere Hoffnung, dass wir zusammen stark und wohlhabend werden.  </Friendly>
       <Neutral>Wir sind die Vereinigte Föderation, und wir grüßen dich. Vielleicht werden wir mit der Zeit Freunde werden.</Neutral>
-      <Hostile>Achtung, Alien-Raumschiff – Abstand halten vom menschlichen Gebiet. Die Vereinigte Föderation toleriert keine territorialen Streitigkeiten. </Hostile>
+      <Hostile>Achtung, Alien-Raumschiff - Abstand halten vom menschlichen Gebiet. Die Vereinigte Föderation toleriert keine territorialen Streitigkeiten. </Hostile>
     </DialogLine>
     <DialogLine>
       <DialogType>Colonized Warning</DialogType>
@@ -16,13 +16,13 @@
       <DialogType>Aggression Warning</DialogType>
       <Friendly>SING, bitte lass eure Waffensysteme auf Fehler überprüfen. Es scheint, ihr habt eines unserer Schiffe zerstört, und um unser Freundschaft willen darf dies nicht noch einmal geschehen. </Friendly>
       <Neutral>Euer illegaler Angriff auf unsere Souveränität ist nicht hinnehmbar! Wir stehen am Rande eines Krieges. Haltet euch vom Gebiet der Föderation fern, wenn ihr ihn vermeiden wollt. </Neutral>
-      <Hostile>Achtung Alien – ihr habt grundlos ein souveränes Schiff der Föderation angegriffen. Das gibt Krieg.  </Hostile>
+      <Hostile>Achtung Alien - ihr habt grundlos ein souveränes Schiff der Föderation angegriffen. Das gibt Krieg.  </Hostile>
     </DialogLine>
     <DialogLine>
       <DialogType>Warning Ships</DialogType>
       <Friendly>SING, unsere Rassen kommen gut miteinander aus. Bitte gefährdet unseren Frieden nicht, indem ihr eure Schiffe in unser Gebiet lasst. Unser Volk wird derartige Übergriffe nicht viel länger hinnehmen. </Friendly>
       <Neutral>SING, die Übergriffe eurer Flotten auf das Gebiet der Föderation sind nicht hinnehmbar. Bitte entfernt all eure Schiffe aus unserem Territorium, bevor die Situation eskaliert. </Neutral>
-      <Hostile>Achtung, Alien-Schiffe – euer Übergriff auf das Gebiet der Föderation wird als kriegerischer Akt betrachtet. Entfernt euch sofort, oder wir eröffnen das Feuer.  </Hostile>
+      <Hostile>Achtung, Alien-Schiffe - euer Übergriff auf das Gebiet der Föderation wird als kriegerischer Akt betrachtet. Entfernt euch sofort, oder wir eröffnen das Feuer.  </Hostile>
     </DialogLine>
     <DialogLine>
       <DialogType>Warning Ships then Colonized</DialogType>
@@ -39,7 +39,7 @@
     <DialogLine>
       <DialogType>Declare War</DialogType>
       <misc1>SING, aufgrund eurer wiederholten Verletzung des souveränen Gebiets der Föderation befinden wir uns nun im Krieg. </misc1>
-      <misc2>Alarmstufe Rot! Schilde hochfahren! Kurs auf das nächstgelegene PLURAL-System nehmen!  Alien – der Krieg kommt jetzt zu euch!</misc2>&gt;
+      <misc2>Alarmstufe Rot! Schilde hochfahren! Kurs auf das nächstgelegene PLURAL-System nehmen!  Alien - der Krieg kommt jetzt zu euch!</misc2>&gt;
     </DialogLine>
     <DialogLine>
       <DialogType>Dunno_Anybody</DialogType>
@@ -519,7 +519,7 @@
     </DialogLine>
     <DialogLine>
       <DialogType>Caught_Spying_2</DialogType>
-       <Default>Es gibt eine alte Redewendung bei uns in Tennessee – oder war es Texas – die sagt: Täusch mich einmal und ... und schäme dich. Beim zweiten Mal ... ein zweites Mal gibt es nicht! Hört auf, uns auszuspionieren!</Default>
+       <Default>Es gibt eine alte Redewendung bei uns in Tennessee - oder war es Texas - die sagt: Täusch mich einmal und ... und schäme dich. Beim zweiten Mal ... ein zweites Mal gibt es nicht! Hört auf, uns auszuspionieren!</Default>
     </DialogLine>
     <DialogLine>
       <DialogType>Caught_Spying_3</DialogType>

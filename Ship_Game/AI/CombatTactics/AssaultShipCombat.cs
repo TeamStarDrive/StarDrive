@@ -26,26 +26,32 @@ namespace Ship_Game.AI.CombatTactics
 
             if (!Owner.Carrier.HasActiveTroopBays || Owner.Carrier.NumTroopsInShipAndInSpace <= 0)
                 return;
-            if (!Owner.Loyalty.IsFaction && Target?.ShipData.Role <= RoleName.drone)
+            Ship target = Target;
+            bool ordered = Owner.Loyalty.isPlayer && AI.HasPriorityTarget; // the player's own pick is boarded whatever its role, strength and defense
+            if (!Owner.Loyalty.IsFaction && !ordered && target != null && !BoardsOnItsOwn(target.ShipData.Role))
                 return;
 
             float totalTroopStrengthToCommit = Owner.Carrier.MaxTroopStrengthInShipToCommit + Owner.Carrier.MaxTroopStrengthInSpaceToCommit;
             if (totalTroopStrengthToCommit <= 0)
                 return;
 
-            if (!AssaultTargetShip(Target) && !Owner.TroopsAreBoardingShip)
+            if (!AssaultTargetShip(target, ordered) && !Owner.TroopsAreBoardingShip)
             {
                 if (Owner.Loyalty.WeArePirates && totalTroopStrengthToCommit <= 0)
                     Owner.AI.OrderPirateFleeHome();
             }
         }
 
-        bool AssaultTargetShip(Ship targetShip)
+        static bool BoardsOnItsOwn(RoleName targetRole)
+            => ShipDesign.IsMilitaryOrScoutShipRole(targetRole) && !ShipDesign.IsSmallCraftRole(targetRole);
+
+        bool AssaultTargetShip(Ship targetShip, bool ordered)
         {
             if (Owner.SecondsAlive < 2)
                 return false; // Initial Delay in launching shuttles if spawned
 
-            if (Owner == null || targetShip == null || targetShip.Loyalty == Owner.Loyalty || !targetShip.CanBeBoardedBy(Owner.Loyalty))
+            if (Owner == null || targetShip == null || targetShip.Loyalty == Owner.Loyalty || !targetShip.CanBeBoardedBy(Owner.Loyalty)
+                || Owner.Loyalty.MayNotBoard(targetShip.Loyalty))
                 return false;
 
             if (!Owner.Carrier.AnyAssaultOpsAvailable || !targetShip.Position.InRadius(Owner.Position, Owner.DesiredCombatRange * 2))
@@ -55,8 +61,8 @@ namespace Ship_Game.AI.CombatTactics
             float totalTroopStrengthToCommit = Carrier.MaxTroopStrengthInShipToCommit + Carrier.MaxTroopStrengthInSpaceToCommit;
             float enemyStrength = targetShip.BoardingDefenseTotal / 2;
 
-            if ((Owner.Loyalty.isPlayer && Owner.AI.HasPriorityTarget || totalTroopStrengthToCommit > enemyStrength) 
-                && (Owner.Loyalty.IsFaction || targetShip.GetStrength() > 0f))
+            if ((ordered || totalTroopStrengthToCommit > enemyStrength)
+                && (Owner.Loyalty.IsFaction || ordered || targetShip.GetStrength() > 0f))
             {
                 if (Carrier.MaxTroopStrengthInSpaceToCommit.AlmostZero() || Carrier.MaxTroopStrengthInSpaceToCommit < enemyStrength)
                     // This will launch salvos of assault shuttles if possible

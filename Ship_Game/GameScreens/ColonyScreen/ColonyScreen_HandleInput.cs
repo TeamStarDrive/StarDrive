@@ -149,45 +149,79 @@ namespace Ship_Game
 
             if (!ClickedTroop && (P.OwnerIsPlayer || P.Universe.Debug))
             {
-                foreach (PlanetGridSquare pgs in P.TilesList)
+                Vector2 cursor = input.CursorPosition;
+                PlanetGridSquare under = TileUnderCursor(cursor);
+                if (Input.RightMouseClick && under != null && IconBuildingAt(under, cursor) is { } own)
+                    return OfferScrap(own);
+
+                if (under is { Biosphere: true } && new Rectangle(under.ClickRect.X, under.ClickRect.Y, 20, 20).HitTest(cursor)
+                    && (Input.RightMouseClick || Input.LeftMouseClick))
                 {
-                    if (pgs.ClickRect.HitTest(input.CursorPosition))
+                    if (!RefusedInGroundCombat())
                     {
-                        var bRect = new Rectangle(pgs.ClickRect.X + pgs.ClickRect.Width / 2 - 32,
-                            pgs.ClickRect.Y + pgs.ClickRect.Height / 2 - 32, 50, 50);
-                        if (pgs.BuildingOnTile && bRect.HitTest(input.CursorPosition) && Input.RightMouseClick)
-                        {
-                            if (pgs.Building.Scrappable)
-                            {
-                                ToScrap = pgs.Building;
-                                string message = $"Do you wish to scrap {pgs.Building.TranslatedName.Text}? "
-                                               + "Half of the building's construction cost will be recovered to your storage.";
-                                var messageBox = new MessageBoxScreen(P.Universe.Screen, message);
-                                messageBox.Accepted = ScrapAccepted;
-                                ScreenManager.AddScreen(messageBox);
-                            }
-
-                            ClickedTroop = true;
-                            return true;
-                        }
-
-                        var bioRect = new Rectangle(pgs.ClickRect.X,pgs.ClickRect.Y, 20, 20);
-                        if (pgs.Biosphere 
-                            && bioRect.HitTest(input.CursorPosition) && (Input.RightMouseClick|| Input.LeftMouseClick))
-                        {
-                            BioToScrap     = pgs;
-                            string message = Localizer.Token(GameText.DoYouWishToScrap);
-                            var messageBox = new MessageBoxScreen(P.Universe.Screen, message);
-                            messageBox.Accepted = ScrapBioAccepted;
-                            ScreenManager.AddScreen(messageBox);
-                            ClickedTroop = true;
-                            return true;
-                        }
+                        BioToScrap = under;
+                        OwnerWhenScrapOffered = P.Owner;
+                        string message = Localizer.Token(GameText.DoYouWishToScrap);
+                        var messageBox = new MessageBoxScreen(P.Universe.Screen, message);
+                        messageBox.Accepted = ScrapBioAccepted;
+                        ScreenManager.AddScreen(messageBox);
                     }
+
+                    ClickedTroop = true;
+                    return true;
                 }
+
+                if (Input.RightMouseClick && IconReachingOver(cursor) is { } neighbors)
+                    return OfferScrap(neighbors);
             }
 
             return false;
+        }
+
+        PlanetGridSquare TileUnderCursor(Vector2 cursor)
+        {
+            foreach (PlanetGridSquare pgs in P.TilesList)
+                if (pgs.ClickRect.HitTest(cursor))
+                    return pgs;
+            return null;
+        }
+
+        // the building on this tile, if its icon is under the cursor
+        static Building IconBuildingAt(PlanetGridSquare pgs, Vector2 cursor)
+            => pgs.Building is { } b && BuildingIconRect(pgs).HitTest(cursor) ? b : null;
+
+        // a building whose icon, wider than its tile, reaches over the cursor
+        Building IconReachingOver(Vector2 cursor)
+        {
+            foreach (PlanetGridSquare pgs in P.TilesList)
+                if (IconBuildingAt(pgs, cursor) is { } b)
+                    return b;
+            return null;
+        }
+
+        // nothing is scrapped while troops fight on the planet
+        bool RefusedInGroundCombat()
+        {
+            if (!P.RecentCombat)
+                return false;
+            GameAudio.NegativeClick();
+            return true;
+        }
+
+        bool OfferScrap(Building b)
+        {
+            if (!RefusedInGroundCombat() && b.Scrappable)
+            {
+                ToScrap = b;
+                OwnerWhenScrapOffered = P.Owner;
+                string message = string.Format(Localizer.Token(GameText.ScrapBuildingConfirm), b.TranslatedName.Text);
+                var messageBox = new MessageBoxScreen(P.Universe.Screen, message);
+                messageBox.Accepted = ScrapAccepted;
+                ScreenManager.AddScreen(messageBox);
+            }
+
+            ClickedTroop = true;
+            return true;
         }
 
         // Checked before the troops, whose icons can cover part of the lock
@@ -229,6 +263,7 @@ namespace Ship_Game
             {
                 Universe.Screen.workersPanel = new ColonyScreen(Universe.Screen, nextOrPrevPlanet, Eui,
                     GovernorDetails.CurrentTabIndex, PFacilitiesPlayerTabSelected);
+                Universe.Screen.StayOnViewedPlanetWhenClosed();
             }
         }
 

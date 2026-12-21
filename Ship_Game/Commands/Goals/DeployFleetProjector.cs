@@ -67,6 +67,10 @@ namespace Ship_Game.Commands.Goals
 
             if (BuildGoal.FinishedShip == null)
             {
+                // a build that ended without its constructor, its port invaded or its queue cleared, leaves the fleet to go on without a projector
+                if (!Owner.AI.HasGoal(BuildGoal))
+                    return GoalStep.GoalFailed;
+
                 if (Fleet != null)
                 {
                     BuildGoal.PlanetBuildingAt?.Construction.PrioritizeProjector(BuildGoal.BuildPosition);

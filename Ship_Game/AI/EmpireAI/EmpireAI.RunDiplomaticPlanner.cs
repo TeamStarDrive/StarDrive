@@ -25,6 +25,9 @@ namespace Ship_Game.AI
                 case PersonalityType.Ruthless:   DoRuthlessRelations();     break;
             }
 
+            if (OwnerEmpire.IsDefeated) // merged into another empire during its relations
+                return;
+
             foreach (Relationship rel in OwnerEmpire.AllRelations)
             {
                 if (!rel.Them.IsFaction && !OwnerEmpire.IsFaction && !rel.Them.IsDefeated)
@@ -47,7 +50,7 @@ namespace Ship_Game.AI
                 OwnerEmpire.TryMergeOrSurrender(biggest);
             }
 
-            return false;
+            return OwnerEmpire.IsDefeated;
         }
 
         void DoConservativeRelations()
@@ -145,6 +148,7 @@ namespace Ship_Game.AI
         bool DoNotInteract(Relationship relations, Empire them)
         {
             return !relations.Known
+                   || OwnerEmpire.IsDefeated
                    || them.IsFaction
                    || them.IsDefeated
                    || GlobalStats.RestrictAIPlayerInteraction && Player == them;

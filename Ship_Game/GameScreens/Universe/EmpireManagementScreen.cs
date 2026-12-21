@@ -27,6 +27,10 @@ namespace Ship_Game
         private readonly SortButton SbProd;
         private readonly SortButton SbRes;
         private readonly SortButton SbMoney;
+        readonly SortButton SbSystem;
+        readonly SortButton SbPlanet;
+        readonly SortButton SbStorage;
+        readonly SortButton SbConstruction;
 
         readonly UILabel AvailableTroops;
         readonly UILabel TroopConsumption;
@@ -70,6 +74,13 @@ namespace Ship_Game
             SbProd  = new SortButton(eui.Player.data.ESSort, "prod");
             SbRes   = new SortButton(eui.Player.data.ESSort, "res");
             SbMoney = new SortButton(eui.Player.data.ESSort, "money");
+            SbSystem  = new SortButton(eui.Player.data.ESSort, "system");
+            SbPlanet  = new SortButton(eui.Player.data.ESSort, "planet");
+            SbStorage = new SortButton(eui.Player.data.ESSort, "storage");
+            SbConstruction = new SortButton(eui.Player.data.ESSort, "construction");
+            FirstClickSortsAscending(SbSystem);
+            FirstClickSortsAscending(SbPlanet);
+            FirstClickSortsAscending(SbConstruction);
 
             var planets = Universe.Player.GetPlanets();
             int sidePanelWidths = (int)(ScreenWidth * 0.3f);
@@ -202,9 +213,9 @@ namespace Ship_Game
                 SubTexture iconRes     = ResourceManager.Texture("NewUI/icon_science");
                 SubTexture iconMoney   = ResourceManager.Texture("NewUI/icon_money");
 
-                batch.DrawString(NormalFont, Localizer.Token(GameText.System), textCursor, Cream);
+                SbSystem.rect = DrawSortHeader(batch, SbSystem, GameText.System, textCursor);
                 textCursor = new Vector2(entry.PlanetNameRect.X + 30, ERect.Y);
-                batch.DrawString(NormalFont, Localizer.Token(GameText.Planet), textCursor, Cream);
+                SbPlanet.rect = DrawSortHeader(batch, SbPlanet, GameText.Planet, textCursor);
                 SbPop.rect   = DrawStatTexture(entry.PopRect.X, (int)textCursor.Y, iconPop);
                 SbFood.rect  = DrawStatTexture(entry.FoodRect.X, (int)textCursor.Y, iconFood);
                 SbProd.rect  = DrawStatTexture(entry.ProdRect.X, (int)textCursor.Y, iconProd);
@@ -218,9 +229,9 @@ namespace Ship_Game
                 textCursor = new Vector2(entry.SliderRect.X + 30, ERect.Y);
                 batch.DrawString(NormalFont, Localizer.Token(GameText.Labor), textCursor, Cream);
                 textCursor = new Vector2(entry.StorageRect.X + 30, ERect.Y);
-                batch.DrawString(NormalFont, Localizer.Token(GameText.Storage2), textCursor, Cream);
+                SbStorage.rect = DrawSortHeader(batch, SbStorage, GameText.Storage2, textCursor);
                 textCursor = new Vector2(entry.QueueRect.X + 30, ERect.Y);
-                batch.DrawString(NormalFont, Localizer.Token(GameText.Construction2), textCursor, Cream);
+                SbConstruction.rect = DrawSortHeader(batch, SbConstruction, GameText.Construction2, textCursor);
             }
 
             var lineColor = new Color(118, 102, 67, 255);
@@ -267,6 +278,20 @@ namespace Ship_Game
             return new Rectangle(x + 15 - icon.Width / 2, y, icon.Width, icon.Height);
         }
 
+        static void FirstClickSortsAscending(SortButton button)
+        {
+            if (!button.saved)
+                button.Ascending = false;
+        }
+
+        Rectangle DrawSortHeader(SpriteBatch batch, SortButton button, GameText title, Vector2 pos)
+        {
+            string text = Localizer.Token(title);
+            batch.DrawString(NormalFont, text, pos, button.Hover ? White : Cream);
+            Vector2 size = NormalFont.MeasureString(text);
+            return new Rectangle((int)pos.X, (int)pos.Y, (int)size.X, (int)size.Y);
+        }
+
         void DrawTileIcons(PlanetGridSquare pgs, Rectangle rect)
         {
             if (pgs.Biosphere)
@@ -292,7 +317,7 @@ namespace Ship_Game
 
         void OnColonyListItemDoubleClicked(ColoniesListItem item)
         {
-            Universe.SnapViewColony(item.P, combatView: false);
+            Universe.SnapViewColony(item.P, combatView: false, stayOnPlanet: true);
             ExitScreen();
         }
 
@@ -310,13 +335,18 @@ namespace Ship_Game
             HandleSortButton(input, SbProd, GameText.TheNetAmountOfProduction, p => p.Prod.NetIncome);
             HandleSortButton(input, SbRes, GameText.TheNetAmountOfResearch, p => p.Res.NetIncome);
             HandleSortButton(input, SbMoney, GameText.TheNetIncomeOfThis, p => p.Money.NetRevenue);
+            HandleSortButton(input, SbSystem, LocalizedText.None, p => p.System.Name, p => p.Name);
+            HandleSortButton(input, SbPlanet, LocalizedText.None, p => p.Name);
+            HandleSortButton(input, SbStorage, LocalizedText.None, p => p.Storage.Max, p => p.Name);
+            HandleSortButton(input, SbConstruction, LocalizedText.None, p => p.ConstructionQueueSnapshot.Length, p => p.Name);
 
             return base.HandleInput(input);
         }
 
-        void HandleSortButton(InputState input, SortButton button, LocalizedText tooltip, Func<Planet, float> selector)
+        void HandleSortButton<T>(InputState input, SortButton button, LocalizedText tooltip, Func<Planet, T> selector,
+                                 Func<Planet, string> thenBy = null)
         {
-            if (button.rect.HitTest(input.CursorPosition))
+            if (tooltip.NotEmpty && button.rect.HitTest(input.CursorPosition))
             {
                 ToolTip.CreateTooltip(tooltip);
             }
@@ -324,9 +354,11 @@ namespace Ship_Game
             {
                 var planets = Universe.Player.GetPlanets();
                 button.Ascending = !button.Ascending;
-                ResetColoniesList(button.Ascending
+                IOrderedEnumerable<Planet> sorted = button.Ascending
                     ? planets.OrderBy(selector)
-                    : planets.OrderByDescending(selector));
+                    : planets.OrderByDescending(selector);
+                ResetColoniesList(thenBy == null ? sorted
+                                  : sorted.ThenBy(thenBy));
             }
         }
 

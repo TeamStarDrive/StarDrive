@@ -68,6 +68,10 @@ public class RelationshipDebug : DebugPage
                 Text.String(rel.Them.EmpireColor, "*** Preparing for War! ***");
             if (rel.PreparingForWar)
                 Text.String(rel.Them.EmpireColor, $"*** {rel.PreparingForWarType} ***");
+            if (rel.ReprisalWarPlan)
+                Text.String(rel.Them.EmpireColor, "*** Reprisal Plan ***");
+            if (Universe.StarDate < rel.NoWarPlanBefore)
+                Text.String(rel.Them.EmpireColor, $"No War Plans Before: {rel.NoWarPlanBefore.String(1)}");
 
             Text.String(e.EmpireColor, "----------------------------");
         }

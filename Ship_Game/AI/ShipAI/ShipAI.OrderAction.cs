@@ -49,7 +49,10 @@ namespace Ship_Game.AI
         Pursue = (1 << 10),
 
         // Ships stop at the final WayPoint facing the way they arrived, without turning to its direction
-        KeepFacing = (1 << 11)
+        KeepFacing = (1 << 11),
+
+        // A fleet's ships fly at their own top speed and warp on their own, then take their formation places at the destination
+        FullSpeed = (1 << 12)
     }
 
     public sealed partial class ShipAI
@@ -59,6 +62,25 @@ namespace Ship_Game.AI
             ClearWayPoints();
             ClearOrders();
             AddShipGoal(Plan.Stop, AIState.HoldPosition);
+        }
+
+        // holds where it is with the enemy in sight or nothing to fight with, else heads for it as an attack move would; it fights where the fight finds it without closing in on any enemy, until its next order
+        public void OrderHoldBack(Ship enemy, Vector2 toward, Vector2 finalDir)
+        {
+            ClearPriorityOrderAndTarget();
+            TargetQueue.Clear();
+            if (!CanAttack || Owner.Position.InRadius(enemy.Position, Owner.SensorRange))
+            {
+                ClearWayPoints();
+                ClearOrders();
+                Target = null;
+                OrderHoldPosition();
+            }
+            else
+            {
+                OrderMoveTo(toward, finalDir, AIState.MoveTo, MoveOrder.Aggressive);
+            }
+            HoldsBack = true;
         }
 
         // Forces the ship to HoldPosition at its current location
@@ -120,6 +142,8 @@ namespace Ship_Game.AI
             if (Owner.Weapons.Count == 0 || Owner.ShipData.Role == RoleName.troop)
             {
                 OrderInterceptShip(toAttack);
+                if (Owner.Loyalty.isPlayer && Owner.Carrier.HasTroopBays)
+                    HasPriorityTarget = true; // the player's pick, which a carrier boards whatever its role
                 return;
             }
 
@@ -298,6 +322,7 @@ namespace Ship_Game.AI
             if      (order.IsSet(MoveOrder.Aggressive))  o |= MoveOrder.Aggressive;
             else if (order.IsSet(MoveOrder.StandGround)) o |= MoveOrder.StandGround;
             else if (order.IsSet(MoveOrder.Regular))     o |= MoveOrder.Regular;
+            if (order.IsSet(MoveOrder.FullSpeed))        o |= MoveOrder.FullSpeed;
 
             // FB - if offensive move is true, ships will break and attack targets on the way to the destination
             bool offensiveMove = order.IsSet(MoveOrder.Aggressive);
@@ -451,11 +476,8 @@ namespace Ship_Game.AI
                             // fallback to any safe planet - this is a very rare case where no alternatives were found
                             ?? Owner.Universe.Planets.FindClosestTo(Owner, IsSafePlanet);
 
-            if (BadGuysNear)
-            {
-                if (Owner.TryGetScoutFleeVector(out Vector2 pos)) // just get out of here
-                    OrderMoveToNoStop(pos, Owner.Direction.DirectionToTarget(pos), AIState.Flee);
-            }
+            if (BadGuysNear && TryGetFleeLeg(out Vector2 pos)) // just get out of here
+                OrderMoveToNoStop(pos, Owner.Direction.DirectionToTarget(pos), AIState.Flee);
 
             if (ResupplyTarget != null)
                 AddOrbitPlanetGoal(ResupplyTarget, AIState.Flee, priority: true);
@@ -464,6 +486,43 @@ namespace Ship_Game.AI
 
             // Local method
             bool IsSafePlanet(Planet p) => !p.System.DangerousForcesPresent(Owner.Loyalty);
+        }
+
+        // the first leg of a flight runs away from the enemies near the ship, and is left out when its safe planet already lies away from them
+        bool TryGetFleeLeg(out Vector2 pos)
+        {
+            Ship[] enemies = PotentialTargets;
+            if (enemies.Length == 0)
+                return Owner.TryGetScoutFleeVector(out pos);
+
+            Vector2 toThem = ThreatCenterOffset(enemies);
+            Vector2 away = toThem.Length() > 1f ? -toThem.Normalized() : Owner.Direction;
+
+            if (ResupplyTarget != null && away.Dot(Owner.Position.DirectionToTarget(ResupplyTarget.Position)) > 0f)
+            {
+                pos = default;
+                return false;
+            }
+            return Owner.TryGetFleeVector(away, out pos);
+        }
+
+        // from the ship to the enemies' center weighted by strength, fighters and ships that cannot fight left out unless nothing else is near
+        Vector2 ThreatCenterOffset(Ship[] enemies)
+        {
+            Vector2 weighted = Vector2.Zero, plain = Vector2.Zero;
+            float weight = 0f;
+            for (int i = 0; i < enemies.Length; ++i)
+            {
+                Vector2 offset = enemies[i].Position - Owner.Position;
+                plain += offset;
+                float strength = enemies[i].IsHangarShip ? 0f : enemies[i].GetStrength();
+                if (strength > 0f)
+                {
+                    weighted += offset * strength;
+                    weight += strength;
+                }
+            }
+            return weight > 0f ? weighted / weight : plain / enemies.Length;
         }
 
         public void OrderOrbitPlanet(Planet p, bool clearOrders)
@@ -540,7 +599,7 @@ namespace Ship_Game.AI
 
         public void OrderQueueSpecificTarget(Ship toAttack)
         {
-            if (TargetQueue.Count == 0 && Target != null && Target.Active && Target != toAttack)
+            if (TargetQueue.Count == 0 && HasPriorityTarget && Target != null && Target.Active && Target != toAttack) // the ship's own pick is no order to keep first
             {
                 OrderAttackSpecificTarget(Target);
                 TargetQueue.Add(Target);
@@ -862,6 +921,16 @@ namespace Ship_Game.AI
 
             if (State != AIState.Resupply)
                 SetPriorityOrder(false);
+
+            // an idle ship of a fleet on a task goes back to its spot at the fleet's destination, not to a rally planet; a troop ship waits where it is for its fleet to send it
+            if (State == AIState.AwaitingOrders && !Owner.EnginesKnockedOut && Owner.Fleet is { FleetTask: not null } fleet && fleet.FinalPosition != Vector2.Zero)
+            {
+                if (Owner.IsTroopShip)
+                    ReverseThrustUntilStopped(timeStep);
+                else
+                    OrderMoveTo(fleet.GetFinalPos(Owner), fleet.FinalDirection, AIState.FormationMoveTo, MoveOrder.Aggressive);
+                return;
+            }
 
             if (AwaitClosest != null)
             {

@@ -1,4 +1,3 @@
-using Ship_Game.Graphics;
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
@@ -100,13 +99,13 @@ namespace Ship_Game
                 MatrixTransformParam.SetValue(projection);
             }
 
-            Device.SetRenderTarget(destination);
+            Device.SetRenderTarget(destination ?? GameBase.ScreenTarget);
             batch.Begin(SpriteSortMode.Immediate, BlendState.Opaque,
                         SamplerState.LinearClamp, DepthStencilState.None,
                         RasterizerState.CullNone, Distort);
             batch.Draw(source, new Rectangle(0, 0, destW, destH), Color.White);
             batch.End();
-            Device.SetScreenTarget();
+            GameBase.DrawToScreen(Device);
         }
 
         // Pack the source list into the fixed-size ShieldData uniform.

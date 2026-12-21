@@ -301,6 +301,20 @@ namespace Ship_Game.Tools.Localization
 
         static string HeaderNameId(string line) => line.Substring(0, line.IndexOf(':')).Trim();
 
+        // a value left blank by the translator: nothing, or only spaces in quotes, with or without a trailing comment
+        static bool IsEmptyValue(string value)
+        {
+            string v = value.Trim();
+            if (v.Length > 0 && (v[0] == '"' || v[0] == '\''))
+            {
+                int close = v.IndexOf(v[0], 1);
+                if (close < 0 || v.Substring(1, close - 1).Trim().Length != 0)
+                    return false;
+                v = v.Substring(close + 1).TrimStart();
+            }
+            return v.Length == 0 || v[0] == '#';
+        }
+
         public static string MergeLangIntoYaml(string yamlText, string missingText, string lang,
                                                out int merged, out int skipped)
         {
@@ -322,7 +336,7 @@ namespace Ship_Game.Tools.Localization
                 else if (current != null)
                 {
                     string trimmed = line.TrimStart();
-                    if (trimmed.StartsWith(prefix, StringComparison.Ordinal))
+                    if (trimmed.StartsWith(prefix, StringComparison.Ordinal) && !IsEmptyValue(trimmed.Substring(prefix.Length)))
                         langLineByName[current] = trimmed;
                 }
             }

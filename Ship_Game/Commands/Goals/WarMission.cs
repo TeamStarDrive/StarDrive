@@ -35,7 +35,10 @@ namespace Ship_Game.Commands.Goals
             TargetEmpire  = enemy;
             TargetPlanet  = targetPlanet;
             ChangeToStep(Process);
-            Fleet.CreateStrikeFromCurrentTask(task.Fleet, task, Owner, this, initialStep);
+            Fleet stageFleet = task.Fleet;
+            Fleet.CreateStrikeFromCurrentTask(stageFleet, task, Owner, this, initialStep);
+            Fleet = stageFleet;
+            Task  = stageFleet.FleetTask;
             Log.Info(ConsoleColor.Green, $"---- WarMission: New Strike Force from stage fleet, {Owner.Name} Vs. {TargetEmpire.Name} ----");
         }
 

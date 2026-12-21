@@ -17,5 +17,6 @@ namespace Ship_Game
         Refit,
         AllowInterTrade,
         DefineTradeRoutes,
+        AllowBoarding,
 	}
 }

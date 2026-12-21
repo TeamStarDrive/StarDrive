@@ -54,6 +54,7 @@ namespace Ship_Game
         object DetailInfo;
         Building ToScrap;
         PlanetGridSquare BioToScrap;
+        Empire OwnerWhenScrapOffered;
         PlanetGridSquare ToUnprotect;
 
         public bool ClickedTroop;
@@ -143,7 +144,7 @@ namespace Ship_Game
             RightColony.Tooltip = GameText.ViewNextColony;
             RightColony.OnClick = b => OnChangeColony(+1);
 
-            TitlePos = new Vector2(titleBar.X + titleBar.Width / 2 - Fonts.Laserian14.MeasureString("Colony Overview").X / 2f, titleBar.Y + titleBar.Height / 2 - Fonts.Laserian14.LineSpacing / 2);
+            TitlePos = new Vector2(titleBar.X + titleBar.Width / 2 - Fonts.Laserian14.MeasureString(Localizer.Token(GameText.ColonyOverview)).X / 2f, titleBar.Y + titleBar.Height / 2 - Fonts.Laserian14.LineSpacing / 2);
             LeftMenu = new Menu1(2, titleBar.Y + titleBar.Height + 5, titleBar.Width, ScreenHeight - (titleBar.Y + titleBar.Height) - 7);
             RightMenu = new Menu1(titleBar.Right + 10, titleBar.Y, ScreenWidth / 3 - 15, ScreenHeight - titleBar.Y - 2);
             Add(new CloseButton(RightMenu.Right - 52, RightMenu.Y + 22));
@@ -602,22 +603,37 @@ namespace Ship_Game
             return (1 + fertilityOnBuild*Player.PlayerPreferredEnvModifier).LowerBound(0);
         }
 
+        // a scrap goes ahead only on a colony that kept its owner since the offer and has no ground combat
+        bool ScrapStands(Empire ownerWhenOffered) => ownerWhenOffered != null && P.Owner == ownerWhenOffered && !P.RecentCombat;
+
         void ScrapAccepted()
         {
-            if (ToScrap != null)
+            if (ToScrap is { } building)
             {
-                P.ScrapBuilding(ToScrap);
-                P.RefreshBuildingsWeCanBuildHere();
+                Empire owner = OwnerWhenScrapOffered;
+                P.Universe.Screen.RunOnSimThread(() =>
+                {
+                    if (!ScrapStands(owner))
+                        return;
+                    P.ScrapBuilding(building);
+                    P.RefreshBuildingsWeCanBuildHere();
+                });
                 ToScrap = null;
             }
         }
 
         void ScrapBioAccepted()
         {
-            if (BioToScrap != null)
+            if (BioToScrap is { } tile)
             {
-                P.DestroyBioSpheres(BioToScrap, !BioToScrap.Building?.CanBuildAnywhere == true);
-                P.RefreshBuildingsWeCanBuildHere();
+                Empire owner = OwnerWhenScrapOffered;
+                P.Universe.Screen.RunOnSimThread(() =>
+                {
+                    if (!ScrapStands(owner) || !tile.Biosphere)
+                        return; // only biospheres still on the tile are scrapped
+                    P.DestroyBioSpheres(tile, !tile.Building?.CanBuildAnywhere == true);
+                    P.RefreshBuildingsWeCanBuildHere();
+                });
                 BioToScrap = null;
             }
         }

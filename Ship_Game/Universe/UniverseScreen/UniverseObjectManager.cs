@@ -91,11 +91,14 @@ namespace Ship_Game
         public Ship FindShip(int id) => Ships.Find(id);
         public bool ContainsShip(int id) => Ships.Contains(id);
 
-        // NOTE: SLOW !! Should only be used for UNIT TESTS
+        // SLOW: a locked copy of every projectile and beam, pending ones included; for rare events and unit tests
         public Projectile[] GetAllProjectilesAndBeams()
         {
             return Projectiles.GetBackItemsSlow();
         }
+
+        // SLOW: a locked copy of every ship, pending ones included; for rare events
+        public Ship[] GetAllShipsSlow() => Ships.GetBackItemsSlow();
 
         // NOTE: SLOW !! Should only be used for UNIT TESTS
         // Only returns projectiles NOT BEAMS
@@ -192,7 +195,7 @@ namespace Ship_Game
 
             bool isRunning = timeStep.FixedTime > 0f;
 
-            // only remove and kill objects if game is not paused; while saving, the save applies loyalty changes itself
+            // only remove and kill objects if game is not paused; while saving, loyalty changes wait until the save is written
             UpdateLists(removeInactiveObjects: isRunning, applyLoyaltyChanges: !Universe.IsSaving);
             UpdateAllSystems(timeStep);
             UpdateAllShips(timeStep);

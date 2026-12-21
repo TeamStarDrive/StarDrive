@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using Microsoft.Xna.Framework.Graphics;
 using Color = Microsoft.Xna.Framework.Color;
 using SDUtils;
@@ -146,7 +147,23 @@ public sealed class ProgressBar
     }
 
     string Values10 => DrawPercentage ? $"{Progress.String(1)}%" : $"{Progress.String(1)}/{Max.String(1)}";
-    string Values    => DrawPercentage ? $"{(int)Progress}%" : $"{(int)Progress}/{(int)Max}";
+    string Values    => DrawPercentage ? $"{(int)Progress}%" : ValuePair(Progress, Max);
+
+    // whole numbers while the max is below 10,000, else both numbers in tenths of the k, M or B unit of the max, rounded toward zero
+    public static string ValuePair(float progress, float max)
+    {
+        float absMax = Math.Abs(max);
+        if (absMax < 10_000f)
+            return $"{(int)progress}/{(int)max}";
+
+        (float unit, string suffix) = absMax < 1_000_000f     ? (1_000f, "k")
+                                    : absMax < 1_000_000_000f ? (1_000_000f, "M")
+                                    : (1_000_000_000f, "B");
+        float tenth = unit / 10f;
+        CultureInfo invariant = CultureInfo.InvariantCulture;
+        string Show(float value) => (MathF.Truncate(value / tenth) / 10f).ToString("0.#", invariant);
+        return $"{Show(progress)}{suffix}/{Show(max)}{suffix}";
+    }
 }
 
 // HACK: wrapper for ProgressBar
@@ -211,7 +228,7 @@ public class ProgressBarElement : UIElementContainer
         string prefix = LabelPrefix.NotEmpty() ? $"{LabelPrefix}: " : "";
         Label.Text = UsePercent
             ? $"{prefix}{Percent}%"
-            : $"{prefix}{(int)Progress}/{(int)Max}";
+            : $"{prefix}{ProgressBar.ValuePair(Progress, Max)}";
     }
 
     public override void Update(float fixedDeltaTime)

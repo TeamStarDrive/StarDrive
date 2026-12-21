@@ -47,7 +47,8 @@ namespace Ship_Game.AI
             ChangeAIState(AIState.Boarding);
             var escortTarget = EscortTarget;
             if (Owner.TroopCount < 1 || escortTarget == null || escortTarget.IsDeadOrDying || escortTarget.IsLaunchingOrLanding
-                || escortTarget.Loyalty == Owner.Loyalty || !escortTarget.CanBeBoardedBy(Owner.Loyalty))
+                || escortTarget.Loyalty == Owner.Loyalty || !escortTarget.CanBeBoardedBy(Owner.Loyalty)
+                || Owner.Loyalty.MayNotBoard(escortTarget.Loyalty))
             {
                 ClearOrders(State);
                 if (Owner.IsHangarShip)
@@ -133,7 +134,7 @@ namespace Ship_Game.AI
                 CombatState = CombatState.Evade;
 
             float distanceToTarget = target.Position.Distance(Owner.Position);
-            bool movesToTarget = CombatState != CombatState.HoldPosition || HasPriorityTarget; // on Hold Position only a target the player picked draws the ship out
+            bool movesToTarget = CombatState != CombatState.HoldPosition && !HoldsBack || HasPriorityTarget; // on Hold Position, or holding back, only a target the player picked draws the ship out
             bool priorityMove = HasPriorityOrder && movesToTarget;
             bool inReach = distanceToTarget <= 7500f || distanceToTarget <= Owner.DesiredCombatRange;
 
@@ -150,38 +151,60 @@ namespace Ship_Game.AI
             else if (movesToTarget && !inReach)
             {
                 MoveToEngageTarget(target, timeStep);
+                // a jump covering less than 7500 before its chosen range drops it out is called off
+                if (!HasPriorityOrder && !HasPriorityTarget && Owner.IsSpooling
+                    && distanceToTarget < Owner.DesiredCombatRange + FormationWarpExitDistance)
+                    Owner.HyperspaceReturn();
             }
             else // we are in range:
             {
                 if (movesToTarget && TryOvertakeTargetInReach(target, distanceToTarget))
                     return;
 
-                // Disengage from warp if we get close enough to the target
+                // Disengage from warp, or give up a jump still spooling, if we get close enough to the target
                 // For big ships this can be 110% of DesiredCombatRange,
                 // but also ensure we are far enough to prevent warping on top of enemy fleets
                 //   which can be a detriment and also an exploit by players
-                if (Owner.engineState == Ship.MoveState.Warp &&
-                    (distanceToTarget < 7500f || distanceToTarget < Owner.DesiredCombatRange * 1.1f))
+                bool closeEnough = distanceToTarget < 7500f || distanceToTarget < Owner.DesiredCombatRange * 1.1f;
+                if (closeEnough && Owner.IsSpoolingOrInWarp)
                 {
                     Owner.HyperspaceReturn();
                 }
 
-                if (Intercepting && CombatRangeType == StanceType.RangedCombatMovement)
+                if (Intercepting && !HoldsBack && CombatRangeType == StanceType.RangedCombatMovement)
                 {
                     // clamp the radius here so that it wont flounder if the ship has very long range weapons.
                     float radius = Owner.DesiredCombatRange * 3f;
                     if (Owner.Position.OutsideRadius(target.Position, radius))
                     {
                         ThrustOrWarpToPos(target.Position, timeStep);
+                        if (closeEnough && Owner.IsSpooling) // a move this close to its target starts no jump
+                            Owner.HyperspaceReturn();
                         return;
                     }
                     if (distanceToTarget < Owner.DesiredCombatRange)
                         Intercepting = false;
                 }
 
-                CombatAI.ExecuteCombatTactic(timeStep);
+                if (HoldsBack && !HasPriorityTarget)
+                    HoldBackInCombat(target, distanceToTarget, timeStep);
+                else
+                    CombatAI.ExecuteCombatTactic(timeStep);
+                if (closeEnough && Owner.IsSpooling) // a stance's move this close starts no jump
+                    Owner.HyperspaceReturn();
                 Owner.Carrier.TryAssaultShipCombat();
             }
+        }
+
+        // a ship holding back stops and faces its target; on a stance that keeps its distance it backs away from one inside its range
+        void HoldBackInCombat(Ship target, float distanceToTarget, FixedSimTime timeStep)
+        {
+            RotateTowardsPosition(Owner.PredictAim(target), timeStep, 0.2f);
+            float keepAt = Owner.DesiredCombatRange * 0.9f;
+            if (CombatState is CombatState.Artillery or CombatState.GuardMode && distanceToTarget < keepAt)
+                Owner.SubLightAccelerate(stlSpeedLimit: keepAt - distanceToTarget, Thrust.Reverse);
+            else
+                ReverseThrustUntilStopped(timeStep);
         }
 
         internal void MoveToEngageTarget(Ship target, FixedSimTime timeStep)
@@ -220,9 +243,9 @@ namespace Ship_Game.AI
                 // priority-order move only drops it out of combat (it never reaches the prediction
                 // point). This is what left Remnant portals oscillating Combat<->Pursue instead of
                 // fighting in place.
-                // a ship on its fleet's move keeps that move, which an overtake would clear
+                // a ship on its fleet's move keeps that move, which an overtake would clear, and a flanker its round
                 if (Owner.IsInWarp || target.IsInWarp || Owner.Stats.IsStationary || Owner.EnginesKnockedOut || Owner.TractorDamage > 0f
-                    || !CanWarpNow || OnFleetMove || Owner.Loyalty.Random.RollDice(95 - Owner.Level))
+                    || !CanWarpNow || OnFleetMove || RoundAheadAt(target) || Owner.Loyalty.Random.RollDice(95 - Owner.Level))
                     return false;
 
                 float distance = Owner.Position.Distance(target.Position);
@@ -259,12 +282,13 @@ namespace Ship_Game.AI
             ChangeAIState(AIState.Pursue);
         }
 
-        // an AI ship in reach of a target backing away from it fast enough to be cut off goes for a point ahead of it now and then, a close-range attacker more often
+        // an AI ship in reach of a target backing away from it fast enough to be cut off goes for a point ahead of it now and then, a close-range attacker more often, a fleet ship only once the target is past its guns
         internal bool TryOvertakeTargetInReach(Ship target, float distance)
         {
             if (Owner.Loyalty.isPlayer || Owner.IsHangarShip || CombatState == CombatState.Evade || Owner.IsInWarp || target.IsInWarp
-                || Owner.Stats.IsStationary || Owner.EnginesKnockedOut || Owner.TractorDamage > 0f || !CanWarpNow || OnFleetMove
+                || Owner.Stats.IsStationary || Owner.EnginesKnockedOut || Owner.TractorDamage > 0f || !CanWarpNow || OnFleetMove || RoundAheadAt(target)
                 || distance >= 7500f || distance <= Owner.DesiredCombatRange || distance <= Owner.WeaponsMaxRange * 0.7f
+                || Owner.Fleet != null && distance <= Owner.WeaponsMaxRange
                 || (distance < 3000f && distance <= Owner.WeaponsMaxRange) // close in and under its guns, the target is fought where it is
                 || OutpacedAt >= target.CurrentVelocity || target.Velocity.Dot(target.Position - Owner.Position) <= 0f
                 || Owner.IsInhibitedByUnfriendlyGravityWell)
@@ -388,6 +412,7 @@ namespace Ship_Game.AI
             if (goal.OldShip?.Active == true) // we are refitting something
             {
                 goal.OldShip.TransferCargoUponRefit(orbital);
+                goal.OldShip.TransferTroopsUponRefit(orbital);
                 goal.OldShip.QueueTotalRemoval();
             }
 
@@ -651,8 +676,9 @@ namespace Ship_Game.AI
                 }
 
                 // force the ship out of warp if we get too close
-                // this is a balance feature
-                ThrustOrWarpToPos(goal.GetThrustTarget(landingSpot, Owner.Position), timeStep, warpExitDistance: Owner.WarpOutDistance);
+                // this is a balance feature, measured from the landing spot and not from a detour on the way
+                Vector2 thrustTarget = goal.GetThrustTarget(landingSpot, Owner.Position);
+                ThrustOrWarpToPos(thrustTarget, timeStep, warpExitDistance: thrustTarget == landingSpot ? Owner.WarpOutDistance : 0f);
                 LandTroopsViaSingleTransport(planet, landingSpot);
             }
             else
@@ -724,13 +750,14 @@ namespace Ship_Game.AI
 
         Vector2 FindLandingOffset(Planet planet)
         {
-            Vector2 pos;
-            if (Owner.IsSingleTroopShip || Owner.IsDefaultAssaultShuttle)
-                pos = Vector2.Zero.GenerateRandomPointInsideCircle(planet.Radius, planet.Random);
-            else
-                pos = planet.Position - planet.Position.GenerateRandomPointOnCircle(planet.Radius * 1.5f, planet.Random);
+            if (!Owner.IsSingleTroopShip && !Owner.IsDefaultAssaultShuttle)
+                return planet.Position - planet.Position.GenerateRandomPointOnCircle(planet.Radius * 1.5f, planet.Random);
 
-            return pos;
+            // anywhere on the half of the planet facing the ship: a spot on the far half is mirrored onto it
+            Vector2 offset = Vector2.Zero.GenerateRandomPointInsideCircle(planet.Radius, planet.Random);
+            Vector2 toShip = planet.Position.DirectionToTarget(Owner.Position);
+            float along = offset.Dot(toShip);
+            return along < 0f ? offset - toShip * (2f * along) : offset;
         }
 
         void DoRefit(FixedSimTime timeStep, ShipGoal goal)
@@ -741,7 +768,7 @@ namespace Ship_Game.AI
                 return;
             }
 
-            if (!Owner.Loyalty.AI.HasGoal(GoalType.Refit, Owner))
+            if (!EmpireHoldsGoal(GoalType.Refit, timeStep))
             {
                 ClearOrders(); // Could not find empire refit goal
                 return;
@@ -850,8 +877,11 @@ namespace Ship_Game.AI
 
             if (target.Loyalty != Owner.Loyalty)
             {
-                Owner.TryLandSingleTroopOnShip(target);
-                Owner.Loyalty.ResetTargetsForShipsTargetingAfterBoarding(target);
+                if (!Owner.Loyalty.MayNotBoard(target.Loyalty))
+                {
+                    Owner.TryLandSingleTroopOnShip(target);
+                    Owner.Loyalty.ResetTargetsForShipsTargetingAfterBoarding(target);
+                }
                 if (Owner.Active)
                     OrderReturnToHangar();
                 return;
@@ -989,13 +1019,70 @@ namespace Ship_Game.AI
                 ApproachToLand(timeStep, pirateBase.Position, pirateBase.Position, range, LaunchShip.ShipyardSpeed(Owner));
         }
 
-        void DoRebaseToShip(FixedSimTime timeStep)
+        // the route to a ship more than twice the router's reach away is planned once for the trip (again after a load), and again where its last leg
+        // ends if that ship is still that far; a plan for the same order comes the router's reach from the last; the trip ends within reach of the ship
+        ShipGoal ShipRouteGoal;
+        Vector2[] ShipRouteDetours;
+        int ShipRouteDetourIndex;
+        Vector2 ShipRouteLegEnd;
+        ShipGoal ShipRoutePlannedFor;
+        Vector2 ShipRoutePlannedAt;
+        internal int ShipRoutesPlanned;
+
+        // where to thrust on the way to a ship: a point of the route while it is far, the ship itself when nearer, with routing off or for a hangar ship; false within reach of it
+        bool ThrustTargetOnWayToShip(ShipGoal goal, Vector2 shipPos, out Vector2 thrustTarget)
+        {
+            thrustTarget = shipPos;
+            float reach = GravityWellRouter.DetourReachDistance;
+            if (Owner.Position.InRadius(shipPos, reach))
+            {
+                ShipRouteGoal = null;
+                ShipRoutePlannedFor = null;
+                return false;
+            }
+
+            if (Owner.IsHangarShip || !GravityWellRouter.RoutesFor(Owner) || Owner.Position.InRadius(shipPos, 2f * reach))
+            {
+                ShipRouteGoal = null;
+                return true;
+            }
+
+            bool onTrip = ReferenceEquals(ShipRouteGoal, goal);
+            bool legEnded = onTrip && ShipRouteDetourIndex >= ShipRouteDetours.Length && Owner.Position.InRadius(ShipRouteLegEnd, reach);
+            if (!onTrip || legEnded)
+            {
+                if (ReferenceEquals(ShipRoutePlannedFor, goal) && Owner.Position.InRadius(ShipRoutePlannedAt, reach))
+                {
+                    ShipRouteGoal = null;
+                    return true;
+                }
+
+                ShipRouteGoal = goal;
+                ShipRoutePlannedFor = goal;
+                ShipRoutePlannedAt = Owner.Position;
+                ShipRouteLegEnd = shipPos;
+                ShipRouteDetours = GravityWellRouter.BuildDetours(Owner, Owner.Position, shipPos, MoveOrder.Regular);
+                ShipRouteDetourIndex = 0;
+                ++ShipRoutesPlanned;
+            }
+
+            thrustTarget = GravityWellRouter.GetThrustTarget(ShipRouteDetours, ref ShipRouteDetourIndex, ShipRouteLegEnd, Owner.Position);
+            return true;
+        }
+
+        void DoRebaseToShip(FixedSimTime timeStep, ShipGoal goal)
         {
             if (EscortTarget == null || !EscortTarget.Active || EscortTarget.IsLanding
                                      || EscortTarget.AI.State == AIState.Scrap
                                      || EscortTarget.AI.State == AIState.Refit)
             {
                 OrderRebaseToNearest();
+                return;
+            }
+
+            if (ThrustTargetOnWayToShip(goal, EscortTarget.Position, out Vector2 thrustTarget))
+            {
+                ThrustOrWarpToPos(thrustTarget, timeStep);
                 return;
             }
 
@@ -1025,7 +1112,8 @@ namespace Ship_Game.AI
 
             if (!Owner.Position.InRadius(constructor.Position, constructor.Radius + ConstructionShip.ConstructingDistance))
             {
-                ThrustOrWarpToPos(constructor.Position, timeStep);
+                ThrustTargetOnWayToShip(goal, constructor.Position, out Vector2 thrustTarget);
+                ThrustOrWarpToPos(thrustTarget, timeStep);
             }
             else
             {
@@ -1034,7 +1122,7 @@ namespace Ship_Game.AI
             }
         }
 
-        void DoRearmShip(FixedSimTime timeStep)
+        void DoRearmShip(FixedSimTime timeStep, ShipGoal goal)
         {
             if (EscortTarget == null || !EscortTarget.Active)
             {
@@ -1043,12 +1131,15 @@ namespace Ship_Game.AI
             }
 
             if (!Owner.Position.InRadius(EscortTarget.Position, EscortTarget.Radius + 300f))
-                ThrustOrWarpToPos(EscortTarget.Position, timeStep);
+            {
+                ThrustTargetOnWayToShip(goal, EscortTarget.Position, out Vector2 thrustTarget);
+                ThrustOrWarpToPos(thrustTarget, timeStep);
+            }
             else
                 ReverseThrustUntilStopped(timeStep); // the empire goal takes care of the rearm
         }
 
-        void DoSupplyShip(FixedSimTime timeStep)
+        void DoSupplyShip(FixedSimTime timeStep, ShipGoal goal)
         {
             var escortTarget = EscortTarget;
             if (EscortTarget == null || !escortTarget.Active
@@ -1061,7 +1152,8 @@ namespace Ship_Game.AI
             }
 
             
-            ThrustOrWarpToPos(EscortTarget.Position, timeStep);
+            ThrustTargetOnWayToShip(goal, escortTarget.Position, out Vector2 thrustTarget);
+            ThrustOrWarpToPos(thrustTarget, timeStep);
             if (Owner.Position.InRadius(escortTarget.Position, escortTarget.Radius + 300f))
             {
                 // remove amount from incoming supply (we counted full ordnance so remove it now)

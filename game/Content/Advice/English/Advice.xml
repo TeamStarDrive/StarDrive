@@ -11,7 +11,7 @@
   <string>Don't neglect your ground defenses. Build troops and spread them out among your planets to provide maximum protection.</string>
   <string>You can set your tax rate in the budget screen. Taxes directly reduce your Industrial production and your Research by the tax percentage. You then gain that much money each turn. </string>
   <string>A game "turn" occurs every 5 real-time seconds. Increase or decrease the game speed by pressing the + or - keys.  </string>
-  <string>When given a move order, ships will not necessarily plot a direct route. It may be more efficient for ships to travel along your space lanes. Hold ALT while giving a move order to have a ship or fleet plot a direct route to its destination. </string>
-  <string>Fleets default to move at the speed of the slowest ship when receiving a move order, which helps them stay in formation while warping. Hold ALT while giving a fleet a move order to have the ships move at their fastest speed to a destination. </string>
+  <string>Ships given a move order plot a course around systems outside friendly territory or holding an enemy planet, and around planetary gravity wells that would pull them out of warp. Hold Ctrl while giving the order to move in aggressive stance, which flies straight to the destination. The Pathfinder option turns this routing off.</string>
+  <string>A fleet given a move order flies at the speed of its slowest ship, which keeps it in formation while warping. Hold Ctrl and Alt while giving the order to move it at full speed: each ship flies at its own top speed and takes its place in the formation at the destination.</string>
 
 </ArrayOfString>

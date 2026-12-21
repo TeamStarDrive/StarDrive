@@ -69,9 +69,9 @@ On 2026-10-31 salvage ops are on again in vanilla, with Gilad's salvage ship des
   stops outside every system leaves one only as above (replacing the nothing of 125, 170 and 171).
 - **How many:**
   - The universe keeps the list of derelicts (129).
-  - Base chance 20%, times (1 - salvageable / the salvageable cap) with salvage ops on, or (1 - drifting / the
+  - Base chance 25%, times (1 - salvageable / the salvageable cap) with salvage ops on, or (1 - drifting / the
     drifting cap) with them off (129, 142; 35% and 40 until 231; 10%, and the salvageable share alone, until Gilad
-    2026-10-27). At the limit the chance is 0; a death that rolled salvageable just before it was reached drifts
+    2026-10-27; 20% until Gilad 2026-11-18). At the limit the chance is 0; a death that rolled salvageable just before it was reached drifts
     instead where the drifting cap has room, seen or not, and at the drifting cap only a seen one stays, in the
     place of the oldest drifting one without a model.
   - Each cap is the galaxy's star systems times its Globals multiplier, `SalvageableDerelictCapMultiplier` and
@@ -564,12 +564,12 @@ station stood in the system (they show from the start, 332 A) no longer holds.
   - A station is taken over at the moment it changes hands, by boarding or by a gift, a merger's included
     (`SalvageOps.TakeOver`, called from `LoyaltyChanges`): its old owner's order ends, and its new owner gets one from
     the salvage step on, whatever the old owner was, so a defeated empire's station works for its rebels and one taken
-    from pirates works for its boarder. The change of hands runs on the sim thread, and is queued for it when a save
-    or the UI applies it; a queued one that the station's loss or a later change of hands has overtaken does nothing.
-    A save applies the pending changes of hands on the sim thread before it starts (`UniverseScreen.Save.cs`), so the
-    save worker, which applies them too, writes none half done.
-    An order that finds its station in other hands, as after a save that caught a change of hands halfway, hands it
-    on. `UniverseObjectManager.UpdateLists` cleans up a ship removed as it changes hands, as an evacuated station is.
+    from pirates works for its boarder. The change of hands runs on the sim thread, and is queued for it when applied
+    off it; a queued one that the station's loss or a later change of hands has overtaken does nothing.
+    A save applies the pending changes of hands on the sim thread as it begins (`UniverseState.PrepareForSave`), and
+    the save worker applies none, so it writes none half done.
+    An order that finds its station in other hands hands it on. `UniverseObjectManager.UpdateLists` cleans up a ship
+    removed as it changes hands, as an evacuated station is.
   - Taking one over brings no built notification and costs no trust, which is for building one (350-354). An order of
     the new owner's there not yet built is dropped with its constructor (356 A). If the new owner already has a station
     in that system that still stands, a boarded station's boarders launch as troop transports, it is evacuated at once,

@@ -143,8 +143,8 @@ namespace Ship_Game.AI
                 OnlyLoyalty = sensorShip.Loyalty,
             };
 
-            SpatialObjectBase[] friends = sensorShip.Universe.Spatial.FindNearby(ref findFriends);
-            
+            using SpatialManager.Found friends = sensorShip.Universe.Spatial.FindNearbyBuffered(ref findFriends);
+
             for (int i = 0; i < friends.Length; ++i)
             {
                 var friend = (Ship)friends[i];
@@ -163,6 +163,9 @@ namespace Ship_Game.AI
 
         public void ScanForEnemies(Ship sensorShip, float sensorRadius)
         {
+            bool badPlanetsNear = InReachOfHostilePlanet();
+            if (badPlanetsNear != BadPlanetsNear)
+                BadPlanetsNear = badPlanetsNear;
             if (sensorRadius <= 0f) // sensors can be disabled, we use radius 0 to signal this
             {
                 PotentialTargets = Empty<Ship>.Array;
@@ -189,7 +192,7 @@ namespace Ship_Game.AI
                 ExcludeLoyalty = us,
             };
 
-            SpatialObjectBase[] enemies = sensorShip.Universe.Spatial.FindNearby(ref findEnemies);
+            using SpatialManager.Found enemies = sensorShip.Universe.Spatial.FindNearbyBuffered(ref findEnemies);
 
             for (int i = 0; i < enemies.Length; ++i)
             {
@@ -224,6 +227,23 @@ namespace Ship_Game.AI
             ScannedTargets.Clear();
         }
 
+        bool InReachOfHostilePlanet()
+        {
+            SolarSystem system = Owner.System;
+            if (system == null || system.OwnerList.Count == 0)
+                return false;
+
+            Empire us = Owner.Loyalty;
+            for (int i = 0; i < system.PlanetList.Count; ++i)
+            {
+                Planet p = system.PlanetList[i];
+                if (p.Owner != null && p.Owner.IsEmpireAttackable(us) && Owner.Position.InRadius(p.Position, p.SensorRange)
+                    && Owner.Position.InRadius(p.Position, p.GunReach()))
+                    return true;
+            }
+            return false;
+        }
+
         void ScanForProjectiles(Ship sensorShip, float sensorRadius)
         {
             // sensors can be disabled, we use radius 0 to signal this
@@ -252,7 +272,7 @@ namespace Ship_Game.AI
                 }
             };
 
-            SpatialObjectBase[] missiles = sensorShip.Universe.Spatial.FindNearby(ref opt);
+            using SpatialManager.Found missiles = sensorShip.Universe.Spatial.FindNearbyBuffered(ref opt);
             for (int i = 0; i < missiles.Length; ++i)
                 ScannedProjectiles.Add((Projectile)missiles[i]);
 
@@ -399,6 +419,25 @@ namespace Ship_Game.AI
             return target != null && target.Active && !target.Dying;
         }
 
+        // a treaty signed with them: the ship's target, the targets the player gave it and each weapon's aim on their ships are dropped
+        public void DropTargetsOf(Empire them)
+        {
+            if (TargetQueue == null)
+                return; // disposed
+            if (Target?.Loyalty == them)
+                Target = null;
+            for (int i = TargetQueue.Count - 1; i >= 0; --i)
+                if (TargetQueue[i].Loyalty == them)
+                    TargetQueue.RemoveAt(i);
+            PotentialTargets = PotentialTargets.Filter(s => s.Loyalty != them);
+            TrackProjectiles = TrackProjectiles.Filter(p => p.Loyalty != them);
+
+            int count = Owner.Weapons.Count;
+            Weapon[] weapons = Owner.Weapons.GetInternalArrayItems();
+            for (int i = 0; i < count; ++i)
+                weapons[i].DropTargetOf(them);
+        }
+
         // the target given to the ship is gone: the next live one queued takes its place, else the ship picks its own
         bool HandOverPriorityTarget()
         {
@@ -424,6 +463,9 @@ namespace Ship_Game.AI
 
         Fleet.FleetFocus FocusClump;
 
+        // the fleet this ship fights for: its own, or its carrier's for a hangar ship
+        Fleet GoverningFleet => Owner.Fleet ?? (Owner.IsHangarShip ? Owner.Mothership?.Fleet : null);
+
         public Ship GetHighestPriorityTarget()
         {
             if (Owner.Weapons.Count == 0 && !Owner.Carrier.HasActiveHangars)
@@ -431,8 +473,7 @@ namespace Ship_Game.AI
 
             if (PotentialTargets.Length > 0)
             {
-                Fleet governing = Owner.Fleet ?? (Owner.IsHangarShip ? Owner.Mothership?.Fleet : null);
-                FocusClump = governing?.Focus;
+                FocusClump = GoverningFleet?.Focus;
                 return PotentialTargets.FindMaxFiltered(MayChaseFilter ??= MayChase, TargetPriority ??= GetTargetPriority);
             }
             return null;
@@ -441,7 +482,7 @@ namespace Ship_Game.AI
         // the planet this ship is set to orbit, not counting resupply, flee or parking orbits
         public Planet OrbitedPlanet => FindGoal(Plan.Orbit, out ShipGoal orbit) && orbit.WantedState == AIState.Orbit ? orbit.TargetPlanet : null;
 
-        // an AI guard outside any fleet keeps to the system of the planet it orbits or the station it escorts, an AI fleet ship on a task keeps near its fleet while it travels on the fleet's move
+        // an AI guard outside any fleet keeps to the system of the planet it orbits or the station it escorts, a ship of a kept fleet with no task or of a fleet invading the planet it orbits to that planet's system, an AI fleet ship keeps near its fleet while it travels on the fleet's move
         void UpdateChaseLimits()
         {
             GuardedSystem = null;
@@ -452,27 +493,29 @@ namespace Ship_Game.AI
                 return;
 
             Fleet fleet = Owner.Fleet;
-            if (fleet == null)
+            if (OrbitedPlanet is { } planet && (fleet == null || fleet.IsIdle || fleet.Invades(planet)))
             {
-                if (OrbitedPlanet is { } planet)
-                {
-                    GuardedPlanet = planet;
-                    GuardedSystem = planet.System;
-                }
-                else if (FindGoal(Plan.Escort, out ShipGoal escort)
-                         && escort.TargetShip is { Active: true, IsPlatformOrStation: true, System: { } system } station)
+                GuardedPlanet = planet;
+                GuardedSystem = planet.System;
+            }
+            else if (fleet == null)
+            {
+                if (FindGoal(Plan.Escort, out ShipGoal escort)
+                    && escort.TargetShip is { Active: true, IsPlatformOrStation: true, System: { } system } station)
                 {
                     GuardedStation = station;
                     GuardedSystem = system;
                 }
             }
-            else if (fleet.FleetTask != null)
+            else if (fleet.FleetTask != null || fleet.IsIdle)
             {
-                OnFleetMove = OrderQueue.Any(g => g is { WantedState: AIState.FormationMoveTo, Plan: Plan.MoveToWithin1000 or Plan.MakeFinalApproach });
+                // a ship near its spot at the fleet's destination has arrived, even with the move still queued behind its fight
+                OnFleetMove = OrderQueue.Any(g => g is { WantedState: AIState.FormationMoveTo, Plan: Plan.MoveToWithin1000 or Plan.MakeFinalApproach })
+                              && !Owner.Position.InRadius(fleet.GetFinalPos(Owner), fleet.LongestSensorRange);
             }
         }
 
-        // a guard chases outside its system only a ship firing on it or its station, or a carrier with fighters in the system, a moving fleet ship skips a lone weak ship that threatens neither it nor its fleet
+        // a guard chases outside its system only a ship firing on it or its station, or a carrier with fighters in the system, an AI ship of a fleet on a task chases a subspace projector only inside the task's area, a moving fleet ship skips a lone weak ship that threatens neither it nor its fleet
         bool MayChase(Ship target)
         {
             if (GuardedSystem is { } system)
@@ -480,6 +523,9 @@ namespace Ship_Game.AI
                     || target.Carrier.HasFightersIn(system)
                     || FiresOn(target, Owner)
                     || GuardedStation is { } station && FiresOn(target, station);
+
+            if (target.IsSubspaceProjector && !Owner.Loyalty.isPlayer && GoverningFleet?.FleetTask is { } task)
+                return target.Position.InRadius(task.AO, task.AORadius);
 
             return !OnFleetMove
                 || PotentialTargets.Length > 1
@@ -526,14 +572,11 @@ namespace Ship_Game.AI
             if (!OnFleetMove || fleet == null || FightBackSpot != Vector2.Zero)
                 return false;
 
-            // a ship already near its spot at the fleet's destination has nothing to rejoin
-            float range = fleet.LongestSensorRange;
-            Vector2 spot = fleet.GetFinalPos(Owner);
-            if (Owner.Position.InRadius(fleet.GetFormationPos(Owner), range) || Owner.Position.InRadius(spot, range))
+            if (Owner.Position.InRadius(fleet.GetFormationPos(Owner), fleet.LongestSensorRange))
                 return false;
 
             ResetPriorityOrder(clearOrders: false);
-            OrderMoveTo(spot, fleet.FinalDirection, AIState.FormationMoveTo);
+            OrderMoveTo(fleet.GetFinalPos(Owner), fleet.FinalDirection, AIState.FormationMoveTo);
             return true;
         }
 
@@ -615,7 +658,7 @@ namespace Ship_Game.AI
             if (debug) Debug($"str={tgt.GetStrength().String()}");
             Ship boarding = tgt.AI.State == AIState.Boarding ? tgt.AI.EscortTarget : null;
             Ship tgtTarget = boarding ?? tgt.AI.Target;
-            Fleet ourFleet = Owner.Fleet ?? (Owner.IsHangarShip ? Owner.Mothership?.Fleet : null);
+            Fleet ourFleet = GoverningFleet;
             bool boardingOurs = boarding != null && (boarding == Owner || boarding == Owner.AI.EscortTarget || boarding == Owner.Mothership
                                                      || ourFleet != null && boarding.Fleet == ourFleet);
             if (Owner.AI.EscortTarget != null && tgtTarget == Owner.AI.EscortTarget)
@@ -670,7 +713,7 @@ namespace Ship_Game.AI
                 // carriers over equal-size frigates (FrigatesPreferJuicyCarriers).
                 if (Owner.ShipData.HangarDesignation == HangarOptions.AntiShip)
                     value *= (relSize * relSize);
-                else if (Owner.DesignRole <= RoleName.drone) // fighter / scout / gunboat / drone
+                else if (ShipDesign.IsSmallCraftRole(Owner.DesignRole))
                     value *= (1f / relSize).LowerBound(0.05f);
                 else
                     value *= (relSize <= 2f ? relSize : 4f / relSize).LowerBound(0.05f);
@@ -680,8 +723,8 @@ namespace Ship_Game.AI
             if (FocusClump != null && tgt.Position.InRadius(FocusClump.Center, FocusClump.Radius))
                 value *= FocusClumpBias;
 
-            // keep reserach and mining stations as very low priority targets
-            if (tgt.IsResearchStation || tgt.IsMiningStation)
+            // keep research and mining stations and subspace projectors as very low priority targets
+            if (tgt.IsResearchStation || tgt.IsMiningStation || tgt.IsSubspaceProjector)
                 value *= 0.001f;
 
             if (debug) Debug($"relSize={relSize.String(2),-4}");
@@ -751,9 +794,10 @@ namespace Ship_Game.AI
                     //       because choosing a new target is expensive, and it's not even used sometimes
                     UpdateChaseLimits();
                     Ship selectedTarget = SelectCombatTarget(sensorRadius);
-                    if (Owner.Fleet == null && selectedTarget == null && Owner.IsHangarShip)
+                    if (Owner.Fleet == null && selectedTarget == null && Owner.Mothership is { } carrier
+                        && carrier.AI.Target is { } carrierTarget && IsTargetValid(carrierTarget))
                     {
-                        selectedTarget = Owner.Mothership.AI.Target;
+                        selectedTarget = carrierTarget;
                     }
 
                     // automatically choose `Target` if ship does not have Priority
@@ -778,15 +822,21 @@ namespace Ship_Game.AI
             return CanEnterCombatFromCurrentStance(order);
         }
 
+        // whether it has anything to fight with: weapons, hangars or transporters
+        bool CanAttack => Owner.Weapons.Count > 0 || Owner.Carrier.HasActiveHangars || Owner.Carrier.HasTransporters;
+
         // does current CombatState and Move Stance allows us to enter combat with `Target`
         bool CanEnterCombatFromCurrentStance(MoveOrder order)
         {
             if (Target == null || IgnoreCombat || IsNonCombatant)
                 return false;
 
-            bool canAttack = Owner.Weapons.Count > 0 || Owner.Carrier.HasActiveHangars || Owner.Carrier.HasTransporters;
-            if (!canAttack)
+            if (!CanAttack)
                 return false;
+
+            // holding back, it fights what its sensors find whatever its stance, as it closes in on nobody
+            if (HoldsBack)
+                return true;
 
             // always enter combat if we're in Aggressive Stance, even if ship is in warp, unless it is a player's ship on Hold Position
             bool playerHolds = Owner.Loyalty.isPlayer && CombatState == CombatState.HoldPosition;
@@ -818,7 +868,9 @@ namespace Ship_Game.AI
             // GuardMode and HoldPosition Stances are for avoiding combat, so significantly smaller
             if (cs == CombatState.GuardMode) return Ship.GuardModeRange;
             if (cs == CombatState.HoldPosition) return Ship.HoldPositionRange;
-            // for all other Combat stances, enter combat from Sensor Range
+            // for all other Combat stances, enter combat from Sensor Range, a fighter within its carrier's sensors from as far as the carrier would
+            if (Owner.Mothership is { } carrier && GetSensorRadius(out Ship sensorShip) > 0 && sensorShip != Owner)
+                return carrier.AI.GetEnterCombatRangeFromCombatState(carrier.AI.CombatState);
             return Owner.SensorRange;
         }
 

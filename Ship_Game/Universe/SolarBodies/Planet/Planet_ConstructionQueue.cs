@@ -56,6 +56,9 @@ public partial class Planet
 
     public bool IsBuiltOrQueuedWithinEmpire(Building b)
     {
+        if (Owner.OnePerEmpireBuiltOrQueued(b.BID) is bool known)
+            return known;
+
         // Check for this unique building across the empire
         foreach (Planet planet in Owner.GetPlanets())
             if (planet.BuildingBuiltOrQueued(b))
@@ -303,10 +306,63 @@ public partial class Planet
         UpdateTileCounts();
     }
 
+    // half the cost back, only for a building the planet still has
     public void ScrapBuilding(Building b)
     {
-        RemoveBuildingFromPlanet(b, refund:true);
-        ProdHere += b.ActualCost(Owner) / 2f;
+        if (BuildingList.ContainsRef(b) && RemoveBuildingFromPlanet(b, refund:true))
+            ProdHere += b.ActualCost(Owner) / 2f;
+    }
+
+    // a planet that changes hands leaves its new owner one copy of each one-per-empire building, a standing copy before a queued one
+    public void DropOnePerEmpireDuplicates()
+    {
+        if (Universe?.Screen is { IsOnSimThread: false } screen)
+        {
+            screen.RunOnSimThread(DropOnePerEmpireDuplicates);
+            return;
+        }
+        if (Owner == null)
+            return;
+
+        for (int i = BuildingList.Count - 1; i >= 0; --i)
+        {
+            Building b = BuildingList[i];
+            if (!b.BuildOnlyOnce)
+                continue;
+
+            if (OnePerEmpireElsewhere(b.BID, orQueued: false))
+            {
+                if (b.Scrappable)
+                    ScrapBuilding(b);
+                continue;
+            }
+
+            foreach (Planet planet in Owner.GetPlanets())
+            {
+                if (planet == this)
+                    continue;
+                var queue = planet.ConstructionQueue;
+                for (int j = queue.Count - 1; j >= 0; --j)
+                    if (queue[j] is { isBuilding: true } q && q.Building.BID == b.BID)
+                        planet.Construction.Cancel(q);
+            }
+        }
+
+        var ownQueue = ConstructionQueue;
+        for (int j = ownQueue.Count - 1; j >= 0; --j)
+        {
+            if (ownQueue[j] is { isBuilding: true, Building.BuildOnlyOnce: true } q
+                && (BuildingBuilt(q.Building.BID) || OnePerEmpireElsewhere(q.Building.BID, orQueued: true)))
+                Construction.Cancel(q);
+        }
+    }
+
+    bool OnePerEmpireElsewhere(int bid, bool orQueued)
+    {
+        foreach (Planet planet in Owner.GetPlanets())
+            if (planet != this && (orQueued ? planet.BuildingBuiltOrQueued(bid) : planet.BuildingBuilt(bid)))
+                return true;
+        return false;
     }
 
     public void DestroyBuildingOn(PlanetGridSquare tile) //  => RemoveBuildingFromPlanet(null, tile, refund:false);
@@ -326,20 +382,26 @@ public partial class Planet
 
     public void DestroyBuilding(Building b) => RemoveBuildingFromPlanet(b, refund:false);
 
-    void RemoveBuildingFromPlanet(Building b, bool refund)
+    // false if the planet no longer had the building
+    bool RemoveBuildingFromPlanet(Building b, bool refund)
     {
         if (b.IsBiospheres)
         {
             PlanetGridSquare tile = TilesList.Find(t => t.Biosphere == true);
-            if (tile != null)
-                DestroyBioSpheres(tile);
-            else
+            if (tile == null)
+            {
                 Log.Error($"Failed to find tile with biospheres on {Name}");
+                return false;
+            }
+            DestroyBioSpheres(tile);
+            return true;
         }
-        else if (ClearBuildingFromTileAndUpdate(b) && refund)
-        {
+
+        if (!ClearBuildingFromTileAndUpdate(b))
+            return false;
+        if (refund)
             Owner?.RefundCreditsPostRemoval(b);
-        }
+        return true;
     }
 
     bool ClearBuildingFromTileAndUpdate(Building b, PlanetGridSquare tile = null)
@@ -453,7 +515,15 @@ public partial class Planet
             Owner.ForceUpdateSensorRadiuses = true;
 
         b.UpdateOffense(this);
-        Blueprints?.UpdateCompletion();
+        UpdateBlueprintsCompletion(b);
+    }
+
+    void UpdateBlueprintsCompletion(Building b)
+    {
+        if (b.BuildOnlyOnce && Owner != null)
+            Owner.UpdateBlueprintsCompletion();
+        else
+            Blueprints?.UpdateCompletion();
     }
 
     void UpdatePlanetStatsFromRemovedBuilding(Building b)
@@ -483,7 +553,7 @@ public partial class Planet
         // environment buildings can be scrapped and the planet will slowly recover
         BuildingsFertility -= b.MaxFertilityOnBuild;
         MineralRichness = (MineralRichness - b.IncreaseRichness).LowerBound(0);
-        Blueprints?.UpdateCompletion();
+        UpdateBlueprintsCompletion(b);
     }
 
     // path where full recalculation is done

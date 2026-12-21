@@ -42,12 +42,14 @@ namespace Ship_Game.Ships
         public SupplyShuttles SupplyShuttles;
         public MiningBays MiningBays { get; private set; }
         public float HangarRange => HasActiveHangars ? DefaultHangarRange : 0;
-        public bool IsPrimaryCarrierRoleForLaunchRange => 
-                                            HasActiveHangars &&
-                                            (Owner.WeaponsMaxRange.AlmostZero()
-                                            || Owner.DesignRole == RoleName.carrier
-                                            || Owner.DesignRole == RoleName.support
-                                            || Owner.DesignRoleType == RoleType.Orbital);
+        public bool IsPrimaryCarrierRoleForLaunchRange => HasActiveHangars
+            && IsDedicatedCarrier(Owner.DesignRole, Owner.DesignRoleType == RoleType.Orbital, Owner.HasWorkingWeapon);
+
+        // a dedicated carrier launches its fighters by its stance, as far out as its sensors reach on most; another ship within its weapons range, 7,500 at least
+        public static bool IsDedicatedCarrier(RoleName role, bool isOrbital, bool hasWeapon)
+        {
+            return role is RoleName.carrier or RoleName.support || isOrbital || !hasWeapon;
+        }
 
         AssaultShipCombat TroopTactics;
 
@@ -62,6 +64,14 @@ namespace Ship_Game.Ships
                     fighters.Add(fighter);
             }
             return fighters;
+        }
+
+        public bool IsOwnFighter(Ship ship)
+        {
+            foreach (ShipModule hangar in AllFighterHangars)
+                if (hangar.TryGetHangarShip(out Ship fighter) && fighter == ship)
+                    return true;
+            return false;
         }
 
         CarrierBays()
@@ -404,6 +414,32 @@ namespace Ship_Game.Ships
             {
                 if (hangar.TryGetHangarShipActive(out Ship hangarShip) && hangarShip.AI.State != AIState.ReturnToHangar)
                     hangarShip.AI.OrderReturnToHangarDeferred();
+            }
+        }
+
+        // turned off, it turns back the shuttles on their way to board, once, on the next sim step
+        public void SetAllowBoarding(bool allow)
+        {
+            bool turnedOff = AllowBoardShip && !allow;
+            AllowBoardShip = allow;
+            if (turnedOff)
+                Owner?.Universe.Screen?.RunOnSimThread(TurnBackBoardingParties);
+        }
+
+        void TurnBackBoardingParties()
+        {
+            if (Owner is not { Active: true })
+                return;
+
+            foreach (ShipModule hangar in AllTroopBays)
+            {
+                if (hangar.TryGetHangarShipActive(out Ship shuttle) && shuttle.AI.FindGoal(ShipAI.Plan.BoardShip, out _))
+                {
+                    if (TroopsOut)
+                        shuttle.DoEscort(Owner);
+                    else
+                        shuttle.AI.OrderReturnToHangar();
+                }
             }
         }
 
@@ -773,10 +809,11 @@ namespace Ship_Game.Ships
             if (HasActiveHangars && !Owner.IsSpoolingOrInWarp)
             {
                 float range;
-                if (IsPrimaryCarrierRoleForLaunchRange && Owner.AI.CombatState != CombatState.ShortRange && Owner.AI.CombatState != CombatState.AttackRuns)
+                if (Owner.AI.HoldsBack
+                    || IsPrimaryCarrierRoleForLaunchRange && Owner.AI.CombatState != CombatState.ShortRange && Owner.AI.CombatState != CombatState.AttackRuns)
                     range = Owner.SensorRange;
                 else
-                    range = Owner.WeaponsMaxRange;
+                    range = Math.Max(Owner.WeaponsMaxRange, DefaultHangarRange);
 
                 if (!Owner.ManualHangarOverride && distanceToTarget < range)
                     return true;
@@ -792,9 +829,9 @@ namespace Ship_Game.Ships
                 if (Owner == null)
                     return;
 
-                if (Owner.IsSpoolingOrInWarp)
+                if (value && Owner.IsSpoolingOrInWarp)
                 {
-                    GameAudio.NegativeClick(); // dont allow changing button state if the ship is spooling or at warp
+                    GameAudio.NegativeClick(); // nothing launches while the ship is spooling or at warp, but a recall is taken
                     return;
                 }
 
@@ -814,9 +851,9 @@ namespace Ship_Game.Ships
                 if (Owner == null)
                     return;
 
-                if (Owner.IsSpoolingOrInWarp)
+                if (value && Owner.IsSpoolingOrInWarp)
                 {
-                    GameAudio.NegativeClick(); // dont allow changing button state if the ship is spooling or at warp
+                    GameAudio.NegativeClick(); // nothing launches while the ship is spooling or at warp, but a recall is taken
                     return;
                 }
 

@@ -97,7 +97,7 @@
     </DialogLine>
     <DialogLine>
       <DialogType>OfferResponse_Accept_Gift</DialogType>
-      <Default>Eingabe-Ausgabe-Verhältnis unendlich. Konzept „Geschenk“ erkannt. Anpassung diplomatischer Algorithmen, um Ausweitung der Beziehungen zu PLURAL widerzuspiegeln. </Default>
+      <Default>Eingabe-Ausgabe-Verhältnis unendlich. Konzept "Geschenk" erkannt. Anpassung diplomatischer Algorithmen, um Ausweitung der Beziehungen zu PLURAL widerzuspiegeln. </Default>
     </DialogLine>
     <DialogLine>
       <DialogType>OfferResponse_Accept_Fair_Pleading</DialogType>

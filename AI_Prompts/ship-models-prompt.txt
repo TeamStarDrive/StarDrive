@@ -1,0 +1,201 @@
+SHIP MODELS THAT DRAW RIGHT IN GAME: A PROMPT FOR CLAUDE CODE
+=============================================================
+
+What this is
+------------
+A prompt for a Claude Code session that helps a modder get a ship or station model into StarDrive BlackBox so it
+draws right in game: facing the right way, at the right size, lit from the outside, with all its textures, and
+sitting on its hull's slot grid. It covers models edited or made in Blender and exported as FBX.
+
+The scripts it uses are in AI_Prompts/ModelTools:
+  ShipModels/check_model.py                   reads a model the way the game does and lists what will go wrong
+  ShipModels/blender/blender_game_view.py     makes Blender show a model the way the game draws it
+  ShipModels/blender/blender_game_winding.py  turns a mesh made in Blender the game's way round
+  ShipModels/blender/blender_spec_remap.py    makes Blender's FBX exporter wire the spec map where the game reads it
+  Shared/check_dds.py                         checks textures the way the game loads them, and fixes a bad header
+  Shared/fix_blender_fbx.py                   fixes texture paths and the spec map wiring in a Blender export
+  Shared/set_spec_factor.py                   sets a model's shine back after Blender capped it
+  Shared/check_cut_fbx.py                     the FBX reader the others use; also checks models cut into sections
+The Python scripts need Python 3 and nothing else. The Blender scripts were tested in Blender 3.5.
+
+The other prompts in this folder cover the empire color masks (hull paint) and cutting a model into hull sections.
+
+How to use it
+-------------
+1. Copy the AI_Prompts/ModelTools folder somewhere on your machine. An install of the game does not have it.
+2. Open Claude Code in the folder with your model files.
+3. Copy everything between the two lines of hashes into Claude Code, and fill in the parts in [BRACKETS] first.
+
+########################################################################################################################
+
+Get a ship model to draw right in StarDrive BlackBox
+
+Fill in
+- Model: [PATH TO THE .fbx; ITS TEXTURES SIT NEXT TO IT]
+- Hull: [PATH TO THE .hull FILE, OR "NONE YET"]
+- Mod folder: [FOR EXAMPLE game/Mods/Star Trek]
+- Where the model came from: [EDITED FROM A GAME MODEL | MADE IN BLENDER | ANOTHER TOOL: NAME IT]
+- What goes wrong in game: [WHAT YOU SEE: FACES BACKWARD, UPSIDE DOWN, INSIDE OUT, BLACK, TOO BIG, OFF ITS SLOTS...]
+- Blender version: [VERSION]
+- Tools folder: [PATH TO THE ModelTools FOLDER]
+
+Ground rules
+- Back up every file before you change it. The fix scripts keep a .bak; a Blender export overwrites.
+- Run the checks before and after every change, and show me what they print.
+- Ask me before you change a model's size, which way it faces, or its slot grid: those are my calls.
+- Run the Python scripts with -I (`py -I script.py` on Windows, `python3 -I script.py` elsewhere).
+- Never build or run the game while you change its files.
+
+1. How the game reads a model
+- It reads the raw points, normals and UVs of each mesh object in the FBX, and nothing of the objects' transforms:
+  location, rotation, scale and the FBX unit scale are all ignored. Blender shows each mesh with its object
+  transform applied, so Blender can show a model mirrored, upside down, turned or scaled compared with the game.
+- Game axes: x toward the ship's right, y toward its rear (the nose points to -y), z down (the camera looks from -z,
+  so the top of the ship is -z). A raw FBX point (x, y, z) is the game point (x, z, -y). One slot cell of the hull
+  grid is 16 game units.
+- Triangles: the game draws the side of a triangle wound AGAINST its normal, the opposite of Blender. A mesh made in
+  Blender and exported as it is shows its inside in game. Every working game model is wound this way.
+- UVs: the game reads v from the TOP of the texture; Blender counts v from the bottom. Models imported from a game
+  FBX already hold the game's v; UVs made in Blender must be flipped once.
+- Objects: only mesh objects directly under the scene root load (not ones parented to an empty or to another
+  object). Each object uses its first material only. Objects whose names start with a number and an underscore
+  (00_Core, 03_Left) are hull sections; see the hull sections prompt. Every other object joins the main body. All
+  objects of one model must share one transform.
+- Textures: each texture's file name (the FBX's RelativeFilename; with none, the file name of its absolute
+  FileName) is looked up in the model's own folder. A relative path such as ..\Battleship\ship_d.dds works, which is
+  how several models share one texture; an absolute path does not load, and blackbox.log says
+  "MeshImporter.TryLoadTexture(...) failed". The game reads these texture slots of the material:
+    DiffuseColor      color map
+    NormalMap         normal map
+    EmissiveColor     glow map
+    SpecularColor     spec map
+    TransparentColor  alpha map: ships draw opaque, so leave it empty. A file named there that is missing makes the
+                      whole model fail to load.
+  Any texture in another slot is ignored. The material's SpecularFactor is its shine: highlight power 16 + 48 f,
+  strength 6 f. The base game's ships use about 0.06 to 0.22. 0 counts as unset: the game then uses strength 1 at
+  power 16, shinier than most base game ships, so for a matte hull use a small value such as 0.01. The spec map and
+  SpecularFactor are read only from a Phong material, as Blender's exporter writes it. A Lambert material gets no
+  spec map and the full shine (power 64, strength 6). The material's color value is ignored when a color map is set.
+- Texture files: DXT1 .dds for every map. The game keeps a DXT1 file with sides that are multiples of 4 compressed
+  on the graphics card. It decodes anything else (DXT5, uncompressed, odd sizes) to 32 bits a texel, eight times the
+  memory: a 2048x1024 DXT5 map takes 8 MB instead of 1 MB. Ships draw opaque, so alpha is never needed. The game
+  reads only a file's top level, so mip levels are wasted file size. Normal maps are DirectX style (green pointing
+  down): an OpenGL-style map from Blender or Unity needs its green channel inverted.
+- A color map named <name>_d.dds (or _d2, _d_0 and the like) or <name>-Diffuse.dds can have an empire color mask
+  next to it; see the masks prompt.
+
+2. Look at what you have
+- Run `py -I <tools>/ShipModels/check_model.py <model.fbx> --hull <file.hull>` (leave out --hull if there is
+  none), and `py -I <tools>/Shared/check_dds.py <each texture>`.
+- Read blackbox.log in the game's folder for lines naming the model or its textures.
+- Match what I see in game to the cause:
+    Faces backward, sideways, nose up or down     an object rotation the game ignores          step 3, then 4 or 5
+    Upside down or mirrored                       the same; common after editing a game model  step 3
+    Far too big or too small                      an object scale or the FBX units             step 3, or 5's export
+    Parts of it in the wrong places               objects with different transforms            step 3 on every object
+    Panels look apart, seams show, inside shows   triangles wound Blender's way                step 4 or 5
+    Texture garbled, black gaps on the hull       UVs made in Blender and not flipped          step 4 or 5
+    Black or untextured                           absolute or missing texture path             step 6
+    The spec map does nothing                     spec map in SpecularFactor, or Lambert       step 6
+    Too shiny                                     SpecularFactor 0 or none, or Lambert         step 1
+    Panel lines lit as dents instead of ridges    normal map green channel the wrong way       step 7
+    Not on its slots, or the slots too few        origin moved, MeshOffset, or scale           step 8
+    Engine plumes float off the engines           thruster positions                           step 8
+    Game memory high                              DXT5 or other non-DXT1 textures              step 7
+
+3. See the model the way the game draws it
+- In Blender, import the FBX, select the model's mesh objects (every section of a cut model too), and run
+  ShipModels/blender/blender_game_view.py in the Text Editor. It sets each to rotation X 90, Y 0, Z 0, scale 1,
+  location 0 without applying it, so nothing in the file changes. Blender then shows the ship as the game does: nose toward
+  +Y, top toward +Z, right side toward +X, 1 Blender unit = 1 game unit. Models written by the game's old exporter
+  (most base game and Star Trek models) otherwise show upside down and mirrored: Blender reads their transform as
+  rotation 90, 0, 180 with scale -1.
+- From here on, edit in Edit Mode only. Never apply the object's transform (Ctrl+A), never rotate, move or scale the
+  object itself, and never parent it to anything. To turn or move the ship, select everything in Edit Mode and turn
+  or move the mesh.
+
+4. Recipe A: edit a game model, or add parts to one
+- Start from step 3. Model new parts as their own objects, placed where they belong in the view step 3 gives.
+- New geometry made in Blender is wound Blender's way and has Blender's UVs. UV-map the new part, select it alone
+  (the script works on every selected mesh object) and run ShipModels/blender/blender_game_winding.py ONCE, then
+  join it into the ship: select the part, then the ship last so
+  it is active, and press Ctrl+J. Joining keeps the part where Blender shows it. Never run the winding script on
+  geometry that came from a game FBX.
+- Blender's Face Orientation overlay helps: in the game view, game-wound geometry shows red outside. Blue outside is
+  wound Blender's way.
+- Export with Apply Transform OFF (step 6).
+
+5. Recipe B: a new model made in Blender
+- Model it the Blender way: nose toward +Y, top toward +Z, right side toward +X, sized in game units (step 8).
+  Apply its own transform (Ctrl+A, All Transforms) so it is rotation 0, scale 1, location 0.
+- Join it into one object (or into one object per hull section; see the hull sections prompt).
+- UV-map it, select it and run ShipModels/blender/blender_game_winding.py ONCE: it reverses the faces, keeps the
+  shading normals and flips the UVs.
+- Export with Apply Transform ON and Apply Scalings "FBX Units Scale" (step 6). With Apply Transform off, or with
+  Apply Scalings left on "All Local", the game sees the nose pointing at the camera, or the ship a hundred times
+  too big.
+- Do not mix the recipes: Apply Transform on a model imported from a game FBX swaps its axes in game.
+
+6. Export from Blender
+- In Blender's Text Editor, run ShipModels/blender/blender_spec_remap.py once per Blender session, before the
+  first export. Without it Blender writes the spec map to SpecularFactor, which the game does not read as a texture.
+- File > Export > FBX: Selected Objects, Object Types Mesh only, Path Mode "Strip Path" (bare file names), Bake
+  Animation off. Apply Transform as recipe A or B says. Forward and Up stay at Blender's defaults (-Z Forward, Y Up).
+- Put the textures next to the FBX, with the names the materials use. Strip Path writes bare file names, so a model
+  that shares its textures from another folder needs that folder put back after export (next point).
+- Shine: the FBX SpecularFactor is the Principled BSDF's Specular value / 2, and Blender caps it at 0.5. To keep a
+  game model's own value above that, set it back after export with
+  `py -I <tools>/Shared/set_spec_factor.py <model.fbx> <value>`.
+- After every export: run `py -I <tools>/Shared/fix_blender_fbx.py <model.fbx> --check`; if it reports anything,
+  run it without --check. It turns texture paths into bare names, swaps a missing .png for the .dds next to it, and
+  moves the spec map to SpecularColor. For textures shared from another model folder, add --texture-folder with
+  that folder relative to the model, for example --texture-folder ..\Battleship: the names then keep that folder.
+  Then run check_model.py again.
+
+7. Textures
+- Save every map as DXT1 .dds, sides multiples of 4 (1024 or 2048 are usual), with no mip levels. check_dds.py
+  says what each file is.
+- A DDS written by Python's Pillow has a wrong size field in its header, which older game builds crashed on: run
+  `py -I <tools>/Shared/check_dds.py <file> --fix-header` on every DDS Pillow wrote.
+- Normal map from Blender, Unity or another OpenGL-style tool: invert its green channel before saving.
+- A texture used by several models stays shared: point each model at it with a relative path (fix_blender_fbx.py
+  --texture-folder, step 6) rather than copying it.
+
+8. The hull file
+- ModelPath is the model's path under the mod folder (or the game's Content folder), without .fbx, with forward
+  slashes: ModelPath=mod Model/Terran/Hunter/Fed_Akira. A ModelPath that points at no file stops the game from
+  loading, so check it before starting the game.
+- Size=<width>,<height> is the slot grid's size in cells: every row must have exactly <width> cells and there must
+  be <height> rows, or the game logs an error for the hull.
+- Size: compare with hulls of the same role in the mod; check_model.py prints every model's size in game units and
+  slot cells. The model's origin is the ship's center: the point it turns around and the grid's center.
+- The slot grid: rows under Slots, cells of three characters separated by |, ___ for no slot. One cell holds C
+  (for example IC) and is the grid center; without one the game logs "invalid GridCenter". The model's origin sits
+  at the top left corner of the C cell, 16 units a cell. A model point (x, y) lands at (x + MeshOffset.X,
+  y + MeshOffset.Y), so MeshOffset moves the model on the grid. For a grid symmetric left to right, make it an even
+  number of cells wide with C just right of the middle.
+- Thrusters: Thruster=x,y,z,scale. x and y are a model point + MeshOffset, +y toward the rear; z is the model's z,
+  negative above. check_model.py --hull flags a thruster off the model.
+- Hull files are known by file name alone, across every folder: a new hull file named like another one, the base
+  game's included, replaces it. Pick a name no other hull uses.
+- IconPath=ShipIcons/<name> is Textures/ShipIcons/<name>.png in the mod, 96x96.
+- The game's hull editor shows the model over its slot grid. Set EnableHullEditor: true in the mod's Globals.yaml,
+  start a throwaway game (debug mode explores every system), turn on debug mode with the left Ctrl, the left Shift
+  and Tab, then open the shipyard: it has a Hull Editor button. It saves back to the hull's own file, so editing a
+  base game hull writes over the file in the game's Content folder.
+
+9. Animated models
+- A hull with Animated=true uses a skinned model (bones and an animation). Blender's FBX export of an armature is
+  misread by the game: the bones land hundreds of units away from the mesh. Keep the original animated FBX. Static
+  edits to an animated model need the transplant tool described in the hull sections prompt.
+
+10. Check in game
+- Start the game with the mod, open the shipyard, pick the hull: the model shows over its slot grid. Look at the
+  ship in space from the side and from below too: an inside-out model looks right from one side only.
+- Read blackbox.log again for lines about the model or its textures.
+
+Report back
+- What check_model.py and check_dds.py printed before and after, and every file you changed.
+- What to look at in game, and anything you left for me to decide.
+
+########################################################################################################################

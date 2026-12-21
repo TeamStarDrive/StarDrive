@@ -122,8 +122,15 @@ namespace Ship_Game.Universe.SolarBodies
             if (maxAmount <= 0.0f || ConstructionQueue.IsEmpty)
                 return false;
 
+            // terraformers past the planet's limit go before any production is spent on them; the item asked for keeps its place
+            QueueItem asked = ConstructionQueue.Count > itemIndex ? ConstructionQueue[itemIndex] : null;
+            DropTerraformersPastTheLimit();
+            itemIndex = asked != null ? ConstructionQueue.IndexOfRef(asked) : -1;
+            if (asked != null && itemIndex < 0)
+                return false; // the item asked for was one of them
+
             // apply production to specified item
-            if (ConstructionQueue.Count > itemIndex)
+            if (itemIndex >= 0)
             {
                 QueueItem item = ConstructionQueue[itemIndex];
                 if (rushFees && (!P.OwnerIsPlayer || !P.Universe.Debug))
@@ -162,6 +169,30 @@ namespace Ship_Game.Universe.SolarBodies
             }
 
             return true;
+        }
+
+        // the planet keeps as many queued terraformers as it has room for, the first in the queue
+        void DropTerraformersPastTheLimit()
+        {
+            if (!HasTerraformerQueued())
+                return;
+            int room = P.Terraformable ? P.TerraformerLimit - P.TerraformersHere : 0;
+            for (int i = 0; i < ConstructionQueue.Count;)
+            {
+                QueueItem q = ConstructionQueue[i];
+                if (q.isBuilding && q.Building.IsTerraformer && room-- <= 0)
+                    Cancel(q);
+                else
+                    ++i;
+            }
+        }
+
+        bool HasTerraformerQueued()
+        {
+            for (int i = 0; i < ConstructionQueue.Count; ++i)
+                if (ConstructionQueue[i] is { isBuilding: true, Building.IsTerraformer: true })
+                    return true;
+            return false;
         }
 
         // spends what is left on up to `count` items right behind a finished one, stopping at one about to be cancelled or at the first it does not finish
@@ -331,6 +362,7 @@ namespace Ship_Game.Universe.SolarBodies
         {
             // surplus will be reset every turn and consumed at first opportunity
             SurplusThisTurn = surplusFromPlanet;
+            DropTerraformersPastTheLimit(); // so the head of the queue that gets the turn's production is an item that stays
             if (ConstructionQueue.IsEmpty || P.IsSabotaged)
                 return; // Massive sabotage to planetary facilities or no items
 
@@ -384,6 +416,8 @@ namespace Ship_Game.Universe.SolarBodies
                 where.SetQueueItem(qi);
                 qi.pgs = where; // reset PGS if we got a new one
                 AddToQueueAndPrioritize(qi);
+                if (b.BuildOnlyOnce)
+                    P.Owner.OnePerEmpireQueued(b.BID);
                 P.RefreshBuildingsWeCanBuildHere();
                 return true;
             }
@@ -561,8 +595,10 @@ namespace Ship_Game.Universe.SolarBodies
 
         static bool IsOutpostOrCapital(QueueItem q) => q.isBuilding && q.Building.IsCapitalOrOutpost;
 
-        // in the AI's queue the refits stay together right behind the items kept first, ahead of the rest
-        static int AIRank(int frontRank, QueueItem q) => frontRank < 3 ? frontRank : q.IsRefit ? 3 : 4;
+        // in the AI's queue the shipyards go right behind the items kept first, then the refits together, ahead of the rest
+        static int AIRank(int frontRank, QueueItem q) => frontRank < 3 ? frontRank : IsShipyard(q) ? 3 : q.IsRefit ? 4 : 5;
+
+        static bool IsShipyard(QueueItem q) => q.Goal is DeepSpaceBuildGoal { ToBuild.IsShipyard: true };
 
         // an Outpost or Capital in the first slot stays there, and nothing goes ahead of it
         public bool IsFirstSlotLocked => ConstructionQueue.Count > 0 && IsOutpostOrCapital(ConstructionQueue[0]);
@@ -583,10 +619,31 @@ namespace Ship_Game.Universe.SolarBodies
             return n;
         }
 
+        // at war with a major empire, the AI's new bomber goes ahead of the warships waiting in the queue, not of those being built or of earlier bombers
+        void PutBomberAheadOfWarships(QueueItem item)
+        {
+            if (P.OwnerIsPlayer || item.QType != QueueItemType.CombatShip || item.ShipData?.Role != RoleName.bomber || !Owner.IsAtWarWithMajorEmpire)
+                return;
+
+            float ahead = 0f, behind = float.MaxValue;
+            for (int i = 0; i < ConstructionQueue.Count; ++i)
+            {
+                QueueItem q = ConstructionQueue[i];
+                if (q.QType != QueueItemType.CombatShip || q.IsRefit != item.IsRefit)
+                    continue;
+                if (q.ProductionSpent > 0f || q.ShipData?.Role == RoleName.bomber)
+                    behind = Math.Min(behind, q.PriorityBonus);
+                else
+                    ahead = Math.Max(ahead, q.PriorityBonus);
+            }
+            item.RaisePriorityBonus(Math.Min(ahead + 1f, behind - 0.01f));
+        }
+
         void AddToQueueAndPrioritize(QueueItem item)
         {
             lock (ConstructionQueue)
             {
+                PutBomberAheadOfWarships(item);
                 ConstructionQueue.Add(item);
                 QueueSnapshotDirty = true;
                 if (!P.OwnerIsPlayer)
@@ -622,7 +679,7 @@ namespace Ship_Game.Universe.SolarBodies
                     }
                 }
 
-                // Ship and orbital refits jump the queue so the ship returns to service fast; the AI's sort already puts them there.
+                // Ship and orbital refits jump the queue so the ship returns to service fast; the AI's sort puts them right behind its shipyards.
                 if (item.IsRefit && P.OwnerIsPlayer)
                     PromoteRefitToFront(item);
             }
@@ -687,7 +744,10 @@ namespace Ship_Game.Universe.SolarBodies
                 }
 
                 if (q.Goal is RefitOrbital)
+                {
                     q.Goal.OldShip?.AI.ClearOrders();
+                    Owner.AI.RemoveGoal(q.Goal);
+                }
             }
 
             lock (ConstructionQueue)

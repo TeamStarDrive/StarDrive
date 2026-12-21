@@ -58,8 +58,10 @@ namespace Ship_Game.AI
             if (WayPoints.Count == 0 || LastMoveFinalPos == Vector2.Zero || ExplorationTarget != null || !HasOnlyOneMoveQueued()) return;
             // Re-issue from current position; AddWayPoint will rebuild detours.
             float groupLateralOffset = GroupLateralOffset;
+            bool holdsBack = HoldsBack;
             AddWayPoint(LastMoveFinalPos, LastMoveFinalDir, LastMoveWantedState, LastMoveOrder, 0f, null);
             GroupLateralOffset = groupLateralOffset;
+            HoldsBack = holdsBack;
         }
 
         bool HasOnlyOneMoveQueued()
@@ -123,8 +125,10 @@ namespace Ship_Game.AI
             float distanceFromHoldAt = Owner.Position.Distance(holdAt);
             if (distanceFromHoldAt > HoldPointSlack)
             {
+                bool holdsBack = HoldsBack;
                 OrderMoveTo(holdAt, goal.Direction, AIState.HoldPosition, order);
                 OrderHoldPosition(holdAt, goal.Direction, order);
+                HoldsBack = holdsBack;
             }
             else if (BadGuysNear && CanEnterCombatFromCurrentStance(order))
             {
@@ -269,8 +273,17 @@ namespace Ship_Game.AI
             }
         }
 
-        const float FormationWarpExitDistance = 7500f;
+        public const float FormationWarpExitDistance = 7500f;
         const float WarpExitEnemyClearance = 5000f;
+
+        // the move this ship is on was ordered at full speed
+        public bool MovesAtFullSpeed => OrderQueue.TryPeekFirst(out ShipGoal goal) && goal.MoveOrder.IsSet(MoveOrder.FullSpeed);
+
+        // a fleet ship on a formation move keeps its fleet's pace and waits for its fleet to warp
+        public bool MovesInFormation => Owner.Fleet != null && State == AIState.FormationMoveTo && !MovesAtFullSpeed;
+
+        // a ship in combat with no priority order or target jumps only to a point farther than this, so its target's reach does not cut the jump short at once
+        public const float CombatJumpDistance = 15_000f;
 
         // a ship stopping beyond an enemy keeps its warp past that enemy and leaves it with just room to brake
         bool WarpsOnPastEnemy(Vector2 destination, float distance, FixedSimTime timeStep)
@@ -447,6 +460,10 @@ namespace Ship_Game.AI
         // thrust offset used by ThrustOrWarpTowardsPosition
         public Vector2 ThrustTarget { get; private set; }
 
+        // the circle this update's move leaves warp at, which the ship's next step stops at even when a warp step would carry it inside
+        public Vector2 WarpExitPos { get; private set; }
+        public float WarpExitRadius { get; private set; }
+
         internal Vector2 PredictThrustPosition(Vector2 targetPos)
         {
             // because or ship is actively moving, it needs to correct its thrusting direction
@@ -473,6 +490,12 @@ namespace Ship_Game.AI
         {
             if (Owner.EnginesKnockedOut)
                 return;
+
+            if (warpExitDistance > 0f)
+            {
+                WarpExitPos = pos;
+                WarpExitRadius = warpExitDistance;
+            }
 
             // Use predicted thrust position to enhance movement precision and cancel out lateral movement
             Vector2 predictedPos = PredictThrustPosition(pos);
@@ -518,14 +541,14 @@ namespace Ship_Game.AI
             }
 
             // engage StarDrive if we're moderately far
-            bool inFleet = Owner.Fleet != null && State == AIState.FormationMoveTo;
+            bool inFleet = MovesInFormation;
             if (inFleet) // FLEET MOVE
             {
                 Vector2 fleetAvgPos = Owner.Fleet.AveragePosition();
                 float distFromFleet = fleetAvgPos.Distance(Owner.Position);
-                if (distFromFleet > 15_000f)
+                if (distFromFleet > 15_000f && (distance > FormationWarpExitDistance || isDetourLeg))
                 {
-                    // This ship is far away from the fleet
+                    // This ship is far away from the fleet, and its own destination is far away or a detour on the way
                     // Enter warp and continue next frame in UpdateWarpThrust()
                     Owner.EngageStarDrive();
                 }
@@ -557,11 +580,12 @@ namespace Ship_Game.AI
                 if (predictionDiff < 0.05f && Owner.MaxFTLSpeed > 0)
                 {
                     // NOTE: PriorityOrder must ignore the combat flag
-                    if (distance > 7500f)
+                    if (distance > FormationWarpExitDistance)
                     {
                         if (HasPriorityOrder || HasPriorityTarget || !Owner.InCombat)
                             Owner.EngageStarDrive();
-                        else if (distance > Owner.WeaponsMaxRange && Owner.InCombat)
+                        else if ((distance > CombatJumpDistance || State == AIState.ResupplyEscort) // a jump to its supply ship ends beside that ship
+                                 && distance > Owner.WeaponsMaxRange && Owner.InCombat)
                             Owner.EngageStarDrive();
                     }
                 }

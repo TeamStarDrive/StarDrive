@@ -1153,7 +1153,7 @@ were still present; items 1 to 13 and 15 have since been resolved.
     for at least X% tax") used by the keep check and the build scoring. Needs a saved field, UI and
     Codex text; not started.
 
-## Everything else (28, eleven resolved)
+## Everything else (42, eleven resolved)
 
 1. ~~EMP recovery is a per-frame constant, unscaled by the time step.~~ Resolved 2026-09-28.
    `Ship.EmpRecovery` was drained once per simulation step, and the step is
@@ -1291,7 +1291,8 @@ Items 19-26 come from the branch review of `fixes_38` (the landing work), 2026-1
     `PlanetListScreenItem.cs` (~377, after Send Troops) calls `Objects.UpdateLists()`, which
     applies loyalty changes and removes inactive ships off the sim thread. Pre-existing on main;
     since paused frames also apply loyalty changes, the atomic claim in `LoyaltyChanges` is what
-    keeps one change from applying twice. Fix: `RunOnSimThread`, or drop the call.
+    keeps one change from applying twice. → **Fixed by** queuing the call for the sim thread
+    (`RunOnSimThread`); while a save is being written, it waits until the save is done.
 23. `[latent]` **Assault transporters never fire, and evasion never sees a ship.**
     `DoAssaultTransporterLogic` (`ShipAI.DoAction.cs` ~750) and `Evade` read
     `ShipAI.NearByShips`, which nothing fills; it is only cleared. The Codex entry Capturing Ships
@@ -1324,6 +1325,142 @@ Items 27-28 come from the branch review of `fixes_48`, 2026-10-15.
     `Mem.Dispose(ref TransientContent)` without checking `disposing`. `MainMenuScreen` checks it
     before disposing its scene since fixes_48; the base class wants the same, for every screen. It is
     reached only when a screen is dropped without `RemoveScreen` disposing it.
+
+Item 29 comes from issue #558 (troops sent to a ship), 2026-11-22.
+
+29. **The route planner and the game size an enemy well differently under the counter-inhibition
+    trait.** `GravityWellRouter.WellScale` shrinks an at-war planet's well by
+    `EnemyPlanetInhibitionPercentCounter` when our influence covers the whole well, but
+    `SolarSystem.HoldingWellRadius` shrinks it only while the ship's own `IsInFriendlyProjectorRange`
+    is set, and that status is refreshed with the ship's sensors (`Ship.UpdateSensors`). A ship
+    arriving at warp from outside our influence can still carry the old status, so the game holds it
+    by the full well. In Roland's #558 save (Kulrathi, trait 0.2) a troop ship routed 6,960 from
+    Earth, outside the planner's 6,720, dropped out of warp inside Earth's 8,000 well. Since #558 a
+    system holding an at-war planet is passed around whole in the middle of a route, so this is left
+    near the start and end of a trip. Logged by decision 2546.
+
+Items 30-32 come from the branch review of `fixes_70`, 2026-11-22. Each was there before the save
+was prepared on the sim thread (`1a958c501`). Logged by decision 2584.
+
+30. `[thread]` **Paused frames during a save still run the actions the UI queued.** While
+    `IsSaving` holds the simulation, `ProcessSimulationTurns` (`UniverseScreen.UpdateGame.cs` ~120)
+    still calls `InvokePendingSimThreadActions`, so goal adds and removes, construction queue edits,
+    `MassScrap` and `AbsorbEmpire` (`EndAllTasks`, `EmpireShips.Clear`) change state the save
+    worker is writing. The UI thread also launches troops from planets (the planet list, the planet
+    info panel, the colony screen) while the worker writes those planets' troop lists.
+31. `[thread]` **Exit does not wait for a save being written.** `UniverseScreen.ExitScreen` joins the
+    sim thread, not the save worker, then disposes the universe. A teardown during a save (the window
+    closed, or a click in the frame before `IsSaving` is set) disposes ships the worker is writing,
+    and leaves the save slot it was writing cut short.
+32. `[thread]` **The save worker reads the fog of war render target.** `UniverseState.OnSerialize`
+    converts `Screen.FogMap` to bytes (`TexExport.ToAlphaBytes`) on the worker while the UI thread
+    draws into it.
+
+Item 33 comes from the Patch Build that failed after `fixes_70` (run 45029501028), 2026-11-22.
+Logged by decision 2600.
+
+33. **A load that fails keeps the half-made universe's graphics.** `LoadGame.Load` (`LoadGame.cs`
+    ~45) makes the `UniverseScreen` in `LoadEverything`. When `SetupUniverseScreen` throws during or
+    after `LoadGraphics` (out of memory making a render target, as on that build, or a save that
+    breaks `InitializeUniverse`), the catch logs the error and returns null without disposing it. Its
+    finalizer runs `Dispose(false)`, which frees its `TransientContent` but skips `UnloadGraphics`,
+    so the render targets it made (up to five screen-sized ones and two fog targets), bloom,
+    distortion, particles and light pillars are never disposed. The game shows the error and goes on
+    without that memory.
+
+Item 34 comes from the Ralyeh invasion of Overt II (Combined Arms save at stardate 1116.4),
+2026-11-23. Logged by decision 2606.
+
+34. **The AI's queue bonus outgrows every priority, so its queue runs nearly first in, first out.**
+    `QueueItem.GetAndUpdatePriorityForAI` (`QueueItem.cs` ~149) adds to `PriorityBonus` on every
+    sort of the queue, which each new item starts: 0.05 to 0.2 by type, 0.2 more for warships and
+    troops at war with a major empire, 1 for rushed items and Subspace Projectors, and the share of
+    the cost already spent, again on each sort. On a busy planet the bonus reaches 15-17 while the
+    base priorities run 0 to about 1, so an `OrbitalUrgent` item (priority 0) sat 15th of 21 on
+    Kothlar V, behind older warships, troops and freighters.
+
+Item 35 comes from the review of the AI's wait for bombers, 2026-11-23. Logged by decisions 2610 and
+2617.
+
+35. **A task counts bombing its fleet will not take.** `MilitaryTask.CheckSupportNeeds` weighs the
+    task's bombing need against `FleetShips.BombSecsAvailable`, every bomber in the pool, but
+    `FleetShips.GetBombers` (`FleetShips.cs` ~251) takes at most `fleetCount * Ratios.MinBombers`
+    bombers, and none when `MinBombers` is 0, as a mod's fleet ratio can make it (every vanilla ratio
+    wants at least one bomber, randomized fleet sizes included). A task whose pool holds the bombing
+    then leaves with a bomber or two, and asks no troops for the rest. The wait for bombers
+    (`WaitsForBombers`) reads the same pool, so it can end while the fleet would still carry too
+    little bombing. It also asks only `CanBuildBombers`, so with `MinBombers` at 0 a task can wait
+    through half its life for bombers the planner does not build and the fleet would not take. The
+    Combined Arms ratio for an empire with no design in the corvette role or larger
+    (`FleetRatios.cs` ~65) wants none.
+
+Item 36 comes from the review of fixes_71, 2026-11-23. Logged by decision 2616.
+
+36. **A task that waits for bombers is not ended as outmatched.** In `MilitaryTask.FindKeptForce`
+    (`MilitaryTask_KeptFleets.cs` ~68 and ~89), a try short of troops or bombing marks the search
+    short of support, which skips both the new fleet from the pool and the `EndTask` of an outmatched
+    task. While `WaitsForBombers` holds, every try is short of bombing, so a task against a target it
+    cannot beat stays up to half its life instead of ending at once. All that time its war mission
+    counts against the missions allowed per war (`CanAddAnotherWarGoal`) and it takes one of the few
+    task evaluations the planner makes each turn at war (`EmpireAI.RunMilitaryPlanner.cs` ~35). An
+    empire that keeps no fleets does the same in `FormFleetFromPool` (`MilitaryTask_Requistions.cs`
+    ~502), whose support check returns before the outmatched check. A task short of troops did this
+    before; the wait makes it common.
+
+Item 37 comes from the review of where stations go, 2026-11-23. Logged by decision 2632.
+
+37. **An empire of under a billion people has its weighted center pulled toward the map's middle.**
+    `Empire.CalcWeightedCenter` (`Empire.cs` ~2688) divides the population-weighted sum of its
+    planets' positions by the total population floored at 1, so below a billion people the center
+    lies short of the planets, toward (0,0), and an empire of outposts alone has it at (0,0). Every
+    rule measured from the center (where stations go, which systems are worth a fleet to clear) then
+    measures from there.
+
+Item 38 comes from the review of the AI's shipyard rank, 2026-11-23. Logged by decision 2639.
+
+38. **A colony that wants fewer shipyards scraps a standing one, never a queued or flying one.**
+    `Planet.BuildOrScrapShipyard` (`Planet_BuildDefenses.cs` ~324) counts the shipyards built and on
+    the way, and with more than it wants calls `SBProduction.CancelShipyard`, else scraps the newest
+    standing shipyard. `CancelShipyard` (`SBProduction.cs` ~835) looks for a queue item whose
+    `ShipData` is a shipyard, but a shipyard order's `ShipData` is its constructor, so it finds none;
+    and while any orbital is queued at the colony, `OrbitalsInTheWorks` returns before the count, so
+    the cancel could not run then anyway. A colony that wants one less while its new shipyard's
+    constructor is in flight scraps a standing shipyard as the new one deploys.
+
+Items 39 to 41 come from the review of fixes_73, 2026-12-03. Logged by decision 2735 and Gilad's
+note on the items that review left alone.
+
+39. **The Q wheel offers Scrap to almost no ship.** `UniverseScreen.LoadPieMenuShipNodes`
+    (`UniverseScreen.Menus.cs` ~62) adds Scrap only when `ShipData.Role < RoleName.construction`,
+    which after the platform and station branch (Scuttle) leaves the disabled, shipyard and ssp roles.
+    The game's shipyards are station designs and take Scuttle, so in practice only subspace
+    projectors get Scrap. The original game's rule was `Role > construction` returns, so construction
+    ships had it too; the 2023 pie menu rework (`9d6b38a24`) turned `<=` into `<` and dropped them.
+    The Codex's controls overview (100045) says the wheel offers scrap for one of your ships.
+
+40. **A salvage ship at work keeps its order buttons on the panel for several ships.** Since
+    fixes_73 a salvage ship (role support) gets Explore like other support ships. The one-ship panel
+    drops its order buttons while the ship works (`ShipInfoUIElement.SetOrders`, ~768), and the Ship
+    List hides its Explore and Scrap (`ShipListScreenItem.cs` ~164 and ~171). The panel for several
+    ships still shows them, and `OrdersButton.HandleInput` (`OrdersButton.cs` ~152) skips the working
+    ship for every toggle, Explore included: a click reaches the other selected ships and leaves it
+    as it was, with no sign why.
+
+41. **Diplomacy text can have its keywords replaced twice.** `ParseTextDiplomacy` runs
+    `Localizer.ReplaceKeywords` over a dialog line. `GetDialogueFromAttitude` (`DiplomacyScreen.cs`
+    ~605) runs it over `GetDialogue`'s result, which at war comes from `GetDialogueByName`, which
+    already ran it (~670); the same for a special inquiry option (~770). A value that is itself a
+    keyword, such as a race named PLURAL, is replaced again. The space-splitting code before
+    fixes_73 did the same.
+
+Item 42 comes from the review of fixes_74, 2026-12-05. Logged by decision 2762.
+
+42. **An unarmed ship takes the ships queued with Shift out of order.** `ShipAI.OrderQueueSpecificTarget`
+    (`ShipAI.OrderAction.cs` ~600) first queues the target the ship already has, then a ship with no
+    weapons, or a troop ship, intercepts the Shift-clicked ship at once (~622) instead of adding it to
+    `TargetQueue`. The second target is attacked before the first, and a third Shift-click replaces
+    the second. The Codex's combat basics (100093) says your ship takes queued ships in order as each
+    one falls. Pre-existing; `AnUnarmedCarrierBoardsAFreighterGivenWithShift` does not depend on the order.
 
 ## Larger items with their own notes
 

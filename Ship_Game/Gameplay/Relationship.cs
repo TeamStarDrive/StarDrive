@@ -98,6 +98,8 @@ namespace Ship_Game.Gameplay
         [StarData] public bool AtWar;
         [StarData] public bool PreparingForWar; // Use prepareForWar or CancelPrepareForWar
         [StarData] public WarType PreparingForWarType = WarType.ImperialistWar;  // Use prepareForWar or CancelPrepareForWar
+        [StarData] public float NoWarPlanBefore; // the star date a plan that waited too long blocks new plans against them until
+        [StarData] public bool ReprisalWarPlan; // a plan made in reprisal is made even while blocked, and is never dropped for taking too long or for wanting peace
         [StarData] public int DefenseFleet = -1;
         [StarData] public bool HasDefenseFleet;
         [StarData] public float InitialStrength;
@@ -214,7 +216,17 @@ namespace Ship_Game.Gameplay
             }
         }
 
-        public void PrepareForWar(WarType type, Empire us)
+        bool WarPlanBlocked => Them.Universe.StarDate < NoWarPlanBefore;
+
+        static int TargetBreadth(WarType type) => type switch
+        {
+            WarType.BorderConflict                         => 0,
+            WarType.DefensiveWar                           => 1,
+            WarType.ImperialistWar or WarType.GenocidalWar => 2,
+            _                                              => -1,
+        };
+
+        public void PrepareForWar(WarType type, Empire us, bool reprisal = false)
         {
             if (us == Them)
             {
@@ -222,7 +234,19 @@ namespace Ship_Game.Gameplay
                 return;
             }
 
+            // a reprisal joins a running plan and widens its war type, so the plan keeps targets
             if (PreparingForWar)
+            {
+                if (reprisal)
+                {
+                    ReprisalWarPlan = true;
+                    if (TargetBreadth(type) > TargetBreadth(PreparingForWarType))
+                        PreparingForWarType = type;
+                }
+                return;
+            }
+
+            if (us.IsDefeated || !reprisal && WarPlanBlocked)
                 return;
 
             if (Them.isPlayer && GlobalStats.RestrictAIPlayerInteraction)
@@ -231,11 +255,13 @@ namespace Ship_Game.Gameplay
             us.AI.AddGoal(new PrepareForWar(us, Them));
             PreparingForWar     = true;
             PreparingForWarType = type;
+            ReprisalWarPlan     = reprisal;
         }
 
         public void CancelPrepareForWar()
         {
             // Note - prepare for war goal will exit by itself since it has check logic for this
+            ReprisalWarPlan = false;
             PreparingForWar = false;
         }
 
@@ -773,7 +799,7 @@ namespace Ship_Game.Gameplay
 
         void UpdateThreat(Empire us, Empire them)
         {
-            float minimumThreat = them.isPlayer ? us.DifficultyModifiers.MinimumThreatStr * 0.5f : us.DifficultyModifiers.MinimumThreatStr;
+            float minimumThreat = them.isPlayer ? us.DifficultyModifiers.MinimumThreatStrVsPlayer : us.DifficultyModifiers.MinimumThreatStr;
             float ourMilScore   = (us.OffensiveStrength*0.001f).LowerBound(minimumThreat); 
             float theirMilScore = (them.OffensiveStrength*0.001f).LowerBound(minimumThreat);
             float newThreat     = ((theirMilScore - ourMilScore) / ourMilScore * 100).Clamped(-100, 100); // This will give a threat of -100 to 100
@@ -1331,25 +1357,27 @@ namespace Ship_Game.Gameplay
                 AddAngerMilitaryConflict(us.data.DiplomaticPersonality.AngerDissipation + 0.1f * angerMod);
             }
 
-            if (Anger_MilitaryConflict > 80 && !PreparingForWar && !AtWar && !Treaty_Peace)
+            // the ships warning below is skipped only when a plan was made
+            if (Anger_MilitaryConflict > 80 && !PreparingForWar && !AtWar && !Treaty_Peace
+                && us.TryConfirmPrepareForWarType(them, WarType.DefensiveWar, out WarType warType))
             {
-                if (us.TryConfirmPrepareForWarType(them, WarType.DefensiveWar, out WarType warType))
-                    PrepareForWar(warType, us);
-
-                return;
+                PrepareForWar(warType, us);
+                if (PreparingForWar)
+                    return;
             }
 
+            // border anger starts a war only over a system we share with them
             if (!PreparingForWar
                 && Anger_TerritorialConflict + Anger_FromShipsInOurBorders >= us.data.DiplomaticPersonality.Territorialism
                 && !AtWar 
                 && !Treaty_OpenBorders 
                 && !Treaty_Peace 
-                && them.CurrentMilitaryStrength  * us.PersonalityModifiers.GoToWarTolerance < us.OffensiveStrength)
+                && them.CurrentMilitaryStrength  * us.PersonalityModifiers.GoToWarTolerance < us.OffensiveStrength
+                && us.GetPotentialTargetPlanets(them, WarType.BorderConflict, out _))
             {
-                if (us.TryConfirmPrepareForWarType(them, WarType.BorderConflict, out WarType warType))
-                    PrepareForWar(warType, us);
-
-                return;
+                PrepareForWar(WarType.BorderConflict, us);
+                if (PreparingForWar)
+                    return;
             }
 
             WarnAboutShips(us);
@@ -1357,7 +1385,7 @@ namespace Ship_Game.Gameplay
 
         bool TheyArePotentialTargetHonorable(Empire them)
         {
-            if (Treaty_Peace || AtWar || PreparingForWar || TurnsKnown < SecondDemand)
+            if (Treaty_Peace || AtWar || PreparingForWar || WarPlanBlocked || TurnsKnown < SecondDemand)
                 return false;
 
             if (Treaty_Alliance && TheyDeclaredWarOnAlly && Trust < 50 && Threat < 10)
@@ -1371,7 +1399,7 @@ namespace Ship_Game.Gameplay
 
         bool TheyArePotentialTargetsPacifist(Empire us)
         {
-            if (us.Universe.P.Difficulty is GameDifficulty.Normal || Treaty_Peace || AtWar || PreparingForWar || TurnsKnown < SecondDemand)
+            if (us.Universe.P.Difficulty is GameDifficulty.Normal || Treaty_Peace || AtWar || PreparingForWar || WarPlanBlocked || TurnsKnown < SecondDemand)
                 return false;
 
             if (!Treaty_Alliance &&  us.Universe.GetAllies(us).Count > 0 && TheyDeclaredWarOnAlly && Trust < 0 && Threat < -10)
@@ -1382,7 +1410,7 @@ namespace Ship_Game.Gameplay
 
         bool TheyArePotentialTargetCunning(Empire them)
         {
-            if (Treaty_Peace || AtWar || PreparingForWar || TurnsKnown < SecondDemand)
+            if (Treaty_Peace || AtWar || PreparingForWar || WarPlanBlocked || TurnsKnown < SecondDemand)
                 return false;
 
             if (Threat < -50 && them.GetAverageWarGrade() < 5 || Threat < -25 && them.GetAverageWarGrade() < 3)
@@ -1396,7 +1424,7 @@ namespace Ship_Game.Gameplay
 
         bool TheyArePotentialTargetRuthless(Empire us, Empire them)
         {
-            if (Treaty_Peace || AtWar || PreparingForWar || Threat > 0f || TurnsKnown < SecondDemand)
+            if (Treaty_Peace || AtWar || PreparingForWar || WarPlanBlocked || Threat > 0f || TurnsKnown < SecondDemand)
                 return false;
 
             if (Threat < -50f && !Treaty_Alliance)
@@ -1411,7 +1439,7 @@ namespace Ship_Game.Gameplay
 
         bool TheyArePotentialTargetAggressive(Empire us, Empire them)
         {
-            if (Treaty_Peace || AtWar || PreparingForWar)
+            if (Treaty_Peace || AtWar || PreparingForWar || WarPlanBlocked)
                 return false;
 
             if (Threat < -40f && TurnsKnown > SecondDemand && !Treaty_Alliance)
@@ -1429,7 +1457,7 @@ namespace Ship_Game.Gameplay
 
         bool TheyArePotentialTargetXenophobic(Empire us, Empire them)
         {
-            if (Treaty_Peace || AtWar || PreparingForWar || Posture == Posture.Friendly)
+            if (Treaty_Peace || AtWar || PreparingForWar || WarPlanBlocked || Posture == Posture.Friendly)
                 return false;
 
             return them.ExpansionScore > us.ExpansionScore * 1.25f && TotalAnger > 20f;

@@ -248,15 +248,20 @@ namespace Ship_Game.Fleets
             }
         }
 
-        public static bool CanBeRequisitioned(Ship ship)
+        // a ship the player can put in a fleet by hand
+        public static bool CanJoinFleet(Ship ship)
         {
             return ship.Fleet == null
+                && ship.IsAlive
+                && !ship.IsLanding
                 && ship.CanBeAddedToFleets()
                 && !ship.IsHangarShip
                 && !ship.IsHomeDefense
-                && !ship.Resupplying
                 && ship.AI.State is not (AIState.Refit or AIState.Scrap or AIState.Scuttle);
         }
+
+        // Requisition also passes over ships that are resupplying
+        public static bool CanBeRequisitioned(Ship ship) => CanJoinFleet(ship) && !ship.Resupplying;
 
         public int CountShipsThatFit(Ship[] ships) => FillEmptyNodes(ships, assign: false);
 
@@ -440,69 +445,90 @@ namespace Ship_Game.Fleets
             Rear
         }
 
-        public Vector2 GetFlankSize(Array<Squad> flank)
-        {
-            Vector2 size = Vector2.Zero;
-            for (int i = 0; i < flank.Count; i++) 
-                size = Vector2.Max(flank[i].GetSquadSize(), size);
+        const int SquadsPerWingRow = 4;
 
-            return size;
-        }
-
+        // the flank's squads go outward beside the center, four to a row, each row behind the one before; a row level with rear squads clears them too
         void FlankToCenterOffset(Array<Squad> flank, FlankType flankType)
         {
             if (flank.IsEmpty)
                 return;
 
-            Vector2 centerFlankSize = GetFlankSize(CenterFlank);
-            int buildDirection = flankType == FlankType.Left ? -1 : 1;
-            int shipIndexForWidth = buildDirection == -1 ? 2 : 1;
+            int side = flankType == FlankType.Left ? -1 : 1;
+            float centerEdge = OuterEdge(CenterFlank, side, float.MinValue, float.MaxValue);
+            float rowTop = 75f;
+            Span<Vector2> sizes = stackalloc Vector2[SquadsPerWingRow];
 
-            float initialX = flankType == FlankType.Left ? -centerFlankSize.X : centerFlankSize.X;
-            float initialY = 75;
-            int columnMax = 4;
-            int column = 1;
-            int columnStartIndex = 0;
-            //Vector2 position = new Vector2(initialX, initialY);
-
-            for (int x = 0; x < flank.Count; x++)
+            for (int first = 0; first < flank.Count; first += SquadsPerWingRow)
             {
-                Squad squad  = flank[x];
-
-                shipIndexForWidth  = squad.Ships.Count > shipIndexForWidth ? shipIndexForWidth : -1;
-                float width         = shipIndexForWidth == -1 || x == columnStartIndex ? 0 : squad.Ships[shipIndexForWidth].GridWidth * 16 * buildDirection;
-                float previousWidth = x > 0 ? flank[x - 1].GetSquadSize().X * buildDirection : 0f;
-                previousWidth       = x == columnStartIndex ? initialX : previousWidth;
-
-                float height  = x - columnMax > -1 ? flank[x - columnMax].GetSquadSize().Y : initialY;
-                var upperShip = squad.Ships.Count > 0 ? squad.Ships[0] : null;
-                height       += upperShip?.GridHeight * 16 ?? 0;
-                
-                Vector2 position = new Vector2(previousWidth + width , height);
-                squad.SetOffSets(position);
-                column++;
-                if (column > columnMax)
+                int count = Math.Min(SquadsPerWingRow, flank.Count - first);
+                float rowHeight = 0f;
+                for (int i = 0; i < count; i++)
                 {
-                    column = 0;
-                    columnStartIndex = x + 1;
+                    sizes[i] = SizeAtCenter(flank[first + i]);
+                    rowHeight = Math.Max(rowHeight, sizes[i].Y);
                 }
+
+                float edge = Math.Max(centerEdge, OuterEdge(RearFlank, side, rowTop, rowTop + rowHeight));
+                for (int i = 0; i < count; i++)
+                {
+                    Squad squad = flank[first + i];
+                    float gap = squad.Ships[0].GridWidth * 16;
+                    squad.SetOffSets(new(side * (edge + gap + sizes[i].X * 0.5f), rowTop + sizes[i].Y * 0.5f));
+                    edge += gap + sizes[i].X;
+                }
+                rowTop += rowHeight;
             }
+        }
+
+        // a squad's size measured at the center, before it is placed
+        static Vector2 SizeAtCenter(Squad squad)
+        {
+            squad.SetOffSets(Vector2.Zero);
+            return squad.GetSquadSize();
+        }
+
+        // how far the placed squads level with the band from top to bottom reach out to one side of the fleet's center line
+        static float OuterEdge(Array<Squad> squads, int side, float top, float bottom)
+        {
+            float edge = 0f;
+            for (int i = 0; i < squads.Count; i++)
+            {
+                Squad squad = squads[i];
+                Vector2 size = squad.GetSquadSize();
+                if (squad.Offset.Y + size.Y * 0.5f > top && squad.Offset.Y - size.Y * 0.5f < bottom)
+                    edge = Math.Max(edge, side * squad.Offset.X + size.X * 0.5f);
+            }
+            return edge;
+        }
+
+        static float BackEdge(Array<Squad> squads)
+        {
+            if (squads.IsEmpty)
+                return 0f;
+
+            float back = float.MinValue;
+            for (int i = 0; i < squads.Count; i++)
+                back = Math.Max(back, squads[i].Offset.Y + squads[i].GetSquadSize().Y * 0.5f);
+            return back;
+        }
+
+        const float CenterFirstRowY = 1000f;
+        const float ScreenFirstRowY = -1000f;
+
+        // the rear's first row stands behind the center's last row
+        float RearFirstRowY()
+        {
+            if (CenterFlank.IsEmpty)
+                return CenterFirstRowY;
+
+            float tallest = 0f;
+            for (int i = 0; i < RearFlank.Count; i++)
+                tallest = Math.Max(tallest, SizeAtCenter(RearFlank[i]).Y);
+            return BackEdge(CenterFlank) + tallest * 0.5f;
         }
 
         void LeftFlankToCenterOffset() => FlankToCenterOffset(LeftFlank, FlankType.Left);
         void RightFlankToCenterOffset() => FlankToCenterOffset(RightFlank, FlankType.Right);
-
-        static Vector2 GetLargestSquad(Array<Squad> squads)
-        {
-            if (squads.IsEmpty) return Vector2.Zero;
-
-            Vector2 largest = Vector2.Zero;
-            foreach (var squad in squads)
-            {
-                largest = Vector2.Max(largest, squad.GetSquadSize());
-            }
-            return largest;
-        }
 
         public void AutoArrange()
         {
@@ -527,9 +553,9 @@ namespace Ship_Game.Fleets
                 AssignExistingOrCreateNewNode(s);
             }
 
-            var centerSize = ArrangeSquad(CenterFlank, Vector2.Zero, FlankType.Center);
-            ArrangeSquad(ScreenFlank, centerSize * -1, FlankType.Screen);
-            var screenSize = ArrangeSquad(RearFlank, centerSize, FlankType.Rear);
+            ArrangeSquad(CenterFlank, CenterFirstRowY, FlankType.Center);
+            ArrangeSquad(ScreenFlank, ScreenFirstRowY, FlankType.Screen);
+            ArrangeSquad(RearFlank, RearFirstRowY(), FlankType.Rear);
 
             LeftFlankToCenterOffset();
             RightFlankToCenterOffset();
@@ -680,11 +706,10 @@ namespace Ship_Game.Fleets
             return destSquad;
         }
 
-        static Vector2 ArrangeSquad(Array<Squad> squads, Vector2 size, FlankType flank)
+        static void ArrangeSquad(Array<Squad> squads, float firstRowY, FlankType flank)
         {
             int upOrDown = flank == FlankType.Screen ? -1 : 1;
-            float spacer = 1000 * upOrDown;
-            Vector2 squadOffset = new(0, spacer);
+            Vector2 squadOffset = new(0, firstRowY);
             int row = 0;
             int columns = flank == FlankType.Screen ? 9 : 5;
             int rowMax = columns - 1; // wrap to a new row after `columns` squads
@@ -699,7 +724,7 @@ namespace Ship_Game.Fleets
             for (int index = 0; index < squads.Count; ++index)
             {
                 var squad = squads[index];
-                Vector2 sz = squad.GetSquadSize();
+                Vector2 sz = SizeAtCenter(squad);
                 float halfX = sz.X * 0.5f;
 
                 if (row == 0)
@@ -742,8 +767,6 @@ namespace Ship_Game.Fleets
                     tallestSquad = 0;
                 }
             }
-
-            return GetLargestSquad(squads);
         }
 
         void SetAllSquadsShipPositions(float facing)
@@ -886,6 +909,11 @@ namespace Ship_Game.Fleets
 
         void DoPostInvasionDefense(MilitaryTask task)
         {
+            // a ground battle lost leaves nothing of ours to guard there
+            Planet guarded = task.TargetPlanet;
+            if (EndInvalidTask(guarded.Owner != null && guarded.Owner != Owner && !guarded.AnyOfOurTroops(Owner)))
+                return;
+
             switch (TaskStep)
             {
                 case 0:
@@ -934,6 +962,7 @@ namespace Ship_Game.Fleets
             fleet.Name = "Reclaim Fleet " + fleet.Key;
             fleet.FleetTask  = reclaim;
             owner.AI.QueueForRemoval(task);
+            owner.AI.RemoveTaskFromGoals(task); // the goal that asked for the cleared area is done with it
             owner.AI.AddPendingTask(reclaim);
         }
 
@@ -1034,7 +1063,7 @@ namespace Ship_Game.Fleets
             {
                 task.TargetEmpire = task.TargetPlanet.Owner;
                 float enemyStr = Owner.Threats.GetWeightedHostileStrengthAt(task.AO, AssaultEnemyScanRadius);
-                if (EndInvalidTask(TaskStep < 5 && !CanTakeWeightedFight(enemyStr, task, inCombat: TaskStep >= 5) && !ThirdPartyAhead(task)))
+                if (EndInvalidTask(TaskStep < 5 && !CanStayInFight(enemyStr, task, inCombat: TaskStep >= 5) && !ThirdPartyAhead(task)))
                     return;
 
                 if (EndInvalidTask(TaskStep == 5 && !task.WentIn && RemnantsTargetingSystemOf(task)))
@@ -1131,7 +1160,11 @@ namespace Ship_Game.Fleets
                     break;
                 case 6:
                     task.WentIn = true; // every fleet at this step has passed the hold
-                    RearShipsToCombat(MoveOrder.Aggressive);
+                    if (TroopsGoingIn(task))
+                        OrbitWhileTroopsLand(task);
+                    else
+                        RearShipsToCombat(MoveOrder.Aggressive);
+
                     switch (StatusOfPlanetAssault(task))
                     {
                         case Status.NotApplicable: TaskStep = 5; break;
@@ -1141,7 +1174,7 @@ namespace Ship_Game.Fleets
 
                     break;
                 case 7:
-                    TaskStep = ShipsOffMission(task) ? 5 : 6;
+                    TaskStep = !TroopsGoingIn(task) && ShipsOffMission(task) ? 5 : 6; // while troops land the warships stay in orbit
                     break;
                 case 8:
                     if (TryGetNewTargetPlanet(task, out Planet newTarget)
@@ -1200,7 +1233,7 @@ namespace Ship_Game.Fleets
         void DoDeepSpaceInvestigate(MilitaryTask task)
         {
             float enemyStr = Owner.Threats.GetWeightedHostileStrengthAt(task.AO, 100_000);
-            if (EndInvalidTask(!CanTakeWeightedFight(enemyStr, task, inCombat: TaskStep >= 3)))
+            if (EndInvalidTask(!CanStayInFight(enemyStr, task, inCombat: TaskStep >= 3)))
                 return;
 
             switch (TaskStep)
@@ -1351,6 +1384,12 @@ namespace Ship_Game.Fleets
             }
 
             task.AO = task.TargetPlanet.Position;
+            if (TaskStep is 5 or 6 && !ClaimNeedsTroops(task.TargetPlanet) && Owner.AI.ThreatMatrix.FindHostileClusters(task.AO, task.AORadius).Length == 0)
+            {
+                TaskStep = 7; // going in to a system with no hostile left and no troops to land, the fleet orbits the planet now instead of holding position
+                task.PeakFleetStrength = 0f;
+            }
+
             switch (TaskStep)
             {
                 case 0:
@@ -1421,7 +1460,8 @@ namespace Ship_Game.Fleets
                     else
                         AttackEnemyStrengthClumpsInAO(task, FreeShipsGoingIn());
 
-                    OrderShipsToInvade(Ships, task, false);
+                    if (ClaimNeedsTroops(task.TargetPlanet))
+                        OrderShipsToInvade(Ships, task, false);
                     TaskStep = task.TargetPlanet != null ? 8 : 9; // if we need to capture the planet, go to 8.
 
                     break;
@@ -1444,11 +1484,15 @@ namespace Ship_Game.Fleets
             }
         }
 
-        // the hostiles known in the system now, each empire by its own multiplier, are more than the fleet can take on
+        // troops land only on a planet with an owner or with troops we are at war with; a colony ship takes over a free one as it is
+        bool ClaimNeedsTroops(Planet target) => target.Owner != null || target.TroopsHereAreEnemies(Owner);
+
+        // the hostiles known in the system now, each empire by its own multiplier, are more than the fleet can stay in a fight against
         bool OutmatchedIn(MilitaryTask task, SolarSystem system, bool inCombat)
         {
             float strength = FightStrength(task, inCombat);
-            if (CanTakeWeightedFight(Owner, strength, Owner.Threats.GetWeightedHostileStrengthAt(system.Position, system.Radius)))
+            float hostiles = Owner.Threats.GetWeightedHostileStrengthAt(system.Position, system.Radius);
+            if (CanTakeWeightedFight(Owner, strength, hostiles * StayInFightEnemyShare))
                 return false;
 
             if (LostItsFight(task, inCombat, strength)) // the lost fight counts against the strongest empire there
@@ -1751,12 +1795,9 @@ namespace Ship_Game.Fleets
         void DoPreColonizationGuard(MilitaryTask task)
         {
             if (EndInvalidTask(task.TargetPlanet.Owner != null
-                || Owner.KnownEnemyStrengthIn(task.TargetPlanet.System)
+                || Owner.KnownEnemyStrengthIn(task.TargetPlanet.System) * StayInFightEnemyShare
                     > task.MinimumTaskForceStrength / Owner.GetFleetStrEmpireMultiplier(task.TargetEmpire)))
-            {
-                ClearOrders();
                 return;
-            }
 
             switch (TaskStep)
             {
@@ -1779,10 +1820,7 @@ namespace Ship_Game.Fleets
         {
             // Should we abort the fight against remnants taskforce?
             if (EndInvalidTask(!CanTakeThisFight(task.EnemyStrength, task, inCombat: TaskStep >= 2)))
-            {
-                ClearOrders();
                 return;
-            }
             
             switch (TaskStep)
             {
@@ -1806,10 +1844,7 @@ namespace Ship_Game.Fleets
                 return;
 
             if (EndInvalidTask(task.TargetShip == null || !task.TargetShip.Active)) // Pirate base is dead
-            {
-                ClearOrders();
                 return;
-            }
 
             switch (TaskStep)
             {
@@ -1972,8 +2007,9 @@ namespace Ship_Game.Fleets
             bool threatIncoming = Owner.IsSystemUnderThreatForUs(FleetTask.TargetSystem)
                 || Owner.IsSystemUnderThreatForAllies(FleetTask.TargetSystem);
 
-            if (threatIncoming && EndInvalidTask(!CanTakeWeightedFight(enemyStrength*0.5f, task, inCombat: TaskStep >= 2)))
-                return; // If no threat is incoming, stay put to clear remaining lone ships
+            // the fleet gives up a fight it cannot take
+            if (EndInvalidTask(!CanTakeWeightedFight(enemyStrength * ClearAreaEnemyShare, task, inCombat: TaskStep >= 2)))
+                return;
 
             float aoRadius = task.TargetSystem?.Radius * 2 ?? task.RallyPlanet.System.Radius * 2;
 
@@ -2489,9 +2525,19 @@ namespace Ship_Game.Fleets
         public static bool CanTakeWeightedFight(Empire owner, float ourStrength, float weightedEnemyStrength)
             => weightedEnemyStrength < ourStrength * owner.PersonalityModifiers.CanWeTakeThisFightMultiplier;
 
+        // the share of the enemy strength a fleet weighs in its fights once formed; forming a force, idle fleets and fleeing ships weigh it whole
+        public const float StayInFightEnemyShare = 0.75f;
+
+        // the share of the weighted hostiles in its area a fleet clearing it weighs, when it is formed and on its task
+        public const float ClearAreaEnemyShare = 0.5f;
+
         // @return TRUE if we can take this fight, potentially, maybe...
         public bool CanTakeThisFight(float enemyFleetStrength, MilitaryTask task, bool inCombat)
-            => CanTakeWeightedFight(enemyFleetStrength * 0.75f * Owner.GetFleetStrEmpireMultiplier(task.TargetEmpire), task, inCombat);
+            => CanStayInFight(enemyFleetStrength * Owner.GetFleetStrEmpireMultiplier(task.TargetEmpire), task, inCombat);
+
+        // a fleet on its task weighs the share of the weighted enemy strength
+        bool CanStayInFight(float weightedEnemyStrength, MilitaryTask task, bool inCombat)
+            => CanTakeWeightedFight(weightedEnemyStrength * StayInFightEnemyShare, task, inCombat);
 
         bool CanTakeWeightedFight(float weightedEnemyStrength, MilitaryTask task, bool inCombat)
         {
@@ -2509,7 +2555,7 @@ namespace Ship_Game.Fleets
         bool StillCombatEffective(MilitaryTask task, bool inCombat)
         {
             float enemyStrength = Owner.AI.ThreatMatrix.GetWeightedHostileStrengthAt(task.AO, task.AORadius);
-            if (CanTakeWeightedFight(enemyStrength, task, inCombat))
+            if (CanStayInFight(enemyStrength, task, inCombat))
                 return true;
 
             DebugInfo(task, $"Enemy Strength too high. Them: {enemyStrength} Us: {GetStrength()}");
@@ -2540,7 +2586,7 @@ namespace Ship_Game.Fleets
                 return false;
 
             float enemyStr = Owner.Threats.GetWeightedHostileStrengthAt(task.AO, AssaultEnemyScanRadius);
-            bool canBeatAll = CanTakeWeightedFight(enemyStr, task, inCombat: false);
+            bool canBeatAll = CanStayInFight(enemyStr, task, inCombat: false);
             if (!thirdParty || allAtWar && canBeatAll)
             {
                 task.ThirdPartyHoldEndsAt = 0f;
@@ -2708,6 +2754,30 @@ namespace Ship_Game.Fleets
             InvadeTactics(LeftShips, InvasionTactics.FlankGuard, FinalPosition, order);
         }
 
+        // troops have been sent to this target or have landed on it
+        static bool TroopsGoingIn(MilitaryTask task) => task.TroopsSent || task.TroopsLanded;
+
+        // the fleet's task is to take this planet
+        public bool Invades(Planet planet)
+            => FleetTask is { Type: MilitaryTask.TaskType.AssaultPlanet or MilitaryTask.TaskType.StrikeForce or MilitaryTask.TaskType.ReclaimPlanet } task
+               && task.TargetPlanet == planet;
+
+        // while troops land, the warships orbit the target and fight what comes into reach instead of holding formation spots around it
+        void OrbitWhileTroopsLand(MilitaryTask task)
+        {
+            Planet target = task.TargetPlanet;
+            for (int i = 0; i < Ships.Count; ++i)
+            {
+                Ship ship = Ships[i];
+                if (ship.IsSingleTroopShip || ship.IsBomber || !ship.CanTakeFleetOrders || ship.AI.OrbitedPlanet == target
+                    || ship.AI.State is AIState.AssaultPlanet && ship.CanLandTroops // a ship landing troops keeps landing them while it can
+                    || ship.AI.State is AIState.Bombard or AIState.ResupplyEscort or AIState.Flee)
+                    continue;
+
+                ship.OrderToOrbit(target, clearOrders: true, MoveOrder.Aggressive);
+            }
+        }
+
         void RearShipsToCombat(MoveOrder order)
         {
             var notBombersOrTroops = new Array<Ship>();
@@ -2857,7 +2927,10 @@ namespace Ship_Game.Fleets
             }
             else if (!Owner.isPlayer) // no fleet task
             {
-                Reset(fleeIfOutmatched: false);
+                if (Kept)
+                    UpdateIdle();
+                else
+                    Reset(fleeIfOutmatched: false);
             }
         }
 
@@ -2984,13 +3057,16 @@ namespace Ship_Game.Fleets
         }
 
         // the fleet's ships in combat that cannot take their fight, each hostile empire weighed by its own multiplier
-        Ship[] ShipsFightingWhereOutmatched()
+        Ship[] ShipsFightingWhereOutmatched() => ShipsFightingWhereOutmatched(Ships);
+
+        // the ships in combat that cannot take their fight together with the others, each hostile empire weighed by its own multiplier
+        Ship[] ShipsFightingWhereOutmatched(IReadOnlyList<Ship> ships)
         {
             var fleeing = new Array<Ship>();
             var canTakeSystem = new Map<SolarSystem, bool>(); // worked out once per system
-            for (int i = 0; i < Ships.Count; ++i)
+            for (int i = 0; i < ships.Count; ++i)
             {
-                Ship ship = Ships[i];
+                Ship ship = ships[i];
                 if (!ship.Active || !ship.InCombat)
                     continue;
 
@@ -3000,14 +3076,14 @@ namespace Ship_Game.Fleets
                     if (!canTakeSystem.TryGetValue(system, out canTake))
                     {
                         float hostiles = Owner.Threats.GetWeightedHostileStrengthAt(system.Position, system.Radius);
-                        canTake = CanTakeWeightedFight(Owner, StrengthOfShipsIn(system), hostiles);
+                        canTake = CanTakeWeightedFight(Owner, StrengthOfShipsIn(ships, system), hostiles);
                         canTakeSystem[system] = canTake;
                     }
                 }
                 else
                 {
                     float hostiles = Owner.Threats.GetWeightedHostileStrengthAt(ship.Position, AssaultEnemyScanRadius);
-                    canTake = CanTakeWeightedFight(Owner, StrengthOfShipsWithin(ship.Position, AssaultEnemyScanRadius), hostiles);
+                    canTake = CanTakeWeightedFight(Owner, StrengthOfShipsWithin(ships, ship.Position, AssaultEnemyScanRadius), hostiles);
                 }
 
                 if (!canTake)
@@ -3016,24 +3092,24 @@ namespace Ship_Game.Fleets
             return fleeing.ToArray();
         }
 
-        float StrengthOfShipsIn(SolarSystem system)
+        static float StrengthOfShipsIn(IReadOnlyList<Ship> ships, SolarSystem system)
         {
             float strength = 0f;
-            for (int i = 0; i < Ships.Count; ++i)
+            for (int i = 0; i < ships.Count; ++i)
             {
-                Ship ship = Ships[i];
+                Ship ship = ships[i];
                 if (ship.Active && ship.System == system)
                     strength += ship.GetStrength();
             }
             return strength;
         }
 
-        float StrengthOfShipsWithin(Vector2 position, float radius)
+        static float StrengthOfShipsWithin(IReadOnlyList<Ship> ships, Vector2 position, float radius)
         {
             float strength = 0f;
-            for (int i = 0; i < Ships.Count; ++i)
+            for (int i = 0; i < ships.Count; ++i)
             {
-                Ship ship = Ships[i];
+                Ship ship = ships[i];
                 if (ship.Active && ship.Position.InRadius(position, radius))
                     strength += ship.GetStrength();
             }
@@ -3201,7 +3277,7 @@ namespace Ship_Game.Fleets
                 fleetTotals.AddTargetValue(ship);
 
                 if (!InFormationMove)
-                    InFormationMove = ship.AI.State == AIState.FormationMoveTo;
+                    InFormationMove = ship.AI.MovesInFormation;
 
                 UpdateOurFleetShip(ship);
 
@@ -3409,6 +3485,15 @@ namespace Ship_Game.Fleets
         {
             return GetFleetPrefix(index) + " Fleet";
         }
+
+        // the name a player-addressable fleet key gets by default
+        public static bool IsDefaultFleetName(string name)
+        {
+            for (int key = Empire.FirstFleetKey; key <= Empire.LastFleetKey; ++key)
+                if (name == GetDefaultFleetName(key))
+                    return true;
+            return false;
+        }
         
         static string GetFleetPrefix(int index)
         {
@@ -3421,7 +3506,7 @@ namespace Ship_Game.Fleets
                 case 5: return "Fifth";
                 case 6: return "Sixth";
                 case 7: return "Seventh";
-                case 8: return "Eight";
+                case 8: return "Eighth";
                 case 9: return "Ninth";
                 // 10th, 11th, 12th, 13th
                 case 10: return "10th";

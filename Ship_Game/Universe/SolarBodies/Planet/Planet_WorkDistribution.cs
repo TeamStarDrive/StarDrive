@@ -225,8 +225,9 @@ namespace Ship_Game
             float colonyTypeBonus        = 0;
             switch (CType)
             {
-                case ColonyType.Core:     colonyTypeBonus = Owner.CoreProductionBonus;                  break;
-                case ColonyType.Military: colonyTypeBonus = Owner.CoreProductionBonus.LowerBound(0.1f); break;
+                case ColonyType.Core:
+                case ColonyType.Agricultural: colonyTypeBonus = Owner.CoreProductionBonus;                  break;
+                case ColonyType.Military:     colonyTypeBonus = Owner.CoreProductionBonus.LowerBound(0.1f); break;
             }
 
             float workerPercentage = colonyDevelopmentBonus + colonyTypeBonus;
