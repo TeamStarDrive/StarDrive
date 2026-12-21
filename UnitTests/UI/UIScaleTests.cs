@@ -210,11 +210,86 @@ public class UIScaleTests : ScreenTest
     }
 
     [TestMethod]
-    public void TheFirstLaunchFillsScreensBiggerThan1440p()
+    public void TheFirstLaunchPicksTheSizeWindowsScalesTo()
     {
-        Assert.AreEqual((3840, 2160), GlobalStats.FirstLaunchResolution(3840, 2160));
-        Assert.AreEqual((3440, 1440), GlobalStats.FirstLaunchResolution(3440, 1440));
-        Assert.AreEqual((1920, 1080), GlobalStats.FirstLaunchResolution(1920, 1080));
-        Assert.AreEqual((800, 600), GlobalStats.FirstLaunchResolution(640, 480));
+        Assert.AreEqual((2560, 1440), GlobalStats.FirstLaunchResolution(3840, 2160, 1f));
+        Assert.AreEqual((1920, 1080), GlobalStats.FirstLaunchResolution(3840, 2160, 2f));
+        Assert.AreEqual((1536, 864), GlobalStats.FirstLaunchResolution(1920, 1080, 1.25f));
+        Assert.AreEqual((1920, 1080), GlobalStats.FirstLaunchResolution(1920, 1080, 1f));
+    }
+
+    [TestMethod]
+    public void WithUIScaleOffAWindowIsAsBigAsWindowsMadeIt()
+    {
+        Assert.AreEqual((3440, 1440), GameBase.EnlargedByWindows(2752, 1152, 3440, 1440, 1.25f));
+        Assert.AreEqual((2560, 1440), GameBase.EnlargedByWindows(1463, 823, 2560, 1440, 1.75f));
+        Assert.AreEqual((2560, 1440), GameBase.EnlargedByWindows(1462, 822, 2560, 1440, 1.75f), "Windows rounds either way");
+        Assert.AreEqual((2560, 1440), GameBase.EnlargedByWindows(1280, 720, 3840, 2160, 2f), "a smaller window");
+        Assert.AreEqual((3440, 1440), GameBase.EnlargedByWindows(3440, 1440, 3440, 1440, 1.25f), "never bigger than the display");
+        Assert.AreEqual((1280, 720), GameBase.EnlargedByWindows(1280, 720, 1920, 1080, 1f));
+    }
+
+    [TestMethod]
+    public void EnablingUIScaleUsesTheRealPixelsAndDisablingItGoesBack()
+    {
+        var settings = new GraphicsSettings { Width = 2752, Height = 1152 };
+        settings.SetUIScaleEnabled(true, 3440, 1440, 1.25f);
+        Assert.AreEqual((3440, 1440), (settings.Width, settings.Height));
+        AssertEqual(2, UIScale.Fit(3, settings.Width, settings.Height), "2x fits the real pixels");
+        settings.SetUIScaleEnabled(false, 3440, 1440, 1.25f);
+        Assert.AreEqual((2752, 1152), (settings.Width, settings.Height));
+
+        settings.SetUIScaleEnabled(true, 3440, 1440, 1.25f);
+        (settings.Width, settings.Height) = (2560, 1080);
+        settings.SetUIScaleEnabled(false, 3440, 1440, 1.25f);
+        Assert.AreEqual((2560, 1080), (settings.Width, settings.Height), "a size the player picked since stays");
+    }
+
+    [TestMethod]
+    public void WithUIScaleOffAScaledWindowStretchesTheChosenSize()
+    {
+        GraphicsSettings before = GraphicsSettings.FromGlobalStats();
+        var device = Game.GraphicsDevice.PresentationParameters;
+        (before.Mode, before.Width, before.Height) = (WindowMode.Borderless, device.BackBufferWidth, device.BackBufferHeight);
+        float scaling = GlobalStats.WindowsScaling;
+        try
+        {
+            GlobalStats.WindowsScaling = 1.25f;
+            GraphicsSettings settings = before.GetClone();
+            (settings.Width, settings.Height, settings.EnableUIScale) = (640, 480, false);
+            Game.ApplyGraphics(settings);
+            Assert.AreEqual((800, 600), BackBuffer());
+            Assert.AreEqual((640, 480), (GameBase.ScreenWidth, GameBase.ScreenHeight), "the game draws the size the player chose");
+            Assert.AreEqual((640, 480), (GameBase.ScreenTarget.Width, GameBase.ScreenTarget.Height));
+
+            settings.EnableUIScale = true;
+            Game.ApplyGraphics(settings);
+            Assert.AreEqual((640, 480), BackBuffer());
+            Assert.IsNull(GameBase.ScreenTarget, "real pixels, nothing stretched");
+        }
+        finally
+        {
+            GlobalStats.WindowsScaling = scaling;
+            before.EnableUIScale = true;
+            Game.ApplyGraphics(before);
+        }
+
+        static (int, int) BackBuffer()
+        {
+            var p = Game.GraphicsDevice.PresentationParameters;
+            return (p.BackBufferWidth, p.BackBufferHeight);
+        }
+    }
+
+    [TestMethod]
+    public void TheResolutionListShowsASizeTheDisplayDoesNotList()
+    {
+        LoadAllGameData();
+        OnScreen(2752, 1152, 1, () =>
+        {
+            var options = new OptionsScreen(new MainMenuScreen());
+            Game.Manager.AddScreenAndLoadContent(options);
+            AssertEqual("2752 x 1152", AllElements(options).OfType<DropOptions<(int, int)>>().Single().ActiveName);
+        });
     }
 }

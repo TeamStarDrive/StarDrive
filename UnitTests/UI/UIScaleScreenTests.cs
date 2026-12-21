@@ -61,7 +61,7 @@ public class UIScaleScreenTests : ScreenTest
             AssertEqual(2, options.LayoutScale);
             UIElementV2[] all = AllElements(options).ToArray();
 
-            var resolution = all.OfType<DropOptions<Microsoft.Xna.Framework.Graphics.DisplayMode>>().Single();
+            var resolution = all.OfType<DropOptions<(int, int)>>().Single();
             if (resolution.IndexOfEntry("3840 x 2160") >= 0) // the modes listed are the test machine's own
                 AssertEqual("3840 x 2160", resolution.ActiveName, "the screen's resolution, not its 1920x1080 layout");
             else

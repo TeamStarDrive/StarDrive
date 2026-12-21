@@ -88,6 +88,20 @@ namespace Ship_Game
             return new XnaRectangle((areaWidth - w) / 2, (areaHeight - h) / 2, w, h);
         }
 
+        internal static (int Width, int Height) EnlargedByWindows(int width, int height, int displayWidth, int displayHeight, float windowsScaling)
+        {
+            float scale = Math.Min(windowsScaling, Math.Min(displayWidth / (float)width, displayHeight / (float)height));
+            if (scale <= 1f)
+                return (width, height);
+            return (Enlarge(width, displayWidth), Enlarge(height, displayHeight));
+
+            int Enlarge(int size, int display)
+            {
+                int enlarged = (int)MathF.Round(size * scale);
+                return display - enlarged <= MathF.Ceiling(windowsScaling) ? display : enlarged;
+            }
+        }
+
         // a window pixel as a pixel of a screen drawn into r; both directions map pixel centers so a round trip returns the same pixel
         internal static (int X, int Y) WindowToScreen(int x, int y, in XnaRectangle r, int screenWidth, int screenHeight)
         {
@@ -125,7 +139,7 @@ namespace Ship_Game
         }
 
         // the backbuffer covers the display in fullscreen, so a lower resolution gets its own render target
-        void UpdateScreenTarget(GraphicsSettings settings, PresentationParameters p)
+        void UpdateScreenTarget(GraphicsSettings settings, PresentationParameters p, bool stretched)
         {
             if (ScreenTarget != null)
             {
@@ -133,7 +147,7 @@ namespace Ship_Game
                 ScreenTarget.Dispose();
                 ScreenTarget = null;
             }
-            if (settings.Mode != WindowMode.Fullscreen
+            if (!stretched
                 || settings.Width == p.BackBufferWidth && settings.Height == p.BackBufferHeight)
                 return;
 
@@ -195,14 +209,14 @@ namespace Ship_Game
             ScreenManager?.UpdatePreferences(p);
         }
 
-        bool ApplySettings(ref GraphicsSettings settings)
+        bool ApplySettings(ref GraphicsSettings settings, bool stretched)
         {
             GraphicsDevice before = Graphics.GraphicsDevice;
             Graphics.ApplyChanges();
             bool deviceChanged = before != Graphics.GraphicsDevice;
 
             PresentationParameters p = GraphicsDevice.PresentationParameters;
-            UpdateScreenTarget(settings, p);
+            UpdateScreenTarget(settings, p, stretched);
             ScreenWidth  = ScreenTarget?.Width  ?? p.BackBufferWidth;
             ScreenHeight = ScreenTarget?.Height ?? p.BackBufferHeight;
             ScreenSize   = new Vector2(ScreenWidth, ScreenHeight);
@@ -250,8 +264,10 @@ namespace Ship_Game
 
             // fullscreen is a borderless window covering the display, so its backbuffer is the display's size
             bool fullscreen = settings.Mode == WindowMode.Fullscreen;
-            Graphics.PreferredBackBufferWidth  = fullscreen ? currentMode.Width  : settings.Width;
-            Graphics.PreferredBackBufferHeight = fullscreen ? currentMode.Height : settings.Height;
+            (int windowWidth, int windowHeight) = settings.EnableUIScale ? (settings.Width, settings.Height)
+                : EnlargedByWindows(settings.Width, settings.Height, currentMode.Width, currentMode.Height, GlobalStats.WindowsScaling);
+            Graphics.PreferredBackBufferWidth  = fullscreen ? currentMode.Width  : windowWidth;
+            Graphics.PreferredBackBufferHeight = fullscreen ? currentMode.Height : windowHeight;
             Graphics.SynchronizeWithVerticalRetrace = settings.VSync;
 
             if (settings.Mode != WindowMode.Fullscreen && Graphics.IsFullScreen)
@@ -281,14 +297,14 @@ namespace Ship_Game
             if (settings.Mode != WindowMode.Fullscreen)
             {
                 form.WindowState = FormWindowState.Normal;
-                form.ClientSize = new Size(settings.Width, settings.Height);
+                form.ClientSize = new Size(windowWidth, windowHeight);
 
                 // set form to the center of the primary screen
                 var bounds = Screen.PrimaryScreen.Bounds;
                 Size size = bounds.Size;
                 var pt = new System.Drawing.Point(
-                    size.Width / 2 - settings.Width / 2,
-                    size.Height / 2 - settings.Height / 2);
+                    size.Width / 2 - windowWidth / 2,
+                    size.Height / 2 - windowHeight / 2);
 
                 // but also make sure that we stay inside the screen, otherwise XNA mouse cursor
                 // position reporting goes crazy
@@ -297,7 +313,8 @@ namespace Ship_Game
                 form.Location = pt;
             }
 
-            bool deviceChanged = ApplySettings(ref settings);
+            bool stretched = settings.Mode == WindowMode.Fullscreen || windowWidth != settings.Width || windowHeight != settings.Height;
+            bool deviceChanged = ApplySettings(ref settings, stretched);
 
             PresentationParameters pp = GraphicsDevice.PresentationParameters;
             Log.Write(ConsoleColor.Cyan, $"ApplyGraphics: backbuffer={pp.BackBufferWidth}x{pp.BackBufferHeight} form={form.ClientSize.Width}x{form.ClientSize.Height} screen={ScreenWidth}x{ScreenHeight}");

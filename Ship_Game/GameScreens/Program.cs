@@ -250,6 +250,19 @@ internal static class Program
         }
     }
 
+    static float GetWindowsScaling()
+    {
+        try
+        {
+            using var g = System.Drawing.Graphics.FromHwnd(IntPtr.Zero);
+            return Math.Max(1f, g.DpiX / 96f);
+        }
+        catch
+        {
+            return 1f;
+        }
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
@@ -260,8 +273,8 @@ internal static class Program
         CultureInfo.DefaultThreadCurrentCulture   = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
-        // the monitor's real resolution, not one shrunk by display scaling; before any window is made
         System.Windows.Forms.Application.SetHighDpiMode(System.Windows.Forms.HighDpiMode.SystemAware);
+        GlobalStats.WindowsScaling = GetWindowsScaling();
 
         EnsureNativeDependenciesLoadable();
 
