@@ -17,11 +17,10 @@ namespace Ship_Game
 
     public sealed class FloatSlider : UIElementV2
     {
-        internal Rectangle SliderRect; // colored slider
+        Rectangle SliderRect; // colored slider
         Rectangle KnobRect;   // knob area used to move the slider value
 
-        /// <summary>The right edge of the knob at its rightmost</summary>
-        public int KnobRightmostEdge => SliderRect.Right + (SliderKnob?.Width ?? 0) - (SliderKnob?.Width ?? 0) / 2;
+        int KnobRightmostEdge => SliderRect.Right + (SliderKnob?.Width ?? 0) - (SliderKnob?.Width ?? 0) / 2;
         int ValueTextLeft => KnobRightmostEdge + 4;
         public LocalizedText Text;
         public LocalizedText Tip;
