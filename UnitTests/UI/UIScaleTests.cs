@@ -9,7 +9,7 @@ using Ship_Game.UI;
 namespace UnitTests.UI;
 
 [TestClass]
-public class UIScaleTests : ScreenTest
+public class UIScaleTests : UIScaleTestBase
 {
     [TestMethod]
     public void TheScaleFallsBackToTheBiggestThatLeavesAPlayableLayout()

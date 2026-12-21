@@ -17,7 +17,7 @@ namespace UnitTests.UI;
 /// and check, on the pixels, that its letters land where the layout expects at each scale.
 /// </summary>
 [TestClass]
-public class FontInkTests : ScreenTest
+public class FontInkTests : UIScaleTestBase
 {
     class ScaledScreen : GameScreen
     {

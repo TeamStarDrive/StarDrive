@@ -23,7 +23,7 @@ namespace UnitTests.UI;
 /// works whatever the monitor. The game's screen and UI Scale are put back afterwards, and the screens
 /// removed without ExitScreen, so nothing is saved to the player's settings.
 /// </summary>
-public class ScreenTest : StarDriveTest
+public class ScreenTest : UIScaleTestBase
 {
     /// <summary>Where the frames are saved: UnitTests/bin/ScreenShots (git ignores UnitTests/bin)</summary>
     public static string ShotsFolder => Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "../UnitTests/bin/ScreenShots"));
@@ -112,59 +112,6 @@ public class ScreenTest : StarDriveTest
             GameBase.ScreenTarget = null;
             device.SetRenderTarget(null);
             CloseScreensAndRestore(oldScale);
-        }
-    }
-
-    /// <summary>
-    /// Runs `test` on a `width` x `height` virtual screen with the UI Scale option at `uiScale`
-    /// (1: turned off), then closes every screen it opened and puts the screen and option back.
-    /// For tests that change the screen or the option while screens are open, e.g. as Options' Apply does.
-    /// </summary>
-    protected static void OnScreen(int width, int height, float uiScale, Action test)
-    {
-        var oldScale = (GlobalStats.EnableUIScale, GlobalStats.UIScale);
-        try
-        {
-            SetUIScale(uiScale);
-            Game.SetVirtualScreen(width, height);
-            test();
-        }
-        finally
-        {
-            CloseScreensAndRestore(oldScale);
-        }
-    }
-
-    protected static void SetUIScale(float uiScale)
-    {
-        GlobalStats.EnableUIScale = uiScale > 1f;
-        GlobalStats.UIScale = uiScale;
-    }
-
-    static void CloseScreensAndRestore((bool Enabled, float Scale) old)
-    {
-        foreach (GameScreen screen in Game.Manager.Screens.Reverse().ToArray())
-            Game.Manager.RemoveScreen(screen); // not ExitScreen: some screens save settings when they exit
-        // as the game does before a universe loads: the main menu's ships are in the 3D scene still, unloaded
-        Game.Manager.ClearScene();
-        (GlobalStats.EnableUIScale, GlobalStats.UIScale) = old;
-        Game.RestoreScreen();
-    }
-
-    /// <summary>Every element inside `container`, at any depth</summary>
-    protected static System.Collections.Generic.IEnumerable<UIElementV2> AllElements(UIElementContainer container)
-    {
-        foreach (UIElementV2 e in container.GetElements())
-        {
-            yield return e;
-            if (e is SplitElement split) // a label and its control in one row
-            {
-                yield return split.First;
-                yield return split.Second;
-            }
-            if (e is UIElementContainer inner)
-                foreach (UIElementV2 nested in AllElements(inner))
-                    yield return nested;
         }
     }
 
