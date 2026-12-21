@@ -21,6 +21,7 @@ public sealed class GamePlayMenuScreen : GameScreen
     UILabel SavingText;
     UIButton SaveButton;
     UIButton LoadButton;
+    UIButton OptionsButton;
     UIButton ExitToMainMenu;
     UIButton ExitToWindows;
 
@@ -51,7 +52,7 @@ public sealed class GamePlayMenuScreen : GameScreen
 
         SaveButton = buttons.Add(ButtonStyle.Default, GameText.Save, Save_OnClick);
         LoadButton = buttons.Add(ButtonStyle.Default, GameText.LoadGame,   Load_OnClick);
-        buttons.Add(ButtonStyle.Default, GameText.Options,   Options_OnClick);
+        OptionsButton = buttons.Add(ButtonStyle.Default, GameText.Options,   Options_OnClick);
         buttons.Add(ButtonStyle.Default, GameText.ReturnToGame, Return_OnClick);
         ExitToMainMenu = buttons.Add(ButtonStyle.Default, GameText.ExitToMainMenu, ExitToMain_OnClick);
         ExitToWindows = buttons.Add(ButtonStyle.Default, GameText.ExitToWindows, Exit_OnClick);
@@ -75,6 +76,7 @@ public sealed class GamePlayMenuScreen : GameScreen
         bool buttonsEnabled = !Universe.IsSaving && !IsExiting;
         SaveButton.Enabled = buttonsEnabled;
         LoadButton.Enabled = buttonsEnabled;
+        OptionsButton.Enabled = buttonsEnabled;
         ExitToMainMenu.Enabled = buttonsEnabled;
         ExitToWindows.Enabled = buttonsEnabled;
 
@@ -94,7 +96,7 @@ public sealed class GamePlayMenuScreen : GameScreen
         batch.SafeEnd();
     }
 
-    // double layer of security, the Save/Load/Exit actions must be double-checked
+    // double layer of security, the Save/Load/Options/Exit actions must be double-checked
     bool DisallowActions()
     {
         if (Universe.IsSaving || IsExiting)
@@ -122,6 +124,8 @@ public sealed class GamePlayMenuScreen : GameScreen
 
     void Options_OnClick(UIButton button)
     {
+        if (DisallowActions()) return;
+
         ScreenManager.AddScreen(new OptionsScreen(Universe)
         {
             TitleText  = Localizer.Token(GameText.Options),
