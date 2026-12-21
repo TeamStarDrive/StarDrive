@@ -10,8 +10,10 @@ namespace UnitTests.UI;
 public class UIScaleTests : ScreenTest
 {
     [TestMethod]
-    public void TheGamePicksTwoTimesFromFourteenFortyTall()
+    public void TheGamePicksTwoTimesFrom1440TallAndThreeTimesFrom5K()
     {
+        AssertEqual(3, UIScale.DefaultFor(7680, 4320), "8K");
+        AssertEqual(3, UIScale.DefaultFor(5120, 2880), "5K");
         AssertEqual(2, UIScale.DefaultFor(3840, 2160));
         AssertEqual(2, UIScale.DefaultFor(5120, 2160), "ultrawide 4K");
         AssertEqual(2, UIScale.DefaultFor(3440, 1440), "ultrawide 1440p");

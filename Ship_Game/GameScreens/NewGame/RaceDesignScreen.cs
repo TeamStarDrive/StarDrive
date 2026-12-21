@@ -19,16 +19,28 @@ namespace Ship_Game
     {
         readonly MainMenuScreen MainMenu;
         internal readonly Array<TraitEntry> AllTraits = new();
+
+        (Graphics.Font Font, float Width, int Lines) TraitDescriptionLines;
+        /// <summary>The most lines any trait's longest description wraps to at `width`</summary>
+        internal int MostTraitDescriptionLines(Graphics.Font font, float width)
+        {
+            if (TraitDescriptionLines.Font != font || TraitDescriptionLines.Width != width)
+            {
+                int lines = AllTraits.Count == 0 ? 0 : AllTraits.Max(t => font.ParseText(TraitsListItem.LongestDescription(t, AllTraits), width).Split('\n').Length);
+                TraitDescriptionLines = (font, width, lines);
+            }
+            return TraitDescriptionLines.Lines;
+        }
         RacialTrait RaceSummary = new();
-        UniverseParams P = UniverseParams.NewGame();
+        internal UniverseParams P = UniverseParams.NewGame();
 
         Rectangle FlagLeft;
         Rectangle FlagRight;
         Menu2 TitleBar;
         Menu1 NameMenu;
         EnvPreferencesPanel EnvMenu;
-        SubmenuScrollList<TraitsListItem> Traits;
-        ScrollList<TraitsListItem> TraitsList;
+        internal SubmenuScrollList<TraitsListItem> Traits;
+        internal ScrollList<TraitsListItem> TraitsList;
         Menu1 TraitsBg;
         UIColorPicker Picker;
         ShipColorPreview ShipPreview;
@@ -446,7 +458,10 @@ namespace Ship_Game
                 P.DropOpponent(P.SelectedOpponents[i]);
         }
 
-        public void Engage()
+        public void Engage() => ScreenManager.GoToScreen(CreateNewGame(), clear3DObjects:true);
+
+        // the screen that generates the new game from these choices
+        internal CreatingNewGameScreen CreateNewGame()
         {
             if (P.Mode == GameMode.Elimination)
                 P.EliminationMode = true;
@@ -475,9 +490,7 @@ namespace Ship_Game
             P.PlayerData.DiplomaticPersonality = new DTrait();
 
             (P.NumSystems, P.StarsModifier) = GetNumStars(P.StarsCount, P.GalaxySize, P.NumOpponents);
-            var ng = new CreatingNewGameScreen(MainMenu, P);
-
-            ScreenManager.GoToScreen(ng, clear3DObjects:true);
+            return new CreatingNewGameScreen(MainMenu, P);
         }
 
         public override void Update(float fixedDeltaTime)

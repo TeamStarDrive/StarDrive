@@ -33,8 +33,9 @@ namespace Ship_Game.UI
         /// <summary>The scale of the screen being handled right now on this thread, 1 outside any screen</summary>
         public static int Current => CurrentScreen?.LayoutScale ?? 1;
 
-        /// <summary>The scale used until the player picks one: 2x from 1440 tall</summary>
-        public static int DefaultFor(int screenWidth, int screenHeight) => screenHeight >= 2 * MinLayoutHeight ? 2 : 1;
+        /// <summary>The scale used until the player picks one: 2x from 1440 tall, 3x from 2880 (5K)</summary>
+        public static int DefaultFor(int screenWidth, int screenHeight)
+            => screenHeight >= 4 * MinLayoutHeight ? 3 : screenHeight >= 2 * MinLayoutHeight ? 2 : 1;
 
         /// <summary>The UI Scale option: the player's choice, else the default for this screen</summary>
         public static int Setting

@@ -48,7 +48,8 @@ public class ScreenTest : StarDriveTest
     /// Opens the screen `open` makes (and any parents it opens on the way) on a `width` x `height` screen
     /// at UI Scale `uiScale`, runs it for `seconds`, then draws and captures a frame.
     /// </summary>
-    protected ScreenShot Capture(string name, int width, int height, int uiScale, Func<GameScreen> open, float seconds = 1.5f)
+    protected ScreenShot Capture(string name, int width, int height, int uiScale, Func<GameScreen> open, float seconds = 1.5f,
+                                 Func<GameScreen, bool> ready = null)
     {
         int oldScale = GlobalStats.UIScale;
         GraphicsDevice device = Game.GraphicsDevice;
@@ -71,6 +72,10 @@ public class ScreenTest : StarDriveTest
             var timer = Stopwatch.StartNew();
             while (timer.Elapsed.TotalSeconds < seconds)
                 Game.Tick();
+            while (ready != null && !ready(screen) && timer.Elapsed.TotalSeconds < seconds + 120)
+                Game.Tick();
+            if (ready != null && !ready(screen))
+                Assert.Fail($"{name}: {screen.GetType().Name} was not ready in {seconds + 120} seconds");
             // a slow frame can leave a screen still sliding in, and its parts a few pixels from where they settle
             while (screen.IsTransitioning && timer.Elapsed.TotalSeconds < seconds + 10)
                 Game.Tick();
@@ -173,13 +178,19 @@ public class ScreenTest : StarDriveTest
             }
     }
 
-    protected ScreenShot[] CaptureAtEachScale(string name, Func<GameScreen> open)
+    // `ready`: frames run until the screen says it is (a loading screen done loading), not just for a set time
+    protected ScreenShot[] CaptureAtEachScale(string name, Func<GameScreen> open, Func<GameScreen, bool> ready = null)
     {
         var shots = new ScreenShot[UIScale.Max];
         for (int scale = 1; scale <= UIScale.Max; ++scale)
-            shots[scale - 1] = Capture($"{name}_{scale}x", 1920 * scale, 1080 * scale, scale, open);
+            shots[scale - 1] = Capture($"{name}_{scale}x", 1920 * scale, 1080 * scale, scale, open, ready: ready);
         return shots;
     }
+
+    /// <summary>The texts not drawn at every scale, such as a random tip on a loading screen</summary>
+    protected static string[] TextsNotAtEveryScale(ScreenShot[] shots)
+        => shots.SelectMany(s => s.Texts).Select(t => t.Text).Distinct()
+                .Where(text => !shots.All(s => s.Texts.Any(t => t.Text == text))).ToArray();
 
     /// <summary>
     /// Checks `screen` in shots from CaptureAtEachScale: each scale drew it at that scale, all its text is at least
@@ -188,8 +199,11 @@ public class ScreenTest : StarDriveTest
     /// `textChangesWithScale`: texts that name the scale itself (the Options UI Scale dropdown), not compared to 1x.
     /// `textIsInPicture`: the screen draws no text of its own (a tutorial slide), only its scale is checked.
     /// </summary>
+    // `sameTextAtEachScale`: false when each capture shows other content (a new random galaxy's planets), so texts
+    // are checked at each scale but not against their 1x place
     protected static void AssertScalesWell(ScreenShot[] shots, Type screen,
-                                           string[] textChangesWithScale = null, bool textIsInPicture = false)
+                                           string[] textChangesWithScale = null, bool textIsInPicture = false,
+                                           bool sameTextAtEachScale = true)
     {
         var problems = new StringBuilder();
         UIScale.TextDraw[] oneX = Merged(shots[0].Of(screen));
@@ -210,7 +224,7 @@ public class ScreenTest : StarDriveTest
             Check(problems, shot, "under its scale", texts.Filter(t => t.PixelScale < scale - 0.01f));
             Check(problems, shot, "off the screen", OffScreen(shot, texts));
             Check(problems, shot, "overlapping other text", Overlapping(texts));
-            if (scale > 1)
+            if (scale > 1 && sameTextAtEachScale)
                 Check(problems, shot, $"not {scale}x their 1x size and place", NotScaledFrom(oneX, texts, scale));
         }
         if (problems.Length > 0)

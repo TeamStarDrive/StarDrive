@@ -109,6 +109,22 @@ public class UIScaleScreenTests : ScreenTest
             Assert.IsTrue(list.ShouldDrawScrollBar, "the description and summary do not fit, so the panel has a scrollbar");
         });
     }
+    // the loading screen of a new game, once the (tiny) galaxy is made: its tip is random, so only the rest is compared
+    [TestMethod]
+    public void CreatingANewGameScales()
+    {
+        LoadAllGameData();
+        ScreenShot[] shots = CaptureAtEachScale("CreatingNewGameScreen", () =>
+        {
+            RaceDesignScreen race = RaceDesign();
+            race.P.GalaxySize = GalSize.Tiny;
+            race.P.NumOpponents = 1;
+            return race.CreateNewGame();
+        }, ready: s => ((CreatingNewGameScreen)s).IsLoaded);
+        // "Click to Continue!" sits just above the tip
+        AssertScalesWell(shots, typeof(CreatingNewGameScreen), TextsNotAtEveryScale(shots).Append(Localizer.Token(GameText.ClickToContinue)).ToArray(),
+                         textIsInPicture: true);
+    }
     [TestMethod] public void LoadRaceScales()   => CheckScreen(typeof(LoadRaceScreen), () => new LoadRaceScreen(RaceDesign()));
     [TestMethod] public void LoadSetupScales()  => CheckScreen(typeof(LoadNewGameSetupScreen), () => new LoadNewGameSetupScreen(RaceDesign()));
     [TestMethod] public void GameSetupScales()  => CheckScreen(typeof(GameSetupScreen), () => new GameSetupScreen(RaceDesign()));
@@ -219,6 +235,38 @@ public class UIScaleScreenTests : ScreenTest
             AssertEqual(2, menu.LayoutScale);
             AssertEqual(new SDGraphics.Rectangle(0, 0, 1920, 1080), menu.Rect, "back to 3840x2160 at 2x");
         });
+    }
+
+    // rows in the traits list are one height: on the narrow 720-tall layout and at 1080, each fits the longest
+    // description its trait can show (excluded by every trait that excludes it), so none runs into the next title
+    [TestMethod]
+    public void EveryTraitsLongestDescriptionFitsItsRow()
+    {
+        LoadAllGameData();
+        foreach ((int w, int h) in new[] { (1280, 720), (1920, 1080) })
+        {
+            OnScreen(w, h, 1, () =>
+            {
+                RaceDesignScreen race = RaceDesign();
+                for (int tab = 0; tab < race.Traits.NumTabs; ++tab)
+                {
+                    race.Traits.SelectedIndex = tab;
+                    race.TraitsList.PerformLayout();
+                    foreach (TraitsListItem row in race.TraitsList.AllEntries.Take(1))
+                    {
+                        float textWidth = TraitsListItem.TextAreaWidth(row.Width);
+                        foreach (TraitsListItem item in race.TraitsList.AllEntries)
+                        {
+                            string longest = TraitsListItem.LongestDescription(item.Trait, race.AllTraits);
+                            int lines = row.DescrFont.ParseText(longest, textWidth).Split('\n').Length;
+                            float needed = row.TitleFont.LineSpacing + lines * row.DescrFont.LineSpacing;
+                            Assert.IsTrue(needed <= row.Height,
+                                $"at {w}x{h} \"{item.Trait.Trait.LocalizedName.Text}\" needs {needed} of a {row.Height} row: {lines} lines");
+                        }
+                    }
+                }
+            });
+        }
     }
 
     // 720 tall is the smallest layout the game supports, and what a 1440-tall screen gets at 2x

@@ -85,6 +85,7 @@ namespace UnitTests
             ScreenSize   = new Vector2(width, height);
             ScreenCenter = ScreenSize * 0.5f;
             Viewport     = new Viewport(0, 0, width, height);
+            (GlobalStats.XRES, GlobalStats.YRES) = (width, height); // as the game's: lines past them are not drawn
             ScreenManager.UpdateViewports();
         }
 

@@ -25,7 +25,7 @@ namespace Ship_Game
         readonly FighterScrollList ChooseFighterSL;
         readonly SubmenuScrollList<FighterListItem> ChooseFighterSub;
         internal readonly ModuleSelectScrollList ModuleSelectList;
-        readonly Submenu ActiveModSubMenu;
+        internal readonly Submenu ActiveModSubMenu;
         readonly TexturedButton Obsolete;
 
         public ModuleSelection(ShipDesignScreen screen, LocalPos pos, Vector2 size)
@@ -83,7 +83,8 @@ namespace Ship_Game
             if (HandleObsoleteInput(input))
                 return true;
 
-            if (ActiveModSubMenu.Visible && ActiveModSubMenu.HitTest(input.CursorPosition) && (input.ScrollIn || input.ScrollOut))
+            if (ActiveModMaxScroll > 0f && ActiveModSubMenu.Visible && ActiveModSubMenu.HitTest(input.CursorPosition)
+                && (input.ScrollIn || input.ScrollOut))
             {
                 ActiveModScroll += (input.ScrollIn ? -1f : 1f) * Fonts.Arial12Bold.LineSpacing * 3;
                 return true;

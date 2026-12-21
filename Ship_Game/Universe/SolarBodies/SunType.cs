@@ -93,6 +93,17 @@ namespace Ship_Game.Universe.SolarBodies
             LoadSuns(file, loadIcons);
         }
 
+        static void LoadIcons(IReadOnlyList<SunType> suns)
+        {
+            Parallel.ForEach(suns, sun =>
+            {
+                sun.Icon = ResourceManager.RootContent.LoadTextureOrDefault("Textures/"+sun.IconPath);
+            });
+        }
+
+        // for screens that show suns' icons in unit tests, which load suns without them
+        internal static void LoadMissingIcons() => LoadIcons(Map.Values.Filter(s => s.Icon == null).ToArr());
+
         public static void Unload()
         {
             GameBase.ScreenManager.RemoveHotLoadTarget("Suns");
@@ -115,12 +126,7 @@ namespace Ship_Game.Universe.SolarBodies
             Array<SunType> all = YamlParser.DeserializeArray<SunType>(file);
 
             if (loadIcons) // load all sun icons if needed (not necessary for unit tests)
-            {
-                Parallel.ForEach(all, sun =>
-                {
-                    sun.Icon = ResourceManager.RootContent.LoadTextureOrDefault("Textures/"+sun.IconPath);
-                });
-            }
+                LoadIcons(all);
 
             Map.Clear();
             foreach (SunType sun in all)

@@ -13,9 +13,6 @@ namespace Ship_Game.Debug;
 
 public sealed partial class DebugInfoScreen : GameScreen
 {
-    // laid out and drawn in the screen's own pixels: its overlays mark ships and planets where the universe projects them
-    protected override bool ScalesWithUI => false;
-
     public bool IsOpen = true;
     public readonly UniverseScreen Screen;
     public readonly UniverseState Universe;

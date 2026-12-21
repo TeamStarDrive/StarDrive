@@ -9,6 +9,7 @@ using Ship_Game.Ships;
 using Ship_Game.GameScreens;
 using Ship_Game.GameScreens.ShipDesign;
 using Ship_Game.GameScreens.Espionage;
+using Ship_Game.Universe.SolarBodies;
 using Vector2 = SDGraphics.Vector2;
 
 namespace UnitTests.UI;
@@ -90,6 +91,25 @@ public class UniverseScreenScaleTests : ScreenTest
         AssertEqual(autoTaxes, netGain);
     }
 
+    // the debug window is drawn inside the galaxy screen, so it is laid out at the galaxy screen's scale: all of it on screen
+    [TestMethod]
+    public void TheDebugWindowFitsTheScreenAtEachScale()
+    {
+        for (int scale = 1; scale <= UIScale.Max; ++scale)
+        {
+            (int layoutScale, RectF modes, RectF module, float width, float height) = OnUniverse(scale, u =>
+            {
+                u.ToggleDebugWindow();
+                for (int i = 0; i < 3; ++i) Game.Tick();
+                var d = u.DebugWin;
+                return (d.LayoutScale, d.ModesTab.RectF, d.ModuleInfoPanel.RectF, u.ScreenWidth, u.ScreenHeight);
+            });
+            AssertEqual(scale, layoutScale, "laid out as the galaxy screen");
+            Assert.IsTrue(modes.Right <= width && modes.Bottom <= height, $"at {scale}x the debug modes end at {modes.Right},{modes.Bottom}, past {width}x{height}");
+            Assert.IsTrue(module.Right <= width, $"at {scale}x the module panel ends at {module.Right}, past {width}");
+        }
+    }
+
     // a new UI Scale (or graphics setting) loads the galaxy screen again: the planet open in it opens again,
     // and the camera stays where it was
     [TestMethod]
@@ -115,6 +135,42 @@ public class UniverseScreenScaleTests : ScreenTest
         });
     }
     [TestMethod] public void BlueprintsScalesWell()    => CheckOpened(u => new BlueprintsScreen(u, u.Player));
+    // the planet and exotic systems lists show each system's sun icon, which unit tests load only for these
+    // their rows are the systems of a new random galaxy at each scale
+    [TestMethod]
+    public void PlanetListScalesWell()
+    {
+        ScreenShot[] shots = CaptureAtEachScale(nameof(PlanetListScreen),
+            () => { var u = OpenUniverse(); SunType.LoadMissingIcons(); return new PlanetListScreen(u, u.EmpireUI); });
+        AssertScalesWell(shots, typeof(PlanetListScreen), sameTextAtEachScale: false);
+    }
+    [TestMethod]
+    public void ExoticSystemsScalesWell()
+    {
+        ScreenShot[] shots = CaptureAtEachScale(nameof(ExoticSystemsListScreen),
+            () => { var u = OpenUniverse(); SunType.LoadMissingIcons(); return new ExoticSystemsListScreen(u, u.EmpireUI); });
+        AssertScalesWell(shots, typeof(ExoticSystemsListScreen), sameTextAtEachScale: false);
+    }
+
+    // the loading screen of a saved game, once it has loaded: its tip is random, so only the rest is compared
+    [TestMethod]
+    public void LoadingASavedGameScalesWell()
+    {
+        CreateCustomUniverseSandbox(numOpponents: 1, GalSize.Tiny);
+        SavedGame save = Universe.Save("UnitTest.UIScaleLoading", throwOnError: true);
+        try
+        {
+            ScreenShot[] shots = CaptureAtEachScale("LoadUniverseScreen", () => new LoadUniverseScreen(save.SaveFile),
+                                                    ready: s => ((LoadUniverseScreen)s).IsLoaded);
+            // "Click to Continue!" sits just above the tip
+            AssertScalesWell(shots, typeof(LoadUniverseScreen), TextsNotAtEveryScale(shots).Append(Localizer.Token(GameText.ClickToContinue)).ToArray(),
+                             textIsInPicture: true);
+        }
+        finally
+        {
+            save.SaveFile.Delete();
+        }
+    }
 
     // the module list's rows end in rotate/turret icons: before its scrollbar, which is drawn over the rows' right end
     [TestMethod]
@@ -161,6 +217,33 @@ public class UniverseScreenScaleTests : ScreenTest
         });
         Assert.IsTrue(mostScroll > 0f, "no module's stats run past the Active Module panel at 1280x720: nothing to test");
         Assert.AreEqual(0f, leastScroll, "a module with few stats fits the panel and does not scroll");
+    }
+
+    // the mouse wheel over the Active Module panel scrolls its stats only when they run past its bottom;
+    // otherwise the wheel is left for the rest of the shipyard
+    [TestMethod]
+    public void ShipyardActiveModuleTakesTheWheelOnlyWhenItScrolls()
+    {
+        OnScreen(1920, 1080, 1, () =>
+        {
+            UniverseScreen u = OpenUniverse();
+            var design = new ShipDesignScreen(u, u.EmpireUI);
+            Game.Manager.AddScreenAndLoadContent(design);
+            ModuleSelection panel = design.ModuleSelectComponent;
+            ShipModule fits = ResourceManager.ShipModuleTemplates.First(m => !m.IsWeapon);
+            design.SetActiveModule(fits.UID, ModuleOrientation.Normal, 0, "");
+            Game.Tick(); Game.Tick();
+            AssertEqual(0f, panel.ActiveModMaxScroll, "its stats fit");
+
+            Vector2 over = panel.ActiveModSubMenu.Center;
+            var mouse = new MockInputProvider { MousePos = over };
+            var input = new InputState { Provider = mouse };
+            input.Update(new UpdateTimes(1 / 60f, 0f));
+            mouse.ScrollWheel = -120;
+            input.Update(new UpdateTimes(1 / 60f, 0f));
+            Assert.IsTrue(input.ScrollOut);
+            Assert.IsFalse(panel.HandleInput(input), "the panel took the wheel with nothing to scroll");
+        });
     }
 
     // the clouds over the galaxy's background cover the whole screen at every scale, not a quarter of it at 2x
