@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using SDUtils;
 using Microsoft.Xna.Framework.Graphics;
 using Color = Microsoft.Xna.Framework.Color;
 using SDGraphics;
@@ -126,9 +127,13 @@ namespace Ship_Game
         public static string LongestDescription(TraitEntry trait, IReadOnlyList<TraitEntry> all)
         {
             string description = new LocalizedText(trait.Trait.Description).Text;
-            string[] excluders = all.Where(t => t.Trait.Excludes.Contains(trait.Trait.TraitName))
-                                    .Select(t => t.Trait.LocalizedName.Text).ToArray();
-            string excluded = excluders.Length > 0 ? ExcludedText(excluders) : "";
+            var excluders = new Array<string>();
+            for (int i = 0; i < all.Count; ++i)
+            {
+                if (all[i].Trait.Excludes.Contains(trait.Trait.TraitName))
+                    excluders.Add(all[i].Trait.LocalizedName.Text);
+            }
+            string excluded = excluders.Count > 0 ? ExcludedText(excluders) : "";
             return $"{description} {(excluded.Length > NotEnoughPointsText.Length ? excluded : NotEnoughPointsText)}";
         }
     }

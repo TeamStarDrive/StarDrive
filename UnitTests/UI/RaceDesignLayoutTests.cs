@@ -102,6 +102,14 @@ public class RaceDesignLayoutTests : UIScaleTestBase
             int positive = Traits(race).Count(t => t.Trait.Cost >= 0);
             Assert.IsTrue(list.NumEntries > positive, $"{list.NumEntries} rows for {positive} positive traits");
             Assert.IsTrue(Get<bool>(list, "ShouldDrawScrollBar"));
+
+            foreach (string side in new[] { "LeftText", "RightText" })
+            {
+                int[] costs = list.AllEntries.Select(item => Get<UIElementV2>(item, "Elem")).Where(e => e?.GetType().Name == "SummaryRow")
+                    .Select(e => Get<string>(e, side)).Where(s => s.StartsWith('(')).Select(s => int.Parse(s[1..s.IndexOf(')')])).ToArray();
+                Assert.IsTrue(costs.Length > 5, $"setup: {costs.Length} traits in {side}");
+                CollectionAssert.AreEqual(costs.OrderByDescending(c => c).ToArray(), costs, "the traits are not from the highest cost to the lowest");
+            }
         });
     }
 

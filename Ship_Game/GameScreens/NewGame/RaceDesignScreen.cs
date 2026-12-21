@@ -26,7 +26,9 @@ namespace Ship_Game
         {
             if (TraitDescriptionLines.Font != font || TraitDescriptionLines.Width != width)
             {
-                int lines = AllTraits.Count == 0 ? 0 : AllTraits.Max(t => font.ParseText(TraitsListItem.LongestDescription(t, AllTraits), width).Split('\n').Length);
+                int lines = 0;
+                for (int i = 0; i < AllTraits.Count; ++i)
+                    lines = System.Math.Max(lines, font.ParseTextToLines(TraitsListItem.LongestDescription(AllTraits[i], AllTraits), width).Length);
                 TraitDescriptionLines = (font, width, lines);
             }
             return TraitDescriptionLines.Lines;
@@ -540,9 +542,19 @@ namespace Ship_Game
         {
             Graphics.Font font = LowRes ? Fonts.Arial10 : HiRes ? Fonts.Arial14Bold : Fonts.Arial12Bold;
             string title = Localizer.Token(GameText.PointsToSpend);
-            TraitEntry[] selected = AllTraits.Filter(t => t.Selected).OrderByDescending(t => t.Trait.Cost).ToArray();
-            TraitEntry[] positive = selected.Filter(t => t.Trait.Cost >= 0);
-            TraitEntry[] negative = selected.Filter(t => t.Trait.Cost < 0);
+            var positive = new Array<TraitEntry>();
+            var negative = new Array<TraitEntry>();
+            for (int i = 0; i < AllTraits.Count; ++i)
+            {
+                TraitEntry trait = AllTraits[i];
+                if (!trait.Selected)
+                    continue;
+                Array<TraitEntry> column = trait.Trait.Cost >= 0 ? positive : negative;
+                int at = column.Count;
+                while (at > 0 && column[at - 1].Trait.Cost < trait.Trait.Cost)
+                    --at;
+                column.Insert(at, trait);
+            }
             static string Text(TraitEntry t) => t == null ? "" : $"({t.Trait.Cost}) {t.Trait.LocalizedName.Text}";
 
             // the negative column starts clear of the longest positive trait, such as Industrialized Homeworld
@@ -553,11 +565,11 @@ namespace Ship_Game
 
             DescriptionTextList.AddLine("", font, Color.White);
             DescriptionTextList.AddElement(new SummaryRow(font, $"{title}: {TotalPointsUsed}", Color.White, "", negativeX));
-            for (int i = 0; i < System.Math.Max(positive.Length, negative.Length); ++i)
+            for (int i = 0; i < System.Math.Max(positive.Count, negative.Count); ++i)
             {
                 DescriptionTextList.AddElement(new SummaryRow(font,
-                    Text(i < positive.Length ? positive[i] : null), Color.ForestGreen,
-                    Text(i < negative.Length ? negative[i] : null), negativeX));
+                    Text(i < positive.Count ? positive[i] : null), Color.ForestGreen,
+                    Text(i < negative.Count ? negative[i] : null), negativeX));
             }
         }
 
