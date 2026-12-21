@@ -1,4 +1,3 @@
-using Ship_Game.Graphics;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -27,15 +26,6 @@ namespace Ship_Game
     public sealed class ScreenManager : IDisposable
     {
         readonly Array<GameScreen> GameScreens = new();
-        public void ReloadScreensLaidOutAtAnotherScale(GameScreen except = null)
-        {
-            foreach (GameScreen screen in GameScreens.ToArr())
-            {
-                if (screen != except && screen.LaidOutAtAnotherScale)
-                    screen.ReloadContent();
-            }
-        }
-
         readonly IGraphicsDeviceService GraphicsDeviceService;
         readonly SceneState GameSceneState;
         readonly SceneInterface SceneInter;

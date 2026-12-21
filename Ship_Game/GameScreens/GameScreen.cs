@@ -88,8 +88,6 @@ namespace Ship_Game
         public Vector2 ScreenArea   => new(ScreenWidth, ScreenHeight);
         public Vector2 ScreenCenter => ScreenArea * 0.5f;
 
-        internal bool LaidOutAtAnotherScale => LayoutScale != UIScale.ForScreens;
-
         public float LayoutScale { get; private set; } = 1f;
 
         int LaidOutWidth = GameBase.ScreenWidth, LaidOutHeight = GameBase.ScreenHeight;

@@ -26,7 +26,9 @@ namespace Ship_Game
         public bool RenderBloom;
         public bool VSync;
         public bool EnableUIScale;
+        public float UIScale;
         public int WidthBeforeUIScale, HeightBeforeUIScale;
+        (int Width, int Height) SizeWithUIScale, SizeAfterUIScale;
 
         public static GraphicsSettings FromGlobalStats()
         {
@@ -51,6 +53,7 @@ namespace Ship_Game
             RenderBloom     = GlobalStats.RenderBloom;
             VSync           = GlobalStats.VSync;
             EnableUIScale       = GlobalStats.EnableUIScale;
+            UIScale             = GlobalStats.UIScale;
             WidthBeforeUIScale  = GlobalStats.XRESBeforeUIScale;
             HeightBeforeUIScale = GlobalStats.YRESBeforeUIScale;
         }
@@ -68,6 +71,7 @@ namespace Ship_Game
             GlobalStats.RenderBloom     = RenderBloom;
             GlobalStats.VSync           = VSync;
             GlobalStats.EnableUIScale     = EnableUIScale;
+            GlobalStats.UIScale           = UIScale;
             GlobalStats.XRESBeforeUIScale = WidthBeforeUIScale;
             GlobalStats.YRESBeforeUIScale = HeightBeforeUIScale;
             GlobalStats.SetShadowDetail(ShadowDetail);
@@ -78,7 +82,7 @@ namespace Ship_Game
             // @note This MAY trigger StarDriveGame.UnloadContent() and LoadContent() !!!
             //       Only if graphics device reset fails and a new device must be created
             SetGlobalStats();
-            bool deviceChanged = StarDriveGame.Instance.ApplyGraphics(this);
+            bool deviceChanged = GameBase.Base.ApplyGraphics(this);
             
             // if device changed, then all game screens were already reloaded
             if (deviceChanged)
@@ -103,7 +107,8 @@ namespace Ship_Game
                 && EffectDetail    == other.EffectDetail 
                 && RenderBloom     == other.RenderBloom 
                 && VSync           == other.VSync
-                && EnableUIScale   == other.EnableUIScale;
+                && EnableUIScale   == other.EnableUIScale
+                && (UIScale        == other.UIScale || !EnableUIScale);
         }
 
         public void SetUIScaleEnabled(bool enabled, int displayWidth, int displayHeight, float windowsScaling)
@@ -112,13 +117,21 @@ namespace Ship_Game
             if (enabled)
             {
                 (WidthBeforeUIScale, HeightBeforeUIScale) = (Width, Height);
-                (Width, Height) = GameBase.EnlargedByWindows(Width, Height, displayWidth, displayHeight, windowsScaling);
+                (Width, Height) = (Width, Height) == SizeAfterUIScale ? SizeWithUIScale
+                    : GameBase.EnlargedByWindows(Width, Height, displayWidth, displayHeight, windowsScaling);
+                return;
             }
-            else if (WidthBeforeUIScale > 0 && HeightBeforeUIScale > 0
+
+            SizeWithUIScale = (Width, Height);
+            if (WidthBeforeUIScale > 0 && HeightBeforeUIScale > 0
                 && (Width, Height) == GameBase.EnlargedByWindows(WidthBeforeUIScale, HeightBeforeUIScale, displayWidth, displayHeight, windowsScaling))
             {
                 (Width, Height) = (WidthBeforeUIScale, HeightBeforeUIScale);
             }
+            (int maxW, int maxH) = GameBase.BiggestResolution(false, displayWidth, displayHeight, windowsScaling);
+            if (Width > maxW || Height > maxH)
+                (Width, Height) = (maxW, maxH);
+            SizeAfterUIScale = (Width, Height);
         }
     }
 
@@ -129,12 +142,12 @@ namespace Ship_Game
         DropOptions<MMDevice> SoundDevices;
         DropOptions<Language> CurrentLanguage;
         DropOptions<float> UIScaleDropDown;
+        UICheckBox EnableUIScale;
         Rectangle LeftArea;
         Rectangle RightArea;
 
         GraphicsSettings Original; // default starting options and those we have applied with success
         GraphicsSettings New;
-        readonly GameScreen OpenedFrom;
 
         FloatSlider MusicVolumeSlider;
         FloatSlider EffectsVolumeSlider;
@@ -151,24 +164,24 @@ namespace Ship_Game
 
         public OptionsScreen(MainMenuScreen mainMenu) : base(mainMenu, 720, 640 + RowHeight)
         {
-            OpenedFrom        = mainMenu;
             IsPopup           = true;
             TransitionOnTime  = 0.25f;
             TransitionOffTime = 0.25f;
             TitleText         = Localizer.Token(GameText.Options);
             MiddleText        = Localizer.Token(GameText.ChangeAudioVideoAndGameplay);
             Original = GraphicsSettings.FromGlobalStats();
+            (Original.Width, Original.Height) = (GameBase.ScreenWidth, GameBase.ScreenHeight);
             New = Original.GetClone();
         }
 
         public OptionsScreen(UniverseScreen universe) : base(universe, 720, 640 + RowHeight)
         {
-            OpenedFrom        = universe;
             Fade              = false;
             IsPopup           = true;
             TransitionOnTime  = 0f;
             TransitionOffTime = 0f;
             Original = GraphicsSettings.FromGlobalStats();
+            (Original.Width, Original.Height) = (GameBase.ScreenWidth, GameBase.ScreenHeight);
             New = Original.GetClone();
         }
 
@@ -266,13 +279,8 @@ namespace Ship_Game
 
             // graphics rows get +30px between the setting name and its option
             Add(graphics, GameText.Resolution, ResolutionDropDown, 30);
-            bool scaleFits = UIScaleFits();
-            var enableUIScale = new UICheckBox(0, 0, () => New.EnableUIScale, OnEnableUIScaleChange, Fonts.Arial12Bold, GameText.EnableUIScale,
-                                               scaleFits ? GameText.EnableUIScaleTip : GameText.UIScaleTooSmallTip)
-            {
-                Locked = !scaleFits
-            };
-            graphics.AddSplit(enableUIScale, UIScaleDropDown).Split = graphics.Width*0.4f + 30;
+            EnableUIScale = new UICheckBox(0, 0, () => New.EnableUIScale, OnEnableUIScaleChange, Fonts.Arial12Bold, GameText.EnableUIScale, GameText.EnableUIScaleTip);
+            graphics.AddSplit(EnableUIScale, UIScaleDropDown).Split = graphics.Width*0.4f + 30;
             Add(graphics, GameText.ScreenMode,   l => New.Mode.ToString(),               Fullscreen_OnClick, 30);
             Add(graphics, GameText.AntiAliasing, l => AntiAliasString(),                 AntiAliasing_OnClick, 30);
             Add(graphics, GameText.TextureQuality, l => QualityString(New.TextureQuality), TextureQuality_OnClick, 30);
@@ -335,14 +343,10 @@ namespace Ship_Game
             RefreshZOrder();
             PerformLayout();
             CreateResolutionDropOptions();
-            CreateUIScaleDropOptions();
+            RefreshUIScaleOptions();
             CreateSoundDevicesDropOptions();
             CreateLanguageDropOptions();
         }
-
-        bool UIScaleChangePending => New.EnableUIScale != Original.EnableUIScale;
-
-        (int Width, int Height) ChosenResolution => UIScaleChangePending ? (New.Width, New.Height) : (GameBase.ScreenWidth, GameBase.ScreenHeight);
 
         static (int Width, int Height) DisplaySize
         {
@@ -355,7 +359,7 @@ namespace Ship_Game
 
         bool UIScaleFits()
         {
-            (int w, int h) = ChosenResolution;
+            (int w, int h) = (New.Width, New.Height);
             if (!New.EnableUIScale)
             {
                 (int displayW, int displayH) = DisplaySize;
@@ -366,35 +370,50 @@ namespace Ship_Game
 
         void OnEnableUIScaleChange(bool enabled)
         {
-            (New.Width, New.Height) = ResolutionDropDown.ActiveValue;
             (int displayW, int displayH) = DisplaySize;
             New.SetUIScaleEnabled(enabled, displayW, displayH, GlobalStats.WindowsScaling);
             CreateResolutionDropOptions();
-            ResolutionDropDown.ActiveValue = (New.Width, New.Height);
+            RefreshUIScaleOptions();
+        }
+
+        void OnResolutionChange((int Width, int Height) size)
+        {
+            (New.Width, New.Height) = size;
+            RefreshUIScaleOptions();
+        }
+
+        void RefreshUIScaleOptions()
+        {
+            bool fits = UIScaleFits();
+            EnableUIScale.Locked = !fits && !New.EnableUIScale;
+            EnableUIScale.Tooltip = fits ? GameText.EnableUIScaleTip : GameText.UIScaleTooSmallTip;
             CreateUIScaleDropOptions();
         }
 
         void CreateResolutionDropOptions()
         {
             var sizes = new Array<(int Width, int Height)>();
+            (int displayW, int displayH) = DisplaySize;
+            (int maxW, int maxH) = GameBase.BiggestResolution(New.EnableUIScale, displayW, displayH, GlobalStats.WindowsScaling);
             foreach (DisplayMode mode in GraphicsAdapter.DefaultAdapter.SupportedDisplayModes)
             {
-                if (mode.Width >= 1280)
+                if (mode.Width >= 1280 && mode.Width <= maxW && mode.Height <= maxH)
                     sizes.AddUnique((mode.Width, mode.Height));
             }
-            sizes.AddUnique((GameBase.ScreenWidth, GameBase.ScreenHeight));
-            sizes.AddUnique(ChosenResolution);
+            sizes.AddUnique((maxW, maxH));
+            sizes.AddUnique((New.Width, New.Height));
             sizes.Sort((a, b) => a.CompareTo(b));
 
             ResolutionDropDown.Clear();
             foreach ((int width, int height) in sizes)
                 ResolutionDropDown.AddOption($"{width} x {height}", (width, height));
-            ResolutionDropDown.ActiveValue = ChosenResolution;
+            ResolutionDropDown.ActiveValue = (New.Width, New.Height);
+            ResolutionDropDown.OnValueChange = OnResolutionChange;
         }
 
         void CreateUIScaleDropOptions()
         {
-            (int w, int h) = ChosenResolution;
+            (int w, int h) = (New.Width, New.Height);
             float biggest = UIScale.Fit(UIScale.Max, w, h);
             bool scaled = New.EnableUIScale && biggest > 1f;
             UIScaleDropDown.Clear();
@@ -402,10 +421,10 @@ namespace Ship_Game
             foreach (float scale in UIScale.Scales)
                 if (scaled ? scale > 1f && scale <= biggest : scale == 1f)
                     UIScaleDropDown.AddOption($"{scale.ToString(System.Globalization.CultureInfo.InvariantCulture)}x", scale);
-            UIScaleDropDown.ActiveValue = scaled ? UIScale.Fit(UIScale.Chosen, w, h) : 1f;
+            UIScaleDropDown.ActiveValue = scaled ? UIScale.Fit(System.Math.Max(New.UIScale, UIScale.Scales[1]), w, h) : 1f;
             UIScaleDropDown.OnValueChange = OnUIScaleDropDownChange;
         }
-        void OnUIScaleDropDownChange(float scale) => GlobalStats.UIScale = scale;
+        void OnUIScaleDropDownChange(float scale) => New.UIScale = scale;
 
         void CreateSoundDevicesDropOptions()
         {
@@ -476,8 +495,6 @@ namespace Ship_Game
             try
             {
                 GameAudio.ConfigureAudioSettings(GlobalStats.MusicVolume, GlobalStats.EffectsVolume);
-                New.Width  = ResolutionDropDown.ActiveValue.Width;
-                New.Height = ResolutionDropDown.ActiveValue.Height;
                 New.ApplyChanges();
 
                 if (Original.Equals(New))
@@ -523,23 +540,8 @@ namespace Ship_Game
 
         public override void ExitScreen()
         {
-            if (UIScaleChangePending)
-            {
-                GraphicsSettings settings = Original.GetClone();
-                settings.EnableUIScale = New.EnableUIScale;
-                (settings.Width, settings.Height) = (New.Width, New.Height);
-                (settings.WidthBeforeUIScale, settings.HeightBeforeUIScale) = (New.WidthBeforeUIScale, New.HeightBeforeUIScale);
-                Original = settings;
-                New = settings.GetClone();
-                OpenedFrom.RunOnNextFrame(() =>
-                {
-                    settings.ApplyChanges();
-                    GlobalStats.SaveSettings();
-                });
-            }
             GlobalStats.SaveSettings();
             base.ExitScreen();
-            ScreenManager.ReloadScreensLaidOutAtAnotherScale(except: this);
         }
 
         public override bool HandleInput(InputState input)

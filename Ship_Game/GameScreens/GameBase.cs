@@ -26,7 +26,7 @@ namespace Ship_Game
         public static ScreenManager ScreenManager;
         public ScreenManager Manager => ScreenManager;
 
-        // the size the game draws at: the backbuffer's, or ScreenTarget's while fullscreen stretches a lower resolution
+        // the size the game draws at: the backbuffer's, or ScreenTarget's while a lower resolution is stretched
         public static int ScreenWidth  { get; protected set; }
         public static int ScreenHeight { get; protected set; }
         public static Viewport Viewport;
@@ -71,7 +71,7 @@ namespace Ship_Game
             Graphics.ApplyChanges();
         }
 
-        // the game's screen while fullscreen shows a lower resolution than the display's, stretched over the display each frame
+        // the game's screen while it draws at a lower resolution than the window's, stretched over the window each frame
         public static RenderTarget2D ScreenTarget { get; private set; }
         static SpriteBatch ScreenTargetBatch;
 
@@ -85,6 +85,12 @@ namespace Ship_Game
             int w = (int)Math.Round(screenWidth * scale);
             int h = (int)Math.Round(screenHeight * scale);
             return new XnaRectangle((areaWidth - w) / 2, (areaHeight - h) / 2, w, h);
+        }
+
+        internal static (int Width, int Height) BiggestResolution(bool enableUIScale, int displayWidth, int displayHeight, float windowsScaling)
+        {
+            return enableUIScale ? (displayWidth, displayHeight)
+                : ((int)MathF.Round(displayWidth / windowsScaling), (int)MathF.Round(displayHeight / windowsScaling));
         }
 
         internal static (int Width, int Height) EnlargedByWindows(int width, int height, int displayWidth, int displayHeight, float windowsScaling)
@@ -137,7 +143,7 @@ namespace Ship_Game
             return TryGetScreenTargetInWindow(out XnaRectangle r) ? ScreenToWindow(x, y, r, ScreenWidth, ScreenHeight) : (x, y);
         }
 
-        // the backbuffer covers the display in fullscreen, so a lower resolution gets its own render target
+        // a lower resolution than the backbuffer's gets its own render target
         void UpdateScreenTarget(GraphicsSettings settings, PresentationParameters p, bool stretched)
         {
             if (ScreenTarget != null)
@@ -238,10 +244,11 @@ namespace Ship_Game
             DisplayMode currentMode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
 
             // check if resolution from graphics settings is ok:
-            if (currentMode.Width < settings.Width || currentMode.Height < settings.Height)
+            (int maxWidth, int maxHeight) = BiggestResolution(settings.EnableUIScale, currentMode.Width, currentMode.Height, GlobalStats.WindowsScaling);
+            if (maxWidth < settings.Width || maxHeight < settings.Height)
             {
-                settings.Width  = currentMode.Width;
-                settings.Height = currentMode.Height;
+                settings.Width  = maxWidth;
+                settings.Height = maxHeight;
             }
 
             if (settings.Width <= 0 || settings.Height <= 0)
@@ -318,7 +325,7 @@ namespace Ship_Game
             PresentationParameters pp = GraphicsDevice.PresentationParameters;
             Log.Write(ConsoleColor.Cyan, $"ApplyGraphics: backbuffer={pp.BackBufferWidth}x{pp.BackBufferHeight} form={form.ClientSize.Width}x{form.ClientSize.Height} screen={ScreenWidth}x{ScreenHeight}");
 
-            LastAppliedSettings = settings;
+            LastAppliedSettings = settings.GetClone();
             AppliedBackBufferWidth = pp.BackBufferWidth;
             AppliedBackBufferHeight = pp.BackBufferHeight;
             return deviceChanged;

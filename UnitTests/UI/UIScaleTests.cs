@@ -5,6 +5,7 @@ using Ship_Game;
 using Ship_Game.GameScreens.MainMenu;
 using Ship_Game.Graphics;
 using Ship_Game.UI;
+using GraphicsAdapter = Microsoft.Xna.Framework.Graphics.GraphicsAdapter;
 
 namespace UnitTests.UI;
 
@@ -193,29 +194,6 @@ public class UIScaleTests : UIScaleTestBase
         AssertEqual(twice.DrawScale / 2f, drawScale, "the batch doubles it, so the atlas is drawn at half its own final scale");
     }
 
-    sealed class BrokenScreen : MockGameScreen
-    {
-        public bool Broken;
-        public override void LoadContent()
-        {
-            if (Broken)
-                throw new System.InvalidOperationException("this screen does not load");
-        }
-    }
-
-    [TestMethod]
-    public void AScreenThatFailsToLoadAtANewScaleIsNotLeftOpenHalfLoaded()
-    {
-        OnScreen(3840, 2160, 1, () =>
-        {
-            var screen = new BrokenScreen();
-            Game.Manager.AddScreenAndLoadContent(screen);
-            screen.Broken = true;
-            SetUIScale(2);
-            Assert.ThrowsExactly<System.InvalidOperationException>(() => Game.Manager.ReloadScreensLaidOutAtAnotherScale());
-        });
-    }
-
     [TestMethod]
     public void AnOffersTipOpensOnTheSideOfTheLayoutWithRoom()
     {
@@ -268,6 +246,15 @@ public class UIScaleTests : UIScaleTestBase
         (settings.Width, settings.Height) = (2560, 1080);
         settings.SetUIScaleEnabled(false, 3440, 1440, 1.25f);
         Assert.AreEqual((2560, 1080), (settings.Width, settings.Height), "a size the player picked since stays");
+
+        settings = new GraphicsSettings { Width = 3440, Height = 1440, EnableUIScale = true };
+        settings.SetUIScaleEnabled(false, 3440, 1440, 1.25f);
+        Assert.AreEqual((2752, 1152), (settings.Width, settings.Height), "no bigger than the display Windows scales");
+
+        settings = new GraphicsSettings { Width = 2560, Height = 1440, EnableUIScale = true };
+        settings.SetUIScaleEnabled(false, 3840, 2160, 1.5f);
+        settings.SetUIScaleEnabled(true, 3840, 2160, 1.5f);
+        Assert.AreEqual((2560, 1440), (settings.Width, settings.Height), "off and on again changes nothing");
 
         foreach (float scaling in new[] { 1f, 1.25f, 1.5f, 2f })
         {
@@ -330,7 +317,7 @@ public class UIScaleTests : UIScaleTestBase
         return (p.BackBufferWidth, p.BackBufferHeight);
     }
 
-    static void ApplyGraphicsAndRestore(float windowsScaling, WindowMode mode, bool enableUIScale, System.Action test)
+    static void ApplyGraphicsAndRestore(float windowsScaling, WindowMode mode, bool enableUIScale, System.Action test, int w = 640, int h = 480)
     {
         GraphicsSettings before = GraphicsSettings.FromGlobalStats();
         (int width, int height) = BackBuffer();
@@ -340,7 +327,7 @@ public class UIScaleTests : UIScaleTestBase
         {
             GlobalStats.WindowsScaling = windowsScaling;
             GraphicsSettings settings = before.GetClone();
-            (settings.Mode, settings.Width, settings.Height, settings.EnableUIScale) = (mode, 640, 480, enableUIScale);
+            (settings.Mode, settings.Width, settings.Height, settings.EnableUIScale) = (mode, w, h, enableUIScale);
             Game.ApplyGraphics(settings);
             test();
         }
@@ -387,7 +374,7 @@ public class UIScaleTests : UIScaleTestBase
             {
                 Game.SetVirtualScreen(width, height);
                 SetUIScale(scale);
-                Game.Manager.ReloadScreensLaidOutAtAnotherScale();
+                Game.Manager.LoadContent(deviceWasReset: true);
                 AssertEqual(lowRes, screen.LowRes, $"{width}x{height}");
                 AssertEqual(new Rectangle(0, 0, layoutWidth, layoutHeight), screen.Rect);
             }
@@ -463,5 +450,150 @@ public class UIScaleTests : UIScaleTestBase
             Game.Manager.AddScreenAndLoadContent(options);
             AssertEqual("2752 x 1152", AllElements(options).OfType<DropOptions<(int, int)>>().Single().ActiveName);
         });
+    }
+
+    static void WithOptions(System.Action<OptionsScreen, UICheckBox, DropOptions<float>> test)
+    {
+        string config = SDUtils.Dir.StarDriveAppData + "/StarDrive.user.config";
+        byte[] saved = System.IO.File.ReadAllBytes(config);
+        GraphicsSettings before = GraphicsSettings.FromGlobalStats();
+        (int width, int height) = BackBuffer();
+        try
+        {
+            OnScreen(3840, 2160, 1, () =>
+            {
+                (GlobalStats.WindowMode, GlobalStats.UIScale) = (WindowMode.Borderless, 1.5f);
+                OptionsScreen options = Open(new OptionsScreen(new MainMenuScreen()));
+                UIElementV2[] all = AllElements(options).ToArray();
+                test(options, all.OfType<UICheckBox>().Single(c => c.Text.Text == Localizer.Token(GameText.EnableUIScale)),
+                     all.OfType<DropOptions<float>>().Single());
+            });
+        }
+        finally
+        {
+            System.IO.File.WriteAllBytes(config, saved);
+            Call<object>(before, "SetGlobalStats");
+            GraphicsSettings restore = before.GetClone();
+            (restore.Mode, restore.Width, restore.Height, restore.EnableUIScale) = (WindowMode.Borderless, width, height, true);
+            Game.ApplyGraphics(restore);
+            Game.RestoreScreen();
+        }
+    }
+
+    static (bool, float) SavedScale() => (GlobalStats.EnableUIScale, GlobalStats.UIScale);
+
+    [TestMethod]
+    public void ClosingOptionsWithoutApplyLeavesTheUIScaleAsItWas()
+    {
+        LoadAllGameData();
+        WithOptions((options, enable, scales) =>
+        {
+            enable.HandleInput(ClickAt(enable.Center));
+            scales.ActiveValue = 2f;
+            scales.OnValueChange(2f);
+            Assert.AreEqual((false, 1.5f), SavedScale(), "before Apply");
+            options.ExitScreen();
+            Game.Manager.Update(new UpdateTimes(1 / 60f, 0f));
+            Assert.AreEqual((false, 1.5f), SavedScale(), "after closing");
+            Assert.AreEqual((3840, 2160), (GlobalStats.XRES, GlobalStats.YRES));
+        });
+    }
+
+    [TestMethod]
+    public void ApplyChangesTheUIScaleAndTheCountdownPutsItBack()
+    {
+        LoadAllGameData();
+        WithOptions((options, enable, scales) =>
+        {
+            enable.HandleInput(ClickAt(enable.Center));
+            scales.OnValueChange(2f);
+            Assert.IsFalse(Get<GraphicsSettings>(options, "Original").Equals(Get<GraphicsSettings>(options, "New")), "so Apply asks to keep the changes");
+            Call<object>(options, "ApplyOptions");
+            Assert.AreEqual((true, 2f), SavedScale());
+            AssertEqual(UIScale.ForScreens, options.LayoutScale, "laid out again");
+            for (int second = 0; second < 13; ++second)
+                Game.Manager.Update(new UpdateTimes(1f, 0f));
+            Assert.AreEqual((false, 1.5f), SavedScale(), "the countdown ran out");
+            AssertEqual(1f, options.LayoutScale);
+        });
+    }
+
+    sealed class BrokenScreen : MockGameScreen
+    {
+        public bool Broken;
+        public override void LoadContent()
+        {
+            if (Broken)
+                throw new System.InvalidOperationException("this screen does not load");
+            base.LoadContent();
+        }
+    }
+
+    [TestMethod]
+    public void AScreenThatDoesNotLoadAtTheNewUIScalePutsTheOldOneBack()
+    {
+        LoadAllGameData();
+        WithOptions((options, enable, scales) =>
+        {
+            BrokenScreen screen = Open(new BrokenScreen());
+            enable.HandleInput(ClickAt(enable.Center));
+            screen.Broken = true;
+            Call<object>(options, "ApplyOptions");
+            Assert.AreEqual((true, 1.5f), SavedScale());
+            screen.Broken = false;
+            Call<object>(options, "InvokePendingActions");
+            Assert.AreEqual((false, 1.5f), SavedScale());
+        });
+    }
+
+    [TestMethod]
+    public void PickingAResolutionShowsTheScalesThatFitItBeforeApply()
+    {
+        LoadAllGameData();
+        OnScreen(1600, 900, 1, () =>
+        {
+            UIElementV2[] all = AllElements(Open(new OptionsScreen(new MainMenuScreen()))).ToArray();
+            var resolution = all.OfType<DropOptions<(int, int)>>().Single();
+            var scales = all.OfType<DropOptions<float>>().Single();
+            UICheckBox enable = all.OfType<UICheckBox>().Single(c => c.Text.Text == Localizer.Token(GameText.EnableUIScale));
+            AssertEqual(true, enable.Locked);
+            resolution.OnValueChange((3840, 2160));
+            AssertEqual(false, enable.Locked);
+            AssertEqual(Localizer.Token(GameText.EnableUIScaleTip), enable.Tooltip.Text);
+            enable.HandleInput(ClickAt(enable.Center));
+            AssertEqual(3, scales.Count);
+            resolution.OnValueChange((1920, 1080));
+            AssertEqual(1, scales.Count);
+            AssertEqual("1.5x", scales.ActiveName);
+        });
+    }
+
+    [TestMethod]
+    public void UIScaleCanBeTurnedOffWhenNoScaleFitsTheResolution()
+    {
+        LoadAllGameData();
+        OnScreen(1600, 900, 2, () =>
+        {
+            (UICheckBox enable, _) = OpenOptions();
+            AssertEqual(false, enable.Locked);
+            enable.HandleInput(ClickAt(enable.Center));
+            AssertEqual(false, enable.Checked);
+        });
+    }
+
+    [TestMethod]
+    public void WithUIScaleOffTheResolutionIsNoBiggerThanTheDisplayWindowsScales()
+    {
+        Assert.AreEqual((1920, 1080), GameBase.BiggestResolution(false, 3840, 2160, 2f));
+        Assert.AreEqual((2752, 1152), GameBase.BiggestResolution(false, 3440, 1440, 1.25f));
+        Assert.AreEqual((1463, 823), GameBase.BiggestResolution(false, 2560, 1440, 1.75f));
+        Assert.AreEqual((3840, 2160), GameBase.BiggestResolution(true, 3840, 2160, 2f));
+
+        var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+        ApplyGraphicsAndRestore(2f, WindowMode.Borderless, enableUIScale: false, () =>
+        {
+            Assert.AreEqual((display.Width / 2, display.Height / 2), (GameBase.ScreenWidth, GameBase.ScreenHeight));
+            Assert.AreEqual((display.Width, display.Height), BackBuffer());
+        }, display.Width, display.Height);
     }
 }

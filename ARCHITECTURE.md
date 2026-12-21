@@ -469,15 +469,18 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   measures the 1x width times the scale. `FontInkTests` checks where drawn letters and lines land.
 - **Windows' own scaling.** The game is always DPI-aware (`HighDpiMode.SystemAware`, set in `Program.Main`), so it sees
   the display's real pixels. `GlobalStats.WindowsScaling` is Windows' scaling when the game started. With UI Scale on,
-  the game draws every pixel. With it off, it draws at the resolution it did before it was DPI-aware (2752x1152 on a
+  a window has the chosen resolution's pixels. With it off, the game draws at the resolution it did before it was DPI-aware (2752x1152 on a
   3440x1440 display at 125%) into `GameBase.ScreenTarget`, which is stretched over a window as big as Windows would have
   made it (`GameBase.EnlargedByWindows`); `WindowToScreen`/`ScreenToWindow` convert the mouse. At 100% there is no
   `ScreenTarget` and nothing is stretched, except in fullscreen at a lower resolution than the display's.
   Turning UI Scale on saves the resolution as `XRESBeforeUIScale`/`YRESBeforeUIScale` and changes it to real pixels;
-  turning it off puts it back, unless the player has picked another since, which is then kept.
+  turning it off puts it back, unless the player has picked another since, which is then kept. While it is off, no
+  resolution is bigger than the display divided by Windows' scaling (`GameBase.BiggestResolution`), as before.
   On a monitor with another scaling, or when Windows' scaling changes while the game runs, Windows resizes the game's
   picture itself: the window keeps its size to the eye and the mouse stays right, but the picture is softer until the
   game runs on the monitor it started on, or is started again.
+- **Options.** The checkbox and the scale list are `GraphicsSettings` like the resolution: they take effect with Apply,
+  which reloads every screen, and go back if the player does not keep the changes.
 - **Centering text.** `font.TextTop(centerY)` gives the Y to draw one line at so its capital letters are centered
   on `centerY`, the same at every scale. Use it instead of `y - font.LineSpacing / 2`, which sits a few pixels high.
 - **Tests.** `UIScaleTestBase.OnScreen(w, h, scale, test)` lays screens out at a resolution and scale; its tests assert
