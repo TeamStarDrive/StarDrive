@@ -34,9 +34,9 @@ namespace Ship_Game.Graphics
         public int NumCharacters => XnaFont.Characters.Count;
 
         readonly Font BaseFont; // the unscaled font, this for a base font
-        // this font at each half step of scale, [Step(1)] is the base font: drawn from atlases baked that many times
-        // bigger (Fonts/<fontPath>_1p5x.xnb, _2x.xnb, _3x.xnb, see Tools/BakeFonts.ps1), else the biggest one below stretched
         readonly Font[] ScaledFonts;
+        readonly string[] BakePaths;
+        readonly GameContentManager Content;
 
         // the index of scale in ScaledFonts: scales come in half steps (1, 1.5, 2, 2.5, 3)
         static int Step(float scale) => (int)MathF.Round(scale * 2f);
@@ -57,27 +57,40 @@ namespace Ship_Game.Graphics
             SpaceWidth = XnaFont.MeasureString(" ").X;
             CapCenter = MeasureCapCenter(XnaFont);
 
+            Content = content;
             ScaledFonts = new Font[Step(UI.UIScale.Max) + 1];
+            BakePaths = new string[ScaledFonts.Length];
             for (int step = 0; step <= Step(1f); ++step)
                 ScaledFonts[step] = this;
-            (SpriteFont atlas, float atlasScale) = (XnaFont, 1f);
             for (int step = Step(1f) + 1; step < ScaledFonts.Length; ++step)
             {
-                float scale = step / 2f;
-                string hiRes = BakeSuffix(step) is string suffix ? fontPath + suffix : null;
-                if (hiRes != null && HiResAtlasExists(content, fontPath, hiRes))
-                {
-                    try
-                    {
-                        (atlas, atlasScale) = (WithAdvancesOf(XnaFont, LoadAtlas(content, hiRes, monoSpaceSpacing * scale), scale), scale);
-                    }
-                    catch (Exception e) // a broken bake: the atlas below it, scaled up
-                    {
-                        Log.Warning($"Font {hiRes} failed to load: {e.Message}");
-                    }
-                }
-                ScaledFonts[step] = new Font(this, atlas, atlasScale, scale);
+                if (BakeSuffix(step) is string suffix && HiResAtlasExists(content, fontPath, fontPath + suffix))
+                    BakePaths[step] = fontPath + suffix;
             }
+        }
+
+        Font AtStep(int step)
+        {
+            lock (ScaledFonts)
+                return ScaledFonts[step] ??= LoadStep(step);
+        }
+
+        Font LoadStep(int step)
+        {
+            float scale = step / 2f;
+            if (BakePaths[step] != null)
+            {
+                try
+                {
+                    return new Font(this, WithAdvancesOf(XnaFont, LoadAtlas(Content, BakePaths[step], null), scale), scale, scale);
+                }
+                catch (Exception e)
+                {
+                    Log.Warning($"Font {BakePaths[step]} failed to load: {e.Message}");
+                }
+            }
+            Font below = AtStep(step - 1);
+            return new Font(this, below.XnaFont, below.PixelScale / below.DrawScale, scale);
         }
 
         // the ink of 'H' in the atlas: where it starts under the line top, and how tall it is
@@ -94,7 +107,6 @@ namespace Ship_Game.Graphics
             Name = baseFont.Name;
             XnaFont = atlas;
             BaseFont = baseFont;
-            ScaledFonts = baseFont.ScaledFonts;
             PixelScale = pixelScale;
             DrawScale = pixelScale / atlasScale;
 
@@ -127,8 +139,7 @@ namespace Ship_Game.Graphics
             }
             return new SpriteFont(atlas.Texture, bounds, cropping, chars, atlas.LineSpacing, spacing, kerning, atlas.DefaultCharacter);
         }
-        // `atlas` with each glyph given exactly `scale` times its room in `baseFont`, so text lays out the same
-        // at every scale: the hinted 1x fonts are not spaced in proportion to their bigger bakes
+
         static SpriteFont WithAdvancesOf(SpriteFont baseFont, SpriteFont atlas, float scale)
         {
             Dictionary<char, SpriteFont.Glyph> baseGlyphs = baseFont.GetGlyphs();
@@ -179,10 +190,11 @@ namespace Ship_Game.Graphics
         public Font Scaled(float scale)
         {
             if (scale <= UI.UIScale.Max)
-                return ScaledFonts[Math.Max(Step(scale), Step(1f))];
-            Font biggest = ScaledFonts[Step(UI.UIScale.Max)]; // stretched further
+                return BaseFont.AtStep(Math.Max(Step(scale), Step(1f)));
+            Font biggest = BaseFont.AtStep(Step(UI.UIScale.Max));
             return new Font(BaseFont, biggest.XnaFont, UI.UIScale.Max / biggest.DrawScale, scale);
         }
+
         /// <summary>
         /// The atlas to draw this font with, and its scale, inside a sprite batch already scaled `contextScale` times;
         /// `offsetY` moves the text down so its letters land where this font's measurements put them.

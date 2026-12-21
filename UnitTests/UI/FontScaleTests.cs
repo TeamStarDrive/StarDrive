@@ -137,6 +137,21 @@ public class FontScaleTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ABiggerAtlasIsLoadedTheFirstTimeItsScaleIsUsed()
+    {
+        using var content = new Ship_Game.Data.GameContentManager(GameBase.Base.Content.ServiceProvider, "FontScaleTests");
+        var font = new Font(content, "Arial12Bold", "Arial12Bold");
+        StringAssert.Contains(content.ToString(), "Assets:1 ", "only the 1x atlas");
+        font.Scaled(1);
+        StringAssert.Contains(content.ToString(), "Assets:1 ");
+        font.Scaled(2);
+        font.Scaled(2);
+        StringAssert.Contains(content.ToString(), "Assets:2 ");
+        font.AtlasFor(1.5f, out _, out _);
+        StringAssert.Contains(content.ToString(), "Assets:3 ");
+    }
+
+    [TestMethod]
     public void ScalesAreRelativeToTheBaseFontAndCached()
     {
         Font font = Fonts.Arial12Bold;
