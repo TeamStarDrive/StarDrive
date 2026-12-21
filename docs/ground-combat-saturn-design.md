@@ -684,6 +684,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   the total ignores the unit's whole armor; otherwise the whole armor comes off. Armor becomes whole numbers (3442),
   a combat building's `GroundArmor` 5 when left out (3453), and troop types get `SpeedPenaltyFactor`, 2 on airborne
   bodies when left out, which multiplies every negative `GroundSpeed` of their weapons and pieces (3449-3451).
+  Buildings lose `Strength` and `CombatStrength` for `GroundHP` and a true/false `Attackable`, and the old fields are no
+  longer read (3459-3463).
 - Then the balance pass and the AI-only galaxy probe (2969 A), starting from 20 HP a soldier, 200 a ground vehicle
   and 120 an airborne one, the creatures' own (3455), and base speeds of 10 for ground and 20 for airborne vehicles
   (3444, 3452).
@@ -1262,6 +1264,13 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3454 | Step 4c commits every vanilla value decided for it together with its code: the pieces' armor and resist, the bodies' armor and resist, the combat buildings' armor, HP and speeds, since 4c also sets each weapon's damage against them; the balance pass changes them after (Gilad, 2026-12-21). |
 | 3455 | The creatures: a Skeleton has 10 HP and armor 2, an Antlion 30 HP and no armor and a Wyvern 60 HP, against 7, 33 and 50 today (Gilad, 2026-12-21). |
 | 3456 | The infantry armor pieces' armor is 2, 4, 6, 8 and 10, in 3445's order: the Flak Vest, Heavy Plate, Ceramic Vest, Composite Vest and Crystal Weave. Replaces 3445's 1 to 5 for infantry (Gilad, 2026-12-21). |
+| 3457 | Each vanilla weapon's soft and hard damage keep today's damage after armor, as a share of HP, against the armor of the weapon's own era, the armor tier whose technology costs no more than the weapon's: new damage = (today's damage - today's era armor) x HP growth + the new era armor, soft against soldiers (HP x 2) and hard against ground vehicles (HP x 4), with no armor added back where the weapon pierces its era's resist (the Plasma Thrower), rounded to whole numbers. Fire rates, hit chances and ranges stay as they are (Gilad, 2026-12-21). |
+| 3458 | Infantry weapons keep the formula's hard damage, above their soft: the same small share of a tank's HP per hit as today (Gilad, 2026-12-21). |
+| 3459 | Buildings have HP only, as ground units do, with no `Strength` or `CombatStrength`: 40 times today's `Strength`, 4 times the field's 10 HP a point (Gilad, 2026-12-21). |
+| 3460 | The field is `GroundHP`, beside `GroundArmor` (Gilad, 2026-12-21). |
+| 3461 | A true/false `Attackable` marks a building troops fight, in place of a `CombatStrength` above 0, on the same 18 vanilla buildings. Standing in the fight, having field weapon slots and counting as military follow from it as they followed from `CombatStrength` (Gilad, 2026-12-21). |
+| 3462 | Bombs' damage to buildings and buildings' repair are multiplied by 40, so bombing and repair keep today's pace until phase 6 reworks bombing (Gilad, 2026-12-21). |
+| 3463 | A mod's old `Strength` and `CombatStrength` are not read in place of `GroundHP` and `Attackable` (Gilad, 2026-12-21). |
 
 ## How ground combat worked before Saturn
 
@@ -1985,9 +1994,9 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
   - [x] 4b. No godsight: the enemies' vehicles and buildings the AI and the automatic slots count come from the last
     30 per enemy its own ground fights met, not from every enemy squad in the galaxy (3380).
   - [ ] 4c. Armor piercing as levels against the unit's added-up AP resist, whole-number armor and the airborne
-    speed penalty (3438-3442, 3448-3451); then each vanilla weapon's soft and hard damage. The values decided so far,
-    HP, armor, resist and speeds (3444-3448, 3452, 3453, 3455, 3456), are committed with 4c's code (3454) and are where
-    the balance pass starts (3441).
+    speed penalty (3438-3442, 3448-3451), buildings' HP in place of their strengths (3459-3463), and each vanilla
+    weapon's soft and hard damage (3457, 3458). The numbers, listed below the steps (3443-3463), are committed with
+    4c's code (3454) and are where the balance pass starts (3441).
   - [x] 4d. A unit backs away at three quarters of its speed from a target that can walk and is nearer than where it
     stops (3381, 3386),
     until it is within 10, in melee (3383); no miss sounds (3382).
@@ -2002,6 +2011,75 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     vehicles' share, and no deleting a troop design in use (3403-3417).
   - [x] 4h. The Armory as one screen: a title bar with ARMORY and a tab for each page, Troop designs, Building weapons
     and Troop Doctrine, drafts kept across the pages and one question about them on leaving (3418, 3419).
+
+The numbers 4c commits (3443-3463), where the balance pass starts (3441, 3454):
+
+| Body | HP a unit | Armor | AP resist | Base speed |
+|---|---|---|---|---|
+| Soldiers, every infantry body | 20 | 0 | 0 | 5 |
+| Ground vehicles | 200 | 5 | 0 | 10 |
+| Airborne vehicles | 120 | 0 | 0 | 20, every speed penalty taken twice (`SpeedPenaltyFactor` 2) |
+| Skeleton | 10 | 2 | 0 | 4 |
+| Antlion | 30 | 0 | 0 | 7.5 |
+| Wyvern | 60 | 0 | 0 | 9 |
+
+| Technology | Infantry piece | Armor | Vehicle piece | Armor | AP resist |
+|---|---|---|---|---|---|
+| Armor Theory | Flak Vest | 2 | Vehicle Plating | 5 | 0 |
+| Advanced Materials | Heavy Plate | 4 | Heavy Reactive Plates | 10 | 1 |
+| Ceramic Armor | Ceramic Vest | 6 | Ceramic Hull Plates | 15 | 2 |
+| Composite Armor | Composite Vest | 8 | Composite Hull Plates | 20 | 3 |
+| Crystal Armor | Crystal Weave | 10 | Crystal Hull Plates | 25 | 4 |
+
+| Weapon | Era | Damage today, soft and hard | Soft | Hard |
+|---|---|---|---|---|
+| Basic Rifle | 1 | 2 | 5 | 13 |
+| Laser Rifle | 1 | 2.2 | 6 | 14 |
+| Plasma Thrower | 1 | 2.5 | 5 | 9 |
+| Rocket Launcher | 1 | 15 | 31 | 65 |
+| Fusion Beam Rifle | 2 | 3 | 9 | 20 |
+| Rail Rifle | 2 | 1.85 | 8 | 19 |
+| Magrail Rifle | 2 | 2.6 | 9 | 22 |
+| Photon Rifle | 3 | 2.6 | 10 | 23 |
+| Phasor Beam Rifle | 3 | 4 | 13 | 29 |
+| Hypervelocity Rifle | 4 | 3 | 14 | 32 |
+| Polaron Rifle | 4 | 3.4 | 13 | 30 |
+| Autocannon | 1 | 5 | 11 | 25 |
+| Heavy Laser | 1 | 10 | 21 | 45 |
+| Plasma Cannon | 1 | 14 | 29 | 61 |
+| Spider Tank Cannon | 2 | 12 | 27 | 56 |
+| Mass Driver | 2 | 12 | 27 | 56 |
+| Photon Cannon | 3 | 14 | 33 | 69 |
+| Hypervelocity Cannon | 4 | 16 | 38 | 80 |
+| Polaron Cannon | 4 | 19 | 44 | 92 |
+| Remnant Pulse Cannon (no technology; era 3 taken) | 3 | 10 | 25 | 53 |
+| Skeleton Claws | 1 | 1.4 | 4 | 11 |
+| Antlion Mandibles | 1 | 3.3 | 8 | 18 |
+| Wyvern Talons | 1 | 5 | 11 | 25 |
+
+| Building troops fight (`Attackable`) | `GroundHP` | `GroundArmor` |
+|---|---|---|
+| Planet Fortification | 2000 | 5 |
+| Bunker | 1600 | 5 |
+| The Underhive Assassins | 1400 | 5 |
+| MegaCity | 1200 | 5 |
+| Capital City | 1000 | 5 |
+| The Underhive | 1000 | 5 |
+| Planetary Shield | 800 | 5 |
+| The Underhive Smugglers | 800 | 10 |
+| Heavy Autocannon | 680 | 5 |
+| Gun Emplacement | 640 | 5 |
+| Cloud Peak | 600 | 5 |
+| Military Outpost | 600 | 5 |
+| System Defence Torpedo | 600 | 5 |
+| Frigate Launch Pad | 400 | 5 |
+| Ion Cannon | 400 | 10 |
+| Outpost | 400 | 10 |
+| Colony Shield | 200 | 5 |
+| Corvette Launch Pad | 200 | 5 |
+
+Every other building has `GroundHP` 40 times its `Strength` today, 200 when its file names none, and `GroundArmor` 5;
+bombs' damage to buildings and buildings' repair are 40 times today's (3462).
 
 Open (2026-12-18):
 - Bombing on the field (phase 6, 3318). A point to return to (3308): until then meteors and crashing ships kill no squad, a
