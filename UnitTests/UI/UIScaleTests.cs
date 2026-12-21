@@ -233,6 +233,24 @@ public class UIScaleTests : ScreenTest
     }
 
     [TestMethod]
+    public void AnOffersTipOpensOnTheSideOfTheLayoutWithRoom()
+    {
+        OnScreen(3840, 2160, 2, () =>
+        {
+            using (UIScale.Enter(new MockGameScreen()))
+            {
+                Vector2 TipOf(float x)
+                {
+                    var item = new Ship_Game.GameScreens.DiplomacyScreen.ItemToOffer(GameText.NewGame, "NAPact") { Rect = new Rectangle((int)x, 300, 300, 20) };
+                    return (Vector2)item.GetType().GetProperty("TipPos", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(item);
+                }
+                AssertEqual(new Vector2(700, 300), TipOf(400), "in the left quarter of the 1920 wide layout");
+                AssertEqual(new Vector2(280, 300), TipOf(600), "past it");
+            }
+        });
+    }
+
+    [TestMethod]
     public void TheFirstLaunchPicksTheSizeWindowsScalesTo()
     {
         Assert.AreEqual((2560, 1440), GlobalStats.FirstLaunchResolution(3840, 2160, 1f));
