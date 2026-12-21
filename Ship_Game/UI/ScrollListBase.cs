@@ -48,7 +48,7 @@ namespace Ship_Game
         protected float DragStartScrollPos;
         protected bool DraggingScrollBar;
         protected bool ScrollBarPosChanged;
-        protected internal bool ShouldDrawScrollBar;
+        protected bool ShouldDrawScrollBar;
         protected bool FirstUpdateDone; // If true, ScrollList.Update() has been called
 
         // if not null, this Rect will be updated during every PerformLayout()

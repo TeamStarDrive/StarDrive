@@ -408,9 +408,6 @@ namespace Ship_Game
             return Font.ParseText(Localizer.Token(GameText.BluePrintsOverView), BlueprintsTextWidth);
         }
 
-        /// <summary>The blueprints tab's wrapped texts, for tests</summary>
-        public UILabel[] BlueprintsWrappedTexts => new[] { Blueprintsoverview, BlueprintsEnableGov };
-
         void OnColonyTypeChanged(Planet.ColonyType type)
         {
             Planet.CType = type;

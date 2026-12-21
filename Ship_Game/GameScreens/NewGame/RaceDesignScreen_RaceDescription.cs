@@ -32,7 +32,7 @@ namespace Ship_Game
             public RaceTextBuilder Singular(GameText text) { Sb.Append(SingularText).Append(Localizer.Token(text)); return this; }
         }
 
-        protected internal void DoRaceDescription()
+        protected void DoRaceDescription()
         {
             CreateRaceSummary();
             RacialTrait race = RaceSummary;

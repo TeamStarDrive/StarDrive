@@ -87,7 +87,7 @@ namespace Ship_Game
 
         public sealed class TextBoxItem : ScrollListItem<TextBoxItem>
         {
-            internal readonly UIElementV2 Elem;
+            readonly UIElementV2 Elem;
             public override int ItemHeight => (int)Math.Round(Elem.Height);
             public TextBoxItem(string line, Graphics.Font font, Color color)
             {

@@ -71,7 +71,7 @@ public class ShipyardLayoutTests : UIScaleTestBase
             ShipDesignScreen shipyard = OpenShipyard();
             ModuleSelectScrollList list = Get<ModuleSelectScrollList>(shipyard.ModuleSelectComponent, "ModuleSelectList");
             var row = new ModuleSelectListItem(shipyard.Player, "row") { List = list };
-            float iconsRight = list.X + 15 + 260 + row.IconsShift;
+            float iconsRight = list.X + 15 + 260 + Get<float>(row, "IconsShift");
             Assert.IsTrue(iconsRight <= list.ScrollBarLeft - 2, $"{layout}: the icons end at {iconsRight}, the scrollbar starts at {list.ScrollBarLeft}");
         }
     }
@@ -93,7 +93,7 @@ public class ShipyardLayoutTests : UIScaleTestBase
             {
                 shipyard.SetActiveModule(uid, ModuleOrientation.Normal, 0, "");
                 Draw(shipyard, frame);
-                if (panel.ActiveModMaxScroll <= 0f)
+                if (Get<float>(panel, "ActiveModMaxScroll") <= 0f)
                     continue;
                 ++scrolled;
                 ScrollToTheEnd(panel, module.Center);
@@ -147,7 +147,7 @@ public class ShipyardLayoutTests : UIScaleTestBase
             shipyard.SetActiveModule(ResourceManager.ShipModuleTemplates.First(m => !m.IsWeapon).UID, ModuleOrientation.Normal, 0, "");
             using var frame = new RenderTarget2D(Game.GraphicsDevice, 1920, 1080);
             Draw(shipyard, frame);
-            AssertEqual(0f, panel.ActiveModMaxScroll, "its stats fit");
+            AssertEqual(0f, Get<float>(panel, "ActiveModMaxScroll"), "its stats fit");
             RectF module = AllElements(shipyard).OfType<Submenu>().Single(s => s.Tabs.Count > 0 && s.Tabs[0].Title == "Active Module").RectF;
             Assert.IsFalse(panel.HandleInput(WheelDownAt(module.Center)), "the panel took the wheel with nothing to scroll");
         });

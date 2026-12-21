@@ -26,7 +26,7 @@ namespace Ship_Game
         readonly FighterScrollList ChooseFighterSL;
         readonly SubmenuScrollList<FighterListItem> ChooseFighterSub;
         internal readonly ModuleSelectScrollList ModuleSelectList;
-        internal readonly Submenu ActiveModSubMenu;
+        readonly Submenu ActiveModSubMenu;
         readonly TexturedButton Obsolete;
 
         public ModuleSelection(ShipDesignScreen screen, LocalPos pos, Vector2 size)
@@ -190,7 +190,7 @@ namespace Ship_Game
                                    ActiveModSubMenu.Width, ActiveModSubMenu.Height - 38);
 
         /// <summary>How far the stats can scroll, 0 when they fit</summary>
-        public float ActiveModMaxScroll { get; private set; }
+        float ActiveModMaxScroll;
 
         void DrawActiveModuleData(SpriteBatch batch)
         {

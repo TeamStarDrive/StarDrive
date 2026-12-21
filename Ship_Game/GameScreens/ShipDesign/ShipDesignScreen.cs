@@ -565,23 +565,18 @@ namespace Ship_Game
             UpdateDesignedShip(forceUpdate:true);
         }
 
-        UIButton[] BottomRightButtons;
-
-        /// <summary>The bottom bar's role box, name box and right buttons, left to right, for tests</summary>
-        public RectF[] BottomBarParts
-            => new[] { new RectF(SearchBar.X - SearchBar.Width - 12, SearchBar.Y, SearchBar.Width, SearchBar.Height), new RectF(SearchBar) }
-               .Concat(BottomRightButtons.Select(b => new RectF(b.Rect))).ToArray();
-
         /// <summary>
         /// The bottom bar: role and name boxes, then the buttons spaced evenly to the right edge. On a narrow
         /// layout the boxes move left and narrow, staying right of `lastLeftButton`.
         /// </summary>
-        void LayoutBottomBar(UIButton lastLeftButton)
+        void LayoutBottomBar(UIButton lastLeftButton, params UIButton[] rightButtons)
         {
             const int boxGap = 12, minButtonGap = 8, height = 25;
             int y = ScreenHeight - 50;
-            int n = BottomRightButtons.Length;
-            float buttonsW = BottomRightButtons.Sum(b => b.Width);
+            int n = rightButtons.Length;
+            float buttonsW = 0;
+            for (int i = 0; i < n; ++i)
+                buttonsW += rightButtons[i].Width;
             float nameRightMost = ScreenWidth - buttonsW - (n + 1) * minButtonGap;
             float leftMost = lastLeftButton.Right + 20;
 
@@ -596,7 +591,7 @@ namespace Ship_Game
 
             float gap = Math.Max(minButtonGap, (ScreenWidth - SearchBar.Right - buttonsW) / (n + 1));
             float x = SearchBar.Right + gap;
-            foreach (UIButton button in BottomRightButtons)
+            foreach (UIButton button in rightButtons)
             {
                 button.Pos = new Vector2((int)x, lastLeftButton.Y);
                 x += button.Width + gap;
@@ -685,8 +680,7 @@ namespace Ship_Game
             BtnFilterModules.Style    = FilterModulesBtnStyle;
 
             bottomListLeft.PerformLayout();
-            BottomRightButtons = new[] { BtnSymmetricDesign, btnOverlay, btnLoad, BtnSaveAs };
-            LayoutBottomBar(BtnFilterModules);
+            LayoutBottomBar(BtnFilterModules, BtnSymmetricDesign, btnOverlay, btnLoad, BtnSaveAs);
             BottomSep = new Rectangle(BlackBar.X, BlackBar.Y, BlackBar.Width, 1);
 
             Vector2 hullSelSize = new(SelectSize(260, 280, 320), SelectSize(250, 400, 500));

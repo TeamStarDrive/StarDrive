@@ -18,11 +18,11 @@ namespace Ship_Game
     public partial class RaceDesignScreen : GameScreen
     {
         readonly MainMenuScreen MainMenu;
-        internal readonly Array<TraitEntry> AllTraits = new();
+        readonly Array<TraitEntry> AllTraits = new();
 
         (Graphics.Font Font, float Width, int Lines) TraitDescriptionLines;
         /// <summary>The most lines any trait's longest description wraps to at `width`</summary>
-        internal int MostTraitDescriptionLines(Graphics.Font font, float width)
+        public int MostTraitDescriptionLines(Graphics.Font font, float width)
         {
             if (TraitDescriptionLines.Font != font || TraitDescriptionLines.Width != width)
             {
@@ -32,22 +32,22 @@ namespace Ship_Game
             return TraitDescriptionLines.Lines;
         }
         RacialTrait RaceSummary = new();
-        internal UniverseParams P = UniverseParams.NewGame();
+        UniverseParams P = UniverseParams.NewGame();
 
         Rectangle FlagLeft;
         Rectangle FlagRight;
         Menu2 TitleBar;
         Menu1 NameMenu;
         EnvPreferencesPanel EnvMenu;
-        internal SubmenuScrollList<TraitsListItem> Traits;
-        internal ScrollList<TraitsListItem> TraitsList;
+        SubmenuScrollList<TraitsListItem> Traits;
+        ScrollList<TraitsListItem> TraitsList;
         Menu1 TraitsBg;
         UIColorPicker Picker;
         ShipColorPreview ShipPreview;
 
         Rectangle FlagRect;
         ScrollList<RaceArchetypeListItem> ChooseRaceList;
-        internal UITextBox DescriptionTextList;
+        UITextBox DescriptionTextList;
 
         public int FlagIndex { get; set; }
         public Color PlayerColor { get => Picker.CurrentColor; private set => Picker.CurrentColor = value; }
@@ -536,7 +536,7 @@ namespace Ship_Game
 
         // the points left and the selected traits (positive left, negative right), as one-line rows under the
         // description, so they scroll with it
-        internal void AddSelectedTraitsSummary()
+        void AddSelectedTraitsSummary()
         {
             Graphics.Font font = LowRes ? Fonts.Arial10 : HiRes ? Fonts.Arial14Bold : Fonts.Arial12Bold;
             string title = Localizer.Token(GameText.PointsToSpend);
@@ -562,12 +562,12 @@ namespace Ship_Game
         }
 
         // one row of the points summary: a positive trait, and a negative one `negativeX` to its right
-        internal sealed class SummaryRow : UIElementV2
+        sealed class SummaryRow : UIElementV2
         {
-            internal readonly Graphics.Font Font;
-            internal readonly string LeftText, RightText;
+            readonly Graphics.Font Font;
+            readonly string LeftText, RightText;
             readonly Color LeftColor;
-            internal readonly float NegativeX;
+            readonly float NegativeX;
 
             public SummaryRow(Graphics.Font font, string left, Color leftColor, string right, float negativeX)
             {

@@ -14,8 +14,8 @@ namespace Ship_Game
     public class TraitsListItem : ScrollListItem<TraitsListItem>
     {
         readonly RaceDesignScreen Screen;
-        internal readonly Graphics.Font TitleFont;
-        internal readonly Graphics.Font DescrFont;
+        readonly Graphics.Font TitleFont;
+        readonly Graphics.Font DescrFont;
         string Description;
         public TraitEntry Trait;
         Color GrayedoutColor = new Color(100, 100, 100);
@@ -41,7 +41,7 @@ namespace Ship_Game
             }
         }
 
-        internal static float TextAreaWidth(float rowWidth) => rowWidth - 40;
+        static float TextAreaWidth(float rowWidth) => rowWidth - 40;
 
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)
         {
@@ -123,7 +123,7 @@ namespace Ship_Game
         static string ExcludedText(IEnumerable<string> excludedBy) => $"(excluded by {string.Join(", ", excludedBy)}).";
 
         /// <summary>The longest description `trait` can show: excluded by every trait that excludes it, or short of points</summary>
-        internal static string LongestDescription(TraitEntry trait, IReadOnlyList<TraitEntry> all)
+        public static string LongestDescription(TraitEntry trait, IReadOnlyList<TraitEntry> all)
         {
             string description = new LocalizedText(trait.Trait.Description).Text;
             string[] excluders = all.Where(t => t.Trait.Excludes.Contains(trait.Trait.TraitName))

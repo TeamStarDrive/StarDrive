@@ -34,8 +34,7 @@ namespace Ship_Game
         }
 
         // moves the row's right-hand icons left of the scrollbar on a narrow list (0 or less)
-        public float IconsShift => System.Math.Min(0f, (List.ScrollBarLeft - 4f) - (List.X + 15 + 260));
-        public float IconsRight => List.X + 15 + 260 + IconsShift;
+        float IconsShift => System.Math.Min(0f, (List.ScrollBarLeft - 4f) - (List.X + 15 + 260));
 
         void DrawModule(SpriteBatch batch)
         {
