@@ -27,6 +27,8 @@ Subsequent Jupiter patches (1.60.x → 1.60.y) read `HKLM\Software\StarDrivePlus
 
 **First-time install (Jupiter 1.60):**
 
+The installer needs StarDrive (2013) installed through Steam on the same computer. Without it, the installer says so, offers StarDrive's Steam store page and quits. BlackBox can still go in its own folder.
+
 1. **Download** the installer from [https://stardriveteam.itch.io/jupiter-160](https://stardriveteam.itch.io/jupiter-160) (~690 MB).
 2. **Run the .exe.** Windows SmartScreen warns that the installer is unsigned — click **More info** → **Run anyway** (see "SmartScreen warning" under Known limitations).
 3. **Accept the UAC prompt.** The installer needs admin rights to write into `C:\Games\` and update the registry.
