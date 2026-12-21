@@ -129,7 +129,7 @@ namespace Ship_Game
             {
                 (Width, Height) = (WidthBeforeUIScale, HeightBeforeUIScale);
             }
-            (int maxW, int maxH) = GameBase.BiggestResolution(false, displayWidth, displayHeight, windowsScaling);
+            (int maxW, int maxH) = GameBase.ScaledByWindows(displayWidth, displayHeight, windowsScaling);
             if (Width > maxW || Height > maxH)
                 (Width, Height) = (maxW, maxH);
             SizeAfterUIScale = (Width, Height);
@@ -404,13 +404,13 @@ namespace Ship_Game
         {
             var sizes = new Array<(int Width, int Height)>();
             (int displayW, int displayH) = DisplaySize;
-            (int maxW, int maxH) = GameBase.BiggestResolution(New.EnableUIScale, displayW, displayH, GlobalStats.WindowsScaling);
+            (int todayW, int todayH) = GameBase.ScaledByWindows(displayW, displayH, GlobalStats.WindowsScaling);
             foreach (DisplayMode mode in GraphicsAdapter.DefaultAdapter.SupportedDisplayModes)
             {
-                if (mode.Width >= 1280 && mode.Width <= maxW && mode.Height <= maxH)
+                if (mode.Width >= 1280)
                     sizes.AddUnique((mode.Width, mode.Height));
             }
-            sizes.AddUnique((maxW, maxH));
+            sizes.AddUnique((todayW, todayH));
             sizes.AddUnique((New.Width, New.Height));
             sizes.Sort((a, b) => a.CompareTo(b));
 

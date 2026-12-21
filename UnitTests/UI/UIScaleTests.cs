@@ -593,19 +593,37 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
-    public void WithUIScaleOffTheResolutionIsNoBiggerThanTheDisplayWindowsScales()
+    public void WithUIScaleOffThePlayerCanPickTheDisplaysOwnResolution()
     {
-        Assert.AreEqual((1920, 1080), GameBase.BiggestResolution(false, 3840, 2160, 2f));
-        Assert.AreEqual((2752, 1152), GameBase.BiggestResolution(false, 3440, 1440, 1.25f));
-        Assert.AreEqual((1463, 823), GameBase.BiggestResolution(false, 2560, 1440, 1.75f));
-        Assert.AreEqual((3840, 2160), GameBase.BiggestResolution(true, 3840, 2160, 2f));
+        Assert.AreEqual((1920, 1080), GameBase.ScaledByWindows(3840, 2160, 2f));
+        Assert.AreEqual((2752, 1152), GameBase.ScaledByWindows(3440, 1440, 1.25f));
+        Assert.AreEqual((1463, 823), GameBase.ScaledByWindows(2560, 1440, 1.75f));
 
         var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
         ApplyGraphicsAndRestore(2f, WindowMode.Borderless, enableUIScale: false, () =>
         {
-            Assert.AreEqual((display.Width / 2, display.Height / 2), (GameBase.ScreenWidth, GameBase.ScreenHeight));
+            Assert.AreEqual((display.Width, display.Height), (GameBase.ScreenWidth, GameBase.ScreenHeight));
             Assert.AreEqual((display.Width, display.Height), BackBuffer());
+            Assert.IsNull(GameBase.ScreenTarget, "nothing is stretched");
         }, display.Width, display.Height);
+
+        LoadAllGameData();
+        float scaling = GlobalStats.WindowsScaling;
+        try
+        {
+            GlobalStats.WindowsScaling = 2f;
+            OnScreen(1280, 720, 1, () =>
+            {
+                var resolution = AllElements(Open(new OptionsScreen(new MainMenuScreen()))).OfType<DropOptions<(int, int)>>().Single();
+                var biggest = GraphicsAdapter.DefaultAdapter.SupportedDisplayModes.MaxBy(m => m.Width * m.Height);
+                Assert.IsTrue(resolution.Contains(size => size == (biggest.Width, biggest.Height)), "the display's own resolution is listed");
+                Assert.IsTrue(resolution.Contains(size => size == GameBase.ScaledByWindows(display.Width, display.Height, 2f)), "and the size Windows scales it to");
+            });
+        }
+        finally
+        {
+            GlobalStats.WindowsScaling = scaling;
+        }
     }
 
     [TestMethod]

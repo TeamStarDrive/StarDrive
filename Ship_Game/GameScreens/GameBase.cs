@@ -87,11 +87,8 @@ namespace Ship_Game
             return new XnaRectangle((areaWidth - w) / 2, (areaHeight - h) / 2, w, h);
         }
 
-        internal static (int Width, int Height) BiggestResolution(bool enableUIScale, int displayWidth, int displayHeight, float windowsScaling)
-        {
-            return enableUIScale ? (displayWidth, displayHeight)
-                : ((int)MathF.Round(displayWidth / windowsScaling), (int)MathF.Round(displayHeight / windowsScaling));
-        }
+        internal static (int Width, int Height) ScaledByWindows(int displayWidth, int displayHeight, float windowsScaling)
+            => ((int)MathF.Round(displayWidth / windowsScaling), (int)MathF.Round(displayHeight / windowsScaling));
 
         internal static int HeightInWindow(WindowMode mode, int height)
         {
@@ -253,11 +250,10 @@ namespace Ship_Game
             DisplayMode currentMode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
 
             // check if resolution from graphics settings is ok:
-            (int maxWidth, int maxHeight) = BiggestResolution(settings.EnableUIScale, currentMode.Width, currentMode.Height, GlobalStats.WindowsScaling);
-            if (maxWidth < settings.Width || maxHeight < settings.Height)
+            if (currentMode.Width < settings.Width || currentMode.Height < settings.Height)
             {
-                settings.Width  = maxWidth;
-                settings.Height = maxHeight;
+                settings.Width  = currentMode.Width;
+                settings.Height = currentMode.Height;
             }
 
             if (settings.Width <= 0 || settings.Height <= 0)

@@ -475,8 +475,9 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   made it (`GameBase.EnlargedByWindows`); `WindowToScreen`/`ScreenToWindow` convert the mouse. At 100% there is no
   `ScreenTarget` and nothing is stretched, except in fullscreen at a lower resolution than the display's.
   Turning UI Scale on saves the resolution as `XRESBeforeUIScale`/`YRESBeforeUIScale` and changes it to real pixels;
-  turning it off puts it back, unless the player has picked another since, which is then kept. While it is off, no
-  resolution is bigger than the display divided by Windows' scaling (`GameBase.BiggestResolution`), as before.
+  turning it off puts it back, unless the player has picked another since, which is then kept. Unticking it lands
+  on at most the display divided by Windows' scaling (`GameBase.ScaledByWindows`), as before. With it off the player can
+  still pick bigger sizes; the display's own resolution is then drawn without stretching.
   On a monitor with another scaling, or when Windows' scaling changes while the game runs, Windows resizes the game's
   picture itself: the window keeps its size to the eye and the mouse stays right, but the picture is softer until the
   game runs on the monitor it started on, or is started again.
