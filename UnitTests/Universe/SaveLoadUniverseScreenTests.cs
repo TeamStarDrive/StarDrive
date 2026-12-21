@@ -8,8 +8,7 @@ using Ship_Game.AI;
 using Ship_Game.GameScreens.Universe.Debug;
 using Ship_Game.Ships;
 using Microsoft.Xna.Framework.Graphics;
-using Ship_Game.Data.Serialization;
-using Ship_Game.Universe;
+using System.Reflection;
 using XnaColor = Microsoft.Xna.Framework.Color;
 using XnaRectangle = Microsoft.Xna.Framework.Rectangle;
 
@@ -132,19 +131,28 @@ namespace UnitTests.Universe
         }
 
         [TestMethod]
-        public void ASaveWrittenWhileTheGalaxyScreenReloadsKeepsTheExploredSpace()
+        public void OptionsAreGrayedOutWhileAGameIsBeingSaved()
         {
             CreateCustomUniverseSandbox(numOpponents: 1, GalSize.Tiny);
-            var held = new byte[512 * 512];
-            held[0] = 255;
-            Assert.IsNotNull(Universe.FogMap, "setup: the new fog map is up, still empty");
-            Universe.UState.FogMapBytes = held;
-
-            StarDataDynamicField fog = null;
-            foreach (StarDataDynamicField field in Universe.UState.OnSerialize())
-                if (field.Name == nameof(UniverseState.FogMapBytes))
-                    fog = field;
-            Assert.AreSame(held, fog?.Value, "the save writes the explored space the reload holds");
+            Game.Manager.AddScreenNoLoad(Universe);
+            var menu = new GamePlayMenuScreen(Universe);
+            Game.Manager.AddScreenAndLoadContent(menu);
+            try
+            {
+                var options = (UIButton)typeof(GamePlayMenuScreen).GetField("OptionsButton", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu);
+                Universe.IsSaving = true;
+                menu.Update(TestSimStep.FixedTime);
+                Assert.IsFalse(options.Enabled, "Options grayed out while the save is written");
+                Universe.IsSaving = false;
+                menu.Update(TestSimStep.FixedTime);
+                Assert.IsTrue(options.Enabled, "and back once it is written");
+            }
+            finally
+            {
+                Universe.IsSaving = false;
+                Game.Manager.RemoveScreen(menu);
+                Game.Manager.RemoveScreen(Universe);
+            }
         }
     }
 }
