@@ -476,10 +476,6 @@ public static class GlobalStats
     // chance to dial it back before the first menu render. User can change this
     // freely afterwards through OptionsScreen — it only fires when no user.config
     // exists in %APPDATA%/StarDrive yet.
-    internal static (int Width, int Height) FirstLaunchResolution(int screenWidth, int screenHeight, float windowsScaling)
-        => (Math.Min((int)MathF.Round(screenWidth / windowsScaling), 2560),
-            Math.Min((int)MathF.Round(screenHeight / windowsScaling), 1440));
-
     static void AutoDetectScreenResolution(Configuration exeCfg)
     {
         try
@@ -495,6 +491,10 @@ public static class GlobalStats
             // fall back to shipped XRES/YRES defaults from app.config
         }
     }
+
+    internal static (int Width, int Height) FirstLaunchResolution(int screenWidth, int screenHeight, float windowsScaling)
+        => (Math.Min((int)MathF.Round(screenWidth / windowsScaling), 2560),
+            Math.Min((int)MathF.Round(screenHeight / windowsScaling), 1440));
 
     static Configuration OpenUserConfiguration()
     {

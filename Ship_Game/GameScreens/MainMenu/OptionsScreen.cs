@@ -117,7 +117,8 @@ namespace Ship_Game
             if (enabled)
             {
                 (WidthBeforeUIScale, HeightBeforeUIScale) = (Width, Height);
-                (Width, Height) = (Width, Height) == SizeAfterUIScale ? SizeWithUIScale
+                bool goBack = (Width, Height) == SizeAfterUIScale && UI.UIScale.Fit(UI.UIScale.Max, SizeWithUIScale.Width, SizeWithUIScale.Height) > 1f;
+                (Width, Height) = goBack ? SizeWithUIScale
                     : GameBase.EnlargedByWindows(Width, Height, displayWidth, displayHeight, windowsScaling);
                 return;
             }
@@ -169,8 +170,7 @@ namespace Ship_Game
             TransitionOffTime = 0.25f;
             TitleText         = Localizer.Token(GameText.Options);
             MiddleText        = Localizer.Token(GameText.ChangeAudioVideoAndGameplay);
-            Original = GraphicsSettings.FromGlobalStats();
-            (Original.Width, Original.Height) = (GameBase.ScreenWidth, GameBase.ScreenHeight);
+            Original = CurrentSettings();
             New = Original.GetClone();
         }
 
@@ -180,8 +180,7 @@ namespace Ship_Game
             IsPopup           = true;
             TransitionOnTime  = 0f;
             TransitionOffTime = 0f;
-            Original = GraphicsSettings.FromGlobalStats();
-            (Original.Width, Original.Height) = (GameBase.ScreenWidth, GameBase.ScreenHeight);
+            Original = CurrentSettings();
             New = Original.GetClone();
         }
 
@@ -247,6 +246,7 @@ namespace Ship_Game
             ++New.Mode;
             if (New.Mode > WindowMode.Borderless)
                 New.Mode = WindowMode.Fullscreen;
+            RefreshUIScaleOptions();
         }
 
         void EffectsQuality_OnClick(UILabel label)
@@ -348,6 +348,16 @@ namespace Ship_Game
             CreateLanguageDropOptions();
         }
 
+        static GraphicsSettings CurrentSettings()
+        {
+            var settings = GraphicsSettings.FromGlobalStats();
+            (settings.Width, settings.Height) = (GameBase.ScreenWidth, GameBase.ScreenHeight);
+            (int displayW, int displayH) = DisplaySize;
+            if (settings.Width == displayW && settings.Height < displayH && settings.Height == GameBase.HeightInWindow(settings.Mode, displayH))
+                settings.Height = displayH;
+            return settings;
+        }
+
         static (int Width, int Height) DisplaySize
         {
             get
@@ -365,7 +375,7 @@ namespace Ship_Game
                 (int displayW, int displayH) = DisplaySize;
                 (w, h) = GameBase.EnlargedByWindows(w, h, displayW, displayH, GlobalStats.WindowsScaling);
             }
-            return UIScale.Fit(UIScale.Max, w, h) > 1f;
+            return UIScale.Fit(UIScale.Max, w, GameBase.HeightInWindow(New.Mode, h)) > 1f;
         }
 
         void OnEnableUIScaleChange(bool enabled)
@@ -413,7 +423,7 @@ namespace Ship_Game
 
         void CreateUIScaleDropOptions()
         {
-            (int w, int h) = (New.Width, New.Height);
+            (int w, int h) = (New.Width, GameBase.HeightInWindow(New.Mode, New.Height));
             float biggest = UIScale.Fit(UIScale.Max, w, h);
             bool scaled = New.EnableUIScale && biggest > 1f;
             UIScaleDropDown.Clear();
@@ -424,6 +434,7 @@ namespace Ship_Game
             UIScaleDropDown.ActiveValue = scaled ? UIScale.Fit(System.Math.Max(New.UIScale, UIScale.Scales[1]), w, h) : 1f;
             UIScaleDropDown.OnValueChange = OnUIScaleDropDownChange;
         }
+
         void OnUIScaleDropDownChange(float scale) => New.UIScale = scale;
 
         void CreateSoundDevicesDropOptions()

@@ -469,7 +469,8 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   measures the 1x width times the scale. `FontInkTests` checks where drawn letters and lines land.
 - **Windows' own scaling.** The game is always DPI-aware (`HighDpiMode.SystemAware`, set in `Program.Main`), so it sees
   the display's real pixels. `GlobalStats.WindowsScaling` is Windows' scaling when the game started. With UI Scale on,
-  a window has the chosen resolution's pixels. With it off, the game draws at the resolution it did before it was DPI-aware (2752x1152 on a
+  a window has the chosen resolution's pixels, less a title bar that does not fit on the display
+  (`GameBase.HeightInWindow`), so a window as big as the display can fit a smaller scale than fullscreen does. With it off, the game draws at the resolution it did before it was DPI-aware (2752x1152 on a
   3440x1440 display at 125%) into `GameBase.ScreenTarget`, which is stretched over a window as big as Windows would have
   made it (`GameBase.EnlargedByWindows`); `WindowToScreen`/`ScreenToWindow` convert the mouse. At 100% there is no
   `ScreenTarget` and nothing is stretched, except in fullscreen at a lower resolution than the display's.

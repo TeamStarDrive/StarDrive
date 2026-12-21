@@ -12,14 +12,17 @@ public class UIScaleTestBase : StarDriveTest
     protected static void OnScreen(int width, int height, float uiScale, Action test)
     {
         var oldScale = (GlobalStats.EnableUIScale, GlobalStats.UIScale);
+        WindowMode oldMode = GlobalStats.WindowMode;
         try
         {
+            GlobalStats.WindowMode = WindowMode.Borderless;
             SetUIScale(uiScale);
             Game.SetVirtualScreen(width, height);
             test();
         }
         finally
         {
+            GlobalStats.WindowMode = oldMode;
             CloseScreensAndRestore(oldScale);
         }
     }

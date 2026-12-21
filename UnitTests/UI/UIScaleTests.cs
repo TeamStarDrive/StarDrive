@@ -256,6 +256,11 @@ public class UIScaleTests : UIScaleTestBase
         settings.SetUIScaleEnabled(true, 3840, 2160, 1.5f);
         Assert.AreEqual((2560, 1440), (settings.Width, settings.Height), "off and on again changes nothing");
 
+        settings = new GraphicsSettings { Width = 1280, Height = 720, EnableUIScale = true };
+        settings.SetUIScaleEnabled(false, 3840, 2160, 2f);
+        settings.SetUIScaleEnabled(true, 3840, 2160, 2f);
+        Assert.AreEqual((2560, 1440), (settings.Width, settings.Height), "on always gives a size some scale fits");
+
         foreach (float scaling in new[] { 1f, 1.25f, 1.5f, 2f })
         {
             (int w, int h) = ((int)(3840 / scaling), (int)(2160 / scaling));
@@ -462,7 +467,7 @@ public class UIScaleTests : UIScaleTestBase
         {
             OnScreen(3840, 2160, 1, () =>
             {
-                (GlobalStats.WindowMode, GlobalStats.UIScale) = (WindowMode.Borderless, 1.5f);
+                GlobalStats.UIScale = 1.5f;
                 OptionsScreen options = Open(new OptionsScreen(new MainMenuScreen()));
                 UIElementV2[] all = AllElements(options).ToArray();
                 test(options, all.OfType<UICheckBox>().Single(c => c.Text.Text == Localizer.Token(GameText.EnableUIScale)),
@@ -565,6 +570,12 @@ public class UIScaleTests : UIScaleTestBase
             resolution.OnValueChange((1920, 1080));
             AssertEqual(1, scales.Count);
             AssertEqual("1.5x", scales.ActiveName);
+
+            resolution.OnValueChange((3840, 2160));
+            scales.HandleInput(ClickAt(scales.Center));
+            AssertEqual(true, scales.Open);
+            enable.HandleInput(ClickAt(enable.Center));
+            AssertEqual(false, scales.Open, "an open list closes when it is made again");
         });
     }
 
@@ -595,5 +606,40 @@ public class UIScaleTests : UIScaleTestBase
             Assert.AreEqual((display.Width / 2, display.Height / 2), (GameBase.ScreenWidth, GameBase.ScreenHeight));
             Assert.AreEqual((display.Width, display.Height), BackBuffer());
         }, display.Width, display.Height);
+    }
+
+    [TestMethod]
+    public void OptionsShowsTheScalesThatFitAWindowWithATitleBar()
+    {
+        var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+        ApplyGraphicsAndRestore(1f, WindowMode.Windowed, enableUIScale: true, () =>
+        {
+            AssertEqual(GameBase.ScreenHeight, GameBase.HeightInWindow(WindowMode.Windowed, display.Height));
+            Assert.IsTrue(GameBase.ScreenHeight < display.Height);
+        }, display.Width, display.Height);
+        AssertEqual(display.Height, GameBase.HeightInWindow(WindowMode.Borderless, display.Height));
+        AssertEqual(480, GameBase.HeightInWindow(WindowMode.Windowed, 480));
+
+        LoadAllGameData();
+        OnScreen(3840, 2160, 1, () =>
+        {
+            OptionsScreen options = Open(new OptionsScreen(new MainMenuScreen()));
+            Call<object>(options, "OnEnableUIScaleChange", true);
+            var scales = AllElements(options).OfType<DropOptions<float>>().Single();
+            AssertEqual(3, scales.Count);
+            Get<GraphicsSettings>(options, "New").Mode = WindowMode.Fullscreen;
+            Call<object>(options, "Fullscreen_OnClick", new UILabel(""));
+            AssertEqual(WindowMode.Windowed, Get<GraphicsSettings>(options, "New").Mode);
+            AssertEqual(ScalesThatFit(3840, GameBase.HeightInWindow(WindowMode.Windowed, 2160)), scales.Count);
+        });
+
+        OnScreen(display.Width, GameBase.HeightInWindow(WindowMode.Windowed, display.Height), 1, () =>
+        {
+            GlobalStats.WindowMode = WindowMode.Windowed;
+            OptionsScreen options = Open(new OptionsScreen(new MainMenuScreen()));
+            AssertEqual($"{display.Width} x {display.Height}", AllElements(options).OfType<DropOptions<(int, int)>>().Single().ActiveName);
+        });
+
+        static int ScalesThatFit(int w, int h) => System.Math.Max(1, UIScale.Scales.Count(s => s > 1f && UIScale.Fit(s, w, h) == s));
     }
 }

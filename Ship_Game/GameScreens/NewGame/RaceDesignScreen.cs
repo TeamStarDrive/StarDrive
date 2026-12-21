@@ -592,6 +592,7 @@ namespace Ship_Game
                     batch.DrawString(Font, RightText, new Vector2(pos.X + NegativeX, pos.Y), Color.Red);
             }
         }
+
         public enum GameMode
         {
             Sandbox, SpiralTwoArm, SpiralFourArm, SpiralBarred, SpiralMagellanic, Random, Ring, SmallClusters, BigClusters, Elimination, Corners

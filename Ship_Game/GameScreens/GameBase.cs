@@ -93,6 +93,15 @@ namespace Ship_Game
                 : ((int)MathF.Round(displayWidth / windowsScaling), (int)MathF.Round(displayHeight / windowsScaling));
         }
 
+        internal static int HeightInWindow(WindowMode mode, int height)
+        {
+            if (mode != WindowMode.Windowed)
+                return height;
+            using var form = new Form { FormBorderStyle = FormBorderStyle.Fixed3D };
+            _ = form.Handle;
+            return Math.Min(height, SystemInformation.MaxWindowTrackSize.Height - (form.Height - form.ClientSize.Height));
+        }
+
         internal static (int Width, int Height) EnlargedByWindows(int width, int height, int displayWidth, int displayHeight, float windowsScaling)
         {
             float scale = Math.Min(windowsScaling, Math.Min(displayWidth / (float)width, displayHeight / (float)height));

@@ -97,6 +97,8 @@ namespace Ship_Game
         {
             ActiveIndex = 0;
             Options.Clear();
+            Open = false;
+            Reset();
         }
 
         public void CopyTo(Entry[] items) => Options.CopyTo(items);

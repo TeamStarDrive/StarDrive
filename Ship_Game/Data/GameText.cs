@@ -6432,7 +6432,7 @@ namespace Ship_Game
         EnableUIScale = 7301,
         /// <summary>Makes menus, buttons and text bigger, for high resolution screens. Choose how much bigger in the list beside it.</summary>
         EnableUIScaleTip = 7302,
-        /// <summary>UI Scale needs a resolution of at least 1920x1080.</summary>
+        /// <summary>UI Scale needs a resolution of at least 1920x1080. A window's title bar takes some of that height.</summary>
         UIScaleTooSmallTip = 7303,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,

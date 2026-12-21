@@ -1341,7 +1341,7 @@ namespace Ship_Game
             Color textColor, Graphics.Font font = null, float xOffSet = 20f, float yOffSet = 34f)
         {
             font ??= Fonts.Tahoma10;
-            ScreenManager.SpriteBatch.Draw(planetNamePointer, screenPos, pointerColor, 0f, Vector2.Zero, 0.5f, SpriteEffects.None, 1f);
+            DrawTextureRect(planetNamePointer, screenPos, pointerColor);
             Vector2 posOffSet = screenPos;
             posOffSet.X += xOffSet;
             posOffSet.Y += yOffSet;
