@@ -450,8 +450,8 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   atlas's numbering and packing), drawn by the `SubTexture` overloads in `SpriteExtensions` where the UI Scale
   stretches the texture past its own size; cursors would load theirs in `GameCursors.LoadCursor`.
 - **Render targets.** After drawing into a render target, go back with `GameBase.DrawToScreen(device)`, not
-  `SetRenderTarget(null)`: the screen is a render target itself (`GameBase.ScreenTarget`) in screen tests, and while
-  fullscreen stretches a lower resolution. The UI Scale goes by that lower resolution, the size the game draws at.
+  `SetRenderTarget(null)`: the screen is a render target itself (`GameBase.ScreenTarget`) while a lower resolution
+  is stretched over it. The UI Scale goes by that lower resolution, the size the game draws at.
 - **The 1.5x, 2x and 3x fonts.** The 1x fonts are the original XNA 3.1 bakes and are never rebuilt. Their
   `Fonts/*_1p5x.xnb`/`_2x.xnb`/`_3x.xnb` are baked by `Tools/BakeFonts.ps1` with `Tools/XnaStyleFontProcessor`, which draws text
   through GDI+ as XNA 3.1 did; MonoGame's own font processor draws letters visibly differently. Each `.spritefont`
@@ -461,7 +461,12 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   every bigger letter exactly 1.5, 2 or 3 times its 1x letter's spacing (`Font.WithAdvancesOf`), so text lays out the same
   at every scale. Every bake has every character of every original (Latin to Extended-B for Polish, Cyrillic with
   Ukrainian's Ґ, dashes and quotes); a letter the typeface lacks is drawn by GDI+'s fallback font, as the originals'
-  were. `FontScaleTests` fails if a bake loses a character its 1x font has.
+  were. The processor targets .NET 6, which `dotnet-mgcb` 3.8.1.303 runs on.
+- **Font loading.** Only the 1x fonts load at startup. A bigger atlas is loaded the first time its scale is used
+  (`Font.LoadStep`), so a player who leaves UI Scale off never loads one. A scale without its own bake, or whose file
+  fails to load, draws from the next smaller atlas, stretched. A mod's own font uses only the mod's bigger bakes.
+  `FontScaleTests` checks every font at 1.5x, 2x and 3x: the atlas has every character its 1x font has, and text
+  measures the 1x width times the scale. `FontInkTests` checks where drawn letters and lines land.
 - **Windows' own scaling.** The game is always DPI-aware (`HighDpiMode.SystemAware`, set in `Program.Main`), so it sees
   the display's real pixels. `GlobalStats.WindowsScaling` is Windows' scaling when the game started. With UI Scale on,
   the game draws every pixel. With it off, it draws at the resolution it did before it was DPI-aware (2752x1152 on a
@@ -475,24 +480,8 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   game runs on the monitor it started on, or is started again.
 - **Centering text.** `font.TextTop(centerY)` gives the Y to draw one line at so its capital letters are centered
   on `centerY`, the same at every scale. Use it instead of `y - font.LineSpacing / 2`, which sits a few pixels high.
-- **Finding what does not scale.** Ctrl+Shift+F12 turns on a magenta overlay over text drawn at 1x on a scaled screen.
-
-#### Screen tests (`UnitTests/UI/ScreenTest.cs`)
-
-A `ScreenTest` runs the real game on a virtual screen of any size and captures one frame: its PNG goes to
-`UnitTests/bin/ScreenShots`, and every text drawn is recorded with its font, scale and rectangle.
-
-- `CaptureAtEachScale(name, open)` opens the screen `open` returns at each of `UIScale.Scales`: 1920x1080 at 1x,
-  2880x1620 at 1.5x, 3840x2160 at 2x and 5760x3240 at 3x. The layout is 1920x1080 each time, so every text should be
-  exactly 1.5, 2 and 3 times its 1x self.
-- `AssertScalesWell(shots, typeof(TheScreen))` fails, listing every problem, if a text is under its scale, off the
-  screen, overlapping another, or not where its 1x self times the scale would be. Options: `textChangesWithScale`
-  for texts naming the scale, `textIsInPicture` for screens whose text is in an image, `sameTextAtEachScale: false`
-  where each capture shows other content (a new random galaxy).
-- `Capture(name, w, h, scale, open)` for one size, and `OnScreen(w, h, scale, test)` to check a screen's layout
-  without capturing. Screens are removed afterwards and the 3D scene cleared, so tests do not leak into each other.
-- Screens opened from the galaxy screen are in `UniverseScreenScaleTests` (`CheckOpened(u => new TheScreen(u))`).
-  Unit tests do not load the suns' icons: a test of a list showing them calls `SunType.LoadMissingIcons()`.
+- **Tests.** `UIScaleTestBase.OnScreen(w, h, scale, test)` lays screens out at a resolution and scale; its tests assert
+  on the positions.
 
 ---
 
