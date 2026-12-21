@@ -565,10 +565,6 @@ namespace Ship_Game
             UpdateDesignedShip(forceUpdate:true);
         }
 
-        /// <summary>
-        /// The bottom bar: role and name boxes, then the buttons spaced evenly to the right edge. On a narrow
-        /// layout the boxes move left and narrow, staying right of `lastLeftButton`.
-        /// </summary>
         void LayoutBottomBar(UIButton lastLeftButton, params UIButton[] rightButtons)
         {
             const int boxGap = 12, minButtonGap = 8, height = 25;
@@ -582,12 +578,12 @@ namespace Ship_Game
 
             int boxW = 210;
             float nameX = Math.Min(ScreenCenter.X, nameRightMost - boxW);
-            if (nameX - boxGap - boxW < leftMost) // both boxes do not fit: narrower, between the buttons at each side
+            if (nameX - boxGap - boxW < leftMost)
             {
                 boxW = Math.Max(100, (int)((nameRightMost - leftMost - boxGap) / 2));
                 nameX = leftMost + boxW + boxGap;
             }
-            SearchBar = new Rectangle((int)nameX, y, boxW, height); // the role box is drawn left of it, as wide
+            SearchBar = new Rectangle((int)nameX, y, boxW, height);
 
             float gap = Math.Max(minButtonGap, (ScreenWidth - SearchBar.Right - buttonsW) / (n + 1));
             float x = SearchBar.Right + gap;

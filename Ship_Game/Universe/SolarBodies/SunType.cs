@@ -150,7 +150,6 @@ namespace Ship_Game.Universe.SolarBodies
             batch.Draw(Icon, rect, Color.White);
         }
 
-        // in the sprite batch's units: screen pixels divided by the UI Scale
         static Vector2 ScreenPosition(Vector2 pos, in Matrix view, in Matrix projection)
         {
             return new Vector3(GameBase.Viewport.Project(pos.ToVec3(),

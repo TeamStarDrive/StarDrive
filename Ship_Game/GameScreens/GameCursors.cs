@@ -112,7 +112,6 @@ namespace Ship_Game.GameScreens
         {
             GameCursor[] old = { DefaultOSCursor, Regular, RegularNav, Cinematic, Aggressive, AggressiveNav, StandGround, StandGroundNav, FullSpeed, FullSpeedNav };
             Initialize(game, software);
-            // the window may hold an old OS cursor: replace it before the old ones are disposed
             TargetForm.Cursor = CurrentOSCursor = DefaultOSCursor.OSCursor;
             foreach (GameCursor cursor in old)
             {
@@ -169,10 +168,10 @@ namespace Ship_Game.GameScreens
                     catch (Exception e)
                     {
                         Log.Warning($"GameCursors: {file.FullName} would not load: {e.Message}");
-                        return null; // is the file corrupted?
+                        return null; // uhhh, is the file corrupted?
                     }
                 }
-                if (LoadedScale > 1f) // OS cursors are shown at their own size
+                if (LoadedScale > 1f)
                 {
                     var scaled = new Bitmap((int)MathF.Round(bitmap.Width * LoadedScale), (int)MathF.Round(bitmap.Height * LoadedScale));
                     using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(scaled))

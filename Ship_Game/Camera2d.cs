@@ -7,7 +7,6 @@ namespace Ship_Game
         private Matrix WorldMatrix;
         private bool Changed = true;
 
-        // the middle of the screen in the sprite batch's units
         static Vector2 ScreenCenter => GameBase.ScreenCenter / Ship_Game.UI.UIScale.Current;
 
         private Vector2 CamPos = Vector2.Zero;

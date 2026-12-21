@@ -247,7 +247,6 @@ namespace Ship_Game
         
         /////////////////////////////////////////////////////////////////////////////////////////////////
 
-        // one line is centered by its capital letters (Font.TextTop)
         float CenteredTop(float top)
         {
             float centerY = top + Size.Y*0.5f;

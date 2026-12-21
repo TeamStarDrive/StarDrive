@@ -11,11 +11,6 @@ using XnaColor = Microsoft.Xna.Framework.Color;
 
 namespace UnitTests.UI;
 
-/// <summary>
-/// Text is laid out with a font's measurements (LineSpacing, CapCenter), but at 2x and 3x it is drawn from
-/// bigger atlases baked separately, which place their glyphs a little higher or lower. These draw every font
-/// and check, on the pixels, that its letters land where the layout expects at each scale.
-/// </summary>
 [TestClass]
 public class FontInkTests : UIScaleTestBase
 {
@@ -31,7 +26,7 @@ public class FontInkTests : UIScaleTestBase
         Font[] fonts = FontScaleTests.AllFonts;
         Assert.IsTrue(fonts.Length >= 20, $"only {fonts.Length} fonts found");
         var problems = new StringBuilder();
-        var at = new Vector2(100, 100); // in the layout
+        var at = new Vector2(100, 100);
 
         foreach (float scale in UIScale.Scales)
         {
@@ -78,7 +73,6 @@ public class FontInkTests : UIScaleTestBase
                     }
                     float inkCenter = (top + bottom + 1) / 2f;
                     float expected = (at.Y + font.CapCenter) * s;
-                    // the ink's own anti-aliased edges and whole-pixel placement: at most a pixel and a half
                     if (System.Math.Abs(inkCenter - expected) > 1.5f)
                         problems.AppendLine($"{font.Name} at {s}x: letters centered on row {inkCenter}, the layout expects {expected} ({inkCenter - expected:+0.#;-0.#} px)");
                 }

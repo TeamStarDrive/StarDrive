@@ -14,17 +14,6 @@ using XnaVector3 = Microsoft.Xna.Framework.Vector3;
 
 namespace XnaStyleFontProcessor;
 
-/// <summary>
-/// Bakes a .spritefont as XNA 3.1's font processor did: each character drawn by GDI+ in white on black,
-/// grid fitted and antialiased, its grey kept as (premultiplied) alpha and cropped to its ink.
-///
-/// Differences from MonoGame's FontDescriptionProcessor, on purpose:
-/// - Size is in pixels, not points. XNA 3.1 baked one pixel per point, so a 12pt XNA font is 12 pixels.
-/// - FontName is a family name ("Arial") or a font file: a path, or a file name next to the .spritefont.
-///   Style picks the bold or italic face of a family, as GDI+ does.
-/// Characters the font does not have are drawn as XNA 3.1 drew them, by GDI+'s font fallback (logged):
-/// the originals have the Polish and Cyrillic letters of fonts such as Pirulen that have none of their own.
-/// </summary>
 [ContentProcessor(DisplayName = "XNA-style Sprite Font")]
 public class XnaStyleFontProcessor : ContentProcessor<FontDescription, SpriteFontContent>
 {
@@ -32,7 +21,6 @@ public class XnaStyleFontProcessor : ContentProcessor<FontDescription, SpriteFon
     {
         using var privateFonts = new PrivateFontCollection();
         FontFamily family = FindFamily(input, privateFonts, out string fontFile);
-        // not flags: in MonoGame, Bold is 0
         FontStyle style = input.Style switch
         {
             FontDescriptionStyle.Bold => FontStyle.Bold,
@@ -50,7 +38,6 @@ public class XnaStyleFontProcessor : ContentProcessor<FontDescription, SpriteFon
         if (input.DefaultCharacter is char def)
             chars.Add(def);
 
-        // the font's own letters are drawn without fallback, so a missing one is never silently drawn by another font
         using var fallbackFormat = (StringFormat)StringFormat.GenericTypographic.Clone();
         fallbackFormat.FormatFlags |= StringFormatFlags.MeasureTrailingSpaces;
         var missing = new HashSet<char>(MissingCharacters(font, fontFile, chars));
@@ -102,11 +89,11 @@ public class XnaStyleFontProcessor : ContentProcessor<FontDescription, SpriteFon
     sealed class Glyph
     {
         public char Character;
-        public int Width, Height;     // ink size
-        public byte[] Alpha;          // Width * Height
-        public int OffsetX, OffsetY;  // ink's top left from the pen position and the line top
+        public int Width, Height;
+        public byte[] Alpha;
+        public int OffsetX, OffsetY;
         public float Advance;
-        public XnaRectangle Place;    // in the atlas
+        public XnaRectangle Place;
     }
 
     [DllImport("gdi32.dll", CharSet = CharSet.Unicode)] static extern int AddFontResourceEx(string file, uint flags, IntPtr reserved);
@@ -116,8 +103,6 @@ public class XnaStyleFontProcessor : ContentProcessor<FontDescription, SpriteFon
     [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr obj);
     const uint FR_PRIVATE = 0x10, GGI_MARK_NONEXISTING_GLYPHS = 1;
 
-    // The characters the font has no glyph for, asked of GDI: GDI+ draws nothing for those, as it does
-    // for a real but invisible character such as a soft hyphen, so drawing cannot tell them apart
     static List<char> MissingCharacters(Font font, string fontFile, SortedSet<char> chars)
     {
         if (fontFile != null && AddFontResourceEx(fontFile, FR_PRIVATE, IntPtr.Zero) == 0)
@@ -176,7 +161,7 @@ public class XnaStyleFontProcessor : ContentProcessor<FontDescription, SpriteFon
                         x0 = Math.Min(x0, x); y0 = Math.Min(y0, y);
                         x1 = Math.Max(x1, x); y1 = Math.Max(y1, y);
                     }
-            if (x1 < 0) // no ink: a space, or an invisible character such as a soft hyphen
+            if (x1 < 0)
             {
                 x0 = x1 = pad; y0 = y1 = pad;
             }
@@ -197,7 +182,6 @@ public class XnaStyleFontProcessor : ContentProcessor<FontDescription, SpriteFon
         return glyphs;
     }
 
-    // the red channel of each pixel: the text is drawn white on black, so this is its coverage
     static byte[] Grey(Bitmap bmp)
     {
         var rect = new Rectangle(0, 0, bmp.Width, bmp.Height);
@@ -218,7 +202,6 @@ public class XnaStyleFontProcessor : ContentProcessor<FontDescription, SpriteFon
         }
     }
 
-    // Shelf-packs the glyphs, a pixel apart, into a power-of-two texture of premultiplied white
     static Texture2DContent Pack(List<Glyph> glyphs, SpriteFontContent output)
     {
         long area = 0;

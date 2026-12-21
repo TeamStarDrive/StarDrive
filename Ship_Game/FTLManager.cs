@@ -103,7 +103,6 @@ namespace Ship_Game
                 Vector2d pos  = screen.ProjectToScreenPosition(WorldPos);
                 Vector2d edge = screen.ProjectToScreenPosition(WorldPos + new Vector3(flashSize, 0, 0));
 
-                // the screen's pixel width: the batch scales the layout units up by the UI Scale, as it does the flash
                 double relSizeOnScreen = (edge.X - pos.X) / GameBase.ScreenWidth;
                 float sizeScaleOnScreen = (float)(Scale * relSizeOnScreen);
 

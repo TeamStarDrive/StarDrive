@@ -12,7 +12,7 @@ namespace Ship_Game
     public sealed class YouWinScreen : GameScreen
     {
         UniverseScreen Universe;
-        string[] txt; // the message's lines
+        string[] txt;
         Rectangle Portrait;
         Rectangle SourceRect;
 
@@ -82,7 +82,6 @@ namespace Ship_Game
             {
                 if (txt != null)
                 {
-                    // each line centered under the title
                     Vector2 pos = ScreenCenter;
                     pos.Y -= 50;
                     foreach (string line in txt)

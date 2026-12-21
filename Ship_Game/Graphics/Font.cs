@@ -14,33 +14,26 @@ namespace Ship_Game.Graphics
     {
         public string Name { get; private set; }
 
-        /// <summary>The atlas this font draws with. For a scaled font this can be the 2x atlas.</summary>
         public readonly SpriteFont XnaFont;
 
-        /// <summary>Multiplier from XnaFont's atlas pixels to screen pixels: 1 for an unscaled font</summary>
         public readonly float DrawScale;
 
-        /// <summary>Size of this font relative to its base font: 2 is twice as big</summary>
         public readonly float PixelScale;
 
         public readonly int LineSpacing;
         public readonly float SpaceWidth; // width of a single whitespace " " character in fractions of a pixel
 
-        /// <summary>From the top of a line to the middle of its capital letters (see TextTop)</summary>
         public readonly float CapCenter;
 
-        // whole pixels to move text down so a bigger atlas's letters sit where the base font's would
         readonly float AtlasOffsetY;
         public int NumCharacters => XnaFont.Characters.Count;
 
-        readonly Font BaseFont; // the unscaled font, this for a base font
+        readonly Font BaseFont;
         readonly Font[] ScaledFonts;
         readonly string[] BakePaths;
         readonly GameContentManager Content;
 
-        // the index of scale in ScaledFonts: scales come in half steps (1, 1.5, 2, 2.5, 3)
         static int Step(float scale) => (int)MathF.Round(scale * 2f);
-        // the bake for a half step, null for one without (2.5x)
         static string BakeSuffix(int step) => step == 3 ? "_1p5x" : step % 2 == 0 ? $"_{step / 2}x" : null;
 
         public override string ToString() => $"{Name} LineHeight={LineSpacing} Scale={PixelScale}";
@@ -93,7 +86,6 @@ namespace Ship_Game.Graphics
             return new Font(this, below.XnaFont, below.PixelScale / below.DrawScale, scale);
         }
 
-        // the ink of 'H' in the atlas: where it starts under the line top, and how tall it is
         static float MeasureCapCenter(SpriteFont atlas)
         {
             if (!atlas.GetGlyphs().TryGetValue('H', out SpriteFont.Glyph h) || h.BoundsInTexture.Height <= 0)
@@ -101,7 +93,6 @@ namespace Ship_Game.Graphics
             return h.Cropping.Y + h.BoundsInTexture.Height / 2f;
         }
 
-        // A scaled variant of baseFont, drawing from `atlas` which is `atlasScale` times the base point size
         Font(Font baseFont, SpriteFont atlas, float atlasScale, float pixelScale)
         {
             Name = baseFont.Name;
@@ -112,7 +103,7 @@ namespace Ship_Game.Graphics
 
             LineSpacing = (int)MathF.Round(baseFont.LineSpacing * pixelScale);
             SpaceWidth = XnaFont.MeasureString(" ").X * DrawScale;
-            CapCenter = baseFont.CapCenter * pixelScale; // in proportion to the base font, as LineSpacing is
+            CapCenter = baseFont.CapCenter * pixelScale;
             AtlasOffsetY = MathF.Round(CapCenter - MeasureCapCenter(atlas) * DrawScale);
         }
 
@@ -171,7 +162,6 @@ namespace Ship_Game.Graphics
                                   baseFont.Spacing * scale, kerning, atlas.DefaultCharacter);
         }
 
-        // a mod that replaces a font without its own _1p5x/_2x/_3x gets its font scaled up, not vanilla's atlases
         static bool HiResAtlasExists(GameContentManager content, string fontPath, string hiResPath)
         {
             string font = $"Fonts/{fontPath}.xnb";
@@ -186,7 +176,6 @@ namespace Ship_Game.Graphics
             return System.IO.File.Exists(System.IO.Path.Combine(content.RootDirectory, hiRes));
         }
 
-        /// <summary>This font `scale` times bigger, from a sharper atlas when there is one</summary>
         public Font Scaled(float scale)
         {
             if (scale <= UI.UIScale.Max)
@@ -195,10 +184,6 @@ namespace Ship_Game.Graphics
             return new Font(BaseFont, biggest.XnaFont, UI.UIScale.Max / biggest.DrawScale, scale);
         }
 
-        /// <summary>
-        /// The atlas to draw this font with, and its scale, inside a sprite batch already scaled `contextScale` times;
-        /// `offsetY` moves the text down so its letters land where this font's measurements put them.
-        /// </summary>
         public SpriteFont AtlasFor(float contextScale, out float drawScale, out float offsetY)
         {
             if (contextScale <= 1f)
@@ -213,10 +198,6 @@ namespace Ship_Game.Graphics
             return final.XnaFont;
         }
 
-        /// <summary>
-        /// Y to draw a line at so its capital letters are centered on `centerY`; `centerY - LineSpacing / 2`
-        /// sits high, because the line includes room for descenders
-        /// </summary>
         public float TextTop(float centerY) => UI.UIScale.Snap(centerY - CapCenter);
 
         public Vector2 MeasureString(string text)

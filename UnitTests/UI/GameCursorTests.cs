@@ -35,7 +35,7 @@ public class GameCursorTests : StarDriveTest
         {
             (GlobalStats.ModPath, GlobalStats.ActiveMod) = (path, mod);
             ResourceManager.InitContentDir();
-            GameCursors.DefaultOSCursor = null; // as in every other test
+            GameCursors.DefaultOSCursor = null;
             Directory.Delete(folder, recursive: true);
         }
     }

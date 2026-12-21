@@ -38,14 +38,12 @@ if (-not (Test-Path $mgcb)) {
     if ($LASTEXITCODE) { throw 'Installing dotnet-mgcb failed' }
 }
 
-$bake = '_(\d|1p5)x$' # Arial12Bold_1p5x, Arial12Bold_2x ...
+$bake = '_(\d|1p5)x$'
 $sources = Get-ChildItem $fontDir -Filter '*x.spritefont' | Where-Object { $_.BaseName -match $bake } |
     Where-Object { -not $Fonts -or ($Fonts -contains ($_.BaseName -replace $bake, '')) } |
     Where-Object { -not $Scales -or ($Scales -contains ($_.BaseName -split '_')[-1]) }
 if (-not $sources) { throw "No _1p5x/_2x/_3x .spritefont files match '$Fonts' '$Scales'" }
 
-# mgcb is given paths relative to the font folder, and builds into a scratch folder first, so a failed
-# bake leaves the game's fonts as they were
 $out = Join-Path $work 'out'
 Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
 $mgcbArgs = @("/outputDir:$out", "/intermediateDir:$(Join-Path $work 'obj')", '/platform:Windows',
@@ -60,7 +58,6 @@ try {
 finally
 {
     Pop-Location
-    # mgcb's build statistics, written to the folder it runs in
     Remove-Item (Join-Path $fontDir '.mgstats') -ErrorAction SilentlyContinue
 }
 

@@ -117,7 +117,6 @@ public class Submenu : UIPanel
         RectF oldClientArea = ClientArea;
         LayoutSelfAndChildren();
 
-        // children read ClientArea while laying out: when it moved, lay them out again
         if (!ClientArea.Equals(oldClientArea))
             LayoutSelfAndChildren();
     }

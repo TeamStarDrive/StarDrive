@@ -138,7 +138,7 @@ public class UIScaleTests : UIScaleTestBase
         input.Update(new UpdateTimes(1 / 60f, 0f));
         mouse.LeftMouse = SDGraphics.Input.ButtonState.Pressed;
         input.Update(new UpdateTimes(1 / 60f, 0f));
-        input.Update(new UpdateTimes(1 / 60f, 0f)); // a hold starts on the second frame the button is down
+        input.Update(new UpdateTimes(1 / 60f, 0f));
 
         OnScreen(3840, 2160, 2, () =>
         {
@@ -160,7 +160,6 @@ public class UIScaleTests : UIScaleTestBase
         });
     }
 
-    // tips wrap as wide as on a screen the size of the layout: 4K at 2x wraps them as 1080p does
     [TestMethod]
     public void TooltipsWrapAtTheLayoutsWidth()
     {

@@ -254,11 +254,9 @@ namespace Ship_Game
                        color, rotation, origin, effects, layerDepth);
         }
 
-        // every Font draw: picks the atlas for the UI Scale (Font.AtlasFor)
         static void DrawFontString(SpriteBatch batch, Font font, string text, Vector2 pos, Color color,
                                    float rotation = 0f, Vector2 origin = default, float scale = 1f, float layerDepth = 0f)
         {
-            // origin is in the font's measure: converted to atlas pixels, and moved up by offsetY
             SpriteFont atlas = font.AtlasFor(UI.UIScale.Current, out float drawScale, out float offsetY);
             origin.Y -= offsetY;
             batch.DrawString(atlas, text, pos, color, rotation, origin / drawScale, scale * drawScale, SpriteEffects.None, layerDepth);
@@ -307,7 +305,6 @@ namespace Ship_Game
         public static float GetWidthFromHeightAspect(this Texture2D tex, float wantedHeight)
             => SubTexture.GetWidthFromHeightAspect(tex.Width, tex.Height, wantedHeight);
 
-        // every SafeBegin: begins `batch` at the current UI Scale, after `transform` if any
         static bool SafeBeginUI(SpriteBatch batch, SpriteSortMode sortMode = SpriteSortMode.Deferred,
                                 BlendState blend = null, RasterizerState rasterizer = null, XnaMatrix? transform = null)
         {

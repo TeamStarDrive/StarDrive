@@ -54,7 +54,6 @@ namespace Ship_Game
         public bool CanEscapeFromScreen { get; protected set; } = true;
         
         // LEGACY LAYOUT: Change layout and Font Size if ScreenWidth is too small
-        // set again whenever the screen loads (UpdateLayoutScale)
         public bool LowRes { get; private set; }
         public bool HiRes { get; private set; }
 
@@ -83,20 +82,16 @@ namespace Ship_Game
 
         public byte TransitionAlpha => (byte)(255f - TransitionPosition * 255f);
 
-        // the size this screen is laid out in: the screen's pixels divided by LayoutScale
         public int ScreenWidth      => UIScale.LayoutSize(GameBase.ScreenWidth, LayoutScale);
         public int ScreenHeight     => UIScale.LayoutSize(GameBase.ScreenHeight, LayoutScale);
         public Vector2 MousePos     => Input.CursorPosition;
         public Vector2 ScreenArea   => new(ScreenWidth, ScreenHeight);
         public Vector2 ScreenCenter => ScreenArea * 0.5f;
 
-        /// <summary>The UI Scale setting changed since this screen was laid out</summary>
         internal bool LaidOutAtAnotherScale => LayoutScale != UIScale.ForScreens;
 
-        /// <summary>How many times bigger this screen is drawn</summary>
         public float LayoutScale { get; private set; } = 1f;
 
-        // the layout size Rect was last fitted to, to recognize a full-screen Rect after the resolution changes
         int LaidOutWidth = GameBase.ScreenWidth, LaidOutHeight = GameBase.ScreenHeight;
 
         void UpdateLayoutScale()
@@ -107,9 +102,9 @@ namespace Ship_Game
                 bool fullScreen = Rect.X == 0 && Rect.Y == 0 && Rect.Width == LaidOutWidth && Rect.Height == LaidOutHeight;
                 float toNewLayout = LayoutScale / scale;
                 LayoutScale = scale;
-                if (fullScreen) // a screen the size of the screen stays that size in its new layout
+                if (fullScreen)
                     Rect = new Rectangle(0, 0, ScreenWidth, ScreenHeight);
-                else // any other keeps its size, and its center where it was on the screen, e.g. a centered popup stays centered
+                else
                     Rect = CenteredAt((int)(Rect.CenterX() * toNewLayout), (int)(Rect.CenterY() * toNewLayout), Rect.Width, Rect.Height);
             }
             LaidOutWidth = ScreenWidth;
@@ -118,11 +113,9 @@ namespace Ship_Game
             HiRes  = ScreenWidth > 1920 || ScreenHeight > 1400;
         }
 
-        /// <summary>A rect `width` x `height` centered on (centerX, centerY)</summary>
         public static Rectangle CenteredAt(int centerX, int centerY, int width, int height)
             => new(centerX - width / 2, centerY - height / 2, width, height);
 
-        /// <summary>A rect `width` x `height` centered in this screen's layout</summary>
         public Rectangle CenterInScreen(int width, int height)
             => CenteredAt(ScreenWidth / 2, ScreenHeight / 2, width, height);
 
@@ -185,7 +178,7 @@ namespace Ship_Game
             // Every time we open a screen, we should release any input handlers
             GlobalStats.TakingInput = false;
 
-            UpdateLayoutScale(); // also sets LowRes and HiRes
+            UpdateLayoutScale();
 
             Func<int> simTurnSource = null;
             if (parent is UniverseScreen us)
@@ -622,7 +615,6 @@ namespace Ship_Game
             VisibleWorldRect = UnprojectToWorldRect(new(0, 0, ScreenWidth, ScreenHeight));
         }
 
-        // projections give positions in this screen's layout
         public Vector2d ProjectToScreenPosition(Vector3d worldPos)
         {
             return Viewport.ProjectTo2D(worldPos, in ViewProjection) / LayoutScale;

@@ -28,7 +28,7 @@ namespace Ship_Game
         // how fast a tip fades in/out
         const float TipFadeInOutTime = 0.35f;
 
-        public static float DefaultWidth => UIScale.LayoutHeight >= 1440 ? 300 : 200; // like GetTipFont: the layout's size, not the screen's
+        public static float DefaultWidth => UIScale.LayoutHeight >= 1440 ? 300 : 200;
 
         static readonly Array<TipItem> ActiveTips = new();
         static TipItem LastHovered;
@@ -85,7 +85,6 @@ namespace Ship_Game
             if (maxWidth == 0)
                 maxWidth = DefaultWidth;
 
-            // tips are drawn at the UI Scale and placed in screen pixels
             float uiScale = UIScale.ForScreens;
             var font = GetTipFont.Scaled(uiScale);
             tipItem = new(minShowTime, font);

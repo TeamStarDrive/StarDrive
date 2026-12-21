@@ -108,7 +108,7 @@ namespace Ship_Game.GameScreens
             TradeTab(tradeRect);
             BudgetTab(budgetRect);
 
-            EmpireNetIncome = Label(footerRect.X, Window.Menu.Bottom - 47, // in line with Auto Taxes above it
+            EmpireNetIncome = Label(footerRect.X, Window.Menu.Bottom - 47,
                                     text:GameText.NetGain, Fonts.Arial20Bold);
             EmpireNetIncome.DropShadow  = true;
             EmpireNetIncome.Tooltip     = GameText.BudgetNetGainTip;

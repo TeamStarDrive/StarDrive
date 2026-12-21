@@ -258,7 +258,7 @@ public sealed class ShipColorPreview : UIElementV2
         batch.SafeEnd();
         try
         {
-            DrawShip(UIScale.ToScreen(ShipArea)); // the viewport is in screen pixels
+            DrawShip(UIScale.ToScreen(ShipArea));
         }
         finally
         {

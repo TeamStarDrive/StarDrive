@@ -7,7 +7,6 @@ namespace Ship_Game
 {
     public sealed partial class InputState
     {
-
         // Mouse Timers
         public struct MouseHoldStatus
         {
@@ -46,7 +45,6 @@ namespace Ship_Game
                 }
             }
 
-            // in the current UI Scale, like the cursor
             public RectF GetSelectionBox()
             {
                 Vector2 a = StartPos / UI.UIScale.Current;
@@ -87,7 +85,6 @@ namespace Ship_Game
 
         public bool MouseDrag => LeftMouseHeldDown || RightMouseHeldDown;
 
-        // tracked in screen pixels, reported in the current UI Scale
         public Vector2 StartLeftHold  => LeftHold.StartPos / UI.UIScale.Current;
         public Vector2 EndLeftHold    => LeftHold.EndPos / UI.UIScale.Current;
         public Vector2 StartRightHold => RightHold.StartPos / UI.UIScale.Current;

@@ -19,7 +19,7 @@ public class RouteToShipTests : StarDriveTest
 
     public RouteToShipTests()
     {
-        GlobalStats.RouteAroundGravityWells = true; // the player's own Pathfinder option may be off
+        GlobalStats.RouteAroundGravityWells = true;
         LoadStarterShips("TEST_Excalibur-Class Supercarrier", "Vulcan Scout");
         CreateUniverseAndPlayerEmpire();
         LoadStarterShips(Player.data.DefaultTroopShip);

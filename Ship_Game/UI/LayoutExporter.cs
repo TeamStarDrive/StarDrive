@@ -48,7 +48,7 @@ namespace Ship_Game.UI
             Root = new RootElementInfo
             {
                 Name = container.Name,
-                VirtualSize = UIScale.ScreenSize, // the layout's coordinates are the screen's at its UI Scale
+                VirtualSize = UIScale.ScreenSize,
                 Elements = elements.ToArray()
             };
         }
@@ -172,7 +172,6 @@ namespace Ship_Game.UI
 
         static void SetPanelInfo(ElementInfo info, UIPanel panel)
         {
-
             if (panel.Border != Color.Transparent)
                 info.BorderColor = panel.Border;
 

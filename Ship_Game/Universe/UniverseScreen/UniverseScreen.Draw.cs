@@ -260,7 +260,6 @@ namespace Ship_Game
 
         void UpdateFogMap(SpriteBatch batch, GraphicsDevice device)
         {
-            // the fog map is drawn in its own pixels, not at the UI Scale
             using (UI.UIScale.Enter(null))
                 UpdateFogMapUnscaled(batch, device);
         }
@@ -414,7 +413,6 @@ namespace Ship_Game
                     && viewState < UnivScreenState.SystemView)
                 {
                     DistortionSources.Clear();
-                    // projected positions are in the HUD's layout
                     Shields.BuildDistortionSources(ScreenWidth, ScreenHeight, DistortionSources);
                     if (DistortionSources.Count > 0)
                     {

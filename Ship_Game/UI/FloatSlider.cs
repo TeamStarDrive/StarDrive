@@ -136,17 +136,15 @@ namespace Ship_Game
         {
             Style = style;
             Step = style == SliderStyle.Percent ? 0.01f : 0f;
-            UpdateSliderRect(); // the value's room depends on the style
+            UpdateSliderRect();
         }
 
-        // room at the slider's right for the value text: the same on every slider, wide enough for "100%",
-        // so the bars in a column end together; more only for a slider whose own values are wider
         int ValueTextRoom
         {
             get
             {
                 if (Fonts.Arial12Bold == null)
-                    return 32; // fonts not loaded yet; laid out again once they are
+                    return 32;
                 int knobHalf = (SliderKnob?.Width ?? 0) - (SliderKnob?.Width ?? 0) / 2;
                 float widest = Math.Max(Fonts.Arial12Bold.TextWidth("100%"),
                                Math.Max(Fonts.Arial12Bold.TextWidth(Styled(Min)), Fonts.Arial12Bold.TextWidth(Styled(Max))));
@@ -183,7 +181,6 @@ namespace Ship_Game
             }
         }
 
-        // `absValue` as the slider shows it
         string Styled(float absValue)
         {
             switch (Style)

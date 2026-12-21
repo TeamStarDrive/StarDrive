@@ -294,7 +294,6 @@ namespace Ship_Game
             Blueprintsoverview.Text = GetParsedBlueprintsOverview();
             BlueprintsEnableGov.Text = Font.ParseText(Localizer.Token(GameText.BluePrintsEnableGovernorToLoad), BlueprintsTextWidth);
             int enableGovLines = BlueprintsEnableGov.Text.Text.Split('\n').Length;
-            // its last line where its one line was, ending above the buttons
             BlueprintsEnableGov.Pos  = new Vector2(X + 10, Bottom - 60 - (enableGovLines - 1) * Font.LineSpacing);
 
             CreateBlueprints.Pos   = new Vector2(X+ 10,  Y+ Height - 30);
@@ -400,7 +399,6 @@ namespace Ship_Game
             return Font.ParseText(Planet.ColonyTypeInfoText, maxWidth);
         }
 
-        // the width text in the blueprints tab wraps to, 10 in from each side of the panel
         float BlueprintsTextWidth => Width - 20;
 
         string GetParsedBlueprintsOverview()

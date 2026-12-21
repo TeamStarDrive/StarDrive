@@ -46,7 +46,6 @@ public sealed class GamePlayMenuScreen : GameScreen
         SavingText.Pos = new Vector2(c.X - SavingText.Size.X*0.5f, 
             50 + Fonts.Pirulen16.LineSpacing * 2);
 
-        // the buttons centered on the menu: the list pads them by Padding.X on its left
         var padding = new Vector2(2f, 12f);
         float buttonWidth = UIButton.StyleTexture().Width;
         UIList buttons = AddList(new Vector2(menu.CenterX - buttonWidth / 2 - padding.X, c.Y - 100));

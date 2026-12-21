@@ -21,7 +21,6 @@ namespace Ship_Game
         readonly Array<TraitEntry> AllTraits = new();
 
         (Graphics.Font Font, float Width, int Lines) TraitDescriptionLines;
-        /// <summary>The most lines any trait's longest description wraps to at `width`</summary>
         public int MostTraitDescriptionLines(Graphics.Font font, float width)
         {
             if (TraitDescriptionLines.Font != font || TraitDescriptionLines.Width != width)
@@ -189,7 +188,6 @@ namespace Ship_Game
             SysEntry = AddSplitter(raceCustomizatioForm,  "{HomeSystemName}: ", SelectedData.HomeSystemName, splitItemWidth);
             HomeWorldName = SelectedData.HomeWorldName;
 
-            // room under the panels for their buttons and the Abort/Game Setup row
             const int buttonRowsHeight = 110;
             int traitsY = (int)NameMenu.Bottom + 5;
             RectF traitsList = new(ScreenWidth / 2 - (int)(ScreenWidth * 0.5f) / 2,
@@ -536,8 +534,6 @@ namespace Ship_Game
             batch.SafeEnd();
         }
 
-        // the points left and the selected traits (positive left, negative right), as one-line rows under the
-        // description, so they scroll with it
         void AddSelectedTraitsSummary()
         {
             Graphics.Font font = LowRes ? Fonts.Arial10 : HiRes ? Fonts.Arial14Bold : Fonts.Arial12Bold;
@@ -557,7 +553,6 @@ namespace Ship_Game
             }
             static string Text(TraitEntry t) => t == null ? "" : $"({t.Trait.Cost}) {t.Trait.LocalizedName.Text}";
 
-            // the negative column starts clear of the longest positive trait, such as Industrialized Homeworld
             const float columnGap = 15;
             float negativeX = font.TextWidth(title) + (LowRes ? 50 : HiRes ? 150 : 100) + columnGap;
             foreach (TraitEntry t in positive)
@@ -573,7 +568,6 @@ namespace Ship_Game
             }
         }
 
-        // one row of the points summary: a positive trait, and a negative one `negativeX` to its right
         sealed class SummaryRow : UIElementV2
         {
             readonly Graphics.Font Font;

@@ -170,7 +170,6 @@ namespace Ship_Game
             }
         }
 
-        // one line is centered by its capital letters (Font.TextTop)
         float TextTop(in Rectangle r)
         {
             float centerY = r.Y + r.Height / 2f;

@@ -96,7 +96,6 @@ namespace Ship_Game.Graphics
 
         public static void EnableScissorTest(GraphicsDevice device, in Rectangle rect)
         {
-            // the scissor is in screen pixels
             device.ScissorRectangle = UI.UIScale.ToScreen(rect);
             device.RasterizerState = ScissorEnabled;
         }

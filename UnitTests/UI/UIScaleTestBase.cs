@@ -33,7 +33,7 @@ public class UIScaleTestBase : StarDriveTest
     protected static void CloseScreensAndRestore((bool Enabled, float Scale) old)
     {
         foreach (GameScreen screen in Game.Manager.Screens.Reverse().ToArray())
-            Game.Manager.RemoveScreen(screen); // ExitScreen would save the player's settings
+            Game.Manager.RemoveScreen(screen);
         Game.Manager.ClearScene();
         (GlobalStats.EnableUIScale, GlobalStats.UIScale) = old;
         Game.RestoreScreen();

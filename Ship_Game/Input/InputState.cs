@@ -54,7 +54,7 @@ namespace Ship_Game
             return KeysCurr.GetPressedKeys().Select(xnaKey => (Keys)xnaKey);
         }
 
-        // in the layout of the screen being handled (see UI.UIScale)
+        // Mouse position
         public Vector2 CursorPosition => ScreenCursorPos / UI.UIScale.Current;
         public Vector2 PrevCursorPos => ScreenPrevCursorPos / UI.UIScale.Current;
         Vector2 ScreenCursorPos, ScreenPrevCursorPos;

@@ -147,7 +147,7 @@ namespace Ship_Game.GameScreens.LoadGame
             step.NextStep().Start(1); // This last step is a mess, using arbitrary count
 
             GameBase.Base.ResetElapsedTime();
-            using (UI.UIScale.Enter(us.Screen)) // loaded here, off the ScreenManager, so in its own scale
+            using (UI.UIScale.Enter(us.Screen))
                 us.Screen.LoadContent();
             us.Objects.UpdateLists(removeInactiveObjects: false);
 

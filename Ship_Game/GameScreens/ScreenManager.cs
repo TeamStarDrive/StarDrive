@@ -27,7 +27,6 @@ namespace Ship_Game
     public sealed class ScreenManager : IDisposable
     {
         readonly Array<GameScreen> GameScreens = new();
-        /// <summary>Reloads the open screens laid out at another UI Scale, after the setting changed</summary>
         public void ReloadScreensLaidOutAtAnotherScale(GameScreen except = null)
         {
             foreach (GameScreen screen in GameScreens.ToArr())
@@ -459,7 +458,7 @@ namespace Ship_Game
                     ToolTip.SuppressNewTips = !screen.DidHandleInput;
                     try
                     {
-                        using (UIScale.Enter(screen)) // a screen scaled by the UI Scale option draws bigger
+                        using (UIScale.Enter(screen))
                             screen.Draw(batch, DrawLoopTime);
                     }
                     catch (ObjectDisposedException e)
@@ -475,7 +474,6 @@ namespace Ship_Game
                             ? $" [DeviceRemovedReason: {TryGetDeviceRemovedReason(GraphicsDevice) ?? "(unavailable)"}]"
                             : "";
                         Log.Error(e, $"Draw Screen failed: {screen.GetType().GetTypeName()}{extra}");
-                        // a screen that failed while drawing into its own render target would leave it bound
                         try { GameBase.DrawToScreen(GraphicsDevice); }
                         catch (Exception unbind) { Log.Error(unbind, "Draw Screen failed: could not unbind its render target"); }
                         if (!batch.SafeEnd())
@@ -855,7 +853,7 @@ namespace Ship_Game
                 screen.DidHandleInput = !otherScreenHasFocus && !screen.IsExiting && !inputCaptured;
                 if (screen.DidHandleInput)
                 {
-                    using (UIScale.Enter(screen)) // and sees the mouse in its own layout
+                    using (UIScale.Enter(screen))
                         inputCaptured = screen.HandleInput(input);
                     if (screen.IsDisposed)
                         continue; // HandleInput is allowed to Dispose this screen

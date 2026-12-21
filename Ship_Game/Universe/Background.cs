@@ -81,7 +81,6 @@ public sealed class Background : IDisposable
         SpriteCloudShaderPos = SpriteCloudShader.Shader["Position"];
     }
 
-    /// <summary>The whole screen in pixels, where the clouds overlay is drawn: not the UI Scale's layout</summary>
     static RectF CloudsRect(GameScreen screen) => new(0, 0, screen.Viewport.Width, screen.Viewport.Height);
 
     public void Draw(SpriteRenderer sr)

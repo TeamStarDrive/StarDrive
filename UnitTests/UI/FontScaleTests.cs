@@ -29,7 +29,6 @@ public class FontScaleTests : StarDriveTest
         AssertEqual(2, big.PixelScale);
         AssertEqual(font.LineSpacing * 2, big.LineSpacing);
 
-        // the 2x atlas's own measure is corrected, so 2x text lays out exactly like twice the base font
         float ratio = big.MeasureString(Text).X / font.MeasureString(Text).X;
         Assert.IsTrue(ratio > 1.95f && ratio < 2.05f, $"2x text is twice as wide, was {ratio}");
     }
@@ -49,8 +48,6 @@ public class FontScaleTests : StarDriveTest
     [TestMethod]
     public void EverySharperAtlasLaysTextOutExactlyAsItsBaseFontDoes()
     {
-        // each 2x/3x bake is its own rendering, its letters not all in proportion to the 1x font's; laid out
-        // by the 1x font's measurements, right-aligned or centered text would otherwise drift at 2x and 3x
         string[] texts = { "New Game", "Research 1,234", "Mm Ww Ii ll 0.5%", "THE QUICK BROWN FOX", "a" };
         foreach (Font font in AllFonts)
             foreach (float scale in new[] { 1.5f, 2f, 3f })
@@ -70,8 +67,6 @@ public class FontScaleTests : StarDriveTest
     [TestMethod]
     public void EverySharperAtlasHasEveryCharacterItsBaseFontHas()
     {
-        // a translation that draws at 1x must draw at 2x and 3x too: a letter missing from a bake would show as its
-        // default character only at the bigger scales
         var report = new System.Text.StringBuilder();
         bool missing = false;
         foreach (Font font in AllFonts)
@@ -82,7 +77,6 @@ public class FontScaleTests : StarDriveTest
             {
                 var bake = font.Scaled(scale).XnaFont.GetGlyphs();
                 string lost = new(have.Where(c => !bake.ContainsKey(c)).OrderBy(c => c).ToArray());
-                // a letter of the translations that the 1x font draws, the bake must draw too, not as blank space
                 string blank = new(Letters.Where(c => inked.TryGetValue(c, out var g) && g.BoundsInTexture.Width > 1
                     && bake.TryGetValue(c, out var b) && b.BoundsInTexture.Width <= 1 && b.BoundsInTexture.Height <= 1).ToArray());
                 if (lost.Length > 0 || blank.Length > 0)
@@ -97,10 +91,8 @@ public class FontScaleTests : StarDriveTest
         Assert.IsFalse(missing, report.ToString());
     }
 
-    // letters of the game's translations beyond ASCII: Spanish, German, Portuguese, Polish, Russian, Ukrainian
     const string Letters = "ñáéíóúü¿¡äöüßÄÖÜãõçâêôÃÕÇąćęłńóśźżĄĆĘŁŃŚŹŻжщыэюяЖЩЫЭЮЯєіїґЄІЇҐ–—‘’“”„";
 
-    // "U+0100-U+017F U+2013" for a sorted run of characters
     static string Ranges(string sorted)
     {
         var parts = new System.Collections.Generic.List<string>();
@@ -114,7 +106,6 @@ public class FontScaleTests : StarDriveTest
         return string.Join(" ", parts);
     }
 
-    // every font the game loads
     internal static Font[] AllFonts => typeof(Fonts).GetProperties(BindingFlags.Public | BindingFlags.Static)
         .Select(p => p.GetValue(null)).OfType<Font>().Distinct().ToArray();
 

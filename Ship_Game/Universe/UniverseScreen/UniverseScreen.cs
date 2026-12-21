@@ -147,7 +147,6 @@ namespace Ship_Game
 
         public override bool HelpKeyOpensCodex => true;
 
-        // the HUD is drawn at the UI Scale, the 3D galaxy at full resolution: ProjectToScreen converts between them
         public ExoticBonusesWindow ExoticBonusesWindow;
         public FreighterUtilizationWindow FreighterUtilizationWindow;
         public bool DefiningAO; // are we defining a new AO?
@@ -375,7 +374,7 @@ namespace Ship_Game
             {
                 SnapViewColony(viewedPlanet, combatView, viewBefore.StayOnViewedPlanet);
                 (transitionStartPosition, HeightBeforePlanetView, returnToShip, StayOnViewedPlanet) = viewBefore;
-                LookingAtPlanet = workersPanel != null; // it may not open again (e.g. the debug view of an unexplored system)
+                LookingAtPlanet = workersPanel != null;
             }
         }
 
@@ -391,7 +390,6 @@ namespace Ship_Game
             MaxCamHeight = CAM_MAX;
             SetPerspectiveProjection(maxDistance: CAM_MAX);
 
-            // Viewport.Project gives screen pixels, so this compares with the screen, not the HUD's layout
             while (univSizeOnScreen < (Viewport.Width + 50))
             {
                 float univRadius = UState.Size / 2f;
@@ -411,7 +409,7 @@ namespace Ship_Game
             if (MaxCamHeight > CAM_MAX)
                 MaxCamHeight = CAM_MAX;
 
-            if (!loading && !IsUniverseInitialized) // a new game starts over its capital; a reload keeps the view
+            if (!loading && !IsUniverseInitialized)
                 CamPos = new Vector3d(Player.GetPlanets()[0].Position, 2750);
 
             CamDestination = CamPos;

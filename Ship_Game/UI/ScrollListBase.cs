@@ -39,7 +39,6 @@ namespace Ship_Game
         protected RectF ScrollBar, ScrollBarClickArea;
         protected RectF ScrollHousing;
 
-        /// <summary>The left edge of the scrollbar, which is drawn over the items' right end</summary>
         public float ScrollBarLeft => ScrollUp.X;
         protected int ScrollBarHover;
         protected bool ScrollUpHover, ScrollDownHover;

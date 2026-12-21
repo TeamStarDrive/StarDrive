@@ -321,7 +321,6 @@ namespace Ship_Game
             RefreshZOrder();
         }
 
-        // brings this child object in front of all the others: drawn last, over them
         public void BringToFrontZOrder(UIElementV2 child)
         {
             int maxZOrder = int.MinValue;

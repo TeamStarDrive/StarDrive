@@ -30,7 +30,6 @@ namespace Ship_Game
             Description = new LocalizedText(Trait.Trait.Description).Text;
         }
 
-        // every row is one height: tall enough for the longest description any trait can show at this list's width
         public override int ItemHeight
         {
             get
@@ -123,7 +122,6 @@ namespace Ship_Game
         const string NotEnoughPointsText = "(not enough points to spend).";
         static string ExcludedText(IEnumerable<string> excludedBy) => $"(excluded by {string.Join(", ", excludedBy)}).";
 
-        /// <summary>The longest description `trait` can show: excluded by every trait that excludes it, or short of points</summary>
         public static string LongestDescription(TraitEntry trait, IReadOnlyList<TraitEntry> all)
         {
             string description = new LocalizedText(trait.Trait.Description).Text;

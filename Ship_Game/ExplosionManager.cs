@@ -213,7 +213,6 @@ namespace Ship_Game
         static void DrawExplosion(SpriteBatch batch, in Viewport vp, in Matrix view, in Matrix projection, ExplosionState e)
         {
             // explosion center in screen coords
-            // in the galaxy's layout: screen pixels divided by the UI Scale
             float uiScale = UI.UIScale.Current;
             Vector2 expOnScreen = vp.ProjectTo2D(e.Pos, projection, view) / uiScale;
 

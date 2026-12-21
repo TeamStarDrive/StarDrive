@@ -177,19 +177,16 @@ namespace Ship_Game
             return 0;
         }
 
-        // the Active Module panel's stats scroll when they do not fit
-        float ActiveModScroll;     // how far the stats are scrolled up
-        float StatsBottom;         // as last drawn
+        float ActiveModScroll;
+        float StatsBottom;
         ShipModule ScrolledModule;
 
         void NoteBottom(float y) => StatsBottom = Math.Max(StatsBottom, y);
         void NoteStatBottom(in Vector2 cursor) => NoteBottom(cursor.Y + Fonts.Arial12Bold.LineSpacing);
 
-        // where the stats show: under the panel's tab, inside its frame
         RectF ActiveModView => new(ActiveModSubMenu.X, ActiveModSubMenu.Y + 30,
                                    ActiveModSubMenu.Width, ActiveModSubMenu.Height - 38);
 
-        /// <summary>How far the stats can scroll, 0 when they fit</summary>
         float ActiveModMaxScroll;
 
         void DrawActiveModuleData(SpriteBatch batch)

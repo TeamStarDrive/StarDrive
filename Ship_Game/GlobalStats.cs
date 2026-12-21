@@ -159,7 +159,6 @@ public static class GlobalStats
     // global option for Icon size
     public static int IconSize = 1;
 
-    // USER_EXPERIENCE
     public static bool EnableUIScale;
     public static float UIScale = 1.5f;
     public static int XRESBeforeUIScale;

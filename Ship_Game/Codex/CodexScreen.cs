@@ -33,7 +33,6 @@ namespace Ship_Game.Codex
         // Codex sizes to 60% of the screen on monitors big enough that 60%
         // width stays above 1024px; smaller screens get a fullscreen popup
         // so the layout (480px categories + body + margins) still fits.
-        // sized in the layout the popup will get
         static int CodexSize(int dim) => (int)(UI.UIScale.LayoutWidth * 0.6f) < 1024 ? dim : (int)(dim * 0.6f);
 
         public CodexScreen(GameScreen parent)

@@ -1,10 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Arial12_1p5x.spritefont: Arial12 at 1.5x, the sharper font drawn at UI Scale 1.5x (a spike).
-  Baked by Tools/BakeFonts.ps1 with XnaStyleFontProcessor, which draws text as XNA 3.1 did, so it looks
-  like the original Arial12.xnb. Size is in pixels, the size whose letters are as big as the original's
-  drawn 1.5x (three quarters of the 2x size): hinting made the small originals' letters a little bigger than their nominal size.
--->
 <XnaContent xmlns:Graphics="Microsoft.Xna.Framework.Content.Pipeline.Graphics">
   <Asset Type="Graphics:FontDescription">
     <FontName>Arial</FontName>
@@ -14,13 +8,8 @@
     <Style>Regular</Style>
     <DefaultCharacter>?</DefaultCharacter>
     <CharacterRegions>
-      <!-- The characters of the original 1x fonts (a superset of each), so every translation draws at 2x and 3x
-           as it does at 1x. Letters the typeface lacks are drawn from a fallback font, as XNA 3.1 did. -->
-      <!-- ASCII, Latin-1 and Latin Extended-A/B: English, Spanish, German, Portuguese, Polish ... -->
       <CharacterRegion><Start>&#x20;</Start><End>&#x24F;</End></CharacterRegion>
-      <!-- Cyrillic, with Ukrainian's Ґ ґ -->
       <CharacterRegion><Start>&#x400;</Start><End>&#x4FF;</End></CharacterRegion>
-      <!-- dashes and quotation marks: – — ‘ ’ “ ” „ -->
       <CharacterRegion><Start>&#x2013;</Start><End>&#x201F;</End></CharacterRegion>
     </CharacterRegions>
   </Asset>

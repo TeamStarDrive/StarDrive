@@ -6,10 +6,6 @@ using Rectangle = SDGraphics.Rectangle;
 
 namespace UnitTests.Graphics;
 
-/// <summary>
-/// A rectangle's outline has all four sides, each one pixel inside the rectangle's edge
-/// (the message box once showed no right side).
-/// </summary>
 [TestClass]
 public class DrawRectangleTests : StarDriveTest
 {
@@ -46,7 +42,6 @@ public class DrawRectangleTests : StarDriveTest
             return lit;
         }
 
-        // the sides' middles, clear of the corners another side lights
         Assert.AreEqual(RW - 2, Count(X + 1, Y, 1, 0, RW - 2), "top");
         Assert.AreEqual(RW - 2, Count(X + 1, Y + RH - 1, 1, 0, RW - 2), "bottom");
         Assert.AreEqual(RH - 2, Count(X, Y + 1, 0, 1, RH - 2), "left");
