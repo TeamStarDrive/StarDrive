@@ -352,8 +352,8 @@ namespace Ship_Game
         {
             var settings = GraphicsSettings.FromGlobalStats();
             (settings.Width, settings.Height) = (GameBase.ScreenWidth, GameBase.ScreenHeight);
-            (int displayW, int displayH) = DisplaySize;
-            if (settings.Width == displayW && settings.Height < displayH && settings.Height == GameBase.HeightInWindow(settings.Mode, displayH))
+            int displayH = DisplaySize.Height;
+            if (settings.Height < displayH && settings.Height == GameBase.HeightInWindow(settings.Mode, displayH))
                 settings.Height = displayH;
             return settings;
         }

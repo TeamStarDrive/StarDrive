@@ -633,11 +633,11 @@ public class UIScaleTests : UIScaleTestBase
             AssertEqual(ScalesThatFit(3840, GameBase.HeightInWindow(WindowMode.Windowed, 2160)), scales.Count);
         });
 
-        OnScreen(display.Width, GameBase.HeightInWindow(WindowMode.Windowed, display.Height), 1, () =>
+        foreach (int width in new[] { display.Width, display.Width - 100 }) OnScreen(width, GameBase.HeightInWindow(WindowMode.Windowed, display.Height), 1, () =>
         {
             GlobalStats.WindowMode = WindowMode.Windowed;
             OptionsScreen options = Open(new OptionsScreen(new MainMenuScreen()));
-            AssertEqual($"{display.Width} x {display.Height}", AllElements(options).OfType<DropOptions<(int, int)>>().Single().ActiveName);
+            AssertEqual($"{width} x {display.Height}", AllElements(options).OfType<DropOptions<(int, int)>>().Single().ActiveName);
         });
 
         static int ScalesThatFit(int w, int h) => System.Math.Max(1, UIScale.Scales.Count(s => s > 1f && UIScale.Fit(s, w, h) == s));
