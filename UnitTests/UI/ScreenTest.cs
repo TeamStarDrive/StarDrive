@@ -33,7 +33,7 @@ public class ScreenTest : StarDriveTest
     {
         public string Name;
         public int Width, Height;
-        public int UIScale; // the scale the screen was drawn at (the option, at most what fits)
+        public float UIScale; // the scale the screen was drawn at (the option, at most what fits)
         public readonly Array<UIScale.TextDraw> Texts = new();
         public string PngPath;
 
@@ -48,10 +48,10 @@ public class ScreenTest : StarDriveTest
     /// Opens the screen `open` makes (and any parents it opens on the way) on a `width` x `height` screen
     /// at UI Scale `uiScale`, runs it for `seconds`, then draws and captures a frame.
     /// </summary>
-    protected ScreenShot Capture(string name, int width, int height, int uiScale, Func<GameScreen> open, float seconds = 1.5f,
+    protected ScreenShot Capture(string name, int width, int height, float uiScale, Func<GameScreen> open, float seconds = 1.5f,
                                  Func<GameScreen, bool> ready = null)
     {
-        int oldScale = GlobalStats.UIScale;
+        float oldScale = GlobalStats.UIScale;
         GraphicsDevice device = Game.GraphicsDevice;
         using var frame = new RenderTarget2D(device, width, height, mipMap: false, SurfaceFormat.Color,
                                              DepthFormat.Depth24Stencil8, 0, RenderTargetUsage.PreserveContents);
@@ -120,9 +120,9 @@ public class ScreenTest : StarDriveTest
     /// (0: the game picks), then closes every screen it opened and puts the screen and option back.
     /// For tests that change the screen or the option while screens are open, e.g. as Options' Apply does.
     /// </summary>
-    protected static void OnScreen(int width, int height, int uiScale, Action test)
+    protected static void OnScreen(int width, int height, float uiScale, Action test)
     {
-        int oldScale = GlobalStats.UIScale;
+        float oldScale = GlobalStats.UIScale;
         try
         {
             GlobalStats.UIScale = uiScale;
@@ -135,7 +135,7 @@ public class ScreenTest : StarDriveTest
         }
     }
 
-    static void CloseScreensAndRestore(int oldScale)
+    static void CloseScreensAndRestore(float oldScale)
     {
         foreach (GameScreen screen in Game.Manager.Screens.Reverse().ToArray())
             Game.Manager.RemoveScreen(screen); // not ExitScreen: some screens save settings when they exit
@@ -181,11 +181,17 @@ public class ScreenTest : StarDriveTest
     // `ready`: frames run until the screen says it is (a loading screen done loading), not just for a set time
     protected ScreenShot[] CaptureAtEachScale(string name, Func<GameScreen> open, Func<GameScreen, bool> ready = null)
     {
-        var shots = new ScreenShot[UIScale.Max];
-        for (int scale = 1; scale <= UIScale.Max; ++scale)
-            shots[scale - 1] = Capture($"{name}_{scale}x", 1920 * scale, 1080 * scale, scale, open, ready: ready);
+        var shots = new ScreenShot[UIScale.Scales.Length];
+        for (int i = 0; i < shots.Length; ++i)
+        {
+            float scale = UIScale.Scales[i];
+            shots[i] = Capture($"{name}_{ScaleTag(scale)}", (int)(1920 * scale), (int)(1080 * scale), scale, open, ready: ready);
+        }
         return shots;
     }
+
+    /// <summary>A scale in a file name: 1x, 1p5x, 2x, 3x</summary>
+    protected static string ScaleTag(float scale) => scale == 1.5f ? "1p5x" : $"{scale}x";
 
     /// <summary>The texts not drawn at every scale, such as a random tip on a loading screen</summary>
     protected static string[] TextsNotAtEveryScale(ScreenShot[] shots)
@@ -214,7 +220,7 @@ public class ScreenTest : StarDriveTest
 
         foreach (ScreenShot shot in shots)
         {
-            int scale = shot.Width / 1920;
+            float scale = shot.Width / 1920f;
             if (shot.UIScale != scale)
             {
                 problems.AppendLine($"{shot.Name}: drawn at {shot.UIScale}x, not {scale}x");
@@ -281,7 +287,7 @@ public class ScreenTest : StarDriveTest
     }
 
     // each 1x text found again `scale` times bigger and as many times further from the top left
-    static UIScale.TextDraw[] NotScaledFrom(UIScale.TextDraw[] oneX, UIScale.TextDraw[] texts, int scale)
+    static UIScale.TextDraw[] NotScaledFrom(UIScale.TextDraw[] oneX, UIScale.TextDraw[] texts, float scale)
     {
         var bad = new Array<UIScale.TextDraw>();
         foreach (UIScale.TextDraw t in oneX)

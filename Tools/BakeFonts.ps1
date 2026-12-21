@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Rebuilds the sharper _2x/_3x fonts for UI Scale (game/Content/Fonts/*_2x.xnb, *_3x.xnb) from their .spritefont files.
+  Rebuilds the sharper _1p5x/_2x/_3x fonts for UI Scale (game/Content/Fonts/*_1p5x.xnb, *_2x.xnb, *_3x.xnb) from their .spritefont files.
 
 .DESCRIPTION
   The original 1x fonts were baked by XNA 3.1 and are never rebuilt. The _2x/_3x fonts are baked with
@@ -13,10 +13,13 @@
 .PARAMETER Fonts
   Only these fonts, e.g. -Fonts Arial12Bold,Tahoma10. Default: all.
 
+.PARAMETER Scales
+  Only these bakes, e.g. -Scales 1p5x. Default: all (1p5x, 2x, 3x).
+
 .EXAMPLE
   pwsh Tools/BakeFonts.ps1
 #>
-param([string[]]$Fonts)
+param([string[]]$Fonts, [string[]]$Scales)
 $ErrorActionPreference = 'Stop'
 
 $root      = Split-Path $PSScriptRoot -Parent
@@ -35,9 +38,11 @@ if (-not (Test-Path $mgcb)) {
     if ($LASTEXITCODE) { throw 'Installing dotnet-mgcb failed' }
 }
 
-$sources = Get-ChildItem $fontDir -Filter '*_?x.spritefont' |
-    Where-Object { -not $Fonts -or ($Fonts -contains ($_.BaseName -replace '_\dx$', '')) }
-if (-not $sources) { throw "No _2x/_3x .spritefont files match '$Fonts'" }
+$bake = '_(\d|1p5)x$' # Arial12Bold_1p5x, Arial12Bold_2x ...
+$sources = Get-ChildItem $fontDir -Filter '*x.spritefont' | Where-Object { $_.BaseName -match $bake } |
+    Where-Object { -not $Fonts -or ($Fonts -contains ($_.BaseName -replace $bake, '')) } |
+    Where-Object { -not $Scales -or ($Scales -contains ($_.BaseName -split '_')[-1]) }
+if (-not $sources) { throw "No _1p5x/_2x/_3x .spritefont files match '$Fonts' '$Scales'" }
 
 # mgcb is given paths relative to the font folder, and builds into a scratch folder first, so a failed
 # bake leaves the game's fonts as they were

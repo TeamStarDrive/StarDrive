@@ -158,8 +158,8 @@ public static class GlobalStats
     public static int IconSize = 1;
 
     // USER_EXPERIENCE
-    // 1, 2 or 3; 0 until the player picks one (see UI.UIScale.Setting)
-    public static int UIScale;
+    // 1, 1.5, 2 or 3; 0 until the player picks one (see UI.UIScale.Setting)
+    public static float UIScale;
     // set once the saved resolution has been through MoveResolutionSavedBeforeDpiAware, so a chosen size stays
     public static bool ResolutionIsDpiAware;
 
@@ -386,7 +386,8 @@ public static class GlobalStats
         GetSetting(config, "PauseOnNotification", ref PauseOnNotification);
         GetSetting(config, "IconSize", ref IconSize);
         IconSize = Math.Max(1, IconSize); // BUGFIX: must be at least 1
-        GetSetting(config, "UIScale", ref UIScale);
+        // written with InvariantCulture (WriteSetting), so 1.5 is not read as 15 where ',' is the decimal point
+        GetSetting(config, "UIScale", ref UIScale, (string s, out float v) => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v));
         GetSetting(config, "ZoomTracking", ref ZoomTracking);
         GetSetting(config, "CameraPanSpeed", ref CameraPanSpeed);
         GetSetting(config, "AltArcControl", ref AltArcControl);

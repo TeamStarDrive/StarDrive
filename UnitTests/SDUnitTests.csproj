@@ -130,6 +130,7 @@
     <Compile Include="Graphics\DdsReaderTests.cs" />
     <Compile Include="Graphics\DistortionComponentTests.cs" />
     <Compile Include="Graphics\DrawRectangleTests.cs" />
+    <Compile Include="UI\OneAndAHalfScaleTests.cs" />
     <Compile Include="Graphics\FillRectangleRectFTests.cs" />
     <Compile Include="Graphics\FogOfWarTests.cs" />
     <Compile Include="Graphics\FbxMaterialSurveyTests.cs" />

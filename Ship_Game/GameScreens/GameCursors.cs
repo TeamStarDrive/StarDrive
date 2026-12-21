@@ -42,7 +42,7 @@ namespace Ship_Game.GameScreens
         static Cursor CurrentOSCursor;
         static Form TargetForm;
 
-        static int LoadedScale = 1;
+        static float LoadedScale = 1f;
 
         public static void Initialize(GameBase game, bool software)
         {
@@ -162,9 +162,9 @@ namespace Ship_Game.GameScreens
                         return null; // is the file corrupted?
                     }
                 }
-                if (LoadedScale > 1) // OS cursors are shown at their own size
+                if (LoadedScale > 1f) // OS cursors are shown at their own size
                 {
-                    var scaled = new Bitmap(bitmap.Width * LoadedScale, bitmap.Height * LoadedScale);
+                    var scaled = new Bitmap((int)MathF.Round(bitmap.Width * LoadedScale), (int)MathF.Round(bitmap.Height * LoadedScale));
                     using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(scaled))
                     {
                         g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;

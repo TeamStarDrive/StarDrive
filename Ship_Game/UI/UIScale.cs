@@ -8,14 +8,17 @@ using XnaMatrix = Microsoft.Xna.Framework.Matrix;
 namespace Ship_Game.UI
 {
     /// <summary>
-    /// The UI Scale option (1x, 2x, 3x) and the scale context a screen is handled in.
+    /// The UI Scale option (1x, 1.5x, 2x, 3x) and the scale context a screen is handled in.
     ///
     /// A screen is laid out at the screen size divided by its scale (1920x1080 on a 3840x2160 screen at 2x) and
     /// drawn through a matching transform, so its existing layout code is unchanged and everything comes out that
     /// many times bigger. While ScreenManager handles a screen, Current is its scale: sprite batches, scissor rects,
     /// the mouse, fonts and tooltips follow it.
     ///
-    /// Text is drawn from fonts baked at 2x and 3x (Font.AtlasFor), so it stays sharp. Textures are stretched from
+    /// A layout that is not a whole number of pixels (2560 / 1.5) is rounded up (LayoutSize), and scissor rects round
+    /// each edge to a pixel (ToScreen).
+    ///
+    /// Text is drawn from fonts baked at 1.5x, 2x and 3x (Font.AtlasFor), so it stays sharp. Textures are stretched from
     /// their 1x pixels. Native-resolution art could be added without layout changes: a `name@2x` image beside each
     /// texture, linked to it in TextureAtlas.CreateLookup and drawn by the SubTexture overloads in SpriteExtensions
     /// when stretched past its own size; cursors would load theirs in GameCursors.LoadCursor.
@@ -24,6 +27,9 @@ namespace Ship_Game.UI
     {
         public const int Max = 3;
 
+        /// <summary>The scales the option offers, each where it leaves at least a MinLayoutWidth x MinLayoutHeight layout</summary>
+        public static readonly float[] Scales = { 1f, 1.5f, 2f, 3f };
+
         // the smallest layout the game supports
         public const int MinLayoutWidth = 1280, MinLayoutHeight = 720;
 
@@ -31,37 +37,43 @@ namespace Ship_Game.UI
         [ThreadStatic] static GameScreen CurrentScreen;
 
         /// <summary>The scale of the screen being handled right now on this thread, 1 outside any screen</summary>
-        public static int Current => CurrentScreen?.LayoutScale ?? 1;
+        public static float Current => CurrentScreen?.LayoutScale ?? 1f;
 
         /// <summary>The scale used until the player picks one: 2x from 1440 tall, 3x from 2880 (5K)</summary>
-        public static int DefaultFor(int screenWidth, int screenHeight)
+        public static float DefaultFor(int screenWidth, int screenHeight)
             => screenHeight >= 4 * MinLayoutHeight ? 3 : screenHeight >= 2 * MinLayoutHeight ? 2 : 1;
 
         /// <summary>The UI Scale option: the player's choice, else the default for this screen</summary>
-        public static int Setting
+        public static float Setting
         {
             get
             {
-                int chosen = GlobalStats.UIScale;
+                float chosen = GlobalStats.UIScale;
                 return chosen is >= 1 and <= Max ? chosen : DefaultFor(GameBase.ScreenWidth, GameBase.ScreenHeight);
             }
         }
 
         /// <summary>The largest scale up to `wanted` that leaves at least a MinLayoutWidth x MinLayoutHeight layout</summary>
-        public static int Fit(int wanted, int screenWidth, int screenHeight)
+        public static float Fit(float wanted, int screenWidth, int screenHeight)
         {
-            int scale = Math.Max(1, Math.Min(wanted, Max));
-            while (scale > 1 && (screenWidth / scale < MinLayoutWidth || screenHeight / scale < MinLayoutHeight))
-                --scale;
-            return scale;
+            for (int i = Scales.Length - 1; i > 0; --i)
+            {
+                float scale = Scales[i];
+                if (scale <= wanted + 0.01f && LayoutSize(screenWidth, scale) >= MinLayoutWidth && LayoutSize(screenHeight, scale) >= MinLayoutHeight)
+                    return scale;
+            }
+            return 1f;
         }
 
+        /// <summary>screenPixels in a layout scale times bigger, rounded up so a full-screen layout covers every pixel (2560 at 1.5x is 1707)</summary>
+        public static int LayoutSize(int screenPixels, float scale) => (int)MathF.Ceiling(screenPixels / scale - 0.001f);
+
         /// <summary>The scale screens get: the UI Scale option, at most what fits</summary>
-        public static int ForScreens => Fit(Setting, GameBase.ScreenWidth, GameBase.ScreenHeight);
+        public static float ForScreens => Fit(Setting, GameBase.ScreenWidth, GameBase.ScreenHeight);
 
         /// <summary>The size a scaled screen is laid out in</summary>
-        public static int LayoutWidth  => GameBase.ScreenWidth  / ForScreens;
-        public static int LayoutHeight => GameBase.ScreenHeight / ForScreens;
+        public static int LayoutWidth  => LayoutSize(GameBase.ScreenWidth,  ForScreens);
+        public static int LayoutHeight => LayoutSize(GameBase.ScreenHeight, ForScreens);
 
         /// <summary>The whole screen in the current scale's layout coordinates</summary>
         public static Vector2 ScreenSize => GameBase.ScreenSize / Current;
@@ -72,19 +84,23 @@ namespace Ship_Game.UI
         /// <summary>A rect in the current scale's layout coordinates, as screen pixels</summary>
         public static Rectangle ToScreen(in Rectangle r)
         {
-            int s = Current;
-            return s == 1 ? r : new Rectangle(r.X * s, r.Y * s, r.Width * s, r.Height * s);
+            float s = Current;
+            if (s == 1f) return r;
+            // each edge rounded on its own, so rects that touch in the layout still touch on the screen
+            int x0 = (int)MathF.Round(r.X * s), y0 = (int)MathF.Round(r.Y * s);
+            int x1 = (int)MathF.Round((r.X + r.Width) * s), y1 = (int)MathF.Round((r.Y + r.Height) * s);
+            return new Rectangle(x0, y0, x1 - x0, y1 - y0);
         }
 
         /// <summary>A layout coordinate rounded to a whole screen pixel</summary>
         public static float Snap(float layout)
         {
-            int s = Current;
+            float s = Current;
             return MathF.Round(layout * s) / s;
         }
 
         /// <summary>A point in the current scale's layout coordinates, as screen pixels</summary>
-        public static Vector2 ToScreen(Vector2 pos) => Current == 1 ? pos : pos * Current;
+        public static Vector2 ToScreen(Vector2 pos) => Current == 1f ? pos : pos * Current;
 
         /// <summary>Handles `screen` in its scale until disposed: `using (UIScale.Enter(screen)) screen.Draw(...)`</summary>
         public static Scope Enter(GameScreen screen) => new(screen);
@@ -114,7 +130,7 @@ namespace Ship_Game.UI
         {
             if (!GlobalStats.UIScaleDebug)
                 return false;
-            int expected = ForScreens;
+            float expected = ForScreens;
             if (expected <= 1 || font.PixelScale * Current >= expected - 0.01f)
                 return false;
 
@@ -148,7 +164,7 @@ namespace Ship_Game.UI
             Action<TextDraw> report = OnTextDrawn;
             if (report == null || text.IsEmpty())
                 return;
-            int s = Current;
+            float s = Current;
             Vector2 size = font.MeasureString(text) * extraScale;
             if (BatchTransform is XnaMatrix m) // where the batch's own transform (a camera, a zoom) puts it
             {

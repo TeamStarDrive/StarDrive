@@ -67,20 +67,22 @@ public class UIScaleScreenTests : ScreenTest
             else
                 Assert.AreNotEqual("1920 x 1080", resolution.ActiveName, "not the layout's size");
 
-            var scales = all.OfType<DropOptions<int>>().Single();
-            AssertEqual(3, scales.Count, "3840x2160 fits 1x, 2x and 3x");
+            var scales = all.OfType<DropOptions<float>>().Single();
+            AssertEqual(4, scales.Count, "3840x2160 fits 1x, 1.5x, 2x and 3x");
             AssertEqual("2x", scales.ActiveName);
 
-            // the drop-downs down the left column (resolution, scale, sound device, language) start in one line
-            UIElementV2[] dropDowns = all.Filter(e => e.GetType().IsGenericType && e.GetType().GetGenericTypeDefinition() == typeof(DropOptions<>));
-            AssertEqual(4, dropDowns.Length);
+            // the drop-downs down the left column (resolution, scale, language) start in one line; the sound device's
+            // keeps its own place, wider and further left
+            UIElementV2[] dropDowns = all.Filter(e => e.GetType().IsGenericType && e.GetType().GetGenericTypeDefinition() == typeof(DropOptions<>)
+                                                      && e.GetType().GenericTypeArguments[0].Name != "MMDevice");
+            AssertEqual(3, dropDowns.Length);
             foreach (UIElementV2 dropDown in dropDowns)
                 AssertEqual(resolution.X, dropDown.X, $"{dropDown.GetType().GenericTypeArguments[0].Name} is not in line with the Resolution drop-down");
         });
         OnScreen(2560, 1440, 2, () =>
         {
             var options = Open(new OptionsScreen(MainMenu()));
-            AssertEqual(2, AllElements(options).OfType<DropOptions<int>>().Single().Count, "3x needs 3840x2160, so 2560x1440 lists 1x and 2x");
+            AssertEqual(3, AllElements(options).OfType<DropOptions<float>>().Single().Count, "3x needs 3840x2160, so 2560x1440 lists 1x, 1.5x and 2x");
         });
     }
     [TestMethod] public void AvailableModsScales() => CheckScreen(typeof(AvailableModsScreen), () => new AvailableModsScreen(MainMenu()));
@@ -138,12 +140,12 @@ public class UIScaleScreenTests : ScreenTest
     }
 
     [TestMethod]
-    public void TwoTimesFallsBackToOneWhenTheScreenIsTooShort()
+    public void TwoTimesFallsBackToOneAndAHalfWhenTheScreenIsTooShort()
     {
         LoadAllGameData();
         // 3440x1440 under 125% Windows scaling, as the game saw it before it was DPI-aware
         ScreenShot shot = Capture("MainMenu_2752x1152_asked2x", 2752, 1152, 2, MainMenu);
-        AssertEqual(1, shot.UIScale, "a 2x layout would be 576 tall, under the 720 minimum");
+        AssertEqual(1.5f, shot.UIScale, "a 2x layout would be 576 tall, under the 720 minimum; 1.5x leaves 768");
     }
 
     // the letters of "New Game", as drawn in the frame, in the middle of the button: measured on the picture,
@@ -160,7 +162,7 @@ public class UIScaleScreenTests : ScreenTest
                      return menu;
                  }))
         {
-            int scale = shot.UIScale;
+            float scale = shot.UIScale;
             UIScale.TextDraw text = shot.Of<MainMenuScreen>().First(t => t.Text == newGame.Text.Text);
             (int top, int bottom) = InkRows(shot.PngPath, text.Rect);
             float inkCenter = (top + bottom + 1) / 2f;
@@ -248,6 +250,8 @@ public class UIScaleScreenTests : ScreenTest
             OnScreen(w, h, 1, () =>
             {
                 RaceDesignScreen race = RaceDesign();
+                foreach (TraitEntry t in race.AllTraits) // the race's own traits, so the two picked share the first row
+                    t.Selected = false;
                 TraitEntry longest = race.AllTraits.Filter(t => t.Trait.Cost >= 0)
                                          .FindMax(t => t.Trait.LocalizedName.Text.Length);
                 TraitEntry negative = race.AllTraits.First(t => t.Trait.Cost < 0 && t != longest);
@@ -265,6 +269,38 @@ public class UIScaleScreenTests : ScreenTest
                     Assert.IsTrue(gap >= 15, $"at {w}x{h} \"{row.LeftText}\" is {gap} from the negative column");
                 }
             });
+        }
+    }
+
+    // Combined Arms has a main menu of its own (Mods/Combined Arms/UI/MMenu.CA.yaml): captured at 1x and at 4K's 2x,
+    // to compare with vanilla's. The mod is switched on for this test only, without saving it to the settings.
+    [TestMethod]
+    public void CombinedArmsMainMenu()
+    {
+        var globals = new System.IO.FileInfo("Mods/Combined Arms/Globals.yaml");
+        if (!globals.Exists)
+            Assert.Inconclusive("Combined Arms is not installed in game/Mods");
+        try
+        {
+            // as LoadItAll loads a mod, without LoadItAll's SaveActiveMod (LoadAllGameData loads vanilla)
+            LoadedExtraData = true;
+            ScreenManager.Instance.UpdateGraphicsDevice();
+            ResourceManager.UnloadAllData(ScreenManager.Instance);
+            typeof(ResourceManager).GetMethod("LoadAllResources", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+                .Invoke(null, new object[] { ScreenManager.Instance, new ModEntry(GamePlayGlobals.Deserialize(globals)) });
+            Assert.IsTrue(GlobalStats.HasMod, "setup: Combined Arms is the active mod");
+            ScreenShot oneX = Capture("CombinedArmsMainMenu_1x", 1920, 1080, 1, MainMenu, seconds: 4);
+            ScreenShot twoX = Capture("CombinedArmsMainMenu_3840x2160_2x", 3840, 2160, 2, MainMenu, seconds: 4);
+            Capture("CombinedArmsMainMenu_3440x1440_1x", 3440, 1440, 1, MainMenu, seconds: 4); // ultrawide 21:9
+            Capture("CombinedArmsMainMenu_3440x1440_2x", 3440, 1440, 2, MainMenu, seconds: 4);
+            UIScale.TextDraw[] texts = Merged(twoX.Of<MainMenuScreen>());
+            UIScale.TextDraw[] overlapping = Overlapping(texts);
+            if (overlapping.Length > 0)
+                Assert.Fail($"{twoX.Name} (see {twoX.PngPath}, and {oneX.PngPath}):\n{Describe(overlapping)}");
+        }
+        finally
+        {
+            GlobalStats.SetActiveModNoSave(null);
         }
     }
 

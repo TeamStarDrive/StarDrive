@@ -21,7 +21,7 @@ namespace Ship_Game.Graphics
         public readonly float DrawScale;
 
         /// <summary>Size of this font relative to its base font: 2 is twice as big</summary>
-        public readonly int PixelScale;
+        public readonly float PixelScale;
 
         public readonly int LineSpacing;
         public readonly float SpaceWidth; // width of a single whitespace " " character in fractions of a pixel
@@ -34,9 +34,14 @@ namespace Ship_Game.Graphics
         public int NumCharacters => XnaFont.Characters.Count;
 
         readonly Font BaseFont; // the unscaled font, this for a base font
-        // this font at each UI Scale, [1] is the base font: drawn from atlases baked that many times bigger
-        // (Fonts/<fontPath>_2x.xnb, _3x.xnb, see Tools/BakeFonts.ps1), else the biggest one below stretched
+        // this font at each half step of scale, [Step(1)] is the base font: drawn from atlases baked that many times
+        // bigger (Fonts/<fontPath>_1p5x.xnb, _2x.xnb, _3x.xnb, see Tools/BakeFonts.ps1), else the biggest one below stretched
         readonly Font[] ScaledFonts;
+
+        // the index of scale in ScaledFonts: scales come in half steps (1, 1.5, 2, 2.5, 3)
+        static int Step(float scale) => (int)MathF.Round(scale * 2f);
+        // the bake for a half step, null for one without (2.5x)
+        static string BakeSuffix(int step) => step == 3 ? "_1p5x" : step % 2 == 0 ? $"_{step / 2}x" : null;
 
         public override string ToString() => $"{Name} LineHeight={LineSpacing} Scale={PixelScale}";
 
@@ -46,19 +51,21 @@ namespace Ship_Game.Graphics
             XnaFont = LoadAtlas(content, fontPath, monoSpaceSpacing);
             BaseFont = this;
             DrawScale = 1f;
-            PixelScale = 1;
+            PixelScale = 1f;
 
             LineSpacing = XnaFont.LineSpacing;
             SpaceWidth = XnaFont.MeasureString(" ").X;
             CapCenter = MeasureCapCenter(XnaFont);
 
-            ScaledFonts = new Font[UI.UIScale.Max + 1];
-            ScaledFonts[0] = ScaledFonts[1] = this;
-            (SpriteFont atlas, int atlasScale) = (XnaFont, 1);
-            for (int scale = 2; scale <= UI.UIScale.Max; ++scale)
+            ScaledFonts = new Font[Step(UI.UIScale.Max) + 1];
+            for (int step = 0; step <= Step(1f); ++step)
+                ScaledFonts[step] = this;
+            (SpriteFont atlas, float atlasScale) = (XnaFont, 1f);
+            for (int step = Step(1f) + 1; step < ScaledFonts.Length; ++step)
             {
-                string hiRes = $"{fontPath}_{scale}x";
-                if (HiResAtlasExists(content, fontPath, hiRes))
+                float scale = step / 2f;
+                string hiRes = BakeSuffix(step) is string suffix ? fontPath + suffix : null;
+                if (hiRes != null && HiResAtlasExists(content, fontPath, hiRes))
                 {
                     try
                     {
@@ -69,7 +76,7 @@ namespace Ship_Game.Graphics
                         Log.Warning($"Font {hiRes} failed to load: {e.Message}");
                     }
                 }
-                ScaledFonts[scale] = new Font(this, atlas, atlasScale, scale);
+                ScaledFonts[step] = new Font(this, atlas, atlasScale, scale);
             }
         }
 
@@ -82,16 +89,16 @@ namespace Ship_Game.Graphics
         }
 
         // A scaled variant of baseFont, drawing from `atlas` which is `atlasScale` times the base point size
-        Font(Font baseFont, SpriteFont atlas, int atlasScale, int pixelScale)
+        Font(Font baseFont, SpriteFont atlas, float atlasScale, float pixelScale)
         {
             Name = baseFont.Name;
             XnaFont = atlas;
             BaseFont = baseFont;
             ScaledFonts = baseFont.ScaledFonts;
             PixelScale = pixelScale;
-            DrawScale = pixelScale / (float)atlasScale;
+            DrawScale = pixelScale / atlasScale;
 
-            LineSpacing = baseFont.LineSpacing * pixelScale;
+            LineSpacing = (int)MathF.Round(baseFont.LineSpacing * pixelScale);
             SpaceWidth = XnaFont.MeasureString(" ").X * DrawScale;
             CapCenter = baseFont.CapCenter * pixelScale; // in proportion to the base font, as LineSpacing is
             AtlasOffsetY = MathF.Round(CapCenter - MeasureCapCenter(atlas) * DrawScale);
@@ -138,7 +145,7 @@ namespace Ship_Game.Graphics
                                   baseFont.Spacing * scale, kerning, atlas.DefaultCharacter);
         }
 
-        // a mod that replaces a font without its own _2x/_3x gets its font scaled up, not vanilla's atlases
+        // a mod that replaces a font without its own _1p5x/_2x/_3x gets its font scaled up, not vanilla's atlases
         static bool HiResAtlasExists(GameContentManager content, string fontPath, string hiResPath)
         {
             string font = $"Fonts/{fontPath}.xnb";
@@ -154,20 +161,20 @@ namespace Ship_Game.Graphics
         }
 
         /// <summary>This font `scale` times bigger, from a sharper atlas when there is one</summary>
-        public Font Scaled(int scale)
+        public Font Scaled(float scale)
         {
             if (scale <= UI.UIScale.Max)
-                return ScaledFonts[Math.Max(scale, 1)];
-            Font biggest = ScaledFonts[UI.UIScale.Max]; // stretched further
-            return new Font(BaseFont, biggest.XnaFont, (int)(UI.UIScale.Max / biggest.DrawScale), scale);
+                return ScaledFonts[Math.Max(Step(scale), Step(1f))];
+            Font biggest = ScaledFonts[Step(UI.UIScale.Max)]; // stretched further
+            return new Font(BaseFont, biggest.XnaFont, UI.UIScale.Max / biggest.DrawScale, scale);
         }
         /// <summary>
         /// The atlas to draw this font with, and its scale, inside a sprite batch already scaled `contextScale` times;
         /// `offsetY` moves the text down so its letters land where this font's measurements put them.
         /// </summary>
-        public SpriteFont AtlasFor(int contextScale, out float drawScale, out float offsetY)
+        public SpriteFont AtlasFor(float contextScale, out float drawScale, out float offsetY)
         {
-            if (contextScale <= 1)
+            if (contextScale <= 1f)
             {
                 drawScale = DrawScale;
                 offsetY = AtlasOffsetY;

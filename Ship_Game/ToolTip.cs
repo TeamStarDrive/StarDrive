@@ -86,7 +86,7 @@ namespace Ship_Game
                 maxWidth = DefaultWidth;
 
             // tips are drawn at the UI Scale and placed in screen pixels
-            int uiScale = UIScale.ForScreens;
+            float uiScale = UIScale.ForScreens;
             var font = GetTipFont.Scaled(uiScale);
             tipItem = new(minShowTime, font);
             ActiveTips.Add(tipItem);
@@ -104,11 +104,11 @@ namespace Ship_Game
                 size.Y += font.LineSpacing;
 
             Vector2 pos = UIScale.ToScreen(position ?? GameBase.ScreenManager.input.CursorPosition);
-            var tipRect = new Rectangle((int)pos.X  + 10*uiScale, (int)pos.Y  + 10*uiScale,
-                                        (int)size.X + 20*uiScale, (int)size.Y + 10*uiScale);
+            var tipRect = new Rectangle((int)(pos.X  + 10*uiScale), (int)(pos.Y  + 10*uiScale),
+                                        (int)(size.X + 20*uiScale), (int)(size.Y + 10*uiScale));
 
             if (tipRect.X + tipRect.Width > GameBase.ScreenWidth)
-                tipRect.X -= (tipRect.Width + 10*uiScale);
+                tipRect.X -= (int)(tipRect.Width + 10*uiScale);
 
             while (tipRect.Y + tipRect.Height > GameBase.ScreenHeight)
                 tipRect.Y -= 1;

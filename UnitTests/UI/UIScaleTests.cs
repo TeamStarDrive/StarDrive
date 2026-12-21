@@ -28,7 +28,7 @@ public class UIScaleTests : ScreenTest
         AssertEqual(2, UIScale.Fit(2, 3840, 2160), "4K at 2x is laid out in 1920x1080");
         AssertEqual(3, UIScale.Fit(3, 3840, 2160), "4K at 3x is laid out in 1280x720, the smallest the game supports");
         AssertEqual(2, UIScale.Fit(3, 2560, 1440), "1440p cannot fit 3x");
-        AssertEqual(1, UIScale.Fit(2, 1920, 1080), "1080p stays at 1x");
+        AssertEqual(1.5f, UIScale.Fit(2, 1920, 1080), "1080p at 2x gets 1.5x, laid out in 1280x720");
         AssertEqual(UIScale.Max, UIScale.Fit(9, 7680, 4320), "never above the biggest option");
         AssertEqual(1, UIScale.Fit(0, 3840, 2160), "never below 1x");
     }
@@ -36,7 +36,7 @@ public class UIScaleTests : ScreenTest
     [TestMethod]
     public void ThePlayersChoiceWinsOverTheDefault()
     {
-        int saved = GlobalStats.UIScale;
+        float saved = GlobalStats.UIScale;
         try
         {
             GlobalStats.UIScale = 3;

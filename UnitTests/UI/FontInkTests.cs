@@ -33,15 +33,15 @@ public class FontInkTests : ScreenTest
         var problems = new StringBuilder();
         var at = new Vector2(100, 100); // in the layout
 
-        for (int scale = 1; scale <= UIScale.Max; ++scale)
+        foreach (float scale in UIScale.Scales)
         {
-            int s = scale;
-            OnScreen(1920 * s, 1080 * s, s, () =>
+            float s = scale;
+            OnScreen((int)(1920 * s), (int)(1080 * s), s, () =>
             {
                 var screen = new ScaledScreen();
                 AssertEqual(s, screen.LayoutScale);
                 GraphicsDevice device = Game.GraphicsDevice;
-                using var frame = new RenderTarget2D(device, 400 * s, 200 * s);
+                using var frame = new RenderTarget2D(device, (int)(400 * s), (int)(200 * s));
                 var pixels = new XnaColor[frame.Width * frame.Height];
                 SpriteBatch batch = Game.Manager.SpriteBatch;
 

@@ -84,8 +84,8 @@ namespace Ship_Game
         public byte TransitionAlpha => (byte)(255f - TransitionPosition * 255f);
 
         // the size this screen is laid out in: the screen's pixels divided by LayoutScale
-        public int ScreenWidth      => GameBase.ScreenWidth / LayoutScale;
-        public int ScreenHeight     => GameBase.ScreenHeight / LayoutScale;
+        public int ScreenWidth      => UIScale.LayoutSize(GameBase.ScreenWidth, LayoutScale);
+        public int ScreenHeight     => UIScale.LayoutSize(GameBase.ScreenHeight, LayoutScale);
         public Vector2 MousePos     => Input.CursorPosition;
         public Vector2 ScreenArea   => new(ScreenWidth, ScreenHeight);
         public Vector2 ScreenCenter => ScreenArea * 0.5f;
@@ -100,18 +100,18 @@ namespace Ship_Game
         internal bool LaidOutAtAnotherScale => LayoutScale != (ScalesWithUI ? UIScale.ForScreens : 1);
 
         /// <summary>How many times bigger this screen is drawn</summary>
-        public int LayoutScale { get; private set; } = 1;
+        public float LayoutScale { get; private set; } = 1f;
 
         // the layout size Rect was last fitted to, to recognize a full-screen Rect after the resolution changes
         int LaidOutWidth = GameBase.ScreenWidth, LaidOutHeight = GameBase.ScreenHeight;
 
         void UpdateLayoutScale()
         {
-            int scale = ScalesWithUI ? UIScale.ForScreens : 1;
+            float scale = ScalesWithUI ? UIScale.ForScreens : 1f;
             if (scale != LayoutScale)
             {
                 bool fullScreen = Rect.X == 0 && Rect.Y == 0 && Rect.Width == LaidOutWidth && Rect.Height == LaidOutHeight;
-                float toNewLayout = LayoutScale / (float)scale;
+                float toNewLayout = LayoutScale / scale;
                 LayoutScale = scale;
                 if (fullScreen) // a screen the size of the screen stays that size in its new layout
                     Rect = new Rectangle(0, 0, ScreenWidth, ScreenHeight);

@@ -95,9 +95,9 @@ public class UniverseScreenScaleTests : ScreenTest
     [TestMethod]
     public void TheDebugWindowFitsTheScreenAtEachScale()
     {
-        for (int scale = 1; scale <= UIScale.Max; ++scale)
+        foreach (float scale in UIScale.Scales)
         {
-            (int layoutScale, RectF modes, RectF module, float width, float height) = OnUniverse(scale, u =>
+            (float layoutScale, RectF modes, RectF module, float width, float height) = OnUniverse(scale, u =>
             {
                 u.ToggleDebugWindow();
                 for (int i = 0; i < 3; ++i) Game.Tick();
@@ -176,7 +176,7 @@ public class UniverseScreenScaleTests : ScreenTest
     [TestMethod]
     public void ShipyardModuleIconsAreClearOfTheScrollBar()
     {
-        for (int scale = 1; scale <= UIScale.Max; ++scale)
+        foreach (float scale in UIScale.Scales)
         {
             (float iconsRight, float scrollBarLeft) = OnUniverse(scale, u =>
             {
@@ -250,7 +250,7 @@ public class UniverseScreenScaleTests : ScreenTest
     [TestMethod]
     public void TheBackgroundCloudsCoverTheWholeScreenAtEachScale()
     {
-        for (int scale = 1; scale <= UIScale.Max; ++scale)
+        foreach (float scale in UIScale.Scales)
         {
             RectF clouds = OnUniverse(scale, u => Background.CloudsRect(u));
             Assert.AreEqual(new RectF(0, 0, 1920 * scale, 1080 * scale), clouds, $"the clouds at {scale}x");
@@ -389,10 +389,10 @@ public class UniverseScreenScaleTests : ScreenTest
     }
 
     // runs `read` on the galaxy screen opened at `scale`, after a few frames
-    T OnUniverse<T>(int scale, Func<UniverseScreen, T> read)
+    T OnUniverse<T>(float scale, Func<UniverseScreen, T> read)
     {
         T result = default;
-        OnScreen(1920 * scale, 1080 * scale, scale, () =>
+        OnScreen((int)(1920 * scale), (int)(1080 * scale), scale, () =>
         {
             UniverseScreen u = OpenUniverse();
             for (int i = 0; i < 5; ++i) Game.Tick();
@@ -405,9 +405,9 @@ public class UniverseScreenScaleTests : ScreenTest
     public void TheMinimapIsLaidOutTheSameAndDrawnBiggerAtEachScale()
     {
         Rectangle oneX = OnUniverse(1, u => u.Minimap.Rect);
-        for (int scale = 2; scale <= UIScale.Max; ++scale)
+        foreach (float scale in UIScale.Scales.Where(s => s > 1f))
         {
-            (Rectangle minimap, int w, int h, int layoutScale) = OnUniverse(scale, u => (u.Minimap.Rect, u.ScreenWidth, u.ScreenHeight, u.LayoutScale));
+            (Rectangle minimap, int w, int h, float layoutScale) = OnUniverse(scale, u => (u.Minimap.Rect, u.ScreenWidth, u.ScreenHeight, u.LayoutScale));
             Assert.AreEqual(scale, layoutScale, "the galaxy screen is not drawn at the UI Scale");
             Assert.AreEqual((1920, 1080), (w, h), $"the HUD's layout at {scale}x");
             Assert.AreEqual(oneX, minimap, $"the minimap moved at {scale}x");
@@ -421,7 +421,7 @@ public class UniverseScreenScaleTests : ScreenTest
     public void ClicksLandOnTheSameWorldPositionAtEachScale()
     {
         // where the capital is on the HUD's layout, and the world position a click there finds
-        (Vector2 onScreen, Vector2 clicked, Vector2 planet) At(int scale) => OnUniverse(scale, u =>
+        (Vector2 onScreen, Vector2 clicked, Vector2 planet) At(float scale) => OnUniverse(scale, u =>
         {
             Vector2 planet = u.Player.Capital.Position;
             Vector2 onScreen = u.ProjectToScreenPosition(planet).ToVec2f();
@@ -430,9 +430,9 @@ public class UniverseScreenScaleTests : ScreenTest
 
         var oneX = At(1);
         Assert.IsTrue(oneX.onScreen.X is > 0 and < 1920 && oneX.onScreen.Y is > 0 and < 1080, $"capital off screen at {oneX.onScreen}");
-        for (int scale = 1; scale <= UIScale.Max; ++scale)
+        foreach (float scale in UIScale.Scales)
         {
-            var p = scale == 1 ? oneX : At(scale);
+            var p = scale == 1f ? oneX : At(scale);
             // the camera sees the same galaxy, so the planet is in the same place on the HUD's layout
             Assert.AreEqual(oneX.onScreen.X, p.onScreen.X, 1f, $"capital on screen X at {scale}x");
             Assert.AreEqual(oneX.onScreen.Y, p.onScreen.Y, 1f, $"capital on screen Y at {scale}x");

@@ -104,7 +104,7 @@ namespace Ship_Game
         DropOptions<DisplayMode> ResolutionDropDown;
         DropOptions<MMDevice> SoundDevices;
         DropOptions<Language> CurrentLanguage;
-        DropOptions<int> UIScaleDropDown;
+        DropOptions<float> UIScaleDropDown;
         Rectangle LeftArea;
         Rectangle RightArea;
 
@@ -235,7 +235,7 @@ namespace Ship_Game
             UIList graphics = AddList(LeftArea.PosVec(), LeftArea.Size());
             graphics.Padding = new Vector2(2f, 4f);
             ResolutionDropDown = new DropOptions<DisplayMode>(126, 18);
-            UIScaleDropDown = new DropOptions<int>(126, 18);
+            UIScaleDropDown = new DropOptions<float>(126, 18);
 
             // graphics rows get +30px between the setting name and its option
             Add(graphics, GameText.Resolution, ResolutionDropDown, 30);
@@ -330,13 +330,15 @@ namespace Ship_Game
         // only the scales that fit this screen; the one shown is the one screens get
         void CreateUIScaleDropOptions()
         {
-            for (int scale = 1; scale <= UIScale.Fit(UIScale.Max, GameBase.ScreenWidth, GameBase.ScreenHeight); ++scale)
-                UIScaleDropDown.AddOption($"{scale}x", scale);
+            float biggest = UIScale.Fit(UIScale.Max, GameBase.ScreenWidth, GameBase.ScreenHeight);
+            foreach (float scale in UIScale.Scales)
+                if (scale <= biggest)
+                    UIScaleDropDown.AddOption($"{scale.ToString(System.Globalization.CultureInfo.InvariantCulture)}x", scale);
             UIScaleDropDown.ActiveValue = UIScale.ForScreens;
             UIScaleDropDown.OnValueChange = OnUIScaleDropDownChange;
         }
 
-        void OnUIScaleDropDownChange(int scale) => GlobalStats.UIScale = scale;
+        void OnUIScaleDropDownChange(float scale) => GlobalStats.UIScale = scale;
 
         void CreateSoundDevicesDropOptions()
         {
