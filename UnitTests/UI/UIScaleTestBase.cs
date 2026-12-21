@@ -38,6 +38,20 @@ public class UIScaleTestBase : StarDriveTest
         Game.RestoreScreen();
     }
 
+    protected UniverseScreen OpenUniverse()
+    {
+        CreateCustomUniverseSandbox(numOpponents: 1, GalSize.Tiny);
+        Universe.UState.Paused = true;
+        Game.Manager.AddScreenNoLoad(Universe);
+        return Universe;
+    }
+
+    protected static T Open<T>(T screen) where T : GameScreen
+    {
+        Game.Manager.AddScreenAndLoadContent(screen);
+        return screen;
+    }
+
     protected static IEnumerable<UIElementV2> AllElements(UIElementContainer container)
     {
         foreach (UIElementV2 e in container.GetElements())

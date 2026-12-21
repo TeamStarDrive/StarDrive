@@ -16,11 +16,6 @@ namespace UnitTests.UI;
 [TestClass]
 public class OneAndAHalfScaleTests : ScreenTest
 {
-    static T Open<T>(T screen) where T : GameScreen
-    {
-        Game.Manager.AddScreenAndLoadContent(screen);
-        return screen;
-    }
     static MainMenuScreen MainMenu() => Open(new MainMenuScreen());
     static RaceDesignScreen RaceDesign() => Open(new RaceDesignScreen(MainMenu()));
 

@@ -21,14 +21,6 @@ namespace UnitTests.UI;
 [TestClass]
 public class UniverseScreenScaleTests : ScreenTest
 {
-    UniverseScreen OpenUniverse()
-    {
-        CreateCustomUniverseSandbox(numOpponents: 1, GalSize.Tiny);
-        Universe.UState.Paused = true;
-        Game.Manager.AddScreenNoLoad(Universe);
-        return Universe;
-    }
-
     [TestMethod]
     public void TheHudScalesWell()
     {

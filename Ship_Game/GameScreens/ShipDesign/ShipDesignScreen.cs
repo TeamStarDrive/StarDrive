@@ -686,7 +686,7 @@ namespace Ship_Game
 
             bottomListLeft.PerformLayout();
             BottomRightButtons = new[] { BtnSymmetricDesign, btnOverlay, btnLoad, BtnSaveAs };
-            LayoutBottomBar(bottomListLeft.Right);
+            LayoutBottomBar(BtnFilterModules.Right);
             BottomSep = new Rectangle(BlackBar.X, BlackBar.Y, BlackBar.Width, 1);
 
             Vector2 hullSelSize = new(SelectSize(260, 280, 320), SelectSize(250, 400, 500));
