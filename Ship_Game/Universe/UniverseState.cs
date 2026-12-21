@@ -373,7 +373,7 @@ namespace Ship_Game.Universe
             save.SetAllDesigns(this);
 
             // FogMap is converted to a Alpha bytes so that it can be included in the savegame
-            var fogMapBytes = Screen.ContentManager.RawContent.TexExport.ToAlphaBytes(Screen.FogMap) ?? FogMapBytes;
+            var fogMapBytes = FogMapBytes ?? Screen.ContentManager.RawContent.TexExport.ToAlphaBytes(Screen.FogMap);
 
             return new StarDataDynamicField[]
             {

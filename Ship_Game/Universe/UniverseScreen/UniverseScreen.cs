@@ -652,7 +652,6 @@ namespace Ship_Game
             device.SetRenderTarget(FogMapTargetB);
             device.Clear(Color.Transparent);
             device.SetRenderTarget(null);
-            FogMap = FogMapTargetA;
 
             if (UState.FogMapBytes != null)
             {
@@ -660,7 +659,6 @@ namespace Ship_Game
                 // call samples it. FromAlphaOnly returns a stand-alone Texture2D
                 // (rgb=alpha for premul correctness); blit it onto FogMapTargetA.
                 Texture2D loaded = content.RawContent.TexImport.FromAlphaOnly(UState.FogMapBytes);
-                UState.FogMapBytes = null;
                 if (loaded != null)
                 {
                     using var sb = new Microsoft.Xna.Framework.Graphics.SpriteBatch(device);
@@ -673,6 +671,8 @@ namespace Ship_Game
                     loaded.Dispose();
                 }
             }
+            FogMap = FogMapTargetA;
+            UState.FogMapBytes = null;
 
             basicFogOfWarEffect = content.Load<Effect>("Effects/BasicFogOfWar");
         }

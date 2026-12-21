@@ -137,7 +137,7 @@ namespace UnitTests.Universe
             CreateCustomUniverseSandbox(numOpponents: 1, GalSize.Tiny);
             var held = new byte[512 * 512];
             held[0] = 255;
-            Universe.FogMap = null;
+            Assert.IsNotNull(Universe.FogMap, "setup: the new fog map is up, still empty");
             Universe.UState.FogMapBytes = held;
 
             StarDataDynamicField fog = null;
