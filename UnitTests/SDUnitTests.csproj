@@ -410,6 +410,7 @@
     <Compile Include="UI\ScreenTest.cs" />
     <Compile Include="UI\UIScaleScreenTests.cs" />
     <Compile Include="UI\FontInkTests.cs" />
+    <Compile Include="UI\GameCursorTests.cs" />
     <Compile Include="UI\UniverseScreenScaleTests.cs" />
     <Compile Include="UI\ShipyardModuleListTests.cs" />
     <Compile Include="UI\TestScrollList.cs" />

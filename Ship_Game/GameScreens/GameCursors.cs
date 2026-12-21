@@ -51,22 +51,23 @@ namespace Ship_Game.GameScreens
         public static void Initialize(GameBase game, bool software)
         {
             LoadedScale = UI.UIScale.ForScreens;
-            DefaultOSCursor = LoadCursor(game, software:false, "Cursors/Regular.png");
-            if (DefaultOSCursor == null)
+            GameCursor defaultCursor = LoadCursor(game, software:false, "Cursors/Regular.png");
+            if (defaultCursor == null)
                 throw new NullReferenceException("GameCursors.Initialize: Default OS Cursor cannot be null! [Cursors/Cursor.png]");
+            DefaultOSCursor = defaultCursor;
 
-            Regular    = LoadCursor(game, software, "Cursors/Regular.png");
-            RegularNav = LoadCursor(game, software, "Cursors/RegularNav.png");
-            Cinematic  = LoadCursor(game, software, "Cursors/Cinematic.png", 0.5f, 0.5f);
+            Regular    = LoadCursorOrDefault(game, software, "Cursors/Regular.png");
+            RegularNav = LoadCursorOrDefault(game, software, "Cursors/RegularNav.png");
+            Cinematic  = LoadCursorOrDefault(game, software, "Cursors/Cinematic.png", 0.5f, 0.5f);
 
-            Aggressive    = LoadCursor(game, software, "Cursors/Aggressive.png");
-            AggressiveNav = LoadCursor(game, software, "Cursors/AggressiveNav.png");
+            Aggressive    = LoadCursorOrDefault(game, software, "Cursors/Aggressive.png");
+            AggressiveNav = LoadCursorOrDefault(game, software, "Cursors/AggressiveNav.png");
 
-            StandGround    = LoadCursor(game, software, "Cursors/StandGround.png");
-            StandGroundNav = LoadCursor(game, software, "Cursors/StandGroundNav.png");
+            StandGround    = LoadCursorOrDefault(game, software, "Cursors/StandGround.png");
+            StandGroundNav = LoadCursorOrDefault(game, software, "Cursors/StandGroundNav.png");
 
-            FullSpeed    = LoadCursor(game, software, "Cursors/FullSpeed.png");
-            FullSpeedNav = LoadCursor(game, software, "Cursors/FullSpeedNav.png");
+            FullSpeed    = LoadCursorOrDefault(game, software, "Cursors/FullSpeed.png");
+            FullSpeedNav = LoadCursorOrDefault(game, software, "Cursors/FullSpeedNav.png");
 
             TargetForm = game.Form;
             CurrentCursor = Regular;
@@ -107,7 +108,6 @@ namespace Ship_Game.GameScreens
             }
         }
 
-        // loads every cursor again at the current UI Scale
         static void Reload(GameBase game, bool software)
         {
             GameCursor[] old = { DefaultOSCursor, Regular, RegularNav, Cinematic, Aggressive, AggressiveNav, StandGround, StandGroundNav, FullSpeed, FullSpeedNav };
@@ -121,13 +121,16 @@ namespace Ship_Game.GameScreens
             }
         }
 
+        static GameCursor LoadCursorOrDefault(GameBase game, bool software, string fileName, float hotSpotX=0f, float hotSpotY=0f)
+            => LoadCursor(game, software, fileName, hotSpotX, hotSpotY) ?? DefaultOSCursor;
+
         static GameCursor LoadCursor(GameBase game, bool software, string fileName, float hotSpotX=0f, float hotSpotY=0f)
         {
             FileInfo file = ResourceManager.GetModOrVanillaFile(fileName);
             if (file == null)
             {
                 Log.Error($"GameCursors.LoadCursor failed: {fileName} not found!");
-                return Regular;
+                return null;
             }
 
             var wrappedCursor = new GameCursor();
