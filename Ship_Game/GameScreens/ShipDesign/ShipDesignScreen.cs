@@ -574,16 +574,16 @@ namespace Ship_Game
 
         /// <summary>
         /// The bottom bar: role and name boxes, then the buttons spaced evenly to the right edge. On a narrow
-        /// layout the boxes move left and narrow, staying right of `leftButtonsRight`.
+        /// layout the boxes move left and narrow, staying right of `lastLeftButton`.
         /// </summary>
-        void LayoutBottomBar(float leftButtonsRight)
+        void LayoutBottomBar(UIButton lastLeftButton)
         {
             const int boxGap = 12, minButtonGap = 8, height = 25;
             int y = ScreenHeight - 50;
             int n = BottomRightButtons.Length;
             float buttonsW = BottomRightButtons.Sum(b => b.Width);
             float nameRightMost = ScreenWidth - buttonsW - (n + 1) * minButtonGap;
-            float leftMost = leftButtonsRight + 20;
+            float leftMost = lastLeftButton.Right + 20;
 
             int boxW = 210;
             float nameX = Math.Min(ScreenCenter.X, nameRightMost - boxW);
@@ -598,7 +598,7 @@ namespace Ship_Game
             float x = SearchBar.Right + gap;
             foreach (UIButton button in BottomRightButtons)
             {
-                button.Pos = new Vector2((int)x, y);
+                button.Pos = new Vector2((int)x, lastLeftButton.Y);
                 x += button.Width + gap;
             }
         }
@@ -686,7 +686,7 @@ namespace Ship_Game
 
             bottomListLeft.PerformLayout();
             BottomRightButtons = new[] { BtnSymmetricDesign, btnOverlay, btnLoad, BtnSaveAs };
-            LayoutBottomBar(BtnFilterModules.Right);
+            LayoutBottomBar(BtnFilterModules);
             BottomSep = new Rectangle(BlackBar.X, BlackBar.Y, BlackBar.Width, 1);
 
             Vector2 hullSelSize = new(SelectSize(260, 280, 320), SelectSize(250, 400, 500));

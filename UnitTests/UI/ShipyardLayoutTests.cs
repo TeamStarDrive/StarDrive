@@ -53,6 +53,8 @@ public class ShipyardLayoutTests : UIScaleTestBase
             }
             float[] gaps = Enumerable.Range(4, right.Length).Select(i => parts[i].X - parts[i - 1].Right).ToArray();
             Assert.IsTrue(gaps.Max() - gaps.Min() <= 2, $"the buttons are not evenly spaced: {string.Join(", ", gaps)}");
+            foreach (UIButton button in right)
+                AssertEqual(left[0].Y, button.Y, $"{button.Text.Text} is not in line with the buttons on the left");
         });
     }
 }
