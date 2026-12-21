@@ -521,12 +521,16 @@ namespace Ship_Game
         {
             Graphics.Font font = LowRes ? Fonts.Arial10 : HiRes ? Fonts.Arial14Bold : Fonts.Arial12Bold;
             string title = Localizer.Token(GameText.PointsToSpend);
-            float negativeX = font.TextWidth(title) + (LowRes ? 50 : HiRes ? 150 : 100);
-
             TraitEntry[] selected = AllTraits.Filter(t => t.Selected).OrderByDescending(t => t.Trait.Cost).ToArray();
             TraitEntry[] positive = selected.Filter(t => t.Trait.Cost >= 0);
             TraitEntry[] negative = selected.Filter(t => t.Trait.Cost < 0);
             static string Text(TraitEntry t) => t == null ? "" : $"({t.Trait.Cost}) {t.Trait.LocalizedName.Text}";
+
+            // the negative column starts clear of the longest positive trait, such as Industrialized Homeworld
+            const float columnGap = 15;
+            float negativeX = font.TextWidth(title) + (LowRes ? 50 : HiRes ? 150 : 100) + columnGap;
+            foreach (TraitEntry t in positive)
+                negativeX = System.Math.Max(negativeX, font.TextWidth(Text(t)) + columnGap);
 
             DescriptionTextList.AddLine("", font, Color.White);
             DescriptionTextList.AddElement(new SummaryRow(font, $"{title}: {TotalPointsUsed}", Color.White, "", negativeX));
@@ -539,12 +543,12 @@ namespace Ship_Game
         }
 
         // one row of the points summary: a positive trait, and a negative one `negativeX` to its right
-        sealed class SummaryRow : UIElementV2
+        internal sealed class SummaryRow : UIElementV2
         {
-            readonly Graphics.Font Font;
-            readonly string LeftText, RightText;
+            internal readonly Graphics.Font Font;
+            internal readonly string LeftText, RightText;
             readonly Color LeftColor;
-            readonly float NegativeX;
+            internal readonly float NegativeX;
 
             public SummaryRow(Graphics.Font font, string left, Color leftColor, string right, float negativeX)
             {

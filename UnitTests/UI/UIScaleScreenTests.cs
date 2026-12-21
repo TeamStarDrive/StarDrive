@@ -237,6 +237,37 @@ public class UIScaleScreenTests : ScreenTest
         });
     }
 
+    // the negative traits' column starts at least 15 to the right of the longest positive trait's name,
+    // whichever font the resolution picks (Arial 10 low-res, 12 Bold, 14 Bold hi-res)
+    [TestMethod]
+    public void TheNegativeTraitsColumnClearsTheLongestPositiveTrait()
+    {
+        LoadAllGameData();
+        foreach ((int w, int h) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
+        {
+            OnScreen(w, h, 1, () =>
+            {
+                RaceDesignScreen race = RaceDesign();
+                TraitEntry longest = race.AllTraits.Filter(t => t.Trait.Cost >= 0)
+                                         .FindMax(t => t.Trait.LocalizedName.Text.Length);
+                TraitEntry negative = race.AllTraits.First(t => t.Trait.Cost < 0 && t != longest);
+                longest.Selected = true;
+                negative.Selected = true;
+                race.DoRaceDescription();
+
+                RaceDesignScreen.SummaryRow[] rows = race.DescriptionTextList.ItemsList.AllEntries
+                    .Select(item => item.Elem).OfType<RaceDesignScreen.SummaryRow>().ToArray();
+                Assert.IsTrue(rows.Any(r => r.LeftText.Contains(longest.Trait.LocalizedName.Text) && r.RightText.NotEmpty()),
+                              $"setup: at {w}x{h} a row shows {longest.Trait.LocalizedName.Text} beside a negative trait");
+                foreach (RaceDesignScreen.SummaryRow row in rows)
+                {
+                    float gap = row.NegativeX - row.Font.TextWidth(row.LeftText);
+                    Assert.IsTrue(gap >= 15, $"at {w}x{h} \"{row.LeftText}\" is {gap} from the negative column");
+                }
+            });
+        }
+    }
+
     // rows in the traits list are one height: on the narrow 720-tall layout and at 1080, each fits the longest
     // description its trait can show (excluded by every trait that excludes it), so none runs into the next title
     [TestMethod]
