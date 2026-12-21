@@ -679,8 +679,13 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 5
 
-- UI improvements, which ones to be decided (3340).
-- Then the balance pass and the AI-only galaxy probe (2969 A).
+- Armor piercing as levels (3438-3440): `GroundArmorPiercing` becomes a whole-number level; armor and gear pieces
+  and combat buildings get `APResist` and troop types `UnitAPResist`, added up per unit. A shot whose level is above
+  the total ignores the unit's whole armor; otherwise the whole armor comes off. Armor becomes whole numbers (3442),
+  a combat building's `GroundArmor` 5 when left out (3453), and troop types get `SpeedPenaltyFactor`, 2 on airborne
+  bodies when left out, which multiplies every negative `GroundSpeed` of their weapons and pieces (3449-3451).
+- Then the balance pass and the AI-only galaxy probe (2969 A), starting from 20 HP a soldier, 200 a ground vehicle
+  and 120 an airborne one, and base speeds of 10 for ground and 20 for airborne vehicles (3444, 3452).
 
 ### Coming in phase 6
 
@@ -1237,6 +1242,22 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3417 | Auto garrison trains only a design the empire can build, so an empire with no troop body it can train trains none, as before 3410 (Claude, 2026-12-21, from the review). |
 | 3418 | The Armory is one screen of three pages, Troop designs, Building weapons and Troop Doctrine, picked by tabs, the side panels changing with the page, and gets a title bar as the Ship List and Empire Management screens have, made longer: from the left edge to the top bar's Main Menu button, ARMORY on its left and the three tabs on its right as the top bar's buttons, the open page's red as the top bar's red buttons and not clickable, the others gold (A of the preview sheet). The Building weapons and Troop Doctrine buttons under the Squad stats go, and the Troop Doctrine page drops its own heading. Amends 3359 and 3405 (Gilad, 2026-12-21). |
 | 3419 | Changes not executed on the Building weapons or Troop Doctrine page are kept while another page is open, switching pages asking nothing, and a troop design in the Doctrine's changes cannot be deleted meanwhile, as one in the Doctrine cannot (3404); leaving the Armory from any page, by Escape, the close button, the top bar or a planet in the Statistics, asks once whether to execute them, both pages' changes in one question, after the question about an unsaved troop design, whose Save goes back to the Troop designs page. A Doctrine executed and its page opened again before the sim thread has run it shows it, Execute grayed until then (Claude, 2026-12-21). |
+| 3438 | Ground armor piercing works as levels against a resist, as on ship modules: a shot whose weapon's piercing level is above its target's AP resist ignores the target's whole armor, and otherwise the whole armor comes off its damage. A unit's resist is its body's plus that of every piece it wears, added up, as its armor is. Critical hits still ignore armor (3373), a personal shield still takes every hit first and piercing does nothing to it (3176), and a beam meets the same rule each second (3198). Replaces 3170's point-for-point piercing and the "less the weapon's armor piercing" of 3373 (Gilad, 2026-12-21). |
+| 3439 | The resist is `UnitAPResist` on a troop type, beside `UnitArmor`, and `APResist` on an armor or gear piece and on a combat building, as on ship modules; left out, 0 (Gilad, 2026-12-21). |
+| 3440 | `GroundArmorPiercing` is a whole-number level, as a ship weapon's `ArmorPen` is; the armor piercing technologies still add +1 (Armor Piercing) and +2 (Armor Phasing) to kinetic ground weapons (3174) (Gilad, 2026-12-21). |
+| 3441 | Piercing as levels is built in phase 5 step 4c; every vanilla value is set again in the balance pass, step 4 (Gilad, 2026-12-21). |
+| 3442 | Ground armor is whole numbers: a piece's `Armor`, a body's `UnitArmor` and a combat building's `GroundArmor` (Gilad, 2026-12-21). |
+| 3443 | The balance pass starts from 10 HP a soldier, 100 a ground vehicle and 60 an airborne vehicle. Replaced by 3444 (Gilad, 2026-12-21). |
+| 3444 | The balance pass starts from 20 HP a soldier, 200 a ground vehicle and 120 an airborne vehicle, against 10, 50 and 60 today. Replaces 3443 (Gilad, 2026-12-21). |
+| 3445 | The vanilla armor pieces' armor, in the order of their technologies (Armor Theory, Advanced Materials, Ceramic Armor, Composite Armor, Crystal Armor): the infantry pieces, Flak Vest, Heavy Plate, Ceramic Vest, Composite Vest and Crystal Weave, 1, 2, 3, 4 and 5; the vehicle pieces, Vehicle Plating, Heavy Reactive Plates, Ceramic, Composite and Crystal Hull Plates, 5, 10, 15, 20 and 25 (Gilad, 2026-12-21). |
+| 3446 | Body armor: the ground vehicles' `UnitArmor` is 5 and the airborne vehicles' 0 (Gilad, 2026-12-21). |
+| 3447 | The armor pieces' `APResist` is 0, 1, 2, 3 and 4 in the same order, the infantry and the vehicle pieces alike (Gilad, 2026-12-21). |
+| 3448 | Every body's `UnitAPResist` is 0, so a vehicle's resist is that of its plates, and kinetic piercing 4, vanilla's best with both technologies, pierces every tier below the Crystal pieces (Gilad, 2026-12-21). |
+| 3449 | An airborne unit takes every speed penalty twice (Gilad, 2026-12-21). |
+| 3450 | The penalties it takes twice are its weapons' as well as its pieces', every negative `GroundSpeed`; a bonus counts once (Gilad, 2026-12-21). |
+| 3451 | The factor is a troop-type field, `SpeedPenaltyFactor`: left out, 2 on an airborne body and 1 on any other (Gilad, 2026-12-21). |
+| 3452 | Base speeds: the ground vehicles 10 and the airborne vehicles 20, against 3.5 and 4 today; infantry stay at 5 and the creatures as they are (Gilad, 2026-12-21). |
+| 3453 | A combat building's whole-number `GroundArmor` is 5 when left out, as a tank body's, and 10 on the Outpost, the Ion Cannon and The Underhive Smugglers, which have 1 to 1.25 today (Gilad, 2026-12-21). |
 
 ## How ground combat worked before Saturn
 
@@ -1959,7 +1980,9 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     Balanced automatic the best all-rounder (3379).
   - [x] 4b. No godsight: the enemies' vehicles and buildings the AI and the automatic slots count come from the last
     30 per enemy its own ground fights met, not from every enemy squad in the galaxy (3380).
-  - [ ] 4c. Each vanilla weapon's soft and hard damage.
+  - [ ] 4c. Armor piercing as levels against the unit's added-up AP resist, whole-number armor and the airborne
+    speed penalty (3438-3442, 3448-3451); then each vanilla weapon's soft and hard damage. The values decided so far,
+    HP, armor, resist and speeds (3444-3448, 3452, 3453), are where the balance pass starts (3441).
   - [x] 4d. A unit backs away at three quarters of its speed from a target that can walk and is nearer than where it
     stops (3381, 3386),
     until it is within 10, in melee (3383); no miss sounds (3382).
@@ -2177,7 +2200,8 @@ Nothing open. Notes for later:
   rifle ignores all vanilla armor, the Crystal Weave and a tank's Crystal Hull Plates included. The AI's troop estimates
   from troop templates ignore armor and gear pieces, shields included, so it sends more troops than it needs, and its
   anti-armor picks look at enemy vehicles, not armored infantry. Vehicle armor lifts the strength rating by 2.2 to
-  2.5 times though cannons barely notice it.
+  2.5 times though cannons barely notice it. Piercing as levels (3438-3448) answers the rifles' part: the Crystal
+  pieces' resist of 4 holds against kinetic piercing 4.
 - Balance pass (3097 B, 3098): with 10-HP soldiers the Spider Tank rates 17.7 against fresh Marines' 20.0 but wins 36 of 60
   duels (probe 2026-12-14). The rating counts the tank's 0.75 armor against rifles, but not that Marines lose a rifle
   with every soldier a cannon hit kills while rifle fire spreads over all four tanks. Heavy teams (3093) answer it in play.
