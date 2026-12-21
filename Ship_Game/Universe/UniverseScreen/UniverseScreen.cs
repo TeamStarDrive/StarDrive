@@ -354,6 +354,8 @@ namespace Ship_Game
             Planet viewedPlanet = LookingAtPlanet ? workersPanel?.P : null;
             bool combatView = workersPanel is CombatScreen;
             var viewBefore = (transitionStartPosition, HeightBeforePlanetView, returnToShip, StayOnViewedPlanet);
+            if (FogMap != null)
+                UState.FogMapBytes = ContentManager.RawContent.TexExport.ToAlphaBytes(FogMap);
             RemoveAll();
             UnloadGraphics();
 
