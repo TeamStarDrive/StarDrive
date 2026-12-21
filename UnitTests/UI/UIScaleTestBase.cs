@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Ship_Game;
 using Ship_Game.UI;
 
@@ -50,6 +51,30 @@ public class UIScaleTestBase : StarDriveTest
     {
         Game.Manager.AddScreenAndLoadContent(screen);
         return screen;
+    }
+
+    const BindingFlags AnyMember = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+
+    protected static T Get<T>(object owner, string member)
+    {
+        for (Type type = owner.GetType(); type != null; type = type.BaseType)
+        {
+            if (type.GetField(member, AnyMember) is FieldInfo field)
+                return (T)field.GetValue(owner);
+            if (type.GetProperty(member, AnyMember) is PropertyInfo property)
+                return (T)property.GetValue(owner);
+        }
+        throw new MissingMemberException(owner.GetType().Name, member);
+    }
+
+    protected static T Call<T>(object owner, string method, params object[] args)
+    {
+        for (Type type = owner as Type ?? owner.GetType(); type != null; type = type.BaseType)
+        {
+            if (type.GetMethod(method, AnyMember) is MethodInfo found)
+                return (T)found.Invoke(found.IsStatic ? null : owner, args);
+        }
+        throw new MissingMethodException(owner.ToString(), method);
     }
 
     protected static IEnumerable<UIElementV2> AllElements(UIElementContainer container)

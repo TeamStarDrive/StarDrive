@@ -480,14 +480,6 @@ namespace Ship_Game
 
         public void Engage()
         {
-            CreatingNewGameScreen newGame = CreateNewGame();
-            LastSetup.Save(P, LoadedSetupName);
-            ScreenManager.GoToScreen(newGame, clear3DObjects:true);
-        }
-
-        // the screen that generates the new game from these choices
-        internal CreatingNewGameScreen CreateNewGame()
-        {
             P.EliminationMode = P.Mode == GameMode.Elimination;
 
             RaceSummary.Color          = Picker.CurrentColor;
@@ -514,7 +506,10 @@ namespace Ship_Game
             P.PlayerData.DiplomaticPersonality = new DTrait();
 
             (P.NumSystems, P.StarsModifier) = GetNumStars(P.StarsCount, P.GalaxySize, P.NumOpponents);
-            return new CreatingNewGameScreen(MainMenu, P);
+            LastSetup.Save(P, LoadedSetupName);
+            var ng = new CreatingNewGameScreen(MainMenu, P);
+
+            ScreenManager.GoToScreen(ng, clear3DObjects:true);
         }
 
         public override void Update(float fixedDeltaTime)

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDGraphics;
 using SDUtils;
@@ -14,12 +13,9 @@ public class ResearchTreeLayoutTests : UIScaleTestBase
 {
     static IEnumerable<string> Trees(ResearchScreenNew research)
     {
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        var roots = (Map<string, RootNode>)typeof(ResearchScreenNew).GetField("RootNodes", flags).GetValue(research);
-        MethodInfo populate = typeof(ResearchScreenNew).GetMethod("PopulateNodesFromRoot", flags);
-        foreach (RootNode root in roots.Values.ToArray())
+        foreach (RootNode root in Get<Map<string, RootNode>>(research, "RootNodes").Values.ToArray())
         {
-            populate.Invoke(research, new object[] { root });
+            Call<object>(research, "PopulateNodesFromRoot", root);
             yield return root.Entry.UID;
         }
     }

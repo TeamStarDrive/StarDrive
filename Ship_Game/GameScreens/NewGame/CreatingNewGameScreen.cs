@@ -21,7 +21,6 @@ namespace Ship_Game
         readonly UniverseParams P;
         readonly UniverseGenerator Generator;
         TaskResult<UniverseScreen> BackgroundTask;
-        internal bool IsLoaded => BackgroundTask?.IsComplete == true;
 
         public CreatingNewGameScreen(MainMenuScreen menu, UniverseParams p)
             : base(null, toPause: null)

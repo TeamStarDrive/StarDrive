@@ -17,7 +17,6 @@ namespace Ship_Game
         string AdviceText;
         Texture2D LoadingImage;
         TaskResult<UniverseScreen> AsyncUniverse;
-        internal bool IsLoaded => AsyncUniverse?.IsComplete == true;
 
         public LoadUniverseScreen(FileInfo activeFile) : base(null/*no parent*/, toPause: null)
         {

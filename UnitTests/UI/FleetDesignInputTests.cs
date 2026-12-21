@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDGraphics;
 using SDGraphics.Input;
@@ -22,8 +21,7 @@ public class FleetDesignInputTests : UIScaleTestBase
         {
             UniverseScreen u = OpenUniverse();
             FleetDesignScreen fleets = Open(new FleetDesignScreen(u, u.EmpireUI));
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            var info = (ShipInfoOverlayComponent)typeof(FleetDesignScreen).GetField("ShipInfoOverlay", flags).GetValue(fleets);
+            var info = Get<ShipInfoOverlayComponent>(fleets, "ShipInfoOverlay");
             UIButton button = AllElements(fleets).OfType<UIButton>().First(b => b.Text.Text == text);
             int clicks = 0;
             button.OnClick = b => ++clicks;

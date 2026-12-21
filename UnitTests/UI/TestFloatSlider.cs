@@ -1,4 +1,3 @@
-using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDGraphics.Input;
 using Ship_Game;
@@ -7,7 +6,7 @@ using Rectangle = SDGraphics.Rectangle;
 namespace UnitTests.UI
 {
     [TestClass]
-    public class TestFloatSlider : StarDriveTest
+    public class TestFloatSlider : UIScaleTestBase
     {
         class SliderScreen : GameScreen
         {
@@ -58,14 +57,6 @@ namespace UnitTests.UI
                 Game.Tick();
                 Game.Manager.RemoveScreen(screen);
             }
-        }
-
-        static T Get<T>(FloatSlider slider, string name)
-        {
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            object value = typeof(FloatSlider).GetField(name, flags)?.GetValue(slider)
-                        ?? typeof(FloatSlider).GetProperty(name, flags).GetValue(slider);
-            return (T)value;
         }
 
         static int BarWidth(FloatSlider slider) => Get<Rectangle>(slider, "SliderRect").Width;

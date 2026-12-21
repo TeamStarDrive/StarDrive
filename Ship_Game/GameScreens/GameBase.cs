@@ -71,9 +71,8 @@ namespace Ship_Game
             Graphics.ApplyChanges();
         }
 
-        // the game's screen while fullscreen shows a lower resolution than the display's, stretched over the display each frame;
-        // a screen test sets it to its virtual screen
-        public static RenderTarget2D ScreenTarget { get; internal set; }
+        // the game's screen while fullscreen shows a lower resolution than the display's, stretched over the display each frame
+        public static RenderTarget2D ScreenTarget { get; private set; }
         static SpriteBatch ScreenTargetBatch;
 
         // sends drawing back to the game's screen after a pass into another render target

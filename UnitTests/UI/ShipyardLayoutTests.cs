@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework.Graphics;
 using SDGraphics;
@@ -34,7 +33,7 @@ public class ShipyardLayoutTests : UIScaleTestBase
         OnScreen(w, h, 1, () =>
         {
             ShipDesignScreen shipyard = OpenShipyard();
-            var nameBox = (Rectangle)typeof(ShipDesignScreen).GetField("SearchBar", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(shipyard);
+            var nameBox = Get<Rectangle>(shipyard, "SearchBar");
             UIButton[] left = { Button(shipyard, GameText.NormalDesign), Button(shipyard, GameText.OmitOldModules) };
             UIButton[] right = { Button(shipyard, GameText.SymmetricDesign), Button(shipyard, GameText.ToggleOverlay),
                                  Button(shipyard, GameText.Load), Button(shipyard, GameText.SaveAs) };
@@ -56,6 +55,25 @@ public class ShipyardLayoutTests : UIScaleTestBase
             foreach (UIButton button in right)
                 AssertEqual(left[0].Y, button.Y, $"{button.Text.Text} is not in line with the buttons on the left");
         });
+    }
+
+    [TestMethod]
+    public void TheModuleListsIconsAreClearOfItsScrollBar()
+    {
+        foreach (float scale in UIScale.Scales)
+        {
+            OnScreen((int)(1920 * scale), (int)(1080 * scale), scale, () => AssertClear($"1920x1080 layout at {scale}x"));
+        }
+        OnScreen(1280, 720, 1, () => AssertClear("1280x720"));
+
+        void AssertClear(string layout)
+        {
+            ShipDesignScreen shipyard = OpenShipyard();
+            ModuleSelectScrollList list = Get<ModuleSelectScrollList>(shipyard.ModuleSelectComponent, "ModuleSelectList");
+            var row = new ModuleSelectListItem(shipyard.Player, "row") { List = list };
+            float iconsRight = list.X + 15 + 260 + row.IconsShift;
+            Assert.IsTrue(iconsRight <= list.ScrollBarLeft - 2, $"{layout}: the icons end at {iconsRight}, the scrollbar starts at {list.ScrollBarLeft}");
+        }
     }
 
     static IEnumerable<string> TallModules => ResourceManager.ShipModuleTemplates.Where(m => m.IsWeapon).Select(m => m.UID).Take(25);

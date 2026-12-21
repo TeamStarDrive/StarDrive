@@ -265,7 +265,6 @@ namespace Ship_Game
                 Vector2 size = font.MeasureString(text) * scale;
                 batch.DrawRectangle(new RectF(topLeft.X - 1, topLeft.Y - 1, size.X + 2, size.Y + 2), color);
             }
-            UI.UIScale.ReportText(font, text, topLeft, scale);
 
             // origin is in the font's measure: converted to atlas pixels, and moved up by offsetY
             SpriteFont atlas = font.AtlasFor(UI.UIScale.Current, out float drawScale, out float offsetY);
@@ -331,7 +330,6 @@ namespace Ship_Game
                     return false;
                 batch.Begin(sortMode, blend, samplerState: null, depthStencilState: null, rasterizer, transformMatrix: t);
             }
-            UI.UIScale.BatchTransform = transform;
             return true;
         }
 
@@ -374,7 +372,6 @@ namespace Ship_Game
 
         public static bool SafeEnd(this SpriteBatch batch)
         {
-            UI.UIScale.BatchTransform = null;
             try
             {
                 batch.End();

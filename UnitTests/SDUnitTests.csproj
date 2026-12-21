@@ -407,15 +407,14 @@
     <Compile Include="UI\MockGameScreen.cs" />
     <Compile Include="UI\MockInputProvider.cs" />
     <Compile Include="UI\UIScaleTests.cs" />
-    <Compile Include="UI\ScreenTest.cs" />
-    <Compile Include="UI\UIScaleScreenTests.cs" />
     <Compile Include="UI\FontInkTests.cs" />
     <Compile Include="UI\GameCursorTests.cs" />
     <Compile Include="UI\FleetDesignInputTests.cs" />
+    <Compile Include="UI\GalaxyScreenScaleTests.cs" />
+    <Compile Include="UI\RaceDesignLayoutTests.cs" />
     <Compile Include="UI\ResearchTreeLayoutTests.cs" />
     <Compile Include="UI\ShipyardLayoutTests.cs" />
     <Compile Include="UI\UIScaleTestBase.cs" />
-    <Compile Include="UI\UniverseScreenScaleTests.cs" />
     <Compile Include="UI\ShipyardModuleListTests.cs" />
     <Compile Include="UI\TestScrollList.cs" />
     <Compile Include="UI\TestTooltipSuppression.cs" />

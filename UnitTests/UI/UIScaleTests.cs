@@ -242,7 +242,7 @@ public class UIScaleTests : UIScaleTestBase
                 Vector2 TipOf(float x)
                 {
                     var item = new Ship_Game.GameScreens.DiplomacyScreen.ItemToOffer(GameText.NewGame, "NAPact") { Rect = new Rectangle((int)x, 300, 300, 20) };
-                    return (Vector2)item.GetType().GetProperty("TipPos", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(item);
+                    return Get<Vector2>(item, "TipPos");
                 }
                 AssertEqual(new Vector2(700, 300), TipOf(400), "in the left quarter of the 1920 wide layout");
                 AssertEqual(new Vector2(280, 300), TipOf(600), "past it");
@@ -366,6 +366,107 @@ public class UIScaleTests : UIScaleTestBase
             before.EnableUIScale = true;
             Game.ApplyGraphics(before);
         }
+    }
+
+    [TestMethod]
+    public void OptionsShowsTheRealResolutionAndOnlyTheScalesThatFit()
+    {
+        LoadAllGameData();
+        foreach ((int w, int h, int scales) in new[] { (3840, 2160, 3), (2560, 1440, 2) })
+        {
+            OnScreen(w, h, 2, () =>
+            {
+                UIElementV2[] all = AllElements(Open(new OptionsScreen(new MainMenuScreen()))).ToArray();
+                var resolution = all.OfType<DropOptions<(int, int)>>().Single();
+                var scale = all.OfType<DropOptions<float>>().Single();
+                AssertEqual($"{w} x {h}", resolution.ActiveName);
+                AssertEqual("2x", scale.ActiveName);
+                AssertEqual(scales, scale.Count, $"scales that fit {w}x{h}");
+                AssertEqual(resolution.X, scale.X);
+                AssertEqual(resolution.X, all.OfType<DropOptions<Language>>().Single().X);
+            });
+        }
+    }
+
+    class FullScreen : GameScreen
+    {
+        public FullScreen() : base(null, new Rectangle(0, 0, GameBase.ScreenWidth, GameBase.ScreenHeight), null) { }
+    }
+
+    [TestMethod]
+    public void AScreenIsLaidOutAgainWhenTheScaleOrResolutionChanges()
+    {
+        OnScreen(2560, 1440, 1, () =>
+        {
+            FullScreen screen = Open(new FullScreen());
+            void Expect(int width, int height, float scale, bool lowRes, int layoutWidth, int layoutHeight)
+            {
+                Game.SetVirtualScreen(width, height);
+                SetUIScale(scale);
+                Game.Manager.ReloadScreensLaidOutAtAnotherScale();
+                AssertEqual(lowRes, screen.LowRes, $"{width}x{height}");
+                AssertEqual(new Rectangle(0, 0, layoutWidth, layoutHeight), screen.Rect);
+            }
+            Expect(2560, 1440, 1f, false, 2560, 1440);
+            Expect(2560, 1440, 2f, true, 1280, 720);
+            Expect(3840, 2160, 3f, true, 1280, 720);
+            Expect(3840, 2160, 2f, false, 1920, 1080);
+            Expect(1920, 1080, 2f, true, 1280, 720);
+            Expect(2560, 1440, 1f, false, 2560, 1440);
+        });
+    }
+
+    [TestMethod]
+    public void AButtonsTextIsInItsMiddleAtEachScale()
+    {
+        LoadAllGameData();
+        foreach (float scale in UIScale.Scales)
+        {
+            OnScreen((int)(1920 * scale), (int)(1080 * scale), scale, () =>
+            {
+                var button = new UIButton(ButtonStyle.Default, new Vector2(20, 20), GameText.NewGame);
+                using var frame = new Microsoft.Xna.Framework.Graphics.RenderTarget2D(Game.GraphicsDevice, (int)(300 * scale), (int)(100 * scale));
+                Microsoft.Xna.Framework.Color[] with = Draw(button, frame);
+                button.Text = "";
+                Microsoft.Xna.Framework.Color[] without = Draw(button, frame);
+
+                int[] ink = Enumerable.Range(0, with.Length).Where(i => with[i].R - without[i].R > 100).Select(i => i / frame.Width).ToArray();
+                Assert.IsTrue(ink.Length > 0, "setup: no text drawn");
+                float middle = (ink.Min() + ink.Max() + 1) / 2f;
+                float wanted = (button.Y + button.Height / 2f) * scale;
+                Assert.IsTrue(System.Math.Abs(middle - wanted) <= 1.5f, $"at {scale}x the text's middle is row {middle}, the button's {wanted}");
+            });
+        }
+    }
+
+    static Microsoft.Xna.Framework.Color[] Draw(UIElementV2 element, Microsoft.Xna.Framework.Graphics.RenderTarget2D frame)
+    {
+        var batch = Game.Manager.SpriteBatch;
+        Game.GraphicsDevice.SetRenderTarget(frame);
+        Game.GraphicsDevice.Clear(Microsoft.Xna.Framework.Color.Black);
+        element.PerformLayout();
+        using (UIScale.Enter(new FullScreen()))
+        {
+            batch.SafeBegin();
+            element.Draw(batch, new DrawTimes());
+            batch.SafeEnd();
+        }
+        Game.GraphicsDevice.SetRenderTarget(null);
+        var pixels = new Microsoft.Xna.Framework.Color[frame.Width * frame.Height];
+        frame.GetData(pixels);
+        return pixels;
+    }
+
+    [TestMethod]
+    public void TheModsScreensListsAreTitledForWhatTheyHold()
+    {
+        LoadAllGameData();
+        OnScreen(1920, 1080, 1, () =>
+        {
+            string[] titles = AllElements(Open(new ModManager(new MainMenuScreen()))).OfType<Submenu>()
+                .SelectMany(s => s.Tabs).Select(t => t.Title).ToArray();
+            CollectionAssert.AreEquivalent(new[] { Localizer.Token(GameText.LoadModification), Localizer.Token(GameText.AvailableModifications) }, titles);
+        });
     }
 
     [TestMethod]

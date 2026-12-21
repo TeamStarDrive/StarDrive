@@ -137,33 +137,6 @@ namespace Ship_Game.UI
             return true;
         }
 
-        /// <summary>A piece of text as drawn, in screen pixels, for screen tests (OnTextDrawn)</summary>
-        public readonly record struct TextDraw(string Screen, string Text, string Font, float PixelScale, RectF Rect, bool InWorld);
-
-        /// <summary>When set, gets every text draw. Only tests set it.</summary>
-        public static Action<TextDraw> OnTextDrawn;
-
-        // the transform the sprite batch was begun with on this thread, before the UI Scale (for ReportText)
-        [ThreadStatic] internal static XnaMatrix? BatchTransform;
-        // text projected from the world (GameScreen.DrawStringProjected): placed and sized by the camera, not the layout
-        [ThreadStatic] internal static bool DrawingInWorld;
-
-        internal static void ReportText(Graphics.Font font, string text, Vector2 pos, float extraScale = 1f)
-        {
-            Action<TextDraw> report = OnTextDrawn;
-            if (report == null || text.IsEmpty())
-                return;
-            float s = Current;
-            Vector2 size = font.MeasureString(text) * extraScale;
-            if (BatchTransform is XnaMatrix m) // where the batch's own transform (a camera, a zoom) puts it
-            {
-                pos = new(pos.X * m.M11 + pos.Y * m.M21 + m.M41, pos.X * m.M12 + pos.Y * m.M22 + m.M42);
-                size *= m.M11;
-            }
-            report(new(CurrentScreen?.GetType().Name ?? "", text, font.Name, font.PixelScale * extraScale * s,
-                       new RectF(pos.X * s, pos.Y * s, size.X * s, size.Y * s), DrawingInWorld));
-        }
-
         /// <summary>Turns the debug overlay on or off, and starts its gap log over</summary>
         public static void ToggleDebug()
         {
