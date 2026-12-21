@@ -685,7 +685,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   a combat building's `GroundArmor` 5 when left out (3453), and troop types get `SpeedPenaltyFactor`, 2 on airborne
   bodies when left out, which multiplies every negative `GroundSpeed` of their weapons and pieces (3449-3451).
 - Then the balance pass and the AI-only galaxy probe (2969 A), starting from 20 HP a soldier, 200 a ground vehicle
-  and 120 an airborne one, and base speeds of 10 for ground and 20 for airborne vehicles (3444, 3452).
+  and 120 an airborne one, the creatures' own (3455), and base speeds of 10 for ground and 20 for airborne vehicles
+  (3444, 3452).
 
 ### Coming in phase 6
 
@@ -1249,7 +1250,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3442 | Ground armor is whole numbers: a piece's `Armor`, a body's `UnitArmor` and a combat building's `GroundArmor` (Gilad, 2026-12-21). |
 | 3443 | The balance pass starts from 10 HP a soldier, 100 a ground vehicle and 60 an airborne vehicle. Replaced by 3444 (Gilad, 2026-12-21). |
 | 3444 | The balance pass starts from 20 HP a soldier, 200 a ground vehicle and 120 an airborne vehicle, against 10, 50 and 60 today. Replaces 3443 (Gilad, 2026-12-21). |
-| 3445 | The vanilla armor pieces' armor, in the order of their technologies (Armor Theory, Advanced Materials, Ceramic Armor, Composite Armor, Crystal Armor): the infantry pieces, Flak Vest, Heavy Plate, Ceramic Vest, Composite Vest and Crystal Weave, 1, 2, 3, 4 and 5; the vehicle pieces, Vehicle Plating, Heavy Reactive Plates, Ceramic, Composite and Crystal Hull Plates, 5, 10, 15, 20 and 25 (Gilad, 2026-12-21). |
+| 3445 | The vanilla armor pieces' armor, in the order of their technologies (Armor Theory, Advanced Materials, Ceramic Armor, Composite Armor, Crystal Armor): the infantry pieces, Flak Vest, Heavy Plate, Ceramic Vest, Composite Vest and Crystal Weave, 1, 2, 3, 4 and 5; the vehicle pieces, Vehicle Plating, Heavy Reactive Plates, Ceramic, Composite and Crystal Hull Plates, 5, 10, 15, 20 and 25. The infantry values are replaced by 3456 (Gilad, 2026-12-21). |
 | 3446 | Body armor: the ground vehicles' `UnitArmor` is 5 and the airborne vehicles' 0 (Gilad, 2026-12-21). |
 | 3447 | The armor pieces' `APResist` is 0, 1, 2, 3 and 4 in the same order, the infantry and the vehicle pieces alike (Gilad, 2026-12-21). |
 | 3448 | Every body's `UnitAPResist` is 0, so a vehicle's resist is that of its plates, and kinetic piercing 4, vanilla's best with both technologies, pierces every tier below the Crystal pieces (Gilad, 2026-12-21). |
@@ -1258,6 +1259,9 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3451 | The factor is a troop-type field, `SpeedPenaltyFactor`: left out, 2 on an airborne body and 1 on any other (Gilad, 2026-12-21). |
 | 3452 | Base speeds: the ground vehicles 10 and the airborne vehicles 20, against 3.5 and 4 today; infantry stay at 5 and the creatures as they are (Gilad, 2026-12-21). |
 | 3453 | A combat building's whole-number `GroundArmor` is 5 when left out, as a tank body's, and 10 on the Outpost, the Ion Cannon and The Underhive Smugglers, which have 1 to 1.25 today (Gilad, 2026-12-21). |
+| 3454 | Step 4c commits every vanilla value decided for it together with its code: the pieces' armor and resist, the bodies' armor and resist, the combat buildings' armor, HP and speeds, since 4c also sets each weapon's damage against them; the balance pass changes them after (Gilad, 2026-12-21). |
+| 3455 | The creatures: a Skeleton has 10 HP and armor 2, an Antlion 30 HP and no armor and a Wyvern 60 HP, against 7, 33 and 50 today (Gilad, 2026-12-21). |
+| 3456 | The infantry armor pieces' armor is 2, 4, 6, 8 and 10, in 3445's order: the Flak Vest, Heavy Plate, Ceramic Vest, Composite Vest and Crystal Weave. Replaces 3445's 1 to 5 for infantry (Gilad, 2026-12-21). |
 
 ## How ground combat worked before Saturn
 
@@ -1982,7 +1986,8 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     30 per enemy its own ground fights met, not from every enemy squad in the galaxy (3380).
   - [ ] 4c. Armor piercing as levels against the unit's added-up AP resist, whole-number armor and the airborne
     speed penalty (3438-3442, 3448-3451); then each vanilla weapon's soft and hard damage. The values decided so far,
-    HP, armor, resist and speeds (3444-3448, 3452, 3453), are where the balance pass starts (3441).
+    HP, armor, resist and speeds (3444-3448, 3452, 3453, 3455, 3456), are committed with 4c's code (3454) and are where
+    the balance pass starts (3441).
   - [x] 4d. A unit backs away at three quarters of its speed from a target that can walk and is nearer than where it
     stops (3381, 3386),
     until it is within 10, in melee (3383); no miss sounds (3382).
