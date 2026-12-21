@@ -8,6 +8,8 @@ using Ship_Game.AI;
 using Ship_Game.GameScreens.Universe.Debug;
 using Ship_Game.Ships;
 using Microsoft.Xna.Framework.Graphics;
+using Ship_Game.Data.Serialization;
+using Ship_Game.Universe;
 using XnaColor = Microsoft.Xna.Framework.Color;
 using XnaRectangle = Microsoft.Xna.Framework.Rectangle;
 
@@ -112,12 +114,12 @@ namespace UnitTests.Universe
             (int width, int height) = (before.BackBufferWidth, before.BackBufferHeight);
             GraphicsSettings settings = GraphicsSettings.FromGlobalStats();
             settings.Mode = WindowMode.Borderless;
-            (settings.Width, settings.Height) = (width + 32, height + 32);
+            (settings.Width, settings.Height) = (width - 32, height - 32);
             Game.Manager.AddScreenNoLoad(Universe);
             try
             {
                 Game.ApplyGraphics(settings);
-                Assert.AreEqual(width + 32, device.PresentationParameters.BackBufferWidth, "setup: Apply resized the back buffer");
+                Assert.AreEqual(width - 32, device.PresentationParameters.BackBufferWidth, "setup: Apply resized the back buffer");
                 Game.Manager.LoadContent(deviceWasReset: true);
                 CollectionAssert.AreEqual(explored, export.ToAlphaBytes(Universe.FogMap));
             }
@@ -127,6 +129,22 @@ namespace UnitTests.Universe
                 (settings.Width, settings.Height) = (width, height);
                 Game.ApplyGraphics(settings);
             }
+        }
+
+        [TestMethod]
+        public void ASaveWrittenWhileTheGalaxyScreenReloadsKeepsTheExploredSpace()
+        {
+            CreateCustomUniverseSandbox(numOpponents: 1, GalSize.Tiny);
+            var held = new byte[512 * 512];
+            held[0] = 255;
+            Universe.FogMap = null;
+            Universe.UState.FogMapBytes = held;
+
+            StarDataDynamicField fog = null;
+            foreach (StarDataDynamicField field in Universe.UState.OnSerialize())
+                if (field.Name == nameof(UniverseState.FogMapBytes))
+                    fog = field;
+            Assert.AreSame(held, fog?.Value, "the save writes the explored space the reload holds");
         }
     }
 }

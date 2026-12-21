@@ -77,7 +77,7 @@ Function RequireStarDriveFromSteam
     ${EndIf}
 
     MessageBox MB_YESNO|MB_ICONEXCLAMATION "StarDrive BlackBox needs StarDrive (2013) installed through Steam on this computer.$\r$\n$\r$\nInstall StarDrive from your Steam library, then run this installer again.$\r$\n$\r$\nOpen StarDrive's Steam store page?" /SD IDNO IDNO quit
-    ExecShell "open" "https://store.steampowered.com/app/220660/StarDrive/"
+    ExecShell "open" "https://store.steampowered.com/app/${STEAM_APP_ID}/"
   quit:
     Abort
 FunctionEnd
