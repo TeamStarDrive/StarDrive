@@ -166,10 +166,6 @@ public static class GlobalStats
     public static int YRESBeforeUIScale;
     public static float WindowsScaling = 1f;
 
-    // DEVELOPER
-    // Ctrl+Shift+F12: draws text the UI Scale misses in magenta (UI.UIScale.IsGap)
-    public static bool UIScaleDebug;
-
     // USER_EXPERIENCE
     // autosave frequency in seconds
     public static int AutoSaveFreq = 300;

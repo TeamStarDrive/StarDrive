@@ -1,8 +1,5 @@
 using System;
-using System.Collections.Generic;
 using SDGraphics;
-using SDUtils;
-using Color = Microsoft.Xna.Framework.Color;
 using XnaMatrix = Microsoft.Xna.Framework.Matrix;
 
 namespace Ship_Game.UI
@@ -105,45 +102,6 @@ namespace Ship_Game.UI
             }
 
             public void Dispose() => CurrentScreen = PreviousScreen;
-        }
-
-        ///////////////////////////////////////////////////////////////////////////////////////////
-        // Debug overlay: Ctrl+Shift+F12 draws text that is not scaled in magenta and logs it once per screen
-
-        public static readonly Color GapColor = Color.Magenta;
-        const int MaxLoggedGapsPerScreen = 20;
-        static readonly Map<string, HashSet<string>> LoggedGaps = new();
-
-        /// <summary>TRUE if the debug overlay is on and `font` comes out smaller than the UI Scale wants</summary>
-        public static bool IsGap(Graphics.Font font, string text)
-        {
-            if (!GlobalStats.UIScaleDebug)
-                return false;
-            float expected = ForScreens;
-            if (expected <= 1 || font.PixelScale * Current >= expected - 0.01f)
-                return false;
-
-            string where = CurrentScreen?.GetType().Name ?? "<outside screens>";
-            lock (LoggedGaps)
-            {
-                if (!LoggedGaps.TryGetValue(where, out HashSet<string> texts))
-                    LoggedGaps.Add(where, texts = new());
-                if (texts.Count < MaxLoggedGapsPerScreen && text.NotEmpty() && texts.Add(text))
-                {
-                    string sample = text.Length > 60 ? text.Substring(0, 60) + "..." : text;
-                    Log.Write(ConsoleColor.Magenta, $"UIScale gap: {where} \"{sample.Replace('\n', ' ')}\" font={font.Name}x{font.PixelScale * Current:0.##} wants x{expected}");
-                }
-            }
-            return true;
-        }
-
-        /// <summary>Turns the debug overlay on or off, and starts its gap log over</summary>
-        public static void ToggleDebug()
-        {
-            GlobalStats.UIScaleDebug = !GlobalStats.UIScaleDebug;
-            lock (LoggedGaps)
-                LoggedGaps.Clear();
-            Log.Write(ConsoleColor.Magenta, $"UIScale debug overlay {(GlobalStats.UIScaleDebug ? "ON" : "OFF")}: UI Scale x{ForScreens}");
         }
     }
 }

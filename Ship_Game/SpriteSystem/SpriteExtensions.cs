@@ -258,14 +258,6 @@ namespace Ship_Game
         static void DrawFontString(SpriteBatch batch, Font font, string text, Vector2 pos, Color color,
                                    float rotation = 0f, Vector2 origin = default, float scale = 1f, float layerDepth = 0f)
         {
-            Vector2 topLeft = pos - origin * scale;
-            if (UI.UIScale.IsGap(font, text))
-            {
-                color = UI.UIScale.GapColor;
-                Vector2 size = font.MeasureString(text) * scale;
-                batch.DrawRectangle(new RectF(topLeft.X - 1, topLeft.Y - 1, size.X + 2, size.Y + 2), color);
-            }
-
             // origin is in the font's measure: converted to atlas pixels, and moved up by offsetY
             SpriteFont atlas = font.AtlasFor(UI.UIScale.Current, out float drawScale, out float offsetY);
             origin.Y -= offsetY;

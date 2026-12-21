@@ -818,8 +818,6 @@ namespace Ship_Game
         {
             PerformHotLoadTasks(elapsed);
             input.Update(elapsed); // analyze input state for this frame
-            if (input.IsCtrlKeyDown && input.IsShiftKeyDown && input.KeyPressed(SDGraphics.Input.Keys.F12))
-                UIScale.ToggleDebug();
             AddPendingScreens();
 
             GameScreen topScreen = GameScreens.NotEmpty ? Current : null;

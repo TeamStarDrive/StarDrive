@@ -194,21 +194,6 @@ public class UIScaleTests : UIScaleTestBase
         AssertEqual(twice.DrawScale / 2f, drawScale, "the batch doubles it, so the atlas is drawn at half its own final scale");
     }
 
-    [TestMethod]
-    public void TheGapOverlayIsSilentUntilTurnedOn()
-    {
-        bool saved = GlobalStats.UIScaleDebug;
-        try
-        {
-            GlobalStats.UIScaleDebug = false;
-            Assert.IsFalse(UIScale.IsGap(Fonts.Arial12Bold, "New Game"));
-        }
-        finally
-        {
-            GlobalStats.UIScaleDebug = saved;
-        }
-    }
-
     sealed class BrokenScreen : MockGameScreen
     {
         public bool Broken;
