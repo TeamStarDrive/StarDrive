@@ -28,7 +28,7 @@ namespace Ship_Game
         // how fast a tip fades in/out
         const float TipFadeInOutTime = 0.35f;
 
-        public static float DefaultWidth => GameBase.ScreenManager.ScreenCenter.Y >= 720 ? 300 : 200;
+        public static float DefaultWidth => UIScale.LayoutHeight >= 1440 ? 300 : 200; // like GetTipFont: the layout's size, not the screen's
 
         static readonly Array<TipItem> ActiveTips = new();
         static TipItem LastHovered;

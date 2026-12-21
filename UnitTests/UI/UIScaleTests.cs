@@ -78,6 +78,15 @@ public class UIScaleTests : ScreenTest
         });
     }
 
+    // tips wrap as wide as on a screen the size of the layout: 4K at 2x wraps them as 1080p does
+    [TestMethod]
+    public void TooltipsWrapAtTheLayoutsWidth()
+    {
+        OnScreen(1920, 1080, 1, () => AssertEqual(200f, ToolTip.DefaultWidth));
+        OnScreen(3840, 2160, 2, () => AssertEqual(200f, ToolTip.DefaultWidth, "4K at 2x lays out as 1080p"));
+        OnScreen(2560, 1440, 1, () => AssertEqual(300f, ToolTip.DefaultWidth));
+    }
+
     [TestMethod]
     public void OutsideAnyScaledScreenNothingIsScaled()
     {
