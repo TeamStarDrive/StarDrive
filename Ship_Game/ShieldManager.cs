@@ -174,7 +174,8 @@ public sealed class ShieldManager : IDisposable
     // destination's UV space, and appends to `output`. Up to MaxShields
     // entries; further hits are dropped silently (the visible shield bubble
     // from DrawShield still draws — we only lose the screen-space ripple
-    // for the overflow). destWidth/destHeight are in ProjectToScreenPosition's units.
+    // for the overflow). The destination is normally the post-bloom RT;
+    // its width/height drive the UV projection.
     public void BuildDistortionSources(int destWidth, int destHeight,
                                        List<DistortionComponent.DistortionSource> output)
     {
@@ -218,7 +219,7 @@ public sealed class ShieldManager : IDisposable
             Vector2d centerPx = u.ProjectToScreenPosition(worldCenter);
             Vector2d edgePx   = u.ProjectToScreenPosition(new Vector3(worldCenter.X + worldRadius, worldCenter.Y, worldCenter.Z));
             double radiusPx = edgePx.Distance(centerPx);
-            if (radiusPx < 4.0) continue; // sub-pixel ripples are invisible
+            if (radiusPx * u.LayoutScale < 4.0) continue; // sub-pixel ripples are invisible
 
             float invW = 1f / destW;
             float invH = 1f / destH;
