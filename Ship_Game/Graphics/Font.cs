@@ -108,9 +108,24 @@ namespace Ship_Game.Graphics
         {
             var atlas = content.Load<SpriteFont>("Fonts/" + fontPath);
             atlas.DefaultCharacter = '?';
-            if (monoSpaceSpacing != null)
-                atlas.Spacing = monoSpaceSpacing.Value;
-            return atlas;
+            return monoSpaceSpacing != null ? WithSpacing(atlas, monoSpaceSpacing.Value) : atlas;
+        }
+
+        static SpriteFont WithSpacing(SpriteFont atlas, float spacing)
+        {
+            Dictionary<char, SpriteFont.Glyph> glyphs = atlas.GetGlyphs();
+            var bounds = new List<XnaRectangle>(glyphs.Count);
+            var cropping = new List<XnaRectangle>(glyphs.Count);
+            var chars = new List<char>(glyphs.Count);
+            var kerning = new List<XnaVector3>(glyphs.Count);
+            foreach ((char c, SpriteFont.Glyph g) in glyphs)
+            {
+                bounds.Add(g.BoundsInTexture);
+                cropping.Add(g.Cropping);
+                chars.Add(c);
+                kerning.Add(new XnaVector3(g.LeftSideBearing, g.Width, g.RightSideBearing));
+            }
+            return new SpriteFont(atlas.Texture, bounds, cropping, chars, atlas.LineSpacing, spacing, kerning, atlas.DefaultCharacter);
         }
         // `atlas` with each glyph given exactly `scale` times its room in `baseFont`, so text lays out the same
         // at every scale: the hinted 1x fonts are not spaced in proportion to their bigger bakes

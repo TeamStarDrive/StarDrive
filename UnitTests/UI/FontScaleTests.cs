@@ -118,6 +118,25 @@ public class FontScaleTests : StarDriveTest
         .Select(p => p.GetValue(null)).OfType<Font>().Distinct().ToArray();
 
     [TestMethod]
+    public void AMonospacedFontLeavesTheFontItSharesAnAtlasWithAlone()
+    {
+        Language before = GlobalStats.Language;
+        try
+        {
+            Fonts.LoadFonts(ResourceManager.RootContent, Language.English);
+            float width = Fonts.Arial10.MeasureString(Text).X;
+            Fonts.LoadFonts(ResourceManager.RootContent, Language.Russian);
+            AssertEqual(1f, Fonts.Visitor10.XnaFont.Spacing, "Visitor10 is drawn from Arial10, spaced out");
+            AssertEqual(0f, Fonts.Arial10.XnaFont.Spacing);
+            AssertEqual(width, Fonts.Arial10.MeasureString(Text).X);
+        }
+        finally
+        {
+            Fonts.LoadFonts(ResourceManager.RootContent, before);
+        }
+    }
+
+    [TestMethod]
     public void ScalesAreRelativeToTheBaseFontAndCached()
     {
         Font font = Fonts.Arial12Bold;
