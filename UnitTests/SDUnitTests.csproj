@@ -155,6 +155,7 @@
     <Compile Include="Graphics\MeshLightingEffectTests.cs" />
     <Compile Include="Graphics\ModelTextureTests.cs" />
     <Compile Include="Graphics\TextureCacheTests.cs" />
+    <Compile Include="Graphics\XnbTextureTests.cs" />
     <Compile Include="Graphics\ParticleManagerTests.cs" />
     <Compile Include="Graphics\ParticleVertexBufferTests.cs" />
     <Compile Include="Graphics\PostProcessChainTests.cs" />
