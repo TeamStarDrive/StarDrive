@@ -460,7 +460,7 @@ public class TroopDoctrineTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheArmorysButtonOpensTheTroopDoctrineScreenWhereSlotsAreSetAndExecuted()
+    public void TheArmorysTroopDoctrineTabOpensThePageWhereSlotsAreSetAndExecuted()
     {
         Player.UnlockEmpireTroop(Tank);
         AddDesign("TEST_DocNew", Marine);
@@ -470,11 +470,10 @@ public class TroopDoctrineTests : StarDriveTest
         UState.Objects.UpdateLists();
         var armory = new ArmoryScreen(Universe, null);
         armory.LoadContent();
-        UIButton button = armory.TroopDoctrineButtonForTesting;
-        button.OnClick(button);
-        Game.Tick();
+        UIButton tab = armory.PageTabForTesting(ArmoryPage.TroopDoctrine);
+        tab.OnClick(tab);
         TroopDoctrineScreen screen = Universe.ScreenManager.FindScreen<TroopDoctrineScreen>();
-        Assert.IsNotNull(screen, "the Armory's button opens the Troop Doctrine screen (3405)");
+        Assert.IsNotNull(screen, "the Armory's Troop Doctrine tab opens its page (3405, 3418)");
         screen.Update(1f / 60f);
 
         ScrollList<DoctrineDesignItem> list = screen.DesignPanelForTesting.List;

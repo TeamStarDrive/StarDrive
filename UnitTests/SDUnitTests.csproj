@@ -262,6 +262,7 @@
     <Compile Include="Troops\TroopPaintTests.cs" />
     <Compile Include="Troops\TroopDoctrineTests.cs" />
     <Compile Include="Troops\TroopRefitTests.cs" />
+    <Compile Include="Troops\ArmoryPagesTests.cs" />
     <Compile Include="Troops\AutomaticTroopRefitTests.cs" />
     <Compile Include="Troops\GroundAimTests.cs" />
     <Compile Include="Troops\GroundArmorTests.cs" />

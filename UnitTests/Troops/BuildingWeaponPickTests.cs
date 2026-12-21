@@ -442,7 +442,7 @@ public class BuildingWeaponPickTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheArmorysButtonOpensTheBuildingWeaponsScreenWhereTheSlotsAreSetAndExecuted()
+    public void TheArmorysBuildingWeaponsTabOpensThePageWhereTheSlotsAreSetAndExecuted()
     {
         Player.SetEnemyVehiclesForTesting(atWar: false, 750f);
         bool paused = UState.Paused;
@@ -454,11 +454,10 @@ public class BuildingWeaponPickTests : StarDriveTest
             CollectionAssert.AreEqual(new[] { Localizer.Token(GameText.ArmoryTabWeapons), Localizer.Token(GameText.ArmoryTabArmor),
                                               Localizer.Token(GameText.ArmoryTabGear) }, armory.GearTabsForTesting.Select(t => t.Title).ToArray(),
                                       "the Armory's tabs: Weapons, Armor and Gear, no Buildings (3359)");
-            UIButton button = armory.BuildingWeaponsButtonForTesting;
-            button.OnClick(button);
-            Game.Tick();
+            UIButton tab = armory.PageTabForTesting(ArmoryPage.BuildingWeapons);
+            tab.OnClick(tab);
             screen = Universe.ScreenManager.FindScreen<BuildingWeaponsScreen>();
-            Assert.IsNotNull(screen, "its button opens the Building weapons screen");
+            Assert.IsNotNull(screen, "its Building weapons tab opens the page (3418)");
             screen.Update(1f / 60f);
 
             ScrollList<BuildingWeaponItem> list = screen.WeaponListForTesting;
@@ -564,11 +563,12 @@ public class BuildingWeaponPickTests : StarDriveTest
         Assert.IsTrue(expected > 2 && homeSlots > 1, "setup: combat buildings on both planets");
         bool paused = UState.Paused;
         var armory = new ArmoryScreen(Universe, null);
-        var screen = new BuildingWeaponsScreen(armory);
+        BuildingWeaponsScreen screen = null;
         try
         {
             armory.LoadContent();
-            screen.LoadContent();
+            armory.ShowPage(ArmoryPage.BuildingWeapons);
+            screen = (BuildingWeaponsScreen)armory.PageScreenForTesting;
             AssertEqual(expected, screen.CombatBuildings, "the total of combat buildings (3365)");
             BuildingPlanetItem home = screen.PlanetListForTesting.AllEntries.First(e => e.Planet == Homeworld);
             AssertEqual(2, screen.PlanetListForTesting.AllEntries.Count, "a row for each planet with combat buildings");
@@ -578,12 +578,16 @@ public class BuildingWeaponPickTests : StarDriveTest
 
             Universe.pInfoUI ??= new PlanetInfoUIElement(new SDGraphics.Rectangle(0, 0, 407, 242), Universe.ScreenManager, Universe);
             screen.PlanetListForTesting.OnItemClicked(home);
-            Assert.IsTrue(screen.IsExiting && armory.IsExiting, "a click on a planet leaves the screen and the Armory");
+            Assert.IsTrue(screen.IsExiting && armory.IsExiting, "a click on a planet leaves the page and the Armory");
             Assert.AreEqual(Homeworld, Universe.SelectedPlanet, "for that planet's colony screen");
         }
         finally
         {
-            screen.Dispose();
+            if (screen != null)
+            {
+                Universe.ScreenManager.RemoveScreen(screen);
+                screen.Dispose();
+            }
             armory.Dispose();
             UState.Paused = paused;
         }

@@ -1173,7 +1173,7 @@ public class TroopDesignerTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheColorPanelSitsAboveTheSquadStatsAndTheBuildingWeaponsButtonUnderThem()
+    public void TheColorPanelSitsAboveTheSquadStats()
     {
         bool paused = UState.Paused;
         ArmoryScreen screen = TankScreen();
@@ -1184,7 +1184,6 @@ public class TroopDesignerTests : StarDriveTest
             Assert.IsTrue(colors.Bottom <= stats.Y, "the color panel sits above the squad stats (3346)");
             RectF swatch = screen.SwatchRectForTesting(1);
             Assert.IsTrue(swatch.Y >= colors.Y && swatch.Bottom <= colors.Bottom, "its swatches with it");
-            Assert.IsTrue(screen.BuildingWeaponsButtonForTesting.Y >= stats.Bottom, "and the Building weapons button under the squad stats (3359)");
         }
         finally
         {

@@ -40,8 +40,8 @@ namespace Ship_Game.GameScreens.Armory
         public const int GarrisonTab = 1;
         public const int TroopsTab = 0;
         public const int VehiclesTab = 1;
-        const float Top = 100f;
-        const float SideWidth = 320f;
+        const float Top = ArmoryFrame.Top;
+        const float SideWidth = ArmoryFrame.SideWidth;
         const float TabsHeight = 40f;
         const float ColumnHeader = 24f;
         const float RowHeight = 80f;
@@ -73,25 +73,25 @@ namespace Ship_Game.GameScreens.Armory
         int RefitShips;
         int UnmarkedRefits;
         float StatsTimer;
-        volatile bool Executing;
-        Planet PlanetToView;
+        Array<UIButton> PageTabs;
 
         public TroopDoctrineScreen(ArmoryScreen armory) : base(armory, toPause: null)
         {
             Armory = armory;
             Player = armory.Player;
             Name = "TroopDoctrineScreen";
-            TransitionOnTime = 0.25f;
-            Current = Player.CurrentDoctrine();
-            Edited = Current.Clone();
+            TransitionOnTime = 0f;
+            Current = armory.DoctrineNow;
+            Edited = armory.DoctrineDraft ?? Current.Clone();
         }
 
         public override void LoadContent()
         {
             RemoveAll();
-            float bottom = ScreenHeight - 70f;
-            var listRect = new RectF(5, Top, SideWidth, (bottom - Top) * 0.55f);
-            ActiveRect = new RectF(5, listRect.Bottom + 10, SideWidth, bottom - listRect.Bottom - 10);
+            PageTabs = ArmoryFrame.AddTo(this, ArmoryPage.TroopDoctrine, Armory.ShowPage);
+            float bottom = ArmoryFrame.Bottom;
+            var listRect = new RectF(ArmoryFrame.Margin, Top, SideWidth, (bottom - Top) * 0.55f);
+            ActiveRect = new RectF(ArmoryFrame.Margin, listRect.Bottom + 10, SideWidth, bottom - listRect.Bottom - 10);
             Add(new Submenu(ActiveRect, GameText.ArmoryActiveItem)).SetBackground(Colors.TransparentBlackFill);
             DesignPanel = Add(new SubmenuScrollList<DoctrineDesignItem>(listRect, new LocalizedText[] { GameText.Troops, GameText.Vehicles }, 40));
             DesignPanel.SetBackground(Colors.TransparentBlackFill);
@@ -104,7 +104,7 @@ namespace Ship_Game.GameScreens.Armory
             DesignPanel.SelectedIndex = TroopsTab;
             FillDesigns();
 
-            float rightX = ScreenWidth - SideWidth - 5;
+            float rightX = ArmoryFrame.RightX;
             StatsRect = new RectF(rightX, Top, SideWidth, bottom - Top);
             Add(new Submenu(StatsRect, GameText.Statistics)).SetBackground(Colors.TransparentBlackFill);
             StatsList = Add(new ScrollList<DoctrineStatsItem>(new RectF(rightX + 8, Top + 106, SideWidth - 16, bottom - Top - 114), 50));
@@ -115,8 +115,8 @@ namespace Ship_Game.GameScreens.Armory
                     ViewColony(item.Planet);
             };
 
-            float midX = SideWidth + 15;
-            float midWidth = ScreenWidth - 2 * (SideWidth + 15);
+            float midX = ArmoryFrame.MiddleX;
+            float midWidth = ArmoryFrame.MiddleWidth;
             float width = Math.Min(1000f, midWidth);
             float height = TabsHeight + ColumnHeader + TroopDoctrine.Slots * RowHeight + 10;
             SlotsRect = new RectF(midX + (midWidth - width) / 2f, Top + 50, width, height);
@@ -139,11 +139,13 @@ namespace Ship_Game.GameScreens.Armory
             NoteRect = new RectF(SlotsRect.X, buttonsY + ExecuteButton.Height + 12f, SlotsRect.W, bottom - buttonsY - ExecuteButton.Height - 12f);
             Note = Fonts.Arial12Bold.ParseText(Localizer.Token(GameText.DoctrineNote), NoteRect.W).Split('\n');
             GarrisonNote = Fonts.Arial12Bold.ParseText(Localizer.Token(GameText.GarrisonNote), NoteRect.W).Split('\n');
-
-            CloseButton(ScreenWidth - 27, 75);
             base.LoadContent();
             SlotsPanel.SelectedIndex = ShipsTab;
         }
+
+        internal UIButton PageTabForTesting(ArmoryPage page) => PageTabs[(int)page];
+
+        bool Executing => Armory.ExecutingDoctrine;
 
         void FillDesigns()
         {
@@ -252,22 +254,8 @@ namespace Ship_Game.GameScreens.Armory
                 GameAudio.NegativeClick();
                 return;
             }
-            Empire player = Player;
-            TroopDoctrine doctrine = Edited.Clone();
-            Executing = true;
-            Armory.ParentUniverse.RunOnSimThread(() =>
-            {
-                try
-                {
-                    player.ExecuteDoctrine(doctrine);
-                    player.StartMarkedRefits();
-                }
-                finally
-                {
-                    Executing = false;
-                }
-            });
-            Current = Player.Filled(doctrine);
+            Armory.ExecuteDoctrine(Edited);
+            Current = Player.Filled(Edited);
             Edited = Current.Clone();
             StatsTimer = 0f;
             GameAudio.AcceptClick();
@@ -334,11 +322,7 @@ namespace Ship_Game.GameScreens.Armory
             return DoctrineSlot.None;
         }
 
-        public void ViewColony(Planet p)
-        {
-            PlanetToView = p;
-            ExitScreen();
-        }
+        public void ViewColony(Planet p) => Armory.LeaveToColony(p);
 
         public override bool HandleInput(InputState input)
         {
@@ -363,34 +347,21 @@ namespace Ship_Game.GameScreens.Armory
                     return true;
                 }
             }
-            return base.HandleInput(input);
+            if (base.HandleInput(input))
+                return true;
+            return Armory.EmpireUI != null && Armory.EmpireUI.HandleInput(input, Armory);
         }
 
-        public override void ExitScreen()
-        {
-            HeldItem = null;
-            if (HasUnexecutedChanges)
-            {
-                MakeMessageBox(this, ExecuteAndLeave, Leave, GameText.DoctrineNotExecuted,
-                               Localizer.Token(GameText.ExecuteBuildingWeapons), Localizer.Token(GameText.DiscardTroopDesign));
-                return;
-            }
-            Leave();
-        }
+        public override void ExitScreen() => Armory.ExitScreen();
 
-        void ExecuteAndLeave()
-        {
-            Execute();
-            Leave();
-        }
+        internal void KeepDraft() => Armory.DoctrineDraft = HasUnexecutedChanges ? Edited : null;
 
-        void Leave()
+        internal void LetGo() => HeldItem = null;
+
+        internal void Close()
         {
-            Planet view = PlanetToView;
-            PlanetToView = null;
+            LetGo();
             base.ExitScreen();
-            if (view != null)
-                Armory.LeaveToColony(view);
         }
 
         public override void Update(float fixedDeltaTime)
@@ -459,8 +430,6 @@ namespace Ship_Game.GameScreens.Armory
             batch.SafeBegin();
             batch.FillRectangle(new RectF(0, 0, ScreenWidth, ScreenHeight), new Color(12, 16, 24));
             base.Draw(batch, elapsed);
-            string title = Localizer.Token(GameText.TroopDoctrine);
-            batch.DrawString(Fonts.Arial20Bold, title, ScreenWidth / 2f - Fonts.Arial20Bold.TextWidth(title) / 2f, Top + 10, Colors.Cream);
             if (ShowsGarrison)
                 DrawGarrison(batch);
             else
@@ -471,6 +440,7 @@ namespace Ship_Game.GameScreens.Armory
                 batch.DrawString(Fonts.Arial12Bold, note[i], ScreenWidth / 2f - Fonts.Arial12Bold.TextWidth(note[i]) / 2f,
                                  NoteRect.Y + i * (Fonts.Arial12Bold.LineSpacing + 2), Color.LightGray);
             DrawActiveItem(batch);
+            Armory.EmpireUI?.Draw(batch);
             DrawHeldItem(batch);
             batch.SafeEnd();
         }

@@ -146,7 +146,7 @@ namespace Ship_Game.GameScreens.Armory
                 RefuseDelete(string.Format(Localizer.Token(GameText.TroopDesignInShipDesignsNoDelete), design.Name, ships));
                 return;
             }
-            if (Screen.Player.DoctrineSlotsHolding(design.Name) is { Length: > 0 } slots)
+            if (Screen.Player.DoctrineSlotsHolding(design.Name, Screen.DoctrineDraft) is { Length: > 0 } slots)
             {
                 RefuseDelete(string.Format(Localizer.Token(GameText.TroopDesignInDoctrineNoDelete), design.Name, slots));
                 return;

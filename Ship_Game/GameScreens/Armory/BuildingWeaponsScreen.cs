@@ -13,8 +13,8 @@ namespace Ship_Game.GameScreens.Armory
 {
     public sealed class BuildingWeaponsScreen : GameScreen
     {
-        const float Top = 100f;
-        const float SideWidth = 320f;
+        const float Top = ArmoryFrame.Top;
+        const float SideWidth = ArmoryFrame.SideWidth;
         const float RowHeight = 86f;
         const float MostSlotsWidth = 760f;
         const float PictureSide = 72f;
@@ -37,7 +37,7 @@ namespace Ship_Game.GameScreens.Armory
         readonly Array<BuildingWeaponItem> Listed = new();
         IWeaponTemplate HoveredWeapon;
         int HoveredSlot = -1;
-        Planet PlanetToView;
+        Array<UIButton> PageTabs;
         float Clock;
 
         public int CombatBuildings { get; private set; }
@@ -47,16 +47,17 @@ namespace Ship_Game.GameScreens.Armory
             Armory = armory;
             Player = armory.Player;
             Name = "BuildingWeaponsScreen";
-            TransitionOnTime = 0.25f;
-            Edited = Player.PendingBuildingSlotSettingsCopy() ?? Player.CurrentBuildingSlotSettings();
+            TransitionOnTime = 0f;
+            Edited = armory.BuildingDraft ?? Player.PendingBuildingSlotSettingsCopy() ?? Player.CurrentBuildingSlotSettings();
         }
 
         public override void LoadContent()
         {
             RemoveAll();
-            float bottom = ScreenHeight - 70f;
-            var listRect = new RectF(5, Top, SideWidth, (bottom - Top) * 0.55f);
-            ActiveRect = new RectF(5, listRect.Bottom + 10, SideWidth, bottom - listRect.Bottom - 10);
+            PageTabs = ArmoryFrame.AddTo(this, ArmoryPage.BuildingWeapons, Armory.ShowPage);
+            float bottom = ArmoryFrame.Bottom;
+            var listRect = new RectF(ArmoryFrame.Margin, Top, SideWidth, (bottom - Top) * 0.55f);
+            ActiveRect = new RectF(ArmoryFrame.Margin, listRect.Bottom + 10, SideWidth, bottom - listRect.Bottom - 10);
             Add(new Submenu(ActiveRect, GameText.ArmoryActiveItem)).SetBackground(Colors.TransparentBlackFill);
             WeaponPanel = Add(new SubmenuScrollList<BuildingWeaponItem>(listRect, GameText.BuildingWeapons, 40));
             WeaponPanel.SetBackground(Colors.TransparentBlackFill);
@@ -67,7 +68,7 @@ namespace Ship_Game.GameScreens.Armory
             list.OnHovered = item => HoveredWeapon = item?.ShownWeapon;
             FillWeapons();
 
-            float rightX = ScreenWidth - SideWidth - 5;
+            float rightX = ArmoryFrame.RightX;
             StatsRect = new RectF(rightX, Top, SideWidth, bottom - Top);
             Add(new Submenu(StatsRect, GameText.Statistics)).SetBackground(Colors.TransparentBlackFill);
             PlanetList = Add(new ScrollList<BuildingPlanetItem>(new RectF(rightX + 8, Top + 62, SideWidth - 16, bottom - Top - 70), 74));
@@ -75,8 +76,8 @@ namespace Ship_Game.GameScreens.Armory
             PlanetList.OnClick = item => ViewColony(item.Planet);
             FillPlanets();
 
-            float midX = SideWidth + 15;
-            float midWidth = ScreenWidth - 2 * (SideWidth + 15);
+            float midX = ArmoryFrame.MiddleX;
+            float midWidth = ArmoryFrame.MiddleWidth;
             float width = Math.Min(MostSlotsWidth, midWidth);
             SlotsRect = new RectF(midX + (midWidth - width) / 2f, Top + 50, width, 37 + Edited.Length * RowHeight);
             Add(new Submenu(SlotsRect, GameText.BuildingWeaponSlots)).SetBackground(Colors.TransparentBlackFill);
@@ -91,10 +92,10 @@ namespace Ship_Game.GameScreens.Armory
             NoteRect = new RectF(SlotsRect.X, buttonsY + ExecuteButton.Height + 12f, SlotsRect.W, bottom - buttonsY - ExecuteButton.Height - 12f);
             string note = string.Format(Localizer.Token(GameText.ExecuteBuildingWeaponsNote), Player.BuildingSwitchTurnsFromNow);
             Note = Fonts.Arial12Bold.ParseText(note, NoteRect.W).Split('\n');
-
-            CloseButton(ScreenWidth - 27, 75);
             base.LoadContent();
         }
+
+        internal UIButton PageTabForTesting(ArmoryPage page) => PageTabs[(int)page];
 
         void FillWeapons()
         {
@@ -168,9 +169,10 @@ namespace Ship_Game.GameScreens.Armory
         static readonly GameText[] AutomaticNames = { GameText.BalancedAutomatic, GameText.InfantryAutomatic, GameText.VehicleAutomatic };
         public static readonly GameText[] AutomaticTips = { GameText.BalancedAutomaticTip, GameText.InfantryAutomaticTip, GameText.VehicleAutomaticTip };
 
-        string[] Shown => Player.PendingBuildingSlotSettingsCopy() ?? Player.CurrentBuildingSlotSettings();
+        public static bool Unexecuted(Empire player, string[] draft)
+            => !Empire.SameSettings(draft, player.PendingBuildingSlotSettingsCopy() ?? player.CurrentBuildingSlotSettings());
 
-        public bool HasUnexecutedChanges => !Empire.SameSettings(Edited, Shown);
+        public bool HasUnexecutedChanges => Unexecuted(Player, Edited);
 
         internal string EditedSettingForTesting(int slot) => Edited[slot];
 
@@ -253,11 +255,7 @@ namespace Ship_Game.GameScreens.Armory
             return -1;
         }
 
-        public void ViewColony(Planet p)
-        {
-            PlanetToView = p;
-            ExitScreen();
-        }
+        public void ViewColony(Planet p) => Armory.LeaveToColony(p);
 
         public override bool HandleInput(InputState input)
         {
@@ -281,34 +279,21 @@ namespace Ship_Game.GameScreens.Armory
                     return true;
                 }
             }
-            return base.HandleInput(input);
+            if (base.HandleInput(input))
+                return true;
+            return Armory.EmpireUI != null && Armory.EmpireUI.HandleInput(input, Armory);
         }
 
-        public override void ExitScreen()
-        {
-            HeldItem = null;
-            if (HasUnexecutedChanges)
-            {
-                MakeMessageBox(this, ExecuteAndLeave, Leave, GameText.BuildingWeaponsNotExecuted,
-                               Localizer.Token(GameText.ExecuteBuildingWeapons), Localizer.Token(GameText.DiscardTroopDesign));
-                return;
-            }
-            Leave();
-        }
+        public override void ExitScreen() => Armory.ExitScreen();
 
-        void ExecuteAndLeave()
-        {
-            Player.OrderBuildingSwitch(Edited);
-            Leave();
-        }
+        internal void KeepDraft() => Armory.BuildingDraft = HasUnexecutedChanges ? Edited : null;
 
-        void Leave()
+        internal void LetGo() => HeldItem = null;
+
+        internal void Close()
         {
-            Planet view = PlanetToView;
-            PlanetToView = null;
+            LetGo();
             base.ExitScreen();
-            if (view != null)
-                Armory.LeaveToColony(view);
         }
 
         public override void Update(float fixedDeltaTime)
@@ -345,6 +330,7 @@ namespace Ship_Game.GameScreens.Armory
                 batch.DrawString(Fonts.Arial12Bold, Note[i], ScreenWidth / 2f - Fonts.Arial12Bold.TextWidth(Note[i]) / 2f,
                                  NoteRect.Y + i * (Fonts.Arial12Bold.LineSpacing + 2), Color.LightGray);
             DrawActiveItem(batch);
+            Armory.EmpireUI?.Draw(batch);
             DrawHeldItem(batch);
             batch.SafeEnd();
         }

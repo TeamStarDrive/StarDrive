@@ -440,19 +440,20 @@ namespace Ship_Game
             return infantry != null && CanBuildTroopDesign(infantry) ? infantry : null;
         }
 
-        public string DoctrineSlotsHolding(string designName)
+        public string DoctrineSlotsHolding(string designName, TroopDoctrine draft = null)
         {
             TroopDoctrine doctrine = CurrentDoctrine();
+            TroopDoctrine edited = draft != null ? Filled(draft) : doctrine;
             var slots = new Array<string>();
             for (int slot = 0; slot < TroopDoctrine.Slots; ++slot)
-                if (doctrine.Infantry[slot] == designName)
+                if (doctrine.Infantry[slot] == designName || edited.Infantry[slot] == designName)
                     slots.Add(string.Format(Localizer.Token(GameText.DoctrineInfantrySlot), slot + 1));
             for (int slot = 0; slot < TroopDoctrine.Slots; ++slot)
-                if (doctrine.Vehicles[slot] == designName)
+                if (doctrine.Vehicles[slot] == designName || edited.Vehicles[slot] == designName)
                     slots.Add(string.Format(Localizer.Token(GameText.DoctrineVehicleSlot), slot + 1));
-            if (doctrine.GarrisonInfantry == designName)
+            if (doctrine.GarrisonInfantry == designName || edited.GarrisonInfantry == designName)
                 slots.Add(Localizer.Token(GameText.GarrisonInfantrySlot));
-            if (doctrine.GarrisonVehicles == designName)
+            if (doctrine.GarrisonVehicles == designName || edited.GarrisonVehicles == designName)
                 slots.Add(Localizer.Token(GameText.GarrisonVehicleSlot));
             return string.Join(", ", slots);
         }

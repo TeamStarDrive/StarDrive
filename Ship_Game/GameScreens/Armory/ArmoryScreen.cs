@@ -22,8 +22,8 @@ namespace Ship_Game.GameScreens.Armory
         public Empire Player => ParentUniverse.Player;
         string ScreenToLaunch;
 
-        const float Top = 100f;
-        const float SideWidth = 320f;
+        const float Top = ArmoryFrame.Top;
+        const float SideWidth = ArmoryFrame.SideWidth;
         const float CardGap = 12f;
         const float PicturesTop = 26f;
         const float PictureHeight = 104f;
@@ -73,9 +73,14 @@ namespace Ship_Game.GameScreens.Armory
         GroundGear HoveredSlotPiece;
         readonly Array<RectF> SwatchRects = new();
         ArmoryItem HeldItem;
-        UIButton BuildingWeaponsButton;
-        UIButton TroopDoctrineButton;
         Planet ColonyAfterLeaving;
+        Array<UIButton> PageTabs;
+        GameScreen PageScreen;
+        GameScreen LeftPage;
+        internal string[] BuildingDraft;
+        internal TroopDoctrine DoctrineDraft;
+        volatile bool DoctrineExecuting;
+        TroopDoctrine DoctrineBeingExecuted;
 
         static readonly LoadoutKind[] Kinds = { LoadoutKind.Weapons, LoadoutKind.Armor, LoadoutKind.Gear };
         static readonly GameText[] KindTitles = { GameText.TroopWeapon, GameText.TroopArmor, GameText.ArmoryGear };
@@ -98,6 +103,7 @@ namespace Ship_Game.GameScreens.Armory
         public override void LoadContent()
         {
             RemoveAll();
+            PageTabs = ArmoryFrame.AddTo(this, ArmoryPage.TroopDesigns, ShowPage);
             if (Editor.Design == null)
             {
                 Array<Troop> bodies = Editor.Bodies();
@@ -115,17 +121,16 @@ namespace Ship_Game.GameScreens.Armory
         {
             string note = Localizer.Token(GameText.NoTroopBodiesYet);
             Label(ScreenWidth / 2f - Fonts.Arial14Bold.TextWidth(note) / 2f, ScreenHeight / 2f, note, Fonts.Arial14Bold);
-            CloseButton(ScreenWidth - 27, 75);
         }
 
         void CreateGUI()
         {
-            float bottom = ScreenHeight - 70f;
-            var gearRect = new RectF(5, Top, SideWidth, (bottom - Top) * 0.5f);
-            GearStatsRect = new RectF(5, gearRect.Bottom + 10, SideWidth, bottom - gearRect.Bottom - 10);
+            float bottom = ArmoryFrame.Bottom;
+            var gearRect = new RectF(ArmoryFrame.Margin, Top, SideWidth, (bottom - Top) * 0.5f);
+            GearStatsRect = new RectF(ArmoryFrame.Margin, gearRect.Bottom + 10, SideWidth, bottom - gearRect.Bottom - 10);
             Add(new Submenu(GearStatsRect, GameText.ArmoryActiveItem)).SetBackground(Colors.TransparentBlackFill);
 
-            float rightX = ScreenWidth - SideWidth - 5;
+            float rightX = ArmoryFrame.RightX;
             var bodiesRect = new RectF(rightX, Top, SideWidth, (bottom - Top) * 0.3f);
             var bodies = Add(new SubmenuScrollList<ArmoryBodyItem>(bodiesRect, GameText.TroopBodies, 40));
             bodies.SetBackground(Colors.TransparentBlackFill);
@@ -141,15 +146,9 @@ namespace Ship_Game.GameScreens.Armory
                      b => Editor.SetDefault(b), GameText.DefaultForAutomaticBuilds, GameText.DefaultForAutomaticBuildsTip);
             StatsRect = new RectF(rightX, ColorRect.Bottom + 10, SideWidth, 244);
             Add(new Submenu(StatsRect, GameText.TroopSquad)).SetBackground(Colors.TransparentBlackFill);
-            BuildingWeaponsButton = Button(ButtonStyle.Default, 0, 0, GameText.BuildingWeapons, b => OpenBuildingWeapons());
-            BuildingWeaponsButton.Tooltip = GameText.OpenBuildingWeaponsTip;
-            BuildingWeaponsButton.Pos = new Vector2(rightX + SideWidth / 2f - BuildingWeaponsButton.Width / 2f, StatsRect.Bottom + 12f);
-            TroopDoctrineButton = Button(ButtonStyle.Default, 0, 0, GameText.TroopDoctrine, b => OpenTroopDoctrine());
-            TroopDoctrineButton.Tooltip = GameText.OpenTroopDoctrineTip;
-            TroopDoctrineButton.Pos = new Vector2(BuildingWeaponsButton.X, BuildingWeaponsButton.Bottom + 8f);
 
-            float midX = SideWidth + 15;
-            float midWidth = ScreenWidth - 2 * (SideWidth + 15);
+            float midX = ArmoryFrame.MiddleX;
+            float midWidth = ArmoryFrame.MiddleWidth;
             NameBox = new RectF(ScreenWidth / 2f - 105f, ScreenHeight - 50f, 210f, 25f);
             NameEntry = Add(new UITextEntry(NameBox.X + 3, NameBox.Y, NameBox.W - 6, NameBox.H, Fonts.Arial20Bold, ""));
             NameEntry.Text = Editor.Design?.Name ?? "";
@@ -188,20 +187,94 @@ namespace Ship_Game.GameScreens.Armory
             bottomRight.Add(ButtonStyle.Medium, GameText.NewTroopDesign, click: b => Replace(Editor.Body, null)).Tooltip = GameText.NewTroopDesignTip;
             RefitButton = bottomRight.Add(ButtonStyle.Medium, GameText.RefitSquads, click: b => OpenRefit());
             RefitButton.Tooltip = GameText.RefitSquadsTip;
-
-            CloseButton(ScreenWidth - 27, 75);
         }
 
-        void OpenBuildingWeapons()
+        internal ArmoryPage Page => PageScreen switch
+        {
+            BuildingWeaponsScreen => ArmoryPage.BuildingWeapons,
+            TroopDoctrineScreen => ArmoryPage.TroopDoctrine,
+            _ => ArmoryPage.TroopDesigns,
+        };
+
+        internal void ShowPage(ArmoryPage page)
         {
             LetGo();
-            ScreenManager.AddScreen(new BuildingWeaponsScreen(this));
+            if (page == Page)
+                return;
+            KeepPageDraft();
+            CloseLeftPage();
+            GameScreen left = PageScreen;
+            PageScreen = page switch
+            {
+                ArmoryPage.BuildingWeapons => new BuildingWeaponsScreen(this),
+                ArmoryPage.TroopDoctrine => new TroopDoctrineScreen(this),
+                _ => null,
+            };
+            if (PageScreen == null)
+            {
+                ClosePageScreen(left);
+                return;
+            }
+            if (left != null)
+            {
+                LeftPage = left;
+                PageScreen.RunOnNextFrame(CloseLeftPage);
+            }
+            ScreenManager.AddScreenAndLoadContent(PageScreen);
         }
 
-        void OpenTroopDoctrine()
+        void KeepPageDraft()
         {
-            LetGo();
-            ScreenManager.AddScreen(new TroopDoctrineScreen(this));
+            if (PageScreen is BuildingWeaponsScreen buildings)
+                buildings.KeepDraft();
+            else if (PageScreen is TroopDoctrineScreen doctrine)
+                doctrine.KeepDraft();
+        }
+
+        void ClosePage()
+        {
+            KeepPageDraft();
+            ClosePageScreen(PageScreen);
+            PageScreen = null;
+            CloseLeftPage();
+        }
+
+        void CloseLeftPage()
+        {
+            ClosePageScreen(LeftPage);
+            LeftPage = null;
+        }
+
+        static void ClosePageScreen(GameScreen page)
+        {
+            if (page is BuildingWeaponsScreen buildings)
+                buildings.Close();
+            else if (page is TroopDoctrineScreen doctrine)
+                doctrine.Close();
+        }
+
+        internal bool ExecutingDoctrine => DoctrineExecuting;
+
+        internal TroopDoctrine DoctrineNow => DoctrineExecuting ? Player.Filled(DoctrineBeingExecuted) : Player.CurrentDoctrine();
+
+        internal void ExecuteDoctrine(TroopDoctrine doctrine)
+        {
+            Empire player = Player;
+            TroopDoctrine executed = doctrine.Clone();
+            DoctrineBeingExecuted = executed;
+            DoctrineExecuting = true;
+            ParentUniverse.RunOnSimThread(() =>
+            {
+                try
+                {
+                    player.ExecuteDoctrine(executed);
+                    player.StartMarkedRefits();
+                }
+                finally
+                {
+                    DoctrineExecuting = false;
+                }
+            });
         }
 
         internal void LeaveToColony(Planet p)
@@ -213,8 +286,8 @@ namespace Ship_Game.GameScreens.Armory
         internal bool Highlights(string uid) => Editor.Design?.Uses(uid) == true;
 
         internal ScrollList<ArmoryBodyItem> BodyListForTesting => BodyList;
-        internal UIButton BuildingWeaponsButtonForTesting => BuildingWeaponsButton;
-        internal UIButton TroopDoctrineButtonForTesting => TroopDoctrineButton;
+        internal UIButton PageTabForTesting(ArmoryPage page) => PageTabs[(int)page];
+        internal GameScreen PageScreenForTesting => PageScreen;
         internal Array<Submenu.Tab> GearTabsForTesting => GearPanel.Tabs;
         internal void SelectGearTabForTesting(int tab)
         {
@@ -590,6 +663,10 @@ namespace Ship_Game.GameScreens.Armory
         void LetGo()
         {
             HeldItem = null;
+            if (PageScreen is BuildingWeaponsScreen buildings)
+                buildings.LetGo();
+            else if (PageScreen is TroopDoctrineScreen doctrine)
+                doctrine.LetGo();
         }
 
         void Replace(Troop body, TroopDesign design)
@@ -1328,11 +1405,43 @@ namespace Ship_Game.GameScreens.Armory
         {
             ScreenToLaunch = null;
             ColonyAfterLeaving = null;
+            ShowPage(ArmoryPage.TroopDesigns);
             OpenSave();
         }
 
+        bool BuildingDraftUnexecuted => BuildingDraft != null && BuildingWeaponsScreen.Unexecuted(Player, BuildingDraft);
+        bool DoctrineDraftUnexecuted => DoctrineDraft != null && !DoctrineDraft.SameAs(DoctrineNow);
+
         void LeaveAfterDesign()
         {
+            KeepPageDraft();
+            bool buildings = BuildingDraftUnexecuted;
+            bool doctrine = DoctrineDraftUnexecuted;
+            if (!buildings && !doctrine)
+            {
+                Leave();
+                return;
+            }
+            GameText question = buildings && doctrine ? GameText.ArmoryChangesNotExecuted
+                              : buildings ? GameText.BuildingWeaponsNotExecuted : GameText.DoctrineNotExecuted;
+            MakeMessageBox(this, ExecuteAndLeave, Leave, question,
+                           Localizer.Token(GameText.ExecuteBuildingWeapons), Localizer.Token(GameText.DiscardTroopDesign));
+        }
+
+        void ExecuteAndLeave()
+        {
+            if (BuildingDraftUnexecuted)
+                Player.OrderBuildingSwitch(BuildingDraft);
+            if (DoctrineDraftUnexecuted)
+                ExecuteDoctrine(DoctrineDraft);
+            Leave();
+        }
+
+        void Leave()
+        {
+            ClosePage();
+            BuildingDraft = null;
+            DoctrineDraft = null;
             string launch = ScreenToLaunch;
             ScreenToLaunch = null;
             Planet colony = ColonyAfterLeaving;

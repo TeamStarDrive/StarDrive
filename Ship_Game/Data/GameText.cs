@@ -6924,6 +6924,12 @@ namespace Ship_Game
         NoAutoGarrisonPlanets = 7604,
         /// <summary>Every squad aboard your ships matches this Doctrine.</summary>
         NoDoctrineRefits = 7605,
+        /// <summary>Troop designs</summary>
+        TroopDesigns = 7606,
+        /// <summary>Your building weapon and Troop Doctrine changes are not executed</summary>
+        ArmoryChangesNotExecuted = 7607,
+        /// <summary>Design your squads: their body, each team's weapons, armor and</summary>
+        TroopDesignsTip = 7608,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

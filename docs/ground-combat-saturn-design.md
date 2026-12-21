@@ -22,11 +22,11 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-21,
-decisions up to 3417). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3419). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') every race's own vehicles (2b-3), the Armory and Building weapons screen work (step 3), soft and hard damage and no godsight (steps 4a, 4b), backing away from a
-nearer target and no miss sounds (4d), distant blasts and the switch to the field (4e), the combat screen's assets panel (4f) and the Troop Doctrine (4g) are built, the parts marked "coming" are
+nearer target and no miss sounds (4d), distant blasts and the switch to the field (4e), the combat screen's assets panel (4f), the Troop Doctrine (4g) and the Armory's pages under one title bar (4h) are built, the parts marked "coming" are
 planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
 ### What a mod needs for Saturn
@@ -200,7 +200,7 @@ Default=true
   gives it to every team, in its first slot (3148, 3149).
 - The Armory's Active Item panel shows a weapon's damage per shot as soft / hard (3374), armor piercing, shots per firing, firing time,
   effective range and max range as two rows, hit chance, aim, "Guided" if it is guided (3230) and its speed if it has
-  one (with its sign), damage per second as soft / hard and cost (3172, 3243); on the Building weapons screen without its speed,
+  one (with its sign), damage per second as soft / hard and cost (3172, 3243); on the Building weapons page without its speed,
   guidance and cost, as buildings never move and arming them costs nothing (3366). The Armor and Gear tabs list
   the unlocked pieces of each slot that fit the body; a piece's panel lists every stat it has (armor, speed, shield,
   its recharge, pause and recharge under fire, healing, hit chance, steady fire on the move) and its cost, and the squad's stats
@@ -216,7 +216,15 @@ Default=true
   and one runs down between its two stat columns (3355).
 - No line above the cards names the body, its units and its teams or slots: the cards and the body list show them
   (3358).
-- Building weapons have a screen of their own, opened by the Armory's Building weapons button (3359): the weapons on
+- The Armory is one screen of three pages, Troop designs, Building weapons and Troop Doctrine, under a title bar as
+  the Ship List and Empire Management screens have, running from the left edge to the top bar's Main Menu button:
+  ARMORY on its left and a button for each page on its right, the open page's red and not clickable. The side panels change
+  with the page; Save As, Load, New and Refit belong to Troop designs (3418). Changes not executed on Building weapons
+  or Troop Doctrine are kept while another page is open, a troop design in the Doctrine's changes being as safe from
+  deletion as one in the Doctrine (3404), and leaving the Armory from any page, by Escape, the close button, the top
+  bar or a planet in the Statistics, asks once whether to execute them, after asking about an unsaved troop design
+  (3419).
+- Building weapons have a page of their own in the Armory, under its Building weapons tab (3359, 3418): the weapons on
   the left, the three automatic settings first, Balanced, Infantry and Vehicle automatic (3361), the slots in the
   middle, as many as the largest building has weapon slots, at most five, a building with more starting over at slot
   1 (3360), and on the right the total of combat buildings and each planet with them, its population, combat buildings
@@ -375,14 +383,14 @@ A tech unlocks pieces as it unlocks ground weapons:
   building has weapon slots, at most five; a building with more starts over, its sixth slot firing slot 1's (3360).
   A slot holds a weapon or Balanced, Infantry or Vehicle automatic; at the start slot 1 is Balanced, slot 2
   Infantry, slot 3 Vehicle, slot 4 Infantry and slot 5 Vehicle, which the AI keeps (3361, 3378). The player sets them on the
-  Building weapons screen, which the Armory's button opens, and presses Execute: every combat building of theirs
+  Armory's Building weapons page and presses Execute: every combat building of theirs
   switches 25 turns later, times the production pace, at no cost; executing again starts the wait over and Cancel
   drops it (3359, 3363). The slots, and a switch waiting with its date, are saved with the empire.
 - The automatic settings (3114, 3361, 3374), by damage per second at 30 units: Infantry automatic takes the weapon
   with the most soft damage, Vehicle automatic the most hard damage through the enemies' vehicles' average armor,
   less the weapon's armor piercing, and Balanced the best all-rounder, the weapon whose weaker side, its soft damage
   or its hard damage through that armor, is strongest, a tie going to the higher average of the two, then by name
-  (3379). At peace both count no armor, and the Building weapons screen's slot rows show the hard damage through the
+  (3379). At peace both count no armor, and the Building weapons page's slot rows show the hard damage through the
   armor the picks count. The armor is the average of the enemy vehicles the empire remembers meeting in its own
   ground fights, of the empires at war with it (3380), worked out again at each of the empire's turns and at load.
   With no enemy vehicles met the picks assume 0.75 armor; when no weapon gets through the armor, Vehicle automatic
@@ -581,7 +589,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   (3109). A troop module's choice is saved in its slot's hangar column of the `.design` file: empty for the Doctrine,
   else a troop design's name. A body's current design saved before the Doctrine (`*` and the troop type,
   `*Space Marine`) now follows the Doctrine (3403).
-- The Troop Doctrine screen, opened by the Troop Doctrine button in the Armory, sets the Doctrine (3405, 3411): the
+- The Armory's Troop Doctrine page, under its Troop Doctrine tab, sets the Doctrine (3405, 3411, 3418): the
   designs on the left with Troops and Vehicles tabs, the three automatic settings first, and on the Ships tab 5
   infantry slots and 5 vehicle slots, each a design or Balanced, Infantry or Vehicle automatic. They start Balanced,
   Infantry, Vehicle, Infantry, Vehicle. Infantry automatic takes the design strongest against soldiers, by its soft
@@ -1168,7 +1176,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3356 | The Rail Rifle moves from Kinetic Weapons to Magnetic Artillery, beside the Mass Driver, so the militaristic races, for whom Kinetic Weapons is a starting technology, no longer have it from the first turn (Gilad, 2026-12-20). |
 | 3357 | An Armory card is framed as the screen's side panels are, the brown panel frame, with its team or vehicle number in the frame's tab, in the panels' tab font, in place of the thin blue-gray outline and the number in print at its top. B of the preview sheet. Amends 3341 and 3355 (Gilad, 2026-12-20). |
 | 3358 | The line above the Armory's cards naming the body, airborne or not, its units and its teams or slots ("Space Marine: 12 soldiers in 3 fireteams") goes, and its four texts with it: the cards and the body list show the same. The cards stay where they were, under an empty band, not moved up to the side panels' tabs (A of the preview sheet) (Gilad, 2026-12-20). |
-| 3359 | Building weapons leave the Armory for a screen of their own, opened by a Building weapons button under the Squad stats; the Armory's gear tabs read WEAPONS, ARMOR and GEAR, its Buildings tab and building weapons panel gone. The screen lists the building weapons on the left with the Active Item panel under them, the slots in the middle as rows in one panel with Execute and Cancel under them (B of the preview sheet), and Statistics on the right. Replaces 3113's panel and 3116's tab (Gilad, 2026-12-20). |
+| 3359 | Building weapons leave the Armory for a screen of their own, opened by a Building weapons button under the Squad stats; the Armory's gear tabs read WEAPONS, ARMOR and GEAR, its Buildings tab and building weapons panel gone. The screen lists the building weapons on the left with the Active Item panel under them, the slots in the middle as rows in one panel with Execute and Cancel under them (B of the preview sheet), and Statistics on the right. Replaces 3113's panel and 3116's tab (Gilad, 2026-12-20).[Amended by 3418: a page of the Armory under its Building weapons tab, the button gone.] |
 | 3360 | The screen has as many slots as the game's largest building has weapon slots, at most five, three in vanilla; a building with more starts over at slot 1, its sixth slot firing slot 1's weapon and its seventh slot 2's (Gilad, 2026-12-20). |
 | 3361 | A slot holds a weapon or one of three automatic settings, listed first and dragged onto a slot as a weapon is: Balanced automatic, the best against the enemies' mix of soldiers and vehicles, Infantry automatic, the best against soldiers, and Vehicle automatic, the best against vehicles; at peace each takes the strongest. At the start slot 1 is Balanced, slot 2 Infantry, slot 3 Vehicle and slots 4 and 5 Balanced, the AI's picks of 3114, which the AI keeps. A right-click sets a slot back to its first setting. Replaces 3115's Automatic (Gilad, 2026-12-20). [Amended by 3374: at peace too each picks by its focus; by 3378: slots 4 and 5 start Infantry and Vehicle; by 3379: Balanced takes the best all-rounder; by 3380: from the enemy forces its own fights met.] |
 | 3362 | An automatic slot takes a better weapon for its focus as soon as the empire has it, with no switch to wait for (Gilad, 2026-12-20). |
@@ -1214,7 +1222,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3402 | The assets panel's list holds 5 rows on a screen up to 1200 px high and 7 on a taller one, the panel growing to fit, and the panel is 470 px wide, so the tabs keep one row with two-figure counts and the arrow (Gilad, 2026-12-20; the 1200 px and 7 rows as Claude proposed them). |
 | 3403 | A barracks or sickbay is set in the ship designer to the Doctrine or to a design by name. The Doctrine replaces Dynamic and a body's current design: a saved ship design with either follows the Doctrine. A design by name is always used, even once obsolete, while the empire can build it; the designer's list leaves obsolete designs out (Gilad, 2026-12-21). |
 | 3404 | A troop design named by a barracks of any of the player's saved ship designs, or of a design a ship of the player's is built to, or held in a Doctrine slot, cannot be deleted; the Armory's refusal names the ship designs, or the slots to take it out of first (Gilad, 2026-12-21). |
-| 3405 | The Troop Doctrine screen, opened by a Troop Doctrine button in the Armory under Building weapons and made as the Building weapons screen is: the designs on the left with Troops and Vehicles tabs, the three automatic settings first; 5 infantry slots and 5 vehicle slots, each a design or Balanced, Infantry or Vehicle automatic, which take the buildable design, not obsolete, strongest against both, against soldiers by its soft damage, or against vehicles by its hard damage through the armor of the enemy vehicles the empire's own fights met (at peace by its hard damage alone), its strength counting how long it lasts too; both columns start Balanced, Infantry, Vehicle, Infantry, Vehicle, as the building slots do (Gilad, 2026-12-21). |
+| 3405 | The Troop Doctrine screen, opened by a Troop Doctrine button in the Armory under Building weapons and made as the Building weapons screen is: the designs on the left with Troops and Vehicles tabs, the three automatic settings first; 5 infantry slots and 5 vehicle slots, each a design or Balanced, Infantry or Vehicle automatic, which take the buildable design, not obsolete, strongest against both, against soldiers by its soft damage, or against vehicles by its hard damage through the armor of the enemy vehicles the empire's own fights met (at peace by its hard damage alone), its strength counting how long it lasts too; both columns start Balanced, Infantry, Vehicle, Infantry, Vehicle, as the building slots do (Gilad, 2026-12-21).[Amended by 3418: a page of the Armory under its Troop Doctrine tab, the button gone.] |
 | 3406 | A ship's squads under the Doctrine: as many vehicles as Dynamic gave, those beyond its troop bays up to their number, from vehicle slots 1, 2, 3 and so on, and the others from infantry slots 1, 2, 3 and so on, starting over after slot 5; squads by name come first and their vehicles count against the bays. Lone troop ships, which carry launched squads, have no barracks and are left alone (Gilad, 2026-12-21). |
 | 3407 | Changes on the screen are a draft. The Statistics panel gives the production cost of the refits, the ships and squads aboard that differ from the draft, and each ship design with its refits; Execute makes the draft the Doctrine and marks those squads for the squad refit, Cancel drops the draft, and new ships follow the Doctrine executed. Squads on planets are not refit by it (Gilad, 2026-12-21). |
 | 3408 | When research changes what an automatic slot picks, new ships take the new pick and every squad aboard that differs is marked for refit at once, with no quarter-stronger rule and no tenth at a time; research that changes no pick marks nothing (Gilad, 2026-12-21). |
@@ -1227,6 +1235,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3415 | A squad marked for an automatic design is marked by its body, `*` and the troop type in its `RefitTo`, so a refit may change its body, as a design by name could already (Claude, 2026-12-21). |
 | 3416 | A ship's squads are matched to what its barracks give it, each squad first to its own design, then by loadout, and a squad left over refits first to the design it is marked for, then to one of its own body, then to any; a squad that matches again loses its mark when the Doctrine is executed or research marks squads, and Execute stays lit while one carries such a mark (Claude, 2026-12-21, from the review: a squad marked for a design the player executed and then went back from would still fly off to refit to it, and two vehicles could swap bodies at a body-change price). |
 | 3417 | Auto garrison trains only a design the empire can build, so an empire with no troop body it can train trains none, as before 3410 (Claude, 2026-12-21, from the review). |
+| 3418 | The Armory is one screen of three pages, Troop designs, Building weapons and Troop Doctrine, picked by tabs, the side panels changing with the page, and gets a title bar as the Ship List and Empire Management screens have, made longer: from the left edge to the top bar's Main Menu button, ARMORY on its left and the three tabs on its right as the top bar's buttons, the open page's red as the top bar's red buttons and not clickable, the others gold (A of the preview sheet). The Building weapons and Troop Doctrine buttons under the Squad stats go, and the Troop Doctrine page drops its own heading. Amends 3359 and 3405 (Gilad, 2026-12-21). |
+| 3419 | Changes not executed on the Building weapons or Troop Doctrine page are kept while another page is open, switching pages asking nothing, and a troop design in the Doctrine's changes cannot be deleted meanwhile, as one in the Doctrine cannot (3404); leaving the Armory from any page, by Escape, the close button, the top bar or a planet in the Statistics, asks once whether to execute them, both pages' changes in one question, after the question about an unsaved troop design, whose Save goes back to the Troop designs page. A Doctrine executed and its page opened again before the sim thread has run it shows it, Execute grayed until then (Claude, 2026-12-21). |
 
 ## How ground combat worked before Saturn
 
@@ -1962,6 +1972,8 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
   - [x] 4g. The Troop Doctrine: barracks set to the Doctrine or a design by name, the Troop Doctrine screen with its
     infantry, vehicle and garrison slots, refits on Execute and on research, the AI's Doctrine, auto garrison by the
     vehicles' share, and no deleting a troop design in use (3403-3417).
+  - [x] 4h. The Armory as one screen: a title bar with ARMORY and a tab for each page, Troop designs, Building weapons
+    and Troop Doctrine, drafts kept across the pages and one question about them on leaving (3418, 3419).
 
 Open (2026-12-18):
 - Bombing on the field (phase 6, 3318). A point to return to (3308): until then meteors and crashing ships kill no squad, a
@@ -2016,13 +2028,13 @@ Open (2026-12-18):
   - Fallen units: a soldier's body, a vehicle's wreck at once, the wreck's fire and smoke.
   - An entry for the Armory: designs, teams and their shares, Close in, the squad's color, Default and Obsolete, premade
     designs and mods, refitting squads, repricing queued squads when a design is saved and refusing to delete a queued
-    one (3293), each team's stats on its card (3345) and the button to the Building weapons screen (3359); F1 in the
+    one (3293), each team's stats on its card (3345) and its three pages under their tabs (3359, 3418); F1 in the
     Armory opens it and
     its tooltips link to it.
   - The Armory's hint under the cards is gone (3354): the Armory entry says how an item is picked up and put in
     a slot, given to every team with a double-click, let go with a right-click and taken out of a slot, and that
     nothing is dragged out of the list (3369).
-  - The Building weapons screen (3359-3366): opened from the Armory, no Buildings tab; the three automatic settings
+  - The Building weapons page (3359-3366, 3418): a page of the Armory, no Buildings tab; the three automatic settings
     and what each picks, up to five slots and a building with more starting over, the switch 25 turns after Execute,
     times the production pace, with its flashing count and Cancel, and the Statistics panel.
   - Squads and Weapons (6,555 characters, 11 sections) and The Ground Battle (4,747) split into shorter topics.
@@ -2031,7 +2043,7 @@ Open (2026-12-18):
   From phase 5, step 3f (found 2026-12-20):
   - The Battle (`CodexGroundCombatBattleText`), "Combat buildings": "Its weapon slots fire the vehicle weapons its
     owner picked for them in the Armory; a slot left on Automatic fires the best its owner has unlocked"; they are
-    set on the Building weapons screen now, with three automatic settings, and switch 25 turns after Execute
+    set on the Armory's Building weapons page now, with three automatic settings, and switch 25 turns after Execute
     (3359-3363).
 
   From phase 5, step 4a (found 2026-12-20):
@@ -2044,6 +2056,12 @@ Open (2026-12-18):
     Balanced, Infantry, Vehicle, Infantry, Vehicle (3374, 3378, 3380).
   - The strength tooltip (`TroopStrengthTip`): the damage their weapons land, the average of soft and hard (3376).
 
+  From phase 5, step 4h (found 2026-12-21):
+  - The Armory entry, planned above, also covers its pages: the title bar's tabs, the drafts kept across the pages and
+    the one question about them on leaving (3418, 3419).
+  - Tooltip hooks (`game/Content/CodexHooks.yaml`): the tabs' tooltips (`TroopDesignsTip`, `OpenBuildingWeaponsTip`,
+    `OpenTroopDoctrineTip`) have no rows yet.
+
   From phase 5, step 4g (found 2026-12-21):
   - Landing (`CodexGroundCombatLandingText`), "Troops a new ship comes with": each barracks "set to Dynamic, to a
     body's current design, or to a design by name", what Dynamic brings and what a body's current design is, and a
@@ -2055,13 +2073,12 @@ Open (2026-12-18):
   - Capturing Ships (`CodexWarfareCapturingShipsText`), "Troops aboard": barracks come with their troops, but nothing
     says they come from the Troop Doctrine or a design named in the designer, or that the Doctrine and research
     refit them (3403, 3406-3408).
-  - The Armory entry, planned above, also covers the Troop Doctrine screen (3405, 3407, 3410, 3411) and the refusal
+  - The Armory entry, planned above, also covers the Troop Doctrine page (3405, 3407, 3410, 3411) and the refusal
     to delete a troop design in use (3404).
   - The Armory's Default checkbox tooltip (`DefaultForAutomaticBuildsTip`): "Colonies, events, and the barracks and
     sickbays of new ships set to Dynamic or to this body's current design" get the default design; barracks follow the
     Doctrine now and auto garrison its garrison slots (3403, 3410).
-  - Tooltip hooks (`game/Content/CodexHooks.yaml`): the Troop Doctrine button's tooltip (`OpenTroopDoctrineTip`),
-    the slots' (`DoctrineSlotTip`), the automatic settings' (`DoctrineBalancedTip`, `DoctrineInfantryTip`,
+  - Tooltip hooks (`game/Content/CodexHooks.yaml`): the slots' (`DoctrineSlotTip`), the automatic settings' (`DoctrineBalancedTip`, `DoctrineInfantryTip`,
     `DoctrineVehicleTip`) and Cancel's (`CancelDoctrineTip`) have no rows yet.
 
   From phase 5, step 4f (found 2026-12-20):
