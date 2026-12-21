@@ -178,10 +178,7 @@ namespace Ship_Game.Graphics
 
         public Font Scaled(float scale)
         {
-            if (scale <= UI.UIScale.Max)
-                return BaseFont.AtStep(Math.Max(Step(scale), Step(1f)));
-            Font biggest = BaseFont.AtStep(Step(UI.UIScale.Max));
-            return new Font(BaseFont, biggest.XnaFont, UI.UIScale.Max / biggest.DrawScale, scale);
+            return BaseFont.AtStep(Math.Clamp(Step(scale), Step(1f), Step(UI.UIScale.Max)));
         }
 
         public SpriteFont AtlasFor(float contextScale, out float drawScale, out float offsetY)

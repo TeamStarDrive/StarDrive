@@ -7,6 +7,7 @@ namespace Ship_Game
 {
     public sealed partial class InputState
     {
+
         // Mouse Timers
         public struct MouseHoldStatus
         {

@@ -24,7 +24,6 @@ namespace Ship_Game
     {
         static readonly Color FleetLineColor    = new Color(255, 255, 255, 20).Premultiplied();
         static readonly Vector2 FleetNameOffset = new Vector2(10f, -6f);
-
         public static float PulseTimer { get; private set; }
 
         void DrawSystemAndPlanetBrackets(SpriteBatch batch)

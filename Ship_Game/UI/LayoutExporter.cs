@@ -172,6 +172,7 @@ namespace Ship_Game.UI
 
         static void SetPanelInfo(ElementInfo info, UIPanel panel)
         {
+
             if (panel.Border != Color.Transparent)
                 info.BorderColor = panel.Border;
 

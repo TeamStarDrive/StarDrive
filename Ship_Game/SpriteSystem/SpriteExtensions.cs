@@ -281,7 +281,7 @@ namespace Ship_Game
         }
 
         public static void DrawString(this SpriteBatch batch, Font font,
-                                      string text, Vector2 pos, Color color,
+                                      string text, Vector2 pos, Color color, 
                                       float rotation, Vector2 origin, float scale = 1f)
         {
             DrawFontString(batch, font, text, pos, color, rotation, origin, scale, layerDepth: 1f);

@@ -106,7 +106,7 @@ public class RaceDesignLayoutTests : UIScaleTestBase
             foreach (string side in new[] { "LeftText", "RightText" })
             {
                 int[] costs = list.AllEntries.Select(item => Get<UIElementV2>(item, "Elem")).Where(e => e?.GetType().Name == "SummaryRow")
-                    .Select(e => Get<string>(e, side)).Where(s => s.StartsWith('(')).Select(s => int.Parse(s[1..s.IndexOf(')')])).ToArray();
+                    .Select(e => Get<string>(e, side)).Where(s => s.StartsWith('(')).Select(s => int.Parse(s.Substring(1, s.IndexOf(')') - 1))).ToArray();
                 Assert.IsTrue(costs.Length > 5, $"setup: {costs.Length} traits in {side}");
                 CollectionAssert.AreEqual(costs.OrderByDescending(c => c).ToArray(), costs, "the traits are not from the highest cost to the lowest");
             }
