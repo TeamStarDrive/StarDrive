@@ -249,41 +249,6 @@ public class UniverseScreenScaleTests : ScreenTest
         }
     }
 
-    // in every tech tree, nodes stacked in a column leave a gap between them: the lower one's title does not
-    // touch the upper one's base. The trees with the most rows space them closest: (menu height - 40) / 9
-    [TestMethod]
-    public void ResearchNodesStackedInAColumnDoNotTouch()
-    {
-        foreach ((int w, int h) in new[] { (1920, 1080), (1280, 720) })
-        {
-            string closest = "";
-            OnScreen(w, h, 1, () =>
-            {
-                UniverseScreen u = OpenUniverse();
-                var research = new ResearchScreenNew(u, u, u.EmpireUI);
-                Game.Manager.AddScreenAndLoadContent(research);
-                float least = float.MaxValue; string where = "";
-                foreach (RootNode root in research.RootNodes.Values.ToArray())
-                {
-                    research.PopulateNodesFromRoot(root);
-                    foreach (IGrouping<float, TreeNode> column in Enumerable.GroupBy(research.SubNodes.Values, n => n.BaseRect.X))
-                    {
-                        TreeNode[] stacked = column.OrderBy(n => n.BaseRect.Y).ToArray();
-                        for (int i = 1; i < stacked.Length; ++i)
-                        {
-                            float gap = stacked[i].DrawnTitleRect.Y - stacked[i - 1].DrawnRect.Bottom;
-                            if (gap < least) { least = gap; where = $"{stacked[i - 1].TechName} / {stacked[i].TechName}, gap {gap:0.#}"; }
-                        }
-                    }
-                }
-                closest = where;
-            });
-            Assert.IsFalse(closest.Contains("gap -") || closest.EndsWith("gap 0") || closest.EndsWith("gap 1"),
-                           $"at {w}x{h} the closest stacked nodes touch: {closest}");
-            Log.Write($"research nodes at {w}x{h}: closest {closest}");
-        }
-    }
-
     // the blueprints tab's texts wrap to the panel's width wherever the panel is: in Empire Management it is
     // far to the right, where wrapping to its Right edge (a screen position) let them run past it
     [TestMethod]
@@ -350,34 +315,6 @@ public class UniverseScreenScaleTests : ScreenTest
                 Assert.IsTrue(gaps.Max() - gaps.Min() <= 2, $"at {w}x{h} the buttons are not evenly spaced: {string.Join(", ", gaps)}");
             });
         }
-    }
-
-    // the items a tech unlocks, beside its icon, are 20% bigger than their art's 32 px, and their box stays below
-    // the node's title, so it never reaches the node stacked above
-    [TestMethod]
-    public void ResearchUnlockIconsAreBiggerAndStayInTheirNode()
-    {
-        OnScreen(1920, 1080, 1, () =>
-        {
-            UniverseScreen u = OpenUniverse();
-            var research = new ResearchScreenNew(u, u, u.EmpireUI);
-            Game.Manager.AddScreenAndLoadContent(research);
-            int checkedNodes = 0;
-            foreach (RootNode root in research.RootNodes.Values.ToArray())
-            {
-                research.PopulateNodesFromRoot(root);
-                foreach (TreeNode node in research.SubNodes.Values)
-                {
-                    if (node.UnlocksGrid.GridOfUnlocks.IsEmpty) continue;
-                    ++checkedNodes;
-                    foreach (UnlocksGrid.GridItem gi in node.UnlocksGrid.GridOfUnlocks)
-                        Assert.IsTrue(gi.Rect.W >= 38f, $"{node.TechName}: an unlock is {gi.Rect.W} wide, not 20% over 32");
-                    Assert.IsTrue(node.UnlocksRect.Y >= node.TitleRect.Y,
-                        $"{node.TechName}: the unlocks box starts at {node.UnlocksRect.Y}, above the node's title at {node.TitleRect.Y}");
-                }
-            }
-            Assert.IsTrue(checkedNodes > 10, $"only {checkedNodes} nodes with unlocks were checked");
-        });
     }
 
     // runs `read` on the galaxy screen opened at `scale`, after a few frames

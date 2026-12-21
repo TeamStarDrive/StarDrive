@@ -179,9 +179,6 @@ namespace Ship_Game
             public Vector2 Pos => Rect.Pos;
         }
 
-        /// <summary>The size of each unlock's square; TreeNode sizes the box around the grid from it</summary>
-        public const int CellSize = 38;
-
         public Array<GridItem> GridOfUnlocks = new Array<GridItem>();
 
         public UnlocksGrid(IEnumerable<UnlockItem> unlocks, RectF r)
@@ -192,7 +189,7 @@ namespace Ship_Game
             {
                 GridOfUnlocks.Add(new GridItem
                 {
-                    Item = item, Rect = new(r.X + CellSize * x, r.Y + CellSize * y, CellSize, CellSize),
+                    Item = item, Rect = new(r.X + 32 * x, r.Y + 32 * y, 32, 32),
                 });
                 if (++y == 2)
                 {

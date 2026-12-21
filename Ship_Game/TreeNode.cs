@@ -17,31 +17,13 @@ namespace Ship_Game
         public string TechName;
         public RectF TitleRect;
         public RectF BaseRect = new(0, 0, 105, 98);
-
-        // Nodes on the research tree are drawn smaller than their art (ResearchScreenNew.NodeScale) so stacked
-        // nodes do not touch: laid out at their place divided by Scale (OnTree) and drawn in a batch scaled by it.
-        // BaseRect, TitleRect and the rest are in the art's units; Shrunk() gives where they land on the tree.
-        public const float MaxDrawScale = 0.87f;
-        /// <summary>A node's full height in its art's units: title 22 above a base 98 tall</summary>
-        public const float FullHeight = 22f + 98f;
-        const float LineY = 98f / 2 - 10; // where the connecting lines meet the node, below its top
-        public float Scale { get; private init; } = 1f;
-        public Vector2 Shrunk(Vector2 p) => p * Scale;
-        public RectF Shrunk(in RectF r) => new(r.Pos * Scale, r.Size * Scale);
-        /// <summary>Where the node's base lands on the tree, as drawn</summary>
-        public RectF DrawnRect => Shrunk(BaseRect);
-        /// <summary>Where the node's title (the part above its base) lands on the tree, as drawn</summary>
-        public RectF DrawnTitleRect => Shrunk(TitleRect);
-
-        public Vector2 RightPoint => Shrunk(new Vector2(BaseRect.Right - 25, BaseRect.Y + LineY));
-        /// <summary>Where the line from the parent ends, on the node's left</summary>
-        public Vector2 LeftPoint => Shrunk(new Vector2(BaseRect.X + 13f, BaseRect.Y + LineY));
+        public Vector2 RightPoint => new(BaseRect.Right - 25, BaseRect.CenterY - 10);
         public bool Complete;
         RectF IconRect;
-        internal RectF UnlocksRect;
+        RectF UnlocksRect;
         RectF MultiLevelRect;
         readonly Array<UnlockItem> UnlocksGridItems;
-        internal UnlocksGrid UnlocksGrid;
+        UnlocksGrid UnlocksGrid;
         RectF ProgressRect;
         readonly float TitleWidth = 73f;
         readonly Color MultiLevelColor = new Color(210, 155, 255);
@@ -66,13 +48,6 @@ namespace Ship_Game
             SetPos(pos);
         }
 
-        /// <summary>A node at `pos` on the tree, drawn `scale` times its size, shrunk toward where its lines meet it</summary>
-        public static TreeNode OnTree(Vector2 pos, TechEntry entry, ResearchScreenNew screen, float scale)
-        {
-            var linePoint = new Vector2(pos.X, pos.Y + LineY);
-            return new(linePoint / scale - new Vector2(0, LineY), entry, screen) { Scale = scale };
-        }
-
         public void SetPos(Vector2 pos)
         {
             BaseRect.X = (int)pos.X;
@@ -83,15 +58,13 @@ namespace Ship_Game
             int numColumns = UnlocksGridItems.Count / 2 + UnlocksGridItems.Count % 2;
             if (UnlocksGridItems.Count <= 1)
             {
-                const int cell = UnlocksGrid.CellSize;
-                UnlocksRect = new(IconRect.Right + 7, IconRect.Bottom - 5, cell + 3, cell);
+                UnlocksRect = new(IconRect.Right + 7, IconRect.Bottom - 5, 35, 32);
                 UnlocksRect.Y -= UnlocksRect.H;
                 UnlocksGrid = new UnlocksGrid(UnlocksGridItems, UnlocksRect.Move(3, 0));
             }
             else
             {
-                const int cell = UnlocksGrid.CellSize;
-                UnlocksRect = new(IconRect.Right, IconRect.Bottom - 5, 13 + numColumns * cell, (UnlocksGridItems.Count == 1 ? cell : 2 * cell));
+                UnlocksRect = new(IconRect.Right, IconRect.Bottom - 5, 13 + numColumns * 32, (UnlocksGridItems.Count == 1 ? 32 : 64));
                 UnlocksRect.Y -= UnlocksRect.H;
                 UnlocksGrid = new UnlocksGrid(UnlocksGridItems, UnlocksRect.Move(13, 0));
             }
@@ -160,7 +133,7 @@ namespace Ship_Game
             if (Entry.MaxLevel > 1)
             {
                 string multiLevel = RomanNumerals.ToRoman((Entry.Level + 1).UpperBound(Entry.MaxLevel)) + "/" + RomanNumerals.ToRoman(Entry.MaxLevel);
-                MultiLevelRect = new(UnlocksRect.X+1, UnlocksRect.Y + UnlocksGrid.CellSize + 9, TitleFont.TextWidth(multiLevel)+8, 20);
+                MultiLevelRect = new(UnlocksRect.X+1, UnlocksRect.Y + 41, TitleFont.TextWidth(multiLevel)+8, 20);
                 batch.FillRectangle(MultiLevelRect, new Color(26, 26, 28));
                 batch.DrawRectangle(MultiLevelRect, unlocksRectBorderColor);
                 Vector2 multiPos = new(MultiLevelRect.X + 5, MultiLevelRect.Y + 2);
@@ -227,7 +200,7 @@ namespace Ship_Game
             // draw an orange + if there are more techs unlocked
             if (TechTemplate.NumStuffUnlocked(Screen.Player) > MaxUnlockItems)
             { 
-                PlusRect = new(UnlocksRect.Right - 17, UnlocksRect.Y + UnlocksRect.H, 20, 20); // under the box's right column
+                PlusRect = new(UnlocksRect.X + 60, UnlocksRect.Y + UnlocksRect.H, 20, 20);
                 batch.DrawString(Fonts.Arial20Bold, "+", new Vector2(PlusRect.X, PlusRect.Y), Color.Orange);
             }
 
@@ -243,10 +216,9 @@ namespace Ship_Game
 
         public bool HandleInput(InputState input, ScreenManager ScreenManager, Camera2D camera, UniverseScreen u)
         {
-            RectF OnScreen(in RectF r) { RectF s = Shrunk(r); return new(camera.GetScreenSpaceFromWorldSpace(s.Pos), s.Size); }
-            RectF moddedRect = OnScreen(BaseRect);
-            RectF moddedRect2 = OnScreen(UnlocksRect);
-            RectF moddedRect3 = OnScreen(IconRect);
+            RectF moddedRect = new(camera.GetScreenSpaceFromWorldSpace(BaseRect.Pos), BaseRect.Size);
+            RectF moddedRect2 = new(camera.GetScreenSpaceFromWorldSpace(UnlocksRect.Pos), UnlocksRect.Size);
+            RectF moddedRect3 = new(camera.GetScreenSpaceFromWorldSpace(IconRect.Pos), IconRect.Size);
 
             if (moddedRect.HitTest(input.CursorPosition) || moddedRect2.HitTest(input.CursorPosition))
             {
@@ -271,7 +243,7 @@ namespace Ship_Game
                 State = NodeState.Normal;
             }
 
-            RectF moddedPlusRect = OnScreen(PlusRect);
+            RectF moddedPlusRect = new(camera.GetScreenSpaceFromWorldSpace(PlusRect.Pos), PlusRect.Size);
             if (moddedPlusRect.HitTest(input.CursorPosition))
             {
                 ToolTip.CreateTooltip(new LocalizedText(GameText.ResearchUnlocksMoreThanFourItems).Text);
@@ -282,7 +254,7 @@ namespace Ship_Game
             {
                 foreach (UnlocksGrid.GridItem gi in UnlocksGrid.GridOfUnlocks)
                 {
-                    RectF moddedRect4 = OnScreen(gi.Rect);
+                    RectF moddedRect4 = new(camera.GetScreenSpaceFromWorldSpace(gi.Pos), gi.Rect.Size);
                     if (moddedRect4.HitTest(input.CursorPosition))
                     {
                         ShipHull unlocked = gi.Item.hull;

@@ -20,7 +20,7 @@ namespace Ship_Game
         public readonly Empire Player;
         public Camera2D camera = new();
 
-        internal readonly Map<string, RootNode> RootNodes = new(StringComparer.OrdinalIgnoreCase);
+        readonly Map<string, RootNode> RootNodes = new(StringComparer.OrdinalIgnoreCase);
         public Map<string, TreeNode> SubNodes = new(StringComparer.OrdinalIgnoreCase);
 
         CloseButton Close;
@@ -140,13 +140,11 @@ namespace Ship_Game
                     rootNode.Draw(batch);
                 }
 
+                foreach (TreeNode treeNode in SubNodes.Values)
+                {
+                    treeNode.Draw(batch);
+                }
             }
-            batch.SafeEnd();
-
-            batch.SafeBegin(SpriteBlendMode.AlphaBlend, sortImmediate:false, saveState:false,
-                            Matrix.CreateScale(new Vector3(NodeScale, NodeScale, 1f)) * camera.Transform);
-            foreach (TreeNode treeNode in SubNodes.Values)
-                treeNode.Draw(batch);
             batch.SafeEnd();
 
             batch.SafeBegin();
@@ -188,8 +186,8 @@ namespace Ship_Game
             if (SubNodes.TryGetValue(child.UID, out TreeNode node))
             {
                 Vector2 branchMidPoint = GetBranchMidPoint(parent);
-                Vector2 verticalEnd = new(branchMidPoint.X, node.LeftPoint.Y);
-                Vector2 endPos = node.LeftPoint;
+                Vector2 verticalEnd = new(branchMidPoint.X, node.BaseRect.CenterY - 10);
+                Vector2 endPos = new(node.BaseRect.X + 13f, verticalEnd.Y);
 
                 // draw the vertical line which connects us from branch middle junction towards the child tech
                 DrawResearchLineVertical(batch, branchMidPoint, verticalEnd, child.Unlocked);
@@ -391,27 +389,27 @@ namespace Ship_Game
 
         Vector2 GridSize => new(GridWidth, GridHeight);
 
-        /// <summary>How much smaller than their art tech nodes are drawn, so stacked nodes keep a gap</summary>
-        public float NodeScale => Math.Min(TreeNode.MaxDrawScale, (GridHeight - 6f) / TreeNode.FullHeight);
-
         Vector2 GetCurrentCursorOffset(in Vector2 cursorPos, float yOffset = 0)
         {
             var cursor = new Vector2(cursorPos.X, cursorPos.Y + yOffset);
             return (MainMenuOffset + cursor*GridSize).Rounded();
         }
 
-        internal void PopulateNodesFromRoot(RootNode root)
+        const int MinRowHeight = 115, MinColumnWidth = 165;
+
+        int RowHeight(int rows) => Math.Max(MinRowHeight, (MainMenu.Menu.Height - 40) / Math.Min(rows, 9));
+
+        void PopulateNodesFromRoot(RootNode root)
         {
             foreach (RootNode node in RootNodes.Values)
                 node.nodeState = (node == root) ? NodeState.Press : NodeState.Normal;
 
             int rows = 1;
             int cols = CalculateTreeDimensionsFromRoot(root.Entry, ref rows, 0, 0);
-            if (rows < 9) GridHeight = (MainMenu.Menu.Height - 40) / rows;
-            else          GridHeight = (MainMenu.Menu.Height - 40) / 9;
+            GridHeight = RowHeight(rows);
 
-            if (cols > 0 && cols < 9) GridWidth = (MainMenu.Menu.Width - 350) / cols;
-            else                      GridWidth = 165;
+            GridWidth = MinColumnWidth;
+            if (cols > 0 && cols < 9) GridWidth = Math.Max(GridWidth, (MainMenu.Menu.Width - 350) / cols);
 
             BuildSubNodes(root);
 
@@ -419,7 +417,7 @@ namespace Ship_Game
             int wantRows = Math.Min(FindDeepestYSubNodes() + 1, 9);
             if (wantRows != Math.Min(rows, 9))
             {
-                GridHeight = (MainMenu.Menu.Height - 40) / wantRows;
+                GridHeight = RowHeight(wantRows);
                 BuildSubNodes(root);
             }
         }
@@ -444,8 +442,7 @@ namespace Ship_Game
 
                 if (!SubNodes.ContainsKey(child.UID)) // only ever add unique entries
                 {
-                    var newNode = TreeNode.OnTree(GetCurrentCursorOffset(nodePos), child, this, NodeScale);
-                    newNode.NodePosition = nodePos;
+                    var newNode = new TreeNode(GetCurrentCursorOffset(nodePos), child, this) { NodePosition = nodePos };
                     SubNodes[newNode.Entry.UID] = newNode;
                     PopulateNodesFromSubNode(newNode, ref nodePos);
                 }
@@ -466,8 +463,7 @@ namespace Ship_Game
 
                 if (child.Discovered && !SubNodes.ContainsKey(child.UID))
                 {
-                    var newNode = TreeNode.OnTree(GetCurrentCursorOffset(nodePos), child, this, NodeScale);
-                    newNode.NodePosition = nodePos;
+                    var newNode = new TreeNode(GetCurrentCursorOffset(nodePos), child, this) { NodePosition = nodePos };
                     SubNodes[newNode.Entry.UID] = newNode;
                     PopulateNodesFromSubNode(newNode, ref nodePos);
                 }
