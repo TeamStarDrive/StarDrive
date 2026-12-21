@@ -32,17 +32,11 @@ namespace Ship_Game
         {
             foreach (GameScreen screen in GameScreens.ToArr())
             {
-                if (screen == except || !screen.LaidOutAtAnotherScale) continue;
-                try
-                {
+                if (screen != except && screen.LaidOutAtAnotherScale)
                     screen.ReloadContent();
-                }
-                catch (Exception e)
-                {
-                    Log.Error(e, $"{screen.GetType().Name} failed to load again at UI Scale {UI.UIScale.ForScreens}");
-                }
             }
         }
+
         readonly IGraphicsDeviceService GraphicsDeviceService;
         readonly SceneState GameSceneState;
         readonly SceneInterface SceneInter;

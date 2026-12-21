@@ -209,6 +209,29 @@ public class UIScaleTests : ScreenTest
         }
     }
 
+    sealed class BrokenScreen : MockGameScreen
+    {
+        public bool Broken;
+        public override void LoadContent()
+        {
+            if (Broken)
+                throw new System.InvalidOperationException("this screen does not load");
+        }
+    }
+
+    [TestMethod]
+    public void AScreenThatFailsToLoadAtANewScaleIsNotLeftOpenHalfLoaded()
+    {
+        OnScreen(3840, 2160, 1, () =>
+        {
+            var screen = new BrokenScreen();
+            Game.Manager.AddScreenAndLoadContent(screen);
+            screen.Broken = true;
+            SetUIScale(2);
+            Assert.ThrowsExactly<System.InvalidOperationException>(() => Game.Manager.ReloadScreensLaidOutAtAnotherScale());
+        });
+    }
+
     [TestMethod]
     public void TheFirstLaunchPicksTheSizeWindowsScalesTo()
     {
