@@ -210,6 +210,8 @@ namespace Ship_Game
             float top = ActiveModSubMenu.Y + 35;
             StatsBottom = top - ActiveModScroll;
 
+            bool noTips = ToolTip.SuppressNewTips;
+            ToolTip.SuppressNewTips = noTips || !view.HitTest(Screen.MousePos);
             batch.SafeEnd();
             RenderStates.EnableScissorTest(batch.GraphicsDevice, new Rectangle((int)view.X, (int)view.Y, (int)view.W, (int)view.H));
             batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled);
@@ -219,6 +221,7 @@ namespace Ship_Game
             }
             finally
             {
+                ToolTip.SuppressNewTips = noTips;
                 batch.SafeEnd();
                 RenderStates.DisableScissorTest(batch.GraphicsDevice);
                 batch.SafeBegin();

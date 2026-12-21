@@ -135,4 +135,47 @@ public class ShipyardLayoutTests : UIScaleTestBase
         });
     }
 
+    [TestMethod]
+    public void AStatShowsItsTipOnlyWhereItIsInView()
+    {
+        OnScreen(1280, 720, 1, () =>
+        {
+            ShipDesignScreen shipyard = OpenShipyard();
+            RectF module = AllElements(shipyard).OfType<Submenu>().Single(s => s.Tabs.Count > 0 && s.Tabs[0].Title == "Active Module").RectF;
+            using var frame = new RenderTarget2D(Game.GraphicsDevice, 1280, 720);
+            var mouse = new MockInputProvider();
+            var input = new InputState { Provider = mouse };
+            InputState before = shipyard.Input;
+            shipyard.Input = input;
+            try
+            {
+                int TipsBetween(float top, float bottom)
+                {
+                    int tips = 0;
+                    for (float y = top; y < bottom; y += 5)
+                    {
+                        mouse.MousePos = new Vector2(module.X + 15, y);
+                        input.Update(new UpdateTimes(1 / 60f, 0f));
+                        ToolTip.Clear();
+                        Draw(shipyard, frame);
+                        tips += ToolTip.ActiveTipCount;
+                    }
+                    ToolTip.Clear();
+                    return tips;
+                }
+                int inView = 0;
+                foreach (string uid in TallModules.Take(8))
+                {
+                    shipyard.SetActiveModule(uid, ModuleOrientation.Normal, 0, "");
+                    inView += TipsBetween(module.Y + 40, module.Bottom - 10);
+                    AssertEqual(0, TipsBetween(module.Bottom - 7, module.Bottom + 150), $"{uid}: a stat below the panel shows its tip");
+                }
+                Assert.IsTrue(inView > 0, "setup: the stats in view show their tips");
+            }
+            finally
+            {
+                shipyard.Input = before;
+            }
+        });
+    }
 }
