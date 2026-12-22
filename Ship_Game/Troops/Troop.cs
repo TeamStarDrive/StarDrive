@@ -96,7 +96,7 @@ namespace Ship_Game
         /// </summary>
         [XmlIgnore] public bool CanLaunch => CanLaunchOutsideFight && !InGroundFight;
         [XmlIgnore] public bool IsVehicle => TargetType == TargetType.Hard;
-        [XmlIgnore] public bool IsCreature => ResourceManager.PremadeTroopDesign(Name)?.IsCreature == true;
+        [XmlIgnore] public bool IsCreature => !IsVehicle && !ResourceManager.AnyTechUnlocksTroop(Name);
 
         [XmlIgnore] bool CanLaunchOutsideFight => HostPlanet?.Owner == null || Loyalty.isPlayer ? !LandedThisTurn : !LandedThisTurn && IsHealthFull;
 
@@ -436,6 +436,8 @@ namespace Ship_Game
         public const int DefaultGearSlots = 2;
         [XmlIgnore] public bool IsAirborne
             => IsVehicle && (ResourceManager.GetTroopTemplate(Name, out Troop body) ? body.Airborne : Airborne);
+        [XmlIgnore] public GroundMount MountKind
+            => !IsVehicle ? GroundMount.Infantry : IsAirborne ? GroundMount.Airborne : GroundMount.GroundVehicle;
 
         public static bool TryParseRgb(string text, out Color color)
         {
@@ -495,11 +497,11 @@ namespace Ship_Game
             }
         }
 
-        public float StrengthFor(Empire empire)
+        public float StrengthFor(Empire empire, ArmorAndResist vehicles = default)
         {
             Defenses(livingOnly: false, out float armor, out float shields, out float heals);
             return StrengthOf(TotalUnits * UnitMaxHPWith(empire.data.Traits.GroundCombatModifier) + heals * ReferenceHealTime,
-                              RatedDamagePerSecond(empire, livingOnly: false), armor, IsVehicle, shields);
+                              RatedDamagePerSecond(empire, livingOnly: false, vehicles), armor, IsVehicle, shields);
         }
 
         public void StrengthsFor(Empire empire, ArmorAndResist vehicles, out float vsSoldiers, out float vsVehicles)
@@ -947,9 +949,9 @@ namespace Ship_Game
             return WeaponTemplate.SoftHardText(soft, hard, decimals);
         }
 
-        float RatedDamagePerSecond(Empire empire, bool livingOnly)
+        float RatedDamagePerSecond(Empire empire, bool livingOnly, ArmorAndResist vehicles = default)
         {
-            GroundDamagesPerSecond(empire, livingOnly, aimed: true, figure: -1, out float soft, out float hard);
+            GroundDamagesPerSecond(empire, livingOnly, aimed: true, figure: -1, out float soft, out float hard, vehicles);
             return (soft + hard) / 2f;
         }
 
@@ -958,6 +960,7 @@ namespace Ship_Game
         {
             soft = 0f;
             hard = 0f;
+            bool airborne = aimed && IsAirborne;
             TroopDesign premade = TemplateDesign;
             for (int i = 0; i < TotalUnits; ++i)
             {
@@ -979,8 +982,8 @@ namespace Ship_Game
                     if (aimed)
                     {
                         float aimFactor = GroundFight.AimFactor(w, lead, unit is { KeepsRange: true }, speed, Level, aim.Stabilized);
-                        softDps *= aimFactor;
-                        hardDps *= aimFactor;
+                        softDps *= aimFactor * GroundFight.SoldierHitShare(w);
+                        hardDps *= aimFactor * GroundFight.VehicleHitShare(w, airborne, vehicles.AirShare);
                     }
                     soft += softDps;
                     hard += hardDps;

@@ -3,7 +3,7 @@
   <UID>Vehicle Shield Projector</UID>
   <NameIndex>7501</NameIndex>
   <Group>Shield</Group>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundMount>VA</GroundMount>
   <ShieldPowerMax>10</ShieldPowerMax>
   <ShieldRechargeRate>3</ShieldRechargeRate>
   <ShieldRechargeDelay>4</ShieldRechargeDelay>

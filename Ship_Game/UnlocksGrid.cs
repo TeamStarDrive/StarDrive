@@ -74,7 +74,7 @@ namespace Ship_Game
             groundWeapon = weapon;
             Title = weapon != null ? WeaponTemplate.GroundDisplayName(weapon) : unlockedWeapon.Name;
             Description = weapon != null ? GroundWeaponStats(weapon) : unlockedWeapon.Name;
-            carrier = weapon?.GroundMount == GroundMount.Vehicle
+            carrier = weapon != null && (weapon.GroundMount & GroundMount.Infantry) == 0
                 ? VehicleOf(unlockedWeapon.Type, player) ?? SoldierOf(unlockedWeapon.Type, player)
                 : SoldierOf(unlockedWeapon.Type, player);
             SubTexture picture = ArmoryScreen.PictureOf(weapon);
@@ -91,7 +91,7 @@ namespace Ship_Game
             groundGear = piece;
             Title = piece != null ? piece.DisplayName : unlockedGear.Name;
             Description = piece != null ? GroundGearStats(piece) : unlockedGear.Name;
-            carrier = piece?.GroundMount == GroundMount.Vehicle
+            carrier = piece != null && (piece.GroundMount & GroundMount.Infantry) == 0
                 ? VehicleOf(unlockedGear.Type, player) ?? SoldierOf(unlockedGear.Type, player)
                 : SoldierOf(unlockedGear.Type, player);
             SubTexture picture = piece?.PictureTexture;
@@ -178,6 +178,8 @@ namespace Ship_Game
             string speed = SpeedSentence(weapon.GroundSpeed) + AirborneSpeedSentence(weapon.GroundSpeed, weapon.AirborneSpeed);
             if (speed.Length > 0)
                 stats += " " + speed.Trim();
+            if (weapon.Hits != GroundMount.Any)
+                stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponHits), ArmoryScreen.GroundKindsText(weapon.Hits));
             return stats + " " + Localizer.Token(aims);
         }
 

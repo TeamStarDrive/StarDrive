@@ -15,7 +15,7 @@ namespace Ship_Game
         [StarData] Array<EnemyGroundForcesMet> GroundForcesMet = new();
         [StarData] public Array<string> ObsoletePremadeTroopDesigns = new();
 
-        sealed record AutomaticTroopDesigns(string[] Unlocked, string[] Gear, int BonusVersion, int HeavyTeams, int Bodies,
+        sealed record AutomaticTroopDesigns(string[] Unlocked, string[] Gear, int BonusVersion, int HeavyTeams, int Bodies, float AirShare,
                                             Map<string, TroopDesign> Designs, Map<string, TroopDesign> Chosen);
 
         AutomaticTroopDesigns Automatic;
@@ -35,7 +35,7 @@ namespace Ship_Game
             if (IsFaction)
                 return;
             bool atWar = false;
-            int armored = 0, all = 0, vehicles = 0;
+            int armored = 0, all = 0, vehicles = 0, airborne = 0;
             float vehicleArmor = 0f;
             float vehicleResist = 0f;
             IReadOnlyList<Empire> empires = Universe.Empires;
@@ -60,12 +60,14 @@ namespace Ship_Game
                             ++vehicles;
                             vehicleArmor += met.Armor;
                             vehicleResist += met.Resist;
+                            if (met.Airborne)
+                                ++airborne;
                         }
                     }
                 }
             }
             HeavyTeamsWanted = HeavyTeamsFor(atWar, armored, all);
-            SetEnemyVehicles(atWar, vehicles, vehicleArmor, vehicleResist);
+            SetEnemyVehicles(atWar, vehicles, vehicleArmor, vehicleResist, airborne);
         }
 
         EnemyGroundForcesMet GroundForcesMetBy(Empire enemy)
@@ -76,7 +78,7 @@ namespace Ship_Game
             return null;
         }
 
-        public void NoteGroundForceMet(Empire enemy, MetGroundForce kind, float armor, float resist)
+        public void NoteGroundForceMet(Empire enemy, MetGroundForce kind, float armor, float resist, bool airborne = false)
         {
             if (IsFaction || enemy == null || enemy == this || enemy.IsFaction)
                 return;
@@ -90,7 +92,7 @@ namespace Ship_Game
                 }
                 if (memory.Met.Count >= GroundForcesRemembered)
                     memory.Met.RemoveAt(0);
-                memory.Met.Add(new GroundForceMet { Kind = kind, Armor = armor, Resist = resist });
+                memory.Met.Add(new GroundForceMet { Kind = kind, Armor = armor, Resist = resist, Airborne = airborne });
             }
         }
 
@@ -211,7 +213,7 @@ namespace Ship_Game
             => piece != null && piece.Fits(body) && IsGroundGearUnlocked(piece.UID);
 
         public bool CanArm(Troop body, IWeaponTemplate w)
-            => WeaponTemplate.DealsGroundDamage(w) && w.HitChance > 0f && w.GroundMount != GroundMount.Creature
+            => WeaponTemplate.DealsGroundDamage(w) && w.HitChance > 0f
                && ResourceManager.GroundWeaponFits(body, w) && IsGroundWeaponAvailableForDesigns(w.UID);
 
         public TroopDesign AutomaticTroopDesign(string body)
@@ -240,9 +242,10 @@ namespace Ship_Game
             int bonusVersion = System.Threading.Volatile.Read(ref GroundWeaponBonusVersion);
             int heavy = HeavyTeamsWanted;
             int bodies = UnlockedTroops.Count;
+            float airShare = EnemyAirShare;
             AutomaticTroopDesigns current = Automatic;
             if (current != null && current.Unlocked == unlocked && current.Gear == gear && current.BonusVersion == bonusVersion
-                && current.HeavyTeams == heavy && current.Bodies == bodies)
+                && current.HeavyTeams == heavy && current.Bodies == bodies && current.AirShare == airShare)
                 return current;
 
             var designs = new Map<string, TroopDesign>();
@@ -250,7 +253,7 @@ namespace Ship_Game
             for (int i = 0; i < bodies; ++i)
             {
                 Troop body = UnlockedTroops[i];
-                TroopDesign design = BuildAutomaticDesign(body, heavy);
+                TroopDesign design = BuildAutomaticDesign(body, heavy, airShare);
                 if (design != null)
                     designs[body.Name] = design;
                 TroopDesign premade = BestAIDesign(body, out float premadeStrength);
@@ -261,7 +264,7 @@ namespace Ship_Game
                     chosen[body.Name] = outdated ? automatic : premade;
                 }
             }
-            current = new AutomaticTroopDesigns(unlocked, gear, bonusVersion, heavy, bodies, designs, chosen);
+            current = new AutomaticTroopDesigns(unlocked, gear, bonusVersion, heavy, bodies, airShare, designs, chosen);
             Automatic = current;
             return current;
         }
@@ -289,19 +292,19 @@ namespace Ship_Game
             Troop squad = body.Clone();
             squad.FillUnits(design);
             squad.Level = data.MinimumTroopLevel;
-            return squad.StrengthFor(this);
+            return squad.StrengthFor(this, new ArmorAndResist(0f, 0f, EnemyAirShare));
         }
 
-        TroopDesign BuildAutomaticDesign(Troop body, int heavyTeams)
+        TroopDesign BuildAutomaticDesign(Troop body, int heavyTeams, float airShare)
         {
             TroopDesign premade = ResourceManager.PremadeTroopDesign(body.Name);
             if (premade == null || premade.IsCreature)
                 return null;
 
-            IWeaponTemplate main = BestGroundWeapon(body, body.IsVehicle ? null : GroundTarget.Units, body.UnitSpeed);
+            IWeaponTemplate main = BestGroundWeapon(body, body.IsVehicle ? null : GroundTarget.Units, body.UnitSpeed, airShare);
             if (main == null)
                 return null;
-            IWeaponTemplate heavy = body.IsVehicle || heavyTeams <= 0 ? null : BestGroundWeapon(body, GroundTarget.Buildings, body.UnitSpeed);
+            IWeaponTemplate heavy = body.IsVehicle || heavyTeams <= 0 ? null : BestGroundWeapon(body, GroundTarget.Buildings, body.UnitSpeed, airShare);
             int figures = body.Figures;
             int heavyCount = heavy == null ? 0 : System.Math.Min(heavyTeams, figures - 1);
 
@@ -310,7 +313,7 @@ namespace Ship_Game
                 weapons[f] = f < figures - heavyCount ? main.UID : heavy.UID;
 
             float speed = body.UnitSpeed + (heavyCount > 0 ? System.Math.Min(SpeedOn(body, main), SpeedOn(body, heavy)) : SpeedOn(body, main));
-            string[][] moreWeapons = MoreWeaponsFor(body, main, ref speed);
+            string[][] moreWeapons = MoreWeaponsFor(body, main, airShare, ref speed);
             var worn = new Array<GroundGear>();
             for (int s = 0; s < body.GearSlotCount; ++s)
             {
@@ -341,13 +344,13 @@ namespace Ship_Game
 
         static float SpeedOn(Troop body, GroundGear piece) => piece.SpeedOn(body.IsAirborne);
 
-        string[][] MoreWeaponsFor(Troop body, IWeaponTemplate main, ref float speed)
+        string[][] MoreWeaponsFor(Troop body, IWeaponTemplate main, float airShare, ref float speed)
         {
             int slots = body.WeaponSlotCount;
             if (slots <= 1)
                 return Empty<string[]>.Array;
             GroundTarget otherKind = main.GroundTarget == GroundTarget.Buildings ? GroundTarget.Units : GroundTarget.Buildings;
-            IWeaponTemplate other = BestGroundWeapon(body, otherKind, speed, main);
+            IWeaponTemplate other = BestGroundWeapon(body, otherKind, speed, airShare, main);
             if (other == null || !(GroundFight.AimFactor(other, main, keepsRange: false, System.Math.Max(speed + SpeedOn(body, other), 0f),
                                                        data.MinimumTroopLevel, false) > 0f))
                 other = main;
@@ -356,9 +359,9 @@ namespace Ship_Game
             for (int s = 1; s < slots; ++s)
             {
                 IWeaponTemplate next = s % 2 == 1 ? other : main;
-                if (!AddsStrength(body, main, carried, next, speed))
+                if (!AddsStrength(body, main, carried, next, speed, airShare))
                     next = next == main ? other : main;
-                if (!AddsStrength(body, main, carried, next, speed))
+                if (!AddsStrength(body, main, carried, next, speed, airShare))
                     break;
                 carried.Add(next);
                 speed += SpeedOn(body, next);
@@ -367,22 +370,23 @@ namespace Ship_Game
             return more.Count > 0 ? new[] { more.ToArray() } : Empty<string[]>.Array;
         }
 
-        bool AddsStrength(Troop body, IWeaponTemplate main, Array<IWeaponTemplate> carried, IWeaponTemplate next, float speed)
+        bool AddsStrength(Troop body, IWeaponTemplate main, Array<IWeaponTemplate> carried, IWeaponTemplate next, float speed,
+                          float airShare)
         {
             float after = speed + SpeedOn(body, next);
-            return !Stops(body, after) && LandedDps(main, carried, next, after) > LandedDps(main, carried, null, speed);
+            return !Stops(body, after) && LandedDps(body, main, carried, next, after, airShare) > LandedDps(body, main, carried, null, speed, airShare);
         }
 
-        float LandedDps(IWeaponTemplate main, Array<IWeaponTemplate> weapons, IWeaponTemplate extra, float speed)
+        float LandedDps(Troop body, IWeaponTemplate main, Array<IWeaponTemplate> weapons, IWeaponTemplate extra, float speed, float airShare)
         {
-            float landed = extra != null ? LandedDpsOf(extra, main, speed) : 0f;
+            float landed = extra != null ? LandedDpsOf(body, extra, main, speed, airShare) : 0f;
             for (int i = 0; i < weapons.Count; ++i)
-                landed += LandedDpsOf(weapons[i], main, speed);
+                landed += LandedDpsOf(body, weapons[i], main, speed, airShare);
             return landed;
         }
 
-        float LandedDpsOf(IWeaponTemplate weapon, IWeaponTemplate main, float speed)
-            => WeaponTemplate.GroundMeanDamagePerSecond(weapon, data)
+        float LandedDpsOf(Troop body, IWeaponTemplate weapon, IWeaponTemplate main, float speed, float airShare)
+            => DamagePerSecondAimedAt(body, weapon, null, airShare)
              * GroundFight.AimFactor(weapon, main, keepsRange: false, System.Math.Max(speed, 0f), data.MinimumTroopLevel, false);
 
         public static float EffectiveHPWith(Troop body, GroundGear piece) => EffectiveHPWith(body, null, piece);
@@ -446,7 +450,7 @@ namespace Ship_Game
                  * GroundFight.AimFactor(weapon, weapon, keepsRange: false, System.Math.Max(speed, 0f), data.MinimumTroopLevel, aim.Stabilized);
         }
 
-        IWeaponTemplate BestGroundWeapon(Troop body, GroundTarget? aim, float speed, IWeaponTemplate lead = null)
+        IWeaponTemplate BestGroundWeapon(Troop body, GroundTarget? aim, float speed, float airShare, IWeaponTemplate lead = null)
         {
             IWeaponTemplate bestLong = null, bestShort = null;
             float longDps = 0f, shortDps = 0f;
@@ -457,8 +461,10 @@ namespace Ship_Game
                 if (aim != null && w.GroundTarget != aim && w.GroundTarget != GroundTarget.Any)
                     continue;
 
-                float dps = DamagePerSecondAimedAt(w, aim)
+                float dps = DamagePerSecondAimedAt(body, w, aim, airShare)
                           * GroundFight.AimFactor(w, lead ?? w, keepsRange: false, System.Math.Max(speed + SpeedOn(body, w), 0f), data.MinimumTroopLevel, false);
+                if (!(dps > 0f))
+                    continue;
                 if (w.GroundMaxRange < ShortGroundRange)
                     KeepStronger(ref bestShort, ref shortDps, w, dps);
                 else
@@ -467,10 +473,15 @@ namespace Ship_Game
             return bestLong ?? bestShort;
         }
 
-        float DamagePerSecondAimedAt(IWeaponTemplate w, GroundTarget? aim)
-            => aim == GroundTarget.Units ? WeaponTemplate.GroundDamagePerSecondWithTechs(w, data, hard: false)
-             : aim == GroundTarget.Buildings ? WeaponTemplate.GroundDamagePerSecondWithTechs(w, data, hard: true)
-             : WeaponTemplate.GroundMeanDamagePerSecond(w, data);
+        float DamagePerSecondAimedAt(Troop body, IWeaponTemplate w, GroundTarget? aim, float airShare)
+        {
+            float soft = aim == GroundTarget.Buildings ? 0f
+                       : WeaponTemplate.GroundDamagePerSecondWithTechs(w, data, hard: false) * GroundFight.SoldierHitShare(w);
+            float hard = aim == GroundTarget.Units ? 0f
+                       : WeaponTemplate.GroundDamagePerSecondWithTechs(w, data, hard: true)
+                       * (aim == GroundTarget.Buildings && !GroundFight.HitsBuildings(w) ? 0f : GroundFight.VehicleHitShare(w, body.IsAirborne, airShare));
+            return aim == null ? (soft + hard) / 2f : soft + hard;
+        }
 
         static void KeepStronger(ref IWeaponTemplate best, ref float bestDps, IWeaponTemplate w, float dps)
         {

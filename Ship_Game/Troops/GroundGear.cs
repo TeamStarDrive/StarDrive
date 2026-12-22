@@ -9,7 +9,8 @@ namespace Ship_Game
         public string UID;
         public int NameIndex;
         public string Group;
-        public GroundMount GroundMount;
+        [XmlElement("GroundMount")] public string GroundMountLetters;
+        [XmlIgnore] public GroundMount GroundMount;
         public int Armor;
         public int APResist;
         public float GroundSpeed;
@@ -36,8 +37,8 @@ namespace Ship_Game
 
         public bool SameGroup(GroundGear other) => Group.NotEmpty() && other != null && other.Group == Group;
         public float SpeedOn(bool airborne) => airborne && !float.IsNaN(AirborneSpeed) ? AirborneSpeed : GroundSpeed;
-        public bool Fits(Troop body) => body != null && GroundMount == (body.IsVehicle ? GroundMount.Vehicle : GroundMount.Infantry);
+        public bool Fits(Troop body) => body != null && (GroundMount & body.MountKind) != 0;
 
-        public override string ToString() => $"GroundGear {UID} {Group} {GroundMount}";
+        public override string ToString() => $"GroundGear {UID} {Group} {GroundFight.GroundKindLetters(GroundMount)}";
     }
 }

@@ -3,7 +3,7 @@
   <UID>Heavy Personal Shield</UID>
   <NameIndex>7498</NameIndex>
   <Group>Shield</Group>
-  <GroundMount>Infantry</GroundMount>
+  <GroundMount>I</GroundMount>
   <ShieldPowerMax>7</ShieldPowerMax>
   <ShieldRechargeRate>1.5</ShieldRechargeRate>
   <ShieldRechargeDelay>4</ShieldRechargeDelay>

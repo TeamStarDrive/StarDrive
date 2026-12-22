@@ -15,7 +15,8 @@
   <GroundMaxRange>40</GroundMaxRange>
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>5.5</GroundCost>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundMount>VA</GroundMount>
+  <Hits>x</Hits>
   <GroundPicture>GroundWeapons/Autocannon</GroundPicture>
   <ProjectileSpeed>150</ProjectileSpeed>
 

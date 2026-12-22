@@ -3,7 +3,7 @@
   <UID>Composite Hull Plates</UID>
   <NameIndex>7467</NameIndex>
   <Group>Armor</Group>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundMount>VA</GroundMount>
   <Armor>20</Armor>
   <APResist>3</APResist>
   <GroundSpeed>-0.5</GroundSpeed>

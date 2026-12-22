@@ -14,7 +14,8 @@
   <GroundEffectiveRange>60</GroundEffectiveRange>
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>8</GroundCost>
-  <GroundMount>Infantry</GroundMount>
+  <GroundMount>I</GroundMount>
+  <Hits>x</Hits>
   <GroundPicture>GroundWeapons/RocketLauncher</GroundPicture>
   <ProjectileSpeed>30</ProjectileSpeed>
 

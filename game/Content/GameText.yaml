@@ -22575,9 +22575,6 @@ TroopUnitsAirborne:
 TroopAirborneTip:
  Id: 7541
  ENG: "Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons, cannot hit it, and other unguided weapons hit it at 25% less of their chance; guided weapons hit it as they hit anything else. It carries at most 3 weapons and 4 equipment pieces, and it takes tiles and buildings as any other squad does."
-ItemHitsAirborne:
- Id: 7543
- ENG: "Hits airborne units"
 BalancedAutomatic:
  Id: 7544
  ENG: "Balanced automatic"
@@ -22785,6 +22782,30 @@ GroundAirborneSpeedsUp:
 GroundAirborneSameSpeed:
  Id: 7614
  ENG: "On an airborne vehicle, it does not change the unit's speed."
+ItemMountsOn:
+ Id: 7615
+ ENG: "Mounts on"
+ItemHits:
+ Id: 7616
+ ENG: "Hits"
+GroundKindSoldiers:
+ Id: 7617
+ ENG: "Soldiers"
+GroundKindGroundVehicles:
+ Id: 7618
+ ENG: "Ground vehicles"
+GroundKindAirborne:
+ Id: 7619
+ ENG: "Airborne"
+GroundKindAll:
+ Id: 7620
+ ENG: "All"
+GroundKindNothing:
+ Id: 7621
+ ENG: "Nothing"
+GroundWeaponHits:
+ Id: 7622
+ ENG: "Hits: {0}."
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"

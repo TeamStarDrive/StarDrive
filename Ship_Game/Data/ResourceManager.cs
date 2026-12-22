@@ -1205,7 +1205,7 @@ namespace Ship_Game
                 }
                 if (!GroundWeaponFits(body, w))
                 {
-                    Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{uid}' ({w.GroundMount})");
+                    Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{uid}' ({GroundFight.GroundKindLetters(w.GroundMount)})");
                     return false;
                 }
                 if (!TroopDesign.IsRange(design.Ranges.Length > i ? design.Ranges[i] : null))
@@ -1289,7 +1289,7 @@ namespace Ship_Game
                     }
                     if (!GroundWeaponFits(body, w))
                     {
-                        Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{uid}' ({w.GroundMount})");
+                        Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{uid}' ({GroundFight.GroundKindLetters(w.GroundMount)})");
                         return false;
                     }
                     if (w.HitChance > 0f && WeaponTemplate.DealsGroundDamage(w))
@@ -1358,17 +1358,25 @@ namespace Ship_Game
             }
             if (!piece.Fits(body))
             {
-                Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot wear '{uid}' ({piece.GroundMount})");
+                Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot wear '{uid}' ({GroundFight.GroundKindLetters(piece.GroundMount)})");
                 return false;
             }
             return true;
         }
 
-        public static bool GroundWeaponFits(Troop body, IWeaponTemplate weapon)
+        public static bool GroundWeaponFits(Troop body, IWeaponTemplate weapon) => (weapon.GroundMount & body.MountKind) != 0;
+
+        static HashSet<string> TroopsTechsUnlock;
+
+        public static bool AnyTechUnlocksTroop(string troop) => TroopsTechsUnlock?.Contains(troop) != false;
+
+        static HashSet<string> TroopsUnlockedByTechs()
         {
-            if (weapon.GroundMount == GroundMount.Creature)
-                return true;
-            return weapon.GroundMount == (body.IsVehicle ? GroundMount.Vehicle : GroundMount.Infantry);
+            var troops = new HashSet<string>();
+            foreach (Technology tech in TechTree.Values)
+                for (int i = 0; i < tech.TroopsUnlocked.Count; ++i)
+                    troops.Add(tech.TroopsUnlocked[i].Name);
+            return troops;
         }
 
         internal static void AddTroopDesignForTesting(TroopDesign design) => SetTroopDesign(design);
@@ -2737,6 +2745,7 @@ namespace Ship_Game
             }
             
             TechValidator();
+            TroopsTechsUnlock = TroopsUnlockedByTechs();
         }
 
         static readonly Map<string, IWeaponTemplate> WeaponsDict = new();
@@ -2827,10 +2836,25 @@ namespace Ship_Game
         internal static bool AddLoadedGroundWeapon(WeaponTemplate w)
         {
             string uid = w.UID;
+            if (w.GroundMountLetters != null)
+                w.GroundMount = GroundFight.TryParseGroundKinds(w.GroundMountLetters, out GroundMount mount) ? mount : GroundMount.None;
             if (w.GroundMount == GroundMount.None)
             {
-                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} names no GroundMount: Infantry, Vehicle or Creature. It is left out");
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} " + (w.GroundMountLetters == null ? "names no GroundMount" : $"has GroundMount '{w.GroundMountLetters}'")
+                            + ": it needs one or more of the letters I, V, A or x. It is left out");
                 return false;
+            }
+            if (w.HitsLetters != null)
+            {
+                if (GroundFight.TryParseGroundKinds(w.HitsLetters, out GroundMount hits))
+                {
+                    w.Hits = hits;
+                }
+                else
+                {
+                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has Hits '{w.HitsLetters}': it needs one or more of the letters I, V, A or x. It hits everything");
+                    w.Hits = GroundMount.Any;
+                }
             }
             ValidateGroundWeaponStats(w);
             if (!WeaponTemplate.DealsGroundDamage(w))
@@ -2960,9 +2984,12 @@ namespace Ship_Game
 
         internal static bool AddLoadedGroundGear(GroundGear g)
         {
-            if (g.GroundMount is not (GroundMount.Infantry or GroundMount.Vehicle))
+            if (g.GroundMountLetters != null)
+                g.GroundMount = GroundFight.TryParseGroundKinds(g.GroundMountLetters, out GroundMount mount) ? mount : GroundMount.None;
+            if (g.GroundMount == GroundMount.None)
             {
-                Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} names no GroundMount: Infantry or Vehicle. It is left out");
+                Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} " + (g.GroundMountLetters == null ? "names no GroundMount" : $"has GroundMount '{g.GroundMountLetters}'")
+                            + ": it needs one or more of the letters I, V, A or x. It is left out");
                 return false;
             }
             g.Armor = ValidGearLevel(g, "Armor", g.Armor);

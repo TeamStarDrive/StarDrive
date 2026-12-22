@@ -3,7 +3,7 @@
   <UID>Composite Vest</UID>
   <NameIndex>7462</NameIndex>
   <Group>Armor</Group>
-  <GroundMount>Infantry</GroundMount>
+  <GroundMount>I</GroundMount>
   <Armor>8</Armor>
   <APResist>3</APResist>
   <GroundSpeed>-0.25</GroundSpeed>

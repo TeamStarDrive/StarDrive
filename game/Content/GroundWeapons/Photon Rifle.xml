@@ -15,7 +15,8 @@
   <GroundMaxRange>55</GroundMaxRange>
   <GroundSpeed>-0.25</GroundSpeed>
   <GroundCost>6.5</GroundCost>
-  <GroundMount>Infantry</GroundMount>
+  <GroundMount>I</GroundMount>
+  <Hits>x</Hits>
   <GroundPicture>GroundWeapons/PhotonRifle</GroundPicture>
   <ProjectileSpeed>300</ProjectileSpeed>
 

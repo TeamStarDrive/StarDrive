@@ -21,8 +21,8 @@ namespace UnitTests.Troops;
 /// the most soft damage, Vehicle the most hard damage through the armor of the enemy vehicles the empire's own fights
 /// have met (3380), and Balanced the best all-rounder (3379), each switching to a better weapon as soon as the empire has
 /// it (3362). Each side of a ground fight remembers the enemy squads and combat buildings it meets there (3380). The player sets the
-/// slots on the Building weapons screen, which a button in the Armory opens, the Armory's own tabs being Weapons, Armor
-/// and Gear (3359); Execute switches every combat building of the player's 25 turns later at the normal pace, later at a
+/// slots on the Building weapons screen, which a button in the Armory opens, the Armory's own tabs being Weapons and
+/// Gear (3359, 3479); an automatic slot counts a weapon only against what it hits (3483); Execute switches every combat building of the player's 25 turns later at the normal pace, later at a
 /// slower one, at no cost; executing again starts the wait over and Cancel drops it, and a building in a fight keeps the
 /// weapons it had when the fight started until the fight is over (3118, 3363). While a switch waits the screen shows the
 /// turns left (3364). It lists the planets with combat buildings, their total first, and a click on one opens its
@@ -36,6 +36,7 @@ public class BuildingWeaponPickTests : StarDriveTest
     const string Cheap = "TEST_CheapGun";
     const string Rifle = "TEST_PickRifle";
     const string Locked = "TEST_LockedGun";
+    const string AntiAir = "TEST_AntiAirGun";
     const string Balanced = Empire.BalancedAutomatic;
     const string Infantry = Empire.InfantryAutomatic;
     const string Vehicle = Empire.VehicleAutomatic;
@@ -59,7 +60,7 @@ public class BuildingWeaponPickTests : StarDriveTest
     [TestCleanup]
     public void RemoveTestWeapons()
     {
-        foreach (string uid in new[] { Light, Heavy, Cheap, Rifle, Locked })
+        foreach (string uid in new[] { Light, Heavy, Cheap, Rifle, Locked, AntiAir })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
     }
 
@@ -280,6 +281,52 @@ public class BuildingWeaponPickTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AnEmpireNotesWhetherTheEnemyVehiclesItsFightsMeetFly()
+    {
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop body), "setup: the Spider Tank");
+        bool wasAirborne = body.Airborne;
+        try
+        {
+            body.Airborne = true;
+            SetWar(Player, Enemy, true);
+            Troop tank = ResourceManager.CreateTroop("Spider Tank", Enemy);
+            Assert.IsTrue(tank.IsAirborne, "setup: an airborne tank");
+            Homeworld.AddTroop(tank);
+            for (int i = 0; i < 5; ++i)
+                GroundFight.Update(Homeworld, 0.02f);
+            Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: a fight on our homeworld");
+            Assert.IsTrue(Player.GroundForcesMetForTesting(Enemy).Single().Airborne, "the fight notes that the tank it met flies");
+            Player.UpdateHeavyTeams();
+            AssertEqual(0.001f, 1f, Player.BuildingPickArmor.AirShare, "so all of the enemy vehicles met fly (3483)");
+        }
+        finally
+        {
+            body.Airborne = wasAirborne;
+        }
+    }
+
+    [TestMethod]
+    public void AnAutomaticSlotCountsAWeaponOnlyAgainstWhatItHits()
+    {
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = AntiAir, Name = AntiAir, GroundDamageSoft = 100_000f, GroundDamageHard = 100_000f, HitChance = 100f, FireDelay = 1f,
+            GroundMount = GroundMount.Vehicle, Hits = GroundMount.Airborne, GroundEffectiveRange = 100f, GroundMaxRange = 100f, GroundCost = 5f,
+        });
+        Player.UnlockEmpireGroundWeapon(AntiAir);
+        Assert.AreNotEqual(AntiAir, Player.AutomaticBuildingWeapon(1).UID, "Infantry automatic never takes a weapon that cannot hit soldiers");
+        SetWar(Player, Enemy, true);
+        Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, 0f, 0f);
+        Player.UpdateHeavyTeams();
+        Assert.AreNotEqual(AntiAir, Player.AutomaticBuildingWeapon(2).UID, "nor Vehicle automatic while the enemy vehicles met are on the ground");
+        for (int i = 0; i < 3; ++i)
+            Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, 0f, 0f, airborne: true);
+        Player.UpdateHeavyTeams();
+        AssertEqual(0.001f, 0.75f, Player.BuildingPickArmor.AirShare, "setup: three of the four met fly");
+        Assert.AreEqual(AntiAir, Player.AutomaticBuildingWeapon(2).UID, "once most of them fly, it takes the weapon that hits them (3483)");
+    }
+
+    [TestMethod]
     public void AWarDeclaredDuringAFightIsMetWithinItsNextFiveSeconds()
     {
         Homeworld.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy));
@@ -416,7 +463,7 @@ public class BuildingWeaponPickTests : StarDriveTest
     public void TheSlotsTheSwitchWaitingAndAFightingBuildingsWeaponsAreSaved()
     {
         SetWar(Player, Enemy, true);
-        Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, 0.5f, 1f);
+        Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, 0.5f, 1f, airborne: true);
         Player.SetBuildingSlotSettingsForTesting(new[] { Balanced, Heavy, Vehicle });
         UState.StarDate = 1001f;
         Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Cheap, Heavy, Infantry }), "setup: a switch waits");
@@ -434,9 +481,9 @@ public class BuildingWeaponPickTests : StarDriveTest
         AssertEqual(20, player.BuildingSwitchTurnsLeft, "with its turns left");
         Empire enemy = loaded.UState.GetEmpireById(Enemy.Id);
         GroundForceMet[] met = player.GroundForcesMetForTesting(enemy);
-        Assert.IsTrue(met.Length == 1 && met[0].Kind == MetGroundForce.Vehicles && met[0].Armor == 0.5f && met[0].Resist == 1f,
-                      "the enemy forces it met, with their AP resist (3380, 3438)");
-        Assert.AreEqual(new ArmorAndResist(0.5f, 1f), player.BuildingPickArmor, "and what they tell, worked out again at load");
+        Assert.IsTrue(met.Length == 1 && met[0].Kind == MetGroundForce.Vehicles && met[0].Armor == 0.5f && met[0].Resist == 1f && met[0].Airborne,
+                      "the enemy forces it met, with their AP resist and whether they fly (3380, 3438, 3483)");
+        Assert.AreEqual(new ArmorAndResist(0.5f, 1f, 1f), player.BuildingPickArmor, "and what they tell, worked out again at load");
         Building back = loaded.UState.GetPlanet(Homeworld.Id).TilesList.First(t => t.X == tile.X && t.Y == tile.Y).Building;
         Assert.AreEqual(Cheap, back.GroundWeapon(0, player).UID, "the weapon a fighting building locked");
         CollectionAssert.AreEqual(new[] { Enemy.Id }, back.MetByEmpires?.ToArray(), "and who has met it in this fight");

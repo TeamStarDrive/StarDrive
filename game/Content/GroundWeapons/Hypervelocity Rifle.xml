@@ -16,7 +16,8 @@
   <GroundArmorPiercing>1</GroundArmorPiercing>
   <GroundSpeed>-0.25</GroundSpeed>
   <GroundCost>7</GroundCost>
-  <GroundMount>Infantry</GroundMount>
+  <GroundMount>I</GroundMount>
+  <Hits>x</Hits>
   <GroundPicture>GroundWeapons/HypervelocityRifle</GroundPicture>
   <ProjectileSpeed>600</ProjectileSpeed>
 

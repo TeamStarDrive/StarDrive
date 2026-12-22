@@ -10,7 +10,8 @@
   <GroundEffectiveRange>2.5</GroundEffectiveRange>
   <GroundMaxRange>5</GroundMaxRange>
   <GroundCost>0</GroundCost>
-  <GroundMount>Creature</GroundMount>
+  <GroundMount>I</GroundMount>
+  <Hits>x</Hits>
 
   <FireCueName>sd_ground_skeleton_01</FireCueName>
 </Weapon>

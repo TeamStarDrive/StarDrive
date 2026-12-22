@@ -103,12 +103,11 @@ public class TroopDesignerTests : StarDriveTest
     {
         string[] vehicle = { "Autocannon", "Heavy Laser", "Spider Tank Cannon", "Mass Driver", "Plasma Cannon",
                              "Remnant Pulse Cannon", "Photon Cannon", "Hypervelocity Cannon", "Polaron Cannon" };
-        string[] natural = { "Skeleton Claws", "Antlion Mandibles", "Wyvern Talons" };
         foreach (IWeaponTemplate w in ResourceManager.GroundWeapons.Where(w => !w.UID.StartsWith("TEST_")))
         {
-            GroundMount expected = vehicle.Contains(w.UID) ? GroundMount.Vehicle
-                                 : natural.Contains(w.UID) ? GroundMount.Creature : GroundMount.Infantry;
-            Assert.AreEqual(expected, w.GroundMount, $"{w.UID}: rifles, throwers and launchers are infantry's, cannons vehicles' (3062 A)");
+            GroundMount expected = vehicle.Contains(w.UID) ? GroundMount.Vehicle : GroundMount.Infantry;
+            Assert.AreEqual(expected, w.GroundMount, $"{w.UID}: rifles, throwers, launchers and the creatures' own are infantry's (I), "
+                                                     + "cannons vehicles' (VA) (3062 A, 3485)");
         }
         AssertEqual(Directory.GetFiles("Content/GroundWeapons", "*.xml").Length, ResourceManager.GroundWeapons.Count(w => !w.UID.StartsWith("TEST_")),
                     "every vanilla ground weapon file names its class, so none is left out (3150)");
@@ -267,7 +266,7 @@ public class TroopDesignerTests : StarDriveTest
     public void TheDesignerListsOnlyAvailableWeaponsThatFitTheBody()
     {
         Player.UnlockEmpireTroop("Wyvern");
-        Assert.IsTrue(Player.IsGroundWeaponAvailableForDesigns("Wyvern Talons"), "setup: the Wyvern brings its talons");
+        Assert.IsFalse(Player.IsGroundWeaponAvailableForDesigns("Wyvern Talons"), "a creature brings its own weapons to no design (3485)");
         TroopDesignEditor editor = EditMarines();
         string[] listed = editor.WeaponsFor().Select(w => w.UID).ToArray();
 

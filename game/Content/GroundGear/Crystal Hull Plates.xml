@@ -3,7 +3,7 @@
   <UID>Crystal Hull Plates</UID>
   <NameIndex>7469</NameIndex>
   <Group>Armor</Group>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundMount>VA</GroundMount>
   <Armor>25</Armor>
   <APResist>4</APResist>
   <GroundSpeed>-0.5</GroundSpeed>

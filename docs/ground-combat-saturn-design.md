@@ -27,8 +27,8 @@ section of this document says otherwise, this section is right. Phase 5 is in pr
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') every race's own vehicles (2b-3), the Armory and Building weapons screen work (step 3), soft and hard damage and no godsight (steps 4a, 4b), backing away from a
 nearer target and no miss sounds (4d), distant blasts and the switch to the field (4e), the combat screen's assets panel (4f), the Troop Doctrine (4g), the Armory's pages under one title bar (4h), armor piercing levels (4c part 1), buildings'
-HP (4c part 2), squads of teams with airborne speeds (4c part 3) and armor in the equipment slots (the first part of
-4i) are built, the parts marked "coming" are
+HP (4c part 2), squads of teams with airborne speeds (4c part 3) and armor in the equipment slots with mount and hit
+letters (4i) are built, the parts marked "coming" are
 planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
 ### What a mod needs for Saturn
@@ -161,8 +161,8 @@ Default=true
 - `Color`, `Default` and `Obsolete` are the player's; premade designs leave them out. `Color` is the squad's one color:
   `Empire` for the empire's color, `R,G,B` for a swatch's, `-` for Original; a design without the line keeps the
   art's colors (3112, 3347).
-- Every team needs a weapon that fits the body: infantry take `Infantry` weapons, vehicles `Vehicle` weapons (3082,
-  3150). A design is rejected at load when a weapon does not exist or does not fit, a list is longer than the squad's
+- Every team needs a weapon that fits the body, its `GroundMount` letters naming the body's kind (3082, 3150,
+  3482). A design is rejected at load when a weapon does not exist or does not fit, a list is longer than the squad's
   teams, a team lists more weapons or pieces than the body's slots, a piece is on a unit twice or two pieces of one
   group are (3477), or none of its weapons does damage. Versions 4 and 5 are read; a version 4 file, from before slots, has one of each (3224).
 - The player's designs are saved in a `Saved Troop Designs` folder beside Saved Designs, shared by every game; premade
@@ -210,10 +210,11 @@ Default=true
   gives it to every team, a weapon in its first slot (3148, 3149) and a piece in place of the piece of its group the
   team wears, else in its first empty equipment slot, else in its first.
 - The Armory's Active Item panel shows a weapon's damage per shot as soft / hard (3374), armor piercing, shots per firing, firing time,
-  effective range and max range as two rows, hit chance, aim, "Guided" if it is guided (3230) and its speed if it has
+  effective range and max range as two rows, hit chance, aim, "Guided" if it is guided (3230), the bodies it mounts on,
+  what it hits from the body shown, airborne units left out where it cannot reach them (3287, 3482), and its speed if it has
   one (with its sign), damage per second as soft / hard and cost (3172, 3243); on the Building weapons page without its speed,
-  guidance and cost, as buildings never move and arming them costs nothing (3366). The Gear tab lists
-  the unlocked pieces that fit the body, armor first under its own header (3479); a piece's panel lists every stat it has (armor, speed, shield,
+  mount, guidance and cost, as buildings never move and arming them costs nothing (3366). The Gear tab lists
+  the unlocked pieces that fit the body, armor first under its own header (3479); a piece's panel lists the bodies it mounts on and every stat it has (armor, speed, shield,
   its recharge, pause and recharge under fire, healing, hit chance, steady fire on the move) and its cost, and the squad's stats
   show its damage per second as soft / hard, its average armor, its shield per unit, its healing a second and its speed from its slowest team to its fastest, as
   "4.25-5", or one number when every team walks as fast (3175, 3184, 3249), in red, with a note that a team carries
@@ -262,7 +263,8 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `GroundMaxRange` | The weapon's reach. The hit chance falls evenly from full at the effective range to half at the max range. Left out, it equals the effective range and the weapon loses nothing over distance, as guided rockets do. |
 | `GroundArmorPiercing` | Its armor piercing level, a whole number: a shot whose level is above its target's AP resist, a soldier's body's and pieces' added up, a vehicle's or a combat building's, ignores the target's whole armor, and otherwise the whole armor comes off (3438, 3440). Left out, 0. Vanilla: the Rail Rifle, Magrail Rifle, Hypervelocity Rifle and Plasma Thrower have 1 (3171). A kinetic weapon (`Tag_Kinetic`) adds its empire's armor piercing technologies, Armor Piercing +1 and Armor Phasing +2 in vanilla, as kinetic ship weapons do; the Armory shows the total, in gold when a technology raised it, the research screen the base (3174). |
 | `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). Among units, a weapon whose hard damage is higher goes for vehicles first and one whose soft damage is higher for soldiers; with both alike, as before (3375). |
-| `GroundMount` | Required: `Infantry`, `Vehicle`, or `Creature` for natural weapons, never offered in the Armory (3062 A). A file that names none is left out with a warning, and so is every design carrying it (3150). A value it does not know, such as the old `Both` or a misspelling, stops the whole mod from loading, with an error, as a wrong value in any content file does. |
+| `GroundMount` | Required: the bodies that carry it, as letters in any combination: `I` soldiers, `V` ground vehicles, `A` airborne vehicles, `x` all of them, in either case (3482, 3485). A combat building's slot takes a weapon that mounts on `V`. The creatures' natural weapons mount `I`; no technology unlocks them, so no design and no Armory offers them (3485). A file whose GroundMount is missing or not such letters, such as the old words `Infantry` and `Vehicle`, is left out with a warning, and so is every design carrying it (3150). Vanilla: `I` on infantry weapons and the creatures' own, `VA` on vehicle weapons. |
+| `Hits` | What it fires at, as the same letters: `I` soldiers and creatures, `V` ground vehicles and combat buildings, `A` airborne vehicles, `x` all of them (3482, 3485). Its wielder picks targets only among those, a weapon that hits nothing there holding fire, and the strength rating and the AI's picks count it only against them (3483). Left out, `x`; letters it does not know are reported at load and read as `x`. Vanilla: `x` on every weapon. |
 | `GroundCost` | Production cost per soldier carrying it, in full (3059 A, 3471). |
 | `GroundSpeed` | Points it adds to the speed of the unit carrying it, in field units per second: negative slows it, positive speeds it up. A unit's speed is its body's `UnitSpeed` plus the `GroundSpeed` of all its weapons and pieces, never below 0. A design that would leave a team at 0 cannot be built, unless its body's own `UnitSpeed` is 0 (3248); a unit at 0 stays where it stands and fires only at what comes within its reach, picking a new target there when it must. At most 1,000 either way; left out, 0 (3243). The Armory shows it with its sign, and the research popup says "Slows the unit carrying it by 0.25." or "Makes the unit carrying it faster by 3." Vanilla: the Basic and Laser Rifles and the creatures' weapons 0, the other rifles and the beam rifles -0.25, the Plasma Thrower, the Rocket Launcher and every vehicle weapon -0.5 (3231). |
 | `AirborneSpeed` | Its `GroundSpeed` on an airborne vehicle, at most 1,000 either way; left out, its `GroundSpeed` (3487). The Armory shows the speed for the body being designed, and the research popup adds a sentence when it differs. |
@@ -311,7 +313,7 @@ a speed (3175). A unit's armor and shield are those of its pieces added up, and 
 |---|---|
 | `UID`, `NameIndex` | Its id and the text id of its display name; without `NameIndex` the id shows. |
 | `Group` | A unit wears at most one piece of each group (3477). Vanilla: `Armor` (the 10 armor pieces, under the Armory's Armor header), `Shield` (the 4 shields) and `Healing` (the Medkit, the Field Surgery Kit and the Repair Kit); the Jump Jets, the Scope and the Stabilizers have none. Left out, none. `Slot` is no longer read (3475). |
-| `GroundMount` | Required: `Infantry` or `Vehicle`, which bodies wear it; a file that names neither is left out, and a value it does not know stops the mod from loading as above. |
+| `GroundMount` | Required: the bodies that wear it, as a weapon's letters (3484): vanilla's infantry pieces `I`, its vehicle pieces `VA`. A file whose GroundMount is missing or not such letters is left out with a warning. |
 | `Armor` | Armor it adds to its wearer's body armor, a whole number, taken off every hit its wearer's AP resist keeps from being pierced (3163, 3442). |
 | `APResist` | AP resist it adds to its wearer's, a whole number; a unit's resist is its body's and its pieces' added up (3438). Left out, 0. |
 | `GroundSpeed` | Points it adds to its wearer's speed, as a weapon's `GroundSpeed` does: negative slows, positive speeds up, at most 1,000 either way; left out, 0 (3243). Vanilla: the infantry vests and the shields -0.25, Heavy Plate -0.75, the vehicle armor pieces -0.5, Jump Jets +3, the kits, the Scope and the Stabilizers 0 (3231, 3246, 3257). The Armory and the research popup show it as they do a weapon's. `SpeedPenalty`, a share of speed, is gone. |
@@ -405,7 +407,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   with the most soft damage, Vehicle automatic the most hard damage through the enemies' vehicles' average armor,
   ignored where the weapon's armor piercing level is above their average AP resist (3438), and Balanced the best all-rounder, the weapon whose weaker side, its soft damage
   or its hard damage through that armor, is strongest, a tie going to the higher average of the two, then by name
-  (3379). At peace both count no armor, and the Building weapons page's slot rows show the hard damage through the
+  (3379). Each counts a weapon only against what it hits, its hard damage by the share of the enemy vehicles met that
+  fly, as the strength rating does (3483). At peace both count no armor, and the Building weapons page's slot rows show the hard damage through the
   armor the picks count. The armor is the average of the enemy vehicles the empire remembers meeting in its own
   ground fights, of the empires at war with it (3380), worked out again at each of the empire's turns and at load.
   With no enemy vehicles met the picks assume 0.75 armor; when no weapon gets through the armor, Vehicle automatic
@@ -471,8 +474,11 @@ A tech unlocks pieces as it unlocks ground weapons:
 - A shot at an airborne unit, a combat building's too, hits at 25% less of its chance unless the weapon is guided
   (3234). A weapon with less than 10 range, such as claws and talons, cannot hit an airborne unit, so its wielder
   never picks one as a target and goes for the combat building, or nothing, when only airborne enemies are left; the
-  Armory shows "Hits airborne units: No" on such a weapon (3287). A squad's strength does not count being airborne
-  yet (3288).
+  Armory's Hits row leaves airborne units out for such a weapon (3287). A squad's strength does not count being
+  airborne yet (3288).
+- A weapon fires only at what its `Hits` letters name: soldiers and creatures (I), ground vehicles and combat
+  buildings (V) and airborne vehicles (A). Its wielder picks targets only among those, the combat building too, and
+  holds fire while none is there (3482, 3485). The AI's heavy teams carry only a weapon that hits combat buildings.
 - A vehicle with more than one weapon slot drives for its first weapon's target. Every other weapon fires on its own
   cooldown at a target of its own, picked by its aim among the enemies, or the building, within its max range, and
   holds fire while none is (3219).
@@ -486,7 +492,9 @@ A tech unlocks pieces as it unlocks ground weapons:
 - Each level adds 5% to HP and damage and a point of critical chance (2894 A), and takes 1.5 points off the moving-fire
   penalty (3230). A squad's strength, which the AI and the screens use, is a rating from its living soldiers' HP,
   shields, healing, armor and the damage their weapons land in a reference fight, the average of their soft and hard
-  damage (3376): a fresh Space Marines squad with
+  damage (3376), a weapon's soft damage counting only if it hits soldiers and its hard damage for the share of
+  vehicles it hits: the ground ones if it hits V, the airborne ones if it hits A and reaches them, by the share of
+  the enemy vehicles the empire's fights met that fly, none outside the AI's picks (3483): a fresh Space Marines squad with
   the Basic Rifle and no armor rates 10 x sqrt(1.2 x 2.4), about 17: its 240 HP 1.2 times the reference squad's 200
   and its damage 2.4 times the reference squad's 4 a second (2966 A, 3251, 3276, 3471). The reference damage becomes
   10 a second when step 4c sets the vanilla weapons' damage (3464).
@@ -701,7 +709,6 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 5
 
-- Step 4i's second part: where a weapon or piece mounts and what a weapon hits, as letters (3482-3485).
 - Step 4c's vanilla values: each weapon's soft and hard damage (3457, 3458), base speeds of 10 for ground and 20 for
   airborne vehicles (3452) and the reference squad's 10 damage a second (3464).
 - Then the balance pass and the AI-only galaxy probe (2969 A).
@@ -1304,6 +1311,10 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3481 | A soldier has 1 weapon and up to 4 equipment slots, an airborne vehicle up to 3 weapons and 4 equipment slots, and a ground vehicle up to 6 weapons and 8 equipment slots (Gilad, 2026-12-22). |
 | 3488 | Technologies could add equipment slots, to soldiers and to vehicles, up to those limits, no vanilla technology using them until the balance pass (Gilad, 2026-12-22). [Replaced by 3489.] |
 | 3489 | No slot technology for now: step 4i builds the slots without one (Gilad, 2026-12-22). |
+| 3482 | B: a weapon's `GroundMount` and a new `Hits` are letters in any combination: I for soldiers, V for ground vehicles, A for airborne ones and x for all of them; a weapon fires only at what its Hits names, so weapons such as air-to-air missiles can be made (Gilad, 2026-12-22, over words for each pair of shooter and target). |
+| 3483 | A: the squad strength rating and the AI's picks count a weapon only against what it hits, and the AI's memory of the enemy vehicles its fights met keeps whether each flies, the share that does weighing a weapon's hits against vehicles (Gilad, 2026-12-22). |
+| 3484 | A: armor and gear pieces mount by the same letters (Gilad, 2026-12-22). |
+| 3485 | A, amended: no letter for creatures: their weapons mount I and no technology unlocks them, so no empire's design offers them, and a creature, a body no technology unlocks, is hit as I. Combat buildings take weapons that mount on V and are hit as V. Vanilla's infantry items mount I, its vehicle items VA, and every weapon's Hits is x. The old words are not read, Saturn having no mods yet (Gilad, 2026-12-22). |
 
 ## How ground combat worked before Saturn
 
@@ -2043,8 +2054,9 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
   - [x] 4g. The Troop Doctrine: barracks set to the Doctrine or a design by name, the Troop Doctrine screen with its
     infantry, vehicle and garrison slots, refits on Execute and on research, the AI's Doctrine, auto garrison by the
     vehicles' share, and no deleting a troop design in use (3403-3417).
-  - [ ] 4i. Equipment slots in place of the armor slot, on every body, with piece groups (3475-3481, 3489), and
-    where a weapon or piece mounts and what a weapon hits, as letters (3482-3485).
+  - [x] 4i. Equipment slots in place of the armor slot, on every body, with piece groups (3475-3481, 3489), and
+    where a weapon or piece mounts and what a weapon hits, as letters, a creature being a body no technology unlocks
+    (3482-3485).
   - [x] 4h. The Armory as one screen: a title bar with ARMORY and a tab for each page, Troop designs, Building weapons
     and Troop Doctrine, drafts kept across the pages and one question about them on leaving (3418, 3419).
 
@@ -2218,7 +2230,8 @@ Open (2026-12-18):
   From phase 5, step 4i (found 2026-12-22):
   - Squads and Weapons (`CodexGroundCombatSquadsText`): "a design can give each team an armor piece"; armor now goes
     in an equipment slot like any piece, every body has its equipment slots, and a unit wears one piece of each group
-    (3475-3477).
+    (3475-3477). "infantry pieces for soldiers and vehicle pieces for vehicles": weapons and pieces mount by letters,
+    I, V and A, and a weapon fires only at what its Hits letters name (3482-3485).
 
   From phase 5, step 4h (found 2026-12-21):
   - The Armory entry, planned above, also covers its pages: the title bar's tabs, the drafts kept across the pages and
@@ -2358,6 +2371,10 @@ Nothing open. Notes for later:
   reference squad's 200 HP it rates about 17 (3464, 3471). Flat strength numbers outside the field now buy more squads: the
   AI's `LeastTroopStrengthOffEnemyPlanets` of 40 was two fresh squads and is now three, and a ship's mechanical boarding
   defense (10, 30 or 50) weighs more against a squad, as with 3033 A.
+- Hits letters (3482) let a mod make two squads that cannot hit each other on one tile: their fight never ends and
+  holds both, as only bombs break it, and a vehicle whose first weapon hits nothing there stands still. Vanilla
+  cannot, every vanilla weapon hitting all. To decide: end such a fight, or let the squads leave (found in the
+  step 4i review, 2026-12-22).
 - Units might act smarter as they level up (Gilad, 2026-12-13): for example closing in or choosing targets better.
   Not in phase 1; to be decided with the zoomed fight (phase 3) or the troop designer (phase 4).
 - 2884 was chosen from a sheet of four backgrounds: the whole picture, the tile's piece blown up, ground built from

@@ -3,7 +3,7 @@
   <UID>Crystal Weave</UID>
   <NameIndex>7463</NameIndex>
   <Group>Armor</Group>
-  <GroundMount>Infantry</GroundMount>
+  <GroundMount>I</GroundMount>
   <Armor>10</Armor>
   <APResist>4</APResist>
   <GroundSpeed>-0.25</GroundSpeed>

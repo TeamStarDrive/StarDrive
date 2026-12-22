@@ -3,7 +3,7 @@
   <UID>Repair Kit</UID>
   <NameIndex>7513</NameIndex>
   <Group>Healing</Group>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundMount>VA</GroundMount>
   <HealPerSecond>0.4</HealPerSecond>
   <GroundCost>4</GroundCost>
   <Picture>GroundGear/RepairKit</Picture>

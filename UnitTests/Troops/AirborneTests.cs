@@ -270,7 +270,7 @@ public class AirborneTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheArmorySaysAWeaponWithLessThanTenRangeCannotHitAirborneUnits()
+    public void TheArmorysHitsRowLeavesOutAirborneUnitsForAWeaponWithLessThanTenRange()
     {
         bool paused = UState.Paused;
         var screen = new ArmoryScreen(Universe, null);
@@ -278,11 +278,13 @@ public class AirborneTests : StarDriveTest
         {
             screen.LoadContent();
             var rows = new Map<GameText, string>();
+            Assert.IsFalse(screen.Editor.Body.IsAirborne, "setup: a body on the ground");
             screen.WeaponStatRows(ResourceManager.GetGroundWeaponOrNull("Wyvern Talons"), (label, value, _) => rows.Add(label, value));
-            Assert.AreEqual(Localizer.Token(GameText.No), rows[GameText.ItemHitsAirborne], "talons cannot");
+            Assert.AreEqual(ArmoryScreen.GroundKindsText(GroundMount.Infantry | GroundMount.GroundVehicle), rows[GameText.ItemHits],
+                            "talons hit all but airborne units, which they cannot reach");
             rows.Clear();
             screen.WeaponStatRows(ResourceManager.GetGroundWeaponOrNull("Basic Rifle"), (label, value, _) => rows.Add(label, value));
-            Assert.IsFalse(rows.ContainsKey(GameText.ItemHitsAirborne), "a rifle needs no such row");
+            Assert.AreEqual(Localizer.Token(GameText.GroundKindAll), rows[GameText.ItemHits], "a rifle hits all");
         }
         finally
         {

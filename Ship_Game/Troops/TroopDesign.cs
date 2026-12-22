@@ -88,8 +88,7 @@ namespace Ship_Game
 
         public static string FileText(string text) => Encoding.Latin1.GetString(Encoding.Latin1.GetBytes(text ?? "")).Trim();
 
-        public bool IsCreature
-            => ResourceManager.GetGroundWeapon(WeaponOf(0), out IWeaponTemplate w) && w.GroundMount == GroundMount.Creature;
+        public bool IsCreature => ResourceManager.GetTroopTemplate(Troop, out Troop body) && body.IsCreature;
         public static bool IsRange(string value) => value.IsEmpty() || value == MaxRange;
 
         public bool Carries(string weapon)

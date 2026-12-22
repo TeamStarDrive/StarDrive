@@ -3,7 +3,7 @@
   <UID>Vehicle Plating</UID>
   <NameIndex>7465</NameIndex>
   <Group>Armor</Group>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundMount>VA</GroundMount>
   <Armor>5</Armor>
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>4</GroundCost>

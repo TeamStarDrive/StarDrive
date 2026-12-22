@@ -15,7 +15,8 @@
   <GroundMaxRange>40</GroundMaxRange>
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>8</GroundCost>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundMount>VA</GroundMount>
+  <Hits>x</Hits>
   <GroundPicture>GroundWeapons/RemnantPulseCannon</GroundPicture>
   <ProjectileSpeed>300</ProjectileSpeed>
 

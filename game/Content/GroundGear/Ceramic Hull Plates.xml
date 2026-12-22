@@ -3,7 +3,7 @@
   <UID>Ceramic Hull Plates</UID>
   <NameIndex>7466</NameIndex>
   <Group>Armor</Group>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundMount>VA</GroundMount>
   <Armor>15</Armor>
   <APResist>2</APResist>
   <GroundSpeed>-0.5</GroundSpeed>

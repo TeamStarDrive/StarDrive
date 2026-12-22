@@ -3,7 +3,7 @@
   <UID>Heavy Reactive Plates</UID>
   <NameIndex>7468</NameIndex>
   <Group>Armor</Group>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundMount>VA</GroundMount>
   <Armor>10</Armor>
   <APResist>1</APResist>
   <GroundSpeed>-0.5</GroundSpeed>

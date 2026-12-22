@@ -14,7 +14,8 @@
   <GroundEffectiveRange>20</GroundEffectiveRange>
   <GroundMaxRange>40</GroundMaxRange>
   <GroundCost>4.5</GroundCost>
-  <GroundMount>Infantry</GroundMount>
+  <GroundMount>I</GroundMount>
+  <Hits>x</Hits>
   <GroundPicture>GroundWeapons/BasicRifle</GroundPicture>
   <ProjectileSpeed>200</ProjectileSpeed>
 

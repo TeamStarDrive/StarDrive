@@ -6798,8 +6798,6 @@ namespace Ship_Game
         TroopUnitsAirborne = 7540,
         /// <summary>Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons</summary>
         TroopAirborneTip = 7541,
-        /// <summary>Hits airborne units</summary>
-        ItemHitsAirborne = 7543,
         /// <summary>Balanced automatic</summary>
         BalancedAutomatic = 7544,
         /// <summary>Infantry automatic</summary>
@@ -6938,6 +6936,22 @@ namespace Ship_Game
         GroundAirborneSpeedsUp = 7613,
         /// <summary>On an airborne vehicle, it does not change the unit's speed.</summary>
         GroundAirborneSameSpeed = 7614,
+        /// <summary>Mounts on</summary>
+        ItemMountsOn = 7615,
+        /// <summary>Hits</summary>
+        ItemHits = 7616,
+        /// <summary>Soldiers</summary>
+        GroundKindSoldiers = 7617,
+        /// <summary>Ground vehicles</summary>
+        GroundKindGroundVehicles = 7618,
+        /// <summary>Airborne</summary>
+        GroundKindAirborne = 7619,
+        /// <summary>All</summary>
+        GroundKindAll = 7620,
+        /// <summary>Nothing</summary>
+        GroundKindNothing = 7621,
+        /// <summary>Hits: {0}.</summary>
+        GroundWeaponHits = 7622,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

@@ -215,8 +215,7 @@ namespace Ship_Game
         {
             if (kind != LoadoutKind.Weapons)
                 return ResourceManager.GetGroundGear(item, out GroundGear piece) && piece.Fits(Body);
-            return ResourceManager.GetGroundWeapon(item, out IWeaponTemplate w) && w.GroundMount != GroundMount.Creature
-                && ResourceManager.GroundWeaponFits(Body, w);
+            return ResourceManager.GetGroundWeapon(item, out IWeaponTemplate w) && ResourceManager.GroundWeaponFits(Body, w);
         }
 
         public bool Put(LoadoutKind kind, int figure, string item, int slot = 0)

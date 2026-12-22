@@ -14,7 +14,8 @@
   <GroundEffectiveRange>25</GroundEffectiveRange>
   <GroundMaxRange>50</GroundMaxRange>
   <GroundCost>6</GroundCost>
-  <GroundMount>Infantry</GroundMount>
+  <GroundMount>I</GroundMount>
+  <Hits>x</Hits>
   <GroundPicture>GroundWeapons/LaserRifle</GroundPicture>
 
   <FireCueName>sd_weapon_laser_burst_01</FireCueName>

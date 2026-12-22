@@ -66,7 +66,10 @@ namespace Ship_Game.Gameplay
         public float CritChance { get; set; }
         public int NameIndex { get; set; }
         public GroundTarget GroundTarget { get; set; }
-        public GroundMount GroundMount { get; set; }
+        [XmlElement("GroundMount")] public string GroundMountLetters { get; set; }
+        [XmlIgnore] public GroundMount GroundMount { get; set; }
+        [XmlElement("Hits")] public string HitsLetters { get; set; }
+        [XmlIgnore] public GroundMount Hits { get; set; } = GroundMount.Any;
         public float GroundDamageSoft { get; set; }
         public float GroundDamageHard { get; set; }
         public float GroundEffectiveRange { get; set; }

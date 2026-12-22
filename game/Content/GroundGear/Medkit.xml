@@ -3,7 +3,7 @@
   <UID>Medkit</UID>
   <NameIndex>7510</NameIndex>
   <Group>Healing</Group>
-  <GroundMount>Infantry</GroundMount>
+  <GroundMount>I</GroundMount>
   <HealPerSecond>0.05</HealPerSecond>
   <GroundCost>1.5</GroundCost>
   <Picture>GroundGear/Medkit</Picture>

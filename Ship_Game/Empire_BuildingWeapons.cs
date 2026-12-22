@@ -32,8 +32,10 @@ namespace Ship_Game
 
         public ArmorAndResist BuildingPickArmor => EnemiesAtWar ? EnemyVehicleArmor : default;
 
+        public float EnemyAirShare => EnemiesAtWar ? EnemyVehicleArmor.AirShare : 0f;
+
         public static bool FitsBuildings(IWeaponTemplate w)
-            => WeaponTemplate.DealsGroundDamage(w) && w.HitChance > 0f && w.GroundMount == GroundMount.Vehicle;
+            => WeaponTemplate.DealsGroundDamage(w) && w.HitChance > 0f && (w.GroundMount & GroundMount.GroundVehicle) != 0;
 
         public bool CanArmBuildings(IWeaponTemplate w) => w != null && FitsBuildings(w) && IsGroundWeaponAvailableForDesigns(w.UID);
 
@@ -228,10 +230,11 @@ namespace Ship_Game
             return best;
         }
 
-        void SetEnemyVehicles(bool atWar, int vehicles, float vehicleArmor, float vehicleResist)
+        void SetEnemyVehicles(bool atWar, int vehicles, float vehicleArmor, float vehicleResist, int airborne)
         {
             EnemiesAtWar = atWar;
-            EnemyVehicleArmor = vehicles > 0 ? new(vehicleArmor / vehicles, vehicleResist / vehicles) : new(DefaultEnemyVehicleArmor, 0f);
+            EnemyVehicleArmor = vehicles > 0 ? new(vehicleArmor / vehicles, vehicleResist / vehicles, airborne / (float)vehicles)
+                                             : new(DefaultEnemyVehicleArmor, 0f);
         }
 
         internal void SetEnemyVehiclesForTesting(bool atWar, float armor)

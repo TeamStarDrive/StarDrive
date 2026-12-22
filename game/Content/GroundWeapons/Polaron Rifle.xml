@@ -15,7 +15,8 @@
   <GroundMaxRange>60</GroundMaxRange>
   <GroundSpeed>-0.25</GroundSpeed>
   <GroundCost>7</GroundCost>
-  <GroundMount>Infantry</GroundMount>
+  <GroundMount>I</GroundMount>
+  <Hits>x</Hits>
   <GroundPicture>GroundWeapons/PolaronRifle</GroundPicture>
   <ProjectileSpeed>300</ProjectileSpeed>
 

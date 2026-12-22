@@ -59,12 +59,15 @@ namespace Ship_Game
         Units,
     }
 
+    [Flags]
     public enum GroundMount
     {
-        None,
-        Infantry,
-        Vehicle,
-        Creature,
+        None = 0,
+        Infantry = 1,
+        GroundVehicle = 2,
+        Airborne = 4,
+        Vehicle = GroundVehicle | Airborne,
+        Any = Infantry | Vehicle,
     }
 
     [StarDataType]
@@ -344,7 +347,7 @@ namespace Ship_Game
             bool vehicle = seen.IsVehicle;
             seer.NoteGroundForceMet(seen.Loyalty, vehicle ? MetGroundForce.Vehicles : MetGroundForce.Soldiers,
                                     vehicle ? seen.AverageArmor(livingOnly: false) : 0f,
-                                    vehicle ? seen.AverageResist(livingOnly: false) : 0f);
+                                    vehicle ? seen.AverageResist(livingOnly: false) : 0f, vehicle && seen.IsAirborne);
         }
 
         static void Meet(Empire seer, Empire owner, Building seen)
@@ -699,7 +702,7 @@ namespace Ship_Game
             building = null;
             distance = 0f;
             float reach = weapon.GroundMaxRange + RangeTolerance;
-            Building nearest = NearestBuilding(planet, troop, unit.X, unit.Y, out float toBuilding);
+            Building nearest = NearestBuilding(planet, troop, weapon, unit.X, unit.Y, out float toBuilding);
             bool canBuilding = nearest != null && toBuilding <= reach;
 
             UnitGrid grid = planet.Troops.Field.Grid;
@@ -905,7 +908,67 @@ namespace Ship_Game
         public const float LeastAirborneReach = 10f;
 
         public static bool CanHit(IWeaponTemplate weapon, Troop shooter, Troop target)
-            => !target.IsAirborne || weapon.GroundMaxRange >= LeastAirborneReach || shooter?.IsAirborne == true;
+        {
+            bool airborne = target.IsAirborne;
+            GroundMount kind = airborne ? GroundMount.Airborne : target.IsVehicle ? GroundMount.GroundVehicle : GroundMount.Infantry;
+            return Hits(weapon, kind) && (!airborne || ReachesAirborne(weapon, shooter?.IsAirborne == true));
+        }
+
+        public static bool Hits(IWeaponTemplate weapon, GroundMount kind) => (weapon.Hits & kind) != 0;
+
+        public static bool HitsBuildings(IWeaponTemplate weapon) => Hits(weapon, GroundMount.GroundVehicle);
+
+        public static bool ReachesAirborne(IWeaponTemplate weapon, bool airborneShooter)
+            => airborneShooter || weapon.GroundMaxRange >= LeastAirborneReach;
+
+        public static GroundMount HitsFrom(IWeaponTemplate weapon, bool airborneShooter)
+            => ReachesAirborne(weapon, airborneShooter) ? weapon.Hits : weapon.Hits & ~GroundMount.Airborne;
+
+        public static float SoldierHitShare(IWeaponTemplate weapon) => Hits(weapon, GroundMount.Infantry) ? 1f : 0f;
+
+        public static float VehicleHitShare(IWeaponTemplate weapon, bool airborneShooter, float airShare)
+        {
+            float share = Hits(weapon, GroundMount.GroundVehicle) ? 1f - airShare : 0f;
+            if (Hits(weapon, GroundMount.Airborne) && ReachesAirborne(weapon, airborneShooter))
+                share += airShare;
+            return share;
+        }
+
+        public static bool TryParseGroundKinds(string letters, out GroundMount kinds)
+        {
+            kinds = GroundMount.None;
+            if (letters == null)
+                return false;
+            string text = letters.Trim();
+            for (int i = 0; i < text.Length; ++i)
+            {
+                if (text[i] == ' ' || text[i] == ',')
+                    continue;
+                GroundMount kind = char.ToUpperInvariant(text[i]) switch
+                {
+                    'I' => GroundMount.Infantry,
+                    'V' => GroundMount.GroundVehicle,
+                    'A' => GroundMount.Airborne,
+                    'X' => GroundMount.Any,
+                    _ => GroundMount.None,
+                };
+                if (kind == GroundMount.None)
+                {
+                    kinds = GroundMount.None;
+                    return false;
+                }
+                kinds |= kind;
+            }
+            return kinds != GroundMount.None;
+        }
+
+        public static string GroundKindLetters(GroundMount kinds)
+        {
+            if (kinds == GroundMount.Any)
+                return "x";
+            return ((kinds & GroundMount.Infantry) != 0 ? "I" : "") + ((kinds & GroundMount.GroundVehicle) != 0 ? "V" : "")
+                 + ((kinds & GroundMount.Airborne) != 0 ? "A" : "");
+        }
 
         public static bool SwingLands(IWeaponTemplate weapon, Troop target, RandomBase random)
             => !target.IsAirborne || weapon.Tag_Guided || random.RollDice(100f * (1f - AirborneMissShare));
@@ -1056,7 +1119,7 @@ namespace Ship_Game
         static bool HasValidTarget(Planet planet, Troop troop, TroopUnit target, Building building, IWeaponTemplate weapon)
         {
             if (building != null)
-                return Stands(planet, building) && AtWar(troop.Loyalty, planet.Owner)
+                return Stands(planet, building) && AtWar(troop.Loyalty, planet.Owner) && HitsBuildings(weapon)
                     && (weapon.GroundTarget != GroundTarget.Units || !AnyHittableUnit(planet, troop, weapon));
 
             return target != null && target.Alive && !InStaging(target)
@@ -1078,10 +1141,10 @@ namespace Ship_Game
             return false;
         }
 
-        static Building NearestBuilding(Planet planet, Troop troop, float x, float y, out float distance)
+        static Building NearestBuilding(Planet planet, Troop troop, IWeaponTemplate weapon, float x, float y, out float distance)
         {
             distance = float.MaxValue;
-            if (!AtWar(troop.Loyalty, planet.Owner))
+            if (!AtWar(troop.Loyalty, planet.Owner) || !HitsBuildings(weapon))
                 return null;
 
             Building nearest = null;
@@ -1108,7 +1171,7 @@ namespace Ship_Game
         {
             target = null;
             building = null;
-            Building nearestBuilding = NearestBuilding(planet, troop, unit.X, unit.Y, out float toBuilding);
+            Building nearestBuilding = NearestBuilding(planet, troop, weapon, unit.X, unit.Y, out float toBuilding);
             GroundTarget prefers = weapon.GroundTarget;
             if (nearestBuilding != null && prefers == GroundTarget.Buildings)
             {

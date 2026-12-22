@@ -538,9 +538,21 @@ namespace Ship_Game.GameScreens.Armory
             }
         }
 
-        public static Vector2 PictureSize(IWeaponTemplate w) => w.GroundMount == GroundMount.Vehicle ? VehicleWeaponPicture : InfantryWeaponPicture;
+        public static Vector2 PictureSize(IWeaponTemplate w) => (w.GroundMount & GroundMount.Infantry) == 0 ? VehicleWeaponPicture : InfantryWeaponPicture;
 
-        public static string PictureSizeText(IWeaponTemplate w) => w.GroundMount == GroundMount.Vehicle ? "(3x3)" : "(3x2)";
+        public static string PictureSizeText(IWeaponTemplate w) => (w.GroundMount & GroundMount.Infantry) == 0 ? "(3x3)" : "(3x2)";
+
+        public static string GroundKindsText(GroundMount kinds)
+        {
+            if (kinds == GroundMount.Any)
+                return Localizer.Token(GameText.GroundKindAll);
+            string text = (kinds & GroundMount.Infantry) != 0 ? Localizer.Token(GameText.GroundKindSoldiers) : "";
+            if ((kinds & GroundMount.GroundVehicle) != 0)
+                text += (text.Length > 0 ? ", " : "") + Localizer.Token(GameText.GroundKindGroundVehicles);
+            if ((kinds & GroundMount.Airborne) != 0)
+                text += (text.Length > 0 ? ", " : "") + Localizer.Token(GameText.GroundKindAirborne);
+            return text.Length > 0 ? text : Localizer.Token(GameText.GroundKindNothing);
+        }
 
         public static SubTexture PictureOf(IWeaponTemplate w)
             => w != null && w.GroundPicture.NotEmpty() ? ResourceManager.TextureOrNull(w.GroundPicture) : null;
@@ -1237,7 +1249,7 @@ namespace Ship_Game.GameScreens.Armory
             float textX = GearStatsRect.X + 12;
             float top = GearStatsRect.Y + 36;
             batch.DrawString(Fonts.Arial12Bold, piece.DisplayName, textX, top, Colors.Cream);
-            bool vehicle = piece.GroundMount == GroundMount.Vehicle;
+            bool vehicle = (piece.GroundMount & GroundMount.Infantry) == 0;
             GameText fits = piece.Group != GroundGear.ArmorGroup ? vehicle ? GameText.ItemVehicleGear : GameText.ItemInfantryGear
                                                                  : vehicle ? GameText.ItemVehicleArmor : GameText.ItemInfantryArmor;
             batch.DrawString(Fonts.Arial10, Localizer.Token(fits), textX, top + 20, Color.Gray);
@@ -1254,6 +1266,7 @@ namespace Ship_Game.GameScreens.Armory
 
         internal void PieceStatRows(GroundGear piece, Action<GameText, string> row)
         {
+            row(GameText.ItemMountsOn, GroundKindsText(piece.GroundMount));
             if (piece.Armor > 0)
                 row(GameText.ItemArmorAdded, piece.Armor.ToString());
             if (piece.APResist > 0)
@@ -1292,7 +1305,7 @@ namespace Ship_Game.GameScreens.Armory
             float textX = GearStatsRect.X + 12;
             float top = GearStatsRect.Y + 36;
             batch.DrawString(Fonts.Arial12Bold, WeaponTemplate.GroundDisplayName(w), textX, top, Colors.Cream);
-            GameText fits = w.GroundMount == GroundMount.Vehicle ? GameText.ItemVehicleWeapon : GameText.ItemInfantryWeapon;
+            GameText fits = (w.GroundMount & GroundMount.Infantry) == 0 ? GameText.ItemVehicleWeapon : GameText.ItemInfantryWeapon;
             batch.DrawString(Fonts.Arial10, Localizer.Token(fits), textX, top + 20, Color.Gray);
 
             float y = top + 44;
@@ -1332,8 +1345,9 @@ namespace Ship_Game.GameScreens.Armory
             row(GameText.ItemAimsAt, Localizer.Token(aim), plain);
             if (w.Tag_Guided && !forBuilding)
                 row(GameText.ItemGuided, Localizer.Token(GameText.Yes), plain);
-            if (w.GroundMaxRange < GroundFight.LeastAirborneReach && !airborne)
-                row(GameText.ItemHitsAirborne, Localizer.Token(GameText.No), plain);
+            if (!forBuilding)
+                row(GameText.ItemMountsOn, GroundKindsText(w.GroundMount), plain);
+            row(GameText.ItemHits, GroundKindsText(GroundFight.HitsFrom(w, airborne)), plain);
             float carrierSpeed = WeaponTemplate.GroundSpeedOn(w, airborne);
             if (carrierSpeed != 0f && !forBuilding)
                 row(GameText.ItemSpeed, SignedSpeed(carrierSpeed), plain);

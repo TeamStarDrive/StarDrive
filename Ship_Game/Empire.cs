@@ -1138,7 +1138,7 @@ namespace Ship_Game
             if (IsGroundWeaponUnlocked(weaponUID))
                 return true;
             for (int i = 0; i < UnlockedTroops.Count; ++i)
-                if (ResourceManager.PremadeTroopDesign(UnlockedTroops[i].Name)?.Carries(weaponUID) == true)
+                if (!UnlockedTroops[i].IsCreature && ResourceManager.PremadeTroopDesign(UnlockedTroops[i].Name)?.Carries(weaponUID) == true)
                     return true;
             return false;
         }
@@ -1214,7 +1214,7 @@ namespace Ship_Game
 
         public void GroundWeaponBonusesChanged() => System.Threading.Interlocked.Increment(ref GroundWeaponBonusVersion);
 
-        public float BuildingPickDamagePerSecond(IWeaponTemplate weapon) => BuildingPickDps(weapon, hard: false);
+        public float BuildingPickDamagePerSecond(IWeaponTemplate weapon) => BuildingPickDps(weapon, hard: false) * GroundFight.SoldierHitShare(weapon);
 
         float BuildingPickDps(IWeaponTemplate weapon, bool hard)
         {
@@ -1228,7 +1228,7 @@ namespace Ship_Game
             float dealt = GroundFight.DamageThroughArmor(damage, armor.Armor, armor.Resist, GroundFight.ArmorPiercingOf(weapon, this), critical: false);
             if (!(damage > 0f))
                 return 0f;
-            float dps = BuildingPickDps(weapon, hard: true);
+            float dps = BuildingPickDps(weapon, hard: true) * GroundFight.VehicleHitShare(weapon, airborneShooter: false, armor.AirShare);
             return dealt >= damage ? dps : dps * Math.Max(0f, dealt) / damage;
         }
 

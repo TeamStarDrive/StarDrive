@@ -17,7 +17,8 @@
   <GroundMaxRange>50</GroundMaxRange>
   <GroundSpeed>-0.25</GroundSpeed>
   <GroundCost>7</GroundCost>
-  <GroundMount>Infantry</GroundMount>
+  <GroundMount>I</GroundMount>
+  <Hits>x</Hits>
   <GroundPicture>GroundWeapons/PhasorBeamRifle</GroundPicture>
   <FireCueName>sd_weapon_flame_start_01</FireCueName>
   <DieCue>sd_weapon_impact_explode_01</DieCue>

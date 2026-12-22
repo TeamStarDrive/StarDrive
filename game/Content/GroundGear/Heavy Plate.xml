@@ -3,7 +3,7 @@
   <UID>Heavy Plate</UID>
   <NameIndex>7461</NameIndex>
   <Group>Armor</Group>
-  <GroundMount>Infantry</GroundMount>
+  <GroundMount>I</GroundMount>
   <Armor>4</Armor>
   <APResist>1</APResist>
   <GroundSpeed>-0.75</GroundSpeed>

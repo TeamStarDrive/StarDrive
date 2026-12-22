@@ -15,7 +15,8 @@
   <GroundMaxRange>70</GroundMaxRange>
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>11</GroundCost>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundMount>VA</GroundMount>
+  <Hits>x</Hits>
   <GroundPicture>GroundWeapons/PolaronCannon</GroundPicture>
   <ProjectileSpeed>300</ProjectileSpeed>
 

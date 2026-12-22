@@ -147,9 +147,9 @@ public class GroundArmorTests : StarDriveTest
                            "two pieces naming no group can be worn together");
             Assert.IsFalse(ResourceManager.AddLoadedGroundGear(new GroundGear { UID = "TEST_NoClass", Group = GroundGear.ArmorGroup }),
                            "a piece naming no class is left out (3165)");
-            Assert.IsFalse(ResourceManager.AddLoadedGroundGear(new GroundGear { UID = "TEST_Creature", Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Creature }),
-                           "creatures wear no pieces");
-            Assert.IsNull(Piece("TEST_NoClass") ?? Piece("TEST_Creature"));
+            Assert.IsFalse(ResourceManager.AddLoadedGroundGear(new GroundGear { UID = "TEST_BadLetter", Group = GroundGear.ArmorGroup, GroundMountLetters = "C" }),
+                           "nor one mounting on a letter that is no kind of body (3485)");
+            Assert.IsNull(Piece("TEST_NoClass") ?? Piece("TEST_BadLetter"));
 
             var odd = new GroundGear
             {
