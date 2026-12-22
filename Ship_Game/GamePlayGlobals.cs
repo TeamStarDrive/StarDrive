@@ -49,7 +49,7 @@ public class GamePlayGlobals
     [StarData] public int MaxChainHitsPerTurn = 2000;
     // chain lightning: the most bolts and jumps drawn in one frame, so a big battle stays readable; 0 = no cap.
     // Drawing only: the ones past the cap still strike.
-    [StarData] public int MaxChainArcsDrawn = 200;
+    [StarData] public int MaxChainArcsDrawn = 600;
 
     // required empire pop ratio before expansion is considered
     [StarData] public float RequiredExpansionPopRatio = 0.2f;
