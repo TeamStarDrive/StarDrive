@@ -1,0 +1,472 @@
+using System;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Ship_Game;
+using Ship_Game.Gameplay;
+using Ship_Game.Graphics;
+using Ship_Game.Ships;
+using Ship_Game.Universe;
+using Vector2 = SDGraphics.Vector2;
+#pragma warning disable CA2213
+
+namespace UnitTests.Ships;
+
+/// <summary>
+/// Chain lightning in combat: the bolt locks on its first target, strikes it once per pulse,
+/// and each pulse's chains jump to the nearest enemies not yet hit in that pulse.
+/// Uses the test-only weapon TEST_ChainLightning (4 pulses 0.25s apart, 2 chains of 3 jumps, 25% falloff, 600 jump range).
+/// </summary>
+[TestClass]
+public class ChainLightningTests : StarDriveTest
+{
+    const string ShipName = "Proton Troopship  Mk1";
+    readonly Ship Shooter;
+    readonly Weapon Chain;
+    readonly int DefaultCap = GlobalStats.Defaults.MaxChainHitsPerTurn;
+
+    public ChainLightningTests()
+    {
+        LoadStarterShips(ShipName);
+        CreateUniverseAndPlayerEmpire();
+        UState.Objects.EnableParallelUpdate = false;
+        Shooter = SpawnShip(ShipName, Player, new Vector2(0f, 0f));
+        ShipModule emitter = Shooter.Modules.First(m => m.InstalledWeapon != null);
+        Chain = ResourceManager.CreateWeapon(UState, "TEST_ChainLightning", Shooter, emitter);
+    }
+
+    [TestCleanup]
+    public override void Cleanup()
+    {
+        GlobalStats.Defaults.MaxChainHitsPerTurn = DefaultCap;
+        base.Cleanup();
+    }
+
+    Ship SpawnAt(Empire owner, float x, float y) => SpawnShip(ShipName, owner, new Vector2(x, y));
+
+    // all the hit points and shield power a ship has left
+    static float Toughness(Ship ship) => ship.Modules.Sum(m => m.Health + m.ShieldPower);
+
+    // fires at `target` once every ship is in the universe's spatial search
+    ChainBeam Fire(Ship target)
+    {
+        RunObjectsSim(TestSimStep);
+        return new(UState.CreateId(), Chain, Chain.Module.Position, target.Position, target);
+    }
+
+    // one sim step for the bolt: it updates, then its due pulses fire as UniverseObjectManager fires them
+    void Step(ChainBeam bolt)
+    {
+        bolt.Update(TestSimStep);
+        UState.Objects.FireChainPulses();
+    }
+
+    void Run(ChainBeam bolt, float seconds)
+    {
+        for (float time = 0f; time < seconds; time += TestSimStep.FixedTime)
+            Step(bolt);
+    }
+
+    // ---- the bolt and its pulses ----
+
+    [TestMethod]
+    public void TheBoltStrikesItsTargetOncePerPulse()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = Fire(enemy);
+        float before = Toughness(enemy);
+
+        Step(bolt);
+        AssertEqual(3, bolt.PulsesLeft, "the first pulse fires at once");
+        float afterOne = Toughness(enemy);
+        Assert.IsTrue(afterOne < before, "the first pulse damaged the target");
+
+        Run(bolt, 0.1f);
+        AssertEqual(afterOne, Toughness(enemy), "no damage between pulses: the bolt itself does not burn");
+
+        Run(bolt, 1f);
+        AssertEqual(0, bolt.PulsesLeft, "all 4 pulses fired");
+        Assert.IsFalse(bolt.Active, "the shot ends after its pulses");
+    }
+
+    [TestMethod]
+    public void TheBoltHoldsOnItsTarget()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = Fire(enemy);
+        Step(bolt);
+        Assert.IsTrue(bolt.ActualHitDestination.Distance(enemy.Position) < enemy.Radius + 1f,
+                      "the bolt ends on its target, not at the end of its range");
+    }
+
+    [TestMethod]
+    public void TheShotEndsWhenItsTargetIsGone()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = Fire(enemy);
+        Step(bolt);
+        enemy.Die(null, cleanupOnly: true);
+        Step(bolt);
+        Assert.IsFalse(bolt.Active, "a bolt with no target left goes out");
+    }
+
+    [TestMethod]
+    public void ANormalBeamWeaponIsUnchanged()
+    {
+        Assert.IsFalse(ResourceManager.CreateWeapon(UState, "LaserBeam", Shooter, Chain.Module).ChainLightning,
+                       "only weapons with ChainLightning fire chain bolts");
+    }
+
+    [TestMethod]
+    public void AShotInProgressCarriesOnAfterASave()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = Fire(enemy);
+        RunObjectsSim(TestSimStep); // the bolt joins the universe and fires its first pulse
+        AssertEqual(3, bolt.PulsesLeft, "setup: one pulse fired");
+
+        UniverseState loaded = UnitTests.Serialization.BinarySerializerTests.SerDes(UState);
+        var loadedBolt = loaded.Objects.GetAllProjectilesAndBeams().FirstOrDefault(p => p.Id == bolt.Id) as ChainBeam;
+        Assert.IsNotNull(loadedBolt, "the chain bolt is in the save, as a chain bolt");
+        AssertEqual(3, loadedBolt.PulsesLeft, "with the pulses it had left");
+        Assert.IsTrue(loadedBolt.DisableSpatialCollision, "and still does no touch damage");
+    }
+
+    // ---- drawing (geometry only: the renderer runs without a graphics device here) ----
+
+    // a moment `secondsIn` seconds into one of the bolt's strikes, long after its pulse (so its jumps have grown)
+    static double MomentInStrike(ChainBeam bolt, float secondsIn)
+    {
+        for (double t = 10.0; t < 11.0; t += 0.0005)
+            if (Math.Abs(ChainLightningRenderer.SecondsIntoStrike(bolt.Id, t, bolt.Weapon.ChainRestrikes, out _) - secondsIn) < 0.001f)
+                return t;
+        throw new InvalidOperationException("no such moment");
+    }
+
+    // vertices built for the bolt `secondsIn` into a strike: by default fully grown (the TEST weapon grows in 0.06s)
+    static int VerticesFor(ChainBeam bolt, bool detailed, float secondsIn = 0.1f) => Draw(bolt, detailed, secondsIn).VerticesBuilt;
+
+    static ChainLightningRenderer Draw(ChainBeam bolt, bool detailed, float secondsIn)
+    {
+        var renderer = new ChainLightningRenderer(null);
+        renderer.Draw(new Beam[] { bolt }, MomentInStrike(bolt, secondsIn), detailed, default, default);
+        return renderer;
+    }
+
+    // ---- the crawling tip: TEST_ChainLightningGrow takes 0.8s to reach its target, each jump 0.15s ----
+
+    ChainBeam FireCrawling(Ship target)
+    {
+        RunObjectsSim(TestSimStep);
+        Weapon crawling = ResourceManager.CreateWeapon(UState, "TEST_ChainLightningGrow", Shooter, Chain.Module);
+        return new(UState.CreateId(), crawling, crawling.Module.Position, target.Position, target);
+    }
+
+    // `seconds` of sim time for the bolt, with the universe's clock moving as in the game
+    void RunCrawling(ChainBeam bolt, float seconds)
+    {
+        for (float time = 0f; time < seconds; time += TestSimStep.FixedTime)
+        {
+            UState.SimSeconds += TestSimStep.FixedTime;
+            Step(bolt);
+        }
+    }
+
+    [TestMethod]
+    public void TheFirstPulseWaitsForTheTipToReachTheTarget()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = FireCrawling(enemy);
+        float before = Toughness(enemy);
+
+        RunCrawling(bolt, 0.7f);
+        AssertEqual(4, bolt.PulsesLeft, "no pulse while the tip is still crawling");
+        AssertEqual(before, Toughness(enemy), "nothing is hit before the tip arrives");
+
+        RunCrawling(bolt, 0.15f);
+        AssertEqual(3, bolt.PulsesLeft, "the first pulse fires when it arrives, at 0.8s");
+        Assert.IsTrue(Toughness(enemy) < before, "and strikes the target");
+    }
+
+    [TestMethod]
+    public void JumpsStrikeWhenTheyArriveOneAfterAnother()
+    {
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        Ship second = SpawnAt(Enemy, 0f, -1400f);
+        Ship third = SpawnAt(Enemy, 0f, -1800f);
+        ChainBeam bolt = FireCrawling(first);
+        float secondBefore = Toughness(second), thirdBefore = Toughness(third);
+
+        RunCrawling(bolt, 0.81f); // the first pulse: its jumps set off
+        AssertEqual(3, bolt.PulsesLeft, "setup: the first pulse fired");
+        AssertEqual(secondBefore, Toughness(second), "the first jump is still on its way");
+        Assert.IsTrue(bolt.JumpsOnTheirWay > 0, "jumps on their way");
+
+        RunCrawling(bolt, 0.16f); // 0.15s: the first jump arrives
+        Assert.IsTrue(Toughness(second) < secondBefore, "the first jump strikes as it arrives");
+        AssertEqual(thirdBefore, Toughness(third), "the second jump is still on its way");
+
+        RunCrawling(bolt, 0.16f); // another 0.15s: the second jump arrives
+        Assert.IsTrue(Toughness(third) < thirdBefore, "the second jump strikes as it arrives");
+    }
+
+    [TestMethod]
+    public void TheTipCrawlsOnceThenStaysOnTheTarget()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = FireCrawling(enemy);
+        Step(bolt);
+        using var early = new ChainLightningRenderer(null);
+        early.Draw(new Beam[] { bolt }, bolt.FireTime + 0.2, detailed: true, default, default);
+        using var arrived = new ChainLightningRenderer(null);
+        arrived.Draw(new Beam[] { bolt }, bolt.FireTime + 1.0, detailed: true, default, default);
+        using var later = new ChainLightningRenderer(null);
+        later.Draw(new Beam[] { bolt }, bolt.FireTime + 1.9, detailed: true, default, default);
+
+        Assert.IsTrue(early.VerticesBuilt > 0 && early.VerticesBuilt < arrived.VerticesBuilt, "a quarter of the way there at 0.2s");
+        AssertEqual(1, early.TipsBuilt, "led by a bright flickering tip");
+        AssertEqual(0, early.ImpactVerticesBuilt, "no impact glow before it reaches the target");
+        AssertEqual(0, arrived.TipsBuilt, "no tip once it has arrived");
+        Assert.IsTrue(arrived.ImpactVerticesBuilt > 0, "a bright glow where it strikes");
+        AssertEqual(0, later.TipsBuilt, "it does not crawl again on later re-strikes");
+    }
+
+    [TestMethod]
+    public void ManyWeaponsOnOneShipAtOneTargetAreDrawnAsOneBolt()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam first = Fire(enemy);
+        ChainBeam second = Fire(enemy); // another chain weapon on the same ship, at the same target
+        Step(first);
+        Step(second);
+        double moment = MomentInStrike(first, 0.1f);
+
+        using var one = new ChainLightningRenderer(null);
+        one.Draw(new Beam[] { first }, moment, true, default, default);
+        using var both = new ChainLightningRenderer(null);
+        both.Draw(new Beam[] { first, second }, moment, true, default, default);
+        AssertEqual(one.VerticesBuilt, both.VerticesBuilt, "one bolt per ship and target, not a net of overlapping bolts");
+        AssertEqual(one.ImpactVerticesBuilt, both.ImpactVerticesBuilt, "and one impact glow");
+    }
+
+    [TestMethod]
+    public void LongBoltsGetEnoughPiecesForNoLongStraightStretches()
+    {
+        foreach (float length in new[] { 500f, 2000f, 6000f })
+        {
+            int pieces = 1 << ChainLightningRenderer.DepthFor(length, detailed: true);
+            Assert.IsTrue(length / pieces <= 60f, $"zoomed in, a {length} long bolt has pieces of at most 60, not {length / pieces}");
+        }
+        Assert.IsTrue(ChainLightningRenderer.DepthFor(6000f, detailed: false) < ChainLightningRenderer.DepthFor(6000f, detailed: true),
+                      "zoomed out it uses fewer pieces");
+    }
+
+    [TestMethod]
+    public void StrandsStayCloseTogetherAndNeverSpreadIntoDiamonds()
+    {
+        const float length = 2000f; // a long last third: strands must still stay close
+        var from = new Vector2(0f, 0f);
+        var to = new Vector2(0f, -length);
+        var side = new Vector2(1f, 0f);
+        const float strandThickness = 12f;
+        var points = new Vector2[13];
+        for (int s = 0; s < 3; ++s)
+        {
+            ChainLightningRenderer.BuildStrand(points, from, to, side, seed: 42, strand: s, strands: 3, roughness: 1f, strandThickness);
+            for (int k = 0; k <= 12; ++k)
+            {
+                float u = k / 12f;
+                float limit = ChainLightningRenderer.MaxStrandOffset(length, u, strandThickness);
+                Assert.IsTrue(limit <= 0.04f * (1f - u) * length + 0.01f, "at most a small share of the distance still left");
+                Assert.IsTrue(limit <= strandThickness * 1.5f + 0.01f, "and never more than a strand width and a half");
+                Assert.IsTrue(Math.Abs(points[k].X) <= limit + 0.01f, $"strand {s} at {u:0.00} stays within {limit}, not {Math.Abs(points[k].X)}");
+            }
+            Assert.IsTrue(points[0].Distance(from) < 0.01f, "strands leave the trunk together");
+            Assert.IsTrue(points[12].Distance(to) < 0.01f, "and meet again on the target");
+        }
+    }
+
+    [TestMethod]
+    public void KinksAreUnevenNotARegularStaircase()
+    {
+        const int samples = 2000;
+        int signChanges = 0, small = 0, big = 0;
+        float prev = ChainLightningRenderer.Jag(7, 0);
+        for (int i = 1; i <= samples; ++i)
+        {
+            float jag = ChainLightningRenderer.Jag(7, i);
+            if (Math.Sign(jag) != Math.Sign(prev)) ++signChanges;
+            if (Math.Abs(jag) < 0.25f) ++small;
+            if (Math.Abs(jag) > 0.6f) ++big;
+            prev = jag;
+        }
+        float changeShare = signChanges / (float)samples;
+        Assert.IsTrue(changeShare > 0.4f && changeShare < 0.6f, $"neighbouring kinks turn either way at random, not alternating ({changeShare:0.00})");
+        Assert.IsTrue(small > samples * 0.4f, "most kinks are small");
+        Assert.IsTrue(big > samples * 0.1f && big < samples * 0.4f, "a few are big jags");
+    }
+
+    [TestMethod]
+    public void TheLastShapeLeavesOneFadingGhost()
+    {
+        const float period = 1f / 3f; // 3 strikes a second
+        AssertEqual(0.3f, ChainLightningRenderer.GhostBrightness(0f, period), "faint as the new strike begins");
+        float later = ChainLightningRenderer.GhostBrightness(period * 0.25f, period);
+        Assert.IsTrue(later > 0f && later < 0.3f, "fading");
+        AssertEqual(0f, ChainLightningRenderer.GhostBrightness(period * 0.5f, period), "gone halfway through the new strike");
+    }
+
+    [TestMethod]
+    public void ZoomedOutTheBoltNeverShrinksOutOfSight()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = Fire(enemy);
+        Step(bolt);
+        const float worldPerPixel = 40f; // far out: one screen pixel covers 40 units, more than the bolt is wide
+        using var renderer = new ChainLightningRenderer(null);
+        renderer.Draw(new Beam[] { bolt }, MomentInStrike(bolt, 0.1f), detailed: false, default, default, null, worldPerPixel);
+        Assert.IsTrue(renderer.VerticesBuilt > 0, "still drawn, simplified, not hidden");
+        Assert.IsTrue(renderer.NarrowestWidth >= worldPerPixel - 0.01f, "nothing thinner than a pixel on screen");
+        Assert.IsTrue(renderer.ImpactVerticesBuilt > 0, "and still glowing where it hits");
+    }
+
+    [TestMethod]
+    public void ZoomedOutTheBoltStillGlowsWhereItHits()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = Fire(enemy);
+        Step(bolt);
+        using ChainLightningRenderer far = Draw(bolt, detailed: false, secondsIn: 0.1f);
+        Assert.IsTrue(far.ImpactVerticesBuilt > 0, "the impact glow shows at planet zoom too");
+    }
+
+    [TestMethod]
+    public void StrandsAndForksAddDetail()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = Fire(enemy);
+        Step(bolt);
+        var template = (WeaponTemplate)ResourceManager.GetWeaponTemplate("TEST_ChainLightning");
+        (int strands, int forks) = (template.ChainStrands, template.ChainForks);
+        try
+        {
+            int full = VerticesFor(bolt, detailed: true);
+            template.ChainStrands = 0;
+            int noStrands = VerticesFor(bolt, detailed: true);
+            template.ChainForks = 0;
+            int plain = VerticesFor(bolt, detailed: true);
+            Assert.IsTrue(noStrands < full, "braided strands near the end add strips");
+            Assert.IsTrue(plain < noStrands, "forks add strips");
+        }
+        finally
+        {
+            (template.ChainStrands, template.ChainForks) = (strands, forks);
+        }
+    }
+
+    [TestMethod]
+    public void AStrikeHoldsItsBrightnessThenFadesThroughAnAfterglow()
+    {
+        const float period = 0.125f, afterglow = 0.08f; // 8 strikes a second
+        AssertEqual(1f, ChainLightningRenderer.StrikeBrightness(0.02f, period, afterglow), "full brightness at first");
+        float mid = ChainLightningRenderer.StrikeBrightness(0.085f, period, afterglow);
+        Assert.IsTrue(mid < 1f && mid > 0.3f, "fading through the afterglow");
+        AssertEqual(0.01f, 0.3f, ChainLightningRenderer.StrikeBrightness(0.125f, period, afterglow), "dim by the next strike");
+        AssertEqual(0.5f, ChainLightningRenderer.GrowFraction(0.03f, 0.06f), "half grown halfway through its grow time");
+        AssertEqual(1f, ChainLightningRenderer.GrowFraction(0.03f, 0f), "no grow time: there at once");
+    }
+
+    [TestMethod]
+    public void TheBoltIsDrawnSimplerWhenZoomedOut()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = Fire(enemy);
+        Step(bolt);
+        int near = VerticesFor(bolt, detailed: true);
+        int far = VerticesFor(bolt, detailed: false);
+        Assert.IsTrue(near > 0 && near % 4 == 0, "whole strips are built");
+        Assert.IsTrue(far < near, "zoomed out: fewer segments and no forks");
+    }
+
+    [TestMethod]
+    public void TheArcsOfAPulseAreDrawnToo()
+    {
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam alone = Fire(first);
+        Step(alone);
+        int mainOnly = VerticesFor(alone, detailed: true);
+
+        SpawnAt(Enemy, 0f, -1400f);
+        ChainBeam chained = Fire(first);
+        Step(chained);
+        Assert.IsTrue(chained.NumArcs > 0, "setup: a chain jumped");
+        Assert.IsTrue(VerticesFor(chained, detailed: true) > mainOnly, "its arc is drawn");
+    }
+
+    [TestMethod]
+    public void OtherBeamsAreNotDrawnAsLightning()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        Weapon laser = ResourceManager.CreateWeapon(UState, "LaserBeam", Shooter, Chain.Module);
+        var beam = new Beam(UState.CreateId(), laser, laser.Module.Position, enemy.Position, enemy);
+        using var renderer = new ChainLightningRenderer(null);
+        renderer.Draw(new[] { beam }, 1f, true, default, default);
+        AssertEqual(0, renderer.VerticesBuilt, "a normal beam keeps its own look");
+    }
+
+    // ---- the chains ----
+
+    [TestMethod]
+    public void ChainsJumpToNearbyEnemiesWithFalloff()
+    {
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        Ship second = SpawnAt(Enemy, 0f, -1400f); // 400 from the first
+        Ship third = SpawnAt(Enemy, 0f, -1800f);  // 400 from the second
+        ChainBeam bolt = Fire(first);
+        float secondBefore = Toughness(second), thirdBefore = Toughness(third);
+
+        Step(bolt);
+        Assert.IsTrue(Toughness(second) < secondBefore, "the chain jumped to the nearest enemy");
+        Assert.IsTrue(Toughness(third) < thirdBefore, "and on to the next");
+        AssertEqual(2, bolt.NumArcs, "two jumps: one chain reached both, the other found nobody new");
+        AssertEqual(0.01f, 0.75f, bolt.Arcs[0].Power, "the first jump keeps 75%");
+        AssertEqual(0.01f, 0.5625f, bolt.Arcs[1].Power, "the second keeps 75% of that");
+        Assert.AreSame(second, bolt.Arcs[0].To, "nearest first");
+    }
+
+    [TestMethod]
+    public void ChainsNeverJumpToFriendsOrBeyondTheirRange()
+    {
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        Ship friend = SpawnAt(Player, 300f, -1000f);   // close, but ours
+        Ship farEnemy = SpawnAt(Enemy, 0f, -2200f);    // 1200 away: beyond the 600 jump range
+        ChainBeam bolt = Fire(first);
+        float friendBefore = Toughness(friend), farBefore = Toughness(farEnemy);
+
+        Step(bolt);
+        AssertEqual(friendBefore, Toughness(friend), "never our own ships");
+        AssertEqual(farBefore, Toughness(farEnemy), "nothing beyond the jump range");
+        AssertEqual(0, bolt.NumArcs, "no jumps");
+    }
+
+    [TestMethod]
+    public void TheTurnCapStopsTheJumpsButNotTheFirstHit()
+    {
+        GlobalStats.Defaults.MaxChainHitsPerTurn = 1;
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        SpawnAt(Enemy, 0f, -1400f);
+        SpawnAt(Enemy, 0f, -1800f);
+        ChainBeam bolt = Fire(first);
+
+        Step(bolt);
+        AssertEqual(1, bolt.NumArcs, "only one jump this turn");
+
+        float firstBefore = Toughness(first);
+        Run(bolt, 0.25f);
+        AssertEqual(0, bolt.NumArcs, "the budget is spent: no jumps on the next pulse");
+        Assert.IsTrue(Toughness(first) < firstBefore, "the first target is still hit every pulse");
+
+        Player.ResetChainHits(); // a new turn
+        Run(bolt, 0.25f);
+        AssertEqual(1, bolt.NumArcs, "a new turn brings a new budget");
+    }
+}

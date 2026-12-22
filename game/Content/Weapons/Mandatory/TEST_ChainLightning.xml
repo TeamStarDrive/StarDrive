@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!-- unit tests only: a chain lightning beam with the "hybrid" settings -->
+<Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Tag_Beam>true</Tag_Beam>
+  <Tag_Energy>true</Tag_Energy>
+  <UID>TEST_ChainLightning</UID>
+  <Name>TEST Chain Lightning</Name>
+  <FireDelay>2</FireDelay>
+  <Range>3000</Range>
+  <PowerRequiredToFire>0</PowerRequiredToFire>
+  <ToggleSoundName>sd_weapon_beam_02</ToggleSoundName>
+  <BeamTexture>beam_blue</BeamTexture>
+  <DamageAmount>40</DamageAmount>
+  <BeamThickness>12</BeamThickness>
+  <BeamPowerCostPerSecond>100</BeamPowerCostPerSecond>
+  <WeaponType>Energy Beam</WeaponType>
+  <WeaponHitEffect>Beam_Hit_Armor</WeaponHitEffect>
+  <WeaponShieldHitEffect>Beam_Hit_Shield</WeaponShieldHitEffect>
+
+  <ChainLightning>true</ChainLightning>
+  <ChainPulses>4</ChainPulses>
+  <ChainPulseInterval>0.25</ChainPulseInterval>
+  <ChainsPerPulse>2</ChainsPerPulse>
+  <ChainJumps>3</ChainJumps>
+  <ChainFalloff>25</ChainFalloff>
+  <ChainJumpRange>600</ChainJumpRange>
+  <ChainColor>150,190,255</ChainColor>
+  <ChainGrowTime>0</ChainGrowTime> <!-- instant, so pulse and jump damage land at once in tests -->
+  <ChainJumpGrowTime>0</ChainJumpGrowTime>
+</Weapon>

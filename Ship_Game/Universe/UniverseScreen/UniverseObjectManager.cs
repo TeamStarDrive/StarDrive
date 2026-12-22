@@ -219,6 +219,9 @@ namespace Ship_Game
 
                 // trigger all Hit events
                 Spatial.CollideAll(timeStep, showCollisions: UState.Debug);
+
+                // chain lightning pulses due this step strike here, on one thread, like the hits above
+                FireChainPulses();
                 
                 // update empire borders after ships were moved
                 // TODO: this should be split into two stages
@@ -453,6 +456,27 @@ namespace Ship_Game
 
             foreach (Ship ship in touchdowns)
                 ship.HandOverAfterTouchdown();
+        }
+
+        // chain lightning bolts with a pulse due, queued from the parallel projectile update
+        readonly Array<ChainBeam> DueChainPulses = new();
+
+        // thread-safe: a bolt queues itself when one of its pulses falls due
+        public void QueueChainPulse(ChainBeam bolt)
+        {
+            lock (DueChainPulses)
+                DueChainPulses.Add(bolt);
+        }
+
+        // fires the queued pulses on the sim thread, after collisions: their targets are picked
+        // and struck once per pulse, never while other threads are moving ships or dealing damage
+        public void FireChainPulses()
+        {
+            if (DueChainPulses.Count == 0)
+                return;
+            for (int i = 0; i < DueChainPulses.Count; ++i)
+                DueChainPulses[i].FireDuePulses();
+            DueChainPulses.Clear();
         }
 
         void UpdateAllProjectiles(FixedSimTime timeStep)

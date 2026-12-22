@@ -482,7 +482,9 @@ namespace Ship_Game
             float beamMultiplier = isBeam ? w.BeamDuration * 60f : 0f;
 
             float rawDamage  = WeaponTemplate.DamageWithTechs(wOrMirv, Player.data);
-            float beamDamage = rawDamage * beamMultiplier;
+            float beamDamage = w.ChainLightning
+                ? WeaponTemplate.ChainDamagePerShot(w, rawDamage) // a chain shot's pulses and jumps
+                : rawDamage * beamMultiplier;
 
             float cost = m.ActualCost(Universe);
             float power = m.ModuleType != ShipModuleType.PowerPlant ? -m.PowerDraw : m.PowerFlowMax;

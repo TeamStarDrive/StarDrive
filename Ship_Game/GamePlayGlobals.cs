@@ -44,6 +44,9 @@ public class GamePlayGlobals
     [StarData] public float HangarCombatShipCostMultiplier = 1;
     [StarData] public float ResearchStationProductionPerResearch = 2f; // Production consumed per 1 Research point
     [StarData] public float MiningStationFoodPerOneRefining = 1; // Food consumed per 1 refining point
+    // chain lightning: the most chain jumps each empire's weapons may strike in one game turn; 0 = no cap.
+    // The first target of every pulse is always hit; only the jumps past it count and stop at the cap.
+    [StarData] public int MaxChainHitsPerTurn = 2000;
 
     // required empire pop ratio before expansion is considered
     [StarData] public float RequiredExpansionPopRatio = 0.2f;

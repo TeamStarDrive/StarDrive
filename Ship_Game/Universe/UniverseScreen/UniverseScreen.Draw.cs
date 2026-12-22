@@ -939,7 +939,16 @@ namespace Ship_Game
                 for (int i = 0; i < beams.Length; ++i)
                 {
                     Beam beam = beams[i];
-                    beam.Draw(this);
+                    if (beam is not ChainBeam) // chain bolts are drawn below, all in one batch
+                        beam.Draw(this);
+                }
+
+                // chain lightning: at the same zoom levels as beams (planet view and closer), simplified past
+                // ship view; given the size of a screen pixel in the world, so it never shrinks out of sight
+                if (beams.Length > 0)
+                {
+                    float worldPerPixel = (float)(1000.0 / Math.Max(ProjectToScreenSize(1000.0), 0.001));
+                    ChainLightning?.Draw(beams, UState.SimSeconds, UState.IsShipViewOrCloser, View, Projection, Particles, worldPerPixel);
                 }
 
                 LightPillars?.Draw(Device, ships, CurrentSimTime, new((float)CamPos.X, (float)CamPos.Y), View, Projection);

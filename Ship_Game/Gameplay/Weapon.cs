@@ -606,10 +606,17 @@ namespace Ship_Game.Gameplay
             if (!Owner.IsInsideFiringArc(this, destination))
                 return false;
 
+            // chain lightning locks on a ship; it never fires at a point or at missiles
+            if (ChainLightning && target is not Ship && target is not ShipModule)
+                return false;
+
             PrepareToFire();
 
             // NOTE: beam is automatically added to this.Owner.Universe
-            var _ = new Beam(Owner.Universe.CreateId(), this, source, destination, target);
+            if (ChainLightning)
+                _ = new ChainBeam(Owner.Universe.CreateId(), this, source, destination, target);
+            else
+                _ = new Beam(Owner.Universe.CreateId(), this, source, destination, target);
             return true;
         }
 
@@ -783,6 +790,20 @@ namespace Ship_Game.Gameplay
                 case RoleName.station    when ExcludesStations: return false;
                 default: return true;
             }
+        }
+
+        // Whether a shot of this weapon fired by `attacker` may strike `ship` on its own: the ship is
+        // there to hit (active, not dying, in warp or launching/landing), this weapon may target its
+        // kind (ShipTargetValid), and `attacker` is at war with its owner. Shared by missile
+        // retargeting and chain lightning jumps, so both follow the same rules.
+        public bool CanStrikeShip(Ship ship, Empire attacker)
+        {
+            return ship.Active
+                   && !ship.Dying
+                   && !ship.IsInWarp
+                   && !ship.IsLaunchingOrLanding
+                   && ShipTargetValid(ship)
+                   && attacker.IsEmpireAttackable(ship.Loyalty);
         }
 
         public void Dispose()

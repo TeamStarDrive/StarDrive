@@ -77,6 +77,7 @@ namespace Ship_Game
         public VertexPositionNormalTexture[] Vertices = new VertexPositionNormalTexture[4];
         public int[] Indexes = new int[6];
         float BeamZ;
+        public float BeamHeight => BeamZ; // the height a beam is drawn at, for ChainLightningRenderer
         public bool Infinite;
         VertexDeclaration QuadVertexDecl;
         float Displacement = 1f;

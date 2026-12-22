@@ -1,0 +1,172 @@
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Ship_Game;
+using Ship_Game.Gameplay;
+using Color = Microsoft.Xna.Framework.Color;
+#pragma warning disable CA2213
+
+namespace UnitTests.Ships;
+
+/// <summary>
+/// Chain lightning settings read from a weapon's XML (WeaponTemplate), with their bounds and cap.
+/// TEST_ChainLightning is a test-only weapon in game/Content/Weapons/Mandatory.
+/// </summary>
+[TestClass]
+public class ChainLightningTemplateTests : StarDriveTest
+{
+    [TestMethod]
+    public void TheXmlTagsAreRead()
+    {
+        IWeaponTemplate w = ResourceManager.GetWeaponTemplateOrNull("TEST_ChainLightning");
+        Assert.IsNotNull(w, "setup: the test weapon loads");
+        Assert.IsTrue(w.ChainLightning, "ChainLightning");
+        Assert.IsTrue(w.IsBeam, "a chain lightning weapon is a beam");
+        AssertEqual(4, w.ChainPulses, "ChainPulses");
+        AssertEqual(0.25f, w.ChainPulseInterval, "ChainPulseInterval");
+        AssertEqual(2, w.ChainsPerPulse, "ChainsPerPulse");
+        AssertEqual(3, w.ChainJumps, "ChainJumps");
+        AssertEqual(25f, w.ChainFalloff, "ChainFalloff");
+        AssertEqual(600f, w.ChainJumpRange, "ChainJumpRange");
+        AssertEqual(new Color(150, 190, 255), w.ChainBoltColor, "ChainColor");
+        AssertEqual(1f, w.BeamDuration, "a shot lasts its pulses: 4 x 0.25 seconds");
+    }
+
+    [TestMethod]
+    public void OtherWeaponsAreNotChainLightning()
+    {
+        Assert.IsFalse(ResourceManager.GetWeaponTemplateOrNull("LaserBeam").ChainLightning, "a normal beam is unchanged");
+    }
+
+    static WeaponTemplate Initialized(WeaponTemplate t)
+    {
+        t.UID = "Chain Test";
+        t.ChainLightning = true;
+        t.InitializeTemplate();
+        return t;
+    }
+
+    [TestMethod]
+    public void TheJumpsOfOnePulseAreCapped()
+    {
+        WeaponTemplate t = Initialized(new WeaponTemplate { ChainsPerPulse = 4, ChainJumps = 10 });
+        Assert.IsTrue(t.ChainsPerPulse * t.ChainJumps <= WeaponTemplate.MaxChainHopsPerPulse, "at most 16 jumps a pulse");
+        AssertEqual(4, t.ChainsPerPulse, "the chains are kept");
+        AssertEqual(4, t.ChainJumps, "the jumps are cut");
+    }
+
+    [TestMethod]
+    public void SettingsOutsideTheirBoundsAreClamped()
+    {
+        WeaponTemplate t = Initialized(new WeaponTemplate { ChainPulses = 0, ChainPulseInterval = 0f, ChainFalloff = 150f, ChainJumpRange = -5f });
+        AssertEqual(1, t.ChainPulses, "at least one pulse");
+        AssertEqual(0.05f, t.ChainPulseInterval, "pulses at least 0.05 seconds apart");
+        AssertEqual(100f, t.ChainFalloff, "falloff at most 100%");
+        AssertEqual(0f, t.ChainJumpRange, "no negative range");
+    }
+
+    // TEST_ChainLightning: 40 damage, 4 pulses, 2 chains of 3 jumps at 25% falloff, a 1s shot every 3s.
+    // Jumps 30 + 22.5 + 16.875 = 69.375 per chain, x2 chains, counted at half = 69.375; per pulse 109.375; x4 = 437.5
+    const float ExpectedShotDamage = 437.5f;
+
+    [TestMethod]
+    public void AShotCountsItsPulsesAndHalfItsJumps()
+    {
+        IWeaponTemplate w = ResourceManager.GetWeaponTemplateOrNull("TEST_ChainLightning");
+        AssertEqual(0.01f, ExpectedShotDamage, WeaponTemplate.ChainDamagePerShot(w, w.DamageAmount), "damage per shot");
+        AssertEqual(0.01f, ExpectedShotDamage / 3f, w.DamagePerSecond, "DPS: one shot every 3 seconds (2s delay + 1s shot)");
+        AssertEqual(0.01f, ExpectedShotDamage / 3f, WeaponTemplate.DamagePerSecondWithTechs(w, Player?.data ?? new EmpireData()),
+                    "the designer's DPS, with no weapon technologies");
+    }
+
+    [TestMethod]
+    public void TheAIRatesAShotLikeABeamDealingTheSameDamage()
+    {
+        IWeaponTemplate chain = ResourceManager.GetWeaponTemplateOrNull("TEST_ChainLightning");
+        // a normal beam with the same reach and timing whose burn deals the same damage per shot
+        WeaponTemplate same = new() { UID = "Same Beam", IsBeam = true, BeamDuration = 1f, FireDelay = 2f,
+                                      BaseRange = chain.BaseRange, DamageAmount = ExpectedShotDamage / 60f,
+                                      Tag_Beam = true, Tag_Energy = true };
+        same.InitializeTemplate();
+        AssertEqual(0.01f, WeaponTemplate.CalculateOffense(null, same), WeaponTemplate.CalculateOffense(null, chain),
+                    "the AI's rating counts pulses and jumps, not a burn every frame");
+    }
+
+    [TestMethod]
+    public void ByDefaultEveryShipStruckTakesTheSameDamage()
+    {
+        WeaponTemplate t = Initialized(new WeaponTemplate { DamageAmount = 100f, ChainPulses = 1, ChainsPerPulse = 2, ChainJumps = 3 });
+        AssertEqual(0f, t.ChainFalloff, "no falloff unless a weapon sets one");
+        // 1 pulse: the first target + 2 chains x 3 jumps, all at 100, the jumps counted at half for the rating
+        AssertEqual(0.01f, 100f + 2 * 3 * 100f * WeaponTemplate.ChainJumpRatingShare,
+                    WeaponTemplate.ChainDamagePerShot(t, t.DamageAmount), "every jump at full damage");
+    }
+
+    [TestMethod]
+    public void AShotLastsItsCrawlItsPulsesAndItsLastJumps()
+    {
+        IWeaponTemplate w = ResourceManager.GetWeaponTemplateOrNull("TEST_ChainLightningGrow");
+        // 0.8s for the tip to reach the target, 4 pulses x 0.25s, then the last pulse's 3 jumps x 0.15s
+        AssertEqual(0.01f, 0.8f + 4 * 0.25f + 3 * 0.15f, w.BeamDuration, "the whole shot");
+        AssertEqual(0.01f, 2f + w.BeamDuration, w.NetFireDelay, "so the time between shots grows by the crawl");
+        AssertEqual(0.01f, WeaponTemplate.ChainDamagePerShot(w, w.DamageAmount) / w.NetFireDelay, w.DamagePerSecond,
+                    "and the damage per second counts it");
+    }
+
+    [TestMethod]
+    public void TheLookHasDefaults()
+    {
+        WeaponTemplate t = Initialized(new WeaponTemplate());
+        AssertEqual(0.5f, t.ChainGrowTime, "the tip crawls to the target in half a second");
+        AssertEqual(0.15f, t.ChainJumpGrowTime, "each jump crawls in 0.15s");
+        AssertEqual(0.15f, t.ChainCurve, "curve");
+        AssertEqual(0.5f, t.ChainRoughness, "roughness");
+        AssertEqual(2, t.ChainStrands, "strands");
+        AssertEqual(2, t.ChainForks, "forks");
+        AssertEqual(8f, t.ChainRestrikes, "re-strikes a second");
+        AssertEqual(0.08f, t.ChainAfterglow, "afterglow");
+        Assert.IsNull(t.ChainTexture, "built-in glow unless a texture is set");
+    }
+
+    [TestMethod]
+    public void TheLookIsKeptWithinWhatDrawsWell()
+    {
+        WeaponTemplate t = Initialized(new WeaponTemplate { ChainGrowTime = 5f, ChainCurve = 3f, ChainRoughness = -1f,
+                                                            ChainStrands = 9, ChainForks = 20, ChainRestrikes = 100f, ChainAfterglow = 2f });
+        AssertEqual(3f, t.ChainGrowTime, "grow time at most 3s");
+        AssertEqual(1f, t.ChainCurve, "curve at most 1");
+        AssertEqual(0f, t.ChainRoughness, "roughness at least 0");
+        AssertEqual(3, t.ChainStrands, "at most 3 strands");
+        AssertEqual(3, t.ChainForks, "at most 3 forks");
+        AssertEqual(30f, t.ChainRestrikes, "at most 30 strikes a second");
+        AssertEqual(0.01f, 1f / 30f, t.ChainAfterglow, "the afterglow fits within one strike");
+    }
+
+    [TestMethod]
+    public void TheStrandsMayHaveTheirOwnColour()
+    {
+        WeaponTemplate same = Initialized(new WeaponTemplate { ChainColor = "40,140,255" });
+        AssertEqual(new Color(40, 140, 255), same.ChainStrandBoltColor, "unset: the strands are the bolt's colour");
+        WeaponTemplate own = Initialized(new WeaponTemplate { ChainColor = "40,140,255", ChainStrandColor = "0,220,255" });
+        AssertEqual(new Color(0, 220, 255), own.ChainStrandBoltColor, "set: their own colour");
+        AssertEqual(1f, own.ChainImpact, "an impact strike by default");
+        AssertEqual(3f, Initialized(new WeaponTemplate { ChainImpact = 9f }).ChainImpact, "at most 3x");
+        AssertEqual(1f, own.ChainStrandThickness, "strands as thick as the bolt by default");
+        AssertEqual(2f, Initialized(new WeaponTemplate { ChainStrandThickness = 5f }).ChainStrandThickness, "at most twice as thick");
+    }
+
+    [TestMethod]
+    public void TheImpactStrikeFlaresAfterEachPulseThenSettles()
+    {
+        float atPulse = Ship_Game.Graphics.ChainLightningRenderer.ImpactStrikeScale(0f, 1f);
+        float later = Ship_Game.Graphics.ChainLightningRenderer.ImpactStrikeScale(0.1f, 1f);
+        Assert.IsTrue(atPulse > later && later > 1f, "the impact glow flares at the pulse and shrinks back");
+        AssertEqual(1f, Ship_Game.Graphics.ChainLightningRenderer.ImpactStrikeScale(0.2f, 1f), "back to normal after the strike");
+        AssertEqual(1f, Ship_Game.Graphics.ChainLightningRenderer.ImpactStrikeScale(0f, 0f), "ChainImpact 0: no strike");
+    }
+
+    [TestMethod]
+    public void ABadColourFallsBackToLightBlue()
+    {
+        AssertEqual(new Color(140, 180, 255), Initialized(new WeaponTemplate { ChainColor = "blue" }).ChainBoltColor, "not R,G,B");
+        AssertEqual(new Color(140, 180, 255), Initialized(new WeaponTemplate()).ChainBoltColor, "unset");
+    }
+}

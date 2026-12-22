@@ -220,6 +220,10 @@
     <Compile Include="Ships\OrbitEngineTrailTests.cs" />
     <Compile Include="Ships\TradeBlockadeTests.cs" />
     <Compile Include="Ships\BeamPowerTests.cs" />
+    <Compile Include="Ships\WeaponCanStrikeShipTests.cs" />
+    <Compile Include="Ships\ChainLightningTemplateTests.cs" />
+    <Compile Include="Ships\ChainLightningTests.cs" />
+    <Compile Include="Ships\ChainLightningPerformanceTests.cs" />
     <Compile Include="Ships\ColonyShipLandingTests.cs" />
     <Compile Include="Ships\CapturedColonyShipTests.cs" />
     <Compile Include="Ships\CapturedShipGoalTests.cs" />
