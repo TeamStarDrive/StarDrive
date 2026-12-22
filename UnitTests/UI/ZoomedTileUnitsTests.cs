@@ -19,7 +19,8 @@ namespace UnitTests.UI;
 /// combat buildings and the others past the staging area. A unit faces its target, or the enemy's side without one. It
 /// shows its troop's idle frames while it fires as at any other time, here and on the combat screen's grid, the shots
 /// showing the firing (3326); on the grid a squad cycles through its idle frames and no further. A health bar in its
-/// empire's color shows how hurt it is. Every living unit has a black outline, its sprite drawn in black 1 px off on
+/// empire's color shows how hurt it is once it has lost HP, and a shield bar under it once its shield is not full, neither
+/// at full (3526); in a fight a combat building that has lost HP shows a health bar under it too (3527). Every living unit has a black outline, its sprite drawn in black 1 px off on
 /// each of the four diagonals behind it (3306). An event's building, or a crashed
 /// ship's wreck, stands at its tile's spot on the battlefield; a wreck on a combat building stands in that building's
 /// place among the combat buildings, at peace and in a fight, and at its tile's spot on a planet with no owner, which
@@ -370,6 +371,93 @@ public class ZoomedTileUnitsTests : StarDriveTest
             Assert.AreEqual(1.5f, ZoomedTileView.DrawSizeOf(troop), $"{large}: its template's draw size, even on a troop loaded from a save");
         }
         Assert.AreEqual(1f, ZoomedTileView.DrawSizeOf(ResourceManager.CreateTroop("Space Marine", Player)), "1 when the XML leaves it out");
+    }
+
+    [TestMethod]
+    public void AUnitsHealthBarShowsOnceItHasLostHPAndItsShieldBarOnceItsShieldIsNotFull()
+    {
+        const string barShield = "TEST_BarShield";
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = barShield, Group = GroundGear.ShieldGroup, GroundMount = GroundMount.Infantry, ShieldPowerMax = 4f,
+            ShieldRechargeRate = 1f, ShieldRechargeDelay = 1000f,
+        });
+        try
+        {
+            Place("Space Marine", Player);
+            View.CollectFigures(fighting: false);
+            ZoomedTileView.Figure figure = View.Figures[0];
+            Troop troop = figure.Troop;
+            TroopUnit unit = figure.Unit;
+            int width = Screen.ScreenWidth;
+            int height = Screen.ScreenHeight;
+            SubTexture frame = troop.UnitFrame(Homeworld.Universe, ZoomedTileView.IdleShare(0.0, figure.Order));
+            float zoom = ZoomedTileView.FrameSize * View.UnitSizeAt(troop, figure.Y) / ZoomedTileView.FramePixels;
+            bool right = View.FacesRight(troop, unit, figure.X, fighting: false);
+            Vector2 feet = View.FieldToScreen(figure.X, figure.Y);
+            XnaColor? paint = troop.SquadColor;
+            XnaColor[] bare = RenderSprites(width, height, batch => ZoomedTileView.DrawPainted(batch, frame,
+                paint != null ? troop.PaintOf(Homeworld.Universe, frame) : null, paint, ZoomedTileView.FrameCorner(frame, feet, zoom, right),
+                1f, 0f, XnaVector2.Zero, zoom, right ? SpriteEffects.None : SpriteEffects.FlipHorizontally));
+            float half = ZoomedTileView.BarWidth * View.UnitSizeAt(troop, figure.Y) / 2f + 2f;
+            int top = (int)ZoomedTileView.BarTop(false, feet, frame.Height * zoom) - 1;
+            int BarPixels()
+            {
+                XnaColor[] drawn = RenderSprites(width, height, batch => View.DrawUnit(batch, figure, fighting: false, clock: 0.0));
+                int count = 0;
+                for (int y = top; y < top + 9 && y < height - 1; ++y)
+                    for (int x = (int)(feet.X - half); x <= (int)(feet.X + half); ++x)
+                        if (!White(drawn[y * width + x]) && White(bare[y * width + x]) && !NextToTheUnit(bare, width, x, y))
+                            ++count;
+                return count;
+            }
+
+            unit.HP = troop.UnitMaxHP;
+            AssertEqual(0, BarPixels(), "no health bar at full health (3526)");
+            unit.HP = troop.UnitMaxHP / 2f;
+            int hurt = BarPixels();
+            Assert.IsTrue(hurt > 10, $"a health bar once it has lost HP: {hurt} pixels");
+            unit.HP = troop.UnitMaxHP;
+            unit.Equipment = barShield;
+            Assert.IsTrue(troop.ShieldLeftOf(unit, out _, out _), "setup: the unit has a shield");
+            AssertEqual(0, BarPixels(), "nor a shield bar while the shield is full");
+            troop.SoakWithShield(unit, 2f);
+            int soaked = BarPixels();
+            Assert.IsTrue(soaked > 5, $"a shield bar once it is not full: {soaked} pixels");
+        }
+        finally
+        {
+            ResourceManager.RemoveGroundGearForTesting(barShield);
+        }
+    }
+
+    [TestMethod]
+    public void InAFightACombatBuildingThatHasLostHPShowsAHealthBarUnderIt()
+    {
+        Building b = OnlyArmedBuilding(Homeworld);
+        var standing = new ZoomedTileView.StandingBuilding { Building = b, X = 150f, Y = 60f, InBlock = true, Pad = true };
+        int width = Screen.ScreenWidth;
+        int height = Screen.ScreenHeight;
+        XnaColor[] Draw(bool fighting) => RenderSprites(width, height, batch => View.DrawBuilding(batch, standing, fighting));
+
+        b.GroundHP = b.GroundHPMax;
+        XnaColor[] calm = Draw(fighting: false);
+        Assert.IsTrue(Draw(fighting: true).SequenceEqual(calm), "no bar on a building at full HP (3526)");
+        b.GroundHP = b.GroundHPMax / 2f;
+        Assert.IsTrue(Draw(fighting: false).SequenceEqual(calm), "nor at peace");
+        XnaColor[] hurt = Draw(fighting: true);
+        Vector2 center = View.FieldToScreen(standing.X, standing.Y);
+        int below = 0, above = 0;
+        for (int i = 0; i < hurt.Length; ++i)
+        {
+            if (hurt[i] == calm[i])
+                continue;
+            if (i / width > center.Y)
+                ++below;
+            else
+                ++above;
+        }
+        Assert.IsTrue(below > 10 && above == 0, $"in a fight one that has lost HP shows a health bar under it (3527): {below} pixels below, {above} above");
     }
 
     [TestMethod]

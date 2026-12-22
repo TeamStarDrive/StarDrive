@@ -596,7 +596,7 @@ public class GroundFightTests : StarDriveTest
         AddWeapon(Rifle, damage: 1000f, hit: 100f, delay: 5f);
         Player.UnlockEmpireGroundWeapon(Rifle);
         Assert.AreEqual(Rifle, b.GroundWeapon(0, Player).UID, "setup: the building fires the test weapon");
-        Assert.IsTrue(b.GroundSlots >= 1 && b.GroundSlots < 5, $"setup: the building has {b.GroundSlots} slots");
+        Assert.IsTrue(b.GroundSlots >= 1 && b.GroundSlots <= Empire.BuildingSlotSettingCount(), $"setup: the building has {b.GroundSlots} slots");
 
         Troop attackers = Place("Space Marine", Enemy);
         Deploy(attackers);
@@ -802,8 +802,10 @@ public class GroundFightTests : StarDriveTest
 
         Building b = ArmedBuilding(Homeworld);
         IWeaponTemplate slotWeapon = b.GroundWeapon(0, Player);
-        AssertEqual(0.001f, b.GroundSlots * WeaponTemplate.GroundDamagePerSecondWithTechs(slotWeapon, Player.data, hard: false),
-                    b.GroundDamagePerSecond(Player, hard: false), "every slot's weapon");
+        float cycle = WeaponTemplate.GroundFiringCycle(slotWeapon);
+        AssertEqual(0.001f, b.GroundSlots * WeaponTemplate.GroundDamagePerSecondWithTechs(slotWeapon, Player.data, hard: false)
+                            * cycle / (cycle + Building.GroundFireJitter / 2f),
+                    b.GroundDamagePerSecond(Player, hard: false, planetLevel: 1), "every slot's weapon, with its random wait on average (3528)");
         Assert.AreEqual(WeaponTemplate.GroundDisplayName(slotWeapon), b.GroundWeaponNames(Player));
     }
 

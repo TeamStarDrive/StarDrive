@@ -15,7 +15,8 @@ namespace UnitTests.Troops;
 /// <summary>
 /// Every empire arms its combat buildings slot by slot: a building with two slots fires slots 1 and 2 (2904). Only
 /// vehicle weapons fit a building slot (3113, 3150). There are as many slots to set as the game's largest building has
-/// weapon slots, at most five, and a building with more starts over at slot 1 (3360). Each slot holds Balanced, Infantry
+/// weapon slots, at most five, and a building with more starts over at slot 1 (3360); these tests hold every building
+/// to 3 slots, so there are 3 to set. Each slot holds Balanced, Infantry
 /// or Vehicle automatic or a weapon: at the start slot 1 is Balanced, slot 2 Infantry, slot 3 Vehicle, slot 4 Infantry
 /// and slot 5 Vehicle, which the AI keeps (3361, 3378). The automatic picks (3114, 3374): Infantry takes the weapon with
 /// the most soft damage, Vehicle the most hard damage through the armor of the enemy vehicles the empire's own fights
@@ -41,25 +42,46 @@ public class BuildingWeaponPickTests : StarDriveTest
     const string Infantry = Empire.InfantryAutomatic;
     const string Vehicle = Empire.VehicleAutomatic;
     readonly Planet Homeworld;
+    readonly Map<Building, int> SlotsBefore = new();
 
     public BuildingWeaponPickTests()
     {
-        CreateUniverseAndPlayerEmpire();
-        UState.Paused = false;
-        Universe.NotificationManager = new NotificationManager(Universe.ScreenManager, Universe);
-        Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
-        AddWeapon(Light, GroundMount.Vehicle, damage: 1000f, delay: 0.5f, cost: 6f);
-        AddWeapon(Heavy, GroundMount.Vehicle, damage: 6000f, delay: 4f, cost: 9f);
-        AddWeapon(Cheap, GroundMount.Vehicle, damage: 500f, delay: 1f, cost: 4f);
-        AddWeapon(Rifle, GroundMount.Infantry, damage: 10000f, delay: 1f, cost: 5f);
-        AddWeapon(Locked, GroundMount.Vehicle, damage: 100000f, delay: 1f, cost: 20f);
-        foreach (string uid in new[] { Light, Heavy, Cheap, Rifle })
-            Player.UnlockEmpireGroundWeapon(uid);
+        foreach (Building template in ResourceManager.BuildingsDict.Values)
+        {
+            if (template.GroundWeaponSlots > 3)
+            {
+                SlotsBefore[template] = template.GroundWeaponSlots;
+                template.GroundWeaponSlots = 3;
+            }
+        }
+        try
+        {
+            Empire.RecountBuildingSlotSettingsForTesting();
+            CreateUniverseAndPlayerEmpire();
+            UState.Paused = false;
+            Universe.NotificationManager = new NotificationManager(Universe.ScreenManager, Universe);
+            Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
+            AddWeapon(Light, GroundMount.Vehicle, damage: 1000f, delay: 0.5f, cost: 6f);
+            AddWeapon(Heavy, GroundMount.Vehicle, damage: 6000f, delay: 4f, cost: 9f);
+            AddWeapon(Cheap, GroundMount.Vehicle, damage: 500f, delay: 1f, cost: 4f);
+            AddWeapon(Rifle, GroundMount.Infantry, damage: 10000f, delay: 1f, cost: 5f);
+            AddWeapon(Locked, GroundMount.Vehicle, damage: 100000f, delay: 1f, cost: 20f);
+            foreach (string uid in new[] { Light, Heavy, Cheap, Rifle })
+                Player.UnlockEmpireGroundWeapon(uid);
+        }
+        catch
+        {
+            RemoveTestWeapons();
+            throw;
+        }
     }
 
     [TestCleanup]
     public void RemoveTestWeapons()
     {
+        foreach (KeyValuePair<Building, int> before in SlotsBefore)
+            before.Key.GroundWeaponSlots = before.Value;
+        Empire.RecountBuildingSlotSettingsForTesting();
         foreach (string uid in new[] { Light, Heavy, Cheap, Rifle, Locked, AntiAir })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
     }
@@ -135,7 +157,7 @@ public class BuildingWeaponPickTests : StarDriveTest
     [TestMethod]
     public void TheSlotsStartBalancedInfantryAndVehicleAndABuildingWithMoreThanFiveStartsOver()
     {
-        AssertEqual(3, Empire.BuildingSlotSettingCount(), "as many slots as vanilla's largest buildings have (3360)");
+        AssertEqual(3, Empire.BuildingSlotSettingCount(), "as many slots as the largest buildings have (3360), held at 3 here");
         CollectionAssert.AreEqual(new[] { Balanced, Infantry, Vehicle }, Player.CurrentBuildingSlotSettings(),
                                   "slot 1 Balanced, slot 2 Infantry and slot 3 Vehicle automatic at the start (3361)");
         Player.SetBuildingSlotSettingsForTesting(new[] { Heavy, "TEST_Missing", "TEST_Missing", Light });

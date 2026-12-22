@@ -95,8 +95,8 @@ namespace Ship_Game
 
                 slant.text = Tile.Building.TranslatedName.Text;
                 Empire owner = Tile.P.Owner;
-                DrawInfoData(batch, DpsRect, WeaponTemplate.SoftHardText(Tile.Building.GroundDamagePerSecond(owner, hard: false),
-                                                                         Tile.Building.GroundDamagePerSecond(owner, hard: true), 1), color, 5, 8);
+                DrawInfoData(batch, DpsRect, WeaponTemplate.SoftHardText(Tile.Building.GroundDamagePerSecond(owner, hard: false, Tile.P.Level),
+                                                                         Tile.Building.GroundDamagePerSecond(owner, hard: true, Tile.P.Level), 1), color, 5, 8);
                 DrawInfoData(batch, ArmorRect, Tile.Building.ActualGroundArmor.ToString(), color, 5, 8);
                 DrawInfoData(batch, WeaponRect, Tile.Building.GroundWeaponNames(owner), color, 5, 8);
                 ItemDisplayRect = new Rectangle(LeftRect.X + 85 + 16, LeftRect.Y + 5 + 16, 64, 64);

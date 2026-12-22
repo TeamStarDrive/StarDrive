@@ -79,11 +79,12 @@ public class GroundWeaponTests : StarDriveTest
     [TestMethod]
     public void ABuildingThatNeverAttacksHasNoSlots()
     {
-        Building shield = ResourceManager.GetBuildingTemplate("Planetary Shield");
-        Assert.IsTrue(shield.Attackable, "setup: the shield can be attacked");
-        AssertEqual(0, shield.SoftAttack + shield.HardAttack, "setup: the shield has no attack values");
-        AssertEqual(0, shield.GroundSlots, "Planetary Shield");
-        Assert.IsNull(shield.GroundWeapon(0, Player), "it fires nothing");
+        AssertEqual(0, Building.GroundSlotsOf(new Building { Name = "TEST_Quiet", Attackable = true }),
+                    "a building troops can attack, with no attack values and no GroundWeaponSlots, has no slots");
+        AssertEqual(1, Building.GroundSlotsOf(new Building { Name = "TEST_Armed", Attackable = true, SoftAttack = 1 }),
+                    "with an attack value, one");
+        AssertEqual(2, Building.GroundSlotsOf(new Building { Name = "TEST_Slots", Attackable = true, GroundWeaponSlots = 2 }),
+                    "and with GroundWeaponSlots, that many");
 
         Building mine = ResourceManager.GetBuildingTemplate("Nano Mine");
         AssertEqual(0, mine.GroundSlots, "a building that cannot be attacked has no slots");

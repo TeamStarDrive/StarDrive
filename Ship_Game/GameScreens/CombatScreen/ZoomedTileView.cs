@@ -395,7 +395,7 @@ namespace Ship_Game
             {
                 float y = i < Figures.Count ? Figures[i].Y : float.MaxValue;
                 while (nextBuilding < Standing.Count && Standing[nextBuilding].Y <= y)
-                    DrawBuilding(batch, Standing[nextBuilding++]);
+                    DrawBuilding(batch, Standing[nextBuilding++], fighting);
                 if (i < Figures.Count && !Figures[i].Troop.IsAirborne)
                     DrawUnit(batch, Figures[i], fighting, clock);
             }
@@ -680,10 +680,13 @@ namespace Ship_Game
 
             float barWidth = BarWidth * size;
             var bar = new RectF(feet.X - barWidth / 2f, BarTop(troop.IsAirborne, feet, frame.Height * zoom), barWidth, BarHeight);
-            batch.FillRectangle(bar.Bevel(1), Color.Black.Alpha(BarBackAlpha));
-            batch.FillRectangle(new RectF(bar.X, bar.Y, barWidth * HealthShare(troop, unit), BarHeight),
-                                troop.Loyalty?.EmpireColor ?? Color.Gray);
-            if (shielded)
+            float health = HealthShare(troop, unit);
+            if (health < 1f)
+            {
+                batch.FillRectangle(bar.Bevel(1), Color.Black.Alpha(BarBackAlpha));
+                batch.FillRectangle(new RectF(bar.X, bar.Y, barWidth * health, BarHeight), troop.Loyalty?.EmpireColor ?? Color.Gray);
+            }
+            if (shielded && shieldShare < 1f)
             {
                 var shieldBar = new RectF(bar.X, bar.Bottom + 1f, barWidth, ShieldBarHeight);
                 batch.FillRectangle(shieldBar.Bevel(1), Color.Black.Alpha(BarBackAlpha));
@@ -1016,7 +1019,13 @@ namespace Ship_Game
             batch.DrawLine(frontLeft, backLeft, color, OutlineWidth);
         }
 
-        void DrawBuilding(SpriteBatch batch, in StandingBuilding standing)
+        public static float BuildingHealthShare(Building b)
+        {
+            float max = b.GroundHPMax;
+            return max > 0f ? (b.GroundHP / max).Clamped(0f, 1f) : 1f;
+        }
+
+        internal void DrawBuilding(SpriteBatch batch, in StandingBuilding standing, bool fighting)
         {
             Building building = standing.Building;
             Vector2 center = FieldToScreen(standing.X, standing.Y);
@@ -1029,24 +1038,35 @@ namespace Ship_Game
                        new RectF(center.X - shadow / 2f + size * 0.1f, center.Y - shadow * PadSquash / 2f + size * 0.1f, shadow, shadow * PadSquash),
                        Color.Black.Alpha(0.55f));
 
+            float bottom;
             if (picture != null)
             {
                 float height = pad * picture.Height / picture.Width;
                 batch.Draw(picture, new RectF(center.X - pad / 2f, center.Y - height / 2f, pad, height), Color.White);
-                return;
+                bottom = center.Y + height / 2f;
             }
-            if (!standing.Pad)
+            else if (!standing.Pad)
             {
                 batch.Draw(building.IconTex64, new RectF(center.X - size / 2f, center.Y - size * (0.5f + IconLift), size, size), Color.White);
-                return;
+                bottom = center.Y + size * (0.5f - IconLift);
+            }
+            else
+            {
+                SubTexture disc = ResourceManager.Texture(PadDisc);
+                float rim = pad + 2f * PadRim;
+                float rimHeight = pad * PadSquash + 2f * PadRim;
+                batch.Draw(disc, new RectF(center.X - rim / 2f, center.Y - rimHeight / 2f, rim, rimHeight), P.Owner?.EmpireColor ?? Color.Gray);
+                batch.Draw(disc, new RectF(center.X - pad / 2f, center.Y - pad * PadSquash / 2f, pad, pad * PadSquash), PadColor);
+                batch.Draw(building.IconTex64, new RectF(center.X - size / 2f, center.Y - size * (0.5f + IconLift), size, size), Color.White);
+                bottom = center.Y + rimHeight / 2f;
             }
 
-            SubTexture disc = ResourceManager.Texture(PadDisc);
-            float rim = pad + 2f * PadRim;
-            float rimHeight = pad * PadSquash + 2f * PadRim;
-            batch.Draw(disc, new RectF(center.X - rim / 2f, center.Y - rimHeight / 2f, rim, rimHeight), P.Owner?.EmpireColor ?? Color.Gray);
-            batch.Draw(disc, new RectF(center.X - pad / 2f, center.Y - pad * PadSquash / 2f, pad, pad * PadSquash), PadColor);
-            batch.Draw(building.IconTex64, new RectF(center.X - size / 2f, center.Y - size * (0.5f + IconLift), size, size), Color.White);
+            float health = BuildingHealthShare(building);
+            if (!fighting || !standing.Pad || !(health < 1f))
+                return;
+            var bar = new RectF(center.X - size / 2f, bottom + BarGap, size, BarHeight);
+            batch.FillRectangle(bar.Bevel(1), Color.Black.Alpha(BarBackAlpha));
+            batch.FillRectangle(new RectF(bar.X, bar.Y, size * health, BarHeight), P.Owner?.EmpireColor ?? Color.Gray);
         }
     }
 }

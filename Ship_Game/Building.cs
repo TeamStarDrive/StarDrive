@@ -150,6 +150,14 @@ namespace Ship_Game
         [XmlIgnore] public float GroundHPMax => ResourceManager.GetBuildingTemplate(BID).GroundHP;
         [XmlIgnore] float GroundHPShare => GroundHP / GroundHPMax;
 
+        public const float GroundFireJitter = 0.1f;
+
+        public float GroundFireDelayFactor(int planetLevel)
+        {
+            float speedUp = planetLevel * GroundHPShare;
+            return speedUp > 1f ? 1f / speedUp : 1f;
+        }
+
         [StarDataDeserialized]
         public void OnDeserialized()
         {
@@ -230,14 +238,19 @@ namespace Ship_Game
             GroundSlotWeapons = locked;
         }
 
-        public float GroundDamagePerSecond(Empire owner, bool hard)
+        public float GroundDamagePerSecond(Empire owner, bool hard, int planetLevel)
         {
+            float factor = GroundFireDelayFactor(planetLevel);
             float dps = 0f;
             for (int slot = 0; slot < GroundSlots; ++slot)
             {
                 IWeaponTemplate w = GroundWeapon(slot, owner);
-                if (w != null)
-                    dps += WeaponTemplate.GroundDamagePerSecond(w, owner?.data, hard);
+                if (w == null)
+                    continue;
+                float slotDps = WeaponTemplate.GroundDamagePerSecond(w, owner?.data, hard);
+                float cycle = WeaponTemplate.GroundFiringCycle(w);
+                float actual = WeaponTemplate.GroundFiringCycle(w, factor) + GroundFireJitter / 2f;
+                dps += cycle > 0f ? slotDps * cycle / actual : slotDps;
             }
             return dps;
         }

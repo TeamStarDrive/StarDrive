@@ -9,6 +9,8 @@
     <PlanetaryShieldStrengthAdded>1000</PlanetaryShieldStrengthAdded>
     <GroundHP>2000</GroundHP>
     <Attackable>true</Attackable>
+    <GroundArmor>10</GroundArmor>
+    <APResist>1</APResist>
     <SoftAttack>50</SoftAttack>
     <HardAttack>50</HardAttack>
     <GroundWeaponSlots>3</GroundWeaponSlots>

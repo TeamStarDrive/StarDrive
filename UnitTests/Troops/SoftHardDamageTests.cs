@@ -382,7 +382,7 @@ public class SoftHardDamageTests : StarDriveTest
         AddWeapon(Other, soft: 3f, hard: 7f, delay: 1f);
         Player.UnlockEmpireGroundWeapon(Other);
         Player.SetBuildingSlotSettingsForTesting(Enumerable.Repeat(Other, Empire.BuildingSlotSettingCount()).ToArray());
-        AssertEqual(0.001f, 7f / 3f, b.GroundDamagePerSecond(Player, hard: true) / b.GroundDamagePerSecond(Player, hard: false),
+        AssertEqual(0.001f, 7f / 3f, b.GroundDamagePerSecond(Player, hard: true, planetLevel: 1) / b.GroundDamagePerSecond(Player, hard: false, planetLevel: 1),
                     "a combat building's too");
     }
 }

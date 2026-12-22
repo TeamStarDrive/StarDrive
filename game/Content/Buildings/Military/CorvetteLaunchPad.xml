@@ -5,7 +5,7 @@
     <Cost>350</Cost>
     <Maintenance>0.6</Maintenance>
     
-    <GroundHP>200</GroundHP>
+    <GroundHP>400</GroundHP>
     <Attackable>true</Attackable>
     <Defense>30</Defense>    
     <SoftAttack>10</SoftAttack>

@@ -484,7 +484,10 @@ namespace Ship_Game.Gameplay
 
         public static int GroundShotsPerFiring(IWeaponTemplate w) => w.IsBeam ? w.ProjectileCount : w.SalvoCount * w.ProjectileCount;
 
-        public static float GroundFiringCycle(IWeaponTemplate w) => w.IsBeam ? w.FireDelay + w.BeamDuration : w.FireDelay + w.SalvoDuration;
+        public static float GroundFiringCycle(IWeaponTemplate w) => GroundFiringCycle(w, 1f);
+
+        public static float GroundFiringCycle(IWeaponTemplate w, float delayFactor)
+            => w.FireDelay * delayFactor + (w.IsBeam ? w.BeamDuration : w.SalvoDuration);
 
         public static string GroundRangeText(IWeaponTemplate w)
             => w.GroundMaxRange > w.GroundEffectiveRange ? $"{w.GroundEffectiveRange.String()}-{w.GroundMaxRange.String()}"

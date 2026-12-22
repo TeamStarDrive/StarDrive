@@ -12,7 +12,7 @@
   <SensorRange>20000</SensorRange>
   <PlusResearchPerColonist>.1</PlusResearchPerColonist>
   <StorageAdded>60</StorageAdded>
-  <GroundHP>400</GroundHP>
+  <GroundHP>800</GroundHP>
   <Attackable>true</Attackable>
   <SoftAttack>40</SoftAttack>
   <Defense>20</Defense>

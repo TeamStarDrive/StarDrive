@@ -495,7 +495,8 @@ namespace Ship_Game
             for (int slot = 0; slot < slots; ++slot)
             {
                 IWeaponTemplate weapon = b.GroundWeapon(slot, planet.Owner);
-                b.GroundSlotCooldowns[slot] = weapon != null ? planet.Random.Float(0f, WeaponTemplate.GroundFiringCycle(weapon)) : 0f;
+                b.GroundSlotCooldowns[slot] = weapon != null
+                    ? planet.Random.Float(0f, WeaponTemplate.GroundFiringCycle(weapon, b.GroundFireDelayFactor(planet.Level))) : 0f;
                 b.GroundSlotSalvoLeft[slot] = 0;
                 b.GroundSlotTargets[slot] = null;
             }
@@ -887,14 +888,14 @@ namespace Ship_Game
             return Math.Max(cooldown - dt, salvoLeft > 0 ? -dt : 0f);
         }
 
-        static int ShotsDue(IWeaponTemplate weapon, ref float cooldown, ref int salvoLeft, out int firstShot)
+        static int ShotsDue(IWeaponTemplate weapon, ref float cooldown, ref int salvoLeft, out int firstShot, float delayFactor = 1f)
         {
             int shots = 0;
             int salvo = weapon.IsBeam ? 1 : weapon.SalvoCount;
             salvoLeft = Math.Min(salvoLeft, salvo - 1);
             firstShot = salvoLeft > 0 ? salvo - salvoLeft : 0;
             float gap = weapon.IsBeam ? 0f : weapon.SalvoDuration / salvo;
-            float rest = weapon.IsBeam ? weapon.FireDelay + weapon.BeamDuration : weapon.FireDelay + gap;
+            float rest = weapon.IsBeam ? weapon.FireDelay * delayFactor + weapon.BeamDuration : weapon.FireDelay * delayFactor + gap;
             while (cooldown <= 0f)
             {
                 if (salvoLeft <= 0)
@@ -1100,6 +1101,7 @@ namespace Ship_Game
                 b.LockGroundWeapons(planet.Owner);
 
             b.EnsureGroundSlotState(slots);
+            float delayFactor = b.GroundFireDelayFactor(planet.Level);
             for (int slot = 0; slot < slots; ++slot)
             {
                 b.GroundSlotCooldowns[slot] = CooledDown(b.GroundSlotCooldowns[slot], b.GroundSlotSalvoLeft[slot], dt);
@@ -1118,7 +1120,10 @@ namespace Ship_Game
                 if (target == null)
                     continue;
 
-                int shots = ShotsDue(weapon, ref b.GroundSlotCooldowns[slot], ref b.GroundSlotSalvoLeft[slot], out int firstShot);
+                int shots = ShotsDue(weapon, ref b.GroundSlotCooldowns[slot], ref b.GroundSlotSalvoLeft[slot], out int firstShot,
+                                     delayFactor);
+                if (shots > 0 && b.GroundSlotSalvoLeft[slot] == 0)
+                    b.GroundSlotCooldowns[slot] += planet.Random.Float(0f, Building.GroundFireJitter);
                 float distance = DistanceFromBuilding(target, b);
                 for (int s = 0; s < shots; ++s)
                 {

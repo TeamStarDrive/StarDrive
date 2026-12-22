@@ -14,12 +14,12 @@
   <Infrastructure>8</Infrastructure>
   <StorageAdded>200</StorageAdded>
   <AllowInfantry>true</AllowInfantry>
-  <GroundHP>1000</GroundHP>
+  <GroundHP>2000</GroundHP>
   <Attackable>true</Attackable>
   <SoftAttack>50</SoftAttack>
   <Defense>40</Defense>
   <HardAttack>50</HardAttack>
-  <GroundWeaponSlots>3</GroundWeaponSlots>
+  <GroundWeaponSlots>5</GroundWeaponSlots>
   <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
   <Scrappable>false</Scrappable>
   <SensorRange>30000</SensorRange>

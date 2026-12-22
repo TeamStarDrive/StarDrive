@@ -4,8 +4,9 @@
   
   <Cost>125</Cost>
   <Maintenance>0.6</Maintenance>
-  <GroundHP>600</GroundHP>
+  <GroundHP>1000</GroundHP>
   <Attackable>true</Attackable>
+  <GroundArmor>10</GroundArmor>
   <SoftAttack>50</SoftAttack>
   <HardAttack>10</HardAttack>
   <GroundWeaponSlots>2</GroundWeaponSlots>
