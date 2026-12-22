@@ -93,6 +93,7 @@ public class GroundFightTests : StarDriveTest
         Troop marines = Place("Space Marine", Enemy);
         Deploy(marines);
         tank.UnitArmor = 1;
+        tank.UnitSpeed = 0f;
         AssertEqual(1, tank.ArmorOf(tank.Units[0]), "setup: the tanks' armor");
         Arm(tank, null);
         foreach (TroopUnit unit in tank.Units)
@@ -126,6 +127,8 @@ public class GroundFightTests : StarDriveTest
         Troop attackers = Place("Space Marine", Enemy);
         Deploy(attackers);
         Arm(defenders, null);
+        foreach (TroopUnit unit in defenders.Units)
+            TakeOffPieces(unit);
         AddWeapon(Gun, damage: 2f, hit: 0f);
         Arm(attackers, Gun);
 
@@ -133,9 +136,10 @@ public class GroundFightTests : StarDriveTest
         UState.EvtOnGroundShot += shot => shots.Add(shot);
         Tick();
 
-        AssertEqual(0.001f, defenders.MaxHP, defenders.HP, "no shot hits at 0%");
+        AssertEqual(0.001f, defenders.MaxHP - 2f * shots.Count(s => s.Hit), defenders.HP,
+                    "only the shots that hit do damage, at 0% one in a hundred (3491)");
         AssertEqual(SquadUnits, shots.Count, "each unit's shot is reported");
-        GroundShot first = shots[0];
+        GroundShot first = shots.First(s => !s.Hit);
         Assert.AreSame(Homeworld, first.Planet);
         Assert.AreSame(attackers, first.ShooterTroop);
         Assert.AreSame(defenders, first.TargetTroop);
@@ -151,6 +155,7 @@ public class GroundFightTests : StarDriveTest
         Troop veterans = Place("Space Marine", Enemy);
         Deploy(veterans);
         Arm(defenders, null);
+        defenders.UnitSpeed = 0f;
         foreach (TroopUnit unit in defenders.Units)
             unit.HP = 1000f;
 
@@ -596,6 +601,7 @@ public class GroundFightTests : StarDriveTest
         Troop attackers = Place("Space Marine", Enemy);
         Deploy(attackers);
         Arm(attackers, null);
+        attackers.UnitSpeed = 0f;
         for (int slot = 0; slot < b.GroundSlots; ++slot)
             b.GroundSlotCooldowns[slot] = 0f;
 

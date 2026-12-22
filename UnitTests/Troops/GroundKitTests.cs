@@ -125,9 +125,13 @@ public class GroundKitTests : StarDriveTest
     {
         Troop plain = Squad(Marines("-"), Player);
         Troop kitted = Squad(Marines("Medkit"), Player);
-        AssertEqual(0.01f, Troop.StrengthOf(plain.MaxHP + 0.05f * kitted.TotalUnits * Troop.ReferenceHealTime, plain.GroundDamagePerSecond(Player, hard: false), 0f, false),
+        IWeaponTemplate rifle = kitted.UnitWeapon(kitted.Units[0]);
+        float speed = kitted.SpeedOf(kitted.Units[0]);
+        AssertEqual(0.01f, Troop.StrengthOf(plain.MaxHP + 0.05f * kitted.TotalUnits * Troop.ReferenceHealTime, RatedDamagePerSecond(plain, Player, rifle), 0f, false,
+                                            speed: speed),
                     kitted.StrengthFor(Player), "20 s of the kits' healing counts as HP (3184)");
-        AssertEqual(0.01f, Troop.StrengthOf(plain.MaxHP + 0.05f * kitted.TotalUnits * Troop.ReferenceHealTime, kitted.GroundDamagePerSecond(Player, hard: false), 0f, false),
+        AssertEqual(0.01f, Troop.StrengthOf(plain.MaxHP + 0.05f * kitted.TotalUnits * Troop.ReferenceHealTime, RatedDamagePerSecond(kitted, Player, rifle), 0f, false,
+                                            speed: speed),
                     kitted.ActualStrengthMax, "in its full strength");
         AssertEqual(0.01f, kitted.ActualStrengthMax, kitted.Strength, "and in its strength while unhurt");
 

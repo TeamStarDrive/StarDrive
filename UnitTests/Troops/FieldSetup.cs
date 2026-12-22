@@ -2,6 +2,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDUtils;
 using Ship_Game;
+using Ship_Game.Gameplay;
 
 namespace UnitTests.Troops;
 
@@ -134,6 +135,10 @@ static class FieldSetup
                 return true;
         return false;
     }
+
+    public static float RatedDamagePerSecond(Troop squad, Empire empire, IWeaponTemplate weapon)
+        => (squad.GroundDamagePerSecond(empire, hard: false) * GroundFight.HitChanceFactor(weapon, 0f, GroundFight.ReferenceSoldierSpeed)
+          + squad.GroundDamagePerSecond(empire, hard: true) * GroundFight.HitChanceFactor(weapon, 0f, GroundFight.ReferenceVehicleSpeed)) / 2f;
 
     public static void SetWar(Empire a, Empire b, bool atWar)
     {

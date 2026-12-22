@@ -22,13 +22,13 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-22,
-decisions up to 3489). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3497). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') every race's own vehicles (2b-3), the Armory and Building weapons screen work (step 3), soft and hard damage and no godsight (steps 4a, 4b), backing away from a
 nearer target and no miss sounds (4d), distant blasts and the switch to the field (4e), the combat screen's assets panel (4f), the Troop Doctrine (4g), the Armory's pages under one title bar (4h), armor piercing levels (4c part 1), buildings'
-HP (4c part 2), squads of teams with airborne speeds (4c part 3) and armor in the equipment slots with mount and hit
-letters (4i) are built, the parts marked "coming" are
+HP (4c part 2), squads of teams with airborne speeds (4c part 3), armor in the equipment slots with mount and hit
+letters (4i) and a target's speed against every shot's hit chance (4j) are built, the parts marked "coming" are
 planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
 ### What a mod needs for Saturn
@@ -68,7 +68,7 @@ fields the ground fight reads:
 | `WeaponSlots` | A vehicle's weapon slots, at most 6 on a ground vehicle and 3 on an airborne one; each holds its own weapon, which fires on its own (3217-3219, 3481). A soldier always has one. | 1 |
 | `GearSlots` | Equipment slots, armor included: there is no armor slot of its own (3475, 3476). At most 4 for a soldier or an airborne vehicle and 8 for a ground vehicle (3481). Each holds a different piece, at most one of each `Group` (3220, 3477), and the pieces add up. Vanilla: the ground vehicles 3, every other body 2. | 2 |
 | `TargetType` | `Hard` makes the body a vehicle: vehicle weapons, one vehicle per fireteam, the vehicle defaults above. | |
-| `Airborne` | `true` makes a vehicle fly above the field: it carries at most 3 weapon slots and 4 equipment slots, and unguided weapons hit it at 25% less of their chance, while a weapon with less than 10 range cannot hit it at all (3287), unless its wielder is airborne too (3336). The Armory's body list says it is airborne, and its tooltip says what that means. A body that is not a vehicle ignores it, with a warning (3233-3235). In the zoomed fight an airborne unit flies 0.6 of its picture's height above a dark shadow at its spot, bobbing slowly out of step with the others, drawn over every ground unit and the building, with its jets under it and its health and shield bars above it; shots leave from and land on it up there, while its reach is measured on the ground (3238-3240). When it dies it crashes in 0.6 s, falling faster and faster while it tips nose-down by 35 degrees, trailing smoke, keeping its speed if it was moving or sliding 2 forward if not; where it lands it bursts and turns to its wreck, whose fire starts then (3291). | false |
+| `Airborne` | `true` makes a vehicle fly above the field: it carries at most 3 weapon slots and 4 equipment slots and is hit as any unit is, at the chance its speed leaves, with no miss of its own (3493), while a weapon with less than 10 range cannot hit it at all (3287), unless its wielder is airborne too (3336). The Armory's body list says it is airborne, and its tooltip says what that means. A body that is not a vehicle ignores it, with a warning (3233-3235). In the zoomed fight an airborne unit flies 0.6 of its picture's height above a dark shadow at its spot, bobbing slowly out of step with the others, drawn over every ground unit and the building, with its jets under it and its health and shield bars above it; shots leave from and land on it up there, while its reach is measured on the ground (3238-3240). When it dies it crashes in 0.6 s, falling faster and faster while it tips nose-down by 35 degrees, trailing smoke, keeping its speed if it was moving or sliding 2 forward if not; where it lands it bursts and turns to its wreck, whose fire starts then (3291). | false |
 | `JetPoints` | Where an airborne unit's jets start, as `<Vector2><X>..</X><Y>..</Y></Vector2>` points in its `TexturePath` frame's pixels, the frame facing right; each jet points down, flickering in length, and turns with the unit (3241). | two, at 48,87 and 80,87, under the sides of a 128-pixel frame's hull |
 | `JetColor` | The jets' color, as `R,G,B` from 0 to 255 (3241). | 255,150,60, orange |
 | `UnitDrawSize` | Size in the zoomed view. | 1 |
@@ -270,7 +270,7 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `AirborneSpeed` | Its `GroundSpeed` on an airborne vehicle, at most 1,000 either way; left out, its `GroundSpeed` (3487). The Armory shows the speed for the body being designed, and the research popup adds a sentence when it differs. |
 | `GroundPicture` | Its picture in the Armory and among a technology's unlocks on the research screen (3196), a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that carries it (3148, 3151, 3196). Vanilla has every infantry weapon's so far, the Basic Rifle's `GroundWeapons/BasicRifle`, the Rail Rifle's `GroundWeapons/RailRifle`, the Magrail Rifle's `GroundWeapons/MagrailRifle`, the Laser Rifle's `GroundWeapons/LaserRifle`, the Photon Rifle's `GroundWeapons/PhotonRifle`, the Polaron Rifle's `GroundWeapons/PolaronRifle`, the Hypervelocity Rifle's `GroundWeapons/HypervelocityRifle`, the Plasma Thrower's `GroundWeapons/PlasmaThrower`, the Rocket Launcher's `GroundWeapons/RocketLauncher`, the Fusion Beam Rifle's `GroundWeapons/FusionBeamRifle` and the Phasor Beam Rifle's `GroundWeapons/PhasorBeamRifle`; and every vehicle weapon its own (3269): `GroundWeapons/Autocannon`, `GroundWeapons/MassDriver`, `GroundWeapons/HeavyLaser`, `GroundWeapons/SpiderTankCannon`, `GroundWeapons/PhotonCannon`, `GroundWeapons/PlasmaCannon`, `GroundWeapons/HypervelocityCannon`, `GroundWeapons/PolaronCannon` and `GroundWeapons/RemnantPulseCannon`. |
 | `ProjectileSpeed` | Field units per second; left out, the shot lands at once (2957 A). |
-| `IsBeam`, `BeamDuration` | A beam, as on ships (3197-3201): one hit and one critical roll when it starts, then it stays on its target for `BeamDuration` seconds, burning its soft damage a second on a soldier and its hard damage on a vehicle or a combat building, the one for what it burns at each moment (3371), and the weapon is ready again its `BeamDuration` plus `FireDelay` after the beam started, so a beam cut short does not fire sooner. `SalvoCount` and `SalvoTimer` do nothing for a beam, and each of its `ProjectileCount` is a beam. Armor, less armor piercing, is taken off each second of beam, a critical beam ignores armor, and a shield takes it first. When its target falls, a beam that hit swings with no new roll to the enemy soldier or vehicle nearest where its target stood within the shooter's `GroundMaxRange`, passing over airborne units it cannot hit, while an unguided beam swinging onto an airborne unit rolls its 25% miss there and ends if it misses (3234, 3287); it ends when none is, when its target gets out of that reach, or when its shooter falls or changes sides. A combat building's beam reaches its whole tile, as its shots do (2974 A). A running beam is saved. A beam with no `BeamDuration` fires single shots (reported at load). |
+| `IsBeam`, `BeamDuration` | A beam, as on ships (3197-3201): one hit and one critical roll when it starts, then it stays on its target for `BeamDuration` seconds, burning its soft damage a second on a soldier and its hard damage on a vehicle or a combat building, the one for what it burns at each moment (3371), and the weapon is ready again its `BeamDuration` plus `FireDelay` after the beam started, so a beam cut short does not fire sooner. `SalvoCount` and `SalvoTimer` do nothing for a beam, and each of its `ProjectileCount` is a beam. Armor, less armor piercing, is taken off each second of beam, a critical beam ignores armor, and a shield takes it first. When its target falls, a beam that hit swings with no new roll to the enemy soldier or vehicle nearest where its target stood within the shooter's `GroundMaxRange`, passing over units it cannot hit, airborne ones out of its reach among them (3287, 3482); the new target's speed takes nothing off, the beam having rolled when it started (3493); it ends when none is, when its target gets out of that reach, or when its shooter falls or changes sides. A combat building's beam reaches its whole tile, as its shots do (2974 A). A running beam is saved. A beam with no `BeamDuration` fires single shots (reported at load). |
 | `BeamTexture`, `BeamThickness` | A beam's look in the zoomed fight: a strip under `Textures/Beams`, as a ship beam's, as wide as `BeamThickness` against a ship beam's 20 (from half to three times a shot's flash); without a `BeamTexture` its `ProjectileTexturePath`. It fades in and out, flickers, throws sparks where it burns and flashes the shield it meets; its `FireCueName` sounds when it starts. |
 | Art and sound | `ProjectileTexturePath`, `ModelPath`, `Scale`, `FireCueName`, `DieCue` (impact), `InFlightCue`, `WeaponType`, `WeaponTrailEffect`, as for ship weapons. With no `FireCueName` a shot plays its shooter body's `sound_attack`. |
 
@@ -324,7 +324,7 @@ a speed (3175). A unit's armor and shield are those of its pieces added up, and 
 | `ShieldRechargeDelay` | The pause, in seconds, after the unit's last hit; with two shielded pieces the longer. A unit's shield and rates are its pieces' added up. |
 | `HealPerSecond` | HP a second its living wearer heals in a fight, given to the most wounded living unit of its squad; never the dead, and nothing outside a fight (3182, 3183). |
 | `Stabilized` | `true`: its wearer's shots on the move keep their whole chance, as guided weapons' do (3230). The Armory shows "Steady fire on the move" and the research popup "Its wearer aims as well on the move as standing still." Left out, false. Vanilla: the Stabilizers (3246). |
-| `HitChanceBonus` | A share of its wearer's weapons' own hit chance added to it, at every range: 0.25 makes a 40% rifle hit 50% of the time, never above 100%, and a chance already above 100% stays as it is; with two such pieces the shares add up. Left out, 0; at most 10 (3258). The Armory shows "Hit chance +25%" and the research popup "Its wearer's weapons hit 25% more often, never above a 100% chance."; the damage per second the Armory, the colony screen and the troop panel show counts it. Vanilla: the Scope, 0.25. |
+| `HitChanceBonus` | A share of its wearer's weapons' own hit chance added to it, at every range: 0.25 makes a 40% rifle hit 50% of the time at a target standing at speed 0, and adds a quarter to what a moving target's speed leaves (3492), never above 100%, and a chance already above 100% stays as it is; with two such pieces the shares add up. Left out, 0; at most 10 (3258). The Armory shows "Hit chance +25%" and the research popup "Its wearer's weapons hit 25% more often, never above a 100% chance."; the damage per second the Armory, the colony screen and the troop panel show counts it. Vanilla: the Scope, 0.25. |
 | `GroundCost` | Production cost per soldier or vehicle wearing it, in full, as a weapon's. |
 | `Picture` | Its picture in the Armory and on the research screen, a path under `Textures` without the extension, 2x2 at 48 px a tile (96 x 96); left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that wears it (3148, 3151, 3196). Vanilla's armor pieces have theirs, from the ship armor module of the technology that unlocks them: an infantry piece a vest ChatGPT painted as made of that module's plating, in its color (3267), a vehicle piece a set of armor plates made for the Spider Tank, painted the same way (3268): `GroundGear/FlakVest`, `GroundGear/CeramicVest`, `GroundGear/HeavyPlate`, `GroundGear/CompositeVest`, `GroundGear/CrystalWeave`, `GroundGear/VehiclePlating`, `GroundGear/CeramicHullPlates`, `GroundGear/HeavyReactivePlates`, `GroundGear/CompositeHullPlates` and `GroundGear/CrystalHullPlates`. The shields have theirs, painted from the ship shield module of their technology, a backpack for infantry and a device for vehicles, then repainted by ChatGPT (3214, 3265): `GroundGear/PersonalShield`, `GroundGear/HeavyPersonalShield`, `GroundGear/VehicleShieldProjector` and `GroundGear/HeavyVehicleShield`. The other gear pieces have theirs, repainted by ChatGPT from ComfyUI designs, each in the style of the ship module or building of its technology (3266): `GroundGear/Medkit`, `GroundGear/FieldSurgeryKit`, `GroundGear/RepairKit`, `GroundGear/Scope`, `GroundGear/JumpJets` and `GroundGear/Stabilizers`. |
 
@@ -380,8 +380,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   most strength to a body unit with its main weapon and what it already wears, never two of one group (3477): the unit's effective HP (its HP and 20 s of its pieces' healing against a reference shot, 12 for a
   soldier and 60 for a vehicle, of which its armor takes off what it can and only the critical hits, 5%, get through
   thicker armor, plus its shields; 3464, 3465) times the share of its weapon's damage that lands in the reference fight (The fight,
-  below), so a piece's speed, its steady aim and its hit chance count too; ties go to the faster piece, then the
-  cheaper (3251, 3253). A vehicle's extra weapon slots rate the weapon for the other kind of target as it fires
+  below), so a piece's speed, its steady aim and its hit chance count too, its speed also as the evasion it gives or
+  takes away, as the strength rating counts it (3494); ties go to the faster piece, then the cheaper (3251, 3253). A vehicle's extra weapon slots rate the weapon for the other kind of target as it fires
   behind the main one (3256). It wears a piece only when it adds strength, so a piece that slows the unit more than
   it helps is left off, and fills an extra weapon slot only when the weapon adds to the damage that lands: a slot
   the alternating weapon would not add to takes the other one, and stays empty when neither would (3259). It skips
@@ -409,7 +409,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   or its hard damage through that armor, is strongest, a tie going to the higher average of the two, then by name
   (3379). Each counts a weapon only against what it hits, its hard damage by the share of the enemy vehicles met that
   fly, as the strength rating does (3483). At peace both count no armor, and the Building weapons page's slot rows show the hard damage through the
-  armor the picks count. The armor is the average of the enemy vehicles the empire remembers meeting in its own
+  armor and at the reference speed the picks count (3494). The armor is the average of the enemy vehicles the empire remembers meeting in its own
   ground fights, of the empires at war with it (3380), worked out again at each of the empire's turns and at load.
   With no enemy vehicles met the picks assume 0.75 armor; when no weapon gets through the armor, Vehicle automatic
   takes the best on average counting no armor, and Balanced the weapon with the most soft damage, every weapon's
@@ -471,11 +471,15 @@ A tech unlocks pieces as it unlocks ground weapons:
   hits at 15% less of its chance (after the falloff with distance), less 1.5 points for each level of its squad, so
   nothing at level 10. A guided weapon (`Tag_Guided`) and a unit wearing a `Stabilized` piece lose nothing; a unit
   standing still, a unit at speed 0 and a combat building never lose it (3230).
-- A shot at an airborne unit, a combat building's too, hits at 25% less of its chance unless the weapon is guided
-  (3234). A weapon with less than 10 range, such as claws and talons, cannot hit an airborne unit, so its wielder
+- A target's speed, its body's with what its weapons and pieces add, comes off every shot's hit chance, whether the
+  target moves or not, as it is taking evasive action: off the weapon's own chance, before a piece's `HitChanceBonus`,
+  the falloff with distance and the moving-fire penalty (3490, 3492). A guided weapon loses nothing, and neither does a
+  shot at a target within 5 of its shooter, in melee (3490, 3493). A chance that ends under 1% is 1%, and such a shot
+  is never a critical hit (3491, 3495). An airborne unit has no miss of its own: its speed makes it hard to hit, as
+  any unit's does (3493; 3234 is replaced). A weapon with less than 10 range, such as claws and talons, cannot hit an airborne unit, so its wielder
   never picks one as a target and goes for the combat building, or nothing, when only airborne enemies are left; the
-  Armory's Hits row leaves airborne units out for such a weapon (3287). A squad's strength does not count being
-  airborne yet (3288).
+  Armory's Hits row leaves airborne units out for such a weapon (3287). A squad's strength counts being airborne only
+  through its speed, as evasion (3288, 3494).
 - A weapon fires only at what its `Hits` letters name: soldiers and creatures (I), ground vehicles and combat
   buildings (V) and airborne vehicles (A). Its wielder picks targets only among those, the combat building too, and
   holds fire while none is there (3482, 3485). The AI's heavy teams carry only a weapon that hits combat buildings.
@@ -494,10 +498,14 @@ A tech unlocks pieces as it unlocks ground weapons:
   shields, healing, armor and the damage their weapons land in a reference fight, the average of their soft and hard
   damage (3376), a weapon's soft damage counting only if it hits soldiers and its hard damage for the share of
   vehicles it hits: the ground ones if it hits V, the airborne ones if it hits A and reaches them, by the share of
-  the enemy vehicles the empire's fights met that fly, none outside the AI's picks (3483): a fresh Space Marines squad with
-  the Basic Rifle and no armor rates 10 x sqrt(1.2 x 2.4), about 17: its 240 HP 1.2 times the reference squad's 200
-  and its damage 2.4 times the reference squad's 4 a second (2966 A, 3251, 3276, 3471). The reference damage becomes
-  10 a second when step 4c sets the vanilla weapons' damage (3464).
+  the enemy vehicles the empire's fights met that fly, none outside the AI's picks (3483). It counts the squad's average
+  speed as evasion, its effective HP times 50 over 50 less its speed, as against a reference shot of 50%, and each
+  weapon's chance against a reference target's speed, 5 for soldiers and 10 for vehicles, unless it is guided (3494): a
+  fresh Space Marines squad with the Basic Rifle and no armor rates 10 x sqrt(1.2 x 50/45 x 2.4 x 0.81), about 16: its
+  240 HP 1.2 times the reference squad's 200, its speed of 5 making it last 50/45 as long, and its damage 2.4 times
+  the reference squad's 4 a second, of which its 40% rifle lands 35/40 against soldiers and 30/40 against vehicles
+  (2966 A, 3251, 3276, 3471). The reference damage becomes 10 a second when step 4c sets the vanilla weapons' damage
+  (3464).
 - The reference fight (3251, 3253-3256): a target standing still 100 away, half the field (`ReferenceFightDistance`).
   The unit walks at its full speed until the target is within its first weapon's max range, then on to that weapon's
   effective range if its team closes in, or stands there if it does not, and fires for 60 s
@@ -1048,7 +1056,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3196 | On the research screen a ground weapon or piece shows its own picture, kept to its shape, in place of the soldier or vehicle that carries it; one without a picture yet still shows its carrier. Amends 2988 and 3064; the Codex line says so (Gilad, 2026-12-16). |
 | 3197 | A ground beam's `DamageAmount` is damage a second, not a ship beam's damage a frame (Gilad, 2026-12-16). [Amended by 3372: `GroundDamageSoft` and `GroundDamageHard`, each a second.] |
 | 3198 | Armor, less armor piercing, is taken off each second of a beam, so a beam no stronger a second than the armor left does nothing, as a shot no stronger than it does nothing; a critical beam ignores armor for its whole run (Gilad, 2026-12-16). |
-| 3199 | When its target falls, a beam that hit swings to the enemy nearest where its target stood, within the shooter's reach, for the rest of its time, with no new roll; a beam that missed ends instead (Gilad, 2026-12-16). [Amended by 3234 and 3287: it passes over airborne units it cannot hit, and an unguided beam rolls the airborne miss when it swings onto one.] |
+| 3199 | When its target falls, a beam that hit swings to the enemy nearest where its target stood, within the shooter's reach, for the rest of its time, with no new roll; a beam that missed ends instead (Gilad, 2026-12-16). [Amended by 3287: it passes over airborne units it cannot hit. 3234's airborne miss on a swing went with it in 3493.] |
 | 3200 | Vanilla gets two beam weapons (Gilad, 2026-12-16). |
 | 3201 | The rest of the beam proposal, its open choices answered by 3197-3200: one hit and one critical roll when a beam starts; it stays on its target for its `BeamDuration`, and the weapon is ready again its `BeamDuration` plus `FireDelay` after it started; a shield takes it first; it ends when its target gets out of reach or its shooter falls or changes sides; combat buildings fire beams the same way, reaching their whole tile; a running beam is saved; the zoomed fight draws it from its start to its end, fading in and out; the Armory, the research popup and the Codex give its numbers, and its damage per second counts its beam time (Gilad, 2026-12-16). |
 | 3202 | The four rifle pictures are remade once more with simple bold shapes, few large panels and minimal detail, in the same metal; later weapon pictures are made the same way. Amends 3195 (Gilad, 2026-12-16). [Replaced by 3262.] |
@@ -1083,7 +1091,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3231 | Every ground weapon and every armor and gear piece weighs a number of speed points, in place of 3175's shares of speed and their 90% cap: a unit's speed is its body's speed less the weights of all it carries, and it can fall to 0, where the unit stays where it is and fires from there. The weights for now: the Basic and Laser Rifles 0; the heavier rifles and the beam rifles 0.25; the Plasma Thrower, the Rocket Launcher and vehicle weapons 0.5; infantry vests 0.25; Heavy Plate 0.75; vehicle armor pieces 0.5; shields 0.25; kits 0 (Gilad, 2026-12-17). |
 | 3232 | Jump Jets, 3164's jump pack for infantry, add 3 speed points (Gilad, 2026-12-17). |
 | 3233 | A vehicle troop type's XML can mark it airborne. An airborne body has at most 3 weapon slots and 2 gear slots, and the Armory and its tooltip say it is airborne (Gilad, 2026-12-17). [Amended by 3481: 3 weapon slots and 4 equipment slots.] |
-| 3234 | Unguided weapons hit an airborne unit at 25% less of their chance; guided weapons hit it as they hit anything else (Gilad, 2026-12-17). |
+| 3234 | Unguided weapons hit an airborne unit at 25% less of their chance; guided weapons hit it as they hit anything else (Gilad, 2026-12-17). [Replaced by 3493: its speed makes it hard to hit.] |
 | 3235 | Airborne squads take tiles and buildings as any other squad does (Gilad, 2026-12-17). |
 | 3236 | Vanilla gets an airborne vehicle with its own side-on idle and attack frames, painted in ComfyUI (Gilad, 2026-12-17). [Amended by 3286: the Ancient Assault Drone and one for each race.] |
 | 3237 | The AI's automatic troop designs keep every unit's speed above 0 (Gilad, 2026-12-17). |
@@ -1136,7 +1144,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3285 | A: a wreck burns its first 5 s even if the fight ends sooner, so the fight's last vehicle burns too; only the smoke after its flames stops with the fight (Gilad, 2026-12-18). |
 | 3286 | C: the Ancient Assault Drone becomes airborne, and each race gets an airborne vehicle of its own (Gilad, 2026-12-18). |
 | 3287 | B: a weapon with less than 10 range cannot hit an airborne unit at all, so its wielder, or a combat building's slot, never picks one as a target. Vanilla's are the creatures' claws, mandibles and talons, at 5 (Gilad, 2026-12-18). |
-| 3288 | A: a squad's strength does not count being airborne until the balance pass after phase 5 (Gilad, 2026-12-18). |
+| 3288 | A: a squad's strength does not count being airborne until the balance pass after phase 5 (Gilad, 2026-12-18). [Amended by 3494: its speed counts as evasion.] |
 | 3289 | Each race also gets a ground vehicle of its own, and the Spider Tank becomes one race's (Gilad, 2026-12-18). |
 | 3290 | A: the races' own airborne and ground vehicles come in phase 5, with its balance pass; which race gets the Spider Tank, the technologies that unlock them and their art are decided then. Phase 4 ends with the Ancient Assault Drone airborne, the crash and the Codex (Gilad, 2026-12-18). [Amended by 3292: the Codex moves to phase 5.] |
 | 3291 | B, with C's smoke trail: a killed airborne unit crashes over 0.6 s, falling from its height faster and faster while it tips nose-down by 35 degrees, its jets out, trailing smoke; one that was moving keeps its speed and direction while it falls, one standing still slides 2 forward; where it lands it bursts as an explosion and turns to its wreck, whose fire (3283) starts then (Gilad, 2026-12-18; from a preview of three). |
@@ -1315,6 +1323,14 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3483 | A: the squad strength rating and the AI's picks count a weapon only against what it hits, and the AI's memory of the enemy vehicles its fights met keeps whether each flies, the share that does weighing a weapon's hits against vehicles (Gilad, 2026-12-22). |
 | 3484 | A: armor and gear pieces mount by the same letters (Gilad, 2026-12-22). |
 | 3485 | A, amended: no letter for creatures: their weapons mount I and no technology unlocks them, so no empire's design offers them, and a creature, a body no technology unlocks, is hit as I. Combat buildings take weapons that mount on V and are hit as V. Vanilla's infantry items mount I, its vehicle items VA, and every weapon's Hits is x. The old words are not read, Saturn having no mods yet (Gilad, 2026-12-22). |
+| 3490 | A target's speed comes off the hit chance of every weapon, whether the target moves or not: it is taking evasive action. Not when the target is within melee range, 5 (Gilad, 2026-12-22). |
+| 3491 | A hit chance of 0 or below is 1%, and such a shot cannot be a critical hit (Gilad, 2026-12-22). [Amended by 3495.] |
+| 3492 | B: the speed comes off the weapon's own hit chance, before a piece's hit chance bonus, the falloff with distance and the moving-fire penalty (Gilad, 2026-12-22, over A, off the final chance). |
+| 3493 | B: airborne units lose their 25% miss, their speed doing that work now; guided weapons ignore the speed penalty. Replaces 3234's miss (Gilad, 2026-12-22). |
+| 3494 | A: the strength rating counts a squad's speed as evasion and each weapon's chance against a reference target's speed, 5 for soldiers and 10 for vehicles, and so do the AI's weapon, building and piece picks. The evasion is against a reference shot of 50% (Gilad, 2026-12-22; the 50% Claude's, kept by 3497). |
+| 3495 | A: any chance under 1% becomes 1%, not only 0 or below, and a chance raised to 1% cannot be a critical hit. Amends 3491 (Gilad, 2026-12-22). |
+| 3497 | A: the evasion's reference shot hits 50% of the time, the middle of vanilla's ground weapons, 40 to 65%; one constant, `GroundFight.ReferenceHitChance`, for the balance pass to retune once step 4c sets the weapons' chances (Gilad, 2026-12-22, over the Basic Rifle's 40%, one chance for each kind of squad, or the chances of the enemy weapons met). |
+| 3496 | The speed rules are step 4j, built after step 4i's mount and hit letters and before step 4c's vanilla values (Gilad, 2026-12-22). |
 
 ## How ground combat worked before Saturn
 
@@ -2057,6 +2073,9 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
   - [x] 4i. Equipment slots in place of the armor slot, on every body, with piece groups (3475-3481, 3489), and
     where a weapon or piece mounts and what a weapon hits, as letters, a creature being a body no technology unlocks
     (3482-3485).
+  - [x] 4j. A target's speed off every shot's hit chance, from the weapon's own chance, but for guided weapons and in
+    melee; a chance under 1% is 1% and never critical; no airborne miss; the strength rating, the building picks and
+    the AI's picks counting speed as evasion and each weapon's chance against reference speeds (3490-3496).
   - [x] 4h. The Armory as one screen: a title bar with ARMORY and a tab for each page, Troop designs, Building weapons
     and Troop Doctrine, drafts kept across the pages and one question about them on leaving (3418, 3419).
 
@@ -2179,9 +2198,8 @@ Open (2026-12-18):
   3308's rule holds. From phase 5, step 1c (3318).
 - [ ] **5. Codex and tooltips**, for phases 4, 5 and 6, written last (3292, 3339). The Battle, Landing and
   Bombardment entries, whatever phase 4's text says about tiles, and what steps 1 to 4 here change. From phase 4:
-  - Airborne units: their slots, unguided weapons hitting them 25% less, no weapon under 10 range reaching them
-    unless its wielder flies too (3336, also in the airborne tooltip `TroopAirborneTip`), the
-    beam swing, their look and the crash.
+  - Airborne units: their slots, their speed making them hard to hit (3493), no weapon under 10 range reaching them
+    unless its wielder flies too (3336, also in the airborne tooltip `TroopAirborneTip`), their look and the crash.
   - Fallen units: a soldier's body, a vehicle's wreck at once, the wreck's fire and smoke.
   - An entry for the Armory: designs, teams and their shares, Close in, the squad's color, Default and Obsolete, premade
     designs and mods, refitting squads, repricing queued squads when a design is saved and refusing to delete a queued
@@ -2226,6 +2244,12 @@ Open (2026-12-18):
     in both attacks"; buildings have HP now, the Capital City 1000 (3459-3461).
   - Bombardment (`CodexGroundCombatBombardmentText`): a hit unit loses its share of the bomb's damage "less the same
     share of its armor"; now less its whole armor, every unit counting in full (3471).
+
+  From phase 5, step 4j (found 2026-12-22):
+  - Squads and Weapons (`CodexGroundCombatSquadsText`), "within which its shots hit at their full chance", and The
+    Battle (`CodexGroundCombatBattleText`), "Range and aim": a target's speed comes off every unguided shot's chance
+    beyond 5 of it, a chance under 1% being 1% and never critical, and a Scope's quarter adds to what the speed leaves
+    (3490-3495).
 
   From phase 5, step 4i (found 2026-12-22):
   - Squads and Weapons (`CodexGroundCombatSquadsText`): "a design can give each team an armor piece"; armor now goes
@@ -2301,7 +2325,7 @@ Open (2026-12-18):
   - Squads (`CodexGroundCombatSquadsText`): "Infantry squads have twenty soldiers, tanks and drones four, and the
     larger creatures eight", "a squad of twenty fires as hard as its troop's numbers say", and "A fresh squad of
     Space Marines in their premade design with no bonuses has 20"; now twelve and three, the Skeletons twenty, the
-    Antlions sixteen and the Wyverns twelve, every unit firing at its weapon's own rate, and about 17 (3276, 3471,
+    Antlions sixteen and the Wyverns twelve, every unit firing at its weapon's own rate, and about 16 (3276, 3471,
     3472).
 
   From phase 5, step 2b-1 (found 2026-12-19):
@@ -2368,7 +2392,8 @@ Nothing open. Notes for later:
   with every soldier a cannon hit kills while rifle fire spreads over all four tanks. Heavy teams (3093) answer it in play.
 - Balance pass, squad size (3276): with 12 soldiers a fresh Space Marines squad rated about 15.5 in place of 20, its
   HP 120 in place of 200, its firepower the same; with 20 HP a soldier, every soldier firing at full rate and the
-  reference squad's 200 HP it rates about 17 (3464, 3471). Flat strength numbers outside the field now buy more squads: the
+  reference squad's 200 HP, its speed as evasion and its rifle's chance against reference speeds it rates about 16
+  (3464, 3471, 3494). Flat strength numbers outside the field now buy more squads: the
   AI's `LeastTroopStrengthOffEnemyPlanets` of 40 was two fresh squads and is now three, and a ship's mechanical boarding
   defense (10, 30 or 50) weighs more against a squad, as with 3033 A.
 - Hits letters (3482) let a mod make two squads that cannot hit each other on one tile: their fight never ends and

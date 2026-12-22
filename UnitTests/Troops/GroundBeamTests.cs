@@ -265,10 +265,12 @@ public class GroundBeamTests : StarDriveTest
     {
         AddBeam(damage: 3f, duration: 5f, delay: 100f, hit: 0f);
         (_, _, Troop targets) = Duel();
+        Tick(0.02f);
+        AssertEqual(1, Field.Beams?.Count ?? 0, "setup: a beam runs");
+        Field.Beams[0].Hit = false;
+        targets.Units[0].HP = Full;
         Tick(0.5f);
-        AssertEqual(1, Field.Beams?.Count ?? 0, "setup: a beam that missed runs");
-        Assert.IsFalse(Field.Beams[0].Hit, "setup: it missed");
-        AssertEqual(0.001f, Full, targets.Units[0].HP, "and does nothing");
+        AssertEqual(0.001f, Full, targets.Units[0].HP, "a beam that missed, as a 0% one does but one time in a hundred (3491), does nothing");
 
         targets.Units[0].HP = 0f;
         Tick(0.1f);

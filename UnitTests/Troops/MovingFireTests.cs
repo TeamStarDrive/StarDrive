@@ -69,6 +69,7 @@ public class MovingFireTests : StarDriveTest
     {
         Troop marines = ResourceManager.CreateTroop("Space Marine", Player);
         Homeworld.AddTroop(marines);
+        marines.UnitSpeed = 0f;
         foreach (TroopUnit unit in marines.Units)
         {
             unit.Weapon = null;

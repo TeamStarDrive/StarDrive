@@ -304,13 +304,13 @@ public class GroundShieldTests : StarDriveTest
         AssertEqual(0.001f, 4f * shielded.TotalUnits, shielded.TotalShields(livingOnly: false), "setup: 4 for every soldier");
         IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull("Basic Rifle");
         float Landed(Troop squad)
-            => squad.GroundDamagePerSecond(Player, hard: false) * GroundFight.AimFactor(rifle, rifle, false, squad.SpeedOf(squad.Units[0]), 0, false);
-        AssertEqual(0.001f, Troop.StrengthOf(plain.MaxHP, Landed(shielded), 0f, false, 4f * shielded.TotalUnits),
+            => RatedDamagePerSecond(squad, Player, rifle) * GroundFight.AimFactor(rifle, rifle, false, squad.SpeedOf(squad.Units[0]), 0, false);
+        AssertEqual(0.001f, Troop.StrengthOf(plain.MaxHP, Landed(shielded), 0f, false, 4f * shielded.TotalUnits, shielded.SpeedOf(shielded.Units[0])),
                     shielded.StrengthFor(Player), "the shields count as HP (3178), the damage at the speed the shield leaves (3251)");
         Troop armored = Squad(Marines("Personal Shield", armor: "Crystal Weave"), Player);
         float dps = Landed(armored);
-        float effectiveHP = armored.MaxHP * Troop.ReferenceSoftShot / Troop.ReferenceShotThroughArmor(armored.AverageArmor(livingOnly: false), vehicle: false)
-                          + 4f * armored.TotalUnits;
+        float effectiveHP = (armored.MaxHP * Troop.ReferenceSoftShot / Troop.ReferenceShotThroughArmor(armored.AverageArmor(livingOnly: false), vehicle: false)
+                          + 4f * armored.TotalUnits) * Troop.Evasion(armored.SpeedOf(armored.Units[0]));
         float expected = Troop.ReferenceSquadStrength
                        * (float)System.Math.Sqrt(effectiveHP * dps / (Troop.ReferenceSquadHP * Troop.ReferenceSquadDPS));
         AssertEqual(0.01f, expected, armored.StrengthFor(Player), "as HP that armor does not protect, since a shield takes hits before armor");

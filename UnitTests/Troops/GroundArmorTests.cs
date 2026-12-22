@@ -502,14 +502,14 @@ public class GroundArmorTests : StarDriveTest
     public void TheAIsBuildingWeaponPickCountsArmorPiercingAgainstTheEnemysVehicles()
     {
         IWeaponTemplate plain = AddPiercer(damage: 4f, armorPiercing: 0);
-        AssertEqual(0.001f, Player.BuildingPickDamagePerSecond(plain) / 4f, Player.BuildingPickDamagePerSecond(plain, new ArmorAndResist(3f, 1f)),
+        AssertEqual(0.001f, Player.BuildingPickDamagePerSecond(plain, default) / 4f, Player.BuildingPickDamagePerSecond(plain, new ArmorAndResist(3f, 1f)),
                     "setup: an armor of 3 leaves 1 of 4");
         AssertEqual(0f, Player.BuildingPickDamagePerSecond(plain, new ArmorAndResist(5f, 1f)), "and an armor of 5 deflects it all (3465)");
         IWeaponTemplate level1 = AddPiercer(damage: 4f, armorPiercing: 1);
-        AssertEqual(0.001f, Player.BuildingPickDamagePerSecond(level1) / 4f, Player.BuildingPickDamagePerSecond(level1, new ArmorAndResist(3f, 1f)),
+        AssertEqual(0.001f, Player.BuildingPickDamagePerSecond(level1, default) / 4f, Player.BuildingPickDamagePerSecond(level1, new ArmorAndResist(3f, 1f)),
                     "armor piercing 1 does not pierce an AP resist of 1 (3438)");
         IWeaponTemplate level2 = AddPiercer(damage: 4f, armorPiercing: 2);
-        AssertEqual(0.001f, Player.BuildingPickDamagePerSecond(level2), Player.BuildingPickDamagePerSecond(level2, new ArmorAndResist(30f, 1f)),
+        AssertEqual(0.001f, Player.BuildingPickDamagePerSecond(level2, default), Player.BuildingPickDamagePerSecond(level2, new ArmorAndResist(30f, 1f)),
                     "armor piercing 2 does, gets it all through whatever the armor, and no more");
     }
 

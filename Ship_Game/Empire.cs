@@ -1219,7 +1219,9 @@ namespace Ship_Game
         float BuildingPickDps(IWeaponTemplate weapon, bool hard)
         {
             float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(weapon, data, hard);
-            return weapon.HitChance > 0f ? dps * GroundFight.HitChanceAt(weapon, GroundFight.BuildingPickDistance) / weapon.HitChance : 0f;
+            float speed = hard ? GroundFight.ReferenceVehicleSpeed : GroundFight.ReferenceSoldierSpeed;
+            float chance = GroundFight.AtLeastLeastChance(GroundFight.HitChanceAt(weapon, GroundFight.BuildingPickDistance, 0f, speed), out _);
+            return weapon.HitChance > 0f ? dps * chance / weapon.HitChance : 0f;
         }
 
         public float BuildingPickDamagePerSecond(IWeaponTemplate weapon, ArmorAndResist armor)

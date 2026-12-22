@@ -14,8 +14,8 @@ namespace UnitTests.Troops;
 
 /// <summary>
 /// A vehicle troop type's XML can mark it Airborne (3233): it carries at most 3 weapons and 4 equipment pieces, the Armory
-/// says it is airborne, and unguided weapons, a combat building's too, hit it at 25% less of their chance while guided
-/// ones hit it as anything else (3234); a weapon with less than 10 range cannot hit it at all, so its wielder never
+/// says it is airborne, and it is hit as any other unit, at the chance its speed leaves, with no miss of its own (3493);
+/// a weapon with less than 10 range cannot hit it at all, so its wielder never
 /// picks it as a target (3287), unless the wielder flies too (3336). An infantry body marked Airborne fights on the ground. In the zoomed fight an
 /// airborne unit flies 0.6 of its picture's height above its shadow, bobbing out of step with the others, with two
 /// flickering orange jets under its hull that its XML can move and recolor, and its bars above it (3238-3241).
@@ -27,6 +27,7 @@ public class AirborneTests : StarDriveTest
     readonly Planet Homeworld;
     readonly Troop Tank;
     bool TankWasAirborne;
+    float TankSpeed;
     int TankWeaponSlots, TankGearSlots;
 
     public AirborneTests()
@@ -38,6 +39,7 @@ public class AirborneTests : StarDriveTest
         Player.UnlockEmpireTroop("Spider Tank");
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Tank), "setup: the Spider Tank");
         TankWasAirborne = Tank.Airborne;
+        TankSpeed = Tank.UnitSpeed;
         TankWeaponSlots = Tank.WeaponSlots;
         TankGearSlots = Tank.GearSlots;
     }
@@ -46,6 +48,7 @@ public class AirborneTests : StarDriveTest
     public void RestoreTheTank()
     {
         Tank.Airborne = TankWasAirborne;
+        Tank.UnitSpeed = TankSpeed;
         Tank.WeaponSlots = TankWeaponSlots;
         Tank.GearSlots = TankGearSlots;
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
@@ -55,7 +58,7 @@ public class AirborneTests : StarDriveTest
     {
         return new WeaponTemplate
         {
-            UID = Gun, Name = Gun, GroundDamageSoft = 0.001f, GroundDamageHard = 0.001f, HitChance = 100f, FireDelay = 100f, ProjectileCount = 50,
+            UID = Gun, Name = Gun, GroundDamageSoft = 0.001f, GroundDamageHard = 0.001f, HitChance = 100f, FireDelay = 100f, ProjectileCount = 200,
             ProjectileSpeed = 100f, GroundEffectiveRange = 200f, GroundMaxRange = 200f, GroundTarget = GroundTarget.Units,
             Tag_Guided = guided,
         };
@@ -99,10 +102,19 @@ public class AirborneTests : StarDriveTest
     float HitShareOfOneVolley(bool airborne, bool guided)
     {
         Tank.Airborne = airborne;
+        Tank.UnitSpeed = 20f;
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         ResourceManager.AddGroundWeaponForTesting(Weapon(guided));
         (Planet p, Troop soldiers, Troop tanks) = Lanes();
         Assert.AreEqual(airborne, tanks.IsAirborne, "setup: the tanks fly or not");
+        foreach (TroopUnit unit in tanks.Units)
+        {
+            unit.Weapon = null;
+            TakeOffPieces(unit);
+        }
+        foreach (TroopUnit unit in soldiers.Units)
+            TakeOffPieces(unit);
+        AssertEqual(0.001f, 20f, tanks.SpeedOf(tanks.Units[0]), "setup: every tank at speed 20");
         GroundShotInFlight[] volley = new GroundShotInFlight[0];
         for (int i = 0; i < 20 && volley.Length < 500; ++i)
         {
@@ -114,14 +126,14 @@ public class AirborneTests : StarDriveTest
     }
 
     [TestMethod]
-    public void UnguidedWeaponsHitAnAirborneUnitAtAQuarterLessOfTheirChanceAndGuidedOnesAsAnythingElse()
+    public void AnAirborneUnitIsHitAsAnyOtherAtTheChanceItsSpeedLeaves()
     {
         float ground = HitShareOfOneVolley(airborne: false, guided: false);
-        Assert.AreEqual(1f, ground, 0.0001f, "a 100% weapon hits a tank on the ground every time");
+        Assert.AreEqual(0.8f, ground, 0.06f, "a 100% weapon hits a tank of speed 20 on the ground four times in five (3490)");
         float unguided = HitShareOfOneVolley(airborne: true, guided: false);
-        Assert.AreEqual(0.75f, unguided, 0.06f, "but an airborne one only three times in four");
+        Assert.AreEqual(0.8f, unguided, 0.06f, "and an airborne one as often, with no miss of its own (3493)");
         float guided = HitShareOfOneVolley(airborne: true, guided: true);
-        Assert.AreEqual(1f, guided, 0.0001f, "while a guided weapon still hits it every time");
+        Assert.AreEqual(1f, guided, 0.0001f, "while a guided weapon hits it every time");
     }
 
     bool AntlionsGoFor(bool airborne)
@@ -243,30 +255,6 @@ public class AirborneTests : StarDriveTest
         for (int i = 0; i < 10; ++i)
             GroundFight.Update(Homeworld, 0.02f);
         Assert.IsTrue(building.GroundSlotTargets.Any(t => t != null && tanks.Units.ContainsRef(t)), "an autocannon can");
-    }
-
-    [TestMethod]
-    public void AnUnguidedBeamSwingingOntoAnAirborneUnitRollsItsMissAndAGuidedOneDoesNot()
-    {
-        IWeaponTemplate unguided = Weapon(guided: false);
-        IWeaponTemplate guided = Weapon(guided: true);
-        Troop ground = ResourceManager.CreateTroop("Spider Tank", Player);
-        Tank.Airborne = true;
-        Troop flying = ResourceManager.CreateTroop("Spider Tank", Player);
-        var random = new SeededRandom(11);
-        int lands = 0, guidedLands = 0, groundLands = 0;
-        const int Tries = 4000;
-        for (int i = 0; i < Tries; ++i)
-        {
-            if (GroundFight.SwingLands(unguided, flying, random)) ++lands;
-            if (GroundFight.SwingLands(guided, flying, random)) ++guidedLands;
-            Tank.Airborne = false;
-            if (GroundFight.SwingLands(unguided, ground, random)) ++groundLands;
-            Tank.Airborne = true;
-        }
-        Assert.AreEqual(0.75, lands / (double)Tries, 0.04, "three swings in four land on an airborne unit");
-        AssertEqual(Tries, guidedLands, "every guided one does");
-        AssertEqual(Tries, groundLands, "as does every swing onto a unit on the ground");
     }
 
     [TestMethod]

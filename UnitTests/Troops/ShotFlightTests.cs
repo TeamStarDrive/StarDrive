@@ -63,6 +63,7 @@ public class ShotFlightTests : StarDriveTest
         for (int i = 1; i < SquadUnits; ++i)
             invaders.DamageUnit(invaders.Units[i], 1000f);
         defenders.UnitSpeed = 0f;
+        invaders.UnitSpeed = 0f;
         defenders.Units[0].Weapon = Killer;
         defenders.Units[0].Cooldown = 0.05f;
         defenders.Units[0].Target = invaders.Units[0];
@@ -101,6 +102,7 @@ public class ShotFlightTests : StarDriveTest
         Troop defenders = Place("Space Marine", Player);
         Troop attackers = Place("Space Marine", Enemy);
         AssertEqual(SquadUnits, defenders.Units.Count, "setup: a Space Marines squad has twelve soldiers");
+        defenders.UnitSpeed = 0f;
         for (int i = 0; i < SquadUnits; ++i)
         {
             TroopUnit d = defenders.Units[i];

@@ -22574,7 +22574,7 @@ TroopUnitsAirborne:
  ENG: "{0} units, airborne"
 TroopAirborneTip:
  Id: 7541
- ENG: "Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons, cannot hit it, and other unguided weapons hit it at 25% less of their chance; guided weapons hit it as they hit anything else. It carries at most 3 weapons and 4 equipment pieces, and it takes tiles and buildings as any other squad does."
+ ENG: "Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons, cannot hit it, and its speed comes off every other unguided weapon's chance to hit it, as any unit's speed does. It carries at most 3 weapons and 4 equipment pieces, and it takes tiles and buildings as any other squad does."
 BalancedAutomatic:
  Id: 7544
  ENG: "Balanced automatic"

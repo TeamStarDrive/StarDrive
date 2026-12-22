@@ -2860,7 +2860,7 @@ namespace Ship_Game
             if (!WeaponTemplate.DealsGroundDamage(w))
                 Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no GroundDamageSoft or GroundDamageHard, so it does no damage: ground weapons do not read DamageAmount");
             if (w.HitChance <= 0f)
-                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it never hits");
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it hits only 1% of the time");
             if (TakesTooLongToCrossTheBattlefield(w))
                 Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} takes over {GroundFight.SlowestFieldCrossing} s to cross the battlefield: raise its ProjectileSpeed");
             if (w.BaseRange > 0f && w.GroundEffectiveRange <= 0f)

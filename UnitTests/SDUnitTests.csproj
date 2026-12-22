@@ -273,6 +273,7 @@
     <Compile Include="Troops\BuildingWeaponPickTests.cs" />
     <Compile Include="Troops\BuildingGroundHPTests.cs" />
     <Compile Include="Troops\GroundMountTests.cs" />
+    <Compile Include="Troops\HitChanceSpeedTests.cs" />
     <Compile Include="Troops\TroopBuildListTests.cs" />
     <Compile Include="Troops\TroopStrengthRatingTests.cs" />
     <Compile Include="Troops\HitFalloffAndReachTests.cs" />

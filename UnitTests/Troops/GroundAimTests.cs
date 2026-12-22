@@ -173,6 +173,7 @@ public class GroundAimTests : StarDriveTest
         Homeworld.AddTroop(shooters);
         Troop targets = Squad("Space Marine");
         Homeworld.AddTroop(targets);
+        targets.UnitSpeed = 0f;
         foreach (TroopUnit unit in targets.Units)
         {
             unit.Weapon = null;
@@ -248,8 +249,11 @@ public class GroundAimTests : StarDriveTest
         float fresh = plain.StrengthFor(Player);
 
         Troop jets = Squad("Space Marine", "Jump Jets");
-        AssertEqual(0.001f, fresh * Root(GroundFight.AimFactor(rifle, rifle, false, 8f, 0, false)), jets.StrengthFor(Player),
-                    "Jump Jets bring them to the fight sooner (3253)");
+        float plainSpeed = plain.SpeedOf(plain.Units[0]), jetsSpeed = jets.SpeedOf(jets.Units[0]);
+        AssertEqual(0.001f, fresh * Root(GroundFight.AimFactor(rifle, rifle, false, jetsSpeed, 0, false)
+                                         / GroundFight.AimFactor(rifle, rifle, false, plainSpeed, 0, false)
+                                         * Troop.Evasion(jetsSpeed) / Troop.Evasion(plainSpeed)), jets.StrengthFor(Player),
+                    "Jump Jets bring them to the fight sooner (3253) and make them harder to hit (3494)");
         Assert.IsTrue(jets.StrengthFor(Player) > fresh * 1.025f, "and that counts");
 
         Troop scoped = Squad("Space Marine", "Scope");
@@ -320,7 +324,8 @@ public class GroundAimTests : StarDriveTest
         Enemy.UnlockEmpireGroundGear("Scope");
         Assert.AreEqual(LongGun, Enemy.AutomaticTroopDesign("Space Marine").WeaponOf(0), "setup: a sure-hit gun");
         Assert.AreEqual("Jump Jets", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0), "still first");
-        Assert.IsFalse(WearsPiece(Enemy.AutomaticTroopDesign("Space Marine"), 0, "Scope"), "a Scope adds nothing to a sure hit");
+        Assert.IsTrue(WearsPiece(Enemy.AutomaticTroopDesign("Space Marine"), 0, "Scope"),
+                      "a Scope gives back what a moving target's speed takes off even a sure hit, so it takes the next slot (3494)");
 
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         ResourceManager.RemoveGroundWeaponForTesting(LongGun);

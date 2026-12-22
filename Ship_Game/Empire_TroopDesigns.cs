@@ -420,12 +420,13 @@ namespace Ship_Game
         GroundGear BestPiece(Troop body, Array<GroundGear> worn, float speed, IWeaponTemplate main)
         {
             GroundGear best = null;
-            float bestRating = EffectiveHPWith(body, worn, null) * AimWith(main, speed, worn, null);
+            float bestRating = EffectiveHPWith(body, worn, null) * Troop.Evasion(System.Math.Max(speed, 0f)) * AimWith(main, speed, worn, null);
             foreach (GroundGear piece in ResourceManager.AllGroundGear)
             {
                 if (!CanWear(body, piece) || worn.ContainsRef(piece) || WearsGroupOf(worn, piece) || Stops(body, speed + SpeedOn(body, piece)))
                     continue;
-                float rating = EffectiveHPWith(body, worn, piece) * AimWith(main, speed + SpeedOn(body, piece), worn, piece);
+                float after = speed + SpeedOn(body, piece);
+                float rating = EffectiveHPWith(body, worn, piece) * Troop.Evasion(System.Math.Max(after, 0f)) * AimWith(main, after, worn, piece);
                 if (rating > bestRating
                     || best != null && rating == bestRating && (SpeedOn(body, piece) > SpeedOn(body, best)
                                         || SpeedOn(body, piece) == SpeedOn(body, best) && (piece.GroundCost < best.GroundCost
@@ -446,7 +447,8 @@ namespace Ship_Game
                 aim.Add(worn[i]);
             if (piece != null)
                 aim.Add(piece);
-            return GroundFight.HitChanceFactor(weapon, aim.HitChanceBonus)
+            return (GroundFight.HitChanceFactor(weapon, aim.HitChanceBonus, GroundFight.ReferenceSoldierSpeed)
+                  + GroundFight.HitChanceFactor(weapon, aim.HitChanceBonus, GroundFight.ReferenceVehicleSpeed)) / 2f
                  * GroundFight.AimFactor(weapon, weapon, keepsRange: false, System.Math.Max(speed, 0f), data.MinimumTroopLevel, aim.Stabilized);
         }
 
@@ -476,10 +478,11 @@ namespace Ship_Game
         float DamagePerSecondAimedAt(Troop body, IWeaponTemplate w, GroundTarget? aim, float airShare)
         {
             float soft = aim == GroundTarget.Buildings ? 0f
-                       : WeaponTemplate.GroundDamagePerSecondWithTechs(w, data, hard: false) * GroundFight.SoldierHitShare(w);
+                       : WeaponTemplate.GroundDamagePerSecondWithTechs(w, data, hard: false) * GroundFight.SoldierHitShare(w)
+                       * GroundFight.HitChanceFactor(w, 0f, GroundFight.ReferenceSoldierSpeed);
             float hard = aim == GroundTarget.Units ? 0f
                        : WeaponTemplate.GroundDamagePerSecondWithTechs(w, data, hard: true)
-                       * (aim == GroundTarget.Buildings && !GroundFight.HitsBuildings(w) ? 0f : GroundFight.VehicleHitShare(w, body.IsAirborne, airShare));
+                       * (aim == GroundTarget.Buildings && !GroundFight.HitsBuildings(w) ? 0f : GroundFight.VehicleHitShare(w, body.IsAirborne, airShare)) * GroundFight.HitChanceFactor(w, 0f, GroundFight.ReferenceVehicleSpeed);
             return aim == null ? (soft + hard) / 2f : soft + hard;
         }
 

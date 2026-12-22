@@ -904,8 +904,11 @@ namespace Ship_Game
 
         public static float MovingFirePenaltyAt(int level) => Math.Max(MovingFirePenalty - MovingFirePenaltyPerLevel * level, 0f);
 
-        public const float AirborneMissShare = 0.25f;
         public const float LeastAirborneReach = 10f;
+        public const float LeastHitChance = 1f;
+        public const float ReferenceSoldierSpeed = 5f;
+        public const float ReferenceVehicleSpeed = 10f;
+        public const float ReferenceHitChance = 50f;
 
         public static bool CanHit(IWeaponTemplate weapon, Troop shooter, Troop target)
         {
@@ -970,24 +973,33 @@ namespace Ship_Game
                  + ((kinds & GroundMount.Airborne) != 0 ? "A" : "");
         }
 
-        public static bool SwingLands(IWeaponTemplate weapon, Troop target, RandomBase random)
-            => !target.IsAirborne || weapon.Tag_Guided || random.RollDice(100f * (1f - AirborneMissShare));
+        public static float TargetSpeed(Planet planet, TroopUnit target, float distance)
+            => target == null || distance <= MeleeRange || !SquadOf(planet, target, out Troop squad) ? 0f : squad.SpeedOf(target);
 
-        public static float TargetHitShare(Planet planet, IWeaponTemplate weapon, TroopUnit target)
-            => target != null && !weapon.Tag_Guided && SquadOf(planet, target, out Troop troop) && troop.IsAirborne
-                ? 1f - AirborneMissShare : 1f;
+        public static float AtLeastLeastChance(float chance, out bool raised)
+        {
+            raised = !(chance >= LeastHitChance);
+            return raised ? LeastHitChance : chance;
+        }
 
-        public static float ShotChance(IWeaponTemplate weapon, float distance, Troop troop, TroopUnit unit)
+        static bool RollShot(Planet planet, IWeaponTemplate weapon, float critBonus, float chance, out bool critical)
+        {
+            bool hit = planet.Random.RollDice(AtLeastLeastChance(chance, out bool raised));
+            critical = hit && !raised && planet.Random.RollDice(weapon.CritChance + critBonus);
+            return hit;
+        }
+
+        public static float ShotChance(IWeaponTemplate weapon, float distance, Troop troop, TroopUnit unit, float targetSpeed = 0f)
         {
             Troop.AimStats aim = Troop.AimOfPieces(unit);
-            return HitChanceAt(weapon, distance, aim.HitChanceBonus) * MovingFireShare(troop, unit, weapon, aim.Stabilized);
+            return HitChanceAt(weapon, distance, aim.HitChanceBonus, targetSpeed) * MovingFireShare(troop, unit, weapon, aim.Stabilized);
         }
 
         public static float HitChanceAt(IWeaponTemplate weapon, float distance) => HitChanceAt(weapon, distance, 0f);
 
-        public static float HitChanceAt(IWeaponTemplate weapon, float distance, float hitChanceBonus)
+        public static float HitChanceAt(IWeaponTemplate weapon, float distance, float hitChanceBonus, float targetSpeed = 0f)
         {
-            float chance = HitChanceWith(weapon, hitChanceBonus);
+            float chance = HitChanceWith(weapon, hitChanceBonus, targetSpeed);
             float effective = weapon.GroundEffectiveRange;
             float falloff = weapon.GroundMaxRange - effective;
             if (distance <= effective || !(falloff > 0f))
@@ -1000,15 +1012,16 @@ namespace Ship_Game
             return chance * share;
         }
 
-        public static float HitChanceWith(IWeaponTemplate weapon, float hitChanceBonus)
+        public static float HitChanceWith(IWeaponTemplate weapon, float hitChanceBonus, float targetSpeed = 0f)
         {
-            if (weapon.HitChance >= 100f || !(hitChanceBonus > 0f))
-                return weapon.HitChance;
-            return Math.Min(weapon.HitChance * (1f + hitChanceBonus), 100f);
+            float chance = weapon.Tag_Guided || !(targetSpeed > 0f) ? weapon.HitChance : weapon.HitChance - targetSpeed;
+            if (chance >= 100f || !(chance > 0f) || !(hitChanceBonus > 0f))
+                return chance;
+            return Math.Min(chance * (1f + hitChanceBonus), 100f);
         }
 
-        public static float HitChanceFactor(IWeaponTemplate weapon, float hitChanceBonus)
-            => weapon.HitChance > 0f ? HitChanceWith(weapon, hitChanceBonus) / weapon.HitChance : 1f;
+        public static float HitChanceFactor(IWeaponTemplate weapon, float hitChanceBonus, float targetSpeed = 0f)
+            => weapon.HitChance > 0f ? AtLeastLeastChance(HitChanceWith(weapon, hitChanceBonus, targetSpeed), out _) / weapon.HitChance : 1f;
 
         static readonly float ReferenceLandedShare = LandedShare(ReferenceEffectiveRange, ReferenceMaxRange, steady: false,
                                                                  Troop.DefaultUnitSpeed, 0, ReferenceMaxRange, ReferenceEffectiveRange);
@@ -1400,8 +1413,8 @@ namespace Ship_Game
                          Building shooterBuilding, IWeaponTemplate weapon, Empire empire, float damageMultiplier,
                          float critBonus, TroopUnit targetUnit, Building targetBuilding, float distance)
         {
-            bool hit = planet.Random.RollDice(ShotChance(weapon, distance, shooterTroop, shooterUnit) * TargetHitShare(planet, weapon, targetUnit));
-            bool critical = hit && planet.Random.RollDice(weapon.CritChance + critBonus);
+            bool hit = RollShot(planet, weapon, critBonus, ShotChance(weapon, distance, shooterTroop, shooterUnit, TargetSpeed(planet, targetUnit, distance)),
+                                out bool critical);
             float damage = hit ? ShotDamage(weapon, empire, damageMultiplier, HitsHard(planet, targetUnit, targetBuilding)) : 0f;
             float flightTime = FlightTime(weapon, distance);
             if (flightTime <= 0f)
@@ -1436,8 +1449,8 @@ namespace Ship_Game
                               Building shooterBuilding, int slot, IWeaponTemplate weapon, Empire empire, float damageMultiplier,
                               float critBonus, TroopUnit targetUnit, Building targetBuilding, float distance)
         {
-            bool hit = planet.Random.RollDice(ShotChance(weapon, distance, shooterTroop, shooterUnit) * TargetHitShare(planet, weapon, targetUnit));
-            bool critical = hit && planet.Random.RollDice(weapon.CritChance + critBonus);
+            bool hit = RollShot(planet, weapon, critBonus, ShotChance(weapon, distance, shooterTroop, shooterUnit, TargetSpeed(planet, targetUnit, distance)),
+                                out bool critical);
             var beam = new GroundBeam
             {
                 Owner = empire,
@@ -1580,8 +1593,6 @@ namespace Ship_Game
             }
 
             if (nearest == null)
-                return false;
-            if (!SwingLands(weapon, targetTroop, planet.Random))
                 return false;
 
             beam.TargetUnit = nearest;

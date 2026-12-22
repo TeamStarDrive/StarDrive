@@ -201,7 +201,8 @@ public class TroopDoctrineTests : StarDriveTest
         AssertEqual("TEST_DocHard", Player.DoctrinePick(Vehicle, vehicles: false).Name, "Vehicle: the most against vehicles");
         AssertEqual("TEST_DocEven", Player.DoctrinePick(Balanced, vehicles: false).Name, "Balanced: the strongest weaker side (3405)");
         Player.DoctrineStrengths(Player.DoctrinePick(Balanced, vehicles: false), out float soldiers, out float vehicles);
-        Assert.IsTrue(soldiers > 0f && soldiers == vehicles, "rated against soldiers and against vehicles alike");
+        Assert.IsTrue(vehicles > 0f && soldiers > vehicles,
+                      "rated against soldiers and against vehicles, a vehicle's reference speed of 10 leaving the weapon less of its chance than a soldier's 5 (3494)");
     }
 
     [TestMethod]

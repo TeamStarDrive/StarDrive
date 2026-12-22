@@ -124,6 +124,8 @@ public class SoftHardDamageTests : StarDriveTest
         Troop soldiers = Place("Space Marine", Player);
         Troop tanks = Place("Spider Tank", Player);
         tanks.UnitArmor = 1;
+        soldiers.UnitSpeed = 0f;
+        tanks.UnitSpeed = 0f;
         Deploy(shooters, 60f);
         Deploy(soldiers, 100f);
         Deploy(tanks, 100f);
@@ -231,7 +233,7 @@ public class SoftHardDamageTests : StarDriveTest
     {
         float StrengthWith(float soft, float hard)
         {
-            AddWeapon(Gun, soft, hard, GroundMount.Infantry);
+            AddWeapon(Gun, soft, hard, GroundMount.Infantry).Tag_Guided = true;
             Troop squad = ResourceManager.CreateTroop("Space Marine", Player);
             foreach (TroopUnit unit in squad.Units)
             {
@@ -243,7 +245,8 @@ public class SoftHardDamageTests : StarDriveTest
 
         float softOnly = StrengthWith(8f, 0f);
         Assert.IsTrue(softOnly > 0f, "setup: a weapon hurting only soldiers rates");
-        AssertEqual(0.001f, StrengthWith(4f, 4f), softOnly, "8 soft and no hard rates as 4 of each, their average (3376)");
+        AssertEqual(0.001f, StrengthWith(4f, 4f), softOnly,
+                    "8 soft and no hard rates as 4 of each, their average (3376), for a guided weapon, whose chance no target's speed changes");
         AssertEqual(0.001f, softOnly, StrengthWith(0f, 8f), "and so does 8 hard and no soft");
         Assert.IsTrue(StrengthWith(8f, 8f) > softOnly * 1.3f, "8 of each rates above either alone");
     }
