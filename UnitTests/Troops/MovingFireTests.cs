@@ -40,7 +40,7 @@ public class MovingFireTests : StarDriveTest
         TankGearSlots = TankBody.GearSlots;
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = Gyro, Slot = GearSlot.Equipment, GroundMount = GroundMount.Vehicle, Stabilized = true,
+            UID = Gyro, GroundMount = GroundMount.Vehicle, Stabilized = true,
         });
         DisarmBuildings(Homeworld);
     }

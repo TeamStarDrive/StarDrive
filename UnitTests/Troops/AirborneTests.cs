@@ -13,7 +13,7 @@ using Color = Microsoft.Xna.Framework.Color;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// A vehicle troop type's XML can mark it Airborne (3233): it carries at most 3 weapons and 2 gear pieces, the Armory
+/// A vehicle troop type's XML can mark it Airborne (3233): it carries at most 3 weapons and 4 equipment pieces, the Armory
 /// says it is airborne, and unguided weapons, a combat building's too, hit it at 25% less of their chance while guided
 /// ones hit it as anything else (3234); a weapon with less than 10 range cannot hit it at all, so its wielder never
 /// picks it as a target (3287), unless the wielder flies too (3336). An infantry body marked Airborne fights on the ground. In the zoomed fight an
@@ -292,18 +292,18 @@ public class AirborneTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AnAirborneVehicleCarriesAtMostThreeWeaponsAndTwoGearPieces()
+    public void AnAirborneVehicleCarriesAtMostThreeWeaponsAndFourEquipmentPieces()
     {
         Tank.WeaponSlots = 6;
-        Tank.GearSlots = 4;
+        Tank.GearSlots = 8;
         Tank.Airborne = false;
-        Assert.IsTrue(Tank.WeaponSlotCount == 6 && Tank.GearSlotCount == 4, "setup: a ground vehicle takes 6 weapons and 4 gear pieces");
+        Assert.IsTrue(Tank.WeaponSlotCount == 6 && Tank.GearSlotCount == 8, "setup: a ground vehicle takes 6 weapons and 8 equipment pieces");
         Tank.Airborne = true;
         Assert.IsTrue(Tank.IsAirborne, "marked airborne in its XML");
         AssertEqual(Troop.MostAirborneWeaponSlots, Tank.WeaponSlotCount, "an airborne one at most 3 weapons");
-        AssertEqual(Troop.MostAirborneGearSlots, Tank.GearSlotCount, "and 2 gear pieces");
+        AssertEqual(Troop.MostAirborneGearSlots, Tank.GearSlotCount, "and 4 equipment pieces");
         AssertEqual(3, Troop.MostAirborneWeaponSlots);
-        AssertEqual(2, Troop.MostAirborneGearSlots);
+        AssertEqual(4, Troop.MostAirborneGearSlots);
         Troop squad = ResourceManager.CreateTroop("Spider Tank", Player);
         Assert.IsTrue(squad.IsAirborne, "its squads fly");
         Tank.Airborne = false;

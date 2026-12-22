@@ -263,7 +263,6 @@ public class BuildingWeaponPickTests : StarDriveTest
         tank.UnitAPResist = 2;
         foreach (TroopUnit unit in tank.Units)
         {
-            unit.Armor = null;
             unit.Equipment = null;
             unit.MoreGear = null;
         }
@@ -453,9 +452,9 @@ public class BuildingWeaponPickTests : StarDriveTest
         try
         {
             armory.LoadContent();
-            CollectionAssert.AreEqual(new[] { Localizer.Token(GameText.ArmoryTabWeapons), Localizer.Token(GameText.ArmoryTabArmor),
-                                              Localizer.Token(GameText.ArmoryTabGear) }, armory.GearTabsForTesting.Select(t => t.Title).ToArray(),
-                                      "the Armory's tabs: Weapons, Armor and Gear, no Buildings (3359)");
+            CollectionAssert.AreEqual(new[] { Localizer.Token(GameText.ArmoryTabWeapons), Localizer.Token(GameText.ArmoryTabGear) },
+                                      armory.GearTabsForTesting.Select(t => t.Title).ToArray(),
+                                      "the Armory's tabs: Weapons and Gear, armor listed under Gear, no Buildings (3359)");
             UIButton tab = armory.PageTabForTesting(ArmoryPage.BuildingWeapons);
             tab.OnClick(tab);
             screen = Universe.ScreenManager.FindScreen<BuildingWeaponsScreen>();

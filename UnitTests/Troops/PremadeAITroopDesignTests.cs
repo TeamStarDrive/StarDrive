@@ -55,7 +55,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
         Write(Broken, "Weapons=No Such Gun\n");
         Write(Marine, $"Weapons={Weak}\n");
         ResourceManager.LoadAITroopDesigns(new DirectoryInfo(Folder).GetFiles("*.troop"));
-        Assert.IsNull(Enemy.AutomaticTroopDesign(Marine).ArmorOf(0), "setup: the AI has no armor, which would change every rating here");
+        Assert.IsNull(FieldSetup.ArmorWornBy(Enemy.AutomaticTroopDesign(Marine), 0), "setup: the AI has no armor, which would change every rating here");
     }
 
     [TestCleanup]

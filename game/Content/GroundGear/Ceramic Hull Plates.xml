@@ -2,7 +2,7 @@
 <GroundGear>
   <UID>Ceramic Hull Plates</UID>
   <NameIndex>7466</NameIndex>
-  <Slot>Armor</Slot>
+  <Group>Armor</Group>
   <GroundMount>Vehicle</GroundMount>
   <Armor>15</Armor>
   <APResist>2</APResist>

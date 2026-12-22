@@ -2,7 +2,7 @@
 <GroundGear>
   <UID>Crystal Hull Plates</UID>
   <NameIndex>7469</NameIndex>
-  <Slot>Armor</Slot>
+  <Group>Armor</Group>
   <GroundMount>Vehicle</GroundMount>
   <Armor>25</Armor>
   <APResist>4</APResist>

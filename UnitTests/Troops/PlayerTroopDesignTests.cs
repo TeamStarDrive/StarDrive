@@ -79,7 +79,7 @@ public class PlayerTroopDesignTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AVersion4DesignGivesEachFigureItsWeaponArmorAndGearWithColorAndFlags()
+    public void AVersion4DesignGivesEachFigureItsWeaponAndGearWithColorAndFlags()
     {
         TroopDesign design = TroopDesign.Parse("Lancers", "Version=4\nName=TEST_Lancers\nTroop=Space Marine\n"
             + "Weapons=Cannon; Rifle ; -\nArmor=Plate; -\nGear=-; -; Medkit\nColor=60,120,235\nObsolete=true\nDefault=true\n");
@@ -88,8 +88,7 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.AreEqual("Rifle", design.WeaponOf(1));
         Assert.IsNull(design.WeaponOf(2), "a figure with none");
         Assert.IsNull(design.WeaponOf(4), "and the figures after the list repeat its last entry");
-        Assert.AreEqual("Plate", design.ArmorOf(0));
-        Assert.IsNull(design.ArmorOf(3));
+        Assert.IsFalse(design.Uses("Plate"), "an Armor line is no longer read, armor going in the Gear line's equipment slots");
         Assert.AreEqual("Medkit", design.GearOf(2));
         Assert.AreEqual("Medkit", design.GearOf(4), "the last entry repeats");
         Assert.AreEqual(new Color(60, 120, 235), design.SquadColor, "the squad's color");
@@ -99,7 +98,7 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.AreEqual("Rifle", plain.WeaponOf(4), "one weapon arms every figure");
         Assert.IsNull(plain.SquadColor, "no color: Original, the art's own colors");
         Assert.IsFalse(plain.Obsolete || plain.IsDefault, "no flags");
-        AssertEqual(0, plain.Armor.Length + plain.Gear.Length, "no armor or gear");
+        AssertEqual(0, plain.Gear.Length + plain.MoreGear.Length, "no gear");
     }
 
     [TestMethod]
@@ -114,7 +113,7 @@ public class PlayerTroopDesignTests : StarDriveTest
                        "and four vehicles' weapons for a squad of three");
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(TroopDesign.Parse("x", "Version=4\nName=x\nTroop=Space Marine\n"), "x"), "no weapon");
         TroopDesign plated = Marines("x", Rifle);
-        plated.Armor = new[] { "Plate" };
+        plated.Gear = new[] { "Plate" };
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(plated, "x"), "armor that does not exist yet");
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Marines("TEST_Gap", $"{Rifle}; -")), "so it cannot be saved either");
     }
@@ -123,15 +122,16 @@ public class PlayerTroopDesignTests : StarDriveTest
     public void ADesignWrittenOutReadsBackTheSame()
     {
         TroopDesign design = TroopDesign.Parse("x", "Version=4\nName=TEST_Lancers\nTroop=Spider Tank\n"
-            + "Weapons=Cannon; Rifle; Cannon; Cannon\nArmor=Plate; -; Mesh; -\nGear=Sensor\nColor=1,2,3\nObsolete=true\nDefault=true\n");
+            + "Weapons=Cannon; Rifle; Cannon; Cannon\nGear=Plate + Sensor; -; Mesh + Sensor; -\nColor=1,2,3\nObsolete=true\nDefault=true\n");
         TroopDesign back = TroopDesign.Parse("y", design.ToText());
 
         StringAssert.Contains(design.ToText(), "Version=5");
         Assert.AreEqual(design.Name, back.Name);
         Assert.AreEqual(design.Troop, back.Troop);
         CollectionAssert.AreEqual(design.Weapons, back.Weapons, "each figure's weapon");
-        CollectionAssert.AreEqual(design.Armor, back.Armor, "armor, empty figures included");
-        CollectionAssert.AreEqual(design.Gear, back.Gear);
+        CollectionAssert.AreEqual(design.Gear, back.Gear, "each figure's first equipment slot, empty figures included");
+        Assert.IsTrue(design.GearAt(2, 1) == "Sensor" && design.GearAt(1, 1) == null, "setup: a second slot on some figures");
+        Assert.IsTrue(Enumerable.Range(0, 4).All(f => back.GearAt(f, 1) == design.GearAt(f, 1)), "and each one's second");
         Assert.AreEqual(design.SquadColor, back.SquadColor, "the squad's color");
         StringAssert.Contains(design.ToText(), "Color=1,2,3");
         Assert.IsTrue(design.SurvivesSave(), "and the read-back check agrees");
@@ -150,7 +150,7 @@ public class PlayerTroopDesignTests : StarDriveTest
         faded.SquadColor = new Color(10, 20, 30, 128);
         Assert.IsFalse(faded.SurvivesSave(), "a color the file cannot hold fails the read-back check");
         StringAssert.DoesNotMatch(plain.ToText(), new System.Text.RegularExpressions.Regex("Color"), "and writes no Color line");
-        AssertEqual(0, plain.Armor.Length + plain.Gear.Length, "and without armor or gear lines");
+        AssertEqual(0, plain.Gear.Length + plain.MoreGear.Length, "and without a gear line");
     }
 
     [TestMethod]

@@ -152,12 +152,12 @@ public class TroopDesignTests : StarDriveTest
     }
 
     [TestMethod]
-    public void EachSoldierGetsHisTeamsWeaponArmorGearAndRange()
+    public void EachSoldierGetsHisTeamsWeaponEquipmentAndRange()
     {
         var design = new TroopDesign
         {
-            Name = "Teams", Troop = "Space Marine", Weapons = new[] { Rifle, Launcher }, Armor = new[] { "", "Plate", "" },
-            Gear = new[] { "Kit" }, Ranges = new[] { "", TroopDesign.MaxRange, "" },
+            Name = "Teams", Troop = "Space Marine", Weapons = new[] { Rifle, Launcher }, Gear = new[] { "Kit" },
+            MoreGear = new[] { new[] { "" }, new[] { "Plate" }, new[] { "" } }, Ranges = new[] { "", TroopDesign.MaxRange, "" },
         };
         Assert.IsTrue(ResourceManager.TryCreateTroop(design, Player, out Troop squad), "setup: a squad of the design");
 
@@ -166,8 +166,8 @@ public class TroopDesignTests : StarDriveTest
             TroopUnit unit = squad.Units[i];
             bool second = i / 4 == 1;
             Assert.AreEqual(i < 4 ? Rifle : Launcher, unit.Weapon, $"soldier {i}'s weapon");
-            Assert.AreEqual(second ? "Plate" : null, unit.Armor, $"soldier {i}'s armor");
-            Assert.AreEqual("Kit", unit.Equipment, $"soldier {i}'s gear, the one entry repeating");
+            Assert.AreEqual(second ? "Plate" : null, unit.MoreGear[0], $"soldier {i}'s second equipment slot");
+            Assert.AreEqual("Kit", unit.Equipment, $"soldier {i}'s first, the one entry repeating");
             Assert.AreEqual(second, unit.KeepsRange, $"soldier {i} keeps his range only in the second team");
         }
     }
@@ -185,7 +185,7 @@ public class TroopDesignTests : StarDriveTest
 
         string text = design.ToText();
         StringAssert.Contains(text, "Ranges=Close; Max; Close\n", "written in words");
-        Assert.IsFalse(text.Contains("Armor=") || text.Contains("Gear="), "a list with nothing in it is left out");
+        Assert.IsFalse(text.Contains("Gear="), "a list with nothing in it is left out");
         Assert.IsTrue(design.SurvivesSave(), "and read back the same");
         string[] ranges = design.Ranges;
         design.Ranges = new[] { "Far; Max" };

@@ -2,7 +2,7 @@
 <GroundGear>
   <UID>Flak Vest</UID>
   <NameIndex>7459</NameIndex>
-  <Slot>Armor</Slot>
+  <Group>Armor</Group>
   <GroundMount>Infantry</GroundMount>
   <Armor>2</Armor>
   <GroundSpeed>-0.25</GroundSpeed>

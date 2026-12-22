@@ -87,7 +87,7 @@ public class TroopDoctrineTests : StarDriveTest
         {
             Name = name, Troop = body, Weapons = weapon != null ? new[] { weapon } : ResourceManager.PremadeTroopDesign(body).Weapons,
             IsPlayerDesign = true, Obsolete = obsolete,
-            Armor = wearing?.Armor ?? Empty<string>.Array, Gear = wearing?.Gear ?? Empty<string>.Array,
+            Gear = wearing?.Gear ?? Empty<string>.Array,
             MoreGear = wearing?.MoreGear ?? Empty<string[]>.Array,
         };
         ResourceManager.AddTroopDesignForTesting(design);

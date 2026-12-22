@@ -66,8 +66,7 @@ public class SoftHardDamageTests : StarDriveTest
         {
             unit.Weapon = null;
             unit.MoreWeapons = null;
-            unit.Armor = null;
-            unit.Equipment = null;
+            TakeOffPieces(unit);
             unit.HP = Full;
         }
         Homeworld.AddTroop(troop);
@@ -237,8 +236,7 @@ public class SoftHardDamageTests : StarDriveTest
             foreach (TroopUnit unit in squad.Units)
             {
                 unit.Weapon = Gun;
-                unit.Armor = null;
-                unit.Equipment = null;
+                TakeOffPieces(unit);
             }
             return squad.StrengthFor(Player);
         }

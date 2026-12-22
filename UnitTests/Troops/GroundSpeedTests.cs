@@ -98,7 +98,7 @@ public class GroundSpeedTests : StarDriveTest
             Assert.IsNotNull(Piece(uid), $"setup: {uid}");
             AssertEqual(0.001f, speed, Piece(uid).GroundSpeed, $"{uid}'s speed (3231, 3243)");
         }
-        AssertEqual(gear.Count, ResourceManager.AllGroundGear.Count(p => p.Slot == GearSlot.Equipment && !p.UID.StartsWith("TEST_")),
+        AssertEqual(gear.Count, ResourceManager.AllGroundGear.Count(p => p.Group != GroundGear.ArmorGroup && !p.UID.StartsWith("TEST_")),
                     "every vanilla gear piece is in the table; the armor pieces have their own");
     }
 
@@ -108,8 +108,8 @@ public class GroundSpeedTests : StarDriveTest
         Troop marines = ResourceManager.CreateTroop("Space Marine", Player);
         TroopUnit soldier = marines.Units[0];
         soldier.Weapon = "Rail Rifle";
-        soldier.Armor = "Heavy Plate";
-        soldier.Equipment = "Personal Shield";
+        soldier.Equipment = "Heavy Plate";
+        soldier.MoreGear[0] = "Personal Shield";
         AssertEqual(0.001f, marines.UnitSpeed - 0.25f - 0.75f - 0.25f, marines.SpeedOf(soldier),
                     "its body's speed plus its weapon's, its armor's and its gear's (3243)");
         foreach (TroopUnit other in marines.Units)
@@ -117,16 +117,16 @@ public class GroundSpeedTests : StarDriveTest
             if (other == soldier)
                 continue;
             other.Weapon = "Basic Rifle";
-            other.Armor = other.Equipment = null;
+            other.Equipment = other.MoreGear[0] = null;
         }
         Assert.AreEqual($"{(marines.UnitSpeed - 1.25f).String(2)}-{marines.UnitSpeed.String(2)}", ArmoryScreen.SpeedRange(marines),
                         "the Armory shows the squad's speed from its slowest team to its fastest (3249)");
         soldier.Weapon = "Basic Rifle";
-        soldier.Armor = soldier.Equipment = null;
+        soldier.Equipment = soldier.MoreGear[0] = null;
         Assert.AreEqual(marines.UnitSpeed.String(2), ArmoryScreen.SpeedRange(marines), "and one number when they all walk as fast");
         soldier.Weapon = "Rail Rifle";
-        soldier.Armor = "Heavy Plate";
-        soldier.Equipment = "Personal Shield";
+        soldier.Equipment = "Heavy Plate";
+        soldier.MoreGear[0] = "Personal Shield";
 
         TankBody.WeaponSlots = 2;
         TankBody.GearSlots = 2;
@@ -135,16 +135,15 @@ public class GroundSpeedTests : StarDriveTest
         tank.SetMoreSlots(2, 2);
         tank.Weapon = "Spider Tank Cannon";
         tank.MoreWeapons[0] = "Mass Driver";
-        tank.Armor = "Vehicle Plating";
-        tank.Equipment = "Vehicle Shield Projector";
-        tank.MoreGear[0] = "Heavy Vehicle Shield";
-        AssertEqual(0.001f, tanks.UnitSpeed - 0.5f - 0.5f - 0.5f - 0.25f - 0.25f, tanks.SpeedOf(tank), "a vehicle's every slot counts");
+        tank.Equipment = "Vehicle Plating";
+        tank.MoreGear[0] = "Vehicle Shield Projector";
+        AssertEqual(0.001f, tanks.UnitSpeed - 0.5f - 0.5f - 0.5f - 0.25f, tanks.SpeedOf(tank), "a vehicle's every slot counts");
 
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = Anchor, Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, GroundSpeed = -100f,
+            UID = Anchor, GroundMount = GroundMount.Infantry, GroundSpeed = -100f,
         });
-        soldier.Equipment = Anchor;
+        soldier.MoreGear[0] = Anchor;
         AssertEqual(0f, marines.SpeedOf(soldier), "never below 0");
 
         DisarmBuildings(Homeworld);
@@ -166,7 +165,7 @@ public class GroundSpeedTests : StarDriveTest
         }
         TroopUnit walker = marines.Units[1];
         walker.Weapon = "Basic Rifle";
-        walker.Armor = walker.Equipment = null;
+        walker.Equipment = walker.MoreGear[0] = null;
         int landed = 0;
         UState.EvtOnGroundShot += shot => { if (shot.ShooterUnit == soldier) ++landed; };
         int Fired() => landed + (Homeworld.Troops.Field.ShotsInFlight?.Count(s => s.ShooterUnit == soldier) ?? 0);
@@ -192,12 +191,12 @@ public class GroundSpeedTests : StarDriveTest
     {
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = Anchor, Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, GroundSpeed = -100f,
+            UID = Anchor, GroundMount = GroundMount.Infantry, GroundSpeed = -100f,
         });
         Player.UnlockEmpireGroundGear(Anchor);
         string rifle = Player.AutomaticTroopDesign("Space Marine").WeaponOf(0);
-        TroopDesign stuck = TroopDesign.Parse("x", $"Version=5\nName=TEST_Stuck\nTroop=Space Marine\nWeapons={rifle}\nArmor=-\nGear=-;{Anchor}\n");
-        TroopDesign moving = TroopDesign.Parse("x", $"Version=5\nName=TEST_Moving\nTroop=Space Marine\nWeapons={rifle}\nArmor=-\nGear=-\n");
+        TroopDesign stuck = TroopDesign.Parse("x", $"Version=5\nName=TEST_Stuck\nTroop=Space Marine\nWeapons={rifle}\nGear=-;{Anchor}\n");
+        TroopDesign moving = TroopDesign.Parse("x", $"Version=5\nName=TEST_Moving\nTroop=Space Marine\nWeapons={rifle}\nGear=-\n");
         Assert.IsTrue(Player.IsTroopDesignUnlocked(stuck), "setup: everything in it is unlocked");
         Assert.IsTrue(Player.CanBuildTroopDesign(moving), "setup: the same design without the piece can be built");
         Assert.IsTrue(ResourceManager.TroopDesignCannotMove(stuck), "its first team would move, but the others would stand still");
@@ -207,10 +206,10 @@ public class GroundSpeedTests : StarDriveTest
         Assert.IsNull(ArmoryLoadScreen.WhyNotBuildable(moving, Player), "and nothing for one that can be built");
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = Lead, Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = 1, GroundSpeed = -100f,
+            UID = Lead, Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Infantry, Armor = 1, GroundSpeed = -100f,
         });
-        TroopDesign armored = TroopDesign.Parse("x", $"Version=5\nName=TEST_Lead\nTroop=Space Marine\nWeapons={rifle}\nArmor={Lead}\nGear=-\n");
-        Assert.IsTrue(ResourceManager.TroopDesignCannotMove(armored), "its armor counts too");
+        TroopDesign armored = TroopDesign.Parse("x", $"Version=5\nName=TEST_Lead\nTroop=Space Marine\nWeapons={rifle}\nGear=- + {Lead}\n");
+        Assert.IsTrue(ResourceManager.TroopDesignCannotMove(armored), "its armor counts too, in whichever equipment slot");
 
         var editor = new TroopDesignEditor(Player);
         Assert.IsTrue(editor.NewDesign(MarineBody), "setup: a marine design");
@@ -233,7 +232,7 @@ public class GroundSpeedTests : StarDriveTest
         ResourceManager.ValidateGroundWeaponStats(odd);
         AssertEqual(ResourceManager.MostGroundSpeed, odd.GroundSpeed, "one past the most is cut to it");
 
-        var piece = new GroundGear { UID = Anchor, Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, GroundSpeed = float.NaN };
+        var piece = new GroundGear { UID = Anchor, GroundMount = GroundMount.Infantry, GroundSpeed = float.NaN };
         Assert.IsTrue(ResourceManager.AddLoadedGroundGear(piece), "setup: the piece loads");
         AssertEqual(0f, piece.GroundSpeed, "a piece's speed that is not a number becomes 0, neither slowing nor speeding it");
     }
@@ -243,7 +242,7 @@ public class GroundSpeedTests : StarDriveTest
     {
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = Lead, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, GroundSpeed = -1f, AirborneSpeed = -3f,
+            UID = Lead, Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Vehicle, GroundSpeed = -1f, AirborneSpeed = -3f,
         });
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
@@ -258,8 +257,9 @@ public class GroundSpeedTests : StarDriveTest
             unit.Weapon = LightCannon;
             for (int s = 1; s < unit.WeaponSlots; ++s)
                 unit.MoreWeapons[s - 1] = null;
-            unit.Armor = Lead;
-            unit.Equipment = null;
+            unit.Equipment = Lead;
+            for (int p = 1; p < unit.Pieces; ++p)
+                unit.MoreGear[p - 1] = null;
         }
         AssertEqual(0.001f, gunships.UnitSpeed - 3f, gunships.SpeedOf(gunships.Units[0]),
                     "on an airborne vehicle an item takes its AirborneSpeed: the piece's -3 and the cannon's 0 (3487)");
@@ -270,8 +270,8 @@ public class GroundSpeedTests : StarDriveTest
 
         Piece(Lead).AirborneSpeed = -1000f;
         Piece(Lead).Armor = 20;
-        TroopDesign tankDesign = TroopDesign.Parse("x", $"Version=5\nName=TEST_LeadTank\nTroop=Spider Tank\nWeapons={LightCannon}\nArmor={Lead}\nGear=-\n");
-        TroopDesign gunshipDesign = TroopDesign.Parse("x", $"Version=5\nName=TEST_LeadGunship\nTroop=Federation Gunship\nWeapons={LightCannon}\nArmor={Lead}\nGear=-\n");
+        TroopDesign tankDesign = TroopDesign.Parse("x", $"Version=5\nName=TEST_LeadTank\nTroop=Spider Tank\nWeapons={LightCannon}\nGear={Lead}\n");
+        TroopDesign gunshipDesign = TroopDesign.Parse("x", $"Version=5\nName=TEST_LeadGunship\nTroop=Federation Gunship\nWeapons={LightCannon}\nGear={Lead}\n");
         Assert.IsFalse(ResourceManager.TroopDesignCannotMove(tankDesign), "a piece whose AirborneSpeed would stop an airborne vehicle leaves a ground one moving");
         Assert.IsTrue(ResourceManager.TroopDesignCannotMove(gunshipDesign), "but a design that puts it on an airborne vehicle cannot move");
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
@@ -283,8 +283,8 @@ public class GroundSpeedTests : StarDriveTest
         Enemy.UnlockEmpireTroop("Federation Gunship");
         Enemy.UnlockEmpireGroundWeapon(Heavy);
         Enemy.UnlockEmpireGroundGear(Lead);
-        Assert.AreEqual(Lead, Enemy.AutomaticTroopDesign("Spider Tank").ArmorOf(0), "setup: the AI wears it on a ground vehicle");
-        Assert.AreNotEqual(Lead, Enemy.AutomaticTroopDesign("Federation Gunship").ArmorOf(0), "and never on an airborne one, where it would stop it");
+        Assert.IsTrue(WearsPiece(Enemy.AutomaticTroopDesign("Spider Tank"), 0, Lead), "setup: the AI wears it on a ground vehicle");
+        Assert.IsFalse(WearsPiece(Enemy.AutomaticTroopDesign("Federation Gunship"), 0, Lead), "and never on an airborne one, where it would stop it");
         Piece(Lead).Armor = 0;
 
         Piece(Lead).AirborneSpeed = -3f;
@@ -302,7 +302,7 @@ public class GroundSpeedTests : StarDriveTest
     {
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = Jets, Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, GroundSpeed = 3f,
+            UID = Jets, GroundMount = GroundMount.Infantry, GroundSpeed = 3f,
         });
         bool paused = UState.Paused;
         var screen = new ArmoryScreen(Universe, null);
@@ -353,7 +353,7 @@ public class GroundSpeedTests : StarDriveTest
         });
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = Anchor, Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = 5, GroundSpeed = -10f,
+            UID = Anchor, Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Infantry, Armor = 5, GroundSpeed = -10f,
         });
         Enemy.UnlockEmpireTroop("Space Marine");
         Enemy.UnlockEmpireGroundWeapon(Heavy);
@@ -361,25 +361,25 @@ public class GroundSpeedTests : StarDriveTest
         Enemy.UnlockEmpireGroundGear("Flak Vest");
         TroopDesign design = Enemy.AutomaticTroopDesign("Space Marine");
         Assert.AreNotEqual(Heavy, design.WeaponOf(0), "the strongest weapon would stop the soldier, so it carries another (3237, 3244)");
-        Assert.AreEqual("Flak Vest", design.ArmorOf(0), "the strongest armor would stop him too, so he wears the next");
+        Assert.AreEqual("Flak Vest", ArmorWornBy(design, 0), "the strongest armor would stop him too, so he wears the next");
 
         float afterWeapon = MarineBody.UnitSpeed + Weapon(design.WeaponOf(0)).GroundSpeed;
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = LastStraw, Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, ShieldPowerMax = 100f,
+            UID = LastStraw, GroundMount = GroundMount.Infantry, ShieldPowerMax = 100f,
             ShieldRechargeDelay = 4f, GroundSpeed = -(afterWeapon - 0.1f),
         });
         Enemy.UnlockEmpireGroundGear(LastStraw);
         TroopDesign withVest = Enemy.AutomaticTroopDesign("Space Marine");
-        Assert.AreEqual("Flak Vest", withVest.ArmorOf(0), "setup: the vest takes 0.25");
-        Assert.AreNotEqual(LastStraw, withVest.GearOf(0),
-                           "the strongest gear would leave 0.1 without the vest, but the vest is counted, so it would stop him");
+        Assert.AreEqual("Flak Vest", ArmorWornBy(withVest, 0), "setup: the vest takes 0.25");
+        Assert.IsFalse(WearsPiece(withVest, 0, LastStraw),
+                       "the strongest gear would leave 0.1 without the vest, but the vest is counted, so it would stop him");
 
         MarineBody.UnitSpeed = 0f;
         Enemy.UnlockEmpireGroundGear("Medkit");
         TroopDesign standing = Enemy.AutomaticTroopDesign("Space Marine");
         Assert.AreEqual(Heavy, standing.WeaponOf(0), "a body that stands still anyway carries the strongest");
-        Assert.AreEqual(Anchor, standing.ArmorOf(0), "and wears it");
+        Assert.AreEqual(Anchor, ArmorWornBy(standing, 0), "and wears it");
     }
 
     [TestMethod]
@@ -395,7 +395,7 @@ public class GroundSpeedTests : StarDriveTest
         });
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = Lead, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 1, GroundSpeed = -3.5f,
+            UID = Lead, Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Vehicle, Armor = 1, GroundSpeed = -3.5f,
         });
         float[] speeds = { -1f, -1f, -1.5f };
         float[] shields = { 5000f, 3000f, 100f };
@@ -403,7 +403,7 @@ public class GroundSpeedTests : StarDriveTest
         {
             ResourceManager.AddGroundGearForTesting(new GroundGear
             {
-                UID = TankGear[i], Slot = GearSlot.Equipment, GroundMount = GroundMount.Vehicle, ShieldPowerMax = shields[i],
+                UID = TankGear[i], GroundMount = GroundMount.Vehicle, ShieldPowerMax = shields[i],
                 ShieldRechargeDelay = 4f, GroundSpeed = speeds[i],
             });
             Enemy.UnlockEmpireGroundGear(TankGear[i]);
@@ -415,7 +415,7 @@ public class GroundSpeedTests : StarDriveTest
         Assert.AreEqual(Heavy, tank.WeaponAt(0, 0), "setup: its weapon takes 4 off its 11");
         Assert.AreEqual(Heavy, tank.WeaponAt(0, 1), "a second leaves it 3");
         Assert.IsNull(tank.WeaponAt(0, 2), "a third would stop it, so that slot stays empty (3244)");
-        Assert.IsNull(tank.ArmorOf(0), "and so would its heavy armor");
+        Assert.IsFalse(WearsPiece(tank, 0, Lead), "and so would its heavy armor");
         Assert.AreEqual(TankGear[0], tank.GearAt(0, 0), "its strongest gear leaves it 2");
         Assert.AreEqual(TankGear[1], tank.GearAt(0, 1), "the next leaves it 1");
         Assert.IsNull(tank.GearAt(0, 2), "the third would stop it: every piece already worn counts");

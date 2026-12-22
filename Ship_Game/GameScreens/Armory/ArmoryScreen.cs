@@ -82,8 +82,10 @@ namespace Ship_Game.GameScreens.Armory
         volatile bool DoctrineExecuting;
         TroopDoctrine DoctrineBeingExecuted;
 
-        static readonly LoadoutKind[] Kinds = { LoadoutKind.Weapons, LoadoutKind.Armor, LoadoutKind.Gear };
-        static readonly GameText[] KindTitles = { GameText.TroopWeapon, GameText.TroopArmor, GameText.ArmoryGear };
+        static readonly LoadoutKind[] Kinds = { LoadoutKind.Weapons, LoadoutKind.Gear };
+        static readonly GameText[] KindTitles = { GameText.TroopWeapon, GameText.ArmoryGear };
+        const int WeaponSlotsPerLine = 3;
+        const int GearSlotsPerLine = 4;
 
         static readonly Color[] FixedColors =
         {
@@ -159,7 +161,7 @@ namespace Ship_Game.GameScreens.Armory
             LayoutCards();
 
             GearPanel = Add(new SubmenuScrollList<ArmoryItem>(gearRect,
-                new LocalizedText[] { GameText.ArmoryTabWeapons, GameText.ArmoryTabArmor, GameText.ArmoryTabGear }, 40));
+                new LocalizedText[] { GameText.ArmoryTabWeapons, GameText.ArmoryTabGear }, 40));
             GearPanel.SetBackground(Colors.TransparentBlackFill);
             GearPanel.List.EnableItemHighlight = true;
             GearPanel.List.OnClick = item =>
@@ -353,16 +355,14 @@ namespace Ship_Game.GameScreens.Armory
             return w.WeaponType.NotEmpty() ? w.WeaponType : Localizer.Token(GameText.ArmoryCategoryOther);
         }
 
-        public static string PieceCategory(GroundGear piece)
+        public static string PieceCategory(GroundGear piece) => piece.Group switch
         {
-            if (piece.Slot == GearSlot.Armor)
-                return Localizer.Token(GameText.ArmoryCategoryArmor);
-            if (piece.ShieldPowerMax > 0f)
-                return Localizer.Token(GameText.ArmoryCategoryShields);
-            if (piece.HealPerSecond > 0f)
-                return Localizer.Token(GameText.ArmoryCategoryKits);
-            return Localizer.Token(GameText.ArmoryCategoryOther);
-        }
+            GroundGear.ArmorGroup => Localizer.Token(GameText.ArmoryCategoryArmor),
+            GroundGear.ShieldGroup => Localizer.Token(GameText.ArmoryCategoryShields),
+            GroundGear.HealingGroup => Localizer.Token(GameText.ArmoryCategoryKits),
+            { Length: > 0 } group => group,
+            _ => Localizer.Token(GameText.ArmoryCategoryOther),
+        };
 
         internal static int CompareCategories(string a, string b)
         {
@@ -426,11 +426,9 @@ namespace Ship_Game.GameScreens.Armory
             switch (GearPanel.SelectedIndex)
             {
                 case 1:
-                case 2:
-                    bool armorTab = GearPanel.SelectedIndex == 1;
-                    Array<GroundGear> pieces = Editor.PiecesFor(armorTab ? GearSlot.Armor : GearSlot.Equipment);
+                    Array<GroundGear> pieces = Editor.PiecesFor();
                     if (pieces.Count == 0)
-                        GearPanel.List.AddItem(new ArmoryItem(this, Localizer.Token(armorTab ? GameText.NoTroopArmorYet : GameText.NoTroopGearYet)));
+                        GearPanel.List.AddItem(new ArmoryItem(this, Localizer.Token(GameText.NoTroopGearYet)));
                     var listedPieces = new Array<(string, ArmoryItem)>();
                     for (int i = 0; i < pieces.Count; ++i)
                         listedPieces.Add((PieceCategory(pieces[i]), new ArmoryItem(this, pieces[i])));
@@ -563,7 +561,7 @@ namespace Ship_Game.GameScreens.Armory
         }
 
         int SlotsOf(int kind) => Math.Max(Editor.SlotsOf(Kinds[kind]), 1);
-        int SlotsPerLine(int kind) => Kinds[kind] == LoadoutKind.Gear ? Troop.MostGearSlots : 3;
+        int SlotsPerLine(int kind) => Kinds[kind] == LoadoutKind.Gear ? GearSlotsPerLine : WeaponSlotsPerLine;
         int SlotLines(int kind) => (SlotsOf(kind) + SlotsPerLine(kind) - 1) / SlotsPerLine(kind);
         int BoxesInLine(int kind) => Math.Min(SlotsOf(kind), SlotsPerLine(kind));
         float BoxWidth(int kind) => (CardWidth - 16f - (BoxesInLine(kind) - 1) * BoxGap) / BoxesInLine(kind);
@@ -1157,8 +1155,7 @@ namespace Ship_Game.GameScreens.Armory
                 return false;
             if (held.Weapon != null)
                 return Kinds[kind] == LoadoutKind.Weapons && Editor.Fits(LoadoutKind.Weapons, held.UID);
-            LoadoutKind slot = held.Piece?.Slot == GearSlot.Armor ? LoadoutKind.Armor : LoadoutKind.Gear;
-            return Kinds[kind] == slot && Editor.Fits(slot, held.UID);
+            return Kinds[kind] == LoadoutKind.Gear && Editor.Fits(LoadoutKind.Gear, held.UID);
         }
 
         internal bool SlotsLitForTesting(LoadoutKind kind) => TakesHeldItem((int)kind);
@@ -1241,8 +1238,8 @@ namespace Ship_Game.GameScreens.Armory
             float top = GearStatsRect.Y + 36;
             batch.DrawString(Fonts.Arial12Bold, piece.DisplayName, textX, top, Colors.Cream);
             bool vehicle = piece.GroundMount == GroundMount.Vehicle;
-            GameText fits = piece.Slot == GearSlot.Equipment ? vehicle ? GameText.ItemVehicleGear : GameText.ItemInfantryGear
-                                                             : vehicle ? GameText.ItemVehicleArmor : GameText.ItemInfantryArmor;
+            GameText fits = piece.Group != GroundGear.ArmorGroup ? vehicle ? GameText.ItemVehicleGear : GameText.ItemInfantryGear
+                                                                 : vehicle ? GameText.ItemVehicleArmor : GameText.ItemInfantryArmor;
             batch.DrawString(Fonts.Arial10, Localizer.Token(fits), textX, top + 20, Color.Gray);
 
             float y = top + 44;

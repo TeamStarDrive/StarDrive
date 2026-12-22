@@ -10,13 +10,14 @@ using static UnitTests.Troops.FieldSetup;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// A vehicle troop type's XML sets how many weapon slots and gear slots each vehicle has, at most 4 of each; infantry
-/// always has one weapon, one armor piece and one gear piece. A design names each slot's item, an older design file
-/// loads with one of each, and an extra weapon slot may stay empty. Each weapon slot fires on its own, with its own
-/// cooldown and its own target picked by its weapon's preference, an extra one only at targets in its reach since the
-/// vehicle drives for its first weapon. Gear in every slot adds up, a piece goes on a vehicle once, and strength,
+/// A troop type's XML sets how many weapon slots and equipment slots each unit has: a soldier carries one weapon and
+/// has 2 equipment slots unless its XML sets up to 4; a ground vehicle up to 6 weapons and 8 equipment slots, an
+/// airborne one up to 3 and 4. A design names each slot's item, an older design file loads with one of each, and an
+/// extra weapon slot may stay empty. Each weapon slot fires on its own, with its own cooldown and its own target picked
+/// by its weapon's preference, an extra one only at targets in its reach since the vehicle drives for its first weapon.
+/// Gear in every slot adds up, a piece goes on a unit once and a unit wears one piece of each group, and strength,
 /// price and a troop type's rating count every slot. The AI fills extra weapon slots with its best weapon for the other
-/// kind of target, then its best again, and extra gear slots with its next best pieces.
+/// kind of target, then its best again, and its equipment slots with its best pieces, one of each group.
 /// </summary>
 [TestClass]
 public class MultiSlotTests : StarDriveTest
@@ -26,10 +27,15 @@ public class MultiSlotTests : StarDriveTest
     const string Short = "TEST_MSShort";
     const string Big = "TEST_MSBig";
     const string Siege = "TEST_MSSiege";
+    const string ShieldA = "TEST_MSShieldA";
+    const string ShieldB = "TEST_MSShieldB";
+    const string Kit = "TEST_MSKit";
+    const string TestGroup = "TEST_MSGroup";
     readonly Planet Homeworld;
     readonly Troop TankBody;
     readonly Troop MarineBody;
-    readonly int TankWeaponSlots, TankGearSlots, MarineWeaponSlots;
+    readonly Troop GunshipBody;
+    readonly int TankWeaponSlots, TankGearSlots, MarineWeaponSlots, MarineGearSlots, GunshipWeaponSlots, GunshipGearSlots;
 
     public MultiSlotTests()
     {
@@ -39,9 +45,14 @@ public class MultiSlotTests : StarDriveTest
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out TankBody), "setup: the Spider Tank");
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out MarineBody), "setup: the Space Marine");
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Federation Gunship", out GunshipBody) && GunshipBody.IsAirborne,
+                      "setup: the Federation Gunship, an airborne vehicle");
         TankWeaponSlots = TankBody.WeaponSlots;
         TankGearSlots = TankBody.GearSlots;
         MarineWeaponSlots = MarineBody.WeaponSlots;
+        MarineGearSlots = MarineBody.GearSlots;
+        GunshipWeaponSlots = GunshipBody.WeaponSlots;
+        GunshipGearSlots = GunshipBody.GearSlots;
         TankBody.WeaponSlots = 2;
         TankBody.GearSlots = 2;
         AddWeapon(Cannon, delay: 3f, range: 100f, target: GroundTarget.Buildings, cost: 7f);
@@ -55,10 +66,22 @@ public class MultiSlotTests : StarDriveTest
         TankBody.WeaponSlots = TankWeaponSlots;
         TankBody.GearSlots = TankGearSlots;
         MarineBody.WeaponSlots = MarineWeaponSlots;
+        MarineBody.GearSlots = MarineGearSlots;
+        GunshipBody.WeaponSlots = GunshipWeaponSlots;
+        GunshipBody.GearSlots = GunshipGearSlots;
         ResourceManager.RemoveTroopDesignForTesting("TEST_Twin");
         foreach (string uid in new[] { Cannon, Rifle, Short, Big, Siege })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
+        foreach (string uid in new[] { ShieldA, ShieldB, Kit })
+            ResourceManager.RemoveGroundGearForTesting(uid);
     }
+
+    static void AddPiece(string uid, string group, float shield = 0f, float heal = 0f)
+        => ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = uid, Group = group, GroundMount = GroundMount.Vehicle, ShieldPowerMax = shield, ShieldRechargeDelay = 4f,
+            HealPerSecond = heal, GroundCost = 1f,
+        });
 
     static void AddWeapon(string uid, float delay, float range, GroundTarget target, float cost, float damage = 0.001f)
     {
@@ -74,21 +97,38 @@ public class MultiSlotTests : StarDriveTest
                                   + (gear != null ? $"Gear={gear}\n" : ""));
 
     [TestMethod]
-    public void AVehicleTypeSetsItsSlotsInItsXmlAndInfantryAlwaysHasOneOfEach()
+    public void ATroopTypeSetsItsSlotsInItsXmlUpToWhatItsKindCarries()
     {
         TankBody.WeaponSlots = 0;
         TankBody.GearSlots = 0;
-        Assert.IsTrue(TankBody.WeaponSlotCount == 1 && TankBody.GearSlotCount == 1, "a vehicle whose XML sets none has one of each (3217)");
+        Assert.IsTrue(TankBody.WeaponSlotCount == 1 && TankBody.GearSlotCount == 2,
+                      "a vehicle whose XML sets none has one weapon slot (3217) and 2 equipment slots");
         TankBody.WeaponSlots = 3;
-        TankBody.GearSlots = 2;
-        Assert.IsTrue(TankBody.WeaponSlotCount == 3 && TankBody.GearSlotCount == 2, "and as many as its XML sets");
+        TankBody.GearSlots = 5;
+        Assert.IsTrue(TankBody.WeaponSlotCount == 3 && TankBody.GearSlotCount == 5, "and as many as its XML sets");
         TankBody.WeaponSlots = 9;
         TankBody.GearSlots = 9;
-        AssertEqual(6, TankBody.WeaponSlotCount, "at most 6 weapon slots");
-        AssertEqual(4, TankBody.GearSlotCount, "and 4 gear slots");
+        AssertEqual(6, TankBody.WeaponSlotCount, "a ground vehicle has at most 6 weapon slots");
+        AssertEqual(8, TankBody.GearSlotCount, "and 8 equipment slots");
+
+        GunshipBody.WeaponSlots = 9;
+        GunshipBody.GearSlots = 9;
+        AssertEqual(3, GunshipBody.WeaponSlotCount, "an airborne vehicle at most 3 weapon slots");
+        AssertEqual(4, GunshipBody.GearSlotCount, "and 4 equipment slots");
+        GunshipBody.GearSlots = 0;
+        AssertEqual(2, GunshipBody.GearSlotCount, "and 2 when its XML sets none");
+
         MarineBody.WeaponSlots = 3;
+        MarineBody.GearSlots = 0;
         AssertEqual(1, MarineBody.WeaponSlotCount, "a soldier always has one weapon slot");
-        AssertEqual(1, MarineBody.GearSlotCount, "and one gear slot");
+        AssertEqual(2, MarineBody.GearSlotCount, "and 2 equipment slots when its XML sets none, an armor piece no longer having its own");
+        MarineBody.GearSlots = 3;
+        AssertEqual(3, MarineBody.GearSlotCount, "or as many as its XML sets");
+        MarineBody.GearSlots = 9;
+        AssertEqual(4, MarineBody.GearSlotCount, "up to 4");
+        Assert.IsTrue(ResourceManager.TryCreateTroop(ResourceManager.PremadeTroopDesign("Space Marine"), Player, out Troop marines),
+                      "setup: a squad of the body");
+        Assert.IsTrue(marines.Units.All(u => u.WeaponSlots == 1 && u.Pieces == 4), "and each of its soldiers has them");
     }
 
     [TestMethod]
@@ -109,7 +149,7 @@ public class MultiSlotTests : StarDriveTest
         Assert.IsNotNull(old, "a version 4 file still loads");
         Assert.IsTrue(old.WeaponAt(0, 0) == Cannon && old.WeaponAt(0, 1) == null, "with one weapon a team and the rest empty");
         Assert.IsTrue(ResourceManager.TryCreateTroop(old, Enemy, out Troop squad), "setup: a squad of it");
-        Assert.IsTrue(squad.Units.All(u => u.WeaponSlots == 2 && u.WeaponIn(1) == null && u.Pieces == 3),
+        Assert.IsTrue(squad.Units.All(u => u.WeaponSlots == 2 && u.WeaponIn(1) == null && u.Pieces == 2),
                       "each tank has its body's two weapon slots and two gear slots, the extra ones empty");
         Assert.IsTrue(ResourceManager.IsValidTroopDesign(old, "x"), "an empty extra weapon slot is allowed");
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(Tanks($"- + {Cannon}"), "x"), "but the first weapon slot needs a weapon");
@@ -264,8 +304,27 @@ public class MultiSlotTests : StarDriveTest
                        "the same piece twice on a vehicle is not allowed (3220)");
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(Tanks($"{Cannon} + {Rifle} + {Cannon}"), "x"),
                        "nor more weapons than the body's slots");
-        Assert.IsFalse(ResourceManager.IsValidTroopDesign(Tanks(Cannon, "Vehicle Shield Projector + Repair Kit + Heavy Vehicle Shield"), "x"),
+        Assert.IsFalse(ResourceManager.IsValidTroopDesign(Tanks(Cannon, "Vehicle Shield Projector + Repair Kit + Stabilizers"), "x"),
                        "nor more gear than its slots");
+    }
+
+    [TestMethod]
+    public void ADesignWhoseTeamWearsTwoPiecesOfOneGroupIsRejected()
+    {
+        TankBody.GearSlots = 3;
+        AddPiece(ShieldA, TestGroup, shield: 10f);
+        AddPiece(ShieldB, TestGroup, shield: 20f);
+        AddPiece(Kit, null, heal: 0.5f);
+        Assert.IsTrue(ResourceManager.IsValidTroopDesign(Tanks(Cannon, $"{ShieldA} + {Kit}"), "x"),
+                      "setup: a piece of the group beside a piece of none");
+        Assert.IsFalse(ResourceManager.IsValidTroopDesign(Tanks(Cannon, $"{ShieldA} + {ShieldB}"), "x"),
+                       "two pieces of one group on a team are rejected, as one piece twice is");
+        Assert.IsFalse(ResourceManager.IsValidTroopDesign(Tanks(Cannon, $"{ShieldB} + {Kit} + {ShieldA}"), "x"),
+                       "in whichever slots they sit");
+        Assert.IsFalse(ResourceManager.IsValidTroopDesign(Tanks(Cannon, $"{Kit}; {Kit}; {ShieldA} + {ShieldB}"), "x"),
+                       "on any team");
+        Assert.IsTrue(ResourceManager.IsValidTroopDesign(Tanks(Cannon, $"{ShieldA}; {ShieldB}"), "x"),
+                      "while two teams may each wear a different piece of the group");
     }
 
     [TestMethod]
@@ -288,6 +347,39 @@ public class MultiSlotTests : StarDriveTest
         Assert.AreEqual("Heavy Vehicle Shield", first, "its best piece first");
         Assert.IsTrue(second != null && second != first, "then its next best, never the same piece twice");
         Assert.IsTrue(ResourceManager.IsValidTroopDesign(design, "x"), "a design it can build");
+    }
+
+    [TestMethod]
+    public void TheAIsAutomaticDesignWearsOnePieceOfEachGroup()
+    {
+        TankBody.GearSlots = 3;
+        AddPiece(ShieldA, TestGroup, shield: 3000f);
+        AddPiece(ShieldB, TestGroup, shield: 2000f);
+        Enemy.UnlockEmpireTroop("Spider Tank");
+        Enemy.UnlockEmpireGroundGear(ShieldA);
+        Enemy.UnlockEmpireGroundGear(ShieldB);
+        TroopDesign design = Enemy.AutomaticTroopDesign("Spider Tank");
+        Assert.AreEqual(ShieldA, design.GearAt(0, 0), "setup: the stronger piece of the group first");
+        Assert.IsFalse(WearsPiece(design, 0, ShieldB), "never a second piece of its group, though it would add strength");
+        Assert.IsTrue(ResourceManager.IsValidTroopDesign(design, "x"), "a design it can build");
+
+        ResourceManager.GetGroundGearOrNull(ShieldB).Group = null;
+        Enemy.GroundWeaponBonusesChanged();
+        Assert.IsTrue(WearsPiece(Enemy.AutomaticTroopDesign("Spider Tank"), 0, ShieldB),
+                      "setup: out of the group it is worn beside the first");
+    }
+
+    [TestMethod]
+    public void TheGearListHasAHeaderForEachGroupOfPieces()
+    {
+        string Header(GroundGear piece) => Ship_Game.GameScreens.Armory.ArmoryScreen.PieceCategory(piece);
+        Assert.AreEqual(Localizer.Token(GameText.ArmoryCategoryShields), Header(new GroundGear { UID = Kit, Group = GroundGear.ShieldGroup }),
+                        "a piece of the Shield group goes under Shields, whatever it adds");
+        Assert.AreEqual(Localizer.Token(GameText.ArmoryCategoryKits), Header(new GroundGear { UID = Kit, Group = GroundGear.HealingGroup }),
+                        "one of the Healing group under Kits");
+        Assert.AreEqual(TestGroup, Header(new GroundGear { UID = Kit, Group = TestGroup }), "a mod's own group under its name (3479)");
+        Assert.AreEqual(Localizer.Token(GameText.ArmoryCategoryOther), Header(new GroundGear { UID = Kit, ShieldPowerMax = 5f }),
+                        "and a piece of no group under Other, whatever it adds");
     }
 
     [TestMethod]
@@ -316,6 +408,55 @@ public class MultiSlotTests : StarDriveTest
         Assert.IsTrue(editor.ItemOf(LoadoutKind.Weapons, 2, 1) == null && editor.ItemOf(LoadoutKind.Gear, 2, 1) == null,
                       "gives the team its standard loadout back, the extra slots empty when it names none");
         Assert.IsTrue(editor.Squad.Units[0].MoreWeapons[0] == Rifle, "and the squad it shows carries what the design says");
+    }
+
+    [TestMethod]
+    public void PuttingOnAPieceOfAGroupTheTeamAlreadyWearsTakesTheOtherOff()
+    {
+        TankBody.GearSlots = 3;
+        AddPiece(ShieldA, TestGroup, shield: 10f);
+        AddPiece(ShieldB, TestGroup, shield: 20f);
+        AddPiece(Kit, null, heal: 0.5f);
+        var editor = new TroopDesignEditor(Player);
+        Assert.IsTrue(editor.NewDesign(TankBody), "setup: a tank design");
+        Assert.IsTrue(editor.Put(LoadoutKind.Gear, 0, ShieldA, 0) && editor.Put(LoadoutKind.Gear, 0, Kit, 1),
+                      "setup: a piece of the group and a kit on team 1");
+        Assert.IsTrue(editor.Put(LoadoutKind.Gear, 1, ShieldA, 2), "setup: the same piece on team 2");
+
+        Assert.IsTrue(editor.Put(LoadoutKind.Gear, 0, ShieldB, 2), "putting the other piece of the group in team 1's third slot");
+        Assert.IsTrue(editor.ItemOf(LoadoutKind.Gear, 0, 0) == null && editor.ItemOf(LoadoutKind.Gear, 0, 2) == ShieldB,
+                      "takes the first one off, since a team wears one piece of each group");
+        Assert.AreEqual(Kit, editor.ItemOf(LoadoutKind.Gear, 0, 1), "and leaves a piece of no group on");
+        Assert.AreEqual(ShieldA, editor.ItemOf(LoadoutKind.Gear, 1, 2), "and the other teams as they were");
+        Assert.IsTrue(editor.IsValid, "so the design stays valid");
+
+        Assert.IsTrue(editor.PutAll(LoadoutKind.Gear, ShieldA), "putting the first on every team");
+        Assert.IsTrue(Enumerable.Range(0, editor.Figures).All(f => Enumerable.Range(0, editor.GearSlots).Count(s => editor.ItemOf(LoadoutKind.Gear, f, s) == ShieldA) == 1
+                                                                   && Enumerable.Range(0, editor.GearSlots).All(s => editor.ItemOf(LoadoutKind.Gear, f, s) != ShieldB)),
+                      "takes the other piece of the group off every team and puts the piece on each once");
+    }
+
+    [TestMethod]
+    public void ADoubleClickedPieceGoesInPlaceOfItsGroupElseInTheFirstEmptySlot()
+    {
+        TankBody.GearSlots = 3;
+        AddPiece(ShieldA, TestGroup, shield: 10f);
+        AddPiece(ShieldB, TestGroup, shield: 20f);
+        AddPiece(Kit, null, heal: 0.5f);
+        var editor = new TroopDesignEditor(Player);
+        Assert.IsTrue(editor.NewDesign(TankBody), "setup: a tank design");
+        for (int f = 0; f < editor.Figures; ++f)
+            for (int s = 0; s < editor.GearSlots; ++s)
+                editor.Remove(LoadoutKind.Gear, f, s);
+        Assert.IsTrue(editor.Put(LoadoutKind.Gear, 0, Kit, 0) && editor.Put(LoadoutKind.Gear, 0, ShieldB, 2),
+                      "setup: team 1 wears a kit and a piece of the group");
+        Assert.IsTrue(editor.Put(LoadoutKind.Gear, 1, Kit, 0), "setup: team 2 wears a kit");
+
+        Assert.IsTrue(editor.PutAll(LoadoutKind.Gear, ShieldA), "a double-click puts the piece on every team");
+        Assert.IsTrue(editor.ItemOf(LoadoutKind.Gear, 0, 2) == ShieldA && editor.ItemOf(LoadoutKind.Gear, 0, 0) == Kit,
+                      "in place of the piece of its group a team wears, its other pieces staying on");
+        Assert.IsTrue(editor.ItemOf(LoadoutKind.Gear, 1, 0) == Kit && editor.ItemOf(LoadoutKind.Gear, 1, 1) == ShieldA,
+                      "else in its first empty slot, not over the piece in the first");
     }
 
     [TestMethod]

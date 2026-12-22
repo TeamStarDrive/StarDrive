@@ -2,7 +2,7 @@
 <GroundGear>
   <UID>Composite Hull Plates</UID>
   <NameIndex>7467</NameIndex>
-  <Slot>Armor</Slot>
+  <Group>Armor</Group>
   <GroundMount>Vehicle</GroundMount>
   <Armor>20</Armor>
   <APResist>3</APResist>

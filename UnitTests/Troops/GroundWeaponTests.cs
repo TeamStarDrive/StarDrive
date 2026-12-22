@@ -304,9 +304,9 @@ public class GroundWeaponTests : StarDriveTest
 
         Troop marked = ResourceManager.CreateTroop("Space Marine", Player);
         marked.Units[0].Weapon = Rifle;
-        marked.Units[0].Armor = "TEST_Plate";
-        marked.Units[0].Equipment = "TEST_Shield";
-        marked.Units[1].Armor = null;
+        marked.Units[0].Equipment = "TEST_Plate";
+        marked.Units[0].MoreGear[0] = "TEST_Shield";
+        marked.Units[1].MoreGear[0] = null;
         string secondWeapon = marked.Units[1].Weapon;
         marked.UnitArmor = 3;
         marked.UnitAPResist = 2;
@@ -329,9 +329,9 @@ public class GroundWeaponTests : StarDriveTest
         Troop loadedPlain = troops.First(t => t.UnitSpeed != 7f);
         Assert.AreEqual(Rifle, loadedMarked.Units[0].Weapon, "a unit's weapon is saved");
         Assert.AreEqual(secondWeapon, loadedMarked.Units[1].Weapon, "each unit keeps its own weapon");
-        Assert.AreEqual("TEST_Plate", loadedMarked.Units[0].Armor, "a unit's armor piece is saved");
-        Assert.AreEqual("TEST_Shield", loadedMarked.Units[0].Equipment, "a unit's equipment is saved");
-        Assert.IsNull(loadedMarked.Units[1].Armor, "an empty armor slot stays empty");
+        Assert.AreEqual("TEST_Plate", loadedMarked.Units[0].Equipment, "a unit's piece in its first equipment slot is saved");
+        Assert.AreEqual("TEST_Shield", loadedMarked.Units[0].MoreGear[0], "and the one in its second");
+        Assert.IsNull(loadedMarked.Units[1].MoreGear[0], "an empty equipment slot stays empty");
         AssertEqual(3f, loadedMarked.UnitArmor, "armor is saved");
         AssertEqual(0f, loadedPlain.UnitArmor, "no armor comes back as none");
         AssertEqual(2, loadedMarked.UnitAPResist, "and so is AP resist (3439)");

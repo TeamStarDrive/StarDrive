@@ -43,7 +43,7 @@ public class GroundShieldTests : StarDriveTest
 
     static void AddArmoredPack() => ResourceManager.AddGroundGearForTesting(new GroundGear
     {
-        UID = ArmoredPack, Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, Armor = 2, ShieldPowerMax = 6f,
+        UID = ArmoredPack, GroundMount = GroundMount.Infantry, Armor = 2, ShieldPowerMax = 6f,
         ShieldRechargeRate = 1.5f, ShieldRechargeDelay = 4f, GroundCost = 5f,
     });
 
@@ -58,7 +58,8 @@ public class GroundShieldTests : StarDriveTest
     }
 
     static TroopDesign Marines(string gear, string armor = "-")
-        => TroopDesign.Parse("x", $"Version=4\nName=TEST_Shielded\nTroop=Space Marine\nWeapons=Basic Rifle\nArmor={armor}\nGear={gear}\n");
+        => TroopDesign.Parse("x", $"Version=4\nName=TEST_Shielded\nTroop=Space Marine\nWeapons=Basic Rifle\nGear={gear}"
+                                  + (armor != "-" ? $" + {armor}" : "") + "\n");
 
     static GroundGear Piece(string uid) => ResourceManager.GetGroundGearOrNull(uid);
 
@@ -95,7 +96,7 @@ public class GroundShieldTests : StarDriveTest
         {
             GroundGear piece = Piece(uid);
             Assert.IsNotNull(piece, $"{uid} loads");
-            Assert.AreEqual(GearSlot.Equipment, piece.Slot, uid);
+            Assert.AreEqual("Shield", piece.Group, uid + " is a shield, and a unit wears one");
             Assert.AreEqual(mount, piece.GroundMount, uid);
             AssertEqual(0.001f, shield, piece.ShieldPowerMax, uid);
             AssertEqual(0.001f, rate, piece.ShieldRechargeRate, uid);
@@ -129,21 +130,21 @@ public class GroundShieldTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AnyStatWorksFromEitherSlot()
+    public void AnyStatWorksFromEverySlot()
     {
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = "TEST_ShieldedPlate", Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = 1, ShieldPowerMax = 5f,
+            UID = "TEST_ShieldedPlate", Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Infantry, Armor = 1, ShieldPowerMax = 5f,
             GroundSpeed = -1f,
         });
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = "TEST_SlowGear", Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, GroundSpeed = -10f,
+            UID = "TEST_SlowGear", GroundMount = GroundMount.Infantry, GroundSpeed = -10f,
         });
         AddArmoredPack();
         Troop squad = Squad(Marines(ArmoredPack, armor: "TEST_ShieldedPlate"), Player);
         TroopUnit unit = squad.Units[0];
-        AssertEqual(0.001f, squad.UnitArmor + 1 + 2, squad.ArmorOf(unit), "armor from the armor slot and from the gear slot (3175)");
+        AssertEqual(0.001f, squad.UnitArmor + 1 + 2, squad.ArmorOf(unit), "armor from the armor piece and from the gear piece beside it (3175)");
         AssertEqual(0.001f, 5f + 6f, squad.ShieldMaxOf(unit), "and a shield from both");
         AssertEqual(0.001f, squad.UnitSpeed - 1f, squad.SpeedOf(unit), "the armor piece's speed");
 
@@ -157,7 +158,7 @@ public class GroundShieldTests : StarDriveTest
         AddGun(Gun, damage: 6f, armorPiercing: 1);
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = "TEST_ResistVest", Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = 1, APResist = 1,
+            UID = "TEST_ResistVest", Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Infantry, Armor = 1, APResist = 1,
         });
         AddGun(CritGun, damage: 6f, crit: 100f);
         DisarmBuildings(Homeworld);
@@ -206,7 +207,7 @@ public class GroundShieldTests : StarDriveTest
 
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = "TEST_Rallying", Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, ShieldPowerMax = 10f,
+            UID = "TEST_Rallying", GroundMount = GroundMount.Infantry, ShieldPowerMax = 10f,
             ShieldRechargeRate = 1f, ShieldRechargeCombatRate = 2f, ShieldRechargeDelay = 4f,
         });
         unit.Equipment = "TEST_Rallying";
@@ -347,12 +348,12 @@ public class GroundShieldTests : StarDriveTest
         Player.UnlockEmpireGroundGear("Vehicle Shield Projector");
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = "TEST_Rallying", Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, ShieldPowerMax = 10f,
+            UID = "TEST_Rallying", GroundMount = GroundMount.Infantry, ShieldPowerMax = 10f,
             ShieldRechargeRate = 1f, ShieldRechargeCombatRate = 2f, ShieldRechargeDelay = 4f,
         });
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = "TEST_ResistVest", Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = 1, APResist = 1,
+            UID = "TEST_ResistVest", Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Infantry, Armor = 1, APResist = 1,
         });
         bool paused = UState.Paused;
         var screen = new ArmoryScreen(Universe, null);
@@ -362,14 +363,18 @@ public class GroundShieldTests : StarDriveTest
             Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
             Assert.IsTrue(screen.Editor.NewDesign(marine), "setup: a marine design");
             screen.OnDesignChanged();
-            screen.SelectGearTabForTesting(2);
+            screen.SelectGearTabForTesting(1);
+            GroundGear[] listed = screen.ListedGearForTesting.Select(e => e.Piece).ToArray();
             CollectionAssert.AreEquivalent(new[] { "Personal Shield", "Heavy Personal Shield" },
-                                           screen.ListedGearForTesting.Select(e => e.UID).ToArray(),
-                                           "the unlocked infantry gear, not the vehicles' nor locked pieces");
+                                           listed.Where(p => p.ShieldPowerMax > 0f).Select(p => p.UID).ToArray(),
+                                           "the unlocked infantry shields, not the vehicles' nor locked pieces");
+            Assert.IsTrue(listed.All(p => p.GroundMount == GroundMount.Infantry && Player.IsGroundGearUnlocked(p.UID)),
+                          "beside the other pieces the soldier can wear, armor among them");
 
-            StringAssert.EndsWith(Marines("Personal Shield", armor: "Flak Vest").LoadoutSummary(5, vehicles: false),
+            TroopDesign vested = TroopDesign.Parse("x", "Version=5\nName=TEST_Shielded\nTroop=Space Marine\nWeapons=Basic Rifle\nGear=Flak Vest + Personal Shield\n");
+            StringAssert.EndsWith(vested.LoadoutSummary(5, vehicles: false),
                                   $"; {Piece("Flak Vest").DisplayName}, {Piece("Personal Shield").DisplayName}",
-                                  "the build list's loadout line names the gear after the armor");
+                                  "the build list's loadout line names every piece a team wears, in slot order");
 
             var rows = new Map<GameText, string>();
             screen.PieceStatRows(Piece("Personal Shield"), (label, value) => rows.Add(label, value));
@@ -399,7 +404,7 @@ public class GroundShieldTests : StarDriveTest
     {
         var bad = new GroundGear
         {
-            UID = "TEST_BadShield", Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, ShieldPowerMax = 1e12f,
+            UID = "TEST_BadShield", GroundMount = GroundMount.Infantry, ShieldPowerMax = 1e12f,
             ShieldRechargeRate = float.NaN, ShieldRechargeCombatRate = -1f, ShieldRechargeDelay = -2f,
         };
         Assert.IsTrue(ResourceManager.AddLoadedGroundGear(bad));

@@ -59,7 +59,7 @@ public class GroundKitTests : StarDriveTest
         {
             GroundGear piece = Piece(uid);
             Assert.IsNotNull(piece, $"{uid} loads");
-            Assert.AreEqual(GearSlot.Equipment, piece.Slot, uid);
+            Assert.AreEqual("Healing", piece.Group, uid + " is a kit, and a unit wears one");
             Assert.AreEqual(mount, piece.GroundMount, uid);
             AssertEqual(0.001f, heal, piece.HealPerSecond, uid);
             AssertEqual(0.001f, cost, piece.GroundCost, uid);
@@ -167,7 +167,7 @@ public class GroundKitTests : StarDriveTest
             UState.Paused = paused;
         }
 
-        var bad = new GroundGear { UID = "TEST_BadKit", Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, HealPerSecond = -1f };
+        var bad = new GroundGear { UID = "TEST_BadKit", GroundMount = GroundMount.Infantry, HealPerSecond = -1f };
         Assert.IsTrue(ResourceManager.AddLoadedGroundGear(bad));
         AssertEqual(0f, bad.HealPerSecond, "negative healing is none");
     }

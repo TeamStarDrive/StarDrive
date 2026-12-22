@@ -19,11 +19,11 @@ namespace UnitTests.Troops;
 /// designs once the empire has that body. A creature's natural weapons fit its body but are never offered, and creature
 /// bodies are not listed. Saving a design as its body's default takes the default from the body's other designs, and of
 /// two defaults found at load only one stays. The designer starts a body's design from its standard loadout under a free
-/// name. Each team (a fireteam of 4 soldiers, or one vehicle) carries a weapon, an armor piece and a gear piece: an item
-/// clicked in the list rides on the cursor and goes to each team's slot clicked until a right-click lets it go, an item
-/// dropped on a team's slot goes to that team, a double-click gives it to every team, Copy to all gives every team one
-/// team's loadout, Clear gives a team its standard loadout back, and a right-click empties an armor or gear slot but
-/// never a weapon. The squad it shows is built and priced team by team, and each team's card is framed as the screen's
+/// name. Each team (a fireteam of 4 soldiers, or one vehicle) carries a weapon and wears pieces, armor among them, in its
+/// equipment slots: an item clicked in the list rides on the cursor and goes to each team's slot clicked until a
+/// right-click lets it go, an item dropped on a team's slot goes to that team, a double-click gives it to every team,
+/// Copy to all gives every team one team's loadout, Clear gives a team its standard loadout back, and a right-click
+/// empties an equipment slot but never a weapon. The squad it shows is built and priced team by team, and each team's card is framed as the screen's
 /// panels are, with its name in the frame's tab, and shows its slots as bare picture boxes that name their kind while
 /// empty, and its own stats under them, with a line above its slots, one above and one under its stats and one
 /// between their two columns. With no body to design the screen shows only a note, and leaving it for another screen
@@ -304,7 +304,7 @@ public class TroopDesignerTests : StarDriveTest
         editor.SetName("TEST_None");
         editor.SetDefault(true);
         Assert.IsFalse(editor.SetColor(Color.Red) || editor.PutAll(LoadoutKind.Weapons, Rifle) || editor.Put(LoadoutKind.Weapons, 0, Rifle)
-                       || editor.Remove(LoadoutKind.Armor, 0) || editor.CopyToAll(0) || editor.Clear(0) || editor.Save() || editor.IsValid,
+                       || editor.Remove(LoadoutKind.Gear, 0) || editor.CopyToAll(0) || editor.Clear(0) || editor.Save() || editor.IsValid,
                        "nothing to change or save");
         AssertEqual(0, editor.WeaponsFor().Count, "and no gear to offer");
         Assert.IsFalse(editor.Changed);
@@ -383,7 +383,7 @@ public class TroopDesignerTests : StarDriveTest
         Assert.IsTrue(editor.PutAll(LoadoutKind.Weapons, Carbine), "a double-click gives a weapon to every team");
         CollectionAssert.AreEqual(Enumerable.Repeat(Carbine, 3).ToArray(), Teams(editor));
         Assert.IsFalse(editor.Put(LoadoutKind.Weapons, 0, Cannon), "not a weapon the body cannot carry");
-        Assert.IsFalse(editor.Put(LoadoutKind.Armor, 0, Rifle), "nor a weapon in an armor slot");
+        Assert.IsFalse(editor.Put(LoadoutKind.Gear, 0, Rifle), "nor a weapon in an equipment slot");
         Assert.IsFalse(editor.Put(LoadoutKind.Weapons, 3, Rifle), "nor a team the squad does not have");
         CollectionAssert.AreEqual(Enumerable.Repeat(Carbine, 3).ToArray(), Teams(editor), "which leave the teams as they were");
     }
@@ -398,19 +398,19 @@ public class TroopDesignerTests : StarDriveTest
         Assert.IsTrue(editor.Clear(0), "the first team cleared");
         CollectionAssert.AreEqual(new[] { "Basic Rifle", Rifle, Rifle }, Teams(editor), "back to its body's standard loadout");
 
-        editor.Design.Armor = new[] { "", "Plate", "" };
+        editor.Design.Gear = new[] { "", "Plate", "" };
         Assert.IsTrue(editor.SetClosesIn(1, false), "the second team keeps its range");
         Assert.IsTrue(editor.CopyToAll(1), "the second team's loadout copied");
-        Assert.IsTrue(Enumerable.Range(0, 3).All(f => editor.ItemOf(LoadoutKind.Armor, f) == "Plate" && !editor.ClosesIn(f)),
+        Assert.IsTrue(Enumerable.Range(0, 3).All(f => editor.ItemOf(LoadoutKind.Gear, f) == "Plate" && !editor.ClosesIn(f)),
                       "every team wears its armor and keeps its range");
         Assert.IsTrue(editor.Clear(2), "the third team cleared");
-        Assert.IsNull(editor.ItemOf(LoadoutKind.Armor, 2), "Clear takes its armor off");
+        Assert.IsNull(editor.ItemOf(LoadoutKind.Gear, 2), "Clear takes its armor off");
         Assert.IsTrue(editor.ClosesIn(2) && !editor.ClosesIn(1), "and has it close in again, as its body's standard loadout does");
 
-        editor.Design.Armor = new[] { "", "Plate", "" };
-        Assert.IsTrue(editor.Remove(LoadoutKind.Armor, 1), "an armor slot is emptied");
-        Assert.IsNull(editor.ItemOf(LoadoutKind.Armor, 1));
-        Assert.IsFalse(editor.Remove(LoadoutKind.Armor, 1), "and then has nothing to empty");
+        editor.Design.Gear = new[] { "", "Plate", "" };
+        Assert.IsTrue(editor.Remove(LoadoutKind.Gear, 1), "an equipment slot is emptied");
+        Assert.IsNull(editor.ItemOf(LoadoutKind.Gear, 1));
+        Assert.IsFalse(editor.Remove(LoadoutKind.Gear, 1), "and then has nothing to empty");
         Assert.IsFalse(editor.Remove(LoadoutKind.Weapons, 1), "a weapon slot is never emptied");
         Assert.IsFalse(editor.CopyToAll(3) || editor.Clear(-1), "nor is a team outside the squad touched");
         Assert.IsTrue(editor.IsValid, "the design stays valid throughout");
@@ -507,9 +507,9 @@ public class TroopDesignerTests : StarDriveTest
             Press(new Vector2(2f, 2f), right: true, screen.HandleInput);
             Assert.IsNull(screen.HeldGearForTesting, "until a right-click lets it go");
 
-            screen.Editor.Design.Armor = new[] { "", "", "Plate" };
-            Press(screen.SlotRectForTesting(2, LoadoutKind.Armor).Center, right: true, screen.HandleInput);
-            Assert.IsNull(screen.Editor.ItemOf(LoadoutKind.Armor, 2), "a right-click empties an armor slot");
+            screen.Editor.Design.Gear = new[] { "", "", "Plate" };
+            Press(screen.SlotRectForTesting(2, LoadoutKind.Gear).Center, right: true, screen.HandleInput);
+            Assert.IsNull(screen.Editor.ItemOf(LoadoutKind.Gear, 2), "a right-click empties an equipment slot");
             Press(screen.SlotRectForTesting(1, LoadoutKind.Weapons).Center, right: true, screen.HandleInput);
             Assert.AreEqual(Carbine, screen.Editor.ItemOf(LoadoutKind.Weapons, 1), "but never a weapon slot");
 
@@ -571,11 +571,10 @@ public class TroopDesignerTests : StarDriveTest
             Assert.IsTrue(screen.Editor.NewDesign(marine), "setup: a marine design");
             screen.OnDesignChanged();
             AssertCategories(screen, 0, "Kinetic", "Energy", "Plasma", "Missile", "Zz Beam", "Other");
-            AssertCategories(screen, 1, "Armor");
-            AssertCategories(screen, 2, "Shields", "Kits");
+            AssertCategories(screen, 1, "Armor", "Shields", "Kits");
             Assert.AreEqual("Armor", ArmoryScreen.PieceCategory(ResourceManager.GetGroundGearOrNull("Heavy Plate")), "armor that slows too (3211)");
-            Assert.AreEqual("Shields", ArmoryScreen.PieceCategory(new GroundGear { Slot = GearSlot.Equipment, ShieldPowerMax = 1f, HealPerSecond = 1f }),
-                            "a piece with a shield and healing goes under its shield");
+            Assert.AreEqual("Shields", ArmoryScreen.PieceCategory(new GroundGear { Group = GroundGear.ShieldGroup, ShieldPowerMax = 1f, HealPerSecond = 1f }),
+                            "a piece of the Shield group goes under Shields, though it heals too (3479)");
             Assert.AreEqual("Other", ArmoryScreen.WeaponCategory(ResourceManager.GetGroundWeaponOrNull(Rifle)),
                             "a weapon with no damage type or weapon type, under Other, last, after a mod's own weapon type");
 
@@ -625,10 +624,10 @@ public class TroopDesignerTests : StarDriveTest
             CollectionAssert.AreEqual(new[] { Carbine, standard[1], Carbine }, Teams(screen.Editor),
                                       "each team's slot clicked gets it, the item staying on the cursor for the next");
 
-            screen.Editor.Design.Armor = new[] { "", "", "Plate" };
-            Press(screen.SlotRectForTesting(2, LoadoutKind.Armor).Center, right: true, screen.HandleInput);
+            screen.Editor.Design.Gear = new[] { "", "", "Plate" };
+            Press(screen.SlotRectForTesting(2, LoadoutKind.Gear).Center, right: true, screen.HandleInput);
             Assert.IsNull(screen.HeldGearForTesting, "a right-click lets it go");
-            Assert.AreEqual("Plate", screen.Editor.ItemOf(LoadoutKind.Armor, 2), "and empties no slot while letting go");
+            Assert.AreEqual("Plate", screen.Editor.ItemOf(LoadoutKind.Gear, 2), "and empties no slot while letting go");
             Press(screen.SlotRectForTesting(1, LoadoutKind.Weapons).Center, right: false, screen.HandleInput);
             Assert.AreEqual(standard[1], Teams(screen.Editor)[1], "with nothing held a click on a slot gives nothing");
 
@@ -671,13 +670,13 @@ public class TroopDesignerTests : StarDriveTest
                 screen.OnDesignChanged();
                 bool vehicle = troop.IsVehicle;
                 RectF weapon = screen.SlotRectForTesting(0, LoadoutKind.Weapons);
-                RectF armor = screen.SlotRectForTesting(0, LoadoutKind.Armor);
-                RectF gear = screen.SlotRectForTesting(0, LoadoutKind.Gear);
+                RectF gear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 0);
+                RectF second = screen.SlotRectForTesting(0, LoadoutKind.Gear, 1);
                 AssertEqual(0.01f, vehicle ? 1f : 1.5f, weapon.W / weapon.H,
                             $"{body}: a weapon slot is its picture's box alone, with no wider frame or title around it (3344); a card too narrow shrinks the picture, never stretches it");
-                AssertEqual(0.01f, 1f, armor.W / armor.H, $"{body}: armor and gear are 2x2");
-                AssertEqual(0.01f, 1f, gear.W / gear.H, $"{body}: gear too");
-                Assert.IsTrue(armor.Y >= weapon.Bottom && gear.Y >= armor.Bottom, $"{body}: the slots never overlap");
+                AssertEqual(0.01f, 1f, gear.W / gear.H, $"{body}: armor and gear are 2x2");
+                AssertEqual(0.01f, 1f, second.W / second.H, $"{body}: in every equipment slot");
+                Assert.IsTrue(gear.Y >= weapon.Bottom && second.Y == gear.Y && second.X >= gear.Right, $"{body}: the slots never overlap");
                 RectF card = screen.CardRectForTesting(0);
                 Assert.IsTrue(weapon.X >= card.X && weapon.Right <= card.Right, $"{body}: and stay inside the card");
                 Assert.IsTrue(card.Bottom <= 1050f - 70f, $"{body}: the cards fit a 1050 px screen");
@@ -800,26 +799,23 @@ public class TroopDesignerTests : StarDriveTest
             Assert.IsTrue(first.Y == third.Y && second.X >= first.Right && third.X >= second.Right, "three weapon slots share a line (3225)");
             Assert.IsTrue(fourth.Y >= first.Bottom, "a fourth goes on the next line");
             AssertEqual(0.5f, card.CenterX, fourth.CenterX, "centered");
-            RectF armor = screen.SlotRectForTesting(0, LoadoutKind.Armor);
             RectF gear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 0);
             RectF otherGear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 1);
-            Assert.IsTrue(armor.Y >= fourth.Bottom && gear.Y >= armor.Bottom && gear.Y == otherGear.Y,
-                          "then the armor, then both gear slots on one line");
+            Assert.IsTrue(gear.Y >= fourth.Bottom && gear.Y == otherGear.Y, "then both equipment slots on one line");
             AssertEqual(0.01f, 1f, second.W / second.H, "a 3x3 weapon keeps its shape in a third of the card");
             Assert.IsTrue(first.X >= card.X && third.Right <= card.Right, "inside the card");
 
             Assert.IsFalse(screen.SlotsLitForTesting(LoadoutKind.Weapons), "setup: nothing on the cursor, no slot lit");
             screen.GearListForTesting.OnItemClicked(screen.ListedGearForTesting.First(e => e.Weapon?.UID == Cannon));
             Assert.IsTrue(screen.SlotsLitForTesting(LoadoutKind.Weapons), "a weapon on the cursor lights every weapon slot green (3228)");
-            Assert.IsFalse(screen.SlotsLitForTesting(LoadoutKind.Armor) || screen.SlotsLitForTesting(LoadoutKind.Gear),
-                           "but not the armor or gear slots");
+            Assert.IsFalse(screen.SlotsLitForTesting(LoadoutKind.Gear), "but not the equipment slots");
             MockInput.MousePos = screen.SlotRectForTesting(0, LoadoutKind.Weapons, 1).Center;
             Update();
             Assert.IsTrue(screen.SlotHoverLitForTesting(0, LoadoutKind.Weapons, 1), "the weapon slot under the cursor is framed in white (3370)");
             Assert.IsFalse(screen.SlotHoverLitForTesting(0, LoadoutKind.Weapons, 0), "not the others");
-            MockInput.MousePos = screen.SlotRectForTesting(0, LoadoutKind.Armor).Center;
+            MockInput.MousePos = screen.SlotRectForTesting(0, LoadoutKind.Gear).Center;
             Update();
-            Assert.IsFalse(screen.SlotHoverLitForTesting(0, LoadoutKind.Armor, 0), "nor an armor slot the weapon cannot go in");
+            Assert.IsFalse(screen.SlotHoverLitForTesting(0, LoadoutKind.Gear, 0), "nor an equipment slot the weapon cannot go in");
             Press(screen.SlotRectForTesting(0, LoadoutKind.Weapons, 0).Center, right: true, screen.HandleInput);
             Assert.IsFalse(screen.SlotsLitForTesting(LoadoutKind.Weapons), "and lets go of them when it is let go");
 
@@ -840,10 +836,10 @@ public class TroopDesignerTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ACardWithSixWeaponAndFourGearSlotsStillFitsTheLowestScreen()
+    public void ACardWithSixWeaponAndEightEquipmentSlotsStillFitsTheLowestScreen()
     {
         Tank.WeaponSlots = 6;
-        Tank.GearSlots = 4;
+        Tank.GearSlots = 8;
         Tank.TeamCount = 1;
         bool paused = UState.Paused;
         ArmoryScreen screen = TankScreen();
@@ -855,9 +851,12 @@ public class TroopDesignerTests : StarDriveTest
                           "at 1680 x 1050 a lone tank's wide card is too tall at full size, so its pictures shrink (3225)");
             Assert.IsTrue(card.Bottom <= screen.CardsAreaForTesting.Bottom + 0.01f, "until the card fits the screen");
             RectF firstGear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 0);
-            RectF lastGear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 3);
-            Assert.IsTrue(lastGear.Y == firstGear.Y && lastGear.X > firstGear.Right,
-                          "all four gear slots share one line, a 2x2 picture being smaller (3225)");
+            RectF fourthGear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 3);
+            RectF fifthGear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 4);
+            RectF lastGear = screen.SlotRectForTesting(0, LoadoutKind.Gear, 7);
+            Assert.IsTrue(fourthGear.Y == firstGear.Y && fourthGear.X > firstGear.Right,
+                          "four equipment slots share a line, a 2x2 picture being smaller (3225)");
+            Assert.IsTrue(fifthGear.Y >= firstGear.Bottom && lastGear.Y == fifthGear.Y, "eight on two lines");
             Assert.IsTrue(lastGear.Right <= card.Right && lastGear.Bottom <= card.Bottom, "every slot inside the card");
             RectF fourthWeapon = screen.SlotRectForTesting(0, LoadoutKind.Weapons, 3);
             Assert.IsTrue(fourthWeapon.Y > screen.SlotRectForTesting(0, LoadoutKind.Weapons, 2).Y
@@ -916,7 +915,7 @@ public class TroopDesignerTests : StarDriveTest
         Player.UnlockEmpireGroundGear("Scope");
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = "TEST_CardVest", Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = 1, APResist = 2,
+            UID = "TEST_CardVest", Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Infantry, Armor = 1, APResist = 2,
         });
         Player.UnlockEmpireGroundGear("TEST_CardVest");
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
@@ -931,7 +930,7 @@ public class TroopDesignerTests : StarDriveTest
             TroopDesignEditor editor = screen.Editor;
             Assert.IsTrue(editor.NewDesign(marine) && editor.PutAll(LoadoutKind.Weapons, Rifle) && editor.Put(LoadoutKind.Weapons, 1, Carbine)
                           && editor.Put(LoadoutKind.Gear, 2, "Jump Jets") && editor.Put(LoadoutKind.Gear, 3, "Medkit")
-                          && editor.Put(LoadoutKind.Armor, 0, "TEST_CardVest"),
+                          && editor.Put(LoadoutKind.Gear, 0, "TEST_CardVest", 1),
                           "setup: 16 soldiers in four teams, rifles, a carbine team, a Jump Jets team and a Medkit team, the first in vests");
             screen.OnDesignChanged();
 
@@ -1157,12 +1156,13 @@ public class TroopDesignerTests : StarDriveTest
 
             TroopDesignEditor editor = screen.Editor;
             Assert.IsTrue(editor.ItemOf(LoadoutKind.Weapons, 0, 0) != null && editor.ItemOf(LoadoutKind.Weapons, 0, 1) == null
-                          && editor.ItemOf(LoadoutKind.Armor, 0) == null && editor.ItemOf(LoadoutKind.Gear, 0, 1) == null,
+                          && editor.ItemOf(LoadoutKind.Gear, 0, 0) == null && editor.ItemOf(LoadoutKind.Gear, 0, 1) == null,
                           "setup: the premade design arms the first weapon slot only");
             Assert.AreEqual(Localizer.Token(GameText.TroopWeapon), screen.EmptySlotTitleForTesting(0, LoadoutKind.Weapons, 1),
                             "an empty slot names its kind in its box, Weapon with no number though the kind has two slots (3342, 3349)");
-            Assert.AreEqual(Localizer.Token(GameText.TroopArmor), screen.EmptySlotTitleForTesting(0, LoadoutKind.Armor), "Armor");
-            Assert.AreEqual(Localizer.Token(GameText.ArmoryGear), screen.EmptySlotTitleForTesting(0, LoadoutKind.Gear, 1), "and Gear");
+            Assert.AreEqual(Localizer.Token(GameText.ArmoryGear), screen.EmptySlotTitleForTesting(0, LoadoutKind.Gear, 0),
+                            "and Gear in every equipment slot, armor having no slot of its own");
+            Assert.AreEqual(Localizer.Token(GameText.ArmoryGear), screen.EmptySlotTitleForTesting(0, LoadoutKind.Gear, 1));
             Assert.IsNull(screen.EmptySlotTitleForTesting(0, LoadoutKind.Weapons, 0), "a filled slot shows only its item");
             PlaceOn(screen, screen.SlotRectForTesting(0, LoadoutKind.Weapons, 1).Center, Cannon);
             Assert.AreEqual(Cannon, editor.ItemOf(LoadoutKind.Weapons, 0, 1), "setup: a cannon put in the empty slot");

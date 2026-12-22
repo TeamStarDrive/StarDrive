@@ -2,7 +2,7 @@
 <GroundGear>
   <UID>Crystal Weave</UID>
   <NameIndex>7463</NameIndex>
-  <Slot>Armor</Slot>
+  <Group>Armor</Group>
   <GroundMount>Infantry</GroundMount>
   <Armor>10</Armor>
   <APResist>4</APResist>

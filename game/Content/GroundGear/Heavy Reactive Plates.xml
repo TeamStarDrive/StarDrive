@@ -2,7 +2,7 @@
 <GroundGear>
   <UID>Heavy Reactive Plates</UID>
   <NameIndex>7468</NameIndex>
-  <Slot>Armor</Slot>
+  <Group>Armor</Group>
   <GroundMount>Vehicle</GroundMount>
   <Armor>10</Armor>
   <APResist>1</APResist>

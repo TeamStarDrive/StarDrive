@@ -409,7 +409,7 @@ namespace Ship_Game
                 return true;
             if (a == null || b == null || a.Troop != b.Troop || a.IsAutomatic != b.IsAutomatic || !a.IsAutomatic && a.Name != b.Name)
                 return false;
-            return SameSettings(a.Weapons, b.Weapons) && SameSettings(a.Armor, b.Armor) && SameSettings(a.Gear, b.Gear)
+            return SameSettings(a.Weapons, b.Weapons) && SameSettings(a.Gear, b.Gear)
                 && SameSettings(a.Ranges, b.Ranges) && SameSlots(a.MoreWeapons, b.MoreWeapons) && SameSlots(a.MoreGear, b.MoreGear);
         }
 

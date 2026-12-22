@@ -207,8 +207,8 @@ namespace Ship_Game
 
         public float TroopBuildCost(Troop body) => TroopDesignFor(body.Name) is { } design ? TroopDesignActualCost(design) : body.ActualCost(this);
 
-        public bool CanWear(Troop body, GroundGear piece, GearSlot slot)
-            => piece != null && piece.Slot == slot && piece.Fits(body) && IsGroundGearUnlocked(piece.UID);
+        public bool CanWear(Troop body, GroundGear piece)
+            => piece != null && piece.Fits(body) && IsGroundGearUnlocked(piece.UID);
 
         public bool CanArm(Troop body, IWeaponTemplate w)
             => WeaponTemplate.DealsGroundDamage(w) && w.HitChance > 0f && w.GroundMount != GroundMount.Creature
@@ -312,27 +312,25 @@ namespace Ship_Game
             float speed = body.UnitSpeed + (heavyCount > 0 ? System.Math.Min(SpeedOn(body, main), SpeedOn(body, heavy)) : SpeedOn(body, main));
             string[][] moreWeapons = MoreWeaponsFor(body, main, ref speed);
             var worn = new Array<GroundGear>();
-            GroundGear armor = BestPiece(body, GearSlot.Armor, worn, speed, main);
-            if (armor != null)
+            for (int s = 0; s < body.GearSlotCount; ++s)
             {
-                worn.Add(armor);
-                speed += SpeedOn(body, armor);
+                GroundGear next = BestPiece(body, worn, speed, main);
+                if (next == null)
+                    break;
+                worn.Add(next);
+                speed += SpeedOn(body, next);
             }
-            GroundGear gear = BestPiece(body, GearSlot.Equipment, worn, speed, main);
-            if (gear != null)
-            {
-                worn.Add(gear);
-                speed += SpeedOn(body, gear);
-            }
+            var moreGear = new string[System.Math.Max(worn.Count - 1, 0)];
+            for (int i = 1; i < worn.Count; ++i)
+                moreGear[i - 1] = worn[i].UID;
             return new TroopDesign
             {
                 Name = string.Format(Localizer.Token(GameText.TroopBestLoadout), body.Name),
                 Troop = body.Name,
                 Weapons = weapons,
-                Armor = armor != null ? new[] { armor.UID } : Empty<string>.Array,
-                Gear = gear != null ? new[] { gear.UID } : Empty<string>.Array,
+                Gear = worn.Count > 0 ? new[] { worn[0].UID } : Empty<string>.Array,
                 MoreWeapons = moreWeapons,
-                MoreGear = gear != null ? MoreGearFor(body, worn, speed, main) : Empty<string[]>.Array,
+                MoreGear = moreGear.Length > 0 ? new[] { moreGear } : Empty<string[]>.Array,
                 IsAutomatic = true,
             };
         }
@@ -387,23 +385,6 @@ namespace Ship_Game
             => WeaponTemplate.GroundMeanDamagePerSecond(weapon, data)
              * GroundFight.AimFactor(weapon, main, keepsRange: false, System.Math.Max(speed, 0f), data.MinimumTroopLevel, false);
 
-        string[][] MoreGearFor(Troop body, Array<GroundGear> worn, float speed, IWeaponTemplate main)
-        {
-            if (body.GearSlotCount <= 1)
-                return Empty<string[]>.Array;
-            var more = new Array<string>();
-            for (int s = 1; s < body.GearSlotCount; ++s)
-            {
-                GroundGear next = BestPiece(body, GearSlot.Equipment, worn, speed, main);
-                if (next == null)
-                    break;
-                worn.Add(next);
-                speed += SpeedOn(body, next);
-                more.Add(next.UID);
-            }
-            return more.Count > 0 ? new[] { more.ToArray() } : Empty<string[]>.Array;
-        }
-
         public static float EffectiveHPWith(Troop body, GroundGear piece) => EffectiveHPWith(body, null, piece);
 
         public static float EffectiveHPWith(Troop body, Array<GroundGear> worn, GroundGear piece)
@@ -424,13 +405,21 @@ namespace Ship_Game
             return hp * Troop.ReferenceShot(body.IsVehicle) / Troop.ReferenceShotThroughArmor(armor, body.IsVehicle) + shield;
         }
 
-        GroundGear BestPiece(Troop body, GearSlot slot, Array<GroundGear> worn, float speed, IWeaponTemplate main)
+        static bool WearsGroupOf(Array<GroundGear> worn, GroundGear piece)
+        {
+            for (int i = 0; i < worn.Count; ++i)
+                if (worn[i].SameGroup(piece))
+                    return true;
+            return false;
+        }
+
+        GroundGear BestPiece(Troop body, Array<GroundGear> worn, float speed, IWeaponTemplate main)
         {
             GroundGear best = null;
             float bestRating = EffectiveHPWith(body, worn, null) * AimWith(main, speed, worn, null);
             foreach (GroundGear piece in ResourceManager.AllGroundGear)
             {
-                if (!CanWear(body, piece, slot) || worn.ContainsRef(piece) || Stops(body, speed + SpeedOn(body, piece)))
+                if (!CanWear(body, piece) || worn.ContainsRef(piece) || WearsGroupOf(worn, piece) || Stops(body, speed + SpeedOn(body, piece)))
                     continue;
                 float rating = EffectiveHPWith(body, worn, piece) * AimWith(main, speed + SpeedOn(body, piece), worn, piece);
                 if (rating > bestRating

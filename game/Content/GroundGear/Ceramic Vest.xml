@@ -2,7 +2,7 @@
 <GroundGear>
   <UID>Ceramic Vest</UID>
   <NameIndex>7460</NameIndex>
-  <Slot>Armor</Slot>
+  <Group>Armor</Group>
   <GroundMount>Infantry</GroundMount>
   <Armor>6</Armor>
   <APResist>2</APResist>

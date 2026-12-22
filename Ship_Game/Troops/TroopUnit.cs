@@ -6,7 +6,6 @@ namespace Ship_Game
     public sealed class TroopUnit
     {
         [StarData] public float HP;
-        [StarData] public string Armor;
         [StarData] public string Equipment;
         [StarData] public string Weapon;
         [StarData] public float X;
@@ -38,9 +37,9 @@ namespace Ship_Game
 
         public string WeaponIn(int slot) => slot == 0 ? Weapon : MoreWeapons[slot - 1];
 
-        public int Pieces => 2 + (MoreGear?.Length ?? 0);
+        public int Pieces => 1 + (MoreGear?.Length ?? 0);
 
-        public string PieceAt(int index) => index == 0 ? Armor : index == 1 ? Equipment : MoreGear[index - 2];
+        public string PieceAt(int index) => index == 0 ? Equipment : MoreGear[index - 1];
 
         public void SetMoreSlots(int weaponSlots, int gearSlots)
         {

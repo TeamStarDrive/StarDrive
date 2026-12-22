@@ -12,12 +12,12 @@ using static UnitTests.Troops.FieldSetup;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// Armor pieces are GroundGear files, one per piece, each naming its slot and class (3165): an armor piece adds to its
+/// Armor pieces are GroundGear files, one per piece, each naming the Armor group and its class (3165): an armor piece adds to its
 /// wearer's armor, taken off every hit as the body's is, and the heavier pieces slow their wearer (3163). Techs unlock
 /// them with a GroundGearUnlocked list and the research screen shows them; designs wear them per team at their cost per
 /// unit carrying them; a squad's strength counts its average armor, and each team moves at its own speed. The AI's
-/// automatic design wears the strongest armor that does not slow, and the Armory's Armor tab lists the pieces a body
-/// can wear (3167, 3168). A weapon whose armor piercing level is above its target's AP resist, its body's and its
+/// automatic design wears the strongest armor that does not slow, and the Armory's Gear tab lists the pieces a body
+/// can wear (3167, 3168), armor among them; a team wears one armor piece, in any equipment slot. A weapon whose armor piercing level is above its target's AP resist, its body's and its
 /// pieces' added up, ignores the target's whole armor, and otherwise the whole armor comes off, a hit no stronger than
 /// it deflected (3438, 3465). The Armory shows a weapon's effective and max range as two rows (3172). The armor
 /// piercing technologies add to kinetic ground weapons as to kinetic ship weapons (3174).
@@ -60,20 +60,20 @@ public class GroundArmorTests : StarDriveTest
     }
 
     static TroopDesign Marines(string armor, string weapon = "Basic Rifle", string body = "Space Marine")
-        => TroopDesign.Parse("x", $"Version=4\nName=TEST_Armored\nTroop={body}\nWeapons={weapon}\nArmor={armor}\n");
+        => TroopDesign.Parse("x", $"Version=4\nName=TEST_Armored\nTroop={body}\nWeapons={weapon}\nGear={armor}\n");
 
     static GroundGear Piece(string uid) => ResourceManager.GetGroundGearOrNull(uid);
 
-    static GroundGear AddPiece(string uid, int armor, int resist = 0, float speed = 0f, GearSlot slot = GearSlot.Armor,
+    static GroundGear AddPiece(string uid, int armor, int resist = 0, float speed = 0f, string group = GroundGear.ArmorGroup,
                                GroundMount mount = GroundMount.Infantry)
     {
-        var piece = new GroundGear { UID = uid, Slot = slot, GroundMount = mount, Armor = armor, APResist = resist, GroundSpeed = speed };
+        var piece = new GroundGear { UID = uid, Group = group, GroundMount = mount, Armor = armor, APResist = resist, GroundSpeed = speed };
         ResourceManager.AddGroundGearForTesting(piece);
         return piece;
     }
 
     [TestMethod]
-    public void EveryVanillaArmorPieceLoadsWithItsSlotClassAndName()
+    public void EveryVanillaArmorPieceLoadsWithItsGroupClassAndName()
     {
         var expected = new (string uid, GroundMount mount)[]
         {
@@ -82,13 +82,13 @@ public class GroundArmorTests : StarDriveTest
             ("Vehicle Plating", GroundMount.Vehicle), ("Ceramic Hull Plates", GroundMount.Vehicle), ("Composite Hull Plates", GroundMount.Vehicle),
             ("Heavy Reactive Plates", GroundMount.Vehicle), ("Crystal Hull Plates", GroundMount.Vehicle),
         };
-        AssertEqual(expected.Length, ResourceManager.AllGroundGear.Count(p => p.Slot == GearSlot.Armor), "ten armor pieces");
+        AssertEqual(expected.Length, ResourceManager.AllGroundGear.Count(p => p.Group == GroundGear.ArmorGroup), "ten armor pieces");
         Assert.IsNull(Piece("Powered Armor"), "Powered Armor is gone (3207)");
         foreach ((string uid, GroundMount mount) in expected)
         {
             GroundGear piece = Piece(uid);
             Assert.IsNotNull(piece, $"{uid} loads (3167)");
-            Assert.AreEqual(GearSlot.Armor, piece.Slot, uid);
+            Assert.AreEqual(GroundGear.ArmorGroup, piece.Group, uid);
             Assert.AreEqual(mount, piece.GroundMount, uid);
             Assert.IsTrue(piece.Armor > 0, $"{uid} adds armor");
             Assert.IsTrue(Localizer.Contains(piece.NameIndex), $"{uid} has its name in the text file");
@@ -137,21 +137,23 @@ public class GroundArmorTests : StarDriveTest
     }
 
     [TestMethod]
-    public void APieceNamingNoSlotOrClassIsLeftOutAndBadNumbersAreMadeValid()
+    public void APieceNamingNoClassIsLeftOutAndBadNumbersAreMadeValid()
     {
         try
         {
-            Assert.IsFalse(ResourceManager.AddLoadedGroundGear(new GroundGear { UID = "TEST_NoSlot", GroundMount = GroundMount.Infantry }),
-                           "a piece naming no slot is left out (3165)");
-            Assert.IsFalse(ResourceManager.AddLoadedGroundGear(new GroundGear { UID = "TEST_NoClass", Slot = GearSlot.Armor }),
-                           "and one naming no class");
-            Assert.IsFalse(ResourceManager.AddLoadedGroundGear(new GroundGear { UID = "TEST_Creature", Slot = GearSlot.Armor, GroundMount = GroundMount.Creature }),
+            Assert.IsTrue(ResourceManager.AddLoadedGroundGear(new GroundGear { UID = "TEST_NoGroup", GroundMount = GroundMount.Infantry }),
+                          "a piece naming no group loads, sharing a group with no other piece");
+            Assert.IsFalse(Piece("TEST_NoGroup").SameGroup(new GroundGear { UID = "TEST_AlsoNoGroup", GroundMount = GroundMount.Infantry }),
+                           "two pieces naming no group can be worn together");
+            Assert.IsFalse(ResourceManager.AddLoadedGroundGear(new GroundGear { UID = "TEST_NoClass", Group = GroundGear.ArmorGroup }),
+                           "a piece naming no class is left out (3165)");
+            Assert.IsFalse(ResourceManager.AddLoadedGroundGear(new GroundGear { UID = "TEST_Creature", Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Creature }),
                            "creatures wear no pieces");
-            Assert.IsNull(Piece("TEST_NoSlot") ?? Piece("TEST_NoClass") ?? Piece("TEST_Creature"));
+            Assert.IsNull(Piece("TEST_NoClass") ?? Piece("TEST_Creature"));
 
             var odd = new GroundGear
             {
-                UID = "TEST_Odd", Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = -1, APResist = -1, GroundSpeed = -5000f,
+                UID = "TEST_Odd", Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Infantry, Armor = -1, APResist = -1, GroundSpeed = -5000f,
                 GroundCost = float.NaN, Picture = "NewUI/TEST_no_such_picture",
             };
             Assert.IsTrue(ResourceManager.AddLoadedGroundGear(odd), "bad numbers never leave a piece out");
@@ -163,6 +165,7 @@ public class GroundArmorTests : StarDriveTest
         }
         finally
         {
+            ResourceManager.RemoveGroundGearForTesting("TEST_NoGroup");
             ResourceManager.RemoveGroundGearForTesting("TEST_Odd");
         }
     }
@@ -208,14 +211,12 @@ public class GroundArmorTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ADesignWearsArmorOfItsBodysClassInTheArmorSlotAndPaysForEachUnitCarryingIt()
+    public void ADesignWearsArmorOfItsBodysClassInAnyEquipmentSlotAndPaysForEachUnitCarryingIt()
     {
         Assert.IsTrue(ResourceManager.IsValidTroopDesign(Marines("Flak Vest"), "x"), "infantry wear infantry armor");
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(Marines("Vehicle Plating"), "x"), "not a vehicle's");
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(Marines("TEST_NoSuchPiece"), "x"), "nor a piece that does not exist");
-        Assert.IsFalse(ResourceManager.IsValidTroopDesign(
-            TroopDesign.Parse("x", "Version=4\nName=TEST_Armored\nTroop=Space Marine\nWeapons=Basic Rifle\nGear=Flak Vest\n"), "x"),
-            "and armor never goes in the gear slot");
+        Assert.IsTrue(ResourceManager.IsValidTroopDesign(Marines("- + Flak Vest"), "x"), "armor goes in any equipment slot, not only the first");
         Assert.IsTrue(ResourceManager.IsValidTroopDesign(Marines("Vehicle Plating", "Spider Tank Cannon", "Spider Tank"), "x"),
                       "vehicles wear vehicle armor");
         StringAssert.EndsWith(Marines("Flak Vest; -").LoadoutSummary(5, vehicles: false), "; " + Piece("Flak Vest").DisplayName,
@@ -258,7 +259,7 @@ public class GroundArmorTests : StarDriveTest
             TroopUnit a = attackers.Units[i];
             d.Weapon = null;
             d.HP = 100f;
-            d.Armor = i == 0 ? Vest : i == 2 ? Thick : null;
+            d.Equipment = i == 0 ? Vest : i == 2 ? Thick : null;
             d.X = 65f;
             d.Y = a.Y = 6f * i;
             a.Weapon = Gun;
@@ -271,7 +272,7 @@ public class GroundArmorTests : StarDriveTest
         AssertEqual(0.001f, 98f, defenders.Units[1].HP, "an unarmored soldier takes it all");
         AssertEqual(0.001f, 100f, defenders.Units[2].HP, "and a hit no stronger than the armor is deflected (3465)");
 
-        attackers.Units[0].Armor = Heavy;
+        attackers.Units[0].Equipment = Heavy;
         AssertEqual(0.001f, attackers.UnitSpeed - 0.75f, attackers.SpeedOf(attackers.Units[0]), "a heavy piece slows its wearer (3243)");
         AssertEqual(attackers.UnitSpeed, attackers.SpeedOf(attackers.Units[1]), "the others keep their speed");
         AssertEqual(0.001f, attackers.UnitSpeed - 0.75f, attackers.SlowestSpeed, "the squad shows its slowest");
@@ -287,10 +288,10 @@ public class GroundArmorTests : StarDriveTest
         float bare = rated.StrengthFor(Player);
         Assert.IsTrue(bare > 0f, "setup: it rates above 0");
         for (int i = 0; i < rated.Units.Count; i += 2)
-            rated.Units[i].Armor = Thick;
+            rated.Units[i].Equipment = Thick;
         AssertEqual(0.001f, 3f, rated.AverageArmor(livingOnly: false), "half the soldiers in thick vests: half the vest's armor on average");
         foreach (TroopUnit unit in rated.Units)
-            unit.Armor = Thick;
+            unit.Equipment = Thick;
         AssertEqual(0.001f, 6f, rated.AverageArmor(livingOnly: false), "all of them: the vest's");
         Assert.IsTrue(rated.StrengthFor(Player) > bare * 1.15f, "and its strength counts it");
     }
@@ -306,20 +307,20 @@ public class GroundArmorTests : StarDriveTest
         Enemy.UnlockEmpireGroundGear("TEST_Light");
         Enemy.UnlockEmpireGroundGear("TEST_Slow");
         Enemy.UnlockEmpireGroundGear("TEST_VehiclePlate");
-        Assert.AreEqual("TEST_Slow", Enemy.AutomaticTroopDesign("Space Marine").ArmorOf(0),
+        Assert.AreEqual("TEST_Slow", ArmorWornBy(Enemy.AutomaticTroopDesign("Space Marine"), 0),
                         "the piece adding more armor, and slowing no longer keeps the AI from wearing it (3244)");
         AddPiece("TEST_Quick", armor: 4, speed: -0.25f);
         Enemy.UnlockEmpireGroundGear("TEST_Quick");
-        Assert.AreEqual("TEST_Quick", Enemy.AutomaticTroopDesign("Space Marine").ArmorOf(0), "as much armor slowing less wins the tie");
-        Assert.AreEqual("TEST_VehiclePlate", Enemy.AutomaticTroopDesign("Spider Tank").ArmorOf(0), "vehicles wear vehicle armor");
+        Assert.AreEqual("TEST_Quick", ArmorWornBy(Enemy.AutomaticTroopDesign("Space Marine"), 0), "as much armor slowing less wins the tie");
+        Assert.AreEqual("TEST_VehiclePlate", ArmorWornBy(Enemy.AutomaticTroopDesign("Spider Tank"), 0), "vehicles wear vehicle armor");
 
         AddPiece("TEST_Strong", armor: 7, speed: -0.25f);
         Enemy.UnlockEmpireGroundGear("TEST_Strong");
-        Assert.AreEqual("TEST_Strong", Enemy.AutomaticTroopDesign("Space Marine").ArmorOf(3), "a stronger one, on every team, at once");
+        Assert.AreEqual("TEST_Strong", ArmorWornBy(Enemy.AutomaticTroopDesign("Space Marine"), 3), "a stronger one, on every team, at once");
     }
 
     [TestMethod]
-    public void TheArmorTabListsThePiecesTheBodyCanWearAndTheyArePutOnATeamAsWeaponsAre()
+    public void TheGearTabListsTheArmorTheBodyCanWearAndItIsPutOnATeamAsWeaponsAre()
     {
         Player.UnlockEmpireGroundGear("Flak Vest");
         Player.UnlockEmpireGroundGear("Ceramic Vest");
@@ -334,19 +335,23 @@ public class GroundArmorTests : StarDriveTest
             screen.OnDesignChanged();
             screen.SelectGearTabForTesting(1);
             var list = screen.GearListForTesting;
-            string[] listed = screen.ListedGearForTesting.Select(e => e.UID).ToArray();
-            CollectionAssert.AreEquivalent(new[] { "Flak Vest", "Ceramic Vest" }, listed,
+            GroundGear[] listed = screen.ListedGearForTesting.Select(e => e.Piece).ToArray();
+            CollectionAssert.AreEquivalent(new[] { "Flak Vest", "Ceramic Vest" },
+                                           listed.Where(p => p.Group == GroundGear.ArmorGroup).Select(p => p.UID).ToArray(),
                                            "the unlocked infantry armor, not the vehicles' nor locked pieces");
+            Assert.IsTrue(listed.All(p => p.GroundMount == GroundMount.Infantry && Player.IsGroundGearUnlocked(p.UID)),
+                          "beside the other pieces the soldier can wear");
 
             ArmoryItem vest = screen.ListedGearForTesting.First(e => e.UID == "Ceramic Vest");
             list.OnItemClicked(vest);
-            Press(screen.SlotRectForTesting(2, LoadoutKind.Armor).Center, screen);
-            Assert.AreEqual("Ceramic Vest", screen.Editor.ItemOf(LoadoutKind.Armor, 2), "a click on a team's armor slot puts it on");
+            Press(screen.SlotRectForTesting(2, LoadoutKind.Gear, 1).Center, screen);
+            Assert.AreEqual("Ceramic Vest", screen.Editor.ItemOf(LoadoutKind.Gear, 2, 1), "a click on a team's equipment slot puts it on");
             Press(screen.SlotRectForTesting(3, LoadoutKind.Weapons).Center, screen);
             Assert.AreNotEqual("Ceramic Vest", screen.Editor.ItemOf(LoadoutKind.Weapons, 3), "never in a weapon slot");
             list.OnItemDoubleClicked(screen.ListedGearForTesting.First(e => e.UID == "Flak Vest"));
-            Assert.IsTrue(Enumerable.Range(0, screen.Editor.Figures).All(f => screen.Editor.ItemOf(LoadoutKind.Armor, f) == "Flak Vest"),
+            Assert.IsTrue(Enumerable.Range(0, screen.Editor.Figures).All(f => ArmorWornBy(screen.Editor.Design, f) == "Flak Vest"),
                           "a double-click gives every team one");
+            Assert.AreEqual("Flak Vest", screen.Editor.ItemOf(LoadoutKind.Gear, 2, 1), "in place of team 3's other armor");
             Assert.IsTrue(screen.Editor.Cost > ResourceManager.TroopDesignCost(ResourceManager.PremadeTroopDesign("Space Marine")) * Player.TroopCostModifier,
                           "and the squad costs more for it");
         }
@@ -376,7 +381,7 @@ public class GroundArmorTests : StarDriveTest
         AddPiercer(damage: 4f, armorPiercing: 1);
         AddPiece(Plate, armor: 3);
         AddPiece(ResistPlate, armor: 3, resist: 1);
-        AddPiece(ResistPack, armor: 0, resist: 1, slot: GearSlot.Equipment);
+        AddPiece(ResistPack, armor: 0, resist: 1, group: null);
         DisarmBuildings(Homeworld);
         Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Player, out Troop defenders));
         Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Enemy, out Troop attackers));
@@ -402,8 +407,8 @@ public class GroundArmorTests : StarDriveTest
         for (int i = 0; i < defenders.Units.Count; ++i)
         {
             TroopUnit d = defenders.Units[i];
-            d.Armor = i % 4 == 1 ? ResistPlate : i % 4 == 3 ? null : Plate;
-            d.Equipment = i % 4 == 2 ? ResistPack : null;
+            d.Equipment = i % 4 == 1 ? ResistPlate : i % 4 == 3 ? null : Plate;
+            d.MoreGear[0] = i % 4 == 2 ? ResistPack : null;
         }
         Fire();
         AssertEqual(0.001f, 96f, defenders.Units[0].HP, "armor piercing 1 above an AP resist of 0 ignores the whole armor of 3 (3438)");
@@ -472,7 +477,7 @@ public class GroundArmorTests : StarDriveTest
             TroopUnit a = attackers.Units[i];
             d.Weapon = null;
             d.HP = 100f;
-            d.Armor = Plate;
+            d.Equipment = Plate;
             d.X = 65f;
             d.Y = a.Y = 6f * i;
             a.Weapon = i % 2 == 0 ? Kinetic : Piercer;

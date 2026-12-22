@@ -429,9 +429,11 @@ namespace Ship_Game
         public int Figures => Math.Max(1, (SquadSize + TeamSize - 1) / TeamSize);
         public int FigureOf(int soldier) => soldier / TeamSize;
         public const int MostWeaponSlots = 6;
-        public const int MostGearSlots = 4;
+        public const int MostGearSlots = 8;
         public const int MostAirborneWeaponSlots = 3;
-        public const int MostAirborneGearSlots = 2;
+        public const int MostAirborneGearSlots = 4;
+        public const int MostInfantryGearSlots = 4;
+        public const int DefaultGearSlots = 2;
         [XmlIgnore] public bool IsAirborne
             => IsVehicle && (ResourceManager.GetTroopTemplate(Name, out Troop body) ? body.Airborne : Airborne);
 
@@ -448,8 +450,10 @@ namespace Ship_Game
             color = new Color(rgb[0], rgb[1], rgb[2]);
             return true;
         }
-        public int WeaponSlotCount => IsVehicle ? Math.Clamp(WeaponSlots, 1, IsAirborne ? MostAirborneWeaponSlots : MostWeaponSlots) : 1;
-        public int GearSlotCount => IsVehicle ? Math.Clamp(GearSlots, 1, IsAirborne ? MostAirborneGearSlots : MostGearSlots) : 1;
+        public int WeaponSlotLimit => !IsVehicle ? 1 : IsAirborne ? MostAirborneWeaponSlots : MostWeaponSlots;
+        public int GearSlotLimit => !IsVehicle ? MostInfantryGearSlots : IsAirborne ? MostAirborneGearSlots : MostGearSlots;
+        public int WeaponSlotCount => Math.Clamp(WeaponSlots, 1, WeaponSlotLimit);
+        public int GearSlotCount => Math.Clamp(GearSlots > 0 ? GearSlots : DefaultGearSlots, 1, GearSlotLimit);
 
         public float UnitMaxHP => UnitMaxHPWith(Loyalty?.data.Traits.GroundCombatModifier ?? 0f);
 
@@ -545,7 +549,7 @@ namespace Ship_Game
             for (int i = 0; i < SquadSize; ++i)
             {
                 int figure = FigureOf(i);
-                var unit = new TroopUnit { HP = hp, Weapon = design?.WeaponOf(figure), Armor = design?.ArmorOf(figure),
+                var unit = new TroopUnit { HP = hp, Weapon = design?.WeaponOf(figure),
                                            Equipment = design?.GearOf(figure), KeepsRange = design?.ClosesIn(figure) == false,
                                            Figure = figure };
                 unit.SetMoreSlots(WeaponSlotCount, GearSlotCount);
@@ -566,14 +570,13 @@ namespace Ship_Game
             for (int i = 0; i < Units.Count; ++i)
             {
                 TroopUnit unit = Units[i];
-                if (!SameItem(unit.Armor, design.ArmorOf(unit.Figure)) || unit.KeepsRange == design.ClosesIn(unit.Figure)
-                    || unit.WeaponSlots != WeaponSlotCount || unit.Pieces != GearSlotCount + 1)
+                if (unit.KeepsRange == design.ClosesIn(unit.Figure) || unit.WeaponSlots != WeaponSlotCount || unit.Pieces != GearSlotCount)
                     return false;
                 for (int s = 0; s < unit.WeaponSlots; ++s)
                     if (!SameItem(unit.WeaponIn(s), design.WeaponAt(unit.Figure, s)))
                         return false;
                 for (int s = 0; s < GearSlotCount; ++s)
-                    if (!SameItem(unit.PieceAt(s + 1), design.GearAt(unit.Figure, s)))
+                    if (!SameItem(unit.PieceAt(s), design.GearAt(unit.Figure, s)))
                         return false;
             }
             return true;

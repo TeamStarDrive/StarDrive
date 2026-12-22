@@ -6486,8 +6486,6 @@ namespace Ship_Game
         Vehicles = 7349,
         /// <summary>Gear</summary>
         ArmoryGear = 7351,
-        /// <summary>No armor to choose yet.</summary>
-        NoTroopArmorYet = 7352,
         /// <summary>No gear to choose yet.</summary>
         NoTroopGearYet = 7353,
         /// <summary>Empty</summary>
@@ -6570,7 +6568,7 @@ namespace Ship_Game
         TroopVehicleNumber = 7404,
         /// <summary>Copy to all</summary>
         CopyToAllTeams = 7405,
-        /// <summary>Gives every team this team's weapon, armor, gear and Close in box.</summary>
+        /// <summary>Gives every team this team's weapon, equipment and Close in box.</summary>
         CopyToAllTeamsTip = 7406,
         /// <summary>Clear</summary>
         ClearTroopTeam = 7407,
@@ -6580,7 +6578,7 @@ namespace Ship_Game
         CloseInTeam = 7409,
         /// <summary>Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often.</summary>
         CloseInTeamTip = 7410,
-        /// <summary>Gives every vehicle this vehicle's weapons, armor, gear and Close in box.</summary>
+        /// <summary>Gives every vehicle this vehicle's weapons, equipment and Close in box.</summary>
         CopyToAllVehiclesTip = 7411,
         /// <summary>Gives this vehicle its body's standard loadout again.</summary>
         ClearVehicleTip = 7412,
@@ -6638,8 +6636,6 @@ namespace Ship_Game
         NoBuildingWeaponsYet = 7441,
         /// <summary>WEAPONS</summary>
         ArmoryTabWeapons = 7442,
-        /// <summary>ARMOR</summary>
-        ArmoryTabArmor = 7443,
         /// <summary>GEAR</summary>
         ArmoryTabGear = 7444,
         /// <summary>Refit to {0}</summary>
@@ -6928,7 +6924,7 @@ namespace Ship_Game
         TroopDesigns = 7606,
         /// <summary>Your building weapon and Troop Doctrine changes are not executed</summary>
         ArmoryChangesNotExecuted = 7607,
-        /// <summary>Design your squads: their body, each team's weapons, armor and</summary>
+        /// <summary>Design your squads: their body, each team's weapons and equipment,</summary>
         TroopDesignsTip = 7608,
         /// <summary>AP resist</summary>
         ItemAPResist = 7609,

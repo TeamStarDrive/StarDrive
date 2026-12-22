@@ -1113,9 +1113,6 @@ namespace Ship_Game
             for (int i = 0; i < design.Weapons.Length; ++i)
                 if (design.Weapons[i].NotEmpty() && !IsGroundWeaponAvailableForDesigns(design.Weapons[i]))
                     return false;
-            for (int i = 0; i < design.Armor.Length; ++i)
-                if (design.Armor[i].NotEmpty() && !IsGroundGearUnlocked(design.Armor[i]))
-                    return false;
             for (int i = 0; i < design.Gear.Length; ++i)
                 if (design.Gear[i].NotEmpty() && !IsGroundGearUnlocked(design.Gear[i]))
                     return false;

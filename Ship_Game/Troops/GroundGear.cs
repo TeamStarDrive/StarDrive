@@ -4,18 +4,11 @@ using SDUtils;
 
 namespace Ship_Game
 {
-    public enum GearSlot
-    {
-        None,
-        Armor,
-        Equipment,
-    }
-
     public sealed class GroundGear
     {
         public string UID;
         public int NameIndex;
-        public GearSlot Slot;
+        public string Group;
         public GroundMount GroundMount;
         public int Armor;
         public int APResist;
@@ -37,9 +30,14 @@ namespace Ship_Game
 
         [XmlIgnore] public SubTexture PictureTexture => Picture.NotEmpty() ? ResourceManager.TextureOrNull(Picture) : null;
 
+        public const string ArmorGroup = "Armor";
+        public const string ShieldGroup = "Shield";
+        public const string HealingGroup = "Healing";
+
+        public bool SameGroup(GroundGear other) => Group.NotEmpty() && other != null && other.Group == Group;
         public float SpeedOn(bool airborne) => airborne && !float.IsNaN(AirborneSpeed) ? AirborneSpeed : GroundSpeed;
         public bool Fits(Troop body) => body != null && GroundMount == (body.IsVehicle ? GroundMount.Vehicle : GroundMount.Infantry);
 
-        public override string ToString() => $"GroundGear {UID} {Slot} {GroundMount}";
+        public override string ToString() => $"GroundGear {UID} {Group} {GroundMount}";
     }
 }

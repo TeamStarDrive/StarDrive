@@ -98,6 +98,43 @@ static class FieldSetup
         }
     }
 
+    public static void PutPiece(TroopUnit unit, int slot, string uid)
+    {
+        if (slot == 0)
+            unit.Equipment = uid;
+        else
+            unit.MoreGear[slot - 1] = uid;
+    }
+
+    public static void TakeOffArmor(TroopUnit unit)
+    {
+        for (int p = 0; p < unit.Pieces; ++p)
+            if (Troop.PieceOf(unit, p)?.Group == GroundGear.ArmorGroup)
+                PutPiece(unit, p, null);
+    }
+
+    public static void TakeOffPieces(TroopUnit unit)
+    {
+        for (int p = 0; p < unit.Pieces; ++p)
+            PutPiece(unit, p, null);
+    }
+
+    public static string ArmorWornBy(TroopDesign design, int figure)
+    {
+        for (int s = 0; s < Troop.MostGearSlots; ++s)
+            if (ResourceManager.GetGroundGear(design.GearAt(figure, s), out GroundGear piece) && piece.Group == GroundGear.ArmorGroup)
+                return piece.UID;
+        return null;
+    }
+
+    public static bool WearsPiece(TroopDesign design, int figure, string uid)
+    {
+        for (int s = 0; s < Troop.MostGearSlots; ++s)
+            if (design.GearAt(figure, s) == uid)
+                return true;
+        return false;
+    }
+
     public static void SetWar(Empire a, Empire b, bool atWar)
     {
         a.GetRelations(b).AtWar = atWar;

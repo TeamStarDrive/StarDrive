@@ -22,7 +22,7 @@
   
   <Cost>100</Cost>
   <TeamCount>3</TeamCount>
-  <GearSlots>2</GearSlots>
+  <GearSlots>3</GearSlots>
   <UnitArmor>5</UnitArmor>
   <UnitSpeed>3.5</UnitSpeed>
   <Movement>1</Movement>

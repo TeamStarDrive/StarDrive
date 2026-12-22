@@ -151,7 +151,7 @@ public class VanillaGroundContentTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheSpiderTankIsTheOpterisVehicleWithTwoGearSlotsAndTheDroneHasTwoWeaponSlots()
+    public void TheSpiderTankIsTheOpterisVehicleWithThreeEquipmentSlotsAndTheDroneHasTwoWeaponSlots()
     {
         CreateUniverseAndPlayerEmpire("Opteris");
         Assert.AreEqual("Opteris", Player.data.Traits.ShipType, "setup: an Opteris empire");
@@ -163,10 +163,10 @@ public class VanillaGroundContentTests : StarDriveTest
 
         Troop tank = ResourceManager.GetTroopTemplate("Spider Tank");
         AssertEqual(1, tank.WeaponSlotCount, "the Spider Tank has one weapon slot");
-        AssertEqual(2, tank.GearSlotCount, "and two gear slots (3325)");
+        AssertEqual(3, tank.GearSlotCount, "and three equipment slots, its armor in one of them (3325)");
         Troop drone = ResourceManager.GetTroopTemplate("Ancient Assault Drone");
         AssertEqual(2, drone.WeaponSlotCount, "the Ancient Assault Drone has two weapon slots (3328)");
-        AssertEqual(1, drone.GearSlotCount, "and one gear slot");
+        AssertEqual(2, drone.GearSlotCount, "and the default two equipment slots");
     }
 
     void ARaceVehicle(string name, string race, string tech, string copied, string weapon, string frames, bool airborne)

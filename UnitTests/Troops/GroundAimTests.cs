@@ -109,7 +109,7 @@ public class GroundAimTests : StarDriveTest
         {
             GroundGear piece = Piece(uid);
             Assert.IsNotNull(piece, $"{uid} loads");
-            Assert.AreEqual(GearSlot.Equipment, piece.Slot, uid);
+            Assert.IsNull(piece.Group, $"{uid} is in no group, so it goes on beside any other piece");
             Assert.AreEqual(mount, piece.GroundMount, uid);
             AssertEqual(0.001f, speed, piece.GroundSpeed, $"{uid}'s speed (3246, 3257)");
             AssertEqual(0.001f, cost, piece.GroundCost, uid);
@@ -311,15 +311,16 @@ public class GroundAimTests : StarDriveTest
 
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = Faint, Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, ShieldPowerMax = 0.5f, ShieldRechargeDelay = 4f,
+            UID = Faint, GroundMount = GroundMount.Infantry, ShieldPowerMax = 0.5f, ShieldRechargeDelay = 4f,
         });
         Enemy.UnlockEmpireGroundGear(Faint);
         Enemy.UnlockEmpireGroundGear("Jump Jets");
         Assert.AreEqual("Jump Jets", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
-                        "Jump Jets land more than a faint shield adds (3253)");
+                        "Jump Jets land more than a faint shield adds, so they take the first slot (3253)");
         Enemy.UnlockEmpireGroundGear("Scope");
         Assert.AreEqual(LongGun, Enemy.AutomaticTroopDesign("Space Marine").WeaponOf(0), "setup: a sure-hit gun");
-        Assert.AreEqual("Jump Jets", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0), "a Scope adds nothing to a sure hit");
+        Assert.AreEqual("Jump Jets", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0), "still first");
+        Assert.IsFalse(WearsPiece(Enemy.AutomaticTroopDesign("Space Marine"), 0, "Scope"), "a Scope adds nothing to a sure hit");
 
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         ResourceManager.RemoveGroundWeaponForTesting(LongGun);
@@ -329,7 +330,7 @@ public class GroundAimTests : StarDriveTest
 
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = FaintVehicle, Slot = GearSlot.Equipment, GroundMount = GroundMount.Vehicle, ShieldPowerMax = 0.25f, ShieldRechargeDelay = 4f,
+            UID = FaintVehicle, GroundMount = GroundMount.Vehicle, ShieldPowerMax = 0.25f, ShieldRechargeDelay = 4f,
         });
         Enemy.UnlockEmpireGroundGear(FaintVehicle);
         Enemy.UnlockEmpireGroundGear("Stabilizers");
@@ -344,7 +345,7 @@ public class GroundAimTests : StarDriveTest
         {
             Assert.IsTrue(ResourceManager.AddLoadedGroundGear(new GroundGear
             {
-                UID = Faint, Slot = GearSlot.Equipment, GroundMount = GroundMount.Infantry, HitChanceBonus = given,
+                UID = Faint, GroundMount = GroundMount.Infantry, HitChanceBonus = given,
             }), "setup: the piece loads");
             AssertEqual(0.0001f, kept, Piece(Faint).HitChanceBonus, $"a HitChanceBonus of {given} loads as {kept}");
         }
@@ -365,9 +366,9 @@ public class GroundAimTests : StarDriveTest
                             "setup: on a soldier of 10 HP without armor a shield adds more than a Scope");
             Enemy.UnlockEmpireGroundGear("Crystal Weave");
             TroopDesign design = Enemy.AutomaticTroopDesign("Space Marine");
-            Assert.AreEqual("Crystal Weave", design.ArmorOf(0), "setup: he wears the best armor");
-            Assert.AreEqual("Scope", design.GearOf(0),
-                            "over that armor the Scope adds more, as armor multiplies his HP but not a shield's points (3251)");
+            Assert.AreEqual("Crystal Weave", ArmorWornBy(design, 0), "setup: he wears the best armor");
+            Assert.IsTrue(WearsPiece(design, 0, "Scope") && !WearsPiece(design, 0, "Personal Shield"),
+                          "over that armor the Scope adds more, as armor multiplies his HP but not a shield's points (3251)");
         }
         finally
         {
@@ -406,7 +407,7 @@ public class GroundAimTests : StarDriveTest
     {
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = FaintVehicle, Slot = GearSlot.Equipment, GroundMount = GroundMount.Vehicle, ShieldPowerMax = 0.25f, ShieldRechargeDelay = 4f,
+            UID = FaintVehicle, GroundMount = GroundMount.Vehicle, ShieldPowerMax = 0.25f, ShieldRechargeDelay = 4f,
         });
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundGear(FaintVehicle);
@@ -416,12 +417,13 @@ public class GroundAimTests : StarDriveTest
 
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = SteadyPlate, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 1, Stabilized = true,
+            UID = SteadyPlate, Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Vehicle, Armor = 1, Stabilized = true,
         });
         Enemy.UnlockEmpireGroundGear(SteadyPlate);
         TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
-        Assert.AreEqual(SteadyPlate, tank.ArmorOf(0), "setup: it wears armor that steadies its aim");
-        Assert.AreEqual(FaintVehicle, tank.GearOf(0), "so Stabilizers would add nothing, and the faint shield wins");
+        Assert.AreEqual(SteadyPlate, ArmorWornBy(tank, 0), "setup: it wears armor that steadies its aim");
+        Assert.IsTrue(WearsPiece(tank, 0, FaintVehicle) && !WearsPiece(tank, 0, "Stabilizers"),
+                      "so Stabilizers would add nothing, and the faint shield is worn in their place");
     }
 
     [TestMethod]
@@ -429,14 +431,14 @@ public class GroundAimTests : StarDriveTest
     {
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = SteadyPlate, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 1, Stabilized = true,
+            UID = SteadyPlate, Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Vehicle, Armor = 1, Stabilized = true,
         });
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundGear(SteadyPlate);
         Enemy.UnlockEmpireGroundGear("Stabilizers");
         TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
-        Assert.AreEqual(SteadyPlate, tank.ArmorOf(0), "setup: it wears armor that steadies its aim");
-        Assert.IsNull(tank.GearOf(0), "Stabilizers would add nothing over it, so the gear slot stays empty (3259)");
+        Assert.AreEqual(SteadyPlate, ArmorWornBy(tank, 0), "setup: it wears armor that steadies its aim");
+        Assert.IsFalse(WearsPiece(tank, 0, "Stabilizers"), "Stabilizers would add nothing over it, so they are left off (3259)");
     }
 
     [TestMethod]
@@ -444,26 +446,26 @@ public class GroundAimTests : StarDriveTest
     {
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = DragShield, Slot = GearSlot.Equipment, GroundMount = GroundMount.Vehicle, ShieldPowerMax = 1f, ShieldRechargeDelay = 4f,
+            UID = DragShield, GroundMount = GroundMount.Vehicle, ShieldPowerMax = 1f, ShieldRechargeDelay = 4f,
             GroundSpeed = -0.9f,
         });
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = DragPlate, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 1, GroundSpeed = -2f,
+            UID = DragPlate, Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Vehicle, Armor = 1, GroundSpeed = -2f,
         });
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundGear(DragShield);
         Enemy.UnlockEmpireGroundGear(DragPlate);
         TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
-        Assert.IsNull(tank.ArmorOf(0), "armor that slows it more than it protects is left off (3259)");
-        Assert.IsNull(tank.GearOf(0), "and so is a shield that slows it more than it shields");
+        Assert.IsFalse(WearsPiece(tank, 0, DragPlate), "armor that slows it more than it protects is left off (3259)");
+        Assert.IsFalse(WearsPiece(tank, 0, DragShield), "and so is a shield that slows it more than it shields");
 
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = FaintVehicle, Slot = GearSlot.Equipment, GroundMount = GroundMount.Vehicle, ShieldPowerMax = 0.25f, ShieldRechargeDelay = 4f,
+            UID = FaintVehicle, GroundMount = GroundMount.Vehicle, ShieldPowerMax = 0.25f, ShieldRechargeDelay = 4f,
         });
         Enemy.UnlockEmpireGroundGear(FaintVehicle);
-        Assert.AreEqual(FaintVehicle, Enemy.AutomaticTroopDesign("Spider Tank").GearOf(0), "a piece that adds a little is worn");
+        Assert.IsTrue(WearsPiece(Enemy.AutomaticTroopDesign("Spider Tank"), 0, FaintVehicle), "a piece that adds a little is worn");
     }
 
     [TestMethod]

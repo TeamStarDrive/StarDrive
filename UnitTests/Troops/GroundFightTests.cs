@@ -73,7 +73,7 @@ public class GroundFightTests : StarDriveTest
     {
         Troop troop = ResourceManager.CreateTroop(troopType, owner);
         foreach (TroopUnit unit in troop.Units)
-            unit.Armor = null;
+            TakeOffArmor(unit);
         planet.AddTroop(troop);
         Assert.IsTrue(planet.Troops.Contains(troop), $"setup: {troopType} of {owner.Name} is on the planet");
         return troop;

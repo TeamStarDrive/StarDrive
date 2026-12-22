@@ -75,8 +75,7 @@ public class GroundBeamTests : StarDriveTest
         foreach (TroopUnit unit in troop.Units)
         {
             unit.Weapon = null;
-            unit.Armor = null;
-            unit.Equipment = null;
+            TakeOffPieces(unit);
             unit.HP = Full;
             unit.X = x;
             unit.Y = GroundFight.MiddleY;

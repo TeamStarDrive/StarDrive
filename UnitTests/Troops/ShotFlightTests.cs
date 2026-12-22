@@ -89,7 +89,7 @@ public class ShotFlightTests : StarDriveTest
     {
         Troop troop = ResourceManager.CreateTroop(troopType, owner);
         foreach (TroopUnit unit in troop.Units)
-            unit.Armor = null;
+            TakeOffArmor(unit);
         Homeworld.AddTroop(troop);
         Assert.IsTrue(Homeworld.Troops.Contains(troop), $"setup: {troopType} of {owner.Name} is on the planet");
         return troop;

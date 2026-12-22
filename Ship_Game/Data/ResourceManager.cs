@@ -1115,7 +1115,6 @@ namespace Ship_Game
                 int figure = body.FigureOf(i);
                 for (int s = 0; s < body.WeaponSlotCount; ++s)
                     items += GearCost(design.WeaponAt(figure, s));
-                items += PieceCost(design.ArmorOf(figure));
                 for (int s = 0; s < body.GearSlotCount; ++s)
                     items += PieceCost(design.GearAt(figure, s));
             }
@@ -1133,8 +1132,6 @@ namespace Ship_Game
                 for (int s = 0; s < body.WeaponSlotCount; ++s)
                     if (GetGroundWeapon(design.WeaponAt(figure, s), out IWeaponTemplate weapon))
                         speed += WeaponTemplate.GroundSpeedOn(weapon, airborne);
-                if (GetGroundGear(design.ArmorOf(figure), out GroundGear armor))
-                    speed += armor.SpeedOn(airborne);
                 for (int s = 0; s < body.GearSlotCount; ++s)
                     if (GetGroundGear(design.GearAt(figure, s), out GroundGear piece))
                         speed += piece.SpeedOn(airborne);
@@ -1186,7 +1183,7 @@ namespace Ship_Game
                 return false;
             }
             Troop body = TroopsDict[design.Troop];
-            if (design.Weapons.Length > body.Figures || design.Armor.Length > body.Figures || design.Gear.Length > body.Figures
+            if (design.Weapons.Length > body.Figures || design.Gear.Length > body.Figures
                 || design.Ranges.Length > body.Figures)
             {
                 Log.Warning($"Troop design '{design.Name}' at {source} lists more figures than a {design.Troop} squad's {body.Figures}");
@@ -1228,8 +1225,7 @@ namespace Ship_Game
             }
             for (int i = 0; i < body.Figures; ++i)
             {
-                if (!IsValidPiece(design, source, body, design.ArmorOf(i), GearSlot.Armor)
-                    || !IsValidPiece(design, source, body, design.GearOf(i), GearSlot.Equipment))
+                if (!IsValidPiece(design, source, body, design.GearOf(i)))
                     return false;
             }
             if (!HasValidMoreSlots(design, source, body, ref anyDamage))
@@ -1304,13 +1300,20 @@ namespace Ship_Game
                 for (int s = 1; s < body.GearSlotCount; ++s)
                 {
                     string uid = design.GearAt(i, s);
-                    if (!IsValidPiece(design, source, body, uid, GearSlot.Equipment))
+                    if (!IsValidPiece(design, source, body, uid))
                         return false;
                     for (int before = 0; uid != null && before < s; ++before)
                     {
-                        if (design.GearAt(i, before) == uid)
+                        string other = design.GearAt(i, before);
+                        if (other == uid)
                         {
                             Log.Warning($"Troop design '{design.Name}' at {source}: figure {i + 1} carries '{uid}' twice; each gear piece goes on once");
+                            return false;
+                        }
+                        if (other != null && GroundGearDict.TryGetValue(uid, out GroundGear piece) && GroundGearDict.TryGetValue(other, out GroundGear worn)
+                            && piece.SameGroup(worn))
+                        {
+                            Log.Warning($"Troop design '{design.Name}' at {source}: figure {i + 1} carries '{other}' and '{uid}', both {piece.Group}; a unit wears one piece of each group");
                             return false;
                         }
                     }
@@ -1336,26 +1339,26 @@ namespace Ship_Game
         {
             if (troop.Airborne && !troop.IsVehicle)
                 Log.Warning($"Troop type '{troop.Name}' at {source} is Airborne, but only a vehicle can be; it fights on the ground");
-            if (!troop.IsVehicle && (troop.WeaponSlots > 1 || troop.GearSlots > 1))
-                Log.Warning($"Troop type '{troop.Name}' at {source} sets WeaponSlots or GearSlots, but only a vehicle has more than one; it keeps one of each");
-            else if (troop.IsAirborne && (troop.WeaponSlots > Troop.MostAirborneWeaponSlots || troop.GearSlots > Troop.MostAirborneGearSlots))
-                Log.Warning($"Troop type '{troop.Name}' at {source} is airborne and sets more than {Troop.MostAirborneWeaponSlots} weapon slots or {Troop.MostAirborneGearSlots} gear slots; it gets that many");
-            else if (troop.WeaponSlots > Troop.MostWeaponSlots || troop.GearSlots > Troop.MostGearSlots)
-                Log.Warning($"Troop type '{troop.Name}' at {source} sets more than {Troop.MostWeaponSlots} weapon slots or {Troop.MostGearSlots} gear slots; it gets that many");
+            if (!troop.IsVehicle && troop.WeaponSlots > 1)
+                Log.Warning($"Troop type '{troop.Name}' at {source} sets WeaponSlots, but a soldier carries one weapon; it keeps one");
+            else if (troop.WeaponSlots > troop.WeaponSlotLimit)
+                Log.Warning($"Troop type '{troop.Name}' at {source} sets more than {troop.WeaponSlotLimit} weapon slots; it gets that many");
+            if (troop.GearSlots > troop.GearSlotLimit)
+                Log.Warning($"Troop type '{troop.Name}' at {source} sets more than {troop.GearSlotLimit} equipment slots; it gets that many");
         }
 
-        static bool IsValidPiece(TroopDesign design, string source, Troop body, string uid, GearSlot slot)
+        static bool IsValidPiece(TroopDesign design, string source, Troop body, string uid)
         {
             if (uid == null)
                 return true;
             if (!GroundGearDict.TryGetValue(uid, out GroundGear piece))
             {
-                Log.Warning($"Troop design '{design.Name}' at {source}: {slot} piece '{uid}' does not exist");
+                Log.Warning($"Troop design '{design.Name}' at {source}: piece '{uid}' does not exist");
                 return false;
             }
-            if (piece.Slot != slot || !piece.Fits(body))
+            if (!piece.Fits(body))
             {
-                Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot wear '{uid}' ({piece.Slot}, {piece.GroundMount}) as {slot}");
+                Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot wear '{uid}' ({piece.GroundMount})");
                 return false;
             }
             return true;
@@ -2957,11 +2960,6 @@ namespace Ship_Game
 
         internal static bool AddLoadedGroundGear(GroundGear g)
         {
-            if (g.Slot == GearSlot.None)
-            {
-                Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} names no Slot: Armor or Equipment. It is left out");
-                return false;
-            }
             if (g.GroundMount is not (GroundMount.Infantry or GroundMount.Vehicle))
             {
                 Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} names no GroundMount: Infantry or Vehicle. It is left out");
