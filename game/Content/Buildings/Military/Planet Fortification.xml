@@ -13,7 +13,7 @@
     <APResist>1</APResist>
     <SoftAttack>50</SoftAttack>
     <HardAttack>50</HardAttack>
-    <GroundWeaponSlots>3</GroundWeaponSlots>
+    <GroundWeaponSlots>4</GroundWeaponSlots>
     <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
     
     <!-- For localization in GameText.yaml -->

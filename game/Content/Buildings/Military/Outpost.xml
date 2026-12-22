@@ -18,7 +18,7 @@
   <Defense>20</Defense>
   <HardAttack>20</HardAttack>
   <GroundWeaponSlots>1</GroundWeaponSlots>
-  <GroundArmor>10</GroundArmor>
+  <GroundArmor>5</GroundArmor>
   <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
   <CanBuildAnywhere>true</CanBuildAnywhere>
   <Scrappable>false</Scrappable>

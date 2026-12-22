@@ -9,7 +9,7 @@
     <Attackable>true</Attackable>
     <SoftAttack>70</SoftAttack>
     <HardAttack>60</HardAttack>
-    <GroundWeaponSlots>3</GroundWeaponSlots>
+    <GroundWeaponSlots>1</GroundWeaponSlots>
     <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
     <Weapon>System Defence Torpedo</Weapon>
     

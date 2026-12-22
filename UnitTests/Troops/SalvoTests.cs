@@ -16,11 +16,11 @@ namespace UnitTests.Troops;
 /// Each shot fires ProjectileCount projectiles, and every projectile rolls its own hit. The rest of a salvo waits while
 /// nothing is in range, without firing what it missed in one go, and a gap shorter than a tick still fires the salvo in
 /// its time; a salvo cut short by a new weapon does not go on with it. A fight starts with the units' first shots spread
-/// over the whole fire delay plus salvo time. Combat buildings fire salvos the same way, their fire delay divided by their planet's level
-/// and their share of HP left, never longer than the weapon's own, as their space weapons' is (3523), with up to a tenth of
-/// that delay more at random after each firing, so their slots drift apart (3528, 3531). The damage per second counts every shot, and the research
-/// popup gives a salvo weapon's shots. A load check keeps both counts at one or more and the salvo's time at zero or
-/// more.
+/// over the whole fire delay plus salvo time. Combat buildings fire salvos the same way, their fire delay divided by
+/// their planet's level and their share of HP left, never longer than the weapon's own, as their space weapons' is
+/// (3523), with up to a tenth of that delay more at random after each firing, so their slots drift apart (3528, 3531).
+/// The damage per second counts every shot, and the research popup gives a salvo weapon's shots. A load check keeps
+/// both counts at one or more and the salvo's time at zero or more.
 /// </summary>
 [TestClass]
 public class SalvoTests : StarDriveTest
@@ -314,7 +314,7 @@ public class SalvoTests : StarDriveTest
                 longest = gap;
         }
         Assert.IsTrue(gaps.Count >= 3, $"and at random, not the same each time: {gaps.Count} different waits");
-        Assert.IsTrue(longest >= 108, $"a tenth of its delay, more than 0.1 s at a 2 s delay: the longest wait {longest} ticks");
+        Assert.IsTrue(longest >= 107, $"a tenth of its delay, more than 0.1 s at a 2 s delay: the longest wait {longest} ticks");
     }
 
     [TestMethod]

@@ -21,15 +21,16 @@ until they are ready.
 
 ## Current state, for mods
 
-This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-22,
-decisions up to 3531). The decision log below records how it got here, in order; where an older decision or a later
+This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-23,
+decisions up to 3535). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') every race's own vehicles (2b-3), the Armory and Building weapons screen work (step 3), soft and hard damage and no godsight (steps 4a, 4b), backing away from a
 nearer target and no miss sounds (4d), distant blasts and the switch to the field (4e), the combat screen's assets panel (4f), the Troop Doctrine (4g), the Armory's pages under one title bar (4h), armor piercing levels (4c part 1), buildings'
 HP (4c part 2), squads of teams with airborne speeds (4c part 3), armor in the equipment slots with mount and hit
 letters (4i), a target's speed against every shot's hit chance (4j) and the balance pass's numbers with shield
-penetration and the new weapons (4c part 4) are built, the parts marked "coming" are planned but not built, and the
+penetration and the new weapons (4c part 4), and the combat buildings' numbers, fire rate and health bars (4c part
+5) are built, the parts marked "coming" are planned but not built, and the
 numbers may change in later balance passes (3276).
 
 ### What a mod needs for Saturn
@@ -398,18 +399,19 @@ A tech unlocks pieces as it unlocks ground weapons:
 ### Combat buildings
 
 - `GroundWeaponSlots`: how many ground weapons it fires, each on its own cooldown and target (2903 B); 1 when left out
-  for a building that attacks. Vanilla: the Capital City 5, the shield buildings 1, the others as before (3521).
+  for a building that attacks. Vanilla: the Capital City and the Planet Fortification 4, the shield buildings 1, the
+  others as the balance sheet has them (3521, 3534).
 - A building's slots fire at their weapon's fire delay divided by its planet's level and by its share of HP left, never
   slower than the weapon's own delay, as its space weapon fires; a salvo's spacing and a beam's length stay (3523).
   After each firing a slot waits up to a tenth of that delay more at random, so a building's slots drift out of step
   (3528, 3531). Its info panel's damage per second counts both, the random wait at its average, a twentieth of the
-  delay (3523, 3528, 3531); the Building weapons
-  page and the automatic picks rate weapons at their own fire delay.
+  delay (3523, 3528, 3531); the Building weapons page and the automatic picks rate weapons at their own fire delay.
 - In a fight a combat building that has lost HP shows a health bar in its owner's color under it (3527).
 - `DefaultGroundWeapon`: what its slots fire while the owner has no ground weapon that fits a building (2918 A).
 - Only vehicle weapons fit a building slot (3113, 3150). Each empire sets each slot number for all its combat
   buildings; a building with two slots fires slots 1 and 2 (2904). There are as many slots as the game's largest
-  building has weapon slots, at most five, 5 in vanilla, the Capital City's (3521); a building with more starts over, its sixth slot firing slot 1's (3360).
+  building has weapon slots, at most five, 4 in vanilla, the Capital City's and the Planet Fortification's (3534); a
+  building with more starts over, its sixth slot firing slot 1's (3360).
   A slot holds a weapon or Balanced, Infantry or Vehicle automatic; at the start slot 1 is Balanced, slot 2
   Infantry, slot 3 Vehicle, slot 4 Infantry and slot 5 Vehicle, which the AI keeps (3361, 3378). The player sets them on the
   Armory's Building weapons page and presses Execute: every combat building of theirs
@@ -726,12 +728,16 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 5
 
-- The AI-only galaxy probe (2969 A), the AI's ship-technology check (3335 B) and the balance notes under Open.
+- The balance notes under Open.
 
 ### Coming in phase 6
 
 - Boarding with squads of units (3186), and a badly wounded squad falling back to the staging area to launch (3297).
 - The colony screen's troops tab (3298), what it shows to be decided, and bombing on the field (3318).
+- Battle progress on the colony screen in place of the planet's grid (3530), and air defense in place of landing
+  injuries (3525, 3529).
+- The AI-only galaxy probe (2969 A, 3532), with the AI's ship-technology check (3335 B), once bombing and air defense
+  are in.
 - Last, the Codex and tooltips for phases 4, 5 and 6 (3292, 3339).
 
 ## Decided
@@ -840,7 +846,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 2966 A | A troop's strength (what the AI's estimates, troop counts, ships' troop strength and the screens use) becomes a combat rating, separate from HP: from its living units' HP and their weapons' damage per second, with level and techs, scaled so a fresh level-0 Space Marines squad with the Terran Rifle is 10 as today [20 since 3098], falling as units are hurt or die. Better weapons raise it (Gilad). Weapons, bombs, landing injuries and healing act on the soldiers' HP. Revises step 1's "Strength is the total HP". |
 | 2967 A | Every ground weapon fires 10 times as often (a rifle every second), with the same damage per shot and armor, so fights last about as long as measured; combat buildings get 10 times their Strength as ground HP. Fire rates are then balanced weapon by weapon. A slow-weapon warning means over 5 s to cross the field, and the combat screen limits its shot sounds. Gilad sees ground fights more like space battles: machine guns, rockets. [Amended by 3388: every shot sounds its fire cue.] |
 | 2968 A | A weapon's XML may set `GroundTarget`: `Buildings` fires at an enemy combat building on its tile while one stands, else at units; `Units` fires at units while any are on the tile, then at the building; left out picks at random (2923 B). Vanilla: cannons and launchers `Buildings`, rifles and the Plasma Thrower `Units`, melee left out. Buildings' own weapons fire at units. |
-| 2969 A | The galaxy probe leaves phase 1 and runs once the troop balance settles, after phase 4. Phase 1 ends with the rescale, the fight sheet measured again for Gilad's approval, then the Codex. Replaces 2955 B. |
+| 2969 A | The galaxy probe leaves phase 1 and runs once the troop balance settles, after phase 4. Phase 1 ends with the rescale, the fight sheet measured again for Gilad's approval, then the Codex. Replaces 2955 B. [Amended by 3532: in phase 6, once bombing and air defense are in.] |
 | 2970 A | The weapons are balanced to targets, then shown on a weapon sheet for Gilad's approval: equal squads about 30 s and even; each rifle tier beats the one before about 65-75% of the time; a Bunker costs about 3 Space Marines squads with the Autocannon (today 2.8) and buildings with several slots within about 20% of today's counts; late building weapons make buildings at most about 1.5 times harder; rifles fire often for low damage, like machine guns, and cannons and rockets fire slowly for high damage and break buildings and armor. |
 | 2971 B | Troop strength bonuses (race traits, Genetic Manipulation, artifacts, troop strength techs) raise the units' HP only, so the rating rises by about the square root; their tooltips say HP. |
 | 2972 A | The rebalanced weapon sheet and building changes are approved as measured (see Fight sheet, "Rebalanced for 2970 A"): rifles fire every 1-1.5 s for 2-3.4 damage, cannons and rockets every 4-6 s for 10-19, the Autocannon every 2.6 s for 5; slots Capital City 3, Planet Fortification 3, MegaCity 2, Gun Emplacement 3; ground armor Underhive Smugglers 1.0, Ion Cannon 1.1, Outpost 1.25. |
@@ -1139,7 +1145,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3273 | At most 30 squads a side on a planet, allies counting in their side's 30, in place of the room the tiles gave (Gilad, 2026-12-18). [Replaced by 3301.] |
 | 3274 | The planet changes hands when no defending squad and no combat building is left, and its owner keeps it when no attacker is left, as before Saturn; invaders hostile to each other fight on until one side is left. Replaces 2816 B and 2819 A; 2820 A's rule for allied invaders is to be decided again (Gilad, 2026-12-18). [Decided by 3305.] |
 | 3275 | Buildings stay on their tile's spot on the field. Combat buildings fight there, drawn on the pad with the owner's color rim as in the zoomed tile; the other buildings are drawn at half alpha (Gilad, 2026-12-18). [Replaced by 3303.] |
-| 3276 | Infantry squads have 12 soldiers in 3 teams of 4, vehicle squads 3 vehicles, one per team. The balance numbers (`UnitCount`), squad HP and prices wait for the balance pass after phase 5 (Gilad, 2026-12-18; over 5 teams of 2, 4 teams of 3 and 2 vehicles). |
+| 3276 | Infantry squads have 12 soldiers in 3 teams of 4, vehicle squads 3 vehicles, one per team. The balance numbers (`UnitCount`), squad HP and prices wait for the balance pass after phase 5 (Gilad, 2026-12-18; over 5 teams of 2, 4 teams of 3 and 2 vehicles). [Settled by 3533: 3 teams and the default HP stay, with the balance pass's prices.] |
 | 3277 | C: the Armory shows each team's stats in a table under the cards, a row a team: damage per second, range, speed, armor, shield, healing a second and cost. It shows five rows and scrolls the rest, since a body may have more teams, and gives no soldier count, every team having as many (Gilad, 2026-12-18; picked from a sheet of three over the stats on each card and the team under the cursor in the Squad panel). The teams' damage, healing and costs add up to the squad's, and a team's speed shows in red when it cannot move (Claude, with the choice). [Reversed by 3345: the stats are on each card.] |
 | 3278 | A killed unit tips over in 0.2 s, in place of 0.35 s (Gilad, 2026-12-18). |
 | 3279 | A vehicle does not tip over when it dies: it shows its wreck picture at once. A vehicle with no picture still tips over, the only look it has. An airborne vehicle will crash instead, with step 10 (Gilad, 2026-12-18). [Amended by 3291: how it crashes.] |
@@ -1372,10 +1378,14 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3525 | Landing injuries become air defense: assault shuttles and troop shuttles land in the staging area under a barrage of fire, and some may be destroyed, by the level of the air defense. The high-level idea; its design to follow (Gilad, 2026-12-22). |
 | 3526 | Health bars show only when they are not full: a unit's once it has lost HP, its shield bar once its shield is not full (Gilad, 2026-12-22). |
 | 3527 | In a fight a combat building that has lost HP shows a health bar under it, in its owner's color, as a unit does (Gilad, 2026-12-22). |
-| 3528 | After each firing a combat building's slot waits 0 to 0.1 s more at random, each slot rolling its own, so its slots drift out of step (Gilad, 2026-12-22). |
+| 3528 | After each firing a combat building's slot waits 0 to 0.1 s more at random, each slot rolling its own, so its slots drift out of step (Gilad, 2026-12-22). [Amended by 3531: up to a tenth of the delay it fires at.] |
 | 3529 | Air defense (3525) comes in phase 6, as step 4b beside bombing on the field (Gilad, 2026-12-22). |
 | 3530 | While a planet is fought over, its colony screen shows the battle's progress in place of the planet's grid; in phase 6, as step 3b (Gilad, 2026-12-23). |
-| 3531 | A: a combat building's random wait after each firing is up to a tenth of the delay it fires at, not up to 0.1 s, so a fast weapon keeps its rate; the Plasma Cannon's 0.1 s delay would have averaged 0.15 s (Gilad, 2026-12-23, amending 3528). |
+| 3531 | A: a combat building's random wait after each firing is up to a tenth of the delay it fires at, not up to 0.1 s, so a fast weapon keeps its rate; the Plasma Cannon's 0.1 s delay would have averaged 0.15 s. Amends 3528 (Gilad, 2026-12-23). |
+| 3532 | The AI-only galaxy probe (2969 A), with the AI's ship-technology check (3335 B) and the shield penetration question of 3524, moves to phase 6 as step 4c, after bombing on the field and air defense, which it needs (Gilad, 2026-12-23). |
+| 3533 | 3276 is settled: squads keep 3 teams, 12 soldiers or 3 vehicles, the creatures their own, and the default HP, 20 a soldier, 200 a ground vehicle and 120 an airborne one, with the balance pass's prices (Gilad, 2026-12-23). |
+| 3534 | The second buildings paste: the Outpost's armor 5; the Bunker's armor 10 and 2 slots; the Planet Fortification 4 slots; the System Defence Torpedo 1; the Capital City 5000 HP and 4 slots; The Underhive 1 slot and The Underhive Assassins 2, so there are 4 slots to set (Gilad, 2026-12-23). |
+| 3535 | The Heavy Disruptor's picture, carried on the shoulder like a big rocket launcher in the Laser Rifle's look but green: the Laser Rifle, its glow turned green, reshaped in ComfyUI into one wide tube, recolored to the Laser Rifle's metals, its ribbed middle repainted as a glowing green core and its front tube repainted smooth; ChatGPT's prompts gave nothing usable (Gilad, 2026-12-23). |
 
 ## How ground combat worked before Saturn
 
@@ -2071,7 +2081,7 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     under its bell, and the Ralyeh Shrine Crawler, its obelisk's crystal and runes pulsing. Built for the Vulfen:
     the Vulfar Howler, its orange lights pulsing, its jets under its jet pods, and the Vulfar War Wagon. Every race
     has its own vehicles.
-- [ ] **3. UI improvements** (3340). The Codex and tooltips moved to phase 6, step 5 (3339).
+- [x] **3. UI improvements** (3340). The Codex and tooltips moved to phase 6, step 5 (3339).
   - [x] 3a. The Armory: a card's team number at its top, above its pictures (3341); an empty slot naming its kind in
     its picture box (3342), the box lighting up when a held item fits it (3343), and no wider frame around it, the
     box alone taking clicks and drops (3344); each team's stats on its card under its slots in place of the table
@@ -2089,9 +2099,9 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
   - [x] 3f. The Building weapons screen, out of the Armory: three automatic settings, up to five slots, the switch
     25 turns after Execute with a flashing count, and the planets' combat buildings (3359-3368); no dragging out of
     the lists and a white frame on the slot under a picked-up item, in the Armory too (3369, 3370).
-- [ ] **4. The balance pass** and the AI-only galaxy probe (2969 A), with the squad sizes' `TeamCount`, HP and prices
-  (3276), the Ancient Assault Drone premade's weapons (3329, 3515), the AI's ship-technology check reading every
-  type a technology has, with an AI-only galaxy run before and after (3335 B), and the balance notes under Open.
+- [ ] **4. The balance pass**, with the squad sizes' `TeamCount`, HP and prices (3276, settled by 3533), the Ancient
+  Assault Drone premade's weapons (3329, 3515), and the balance notes under Open. The AI-only galaxy probe and the
+  AI's ship-technology check (2969 A, 3335 B) moved to phase 6, step 4c (3532).
   - [x] 4a. Soft and hard damage: two damages per ground weapon, soft against soldiers and hard against vehicles and
     combat buildings, armor after, shown as soft / hard, the picks and targets by them and strength by their
     average, vanilla's equal for now (3371-3377); the buildings' slots 4 and 5 starting Infantry and Vehicle (3378);
@@ -2108,9 +2118,11 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     the airborne vehicles (3509-3511), the fire cues and projectiles picked (3513), a salvo's fire cue every so many
     shots (3514), the drone's three cannons (3515), the Basic Cannon as every combat building's default with its numbers (3516,
     3520), shown on the Building weapons screen until a weapon comes (3519), and the Plasma Cannon's new picture (3518);
-    then the combat buildings' numbers from the sheet (3521), their ground fire rate by planet level (3523) with a
-    random wait of up to a tenth of their delay (3528, 3531), their health bar in a fight (3527), and health bars only on the hurt (3526). The numbers below the steps (3443-3463) are where the balance
-    pass started (3441); the balance sheet's are in the files.
+    then the combat buildings' numbers from the sheet (3521, 3534), their ground fire rate by planet level (3523)
+    with a random wait of up to a tenth of their delay (3528, 3531), their health bar in a fight (3527), and health
+    bars only on the hurt (3526), and the Heavy Disruptor's picture (3535). The numbers below the steps (3443-3463) are
+    where the balance pass started (3441);
+    the balance sheet's are in the files.
   - [x] 4d. A unit backs away at three quarters of its speed from a target that can walk and is nearer than where it
     stops (3381, 3386),
     until it is within 10, in melee (3383; 5 since 3486); no miss sounds (3382).
@@ -2253,6 +2265,9 @@ Open (2026-12-18):
 - [ ] **4b. Air defense** in place of landing injuries (3525, 3529): assault shuttles and troop shuttles land in the
   staging area under a barrage of fire, and some may be destroyed, by the level of the planet's air defense. Its
   design to follow; until then the landing injuries of `InvadeInjurePoints` stay.
+- [ ] **4c. The AI-only galaxy probe** (2969 A, 3532), once bombing and air defense are in: an all-AI galaxy run
+  before and after the AI's ship-technology check reads every type a technology has (3335 B), and whether the
+  strength rating and the AI's picks should count shield penetration (3524). Moved from phase 5, step 4.
 - [ ] **5. Codex and tooltips**, for phases 4, 5 and 6, written last (3292, 3339). The Battle, Landing and
   Bombardment entries, whatever phase 4's text says about tiles, and what steps 1 to 4 here change. From phase 4:
   - Airborne units: their slots, their speed making them hard to hit (3493), no weapon under 10 range reaching them
@@ -2298,7 +2313,7 @@ Open (2026-12-18):
   - Fighting (`CodexGroundCombatBattleText`): a combat building stands "until it is silenced or destroyed"; with HP
     only it fights until it is destroyed (3459, 3461).
   - The colony screen (`CodexEconomyTheColonyScreenText`): the Capital City "fights invaders with 25 strength and 50
-    in both attacks"; buildings have HP now, the Capital City 2000 (3459-3461, 3521).
+    in both attacks"; buildings have HP now, the Capital City 5000 (3459-3461, 3521, 3534).
   - Bombardment (`CodexGroundCombatBombardmentText`): a hit unit loses its share of the bomb's damage "less the same
     share of its armor"; now less its whole armor, every unit counting in full (3471).
 
@@ -2308,9 +2323,10 @@ Open (2026-12-18):
     HP and its shield bar only once its shield is not full (3526), and in a fight a combat building that has lost HP
     shows a health bar under it (3527).
   - The Battle, "Combat buildings": nothing on their fire rate, faster on a higher-level planet and slower as they lose
-    HP, never slower than their weapon's own (3523), nor on the random wait of up to a tenth of their delay after each firing (3528, 3531).
+    HP, never slower than their weapon's own (3523), nor on the random wait of up to a tenth of their delay after
+    each firing (3528, 3531).
   - The damage per second tooltip (`TroopDamagePerSecondTip`): a building's also counts its planet's level, its share
-    of HP left and the random wait (3523, 3528).
+    of HP left and the random wait (3523, 3528, 3531).
 
   From phase 5, step 4j (found 2026-12-22):
   - Squads and Weapons (`CodexGroundCombatSquadsText`), "within which its shots hit at their full chance", and The
@@ -2443,7 +2459,8 @@ Nothing open. Notes for later:
   barrage of fire on their way down, and some of them may be destroyed, by the level of the planet's air defense.
   The high-level idea, for phase 6, step 4b (3529); its design to follow.
 - Shield penetration (3524): the strength rating and the AI's weapon and piece picks count no shield penetration, so
-  the Polarons' 100% is worth nothing there. Left until the AI-only galaxy probe shows whether it matters.
+  the Polarons' 100% is worth nothing there. Left until the AI-only galaxy probe, in phase 6 (3532), shows whether
+  it matters.
 - Unit speed check (3229), not built yet: a troop type's `UnitSpeed` is not checked at load today. Since 3243 a
   negative or non-number value makes its units stand still and fire, with no warning; the check would warn and use 5.
 - Balance pass, armor (5a, 3167-3174): the AI values armor piercing only in its building weapon picks, where the

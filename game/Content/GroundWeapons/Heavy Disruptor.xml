@@ -20,6 +20,7 @@
   <GroundMount>I</GroundMount>
   <Hits>x</Hits>
   <ProjectileSpeed>200</ProjectileSpeed>
+  <GroundPicture>GroundWeapons/HeavyDisruptor</GroundPicture>
 
   <FireCueName>heavydisruptor</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>
