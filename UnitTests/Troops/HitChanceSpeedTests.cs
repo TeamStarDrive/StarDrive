@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDUtils;
 using Ship_Game;
 using Ship_Game.Gameplay;
+using Ship_Game.Utils;
 using Vector2 = SDGraphics.Vector2;
 using static UnitTests.Troops.FieldSetup;
 
@@ -15,7 +16,8 @@ namespace UnitTests.Troops;
 /// 5 (3490, 3493). A chance under 1% is 1%, and such a shot is never a critical hit (3491, 3495). Airborne units have no
 /// miss of their own any more (3493). The squad strength rating counts a squad's speed as evasion against a reference
 /// shot of 50%, and each weapon's chance against a reference target's speed, 5 for soldiers and 10 for vehicles; the
-/// AI's weapon, building and piece picks count both (3494).
+/// AI's weapon, building and piece picks count both (3494). A beam that hit and swings onto a new target lands there at
+/// the share of its chance that target's speed leaves, and ends if it misses (3498).
 /// </summary>
 [TestClass]
 public class HitChanceSpeedTests : StarDriveTest
@@ -158,6 +160,30 @@ public class HitChanceSpeedTests : StarDriveTest
         Assert.IsTrue(raised, "so it cannot be critical");
         (_, hits, crits) = Volley(hitChance: 50f, crit: 100f, targetSpeed: 30f);
         Assert.IsTrue(hits > 0 && crits == hits, "setup: a chance left above 1% keeps its critical hits");
+    }
+
+    [TestMethod]
+    public void ABeamSwingingOntoANewTargetLandsAtTheShareOfItsChanceThatTargetsSpeedLeaves()
+    {
+        Tank.UnitSpeed = 20f;
+        Troop tanks = ResourceManager.CreateTroop("Spider Tank", Enemy);
+        Unarmed(tanks);
+        TroopUnit target = tanks.Units[0];
+        WeaponTemplate beam = AddWeapon(Gun, hitChance: 50f, damage: 1f);
+        var random = new SeededRandom(5);
+        const int Tries = 4000;
+        int lands = 0, near = 0, guided = 0;
+        for (int i = 0; i < Tries; ++i)
+        {
+            if (GroundFight.SwingLands(beam, tanks, target, 50f, random)) ++lands;
+            if (GroundFight.SwingLands(beam, tanks, target, GroundFight.MeleeRange, random)) ++near;
+        }
+        beam.Tag_Guided = true;
+        for (int i = 0; i < Tries; ++i)
+            if (GroundFight.SwingLands(beam, tanks, target, 50f, random)) ++guided;
+        Assert.AreEqual(0.6, lands / (double)Tries, 0.04, "a 50% beam swinging onto a target of speed 20 lands there 30 times in 50 (3498)");
+        AssertEqual(Tries, near, "always on one within melee range");
+        AssertEqual(Tries, guided, "and always for a guided beam");
     }
 
     [TestMethod]

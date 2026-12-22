@@ -982,6 +982,9 @@ namespace Ship_Game
             return raised ? LeastHitChance : chance;
         }
 
+        public static bool SwingLands(IWeaponTemplate weapon, Troop target, TroopUnit unit, float distance, RandomBase random)
+            => random.RollDice(100f * HitChanceFactor(weapon, 0f, distance <= MeleeRange ? 0f : target.SpeedOf(unit)));
+
         static bool RollShot(Planet planet, IWeaponTemplate weapon, float critBonus, float chance, out bool critical)
         {
             bool hit = planet.Random.RollDice(AtLeastLeastChance(chance, out bool raised));
@@ -1552,6 +1555,7 @@ namespace Ship_Game
             targetTroop = null;
             TroopUnit nearest = null;
             float nearestSq = float.MaxValue;
+            float nearestFromShooter = 0f;
             float reach = weapon.GroundMaxRange + RangeTolerance;
             UnitGrid grid = planet.Troops.Field.Grid;
             int left = UnitGrid.Column(beam.EndX - reach * 2f), right = UnitGrid.Column(beam.EndX + reach * 2f);
@@ -1586,13 +1590,14 @@ namespace Ship_Game
                         {
                             nearestSq = sq;
                             nearest = candidate;
+                            nearestFromShooter = fromShooter;
                             targetTroop = enemy;
                         }
                     }
                 }
             }
 
-            if (nearest == null)
+            if (nearest == null || !SwingLands(weapon, targetTroop, nearest, nearestFromShooter, planet.Random))
                 return false;
 
             beam.TargetUnit = nearest;

@@ -22,7 +22,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-22,
-decisions up to 3497). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3500). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') every race's own vehicles (2b-3), the Armory and Building weapons screen work (step 3), soft and hard damage and no godsight (steps 4a, 4b), backing away from a
@@ -270,7 +270,7 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `AirborneSpeed` | Its `GroundSpeed` on an airborne vehicle, at most 1,000 either way; left out, its `GroundSpeed` (3487). The Armory shows the speed for the body being designed, and the research popup adds a sentence when it differs. |
 | `GroundPicture` | Its picture in the Armory and among a technology's unlocks on the research screen (3196), a path under `Textures` without the extension, as a module's `IconTexturePath`; `.png`, `.dds` or `.xnb`. Draw it at ship module scale, 48 px a tile: an infantry weapon 3x2 (144 x 96), a vehicle weapon 3x3 (144 x 144); armor and gear pieces are 2x2 (96 x 96). Other sizes are scaled to fit, keeping their shape. Left out, or naming a file that does not exist (reported at load), its box stays empty and the research screen shows the soldier or vehicle that carries it (3148, 3151, 3196). Vanilla has every infantry weapon's so far, the Basic Rifle's `GroundWeapons/BasicRifle`, the Rail Rifle's `GroundWeapons/RailRifle`, the Magrail Rifle's `GroundWeapons/MagrailRifle`, the Laser Rifle's `GroundWeapons/LaserRifle`, the Photon Rifle's `GroundWeapons/PhotonRifle`, the Polaron Rifle's `GroundWeapons/PolaronRifle`, the Hypervelocity Rifle's `GroundWeapons/HypervelocityRifle`, the Plasma Thrower's `GroundWeapons/PlasmaThrower`, the Rocket Launcher's `GroundWeapons/RocketLauncher`, the Fusion Beam Rifle's `GroundWeapons/FusionBeamRifle` and the Phasor Beam Rifle's `GroundWeapons/PhasorBeamRifle`; and every vehicle weapon its own (3269): `GroundWeapons/Autocannon`, `GroundWeapons/MassDriver`, `GroundWeapons/HeavyLaser`, `GroundWeapons/SpiderTankCannon`, `GroundWeapons/PhotonCannon`, `GroundWeapons/PlasmaCannon`, `GroundWeapons/HypervelocityCannon`, `GroundWeapons/PolaronCannon` and `GroundWeapons/RemnantPulseCannon`. |
 | `ProjectileSpeed` | Field units per second; left out, the shot lands at once (2957 A). |
-| `IsBeam`, `BeamDuration` | A beam, as on ships (3197-3201): one hit and one critical roll when it starts, then it stays on its target for `BeamDuration` seconds, burning its soft damage a second on a soldier and its hard damage on a vehicle or a combat building, the one for what it burns at each moment (3371), and the weapon is ready again its `BeamDuration` plus `FireDelay` after the beam started, so a beam cut short does not fire sooner. `SalvoCount` and `SalvoTimer` do nothing for a beam, and each of its `ProjectileCount` is a beam. Armor, less armor piercing, is taken off each second of beam, a critical beam ignores armor, and a shield takes it first. When its target falls, a beam that hit swings with no new roll to the enemy soldier or vehicle nearest where its target stood within the shooter's `GroundMaxRange`, passing over units it cannot hit, airborne ones out of its reach among them (3287, 3482); the new target's speed takes nothing off, the beam having rolled when it started (3493); it ends when none is, when its target gets out of that reach, or when its shooter falls or changes sides. A combat building's beam reaches its whole tile, as its shots do (2974 A). A running beam is saved. A beam with no `BeamDuration` fires single shots (reported at load). |
+| `IsBeam`, `BeamDuration` | A beam, as on ships (3197-3201): one hit and one critical roll when it starts, then it stays on its target for `BeamDuration` seconds, burning its soft damage a second on a soldier and its hard damage on a vehicle or a combat building, the one for what it burns at each moment (3371), and the weapon is ready again its `BeamDuration` plus `FireDelay` after the beam started, so a beam cut short does not fire sooner. `SalvoCount` and `SalvoTimer` do nothing for a beam, and each of its `ProjectileCount` is a beam. Armor, less armor piercing, is taken off each second of beam, a critical beam ignores armor, and a shield takes it first. When its target falls, a beam that hit swings with no new roll to the enemy soldier or vehicle nearest where its target stood within the shooter's `GroundMaxRange`, passing over units it cannot hit, airborne ones out of its reach among them (3287, 3482), and landing there only at the share of its chance the new target's speed leaves, nothing taken off for a guided beam or within 5, ending if it misses (3498); it ends when none is, when its target gets out of that reach, or when its shooter falls or changes sides. A combat building's beam reaches its whole tile, as its shots do (2974 A). A running beam is saved. A beam with no `BeamDuration` fires single shots (reported at load). |
 | `BeamTexture`, `BeamThickness` | A beam's look in the zoomed fight: a strip under `Textures/Beams`, as a ship beam's, as wide as `BeamThickness` against a ship beam's 20 (from half to three times a shot's flash); without a `BeamTexture` its `ProjectileTexturePath`. It fades in and out, flickers, throws sparks where it burns and flashes the shield it meets; its `FireCueName` sounds when it starts. |
 | Art and sound | `ProjectileTexturePath`, `ModelPath`, `Scale`, `FireCueName`, `DieCue` (impact), `InFlightCue`, `WeaponType`, `WeaponTrailEffect`, as for ship weapons. With no `FireCueName` a shot plays its shooter body's `sound_attack`. |
 
@@ -1056,7 +1056,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3196 | On the research screen a ground weapon or piece shows its own picture, kept to its shape, in place of the soldier or vehicle that carries it; one without a picture yet still shows its carrier. Amends 2988 and 3064; the Codex line says so (Gilad, 2026-12-16). |
 | 3197 | A ground beam's `DamageAmount` is damage a second, not a ship beam's damage a frame (Gilad, 2026-12-16). [Amended by 3372: `GroundDamageSoft` and `GroundDamageHard`, each a second.] |
 | 3198 | Armor, less armor piercing, is taken off each second of a beam, so a beam no stronger a second than the armor left does nothing, as a shot no stronger than it does nothing; a critical beam ignores armor for its whole run (Gilad, 2026-12-16). |
-| 3199 | When its target falls, a beam that hit swings to the enemy nearest where its target stood, within the shooter's reach, for the rest of its time, with no new roll; a beam that missed ends instead (Gilad, 2026-12-16). [Amended by 3287: it passes over airborne units it cannot hit. 3234's airborne miss on a swing went with it in 3493.] |
+| 3199 | When its target falls, a beam that hit swings to the enemy nearest where its target stood, within the shooter's reach, for the rest of its time, with no new roll; a beam that missed ends instead (Gilad, 2026-12-16). [Amended by 3287: it passes over airborne units it cannot hit. 3234's airborne miss on a swing went with it in 3493; by 3498 a swing rolls what the new target's speed takes off.] |
 | 3200 | Vanilla gets two beam weapons (Gilad, 2026-12-16). |
 | 3201 | The rest of the beam proposal, its open choices answered by 3197-3200: one hit and one critical roll when a beam starts; it stays on its target for its `BeamDuration`, and the weapon is ready again its `BeamDuration` plus `FireDelay` after it started; a shield takes it first; it ends when its target gets out of reach or its shooter falls or changes sides; combat buildings fire beams the same way, reaching their whole tile; a running beam is saved; the zoomed fight draws it from its start to its end, fading in and out; the Armory, the research popup and the Codex give its numbers, and its damage per second counts its beam time (Gilad, 2026-12-16). |
 | 3202 | The four rifle pictures are remade once more with simple bold shapes, few large panels and minimal detail, in the same metal; later weapon pictures are made the same way. Amends 3195 (Gilad, 2026-12-16). [Replaced by 3262.] |
@@ -1330,6 +1330,9 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3494 | A: the strength rating counts a squad's speed as evasion and each weapon's chance against a reference target's speed, 5 for soldiers and 10 for vehicles, and so do the AI's weapon, building and piece picks. The evasion is against a reference shot of 50% (Gilad, 2026-12-22; the 50% Claude's, kept by 3497). |
 | 3495 | A: any chance under 1% becomes 1%, not only 0 or below, and a chance raised to 1% cannot be a critical hit. Amends 3491 (Gilad, 2026-12-22). |
 | 3497 | A: the evasion's reference shot hits 50% of the time, the middle of vanilla's ground weapons, 40 to 65%; one constant, `GroundFight.ReferenceHitChance`, for the balance pass to retune once step 4c sets the weapons' chances (Gilad, 2026-12-22, over the Basic Rifle's 40%, one chance for each kind of squad, or the chances of the enemy weapons met). |
+| 3498 | B: a beam that hit and swings onto a new target lands there only at the share of its chance that target's speed leaves, as the airborne miss once rolled on a swing; a guided beam and a target within 5 lose nothing, and the beam ends if it misses. Amends 3199 (Gilad, 2026-12-22, over A, landing for certain). |
+| 3499 | B: a fight in which neither side can hit the other, which only a mod's Hits letters can make, is left noted until mods with such weapons exist (Gilad, 2026-12-22, over A, ending such a fight). |
+| 3500 | A: the tooltips say "gear", as the Armory's tab and slots do, not "equipment" (Gilad, 2026-12-22, over B, the screen saying Equipment, and C, leaving both). |
 | 3496 | The speed rules are step 4j, built after step 4i's mount and hit letters and before step 4c's vanilla values (Gilad, 2026-12-22). |
 
 ## How ground combat worked before Saturn
@@ -2074,8 +2077,9 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     where a weapon or piece mounts and what a weapon hits, as letters, a creature being a body no technology unlocks
     (3482-3485).
   - [x] 4j. A target's speed off every shot's hit chance, from the weapon's own chance, but for guided weapons and in
-    melee; a chance under 1% is 1% and never critical; no airborne miss; the strength rating, the building picks and
-    the AI's picks counting speed as evasion and each weapon's chance against reference speeds (3490-3496).
+    melee; a chance under 1% is 1% and never critical; no airborne miss, a beam's swing rolling its new target's speed;
+    the strength rating, the building picks and the AI's picks counting speed as evasion and each weapon's chance
+    against reference speeds (3490-3498).
   - [x] 4h. The Armory as one screen: a title bar with ARMORY and a tab for each page, Troop designs, Building weapons
     and Troop Doctrine, drafts kept across the pages and one question about them on leaving (3418, 3419).
 
@@ -2249,7 +2253,7 @@ Open (2026-12-18):
   - Squads and Weapons (`CodexGroundCombatSquadsText`), "within which its shots hit at their full chance", and The
     Battle (`CodexGroundCombatBattleText`), "Range and aim": a target's speed comes off every unguided shot's chance
     beyond 5 of it, a chance under 1% being 1% and never critical, and a Scope's quarter adds to what the speed leaves
-    (3490-3495).
+    (3490-3495); a beam that swings onto a new target rolls what that target's speed takes off (3498).
 
   From phase 5, step 4i (found 2026-12-22):
   - Squads and Weapons (`CodexGroundCombatSquadsText`): "a design can give each team an armor piece"; armor now goes
@@ -2398,8 +2402,7 @@ Nothing open. Notes for later:
   defense (10, 30 or 50) weighs more against a squad, as with 3033 A.
 - Hits letters (3482) let a mod make two squads that cannot hit each other on one tile: their fight never ends and
   holds both, as only bombs break it, and a vehicle whose first weapon hits nothing there stands still. Vanilla
-  cannot, every vanilla weapon hitting all. To decide: end such a fight, or let the squads leave (found in the
-  step 4i review, 2026-12-22).
+  cannot, every vanilla weapon hitting all. Left until mods with such weapons exist (3499).
 - Units might act smarter as they level up (Gilad, 2026-12-13): for example closing in or choosing targets better.
   Not in phase 1; to be decided with the zoomed fight (phase 3) or the troop designer (phase 4).
 - 2884 was chosen from a sheet of four backgrounds: the whole picture, the tile's piece blown up, ground built from

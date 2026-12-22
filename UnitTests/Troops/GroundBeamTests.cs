@@ -16,8 +16,8 @@ namespace UnitTests.Troops;
 /// A ground weapon with IsBeam fires a beam (3197-3201): one hit and one critical roll when it starts, then it stays on
 /// its target for its BeamDuration, its GroundDamageSoft and GroundDamageHard being damage a second, and the weapon is ready again its FireDelay
 /// after the beam ends. Armor, less armor piercing, is taken off each second of beam, and a critical beam ignores
-/// armor; a shield takes the beam first. When its target falls a beam that hit swings, with no new roll, to the enemy
-/// nearest where its target stood within the shooter's reach, and ends when none is left; a beam also ends when its
+/// armor; a shield takes the beam first. When its target falls a beam that hit swings to the enemy nearest where its
+/// target stood within the shooter's reach, rolling only what that enemy's speed takes off its chance (3498), and ends when none is left; a beam also ends when its
 /// target gets out of reach, its shooter falls or the fight ends. Combat buildings fire beams the same way, within their
 /// weapons' reach, a running
 /// beam is saved, the damage per second counts the beam's seconds, the research popup and the Armory give a beam's

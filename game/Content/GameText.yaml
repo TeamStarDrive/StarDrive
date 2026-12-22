@@ -22232,7 +22232,7 @@ CopyToAllTeams:
  ENG: "Copy to all"
 CopyToAllTeamsTip:
  Id: 7406
- ENG: "Gives every team this team's weapon, equipment and Close in box."
+ ENG: "Gives every team this team's weapon, gear and Close in box."
 ClearTroopTeam:
  Id: 7407
  ENG: "Clear"
@@ -22247,7 +22247,7 @@ CloseInTeamTip:
  ENG: "Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often. Either way, when a target that can walk comes nearer than that, it backs away at three quarters of its speed while it fires until the target is that far again, but not once the target is within 5, in melee."
 CopyToAllVehiclesTip:
  Id: 7411
- ENG: "Gives every vehicle this vehicle's weapons, equipment and Close in box."
+ ENG: "Gives every vehicle this vehicle's weapons, gear and Close in box."
 ClearVehicleTip:
  Id: 7412
  ENG: "Gives this vehicle its body's standard loadout again."
@@ -22574,7 +22574,7 @@ TroopUnitsAirborne:
  ENG: "{0} units, airborne"
 TroopAirborneTip:
  Id: 7541
- ENG: "Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons, cannot hit it, and its speed comes off every other unguided weapon's chance to hit it, as any unit's speed does. It carries at most 3 weapons and 4 equipment pieces, and it takes tiles and buildings as any other squad does."
+ ENG: "Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons, cannot hit it, and its speed comes off every other unguided weapon's chance to hit it, as any unit's speed does. It carries at most 3 weapons and 4 pieces of gear, and it takes tiles and buildings as any other squad does."
 BalancedAutomatic:
  Id: 7544
  ENG: "Balanced automatic"
@@ -22763,7 +22763,7 @@ ArmoryChangesNotExecuted:
  ENG: "Your building weapon and Troop Doctrine changes are not executed yet. Execute them?"
 TroopDesignsTip:
  Id: 7608
- ENG: "Design your squads: their body, each team's weapons and equipment, and their color."
+ ENG: "Design your squads: their body, each team's weapons and gear, and their color."
 ItemAPResist:
  Id: 7609
  ENG: "AP resist"
