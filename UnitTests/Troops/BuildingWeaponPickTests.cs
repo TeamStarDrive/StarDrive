@@ -251,15 +251,16 @@ public class BuildingWeaponPickTests : StarDriveTest
         foreach (Troop t in theirs.Troops.GetTroopsOf(Enemy).ToArray())
             theirs.Troops.TryRemoveTroop(t, quiet: true);
         Troop far = ResourceManager.CreateTroop("Spider Tank", Enemy);
-        far.UnitArmor = 3f;
+        far.UnitArmor = 3;
         theirs.AddTroop(far);
         SetWar(Player, Enemy, true);
         Player.UpdateHeavyTeams();
-        AssertEqual(Empire.DefaultEnemyVehicleArmor, Player.BuildingPickArmor,
-                    "a tank on the enemy's own planet that no fight of ours met is not counted: 0.75 until we meet one (3380)");
+        Assert.AreEqual(new ArmorAndResist(Empire.DefaultEnemyVehicleArmor, 0f), Player.BuildingPickArmor,
+                        "a tank on the enemy's own planet that no fight of ours met is not counted: the default until we meet one (3380)");
 
         Troop tank = ResourceManager.CreateTroop("Spider Tank", Enemy);
-        tank.UnitArmor = 0.6f;
+        tank.UnitArmor = 3;
+        tank.UnitAPResist = 2;
         foreach (TroopUnit unit in tank.Units)
         {
             unit.Armor = null;
@@ -271,12 +272,12 @@ public class BuildingWeaponPickTests : StarDriveTest
             GroundFight.Update(Homeworld, 0.02f);
         Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: a fight on our homeworld");
         Player.UpdateHeavyTeams();
-        AssertEqual(0.6f, Player.BuildingPickArmor, "the tank our buildings fight is: the picks count its armor");
+        Assert.AreEqual(new ArmorAndResist(3f, 2f), Player.BuildingPickArmor, "the tank our buildings fight is: the picks count its armor and AP resist");
         AssertEqual(1, Player.GroundForcesMetForTesting(Enemy).Length, "once, though the fight goes on");
 
         SetWar(Player, Enemy, false);
         Player.UpdateHeavyTeams();
-        AssertEqual(0f, Player.BuildingPickArmor, "at peace the picks count no armor");
+        Assert.AreEqual(default(ArmorAndResist), Player.BuildingPickArmor, "at peace the picks count no armor");
     }
 
     [TestMethod]
@@ -360,7 +361,7 @@ public class BuildingWeaponPickTests : StarDriveTest
                     "a new fight meets our combat buildings again");
 
         for (int i = 0; i < Empire.GroundForcesRemembered; ++i)
-            Player.NoteGroundForceMet(Enemy, MetGroundForce.Soldiers, 0f);
+            Player.NoteGroundForceMet(Enemy, MetGroundForce.Soldiers, 0f, 0f);
         GroundForceMet[] kept = Player.GroundForcesMetForTesting(Enemy);
         Assert.IsTrue(kept.Length == Empire.GroundForcesRemembered && kept.All(m => m.Kind == MetGroundForce.Soldiers),
                       "only the last 30 are remembered");
@@ -416,7 +417,7 @@ public class BuildingWeaponPickTests : StarDriveTest
     public void TheSlotsTheSwitchWaitingAndAFightingBuildingsWeaponsAreSaved()
     {
         SetWar(Player, Enemy, true);
-        Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, 0.5f);
+        Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, 0.5f, 1f);
         Player.SetBuildingSlotSettingsForTesting(new[] { Balanced, Heavy, Vehicle });
         UState.StarDate = 1001f;
         Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Cheap, Heavy, Infantry }), "setup: a switch waits");
@@ -434,8 +435,9 @@ public class BuildingWeaponPickTests : StarDriveTest
         AssertEqual(20, player.BuildingSwitchTurnsLeft, "with its turns left");
         Empire enemy = loaded.UState.GetEmpireById(Enemy.Id);
         GroundForceMet[] met = player.GroundForcesMetForTesting(enemy);
-        Assert.IsTrue(met.Length == 1 && met[0].Kind == MetGroundForce.Vehicles && met[0].Armor == 0.5f, "the enemy forces it met (3380)");
-        AssertEqual(0.5f, player.BuildingPickArmor, "and what they tell, worked out again at load");
+        Assert.IsTrue(met.Length == 1 && met[0].Kind == MetGroundForce.Vehicles && met[0].Armor == 0.5f && met[0].Resist == 1f,
+                      "the enemy forces it met, with their AP resist (3380, 3438)");
+        Assert.AreEqual(new ArmorAndResist(0.5f, 1f), player.BuildingPickArmor, "and what they tell, worked out again at load");
         Building back = loaded.UState.GetPlanet(Homeworld.Id).TilesList.First(t => t.X == tile.X && t.Y == tile.Y).Building;
         Assert.AreEqual(Cheap, back.GroundWeapon(0, player).UID, "the weapon a fighting building locked");
         CollectionAssert.AreEqual(new[] { Enemy.Id }, back.MetByEmpires?.ToArray(), "and who has met it in this fight");

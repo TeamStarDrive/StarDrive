@@ -28,7 +28,7 @@ namespace Ship_Game
 
         [StarData] TroopDoctrine Doctrine;
 
-        sealed record DoctrinePicks(AutomaticTroopDesigns Designs, object TroopDesigns, Array<string> Obsolete, float Armor,
+        sealed record DoctrinePicks(AutomaticTroopDesigns Designs, object TroopDesigns, Array<string> Obsolete, ArmorAndResist Armor,
                                     TroopDesign[] Infantry, TroopDesign[] Vehicles,
                                     Dictionary<TroopDesign, (float VsSoldiers, float VsVehicles)> Strengths);
 
@@ -93,7 +93,7 @@ namespace Ship_Game
             FreshStrengths(design, picks.Armor, out vsSoldiers, out vsVehicles);
         }
 
-        void FreshStrengths(TroopDesign design, float armor, out float vsSoldiers, out float vsVehicles)
+        void FreshStrengths(TroopDesign design, ArmorAndResist armor, out float vsSoldiers, out float vsVehicles)
         {
             vsSoldiers = vsVehicles = 0f;
             if (design?.Troop == null || !ResourceManager.GetTroopTemplate(design.Troop, out Troop body))
@@ -109,7 +109,7 @@ namespace Ship_Game
             AutomaticTroopDesigns designs = AutomaticDesigns();
             object troopDesigns = ResourceManager.TroopDesignsVersion;
             Array<string> obsolete = ObsoletePremadeTroopDesigns;
-            float armor = BuildingPickArmor;
+            ArmorAndResist armor = BuildingPickArmor;
             DoctrinePicks current = Picks;
             if (current != null && current.Designs == designs && current.TroopDesigns == troopDesigns
                 && current.Obsolete == obsolete && current.Armor == armor)
@@ -152,7 +152,7 @@ namespace Ship_Game
             return designs;
         }
 
-        void PickDoctrineDesigns(Array<TroopDesign> candidates, float armor, TroopDesign[] picks,
+        void PickDoctrineDesigns(Array<TroopDesign> candidates, ArmorAndResist armor, TroopDesign[] picks,
                                  Dictionary<TroopDesign, (float VsSoldiers, float VsVehicles)> strengths)
         {
             float bestWeaker = 0f, bestAverage = 0f, bestSoft = 0f, bestHard = 0f;

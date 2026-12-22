@@ -106,12 +106,12 @@ public class AutomaticTroopDesignTests : StarDriveTest
         AssertEqual(1, Player.HeavyTeams, "at war, their twenty infantry squads at home are not counted, as no fight of ours met them: one, as at peace (3380)");
 
         for (int i = 0; i < 10; ++i)
-            Player.NoteGroundForceMet(Enemy, MetGroundForce.Soldiers, 0f);
+            Player.NoteGroundForceMet(Enemy, MetGroundForce.Soldiers, 0f, 0f);
         Player.UpdateHeavyTeams();
         AssertEqual(0, Player.HeavyTeams, "ten infantry squads met and nothing armored: none");
 
-        Player.NoteGroundForceMet(Enemy, MetGroundForce.Building, 0f);
-        Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, 1f);
+        Player.NoteGroundForceMet(Enemy, MetGroundForce.Building, 0f, 0f);
+        Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, 1f, 0f);
         Player.UpdateHeavyTeams();
         AssertEqual(1, Player.HeavyTeams, "a combat building and a tank squad met among twelve bring it over a tenth");
 
@@ -119,7 +119,7 @@ public class AutomaticTroopDesignTests : StarDriveTest
         Empire third = ThirdMajor;
         SetWar(Player, third, false);
         for (int i = 0; i < 30; ++i)
-            Player.NoteGroundForceMet(third, MetGroundForce.Soldiers, 0f);
+            Player.NoteGroundForceMet(third, MetGroundForce.Soldiers, 0f, 0f);
         Player.UpdateHeavyTeams();
         AssertEqual(1, Player.HeavyTeams, "what it met of an empire it is at peace with does not count");
     }
@@ -132,7 +132,7 @@ public class AutomaticTroopDesignTests : StarDriveTest
         Enemy.IsFaction = true;
         SetWar(Player, Enemy, false);
         Assert.IsTrue(Player.IsAtWarWith(Enemy), "setup: a faction counts as at war with everyone without a pact");
-        Player.NoteGroundForceMet(Enemy, MetGroundForce.Soldiers, 0f);
+        Player.NoteGroundForceMet(Enemy, MetGroundForce.Soldiers, 0f, 0f);
         AssertEqual(0, Player.GroundForcesMetForTesting(Enemy).Length, "a faction's forces are never remembered (3380)");
 
         Player.UpdateHeavyTeams();
@@ -148,7 +148,7 @@ public class AutomaticTroopDesignTests : StarDriveTest
     {
         SetWar(Player, Enemy, true);
         for (int i = 0; i < 10; ++i)
-            Player.NoteGroundForceMet(Enemy, MetGroundForce.Soldiers, 0f);
+            Player.NoteGroundForceMet(Enemy, MetGroundForce.Soldiers, 0f, 0f);
         Player.UpdateHeavyTeams();
         AssertEqual(0, Player.HeavyTeams, "setup: ten infantry squads met, no heavy team");
         var mine = new TroopDesign

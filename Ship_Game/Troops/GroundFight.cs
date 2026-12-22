@@ -343,7 +343,8 @@ namespace Ship_Game
             (seen.MetByEmpires ??= new()).Add(seer.Id);
             bool vehicle = seen.IsVehicle;
             seer.NoteGroundForceMet(seen.Loyalty, vehicle ? MetGroundForce.Vehicles : MetGroundForce.Soldiers,
-                                    vehicle ? seen.AverageArmor(livingOnly: false) : 0f);
+                                    vehicle ? seen.AverageArmor(livingOnly: false) : 0f,
+                                    vehicle ? seen.AverageResist(livingOnly: false) : 0f);
         }
 
         static void Meet(Empire seer, Empire owner, Building seen)
@@ -351,7 +352,7 @@ namespace Ship_Game
             if (seer.IsFaction || owner.IsFaction || seen.MetByEmpires?.Contains(seer.Id) == true)
                 return;
             (seen.MetByEmpires ??= new()).Add(seer.Id);
-            seer.NoteGroundForceMet(owner, MetGroundForce.Building, 0f);
+            seer.NoteGroundForceMet(owner, MetGroundForce.Building, 0f, 0f);
         }
 
         static void EndFight(Planet planet)
@@ -1278,17 +1279,17 @@ namespace Ship_Game
         public static bool HitsHard(Planet planet, TroopUnit targetUnit, Building targetBuilding)
             => targetBuilding != null || targetUnit != null && SquadOf(planet, targetUnit, out Troop squad) && squad.IsVehicle;
 
-        public static float ArmorPiercingOf(IWeaponTemplate weapon, Empire empire)
+        public static int ArmorPiercingOf(IWeaponTemplate weapon, Empire empire)
         {
             if (weapon == null)
-                return 0f;
+                return 0;
             int bonus = weapon.Tag_Kinetic && empire != null ? empire.data.ArmorPiercingBonus : 0;
             return weapon.GroundArmorPiercing + bonus;
         }
 
-        public static float DamageThroughArmor(float damage, float armor, float armorPiercing, bool critical)
+        public static float DamageThroughArmor(float damage, float armor, float resist, int armorPiercing, bool critical)
         {
-            return critical ? damage : damage - Math.Max(armor - armorPiercing, 0f);
+            return critical || armorPiercing > resist ? damage : damage - armor;
         }
 
         public static float FlightTime(IWeaponTemplate weapon, float distance)
@@ -1582,20 +1583,21 @@ namespace Ship_Game
             }
         }
 
-        public static float BeamDamageThroughArmor(float damage, float armor, float armorPiercing, bool critical, float seconds)
+        public static float BeamDamageThroughArmor(float damage, float armor, float resist, int armorPiercing, bool critical, float seconds)
         {
-            return critical ? damage : damage - Math.Max(armor - armorPiercing, 0f) * seconds;
+            return critical || armorPiercing > resist ? damage : damage - armor * seconds;
         }
 
         static void Burn(Planet planet, GroundBeam beam, IWeaponTemplate weapon, Troop targetTroop,
                          float seconds, float fromX, float fromY, float toX, float toY)
         {
             float damage = (beam.TargetBuilding != null || targetTroop.IsVehicle ? beam.HardDamagePerSecond : beam.SoftDamagePerSecond) * seconds;
-            float armorPiercing = ArmorPiercingOf(weapon, beam.Owner);
+            int armorPiercing = ArmorPiercingOf(weapon, beam.Owner);
             bool killed = false;
             if (beam.TargetBuilding != null)
             {
-                float dealt = BeamDamageThroughArmor(damage, beam.TargetBuilding.ActualGroundArmor, armorPiercing, beam.Critical, seconds);
+                float dealt = BeamDamageThroughArmor(damage, beam.TargetBuilding.ActualGroundArmor, beam.TargetBuilding.ActualAPResist,
+                                                     armorPiercing, beam.Critical, seconds);
                 if (dealt > 0f)
                 {
                     beam.TargetBuilding.ApplyGroundDamage(planet, dealt);
@@ -1606,7 +1608,8 @@ namespace Ship_Game
             {
                 float rest = targetTroop.SoakWithShield(beam.TargetUnit, damage);
                 beam.Shielded = rest < damage;
-                float dealt = BeamDamageThroughArmor(rest, targetTroop.ArmorOf(beam.TargetUnit), armorPiercing, beam.Critical, seconds);
+                float dealt = BeamDamageThroughArmor(rest, targetTroop.ArmorOf(beam.TargetUnit), targetTroop.ResistOf(beam.TargetUnit),
+                                                     armorPiercing, beam.Critical, seconds);
                 if (dealt > 0f)
                 {
                     killed = targetTroop.DamageUnit(beam.TargetUnit, dealt);
@@ -1672,10 +1675,10 @@ namespace Ship_Game
             bool shielded = false;
             if (hit)
             {
-                float armorPiercing = ArmorPiercingOf(weapon, owner);
+                int armorPiercing = ArmorPiercingOf(weapon, owner);
                 if (targetBuilding != null)
                 {
-                    float dealt = DamageThroughArmor(damage, targetBuilding.ActualGroundArmor, armorPiercing, critical);
+                    float dealt = DamageThroughArmor(damage, targetBuilding.ActualGroundArmor, targetBuilding.ActualAPResist, armorPiercing, critical);
                     if (dealt > 0f)
                     {
                         targetBuilding.ApplyGroundDamage(planet, dealt);
@@ -1686,7 +1689,7 @@ namespace Ship_Game
                 {
                     float rest = targetTroop.SoakWithShield(targetUnit, damage);
                     shielded = rest < damage;
-                    float dealt = DamageThroughArmor(rest, targetTroop.ArmorOf(targetUnit), armorPiercing, critical);
+                    float dealt = DamageThroughArmor(rest, targetTroop.ArmorOf(targetUnit), targetTroop.ResistOf(targetUnit), armorPiercing, critical);
                     if (dealt > 0f)
                     {
                         killed = targetTroop.DamageUnit(targetUnit, dealt);

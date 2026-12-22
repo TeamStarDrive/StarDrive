@@ -4,7 +4,7 @@
   <NameIndex>7459</NameIndex>
   <Slot>Armor</Slot>
   <GroundMount>Infantry</GroundMount>
-  <Armor>0.3</Armor>
+  <Armor>2</Armor>
   <GroundSpeed>-0.25</GroundSpeed>
   <GroundCost>1</GroundCost>
   <Picture>GroundGear/FlakVest</Picture>

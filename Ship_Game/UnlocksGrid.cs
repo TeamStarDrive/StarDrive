@@ -114,8 +114,10 @@ namespace Ship_Game
             string text = "";
             void Sentence(GameText format, params object[] values)
                 => text += (text.Length > 0 ? " " : "") + string.Format(Localizer.Token(format), values);
-            if (piece.Armor > 0f)
-                Sentence(GameText.GroundArmorStats, piece.Armor.String(2));
+            if (piece.Armor > 0)
+                Sentence(GameText.GroundArmorStats, piece.Armor);
+            if (piece.APResist > 0)
+                Sentence(GameText.GroundResistStats, piece.APResist);
             if (piece.ShieldPowerMax > 0f)
             {
                 Sentence(GameText.GroundGearShield, piece.ShieldPowerMax.String(1));
@@ -161,8 +163,8 @@ namespace Ship_Game
                 GroundTarget.Buildings => GameText.GroundWeaponAimsAtBuildingsFirst,
                 _                      => GameText.GroundWeaponAimsAtEither,
             };
-            if (weapon.GroundArmorPiercing > 0f)
-                stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponPiercesArmor), weapon.GroundArmorPiercing.String(2));
+            if (weapon.GroundArmorPiercing > 0)
+                stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponPiercesArmor), weapon.GroundArmorPiercing);
             string speed = SpeedSentence(weapon.GroundSpeed);
             if (speed.Length > 0)
                 stats += " " + speed;

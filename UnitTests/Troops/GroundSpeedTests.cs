@@ -207,7 +207,7 @@ public class GroundSpeedTests : StarDriveTest
         Assert.IsNull(ArmoryLoadScreen.WhyNotBuildable(moving, Player), "and nothing for one that can be built");
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = Lead, Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = 1f, GroundSpeed = -100f,
+            UID = Lead, Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = 1, GroundSpeed = -100f,
         });
         TroopDesign armored = TroopDesign.Parse("x", $"Version=5\nName=TEST_Lead\nTroop=Space Marine\nWeapons={rifle}\nArmor={Lead}\nGear=-\n");
         Assert.IsTrue(ResourceManager.TroopDesignCannotMove(armored), "its armor counts too");
@@ -294,7 +294,7 @@ public class GroundSpeedTests : StarDriveTest
         });
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = Anchor, Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = 5f, GroundSpeed = -10f,
+            UID = Anchor, Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = 5, GroundSpeed = -10f,
         });
         Enemy.UnlockEmpireTroop("Space Marine");
         Enemy.UnlockEmpireGroundWeapon(Heavy);
@@ -336,7 +336,7 @@ public class GroundSpeedTests : StarDriveTest
         });
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = Lead, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 1f, GroundSpeed = -3.5f,
+            UID = Lead, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 1, GroundSpeed = -3.5f,
         });
         float[] speeds = { -1f, -1f, -1.5f };
         float[] shields = { 5000f, 3000f, 100f };

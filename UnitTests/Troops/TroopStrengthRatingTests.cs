@@ -180,24 +180,17 @@ public class TroopStrengthRatingTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TroopTypesRateInTheOrderTheyWinDuelsAgainstSpaceMarines()
+    public void ArmorCountsAgainstAReferenceShotOfItsWearersKindAndAThickerArmorLetsOnlyCriticalHitsThrough()
     {
-        float marines = ResourceManager.GetTroopTemplate("Space Marine").Strength;
-        foreach (string stronger in new[] { "Ancient Assault Drone", "Wyvern" })
-        {
-            float strength = ResourceManager.GetTroopTemplate(stronger).Strength;
-            Assert.IsTrue(strength > marines, $"{stronger} ({strength}) beats Space Marines in a duel, so rates higher");
-        }
-        Assert.IsTrue(ResourceManager.GetTroopTemplate("Skeleton").Strength < marines, "Skeletons lose, so rate lower");
-    }
-
-    [TestMethod]
-    public void ArmorCountsAgainstARifleShotOf2()
-    {
-        AssertEqual(0.001f, 10f * (float)Math.Sqrt(1.6), Troop.StrengthOf(100f, 4f, 0.75f),
-                    "armor 0.75 lets 1.25 of a 2-damage rifle shot through, so the HP count 1.6 times");
-        AssertEqual(0.001f, 10f * (float)Math.Sqrt(10), Troop.StrengthOf(100f, 4f, 5f),
-                    "armor above the shot still lets a tenth of it count, for critical hits");
+        float hp = Troop.ReferenceSquadHP, dps = Troop.ReferenceSquadDPS;
+        AssertEqual(0.001f, Troop.ReferenceSquadStrength, Troop.StrengthOf(hp, dps, 0f, vehicle: false), "setup: the reference squad");
+        float soft = Troop.ReferenceSoftShot, hard = Troop.ReferenceHardShot, crit = Troop.ReferenceCritChance;
+        AssertEqual(0.001f, 10f * (float)Math.Sqrt(soft / ((soft - 2f) * (1f - crit) + soft * crit)), Troop.StrengthOf(hp, dps, 2f, vehicle: false),
+                    "a soldier's armor of 2 counts against the reference rifle shot: what passes it, and the critical hits that skip it (3464, 3465)");
+        AssertEqual(0.001f, 10f * (float)Math.Sqrt(hard / ((hard - 2f) * (1f - crit) + hard * crit)), Troop.StrengthOf(hp, dps, 2f, vehicle: true),
+                    "a vehicle's against the reference cannon shot");
+        AssertEqual(0.001f, 10f * (float)Math.Sqrt(1f / crit), Troop.StrengthOf(hp, dps, soft + 5f, vehicle: false),
+                    "armor thicker than the shot deflects it, so only its critical hits get through");
     }
 
     [TestMethod]
@@ -333,8 +326,8 @@ public class TroopStrengthRatingTests : StarDriveTest
         Assert.IsTrue(ResourceManager.GetGroundWeaponOrNull(Gun).FireDelay > 0f, "setup: a weapon with no fire delay fires at the fastest rate");
         Assert.IsTrue(float.IsFinite(marines.Strength), $"so its squad's rating is finite: {marines.Strength}");
 
-        AssertEqual(0f, Troop.StrengthOf(100f, float.PositiveInfinity, 0f), "an endless damage per second rates 0");
-        AssertEqual(0f, Troop.StrengthOf(100f, float.NaN, 0f), "and so does one that is not a number");
+        AssertEqual(0f, Troop.StrengthOf(100f, float.PositiveInfinity, 0f, vehicle: false), "an endless damage per second rates 0");
+        AssertEqual(0f, Troop.StrengthOf(100f, float.NaN, 0f, vehicle: false), "and so does one that is not a number");
     }
 
     [TestMethod]

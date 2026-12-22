@@ -20,9 +20,9 @@ namespace Ship_Game
         [StarData] string[] PendingBuildingSlotSettings;
         [StarData] float BuildingSwitchStarDate;
         bool EnemiesAtWar;
-        float EnemyVehicleArmor = DefaultEnemyVehicleArmor;
+        ArmorAndResist EnemyVehicleArmor = new(DefaultEnemyVehicleArmor, 0f);
 
-        sealed record AutomaticBuildingPicks(string[] Unlocked, int BonusVersion, int Bodies, bool AtWar, float Armor,
+        sealed record AutomaticBuildingPicks(string[] Unlocked, int BonusVersion, int Bodies, bool AtWar, ArmorAndResist Armor,
                                              IWeaponTemplate Strongest, IWeaponTemplate[] Weapons);
 
         AutomaticBuildingPicks AutomaticBuilding;
@@ -30,7 +30,7 @@ namespace Ship_Game
         static int SlotSettingsContentId = -1;
         static int SlotSettingsCount = 1;
 
-        public float BuildingPickArmor => EnemiesAtWar ? EnemyVehicleArmor : 0f;
+        public ArmorAndResist BuildingPickArmor => EnemiesAtWar ? EnemyVehicleArmor : default;
 
         public static bool FitsBuildings(IWeaponTemplate w)
             => WeaponTemplate.DealsGroundDamage(w) && w.HitChance > 0f && w.GroundMount == GroundMount.Vehicle;
@@ -169,14 +169,14 @@ namespace Ship_Game
             int bonusVersion = Volatile.Read(ref GroundWeaponBonusVersion);
             int bodies = UnlockedTroops.Count;
             bool atWar = EnemiesAtWar;
-            float armor = EnemyVehicleArmor;
+            ArmorAndResist armor = EnemyVehicleArmor;
             AutomaticBuildingPicks current = AutomaticBuilding;
             if (current != null && current.Unlocked == unlocked && current.BonusVersion == bonusVersion
                 && current.Bodies == bodies && current.AtWar == atWar && current.Armor == armor)
                 return current;
 
-            IWeaponTemplate strongest = BestBuildingWeapon(0.5f, 0f);
-            float pickArmor = atWar ? armor : 0f;
+            IWeaponTemplate strongest = BestBuildingWeapon(0.5f, default);
+            ArmorAndResist pickArmor = atWar ? armor : default;
             var weapons = new IWeaponTemplate[AutomaticSettings.Length];
             weapons[0] = AllRoundBuildingWeapon(pickArmor) ?? strongest;
             weapons[1] = BestBuildingWeapon(0f, pickArmor) ?? strongest;
@@ -186,7 +186,7 @@ namespace Ship_Game
             return current;
         }
 
-        IWeaponTemplate BestBuildingWeapon(float vehicleShare, float armor)
+        IWeaponTemplate BestBuildingWeapon(float vehicleShare, ArmorAndResist armor)
         {
             IWeaponTemplate best = null;
             float bestScore = 0f;
@@ -205,7 +205,7 @@ namespace Ship_Game
             return best;
         }
 
-        IWeaponTemplate AllRoundBuildingWeapon(float armor)
+        IWeaponTemplate AllRoundBuildingWeapon(ArmorAndResist armor)
         {
             IWeaponTemplate best = null;
             float bestWeaker = 0f, bestAverage = 0f;
@@ -228,16 +228,16 @@ namespace Ship_Game
             return best;
         }
 
-        void SetEnemyVehicles(bool atWar, int vehicles, float vehicleArmor)
+        void SetEnemyVehicles(bool atWar, int vehicles, float vehicleArmor, float vehicleResist)
         {
             EnemiesAtWar = atWar;
-            EnemyVehicleArmor = vehicles > 0 ? vehicleArmor / vehicles : DefaultEnemyVehicleArmor;
+            EnemyVehicleArmor = vehicles > 0 ? new(vehicleArmor / vehicles, vehicleResist / vehicles) : new(DefaultEnemyVehicleArmor, 0f);
         }
 
         internal void SetEnemyVehiclesForTesting(bool atWar, float armor)
         {
             EnemiesAtWar = atWar;
-            EnemyVehicleArmor = armor;
+            EnemyVehicleArmor = new(armor, 0f);
         }
 
         internal void SetBuildingSlotSettingsForTesting(string[] settings) => BuildingSlotSettings = settings;

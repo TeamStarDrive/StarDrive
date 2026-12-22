@@ -4,7 +4,8 @@
   <NameIndex>7462</NameIndex>
   <Slot>Armor</Slot>
   <GroundMount>Infantry</GroundMount>
-  <Armor>0.9</Armor>
+  <Armor>8</Armor>
+  <APResist>3</APResist>
   <GroundSpeed>-0.25</GroundSpeed>
   <GroundCost>3.5</GroundCost>
   <Picture>GroundGear/CompositeVest</Picture>

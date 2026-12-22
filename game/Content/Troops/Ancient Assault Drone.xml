@@ -29,7 +29,6 @@
   <WeaponSlots>2</WeaponSlots>
   <UnitDrawSize>1.5</UnitDrawSize>
   <MaxStrength>18</MaxStrength>
-  <UnitArmor>0.75</UnitArmor>
   <UnitSpeed>4</UnitSpeed>
   <Movement>2</Movement>
   <MaintenanceCost>1</MaintenanceCost>

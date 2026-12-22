@@ -308,12 +308,13 @@ public class GroundWeaponTests : StarDriveTest
         marked.Units[0].Equipment = "TEST_Shield";
         marked.Units[1].Armor = null;
         string secondWeapon = marked.Units[1].Weapon;
-        marked.UnitArmor = 3f;
+        marked.UnitArmor = 3;
+        marked.UnitAPResist = 2;
         marked.UnitSpeed = 7f;
         Assert.IsTrue(marked.TryLandTroop(Homeworld), "setup: the troop lands");
 
         Troop plain = ResourceManager.CreateTroop("Space Marine", Player);
-        plain.UnitArmor = 0f;
+        plain.UnitArmor = 0;
         plain.UnitSpeed = 0f;
         Assert.IsTrue(plain.TryLandTroop(Homeworld), "setup: the second troop lands");
         UState.StarDate = 1001f;
@@ -333,6 +334,8 @@ public class GroundWeaponTests : StarDriveTest
         Assert.IsNull(loadedMarked.Units[1].Armor, "an empty armor slot stays empty");
         AssertEqual(3f, loadedMarked.UnitArmor, "armor is saved");
         AssertEqual(0f, loadedPlain.UnitArmor, "no armor comes back as none");
+        AssertEqual(2, loadedMarked.UnitAPResist, "and so is AP resist (3439)");
+        AssertEqual(0, loadedPlain.UnitAPResist, "none comes back as none");
         AssertEqual(0f, loadedPlain.UnitSpeed, "a speed of 0 is saved, though the default is 10");
     }
 
@@ -483,9 +486,9 @@ public class GroundWeaponTests : StarDriveTest
         rifle.GroundTarget = GroundTarget.Any;
         StringAssert.EndsWith(UnlockItem.GroundWeaponStats(rifle), "Aims at troops and combat buildings alike.");
 
-        rifle.GroundArmorPiercing = 1f;
+        rifle.GroundArmorPiercing = 1;
         Assert.AreEqual("Ground weapon: 1.85 / 1.85 damage per shot (soft/hard), fires every 0.92 s, range 15-30. "
-                        + "Armor piercing 1: its shots ignore that much of their target's armor. "
+                        + "Armor piercing 1: its shots ignore all the armor of a target whose AP resist is below 1. "
                         + "Aims at troops and combat buildings alike.", UnlockItem.GroundWeaponStats(rifle), "and its armor piercing (3170)");
     }
 }

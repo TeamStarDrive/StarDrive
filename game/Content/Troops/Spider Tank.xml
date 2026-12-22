@@ -26,7 +26,7 @@
   <Soldiers>3</Soldiers>
   <GearSlots>2</GearSlots>
   <MaxStrength>15</MaxStrength>
-  <UnitArmor>0.75</UnitArmor>
+  <UnitArmor>5</UnitArmor>
   <UnitSpeed>3.5</UnitSpeed>
   <Movement>1</Movement>
   <MaintenanceCost>1</MaintenanceCost>

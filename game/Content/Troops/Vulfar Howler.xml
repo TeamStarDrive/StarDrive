@@ -30,7 +30,6 @@
   <Soldiers>3</Soldiers>
   <WeaponSlots>2</WeaponSlots>
   <UnitDrawSize>1.5</UnitDrawSize>
-  <UnitArmor>0.75</UnitArmor>
   <UnitSpeed>4</UnitSpeed>
   <HardAttack>50</HardAttack>
   <BoardingStrength>20</BoardingStrength>

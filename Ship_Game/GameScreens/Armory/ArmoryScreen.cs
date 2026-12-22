@@ -33,7 +33,7 @@ namespace Ship_Game.GameScreens.Armory
         const float SlotGap = 8f;
         const float BoxGap = 8f;
         const float StatRow = 17f;
-        const int StatLines = 4;
+        const int StatLines = 5;
         const float StatColumnGap = 24f;
         internal const int Separators = 4;
         internal static readonly Color SeparatorColor = new(60, 70, 80);
@@ -144,7 +144,7 @@ namespace Ship_Game.GameScreens.Armory
             LayoutSwatches();
             Checkbox(new Vector2(ColorRect.X + 12, ColorRect.Y + 84), () => Editor.Design?.IsDefault == true,
                      b => Editor.SetDefault(b), GameText.DefaultForAutomaticBuilds, GameText.DefaultForAutomaticBuildsTip);
-            StatsRect = new RectF(rightX, ColorRect.Bottom + 10, SideWidth, 244);
+            StatsRect = new RectF(rightX, ColorRect.Bottom + 10, SideWidth, 266);
             Add(new Submenu(StatsRect, GameText.TroopSquad)).SetBackground(Colors.TransparentBlackFill);
 
             float midX = ArmoryFrame.MiddleX;
@@ -948,10 +948,11 @@ namespace Ship_Game.GameScreens.Armory
             row(GameText.GroundDpsSoftHard, WeaponTemplate.SoftHardText(s.SoftDamagePerSecond, s.HardDamagePerSecond, 2), Color.White);
             row(GameText.Range, RangeText(s), Color.White);
             row(GameText.Speed, s.Speed.String(2), TeamCannotMove(s) ? Color.IndianRed : Color.White);
-            row(GameText.TroopArmor, s.Armor.String(2), Color.White);
+            row(GameText.Cost, s.Cost.String(1), Color.White);
+            row(GameText.TroopArmor, s.Armor.ToString(), Color.White);
+            row(GameText.ItemAPResist, s.Resist.ToString(), Color.White);
             row(GameText.ItemShieldPower, s.Shield.String(1), Color.White);
             row(GameText.TroopHealsColumn, s.Healing.String(2), Color.White);
-            row(GameText.Cost, s.Cost.String(1), Color.White);
         }
 
         void DrawSoldiers(SpriteBatch batch, in RectF area, int count, float clock)
@@ -1208,7 +1209,8 @@ namespace Ship_Game.GameScreens.Armory
             Row(GameText.Strength, squad.Strength.String(1), Color.White);
             Row(GameText.GroundDpsSoftHard, squad.GroundDamagePerSecondText(Player, 1), Color.White);
             Row(GameText.TroopUnits, string.Format(Localizer.Token(GameText.TroopUnitsOfHP), squad.TotalUnits, squad.UnitMaxHP.String(0)), Color.White);
-            Row(GameText.TroopArmor, squad.AverageArmor(livingOnly: false).String(2), Color.White);
+            Row(GameText.TroopArmor, squad.AverageArmor(livingOnly: false).String(1), Color.White);
+            Row(GameText.ItemAPResist, squad.AverageResist(livingOnly: false).String(1), Color.White);
             Row(GameText.ItemShieldPower, (squad.TotalShields(livingOnly: false) / Math.Max(squad.TotalUnits, 1)).String(1), Color.White);
             Row(GameText.ItemSquadHealing, string.Format(Localizer.Token(GameText.ItemHpPerSecond), squad.SquadHealRate(livingOnly: false).String(2)), Color.White);
             Row(GameText.Speed, SpeedRange(squad), Editor.CannotMove ? Color.IndianRed : Color.White);
@@ -1255,8 +1257,10 @@ namespace Ship_Game.GameScreens.Armory
 
         internal void PieceStatRows(GroundGear piece, Action<GameText, string> row)
         {
-            if (piece.Armor > 0f)
-                row(GameText.ItemArmorAdded, piece.Armor.String(2));
+            if (piece.Armor > 0)
+                row(GameText.ItemArmorAdded, piece.Armor.ToString());
+            if (piece.APResist > 0)
+                row(GameText.ItemAPResist, piece.APResist.ToString());
             if (piece.GroundSpeed != 0f)
                 row(GameText.ItemSpeed, SignedSpeed(piece.GroundSpeed));
             if (piece.ShieldPowerMax > 0f)
@@ -1310,7 +1314,7 @@ namespace Ship_Game.GameScreens.Armory
                                             bool airborne = false, float cost = 0f)
         {
             Color plain = Color.White;
-            float piercing = GroundFight.ArmorPiercingOf(w, player);
+            int piercing = GroundFight.ArmorPiercingOf(w, player);
             GameText aim = w.GroundTarget switch
             {
                 GroundTarget.Units => GameText.ItemAimTroops,
@@ -1318,7 +1322,7 @@ namespace Ship_Game.GameScreens.Armory
                 _ => GameText.ItemAimEither,
             };
             row(w.IsBeam ? GameText.ItemBeamDamage : GameText.ItemDamagePerShot, WeaponTemplate.GroundDamageText(w), plain);
-            row(GameText.ItemArmorPiercing, piercing.String(2), piercing > w.GroundArmorPiercing ? Color.Gold : plain);
+            row(GameText.ItemArmorPiercing, piercing.ToString(), piercing > w.GroundArmorPiercing ? Color.Gold : plain);
             if (w.IsBeam)
                 row(GameText.ItemBeamTime, string.Format(Localizer.Token(GameText.ItemSeconds), w.BeamDuration.String(2)), plain);
             else

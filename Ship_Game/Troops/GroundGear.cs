@@ -17,7 +17,8 @@ namespace Ship_Game
         public int NameIndex;
         public GearSlot Slot;
         public GroundMount GroundMount;
-        public float Armor;
+        public int Armor;
+        public int APResist;
         public float GroundSpeed;
         public float ShieldPowerMax;
         public float ShieldRechargeRate;

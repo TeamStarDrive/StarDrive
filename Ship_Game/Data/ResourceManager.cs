@@ -2870,7 +2870,7 @@ namespace Ship_Game
             else if (w.GroundMaxRange > 0f && w.GroundEffectiveRange <= 0f)
                 Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has a GroundMaxRange but no GroundEffectiveRange, so its shots fall off from point blank");
             w.GroundMaxRange = Math.Max(w.GroundMaxRange, w.GroundEffectiveRange);
-            w.GroundArmorPiercing = ValidGroundStat(w, "GroundArmorPiercing", w.GroundArmorPiercing, 0f, float.MaxValue, 0f);
+            w.GroundArmorPiercing = ValidGroundLevel(w, "GroundArmorPiercing", w.GroundArmorPiercing);
             w.ProjectileSpeed = ValidGroundStat(w, "ProjectileSpeed", w.ProjectileSpeed, 0f, float.MaxValue, 0f);
             w.SalvoDuration = ValidGroundStat(w, "SalvoTimer", w.SalvoDuration, 0f, float.MaxValue, 0f);
             w.GroundCost = ValidGroundStat(w, "GroundCost", w.GroundCost, 0f, float.MaxValue, 0f);
@@ -2887,6 +2887,14 @@ namespace Ship_Game
                 Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} is a beam with BeamDuration {w.BeamDuration}: it fires single shots instead");
                 w.IsBeam = false;
             }
+        }
+
+        static int ValidGroundLevel(WeaponTemplate w, string field, int value)
+        {
+            if (value >= 0)
+                return value;
+            Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has {field} {value}: using 0");
+            return 0;
         }
 
         static int ValidGroundCount(WeaponTemplate w, string field, int value)
@@ -2956,7 +2964,8 @@ namespace Ship_Game
                 Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} names no GroundMount: Infantry or Vehicle. It is left out");
                 return false;
             }
-            g.Armor = ValidGearStat(g, "Armor", g.Armor, 0f, float.MaxValue);
+            g.Armor = ValidGearLevel(g, "Armor", g.Armor);
+            g.APResist = ValidGearLevel(g, "APResist", g.APResist);
             g.GroundSpeed = ValidGearStat(g, "GroundSpeed", g.GroundSpeed, -MostGroundSpeed, MostGroundSpeed);
             g.ShieldPowerMax = ValidGearStat(g, "ShieldPowerMax", g.ShieldPowerMax, 0f, MostShieldStat);
             g.ShieldRechargeRate = ValidGearStat(g, "ShieldRechargeRate", g.ShieldRechargeRate, 0f, MostShieldStat);
@@ -2977,6 +2986,14 @@ namespace Ship_Game
         public const float MostGroundSpeed = 1000f;
         public const float MostShieldStat = 1_000_000f;
         public const float MostHitChanceBonus = 10f;
+
+        static int ValidGearLevel(GroundGear g, string field, int value)
+        {
+            if (value >= 0)
+                return value;
+            Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} has {field} {value}: using 0");
+            return 0;
+        }
 
         static float ValidGearStat(GroundGear g, string field, float value, float min, float max)
         {

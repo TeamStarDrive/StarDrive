@@ -71,7 +71,7 @@ public class GroundBeamTests : StarDriveTest
     static void Ready(Troop troop, float x)
     {
         troop.UnitSpeed = 0f;
-        troop.UnitArmor = 0f;
+        troop.UnitArmor = 0;
         troop.UnitCount = troop.Units.Count;
         foreach (TroopUnit unit in troop.Units)
         {
@@ -148,7 +148,7 @@ public class GroundBeamTests : StarDriveTest
         WeaponTemplate w = AddBeam(damage: 3f, duration: 1f, delay: 100f);
         (Troop shooters, TroopUnit shooter, Troop targets) = Duel();
         float perSecond = DamageASecond(w, shooters);
-        targets.UnitArmor = 1f;
+        targets.UnitArmor = 1;
 
         Tick(1.2f);
         AssertEqual(0.01f, Full - (perSecond - 1f), targets.Units[0].HP, "armor 1 takes 1 off each second of beam");
@@ -160,11 +160,23 @@ public class GroundBeamTests : StarDriveTest
         AssertEqual(0.01f, Full - perSecond, targets.Units[0].HP, "a critical beam ignores armor for its whole run");
 
         w.CritChance = 0f;
-        targets.UnitArmor = perSecond + 1f;
+        targets.UnitArmor = (int)System.Math.Ceiling(perSecond) + 1;
         targets.Units[0].HP = Full;
         shooter.Cooldown = 0f;
         Tick(1.2f);
         AssertEqual(0.01f, Full, targets.Units[0].HP, "and armor at least its damage a second stops it");
+
+        w.GroundArmorPiercing = 1;
+        targets.Units[0].HP = Full;
+        shooter.Cooldown = 0f;
+        Tick(1.2f);
+        AssertEqual(0.01f, Full - perSecond, targets.Units[0].HP, "armor piercing 1 above an AP resist of 0 ignores that armor for its whole run (3438)");
+
+        targets.UnitAPResist = 1;
+        targets.Units[0].HP = Full;
+        shooter.Cooldown = 0f;
+        Tick(1.2f);
+        AssertEqual(0.01f, Full, targets.Units[0].HP, "and at a resist of 1 the armor stops it again");
     }
 
     [TestMethod]

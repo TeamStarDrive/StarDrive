@@ -4,7 +4,8 @@
   <NameIndex>7469</NameIndex>
   <Slot>Armor</Slot>
   <GroundMount>Vehicle</GroundMount>
-  <Armor>2.0</Armor>
+  <Armor>25</Armor>
+  <APResist>4</APResist>
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>18</GroundCost>
   <Picture>GroundGear/CrystalHullPlates</Picture>

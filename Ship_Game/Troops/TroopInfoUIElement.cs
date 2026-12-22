@@ -97,7 +97,7 @@ namespace Ship_Game
                 Empire owner = Tile.P.Owner;
                 DrawInfoData(batch, DpsRect, WeaponTemplate.SoftHardText(Tile.Building.GroundDamagePerSecond(owner, hard: false),
                                                                          Tile.Building.GroundDamagePerSecond(owner, hard: true), 1), color, 5, 8);
-                DrawInfoData(batch, ArmorRect, Tile.Building.ActualGroundArmor.String(2), color, 5, 8);
+                DrawInfoData(batch, ArmorRect, Tile.Building.ActualGroundArmor.ToString(), color, 5, 8);
                 DrawInfoData(batch, WeaponRect, Tile.Building.GroundWeaponNames(owner), color, 5, 8);
                 ItemDisplayRect = new Rectangle(LeftRect.X + 85 + 16, LeftRect.Y + 5 + 16, 64, 64);
                 batch.Draw(ResourceManager.Texture(string.Concat("Buildings/icon_", Tile.Building.Icon, "_64x64")), ItemDisplayRect, color);
@@ -118,7 +118,7 @@ namespace Ship_Game
                 DrawInfoData(batch, DefenseRect, troop.ActualStrengthMax.String(1), color, 2, 11);
 
             DrawInfoData(batch, DpsRect, troop.GroundDamagePerSecondText(troop.Loyalty, 1), color, 5, 8);
-            DrawInfoData(batch, ArmorRect, troop.AverageArmor(livingOnly: false).String(2), color, 5, 8);
+            DrawInfoData(batch, ArmorRect, troop.AverageArmor(livingOnly: false).String(1), color, 5, 8);
             DrawInfoData(batch, ShieldRect, ShieldText(troop), color, 5, 8);
             DrawInfoData(batch, UnitsRect, troop.LivingUnits + "/" + troop.TotalUnits, color, 5, 8);
             DrawInfoData(batch, WeaponRect, troop.WeaponNames(), color, 5, 8);

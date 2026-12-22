@@ -407,7 +407,7 @@ public class GroundAimTests : StarDriveTest
 
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = SteadyPlate, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 0.5f, Stabilized = true,
+            UID = SteadyPlate, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 1, Stabilized = true,
         });
         Enemy.UnlockEmpireGroundGear(SteadyPlate);
         TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
@@ -420,7 +420,7 @@ public class GroundAimTests : StarDriveTest
     {
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = SteadyPlate, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 0.5f, Stabilized = true,
+            UID = SteadyPlate, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 1, Stabilized = true,
         });
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundGear(SteadyPlate);
@@ -440,7 +440,7 @@ public class GroundAimTests : StarDriveTest
         });
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = DragPlate, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 0.05f, GroundSpeed = -2f,
+            UID = DragPlate, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, Armor = 1, GroundSpeed = -2f,
         });
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundGear(DragShield);

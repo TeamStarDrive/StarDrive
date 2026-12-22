@@ -6704,7 +6704,7 @@ namespace Ship_Game
         ItemMaxRange = 7479,
         /// <summary>Armor piercing</summary>
         ItemArmorPiercing = 7480,
-        /// <summary>Armor piercing {0}: its shots ignore that much of their target's armor.</summary>
+        /// <summary>Armor piercing {0}: its shots ignore all the armor of a target whose AP resist</summary>
         GroundWeaponPiercesArmor = 7481,
         /// <summary>Infantry gear</summary>
         ItemInfantryGear = 7482,
@@ -6930,6 +6930,10 @@ namespace Ship_Game
         ArmoryChangesNotExecuted = 7607,
         /// <summary>Design your squads: their body, each team's weapons, armor and</summary>
         TroopDesignsTip = 7608,
+        /// <summary>AP resist</summary>
+        ItemAPResist = 7609,
+        /// <summary>Adds {0} AP resist.</summary>
+        GroundResistStats = 7610,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

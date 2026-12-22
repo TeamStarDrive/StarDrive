@@ -93,7 +93,8 @@ public class GroundFightTests : StarDriveTest
         Troop tank = Place("Spider Tank", Player);
         Troop marines = Place("Space Marine", Enemy);
         Deploy(marines);
-        AssertEqual(0.001f, 0.75f, tank.ArmorOf(tank.Units[0]), "setup: the Spider Tank's armor");
+        tank.UnitArmor = 1;
+        AssertEqual(1, tank.ArmorOf(tank.Units[0]), "setup: the tanks' armor");
         Arm(tank, null);
         foreach (TroopUnit unit in tank.Units)
             unit.HP = 100f;
@@ -102,7 +103,7 @@ public class GroundFightTests : StarDriveTest
         Arm(marines, Gun);
         float before = tank.Units.Sum(u => u.HP);
         Assert.IsTrue(Tick(), "a fight runs on the planet");
-        AssertEqual(0.001f, before - SquadUnits * 1.25f, tank.Units.Sum(u => u.HP), "twelve hits of 2 less 0.75 armor");
+        AssertEqual(0.001f, before - SquadUnits * 1f, tank.Units.Sum(u => u.HP), "twelve hits of 2 less an armor of 1");
 
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         AddWeapon(Gun, damage: 0.5f, hit: 100f);
@@ -555,26 +556,34 @@ public class GroundFightTests : StarDriveTest
     public void ACombatBuildingFightsWithArmorAndAddsUpFractionalDamage()
     {
         Building b = OnlyArmedBuilding(Homeworld);
-        AssertEqual(0.001f, 0.75f, b.ActualGroundArmor, "setup: a combat building's armor");
+        Building template = ResourceManager.GetBuildingTemplate(b.BID);
+        int armorBefore = template.GroundArmor;
+        template.GroundArmor = 1;
+        try
+        {
+            AddWeapon(Gun, damage: 6f, hit: 100f, delay: 0.016f);
+            Troop attackers = Place("Space Marine", Enemy);
+            Deploy(attackers);
+            Arm(attackers, null);
+            attackers.Units[0].Weapon = Gun;
+            attackers.Units[0].Cooldown = 0f;
+            attackers.UnitCount = attackers.Units.Count;
+            foreach (TroopUnit unit in attackers.Units)
+                unit.HP = 1000f;
+            for (int slot = 0; slot < b.GroundSlots; ++slot)
+                b.GroundSlotCooldowns[slot] = 1000f;
 
-        AddWeapon(Gun, damage: 5.75f, hit: 100f, delay: 0.016f);
-        Troop attackers = Place("Space Marine", Enemy);
-        Deploy(attackers);
-        Arm(attackers, null);
-        attackers.Units[0].Weapon = Gun;
-        attackers.Units[0].Cooldown = 0f;
-        attackers.UnitCount = attackers.Units.Count;
-        foreach (TroopUnit unit in attackers.Units)
-            unit.HP = 1000f;
-        for (int slot = 0; slot < b.GroundSlots; ++slot)
-            b.GroundSlotCooldowns[slot] = 1000f;
-
-        int strength = b.Strength;
-        Tick();
-        Assert.AreSame(b, attackers.Units[0].TargetBuilding, "setup: the soldier fires at the building");
-        AssertEqual(strength, b.Strength, "5.75 less 0.75 armor is 5 HP, half a point of Strength, carried");
-        Tick();
-        AssertEqual(strength - 1, b.Strength, "two half points make one");
+            int strength = b.Strength;
+            Tick();
+            Assert.AreSame(b, attackers.Units[0].TargetBuilding, "setup: the soldier fires at the building");
+            AssertEqual(strength, b.Strength, "6 less an armor of 1 is 5 HP, half a point of Strength, carried");
+            Tick();
+            AssertEqual(strength - 1, b.Strength, "two half points make one");
+        }
+        finally
+        {
+            template.GroundArmor = armorBefore;
+        }
     }
 
     [TestMethod]
@@ -744,21 +753,19 @@ public class GroundFightTests : StarDriveTest
         Assert.IsTrue(Homeworld.Troops.TryRemoveTroop(marines), "setup: the marines leave");
 
         Troop tanks = Place("Spider Tank", Enemy);
-        float armor = tanks.UnitArmor;
-        AssertEqual(0.001f, 0.75f, armor, "setup: the Spider Tank's armor");
         AssertEqual(3, tanks.TotalUnits, "setup: a squad of 3 tanks");
-        tanks.UnitArmor = 10f;
+        tanks.UnitArmor = 10;
         for (int i = 0; i < 20; ++i)
             drop.DamageTroops(3, Player);
         AssertEqual(0.001f, tanks.MaxHP, tanks.HP, "3 over 3 tanks is 10 HP each, no more than an armor of 10 at the tanks' full share");
 
-        tanks.UnitArmor = armor;
+        tanks.UnitArmor = 2;
         for (int i = 0; i < 40 && tanks.Units.All(u => u.HP >= tanks.UnitMaxHP); ++i)
             drop.DamageTroops(3, Player);
         Assert.IsTrue(tanks.Units.Any(u => u.HP < tanks.UnitMaxHP), "setup: a bomb hit some tanks");
         Assert.IsTrue(tanks.Units.All(u => (tanks.UnitMaxHP - u.HP).AlmostEqual(0f, 0.001f)
-                                        || (tanks.UnitMaxHP - u.HP).AlmostEqual(9.25f, 0.001f)),
-                      "a hit tank loses 10 HP less its 0.75 armor, its squad weighing a unit for each tank");
+                                        || (tanks.UnitMaxHP - u.HP).AlmostEqual(8f, 0.001f)),
+                      "a hit tank loses 10 HP less its armor of 2, its squad weighing a unit for each tank");
 
         for (int i = 0; i < 60 && Homeworld.Troops.Contains(tanks); ++i)
             drop.DamageTroops(1000, Player);

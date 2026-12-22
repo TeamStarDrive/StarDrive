@@ -10,11 +10,14 @@ namespace Ship_Game
         Building,
     }
 
+    public readonly record struct ArmorAndResist(float Armor, float Resist);
+
     [StarDataType]
     public sealed class GroundForceMet
     {
         [StarData] public MetGroundForce Kind;
         [StarData] public float Armor;
+        [StarData] public float Resist;
     }
 
     [StarDataType]

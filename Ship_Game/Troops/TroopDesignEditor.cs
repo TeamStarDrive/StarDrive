@@ -343,7 +343,8 @@ namespace Ship_Game
         public struct TeamStats
         {
             public float Speed;
-            public float Armor;
+            public int Armor;
+            public int Resist;
             public float Shield;
             public float Healing;
             public float SoftDamagePerSecond;
@@ -377,6 +378,7 @@ namespace Ship_Game
 
             stats.Speed = squad.SpeedOf(first);
             stats.Armor = squad.ArmorOf(first);
+            stats.Resist = squad.ResistOf(first);
             stats.Shield = squad.ShieldMaxOf(first);
             squad.TeamDamagePerSecond(Player, figure, out stats.SoftDamagePerSecond, out stats.HardDamagePerSecond);
             stats.Weapon = squad.UnitWeapon(first);

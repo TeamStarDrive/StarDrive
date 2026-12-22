@@ -39,6 +39,9 @@ planned but not built, and the balance numbers will change in a balance pass aft
   that lists a piece unlocks it, so a mod whose copies of vanilla's armor, shield and other gear techs leave the lists
   out never gets those pieces, and nothing at load says so.
 - **Combat buildings**: `DefaultGroundWeapon` and `GroundWeaponSlots`.
+- **Whole numbers** in `GroundArmorPiercing`, a piece's `Armor` and `APResist`, a troop's `UnitArmor` and
+  `UnitAPResist`, and a building's `GroundArmor` and `APResist` (3440, 3442): a fraction in any of them stops the mod
+  from loading.
 - **Troop XML**: `Soldiers` and `UnitCount` for any troop that is not an infantry squad of 12 balanced as 10 units, or
   a vehicle squad of 3 balanced as 3 (3276).
 - Vanilla ground weapons and troop designs load in every mod, even one that turns vanilla weapons off; a mod replaces
@@ -57,7 +60,8 @@ fields the ground fight reads:
 | `UnitCount` | How many units the troop's numbers are made for. Each soldier fires at his weapon's rate times `UnitCount / Soldiers`, and the squad's price scales the same way, so a squad's firepower and price are those of `UnitCount` units. | 10 for infantry, 3 for vehicles |
 | `Strength` | Each soldier's HP is `Strength / UnitCount x 10`, so a squad has `Soldiers / UnitCount` times the HP its Strength says (3098). | |
 | `UnitHP` | Each soldier's HP, in place of the rule above. | from `Strength` |
-| `UnitArmor` | Armor of every soldier, taken off each hit. Vanilla tanks and drones have 0.75. | 0 |
+| `UnitArmor` | Armor of every soldier, a whole number, taken off each hit his AP resist keeps from being pierced. Vanilla: 5 for the ground vehicles, none for the airborne ones (3442, 3446). | 0 |
+| `UnitAPResist` | AP resist of every soldier's body, a whole number, added to his pieces' (3438, 3439). Vanilla: 0 (3448). | 0 |
 | `UnitSpeed` | Field units per second, before its weapons' and pieces' `GroundSpeed` (3243). | 5 |
 | `WeaponSlots` | A vehicle's weapon slots, at most 6; each holds its own weapon, which fires on its own (3217-3219). Infantry always has one. | 1 |
 | `GearSlots` | A vehicle's gear slots, at most 4; each holds a different piece, and the pieces add up (3217, 3220). Infantry always has one. | 1 |
@@ -249,7 +253,7 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `FireDelay`, `SalvoCount`, `SalvoTimer`, `ProjectileCount` | Seconds between firings; a salvo fires its shots over `SalvoTimer`, each projectile a shot with its own roll (3026 B). |
 | `GroundEffectiveRange` | Full hit chance out to this distance, in field units (3101). |
 | `GroundMaxRange` | The weapon's reach. The hit chance falls evenly from full at the effective range to half at the max range. Left out, it equals the effective range and the weapon loses nothing over distance, as guided rockets do. |
-| `GroundArmorPiercing` | How much of its target's armor each shot ignores, a soldier's, a vehicle's or a combat building's: 1 ignores 1 point, and against less armor than that it adds nothing. Left out, 0 (3170). Vanilla: the Rail Rifle, Magrail Rifle, Hypervelocity Rifle and Plasma Thrower have 1 (3171). A kinetic weapon (`Tag_Kinetic`) adds its empire's armor piercing technologies, Armor Piercing +1 and Armor Phasing +2 in vanilla, as kinetic ship weapons do; the Armory shows the total, in gold when a technology raised it, the research screen the base (3174). |
+| `GroundArmorPiercing` | Its armor piercing level, a whole number: a shot whose level is above its target's AP resist, a soldier's body's and pieces' added up, a vehicle's or a combat building's, ignores the target's whole armor, and otherwise the whole armor comes off (3438, 3440). Left out, 0. Vanilla: the Rail Rifle, Magrail Rifle, Hypervelocity Rifle and Plasma Thrower have 1 (3171). A kinetic weapon (`Tag_Kinetic`) adds its empire's armor piercing technologies, Armor Piercing +1 and Armor Phasing +2 in vanilla, as kinetic ship weapons do; the Armory shows the total, in gold when a technology raised it, the research screen the base (3174). |
 | `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). Among units, a weapon whose hard damage is higher goes for vehicles first and one whose soft damage is higher for soldiers; with both alike, as before (3375). |
 | `GroundMount` | Required: `Infantry`, `Vehicle`, or `Creature` for natural weapons, never offered in the Armory (3062 A). A file that names none is left out with a warning, and so is every design carrying it (3150). A value it does not know, such as the old `Both` or a misspelling, stops the whole mod from loading, with an error, as a wrong value in any content file does. |
 | `GroundCost` | Production cost per soldier carrying it, at his share (3059 A). |
@@ -300,7 +304,8 @@ a speed (3175). A unit's armor and shield are those of its pieces added up, and 
 | `UID`, `NameIndex` | Its id and the text id of its display name; without `NameIndex` the id shows. |
 | `Slot` | Required: `Armor` or `Equipment`. A file that names none is left out with a warning; a value it does not know stops the whole mod from loading, with an error. |
 | `GroundMount` | Required: `Infantry` or `Vehicle`, which bodies wear it; a file that names neither is left out, and a value it does not know stops the mod from loading as above. |
-| `Armor` | Armor it adds to its wearer's body armor, taken off every hit (3163). |
+| `Armor` | Armor it adds to its wearer's body armor, a whole number, taken off every hit its wearer's AP resist keeps from being pierced (3163, 3442). |
+| `APResist` | AP resist it adds to its wearer's, a whole number; a unit's resist is its body's and its pieces' added up (3438). Left out, 0. |
 | `GroundSpeed` | Points it adds to its wearer's speed, as a weapon's `GroundSpeed` does: negative slows, positive speeds up, at most 1,000 either way; left out, 0 (3243). Vanilla: the infantry vests and the shields -0.25, Heavy Plate -0.75, the vehicle armor pieces -0.5, Jump Jets +3, the kits, the Scope and the Stabilizers 0 (3231, 3246, 3257). The Armory and the research popup show it as they do a weapon's. `SpeedPenalty`, a share of speed, is gone. |
 | `ShieldPowerMax` | A personal shield of this many points. Every hit spends it first, critical hits too; armor piercing does nothing to it, and what gets through meets armor. Bombs, landing injuries, boarding and ship beams that wound troops aboard spend it too (3176, 3179). At most 1,000,000, as are the four below. |
 | `ShieldRechargeRate` | Points a second it recharges once its unit has gone `ShieldRechargeDelay` seconds without a hit (3177). |
@@ -323,17 +328,19 @@ A tech unlocks pieces as it unlocks ground weapons:
 </GroundGearUnlocked>
 ```
 
-- Vanilla has ten armor pieces on the armor techs: five for infantry, from the Flak Vest (+0.3) to the Crystal
-  Weave (+1.2), and five for vehicles, from Vehicle Plating (+0.5) to Crystal Hull Plates (+2.0) (3167, 3207).
+- Vanilla has ten armor pieces on the armor techs: five for infantry, from the Flak Vest (+2) to the Crystal
+  Weave (+10), and five for vehicles, from Vehicle Plating (+5) to Crystal Hull Plates (+25), with AP resist 0 to 4
+  by tier (3167, 3207, 3445-3447, 3456).
   Armor Theory is a starting tech for militaristic races (Human, Kulrathi, Opteris and Vulfen in vanilla), so they
   have the Flak Vest and Vehicle Plating from the first turn; the others research them (3169, 3209). The research
   popup shows (Infantry) or (Vehicles) after the name of each ground weapon and piece a technology unlocks, as it
   shows a ship module's size; a creature weapon gets neither (3210).
 - Each unit's armor is its body's plus that of every piece its team wears, its armor piece, its gear piece and a
   vehicle's extra gear pieces. A shot, its weapon's soft damage on a soldier and its hard damage on a vehicle (3371),
-  first spends the unit's shield, if it has one (3176); what is left loses that armor, less its weapon's `GroundArmorPiercing` and, for a kinetic weapon, its
-  empire's armor piercing technologies (3174), and a hit no stronger than that does nothing unless it is critical
-  (3170). Each team walks at its own speed, its weapon's and pieces' `GroundSpeed` added to its body's; the Armory's stats
+  first spends the unit's shield, if it has one (3176); what is left loses that armor unless its weapon's armor
+  piercing level, with a kinetic weapon's empire's armor piercing technologies (3174), is above the unit's AP resist,
+  its body's and its pieces' added up, which ignores the armor (3438); a hit no stronger than the armor is deflected
+  unless it is critical (3170, 3465). Each team walks at its own speed, its weapon's and pieces' `GroundSpeed` added to its body's; the Armory's stats
   show the squad's average armor, its shield per unit, its healing and its speed from its slowest team to its fastest. A squad's strength counts
   its units' average armor (3168).
 - Vanilla has four personal shields in the gear slot, two for infantry and two for vehicles, each recharging after
@@ -361,8 +368,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   recharging comes back with what it had regained, and its pause goes on from where it was when the game was saved. A squad's strength counts its units' shields, at their most, as HP that armor does not protect (3178).
 - The AI's automatic design wears, on every team, the unlocked armor piece and the unlocked gear piece that add the
   most strength to a body unit with its main weapon and what it already wears (the armor first, then the gear slots
-  in order): the unit's effective HP (its HP and 20 s of its pieces' healing against a reference shot of 2 less its
-  armor, plus its shields) times the share of its weapon's damage that lands in the reference fight (The fight,
+  in order): the unit's effective HP (its HP and 20 s of its pieces' healing against a reference shot, 12 for a
+  soldier and 60 for a vehicle, of which its armor takes off what it can and only the critical hits, 5%, get through
+  thicker armor, plus its shields; 3464, 3465) times the share of its weapon's damage that lands in the reference fight (The fight,
   below), so a piece's speed, its steady aim and its hit chance count too; ties go to the faster piece, then the
   cheaper (3251, 3253). A vehicle's extra weapon slots rate the weapon for the other kind of target as it fires
   behind the main one (3256). It wears a piece only when it adds strength, so a piece that slows the unit more than
@@ -388,7 +396,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   drops it (3359, 3363). The slots, and a switch waiting with its date, are saved with the empire.
 - The automatic settings (3114, 3361, 3374), by damage per second at 30 units: Infantry automatic takes the weapon
   with the most soft damage, Vehicle automatic the most hard damage through the enemies' vehicles' average armor,
-  less the weapon's armor piercing, and Balanced the best all-rounder, the weapon whose weaker side, its soft damage
+  ignored where the weapon's armor piercing level is above their average AP resist (3438), and Balanced the best all-rounder, the weapon whose weaker side, its soft damage
   or its hard damage through that armor, is strongest, a tie going to the higher average of the two, then by name
   (3379). At peace both count no armor, and the Building weapons page's slot rows show the hard damage through the
   armor the picks count. The armor is the average of the enemy vehicles the empire remembers meeting in its own
@@ -401,7 +409,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   the same list as the Armory's; a mod whose techs unlock no ground weapons arms its buildings with those.
 - A building in a fight keeps the weapons it had when the fight started, or when it first fires if it was
   finished during the fight, until the fight is over, then takes the current picks; saved with the building (3118).
-- `GroundArmor` (0.75 when left out) and `ZoomedPicture` (an optional picture for the zoomed view, a path under
+- `GroundArmor`, a whole number (5 when left out; 3442, 3453), `APResist` (0 when left out; 3439) and `ZoomedPicture` (an optional picture for the zoomed view, a path under
   Textures). Its ground HP is 10 for each point of its `Strength`.
 
 ### The fight
@@ -457,8 +465,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   holds fire while none is (3219).
 - A shot rolls its hit and critical when fired and lands after its flight, with its soft damage on a soldier and its
   hard damage on a vehicle or a combat building (3371). A unit's shield takes the hit first
-  (3176); then armor, less the weapon's armor piercing, comes off what is left unless it is a critical hit, and a hit
-  no stronger than that does nothing (3170). Damage beyond what
+  (3176); then the armor comes off what is left, unless the weapon's armor piercing level is above the unit's AP
+  resist (3438) or it is a critical hit, and a hit no stronger than the armor is deflected (3170, 3465). Damage beyond what
   the soldier has left is lost, so heavy weapons waste much of theirs on infantry (3097 B).
 - A unit's pieces' `HitChanceBonus` raises each of its weapons' hit chance by that share of the weapon's own, never
   above 100%, before the falloff with distance and the moving-fire penalty (3258).
@@ -484,7 +492,7 @@ A tech unlocks pieces as it unlocks ground weapons:
 - Each empire remembers the enemy forces its own ground fights meet (3380). When a fight starts, a squad joins it or
   a combat building is finished during it, and every 5 s while it goes on, so that a war declared during a fight
   counts, each empire there notes every squad of an empire it is at war with, as soldiers or as a vehicle with its
-  average armor, whether its squads or its combat buildings fight it, and an invader notes each combat building
+  average armor and AP resist, whether its squads or its combat buildings fight it, and an invader notes each combat building
   standing there; each once per fight, and a squad that leaves the planet and lands again is met again. It keeps the
   last 30 per enemy, saved with the empire; who has met each squad and building in a running fight is saved with that
   squad or building. Factions are never noted and note nothing. The building picks and the AI's heavy teams read only what it remembers of the empires it
@@ -1271,6 +1279,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3461 | A true/false `Attackable` marks a building troops fight, in place of a `CombatStrength` above 0, on the same 18 vanilla buildings. Standing in the fight, having field weapon slots and counting as military follow from it as they followed from `CombatStrength` (Gilad, 2026-12-21). |
 | 3462 | Bombs' damage to buildings and buildings' repair are multiplied by 40, so bombing and repair keep today's pace until phase 6 reworks bombing (Gilad, 2026-12-21). |
 | 3463 | A mod's old `Strength` and `CombatStrength` are not read in place of `GroundHP` and `Attackable` (Gilad, 2026-12-21). |
+| 3464 | The squad strength rating and the AI's choice of armor and gear count armor against a reference shot of the new scale, one for each kind of target: 12 against soldiers and 60 against vehicles. The squad references scale with the new HP and damage, 200 HP and 10 damage a second, when the vanilla values come in, so a fresh Space Marine squad keeps its rating (Gilad, 2026-12-21). |
+| 3465 | A hit no stronger than the armor is deflected, and only a critical hit skips armor; so the rating counts what of the reference shot gets past the armor plus its critical hits, 5% of shots, at full damage, in place of letting a tenth of any shot through (Gilad, 2026-12-21). |
 
 ## How ground combat worked before Saturn
 
@@ -2162,6 +2172,14 @@ Open (2026-12-18):
     Balanced, Infantry, Vehicle, Infantry, Vehicle (3374, 3378, 3380).
   - The strength tooltip (`TroopStrengthTip`): the damage their weapons land, the average of soft and hard (3376).
 
+  From phase 5, step 4c (found 2026-12-21):
+  - Squads and Weapons (`CodexGroundCombatSquadsText`), Armor section: "Armor, less the armor piercing of the weapon
+    that fired, is taken off" and "Armor piercing 1 ignores 1 point of the target's armor"; armor piercing is a level
+    now, which ignores the whole armor of a unit whose AP resist, its body's and its pieces' added up, is lower, and a
+    hit no stronger than the armor is deflected (3438-3442, 3465). "Tanks, drones and combat buildings are armored": the
+    airborne vehicles have no body armor now (3446). "On the research screen" names the armor and shield a piece adds,
+    not its AP resist (3447).
+
   From phase 5, step 4h (found 2026-12-21):
   - The Armory entry, planned above, also covers its pages: the title bar's tabs, the drafts kept across the pages and
     the one question about them on leaving (3418, 3419).
@@ -2282,9 +2300,14 @@ Nothing open. Notes for later:
   it, and a piercing weapon's cost does not count it. With both secret armor piercing technologies (+3) every kinetic
   rifle ignores all vanilla armor, the Crystal Weave and a tank's Crystal Hull Plates included. The AI's troop estimates
   from troop templates ignore armor and gear pieces, shields included, so it sends more troops than it needs, and its
-  anti-armor picks look at enemy vehicles, not armored infantry. Vehicle armor lifts the strength rating by 2.2 to
-  2.5 times though cannons barely notice it. Piercing as levels (3438-3448) answers the rifles' part: the Crystal
-  pieces' resist of 4 holds against kinetic piercing 4.
+  anti-armor picks look at enemy vehicles, not armored infantry. Against the reference cannon shot of 60 a tank's
+  armor of 30 lifts its squad's strength rating about 1.4 times (3464). Piercing as levels (3438-3448) answers the
+  rifles' part: the Crystal pieces' resist of 4 holds against kinetic piercing 4.
+- Balance pass, armor piercing (3438): the AI's picks compare a weapon's level with the average AP resist of the enemy
+  vehicles it met, so a level just above the average counts as piercing all of them; the share of the vehicles met
+  whose resist is below the level would be closer. The strength rating and the AI's choice of armor and gear rate a
+  reference shot with no piercing, so AP resist adds nothing there, and the AI never wears a piece that adds only AP
+  resist. AP resist shows in the Armory only; the troop and building info panels and the colony screen show armor.
 - Balance pass (3097 B, 3098): with 10-HP soldiers the Spider Tank rates 17.7 against fresh Marines' 20.0 but wins 36 of 60
   duels (probe 2026-12-14). The rating counts the tank's 0.75 armor against rifles, but not that Marines lose a rifle
   with every soldier a cannon hit kills while rifle fire spreads over all four tanks. Heavy teams (3093) answer it in play.

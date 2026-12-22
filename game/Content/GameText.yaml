@@ -10068,7 +10068,7 @@ BB_Tech_ArmorPiercing_Desc:
  GER: "Durch Änderung der Zusammensetzung der in Raketen und ballistischen Waffen eingesetzten Materialien können wir ein härteres Geschoss produzieren, das eine leichte Panzerung einfach durchschlägt. So können deine Sprengstoffe den wichtigeren Innenbereich eines Schiffes besser erreichen. "
 BB_Tech_ArmorPiercing_Bonus:
  Id: 2031
- ENG: "Kinetic projectiles will pass through the first small-sized armor module encountered. The armor will take no damage. Kinetic ground weapons ignore 1 more point of armor."
+ ENG: "Kinetic projectiles will pass through the first small-sized armor module encountered. The armor will take no damage. Kinetic ground weapons get 1 more armor piercing level."
  RUS: "Баллистическое и ракетное оружие пробивает насквозь первый бронемодуль на своем пути. Броня при этом не получает урона."
  SPA: "Las armas balísticas y los misiles atravesarán el primer módulo de pequeño tamaño que se encuentren. El blindaje no sufrirá daños."
  UKR: "Кінетичні снаряди пройдуть крізь перший-ліпший малогабаритний броньований модуль. Броня не буде пошкоджена."
@@ -10091,7 +10091,7 @@ BB_Tech_ArmorPhasing_Desc:
  GER: "Diese Technologie rüstet deine Geschosse mit einem kleinen Subraum-Projektor aus, der ein kurzlebiges, stark fokussiertes Subraum-Feld erzeugt. Dieses kann so selbst die dickste Panzerung durchdringen. "
 BB_Tech_ArmorPhasing_Bonus:
  Id: 2034
- ENG: "Kinetic projectiles will pass through the first medium-sized armor module encountered. The armor will take no damage. Kinetic ground weapons ignore 2 more points of armor."
+ ENG: "Kinetic projectiles will pass through the first medium-sized armor module encountered. The armor will take no damage. Kinetic ground weapons get 2 more armor piercing levels."
  RUS: "Баллистическое и ракетное оружие пробивает насквозь первый бронемодуль на своем пути. Броня при этом не получает урона."
  SPA: "Las armas balísticas y los misiles atravesarán el primer módulo de pequeño tamaño que se encuentren. El blindaje no sufrirá daños."
  UKR: "Кінетичні снаряди пройдуть крізь перший зустрічний середній броньований модуль. Броня не буде пошкоджена."
@@ -22007,7 +22007,7 @@ TroopDamagePerSecondTip:
  ENG: "Indicates the damage per second of this squad's living units, or of this building's weapons, soft against soldiers and hard against vehicles and buildings, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted."
 TroopArmorTip:
  Id: 7307
- ENG: "Indicates the squad's average armor, or the building's armor. Each unit's armor is its body's plus what its team's pieces add; every shot that gets past the unit's shield, if it has one, loses its target's armor, less its weapon's armor piercing, from its damage, and a hit no stronger than that does nothing unless it is a critical hit, which ignores armor."
+ ENG: "Indicates the squad's average armor, or the building's armor. Each unit's armor is its body's plus what its team's pieces add, and so is its AP resist; every shot that gets past the unit's shield, if it has one, loses the whole armor from its damage unless its weapon's armor piercing level is above that AP resist, and a hit no stronger than the armor is deflected unless it is a critical hit, which ignores armor."
 TroopUnitsTip:
  Id: 7308
  ENG: "Indicates the squad's living units and its full size."
@@ -22436,7 +22436,7 @@ ItemArmorPiercing:
  ENG: "Armor piercing"
 GroundWeaponPiercesArmor:
  Id: 7481
- ENG: "Armor piercing {0}: its shots ignore that much of their target's armor."
+ ENG: "Armor piercing {0}: its shots ignore all the armor of a target whose AP resist is below {0}."
 ItemInfantryGear:
  Id: 7482
  ENG: "Infantry gear"
@@ -22773,6 +22773,12 @@ ArmoryChangesNotExecuted:
 TroopDesignsTip:
  Id: 7608
  ENG: "Design your squads: their body, each team's weapons, armor and gear, and their color."
+ItemAPResist:
+ Id: 7609
+ ENG: "AP resist"
+GroundResistStats:
+ Id: 7610
+ ENG: "Adds {0} AP resist."
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"

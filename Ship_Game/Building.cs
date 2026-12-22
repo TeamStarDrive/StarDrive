@@ -184,7 +184,8 @@ namespace Ship_Game
         public int GroundWeaponSlots;
         public string DefaultGroundWeapon;
         public string ZoomedPicture;
-        public float GroundArmor = 0.75f;
+        public int GroundArmor = 5;
+        public int APResist;
         [XmlIgnore] [StarData] public float GroundDamageCarry;
         [XmlIgnore] [StarData] public float[] GroundSlotCooldowns;
         [XmlIgnore] [StarData] public int[] GroundSlotSalvoLeft;
@@ -194,7 +195,8 @@ namespace Ship_Game
         [XmlIgnore] [StarData] public float FieldX;
         [XmlIgnore] [StarData] public float FieldY;
 
-        [XmlIgnore] public float ActualGroundArmor => ResourceManager.GetBuildingTemplate(BID).GroundArmor;
+        [XmlIgnore] public int ActualGroundArmor => ResourceManager.GetBuildingTemplate(BID).GroundArmor;
+        [XmlIgnore] public int ActualAPResist => ResourceManager.GetBuildingTemplate(BID).APResist;
 
         [XmlIgnore] public int GroundSlots => GroundSlotsOf(ResourceManager.GetBuildingTemplate(BID));
 

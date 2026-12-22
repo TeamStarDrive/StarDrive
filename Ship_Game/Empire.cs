@@ -1225,10 +1225,10 @@ namespace Ship_Game
             return weapon.HitChance > 0f ? dps * GroundFight.HitChanceAt(weapon, GroundFight.BuildingPickDistance) / weapon.HitChance : 0f;
         }
 
-        public float BuildingPickDamagePerSecond(IWeaponTemplate weapon, float armor)
+        public float BuildingPickDamagePerSecond(IWeaponTemplate weapon, ArmorAndResist armor)
         {
             float damage = WeaponTemplate.GroundDamageWithTechs(weapon, data, hard: true);
-            float dealt = GroundFight.DamageThroughArmor(damage, armor, GroundFight.ArmorPiercingOf(weapon, this), critical: false);
+            float dealt = GroundFight.DamageThroughArmor(damage, armor.Armor, armor.Resist, GroundFight.ArmorPiercingOf(weapon, this), critical: false);
             if (!(damage > 0f))
                 return 0f;
             float dps = BuildingPickDps(weapon, hard: true);

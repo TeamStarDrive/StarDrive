@@ -914,6 +914,11 @@ public class TroopDesignerTests : StarDriveTest
         Player.UnlockEmpireGroundGear("Jump Jets");
         Player.UnlockEmpireGroundGear("Medkit");
         Player.UnlockEmpireGroundGear("Scope");
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = "TEST_CardVest", Slot = GearSlot.Armor, GroundMount = GroundMount.Infantry, Armor = 1, APResist = 2,
+        });
+        Player.UnlockEmpireGroundGear("TEST_CardVest");
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
         int soldiers = marine.Soldiers;
         bool paused = UState.Paused;
@@ -925,8 +930,9 @@ public class TroopDesignerTests : StarDriveTest
             screen.LoadContent();
             TroopDesignEditor editor = screen.Editor;
             Assert.IsTrue(editor.NewDesign(marine) && editor.PutAll(LoadoutKind.Weapons, Rifle) && editor.Put(LoadoutKind.Weapons, 1, Carbine)
-                          && editor.Put(LoadoutKind.Gear, 2, "Jump Jets") && editor.Put(LoadoutKind.Gear, 3, "Medkit"),
-                          "setup: 16 soldiers in four teams, rifles, a carbine team, a Jump Jets team and a Medkit team");
+                          && editor.Put(LoadoutKind.Gear, 2, "Jump Jets") && editor.Put(LoadoutKind.Gear, 3, "Medkit")
+                          && editor.Put(LoadoutKind.Armor, 0, "TEST_CardVest"),
+                          "setup: 16 soldiers in four teams, rifles, a carbine team, a Jump Jets team and a Medkit team, the first in vests");
             screen.OnDesignChanged();
 
             TroopDesignEditor.TeamStats rifles = editor.StatsOf(0);
@@ -938,6 +944,8 @@ public class TroopDesignerTests : StarDriveTest
             AssertEqual(0.0001f, 4f * ResourceManager.GetGroundGearOrNull("Medkit").HealPerSecond, medics.Healing,
                         "the Medkit team heals by its four kits");
             Assert.AreEqual(0f, rifles.Healing, "a team without kits heals nothing");
+            AssertEqual(marine.UnitAPResist + 2, rifles.Resist, "a team's AP resist is its body's and its pieces' (3438)");
+            AssertEqual(marine.UnitAPResist, carbines.Resist, "and only its own team's");
             Assert.AreEqual(Carbine, carbines.Weapon?.UID, "a team shows its own weapon's range");
             AssertEqual(0.01f, 4f * (5f - 4f) * marine.SoldierShare * Player.TroopCostModifier, rifles.Cost - carbines.Cost,
                         "a team's cost counts its own weapon");
@@ -962,30 +970,32 @@ public class TroopDesignerTests : StarDriveTest
                     shown.Add(value);
                     labels.Add(label);
                 });
-                AssertEqual(8, shown.Count, "hit chance, damage, range, speed, armor, shield, healing and cost");
+                AssertEqual(9, shown.Count, "hit chance, damage, range, speed and cost, then armor, AP resist, shield and healing");
                 Assert.IsTrue(labels[0] == GameText.ItemHitChance && labels[1] == GameText.GroundDpsSoftHard,
                               $"card {f + 1}: hit chance at the top, above damage per second (3353)");
-                Assert.IsTrue(labels[4] == GameText.TroopArmor && labels[5] == GameText.ItemShieldPower,
-                              $"card {f + 1}: armor at the top of the second column, above shield");
+                Assert.IsTrue(labels[4] == GameText.Cost && labels[5] == GameText.TroopArmor && labels[6] == GameText.ItemAPResist
+                              && labels[7] == GameText.ItemShieldPower,
+                              $"card {f + 1}: cost at the foot of the first column, armor at the top of the second, above AP resist and shield");
                 Assert.AreEqual($"{s.HitChance.String(0)}%", shown[0], $"card {f + 1} shows its own team's hit chance first (3353)");
                 Assert.AreEqual(WeaponTemplate.SoftHardText(s.SoftDamagePerSecond, s.HardDamagePerSecond, 2), shown[1], $"card {f + 1} its own damage per second (3345)");
                 Assert.AreEqual(s.Speed.String(2), shown[3], $"card {f + 1} its own speed");
-                Assert.AreEqual(s.Armor.String(2), shown[4], $"card {f + 1} its own armor");
-                Assert.AreEqual(s.Healing.String(2), shown[6], $"card {f + 1} its own healing");
-                Assert.AreEqual(s.Cost.String(1), shown[7], $"card {f + 1} its own cost");
+                Assert.AreEqual(s.Cost.String(1), shown[4], $"card {f + 1} its own cost");
+                Assert.AreEqual(s.Armor.ToString(), shown[5], $"card {f + 1} its own armor");
+                Assert.AreEqual(s.Resist.ToString(), shown[6], $"card {f + 1} its own AP resist (3439)");
+                Assert.AreEqual(s.Healing.String(2), shown[8], $"card {f + 1} its own healing");
                 RectF card = screen.CardRectForTesting(f);
                 RectF stats = screen.TeamStatsRectForTesting(f);
                 Assert.IsTrue(stats.Y >= screen.SlotRectForTesting(f, LoadoutKind.Gear).Bottom && stats.Bottom <= screen.TeamChecksForTesting[f].Y
                               && stats.X >= card.X && stats.Right <= card.Right,
                               $"card {f + 1}: the stats under its slots, above its Close in box, on the card");
                 RectF first = ArmoryScreen.TeamStatCell(stats, 0);
-                RectF fourth = ArmoryScreen.TeamStatCell(stats, 3);
                 RectF fifth = ArmoryScreen.TeamStatCell(stats, 4);
-                RectF last = ArmoryScreen.TeamStatCell(stats, 7);
-                Assert.IsTrue(first.X == stats.X && fourth.X == stats.X && fourth.Y > first.Y && fourth.Bottom <= stats.Bottom + 0.5f,
-                              $"card {f + 1}: hit chance, damage, range and speed down the left column (3350, 3353)");
-                Assert.IsTrue(fifth.X >= first.Right && fifth.Y == first.Y && last.Right <= stats.Right + 0.5f && last.Bottom <= stats.Bottom + 0.5f,
-                              $"card {f + 1}: armor, shield, healing and cost down the right one");
+                RectF sixth = ArmoryScreen.TeamStatCell(stats, 5);
+                RectF last = ArmoryScreen.TeamStatCell(stats, 8);
+                Assert.IsTrue(first.X == stats.X && fifth.X == stats.X && fifth.Y > first.Y && fifth.Bottom <= stats.Bottom + 0.5f,
+                              $"card {f + 1}: hit chance, damage, range, speed and cost down the left column (3350, 3353)");
+                Assert.IsTrue(sixth.X >= first.Right && sixth.Y == first.Y && last.Right <= stats.Right + 0.5f && last.Bottom <= stats.Bottom + 0.5f,
+                              $"card {f + 1}: armor, AP resist, shield and healing down the right one, room for one more");
             }
             Assert.AreNotEqual(rifles.Speed.String(2), jets.Speed.String(2), "setup: the Jump Jets team's speed differs from the rifles'");
 
@@ -1011,6 +1021,7 @@ public class TroopDesignerTests : StarDriveTest
             marine.Soldiers = soldiers;
             screen?.Dispose();
             UState.Paused = paused;
+            ResourceManager.RemoveGroundGearForTesting("TEST_CardVest");
         }
     }
 
@@ -1058,7 +1069,7 @@ public class TroopDesignerTests : StarDriveTest
                     Assert.IsTrue(line.H == 1f && line.X > card.X && line.X <= card.X + 10.5f && line.Right < card.Right && line.Right >= card.Right - 10.5f,
                                   $"card {f + 1}: each across the card, inside its frame");
                 Assert.IsTrue(between.W == 1f && between.X > ArmoryScreen.TeamStatCell(stats, 0).Right
-                              && between.Right < ArmoryScreen.TeamStatCell(stats, 4).X && between.Y >= stats.Y && between.Bottom <= stats.Bottom,
+                              && between.Right < ArmoryScreen.TeamStatCell(stats, 5).X && between.Y >= stats.Y && between.Bottom <= stats.Bottom,
                               $"card {f + 1}: and one down between its two stat columns");
             }
 

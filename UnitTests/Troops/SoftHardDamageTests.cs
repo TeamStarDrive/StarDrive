@@ -125,6 +125,7 @@ public class SoftHardDamageTests : StarDriveTest
         Troop shooters = Place("Space Marine", Enemy);
         Troop soldiers = Place("Space Marine", Player);
         Troop tanks = Place("Spider Tank", Player);
+        tanks.UnitArmor = 1;
         Deploy(shooters, 60f);
         Deploy(soldiers, 100f);
         Deploy(tanks, 100f);

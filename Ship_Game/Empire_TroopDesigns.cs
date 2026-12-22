@@ -37,6 +37,7 @@ namespace Ship_Game
             bool atWar = false;
             int armored = 0, all = 0, vehicles = 0;
             float vehicleArmor = 0f;
+            float vehicleResist = 0f;
             IReadOnlyList<Empire> empires = Universe.Empires;
             lock (GroundForcesMet)
             {
@@ -58,12 +59,13 @@ namespace Ship_Game
                         {
                             ++vehicles;
                             vehicleArmor += met.Armor;
+                            vehicleResist += met.Resist;
                         }
                     }
                 }
             }
             HeavyTeamsWanted = HeavyTeamsFor(atWar, armored, all);
-            SetEnemyVehicles(atWar, vehicles, vehicleArmor);
+            SetEnemyVehicles(atWar, vehicles, vehicleArmor, vehicleResist);
         }
 
         EnemyGroundForcesMet GroundForcesMetBy(Empire enemy)
@@ -74,7 +76,7 @@ namespace Ship_Game
             return null;
         }
 
-        public void NoteGroundForceMet(Empire enemy, MetGroundForce kind, float armor)
+        public void NoteGroundForceMet(Empire enemy, MetGroundForce kind, float armor, float resist)
         {
             if (IsFaction || enemy == null || enemy == this || enemy.IsFaction)
                 return;
@@ -88,7 +90,7 @@ namespace Ship_Game
                 }
                 if (memory.Met.Count >= GroundForcesRemembered)
                     memory.Met.RemoveAt(0);
-                memory.Met.Add(new GroundForceMet { Kind = kind, Armor = armor });
+                memory.Met.Add(new GroundForceMet { Kind = kind, Armor = armor, Resist = resist });
             }
         }
 
@@ -414,9 +416,8 @@ namespace Ship_Game
                     shield += worn[i].ShieldPowerMax;
                 }
             }
-            float throughArmor = System.Math.Max(Troop.ReferenceShotDamage - armor, Troop.ReferenceShotDamage * Troop.LeastShotShareThroughArmor);
             float hp = body.UnitHP + heal * Troop.ReferenceHealTime;
-            return hp * Troop.ReferenceShotDamage / throughArmor + shield;
+            return hp * Troop.ReferenceShot(body.IsVehicle) / Troop.ReferenceShotThroughArmor(armor, body.IsVehicle) + shield;
         }
 
         GroundGear BestPiece(Troop body, GearSlot slot, Array<GroundGear> worn, float speed, IWeaponTemplate main)
