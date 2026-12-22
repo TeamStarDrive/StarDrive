@@ -909,7 +909,7 @@ namespace Ship_Game
             DrawBuildingInfo(ref bCursor, batch, font, b.PlusProdPerRichness, "NewUI/icon_production", GameText.ProductionPerRichness);
             DrawBuildingInfo(ref bCursor, batch, font, b.Infrastructure, "NewUI/icon_queue_rushconstruction", GameText.ProductionInfrastructure);
             DrawBuildingInfo(ref bCursor, batch, font, b.StorageAdded, "NewUI/icon_storage_production", GameText.Storage);
-            DrawBuildingInfo(ref bCursor, batch, font, b.CombatStrength, "Ground_UI/Ground_Attack", GameText.CombatStrength);
+            DrawBuildingInfo(ref bCursor, batch, font, b.Attackable ? b.GroundHP : 0f, "Ground_UI/Ground_Attack", GameText.BuildingHP, signs: false, digits: 0);
             DrawBuildingInfo(ref bCursor, batch, font, b.Defense, "UI/icon_shield", GameText.Defense);
             DrawBuildingInfo(ref bCursor, batch, font, b.DefenseShipsCapacity, "UI/icon_hangar", b.DefenseShipsRole + " Defense Ships", signs: false);
             float maintenance = -b.ActualMaintenance(owner);

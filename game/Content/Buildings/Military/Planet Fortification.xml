@@ -7,8 +7,8 @@
     
     <InvadeInjurePoints>2</InvadeInjurePoints>
     <PlanetaryShieldStrengthAdded>1000</PlanetaryShieldStrengthAdded>
-    <Strength>50</Strength>
-    <CombatStrength>50</CombatStrength>
+    <GroundHP>2000</GroundHP>
+    <Attackable>true</Attackable>
     <SoftAttack>50</SoftAttack>
     <HardAttack>50</HardAttack>
     <GroundWeaponSlots>3</GroundWeaponSlots>

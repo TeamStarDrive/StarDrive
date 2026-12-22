@@ -22001,7 +22001,7 @@ TroopUnits:
  PTB: "Unidades"
 TroopStrengthTip:
  Id: 7305
- ENG: "Indicates this squad's strength, worked out from its living units' HP, shields, kits' healing and armor and the damage their weapons land in a typical fight, where speed, reach and a steady aim count. Wounds and lost units lower it, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength."
+ ENG: "Indicates this squad's strength, worked out from its living units' HP, shields, kits' healing and armor and the damage their weapons land in a typical fight, where speed, reach and a steady aim count. Wounds and lost units lower it, and dead units come back as the squad heals. For a building it shows the building's HP."
 TroopDamagePerSecondTip:
  Id: 7306
  ENG: "Indicates the damage per second of this squad's living units, or of this building's weapons, soft against soldiers and hard against vehicles and buildings, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted."
@@ -22779,6 +22779,9 @@ ItemAPResist:
 GroundResistStats:
  Id: 7610
  ENG: "Adds {0} AP resist."
+BuildingHP:
+ Id: 7611
+ ENG: "HP"
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"

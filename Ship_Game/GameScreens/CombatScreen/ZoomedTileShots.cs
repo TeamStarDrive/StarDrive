@@ -251,7 +251,7 @@ namespace Ship_Game
 
         static bool TargetStands(Flight flight)
         {
-            return flight.Target != null ? flight.Target.Alive : flight.TargetBuilding?.IsAttackable == true;
+            return flight.Target != null ? flight.Target.Alive : GroundFight.StandsInFight(flight.TargetBuilding);
         }
 
         GroundField FieldState => View.Planet.Troops.Field;

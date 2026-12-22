@@ -40,14 +40,15 @@ namespace Ship_Game
         [StarData] public float PlusFlatPopulation;
         [StarData] public float MaxFertilityOnBuild;
         [StarData] public string Icon;
-        [StarData(DefaultValue=5)] public int Strength = 5;
-        public bool IsAlive => Strength > 0;
-        public bool IsDestroyed => Strength <= 0;
+        [StarData(DefaultValue=200f)] public float GroundHP = 200f;
+        public const float GroundHPPerStrength = 40f;
+        public bool IsAlive => GroundHP > 0f;
+        public bool IsDestroyed => GroundHP <= 0f;
         [StarData(DefaultValue=true)] public bool Scrappable = true;
         [StarData(DefaultValue=true)] public bool Unique = true;
         [StarData] public string Weapon = "";
         [StarData] public float WeaponTimer;
-        [StarData] public int CombatStrength;
+        public bool Attackable;
         [StarData] public int SoftAttack;
         [StarData] public int HardAttack;
         [StarData] public int Defense; // Defense vs bombardment
@@ -146,8 +147,8 @@ namespace Ship_Game
         // these appear in Hardcore Ruleset
         public static int FissionablesId, MineFissionablesId, FuelRefineryId;
 
-        [XmlIgnore]public float StrengthMax => ResourceManager.GetBuildingTemplate(BID).Strength;
-        [XmlIgnore]float CurrentStrPercentage => Strength / StrengthMax;
+        [XmlIgnore] public float GroundHPMax => ResourceManager.GetBuildingTemplate(BID).GroundHP;
+        [XmlIgnore] float GroundHPShare => GroundHP / GroundHPMax;
 
         [StarDataDeserialized]
         public void OnDeserialized()
@@ -162,6 +163,7 @@ namespace Ship_Game
             NameTranslationIndex = template.NameTranslationIndex;
             DescriptionIndex = template.DescriptionIndex;
             ShortDescriptionIndex = template.ShortDescriptionIndex;
+            Attackable = template.Attackable;
         }
 
         public Building Clone()
@@ -186,7 +188,6 @@ namespace Ship_Game
         public string ZoomedPicture;
         public int GroundArmor = 5;
         public int APResist;
-        [XmlIgnore] [StarData] public float GroundDamageCarry;
         [XmlIgnore] [StarData] public float[] GroundSlotCooldowns;
         [XmlIgnore] [StarData] public int[] GroundSlotSalvoLeft;
         [XmlIgnore] [StarData] public TroopUnit[] GroundSlotTargets;
@@ -202,7 +203,7 @@ namespace Ship_Game
 
         public static int GroundSlotsOf(Building template)
         {
-            if (template.CombatStrength <= 0)
+            if (!template.Attackable)
                 return 0;
             if (template.GroundWeaponSlots > 0)
                 return template.GroundWeaponSlots;
@@ -282,22 +283,14 @@ namespace Ship_Game
             GroundSlotTargets = new TroopUnit[slots];
         }
 
-        public void ApplyGroundDamage(Planet p, float damage)
-        {
-            GroundDamageCarry += damage / Troop.HPPerStrength;
-            int whole = (int)GroundDamageCarry;
-            if (whole <= 0)
-                return;
-            GroundDamageCarry -= whole;
-            ApplyDamageAndRemoveIfDestroyed(p, whole);
-        }
+        public void ApplyGroundDamage(Planet p, float damage) => ApplyDamageAndRemoveIfDestroyed(p, damage);
 
         public float ActualFireDelay(int planetLevel)
         {
-            if (TheWeapon == null || Strength == 0)
+            if (TheWeapon == null || !(GroundHP > 0f))
                 return 1;
 
-            float fireDelay = (TheWeapon.FireDelay / planetLevel / CurrentStrPercentage).UpperBound(TheWeapon.FireDelay);
+            float fireDelay = (TheWeapon.FireDelay / planetLevel / GroundHPShare).UpperBound(TheWeapon.FireDelay);
             return fireDelay;
         }
 
@@ -472,7 +465,7 @@ namespace Ship_Game
         [XmlIgnore]
         public bool EventHere => !string.IsNullOrEmpty(EventTriggerUID) || Name == "Dynamic Crash Site";
         [XmlIgnore]
-        public bool IsAttackable => CombatStrength > 0;
+        public bool IsAttackable => Attackable;
         [XmlIgnore]
         public bool IsMoneyBuilding => CreditsPerColonist > 0 || PlusTaxPercentage > 0 || Income > 0;
         [XmlIgnore]
@@ -486,7 +479,7 @@ namespace Ship_Game
         [XmlIgnore]
         public bool IsHarmfulToEnv => MaxFertilityOnBuild < 0;
         [XmlIgnore]
-        public bool IsMilitary => CombatStrength > 0 
+        public bool IsMilitary => Attackable
                                && !IsCapitalOrOutpost
                                && MaxPopIncrease.AlmostZero(); // FB - pop relevant because of CA
 
@@ -670,26 +663,22 @@ namespace Ship_Game
             return shortDesc;
         }
 
-        public void ApplyDamageAndRemoveIfDestroyed(Planet p, int damage)
+        public void ApplyDamageAndRemoveIfDestroyed(Planet p, float damage)
         {
             if (IsDestroyed) // only allow destroying once
                 return;
 
-            Strength -= damage;
-            if (IsAttackable)
-                CombatStrength -= damage;
-
-            if (Strength <= 0)
+            GroundHP -= damage;
+            if (GroundHP <= 0f)
             {
                 p.DestroyBuilding(this);
             }
         }
 
-        public void ApplyRepair(int repairAmount)
+        public void ApplyRepair(float hp)
         {
             Building t = ResourceManager.GetBuildingTemplate(BID);
-            Strength = (Strength + repairAmount).Clamped(0, t.Strength);
-            CombatStrength = (CombatStrength + repairAmount).Clamped(0, t.CombatStrength);
+            GroundHP = (GroundHP + hp).Clamped(0f, t.GroundHP);
         }
     }
 }

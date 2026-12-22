@@ -33,7 +33,7 @@ public class InvasionTroopAskTests : StarDriveTest
         Planet p = AddHomeWorldToEmpire(position, owner);
         foreach (Building b in p.Buildings)
         {
-            b.CombatStrength = 0;
+            b.Attackable = false;
             b.InvadeInjurePoints = 0;
         }
         return p;

@@ -438,14 +438,14 @@ public class GroundArmorTests : StarDriveTest
             AddPiercer(damage: 20f, armorPiercing: 1);
             raiders.Units[0].Weapon = Piercer;
             raiders.Units[0].Cooldown = 0f;
-            int strength = b.Strength;
+            float hp = b.GroundHP;
             GroundFight.Update(fort, 0.02f);
-            AssertEqual(strength - 1, b.Strength, "20 less the building's armor of 10, its resist of 1 not pierced, is 10 HP, a point of Strength");
+            AssertEqual(0.001f, hp - 10f, b.GroundHP, "20 less the building's armor of 10, its resist of 1 not pierced, is 10 HP");
             AddPiercer(damage: 20f, armorPiercing: 2);
             raiders.Units[0].Weapon = Piercer;
             raiders.Units[0].Cooldown = 0f;
             GroundFight.Update(fort, 0.02f);
-            AssertEqual(strength - 3, b.Strength, "armor piercing 2 ignores it: 20 HP, two points more");
+            AssertEqual(0.001f, hp - 30f, b.GroundHP, "armor piercing 2 ignores it: 20 HP more");
         }
         finally
         {

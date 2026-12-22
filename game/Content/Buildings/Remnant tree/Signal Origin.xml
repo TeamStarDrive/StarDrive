@@ -8,7 +8,7 @@
   <EventTriggerUID>Capture Portal</EventTriggerUID>
   <CanBuildAnywhere>true</CanBuildAnywhere>
   <Scrappable>false</Scrappable>
-  <Strength>100</Strength>
+  <GroundHP>4000</GroundHP>
   <NoRandomSpawn>true</NoRandomSpawn>
   
   <!-- For localization in GameText.yaml -->

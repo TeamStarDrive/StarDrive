@@ -5,8 +5,8 @@
     <Cost>550</Cost>
     <Maintenance>1</Maintenance>
     
-    <Strength>10</Strength>
-    <CombatStrength>10</CombatStrength>
+    <GroundHP>400</GroundHP>
+    <Attackable>true</Attackable>
     <Defense>25</Defense>    
     <SoftAttack>15</SoftAttack>
     <HardAttack>15</HardAttack>

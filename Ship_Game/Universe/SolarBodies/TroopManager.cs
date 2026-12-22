@@ -494,7 +494,7 @@ namespace Ship_Game
 
             float strength = b.InvadeInjurePoints * Ground.TileArea / 2f;
             if (b.IsAttackable)
-                strength += b.CombatStrength;
+                strength += b.GroundHP / Building.GroundHPPerStrength;
 
             return strength;
         }

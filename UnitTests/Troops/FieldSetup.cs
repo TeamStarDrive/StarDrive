@@ -13,7 +13,7 @@ static class FieldSetup
     {
         foreach (Building b in p.Buildings)
             if (b != except)
-                b.CombatStrength = 0;
+                b.Attackable = false;
         foreach (Building b in p.Buildings)
             Assert.IsTrue(b == except || !GroundFight.StandsInFight(b), "setup: no other combat building stands");
     }
@@ -34,7 +34,7 @@ static class FieldSetup
     }
 
     public static string PlainBuilding()
-        => ResourceManager.BuildingsDict.Values.First(b => b.Scrappable && !b.IsBiospheres && b.CombatStrength == 0).Name;
+        => ResourceManager.BuildingsDict.Values.First(b => b.Scrappable && !b.IsBiospheres && !b.Attackable).Name;
 
     public static PlanetGridSquare PlaceBuilding(Planet p, PlanetGridSquare tile)
     {
@@ -60,7 +60,7 @@ static class FieldSetup
             if (tile.BuildingOnTile)
                 continue;
             Building b = PlaceBuilding(p, tile).Building;
-            b.CombatStrength = 10;
+            b.Attackable = true;
             Assert.AreEqual(0, b.GroundSlots, "setup: a combat building with no weapons");
             --count;
         }

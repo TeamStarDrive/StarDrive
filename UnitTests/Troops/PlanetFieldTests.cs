@@ -76,7 +76,7 @@ public class PlanetFieldTests : StarDriveTest
         home.Troops.Update(new FixedSimTime(0.01f));
         Assert.AreSame(Enemy, home.Owner, "a combat building still stands");
 
-        b.CombatStrength = 0;
+        b.Attackable = false;
         home.Troops.Update(new FixedSimTime(0.01f));
         Assert.AreSame(Player, home.Owner, "with no squad or combat building left to hold it the planet changes hands");
     }

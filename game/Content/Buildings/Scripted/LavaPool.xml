@@ -8,7 +8,7 @@
   <Scrappable>false</Scrappable>
   <CanBuildAnywhere>true</CanBuildAnywhere>
   <CannotBeBombed>true</CannotBeBombed>
-  <Strength>30</Strength>
+  <GroundHP>1200</GroundHP>
   <CanBeTerraformed>true</CanBeTerraformed>
   <ShowOnPlanetList>true</ShowOnPlanetList>
   <!-- For localization in GameText.yaml -->

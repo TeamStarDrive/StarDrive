@@ -192,7 +192,7 @@ public class ItemsFinishedPerTurnTests : StarDriveTest
     [DataRow(true)]
     public void ACombatBuildingFinishedOnTheLastRoomLeavesNoneForTheTroopBehindIt(bool buildingFirst)
     {
-        Assert.IsTrue(ResourceManager.GetBuildingTemplate("Bunker").CombatStrength > 0, "setup: a Bunker is a combat building, taking a squad's room");
+        Assert.IsTrue(ResourceManager.GetBuildingTemplate("Bunker").Attackable, "setup: a Bunker is a combat building, taking a squad's room");
         (_, QueueItem troop) = BuildOnTheLastTroopRoomThenATroop("Bunker", buildingFirst);
 
         AssertEqual(0.01f, 0f, troop.ProductionSpent, "the Bunker takes the last room, so the troop behind it takes no production, of which its cancel would refund only half");
@@ -203,7 +203,7 @@ public class ItemsFinishedPerTurnTests : StarDriveTest
     [DataRow(true)]
     public void ABuildingThatDoesNotFightLeavesTheLastRoomToTheTroopBehindIt(bool buildingFirst)
     {
-        Assert.AreEqual(0, ResourceManager.GetBuildingTemplate("Nano Mine").CombatStrength, "setup: a Nano Mine is no combat building");
+        Assert.IsFalse(ResourceManager.GetBuildingTemplate("Nano Mine").Attackable, "setup: a Nano Mine is no combat building");
         (_, QueueItem troop) = BuildOnTheLastTroopRoomThenATroop("Nano Mine", buildingFirst);
 
         Assert.IsTrue(Finished(troop), "the Nano Mine leaves the last room free, so the troop behind it is paid for and finished");

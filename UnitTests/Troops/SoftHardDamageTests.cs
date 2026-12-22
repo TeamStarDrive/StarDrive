@@ -98,8 +98,7 @@ public class SoftHardDamageTests : StarDriveTest
         Aim(shooters.Units[0], Gun, soldier);
         Aim(shooters.Units[1], Gun, tank);
         Aim(shooters.Units[2], Gun, null, b);
-        b.GroundDamageCarry = 0f;
-        int strength = b.Strength;
+        float hp = b.GroundHP;
         float soft = GroundFight.ShotDamage(w, Enemy, shooters.LevelDamageMultiplier, hard: false);
         float hard = GroundFight.ShotDamage(w, Enemy, shooters.LevelDamageMultiplier, hard: true);
         AssertEqual(0.001f, 7f / 3f, hard / soft, "setup: the shots' hard damage is 7 to their soft 3");
@@ -107,7 +106,7 @@ public class SoftHardDamageTests : StarDriveTest
         GroundFight.Update(Homeworld, Step);
         AssertEqual(0.001f, Full - (soft - soldiers.ArmorOf(soldier)), soldier.HP, "a soldier takes the soft damage, less his armor (3371, 3373)");
         AssertEqual(0.001f, Full - (hard - tanks.ArmorOf(tank)), tank.HP, "a vehicle the hard damage, less its armor");
-        AssertEqual(0.001f, hard - b.ActualGroundArmor, ((strength - b.Strength) + b.GroundDamageCarry) * Troop.HPPerStrength,
+        AssertEqual(0.001f, hard - b.ActualGroundArmor, hp - b.GroundHP,
                     "and a combat building the hard damage, less its armor");
 
         AddWeapon(Gun, soft: 0f, hard: 7f);

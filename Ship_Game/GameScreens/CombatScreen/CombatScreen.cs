@@ -496,7 +496,7 @@ namespace Ship_Game
         void DrawCombatInfo(PlanetGridSquare pgs)
         {
             if ((ActiveTile == null || ActiveTile != pgs) &&
-                (pgs.Building == null || pgs.Building.CombatStrength <= 0 || ActiveTile == null ||
+                (pgs.Building == null || !pgs.Building.IsAttackable || ActiveTile == null ||
                  ActiveTile != pgs))
                 return;
 
@@ -571,24 +571,26 @@ namespace Ship_Game
 
             if (pgs.BuildingOnTile && (squads == 0 || pgs.CombatBuildingOnTile))
             {
+                string hp = MathF.Ceiling(pgs.Building.GroundHP).String(0);
+                int boxWidth = Math.Max(Fonts.Arial12.LineSpacing + 8, (int)Fonts.Arial12.MeasureString(hp).X + 8);
                 if (!pgs.CombatBuildingOnTile)
                 {
                     var bRect = new Rectangle(pgs.ClickRect.X + pgs.ClickRect.Width / 2 - 32, pgs.ClickRect.Y + pgs.ClickRect.Height / 2 - 32, 64, 64);
-                    var strengthRect = new Rectangle(bRect.X + bRect.Width + 2, bRect.Y + 5, Fonts.Arial12.LineSpacing + 8, Fonts.Arial12.LineSpacing + 4);
+                    var strengthRect = new Rectangle(bRect.X + bRect.Width + 2, bRect.Y + 5, boxWidth, Fonts.Arial12.LineSpacing + 4);
                     batch.FillRectangle(strengthRect, new Color(0, 0, 0, 200));
                     batch.DrawRectangle(strengthRect, P.Owner?.EmpireColor ?? Color.Gray);
-                    var cursor = new Vector2((strengthRect.X + strengthRect.Width / 2) - Fonts.Arial12.MeasureString(pgs.Building.Strength.ToString()).X / 2f,
+                    var cursor = new Vector2((strengthRect.X + strengthRect.Width / 2) - Fonts.Arial12.MeasureString(hp).X / 2f,
                                              (1 + strengthRect.Y + strengthRect.Height / 2 - Fonts.Arial12.LineSpacing / 2));
-                    batch.DrawString(Fonts.Arial12, pgs.Building.Strength.ToString(), cursor, Color.White);
+                    batch.DrawString(Fonts.Arial12, hp, cursor, Color.White);
                 }
                 else
                 {
-                    var strengthRect = new Rectangle(pgs.ClickRect.X + pgs.ClickRect.Width + 2, pgs.ClickRect.Y + 5, Fonts.Arial12.LineSpacing + 8, Fonts.Arial12.LineSpacing + 4);
+                    var strengthRect = new Rectangle(pgs.ClickRect.X + pgs.ClickRect.Width + 2, pgs.ClickRect.Y + 5, boxWidth, Fonts.Arial12.LineSpacing + 4);
                     batch.FillRectangle(strengthRect, new Color(0, 0, 0, 200));
                     batch.DrawRectangle(strengthRect, P.Owner?.EmpireColor ?? Color.LightGray);
-                    var cursor = new Vector2((strengthRect.X + strengthRect.Width / 2) - Fonts.Arial12.MeasureString(pgs.Building.CombatStrength.ToString()).X / 2f,
+                    var cursor = new Vector2((strengthRect.X + strengthRect.Width / 2) - Fonts.Arial12.MeasureString(hp).X / 2f,
                                              (1 + strengthRect.Y + strengthRect.Height / 2 - Fonts.Arial12.LineSpacing / 2));
-                    batch.DrawString(Fonts.Arial12, pgs.Building.CombatStrength.ToString(), cursor, Color.White);
+                    batch.DrawString(Fonts.Arial12, hp, cursor, Color.White);
                 }
             }
         }

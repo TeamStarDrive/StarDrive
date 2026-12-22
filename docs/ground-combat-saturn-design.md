@@ -21,12 +21,13 @@ until they are ready.
 
 ## Current state, for mods
 
-This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-21,
-decisions up to 3419). The decision log below records how it got here, in order; where an older decision or a later
+This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-22,
+decisions up to 3463). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') every race's own vehicles (2b-3), the Armory and Building weapons screen work (step 3), soft and hard damage and no godsight (steps 4a, 4b), backing away from a
-nearer target and no miss sounds (4d), distant blasts and the switch to the field (4e), the combat screen's assets panel (4f), the Troop Doctrine (4g) and the Armory's pages under one title bar (4h) are built, the parts marked "coming" are
+nearer target and no miss sounds (4d), distant blasts and the switch to the field (4e), the combat screen's assets panel (4f), the Troop Doctrine (4g), the Armory's pages under one title bar (4h), armor piercing levels (4c part 1) and buildings'
+HP (4c part 2) are built, the parts marked "coming" are
 planned but not built, and the balance numbers will change in a balance pass after phase 5 (3276).
 
 ### What a mod needs for Saturn
@@ -38,7 +39,9 @@ planned but not built, and the balance numbers will change in a balance pass aft
 - **Armor and gear**: `GroundGearUnlocked` lists in the mod's techs. Vanilla's pieces load with the mod, but only a tech
   that lists a piece unlocks it, so a mod whose copies of vanilla's armor, shield and other gear techs leave the lists
   out never gets those pieces, and nothing at load says so.
-- **Combat buildings**: `DefaultGroundWeapon` and `GroundWeaponSlots`.
+- **Combat buildings**: `Attackable` true, `GroundHP` (200 when left out), `DefaultGroundWeapon` and
+  `GroundWeaponSlots`. A building's old `Strength` and `CombatStrength` are not read, so one that keeps them and leaves
+  out `Attackable` loads as a building troops do not fight, and nothing at load says so (3459-3463).
 - **Whole numbers** in `GroundArmorPiercing`, a piece's `Armor` and `APResist`, a troop's `UnitArmor` and
   `UnitAPResist`, and a building's `GroundArmor` and `APResist` (3440, 3442): a fraction in any of them stops the mod
   from loading.
@@ -410,7 +413,13 @@ A tech unlocks pieces as it unlocks ground weapons:
 - A building in a fight keeps the weapons it had when the fight started, or when it first fires if it was
   finished during the fight, until the fight is over, then takes the current picks; saved with the building (3118).
 - `GroundArmor`, a whole number (5 when left out; 3442, 3453), `APResist` (0 when left out; 3439) and `ZoomedPicture` (an optional picture for the zoomed view, a path under
-  Textures). Its ground HP is 10 for each point of its `Strength`.
+  Textures).
+- `GroundHP`: the building's HP (3459, 3460), 200 when left out. Troops' hits take off their damage less its armor, a
+  bomb takes off 40 HP for each point of its damage and a turn's repair gives back 40 HP a point, up to its
+  `GroundHP` (3462); the AI counts a combat building as one strength point for each 40 of its HP.
+- `Attackable`: `true` for a building troops fight (3461), false when left out. It stands in the fight until it is
+  destroyed, has field weapon slots and counts as military. Saved games take it from the building's file. The old
+  `Strength` and `CombatStrength` are not read (3463).
 
 ### The fight
 
@@ -692,8 +701,6 @@ A tech unlocks pieces as it unlocks ground weapons:
   the total ignores the unit's whole armor; otherwise the whole armor comes off. Armor becomes whole numbers (3442),
   a combat building's `GroundArmor` 5 when left out (3453), and troop types get `SpeedPenaltyFactor`, 2 on airborne
   bodies when left out, which multiplies every negative `GroundSpeed` of their weapons and pieces (3449-3451).
-  Buildings lose `Strength` and `CombatStrength` for `GroundHP` and a true/false `Attackable`, and the old fields are no
-  longer read (3459-3463).
 - Then the balance pass and the AI-only galaxy probe (2969 A), starting from 20 HP a soldier, 200 a ground vehicle
   and 120 an airborne one, the creatures' own (3455), and base speeds of 10 for ground and 20 for airborne vehicles
   (3444, 3452).
@@ -2179,6 +2186,10 @@ Open (2026-12-18):
     hit no stronger than the armor is deflected (3438-3442, 3465). "Tanks, drones and combat buildings are armored": the
     airborne vehicles have no body armor now (3446). "On the research screen" names the armor and shield a piece adds,
     not its AP resist (3447).
+  - Fighting (`CodexGroundCombatBattleText`): a combat building stands "until it is silenced or destroyed"; with HP
+    only it fights until it is destroyed (3459, 3461).
+  - The colony screen (`CodexEconomyTheColonyScreenText`): the Capital City "fights invaders with 25 strength and 50
+    in both attacks"; buildings have HP now, the Capital City 1000 (3459-3461).
 
   From phase 5, step 4h (found 2026-12-21):
   - The Armory entry, planned above, also covers its pages: the title bar's tabs, the drafts kept across the pages and

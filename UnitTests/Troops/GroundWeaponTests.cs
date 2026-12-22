@@ -80,7 +80,7 @@ public class GroundWeaponTests : StarDriveTest
     public void ABuildingThatNeverAttacksHasNoSlots()
     {
         Building shield = ResourceManager.GetBuildingTemplate("Planetary Shield");
-        Assert.IsTrue(shield.CombatStrength > 0, "setup: the shield can be attacked");
+        Assert.IsTrue(shield.Attackable, "setup: the shield can be attacked");
         AssertEqual(0, shield.SoftAttack + shield.HardAttack, "setup: the shield has no attack values");
         AssertEqual(0, shield.GroundSlots, "Planetary Shield");
         Assert.IsNull(shield.GroundWeapon(0, Player), "it fires nothing");

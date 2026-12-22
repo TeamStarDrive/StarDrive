@@ -1716,7 +1716,7 @@ namespace Ship_Game
         public bool HasOutpost { get; private set; }
         public bool HasAnomaly { get; private set; }
 
-        void RepairBuildings(int repairAmount)
+        internal void RepairBuildings(int repairAmount)
         {
             if (RecentCombat)
                 return;
@@ -1725,7 +1725,7 @@ namespace Ship_Game
             {
                 if (CanRepairOrHeal())
                 {
-                    b.ApplyRepair(repairAmount);
+                    b.ApplyRepair(repairAmount * Building.GroundHPPerStrength);
                     UpdateHomeDefenseHangars(b);
                 }
             }

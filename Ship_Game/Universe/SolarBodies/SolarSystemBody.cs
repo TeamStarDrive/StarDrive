@@ -150,7 +150,7 @@ namespace Ship_Game
             }
         }
 
-        void DamageBuildings(int damage, int shipLevel)
+        internal void DamageBuildings(int damage, int shipLevel)
         {
             if (!TargetTile.BuildingOnTile || TargetTile.Building.CannotBeBombed)
                 return;
@@ -161,7 +161,7 @@ namespace Ship_Game
 
             if (Surface.Random.RollDice(hitChance))
             {
-                building.ApplyDamageAndRemoveIfDestroyed(Surface, damage);
+                building.ApplyDamageAndRemoveIfDestroyed(Surface, damage * Building.GroundHPPerStrength);
             }
         }
     }

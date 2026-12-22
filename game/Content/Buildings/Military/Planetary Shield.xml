@@ -6,8 +6,8 @@
   <Maintenance>3</Maintenance>
   
   <PlanetaryShieldStrengthAdded>600</PlanetaryShieldStrengthAdded>
-  <Strength>20</Strength>
-  <CombatStrength>20</CombatStrength>
+  <GroundHP>800</GroundHP>
+  <Attackable>true</Attackable>
   <InvadeInjurePoints>2</InvadeInjurePoints>
   
   <!-- For localization in GameText.yaml -->

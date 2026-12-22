@@ -88,10 +88,10 @@ namespace Ship_Game
             else // draw building stats
             {
                 LaunchTroop = null;
-                if (Tile.Building.Strength < Tile.Building.StrengthMax)
-                    DrawInfoData(batch, DefenseRect, Tile.Building.Strength + "/" + Tile.Building.StrengthMax.String(1), color, 2, 11);
+                if (Tile.Building.GroundHP < Tile.Building.GroundHPMax)
+                    DrawInfoData(batch, DefenseRect, MathF.Ceiling(Tile.Building.GroundHP).String(0) + "/" + Tile.Building.GroundHPMax.String(0), color, 2, 11);
                 else
-                    DrawInfoData(batch, DefenseRect, Tile.Building.StrengthMax.String(1), color, 2, 11);
+                    DrawInfoData(batch, DefenseRect, Tile.Building.GroundHPMax.String(0), color, 2, 11);
 
                 slant.text = Tile.Building.TranslatedName.Text;
                 Empire owner = Tile.P.Owner;

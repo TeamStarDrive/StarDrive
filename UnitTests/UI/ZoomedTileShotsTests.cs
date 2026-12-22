@@ -411,7 +411,7 @@ public class ZoomedTileShotsTests : StarDriveTest
         Shots.Update(10.0);
         AssertEqual(0, Shots.Fires.Count, "setup: it stands");
 
-        fort.CombatStrength = 0;
+        fort.GroundHP = 0f;
         Shots.Update(10.1);
         AssertEqual(1, Shots.Fires.Count, "it burns once it is down");
         AssertEqual(0.001f, fort.FieldX, Shots.Fires[0].At.X, "where it stands in the buildings' block");

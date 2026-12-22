@@ -219,7 +219,7 @@ namespace Ship_Game.Universe.SolarBodies
         // the squads' room a finished item takes: one for a troop, and one for a combat building
         static int TroopRoomTakenBy(QueueItem q)
         {
-            return q.isTroop || q.isBuilding && q.Building.CombatStrength > 0 ? 1 : 0;
+            return q.isTroop || q.isBuilding && q.Building.Attackable ? 1 : 0;
         }
 
         void ProcessCompleteQueueItem(QueueItem q)

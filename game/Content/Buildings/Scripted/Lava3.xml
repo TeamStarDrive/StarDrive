@@ -8,7 +8,7 @@
   <PlusFlatResearchAmount>0.1</PlusFlatResearchAmount>
   <Scrappable>false</Scrappable>
   <CanBuildAnywhere>true</CanBuildAnywhere>
-  <Strength>30</Strength>
+  <GroundHP>1200</GroundHP>
   <ImmueToLava>true</ImmueToLava>
   <CannotBeBombed>true</CannotBeBombed>  
   <ShowOnPlanetList>true</ShowOnPlanetList>

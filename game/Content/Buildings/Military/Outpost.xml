@@ -12,8 +12,8 @@
   <SensorRange>20000</SensorRange>
   <PlusResearchPerColonist>.1</PlusResearchPerColonist>
   <StorageAdded>60</StorageAdded>
-  <Strength>10</Strength>
-  <CombatStrength>10</CombatStrength>
+  <GroundHP>400</GroundHP>
+  <Attackable>true</Attackable>
   <SoftAttack>40</SoftAttack>
   <Defense>20</Defense>
   <HardAttack>20</HardAttack>

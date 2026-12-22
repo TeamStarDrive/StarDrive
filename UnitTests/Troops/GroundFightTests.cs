@@ -553,7 +553,7 @@ public class GroundFightTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ACombatBuildingFightsWithArmorAndAddsUpFractionalDamage()
+    public void ACombatBuildingLosesItsHPLessItsArmor()
     {
         Building b = OnlyArmedBuilding(Homeworld);
         Building template = ResourceManager.GetBuildingTemplate(b.BID);
@@ -573,12 +573,12 @@ public class GroundFightTests : StarDriveTest
             for (int slot = 0; slot < b.GroundSlots; ++slot)
                 b.GroundSlotCooldowns[slot] = 1000f;
 
-            int strength = b.Strength;
+            float hp = b.GroundHP;
             Tick();
             Assert.AreSame(b, attackers.Units[0].TargetBuilding, "setup: the soldier fires at the building");
-            AssertEqual(strength, b.Strength, "6 less an armor of 1 is 5 HP, half a point of Strength, carried");
+            AssertEqual(0.001f, hp - 5f, b.GroundHP, "6 less an armor of 1 is 5 HP off its GroundHP (3459)");
             Tick();
-            AssertEqual(strength - 1, b.Strength, "two half points make one");
+            AssertEqual(0.001f, hp - 10f, b.GroundHP, "and the next hit 5 more");
         }
         finally
         {
@@ -973,10 +973,10 @@ public class GroundFightTests : StarDriveTest
         Troop raiders = ResourceManager.CreateTroop("Space Marine", Player);
         wild.AddTroop(raiders);
         Deploy(raiders);
-        int strength = bunker.Strength;
+        float hp = bunker.GroundHP;
 
         Assert.IsFalse(GroundFight.Update(wild, 1f), "no fight");
-        AssertEqual(strength, bunker.Strength, "the building is not attacked");
+        AssertEqual(0.001f, hp, bunker.GroundHP, "the building is not attacked");
         AssertEqual(0.001f, raiders.MaxHP, raiders.HP, "and does not attack");
     }
 
@@ -985,8 +985,7 @@ public class GroundFightTests : StarDriveTest
     {
         Building b = OnlyArmedBuilding(Homeworld);
         PlanetGridSquare tile = TileOf(Homeworld, b);
-        b.Strength = 1;
-        b.CombatStrength = 1;
+        b.GroundHP = 10f;
         AddWeapon(Gun, damage: 100f, hit: 100f);
         Troop raiders = Place("Space Marine", Enemy);
         Deploy(raiders);
@@ -1356,7 +1355,7 @@ public class GroundFightTests : StarDriveTest
         b.GroundSlotCooldowns[0] = 4.5f;
         b.GroundSlotSalvoLeft[0] = 1;
         b.GroundSlotTargets[0] = raiders.Units[2];
-        b.GroundDamageCarry = 0.5f;
+        b.GroundHP = 123.5f;
         float fieldX = b.FieldX, fieldY = b.FieldY;
         Assert.IsTrue(fieldX > 0f && fieldY > 0f, "setup: the building has its spot on the field");
         UState.StarDate = 1001f;
@@ -1383,7 +1382,8 @@ public class GroundFightTests : StarDriveTest
         AssertEqual(0.001f, 4.5f, loadedBuilding.GroundSlotCooldowns[0], "a slot's cooldown");
         AssertEqual(1, loadedBuilding.GroundSlotSalvoLeft[0], "the shots left of its salvo");
         Assert.AreSame(loadedRaiders.Units[2], loadedBuilding.GroundSlotTargets[0], "a slot's target");
-        AssertEqual(0.001f, 0.5f, loadedBuilding.GroundDamageCarry, "the damage carried");
+        AssertEqual(0.001f, 123.5f, loadedBuilding.GroundHP, "the building's HP");
+        Assert.IsTrue(loadedBuilding.IsAttackable, "and it still stands in the fight: Attackable comes from its template");
 
         Assert.IsTrue(planet.Troops.Field.Fighting, "the field's fight flag is saved");
         float attackerX = loadedAttackers.Units[0].X;
