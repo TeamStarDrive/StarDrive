@@ -60,7 +60,6 @@ public class SalvoTests : StarDriveTest
     static void Ready(Troop troop, float x)
     {
         troop.UnitSpeed = 0f;
-        troop.UnitCount = troop.Units.Count;
         foreach (TroopUnit unit in troop.Units)
         {
             unit.Weapon = null;
@@ -117,30 +116,6 @@ public class SalvoTests : StarDriveTest
         AssertEqual(0.031f, 0.2f, times[2]);
         AssertEqual(0.031f, 1.3f, times[3], "and the next salvo its fire delay of 1 s plus the salvo's 0.3 s after the first");
         AssertEqual(0.031f, 0.2f, times[5] - times[3]);
-    }
-
-    [TestMethod]
-    public void AtHalfRateASoldiersSalvoAndTheDelayAfterItTakeTwiceAsLong()
-    {
-        AddGun(salvo: 3, salvoTime: 0.3f, delay: 1f);
-        (TroopUnit shooter, _) = Duel();
-        Troop shooters = Homeworld.Troops.FieldTroops.First(t => t.Units.ContainsRef(shooter));
-        shooters.UnitCount = shooters.Units.Count / 2;
-        AssertEqual(0.001f, 0.5f, shooters.SoldierShare, "setup: each soldier fires at half his weapon's rate");
-        var times = new Array<float>();
-        float now = 0f;
-        UState.EvtOnGroundShot += shot => { if (shot.ShooterUnit == shooter) times.Add(now); };
-
-        for (int i = 0; i < 200; ++i)
-        {
-            now = i * Step;
-            Tick();
-        }
-
-        AssertEqual(6, times.Count, "two salvos of three in 4 s");
-        AssertEqual(0.031f, 0.2f, times[1], "a salvo's shots twice as far apart");
-        AssertEqual(0.031f, 0.4f, times[2]);
-        AssertEqual(0.031f, 2.6f, times[3], "and the next salvo twice its fire delay and salvo time after the first");
     }
 
     [TestMethod]
@@ -262,8 +237,8 @@ public class SalvoTests : StarDriveTest
         Troop squad = Place(Player);
         foreach (TroopUnit unit in squad.Units)
             unit.Weapon = Gun;
-        AssertEqual(0.001f, squad.Units.Count * 4f * squad.SoldierShare * squad.LevelDamageMultiplier, squad.GroundDamagePerSecond(null, hard: false),
-                    "a squad's damage per second counts them too, each soldier at his share of the units the squad weighs");
+        AssertEqual(0.001f, squad.Units.Count * 4f * squad.LevelDamageMultiplier, squad.GroundDamagePerSecond(null, hard: false),
+                    "a squad's damage per second counts them too, each soldier at his weapon's full rate (3471)");
     }
 
     [TestMethod]

@@ -1119,24 +1119,25 @@ namespace Ship_Game
                 for (int s = 0; s < body.GearSlotCount; ++s)
                     items += PieceCost(design.GearAt(figure, s));
             }
-            return items * body.SoldierShare;
+            return items;
         }
 
         public static bool TroopDesignCannotMove(TroopDesign design)
         {
             if (design?.Troop == null || !GetTroopTemplate(design.Troop, out Troop body) || !(body.UnitSpeed > 0f))
                 return false;
+            bool airborne = body.IsAirborne;
             for (int figure = 0; figure < body.Figures; ++figure)
             {
                 float speed = body.UnitSpeed;
                 for (int s = 0; s < body.WeaponSlotCount; ++s)
                     if (GetGroundWeapon(design.WeaponAt(figure, s), out IWeaponTemplate weapon))
-                        speed += weapon.GroundSpeed;
+                        speed += WeaponTemplate.GroundSpeedOn(weapon, airborne);
                 if (GetGroundGear(design.ArmorOf(figure), out GroundGear armor))
-                    speed += armor.GroundSpeed;
+                    speed += armor.SpeedOn(airborne);
                 for (int s = 0; s < body.GearSlotCount; ++s)
                     if (GetGroundGear(design.GearAt(figure, s), out GroundGear piece))
-                        speed += piece.GroundSpeed;
+                        speed += piece.SpeedOn(airborne);
                 if (!(speed > 0f))
                     return true;
             }
@@ -1385,7 +1386,7 @@ namespace Ship_Game
                 TroopsList.Add(troop);
 
                 if (troop.UnitHP <= 0f)
-                    troop.UnitHP = troop.BaseStrength / troop.FireUnits * Troop.HPPerStrength;
+                    troop.UnitHP = !troop.IsVehicle ? Troop.DefaultSoldierHP : troop.Airborne ? Troop.DefaultAirborneHP : Troop.DefaultVehicleHP;
             }
             TroopsDictKeys = TroopsDict.Keys.ToArr();
         }
@@ -2875,6 +2876,8 @@ namespace Ship_Game
             w.SalvoDuration = ValidGroundStat(w, "SalvoTimer", w.SalvoDuration, 0f, float.MaxValue, 0f);
             w.GroundCost = ValidGroundStat(w, "GroundCost", w.GroundCost, 0f, float.MaxValue, 0f);
             w.GroundSpeed = ValidGroundStat(w, "GroundSpeed", w.GroundSpeed, -MostGroundSpeed, MostGroundSpeed, 0f);
+            if (!float.IsNaN(w.AirborneSpeed))
+                w.AirborneSpeed = ValidGroundStat(w, "AirborneSpeed", w.AirborneSpeed, -MostGroundSpeed, MostGroundSpeed, w.GroundSpeed);
             w.SalvoCount = ValidGroundCount(w, "SalvoCount", w.SalvoCount);
             w.ProjectileCount = ValidGroundCount(w, "ProjectileCount", w.ProjectileCount);
             if (!float.IsFinite(w.FireDelay) || w.FireDelay <= 0f)
@@ -2967,6 +2970,8 @@ namespace Ship_Game
             g.Armor = ValidGearLevel(g, "Armor", g.Armor);
             g.APResist = ValidGearLevel(g, "APResist", g.APResist);
             g.GroundSpeed = ValidGearStat(g, "GroundSpeed", g.GroundSpeed, -MostGroundSpeed, MostGroundSpeed);
+            if (!float.IsNaN(g.AirborneSpeed))
+                g.AirborneSpeed = ValidGearStat(g, "AirborneSpeed", g.AirborneSpeed, -MostGroundSpeed, MostGroundSpeed, g.GroundSpeed);
             g.ShieldPowerMax = ValidGearStat(g, "ShieldPowerMax", g.ShieldPowerMax, 0f, MostShieldStat);
             g.ShieldRechargeRate = ValidGearStat(g, "ShieldRechargeRate", g.ShieldRechargeRate, 0f, MostShieldStat);
             g.ShieldRechargeCombatRate = ValidGearStat(g, "ShieldRechargeCombatRate", g.ShieldRechargeCombatRate, 0f, MostShieldStat);
@@ -2995,11 +3000,11 @@ namespace Ship_Game
             return 0;
         }
 
-        static float ValidGearStat(GroundGear g, string field, float value, float min, float max)
+        static float ValidGearStat(GroundGear g, string field, float value, float min, float max, float fallback = 0f)
         {
             if (float.IsFinite(value) && value >= min && value <= max)
                 return value;
-            float valid = Math.Clamp(float.IsFinite(value) ? value : 0f, min, max);
+            float valid = Math.Clamp(float.IsFinite(value) ? value : fallback, min, max);
             Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} has {field} {value}: using {valid}");
             return valid;
         }

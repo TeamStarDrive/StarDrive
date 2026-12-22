@@ -53,6 +53,7 @@ namespace Ship_Game.Gameplay
         int GroundArmorPiercing { get; }
         float GroundCost { get; }
         float GroundSpeed { get; }
+        float AirborneSpeed { get; }
         string GroundPicture { get; }
         float PowerDamage { get; }
         float SiphonDamage { get; }

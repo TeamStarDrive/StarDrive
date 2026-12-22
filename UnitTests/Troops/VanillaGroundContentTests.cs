@@ -109,7 +109,7 @@ public class VanillaGroundContentTests : StarDriveTest
     }
 
     [TestMethod]
-    public void InfantrySquadsHaveTwelveSoldiersTanksAndDronesThreeAndTheLargerCreaturesEight()
+    public void SquadsAreTeamsOfFourSoldiersOrCreaturesOrOneVehicle()
     {
         CreateUniverseAndPlayerEmpire();
         foreach (string troopType in VanillaTroops)
@@ -122,29 +122,31 @@ public class VanillaGroundContentTests : StarDriveTest
                     or "Kulrathi Kite Gunship" or "Kulrathi Battle Sledge" or "Opteris Beetle Gunship" or "Pollop Sky Skrode"
                     or "Pollop Root Crawler" or "Ralyeh Jellyship" or "Ralyeh Shrine Crawler" or "Vulfar Howler"
                     or "Vulfar War Wagon" => 3,
-                "Antlion" or "Wyvern" => 8,
+                "Skeleton" => 20,
+                "Antlion" => 16,
+                "Wyvern" => 12,
                 _ => 12,
             };
             AssertEqual(soldiers, troop.Units.Count, $"{troopType}: soldiers");
-            AssertEqual(soldiers == 12 ? 10 : 3, troop.FireUnits, $"{troopType}: the units its numbers were made for");
         }
         Troop wyvern = ResourceManager.GetTroopTemplate("Wyvern");
-        AssertEqual(2, wyvern.Figures, "eight Wyverns are two teams");
+        AssertEqual(3, wyvern.Figures, "twelve Wyverns are three teams of four (3472)");
         AssertEqual(wyvern.SquadSize, wyvern.Figures * wyvern.TeamSize, "both full");
 
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop tank), "setup: the Spider Tank");
-        int xmlSoldiers = tank.Soldiers, xmlUnits = tank.UnitCount;
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
+        int tankTeams = tank.TeamCount, marineTeams = marine.TeamCount;
         try
         {
-            tank.Soldiers = 0;
-            tank.UnitCount = 0;
-            AssertEqual(3, tank.SquadSize, "a vehicle whose XML gives no soldier count has three");
-            AssertEqual(3, tank.FireUnits, "and its numbers are for three units");
+            tank.TeamCount = 0;
+            marine.TeamCount = 0;
+            AssertEqual(3, tank.SquadSize, "a vehicle whose XML gives no TeamCount has three teams of one (3471)");
+            AssertEqual(12, marine.SquadSize, "and infantry three teams of four");
         }
         finally
         {
-            tank.Soldiers = xmlSoldiers;
-            tank.UnitCount = xmlUnits;
+            tank.TeamCount = tankTeams;
+            marine.TeamCount = marineTeams;
         }
     }
 
@@ -183,7 +185,7 @@ public class VanillaGroundContentTests : StarDriveTest
         Assert.AreEqual(airborne, body.IsAirborne, $"{name}: airborne or not");
         AssertEqual(model.WeaponSlotCount, body.WeaponSlotCount, $"{name}: the {copied}'s weapon slots (3325, 3328)");
         AssertEqual(model.GearSlotCount, body.GearSlotCount, $"{name}: and gear slots");
-        AssertEqual(model.BaseStrength, body.BaseStrength, $"{name}: the {copied}'s strength until the balance pass (3325)");
+        AssertEqual(0.001f, model.UnitHP, body.UnitHP, $"{name}: the {copied}'s HP until the balance pass (3325)");
         AssertEqual(model.UnitArmor, body.UnitArmor, $"{name}: its armor");
         AssertEqual(model.UnitSpeed, body.UnitSpeed, $"{name}: its speed");
         AssertEqual(0.01f, ResourceManager.TroopBodyCost(copied), ResourceManager.TroopBodyCost(name), $"{name}: and its body's price");

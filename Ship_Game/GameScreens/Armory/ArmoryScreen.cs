@@ -1261,8 +1261,9 @@ namespace Ship_Game.GameScreens.Armory
                 row(GameText.ItemArmorAdded, piece.Armor.ToString());
             if (piece.APResist > 0)
                 row(GameText.ItemAPResist, piece.APResist.ToString());
-            if (piece.GroundSpeed != 0f)
-                row(GameText.ItemSpeed, SignedSpeed(piece.GroundSpeed));
+            float pieceSpeed = piece.SpeedOn(Editor.Body?.IsAirborne == true);
+            if (pieceSpeed != 0f)
+                row(GameText.ItemSpeed, SignedSpeed(pieceSpeed));
             if (piece.ShieldPowerMax > 0f)
             {
                 row(GameText.ItemShieldPower, piece.ShieldPowerMax.String(1));
@@ -1336,8 +1337,9 @@ namespace Ship_Game.GameScreens.Armory
                 row(GameText.ItemGuided, Localizer.Token(GameText.Yes), plain);
             if (w.GroundMaxRange < GroundFight.LeastAirborneReach && !airborne)
                 row(GameText.ItemHitsAirborne, Localizer.Token(GameText.No), plain);
-            if (w.GroundSpeed != 0f && !forBuilding)
-                row(GameText.ItemSpeed, SignedSpeed(w.GroundSpeed), plain);
+            float carrierSpeed = WeaponTemplate.GroundSpeedOn(w, airborne);
+            if (carrierSpeed != 0f && !forBuilding)
+                row(GameText.ItemSpeed, SignedSpeed(carrierSpeed), plain);
             row(GameText.GroundDpsSoftHard, WeaponTemplate.SoftHardText(WeaponTemplate.GroundDamagePerSecondWithTechs(w, player.data, hard: false),
                                                                         WeaponTemplate.GroundDamagePerSecondWithTechs(w, player.data, hard: true), 2), plain);
             if (!forBuilding)

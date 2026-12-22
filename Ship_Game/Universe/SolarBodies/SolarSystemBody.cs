@@ -144,7 +144,7 @@ namespace Ship_Game
                     continue;
 
                 float rest = troop.SoakWithShield(unit, damagePerUnit * Troop.HPPerStrength);
-                float dealt = rest - troop.ArmorOf(unit) * troop.SoldierShare;
+                float dealt = rest - troop.ArmorOf(unit);
                 if (dealt > 0f)
                     troop.DamageUnit(unit, dealt);
             }

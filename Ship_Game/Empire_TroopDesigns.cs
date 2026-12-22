@@ -309,20 +309,20 @@ namespace Ship_Game
             for (int f = 0; f < figures; ++f)
                 weapons[f] = f < figures - heavyCount ? main.UID : heavy.UID;
 
-            float speed = body.UnitSpeed + (heavyCount > 0 ? System.Math.Min(main.GroundSpeed, heavy.GroundSpeed) : main.GroundSpeed);
+            float speed = body.UnitSpeed + (heavyCount > 0 ? System.Math.Min(SpeedOn(body, main), SpeedOn(body, heavy)) : SpeedOn(body, main));
             string[][] moreWeapons = MoreWeaponsFor(body, main, ref speed);
             var worn = new Array<GroundGear>();
             GroundGear armor = BestPiece(body, GearSlot.Armor, worn, speed, main);
             if (armor != null)
             {
                 worn.Add(armor);
-                speed += armor.GroundSpeed;
+                speed += SpeedOn(body, armor);
             }
             GroundGear gear = BestPiece(body, GearSlot.Equipment, worn, speed, main);
             if (gear != null)
             {
                 worn.Add(gear);
-                speed += gear.GroundSpeed;
+                speed += SpeedOn(body, gear);
             }
             return new TroopDesign
             {
@@ -339,6 +339,10 @@ namespace Ship_Game
 
         static bool Stops(Troop body, float speed) => body.UnitSpeed > 0f && !(speed > 0f);
 
+        static float SpeedOn(Troop body, IWeaponTemplate w) => WeaponTemplate.GroundSpeedOn(w, body.IsAirborne);
+
+        static float SpeedOn(Troop body, GroundGear piece) => piece.SpeedOn(body.IsAirborne);
+
         string[][] MoreWeaponsFor(Troop body, IWeaponTemplate main, ref float speed)
         {
             int slots = body.WeaponSlotCount;
@@ -346,7 +350,7 @@ namespace Ship_Game
                 return Empty<string[]>.Array;
             GroundTarget otherKind = main.GroundTarget == GroundTarget.Buildings ? GroundTarget.Units : GroundTarget.Buildings;
             IWeaponTemplate other = BestGroundWeapon(body, otherKind, speed, main);
-            if (other == null || !(GroundFight.AimFactor(other, main, keepsRange: false, System.Math.Max(speed + other.GroundSpeed, 0f),
+            if (other == null || !(GroundFight.AimFactor(other, main, keepsRange: false, System.Math.Max(speed + SpeedOn(body, other), 0f),
                                                        data.MinimumTroopLevel, false) > 0f))
                 other = main;
             var carried = new Array<IWeaponTemplate> { main };
@@ -359,7 +363,7 @@ namespace Ship_Game
                 if (!AddsStrength(body, main, carried, next, speed))
                     break;
                 carried.Add(next);
-                speed += next.GroundSpeed;
+                speed += SpeedOn(body, next);
                 more.Add(next.UID);
             }
             return more.Count > 0 ? new[] { more.ToArray() } : Empty<string[]>.Array;
@@ -367,7 +371,7 @@ namespace Ship_Game
 
         bool AddsStrength(Troop body, IWeaponTemplate main, Array<IWeaponTemplate> carried, IWeaponTemplate next, float speed)
         {
-            float after = speed + next.GroundSpeed;
+            float after = speed + SpeedOn(body, next);
             return !Stops(body, after) && LandedDps(main, carried, next, after) > LandedDps(main, carried, null, speed);
         }
 
@@ -394,7 +398,7 @@ namespace Ship_Game
                 if (next == null)
                     break;
                 worn.Add(next);
-                speed += next.GroundSpeed;
+                speed += SpeedOn(body, next);
                 more.Add(next.UID);
             }
             return more.Count > 0 ? new[] { more.ToArray() } : Empty<string[]>.Array;
@@ -426,12 +430,12 @@ namespace Ship_Game
             float bestRating = EffectiveHPWith(body, worn, null) * AimWith(main, speed, worn, null);
             foreach (GroundGear piece in ResourceManager.AllGroundGear)
             {
-                if (!CanWear(body, piece, slot) || worn.ContainsRef(piece) || Stops(body, speed + piece.GroundSpeed))
+                if (!CanWear(body, piece, slot) || worn.ContainsRef(piece) || Stops(body, speed + SpeedOn(body, piece)))
                     continue;
-                float rating = EffectiveHPWith(body, worn, piece) * AimWith(main, speed + piece.GroundSpeed, worn, piece);
+                float rating = EffectiveHPWith(body, worn, piece) * AimWith(main, speed + SpeedOn(body, piece), worn, piece);
                 if (rating > bestRating
-                    || best != null && rating == bestRating && (piece.GroundSpeed > best.GroundSpeed
-                                        || piece.GroundSpeed == best.GroundSpeed && (piece.GroundCost < best.GroundCost
+                    || best != null && rating == bestRating && (SpeedOn(body, piece) > SpeedOn(body, best)
+                                        || SpeedOn(body, piece) == SpeedOn(body, best) && (piece.GroundCost < best.GroundCost
                                                                                      || piece.GroundCost == best.GroundCost
                                                                                         && string.CompareOrdinal(piece.UID, best.UID) < 0)))
                 {
@@ -459,13 +463,13 @@ namespace Ship_Game
             float longDps = 0f, shortDps = 0f;
             foreach (IWeaponTemplate w in ResourceManager.GroundWeapons)
             {
-                if (!CanArm(body, w) || Stops(body, speed + w.GroundSpeed))
+                if (!CanArm(body, w) || Stops(body, speed + SpeedOn(body, w)))
                     continue;
                 if (aim != null && w.GroundTarget != aim && w.GroundTarget != GroundTarget.Any)
                     continue;
 
                 float dps = DamagePerSecondAimedAt(w, aim)
-                          * GroundFight.AimFactor(w, lead ?? w, keepsRange: false, System.Math.Max(speed + w.GroundSpeed, 0f), data.MinimumTroopLevel, false);
+                          * GroundFight.AimFactor(w, lead ?? w, keepsRange: false, System.Math.Max(speed + SpeedOn(body, w), 0f), data.MinimumTroopLevel, false);
                 if (w.GroundMaxRange < ShortGroundRange)
                     KeepStronger(ref bestShort, ref shortDps, w, dps);
                 else

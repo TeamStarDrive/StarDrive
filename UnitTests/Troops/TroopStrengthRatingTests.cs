@@ -14,11 +14,10 @@ using static UnitTests.Troops.FieldSetup;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// Each soldier has the HP of one of his troop's units, 10 for a Space Marine, so a Space Marines squad of twelve has 120;
-/// they fire at 10/12 of their weapon's rate, for the ten units the squad weighs. A troop's Strength is a combat rating
-/// from its living units' HP and their weapons' damage per second, armor weighed against a rifle shot: a fresh level-0
-/// Space Marines squad with the Basic Rifle has 1.2 times the HP and twice the damage of the 10-rated reference, so
-/// 10 x sqrt(2.4), about 15.5. It
+/// The tests pin a Space Marine at 10 HP, so a squad of twelve has 120; every soldier fires at his weapon's own rate
+/// (3471). A troop's Strength is a combat rating from its living units' HP and their weapons' damage per second, armor
+/// weighed against a reference shot: 10 for the reference squad, times the root of its HP and damage over the
+/// reference squad's, so it grows with the root of its HP. It
 /// rises with better weapons and levels and falls with wounds and deaths; a squad without weapons rates 0 but lives
 /// while it has HP. A landing injury comes as 10 HP a point. A weapon's GroundTarget makes it fire at a building
 /// while one stands, or at units while any are on the field; without one a unit on the move goes for the nearer, and
@@ -40,10 +39,22 @@ public class TroopStrengthRatingTests : StarDriveTest
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         Player.data.Traits.GroundCombatModifier = 0f;
         Enemy.data.Traits.GroundCombatModifier = 0f;
+        MarineType = ResourceManager.GetTroopTemplate("Space Marine");
+        MarineHP = MarineType.UnitHP;
+        MarineType.UnitHP = 10f;
+        FreshMarines = Marines(Player).ActualStrengthMax;
     }
 
+    readonly Troop MarineType;
+    readonly float MarineHP;
+    readonly float FreshMarines;
+
     [TestCleanup]
-    public void RemoveTestWeapons() => ResourceManager.RemoveGroundWeaponForTesting(Gun);
+    public void RemoveTestWeapons()
+    {
+        ResourceManager.RemoveGroundWeaponForTesting(Gun);
+        MarineType.UnitHP = MarineHP;
+    }
 
     static void AddGun(GroundTarget target)
     {
@@ -62,8 +73,6 @@ public class TroopStrengthRatingTests : StarDriveTest
             unit.Cooldown = 0f;
         }
     }
-
-    static readonly float FreshMarines = 10f * (float)Math.Sqrt(2.4);
 
     static Troop Marines(Empire owner)
     {
@@ -90,18 +99,17 @@ public class TroopStrengthRatingTests : StarDriveTest
     bool Tick() => GroundFight.Update(Homeworld, 0.02f);
 
     [TestMethod]
-    public void ASpaceMarineHas10HPAndAFreshSquadOfTwelveWithTheBasicRifleIsStrength15Point5()
+    public void AFreshSquadRatesAsItsTemplateAndItsRatingGrowsWithTheRootOfItsHP()
     {
         Troop marines = Marines(Player);
 
         AssertEqual(12, marines.Units.Count, "a Space Marines squad has twelve soldiers");
-        Assert.IsTrue(marines.Units.All(u => u.HP.AlmostEqual(10f)), "each Space Marine has 10 HP");
-        AssertEqual(0.001f, 120f, marines.HP, "twelve of them");
-        AssertEqual(0.001f, 1f, ResourceManager.GetGroundWeaponOrNull("Basic Rifle").FireDelay, "the rifle fires every second");
-        AssertEqual(0.001f, 15.4919f, marines.Strength,
-                    "1.2 times the HP and twice the damage of the 10-rated reference squad: 10 x sqrt(1.2 x 2)");
-        AssertEqual(0.001f, FreshMarines, marines.ActualStrengthMax, "and that is its max");
+        AssertEqual(0.001f, 120f, marines.HP, "of 10 HP each");
+        AssertEqual(0.001f, FreshMarines, marines.Strength, "a fresh squad rates its max");
         AssertEqual(0.001f, FreshMarines, ResourceManager.GetTroopTemplate("Space Marine").Strength, "its template rates the same");
+
+        MarineType.UnitHP = 40f;
+        AssertEqual(0.001f, FreshMarines * 2f, Marines(Player).ActualStrengthMax, "four times the HP rates twice as high");
     }
 
     [TestMethod]

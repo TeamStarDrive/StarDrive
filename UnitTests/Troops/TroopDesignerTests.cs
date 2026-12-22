@@ -38,7 +38,7 @@ public class TroopDesignerTests : StarDriveTest
     const string Carbine = "TEST_TDCarbine";
     readonly string Folder;
     readonly Troop Tank;
-    readonly int TankWeaponSlots, TankGearSlots, TankSoldiers;
+    readonly int TankWeaponSlots, TankGearSlots, TankTeams;
     TroopDesignEditor Editor;
 
     public TroopDesignerTests()
@@ -58,7 +58,7 @@ public class TroopDesignerTests : StarDriveTest
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Tank), "setup: the Spider Tank");
         TankWeaponSlots = Tank.WeaponSlots;
         TankGearSlots = Tank.GearSlots;
-        TankSoldiers = Tank.Soldiers;
+        TankTeams = Tank.TeamCount;
         Editor = new TroopDesignEditor(Player);
     }
 
@@ -67,7 +67,7 @@ public class TroopDesignerTests : StarDriveTest
     {
         Tank.WeaponSlots = TankWeaponSlots;
         Tank.GearSlots = TankGearSlots;
-        Tank.Soldiers = TankSoldiers;
+        Tank.TeamCount = TankTeams;
         foreach (TroopDesign design in ResourceManager.TroopDesigns.Where(d => d.IsPlayerDesign).ToArray())
             ResourceManager.RemoveTroopDesignForTesting(design.Name);
         ResourceManager.PlayerTroopDesignsFolderForTesting = null;
@@ -131,8 +131,8 @@ public class TroopDesignerTests : StarDriveTest
         var tanks = new TroopDesignEditor(Player);
         Assert.IsTrue(tanks.NewDesign(Tank), "setup: a tank design");
         IWeaponTemplate cannon = ResourceManager.GetGroundWeaponOrNull(Cannon);
-        AssertEqual(0.001f, cannon.GroundCost * Tank.SoldierShare * Player.TroopCostModifier, tanks.ActualItemCost(cannon),
-                    "a weapon's price is for each slot it fills, each vehicle at its share of the squad (3219)");
+        AssertEqual(0.001f, cannon.GroundCost * Player.TroopCostModifier, tanks.ActualItemCost(cannon),
+                    "a weapon's price is for each slot it fills, each vehicle paying in full (3219, 3471)");
     }
 
     [TestMethod]
@@ -374,11 +374,11 @@ public class TroopDesignerTests : StarDriveTest
         Assert.IsTrue(editor.Squad.Units.Skip(4).Take(4).All(u => u.Weapon == Rifle) && editor.Squad.Units.Count(u => u.Weapon == Rifle) == 4,
                       "its four soldiers carry it in the squad shown");
         float basic = ResourceManager.GetGroundWeaponOrNull("Basic Rifle").GroundCost;
-        AssertEqual(0.001f, before + 4 * (5f - basic) * (10f / 12f) * editor.Cost / editor.Squad.BaseCost, editor.Cost,
-                    "and the squad pays for four rifles, each soldier at his share, 10 units over 12 soldiers");
+        AssertEqual(0.001f, before + 4 * (5f - basic) * editor.Cost / editor.Squad.BaseCost, editor.Cost,
+                    "and the squad pays for four rifles, each soldier in full (3471)");
         float modifier = (1 + Player.DifficultyModifiers.TroopCostMod) * Player.Universe.ProductionPace;
-        AssertEqual(0.001f, 5f * (10f / 12f) * modifier, editor.ActualItemCost(ResourceManager.GetGroundWeaponOrNull(Rifle)),
-                    "the gear list prices a rifle for one soldier at his share");
+        AssertEqual(0.001f, 5f * modifier, editor.ActualItemCost(ResourceManager.GetGroundWeaponOrNull(Rifle)),
+                    "the gear list prices a rifle for one soldier, in full");
 
         Assert.IsTrue(editor.PutAll(LoadoutKind.Weapons, Carbine), "a double-click gives a weapon to every team");
         CollectionAssert.AreEqual(Enumerable.Repeat(Carbine, 3).ToArray(), Teams(editor));
@@ -682,7 +682,7 @@ public class TroopDesignerTests : StarDriveTest
                 Assert.IsTrue(weapon.X >= card.X && weapon.Right <= card.Right, $"{body}: and stay inside the card");
                 Assert.IsTrue(card.Bottom <= 1050f - 70f, $"{body}: the cards fit a 1050 px screen");
             }
-            Tank.Soldiers = 1;
+            Tank.TeamCount = 1;
             Assert.IsTrue(screen.Editor.NewDesign(Tank), "setup: a lone tank's design");
             screen.OnDesignChanged();
             Assert.AreEqual(new Vector2(144f, 144f), screen.SlotRectForTesting(0, LoadoutKind.Weapons).Size,
@@ -844,7 +844,7 @@ public class TroopDesignerTests : StarDriveTest
     {
         Tank.WeaponSlots = 6;
         Tank.GearSlots = 4;
-        Tank.Soldiers = 1;
+        Tank.TeamCount = 1;
         bool paused = UState.Paused;
         ArmoryScreen screen = TankScreen();
         try
@@ -876,7 +876,7 @@ public class TroopDesignerTests : StarDriveTest
     [TestMethod]
     public void MoreThanFiveTeamsScrollALineOfFiveAtATime()
     {
-        Tank.Soldiers = 12;
+        Tank.TeamCount = 12;
         bool paused = UState.Paused;
         ArmoryScreen screen = TankScreen();
         try
@@ -920,12 +920,12 @@ public class TroopDesignerTests : StarDriveTest
         });
         Player.UnlockEmpireGroundGear("TEST_CardVest");
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
-        int soldiers = marine.Soldiers;
+        int teams = marine.TeamCount;
         bool paused = UState.Paused;
         ArmoryScreen screen = null;
         try
         {
-            marine.Soldiers = 16;
+            marine.TeamCount = 4;
             screen = new ArmoryScreen(Universe, null);
             screen.LoadContent();
             TroopDesignEditor editor = screen.Editor;
@@ -947,7 +947,7 @@ public class TroopDesignerTests : StarDriveTest
             AssertEqual(marine.UnitAPResist + 2, rifles.Resist, "a team's AP resist is its body's and its pieces' (3438)");
             AssertEqual(marine.UnitAPResist, carbines.Resist, "and only its own team's");
             Assert.AreEqual(Carbine, carbines.Weapon?.UID, "a team shows its own weapon's range");
-            AssertEqual(0.01f, 4f * (5f - 4f) * marine.SoldierShare * Player.TroopCostModifier, rifles.Cost - carbines.Cost,
+            AssertEqual(0.01f, 4f * (5f - 4f) * Player.TroopCostModifier, rifles.Cost - carbines.Cost,
                         "a team's cost counts its own weapon");
 
             float cost = 0f, dps = 0f;
@@ -1007,18 +1007,10 @@ public class TroopDesignerTests : StarDriveTest
                         editor.StatsOf(1).HitChance, "with its gear's better aim, as the fight counts it");
             Assert.IsTrue(editor.StatsOf(1).HitChance > carbine.HitChance, "so the Scope raises it");
 
-            marine.Soldiers = 18;
-            Assert.IsTrue(editor.NewDesign(marine), "setup: 18 soldiers, so a last team of 2");
-            screen.OnDesignChanged();
-            cost = 0f;
-            for (int f = 0; f < editor.Figures; ++f)
-                cost += editor.StatsOf(f).Cost;
-            AssertEqual(0.01f, editor.Cost, cost, "a smaller last team's cost still adds up to the squad's");
-            AssertEqual(0.01f, editor.StatsOf(0).Cost / 2f, editor.StatsOf(4).Cost, "the last team, of 2, costs half one of 4");
         }
         finally
         {
-            marine.Soldiers = soldiers;
+            marine.TeamCount = teams;
             screen?.Dispose();
             UState.Paused = paused;
             ResourceManager.RemoveGroundGearForTesting("TEST_CardVest");
@@ -1089,7 +1081,7 @@ public class TroopDesignerTests : StarDriveTest
     [TestMethod]
     public void ACardIsFramedAsThePanelsAreWithItsNumberInTheFramesTabAboveItsPictures()
     {
-        Tank.Soldiers = 10;
+        Tank.TeamCount = 10;
         bool paused = UState.Paused;
         ArmoryScreen screen = TankScreen();
         try

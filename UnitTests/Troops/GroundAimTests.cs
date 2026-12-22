@@ -245,8 +245,7 @@ public class GroundAimTests : StarDriveTest
     {
         IWeaponTemplate rifle = Weapon("Basic Rifle");
         Troop plain = Squad("Space Marine");
-        float fresh = 10f * Root(2.4f);
-        AssertEqual(0.001f, fresh, plain.StrengthFor(Player), "setup: fresh Space Marines are 10 x sqrt(1.2 x 2)");
+        float fresh = plain.StrengthFor(Player);
 
         Troop jets = Squad("Space Marine", "Jump Jets");
         AssertEqual(0.001f, fresh * Root(GroundFight.AimFactor(rifle, rifle, false, 8f, 0, false)), jets.StrengthFor(Player),
@@ -354,16 +353,26 @@ public class GroundAimTests : StarDriveTest
     [TestMethod]
     public void TheAIRatesGearWithTheArmorItAlreadyWears()
     {
-        Enemy.UnlockEmpireTroop("Space Marine");
-        Enemy.UnlockEmpireGroundGear("Personal Shield");
-        Enemy.UnlockEmpireGroundGear("Scope");
-        Assert.AreEqual("Personal Shield", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
-                        "setup: on a soldier without armor a shield adds more than a Scope");
-        Enemy.UnlockEmpireGroundGear("Crystal Weave");
-        TroopDesign design = Enemy.AutomaticTroopDesign("Space Marine");
-        Assert.AreEqual("Crystal Weave", design.ArmorOf(0), "setup: he wears the best armor");
-        Assert.AreEqual("Scope", design.GearOf(0),
-                        "over that armor the Scope adds more, as armor multiplies his HP but not a shield's points (3251)");
+        Troop marine = ResourceManager.GetTroopTemplate("Space Marine");
+        float hp = marine.UnitHP;
+        marine.UnitHP = 10f;
+        try
+        {
+            Enemy.UnlockEmpireTroop("Space Marine");
+            Enemy.UnlockEmpireGroundGear("Personal Shield");
+            Enemy.UnlockEmpireGroundGear("Scope");
+            Assert.AreEqual("Personal Shield", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
+                            "setup: on a soldier of 10 HP without armor a shield adds more than a Scope");
+            Enemy.UnlockEmpireGroundGear("Crystal Weave");
+            TroopDesign design = Enemy.AutomaticTroopDesign("Space Marine");
+            Assert.AreEqual("Crystal Weave", design.ArmorOf(0), "setup: he wears the best armor");
+            Assert.AreEqual("Scope", design.GearOf(0),
+                            "over that armor the Scope adds more, as armor multiplies his HP but not a shield's points (3251)");
+        }
+        finally
+        {
+            marine.UnitHP = hp;
+        }
     }
 
     [TestMethod]

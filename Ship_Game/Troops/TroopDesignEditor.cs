@@ -336,8 +336,8 @@ namespace Ship_Game
         public float BodyCost => Body == null ? 0f : ResourceManager.TroopBodyCost(Body.Name) * CostModifier;
         public float Cost => Squad?.ActualCost(Player) ?? 0f;
         public float LoadoutCost => Math.Max(Cost - BodyCost, 0f);
-        public float ActualItemCost(IWeaponTemplate weapon) => weapon.GroundCost * (Body?.SoldierShare ?? 1f) * CostModifier;
-        public float ActualPieceCost(GroundGear piece) => piece.GroundCost * (Body?.SoldierShare ?? 1f) * CostModifier;
+        public float ActualItemCost(IWeaponTemplate weapon) => weapon.GroundCost * CostModifier;
+        public float ActualPieceCost(GroundGear piece) => piece.GroundCost * CostModifier;
         float CostModifier => Player.TroopCostModifier;
 
         public struct TeamStats

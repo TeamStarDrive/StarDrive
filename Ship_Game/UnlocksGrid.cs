@@ -132,9 +132,9 @@ namespace Ship_Game
                 Sentence(GameText.GroundGearHitChance, (piece.HitChanceBonus * 100f).String(0));
             if (piece.Stabilized)
                 Sentence(GameText.GroundGearStabilized);
-            string speed = SpeedSentence(piece.GroundSpeed);
+            string speed = SpeedSentence(piece.GroundSpeed) + AirborneSpeedSentence(piece.GroundSpeed, piece.AirborneSpeed);
             if (speed.Length > 0)
-                text += (text.Length > 0 ? " " : "") + speed;
+                text += (text.Length > 0 ? " " : "") + speed.Trim();
             return text;
         }
 
@@ -143,6 +143,16 @@ namespace Ship_Game
             if (speed < 0f)
                 return string.Format(Localizer.Token(GameText.GroundGearSlows), (-speed).String(2));
             return speed > 0f ? string.Format(Localizer.Token(GameText.GroundGearSpeedsUp), speed.String(2)) : "";
+        }
+
+        static string AirborneSpeedSentence(float ground, float airborne)
+        {
+            if (float.IsNaN(airborne) || airborne == ground)
+                return "";
+            if (airborne < 0f)
+                return " " + string.Format(Localizer.Token(GameText.GroundAirborneSlows), (-airborne).String(2));
+            return " " + (airborne > 0f ? string.Format(Localizer.Token(GameText.GroundAirborneSpeedsUp), airborne.String(2))
+                                         : Localizer.Token(GameText.GroundAirborneSameSpeed));
         }
 
         public static string GroundWeaponStats(IWeaponTemplate weapon)
@@ -165,9 +175,9 @@ namespace Ship_Game
             };
             if (weapon.GroundArmorPiercing > 0)
                 stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponPiercesArmor), weapon.GroundArmorPiercing);
-            string speed = SpeedSentence(weapon.GroundSpeed);
+            string speed = SpeedSentence(weapon.GroundSpeed) + AirborneSpeedSentence(weapon.GroundSpeed, weapon.AirborneSpeed);
             if (speed.Length > 0)
-                stats += " " + speed;
+                stats += " " + speed.Trim();
             return stats + " " + Localizer.Token(aims);
         }
 

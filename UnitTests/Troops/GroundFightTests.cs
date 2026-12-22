@@ -31,7 +31,6 @@ public class GroundFightTests : StarDriveTest
     const string Gun = "TEST_FightGun";
     const string Rifle = "TEST_FightRifle";
     const int SquadUnits = 12;
-    const float MarineShare = 10f / 12f;
     readonly Planet Homeworld;
 
     public GroundFightTests()
@@ -206,7 +205,7 @@ public class GroundFightTests : StarDriveTest
         {
             Assert.IsTrue(unit.X >= 0f && unit.X <= GroundFight.EntrySpread, $"an invader enters at the left: {unit.X}");
             Assert.IsTrue(GroundFight.InStaging(unit), "in the staging area");
-            Assert.IsTrue(unit.Cooldown >= 0f && unit.Cooldown <= 8f / MarineShare + 0.001f, "a random part of the fire delay, longer at the squad's 10/12 rate");
+            Assert.IsTrue(unit.Cooldown >= 0f && unit.Cooldown <= 8f + 0.001f, "a random part of the fire delay");
         }
         Assert.IsTrue(defenders.Units.All(u => From(u, garrison) <= GroundFight.StartSpread + 0.001f), "the squad already there takes the garrison's spot");
 
@@ -383,7 +382,7 @@ public class GroundFightTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AUnitStopsBackingAwayOnceItsTargetIsWithin10InMelee()
+    public void AUnitStopsBackingAwayOnceItsTargetIsWithin5InMelee()
     {
         DisarmBuildings(Homeworld);
         AddWeapon(Gun, damage: 1f, hit: 0f, range: 40f);
@@ -391,7 +390,7 @@ public class GroundFightTests : StarDriveTest
         Troop walkers = Place("Space Marine", Player);
         Arm(targets, Gun);
         Arm(walkers, Gun);
-        Deploy(targets, 158f, 60f);
+        Deploy(targets, 154f, 60f);
         Deploy(walkers, 150f, 60f);
 
         for (int i = 0; i < 10; ++i)
@@ -399,7 +398,7 @@ public class GroundFightTests : StarDriveTest
         foreach (TroopUnit unit in walkers.Units)
         {
             Assert.IsNotNull(unit.Target, "setup: it fires at a soldier that can walk");
-            AssertEqual(0.001f, 150f, unit.X, "a target 8 away is in melee, so it stands and fights");
+            AssertEqual(0.001f, 150f, unit.X, "a target 4 away is in melee, so it stands and fights (3486)");
             Assert.IsFalse(unit.Moving, "and fires standing");
         }
     }
@@ -484,8 +483,8 @@ public class GroundFightTests : StarDriveTest
         foreach (TroopUnit unit in walkers.Units)
         {
             float backed = 150f - unit.X;
-            Assert.IsTrue(backed > 21.5f && backed < 25.5f,
-                          $"it backs away until the chaser, gaining a quarter of its speed, is within 10: about 24 in all: {backed}");
+            Assert.IsTrue(backed > 36f && backed < 40.5f,
+                          $"it backs away until the chaser, gaining a quarter of its speed, is within 5: about 39 in all: {backed}");
             Assert.IsTrue(Between(unit, unit.Target) < 2f, "then the chaser closes in to its own range");
             Assert.IsFalse(unit.Moving, "and the two fight it out in melee, standing");
         }
@@ -567,7 +566,6 @@ public class GroundFightTests : StarDriveTest
             Arm(attackers, null);
             attackers.Units[0].Weapon = Gun;
             attackers.Units[0].Cooldown = 0f;
-            attackers.UnitCount = attackers.Units.Count;
             foreach (TroopUnit unit in attackers.Units)
                 unit.HP = 1000f;
             for (int slot = 0; slot < b.GroundSlots; ++slot)
@@ -781,13 +779,13 @@ public class GroundFightTests : StarDriveTest
         squad.Units[0].Weapon = Rifle;
         for (int i = 1; i < squad.Units.Count; ++i)
             squad.Units[i].Weapon = Gun;
-        AssertEqual(0.001f, (0.2f + (SquadUnits - 1) * 0.1f) * MarineShare, squad.GroundDamagePerSecond(Player, hard: false),
-                    "each living soldier's damage after its hit chance, at 10/12 rate: 12 soldiers fire for the 10 units the squad weighs");
+        AssertEqual(0.001f, (0.2f + (SquadUnits - 1) * 0.1f), squad.GroundDamagePerSecond(Player, hard: false),
+                    "each living soldier's damage after its hit chance, every soldier at his weapon's full rate (3471)");
         Assert.AreEqual($"{Rifle}, {Gun}", squad.WeaponNames(), "each weapon once");
 
         squad.Level = 2;
         squad.DamageUnit(squad.Units[1], 1000f);
-        AssertEqual(0.001f, (0.2f + (SquadUnits - 2) * 0.1f) * MarineShare * 1.1f, squad.GroundDamagePerSecond(Player, hard: false), "dead soldiers do not count, the level does");
+        AssertEqual(0.001f, (0.2f + (SquadUnits - 2) * 0.1f) * 1.1f, squad.GroundDamagePerSecond(Player, hard: false), "dead soldiers do not count, the level does");
         AssertEqual(SquadUnits - 1, squad.LivingUnits, "living units");
         AssertEqual(SquadUnits, squad.TotalUnits, "the squad's size");
 
@@ -884,7 +882,7 @@ public class GroundFightTests : StarDriveTest
     }
 
     [TestMethod]
-    public void EachSoldierFiresAtHisWeaponsRateTimesTheUnitsHisSquadWeighsOverItsSoldiers()
+    public void EachSoldierFiresAtHisWeaponsOwnRate()
     {
         DisarmBuildings(Homeworld);
         AddWeapon(Gun, damage: 1f, hit: 0f, delay: 1f);
@@ -893,14 +891,10 @@ public class GroundFightTests : StarDriveTest
         Deploy(shooters);
         Arm(targets, null);
         Arm(shooters, Gun);
-        AssertEqual(0.001f, MarineShare, shooters.SoldierShare, "setup: twelve soldiers for the ten units a squad of marines weighs");
 
         Tick(dt: 0.1f);
-        Assert.IsTrue(shooters.Units.All(u => u.Cooldown.AlmostEqual(1.2f, 0.001f)),
-                      "after his shot a soldier waits 1.2 s with a 1 s weapon, so twelve fire as ten units did");
-
-        Troop tanks = ResourceManager.CreateTroop("Spider Tank", Player);
-        AssertEqual(0.001f, 1f, tanks.SoldierShare, "3 tanks for the 3 units their squad weighs, each firing at his weapon's rate");
+        Assert.IsTrue(shooters.Units.All(u => u.Cooldown.AlmostEqual(1f, 0.001f)),
+                      "after his shot a soldier waits 1 s with a 1 s weapon: all twelve fire at their weapon's rate (3471)");
     }
 
     [TestMethod]
@@ -1033,8 +1027,6 @@ public class GroundFightTests : StarDriveTest
         AddWeapon(Gun, damage: 1f, hit: 0f, delay: 8f);
         Troop ours = Place("Space Marine", Player);
         Troop theirs = Place("Space Marine", Enemy);
-        ours.UnitCount = theirs.UnitCount = 6;
-        AssertEqual(0.001f, 0.5f, ours.SoldierShare, "setup: twelve soldiers weighing six units fire at half rate");
         Arm(ours, Gun);
         Arm(theirs, Gun);
         Assert.IsFalse(Tick(), "setup: at peace they do not fight");
@@ -1047,10 +1039,8 @@ public class GroundFightTests : StarDriveTest
         Assert.IsTrue(ours.Units.All(u => From(u, garrison) <= GroundFight.StartSpread + 0.001f), "nobody entered: the owner's squad takes the garrison's spot");
         Assert.IsTrue(theirs.Units.All(u => From(u, invaders) <= GroundFight.StartSpread + 0.001f), "and the other the invaders' spot");
         foreach (TroopUnit unit in ours.Units.Concat(theirs.Units))
-            Assert.IsTrue(unit.Cooldown >= 0f && unit.Cooldown <= 16.001f, "a random part of the fire delay, twice as long at half rate");
+            Assert.IsTrue(unit.Cooldown >= 0f && unit.Cooldown <= 8.001f, "a random part of the fire delay");
         Assert.IsTrue(ours.Units.Concat(theirs.Units).Select(u => u.Cooldown).Distinct().ToArray().Length > 1, "the cooldowns are staggered");
-        Assert.IsTrue(ours.Units.Concat(theirs.Units).Max(u => u.Cooldown) > 8f,
-                      "over the longer cycle of a soldier firing at half rate, so some wait longer than the weapon's fire delay of 8");
     }
 
     [TestMethod]

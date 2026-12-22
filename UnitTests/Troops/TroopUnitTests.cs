@@ -10,9 +10,9 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// A troop is a squad of soldiers: its troop type's soldier count, 12 when the XML leaves it out, each with the HP of
-/// one of its troop's units when the XML gives no unit HP: 10 for each point of the XML Strength split across its
-/// UnitCount, so a squad has more HP than its Strength says when it has more soldiers than units. HP is the living soldiers'
+/// A troop is a squad of soldiers: its troop type's TeamCount teams, 3 when the XML leaves it out, of 4 soldiers or
+/// creatures or of 1 vehicle (3471, 3472), each with its type's UnitHP: 20 for a soldier, 200 for a ground vehicle and
+/// 120 for an airborne one when the XML gives none. The tests pin the Space Marine at 10 HP. HP is the living soldiers'
 /// total; damage and healing given in strength points come as 10 HP each. Damage goes to the weakest living soldier
 /// first, so soldiers fall one at a time; healing tops up the wounded, then brings fallen soldiers back one at a time.
 /// Each level adds 5% to every soldier's max HP. Soldiers and their HP are saved.
@@ -23,12 +23,21 @@ public class TroopUnitTests : StarDriveTest
     const string Carrier = "TEST_Excalibur-Class Supercarrier";
     readonly Planet Homeworld;
 
+    readonly Troop MarineType;
+    readonly float MarineHP;
+
     public TroopUnitTests()
     {
         LoadStarterShips(Carrier);
         CreateUniverseAndPlayerEmpire();
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
+        MarineType = ResourceManager.GetTroopTemplate("Space Marine");
+        MarineHP = MarineType.UnitHP;
+        MarineType.UnitHP = 10f;
     }
+
+    [TestCleanup]
+    public void RestoreTheMarine() => MarineType.UnitHP = MarineHP;
 
     const int InfantryUnits = 12;
 
@@ -55,15 +64,19 @@ public class TroopUnitTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ANewSquadHasItsTypesSoldierCountEachWithTheHPOfOneOfItsUnits()
+    public void ANewSquadHasItsTypesTeamsEachSoldierWithItsTypesUnitHP()
     {
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
-        AssertHPs(marine, Squad(10f), "Space Marine, no soldier or unit count in its XML: 12 soldiers of 10 HP, as one of its 10 units");
+        AssertHPs(marine, Squad(10f), "Space Marine, TeamCount 3 in its XML: three teams of four, each soldier with its type's HP");
         Assert.IsTrue(marine.IsHealthFull, "a new squad is at full health");
 
         Troop wyvern = ResourceManager.CreateTroop("Wyvern", Player);
-        AssertHPs(wyvern, new[] { 50f, 50f, 50f, 50f, 50f, 50f, 50f, 50f }, "Wyvern, 8 soldiers of 50 HP, its Strength of 15 split across 3 units");
-        AssertEqual(0.001f, 400f, wyvern.MaxHP, "so the squad has 8 / 3 times the HP its Strength says");
+        float wyvernHP = ResourceManager.GetTroopTemplate("Wyvern").UnitHP;
+        AssertHPs(wyvern, Enumerable.Repeat(wyvernHP, 12).ToArray(), "Wyvern, TeamCount 3 in its XML: twelve creatures in teams of four (3472)");
+
+        AssertEqual(0.001f, Troop.DefaultSoldierHP, MarineHP, "a soldier whose XML gives no UnitHP has 20 (3471)");
+        AssertEqual(0.001f, Troop.DefaultVehicleHP, ResourceManager.GetTroopTemplate("Spider Tank").UnitHP, "a ground vehicle 200");
+        AssertEqual(0.001f, Troop.DefaultAirborneHP, ResourceManager.GetTroopTemplate("Federation Gunship").UnitHP, "an airborne vehicle 120");
     }
 
     [TestMethod]

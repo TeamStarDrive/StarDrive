@@ -48,7 +48,6 @@ namespace Ship_Game
         [StarData] public bool LandedThisTurn;
         [StarData] public string TexturePath;
         [StarData] public int WhichFrame = 1;
-        [XmlElement(ElementName = "Strength")] public float BaseStrength;
         [StarData] public int HardAttack;
         [StarData] public int SoftAttack;
         [StarData] public string Class;
@@ -56,8 +55,7 @@ namespace Ship_Game
         public bool Airborne;
         [StarData] public float Cost;
         [StarData] public string Type;
-        [StarData] public int UnitCount;
-        [StarData] public int Soldiers;
+        [StarData] public int TeamCount;
         [StarData] public int WeaponSlots;
         [StarData] public int GearSlots;
         [StarData] public string Design;
@@ -119,7 +117,7 @@ namespace Ship_Game
                     for (int p = 0; p < unit.Pieces; ++p)
                         items += ResourceManager.PieceCost(unit.PieceAt(p));
                 }
-                return ResourceManager.TroopBodyCost(Name) + items * SoldierShare;
+                return ResourceManager.TroopBodyCost(Name) + items;
             }
         }
 
@@ -413,7 +411,7 @@ namespace Ship_Game
 
         public const float LevelBonus = 0.05f; // each level adds 5% to unit HP and weapon damage
         public const float HPPerStrength = 10f;
-        public const float ReferenceSquadHP = 100f;
+        public const float ReferenceSquadHP = 200f;
         public const float ReferenceSquadDPS = 4f;
         public const float ReferenceSquadStrength = 10f;
         public const float DefaultUnitSpeed = 5f;
@@ -421,15 +419,13 @@ namespace Ship_Game
         public const float ReferenceHardShot = 60f;
         public const float ReferenceCritChance = 0.05f;
 
-        public const int DefaultSquadSize = 12;
-        public const int DefaultFireUnits = 10;
-        public const int DefaultVehicleSquadSize = 3;
-        public const int DefaultVehicleFireUnits = 3;
-        public int SquadSize => Soldiers > 0 ? Soldiers : IsVehicle ? DefaultVehicleSquadSize : DefaultSquadSize;
-        public int FireUnits => UnitCount > 0 ? UnitCount : IsVehicle ? DefaultVehicleFireUnits : DefaultFireUnits;
-        public float SoldierShare => (float)FireUnits / TotalUnits;
+        public const int DefaultTeams = 3;
+        public const float DefaultSoldierHP = 20f;
+        public const float DefaultVehicleHP = 200f;
+        public const float DefaultAirborneHP = 120f;
         public const int FireteamSize = 4;
         public int TeamSize => IsVehicle ? 1 : FireteamSize;
+        public int SquadSize => (TeamCount > 0 ? TeamCount : DefaultTeams) * TeamSize;
         public int Figures => Math.Max(1, (SquadSize + TeamSize - 1) / TeamSize);
         public int FigureOf(int soldier) => soldier / TeamSize;
         public const int MostWeaponSlots = 6;
@@ -622,12 +618,13 @@ namespace Ship_Game
             float speed = UnitSpeed;
             if (unit != null)
             {
+                bool airborne = IsAirborne;
                 for (int p = 0; p < unit.Pieces; ++p)
                     if (PieceOf(unit, p) is { } piece)
-                        speed += piece.GroundSpeed;
+                        speed += piece.SpeedOn(airborne);
                 for (int s = 0; s < unit.WeaponSlots; ++s)
                     if (UnitWeapon(unit, s) is { } weapon)
-                        speed += weapon.GroundSpeed;
+                        speed += WeaponTemplate.GroundSpeedOn(weapon, airborne);
             }
             return Math.Max(speed, 0f);
         }
@@ -986,8 +983,8 @@ namespace Ship_Game
                     hard += hardDps;
                 }
             }
-            soft = soft * SoldierShare * LevelDamageMultiplier;
-            hard = hard * SoldierShare * LevelDamageMultiplier;
+            soft *= LevelDamageMultiplier;
+            hard *= LevelDamageMultiplier;
         }
 
         static float ShareThroughArmor(IWeaponTemplate w, Empire empire, ArmorAndResist armor)
@@ -1004,7 +1001,7 @@ namespace Ship_Game
             float speed = UnitSpeed;
             for (int s = 0; s < UnitWeaponSlots(unitIndex); ++s)
                 if (ResourceManager.GetGroundWeapon(UnitWeaponName(premade, unitIndex, s), out IWeaponTemplate w))
-                    speed += w.GroundSpeed;
+                    speed += WeaponTemplate.GroundSpeedOn(w, IsAirborne);
             return Math.Max(speed, 0f);
         }
 

@@ -64,6 +64,7 @@ namespace Ship_Game.Gameplay
         public int GroundArmorPiercing => T.GroundArmorPiercing;
         public float GroundCost => T.GroundCost;
         public float GroundSpeed => T.GroundSpeed;
+        public float AirborneSpeed => T.AirborneSpeed;
         public string GroundPicture => T.GroundPicture;
         public float PowerDamage => T.PowerDamage;
         public float SiphonDamage => T.SiphonDamage;

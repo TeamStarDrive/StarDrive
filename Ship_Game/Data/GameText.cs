@@ -6936,6 +6936,12 @@ namespace Ship_Game
         GroundResistStats = 7610,
         /// <summary>HP</summary>
         BuildingHP = 7611,
+        /// <summary>On an airborne vehicle, it slows the unit carrying it by {0}.</summary>
+        GroundAirborneSlows = 7612,
+        /// <summary>On an airborne vehicle, it makes the unit carrying it faster by {0}.</summary>
+        GroundAirborneSpeedsUp = 7613,
+        /// <summary>On an airborne vehicle, it does not change the unit's speed.</summary>
+        GroundAirborneSameSpeed = 7614,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

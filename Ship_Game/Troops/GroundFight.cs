@@ -123,7 +123,7 @@ namespace Ship_Game
         public const float MovingFirePenalty = 0.15f;
         public const float MovingFirePenaltyPerLevel = 0.015f;
         public const float BackOffSpeedShare = 0.75f;
-        public const float MeleeRange = 10f;
+        public const float MeleeRange = 5f;
         public const float ReferenceFightDistance = BattleWidth / 2f;
         public const float ReferenceFightTime = 60f;
         public const float ReferenceEffectiveRange = 20f;
@@ -464,7 +464,7 @@ namespace Ship_Game
             {
                 TroopUnit unit = troop.Units[i];
                 IWeaponTemplate weapon = troop.UnitWeapon(unit);
-                unit.Cooldown = weapon != null ? planet.Random.Float(0f, WeaponTemplate.GroundFiringCycle(weapon) / troop.SoldierShare) : 0f;
+                unit.Cooldown = weapon != null ? planet.Random.Float(0f, WeaponTemplate.GroundFiringCycle(weapon)) : 0f;
                 unit.SalvoLeft = 0;
                 if (unit.MoreWeapons == null)
                     continue;
@@ -473,7 +473,7 @@ namespace Ship_Game
                 {
                     IWeaponTemplate more = troop.UnitWeapon(unit, s);
                     unit.MoreCooldowns[s - 1] = more != null
-                        ? planet.Random.Float(0f, WeaponTemplate.GroundFiringCycle(more) / troop.SoldierShare) : 0f;
+                        ? planet.Random.Float(0f, WeaponTemplate.GroundFiringCycle(more)) : 0f;
                     unit.MoreSalvoLeft[s - 1] = 0;
                 }
             }
@@ -666,7 +666,7 @@ namespace Ship_Game
                                           out distance))
                     continue;
 
-                int shots = ShotsDue(weapon, ref unit.MoreCooldowns[i], ref unit.MoreSalvoLeft[i], troop.SoldierShare);
+                int shots = ShotsDue(weapon, ref unit.MoreCooldowns[i], ref unit.MoreSalvoLeft[i]);
                 if (shots == 0)
                     continue;
 
@@ -707,7 +707,6 @@ namespace Ship_Game
             int top = UnitGrid.Row(unit.Y - reach), bottom = UnitGrid.Row(unit.Y + reach);
             bool? vehicles = PrefersVehicles(weapon);
             int units = 0, kindUnits = 0;
-            float weight = 0f;
             for (int r = top; r <= bottom; ++r)
             {
                 for (int c = left; c <= right; ++c)
@@ -721,7 +720,6 @@ namespace Ship_Game
                         if (Targetable(troop, candidate, weapon) && Distance(unit, candidate.X, candidate.Y) <= reach)
                         {
                             ++units;
-                            weight += candidate.Squad.SoldierShare;
                             if (OfKind(candidate, vehicles))
                                 ++kindUnits;
                         }
@@ -731,7 +729,7 @@ namespace Ship_Game
 
             GroundTarget prefers = weapon.GroundTarget;
             if (canBuilding && (prefers == GroundTarget.Buildings || units == 0
-                                || prefers == GroundTarget.Any && planet.Random.Float(0f, weight + 1f) < 1f))
+                                || prefers == GroundTarget.Any && planet.Random.Float(0f, units + 1f) < 1f))
             {
                 building = nearest;
                 distance = toBuilding;
@@ -823,7 +821,7 @@ namespace Ship_Game
                 distance = Distance(unit, target.X, target.Y);
             }
 
-            int shots = ShotsDue(weapon, ref unit.Cooldown, ref unit.SalvoLeft, troop.SoldierShare);
+            int shots = ShotsDue(weapon, ref unit.Cooldown, ref unit.SalvoLeft);
             if (shots == 0)
                 return;
 
@@ -841,7 +839,7 @@ namespace Ship_Game
                 && !PickTargetInReach(planet, troop, unit, weapon, out unit.Target, out unit.TargetBuilding, out distance))
                 return;
 
-            int shots = ShotsDue(weapon, ref unit.Cooldown, ref unit.SalvoLeft, troop.SoldierShare);
+            int shots = ShotsDue(weapon, ref unit.Cooldown, ref unit.SalvoLeft);
             if (shots > 0)
                 FireShots(planet, troop, unit, 0, weapon, shots, unit.TargetBuilding != null ? null : unit.Target,
                           unit.TargetBuilding, distance);
@@ -867,7 +865,7 @@ namespace Ship_Game
             return Math.Max(cooldown - dt, salvoLeft > 0 ? -dt : 0f);
         }
 
-        static int ShotsDue(IWeaponTemplate weapon, ref float cooldown, ref int salvoLeft, float pace)
+        static int ShotsDue(IWeaponTemplate weapon, ref float cooldown, ref int salvoLeft)
         {
             int shots = 0;
             int salvo = weapon.IsBeam ? 1 : weapon.SalvoCount;
@@ -880,7 +878,7 @@ namespace Ship_Game
                     salvoLeft = salvo;
                 --salvoLeft;
                 ++shots;
-                cooldown += (salvoLeft > 0 ? gap : rest) / pace;
+                cooldown += salvoLeft > 0 ? gap : rest;
             }
             return shots;
         }
@@ -1021,7 +1019,7 @@ namespace Ship_Game
                 if (target == null)
                     continue;
 
-                int projectiles = ShotsDue(weapon, ref b.GroundSlotCooldowns[slot], ref b.GroundSlotSalvoLeft[slot], 1f)
+                int projectiles = ShotsDue(weapon, ref b.GroundSlotCooldowns[slot], ref b.GroundSlotSalvoLeft[slot])
                                 * weapon.ProjectileCount;
                 float distance = DistanceFromBuilding(target, b);
                 for (int i = 0; i < projectiles; ++i)

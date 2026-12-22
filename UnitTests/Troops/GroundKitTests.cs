@@ -98,7 +98,7 @@ public class GroundKitTests : StarDriveTest
         AssertEqual(0.001f, 8f, squad.Units[7].HP, "a less wounded one waits");
         AssertEqual(0f, squad.Units[11].HP, "the dead stay dead");
 
-        GroundFight.Update(Homeworld, 100f);
+        GroundFight.Update(Homeworld, 1000f);
         AssertEqual(0.001f, max, squad.Units[10].HP, "a long fight heals the wounded to full");
         AssertEqual(0.001f, max, squad.Units[7].HP, "one after another");
         Assert.IsTrue(squad.Units.All(u => u.HP <= max), "and never past it");

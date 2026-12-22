@@ -20,6 +20,7 @@ namespace Ship_Game
         public int Armor;
         public int APResist;
         public float GroundSpeed;
+        public float AirborneSpeed = float.NaN;
         public float ShieldPowerMax;
         public float ShieldRechargeRate;
         public float ShieldRechargeCombatRate;
@@ -36,6 +37,7 @@ namespace Ship_Game
 
         [XmlIgnore] public SubTexture PictureTexture => Picture.NotEmpty() ? ResourceManager.TextureOrNull(Picture) : null;
 
+        public float SpeedOn(bool airborne) => airborne && !float.IsNaN(AirborneSpeed) ? AirborneSpeed : GroundSpeed;
         public bool Fits(Troop body) => body != null && GroundMount == (body.IsVehicle ? GroundMount.Vehicle : GroundMount.Infantry);
 
         public override string ToString() => $"GroundGear {UID} {Slot} {GroundMount}";

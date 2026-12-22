@@ -101,8 +101,6 @@ public class ShotFlightTests : StarDriveTest
         Troop defenders = Place("Space Marine", Player);
         Troop attackers = Place("Space Marine", Enemy);
         AssertEqual(SquadUnits, defenders.Units.Count, "setup: a Space Marines squad has twelve soldiers");
-        defenders.UnitCount = SquadUnits;
-        attackers.UnitCount = SquadUnits;
         for (int i = 0; i < SquadUnits; ++i)
         {
             TroopUnit d = defenders.Units[i];

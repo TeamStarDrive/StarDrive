@@ -21,9 +21,7 @@
   <sound_attack>sd_ground_spidertank_01</sound_attack>
 
   <Cost>100</Cost>
-  <Strength>15</Strength>
-  <UnitCount>3</UnitCount>
-  <Soldiers>3</Soldiers>
+  <TeamCount>3</TeamCount>
   <GearSlots>2</GearSlots>
   <UnitArmor>5</UnitArmor>
   <UnitSpeed>3.5</UnitSpeed>

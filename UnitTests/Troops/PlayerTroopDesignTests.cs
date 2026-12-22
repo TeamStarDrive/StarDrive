@@ -167,8 +167,8 @@ public class PlayerTroopDesignTests : StarDriveTest
             tank.WeaponSlots = 2;
             Assert.IsTrue(ResourceManager.TryCreateTroop(cannons, Player, out Troop squad), "setup: a squad");
             Assert.IsTrue(squad.Units.All(u => u.Weapon == TankGun && u.WeaponIn(1) == TankGun), "every tank carries the cannon in both slots");
-            AssertEqual(0.001f, one + tank.FireUnits * 10f, ResourceManager.TroopDesignCost(cannons),
-                        "and the second is paid for, for the 3 tanks' worth the squad weighs (3219)");
+            AssertEqual(0.001f, one + tank.SquadSize * 10f, ResourceManager.TroopDesignCost(cannons),
+                        "and the second is paid for, by each of the 3 tanks (3219, 3471)");
         }
         finally
         {
@@ -399,13 +399,12 @@ public class PlayerTroopDesignTests : StarDriveTest
         ((WeaponTemplate)basic).GroundCost = 4.5f;
         ResourceManager.SetTroopBodyCosts();
 
-        const float share = 10f / 12f;
-        AssertEqual(0.001f, marine.Cost - 12 * 4.5f * share, ResourceManager.TroopBodyCost("Space Marine"),
-                    "the body is its troop's cost less twelve rifles at a soldier's share, 10 units over 12 soldiers");
+        AssertEqual(0.001f, marine.Cost - 12 * 4.5f, ResourceManager.TroopBodyCost("Space Marine"),
+                    "the body is its troop's cost less its twelve rifles, each paid in full (3471)");
         AssertEqual(0.001f, marine.Cost, ResourceManager.TroopDesignCost(ResourceManager.PremadeTroopDesign("Space Marine")),
                     "the premade design costs what the troop does");
         TroopDesign rocketeers = Marines("TEST_Rocketeers", $"Basic Rifle; Basic Rifle; {Launcher}");
-        float expected = marine.Cost - 12 * 4.5f * share + (8 * 4.5f + 4 * 10f) * share;
+        float expected = marine.Cost - 12 * 4.5f + 8 * 4.5f + 4 * 10f;
         AssertEqual(0.001f, expected, ResourceManager.TroopDesignCost(rocketeers), "two teams of rifles and one of launchers of 10");
 
         Assert.IsTrue(ResourceManager.TryCreateTroop(rocketeers, Player, out Troop built), "setup: a squad of the design");

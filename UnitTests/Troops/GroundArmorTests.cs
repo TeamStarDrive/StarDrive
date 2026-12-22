@@ -224,9 +224,9 @@ public class GroundArmorTests : StarDriveTest
         TroopDesign plain = Marines("-");
         TroopDesign vests = Marines("Flak Vest; -");
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
-        float perVest = Piece("Flak Vest").GroundCost * marine.SoldierShare;
+        float perVest = Piece("Flak Vest").GroundCost;
         AssertEqual(0.001f, ResourceManager.TroopDesignCost(plain) + perVest * 4, ResourceManager.TroopDesignCost(vests),
-                    "team 1's four soldiers pay for their vests, at their share (3042 A)");
+                    "team 1's four soldiers pay for their vests in full (3042 A, 3471)");
         Assert.IsTrue(ResourceManager.TryCreateTroop(vests, Player, out Troop squad), "setup: the squad");
         AssertEqual(0.001f, ResourceManager.TroopDesignCost(vests), squad.BaseCost, "a squad costs what its design does");
 
@@ -432,7 +432,6 @@ public class GroundArmorTests : StarDriveTest
                 unit.Weapon = null;
                 unit.HP = 1000f;
             }
-            raiders.UnitCount = raiders.Units.Count;
             for (int slot = 0; slot < b.GroundSlots; ++slot)
                 b.GroundSlotCooldowns[slot] = 1000f;
             AddPiercer(damage: 20f, armorPiercing: 1);

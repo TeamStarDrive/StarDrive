@@ -72,7 +72,6 @@ public class GroundBeamTests : StarDriveTest
     {
         troop.UnitSpeed = 0f;
         troop.UnitArmor = 0;
-        troop.UnitCount = troop.Units.Count;
         foreach (TroopUnit unit in troop.Units)
         {
             unit.Weapon = null;

@@ -18,8 +18,8 @@
   <sound_attack>sd_ground_skeleton_01</sound_attack>
   
   <Cost>25</Cost>
-  <Strength>7</Strength>
-  <MaxStrength>7</MaxStrength>
+  <TeamCount>5</TeamCount>
+  <UnitHP>10</UnitHP>
   <UnitSpeed>4</UnitSpeed>
   <Movement>1</Movement>
   <MaintenanceCost>1</MaintenanceCost>

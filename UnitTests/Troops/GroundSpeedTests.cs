@@ -239,6 +239,65 @@ public class GroundSpeedTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AnAirborneVehicleTakesAnItemsAirborneSpeedAndItsGroundSpeedWhenItHasNone()
+    {
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = Lead, Slot = GearSlot.Armor, GroundMount = GroundMount.Vehicle, GroundSpeed = -1f, AirborneSpeed = -3f,
+        });
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = LightCannon, Name = LightCannon, FireDelay = 1f, GroundMount = GroundMount.Vehicle, GroundSpeed = -0.5f, AirborneSpeed = 0f,
+        });
+        Troop gunships = ResourceManager.CreateTroop("Federation Gunship", Player);
+        Troop tanks = ResourceManager.CreateTroop("Spider Tank", Player);
+        Assert.IsTrue(gunships.IsAirborne && !tanks.IsAirborne, "setup: an airborne and a ground vehicle");
+        foreach (Troop squad in new[] { gunships, tanks })
+        {
+            TroopUnit unit = squad.Units[0];
+            unit.Weapon = LightCannon;
+            for (int s = 1; s < unit.WeaponSlots; ++s)
+                unit.MoreWeapons[s - 1] = null;
+            unit.Armor = Lead;
+            unit.Equipment = null;
+        }
+        AssertEqual(0.001f, gunships.UnitSpeed - 3f, gunships.SpeedOf(gunships.Units[0]),
+                    "on an airborne vehicle an item takes its AirborneSpeed: the piece's -3 and the cannon's 0 (3487)");
+        AssertEqual(0.001f, tanks.UnitSpeed - 1f - 0.5f, tanks.SpeedOf(tanks.Units[0]), "on a ground vehicle its GroundSpeed");
+
+        Piece(Lead).AirborneSpeed = float.NaN;
+        AssertEqual(0.001f, gunships.UnitSpeed - 1f, gunships.SpeedOf(gunships.Units[0]), "left out, an airborne vehicle takes its GroundSpeed");
+
+        Piece(Lead).AirborneSpeed = -1000f;
+        Piece(Lead).Armor = 20;
+        TroopDesign tankDesign = TroopDesign.Parse("x", $"Version=5\nName=TEST_LeadTank\nTroop=Spider Tank\nWeapons={LightCannon}\nArmor={Lead}\nGear=-\n");
+        TroopDesign gunshipDesign = TroopDesign.Parse("x", $"Version=5\nName=TEST_LeadGunship\nTroop=Federation Gunship\nWeapons={LightCannon}\nArmor={Lead}\nGear=-\n");
+        Assert.IsFalse(ResourceManager.TroopDesignCannotMove(tankDesign), "a piece whose AirborneSpeed would stop an airborne vehicle leaves a ground one moving");
+        Assert.IsTrue(ResourceManager.TroopDesignCannotMove(gunshipDesign), "but a design that puts it on an airborne vehicle cannot move");
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = Heavy, Name = Heavy, GroundDamageSoft = 50f, GroundDamageHard = 50f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 20f,
+            GroundMaxRange = 40f, GroundMount = GroundMount.Vehicle,
+        });
+        Enemy.UnlockEmpireTroop("Spider Tank");
+        Enemy.UnlockEmpireTroop("Federation Gunship");
+        Enemy.UnlockEmpireGroundWeapon(Heavy);
+        Enemy.UnlockEmpireGroundGear(Lead);
+        Assert.AreEqual(Lead, Enemy.AutomaticTroopDesign("Spider Tank").ArmorOf(0), "setup: the AI wears it on a ground vehicle");
+        Assert.AreNotEqual(Lead, Enemy.AutomaticTroopDesign("Federation Gunship").ArmorOf(0), "and never on an airborne one, where it would stop it");
+        Piece(Lead).Armor = 0;
+
+        Piece(Lead).AirborneSpeed = -3f;
+        StringAssert.Contains(UnlockItem.GroundGearStats(Piece(Lead)), string.Format(Localizer.Token(GameText.GroundAirborneSlows), "3"),
+                              "the research screen gives a different airborne speed");
+        StringAssert.Contains(UnlockItem.GroundWeaponStats(Weapon(LightCannon)), Localizer.Token(GameText.GroundAirborneSameSpeed),
+                              "including none");
+        Piece(Lead).AirborneSpeed = float.NaN;
+        Assert.IsFalse(UnlockItem.GroundGearStats(Piece(Lead)).Contains(Localizer.Token(GameText.GroundAirborneSlows).Split('{')[0].Trim()),
+                       "and no airborne sentence when it has none");
+    }
+
+    [TestMethod]
     public void TheArmoryAndTheResearchScreenShowEachItemsSpeed()
     {
         ResourceManager.AddGroundGearForTesting(new GroundGear

@@ -74,6 +74,7 @@ namespace Ship_Game.Gameplay
         public int GroundArmorPiercing { get; set; }
         public float GroundCost { get; set; }
         public float GroundSpeed { get; set; }
+        public float AirborneSpeed { get; set; } = float.NaN;
         public string GroundPicture { get; set; }
         public float PowerDamage { get; set; }
         public float SiphonDamage { get; set; }
@@ -466,6 +467,9 @@ namespace Ship_Game.Gameplay
             => (GroundDamagePerSecond(w, empire, hard: false) + GroundDamagePerSecond(w, empire, hard: true)) / 2f;
 
         public static string SoftHardText(float soft, float hard, int decimals) => $"{soft.String(decimals)} / {hard.String(decimals)}";
+
+        public static float GroundSpeedOn(IWeaponTemplate w, bool airborne)
+            => airborne && !float.IsNaN(w.AirborneSpeed) ? w.AirborneSpeed : w.GroundSpeed;
 
         public static string GroundDamageText(IWeaponTemplate w) => SoftHardText(w.GroundDamageSoft, w.GroundDamageHard, 2);
 
