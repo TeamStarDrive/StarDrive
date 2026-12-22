@@ -5,23 +5,24 @@
 
   <UID>Hypervelocity Rifle</UID>
   <NameIndex>7315</NameIndex>
-  <GroundDamageSoft>3</GroundDamageSoft>
-  <GroundDamageHard>3</GroundDamageHard>
+  <GroundDamageSoft>13</GroundDamageSoft>
+  <GroundDamageHard>28</GroundDamageHard>
   <HitChance>55</HitChance>
-  <CritChance>5</CritChance>
-  <FireDelay>1.28</FireDelay>
+  <CritChance>3</CritChance>
+  <FireDelay>0.3</FireDelay>
   <GroundTarget>Units</GroundTarget>
-  <GroundEffectiveRange>25</GroundEffectiveRange>
-  <GroundMaxRange>50</GroundMaxRange>
-  <GroundArmorPiercing>1</GroundArmorPiercing>
-  <GroundSpeed>-0.25</GroundSpeed>
-  <GroundCost>7</GroundCost>
+  <GroundEffectiveRange>35</GroundEffectiveRange>
+  <GroundMaxRange>60</GroundMaxRange>
+  <GroundArmorPiercing>3</GroundArmorPiercing>
+  <GroundSpeed>-0.5</GroundSpeed>
+  <GroundCost>8</GroundCost>
   <GroundMount>I</GroundMount>
   <Hits>x</Hits>
+  <ShieldPenChance>5</ShieldPenChance>
   <GroundPicture>GroundWeapons/HypervelocityRifle</GroundPicture>
-  <ProjectileSpeed>600</ProjectileSpeed>
+  <ProjectileSpeed>100</ProjectileSpeed>
 
-  <FireCueName>sd_troop_attack_01</FireCueName>
+  <FireCueName>sd_weapon_vulcan_shotgun_01</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>
   <MuzzleFlash>BallisticMuzzle</MuzzleFlash>
   <Scale>0.9</Scale>

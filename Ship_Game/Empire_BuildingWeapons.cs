@@ -8,7 +8,7 @@ namespace Ship_Game
 {
     public partial class Empire
     {
-        public const float DefaultEnemyVehicleArmor = 0.75f;
+        public const float DefaultEnemyVehicleArmor = 5f;
         public const int MostBuildingSlotSettings = 5;
         public const float BuildingSwitchTurns = 25f;
         public const string BalancedAutomatic = "@BalancedAutomatic";
@@ -29,6 +29,8 @@ namespace Ship_Game
 
         static int SlotSettingsContentId = -1;
         static int SlotSettingsCount = 1;
+        static int DefaultWeaponContentId = -1;
+        static IWeaponTemplate DefaultWeapon;
 
         public ArmorAndResist BuildingPickArmor => EnemiesAtWar ? EnemyVehicleArmor : default;
 
@@ -162,6 +164,34 @@ namespace Ship_Game
         }
 
         public IWeaponTemplate AutomaticBuildingWeapon(int focus) => AutomaticBuildingPicksNow().Weapons[focus];
+
+        public IWeaponTemplate ShownBuildingSettingWeapon(string setting) => BuildingSettingWeapon(setting) ?? BuildingsDefaultWeapon();
+
+        public static IWeaponTemplate BuildingsDefaultWeapon()
+        {
+            if (DefaultWeaponContentId != ResourceManager.ContentId)
+            {
+                var counts = new Map<string, int>();
+                IWeaponTemplate most = null;
+                int mostCount = 0;
+                foreach (Building b in ResourceManager.BuildingsDict.Values)
+                {
+                    IWeaponTemplate w = Building.GroundSlotsOf(b) > 0 ? ResourceManager.GetGroundWeaponOrNull(b.DefaultGroundWeapon) : null;
+                    if (w == null)
+                        continue;
+                    counts.TryGetValue(w.UID, out int count);
+                    counts[w.UID] = ++count;
+                    if (count > mostCount || count == mostCount && string.CompareOrdinal(w.UID, most.UID) < 0)
+                    {
+                        most = w;
+                        mostCount = count;
+                    }
+                }
+                DefaultWeapon = most;
+                DefaultWeaponContentId = ResourceManager.ContentId;
+            }
+            return DefaultWeapon;
+        }
 
         public IWeaponTemplate StrongestGroundWeapon() => AutomaticBuildingPicksNow().Strongest;
 

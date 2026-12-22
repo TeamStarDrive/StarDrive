@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Tag_Energy>true</Tag_Energy>
+  <Tag_Cannon>true</Tag_Cannon>
+
+  <UID>Heavy Disruptor</UID>
+  <NameIndex>7623</NameIndex>
+  <GroundDamageSoft>10</GroundDamageSoft>
+  <GroundDamageHard>70</GroundDamageHard>
+  <GroundArmorPiercing>2</GroundArmorPiercing>
+  <HitChance>55</HitChance>
+  <CritChance>7</CritChance>
+  <ShieldPenChance>5</ShieldPenChance>
+  <FireDelay>3.5</FireDelay>
+  <GroundTarget>Buildings</GroundTarget>
+  <GroundEffectiveRange>35</GroundEffectiveRange>
+  <GroundMaxRange>65</GroundMaxRange>
+  <GroundSpeed>-0.5</GroundSpeed>
+  <GroundCost>9</GroundCost>
+  <GroundMount>I</GroundMount>
+  <Hits>x</Hits>
+  <ProjectileSpeed>200</ProjectileSpeed>
+
+  <FireCueName>heavydisruptor</FireCueName>
+  <DieCue>sd_weapon_flakcannon_explode_01</DieCue>
+  <MuzzleFlash>EcannonMuzzle</MuzzleFlash>
+  <Light>Green</Light>
+  <Scale>1.4</Scale>
+  <ProjectileTexturePath>projLong_02_green</ProjectileTexturePath>
+  <ModelPath>projLong</ModelPath>
+  <WeaponType>Energy Cannon</WeaponType>
+</Weapon>

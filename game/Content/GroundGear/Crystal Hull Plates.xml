@@ -6,7 +6,8 @@
   <GroundMount>VA</GroundMount>
   <Armor>25</Armor>
   <APResist>4</APResist>
-  <GroundSpeed>-0.5</GroundSpeed>
-  <GroundCost>18</GroundCost>
+  <GroundSpeed>-2.5</GroundSpeed>
+  <GroundCost>9</GroundCost>
+  <AirborneSpeed>-10</AirborneSpeed>
   <Picture>GroundGear/CrystalHullPlates</Picture>
 </GroundGear>

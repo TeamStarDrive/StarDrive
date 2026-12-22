@@ -19,6 +19,7 @@
   
   <Cost>25</Cost>
   <TeamCount>5</TeamCount>
+  <UnitArmor>2</UnitArmor>
   <UnitHP>10</UnitHP>
   <UnitSpeed>4</UnitSpeed>
   <Movement>1</Movement>

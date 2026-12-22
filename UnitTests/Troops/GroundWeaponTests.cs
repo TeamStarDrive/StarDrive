@@ -41,12 +41,12 @@ public class GroundWeaponTests : StarDriveTest
     }
 
     static WeaponTemplate AddWeapon(string uid, float damage, float hitChance, float fireDelay, bool kinetic = false,
-                                    GroundTarget target = GroundTarget.Any)
+                                    GroundTarget target = GroundTarget.Any, float effective = 0f, float max = 0f)
     {
         WeaponTemplate w = new()
         {
             UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = hitChance, FireDelay = fireDelay, Tag_Kinetic = kinetic,
-            GroundTarget = target, GroundMount = GroundMount.Vehicle,
+            GroundTarget = target, GroundMount = GroundMount.Vehicle, GroundEffectiveRange = effective, GroundMaxRange = max,
         };
         ResourceManager.AddGroundWeaponForTesting(w);
         return w;
@@ -151,32 +151,32 @@ public class GroundWeaponTests : StarDriveTest
     static float RawDps(IWeaponTemplate w) => w.GroundDamageSoft * w.HitChance / 100f / w.FireDelay;
 
     [TestMethod]
-    public void APlasmaCannonLosesTheBuildingPickDespiteMoreDamagePerSecond()
+    public void AShortRangedWeaponLosesTheBuildingPickDespiteMoreDamagePerSecond()
     {
-        IWeaponTemplate plasma = ResourceManager.GetGroundWeaponOrNull("Plasma Cannon");
-        IWeaponTemplate autocannon = ResourceManager.GetGroundWeaponOrNull("Autocannon");
-        Assert.IsTrue(RawDps(plasma) > RawDps(autocannon), "setup: the Plasma Cannon has more damage per second");
-        Player.UnlockEmpireGroundWeapon(plasma.UID);
+        WeaponTemplate shortGun = AddWeapon(Rifle, damage: 2000f, hitChance: 60f, fireDelay: 1f, effective: 10f, max: 15f);
+        WeaponTemplate longGun = AddWeapon(Cannon, damage: 1200f, hitChance: 60f, fireDelay: 1f, effective: 30f, max: 60f);
+        Assert.IsTrue(RawDps(shortGun) > RawDps(longGun), "setup: the short-ranged gun has more damage per second");
+        Player.UnlockEmpireGroundWeapon(Rifle);
+        Player.UnlockEmpireGroundWeapon(Cannon);
 
-        Assert.IsTrue(Player.BuildingPickDamagePerSecond(plasma) < Player.BuildingPickDamagePerSecond(autocannon),
-                      "at 30 units, past its max range of 25, its chance falls below the Autocannon's");
-        string expected = Player.IsGroundWeaponUnlocked("Heavy Laser") ? "Heavy Laser" : "Autocannon";
-        Assert.AreEqual(expected, Player.StrongestGroundWeapon().UID, "so a building keeps the weapon it had");
+        Assert.IsTrue(Player.BuildingPickDamagePerSecond(shortGun) < Player.BuildingPickDamagePerSecond(longGun),
+                      "at 30 units, past its max range of 15, its chance falls below the longer gun's");
+        Assert.AreEqual(Cannon, Player.StrongestGroundWeapon().UID, "so a building takes the longer gun");
     }
 
     [TestMethod]
-    public void AMeleeWeaponNeverBeatsTheAutocannonForABuilding()
+    public void AMeleeWeaponIsRatedForABuildingAtTheQuarterFloorOfItsChance()
     {
-        IWeaponTemplate talons = ResourceManager.GetGroundWeaponOrNull("Wyvern Talons");
-        IWeaponTemplate autocannon = ResourceManager.GetGroundWeaponOrNull("Autocannon");
-        Assert.IsTrue(RawDps(talons) > RawDps(autocannon) && talons.GroundTarget != GroundTarget.Units,
-                      "setup: talons have more damage per second and may be picked");
-        Player.UnlockEmpireGroundWeapon(talons.UID);
+        WeaponTemplate claws = AddWeapon(Rifle, damage: 30f, hitChance: 80f, fireDelay: 1f, effective: 2.5f, max: 5f);
+        WeaponTemplate gun = AddWeapon(Cannon, damage: 20f, hitChance: 60f, fireDelay: 1f, effective: 30f, max: 60f);
+        Assert.IsTrue(RawDps(claws) > RawDps(gun), "setup: the claws have more damage per second and may be picked");
+        Player.UnlockEmpireGroundWeapon(Rifle);
+        Player.UnlockEmpireGroundWeapon(Cannon);
 
-        AssertEqual(0.001f, RawDps(talons) * GroundFight.LeastHitShare * (talons.HitChance - GroundFight.ReferenceSoldierSpeed) / talons.HitChance,
-                    Player.BuildingPickDamagePerSecond(talons),
+        AssertEqual(0.001f, RawDps(claws) * GroundFight.LeastHitShare * (claws.HitChance - GroundFight.ReferenceSoldierSpeed) / claws.HitChance,
+                    Player.BuildingPickDamagePerSecond(claws),
                     "at 30 units a weapon of range 5 hits at the quarter floor of what a soldier's speed leaves of its chance (3494)");
-        Assert.AreNotEqual(talons.UID, Player.StrongestGroundWeapon().UID, "so it never beats the Autocannon");
+        Assert.AreEqual(Cannon, Player.StrongestGroundWeapon().UID, "so the ranged gun beats it for a building");
     }
 
     [TestMethod]

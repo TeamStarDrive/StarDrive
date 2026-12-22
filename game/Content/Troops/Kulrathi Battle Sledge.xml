@@ -25,7 +25,7 @@
   <TeamCount>3</TeamCount>
   <GearSlots>3</GearSlots>
   <UnitArmor>5</UnitArmor>
-  <UnitSpeed>3.5</UnitSpeed>
+  <UnitSpeed>10</UnitSpeed>
   <HardAttack>60</HardAttack>
   <BoardingStrength>15</BoardingStrength>
   <SoftAttack>15</SoftAttack>

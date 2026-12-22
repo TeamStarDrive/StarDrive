@@ -9,7 +9,7 @@
   <SoftAttack>50</SoftAttack>
   <HardAttack>10</HardAttack>
   <GroundWeaponSlots>2</GroundWeaponSlots>
-  <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+  <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
   <Defense>20</Defense>
   <AllowInfantry>true</AllowInfantry>
   

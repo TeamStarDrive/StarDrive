@@ -11,7 +11,7 @@
   <SoftAttack>55</SoftAttack>
   <HardAttack>20</HardAttack>
   <GroundWeaponSlots>3</GroundWeaponSlots>
-  <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+  <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
   <InvadeInjurePoints>1</InvadeInjurePoints>
   <Weapon>PlanetFlak</Weapon>
   

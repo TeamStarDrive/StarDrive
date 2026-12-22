@@ -24,7 +24,7 @@
   <TeamCount>3</TeamCount>
   <GearSlots>3</GearSlots>
   <UnitArmor>5</UnitArmor>
-  <UnitSpeed>3.5</UnitSpeed>
+  <UnitSpeed>10</UnitSpeed>
   <Movement>1</Movement>
   <MaintenanceCost>1</MaintenanceCost>
   <Range>1</Range>

@@ -29,6 +29,7 @@ public class ZoomedTileShotsTests : StarDriveTest
 {
     const string Gun = "TEST_ZoomGun";
     const string Ray = "TEST_ZoomBeam";
+    const string Flamer = "TEST_ZoomFlamer";
     readonly Planet Homeworld;
     readonly CombatScreen Screen;
     ZoomedTileView View => Screen.ZoomedTile;
@@ -51,6 +52,17 @@ public class ZoomedTileShotsTests : StarDriveTest
     {
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         ResourceManager.RemoveGroundWeaponForTesting(Ray);
+        ResourceManager.RemoveGroundWeaponForTesting(Flamer);
+    }
+
+    static IWeaponTemplate AddFlamer()
+    {
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = Flamer, Name = Flamer, GroundDamageSoft = 0.001f, GroundDamageHard = 0.001f, HitChance = 100f, FireDelay = 100f,
+            GroundEffectiveRange = 100f, GroundMaxRange = 200f, ProjectileSpeed = 40f, ProjectileTexturePath = "blank",
+        });
+        return Weapon(Flamer);
     }
 
     static IWeaponTemplate Weapon(string uid) => ResourceManager.GetGroundWeaponOrNull(uid);
@@ -317,8 +329,9 @@ public class ZoomedTileShotsTests : StarDriveTest
         Assert.AreEqual(ZoomedTileShots.Look.Tracer, ZoomedTileShots.LookOf(Weapon("Basic Rifle")));
         Assert.AreEqual(ZoomedTileShots.Look.Ball, ZoomedTileShots.LookOf(Weapon("Photon Rifle")));
         Assert.AreEqual(ZoomedTileShots.Look.Rocket, ZoomedTileShots.LookOf(Weapon("Rocket Launcher")));
-        Assert.AreEqual(ZoomedTileShots.Look.Flame, ZoomedTileShots.LookOf(Weapon("Plasma Thrower")));
-        Assert.AreEqual(ZoomedTileShots.Look.Beam, ZoomedTileShots.LookOf(Weapon("Laser Rifle")));
+        Assert.AreEqual(ZoomedTileShots.Look.Flame, ZoomedTileShots.LookOf(AddFlamer()), "a flying shot with no projectile picture");
+        Assert.AreEqual(ZoomedTileShots.Look.Tracer, ZoomedTileShots.LookOf(Weapon("Plasma Thrower")), "the plasma weapons' green ball (3513)");
+        Assert.AreEqual(ZoomedTileShots.Look.Beam, ZoomedTileShots.LookOf(Weapon("Fusion Beam Rifle")));
         Assert.AreEqual(ZoomedTileShots.Look.Strike, ZoomedTileShots.LookOf(Weapon("Antlion Mandibles")));
     }
 
@@ -396,7 +409,8 @@ public class ZoomedTileShotsTests : StarDriveTest
     public void AFlamerSetsTheGroundAlightWhereItLands()
     {
         (Troop shooters, Troop targets) = Lanes();
-        LandAll(10.0, InFlight(shooters, 3, targets, "Plasma Thrower", hit: false));
+        AddFlamer();
+        LandAll(10.0, InFlight(shooters, 3, targets, Flamer, hit: false));
         AssertEqual(1, Shots.Fires.Count, "even a miss sets the ground alight");
         AssertEqual(0.001, 10.02 + ZoomedTileShots.FlameFireTime, Shots.Fires[0].Until);
     }
@@ -465,6 +479,49 @@ public class ZoomedTileShotsTests : StarDriveTest
         for (int i = 0; i < 5; ++i)
             Screen.PlayGroundShot(RifleHit(Homeworld, shooters, targets));
         AssertEqual(5, Screen.FireCuesPlayed, "and on the grid too");
+    }
+
+    [TestMethod]
+    public void ASalvoSoundsItsFireCueOnItsFirstShotThenEveryNthAsShipsDo()
+    {
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = Gun, Name = Gun, GroundDamageSoft = 0.001f, GroundDamageHard = 0.001f, HitChance = 100f, FireDelay = 1f,
+            SalvoCount = 4, SalvoDuration = 0.4f, SalvoSoundInterval = 4, GroundEffectiveRange = 100f, GroundMaxRange = 200f,
+            ProjectileSpeed = 1f, ProjectileTexturePath = "superlong_yellow",
+        });
+        (Troop shooters, Troop targets) = Lanes();
+        Arm(targets, null);
+        Arm(shooters, null);
+        shooters.Units[0].Weapon = Gun;
+        shooters.Units[0].Target = targets.Units[0];
+        for (int i = 0; i < 30; ++i)
+            GroundFight.Update(Homeworld, 0.05f);
+        bool[] silent = Field.ShotsInFlight.Select(s => s.Silent).ToArray();
+        CollectionAssert.AreEqual(new[] { false, true, true, true, false }, silent,
+                                  "a salvo's first shot sounds its fire cue, the rest of the 4 not, and the next salvo's first again, "
+                                  + "a shot at a time across the salvo (3514)");
+        Assert.IsTrue(GroundFight.SilentShot(Weapon(Gun), 4) == false && GroundFight.SilentShot(Weapon(Gun), 7),
+                      "a salvo's shots count from its first");
+
+        View.Open();
+        Shots.Update(10.0);
+        AssertEqual(5, Shots.InFlight, "setup: the view sees the five shots");
+        AssertEqual(2, Shots.FireCuesPlayed, "the view plays the cue only for the shots that sound it");
+        Screen.PlayGroundShot(new GroundShot(Homeworld, shooters, shooters.Units[0], null, targets, targets.Units[0], null, Weapon(Gun),
+                                             hit: true, critical: false, killed: false, null, ShooterX, 5f, TargetX, 5f, silent: true));
+        AssertEqual(2, Shots.FireCuesPlayed, "nor for a quiet shot that lands at once");
+        View.Close();
+        Screen.PlayGroundShot(new GroundShot(Homeworld, shooters, shooters.Units[0], null, targets, targets.Units[0], null, Weapon(Gun),
+                                             hit: true, critical: false, killed: false, null, ShooterX, 5f, TargetX, 5f, silent: true));
+        AssertEqual(0, Screen.FireCuesPlayed, "nor the grid");
+
+        var everyOther = new WeaponTemplate { UID = "TEST_EveryOther", SalvoCount = 4, SalvoSoundInterval = 2 };
+        Assert.IsTrue(!GroundFight.SilentShot(everyOther, 0) && GroundFight.SilentShot(everyOther, 1)
+                      && !GroundFight.SilentShot(everyOther, 2) && GroundFight.SilentShot(everyOther, 3),
+                      "an interval of 2 sounds every other shot");
+        Assert.IsFalse(GroundFight.SilentShot(new WeaponTemplate { UID = "TEST_Plain", SalvoCount = 4 }, 3),
+                       "and with none set every shot sounds, as before (3388)");
     }
 
     [TestMethod]
@@ -844,7 +901,8 @@ public class ZoomedTileShotsTests : StarDriveTest
             AssertEqual(1, Shots.Fires.Count, "setup: the rocket's explosion leaves a fire");
             AssertEqual(0.001f, tanks.Units[1].Y, Shots.Fires[0].At.Y, "on the ground under the tank, not up where it flies");
 
-            GroundShotInFlight flame = InFlight(soldiers, 2, tanks, "Plasma Thrower", hit: true);
+            AddFlamer();
+            GroundShotInFlight flame = InFlight(soldiers, 2, tanks, Flamer, hit: true);
             Track(11.0, flame);
             View.OnShotLanded(Landing(flame, hit: true), 11.02);
             Shots.Update(11.02);

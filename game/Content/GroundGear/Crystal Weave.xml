@@ -4,9 +4,9 @@
   <NameIndex>7463</NameIndex>
   <Group>Armor</Group>
   <GroundMount>I</GroundMount>
-  <Armor>10</Armor>
+  <Armor>5</Armor>
   <APResist>4</APResist>
-  <GroundSpeed>-0.25</GroundSpeed>
-  <GroundCost>5</GroundCost>
+  <GroundSpeed>-2</GroundSpeed>
+  <GroundCost>1.5</GroundCost>
   <Picture>GroundGear/CrystalWeave</Picture>
 </GroundGear>

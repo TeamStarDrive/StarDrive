@@ -90,6 +90,8 @@ public class SoftHardDamageTests : StarDriveTest
         Troop shooters = Place("Space Marine", Enemy);
         Troop soldiers = Place("Space Marine", Player);
         Troop tanks = Place("Spider Tank", Player);
+        soldiers.UnitSpeed = 0f;
+        tanks.UnitSpeed = 0f;
         Deploy(shooters, 60f);
         Deploy(soldiers, 100f);
         Deploy(tanks, 100f);
@@ -162,16 +164,20 @@ public class SoftHardDamageTests : StarDriveTest
             return shooter.Target;
         }
 
-        Assert.IsTrue(tanks.Units.ContainsRef(Pick(soft: 1f, hard: 5f, soldiersX: 80f, tanksX: 150f)),
-                      "a weapon whose hard damage is higher goes for the vehicles, past nearer soldiers (3375)");
+        AssertEqual(0.001f, Troop.ReferenceHardShot / Troop.ReferenceSoftShot, GroundFight.VehiclesFirstRatio,
+                    "setup: the line is the rating's reference shots, 60 against 12");
+        Assert.IsTrue(tanks.Units.ContainsRef(Pick(soft: 1f, hard: 6f, soldiersX: 80f, tanksX: 150f)),
+                      "a weapon whose hard damage is above 5 times its soft goes for the vehicles, past nearer soldiers (3470 A)");
+        Assert.IsTrue(soldiers.Units.ContainsRef(Pick(soft: 1f, hard: 3f, soldiersX: 150f, tanksX: 80f)),
+                      "one whose hard damage is higher but below 5 times its soft for the soldiers, past nearer vehicles");
         Assert.IsTrue(soldiers.Units.ContainsRef(Pick(soft: 5f, hard: 1f, soldiersX: 150f, tanksX: 80f)),
-                      "one whose soft damage is higher for the soldiers, past nearer vehicles");
-        Assert.IsTrue(soldiers.Units.ContainsRef(Pick(soft: 3f, hard: 3f, soldiersX: 80f, tanksX: 150f))
-                      && tanks.Units.ContainsRef(Pick(soft: 3f, hard: 3f, soldiersX: 150f, tanksX: 80f)),
-                      "and one dealing both alike for the nearest, as before");
+                      "and so one whose soft damage is higher");
+        Assert.IsTrue(soldiers.Units.ContainsRef(Pick(soft: 1f, hard: 5f, soldiersX: 80f, tanksX: 150f))
+                      && tanks.Units.ContainsRef(Pick(soft: 1f, hard: 5f, soldiersX: 150f, tanksX: 80f)),
+                      "and one right on the line for the nearest");
 
         shooters.UnitSpeed = 0f;
-        AddWeapon(Gun, soft: 1f, hard: 5f);
+        AddWeapon(Gun, soft: 1f, hard: 6f);
         Deploy(soldiers, 80f, GroundFight.MiddleY);
         Deploy(tanks, 150f, GroundFight.MiddleY);
         int atTanks = 0;
@@ -184,7 +190,7 @@ public class SoftHardDamageTests : StarDriveTest
         }
         AssertEqual(20, atTanks, "a unit that stands picks among the vehicles in reach too, every time");
 
-        AddWeapon(Gun, soft: 3f, hard: 3f);
+        AddWeapon(Gun, soft: 1f, hard: 5f);
         int atSoldiers = 0;
         for (int i = 0; i < 20; ++i)
         {
@@ -193,14 +199,14 @@ public class SoftHardDamageTests : StarDriveTest
             if (soldiers.Units.ContainsRef(shooter.Target))
                 ++atSoldiers;
         }
-        Assert.IsTrue(atSoldiers > 0, "and dealing both alike, among every unit in reach");
+        Assert.IsTrue(atSoldiers > 0, "and one on the line, among every unit in reach");
     }
 
     [TestMethod]
     public void ACombatBuildingGoesForTheKindOfUnitItsWeaponHurtsMore()
     {
         Building b = OnlyArmedBuilding(Homeworld);
-        AddWeapon(Gun, soft: 1f, hard: 5f);
+        AddWeapon(Gun, soft: 1f, hard: 6f);
         Player.UnlockEmpireGroundWeapon(Gun);
         Player.SetBuildingSlotSettingsForTesting(Enumerable.Repeat(Gun, Empire.BuildingSlotSettingCount()).ToArray());
         b.GroundSlotWeapons = null;
@@ -225,7 +231,7 @@ public class SoftHardDamageTests : StarDriveTest
             }
         }
         Assert.IsTrue(picks > 0, "setup: the building picks targets");
-        AssertEqual(picks, atTanks, "a building whose weapon's hard damage is higher fires at the vehicles every time (3375)");
+        AssertEqual(picks, atTanks, "a building whose weapon's hard damage is above 5 times its soft fires at the vehicles every time (3470 A)");
     }
 
     [TestMethod]

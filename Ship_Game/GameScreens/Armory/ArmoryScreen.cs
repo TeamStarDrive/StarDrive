@@ -1334,6 +1334,9 @@ namespace Ship_Game.GameScreens.Armory
             };
             row(w.IsBeam ? GameText.ItemBeamDamage : GameText.ItemDamagePerShot, WeaponTemplate.GroundDamageText(w), plain);
             row(GameText.ItemArmorPiercing, piercing.ToString(), piercing > w.GroundArmorPiercing ? Color.Gold : plain);
+            float shieldPen = Math.Min(GroundFight.ShieldPenChanceOf(w, player), 100f);
+            if (shieldPen > 0f)
+                row(GameText.ItemShieldPen, $"{shieldPen.String(0)}%", shieldPen > w.ShieldPenChance ? Color.Gold : plain);
             if (w.IsBeam)
                 row(GameText.ItemBeamTime, string.Format(Localizer.Token(GameText.ItemSeconds), w.BeamDuration.String(2)), plain);
             else

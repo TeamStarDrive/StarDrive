@@ -101,13 +101,17 @@ public class TroopDesignerTests : StarDriveTest
     [TestMethod]
     public void EveryVanillaGroundWeaponHasItsClassAndEveryPremadeDesignFitsIt()
     {
-        string[] vehicle = { "Autocannon", "Heavy Laser", "Spider Tank Cannon", "Mass Driver", "Plasma Cannon",
-                             "Remnant Pulse Cannon", "Photon Cannon", "Hypervelocity Cannon", "Polaron Cannon" };
+        string[] vehicle = { "Autocannon", "Heavy Laser", "Mass Driver", "Remnant Pulse Cannon", "Photon Cannon",
+                             "Hypervelocity Cannon", "Polaron Cannon" };
         foreach (IWeaponTemplate w in ResourceManager.GroundWeapons.Where(w => !w.UID.StartsWith("TEST_")))
         {
-            GroundMount expected = vehicle.Contains(w.UID) ? GroundMount.Vehicle : GroundMount.Infantry;
+            GroundMount expected = w.UID is "Plasma Cannon" or "Basic Cannon" ? GroundMount.GroundVehicle
+                                 : w.UID == "Multibarrel Cannon" ? GroundMount.Airborne
+                                 : vehicle.Contains(w.UID) ? GroundMount.Vehicle : GroundMount.Infantry;
             Assert.AreEqual(expected, w.GroundMount, $"{w.UID}: rifles, throwers, launchers and the creatures' own are infantry's (I), "
-                                                     + "cannons vehicles' (VA) (3062 A, 3485)");
+                                                     + "cannons vehicles' (VA), the Plasma Cannon ground vehicles' (V), the Basic "
+                                                     + "Cannon combat buildings fire by default V and the Multibarrel Cannon "
+                                                     + "airborne vehicles' (A) (3062 A, 3485, 3506, 3509, 3516)");
         }
         AssertEqual(Directory.GetFiles("Content/GroundWeapons", "*.xml").Length, ResourceManager.GroundWeapons.Count(w => !w.UID.StartsWith("TEST_")),
                     "every vanilla ground weapon file names its class, so none is left out (3150)");
@@ -199,8 +203,9 @@ public class TroopDesignerTests : StarDriveTest
     [TestMethod]
     public void EveryVanillaVehicleWeaponHasItsPictureAtThreeByThreeTiles()
     {
-        foreach (string weapon in new[] { "Autocannon", "Mass Driver", "Heavy Laser", "Spider Tank Cannon", "Photon Cannon",
-                                          "Plasma Cannon", "Hypervelocity Cannon", "Polaron Cannon", "Remnant Pulse Cannon" })
+        foreach (string weapon in new[] { "Autocannon", "Mass Driver", "Heavy Laser", "Multibarrel Cannon", "Photon Cannon",
+                                          "Plasma Cannon", "Hypervelocity Cannon", "Polaron Cannon", "Remnant Pulse Cannon",
+                                          "Basic Cannon" })
         {
             IWeaponTemplate cannon = ResourceManager.GetGroundWeaponOrNull(weapon);
             Assert.AreEqual("GroundWeapons/" + weapon.Replace(" ", ""), cannon.GroundPicture, $"vanilla's {weapon} has its picture (3269)");

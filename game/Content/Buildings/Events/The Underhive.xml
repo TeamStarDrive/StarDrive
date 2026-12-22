@@ -11,7 +11,7 @@
   <Defense>20</Defense>
   <HardAttack>20</HardAttack>
   <GroundWeaponSlots>2</GroundWeaponSlots>
-  <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+  <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
   <MaxPopIncrease>1200</MaxPopIncrease>
   <Scrappable>false</Scrappable>
   <BuildOnlyOnce>true</BuildOnlyOnce>

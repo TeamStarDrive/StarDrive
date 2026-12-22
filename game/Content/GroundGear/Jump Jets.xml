@@ -3,7 +3,7 @@
   <UID>Jump Jets</UID>
   <NameIndex>7535</NameIndex>
   <GroundMount>I</GroundMount>
-  <GroundSpeed>3</GroundSpeed>
+  <GroundSpeed>4</GroundSpeed>
   <GroundCost>2</GroundCost>
   <Picture>GroundGear/JumpJets</Picture>
 </GroundGear>

@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDUtils;
 using Ship_Game;
 using Ship_Game.Data;
+using Ship_Game.GameScreens.Armory;
 using Ship_Game.Gameplay;
 using Vector2 = SDGraphics.Vector2;
 using Color = Microsoft.Xna.Framework.Color;
@@ -11,15 +12,17 @@ namespace UnitTests.Troops;
 
 /// <summary>
 /// The vanilla ground content: every troop type has a premade design whose weapons exist, so none is left out; every
-/// combat building has its ground weapon slots and names the Autocannon as its default; Colonization gives every empire
-/// the Autocannon and the Basic Rifle, which every race's premade infantry design carries, there being no race rifles
-/// (3190), so a new empire's buildings fire the Autocannon, unless it is militaristic
-/// and starts with Energy Cannons, whose Heavy Laser is stronger. Every body costs something, and so does every ground
-/// weapon a technology unlocks; only the creatures' natural weapons are free. The Spider Tank is the Opteris' ground
-/// vehicle, which Armor unlocks for them only, with 2 gear slots, and the Ancient Assault Drone has 2 weapon slots (3322,
-/// 3325, 3328). The Terrans have their own vehicles: the Federation Gunship, airborne, which Fighter Theory unlocks for
-/// them only, with the drone's numbers, and the Federation Battle Tank, which Armor unlocks for them only, with the Spider
-/// Tank's, both until the balance pass, each with its own frames, wrecks and icon (3323, 3325, 3331), and so have the
+/// combat building has its ground weapon slots and names the Basic Cannon, which no technology unlocks, as its default
+/// (3516); Colonization gives every empire the Basic Rifle, which every race's premade infantry design carries, there
+/// being no race rifles (3190), and Armor the Autocannon (3507), so a new empire's buildings fire the Basic Cannon, unless it is militaristic
+/// and starts with Energy Cannons, whose Heavy Laser is stronger; the
+/// Building weapons screen shows the Basic Cannon in every slot until then (3519). Every body costs something, and so does every ground
+/// weapon a technology unlocks but the Basic Rifle, which may be free (3504); the creatures' natural weapons are free. The
+/// Spider Tank is the Opteris' ground vehicle, which Armor unlocks for them only, with 3 equipment slots, and the Ancient
+/// Assault Drone has 3 weapon slots, each with a Remnant Pulse Cannon (3322, 3325, 3328, 3502, 3515). The Terrans have
+/// their own vehicles: the Federation Gunship, airborne, which Fighter Theory unlocks for them only, and the Federation
+/// Battle Tank, which Armor unlocks for them only, with the Spider Tank's numbers, each with its own frames, wrecks and
+/// icon (3323, 3325, 3331); every race's airborne vehicle has the same numbers (3501), and so have the
 /// Cordrazine, the Draylok, the Kulrathi, the Pollops, the Ralyeh and the Vulfen, each an airborne vehicle at Fighter
 /// Theory and a ground one at Armor: the Cordrazine War Orb and the Owlwok Stomper, the Draylok Crescent Skimmer and
 /// the Draylok Skitter, the Kulrathi Kite Gunship and the Kulrathi Battle Sledge, the Pollop Sky Skrode and the Pollop
@@ -31,6 +34,7 @@ namespace UnitTests.Troops;
 public class VanillaGroundContentTests : StarDriveTest
 {
     const string Autocannon = "Autocannon";
+    const string BasicCannon = "Basic Cannon";
 
     static readonly string[] VanillaTroops =
     {
@@ -78,7 +82,8 @@ public class VanillaGroundContentTests : StarDriveTest
             foreach (Technology.UnlockedGroundWeapon unlock in tech.GroundWeaponsUnlocked)
             {
                 Assert.IsTrue(ResourceManager.GetGroundWeapon(unlock.Name, out IWeaponTemplate w), $"{tech.UID}: {unlock.Name} exists");
-                Assert.IsTrue(w.GroundCost > 0f, $"{unlock.Name}, unlocked by {tech.UID}, has a cost");
+                if (unlock.Name != BasicRifle)
+                    Assert.IsTrue(w.GroundCost > 0f, $"{unlock.Name}, unlocked by {tech.UID}, has a cost");
                 ++weapons;
             }
         }
@@ -151,7 +156,7 @@ public class VanillaGroundContentTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheSpiderTankIsTheOpterisVehicleWithThreeEquipmentSlotsAndTheDroneHasTwoWeaponSlots()
+    public void TheSpiderTankIsTheOpterisVehicleWithThreeEquipmentSlotsAndTheDroneHasThreeWeaponSlots()
     {
         CreateUniverseAndPlayerEmpire("Opteris");
         Assert.AreEqual("Opteris", Player.data.Traits.ShipType, "setup: an Opteris empire");
@@ -165,7 +170,10 @@ public class VanillaGroundContentTests : StarDriveTest
         AssertEqual(1, tank.WeaponSlotCount, "the Spider Tank has one weapon slot");
         AssertEqual(3, tank.GearSlotCount, "and three equipment slots, its armor in one of them (3325)");
         Troop drone = ResourceManager.GetTroopTemplate("Ancient Assault Drone");
-        AssertEqual(2, drone.WeaponSlotCount, "the Ancient Assault Drone has two weapon slots (3328)");
+        AssertEqual(3, drone.WeaponSlotCount, "the Ancient Assault Drone has three weapon slots (3328, 3502)");
+        TroopDesign premade = ResourceManager.PremadeTroopDesign("Ancient Assault Drone");
+        for (int s = 0; s < 3; ++s)
+            Assert.AreEqual("Remnant Pulse Cannon", premade.WeaponAt(0, s), $"its premade design fills slot {s + 1} with a Remnant Pulse Cannon (3515)");
         AssertEqual(2, drone.GearSlotCount, "and the default two equipment slots");
     }
 
@@ -185,7 +193,7 @@ public class VanillaGroundContentTests : StarDriveTest
         Assert.AreEqual(airborne, body.IsAirborne, $"{name}: airborne or not");
         AssertEqual(model.WeaponSlotCount, body.WeaponSlotCount, $"{name}: the {copied}'s weapon slots (3325, 3328)");
         AssertEqual(model.GearSlotCount, body.GearSlotCount, $"{name}: and gear slots");
-        AssertEqual(0.001f, model.UnitHP, body.UnitHP, $"{name}: the {copied}'s HP until the balance pass (3325)");
+        AssertEqual(0.001f, model.UnitHP, body.UnitHP, $"{name}: the {copied}'s HP (3325, 3501)");
         AssertEqual(model.UnitArmor, body.UnitArmor, $"{name}: its armor");
         AssertEqual(model.UnitSpeed, body.UnitSpeed, $"{name}: its speed");
         AssertEqual(0.01f, ResourceManager.TroopBodyCost(copied), ResourceManager.TroopBodyCost(name), $"{name}: and its body's price");
@@ -209,7 +217,7 @@ public class VanillaGroundContentTests : StarDriveTest
     public void TheFederationGunshipIsTheTerransAirborneVehicleAtFighterTheory()
     {
         CreateUniverseAndPlayerEmpire("Human");
-        ARaceVehicle("Federation Gunship", "Terran", "FighterTheory", "Ancient Assault Drone", "Autocannon", "gunship_idle", airborne: true);
+        ARaceVehicle("Federation Gunship", "Terran", "FighterTheory", "Vulfar Howler", "Multibarrel Cannon", "gunship_idle", airborne: true);
         Vector2[] jets = ResourceManager.GetTroopTemplate("Federation Gunship").JetPoints;
         Assert.IsTrue(jets.Length == 2 && jets[0] == new Vector2(50f, 87f) && jets[1] == new Vector2(70f, 89f),
                       "its jets start under its two thrust pods");
@@ -219,14 +227,14 @@ public class VanillaGroundContentTests : StarDriveTest
     public void TheFederationBattleTankIsTheTerransGroundVehicleAtArmor()
     {
         CreateUniverseAndPlayerEmpire("Human");
-        ARaceVehicle("Federation Battle Tank", "Terran", "Armor", "Spider Tank", "Spider Tank Cannon", "battletank_idle", airborne: false);
+        ARaceVehicle("Federation Battle Tank", "Terran", "Armor", "Spider Tank", "Autocannon", "battletank_idle", airborne: false);
     }
 
     [TestMethod]
     public void TheCordrazineWarOrbIsTheCordrazinesAirborneVehicleAtFighterTheory()
     {
         CreateUniverseAndPlayerEmpire("Cordrazine", "Human");
-        ARaceVehicle("Cordrazine War Orb", "Cordrazine", "FighterTheory", "Ancient Assault Drone", "Autocannon", "warorb_idle", airborne: true);
+        ARaceVehicle("Cordrazine War Orb", "Cordrazine", "FighterTheory", "Federation Gunship", "Multibarrel Cannon", "warorb_idle", airborne: true);
         Troop orb = ResourceManager.GetTroopTemplate("Cordrazine War Orb");
         Assert.IsTrue(orb.JetPoints.Length == 1 && orb.JetPoints[0] == new Vector2(63f, 89f), "its one jet starts under the middle of the orb");
         Assert.AreEqual(new Color(110, 240, 255), orb.JetTint, "in the cyan of its eye");
@@ -236,14 +244,14 @@ public class VanillaGroundContentTests : StarDriveTest
     public void TheOwlwokStomperIsTheCordrazinesGroundVehicleAtArmor()
     {
         CreateUniverseAndPlayerEmpire("Cordrazine", "Human");
-        ARaceVehicle("Owlwok Stomper", "Cordrazine", "Armor", "Spider Tank", "Spider Tank Cannon", "stomper_idle", airborne: false);
+        ARaceVehicle("Owlwok Stomper", "Cordrazine", "Armor", "Spider Tank", "Autocannon", "stomper_idle", airborne: false);
     }
 
     [TestMethod]
     public void TheDraylokCrescentSkimmerIsTheDrayloksAirborneVehicleAtFighterTheory()
     {
         CreateUniverseAndPlayerEmpire("Draylok", "Human");
-        ARaceVehicle("Draylok Crescent Skimmer", "Draylok", "FighterTheory", "Ancient Assault Drone", "Autocannon", "skimmer_idle", airborne: true);
+        ARaceVehicle("Draylok Crescent Skimmer", "Draylok", "FighterTheory", "Federation Gunship", "Multibarrel Cannon", "skimmer_idle", airborne: true);
         Vector2[] jets = ResourceManager.GetTroopTemplate("Draylok Crescent Skimmer").JetPoints;
         Assert.IsTrue(jets.Length == 2 && jets[0] == new Vector2(42f, 84f) && jets[1] == new Vector2(62f, 89f),
                       "its jets start under the lower curve of its crescent");
@@ -253,14 +261,14 @@ public class VanillaGroundContentTests : StarDriveTest
     public void TheDraylokSkitterIsTheDrayloksGroundVehicleAtArmor()
     {
         CreateUniverseAndPlayerEmpire("Draylok", "Human");
-        ARaceVehicle("Draylok Skitter", "Draylok", "Armor", "Spider Tank", "Spider Tank Cannon", "skitter_idle", airborne: false);
+        ARaceVehicle("Draylok Skitter", "Draylok", "Armor", "Spider Tank", "Autocannon", "skitter_idle", airborne: false);
     }
 
     [TestMethod]
     public void TheKulrathiKiteGunshipIsTheKulrathisAirborneVehicleAtFighterTheory()
     {
         CreateUniverseAndPlayerEmpire("Kulrathi", "Human");
-        ARaceVehicle("Kulrathi Kite Gunship", "Kulrathi", "FighterTheory", "Ancient Assault Drone", "Autocannon", "kitegunship_idle", airborne: true);
+        ARaceVehicle("Kulrathi Kite Gunship", "Kulrathi", "FighterTheory", "Federation Gunship", "Multibarrel Cannon", "kitegunship_idle", airborne: true);
         Vector2[] jets = ResourceManager.GetTroopTemplate("Kulrathi Kite Gunship").JetPoints;
         Assert.IsTrue(jets.Length == 2 && jets[0] == new Vector2(50f, 78f) && jets[1] == new Vector2(72f, 77f),
                       "its jets start under its body");
@@ -270,14 +278,14 @@ public class VanillaGroundContentTests : StarDriveTest
     public void TheKulrathiBattleSledgeIsTheKulrathisGroundVehicleAtArmor()
     {
         CreateUniverseAndPlayerEmpire("Kulrathi", "Human");
-        ARaceVehicle("Kulrathi Battle Sledge", "Kulrathi", "Armor", "Spider Tank", "Spider Tank Cannon", "sledge_idle", airborne: false);
+        ARaceVehicle("Kulrathi Battle Sledge", "Kulrathi", "Armor", "Spider Tank", "Autocannon", "sledge_idle", airborne: false);
     }
 
     [TestMethod]
     public void TheOpterisBeetleGunshipIsTheOpterisAirborneVehicleAtFighterTheory()
     {
         CreateUniverseAndPlayerEmpire("Opteris", "Human");
-        ARaceVehicle("Opteris Beetle Gunship", "Opteris", "FighterTheory", "Ancient Assault Drone", "Autocannon", "beetle_idle", airborne: true);
+        ARaceVehicle("Opteris Beetle Gunship", "Opteris", "FighterTheory", "Federation Gunship", "Multibarrel Cannon", "beetle_idle", airborne: true);
         Vector2[] jets = ResourceManager.GetTroopTemplate("Opteris Beetle Gunship").JetPoints;
         Assert.IsTrue(jets.Length == 2 && jets[0] == new Vector2(50f, 78f) && jets[1] == new Vector2(64f, 78f),
                       "its jets start under its belly");
@@ -287,7 +295,7 @@ public class VanillaGroundContentTests : StarDriveTest
     public void ThePollopSkySkrodeIsThePollopsAirborneVehicleAtFighterTheory()
     {
         CreateUniverseAndPlayerEmpire("Pollops", "Human");
-        ARaceVehicle("Pollop Sky Skrode", "Pollops", "FighterTheory", "Ancient Assault Drone", "Autocannon", "skyskrode_idle", airborne: true);
+        ARaceVehicle("Pollop Sky Skrode", "Pollops", "FighterTheory", "Federation Gunship", "Multibarrel Cannon", "skyskrode_idle", airborne: true);
         Troop skrode = ResourceManager.GetTroopTemplate("Pollop Sky Skrode");
         Assert.IsTrue(skrode.JetPoints.Length == 2 && skrode.JetPoints[0] == new Vector2(40f, 89f) && skrode.JetPoints[1] == new Vector2(62f, 89f),
                       "its jets start under its hull");
@@ -298,14 +306,14 @@ public class VanillaGroundContentTests : StarDriveTest
     public void ThePollopRootCrawlerIsThePollopsGroundVehicleAtArmor()
     {
         CreateUniverseAndPlayerEmpire("Pollops", "Human");
-        ARaceVehicle("Pollop Root Crawler", "Pollops", "Armor", "Spider Tank", "Spider Tank Cannon", "rootcrawler_idle", airborne: false);
+        ARaceVehicle("Pollop Root Crawler", "Pollops", "Armor", "Spider Tank", "Autocannon", "rootcrawler_idle", airborne: false);
     }
 
     [TestMethod]
     public void TheRalyehJellyshipIsTheRalyehsAirborneVehicleAtFighterTheory()
     {
         CreateUniverseAndPlayerEmpire("Ralyeh", "Human");
-        ARaceVehicle("Ralyeh Jellyship", "Ralyeh", "FighterTheory", "Ancient Assault Drone", "Autocannon", "jellyship_idle", airborne: true);
+        ARaceVehicle("Ralyeh Jellyship", "Ralyeh", "FighterTheory", "Federation Gunship", "Multibarrel Cannon", "jellyship_idle", airborne: true);
         Troop jellyship = ResourceManager.GetTroopTemplate("Ralyeh Jellyship");
         Assert.IsTrue(jellyship.JetPoints.Length == 1 && jellyship.JetPoints[0] == new Vector2(80f, 57f), "its one jet starts under its bell");
         Assert.AreEqual(new Color(110, 240, 255), jellyship.JetTint, "in the cyan of its core");
@@ -315,14 +323,14 @@ public class VanillaGroundContentTests : StarDriveTest
     public void TheRalyehShrineCrawlerIsTheRalyehsGroundVehicleAtArmor()
     {
         CreateUniverseAndPlayerEmpire("Ralyeh", "Human");
-        ARaceVehicle("Ralyeh Shrine Crawler", "Ralyeh", "Armor", "Spider Tank", "Spider Tank Cannon", "shrinecrawler_idle", airborne: false);
+        ARaceVehicle("Ralyeh Shrine Crawler", "Ralyeh", "Armor", "Spider Tank", "Autocannon", "shrinecrawler_idle", airborne: false);
     }
 
     [TestMethod]
     public void TheVulfarHowlerIsTheVulfensAirborneVehicleAtFighterTheory()
     {
         CreateUniverseAndPlayerEmpire("Vulfen", "Human");
-        ARaceVehicle("Vulfar Howler", "Vulfen", "FighterTheory", "Ancient Assault Drone", "Autocannon", "howler_idle", airborne: true);
+        ARaceVehicle("Vulfar Howler", "Vulfen", "FighterTheory", "Federation Gunship", "Multibarrel Cannon", "howler_idle", airborne: true);
         Vector2[] jets = ResourceManager.GetTroopTemplate("Vulfar Howler").JetPoints;
         Assert.IsTrue(jets.Length == 2 && jets[0] == new Vector2(38f, 82f) && jets[1] == new Vector2(66f, 84f),
                       "its jets start under its jet pods");
@@ -332,7 +340,7 @@ public class VanillaGroundContentTests : StarDriveTest
     public void TheVulfarWarWagonIsTheVulfensGroundVehicleAtArmor()
     {
         CreateUniverseAndPlayerEmpire("Vulfen", "Human");
-        ARaceVehicle("Vulfar War Wagon", "Vulfen", "Armor", "Spider Tank", "Spider Tank Cannon", "warwagon_idle", airborne: false);
+        ARaceVehicle("Vulfar War Wagon", "Vulfen", "Armor", "Spider Tank", "Autocannon", "warwagon_idle", airborne: false);
     }
 
     [TestMethod]
@@ -359,7 +367,7 @@ public class VanillaGroundContentTests : StarDriveTest
     }
 
     [TestMethod]
-    public void EveryCombatBuildingHasItsSlotsAndTheAutocannonAsItsDefault()
+    public void EveryCombatBuildingHasItsSlotsAndTheBasicCannonAsItsDefault()
     {
         foreach ((string name, int slots) in BuildingSlots)
         {
@@ -367,7 +375,7 @@ public class VanillaGroundContentTests : StarDriveTest
             Assert.IsNotNull(b, $"setup: {name} exists");
             AssertEqual(slots, b.GroundSlots, $"{name}: ground weapon slots");
             if (slots > 0)
-                Assert.AreEqual(Autocannon, b.DefaultGroundWeapon, $"{name}: its default ground weapon");
+                Assert.AreEqual(BasicCannon, b.DefaultGroundWeapon, $"{name}: its default ground weapon (3516)");
         }
 
         foreach (Building b in ResourceManager.BuildingsDict.Values)
@@ -383,18 +391,56 @@ public class VanillaGroundContentTests : StarDriveTest
         Planet homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         string race = Player.data.Traits.ShipType;
 
-        Assert.IsTrue(Player.IsGroundWeaponUnlocked(Autocannon), $"{race}: every race gets the Autocannon");
-        Assert.IsTrue(Player.IsGroundWeaponUnlocked(BasicRifle), $"{race}: and the Basic Rifle (3190)");
+        Assert.IsTrue(Player.IsGroundWeaponUnlocked(BasicRifle), $"{race}: every race gets the Basic Rifle (3190)");
+        Assert.IsFalse(Player.IsGroundWeaponUnlocked(Autocannon), $"{race}: but not the Autocannon, which Armor brings (3507)");
+        Assert.IsTrue(ResourceManager.Tech("Armor").GroundWeaponsUnlocked.Any(u => u.Name == Autocannon && u.Type == "ALL"),
+                      "for every race");
 
-        Assert.AreEqual(strongest, Player.StrongestGroundWeapon().UID, $"{race}: the strongest at the start");
+        Assert.AreEqual(strongest, Player.StrongestGroundWeapon()?.UID, $"{race}: the strongest a building can take at the start");
         Building bunker = ResourceManager.CreateBuilding(homeworld, ResourceManager.GetBuildingTemplate("Bunker"));
-        Assert.AreEqual(strongest, bunker.GroundWeapon(0, Player).UID, $"{race}: so the empire's buildings fire it");
+        Assert.IsFalse(Player.IsGroundWeaponUnlocked(BasicCannon), $"{race}: nor the Basic Cannon, which no technology unlocks (3516)");
+        Assert.AreEqual(strongest ?? BasicCannon, bunker.GroundWeapon(0, Player).UID,
+                        $"{race}: so the empire's buildings fire it, or with none their default Basic Cannon");
     }
 
     [TestMethod]
-    public void AtTheStartAnEmpireHasTheAutocannonAndTheBasicRifle()
+    public void AtTheStartAnEmpireHasTheBasicRifleAndItsBuildingsFireTheirDefaultBasicCannon()
     {
-        AssertStartingGroundWeapons("Draylok", Autocannon);
+        AssertStartingGroundWeapons("Draylok", null);
+    }
+
+    [TestMethod]
+    public void TheBuildingWeaponsScreenShowsTheBasicCannonUntilTheEmpireHasAWeaponItsBuildingsCanTake()
+    {
+        CreateUniverseAndPlayerEmpire("Draylok");
+        Assert.IsNull(Player.StrongestGroundWeapon(), "setup: no weapon a building can take at the start");
+        bool paused = UState.Paused;
+        var armory = new ArmoryScreen(Universe, null);
+        BuildingWeaponsScreen screen = null;
+        try
+        {
+            armory.LoadContent();
+            armory.ShowPage(ArmoryPage.BuildingWeapons);
+            screen = (BuildingWeaponsScreen)armory.PageScreenForTesting;
+            for (int slot = 0; slot < screen.SlotCountForTesting; ++slot)
+                Assert.AreEqual(BasicCannon, screen.SlotWeaponForTesting(slot)?.UID, $"slot {slot + 1} shows the Basic Cannon the buildings fire (3519)");
+            foreach (BuildingWeaponItem item in screen.ListedForTesting)
+                Assert.AreEqual(BasicCannon, item.ShownWeapon?.UID, $"and so does {item.Setting} in the list");
+
+            Player.UnlockEmpireGroundWeapon(Autocannon);
+            for (int slot = 0; slot < screen.SlotCountForTesting; ++slot)
+                Assert.AreEqual(Autocannon, screen.SlotWeaponForTesting(slot)?.UID, $"slot {slot + 1}: the Autocannon once the empire has it");
+        }
+        finally
+        {
+            if (screen != null)
+            {
+                Universe.ScreenManager.RemoveScreen(screen);
+                screen.Dispose();
+            }
+            armory.Dispose();
+            UState.Paused = paused;
+        }
     }
 
     [TestMethod]

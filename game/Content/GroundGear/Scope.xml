@@ -4,6 +4,6 @@
   <NameIndex>7534</NameIndex>
   <GroundMount>I</GroundMount>
   <HitChanceBonus>0.25</HitChanceBonus>
-  <GroundCost>1.5</GroundCost>
+  <GroundCost>1</GroundCost>
   <Picture>GroundGear/Scope</Picture>
 </GroundGear>

@@ -10,7 +10,7 @@
   <HardAttack>20</HardAttack>
   <GroundWeaponSlots>1</GroundWeaponSlots>
   <GroundArmor>10</GroundArmor>
-  <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+  <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
   <Weapon>IonDefenseCannon</Weapon>
   
   <!-- For localization in GameText.yaml -->

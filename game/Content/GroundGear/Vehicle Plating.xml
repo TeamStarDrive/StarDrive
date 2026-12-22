@@ -6,6 +6,7 @@
   <GroundMount>VA</GroundMount>
   <Armor>5</Armor>
   <GroundSpeed>-0.5</GroundSpeed>
-  <GroundCost>4</GroundCost>
+  <GroundCost>3</GroundCost>
+  <AirborneSpeed>-2</AirborneSpeed>
   <Picture>GroundGear/VehiclePlating</Picture>
 </GroundGear>

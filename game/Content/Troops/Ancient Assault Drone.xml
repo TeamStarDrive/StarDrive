@@ -24,9 +24,9 @@
 
   <Cost>120</Cost>
   <TeamCount>3</TeamCount>
-  <WeaponSlots>2</WeaponSlots>
+  <WeaponSlots>3</WeaponSlots>
   <UnitDrawSize>1.5</UnitDrawSize>
-  <UnitSpeed>4</UnitSpeed>
+  <UnitSpeed>40</UnitSpeed>
   <Movement>2</Movement>
   <MaintenanceCost>1</MaintenanceCost>
   <Range>1</Range>

@@ -4,9 +4,9 @@
   <NameIndex>7460</NameIndex>
   <Group>Armor</Group>
   <GroundMount>I</GroundMount>
-  <Armor>6</Armor>
+  <Armor>3</Armor>
   <APResist>2</APResist>
-  <GroundSpeed>-0.25</GroundSpeed>
-  <GroundCost>2</GroundCost>
+  <GroundSpeed>-1.5</GroundSpeed>
+  <GroundCost>1</GroundCost>
   <Picture>GroundGear/CeramicVest</Picture>
 </GroundGear>

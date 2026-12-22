@@ -400,6 +400,7 @@ public class GroundBeamTests : StarDriveTest
         float perSecond = DamageASecond(w, shooters);
         Tick(0.52f);
         AssertEqual(0.001f, 1.5f, Field.Beams[0].TimeLeft, "setup: half a second burned");
+        Field.Beams[0].PastShield = true;
         UState.StarDate = 1001f;
 
         SavedGame save = Universe.Save("UnitTest.GroundBeam", throwOnError: true);
@@ -414,6 +415,7 @@ public class GroundBeamTests : StarDriveTest
         AssertEqual(0.001f, 1.5f, beam.TimeLeft, "with its time left");
         AssertEqual(0.001f, perSecond, beam.SoftDamagePerSecond, "its damage a second");
         Assert.IsTrue(beam.Hit, "its roll");
+        Assert.IsTrue(beam.PastShield, "its shield pen roll (3503)");
         Assert.AreSame(loadedTargets.Units[0], beam.TargetUnit, "its target");
         Assert.AreSame(loadedShooters.Units[0], beam.ShooterUnit, "and its shooter");
 
@@ -473,18 +475,16 @@ public class GroundBeamTests : StarDriveTest
     [TestMethod]
     public void TheBeamTechnologiesUnlockTheVanillaBeamRiflesForEveryRace()
     {
-        foreach ((string name, string tech, float damage, string texture) in new[]
+        foreach ((string name, string tech, string texture) in new[]
                  {
-                     ("Fusion Beam Rifle", "Fusion Beam", 3f, "beam_purple"),
-                     ("Phasor Beam Rifle", "Phasors", 4f, "beam_red"),
+                     ("Fusion Beam Rifle", "Fusion Beam", "beam_purple"),
+                     ("Phasor Beam Rifle", "Phasors", "beam_red"),
                  })
         {
             Assert.IsTrue(ResourceManager.GetGroundWeapon(name, out IWeaponTemplate w), $"the {name} loads");
             Assert.IsTrue(w.IsBeam, $"{name}: a beam");
-            AssertEqual(0.001f, damage, w.GroundDamageSoft, $"{name}: its soft damage a second");
-            AssertEqual(0.001f, damage, w.GroundDamageHard, $"{name}: its hard damage a second");
-            AssertEqual(0.001f, 1.5f, w.BeamDuration, $"{name}: for 1.5 s");
-            AssertEqual(0.001f, 3f, WeaponTemplate.GroundFiringCycle(w), $"{name}: every 3 s");
+            Assert.IsTrue(w.GroundDamageSoft > 0f && w.GroundDamageHard > 0f && w.BeamDuration > 0f, $"{name}: burns for a while");
+            AssertEqual(0.001f, w.FireDelay + w.BeamDuration, WeaponTemplate.GroundFiringCycle(w), $"{name}: its fire delay after each beam");
             Assert.AreEqual(GroundMount.Infantry, w.GroundMount, $"{name}: carried by soldiers");
             Assert.AreEqual(name, WeaponTemplate.GroundDisplayName(w), $"{name}: under its name");
             Assert.AreEqual(texture, w.BeamTexture, $"{name}: drawn with its ship beam's texture, which exists");

@@ -5,21 +5,21 @@
 
   <UID>Basic Rifle</UID>
   <NameIndex>7336</NameIndex>
-  <GroundDamageSoft>2</GroundDamageSoft>
-  <GroundDamageHard>2</GroundDamageHard>
+  <GroundDamageSoft>5</GroundDamageSoft>
+  <GroundDamageHard>13</GroundDamageHard>
   <HitChance>40</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>1</FireDelay>
   <GroundTarget>Units</GroundTarget>
   <GroundEffectiveRange>20</GroundEffectiveRange>
   <GroundMaxRange>40</GroundMaxRange>
-  <GroundCost>4.5</GroundCost>
+  <GroundCost>0</GroundCost>
   <GroundMount>I</GroundMount>
   <Hits>x</Hits>
   <GroundPicture>GroundWeapons/BasicRifle</GroundPicture>
-  <ProjectileSpeed>200</ProjectileSpeed>
+  <ProjectileSpeed>100</ProjectileSpeed>
 
-  <FireCueName>sd_ground_humantrooper_01</FireCueName>
+  <FireCueName>Flak</FireCueName>
   <DieCue>sd_impact_bullet_small_01</DieCue>
   <MuzzleFlash>BallisticMuzzle</MuzzleFlash>
   <Scale>1</Scale>

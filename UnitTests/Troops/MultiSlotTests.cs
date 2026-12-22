@@ -295,8 +295,8 @@ public class MultiSlotTests : StarDriveTest
         Assert.IsTrue(ResourceManager.TryCreateTroop(design, Enemy, out Troop tanks), "setup: a squad");
         TroopUnit tank = tanks.Units[0];
         Assert.IsTrue(tank.Equipment == "Vehicle Shield Projector" && tank.MoreGear[0] == "Repair Kit", "each in its slot");
-        AssertEqual(0.001f, 10f, tanks.ShieldMaxOf(tank), "the shield counts");
-        AssertEqual(0.001f, 0.4f, Troop.HealRateOf(tank), "and the kit beside it (3219)");
+        AssertEqual(0.001f, ResourceManager.GetGroundGearOrNull("Vehicle Shield Projector").ShieldPowerMax, tanks.ShieldMaxOf(tank), "the shield counts");
+        AssertEqual(0.001f, ResourceManager.GetGroundGearOrNull("Repair Kit").HealPerSecond, Troop.HealRateOf(tank), "and the kit beside it (3219)");
         float pieces = ResourceManager.PieceCost("Vehicle Shield Projector") + ResourceManager.PieceCost("Repair Kit");
         AssertEqual(0.001f, ResourceManager.TroopBodyCost("Spider Tank") + 3 * (7f + pieces), tanks.BaseCost, "and both are paid for");
 

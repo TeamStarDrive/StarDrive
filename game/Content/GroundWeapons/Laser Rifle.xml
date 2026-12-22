@@ -5,20 +5,21 @@
 
   <UID>Laser Rifle</UID>
   <NameIndex>7318</NameIndex>
-  <GroundDamageSoft>2.2</GroundDamageSoft>
-  <GroundDamageHard>2.2</GroundDamageHard>
+  <GroundDamageSoft>6</GroundDamageSoft>
+  <GroundDamageHard>14</GroundDamageHard>
   <HitChance>50</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>1.05</FireDelay>
+  <FireDelay>1</FireDelay>
   <GroundTarget>Units</GroundTarget>
   <GroundEffectiveRange>25</GroundEffectiveRange>
   <GroundMaxRange>50</GroundMaxRange>
-  <GroundCost>6</GroundCost>
+  <GroundCost>3</GroundCost>
   <GroundMount>I</GroundMount>
   <Hits>x</Hits>
+  <ProjectileSpeed>100</ProjectileSpeed>
   <GroundPicture>GroundWeapons/LaserRifle</GroundPicture>
 
-  <FireCueName>sd_weapon_laser_burst_01</FireCueName>
+  <FireCueName>mining_laser</FireCueName>
   <DieCue>sd_weapon_impact_explode_01</DieCue>
   <MuzzleFlash>EcannonMuzzle</MuzzleFlash>
   <Light>Red</Light>

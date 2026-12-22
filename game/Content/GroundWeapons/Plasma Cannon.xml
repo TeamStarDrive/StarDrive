@@ -5,24 +5,25 @@
 
   <UID>Plasma Cannon</UID>
   <NameIndex>7325</NameIndex>
-  <GroundDamageSoft>14</GroundDamageSoft>
-  <GroundDamageHard>14</GroundDamageHard>
+  <GroundDamageSoft>12</GroundDamageSoft>
+  <GroundDamageHard>20</GroundDamageHard>
   <HitChance>45</HitChance>
-  <CritChance>5</CritChance>
-  <FireDelay>4.3</FireDelay>
+  <CritChance>3</CritChance>
+  <FireDelay>0.1</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
-  <GroundEffectiveRange>12.5</GroundEffectiveRange>
-  <GroundMaxRange>25</GroundMaxRange>
-  <GroundSpeed>-0.5</GroundSpeed>
-  <GroundCost>7.5</GroundCost>
-  <GroundMount>VA</GroundMount>
+  <GroundEffectiveRange>15</GroundEffectiveRange>
+  <GroundMaxRange>30</GroundMaxRange>
+  <GroundSpeed>-1</GroundSpeed>
+  <GroundCost>8</GroundCost>
+  <GroundMount>V</GroundMount>
   <Hits>x</Hits>
+  <GroundArmorPiercing>1</GroundArmorPiercing>
   <GroundPicture>GroundWeapons/PlasmaCannon</GroundPicture>
   <ProjectileSpeed>50</ProjectileSpeed>
 
   <FireCueName>sd_weapon_flame_start_01</FireCueName>
   <DieCue>sd_weapon_impact_explode_01</DieCue>
-  <ProjectileTexturePath>blank</ProjectileTexturePath>
+  <ProjectileTexturePath>projBall_02_green</ProjectileTexturePath>
   <ModelPath>projTear</ModelPath>
   <WeaponType>Plasma</WeaponType>
   <WeaponTrailEffect>Plasma</WeaponTrailEffect>

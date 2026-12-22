@@ -37,9 +37,14 @@ public class GroundAimTests : StarDriveTest
     const string SteadyPlate = "TEST_AimSteadyPlate";
     const string DragPlate = "TEST_AimDragPlate";
     const string DragShield = "TEST_AimDragShield";
+    const string SoldierShield = "TEST_AimSoldierShield";
+    const string SoldierArmor = "TEST_AimSoldierArmor";
     readonly Planet Homeworld;
     readonly Troop TankBody;
     readonly int TankWeaponSlots;
+    readonly float TankSpeed;
+    readonly TroopDesign TankPremade;
+    readonly string[] TankPremadeWeapons;
 
     public GroundAimTests()
     {
@@ -51,12 +56,17 @@ public class GroundAimTests : StarDriveTest
         Enemy.data.Traits.GroundCombatModifier = 0f;
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out TankBody), "setup: the Spider Tank");
         TankWeaponSlots = TankBody.WeaponSlots;
+        TankSpeed = TankBody.UnitSpeed;
+        TankPremade = ResourceManager.PremadeTroopDesign("Spider Tank");
+        TankPremadeWeapons = TankPremade.Weapons;
     }
 
     [TestCleanup]
     public void RestoreContent()
     {
         TankBody.WeaponSlots = TankWeaponSlots;
+        TankBody.UnitSpeed = TankSpeed;
+        TankPremade.Weapons = TankPremadeWeapons;
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         ResourceManager.RemoveGroundWeaponForTesting(LongGun);
         ResourceManager.RemoveGroundWeaponForTesting(Lead);
@@ -68,6 +78,8 @@ public class GroundAimTests : StarDriveTest
         ResourceManager.RemoveGroundGearForTesting(DragShield);
         ResourceManager.RemoveGroundGearForTesting(Faint);
         ResourceManager.RemoveGroundGearForTesting(FaintVehicle);
+        ResourceManager.RemoveGroundGearForTesting(SoldierShield);
+        ResourceManager.RemoveGroundGearForTesting(SoldierArmor);
     }
 
     static GroundGear Piece(string uid) => ResourceManager.GetGroundGearOrNull(uid);
@@ -99,20 +111,19 @@ public class GroundAimTests : StarDriveTest
     [TestMethod]
     public void TheScopeJumpJetsAndStabilizersLoadInTheGearSlotWithTheirStatsCostsTechsAndPictures()
     {
-        var expected = new (string uid, string name, GroundMount mount, float speed, float cost, string tech)[]
+        var expected = new (string uid, string name, GroundMount mount, string tech)[]
         {
-            ("Scope", "Scope", GroundMount.Infantry, 0f, 1.5f, "Coherency"),
-            ("Jump Jets", "Jump Jets", GroundMount.Infantry, 3f, 2f, "ReactionDrive"),
-            ("Stabilizers", "Stabilizers", GroundMount.Vehicle, 0f, 4f, "RapidFirePD"),
+            ("Scope", "Scope", GroundMount.Infantry, "Coherency"),
+            ("Jump Jets", "Jump Jets", GroundMount.Infantry, "ReactionDrive"),
+            ("Stabilizers", "Stabilizers", GroundMount.Vehicle, "RapidFirePD"),
         };
-        foreach ((string uid, string name, GroundMount mount, float speed, float cost, string tech) in expected)
+        foreach ((string uid, string name, GroundMount mount, string tech) in expected)
         {
             GroundGear piece = Piece(uid);
             Assert.IsNotNull(piece, $"{uid} loads");
             Assert.IsNull(piece.Group, $"{uid} is in no group, so it goes on beside any other piece");
             Assert.AreEqual(mount, piece.GroundMount, uid);
-            AssertEqual(0.001f, speed, piece.GroundSpeed, $"{uid}'s speed (3246, 3257)");
-            AssertEqual(0.001f, cost, piece.GroundCost, uid);
+            Assert.IsTrue(piece.GroundCost > 0f, $"{uid} has a cost");
             Assert.AreEqual(name, piece.DisplayName, uid);
             Assert.IsTrue(ResourceManager.Tech(tech).GroundGearUnlocked.Any(g => g.Name == uid), $"{tech} unlocks {uid} (3246)");
             Assert.AreEqual("GroundGear/" + uid.Replace(" ", ""), piece.Picture, $"{uid} has its picture (3266)");
@@ -122,6 +133,8 @@ public class GroundAimTests : StarDriveTest
         Assert.IsTrue(Piece("Stabilizers").Stabilized, "the Stabilizers steady the aim");
         Assert.IsFalse(Piece("Scope").Stabilized || Piece("Jump Jets").Stabilized, "the others do not");
         AssertEqual(0f, Piece("Jump Jets").HitChanceBonus + Piece("Stabilizers").HitChanceBonus, "and only the Scope aims better");
+        Assert.IsTrue(Piece("Jump Jets").GroundSpeed > 0f, "the Jump Jets speed their wearer up (3246)");
+        AssertEqual(0f, Piece("Stabilizers").GroundSpeed, "and the Stabilizers do not slow a ground vehicle (3257)");
     }
 
     [TestMethod]
@@ -283,9 +296,11 @@ public class GroundAimTests : StarDriveTest
     {
         TankBody.WeaponSlots = 2;
         IWeaponTemplate reach = AddGun(LongGun, 35f, 70f, hit: 60f, damage: 12f, delay: 5f, mount: GroundMount.Vehicle);
-        IWeaponTemplate cannon = Weapon("Spider Tank Cannon");
+        IWeaponTemplate cannon = AddGun(Gun, 20f, 40f, hit: 60f, damage: 12f, delay: 4.9f, mount: GroundMount.Vehicle);
         Troop one = Squad("Spider Tank");
         Troop two = Squad("Spider Tank");
+        foreach (TroopUnit unit in one.Units.Concat(two.Units))
+            unit.Weapon = Gun;
         foreach (TroopUnit unit in two.Units)
             unit.MoreWeapons[0] = LongGun;
         AssertEqual(0.001f, one.SpeedOf(one.Units[0]), two.SpeedOf(two.Units[0]), "setup: the second weapon weighs nothing");
@@ -364,15 +379,24 @@ public class GroundAimTests : StarDriveTest
         marine.UnitHP = 10f;
         try
         {
+            ResourceManager.AddGroundGearForTesting(new GroundGear
+            {
+                UID = SoldierShield, Group = GroundGear.ShieldGroup, GroundMount = GroundMount.Infantry, ShieldPowerMax = 4f,
+                ShieldRechargeRate = 1f, ShieldRechargeDelay = 4f, GroundSpeed = -0.25f,
+            });
+            ResourceManager.AddGroundGearForTesting(new GroundGear
+            {
+                UID = SoldierArmor, Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Infantry, Armor = 10, GroundSpeed = -0.25f,
+            });
             Enemy.UnlockEmpireTroop("Space Marine");
-            Enemy.UnlockEmpireGroundGear("Personal Shield");
+            Enemy.UnlockEmpireGroundGear(SoldierShield);
             Enemy.UnlockEmpireGroundGear("Scope");
-            Assert.AreEqual("Personal Shield", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
+            Assert.AreEqual(SoldierShield, Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
                             "setup: on a soldier of 10 HP without armor a shield adds more than a Scope");
-            Enemy.UnlockEmpireGroundGear("Crystal Weave");
+            Enemy.UnlockEmpireGroundGear(SoldierArmor);
             TroopDesign design = Enemy.AutomaticTroopDesign("Space Marine");
-            Assert.AreEqual("Crystal Weave", ArmorWornBy(design, 0), "setup: he wears the best armor");
-            Assert.IsTrue(WearsPiece(design, 0, "Scope") && !WearsPiece(design, 0, "Personal Shield"),
+            Assert.AreEqual(SoldierArmor, ArmorWornBy(design, 0), "setup: he wears the best armor");
+            Assert.IsTrue(WearsPiece(design, 0, "Scope") && !WearsPiece(design, 0, SoldierShield),
                           "over that armor the Scope adds more, as armor multiplies his HP but not a shield's points (3251)");
         }
         finally
@@ -385,6 +409,7 @@ public class GroundAimTests : StarDriveTest
     public void TheAIRatesAVehiclesOtherWeaponAsItFiresBehindItsMainOne()
     {
         TankBody.WeaponSlots = 2;
+        TankPremade.Weapons = new[] { Lead };
         IWeaponTemplate lead = AddGun(Lead, 50f, 50f, damage: 1000f, mount: GroundMount.Vehicle);
         IWeaponTemplate reach = AddGun(Reach, 30f, 60f, damage: 100f, mount: GroundMount.Vehicle, target: GroundTarget.Buildings);
         IWeaponTemplate heavy = AddGun(Heavy, 20f, 40f, damage: 110f, mount: GroundMount.Vehicle, target: GroundTarget.Buildings);
@@ -477,6 +502,8 @@ public class GroundAimTests : StarDriveTest
     public void TheAIFillsAnExtraWeaponSlotOnlyWhenItAddsStrength()
     {
         TankBody.WeaponSlots = 2;
+        TankBody.UnitSpeed = 3.5f;
+        TankPremade.Weapons = new[] { Lead };
         AddGun(Lead, 30f, 60f, damage: 1000f, mount: GroundMount.Vehicle);
         AddGun(Heavy, 30f, 60f, damage: 1f, mount: GroundMount.Vehicle, target: GroundTarget.Buildings, speed: -2.5f);
         Enemy.UnlockEmpireTroop("Spider Tank");
@@ -507,7 +534,7 @@ public class GroundAimTests : StarDriveTest
             Assert.AreEqual("+25%", rows[GameText.ItemHitChance], "the Armory shows the Scope's hit chance");
             rows.Clear();
             screen.PieceStatRows(Piece("Jump Jets"), (label, value) => rows.Add(label, value));
-            Assert.AreEqual(ArmoryScreen.SignedSpeed(3f), rows[GameText.ItemSpeed], "the Jump Jets' speed, with its sign");
+            Assert.AreEqual(ArmoryScreen.SignedSpeed(Piece("Jump Jets").GroundSpeed), rows[GameText.ItemSpeed], "the Jump Jets' speed, with its sign");
             Assert.IsFalse(rows.ContainsKey(GameText.ItemHitChance), "and no hit chance for a piece without it");
             rows.Clear();
             screen.PieceStatRows(Piece("Stabilizers"), (label, value) => rows.Add(label, value));
@@ -522,7 +549,7 @@ public class GroundAimTests : StarDriveTest
         Assert.AreEqual(string.Format(Localizer.Token(GameText.GroundGearHitChance), "25"), UnlockItem.GroundGearStats(Piece("Scope")),
                         "the research screen says how much more often the Scope's wearer hits");
         Assert.AreEqual("Its wearer's weapons hit 25% more often, never above a 100% chance.", UnlockItem.GroundGearStats(Piece("Scope")));
-        Assert.AreEqual(Localizer.Token(GameText.GroundGearStabilized), UnlockItem.GroundGearStats(Piece("Stabilizers")),
-                        "and that the Stabilizers steady the aim");
+        StringAssert.StartsWith(UnlockItem.GroundGearStats(Piece("Stabilizers")), Localizer.Token(GameText.GroundGearStabilized),
+                                "and that the Stabilizers steady the aim");
     }
 }

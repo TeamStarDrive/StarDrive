@@ -14,7 +14,7 @@
   <Defense>10</Defense>
   <HardAttack>10</HardAttack>
   <GroundWeaponSlots>2</GroundWeaponSlots>
-  <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+  <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
   
   <!-- For localization in GameText.yaml -->
   <NameTranslationIndex>17782</NameTranslationIndex>

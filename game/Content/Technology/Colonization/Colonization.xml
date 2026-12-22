@@ -83,9 +83,5 @@
       <Name>Basic Rifle</Name>
       <Type>ALL</Type>
     </UnlockedGroundWeapon>
-    <UnlockedGroundWeapon>
-      <Name>Autocannon</Name>
-      <Type>ALL</Type>
-    </UnlockedGroundWeapon>
   </GroundWeaponsUnlocked>
 </Technology>

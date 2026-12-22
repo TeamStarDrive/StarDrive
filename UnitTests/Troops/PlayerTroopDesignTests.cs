@@ -419,7 +419,7 @@ public class PlayerTroopDesignTests : StarDriveTest
     public void AnEmpireBuildsAPremadeDesignWithItsBodyAndItsOwnDesignsOnlyOnceEveryWeaponIsUnlocked()
     {
         Player.UnlockEmpireTroop("Spider Tank");
-        Assert.IsFalse(Player.IsGroundWeaponUnlocked("Spider Tank Cannon"), "setup: the tank's cannon is locked");
+        Assert.IsFalse(Player.IsGroundWeaponUnlocked("Autocannon"), "setup: the tank's cannon is locked");
         Assert.IsTrue(Player.CanBuildTroopDesign(ResourceManager.PremadeTroopDesign("Spider Tank")),
                       "a premade design needs only its body, as troops did before designs");
 

@@ -5,21 +5,22 @@
 
   <UID>Magrail Rifle</UID>
   <NameIndex>7319</NameIndex>
-  <GroundDamageSoft>2.6</GroundDamageSoft>
-  <GroundDamageHard>2.6</GroundDamageHard>
-  <HitChance>50</HitChance>
+  <GroundDamageSoft>10</GroundDamageSoft>
+  <GroundDamageHard>22</GroundDamageHard>
+  <HitChance>55</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>1.2</FireDelay>
+  <FireDelay>1</FireDelay>
   <GroundTarget>Units</GroundTarget>
-  <GroundEffectiveRange>22.5</GroundEffectiveRange>
-  <GroundMaxRange>45</GroundMaxRange>
-  <GroundArmorPiercing>1</GroundArmorPiercing>
+  <GroundEffectiveRange>25</GroundEffectiveRange>
+  <GroundMaxRange>50</GroundMaxRange>
+  <GroundArmorPiercing>3</GroundArmorPiercing>
   <GroundSpeed>-0.25</GroundSpeed>
   <GroundCost>6</GroundCost>
   <GroundMount>I</GroundMount>
   <Hits>x</Hits>
+  <ShieldPenChance>5</ShieldPenChance>
   <GroundPicture>GroundWeapons/MagrailRifle</GroundPicture>
-  <ProjectileSpeed>400</ProjectileSpeed>
+  <ProjectileSpeed>200</ProjectileSpeed>
 
   <FireCueName>sd_troop_attack_01</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>

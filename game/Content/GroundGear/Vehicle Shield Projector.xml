@@ -4,10 +4,11 @@
   <NameIndex>7501</NameIndex>
   <Group>Shield</Group>
   <GroundMount>VA</GroundMount>
-  <ShieldPowerMax>10</ShieldPowerMax>
+  <ShieldPowerMax>30</ShieldPowerMax>
   <ShieldRechargeRate>3</ShieldRechargeRate>
   <ShieldRechargeDelay>4</ShieldRechargeDelay>
-  <GroundSpeed>-0.25</GroundSpeed>
+  <GroundSpeed>-1</GroundSpeed>
   <GroundCost>6</GroundCost>
+  <AirborneSpeed>-4</AirborneSpeed>
   <Picture>GroundGear/VehicleShieldProjector</Picture>
 </GroundGear>

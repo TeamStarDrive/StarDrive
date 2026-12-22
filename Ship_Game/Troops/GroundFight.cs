@@ -21,6 +21,7 @@ namespace Ship_Game
         public readonly bool Critical;
         public readonly bool Killed;
         public readonly bool Shielded;
+        public readonly bool Silent;
         public readonly GroundShotInFlight Flight;
         public readonly float ShooterX;
         public readonly float ShooterY;
@@ -30,10 +31,12 @@ namespace Ship_Game
         public GroundShot(Planet planet, Troop shooterTroop, TroopUnit shooterUnit, Building shooterBuilding,
                           Troop targetTroop, TroopUnit targetUnit, Building targetBuilding, IWeaponTemplate weapon,
                           bool hit, bool critical, bool killed, GroundShotInFlight flight = null,
-                          float shooterX = 0f, float shooterY = 0f, float targetX = 0f, float targetY = 0f, bool shielded = false)
+                          float shooterX = 0f, float shooterY = 0f, float targetX = 0f, float targetY = 0f, bool shielded = false,
+                          bool silent = false)
         {
             Planet = planet;
             Shielded = shielded;
+            Silent = silent;
             Flight = flight;
             ShooterX = shooterX;
             ShooterY = shooterY;
@@ -87,6 +90,7 @@ namespace Ship_Game
         [StarData] public float FromX;
         [StarData] public float FromY;
         [StarData] public float FlightTime;
+        [StarData] public bool Silent;
     }
 
     [StarDataType]
@@ -108,6 +112,7 @@ namespace Ship_Game
         [StarData] public float Duration;
         [StarData] public float EndX;
         [StarData] public float EndY;
+        [StarData] public bool PastShield;
         public bool Shielded;
         public double SparkAt;
     }
@@ -669,11 +674,11 @@ namespace Ship_Game
                                           out distance))
                     continue;
 
-                int shots = ShotsDue(weapon, ref unit.MoreCooldowns[i], ref unit.MoreSalvoLeft[i]);
+                int shots = ShotsDue(weapon, ref unit.MoreCooldowns[i], ref unit.MoreSalvoLeft[i], out int firstShot);
                 if (shots == 0)
                     continue;
 
-                FireShots(planet, troop, unit, s, weapon, shots, unit.MoreTargets[i], unit.MoreTargetBuildings[i], distance);
+                FireShots(planet, troop, unit, s, weapon, shots, firstShot, unit.MoreTargets[i], unit.MoreTargetBuildings[i], distance);
             }
         }
 
@@ -689,9 +694,14 @@ namespace Ship_Game
             return candidate.Alive && squad != null && !squad.IsDead && AreHostile(troop, squad) && CanHit(weapon, troop, squad);
         }
 
+        public const float VehiclesFirstRatio = Troop.ReferenceHardShot / Troop.ReferenceSoftShot;
+
         public static bool? PrefersVehicles(IWeaponTemplate weapon)
-            => weapon.GroundDamageHard > weapon.GroundDamageSoft ? true
-             : weapon.GroundDamageSoft > weapon.GroundDamageHard ? false : (bool?)null;
+        {
+            float soldiersAt = weapon.GroundDamageSoft * VehiclesFirstRatio;
+            return weapon.GroundDamageHard > soldiersAt ? true
+                 : weapon.GroundDamageHard < soldiersAt ? false : (bool?)null;
+        }
 
         static bool OfKind(TroopUnit candidate, bool? vehicles) => vehicles == null || candidate.Squad.IsVehicle == vehicles.Value;
 
@@ -824,11 +834,11 @@ namespace Ship_Game
                 distance = Distance(unit, target.X, target.Y);
             }
 
-            int shots = ShotsDue(weapon, ref unit.Cooldown, ref unit.SalvoLeft);
+            int shots = ShotsDue(weapon, ref unit.Cooldown, ref unit.SalvoLeft, out int firstShot);
             if (shots == 0)
                 return;
 
-            FireShots(planet, troop, unit, 0, weapon, shots, building != null ? null : target, building, distance);
+            FireShots(planet, troop, unit, 0, weapon, shots, firstShot, building != null ? null : target, building, distance);
         }
 
         static bool CanWalk(TroopUnit unit)
@@ -842,25 +852,34 @@ namespace Ship_Game
                 && !PickTargetInReach(planet, troop, unit, weapon, out unit.Target, out unit.TargetBuilding, out distance))
                 return;
 
-            int shots = ShotsDue(weapon, ref unit.Cooldown, ref unit.SalvoLeft);
+            int shots = ShotsDue(weapon, ref unit.Cooldown, ref unit.SalvoLeft, out int firstShot);
             if (shots > 0)
-                FireShots(planet, troop, unit, 0, weapon, shots, unit.TargetBuilding != null ? null : unit.Target,
+                FireShots(planet, troop, unit, 0, weapon, shots, firstShot, unit.TargetBuilding != null ? null : unit.Target,
                           unit.TargetBuilding, distance);
         }
 
         static void FireShots(Planet planet, Troop troop, TroopUnit unit, int slot, IWeaponTemplate weapon,
-                              int shots, TroopUnit target, Building building, float distance)
+                              int shots, int firstShot, TroopUnit target, Building building, float distance)
         {
-            int projectiles = shots * weapon.ProjectileCount;
-            for (int i = 0; i < projectiles; ++i)
+            for (int s = 0; s < shots; ++s)
             {
-                if (weapon.IsBeam)
-                    StartBeam(planet, troop, unit, null, slot, weapon, troop.Loyalty, troop.LevelDamageMultiplier, troop.Level,
-                              target, building, distance);
-                else
-                    Fire(planet, troop, unit, null, weapon, troop.Loyalty, troop.LevelDamageMultiplier, troop.Level,
-                         target, building, distance);
+                bool silent = SilentShot(weapon, firstShot + s);
+                for (int p = 0; p < weapon.ProjectileCount; ++p)
+                {
+                    if (weapon.IsBeam)
+                        StartBeam(planet, troop, unit, null, slot, weapon, troop.Loyalty, troop.LevelDamageMultiplier, troop.Level,
+                                  target, building, distance);
+                    else
+                        Fire(planet, troop, unit, null, weapon, troop.Loyalty, troop.LevelDamageMultiplier, troop.Level,
+                             target, building, distance, silent);
+                }
             }
+        }
+
+        public static bool SilentShot(IWeaponTemplate weapon, int salvoShot)
+        {
+            int salvo = weapon.IsBeam ? 1 : Math.Max(weapon.SalvoCount, 1);
+            return salvoShot % salvo % Math.Max(weapon.SalvoSoundInterval, 1) != 0;
         }
 
         static float CooledDown(float cooldown, int salvoLeft, float dt)
@@ -868,11 +887,12 @@ namespace Ship_Game
             return Math.Max(cooldown - dt, salvoLeft > 0 ? -dt : 0f);
         }
 
-        static int ShotsDue(IWeaponTemplate weapon, ref float cooldown, ref int salvoLeft)
+        static int ShotsDue(IWeaponTemplate weapon, ref float cooldown, ref int salvoLeft, out int firstShot)
         {
             int shots = 0;
             int salvo = weapon.IsBeam ? 1 : weapon.SalvoCount;
             salvoLeft = Math.Min(salvoLeft, salvo - 1);
+            firstShot = salvoLeft > 0 ? salvo - salvoLeft : 0;
             float gap = weapon.IsBeam ? 0f : weapon.SalvoDuration / salvo;
             float rest = weapon.IsBeam ? weapon.FireDelay + weapon.BeamDuration : weapon.FireDelay + gap;
             while (cooldown <= 0f)
@@ -1098,15 +1118,18 @@ namespace Ship_Game
                 if (target == null)
                     continue;
 
-                int projectiles = ShotsDue(weapon, ref b.GroundSlotCooldowns[slot], ref b.GroundSlotSalvoLeft[slot])
-                                * weapon.ProjectileCount;
+                int shots = ShotsDue(weapon, ref b.GroundSlotCooldowns[slot], ref b.GroundSlotSalvoLeft[slot], out int firstShot);
                 float distance = DistanceFromBuilding(target, b);
-                for (int i = 0; i < projectiles; ++i)
+                for (int s = 0; s < shots; ++s)
                 {
-                    if (weapon.IsBeam)
-                        StartBeam(planet, null, null, b, slot, weapon, planet.Owner, 1f, 0f, target, null, distance);
-                    else
-                        Fire(planet, null, null, b, weapon, planet.Owner, 1f, 0f, target, null, distance);
+                    bool silent = SilentShot(weapon, firstShot + s);
+                    for (int p = 0; p < weapon.ProjectileCount; ++p)
+                    {
+                        if (weapon.IsBeam)
+                            StartBeam(planet, null, null, b, slot, weapon, planet.Owner, 1f, 0f, target, null, distance);
+                        else
+                            Fire(planet, null, null, b, weapon, planet.Owner, 1f, 0f, target, null, distance, silent);
+                    }
                 }
             }
         }
@@ -1414,7 +1437,7 @@ namespace Ship_Game
 
         static void Fire(Planet planet, Troop shooterTroop, TroopUnit shooterUnit,
                          Building shooterBuilding, IWeaponTemplate weapon, Empire empire, float damageMultiplier,
-                         float critBonus, TroopUnit targetUnit, Building targetBuilding, float distance)
+                         float critBonus, TroopUnit targetUnit, Building targetBuilding, float distance, bool silent)
         {
             bool hit = RollShot(planet, weapon, critBonus, ShotChance(weapon, distance, shooterTroop, shooterUnit, TargetSpeed(planet, targetUnit, distance)),
                                 out bool critical);
@@ -1423,7 +1446,7 @@ namespace Ship_Game
             if (flightTime <= 0f)
             {
                 Land(planet, weapon, empire, shooterTroop, shooterUnit, shooterBuilding, targetUnit,
-                     targetBuilding, damage, hit, critical);
+                     targetBuilding, damage, hit, critical, silent: silent);
                 return;
             }
 
@@ -1445,7 +1468,17 @@ namespace Ship_Game
                 FromX = fromX,
                 FromY = fromY,
                 FlightTime = flightTime,
+                Silent = silent,
             });
+        }
+
+        public static float ShieldPenChanceOf(IWeaponTemplate weapon, Empire owner)
+            => owner != null ? WeaponTemplate.ActualShieldPenChance(weapon, owner.data) : weapon.ShieldPenChance;
+
+        static bool RollsPastShield(Planet planet, IWeaponTemplate weapon, Empire owner)
+        {
+            float chance = weapon != null ? ShieldPenChanceOf(weapon, owner) : 0f;
+            return chance > 0f && planet.Random.RollDice(chance);
         }
 
         static void StartBeam(Planet planet, Troop shooterTroop, TroopUnit shooterUnit,
@@ -1470,6 +1503,7 @@ namespace Ship_Game
                 Critical = critical,
                 TimeLeft = weapon.BeamDuration,
                 Duration = weapon.BeamDuration,
+                PastShield = hit && RollsPastShield(planet, weapon, empire),
             };
             BeamSpan(beam, out float fromX, out float fromY, out float toX, out float toY, out _);
             beam.EndX = toX;
@@ -1683,7 +1717,7 @@ namespace Ship_Game
             }
             else
             {
-                float rest = targetTroop.SoakWithShield(beam.TargetUnit, damage);
+                float rest = beam.PastShield ? damage : targetTroop.SoakWithShield(beam.TargetUnit, damage);
                 beam.Shielded = rest < damage;
                 float dealt = BeamDamageThroughArmor(rest, targetTroop.ArmorOf(beam.TargetUnit), targetTroop.ResistOf(beam.TargetUnit),
                                                      armorPiercing, beam.Critical, seconds);
@@ -1703,8 +1737,10 @@ namespace Ship_Game
 
         static void Land(Planet planet, IWeaponTemplate weapon, Empire owner,
                          Troop shooterTroop, TroopUnit shooterUnit, Building shooterBuilding, TroopUnit targetUnit,
-                         Building targetBuilding, float damage, bool hit, bool critical, GroundShotInFlight flight = null)
+                         Building targetBuilding, float damage, bool hit, bool critical, GroundShotInFlight flight = null,
+                         bool silent = false)
         {
+            silent = flight?.Silent ?? silent;
             float shooterX, shooterY, targetX, targetY;
             if (flight != null)
             {
@@ -1764,7 +1800,8 @@ namespace Ship_Game
                 }
                 else
                 {
-                    float rest = targetTroop.SoakWithShield(targetUnit, damage);
+                    bool pastShield = Troop.ShieldOfPieces(targetUnit).Max > 0f && RollsPastShield(planet, weapon, owner);
+                    float rest = pastShield ? damage : targetTroop.SoakWithShield(targetUnit, damage);
                     shielded = rest < damage;
                     float dealt = DamageThroughArmor(rest, targetTroop.ArmorOf(targetUnit), targetTroop.ResistOf(targetUnit), armorPiercing, critical);
                     if (dealt > 0f)
@@ -1779,7 +1816,7 @@ namespace Ship_Game
             if (weapon != null)
                 planet.RaiseGroundShot(new GroundShot(planet, shooterTroop, shooterUnit, shooterBuilding, targetTroop,
                                                       targetUnit, targetBuilding, weapon, hit, critical, killed,
-                                                      flight, shooterX, shooterY, targetX, targetY, shielded));
+                                                      flight, shooterX, shooterY, targetX, targetY, shielded, silent));
         }
     }
 }

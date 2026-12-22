@@ -56,4 +56,10 @@
     </UnlockedTroop>
   </TroopsUnlocked>
   <HullsUnlocked />
+  <GroundWeaponsUnlocked>
+    <UnlockedGroundWeapon>
+      <Name>Multibarrel Cannon</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundWeapon>
+  </GroundWeaponsUnlocked>
 </Technology>

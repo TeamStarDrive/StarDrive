@@ -412,7 +412,7 @@ namespace Ship_Game
         public const float LevelBonus = 0.05f; // each level adds 5% to unit HP and weapon damage
         public const float HPPerStrength = 10f;
         public const float ReferenceSquadHP = 200f;
-        public const float ReferenceSquadDPS = 4f;
+        public const float ReferenceSquadDPS = 10f;
         public const float ReferenceSquadStrength = 10f;
         public const float DefaultUnitSpeed = 5f;
         public const float ReferenceSoftShot = 12f;

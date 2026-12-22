@@ -4,7 +4,8 @@
   <NameIndex>7513</NameIndex>
   <Group>Healing</Group>
   <GroundMount>VA</GroundMount>
-  <HealPerSecond>0.4</HealPerSecond>
+  <HealPerSecond>2</HealPerSecond>
   <GroundCost>4</GroundCost>
+  <AirborneSpeed>-2</AirborneSpeed>
   <Picture>GroundGear/RepairKit</Picture>
 </GroundGear>

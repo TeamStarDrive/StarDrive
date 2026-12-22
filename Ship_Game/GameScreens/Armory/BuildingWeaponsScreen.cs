@@ -348,7 +348,7 @@ namespace Ship_Game.GameScreens.Armory
         {
             RectF row = SlotRow(slot);
             string setting = Edited[slot];
-            IWeaponTemplate w = Player.BuildingSettingWeapon(setting);
+            IWeaponTemplate w = SlotWeapon(slot);
             if (slot > 0)
                 batch.FillRectangle(new RectF(row.X, row.Y - 3, row.W, 1), ArmoryScreen.SeparatorColor);
             if (SlotHoverLit(slot))
@@ -377,6 +377,10 @@ namespace Ship_Game.GameScreens.Armory
                 DrawSlotNumbers(batch, w, row.Right - 230f, row.Y + 12f, 220f);
         }
 
+        IWeaponTemplate SlotWeapon(int slot) => Player.ShownBuildingSettingWeapon(Edited[slot]);
+
+        internal IWeaponTemplate SlotWeaponForTesting(int slot) => SlotWeapon(slot);
+
         void DrawSlotNumbers(SpriteBatch batch, IWeaponTemplate w, float x, float y, float width)
         {
             void Row(GameText label, string value, float rowY)
@@ -391,7 +395,7 @@ namespace Ship_Game.GameScreens.Armory
 
         void DrawActiveItem(SpriteBatch batch)
         {
-            IWeaponTemplate w = HoveredWeapon ?? (HoveredSlot >= 0 && HoveredSlot < Edited.Length ? Player.BuildingSettingWeapon(Edited[HoveredSlot]) : null);
+            IWeaponTemplate w = HoveredWeapon ?? (HoveredSlot >= 0 && HoveredSlot < Edited.Length ? SlotWeapon(HoveredSlot) : null);
             if (w == null)
                 return;
             float textX = ActiveRect.X + 12;
@@ -455,7 +459,7 @@ namespace Ship_Game.GameScreens.Armory
 
         public static BuildingWeaponItem NoteItem(string note) => new(note, isNote: true);
 
-        public IWeaponTemplate ShownWeapon => Setting != null ? Screen.Player.BuildingSettingWeapon(Setting) : null;
+        public IWeaponTemplate ShownWeapon => Setting != null ? Screen.Player.ShownBuildingSettingWeapon(Setting) : null;
 
         public override bool HandleInput(InputState input)
         {

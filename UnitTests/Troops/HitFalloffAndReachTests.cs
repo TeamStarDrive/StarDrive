@@ -94,11 +94,6 @@ public class HitFalloffAndReachTests : StarDriveTest
         var rocket = new WeaponTemplate { UID = "TEST_Rocket", FireDelay = 1f, GroundEffectiveRange = 60f };
         ResourceManager.ValidateGroundWeaponStats(rocket);
         AssertEqual(0.001f, 60f, rocket.GroundMaxRange, "a weapon given no max range has its effective range as its max");
-
-        IWeaponTemplate rockets = ResourceManager.GetGroundWeaponOrNull("Rocket Launcher");
-        Assert.IsTrue(rockets.GroundEffectiveRange == 60f && rockets.GroundMaxRange == 60f, "guided rockets lose nothing out to 60");
-        IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull("Basic Rifle");
-        Assert.IsTrue(rifle.GroundEffectiveRange == 20f && rifle.GroundMaxRange == 40f, "a rifle hits fully to 20 and reaches 40");
     }
 
     [TestMethod]

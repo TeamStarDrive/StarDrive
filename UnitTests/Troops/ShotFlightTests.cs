@@ -18,7 +18,7 @@ namespace UnitTests.Troops;
 /// divided by the speed. The hit and critical rolls and the damage are decided when the shot is fired, and the damage
 /// lands when it arrives; a shot whose target died or left is wasted. Shots in flight are saved with the planet's field,
 /// and a planet whose last enemy is gone still lands the shots in flight before its fight ends. The shot is reported
-/// when it lands. The squads on a planet take turns acting first, swapping every tick. A ground weapon shows the name
+/// when it lands, and lands on a shield as any hit does when its weapon is gone. The squads on a planet take turns acting first, swapping every tick. A ground weapon shows the name
 /// its text id gives, or its id without one.
 /// </summary>
 [TestClass]
@@ -27,6 +27,7 @@ public class ShotFlightTests : StarDriveTest
     const string Carrier = "TEST_Excalibur-Class Supercarrier";
     const string Gun = "TEST_FlightGun";
     const string Killer = "TEST_FlightKiller";
+    const string FlightShield = "TEST_FlightShield";
     const int SquadUnits = 12;
     readonly Planet Homeworld;
     GroundField Field => Homeworld.Troops.Field;
@@ -45,6 +46,7 @@ public class ShotFlightTests : StarDriveTest
     {
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         ResourceManager.RemoveGroundWeaponForTesting(Killer);
+        ResourceManager.RemoveGroundGearForTesting(FlightShield);
     }
 
     static void AddKiller()
@@ -203,6 +205,30 @@ public class ShotFlightTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AShotWhoseWeaponIsGoneStillLandsOnAShieldedUnitItsShieldTakingIt()
+    {
+        AddWeapon(damage: 2f, hit: 100f, speed: 25f);
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = FlightShield, Group = GroundGear.ShieldGroup, GroundMount = GroundMount.Infantry, ShieldPowerMax = 4f,
+            ShieldRechargeRate = 1f, ShieldRechargeDelay = 100f,
+        });
+        (Troop defenders, _) = Facing();
+        foreach (TroopUnit unit in defenders.Units)
+            unit.Equipment = FlightShield;
+
+        Tick(0.5f);
+        AssertEqual(SquadUnits, Field.ShotsInFlight?.Count ?? 0, "setup: the shots fly");
+        ResourceManager.RemoveGroundWeaponForTesting(Gun);
+        for (int i = 0; i < 4; ++i)
+            Tick(0.5f);
+
+        Assert.IsNull(Field.ShotsInFlight, "the shots land with their weapon gone");
+        AssertEqual(0.001f, SquadUnits * 100f, HP(defenders), "each on a shield, which takes it");
+        AssertEqual(0.001f, 2f, defenders.ShieldOf(defenders.Units[0]), "spending its 2");
+    }
+
+    [TestMethod]
     public void AShotIsReportedWhenItLands()
     {
         AddWeapon(damage: 2f, hit: 100f, speed: 25f);
@@ -235,6 +261,7 @@ public class ShotFlightTests : StarDriveTest
         Tick(0.5f);
         AssertEqual(0.001f, 1.5f, Field.ShotsInFlight[0].TimeLeft, "setup: half a second gone");
         GroundShotInFlight sent = Field.ShotsInFlight[3];
+        Field.ShotsInFlight[1].Silent = true;
         int shooter = attackers.Units.IndexOf(sent.ShooterUnit);
         Assert.IsTrue(shooter >= 0 && sent.FromX > 0f && sent.FromY > 0f, "setup: a shot from a unit off the field's corner");
         UState.StarDate = 1001f;
@@ -251,6 +278,7 @@ public class ShotFlightTests : StarDriveTest
         AssertEqual(0.001f, 1.5f, shot.TimeLeft, "with their time left");
         AssertEqual(0.001f, 2f, shot.Damage, "their damage");
         Assert.IsTrue(shot.Hit, "their roll");
+        Assert.IsTrue(loadedField.ShotsInFlight[1].Silent && !shot.Silent, "whether they sound their fire cue (3514)");
         Assert.AreSame(loadedDefenders.Units[0], shot.TargetUnit, "their target");
         Assert.AreSame(loadedAttackers, shot.ShooterTroop, "and their shooter");
         GroundShotInFlight loadedSent = loadedField.ShotsInFlight[3];
@@ -336,7 +364,7 @@ public class ShotFlightTests : StarDriveTest
     public void EveryVanillaGroundWeaponHasItsOwnName()
     {
         string[] uids = Directory.GetFiles("Content/GroundWeapons", "*.xml").Select(Path.GetFileNameWithoutExtension).ToArray();
-        AssertEqual(23, uids.Length, "setup: the vanilla ground weapons");
+        AssertEqual(25, uids.Length, "setup: the vanilla ground weapons");
         var ids = new Array<int>();
         foreach (string uid in uids)
         {

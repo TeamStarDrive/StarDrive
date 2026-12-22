@@ -11,7 +11,7 @@
     <SoftAttack>60</SoftAttack>
     <HardAttack>30</HardAttack>
     <GroundWeaponSlots>3</GroundWeaponSlots>
-    <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+    <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
     <Weapon>PlanetAC</Weapon>
     
     <!-- For localization in GameText.yaml -->

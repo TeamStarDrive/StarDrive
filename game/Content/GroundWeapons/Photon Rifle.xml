@@ -5,22 +5,26 @@
 
   <UID>Photon Rifle</UID>
   <NameIndex>7324</NameIndex>
-  <GroundDamageSoft>2.6</GroundDamageSoft>
-  <GroundDamageHard>2.6</GroundDamageHard>
-  <HitChance>55</HitChance>
+  <GroundDamageSoft>15</GroundDamageSoft>
+  <GroundDamageHard>30</GroundDamageHard>
+  <HitChance>75</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>1.25</FireDelay>
+  <FireDelay>2.5</FireDelay>
   <GroundTarget>Units</GroundTarget>
-  <GroundEffectiveRange>27.5</GroundEffectiveRange>
-  <GroundMaxRange>55</GroundMaxRange>
-  <GroundSpeed>-0.25</GroundSpeed>
-  <GroundCost>6.5</GroundCost>
+  <GroundEffectiveRange>50</GroundEffectiveRange>
+  <GroundMaxRange>60</GroundMaxRange>
+  <GroundSpeed>-0.5</GroundSpeed>
+  <GroundCost>7</GroundCost>
   <GroundMount>I</GroundMount>
   <Hits>x</Hits>
+  <SalvoTimer>1</SalvoTimer>
+  <SalvoCount>2</SalvoCount>
+  <GroundArmorPiercing>1</GroundArmorPiercing>
   <GroundPicture>GroundWeapons/PhotonRifle</GroundPicture>
-  <ProjectileSpeed>300</ProjectileSpeed>
+  <ProjectileSpeed>50</ProjectileSpeed>
 
   <FireCueName>sd_weapon_pulse_alt2_01</FireCueName>
+  <SalvoSoundInterval>2</SalvoSoundInterval>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>
   <InFlightCue>sd_weapon_photon_flight_01</InFlightCue>
   <MuzzleFlash>EcannonMuzzle</MuzzleFlash>

@@ -5,5 +5,6 @@
   <GroundMount>VA</GroundMount>
   <Stabilized>true</Stabilized>
   <GroundCost>4</GroundCost>
+  <AirborneSpeed>-2</AirborneSpeed>
   <Picture>GroundGear/Stabilizers</Picture>
 </GroundGear>

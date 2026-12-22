@@ -11,7 +11,7 @@
     <SoftAttack>10</SoftAttack>
     <HardAttack>10</HardAttack>
     <GroundWeaponSlots>1</GroundWeaponSlots>
-    <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+    <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
     <StorageAdded>10</StorageAdded>
     <DefenseShipsCapacity>6</DefenseShipsCapacity>
     <DefenseShipsRole>corvette</DefenseShipsRole>

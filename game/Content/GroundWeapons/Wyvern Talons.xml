@@ -2,8 +2,8 @@
 <Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <UID>Wyvern Talons</UID>
   <NameIndex>7339</NameIndex>
-  <GroundDamageSoft>5</GroundDamageSoft>
-  <GroundDamageHard>5</GroundDamageHard>
+  <GroundDamageSoft>11</GroundDamageSoft>
+  <GroundDamageHard>25</GroundDamageHard>
   <HitChance>50</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>1</FireDelay>
@@ -12,6 +12,7 @@
   <GroundCost>0</GroundCost>
   <GroundMount>I</GroundMount>
   <Hits>x</Hits>
+  <GroundArmorPiercing>1</GroundArmorPiercing>
 
   <FireCueName>sd_troop_kulrathi</FireCueName>
 </Weapon>

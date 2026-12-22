@@ -12,7 +12,7 @@
     <SoftAttack>50</SoftAttack>
     <HardAttack>50</HardAttack>
     <GroundWeaponSlots>3</GroundWeaponSlots>
-    <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+    <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
     
     <!-- For localization in GameText.yaml -->
     <NameTranslationIndex>8177</NameTranslationIndex>

@@ -311,7 +311,7 @@ namespace Ship_Game
                         flight.FromGround = new Vector2(shot.FromX, shot.FromY);
                         flight.From = ShotStart(shot, flight.FromGround);
                         Flights[shot] = flight;
-                        OnFired(weapon, shot.ShooterTroop, flight.From);
+                        OnFired(weapon, shot.ShooterTroop, flight.From, shot.Silent);
                     }
                     if (!flight.Blind && TargetStands(flight))
                     {
@@ -372,7 +372,7 @@ namespace Ship_Game
                 ground = new Vector2(shot.TargetX, shot.TargetY);
                 height = shot.TargetUnit != null ? ShotHeight + View.LiftOf(shot.TargetUnit) : BuildingShotHeight;
                 if (flight == null)
-                    OnFired(weapon, shot.ShooterTroop, from);
+                    OnFired(weapon, shot.ShooterTroop, from, shot.Silent);
             }
 
             object side = shot.Flight ?? shot.ShooterUnit ?? (object)shot.ShooterBuilding;
@@ -387,7 +387,7 @@ namespace Ship_Game
             if (!shot.Killed)
             {
                 Vector2 fromGround = new(shot.ShooterX, shot.ShooterY);
-                OnFired(weapon, shot.ShooterTroop, Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop)));
+                OnFired(weapon, shot.ShooterTroop, Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop)), shot.Silent);
                 return;
             }
             float height = shot.TargetUnit != null ? ShotHeight + View.LiftOf(shot.TargetUnit) : BuildingShotHeight;
@@ -480,11 +480,13 @@ namespace Ship_Game
             return ProjectileTexture(weapon.ProjectileTexturePath.NotEmpty() ? weapon.ProjectileTexturePath : Glow);
         }
 
-        void OnFired(IWeaponTemplate weapon, Troop shooterTroop, Vector2 from)
+        void OnFired(IWeaponTemplate weapon, Troop shooterTroop, Vector2 from, bool silent)
         {
             if (weapon.MuzzleFlash.NotEmpty())
                 Emit(Particles?.Manager.BeamFlash, from, 1, MuzzleFlashScale, Vector2.Zero, Color.White);
 
+            if (silent)
+                return;
             string cue = weapon.FireCueName;
             if (cue.IsEmpty() && shooterTroop != null && ResourceManager.GetTroopTemplate(shooterTroop.Name, out Troop template))
                 cue = template.sound_attack;

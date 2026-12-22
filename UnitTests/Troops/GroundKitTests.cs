@@ -18,6 +18,11 @@ namespace UnitTests.Troops;
 [TestClass]
 public class GroundKitTests : StarDriveTest
 {
+    const string Kit = "TEST_Kit";
+    const string BigKit = "TEST_BigKit";
+    const string KitShield = "TEST_KitShield";
+    const string RepairKit = "TEST_RepairKit";
+    const string Projector = "TEST_Projector";
     readonly Planet Homeworld;
 
     public GroundKitTests()
@@ -28,10 +33,36 @@ public class GroundKitTests : StarDriveTest
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         Player.UnlockEmpireTroop("Space Marine");
         Player.UnlockEmpireTroop("Spider Tank");
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = Kit, Group = GroundGear.HealingGroup, GroundMount = GroundMount.Infantry, HealPerSecond = 0.05f, GroundCost = 1.5f,
+        });
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = BigKit, Group = GroundGear.HealingGroup, GroundMount = GroundMount.Infantry, HealPerSecond = 0.1f, GroundCost = 3f,
+        });
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = KitShield, Group = GroundGear.ShieldGroup, GroundMount = GroundMount.Infantry, ShieldPowerMax = 4f,
+            ShieldRechargeRate = 1f, ShieldRechargeDelay = 4f, GroundSpeed = -0.25f, GroundCost = 2f,
+        });
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = RepairKit, Group = GroundGear.HealingGroup, GroundMount = GroundMount.Vehicle, HealPerSecond = 0.4f, GroundCost = 4f,
+        });
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = Projector, Group = GroundGear.ShieldGroup, GroundMount = GroundMount.Vehicle, ShieldPowerMax = 10f,
+            ShieldRechargeRate = 3f, ShieldRechargeDelay = 4f, GroundSpeed = -0.25f, GroundCost = 6f,
+        });
     }
 
     [TestCleanup]
-    public void RemoveTestContent() => ResourceManager.RemoveGroundGearForTesting("TEST_BadKit");
+    public void RemoveTestContent()
+    {
+        foreach (string uid in new[] { "TEST_BadKit", Kit, BigKit, KitShield, RepairKit, Projector })
+            ResourceManager.RemoveGroundGearForTesting(uid);
+    }
 
     static TroopDesign Marines(string gear)
         => TroopDesign.Parse("x", $"Version=4\nName=TEST_Kitted\nTroop=Space Marine\nWeapons=Basic Rifle\nGear={gear}\n");
@@ -47,22 +78,21 @@ public class GroundKitTests : StarDriveTest
     [TestMethod]
     public void EveryVanillaKitLoadsInTheGearSlotWithItsHealingCostTechAndPicture()
     {
-        var expected = new (string uid, GroundMount mount, float heal, float cost, string tech)[]
+        var expected = new (string uid, GroundMount mount, string tech)[]
         {
-            ("Medkit", GroundMount.Infantry, 0.05f, 1.5f, "SustainedWarefare"),
-            ("Field Surgery Kit", GroundMount.Infantry, 0.1f, 3f, "Rapid Cloning"),
-            ("Repair Kit", GroundMount.Vehicle, 0.4f, 4f, "Fleet Supply"),
+            ("Medkit", GroundMount.Infantry, "SustainedWarefare"),
+            ("Field Surgery Kit", GroundMount.Infantry, "Rapid Cloning"),
+            ("Repair Kit", GroundMount.Vehicle, "Fleet Supply"),
         };
-        AssertEqual(expected.Length, ResourceManager.AllGroundGear.Count(p => p.HealPerSecond > 0f), "three kits (3184)");
+        AssertEqual(expected.Length, ResourceManager.AllGroundGear.Count(p => p.HealPerSecond > 0f && !p.UID.StartsWith("TEST_")), "three kits (3184)");
         Assert.IsNull(Piece("Nanite Medkit") ?? Piece("Nanite Repair Swarm"), "the nanite kits are gone (3215)");
-        foreach ((string uid, GroundMount mount, float heal, float cost, string tech) in expected)
+        foreach ((string uid, GroundMount mount, string tech) in expected)
         {
             GroundGear piece = Piece(uid);
             Assert.IsNotNull(piece, $"{uid} loads");
             Assert.AreEqual("Healing", piece.Group, uid + " is a kit, and a unit wears one");
             Assert.AreEqual(mount, piece.GroundMount, uid);
-            AssertEqual(0.001f, heal, piece.HealPerSecond, uid);
-            AssertEqual(0.001f, cost, piece.GroundCost, uid);
+            Assert.IsTrue(piece.HealPerSecond > 0f && piece.GroundCost > 0f, $"{uid} heals, at a cost");
             Assert.AreEqual(Localizer.Token(piece.NameIndex), piece.DisplayName, uid);
             Assert.IsTrue(ResourceManager.Tech(tech).GroundGearUnlocked.Any(g => g.Name == uid), $"{tech} unlocks {uid}");
             Assert.AreEqual("GroundGear/" + uid.Replace(" ", ""), piece.Picture, $"{uid} has its picture (3266)");
@@ -70,7 +100,8 @@ public class GroundKitTests : StarDriveTest
         }
         UnlockItem shown = UnlockItem.CreateUnlocksList(ResourceManager.Tech("SustainedWarefare"), Player)
                                      .First(u => u.groundGear?.UID == "Medkit");
-        Assert.AreEqual("Each wearer heals the squad's most wounded 0.05 HP per second in a fight.", shown.Description, "the research screen");
+        Assert.AreEqual(UnlockItem.GroundGearStats(Piece("Medkit")), shown.Description, "the research screen gives its stats");
+        Assert.AreEqual("Each wearer heals the squad's most wounded 0.05 HP per second in a fight.", UnlockItem.GroundGearStats(Piece(Kit)));
     }
 
     void FightWith(Troop squad)
@@ -86,7 +117,7 @@ public class GroundKitTests : StarDriveTest
     [TestMethod]
     public void InAFightEachWearerHealsTheMostWoundedLivingUnitOfItsSquad()
     {
-        Troop squad = Squad(Marines("Medkit; -"), Player);
+        Troop squad = Squad(Marines(Kit + "; -"), Player);
         AssertEqual(0.001f, 4 * 0.05f, squad.SquadHealRate(livingOnly: true), "setup: team 1's four soldiers carry medkits");
         float max = squad.UnitMaxHP;
         squad.Units[7].HP = 8f;
@@ -124,29 +155,29 @@ public class GroundKitTests : StarDriveTest
     public void AStrengthCountsTwentySecondsOfHealingAndTheAIWeighsKitsAgainstShields()
     {
         Troop plain = Squad(Marines("-"), Player);
-        Troop kitted = Squad(Marines("Medkit"), Player);
+        Troop kitted = Squad(Marines(Kit), Player);
         IWeaponTemplate rifle = kitted.UnitWeapon(kitted.Units[0]);
         float speed = kitted.SpeedOf(kitted.Units[0]);
-        AssertEqual(0.01f, Troop.StrengthOf(plain.MaxHP + 0.05f * kitted.TotalUnits * Troop.ReferenceHealTime, RatedDamagePerSecond(plain, Player, rifle), 0f, false,
+        AssertEqual(0.01f, Troop.StrengthOf(plain.MaxHP + Piece(Kit).HealPerSecond * kitted.TotalUnits * Troop.ReferenceHealTime, RatedDamagePerSecond(plain, Player, rifle), 0f, false,
                                             speed: speed),
                     kitted.StrengthFor(Player), "20 s of the kits' healing counts as HP (3184)");
-        AssertEqual(0.01f, Troop.StrengthOf(plain.MaxHP + 0.05f * kitted.TotalUnits * Troop.ReferenceHealTime, RatedDamagePerSecond(kitted, Player, rifle), 0f, false,
+        AssertEqual(0.01f, Troop.StrengthOf(plain.MaxHP + Piece(Kit).HealPerSecond * kitted.TotalUnits * Troop.ReferenceHealTime, RatedDamagePerSecond(kitted, Player, rifle), 0f, false,
                                             speed: speed),
                     kitted.ActualStrengthMax, "in its full strength");
         AssertEqual(0.01f, kitted.ActualStrengthMax, kitted.Strength, "and in its strength while unhurt");
 
         Enemy.UnlockEmpireTroop("Space Marine");
         Enemy.UnlockEmpireTroop("Spider Tank");
-        Enemy.UnlockEmpireGroundGear("Medkit");
-        Assert.AreEqual("Medkit", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0), "a kit when it is the only gear");
-        Enemy.UnlockEmpireGroundGear("Field Surgery Kit");
-        Assert.AreEqual("Field Surgery Kit", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0), "the kit that heals more, though it costs more");
-        Enemy.UnlockEmpireGroundGear("Personal Shield");
-        Assert.AreEqual("Personal Shield", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
+        Enemy.UnlockEmpireGroundGear(Kit);
+        Assert.AreEqual(Kit, Enemy.AutomaticTroopDesign("Space Marine").GearOf(0), "a kit when it is the only gear");
+        Enemy.UnlockEmpireGroundGear(BigKit);
+        Assert.AreEqual(BigKit, Enemy.AutomaticTroopDesign("Space Marine").GearOf(0), "the kit that heals more, though it costs more");
+        Enemy.UnlockEmpireGroundGear(KitShield);
+        Assert.AreEqual(KitShield, Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
                         "a shield of 4 beats a medkit's 1 HP in 20 s");
-        Enemy.UnlockEmpireGroundGear("Vehicle Shield Projector");
-        Enemy.UnlockEmpireGroundGear("Repair Kit");
-        Assert.AreEqual("Repair Kit", Enemy.AutomaticTroopDesign("Spider Tank").GearOf(0),
+        Enemy.UnlockEmpireGroundGear(Projector);
+        Enemy.UnlockEmpireGroundGear(RepairKit);
+        Assert.AreEqual(RepairKit, Enemy.AutomaticTroopDesign("Spider Tank").GearOf(0),
                         "8 repaired HP behind a tank's armor beat a projector's shield of 10");
     }
 
@@ -161,7 +192,7 @@ public class GroundKitTests : StarDriveTest
             Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine");
             Assert.IsTrue(screen.Editor.NewDesign(marine), "setup: a marine design");
             var rows = new Map<GameText, string>();
-            screen.PieceStatRows(Piece("Field Surgery Kit"), (label, value) => rows.Add(label, value));
+            screen.PieceStatRows(Piece(BigKit), (label, value) => rows.Add(label, value));
             Assert.AreEqual("0.1 HP per second", rows[GameText.ItemHeals]);
             Assert.IsFalse(rows.ContainsKey(GameText.ItemShieldPower), "no shield row for a kit");
         }

@@ -175,6 +175,8 @@ namespace Ship_Game
             };
             if (weapon.GroundArmorPiercing > 0)
                 stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponPiercesArmor), weapon.GroundArmorPiercing);
+            if (weapon.ShieldPenChance > 0f)
+                stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponShieldPen), Math.Min(weapon.ShieldPenChance, 100f).String(0));
             string speed = SpeedSentence(weapon.GroundSpeed) + AirborneSpeedSentence(weapon.GroundSpeed, weapon.AirborneSpeed);
             if (speed.Length > 0)
                 stats += " " + speed.Trim();

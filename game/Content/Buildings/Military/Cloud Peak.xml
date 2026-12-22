@@ -11,7 +11,7 @@
     <SoftAttack>70</SoftAttack>
     <HardAttack>60</HardAttack>
     <GroundWeaponSlots>3</GroundWeaponSlots>
-    <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+    <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
     <Defense>20</Defense>
     <Weapon>CPMissile</Weapon>
    

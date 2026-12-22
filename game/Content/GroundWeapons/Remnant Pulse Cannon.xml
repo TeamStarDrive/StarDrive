@@ -5,11 +5,11 @@
 
   <UID>Remnant Pulse Cannon</UID>
   <NameIndex>7332</NameIndex>
-  <GroundDamageSoft>10</GroundDamageSoft>
-  <GroundDamageHard>10</GroundDamageHard>
-  <HitChance>40</HitChance>
+  <GroundDamageSoft>12</GroundDamageSoft>
+  <GroundDamageHard>40</GroundDamageHard>
+  <HitChance>50</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>2.5</FireDelay>
+  <FireDelay>0.4</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
   <GroundEffectiveRange>20</GroundEffectiveRange>
   <GroundMaxRange>40</GroundMaxRange>
@@ -17,8 +17,11 @@
   <GroundCost>8</GroundCost>
   <GroundMount>VA</GroundMount>
   <Hits>x</Hits>
+  <AirborneSpeed>-0.5</AirborneSpeed>
+  <ShieldPenChance>10</ShieldPenChance>
+  <GroundArmorPiercing>2</GroundArmorPiercing>
   <GroundPicture>GroundWeapons/RemnantPulseCannon</GroundPicture>
-  <ProjectileSpeed>300</ProjectileSpeed>
+  <ProjectileSpeed>200</ProjectileSpeed>
 
   <FireCueName>sd_ground_remenantdefender_01</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>

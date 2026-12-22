@@ -5,8 +5,8 @@
 
   <UID>Polaron Rifle</UID>
   <NameIndex>7328</NameIndex>
-  <GroundDamageSoft>3.4</GroundDamageSoft>
-  <GroundDamageHard>3.4</GroundDamageHard>
+  <GroundDamageSoft>12</GroundDamageSoft>
+  <GroundDamageHard>30</GroundDamageHard>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>1.5</FireDelay>
@@ -17,8 +17,9 @@
   <GroundCost>7</GroundCost>
   <GroundMount>I</GroundMount>
   <Hits>x</Hits>
+  <ShieldPenChance>100</ShieldPenChance>
   <GroundPicture>GroundWeapons/PolaronRifle</GroundPicture>
-  <ProjectileSpeed>300</ProjectileSpeed>
+  <ProjectileSpeed>100</ProjectileSpeed>
 
   <FireCueName>weak laser</FireCueName>
   <DieCue>sd_weapon_impact_explode_01</DieCue>

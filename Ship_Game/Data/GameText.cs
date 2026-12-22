@@ -6460,8 +6460,6 @@ namespace Ship_Game
         GroundWeaponRocketLauncher = 7333,
         /// <summary>Skeleton Claws</summary>
         GroundWeaponSkeletonClaws = 7334,
-        /// <summary>Spider Tank Cannon</summary>
-        GroundWeaponSpiderTankCannon = 7335,
         /// <summary>Basic Rifle</summary>
         GroundWeaponBasicRifle = 7336,
         /// <summary>Wyvern Talons</summary>
@@ -6732,7 +6730,7 @@ namespace Ship_Game
         VehicleShieldProjector = 7501,
         /// <summary>Heavy Vehicle Shield</summary>
         HeavyVehicleShield = 7502,
-        /// <summary>Indicates the shield each living unit has left on average, and its most when it is not full. A unit's shield takes every hit before its armor, and recharges after a pause without hits.</summary>
+        /// <summary>Indicates the shield each living unit has left on average, and its most when it is not full. A unit's shield takes every hit before its armor, unless the weapon's shield penetration gets the hit past it, and recharges after a pause without hits.</summary>
         TroopShieldTip = 7504,
         /// <summary>Heals</summary>
         ItemHeals = 7505,
@@ -6952,6 +6950,16 @@ namespace Ship_Game
         GroundKindNothing = 7621,
         /// <summary>Hits: {0}.</summary>
         GroundWeaponHits = 7622,
+        /// <summary>Heavy Disruptor</summary>
+        GroundWeaponHeavyDisruptor = 7623,
+        /// <summary>Multibarrel Cannon</summary>
+        GroundWeaponMultibarrelCannon = 7624,
+        /// <summary>Shield pen</summary>
+        ItemShieldPen = 7625,
+        /// <summary>Shield pen {0}%: that share of its hits gets past a unit's shield to its armor and HP.</summary>
+        GroundWeaponShieldPen = 7626,
+        /// <summary>Basic Cannon</summary>
+        GroundWeaponBasicCannon = 7627,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

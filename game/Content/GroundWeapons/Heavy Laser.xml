@@ -5,18 +5,20 @@
 
   <UID>Heavy Laser</UID>
   <NameIndex>7313</NameIndex>
-  <GroundDamageSoft>10</GroundDamageSoft>
-  <GroundDamageHard>10</GroundDamageHard>
+  <GroundDamageSoft>21</GroundDamageSoft>
+  <GroundDamageHard>45</GroundDamageHard>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>6</FireDelay>
+  <FireDelay>3</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
   <GroundEffectiveRange>30</GroundEffectiveRange>
   <GroundMaxRange>60</GroundMaxRange>
-  <GroundSpeed>-0.5</GroundSpeed>
-  <GroundCost>5.5</GroundCost>
+  <GroundSpeed>-1</GroundSpeed>
+  <GroundCost>6</GroundCost>
   <GroundMount>VA</GroundMount>
   <Hits>x</Hits>
+  <AirborneSpeed>-3</AirborneSpeed>
+  <ProjectileSpeed>150</ProjectileSpeed>
   <GroundPicture>GroundWeapons/HeavyLaser</GroundPicture>
 
   <FireCueName>heavylaser1</FireCueName>

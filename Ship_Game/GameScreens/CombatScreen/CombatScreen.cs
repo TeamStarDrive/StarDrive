@@ -277,7 +277,7 @@ namespace Ship_Game
             string fireCue = shot.Weapon.FireCueName;
             if (fireCue.IsEmpty() && shooter != null && ResourceManager.GetTroopTemplate(shooter.Name, out Troop template))
                 fireCue = template.sound_attack;
-            if (fireCue.NotEmpty() && !beamKill)
+            if (fireCue.NotEmpty() && !beamKill && !shot.Silent)
             {
                 ++FireCuesPlayed;
                 GameAudio.PlaySfxAsync(fireCue);

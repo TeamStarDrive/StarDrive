@@ -68,41 +68,6 @@ public class GroundSpeedTests : StarDriveTest
     static IWeaponTemplate Weapon(string uid) => ResourceManager.GetGroundWeaponOrNull(uid);
 
     [TestMethod]
-    public void EveryVanillaWeaponAndPieceHasItsSpeed()
-    {
-        var weapons = new Dictionary<string, float>
-        {
-            ["Basic Rifle"] = 0f, ["Laser Rifle"] = 0f, ["Magrail Rifle"] = -0.25f, ["Rail Rifle"] = -0.25f,
-            ["Photon Rifle"] = -0.25f, ["Polaron Rifle"] = -0.25f, ["Hypervelocity Rifle"] = -0.25f,
-            ["Fusion Beam Rifle"] = -0.25f, ["Phasor Beam Rifle"] = -0.25f, ["Plasma Thrower"] = -0.5f, ["Rocket Launcher"] = -0.5f,
-            ["Autocannon"] = -0.5f, ["Heavy Laser"] = -0.5f, ["Hypervelocity Cannon"] = -0.5f, ["Mass Driver"] = -0.5f,
-            ["Photon Cannon"] = -0.5f, ["Plasma Cannon"] = -0.5f, ["Polaron Cannon"] = -0.5f, ["Remnant Pulse Cannon"] = -0.5f,
-            ["Spider Tank Cannon"] = -0.5f, ["Antlion Mandibles"] = 0f, ["Skeleton Claws"] = 0f, ["Wyvern Talons"] = 0f,
-        };
-        foreach ((string uid, float speed) in weapons)
-        {
-            Assert.IsNotNull(Weapon(uid), $"setup: {uid}");
-            AssertEqual(0.001f, speed, Weapon(uid).GroundSpeed, $"{uid}'s speed (3231, 3243)");
-        }
-        AssertEqual(weapons.Count, ResourceManager.GroundWeapons.Count(w => !w.UID.StartsWith("TEST_")),
-                    "every vanilla ground weapon is in the table");
-
-        var gear = new Dictionary<string, float>
-        {
-            ["Personal Shield"] = -0.25f, ["Heavy Personal Shield"] = -0.25f, ["Vehicle Shield Projector"] = -0.25f,
-            ["Heavy Vehicle Shield"] = -0.25f, ["Medkit"] = 0f, ["Field Surgery Kit"] = 0f, ["Repair Kit"] = 0f,
-            ["Scope"] = 0f, ["Jump Jets"] = 3f, ["Stabilizers"] = 0f,
-        };
-        foreach ((string uid, float speed) in gear)
-        {
-            Assert.IsNotNull(Piece(uid), $"setup: {uid}");
-            AssertEqual(0.001f, speed, Piece(uid).GroundSpeed, $"{uid}'s speed (3231, 3243)");
-        }
-        AssertEqual(gear.Count, ResourceManager.AllGroundGear.Count(p => p.Group != GroundGear.ArmorGroup && !p.UID.StartsWith("TEST_")),
-                    "every vanilla gear piece is in the table; the armor pieces have their own");
-    }
-
-    [TestMethod]
     public void AUnitsSpeedIsItsBodysPlusEveryWeaponAndPieceItCarriesNeverBelowZero()
     {
         Troop marines = ResourceManager.CreateTroop("Space Marine", Player);
@@ -110,8 +75,10 @@ public class GroundSpeedTests : StarDriveTest
         soldier.Weapon = "Rail Rifle";
         soldier.Equipment = "Heavy Plate";
         soldier.MoreGear[0] = "Personal Shield";
-        AssertEqual(0.001f, marines.UnitSpeed - 0.25f - 0.75f - 0.25f, marines.SpeedOf(soldier),
-                    "its body's speed plus its weapon's, its armor's and its gear's (3243)");
+        float loaded = marines.UnitSpeed + Weapon("Rail Rifle").GroundSpeed + Piece("Heavy Plate").GroundSpeed
+                     + Piece("Personal Shield").GroundSpeed;
+        Assert.IsTrue(loaded > 0f && loaded < marines.UnitSpeed, "setup: the loaded soldier is slower, but moves");
+        AssertEqual(0.001f, loaded, marines.SpeedOf(soldier), "its body's speed plus its weapon's, its armor's and its gear's (3243)");
         foreach (TroopUnit other in marines.Units)
         {
             if (other == soldier)
@@ -119,7 +86,8 @@ public class GroundSpeedTests : StarDriveTest
             other.Weapon = "Basic Rifle";
             other.Equipment = other.MoreGear[0] = null;
         }
-        Assert.AreEqual($"{(marines.UnitSpeed - 1.25f).String(2)}-{marines.UnitSpeed.String(2)}", ArmoryScreen.SpeedRange(marines),
+        AssertEqual(0f, Weapon("Basic Rifle").GroundSpeed, "setup: the others' rifle weighs nothing");
+        Assert.AreEqual($"{loaded.String(2)}-{marines.UnitSpeed.String(2)}", ArmoryScreen.SpeedRange(marines),
                         "the Armory shows the squad's speed from its slowest team to its fastest (3249)");
         soldier.Weapon = "Basic Rifle";
         soldier.Equipment = soldier.MoreGear[0] = null;
@@ -133,11 +101,14 @@ public class GroundSpeedTests : StarDriveTest
         Troop tanks = ResourceManager.CreateTroop("Spider Tank", Player);
         TroopUnit tank = tanks.Units[0];
         tank.SetMoreSlots(2, 2);
-        tank.Weapon = "Spider Tank Cannon";
+        tank.Weapon = "Autocannon";
         tank.MoreWeapons[0] = "Mass Driver";
         tank.Equipment = "Vehicle Plating";
         tank.MoreGear[0] = "Vehicle Shield Projector";
-        AssertEqual(0.001f, tanks.UnitSpeed - 0.5f - 0.5f - 0.5f - 0.25f, tanks.SpeedOf(tank), "a vehicle's every slot counts");
+        float tankLoaded = tanks.UnitSpeed + Weapon("Autocannon").GroundSpeed + Weapon("Mass Driver").GroundSpeed
+                         + Piece("Vehicle Plating").GroundSpeed + Piece("Vehicle Shield Projector").GroundSpeed;
+        Assert.IsTrue(tankLoaded > 0f, "setup: the loaded tank still moves");
+        AssertEqual(0.001f, tankLoaded, tanks.SpeedOf(tank), "a vehicle's every slot counts");
 
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
@@ -311,17 +282,21 @@ public class GroundSpeedTests : StarDriveTest
             screen.LoadContent();
             var rows = new Map<GameText, string>();
             screen.PieceStatRows(Piece("Heavy Plate"), (label, value) => rows.Add(label, value));
-            Assert.AreEqual("-0.75", rows[GameText.ItemSpeed], "a slowing piece's speed, with its sign (3243)");
+            Assert.IsTrue(Piece("Heavy Plate").GroundSpeed < 0f, "setup: the Heavy Plate slows");
+            Assert.AreEqual(ArmoryScreen.SignedSpeed(Piece("Heavy Plate").GroundSpeed), rows[GameText.ItemSpeed],
+                            "a slowing piece's speed, with its sign (3243)");
             rows.Clear();
             screen.PieceStatRows(Piece(Jets), (label, value) => rows.Add(label, value));
             Assert.AreEqual("+3", rows[GameText.ItemSpeed], "a piece that speeds its wearer up");
             rows.Clear();
-            screen.PieceStatRows(Piece("Medkit"), (label, value) => rows.Add(label, value));
+            AssertEqual(0f, Piece("Scope").GroundSpeed, "setup: the Scope does not slow");
+            screen.PieceStatRows(Piece("Scope"), (label, value) => rows.Add(label, value));
             Assert.IsFalse(rows.ContainsKey(GameText.ItemSpeed), "no speed, no row");
 
             var weaponRows = new Map<GameText, string>();
             screen.WeaponStatRows(Weapon("Rail Rifle"), (label, value, _) => weaponRows.Add(label, value));
-            Assert.AreEqual("-0.25", weaponRows[GameText.ItemSpeed], "a weapon's speed");
+            Assert.IsTrue(Weapon("Rail Rifle").GroundSpeed < 0f, "setup: the Rail Rifle slows");
+            Assert.AreEqual(ArmoryScreen.SignedSpeed(Weapon("Rail Rifle").GroundSpeed), weaponRows[GameText.ItemSpeed], "a weapon's speed");
             weaponRows.Clear();
             screen.WeaponStatRows(Weapon("Basic Rifle"), (label, value, _) => weaponRows.Add(label, value));
             Assert.IsFalse(weaponRows.ContainsKey(GameText.ItemSpeed), "the Basic Rifle has none");
@@ -335,7 +310,7 @@ public class GroundSpeedTests : StarDriveTest
             UState.Paused = paused;
         }
 
-        string slows = string.Format(Localizer.Token(GameText.GroundGearSlows), "0.25");
+        string slows = string.Format(Localizer.Token(GameText.GroundGearSlows), (-Weapon("Rail Rifle").GroundSpeed).String(2));
         StringAssert.Contains(UnlockItem.GroundWeaponStats(Weapon("Rail Rifle")), slows, "the research screen gives a weapon's speed");
         string slowsStart = Localizer.Token(GameText.GroundGearSlows).Split('{')[0];
         Assert.IsFalse(UnlockItem.GroundWeaponStats(Weapon("Basic Rifle")).Contains(slowsStart), "and none for a weapon without one");

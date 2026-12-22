@@ -12,7 +12,7 @@
   <HardAttack>20</HardAttack>
   <GroundWeaponSlots>1</GroundWeaponSlots>
   <GroundArmor>10</GroundArmor>
-  <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+  <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
   <MaxPopIncrease>200</MaxPopIncrease>
   <CreditsPerColonist>.25</CreditsPerColonist>
   <Scrappable>false</Scrappable>

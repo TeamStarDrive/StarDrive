@@ -108,7 +108,7 @@ public class GroundArmorTests : StarDriveTest
                         "a module keeps its size");
 
         Array<UnlockItem> tanks = UnlockItem.CreateUnlocksList(ResourceManager.Tech("Armor"), Player);
-        Assert.AreEqual(" (Vehicles)", ResearchPopup.CommentOf(tanks.First(u => u.groundWeapon?.UID == "Spider Tank Cannon"), Player),
+        Assert.AreEqual(" (Vehicles)", ResearchPopup.CommentOf(tanks.First(u => u.groundWeapon?.UID == "Autocannon"), Player),
                         "a vehicle weapon");
         Assert.IsFalse(tanks.Any(u => u.Type == UnlockType.GroundGear), "and the Armor technology that brings the Spider Tank no armor piece");
         UnlockItem beam = UnlockItem.CreateUnlocksList(ResourceManager.Tech("Fusion Beam"), Player)
@@ -217,7 +217,7 @@ public class GroundArmorTests : StarDriveTest
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(Marines("Vehicle Plating"), "x"), "not a vehicle's");
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(Marines("TEST_NoSuchPiece"), "x"), "nor a piece that does not exist");
         Assert.IsTrue(ResourceManager.IsValidTroopDesign(Marines("- + Flak Vest"), "x"), "armor goes in any equipment slot, not only the first");
-        Assert.IsTrue(ResourceManager.IsValidTroopDesign(Marines("Vehicle Plating", "Spider Tank Cannon", "Spider Tank"), "x"),
+        Assert.IsTrue(ResourceManager.IsValidTroopDesign(Marines("Vehicle Plating", "Autocannon", "Spider Tank"), "x"),
                       "vehicles wear vehicle armor");
         StringAssert.EndsWith(Marines("Flak Vest; -").LoadoutSummary(5, vehicles: false), "; " + Piece("Flak Vest").DisplayName,
                               "the build list's loadout line names the armor its teams wear");

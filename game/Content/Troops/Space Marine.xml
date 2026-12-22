@@ -21,7 +21,7 @@
 
   <sound_attack>sd_ground_humantrooper_01</sound_attack>
   
-  <Cost>90</Cost>
+  <Cost>80</Cost>
   <TeamCount>3</TeamCount>
   <Movement>1</Movement>
   <MaintenanceCost>1</MaintenanceCost>

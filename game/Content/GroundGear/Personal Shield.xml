@@ -4,10 +4,10 @@
   <NameIndex>7497</NameIndex>
   <Group>Shield</Group>
   <GroundMount>I</GroundMount>
-  <ShieldPowerMax>4</ShieldPowerMax>
+  <ShieldPowerMax>10</ShieldPowerMax>
   <ShieldRechargeRate>1</ShieldRechargeRate>
   <ShieldRechargeDelay>4</ShieldRechargeDelay>
-  <GroundSpeed>-0.25</GroundSpeed>
+  <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>2</GroundCost>
   <Picture>GroundGear/PersonalShield</Picture>
 </GroundGear>

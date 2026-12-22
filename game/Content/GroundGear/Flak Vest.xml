@@ -4,8 +4,8 @@
   <NameIndex>7459</NameIndex>
   <Group>Armor</Group>
   <GroundMount>I</GroundMount>
-  <Armor>2</Armor>
-  <GroundSpeed>-0.25</GroundSpeed>
-  <GroundCost>1</GroundCost>
+  <Armor>1</Armor>
+  <GroundSpeed>-1</GroundSpeed>
+  <GroundCost>0.5</GroundCost>
   <Picture>GroundGear/FlakVest</Picture>
 </GroundGear>
