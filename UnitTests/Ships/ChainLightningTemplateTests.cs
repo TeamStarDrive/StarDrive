@@ -63,6 +63,13 @@ public class ChainLightningTemplateTests : StarDriveTest
         AssertEqual(0f, t.ChainJumpRange, "no negative range");
     }
 
+    [TestMethod]
+    public void AJumpRangePastTheMaximumIsCut()
+    {
+        WeaponTemplate t = Initialized(new WeaponTemplate { ChainJumpRange = 5000f });
+        AssertEqual(WeaponTemplate.MaxChainJumpRange, t.ChainJumpRange, "a jump reaches at most MaxChainJumpRange");
+    }
+
     // TEST_ChainLightning: 40 damage, 4 pulses, 2 chains of 3 jumps at 25% falloff, a 1s shot every 3s.
     // Jumps 30 + 22.5 + 16.875 = 69.375 per chain, x2 chains, counted at half = 69.375; per pulse 109.375; x4 = 437.5
     const float ExpectedShotDamage = 437.5f;

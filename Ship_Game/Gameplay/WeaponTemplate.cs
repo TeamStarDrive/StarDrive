@@ -160,7 +160,7 @@ namespace Ship_Game.Gameplay
         public int ChainsPerPulse { get; set; } = 1;           // chains sent out from the first target each pulse
         public int ChainJumps { get; set; } = 2;               // jumps per chain
         public float ChainFalloff { get; set; }                // % of damage lost per jump; 0 (default) = every ship takes the same damage
-        public float ChainJumpRange { get; set; } = 500f;      // the farthest one jump reaches
+        public float ChainJumpRange { get; set; } = 500f;      // the farthest one jump reaches (0-MaxChainJumpRange)
         public string ChainColor { get; set; }                 // bolt colour "R,G,B" (0-255), light blue if unset
 
         // chain lightning LOOK (drawing only, never damage), see ChainLightningRenderer
@@ -184,6 +184,9 @@ namespace Ship_Game.Gameplay
 
         // the most chain jumps one pulse may make (ChainsPerPulse * ChainJumps), so one weapon can't flood a battle
         public const int MaxChainHopsPerPulse = 16;
+
+        // the farthest a jump may reach: past this a jump reads as a long straight line, not lightning between ships
+        public const float MaxChainJumpRange = 3000f;
 
         [XmlIgnore] public Color ChainBoltColor { get; private set; } = DefaultChainColor;
         static readonly Color DefaultChainColor = new(140, 180, 255);
@@ -256,7 +259,9 @@ namespace Ship_Game.Gameplay
             ChainsPerPulse     = ChainsPerPulse.Clamped(0, MaxChainHopsPerPulse);
             ChainJumps         = ChainJumps.Clamped(0, MaxChainHopsPerPulse);
             ChainFalloff       = ChainFalloff.Clamped(0f, 100f);
-            ChainJumpRange     = ChainJumpRange.LowerBound(0f);
+            if (ChainJumpRange > MaxChainJumpRange)
+                Log.Warning($"Weapon '{UID}': ChainJumpRange {ChainJumpRange} is over {MaxChainJumpRange}, cut to {MaxChainJumpRange}");
+            ChainJumpRange     = ChainJumpRange.Clamped(0f, MaxChainJumpRange);
             if (ChainsPerPulse * ChainJumps > MaxChainHopsPerPulse)
             {
                 int jumps = Math.Max(1, MaxChainHopsPerPulse / Math.Max(1, ChainsPerPulse));

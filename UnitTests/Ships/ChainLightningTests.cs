@@ -261,6 +261,45 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AVeryLongBoltStaysJaggedZoomedInAndOut()
+    {
+        const float length = 10000f; // a long-range weapon's bolt
+        int near = 1 << ChainLightningRenderer.DepthFor(length, detailed: true);
+        int far = 1 << ChainLightningRenderer.DepthFor(length, detailed: false);
+        Assert.IsTrue(length / near <= 60f, $"zoomed in, pieces of at most 60, not {length / near}");
+        Assert.IsTrue(length / far <= 200f, $"zoomed out, pieces of at most 200, not a few long straight lines of {length / far}");
+    }
+
+    [TestMethod]
+    public void TheBoltsAndJumpsDrawnEachFrameAreCapped()
+    {
+        // three enemies too far apart for jumps between them: three bolts
+        Beam[] bolts = { Fire(SpawnAt(Enemy, 0f, -1000f)), Fire(SpawnAt(Enemy, 2000f, -1000f)), Fire(SpawnAt(Enemy, -2000f, -1000f)) };
+        foreach (Beam bolt in bolts)
+            Step((ChainBeam)bolt);
+        double moment = MomentInStrike((ChainBeam)bolts[0], 0.1f);
+
+        int cap = GlobalStats.Defaults.MaxChainArcsDrawn;
+        try
+        {
+            GlobalStats.Defaults.MaxChainArcsDrawn = 0;
+            using var all = new ChainLightningRenderer(null);
+            all.Draw(bolts, moment, true, default, default);
+            AssertEqual(3, all.ArcsDrawn, "setup: with no cap all three are drawn");
+
+            GlobalStats.Defaults.MaxChainArcsDrawn = 2;
+            using var capped = new ChainLightningRenderer(null);
+            capped.Draw(bolts, moment, true, default, default);
+            AssertEqual(2, capped.ArcsDrawn, "no more than the cap are drawn");
+            Assert.IsTrue(capped.VerticesBuilt < all.VerticesBuilt, "and the one past it is not built at all");
+        }
+        finally
+        {
+            GlobalStats.Defaults.MaxChainArcsDrawn = cap;
+        }
+    }
+
+    [TestMethod]
     public void StrandsStayCloseTogetherAndNeverSpreadIntoDiamonds()
     {
         const float length = 2000f; // a long last third: strands must still stay close

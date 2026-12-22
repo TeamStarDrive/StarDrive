@@ -36,6 +36,7 @@ namespace Ship_Game.Graphics;
 ///     texture changes);
 ///   - nothing is allocated per bolt or per frame: shapes are rebuilt each frame from a seed that changes
 ///     only once per strike, in small reused point buffers, and the "drawn already" sets are reused;
+///   - at most Globals MaxChainArcsDrawn bolts and jumps a frame; the rest still strike, unseen;
 ///   - zoomed out past ship view: fewer pieces, two layers, no strands or forks. Off-screen bolts and
 ///     anything beyond planet view are never passed in (UniverseObjectManager.VisibleBeams). Damage never
 ///     depends on drawing: ChainBeam's pulses deal it.
@@ -45,7 +46,8 @@ public sealed class ChainLightningRenderer : IDisposable
 {
     const int MaxVertices = 8192;         // strip vertices per batch; a full batch is drawn and the buffer reused
     const int MaxImpactVertices = 2048;   // impact glow vertices per batch
-    const int MaxDepth = 7;               // at most 128 pieces for one bolt
+    const int MaxDepth = 8;               // at most 256 pieces for one bolt, so a 10000 long one still kinks every 40
+    const int MaxFarDepth = 6;            // zoomed out at most 64, so a long bolt never reads as a few straight lines
     const float PieceLength = 45f;        // zoomed in, a bolt gets about one piece per this much length...
     const float FarPieceLength = 120f;    // ...and zoomed out one per this much
     const int StrandSegments = 12;
@@ -96,6 +98,11 @@ public sealed class ChainLightningRenderer : IDisposable
     readonly Dictionary<long, int> WeaponsPerBolt = new();
     readonly HashSet<long> DrawnBolts = new();
     readonly HashSet<long> DrawnJumps = new();
+
+    // bolts and jumps drawn since the last Draw, at most Globals MaxChainArcsDrawn
+    public int ArcsDrawn { get; private set; }
+    int MaxArcs = int.MaxValue;
+    bool ArcsFull => ArcsDrawn >= MaxArcs;
 
     // vertices built since the last Draw, for tests
     public int VerticesBuilt { get; private set; }
@@ -157,7 +164,7 @@ public sealed class ChainLightningRenderer : IDisposable
     {
         float pieces = length / (detailed ? PieceLength : FarPieceLength);
         int depth = (int)Math.Ceiling(Math.Log(Math.Max(pieces, 1f), 2));
-        return depth.Clamped(detailed ? 4 : 2, detailed ? MaxDepth : 4);
+        return depth.Clamped(detailed ? 4 : 2, detailed ? MaxDepth : MaxFarDepth);
     }
 
     // ---- drawing ----
@@ -170,6 +177,9 @@ public sealed class ChainLightningRenderer : IDisposable
                      ParticleManager particles = null, float worldPerPixel = 0f)
     {
         VerticesBuilt = ImpactVerticesBuilt = 0;
+        ArcsDrawn = 0;
+        int cap = GlobalStats.Defaults.MaxChainArcsDrawn;
+        MaxArcs = cap > 0 ? cap : int.MaxValue;
         NarrowestWidth = float.MaxValue;
         WorldPerPixel = worldPerPixel;
         Scroll = -(float)(simTime * ScrollPerSecond % 1.0);
@@ -195,7 +205,7 @@ public sealed class ChainLightningRenderer : IDisposable
             }
         }
 
-        for (int i = 0; i < beams.Length; ++i)
+        for (int i = 0; i < beams.Length && !ArcsFull; ++i)
         {
             if (beams[i] is ChainBeam { Active: true } bolt && DrawnBolts.Add(BoltKey(bolt)))
             {
@@ -263,6 +273,7 @@ public sealed class ChainLightningRenderer : IDisposable
 
         var main = new Look(w, brightness, detailed, detailed ? w.ChainStrands : 0, detailed ? w.ChainForks : 0, impactScale);
         AddLightning(bolt.Source, bolt.ActualHitDestination, thickness, grow, seed, detailed, main, impact: true);
+        ++ArcsDrawn;
 
         ReadOnlySpan<ChainBeam.ChainArc> arcs = bolt.Arcs;
         if (arcs.Length == 0)
@@ -271,7 +282,7 @@ public sealed class ChainLightningRenderer : IDisposable
         // each jump crawls from its ship to the next over ChainJumpGrowTime, one after another along the chain
         // (ChainBeam sets when each starts); it strikes, glows and sparks as it arrives
         float jumpGrowTime = w.ChainJumpGrowTime;
-        for (int i = 0; i < arcs.Length; ++i)
+        for (int i = 0; i < arcs.Length && !ArcsFull; ++i)
         {
             ChainBeam.ChainArc arc = arcs[i];
             if (arc.From == null || arc.To == null || !arc.To.Active)
@@ -293,6 +304,7 @@ public sealed class ChainLightningRenderer : IDisposable
                 AddLightning(arc.From.Position, arc.To.Position, jumpThickness, 1f, StrikeSeed(bolt, strike - 1) + (i + 1) * 31,
                              detailed, Look.Ghost(w, ghost), impact: false);
             AddLightning(arc.From.Position, arc.To.Position, jumpThickness, jumpGrow, jumpSeed, detailed, jump, impact: true);
+            ++ArcsDrawn;
 
             if (!jumpCrawling && !arc.Sparked && particles != null && detailed)
             {
