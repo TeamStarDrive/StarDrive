@@ -115,6 +115,15 @@ namespace Ship_Game
         {
             base.OnDeserialized(us);
             DisableSpatialCollision = true;
+            if (Weapon is { ChainLightning: false })
+                PulsesLeftVal = 0; // the weapon is no longer chain lightning: the shot fires no more pulses
+            // the clock restarts on load: the tip has come as far as it had, all the way once a pulse has fired
+            if (Weapon != null)
+            {
+                float crawled = PulsesLeftVal < Weapon.ChainPulses ? Weapon.ChainGrowTime : Weapon.ChainGrowTime - PulseTimer;
+                FireTimeVal = us.SimSeconds - Math.Max(0f, crawled);
+            }
+            LastPulseTime = double.MinValue; // no impact flare from a pulse before the save
         }
 
         // the ship it is locked on, while it may still strike it within the weapon's reach

@@ -116,6 +116,9 @@ long straight line, not lightning between ships. The bolt to the locked-on ship 
 ## Saves, old mods and other weapons
 
 - Every tag is new and defaults to off, so existing weapons and mods load and play as before.
-- A shot in flight is saved and carries on after loading. Games saved before this load normally.
+- A shot in progress is saved and keeps pulsing after loading; jumps still on their way when the game was saved
+  are lost. Games saved before this load normally.
 - A mod's Globals.yaml without the two settings gets the defaults.
-- Chain lightning only locks on ships, never on missiles or a point in space.
+- Chain lightning only locks on ships, never on missiles or a point in space, so don't make it point defense.
+- It is made for plain damage. Tractor, siphon, power, troop and repulsion damage are applied once per strike,
+  not every moment as on a normal beam.

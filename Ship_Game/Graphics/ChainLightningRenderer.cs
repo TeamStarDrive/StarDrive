@@ -207,7 +207,7 @@ public sealed class ChainLightningRenderer : IDisposable
 
         for (int i = 0; i < beams.Length && !ArcsFull; ++i)
         {
-            if (beams[i] is ChainBeam { Active: true } bolt && DrawnBolts.Add(BoltKey(bolt)))
+            if (beams[i] is ChainBeam { Active: true, Weapon: not null } bolt)
             {
                 Texture2D texture = TextureFor(bolt.Weapon);
                 if (texture != StripTexture)
@@ -215,15 +215,17 @@ public sealed class ChainLightningRenderer : IDisposable
                     Flush();
                     StripTexture = texture;
                 }
-                AddBolt(bolt, simTime, detailed, particles, WeaponsPerBolt[BoltKey(bolt)]);
+                // another weapon of the same ship at the same target drew the trunk: only this bolt's own jumps
+                bool trunk = DrawnBolts.Add(BoltKey(bolt));
+                AddBolt(bolt, simTime, detailed, particles, WeaponsPerBolt[BoltKey(bolt)], trunk);
             }
         }
         Flush();
         FlushImpacts();
     }
 
-    // the shooter and the target of a bolt
-    static long BoltKey(ChainBeam bolt) => PairKey(bolt.Owner?.Id ?? -bolt.Id, bolt.TargetShip?.Id ?? 0);
+    // the shooter and the target of a bolt, in that order: two ships firing at each other are two bolts
+    static long BoltKey(ChainBeam bolt) => ((long)(bolt.Owner?.Id ?? -bolt.Id) << 32) | (uint)(bolt.TargetShip?.Id ?? 0);
 
     // the same for a and b in either order
     static long PairKey(int a, int b) => a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
@@ -236,12 +238,19 @@ public sealed class ChainLightningRenderer : IDisposable
         string name = w.ChainTexture.NotEmpty() ? w.ChainTexture : w.BeamTexture;
         if (name.IsEmpty())
             return Glow;
-        return ResourceManager.TextureOrNull("Beams/" + name)?.Texture ?? Glow;
+        if (!Textures.TryGetValue(name, out Texture2D texture))
+            Textures[name] = texture = ResourceManager.TextureOrNull("Beams/" + name)?.Texture ?? Glow;
+        return texture;
     }
+
+    // beam textures by name, looked up once
+    readonly Dictionary<string, Texture2D> Textures = new();
 
     // The main bolt from the emitter to its target, then the jumps of its latest pulse.
     // `weapons`: how many chain weapons on the same ship fire at the same target, drawn as this one bolt.
-    public void AddBolt(ChainBeam bolt, double simTime, bool detailed, ParticleManager particles = null, int weapons = 1)
+    // `trunk`: false when the trunk is drawn already for another weapon on the same ship and target
+    public void AddBolt(ChainBeam bolt, double simTime, bool detailed, ParticleManager particles = null, int weapons = 1,
+                        bool trunk = true)
     {
         IWeaponTemplate w = bolt.Weapon;
         float period = 1f / w.ChainRestrikes;
@@ -267,13 +276,16 @@ public sealed class ChainLightningRenderer : IDisposable
         if (particles != null)
             SpawnImpactStrike(bolt, particles);
 
-        if (ghost > 0f) // the last strike's shape, faint and fading: the trunk only
-            AddLightning(bolt.Source, bolt.ActualHitDestination, thickness, 1f, StrikeSeed(bolt, strike - 1), detailed,
-                         Look.Ghost(w, ghost), impact: false);
+        if (trunk)
+        {
+            if (ghost > 0f) // the last strike's shape, faint and fading: the trunk only
+                AddLightning(bolt.Source, bolt.ActualHitDestination, thickness, 1f, StrikeSeed(bolt, strike - 1), detailed,
+                             Look.Ghost(w, ghost), impact: false);
 
-        var main = new Look(w, brightness, detailed, detailed ? w.ChainStrands : 0, detailed ? w.ChainForks : 0, impactScale);
-        AddLightning(bolt.Source, bolt.ActualHitDestination, thickness, grow, seed, detailed, main, impact: true);
-        ++ArcsDrawn;
+            var main = new Look(w, brightness, detailed, detailed ? w.ChainStrands : 0, detailed ? w.ChainForks : 0, impactScale);
+            AddLightning(bolt.Source, bolt.ActualHitDestination, thickness, grow, seed, detailed, main, impact: true);
+            ++ArcsDrawn;
+        }
 
         ReadOnlySpan<ChainBeam.ChainArc> arcs = bolt.Arcs;
         if (arcs.Length == 0)

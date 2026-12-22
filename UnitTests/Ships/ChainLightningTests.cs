@@ -131,6 +131,22 @@ public class ChainLightningTests : StarDriveTest
         Assert.IsTrue(loadedBolt.DisableSpatialCollision, "and still does no touch damage");
     }
 
+    [TestMethod]
+    public void ABoltThatHadReachedItsTargetIsStillDrawnAfterASave()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = FireCrawling(enemy);
+        RunCrawling(bolt, 1f); // the tip has crawled to the target (0.8s) and pulsed
+        RunObjectsSim(TestSimStep); // the bolt joins the universe, so it is saved
+        Assert.IsTrue(bolt.Active && bolt.PulsesLeft < bolt.Weapon.ChainPulses, "setup: the bolt is on its target and has pulsed");
+
+        UniverseState loaded = UnitTests.Serialization.BinarySerializerTests.SerDes(UState);
+        var loadedBolt = (ChainBeam)loaded.Objects.GetAllProjectilesAndBeams().First(p => p.Id == bolt.Id);
+        using var renderer = new ChainLightningRenderer(null);
+        renderer.Draw(new Beam[] { loadedBolt }, loaded.SimSeconds + 0.01, true, default, default);
+        Assert.IsTrue(renderer.VerticesBuilt > 0, "the game clock restarts on load, and the bolt is drawn all the way, not as a tip yet to set out");
+    }
+
     // ---- drawing (geometry only: the renderer runs without a graphics device here) ----
 
     // a moment `secondsIn` seconds into one of the bolt's strikes, long after its pulse (so its jumps have grown)
@@ -268,6 +284,21 @@ public class ChainLightningTests : StarDriveTest
         int far = 1 << ChainLightningRenderer.DepthFor(length, detailed: false);
         Assert.IsTrue(length / near <= 60f, $"zoomed in, pieces of at most 60, not {length / near}");
         Assert.IsTrue(length / far <= 200f, $"zoomed out, pieces of at most 200, not a few long straight lines of {length / far}");
+    }
+
+    [TestMethod]
+    public void TwoShipsFiringAtEachOtherAreTwoBolts()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam ours = Fire(enemy);
+        ShipModule emitter = enemy.Modules.First(m => m.InstalledWeapon != null);
+        Weapon theirs = ResourceManager.CreateWeapon(UState, "TEST_ChainLightning", enemy, emitter);
+        var back = new ChainBeam(UState.CreateId(), theirs, emitter.Position, Shooter.Position, Shooter);
+        Step(ours);
+
+        using var renderer = new ChainLightningRenderer(null);
+        renderer.Draw(new Beam[] { ours, back }, MomentInStrike(ours, 0.1f), true, default, default);
+        AssertEqual(2, renderer.ArcsDrawn, "a bolt each way, not one bolt for the pair");
     }
 
     [TestMethod]

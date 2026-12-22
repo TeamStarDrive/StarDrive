@@ -268,6 +268,8 @@ namespace Ship_Game.Gameplay
                 Log.Warning($"Weapon '{UID}': {ChainsPerPulse} chains x {ChainJumps} jumps is over {MaxChainHopsPerPulse} per pulse, jumps cut to {jumps}");
                 ChainJumps = jumps;
             }
+            if (ChainsPerPulse == 0 || ChainJumpRange <= 0f)
+                ChainJumps = 0; // it never jumps: no jump time in a shot and none in its rating
             // the timing: the tip crawls to the target, then the pulses, and the last pulse's jumps arrive
             ChainGrowTime     = ChainGrowTime.Clamped(0f, 3f);
             ChainJumpGrowTime = ChainJumpGrowTime.Clamped(0f, 1f);

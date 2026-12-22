@@ -357,6 +357,10 @@ namespace Ship_Game
                 return; // nothing to do
 
             PostEmpirePerf.Start();
+            // chain lightning's per-turn budget (Globals MaxChainHitsPerTurn), refilled even while a popup is open
+            for (int i = 0; i < wereUpdated.Count; i++)
+                wereUpdated[i].ResetChainHits();
+
             if (IsActive)
             {
                 void PostEmpireUpdate(int start, int end)
@@ -364,7 +368,6 @@ namespace Ship_Game
                     for (int i = start; i < end; i++)
                     {
                         Empire empire = wereUpdated[i];
-                        empire.ResetChainHits(); // chain lightning's per-turn budget (Globals MaxChainHitsPerTurn)
                         empire.UpdateMilitaryStrengths();
                         if (empire.isPlayer) // update this once per turn
                             UpdateDysonSwarms();

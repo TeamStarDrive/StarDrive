@@ -8,7 +8,7 @@ public sealed partial class Empire
     // chain jumps this empire's weapons have struck since its turn began; not saved, a load starts a fresh turn
     int ChainHitsThisTurn;
 
-    // Takes one chain jump from this turn's budget, false once it is used up. Thread-safe: beams update in parallel.
+    // Takes one chain jump from this turn's budget, false once it is used up. Pulses fire on the sim thread only.
     public bool TryUseChainHit()
     {
         int cap = GlobalStats.Defaults.MaxChainHitsPerTurn;
