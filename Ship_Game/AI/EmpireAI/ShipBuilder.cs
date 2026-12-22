@@ -231,6 +231,10 @@ namespace Ship_Game.AI
         public static IShipDesign StationDesignOrNull(string name)
             => name.NotEmpty() && ResourceManager.Ships.GetDesign(name, out IShipDesign design) ? design : null;
 
+        // the named station, only if this empire can build it: a racial default can be made for another race's hull
+        public static IShipDesign BuildableStationOrNull(Empire empire, string name)
+            => StationDesignOrNull(name) is { } design && empire.CanBuildStation(design) ? design : null;
+
         public static IShipDesign PickResearchStation(Empire empire)
         {
             if (empire.isPlayer && !empire.AutoPickBestResearchStation)
@@ -238,10 +242,15 @@ namespace Ship_Game.AI
                 if (!empire.CanBuildResearchStations)
                     return null;
 
-                ResourceManager.Ships.GetDesign(empire.data.CurrentResearchStation, out IShipDesign reseaechStation);
-                return reseaechStation;
+                return BuildableStationOrNull(empire, empire.data.CurrentResearchStation);
             }
 
+            return PickBestResearchStation(empire);
+        }
+
+        // the best research station this empire can build, ignoring the player's own pick
+        public static IShipDesign PickBestResearchStation(Empire empire)
+        {
             var potentialResearchStations = new Array<IShipDesign>();
             float maxResearchPerTurn = 0;
             foreach (IShipDesign design in empire.ShipsWeCanBuildSnapshot)
@@ -266,7 +275,7 @@ namespace Ship_Game.AI
             if (empire.Universe?.Debug == true)
                 Log.Info(ConsoleColor.Cyan, $"----- Picked {bestResearchStation?.Name ?? empire.data.ResearchStation}");
 
-            return bestResearchStation ?? StationDesignOrNull(empire.data.ResearchStation);
+            return bestResearchStation ?? BuildableStationOrNull(empire, empire.data.ResearchStation);
         }
 
         public static IShipDesign PickMiningStation(Empire empire)
@@ -276,10 +285,15 @@ namespace Ship_Game.AI
                 if (!empire.CanBuildMiningStations)
                     return null;
 
-                ResourceManager.Ships.GetDesign(empire.data.CurrentMiningStation, out IShipDesign miningStation);
-                return miningStation;
+                return BuildableStationOrNull(empire, empire.data.CurrentMiningStation);
             }
 
+            return PickBestMiningStation(empire);
+        }
+
+        // the best mining station this empire can build, ignoring the player's own pick
+        public static IShipDesign PickBestMiningStation(Empire empire)
+        {
             var potentialMiningStations = new Array<IShipDesign>();
             float highestScore = 0;
             float minimumRefiningTurns = ShipResupply.NumTurnsForGoodRefiningSupply;
@@ -309,7 +323,7 @@ namespace Ship_Game.AI
             if (empire.Universe?.Debug == true)
                 Log.Info(ConsoleColor.Cyan, $"----- Picked {bestMiningStation?.Name ?? empire.data.MiningStation}");
 
-            return bestMiningStation ?? StationDesignOrNull(empire.data.MiningStation);
+            return bestMiningStation ?? BuildableStationOrNull(empire, empire.data.MiningStation);
 
             float GetRefiningScore(IShipDesign design)
             {
