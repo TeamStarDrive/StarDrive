@@ -17,8 +17,8 @@ namespace UnitTests.Troops;
 /// nothing is in range, without firing what it missed in one go, and a gap shorter than a tick still fires the salvo in
 /// its time; a salvo cut short by a new weapon does not go on with it. A fight starts with the units' first shots spread
 /// over the whole fire delay plus salvo time. Combat buildings fire salvos the same way, their fire delay divided by their planet's level
-/// and their share of HP left, never longer than the weapon's own, as their space weapons' is (3523), with 0 to 0.1 s more at
-/// random after each firing, so their slots drift apart (3528). The damage per second counts every shot, and the research
+/// and their share of HP left, never longer than the weapon's own, as their space weapons' is (3523), with up to a tenth of
+/// that delay more at random after each firing, so their slots drift apart (3528, 3531). The damage per second counts every shot, and the research
 /// popup gives a salvo weapon's shots. A load check keeps both counts at one or more and the salvo's time at zero or
 /// more.
 /// </summary>
@@ -232,53 +232,66 @@ public class SalvoTests : StarDriveTest
     public void ABuildingsFireDelayIsDividedByItsPlanetsLevelAndItsShareOfHPLeftNeverLongerThanItsWeapons()
     {
         Building b = OnlyArmedBuilding(Homeworld);
-        AddGun(salvo: 1, salvoTime: 0f, delay: 10f, target: GroundTarget.Buildings);
+        AddGun(salvo: 1, salvoTime: 0f, delay: 1f, target: GroundTarget.Buildings);
         Player.UnlockEmpireGroundWeapon(Gun);
         Player.SetBuildingSlotSettingsForTesting(Enumerable.Repeat(Gun, Empire.BuildingSlotSettingCount()).ToArray());
         Assert.AreEqual(Gun, b.GroundWeapon(0, Player).UID, "setup: the building fires the test weapon");
         Troop raiders = Place(Enemy);
         Ready(raiders, b.FieldX - GroundFight.BuildingRadius - 20f);
-        int shots = 0;
-        UState.EvtOnGroundShot += shot => { if (shot.ShooterBuilding == b) ++shots; };
+        int tick = 0;
+        var fired = new Array<int>();
+        UState.EvtOnGroundShot += shot => { if (shot.ShooterBuilding == b) fired.Add(tick); };
 
-        float FiredASlot(float population, float hpShare)
+        void SetPlanet(float population, int level, float hpShare)
         {
             Homeworld.Population = population;
             Homeworld.UpdateDevelopmentLevel();
+            AssertEqual(level, Homeworld.Level, $"setup: level {level}");
             b.GroundHP = b.GroundHPMax * hpShare;
-            b.EnsureGroundSlotState(b.GroundSlots);
-            for (int slot = 0; slot < b.GroundSlots; ++slot)
-                b.GroundSlotCooldowns[slot] = 0.5f * Step;
-            shots = 0;
-            Tick(ticks: 5000);
-            return shots / (float)b.GroundSlots;
         }
 
-        AssertEqual(0.001f, 10f, FiredASlot(300f, 1f), "at level 1 a slot fires every 10 s, 10 shots in 100 s, its 0.1 s at random too little to cost one");
-        AssertEqual(1, Homeworld.Level, "setup: level 1");
-        AssertEqual(0.001f, 30f, FiredASlot(3000f, 1f), "at level 3 three times as often (3523)");
-        AssertEqual(3, Homeworld.Level, "setup: level 3");
+        void WaitsBetweenFirings(float population, int level, float hpShare, float delay, string what)
+        {
+            SetPlanet(population, level, hpShare);
+            b.EnsureGroundSlotState(b.GroundSlots);
+            b.GroundSlotWeapons = new string[b.GroundSlots];
+            b.GroundSlotWeapons[0] = Gun;
+            b.GroundSlotCooldowns[0] = 0.5f * Step;
+            fired.Clear();
+            for (tick = 0; tick < 1000; ++tick)
+                GroundFight.Update(Homeworld, Step);
+            Assert.IsTrue(fired.Count >= 10, $"setup: its one armed slot fired many times: {fired.Count}");
+            for (int i = 1; i < fired.Count; ++i)
+            {
+                float wait = (fired[i] - fired[i - 1]) * Step;
+                Assert.IsTrue(wait > delay - 1.5f * Step && wait < delay * (1f + Building.GroundFireJitterShare) + 1.5f * Step,
+                              $"{what}: {delay} s and up to a tenth more between firings, not {wait} s");
+            }
+        }
+
+        SetPlanet(3000f, 3, 1f);
         float own = WeaponTemplate.GroundDamagePerSecondWithTechs(ResourceManager.GetGroundWeaponOrNull(Gun), Player.data, hard: false);
-        AssertEqual(0.0001f, 10f / (10f / 3f + Building.GroundFireJitter / 2f),
+        AssertEqual(0.0001f, 3f / (1f + Building.GroundFireJitterShare / 2f),
                     b.GroundDamagePerSecond(Player, hard: false, Homeworld.Level) / (b.GroundSlots * own),
-                    "and its damage per second counts it, and its random 0.05 s on average");
-        AssertEqual(0.001f, 15f, FiredASlot(3000f, 0.5f), "at half its HP, half as often again");
-        AssertEqual(0.001f, 10f, FiredASlot(1500f, 0.25f), "but never less often than its weapon's own delay: level 2 at a quarter of its HP");
-        AssertEqual(2, Homeworld.Level, "setup: level 2");
+                    "its damage per second counts three times its weapon's rate at level 3, and its random wait on average");
+        WaitsBetweenFirings(300f, 1, 1f, 1f, "at level 1 its weapon's own delay");
+        WaitsBetweenFirings(3000f, 3, 1f, 1f / 3f, "at level 3 a third of it (3523)");
+        WaitsBetweenFirings(3000f, 3, 0.5f, 2f / 3f, "at half its HP twice that");
+        WaitsBetweenFirings(1500f, 2, 0.25f, 1f, "but never longer than its weapon's own, at level 2 with a quarter of its HP");
     }
 
     [TestMethod]
-    public void EachFiringOfABuildingsSlotWaitsUpToATenthOfASecondMoreAtRandom()
+    public void EachFiringOfABuildingsSlotWaitsUpToATenthOfItsDelayMoreAtRandom()
     {
         Building b = OnlyArmedBuilding(Homeworld);
-        AddGun(salvo: 1, salvoTime: 0f, delay: 1f, target: GroundTarget.Buildings);
+        AddGun(salvo: 1, salvoTime: 0f, delay: 2f, target: GroundTarget.Buildings);
         Player.UnlockEmpireGroundWeapon(Gun);
         Player.SetBuildingSlotSettingsForTesting(Enumerable.Repeat(Gun, Empire.BuildingSlotSettingCount()).ToArray());
         Troop raiders = Place(Enemy);
         Ready(raiders, b.FieldX - GroundFight.BuildingRadius - 20f);
         Homeworld.Population = 300f;
         Homeworld.UpdateDevelopmentLevel();
-        AssertEqual(1, Homeworld.Level, "setup: level 1, so the delay is the weapon's whole second");
+        AssertEqual(1, Homeworld.Level, "setup: level 1, so the delay is the weapon's whole 2 s");
         b.EnsureGroundSlotState(b.GroundSlots);
         b.GroundSlotWeapons = new string[b.GroundSlots];
         b.GroundSlotWeapons[0] = Gun;
@@ -289,15 +302,19 @@ public class SalvoTests : StarDriveTest
         for (tick = 0; tick < 3000; ++tick)
             GroundFight.Update(Homeworld, Step);
 
-        Assert.IsTrue(fired.Count >= 40, $"setup: its one armed slot fired many times: {fired.Count}");
+        Assert.IsTrue(fired.Count >= 20, $"setup: its one armed slot fired many times: {fired.Count}");
         var gaps = new HashSet<int>();
+        int longest = 0;
         for (int i = 1; i < fired.Count; ++i)
         {
             int gap = fired[i] - fired[i - 1];
-            Assert.IsTrue(gap >= 50 && gap <= 56, $"each wait is its second and 0 to 0.1 s more, 50 to 55 ticks of 0.02 s (3528): {gap}");
+            Assert.IsTrue(gap >= 100 && gap <= 111, $"each wait is its 2 s and 0 to 0.2 s more, 100 to 110 ticks of 0.02 s (3528, 3531): {gap}");
             gaps.Add(gap);
+            if (gap > longest)
+                longest = gap;
         }
         Assert.IsTrue(gaps.Count >= 3, $"and at random, not the same each time: {gaps.Count} different waits");
+        Assert.IsTrue(longest >= 108, $"a tenth of its delay, more than 0.1 s at a 2 s delay: the longest wait {longest} ticks");
     }
 
     [TestMethod]

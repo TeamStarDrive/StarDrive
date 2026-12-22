@@ -804,8 +804,8 @@ public class GroundFightTests : StarDriveTest
         IWeaponTemplate slotWeapon = b.GroundWeapon(0, Player);
         float cycle = WeaponTemplate.GroundFiringCycle(slotWeapon);
         AssertEqual(0.001f, b.GroundSlots * WeaponTemplate.GroundDamagePerSecondWithTechs(slotWeapon, Player.data, hard: false)
-                            * cycle / (cycle + Building.GroundFireJitter / 2f),
-                    b.GroundDamagePerSecond(Player, hard: false, planetLevel: 1), "every slot's weapon, with its random wait on average (3528)");
+                            * cycle / (cycle + slotWeapon.FireDelay * Building.GroundFireJitterShare / 2f),
+                    b.GroundDamagePerSecond(Player, hard: false, planetLevel: 1), "every slot's weapon, with its random wait on average (3528, 3531)");
         Assert.AreEqual(WeaponTemplate.GroundDisplayName(slotWeapon), b.GroundWeaponNames(Player));
     }
 

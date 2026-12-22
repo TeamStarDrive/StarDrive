@@ -1123,7 +1123,7 @@ namespace Ship_Game
                 int shots = ShotsDue(weapon, ref b.GroundSlotCooldowns[slot], ref b.GroundSlotSalvoLeft[slot], out int firstShot,
                                      delayFactor);
                 if (shots > 0 && b.GroundSlotSalvoLeft[slot] == 0)
-                    b.GroundSlotCooldowns[slot] += planet.Random.Float(0f, Building.GroundFireJitter);
+                    b.GroundSlotCooldowns[slot] += planet.Random.Float(0f, Building.GroundFireJitterMax(weapon, delayFactor));
                 float distance = DistanceFromBuilding(target, b);
                 for (int s = 0; s < shots; ++s)
                 {

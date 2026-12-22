@@ -22,7 +22,7 @@ until they are ready.
 ## Current state, for mods
 
 This section describes ground combat as it is built now on `features/saturn-1.70-groundcombat/phase5` (2026-12-22,
-decisions up to 3529). The decision log below records how it got here, in order; where an older decision or a later
+decisions up to 3531). The decision log below records how it got here, in order; where an older decision or a later
 section of this document says otherwise, this section is right. Phase 5 is in progress: its rules (step 1a), its
 view (step 1b), the squads on the tiles (step 1c), the smaller squads (step 2), the first part of the races'
 vehicles (step 2b-1: no attack frames, the Spider Tank the Opteris') every race's own vehicles (2b-3), the Armory and Building weapons screen work (step 3), soft and hard damage and no godsight (steps 4a, 4b), backing away from a
@@ -401,8 +401,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   for a building that attacks. Vanilla: the Capital City 5, the shield buildings 1, the others as before (3521).
 - A building's slots fire at their weapon's fire delay divided by its planet's level and by its share of HP left, never
   slower than the weapon's own delay, as its space weapon fires; a salvo's spacing and a beam's length stay (3523).
-  After each firing a slot waits 0 to 0.1 s more at random, so a building's slots drift out of step (3528). Its info
-  panel's damage per second counts both, the random wait at its 0.05 s on average (3523, 3528); the Building weapons
+  After each firing a slot waits up to a tenth of that delay more at random, so a building's slots drift out of step
+  (3528, 3531). Its info panel's damage per second counts both, the random wait at its average, a twentieth of the
+  delay (3523, 3528, 3531); the Building weapons
   page and the automatic picks rate weapons at their own fire delay.
 - In a fight a combat building that has lost HP shows a health bar in its owner's color under it (3527).
 - `DefaultGroundWeapon`: what its slots fire while the owner has no ground weapon that fits a building (2918 A).
@@ -1373,6 +1374,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3527 | In a fight a combat building that has lost HP shows a health bar under it, in its owner's color, as a unit does (Gilad, 2026-12-22). |
 | 3528 | After each firing a combat building's slot waits 0 to 0.1 s more at random, each slot rolling its own, so its slots drift out of step (Gilad, 2026-12-22). |
 | 3529 | Air defense (3525) comes in phase 6, as step 4b beside bombing on the field (Gilad, 2026-12-22). |
+| 3530 | While a planet is fought over, its colony screen shows the battle's progress in place of the planet's grid; in phase 6, as step 3b (Gilad, 2026-12-23). |
+| 3531 | A: a combat building's random wait after each firing is up to a tenth of the delay it fires at, not up to 0.1 s, so a fast weapon keeps its rate; the Plasma Cannon's 0.1 s delay would have averaged 0.15 s (Gilad, 2026-12-23, amending 3528). |
 
 ## How ground combat worked before Saturn
 
@@ -2106,7 +2109,7 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     shots (3514), the drone's three cannons (3515), the Basic Cannon as every combat building's default with its numbers (3516,
     3520), shown on the Building weapons screen until a weapon comes (3519), and the Plasma Cannon's new picture (3518);
     then the combat buildings' numbers from the sheet (3521), their ground fire rate by planet level (3523) with a
-    random wait of up to 0.1 s (3528), their health bar in a fight (3527), and health bars only on the hurt (3526). The numbers below the steps (3443-3463) are where the balance
+    random wait of up to a tenth of their delay (3528, 3531), their health bar in a fight (3527), and health bars only on the hurt (3526). The numbers below the steps (3443-3463) are where the balance
     pass started (3441); the balance sheet's are in the files.
   - [x] 4d. A unit backs away at three quarters of its speed from a target that can walk and is nearer than where it
     stops (3381, 3386),
@@ -2243,6 +2246,8 @@ Open (2026-12-18):
 - [ ] **3. The troops tab.** The colony screen's tab listing the troops on the planet (3298), what it shows to be
   decided, perhaps fight statistics (3313), and whether the field's bar gets a Squads list with it. From phase 5,
   step 1c (3318).
+- [ ] **3b. Battle progress on the colony screen** (3530): while the planet is fought over, its colony screen shows how
+  the battle goes in place of the planet's grid. What it shows to be designed.
 - [ ] **4. Bombing on the field.** How a bomb, a meteor and a crashing ship hit the squads on the field; until then
   3308's rule holds. From phase 5, step 1c (3318).
 - [ ] **4b. Air defense** in place of landing injuries (3525, 3529): assault shuttles and troop shuttles land in the
@@ -2303,7 +2308,7 @@ Open (2026-12-18):
     HP and its shield bar only once its shield is not full (3526), and in a fight a combat building that has lost HP
     shows a health bar under it (3527).
   - The Battle, "Combat buildings": nothing on their fire rate, faster on a higher-level planet and slower as they lose
-    HP, never slower than their weapon's own (3523), nor on the random wait of up to 0.1 s after each firing (3528).
+    HP, never slower than their weapon's own (3523), nor on the random wait of up to a tenth of their delay after each firing (3528, 3531).
   - The damage per second tooltip (`TroopDamagePerSecondTip`): a building's also counts its planet's level, its share
     of HP left and the random wait (3523, 3528).
 

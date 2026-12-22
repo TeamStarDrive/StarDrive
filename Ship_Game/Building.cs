@@ -150,7 +150,10 @@ namespace Ship_Game
         [XmlIgnore] public float GroundHPMax => ResourceManager.GetBuildingTemplate(BID).GroundHP;
         [XmlIgnore] float GroundHPShare => GroundHP / GroundHPMax;
 
-        public const float GroundFireJitter = 0.1f;
+        public const float GroundFireJitterShare = 0.1f;
+
+        public static float GroundFireJitterMax(IWeaponTemplate weapon, float delayFactor)
+            => weapon.FireDelay * delayFactor * GroundFireJitterShare;
 
         public float GroundFireDelayFactor(int planetLevel)
         {
@@ -249,7 +252,7 @@ namespace Ship_Game
                     continue;
                 float slotDps = WeaponTemplate.GroundDamagePerSecond(w, owner?.data, hard);
                 float cycle = WeaponTemplate.GroundFiringCycle(w);
-                float actual = WeaponTemplate.GroundFiringCycle(w, factor) + GroundFireJitter / 2f;
+                float actual = WeaponTemplate.GroundFiringCycle(w, factor) + GroundFireJitterMax(w, factor) / 2f;
                 dps += cycle > 0f ? slotDps * cycle / actual : slotDps;
             }
             return dps;
