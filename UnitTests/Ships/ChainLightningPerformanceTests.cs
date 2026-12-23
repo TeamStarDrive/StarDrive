@@ -113,7 +113,6 @@ public class ChainLightningPerformanceTests : StarDriveTest
         // a real battle; untimed, so only the steady speed a game runs at is reported
         for (int f = 0; f < 400; ++f)
             renderer.Draw(beams, f / 60f, detailed: true, default, default);
-        System.Threading.Thread.Sleep(500); // time for the optimised code to be swapped in
         GC.Collect(); // the battle's garbage is cleared first, so its clean-up isn't timed as drawing
         GC.WaitForPendingFinalizers();
         const int frames = 60;

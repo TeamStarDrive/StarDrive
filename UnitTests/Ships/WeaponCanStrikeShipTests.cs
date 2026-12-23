@@ -80,4 +80,13 @@ public class WeaponCanStrikeShipTests : StarDriveTest
         gone.Die(null, cleanupOnly: true);
         Assert.IsFalse(Laser.CanStrikeShip(gone, Player), "a removed ship is left alone");
     }
+
+    [TestMethod]
+    public void AShipInWarpCanNotBeStruck()
+    {
+        Ship warping = Spawn(Enemy);
+        warping.engineState = Ship.MoveState.Warp;
+        Assert.IsFalse(Laser.CanStrikeShip(warping, Player), "not by a missile retargeting");
+        Assert.IsFalse(Laser.CanChainStrike(warping, Player), "nor by chain lightning");
+    }
 }

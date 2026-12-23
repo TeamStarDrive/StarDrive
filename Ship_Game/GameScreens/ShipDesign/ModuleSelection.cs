@@ -463,6 +463,10 @@ namespace Ship_Game
 
         public static bool ShowsAccuracy(IWeaponTemplate w) => !w.Tag_Guided && !w.ChainLightning; // a chain bolt locks on and never misses
 
+        // a chain shot's pulses and jumps, or a beam's burn every frame
+        public static float BeamDamage(IWeaponTemplate w, float rawDamage)
+            => w.ChainLightning ? WeaponTemplate.ChainDamagePerShot(w, rawDamage) : rawDamage * w.BeamDuration * 60f;
+
         void DrawWeaponStats(SpriteBatch batch, Vector2 cursor, ShipModule m, Weapon w, float startY)
         {
             IWeaponTemplate wOrMirv = w.T; // We want some stats to show warhead stats and not weapon stats
@@ -484,9 +488,7 @@ namespace Ship_Game
             float beamMultiplier = isBeam ? w.BeamDuration * 60f : 0f;
 
             float rawDamage  = WeaponTemplate.DamageWithTechs(wOrMirv, Player.data);
-            float beamDamage = w.ChainLightning
-                ? WeaponTemplate.ChainDamagePerShot(w, rawDamage) // a chain shot's pulses and jumps
-                : rawDamage * beamMultiplier;
+            float beamDamage = BeamDamage(w, rawDamage);
 
             float cost = m.ActualCost(Universe);
             float power = m.ModuleType != ShipModuleType.PowerPlant ? -m.PowerDraw : m.PowerFlowMax;

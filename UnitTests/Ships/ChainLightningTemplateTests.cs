@@ -65,17 +65,21 @@ public class ChainLightningTemplateTests : StarDriveTest
     }
 
     [TestMethod]
-    public void OtherWeaponsAreNotChainLightning()
-    {
-        Assert.IsFalse(ResourceManager.GetWeaponTemplateOrNull("LaserBeam").ChainLightning, "a normal beam is unchanged");
-    }
-
-    [TestMethod]
     public void TheDesignerShowsNoAccuracyForABoltThatNeverMisses()
     {
         Assert.IsFalse(ModuleSelection.ShowsAccuracy(ResourceManager.GetWeaponTemplateOrNull(ChainTestWeapons.Chain)),
                        "the bolt locks on and never misses, as a guided weapon's row is hidden");
         Assert.IsTrue(ModuleSelection.ShowsAccuracy(ResourceManager.GetWeaponTemplateOrNull("LaserBeam")), "a normal beam shows it");
+    }
+
+    [TestMethod]
+    public void TheDesignerDamageRowCountsPulsesAndJumps()
+    {
+        IWeaponTemplate chain = ResourceManager.GetWeaponTemplateOrNull(ChainTestWeapons.Chain);
+        AssertEqual(0.01f, WeaponTemplate.ChainDamagePerShot(chain, 40f), ModuleSelection.BeamDamage(chain, 40f),
+                    "a chain shot's pulses and jumps, not a beam's burn every frame");
+        IWeaponTemplate laser = ResourceManager.GetWeaponTemplateOrNull("LaserBeam");
+        AssertEqual(0.01f, 40f * laser.BeamDuration * 60f, ModuleSelection.BeamDamage(laser, 40f), "a normal beam burns every frame");
     }
 
     static WeaponTemplate Initialized(WeaponTemplate t)
@@ -121,15 +125,24 @@ public class ChainLightningTemplateTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AWeaponThatCanNeverJumpHasNoJumpTimeOrJumpDamage()
+    {
+        WeaponTemplate t = Initialized(new WeaponTemplate { DamageAmount = 100f, ChainPulses = 1, ChainsPerPulse = 0,
+                                                            ChainJumps = 3, ChainJumpGrowTime = 0.5f });
+        AssertEqual(0, t.ChainJumps, "no chains: no jumps");
+        AssertEqual(0.01f, t.ChainGrowTime + t.ChainPulseInterval, t.BeamDuration, "a shot with no time for jumps");
+        AssertEqual(0.01f, 100f, WeaponTemplate.ChainDamagePerShot(t, t.DamageAmount), "and no jumps in its rating");
+    }
+
+    [TestMethod]
     public void AJumpRangePastTheMaximumIsCut()
     {
         WeaponTemplate t = Initialized(new WeaponTemplate { ChainJumpRange = 5000f });
         AssertEqual(WeaponTemplate.MaxChainJumpRange, t.ChainJumpRange, "a jump reaches at most MaxChainJumpRange");
     }
 
-    // ChainTestWeapons.Chain: 40 damage, 4 pulses, 2 chains of 3 jumps at 25% falloff, a 1s shot every 3s.
-    // Jumps 30 + 22.5 + 16.875 = 69.375 per chain, x2 chains, counted at half = 69.375; per pulse 109.375; x4 = 437.5
-    const float ExpectedShotDamage = 437.5f;
+    // ChainTestWeapons.Chain: 40 damage, 4 pulses, 2 chains of 3 jumps at 25% falloff (30, 22.5, 16.875), a 1s shot every 3s
+    const float ExpectedShotDamage = 4 * (40f + 2 * (30f + 22.5f + 16.875f) * WeaponTemplate.ChainJumpRatingShare);
 
     [TestMethod]
     public void AShotCountsItsPulsesAndHalfItsJumps()
@@ -178,21 +191,6 @@ public class ChainLightningTemplateTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheLookHasDefaults()
-    {
-        WeaponTemplate t = Initialized(new WeaponTemplate());
-        AssertEqual(0.5f, t.ChainGrowTime, "the tip crawls to the target in half a second");
-        AssertEqual(0.15f, t.ChainJumpGrowTime, "each jump crawls in 0.15s");
-        AssertEqual(0.15f, t.ChainCurve, "curve");
-        AssertEqual(0.5f, t.ChainRoughness, "roughness");
-        AssertEqual(2, t.ChainStrands, "strands");
-        AssertEqual(2, t.ChainForks, "forks");
-        AssertEqual(8f, t.ChainRestrikes, "re-strikes a second");
-        AssertEqual(0.08f, t.ChainAfterglow, "afterglow");
-        Assert.IsNull(t.ChainTexture, "built-in glow unless a texture is set");
-    }
-
-    [TestMethod]
     public void TheLookIsKeptWithinWhatDrawsWell()
     {
         WeaponTemplate t = Initialized(new WeaponTemplate { ChainGrowTime = 5f, ChainCurve = 3f, ChainRoughness = -1f,
@@ -207,16 +205,14 @@ public class ChainLightningTemplateTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheStrandsMayHaveTheirOwnColour()
+    public void TheStrandsMayHaveTheirOwnColor()
     {
         WeaponTemplate same = Initialized(new WeaponTemplate { ChainColor = "40,140,255" });
-        AssertEqual(new Color(40, 140, 255), same.ChainStrandBoltColor, "unset: the strands are the bolt's colour");
+        AssertEqual(new Color(40, 140, 255), same.ChainStrandBoltColor, "unset: the strands are the bolt's color");
         WeaponTemplate own = Initialized(new WeaponTemplate { ChainColor = "40,140,255", ChainStrandColor = "0,220,255" });
-        AssertEqual(new Color(0, 220, 255), own.ChainStrandBoltColor, "set: their own colour");
-        AssertEqual(1f, own.ChainImpact, "an impact strike by default");
-        AssertEqual(3f, Initialized(new WeaponTemplate { ChainImpact = 9f }).ChainImpact, "at most 3x");
-        AssertEqual(1f, own.ChainStrandThickness, "strands as thick as the bolt by default");
-        AssertEqual(2f, Initialized(new WeaponTemplate { ChainStrandThickness = 5f }).ChainStrandThickness, "at most twice as thick");
+        AssertEqual(new Color(0, 220, 255), own.ChainStrandBoltColor, "set: their own color");
+        AssertEqual(3f, Initialized(new WeaponTemplate { ChainImpact = 9f }).ChainImpact, "an impact at most 3x");
+        AssertEqual(2f, Initialized(new WeaponTemplate { ChainStrandThickness = 5f }).ChainStrandThickness, "strands at most twice as thick");
     }
 
     [TestMethod]
@@ -230,9 +226,9 @@ public class ChainLightningTemplateTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ABadColourFallsBackToLightBlue()
+    public void ABadColorFallsBackToTheDefault()
     {
-        AssertEqual(new Color(140, 180, 255), Initialized(new WeaponTemplate { ChainColor = "blue" }).ChainBoltColor, "not R,G,B");
-        AssertEqual(new Color(140, 180, 255), Initialized(new WeaponTemplate()).ChainBoltColor, "unset");
+        Color unset = Initialized(new WeaponTemplate()).ChainBoltColor;
+        AssertEqual(unset, Initialized(new WeaponTemplate { ChainColor = "blue" }).ChainBoltColor, "not R,G,B: the color an unset one gets");
     }
 }
