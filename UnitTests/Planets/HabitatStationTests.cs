@@ -156,15 +156,32 @@ public class HabitatStationTests : StarDriveTest
     }
 
     // a player constructor whose habitat build at Homeworld finished this frame, about to deploy
-    void HabitatAboutToDeploy()
+    void HabitatAboutToDeploy(bool listed = false)
     {
         Universe.NotificationManager = new NotificationManager(Universe.ScreenManager, Universe);
         var goal = new Ship_Game.Commands.Goals.BuildOrbital(Homeworld, "TEST_Habitat", Player);
+        if (listed)
+        {
+            Player.AI.AddGoal(goal);
+            Assert.IsTrue(Player.AI.HasGoal(g => g == goal), "setup: the build is in the empire's goals");
+        }
         Ship constructor = SpawnShip("Terran Constructor", Player, goal.BuildPosition);
         goal.FinishedShip = constructor;
         constructor.AI.OrderDeepSpaceBuild(goal, 1f, 500f);
         constructor.Construction.TryConstruct(goal.BuildPosition);
         Assert.IsTrue(constructor.Construction.ConsturctionCompleted, "setup: the constructor is about to deploy the habitat");
+    }
+
+    [TestMethod]
+    public void TheLastHabitatUnderTheLimitStaysAtItsOwnPlanet()
+    {
+        AddHabitat();
+        HabitatAboutToDeploy(listed: true); // the second of 2, its goal still counted as on the way
+        float money = Player.Money;
+        RunObjectsSim(1f);
+        AssertEqual(2, Player.OwnedShips.Count(s => s.Active && s.Name == "TEST_Habitat"), "both habitats stay at their own planet");
+        AssertEqual(money, Player.Money, "nothing is refunded");
+        AssertEqual(0, Universe.NotificationManager.NumberOfNotifications, "and no notice says it could not be placed");
     }
 
     void AssertRefundedWithItsOwnNotice(float money)
