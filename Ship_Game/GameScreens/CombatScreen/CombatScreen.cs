@@ -50,6 +50,7 @@ namespace Ship_Game
         public PlanetGridSquare ActiveTile;
         public readonly ZoomedTileView ZoomedTile;
         readonly TileSquads Squads;
+        readonly Predicate<AI.ShipAI.ShipGoal> TargetsThisPlanet;
         float AssetsTimer;
 
         readonly Array<PlanetGridSquare> ReversedList = new();
@@ -88,6 +89,7 @@ namespace Ship_Game
 
         public CombatScreen(GameScreen parent, Planet p) : base(parent, p)
         {
+            TargetsThisPlanet   = g => g.TargetPlanet == P;
             GridRect            = new Rectangle(ScreenWidth / 2 - 639, ScreenHeight - 490, 1278, 437);
             Rectangle titleRect = new Rectangle(ScreenWidth / 2 - 250, 44, 500, 80);
             TitlePos            = new Vector2(titleRect.X + titleRect.Width / 2 - Fonts.Arial20Bold.MeasureString(p.Name).X / 2f, titleRect.Y + titleRect.Height / 2 - Fonts.Laserian14.LineSpacing / 2);
@@ -647,7 +649,7 @@ namespace Ship_Game
 
         internal bool IsBombing(Ship ship)
         {
-            return ship.AI.State == AI.AIState.Bombard && ship.AI.OrderQueue.Any(g => g.TargetPlanet == P);
+            return ship.AI.State == AI.AIState.Bombard && ship.AI.OrderQueue.Any(TargetsThisPlanet);
         }
 
         bool IsPlayerBombing()

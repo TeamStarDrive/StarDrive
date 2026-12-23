@@ -81,6 +81,7 @@ namespace Ship_Game.GameScreens.Armory
         internal TroopDoctrine DoctrineDraft;
         volatile bool DoctrineExecuting;
         TroopDoctrine DoctrineBeingExecuted;
+        int BuildingOrdersPending;
 
         static readonly LoadoutKind[] Kinds = { LoadoutKind.Weapons, LoadoutKind.Gear };
         static readonly GameText[] KindTitles = { GameText.TroopWeapon, GameText.ArmoryGear };
@@ -258,6 +259,25 @@ namespace Ship_Game.GameScreens.Armory
         internal bool ExecutingDoctrine => DoctrineExecuting;
 
         internal TroopDoctrine DoctrineNow => DoctrineExecuting ? Player.Filled(DoctrineBeingExecuted) : Player.CurrentDoctrine();
+
+        internal bool OrderingBuildingSwitch => System.Threading.Volatile.Read(ref BuildingOrdersPending) > 0;
+
+        internal void QueueBuildingOrder(Action<Empire> order)
+        {
+            Empire player = Player;
+            System.Threading.Interlocked.Increment(ref BuildingOrdersPending);
+            ParentUniverse.RunOnSimThread(() =>
+            {
+                try
+                {
+                    order(player);
+                }
+                finally
+                {
+                    System.Threading.Interlocked.Decrement(ref BuildingOrdersPending);
+                }
+            });
+        }
 
         internal void ExecuteDoctrine(TroopDoctrine doctrine)
         {
@@ -1451,7 +1471,10 @@ namespace Ship_Game.GameScreens.Armory
         void ExecuteAndLeave()
         {
             if (BuildingDraftUnexecuted)
-                Player.OrderBuildingSwitch(BuildingDraft);
+            {
+                string[] draft = BuildingDraft;
+                QueueBuildingOrder(player => player.OrderBuildingSwitch(draft));
+            }
             if (DoctrineDraftUnexecuted)
                 ExecuteDoctrine(DoctrineDraft);
             Leave();

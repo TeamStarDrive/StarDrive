@@ -104,13 +104,20 @@ namespace Ship_Game
 
         public int BuildingSwitchTurnsFromNow => Math.Max(1, (int)Math.Ceiling(BuildingSwitchTurns * Universe.ProductionPace));
 
-        public bool OrderBuildingSwitch(string[] settings)
+        public bool CanOrderBuildingSwitch(string[] settings)
         {
             if (settings == null || settings.Length != BuildingSlotSettingCount())
                 return false;
             for (int slot = 0; slot < settings.Length; ++slot)
                 if (!IsBuildingSettingValid(settings[slot]))
                     return false;
+            return true;
+        }
+
+        public bool OrderBuildingSwitch(string[] settings)
+        {
+            if (!CanOrderBuildingSwitch(settings))
+                return false;
             if (SameSettings(settings, CurrentBuildingSlotSettings()))
             {
                 CancelBuildingSwitch();

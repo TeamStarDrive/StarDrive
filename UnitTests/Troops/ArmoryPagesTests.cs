@@ -174,8 +174,8 @@ public class ArmoryPagesTests : StarDriveTest
         Assert.AreEqual(Localizer.Token(GameText.ArmoryChangesNotExecuted), MessageOf(ask), "about both pages' changes");
         Assert.IsFalse(armory.IsExiting || doctrine.IsExiting, "and waits for the answer");
         Answer(ask, accept: true);
-        Assert.AreEqual(Vehicle, Player.PendingBuildingSlotSettingsCopy()?[0], "Execute orders the building weapons' switch");
         Universe.InvokePendingSimThreadActions();
+        Assert.AreEqual(Vehicle, Player.PendingBuildingSlotSettingsCopy()?[0], "Execute orders the building weapons' switch");
         Assert.AreEqual(Vehicle, Player.CurrentDoctrine().Infantry[0], "and makes the draft the Doctrine");
         Assert.IsTrue(armory.IsExiting && doctrine.IsExiting, "and the Armory closes with its page");
     }

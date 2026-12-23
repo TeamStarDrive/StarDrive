@@ -120,6 +120,12 @@ namespace Ship_Game
             }
         }
 
+        sealed class StandingBackToFront : IComparer<StandingBuilding>
+        {
+            public static readonly StandingBackToFront Instance = new();
+            public int Compare(StandingBuilding a, StandingBuilding b) => a.Y.CompareTo(b.Y);
+        }
+
         sealed class UnitLook
         {
             public Troop Troop;
@@ -575,9 +581,10 @@ namespace Ship_Game
             int ours = 0, theirs = 0;
             for (int s = 0; s < count; ++s)
             {
-                if (troops[s] == null)
+                Troop troop = troops[s];
+                if (troop == null)
                     continue;
-                if (GroundFight.OnOwnersSide(troops[s], P))
+                if (GroundFight.OnOwnersSide(troop, P))
                     ++ours;
                 else
                     ++theirs;
@@ -644,7 +651,7 @@ namespace Ship_Game
                 Vector2 spot = GroundField.TileSpot(tile);
                 Standing.Add(new StandingBuilding { Building = b, X = spot.X, Y = spot.Y });
             }
-            Standing.Sort(s => s.Y);
+            Standing.Sort(StandingBackToFront.Instance);
         }
 
         internal void DrawUnit(SpriteBatch batch, in Figure figure, bool fighting, double clock)

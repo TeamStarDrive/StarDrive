@@ -152,25 +152,41 @@ namespace Ship_Game
         public const int Columns = (int)(GroundFight.FieldWidth / CellSize) + 1;
         public const int Rows = (int)(GroundFight.FieldDepth / CellSize) + 1;
         readonly Array<TroopUnit>[] Cells = new Array<TroopUnit>[Columns * Rows];
+        readonly Array<Empire> Present = new();
 
         public void Rebuild(Array<Troop> troops)
         {
             for (int i = 0; i < Cells.Length; ++i)
                 Cells[i]?.Clear();
+            Present.Clear();
 
             for (int t = 0; t < troops.Count; ++t)
             {
                 Troop troop = troops[t];
                 if (troop?.Units == null)
                     continue;
+                bool onField = false;
                 for (int u = 0; u < troop.Units.Count; ++u)
                 {
                     TroopUnit unit = troop.Units[u];
                     unit.Squad = troop;
                     if (unit.Alive && !GroundFight.InStaging(unit))
+                    {
                         (Cells[CellIndex(unit.X, unit.Y)] ??= new()).Add(unit);
+                        onField = true;
+                    }
                 }
+                if (onField && troop.Loyalty != null)
+                    Present.AddUnique(troop.Loyalty);
             }
+        }
+
+        public bool AnyAtWarWith(Empire empire)
+        {
+            for (int i = 0; i < Present.Count; ++i)
+                if (GroundFight.AtWar(empire, Present[i]))
+                    return true;
+            return false;
         }
 
         public static int Column(float x) => Math.Clamp((int)(x / CellSize), 0, Columns - 1);

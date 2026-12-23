@@ -148,7 +148,14 @@ namespace Ship_Game
         public static int FissionablesId, MineFissionablesId, FuelRefineryId;
 
         [XmlIgnore] public float GroundHPMax => ResourceManager.GetBuildingTemplate(BID).GroundHP;
-        [XmlIgnore] float GroundHPShare => GroundHP / GroundHPMax;
+        [XmlIgnore] float GroundHPShare
+        {
+            get
+            {
+                float max = GroundHPMax;
+                return max > 0f ? GroundHP / max : 1f;
+            }
+        }
 
         public const float GroundFireJitterShare = 0.1f;
 

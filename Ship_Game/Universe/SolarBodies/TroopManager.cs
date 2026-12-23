@@ -552,17 +552,18 @@ namespace Ship_Game
             if (empire == null || TilesList.Count == 0)
                 return 0;
 
+            bool ownersSide = GroundFight.OnOwnersSide(empire, Ground);
             int side = 0;
             lock (TroopsHere)
             {
                 for (int i = 0; i < TroopsHere.Count; ++i)
                 {
                     Empire loyalty = TroopsHere[i].Loyalty;
-                    if (loyalty == empire || loyalty.IsAlliedWith(empire))
+                    if (ownersSide ? GroundFight.OnOwnersSide(loyalty, Ground) : loyalty == empire || loyalty.IsAlliedWith(empire))
                         ++side;
                 }
             }
-            if (GroundFight.OnOwnersSide(empire, Ground))
+            if (ownersSide)
                 side += GroundFight.CombatBuildings(Ground);
             return Math.Max(MaxSquadsASide - side, 0);
         }

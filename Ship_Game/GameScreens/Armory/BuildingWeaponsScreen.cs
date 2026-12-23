@@ -24,6 +24,8 @@ namespace Ship_Game.GameScreens.Armory
         readonly ArmoryScreen Armory;
         public readonly Empire Player;
         string[] Edited;
+        string[] Current;
+        bool ShownOrdering;
         SubmenuScrollList<BuildingWeaponItem> WeaponPanel;
         ScrollList<BuildingPlanetItem> PlanetList;
         RectF ActiveRect;
@@ -49,6 +51,7 @@ namespace Ship_Game.GameScreens.Armory
             Name = "BuildingWeaponsScreen";
             TransitionOnTime = 0f;
             Edited = armory.BuildingDraft ?? Player.PendingBuildingSlotSettingsCopy() ?? Player.CurrentBuildingSlotSettings();
+            Current = Player.CurrentBuildingSlotSettings();
         }
 
         public override void LoadContent()
@@ -200,23 +203,27 @@ namespace Ship_Game.GameScreens.Armory
 
         public void Execute()
         {
-            if (!HasUnexecutedChanges)
+            if (Armory.OrderingBuildingSwitch || !HasUnexecutedChanges)
             {
                 GameAudio.NegativeClick();
                 return;
             }
-            Placed(Player.OrderBuildingSwitch(Edited));
+            string[] settings = (string[])Edited.Clone();
+            bool valid = Player.CanOrderBuildingSwitch(settings);
+            if (valid)
+                Armory.QueueBuildingOrder(player => player.OrderBuildingSwitch(settings));
+            Placed(valid);
             UpdateButtons();
         }
 
         public void CancelSwitch()
         {
-            if (Player.BuildingSwitchTurnsLeft == 0 && Empire.SameSettings(Edited, Player.CurrentBuildingSlotSettings()))
+            if (Armory.OrderingBuildingSwitch || Player.BuildingSwitchTurnsLeft == 0 && Empire.SameSettings(Edited, Current))
             {
                 GameAudio.NegativeClick();
                 return;
             }
-            Player.CancelBuildingSwitch();
+            Armory.QueueBuildingOrder(player => player.CancelBuildingSwitch());
             Edited = Player.CurrentBuildingSlotSettings();
             UpdateButtons();
             GameAudio.AcceptClick();
@@ -224,8 +231,10 @@ namespace Ship_Game.GameScreens.Armory
 
         void UpdateButtons()
         {
-            ExecuteButton.Enabled = HasUnexecutedChanges;
-            CancelButton.Enabled = Player.BuildingSwitchTurnsLeft > 0 || !Empire.SameSettings(Edited, Player.CurrentBuildingSlotSettings());
+            ShownOrdering = Armory.OrderingBuildingSwitch;
+            Current = Player.CurrentBuildingSlotSettings();
+            ExecuteButton.Enabled = !ShownOrdering && HasUnexecutedChanges;
+            CancelButton.Enabled = !ShownOrdering && (Player.BuildingSwitchTurnsLeft > 0 || !Empire.SameSettings(Edited, Current));
         }
 
         void OnWeaponDoubleClicked(BuildingWeaponItem item)
@@ -299,6 +308,8 @@ namespace Ship_Game.GameScreens.Armory
         public override void Update(float fixedDeltaTime)
         {
             Clock += fixedDeltaTime;
+            if (ShownOrdering != Armory.OrderingBuildingSwitch)
+                UpdateButtons();
             base.Update(fixedDeltaTime);
         }
 
@@ -322,9 +333,8 @@ namespace Ship_Game.GameScreens.Armory
                 float alpha = 0.6f + 0.4f * (float)Math.Sin(Clock * 5f);
                 batch.DrawString(Fonts.Arial20Bold, line, ScreenWidth / 2f - Fonts.Arial20Bold.TextWidth(line) / 2f, Top + 10, Color.Gold.Alpha(alpha));
             }
-            string[] current = Player.CurrentBuildingSlotSettings();
             for (int slot = 0; slot < Edited.Length; ++slot)
-                DrawSlot(batch, slot, current);
+                DrawSlot(batch, slot, Current);
             DrawTotal(batch);
             for (int i = 0; i < Note.Length; ++i)
                 batch.DrawString(Fonts.Arial12Bold, Note[i], ScreenWidth / 2f - Fonts.Arial12Bold.TextWidth(Note[i]) / 2f,

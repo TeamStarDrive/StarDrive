@@ -692,7 +692,7 @@ namespace Ship_Game
         static bool Targetable(Troop troop, TroopUnit candidate, IWeaponTemplate weapon)
         {
             Troop squad = candidate.Squad;
-            return candidate.Alive && squad != null && !squad.IsDead && AreHostile(troop, squad) && CanHit(weapon, troop, squad);
+            return candidate.Alive && squad != null && AreHostile(troop, squad) && !squad.IsDead && CanHit(weapon, troop, squad);
         }
 
         public const float VehiclesFirstRatio = Troop.ReferenceHardShot / Troop.ReferenceSoftShot;
@@ -721,7 +721,8 @@ namespace Ship_Game
             int top = UnitGrid.Row(unit.Y - reach), bottom = UnitGrid.Row(unit.Y + reach);
             bool? vehicles = PrefersVehicles(weapon);
             int units = 0, kindUnits = 0;
-            for (int r = top; r <= bottom; ++r)
+            bool anyHostile = grid.AnyAtWarWith(troop.Loyalty);
+            for (int r = top; anyHostile && r <= bottom; ++r)
             {
                 for (int c = left; c <= right; ++c)
                 {
@@ -1176,7 +1177,7 @@ namespace Ship_Game
             for (int i = 0; i < troops.Count; ++i)
             {
                 Troop enemy = troops[i];
-                if (enemy.Units == null || enemy.IsDead || !AreHostile(troop, enemy) || !CanHit(weapon, troop, enemy))
+                if (enemy.Units == null || !AreHostile(troop, enemy) || enemy.IsDead || !CanHit(weapon, troop, enemy))
                     continue;
                 for (int u = 0; u < enemy.Units.Count; ++u)
                     if (enemy.Units[u].Alive && !InStaging(enemy.Units[u]))
@@ -1252,6 +1253,10 @@ namespace Ship_Game
                                         out float distance)
         {
             UnitGrid grid = planet.Troops.Field.Grid;
+            distance = 0f;
+            if (!grid.AnyAtWarWith(troop.Loyalty))
+                return null;
+
             TroopUnit u0 = null, u1 = null, u2 = null;
             float d0 = float.MaxValue, d1 = float.MaxValue, d2 = float.MaxValue;
             int found = 0;
@@ -1262,14 +1267,19 @@ namespace Ship_Game
             {
                 if (found >= NearestPicks && (ring - 1) * UnitGrid.CellSize > d2)
                     break;
-                for (int r = row - ring; r <= row + ring; ++r)
+                int left = column - ring, right = column + ring;
+                if (left < 0 && right >= UnitGrid.Columns && row - ring < 0 && row + ring >= UnitGrid.Rows)
+                    break;
+                int top = Math.Max(row - ring, 0), bottom = Math.Min(row + ring, UnitGrid.Rows - 1);
+                for (int r = top; r <= bottom; ++r)
                 {
-                    if (r < 0 || r >= UnitGrid.Rows)
-                        continue;
                     bool edgeRow = r == row - ring || r == row + ring;
-                    for (int c = column - ring; c <= column + ring; ++c)
+                    int first = edgeRow ? Math.Max(left, 0) : left;
+                    int last = edgeRow ? Math.Min(right, UnitGrid.Columns - 1) : right;
+                    int step = edgeRow ? 1 : right - left;
+                    for (int c = first; c <= last; c += step)
                     {
-                        if (c < 0 || c >= UnitGrid.Columns || !edgeRow && c != column - ring && c != column + ring)
+                        if (c < 0 || c >= UnitGrid.Columns)
                             continue;
                         Array<TroopUnit> cell = grid.At(c, r);
                         if (cell == null)
@@ -1335,6 +1345,8 @@ namespace Ship_Game
             float reach = weapon.GroundMaxRange + RangeTolerance;
             float box = reach + BuildingRadius;
             UnitGrid grid = planet.Troops.Field.Grid;
+            if (!grid.AnyAtWarWith(planet.Owner))
+                return null;
             int left = UnitGrid.Column(b.FieldX - box), right = UnitGrid.Column(b.FieldX + box);
             int top = UnitGrid.Row(b.FieldY - box), bottom = UnitGrid.Row(b.FieldY + box);
             bool? vehicles = PrefersVehicles(weapon);
@@ -1354,7 +1366,7 @@ namespace Ship_Game
                         {
                             TroopUnit unit = cell[i];
                             Troop squad = unit.Squad;
-                            if (!unit.Alive || squad == null || squad.IsDead || !BuildingFights(b, planet, squad)
+                            if (!unit.Alive || squad == null || !BuildingFights(b, planet, squad) || squad.IsDead
                                 || !CanHit(weapon, null, squad) || DistanceFromBuilding(unit, b) > reach)
                                 continue;
                             if (pass == 0)

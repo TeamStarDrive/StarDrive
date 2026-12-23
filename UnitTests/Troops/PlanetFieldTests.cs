@@ -298,6 +298,25 @@ public class PlanetFieldTests : StarDriveTest
     }
 
     [TestMethod]
+    public void TwoAlliesOfTheOwnerNotAlliedWithEachOtherShareTheOwnersRoom()
+    {
+        IEmpireData data = ResourceManager.MajorRaces.First(e => UState.GetEmpireByName(e.Name) == null);
+        Empire fourth = UState.CreateEmpire(data, isPlayer: false);
+        foreach (Empire e in new[] { Player, Enemy, ThirdMajor })
+            Empire.SetRelationsAsKnown(fourth, e);
+        Planet home = AddHomeWorldToEmpire(new Vector2(600_000), Player);
+        int buildings = GroundFight.CombatBuildings(home);
+        Ally(Player, ThirdMajor);
+        Ally(Player, fourth);
+        Assert.IsFalse(ThirdMajor.IsAlliedWith(fourth), "setup: the owner's two allies are not allied with each other");
+
+        Place(home, ThirdMajor);
+        Place(home, fourth);
+        AssertEqual(35 - buildings - 2, home.RoomForSquads(ThirdMajor), "one ally counts the other's squads in the owner's side");
+        AssertEqual(35 - buildings - 2, home.RoomForSquads(fourth), "and the other the first's");
+    }
+
+    [TestMethod]
     public void ACombatBuildingThatLeavesTheOwnersSideOverItsRoomLaunchesItsLastSquadsAtTheNextGroundTurn()
     {
         Ally(Enemy, ThirdMajor);

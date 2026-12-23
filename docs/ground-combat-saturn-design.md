@@ -1,9 +1,9 @@
 # Ground combat redesign (BlackBox Saturn)
 
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight) and 4 (PR #593, troop design) are merged into
-`saturn-1.70`. Phase 5, which replaces the tiles with one field for the whole planet (3271), is being built on
-`features/saturn-1.70-groundcombat/phase5`, and boarding is phase 6. Progress is tracked under
-[Release plan](#release-plan). Decisions 2815-3380 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+`saturn-1.70`. Phase 5, which replaces the tiles with one field for the whole planet (3271), is built on
+`features/saturn-1.70-groundcombat/phase5` and goes into `saturn-1.70` by pull request; boarding is phase 6. Progress
+is tracked under [Release plan](#release-plan). Decisions 2815-3563 are settled (the numbers skip a few). For what is built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -1388,6 +1388,9 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3535 | The Heavy Disruptor's picture, carried on the shoulder like a big rocket launcher in the Laser Rifle's look but green: the Laser Rifle, its glow turned green, reshaped in ComfyUI into one wide tube, recolored to the Laser Rifle's metals, its ribbed middle repainted as a glowing green core and its front tube repainted smooth; ChatGPT's prompts gave nothing usable (Gilad, 2026-12-23). |
 | 3557 | A: of the balance notes under Open, the unit speed check (3229) is built in phase 5. The AI's notes move to phase 6, step 4c, with the AI-only probe: armor piercing counted only in its building weapon picks, the average AP resist it compares with, its troop estimates ignoring armor and gear, and its `LeastTroopStrengthOffEnemyPlanets` of 40 buying three squads. A ship's boarding defense weighing more against a squad moves to phase 6, step 1. The Spider Tank and Space Marines duel of 2026-12-14, measured with 10 HP soldiers, is measured again in the probe. The Hits letters' stalemate (3499) and smarter veterans stay as notes (Gilad, 2026-12-23). |
 | 3558 | A: the unit speed check (3229) also loads an endless `UnitSpeed` as 5 with the warning, since an endless speed would leave a squad's strength rating and aim numbers at 0 or not a number (Gilad, 2026-12-23). |
+| 3561 | B: from the phase 5 PR review, fixed before the PR: the field's view reads each squad once, as a squad removed between two reads crashed it; an arrival on the owner's side counts every squad on that side in its room, an ally of the owner that is not allied with another ally included; a unit with no target skips its search while no enemy stands on the field, and its search visits each cell of the field once, walking only each ring's edge, where it went over each ring's whole square every tick; a combat building whose template has no HP fires as a building at full HP does, where it hung the sim; the Building weapons page orders and cancels a switch through the sim thread, its buttons grayed until it has run; and the per-frame allocations in the field's building sort, the bombers' rows, the Doctrine page's slots and the Building weapons page's slots go. The review's other performance notes go to phase 6, step 4d (Gilad, 2026-12-23). |
+| 3562 | A: the loops of phase 5 that the codebase's helpers do at no cost become those helpers, and the code phase 5 left unused goes, in a commit of their own; members only tests use keep their names (Gilad, 2026-12-23). |
+| 3563 | A: the rebellion's chance to turn a planet's squads and buildings (`Empire.cs`, from Jupiter) divides two whole numbers, so it is 0 unless the empire's side on the planet is full; noted under Found along the way, not changed (Gilad, 2026-12-23). |
 
 ## How ground combat worked before Saturn
 
@@ -2101,7 +2104,7 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
   - [x] 3f. The Building weapons screen, out of the Armory: three automatic settings, up to five slots, the switch
     25 turns after Execute with a flashing count, and the planets' combat buildings (3359-3368); no dragging out of
     the lists and a white frame on the slot under a picked-up item, in the Armory too (3369, 3370).
-- [ ] **4. The balance pass**, with the squad sizes' `TeamCount`, HP and prices (3276, settled by 3533), the Ancient
+- [x] **4. The balance pass**, with the squad sizes' `TeamCount`, HP and prices (3276, settled by 3533), the Ancient
   Assault Drone premade's weapons (3329, 3515), and the balance notes under Open: the unit speed check is built here,
   and the AI's notes move to phase 6 (3557). The AI-only galaxy probe and the AI's ship-technology check (2969 A,
   3335 B) moved to phase 6, step 4c (3532).
@@ -2276,6 +2279,20 @@ Open (2026-12-18):
   average AP resist it compares with, its troop estimates ignoring armor and gear, and its
   `LeastTroopStrengthOffEnemyPlanets` of 40 now buying three squads; and the Spider Tank and Space Marines duel
   measured again with the numbers of phase 5's balance pass.
+- [ ] **4d. Performance** (3561), the phase 5 PR review's notes, on a full field of 35 squads a side:
+  - Ground weapons and pieces looked up by name for every unit every tick (`Troop.SpeedOf`, `UnitWeapon`,
+    `HealInFight` for every wounded squad, a beam's weapon each tick): resolve them once per unit, or keep the stats
+    they give.
+  - `GroundFight.SquadOf` goes through the planet's squads for every target check, every shot and every beam.
+  - A unit holding a building target checks every squad on the planet each tick once only buildings are left
+    (`AnyHittableUnit`).
+  - The view's heal marks go over every mark for every figure each frame (`ZoomedTileView.DrawHealMarks`).
+  - Each shot allocates its flight or beam, and a closure while its planet is shown.
+  - The automatic designs, the Doctrine's picks and the building picks are keyed on averages of the enemy forces met,
+    which change most turns in a ground war, so they are rebuilt most turns: round the averages in the keys.
+  - `GroundFight.HasFight` compares every pair of squads each tick on a planet holding foreign squads at peace.
+  - `TileSquads.Update` runs every frame while the field is shown; the assets panel formats each row's strength
+    every frame; the Doctrine page rates a slot's design afresh every frame when the cached picks lack it.
 - [ ] **5. Codex and tooltips**, for phases 4, 5 and 6, written last (3292, 3339). The Battle, Landing and
   Bombardment entries, whatever phase 4's text says about tiles, and what steps 1 to 4 here change. From phase 4:
   - Airborne units: their slots, their speed making them hard to hit (3493), no weapon under 10 range reaching them
@@ -2512,3 +2529,6 @@ Nothing open. Notes for later:
 - A ship that crashed on a tile with a building lost its crash site: destroying the building cleared the tile's
   site, so the wreck set off the Default event and never gave back the ship or its crew. Jupiter has it too. Fixed in
   phase 5 step 1b, and to be fixed in Jupiter as well (Gilad, 2026-12-19).
+- A rebellion's chance to turn a planet's squads and buildings to the rebels (`Empire.cs`, where the rebels are made)
+  divides two whole numbers, `(TileArea - RoomForSquads) / TileArea`, so it is 0 unless the side is full. Jupiter has
+  it too, with `GetFreeTiles`. Left as it is (3563).

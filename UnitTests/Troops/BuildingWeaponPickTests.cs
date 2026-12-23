@@ -559,6 +559,12 @@ public class BuildingWeaponPickTests : StarDriveTest
             Assert.IsNull(screen.SwitchLine(), "and no switch waits");
 
             screen.ExecuteButtonForTesting.OnClick(screen.ExecuteButtonForTesting);
+            screen.Update(1f / 60f);
+            Assert.IsTrue(Player.PendingBuildingSlotSettingsCopy() == null
+                          && !screen.ExecuteButtonForTesting.Enabled && !screen.CancelButtonForTesting.Enabled,
+                          "Execute goes through the sim thread, both buttons grayed until it has run");
+            Universe.InvokePendingSimThreadActions();
+            screen.Update(1f / 60f);
             CollectionAssert.AreEqual(new[] { Vehicle, Heavy, Vehicle }, Player.PendingBuildingSlotSettingsCopy(), "Execute orders the switch");
             StringAssert.Contains(screen.SwitchLine(), "25", "and the screen shows its 25 turns left (3364)");
             Assert.IsFalse(screen.HasUnexecutedChanges, "nothing left to execute");
@@ -596,6 +602,8 @@ public class BuildingWeaponPickTests : StarDriveTest
                           "the Active Item panel gives a weapon's numbers without its cost, as arming buildings costs nothing (3366)");
 
             screen.CancelButtonForTesting.OnClick(screen.CancelButtonForTesting);
+            Universe.InvokePendingSimThreadActions();
+            screen.Update(1f / 60f);
             Assert.IsNull(Player.PendingBuildingSlotSettingsCopy(), "Cancel drops the waiting switch");
             CollectionAssert.AreEqual(Player.CurrentBuildingSlotSettings(), Enumerable.Range(0, 3).Select(screen.EditedSettingForTesting).ToArray(),
                                       "and the changes not executed");

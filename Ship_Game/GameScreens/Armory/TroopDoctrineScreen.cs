@@ -301,18 +301,19 @@ namespace Ship_Game.GameScreens.Armory
             return new RectF(x, top + ColumnHeader + slot.Index * RowHeight, columnWidth, RowHeight - 6);
         }
 
-        IEnumerable<DoctrineSlot> ShownSlots()
+        static readonly DoctrineSlot[] GarrisonSlots = { new(true, false, 0), new(true, true, 0) };
+        static readonly DoctrineSlot[] ShipSlots = MakeShipSlots();
+
+        static DoctrineSlot[] MakeShipSlots()
         {
-            if (ShowsGarrison)
-            {
-                yield return new DoctrineSlot(true, false, 0);
-                yield return new DoctrineSlot(true, true, 0);
-                yield break;
-            }
+            var slots = new DoctrineSlot[2 * TroopDoctrine.Slots];
             for (int v = 0; v < 2; ++v)
                 for (int i = 0; i < TroopDoctrine.Slots; ++i)
-                    yield return new DoctrineSlot(false, v == 1, i);
+                    slots[v * TroopDoctrine.Slots + i] = new DoctrineSlot(false, v == 1, i);
+            return slots;
         }
+
+        DoctrineSlot[] ShownSlots() => ShowsGarrison ? GarrisonSlots : ShipSlots;
 
         DoctrineSlot SlotAt(Vector2 at)
         {
