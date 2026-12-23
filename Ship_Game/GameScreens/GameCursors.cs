@@ -101,7 +101,8 @@ namespace Ship_Game.GameScreens
             if (DefaultOSCursor == null)
                 return; // unit tests don't load cursors
 
-            if (LoadedScale != UIScale.ForScreens || LoadedOSScale != OSScale)
+            float scale = UIScale.ForScreens;
+            if (LoadedScale != scale || LoadedOSScale != scale * GameBase.ScreenStretch)
                 Reload(game, software);
 
             // attempt to draw software cursor, if that fails, draw OS cursor instead
