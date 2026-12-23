@@ -5,7 +5,10 @@ using Ship_Game;
 using Ship_Game.GameScreens.MainMenu;
 using Ship_Game.Graphics;
 using Ship_Game.UI;
+using DepthFormat = Microsoft.Xna.Framework.Graphics.DepthFormat;
 using GraphicsAdapter = Microsoft.Xna.Framework.Graphics.GraphicsAdapter;
+using PresentationParameters = Microsoft.Xna.Framework.Graphics.PresentationParameters;
+using RenderTarget2D = Microsoft.Xna.Framework.Graphics.RenderTarget2D;
 
 namespace UnitTests.UI;
 
@@ -297,6 +300,30 @@ public class UIScaleTests : UIScaleTestBase
             Assert.AreEqual((100, 200), GameBase.WindowToScreen((int)((100 + 0.5f) * windowsScaling), (int)((200 + 0.5f) * windowsScaling)));
             (int x, int y) = GameBase.ScreenToWindow(100, 200);
             Assert.AreEqual((100, 200), GameBase.WindowToScreen(x, y), "a cursor the game moves is read back where it was put");
+        });
+    }
+
+    [TestMethod]
+    [DataRow(1.25f, WindowMode.Windowed)]
+    [DataRow(2f, WindowMode.Borderless)]
+    [DataRow(1f, WindowMode.Fullscreen)]
+    public void WhileTheGameIsStretchedOnlyItsScreenHasDepthAndMultisampling(float windowsScaling, WindowMode mode)
+    {
+        ApplyGraphicsAndRestore(windowsScaling, mode, enableUIScale: false, () =>
+        {
+            PresentationParameters p = Game.GraphicsDevice.PresentationParameters;
+            Assert.AreEqual(DepthFormat.None, p.DepthStencilFormat, "the window only shows the stretched screen");
+            Assert.AreEqual(0, p.MultiSampleCount);
+            Assert.AreNotEqual(DepthFormat.None, GameBase.ScreenTarget.DepthStencilFormat, "the game draws into its screen");
+            Assert.AreEqual(GameBase.ScreenMultiSampleCount, GameBase.ScreenTarget.MultiSampleCount);
+            using RenderTarget2D target = RenderTargets.Create(Game.GraphicsDevice, 64, 64);
+            Assert.AreEqual(GameBase.ScreenTarget.DepthStencilFormat, target.DepthStencilFormat, "render targets match the screen");
+            Assert.AreEqual(GameBase.ScreenTarget.MultiSampleCount, target.MultiSampleCount);
+        });
+        ApplyGraphicsAndRestore(1f, WindowMode.Borderless, enableUIScale: false, () =>
+        {
+            Assert.IsNull(GameBase.ScreenTarget);
+            Assert.AreNotEqual(DepthFormat.None, Game.GraphicsDevice.PresentationParameters.DepthStencilFormat, "unstretched, the game draws into the window");
         });
     }
 

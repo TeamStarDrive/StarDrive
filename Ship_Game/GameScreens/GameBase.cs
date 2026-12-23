@@ -69,11 +69,22 @@ namespace Ship_Game
             Graphics.GraphicsProfile = GraphicsProfile.HiDef;
             Graphics.HardwareModeSwitch = false; // fullscreen is a borderless window covering the display
             Graphics.ApplyChanges();
+            KeepScreenFormats();
         }
 
         // the game's screen while it draws at a lower resolution than the window's, stretched over the window each frame
         public static RenderTarget2D ScreenTarget { get; private set; }
         static SpriteBatch ScreenTargetBatch;
+        internal static DepthFormat ScreenDepthFormat { get; private set; } = DepthFormat.Depth16;
+        internal static int ScreenMultiSampleCount { get; private set; }
+
+        void KeepScreenFormats()
+        {
+            if (GraphicsDevice == null)
+                return;
+            PresentationParameters p = GraphicsDevice.PresentationParameters;
+            (ScreenDepthFormat, ScreenMultiSampleCount) = (p.DepthStencilFormat, p.MultiSampleCount);
+        }
 
         // sends drawing back to the game's screen after a pass into another render target
         public static void DrawToScreen(GraphicsDevice device) => device.SetRenderTarget(ScreenTarget);
@@ -162,7 +173,8 @@ namespace Ship_Game
                 || settings.Width == p.BackBufferWidth && settings.Height == p.BackBufferHeight)
                 return;
 
-            ScreenTarget = RenderTargets.Create(GraphicsDevice, settings.Width, settings.Height, p.RenderTargetUsage);
+            ScreenTarget = new RenderTarget2D(GraphicsDevice, settings.Width, settings.Height, mipMap: false, p.BackBufferFormat,
+                                              ScreenDepthFormat, ScreenMultiSampleCount, p.RenderTargetUsage);
             if (ScreenTargetBatch == null || ScreenTargetBatch.GraphicsDevice != GraphicsDevice)
             {
                 ScreenTargetBatch?.Dispose();
@@ -222,8 +234,13 @@ namespace Ship_Game
 
         bool ApplySettings(ref GraphicsSettings settings, bool stretched)
         {
+            bool toScreenTarget = stretched && (settings.Width != Graphics.PreferredBackBufferWidth || settings.Height != Graphics.PreferredBackBufferHeight);
+            Graphics.PreferMultiSampling = !toScreenTarget;
+            Graphics.PreferredDepthStencilFormat = toScreenTarget ? DepthFormat.None : DepthFormat.Depth16;
             GraphicsDevice before = Graphics.GraphicsDevice;
             Graphics.ApplyChanges();
+            if (!toScreenTarget)
+                KeepScreenFormats();
             bool deviceChanged = before != Graphics.GraphicsDevice;
 
             PresentationParameters p = GraphicsDevice.PresentationParameters;
