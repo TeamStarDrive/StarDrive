@@ -1,3 +1,5 @@
+using Ship_Game.UI;
+using System.Drawing.Drawing2D;
 using System;
 using System.Drawing;
 using System.IO;
@@ -60,11 +62,11 @@ namespace Ship_Game.GameScreens
 
         static float LoadedScale = 1f;
         static float LoadedOSScale = 1f;
-        static float OSScale => UI.UIScale.ForScreens * GameBase.ScreenStretch;
+        static float OSScale => UIScale.ForScreens * GameBase.ScreenStretch;
 
         public static void Initialize(GameBase game, bool software)
         {
-            LoadedScale = UI.UIScale.ForScreens;
+            LoadedScale = UIScale.ForScreens;
             LoadedOSScale = OSScale;
             GameCursor defaultCursor = LoadCursor(game, software:false, "Cursors/Regular.png");
             if (defaultCursor == null)
@@ -99,7 +101,7 @@ namespace Ship_Game.GameScreens
             if (DefaultOSCursor == null)
                 return; // unit tests don't load cursors
 
-            if (LoadedScale != UI.UIScale.ForScreens || LoadedOSScale != OSScale)
+            if (LoadedScale != UIScale.ForScreens || LoadedOSScale != OSScale)
                 Reload(game, software);
 
             // attempt to draw software cursor, if that fails, draw OS cursor instead
@@ -188,8 +190,8 @@ namespace Ship_Game.GameScreens
                     var scaled = new Bitmap((int)MathF.Round(bitmap.Width * LoadedOSScale), (int)MathF.Round(bitmap.Height * LoadedOSScale));
                     using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(scaled))
                     {
-                        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                        g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
                         g.DrawImage(bitmap, 0, 0, scaled.Width, scaled.Height);
                     }
                     bitmap.Dispose();

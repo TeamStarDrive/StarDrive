@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework.Graphics;
 using Color = Microsoft.Xna.Framework.Color;
 using SDGraphics;
@@ -33,7 +34,7 @@ namespace Ship_Game
             }
         }
 
-        float IconsShift => System.Math.Min(0f, (List.ScrollBarLeft - 4f) - (List.X + 15 + 260));
+        float IconsShift => Math.Min(0f, (List.ScrollBarLeft - 4f) - (List.X + 15 + 260));
 
         void DrawModule(SpriteBatch batch)
         {

@@ -1,3 +1,4 @@
+using Ship_Game.UI;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -388,7 +389,7 @@ namespace Ship_Game
             LastAppliedSettings = settings.GetClone();
             ToolTip.Clear();
             if (!Restoring)
-                Fonts.UseScale(UI.UIScale.ForScreens);
+                Fonts.UseScale(UIScale.ForScreens);
             AppliedBackBufferWidth = pp.BackBufferWidth;
             AppliedBackBufferHeight = pp.BackBufferHeight;
             return deviceChanged;

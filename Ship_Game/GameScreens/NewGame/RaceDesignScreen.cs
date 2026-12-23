@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework.Graphics;
 using Color = Microsoft.Xna.Framework.Color;
 using SDGraphics;
@@ -27,7 +28,7 @@ namespace Ship_Game
             {
                 int lines = 0;
                 for (int i = 0; i < AllTraits.Count; ++i)
-                    lines = System.Math.Max(lines, font.ParseTextToLines(TraitsListItem.LongestDescription(AllTraits[i], AllTraits), width).Length);
+                    lines = Math.Max(lines, font.ParseTextToLines(TraitsListItem.LongestDescription(AllTraits[i], AllTraits), width).Length);
                 TraitDescriptionLines = (font, width, lines);
             }
             return TraitDescriptionLines.Lines;
@@ -193,7 +194,7 @@ namespace Ship_Game
             RectF traitsList = new(ScreenWidth / 2 - (int)(ScreenWidth * 0.5f) / 2,
                                   traitsY,
                                   (int)(ScreenWidth * 0.5f),
-                                  System.Math.Min((int)(ScreenHeight - TitleBar.Bottom - 0.25f*ScreenHeight),
+                                  Math.Min((int)(ScreenHeight - TitleBar.Bottom - 0.25f*ScreenHeight),
                                            ScreenHeight - buttonRowsHeight - traitsY));
             PanelRows = ((int)NameMenu.Y, (int)NameMenu.Bottom, (int)traitsList.Y);
 
@@ -556,11 +557,11 @@ namespace Ship_Game
             const float columnGap = 15;
             float negativeX = font.TextWidth(title) + (LowRes ? 50 : HiRes ? 150 : 100) + columnGap;
             foreach (TraitEntry t in positive)
-                negativeX = System.Math.Max(negativeX, font.TextWidth(Text(t)) + columnGap);
+                negativeX = Math.Max(negativeX, font.TextWidth(Text(t)) + columnGap);
 
             DescriptionTextList.AddLine("", font, Color.White);
             DescriptionTextList.AddElement(new SummaryRow(font, $"{title}: {TotalPointsUsed}", Color.White, "", negativeX));
-            for (int i = 0; i < System.Math.Max(positive.Count, negative.Count); ++i)
+            for (int i = 0; i < Math.Max(positive.Count, negative.Count); ++i)
             {
                 DescriptionTextList.AddElement(new SummaryRow(font,
                     Text(i < positive.Count ? positive[i] : null), Color.ForestGreen,

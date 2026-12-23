@@ -1,3 +1,4 @@
+using System.Windows.Forms;
 using System;
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -275,7 +276,7 @@ internal static class Program
         CultureInfo.DefaultThreadCurrentCulture   = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
-        System.Windows.Forms.Application.SetHighDpiMode(System.Windows.Forms.HighDpiMode.SystemAware);
+        Application.SetHighDpiMode(HighDpiMode.SystemAware);
         GlobalStats.WindowsScaling = GetWindowsScaling();
 
         EnsureNativeDependenciesLoadable();

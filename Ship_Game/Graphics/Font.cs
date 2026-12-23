@@ -1,4 +1,6 @@
-﻿using Microsoft.Xna.Framework.Graphics;
+﻿using Ship_Game.UI;
+using System.IO;
+using Microsoft.Xna.Framework.Graphics;
 using Ship_Game.Data;
 using System;
 using System.Text;
@@ -52,7 +54,7 @@ namespace Ship_Game.Graphics
 
             Content = bakes ?? content;
             FontPath = fontPath;
-            ScaledFonts = new Font[Step(UI.UIScale.Max) + 1];
+            ScaledFonts = new Font[Step(UIScale.Max) + 1];
             for (int step = 0; step <= Step(1f); ++step)
                 ScaledFonts[step] = this;
         }
@@ -173,17 +175,17 @@ namespace Ship_Game.Graphics
             string hiRes = $"Fonts/{hiResPath}.xnb";
             if (GlobalStats.HasMod)
             {
-                bool modFont = System.IO.File.Exists(GlobalStats.ModPath + font);
-                bool modHiRes = System.IO.File.Exists(GlobalStats.ModPath + hiRes);
+                bool modFont = File.Exists(GlobalStats.ModPath + font);
+                bool modHiRes = File.Exists(GlobalStats.ModPath + hiRes);
                 if (modFont || modHiRes)
                     return modFont && modHiRes;
             }
-            return System.IO.File.Exists(System.IO.Path.Combine(content.RootDirectory, hiRes));
+            return File.Exists(Path.Combine(content.RootDirectory, hiRes));
         }
 
         public Font Scaled(float scale)
         {
-            return BaseFont.AtStep(Math.Clamp(Step(scale), Step(1f), Step(UI.UIScale.Max)));
+            return BaseFont.AtStep(Math.Clamp(Step(scale), Step(1f), Step(UIScale.Max)));
         }
 
         public SpriteFont AtlasFor(float contextScale, out float drawScale, out float offsetY)
@@ -200,7 +202,7 @@ namespace Ship_Game.Graphics
             return final.XnaFont;
         }
 
-        public float TextTop(float centerY) => UI.UIScale.Snap(centerY - CapCenter);
+        public float TextTop(float centerY) => UIScale.Snap(centerY - CapCenter);
 
         public Vector2 MeasureString(string text)
         {

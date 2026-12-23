@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.Diagnostics;
 using Microsoft.Xna.Framework.Graphics;
@@ -428,7 +429,7 @@ namespace Ship_Game
             UIScaleDropDown.Locked = !scaled;
             foreach (float scale in UIScale.Scales)
                 if (scaled ? scale <= biggest : scale == 1f)
-                    UIScaleDropDown.AddOption($"{scale.ToString(System.Globalization.CultureInfo.InvariantCulture)}x", scale);
+                    UIScaleDropDown.AddOption($"{scale.ToString(CultureInfo.InvariantCulture)}x", scale);
             UIScaleDropDown.ActiveValue = scaled ? UIScale.Fit(New.UIScale, w, h) : 1f;
             UIScaleDropDown.OnValueChange = OnUIScaleDropDownChange;
         }

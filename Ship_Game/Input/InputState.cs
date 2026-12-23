@@ -1,3 +1,4 @@
+using Ship_Game.UI;
 using System;
 using Vector2 = SDGraphics.Vector2;
 using XnaInput = Microsoft.Xna.Framework.Input;
@@ -56,8 +57,8 @@ namespace Ship_Game
         }
 
         // Mouse position
-        public Vector2 CursorPosition => ScreenCursorPos / UI.UIScale.Current;
-        public Vector2 PrevCursorPos => ScreenPrevCursorPos / UI.UIScale.Current;
+        public Vector2 CursorPosition => ScreenCursorPos / UIScale.Current;
+        public Vector2 PrevCursorPos => ScreenPrevCursorPos / UIScale.Current;
         Vector2 ScreenCursorPos, ScreenPrevCursorPos;
         public Vector2 CursorDirection => PrevCursorPos.DirectionToTarget(CursorPosition);
         public Vector2 CursorVelocity  => PrevCursorPos - CursorPosition;

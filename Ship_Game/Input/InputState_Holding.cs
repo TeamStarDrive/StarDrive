@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Ship_Game.UI;
+using System;
 using SDGraphics;
 using SDGraphics.Input;
 using Vector2 = SDGraphics.Vector2;
@@ -48,8 +49,8 @@ namespace Ship_Game
 
             public RectF GetSelectionBox()
             {
-                Vector2 a = StartPos / UI.UIScale.Current;
-                Vector2 b = EndPos / UI.UIScale.Current;
+                Vector2 a = StartPos / UIScale.Current;
+                Vector2 b = EndPos / UIScale.Current;
                 RectF selection;
                 selection.X = Math.Min(a.X, b.X);
                 selection.Y = Math.Min(a.Y, b.Y);
@@ -86,10 +87,10 @@ namespace Ship_Game
 
         public bool MouseDrag => LeftMouseHeldDown || RightMouseHeldDown;
 
-        public Vector2 StartLeftHold  => LeftHold.StartPos / UI.UIScale.Current;
-        public Vector2 EndLeftHold    => LeftHold.EndPos / UI.UIScale.Current;
-        public Vector2 StartRightHold => RightHold.StartPos / UI.UIScale.Current;
-        public Vector2 EndRightHold   => RightHold.EndPos / UI.UIScale.Current;
+        public Vector2 StartLeftHold  => LeftHold.StartPos / UIScale.Current;
+        public Vector2 EndLeftHold    => LeftHold.EndPos / UIScale.Current;
+        public Vector2 StartRightHold => RightHold.StartPos / UIScale.Current;
+        public Vector2 EndRightHold   => RightHold.EndPos / UIScale.Current;
 
 
         void UpdateHolding(UpdateTimes elapsed)
