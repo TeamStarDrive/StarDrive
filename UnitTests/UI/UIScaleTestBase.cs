@@ -13,6 +13,7 @@ public class UIScaleTestBase : StarDriveTest
     {
         var oldScale = (GlobalStats.EnableUIScale, GlobalStats.UIScale);
         WindowMode oldMode = GlobalStats.WindowMode;
+        (int oldX, int oldY) = (GlobalStats.XRES, GlobalStats.YRES);
         try
         {
             GlobalStats.WindowMode = WindowMode.Borderless;
@@ -24,6 +25,7 @@ public class UIScaleTestBase : StarDriveTest
         {
             GlobalStats.WindowMode = oldMode;
             CloseScreensAndRestore(oldScale);
+            (GlobalStats.XRES, GlobalStats.YRES) = (oldX, oldY);
         }
     }
 

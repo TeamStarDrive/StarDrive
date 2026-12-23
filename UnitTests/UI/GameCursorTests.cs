@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game;
@@ -18,6 +20,8 @@ public class GameCursorTests : StarDriveTest
     {
         (string path, ModEntry mod) = (GlobalStats.ModPath, GlobalStats.ActiveMod);
         string folder = Directory.CreateTempSubdirectory("StarDriveCursors").FullName;
+        System.Windows.Forms.Cursor formCursor = Game.Form.Cursor;
+        bool mouseVisible = Game.IsMouseVisible;
         try
         {
             Directory.CreateDirectory(Path.Combine(folder, "Cursors"));
@@ -35,8 +39,25 @@ public class GameCursorTests : StarDriveTest
         {
             (GlobalStats.ModPath, GlobalStats.ActiveMod) = (path, mod);
             ResourceManager.InitContentDir();
-            GameCursors.DefaultOSCursor = null;
+            Game.Form.Cursor = formCursor;
+            Game.IsMouseVisible = mouseVisible;
+            UnloadCursors();
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    static void UnloadCursors()
+    {
+        FieldInfo[] fields = typeof(GameCursors).GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+            .Where(f => f.FieldType == typeof(GameCursor)).ToArray();
+        foreach (GameCursor cursor in fields.Select(f => (GameCursor)f.GetValue(null)).Where(c => c != null).Distinct())
+        {
+            cursor.OSCursor?.Dispose();
+            cursor.SoftwareCursor?.Dispose();
+        }
+        foreach (FieldInfo field in fields)
+            field.SetValue(null, null);
+        foreach (string name in new[] { "CurrentOSCursor", "TargetForm" })
+            typeof(GameCursors).GetField(name, BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, null);
     }
 }

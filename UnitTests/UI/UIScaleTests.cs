@@ -94,6 +94,37 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
+    public void TheScreenHelpersLeaveTheSettingsAndWindowAsTheyFoundThem()
+    {
+        (int x, int y) = (GlobalStats.XRES, GlobalStats.YRES);
+        try
+        {
+            (GlobalStats.XRES, GlobalStats.YRES) = (1234, 567);
+            OnScreen(1920, 1080, 1.5f, () => { });
+            Assert.AreEqual((1234, 567), (GlobalStats.XRES, GlobalStats.YRES), "OnScreen");
+
+            (int w, int h) = BackBuffer();
+            GraphicsSettings windowed = GraphicsSettings.FromGlobalStats();
+            (windowed.Mode, windowed.Width, windowed.Height, windowed.EnableUIScale) = (WindowMode.Windowed, w, h, true);
+            Game.ApplyGraphics(windowed);
+            (GlobalStats.XRES, GlobalStats.YRES) = (1234, 567);
+            ApplyGraphicsAndRestore(1f, WindowMode.Borderless, false, () => { });
+            Assert.AreEqual(System.Windows.Forms.FormBorderStyle.Fixed3D, Game.Form.FormBorderStyle, "ApplyGraphicsAndRestore puts back a windowed window");
+            Assert.AreEqual((w, h), BackBuffer());
+            Assert.AreEqual((1234, 567), (GlobalStats.XRES, GlobalStats.YRES), "ApplyGraphicsAndRestore");
+        }
+        finally
+        {
+            GraphicsSettings borderless = GraphicsSettings.FromGlobalStats();
+            borderless.Mode = WindowMode.Borderless;
+            borderless.EnableUIScale = true;
+            (borderless.Width, borderless.Height) = BackBuffer();
+            Game.ApplyGraphics(borderless);
+            (GlobalStats.XRES, GlobalStats.YRES) = (x, y);
+        }
+    }
+
+    [TestMethod]
     public void WindowsScalingIsReadFromTheDisplaysDpi()
     {
         System.Type program = typeof(GameBase).Assembly.GetType("Ship_Game.Program");
@@ -427,7 +458,9 @@ public class UIScaleTests : UIScaleTestBase
     {
         GraphicsSettings before = GraphicsSettings.FromGlobalStats();
         (int width, int height) = BackBuffer();
-        (before.Mode, before.Width, before.Height) = (WindowMode.Borderless, width, height);
+        WindowMode found = Game.Graphics.IsFullScreen ? WindowMode.Fullscreen
+            : Game.Form.FormBorderStyle == System.Windows.Forms.FormBorderStyle.None ? WindowMode.Borderless : WindowMode.Windowed;
+        (before.Mode, before.Width, before.Height) = (found, width, height);
         float scaling = GlobalStats.WindowsScaling;
         try
         {
