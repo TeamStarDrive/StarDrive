@@ -47,9 +47,9 @@ public class GamePlayGlobals
     // chain lightning: chain jumps each empire's weapons may strike per second, refilling with sim time, at most a
     // second's worth held; the first target of every pulse is always hit; 0 = no cap
     [StarData] public int MaxChainHitsPerSecond = 400;
-    // chain lightning: the most bolts and jumps drawn in one frame, so a big battle stays readable; 0 = no cap.
-    // Drawing only: the ones past the cap still strike.
-    [StarData] public int MaxChainArcsDrawn = 600;
+    // chain lightning: the most vertices of bolts drawn in one frame, what drawing them costs; drawing only, the bolts
+    // past it still strike; 0 = no cap
+    [StarData] public int MaxChainVerticesDrawn = 250000;
 
     // required empire pop ratio before expansion is considered
     [StarData] public float RequiredExpansionPopRatio = 0.2f;

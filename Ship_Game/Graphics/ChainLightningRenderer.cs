@@ -36,7 +36,7 @@ namespace Ship_Game.Graphics;
 ///     texture changes);
 ///   - nothing is allocated per bolt or per frame: shapes are rebuilt each frame from a seed that changes
 ///     only once per strike, in small reused point buffers, and the "drawn already" sets are reused;
-///   - at most Globals MaxChainArcsDrawn bolts and jumps a frame; the rest still strike, unseen;
+///   - at most Globals MaxChainVerticesDrawn vertices a frame; the bolts past it still strike, unseen;
 ///   - zoomed out past ship view: fewer pieces, two layers, no strands or forks. Off-screen bolts and
 ///     anything beyond planet view are never passed in (UniverseObjectManager.VisibleBeams). Damage never
 ///     depends on drawing: ChainBeam's pulses deal it.
@@ -100,10 +100,10 @@ public sealed class ChainLightningRenderer : IDisposable
     readonly HashSet<long> DrawnBolts = new();
     readonly HashSet<long> DrawnJumps = new();
 
-    // bolts and jumps drawn since the last Draw, at most Globals MaxChainArcsDrawn
+    // bolts and jumps drawn since the last Draw
     public int ArcsDrawn { get; private set; }
-    int MaxArcs = int.MaxValue;
-    bool ArcsFull => ArcsDrawn >= MaxArcs;
+    int MaxVerticesDrawn = int.MaxValue; // Globals MaxChainVerticesDrawn: what drawing costs
+    bool Full => VerticesBuilt >= MaxVerticesDrawn;
 
     // vertices built since the last Draw, for tests
     public int VerticesBuilt { get; private set; }
@@ -180,8 +180,8 @@ public sealed class ChainLightningRenderer : IDisposable
     {
         VerticesBuilt = ImpactVerticesBuilt = TrianglesBuilt = 0;
         ArcsDrawn = 0;
-        int cap = GlobalStats.Defaults.MaxChainArcsDrawn;
-        MaxArcs = cap > 0 ? cap : int.MaxValue;
+        int cap = GlobalStats.Defaults.MaxChainVerticesDrawn;
+        MaxVerticesDrawn = cap > 0 ? cap : int.MaxValue;
         NarrowestWidth = float.MaxValue;
         WorldPerPixel = worldPerPixel;
         Scroll = -(float)(simTime * ScrollPerSecond % 1.0);
@@ -207,7 +207,7 @@ public sealed class ChainLightningRenderer : IDisposable
             }
         }
 
-        for (int i = 0; i < beams.Length && !ArcsFull; ++i)
+        for (int i = 0; i < beams.Length && !Full; ++i)
         {
             if (beams[i] is ChainBeam { Active: true, Weapon: not null } bolt)
             {
@@ -296,7 +296,7 @@ public sealed class ChainLightningRenderer : IDisposable
         // each jump crawls from its ship to the next over ChainJumpGrowTime, one after another along the chain
         // (ChainBeam sets when each starts); it strikes, glows and sparks as it arrives
         float jumpGrowTime = w.ChainJumpGrowTime;
-        for (int i = 0; i < arcs.Length && !ArcsFull; ++i)
+        for (int i = 0; i < arcs.Length && !Full; ++i)
         {
             ChainBeam.ChainArc arc = arcs[i];
             if (arc.From == null || arc.To == null || !arc.To.Active)

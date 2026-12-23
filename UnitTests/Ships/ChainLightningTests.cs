@@ -371,7 +371,7 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheBoltsAndJumpsDrawnEachFrameAreCapped()
+    public void TheVerticesDrawnEachFrameAreCapped()
     {
         // three enemies too far apart for jumps between them: three bolts
         Beam[] bolts = { Fire(SpawnAt(Enemy, 0f, -1000f)), Fire(SpawnAt(Enemy, 2000f, -1000f)), Fire(SpawnAt(Enemy, -2000f, -1000f)) };
@@ -379,23 +379,23 @@ public class ChainLightningTests : StarDriveTest
             Step((ChainBeam)bolt);
         double moment = MomentInStrike((ChainBeam)bolts[0], 0.1f);
 
-        int cap = GlobalStats.Defaults.MaxChainArcsDrawn;
+        int cap = GlobalStats.Defaults.MaxChainVerticesDrawn;
         try
         {
-            GlobalStats.Defaults.MaxChainArcsDrawn = 0;
+            GlobalStats.Defaults.MaxChainVerticesDrawn = 0;
             using var all = new ChainLightningRenderer(null);
             all.Draw(bolts, moment, true, default, default);
             AssertEqual(3, all.ArcsDrawn, "setup: with no cap all three are drawn");
 
-            GlobalStats.Defaults.MaxChainArcsDrawn = 2;
+            GlobalStats.Defaults.MaxChainVerticesDrawn = all.VerticesBuilt / 2; // room for one bolt and a half
             using var capped = new ChainLightningRenderer(null);
             capped.Draw(bolts, moment, true, default, default);
-            AssertEqual(2, capped.ArcsDrawn, "no more than the cap are drawn");
-            Assert.IsTrue(capped.VerticesBuilt < all.VerticesBuilt, "and the one past it is not built at all");
+            AssertEqual(2, capped.ArcsDrawn, "the bolt that reaches the cap is drawn, the one after it is not");
+            Assert.IsTrue(capped.VerticesBuilt < all.VerticesBuilt, "and is not built at all");
         }
         finally
         {
-            GlobalStats.Defaults.MaxChainArcsDrawn = cap;
+            GlobalStats.Defaults.MaxChainVerticesDrawn = cap;
         }
     }
 
