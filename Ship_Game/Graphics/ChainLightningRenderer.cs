@@ -80,8 +80,9 @@ public sealed class ChainLightningRenderer : IDisposable
 
     readonly VertexPositionColorTexture[] Vertices = new VertexPositionColorTexture[MaxVertices];
     readonly VertexPositionColorTexture[] ImpactVertices = new VertexPositionColorTexture[MaxImpactVertices];
-    static readonly short[] Indices = CreateQuadIndices(MaxVertices);
-    int NumVertices, NumImpactVertices;
+    static readonly short[] QuadIndices = CreateQuadIndices(MaxImpactVertices);
+    readonly short[] StripIndices = new short[MaxVertices * 3]; // a ribbon of n joints: 2n vertices, 6(n-1) indices
+    int NumVertices, NumIndices, NumImpactVertices;
     readonly Vector2[] Path = new Vector2[(1 << MaxDepth) + 1]; // the bolt being built
     readonly Vector2[] Part = new Vector2[(1 << MaxDepth) + 1]; // a strand or fork being built
     float Z;      // the height of the bolt being built
@@ -107,6 +108,7 @@ public sealed class ChainLightningRenderer : IDisposable
     // vertices built since the last Draw, for tests
     public int VerticesBuilt { get; private set; }
     public int ImpactVerticesBuilt { get; private set; }
+    internal int TrianglesBuilt { get; private set; }
 
     public ChainLightningRenderer(GraphicsDevice device)
     {
@@ -176,7 +178,7 @@ public sealed class ChainLightningRenderer : IDisposable
     public void Draw(Beam[] beams, double simTime, bool detailed, in Matrix view, in Matrix projection,
                      ParticleManager particles = null, float worldPerPixel = 0f)
     {
-        VerticesBuilt = ImpactVerticesBuilt = 0;
+        VerticesBuilt = ImpactVerticesBuilt = TrianglesBuilt = 0;
         ArcsDrawn = 0;
         int cap = GlobalStats.Defaults.MaxChainArcsDrawn;
         MaxArcs = cap > 0 ? cap : int.MaxValue;
@@ -577,21 +579,31 @@ public sealed class ChainLightningRenderer : IDisposable
             RibbonSide[k] = dir.LeftVector() * (half / keep);
         }
 
+        if (NumVertices + count * 2 > MaxVertices)
+            Flush();
+        int first = NumVertices;
+        for (int k = 0; k < count; ++k) // two vertices a joint, shared by the pieces either side of it
+        {
+            Vector2 left = Ribbon[k] - RibbonSide[k], right = Ribbon[k] + RibbonSide[k];
+            float v = RibbonV[k] + Scroll;
+            Vertices[first + 2 * k]     = new(new XnaVector3(left.X, left.Y, Z), color, new XnaVector2(0f, v));
+            Vertices[first + 2 * k + 1] = new(new XnaVector3(right.X, right.Y, Z), color, new XnaVector2(1f, v));
+        }
         for (int k = 0; k < count - 1; ++k)
         {
-            if (NumVertices + 4 > MaxVertices)
-                Flush();
-            Vector2 a0 = Ribbon[k] - RibbonSide[k], a1 = Ribbon[k] + RibbonSide[k];
-            Vector2 b0 = Ribbon[k + 1] - RibbonSide[k + 1], b1 = Ribbon[k + 1] + RibbonSide[k + 1];
-            float v0 = RibbonV[k] + Scroll, v1 = RibbonV[k + 1] + Scroll;
-            int i = NumVertices;
-            Vertices[i + 0] = new(new XnaVector3(a0.X, a0.Y, Z), color, new XnaVector2(0f, v0));
-            Vertices[i + 1] = new(new XnaVector3(a1.X, a1.Y, Z), color, new XnaVector2(1f, v0));
-            Vertices[i + 2] = new(new XnaVector3(b0.X, b0.Y, Z), color, new XnaVector2(0f, v1));
-            Vertices[i + 3] = new(new XnaVector3(b1.X, b1.Y, Z), color, new XnaVector2(1f, v1));
-            NumVertices += 4;
-            VerticesBuilt += 4;
+            short a = (short)(first + 2 * k);
+            int i = NumIndices + 6 * k;
+            StripIndices[i + 0] = a;
+            StripIndices[i + 1] = (short)(a + 1);
+            StripIndices[i + 2] = (short)(a + 2);
+            StripIndices[i + 3] = (short)(a + 2);
+            StripIndices[i + 4] = (short)(a + 1);
+            StripIndices[i + 5] = (short)(a + 3);
         }
+        NumVertices += count * 2;
+        NumIndices += (count - 1) * 6;
+        VerticesBuilt += count * 2;
+        TrianglesBuilt += (count - 1) * 2;
     }
 
     static Color Faded(Color c, float alpha) => new(c.R, c.G, c.B, (byte)(255f * alpha.Clamped(0f, 1f)));
@@ -649,19 +661,19 @@ public sealed class ChainLightningRenderer : IDisposable
     void Flush()
     {
         if (NumVertices > 0)
-            DrawBatch(Vertices, NumVertices, StripTexture ?? Glow, wrap: true);
-        NumVertices = 0;
+            DrawBatch(Vertices, NumVertices, StripIndices, NumIndices / 3, StripTexture ?? Glow, wrap: true);
+        NumVertices = NumIndices = 0;
     }
 
     void FlushImpacts()
     {
         if (NumImpactVertices > 0)
-            DrawBatch(ImpactVertices, NumImpactVertices, ImpactGlow, wrap: false);
+            DrawBatch(ImpactVertices, NumImpactVertices, QuadIndices, NumImpactVertices / 2, ImpactGlow, wrap: false);
         NumImpactVertices = 0;
     }
 
     // `wrap`: the beam texture repeats as it scrolls along the bolt, as Beam's sampler does
-    void DrawBatch(VertexPositionColorTexture[] vertices, int count, Texture2D texture, bool wrap)
+    void DrawBatch(VertexPositionColorTexture[] vertices, int numVertices, short[] indices, int triangles, Texture2D texture, bool wrap)
     {
         if (Device == null)
             return;
@@ -672,7 +684,7 @@ public sealed class ChainLightningRenderer : IDisposable
         foreach (EffectPass pass in Fx.CurrentTechnique.Passes)
         {
             pass.Apply();
-            Device.DrawUserIndexedPrimitives(PrimitiveType.TriangleList, vertices, 0, count, Indices, 0, count / 2);
+            Device.DrawUserIndexedPrimitives(PrimitiveType.TriangleList, vertices, 0, numVertices, indices, 0, triangles);
         }
         Device.SamplerStates[0] = sampler;
     }

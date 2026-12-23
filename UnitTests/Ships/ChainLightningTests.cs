@@ -522,8 +522,19 @@ public class ChainLightningTests : StarDriveTest
         Step(bolt);
         int near = VerticesFor(bolt, detailed: true);
         int far = VerticesFor(bolt, detailed: false);
-        Assert.IsTrue(near > 0 && near % 4 == 0, "whole strips are built");
+        Assert.IsTrue(near > 0 && near % 2 == 0, "whole ribbons are built, two vertices a joint");
         Assert.IsTrue(far < near, "zoomed out: fewer segments and no forks");
+    }
+
+    [TestMethod]
+    public void NeighboringPiecesShareTheVerticesOfTheirJoint()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = Fire(enemy);
+        Step(bolt);
+        using ChainLightningRenderer drawn = Draw(bolt, detailed: true, secondsIn: 0.1f);
+        Assert.IsTrue(drawn.VerticesBuilt < drawn.TrianglesBuilt * 1.5f,
+                      $"about one vertex a triangle, not two for every separate quad ({drawn.VerticesBuilt} for {drawn.TrianglesBuilt})");
     }
 
     [TestMethod]
