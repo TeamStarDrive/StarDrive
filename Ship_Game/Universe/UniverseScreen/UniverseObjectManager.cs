@@ -474,9 +474,15 @@ namespace Ship_Game
         {
             if (DueChainPulses.Count == 0)
                 return;
-            for (int i = 0; i < DueChainPulses.Count; ++i)
-                DueChainPulses[i].FireDuePulses();
-            DueChainPulses.Clear();
+            try
+            {
+                for (int i = 0; i < DueChainPulses.Count; ++i)
+                    DueChainPulses[i].FireDuePulses();
+            }
+            finally
+            {
+                DueChainPulses.Clear();
+            }
         }
 
         void UpdateAllProjectiles(FixedSimTime timeStep)

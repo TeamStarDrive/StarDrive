@@ -121,6 +121,15 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void APulseThatThrowsIsNotFiredAgainNextStep()
+    {
+        var broken = (ChainBeam)Activator.CreateInstance(typeof(ChainBeam), nonPublic: true); // no universe: its pulse throws
+        UState.Objects.QueueChainPulse(broken);
+        Assert.ThrowsExactly<NullReferenceException>(() => UState.Objects.FireChainPulses(), "setup: the pulse throws");
+        UState.Objects.FireChainPulses(); // the sim loop ends the game on a second failure in a row
+    }
+
+    [TestMethod]
     public void TheShotEndsWhenItsTargetIsGone()
     {
         Ship enemy = SpawnAt(Enemy, 0f, -1000f);
