@@ -224,6 +224,7 @@
     <Compile Include="Ships\ChainLightningTemplateTests.cs" />
     <Compile Include="Ships\ChainLightningTests.cs" />
     <Compile Include="Ships\ChainLightningPerformanceTests.cs" />
+    <Compile Include="Ships\ChainTestWeapons.cs" />
     <Compile Include="Ships\ColonyShipLandingTests.cs" />
     <Compile Include="Ships\CapturedColonyShipTests.cs" />
     <Compile Include="Ships\CapturedShipGoalTests.cs" />

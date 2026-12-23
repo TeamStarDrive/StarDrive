@@ -37,8 +37,6 @@ default.
 </Weapon>
 ```
 
-`game/Content/Weapons/Mandatory/TEST_ChainLightning.xml` is a full example (it is used by the unit tests).
-
 ## Damage
 
 `D` is the weapon's `DamageAmount` with the usual bonuses a beam gets. `F` is `ChainFalloff` in percent.

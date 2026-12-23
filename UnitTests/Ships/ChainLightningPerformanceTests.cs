@@ -28,7 +28,15 @@ public class ChainLightningPerformanceTests : StarDriveTest
     {
         LoadStarterShips(ShipName);
         CreateUniverseAndPlayerEmpire();
+        ChainTestWeapons.Register();
         UState.Objects.EnableParallelUpdate = true; // as in the game
+    }
+
+    [TestCleanup]
+    public override void Cleanup()
+    {
+        ChainTestWeapons.Unregister();
+        base.Cleanup();
     }
 
     // two blocks of ships 1200 apart: every shooter has enemies within its 3000 reach, and enemies stand 150 apart
@@ -155,7 +163,7 @@ public class ChainLightningPerformanceTests : StarDriveTest
     public void ChainLightningWithTheTurnCap()
     {
         TestEnvironment.SkipOnAppVeyor();
-        Report("Chain lightning (cap 2000)", Battle("TEST_ChainLightning"));
+        Report("Chain lightning (cap 2000)", Battle(ChainTestWeapons.Chain));
     }
 
     [TestMethod]
@@ -165,7 +173,7 @@ public class ChainLightningPerformanceTests : StarDriveTest
         TestEnvironment.SkipOnAppVeyor();
         int cap = GlobalStats.Defaults.MaxChainHitsPerTurn;
         GlobalStats.Defaults.MaxChainHitsPerTurn = 0; // every jump that finds a target strikes: the worst case
-        try { Report("Chain lightning (no cap)", Battle("TEST_ChainLightning")); }
+        try { Report("Chain lightning (no cap)", Battle(ChainTestWeapons.Chain)); }
         finally { GlobalStats.Defaults.MaxChainHitsPerTurn = cap; }
     }
 }

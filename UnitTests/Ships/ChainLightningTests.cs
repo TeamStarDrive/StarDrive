@@ -14,7 +14,7 @@ namespace UnitTests.Ships;
 /// <summary>
 /// Chain lightning in combat: the bolt locks on its first target, strikes it once per pulse,
 /// and each pulse's chains jump to the nearest enemies not yet hit in that pulse.
-/// Uses the test-only weapon TEST_ChainLightning (4 pulses 0.25s apart, 2 chains of 3 jumps, 25% falloff, 600 jump range).
+/// Uses ChainTestWeapons.Chain (4 pulses 0.25s apart, 2 chains of 3 jumps, 25% falloff, 600 jump range).
 /// </summary>
 [TestClass]
 public class ChainLightningTests : StarDriveTest
@@ -28,16 +28,18 @@ public class ChainLightningTests : StarDriveTest
     {
         LoadStarterShips(ShipName);
         CreateUniverseAndPlayerEmpire();
+        ChainTestWeapons.Register();
         UState.Objects.EnableParallelUpdate = false;
         Shooter = SpawnShip(ShipName, Player, new Vector2(0f, 0f));
         ShipModule emitter = Shooter.Modules.First(m => m.InstalledWeapon != null);
-        Chain = ResourceManager.CreateWeapon(UState, "TEST_ChainLightning", Shooter, emitter);
+        Chain = ResourceManager.CreateWeapon(UState, ChainTestWeapons.Chain, Shooter, emitter);
     }
 
     [TestCleanup]
     public override void Cleanup()
     {
         GlobalStats.Defaults.MaxChainHitsPerTurn = DefaultCap;
+        ChainTestWeapons.Unregister();
         base.Cleanup();
     }
 
@@ -168,12 +170,12 @@ public class ChainLightningTests : StarDriveTest
         return renderer;
     }
 
-    // ---- the crawling tip: TEST_ChainLightningGrow takes 0.8s to reach its target, each jump 0.15s ----
+    // ---- the crawling tip: ChainTestWeapons.Grow takes 0.8s to reach its target, each jump 0.15s ----
 
     ChainBeam FireCrawling(Ship target)
     {
         RunObjectsSim(TestSimStep);
-        Weapon crawling = ResourceManager.CreateWeapon(UState, "TEST_ChainLightningGrow", Shooter, Chain.Module);
+        Weapon crawling = ResourceManager.CreateWeapon(UState, ChainTestWeapons.Grow, Shooter, Chain.Module);
         return new(UState.CreateId(), crawling, crawling.Module.Position, target.Position, target);
     }
 
@@ -292,7 +294,7 @@ public class ChainLightningTests : StarDriveTest
         Ship enemy = SpawnAt(Enemy, 0f, -1000f);
         ChainBeam ours = Fire(enemy);
         ShipModule emitter = enemy.Modules.First(m => m.InstalledWeapon != null);
-        Weapon theirs = ResourceManager.CreateWeapon(UState, "TEST_ChainLightning", enemy, emitter);
+        Weapon theirs = ResourceManager.CreateWeapon(UState, ChainTestWeapons.Chain, enemy, emitter);
         var back = new ChainBeam(UState.CreateId(), theirs, emitter.Position, Shooter.Position, Shooter);
         Step(ours);
 
@@ -415,7 +417,7 @@ public class ChainLightningTests : StarDriveTest
         Ship enemy = SpawnAt(Enemy, 0f, -1000f);
         ChainBeam bolt = Fire(enemy);
         Step(bolt);
-        var template = (WeaponTemplate)ResourceManager.GetWeaponTemplate("TEST_ChainLightning");
+        var template = (WeaponTemplate)ResourceManager.GetWeaponTemplate(ChainTestWeapons.Chain);
         (int strands, int forks) = (template.ChainStrands, template.ChainForks);
         try
         {

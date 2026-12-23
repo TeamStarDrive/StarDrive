@@ -1,3 +1,5 @@
+using System.IO;
+using System.Xml.Serialization;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game;
 using Ship_Game.Gameplay;
@@ -8,16 +10,48 @@ namespace UnitTests.Ships;
 
 /// <summary>
 /// Chain lightning settings read from a weapon's XML (WeaponTemplate), with their bounds and cap.
-/// TEST_ChainLightning is a test-only weapon in game/Content/Weapons/Mandatory.
 /// </summary>
 [TestClass]
 public class ChainLightningTemplateTests : StarDriveTest
 {
+    public ChainLightningTemplateTests()
+    {
+        ChainTestWeapons.Register();
+    }
+
+    [TestCleanup]
+    public override void Cleanup()
+    {
+        ChainTestWeapons.Unregister();
+        base.Cleanup();
+    }
+
+    const string ChainXml = """
+        <?xml version="1.0"?>
+        <Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+          <UID>Xml Chain Lightning</UID>
+          <Tag_Beam>true</Tag_Beam>
+          <FireDelay>2</FireDelay>
+          <Range>3000</Range>
+          <DamageAmount>40</DamageAmount>
+          <ChainLightning>true</ChainLightning>
+          <ChainPulses>4</ChainPulses>
+          <ChainPulseInterval>0.25</ChainPulseInterval>
+          <ChainsPerPulse>2</ChainsPerPulse>
+          <ChainJumps>3</ChainJumps>
+          <ChainFalloff>25</ChainFalloff>
+          <ChainJumpRange>600</ChainJumpRange>
+          <ChainColor>150,190,255</ChainColor>
+          <ChainGrowTime>0</ChainGrowTime>
+          <ChainJumpGrowTime>0</ChainJumpGrowTime>
+        </Weapon>
+        """;
+
     [TestMethod]
     public void TheXmlTagsAreRead()
     {
-        IWeaponTemplate w = ResourceManager.GetWeaponTemplateOrNull("TEST_ChainLightning");
-        Assert.IsNotNull(w, "setup: the test weapon loads");
+        var w = (WeaponTemplate)new XmlSerializer(typeof(WeaponTemplate)).Deserialize(new StringReader(ChainXml));
+        w.InitializeTemplate();
         Assert.IsTrue(w.ChainLightning, "ChainLightning");
         Assert.IsTrue(w.IsBeam, "a chain lightning weapon is a beam");
         AssertEqual(4, w.ChainPulses, "ChainPulses");
@@ -70,14 +104,14 @@ public class ChainLightningTemplateTests : StarDriveTest
         AssertEqual(WeaponTemplate.MaxChainJumpRange, t.ChainJumpRange, "a jump reaches at most MaxChainJumpRange");
     }
 
-    // TEST_ChainLightning: 40 damage, 4 pulses, 2 chains of 3 jumps at 25% falloff, a 1s shot every 3s.
+    // ChainTestWeapons.Chain: 40 damage, 4 pulses, 2 chains of 3 jumps at 25% falloff, a 1s shot every 3s.
     // Jumps 30 + 22.5 + 16.875 = 69.375 per chain, x2 chains, counted at half = 69.375; per pulse 109.375; x4 = 437.5
     const float ExpectedShotDamage = 437.5f;
 
     [TestMethod]
     public void AShotCountsItsPulsesAndHalfItsJumps()
     {
-        IWeaponTemplate w = ResourceManager.GetWeaponTemplateOrNull("TEST_ChainLightning");
+        IWeaponTemplate w = ResourceManager.GetWeaponTemplateOrNull(ChainTestWeapons.Chain);
         AssertEqual(0.01f, ExpectedShotDamage, WeaponTemplate.ChainDamagePerShot(w, w.DamageAmount), "damage per shot");
         AssertEqual(0.01f, ExpectedShotDamage / 3f, w.DamagePerSecond, "DPS: one shot every 3 seconds (2s delay + 1s shot)");
         AssertEqual(0.01f, ExpectedShotDamage / 3f, WeaponTemplate.DamagePerSecondWithTechs(w, Player?.data ?? new EmpireData()),
@@ -87,11 +121,13 @@ public class ChainLightningTemplateTests : StarDriveTest
     [TestMethod]
     public void TheAIRatesAShotLikeABeamDealingTheSameDamage()
     {
-        IWeaponTemplate chain = ResourceManager.GetWeaponTemplateOrNull("TEST_ChainLightning");
-        // a normal beam with the same reach and timing whose burn deals the same damage per shot
-        WeaponTemplate same = new() { UID = "Same Beam", IsBeam = true, BeamDuration = 1f, FireDelay = 2f,
-                                      BaseRange = chain.BaseRange, DamageAmount = ExpectedShotDamage / 60f,
-                                      Tag_Beam = true, Tag_Energy = true };
+        IWeaponTemplate chain = ResourceManager.GetWeaponTemplateOrNull(ChainTestWeapons.Chain);
+        // the same weapon as a normal beam, with the same timing, whose burn deals the same damage per shot
+        WeaponTemplate same = ChainTestWeapons.Copy((WeaponTemplate)chain);
+        same.UID = "Same Beam";
+        same.ChainLightning = false;
+        same.BeamDuration = 1f;
+        same.DamageAmount = ExpectedShotDamage / 60f;
         same.InitializeTemplate();
         AssertEqual(0.01f, WeaponTemplate.CalculateOffense(null, same), WeaponTemplate.CalculateOffense(null, chain),
                     "the AI's rating counts pulses and jumps, not a burn every frame");
@@ -110,7 +146,7 @@ public class ChainLightningTemplateTests : StarDriveTest
     [TestMethod]
     public void AShotLastsItsCrawlItsPulsesAndItsLastJumps()
     {
-        IWeaponTemplate w = ResourceManager.GetWeaponTemplateOrNull("TEST_ChainLightningGrow");
+        IWeaponTemplate w = ResourceManager.GetWeaponTemplateOrNull(ChainTestWeapons.Grow);
         // 0.8s for the tip to reach the target, 4 pulses x 0.25s, then the last pulse's 3 jumps x 0.15s
         AssertEqual(0.01f, 0.8f + 4 * 0.25f + 3 * 0.15f, w.BeamDuration, "the whole shot");
         AssertEqual(0.01f, 2f + w.BeamDuration, w.NetFireDelay, "so the time between shots grows by the crawl");
