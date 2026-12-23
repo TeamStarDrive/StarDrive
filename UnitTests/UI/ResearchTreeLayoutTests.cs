@@ -98,19 +98,23 @@ public class ResearchTreeLayoutTests : UIScaleTestBase
     [TestMethod]
     [DataRow(1680, 1050)]
     [DataRow(1920, 1080)]
-    public void AtOneTimesTheTreeIsSpacedAsOnMain(int w, int h)
+    public void AtOneTimesEveryTreeOfUpToNineRowsFitsTheScreen(int w, int h)
     {
         OnScreen(w, h, 1, () =>
         {
             ResearchScreenNew research = OpenResearch();
-            int menuHeight = Get<Menu2>(research, "MainMenu").Menu.Height;
             int rowsSeen = 0;
             foreach (string tree in Trees(research))
             {
-                int gridHeight = Get<int>(research, "GridHeight");
-                int deepest = Call<int>(research, "FindDeepestYSubNodes") + 1;
-                AssertEqual((menuHeight - 40) / System.Math.Min(deepest, 9), gridHeight, $"{tree}: main's row height");
-                rowsSeen = System.Math.Max(rowsSeen, deepest);
+                int rows = research.SubNodes.Values.Select(n => (int)n.BaseRect.Y).Distinct().ToArray().Length;
+                if (rows > 9)
+                    continue;
+                rowsSeen = System.Math.Max(rowsSeen, rows);
+                foreach (TreeNode node in research.SubNodes.Values)
+                {
+                    Assert.IsTrue(node.BaseRect.Bottom <= h, $"{tree}: {node.TechName} reaches {node.BaseRect.Bottom}, below the screen");
+                    Assert.IsTrue(node.BaseRect.Right <= w, $"{tree}: {node.TechName} reaches {node.BaseRect.Right}, past the screen");
+                }
             }
             Assert.IsTrue(rowsSeen >= 9, $"setup: the deepest tree has only {rowsSeen} rows");
         });

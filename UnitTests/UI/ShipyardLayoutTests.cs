@@ -58,57 +58,44 @@ public class ShipyardLayoutTests : UIScaleTestBase
     }
 
     [TestMethod]
-    public void TheModuleListsIconsAreClearOfItsScrollBar()
-    {
-        foreach (float scale in UIScale.Scales)
-        {
-            OnScreen((int)(1920 * scale), (int)(1080 * scale), scale, () => AssertClear($"1920x1080 layout at {scale}x"));
-        }
-        OnScreen(1280, 720, 1, () => AssertClear("1280x720"));
-
-        void AssertClear(string layout)
-        {
-            ShipDesignScreen shipyard = OpenShipyard();
-            ModuleSelectScrollList list = Get<ModuleSelectScrollList>(shipyard.ModuleSelectComponent, "ModuleSelectList");
-            var row = new ModuleSelectListItem(shipyard.Player, "row") { List = list };
-            float iconsRight = list.X + 15 + 260 + Get<float>(row, "IconsShift");
-            Assert.IsTrue(iconsRight <= list.ScrollBarLeft - 2, $"{layout}: the icons end at {iconsRight}, the scrollbar starts at {list.ScrollBarLeft}");
-        }
-    }
-
-    [TestMethod]
     public void TheModuleListDrawsItsIconsClearOfItsScrollBar()
     {
-        OnScreen(1280, 720, 1, () =>
+        foreach (float scale in UIScale.Scales)
+            OnScreen((int)(1920 * scale), (int)(1080 * scale), scale, () => AssertDrawnClear($"1920x1080 layout at {scale}x", scale));
+        OnScreen(1280, 720, 1, () => AssertDrawnClear("1280x720", 1));
+
+        void AssertDrawnClear(string layout, float scale)
         {
             ShipDesignScreen shipyard = OpenShipyard();
-            ModuleSelectScrollList list = Get<ModuleSelectScrollList>(shipyard.ModuleSelectComponent, "ModuleSelectList");
+            ModuleSelectScrollList list = shipyard.ModuleSelectComponent.ModuleSelectList;
             ShipModule rotates = ResourceManager.ShipModuleTemplates.First(m => !m.DisableRotation && m.InstalledWeapon == null && !m.IsObsolete(shipyard.Player));
             var row = new ModuleSelectListItem(shipyard.Player, rotates) { List = list };
             row.Rect = new RectF(list.X, list.Y + 60, list.Width, 40);
-            Assert.IsTrue(Get<float>(row, "IconsShift") < 0f, "setup: the icons do not need to move at 1280x720");
 
-            using var frame = new RenderTarget2D(Game.GraphicsDevice, 1280, 720);
+            (int w, int h) = (GameBase.ScreenWidth, GameBase.ScreenHeight);
+            using var frame = new RenderTarget2D(Game.GraphicsDevice, w, h);
             Game.GraphicsDevice.SetRenderTarget(frame);
             Game.GraphicsDevice.Clear(XnaColor.Black);
             SpriteBatch batch = Game.Manager.SpriteBatch;
-            batch.SafeBegin();
-            row.Draw(batch, new DrawTimes());
-            batch.SafeEnd();
+            using (UIScale.Enter(shipyard))
+            {
+                batch.SafeBegin();
+                row.Draw(batch, new DrawTimes());
+                batch.SafeEnd();
+            }
             Game.GraphicsDevice.SetRenderTarget(null);
-            var pixels = new XnaColor[1280 * 720];
+            var pixels = new XnaColor[w * h];
             frame.GetData(pixels);
 
             int right = 0;
-            for (int y = (int)row.Y; y < row.Y + 30; ++y)
-                for (int x = (int)list.X + 200; x < 1280; ++x)
-                    if (pixels[y * 1280 + x].A > 0 && pixels[y * 1280 + x].R + pixels[y * 1280 + x].G + pixels[y * 1280 + x].B > 60)
+            for (int y = (int)(row.Y * scale); y < (row.Y + 30) * scale; ++y)
+                for (int x = (int)((list.X + 200) * scale); x < w; ++x)
+                    if (pixels[y * w + x].A > 0 && pixels[y * w + x].R + pixels[y * w + x].G + pixels[y * w + x].B > 60)
                         right = System.Math.Max(right, x);
-            Assert.IsTrue(right > list.X + 200, "setup: the rotation icon is drawn");
-            Assert.IsTrue(right < list.ScrollBarLeft - 1, $"the rotation icon reaches {right}, the scrollbar starts at {list.ScrollBarLeft}");
-        });
+            Assert.IsTrue(right > (list.X + 200) * scale, $"{layout}: setup: the rotation icon is drawn");
+            Assert.IsTrue(right < list.ScrollBarLeft * scale - 1, $"{layout}: the rotation icon reaches {right}, the scrollbar starts at {list.ScrollBarLeft * scale}");
+        }
     }
-
     static IEnumerable<string> TallModules => ResourceManager.ShipModuleTemplates.Where(m => m.IsWeapon).Select(m => m.UID).Take(25);
 
     [TestMethod]
