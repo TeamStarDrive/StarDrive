@@ -1,6 +1,6 @@
 ---
 name: full-pr-review
-description: Before opening a PR, launch a review agent over the FULL PR diff (all commits on the branch vs the base), apply the deep-review checklist, address findings, and record a HEAD marker so the gh-pr-create gate passes.
+description: Before opening a PR, launch three review agents (deep review, performance, house rules) over the FULL PR diff (all commits on the branch vs the base), apply the deep-review checklist, address findings, and record a HEAD marker so the gh-pr-create gate passes.
 ---
 
 # Full PR review (before opening a PR)
@@ -32,24 +32,29 @@ base — not just the last commit, and records a marker the PR-create hook check
 
    If the diff is empty, stop and tell the user there is nothing to review.
 
-2. Launch a review agent (`Agent`, `subagent_type: general-purpose`). The agent has none
-   of this conversation's context — hand it a self-contained prompt containing:
+2. Launch three review agents (`Agent`, `subagent_type: general-purpose`) in one message, so
+   they run in parallel. None of them has this conversation's context — hand each a
+   self-contained prompt containing:
    - The base branch, the list of commits, and the changed files with paths.
    - 1–3 sentences (synthesized by you, not delegated) on what the PR is trying to achieve.
    - Instruction to run `git diff <base>...HEAD -- <paths>` itself for the exact diff.
-   - **The deep-review checklist (required — this is the point of the skill):**
+   - Its own task, below, and where to read the StarDrive checklist,
+     `.claude/skills/self-review-before-commit/stardrive-checklist.md`. A branch cut before
+     its "Performance" section existed has an old copy: if the checkout's copy lacks that
+     section, have the agents read the base's copy with
+     `git show <base>:.claude/skills/self-review-before-commit/stardrive-checklist.md`.
+   - Ask for findings flagged by severity (blocker / nit) with file and line, skip praise.
+
+   **Agent A, deep review (required — this is the point of the skill):**
      1. **Correctness / security / concurrency** — the usual.
      2. **Caller-impact pass** — for every method whose signature OR behavior changed,
         enumerate ALL callers (`grep`/`Grep` the repo) and verify the new behavior against
         each caller's intent. Diff-local reading misses regressions that only surface at a
         call site outside the diff (this is the class of bug that has slipped through before).
-     3. **StarDrive checklist pass** — read
-        `.claude/skills/self-review-before-commit/stardrive-checklist.md` and check every
-        item that applies: the threading rules between the UI and sim threads, saves,
-        player-facing text, mods, tests, and conventions such as the `.csproj` type aliases
-        (`Range` aliased to `SDGraphics.Range`, so `System.Range` slice syntax `x[..n]` is
-        off-convention), analyzer rules, and the defer-remove / for-loops-over-LINQ
-        patterns this codebase prefers in sim hot paths.
+     3. **StarDrive checklist pass** — read the checklist and check every item that applies:
+        the threading rules between the UI and sim threads (defer-remove included), saves,
+        player-facing text, mods and tests. Its "Code", "LINQ and loops" and "Performance"
+        sections belong to agents B and C.
      4. **Exception-path pass** — for new IO / external-API / callback code, ask what can
         throw and whether failure is swallowed where it must be (e.g. attachments and
         telemetry callbacks must be best-effort and never derail the primary operation).
@@ -61,11 +66,31 @@ base — not just the last commit, and records a marker the PR-create hook check
         game/Content/Codex.yaml) and tooltip (game/Content/CodexHooks.yaml) that describes
         the old behaviour, by grepping GameText.yaml for the mechanic's words and numbers.
         A stale entry is a blocker: the text is updated in the same PR.
-   - Ask for findings flagged by severity (blocker / nit), skip praise. Allow more than
-     300 words when sensitive-subsystem mode applies; otherwise keep it tight.
+   Allow more than 300 words when sensitive-subsystem mode applies; otherwise keep it tight.
 
-3. Triage the report: **blockers** (fix before PR), **nits** (surface to the user), **false
-   positives** (note why dismissed). Fix blockers; commit the fixes.
+   **Agent B, performance:** read the checklist's "Performance" and "LINQ and loops"
+   sections. Every added or changed line that runs every frame or every sim tick is a
+   suspect. For each changed method, trace its callers up to a frame or tick entry point
+   and state how often it runs and about how many times in a large late game. Report its
+   cost there: allocations, square-of-count loops, work redone every frame that could be
+   kept, extra draw calls, locks and IO. Also report work the PR moved from a rare path to
+   a frequent one. Code that only runs once (load, a click, a screen opening) is not a
+   finding. Under 300 words, unless it finds a blocker.
+
+   **Agent C, house rules:** read the checklist's "Code" and "LINQ and loops" sections and
+   check every added or changed line in the game projects (not tests or tools) against
+   them. For each LINQ call, first check which method it binds to, because a call on an
+   array, an `Array<T>` or an `IReadOnlyList<T>` is often the codebase's own helper; report
+   a real LINQ call with the helper or loop to use instead. For each added or changed
+   `for` or `foreach` loop, say whether one of the codebase's helpers does the same at no
+   cost, by the checklist's rules (lambda captures nothing or code runs rarely, and not an
+   inner loop over many objects every frame), and give the line to replace it with. Under
+   300 words.
+
+3. Triage the three reports together, merging findings two agents share: **blockers** (fix
+   before PR), **nits** (surface to the user), **false positives** (note why dismissed).
+   Fix blockers; commit the fixes. A loop-to-helper change from agent C rides in a commit of
+   its own, so each fix stays reviewable by itself.
 
 4. Present a short summary to the user. If blockers were found, propose/apply fixes and get
    confirmation. Only proceed once the branch is clean or findings are addressed.
@@ -94,7 +119,8 @@ base — not just the last commit, and records a marker the PR-create hook check
 
 ## Notes
 
-- The review agent runs in the foreground — you need its findings before opening the PR.
+- Wait for all three agents' reports before triaging — you need every finding before
+  opening the PR.
 - An external reviewer (Copilot, or another model) is worth running as well: it reads only
   the code, with no stake in a fix the in-house agent suggested.
 - This complements the `self-review-before-commit` skill (per-commit) — it does not replace

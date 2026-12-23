@@ -93,6 +93,17 @@ namespace Ship_Game.Commands.Goals
                     Log.Warning($"{Owner.Name}: no mining station design to build, the default '{Owner.data.MiningStation}' does not exist either");
                     return GoalStep.GoalFailed;
                 }
+
+                if (!Owner.CanBuildStation(StationToBuild))
+                {
+                    string unbuildable = StationToBuild.Name;
+                    StationToBuild = ShipBuilder.PickBestMiningStation(Owner);
+                    if (StationToBuild == null)
+                    {
+                        Log.Warning($"{Owner.Name}: cannot build mining station design '{unbuildable}', and no other mining station design it can build");
+                        return GoalStep.GoalFailed;
+                    }
+                }
             }
 
             Owner.AddInProgressMiningsStation(ExoticBonusType);
@@ -266,7 +277,7 @@ namespace Ship_Game.Commands.Goals
                 && Owner.NeedMoreMiningOpsOfThis(ExoticBonusType)
                 && !Owner.AI.HasGoal(g => g is RefitOrbital && g.ToBuild.IsMiningStation && g.OldShip == MiningStation))
             {
-                betterStation = ShipBuilder.StationDesignOrNull(bestRefit);
+                betterStation = ShipBuilder.BuildableStationOrNull(Owner, bestRefit);
             }
 
             return betterStation != null;
