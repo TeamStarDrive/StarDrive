@@ -143,7 +143,7 @@ namespace Ship_Game
 
             if (StatusFont == null || StatusFontMod != GlobalStats.ModPath)
             {
-                StatusContent ??= new Data.GameContentManager(TransientContent, "LoadingScreenFont");
+                StatusContent ??= new Data.GameContentManager(GameBase.GameContent, "LoadingScreenFont");
                 StatusContent.Unload();
                 StatusFont = new Graphics.Font(StatusContent, "Arial12", "Arial12");
                 StatusFontMod = GlobalStats.ModPath;

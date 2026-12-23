@@ -172,6 +172,10 @@ public class FontScaleTests : StarDriveTest
             Assert.IsNull(steps[4]);
             Assert.IsNotNull(steps[3], "and the 1.5x font loaded");
             Assert.IsFalse(Fonts.Arial12Bold.Scaled(2f).XnaFont.Texture.IsDisposed, "a 2x font asked for later is loaded again");
+
+            Font held = Fonts.Arial12Bold;
+            Fonts.LoadFonts(ResourceManager.RootContent, GlobalStats.Language);
+            Assert.IsFalse(held.Scaled(2f).XnaFont.Texture.IsDisposed, "a screen still holding a font from before a language change draws from a loaded atlas");
         }
         finally
         {

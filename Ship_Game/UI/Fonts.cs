@@ -85,6 +85,8 @@ namespace Ship_Game
             bool slavic = language == Language.Russian || language == Language.Ukrainian;
             bool notEnglish = language != Language.English;
             GameLoadingScreen.SetStatus("LoadFonts");
+            foreach (Font old in FontsLookup.Values)
+                old.UseOnly(1f);
             FontsLookup.Clear();
             Bakes?.Unload();
             Bakes ??= new GameContentManager(c, "FontBakes");
