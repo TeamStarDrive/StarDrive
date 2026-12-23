@@ -172,6 +172,25 @@ public class FontScaleTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AFontWhoseOwnAtlasIsUnloadedCanStillBeAskedForABiggerScale()
+    {
+        string root = System.IO.Directory.CreateTempSubdirectory("StarDriveFonts").FullName;
+        try
+        {
+            System.IO.Directory.CreateDirectory(System.IO.Path.Combine(root, "Fonts"));
+            System.IO.File.Copy(System.IO.Path.Combine(ResourceManager.RootContent.RootDirectory, "Fonts", "Arial12Bold.xnb"), System.IO.Path.Combine(root, "Fonts", "Arial12Bold.xnb"));
+            using var content = new Ship_Game.Data.GameContentManager(GameBase.Base.Content.ServiceProvider, "FontScaleTests", root);
+            var font = new Font(content, "Arial12Bold", "Arial12Bold");
+            content.Unload();
+            Assert.IsNotNull(font.Scaled(2), "a font with no bake, whose 1x atlas is unloaded");
+        }
+        finally
+        {
+            System.IO.Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [TestMethod]
     public void WithUIScaleOnTheChosenScalesFontsLoadWithTheFontsAndOtherScalesAreUnloaded()
     {
         var before = (GlobalStats.EnableUIScale, GlobalStats.UIScale);

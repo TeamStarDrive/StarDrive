@@ -60,7 +60,7 @@ namespace Ship_Game.Graphics
         Font AtStep(int step)
         {
             Font font = ScaledFonts[step];
-            if (font == null || font.XnaFont.Texture.IsDisposed)
+            if (font == null || step > Step(1f) && font.XnaFont.Texture.IsDisposed)
                 ScaledFonts[step] = font = LoadStep(step);
             return font;
         }
