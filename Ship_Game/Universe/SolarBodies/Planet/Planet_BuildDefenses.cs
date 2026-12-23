@@ -136,9 +136,11 @@ namespace Ship_Game
         public static int HabitatsLimit
             => GlobalStats.Defaults.MaxHabitatsPerPlanet < 1 ? DefaultHabitatsLimit : Math.Min(GlobalStats.Defaults.MaxHabitatsPerPlanet, MaxHabitatsLimit);
 
-        // runs every frame for every visible planet while a habitat is being placed, so no delegate: a loop over the
-        // same snapshot of the list that Count(predicate) takes
-        int NumHabitats()
+        int NumHabitats() => HabitatsInOrbit() + HabitatsBeingBuilt(Owner);
+
+        // runs every frame for every visible planet while a habitat is being placed, so a loop rather than a lambda
+        // capturing Owner, over the same snapshot of the list that Count(predicate) takes
+        int HabitatsInOrbit()
         {
             int numHabitats = 0;
             int count = OrbitalStations.Count;
@@ -146,7 +148,7 @@ namespace Ship_Game
             for (int i = 0; i < count; ++i)
                 if (orbitals[i] is { } s && s.ShipData.IsHabitat && s.Loyalty == Owner)
                     ++numHabitats;
-            return numHabitats + HabitatsBeingBuilt(Owner);
+            return numHabitats;
         }
 
         public bool IsOutOfHabitatsLimit(IShipDesign ship) => IsOutOfHabitatsLimit(ship, Owner, 0, 0);
@@ -369,14 +371,14 @@ namespace Ship_Game
                 || SpaceCombatNearPlanet || !HasSpacePort
                 || MaxPopulation <= 0 || Population < MaxPopulation * HabitatPopRatio
                 || HabitatsBeingBuilt(Owner) > 0 // one at a time: a finished one raises the max population
-                || NumHabitats() >= HabitatsLimit
+                || HabitatsInOrbit() >= HabitatsLimit // none being built, as just checked
                 || !HabitatLeavesRoomForDefense)
             {
                 return;
             }
 
             IShipDesign habitat = ShipBuilder.PickHabitat(Owner, this);
-            if (habitat == null // the habitat count and HabitatLeavesRoomForDefense above already keep it inside both limits
+            if (habitat == null
                 || habitat.GetMaintenanceCost(Owner) > budget.RemainingCivilian
                 || !LogicalBuiltTimeVsCost(habitat.GetCost(Owner), TimeVsCostThreshold))
             {

@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using SDGraphics;
+﻿using SDGraphics;
 using SDUtils;
 using Ship_Game.Data.Serialization;
 using static Ship_Game.RaceDesignScreen;
@@ -110,7 +109,16 @@ public class UniverseParams
     // test-only TEST_ modules aren't content
     public static bool IsContentHabitatModule(Ships.ShipModule m) => m.IsHabitatModule && !m.UID.StartsWith("TEST_");
 
-    public static bool ContentHasHabitatModules => ResourceManager.ShipModuleTemplates.Any(IsContentHabitatModule);
+    public static bool ContentHasHabitatModules
+    {
+        get
+        {
+            foreach (Ships.ShipModule m in ResourceManager.ShipModuleTemplates)
+                if (IsContentHabitatModule(m))
+                    return true;
+            return false;
+        }
+    }
 
     // the Globals flags, vanilla's or a mod's, are hard switches: with one off its feature stays off whatever the rule option says
     public bool SalvageOps { get => !DisableSalvageOps && GlobalStats.Defaults.EnableSalvageOps; set => DisableSalvageOps = !value; }
