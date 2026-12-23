@@ -669,13 +669,16 @@ namespace Ship_Game
         static bool ShouldIgnoreErrorText(string error)
         {
             ulong hash = Fnv64(error);
-            if (ReportedErrors.TryGetValue(hash, out int count)) // already seen this error?
+            lock (ReportedErrors)
             {
-                ReportedErrors[hash] = ++count;
-                return (count % ErrorThreshold) != 0; // only log error when we reach threshold
+                if (ReportedErrors.TryGetValue(hash, out int count)) // already seen this error?
+                {
+                    ReportedErrors[hash] = ++count;
+                    return (count % ErrorThreshold) != 0; // only log error when we reach threshold
+                }
+                ReportedErrors[hash] = 1;
+                return false; // log error
             }
-            ReportedErrors[hash] = 1;
-            return false; // log error
         }
 
         // write an error to logfile, sentry.io and debug console

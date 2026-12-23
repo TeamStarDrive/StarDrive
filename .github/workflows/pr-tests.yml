@@ -1,0 +1,55 @@
+name: PR Tests
+
+# Builds and tests every pull request as Patch Build does, and publishes nothing.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v3
+
+      - name: Setup NuGet
+        uses: NuGet/setup-nuget@v3
+
+      - name: NuGet restore
+        run: nuget restore StarDrive.sln
+
+      - name: Build solution (Release|x64)
+        run: msbuild StarDrive.sln /m /verbosity:minimal /restore /p:Configuration=Release /p:Platform=x64
+
+      - name: Pre-seed StarDrive.user.config
+        shell: pwsh
+        run: |
+          $appDataDir = Join-Path $env:APPDATA 'StarDrive'
+          New-Item -Path $appDataDir -ItemType Directory -Force | Out-Null
+          Copy-Item -Path 'UnitTests/app.config' -Destination (Join-Path $appDataDir 'StarDrive.user.config') -Force
+
+      - name: Run unit tests
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -property installationPath
+          $vstest = Join-Path $vsPath 'Common7\IDE\CommonExtensions\Microsoft\TestWindow\vstest.console.exe'
+          if (-not (Test-Path $vstest)) { throw "vstest.console.exe not found at $vstest" }
+          $dll = Get-ChildItem -Path UnitTests/bin -Recurse -Filter UnitTests.dll | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $dll) { throw "No UnitTests.dll found under UnitTests/bin/" }
+          & $vstest $dll '/Settings:unittests.runsettings' '/Logger:console;verbosity=normal'
+          if ($LASTEXITCODE -ne 0) { throw "vstest.console failed with exit $LASTEXITCODE" }
