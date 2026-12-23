@@ -44,6 +44,7 @@ namespace Ship_Game
         readonly GameObjectList<Projectile> Projectiles = new();
 
         readonly Array<Ship> Touchdowns = new();
+        readonly Array<Ship> FleetHeals = new();
 
         public readonly AggregatePerfTimer TotalTime = new();
         public readonly AggregatePerfTimer ListTime = new();
@@ -170,6 +171,8 @@ namespace Ship_Game
             Objects.ClearAndApplyChanges();
             lock (Touchdowns)
                 Touchdowns.Clear();
+            lock (FleetHeals)
+                FleetHeals.Clear();
 
             Spatial.Clear();
         }
@@ -200,6 +203,7 @@ namespace Ship_Game
             UpdateAllSystems(timeStep);
             UpdateAllShips(timeStep);
             HandOverTouchdowns();
+            HandOverFleetHeals();
             UpdateAllProjectiles(timeStep);
 
             if (isRunning)
@@ -453,6 +457,33 @@ namespace Ship_Game
 
             foreach (Ship ship in touchdowns)
                 ship.HandOverAfterTouchdown();
+        }
+
+        public void QueueFleetHeal(Ship ship)
+        {
+            lock (FleetHeals)
+                FleetHeals.Add(ship);
+        }
+
+        static readonly IComparer<Ship> ById = Comparer<Ship>.Create((a, b) => a.Id.CompareTo(b.Id));
+
+        void HandOverFleetHeals()
+        {
+            lock (FleetHeals)
+            {
+                if (FleetHeals.IsEmpty)
+                    return;
+                try
+                {
+                    FleetHeals.Sort(ById);
+                    for (int i = 0; i < FleetHeals.Count; ++i)
+                        FleetHeals[i].HealFleetSquads();
+                }
+                finally
+                {
+                    FleetHeals.Clear();
+                }
+            }
         }
 
         void UpdateAllProjectiles(FixedSimTime timeStep)

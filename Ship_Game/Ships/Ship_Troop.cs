@@ -17,6 +17,9 @@ namespace Ship_Game.Ships
         public int TroopCount => OurTroops.Count;
 
         float TroopUpdateTimer;
+        float SickbayPointsLeft;
+
+        bool HealsItsFleet => Fleet != null && HealPerTurn >= 1f;
 
         // TRUE once a heal found none of our troops wounded, until a troop arrives, is hurt, levels up or changes sides
         internal bool TroopsAllHealthy { get; private set; }
@@ -423,7 +426,7 @@ namespace Ship_Game.Ships
         {
             CalcTroopBoardingDefense();
             FollowBoardingDefenseMax();
-            if (OurTroops.Count == 0 && HostileTroops.Count == 0)
+            if (OurTroops.Count == 0 && HostileTroops.Count == 0 && !HealsItsFleet)
             {
                 TroopUpdateTimer = Universe.P.TurnTimer;
                 return;
@@ -444,13 +447,37 @@ namespace Ship_Game.Ships
                 }
             }
 
-            HealTroops(HealPerTurn);
+            float left = HealTroops(HealPerTurn);
+            if (left >= 1f && HealsItsFleet)
+            {
+                SickbayPointsLeft = left;
+                Universe.Objects.QueueFleetHeal(this);
+            }
         }
 
-        public void HealTroops(float totalHealPoints)
+        internal void HealFleetSquads()
         {
-            if (InCombat || TroopsAreBoardingShip || totalHealPoints < 1 || TroopsAllHealthy)
+            float left = SickbayPointsLeft;
+            SickbayPointsLeft = 0f;
+            if (!Active || TroopsAreBoardingShip || Fleet is not { } fleet)
                 return;
+
+            foreach (Ship ship in fleet.Ships.AsSpan())
+            {
+                if (left < 1f)
+                    return;
+                if (ship is { Active: true, TroopsAllHealthy: false } && ship != this && ship.OurTroops.Count > 0
+                    && Position.InRadius(ship.Position, SensorRange))
+                {
+                    left = ship.HealTroops(left);
+                }
+            }
+        }
+
+        public float HealTroops(float totalHealPoints)
+        {
+            if (TroopsAreBoardingShip || totalHealPoints < 1 || TroopsAllHealthy)
+                return totalHealPoints;
 
             // set before the look, so a troop that arrives or is hurt meanwhile clears it again
             TroopsAllHealthy = true;
@@ -464,10 +491,10 @@ namespace Ship_Game.Ships
                 if (troop == null || !troop.IsWounded)
                     continue;
 
-                if (currentHealPoints <= 0)
+                if (currentHealPoints < 1f)
                 {
                     TroopsAllHealthy = false;
-                    return;
+                    return currentHealPoints;
                 }
 
                 troop.HealTroop(1);
@@ -475,6 +502,7 @@ namespace Ship_Game.Ships
                 if (troop.IsWounded)
                     TroopsAllHealthy = false;
             }
+            return currentHealPoints;
         }
 
         public const float VehicleBoardingDefenseShare = 0.5f;

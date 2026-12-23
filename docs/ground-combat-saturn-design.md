@@ -556,6 +556,11 @@ A tech unlocks pieces as it unlocks ground weapons:
   defenses' shot and kits that heal faster than 1 a hit, and that fight need not end. A troop type's `BoardingStrength`
   is gone, and with it the Boarding line of a squad's hover info in the colony screen's build list; a mod's troop file
   that still has it loads, the line ignored (3580).
+- A ship's sickbays heal the squads aboard each turn, each point of `HealPerTurn` one wounded squad 10 HP, in space
+  combat too (3576). What they have left after its own squads heals the squads aboard the other ships of its fleet
+  within its sensor range, in the fleet's order, so a hospital ship with no squads of its own heals its fleet; a ship
+  fighting boarders keeps its sickbays for its crew (3574, 3575). A colony heals the squads aboard the ships in its
+  supply range only once their combat is over (3576).
 - Each empire remembers the enemy forces its own ground fights meet (3380). When a fight starts, a squad joins it or
   a combat building is finished during it, and every 5 s while it goes on, so that a war declared during a fight
   counts, each empire there notes every squad of an empire it is at war with, as soldiers or as a vehicle with its
@@ -752,10 +757,10 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 6
 
-- Boarding with squads of units (3186, designed by 3564-3577; infantry boarding, the internal defenses and the
-  fight are built, 3564-3567, 3569, 3570, 3573, 3574, 3577, 3582-3584): sickbays heal in space combat and across
-  their fleet (3575, 3576), and the ship info panel's Intruders view (3568, 3571, 3572). A badly wounded squad falling
-  back to the staging area to launch (3297). Premade troop designs for each race at its tech tiers (3581).
+- Boarding with squads of units (3186, designed by 3564-3577; infantry boarding, the internal defenses, the fight
+  and the sickbays are built, 3564-3567, 3569, 3570, 3573-3577, 3579, 3580, 3582-3584): the ship info panel's
+  Intruders view (3568, 3571, 3572). A badly wounded squad falling back to the staging area to launch (3297). Premade
+  troop designs for each race at its tech tiers (3581).
 - The colony screen's troops tab (3298), what it shows to be decided, and bombing on the field (3318).
 - Battle progress on the colony screen in place of the planet's grid (3530), and air defense in place of landing
   injuries (3525, 3529).
@@ -2323,7 +2328,10 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     their modules and vehicles, a rise left to repair (3579), no repair while boarders are aboard, and the vehicles lost
     with the ship.
   - Sickbays heal the crew in a boarding fight, heal in space combat, and heal the squads aboard their fleet's ships
-    within sensor range (3574-3576).
+    within sensor range (3574-3576). Built in part 3 (the fight) and part 4: what a sickbay has left after its own
+    ship's squads goes to its fleet's ships in the fleet's order, handed over once the ships' parallel update is done,
+    as touchdowns are; a sickbay ship with no squads aboard keeps its turns, and one fighting boarders heals none of
+    its fleet.
   - The ship info panel's Intruders view: the tug of war with the defenses shaded, and the defenses' own bar (3568,
     3572); flashes on the hull of a ship with a fight aboard (3571).
 - [ ] **2. Retreat.** A badly wounded squad may fall back into the staging area and launch to space from there (3297).
