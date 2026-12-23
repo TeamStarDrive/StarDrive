@@ -55,19 +55,14 @@ namespace UnitTests
             Directory.CreateDirectory(SettingsFolder);
             string settings = Path.Combine(SettingsFolder, "StarDrive.user.config");
             File.Copy(Path.Combine(Directory.GetCurrentDirectory(), "StarDrive.dll.config"), settings);
+            File.SetAttributes(settings, FileAttributes.Normal);
             typeof(GlobalStats).GetField("ConfigFile", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, settings);
             GlobalStats.LoadConfig();
-            // Tests must always run against vanilla content. The net8 testhost
-            // ignores UnitTests/app.config (where ActiveMod=""), so LoadConfig can
-            // pick up the developer's active mod from the user config and load its
-            // roster instead of the base ships the tests expect. Fully reset to
-            // vanilla: this clears ActiveMod (so HasMod is false and InitContentDir
-            // won't reject the empty ModPath), ModPath, and Defaults. It does NOT
-            // SaveActiveMod, so the developer's real mod selection is untouched.
+            // Tests always run against vanilla content: this clears ActiveMod, ModPath and Defaults, without saving.
             GlobalStats.SetActiveModNoSave(null);
             GlobalStats.VanillaDefaults.EnableSalvageOps = true; // the tests run with salvage ops on, whatever vanilla ships
 
-            GlobalStats.RestrictAIPlayerInteraction = false; // the tests run with the AI free to fight the player, whatever the user config says
+            GlobalStats.RestrictAIPlayerInteraction = false; // the tests run with the AI free to fight the player
 
             Log.Initialize(enableSentry: false, showHeader: false);
             Log.VerboseLogging = true;
@@ -107,7 +102,7 @@ namespace UnitTests
         {
             Parallel.ClearPool(); // Dispose all thread pool Threads
             Log.Close();
-            try { Directory.Delete(SettingsFolder, recursive: true); } catch (IOException) {}
+            try { Directory.Delete(SettingsFolder, recursive: true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {}
         }
 
         // destroys the graphics resources disposed so far, as presenting a frame does in the game

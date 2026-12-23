@@ -500,19 +500,18 @@ public static class GlobalStats
 
     static Configuration OpenUserConfiguration()
     {
-        string configFile = ConfigFile;
         Configuration exeCfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
         // if the AppData config file doesn't exist, create one based on current defaults
-        if (!File.Exists(configFile))
+        if (!File.Exists(ConfigFile))
         {
             AutoDetectScreenResolution(exeCfg);
-            exeCfg.SaveAs(configFile, ConfigurationSaveMode.Full);
+            exeCfg.SaveAs(ConfigFile, ConfigurationSaveMode.Full);
         }
 
         Configuration roamingCfg = ConfigurationManager.OpenMappedExeConfiguration(new()
         {
-            ExeConfigFilename = configFile,
+            ExeConfigFilename = ConfigFile,
         }, ConfigurationUserLevel.None);
 
         // check if base version has changed, which will require us to overwrite the settings

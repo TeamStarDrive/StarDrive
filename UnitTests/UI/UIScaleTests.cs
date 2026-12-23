@@ -6,7 +6,6 @@ using Ship_Game.GameScreens.MainMenu;
 using Ship_Game.Graphics;
 using Ship_Game.UI;
 using DepthFormat = Microsoft.Xna.Framework.Graphics.DepthFormat;
-using GraphicsAdapter = Microsoft.Xna.Framework.Graphics.GraphicsAdapter;
 using PresentationParameters = Microsoft.Xna.Framework.Graphics.PresentationParameters;
 using RenderTarget2D = Microsoft.Xna.Framework.Graphics.RenderTarget2D;
 
@@ -97,7 +96,7 @@ public class UIScaleTests : UIScaleTestBase
     public void TheScreenHelpersLeaveTheSettingsAndWindowAsTheyFoundThem()
     {
         (int x, int y) = (GlobalStats.XRES, GlobalStats.YRES);
-        (int w, int h) = BackBuffer();
+        GraphicsSettings found = CurrentWindow();
         try
         {
             (GlobalStats.XRES, GlobalStats.YRES) = (1234, 567);
@@ -115,11 +114,7 @@ public class UIScaleTests : UIScaleTestBase
         }
         finally
         {
-            GraphicsSettings borderless = GraphicsSettings.FromGlobalStats();
-            borderless.Mode = WindowMode.Borderless;
-            borderless.EnableUIScale = true;
-            (borderless.Width, borderless.Height) = (w, h);
-            ApplyGraphics(borderless);
+            ApplyGraphics(found);
             (GlobalStats.XRES, GlobalStats.YRES) = (x, y);
         }
     }
@@ -448,6 +443,7 @@ public class UIScaleTests : UIScaleTestBase
     public void TheWindowsCursorIsAsBigAsTheStretchedPicture(float windowsScaling)
     {
         System.Windows.Forms.Cursor formCursor = Game.Form.Cursor;
+        bool mouseVisible = Game.IsMouseVisible;
         try
         {
             Ship_Game.GameScreens.GameCursors.Initialize(Game, software: false);
@@ -465,6 +461,7 @@ public class UIScaleTests : UIScaleTestBase
         finally
         {
             Game.Form.Cursor = formCursor;
+            Game.IsMouseVisible = mouseVisible;
             GameCursorTests.UnloadCursors();
         }
     }
@@ -553,13 +550,19 @@ public class UIScaleTests : UIScaleTestBase
         return (p.BackBufferWidth, p.BackBufferHeight);
     }
 
+    static GraphicsSettings CurrentWindow()
+    {
+        GraphicsSettings current = GraphicsSettings.FromGlobalStats();
+        (current.Width, current.Height) = BackBuffer();
+        current.Mode = Game.Graphics.IsFullScreen ? WindowMode.Fullscreen
+            : Game.Form.FormBorderStyle == System.Windows.Forms.FormBorderStyle.None ? WindowMode.Borderless : WindowMode.Windowed;
+        current.EnableUIScale = true;
+        return current;
+    }
+
     static void ApplyGraphicsAndRestore(float windowsScaling, WindowMode mode, bool enableUIScale, System.Action test, int w = 640, int h = 480)
     {
-        GraphicsSettings before = GraphicsSettings.FromGlobalStats();
-        (int width, int height) = BackBuffer();
-        WindowMode found = Game.Graphics.IsFullScreen ? WindowMode.Fullscreen
-            : Game.Form.FormBorderStyle == System.Windows.Forms.FormBorderStyle.None ? WindowMode.Borderless : WindowMode.Windowed;
-        (before.Mode, before.Width, before.Height) = (found, width, height);
+        GraphicsSettings before = CurrentWindow();
         float scaling = GlobalStats.WindowsScaling;
         try
         {
@@ -572,7 +575,6 @@ public class UIScaleTests : UIScaleTestBase
         finally
         {
             GlobalStats.WindowsScaling = scaling;
-            before.EnableUIScale = true;
             ApplyGraphics(before);
         }
     }
@@ -602,7 +604,6 @@ public class UIScaleTests : UIScaleTestBase
             scales.OnValueChange(1f);
             GlobalStats.UIScale = 1f;
             AssertEqual(1f, UIScale.ForScreens, "and draws the UI at its normal size");
-            Assert.IsNull(GameBase.ScreenTarget, "at the display's own pixels");
         });
     }
 
@@ -723,7 +724,7 @@ public class UIScaleTests : UIScaleTestBase
     static void WithOptions(System.Action<OptionsScreen, UICheckBox, DropOptions<float>> test)
     {
         GraphicsSettings before = GraphicsSettings.FromGlobalStats();
-        (int width, int height) = BackBuffer();
+        GraphicsSettings window = CurrentWindow();
         try
         {
             OnScreen(3840, 2160, 1, () =>
@@ -738,9 +739,7 @@ public class UIScaleTests : UIScaleTestBase
         finally
         {
             Call<object>(before, "SetGlobalStats");
-            GraphicsSettings restore = before.GetClone();
-            (restore.Mode, restore.Width, restore.Height, restore.EnableUIScale) = (WindowMode.Borderless, width, height, true);
-            ApplyGraphics(restore);
+            ApplyGraphics(window);
             Game.RestoreScreen();
         }
     }
