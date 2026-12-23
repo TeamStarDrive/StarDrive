@@ -97,20 +97,20 @@ public class UIScaleTests : UIScaleTestBase
     public void TheScreenHelpersLeaveTheSettingsAndWindowAsTheyFoundThem()
     {
         (int x, int y) = (GlobalStats.XRES, GlobalStats.YRES);
+        (int w, int h) = BackBuffer();
         try
         {
             (GlobalStats.XRES, GlobalStats.YRES) = (1234, 567);
             OnScreen(1920, 1080, 1.5f, () => { });
             Assert.AreEqual((1234, 567), (GlobalStats.XRES, GlobalStats.YRES), "OnScreen");
 
-            (int w, int h) = BackBuffer();
             GraphicsSettings windowed = GraphicsSettings.FromGlobalStats();
-            (windowed.Mode, windowed.Width, windowed.Height, windowed.EnableUIScale) = (WindowMode.Windowed, w, h, true);
+            (windowed.Mode, windowed.Width, windowed.Height, windowed.EnableUIScale) = (WindowMode.Windowed, 800, 600, true);
             Game.ApplyGraphics(windowed);
             (GlobalStats.XRES, GlobalStats.YRES) = (1234, 567);
             ApplyGraphicsAndRestore(1f, WindowMode.Borderless, false, () => { });
             Assert.AreEqual(System.Windows.Forms.FormBorderStyle.Fixed3D, Game.Form.FormBorderStyle, "ApplyGraphicsAndRestore puts back a windowed window");
-            Assert.AreEqual((w, h), BackBuffer());
+            Assert.AreEqual((800, 600), BackBuffer());
             Assert.AreEqual((1234, 567), (GlobalStats.XRES, GlobalStats.YRES), "ApplyGraphicsAndRestore");
         }
         finally
@@ -118,7 +118,7 @@ public class UIScaleTests : UIScaleTestBase
             GraphicsSettings borderless = GraphicsSettings.FromGlobalStats();
             borderless.Mode = WindowMode.Borderless;
             borderless.EnableUIScale = true;
-            (borderless.Width, borderless.Height) = BackBuffer();
+            (borderless.Width, borderless.Height) = (w, h);
             Game.ApplyGraphics(borderless);
             (GlobalStats.XRES, GlobalStats.YRES) = (x, y);
         }
