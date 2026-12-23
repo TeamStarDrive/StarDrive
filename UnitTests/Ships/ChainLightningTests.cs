@@ -158,6 +158,21 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void BoltsQueuedAfterOneThatThrowsStillPulseNextStep()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = Fire(enemy);
+        var broken = (ChainBeam)Activator.CreateInstance(typeof(ChainBeam), nonPublic: true); // id 0: it fires first
+        UState.Objects.QueueChainPulse(broken);
+        bolt.Update(TestSimStep); // its first pulse falls due, after the broken one
+        Assert.ThrowsExactly<NullReferenceException>(() => UState.Objects.FireChainPulses(), "setup: the broken pulse throws");
+        AssertEqual(4, bolt.PulsesLeft, "setup: the good bolt's pulse did not fire in that step");
+
+        Run(bolt, 0.3f);
+        Assert.IsTrue(bolt.PulsesLeft < 4, "it queues again and pulses on the next steps");
+    }
+
+    [TestMethod]
     public void TheShotEndsWhenItsTargetIsGone()
     {
         Ship enemy = SpawnAt(Enemy, 0f, -1000f);

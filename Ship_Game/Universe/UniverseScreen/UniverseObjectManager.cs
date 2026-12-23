@@ -489,6 +489,8 @@ namespace Ship_Game
             }
             finally
             {
+                for (int i = 0; i < DueChainPulses.Count; ++i)
+                    DueChainPulses[i].Queued = false; // those after one that threw queue again next step
                 DueChainPulses.Clear();
             }
         }

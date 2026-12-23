@@ -18,7 +18,7 @@ namespace Ship_Game
         [StarData] float PulseTimer;   // seconds to the next pulse
         [StarData] double FireTimeVal; // UniverseState.SimSeconds
         int PulsesDue;
-        bool Queued;
+        internal bool Queued;
 
         public int PulsesLeft => PulsesLeftVal;
         public double FireTime => FireTimeVal;
