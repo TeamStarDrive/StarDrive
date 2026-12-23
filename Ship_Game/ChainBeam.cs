@@ -323,15 +323,22 @@ namespace Ship_Game
         bool IsJumpCandidate(SpatialObjectBase go)
             => go is Ship ship && !PulseHits.ContainsRef(JumpNumHit, ship) && Weapon.CanChainStrike(ship, Loyalty);
 
-        // Strikes `ship` along the line from `from` to `at`: the first shield or module on that line takes
-        // the damage, through the normal damage rules. False if nothing could be struck.
-        bool Strike(Ship ship, Vector2 from, Vector2 at, float damage)
+        // the first shield or module on the line from `from` to `at` takes the damage, and what is left carries on
+        // into the modules behind it, as a projectile's does
+        void Strike(Ship ship, Vector2 from, Vector2 at, float damage)
         {
             ShipModule hit = ship.RayHitTestSingle(from, at, IgnoresShields) ?? ship.FindClosestModule(at);
             if (hit == null)
-                return false;
-            hit.Damage(this, damage);
-            return true;
+                return;
+            hit.Damage(this, damage, out damage);
+            if (damage <= 0f)
+                return;
+            foreach (ShipModule next in ship.RayHitTestWalkModules(hit.Position, (at - from).Normalized(), ship.Radius, IgnoresShields))
+            {
+                next.Damage(this, damage, out damage);
+                if (damage <= 0f)
+                    return;
+            }
         }
 
         // the arcs stay as they are: the draw thread may still be reading them this frame
