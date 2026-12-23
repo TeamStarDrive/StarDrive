@@ -215,6 +215,26 @@ public class FontScaleTests : StarDriveTest
     }
 
     [TestMethod]
+    public void TheLoadingScreensFontLoadsItsScaleBeforeItIsDrawn()
+    {
+        var before = (GlobalStats.EnableUIScale, GlobalStats.UIScale);
+        try
+        {
+            (GlobalStats.EnableUIScale, GlobalStats.UIScale) = (true, 2f);
+            Game.SetVirtualScreen(3840, 2160);
+            typeof(GameLoadingScreen).GetMethod("LoadStatusFont", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+            var font = (Font)typeof(GameLoadingScreen).GetField("StatusFont", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            Font[] steps = (Font[])typeof(Font).GetField("ScaledFonts", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(font);
+            Assert.IsNotNull(steps[4], "the 2x atlas is loaded with the screen");
+        }
+        finally
+        {
+            (GlobalStats.EnableUIScale, GlobalStats.UIScale) = before;
+            Game.RestoreScreen();
+        }
+    }
+
+    [TestMethod]
     public void ScalesAreRelativeToTheBaseFontAndCached()
     {
         Font font = Fonts.Arial12Bold;

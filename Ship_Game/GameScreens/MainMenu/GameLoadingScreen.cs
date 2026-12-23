@@ -141,13 +141,7 @@ namespace Ship_Game
             int w = ScreenWidth, h = ScreenHeight;
             int screenCx = w / 2, screenCy = h / 2;
 
-            if (StatusFont == null || StatusFontMod != GlobalStats.ModPath)
-            {
-                StatusContent ??= new Data.GameContentManager(GameBase.GameContent, "LoadingScreenFont");
-                StatusContent.Unload();
-                StatusFont = new Graphics.Font(StatusContent, "Arial12", "Arial12");
-                StatusFontMod = GlobalStats.ModPath;
-            }
+            LoadStatusFont();
 
             BridgeTexture = TransientContent.Load<Texture2D>("Textures/GameScreens/Bridge.dds");
             // fit to screen width
@@ -175,6 +169,18 @@ namespace Ship_Game
             // Initialize all game resources in background
             // The splash videos will play while we're loading the assets
             LoadResult = Parallel.Run(LoadGameThread);
+        }
+
+        static void LoadStatusFont()
+        {
+            if (StatusFont == null || StatusFontMod != GlobalStats.ModPath)
+            {
+                StatusContent ??= new Data.GameContentManager(GameBase.GameContent, "LoadingScreenFont");
+                StatusContent.Unload();
+                StatusFont = new Graphics.Font(StatusContent, "Arial12", "Arial12");
+                StatusFontMod = GlobalStats.ModPath;
+            }
+            StatusFont.Scaled(UI.UIScale.ForScreens);
         }
 
         void LoadGameThread()
