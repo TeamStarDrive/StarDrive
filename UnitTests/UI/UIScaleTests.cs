@@ -125,6 +125,17 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
+    public void AnOpenListOutsideOptionsStaysOpenWhenItIsRefilled()
+    {
+        var list = new DropOptions<int>(new Rectangle(0, 0, 200, 18)) { Open = true };
+        list.AddOption("Frigate", 0);
+        list.Clear();
+        list.AddOption("Frigate", 0);
+        list.AddOption("Cruiser", 1);
+        AssertEqual(true, list.Open, "the Automation window refills its lists when research completes");
+    }
+
+    [TestMethod]
     public void WindowsScalingIsReadFromTheDisplaysDpi()
     {
         System.Type program = typeof(GameBase).Assembly.GetType("Ship_Game.Program");
