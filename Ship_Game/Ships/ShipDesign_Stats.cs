@@ -95,7 +95,7 @@ public partial class ShipDesign
         int numBuildingsDeployed = 0;
         float baseResearchPerTurn = 0;
         float baseProcessingPerTurn = 0;
-        float habitatPopIncrease = 0; // habitat modules add up, as cargo and research do; a negative value adds nothing
+        float habitatPopIncrease = 0;
         float habitatFood = 0, habitatCredits = 0, habitatResearch = 0;
         byte numConstructionModules = 0;
         byte numSalvageModules = 0;

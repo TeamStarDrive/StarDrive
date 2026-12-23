@@ -138,8 +138,6 @@ namespace Ship_Game
 
         int NumHabitats() => HabitatsInOrbit() + HabitatsBeingBuilt(Owner);
 
-        // runs every frame for every visible planet while a habitat is being placed, so a loop rather than a lambda
-        // capturing Owner, over the same snapshot of the list that Count(predicate) takes
         int HabitatsInOrbit()
         {
             int numHabitats = 0;
@@ -151,13 +149,13 @@ namespace Ship_Game
             return numHabitats;
         }
 
-        public bool IsOutOfHabitatsLimit(IShipDesign ship) => IsOutOfHabitatsLimit(ship, Owner, 0, 0);
+        public bool IsOutOfHabitatsLimit(IShipDesign ship) => IsOutOfHabitatsLimit(ship, 0, 0);
 
-        bool IsOutOfHabitatsLimit(IShipDesign ship, Empire owner, int overLimit, int extraPending)
+        bool IsOutOfHabitatsLimit(IShipDesign ship, int overLimit, int extraPending)
         {
             if (!ship.IsHabitat)
                 return false;
-            if (owner == null || !Universe.P.OrbitalHabitats)
+            if (Owner == null || !Universe.P.OrbitalHabitats)
                 return true;
             return NumHabitats() + extraPending >= HabitatsLimit + overLimit;
         }
@@ -371,7 +369,7 @@ namespace Ship_Game
                 || SpaceCombatNearPlanet || !HasSpacePort
                 || MaxPopulation <= 0 || Population < MaxPopulation * HabitatPopRatio
                 || HabitatsBeingBuilt(Owner) > 0 // one at a time: a finished one raises the max population
-                || HabitatsInOrbit() >= HabitatsLimit // none being built, as just checked
+                || HabitatsInOrbit() >= HabitatsLimit
                 || !HabitatLeavesRoomForDefense)
             {
                 return;
@@ -459,14 +457,14 @@ namespace Ship_Game
             if (numShipyards >= ShipBuilder.ShipYardsLimit + overLimit && ship.IsShipyard)
                 return true;
 
-            if (IsOutOfHabitatsLimit(ship, owner, overLimit, extraPending))
+            if (IsOutOfHabitatsLimit(ship, overLimit, extraPending))
                 return true;
 
             return false;
         }
 
         // a habitat deployed at a planet its empire doesn't own: the planet was left with no owner, or changed hands after
-        // the build goal last ran, which otherwise scuttles the constructor
+        // the build goal last ran
         public bool IsMisplacedHabitat(Ship orbital) => CountsAsHabitat(orbital.ShipData) && Owner != orbital.Loyalty;
 
         // with the Orbital Habitats rule off, a station with a habitat module is an ordinary station
