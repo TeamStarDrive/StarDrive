@@ -132,7 +132,7 @@ public class ResearchTreeLayoutTests : UIScaleTestBase
                     Call<object>(research.Queue, "SetQueueVisible", true);
                     research.camera.Pos += research.camera.GetScreenSpaceFromWorldSpace(node.BaseRect.Center) - queueCenter;
                     Assert.IsTrue(research.camera.GetScreenSpaceFromWorldSpace(node.BaseRect.Center).Distance(queueCenter) < 2, "setup: the node is under the queue");
-                    node.State = NodeState.Normal;
+                    node.State = NodeState.Hover;
                     research.HandleInput(ClickAt(queueCenter * Ship_Game.UI.UIScale.Current));
                     AssertEqual(NodeState.Normal, node.State, $"{tree}: {node.TechName} took a click on the queue");
 

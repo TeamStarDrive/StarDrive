@@ -316,7 +316,13 @@ namespace Ship_Game
             if (input.MiddleMouseHeld())
                 camera.MoveClamped(input.CursorVelocity, ScreenCenter, new Vector2(3200));
 
-            if (!Queue.CapturesMouse(input.CursorPosition))
+            if (Queue.CapturesMouse(input.CursorPosition))
+            {
+                foreach (TreeNode node in SubNodes.Values)
+                    if (node.State == NodeState.Hover)
+                        node.State = NodeState.Normal;
+            }
+            else
             {
                 foreach (RootNode root in RootNodes.Values)
                 {
