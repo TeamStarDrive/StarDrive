@@ -69,7 +69,7 @@ namespace Ship_Game
             foreach (Ship orbital in OrbitalStations)
             {
                 if (orbital.ShipData.Role == role && !orbital.ShipData.IsShipyard  // shipyards are not defense stations
-                                                  && !CountsAsHabitat(orbital.ShipData)
+                                                  && !IsOwnHabitat(orbital)
                                                   && !orbital.IsConstructor)
                 {
                     orbitalList.Add(orbital);
@@ -460,6 +460,9 @@ namespace Ship_Game
 
         // with the Orbital Habitats rule off, a station with a habitat module is an ordinary station
         public bool CountsAsHabitat(IShipDesign design) => design.IsHabitat && Universe?.P.OrbitalHabitats == true;
+
+        // another empire's habitat in this orbit, boarded or taken by rebels, is handled like any foreign orbital
+        public bool IsOwnHabitat(Ship orbital) => CountsAsHabitat(orbital.ShipData) && orbital.Loyalty == Owner;
 
         // Used when mostly the player places orbital in orbit of unowned planet
         public void TryRemoveExcessOrbital(Ship orbital)

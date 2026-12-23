@@ -132,6 +132,34 @@ public class HabitatGovernorTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ABoardedHabitatIsNoLongerChargedToTheOldOwnersCivilianBudget()
+    {
+        Ship habitat = AddHabitat();
+        CountOrbitalUpkeep();
+        Assert.IsTrue(Colony.HabitatMaintenance > 0f, "setup: the habitat's upkeep is civilian");
+
+        habitat.LoyaltyChangeFromBoarding(Enemy, addNotification: false);
+        RunObjectsSim(TestSimStep);
+        AssertEqual(Enemy, habitat.Loyalty, "setup: the boarders take it");
+        CountOrbitalUpkeep();
+        AssertEqual(0f, Colony.HabitatMaintenance, "a habitat another empire boarded is charged like any captured platform");
+    }
+
+    [TestMethod]
+    public void TheGovernorScrapsABoardedHabitatLikeAnyCapturedPlatform()
+    {
+        Ship habitat = AddHabitat();
+        habitat.LoyaltyChangeFromBoarding(Enemy, addNotification: false);
+        RunObjectsSim(TestSimStep);
+        AssertEqual(Enemy, habitat.Loyalty, "setup: the boarders take it");
+        Assert.IsTrue(Colony.OrbitalStations.Contains(habitat), "setup: still in this planet's orbit");
+
+        Colony.SetWantedPlatforms(0);
+        Colony.DoGoverning();
+        Assert.IsFalse(habitat.Active, "a foreign habitat in the orbit is removed, as a foreign platform would be");
+    }
+
+    [TestMethod]
     public void ASecondHabitatMustFitTheCivilianBudgetAfterTheFirstsUpkeep()
     {
         ReadyToBuildHabitat();

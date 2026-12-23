@@ -36,7 +36,9 @@ Four module XML fields, named and measured like the building ones:
 - Only at the builder's own planets: never at an unowned or foreign planet, never in deep space. A habitat whose
   constructor arrives after the planet changed hands is removed and its cost refunded.
 - It can be boarded and taken by rebels like any station. A captured habitat stops giving its bonus to the planet, so
-  the extra population leaves a little each turn (none during combat); retaking it brings the bonus back.
+  the extra population leaves a little each turn (none during combat); retaking it brings the bonus back. While it
+  sits in the old owner's orbit it is treated like any foreign orbital there: the governor can scrap it, and its upkeep
+  is not charged to that planet's civilian budget.
 - It moves with its planet when the planet is invaded or traded.
 - A planet left to no one (the colony wiped out) loses its habitats.
 - A refit never turns a habitat into another orbital or another orbital into a habitat. The AI never refits one.
