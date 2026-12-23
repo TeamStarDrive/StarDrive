@@ -24,6 +24,7 @@ public sealed class ChainLightningRenderer : IDisposable
     const float FarPieceLength = 120f;
     const int ForkDepth = 3;
     const float StrandSplit = 0.67f;
+    const float ThicknessShare = 0.5f; // a bolt is BeamThickness wide, half a normal beam's width
     const float JumpThickness = 0.55f;
     const float AfterglowLevel = 0.3f;
     const float GhostStart = 0.3f;
@@ -223,7 +224,7 @@ public sealed class ChainLightningRenderer : IDisposable
         float period = 1f / w.ChainRestrikes;
         float secondsIn = SecondsIntoStrike(bolt.Id, simTime, w.ChainRestrikes, out long strike);
         float groupThickness = Math.Min(MaxGroupThickness, 1f + ExtraWeaponThickness * (weapons - 1));
-        float thickness = Math.Max(2f, bolt.Thickness) * groupThickness;
+        float thickness = Math.Max(1f, bolt.Thickness * ThicknessShare) * groupThickness;
         thickness = Math.Max(thickness, MinTrunkPixels * 0.5f * WorldPerPixel);
         Z = bolt.BeamHeight;
 
@@ -433,9 +434,17 @@ public sealed class ChainLightningRenderer : IDisposable
             points[i] = before * 0.25f + here * 0.5f + points[i + 1] * 0.25f;
             before = here;
         }
+        // irregular, as real lightning: uneven pieces, straighter runs, now and then a sharper kink
         float jitter = crackle * roughness;
+        Vector2 along = (b - a) / length;
+        float pieceLength = length / n;
         for (int i = 1; i < n; ++i)
-            points[i] += side * (Jag(seed + 104729, i) * jitter);
+        {
+            bool straightRun = Noise(seed + 31337, i / 3) < -0.2f;
+            float kink = Noise(seed + 4242, i) > 0.8f ? 2.5f : 1f;
+            float wiggle = straightRun ? 0f : Jag(seed + 104729, i) * jitter * kink;
+            points[i] += side * wiggle + along * (Noise(seed + 977, i) * 0.35f * pieceLength);
+        }
         return n;
     }
 
@@ -547,7 +556,12 @@ public sealed class ChainLightningRenderer : IDisposable
         TrianglesBuilt += (count - 1) * 2;
     }
 
-    static Color Faded(Color c, float alpha) => new(c.R, c.G, c.B, (byte)(255f * alpha.Clamped(0f, 1f)));
+    // premultiplied, as the stacking blend ignores alpha
+    internal static Color Faded(Color c, float alpha)
+    {
+        float a = alpha.Clamped(0f, 1f);
+        return new((byte)(c.R * a), (byte)(c.G * a), (byte)(c.B * a), (byte)(255f * a));
+    }
 
     // a repeatable number in [-1, 1] for a seed and an index: no Random object, no allocation
     static float Noise(int seed, int index)
@@ -612,11 +626,20 @@ public sealed class ChainLightningRenderer : IDisposable
         NumImpactVertices = 0;
     }
 
+    // overlapping bolts keep the brighter of their glows instead of adding up to white, so ships stay visible in big fights
+    internal static readonly BlendState StackingBlend = new()
+    {
+        Name = "ChainLightningStacking",
+        ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One, ColorBlendFunction = BlendFunction.Max,
+        AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One, AlphaBlendFunction = BlendFunction.Max,
+    };
+
     void DrawBatch(VertexPositionColorTexture[] vertices, int numVertices, short[] indices, int triangles, Texture2D texture, bool wrap)
     {
         if (Device == null)
             return;
         RenderStates.BasicBlendMode(Device, additive: true, depthWrite: false);
+        Device.BlendState = StackingBlend;
         SamplerState sampler = Device.SamplerStates[0];
         Device.SamplerStates[0] = wrap ? SamplerState.LinearWrap : SamplerState.LinearClamp;
         Fx.Texture = texture;
@@ -653,7 +676,7 @@ public sealed class ChainLightningRenderer : IDisposable
             float fromCenter = Math.Abs((x + 0.5f) / width - 0.5f) * 2f;
             float glow = (float)Math.Exp(-fromCenter * fromCenter * 4f) * (1f - fromCenter);
             for (int y = 0; y < height; ++y)
-                pixels[y * width + x] = new Color(1f, 1f, 1f, glow);
+                pixels[y * width + x] = new Color(glow, glow, glow, glow);
         }
         return CreateTexture(device, width, height, pixels);
     }
@@ -670,7 +693,7 @@ public sealed class ChainLightningRenderer : IDisposable
                 float dy = (y + 0.5f) / size * 2f - 1f;
                 float d = (float)Math.Sqrt(dx * dx + dy * dy);
                 float glow = d >= 1f ? 0f : (float)Math.Exp(-d * d * 4f) * (1f - d);
-                pixels[y * size + x] = new Color(1f, 1f, 1f, glow);
+                pixels[y * size + x] = new Color(glow, glow, glow, glow);
             }
         }
         return CreateTexture(device, size, size, pixels);

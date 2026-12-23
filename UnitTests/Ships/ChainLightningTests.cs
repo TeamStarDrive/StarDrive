@@ -472,6 +472,56 @@ public class ChainLightningTests : StarDriveTest
         }
     }
 
+    static Vector2[] PathOf(float length, float crackle, int depth = 6)
+    {
+        var path = new Vector2[257];
+        ChainLightningRenderer.BuildPath(path, new Vector2(0f, 0f), new Vector2(0f, -length), new Vector2(1f, 0f), length,
+                                         seed: 11, depth, roughness: 1f, curve: 0f, crackle, minZigzag: 0f);
+        return path;
+    }
+
+    [TestMethod]
+    public void TheBoltsPiecesAreUnevenNotAnEvenSpring()
+    {
+        Vector2[] path = PathOf(2000f, crackle: 4f);
+        float shortest = float.MaxValue, longest = 0f;
+        for (int i = 0; i < 64; ++i)
+        {
+            float along = path[i].Y - path[i + 1].Y; // the bolt runs straight down
+            shortest = Math.Min(shortest, along);
+            longest = Math.Max(longest, along);
+        }
+        Assert.IsTrue(shortest > 0f, "the points still run in order along the bolt");
+        Assert.IsTrue(longest > shortest * 1.5f, $"some pieces are much longer than others ({shortest:0} to {longest:0})");
+    }
+
+    [TestMethod]
+    public void TheSmallWigglesHaveStraightRunsAndSharperKinks()
+    {
+        const float crackle = 10f; // roughness 1: an ordinary wiggle is at most 10 to the side
+        Vector2[] plain = PathOf(2000f, crackle: 0f), wiggled = PathOf(2000f, crackle);
+        int still = 0;
+        float widest = 0f;
+        for (int i = 1; i < 64; ++i)
+        {
+            float wiggle = Math.Abs(wiggled[i].X - plain[i].X);
+            if (wiggle < 0.001f)
+                ++still;
+            widest = Math.Max(widest, wiggle);
+        }
+        Assert.IsTrue(still >= 3, $"some runs of the bolt have no small wiggle at all ({still} points)");
+        Assert.IsTrue(widest > crackle, $"and now and then a kink sharper than the ordinary wiggle ({widest:0.0})");
+    }
+
+    [TestMethod]
+    public void OverlappingBoltsKeepTheBrighterGlowInsteadOfAddingUp()
+    {
+        AssertEqual(Microsoft.Xna.Framework.Graphics.BlendFunction.Max, ChainLightningRenderer.StackingBlend.ColorBlendFunction,
+                    "two bolts over one spot show the brighter, so a big fight never blows out to white");
+        Microsoft.Xna.Framework.Color half = ChainLightningRenderer.Faded(new Microsoft.Xna.Framework.Color(200, 100, 50), 0.5f);
+        Assert.IsTrue(half.R == 100 && half.G == 50 && half.B == 25, "a faded color is darkened, as the max blend ignores alpha");
+    }
+
     [TestMethod]
     public void AShortThickBoltZigzagsWiderThanAThinOne()
     {
