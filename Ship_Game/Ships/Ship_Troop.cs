@@ -126,9 +126,9 @@ namespace Ship_Game.Ships
             }
         }
 
-        public void TryLandSingleTroopOnShip(Ship targetShip)
+        public void TryLandSingleBoarderOnShip(Ship targetShip)
         {
-            if (GetOurFirstTroop(out Troop first))
+            if (GetOurFirstBoarder(out Troop first))
                 first.LandOnShip(targetShip);
         }
 
@@ -143,6 +143,37 @@ namespace Ship_Game.Ships
             }
             troop = null;
             return false;
+        }
+
+        public bool GetOurFirstBoarder(out Troop troop)
+        {
+            var ourTroops = OurTroops.AsSpan();
+            for (int i = 0; i < ourTroops.Length; ++i)
+            {
+                troop = ourTroops[i];
+                if (troop is { CanBoard: true })
+                    return true;
+            }
+            troop = null;
+            return false;
+        }
+
+        public bool HasOurBoarders => GetOurFirstBoarder(out _);
+
+        public float GetOurBoardingStrength(int maxBoarders)
+        {
+            float strength = 0;
+            int boarders = 0;
+            var ourTroops = OurTroops.AsSpan();
+            for (int i = 0; i < ourTroops.Length && boarders < maxBoarders; ++i)
+            {
+                if (ourTroops[i] is { CanBoard: true } troop)
+                {
+                    strength += troop.Strength;
+                    ++boarders;
+                }
+            }
+            return strength;
         }
 
         public IReadOnlyList<Troop> GetOurTroops(int maxTroops = 0)
@@ -182,6 +213,12 @@ namespace Ship_Game.Ships
         }
 
         public int LandTroopsOnShip(Ship targetShip, int maxTroopsToLand = 0)
+            => LandOnShip(targetShip, maxTroopsToLand, boardersOnly: false);
+
+        public int LandBoardersOnShip(Ship targetShip, int maxBoardersToLand = 0)
+            => LandOnShip(targetShip, maxBoardersToLand, boardersOnly: true);
+
+        int LandOnShip(Ship targetShip, int maxTroopsToLand, bool boardersOnly)
         {
             int landed = 0;
             // NOTE: Need to create a copy of TroopList here,
@@ -191,6 +228,8 @@ namespace Ship_Game.Ships
             {
                 if (maxTroopsToLand != 0 && landed >= maxTroopsToLand)
                     break;
+                if (boardersOnly && !troopsToLand[i].CanBoard)
+                    continue;
 
                 troopsToLand[i].LandOnShip(targetShip);
                 ++landed;

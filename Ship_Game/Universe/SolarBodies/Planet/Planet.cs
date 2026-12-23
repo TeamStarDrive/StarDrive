@@ -109,6 +109,7 @@ namespace Ship_Game
         public bool Safe => !Quarantine && !MightBeAWarZone(Owner);
 
         public int NumTroopsCanLaunchFor(Empire empire) => Troops.NumTroopsCanLaunchFor(empire);
+        public int NumBoardersCanLaunchFor(Empire empire) => Troops.NumBoardersCanLaunchFor(empire);
 
         public bool AnyOfOurTroops(Empire us)           => Troops.WeHaveTroopsHere(us);
         public int RoomForSquads(Empire us)             => Troops.RoomFor(us);

@@ -31,7 +31,7 @@ namespace Ship_Game.AI.CombatTactics
             if (!Owner.Loyalty.IsFaction && !ordered && target != null && !BoardsOnItsOwn(target.ShipData.Role))
                 return;
 
-            float totalTroopStrengthToCommit = Owner.Carrier.MaxTroopStrengthInShipToCommit + Owner.Carrier.MaxTroopStrengthInSpaceToCommit;
+            float totalTroopStrengthToCommit = Owner.Carrier.MaxBoardingStrengthInShipToCommit + Owner.Carrier.MaxBoardingStrengthInSpaceToCommit;
             if (totalTroopStrengthToCommit <= 0)
                 return;
 
@@ -58,20 +58,21 @@ namespace Ship_Game.AI.CombatTactics
                 return false;
 
             bool sendingTroops = false;
-            float totalTroopStrengthToCommit = Carrier.MaxTroopStrengthInShipToCommit + Carrier.MaxTroopStrengthInSpaceToCommit;
+            float inSpace = Carrier.MaxBoardingStrengthInSpaceToCommit;
+            float totalTroopStrengthToCommit = Carrier.MaxBoardingStrengthInShipToCommit + inSpace;
             float enemyStrength = targetShip.BoardingDefenseTotal / 2;
 
             if ((ordered || totalTroopStrengthToCommit > enemyStrength)
                 && (Owner.Loyalty.IsFaction || ordered || targetShip.GetStrength() > 0f))
             {
-                if (Carrier.MaxTroopStrengthInSpaceToCommit.AlmostZero() || Carrier.MaxTroopStrengthInSpaceToCommit < enemyStrength)
+                if (inSpace.AlmostZero() || inSpace < enemyStrength)
                     // This will launch salvos of assault shuttles if possible
-                    sendingTroops = Carrier.ScrambleAssaultShips(enemyStrength);
+                    sendingTroops = Carrier.ScrambleAssaultShips(enemyStrength, boarding: true);
 
                 for (int i = 0; i < Carrier.AllTroopBays.Length; i++)
                 {
                     ShipModule hangar = Carrier.AllTroopBays[i];
-                    if (hangar.TryGetHangarShipActive(out Ship hangarShip))
+                    if (hangar.TryGetHangarShipActive(out Ship hangarShip) && hangarShip.HasOurBoarders)
                     {
                         sendingTroops = true;
                         if (!hangarShip.AI.HasPriorityOrder && hangarShip.AI.State != AIState.Boarding && hangarShip.AI.State != AIState.Resupply)

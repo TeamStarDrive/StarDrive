@@ -526,6 +526,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   damage alone while its rifle keeps those ranges. The damage per second the screens show is the whole chance with any `HitChanceBonus`,
   and leaves the fight out. Boarding and landing still go by strength, so a squad's speed and stance count there too,
   though they mean nothing aboard (3186, phase 6).
+- Only infantry boards ships: a vehicle or airborne squad never goes aboard an enemy ship, by shuttle, transporter or
+  troop ship, a planet sends only infantry against bombers, and the AI weighs only its infantry against a ship's
+  boarding defense. Vehicles land on planets as before (3564).
 - Each empire remembers the enemy forces its own ground fights meet (3380). When a fight starts, a squad joins it or
   a combat building is finished during it, and every 5 s while it goes on, so that a war declared during a fight
   counts, each empire there notes every squad of an empire it is at war with, as soldiers or as a vehicle with its
@@ -722,9 +725,10 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 6
 
-- Boarding with squads of units (3186, designed by 3564-3577): only infantry boards, the mechanical boarding
-  defense becomes the ship's internal defenses with 10 HP a point and `Globals.yaml` settings, and sickbays heal in
-  boarding fights and across their fleet. A badly wounded squad falling back to the staging area to launch (3297).
+- Boarding with squads of units (3186, designed by 3564-3577; only infantry boarding is built, 3564): the
+  mechanical boarding defense becomes the ship's internal defenses with 10 HP a point and `Globals.yaml` settings,
+  and sickbays heal in boarding fights and across their fleet. A badly wounded squad falling back to the staging
+  area to launch (3297).
 - The colony screen's troops tab (3298), what it shows to be decided, and bombing on the field (3318).
 - Battle progress on the colony screen in place of the planet's grid (3530), and air defense in place of landing
   injuries (3525, 3529).
@@ -2271,7 +2275,7 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   the boarding half of the 2980 and 2981 review in phase 1's notes, and a ship's mechanical boarding defense of 10,
   30 or 50 weighing more against a squad since a fresh Space Marines squad rates about 16 in place of 20 (3276, 3557).
   Designed 2026-12-23 (3564-3577):
-  - Only infantry boards and fights aboard; vehicle and airborne squads never board (3564).
+  - Only infantry boards and fights aboard; vehicle and airborne squads never board (3564). Built in part 1.
   - The fight: every tick, all at point-blank, nobody moving; each soldier fires at full hit chance, with the field's
     damage, armor, piercing, shields, crits and healing kits (3565).
   - The mechanical boarding defense becomes the ship's internal defenses: 10 HP a point, falling with their modules

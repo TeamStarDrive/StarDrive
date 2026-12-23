@@ -61,6 +61,18 @@ namespace Ship_Game
                 return TroopsHere.Count(t => t.Loyalty == empire && t.CanLaunch);
         }
 
+        public int NumBoardersCanLaunchFor(Empire empire)
+        {
+            int boarders = 0;
+            lock (TroopsHere)
+            {
+                for (int i = 0; i < TroopsHere.Count; ++i)
+                    if (TroopsHere[i] is { CanBoard: true, CanLaunch: true } troop && troop.Loyalty == empire)
+                        ++boarders;
+            }
+            return boarders;
+        }
+
         [StarData]  float InCombatTimer;
         [StarData]  float GroundTurnTimer;
         int NumInvadersLast;

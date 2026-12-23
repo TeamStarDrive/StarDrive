@@ -96,6 +96,7 @@ namespace Ship_Game
         /// </summary>
         [XmlIgnore] public bool CanLaunch => CanLaunchOutsideFight && !InGroundFight;
         [XmlIgnore] public bool IsVehicle => TargetType == TargetType.Hard;
+        [XmlIgnore] public bool CanBoard => !IsVehicle;
         [XmlIgnore] public bool IsCreature => !IsVehicle && !ResourceManager.AnyTechUnlocksTroop(Name);
 
         [XmlIgnore] bool CanLaunchOutsideFight => HostPlanet?.Owner == null || Loyalty.isPlayer ? !LandedThisTurn : !LandedThisTurn && IsHealthFull;

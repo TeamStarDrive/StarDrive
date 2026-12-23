@@ -249,23 +249,24 @@ namespace Ship_Game.Ships
             }
         }
 
-        public float MaxTroopStrengthInSpaceToCommit
+        public float MaxBoardingStrengthInShipToCommit
+            => Owner == null ? 0f : Owner.GetOurBoardingStrength(AvailableAssaultShuttles);
+
+        public float MaxBoardingStrengthInSpaceToCommit
         {
             get
             {
-                if (Owner == null || AllTroopBays.Length == 0)
+                if (Owner == null)
                     return 0f;
 
-                //try to fix sentry bug : https://sentry.io/blackboxmod/blackbox/issues/628038060/
-                float troopStrength = AllTroopBays.Sum(hangar =>
+                float strength = 0f;
+                ShipModule[] bays = AllTroopBays;
+                for (int i = 0; i < bays.Length; ++i)
                 {
-                    if (hangar.TryGetHangarShip(out Ship ship) && ship.Active && ship.GetOurFirstTroop(out Troop first))
-                        return first.Strength;
-
-                    return 0;
-                });
-
-                return troopStrength;
+                    if (bays[i].TryGetHangarShip(out Ship ship) && ship.Active && ship.GetOurFirstBoarder(out Troop boarder))
+                        strength += boarder.Strength;
+                }
+                return strength;
             }
         }
 
@@ -331,7 +332,7 @@ namespace Ship_Game.Ships
 
         public void ScrambleAllAssaultShips() => ScrambleAssaultShips(0);
 
-        public bool ScrambleAssaultShips(float strengthNeeded, int maxShuttles = int.MaxValue)
+        public bool ScrambleAssaultShips(float strengthNeeded, int maxShuttles = int.MaxValue, bool boarding = false)
         {
             if (Owner == null || !Owner.HasOurTroops)
                 return false;
@@ -348,7 +349,11 @@ namespace Ship_Game.Ships
                     if ((limitAssaultSize && strengthNeeded < 0) || maxShuttles <= 0)
                         break;
 
-                    if (Owner.GetOurFirstTroop(out Troop troop) &&
+                    if (boarding && hangar.TryGetHangarShipActive(out Ship shuttleOut) && !shuttleOut.HasOurBoarders)
+                        continue;
+
+                    Troop troop;
+                    if ((boarding ? Owner.GetOurFirstBoarder(out troop) : Owner.GetOurFirstTroop(out troop)) &&
                         hangar.LaunchBoardingParty(troop, out _))
                     {
                         sentAssault = true;
