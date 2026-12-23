@@ -195,11 +195,13 @@ namespace Ship_Game.GameScreens
                     bitmap.Dispose();
                     bitmap = scaled;
                 }
-                int hotX = (int)(bitmap.Width * hotSpotX);
-                int hotY = (int)(bitmap.Height * hotSpotY);
-                wrappedCursor.OSCursor = CreateCursorNoResize(bitmap, hotX, hotY);
-                bitmap.Dispose();
-                wrappedCursor.HotSpot = new Vector2(hotX, hotY);
+                using (bitmap)
+                {
+                    int hotX = (int)(bitmap.Width * hotSpotX);
+                    int hotY = (int)(bitmap.Height * hotSpotY);
+                    wrappedCursor.OSCursor = CreateCursorNoResize(bitmap, hotX, hotY);
+                    wrappedCursor.HotSpot = new Vector2(hotX, hotY);
+                }
             }
             return wrappedCursor;
         }
