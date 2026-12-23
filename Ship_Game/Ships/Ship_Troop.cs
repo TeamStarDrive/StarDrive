@@ -421,14 +421,14 @@ namespace Ship_Game.Ships
         
         void UpdateTroops(FixedSimTime timeSinceLastUpdate)
         {
+            CalcTroopBoardingDefense();
+            FollowBoardingDefenseMax();
             if (OurTroops.Count == 0 && HostileTroops.Count == 0)
             {
-                TroopBoardingDefense = 0f;
                 TroopUpdateTimer = Universe.P.TurnTimer;
                 return;
             }
 
-            CalcTroopBoardingDefense();
             TroopUpdateTimer -= timeSinceLastUpdate.FixedTime;
             if (TroopUpdateTimer > 0)
                 return;
@@ -460,10 +460,11 @@ namespace Ship_Game.Ships
                     TroopCombatDefenseTurn(hostilesAvgLevel);
                 }
 
-                if (OurTroops.Count == 0 &&
+                if (!HasOurBoarders &&
                     CurrentMechanicalBoardingDefense <= 0f &&
                     HostileTroops.Count > 0) // enemy troops won:
                 {
+                    KillAllTroops();
                     LoyaltyChangeFromBoarding(HostileTroops[0].Loyalty);
                 }
             }
@@ -501,20 +502,46 @@ namespace Ship_Game.Ships
             }
         }
 
+        public const float VehicleBoardingDefenseShare = 0.5f;
+
         void CalcTroopBoardingDefense()
         {
-            TroopBoardingDefense = 0f;
+            float infantry = 0f, vehicles = 0f;
             for (int i = 0; i < OurTroops.Count; i++)
             {
                 Troop troop = OurTroops[i];
-                TroopBoardingDefense += troop.Strength;
+                if (troop == null)
+                    continue;
+                if (troop.CanBoard)
+                    infantry += troop.Strength;
+                else
+                    vehicles += troop.Strength;
             }
+            TroopBoardingDefense = infantry;
+            VehicleBoardingDefense = vehicles * VehicleBoardingDefenseShare;
+        }
+
+        void FollowBoardingDefenseMax()
+        {
+            float max = BoardingDefenseMax;
+            float left = CurrentMechanicalBoardingDefense;
+            if (max < BoardingDefenseMaxSeen)
+                left -= BoardingDefenseMaxSeen - max;
+            BoardingDefenseMaxSeen = max;
+            CurrentMechanicalBoardingDefense = left.Clamped(0f, max);
+        }
+
+        void StartBoardingDefenseFull()
+        {
+            CalcTroopBoardingDefense();
+            CurrentMechanicalBoardingDefense = BoardingDefenseMax;
+            BoardingDefenseMaxSeen = CurrentMechanicalBoardingDefense;
         }
 
             void TroopCombatDefenseTurn(float hostilesAvgLevel)
         {
 
-            if (OurTroops.Count == 0 && CurrentMechanicalBoardingDefense.AlmostEqual(0))
+            if (!HasOurBoarders && CurrentMechanicalBoardingDefense.AlmostEqual(0))
                 return;
 
             float ourCombinedDefense      = 0f;
@@ -525,6 +552,8 @@ namespace Ship_Game.Ships
 
             foreach (Troop troop in OurTroops)
             {
+                if (!troop.CanBoard)
+                    continue;
                 float strength = troop.Strength;
                 for (int i = 0; i < strength; ++i)
                     if (Loyalty.Random.RollDice(troop.BoardingStrength))
@@ -561,6 +590,8 @@ namespace Ship_Game.Ships
             // spend rest of the attack strength to damage defending troops
             foreach (Troop goodGuy in OurTroops.ToArray()) // OurTroops will be modified
             {
+                if (!goodGuy.CanBoard)
+                    continue;
                 if (remainingAttack > 0)
                     goodGuy.DamageTroop(this, ref remainingAttack);
                 else 

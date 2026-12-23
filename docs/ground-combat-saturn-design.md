@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3577 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3579 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -529,6 +529,13 @@ A tech unlocks pieces as it unlocks ground weapons:
 - Only infantry boards ships: a vehicle or airborne squad never goes aboard an enemy ship, by shuttle, transporter or
   troop ship, a planet sends only infantry against bombers, and the AI weighs only its infantry against a ship's
   boarding defense. Vehicles land on planets as before (3564).
+- A ship's mechanical boarding defense, its internal defenses: a vehicle or airborne squad aboard adds half its
+  strength to their most while aboard, and the ship's troop defense counts only its infantry (3567). What is left of
+  them only falls with their most: a vehicle leaving, or a command module destroyed or without power, takes its points
+  from it, never below 0, and a rise in their most, a vehicle arriving or a module back, leaves it to repair (3569,
+  3579). They repair out of combat, up to their most with the vehicles' share, and not while boarders are aboard.
+  Boarders take the ship once no infantry and no defenses are left, and the vehicles aboard are lost with it (3567).
+  The fight itself still rolls dice on strength, the vehicles out of it, until step 1's fight is built (3565).
 - Each empire remembers the enemy forces its own ground fights meet (3380). When a fight starts, a squad joins it or
   a combat building is finished during it, and every 5 s while it goes on, so that a war declared during a fight
   counts, each empire there notes every squad of an empire it is at war with, as soldiers or as a vehicle with its
@@ -725,10 +732,10 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 6
 
-- Boarding with squads of units (3186, designed by 3564-3577; only infantry boarding is built, 3564): the
-  mechanical boarding defense becomes the ship's internal defenses with 10 HP a point and `Globals.yaml` settings,
-  and sickbays heal in boarding fights and across their fleet. A badly wounded squad falling back to the staging
-  area to launch (3297).
+- Boarding with squads of units (3186, designed by 3564-3577; only infantry boarding and the defenses' size are
+  built, 3564, 3567, 3569): the mechanical boarding defense becomes the ship's internal defenses with 10 HP a
+  point and `Globals.yaml` settings, and sickbays heal in boarding fights and across their fleet. A badly wounded
+  squad falling back to the staging area to launch (3297).
 - The colony screen's troops tab (3298), what it shows to be decided, and bombing on the field (3318).
 - Battle progress on the colony screen in place of the planet's grid (3530), and air defense in place of landing
   injuries (3525, 3529).
@@ -1401,6 +1408,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3575 | A: a sickbay also heals the squads aboard the other ships of its fleet within its sensor range, after its own ship's, so one hospital ship gets an invasion's squads back between waves. B kept it to its own ship (Gilad, 2026-12-23). |
 | 3576 | A: a sickbay heals during space combat too, being inside the ship; a colony's healing of the ships in its orbit still waits for the combat to end (Gilad, 2026-12-23). |
 | 3577 | A: the internal defenses' other numbers, 10 HP a point, armor 10, AP resist 2 and the 50% hit chance, are `Globals.yaml` settings beside the shot's damage, so a mod can tune them all (Gilad, 2026-12-23). |
+| 3578 | A: PR #598's round 4 is reviewed once its author's change for UI Scale off (a smaller back buffer stretched on present) is in, all in one round (Gilad, 2026-12-23). |
+| 3579 | B: what is left of the internal defenses only falls with their most: a vehicle leaving, or a module destroyed or without power, takes its points from what is left, never below 0, and a rise in their most, a vehicle arriving or a module back, leaves what is left as it is, repair refilling it between fights. So a vehicle that arrives and leaves during a fight costs the defenses its share. A, keeping what fell below 0 so that a rise gives back only what is not broken, was the other; part 2's first build moved what was left both ways, and a module back mid-fight gave back more than was left (Gilad, 2026-12-23, from the part 2 review). |
 
 ## How ground combat worked before Saturn
 
@@ -2282,7 +2291,9 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     (3569), armor 10 and AP resist 2, broken first with hard damage, firing 20-damage soft shots at 50%, one a second
     for every 10 points left, at 40% while EMPed (3566, 3570, 3573). Vehicle and airborne squads aboard add half their
     strength to them and are lost with the ship (3567). Their shot damage, HP a point, armor, AP resist and hit chance
-    are `Globals.yaml` settings (3573, 3577).
+    are `Globals.yaml` settings (3573, 3577). Built in part 2: their size with the vehicles' share, their fall with
+    their modules and vehicles, a rise left to repair (3579), no repair while boarders are aboard, and the vehicles lost
+    with the ship.
   - Sickbays heal the crew in a boarding fight, heal in space combat, and heal the squads aboard their fleet's ships
     within sensor range (3574-3576).
   - The ship info panel's Intruders view: the tug of war with the defenses shaded, and the defenses' own bar (3568,
@@ -2345,8 +2356,9 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     defense" gives the command modules' points and the troops' Strength; the points are the internal defenses' HP,
     armor and fire, falling with their modules, with half the vehicles' strength added (3566, 3567, 3569, 3573).
     "Capture", "Ordering a boarding" and "Boarding on its own" ("can send enough troops"): only infantry boards and
-    counts, and vehicles aboard are lost with the ship (3564, 3567). "Crew-killing weapons" to check once the
-    defenses are HP.
+    counts, and vehicles aboard are lost with the ship (3564, 3567). "Boarding defense", "repairs itself out of
+    combat": not while boarders are aboard either, and only what falls rises again by repair (3566, 3579).
+    "Crew-killing weapons" to check once the defenses are HP.
   - The Shipboard Medicine tech and the Sickbay module's description (`BB_Tech_ShipboardMedicine_Desc`, text 2039):
     sickbays "slowly heal any troops stationed there"; they heal the crew in a boarding fight, in space combat and
     the squads aboard their fleet's ships too (3574-3576). The same in the sickbay's Heal stat tooltip
@@ -2357,7 +2369,8 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     defenses' shots hit a random soldier (3565, 3573). Its kits section, "in a tile's fight" and "heal nothing
     outside a fight": kits heal in a boarding fight too (3565).
   - The assault bay's description (`ThisHangarBayWillLaunch`): its shuttles board with infantry only, though they
-    still land vehicles on planets (3564).
+    still land vehicles on planets (3564), and a ship's boarding defense is "lowered by the power of the troops
+    leaving": by a vehicle's half its strength, from the internal defenses (3567).
   - The module stat tooltip (`IndicatesTheCombatStrengthAdded`), "the combat strength added to this ship versus
     boarding actions": the points of internal defenses, 10 HP each (3566). The crew-killing weapon's description
     (`AlthoughUselessAgainstShieldedTargets`) and the ship panel's defense tooltip (`IndicatesThisShipsCurrentDefense`)

@@ -248,6 +248,7 @@
     <Compile Include="Ships\HostilePlanetReachTests.cs" />
     <Compile Include="Ships\BoardingLandingTests.cs" />
     <Compile Include="Ships\InfantryOnlyBoardingTests.cs" />
+    <Compile Include="Ships\BoardingDefenseTests.cs" />
     <Compile Include="Ships\FleeTests.cs" />
     <Compile Include="Ships\TroopLandingTests.cs" />
     <Compile Include="Ships\TroopStrengthBonusTests.cs" />

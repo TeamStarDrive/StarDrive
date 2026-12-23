@@ -653,15 +653,13 @@ namespace Ship_Game.Ships
 
         void InitDefendingTroopStrength()
         {
-            TroopBoardingDefense = 0f;
-
             for (int i = 0; i < OurTroops.Count; i++)
             {
                 Troop troop = OurTroops[i];
                 troop.SetOwner(Loyalty);
                 troop.SetShip(this);
-                TroopBoardingDefense += troop.Strength;
             }
+            CalcTroopBoardingDefense();
         }
 
         void InitializeStatus(bool fromSave)
@@ -788,7 +786,7 @@ namespace Ship_Game.Ships
             {
                 PowerCurrent = PowerStoreMax;
                 InitShieldsPower(Stats.ShieldAmplifyPerShield);
-                CurrentMechanicalBoardingDefense = MechanicalBoardingDefense;
+                StartBoardingDefenseFull();
             }
 
             UpdateShields();
