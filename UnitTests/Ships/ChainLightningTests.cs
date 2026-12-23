@@ -632,10 +632,11 @@ public class ChainLightningTests : StarDriveTest
     [TestMethod]
     public void AStrikeCarriesItsLeftoverDamagePastAShieldItBreaks()
     {
-        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        Ship enemy = SpawnShip(Shielded, Enemy, new Vector2(0f, -1000f));
         ChainBeam bolt = Fire(enemy);
         ShipModule[] shields = enemy.GetShields().ToArray();
-        Assert.IsTrue(shields.Length > 0, "setup: the target has shields");
+        Assert.IsTrue(shields.Contains(enemy.RayHitTestSingle(bolt.Source, enemy.Position, ignoreShields: false)),
+                      "setup: a shield is the first thing on the line of fire");
         foreach (ShipModule s in shields)
             s.DamageShield(s.ShieldPower - 5f, null, out _); // a 40 damage strike breaks one with 35 to spare
         float hullBefore = enemy.Modules.Sum(m => m.Health);
