@@ -61,6 +61,39 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
+    public void TheVictoryMessageIsCenteredUnderTheTitle()
+    {
+        LoadAllGameData();
+        OnScreen(1920, 1080, 1, () =>
+        {
+            UniverseScreen u = OpenUniverse();
+            using var frame = new Microsoft.Xna.Framework.Graphics.RenderTarget2D(Game.GraphicsDevice, 1920, 1080);
+            Microsoft.Xna.Framework.Color[] Drawn(LocalizedText text)
+            {
+                var screen = new YouWinScreen(u, text);
+                Game.Manager.AddScreenAndLoadContent(screen);
+                Game.GraphicsDevice.SetRenderTarget(frame);
+                Game.GraphicsDevice.Clear(Microsoft.Xna.Framework.Color.Black);
+                screen.Draw(Game.Manager.SpriteBatch, new DrawTimes());
+                Game.GraphicsDevice.SetRenderTarget(null);
+                Game.Manager.RemoveScreen(screen);
+                var pixels = new Microsoft.Xna.Framework.Color[1920 * 1080];
+                frame.GetData(pixels);
+                return pixels;
+            }
+            var without = Drawn(LocalizedText.None);
+            var with = Drawn(new LocalizedText("Victory is yours", LocalizationMethod.RawText));
+            int left = int.MaxValue, right = -1;
+            for (int i = 0; i < with.Length; ++i)
+                if (with[i] != without[i])
+                    (left, right) = (System.Math.Min(left, i % 1920), System.Math.Max(right, i % 1920));
+            Assert.IsTrue(right > left, "setup: the message is drawn");
+            float middle = (left + right) / 2f;
+            Assert.IsTrue(System.Math.Abs(middle - 960) <= 3, $"the message runs from {left} to {right}, centered on {middle}, not 960");
+        });
+    }
+
+    [TestMethod]
     public void WindowsScalingIsReadFromTheDisplaysDpi()
     {
         System.Type program = typeof(GameBase).Assembly.GetType("Ship_Game.Program");
