@@ -240,15 +240,15 @@ public class HabitatStationTests : StarDriveTest
     }
 
     [TestMethod]
-    public void OnlyTheBiggestOfTwoDifferentModulesCounts()
+    public void TwoDifferentModulesAddUp()
     {
         ShipDesign mixed = ResourceManager.Ships.GetDesign("TEST_Habitat").GetClone("TEST Habitat Mixed");
         DesignSlot[] slots = mixed.GetOrLoadDesignSlots().ToArray();
-        int i = Array.FindIndex(slots, s => s.ModuleUID == "TEST_HabitatModule");
+        int i = Array.FindIndex(slots, s => s.ModuleUID == "PowerSolar");
         slots[i] = new DesignSlot(slots[i].Pos, "TEST_HabitatModuleSmall", slots[i].Size, 0, ModuleOrientation.Normal, null);
         mixed.SetDesignSlots(slots, updateRole: false);
-        Assert.IsTrue(mixed.GetOrLoadDesignSlots().Any(s => s.ModuleUID == "TEST_HabitatModule"), "setup: a +1 billion module stays");
-        AssertEqual(Bonus, mixed.HabitatMaxPopIncrease, "a +1 billion and a +0.4 billion module give +1 billion, not their sum");
+        Assert.IsTrue(mixed.GetOrLoadDesignSlots().Any(s => s.ModuleUID == "TEST_HabitatModule"), "setup: the +1 billion module stays");
+        AssertEqual(Bonus + 400f, mixed.HabitatMaxPopIncrease, "a +1 billion and a +0.4 billion module give +1.4 billion, as cargo or research modules add up");
     }
 
     [TestMethod]

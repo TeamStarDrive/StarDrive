@@ -95,8 +95,8 @@ public partial class ShipDesign
         int numBuildingsDeployed = 0;
         float baseResearchPerTurn = 0;
         float baseProcessingPerTurn = 0;
-        float maxModulePopIncrease = 0;
-        float maxModuleFood = 0, maxModuleCredits = 0, maxModuleResearch = 0;
+        float habitatPopIncrease = 0; // habitat modules add up, as cargo and research do; a negative value adds nothing
+        float habitatFood = 0, habitatCredits = 0, habitatResearch = 0;
         byte numConstructionModules = 0;
         byte numSalvageModules = 0;
 
@@ -127,10 +127,10 @@ public partial class ShipDesign
             baseOrdnanceMax += m.OrdinanceCapacity;
             baseResearchPerTurn += m.ResearchPerTurn;
             baseProcessingPerTurn += m.Refining;
-            maxModulePopIncrease = Math.Max(maxModulePopIncrease, m.MaxPopIncrease);
-            maxModuleFood        = Math.Max(maxModuleFood, m.PlusFlatFoodAmount);
-            maxModuleCredits     = Math.Max(maxModuleCredits, m.Income);
-            maxModuleResearch    = Math.Max(maxModuleResearch, m.PlusFlatResearchAmount);
+            habitatPopIncrease += Math.Max(0f, m.MaxPopIncrease);
+            habitatFood        += Math.Max(0f, m.PlusFlatFoodAmount);
+            habitatCredits     += Math.Max(0f, m.Income);
+            habitatResearch    += Math.Max(0f, m.PlusFlatResearchAmount);
 
             if (m.ModuleType == ShipModuleType.Construction)
                 numConstructionModules++;
@@ -205,13 +205,13 @@ public partial class ShipDesign
         IsCandidateForTradingBuild = IsFreighter && !IsConstructor;
         IsResearchStation = IsPlatformOrStation && BaseResearchPerTurn > 0;
         IsMiningStation   = IsPlatformOrStation && BaseRefiningPerTurn > 0;
-        bool hasHabitatModule = maxModulePopIncrease > 0 || maxModuleFood > 0 || maxModuleCredits > 0 || maxModuleResearch > 0;
+        bool hasHabitatModule = habitatPopIncrease > 0 || habitatFood > 0 || habitatCredits > 0 || habitatResearch > 0;
         bool otherKindOfStation = IsShipyard || IsResearchStation || IsMiningStation;
         IsHabitat             = IsPlatformOrStation && !otherKindOfStation && hasHabitatModule;
-        HabitatMaxPopIncrease = IsHabitat ? maxModulePopIncrease : 0;
-        HabitatFood           = IsHabitat ? maxModuleFood : 0;
-        HabitatCredits        = IsHabitat ? maxModuleCredits : 0;
-        HabitatResearch       = IsHabitat ? maxModuleResearch : 0;
+        HabitatMaxPopIncrease = IsHabitat ? habitatPopIncrease : 0;
+        HabitatFood           = IsHabitat ? habitatFood : 0;
+        HabitatCredits        = IsHabitat ? habitatCredits : 0;
+        HabitatResearch       = IsHabitat ? habitatResearch : 0;
         if (otherKindOfStation && hasHabitatModule)
             Log.Warning($"ShipDesign '{Name}' is a shipyard, research or mining station with a habitat module - it never counts as a habitat");
         IsDysonSwarmController  = Name == DysonSwarm.DysonSwarmControllerName;

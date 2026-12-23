@@ -6432,13 +6432,13 @@ namespace Ship_Game
         OrbitalHabitatsExtension = 7302,
         /// <summary>Stations and platforms with habitat modules add population, food, credits or research to the planet they orbit. Switched off, they can't be built and give nothing.</summary>
         OrbitalHabitatsExtensionTip = 7303,
-        /// <summary>Raises the max population of the planet its habitat orbits. Only the biggest such module on a habitat counts.</summary>
+        /// <summary>Raises the max population of the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
         HabitatPopulationTip = 7305,
-        /// <summary>Food per turn for the planet its habitat orbits. Only the biggest such module on a habitat counts.</summary>
+        /// <summary>Food per turn for the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
         HabitatFoodTip = 7306,
-        /// <summary>Income per turn for the planet its habitat orbits, taxed like a building's income. Only the biggest such module on a habitat counts.</summary>
+        /// <summary>Income per turn for the planet its habitat orbits, taxed like a building's income. Every such module on a habitat adds to it.</summary>
         HabitatCreditsTip = 7307,
-        /// <summary>Research per turn for the planet its habitat orbits. Only the biggest such module on a habitat counts.</summary>
+        /// <summary>Research per turn for the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
         HabitatResearchTip = 7308,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,

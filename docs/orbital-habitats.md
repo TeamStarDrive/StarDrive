@@ -21,7 +21,7 @@ Four module XML fields, named and measured like the building ones:
 - A station or platform design with at least one habitat module.
 - Never a shipyard, a research station or a mining station, even with a habitat module; the log warns about such a
   design.
-- Each bonus is the biggest module's on the design. Two modules of the same kind don't add up.
+- Every habitat module adds its bonuses to the others', as cargo or research modules do. A negative value adds nothing.
 
 ## What it gives
 
@@ -36,7 +36,7 @@ Four module XML fields, named and measured like the building ones:
 - Only at the builder's own planets: never at an unowned or foreign planet, never in deep space. A habitat whose
   constructor arrives after the planet changed hands is removed and its cost refunded.
 - It can be boarded and taken by rebels like any station. A captured habitat stops giving its bonus to the planet, so
-  the extra population leaves over a few turns; retaking it brings the bonus back.
+  the extra population leaves a little each turn (none during combat); retaking it brings the bonus back.
 - It moves with its planet when the planet is invaded or traded.
 - A planet left to no one (the colony wiped out) loses its habitats.
 - A refit never turns a habitat into another orbital or another orbital into a habitat. The AI never refits one.
@@ -51,6 +51,10 @@ Four module XML fields, named and measured like the building ones:
 | `MaxHabitatFoodPerPlanet` | 0 | as above, food per turn |
 | `MaxHabitatCreditsPerPlanet` | 0 | as above, credits per turn before tax |
 | `MaxHabitatResearchPerPlanet` | 0 | as above, research per turn |
+
+Since modules add up, a design packed with habitat modules has no ceiling unless these caps are set: a mod that adds
+habitat modules should set all four caps to suit its numbers. They stay 0 by default because vanilla has no habitat
+modules.
 
 Habitats also take orbital room: they count toward the 27-orbital limit of a planet like any station or platform.
 
