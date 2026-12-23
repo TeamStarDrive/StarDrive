@@ -260,16 +260,11 @@ public partial class UniverseState
 
     public Troop CreateRebelTroop(Empire rebelEmpire)
     {
-        foreach (string troopType in ResourceManager.TroopTypes)
-        {
-            if (rebelEmpire.WeCanBuildTroop(troopType) &&
-                ResourceManager.TryCreateTroop(troopType, rebelEmpire, out Troop troop))
-            {
-                troop.Description = rebelEmpire.data.TroopDescription.Text;
-                return troop;
-            }
-        }
-        return null;
+        string troopType = rebelEmpire.RebelTroopType();
+        if (troopType == null || !ResourceManager.TryCreateTroop(troopType, rebelEmpire, out Troop troop))
+            return null;
+        troop.Description = rebelEmpire.data.TroopDescription.Text;
+        return troop;
     }
 
     Empire CreateEmpireFromEmpireData(IEmpireData readOnlyData, bool isPlayer)

@@ -191,7 +191,7 @@ namespace Ship_Game
             Cursor.X = Cursor.X + (ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_168px_hover").Width + 7);
 
             Button MainMenu = new Button();
-            MainMenu.Rect = new Rectangle(res5.X + 52, 39, ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_132px").Width, ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_132px").Height);
+            MainMenu.Rect = new Rectangle((int)MainMenuButtonX(Universe.ScreenWidth), 39, ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_132px").Width, ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_132px").Height);
             MainMenu.NormalTexture = ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_132px_menu");
             MainMenu.HoverTexture = ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_132px_menu_hover");
             MainMenu.PressedTexture = ResourceManager.Texture("EmpireTopBar/empiretopbar_btn_132px_menu_pressed");
@@ -473,6 +473,9 @@ namespace Ship_Game
             }
             return false;
         }
+
+        public static float MainMenuButtonX(float screenWidth)
+            => (int)(screenWidth - ResourceManager.Texture("EmpireTopBar/empiretopbar_res5").Width) + 52;
 
         public GameScreen Open(string launches)
         {

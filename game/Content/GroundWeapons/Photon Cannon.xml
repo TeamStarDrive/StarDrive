@@ -5,18 +5,21 @@
 
   <UID>Photon Cannon</UID>
   <NameIndex>7323</NameIndex>
-  <DamageAmount>14</DamageAmount>
+  <GroundDamageSoft>20</GroundDamageSoft>
+  <GroundDamageHard>69</GroundDamageHard>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>5</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
   <GroundEffectiveRange>30</GroundEffectiveRange>
-  <GroundMaxRange>60</GroundMaxRange>
-  <GroundSpeed>-0.5</GroundSpeed>
-  <GroundCost>8.5</GroundCost>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundMaxRange>70</GroundMaxRange>
+  <GroundSpeed>-2</GroundSpeed>
+  <GroundCost>8</GroundCost>
+  <GroundMount>VA</GroundMount>
+  <Hits>x</Hits>
+  <AirborneSpeed>-5</AirborneSpeed>
   <GroundPicture>GroundWeapons/PhotonCannon</GroundPicture>
-  <ProjectileSpeed>300</ProjectileSpeed>
+  <ProjectileSpeed>200</ProjectileSpeed>
 
   <FireCueName>sd_weapon_pulse_alt2_01</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>

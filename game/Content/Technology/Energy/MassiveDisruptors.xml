@@ -16,4 +16,10 @@
   <BonusUnlocked />
   <TroopsUnlocked />
   <HullsUnlocked />
+  <GroundWeaponsUnlocked>
+    <UnlockedGroundWeapon>
+      <Name>Heavy Disruptor</Name>
+      <Type>ALL</Type>
+    </UnlockedGroundWeapon>
+  </GroundWeaponsUnlocked>
 </Technology>

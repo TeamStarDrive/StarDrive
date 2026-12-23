@@ -217,6 +217,26 @@ namespace UnitTests.Data
         }
 
         [TestMethod]
+        public void TheBattleRumbleSoundsAreDefinedTurnedDownAndReadable()
+        {
+            AudioConfig config = new();
+            WaveFormat format = WaveFormat.CreateIeeeFloatWaveFormat(44100, 2);
+            foreach (string id in BattleRumble.Cues)
+            {
+                SoundEffect effect = config.GetSoundEffect(id);
+                AssertTrue(effect != null, $"{id} is defined");
+                AssertEqual("Explosions", effect.Category.Name, $"{id}: among the explosions, where the fight's many shots cannot crowd it out");
+                AssertTrue(effect.Volume < config.GetSoundEffect("Explo1").Volume / 2f, $"{id}: a distant blast is quieter than a near one");
+                AssertGreaterThan(effect.Sounds.Length, 1, $"{id} picks among several sounds");
+                foreach (string sound in effect.Sounds)
+                {
+                    CachedSoundEffect cached = new(format, GetAudioPath(sound).FullName);
+                    AssertGreaterThan(cached.NumSamples, 44100 * 2, $"{sound} decodes to over a second of sound");
+                }
+            }
+        }
+
+        [TestMethod]
         public void CanCacheAudioData()
         {
             FileInfo fullPath = GetAudioPath("UI/sd_ui_notification_research_01.m4a");

@@ -5,13 +5,13 @@
   <Cost>20</Cost>
   <ShowOnPlanetList>true</ShowOnPlanetList>
   <IsCommodity>true</IsCommodity>
-  <Strength>35</Strength>
-  <CombatStrength>35</CombatStrength>
+  <GroundHP>1400</GroundHP>
+  <Attackable>true</Attackable>
   <SoftAttack>30</SoftAttack>
   <Defense>30</Defense>
   <HardAttack>30</HardAttack>
-  <GroundWeaponSlots>3</GroundWeaponSlots>
-  <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+  <GroundWeaponSlots>2</GroundWeaponSlots>
+  <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
   <MaxPopIncrease>800</MaxPopIncrease>
   <CreditsPerColonist>.25</CreditsPerColonist>
   <Scrappable>false</Scrappable>

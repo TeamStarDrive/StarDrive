@@ -97,24 +97,14 @@ namespace Ship_Game
             Populate(vehicles);
         }
 
-        public static string TitleOf(string choice)
-        {
-            if (choice.IsEmpty())
-                return Localizer.Token(GameText.TroopChoiceDynamic);
-            if (TroopModuleChoice.CurrentBody(choice) is string body)
-                return string.Format(Localizer.Token(GameText.TroopChoiceCurrent), body);
-            return choice;
-        }
+        public static string TitleOf(string choice) => choice.IsEmpty() ? Localizer.Token(GameText.TroopChoiceDoctrine) : choice;
 
-        public static Color ColorOf(string choice)
-            => choice.IsEmpty() ? Color.Gold : TroopModuleChoice.CurrentBody(choice) != null ? Color.Cyan : Color.White;
+        public static Color ColorOf(string choice) => choice.IsEmpty() ? Color.Gold : Color.White;
 
         public static string InfoOf(string choice)
         {
             if (choice.IsEmpty())
-                return Localizer.Token(GameText.TroopChoiceDynamicInfo);
-            if (TroopModuleChoice.CurrentBody(choice) != null)
-                return Localizer.Token(GameText.TroopChoiceCurrentInfo);
+                return Localizer.Token(GameText.TroopChoiceDoctrineInfo);
             if (!ResourceManager.GetTroopDesign(choice, out TroopDesign design) || !ResourceManager.GetTroopTemplate(design.Troop, out Troop body))
                 return "";
             return design.LoadoutSummary(body.Figures, body.IsVehicle);
@@ -133,18 +123,6 @@ namespace Ship_Game
         {
             Reset();
             Add(null, null);
-
-            var bodies = new Array<Troop>();
-            var unlocked = Player.GetUnlockedTroops();
-            for (int i = 0; i < unlocked.Count; ++i)
-            {
-                Troop body = unlocked[i];
-                if ((vehicles || !body.IsVehicle) && ResourceManager.PremadeTroopDesign(body.Name) is { IsCreature: false })
-                    bodies.Add(body);
-            }
-            bodies.Sort((a, b) => a.IsVehicle != b.IsVehicle ? a.IsVehicle.CompareTo(b.IsVehicle) : string.CompareOrdinal(a.Name, b.Name));
-            for (int i = 0; i < bodies.Count; ++i)
-                Add(TroopModuleChoice.Current(bodies[i].Name), bodies[i]);
 
             var designs = new Array<TroopDesign>();
             foreach (TroopDesign design in ResourceManager.TroopDesigns)

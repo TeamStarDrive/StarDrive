@@ -5,18 +5,23 @@
 
   <UID>Mass Driver</UID>
   <NameIndex>7320</NameIndex>
-  <DamageAmount>12</DamageAmount>
+  <GroundDamageSoft>27</GroundDamageSoft>
+  <GroundDamageHard>56</GroundDamageHard>
   <HitChance>55</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>4.9</FireDelay>
+  <FireDelay>4</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
   <GroundEffectiveRange>30</GroundEffectiveRange>
   <GroundMaxRange>60</GroundMaxRange>
-  <GroundSpeed>-0.5</GroundSpeed>
+  <GroundSpeed>-2</GroundSpeed>
   <GroundCost>7</GroundCost>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundMount>VA</GroundMount>
+  <Hits>x</Hits>
+  <AirborneSpeed>-5</AirborneSpeed>
+  <ShieldPenChance>2</ShieldPenChance>
+  <GroundArmorPiercing>1</GroundArmorPiercing>
   <GroundPicture>GroundWeapons/MassDriver</GroundPicture>
-  <ProjectileSpeed>250</ProjectileSpeed>
+  <ProjectileSpeed>150</ProjectileSpeed>
 
   <FireCueName>heavy_1</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>

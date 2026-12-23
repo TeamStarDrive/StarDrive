@@ -5,19 +5,22 @@
 
   <UID>Rocket Launcher</UID>
   <NameIndex>7333</NameIndex>
-  <DamageAmount>15</DamageAmount>
-  <HitChance>40</HitChance>
+  <GroundDamageSoft>10</GroundDamageSoft>
+  <GroundDamageHard>65</GroundDamageHard>
+  <HitChance>50</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>3.8</FireDelay>
+  <FireDelay>3</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
   <GroundEffectiveRange>60</GroundEffectiveRange>
-  <GroundSpeed>-0.5</GroundSpeed>
+  <GroundSpeed>-2</GroundSpeed>
   <GroundCost>8</GroundCost>
-  <GroundMount>Infantry</GroundMount>
+  <GroundMount>I</GroundMount>
+  <Hits>x</Hits>
+  <GroundMaxRange>72</GroundMaxRange>
   <GroundPicture>GroundWeapons/RocketLauncher</GroundPicture>
   <ProjectileSpeed>30</ProjectileSpeed>
 
-  <FireCueName>sd_weapon_missile_heavy_01</FireCueName>
+  <FireCueName>sd_weapon_rocket_01</FireCueName>
   <DieCue>Explo1</DieCue>
   <InFlightCue>sd_weapon_rocket_flight_01</InFlightCue>
   <Scale>1.3</Scale>

@@ -8,7 +8,7 @@
   <MaxFertilityOnBuild>-0.2</MaxFertilityOnBuild>
   <Scrappable>false</Scrappable>
   <CanBuildAnywhere>true</CanBuildAnywhere>
-  <Strength>20</Strength>
+  <GroundHP>800</GroundHP>
   <ImmueToLava>true</ImmueToLava>
   <CannotBeBombed>true</CannotBeBombed>
   <ShowOnPlanetList>true</ShowOnPlanetList>

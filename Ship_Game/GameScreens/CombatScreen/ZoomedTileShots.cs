@@ -74,7 +74,6 @@ namespace Ship_Game
         const string NoArt = "blank";
         const string DefaultHitEffect = "Kinetic_Hit_Armor";
         const string HitSound = "sd_troop_attack_hit";
-        const string MissSound = "sd_troop_attack_miss";
         const string ExplosionSound = "Explo1";
 
         public enum Look { Tracer, Ball, Rocket, Flame, Beam, Strike }
@@ -145,11 +144,10 @@ namespace Ship_Game
         public readonly Array<Fire> Fires = new();
         readonly Random Jitter = new();
         ZoomedTileParticles Particles;
-        PlanetGridSquare FlightsTile;
-        Building StandingBuilding;
+        readonly Array<Building> StandingBuildings = new();
         int Frame;
         double LastClock = double.NaN;
-        double FireSoundAt = double.NegativeInfinity;
+        internal int FireCuesPlayed;
         double ImpactSoundAt = double.NegativeInfinity;
 
         public ZoomedTileShots(ZoomedTileView view)
@@ -191,9 +189,9 @@ namespace Ship_Game
 
         public static Vector2 Lifted(Vector2 ground, float height) => new(ground.X, ground.Y - height);
 
-        static Vector2 BuildingEdgeToward(Vector2 toward)
+        static Vector2 BuildingEdgeToward(Building building, Vector2 toward)
         {
-            TileFight.BuildingEdgeToward(toward.X, toward.Y, out float x, out float y);
+            GroundFight.BuildingEdgeToward(building, toward.X, toward.Y, out float x, out float y);
             return new Vector2(x, y);
         }
 
@@ -216,9 +214,14 @@ namespace Ship_Game
 
         void TargetGround(GroundShotInFlight shot, out Vector2 ground, out float height)
         {
-            if (shot.TargetBuilding != null || shot.TargetUnit == null)
+            if (shot.TargetBuilding != null)
             {
-                ground = BuildingEdgeToward(new Vector2(shot.FromX, shot.FromY));
+                ground = BuildingEdgeToward(shot.TargetBuilding, new Vector2(shot.FromX, shot.FromY));
+                height = BuildingShotHeight;
+            }
+            else if (shot.TargetUnit == null)
+            {
+                ground = new Vector2(shot.FromX, shot.FromY);
                 height = BuildingShotHeight;
             }
             else
@@ -248,34 +251,23 @@ namespace Ship_Game
 
         static bool TargetStands(Flight flight)
         {
-            return flight.Target != null ? flight.Target.Alive : flight.TargetBuilding?.IsAttackable == true;
+            return flight.Target != null ? flight.Target.Alive : GroundFight.StandsInFight(flight.TargetBuilding);
         }
 
-        public void Update(PlanetGridSquare tile, double clock)
-        {
-            bool switched = FlightsTile != tile;
-            if (switched)
-            {
-                Flights.Clear();
-                Beams.Clear();
-                HitEffects.Clear();
-                Impacts.Clear();
-                ShieldHits.Clear();
-                Fires.Clear();
-                FlightsTile = tile;
-                StandingBuilding = null;
-            }
+        GroundField FieldState => View.Planet.Troops.Field;
 
-            double elapsed = switched || double.IsNaN(LastClock) ? ZoomedTileParticles.Forgetting : clock - LastClock;
+        public void Update(double clock)
+        {
+            double elapsed = double.IsNaN(LastClock) ? ZoomedTileParticles.Forgetting : clock - LastClock;
             LastClock = clock;
             Particles?.Advance(elapsed);
             float dt = (float)Math.Clamp(elapsed, 0.0, ZoomedTileParticles.LongestGap);
             ++Frame;
 
-            UpdateFlights(tile, clock, dt);
-            UpdateRunningBeams(tile, clock);
-            UpdateBuilding(tile);
-            UpdateFires(tile, clock, dt);
+            UpdateFlights(clock, dt);
+            UpdateRunningBeams(clock);
+            UpdateBuildings();
+            UpdateFires(clock, dt);
             UpdateHitEffects(clock, dt);
 
             for (int i = Beams.Count - 1; i >= 0; --i)
@@ -295,9 +287,9 @@ namespace Ship_Game
             }
         }
 
-        void UpdateFlights(PlanetGridSquare tile, double clock, float dt)
+        void UpdateFlights(double clock, float dt)
         {
-            Array<GroundShotInFlight> shots = tile.ShotsInFlight;
+            Array<GroundShotInFlight> shots = FieldState.ShotsInFlight;
             if (shots != null)
             {
                 GroundShotInFlight[] items = shots.GetInternalArrayItems();
@@ -319,7 +311,7 @@ namespace Ship_Game
                         flight.FromGround = new Vector2(shot.FromX, shot.FromY);
                         flight.From = ShotStart(shot, flight.FromGround);
                         Flights[shot] = flight;
-                        OnFired(weapon, shot.ShooterTroop, flight.From, clock);
+                        OnFired(weapon, shot.ShooterTroop, flight.From, shot.Silent);
                     }
                     if (!flight.Blind && TargetStands(flight))
                     {
@@ -380,7 +372,7 @@ namespace Ship_Game
                 ground = new Vector2(shot.TargetX, shot.TargetY);
                 height = shot.TargetUnit != null ? ShotHeight + View.LiftOf(shot.TargetUnit) : BuildingShotHeight;
                 if (flight == null)
-                    OnFired(weapon, shot.ShooterTroop, from, clock);
+                    OnFired(weapon, shot.ShooterTroop, from, shot.Silent);
             }
 
             object side = shot.Flight ?? shot.ShooterUnit ?? (object)shot.ShooterBuilding;
@@ -395,16 +387,16 @@ namespace Ship_Game
             if (!shot.Killed)
             {
                 Vector2 fromGround = new(shot.ShooterX, shot.ShooterY);
-                OnFired(weapon, shot.ShooterTroop, Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop)), clock);
+                OnFired(weapon, shot.ShooterTroop, Lifted(fromGround, ShooterHeight(shot.ShooterUnit, shot.ShooterTroop)), shot.Silent);
                 return;
             }
             float height = shot.TargetUnit != null ? ShotHeight + View.LiftOf(shot.TargetUnit) : BuildingShotHeight;
             Land(weapon, Lifted(new Vector2(shot.TargetX, shot.TargetY), height), hit: true, big: true, KillsVehicle(shot), height, clock);
         }
 
-        void UpdateRunningBeams(PlanetGridSquare tile, double clock)
+        void UpdateRunningBeams(double clock)
         {
-            Array<GroundBeam> beams = tile.Beams;
+            Array<GroundBeam> beams = FieldState.Beams;
             if (beams == null)
                 return;
             GroundBeam[] items = beams.GetInternalArrayItems();
@@ -426,7 +418,7 @@ namespace Ship_Game
 
         void RunningBeamEnds(GroundBeam beam, out Vector2 from, out Vector2 to)
         {
-            TileFight.BeamSpan(beam, out float fromX, out float fromY, out float toX, out float toY, out _);
+            GroundFight.BeamSpan(beam, out float fromX, out float fromY, out float toX, out float toY, out _);
             Vector2 fromGround = new(fromX, fromY);
             Vector2 ground = new(toX, toY);
             from = Lifted(fromGround, ShooterHeight(beam.ShooterUnit, beam.ShooterTroop));
@@ -449,7 +441,7 @@ namespace Ship_Game
 
         void DrawRunningBeams(SpriteBatch batch, double clock)
         {
-            Array<GroundBeam> beams = FlightsTile?.Beams;
+            Array<GroundBeam> beams = FieldState.Beams;
             if (beams == null)
                 return;
             GroundBeam[] items = beams.GetInternalArrayItems();
@@ -488,19 +480,19 @@ namespace Ship_Game
             return ProjectileTexture(weapon.ProjectileTexturePath.NotEmpty() ? weapon.ProjectileTexturePath : Glow);
         }
 
-        void OnFired(IWeaponTemplate weapon, Troop shooterTroop, Vector2 from, double clock)
+        void OnFired(IWeaponTemplate weapon, Troop shooterTroop, Vector2 from, bool silent)
         {
             if (weapon.MuzzleFlash.NotEmpty())
                 Emit(Particles?.Manager.BeamFlash, from, 1, MuzzleFlashScale, Vector2.Zero, Color.White);
 
-            if (clock - FireSoundAt < SoundInterval)
+            if (silent)
                 return;
             string cue = weapon.FireCueName;
             if (cue.IsEmpty() && shooterTroop != null && ResourceManager.GetTroopTemplate(shooterTroop.Name, out Troop template))
                 cue = template.sound_attack;
             if (cue.IsEmpty())
                 return;
-            FireSoundAt = clock;
+            ++FireCuesPlayed;
             GameAudio.PlaySfxAsync(cue);
         }
 
@@ -539,8 +531,10 @@ namespace Ship_Game
 
             if (clock - ImpactSoundAt < SoundInterval)
                 return;
-            ImpactSoundAt = clock;
             ImpactSounds(weapon, kind, big, out string sound, out string explosion);
+            if (sound == null)
+                return;
+            ImpactSoundAt = clock;
             GameAudio.PlaySfxAsync(sound);
             if (explosion != null)
                 GameAudio.PlaySfxAsync(explosion);
@@ -551,7 +545,7 @@ namespace Ship_Game
             explosion = null;
             if (kind == Impact.Dust)
             {
-                sound = MissSound;
+                sound = null;
                 return;
             }
             sound = weapon.DieCue.NotEmpty() ? weapon.DieCue : HitSound;
@@ -640,27 +634,32 @@ namespace Ship_Game
         public static float SmokeSizeOf(in Fire fire, double clock)
             => fire.Size * (fire.Wreck ? WreckSmokeSize(clock - fire.Start) : FireSmokeScale);
 
-        void UpdateBuilding(PlanetGridSquare tile)
+        void UpdateBuildings()
         {
-            Building building = tile.Building;
-            if (building != null && building.IsAttackable)
+            Planet planet = View.Planet;
+            bool fighting = FieldState.Fighting;
+            for (int i = 0; i < StandingBuildings.Count; ++i)
             {
-                StandingBuilding = building;
-                return;
+                Building b = StandingBuildings[i];
+                if (!GroundFight.StandsInFight(b) && fighting)
+                    AddFire(new Vector2(b.FieldX, b.FieldY), double.PositiveInfinity, BuildingFireSize, untilFightEnds: true);
             }
-            if (StandingBuilding == null)
+
+            StandingBuildings.Clear();
+            if (planet.Owner == null)
                 return;
-            StandingBuilding = null;
-            if (tile.Fighting)
-                AddFire(new Vector2(TileFight.BuildingX, TileFight.BuildingY), double.PositiveInfinity, BuildingFireSize, untilFightEnds: true);
+            ReadOnlySpan<Building> buildings = planet.Buildings;
+            for (int i = 0; i < buildings.Length; ++i)
+                if (GroundFight.StandsInFight(buildings[i]))
+                    StandingBuildings.Add(buildings[i]);
         }
 
-        void UpdateFires(PlanetGridSquare tile, double clock, float dt)
+        void UpdateFires(double clock, float dt)
         {
             for (int i = Fires.Count - 1; i >= 0; --i)
             {
                 Fire fire = Fires[i];
-                if (FireEnded(fire, tile.Fighting, clock))
+                if (FireEnded(fire, FieldState.Fighting, clock))
                 {
                     Fires.RemoveAt(i);
                     continue;
@@ -739,10 +738,12 @@ namespace Ship_Game
             if (Particles == null)
                 return;
             float worldPerPixel = WorldPerUnit / View.Scale;
-            float left = -View.Field.X * worldPerPixel;
-            float top = -View.Field.Y * worldPerPixel;
-            float right = (device.Viewport.Width - View.Field.X) * worldPerPixel;
-            float bottom = (device.Viewport.Height - View.Field.Y) * worldPerPixel;
+            float zoom = View.Zoom;
+            Vector2 pan = View.Pan;
+            float left = (-pan.X / zoom - View.Field.X) * worldPerPixel;
+            float top = (-pan.Y / zoom - View.Field.Y) * worldPerPixel;
+            float right = ((device.Viewport.Width - pan.X) / zoom - View.Field.X) * worldPerPixel;
+            float bottom = ((device.Viewport.Height - pan.Y) / zoom - View.Field.Y) * worldPerPixel;
             Matrix projection = Matrix.CreateOrthographicOffCenter(left, right, bottom, top, -1000f, 1000f);
             Particles.Manager.Draw(Matrix.Identity, projection, nearView: true);
         }

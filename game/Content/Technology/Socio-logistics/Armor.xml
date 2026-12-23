@@ -17,13 +17,41 @@
   <TroopsUnlocked>
     <UnlockedTroop>
       <Name>Spider Tank</Name>
-      <Type>ALL</Type>
+      <Type>Opteris</Type>
+    </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Federation Battle Tank</Name>
+      <Type>Terran</Type>
+    </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Owlwok Stomper</Name>
+      <Type>Cordrazine</Type>
+    </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Draylok Skitter</Name>
+      <Type>Draylok</Type>
+    </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Kulrathi Battle Sledge</Name>
+      <Type>Kulrathi</Type>
+    </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Pollop Root Crawler</Name>
+      <Type>Pollops</Type>
+    </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Ralyeh Shrine Crawler</Name>
+      <Type>Ralyeh</Type>
+    </UnlockedTroop>
+    <UnlockedTroop>
+      <Name>Vulfar War Wagon</Name>
+      <Type>Vulfen</Type>
     </UnlockedTroop>
   </TroopsUnlocked>
   <HullsUnlocked />
   <GroundWeaponsUnlocked>
     <UnlockedGroundWeapon>
-      <Name>Spider Tank Cannon</Name>
+      <Name>Autocannon</Name>
       <Type>ALL</Type>
     </UnlockedGroundWeapon>
   </GroundWeaponsUnlocked>

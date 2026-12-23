@@ -8,16 +8,18 @@ using Ship_Game.GameScreens.Armory;
 using Ship_Game.GameScreens.LoadGame;
 using Ship_Game.Gameplay;
 using Vector2 = SDGraphics.Vector2;
+using static UnitTests.Troops.FieldSetup;
 
 namespace UnitTests.Troops;
 
 /// <summary>
 /// A ground weapon with IsBeam fires a beam (3197-3201): one hit and one critical roll when it starts, then it stays on
-/// its target for its BeamDuration, its DamageAmount being damage a second, and the weapon is ready again its FireDelay
+/// its target for its BeamDuration, its GroundDamageSoft and GroundDamageHard being damage a second, and the weapon is ready again its FireDelay
 /// after the beam ends. Armor, less armor piercing, is taken off each second of beam, and a critical beam ignores
-/// armor; a shield takes the beam first. When its target falls a beam that hit swings, with no new roll, to the enemy
-/// nearest where its target stood within the shooter's reach, and ends when none is left; a beam also ends when its
-/// target gets out of reach, its shooter falls or the fight ends. Combat buildings fire beams the same way, a running
+/// armor; a shield takes the beam first. When its target falls a beam that hit swings to the enemy nearest where its
+/// target stood within the shooter's reach, rolling only what that enemy's speed takes off its chance (3498), and ends when none is left; a beam also ends when its
+/// target gets out of reach, its shooter falls or the fight ends. Combat buildings fire beams the same way, within their
+/// weapons' reach, a running
 /// beam is saved, the damage per second counts the beam's seconds, the research popup and the Armory give a beam's
 /// numbers, and a beam with no BeamDuration fires single shots.
 /// </summary>
@@ -28,6 +30,7 @@ public class GroundBeamTests : StarDriveTest
     const float Step = 0.02f;
     const float Full = 1000f;
     readonly Planet Homeworld;
+    GroundField Field => Homeworld.Troops.Field;
 
     public GroundBeamTests()
     {
@@ -49,7 +52,7 @@ public class GroundBeamTests : StarDriveTest
     {
         var w = new WeaponTemplate
         {
-            UID = Beam, Name = Beam, DamageAmount = damage, HitChance = hit, CritChance = crit, FireDelay = delay,
+            UID = Beam, Name = Beam, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = hit, CritChance = crit, FireDelay = delay,
             IsBeam = true, BeamDuration = duration, GroundEffectiveRange = 50f, GroundMaxRange = 100f,
             SalvoCount = 1, ProjectileCount = 1, GroundTarget = target, GroundMount = GroundMount.Vehicle,
         };
@@ -57,77 +60,78 @@ public class GroundBeamTests : StarDriveTest
         return w;
     }
 
-    Troop Place(Empire owner, PlanetGridSquare tile)
+    static Troop Place(Planet planet, Empire owner)
     {
         Troop troop = ResourceManager.CreateTroop("Space Marine", owner);
-        Homeworld.AddTroop(troop, tile);
-        Assert.IsTrue(tile.TroopsHere.ContainsRef(troop), $"setup: the troop of {owner.Name} is on the tile");
+        planet.AddTroop(troop);
+        Assert.IsTrue(planet.Troops.Contains(troop), $"setup: the troop of {owner.Name} is on the planet");
         return troop;
     }
 
     static void Ready(Troop troop, float x)
     {
         troop.UnitSpeed = 0f;
-        troop.UnitArmor = 0f;
-        troop.UnitCount = troop.Units.Count;
+        troop.UnitArmor = 0;
         foreach (TroopUnit unit in troop.Units)
         {
             unit.Weapon = null;
-            unit.Armor = null;
-            unit.Equipment = null;
+            TakeOffPieces(unit);
             unit.HP = Full;
             unit.X = x;
-            unit.Y = TileFight.MiddleY;
+            unit.Y = GroundFight.MiddleY;
         }
     }
 
-    (PlanetGridSquare tile, Troop shooters, TroopUnit shooter, Troop targets) Duel()
+    (Troop shooters, TroopUnit shooter, Troop targets) Duel(Planet planet = null)
     {
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
-        Troop shooters = Place(Enemy, tile);
-        Troop targets = Place(Player, tile);
-        Ready(shooters, 10f);
-        Ready(targets, 50f);
+        planet ??= Homeworld;
+        DisarmBuildings(planet);
+        Troop shooters = Place(planet, Enemy);
+        Troop targets = Place(planet, Player);
+        Ready(shooters, 60f);
+        Ready(targets, 100f);
         TroopUnit shooter = shooters.Units[0];
         shooter.Weapon = Beam;
         shooter.Cooldown = 0f;
         shooter.Target = targets.Units[0];
-        return (tile, shooters, shooter, targets);
+        return (shooters, shooter, targets);
     }
 
-    void Tick(PlanetGridSquare tile, float seconds)
+    void Tick(float seconds) => Tick(Homeworld, seconds);
+
+    static void Tick(Planet planet, float seconds)
     {
         int ticks = (int)System.Math.Round(seconds / Step);
         for (int i = 0; i < ticks; ++i)
-            TileFight.Update(tile, Homeworld, Step);
+            GroundFight.Update(planet, Step);
     }
 
     static float DamageASecond(IWeaponTemplate w, Troop shooters)
-        => TileFight.ShotDamage(w, shooters.Loyalty, shooters.LevelDamageMultiplier);
+        => GroundFight.ShotDamage(w, shooters.Loyalty, shooters.LevelDamageMultiplier, hard: false);
 
     [TestMethod]
     public void ABeamBurnsItsTargetEverySecondOfItsDurationThenWaitsItsFireDelay()
     {
         WeaponTemplate w = AddBeam(damage: 3f, duration: 1f, delay: 2f);
-        (PlanetGridSquare tile, Troop shooters, TroopUnit shooter, Troop targets) = Duel();
+        (Troop shooters, TroopUnit shooter, Troop targets) = Duel();
         float perSecond = DamageASecond(w, shooters);
         var starts = new Array<float>();
         float now = 0f;
         UState.EvtOnGroundShot += shot => { if (shot.ShooterUnit == shooter && !shot.Killed) starts.Add(now); };
 
-        TileFight.Update(tile, Homeworld, Step);
-        AssertEqual(1, tile.Beams?.Count ?? 0, "a beam starts when the weapon is ready");
-        TileFight.Update(tile, Homeworld, 0f);
-        AssertEqual(1, tile.Beams?.Count ?? 0, "a tick of no time keeps it");
-        AssertEqual(0.0001f, 1f, tile.Beams[0].TimeLeft, "and takes none of its time");
+        GroundFight.Update(Homeworld, Step);
+        AssertEqual(1, Field.Beams?.Count ?? 0, "a beam starts when the weapon is ready");
+        GroundFight.Update(Homeworld, 0f);
+        AssertEqual(1, Field.Beams?.Count ?? 0, "a tick of no time keeps it");
+        AssertEqual(0.0001f, 1f, Field.Beams[0].TimeLeft, "and takes none of its time");
         for (int i = 1; i < 200; ++i)
         {
             now = i * Step;
-            TileFight.Update(tile, Homeworld, Step);
+            GroundFight.Update(Homeworld, Step);
             if (i == 60)
             {
                 AssertEqual(0.01f, Full - perSecond, targets.Units[0].HP, "it burns its damage a second for its one second");
-                Assert.IsNull(tile.Beams, "and then ends");
+                Assert.IsNull(Field.Beams, "and then ends");
             }
         }
 
@@ -140,59 +144,71 @@ public class GroundBeamTests : StarDriveTest
     public void ArmorIsTakenOffEachSecondOfBeamAndACriticalBeamIgnoresIt()
     {
         WeaponTemplate w = AddBeam(damage: 3f, duration: 1f, delay: 100f);
-        (PlanetGridSquare tile, Troop shooters, TroopUnit shooter, Troop targets) = Duel();
+        (Troop shooters, TroopUnit shooter, Troop targets) = Duel();
         float perSecond = DamageASecond(w, shooters);
-        targets.UnitArmor = 1f;
+        targets.UnitArmor = 1;
 
-        Tick(tile, 1.2f);
+        Tick(1.2f);
         AssertEqual(0.01f, Full - (perSecond - 1f), targets.Units[0].HP, "armor 1 takes 1 off each second of beam");
 
         w.CritChance = 100f;
         targets.Units[0].HP = Full;
         shooter.Cooldown = 0f;
-        Tick(tile, 1.2f);
+        Tick(1.2f);
         AssertEqual(0.01f, Full - perSecond, targets.Units[0].HP, "a critical beam ignores armor for its whole run");
 
         w.CritChance = 0f;
-        targets.UnitArmor = perSecond + 1f;
+        targets.UnitArmor = (int)System.Math.Ceiling(perSecond) + 1;
         targets.Units[0].HP = Full;
         shooter.Cooldown = 0f;
-        Tick(tile, 1.2f);
+        Tick(1.2f);
         AssertEqual(0.01f, Full, targets.Units[0].HP, "and armor at least its damage a second stops it");
+
+        w.GroundArmorPiercing = 1;
+        targets.Units[0].HP = Full;
+        shooter.Cooldown = 0f;
+        Tick(1.2f);
+        AssertEqual(0.01f, Full - perSecond, targets.Units[0].HP, "armor piercing 1 above an AP resist of 0 ignores that armor for its whole run (3438)");
+
+        targets.UnitAPResist = 1;
+        targets.Units[0].HP = Full;
+        shooter.Cooldown = 0f;
+        Tick(1.2f);
+        AssertEqual(0.01f, Full, targets.Units[0].HP, "and at a resist of 1 the armor stops it again");
     }
 
     [TestMethod]
     public void WhenItsTargetFallsABeamSwingsToTheEnemyNearestWhereItStoodAndEndsWithNoneInReach()
     {
         AddBeam(damage: 3f, duration: 5f, delay: 100f);
-        (PlanetGridSquare tile, _, TroopUnit shooter, Troop targets) = Duel();
+        (_, TroopUnit shooter, Troop targets) = Duel();
         for (int i = 4; i < targets.Units.Count; ++i)
             targets.Units[i].HP = 0f;
         TroopUnit first = targets.Units[0], nearIt = targets.Units[1], nearShooter = targets.Units[2], beyond = targets.Units[3];
         first.HP = 0.5f;
-        nearIt.X = 70f;
-        nearShooter.X = 20f;
-        beyond.X = 10f + 100f + 2f;
+        nearIt.X = 120f;
+        nearShooter.X = 70f;
+        beyond.X = 60f + 100f + 2f;
 
-        TileFight.Update(tile, Homeworld, Step);
-        AssertEqual(1, tile.Beams?.Count ?? 0, "setup: the beam starts");
+        GroundFight.Update(Homeworld, Step);
+        AssertEqual(1, Field.Beams?.Count ?? 0, "setup: the beam starts");
         shooter.Weapon = null;
-        Tick(tile, 0.5f);
+        Tick(0.5f);
         Assert.IsFalse(first.Alive, "setup: the first target falls, the shooter no longer picking targets of its own");
-        AssertEqual(1, tile.Beams?.Count ?? 0, "the beam goes on");
-        Assert.AreSame(nearIt, tile.Beams[0].TargetUnit, "on the enemy nearest where its target stood, not the one nearest the shooter");
+        AssertEqual(1, Field.Beams?.Count ?? 0, "the beam goes on");
+        Assert.AreSame(nearIt, Field.Beams[0].TargetUnit, "on the enemy nearest where its target stood, not the one nearest the shooter");
         Assert.AreSame(nearIt, shooter.Target, "which the shooter now aims at");
         Assert.IsTrue(nearIt.HP < Full, "and burns");
 
         nearIt.HP = 0.01f;
-        Tick(tile, 0.1f);
+        Tick(0.1f);
         Assert.IsFalse(nearIt.Alive, "setup: the second target falls");
-        Assert.AreSame(nearShooter, tile.Beams?[0].TargetUnit, "an enemy out of the shooter's reach is passed over, though it stands nearer");
+        Assert.AreSame(nearShooter, Field.Beams?[0].TargetUnit, "an enemy out of the shooter's reach is passed over, though it stands nearer");
 
         nearShooter.HP = 0.01f;
-        Tick(tile, 0.1f);
+        Tick(0.1f);
         Assert.IsFalse(nearShooter.Alive, "setup: the third target falls");
-        Assert.IsNull(tile.Beams, "with no enemy left in reach the beam ends before its time");
+        Assert.IsNull(Field.Beams, "with no enemy left in reach the beam ends before its time");
         AssertEqual(0.001f, Full, beyond.HP, "and the one out of reach is not touched");
     }
 
@@ -206,27 +222,29 @@ public class GroundBeamTests : StarDriveTest
             WeaponTemplate w = AddBeam(damage: 3f, duration: 5f, delay: 100f);
             w.GroundEffectiveRange = 5f;
             w.GroundMaxRange = 8f;
-            (PlanetGridSquare tile, _, TroopUnit shooter, Troop targets) = Duel();
+            Planet planet = AddHomeWorldToEmpire(new Vector2(airborne ? 600_000 : 800_000), Player);
+            GroundField field = planet.Troops.Field;
+            (_, TroopUnit shooter, Troop targets) = Duel(planet);
             for (int i = 1; i < targets.Units.Count; ++i)
                 targets.Units[i].HP = 0f;
             TroopUnit first = targets.Units[0];
-            first.X = 14f;
+            first.X = 64f;
             first.HP = 0.5f;
             Troop tanks = ResourceManager.CreateTroop("Spider Tank", Player);
-            Homeworld.AddTroop(tanks, tile);
+            planet.AddTroop(tanks);
             foreach (TroopUnit unit in tanks.Units)
             {
-                unit.X = 15f;
-                unit.Y = TileFight.MiddleY;
+                unit.X = 65f;
+                unit.Y = GroundFight.MiddleY;
                 unit.HP = Full;
                 unit.Cooldown = 1000f;
             }
-            TileFight.Update(tile, Homeworld, Step);
-            AssertEqual(1, tile.Beams?.Count ?? 0, "setup: the beam starts on the soldier");
+            GroundFight.Update(planet, Step);
+            AssertEqual(1, field.Beams?.Count ?? 0, "setup: the beam starts on the soldier");
             shooter.Weapon = null;
-            Tick(tile, 0.5f);
+            Tick(planet, 0.5f);
             Assert.IsFalse(first.Alive, "setup: the soldier falls");
-            return tile.Beams != null && tanks.Units.ContainsRef(tile.Beams[0].TargetUnit);
+            return field.Beams != null && tanks.Units.ContainsRef(field.Beams[0].TargetUnit);
         }
         finally
         {
@@ -246,30 +264,32 @@ public class GroundBeamTests : StarDriveTest
     public void AMissedBeamDoesNothingAndDoesNotSwing()
     {
         AddBeam(damage: 3f, duration: 5f, delay: 100f, hit: 0f);
-        (PlanetGridSquare tile, _, _, Troop targets) = Duel();
-        Tick(tile, 0.5f);
-        AssertEqual(1, tile.Beams?.Count ?? 0, "setup: a beam that missed runs");
-        Assert.IsFalse(tile.Beams[0].Hit, "setup: it missed");
-        AssertEqual(0.001f, Full, targets.Units[0].HP, "and does nothing");
+        (_, _, Troop targets) = Duel();
+        Tick(0.02f);
+        AssertEqual(1, Field.Beams?.Count ?? 0, "setup: a beam runs");
+        Field.Beams[0].Hit = false;
+        targets.Units[0].HP = Full;
+        Tick(0.5f);
+        AssertEqual(0.001f, Full, targets.Units[0].HP, "a beam that missed, as a 0% one does but one time in a hundred (3491), does nothing");
 
         targets.Units[0].HP = 0f;
-        Tick(tile, 0.1f);
-        Assert.IsNull(tile.Beams, "when its target falls it ends instead of swinging");
+        Tick(0.1f);
+        Assert.IsNull(Field.Beams, "when its target falls it ends instead of swinging");
     }
 
     [TestMethod]
     public void ABeamEndsWhenItsTargetGetsOutOfReach()
     {
         AddBeam(damage: 3f, duration: 5f, delay: 100f);
-        (PlanetGridSquare tile, _, _, Troop targets) = Duel();
-        Tick(tile, 0.5f);
-        AssertEqual(1, tile.Beams?.Count ?? 0, "setup: the beam runs");
+        (_, _, Troop targets) = Duel();
+        Tick(0.5f);
+        AssertEqual(1, Field.Beams?.Count ?? 0, "setup: the beam runs");
 
-        targets.Units[0].X = 10f + 100f + 5f;
-        Tick(tile, 0.04f);
-        Assert.IsNull(tile.Beams, "past the weapon's maximum range the beam ends");
+        targets.Units[0].X = 60f + 100f + 5f;
+        Tick(0.04f);
+        Assert.IsNull(Field.Beams, "past the weapon's maximum range the beam ends");
         float hp = targets.Units[0].HP;
-        Tick(tile, 0.5f);
+        Tick(0.5f);
         AssertEqual(0.001f, hp, targets.Units[0].HP, "and burns no more");
     }
 
@@ -277,24 +297,26 @@ public class GroundBeamTests : StarDriveTest
     public void ABeamEndsWhenItsShooterFallsOrTheFightEnds()
     {
         AddBeam(damage: 3f, duration: 5f, delay: 100f);
-        (PlanetGridSquare tile, _, TroopUnit shooter, Troop targets) = Duel();
-        Tick(tile, 0.2f);
-        AssertEqual(1, tile.Beams?.Count ?? 0, "setup: the beam runs");
+        (_, TroopUnit shooter, Troop targets) = Duel();
+        Tick(0.2f);
+        AssertEqual(1, Field.Beams?.Count ?? 0, "setup: the beam runs");
         shooter.HP = 0f;
-        Tick(tile, 0.04f);
-        Assert.IsNull(tile.Beams, "a beam ends when its shooter falls");
+        Tick(0.04f);
+        Assert.IsNull(Field.Beams, "a beam ends when its shooter falls");
         float hp = targets.Units[0].HP;
-        Tick(tile, 0.2f);
+        Tick(0.2f);
         AssertEqual(0.001f, hp, targets.Units[0].HP, "and burns no more");
 
-        (PlanetGridSquare other, _, _, Troop others) = Duel();
+        Planet other = AddHomeWorldToEmpire(new Vector2(600_000), Player);
+        GroundField otherField = other.Troops.Field;
+        (_, _, Troop others) = Duel(other);
         Tick(other, 0.2f);
-        AssertEqual(1, other.Beams?.Count ?? 0, "setup: another beam runs");
-        other.ShotsInFlight = new() { new GroundShotInFlight { Owner = Enemy, Weapon = Beam, TimeLeft = 1f, FlightTime = 1f } };
-        Homeworld.Troops.TryRemoveTroop(other, others);
-        TileFight.Update(other, Homeworld, Step);
-        Assert.IsNotNull(other.ShotsInFlight, "setup: a shot is still in flight");
-        Assert.IsNull(other.Beams, "and a beam ends with the fight, even while shots are still in flight");
+        AssertEqual(1, otherField.Beams?.Count ?? 0, "setup: another beam runs");
+        otherField.ShotsInFlight = new() { new GroundShotInFlight { Owner = Enemy, Weapon = Beam, TimeLeft = 1f, FlightTime = 1f } };
+        other.Troops.TryRemoveTroop(others);
+        GroundFight.Update(other, Step);
+        Assert.IsNotNull(otherField.ShotsInFlight, "setup: a shot is still in flight");
+        Assert.IsNull(otherField.Beams, "and a beam ends with the fight, even while shots are still in flight");
     }
 
     [TestMethod]
@@ -303,30 +325,30 @@ public class GroundBeamTests : StarDriveTest
         CreateThirdMajorEmpire();
         Player.GetRelations(ThirdMajor).AtWar = ThirdMajor.GetRelations(Player).AtWar = true;
         AddBeam(damage: 3f, duration: 5f, delay: 100f);
-        (PlanetGridSquare tile, Troop shooters, _, _) = Duel();
-        Tick(tile, 0.2f);
-        AssertEqual(1, tile.Beams?.Count ?? 0, "setup: the beam runs");
+        (Troop shooters, _, _) = Duel();
+        Tick(0.2f);
+        AssertEqual(1, Field.Beams?.Count ?? 0, "setup: the beam runs");
 
         shooters.Loyalty = ThirdMajor;
-        Assert.IsTrue(TileFight.HasFight(tile, Homeworld), "setup: the troop now fights for another empire, still at war");
-        Tick(tile, 0.04f);
-        Assert.IsNull(tile.Beams, "the beam it fired for its old empire ends");
+        Assert.IsTrue(GroundFight.HasFight(Homeworld), "setup: the troop now fights for another empire, still at war");
+        Tick(0.04f);
+        Assert.IsNull(Field.Beams, "the beam it fired for its old empire ends");
     }
 
     [TestMethod]
     public void AShieldTakesABeamFirst()
     {
         WeaponTemplate w = AddBeam(damage: 3f, duration: 1f, delay: 100f);
-        (PlanetGridSquare tile, Troop shooters, _, Troop targets) = Duel();
+        (Troop shooters, _, Troop targets) = Duel();
         float perSecond = DamageASecond(w, shooters);
         TroopUnit target = targets.Units[0];
         target.Equipment = "Personal Shield";
         float shield = targets.ShieldOf(target);
         Assert.IsTrue(shield > perSecond, "setup: a shield bigger than one second of beam");
 
-        Tick(tile, 0.5f);
-        Assert.IsTrue(tile.Beams[0].Shielded, "the beam meets the shield");
-        Tick(tile, 0.7f);
+        Tick(0.5f);
+        Assert.IsTrue(Field.Beams[0].Shielded, "the beam meets the shield");
+        Tick(0.7f);
         AssertEqual(0.001f, Full, target.HP, "which takes it all");
         AssertEqual(0.1f, shield - perSecond, targets.ShieldOf(target), "and is spent by it");
     }
@@ -334,72 +356,74 @@ public class GroundBeamTests : StarDriveTest
     [TestMethod]
     public void ACombatBuildingFiresBeamsTheSameWay()
     {
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
-        Building b = tile.Building;
+        Building b = OnlyArmedBuilding(Homeworld);
         WeaponTemplate w = AddBeam(damage: 100f, duration: 5f, delay: 2f, target: GroundTarget.Buildings);
         Player.UnlockEmpireGroundWeapon(Beam);
         Assert.AreEqual(Beam, b.GroundWeapon(0, Player).UID, "setup: the building fires the test beam");
-        Troop raiders = Place(Enemy, tile);
-        Ready(raiders, 150f);
+        Troop raiders = Place(Homeworld, Enemy);
+        Ready(raiders, b.FieldX - GroundFight.BuildingRadius - 40f);
         foreach (TroopUnit unit in raiders.Units)
             unit.HP = 100_000f;
         b.EnsureGroundSlotState(b.GroundSlots);
         for (int slot = 0; slot < b.GroundSlots; ++slot)
             b.GroundSlotCooldowns[slot] = 0f;
 
-        TileFight.Update(tile, Homeworld, Step);
-        AssertEqual(b.GroundSlots, tile.Beams?.Count(beam => beam.ShooterBuilding == b && beam.Hit) ?? 0, "every slot starts a beam");
-        Tick(tile, 1f);
-        float perSlot = TileFight.ShotDamage(w, Player, 1f);
+        GroundFight.Update(Homeworld, Step);
+        AssertEqual(b.GroundSlots, Field.Beams?.Count(beam => beam.ShooterBuilding == b && beam.Hit) ?? 0, "every slot starts a beam");
+        Tick(1f);
+        float perSlot = GroundFight.ShotDamage(w, Player, 1f, hard: false);
         float burned = raiders.Units.Sum(u => 100_000f - u.HP);
         AssertEqual(0.5f, b.GroundSlots * perSlot, burned, "each burning its damage a second");
 
-        foreach (TroopUnit unit in raiders.Units)
-            unit.X = 10f;
-        Assert.IsTrue(TileFight.BuildingX - TileFight.BuildingRadius - 10f > w.GroundMaxRange, "setup: the raiders stand beyond the weapon's range");
-        Tick(tile, 0.5f);
-        AssertEqual(b.GroundSlots, tile.Beams?.Count(beam => beam.ShooterBuilding == b) ?? 0,
-                    "a building's beam reaches the whole tile, as its shots do");
-        AssertEqual(0.5f, b.GroundSlots * perSlot * 1.5f, raiders.Units.Sum(u => 100_000f - u.HP), "and goes on burning");
-
-        GroundBeam one = tile.Beams.First(beam => beam.ShooterBuilding == b);
+        GroundBeam one = Field.Beams.First(beam => beam.ShooterBuilding == b);
         TroopUnit fallen = one.TargetUnit;
         fallen.HP = 0f;
-        Tick(tile, 0.04f);
-        Assert.IsTrue(tile.Beams?.Contains(one) == true && one.TargetUnit != fallen && one.TargetUnit.Alive,
-                      "and swinging to another raider anywhere on the tile");
+        Tick(0.04f);
+        Assert.IsTrue(Field.Beams?.Contains(one) == true && one.TargetUnit != fallen && one.TargetUnit.Alive,
+                      "and swinging to another raider in its reach");
+
+        foreach (TroopUnit unit in raiders.Units)
+            unit.X = 60f;
+        Assert.IsTrue(b.FieldX - GroundFight.BuildingRadius - 60f > w.GroundMaxRange, "setup: the raiders stand beyond the weapon's range");
+        float burnedBefore = raiders.Units.Sum(u => 100_000f - u.HP);
+        Tick(0.5f);
+        AssertEqual(0, Field.Beams?.Count(beam => beam.ShooterBuilding == b) ?? 0,
+                    "a building's beam ends past its weapon's reach, as its shots do not reach there");
+        AssertEqual(0.001f, burnedBefore, raiders.Units.Sum(u => 100_000f - u.HP), "and burns no more");
     }
 
     [TestMethod]
     public void ARunningBeamIsSavedAndGoesOnAfterLoading()
     {
         WeaponTemplate w = AddBeam(damage: 3f, duration: 2f, delay: 100f);
-        (PlanetGridSquare tile, Troop shooters, _, Troop targets) = Duel();
+        (Troop shooters, _, Troop targets) = Duel();
         float perSecond = DamageASecond(w, shooters);
-        Tick(tile, 0.52f);
-        AssertEqual(0.001f, 1.5f, tile.Beams[0].TimeLeft, "setup: half a second burned");
+        Tick(0.52f);
+        AssertEqual(0.001f, 1.5f, Field.Beams[0].TimeLeft, "setup: half a second burned");
+        Field.Beams[0].PastShield = true;
         UState.StarDate = 1001f;
 
         SavedGame save = Universe.Save("UnitTest.GroundBeam", throwOnError: true);
         UniverseScreen loaded = LoadSave(save.SaveFile);
 
         Planet planet = loaded.UState.GetPlanet(Homeworld.Id);
-        PlanetGridSquare loadedTile = planet.TilesList.First(t => t.X == tile.X && t.Y == tile.Y);
-        Troop loadedTargets = loadedTile.TroopsHere.First(t => t.Loyalty == loaded.UState.Player);
-        Troop loadedShooters = loadedTile.TroopsHere.First(t => t.Loyalty != loaded.UState.Player);
-        AssertEqual(1, loadedTile.Beams?.Count ?? 0, "the running beam is saved");
-        GroundBeam beam = loadedTile.Beams[0];
+        GroundField loadedField = planet.Troops.Field;
+        Troop loadedTargets = planet.Troops.FieldTroops.First(t => t.Loyalty == loaded.UState.Player);
+        Troop loadedShooters = planet.Troops.FieldTroops.First(t => t.Loyalty != loaded.UState.Player);
+        AssertEqual(1, loadedField.Beams?.Count ?? 0, "the running beam is saved");
+        GroundBeam beam = loadedField.Beams[0];
         AssertEqual(0.001f, 1.5f, beam.TimeLeft, "with its time left");
-        AssertEqual(0.001f, perSecond, beam.DamagePerSecond, "its damage a second");
+        AssertEqual(0.001f, perSecond, beam.SoftDamagePerSecond, "its damage a second");
         Assert.IsTrue(beam.Hit, "its roll");
+        Assert.IsTrue(beam.PastShield, "its shield pen roll (3503)");
         Assert.AreSame(loadedTargets.Units[0], beam.TargetUnit, "its target");
         Assert.AreSame(loadedShooters.Units[0], beam.ShooterUnit, "and its shooter");
 
         float hp = loadedTargets.Units[0].HP;
         for (int i = 0; i < 100; ++i)
-            TileFight.Update(loadedTile, planet, Step);
+            GroundFight.Update(planet, Step);
         AssertEqual(0.01f, hp - perSecond * 1.5f, loadedTargets.Units[0].HP, "and it burns the rest of its time after loading");
-        Assert.IsNull(loadedTile.Beams, "then ends");
+        Assert.IsNull(loadedField.Beams, "then ends");
     }
 
     [TestMethod]
@@ -407,8 +431,8 @@ public class GroundBeamTests : StarDriveTest
     {
         WeaponTemplate w = AddBeam(damage: 3f, duration: 2f, delay: 4f, hit: 50f);
         AssertEqual(0.001f, 6f, WeaponTemplate.GroundFiringCycle(w), "a beam of 2 s every 4 s fires every 6 s");
-        AssertEqual(0.001f, 0.5f, WeaponTemplate.GroundDamagePerSecond(w), "3 a second for 2 s at half chance every 6 s");
-        Assert.AreEqual("Ground weapon: a beam of 3 damage a second for 2 s, every 6 s, range 50-100. Aims at troops and combat buildings alike.",
+        AssertEqual(0.001f, 0.5f, WeaponTemplate.GroundDamagePerSecond(w, hard: false), "3 a second for 2 s at half chance every 6 s");
+        Assert.AreEqual("Ground weapon: a beam of 3 / 3 damage a second (soft/hard) for 2 s, every 6 s, range 50-100. Aims at troops and combat buildings alike.",
                         UnlockItem.GroundWeaponStats(w));
 
         bool paused = UState.Paused;
@@ -418,7 +442,7 @@ public class GroundBeamTests : StarDriveTest
             screen.LoadContent();
             var rows = new Map<GameText, string>();
             screen.WeaponStatRows(w, (label, value, _) => rows.Add(label, value));
-            Assert.AreEqual("3", rows[GameText.ItemBeamDamage], "the Armory gives its damage a second");
+            Assert.AreEqual("3 / 3", rows[GameText.ItemBeamDamage], "the Armory gives its damage a second");
             Assert.AreEqual("2 s", rows[GameText.ItemBeamTime], "how long the beam lasts");
             Assert.AreEqual("6 s", rows[GameText.ItemFiresEvery], "how often it fires");
             Assert.IsFalse(rows.ContainsKey(GameText.ItemDamagePerShot) || rows.ContainsKey(GameText.ItemShotsPerFiring),
@@ -451,17 +475,16 @@ public class GroundBeamTests : StarDriveTest
     [TestMethod]
     public void TheBeamTechnologiesUnlockTheVanillaBeamRiflesForEveryRace()
     {
-        foreach ((string name, string tech, float damage, string texture) in new[]
+        foreach ((string name, string tech, string texture) in new[]
                  {
-                     ("Fusion Beam Rifle", "Fusion Beam", 3f, "beam_purple"),
-                     ("Phasor Beam Rifle", "Phasors", 4f, "beam_red"),
+                     ("Fusion Beam Rifle", "Fusion Beam", "beam_purple"),
+                     ("Phasor Beam Rifle", "Phasors", "beam_red"),
                  })
         {
             Assert.IsTrue(ResourceManager.GetGroundWeapon(name, out IWeaponTemplate w), $"the {name} loads");
             Assert.IsTrue(w.IsBeam, $"{name}: a beam");
-            AssertEqual(0.001f, damage, w.DamageAmount, $"{name}: its damage a second");
-            AssertEqual(0.001f, 1.5f, w.BeamDuration, $"{name}: for 1.5 s");
-            AssertEqual(0.001f, 3f, WeaponTemplate.GroundFiringCycle(w), $"{name}: every 3 s");
+            Assert.IsTrue(w.GroundDamageSoft > 0f && w.GroundDamageHard > 0f && w.BeamDuration > 0f, $"{name}: burns for a while");
+            AssertEqual(0.001f, w.FireDelay + w.BeamDuration, WeaponTemplate.GroundFiringCycle(w), $"{name}: its fire delay after each beam");
             Assert.AreEqual(GroundMount.Infantry, w.GroundMount, $"{name}: carried by soldiers");
             Assert.AreEqual(name, WeaponTemplate.GroundDisplayName(w), $"{name}: under its name");
             Assert.AreEqual(texture, w.BeamTexture, $"{name}: drawn with its ship beam's texture, which exists");

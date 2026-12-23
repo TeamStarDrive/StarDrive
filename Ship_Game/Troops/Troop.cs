@@ -29,6 +29,7 @@ namespace Ship_Game
         public string sound_attack;
         public float UnitDrawSize = 1f;
         public string[] UnitBodyPictures;
+        public string LargeIdlePath;
         public Vector2[] JetPoints;
         public string JetColor;
         [XmlIgnore] public Color? JetTint;
@@ -39,21 +40,14 @@ namespace Ship_Game
         public bool PaintMask;
         [StarData] public int Level;
         [StarData] public int num_idle_frames;
-        [StarData] public int num_attack_frames;
         [StarData] public int idle_x_offset;
         [StarData] public int idle_y_offset;
-        [StarData] public int attack_width = 128;
-        [StarData] public string attack_path;
         [StarData] public bool facingRight;
         [StarData] public string Description;
         [StarData] public int BoardingStrength;
-        [StarData] public float MovingTimer = 1f;
-        [StarData] public bool MovedThisTurn;
         [StarData] public bool LandedThisTurn;
         [StarData] public string TexturePath;
-        [StarData] public bool Idle = true;
         [StarData] public int WhichFrame = 1;
-        [XmlElement(ElementName = "Strength")] public float BaseStrength;
         [StarData] public int HardAttack;
         [StarData] public int SoftAttack;
         [StarData] public string Class;
@@ -61,17 +55,18 @@ namespace Ship_Game
         public bool Airborne;
         [StarData] public float Cost;
         [StarData] public string Type;
-        [StarData] public int UnitCount;
-        [StarData] public int Soldiers;
+        [StarData] public int TeamCount;
         [StarData] public int WeaponSlots;
         [StarData] public int GearSlots;
         [StarData] public string Design;
         [StarData] [XmlIgnore] public string RefitTo;
         [StarData] [XmlIgnore] public Ship RefitHome;
         [StarData] public float UnitHP;
-        [StarData] public float UnitArmor;
+        [StarData] public int UnitArmor;
+        [StarData] public int UnitAPResist;
         [StarData(DefaultValue = DefaultUnitSpeed)] public float UnitSpeed = DefaultUnitSpeed;
         [StarData] [XmlIgnore] public Array<TroopUnit> Units;
+        [StarData] [XmlIgnore] public Array<int> MetByEmpires;
 
         // The [XmlIgnore] is required because we load some Troop data from XML
         [StarData] [XmlIgnore] public Empire Loyalty;
@@ -82,13 +77,10 @@ namespace Ship_Game
         [StarData] [XmlIgnore] public Planet HostPlanet { get; private set; }
         [StarData] [XmlIgnore] public Ship HostShip { get; private set; }
 
-        [XmlIgnore] public Rectangle FromRect { get; private set; }
-        [XmlIgnore] public Rectangle ClickRect { get; private set; }
-        [XmlIgnore] public bool Hovered;
-
         [XmlIgnore] float UpdateTimer;
+        [XmlIgnore] internal PlanetGridSquare ShownTile;
+        [XmlIgnore] internal bool ShownSecond;
         [XmlIgnore] public string DisplayName   => DisplayNameEmpire(Loyalty);
-        [XmlIgnore] public bool CanMove         => !MovedThisTurn && !LandedThisTurn;
         [XmlIgnore] public bool IsHealthFull    => HP.AlmostEqual(MaxHP, 0.01f);
         [XmlIgnore] public bool IsWounded       => !IsHealthFull;
         [XmlIgnore] public bool CanLaunchWounded => !LandedThisTurn && !InGroundFight;
@@ -104,7 +96,7 @@ namespace Ship_Game
         /// </summary>
         [XmlIgnore] public bool CanLaunch => CanLaunchOutsideFight && !InGroundFight;
         [XmlIgnore] public bool IsVehicle => TargetType == TargetType.Hard;
-        [XmlIgnore] public bool IsCreature => ResourceManager.PremadeTroopDesign(Name)?.IsCreature == true;
+        [XmlIgnore] public bool IsCreature => !IsVehicle && !ResourceManager.AnyTechUnlocksTroop(Name);
 
         [XmlIgnore] bool CanLaunchOutsideFight => HostPlanet?.Owner == null || Loyalty.isPlayer ? !LandedThisTurn : !LandedThisTurn && IsHealthFull;
 
@@ -125,14 +117,13 @@ namespace Ship_Game
                     for (int p = 0; p < unit.Pieces; ++p)
                         items += ResourceManager.PieceCost(unit.PieceAt(p));
                 }
-                return ResourceManager.TroopBodyCost(Name) + items * SoldierShare;
+                return ResourceManager.TroopBodyCost(Name) + items;
             }
         }
 
         SpriteSystem.TextureAtlas TroopAnim;
         SpriteSystem.TextureAtlas FramesFrom;
         SubTexture[] IdleFrames;
-        SubTexture[] AttackFrames;
 
         void InitializeAtlas(GameScreen screen)
         {
@@ -141,9 +132,7 @@ namespace Ship_Game
 
         [XmlIgnore] string FramesFolder => Path.GetDirectoryName("Textures/Troops/" + TexturePath).NormalizedFilePath();
 
-        [XmlIgnore] public Color? SquadColor => TroopDesign.TeamColor(Loyalty, Name, Design, 0);
-
-        public Color? UnitColor(TroopUnit unit) => TroopDesign.TeamColor(Loyalty, Name, Design, unit?.Figure ?? 0);
+        [XmlIgnore] public Color? SquadColor => TroopDesign.SquadColorOf(Loyalty, Name, Design);
 
         [XmlIgnore] TroopPaint FramesPaint;
         [XmlIgnore] TroopPaint PicturesPaint;
@@ -164,6 +153,16 @@ namespace Ship_Game
         public SubTexture PaintOf(UniverseState us, SubTexture frame)
             => frame == null ? null : PaintIn(ref FramesPaint, us.Screen?.TransientContent, "Frames")
                                           ?.Of(frame, FramesPaintFolder ??= FramesFolder);
+
+        public string LargeFramePath(float share)
+        {
+            if (LargeIdlePath.IsEmpty() || num_idle_frames <= 0)
+                return null;
+            int frame = first_frame + ((int)(share * num_idle_frames)).Clamped(0, num_idle_frames - 1);
+            return $"Troops/{LargeIdlePath}{frame:00}";
+        }
+
+        public string FramePath(SubTexture frame) => (FramesPaintFolder ??= FramesFolder) + "/" + frame.Name;
 
         public SubTexture IconPaint
             => PaintIn(ref PicturesPaint, ResourceManager.RootContent, "Pictures")?.Of(IconTexture, "Textures/TroopIcons");
@@ -186,9 +185,8 @@ namespace Ship_Game
 
         SubTexture GetDefaultTex() => GetAnimation(TexturePath) ?? ResourceManager.RootContent.DefaultTexture();
         SubTexture GetIdleTex(int whichFrame) => GetAnimation($"{idle_path}{whichFrame:00}") ?? GetDefaultTex();
-        SubTexture GetAttackTex(int whichFrame) => GetAnimation($"{attack_path}{whichFrame:00}") ?? GetDefaultTex();
 
-        public SubTexture UnitFrame(UniverseState us, bool attacking, float share)
+        public SubTexture UnitFrame(UniverseState us, float share)
         {
             if (TroopAnim == null || TroopAnim.IsDisposed)
                 InitializeAtlas(us.Screen);
@@ -198,20 +196,19 @@ namespace Ship_Game
             if (FramesFrom != TroopAnim)
             {
                 FramesFrom = TroopAnim;
-                IdleFrames = AttackFrames = null;
+                IdleFrames = null;
             }
-            SubTexture[] frames = attacking ? (AttackFrames ??= LoadFrames(attacking: true))
-                                            : (IdleFrames ??= LoadFrames(attacking: false));
+            SubTexture[] frames = IdleFrames ??= LoadFrames();
             if (frames.Length == 0)
                 return GetDefaultTex();
             return frames[((int)(share * frames.Length)).Clamped(0, frames.Length - 1)];
         }
 
-        SubTexture[] LoadFrames(bool attacking)
+        SubTexture[] LoadFrames()
         {
-            var frames = new SubTexture[Math.Max(attacking ? num_attack_frames : num_idle_frames, 0)];
+            var frames = new SubTexture[Math.Max(num_idle_frames, 0)];
             for (int i = 0; i < frames.Length; ++i)
-                frames[i] = attacking ? GetAttackTex(first_frame + i) : GetIdleTex(first_frame + i);
+                frames[i] = GetIdleTex(first_frame + i);
             return frames;
         }
 
@@ -246,79 +243,25 @@ namespace Ship_Game
             }
         }
 
-        public void DoAttack()
-        {
-            Idle       = false;
-            WhichFrame = first_frame;
-        }
-
-        public string StrengthText => $"Strength: {Strength.String(1)}";
-
         public void Draw(UniverseState us, SpriteBatch batch, Vector2 pos, Vector2 size)
         {
             Draw(us, batch, new Rectangle(pos, size));
         }
 
-        public void SetCombatScreenRect(PlanetGridSquare tile, int width)
-        {
-            Rectangle rect = tile.ClickRect;
-            if (tile.TroopsHere.Count < 2 && !tile.CombatBuildingOnTile)
-            {
-                ClickRect = new Rectangle(rect.X + rect.Width / 2 - width / 2,
-                                       rect.Y + rect.Height / 2 - width / 2,
-                                       width, width);
-            }
-            else
-            {
-                if (tile.TroopsHere[0] == this)
-                {
-                    ClickRect = new Rectangle(rect.X + rect.Width / 2 + width / 10,
-                                               rect.Y + (int)(rect.Height / 1.33) - width / 2,
-                                               (int)(width * 0.8), (int)(width * 0.8));
-                }
-                else
-                {
-                    ClickRect = new Rectangle(rect.X + rect.Width / 2 - (int)(width / 1.2f),
-                                              rect.Y + rect.Height / 3 - width / 2,
-                                               (int)(width * 0.8), (int)(width * 0.8));
-                }
-            }
-        }
-
-        public void SetColonyScreenRect(PlanetGridSquare tile)
-        {
-            Rectangle rect = tile.ClickRect;
-            if (tile.TroopsHere.Count < 2)
-            {
-                ClickRect = new Rectangle(rect.X + rect.Width - 48, rect.Y, 48, 48);
-            }
-            else // 2 troops on tile
-            {
-                if (tile.TroopsHere[0] == this)
-                    ClickRect = new Rectangle(rect.X + rect.Width - 48, rect.Y + 36, 48, 48);
-                else
-                    ClickRect = new Rectangle(rect.X, rect.Y, 48, 48);
-            }
-        }
-
-        public void FaceEnemy(PlanetGridSquare targetTile, PlanetGridSquare ourTile)
-        {
-            if (targetTile != ourTile)
-                facingRight = targetTile.X >= ourTile.X;
-            else // troops are on the same tile
-                facingRight = ClickRect.X < ourTile.ClickRect.X + ClickRect.Width / 2;
-        }
-
         public void Draw(UniverseState us, SpriteBatch sb, Rectangle drawRect) => Draw(us, sb, drawRect, SquadColor);
 
-        public void Draw(UniverseState us, SpriteBatch sb, Rectangle drawRect, Color? color)
+        internal SubTexture CurrentFrame(UniverseState us)
         {
             // TransientContent.Unload() (load-from-in-game) disposes the cached atlas;
             // without the IsDisposed check the stale ref serves x_red forever.
             if (TroopAnim == null || TroopAnim.IsDisposed)
                 InitializeAtlas(us.Screen);
+            return animated ? GetIdleTex(WhichFrame) : GetDefaultTex();
+        }
 
-            SubTexture tex = !animated ? GetDefaultTex() : Idle ? GetIdleTex(WhichFrame) : GetAttackTex(WhichFrame);
+        public void Draw(UniverseState us, SpriteBatch sb, Rectangle drawRect, Color? color)
+        {
+            SubTexture tex = CurrentFrame(us);
             SubTexture paint = color != null ? PaintOf(us, tex) : null;
             if (!animated)
             {
@@ -338,7 +281,7 @@ namespace Ship_Game
         {
             int x_offset = idle_x_offset;
             int y_offset = idle_y_offset;
-            int width = Idle ? tex.Width : attack_width;
+            int width = tex.Width;
 
             float scale = drawRect.Width / 128f;
             drawRect.Width = (int)(width * scale);
@@ -382,11 +325,6 @@ namespace Ship_Game
                 spriteBatch.Draw(paint, drawRect, color.Value);
         }
 
-        public void SetFromRect(Rectangle from)
-        {
-            FromRect = from;
-        }
-
         public void SetOwner(Empire e)
         {
             Loyalty = e;
@@ -408,33 +346,15 @@ namespace Ship_Game
             if (UpdateTimer > 0f)
                 return;
 
-            if (!Idle)
+            UpdateTimer = 1f / num_idle_frames;
+            if (WhichFrame >= first_frame + num_idle_frames - 1)
             {
-                UpdateTimer = 0.75f / num_attack_frames;
-                if (WhichFrame >= num_attack_frames)
-                {
-                    WhichFrame = first_frame;
-                    Idle = true;
-                }
-                else
-                {
-                    WhichFrame++;
-                }
+                WhichFrame = first_frame;
             }
             else
             {
-                UpdateTimer = 1f / num_idle_frames;
-                if (WhichFrame >= num_idle_frames)
-                {
-                    WhichFrame = first_frame;
-                }
-                else
-                {
-                    WhichFrame++;
-                }
+                WhichFrame++;
             }
-
-            //Log.Write(ConsoleColor.Blue, $"Frame={WhichFrame} first={first_frame} idle={num_idle_frames} attack={num_attack_frames}");
         }
 
         // Added by McShooterz, FB: changed it to level up every kill with decreasing chances
@@ -451,17 +371,17 @@ namespace Ship_Game
         /// <summary>
         /// Damages the troop also removes the troop from relevant lists, if it was destroyed.
         /// </summary>
-        public void DamageTroop(float amount, Planet planet, PlanetGridSquare tile, out bool dead)
+        public void DamageTroop(float amount, Planet planet, out bool dead)
         {
             dead = false;
             DamageUnits(amount * HPPerStrength);
             if (IsDead)
             {
-                // quiet: another path (orbital bombing, allied troop sweep, prior combat in same
+                // quiet: another path (orbital bombing, a fight in the same
                 // tick) can pull this troop out of TroopsHere while Combat still holds a direct
                 // ref. The troop is genuinely dead — caller marks dead=true and the Combat cleans
                 // itself up — but TryRemoveTroop would otherwise spam Sentry on the second remove.
-                planet.Troops.TryRemoveTroop(tile, this, quiet: true);
+                planet.Troops.TryRemoveTroop(this, quiet: true);
                 dead = true;
             }
         }
@@ -482,37 +402,40 @@ namespace Ship_Game
             HealUnits(hp, max, alive: false);
         }
 
-        public void KillTroop(Planet planet, PlanetGridSquare tile)
+        public void KillTroop(Planet planet)
         {
-            DamageTroop(float.MaxValue, planet, tile, out _);
+            DamageTroop(float.MaxValue, planet, out _);
         }
 
         public const float LevelBonus = 0.05f; // each level adds 5% to unit HP and weapon damage
         public const float HPPerStrength = 10f;
-        public const float ReferenceSquadHP = 100f;
-        public const float ReferenceSquadDPS = 4f;
+        public const float ReferenceSquadHP = 200f;
+        public const float ReferenceSquadDPS = 10f;
         public const float ReferenceSquadStrength = 10f;
         public const float DefaultUnitSpeed = 5f;
-        public const float ReferenceShotDamage = 2f;
-        public const float LeastShotShareThroughArmor = 0.1f;
+        public const float ReferenceSoftShot = 12f;
+        public const float ReferenceHardShot = 60f;
+        public const float ReferenceCritChance = 0.05f;
 
-        public const int DefaultSquadSize = 20;
-        public const int DefaultFireUnits = 10;
-        public const int DefaultVehicleSquadSize = 4;
-        public const int DefaultVehicleFireUnits = 3;
-        public int SquadSize => Soldiers > 0 ? Soldiers : IsVehicle ? DefaultVehicleSquadSize : DefaultSquadSize;
-        public int FireUnits => UnitCount > 0 ? UnitCount : IsVehicle ? DefaultVehicleFireUnits : DefaultFireUnits;
-        public float SoldierShare => (float)FireUnits / TotalUnits;
+        public const int DefaultTeams = 3;
+        public const float DefaultSoldierHP = 20f;
+        public const float DefaultVehicleHP = 200f;
+        public const float DefaultAirborneHP = 120f;
         public const int FireteamSize = 4;
         public int TeamSize => IsVehicle ? 1 : FireteamSize;
+        public int SquadSize => (TeamCount > 0 ? TeamCount : DefaultTeams) * TeamSize;
         public int Figures => Math.Max(1, (SquadSize + TeamSize - 1) / TeamSize);
         public int FigureOf(int soldier) => soldier / TeamSize;
         public const int MostWeaponSlots = 6;
-        public const int MostGearSlots = 4;
+        public const int MostGearSlots = 8;
         public const int MostAirborneWeaponSlots = 3;
-        public const int MostAirborneGearSlots = 2;
+        public const int MostAirborneGearSlots = 4;
+        public const int MostInfantryGearSlots = 4;
+        public const int DefaultGearSlots = 2;
         [XmlIgnore] public bool IsAirborne
             => IsVehicle && (ResourceManager.GetTroopTemplate(Name, out Troop body) ? body.Airborne : Airborne);
+        [XmlIgnore] public GroundMount MountKind
+            => !IsVehicle ? GroundMount.Infantry : IsAirborne ? GroundMount.Airborne : GroundMount.GroundVehicle;
 
         public static bool TryParseRgb(string text, out Color color)
         {
@@ -527,8 +450,10 @@ namespace Ship_Game
             color = new Color(rgb[0], rgb[1], rgb[2]);
             return true;
         }
-        public int WeaponSlotCount => IsVehicle ? Math.Clamp(WeaponSlots, 1, IsAirborne ? MostAirborneWeaponSlots : MostWeaponSlots) : 1;
-        public int GearSlotCount => IsVehicle ? Math.Clamp(GearSlots, 1, IsAirborne ? MostAirborneGearSlots : MostGearSlots) : 1;
+        public int WeaponSlotLimit => !IsVehicle ? 1 : IsAirborne ? MostAirborneWeaponSlots : MostWeaponSlots;
+        public int GearSlotLimit => !IsVehicle ? MostInfantryGearSlots : IsAirborne ? MostAirborneGearSlots : MostGearSlots;
+        public int WeaponSlotCount => Math.Clamp(WeaponSlots, 1, WeaponSlotLimit);
+        public int GearSlotCount => Math.Clamp(GearSlots > 0 ? GearSlots : DefaultGearSlots, 1, GearSlotLimit);
 
         public float UnitMaxHP => UnitMaxHPWith(Loyalty?.data.Traits.GroundCombatModifier ?? 0f);
 
@@ -557,7 +482,8 @@ namespace Ship_Game
             get
             {
                 Defenses(livingOnly: true, out float armor, out float shields, out float heals);
-                return StrengthOf(HP + heals * ReferenceHealTime, GroundDamagePerSecond(Loyalty, livingOnly: true, aimed: true), armor, shields);
+                return StrengthOf(HP + heals * ReferenceHealTime, RatedDamagePerSecond(Loyalty, livingOnly: true), armor, IsVehicle, shields,
+                                  AverageSpeed(livingOnly: true));
             }
         }
 
@@ -566,23 +492,44 @@ namespace Ship_Game
             get
             {
                 Defenses(livingOnly: false, out float armor, out float shields, out float heals);
-                return StrengthOf(MaxHP + heals * ReferenceHealTime, GroundDamagePerSecond(Loyalty, livingOnly: false, aimed: true), armor, shields);
+                return StrengthOf(MaxHP + heals * ReferenceHealTime, RatedDamagePerSecond(Loyalty, livingOnly: false), armor, IsVehicle, shields,
+                                  AverageSpeed(livingOnly: false));
             }
         }
 
-        public float StrengthFor(Empire empire)
+        public float StrengthFor(Empire empire, ArmorAndResist vehicles = default)
         {
             Defenses(livingOnly: false, out float armor, out float shields, out float heals);
             return StrengthOf(TotalUnits * UnitMaxHPWith(empire.data.Traits.GroundCombatModifier) + heals * ReferenceHealTime,
-                              GroundDamagePerSecond(empire, livingOnly: false, aimed: true), armor, shields);
+                              RatedDamagePerSecond(empire, livingOnly: false, vehicles), armor, IsVehicle, shields, AverageSpeed(livingOnly: false));
         }
 
-        public static float StrengthOf(float hp, float damagePerSecond, float armor, float shields = 0f)
+        public void StrengthsFor(Empire empire, ArmorAndResist vehicles, out float vsSoldiers, out float vsVehicles)
+        {
+            Defenses(livingOnly: false, out float armor, out float shields, out float heals);
+            float hp = TotalUnits * UnitMaxHPWith(empire.data.Traits.GroundCombatModifier) + heals * ReferenceHealTime;
+            GroundDamagesPerSecond(empire, livingOnly: false, aimed: true, figure: -1, out float soft, out float hard, vehicles);
+            float speed = AverageSpeed(livingOnly: false);
+            vsSoldiers = StrengthOf(hp, soft, armor, IsVehicle, shields, speed);
+            vsVehicles = StrengthOf(hp, hard, armor, IsVehicle, shields, speed);
+        }
+
+        public static float ReferenceShot(bool vehicle) => vehicle ? ReferenceHardShot : ReferenceSoftShot;
+
+        public static float ReferenceShotThroughArmor(float armor, bool vehicle)
+        {
+            float shot = ReferenceShot(vehicle);
+            return Math.Max(shot - armor, 0f) * (1f - ReferenceCritChance) + shot * ReferenceCritChance;
+        }
+
+        public static float Evasion(float speed)
+            => speed > 0f ? GroundFight.ReferenceHitChance / Math.Max(GroundFight.ReferenceHitChance - speed, GroundFight.LeastHitChance) : 1f;
+
+        public static float StrengthOf(float hp, float damagePerSecond, float armor, bool vehicle, float shields = 0f, float speed = 0f)
         {
             if (hp <= 0f || damagePerSecond <= 0f)
                 return 0f;
-            float throughArmor = Math.Max(ReferenceShotDamage - armor, ReferenceShotDamage * LeastShotShareThroughArmor);
-            float effectiveHP = hp * ReferenceShotDamage / throughArmor + shields;
+            float effectiveHP = (hp * ReferenceShot(vehicle) / ReferenceShotThroughArmor(armor, vehicle) + shields) * Evasion(speed);
             float strength = ReferenceSquadStrength
                            * (float)Math.Sqrt(effectiveHP * damagePerSecond / (ReferenceSquadHP * ReferenceSquadDPS));
             return float.IsFinite(strength) ? strength : 0f;
@@ -608,7 +555,7 @@ namespace Ship_Game
             for (int i = 0; i < SquadSize; ++i)
             {
                 int figure = FigureOf(i);
-                var unit = new TroopUnit { HP = hp, Weapon = design?.WeaponOf(figure), Armor = design?.ArmorOf(figure),
+                var unit = new TroopUnit { HP = hp, Weapon = design?.WeaponOf(figure),
                                            Equipment = design?.GearOf(figure), KeepsRange = design?.ClosesIn(figure) == false,
                                            Figure = figure };
                 unit.SetMoreSlots(WeaponSlotCount, GearSlotCount);
@@ -620,21 +567,22 @@ namespace Ship_Game
             }
         }
 
-        public bool Wears(TroopDesign design)
+        public bool Wears(TroopDesign design) => design != null && design.Name == Design && WearsLoadoutOf(design);
+
+        public bool WearsLoadoutOf(TroopDesign design)
         {
-            if (design == null || Units == null || design.Troop != Name || design.Name != Design)
+            if (design == null || Units == null || design.Troop != Name)
                 return false;
             for (int i = 0; i < Units.Count; ++i)
             {
                 TroopUnit unit = Units[i];
-                if (!SameItem(unit.Armor, design.ArmorOf(unit.Figure)) || unit.KeepsRange == design.ClosesIn(unit.Figure)
-                    || unit.WeaponSlots != WeaponSlotCount || unit.Pieces != GearSlotCount + 1)
+                if (unit.KeepsRange == design.ClosesIn(unit.Figure) || unit.WeaponSlots != WeaponSlotCount || unit.Pieces != GearSlotCount)
                     return false;
                 for (int s = 0; s < unit.WeaponSlots; ++s)
                     if (!SameItem(unit.WeaponIn(s), design.WeaponAt(unit.Figure, s)))
                         return false;
                 for (int s = 0; s < GearSlotCount; ++s)
-                    if (!SameItem(unit.PieceAt(s + 1), design.GearAt(unit.Figure, s)))
+                    if (!SameItem(unit.PieceAt(s), design.GearAt(unit.Figure, s)))
                         return false;
             }
             return true;
@@ -652,9 +600,9 @@ namespace Ship_Game
         public static GroundGear PieceOf(TroopUnit unit, int index)
             => ResourceManager.GetGroundGear(unit.PieceAt(index), out GroundGear piece) ? piece : null;
 
-        public float ArmorOf(TroopUnit unit)
+        public int ArmorOf(TroopUnit unit)
         {
-            float armor = UnitArmor;
+            int armor = UnitArmor;
             if (unit == null)
                 return armor;
             for (int p = 0; p < unit.Pieces; ++p)
@@ -663,17 +611,29 @@ namespace Ship_Game
             return armor;
         }
 
+        public int ResistOf(TroopUnit unit)
+        {
+            int resist = UnitAPResist;
+            if (unit == null)
+                return resist;
+            for (int p = 0; p < unit.Pieces; ++p)
+                if (PieceOf(unit, p) is { } piece)
+                    resist += piece.APResist;
+            return resist;
+        }
+
         public float SpeedOf(TroopUnit unit)
         {
             float speed = UnitSpeed;
             if (unit != null)
             {
+                bool airborne = IsAirborne;
                 for (int p = 0; p < unit.Pieces; ++p)
                     if (PieceOf(unit, p) is { } piece)
-                        speed += piece.GroundSpeed;
+                        speed += piece.SpeedOn(airborne);
                 for (int s = 0; s < unit.WeaponSlots; ++s)
                     if (UnitWeapon(unit, s) is { } weapon)
-                        speed += weapon.GroundSpeed;
+                        speed += WeaponTemplate.GroundSpeedOn(weapon, airborne);
             }
             return Math.Max(speed, 0f);
         }
@@ -907,6 +867,22 @@ namespace Ship_Game
             return counted > 0 ? armor / counted : UnitArmor;
         }
 
+        public float AverageResist(bool livingOnly)
+        {
+            if (Units == null)
+                return UnitAPResist;
+            float resist = 0f;
+            int counted = 0;
+            for (int i = 0; i < Units.Count; ++i)
+            {
+                if (livingOnly && !Units[i].Alive)
+                    continue;
+                resist += ResistOf(Units[i]);
+                ++counted;
+            }
+            return counted > 0 ? resist / counted : UnitAPResist;
+        }
+
         [XmlIgnore] public float SlowestSpeed
         {
             get
@@ -962,13 +938,33 @@ namespace Ship_Game
 
         bool UnitFights(int unitIndex) => Units == null || Units[unitIndex].Alive;
 
-        public float GroundDamagePerSecond(Empire empire) => GroundDamagePerSecond(empire, livingOnly: true);
-
-        public float TeamDamagePerSecond(Empire empire, int figure) => GroundDamagePerSecond(empire, livingOnly: true, figure: figure);
-
-        float GroundDamagePerSecond(Empire empire, bool livingOnly, bool aimed = false, int figure = -1)
+        public float GroundDamagePerSecond(Empire empire, bool hard)
         {
-            float dps = 0f;
+            GroundDamagesPerSecond(empire, livingOnly: true, aimed: false, figure: -1, out float soft, out float hardDps);
+            return hard ? hardDps : soft;
+        }
+
+        public void TeamDamagePerSecond(Empire empire, int figure, out float soft, out float hard)
+            => GroundDamagesPerSecond(empire, livingOnly: true, aimed: false, figure, out soft, out hard);
+
+        public string GroundDamagePerSecondText(Empire empire, int decimals)
+        {
+            GroundDamagesPerSecond(empire, livingOnly: true, aimed: false, figure: -1, out float soft, out float hard);
+            return WeaponTemplate.SoftHardText(soft, hard, decimals);
+        }
+
+        float RatedDamagePerSecond(Empire empire, bool livingOnly, ArmorAndResist vehicles = default)
+        {
+            GroundDamagesPerSecond(empire, livingOnly, aimed: true, figure: -1, out float soft, out float hard, vehicles);
+            return (soft + hard) / 2f;
+        }
+
+        void GroundDamagesPerSecond(Empire empire, bool livingOnly, bool aimed, int figure, out float soft, out float hard,
+                                    ArmorAndResist vehicles = default)
+        {
+            soft = 0f;
+            hard = 0f;
+            bool airborne = aimed && IsAirborne;
             TroopDesign premade = TemplateDesign;
             for (int i = 0; i < TotalUnits; ++i)
             {
@@ -982,15 +978,49 @@ namespace Ship_Game
                 {
                     if (!ResourceManager.GetGroundWeapon(UnitWeaponName(premade, i, s), out IWeaponTemplate w))
                         continue;
-                    float weaponDps = (empire != null ? WeaponTemplate.GroundDamagePerSecondWithTechs(w, empire.data)
-                                                      : WeaponTemplate.GroundDamagePerSecond(w))
-                                    * TileFight.HitChanceFactor(w, aim.HitChanceBonus);
+                    float softHit = GroundFight.HitChanceFactor(w, aim.HitChanceBonus, aimed ? GroundFight.ReferenceSoldierSpeed : 0f);
+                    float hardHit = GroundFight.HitChanceFactor(w, aim.HitChanceBonus, aimed ? GroundFight.ReferenceVehicleSpeed : 0f);
+                    float softDps = WeaponTemplate.GroundDamagePerSecond(w, empire?.data, hard: false) * softHit;
+                    float hardDps = WeaponTemplate.GroundDamagePerSecond(w, empire?.data, hard: true) * hardHit;
+                    if (vehicles.Armor > 0f)
+                        hardDps *= ShareThroughArmor(w, empire, vehicles);
                     if (aimed)
-                        weaponDps *= TileFight.AimFactor(w, lead, unit is { KeepsRange: true }, speed, Level, aim.Stabilized);
-                    dps += weaponDps;
+                    {
+                        float aimFactor = GroundFight.AimFactor(w, lead, unit is { KeepsRange: true }, speed, Level, aim.Stabilized);
+                        softDps *= aimFactor * GroundFight.SoldierHitShare(w);
+                        hardDps *= aimFactor * GroundFight.VehicleHitShare(w, airborne, vehicles.AirShare);
+                    }
+                    soft += softDps;
+                    hard += hardDps;
                 }
             }
-            return dps * SoldierShare * LevelDamageMultiplier;
+            soft *= LevelDamageMultiplier;
+            hard *= LevelDamageMultiplier;
+        }
+
+        static float ShareThroughArmor(IWeaponTemplate w, Empire empire, ArmorAndResist armor)
+        {
+            float damage = empire != null ? WeaponTemplate.GroundDamageWithTechs(w, empire.data, hard: true) : w.GroundDamageHard;
+            if (!(damage > 0f))
+                return 0f;
+            float dealt = GroundFight.DamageThroughArmor(damage, armor.Armor, armor.Resist, GroundFight.ArmorPiercingOf(w, empire), critical: false);
+            return Math.Clamp(dealt / damage, 0f, 1f);
+        }
+
+        float AverageSpeed(bool livingOnly)
+        {
+            TroopDesign premade = TemplateDesign;
+            float total = 0f;
+            int counted = 0;
+            for (int i = 0; i < TotalUnits; ++i)
+            {
+                if (livingOnly && !UnitFights(i))
+                    continue;
+                TroopUnit unit = Units?[i];
+                total += unit != null ? SpeedOf(unit) : TemplateSpeedOf(premade, i);
+                ++counted;
+            }
+            return counted > 0 ? total / counted : 0f;
         }
 
         float TemplateSpeedOf(TroopDesign premade, int unitIndex)
@@ -998,7 +1028,7 @@ namespace Ship_Game
             float speed = UnitSpeed;
             for (int s = 0; s < UnitWeaponSlots(unitIndex); ++s)
                 if (ResourceManager.GetGroundWeapon(UnitWeaponName(premade, unitIndex, s), out IWeaponTemplate w))
-                    speed += w.GroundSpeed;
+                    speed += WeaponTemplate.GroundSpeedOn(w, IsAirborne);
             return Math.Max(speed, 0f);
         }
 
@@ -1102,26 +1132,10 @@ namespace Ship_Game
             return amount;
         }
 
-        // Launch a troop which it's tile location is unknown
         // @param forceLaunch if true, then even wounded troops will be launched
         public Ship Launch(bool forceLaunch = false)
         {
-            if (HostPlanet == null)
-                return null;
-
-            foreach (PlanetGridSquare tile in HostPlanet.TilesList)
-            {
-                if (tile.TroopsHere.ContainsRef(this))
-                    return LaunchToSpace(tile, forceLaunch);
-            }
-            // Tile not found
-            return null;
-        }
-
-        // Launch a troop from a specific tile
-        public Ship Launch(PlanetGridSquare tile, bool forceLaunch = false)
-        {
-            return HostPlanet != null ? LaunchToSpace(tile, forceLaunch) : null;
+            return HostPlanet != null ? LaunchToSpace(forceLaunch) : null;
         }
 
         // Launch a troop which was created in a planet but there was no room for it.
@@ -1132,14 +1146,13 @@ namespace Ship_Game
 
         // tries to launch troop to space, returns null on failure
         // @param forceLaunch if true, always tries to launch, even if troops are wounded
-        Ship LaunchToSpace(PlanetGridSquare tile, bool forceLaunch = false)
+        Ship LaunchToSpace(bool forceLaunch = false)
         {
             if (!forceLaunch && !CanLaunchOutsideFight)
                 return null;
-            if (HostPlanet?.Troops.TryRemoveTroopToLaunch(tile, this) != true)
+            if (HostPlanet?.Troops.TryRemoveTroopToLaunch(this) != true)
                 return null;
 
-            MovedThisTurn = false;
             LandedThisTurn = false;
             Ship troopShip = CreateShipForTroop(HostPlanet);
             HostPlanet = null;
@@ -1155,58 +1168,36 @@ namespace Ship_Game
             return Ship.CreateTroopShipAtPoint(planet.Universe, Loyalty.data.DefaultTroopShip, Loyalty, createAt, this, LaunchPlan.Planet);
         }
 
-        // FB - this is the main logic for land troops
-        // if tile != null, it will assign troops to nearest available tile
-        public bool TryLandTroop(Planet planet, PlanetGridSquare tile = null)
+        public bool TryLandTroop(Planet planet)
         {
             planet ??= HostPlanet;
-            if (planet.GetFreeTiles(Loyalty) == 0)
-                return false;
-
-            return tile != null ? AssignTroopToNearestAvailableTile(tile, planet)
-                                : AssignTroopToRandomFreeTile(planet);
+            return planet.RoomForSquads(Loyalty) > 0 && LandOn(planet);
         }
 
-        // FB - For newly recruited troops (so they will be able to launch or move immediately)
+        // FB - For newly recruited troops (so they will be able to launch immediately)
         public bool PlaceNewTroop(Planet planet)
         {
-            return planet.GetFreeTiles(Loyalty) > 0 && AssignTroopToRandomFreeTile(planet, resetMove: false);
+            return planet.RoomForSquads(Loyalty) > 0 && LandOn(planet, resetMove: false);
         }
 
-        bool AssignTroopToNearestAvailableTile(PlanetGridSquare tile, Planet planet)
+        public bool TrySpawnOn(Planet planet)
         {
-            if (tile.CanLandOn(Loyalty))
-            {
-                AssignTroopToTile(planet, tile);
-                return true;
-            }
-
-            PlanetGridSquare randomNearbyFreeTile = planet.Random.ItemFilter(planet.TilesList,
-                pgs => pgs.CanLandOn(Loyalty) && tile.InRangeOf(pgs, 1)
-            );
-
-            if (randomNearbyFreeTile == null)
-                return AssignTroopToRandomFreeTile(planet); // Fallback to assign troop to any available tile if no close tile available
-
-            AssignTroopToTile(planet, randomNearbyFreeTile);
-            return true;
+            return planet.RoomForSquads(Loyalty) > 0 && LandOn(planet, injured: false);
         }
 
-        bool AssignTroopToRandomFreeTile(Planet planet, bool resetMove = true)
+        bool LandOn(Planet planet, bool resetMove = true, bool injured = true)
         {
-            PlanetGridSquare[] freeTiles = planet.TilesList.Filter(t => t.CanLandOn(Loyalty));
-            if (freeTiles.Length == 0)
-                return false;
-
-            PlanetGridSquare tileToLand = PickTileToLand(planet, freeTiles);
             // some buildings can injure landing troops
-            if (Loyalty != planet.Owner && !Loyalty.data.IsRebelFaction && planet.TotalInvadeInjure > 0)
+            if (injured && Loyalty != planet.Owner && !Loyalty.data.IsRebelFaction && planet.TotalInvadeInjure > 0)
                 DamageUnits(planet.TotalInvadeInjure * HPPerStrength);
 
             if (!IsDead)
             {
-                AssignTroopToTile(planet, tileToLand, resetMove);
-                tileToLand.CheckAndTriggerEvent(planet, Loyalty);
+                planet.AddTroop(this);
+                RemoveTroopFromHostShip();
+                facingRight = !GroundFight.OnOwnersSide(this, planet);
+                if (resetMove)
+                    LandedThisTurn = true;
             }
             else
             {
@@ -1215,62 +1206,6 @@ namespace Ship_Game
 
             planet.SetInGroundCombat(Loyalty, notify: true);
             return true;
-        }
-
-        void AssignTroopToTile(Planet planet, PlanetGridSquare tile, bool resetMove = true)
-        {
-            planet.AddTroop(this, tile);
-            RemoveTroopFromHostShip();
-            facingRight = tile.X < SolarSystemBody.TileMaxX / 2;
-            if (resetMove)
-                LandedThisTurn = true;
-
-            planet.SetInGroundCombat(Loyalty, notify: true);
-        }
-
-        PlanetGridSquare PickTileToLand(Planet planet, PlanetGridSquare[] freeTiles)
-        {
-            if (!planet.RecentCombat && planet.GetEnemyAssets(Loyalty) == 0)
-                return planet.Random.Item(freeTiles); // Non Combat landing
-
-            var bestTiles = new Array<PlanetGridSquare>();
-            int bestScore = int.MinValue;
-            float strength = Strength;
-            for (int i = 0; i < freeTiles.Length; ++i)
-            {
-                PlanetGridSquare tile = freeTiles[i];
-                int score = CombatLandingTileScore(tile, planet, strength);
-                if (score > bestScore) // this is the new best tile
-                {
-                    bestTiles.Clear();
-                    bestScore = score;
-                    bestTiles.Add(tile);
-                }
-                else if (score == bestScore)
-                {
-                    bestTiles.Add(tile); // add to possible list of tiles
-                }
-            }
-
-            return bestTiles.Count > 0 ? planet.Random.Item(bestTiles) : planet.Random.Item(freeTiles);
-        }
-
-        public const int LandingTakesTileScore = 100;
-
-        internal int CombatLandingTileScore(PlanetGridSquare tile, Planet planet, float strength)
-        {
-            int score = planet.Troops.LandingTakes(tile, Loyalty) ? LandingTakesTileScore : 0;
-            PlanetGridSquare.Ping ping = new(tile, 1);
-            for (int y = ping.Top; y <= ping.Bottom; ++y)
-            {
-                for (int x = ping.Left; x <= ping.Right; ++x)
-                {
-                    PlanetGridSquare checkedTile = planet.TilesList[x + y*ping.Width];
-                    score += checkedTile.CalculateNearbyTileScore(this, strength, planet.Owner);
-                }
-            }
-
-            return score;
         }
 
         void RemoveTroopFromHostShip()

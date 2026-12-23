@@ -4,21 +4,17 @@ using SDUtils;
 
 namespace Ship_Game
 {
-    public enum GearSlot
-    {
-        None,
-        Armor,
-        Equipment,
-    }
-
     public sealed class GroundGear
     {
         public string UID;
         public int NameIndex;
-        public GearSlot Slot;
-        public GroundMount GroundMount;
-        public float Armor;
+        public string Group;
+        [XmlElement("GroundMount")] public string GroundMountLetters;
+        [XmlIgnore] public GroundMount GroundMount;
+        public int Armor;
+        public int APResist;
         public float GroundSpeed;
+        public float AirborneSpeed = float.NaN;
         public float ShieldPowerMax;
         public float ShieldRechargeRate;
         public float ShieldRechargeCombatRate;
@@ -35,8 +31,14 @@ namespace Ship_Game
 
         [XmlIgnore] public SubTexture PictureTexture => Picture.NotEmpty() ? ResourceManager.TextureOrNull(Picture) : null;
 
-        public bool Fits(Troop body) => body != null && GroundMount == (body.IsVehicle ? GroundMount.Vehicle : GroundMount.Infantry);
+        public const string ArmorGroup = "Armor";
+        public const string ShieldGroup = "Shield";
+        public const string HealingGroup = "Healing";
 
-        public override string ToString() => $"GroundGear {UID} {Slot} {GroundMount}";
+        public bool SameGroup(GroundGear other) => Group.NotEmpty() && other != null && other.Group == Group;
+        public float SpeedOn(bool airborne) => airborne && !float.IsNaN(AirborneSpeed) ? AirborneSpeed : GroundSpeed;
+        public bool Fits(Troop body) => body != null && (GroundMount & body.MountKind) != 0;
+
+        public override string ToString() => $"GroundGear {UID} {Group} {GroundFight.GroundKindLetters(GroundMount)}";
     }
 }

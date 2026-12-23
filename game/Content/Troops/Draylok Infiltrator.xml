@@ -15,19 +15,15 @@
   <RaceType>Draylok</RaceType>
   <first_frame>0</first_frame>
   <num_idle_frames>8</num_idle_frames>
-  <num_attack_frames>13</num_attack_frames>
   <animated>true</animated>
   <idle_x_offset>12</idle_x_offset>
   <idle_y_offset>12</idle_y_offset>
-  <attack_width>96</attack_width>
   <idle_path>Drylock/ninjabot_idle00</idle_path>
-  <attack_path>Drylock/ninjabot_attack00</attack_path>
 
   <sound_attack>sd_ground_drayloktrooper_01</sound_attack>
   
-  <Cost>90</Cost>
-  <Strength>10</Strength>
-  <MaxStrength>10</MaxStrength>
+  <Cost>80</Cost>
+  <TeamCount>3</TeamCount>
   <Movement>1</Movement>
   <MaintenanceCost>1</MaintenanceCost>
   <Range>1</Range>

@@ -39,15 +39,8 @@ namespace Ship_Game
                 }
             }
 
-            foreach (PlanetGridSquare pgs in P.TilesList)
-            {
-                if (pgs.TroopsAreOnTile)
-                {
-                    for (int i = 0; i < pgs.TroopsHere.Count; ++i)
-                        if (pgs.TroopsHere[i].ClickRect.HitTest(input.CursorPosition))
-                            return pgs.TroopsHere[i];
-                }
-            }
+            if (SquadAt(input.CursorPosition) is { } squad)
+                return squad;
 
             foreach (PlanetGridSquare pgs in P.TilesList)
                 if (pgs.ClickRect.HitTest(input.CursorPosition))
@@ -135,32 +128,24 @@ namespace Ship_Game
 
                     pgs.Highlighted = true;
                 }
+            }
 
-                if (pgs.TroopsAreOnTile)
+            if ((Input.RightMouseClick || Input.LeftMouseClick) && SquadAt(MousePos) is { } squad)
+            {
+                if (Input.RightMouseClick && squad.Loyalty == Player)
                 {
-                    for (int i = 0; i < pgs.TroopsHere.Count; ++i)
+                    if (squad.CanLaunch)
                     {
-                        Troop troop = pgs.TroopsHere[i];
-                        if (troop.ClickRect.HitTest(MousePos))
-                        {
-                            if (input.RightMouseClick && troop.Loyalty == Player)
-                            {
-                                if (troop.CanLaunch)
-                                {
-                                    P.QueueLaunch(troop);
-                                    GameAudio.TroopTakeOff();
-                                    ClickedTroop = true;
-                                }
-                                else
-                                {
-                                    GameAudio.NegativeClick();
-                                }
-                            }
-
-                            return true;
-                        }
+                        P.QueueLaunch(squad);
+                        GameAudio.TroopTakeOff();
+                    }
+                    else
+                    {
+                        GameAudio.NegativeClick();
                     }
                 }
+                ClickedTroop = true;
+                return true;
             }
 
             if (!ClickedTroop && (P.OwnerIsPlayer || P.Universe.Debug))

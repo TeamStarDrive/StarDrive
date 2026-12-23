@@ -5,18 +5,21 @@
 
   <UID>Autocannon</UID>
   <NameIndex>7311</NameIndex>
-  <DamageAmount>5</DamageAmount>
+  <GroundDamageSoft>11</GroundDamageSoft>
+  <GroundDamageHard>25</GroundDamageHard>
   <HitChance>50</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>2.6</FireDelay>
+  <FireDelay>0.5</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
-  <GroundEffectiveRange>20</GroundEffectiveRange>
-  <GroundMaxRange>40</GroundMaxRange>
-  <GroundSpeed>-0.5</GroundSpeed>
-  <GroundCost>5.5</GroundCost>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundEffectiveRange>30</GroundEffectiveRange>
+  <GroundMaxRange>60</GroundMaxRange>
+  <GroundSpeed>-1</GroundSpeed>
+  <GroundCost>5</GroundCost>
+  <GroundMount>VA</GroundMount>
+  <Hits>x</Hits>
+  <AirborneSpeed>-2</AirborneSpeed>
   <GroundPicture>GroundWeapons/Autocannon</GroundPicture>
-  <ProjectileSpeed>150</ProjectileSpeed>
+  <ProjectileSpeed>100</ProjectileSpeed>
 
   <FireCueName>sd_weapon_flakcannon_01</FireCueName>
   <DieCue>sd_weapon_impact_explode_01</DieCue>

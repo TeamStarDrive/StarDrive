@@ -9,12 +9,11 @@ using Color = Microsoft.Xna.Framework.Color;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// A team wears its color on its troop type's paint (3040 A, 3045 A, 3110, 3119): the troop XML names the paint as one hue
-/// of its art with a range around it, or as the art's gray parts, or as a mask picture beside each picture, and may cap
-/// the brightness so flashes in the paint's hue stay as drawn. The game finds the paint in each picture, keeps its
-/// shading up to the paint's brightest part, and draws it again over the picture in the team's color, a picture of the
-/// whole squad in team 1's (3121). Only a player squad of a player design with a color is painted, and it follows its
-/// design's current colors: the empire's color or one of the swatches. Every other squad, and one whose design is gone
+/// A squad wears its color on its troop type's paint (3040 A, 3045 A, 3110, 3347): the troop XML names the paint as one
+/// hue of its art with a range around it, or as the art's gray parts, or as a mask picture beside each picture, and may
+/// cap the brightness so flashes in the paint's hue stay as drawn. The game finds the paint in each picture, keeps its
+/// shading up to the paint's brightest part, and draws it again over the picture in the squad's color. Only a player
+/// squad of a player design with a color is painted, and it follows its design's current color: the empire's color or one of the swatches. Every other squad, and one whose design is gone
 /// or left on Original, keeps the art's own colors (3111, 3112). Creatures have no paint.
 /// </summary>
 [TestClass]
@@ -113,7 +112,7 @@ public class TroopPaintTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TenBodiesHaveTheirChosenPaintAndTheCreaturesNone()
+    public void EachBodyHasItsChosenPaintAndTheCreaturesNone()
     {
         void Painted(string body, float hue, float range, bool gray = false, float cap = 1f)
         {
@@ -133,6 +132,21 @@ public class TroopPaintTests : StarDriveTest
         Painted("Draylok Infiltrator", 22f, 12f, cap: 0.9f);
         Painted("Vulfar Grunt", 220f, 20f);
         Painted("Ancient Assault Drone", 35f, 12f, cap: 0.85f);
+        Painted("Federation Gunship", 355f, 20f, cap: 0.85f);
+        Painted("Federation Battle Tank", 355f, 20f, cap: 0.85f);
+        Painted("Cordrazine War Orb", 30f, 15f);
+        Painted("Owlwok Stomper", 220f, 20f);
+        Painted("Draylok Crescent Skimmer", 310f, 20f);
+        Painted("Draylok Skitter", 12f, 6f, cap: 0.75f);
+        Painted("Kulrathi Kite Gunship", 45f, 20f);
+        Painted("Kulrathi Battle Sledge", 45f, 20f, cap: 0.9f);
+        Painted("Opteris Beetle Gunship", 355f, 15f);
+        Painted("Pollop Sky Skrode", 205f, 12f);
+        Painted("Pollop Root Crawler", 205f, 12f);
+        Painted("Ralyeh Jellyship", 352f, 5f);
+        Painted("Ralyeh Shrine Crawler", 352f, 5f);
+        Painted("Vulfar Howler", 220f, 20f);
+        Painted("Vulfar War Wagon", -1f, 20f, gray: true);
         foreach (string creature in new[] { "Antlion", "Wyvern", "Skeleton" })
             Assert.IsFalse(PaintRule.Of(ResourceManager.GetTroopTemplate(creature), out _), $"{creature} keeps its own colors");
     }
@@ -143,7 +157,7 @@ public class TroopPaintTests : StarDriveTest
         void Finds(string body, int sheetPixels)
         {
             Troop troop = ResourceManager.CreateTroop(body, Player);
-            SubTexture frame = troop.UnitFrame(UState, attacking: false, 0f);
+            SubTexture frame = troop.UnitFrame(UState, 0f);
             SubTexture paint = troop.PaintOf(UState, frame);
             Assert.IsNotNull(paint, $"{body} has a paint picture for {frame.Name}");
             Assert.IsTrue(paint.Width == frame.Width && paint.Height == frame.Height, $"{body}: the paint covers its frame exactly");
@@ -169,6 +183,21 @@ public class TroopPaintTests : StarDriveTest
         Finds("Draylok Infiltrator", 864);
         Finds("Vulfar Grunt", 534);
         Finds("Ancient Assault Drone", 615);
+        Finds("Federation Gunship", 399);
+        Finds("Federation Battle Tank", 946);
+        Finds("Cordrazine War Orb", 945);
+        Finds("Owlwok Stomper", 1137);
+        Finds("Draylok Crescent Skimmer", 686);
+        Finds("Draylok Skitter", 1457);
+        Finds("Kulrathi Kite Gunship", 1147);
+        Finds("Kulrathi Battle Sledge", 2304);
+        Finds("Opteris Beetle Gunship", 276);
+        Finds("Pollop Sky Skrode", 323);
+        Finds("Pollop Root Crawler", 880);
+        Finds("Ralyeh Jellyship", 138);
+        Finds("Ralyeh Shrine Crawler", 195);
+        Finds("Vulfar Howler", 234);
+        Finds("Vulfar War Wagon", 1152);
     }
 
     [TestMethod]
@@ -179,7 +208,7 @@ public class TroopPaintTests : StarDriveTest
         Assert.IsNotNull(icon, "the colony screen's marine icon has paint");
         Assert.IsTrue(icon.Width == marine.IconTexture.Width && icon.Height == marine.IconTexture.Height, "the size of the icon");
         Troop antlion = ResourceManager.CreateTroop("Antlion", Player);
-        Assert.IsNull(antlion.PaintOf(UState, antlion.UnitFrame(UState, attacking: false, 0f)), "an Antlion is drawn as it is");
+        Assert.IsNull(antlion.PaintOf(UState, antlion.UnitFrame(UState, 0f)), "an Antlion is drawn as it is");
         Assert.IsNull(antlion.IconPaint, "and so is its icon");
     }
 
@@ -189,7 +218,7 @@ public class TroopPaintTests : StarDriveTest
         design.Name = Mine;
         design.IsPremade = false;
         design.IsPlayerDesign = true;
-        design.Colors = new[] { color };
+        design.SquadColor = color;
         ResourceManager.AddTroopDesignForTesting(design);
         return design;
     }
@@ -197,7 +226,7 @@ public class TroopPaintTests : StarDriveTest
     static TroopDesign Resaved(TroopDesign design, Color? color)
     {
         TroopDesign saved = design.Clone();
-        saved.Colors = new[] { color };
+        saved.SquadColor = color;
         ResourceManager.AddTroopDesignForTesting(saved);
         return saved;
     }
@@ -214,20 +243,6 @@ public class TroopPaintTests : StarDriveTest
         Assert.AreEqual(Player.EmpireColor, squad.SquadColor, "the empire's color swatch gives the empire's color");
         Resaved(design, null);
         Assert.IsNull(squad.SquadColor, "and Original keeps the art's own colors");
-    }
-
-    [TestMethod]
-    public void EachTeamWearsItsOwnColorAndTheSquadsPictureTeamOnes()
-    {
-        TroopDesign design = MyDesign(Teal);
-        design.Colors = new Color?[] { Teal, TroopDesign.OwnersColor, null };
-        Assert.IsTrue(ResourceManager.TryCreateTroop(design, Player, out Troop squad), "setup: a squad of my design");
-        AssertEqual(4, squad.TeamSize, "setup: teams of 4");
-        Assert.AreEqual(Teal, squad.UnitColor(squad.Units[3]), "the first team's soldiers in its color");
-        Assert.AreEqual(Player.EmpireColor, squad.UnitColor(squad.Units[4]), "the second team's in the empire's color");
-        Assert.IsNull(squad.UnitColor(squad.Units[8]), "the third team's as drawn");
-        Assert.IsNull(squad.UnitColor(squad.Units[19]), "and the last team repeats the last entry");
-        Assert.AreEqual(Teal, squad.SquadColor, "a picture of the whole squad wears the first team's color");
     }
 
     [TestMethod]
@@ -253,7 +268,7 @@ public class TroopPaintTests : StarDriveTest
         Assert.IsNull(ResourceManager.CreateTroop("Space Marine", Player).SquadColor, "a player squad of the automatic design");
         Assert.IsNull(ResourceManager.CreateTroop("Space Marine", Enemy).SquadColor, "an AI squad");
         Assert.IsNull(ResourceManager.GetTroopTemplate("Space Marine").SquadColor, "a troop of no empire");
-        Assert.AreEqual(Teal, TroopDesign.TeamColor(Player, "Space Marine", Mine, 0), "a queued squad of my design, by its name");
+        Assert.AreEqual(Teal, TroopDesign.SquadColorOf(Player, "Space Marine", Mine), "a queued squad of my design, by its name");
     }
 
     [TestMethod]
@@ -277,11 +292,11 @@ public class TroopPaintTests : StarDriveTest
     public void ThePaintGoesWithItsContentAndIsMadeAgainAfter()
     {
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
-        SubTexture paint = marine.PaintOf(UState, marine.UnitFrame(UState, attacking: false, 0f));
+        SubTexture paint = marine.PaintOf(UState, marine.UnitFrame(UState, 0f));
         Assert.IsNotNull(paint, "setup: the marine's paint");
         UState.Screen.TransientContent.Unload();
         Assert.IsTrue(paint.Texture.IsDisposed, "unloading the universe's content disposes it");
-        SubTexture again = marine.PaintOf(UState, marine.UnitFrame(UState, attacking: false, 0f));
+        SubTexture again = marine.PaintOf(UState, marine.UnitFrame(UState, 0f));
         Assert.IsTrue(again != null && !again.Texture.IsDisposed, "and the next draw makes it again");
     }
 
@@ -289,7 +304,7 @@ public class TroopPaintTests : StarDriveTest
     public void APictureGetsNoPaintWhenItsFileIsAnotherSize()
     {
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
-        SubTexture frame = marine.UnitFrame(UState, attacking: false, 0f);
+        SubTexture frame = marine.UnitFrame(UState, 0f);
         var paint = new TroopPaint(Hue(340f, 30f), UState.Screen.TransientContent.Device, "Textures/Troops/Human/marine_idle0000");
         var smaller = new SubTexture(frame.Name, frame.X, frame.Y, 64, 64, frame.Texture, null);
         Assert.IsNull(paint.Of(smaller, "Textures/Troops/Human"), "a picture drawn at another size than its file");
@@ -301,7 +316,7 @@ public class TroopPaintTests : StarDriveTest
     public void AFallenUnitsPictureIsPaintedFromItsOwnFile()
     {
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
-        SubTexture paint = marine.PicturePaint("Troops/Human/marine_attack0003.png");
+        SubTexture paint = marine.PicturePaint("Troops/Human/marine_idle0003.png");
         Assert.IsTrue(paint != null && paint.Width == 128 && paint.Height == 128, "a picture named with its folder and extension");
         Assert.IsNull(marine.PicturePaint("Troops/Human/no_such_picture"), "a picture that does not exist");
     }

@@ -5,12 +5,12 @@
     <Cost>550</Cost>
     <Maintenance>3</Maintenance>
     
-    <Strength>15</Strength>
-    <CombatStrength>15</CombatStrength>
+    <GroundHP>800</GroundHP>
+    <Attackable>true</Attackable>
     <SoftAttack>70</SoftAttack>
     <HardAttack>60</HardAttack>
-    <GroundWeaponSlots>3</GroundWeaponSlots>
-    <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+    <GroundWeaponSlots>1</GroundWeaponSlots>
+    <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
     <Weapon>System Defence Torpedo</Weapon>
     
     <!-- For localization in GameText.yaml -->

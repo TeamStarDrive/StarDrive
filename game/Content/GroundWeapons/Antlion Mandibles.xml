@@ -2,14 +2,17 @@
 <Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <UID>Antlion Mandibles</UID>
   <NameIndex>7310</NameIndex>
-  <DamageAmount>3.3</DamageAmount>
+  <GroundDamageSoft>8</GroundDamageSoft>
+  <GroundDamageHard>18</GroundDamageHard>
   <HitChance>45</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>1</FireDelay>
   <GroundEffectiveRange>2.5</GroundEffectiveRange>
   <GroundMaxRange>5</GroundMaxRange>
   <GroundCost>0</GroundCost>
-  <GroundMount>Creature</GroundMount>
+  <GroundMount>I</GroundMount>
+  <Hits>x</Hits>
+  <GroundArmorPiercing>1</GroundArmorPiercing>
 
   <FireCueName>sd_troop_kulrathi</FireCueName>
 </Weapon>

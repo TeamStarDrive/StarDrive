@@ -16,6 +16,8 @@ namespace Ship_Game.Universe.SolarBodies
         [StarData] public bool Active { get; private set; }
         [StarData] public string TroopName { get; private set; }
         [StarData] public bool RecoverShip { get; private set; }
+        [StarData] public bool OnCombatBuilding { get; private set; }
+        [StarData] public bool OnArmedBuilding { get; private set; }
 
         [StarDataConstructor]
         private DynamicCrashSite() {}
@@ -55,6 +57,15 @@ namespace Ship_Game.Universe.SolarBodies
             if (b == null)
                 return false;
 
+            Building hit = tile.Building;
+            OnCombatBuilding = GroundFight.StandsInFight(hit);
+            OnArmedBuilding = OnCombatBuilding && hit.GroundSlots > 0;
+            if (OnCombatBuilding && p.Troops.Field.Fighting)
+            {
+                b.FieldX = hit.FieldX;
+                b.FieldY = hit.FieldY;
+            }
+
             if (tile.BuildingOnTile)
             {
                 message = $"{message}\n Unfortunately, it crashed on the {tile.Building.TranslatedName.Text}.";
@@ -69,13 +80,8 @@ namespace Ship_Game.Universe.SolarBodies
                 p.Construction.Cancel(tile.QItem, refund: false);
             }
 
-            if (tile.TroopsAreOnTile)
-            {
-                message = $"{message}\nTroops were killed.";
-                tile.KillAllTroops(p);
-            }
-
             tile.PlaceBuilding(b, p);
+            tile.CrashSite = this;
             return true;
         }
 
@@ -125,7 +131,7 @@ namespace Ship_Game.Universe.SolarBodies
             string troopMessage = "";
 
             if (ship != null)
-                SpawnSurvivingTroops(p, owner, tile, out troopMessage);
+                SpawnSurvivingTroops(p, owner, out troopMessage);
 
             if (activatingEmpire.isPlayer)
             {
@@ -181,7 +187,7 @@ namespace Ship_Game.Universe.SolarBodies
             return null;
         }
 
-        void SpawnSurvivingTroops(Planet p, Empire owner, PlanetGridSquare tile, out string message)
+        void SpawnSurvivingTroops(Planet p, Empire owner, out string message)
         {
             Relationship rel = null;
             message          = "The crew perished.";
@@ -200,7 +206,7 @@ namespace Ship_Game.Universe.SolarBodies
             {
                 if (ResourceManager.TryCreateTroop(TroopName, Loyalty, out Troop t))
                 {
-                    if (!shouldLandTroop || !t.TryLandTroop(p, tile))
+                    if (!shouldLandTroop || !t.TrySpawnOn(p))
                     {
                         Ship ship = t.Launch(p);
                         ship.AI.OrderRebaseToNearest();

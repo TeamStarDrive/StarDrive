@@ -91,14 +91,11 @@ namespace Ship_Game.AI
                 if (p != null && !p.HasGroundFight)
                 {
                     // remove our troops from this planet
-                    foreach (PlanetGridSquare pgs in p.TilesList)
+                    foreach (Troop troop in p.Troops.GetTroopsOf(us))
                     {
-                        if (pgs.TroopsAreOnTile && pgs.LockOnOurTroop(us, out Troop troop))
-                        {
-                            troop.SetPlanet(p); // FB - this is for making sure there is a host planet for the troops? strange
-                            if (troop.Launch(forceLaunch: true) is Ship troopShip)
-                                troopShips.Add(troopShip);
-                        }
+                        troop.SetPlanet(p); // FB - this is for making sure there is a host planet for the troops? strange
+                        if (troop.Launch(forceLaunch: true) is Ship troopShip)
+                            troopShips.Add(troopShip);
                     }
                     p.Construction.LaunchRefittingSquads(troopShips);
 

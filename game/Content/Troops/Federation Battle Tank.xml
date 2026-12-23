@@ -1,0 +1,36 @@
+<Troop>
+  <Name>Federation Battle Tank</Name>
+  <Description>A low tracked Terran battle tank whose long gun breaks buildings and armor.</Description>
+  <TexturePath>FederationBattleTank/battletank_idle01</TexturePath>
+  <Icon>federation_battle_tank</Icon>
+  <PaintHue>355</PaintHue>
+  <PaintHueRange>20</PaintHueRange>
+  <PaintMaxBrightness>0.85</PaintMaxBrightness>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/FederationBattleTank1</string>
+    <string>Troops/Fallen/FederationBattleTank2</string>
+  </UnitBodyPictures>
+
+  <RaceType>Terran</RaceType>
+  <first_frame>1</first_frame>
+  <num_idle_frames>4</num_idle_frames>
+  <animated>true</animated>
+  <idle_x_offset>0</idle_x_offset>
+  <idle_y_offset>0</idle_y_offset>
+  <idle_path>FederationBattleTank/battletank_idle</idle_path>
+  <LargeIdlePath>FederationBattleTank/Large/battletank_idle</LargeIdlePath>
+
+  <sound_attack>sd_ground_spidertank_01</sound_attack>
+
+  <Cost>100</Cost>
+  <TeamCount>3</TeamCount>
+  <GearSlots>3</GearSlots>
+  <UnitArmor>5</UnitArmor>
+  <UnitSpeed>10</UnitSpeed>
+  <HardAttack>60</HardAttack>
+  <BoardingStrength>15</BoardingStrength>
+  <SoftAttack>15</SoftAttack>
+  <TargetType>Hard</TargetType>
+  <Class>Armor</Class>
+  <MovementCue>sd_tank_march_01</MovementCue>
+</Troop>

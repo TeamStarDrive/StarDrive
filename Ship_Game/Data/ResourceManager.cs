@@ -921,6 +921,8 @@ namespace Ship_Game
 
         public static IReadOnlyCollection<TroopDesign> TroopDesigns => TroopDesignsDict.Values;
 
+        internal static object TroopDesignsVersion => TroopDesignsDict;
+
         public static bool SaveTroopDesign(TroopDesign design)
         {
             string folder = PlayerTroopDesignsFolder;
@@ -1113,28 +1115,26 @@ namespace Ship_Game
                 int figure = body.FigureOf(i);
                 for (int s = 0; s < body.WeaponSlotCount; ++s)
                     items += GearCost(design.WeaponAt(figure, s));
-                items += PieceCost(design.ArmorOf(figure));
                 for (int s = 0; s < body.GearSlotCount; ++s)
                     items += PieceCost(design.GearAt(figure, s));
             }
-            return items * body.SoldierShare;
+            return items;
         }
 
         public static bool TroopDesignCannotMove(TroopDesign design)
         {
             if (design?.Troop == null || !GetTroopTemplate(design.Troop, out Troop body) || !(body.UnitSpeed > 0f))
                 return false;
+            bool airborne = body.IsAirborne;
             for (int figure = 0; figure < body.Figures; ++figure)
             {
                 float speed = body.UnitSpeed;
                 for (int s = 0; s < body.WeaponSlotCount; ++s)
                     if (GetGroundWeapon(design.WeaponAt(figure, s), out IWeaponTemplate weapon))
-                        speed += weapon.GroundSpeed;
-                if (GetGroundGear(design.ArmorOf(figure), out GroundGear armor))
-                    speed += armor.GroundSpeed;
+                        speed += WeaponTemplate.GroundSpeedOn(weapon, airborne);
                 for (int s = 0; s < body.GearSlotCount; ++s)
                     if (GetGroundGear(design.GearAt(figure, s), out GroundGear piece))
-                        speed += piece.GroundSpeed;
+                        speed += piece.SpeedOn(airborne);
                 if (!(speed > 0f))
                     return true;
             }
@@ -1183,8 +1183,8 @@ namespace Ship_Game
                 return false;
             }
             Troop body = TroopsDict[design.Troop];
-            if (design.Weapons.Length > body.Figures || design.Armor.Length > body.Figures || design.Gear.Length > body.Figures
-                || design.Ranges.Length > body.Figures || design.Colors.Length > body.Figures)
+            if (design.Weapons.Length > body.Figures || design.Gear.Length > body.Figures
+                || design.Ranges.Length > body.Figures)
             {
                 Log.Warning($"Troop design '{design.Name}' at {source} lists more figures than a {design.Troop} squad's {body.Figures}");
                 return false;
@@ -1205,7 +1205,7 @@ namespace Ship_Game
                 }
                 if (!GroundWeaponFits(body, w))
                 {
-                    Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{uid}' ({w.GroundMount})");
+                    Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{uid}' ({GroundFight.GroundKindLetters(w.GroundMount)})");
                     return false;
                 }
                 if (!TroopDesign.IsRange(design.Ranges.Length > i ? design.Ranges[i] : null))
@@ -1213,7 +1213,7 @@ namespace Ship_Game
                     Log.Warning($"Troop design '{design.Name}' at {source}: figure {i + 1} has range '{design.Ranges[i]}', expected Close or {TroopDesign.MaxRange}");
                     return false;
                 }
-                if (w.HitChance <= 0f || w.DamageAmount <= 0f)
+                if (w.HitChance <= 0f || !WeaponTemplate.DealsGroundDamage(w))
                 {
                     if (!CarriedBefore(design, uid, i))
                         Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does no damage, so its units rate 0 and the AI never lands them");
@@ -1225,8 +1225,7 @@ namespace Ship_Game
             }
             for (int i = 0; i < body.Figures; ++i)
             {
-                if (!IsValidPiece(design, source, body, design.ArmorOf(i), GearSlot.Armor)
-                    || !IsValidPiece(design, source, body, design.GearOf(i), GearSlot.Equipment))
+                if (!IsValidPiece(design, source, body, design.GearOf(i)))
                     return false;
             }
             if (!HasValidMoreSlots(design, source, body, ref anyDamage))
@@ -1290,10 +1289,10 @@ namespace Ship_Game
                     }
                     if (!GroundWeaponFits(body, w))
                     {
-                        Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{uid}' ({w.GroundMount})");
+                        Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot carry '{uid}' ({GroundFight.GroundKindLetters(w.GroundMount)})");
                         return false;
                     }
-                    if (w.HitChance > 0f && w.DamageAmount > 0f)
+                    if (w.HitChance > 0f && WeaponTemplate.DealsGroundDamage(w))
                         anyDamage = true;
                     else if (i == 0 || design.WeaponAt(i - 1, s) != uid)
                         Log.Warning($"Troop design '{design.Name}' at {source}: ground weapon '{uid}' does no damage, so the slot it fills adds nothing");
@@ -1301,13 +1300,20 @@ namespace Ship_Game
                 for (int s = 1; s < body.GearSlotCount; ++s)
                 {
                     string uid = design.GearAt(i, s);
-                    if (!IsValidPiece(design, source, body, uid, GearSlot.Equipment))
+                    if (!IsValidPiece(design, source, body, uid))
                         return false;
                     for (int before = 0; uid != null && before < s; ++before)
                     {
-                        if (design.GearAt(i, before) == uid)
+                        string other = design.GearAt(i, before);
+                        if (other == uid)
                         {
                             Log.Warning($"Troop design '{design.Name}' at {source}: figure {i + 1} carries '{uid}' twice; each gear piece goes on once");
+                            return false;
+                        }
+                        if (other != null && GroundGearDict.TryGetValue(uid, out GroundGear piece) && GroundGearDict.TryGetValue(other, out GroundGear worn)
+                            && piece.SameGroup(worn))
+                        {
+                            Log.Warning($"Troop design '{design.Name}' at {source}: figure {i + 1} carries '{other}' and '{uid}', both {piece.Group}; a unit wears one piece of each group");
                             return false;
                         }
                     }
@@ -1329,40 +1335,56 @@ namespace Ship_Game
                 Log.Warning($"Troop type '{troop.Name}' at {source} sets its jets, but only an airborne vehicle has them");
         }
 
+        static void CheckUnitSpeed(Troop troop, string source)
+        {
+            if (float.IsFinite(troop.UnitSpeed) && troop.UnitSpeed >= 0f)
+                return;
+            Log.Warning($"Troop type '{troop.Name}' at {source} sets UnitSpeed {troop.UnitSpeed.ToString(CultureInfo.InvariantCulture)}, below 0, endless or not a number; its units move at {Troop.DefaultUnitSpeed}");
+            troop.UnitSpeed = Troop.DefaultUnitSpeed;
+        }
+
         static void WarnAboutSlots(Troop troop, string source)
         {
             if (troop.Airborne && !troop.IsVehicle)
                 Log.Warning($"Troop type '{troop.Name}' at {source} is Airborne, but only a vehicle can be; it fights on the ground");
-            if (!troop.IsVehicle && (troop.WeaponSlots > 1 || troop.GearSlots > 1))
-                Log.Warning($"Troop type '{troop.Name}' at {source} sets WeaponSlots or GearSlots, but only a vehicle has more than one; it keeps one of each");
-            else if (troop.IsAirborne && (troop.WeaponSlots > Troop.MostAirborneWeaponSlots || troop.GearSlots > Troop.MostAirborneGearSlots))
-                Log.Warning($"Troop type '{troop.Name}' at {source} is airborne and sets more than {Troop.MostAirborneWeaponSlots} weapon slots or {Troop.MostAirborneGearSlots} gear slots; it gets that many");
-            else if (troop.WeaponSlots > Troop.MostWeaponSlots || troop.GearSlots > Troop.MostGearSlots)
-                Log.Warning($"Troop type '{troop.Name}' at {source} sets more than {Troop.MostWeaponSlots} weapon slots or {Troop.MostGearSlots} gear slots; it gets that many");
+            if (!troop.IsVehicle && troop.WeaponSlots > 1)
+                Log.Warning($"Troop type '{troop.Name}' at {source} sets WeaponSlots, but a soldier carries one weapon; it keeps one");
+            else if (troop.WeaponSlots > troop.WeaponSlotLimit)
+                Log.Warning($"Troop type '{troop.Name}' at {source} sets more than {troop.WeaponSlotLimit} weapon slots; it gets that many");
+            if (troop.GearSlots > troop.GearSlotLimit)
+                Log.Warning($"Troop type '{troop.Name}' at {source} sets more than {troop.GearSlotLimit} equipment slots; it gets that many");
         }
 
-        static bool IsValidPiece(TroopDesign design, string source, Troop body, string uid, GearSlot slot)
+        static bool IsValidPiece(TroopDesign design, string source, Troop body, string uid)
         {
             if (uid == null)
                 return true;
             if (!GroundGearDict.TryGetValue(uid, out GroundGear piece))
             {
-                Log.Warning($"Troop design '{design.Name}' at {source}: {slot} piece '{uid}' does not exist");
+                Log.Warning($"Troop design '{design.Name}' at {source}: piece '{uid}' does not exist");
                 return false;
             }
-            if (piece.Slot != slot || !piece.Fits(body))
+            if (!piece.Fits(body))
             {
-                Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot wear '{uid}' ({piece.Slot}, {piece.GroundMount}) as {slot}");
+                Log.Warning($"Troop design '{design.Name}' at {source}: a {design.Troop} cannot wear '{uid}' ({GroundFight.GroundKindLetters(piece.GroundMount)})");
                 return false;
             }
             return true;
         }
 
-        public static bool GroundWeaponFits(Troop body, IWeaponTemplate weapon)
+        public static bool GroundWeaponFits(Troop body, IWeaponTemplate weapon) => (weapon.GroundMount & body.MountKind) != 0;
+
+        static HashSet<string> TroopsTechsUnlock;
+
+        public static bool AnyTechUnlocksTroop(string troop) => TroopsTechsUnlock?.Contains(troop) != false;
+
+        static HashSet<string> TroopsUnlockedByTechs()
         {
-            if (weapon.GroundMount == GroundMount.Creature)
-                return true;
-            return weapon.GroundMount == (body.IsVehicle ? GroundMount.Vehicle : GroundMount.Infantry);
+            var troops = new HashSet<string>();
+            foreach (Technology tech in TechTree.Values)
+                for (int i = 0; i < tech.TroopsUnlocked.Count; ++i)
+                    troops.Add(tech.TroopsUnlocked[i].Name);
+            return troops;
         }
 
         internal static void AddTroopDesignForTesting(TroopDesign design) => SetTroopDesign(design);
@@ -1379,11 +1401,12 @@ namespace Ship_Game
                 troop.Type = pair.Info.NameNoExt();
                 WarnAboutSlots(troop, pair.Info.RelPath());
                 CheckJets(troop, pair.Info.RelPath());
+                CheckUnitSpeed(troop, pair.Info.RelPath());
                 TroopsDict[troop.Name] = troop;
                 TroopsList.Add(troop);
 
                 if (troop.UnitHP <= 0f)
-                    troop.UnitHP = troop.BaseStrength / troop.FireUnits * Troop.HPPerStrength;
+                    troop.UnitHP = !troop.IsVehicle ? Troop.DefaultSoldierHP : troop.Airborne ? Troop.DefaultAirborneHP : Troop.DefaultVehicleHP;
             }
             TroopsDictKeys = TroopsDict.Keys.ToArr();
         }
@@ -2648,6 +2671,7 @@ namespace Ship_Game
         public static void LoadContentForTesting()
         {
             Verbose = false;
+            ++ContentId;
             LoadContent(loadShips:false);
 
             // essential graphics:
@@ -2730,6 +2754,7 @@ namespace Ship_Game
             }
             
             TechValidator();
+            TroopsTechsUnlock = TroopsUnlockedByTechs();
         }
 
         static readonly Map<string, IWeaponTemplate> WeaponsDict = new();
@@ -2820,16 +2845,33 @@ namespace Ship_Game
         internal static bool AddLoadedGroundWeapon(WeaponTemplate w)
         {
             string uid = w.UID;
+            if (w.GroundMountLetters != null)
+                w.GroundMount = GroundFight.TryParseGroundKinds(w.GroundMountLetters, out GroundMount mount) ? mount : GroundMount.None;
             if (w.GroundMount == GroundMount.None)
             {
-                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} names no GroundMount: Infantry, Vehicle or Creature. It is left out");
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} " + (w.GroundMountLetters == null ? "names no GroundMount" : $"has GroundMount '{w.GroundMountLetters}'")
+                            + ": it needs one or more of the letters I, V, A or x. It is left out");
                 return false;
             }
+            if (w.HitsLetters != null)
+            {
+                if (GroundFight.TryParseGroundKinds(w.HitsLetters, out GroundMount hits))
+                {
+                    w.Hits = hits;
+                }
+                else
+                {
+                    Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has Hits '{w.HitsLetters}': it needs one or more of the letters I, V, A or x. It hits everything");
+                    w.Hits = GroundMount.Any;
+                }
+            }
             ValidateGroundWeaponStats(w);
+            if (!WeaponTemplate.DealsGroundDamage(w))
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no GroundDamageSoft or GroundDamageHard, so it does no damage: ground weapons do not read DamageAmount");
             if (w.HitChance <= 0f)
-                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it never hits");
-            if (TakesTooLongToCrossATile(w))
-                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} takes over {TileFight.SlowestFieldCrossing} s to cross a tile: raise its ProjectileSpeed");
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has no HitChance, so it hits only 1% of the time");
+            if (TakesTooLongToCrossTheBattlefield(w))
+                Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} takes over {GroundFight.SlowestFieldCrossing} s to cross the battlefield: raise its ProjectileSpeed");
             if (w.BaseRange > 0f && w.GroundEffectiveRange <= 0f)
                 Log.Warning($"Ground weapon '{uid}' at {w.DebugSourceFile} has a Range but no GroundEffectiveRange: ground weapons reach by GroundEffectiveRange and GroundMaxRange");
             if (w.GroundPicture.NotEmpty() && !TextureFileExists(w.GroundPicture))
@@ -2854,7 +2896,8 @@ namespace Ship_Game
 
         internal static void ValidateGroundWeaponStats(WeaponTemplate w)
         {
-            w.DamageAmount = ValidGroundStat(w, "DamageAmount", w.DamageAmount, 0f, float.MaxValue, 0f);
+            w.GroundDamageSoft = ValidGroundStat(w, "GroundDamageSoft", w.GroundDamageSoft, 0f, float.MaxValue, 0f);
+            w.GroundDamageHard = ValidGroundStat(w, "GroundDamageHard", w.GroundDamageHard, 0f, float.MaxValue, 0f);
             w.HitChance = ValidGroundStat(w, "HitChance", w.HitChance, 0f, 100f, 0f);
             w.CritChance = ValidGroundStat(w, "CritChance", w.CritChance, 0f, 100f, 0f);
             w.GroundEffectiveRange = ValidGroundStat(w, "GroundEffectiveRange", w.GroundEffectiveRange, 0f, float.MaxValue, 0f);
@@ -2864,11 +2907,13 @@ namespace Ship_Game
             else if (w.GroundMaxRange > 0f && w.GroundEffectiveRange <= 0f)
                 Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has a GroundMaxRange but no GroundEffectiveRange, so its shots fall off from point blank");
             w.GroundMaxRange = Math.Max(w.GroundMaxRange, w.GroundEffectiveRange);
-            w.GroundArmorPiercing = ValidGroundStat(w, "GroundArmorPiercing", w.GroundArmorPiercing, 0f, float.MaxValue, 0f);
+            w.GroundArmorPiercing = ValidGroundLevel(w, "GroundArmorPiercing", w.GroundArmorPiercing);
             w.ProjectileSpeed = ValidGroundStat(w, "ProjectileSpeed", w.ProjectileSpeed, 0f, float.MaxValue, 0f);
             w.SalvoDuration = ValidGroundStat(w, "SalvoTimer", w.SalvoDuration, 0f, float.MaxValue, 0f);
             w.GroundCost = ValidGroundStat(w, "GroundCost", w.GroundCost, 0f, float.MaxValue, 0f);
             w.GroundSpeed = ValidGroundStat(w, "GroundSpeed", w.GroundSpeed, -MostGroundSpeed, MostGroundSpeed, 0f);
+            if (!float.IsNaN(w.AirborneSpeed))
+                w.AirborneSpeed = ValidGroundStat(w, "AirborneSpeed", w.AirborneSpeed, -MostGroundSpeed, MostGroundSpeed, w.GroundSpeed);
             w.SalvoCount = ValidGroundCount(w, "SalvoCount", w.SalvoCount);
             w.ProjectileCount = ValidGroundCount(w, "ProjectileCount", w.ProjectileCount);
             if (!float.IsFinite(w.FireDelay) || w.FireDelay <= 0f)
@@ -2881,6 +2926,14 @@ namespace Ship_Game
                 Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} is a beam with BeamDuration {w.BeamDuration}: it fires single shots instead");
                 w.IsBeam = false;
             }
+        }
+
+        static int ValidGroundLevel(WeaponTemplate w, string field, int value)
+        {
+            if (value >= 0)
+                return value;
+            Log.Warning($"Ground weapon '{w.UID}' at {w.DebugSourceFile} has {field} {value}: using 0");
+            return 0;
         }
 
         static int ValidGroundCount(WeaponTemplate w, string field, int value)
@@ -2899,8 +2952,8 @@ namespace Ship_Game
             return valid;
         }
 
-        internal static bool TakesTooLongToCrossATile(IWeaponTemplate w)
-            => w.ProjectileSpeed > 0f && TileFight.FieldWidth / w.ProjectileSpeed > TileFight.SlowestFieldCrossing;
+        internal static bool TakesTooLongToCrossTheBattlefield(IWeaponTemplate w)
+            => w.ProjectileSpeed > 0f && GroundFight.BattleWidth / w.ProjectileSpeed > GroundFight.SlowestFieldCrossing;
 
         static void AddGroundWeapon(WeaponTemplate w)
         {
@@ -2940,18 +2993,19 @@ namespace Ship_Game
 
         internal static bool AddLoadedGroundGear(GroundGear g)
         {
-            if (g.Slot == GearSlot.None)
+            if (g.GroundMountLetters != null)
+                g.GroundMount = GroundFight.TryParseGroundKinds(g.GroundMountLetters, out GroundMount mount) ? mount : GroundMount.None;
+            if (g.GroundMount == GroundMount.None)
             {
-                Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} names no Slot: Armor or Equipment. It is left out");
+                Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} " + (g.GroundMountLetters == null ? "names no GroundMount" : $"has GroundMount '{g.GroundMountLetters}'")
+                            + ": it needs one or more of the letters I, V, A or x. It is left out");
                 return false;
             }
-            if (g.GroundMount is not (GroundMount.Infantry or GroundMount.Vehicle))
-            {
-                Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} names no GroundMount: Infantry or Vehicle. It is left out");
-                return false;
-            }
-            g.Armor = ValidGearStat(g, "Armor", g.Armor, 0f, float.MaxValue);
+            g.Armor = ValidGearLevel(g, "Armor", g.Armor);
+            g.APResist = ValidGearLevel(g, "APResist", g.APResist);
             g.GroundSpeed = ValidGearStat(g, "GroundSpeed", g.GroundSpeed, -MostGroundSpeed, MostGroundSpeed);
+            if (!float.IsNaN(g.AirborneSpeed))
+                g.AirborneSpeed = ValidGearStat(g, "AirborneSpeed", g.AirborneSpeed, -MostGroundSpeed, MostGroundSpeed, g.GroundSpeed);
             g.ShieldPowerMax = ValidGearStat(g, "ShieldPowerMax", g.ShieldPowerMax, 0f, MostShieldStat);
             g.ShieldRechargeRate = ValidGearStat(g, "ShieldRechargeRate", g.ShieldRechargeRate, 0f, MostShieldStat);
             g.ShieldRechargeCombatRate = ValidGearStat(g, "ShieldRechargeCombatRate", g.ShieldRechargeCombatRate, 0f, MostShieldStat);
@@ -2972,11 +3026,19 @@ namespace Ship_Game
         public const float MostShieldStat = 1_000_000f;
         public const float MostHitChanceBonus = 10f;
 
-        static float ValidGearStat(GroundGear g, string field, float value, float min, float max)
+        static int ValidGearLevel(GroundGear g, string field, int value)
+        {
+            if (value >= 0)
+                return value;
+            Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} has {field} {value}: using 0");
+            return 0;
+        }
+
+        static float ValidGearStat(GroundGear g, string field, float value, float min, float max, float fallback = 0f)
         {
             if (float.IsFinite(value) && value >= min && value <= max)
                 return value;
-            float valid = Math.Clamp(float.IsFinite(value) ? value : 0f, min, max);
+            float valid = Math.Clamp(float.IsFinite(value) ? value : fallback, min, max);
             Log.Warning($"Ground gear '{g.UID}' at {g.DebugSourceFile} has {field} {value}: using {valid}");
             return valid;
         }

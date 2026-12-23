@@ -165,14 +165,6 @@ namespace Ship_Game
         // @return The last currently visible item
         public T ItemAtBottom  => (T)FlatEntries[VisibleItemsEnd - 1];
 
-        public T VisibleItemAt(Vector2 point)
-        {
-            for (int i = VisibleItemsBegin; i < VisibleItemsEnd; ++i)
-                if (FlatEntries[i].Rect.HitTest(point))
-                    return FlatEntries[i] as T;
-            return null;
-        }
-
         // Adds a new item to the scroll list
         public T AddItem(T entry)
         {

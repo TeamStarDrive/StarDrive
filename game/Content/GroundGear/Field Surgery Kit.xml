@@ -2,9 +2,10 @@
 <GroundGear>
   <UID>Field Surgery Kit</UID>
   <NameIndex>7511</NameIndex>
-  <Slot>Equipment</Slot>
-  <GroundMount>Infantry</GroundMount>
-  <HealPerSecond>0.1</HealPerSecond>
-  <GroundCost>3</GroundCost>
+  <Group>Healing</Group>
+  <GroundMount>I</GroundMount>
+  <HealPerSecond>1.25</HealPerSecond>
+  <GroundCost>2.5</GroundCost>
+  <GroundSpeed>-1</GroundSpeed>
   <Picture>GroundGear/FieldSurgeryKit</Picture>
 </GroundGear>

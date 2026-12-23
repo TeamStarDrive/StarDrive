@@ -5,13 +5,15 @@
   <Cost>75</Cost>
   <Maintenance>0.25</Maintenance>
   
-  <Strength>16</Strength>
-  <CombatStrength>16</CombatStrength>
+  <GroundHP>900</GroundHP>
+  <Attackable>true</Attackable>
+  <GroundArmor>7</GroundArmor>
+  <APResist>1</APResist>
   <Defense>20</Defense>
   <SoftAttack>55</SoftAttack>
   <HardAttack>20</HardAttack>
   <GroundWeaponSlots>3</GroundWeaponSlots>
-  <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+  <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
   <InvadeInjurePoints>1</InvadeInjurePoints>
   <Weapon>PlanetFlak</Weapon>
   

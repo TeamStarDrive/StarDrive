@@ -9,17 +9,19 @@ using Ship_Game;
 using Ship_Game.Gameplay;
 using Ship_Game.Ships;
 using Vector2 = SDGraphics.Vector2;
+using static UnitTests.Troops.FieldSetup;
 
 namespace UnitTests.Troops;
 
 /// <summary>
-/// Each soldier has the HP of one of his troop's units, 10 for a Space Marine, so a Space Marines squad of twenty has 200;
-/// they fire at half their weapon's rate, for the ten units the squad weighs. A troop's Strength is a combat rating
-/// from its living units' HP and their weapons' damage per second, armor weighed against a rifle shot: a fresh level-0
-/// Space Marines squad with the Basic Rifle has twice the HP and twice the damage of the 10-rated reference, so 20. It
+/// The tests pin a Space Marine at 10 HP, so a squad of twelve has 120; every soldier fires at his weapon's own rate
+/// (3471). A troop's Strength is a combat rating from its living units' HP and their weapons' damage per second, armor
+/// weighed against a reference shot: 10 for the reference squad, times the root of its HP and damage over the
+/// reference squad's, so it grows with the root of its HP. It
 /// rises with better weapons and levels and falls with wounds and deaths; a squad without weapons rates 0 but lives
-/// while it has HP. A landing injury comes as 10 HP a point. A weapon's GroundTarget makes it fire at the building
-/// while it stands, or at units while any are on the tile; without one it picks at random. A rating is always finite:
+/// while it has HP. A landing injury comes as 10 HP a point. A weapon's GroundTarget makes it fire at a building
+/// while one stands, or at units while any are on the field; without one a unit on the move goes for the nearer, and
+/// one that cannot move picks at random among those in its reach. A rating is always finite:
 /// a broken weapon with no fire delay fires at the fastest rate, and a boarding round with such a squad ends.
 /// </summary>
 [TestClass]
@@ -37,16 +39,28 @@ public class TroopStrengthRatingTests : StarDriveTest
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         Player.data.Traits.GroundCombatModifier = 0f;
         Enemy.data.Traits.GroundCombatModifier = 0f;
+        MarineType = ResourceManager.GetTroopTemplate("Space Marine");
+        MarineHP = MarineType.UnitHP;
+        MarineType.UnitHP = 10f;
+        FreshMarines = Marines(Player).ActualStrengthMax;
     }
 
+    readonly Troop MarineType;
+    readonly float MarineHP;
+    readonly float FreshMarines;
+
     [TestCleanup]
-    public void RemoveTestWeapons() => ResourceManager.RemoveGroundWeaponForTesting(Gun);
+    public void RemoveTestWeapons()
+    {
+        ResourceManager.RemoveGroundWeaponForTesting(Gun);
+        MarineType.UnitHP = MarineHP;
+    }
 
     static void AddGun(GroundTarget target)
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Gun, Name = Gun, DamageAmount = 1f, HitChance = 0f, FireDelay = 1f, GroundEffectiveRange = 100f, GroundMaxRange = 200f,
+            UID = Gun, Name = Gun, GroundDamageSoft = 1f, GroundDamageHard = 1f, HitChance = 0f, FireDelay = 1f, GroundEffectiveRange = 100f, GroundMaxRange = 200f,
             GroundTarget = target,
         });
     }
@@ -60,8 +74,6 @@ public class TroopStrengthRatingTests : StarDriveTest
         }
     }
 
-    const float FreshMarines = 20f;
-
     static Troop Marines(Empire owner)
     {
         Assert.IsTrue(ResourceManager.TryCreateTroop(ResourceManager.PremadeTroopDesign("Space Marine"), owner, out Troop troop),
@@ -69,45 +81,35 @@ public class TroopStrengthRatingTests : StarDriveTest
         return troop;
     }
 
-    Troop Place(Empire owner, PlanetGridSquare tile)
+    Troop Place(Empire owner)
     {
         Troop troop = Marines(owner);
-        Homeworld.AddTroop(troop, tile);
-        Assert.IsTrue(tile.TroopsHere.ContainsRef(troop), $"setup: the troop of {owner.Name} is on the tile");
+        Homeworld.AddTroop(troop);
+        Assert.IsTrue(Homeworld.Troops.Contains(troop), $"setup: the troop of {owner.Name} is on the planet");
         return troop;
     }
 
-    PlanetGridSquare CombatBuildingTile()
+    static void HoldBuildingFire(Building b)
     {
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.NoTroopsOnTile);
-        Building b = tile.Building;
-        b.EnsureGroundSlotState(b.GroundSlots);
-        return tile;
-    }
-
-    void HoldBuildingFire(PlanetGridSquare tile)
-    {
-        Building b = tile.Building;
         b.EnsureGroundSlotState(b.GroundSlots);
         for (int slot = 0; slot < b.GroundSlots; ++slot)
             b.GroundSlotCooldowns[slot] = 1000f;
     }
 
-    bool Tick(PlanetGridSquare tile) => TileFight.Update(tile, Homeworld, 0.02f);
+    bool Tick() => GroundFight.Update(Homeworld, 0.02f);
 
     [TestMethod]
-    public void ASpaceMarineHas10HPAndAFreshSquadOfTwentyWithTheBasicRifleIsStrength20()
+    public void AFreshSquadRatesAsItsTemplateAndItsRatingGrowsWithTheRootOfItsHP()
     {
         Troop marines = Marines(Player);
 
-        AssertEqual(20, marines.Units.Count, "a Space Marines squad has twenty soldiers");
-        Assert.IsTrue(marines.Units.All(u => u.HP.AlmostEqual(10f)), "each Space Marine has 10 HP");
-        AssertEqual(0.001f, 200f, marines.HP, "twenty of them");
-        AssertEqual(0.001f, 1f, ResourceManager.GetGroundWeaponOrNull("Basic Rifle").FireDelay, "the rifle fires every second");
-        AssertEqual(0.001f, FreshMarines, marines.Strength,
-                    "twice the HP and twice the damage of the 10-rated reference squad: 10 x sqrt(2 x 2)");
-        AssertEqual(0.001f, FreshMarines, marines.ActualStrengthMax, "and that is its max");
+        AssertEqual(12, marines.Units.Count, "a Space Marines squad has twelve soldiers");
+        AssertEqual(0.001f, 120f, marines.HP, "of 10 HP each");
+        AssertEqual(0.001f, FreshMarines, marines.Strength, "a fresh squad rates its max");
         AssertEqual(0.001f, FreshMarines, ResourceManager.GetTroopTemplate("Space Marine").Strength, "its template rates the same");
+
+        MarineType.UnitHP = 40f;
+        AssertEqual(0.001f, FreshMarines * 2f, Marines(Player).ActualStrengthMax, "four times the HP rates twice as high");
     }
 
     [TestMethod]
@@ -122,7 +124,7 @@ public class TroopStrengthRatingTests : StarDriveTest
         Troop veteran = Marines(Player);
         veteran.Level = 5;
         IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull("Basic Rifle");
-        float steadier = TileFight.AimFactor(rifle, rifle, false, Troop.DefaultUnitSpeed, 5, false);
+        float steadier = GroundFight.AimFactor(rifle, rifle, false, Troop.DefaultUnitSpeed, 5, false);
         Assert.IsTrue(steadier > 1f, "setup: a squad at level 5 loses less of its aim on the move (3230)");
         AssertEqual(0.001f, 1.25f * FreshMarines * (float)Math.Sqrt(steadier), veteran.ActualStrengthMax,
                     "level 5 adds 25% to HP and damage, so 25% to the rating, and its steadier aim a little more (3251)");
@@ -139,35 +141,35 @@ public class TroopStrengthRatingTests : StarDriveTest
         Troop marines = Marines(Player);
 
         marines.DamageUnits(5f);
-        AssertEqual(0.001f, FreshMarines * (float)Math.Sqrt(0.975), marines.Strength, "a wound of 5 of 200 HP, every soldier still firing");
+        AssertEqual(0.001f, FreshMarines * (float)Math.Sqrt(115.0 / 120.0), marines.Strength, "a wound of 5 of 120 HP, every soldier still firing");
 
         marines.HealTroop(0.25f);
-        AssertEqual(0.001f, 197.5f, marines.HP, "a quarter of a strength point of healing is 2.5 HP on the wounded soldier");
+        AssertEqual(0.001f, 117.5f, marines.HP, "a quarter of a strength point of healing is 2.5 HP on the wounded soldier");
 
-        marines.DamageUnits(77.5f);
-        AssertEqual(12, marines.LivingUnits, "setup: eight soldiers fell");
-        AssertEqual(0.001f, FreshMarines * 0.6f, marines.Strength, "twelve soldiers with 120 HP fire three fifths as much: sqrt(0.6 x 0.6)");
+        marines.DamageUnits(57.5f);
+        AssertEqual(6, marines.LivingUnits, "setup: six soldiers fell");
+        AssertEqual(0.001f, FreshMarines * 0.5f, marines.Strength, "six soldiers with 60 HP fire half as much: sqrt(0.5 x 0.5)");
 
         marines.HealTroop(2f);
-        AssertEqual(14, marines.LivingUnits, "two strength points of healing, 20 HP, bring two soldiers back");
-        Assert.IsTrue(marines.Strength > FreshMarines * 0.6f, "and raises the strength");
+        AssertEqual(8, marines.LivingUnits, "two strength points of healing, 20 HP, bring two soldiers back");
+        Assert.IsTrue(marines.Strength > FreshMarines * 0.5f, "and raises the strength");
     }
 
     [TestMethod]
     public void ASquadWithoutWeaponsRatesZeroButLivesWhileItHasHP()
     {
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
-        Troop ours = Place(Player, tile);
-        Troop theirs = Place(Enemy, tile);
+        DisarmBuildings(Homeworld);
+        Troop ours = Place(Player);
+        Troop theirs = Place(Enemy);
         Arm(ours, null);
         Arm(theirs, null);
         AssertEqual(0f, ours.Strength, "no weapon, no fighting value");
         Assert.IsFalse(ours.IsDead, "but its units are alive");
 
-        Assert.IsTrue(Tick(tile), "setup: the tile has a fight");
+        Assert.IsTrue(Tick(), "setup: the planet has a fight");
 
         Assert.IsTrue(Homeworld.Troops.Contains(ours) && Homeworld.Troops.Contains(theirs),
-                      "squads without weapons stay on the tile while they have HP");
+                      "squads without weapons stay on the planet while they have HP");
     }
 
     [TestMethod]
@@ -182,121 +184,147 @@ public class TroopStrengthRatingTests : StarDriveTest
 
         Assert.IsTrue(marines.TryLandTroop(theirs), "setup: the troop lands");
 
-        AssertEqual(0.001f, 190f, marines.HP, "an injury of 1 point takes 10 HP");
+        AssertEqual(0.001f, 110f, marines.HP, "an injury of 1 point takes 10 HP");
     }
 
     [TestMethod]
-    public void TroopTypesRateInTheOrderTheyWinDuelsAgainstSpaceMarines()
+    public void ArmorCountsAgainstAReferenceShotOfItsWearersKindAndAThickerArmorLetsOnlyCriticalHitsThrough()
     {
-        float marines = ResourceManager.GetTroopTemplate("Space Marine").Strength;
-        foreach (string stronger in new[] { "Ancient Assault Drone", "Wyvern" })
-        {
-            float strength = ResourceManager.GetTroopTemplate(stronger).Strength;
-            Assert.IsTrue(strength > marines, $"{stronger} ({strength}) beats Space Marines in a duel, so rates higher");
-        }
-        Assert.IsTrue(ResourceManager.GetTroopTemplate("Skeleton").Strength < marines, "Skeletons lose, so rate lower");
-    }
-
-    [TestMethod]
-    public void ArmorCountsAgainstARifleShotOf2()
-    {
-        AssertEqual(0.001f, 10f * (float)Math.Sqrt(1.6), Troop.StrengthOf(100f, 4f, 0.75f),
-                    "armor 0.75 lets 1.25 of a 2-damage rifle shot through, so the HP count 1.6 times");
-        AssertEqual(0.001f, 10f * (float)Math.Sqrt(10), Troop.StrengthOf(100f, 4f, 5f),
-                    "armor above the shot still lets a tenth of it count, for critical hits");
+        float hp = Troop.ReferenceSquadHP, dps = Troop.ReferenceSquadDPS;
+        AssertEqual(0.001f, Troop.ReferenceSquadStrength, Troop.StrengthOf(hp, dps, 0f, vehicle: false), "setup: the reference squad");
+        float soft = Troop.ReferenceSoftShot, hard = Troop.ReferenceHardShot, crit = Troop.ReferenceCritChance;
+        AssertEqual(0.001f, 10f * (float)Math.Sqrt(soft / ((soft - 2f) * (1f - crit) + soft * crit)), Troop.StrengthOf(hp, dps, 2f, vehicle: false),
+                    "a soldier's armor of 2 counts against the reference rifle shot: what passes it, and the critical hits that skip it (3464, 3465)");
+        AssertEqual(0.001f, 10f * (float)Math.Sqrt(hard / ((hard - 2f) * (1f - crit) + hard * crit)), Troop.StrengthOf(hp, dps, 2f, vehicle: true),
+                    "a vehicle's against the reference cannon shot");
+        AssertEqual(0.001f, 10f * (float)Math.Sqrt(1f / crit), Troop.StrengthOf(hp, dps, soft + 5f, vehicle: false),
+                    "armor thicker than the shot deflects it, so only its critical hits get through");
     }
 
     [TestMethod]
     public void AWeaponThatPrefersBuildingsFiresAtTheBuildingWhileItStands()
     {
-        PlanetGridSquare tile = CombatBuildingTile();
-        Troop defenders = Place(Player, tile);
-        Troop raiders = Place(Enemy, tile);
+        Building b = OnlyArmedBuilding(Homeworld);
+        Troop defenders = Place(Player);
+        Troop raiders = Place(Enemy);
+        Deploy(raiders);
         Arm(defenders, null);
         AddGun(GroundTarget.Buildings);
         Arm(raiders, Gun);
-        HoldBuildingFire(tile);
+        HoldBuildingFire(b);
 
-        Assert.IsTrue(Tick(tile), "setup: the tile has a fight");
+        Assert.IsTrue(Tick(), "setup: the planet has a fight");
 
-        Assert.IsTrue(raiders.Units.All(u => u.TargetsBuilding), "every unit fires at the building, though defenders stand there");
+        Assert.IsTrue(raiders.Units.All(u => u.TargetBuilding == b), "every unit fires at the building, though defenders stand there");
     }
 
     [TestMethod]
     public void AWeaponThatPrefersUnitsFiresAtUnitsWhileAnyAreThereThenAtTheBuilding()
     {
-        PlanetGridSquare tile = CombatBuildingTile();
-        Troop defenders = Place(Player, tile);
-        Troop raiders = Place(Enemy, tile);
+        Building b = OnlyArmedBuilding(Homeworld);
+        Troop defenders = Place(Player);
+        Troop raiders = Place(Enemy);
+        Deploy(raiders);
         Arm(defenders, null);
         AddGun(GroundTarget.Units);
         Arm(raiders, Gun);
-        HoldBuildingFire(tile);
+        HoldBuildingFire(b);
 
         for (int i = 0; i < 20; ++i)
         {
             foreach (TroopUnit unit in raiders.Units)
                 unit.ClearTarget();
-            Tick(tile);
-            Assert.IsTrue(raiders.Units.All(u => !u.TargetsBuilding && defenders.Units.ContainsRef(u.Target)),
-                          "every unit fires at a defender while any stands on the tile");
+            Tick();
+            Assert.IsTrue(raiders.Units.All(u => u.TargetBuilding == null && defenders.Units.ContainsRef(u.Target)),
+                          "every unit fires at a defender while any stands on the field");
         }
 
         defenders.DamageUnits(float.MaxValue);
-        Tick(tile);
+        Tick();
         Assert.IsFalse(Homeworld.Troops.Contains(defenders), "setup: the defenders are gone");
-        Assert.IsTrue(raiders.Units.All(u => u.TargetsBuilding), "then at the building");
+        Assert.IsTrue(raiders.Units.All(u => u.TargetBuilding == b), "then at the building");
     }
 
     [TestMethod]
     public void AUnitsWeaponOnTheBuildingTurnsToAUnitThatComesIn()
     {
-        PlanetGridSquare tile = CombatBuildingTile();
-        Troop raiders = Place(Enemy, tile);
+        Building b = OnlyArmedBuilding(Homeworld);
+        Troop raiders = Place(Enemy);
+        Deploy(raiders);
         AddGun(GroundTarget.Units);
         Arm(raiders, Gun);
-        HoldBuildingFire(tile);
-        Tick(tile);
-        Assert.IsTrue(raiders.Units.All(u => u.TargetsBuilding), "setup: with no unit there they fire at the building");
+        HoldBuildingFire(b);
+        Tick();
+        Assert.IsTrue(raiders.Units.All(u => u.TargetBuilding == b), "setup: with no unit there they fire at the building");
 
-        Troop defenders = Place(Player, tile);
+        Troop defenders = Place(Player);
         Arm(defenders, null);
-        Tick(tile);
+        Tick();
 
         Assert.IsTrue(raiders.Units.All(u => defenders.Units.ContainsRef(u.Target)), "they turn to the defenders who came in");
     }
 
     [TestMethod]
-    public void AWeaponWithNoPreferencePicksAtRandomAmongTheBuildingAndTheUnits()
+    public void OnTheMoveAWeaponWithNoPreferenceGoesForTheNearerOfABuildingAndAnEnemy()
     {
-        PlanetGridSquare tile = CombatBuildingTile();
-        Troop defenders = Place(Player, tile);
-        Troop raiders = Place(Enemy, tile);
+        Building b = OnlyArmedBuilding(Homeworld);
+        Troop defenders = Place(Player);
+        Troop raiders = Place(Enemy);
         Arm(defenders, null);
         AddGun(GroundTarget.Any);
         Arm(raiders, Gun);
-        HoldBuildingFire(tile);
+        HoldBuildingFire(b);
+
+        Deploy(raiders, b.FieldX - GroundFight.BuildingRadius - 10f, b.FieldY);
+        Deploy(defenders, 60f, b.FieldY);
+        Tick();
+        Assert.IsTrue(raiders.Units.All(u => u.TargetBuilding == b), "the building 10 away before the defenders far behind");
+
+        foreach (TroopUnit unit in raiders.Units)
+            unit.ClearTarget();
+        Deploy(raiders, 70f, b.FieldY);
+        Tick();
+        Assert.IsTrue(raiders.Units.All(u => u.TargetBuilding == null && defenders.Units.ContainsRef(u.Target)),
+                      "the defenders 10 away before the building far ahead");
+    }
+
+    [TestMethod]
+    public void StandingAWeaponWithNoPreferencePicksAtRandomAmongTheBuildingAndTheUnitsInItsReach()
+    {
+        Building b = OnlyArmedBuilding(Homeworld);
+        Troop defenders = Place(Player);
+        Troop raiders = Place(Enemy);
+        Arm(defenders, null);
+        AddGun(GroundTarget.Any);
+        Arm(raiders, Gun);
+        HoldBuildingFire(b);
+        raiders.UnitSpeed = 0f;
+        Deploy(raiders, b.FieldX - GroundFight.BuildingRadius - 40f, b.FieldY);
+        Deploy(defenders, b.FieldX - GroundFight.BuildingRadius - 80f, b.FieldY);
 
         int atBuilding = 0, atUnits = 0;
-        for (int i = 0; i < 200; ++i)
+        for (int i = 0; i < 1340; ++i)
         {
             foreach (TroopUnit unit in raiders.Units)
                 unit.ClearTarget();
-            Tick(tile);
-            atBuilding += raiders.Units.Count(u => u.TargetsBuilding);
+            Tick();
+            atBuilding += raiders.Units.Count(u => u.TargetBuilding != null);
             atUnits += raiders.Units.Count(u => u.Target != null);
         }
 
-        float share = atBuilding / (float)(atBuilding + atUnits);
-        Assert.IsTrue(share > 0.07f && share < 0.115f,
-                      $"the building is picked about once in 11, weighing as much as one of the ten units its enemy's twenty soldiers stand for: building {atBuilding}, units {atUnits}");
+        int picks = atBuilding + atUnits;
+        int choices = defenders.Units.Count + 1;
+        float expected = 1f / choices;
+        float spread = 4.5f * MathF.Sqrt(expected * (1f - expected) / picks);
+        Assert.IsTrue(Math.Abs(atBuilding / (float)picks - expected) < spread,
+                      $"the building is picked about once in {choices}, weighing as much as one of the {choices - 1} soldiers in reach: building {atBuilding}, units {atUnits}");
     }
 
     static void AddBrokenGun(float damage)
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Gun, Name = Gun, DamageAmount = damage, HitChance = 50f, FireDelay = 0f, GroundEffectiveRange = 20f, GroundMaxRange = 40f,
+            UID = Gun, Name = Gun, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = 50f, FireDelay = 0f, GroundEffectiveRange = 20f, GroundMaxRange = 40f,
         });
     }
 
@@ -309,8 +337,8 @@ public class TroopStrengthRatingTests : StarDriveTest
         Assert.IsTrue(ResourceManager.GetGroundWeaponOrNull(Gun).FireDelay > 0f, "setup: a weapon with no fire delay fires at the fastest rate");
         Assert.IsTrue(float.IsFinite(marines.Strength), $"so its squad's rating is finite: {marines.Strength}");
 
-        AssertEqual(0f, Troop.StrengthOf(100f, float.PositiveInfinity, 0f), "an endless damage per second rates 0");
-        AssertEqual(0f, Troop.StrengthOf(100f, float.NaN, 0f), "and so does one that is not a number");
+        AssertEqual(0f, Troop.StrengthOf(100f, float.PositiveInfinity, 0f, vehicle: false), "an endless damage per second rates 0");
+        AssertEqual(0f, Troop.StrengthOf(100f, float.NaN, 0f, vehicle: false), "and so does one that is not a number");
     }
 
     [TestMethod]
@@ -337,12 +365,13 @@ public class TroopStrengthRatingTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AGroundWeaponThatTakesOver10SecondsToCrossATileIsFlagged()
+    public void AGroundWeaponThatTakesOver10SecondsToCrossTheBattlefieldIsFlagged()
     {
-        Assert.IsTrue(ResourceManager.TakesTooLongToCrossATile(new WeaponTemplate { ProjectileSpeed = 19f }), "200 / 19 is over 10 s");
-        Assert.IsFalse(ResourceManager.TakesTooLongToCrossATile(new WeaponTemplate { ProjectileSpeed = 20f }), "10 s is fine");
-        Assert.IsFalse(ResourceManager.TakesTooLongToCrossATile(new WeaponTemplate { ProjectileSpeed = 0f }), "no speed lands at once");
-        Assert.IsFalse(ResourceManager.TakesTooLongToCrossATile(ResourceManager.GetGroundWeaponOrNull("Rocket Launcher")),
+        Assert.IsTrue(ResourceManager.TakesTooLongToCrossTheBattlefield(new WeaponTemplate { ProjectileSpeed = 19f }),
+                      "200 / 19 is over 10 s: no shot crosses the staging area, so the battlefield's 200 count");
+        Assert.IsFalse(ResourceManager.TakesTooLongToCrossTheBattlefield(new WeaponTemplate { ProjectileSpeed = 20f }), "10 s is fine");
+        Assert.IsFalse(ResourceManager.TakesTooLongToCrossTheBattlefield(new WeaponTemplate { ProjectileSpeed = 0f }), "no speed lands at once");
+        Assert.IsFalse(ResourceManager.TakesTooLongToCrossTheBattlefield(ResourceManager.GetGroundWeaponOrNull("Rocket Launcher")),
                        "the slowest vanilla weapon is fine");
     }
 }

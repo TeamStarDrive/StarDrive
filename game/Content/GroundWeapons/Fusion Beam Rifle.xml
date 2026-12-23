@@ -3,22 +3,24 @@
   <Tag_Beam>true</Tag_Beam>
   <UID>Fusion Beam Rifle</UID>
   <NameIndex>7527</NameIndex>
-  <DamageAmount>3</DamageAmount>
-  <HitChance>60</HitChance>
+  <GroundDamageSoft>8</GroundDamageSoft>
+  <GroundDamageHard>30</GroundDamageHard>
+  <HitChance>75</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>1.5</FireDelay>
+  <FireDelay>2</FireDelay>
   <IsBeam>true</IsBeam>
-  <BeamDuration>1.5</BeamDuration>
+  <BeamDuration>2</BeamDuration>
   <BeamTexture>beam_purple</BeamTexture>
   <BeamThickness>20</BeamThickness>
   <GroundTarget>Units</GroundTarget>
   <GroundEffectiveRange>25</GroundEffectiveRange>
   <GroundMaxRange>50</GroundMaxRange>
-  <GroundSpeed>-0.25</GroundSpeed>
-  <GroundCost>6.5</GroundCost>
-  <GroundMount>Infantry</GroundMount>
+  <GroundSpeed>-0.5</GroundSpeed>
+  <GroundCost>7</GroundCost>
+  <GroundMount>I</GroundMount>
+  <Hits>x</Hits>
   <GroundPicture>GroundWeapons/FusionBeamRifle</GroundPicture>
-  <FireCueName>sd_weapon_laser_large_alt_04</FireCueName>
+  <FireCueName>sd_weapon_beam_fusion_small</FireCueName>
   <DieCue>sd_weapon_impact_explode_01</DieCue>
   <ProjectileTexturePath>projLong_02_red</ProjectileTexturePath>
   <WeaponType>Energy Beam</WeaponType>

@@ -1462,6 +1462,18 @@ Item 42 comes from the review of fixes_74, 2026-12-05. Logged by decision 2762.
     the second. The Codex's combat basics (100093) says your ship takes queued ships in order as each
     one falls. Pre-existing; `AnUnarmedCarrierBoardsAFreighterGivenWithShift` does not depend on the order.
 
+Item 43 comes from the review of fixes_78 (PR #594), 2026-12-19. Logged at Gilad's request.
+
+43. **Landing a squad from the combat screen can set off a tile's event on the UI thread.** When
+    the planet has a space port to land through, a double click in the combat screen's In Orbit list
+    or Land All calls `CombatScreen.TryLandTroop` (`CombatScreen.cs` ~552), and so
+    `Troop.TryLandTroop`, on the UI thread. The squad goes to a random free tile, and
+    `AssignTroopToRandomFreeTile` (`Troop.cs` ~532) runs `PlanetGridSquare.CheckAndTriggerEvent`
+    there: a crash site's `ActivateSite` spawns the recovered ship, adds production and removes the
+    wreck, and an exploration event runs its outcome, all outside the sim thread. A squad dropped on a
+    tile lands with no event unless no tile near it is free. Jupiter only: Saturn's phase 5 sets off
+    events only at a ground turn, from `TroopManager` on the sim thread.
+
 ## Larger items with their own notes
 
 **~~`GetBestPorts` lets a crippled Colony-type port through~~** — resolved 2026-09-28. The filter

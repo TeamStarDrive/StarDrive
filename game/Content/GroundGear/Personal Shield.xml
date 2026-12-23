@@ -2,12 +2,12 @@
 <GroundGear>
   <UID>Personal Shield</UID>
   <NameIndex>7497</NameIndex>
-  <Slot>Equipment</Slot>
-  <GroundMount>Infantry</GroundMount>
-  <ShieldPowerMax>4</ShieldPowerMax>
+  <Group>Shield</Group>
+  <GroundMount>I</GroundMount>
+  <ShieldPowerMax>10</ShieldPowerMax>
   <ShieldRechargeRate>1</ShieldRechargeRate>
   <ShieldRechargeDelay>4</ShieldRechargeDelay>
-  <GroundSpeed>-0.25</GroundSpeed>
+  <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>2</GroundCost>
   <Picture>GroundGear/PersonalShield</Picture>
 </GroundGear>

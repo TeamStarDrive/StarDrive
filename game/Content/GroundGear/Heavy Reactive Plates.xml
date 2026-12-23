@@ -2,10 +2,12 @@
 <GroundGear>
   <UID>Heavy Reactive Plates</UID>
   <NameIndex>7468</NameIndex>
-  <Slot>Armor</Slot>
-  <GroundMount>Vehicle</GroundMount>
-  <Armor>1.0</Armor>
-  <GroundSpeed>-0.5</GroundSpeed>
-  <GroundCost>6</GroundCost>
+  <Group>Armor</Group>
+  <GroundMount>VA</GroundMount>
+  <Armor>10</Armor>
+  <APResist>1</APResist>
+  <GroundSpeed>-1</GroundSpeed>
+  <GroundCost>4.5</GroundCost>
+  <AirborneSpeed>-4</AirborneSpeed>
   <Picture>GroundGear/HeavyReactivePlates</Picture>
 </GroundGear>

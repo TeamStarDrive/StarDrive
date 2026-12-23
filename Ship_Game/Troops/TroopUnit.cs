@@ -6,7 +6,6 @@ namespace Ship_Game
     public sealed class TroopUnit
     {
         [StarData] public float HP;
-        [StarData] public string Armor;
         [StarData] public string Equipment;
         [StarData] public string Weapon;
         [StarData] public float X;
@@ -14,7 +13,7 @@ namespace Ship_Game
         [StarData] public float Cooldown;
         [StarData] public int SalvoLeft;
         [StarData] public TroopUnit Target;
-        [StarData] public bool TargetsBuilding;
+        [StarData] public Building TargetBuilding;
         [StarData] public bool KeepsRange;
         [StarData] public int Figure;
         [StarData] public float ShieldSpent;
@@ -22,12 +21,12 @@ namespace Ship_Game
         [StarData] public float[] MoreCooldowns;
         [StarData] public int[] MoreSalvoLeft;
         [StarData] public TroopUnit[] MoreTargets;
-        [StarData] public bool[] MoreTargetsBuilding;
+        [StarData] public Building[] MoreTargetBuildings;
         [StarData] public string[] MoreGear;
         [StarData] public float ShieldHitAgo;
         public double ShieldHitAt;
-        public int ShotsFired;
         public bool Moving;
+        public Troop Squad;
 
         public bool Alive => HP > 0f;
 
@@ -38,9 +37,9 @@ namespace Ship_Game
 
         public string WeaponIn(int slot) => slot == 0 ? Weapon : MoreWeapons[slot - 1];
 
-        public int Pieces => 2 + (MoreGear?.Length ?? 0);
+        public int Pieces => 1 + (MoreGear?.Length ?? 0);
 
-        public string PieceAt(int index) => index == 0 ? Armor : index == 1 ? Equipment : MoreGear[index - 2];
+        public string PieceAt(int index) => index == 0 ? Equipment : MoreGear[index - 1];
 
         public void SetMoreSlots(int weaponSlots, int gearSlots)
         {
@@ -49,7 +48,7 @@ namespace Ship_Game
             MoreCooldowns = more > 0 ? new float[more] : null;
             MoreSalvoLeft = more > 0 ? new int[more] : null;
             MoreTargets = more > 0 ? new TroopUnit[more] : null;
-            MoreTargetsBuilding = more > 0 ? new bool[more] : null;
+            MoreTargetBuildings = more > 0 ? new Building[more] : null;
             MoreGear = gearSlots > 1 ? new string[gearSlots - 1] : null;
         }
 
@@ -69,26 +68,26 @@ namespace Ship_Game
         {
             int more = MoreWeapons?.Length ?? 0;
             if (MoreCooldowns?.Length == more && MoreSalvoLeft?.Length == more && MoreTargets?.Length == more
-                && MoreTargetsBuilding?.Length == more)
+                && MoreTargetBuildings?.Length == more)
                 return;
             MoreCooldowns = new float[more];
             MoreSalvoLeft = new int[more];
             MoreTargets = new TroopUnit[more];
-            MoreTargetsBuilding = new bool[more];
+            MoreTargetBuildings = new Building[more];
         }
 
         public void ClearTarget()
         {
             Target = null;
-            TargetsBuilding = false;
+            TargetBuilding = null;
             if (MoreTargets == null)
                 return;
             for (int i = 0; i < MoreTargets.Length; ++i)
                 MoreTargets[i] = null;
-            if (MoreTargetsBuilding == null)
+            if (MoreTargetBuildings == null)
                 return;
-            for (int i = 0; i < MoreTargetsBuilding.Length; ++i)
-                MoreTargetsBuilding[i] = false;
+            for (int i = 0; i < MoreTargetBuildings.Length; ++i)
+                MoreTargetBuildings[i] = null;
         }
     }
 }

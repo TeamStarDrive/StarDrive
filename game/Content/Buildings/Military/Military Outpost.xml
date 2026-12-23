@@ -4,12 +4,13 @@
   
   <Cost>125</Cost>
   <Maintenance>0.6</Maintenance>
-  <Strength>15</Strength>
-  <CombatStrength>15</CombatStrength>
+  <GroundHP>1000</GroundHP>
+  <Attackable>true</Attackable>
+  <GroundArmor>10</GroundArmor>
   <SoftAttack>50</SoftAttack>
   <HardAttack>10</HardAttack>
   <GroundWeaponSlots>2</GroundWeaponSlots>
-  <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+  <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
   <Defense>20</Defense>
   <AllowInfantry>true</AllowInfantry>
   

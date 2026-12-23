@@ -2,10 +2,11 @@
 <GroundGear>
   <UID>Ceramic Vest</UID>
   <NameIndex>7460</NameIndex>
-  <Slot>Armor</Slot>
-  <GroundMount>Infantry</GroundMount>
-  <Armor>0.6</Armor>
-  <GroundSpeed>-0.25</GroundSpeed>
-  <GroundCost>2</GroundCost>
+  <Group>Armor</Group>
+  <GroundMount>I</GroundMount>
+  <Armor>3</Armor>
+  <APResist>2</APResist>
+  <GroundSpeed>-1.5</GroundSpeed>
+  <GroundCost>1</GroundCost>
   <Picture>GroundGear/CeramicVest</Picture>
 </GroundGear>

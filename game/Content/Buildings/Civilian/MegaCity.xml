@@ -8,13 +8,13 @@
   <MaxPopIncrease>2000</MaxPopIncrease>
   <MaxFertilityOnBuild>-0.3</MaxFertilityOnBuild>
   <Infrastructure>2</Infrastructure>
-  <Strength>30</Strength>
-  <CombatStrength>30</CombatStrength>
+  <GroundHP>1200</GroundHP>
+  <Attackable>true</Attackable>
   <SoftAttack>30</SoftAttack>
   <Defense>10</Defense>
   <HardAttack>10</HardAttack>
   <GroundWeaponSlots>2</GroundWeaponSlots>
-  <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+  <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
   
   <!-- For localization in GameText.yaml -->
   <NameTranslationIndex>17782</NameTranslationIndex>

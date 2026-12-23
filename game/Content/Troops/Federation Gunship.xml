@@ -1,0 +1,41 @@
+<Troop>
+  <Name>Federation Gunship</Name>
+  <Description>A squat armored Terran gunship that hovers above the field on its thrusters, a gun mounted under its nose.</Description>
+  <TexturePath>FederationGunship/gunship_idle01</TexturePath>
+  <Icon>federation_gunship</Icon>
+  <PaintHue>355</PaintHue>
+  <PaintHueRange>20</PaintHueRange>
+  <PaintMaxBrightness>0.85</PaintMaxBrightness>
+  <UnitBodyPictures>
+    <string>Troops/Fallen/FederationGunship1</string>
+    <string>Troops/Fallen/FederationGunship2</string>
+  </UnitBodyPictures>
+  <JetPoints>
+    <Vector2><X>50</X><Y>87</Y></Vector2>
+    <Vector2><X>70</X><Y>89</Y></Vector2>
+  </JetPoints>
+
+  <RaceType>Terran</RaceType>
+  <first_frame>1</first_frame>
+  <num_idle_frames>4</num_idle_frames>
+  <animated>true</animated>
+  <idle_x_offset>0</idle_x_offset>
+  <idle_y_offset>0</idle_y_offset>
+  <idle_path>FederationGunship/gunship_idle</idle_path>
+  <LargeIdlePath>FederationGunship/Large/gunship_idle</LargeIdlePath>
+
+  <sound_attack>sd_ground_spidertank_01</sound_attack>
+
+  <Cost>120</Cost>
+  <TeamCount>3</TeamCount>
+  <WeaponSlots>2</WeaponSlots>
+  <UnitDrawSize>1.5</UnitDrawSize>
+  <UnitSpeed>30</UnitSpeed>
+  <HardAttack>50</HardAttack>
+  <BoardingStrength>20</BoardingStrength>
+  <SoftAttack>40</SoftAttack>
+  <TargetType>Hard</TargetType>
+  <Airborne>true</Airborne>
+  <Class>Armor</Class>
+  <MovementCue>sd_tank_march_01</MovementCue>
+</Troop>

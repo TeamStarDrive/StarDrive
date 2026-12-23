@@ -595,7 +595,7 @@ public class ClaimFleetTests : StarDriveTest
         Target.GenerateNewFromPlanetType(new SeededRandom(1), ResourceManager.Planets.PlanetOrRandom(1), 1f);
         typeof(SolarSystemBody).GetProperty(nameof(SolarSystemBody.GravityWellRadius))!.SetValue(Target, well);
         Building outpost = ResourceManager.CreateBuilding(Target, Building.OutpostId);
-        outpost.CombatStrength = 18;
+        outpost.Attackable = true;
         Target.TilesList.Find(t => t.NoBuildingOnTile).PlaceBuilding(outpost, Target);
         Assert.IsNull(Target.Owner, "setup: the planet has no owner");
         Assert.IsTrue(outpost.IsAttackable, "setup: the outpost fights troops that land");

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Tag_Kinetic>true</Tag_Kinetic>
+  <Tag_Cannon>true</Tag_Cannon>
+
+  <UID>Multibarrel Cannon</UID>
+  <NameIndex>7624</NameIndex>
+  <GroundDamageSoft>8</GroundDamageSoft>
+  <GroundDamageHard>18</GroundDamageHard>
+  <HitChance>50</HitChance>
+  <CritChance>3</CritChance>
+  <FireDelay>2.4</FireDelay>
+  <SalvoCount>8</SalvoCount>
+  <SalvoTimer>1.6</SalvoTimer>
+  <GroundTarget>Units</GroundTarget>
+  <GroundEffectiveRange>25</GroundEffectiveRange>
+  <GroundMaxRange>50</GroundMaxRange>
+  <GroundSpeed>-1</GroundSpeed>
+  <AirborneSpeed>-2</AirborneSpeed>
+  <GroundCost>6</GroundCost>
+  <GroundMount>A</GroundMount>
+  <Hits>x</Hits>
+  <ProjectileSpeed>150</ProjectileSpeed>
+  <GroundPicture>GroundWeapons/MultibarrelCannon</GroundPicture>
+
+  <FireCueName>uzi_loop</FireCueName>
+  <SalvoSoundInterval>8</SalvoSoundInterval>
+  <DieCue>sd_impact_bullet_small_01</DieCue>
+  <MuzzleFlash>Yes</MuzzleFlash>
+  <Scale>0.9</Scale>
+  <ProjectileTexturePath>projTear_01_orange</ProjectileTexturePath>
+  <ModelPath>projTear</ModelPath>
+  <WeaponType>Ballistic Cannon</WeaponType>
+</Weapon>

@@ -45,6 +45,31 @@ public class ItemsFinishedPerTurnTests : StarDriveTest
 
     QueueItem Troop() => new(Home) { isTroop = true, TroopType = "Test Troop", Cost = 2f, QType = QueueItemType.Troop };
 
+    void LeaveRoomFor(int squads)
+    {
+        while (Home.Troops.RoomToTrain > squads)
+            Home.AddTroop(ResourceManager.CreateTroop("Space Marine", Home.Owner));
+        AssertEqual(squads, Home.Troops.RoomToTrain, "setup: the room left to train squads on the colony");
+    }
+
+    [TestMethod]
+    public void AColonyWhoseSideIsFullStillTrainsATroopAndLaunchesItToOrbit()
+    {
+        CreateColony(infrastructure: 3f);
+        while (Home.RoomForSquads(Home.Owner) > 0)
+            Home.AddTroop(ResourceManager.CreateTroop("Space Marine", Home.Owner));
+        Assert.IsTrue(Home.Troops.RoomToTrain > 0, "setup: its side is full, but each tile would have held a second squad");
+        LoadStarterShips(Home.Owner.data.DefaultTroopShip);
+        var troop = new QueueItem(Home) { isTroop = true, TroopType = "Space Marine", Cost = 2f, QType = QueueItemType.Troop };
+        QueueItem build = Build();
+        QueueInOrder(build, troop);
+        int squads = Home.Troops.Count;
+        SpendOneTurn((build.ActualCost + troop.ActualCost) * 2);
+
+        Assert.IsTrue(Finished(troop), "the troop is trained, as in Jupiter (3307)");
+        AssertEqual(squads, Home.Troops.Count, "and with no room for it on the field it launches to orbit");
+    }
+
     void QueueInOrder(params QueueItem[] items)
     {
         foreach (QueueItem item in items)
@@ -117,8 +142,7 @@ public class ItemsFinishedPerTurnTests : StarDriveTest
     public void ATroopTheColonyHasNoRoomForGetsNothing()
     {
         CreateColony(infrastructure: 3f);
-        foreach (var tile in Home.TilesList)
-            tile.MaxAllowedTroops = 0;
+        LeaveRoomFor(0);
         QueueItem build = Build(), troop = Troop();
         QueueInOrder(build, troop);
         SpendOneTurn(build.ActualCost * 3);
@@ -133,10 +157,7 @@ public class ItemsFinishedPerTurnTests : StarDriveTest
     public void WithRoomForOneTroopTheTurnPaysForOneTroopOnly(bool troopFirst)
     {
         CreateColony(infrastructure: 4f);
-        foreach (var tile in Home.TilesList)
-            tile.MaxAllowedTroops = tile.TroopsHere.Count;
-        var open = Home.TilesList.First(t => t.Building == null || t.Building.CombatStrength == 0);
-        open.MaxAllowedTroops = open.TroopsHere.Count + 1;
+        LeaveRoomFor(1);
         QueueItem first = Troop(), second = Troop();
         if (troopFirst)
             QueueInOrder(first, second);
@@ -148,14 +169,11 @@ public class ItemsFinishedPerTurnTests : StarDriveTest
         AssertEqual(0.01f, 0f, second.ProductionSpent, "the first troop takes the only room, so the second takes no production, of which its cancel would refund only half");
     }
 
-    // queues a building, then a troop, with room for one troop left only on the building's tile, and spends a turn
     (QueueItem Building, QueueItem Troop) BuildOnTheLastTroopRoomThenATroop(string buildingName, bool buildingFirst)
     {
         CreateColony(infrastructure: 4f);
-        foreach (var tile in Home.TilesList)
-            tile.MaxAllowedTroops = tile.TroopsHere.Count;
+        LeaveRoomFor(1);
         var open = Home.TilesList.First(t => t.Habitable && t.NoBuildingOnTile && t.QItem == null);
-        open.MaxAllowedTroops = open.TroopsHere.Count + 1;
         Building template = ResourceManager.GetBuildingTemplate(buildingName);
         var building = new QueueItem(Home) { isBuilding = true, Building = template, pgs = open, Cost = 2f, QType = QueueItemType.Building };
         open.SetQueueItem(building);
@@ -165,7 +183,7 @@ public class ItemsFinishedPerTurnTests : StarDriveTest
         else
             QueueInOrder(Build(), building, troop);
         SpendOneTurn(building.ActualCost * 4);
-        Assert.IsTrue(Finished(building) && open.Building?.Name == buildingName, $"setup: the {buildingName} is built on the last tile with room");
+        Assert.IsTrue(Finished(building) && open.Building?.Name == buildingName, $"setup: the {buildingName} is built");
         return (building, troop);
     }
 
@@ -174,7 +192,7 @@ public class ItemsFinishedPerTurnTests : StarDriveTest
     [DataRow(true)]
     public void ACombatBuildingFinishedOnTheLastRoomLeavesNoneForTheTroopBehindIt(bool buildingFirst)
     {
-        Assert.IsTrue(ResourceManager.GetBuildingTemplate("Bunker").CombatStrength > 0, "setup: troops cannot stand where a Bunker stands");
+        Assert.IsTrue(ResourceManager.GetBuildingTemplate("Bunker").Attackable, "setup: a Bunker is a combat building, taking a squad's room");
         (_, QueueItem troop) = BuildOnTheLastTroopRoomThenATroop("Bunker", buildingFirst);
 
         AssertEqual(0.01f, 0f, troop.ProductionSpent, "the Bunker takes the last room, so the troop behind it takes no production, of which its cancel would refund only half");
@@ -183,9 +201,9 @@ public class ItemsFinishedPerTurnTests : StarDriveTest
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
-    public void ABuildingTroopsCanStandOnLeavesTheLastRoomToTheTroopBehindIt(bool buildingFirst)
+    public void ABuildingThatDoesNotFightLeavesTheLastRoomToTheTroopBehindIt(bool buildingFirst)
     {
-        Assert.AreEqual(0, ResourceManager.GetBuildingTemplate("Nano Mine").CombatStrength, "setup: troops can stand where a Nano Mine stands");
+        Assert.IsFalse(ResourceManager.GetBuildingTemplate("Nano Mine").Attackable, "setup: a Nano Mine is no combat building");
         (_, QueueItem troop) = BuildOnTheLastTroopRoomThenATroop("Nano Mine", buildingFirst);
 
         Assert.IsTrue(Finished(troop), "the Nano Mine leaves the last room free, so the troop behind it is paid for and finished");

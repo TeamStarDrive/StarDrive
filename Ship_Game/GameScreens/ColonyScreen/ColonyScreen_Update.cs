@@ -19,6 +19,7 @@ namespace Ship_Game
             }
 
             P.UpdateIncomes();
+            Squads.Update();
             UpdateBuildAndConstructLists(elapsedTime);
             UpdateTradeTab();
             UpdateTerraformTab();

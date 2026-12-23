@@ -6,8 +6,10 @@
   <Maintenance>0.5</Maintenance>
   
   <PlanetaryShieldStrengthAdded>300</PlanetaryShieldStrengthAdded>
-  <Strength>5</Strength>
-  <CombatStrength>5</CombatStrength>
+  <GroundHP>400</GroundHP>
+  <Attackable>true</Attackable>
+  <GroundWeaponSlots>1</GroundWeaponSlots>
+  <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
 
   <!-- For localization in GameText.yaml -->
   <NameTranslationIndex>2237</NameTranslationIndex>

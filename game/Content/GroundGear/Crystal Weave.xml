@@ -2,10 +2,11 @@
 <GroundGear>
   <UID>Crystal Weave</UID>
   <NameIndex>7463</NameIndex>
-  <Slot>Armor</Slot>
-  <GroundMount>Infantry</GroundMount>
-  <Armor>1.2</Armor>
-  <GroundSpeed>-0.25</GroundSpeed>
-  <GroundCost>5</GroundCost>
+  <Group>Armor</Group>
+  <GroundMount>I</GroundMount>
+  <Armor>5</Armor>
+  <APResist>4</APResist>
+  <GroundSpeed>-2</GroundSpeed>
+  <GroundCost>1.5</GroundCost>
   <Picture>GroundGear/CrystalWeave</Picture>
 </GroundGear>

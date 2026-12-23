@@ -219,6 +219,7 @@
     <Compile Include="Ship_Game\Empire_RallyPlanets.cs" />
     <Compile Include="Ship_Game\Empire_ShipsWeCanBuild.cs" />
     <Compile Include="Ship_Game\Empire_TroopDesigns.cs" />
+    <Compile Include="Ship_Game\Empire_TroopDoctrine.cs" />
     <Compile Include="Ship_Game\Empire_BuildingWeapons.cs" />
     <Compile Include="Ship_Game\Empire_TroopRefits.cs" />
     <Compile Include="Ship_Game\ExtensionMethods\CollectionExclude.cs" />
@@ -563,7 +564,9 @@
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\ColonySliderGroup.cs" />
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\ConstructionQueueScrollListItem.cs" />
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\GovernorDetailsComponent.cs" />
-    <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatScreenOrbitListItem.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatAssetListItem.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatBomberListItem.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatSquadListItem.cs" />
     <Compile Include="Ship_Game\GameScreens\DiplomacyScreen\DiplomacyOffersComponent.cs" />
     <Compile Include="Ship_Game\GameScreens\Espionage\AgentsPanel.cs" />
     <Compile Include="Ship_Game\GameScreens\Espionage\DossierPanel.cs" />
@@ -601,10 +604,13 @@
     <Compile Include="Ship_Game\GameScreens\ShipDesign\FighterScrollList.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\TroopChoiceScrollList.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryListItems.cs" />
+    <Compile Include="Ship_Game\GameScreens\Armory\ArmoryFrame.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryLoadScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryRefitScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmorySaveScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryScreen.cs" />
+    <Compile Include="Ship_Game\GameScreens\Armory\BuildingWeaponsScreen.cs" />
+    <Compile Include="Ship_Game\GameScreens\Armory\TroopDoctrineScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ShipDesignLoadScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ModuleSelection.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ShipDesignScreen.CategoryDropDown.cs" />
@@ -860,10 +866,14 @@
     <Compile Include="Ship_Game\Troops\Troop.cs" />
     <Compile Include="Ship_Game\Troops\TroopUnit.cs" />
     <Compile Include="Ship_Game\Troops\TroopDesign.cs" />
+    <Compile Include="Ship_Game\Troops\TroopDoctrine.cs" />
     <Compile Include="Ship_Game\Troops\TroopDesignEditor.cs" />
     <Compile Include="Ship_Game\Troops\TroopModuleChoice.cs" />
     <Compile Include="Ship_Game\Troops\TroopPaint.cs" />
-    <Compile Include="Ship_Game\Troops\TileFight.cs" />
+    <Compile Include="Ship_Game\Troops\GroundFight.cs" />
+    <Compile Include="Ship_Game\Troops\GroundField.cs" />
+    <Compile Include="Ship_Game\Troops\GroundForcesMet.cs" />
+    <Compile Include="Ship_Game\Troops\TileSquads.cs" />
     <Compile Include="Ship_Game\Troops\GroundGear.cs" />
     <Compile Include="Ship_Game\Gameplay\Asteroid.cs" />
     <Compile Include="Ship_Game\GameScreens\FleetDesign\FleetDesignScreen.cs" />
@@ -909,8 +919,8 @@
     <Compile Include="Ship_Game\GameScreens\Universe\EmpireManagementScreen.cs" />
     <Compile Include="Ship_Game\AI\ShipAI\ShipAI.cs" />
     <Compile Include="Ship_Game\UI\Submenu.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\BattleRumble.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatScreen.cs" />
-    <Compile Include="Ship_Game\GameScreens\CombatScreen\GridCells.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileParticles.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileShots.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileView.cs" />
@@ -1018,7 +1028,6 @@
     <Compile Include="Ship_Game\StoryAndEvents\RandomEventManager.cs" />
     <Compile Include="Ship_Game\DropOptions.cs" />
     <Compile Include="Ship_Game\Debug\DebugPrimitives.cs" />
-    <Compile Include="Ship_Game\OrbitalAssetsUIElement.cs" />
     <Compile Include="Ship_Game\GameScreens\Universe\ColoniesListItem.cs" />
     <Compile Include="Ship_Game\StatTracker.cs" />
     <Compile Include="Ship_Game\Snapshot.cs" />

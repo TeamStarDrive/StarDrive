@@ -21,7 +21,7 @@ public class CrashSiteOwnershipTests : StarDriveTest
         P = AddHomeWorldToEmpire(new Vector2(2000), Enemy);
     }
 
-    // The recovery only runs for a tile one of OUR troops is standing on, so the landing is
+    // The recovery only runs while one of OUR squads is on the planet, so the landing is
     // part of the setup: without it the gate is never reached and every assertion is vacuous.
     PlanetGridSquare ArmedCrashSite(Planet planet, bool landOurTroop = true)
     {
@@ -32,8 +32,8 @@ public class CrashSiteOwnershipTests : StarDriveTest
 
         if (landOurTroop)
         {
-            planet.AddTroop(ResourceManager.CreateTroop("Wyvern", Player), tile);
-            Assert.IsTrue(tile.LockOnOurTroop(Player, out _), "test setup failed to land our troop");
+            planet.AddTroop(ResourceManager.CreateTroop("Wyvern", Player));
+            Assert.IsTrue(planet.Troops.WeHaveTroopsHere(Player), "test setup failed to land our troop");
         }
         return tile;
     }
@@ -75,25 +75,25 @@ public class CrashSiteOwnershipTests : StarDriveTest
         Assert.IsFalse(tile.IsCrashSiteActive, "nobody owns it, so there is nothing to wait for");
     }
 
-    // A troop stays on an event tile it targets, to trigger it. Gating only the recovery would leave it
-    // standing there for the whole invasion, waiting on the conquest it had stopped fighting.
+    // A site counts as a target only when it can be recovered, so a site on a planet someone else
+    // still owns is left alone until the conquest resolves.
     [TestMethod]
     public void ASiteWeCannotClaimIsNotATargetEither()
     {
         PlanetGridSquare tile = ArmedCrashSite(P, landOurTroop: false);
 
         Assert.IsFalse(P.Troops.IsEventTarget(tile, Player),
-            "an unclaimable site pins the troop that steps on it");
+            "an unclaimable site is no target");
 
         P.SetOwner(Player);
         Assert.IsTrue(P.Troops.IsEventTarget(tile, Player),
-            "once the planet is ours the site is worth walking to again");
+            "once the planet is ours the site is a target again");
     }
 
-    // Only a crash site waits for ownership. A ruin event on the tile is triggerable by whoever
-    // walks onto it, on anyone's planet, so gating every EventOnTile would strand it out of reach.
+    // Only a crash site waits for ownership. A ruin event is triggerable by any squad on the planet,
+    // on anyone's planet, so gating every EventOnTile would strand it out of reach.
     [TestMethod]
-    public void ARuinEventOnAnEnemyWorldIsStillWorthWalkingTo()
+    public void ARuinEventOnAnEnemyWorldIsStillATarget()
     {
         PlanetGridSquare tile = P.TilesList.Find(t => t.Habitable && !t.BuildingOnTile);
         Assert.IsNotNull(tile, "test needs an empty habitable tile");
@@ -102,6 +102,6 @@ public class CrashSiteOwnershipTests : StarDriveTest
         Assert.IsFalse(tile.IsCrashSiteActive, "an Ancient Pillar is not a crash site");
 
         Assert.IsTrue(P.Troops.IsEventTarget(tile, Player),
-            "an invader can trigger a ruin event, so its tile must stay a target");
+            "an invader can trigger a ruin event, so it must stay a target");
     }
 }

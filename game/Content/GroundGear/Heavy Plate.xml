@@ -2,10 +2,11 @@
 <GroundGear>
   <UID>Heavy Plate</UID>
   <NameIndex>7461</NameIndex>
-  <Slot>Armor</Slot>
-  <GroundMount>Infantry</GroundMount>
-  <Armor>0.6</Armor>
-  <GroundSpeed>-0.75</GroundSpeed>
-  <GroundCost>1.5</GroundCost>
+  <Group>Armor</Group>
+  <GroundMount>I</GroundMount>
+  <Armor>2</Armor>
+  <APResist>1</APResist>
+  <GroundSpeed>-1</GroundSpeed>
+  <GroundCost>0.75</GroundCost>
   <Picture>GroundGear/HeavyPlate</Picture>
 </GroundGear>

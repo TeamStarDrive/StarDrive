@@ -17,7 +17,8 @@ namespace UnitTests.UI;
 /// confirmation stay gone. Nothing is scrapped during ground combat, or on a colony that changed hands after the offer.
 /// A planet view moved on to another colony with the arrow keys or buttons, or opened from the
 /// colonies list, closes on the colony it shows, even when a ship was followed; one opened from the map goes back to
-/// where the camera was, or to the followed ship.
+/// where the camera was, or to the followed ship. While a planet view is open, the colony or the combat screen, the
+/// camera stays over its planet as the planet moves along its orbit, whatever is selected (3393).
 /// </summary>
 [TestClass]
 public class PlanetViewTests : StarDriveTest
@@ -87,8 +88,8 @@ public class PlanetViewTests : StarDriveTest
     // a scrappable building on the first free tile whose right-hand neighbor is free too
     PlanetGridSquare TileWithBuilding()
     {
-        PlanetGridSquare tile = First.TilesList.First(t => t.Habitable && t.NoBuildingOnTile && !t.TroopsAreOnTile && t.X < 6
-            && First.GetTileByCoordinates(t.X + 1, t.Y) is { NoBuildingOnTile: true, TroopsAreOnTile: false, Biosphere: false });
+        PlanetGridSquare tile = First.TilesList.First(t => t.Habitable && t.NoBuildingOnTile && t.X < 6
+            && First.GetTileByCoordinates(t.X + 1, t.Y) is { NoBuildingOnTile: true, Biosphere: false });
         string name = ResourceManager.BuildingsDict.Values.First(b => b.Scrappable && !b.IsBiospheres).Name;
         tile.PlaceBuilding(ResourceManager.CreateBuilding(First, name), First);
         return tile;
@@ -226,19 +227,17 @@ public class PlanetViewTests : StarDriveTest
 
     static Vector2 BuildingCenter(PlanetGridSquare tile) => new(tile.ClickRect.X + tile.ClickRect.Width / 2, tile.ClickRect.Y + tile.ClickRect.Height / 2);
 
-    // an enemy troop fighting on the first colony, on a tile of its own
     void StartGroundCombat()
     {
         Universe.NotificationManager ??= new NotificationManager(Universe.ScreenManager, Universe);
-        PlanetGridSquare free = First.TilesList.First(t => t.Habitable && t.NoBuildingOnTile && !t.TroopsAreOnTile && !t.Biosphere);
-        Assert.IsTrue(ResourceManager.CreateTroop("Wyvern", Enemy).TryLandTroop(First, free), "setup: an enemy troop lands");
+        Assert.IsTrue(ResourceManager.CreateTroop("Wyvern", Enemy).TryLandTroop(First), "setup: an enemy troop lands");
         First.SetInGroundCombat(Enemy);
         Assert.IsTrue(First.RecentCombat, "setup: the colony is in ground combat");
     }
 
     PlanetGridSquare TileWithBiospheres()
     {
-        PlanetGridSquare tile = First.TilesList.First(t => t.Habitable && t.NoBuildingOnTile && !t.TroopsAreOnTile && !t.Biosphere);
+        PlanetGridSquare tile = First.TilesList.First(t => t.Habitable && t.NoBuildingOnTile && !t.Biosphere);
         tile.Biosphere = true;
         return tile;
     }
@@ -334,6 +333,42 @@ public class PlanetViewTests : StarDriveTest
 
         Close();
         AssertCameraOver(Second, "closing the view leaves the camera over that colony");
+    }
+
+    void MoveCamera(float seconds)
+    {
+        MethodInfo adjust = typeof(UniverseScreen).GetMethod("AdjustCamera", Private);
+        for (float t = 0f; t < seconds; t += 1 / 60f)
+            adjust.Invoke(Universe, new object[] { 1 / 60f });
+    }
+
+    void AssertCameraFollows(Planet planet, string message)
+    {
+        AssertEqual(1f, planet.Position.X, (float)Universe.CamPos.X, message);
+        AssertEqual(1f, planet.Position.Y + 400f, (float)Universe.CamPos.Y, message);
+    }
+
+    [TestMethod]
+    public void AnOpenPlanetViewKeepsTheCameraOverItsPlanetAsItOrbitsWhateverIsSelected()
+    {
+        OpenFromMap(First);
+        MoveCamera(0.5f);
+        First.Position += new Vector2(1500f, -800f);
+        MoveCamera(0.05f);
+        AssertCameraOver(First, "while the camera glides in, it glides to where the planet is now (3393)");
+        MoveCamera(3f);
+        AssertCameraFollows(First, "and once there the colony screen's camera stays over it");
+        First.Position += new Vector2(3000f, -2000f);
+        MoveCamera(2f);
+        AssertCameraFollows(First, "as the planet moves along its orbit");
+        Close();
+
+        Universe.OpenCombatMenu(Second);
+        MoveCamera(3f);
+        Universe.ClearSelectedItems();
+        Second.Position += new Vector2(-2500f, 1800f);
+        MoveCamera(2f);
+        AssertCameraFollows(Second, "the combat screen's camera follows its planet too, even with nothing selected");
     }
 
     void FollowAShip()

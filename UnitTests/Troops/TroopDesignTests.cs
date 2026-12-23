@@ -43,7 +43,7 @@ public class TroopDesignTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = 2f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
+            UID = uid, Name = uid, GroundDamageSoft = 2f, GroundDamageHard = 2f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
         });
     }
 
@@ -103,13 +103,13 @@ public class TroopDesignTests : StarDriveTest
         AddWeapon(Rifle);
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = dud, Name = dud, DamageAmount = 0f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
+            UID = dud, Name = dud, GroundDamageSoft = 0f, GroundDamageHard = 0f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
         });
         try
         {
             Assert.IsFalse(ResourceManager.IsValidTroopDesign(
                 TroopDesign.Parse("bad", $"Version=4\nName=bad\nTroop=Space Marine\nWeapons={dud}\n"), "bad"),
-                "a squad whose weapons all do no damage could never win, and two of them would hold a tile forever");
+                "a squad whose weapons all do no damage could never win, and two of them would hold a planet forever");
             Assert.IsTrue(ResourceManager.IsValidTroopDesign(
                 TroopDesign.Parse("ok", $"Version=4\nName=ok\nTroop=Space Marine\nWeapons={Rifle};{dud}\n"), "ok"),
                 "one weapon that does damage is enough");
@@ -146,18 +146,18 @@ public class TroopDesignTests : StarDriveTest
 
         Troop marine = ResourceManager.CreateTroop("Space Marine", null);
 
-        CollectionAssert.AreEqual(Enumerable.Repeat(Rifle, 4).Concat(Enumerable.Repeat(Launcher, 16)).ToArray(),
+        CollectionAssert.AreEqual(Enumerable.Repeat(Rifle, 4).Concat(Enumerable.Repeat(Launcher, 8)).ToArray(),
                                 UnitWeapons(marine), "a troop made for no empire gets its premade design: the first fireteam of four the first weapon, the others the last");
-        Assert.AreEqual(Launcher, marine.UnitWeapon(marine.Units[19]).UID, "a soldier's weapon resolves to its template");
+        Assert.AreEqual(Launcher, marine.UnitWeapon(marine.Units[11]).UID, "a soldier's weapon resolves to its template");
     }
 
     [TestMethod]
-    public void EachSoldierGetsHisTeamsWeaponArmorGearAndRange()
+    public void EachSoldierGetsHisTeamsWeaponEquipmentAndRange()
     {
         var design = new TroopDesign
         {
-            Name = "Teams", Troop = "Space Marine", Weapons = new[] { Rifle, Launcher }, Armor = new[] { "", "Plate", "" },
-            Gear = new[] { "Kit" }, Ranges = new[] { "", TroopDesign.MaxRange, "" },
+            Name = "Teams", Troop = "Space Marine", Weapons = new[] { Rifle, Launcher }, Gear = new[] { "Kit" },
+            MoreGear = new[] { new[] { "" }, new[] { "Plate" }, new[] { "" } }, Ranges = new[] { "", TroopDesign.MaxRange, "" },
         };
         Assert.IsTrue(ResourceManager.TryCreateTroop(design, Player, out Troop squad), "setup: a squad of the design");
 
@@ -166,8 +166,8 @@ public class TroopDesignTests : StarDriveTest
             TroopUnit unit = squad.Units[i];
             bool second = i / 4 == 1;
             Assert.AreEqual(i < 4 ? Rifle : Launcher, unit.Weapon, $"soldier {i}'s weapon");
-            Assert.AreEqual(second ? "Plate" : null, unit.Armor, $"soldier {i}'s armor");
-            Assert.AreEqual("Kit", unit.Equipment, $"soldier {i}'s gear, the one entry repeating");
+            Assert.AreEqual(second ? "Plate" : null, unit.MoreGear[0], $"soldier {i}'s second equipment slot");
+            Assert.AreEqual("Kit", unit.Equipment, $"soldier {i}'s first, the one entry repeating");
             Assert.AreEqual(second, unit.KeepsRange, $"soldier {i} keeps his range only in the second team");
         }
     }
@@ -185,7 +185,7 @@ public class TroopDesignTests : StarDriveTest
 
         string text = design.ToText();
         StringAssert.Contains(text, "Ranges=Close; Max; Close\n", "written in words");
-        Assert.IsFalse(text.Contains("Armor=") || text.Contains("Gear="), "a list with nothing in it is left out");
+        Assert.IsFalse(text.Contains("Gear="), "a list with nothing in it is left out");
         Assert.IsTrue(design.SurvivesSave(), "and read back the same");
         string[] ranges = design.Ranges;
         design.Ranges = new[] { "Far; Max" };
@@ -208,7 +208,7 @@ public class TroopDesignTests : StarDriveTest
         AddWeapon(Rifle);
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Launcher, Name = Launcher, DamageAmount = 6f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
+            UID = Launcher, Name = Launcher, GroundDamageSoft = 6f, GroundDamageHard = 6f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
         });
         ResourceManager.AddTroopDesignForTesting(
             TroopDesign.Parse("Space Marine", $"Version=4\nName=Space Marine\nTroop=Space Marine\nWeapons={Rifle}; {Rifle}; {Launcher}; {Launcher}; {Rifle}\n"));
@@ -216,7 +216,7 @@ public class TroopDesignTests : StarDriveTest
         Assert.IsNull(template.Units, "setup: the troop type has no units of its own");
 
         Troop marine = ResourceManager.CreateTroop("Space Marine", null);
-        Assert.AreEqual(marine.GroundDamagePerSecond(null), template.GroundDamagePerSecond(null), 0.0001f,
+        Assert.AreEqual(marine.GroundDamagePerSecond(null, hard: false), template.GroundDamagePerSecond(null, hard: false), 0.0001f,
                         "the troop type rates its squad as a built one, team by team");
     }
 

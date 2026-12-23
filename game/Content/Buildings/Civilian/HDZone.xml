@@ -8,7 +8,7 @@
   <Infrastructure>1</Infrastructure>
   <MaxFertilityOnBuild>-0.2</MaxFertilityOnBuild>
   <MaxPopIncrease>1200</MaxPopIncrease>
-  <Strength>20</Strength>
+  <GroundHP>800</GroundHP>
   
   <!-- For localization in GameText.yaml -->
   <NameTranslationIndex>17776</NameTranslationIndex>

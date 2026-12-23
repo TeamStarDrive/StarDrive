@@ -9,7 +9,6 @@ namespace Ship_Game
     public enum LoadoutKind
     {
         Weapons,
-        Armor,
         Gear,
     }
 
@@ -34,7 +33,6 @@ namespace Ship_Game
 
         public int SlotsOf(LoadoutKind kind) => kind switch
         {
-            LoadoutKind.Armor => 1,
             LoadoutKind.Gear => GearSlots,
             _ => WeaponSlots,
         };
@@ -47,7 +45,6 @@ namespace Ship_Game
                 return null;
             return kind switch
             {
-                LoadoutKind.Armor => slot == 0 ? Design.ArmorOf(figure) : null,
                 LoadoutKind.Gear => Design.GearAt(figure, slot),
                 _ => Design.WeaponAt(figure, slot),
             };
@@ -88,7 +85,6 @@ namespace Ship_Game
             items[figure] = item ?? "";
             switch (kind)
             {
-                case LoadoutKind.Armor: Design.Armor = items; break;
                 case LoadoutKind.Gear: Design.Gear = items; break;
                 default: Design.Weapons = items; break;
             }
@@ -115,9 +111,13 @@ namespace Ship_Game
         {
             if (kind == LoadoutKind.Gear && item != null)
             {
+                GroundGear piece = ResourceManager.GetGroundGearOrNull(item);
                 for (int s = 0; s < GearSlots; ++s)
-                    if (s != slot && ItemOf(kind, figure, s) == item)
+                {
+                    string other = s == slot ? null : ItemOf(kind, figure, s);
+                    if (other != null && (other == item || piece != null && piece.SameGroup(ResourceManager.GetGroundGearOrNull(other))))
                         SetItem(kind, figure, null, s);
+                }
             }
             SetItem(kind, figure, item, slot);
         }
@@ -197,14 +197,14 @@ namespace Ship_Game
             return weapons;
         }
 
-        public Array<GroundGear> PiecesFor(GearSlot slot)
+        public Array<GroundGear> PiecesFor()
         {
             var pieces = new Array<GroundGear>();
             if (Body == null)
                 return pieces;
             foreach (GroundGear piece in ResourceManager.AllGroundGear)
             {
-                if (Player.CanWear(Body, piece, slot))
+                if (Player.CanWear(Body, piece))
                     pieces.Add(piece);
             }
             pieces.Sort(p => p.GroundCost);
@@ -214,12 +214,8 @@ namespace Ship_Game
         public bool Fits(LoadoutKind kind, string item)
         {
             if (kind != LoadoutKind.Weapons)
-            {
-                GearSlot slot = kind == LoadoutKind.Armor ? GearSlot.Armor : GearSlot.Equipment;
-                return ResourceManager.GetGroundGear(item, out GroundGear piece) && piece.Slot == slot && piece.Fits(Body);
-            }
-            return ResourceManager.GetGroundWeapon(item, out IWeaponTemplate w) && w.GroundMount != GroundMount.Creature
-                && ResourceManager.GroundWeaponFits(Body, w);
+                return ResourceManager.GetGroundGear(item, out GroundGear piece) && piece.Fits(Body);
+            return ResourceManager.GetGroundWeapon(item, out IWeaponTemplate w) && ResourceManager.GroundWeaponFits(Body, w);
         }
 
         public bool Put(LoadoutKind kind, int figure, string item, int slot = 0)
@@ -233,14 +229,34 @@ namespace Ship_Game
             return true;
         }
 
-        public bool PutAll(LoadoutKind kind, string item, int slot = 0)
+        public bool PutAll(LoadoutKind kind, string item)
         {
-            if (Design == null || !IsSlot(kind, slot) || item == null || !Fits(kind, item))
+            if (Design == null || !IsSlot(kind, 0) || item == null || !Fits(kind, item))
                 return false;
             for (int i = 0; i < Figures; ++i)
-                PutInSlot(kind, i, item, slot);
+                PutInSlot(kind, i, item, kind == LoadoutKind.Gear ? GearSlotFor(i, item) : 0);
             OnChanged();
             return true;
+        }
+
+        int GearSlotFor(int figure, string item)
+        {
+            GroundGear piece = ResourceManager.GetGroundGearOrNull(item);
+            int empty = -1;
+            for (int s = 0; s < GearSlots; ++s)
+            {
+                string worn = ItemOf(LoadoutKind.Gear, figure, s);
+                if (worn == null)
+                {
+                    if (empty < 0)
+                        empty = s;
+                }
+                else if (worn == item || piece != null && piece.SameGroup(ResourceManager.GetGroundGearOrNull(worn)))
+                {
+                    return s;
+                }
+            }
+            return empty >= 0 ? empty : 0;
         }
 
         public bool Remove(LoadoutKind kind, int figure, int slot = 0)
@@ -259,7 +275,6 @@ namespace Ship_Game
             {
                 string item = from == null ? null : kind switch
                 {
-                    LoadoutKind.Armor => from.ArmorOf(fromFigure),
                     LoadoutKind.Gear => from.GearAt(fromFigure, s),
                     _ => from.WeaponAt(fromFigure, s),
                 };
@@ -273,14 +288,11 @@ namespace Ship_Game
                 return false;
             TroopDesign from = Design.Clone();
             bool closesIn = ClosesIn(figure);
-            Color? color = Design.ColorOf(figure);
             for (int i = 0; i < Figures; ++i)
             {
                 SetAllSlots(i, LoadoutKind.Weapons, from, figure);
-                SetAllSlots(i, LoadoutKind.Armor, from, figure);
                 SetAllSlots(i, LoadoutKind.Gear, from, figure);
                 SetRange(i, closesIn);
-                SetTeamColor(i, color);
             }
             OnChanged();
             return true;
@@ -292,41 +304,21 @@ namespace Ship_Game
                 return false;
             TroopDesign standard = ResourceManager.PremadeTroopDesign(Body.Name);
             SetAllSlots(figure, LoadoutKind.Weapons, standard, figure);
-            SetAllSlots(figure, LoadoutKind.Armor, standard, figure);
             SetAllSlots(figure, LoadoutKind.Gear, standard, figure);
             SetRange(figure, standard?.ClosesIn(figure) ?? true);
-            SetTeamColor(figure, null);
             OnChanged();
             return true;
         }
 
-        void SetTeamColor(int figure, Color? color)
-        {
-            var colors = new Color?[Figures];
-            for (int i = 0; i < colors.Length; ++i)
-                colors[i] = Design.ColorOf(i);
-            colors[figure] = color;
-            Design.Colors = colors;
-        }
-
-        public bool SetColor(int figure, Color? color)
-        {
-            if (Design == null || figure < 0 || figure >= Figures)
-                return false;
-            if (Design.ColorOf(figure) != color)
-            {
-                SetTeamColor(figure, color);
-                Changed = true;
-            }
-            return true;
-        }
-
-        public bool SetAllColors(Color? color)
+        public bool SetColor(Color? color)
         {
             if (Design == null)
                 return false;
-            for (int i = 0; i < Figures; ++i)
-                SetColor(i, color);
+            if (Design.SquadColor != color)
+            {
+                Design.SquadColor = color;
+                Changed = true;
+            }
             return true;
         }
 
@@ -357,17 +349,20 @@ namespace Ship_Game
         public float BodyCost => Body == null ? 0f : ResourceManager.TroopBodyCost(Body.Name) * CostModifier;
         public float Cost => Squad?.ActualCost(Player) ?? 0f;
         public float LoadoutCost => Math.Max(Cost - BodyCost, 0f);
-        public float ActualItemCost(IWeaponTemplate weapon) => weapon.GroundCost * (Body?.SoldierShare ?? 1f) * CostModifier;
-        public float ActualPieceCost(GroundGear piece) => piece.GroundCost * (Body?.SoldierShare ?? 1f) * CostModifier;
+        public float ActualItemCost(IWeaponTemplate weapon) => weapon.GroundCost * CostModifier;
+        public float ActualPieceCost(GroundGear piece) => piece.GroundCost * CostModifier;
         float CostModifier => Player.TroopCostModifier;
 
         public struct TeamStats
         {
             public float Speed;
-            public float Armor;
+            public int Armor;
+            public int Resist;
             public float Shield;
             public float Healing;
-            public float DamagePerSecond;
+            public float SoftDamagePerSecond;
+            public float HardDamagePerSecond;
+            public float HitChance;
             public IWeaponTemplate Weapon;
             public float Cost;
         }
@@ -396,9 +391,12 @@ namespace Ship_Game
 
             stats.Speed = squad.SpeedOf(first);
             stats.Armor = squad.ArmorOf(first);
+            stats.Resist = squad.ResistOf(first);
             stats.Shield = squad.ShieldMaxOf(first);
-            stats.DamagePerSecond = squad.TeamDamagePerSecond(Player, figure);
+            squad.TeamDamagePerSecond(Player, figure, out stats.SoftDamagePerSecond, out stats.HardDamagePerSecond);
             stats.Weapon = squad.UnitWeapon(first);
+            if (stats.Weapon != null)
+                stats.HitChance = GroundFight.HitChanceWith(stats.Weapon, Troop.AimOfPieces(first).HitChanceBonus);
             if (Units > 0)
                 stats.Cost += BodyCost * soldiers / Units;
             return stats;

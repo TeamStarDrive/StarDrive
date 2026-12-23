@@ -7,12 +7,14 @@
     
     <InvadeInjurePoints>2</InvadeInjurePoints>
     <PlanetaryShieldStrengthAdded>1000</PlanetaryShieldStrengthAdded>
-    <Strength>50</Strength>
-    <CombatStrength>50</CombatStrength>
+    <GroundHP>2000</GroundHP>
+    <Attackable>true</Attackable>
+    <GroundArmor>10</GroundArmor>
+    <APResist>1</APResist>
     <SoftAttack>50</SoftAttack>
     <HardAttack>50</HardAttack>
-    <GroundWeaponSlots>3</GroundWeaponSlots>
-    <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+    <GroundWeaponSlots>4</GroundWeaponSlots>
+    <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
     
     <!-- For localization in GameText.yaml -->
     <NameTranslationIndex>8177</NameTranslationIndex>

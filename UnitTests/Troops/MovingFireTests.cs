@@ -6,6 +6,7 @@ using Ship_Game;
 using Ship_Game.Gameplay;
 using Ship_Game.GameScreens.Armory;
 using Vector2 = SDGraphics.Vector2;
+using static UnitTests.Troops.FieldSetup;
 
 namespace UnitTests.Troops;
 
@@ -39,8 +40,9 @@ public class MovingFireTests : StarDriveTest
         TankGearSlots = TankBody.GearSlots;
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = Gyro, Slot = GearSlot.Equipment, GroundMount = GroundMount.Vehicle, Stabilized = true,
+            UID = Gyro, GroundMount = GroundMount.Vehicle, Stabilized = true,
         });
+        DisarmBuildings(Homeworld);
     }
 
     [TestCleanup]
@@ -57,22 +59,23 @@ public class MovingFireTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = 0.001f, HitChance = 100f, FireDelay = delay, GroundEffectiveRange = effective,
+            UID = uid, Name = uid, GroundDamageSoft = 0.001f, GroundDamageHard = 0.001f, HitChance = 100f, FireDelay = delay, GroundEffectiveRange = effective,
             GroundMaxRange = max, GroundTarget = GroundTarget.Units, GroundMount = mount, Tag_Guided = guided,
         });
         return ResourceManager.GetGroundWeaponOrNull(uid);
     }
 
-    Troop Targets(PlanetGridSquare tile, float x)
+    Troop Targets(float x)
     {
         Troop marines = ResourceManager.CreateTroop("Space Marine", Player);
-        Homeworld.AddTroop(marines, tile);
+        Homeworld.AddTroop(marines);
+        marines.UnitSpeed = 0f;
         foreach (TroopUnit unit in marines.Units)
         {
             unit.Weapon = null;
             unit.HP = 1_000_000f;
             unit.X = x;
-            unit.Y = TileFight.MiddleY;
+            unit.Y = GroundFight.MiddleY;
         }
         return marines;
     }
@@ -85,32 +88,31 @@ public class MovingFireTests : StarDriveTest
         Troop squad = ResourceManager.CreateTroop("Space Marine", Player);
         TroopUnit unit = squad.Units[0];
         unit.Moving = false;
-        AssertEqual(1f, TileFight.MovingFireShare(squad, unit, rifle), "standing, a shot keeps its whole chance");
+        AssertEqual(1f, GroundFight.MovingFireShare(squad, unit, rifle), "standing, a shot keeps its whole chance");
         unit.Moving = true;
-        AssertEqual(0.0001f, 0.85f, TileFight.MovingFireShare(squad, unit, rifle), "on the move, 15% less of it (3230)");
+        AssertEqual(0.0001f, 0.85f, GroundFight.MovingFireShare(squad, unit, rifle), "on the move, 15% less of it (3230)");
         squad.Level = 4;
-        AssertEqual(0.0001f, 0.91f, TileFight.MovingFireShare(squad, unit, rifle), "each level takes 1.5 points off that");
+        AssertEqual(0.0001f, 0.91f, GroundFight.MovingFireShare(squad, unit, rifle), "each level takes 1.5 points off that");
         squad.Level = 10;
-        AssertEqual(1f, TileFight.MovingFireShare(squad, unit, rifle), "so at level 10 nothing is lost");
+        AssertEqual(1f, GroundFight.MovingFireShare(squad, unit, rifle), "so at level 10 nothing is lost");
         squad.Level = 0;
-        AssertEqual(1f, TileFight.MovingFireShare(squad, unit, rocket), "a guided weapon loses nothing");
-        AssertEqual(1f, TileFight.MovingFireShare(null, null, rifle), "nor does a building, which never moves");
+        AssertEqual(1f, GroundFight.MovingFireShare(squad, unit, rocket), "a guided weapon loses nothing");
+        AssertEqual(1f, GroundFight.MovingFireShare(null, null, rifle), "nor does a building, which never moves");
     }
 
     [TestMethod]
     public void AUnitClosingInHitsAt85PercentOfItsChanceAtThatDistance()
     {
         IWeaponTemplate rifle = AddGun(Rifle, GroundMount.Infantry, 10f, 200f, 0.05f);
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
         Troop shooters = ResourceManager.CreateTroop("Space Marine", Enemy);
-        Homeworld.AddTroop(shooters, tile);
-        Targets(tile, 150f);
+        Homeworld.AddTroop(shooters);
+        Targets(150f);
         foreach (TroopUnit unit in shooters.Units)
         {
             unit.Weapon = Rifle;
             unit.Cooldown = 0f;
             unit.X = 50f;
-            unit.Y = TileFight.MiddleY;
+            unit.Y = GroundFight.MiddleY;
             unit.ClearTarget();
         }
 
@@ -126,14 +128,14 @@ public class MovingFireTests : StarDriveTest
             if (!shot.ShooterUnit.Moving)
                 ++standing;
             float distance = new Vector2(shot.ShooterUnit.X, shot.ShooterUnit.Y).Distance(new Vector2(shot.TargetUnit.X, shot.TargetUnit.Y));
-            double chance = TileFight.HitChanceAt(rifle, distance) / 100.0;
+            double chance = GroundFight.HitChanceAt(rifle, distance) / 100.0;
             whole += chance;
             expected += chance * 0.85;
             variance += chance * 0.85 * (1.0 - chance * 0.85);
         }
         UState.EvtOnGroundShot += Count;
         for (int i = 0; i < 60; ++i)
-            TileFight.Update(tile, Homeworld, 0.1f);
+            GroundFight.Update(Homeworld, 0.1f);
         UState.EvtOnGroundShot -= Count;
 
         Assert.IsTrue(shots >= 600, $"setup: many shots while closing in from 100 toward 10: {shots}");
@@ -148,20 +150,19 @@ public class MovingFireTests : StarDriveTest
     public void AUnitThatHasClosedInAndStandsHitsAtItsWholeChanceAgain()
     {
         AddGun(Rifle, GroundMount.Infantry, 10f, 200f, 0.05f);
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
         Troop shooters = ResourceManager.CreateTroop("Space Marine", Enemy);
-        Homeworld.AddTroop(shooters, tile);
-        Targets(tile, 62f);
+        Homeworld.AddTroop(shooters);
+        Targets(62f);
         foreach (TroopUnit unit in shooters.Units)
         {
             unit.Weapon = Rifle;
             unit.Cooldown = 0f;
             unit.X = 50f;
-            unit.Y = TileFight.MiddleY;
+            unit.Y = GroundFight.MiddleY;
             unit.ClearTarget();
         }
         for (int i = 0; i < 10; ++i)
-            TileFight.Update(tile, Homeworld, 0.1f);
+            GroundFight.Update(Homeworld, 0.1f);
         Assert.IsTrue(shooters.Units.All(u => !u.Moving), "setup: they closed the 2 units to their full-chance range and stand");
 
         int shots = 0, hits = 0;
@@ -175,7 +176,7 @@ public class MovingFireTests : StarDriveTest
         }
         UState.EvtOnGroundShot += Count;
         for (int i = 0; i < 30; ++i)
-            TileFight.Update(tile, Homeworld, 0.1f);
+            GroundFight.Update(Homeworld, 0.1f);
         UState.EvtOnGroundShot -= Count;
         Assert.IsTrue(shots >= 200, $"setup: many shots standing: {shots}");
         AssertEqual(shots, hits, "standing at their full-chance range, a sure shot never misses again");
@@ -183,15 +184,14 @@ public class MovingFireTests : StarDriveTest
 
     (int hits, int shots) Drive(string weapons, Action<Troop> setup)
     {
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
         TroopDesign design = TroopDesign.Parse("x", $"Version=5\nName=TEST_MF\nTroop=Spider Tank\nWeapons={weapons}\n");
         Assert.IsTrue(ResourceManager.TryCreateTroop(design, Enemy, out Troop tanks), "setup: the tanks");
-        Homeworld.AddTroop(tanks, tile);
-        Troop marines = Targets(tile, 150f);
+        Homeworld.AddTroop(tanks);
+        Troop marines = Targets(190f);
         foreach (TroopUnit unit in tanks.Units)
         {
-            unit.X = 20f;
-            unit.Y = TileFight.MiddleY;
+            unit.X = 60f;
+            unit.Y = GroundFight.MiddleY;
             unit.Cooldown = 0f;
             unit.ResetMoreWeapons();
             unit.ClearTarget();
@@ -209,10 +209,10 @@ public class MovingFireTests : StarDriveTest
         }
         UState.EvtOnGroundShot += Count;
         for (int i = 0; i < 60; ++i)
-            TileFight.Update(tile, Homeworld, 0.1f);
+            GroundFight.Update(Homeworld, 0.1f);
         UState.EvtOnGroundShot -= Count;
-        Homeworld.Troops.TryRemoveTroop(tile, tanks, quiet: true);
-        Homeworld.Troops.TryRemoveTroop(tile, marines, quiet: true);
+        Homeworld.Troops.TryRemoveTroop(tanks, quiet: true);
+        Homeworld.Troops.TryRemoveTroop(marines, quiet: true);
         Assert.IsTrue(shots >= 150, $"setup: the second weapon fires many shots: {shots}");
         return (hits, shots);
     }
@@ -232,7 +232,7 @@ public class MovingFireTests : StarDriveTest
 
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Beam, Name = Beam, DamageAmount = 0.001f, HitChance = 100f, FireDelay = 0.01f, IsBeam = true, BeamDuration = 0.05f,
+            UID = Beam, Name = Beam, GroundDamageSoft = 0.001f, GroundDamageHard = 0.001f, HitChance = 100f, FireDelay = 0.01f, IsBeam = true, BeamDuration = 0.05f,
             GroundEffectiveRange = 200f, GroundMaxRange = 200f, GroundTarget = GroundTarget.Units, GroundMount = GroundMount.Vehicle,
         });
         (int hits, int shots) beams = Drive($"{Stub} + {Beam}", _ => { });
@@ -300,7 +300,7 @@ public class MovingFireTests : StarDriveTest
             screen.WeaponStatRows(rifle, (label, value, _) => rows.Add(label, value));
             Assert.IsFalse(rows.ContainsKey(GameText.ItemGuided), "but not an unguided one");
             rows.Clear();
-            screen.WeaponStatRows(rocket, (label, value, _) => rows.Add(label, value), forBuilding: true);
+            ArmoryScreen.WeaponStatRows(rocket, Player, (label, value, _) => rows.Add(label, value), forBuilding: true);
             Assert.IsFalse(rows.ContainsKey(GameText.ItemGuided), "nor a building's, which never moves");
         }
         finally

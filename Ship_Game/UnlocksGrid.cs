@@ -74,7 +74,7 @@ namespace Ship_Game
             groundWeapon = weapon;
             Title = weapon != null ? WeaponTemplate.GroundDisplayName(weapon) : unlockedWeapon.Name;
             Description = weapon != null ? GroundWeaponStats(weapon) : unlockedWeapon.Name;
-            carrier = weapon?.GroundMount == GroundMount.Vehicle
+            carrier = weapon != null && (weapon.GroundMount & GroundMount.Infantry) == 0
                 ? VehicleOf(unlockedWeapon.Type, player) ?? SoldierOf(unlockedWeapon.Type, player)
                 : SoldierOf(unlockedWeapon.Type, player);
             SubTexture picture = ArmoryScreen.PictureOf(weapon);
@@ -91,7 +91,7 @@ namespace Ship_Game
             groundGear = piece;
             Title = piece != null ? piece.DisplayName : unlockedGear.Name;
             Description = piece != null ? GroundGearStats(piece) : unlockedGear.Name;
-            carrier = piece?.GroundMount == GroundMount.Vehicle
+            carrier = piece != null && (piece.GroundMount & GroundMount.Infantry) == 0
                 ? VehicleOf(unlockedGear.Type, player) ?? SoldierOf(unlockedGear.Type, player)
                 : SoldierOf(unlockedGear.Type, player);
             SubTexture picture = piece?.PictureTexture;
@@ -114,8 +114,10 @@ namespace Ship_Game
             string text = "";
             void Sentence(GameText format, params object[] values)
                 => text += (text.Length > 0 ? " " : "") + string.Format(Localizer.Token(format), values);
-            if (piece.Armor > 0f)
-                Sentence(GameText.GroundArmorStats, piece.Armor.String(2));
+            if (piece.Armor > 0)
+                Sentence(GameText.GroundArmorStats, piece.Armor);
+            if (piece.APResist > 0)
+                Sentence(GameText.GroundResistStats, piece.APResist);
             if (piece.ShieldPowerMax > 0f)
             {
                 Sentence(GameText.GroundGearShield, piece.ShieldPowerMax.String(1));
@@ -130,9 +132,9 @@ namespace Ship_Game
                 Sentence(GameText.GroundGearHitChance, (piece.HitChanceBonus * 100f).String(0));
             if (piece.Stabilized)
                 Sentence(GameText.GroundGearStabilized);
-            string speed = SpeedSentence(piece.GroundSpeed);
+            string speed = SpeedSentence(piece.GroundSpeed) + AirborneSpeedSentence(piece.GroundSpeed, piece.AirborneSpeed);
             if (speed.Length > 0)
-                text += (text.Length > 0 ? " " : "") + speed;
+                text += (text.Length > 0 ? " " : "") + speed.Trim();
             return text;
         }
 
@@ -143,17 +145,27 @@ namespace Ship_Game
             return speed > 0f ? string.Format(Localizer.Token(GameText.GroundGearSpeedsUp), speed.String(2)) : "";
         }
 
+        static string AirborneSpeedSentence(float ground, float airborne)
+        {
+            if (float.IsNaN(airborne) || airborne == ground)
+                return "";
+            if (airborne < 0f)
+                return " " + string.Format(Localizer.Token(GameText.GroundAirborneSlows), (-airborne).String(2));
+            return " " + (airborne > 0f ? string.Format(Localizer.Token(GameText.GroundAirborneSpeedsUp), airborne.String(2))
+                                         : Localizer.Token(GameText.GroundAirborneSameSpeed));
+        }
+
         public static string GroundWeaponStats(IWeaponTemplate weapon)
         {
             int shots = WeaponTemplate.GroundShotsPerFiring(weapon);
             string every = WeaponTemplate.GroundFiringCycle(weapon).String(2);
             string stats = weapon.IsBeam
-                ? string.Format(Localizer.Token(GameText.GroundWeaponBeamStats), weapon.DamageAmount.String(2),
+                ? string.Format(Localizer.Token(GameText.GroundWeaponBeamStats), WeaponTemplate.GroundDamageText(weapon),
                                 weapon.BeamDuration.String(2), every, WeaponTemplate.GroundRangeText(weapon))
                 : shots > 1
-                ? string.Format(Localizer.Token(GameText.GroundWeaponSalvoStats), weapon.DamageAmount.String(2), shots,
+                ? string.Format(Localizer.Token(GameText.GroundWeaponSalvoStats), WeaponTemplate.GroundDamageText(weapon), shots,
                                 every, WeaponTemplate.GroundRangeText(weapon))
-                : string.Format(Localizer.Token(GameText.GroundWeaponStats), weapon.DamageAmount.String(2), every,
+                : string.Format(Localizer.Token(GameText.GroundWeaponStats), WeaponTemplate.GroundDamageText(weapon), every,
                                 WeaponTemplate.GroundRangeText(weapon));
             GameText aims = weapon.GroundTarget switch
             {
@@ -161,11 +173,15 @@ namespace Ship_Game
                 GroundTarget.Buildings => GameText.GroundWeaponAimsAtBuildingsFirst,
                 _                      => GameText.GroundWeaponAimsAtEither,
             };
-            if (weapon.GroundArmorPiercing > 0f)
-                stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponPiercesArmor), weapon.GroundArmorPiercing.String(2));
-            string speed = SpeedSentence(weapon.GroundSpeed);
+            if (weapon.GroundArmorPiercing > 0)
+                stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponPiercesArmor), weapon.GroundArmorPiercing);
+            if (weapon.ShieldPenChance > 0f)
+                stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponShieldPen), Math.Min(weapon.ShieldPenChance, 100f).String(0));
+            string speed = SpeedSentence(weapon.GroundSpeed) + AirborneSpeedSentence(weapon.GroundSpeed, weapon.AirborneSpeed);
             if (speed.Length > 0)
-                stats += " " + speed;
+                stats += " " + speed.Trim();
+            if (weapon.Hits != GroundMount.Any)
+                stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponHits), ArmoryScreen.GroundKindsText(weapon.Hits));
             return stats + " " + Localizer.Token(aims);
         }
 

@@ -41,12 +41,12 @@ public class GroundWeaponTests : StarDriveTest
     }
 
     static WeaponTemplate AddWeapon(string uid, float damage, float hitChance, float fireDelay, bool kinetic = false,
-                                    GroundTarget target = GroundTarget.Any)
+                                    GroundTarget target = GroundTarget.Any, float effective = 0f, float max = 0f)
     {
         WeaponTemplate w = new()
         {
-            UID = uid, Name = uid, DamageAmount = damage, HitChance = hitChance, FireDelay = fireDelay, Tag_Kinetic = kinetic,
-            GroundTarget = target, GroundMount = GroundMount.Vehicle,
+            UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = hitChance, FireDelay = fireDelay, Tag_Kinetic = kinetic,
+            GroundTarget = target, GroundMount = GroundMount.Vehicle, GroundEffectiveRange = effective, GroundMaxRange = max,
         };
         ResourceManager.AddGroundWeaponForTesting(w);
         return w;
@@ -79,11 +79,12 @@ public class GroundWeaponTests : StarDriveTest
     [TestMethod]
     public void ABuildingThatNeverAttacksHasNoSlots()
     {
-        Building shield = ResourceManager.GetBuildingTemplate("Planetary Shield");
-        Assert.IsTrue(shield.CombatStrength > 0, "setup: the shield can be attacked");
-        AssertEqual(0, shield.SoftAttack + shield.HardAttack, "setup: the shield has no attack values");
-        AssertEqual(0, shield.GroundSlots, "Planetary Shield");
-        Assert.IsNull(shield.GroundWeapon(0, Player), "it fires nothing");
+        AssertEqual(0, Building.GroundSlotsOf(new Building { Name = "TEST_Quiet", Attackable = true }),
+                    "a building troops can attack, with no attack values and no GroundWeaponSlots, has no slots");
+        AssertEqual(1, Building.GroundSlotsOf(new Building { Name = "TEST_Armed", Attackable = true, SoftAttack = 1 }),
+                    "with an attack value, one");
+        AssertEqual(2, Building.GroundSlotsOf(new Building { Name = "TEST_Slots", Attackable = true, GroundWeaponSlots = 2 }),
+                    "and with GroundWeaponSlots, that many");
 
         Building mine = ResourceManager.GetBuildingTemplate("Nano Mine");
         AssertEqual(0, mine.GroundSlots, "a building that cannot be attacked has no slots");
@@ -148,34 +149,35 @@ public class GroundWeaponTests : StarDriveTest
         Assert.AreEqual(Cannon, bunker.GroundWeapon(0, Player).UID, "so a building slot fires the cannon");
     }
 
-    static float RawDps(IWeaponTemplate w) => w.DamageAmount * w.HitChance / 100f / w.FireDelay;
+    static float RawDps(IWeaponTemplate w) => w.GroundDamageSoft * w.HitChance / 100f / w.FireDelay;
 
     [TestMethod]
-    public void APlasmaCannonLosesTheBuildingPickDespiteMoreDamagePerSecond()
+    public void AShortRangedWeaponLosesTheBuildingPickDespiteMoreDamagePerSecond()
     {
-        IWeaponTemplate plasma = ResourceManager.GetGroundWeaponOrNull("Plasma Cannon");
-        IWeaponTemplate autocannon = ResourceManager.GetGroundWeaponOrNull("Autocannon");
-        Assert.IsTrue(RawDps(plasma) > RawDps(autocannon), "setup: the Plasma Cannon has more damage per second");
-        Player.UnlockEmpireGroundWeapon(plasma.UID);
+        WeaponTemplate shortGun = AddWeapon(Rifle, damage: 2000f, hitChance: 60f, fireDelay: 1f, effective: 10f, max: 15f);
+        WeaponTemplate longGun = AddWeapon(Cannon, damage: 1200f, hitChance: 60f, fireDelay: 1f, effective: 30f, max: 60f);
+        Assert.IsTrue(RawDps(shortGun) > RawDps(longGun), "setup: the short-ranged gun has more damage per second");
+        Player.UnlockEmpireGroundWeapon(Rifle);
+        Player.UnlockEmpireGroundWeapon(Cannon);
 
-        Assert.IsTrue(Player.BuildingPickDamagePerSecond(plasma) < Player.BuildingPickDamagePerSecond(autocannon),
-                      "at 30 units, past its max range of 25, its chance falls below the Autocannon's");
-        string expected = Player.IsGroundWeaponUnlocked("Heavy Laser") ? "Heavy Laser" : "Autocannon";
-        Assert.AreEqual(expected, Player.StrongestGroundWeapon().UID, "so a building keeps the weapon it had");
+        Assert.IsTrue(Player.BuildingPickDamagePerSecond(shortGun) < Player.BuildingPickDamagePerSecond(longGun),
+                      "at 30 units, past its max range of 15, its chance falls below the longer gun's");
+        Assert.AreEqual(Cannon, Player.StrongestGroundWeapon().UID, "so a building takes the longer gun");
     }
 
     [TestMethod]
-    public void AMeleeWeaponNeverBeatsTheAutocannonForABuilding()
+    public void AMeleeWeaponIsRatedForABuildingAtTheQuarterFloorOfItsChance()
     {
-        IWeaponTemplate talons = ResourceManager.GetGroundWeaponOrNull("Wyvern Talons");
-        IWeaponTemplate autocannon = ResourceManager.GetGroundWeaponOrNull("Autocannon");
-        Assert.IsTrue(RawDps(talons) > RawDps(autocannon) && talons.GroundTarget != GroundTarget.Units,
-                      "setup: talons have more damage per second and may be picked");
-        Player.UnlockEmpireGroundWeapon(talons.UID);
+        WeaponTemplate claws = AddWeapon(Rifle, damage: 30f, hitChance: 80f, fireDelay: 1f, effective: 2.5f, max: 5f);
+        WeaponTemplate gun = AddWeapon(Cannon, damage: 20f, hitChance: 60f, fireDelay: 1f, effective: 30f, max: 60f);
+        Assert.IsTrue(RawDps(claws) > RawDps(gun), "setup: the claws have more damage per second and may be picked");
+        Player.UnlockEmpireGroundWeapon(Rifle);
+        Player.UnlockEmpireGroundWeapon(Cannon);
 
-        AssertEqual(0.001f, RawDps(talons) * TileFight.LeastHitShare, Player.BuildingPickDamagePerSecond(talons),
-                    "at 30 units a weapon of range 5 hits at the quarter floor");
-        Assert.AreNotEqual(talons.UID, Player.StrongestGroundWeapon().UID, "so it never beats the Autocannon");
+        AssertEqual(0.001f, RawDps(claws) * GroundFight.LeastHitShare * (claws.HitChance - GroundFight.ReferenceSoldierSpeed) / claws.HitChance,
+                    Player.BuildingPickDamagePerSecond(claws),
+                    "at 30 units a weapon of range 5 hits at the quarter floor of what a soldier's speed leaves of its chance (3494)");
+        Assert.AreEqual(Cannon, Player.StrongestGroundWeapon().UID, "so the ranged gun beats it for a building");
     }
 
     [TestMethod]
@@ -201,9 +203,9 @@ public class GroundWeaponTests : StarDriveTest
     public void AGroundDamageTechRaisesEveryGroundWeapon()
     {
         WeaponTemplate rifle = AddWeapon(Rifle, damage: 6f, hitChance: 50f, fireDelay: 2f);
-        AssertEqual(0.001f, 1.5f, WeaponTemplate.GroundDamagePerSecondWithTechs(rifle, Player.data), "before the tech");
+        AssertEqual(0.001f, 1.5f, WeaponTemplate.GroundDamagePerSecondWithTechs(rifle, Player.data, hard: false), "before the tech");
         Player.data.WeaponTags[WeaponTag.Ground].Damage = 0.5f;
-        AssertEqual(0.001f, 2.25f, WeaponTemplate.GroundDamagePerSecondWithTechs(rifle, Player.data), "after a +50% ground damage tech");
+        AssertEqual(0.001f, 2.25f, WeaponTemplate.GroundDamagePerSecondWithTechs(rifle, Player.data, hard: false), "after a +50% ground damage tech");
     }
 
     [TestMethod]
@@ -229,7 +231,7 @@ public class GroundWeaponTests : StarDriveTest
     public void AGroundWeaponForTheEmpiresRaceMakesTheTechsContentRestrictedToIt()
     {
         AddWeapon(Rifle, damage: 4f, hitChance: 50f, fireDelay: 2f);
-        TechEntry entry = Player.GetTechEntry("Armor");
+        TechEntry entry = Player.GetTechEntry("KineticWeapons");
         WithTechGroundWeapons(entry.Tech, () =>
         {
             entry.Tech.GroundWeaponsUnlocked.Clear();
@@ -237,6 +239,36 @@ public class GroundWeaponTests : StarDriveTest
             entry.Tech.GroundWeaponsUnlocked.Add(new() { Name = Rifle, Type = Player.data.Traits.ShipType });
             Assert.IsTrue(entry.ContentRestrictedTo(Player), "the weapon is for the player's race only");
         });
+    }
+
+    [TestMethod]
+    public void ATroopForTheEmpiresRaceDoesNotMakeTheTechsContentRestrictedToIt()
+    {
+        Assert.AreEqual("Terran", Player.data.Traits.ShipType, "setup: a Terran player");
+        foreach (string uid in new[] { "Armor", "FighterTheory" })
+        {
+            TechEntry entry = Player.GetTechEntry(uid);
+            Assert.IsTrue(entry.Tech.TroopsUnlocked.Any(t => t.Type == "Terran"), $"setup: {uid} unlocks a vehicle for the Terrans only");
+            Assert.IsFalse(entry.ContentRestrictedTo(Player),
+                           $"{uid}: no other race can get a race's troop, so it leaves the technology to be leeched, stolen and traded as any other (3338)");
+        }
+    }
+
+    [TestMethod]
+    public void ATroopMakesATechAGroundCombatTechOnlyWhenNothingElseItUnlocksGivesItAType()
+    {
+        Technology troopsOnly = new() { UID = "TEST_TroopTech" };
+        troopsOnly.TroopsUnlocked.Add(new() { Name = "Space Marine", Type = "Terran" });
+        troopsOnly.UpdateTechnologyTypesFromUnlocks();
+        Assert.IsTrue(troopsOnly.TechnologyTypes.SetEquals(new[] { TechnologyType.GroundCombat }), "a tech of troops alone is a ground combat tech");
+
+        Technology fighters = ResourceManager.Tech("FighterTheory");
+        Assert.IsTrue(fighters.TroopsUnlocked.Count > 0, "setup: Fighter Theory unlocks the Terrans' gunship");
+        Assert.IsFalse(fighters.TechnologyTypes.Contains(TechnologyType.GroundCombat),
+                       "but stays the ship tech its modules make it for the AI's research, for every race (3335)");
+        Assert.IsTrue(Player.GetTechEntry("FighterTheory").IsPrimaryShipTech(), "so the AI still looks for it among ship techs");
+        Assert.IsTrue(ResourceManager.Tech("Armor").TechnologyTypes.Contains(TechnologyType.GroundCombat),
+                      "while Armor, which unlocks only ground things, stays a ground combat tech");
     }
 
     [TestMethod]
@@ -274,16 +306,17 @@ public class GroundWeaponTests : StarDriveTest
 
         Troop marked = ResourceManager.CreateTroop("Space Marine", Player);
         marked.Units[0].Weapon = Rifle;
-        marked.Units[0].Armor = "TEST_Plate";
-        marked.Units[0].Equipment = "TEST_Shield";
-        marked.Units[1].Armor = null;
+        marked.Units[0].Equipment = "TEST_Plate";
+        marked.Units[0].MoreGear[0] = "TEST_Shield";
+        marked.Units[1].MoreGear[0] = null;
         string secondWeapon = marked.Units[1].Weapon;
-        marked.UnitArmor = 3f;
+        marked.UnitArmor = 3;
+        marked.UnitAPResist = 2;
         marked.UnitSpeed = 7f;
         Assert.IsTrue(marked.TryLandTroop(Homeworld), "setup: the troop lands");
 
         Troop plain = ResourceManager.CreateTroop("Space Marine", Player);
-        plain.UnitArmor = 0f;
+        plain.UnitArmor = 0;
         plain.UnitSpeed = 0f;
         Assert.IsTrue(plain.TryLandTroop(Homeworld), "setup: the second troop lands");
         UState.StarDate = 1001f;
@@ -298,12 +331,14 @@ public class GroundWeaponTests : StarDriveTest
         Troop loadedPlain = troops.First(t => t.UnitSpeed != 7f);
         Assert.AreEqual(Rifle, loadedMarked.Units[0].Weapon, "a unit's weapon is saved");
         Assert.AreEqual(secondWeapon, loadedMarked.Units[1].Weapon, "each unit keeps its own weapon");
-        Assert.AreEqual("TEST_Plate", loadedMarked.Units[0].Armor, "a unit's armor piece is saved");
-        Assert.AreEqual("TEST_Shield", loadedMarked.Units[0].Equipment, "a unit's equipment is saved");
-        Assert.IsNull(loadedMarked.Units[1].Armor, "an empty armor slot stays empty");
+        Assert.AreEqual("TEST_Plate", loadedMarked.Units[0].Equipment, "a unit's piece in its first equipment slot is saved");
+        Assert.AreEqual("TEST_Shield", loadedMarked.Units[0].MoreGear[0], "and the one in its second");
+        Assert.IsNull(loadedMarked.Units[1].MoreGear[0], "an empty equipment slot stays empty");
         AssertEqual(3f, loadedMarked.UnitArmor, "armor is saved");
         AssertEqual(0f, loadedPlain.UnitArmor, "no armor comes back as none");
-        AssertEqual(0f, loadedPlain.UnitSpeed, "a speed of 0 is saved, though the default is 10");
+        AssertEqual(2, loadedMarked.UnitAPResist, "and so is AP resist (3439)");
+        AssertEqual(0, loadedPlain.UnitAPResist, "none comes back as none");
+        AssertEqual(0f, loadedPlain.UnitSpeed, "a speed of 0 is saved, though the default is 5");
     }
 
     static Troop SoldierUnlockedBy(Technology tech, string race)
@@ -343,10 +378,11 @@ public class GroundWeaponTests : StarDriveTest
         Assert.IsTrue(forThePlayer >= 2 && forThePlayer < colonization.GroundWeaponsUnlocked.Count,
                       "setup: the tech unlocks weapons for every race, one for the player's race and one for another's");
         AssertEqual(forThePlayer, weapons.Length, "every ground weapon the player's race gets is shown, and no other race's");
+        Troop vehicle = UnlockItem.VehicleOf("ALL", Player);
         foreach (UnlockItem item in weapons)
         {
             if (item.groundWeapon.GroundMount == GroundMount.Vehicle)
-                Assert.AreEqual("Spider Tank", item.carrier?.Name, $"{item.Title}, a vehicle's weapon, shows the tank");
+                Assert.AreSame(vehicle ?? playersSoldier, item.carrier, $"{item.Title}, a vehicle's weapon, shows the race's vehicle, or its soldier while it has none");
             else
                 Assert.AreSame(playersSoldier, item.carrier, $"{item.Title} shows the soldier of the player's race");
             Assert.AreEqual(WeaponTemplate.GroundDisplayName(item.groundWeapon), item.Title, "under the weapon's own name");
@@ -363,12 +399,36 @@ public class GroundWeaponTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ATechShowsAVehiclesWeaponUnderTheSpiderTank()
+    public void ATechShowsAVehiclesWeaponUnderTheRacesVehicleOrItsSoldierWithoutOne()
     {
         Technology tech = ResourceManager.TechsList.First(t => t.GroundWeaponsUnlocked.Any(w => w.Name == "Mass Driver"));
-        UnlockItem massDriver = UnlockItem.CreateUnlocksList(tech, Player).First(u => u.Type == UnlockType.GroundWeapon && u.groundWeapon.UID == "Mass Driver");
-        Assert.AreEqual("Spider Tank", massDriver.carrier?.Name, "soldiers cannot carry it, so the tank shows it");
-        Assert.AreEqual("Spider Tank", UnlockItem.VehicleOf("ALL", Player)?.Name);
+        UnlockItem MassDriverFor(Empire e)
+            => UnlockItem.CreateUnlocksList(tech, e).First(u => u.Type == UnlockType.GroundWeapon && u.groundWeapon.UID == "Mass Driver");
+        Empire opteris = UState.CreateEmpire(ResourceManager.MajorRaces.First(r => r.Traits.ShipType == "Opteris"), isPlayer: false);
+        Assert.AreEqual("Spider Tank", MassDriverFor(opteris).carrier?.Name, "soldiers cannot carry it, so the Opteris see it on their Spider Tank (3322)");
+
+        Assert.AreEqual("Terran", Player.data.Traits.ShipType, "setup: a Terran player");
+        Assert.AreEqual("Federation Battle Tank", MassDriverFor(Player).carrier?.Name,
+                        "the Terrans see it on their Federation Battle Tank, the vehicle of their cheapest technology (3064, 3331)");
+
+        Empire vulfen = UState.CreateEmpire(ResourceManager.MajorRaces.First(r => r.Traits.ShipType == "Vulfen"), isPlayer: false);
+        Assert.AreEqual("Vulfar War Wagon", MassDriverFor(vulfen).carrier?.Name, "the Vulfen see it on their War Wagon");
+        Technology armor = ResourceManager.TechsList.First(t => t.UID == "Armor");
+        Technology fighters = ResourceManager.TechsList.First(t => t.UID == "FighterTheory");
+        Technology.UnlockedTroop wagon = armor.TroopsUnlocked.First(u => u.Name == "Vulfar War Wagon");
+        Technology.UnlockedTroop howler = fighters.TroopsUnlocked.First(u => u.Name == "Vulfar Howler");
+        armor.TroopsUnlocked.Remove(wagon);
+        fighters.TroopsUnlocked.Remove(howler);
+        try
+        {
+            Assert.IsNull(UnlockItem.VehicleOf("ALL", vulfen), "setup: with no technology unlocking their vehicles the Vulfen have none");
+            Assert.AreSame(UnlockItem.SoldierOf("ALL", vulfen), MassDriverFor(vulfen).carrier, "so a race without one sees the weapon on its soldier");
+        }
+        finally
+        {
+            armor.TroopsUnlocked.Add(wagon);
+            fighters.TroopsUnlocked.Add(howler);
+        }
         Assert.IsFalse(UnlockItem.SoldierOf("ALL", Player).IsVehicle, "and a soldier's weapon still shows a soldier");
     }
 
@@ -416,21 +476,21 @@ public class GroundWeaponTests : StarDriveTest
         WeaponTemplate rifle = AddWeapon(Rifle, damage: 1.85f, hitChance: 70f, fireDelay: 0.92f, target: GroundTarget.Units);
         rifle.GroundEffectiveRange = 15f;
         rifle.GroundMaxRange = 30f;
-        Assert.AreEqual("Ground weapon: 1.85 damage per shot, fires every 0.92 s, range 15-30. Aims at troops first.",
+        Assert.AreEqual("Ground weapon: 1.85 / 1.85 damage per shot (soft/hard), fires every 0.92 s, range 15-30. Aims at troops first.",
                         UnlockItem.GroundWeaponStats(rifle));
 
         WeaponTemplate cannon = AddWeapon(Cannon, damage: 12f, hitChance: 60f, fireDelay: 5f, target: GroundTarget.Buildings);
         cannon.GroundEffectiveRange = 45f;
         cannon.GroundMaxRange = 45f;
-        Assert.AreEqual("Ground weapon: 12 damage per shot, fires every 5 s, range 45. Aims at combat buildings first.",
+        Assert.AreEqual("Ground weapon: 12 / 12 damage per shot (soft/hard), fires every 5 s, range 45. Aims at combat buildings first.",
                         UnlockItem.GroundWeaponStats(cannon));
 
         rifle.GroundTarget = GroundTarget.Any;
         StringAssert.EndsWith(UnlockItem.GroundWeaponStats(rifle), "Aims at troops and combat buildings alike.");
 
-        rifle.GroundArmorPiercing = 1f;
-        Assert.AreEqual("Ground weapon: 1.85 damage per shot, fires every 0.92 s, range 15-30. "
-                        + "Armor piercing 1: its shots ignore that much of their target's armor. "
+        rifle.GroundArmorPiercing = 1;
+        Assert.AreEqual("Ground weapon: 1.85 / 1.85 damage per shot (soft/hard), fires every 0.92 s, range 15-30. "
+                        + "Armor piercing 1: its shots ignore all the armor of a target whose AP resist is below 1. "
                         + "Aims at troops and combat buildings alike.", UnlockItem.GroundWeaponStats(rifle), "and its armor piercing (3170)");
     }
 }

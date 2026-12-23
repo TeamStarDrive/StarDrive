@@ -21,9 +21,9 @@ namespace UnitTests.Troops;
 /// A squad refits to another design from the Armory (3126): the popup lists the empire's squads that can take the shown
 /// design, infantry for an infantry design and vehicles for a vehicle one, by troop type and design (3136 B), and
 /// ticking marks them (3137). A marked squad on a colony that trains squads with no enemy troops on it (3131 A, 3134 B)
-/// leaves its tile for the colony's queue at once, ahead of the other items, as a ship refit does (3128 B), at the price
+/// leaves the colony for its queue at once, ahead of the other items, as a ship refit does (3128 B), at the price
 /// difference plus a tenth of the new price, the old price counting half for another body (3127 A, 3141). Done, it comes
-/// back with its level at full strength in the new gear, launching to rebase with no free tile (3140); cancelled, it
+/// back with its level at full strength in the new gear, launching to rebase with no room (3140); cancelled, it
 /// comes back as it was (3138); a lost colony loses it (3139).
 /// </summary>
 [TestClass]
@@ -81,7 +81,7 @@ public class TroopRefitTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = 100f, HitChance = 50f, FireDelay = 1f, GroundCost = cost,
+            UID = uid, Name = uid, GroundDamageSoft = 100f, GroundDamageHard = 100f, HitChance = 50f, FireDelay = 1f, GroundCost = cost,
             GroundEffectiveRange = 60f, GroundMaxRange = 60f, GroundMount = mount, GroundTarget = GroundTarget.Any,
         });
     }
@@ -98,8 +98,7 @@ public class TroopRefitTests : StarDriveTest
     {
         Assert.IsTrue(ResourceManager.TryCreateTroop(design, Player, out Troop squad), "setup: the squad");
         squad.Level = level;
-        PlanetGridSquare tile = planet.TilesList.First(t => t.CanLandOn(Player));
-        planet.AddTroop(squad, tile);
+        planet.AddTroop(squad);
         Assert.AreSame(planet, squad.HostPlanet, "setup: the squad stands on the planet");
         return squad;
     }
@@ -114,7 +113,7 @@ public class TroopRefitTests : StarDriveTest
         return planet;
     }
 
-    static bool OnTiles(Planet planet, Troop squad) => planet.TilesList.Any(t => t.TroopsHere.ContainsRef(squad));
+    static bool OnPlanet(Planet planet, Troop squad) => planet.Troops.Contains(squad);
 
     QueueItem RefitItem(Planet planet) => planet.ConstructionQueue.FirstOrDefault(q => q.RefitTroop != null);
 
@@ -183,7 +182,7 @@ public class TroopRefitTests : StarDriveTest
 
         Refit(squad);
 
-        Assert.IsFalse(OnTiles(Homeworld, squad), "the squad left its tile");
+        Assert.IsFalse(OnPlanet(Homeworld, squad), "the squad left the colony");
         Assert.IsNull(squad.HostPlanet);
         QueueItem item = Homeworld.ConstructionQueue[0];
         Assert.AreSame(squad, item.RefitTroop, "its refit leads the queue");
@@ -197,7 +196,7 @@ public class TroopRefitTests : StarDriveTest
     public void ADoneRefitComesBackInTheNewGearWithItsLevelAtFullStrength()
     {
         Troop squad = Squad(Rifles, Homeworld, level: 4);
-        squad.DamageTroop(1f, Homeworld, null, out bool dead);
+        squad.DamageTroop(1f, Homeworld, out bool dead);
         Assert.IsTrue(!dead && squad.IsWounded, "setup: a wounded squad");
         Refit(squad);
 
@@ -218,7 +217,7 @@ public class TroopRefitTests : StarDriveTest
     {
         Assert.IsTrue(ResourceManager.TryCreateTroop("Kulrathi Swordsbear", Player, out Troop bear));
         bear.Level = 2;
-        Homeworld.AddTroop(bear, Homeworld.TilesList.First(t => t.CanLandOn(Player)));
+        Homeworld.AddTroop(bear);
         Refit(bear);
 
         FinishQueue(Homeworld);
@@ -237,7 +236,7 @@ public class TroopRefitTests : StarDriveTest
 
         Homeworld.Construction.Cancel(item);
 
-        Assert.IsTrue(OnTiles(Homeworld, squad), "the squad is back on a tile");
+        Assert.IsTrue(OnPlanet(Homeworld, squad), "the squad is back on the colony");
         Assert.AreSame(Homeworld, squad.HostPlanet);
         AssertEqual(Rifles.Name, squad.Design, "as it was");
         Assert.IsTrue(squad.Units.All(u => u.Weapon == Rifle));
@@ -256,7 +255,7 @@ public class TroopRefitTests : StarDriveTest
         FinishQueue(Homeworld);
 
         Assert.IsNull(RefitItem(Homeworld));
-        Assert.IsTrue(OnTiles(Homeworld, squad), "the squad is back");
+        Assert.IsTrue(OnPlanet(Homeworld, squad), "the squad is back");
         Assert.IsTrue(squad.Design == Rifles.Name && squad.Level == 3 && squad.RefitTo == null, "as it was, unmarked");
     }
 
@@ -284,7 +283,7 @@ public class TroopRefitTests : StarDriveTest
 
         Homeworld.Construction.Cancel(RefitItem(Homeworld));
 
-        Assert.IsTrue(OnTiles(Homeworld, squad), "the squad is back on the colony");
+        Assert.IsTrue(OnPlanet(Homeworld, squad), "the squad is back on the colony");
         Assert.AreSame(Enemy, squad.Loyalty, "on its new owner's side, as an absorbed empire's squads are");
     }
 
@@ -293,19 +292,19 @@ public class TroopRefitTests : StarDriveTest
     {
         Troop squad = Squad(Rifles, Homeworld);
         Assert.IsTrue(ResourceManager.TryCreateTroop("Space Marine", Enemy, out Troop invader));
-        Homeworld.AddTroop(invader, Homeworld.TilesList.First(t => t.CanLandOn(Enemy) && t.NoTroopsOnTile));
+        Homeworld.AddTroop(invader);
         Planet outpost = NoBarracks();
         Troop far = Squad(Rifles, outpost);
 
         Refit(squad, far);
 
-        Assert.IsTrue(OnTiles(Homeworld, squad) && OnTiles(outpost, far), "neither leaves its tile");
+        Assert.IsTrue(OnPlanet(Homeworld, squad) && OnPlanet(outpost, far), "neither leaves its planet");
         Assert.IsNull(RefitItem(Homeworld));
         Assert.IsNull(RefitItem(outpost));
         AssertEqual(Plasmas.Name, squad.RefitTo, "the marks stay");
         AssertEqual(Plasmas.Name, far.RefitTo);
 
-        Homeworld.Troops.TryRemoveTroop(null, invader);
+        Homeworld.Troops.TryRemoveTroop(invader);
         Player.StartMarkedRefits();
         Assert.AreSame(squad, RefitItem(Homeworld)?.RefitTroop, "it refits once the enemy is gone");
     }
@@ -316,11 +315,11 @@ public class TroopRefitTests : StarDriveTest
         AddDummyPlanetToEmpire(new Vector2(-400_000), Enemy);
         Troop squad = Squad(Rifles, Homeworld);
         Player.SetRefitMarks(new[] { squad }, Empty<Troop>.Array, Plasmas.Name);
-        Assert.IsTrue(OnTiles(Homeworld, squad), "setup: marked, not yet refitting");
+        Assert.IsTrue(OnPlanet(Homeworld, squad), "setup: marked, not yet refitting");
 
         Assert.IsTrue(Player.Update(UState, new FixedSimTime(UState.P.TurnTimer + 1f)), "setup: the empire's turn ran");
 
-        Assert.IsFalse(OnTiles(Homeworld, squad), "the marked squad left its tile");
+        Assert.IsFalse(OnPlanet(Homeworld, squad), "the marked squad left the colony");
         bool refitting = RefitItem(Homeworld)?.RefitTroop == squad;
         bool done = Homeworld.Troops.GetTroopsOf(Player).Any(t => t.Design == Plasmas.Name);
         Assert.IsTrue(refitting || done, "for its refit");
@@ -336,7 +335,7 @@ public class TroopRefitTests : StarDriveTest
         Homeworld.ChangeOwnerByInvasion(Enemy, Homeworld.Level);
 
         Assert.IsNull(RefitItem(Homeworld));
-        Assert.IsFalse(OnTiles(Homeworld, squad), "the squad is not put back");
+        Assert.IsFalse(OnPlanet(Homeworld, squad), "the squad is not put back");
         Assert.IsNull(squad.HostPlanet);
         UState.Objects.UpdateLists();
         Assert.IsFalse(Player.OwnedShips.Any(s => s.GetOurTroops().ContainsRef(squad)), "nor launched");
@@ -360,18 +359,14 @@ public class TroopRefitTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ARefitGoesOnWhenEnemiesFillTheColonyAndLaunchesToRebaseWithNoFreeTile()
+    public void ARefitGoesOnWhenEnemiesLandAndLaunchesToRebaseWithNoRoomLeft()
     {
         Troop squad = Squad(Rifles, Homeworld, level: 2);
         Refit(squad);
-        foreach (PlanetGridSquare tile in Homeworld.TilesList.Where(t => !t.CombatBuildingOnTile))
-        {
-            if (tile.TroopsHere.Count == 0)
-                Homeworld.AddTroop(ResourceManager.CreateTroop("Space Marine", Player), tile);
-            if (tile.TroopsHere.Count < tile.MaxAllowedTroops)
-                Homeworld.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy), tile);
-        }
-        Assert.AreEqual(0, Homeworld.GetFreeTiles(Player), "setup: no tile left for the squad");
+        Homeworld.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy));
+        while (Homeworld.RoomForSquads(Player) > 0)
+            Homeworld.AddTroop(ResourceManager.CreateTroop("Space Marine", Player));
+        Assert.AreEqual(0, Homeworld.RoomForSquads(Player), "setup: no room left for the squad");
 
         FinishQueue(Homeworld);
 
@@ -398,7 +393,7 @@ public class TroopRefitTests : StarDriveTest
         QueueItem item = home.ConstructionQueue.Single(q => q.RefitTroop != null);
         AssertEqual(3, item.RefitTroop.Level, "the refitting squad");
         AssertEqual(Rifles.Name, item.RefitTroop.Design);
-        Assert.IsFalse(home.Troops.GetTroopsOf(loaded.UState.Player).Any(), "off its tile");
+        Assert.IsFalse(home.Troops.GetTroopsOf(loaded.UState.Player).Any(), "off the colony");
         AssertEqual(Plasmas.Name, loaded.UState.GetPlanet(outpost.Id).Troops.GetTroopsOf(loaded.UState.Player).Single().RefitTo, "the mark");
     }
 
@@ -415,7 +410,7 @@ public class TroopRefitTests : StarDriveTest
         foreach (TroopUnit unit in older.Units)
             unit.Weapon = Rifle;
         Assert.IsTrue(ResourceManager.TryCreateTroop("Spider Tank", Player, out Troop tank));
-        Homeworld.AddTroop(tank, Homeworld.TilesList.First(t => t.CanLandOn(Player)));
+        Homeworld.AddTroop(tank);
         Ship transport = SpawnShip(Carrier, Player, new Vector2(600_000));
         transport.KillAllTroops();
         Assert.IsTrue(ResourceManager.TryCreateTroop(Rifles, Player, out Troop aboard));
@@ -467,12 +462,12 @@ public class TroopRefitTests : StarDriveTest
             popup.RefitForTesting();
             Universe.InvokePendingSimThreadActions();
 
-            Assert.IsTrue(!OnTiles(Homeworld, a) && !OnTiles(Homeworld, b), "the ticked squads that can refit now leave");
+            Assert.IsTrue(!OnPlanet(Homeworld, a) && !OnPlanet(Homeworld, b), "the ticked squads that can refit now leave");
             AssertEqual(2, Homeworld.ConstructionQueue.Count(q => q.RefitTroop != null));
-            Assert.IsTrue(OnTiles(outpost, far) && far.RefitTo == Plasmas.Name, "the one that must wait keeps its mark");
+            Assert.IsTrue(OnPlanet(outpost, far) && far.RefitTo == Plasmas.Name, "the one that must wait keeps its mark");
             Assert.IsTrue(transport.GetOurTroops().ContainsRef(aboard) && aboard.RefitTo == Plasmas.Name, "the one aboard a ship keeps its mark");
             Assert.IsNotNull(Trip(transport), "while its idle ship sets off with it");
-            Assert.IsTrue(OnTiles(Homeworld, premade) && premade.RefitTo == null, "the unticked are left alone");
+            Assert.IsTrue(OnPlanet(Homeworld, premade) && premade.RefitTo == null, "the unticked are left alone");
 
             var again = new ArmoryRefitScreen(armory, Plasmas);
             again.LoadContent();
@@ -622,11 +617,11 @@ public class TroopRefitTests : StarDriveTest
 
         Homeworld.ProdHere = 0f;
         far.ProdHere = 1_000_000f;
-        Assert.AreSame(far, Player.SquadRefitColonyFor(station, travelBack: true, needsTile: true),
+        Assert.AreSame(far, Player.SquadRefitColonyFor(station, travelBack: true, needsRoom: true),
                        "the farther one, with the production at hand, by the shuttles' trip and not the station's own speed (3147 A)");
 
         Homeworld.ProdHere = 1_000_000f;
-        Assert.AreSame(Homeworld, Player.SquadRefitColonyFor(station, travelBack: true, needsTile: true),
+        Assert.AreSame(Homeworld, Player.SquadRefitColonyFor(station, travelBack: true, needsRoom: true),
                        "with the refit paid from storage at both, the nearer");
 
         float trip = Player.SquadTripTurns(station, far);
@@ -737,7 +732,7 @@ public class TroopRefitTests : StarDriveTest
 
         Player.StartMarkedRefits();
 
-        Assert.IsFalse(OnTiles(Homeworld, squad), "it leaves the colony");
+        Assert.IsFalse(OnPlanet(Homeworld, squad), "it leaves the colony");
         Assert.IsTrue(squad.HostShip?.AI.EscortTarget == station && squad.Design == Rifles.Name, "for its station, as it was");
         Assert.AreSame(station, squad.RefitHome, "still the station's until it is aboard");
         Assert.IsNull(RefitItem(Homeworld));
@@ -751,13 +746,13 @@ public class TroopRefitTests : StarDriveTest
         squad.LandedThisTurn = true;
 
         Player.StartMarkedRefits();
-        Assert.IsTrue(OnTiles(Homeworld, squad) && squad.RefitHome == station, "landed this turn, it goes home next turn");
+        Assert.IsTrue(OnPlanet(Homeworld, squad) && squad.RefitHome == station, "landed this turn, it goes home next turn");
 
         for (int i = 0; i < station.TroopCapacity; ++i)
             Loose(Rifles).LandOnShip(station);
         squad.LandedThisTurn = false;
         Player.StartMarkedRefits();
-        Assert.IsTrue(OnTiles(Homeworld, squad) && squad.RefitHome == null, "with no room at its station it stays on the colony");
+        Assert.IsTrue(OnPlanet(Homeworld, squad) && squad.RefitHome == null, "with no room at its station it stays on the colony");
     }
 
     [TestMethod]
@@ -802,18 +797,18 @@ public class TroopRefitTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AStationSendsNoMoreSquadsThanTheColonyHasFreeTiles()
+    public void AStationSendsNoMoreSquadsThanTheColonyHasRoomFor()
     {
         Troop a = Loose(Rifles);
         Troop b = Loose(Rifles);
         Ship station = Station(NoBarracks(), a, b);
         Mark(a, b);
-        while (Homeworld.GetFreeTiles(Player) > 1)
+        while (Homeworld.RoomForSquads(Player) > 1)
             Squad(Rifles, Homeworld);
 
         Player.StartMarkedRefits();
 
-        AssertEqual(1, station.TroopCount, "one squad waits aboard for a tile");
+        AssertEqual(1, station.TroopCount, "one squad waits aboard for room");
     }
 
     [TestMethod]
@@ -824,7 +819,7 @@ public class TroopRefitTests : StarDriveTest
         Mark(a);
         AddHomeWorldToEmpire(new Vector2(500_000), Player);
         Assert.IsTrue(ResourceManager.TryCreateTroop("Space Marine", Enemy, out Troop invader));
-        Homeworld.AddTroop(invader, Homeworld.TilesList.First(t => t.CanLandOn(Enemy) && t.NoTroopsOnTile));
+        Homeworld.AddTroop(invader);
 
         Player.StartMarkedRefits();
 
@@ -974,7 +969,7 @@ public class TroopRefitTests : StarDriveTest
         a.RefitHome = station;
         station.RemoveAnyTroop(a);
         a.SetShip(null);
-        Homeworld.AddTroop(a, Homeworld.TilesList.First(t => t.CanLandOn(Player)));
+        Homeworld.AddTroop(a);
         Player.StartMarkedRefits();
         Assert.IsTrue(station.OnSquadRefitTrip, "landed on the colony, it is still the station's");
         Player.StartMarkedRefits();
@@ -1102,7 +1097,7 @@ public class TroopRefitTests : StarDriveTest
             Homeworld.System.ShipList.Add(ship);
         Assert.IsTrue(trip.TakesSquadsBack, "setup: the ship waits in the colony's orbit");
         Homeworld.GeodeticManager.AffectNearbyShips();
-        Assert.IsTrue(OnTiles(Homeworld, spare), "the ship keeps its room for its own squads");
+        Assert.IsTrue(OnPlanet(Homeworld, spare), "the ship keeps its room for its own squads");
 
         FinishQueue(Homeworld);
 
@@ -1170,9 +1165,9 @@ public class TroopRefitTests : StarDriveTest
         AssertEqual(AIState.Rebase, lone.AI.State, "it lands its squad");
         Assert.IsTrue(lone.AI.OrderQueue.ToArray().Any(o => o.TargetPlanet == Homeworld), "at the colony that trains squads");
 
-        while (Homeworld.GetFreeTiles(Player) > 0)
+        while (Homeworld.RoomForSquads(Player) > 0)
             Squad(Rifles, Homeworld);
-        Assert.IsNull(Player.SquadRefitColonyFor(lone, travelBack: false, needsTile: true), "never at a colony with no free tile");
+        Assert.IsNull(Player.SquadRefitColonyFor(lone, travelBack: false, needsRoom: true), "never at a colony with no room");
     }
 
     [TestMethod]

@@ -2,10 +2,12 @@
 <GroundGear>
   <UID>Composite Hull Plates</UID>
   <NameIndex>7467</NameIndex>
-  <Slot>Armor</Slot>
-  <GroundMount>Vehicle</GroundMount>
-  <Armor>1.5</Armor>
-  <GroundSpeed>-0.5</GroundSpeed>
-  <GroundCost>12</GroundCost>
+  <Group>Armor</Group>
+  <GroundMount>VA</GroundMount>
+  <Armor>20</Armor>
+  <APResist>3</APResist>
+  <GroundSpeed>-2</GroundSpeed>
+  <GroundCost>7.5</GroundCost>
+  <AirborneSpeed>-8</AirborneSpeed>
   <Picture>GroundGear/CompositeHullPlates</Picture>
 </GroundGear>

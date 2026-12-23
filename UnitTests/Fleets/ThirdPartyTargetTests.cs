@@ -471,12 +471,12 @@ public class ThirdPartyTargetTests : StarDriveTest
         int takenWithNoneAboard = JoinedFleet(firstPool, empty);
 
         Fleet partly = AttackFleet(6, Rally, out MilitaryTask task);
-        TroopsAboard(partly, 2);
+        TroopsAboard(partly, 1);
         Ship[] secondPool = SpareTroopShips(10);
         WaitAndTurn(partly, task);
         int taken = JoinedFleet(secondPool, partly);
 
-        Assert.IsTrue(taken > 0, "setup: a fleet with two troop ships aboard is short and takes troops");
+        Assert.IsTrue(taken > 0, "setup: a fleet with a troop ship aboard is short and takes troops");
         Assert.IsTrue(taken < takenWithNoneAboard, $"it takes fewer ({taken}) than a fleet with none aboard ({takenWithNoneAboard})");
     }
 

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Tag_Kinetic>true</Tag_Kinetic>
+  <Tag_Cannon>true</Tag_Cannon>
+
+  <UID>Basic Cannon</UID>
+  <NameIndex>7627</NameIndex>
+  <GroundDamageSoft>8</GroundDamageSoft>
+  <GroundDamageHard>16</GroundDamageHard>
+  <HitChance>50</HitChance>
+  <CritChance>5</CritChance>
+  <FireDelay>0.75</FireDelay>
+  <GroundTarget>Units</GroundTarget>
+  <GroundEffectiveRange>25</GroundEffectiveRange>
+  <GroundMaxRange>50</GroundMaxRange>
+  <GroundCost>0</GroundCost>
+  <GroundMount>V</GroundMount>
+  <Hits>x</Hits>
+  <GroundPicture>GroundWeapons/BasicCannon</GroundPicture>
+  <ProjectileSpeed>100</ProjectileSpeed>
+
+  <FireCueName>sd_weapon_flakcannon_01</FireCueName>
+  <DieCue>sd_weapon_impact_explode_01</DieCue>
+  <MuzzleFlash>Yes</MuzzleFlash>
+  <Scale>1.2</Scale>
+  <ProjectileTexturePath>projLong_02_orange_dual</ProjectileTexturePath>
+  <ModelPath>projTear</ModelPath>
+  <WeaponType>Ballistic Cannon</WeaponType>
+</Weapon>

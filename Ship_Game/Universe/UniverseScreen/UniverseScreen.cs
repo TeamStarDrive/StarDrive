@@ -42,6 +42,7 @@ namespace Ship_Game
         public Array<Bomb> BombList  = new();
         readonly AutoResetEvent DrawCompletedEvt = new(false);
         bool LoggedGeneralUIDrawError;
+        bool LoggedSwitchLayersError;
 
         public const double MinCamHeight = 450.0;
         protected double MaxCamHeight;
@@ -117,6 +118,8 @@ namespace Ship_Game
         // no shield is actively hit, the pass is skipped and the composite reads
         // from the prior stage instead.
         RenderTarget2D PostDistortTarget;
+        RenderTarget2D SwitchGridLayer;
+        RenderTarget2D SwitchFieldLayer;
 
         #pragma warning disable CA2213 // managed by Content Manager
         public Effect basicFogOfWarEffect;
@@ -235,13 +238,13 @@ namespace Ship_Game
             RunOnNextFrame(RemoveShip);
         }
 
-        const int MaxQueuedGroundShots = 64;
+        const int MaxQueuedGroundShots = 512;
         int QueuedGroundShots;
         internal int GroundShotsQueued => QueuedGroundShots;
 
         void OnGroundShot(GroundShot shot)
         {
-            if (!LookingAtPlanet || workersPanel is not CombatScreen viewed || viewed.P != shot.Tile.P || !viewed.PlaysFightOn(shot.Tile))
+            if (!LookingAtPlanet || workersPanel is not CombatScreen viewed || viewed.P != shot.Planet)
                 return;
 
             if (Interlocked.Increment(ref QueuedGroundShots) > MaxQueuedGroundShots)
@@ -253,7 +256,7 @@ namespace Ship_Game
             RunOnNextFrame(() =>
             {
                 Interlocked.Decrement(ref QueuedGroundShots);
-                if (LookingAtPlanet && workersPanel is CombatScreen screen && screen.P == shot.Tile.P)
+                if (LookingAtPlanet && workersPanel is CombatScreen screen && screen.P == shot.Planet)
                     screen.PlayGroundShot(shot);
             });
         }
@@ -374,6 +377,8 @@ namespace Ship_Game
         public override void LoadContent()
         {
             Log.Write(ConsoleColor.Cyan, "UniverseScreen.LoadContent");
+            if (FogMap != null)
+                UState.FogMapBytes = ContentManager.RawContent.TexExport.ToAlphaBytes(FogMap);
             RemoveAll();
             UnloadGraphics();
 
@@ -811,6 +816,8 @@ namespace Ship_Game
             Mem.Dispose(ref LightsTarget);
             Mem.Dispose(ref PostBloomTarget);
             Mem.Dispose(ref PostDistortTarget);
+            Mem.Dispose(ref SwitchGridLayer);
+            Mem.Dispose(ref SwitchFieldLayer);
             Mem.Dispose(ref Particles);
             Mem.Dispose(ref GroundParticles);
             Mem.Dispose(ref LightPillars);

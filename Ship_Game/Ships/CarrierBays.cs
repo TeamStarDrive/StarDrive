@@ -536,9 +536,9 @@ namespace Ship_Game.Ships
                 AssaultPlanetWithTransporters(planet);
 
             CountTroopShuttlesOut(planet, out int bound, out int idle);
-            int freeTiles = planet.GetFreeTiles(Owner.Loyalty) - bound;
-            if (freeTiles > idle)
-                ScrambleAssaultShips(0, maxShuttles: freeTiles - idle);
+            int room = planet.RoomForSquads(Owner.Loyalty) - bound;
+            if (room > idle)
+                ScrambleAssaultShips(0, maxShuttles: room - idle);
 
             foreach (ShipModule bay in AllTroopBays)
             {
@@ -548,9 +548,9 @@ namespace Ship_Game.Ships
                 {
                     if (!BoundFor(hangarShip, planet))
                     {
-                        if (freeTiles <= 0)
-                            continue; // stays out with its carrier until a tile opens
-                        --freeTiles;
+                        if (room <= 0)
+                            continue; // stays out with its carrier until there is room
+                        --room;
                     }
                     hangarShip.AI.OrderLandAllTroops(planet, clearOrders:true);
                     hangarShip.Rotation = Owner.Position.DirectionToTarget(planet.Position).ToRadians();

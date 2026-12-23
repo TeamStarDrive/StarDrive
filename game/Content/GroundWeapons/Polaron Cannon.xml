@@ -5,18 +5,23 @@
 
   <UID>Polaron Cannon</UID>
   <NameIndex>7327</NameIndex>
-  <DamageAmount>19</DamageAmount>
+  <GroundDamageSoft>14</GroundDamageSoft>
+  <GroundDamageHard>50</GroundDamageHard>
   <HitChance>65</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>5.2</FireDelay>
+  <FireDelay>3</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
   <GroundEffectiveRange>35</GroundEffectiveRange>
   <GroundMaxRange>70</GroundMaxRange>
-  <GroundSpeed>-0.5</GroundSpeed>
-  <GroundCost>11</GroundCost>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundSpeed>-1</GroundSpeed>
+  <GroundCost>10</GroundCost>
+  <GroundMount>VA</GroundMount>
+  <Hits>x</Hits>
+  <AirborneSpeed>-5</AirborneSpeed>
+  <ShieldPenChance>100</ShieldPenChance>
+  <GroundArmorPiercing>1</GroundArmorPiercing>
   <GroundPicture>GroundWeapons/PolaronCannon</GroundPicture>
-  <ProjectileSpeed>300</ProjectileSpeed>
+  <ProjectileSpeed>150</ProjectileSpeed>
 
   <FireCueName>heavylaser1</FireCueName>
   <DieCue>sd_weapon_impact_explode_01</DieCue>

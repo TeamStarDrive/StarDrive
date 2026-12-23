@@ -64,7 +64,7 @@ public class PlayerTroopDesignTests : StarDriveTest
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, DamageAmount = 2f, HitChance = 50f, FireDelay = 1f, GroundCost = cost, GroundMount = mount,
+            UID = uid, Name = uid, GroundDamageSoft = 2f, GroundDamageHard = 2f, HitChance = 50f, FireDelay = 1f, GroundCost = cost, GroundMount = mount,
         });
     }
 
@@ -79,30 +79,26 @@ public class PlayerTroopDesignTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AVersion4DesignGivesEachFigureItsWeaponArmorAndGearWithColorAndFlags()
+    public void AVersion4DesignGivesEachFigureItsWeaponAndGearWithColorAndFlags()
     {
         TroopDesign design = TroopDesign.Parse("Lancers", "Version=4\nName=TEST_Lancers\nTroop=Space Marine\n"
-            + "Weapons=Cannon; Rifle ; -\nArmor=Plate; -\nGear=-; -; Medkit\nColors=60,120,235; Empire; -\nObsolete=true\nDefault=true\n");
+            + "Weapons=Cannon; Rifle ; -\nArmor=Plate; -\nGear=-; -; Medkit\nColor=60,120,235\nObsolete=true\nDefault=true\n");
 
         CollectionAssert.AreEqual(new[] { "Cannon", "Rifle", "" }, design.Weapons, "a weapon for each figure, spaces trimmed, - for none");
         Assert.AreEqual("Rifle", design.WeaponOf(1));
         Assert.IsNull(design.WeaponOf(2), "a figure with none");
         Assert.IsNull(design.WeaponOf(4), "and the figures after the list repeat its last entry");
-        Assert.AreEqual("Plate", design.ArmorOf(0));
-        Assert.IsNull(design.ArmorOf(3));
+        Assert.IsFalse(design.Uses("Plate"), "an Armor line is no longer read, armor going in the Gear line's equipment slots");
         Assert.AreEqual("Medkit", design.GearOf(2));
         Assert.AreEqual("Medkit", design.GearOf(4), "the last entry repeats");
-        Assert.AreEqual(new Color(60, 120, 235), design.ColorOf(0), "the first team's color");
-        Assert.AreEqual(TroopDesign.OwnersColor, design.ColorOf(1), "Empire for the second: its empire's color");
-        Assert.IsNull(design.ColorOf(2), "- for the third: Original");
-        Assert.IsNull(design.ColorOf(4), "and the teams after the list repeat its last entry");
+        Assert.AreEqual(new Color(60, 120, 235), design.SquadColor, "the squad's color");
         Assert.IsTrue(design.Obsolete && design.IsDefault, "both flags");
 
         TroopDesign plain = Marines("TEST_Plain", "Rifle");
         Assert.AreEqual("Rifle", plain.WeaponOf(4), "one weapon arms every figure");
-        Assert.IsNull(plain.ColorOf(0), "no colors: Original, the art's own colors");
+        Assert.IsNull(plain.SquadColor, "no color: Original, the art's own colors");
         Assert.IsFalse(plain.Obsolete || plain.IsDefault, "no flags");
-        AssertEqual(0, plain.Armor.Length + plain.Gear.Length, "no armor or gear");
+        AssertEqual(0, plain.Gear.Length + plain.MoreGear.Length, "no gear");
     }
 
     [TestMethod]
@@ -110,11 +106,14 @@ public class PlayerTroopDesignTests : StarDriveTest
     {
         Assert.IsTrue(ResourceManager.IsValidTroopDesign(Marines("x", $"{Rifle}; {Launcher}"), "x"), "setup: two teams' weapons, the last repeating");
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(Marines("x", $"{Rifle}; -"), "x"), "a team with no weapon");
-        Assert.IsFalse(ResourceManager.IsValidTroopDesign(Marines("x", $"{Rifle}; {Rifle}; {Rifle}; {Rifle}; {Rifle}; {Rifle}"), "x"),
-                       "six teams for a squad of five");
+        Assert.IsTrue(ResourceManager.IsValidTroopDesign(Marines("x", $"{Rifle}; {Rifle}; {Launcher}"), "x"), "three teams for a squad of three");
+        Assert.IsFalse(ResourceManager.IsValidTroopDesign(Marines("x", $"{Rifle}; {Rifle}; {Rifle}; {Rifle}"), "x"),
+                       "four teams for a squad of three, as a design saved when squads had five is left out (3321)");
+        Assert.IsFalse(ResourceManager.IsValidTroopDesign(TroopDesign.Parse("x", $"Version=4\nName=x\nTroop=Spider Tank\nWeapons={TankGun}; {TankGun}; {TankGun}; {TankGun}\n"), "x"),
+                       "and four vehicles' weapons for a squad of three");
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(TroopDesign.Parse("x", "Version=4\nName=x\nTroop=Space Marine\n"), "x"), "no weapon");
         TroopDesign plated = Marines("x", Rifle);
-        plated.Armor = new[] { "Plate" };
+        plated.Gear = new[] { "Plate" };
         Assert.IsFalse(ResourceManager.IsValidTroopDesign(plated, "x"), "armor that does not exist yet");
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Marines("TEST_Gap", $"{Rifle}; -")), "so it cannot be saved either");
     }
@@ -123,36 +122,35 @@ public class PlayerTroopDesignTests : StarDriveTest
     public void ADesignWrittenOutReadsBackTheSame()
     {
         TroopDesign design = TroopDesign.Parse("x", "Version=4\nName=TEST_Lancers\nTroop=Spider Tank\n"
-            + "Weapons=Cannon; Rifle; Cannon; Cannon\nArmor=Plate; -; Mesh; -\nGear=Sensor\nColors=1,2,3; -; Empire; -\nObsolete=true\nDefault=true\n");
+            + "Weapons=Cannon; Rifle; Cannon; Cannon\nGear=Plate + Sensor; -; Mesh + Sensor; -\nColor=1,2,3\nObsolete=true\nDefault=true\n");
         TroopDesign back = TroopDesign.Parse("y", design.ToText());
 
         StringAssert.Contains(design.ToText(), "Version=5");
         Assert.AreEqual(design.Name, back.Name);
         Assert.AreEqual(design.Troop, back.Troop);
         CollectionAssert.AreEqual(design.Weapons, back.Weapons, "each figure's weapon");
-        CollectionAssert.AreEqual(design.Armor, back.Armor, "armor, empty figures included");
-        CollectionAssert.AreEqual(design.Gear, back.Gear);
-        CollectionAssert.AreEqual(design.Colors, back.Colors, "each team's color, Original and Empire included");
-        StringAssert.Contains(design.ToText(), "Colors=1,2,3; -; Empire; -");
+        CollectionAssert.AreEqual(design.Gear, back.Gear, "each figure's first equipment slot, empty figures included");
+        Assert.IsTrue(design.GearAt(2, 1) == "Sensor" && design.GearAt(1, 1) == null, "setup: a second slot on some figures");
+        Assert.IsTrue(Enumerable.Range(0, 4).All(f => back.GearAt(f, 1) == design.GearAt(f, 1)), "and each one's second");
+        Assert.AreEqual(design.SquadColor, back.SquadColor, "the squad's color");
+        StringAssert.Contains(design.ToText(), "Color=1,2,3");
         Assert.IsTrue(design.SurvivesSave(), "and the read-back check agrees");
         Assert.IsTrue(back.Obsolete && back.IsDefault);
 
         TroopDesign plain = TroopDesign.Parse("z", Marines("TEST_Plain", "Rifle").ToText());
-        Assert.IsTrue(plain.Colors.Length == 0 && !plain.Obsolete && !plain.IsDefault, "a design without them reads back without them");
-        TroopDesign empire = TroopDesign.Parse("e", "Version=4\nName=TEST_Empire\nTroop=Space Marine\nWeapons=Rifle\nColors=Empire;\n");
-        Assert.AreEqual(TroopDesign.OwnersColor, empire.ColorOf(3), "one color gives every team the same, a trailing ; ignored");
-        TroopDesign allOriginal = Marines("TEST_Original", "Rifle");
-        allOriginal.Colors = new Color?[] { null, null };
-        StringAssert.DoesNotMatch(allOriginal.ToText(), new System.Text.RegularExpressions.Regex("Colors"), "every team on Original writes no line");
+        Assert.IsTrue(plain.SquadColor == null && !plain.Obsolete && !plain.IsDefault, "a design without them reads back without them");
+        TroopDesign empire = TroopDesign.Parse("e", "Version=4\nName=TEST_Empire\nTroop=Space Marine\nWeapons=Rifle\nColor=Empire\n");
+        Assert.AreEqual(TroopDesign.OwnersColor, empire.SquadColor, "Empire: the empire's color");
+        StringAssert.Contains(empire.ToText(), "Color=Empire", "and written back as Empire");
+        TroopDesign dash = TroopDesign.Parse("d", "Version=4\nName=TEST_Dash\nTroop=Space Marine\nWeapons=Rifle\nColor=-\n");
+        Assert.IsNull(dash.SquadColor, "- is Original");
+        TroopDesign named = TroopDesign.Parse("n", "Version=4\nName=TEST_Named\nTroop=Space Marine\nWeapons=Rifle\nColor=blue\n");
+        Assert.IsNull(named.SquadColor, "a value that is no color leaves the art's own colors");
         TroopDesign faded = Marines("TEST_Faded", "Rifle");
-        faded.Colors = new Color?[] { new Color(10, 20, 30, 128) };
+        faded.SquadColor = new Color(10, 20, 30, 128);
         Assert.IsFalse(faded.SurvivesSave(), "a color the file cannot hold fails the read-back check");
-        TroopDesign five = TroopDesign.Parse("t", $"Version=4\nName=TEST_Five\nTroop=Space Marine\nWeapons={Rifle}\nColors=Empire; Empire; Empire; Empire; Empire\n");
-        Assert.IsTrue(ResourceManager.IsValidTroopDesign(five, "t"), "setup: a color for each of the five teams");
-        TroopDesign tooMany = TroopDesign.Parse("t", $"Version=4\nName=TEST_Six\nTroop=Space Marine\nWeapons={Rifle}\nColors=Empire; Empire; Empire; Empire; Empire; Empire\n");
-        Assert.IsFalse(ResourceManager.IsValidTroopDesign(tooMany, "t"), "six colors for a squad of five teams");
-        StringAssert.DoesNotMatch(plain.ToText(), new System.Text.RegularExpressions.Regex("Colors"), "and writes no Colors line");
-        AssertEqual(0, plain.Armor.Length + plain.Gear.Length, "and without armor or gear lines");
+        StringAssert.DoesNotMatch(plain.ToText(), new System.Text.RegularExpressions.Regex("Color"), "and writes no Color line");
+        AssertEqual(0, plain.Gear.Length + plain.MoreGear.Length, "and without a gear line");
     }
 
     [TestMethod]
@@ -169,8 +167,8 @@ public class PlayerTroopDesignTests : StarDriveTest
             tank.WeaponSlots = 2;
             Assert.IsTrue(ResourceManager.TryCreateTroop(cannons, Player, out Troop squad), "setup: a squad");
             Assert.IsTrue(squad.Units.All(u => u.Weapon == TankGun && u.WeaponIn(1) == TankGun), "every tank carries the cannon in both slots");
-            AssertEqual(0.001f, one + tank.FireUnits * 10f, ResourceManager.TroopDesignCost(cannons),
-                        "and the second is paid for, for the 3 tanks' worth the squad weighs (3219)");
+            AssertEqual(0.001f, one + tank.SquadSize * 10f, ResourceManager.TroopDesignCost(cannons),
+                        "and the second is paid for, by each of the 3 tanks (3219, 3471)");
         }
         finally
         {
@@ -401,13 +399,13 @@ public class PlayerTroopDesignTests : StarDriveTest
         ((WeaponTemplate)basic).GroundCost = 4.5f;
         ResourceManager.SetTroopBodyCosts();
 
-        AssertEqual(0.001f, marine.Cost - 20 * 4.5f * 0.5f, ResourceManager.TroopBodyCost("Space Marine"),
-                    "the body is its troop's cost less twenty rifles at a soldier's half share");
+        AssertEqual(0.001f, marine.Cost - 12 * 4.5f, ResourceManager.TroopBodyCost("Space Marine"),
+                    "the body is its troop's cost less its twelve rifles, each paid in full (3471)");
         AssertEqual(0.001f, marine.Cost, ResourceManager.TroopDesignCost(ResourceManager.PremadeTroopDesign("Space Marine")),
                     "the premade design costs what the troop does");
-        TroopDesign rocketeers = Marines("TEST_Rocketeers", $"Basic Rifle; Basic Rifle; Basic Rifle; Basic Rifle; {Launcher}");
-        float expected = marine.Cost - 20 * 4.5f * 0.5f + (16 * 4.5f + 4 * 10f) * 0.5f;
-        AssertEqual(0.001f, expected, ResourceManager.TroopDesignCost(rocketeers), "four teams of rifles and one of launchers of 10");
+        TroopDesign rocketeers = Marines("TEST_Rocketeers", $"Basic Rifle; Basic Rifle; {Launcher}");
+        float expected = marine.Cost - 12 * 4.5f + 8 * 4.5f + 4 * 10f;
+        AssertEqual(0.001f, expected, ResourceManager.TroopDesignCost(rocketeers), "two teams of rifles and one of launchers of 10");
 
         Assert.IsTrue(ResourceManager.TryCreateTroop(rocketeers, Player, out Troop built), "setup: a squad of the design");
         AssertEqual(0.001f, expected, built.BaseCost, "the squad costs its design");
@@ -421,7 +419,7 @@ public class PlayerTroopDesignTests : StarDriveTest
     public void AnEmpireBuildsAPremadeDesignWithItsBodyAndItsOwnDesignsOnlyOnceEveryWeaponIsUnlocked()
     {
         Player.UnlockEmpireTroop("Spider Tank");
-        Assert.IsFalse(Player.IsGroundWeaponUnlocked("Spider Tank Cannon"), "setup: the tank's cannon is locked");
+        Assert.IsFalse(Player.IsGroundWeaponUnlocked("Autocannon"), "setup: the tank's cannon is locked");
         Assert.IsTrue(Player.CanBuildTroopDesign(ResourceManager.PremadeTroopDesign("Spider Tank")),
                       "a premade design needs only its body, as troops did before designs");
 
@@ -457,14 +455,13 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.AreEqual("Space Marine", standard.Design, "a squad of a premade design knows it too");
         squad.WeaponSlots = 2;
         squad.Units[10].Weapon = Rifle;
-        PlanetGridSquare tile = Homeworld.TilesList.First(t => t.NothingOnTile);
-        Homeworld.AddTroop(squad, tile);
+        Homeworld.AddTroop(squad);
         UState.StarDate = 1001f;
 
         var save = Universe.Save("UnitTest.PlayerTroopDesign", throwOnError: true);
         UniverseScreen loaded = LoadSave(save.SaveFile);
 
-        Troop loadedSquad = loaded.UState.GetPlanet(Homeworld.Id).TilesList.First(t => t.X == tile.X && t.Y == tile.Y).TroopsHere.First();
+        Troop loadedSquad = loaded.UState.GetPlanet(Homeworld.Id).Troops.FieldTroops.First();
         Assert.AreEqual("TEST_Rocketeers", loadedSquad.Design, "a loaded squad still knows its design");
         Assert.AreEqual(Rifle, loadedSquad.Units[10].Weapon, "and its soldiers the weapons they had, not those a new squad of it gets");
         AssertEqual(2, loadedSquad.WeaponSlots, "and its body's weapon slots");

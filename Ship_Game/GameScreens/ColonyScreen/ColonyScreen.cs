@@ -59,6 +59,7 @@ namespace Ship_Game
         PlanetGridSquare ToUnprotect;
 
         public bool ClickedTroop;
+        readonly TileSquads Squads;
 
         Rectangle EditNameButton;
         readonly Font Font8  = Fonts.Arial8Bold;
@@ -131,6 +132,7 @@ namespace Ship_Game
             : base(parent, p)
         {
             Eui = empUI;
+            Squads = new TileSquads(p);
             Player.UpdateShipsWeCanBuild();
             TextFont = LowRes ? Font8 : Font12;
 

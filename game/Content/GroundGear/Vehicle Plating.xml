@@ -2,10 +2,11 @@
 <GroundGear>
   <UID>Vehicle Plating</UID>
   <NameIndex>7465</NameIndex>
-  <Slot>Armor</Slot>
-  <GroundMount>Vehicle</GroundMount>
-  <Armor>0.5</Armor>
+  <Group>Armor</Group>
+  <GroundMount>VA</GroundMount>
+  <Armor>5</Armor>
   <GroundSpeed>-0.5</GroundSpeed>
-  <GroundCost>4</GroundCost>
+  <GroundCost>3</GroundCost>
+  <AirborneSpeed>-2</AirborneSpeed>
   <Picture>GroundGear/VehiclePlating</Picture>
 </GroundGear>

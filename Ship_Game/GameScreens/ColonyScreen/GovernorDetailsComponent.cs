@@ -692,13 +692,10 @@ namespace Ship_Game
         void OnLaunchTroopsClicked(UIButton b)
         {
             bool play = false;
-            foreach (PlanetGridSquare pgs in Planet.TilesList)
+            foreach (Troop troop in Planet.Troops.GetLaunchableTroops(Player))
             {
-                if (pgs.TroopsAreOnTile && pgs.LockOnOurTroop(us:Player, out Troop troop) && troop.CanLaunch)
-                {
-                    play = true;
-                    Planet.QueueLaunch(troop);
-                }
+                play = true;
+                Planet.QueueLaunch(troop);
             }
 
             if (play)

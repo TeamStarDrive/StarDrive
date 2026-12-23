@@ -5,7 +5,7 @@
   <Cost>40</Cost>
   <Maintenance>0</Maintenance>
   
-  <Strength>40</Strength>
+  <GroundHP>1600</GroundHP>
   <MaxPopIncrease>3000</MaxPopIncrease>
   <CanBuildAnywhere>true</CanBuildAnywhere>
   <Scrappable>false</Scrappable>

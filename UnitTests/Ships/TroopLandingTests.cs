@@ -140,17 +140,17 @@ public class TroopLandingTests : StarDriveTest
 
         RunUntilLanding(troopShip);
         AssertEqual(1, EnemyPlanet.ShipsLandingTroopsHere(Player),
-                    "a ship landing troops counts as invading, so a fleet does not send more than the free tiles take");
+                    "a ship landing troops counts as invading, so a fleet does not send more than the planet has room for");
         RunUntilTouchdown(troopShip);
-        AssertEqual(0, EnemyPlanet.ShipsLandingTroopsHere(Player), "until its troop holds the tile");
+        AssertEqual(0, EnemyPlanet.ShipsLandingTroopsHere(Player), "until its troop is on the planet");
     }
 
     [TestMethod]
-    public void AnInvasionFleetSendsNoTroopShipForATileATroopIsAlreadyLandingOn()
+    public void AnInvasionFleetSendsNoTroopShipForRoomATroopIsAlreadyLandingIn()
     {
-        for (int i = 0; i < 100 && EnemyPlanet.GetFreeTiles(Player) > 1; ++i)
+        for (int i = 0; i < 100 && EnemyPlanet.RoomForSquads(Player) > 1; ++i)
             ResourceManager.CreateTroop("Wyvern", Player).TryLandTroop(EnemyPlanet);
-        AssertEqual(1, EnemyPlanet.GetFreeTiles(Player), "setup: one tile is left to land on");
+        AssertEqual(1, EnemyPlanet.RoomForSquads(Player), "setup: room is left for one squad");
         Ship landing = TroopShip(EnemyPlanet);
         landing.AI.OrderLandAllTroops(EnemyPlanet, clearOrders: true);
         RunUntilLanding(landing);
@@ -161,7 +161,7 @@ public class TroopLandingTests : StarDriveTest
         typeof(Fleet).GetMethod("OrderShipsToInvade", BindingFlags.Instance | BindingFlags.NonPublic)!
                      .Invoke(fleet, new object[] { new[] { reserve }, task, true });
         Assert.AreNotEqual(AIState.AssaultPlanet, reserve.AI.State,
-                           "the troop already landing takes the last tile, so the fleet keeps its reserve troop ship back");
+                           "the troop already landing takes the last room, so the fleet keeps its reserve troop ship back");
     }
 
     [TestMethod]
@@ -348,23 +348,23 @@ public class TroopLandingTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ATroopShipOrShuttleLandingOnOurColonyStillTakesUpATile()
+    public void ATroopShipOrShuttleLandingOnOurColonyStillTakesUpRoom()
     {
-        int free = Colony.FreeTilesWithRebaseOnTheWay(Player);
+        int free = Colony.RoomForSquadsWithRebaseOnTheWay(Player);
         Ship troopShip = TroopShip(Colony);
         troopShip.AI.OrderRebase(Colony, clearOrders: true);
         Ship shuttle = ShuttleWithoutCarrier(Colony);
         shuttle.AI.OrderRebase(Colony, clearOrders: true);
         RunObjectsSim(TestSimStep);
-        AssertEqual(free - 2, Colony.FreeTilesWithRebaseOnTheWay(Player), "setup: each troop on its way takes up a tile");
+        AssertEqual(free - 2, Colony.RoomForSquadsWithRebaseOnTheWay(Player), "setup: each troop on its way takes up room");
 
         StepWhile(() => !shuttle.IsLanding, timeout: 60);
         Assert.IsTrue(shuttle.LandShip.Dives, "setup: the shuttle dives");
-        AssertEqual(free - 2, Colony.FreeTilesWithRebaseOnTheWay(Player),
-                    "a diving shuttle keeps its tile, so no other troop is sent for it");
+        AssertEqual(free - 2, Colony.RoomForSquadsWithRebaseOnTheWay(Player),
+                    "a diving shuttle keeps its room, so no other troop is sent for it");
 
         StepWhile(() => !troopShip.IsLanding, timeout: 60);
-        AssertEqual(free - 2, Colony.FreeTilesWithRebaseOnTheWay(Player),
+        AssertEqual(free - 2, Colony.RoomForSquadsWithRebaseOnTheWay(Player),
                     "and so does a landing troop ship");
     }
 
@@ -374,7 +374,7 @@ public class TroopLandingTests : StarDriveTest
         Ship troopShip = TroopShip(Colony);
         troopShip.AI.OrderRebase(Colony, clearOrders: true);
         RunUntilLanding(troopShip);
-        while (Colony.GetFreeTiles(Player) > 0)
+        while (Colony.RoomForSquads(Player) > 0)
             Assert.IsTrue(ResourceManager.CreateTroop("Wyvern", Player).TryLandTroop(Colony), "setup: fill the colony with troops");
 
         RunUntilTouchdown(troopShip);
@@ -465,13 +465,11 @@ public class TroopLandingTests : StarDriveTest
         Assert.IsTrue(shuttle.LandShip.OnSpacePort, "a shuttle with no carrier rebasing to our colony lands on its space port");
     }
 
-    // troops of ours stand on every tile of the planet free to us but the given number
-    void LeaveFreeTiles(Planet planet, int free)
+    void LeaveRoom(Planet planet, int room)
     {
-        foreach (PlanetGridSquare tile in planet.TilesList)
-            if (planet.GetFreeTiles(Player) > free && tile.CanLandOn(Player))
-                Assert.IsTrue(ResourceManager.CreateTroop("Wyvern", Player).TryLandTroop(planet, tile), "setup: a troop of ours takes the tile");
-        AssertEqual(free, planet.GetFreeTiles(Player), "setup: free tiles left for our troops");
+        for (int i = 0; i < 100 && planet.RoomForSquads(Player) > room; ++i)
+            Assert.IsTrue(ResourceManager.CreateTroop("Wyvern", Player).TryLandTroop(planet), "setup: a troop of ours lands");
+        AssertEqual(room, planet.RoomForSquads(Player), "setup: room left for our troops");
     }
 
     int TroopShuttlesOut() => Carrier.Carrier.AllTroopBays.Count(b => b.TryGetHangarShipActive(out _));
@@ -484,38 +482,38 @@ public class TroopLandingTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ACarrierLaunchesTroopShuttlesOnlyForTheFreeTiles()
+    public void ACarrierLaunchesTroopShuttlesOnlyForTheRoomLeft()
     {
         CarrierReadyToLaunch();
-        LeaveFreeTiles(EnemyPlanet, 1);
+        LeaveRoom(EnemyPlanet, 1);
 
         Carrier.Carrier.AssaultPlanet(EnemyPlanet);
-        AssertEqual(1, TroopShuttlesOut(), "one shuttle goes for the one free tile, the rest stay in their bays");
+        AssertEqual(1, TroopShuttlesOut(), "one shuttle goes for the room left for one, the rest stay in their bays");
         Carrier.Carrier.AssaultPlanet(EnemyPlanet);
-        AssertEqual(1, TroopShuttlesOut(), "and no other follows while it is on its way to that tile");
+        AssertEqual(1, TroopShuttlesOut(), "and no other follows while it is on its way");
     }
 
     int TroopShuttlesSentTo(Planet planet) => Carrier.Carrier.AllTroopBays.Count(b => b.TryGetHangarShipActive(out Ship s)
         && s.AI.FindGoal(ShipAI.Plan.LandTroop, out ShipAI.ShipGoal goal) && goal.TargetPlanet == planet);
 
     [TestMethod]
-    public void WithTroopsOutOnlyAsManyShuttlesAsThereAreFreeTilesGoToLand()
+    public void WithTroopsOutOnlyAsManyShuttlesAsThereIsRoomForGoToLand()
     {
         CarrierReadyToLaunch();
-        LeaveFreeTiles(EnemyPlanet, 1);
+        LeaveRoom(EnemyPlanet, 1);
         Carrier.Carrier.TroopsOut = true;
         AssertGreaterThan(TroopShuttlesOut(), 1, "setup: troops out launches every shuttle");
 
         Carrier.Carrier.AssaultPlanet(EnemyPlanet);
 
-        AssertEqual(1, TroopShuttlesSentTo(EnemyPlanet), "one goes for the one free tile, the rest stay out with the carrier");
+        AssertEqual(1, TroopShuttlesSentTo(EnemyPlanet), "one goes for the room left for one, the rest stay out with the carrier");
     }
 
     [TestMethod]
-    public void ACarrierKeepsItsTroopShuttlesWhileNoTileIsFree()
+    public void ACarrierKeepsItsTroopShuttlesWhileThereIsNoRoom()
     {
         CarrierReadyToLaunch();
-        LeaveFreeTiles(EnemyPlanet, 0);
+        LeaveRoom(EnemyPlanet, 0);
 
         Carrier.Carrier.AssaultPlanet(EnemyPlanet);
 

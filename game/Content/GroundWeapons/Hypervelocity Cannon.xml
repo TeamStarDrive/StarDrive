@@ -5,20 +5,23 @@
 
   <UID>Hypervelocity Cannon</UID>
   <NameIndex>7314</NameIndex>
-  <DamageAmount>16</DamageAmount>
+  <GroundDamageSoft>38</GroundDamageSoft>
+  <GroundDamageHard>80</GroundDamageHard>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>5</FireDelay>
   <GroundTarget>Buildings</GroundTarget>
   <GroundEffectiveRange>35</GroundEffectiveRange>
   <GroundMaxRange>70</GroundMaxRange>
-  <GroundSpeed>-0.5</GroundSpeed>
-  <GroundCost>9.5</GroundCost>
-  <GroundMount>Vehicle</GroundMount>
+  <GroundSpeed>-1</GroundSpeed>
+  <GroundCost>9</GroundCost>
+  <GroundMount>VA</GroundMount>
+  <Hits>x</Hits>
+  <AirborneSpeed>-5</AirborneSpeed>
   <GroundPicture>GroundWeapons/HypervelocityCannon</GroundPicture>
-  <ProjectileSpeed>600</ProjectileSpeed>
+  <ProjectileSpeed>200</ProjectileSpeed>
 
-  <FireCueName>sd_weapon_Turretgun_001</FireCueName>
+  <FireCueName>sd_weapon_vulcan_shotgun_01</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>
   <MuzzleFlash>BallisticMuzzle</MuzzleFlash>
   <Scale>1</Scale>

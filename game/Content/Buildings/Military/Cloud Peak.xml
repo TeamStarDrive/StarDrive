@@ -5,13 +5,13 @@
     <Cost>600</Cost>
     <Maintenance>2.5</Maintenance>
     
-    <Strength>15</Strength>
-    <CombatStrength>15</CombatStrength>
+    <GroundHP>900</GroundHP>
+    <Attackable>true</Attackable>
     <Defense>15</Defense>
     <SoftAttack>70</SoftAttack>
     <HardAttack>60</HardAttack>
     <GroundWeaponSlots>3</GroundWeaponSlots>
-    <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+    <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
     <Defense>20</Defense>
     <Weapon>CPMissile</Weapon>
    

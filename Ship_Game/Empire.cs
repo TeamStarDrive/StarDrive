@@ -1113,9 +1113,6 @@ namespace Ship_Game
             for (int i = 0; i < design.Weapons.Length; ++i)
                 if (design.Weapons[i].NotEmpty() && !IsGroundWeaponAvailableForDesigns(design.Weapons[i]))
                     return false;
-            for (int i = 0; i < design.Armor.Length; ++i)
-                if (design.Armor[i].NotEmpty() && !IsGroundGearUnlocked(design.Armor[i]))
-                    return false;
             for (int i = 0; i < design.Gear.Length; ++i)
                 if (design.Gear[i].NotEmpty() && !IsGroundGearUnlocked(design.Gear[i]))
                     return false;
@@ -1141,7 +1138,7 @@ namespace Ship_Game
             if (IsGroundWeaponUnlocked(weaponUID))
                 return true;
             for (int i = 0; i < UnlockedTroops.Count; ++i)
-                if (ResourceManager.PremadeTroopDesign(UnlockedTroops[i].Name)?.Carries(weaponUID) == true)
+                if (!UnlockedTroops[i].IsCreature && ResourceManager.PremadeTroopDesign(UnlockedTroops[i].Name)?.Carries(weaponUID) == true)
                     return true;
             return false;
         }
@@ -1217,17 +1214,24 @@ namespace Ship_Game
 
         public void GroundWeaponBonusesChanged() => System.Threading.Interlocked.Increment(ref GroundWeaponBonusVersion);
 
-        public float BuildingPickDamagePerSecond(IWeaponTemplate weapon)
+        public float BuildingPickDamagePerSecond(IWeaponTemplate weapon) => BuildingPickDps(weapon, hard: false) * GroundFight.SoldierHitShare(weapon);
+
+        float BuildingPickDps(IWeaponTemplate weapon, bool hard)
         {
-            float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(weapon, data);
-            return weapon.HitChance > 0f ? dps * TileFight.HitChanceAt(weapon, TileFight.BuildingPickDistance) / weapon.HitChance : 0f;
+            float dps = WeaponTemplate.GroundDamagePerSecondWithTechs(weapon, data, hard);
+            float speed = hard ? GroundFight.ReferenceVehicleSpeed : GroundFight.ReferenceSoldierSpeed;
+            float chance = GroundFight.AtLeastLeastChance(GroundFight.HitChanceAt(weapon, GroundFight.BuildingPickDistance, 0f, speed), out _);
+            return weapon.HitChance > 0f ? dps * chance / weapon.HitChance : 0f;
         }
 
-        public float BuildingPickDamagePerSecond(IWeaponTemplate weapon, float armor)
+        public float BuildingPickDamagePerSecond(IWeaponTemplate weapon, ArmorAndResist armor)
         {
-            float damage = WeaponTemplate.DamageWithTechs(weapon, data);
-            float dealt = TileFight.DamageThroughArmor(damage, armor, TileFight.ArmorPiercingOf(weapon, this), critical: false);
-            return damage > 0f ? BuildingPickDamagePerSecond(weapon) * Math.Max(0f, dealt) / damage : 0f;
+            float damage = WeaponTemplate.GroundDamageWithTechs(weapon, data, hard: true);
+            float dealt = GroundFight.DamageThroughArmor(damage, armor.Armor, armor.Resist, GroundFight.ArmorPiercingOf(weapon, this), critical: false);
+            if (!(damage > 0f))
+                return 0f;
+            float dps = BuildingPickDps(weapon, hard: true) * GroundFight.VehicleHitShare(weapon, airborneShooter: false, armor.AirShare);
+            return dealt >= damage ? dps : dps * Math.Max(0f, dealt) / damage;
         }
 
         public void SetEmpireTechDiscovered(string techUID)
@@ -1481,6 +1485,7 @@ namespace Ship_Game
             ShipsReadyForFleet = new FleetShips(this, AllFleetReadyShips()); // fleets read it before the empire's first turn after a load
             CalculateScore(fromSave: true);
             UpdateRelationships(takeTurn: false);
+            UpdateHeavyTeams();
             UpdateShipMaintenance();
             UpdateMaxColonyValues();
             CalcWeightedCenter(calcNow: true);
@@ -2242,6 +2247,8 @@ namespace Ship_Game
             if (UpdateIsEmpireDefeated())
                 return;
 
+            UpdateBuildingSwitch();
+
             var list1 = new Array<Planet>();
             foreach (Planet planet in OwnedPlanets)
             {
@@ -2425,7 +2432,7 @@ namespace Ship_Game
                         for (int index = 0; index < planet.PopulationBillion * 2; ++index)
                         {
                             Troop troop = Universe.CreateRebelTroop(rebels);
-                            var chance = (planet.TileArea - planet.GetFreeTiles(this)) / planet.TileArea;
+                            var chance = (planet.TileArea - planet.RoomForSquads(this)) / planet.TileArea;
                             if (planet.Troops.Count > 0 && Random.Roll3DiceAvg(chance * 50))
                             {
                                 // convert some random troops to rebels
@@ -2658,7 +2665,6 @@ namespace Ship_Game
             {
                 foreach (Troop troop in planet.Troops.GetTroopsOf(target))
                     troop.ChangeLoyalty(this);
-                planet.Troops.PassHeldTiles(target, this);
             }
 
             for (int i = 0; i < planets.Count; i++)

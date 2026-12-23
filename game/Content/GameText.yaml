@@ -10068,7 +10068,7 @@ BB_Tech_ArmorPiercing_Desc:
  GER: "Durch Änderung der Zusammensetzung der in Raketen und ballistischen Waffen eingesetzten Materialien können wir ein härteres Geschoss produzieren, das eine leichte Panzerung einfach durchschlägt. So können deine Sprengstoffe den wichtigeren Innenbereich eines Schiffes besser erreichen. "
 BB_Tech_ArmorPiercing_Bonus:
  Id: 2031
- ENG: "Kinetic projectiles will pass through the first small-sized armor module encountered. The armor will take no damage. Kinetic ground weapons ignore 1 more point of armor."
+ ENG: "Kinetic projectiles will pass through the first small-sized armor module encountered. The armor will take no damage. Kinetic ground weapons get 1 more armor piercing level."
  RUS: "Баллистическое и ракетное оружие пробивает насквозь первый бронемодуль на своем пути. Броня при этом не получает урона."
  SPA: "Las armas balísticas y los misiles atravesarán el primer módulo de pequeño tamaño que se encuentren. El blindaje no sufrirá daños."
  UKR: "Кінетичні снаряди пройдуть крізь перший-ліпший малогабаритний броньований модуль. Броня не буде пошкоджена."
@@ -10091,7 +10091,7 @@ BB_Tech_ArmorPhasing_Desc:
  GER: "Diese Technologie rüstet deine Geschosse mit einem kleinen Subraum-Projektor aus, der ein kurzlebiges, stark fokussiertes Subraum-Feld erzeugt. Dieses kann so selbst die dickste Panzerung durchdringen. "
 BB_Tech_ArmorPhasing_Bonus:
  Id: 2034
- ENG: "Kinetic projectiles will pass through the first medium-sized armor module encountered. The armor will take no damage. Kinetic ground weapons ignore 2 more points of armor."
+ ENG: "Kinetic projectiles will pass through the first medium-sized armor module encountered. The armor will take no damage. Kinetic ground weapons get 2 more armor piercing levels."
  RUS: "Баллистическое и ракетное оружие пробивает насквозь первый бронемодуль на своем пути. Броня при этом не получает урона."
  SPA: "Las armas balísticas y los misiles atravesarán el primer módulo de pequeño tamaño que se encuentren. El blindaje no sufrirá daños."
  UKR: "Кінетичні снаряди пройдуть крізь перший зустрічний середній броньований модуль. Броня не буде пошкоджена."
@@ -21985,13 +21985,6 @@ TroopWeapon:
  SPA: "Arma"
  UKR: "Зброя"
  PTB: "Arma"
-TroopDamagePerSecond:
- Id: 7302
- ENG: "Damage per Second"
- RUS: "Урон в секунду"
- SPA: "Daño por segundo"
- UKR: "Шкода за секунду"
- PTB: "Dano por Segundo"
 TroopArmor:
  Id: 7303
  ENG: "Armor"
@@ -22008,13 +22001,13 @@ TroopUnits:
  PTB: "Unidades"
 TroopStrengthTip:
  Id: 7305
- ENG: "Indicates this squad's strength, worked out from its living units' HP, shields, kits' healing and armor and the damage their weapons land in a typical fight, where speed, reach and a steady aim count. Wounds and lost units lower it, and dead units come back as the squad heals. A building has 10 HP in a ground fight for each point of strength."
+ ENG: "Indicates this squad's strength, worked out from its living units' HP, shields, kits' healing and armor and the damage their weapons land in a typical fight, where speed, reach and a steady aim count. Wounds and lost units lower it, and dead units come back as the squad heals. For a building it shows the building's HP."
 TroopDamagePerSecondTip:
  Id: 7306
- ENG: "Indicates the damage per second of this squad's living units, or of this building's weapons, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted."
+ ENG: "Indicates the damage per second of this squad's living units, or of this building's weapons, soft against soldiers and hard against vehicles and buildings, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted."
 TroopArmorTip:
  Id: 7307
- ENG: "Indicates the squad's average armor, or the building's armor. Each unit's armor is its body's plus what its team's pieces add; every shot that gets past the unit's shield, if it has one, loses its target's armor, less its weapon's armor piercing, from its damage, and a hit no stronger than that does nothing unless it is a critical hit, which ignores armor."
+ ENG: "Indicates the squad's average armor, or the building's armor. Each unit's armor is its body's plus what its team's pieces add, and so is its AP resist; every shot that gets past the unit's shield, if it has one, loses the whole armor from its damage unless its weapon's armor piercing level is above that AP resist, and a hit no stronger than the armor is deflected unless it is a critical hit, which ignores armor."
 TroopUnitsTip:
  Id: 7308
  ENG: "Indicates the squad's living units and its full size."
@@ -22075,9 +22068,6 @@ GroundWeaponRocketLauncher:
 GroundWeaponSkeletonClaws:
  Id: 7334
  ENG: "Skeleton Claws"
-GroundWeaponSpiderTankCannon:
- Id: 7335
- ENG: "Spider Tank Cannon"
 GroundWeaponBasicRifle:
  Id: 7336
  ENG: "Basic Rifle"
@@ -22086,7 +22076,7 @@ GroundWeaponWyvernTalons:
  ENG: "Wyvern Talons"
 GroundWeaponStats:
  Id: 7340
- ENG: "Ground weapon: {0} damage per shot, fires every {1} s, range {2}."
+ ENG: "Ground weapon: {0} damage per shot (soft/hard), fires every {1} s, range {2}."
 GroundWeaponAimsAtTroopsFirst:
  Id: 7341
  ENG: "Aims at troops first."
@@ -22098,10 +22088,7 @@ GroundWeaponAimsAtEither:
  ENG: "Aims at troops and combat buildings alike."
 GroundWeaponSalvoStats:
  Id: 7344
- ENG: "Ground weapon: {0} damage per shot, {1} shots every {2} s, range {3}."
-ZoomedTileGridTip:
- Id: 7345
- ENG: "The planet's tiles, with the open one framed in white. Click a tile to open it, or press W, A, S or D to move to the neighboring one. Escape or a right-click closes the view."
+ ENG: "Ground weapon: {0} damage per shot (soft/hard), {1} shots every {2} s, range {3}."
 Armory:
  Id: 7346
  ENG: "Armory"
@@ -22114,30 +22101,15 @@ TroopBodies:
 Vehicles:
  Id: 7349
  ENG: "Vehicles"
-ArmoryWeapons:
- Id: 7350
- ENG: "Weapons"
 ArmoryGear:
  Id: 7351
  ENG: "Gear"
-NoTroopArmorYet:
- Id: 7352
- ENG: "No armor to choose yet."
 NoTroopGearYet:
  Id: 7353
  ENG: "No gear to choose yet."
-TroopSquadVehicles:
- Id: 7355
- ENG: "{0}: {1} units"
-TroopSquadSlots:
- Id: 7356
- ENG: "{0}: {1} units, each with weapon slots: {2}, gear slots: {3}"
 TroopSlotEmpty:
  Id: 7359
  ENG: "Empty"
-ArmoryHint:
- Id: 7364
- ENG: "Click an item in the list to pick it up, then click a team's slot to put it there, and more slots after it, until a right-click lets it go. Dragging an item onto a slot works too, and a double-click gives it to every team. Right-click an armor or gear slot, or a vehicle's extra weapon slot, to empty it."
 TroopSquad:
  Id: 7365
  ENG: "Squad Stats"
@@ -22152,13 +22124,13 @@ TroopDesignNeedsResearch:
  ENG: "Needs research for some of its loadout"
 SquadColor:
  Id: 7369
- ENG: "Team colors"
+ ENG: "Squad color"
 SquadColorEmpireTip:
  Id: 7370
- ENG: "Your empire's own color. Drag it onto a team's card, or double-click it to give it to every team."
+ ENG: "Your empire's own color. Click it to paint the squad in it."
 SquadColorTip:
  Id: 7371
- ENG: "Drag this color onto a team's card, or double-click it to give it to every team."
+ ENG: "Click this color to paint the squad in it."
 DefaultForAutomaticBuilds:
  Id: 7372
  ENG: "Default for automatic builds"
@@ -22215,7 +22187,7 @@ ItemVehicleWeapon:
  ENG: "Vehicle weapon"
 ItemDamagePerShot:
  Id: 7391
- ENG: "Damage per shot"
+ ENG: "Damage (soft/hard)"
 ItemShotsPerFiring:
  Id: 7392
  ENG: "Shots per firing"
@@ -22246,9 +22218,6 @@ ItemCostPerUnit:
 ArmoryActiveItem:
  Id: 7401
  ENG: "Active Item"
-TroopSquadFireteams:
- Id: 7402
- ENG: "{0}: {1} soldiers in {2} fireteams"
 TroopTeamNumber:
  Id: 7403
  ENG: "Team {0}"
@@ -22260,25 +22229,25 @@ CopyToAllTeams:
  ENG: "Copy to all"
 CopyToAllTeamsTip:
  Id: 7406
- ENG: "Gives every team this team's weapon, armor, gear, Close in box and color."
+ ENG: "Gives every team this team's weapon, gear and Close in box."
 ClearTroopTeam:
  Id: 7407
  ENG: "Clear"
 ClearTroopTeamTip:
  Id: 7408
- ENG: "Gives this team its body's standard loadout again, and its own colors."
+ ENG: "Gives this team its body's standard loadout again."
 CloseInTeam:
  Id: 7409
  ENG: "Close in"
 CloseInTeamTip:
  Id: 7410
- ENG: "Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often."
+ ENG: "Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often. Either way, when a target that can walk comes nearer than that, it backs away at three quarters of its speed while it fires until the target is that far again, but not once the target is within 5, in melee."
 CopyToAllVehiclesTip:
  Id: 7411
- ENG: "Gives every vehicle this vehicle's weapons, armor, gear, Close in box and color."
+ ENG: "Gives every vehicle this vehicle's weapons, gear and Close in box."
 ClearVehicleTip:
  Id: 7412
- ENG: "Gives this vehicle its body's standard loadout again, and its own colors."
+ ENG: "Gives this vehicle its body's standard loadout again."
 TroopBestLoadout:
  Id: 7413
  ENG: "{0}: best loadout"
@@ -22318,18 +22287,12 @@ ShowObsoleteTroopDesignsTip:
 ChooseTroops:
  Id: 7425
  ENG: "Choose Troops"
-TroopChoiceDynamic:
+TroopChoiceDoctrine:
  Id: 7426
- ENG: "Dynamic"
-TroopChoiceDynamicInfo:
+ ENG: "Doctrine"
+TroopChoiceDoctrineInfo:
  Id: 7427
- ENG: "Best infantry, and vehicles for the troop bays"
-TroopChoiceCurrent:
- Id: 7428
- ENG: "{0}: current design"
-TroopChoiceCurrentInfo:
- Id: 7429
- ENG: "Your default for this body, else its best loadout"
+ ENG: "Follows your Troop Doctrine: vehicles for the troop bays from its vehicle slots, the other squads from its infantry slots"
 TroopVehiclesOverBays:
  Id: 7430
  ENG: "Vehicle squads cannot outnumber this ship's troop bays ({0})."
@@ -22341,25 +22304,22 @@ TroopModuleChoice:
  ENG: "Troops: {0}"
 SquadColorOriginalTip:
  Id: 7433
- ENG: "The troops' own colors, as drawn. Drag it onto a team's card, or double-click it to give it to every team."
+ ENG: "The troops' own colors, as drawn. Click it to give them back to the squad."
 BuildingWeapons:
  Id: 7434
  ENG: "Building weapons"
 BuildingWeaponSlot:
  Id: 7435
  ENG: "Slot {0}"
-BuildingWeaponAutomatic:
- Id: 7436
- ENG: "Automatic ({0})"
 ExecuteBuildingWeapons:
  Id: 7437
  ENG: "Execute"
 ExecuteBuildingWeaponsNote:
  Id: 7438
- ENG: "Arms every combat building of yours with these weapons, at no cost. A building fighting on its tile keeps its weapons until that fight is over."
+ ENG: "Every combat building of yours switches to these slots {0} turns after Execute, at no cost; one fighting on its planet switches once that fight is over. An automatic slot takes the best weapon for its focus as soon as you have it. A building with more weapon slots than there are here starts over at slot 1."
 BuildingWeaponSlotTip:
  Id: 7439
- ENG: "Buildings with {0} or more weapon slots fire this slot. Drag a weapon here from the Buildings tab, or click it there and then this slot. With nothing picked up, right-click to set it back to Automatic, the best weapon you have against your enemies' squads."
+ ENG: "Buildings with {0} or more weapon slots fire this slot. Click a weapon or an automatic setting in the list, then this slot; double-click one in the list to put it in every slot. With nothing picked up, right-click to set this slot back to its first setting."
 BuildingWeaponsNotExecuted:
  Id: 7440
  ENG: "Your building weapon changes are not executed yet. Execute them?"
@@ -22368,16 +22328,10 @@ NoBuildingWeaponsYet:
  ENG: "No vehicle weapons unlocked yet."
 ArmoryTabWeapons:
  Id: 7442
- ENG: "WPN"
-ArmoryTabArmor:
- Id: 7443
- ENG: "ARM"
+ ENG: "WEAPONS"
 ArmoryTabGear:
  Id: 7444
- ENG: "GR"
-ArmoryTabBuildings:
- Id: 7445
- ENG: "BLD"
+ ENG: "GEAR"
 TroopRefitQueued:
  Id: 7446
  ENG: "Refit to {0}"
@@ -22473,7 +22427,7 @@ ItemArmorPiercing:
  ENG: "Armor piercing"
 GroundWeaponPiercesArmor:
  Id: 7481
- ENG: "Armor piercing {0}: its shots ignore that much of their target's armor."
+ ENG: "Armor piercing {0}: its shots ignore all the armor of a target whose AP resist is below {0}."
 ItemInfantryGear:
  Id: 7482
  ENG: "Infantry gear"
@@ -22521,7 +22475,7 @@ HeavyVehicleShield:
  ENG: "Heavy Vehicle Shield"
 TroopShieldTip:
  Id: 7504
- ENG: "Indicates the shield each living unit has left on average, and its most when it is not full. A unit's shield takes every hit before its armor, and recharges after a pause without hits."
+ ENG: "Indicates the shield each living unit has left on average, and its most when it is not full. A unit's shield takes every hit before its armor, unless the weapon's shield penetration gets the hit past it, and recharges after a pause without hits on it."
 ItemHeals:
  Id: 7505
  ENG: "Heals"
@@ -22569,10 +22523,10 @@ ArmoryCategoryOther:
  ENG: "Other"
 GroundWeaponBeamStats:
  Id: 7524
- ENG: "Ground weapon: a beam of {0} damage a second for {1} s, every {2} s, range {3}."
+ ENG: "Ground weapon: a beam of {0} damage a second (soft/hard) for {1} s, every {2} s, range {3}."
 ItemBeamDamage:
  Id: 7525
- ENG: "Damage a second"
+ ENG: "Damage a second (soft/hard)"
 ItemBeamTime:
  Id: 7526
  ENG: "Beam lasts"
@@ -22609,9 +22563,6 @@ GroundGearStabilizers:
 GroundGearHitChance:
  Id: 7537
  ENG: "Its wearer's weapons hit {0}% more often, never above a 100% chance."
-TroopDamageColumn:
- Id: 7538
- ENG: "Damage/s"
 TroopHealsColumn:
  Id: 7539
  ENG: "Heals HP/s"
@@ -22620,13 +22571,253 @@ TroopUnitsAirborne:
  ENG: "{0} units, airborne"
 TroopAirborneTip:
  Id: 7541
- ENG: "Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons, cannot hit it, and other unguided weapons hit it at 25% less of their chance; guided weapons hit it as they hit anything else. It carries at most 3 weapons and 2 gear pieces, and it takes tiles and buildings as any other squad does."
-TroopAirborneName:
- Id: 7542
- ENG: "{0}, airborne"
-ItemHitsAirborne:
- Id: 7543
- ENG: "Hits airborne units"
+ ENG: "Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons, cannot hit it, and its speed comes off every other unguided weapon's chance to hit it, as any unit's speed does. It carries at most 3 weapons and 4 pieces of gear, and it takes tiles and buildings as any other squad does."
+BalancedAutomatic:
+ Id: 7544
+ ENG: "Balanced automatic"
+InfantryAutomatic:
+ Id: 7545
+ ENG: "Infantry automatic"
+VehicleAutomatic:
+ Id: 7546
+ ENG: "Vehicle automatic"
+BalancedAutomaticTip:
+ Id: 7547
+ ENG: "The best weapon you have against both soldiers and vehicles: the one whose weaker side, its soft damage or its hard damage through the armor of the enemy vehicles you have fought, is strongest. It changes as soon as you have a better one."
+InfantryAutomaticTip:
+ Id: 7548
+ ENG: "The best weapon you have against soldiers, by its soft damage. It changes as soon as you have a better one."
+VehicleAutomaticTip:
+ Id: 7549
+ ENG: "The best weapon you have against vehicles, by its hard damage through the armor of the enemy vehicles you have fought, at peace by its hard damage alone. It changes as soon as you have a better one."
+BuildingWeaponSlots:
+ Id: 7550
+ ENG: "Weapon slots"
+CombatBuildings:
+ Id: 7551
+ ENG: "Total combat buildings"
+PlanetCombatBuildings:
+ Id: 7552
+ ENG: "Combat buildings: {0}"
+PlanetTotalSlots:
+ Id: 7553
+ ENG: "Total slots: {0}"
+BuildingSwitchTurnsLeft:
+ Id: 7554
+ ENG: "Switching the buildings' weapons: {0} turns left"
+BuildingsNowUse:
+ Id: 7555
+ ENG: "Buildings now: {0}"
+DpsVsSoldiersVehicles:
+ Id: 7556
+ ENG: "DPS (soldiers/vehicles)"
+OpenBuildingWeaponsTip:
+ Id: 7558
+ ENG: "Choose the weapons all your combat buildings fire, slot by slot."
+ViewColonyTip:
+ Id: 7559
+ ENG: "Click to open this planet's colony screen."
+CancelBuildingSwitchTip:
+ Id: 7560
+ ENG: "Drops the switch waiting to happen, and your changes not executed yet."
+BuildingSwitchOneTurnLeft:
+ Id: 7561
+ ENG: "Switching the buildings' weapons: 1 turn left"
+PlanetPopulationOf:
+ Id: 7562
+ ENG: "Population: {0} / {1}"
+GroundDpsSoftHard:
+ Id: 7563
+ ENG: "DPS (soft/hard)"
+SquadsOnSurface:
+ Id: 7564
+ ENG: "Surface"
+SquadsInSpace:
+ Id: 7565
+ ENG: "Space"
+LandSquad:
+ Id: 7566
+ ENG: "Land"
+LaunchSquad:
+ Id: 7567
+ ENG: "Launch"
+LandSquadTip:
+ Id: 7568
+ ENG: "Land this squad on the planet: at once through the space port if this is your colony and it has one, otherwise aboard its troop ship or an assault shuttle from its ship. Grayed out while it cannot land: the planet has no room for another of your squads, or your war with its owner is less than 5 turns old."
+LaunchSquadTip:
+ Id: 7569
+ ENG: "Launch this squad into orbit aboard a troop ship. Grayed out while it cannot launch: it is in a fight, or it landed this turn."
+SquadsTabBombers:
+ Id: 7570
+ ENG: "Bombers"
+BombardAll:
+ Id: 7571
+ ENG: "Bombard All"
+BombardShipTip:
+ Id: 7572
+ ENG: "Order this ship to bombard the planet. While it is bombing the planet the button reads Cancel, and a click calls it back to orbit."
+FoldAssetsTip:
+ Id: 7573
+ ENG: "Fold the panel up to its tabs, to see the field under it."
+UnfoldAssetsTip:
+ Id: 7574
+ ENG: "Open the panel again."
+LandAll:
+ Id: 7575
+ ENG: "Land All"
+LaunchAll:
+ Id: 7576
+ ENG: "Launch All"
+TroopDesignInShipDesignsNoDelete:
+ Id: 7577
+ ENG: "{0} is chosen for the barracks of these ship designs, so it cannot be deleted:\n{1}"
+TroopDesignInDoctrineNoDelete:
+ Id: 7578
+ ENG: "{0} is in your Troop Doctrine, so it cannot be deleted. Take it out of these slots first:\n{1}"
+DoctrineInfantrySlot:
+ Id: 7579
+ ENG: "Infantry slot {0}"
+DoctrineVehicleSlot:
+ Id: 7580
+ ENG: "Vehicle slot {0}"
+GarrisonInfantrySlot:
+ Id: 7581
+ ENG: "Garrison infantry"
+GarrisonVehicleSlot:
+ Id: 7582
+ ENG: "Garrison vehicles"
+TroopDoctrine:
+ Id: 7583
+ ENG: "Troop Doctrine"
+OpenTroopDoctrineTip:
+ Id: 7584
+ ENG: "Choose the squads your ships' barracks carry and the squads your planets' auto garrison trains."
+DoctrineGarrisonTab:
+ Id: 7585
+ ENG: "Garrison"
+InfantrySlots:
+ Id: 7586
+ ENG: "Infantry slots"
+VehicleSlots:
+ Id: 7587
+ ENG: "Vehicle slots"
+DoctrineNote:
+ Id: 7588
+ ENG: "A ship whose barracks follow the Doctrine takes infantry slot 1 for its first infantry squad, slot 2 for its second and so on, starting over after slot 5, and its vehicles for the troop bays from the vehicle slots the same way. Execute marks every squad aboard such a ship that does not match for refit, and the ship takes it to a colony that trains squads once it is idle. When research changes what an automatic slot picks, the squads aboard that then differ from the Doctrine are marked for refit at once."
+GarrisonNote:
+ Id: 7589
+ ENG: "A planet with auto garrison trains the vehicle slot's design while its vehicles stay at or under this share of its squads, else the infantry slot's. Squads already on a planet are not refit."
+GarrisonVehicleShare:
+ Id: 7590
+ ENG: "Vehicles"
+DoctrineNotExecuted:
+ Id: 7591
+ ENG: "Your Troop Doctrine changes are not executed yet. Execute them?"
+ShipsToRefit:
+ Id: 7592
+ ENG: "Ships to refit"
+SquadsToRefit:
+ Id: 7593
+ ENG: "Squads to refit"
+DoctrineSlotTip:
+ Id: 7594
+ ENG: "Slot {0}: click a design or an automatic setting, then click here to place it. Right-click to reset the slot."
+ShipsNowUse:
+ Id: 7595
+ ENG: "Now: {0}"
+StrengthVsSoldiersVehicles:
+ Id: 7596
+ ENG: "Strength (soldiers/vehicles)"
+DoctrineBalancedTip:
+ Id: 7597
+ ENG: "The best design you have against both soldiers and vehicles: the one whose weaker side, its strength against soldiers or against the armor of the enemy vehicles you have fought, is strongest."
+DoctrineInfantryTip:
+ Id: 7598
+ ENG: "The design you have that is strongest against soldiers, by its soft damage and how long it lasts."
+DoctrineVehicleTip:
+ Id: 7599
+ ENG: "The design you have that is strongest against vehicles, by its hard damage through the armor of the enemy vehicles you have fought, at peace by its hard damage alone, and how long it lasts."
+ShipDesignRefits:
+ Id: 7600
+ ENG: "{0} ships, {1} squads"
+PlanetGarrisonLine:
+ Id: 7601
+ ENG: "Garrison {0}: infantry {1}, vehicles {2}"
+CancelDoctrineTip:
+ Id: 7603
+ ENG: "Drops your changes not executed yet."
+NoAutoGarrisonPlanets:
+ Id: 7604
+ ENG: "No planet of yours has auto garrison on."
+NoDoctrineRefits:
+ Id: 7605
+ ENG: "Every squad aboard your ships matches this Doctrine."
+TroopDesigns:
+ Id: 7606
+ ENG: "Troop designs"
+ArmoryChangesNotExecuted:
+ Id: 7607
+ ENG: "Your building weapon and Troop Doctrine changes are not executed yet. Execute them?"
+TroopDesignsTip:
+ Id: 7608
+ ENG: "Design your squads: their body, each team's weapons and gear, and their color."
+ItemAPResist:
+ Id: 7609
+ ENG: "AP resist"
+GroundResistStats:
+ Id: 7610
+ ENG: "Adds {0} AP resist."
+BuildingHP:
+ Id: 7611
+ ENG: "HP"
+GroundAirborneSlows:
+ Id: 7612
+ ENG: "On an airborne vehicle, it slows the unit carrying it by {0}."
+GroundAirborneSpeedsUp:
+ Id: 7613
+ ENG: "On an airborne vehicle, it makes the unit carrying it faster by {0}."
+GroundAirborneSameSpeed:
+ Id: 7614
+ ENG: "On an airborne vehicle, it does not change the unit's speed."
+ItemMountsOn:
+ Id: 7615
+ ENG: "Mounts on"
+ItemHits:
+ Id: 7616
+ ENG: "Hits"
+GroundKindSoldiers:
+ Id: 7617
+ ENG: "Soldiers"
+GroundKindGroundVehicles:
+ Id: 7618
+ ENG: "Ground vehicles"
+GroundKindAirborne:
+ Id: 7619
+ ENG: "Airborne"
+GroundKindAll:
+ Id: 7620
+ ENG: "All"
+GroundKindNothing:
+ Id: 7621
+ ENG: "Nothing"
+GroundWeaponHits:
+ Id: 7622
+ ENG: "Hits: {0}."
+GroundWeaponHeavyDisruptor:
+ Id: 7623
+ ENG: "Heavy Disruptor"
+GroundWeaponMultibarrelCannon:
+ Id: 7624
+ ENG: "Multibarrel Cannon"
+ItemShieldPen:
+ Id: 7625
+ ENG: "Shield pen"
+GroundWeaponShieldPen:
+ Id: 7626
+ ENG: "Shield pen {0}%: that share of its hits gets past a unit's shield to its armor and HP."
+GroundWeaponBasicCannon:
+ Id: 7627
+ ENG: "Basic Cannon"
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"
@@ -26424,7 +26615,7 @@ CodexGroundCombatSquadsShort:
  ENG: "What a troop is made of, and how strong it is"
 CodexGroundCombatSquadsText:
  Id: 100300
- ENG: "A troop is a squad: a group of soldiers, or a few tanks or creatures, that ships carry and land as one. Each member fights on its own, and the squad is gone when its last one falls.\n\n<color=Caption>Units</color>Every unit in a squad has its own HP, weapon and armor: its body's armor, plus whatever armor its team's pieces add. Infantry squads have twenty soldiers, tanks and drones four, and the larger creatures eight. Each unit has the HP its troop gives one unit, 10 for a Space Marine. A squad's firepower belongs to the squad: each unit fires his weapon only as often as his share allows, so a squad of twenty fires as hard as its troop's numbers say. A vehicle can have more than one weapon: each fires on its own, at a target of its own within its reach. In a fight each shot hits the unit it was aimed at, so several units can be wounded at once, and a hit stronger than the HP its unit has left wastes the rest, so heavy weapons waste much of theirs on soldiers. Landing injuries and boarding fights wound the weakest unit first.\n\n<color=Caption>Weapons</color>Rifles fire often for little damage and aim at enemy troops first. Cannons and rockets fire slowly and hit hard; they aim at combat buildings first and get through armor best. Each weapon has an effective range, within which its shots hit at their full chance, and most have a longer maximum range: beyond the effective range they miss more often the further away the target is, down to half their chance at the maximum. Rockets hit as well anywhere they reach. A beam, such as the Fusion Beam Rifle or the Phasor Beam Rifle, burns its target for a while at a time: it rolls once to hit when it starts and deals its damage every second it stays on, and when its target falls a beam that hit swings to the enemy nearest where it stood, if one is within reach; it ends when none is, or when its target gets out of reach. Damage technologies make ground weapons hit harder, and the armor piercing technologies raise the armor piercing of kinetic ones, as they do for kinetic ship weapons: the Basic Rifle, the rail, magrail and hypervelocity weapons, the Autocannon, the Mass Driver and the Spider Tank Cannon. The Armory shows armor piercing a technology raised in gold. Range technologies do not reach ground weapons.\n\n<color=Caption>Armor and critical hits</color>Armor, less the armor piercing of the weapon that fired, is taken off the damage of every hit, and a hit no stronger than the armor left does nothing, unless it is a critical hit, which ignores armor. Against a beam, armor is taken off each second of it, and a critical beam ignores armor for its whole run. Armor piercing 1 ignores 1 point of the target's armor, and adds nothing against less armor than that. Tanks, drones and combat buildings are armored, and a design can give each team an armor piece, infantry pieces for soldiers and vehicle pieces for vehicles. A piece adds to its squad's cost for every unit that wears it.\n\n<color=Caption>Speed</color>A unit walks at its body's speed plus the speed of what it carries: most weapons and pieces slow it a little and heavy ones more, while Jump Jets speed a soldier up. Each team walks at its own speed: the Armory shows a squad's speed from its slowest team to its fastest, and each team's own, with its other stats, in the table under the team cards. A design that would slow a team to nothing cannot be built: the colony's build list shows its name in red, and the Armory says why.\n\n<color=Caption>Shields</color>A gear piece can give its wearer a personal shield, and any piece can carry what another does: armor, a shield, healing, a change of speed, a better aim or a steady one on the move. A shield takes every hit first, a critical hit too, and armor piercing does nothing to it; what gets through then meets armor. A spent shield recharges at its rate once its unit has gone its pause without being hit. Bombs, landing injuries and boarding fights spend shields first as well.\n\n<color=Caption>Medkits and repair kits</color>A gear piece can heal: in a tile's fight, every living unit carrying a medkit, or a repair kit on a vehicle, heals the most wounded living unit of its squad by its rate every second. Kits never bring the dead back, and heal nothing outside a fight.\n\n<color=Caption>Scopes and stabilizers</color>A Scope makes its wearer's weapons hit a quarter more often, never above a 100% chance. Stabilizers let a vehicle's weapons hit as often on the move as standing still.\n\n<color=Caption>Strength</color>A squad's strength sums up how hard it is to beat: its living units' HP, shields and healing, with their armor, together with the damage their weapons land in a typical fight. A squad that walks slowly, reaches less far, holds back at its weapons' maximum range or loses its aim on the move lands less of it. A fresh squad of Space Marines in their premade design with no bonuses has 20. Better weapons, armor, shields, kits and scopes, more speed, damage technologies and experience raise it, and wounds and losses lower it. Bonuses to troop strength, from race traits, technologies and artifacts, give the units more HP.\n\n<color=Caption>Experience</color>A squad that destroys an enemy squad may gain a level, up to level 10: certain at level 0, and less likely at each level after. Each level gives its units more HP, more damage, a better chance of critical hits and a steadier aim on the move, and makes them harder for bombs to hit. Its level's tooltip gives the figures.\n\n<color=Caption>Healing</color>Troops on their own empire's colony heal every turn while no other empire's troops are on it: the wounded first, then dead units come back one at a time. Heavy bombing can hold it back. Troops aboard ships heal as Landing Troops describes.\n\n<color=Caption>On the research screen</color>A technology shows the ground weapons, armor and gear it unlocks among its other unlocks, each by its picture, or, if it has none, under your race's soldier, or under the Spider Tank if it is a vehicle's. Point at a weapon for its base damage per shot, or a beam's damage a second and how long it lasts, how often it fires, its range, its base armor piercing if it has any, how it changes its unit's speed if it does and what it aims at first, or at a piece for the armor and shield it adds, how its shield recharges, how much it heals, how it changes its wearer's speed, how much more often its wearer hits and whether it steadies its aim on the move; right-click the technology to see everything it unlocks."
+ ENG: "A troop is a squad: a group of soldiers, or a few tanks or creatures, that ships carry and land as one. Each member fights on its own, and the squad is gone when its last one falls.\n\n<color=Caption>Units</color>Every unit in a squad has its own HP, weapon and armor: its body's armor, plus whatever armor its team's pieces add. Infantry squads have twenty soldiers, tanks and drones four, and the larger creatures eight. Each unit has the HP its troop gives one unit, 10 for a Space Marine. A squad's firepower belongs to the squad: each unit fires his weapon only as often as his share allows, so a squad of twenty fires as hard as its troop's numbers say. A vehicle can have more than one weapon: each fires on its own, at a target of its own within its reach. In a fight each shot hits the unit it was aimed at, so several units can be wounded at once, and a hit stronger than the HP its unit has left wastes the rest, so heavy weapons waste much of theirs on soldiers. Landing injuries and boarding fights wound the weakest unit first.\n\n<color=Caption>Weapons</color>Rifles aim at enemy troops first, and most cannons, the Heavy Disruptor and the Rocket Launcher at combat buildings first; each weapon's tooltip on the research screen says which. Each weapon has an effective range, within which its shots hit at their full chance, and most have a longer maximum range: beyond the effective range they miss more often the further away the target is, down to half their chance at the maximum. A beam, such as the Fusion Beam Rifle or the Phasor Beam Rifle, burns its target for a while at a time: it rolls once to hit when it starts and deals its damage every second it stays on, and when its target falls a beam that hit swings to the enemy nearest where it stood, if one is within reach; it ends when none is, or when its target gets out of reach. Damage technologies make ground weapons hit harder, and the armor piercing technologies raise the armor piercing of kinetic ones, as they do for kinetic ship weapons: the Basic Rifle, the rail, magrail and hypervelocity weapons, the Basic Cannon, the Autocannon, the Mass Driver and the Multibarrel Cannon. The Armory shows armor piercing a technology raised in gold. Range technologies do not reach ground weapons.\n\n<color=Caption>Armor and critical hits</color>Armor, less the armor piercing of the weapon that fired, is taken off the damage of every hit, and a hit no stronger than the armor left does nothing, unless it is a critical hit, which ignores armor. Against a beam, armor is taken off each second of it, and a critical beam ignores armor for its whole run. Armor piercing 1 ignores 1 point of the target's armor, and adds nothing against less armor than that. Tanks, drones and combat buildings are armored, and a design can give each team an armor piece, infantry pieces for soldiers and vehicle pieces for vehicles. A piece adds to its squad's cost for every unit that wears it.\n\n<color=Caption>Speed</color>A unit walks at its body's speed plus the speed of what it carries: most weapons and pieces slow it a little and heavy ones more, while Jump Jets speed a soldier up. Each team walks at its own speed: the Armory shows a squad's speed from its slowest team to its fastest, and each team's own, with its other stats, in the table under the team cards. A design that would slow a team to nothing cannot be built: the colony's build list shows its name in red, and the Armory says why.\n\n<color=Caption>Shields</color>A gear piece can give its wearer a personal shield, and any piece can carry what another does: armor, a shield, healing, a change of speed, a better aim or a steady one on the move. A shield takes every hit first, a critical hit too, unless the weapon's shield penetration gets the hit past it, as it can past a ship's shields; armor piercing does nothing to it, and what gets through then meets armor. A spent shield recharges at its rate once it has gone its pause without taking a hit. Bombs, landing injuries and boarding fights spend shields first as well.\n\n<color=Caption>Medkits and repair kits</color>A gear piece can heal: in a tile's fight, every living unit carrying a medkit, or a repair kit on a vehicle, heals the most wounded living unit of its squad by its rate every second. Kits never bring the dead back, and heal nothing outside a fight.\n\n<color=Caption>Scopes and stabilizers</color>A Scope makes its wearer's weapons hit a quarter more often, never above a 100% chance. Stabilizers let a vehicle's weapons hit as often on the move as standing still.\n\n<color=Caption>Strength</color>A squad's strength sums up how hard it is to beat: its living units' HP, shields and healing, with their armor, together with the damage their weapons land in a typical fight. A squad that walks slowly, reaches less far, holds back at its weapons' maximum range or loses its aim on the move lands less of it. A fresh squad of Space Marines in their premade design with no bonuses has about 26. Better weapons, armor, shields, kits and scopes, more speed, damage technologies and experience raise it, and wounds and losses lower it. Bonuses to troop strength, from race traits, technologies and artifacts, give the units more HP.\n\n<color=Caption>Experience</color>A squad that destroys an enemy squad may gain a level, up to level 10: certain at level 0, and less likely at each level after. Each level gives its units more HP, more damage, a better chance of critical hits and a steadier aim on the move, and makes them harder for bombs to hit. Its level's tooltip gives the figures.\n\n<color=Caption>Healing</color>Troops on their own empire's colony heal every turn while no other empire's troops are on it: the wounded first, then dead units come back one at a time. Heavy bombing can hold it back. Troops aboard ships heal as Landing Troops describes.\n\n<color=Caption>On the research screen</color>A technology shows the ground weapons, armor and gear it unlocks among its other unlocks, each by its picture, or, if it has none, under your race's soldier, or under the Spider Tank if it is a vehicle's. Point at a weapon for its base damage per shot, or a beam's damage a second and how long it lasts, how often it fires, its range, its base armor piercing and shield penetration if it has any, how it changes its unit's speed if it does and what it aims at first, or at a piece for the armor and shield it adds, how its shield recharges, how much it heals, how it changes its wearer's speed, how much more often its wearer hits and whether it steadies its aim on the move; right-click the technology to see everything it unlocks."
 CodexGroundCombatTaking:
  Id: 100301
  ENG: "Taking a Planet"

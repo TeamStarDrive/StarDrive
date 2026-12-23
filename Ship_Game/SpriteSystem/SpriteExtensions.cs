@@ -399,6 +399,28 @@ namespace Ship_Game
             }
         }
 
+        public static bool SafeBegin(this SpriteBatch batch, SpriteBlendMode blendMode, RasterizerState rasterizer, in XnaMatrix transform)
+        {
+            BlendState bs = ToBlendState(blendMode);
+            XnaMatrix t = transform;
+            try
+            {
+                batch.Begin(SpriteSortMode.Deferred, bs, samplerState: null, depthStencilState: null,
+                            rasterizerState: rasterizer, transformMatrix: t);
+                return true;
+            }
+            catch
+            {
+                if (batch.SafeEnd())
+                {
+                    batch.Begin(SpriteSortMode.Deferred, bs, samplerState: null, depthStencilState: null,
+                                rasterizerState: rasterizer, transformMatrix: t);
+                    return true;
+                }
+                return false;
+            }
+        }
+
         public static bool SafeBegin(this SpriteBatch batch, SpriteBlendMode blendMode, bool sortImmediate, bool saveState, in XnaMatrix transform)
         {
             SpriteSortMode sortMode = sortImmediate ? SpriteSortMode.Immediate : SpriteSortMode.Deferred;

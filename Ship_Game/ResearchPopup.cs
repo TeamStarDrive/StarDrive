@@ -5,6 +5,7 @@ using SDGraphics;
 using SDUtils;
 using Vector2 = SDGraphics.Vector2;
 using Ship_Game.Graphics;
+using Ship_Game.GameScreens.Armory;
 
 namespace Ship_Game;
 
@@ -84,7 +85,9 @@ public sealed class ResearchPopup : PopupWindow
     {
         if (mount == GroundMount.Vehicle)
             return $" ({Localizer.Token(GameText.Vehicles)})";
-        return mount == GroundMount.Infantry ? $" ({Localizer.Token(GameText.Infantry)})" : "";
+        if (mount == GroundMount.Infantry)
+            return $" ({Localizer.Token(GameText.Infantry)})";
+        return mount is { } kinds && kinds != GroundMount.None ? $" ({ArmoryScreen.GroundKindsText(kinds)})" : "";
     }
 
     class UnlockListItem : ScrollListItem<UnlockListItem>

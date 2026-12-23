@@ -14,13 +14,13 @@
   <Infrastructure>8</Infrastructure>
   <StorageAdded>200</StorageAdded>
   <AllowInfantry>true</AllowInfantry>
-  <Strength>25</Strength>
-  <CombatStrength>25</CombatStrength>
+  <GroundHP>5000</GroundHP>
+  <Attackable>true</Attackable>
   <SoftAttack>50</SoftAttack>
   <Defense>40</Defense>
   <HardAttack>50</HardAttack>
-  <GroundWeaponSlots>3</GroundWeaponSlots>
-  <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+  <GroundWeaponSlots>4</GroundWeaponSlots>
+  <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
   <Scrappable>false</Scrappable>
   <SensorRange>30000</SensorRange>
   <DefenseShipsCapacity>8</DefenseShipsCapacity>

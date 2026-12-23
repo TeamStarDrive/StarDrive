@@ -4,6 +4,7 @@ using Color = Microsoft.Xna.Framework.Color;
 using SDGraphics;
 using SDUtils;
 using Ship_Game.Audio;
+using Ship_Game.Gameplay;
 using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
 
@@ -59,7 +60,7 @@ namespace Ship_Game
             if (Tile == null)
                 return;
             Troop troopToDraw = RefreshShown();
-            if (Tile.NothingOnTile)
+            if (Tile.NoBuildingOnTile && troopToDraw == null)
                 return;
 
             //MathHelper.SmoothStep(0f, 1f, TransitionPosition);
@@ -73,7 +74,7 @@ namespace Ship_Game
             batch.Draw(ResourceManager.Texture("Ground_UI/Ground_Attack"), DpsRect, color);
             batch.Draw(ResourceManager.Texture("Ground_UI/attack_hard"), ArmorRect, color);
             batch.Draw(ResourceManager.Texture("UI/icon_offense"), WeaponRect, color);
-            bool showTroops = Tile.TroopsAreOnTile && !(ShowsBuilding && Tile.BuildingOnTile);
+            bool showTroops = troopToDraw != null && !(ShowsBuilding && Tile.BuildingOnTile);
             if (showTroops)
             {
                 batch.Draw(ResourceManager.Texture("UI/icon_troop"), UnitsRect, color);
@@ -87,15 +88,16 @@ namespace Ship_Game
             else // draw building stats
             {
                 LaunchTroop = null;
-                if (Tile.Building.Strength < Tile.Building.StrengthMax)
-                    DrawInfoData(batch, DefenseRect, Tile.Building.Strength + "/" + Tile.Building.StrengthMax.String(1), color, 2, 11);
+                if (Tile.Building.GroundHP < Tile.Building.GroundHPMax)
+                    DrawInfoData(batch, DefenseRect, MathF.Ceiling(Tile.Building.GroundHP).String(0) + "/" + Tile.Building.GroundHPMax.String(0), color, 2, 11);
                 else
-                    DrawInfoData(batch, DefenseRect, Tile.Building.StrengthMax.String(1), color, 2, 11);
+                    DrawInfoData(batch, DefenseRect, Tile.Building.GroundHPMax.String(0), color, 2, 11);
 
                 slant.text = Tile.Building.TranslatedName.Text;
                 Empire owner = Tile.P.Owner;
-                DrawInfoData(batch, DpsRect, Tile.Building.GroundDamagePerSecond(owner).String(2), color, 5, 8);
-                DrawInfoData(batch, ArmorRect, Tile.Building.ActualGroundArmor.String(2), color, 5, 8);
+                DrawInfoData(batch, DpsRect, WeaponTemplate.SoftHardText(Tile.Building.GroundDamagePerSecond(owner, hard: false, Tile.P.Level),
+                                                                         Tile.Building.GroundDamagePerSecond(owner, hard: true, Tile.P.Level), 1), color, 5, 8);
+                DrawInfoData(batch, ArmorRect, Tile.Building.ActualGroundArmor.ToString(), color, 5, 8);
                 DrawInfoData(batch, WeaponRect, Tile.Building.GroundWeaponNames(owner), color, 5, 8);
                 ItemDisplayRect = new Rectangle(LeftRect.X + 85 + 16, LeftRect.Y + 5 + 16, 64, 64);
                 batch.Draw(ResourceManager.Texture(string.Concat("Buildings/icon_", Tile.Building.Icon, "_64x64")), ItemDisplayRect, color);
@@ -115,8 +117,8 @@ namespace Ship_Game
             else
                 DrawInfoData(batch, DefenseRect, troop.ActualStrengthMax.String(1), color, 2, 11);
 
-            DrawInfoData(batch, DpsRect, troop.GroundDamagePerSecond(troop.Loyalty).String(2), color, 5, 8);
-            DrawInfoData(batch, ArmorRect, troop.AverageArmor(livingOnly: false).String(2), color, 5, 8);
+            DrawInfoData(batch, DpsRect, troop.GroundDamagePerSecondText(troop.Loyalty, 1), color, 5, 8);
+            DrawInfoData(batch, ArmorRect, troop.AverageArmor(livingOnly: false).String(1), color, 5, 8);
             DrawInfoData(batch, ShieldRect, ShieldText(troop), color, 5, 8);
             DrawInfoData(batch, UnitsRect, troop.LivingUnits + "/" + troop.TotalUnits, color, 5, 8);
             DrawInfoData(batch, WeaponRect, troop.WeaponNames(), color, 5, 8);
@@ -218,7 +220,7 @@ namespace Ship_Game
                 ToolTip.CreateTooltip(GameText.LaunchThisTroopIntoOrbit);
                 if (LaunchTroop.HandleInput(input))
                 {
-                    if (Universe.workersPanel is CombatScreen cs && cs.TryLaunchTroopFromActiveTile())
+                    if (Universe.workersPanel is CombatScreen cs && cs.TryLaunch(DescribedTroop))
                         GameAudio.TroopTakeOff();
                     else
                         GameAudio.NegativeClick();
@@ -226,13 +228,6 @@ namespace Ship_Game
                 }
             }
 
-            Troop[] troops = Tile.TroopsSafeToRead(out int count);
-            for (int i = 0; i < count; ++i)
-            {
-                Troop troop = troops[i];
-                if (troop != null)
-                    troop.Hovered = troop.ClickRect.HitTest(input.CursorPosition);
-            }
             return false;
         }
 
@@ -254,7 +249,7 @@ namespace Ship_Game
             if (Tile == null)
                 return;
 
-            DescribedTroop = troop ?? Tile.TryGetFirstTroop();
+            DescribedTroop = troop;
             TroopChosen = troop != null;
             UpdateDescription();
         }
@@ -268,7 +263,7 @@ namespace Ship_Game
             }
             if (ShowsBuilding)
                 return null;
-            if (!Tile.TroopsAreOnTile)
+            if (DescribedTroop == null || !Tile.P.Troops.Contains(DescribedTroop))
             {
                 if (DescribedTroop != null)
                 {
@@ -278,36 +273,7 @@ namespace Ship_Game
                 }
                 return null;
             }
-
-            Troop shown = TroopToDraw();
-            if (shown != null && shown != DescribedTroop)
-            {
-                DescribedTroop = shown;
-                UpdateDescription();
-            }
-            return shown;
-        }
-
-        Troop TroopToDraw()
-        {
-            if (TroopChosen && DescribedTroop != null && Tile.TroopsHere.ContainsRef(DescribedTroop))
-                return DescribedTroop;
-
-            TroopChosen = false;
-            Troop players = null, first = null;
-            Troop[] troops = Tile.TroopsSafeToRead(out int count);
-            for (int i = 0; i < count; ++i)
-            {
-                Troop troop = troops[i];
-                if (troop == null)
-                    continue;
-                if (troop.Hovered)
-                    return troop;
-                if (troop.Loyalty == Universe.Player)
-                    players ??= troop;
-                first ??= troop;
-            }
-            return players ?? first;
+            return DescribedTroop;
         }
 
         public void ShowBuilding(bool show)

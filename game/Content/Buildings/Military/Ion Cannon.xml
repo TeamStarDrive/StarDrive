@@ -4,13 +4,13 @@
   
   <Cost>75</Cost>
   
-  <Strength>10</Strength>
-  <CombatStrength>10</CombatStrength>
+  <GroundHP>800</GroundHP>
+  <Attackable>true</Attackable>
   <SoftAttack>30</SoftAttack>
   <HardAttack>20</HardAttack>
   <GroundWeaponSlots>1</GroundWeaponSlots>
-  <GroundArmor>1.1</GroundArmor>
-  <DefaultGroundWeapon>Autocannon</DefaultGroundWeapon>
+  <GroundArmor>10</GroundArmor>
+  <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
   <Weapon>IonDefenseCannon</Weapon>
   
   <!-- For localization in GameText.yaml -->

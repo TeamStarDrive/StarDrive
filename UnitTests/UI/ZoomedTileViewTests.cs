@@ -10,14 +10,20 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.UI;
 
 /// <summary>
-/// The zoomed tile view on the combat screen. A left click on a tile with a fight opens it, and still selects the
-/// squad under the cursor; the view fills the room right of the side panels at the field's shape, on the tile's own
-/// piece of the planet picture, cropped at the top and bottom and seen in perspective: the field's far edge
-/// is 80% of its near edge and everything on it is drawn smaller toward the back. Escape, a right click or its close
-/// button closes it without closing the combat screen; W, A, S and D (or the arrow keys) move it to the next tile, and
-/// any tile clicked on its small grid opens in its place; pointing at the small grid shows a tooltip that links the
-/// Ground Battle Codex entry. Clicks on the view stay on it, but a cursor merely resting on it leaves the keys to the
-/// rest of the game, and while a squad is dragged from orbit the view hides.
+/// The planet's field on the combat screen. At peace the screen shows the tile grid beside its side panels; it switches
+/// to the field by itself when a fight starts on the planet or when it opens during one, and only then: a click on the
+/// grid selects the building under it (3310, 3314). The field is drawn over the whole screen, fitted to the
+/// screen (3299, 3311); the mouse wheel zooms it toward the pointer, a little a notch, up to twice and back to the
+/// whole field, and a zoomed field moves by dragging it, also off the field, or with WASD or the arrow keys while the
+/// combat screen has the input, never past its edges (3334). It is seen in perspective: its far edge is 80% of its near edge and everything
+/// on it is drawn smaller toward the back. The assets panel stays at the top left over the field as over the grid,
+/// with no bar (3395). A right click or the field's close button
+/// brings back the grid without closing the combat screen, and the field stays closed until the
+/// next fight starts; once the fight is over it stays 2 s, then goes back to the grid by itself. Each switch takes
+/// 0.9 s: the planet's map and its grid fade out as the field fades in, at the same time, rising into place, and back
+/// the other way, the field fading as it sinks (3385, 3390, 3391). Escape leaves the combat screen for the universe,
+/// on the field as from the grid (3319). Clicks on the field stay on it, but a cursor merely
+/// resting on it leaves the keys to the rest of the game.
 /// </summary>
 [TestClass]
 public class ZoomedTileViewTests : StarDriveTest
@@ -63,6 +69,9 @@ public class ZoomedTileViewTests : StarDriveTest
         }
     }
 
+    void CloseWithRightClick()
+        => ClickAt(new Vector2(View.Rect.X + View.Rect.W / 2f, View.Rect.Bottom - 5f), right: true);
+
     void PressKey(Keys key)
     {
         try
@@ -78,43 +87,194 @@ public class ZoomedTileViewTests : StarDriveTest
         }
     }
 
-    PlanetGridSquare Tile(int x, int y) => Homeworld.GetTileByCoordinates(x, y);
+    void Scroll(Vector2 at, int notches)
+    {
+        Vector2 mouseBefore = MockInput.MousePos;
+        try
+        {
+            MockInput.MousePos = at;
+            Update();
+            for (int i = 0; i < System.Math.Abs(notches); ++i)
+            {
+                MockInput.ScrollWheel += notches > 0 ? 120 : -120;
+                Update();
+                Screen.HandleInput(Universe.Input);
+            }
+        }
+        finally
+        {
+            MockInput.MousePos = mouseBefore;
+            MockInput.ScrollWheel = 0;
+            Update();
+        }
+    }
 
-    Troop Place(string troopType, Empire owner, PlanetGridSquare tile)
+    void Drag(Vector2 from, Vector2 by)
+    {
+        Vector2 mouseBefore = MockInput.MousePos;
+        try
+        {
+            MockInput.MousePos = from;
+            Update();
+            MockInput.LeftMouse = ButtonState.Pressed;
+            Update();
+            Screen.HandleInput(Universe.Input);
+            MockInput.MousePos = new Vector2(from.X + by.X, from.Y + by.Y);
+            Update();
+            Screen.DidHandleInput = true;
+            Screen.Update(1 / 60f);
+        }
+        finally
+        {
+            MockInput.LeftMouse = ButtonState.Released;
+            MockInput.MousePos = mouseBefore;
+            Update();
+            Screen.Update(1 / 60f);
+        }
+    }
+
+    void Hold(Keys key, int frames, bool focused = true)
+    {
+        try
+        {
+            MockInput.KeysDown.Add(key);
+            for (int i = 0; i < frames; ++i)
+            {
+                Update();
+                Screen.DidHandleInput = focused;
+                Screen.Update(1 / 60f);
+            }
+        }
+        finally
+        {
+            MockInput.KeysDown.Clear();
+            Update();
+        }
+    }
+
+    void OpenField()
+    {
+        Fight();
+        Switch();
+        Assert.IsTrue(View.IsOpen, "setup: the fight shows the field");
+    }
+
+    [TestMethod]
+    public void TheWheelZoomsTheFieldTowardThePointerALittleANotchUpToTwiceAndBack()
+    {
+        OpenField();
+        var pointer = new Vector2(View.Rect.X + View.Rect.W * 0.3f, View.Rect.Y + View.Rect.H * 0.6f);
+        Scroll(pointer, 1);
+        AssertEqual(0.001f, ZoomedTileView.ZoomStep, View.Zoom, "a notch zooms in a little (3334)");
+        Assert.IsTrue(View.Zoomed(pointer).Distance(pointer) < 0.5f, "what was under the pointer stays under it");
+
+        Scroll(pointer, 10);
+        AssertEqual(0.001f, ZoomedTileView.MostZoom, View.Zoom, "up to twice, however far it is turned");
+        Assert.IsTrue(View.Zoomed(pointer).Distance(pointer) < 0.5f, "still toward the pointer");
+
+        Scroll(pointer, -10);
+        AssertEqual(1f, View.Zoom, "turned back, it shows the whole field");
+        Assert.AreEqual(Vector2.Zero, View.Pan, "as before");
+
+        Scroll(new Vector2(View.Rect.X + 20f, View.Rect.Y - 10f), 3);
+        AssertEqual(1f, View.Zoom, "the wheel off the field does not zoom it");
+    }
+
+    [TestMethod]
+    public void AZoomedFieldMovesByDraggingOrWithWasdButNeverPastItsEdges()
+    {
+        OpenField();
+        Vector2 middle = View.Rect.Center;
+        Drag(middle, new Vector2(80f, 40f));
+        Hold(Keys.D, 10);
+        Assert.AreEqual(Vector2.Zero, View.Pan, "the whole field does not move");
+
+        Scroll(middle, 4);
+        Vector2 pan = View.Pan;
+        Drag(middle, new Vector2(80f, 40f));
+        AssertEqual(0.5f, pan.X + 80f, View.Pan.X, "dragging moves the zoomed field with the pointer (3334)");
+        AssertEqual(0.5f, pan.Y + 40f, View.Pan.Y, "both ways");
+
+        pan = View.Pan;
+        Hold(Keys.D, 10);
+        Assert.IsTrue(View.Pan.X < pan.X - 1f, "D shows more of the right");
+        pan = View.Pan;
+        Hold(Keys.W, 10);
+        Assert.IsTrue(View.Pan.Y > pan.Y + 1f, "W more of the top");
+        pan = View.Pan;
+        Hold(Keys.Left, 10);
+        Assert.IsTrue(View.Pan.X > pan.X + 1f, "and the arrow keys as WASD");
+        pan = View.Pan;
+        Hold(Keys.D, 10, focused: false);
+        Assert.AreEqual(pan, View.Pan, "not while a window over the screen has the keys");
+
+        pan = View.Pan;
+        Drag(middle, new Vector2(-View.Rect.W, 0f));
+        Assert.IsTrue(View.Pan.X < pan.X - 100f, "a drag goes on when the pointer leaves the field");
+        View.Open();
+        AssertEqual(0.001f, ZoomedTileView.MostZoom, View.Zoom, "a fight starting while the field is open keeps its zoom");
+
+        for (int i = 0; i < 20; ++i)
+            Drag(middle, new Vector2(300f, 300f));
+        Assert.IsTrue(View.Zoomed(new Vector2(View.Rect.X, View.Rect.Y)).Distance(new Vector2(View.Rect.X, View.Rect.Y)) < 0.5f,
+                      "dragged far, it stops at the field's top left corner");
+        Hold(Keys.S, 600);
+        Hold(Keys.D, 600);
+        Assert.IsTrue(View.Zoomed(new Vector2(View.Rect.Right, View.Rect.Bottom)).Distance(new Vector2(View.Rect.Right, View.Rect.Bottom)) < 0.5f,
+                      "and with keys at its bottom right corner");
+
+        View.Close();
+        AssertEqual(1f, View.Zoom, "closed, the field forgets its zoom");
+    }
+
+    Troop Place(string troopType, Empire owner)
     {
         Troop troop = ResourceManager.CreateTroop(troopType, owner);
-        Homeworld.AddTroop(troop, tile);
-        Assert.IsTrue(tile.TroopsHere.ContainsRef(troop), $"setup: {troopType} of {owner.Name} is on the tile");
+        Homeworld.AddTroop(troop);
+        Assert.IsTrue(Homeworld.Troops.Contains(troop), $"setup: {troopType} of {owner.Name} is on the planet");
         return troop;
     }
 
-    PlanetGridSquare FightOn(PlanetGridSquare tile)
+    void Fight()
     {
-        Place("Space Marine", Enemy, tile);
-        Place("Space Marine", Player, tile);
-        Assert.IsTrue(TileFight.HasFight(tile, Homeworld), "setup: the tile has a fight");
-        return tile;
+        Place("Space Marine", Enemy);
+        Place("Space Marine", Player);
+        Assert.IsTrue(GroundFight.HasFight(Homeworld), "setup: the planet has a fight");
     }
 
-    PlanetGridSquare QuietTile(System.Func<PlanetGridSquare, bool> where = null)
+    PlanetGridSquare BuildingTile()
     {
-        return Homeworld.TilesList.First(t => t.NothingOnTile && (where == null || where(t)));
+        PlanetGridSquare built = Homeworld.TilesList.FirstOrDefault(t => t.BuildingOnTile);
+        return built ?? Troops.FieldSetup.PlaceBuilding(Homeworld, Homeworld.TilesList.First(t => t.NoBuildingOnTile));
     }
 
-    Rectangle GridRect => (Rectangle)typeof(CombatScreen).GetField("GridRect", Private).GetValue(Screen);
+    T Member<T>(string name) => (T)typeof(CombatScreen).GetField(name, Private).GetValue(Screen);
+
+    void Step() => Screen.Update(1 / 60f);
+
+    void StepFor(float seconds)
+    {
+        for (float t = 0f; t < seconds; t += 1 / 60f)
+            Step();
+    }
+
+    void Switch() => StepFor(CombatScreen.SwitchTime + 0.05f);
+
+    static bool Inside(UIElementV2 inner, UIElementV2 outer)
+        => inner.X >= outer.X && inner.Y >= outer.Y && inner.Right <= outer.Right && inner.Bottom <= outer.Bottom;
 
     [TestMethod]
-    public void TheViewFillsTheRoomRightOfThePanelsAtTheFieldsShape()
+    public void TheViewFitsItsRoomAtTheFieldsShape()
     {
         var wide = new RectF(470, 130, 1200, 867);
         RectF view = ZoomedTileView.Fit(wide, out float scale);
-        Assert.AreEqual(1200f, view.W, 0.01f, "at 1680 x 1050 the view takes the room's whole width");
-        Assert.AreEqual(wide.X, view.X, 0.01f, "from the panels");
-        Assert.AreEqual(wide.Bottom, view.Bottom, 0.01f, "its bottom on the grid's");
-        Assert.AreEqual(1200f / 212f, scale, 0.001f, "about 5.7 px for each unit of the field");
-        Assert.IsTrue(view.Y >= wide.Y, "and it stays below the title");
+        Assert.AreEqual(1200f, view.W, 0.01f, "where the room is narrow for the field, the view takes its whole width");
+        Assert.AreEqual(wide.X, view.X, 0.01f, "from its left");
+        Assert.AreEqual(wide.Bottom, view.Bottom, 0.01f, "its bottom on the room's");
+        Assert.AreEqual(1200f / ZoomedTileView.Width, scale, 0.001f, "the field and its side room across the room's width");
+        Assert.IsTrue(view.Y >= wide.Y, "and it stays inside the room");
 
-        var tall = new RectF(480, 130, 1600, 897);
+        var tall = new RectF(480, 130, 2400, 897);
         view = ZoomedTileView.Fit(tall, out scale);
         Assert.AreEqual(tall.H, view.H, 0.01f, "where the room is wide and low, the view takes its whole height");
         Assert.IsTrue(view.W < tall.W, "and less than its width");
@@ -123,232 +283,328 @@ public class ZoomedTileViewTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheFieldIs200By120AndUnitsKeepTheSizeOnScreenTheyHadOnAFieldHalfAsBig()
+    public void TheFieldIs250By120WithAStagingArea50WideAtItsLeft()
     {
-        Assert.AreEqual(200f, TileFight.FieldWidth, "the field is 200 units across");
-        Assert.AreEqual(120f, TileFight.FieldDepth, "and 120 deep");
-
-        var room = new RectF(480, 130, 1200, 2000);
-        ZoomedTileView.Fit(room, out float scale);
-        float oldScale = 1200f / 106f;
-        Assert.AreEqual(3.375f * oldScale, ZoomedTileView.FrameSize * scale, 0.01f,
-                        "a unit's frame takes as many pixels as its 3.375 units did on the 100 by 60 field");
-        Assert.AreEqual(0.79f * oldScale, ZoomedTileShots.ShotHeight * scale, 0.02f, "and so does its chest height");
-        Assert.AreEqual(1.125f * oldScale, ZoomedTileView.BarWidth * scale, 0.01f, "and its health bar");
-        Assert.AreEqual(3f * oldScale, ZoomedTileShots.MissOffset * scale, 0.01f, "and a miss lands as far beside it");
-        Assert.AreEqual(62.5f * oldScale, ZoomedTileView.Depth * scale, 0.01f,
-                        "the view keeps its margins, while the field in perspective shows 0.875 of its depth");
-        Assert.AreEqual(4f * oldScale / 2f, ZoomedTileShots.TracerLength * scale, 0.01f,
-                        "while a projectile, still 4 units long, draws at half the size it had");
-    }
-
-    [TestMethod]
-    public void TheFieldShowsItsTilesPieceOfThePlanetPictureUnsquashedAndCroppedTopAndBottom()
-    {
-        const float width = 960f, height = 540f;
-        const float tileWidth = width / 7f, tileHeight = height / 5f;
-        PlanetGridSquare tile = Tile(3, 2);
-        Vector2 PictureAt(float x, float y) => ZoomedTileView.PictureOf(tile, width, height, x, y);
-
-        Vector2 left = PictureAt(0f, TileFight.MiddleY);
-        Vector2 right = PictureAt(TileFight.FieldWidth, TileFight.MiddleY);
-        Assert.AreEqual(3 * tileWidth, left.X, 0.01f, "the field's left edge is the tile's left edge in the picture");
-        Assert.AreEqual(4 * tileWidth, right.X, 0.01f, "its right edge the tile's right edge");
-        Assert.AreEqual(2.5f * tileHeight, left.Y, 0.01f, "and its middle the tile's middle");
-
-        Vector2 back = PictureAt(TileFight.MiddleX, 0f);
-        Vector2 front = PictureAt(TileFight.MiddleX, TileFight.FieldDepth);
-        Assert.AreEqual((right.X - left.X) / TileFight.FieldWidth, (front.Y - back.Y) / TileFight.FieldDepth, 0.0001f,
-            "a unit of depth is as long in the picture as a unit across");
-        Assert.IsTrue(back.Y > 2 * tileHeight && front.Y < 3 * tileHeight,
-            "so the field shows the middle of the tile's piece, cropped at its top and bottom");
+        Assert.AreEqual(250f, GroundFight.FieldWidth, "the field is 250 units across");
+        Assert.AreEqual(50f, GroundFight.StagingWidth, "the staging area the left 50 of it");
+        Assert.AreEqual(200f, GroundFight.BattleWidth, "the battlefield the other 200");
+        Assert.AreEqual(120f, GroundFight.FieldDepth, "and 120 deep");
+        Assert.AreEqual(GroundFight.FieldWidth / 2f, ZoomedTileView.CenterX, "the view is centered on the whole field");
     }
 
     [TestMethod]
     public void TheFieldIsSeenInPerspectiveWithItsFarEdge80PercentOfItsNearEdge()
     {
         Vector2 backLeft = View.FieldToScreen(0f, 0f);
-        Vector2 backRight = View.FieldToScreen(TileFight.FieldWidth, 0f);
-        Vector2 frontLeft = View.FieldToScreen(0f, TileFight.FieldDepth);
-        Vector2 frontRight = View.FieldToScreen(TileFight.FieldWidth, TileFight.FieldDepth);
+        Vector2 backRight = View.FieldToScreen(GroundFight.FieldWidth, 0f);
+        Vector2 frontLeft = View.FieldToScreen(0f, GroundFight.FieldDepth);
+        Vector2 frontRight = View.FieldToScreen(GroundFight.FieldWidth, GroundFight.FieldDepth);
         Assert.AreEqual(View.Field.W, frontRight.X - frontLeft.X, 0.01f, "the near edge spans the field's whole width");
         Assert.AreEqual(View.Field.X, frontLeft.X, 0.01f, "from its left");
         Assert.AreEqual(0.8f * View.Field.W, backRight.X - backLeft.X, 0.01f, "the far edge is 80% of the near edge");
         Assert.AreEqual(View.Field.CenterX, (backLeft.X + backRight.X) / 2f, 0.01f, "and centered over it");
         Assert.AreEqual(View.Field.Y, backLeft.Y, 0.01f, "the far edge is the field's top");
         Assert.AreEqual(View.Field.Bottom, frontLeft.Y, 0.01f, "the near edge its bottom");
-        Assert.AreEqual(TileFight.FieldDepth * 0.875f * View.Scale, View.Field.H, 0.01f, "the field shows 0.875 of its depth");
+        Assert.AreEqual(GroundFight.FieldDepth * 0.875f * View.Scale, View.Field.H, 0.01f, "the field shows 0.875 of its depth");
 
-        Vector2 middle = View.FieldToScreen(TileFight.MiddleX, TileFight.MiddleY);
+        Vector2 middle = View.FieldToScreen(ZoomedTileView.CenterX, GroundFight.MiddleY);
         Assert.AreEqual(View.Field.CenterX, middle.X, 0.01f, "the field's middle is the outline's middle across");
         Assert.AreEqual(View.Field.CenterY, middle.Y, 0.01f, "and halfway down, depth running evenly");
-        Assert.AreEqual(0.9f * View.Scale, View.ScaleAt(TileFight.MiddleY), 0.0001f, "where things are drawn at 90%");
+        Assert.AreEqual(0.9f * View.Scale, View.ScaleAt(GroundFight.MiddleY), 0.0001f, "where things are drawn at 90%");
 
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
-        Assert.AreEqual(0.8f * View.UnitSizeAt(marine, TileFight.FieldDepth), View.UnitSizeAt(marine, 0f), 0.0001f,
+        Assert.AreEqual(0.8f * View.UnitSizeAt(marine, GroundFight.FieldDepth), View.UnitSizeAt(marine, 0f), 0.0001f,
                         "a unit at the far edge is drawn at 80% of its size at the near edge");
-        Assert.AreEqual(ZoomedTileView.DrawSizeOf(marine) * View.Scale, View.UnitSizeAt(marine, TileFight.FieldDepth), 0.0001f,
+        Assert.AreEqual(ZoomedTileView.DrawSizeOf(marine) * View.Scale, View.UnitSizeAt(marine, GroundFight.FieldDepth), 0.0001f,
                         "and at the near edge at its full size");
     }
 
     [TestMethod]
-    public void AClickAnywhereInATilesCellFindsThatTileAndOneOnALineFindsNone()
+    public void TheFieldFillsTheScreenFittedToItWithNoScrolling()
     {
-        for (int i = 0; i < Homeworld.TilesList.Count; ++i)
-        {
-            PlanetGridSquare tile = Homeworld.TilesList[i];
-            Assert.AreSame(tile, Screen.TileAt(tile.ClickRect.CenterF), $"the middle of tile {tile.X}, {tile.Y}");
-        }
+        var room = new RectF(CombatScreen.FieldLeft, CombatScreen.FieldTop, Screen.ScreenWidth - 2f * CombatScreen.FieldLeft,
+                             Screen.ScreenHeight - CombatScreen.FieldTop - CombatScreen.FieldLeft);
+        RectF fitted = ZoomedTileView.Fit(room, out float scale);
+        Assert.AreEqual(fitted, View.Rect, "the field takes the screen under the planet's name, at the field's shape");
+        Assert.AreEqual(scale, View.Scale, 0.0001f, "at the scale that fits it");
+        Assert.IsTrue(View.Rect.Bottom <= Screen.ScreenHeight, "and its near edge is on the screen");
+        Assert.IsTrue(View.FieldToScreen(0f, GroundFight.FieldDepth).X >= 0f, "the staging area's near corner is on the screen");
+        Assert.IsTrue(View.FieldToScreen(GroundFight.FieldWidth, GroundFight.FieldDepth).X <= Screen.ScreenWidth,
+                      "and the battlefield's, so the whole field shows with no scrolling");
 
-        Rectangle grid = GridRect;
-        float rowTwo = grid.Y + 167.5f;
-        Assert.AreSame(Tile(3, 2), Screen.TileAt(new Vector2(grid.X + 639.5f, rowTwo)), "setup: the middle of tile 3, 2");
-        int lineX = -1;
-        for (int x = 639; x > 500; --x)
-        {
-            if (Screen.TileAt(new Vector2(grid.X + x + 0.5f, rowTwo)) == null)
-            {
-                lineX = x;
-                break;
-            }
-        }
-        Assert.IsTrue(lineX > 0, "there is a line left of tile 3, 2");
-        Assert.AreSame(Tile(2, 2), Screen.TileAt(new Vector2(grid.X + lineX - 10.5f, rowTwo)), "past the line is tile 2, 2");
-        Assert.IsNull(Screen.TileAt(new Vector2(grid.X + 639.5f, grid.Y + 0.5f)), "the grid's top line is no tile");
-        Assert.IsNull(Screen.TileAt(new Vector2(grid.X - 5f, rowTwo)), "nor is anything off the grid");
+        ZoomedTileView.Fit(new RectF(CombatScreen.FieldLeft, CombatScreen.FieldTop, 1920f - 2f * CombatScreen.FieldLeft,
+                                     1080f - CombatScreen.FieldTop - CombatScreen.FieldLeft), out float hd);
+        Assert.AreEqual(7.25f, hd, 0.01f, "on a 1920 x 1080 screen 7.25 px a field unit, fitted to its width");
+        Assert.AreEqual(49f, ZoomedTileView.FrameSize * hd, 0.5f, "a soldier's frame 49 px");
     }
 
     [TestMethod]
-    public void AClickOnAFightingTileOpensItsViewAndStillSelectsTheSquadUnderTheCursor()
+    public void AClickOnTheGridSelectsTheBuildingAndNeverOpensTheField()
     {
-        PlanetGridSquare tile = FightOn(QuietTile());
-        Troop squad = tile.TroopsHere[1];
-        squad.SetCombatScreenRect(tile, 64);
-        Assert.AreSame(tile, Screen.TileAt(squad.ClickRect.CenterF), "setup: the squad stands in the tile's cell");
-
-        ClickAt(squad.ClickRect.CenterF);
-        Assert.AreSame(tile, View.Tile, "the fight opens");
-        Assert.AreSame(tile, Screen.ActiveTile, "and the tile is selected for the left panel");
-    }
-
-    [TestMethod]
-    public void AClickOnATileWithoutAFightOpensNothing()
-    {
-        PlanetGridSquare tile = QuietTile();
-        Place("Space Marine", Player, tile);
+        PlanetGridSquare tile = BuildingTile();
+        Place("Space Marine", Player);
         ClickAt(tile.ClickRect.CenterF);
-        Assert.IsFalse(View.IsOpen, "a tile with only the player's squad opens nothing");
+        Assert.AreSame(tile, Screen.ActiveTile, "a click on a building selects it for the left panel");
+        Assert.IsFalse(View.IsOpen, "and opens no field, though the planet has a squad: the field opens only by itself");
 
-        PlanetGridSquare empty = QuietTile();
-        ClickAt(empty.ClickRect.CenterF);
-        Assert.IsFalse(View.IsOpen, "nor does an empty one");
+        Fight();
+        Switch();
+        CloseWithRightClick();
+        Step();
+        Assert.IsFalse(View.IsOpen, "setup: the field is closed during a fight");
+        ClickAt(tile.ClickRect.CenterF);
+        Assert.IsFalse(View.IsOpen, "a click on the grid does not open it during a fight either");
     }
 
     [TestMethod]
-    public void EscapeARightClickOrTheCloseButtonClosesTheViewAndNotTheCombatScreen()
+    public void TheFieldOpensByItselfWhenTheCombatScreenOpensDuringAFight()
     {
-        PlanetGridSquare tile = FightOn(QuietTile());
-        View.Open(tile);
-        PressKey(Keys.Escape);
-        Assert.IsFalse(View.IsOpen, "Escape closes the view");
+        Assert.IsFalse(View.IsOpen, "setup: a quiet planet's screen opens on the grid");
+        Fight();
+        var screen = new CombatScreen(Universe, Homeworld);
+        Assert.IsTrue(screen.ZoomedTile.IsOpen, "during a fight the screen opens on the field");
+    }
+
+    [TestMethod]
+    public void TheScreenSwitchesToTheFieldWhenAFightStartsAndBackToTheGridWhenTheFieldIsClosed()
+    {
+        Place("Space Marine", Player);
+        Step();
+        Assert.IsFalse(View.IsOpen, "a planet with a squad and no fight stays on the grid");
+        Assert.IsFalse(Screen.ShowsField, "with its side panels");
+
+        Troop raiders = Place("Space Marine", Enemy);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: a fight starts");
+        Switch();
+        Assert.IsTrue(View.IsOpen, "a fight starting while the screen is open switches it to the field");
+        Assert.IsTrue(Screen.ShowsField, "over the whole screen");
+
+        CloseWithRightClick();
+        Step();
+        Assert.IsFalse(View.IsOpen, "a right click closes it during the fight");
+        Assert.IsFalse(Screen.ShowsField, "and brings back the grid");
+        Step();
+        Assert.IsFalse(View.IsOpen, "and it stays closed while that fight goes on");
+
+        raiders.KillTroop(Homeworld);
+        Homeworld.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
+        Assert.IsFalse(Homeworld.Troops.Field.Fighting, "setup: the fight is over");
+        Step();
+        StepFor(CombatScreen.FieldCloseDelay + 0.1f);
+        Assert.IsFalse(Screen.Switching, "a field closed during the fight has nothing to go back from when it ends");
+        Troop more = Place("Space Marine", Enemy);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: another fight starts");
+        Switch();
+        Assert.IsTrue(View.IsOpen, "the next fight switches the screen to the field again");
+
+        more.KillTroop(Homeworld);
+        Homeworld.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
+        Assert.IsFalse(Homeworld.Troops.Field.Fighting, "setup: the fight is over");
+        Step();
+        Assert.IsTrue(View.IsOpen, "once the fight is over the field stays a moment");
+        StepFor(CombatScreen.FieldCloseDelay + CombatScreen.SwitchTime + 0.1f);
+        Assert.IsFalse(View.IsOpen, "then goes back to the grid by itself (3385)");
+        Assert.IsFalse(Screen.ShowsField, "with its side panels");
+    }
+
+    [TestMethod]
+    public void TheGridFadesAwayAndTheFieldFadesInRisingIntoPlaceAndBackWhenTheFightIsOver()
+    {
+        Place("Space Marine", Player);
+        Step();
+        Troop raiders = Place("Space Marine", Enemy);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: a fight starts");
+        Step();
+        Assert.IsTrue(Screen.Switching, "a fight starting starts the switch to the field (3390)");
+        Assert.IsTrue(View.IsOpen, "the field opens at once, to take the fight's shots");
+        StepFor(CombatScreen.SwitchTime * 0.3f);
+        Assert.IsFalse(Screen.ShowsField, "for the switch's first half the side panels stay");
+        Assert.IsTrue(Screen.GridSwitchAlpha < 1f && Screen.FieldSwitchAlpha > 0f,
+                      $"the map and its grid fading away as the field fades in: {Screen.GridSwitchAlpha}, {Screen.FieldSwitchAlpha}");
+        AssertEqual(0.0001f, 1f, Screen.GridSwitchAlpha + Screen.FieldSwitchAlpha, "at the same time, one as much as the other (3391)");
+        StepFor(CombatScreen.SwitchTime * 0.4f);
+        Assert.IsTrue(Screen.ShowsField, "past its middle the field's layout takes over");
+        Assert.IsTrue(Screen.FieldSwitchAlpha > Screen.GridSwitchAlpha && Screen.FieldSwitchAlpha < 1f,
+                      $"the field more there than the map, still fading in: {Screen.FieldSwitchAlpha}");
+        AssertEqual(0.0001f, 1f, Screen.GridSwitchAlpha + Screen.FieldSwitchAlpha, "the map fading out as much as the field fades in");
+        Assert.IsTrue(Screen.FieldSwitchDrop > 0f, $"from below, rising into place: {Screen.FieldSwitchDrop} px");
+        StepFor(CombatScreen.SwitchTime * 0.4f);
+        Assert.IsFalse(Screen.Switching, "the switch takes 0.9 s");
+        AssertEqual(1f, Screen.FieldSwitchAlpha, "and leaves the field whole");
+        AssertEqual(0f, Screen.FieldSwitchDrop, "in its place");
+
+        raiders.KillTroop(Homeworld);
+        Homeworld.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
+        Assert.IsFalse(Homeworld.Troops.Field.Fighting, "setup: the fight is over");
+        Step();
+        StepFor(CombatScreen.FieldCloseDelay - 0.2f);
+        Assert.IsTrue(View.IsOpen, "the field stays 2 s after the fight");
+        Assert.IsFalse(Screen.Switching, "before it switches back");
+        StepFor(0.2f + CombatScreen.SwitchTime * 0.3f);
+        Assert.IsTrue(Screen.Switching, "then the switch plays back");
+        Assert.IsTrue(Screen.ShowsField, "the field's layout staying for its first half");
+        Assert.IsTrue(Screen.FieldSwitchAlpha < 1f && Screen.FieldSwitchDrop > 0f,
+                      $"the field fading as it sinks: {Screen.FieldSwitchAlpha}, {Screen.FieldSwitchDrop} px");
+        StepFor(CombatScreen.SwitchTime * 0.4f);
+        Assert.IsFalse(Screen.ShowsField, "past its middle the side panels come back");
+        Assert.IsTrue(Screen.GridSwitchAlpha > 0f, $"and the map and its grid fade back in: {Screen.GridSwitchAlpha}");
+        StepFor(CombatScreen.SwitchTime * 0.4f);
+        Assert.IsFalse(Screen.Switching, "the switch back takes 0.9 s too");
+        Assert.IsFalse(View.IsOpen, "and closes the field at its end");
+        AssertEqual(1f, Screen.GridSwitchAlpha, "leaving the map whole");
+    }
+
+    [TestMethod]
+    public void AFightStartingAgainBeforeTheFieldHasGoneTurnsTheSwitchAroundAndKeepsIt()
+    {
+        Troop raiders = Place("Space Marine", Enemy);
+        Place("Space Marine", Player);
+        Switch();
+        Assert.IsTrue(View.IsOpen, "setup: the fight shows the field");
+        raiders.KillTroop(Homeworld);
+        Homeworld.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
+        Step();
+        StepFor(CombatScreen.FieldCloseDelay + CombatScreen.SwitchTime * 0.25f);
+        Assert.IsTrue(Screen.Switching && View.IsOpen, "setup: the field is switching back");
+
+        float before = Screen.FieldSwitchAlpha;
+        Place("Space Marine", Enemy);
+        Assert.IsTrue(Homeworld.Troops.Field.Fighting, "setup: another fight starts");
+        Step();
+        Assert.IsTrue(Screen.Switching, "a fight starting again turns the switch back around (3394)");
+        AssertEqual(0.05f, before, Screen.FieldSwitchAlpha, "from where it was, with no jump");
+        StepFor(CombatScreen.SwitchTime / 2f);
+        Assert.IsTrue(Screen.FieldSwitchAlpha > before, $"the field coming back: {Screen.FieldSwitchAlpha}");
+        StepFor(CombatScreen.SwitchTime * 2f);
+        Assert.IsFalse(Screen.Switching, "setup: the switch is over");
+        Assert.IsTrue(View.IsOpen, "and the field stays for the new fight");
+        AssertEqual(1f, Screen.FieldSwitchAlpha, "whole");
+    }
+
+    [TestMethod]
+    public void EachFrameOfTheSwitchBackTheLayoutMatchesItSoDrawingNeverShowsAPanelBeforeItsUpdate()
+    {
+        Troop raiders = Place("Space Marine", Enemy);
+        Place("Space Marine", Player);
+        Switch();
+        raiders.KillTroop(Homeworld);
+        Homeworld.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
+        StepFor(CombatScreen.FieldCloseDelay + 0.05f);
+        Assert.IsTrue(Screen.Switching && Screen.ShowsField, "setup: the field switches back to the grid");
+
+        bool flipped = false;
+        for (int frame = 0; frame < 70; ++frame)
+        {
+            Step();
+            AssertEqual(Screen.FieldShown, Screen.ShowsField,
+                        $"frame {frame}: the update arranges the panels for the switch as it is drawn, so drawing never changes them");
+            flipped |= !Screen.ShowsField;
+        }
+        Assert.IsTrue(flipped, "setup: the switch back brought the grid's layout back");
+    }
+
+    [TestMethod]
+    public void ClosingTheFieldDuringTheSwitchEndsIt()
+    {
+        Fight();
+        Step();
+        StepFor(CombatScreen.SwitchTime * 0.6f);
+        Assert.IsTrue(Screen.Switching && View.IsOpen, "setup: the field is switching in");
+        CloseWithRightClick();
+        Step();
+        Assert.IsFalse(Screen.Switching, "a right click on the field ends the switch");
+        Assert.IsFalse(Screen.ShowsField, "and brings back the grid");
+    }
+
+    [TestMethod]
+    public void TheScreenSoundsDistantBlastsOnlyWhileItsFightGoesOnUnpaused()
+    {
+        UState.Paused = false;
+        Place("Space Marine", Player);
+        for (int i = 0; i < 160; ++i)
+            Screen.Update(0.25f);
+        AssertEqual(0, Screen.RumblesPlayed, "none at peace");
+
+        Troop raiders = Place("Space Marine", Enemy);
+        for (int i = 0; i < 160; ++i)
+            Screen.Update(0.25f);
+        int during = Screen.RumblesPlayed;
+        Assert.IsTrue(during > 2, $"a fight sounds them now and then (3384): {during} in 40 s");
+
+        UState.Paused = true;
+        for (int i = 0; i < 160; ++i)
+            Screen.Update(0.25f);
+        AssertEqual(during, Screen.RumblesPlayed, "none while the game is paused");
+
+        UState.Paused = false;
+        raiders.KillTroop(Homeworld);
+        Homeworld.Troops.UpdateFight(new FixedSimTime(0.01f), out _);
+        for (int i = 0; i < 160; ++i)
+            Screen.Update(0.25f);
+        AssertEqual(during, Screen.RumblesPlayed, "nor once the fight is over");
+    }
+
+    [TestMethod]
+    public void TheAssetsPanelStaysAtTheTopLeftOverTheGridAndTheFieldWithNoBar()
+    {
+        var panel = Member<UIElementV2>("AssetPanel");
+        var list = Member<UIElementV2>("AssetList");
+        Vector2 home = panel.Pos;
+        Assert.AreEqual(new Vector2(CombatScreen.PanelLeft, CombatScreen.PanelTop), home, "setup: on the grid the assets panel is at the top left");
+        Assert.IsTrue(panel.Visible, "and shows");
+
+        View.Open();
+        Step();
+        Assert.IsTrue(Screen.ShowsField, "setup: the field is open");
+        Assert.AreEqual(home, panel.Pos, "over the field the panel stays where it was");
+        Assert.IsTrue(panel.Visible, "and shows, with no bar and no button to drop it");
+        Assert.IsTrue(Inside(list, panel), "its list with it");
+
+        CloseWithRightClick();
+        Step();
+        Assert.IsFalse(Screen.ShowsField, "a right click closes the field");
+        Assert.AreEqual(home, panel.Pos, "and the panel is still there over the grid");
+        Assert.IsTrue(panel.Visible, "showing");
+    }
+
+    [TestMethod]
+    public void ARightClickOrTheCloseButtonClosesTheViewAndEscapeLeavesTheCombatScreen()
+    {
+        Fight();
+        View.Open();
+        CloseWithRightClick();
+        Assert.IsFalse(View.IsOpen, "a right click closes the view");
         Assert.IsFalse(Screen.IsExiting, "and leaves the combat screen open");
 
-        View.Open(tile);
-        ClickAt(new Vector2(View.Rect.X + View.Rect.W / 2f, View.Rect.Bottom - 5f), right: true);
-        Assert.IsFalse(View.IsOpen, "a right click closes it");
-        Assert.IsFalse(Screen.IsExiting, "and leaves the combat screen open");
-
-        View.Open(tile);
+        View.Open();
         ClickAt(new Vector2(View.Rect.Right - 14f, View.Rect.Y + 14f));
         Assert.IsFalse(View.IsOpen, "its close button closes it");
         Assert.IsFalse(Screen.IsExiting, "and leaves the combat screen open");
 
+        View.Open();
         PressKey(Keys.Escape);
-        Assert.IsTrue(Screen.IsExiting, "with the view closed, Escape closes the combat screen as before");
+        Assert.IsTrue(Screen.IsExiting, "Escape in the middle of a fight leaves the combat screen, back to the universe");
     }
 
     [TestMethod]
-    public void WASDAndTheArrowKeysMoveTheViewToTheNextTileAndStopAtTheEdge()
+    public void EscapeFromTheGridLeavesTheCombatScreenAsBefore()
     {
-        View.Open(FightOn(Tile(3, 2)));
-        PressKey(Keys.D);
-        Assert.AreSame(Tile(4, 2), View.Tile, "D moves right, to a tile without a fight too");
-        PressKey(Keys.S);
-        Assert.AreSame(Tile(4, 3), View.Tile, "S moves down");
-        PressKey(Keys.A);
-        Assert.AreSame(Tile(3, 3), View.Tile, "A moves left");
-        PressKey(Keys.W);
-        Assert.AreSame(Tile(3, 2), View.Tile, "W moves up");
-        PressKey(Keys.Up);
-        PressKey(Keys.Up);
-        Assert.AreSame(Tile(3, 0), View.Tile, "the arrow keys move it too");
-        PressKey(Keys.W);
-        Assert.AreSame(Tile(3, 0), View.Tile, "and at the grid's edge it stays");
-        Assert.IsFalse(Screen.IsExiting, "the keys leave the combat screen open");
-    }
-
-    [TestMethod]
-    public void AnyTileClickedOnTheSmallGridOpensInPlaceOfTheOpenOne()
-    {
-        PlanetGridSquare first = FightOn(QuietTile());
-        PlanetGridSquare second = FightOn(QuietTile());
-        PlanetGridSquare quiet = QuietTile();
-        View.Open(first);
-
-        ClickAt(View.MiniCell(second.X, second.Y).Center);
-        Assert.AreSame(second, View.Tile, "the other fight opens");
-        ClickAt(View.MiniCell(quiet.X, quiet.Y).Center);
-        Assert.AreSame(quiet, View.Tile, "and so does a tile without a fight");
-        ClickAt(View.Field.Center);
-        Assert.AreSame(quiet, View.Tile, "a click off the small grid keeps the open tile");
-    }
-
-    [TestMethod]
-    public void PointingAtTheSmallGridExplainsItAndLinksTheGroundBattleEntry()
-    {
-        View.Open(FightOn(QuietTile()));
-        Vector2 mouseBefore = MockInput.MousePos;
-        try
-        {
-            ToolTip.Clear();
-            MockInput.MousePos = View.Field.Center;
-            Update();
-            Screen.HandleInput(Universe.Input);
-            Assert.IsNull(ToolTip.GetActiveCodexUid(), "setup: no tooltip over the field");
-
-            MockInput.MousePos = View.MiniCell(0, 0).Center;
-            Update();
-            Screen.HandleInput(Universe.Input);
-            AssertEqual("ground_combat_battle", ToolTip.GetActiveCodexUid(),
-                        "the small grid's tooltip opens the Ground Battle entry with F1");
-        }
-        finally
-        {
-            ToolTip.Clear();
-            MockInput.MousePos = mouseBefore;
-            Update();
-        }
-    }
-
-    [TestMethod]
-    public void OnTheCombatScreenTheViewSitsRightOfTheInOrbitListOnTheGridsBottom()
-    {
-        var orbit = (UIElementV2)typeof(CombatScreen).GetField("OrbitSL", Private).GetValue(Screen);
-        Assert.IsTrue(View.Rect.X > orbit.Rect.Right, "right of the In Orbit list");
-        Assert.IsTrue(View.Rect.Right <= Screen.ScreenWidth, "within the screen");
-        Assert.AreEqual(GridRect.Bottom, View.Rect.Bottom, 0.01f, "with its bottom on the grid's");
+        Assert.IsFalse(View.IsOpen, "setup: the grid");
+        PressKey(Keys.Escape);
+        Assert.IsTrue(Screen.IsExiting, "Escape from the grid leaves the combat screen");
     }
 
     [TestMethod]
     public void ClicksOnTheViewStayOnItButHoveringItLeavesTheKeysToTheRestOfTheGame()
     {
-        PlanetGridSquare open = FightOn(QuietTile(t => !View.Rect.HitTest(t.ClickRect.CenterF)));
-        PlanetGridSquare under = FightOn(QuietTile(t => View.Rect.HitTest(t.ClickRect.CenterF)
-                                                     && !View.MiniGrid.HitTest(t.ClickRect.CenterF)));
-        View.Open(open);
+        Fight();
+        PlanetGridSquare under = BuildingTile();
+        View.Open();
+        Assert.IsTrue(View.Rect.HitTest(under.ClickRect.CenterF), "setup: the building's tile lies under the field");
 
         ClickAt(under.ClickRect.CenterF);
-        Assert.AreSame(open, View.Tile, "a click on the view does not reach the fight under it");
+        Assert.IsTrue(View.IsOpen, "a click on the view keeps it open");
+        Assert.IsNull(Screen.ActiveTile, "and does not reach the building under it");
 
         Vector2 mouseBefore = MockInput.MousePos;
         try
@@ -364,58 +620,5 @@ public class ZoomedTileViewTests : StarDriveTest
             MockInput.MousePos = mouseBefore;
             Update();
         }
-    }
-
-    [TestMethod]
-    public void OpeningAFightByAClickOffItsSquadsClearsTheSelectionAsAnyEmptyClickDoes()
-    {
-        PlanetGridSquare first = FightOn(QuietTile(t => !View.Rect.HitTest(t.ClickRect.CenterF)));
-        PlanetGridSquare second = FightOn(QuietTile(t => !View.Rect.HitTest(t.ClickRect.CenterF)));
-        Troop squad = first.TroopsHere[1];
-        squad.SetCombatScreenRect(first, 64);
-        ClickAt(squad.ClickRect.CenterF);
-        Assert.AreSame(first, Screen.ActiveTile, "setup: the first tile's squad is selected");
-
-        ClickAt(second.ClickRect.CenterF);
-        Assert.AreSame(second, View.Tile, "the second fight opens");
-        Assert.IsNull(Screen.ActiveTile, "and the first tile's squad is no longer selected, as on any click off a squad");
-    }
-
-    [TestMethod]
-    public void WhileASquadIsDraggedFromOrbitTheViewHidesAndItComesBackWhenTheButtonIsUp()
-    {
-        PlanetGridSquare open = FightOn(QuietTile(t => !View.Rect.HitTest(t.ClickRect.CenterF)));
-        PlanetGridSquare under = FightOn(QuietTile(t => View.Rect.HitTest(t.ClickRect.CenterF)
-                                                     && !View.MiniGrid.HitTest(t.ClickRect.CenterF)));
-        View.Open(open);
-        FieldInfo dragging = typeof(CombatScreen).GetField("IsDraggingTroop", Private);
-        FieldInfo hovered = typeof(CombatScreen).GetField("HoveredSquare", Private);
-        Vector2 mouseBefore = MockInput.MousePos;
-        try
-        {
-            MockInput.MousePos = under.ClickRect.CenterF;
-            MockInput.LeftMouse = ButtonState.Pressed;
-            Update();
-            Update();
-            dragging.SetValue(Screen, true);
-            Screen.HandleInput(Universe.Input);
-            Assert.AreSame(under, hovered.GetValue(Screen), "while the squad is dragged, the tile under the view is the one pointed at");
-
-            MockInput.LeftMouse = ButtonState.Released;
-            Update();
-            Screen.HandleInput(Universe.Input);
-            Assert.IsFalse((bool)dragging.GetValue(Screen), "with the button up the drag is over, even if the list never ended it");
-            Assert.IsNull(hovered.GetValue(Screen), "and the view is back over the tile");
-        }
-        finally
-        {
-            MockInput.LeftMouse = ButtonState.Released;
-            MockInput.MousePos = mouseBefore;
-            Update();
-        }
-
-        PressKey(Keys.Escape);
-        Assert.IsFalse(View.IsOpen, "Escape closes the view again");
-        Assert.IsFalse(Screen.IsExiting, "not the combat screen");
     }
 }

@@ -5,23 +5,25 @@
 
   <UID>Plasma Thrower</UID>
   <NameIndex>7326</NameIndex>
-  <DamageAmount>2.5</DamageAmount>
-  <HitChance>45</HitChance>
-  <CritChance>5</CritChance>
-  <FireDelay>1</FireDelay>
+  <GroundDamageSoft>5</GroundDamageSoft>
+  <GroundDamageHard>10</GroundDamageHard>
+  <HitChance>60</HitChance>
+  <CritChance>3</CritChance>
+  <FireDelay>0.1</FireDelay>
   <GroundTarget>Units</GroundTarget>
   <GroundEffectiveRange>10</GroundEffectiveRange>
   <GroundMaxRange>20</GroundMaxRange>
   <GroundArmorPiercing>1</GroundArmorPiercing>
-  <GroundSpeed>-0.5</GroundSpeed>
-  <GroundCost>6</GroundCost>
-  <GroundMount>Infantry</GroundMount>
+  <GroundSpeed>-1</GroundSpeed>
+  <GroundCost>4</GroundCost>
+  <GroundMount>I</GroundMount>
+  <Hits>x</Hits>
   <GroundPicture>GroundWeapons/PlasmaThrower</GroundPicture>
-  <ProjectileSpeed>40</ProjectileSpeed>
+  <ProjectileSpeed>200</ProjectileSpeed>
 
   <FireCueName>sd_weapon_flame_start_01</FireCueName>
   <DieCue>sd_weapon_impact_explode_01</DieCue>
-  <ProjectileTexturePath>blank</ProjectileTexturePath>
+  <ProjectileTexturePath>projBall_02_green</ProjectileTexturePath>
   <ModelPath>projTear</ModelPath>
   <WeaponType>Plasma</WeaponType>
   <WeaponTrailEffect>Plasma</WeaponTrailEffect>
