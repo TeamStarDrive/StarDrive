@@ -6430,7 +6430,7 @@ namespace Ship_Game
         ScrapBuildingConfirm = 7300,
         /// <summary>Enable UI Scale</summary>
         EnableUIScale = 7301,
-        /// <summary>Makes menus, buttons and text bigger, for high resolution screens. Choose how much bigger in the list beside it.</summary>
+        /// <summary>Draws the game at your display's own pixels, with menus, buttons and text as many times bigger as the list beside it says. At 1x they keep their usual size.</summary>
         EnableUIScaleTip = 7302,
         /// <summary>UI Scale needs a resolution of at least 1920x1080. A window's title bar takes some of that height.</summary>
         UIScaleTooSmallTip = 7303,

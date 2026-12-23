@@ -22063,11 +22063,11 @@ EnableUIScale:
  PTB: "Escalar interface"
 EnableUIScaleTip:
  Id: 7302
- ENG: "Makes menus, buttons and text bigger, for high resolution screens. Choose how much bigger in the list beside it."
- RUS: "Увеличивает меню, кнопки и текст для экранов с высоким разрешением. Степень увеличения выбирается в списке рядом."
- SPA: "Agranda los menús, los botones y el texto para pantallas de alta resolución. Elige cuánto en la lista de al lado."
- UKR: "Збільшує меню, кнопки й текст для екранів із високою роздільною здатністю. Ступінь збільшення обирається у списку поруч."
- PTB: "Aumenta os menus, os botões e o texto para telas de alta resolução. Escolha o quanto na lista ao lado."
+ ENG: "Draws the game at your display's own pixels, with menus, buttons and text as many times bigger as the list beside it says. At 1x they keep their usual size."
+ RUS: "Выводит игру в собственном разрешении экрана, а меню, кнопки и текст увеличивает во столько раз, сколько указано в списке рядом. При 1x они сохраняют обычный размер."
+ SPA: "Dibuja el juego con los píxeles reales de tu pantalla, con los menús, los botones y el texto tantas veces más grandes como indica la lista de al lado. A 1x conservan su tamaño habitual."
+ UKR: "Виводить гру у власній роздільній здатності екрана, а меню, кнопки й текст збільшує у стільки разів, скільки вказано у списку поруч. При 1x вони мають звичайний розмір."
+ PTB: "Desenha o jogo com os pixels reais da sua tela, com os menus, os botões e o texto tantas vezes maiores quanto indica a lista ao lado. Em 1x eles mantêm o tamanho de sempre."
 UIScaleTooSmallTip:
  Id: 7303
  ENG: "UI Scale needs a resolution of at least 1920x1080. A window's title bar takes some of that height."
