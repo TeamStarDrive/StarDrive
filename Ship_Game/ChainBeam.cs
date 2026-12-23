@@ -318,7 +318,7 @@ namespace Ship_Game
         // the damage, through the normal damage rules. False if nothing could be struck.
         bool Strike(Ship ship, Vector2 from, Vector2 at, float damage)
         {
-            ShipModule hit = ship.RayHitTestSingle(from, at, ignoreShields: false) ?? ship.FindClosestModule(at);
+            ShipModule hit = ship.RayHitTestSingle(from, at, IgnoresShields) ?? ship.FindClosestModule(at);
             if (hit == null)
                 return false;
             hit.Damage(this, damage);

@@ -20,13 +20,14 @@ namespace UnitTests.Ships;
 public class ChainLightningTests : StarDriveTest
 {
     const string ShipName = "Proton Troopship  Mk1";
+    const string Shielded = "TEST_ShipShield"; // small enough that its shields cover the whole hull
     readonly Ship Shooter;
     readonly Weapon Chain;
     readonly int DefaultCap = GlobalStats.Defaults.MaxChainHitsPerTurn;
 
     public ChainLightningTests()
     {
-        LoadStarterShips(ShipName);
+        LoadStarterShips(ShipName, Shielded);
         CreateUniverseAndPlayerEmpire();
         ChainTestWeapons.Register();
         UState.Objects.EnableParallelUpdate = false;
@@ -486,6 +487,28 @@ public class ChainLightningTests : StarDriveTest
     }
 
     // ---- the chains ----
+
+    [TestMethod]
+    public void APenetratingStrikeHitsTheModuleInTheLineOfFireNotTheShieldGenerator()
+    {
+        Ship target = SpawnShip(Shielded, Enemy, new Vector2(0f, -1500f));
+        RunObjectsSim(TestSimStep);
+        ShipModule[] shields = target.GetShields().ToArray();
+        Assert.IsTrue(shields.Length > 0 && shields.All(s => s.ShieldsAreActive), "setup: the target's shields are up");
+        var bolt = new ChainBeam(UState.CreateId(), Chain, Chain.Module.Position, target.Position, target);
+        bolt.IgnoresShields = true; // the bolt rolled shield penetration
+        Assert.IsTrue(shields.Contains(target.RayHitTestSingle(bolt.Source, target.Position, ignoreShields: false)),
+                      "setup: a shield covers the line of fire");
+        ShipModule inLine = target.RayHitTestSingle(bolt.Source, target.Position, ignoreShields: true);
+        Assert.IsFalse(shields.Contains(inLine), "setup: a module other than a shield generator is first in the line of fire");
+        float[] shieldHealth = shields.Select(s => s.Health).ToArray();
+        float inLineHealth = inLine.Health;
+
+        Step(bolt);
+        Assert.IsTrue(inLine.Health < inLineHealth, "the module in the line of fire takes the strike");
+        for (int i = 0; i < shields.Length; ++i)
+            AssertEqual(shieldHealth[i], shields[i].Health, "no shield generator's hull is struck through the armor");
+    }
 
     [TestMethod]
     public void ChainsJumpToNearbyEnemiesWithFalloff()
