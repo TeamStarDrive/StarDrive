@@ -469,7 +469,7 @@ public class ChainLightningTests : StarDriveTest
             prev = jag;
         }
         float changeShare = signChanges / (float)samples;
-        Assert.IsTrue(changeShare > 0.4f && changeShare < 0.6f, $"neighbouring kinks turn either way at random, not alternating ({changeShare:0.00})");
+        Assert.IsTrue(changeShare > 0.4f && changeShare < 0.6f, $"neighboring kinks turn either way at random, not alternating ({changeShare:0.00})");
         Assert.IsTrue(small > samples * 0.4f, "most kinks are small");
         Assert.IsTrue(big > samples * 0.1f && big < samples * 0.4f, "a few are big jags");
     }

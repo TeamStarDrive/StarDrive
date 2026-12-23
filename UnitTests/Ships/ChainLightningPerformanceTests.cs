@@ -109,7 +109,7 @@ public class ChainLightningPerformanceTests : StarDriveTest
         // one frame's shapes with every bolt on screen, zoomed in (the most detailed)
         Beam[] beams = UState.Objects.GetAllProjectilesAndBeams().OfType<Beam>().ToArray();
         using var renderer = new ChainLightningRenderer(null);
-        // warm up first: .NET starts code unoptimised and optimises it after a while, as it is long before
+        // warm up first: .NET starts code unoptimized and optimizes it after a while, as it is long before
         // a real battle; untimed, so only the steady speed a game runs at is reported
         for (int f = 0; f < 400; ++f)
             renderer.Draw(beams, f / 60f, detailed: true, default, default);

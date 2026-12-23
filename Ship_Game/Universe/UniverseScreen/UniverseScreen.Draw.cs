@@ -943,8 +943,7 @@ namespace Ship_Game
                         beam.Draw(this);
                 }
 
-                // chain lightning: at the same zoom levels as beams (planet view and closer), simplified past
-                // ship view; given the size of a screen pixel in the world, so it never shrinks out of sight
+                // chain lightning, given the size of a screen pixel in the world so it never shrinks out of sight
                 if (beams.Length > 0 && UState.Objects.HasChainBolts)
                 {
                     ChainLightning ??= new ChainLightningRenderer(Device);

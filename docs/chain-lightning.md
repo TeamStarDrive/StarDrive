@@ -94,8 +94,8 @@ long straight line, not lightning between ships. The bolt to the locked-on ship 
 
 | Tag | Default | Range | What it does |
 |---|---|---|---|
-| `ChainColor` | 140,180,255 | R,G,B 0-255 | bolt colour |
-| `ChainStrandColor` | ChainColor | R,G,B 0-255 | colour of the braided strands and forks |
+| `ChainColor` | 140,180,255 | R,G,B 0-255 | bolt color |
+| `ChainStrandColor` | ChainColor | R,G,B 0-255 | color of the braided strands and forks |
 | `ChainTexture` | BeamTexture | | strip texture in `Textures/Beams/`; a built-in glow if neither is set |
 | `ChainRoughness` | 0.5 | 0-1 | how jagged the bolt is |
 | `ChainCurve` | 0.15 | 0-1 | how far the whole bolt bows, as a share of its length |

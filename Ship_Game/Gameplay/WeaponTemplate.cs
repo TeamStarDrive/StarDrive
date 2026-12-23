@@ -148,12 +148,7 @@ namespace Ship_Game.Gameplay
         public bool PlaySoundOncePerSalvo { get; set; } // @todo DEPRECATED
         public int SalvoSoundInterval { get; set; } = 1; // play sound effect every N salvos
 
-        // CHAIN LIGHTNING: a beam weapon whose bolt locks on its first target and, while it holds,
-        // fires pulses. Each pulse strikes the first target and sends chains from it, each jumping to the
-        // nearest enemy not yet hit in that pulse. Every ship struck takes DamageAmount per pulse, unless
-        // ChainFalloff is set, which makes each jump lose that % of the one before. A shot lasts
-        // ChainGrowTime + ChainPulses * ChainPulseInterval + ChainJumps * ChainJumpGrowTime (the tip crawls to the
-        // target first, and the last pulse's jumps must arrive). Off unless ChainLightning is set.
+        // chain lightning, see docs/chain-lightning.md
         public bool ChainLightning { get; set; }
         public int ChainPulses { get; set; } = 4;              // pulses per shot
         public float ChainPulseInterval { get; set; } = 0.25f; // seconds between pulses
@@ -161,12 +156,7 @@ namespace Ship_Game.Gameplay
         public int ChainJumps { get; set; } = 2;               // jumps per chain
         public float ChainFalloff { get; set; }                // % of damage lost per jump; 0 (default) = every ship takes the same damage
         public float ChainJumpRange { get; set; } = 500f;      // the farthest one jump reaches (0-MaxChainJumpRange)
-        public string ChainColor { get; set; }                 // bolt colour "R,G,B" (0-255), light blue if unset
-
-        // chain lightning LOOK (drawing only, never damage), see ChainLightningRenderer
-        // TIMING (these change damage per second, as a shot lasts longer): the bolt's tip crawls from the weapon
-        // to the target over ChainGrowTime before the first pulse; each jump crawls to its target over
-        // ChainJumpGrowTime, one after another along the chain, and strikes when it arrives
+        public string ChainColor { get; set; }                 // bolt color "R,G,B" (0-255), light blue if unset
         public float ChainGrowTime { get; set; } = 0.5f;     // seconds for the tip to reach the first target (0-3)
         public float ChainJumpGrowTime { get; set; } = 0.15f; // seconds for each jump to reach its target (0-1)
         public float ChainCurve { get; set; } = 0.15f;       // how far the whole bolt bows, as a share of its length (0-1)
@@ -176,17 +166,14 @@ namespace Ship_Game.Gameplay
         public float ChainRestrikes { get; set; } = 8f;      // new strikes (new shape) per second
         public float ChainAfterglow { get; set; } = 0.08f;   // seconds each strike fades through a dim afterglow before the next
         public string ChainTexture { get; set; }             // optional strip texture in Textures/Beams/, else a built-in glow
-        public string ChainStrandColor { get; set; }         // colour "R,G,B" of the braided strands and forks, ChainColor if unset
+        public string ChainStrandColor { get; set; }         // color "R,G,B" of the braided strands and forks, ChainColor if unset
         public float ChainStrandThickness { get; set; } = 1f; // the strands' thickness as a share of the main bolt's (0.1-2)
         public float ChainImpact { get; set; } = 1f;         // size of the impact strike each pulse (flare, sparks, lightning); 0 = none
 
         [XmlIgnore] public Color ChainStrandBoltColor { get; private set; } = DefaultChainColor;
 
-        // the most chain jumps one pulse may make (ChainsPerPulse * ChainJumps), so one weapon can't flood a battle
-        public const int MaxChainHopsPerPulse = 16;
-
-        // the farthest a jump may reach: past this a jump reads as a long straight line, not lightning between ships
-        public const float MaxChainJumpRange = 3000f;
+        public const int MaxChainHopsPerPulse = 16; // so one weapon can't flood a battle
+        public const float MaxChainJumpRange = 3000f; // a longer jump reads as a straight line, not lightning
 
         [XmlIgnore] public Color ChainBoltColor { get; private set; } = DefaultChainColor;
         static readonly Color DefaultChainColor = new(140, 180, 255);
@@ -249,8 +236,6 @@ namespace Ship_Game.Gameplay
             DamagePerSecond = GetDamagePerSecond();
         }
 
-        // Chain lightning is a beam whose duration is its pulses. Settings outside sensible bounds are
-        // clamped, and the jumps of one pulse are capped at MaxChainHopsPerPulse, with a warning.
         void InitializeChainLightning()
         {
             IsBeam = true;
@@ -288,7 +273,6 @@ namespace Ship_Game.Gameplay
             BeamDuration = shot;
             ChainBoltColor = ParseChainColor(ChainColor, UID);
 
-            // the look, kept within what draws well
             ChainCurve     = ChainCurve.Clamped(0f, 1f);
             ChainRoughness = ChainRoughness.Clamped(0f, 1f);
             ChainStrands   = ChainStrands.Clamped(0, 3);
@@ -300,12 +284,8 @@ namespace Ship_Game.Gameplay
             ChainStrandThickness = ChainStrandThickness.Clamped(0.1f, 2f);
         }
 
-        // chain jumps count at this share of their damage when rating a weapon: there will not always be
-        // enemies close enough for every jump
-        public const float ChainJumpRatingShare = 0.5f;
+        public const float ChainJumpRatingShare = 0.5f; // there will not always be enemies close enough for every jump
 
-        // The expected damage of one chain lightning shot from a hit of `damage`: every pulse strikes the
-        // first target in full, plus each chain's jumps with their falloff, counted at ChainJumpRatingShare
         public static float ChainDamagePerShot(IWeaponTemplate w, float damage)
         {
             float keep = 1f - w.ChainFalloff * 0.01f;
@@ -319,7 +299,6 @@ namespace Ship_Game.Gameplay
             return w.ChainPulses * perPulse;
         }
 
-        // "R,G,B" with 0-255 values; anything else gives the default light blue and a warning
         static Color ParseChainColor(string text, string uid)
         {
             if (text.IsEmpty())
@@ -444,7 +423,6 @@ namespace Ship_Game.Gameplay
 
             if (payload.IsBeam)
             {
-                // chain lightning strikes once per pulse, plus its chains; other beams burn every frame
                 off += payload.ChainLightning
                     ? ChainDamagePerShot(payload, payload.DamageAmount) * shotsPerSec
                     : payload.DamageAmount * 60 * payload.BeamDuration * shotsPerSec;
