@@ -317,6 +317,7 @@ namespace Ship_Game
             if (Debugger.IsAttached && settings.Mode == WindowMode.Fullscreen)
                 settings.Mode = WindowMode.Borderless;
 
+            // fullscreen is a borderless window covering the display, so its backbuffer is the display's size
             bool fullscreen = settings.Mode == WindowMode.Fullscreen;
             (int windowWidth, int windowHeight) = settings.EnableUIScale ? (settings.Width, settings.Height)
                 : EnlargedByWindows(settings.Width, settings.Height, currentMode.Width, currentMode.Height, GlobalStats.WindowsScaling);
@@ -331,7 +332,6 @@ namespace Ship_Game
                 case WindowMode.Fullscreen: form.FormBorderStyle = FormBorderStyle.None;    break;
             }
 
-            // fullscreen is a borderless window covering the display, so its backbuffer is the display's size
             Graphics.PreferredBackBufferWidth  = backBufferWidth;
             Graphics.PreferredBackBufferHeight = backBufferHeight;
             Graphics.SynchronizeWithVerticalRetrace = settings.VSync;
