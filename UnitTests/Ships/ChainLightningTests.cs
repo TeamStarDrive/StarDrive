@@ -27,7 +27,7 @@ public class ChainLightningTests : StarDriveTest
 
     public ChainLightningTests()
     {
-        LoadStarterShips(ShipName, Shielded);
+        LoadStarterShips(ShipName, Shielded, "Basic Research Station");
         CreateUniverseAndPlayerEmpire();
         ChainTestWeapons.Register();
         UState.Objects.EnableParallelUpdate = false;
@@ -508,6 +508,23 @@ public class ChainLightningTests : StarDriveTest
         Assert.IsTrue(inLine.Health < inLineHealth, "the module in the line of fire takes the strike");
         for (int i = 0; i < shields.Length; ++i)
             AssertEqual(shieldHealth[i], shields[i].Health, "no shield generator's hull is struck through the armor");
+    }
+
+    [TestMethod]
+    public void AJumpSparesAResearchStationOfAnEmpireWeAreNotAtWarWith()
+    {
+        CreateThirdMajorEmpire();
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        Ship station = SpawnShip("Basic Research Station", ThirdMajor, new Vector2(0f, -1300f));
+        ChainBeam bolt = Fire(first);
+        foreach (Relationship rel in new[] { Player.GetRelations(ThirdMajor), ThirdMajor.GetRelations(Player) })
+            (rel.CanAttack, rel.AtWar) = (true, false);
+        Assert.IsTrue(Chain.CanStrikeShip(station, Player), "setup: the empire-only rule would let a jump strike it");
+        float before = Toughness(station);
+        Step(bolt);
+        AssertEqual(before, Toughness(station), "the per-ship rule protects it from jumps too");
+        for (int i = 0; i < bolt.NumArcs; ++i)
+            Assert.AreNotSame(station, bolt.Arcs[i].To, "no jump is even sent its way");
     }
 
     [TestMethod]

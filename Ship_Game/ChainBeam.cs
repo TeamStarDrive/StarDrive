@@ -131,7 +131,7 @@ namespace Ship_Game
         Ship LockedTarget()
         {
             Ship target = TargetShip;
-            if (target == null || !Weapon.CanStrikeShip(target, Loyalty))
+            if (target == null || !Weapon.CanChainStrike(target, Loyalty))
                 return null;
             return Source.InRadius(target.Position, Range + target.Radius) ? target : null;
         }
@@ -281,7 +281,7 @@ namespace Ship_Game
             PendingHit hit = Pending[index];
             Pending[index] = Pending[--NumPending];
             Pending[NumPending] = default;
-            if (hit.To is { Active: true } && Weapon.CanStrikeShip(hit.To, Loyalty))
+            if (hit.To is { Active: true } && Weapon.CanChainStrike(hit.To, Loyalty))
             {
                 Vector2 from = hit.From?.Position ?? hit.To.Position;
                 Strike(hit.To, from, hit.To.Position, hit.Damage);
@@ -318,7 +318,7 @@ namespace Ship_Game
         }
 
         bool IsJumpCandidate(SpatialObjectBase go)
-            => go is Ship ship && !PulseHits.ContainsRef(JumpNumHit, ship) && Weapon.CanStrikeShip(ship, Loyalty);
+            => go is Ship ship && !PulseHits.ContainsRef(JumpNumHit, ship) && Weapon.CanChainStrike(ship, Loyalty);
 
         // Strikes `ship` along the line from `from` to `at`: the first shield or module on that line takes
         // the damage, through the normal damage rules. False if nothing could be struck.

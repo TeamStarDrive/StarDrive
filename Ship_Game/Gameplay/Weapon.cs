@@ -792,19 +792,16 @@ namespace Ship_Game.Gameplay
             }
         }
 
-        // Whether a shot of this weapon fired by `attacker` may strike `ship` on its own: the ship is
-        // there to hit (active, not dying, in warp or launching/landing), this weapon may target its
-        // kind (ShipTargetValid), and `attacker` is at war with its owner. Shared by missile
-        // retargeting and chain lightning jumps, so both follow the same rules.
+        // Whether a missile of this weapon fired by `attacker` may retarget `ship`
         public bool CanStrikeShip(Ship ship, Empire attacker)
-        {
-            return ship.Active
-                   && !ship.Dying
-                   && !ship.IsInWarp
-                   && !ship.IsLaunchingOrLanding
-                   && ShipTargetValid(ship)
-                   && attacker.IsEmpireAttackable(ship.Loyalty);
-        }
+            => IsThereToStrike(ship) && attacker.IsEmpireAttackable(ship.Loyalty);
+
+        // Whether a chain lightning bolt or jump may strike `ship`: the per-ship rules apply, as in target scans
+        public bool CanChainStrike(Ship ship, Empire attacker)
+            => IsThereToStrike(ship) && attacker.IsEmpireAttackable(ship.Loyalty, ship);
+
+        bool IsThereToStrike(Ship ship)
+            => ship.Active && !ship.Dying && !ship.IsInWarp && !ship.IsLaunchingOrLanding && ShipTargetValid(ship);
 
         public void Dispose()
         {
