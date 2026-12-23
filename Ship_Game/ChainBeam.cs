@@ -6,6 +6,7 @@ using Ship_Game.Ships;
 using Ship_Game.Spatial;
 using Ship_Game.Universe;
 using SDGraphics;
+using SDUtils;
 using Vector2 = SDGraphics.Vector2;
 
 namespace Ship_Game
@@ -287,32 +288,37 @@ namespace Ship_Game
             }
         }
 
-        // the nearest enemy ship to `pos` within jump range that this weapon may strike and this pulse has not hit
+        int JumpNumHit; // the pulse's ships hit so far, for IsJumpCandidate
+        SearchFilterFunc JumpFilter;
+
+        // the spatial search sorts only its cells, not the ships in them, so the nearest is picked here
         Ship NearestNewEnemy(Vector2 pos, int numHit)
         {
+            JumpNumHit = numHit;
             var opt = new SearchOptions(pos, Weapon.ChainJumpRange, GameObjectType.Ship)
             {
                 MaxResults = MaxJumpCandidates,
                 ExcludeLoyalty = Loyalty,
-                SortByDistance = true,
+                FilterFunction = JumpFilter ??= IsJumpCandidate,
             };
             using SpatialManager.Found found = Universe.Spatial.FindNearbyBuffered(ref opt);
+            Ship nearest = null;
+            float nearestSqDist = float.MaxValue;
             for (int i = 0; i < found.Length; ++i)
             {
                 var ship = (Ship)found[i];
-                if (!WasHit(ship, numHit) && Weapon.CanStrikeShip(ship, Loyalty))
-                    return ship;
+                float sqDist = ship.Position.SqDist(pos);
+                if (sqDist < nearestSqDist)
+                {
+                    nearest = ship;
+                    nearestSqDist = sqDist;
+                }
             }
-            return null;
+            return nearest;
         }
 
-        static bool WasHit(Ship ship, int numHit)
-        {
-            for (int i = 0; i < numHit; ++i)
-                if (PulseHits[i] == ship)
-                    return true;
-            return false;
-        }
+        bool IsJumpCandidate(SpatialObjectBase go)
+            => go is Ship ship && !PulseHits.ContainsRef(JumpNumHit, ship) && Weapon.CanStrikeShip(ship, Loyalty);
 
         // Strikes `ship` along the line from `from` to `at`: the first shield or module on that line takes
         // the damage, through the normal damage rules. False if nothing could be struck.

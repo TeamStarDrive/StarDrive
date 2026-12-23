@@ -511,6 +511,32 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AJumpGoesToTheNearestEnemyNotTheFirstFound()
+    {
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        Ship farther = SpawnAt(Enemy, 500f, -1000f); // spawned first, so first in the spatial search
+        Ship nearer = SpawnAt(Enemy, 250f, -1000f);
+        ChainBeam bolt = Fire(first);
+        Step(bolt);
+        Assert.IsTrue(bolt.NumArcs > 0, "setup: a chain jumped");
+        Assert.AreSame(nearer, bolt.Arcs[0].To, $"the nearer enemy, 250 away, not the one 500 away ({farther.Id})");
+    }
+
+    [TestMethod]
+    public void AJumpIsNotStoppedByShipsItMayNotStrike()
+    {
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        CreateThirdMajorEmpire();
+        Assert.IsFalse(Player.IsEmpireAttackable(ThirdMajor), "setup: at peace with the third empire");
+        for (int i = 0; i < 40; ++i) // more of its ships in reach than one search returns
+            SpawnAt(ThirdMajor, -300f + (i % 8) * 20f, -1100f + (i / 8) * 20f);
+        Ship enemy = SpawnAt(Enemy, 0f, -1500f);
+        ChainBeam bolt = Fire(first);
+        Step(bolt);
+        Assert.IsTrue(bolt.NumArcs > 0 && bolt.Arcs[0].To == enemy, "the enemy in reach is struck, whatever else is around");
+    }
+
+    [TestMethod]
     public void ChainsJumpToNearbyEnemiesWithFalloff()
     {
         Ship first = SpawnAt(Enemy, 0f, -1000f);
