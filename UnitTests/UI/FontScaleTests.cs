@@ -152,6 +152,26 @@ public class FontScaleTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AFontLooksForItsBiggerBakesWhenItFirstNeedsThem()
+    {
+        string root = System.IO.Directory.CreateTempSubdirectory("StarDriveFonts").FullName;
+        try
+        {
+            System.IO.Directory.CreateDirectory(System.IO.Path.Combine(root, "Fonts"));
+            string Copy(string name) => System.IO.Path.Combine(root, "Fonts", name);
+            System.IO.File.Copy(System.IO.Path.Combine(ResourceManager.RootContent.RootDirectory, "Fonts", "Arial12Bold.xnb"), Copy("Arial12Bold.xnb"));
+            using var content = new Ship_Game.Data.GameContentManager(GameBase.Base.Content.ServiceProvider, "FontScaleTests", root);
+            var font = new Font(content, "Arial12Bold", "Arial12Bold");
+            System.IO.File.Copy(System.IO.Path.Combine(ResourceManager.RootContent.RootDirectory, "Fonts", "Arial12Bold_2x.xnb"), Copy("Arial12Bold_2x.xnb"));
+            Assert.AreNotSame(font.XnaFont, font.Scaled(2).XnaFont, "a bake that was not there when the font loaded is used");
+        }
+        finally
+        {
+            System.IO.Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [TestMethod]
     public void WithUIScaleOnTheChosenScalesFontsLoadWithTheFontsAndOtherScalesAreUnloaded()
     {
         var before = (GlobalStats.EnableUIScale, GlobalStats.UIScale);

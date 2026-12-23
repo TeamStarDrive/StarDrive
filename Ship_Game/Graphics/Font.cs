@@ -30,7 +30,7 @@ namespace Ship_Game.Graphics
 
         readonly Font BaseFont;
         readonly Font[] ScaledFonts;
-        readonly string[] BakePaths;
+        readonly string FontPath;
         readonly GameContentManager Content;
 
         static int Step(float scale) => (int)MathF.Round(scale * 2f);
@@ -51,15 +51,10 @@ namespace Ship_Game.Graphics
             CapCenter = MeasureCapCenter(XnaFont);
 
             Content = bakes ?? content;
+            FontPath = fontPath;
             ScaledFonts = new Font[Step(UI.UIScale.Max) + 1];
-            BakePaths = new string[ScaledFonts.Length];
             for (int step = 0; step <= Step(1f); ++step)
                 ScaledFonts[step] = this;
-            for (int step = Step(1f) + 1; step < ScaledFonts.Length; ++step)
-            {
-                if (BakeSuffix(step) is string suffix && HiResAtlasExists(content, fontPath, fontPath + suffix))
-                    BakePaths[step] = fontPath + suffix;
-            }
         }
 
         Font AtStep(int step)
@@ -81,15 +76,15 @@ namespace Ship_Game.Graphics
         Font LoadStep(int step)
         {
             float scale = step / 2f;
-            if (BakePaths[step] != null)
+            if (BakeSuffix(step) is string suffix && HiResAtlasExists(Content, FontPath, FontPath + suffix))
             {
                 try
                 {
-                    return new Font(this, WithAdvancesOf(XnaFont, LoadAtlas(Content, BakePaths[step], null), scale), scale, scale);
+                    return new Font(this, WithAdvancesOf(XnaFont, LoadAtlas(Content, FontPath + suffix, null), scale), scale, scale);
                 }
                 catch (Exception e)
                 {
-                    Log.Warning($"Font {BakePaths[step]} failed to load: {e.Message}");
+                    Log.Warning($"Font {FontPath + suffix} failed to load: {e.Message}");
                 }
             }
             Font below = AtStep(step - 1);
