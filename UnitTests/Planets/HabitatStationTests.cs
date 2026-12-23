@@ -320,6 +320,7 @@ public class HabitatStationTests : StarDriveTest
         var template = (ShipModule_XMLTemplate)new System.Xml.Serialization.XmlSerializer(typeof(ShipModule_XMLTemplate))
             .Deserialize(new System.IO.StringReader(xml));
         modules[negative] = ShipModule.CreateTemplate(null, template);
+        AssertEqual(-400f, ResourceManager.GetModuleTemplate(negative).MaxPopIncrease, "setup: the negative module loads");
         try
         {
             ShipDesign mixed = ResourceManager.Ships.GetDesign("TEST_Habitat").GetClone("TEST Habitat Negative");
