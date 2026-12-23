@@ -116,6 +116,7 @@ namespace Ship_Game
             EnableUIScale = enabled;
             if (enabled)
             {
+                UIScale = System.Math.Max(UIScale, UI.UIScale.Scales[1]);
                 (WidthBeforeUIScale, HeightBeforeUIScale) = (Width, Height);
                 bool goBack = (Width, Height) == SizeAfterUIScale && UI.UIScale.Fit(UI.UIScale.Max, SizeWithUIScale.Width, SizeWithUIScale.Height) > 1f;
                 (Width, Height) = goBack ? SizeWithUIScale
@@ -129,7 +130,7 @@ namespace Ship_Game
             {
                 (Width, Height) = (WidthBeforeUIScale, HeightBeforeUIScale);
             }
-            (int maxW, int maxH) = GameBase.ScaledByWindows(displayWidth, displayHeight, windowsScaling);
+            (int maxW, int maxH) = GameBase.BiggestResolution(false, displayWidth, displayHeight, windowsScaling);
             if (Width > maxW || Height > maxH)
                 (Width, Height) = (maxW, maxH);
             SizeAfterUIScale = (Width, Height);
@@ -404,13 +405,13 @@ namespace Ship_Game
         {
             var sizes = new Array<(int Width, int Height)>();
             (int displayW, int displayH) = DisplaySize;
-            (int todayW, int todayH) = GameBase.ScaledByWindows(displayW, displayH, GlobalStats.WindowsScaling);
+            (int maxW, int maxH) = GameBase.BiggestResolution(New.EnableUIScale, displayW, displayH, GlobalStats.WindowsScaling);
             foreach (DisplayMode mode in GraphicsAdapter.DefaultAdapter.SupportedDisplayModes)
             {
-                if (mode.Width >= 1280)
+                if (mode.Width >= 1280 && mode.Width <= maxW && mode.Height <= maxH)
                     sizes.AddUnique((mode.Width, mode.Height));
             }
-            sizes.AddUnique((todayW, todayH));
+            sizes.AddUnique((maxW, maxH));
             sizes.AddUnique((New.Width, New.Height));
             sizes.Sort((a, b) => a.CompareTo(b));
 
@@ -429,9 +430,9 @@ namespace Ship_Game
             UIScaleDropDown.Clear();
             UIScaleDropDown.Locked = !scaled;
             foreach (float scale in UIScale.Scales)
-                if (scaled ? scale > 1f && scale <= biggest : scale == 1f)
+                if (scaled ? scale <= biggest : scale == 1f)
                     UIScaleDropDown.AddOption($"{scale.ToString(System.Globalization.CultureInfo.InvariantCulture)}x", scale);
-            UIScaleDropDown.ActiveValue = scaled ? UIScale.Fit(System.Math.Max(New.UIScale, UIScale.Scales[1]), w, h) : 1f;
+            UIScaleDropDown.ActiveValue = scaled ? UIScale.Fit(New.UIScale, w, h) : 1f;
             UIScaleDropDown.OnValueChange = OnUIScaleDropDownChange;
         }
 

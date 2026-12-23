@@ -16,7 +16,7 @@ namespace Ship_Game.UI
 
         public static float Current => CurrentScreen?.LayoutScale ?? 1f;
 
-        public static float Chosen => Math.Clamp(GlobalStats.UIScale, Scales[1], Max);
+        public static float Chosen => Math.Clamp(GlobalStats.UIScale, Scales[0], Max);
         public static float Setting => GlobalStats.EnableUIScale ? Chosen : 1f;
 
         public static float Fit(float wanted, int screenWidth, int screenHeight)

@@ -428,7 +428,7 @@ files while the game runs.
 
 #### UI Scale (`UI/UIScale.cs`)
 
-The UI Scale option (Options → Enable UI Scale, off by default, then 1.5x, 2x or 3x; from 1920x1080) draws screens
+The UI Scale option (Options → Enable UI Scale, off by default, then 1x, 1.5x, 2x or 3x; from 1920x1080) draws screens
 bigger on high-resolution displays. A screen is laid out once, in small "layout" units, and drawn that many times bigger:
 
 - **Every screen scales.** A screen's `LayoutScale` is the UI Scale, the biggest of
@@ -475,9 +475,9 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   made it (`GameBase.EnlargedByWindows`); `WindowToScreen`/`ScreenToWindow` convert the mouse. At 100% there is no
   `ScreenTarget` and nothing is stretched, except in fullscreen at a lower resolution than the display's.
   Turning UI Scale on saves the resolution as `XRESBeforeUIScale`/`YRESBeforeUIScale` and changes it to real pixels;
-  turning it off puts it back, unless the player has picked another since, which is then kept. Unticking it lands
-  on at most the display divided by Windows' scaling (`GameBase.ScaledByWindows`), as before. With it off the player can
-  still pick bigger sizes; the display's own resolution is then drawn without stretching.
+  turning it off puts it back, unless the player has picked another since, which is then kept. While it is off, no
+  resolution is bigger than the display divided by Windows' scaling (`GameBase.BiggestResolution`), as before.
+  Real-pixel resolutions come with turning it on; at 1x they are drawn with the UI at its usual size.
   On a monitor with another scaling, or when Windows' scaling changes while the game runs, Windows resizes the game's
   picture itself: the window keeps its size to the eye and the mouse stays right, but the picture is softer until the
   game runs on the monitor it started on, or is started again.
