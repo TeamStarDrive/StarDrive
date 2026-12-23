@@ -27,7 +27,6 @@
   <UnitArmor>5</UnitArmor>
   <UnitSpeed>10</UnitSpeed>
   <HardAttack>60</HardAttack>
-  <BoardingStrength>15</BoardingStrength>
   <SoftAttack>15</SoftAttack>
   <TargetType>Hard</TargetType>
   <Class>Armor</Class>

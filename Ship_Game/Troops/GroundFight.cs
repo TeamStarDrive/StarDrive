@@ -884,12 +884,12 @@ namespace Ship_Game
             return salvoShot % salvo % Math.Max(weapon.SalvoSoundInterval, 1) != 0;
         }
 
-        static float CooledDown(float cooldown, int salvoLeft, float dt)
+        internal static float CooledDown(float cooldown, int salvoLeft, float dt)
         {
             return Math.Max(cooldown - dt, salvoLeft > 0 ? -dt : 0f);
         }
 
-        static int ShotsDue(IWeaponTemplate weapon, ref float cooldown, ref int salvoLeft, out int firstShot, float delayFactor = 1f)
+        internal static int ShotsDue(IWeaponTemplate weapon, ref float cooldown, ref int salvoLeft, out int firstShot, float delayFactor = 1f)
         {
             int shots = 0;
             int salvo = weapon.IsBeam ? 1 : weapon.SalvoCount;
@@ -1008,9 +1008,12 @@ namespace Ship_Game
             => random.RollDice(100f * HitChanceFactor(weapon, 0f, distance <= MeleeRange ? 0f : target.SpeedOf(unit)));
 
         static bool RollShot(Planet planet, IWeaponTemplate weapon, float critBonus, float chance, out bool critical)
+            => RollShot(planet.Random, weapon, critBonus, chance, out critical);
+
+        internal static bool RollShot(RandomBase random, IWeaponTemplate weapon, float critBonus, float chance, out bool critical)
         {
-            bool hit = planet.Random.RollDice(AtLeastLeastChance(chance, out bool raised));
-            critical = hit && !raised && planet.Random.RollDice(weapon.CritChance + critBonus);
+            bool hit = random.RollDice(AtLeastLeastChance(chance, out bool raised));
+            critical = hit && !raised && random.RollDice(weapon.CritChance + critBonus);
             return hit;
         }
 
@@ -1493,9 +1496,12 @@ namespace Ship_Game
             => owner != null ? WeaponTemplate.ActualShieldPenChance(weapon, owner.data) : weapon.ShieldPenChance;
 
         static bool RollsPastShield(Planet planet, IWeaponTemplate weapon, Empire owner)
+            => RollsPastShield(planet.Random, weapon, owner);
+
+        internal static bool RollsPastShield(RandomBase random, IWeaponTemplate weapon, Empire owner)
         {
             float chance = weapon != null ? ShieldPenChanceOf(weapon, owner) : 0f;
-            return chance > 0f && planet.Random.RollDice(chance);
+            return chance > 0f && random.RollDice(chance);
         }
 
         static void StartBeam(Planet planet, Troop shooterTroop, TroopUnit shooterUnit,

@@ -444,37 +444,12 @@ namespace Ship_Game.Ships
                 }
             }
 
-            if (HostileTroops.Count > 0) // Combat!!
-            {
-                float hostilesAvgLevel = HostileTroops.Sum(t => t.Level) / (float)HostileTroops.Count;
-                float ourAvgLevel      = OurTroops.Count == 0 ? 0 : OurTroops.Sum(t => t.Level) / (float)(OurTroops.Count);
-
-                if (hostilesAvgLevel.Less(ourAvgLevel)) // We attack first 
-                {
-                    TroopCombatDefenseTurn(hostilesAvgLevel);
-                    TroopCombatHostilesAttackingTurn();
-                }
-                else // Hostiles attack first
-                {
-                    TroopCombatHostilesAttackingTurn();
-                    TroopCombatDefenseTurn(hostilesAvgLevel);
-                }
-
-                if (!HasOurBoarders &&
-                    CurrentMechanicalBoardingDefense <= 0f &&
-                    HostileTroops.Count > 0) // enemy troops won:
-                {
-                    KillAllTroops();
-                    LoyaltyChangeFromBoarding(HostileTroops[0].Loyalty);
-                }
-            }
-
             HealTroops(HealPerTurn);
         }
 
         public void HealTroops(float totalHealPoints)
         {
-            if (InCombat || totalHealPoints < 1 || TroopsAllHealthy)
+            if (InCombat || TroopsAreBoardingShip || totalHealPoints < 1 || TroopsAllHealthy)
                 return;
 
             // set before the look, so a troop that arrives or is hurt meanwhile clears it again
@@ -536,67 +511,6 @@ namespace Ship_Game.Ships
             CalcTroopBoardingDefense();
             CurrentMechanicalBoardingDefense = BoardingDefenseMax;
             BoardingDefenseMaxSeen = CurrentMechanicalBoardingDefense;
-        }
-
-            void TroopCombatDefenseTurn(float hostilesAvgLevel)
-        {
-
-            if (!HasOurBoarders && CurrentMechanicalBoardingDefense.AlmostEqual(0))
-                return;
-
-            float ourCombinedDefense      = 0f;
-            float mechanicalDefenseChance = EMPDisabled ? 20 : 50; // 50% or 20% if EMPed
-            for (int i = 0; i < CurrentMechanicalBoardingDefense; ++i)
-                if (Loyalty.Random.RollDice(mechanicalDefenseChance - hostilesAvgLevel)) 
-                    ourCombinedDefense += 1f;
-
-            foreach (Troop troop in OurTroops)
-            {
-                if (!troop.CanBoard)
-                    continue;
-                float strength = troop.Strength;
-                for (int i = 0; i < strength; ++i)
-                    if (Loyalty.Random.RollDice(troop.BoardingStrength))
-                        ourCombinedDefense += 1f;
-            }
-
-            foreach (Troop badBoy in HostileTroops.ToArray()) // BadBoys will be modified
-            {
-                if (ourCombinedDefense > 0)
-                    badBoy.DamageTroop(this, ref ourCombinedDefense);
-                else break;
-            }
-        }
-
-        void TroopCombatHostilesAttackingTurn()
-        {
-            if (HostileTroops.Count == 0)
-                return;
-
-            float enemyAttackPower = 0;
-            foreach (Troop troop in HostileTroops)
-            {
-                float strength = troop.Strength;
-                for (int i = 0; i < strength; ++i)
-                    if (Loyalty.Random.RollDice(troop.BoardingStrength))
-                        enemyAttackPower += 1f;
-            }
-
-            // Deal with mechanical defense first
-            CurrentMechanicalBoardingDefense -= enemyAttackPower;
-            float remainingAttack            = CurrentMechanicalBoardingDefense < 0 ? Math.Abs(CurrentMechanicalBoardingDefense) : 0;
-            CurrentMechanicalBoardingDefense = CurrentMechanicalBoardingDefense.LowerBound(0);
-
-            // spend rest of the attack strength to damage defending troops
-            foreach (Troop goodGuy in OurTroops.ToArray()) // OurTroops will be modified
-            {
-                if (!goodGuy.CanBoard)
-                    continue;
-                if (remainingAttack > 0)
-                    goodGuy.DamageTroop(this, ref remainingAttack);
-                else 
-                    break;
-            }
         }
     }
 }

@@ -1210,6 +1210,9 @@ namespace Ship_Game.Ships
             if (timeStep.FixedTime > 0 && (EMPDamage > 0 || EMPDisabled))
                 CauseEmpDamage(-EmpRecoveryPerSecond * timeStep.FixedTime);
 
+            if (timeStep.FixedTime > 0f && HostileTroops.Count > 0)
+                UpdateBoardingFight(timeStep.FixedTime);
+
             Rotation = Rotation.AsNormalizedRadians();
 
             if (!EMPDisabled && HasCommand)

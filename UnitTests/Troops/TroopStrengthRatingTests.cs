@@ -353,15 +353,10 @@ public class TroopStrengthRatingTests : StarDriveTest
         boarders.LandOnShip(ship);
         Assert.IsTrue(ship.TroopsAreBoardingShip, "setup: the boarders are aboard");
 
-        MethodInfo attack = typeof(Ship).GetMethod("TroopCombatHostilesAttackingTurn", BindingFlags.Instance | BindingFlags.NonPublic);
-        MethodInfo defend = typeof(Ship).GetMethod("TroopCombatDefenseTurn", BindingFlags.Instance | BindingFlags.NonPublic);
-        var round = Task.Run(() =>
-        {
-            attack.Invoke(ship, null);
-            defend.Invoke(ship, new object[] { 0f });
-        });
+        MethodInfo fight = typeof(Ship).GetMethod("UpdateBoardingFight", BindingFlags.Instance | BindingFlags.NonPublic);
+        var round = Task.Run(() => fight.Invoke(ship, new object[] { 1f }));
 
-        Assert.IsTrue(round.Wait(10_000), "a boarding round with the broken weapon ends");
+        Assert.IsTrue(round.Wait(10_000), "a second of the boarding fight with the broken weapon ends");
     }
 
     [TestMethod]

@@ -72,6 +72,19 @@ public class GamePlayGlobals
     [StarData] public float SelfRepairMultiplier = 1f;  
     // +bonus rate based on crew level, 0.2 would be +20% increase per each crew level
     [StarData] public float BonusRepairPerCrewLevel = 0.2f;
+
+    // a ship's internal defenses, its mechanical boarding defense, in a boarding fight: each shot's soft damage, 1 or more
+    [StarData] public float BoardingDefenseShotDamage = 20f;
+    // the percent chance each of their shots hits a boarding soldier, from 1 to 100
+    [StarData] public float BoardingDefenseHitChance = 50f;
+    // the percent chance each of their hits is critical and gets past the soldier's armor, from 0 to 100
+    [StarData] public float BoardingDefenseCritChance = 5f;
+    // the HP each point of them holds against boarders, above 0
+    [StarData] public float BoardingDefenseHPPerPoint = 10f;
+    // the armor taken off each boarder's hit on them, 0 or more
+    [StarData] public float BoardingDefenseArmor = 10f;
+    // their AP resist: a weapon whose armor piercing is higher ignores their armor; 0 or more
+    [StarData] public int BoardingDefenseAPResist = 2;
     // Shield power multiply
     [StarData] public float ShieldPowerMultiplier = 1f;
     // Projectile Hit Points Multiplier

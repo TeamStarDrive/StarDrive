@@ -30,7 +30,6 @@
   <UnitDrawSize>1.5</UnitDrawSize>
   <UnitSpeed>30</UnitSpeed>
   <HardAttack>50</HardAttack>
-  <BoardingStrength>20</BoardingStrength>
   <SoftAttack>40</SoftAttack>
   <TargetType>Hard</TargetType>
   <Airborne>true</Airborne>

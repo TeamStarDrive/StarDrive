@@ -31,7 +31,6 @@
   <MaintenanceCost>1</MaintenanceCost>
   <Range>1</Range>
   <HardAttack>50</HardAttack>
-  <BoardingStrength>20</BoardingStrength>
   <SoftAttack>40</SoftAttack>
   <TargetType>Hard</TargetType>
   <Airborne>true</Airborne>

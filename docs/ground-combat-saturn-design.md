@@ -535,7 +535,27 @@ A tech unlocks pieces as it unlocks ground weapons:
   from it, never below 0, and a rise in their most, a vehicle arriving or a module back, leaves it to repair (3569,
   3579). They repair out of combat, up to their most with the vehicles' share, and not while boarders are aboard.
   Boarders take the ship once no infantry and no defenses are left, and the vehicles aboard are lost with it (3567).
-  The fight itself still rolls dice on strength, the vehicles out of it, until step 1's fight is built (3565).
+- A boarding fight runs every tick, all at point-blank, nobody moving (3565). Each living soldier aboard fires his
+  weapons at their full hit chance, with no moving or target speed penalty: the boarders at the ship's internal
+  defenses while they stand, and then at the crew, the crew at the boarders. Each shot goes at the first or the last
+  living soldier of the other side, by even chance, in the order the squads came aboard, so the fire falls on a few at a
+  time and the winners lose soldiers too (3583); vehicles aboard neither fire nor are fired at (3564). The boarders hit
+  the defenses with hard damage, as a combat building, less their armor of 10 unless the weapon's armor piercing beats
+  their AP resist of 2, each 10 HP of it taking a point off them (3566, 3573). Soft and hard damage, armor, armor
+  piercing, shields, critical hits and level count as on the field, each shot fires only at what its weapon's Hits
+  letters name, healing kits heal, and a beam lands its whole burn at once. Unlike on the field, every hit wounds at
+  least 1: a shot does at least 1 damage, what gets past a soldier's shield wounds him at least 1 HP through his armor,
+  and a hit on the defenses takes at least 1 HP off them (3582). The defenses fire one shot a second for every 10 points
+  left, 40% of that while the ship is EMPed, each with a 50% chance of 20 soft damage to a boarder, his shield first
+  and his armor counting, and a 5% chance that the hit is critical and gets past his armor (3570, 3573, 3584). The
+  ship's sickbays heal the most wounded of its crew in the fight, 10 HP a turn for each point of `HealPerTurn` (3574).
+  The defenses' numbers are `Globals.yaml` settings, `BoardingDefenseShotDamage` (1 or more), `BoardingDefenseHitChance`
+  (1 to 100), `BoardingDefenseCritChance`, `BoardingDefenseHPPerPoint`, `BoardingDefenseArmor` and
+  `BoardingDefenseAPResist`, a value out of range used as the nearest allowed one with a warning in the log (3577). A
+  mod's boarders whose weapons do not hit buildings never wear the defenses down; give them armor that stops the
+  defenses' shot and kits that heal faster than 1 a hit, and that fight need not end. A troop type's `BoardingStrength`
+  is gone, and with it the Boarding line of a squad's hover info in the colony screen's build list; a mod's troop file
+  that still has it loads, the line ignored (3580).
 - Each empire remembers the enemy forces its own ground fights meet (3380). When a fight starts, a squad joins it or
   a combat building is finished during it, and every 5 s while it goes on, so that a war declared during a fight
   counts, each empire there notes every squad of an empire it is at war with, as soldiers or as a vehicle with its
@@ -732,10 +752,10 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 6
 
-- Boarding with squads of units (3186, designed by 3564-3577; only infantry boarding and the defenses' size are
-  built, 3564, 3567, 3569): the mechanical boarding defense becomes the ship's internal defenses with 10 HP a
-  point and `Globals.yaml` settings, and sickbays heal in boarding fights and across their fleet. A badly wounded
-  squad falling back to the staging area to launch (3297).
+- Boarding with squads of units (3186, designed by 3564-3577; infantry boarding, the internal defenses and the
+  fight are built, 3564-3567, 3569, 3570, 3573, 3574, 3577, 3582-3584): sickbays heal in space combat and across
+  their fleet (3575, 3576), and the ship info panel's Intruders view (3568, 3571, 3572). A badly wounded squad falling
+  back to the staging area to launch (3297). Premade troop designs for each race at its tech tiers (3581).
 - The colony screen's troops tab (3298), what it shows to be decided, and bombing on the field (3318).
 - Battle progress on the colony screen in place of the planet's grid (3530), and air defense in place of landing
   injuries (3525, 3529).
@@ -1395,7 +1415,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3562 | A: the loops of phase 5 that the codebase's helpers do at no cost become those helpers, and the code phase 5 left unused goes, in a commit of their own; members only tests use keep their names (Gilad, 2026-12-23). |
 | 3563 | A: the rebellion's chance to turn a planet's squads and buildings (`Empire.cs`, from Jupiter) divides two whole numbers, so it is 0 unless the empire's side on the planet is full; noted under Found along the way, not changed (Gilad, 2026-12-23). |
 | 3564 | Only infantry fights aboard ships, so vehicle and airborne squads never board: they are in the hangars and have no room to fight. Assault shuttles, assault transporters and a troop ship touching down take only squads that are not vehicles to an enemy ship, and the AI's boarding estimates count only those (Gilad, 2026-12-23). |
-| 3565 | A boarding fight runs as the field's fight does with nobody moving, every tick, all at point-blank: each living soldier aboard fires his weapon at the weapon's full hit chance, with no speed or moving penalty, the boarders at the ship's internal defenses while they stand (3566) and then at a random defending soldier, the crew at a random boarder. Soft and hard damage, armor, armor piercing, shields and critical hits count as on the field, a weapon fires only at what its Hits letters name, healing kits heal, a blast hits only its target, and level counts only by its 5% HP and damage, no longer by lowering the defense's roll or deciding who strikes first. There is no view to watch it in; the Intruders view shows it (3568). Replaces 2981 A's dice on strength (Gilad, 2026-12-23). |
+| 3565 | A boarding fight runs as the field's fight does with nobody moving, every tick, all at point-blank: each living soldier aboard fires his weapon at the weapon's full hit chance, with no speed or moving penalty, the boarders at the ship's internal defenses while they stand (3566) and then at a random defending soldier, the crew at a random boarder. Soft and hard damage, armor, armor piercing, shields and critical hits count as on the field, a weapon fires only at what its Hits letters name, healing kits heal, a blast hits only its target, and level counts only by its 5% HP and damage, no longer by lowering the defense's roll or deciding who strikes first. There is no view to watch it in; the Intruders view shows it (3568). Replaces 2981 A's dice on strength (Gilad, 2026-12-23). [Built in part 3: level also adds its critical chance, as on the field, and a beam lands its whole burn at once.] [3583: at the first or the last soldier, not a random one.] |
 | 3566 | A: a ship's mechanical boarding defense becomes its internal defenses, one target like a combat building: 10 HP a point, firing at the boarders and slower as they lose HP, and broken first, as the mechanical defense was, while the crew and the defenses both fire at the boarders. Boarders hit them with hard damage, as they hit a combat building, so a team with a hard-hitting weapon is the breaching team. The ship is taken when no defending soldier is left and its defenses are down; they repair between fights as before. B, the defenses as one target among the defenders, and C, bulkheads that do not fire, were the others (Gilad, 2026-12-23). |
 | 3567 | A: each vehicle or airborne squad aboard a defending ship adds half its strength to the ship's internal defenses while aboard, and is lost with the ship if the boarders take it; B added nothing, C let the boarders take the vehicles over (Gilad's idea, 2026-12-23). |
 | 3568 | C: while boarders are aboard, the ship info panel shows an Intruders view in place of the ship's module picture, and the grid button switches back to the modules: a tug of war bar with the boarders' strength from one end and the defenders' from the other, the defenders' side split into the internal defenses, shaded and nearest the middle as the boarders break them first, and the crew, each side's total at its end. A was two bars, B the tug of war without the defenses shown (Gilad, 2026-12-23). |
@@ -1403,13 +1423,18 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3570 | A: the internal defenses fire at 40% of their rate while the ship is EMPed, as the old roll fell from 50% to 20% (Gilad, 2026-12-23). |
 | 3571 | A: a ship with a boarding fight aboard shows small flashes on its hull, so the player sees the fight without selecting the ship; built with boarding, not left to the Codex step (Gilad, 2026-12-23). |
 | 3572 | B: under the tug of war the internal defenses also get their own bar, from 100% down as the boarders break them, and the tug of war keeps its shaded part (Gilad's idea, 2026-12-23). |
-| 3573 | The internal defenses keep the old roll's rate, about 1 HP a second a point at full with 5 s turns: soft shots of 20 damage at a 50% hit chance, one a second for every 10 points left, each at a random boarding soldier, his shield first as before and his armor counting, which the old roll ignored; their armor is 10 and their AP resist 2, as the Bunker's. The shot's damage is a `Globals.yaml` setting, 20 by default. Simulated against fresh Space Marines squads, with the Basic Rifle a cockpit (10 points) takes 1 squad, a bridge (30) 2, a CIC (50) 3, a bridge and a CIC (80) 4 and an 800-point ship, as Combined Arms' Ancient Bomber, about 40, as the old dice did (1, 2, 3, 4, 36), losing more soldiers; with the Magrail Rifle, whose AP 3 beats the AP resist, 1, 1, 1, 2 and 14. Combined Arms' Remnant ships run from 30 points to the Remnant Behemoth's 6,180, their regenerating armor adding 10 a piece. Settles the boarding defense note of 3557 (Gilad, 2026-12-23). |
+| 3573 | The internal defenses keep the old roll's rate, about 1 HP a second a point at full with 5 s turns: soft shots of 20 damage at a 50% hit chance, one a second for every 10 points left, each at a random boarding soldier, his shield first as before and his armor counting, which the old roll ignored; their armor is 10 and their AP resist 2, as the Bunker's. The shot's damage is a `Globals.yaml` setting, 20 by default. Simulated against fresh Space Marines squads, with the Basic Rifle a cockpit (10 points) takes 1 squad, a bridge (30) 2, a CIC (50) 3, a bridge and a CIC (80) 4 and an 800-point ship, as Combined Arms' Ancient Bomber, about 40, as the old dice did (1, 2, 3, 4, 36), losing more soldiers; with the Magrail Rifle, whose AP 3 beats the AP resist, 1, 1, 1, 2 and 14. Combined Arms' Remnant ships run from 30 points to the Remnant Behemoth's 6,180, their regenerating armor adding 10 a piece. Settles the boarding defense note of 3557 (Gilad, 2026-12-23). [3583: at the first or the last soldier, not a random one.] |
 | 3574 | A: in a boarding fight a ship's sickbays heal its defending crew as a medkit does, at their out-of-fight rate, 10 HP a turn for each point of `HealPerTurn` (2 HP a second at the default 5 s turn), to the most wounded living soldier; the dead stay dead until the fight is over (3182). B was no healing in the fight (Gilad, 2026-12-23). |
 | 3575 | A: a sickbay also heals the squads aboard the other ships of its fleet within its sensor range, after its own ship's, so one hospital ship gets an invasion's squads back between waves. B kept it to its own ship (Gilad, 2026-12-23). |
 | 3576 | A: a sickbay heals during space combat too, being inside the ship; a colony's healing of the ships in its orbit still waits for the combat to end (Gilad, 2026-12-23). |
 | 3577 | A: the internal defenses' other numbers, 10 HP a point, armor 10, AP resist 2 and the 50% hit chance, are `Globals.yaml` settings beside the shot's damage, so a mod can tune them all (Gilad, 2026-12-23). |
 | 3578 | A: PR #598's round 4 is reviewed once its author's change for UI Scale off (a smaller back buffer stretched on present) is in, all in one round (Gilad, 2026-12-23). |
 | 3579 | B: what is left of the internal defenses only falls with their most: a vehicle leaving, or a module destroyed or without power, takes its points from what is left, never below 0, and a rise in their most, a vehicle arriving or a module back, leaves what is left as it is, repair refilling it between fights. So a vehicle that arrives and leaves during a fight costs the defenses its share. A, keeping what fell below 0 so that a rise gives back only what is not broken, was the other; part 2's first build moved what was left both ways, and a module back mid-fight gave back more than was left (Gilad, 2026-12-23, from the part 2 review). |
+| 3580 | A: a troop type's `BoardingStrength`, the number the boarding dice rolled with and the unit fight no longer reads, goes: the field, its Boarding line in a squad's hover info in the colony screen's build list, and its values in the vanilla troop files; a mod's troop file that still has it loads, the line ignored (Gilad, 2026-12-23). |
+| 3581 | A: premade troop designs for each race, its bodies at its tech tiers, in vanilla's `GroundUnitsDesigns` folder, are made as their own step of phase 6, 4b2, after air defense and before the AI-only galaxy probe, so the probe measures what the AI will field; B was after the probe (Gilad, 2026-12-23). |
+| 3582 | Every hit in a boarding fight wounds at least 1, the boarders', the crew's and the internal defenses': a shot does at least 1 damage, what gets past a soldier's shield wounds him at least 1 HP through his armor, and a hit on the defenses takes at least 1 HP off them; the defenses' shot damage setting goes from 1 up and their hit chance from 1 to 100. So a fight cannot stall on a mod's settings of 0 or on armor, as the old dice never did; unlike on the field, where armor can stop a hit (Gilad, 2026-12-23, over a note for modders, a warning at load, or a rule throwing off boarders who can hurt nothing). |
+| 3583 | A: each shot in a boarding fight goes at the first or the last living soldier of the other side, by even chance, in the order the squads came aboard, in place of a random one, which went through every soldier aboard twice a shot. The fire falls on a few at a time, so the winners lose soldiers as the fight goes (36 against 24 with the Basic Rifle costs the winners about 9 in place of 2) and fights run 6 to 37% longer. B was a random squad and a random living soldier in it, keeping the spread (Gilad, 2026-12-23). |
+| 3584 | The internal defenses' hits are critical 5% of the time, as a weapon's are, getting past the boarder's armor; `BoardingDefenseCritChance` in `Globals.yaml`, 0 to 100 (Gilad, 2026-12-23). |
 
 ## How ground combat worked before Saturn
 
@@ -2286,7 +2311,10 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   Designed 2026-12-23 (3564-3577):
   - Only infantry boards and fights aboard; vehicle and airborne squads never board (3564). Built in part 1.
   - The fight: every tick, all at point-blank, nobody moving; each soldier fires at full hit chance, with the field's
-    damage, armor, piercing, shields, crits and healing kits (3565).
+    damage, armor, piercing, shields, crits and healing kits (3565). Built in part 3, with the defenses' fire, their
+    `Globals.yaml` settings and the sickbays healing the crew in the fight; after its review, every hit wounding at
+    least 1 (3582), each shot at the first or the last soldier of the other side (3583), and the defenses' 5% critical
+    hits (3584).
   - The mechanical boarding defense becomes the ship's internal defenses: 10 HP a point, falling with their modules
     (3569), armor 10 and AP resist 2, broken first with hard damage, firing 20-damage soft shots at 50%, one a second
     for every 10 points left, at 40% while EMPed (3566, 3570, 3573). Vehicle and airborne squads aboard add half their
@@ -2310,6 +2338,13 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
 - [ ] **4b. Air defense** in place of landing injuries (3525, 3529): assault shuttles and troop shuttles land in the
   staging area under a barrage of fire, and some may be destroyed, by the level of the planet's air defense. Its
   design to follow; until then the landing injuries of `InvadeInjurePoints` stay.
+- [ ] **4b2. Race troop designs** (3581), before the probe so it measures what the AI will field: premade designs for
+  each race's bodies at its tech tiers, in vanilla's `GroundUnitsDesigns` folder, which loads them and builds each
+  once every piece in it is unlocked (3188, 3189). About 24 bodies at 3 or 4 tiers, written from a table by a script
+  and shown on a review sheet. To decide with it: each race's ground identity, the techs that start each tier,
+  anti-infantry and anti-armor versions of a tier, since a fixed design does not add the heavy team an automatic design
+  adds once its empire meets buildings and vehicles (3380), and whether an automatic design a quarter stronger still
+  replaces a race's own (3188). The probe then reports, by race, how often the automatic design wins.
 - [ ] **4c. The AI-only galaxy probe** (2969 A, 3532), once bombing and air defense are in: an all-AI galaxy run
   before and after the AI's ship-technology check reads every type a technology has (3335 B), and whether the
   strength rating and the AI's picks should count shield penetration (3524). Moved from phase 5, step 4. With it, the
@@ -2365,9 +2400,12 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     (`IndicatesTheAmountTroopsAre`), "restores each turn while the ship is out of combat", and in Landing
     (`CodexGroundCombatLandingText`), "Troops aboard": "heal each turn while the ship is out of combat, if it carries
     a sickbay" (3575, 3576).
-  - Squads and Weapons (`CodexGroundCombatSquadsText`): "boarding fights wound the weakest unit first"; the internal
-    defenses' shots hit a random soldier (3565, 3573). Its kits section, "in a tile's fight" and "heal nothing
-    outside a fight": kits heal in a boarding fight too (3565).
+  - Squads and Weapons (`CodexGroundCombatSquadsText`): "boarding fights wound the weakest unit first"; every shot
+    aboard, the internal defenses' too, goes at the first or the last soldier of the other side (3583), and every hit
+    aboard wounds at least 1 (3582). Its kits section, "in a tile's fight" and "heal nothing outside a fight": kits heal
+    in a boarding fight too (3565). Its Shields section, "Bombs, landing injuries and boarding fights spend shields
+    first as well": a soldier's shot aboard rolls to get past a shield as on the field; only the defenses' shots spend
+    it first (3565, 3573).
   - The assault bay's description (`ThisHangarBayWillLaunch`): its shuttles board with infantry only, though they
     still land vehicles on planets (3564), and a ship's boarding defense is "lowered by the power of the troops
     leaving": by a vehicle's half its strength, from the internal defenses (3567).
@@ -2375,6 +2413,7 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     boarding actions": the points of internal defenses, 10 HP each (3566). The crew-killing weapon's description
     (`AlthoughUselessAgainstShieldedTargets`) and the ship panel's defense tooltip (`IndicatesThisShipsCurrentDefense`)
     to check once boarding is built.
+  - `Boarding` (text 6008) has no use since 3580: the Intruders view's title in step 1's part 5, or deleted here.
   - Combined Arms and Star Trek carry their own copies of the assault bay's, the sickbay's and the Thalaron weapon's
     texts in their `GameText.yaml`, to update in their Saturn branches.
 

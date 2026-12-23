@@ -27,7 +27,6 @@
   <MaintenanceCost>1</MaintenanceCost>
   <Range>1</Range>
   <HardAttack>25</HardAttack>
-  <BoardingStrength>45</BoardingStrength>
   <SoftAttack>40</SoftAttack>
   <TargetType>Soft</TargetType>
   <Class>Infantry</Class>

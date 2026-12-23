@@ -44,7 +44,6 @@ namespace Ship_Game
         [StarData] public int idle_y_offset;
         [StarData] public bool facingRight;
         [StarData] public string Description;
-        [StarData] public int BoardingStrength;
         [StarData] public bool LandedThisTurn;
         [StarData] public string TexturePath;
         [StarData] public int WhichFrame = 1;

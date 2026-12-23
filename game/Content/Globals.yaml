@@ -37,6 +37,13 @@ Globals:
   BonusColonyEMPRecovery: 5.0 # multiplier of EMP damage removed from shipyard repair when orbiting or stopped near a colony
   SelfRepairMultiplier: 1.0 # base repair rate from ship command/engineering modules per SECOND
   BonusRepairPerCrewLevel: 0.2 # +bonus rate based on crew level, 0.2 would be +20% increase per each crew level
+  # gameplay: boarding, a ship's internal defenses (its mechanical boarding defense) in a boarding fight
+  BoardingDefenseShotDamage: 20 # soft damage of each of their shots at a boarding soldier, his shield first and his armor counting; 1 or more, and every hit in a boarding fight wounds at least 1
+  BoardingDefenseHitChance: 50 # percent chance each shot hits, from 1 to 100; they fire one shot a second for every 10 points left, 40% of that while the ship is EMPed
+  BoardingDefenseCritChance: 5 # percent chance each hit is critical, getting past the soldier's armor; from 0 to 100
+  BoardingDefenseHPPerPoint: 10 # HP each point holds against boarders; above 0
+  BoardingDefenseArmor: 10 # armor taken off each boarder's hit, which is hard damage, as on a combat building; 0 or more
+  BoardingDefenseAPResist: 2 # a boarder's weapon with higher armor piercing ignores their armor; 0 or more
   ShieldPowerMultiplier: 1.0 # Global multiplier for Shields
   ProjectileHitpointsMultiplier: 1.0 # Global multiplier for Projectile Hit Points (mainly affects missiles)
   ConstructionShipOrbitalDiscount: 100 # When building orbitals, constructor ship cost over this threshold will be added to the gross orbital cost

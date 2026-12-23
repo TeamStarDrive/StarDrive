@@ -715,7 +715,6 @@ namespace Ship_Game
             if (healing > 0f)
                 DrawTitledLine(ref bCursor, GameText.ItemSquadHealing, string.Format(Localizer.Token(GameText.ItemHpPerSecond), healing.String(2)));
             DrawTitledLine(ref bCursor, GameText.TroopUnits, t.TotalUnits.ToString());
-            DrawTitledLine(ref bCursor, GameText.Boarding, t.BoardingStrength.ToString());
             DrawTitledLine(ref bCursor, GameText.Level, t.Level.ToString());
         }
 

@@ -640,6 +640,7 @@
     <Compile Include="Ship_Game\Ships\ShipEngines.cs" />
     <Compile Include="Ship_Game\Ships\Ship_ProjectorInfluence.cs" />
     <Compile Include="Ship_Game\Ships\Ship_Troop.cs" />
+    <Compile Include="Ship_Game\Ships\Ship_BoardingFight.cs" />
     <Compile Include="Ship_Game\Ships\Ship_Warp.cs" />
     <Compile Include="Ship_Game\Ships\SupplyShuttles.cs" />
     <Compile Include="Ship_Game\Ships\Ship_Trade.cs" />
