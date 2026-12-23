@@ -326,12 +326,7 @@ namespace Ship_Game
             PrepareScreenFormats(settings, fullscreen || windowWidth != settings.Width || windowHeight != settings.Height, backBufferWidth, backBufferHeight);
 
             // the border is set before the backbuffer size: changing it fires a resize, and MonoGame then takes the form's size as the backbuffer's
-            switch (settings.Mode)
-            {
-                case WindowMode.Windowed:   form.FormBorderStyle = FormBorderStyle.Fixed3D; break;
-                case WindowMode.Borderless: form.FormBorderStyle = FormBorderStyle.None;    break;
-                case WindowMode.Fullscreen: form.FormBorderStyle = FormBorderStyle.None;    break;
-            }
+            SetBorder(form, settings.Mode);
 
             Graphics.PreferredBackBufferWidth  = backBufferWidth;
             Graphics.PreferredBackBufferHeight = backBufferHeight;
@@ -340,6 +335,7 @@ namespace Ship_Game
             if (settings.Mode != WindowMode.Fullscreen && Graphics.IsFullScreen)
             {
                 Graphics.ToggleFullScreen(); // Exiting fullscreen — always safe
+                SetBorder(form, settings.Mode);
             }
             else if (settings.Mode == WindowMode.Fullscreen && !Graphics.IsFullScreen)
             {
@@ -393,6 +389,11 @@ namespace Ship_Game
             AppliedBackBufferWidth = pp.BackBufferWidth;
             AppliedBackBufferHeight = pp.BackBufferHeight;
             return deviceChanged;
+        }
+
+        static void SetBorder(Form form, WindowMode mode)
+        {
+            form.FormBorderStyle = mode == WindowMode.Windowed ? FormBorderStyle.Fixed3D : FormBorderStyle.None;
         }
 
         // if the backbuffer comes back from a deactivation at another size than ApplyGraphics left, the last settings are applied again
