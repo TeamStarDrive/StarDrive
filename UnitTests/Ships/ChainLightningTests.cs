@@ -121,6 +121,23 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void PulsesFireInBoltOrderWhateverOrderTheyFellDue()
+    {
+        GlobalStats.Defaults.MaxChainHitsPerSecond = 1; // one jump for whichever bolt fires first
+        Ship a = SpawnAt(Enemy, 0f, -1000f);
+        SpawnAt(Enemy, 0f, -1300f);
+        Ship b = SpawnAt(Enemy, 3000f, -1000f);
+        SpawnAt(Enemy, 3000f, -1300f);
+        ChainBeam first = Fire(a);
+        var second = new ChainBeam(UState.CreateId(), Chain, Chain.Module.Position, b.Position, b);
+        second.Update(TestSimStep); // falls due first, as the parallel update may have it
+        first.Update(TestSimStep);
+        UState.Objects.FireChainPulses();
+        AssertEqual(1, first.NumArcs, "the older bolt fires first and gets the jump");
+        AssertEqual(0, second.NumArcs, "every run the same, as lockstep multiplayer needs");
+    }
+
+    [TestMethod]
     public void APulseThatThrowsIsNotFiredAgainNextStep()
     {
         var broken = (ChainBeam)Activator.CreateInstance(typeof(ChainBeam), nonPublic: true); // no universe: its pulse throws

@@ -460,6 +460,7 @@ namespace Ship_Game
 
         // chain lightning bolts with a pulse due, queued from the parallel projectile update
         readonly Array<ChainBeam> DueChainPulses = new();
+        static readonly IComparer<ChainBeam> ByBoltId = Comparer<ChainBeam>.Create((a, b) => a.Id.CompareTo(b.Id));
 
         // thread-safe: a bolt queues itself when one of its pulses falls due
         public void QueueChainPulse(ChainBeam bolt)
@@ -476,6 +477,8 @@ namespace Ship_Game
                 return;
             try
             {
+                if (DueChainPulses.Count > 1) // in bolt order, not the parallel update's, so every run spends the budget alike
+                    DueChainPulses.Sort(ByBoltId);
                 for (int i = 0; i < DueChainPulses.Count; ++i)
                     DueChainPulses[i].FireDuePulses();
             }
