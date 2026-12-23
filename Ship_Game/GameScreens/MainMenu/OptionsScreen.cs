@@ -486,6 +486,7 @@ namespace Ship_Game
             {
                 GlobalStats.Language = newLanguage;
                 ResourceManager.LoadLanguage(newLanguage);
+                ToolTip.Clear();
                 Fonts.LoadFonts(ResourceManager.RootContent, newLanguage);
                 LoadContent(); // reload the options screen to update the text
             }

@@ -379,6 +379,7 @@ namespace Ship_Game
             Log.Write(ConsoleColor.Cyan, $"ApplyGraphics: backbuffer={pp.BackBufferWidth}x{pp.BackBufferHeight} form={form.ClientSize.Width}x{form.ClientSize.Height} screen={ScreenWidth}x{ScreenHeight}");
 
             LastAppliedSettings = settings.GetClone();
+            ToolTip.Clear();
             Fonts.UseScale(UI.UIScale.ForScreens);
             AppliedBackBufferWidth = pp.BackBufferWidth;
             AppliedBackBufferHeight = pp.BackBufferHeight;
