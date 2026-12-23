@@ -61,6 +61,17 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
+    public void WindowsScalingIsReadFromTheDisplaysDpi()
+    {
+        System.Type program = typeof(GameBase).Assembly.GetType("Ship_Game.Program");
+        AssertEqual(1f, Call<float>(program, "WindowsScaling", 96f));
+        AssertEqual(1.25f, Call<float>(program, "WindowsScaling", 120f));
+        AssertEqual(1.5f, Call<float>(program, "WindowsScaling", 144f));
+        AssertEqual(2f, Call<float>(program, "WindowsScaling", 192f));
+        AssertEqual(1f, Call<float>(program, "WindowsScaling", 72f), "never less than 100%");
+    }
+
+    [TestMethod]
     [DataRow(1f, 1.5f)]
     [DataRow(1.25f, 1.5f)]
     [DataRow(1.75f, 1.5f)]
@@ -287,6 +298,12 @@ public class UIScaleTests : UIScaleTestBase
             settings.SetUIScaleEnabled(false, 3840, 2160, scaling);
             Assert.AreEqual((w, h), (settings.Width, settings.Height), $"off again at {scaling:P0}");
         }
+
+        settings = new GraphicsSettings { Width = 1920, Height = 1080 };
+        settings.SetUIScaleEnabled(true, 3840, 2160, 1.5f);
+        Assert.AreEqual((2880, 1620), (settings.Width, settings.Height));
+        settings.SetUIScaleEnabled(false, 3840, 2160, 1.5f);
+        Assert.AreEqual((1920, 1080), (settings.Width, settings.Height), "the size from before, not the biggest that fits");
     }
 
     [TestMethod]
@@ -318,6 +335,12 @@ public class UIScaleTests : UIScaleTestBase
             Assert.AreEqual((100, 200), GameBase.WindowToScreen((int)((100 + 0.5f) * windowsScaling), (int)((200 + 0.5f) * windowsScaling)));
             (int x, int y) = GameBase.ScreenToWindow(100, 200);
             Assert.AreEqual((100, 200), GameBase.WindowToScreen(x, y), "a cursor the game moves is read back where it was put");
+
+            var pressed = Microsoft.Xna.Framework.Input.ButtonState.Pressed;
+            var released = Microsoft.Xna.Framework.Input.ButtonState.Released;
+            var mouse = DefaultInputProvider.ToScreen(new Microsoft.Xna.Framework.Input.MouseState(w - 1, h - 1, 120, pressed, released, released, released, released));
+            Assert.AreEqual((sw - 1, sh - 1), (mouse.X, mouse.Y), "the game reads the mouse in its own pixels");
+            Assert.AreEqual((120, pressed), (mouse.ScrollWheelValue, mouse.LeftButton), "with its wheel and buttons");
         }, sw, sh);
     }
 

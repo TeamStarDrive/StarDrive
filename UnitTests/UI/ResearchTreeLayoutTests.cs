@@ -171,6 +171,31 @@ public class ResearchTreeLayoutTests : UIScaleTestBase
     }
 
     [TestMethod]
+    public void TheTreeIsDrawnWhereItTakesClicks()
+    {
+        OnScreen(1920, 1080, 1, () =>
+        {
+            ResearchScreenNew research = OpenResearch();
+            string tree = Trees(research).First();
+            TreeNode far = research.SubNodes.Values.MaxBy(n => n.BaseRect.Right + n.BaseRect.Bottom);
+            Vector2 center = research.camera.GetScreenSpaceFromWorldSpace(far.BaseRect.Center);
+            using var frame = new Microsoft.Xna.Framework.Graphics.RenderTarget2D(Game.GraphicsDevice, 1920, 1080);
+            Game.GraphicsDevice.SetRenderTarget(frame);
+            Game.GraphicsDevice.Clear(Microsoft.Xna.Framework.Color.Black);
+            research.Draw(Game.Manager.SpriteBatch, new DrawTimes());
+            Game.GraphicsDevice.SetRenderTarget(null);
+            var pixels = new Microsoft.Xna.Framework.Color[1920 * 1080];
+            frame.GetData(pixels);
+            int lit = 0;
+            for (int y = (int)center.Y - 10; y < center.Y + 10; ++y)
+                for (int x = (int)center.X - 10; x < center.X + 10; ++x)
+                    if (pixels[y * 1920 + x].R + pixels[y * 1920 + x].G + pixels[y * 1920 + x].B > 90)
+                        ++lit;
+            Assert.IsTrue(lit > 40, $"{tree}: {far.TechName} is not drawn at {center}, where a click finds it ({lit} pixels lit)");
+        });
+    }
+
+    [TestMethod]
     public void UnlockIconsAreAsBigAsTheirArt()
     {
         OnScreen(1920, 1080, 1, () =>

@@ -250,12 +250,14 @@ internal static class Program
         }
     }
 
+    static float WindowsScaling(float dpi) => Math.Max(1f, dpi / 96f);
+
     static float GetWindowsScaling()
     {
         try
         {
             using var g = System.Drawing.Graphics.FromHwnd(IntPtr.Zero);
-            return Math.Max(1f, g.DpiX / 96f);
+            return WindowsScaling(g.DpiX);
         }
         catch
         {

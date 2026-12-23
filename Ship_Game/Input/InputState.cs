@@ -16,9 +16,10 @@ namespace Ship_Game
 
     public class DefaultInputProvider : IInputProvider
     {
-        public XnaInput.MouseState GetMouse()
+        public XnaInput.MouseState GetMouse() => ToScreen(XnaInput.Mouse.GetState());
+
+        internal static XnaInput.MouseState ToScreen(XnaInput.MouseState m)
         {
-            XnaInput.MouseState m = XnaInput.Mouse.GetState();
             if (GameBase.ScreenTarget == null)
                 return m;
             (int x, int y) = GameBase.WindowToScreen(m.X, m.Y);
