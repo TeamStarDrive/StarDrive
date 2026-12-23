@@ -30,6 +30,15 @@ namespace Ship_Game.UI
             return 1f;
         }
 
+        public static float StartFor(float windowsScaling)
+        {
+            float start = Scales[1];
+            foreach (float scale in Scales)
+                if (scale <= windowsScaling + 0.01f)
+                    start = Math.Max(start, scale);
+            return start;
+        }
+
         public static int LayoutSize(int screenPixels, float scale) => (int)MathF.Ceiling(screenPixels / scale - 0.001f);
 
         public static float ForScreens => Fit(Setting, GameBase.ScreenWidth, GameBase.ScreenHeight);

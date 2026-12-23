@@ -61,6 +61,20 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
+    [DataRow(1f, 1.5f)]
+    [DataRow(1.25f, 1.5f)]
+    [DataRow(1.75f, 1.5f)]
+    [DataRow(2f, 2f)]
+    [DataRow(2.5f, 2f)]
+    [DataRow(3f, 3f)]
+    public void TickingEnableUIScaleNeverMakesTheUISmallerThanWindowsScalingDid(float windowsScaling, float start)
+    {
+        var settings = new GraphicsSettings { Width = 1920, Height = 1080, UIScale = 1f };
+        settings.SetUIScaleEnabled(true, 3840, 2160, windowsScaling);
+        AssertEqual(start, settings.UIScale);
+    }
+
+    [TestMethod]
     public void TickingEnableUIScaleTurnsTheListOnAt1p5x()
     {
         LoadAllGameData();

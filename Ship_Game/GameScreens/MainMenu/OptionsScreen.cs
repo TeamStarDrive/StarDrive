@@ -116,7 +116,7 @@ namespace Ship_Game
             EnableUIScale = enabled;
             if (enabled)
             {
-                UIScale = System.Math.Max(UIScale, UI.UIScale.Scales[1]);
+                UIScale = UI.UIScale.StartFor(windowsScaling);
                 (WidthBeforeUIScale, HeightBeforeUIScale) = (Width, Height);
                 bool goBack = (Width, Height) == SizeAfterUIScale && UI.UIScale.Fit(UI.UIScale.Max, SizeWithUIScale.Width, SizeWithUIScale.Height) > 1f;
                 (Width, Height) = goBack ? SizeWithUIScale
