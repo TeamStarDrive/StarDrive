@@ -20,7 +20,7 @@ public class HabitatStationTests : StarDriveTest
 
     public HabitatStationTests()
     {
-        LoadStarterShips("TEST_Habitat", "Platform Base mk1-a", "Shipyard", "Basic Research Station", "Basic Mining Station");
+        LoadStarterShips("TEST_Habitat", "Platform Base mk1-a", "Shipyard", "Basic Research Station", "Basic Mining Station", "Terran Constructor");
         CreateUniverseAndPlayerEmpire();
         UState.Objects.EnableParallelUpdate = false;
         UState.P.OrbitalHabitats = true;
@@ -153,6 +153,46 @@ public class HabitatStationTests : StarDriveTest
         Ship ours = AddHabitat();
         Homeworld.TryRemoveExcessOrbital(ours);
         Assert.IsTrue(ours.Active, "a habitat at its own empire's planet stays");
+    }
+
+    // a player constructor whose habitat build at Homeworld finished this frame, about to deploy
+    void HabitatAboutToDeploy()
+    {
+        Universe.NotificationManager = new NotificationManager(Universe.ScreenManager, Universe);
+        var goal = new Ship_Game.Commands.Goals.BuildOrbital(Homeworld, "TEST_Habitat", Player);
+        Ship constructor = SpawnShip("Terran Constructor", Player, goal.BuildPosition);
+        goal.FinishedShip = constructor;
+        constructor.AI.OrderDeepSpaceBuild(goal, 1f, 500f);
+        constructor.Construction.TryConstruct(goal.BuildPosition);
+        Assert.IsTrue(constructor.Construction.ConsturctionCompleted, "setup: the constructor is about to deploy the habitat");
+    }
+
+    void AssertRefundedWithItsOwnNotice(float money)
+    {
+        RunObjectsSim(1f);
+        Assert.IsFalse(Player.OwnedShips.Any(s => s.Active && s.Name == "TEST_Habitat"), "the habitat is not left at a planet the player doesn't own");
+        Assert.IsTrue(Player.Money > money, "its cost is refunded");
+        string notice = Localizer.Token(GameText.CouldNotPlaceThisHabitat);
+        Assert.IsTrue(Universe.NotificationManager.GetNotificationsAtomic().Any(n => n.Message.Contains(notice)),
+                      "the notice gives the real reason, not the orbital limit");
+    }
+
+    [TestMethod]
+    public void AHabitatFinishedAfterItsPlanetIsLeftToNoOneIsRefundedWithItsOwnNotice()
+    {
+        HabitatAboutToDeploy();
+        Homeworld.WipeOutColony(Enemy);
+        Assert.IsNull(Homeworld.Owner, "setup: the planet is left to no one before the habitat is placed");
+        AssertRefundedWithItsOwnNotice(Player.Money);
+    }
+
+    [TestMethod]
+    public void AHabitatFinishedTheFrameItsPlanetIsInvadedIsRefunded()
+    {
+        HabitatAboutToDeploy();
+        Homeworld.ChangeOwnerByInvasion(Enemy, planetLevel: 2); // before the build goal runs again to scuttle the constructor
+        AssertEqual(Enemy, Homeworld.Owner, "setup: the planet changed hands");
+        AssertRefundedWithItsOwnNotice(Player.Money);
     }
 
     [TestMethod]

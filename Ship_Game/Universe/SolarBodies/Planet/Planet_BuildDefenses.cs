@@ -456,7 +456,8 @@ namespace Ship_Game
             return false;
         }
 
-        // a habitat deployed at a planet its empire doesn't own, e.g. one invaded while the constructor was on its way
+        // a habitat deployed at a planet its empire doesn't own: the planet was left with no owner, or changed hands after
+        // the build goal last ran, which otherwise scuttles the constructor
         public bool IsMisplacedHabitat(Ship orbital) => CountsAsHabitat(orbital.ShipData) && Owner != orbital.Loyalty;
 
         // with the Orbital Habitats rule off, a station with a habitat module is an ordinary station
@@ -468,13 +469,19 @@ namespace Ship_Game
         // Used when mostly the player places orbital in orbit of unowned planet
         public void TryRemoveExcessOrbital(Ship orbital)
         {
-            if (!IsMisplacedHabitat(orbital) && (Owner == orbital.Loyalty || !IsOverOrbitalsLimit(orbital.ShipData)))
+            bool misplacedHabitat = IsMisplacedHabitat(orbital);
+            if (!misplacedHabitat && (Owner == orbital.Loyalty || !IsOverOrbitalsLimit(orbital.ShipData)))
                 return;
 
             float cost = orbital.GetCost(orbital.Loyalty) * orbital.Loyalty.DifficultyModifiers.CreditsMultiplier;
             orbital.Loyalty.AddMoney(cost);
             if (orbital.Loyalty == Universe.Player)
-                Universe.Notifications.AddOrbitalOverLimit(this, (int)cost, orbital.BaseHull.IconPath);
+            {
+                if (misplacedHabitat)
+                    Universe.Notifications.AddMisplacedHabitat(this, (int)cost, orbital.BaseHull.IconPath);
+                else
+                    Universe.Notifications.AddOrbitalOverLimit(this, (int)cost, orbital.BaseHull.IconPath);
+            }
 
             orbital.QueueTotalRemoval();
         }

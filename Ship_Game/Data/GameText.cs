@@ -6440,6 +6440,8 @@ namespace Ship_Game
         HabitatCreditsTip = 7307,
         /// <summary>Research per turn for the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
         HabitatResearchTip = 7308,
+        /// <summary>Could not place this habitat since its planet is no longer yours. Habitat's credit cost refunded</summary>
+        CouldNotPlaceThisHabitat = 7309,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

@@ -33,8 +33,9 @@ Four module XML fields, named and measured like the building ones:
 
 ## Where it can be built, and who owns it
 
-- Only at the builder's own planets: never at an unowned or foreign planet, never in deep space. A habitat whose
-  constructor arrives after the planet changed hands is removed and its cost refunded.
+- Only at the builder's own planets: never at an unowned or foreign planet, never in deep space. A constructor whose
+  planet changes hands scuttles itself; a habitat finished at a planet left with no owner, or one that changed hands
+  that very turn, is removed and its cost refunded, with a notice saying why.
 - It can be boarded and taken by rebels like any station. A captured habitat stops giving its bonus to the planet, so
   the extra population leaves a little each turn (none during combat); retaking it brings the bonus back. While it
   sits in the old owner's orbit it is treated like any foreign orbital there: the governor can scrap it, and its upkeep
