@@ -13,11 +13,13 @@ public class TestCleanupTests : StarDriveTest
     public void AScreenOneTestLeavesQueuedDoesNotOpenInTheNext()
     {
         int screens = Game.Manager.NumScreens;
-        Game.Manager.AddScreen(new MainMenuScreen());
+        var left = new MainMenuScreen();
+        Game.Manager.AddScreen(left);
         AssertEqual(screens + 1, Game.Manager.NumScreens, "setup: the screen is queued");
 
         Cleanup();
         AssertEqual(screens, Game.Manager.NumScreens);
+        Assert.IsTrue(left.IsDisposed, "the screen's content is released");
     }
 
     [TestMethod]

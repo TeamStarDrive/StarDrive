@@ -227,7 +227,11 @@ public partial class StarDriveTest : IDisposable
         {
             var pending = (SafeQueue<GameScreen>)typeof(ScreenManager)
                 .GetField("PendingScreens", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(ScreenManager.Instance);
-            pending.Clear();
+            while (pending.TryDequeue(out GameScreen screen))
+            {
+                Log.Warning($"The test left {screen.GetType().Name} queued; it is disposed unopened");
+                screen.Dispose();
+            }
         }
         if (LoadedExtraData)
         {
