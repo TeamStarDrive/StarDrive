@@ -16,6 +16,18 @@ namespace Ship_Game.GameScreens
         public Cursor OSCursor;
         public Texture2D SoftwareCursor;
         public Vector2 HotSpot;
+
+        public void Dispose()
+        {
+            if (OSCursor != null)
+            {
+                GameCursors.DestroyIcon(OSCursor.Handle);
+                OSCursor.Dispose();
+                OSCursor = null;
+            }
+            SoftwareCursor?.Dispose();
+            SoftwareCursor = null;
+        }
     }
 
     public static class GameCursors
@@ -117,10 +129,7 @@ namespace Ship_Game.GameScreens
             Initialize(game, software);
             TargetForm.Cursor = CurrentOSCursor = DefaultOSCursor.OSCursor;
             foreach (GameCursor cursor in old)
-            {
-                cursor?.OSCursor?.Dispose();
-                cursor?.SoftwareCursor?.Dispose();
-            }
+                cursor?.Dispose();
         }
 
         static GameCursor LoadCursorOrDefault(GameBase game, bool software, string fileName, float hotSpotX=0f, float hotSpotY=0f)
@@ -188,8 +197,8 @@ namespace Ship_Game.GameScreens
                 }
                 int hotX = (int)(bitmap.Width * hotSpotX);
                 int hotY = (int)(bitmap.Height * hotSpotY);
-                var cursor = CreateCursorNoResize(bitmap, hotX, hotY);
-                wrappedCursor.OSCursor = cursor;
+                wrappedCursor.OSCursor = CreateCursorNoResize(bitmap, hotX, hotY);
+                bitmap.Dispose();
                 wrappedCursor.HotSpot = new Vector2(hotX, hotY);
             }
             return wrappedCursor;
@@ -211,19 +220,30 @@ namespace Ship_Game.GameScreens
         [DllImport("user32.dll")]
         static extern IntPtr CreateIconIndirect(ref IconInfo icon);
 
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool DestroyIcon(IntPtr icon);
+
+        [DllImport("gdi32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool DeleteObject(IntPtr gdiObject);
+
         /// <summary>
         /// Create a cursor from a bitmap without resizing and with the specified hot spot
         /// </summary>
         public static Cursor CreateCursorNoResize(Bitmap bmp, int xHotSpot, int yHotSpot)
         {
-            IntPtr ptr = bmp.GetHicon();
+            IntPtr icon = bmp.GetHicon();
             IconInfo tmp = new IconInfo();
-            GetIconInfo(ptr, ref tmp);
+            GetIconInfo(icon, ref tmp);
+            DestroyIcon(icon);
             tmp.xHotspot = xHotSpot;
             tmp.yHotspot = yHotSpot;
             tmp.fIcon = false; // FALSE: cursor, TRUE: icon
-            ptr = CreateIconIndirect(ref tmp);
-            return new Cursor(ptr);
+            IntPtr cursor = CreateIconIndirect(ref tmp);
+            DeleteObject(tmp.hbmMask);
+            DeleteObject(tmp.hbmColor);
+            return new Cursor(cursor);
         }
     }
 }
