@@ -478,6 +478,8 @@ public class UIScaleTests : UIScaleTestBase
     [DataRow(1f, WindowMode.Fullscreen)]
     public void WhileTheGameIsStretchedOnlyItsScreenHasDepthAndMultisampling(float windowsScaling, WindowMode mode)
     {
+        if (mode == WindowMode.Fullscreen && System.Diagnostics.Debugger.IsAttached)
+            Assert.Inconclusive("under a debugger ApplyGraphics opens Fullscreen as Borderless");
         ApplyGraphicsAndRestore(windowsScaling, mode, enableUIScale: false, () =>
         {
             PresentationParameters p = Game.GraphicsDevice.PresentationParameters;
