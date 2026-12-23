@@ -357,6 +357,7 @@ namespace Ship_Game
         void TryBuildHabitat(PlanetBudget budget)
         {
             if (!Universe.P.OrbitalHabitats
+                || SpecializedTradeHub // builds no orbitals
                 || SpaceCombatNearPlanet || !HasSpacePort
                 || MaxPopulation <= 0 || Population < MaxPopulation * HabitatPopRatio
                 || HabitatsBeingBuilt(Owner) > 0 // one at a time: a finished one raises the max population

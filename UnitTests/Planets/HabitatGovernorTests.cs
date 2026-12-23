@@ -388,6 +388,18 @@ public class HabitatGovernorTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ASpecializedTradeHubOrdersNone()
+    {
+        ReadyToBuildHabitat();
+        Colony.SetSpecializedTradeHub(true);
+        Colony.DoGoverning();
+        AssertEqual(0, HabitatsQueued, "a specialized trade hub builds no orbitals, habitats included");
+        Colony.SetSpecializedTradeHub(false);
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "an ordinary colony does");
+    }
+
+    [TestMethod]
     public void AnAIColonyNearlyFullOrdersAHabitat()
     {
         Planet theirs = AddHomeWorldToEmpire(new Vector2(800_000), Enemy);

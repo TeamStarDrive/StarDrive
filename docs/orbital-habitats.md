@@ -69,8 +69,8 @@ Habitats also take orbital room: they count toward the 27-orbital limit of a pla
 
 ## Governor and AI
 
-- A governed colony (an AI colony, or a player colony with a governor, even with "manages orbitals" off) orders a
-  habitat when all of these hold:
+- A governed colony (an AI colony, or a player colony with a governor, even with "manages orbitals" off, but never a
+  Specialized Trade Hub) orders a habitat when all of these hold:
   - its population is at 90% of its max or more, and there is no fighting near it;
   - it has a space port and no habitat already on the way (one at a time);
   - it is under the habitat limit, and the habitat doesn't take orbital room the governor still wants for its
