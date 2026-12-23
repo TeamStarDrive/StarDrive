@@ -189,7 +189,7 @@ namespace Ship_Game
         }
 
         // a lower resolution than the backbuffer's gets its own render target
-        void UpdateScreenTarget(GraphicsSettings settings, PresentationParameters p, bool stretched)
+        void UpdateScreenTarget(GraphicsSettings settings, PresentationParameters p, bool toScreenTarget)
         {
             if (ScreenTarget != null)
             {
@@ -198,8 +198,7 @@ namespace Ship_Game
                 ScreenTarget = null;
             }
             ScreenStretch = 1f;
-            if (!stretched
-                || settings.Width == p.BackBufferWidth && settings.Height == p.BackBufferHeight)
+            if (!toScreenTarget)
                 return;
 
             ScreenTarget = new RenderTarget2D(GraphicsDevice, settings.Width, settings.Height, mipMap: false, p.BackBufferFormat,
@@ -219,7 +218,6 @@ namespace Ship_Game
                 return;
             GraphicsDevice device = GraphicsDevice;
             device.SetRenderTarget(null);
-            device.Clear(XnaColor.Black);
             PresentationParameters p = device.PresentationParameters;
             ScreenTargetBatch.Begin(SpriteSortMode.Immediate, BlendState.Opaque, SamplerState.LinearClamp,
                                     DepthStencilState.None, RasterizerState.CullNone);
@@ -262,11 +260,17 @@ namespace Ship_Game
             ScreenManager?.UpdatePreferences(p);
         }
 
-        bool ApplySettings(ref GraphicsSettings settings, bool stretched)
+        bool PrepareScreenFormats(GraphicsSettings settings, bool stretched, int backBufferWidth, int backBufferHeight)
         {
-            bool toScreenTarget = stretched && (settings.Width != Graphics.PreferredBackBufferWidth || settings.Height != Graphics.PreferredBackBufferHeight);
+            bool toScreenTarget = stretched && (settings.Width != backBufferWidth || settings.Height != backBufferHeight);
             Graphics.PreferMultiSampling = !toScreenTarget;
             Graphics.PreferredDepthStencilFormat = toScreenTarget ? DepthFormat.None : DepthFormat.Depth16;
+            return toScreenTarget;
+        }
+
+        bool ApplySettings(ref GraphicsSettings settings, bool stretched)
+        {
+            bool toScreenTarget = PrepareScreenFormats(settings, stretched, Graphics.PreferredBackBufferWidth, Graphics.PreferredBackBufferHeight);
             GraphicsDevice before = Graphics.GraphicsDevice;
             Graphics.ApplyChanges();
             if (!toScreenTarget)
@@ -274,7 +278,7 @@ namespace Ship_Game
             bool deviceChanged = before != Graphics.GraphicsDevice;
 
             PresentationParameters p = GraphicsDevice.PresentationParameters;
-            UpdateScreenTarget(settings, p, stretched);
+            UpdateScreenTarget(settings, p, toScreenTarget);
             ScreenWidth  = ScreenTarget?.Width  ?? p.BackBufferWidth;
             ScreenHeight = ScreenTarget?.Height ?? p.BackBufferHeight;
             ScreenSize   = new Vector2(ScreenWidth, ScreenHeight);
@@ -313,6 +317,12 @@ namespace Ship_Game
             if (Debugger.IsAttached && settings.Mode == WindowMode.Fullscreen)
                 settings.Mode = WindowMode.Borderless;
 
+            bool fullscreen = settings.Mode == WindowMode.Fullscreen;
+            (int windowWidth, int windowHeight) = settings.EnableUIScale ? (settings.Width, settings.Height)
+                : EnlargedByWindows(settings.Width, settings.Height, currentMode.Width, currentMode.Height, GlobalStats.WindowsScaling);
+            (int backBufferWidth, int backBufferHeight) = fullscreen ? (currentMode.Width, currentMode.Height) : (windowWidth, windowHeight);
+            PrepareScreenFormats(settings, fullscreen || windowWidth != settings.Width || windowHeight != settings.Height, backBufferWidth, backBufferHeight);
+
             // the border is set before the backbuffer size: changing it fires a resize, and MonoGame then takes the form's size as the backbuffer's
             switch (settings.Mode)
             {
@@ -322,11 +332,8 @@ namespace Ship_Game
             }
 
             // fullscreen is a borderless window covering the display, so its backbuffer is the display's size
-            bool fullscreen = settings.Mode == WindowMode.Fullscreen;
-            (int windowWidth, int windowHeight) = settings.EnableUIScale ? (settings.Width, settings.Height)
-                : EnlargedByWindows(settings.Width, settings.Height, currentMode.Width, currentMode.Height, GlobalStats.WindowsScaling);
-            Graphics.PreferredBackBufferWidth  = fullscreen ? currentMode.Width  : windowWidth;
-            Graphics.PreferredBackBufferHeight = fullscreen ? currentMode.Height : windowHeight;
+            Graphics.PreferredBackBufferWidth  = backBufferWidth;
+            Graphics.PreferredBackBufferHeight = backBufferHeight;
             Graphics.SynchronizeWithVerticalRetrace = settings.VSync;
 
             if (settings.Mode != WindowMode.Fullscreen && Graphics.IsFullScreen)
