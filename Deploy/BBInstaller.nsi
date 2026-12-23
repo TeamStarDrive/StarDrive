@@ -27,6 +27,9 @@ RequestExecutionLevel admin
 !include "Sections.nsh"
 !include "LogicLib.nsh"
 !addplugindir Installer
+!ifndef IS_PATCH
+    !include "SteamCheck.nsh"
+!endif
 
 !define MUI_ABORTWARNING
 !define MUI_ICON "blackbox.ico"
@@ -73,6 +76,9 @@ VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "${PRODUCT_VERSION}"
 Var STEAMDIR ; Steam install of StarDrive (AppID 220660), if any
 Var PREVDIR  ; previous Jupiter install dir
 Function .onInit
+        !ifndef IS_PATCH
+            Call RequireStarDriveFromSteam
+        !endif
         ; ----- Existing Jupiter install? Re-use that path. -----
         ; Read prior install path from the Jupiter-line registry key only. We deliberately
         ; do NOT fall back to the Mars-line key (Software\StarDrive) — the Mars-patch

@@ -377,6 +377,8 @@ namespace Ship_Game
         public override void LoadContent()
         {
             Log.Write(ConsoleColor.Cyan, "UniverseScreen.LoadContent");
+            if (FogMap != null)
+                UState.FogMapBytes = ContentManager.RawContent.TexExport.ToAlphaBytes(FogMap);
             RemoveAll();
             UnloadGraphics();
 

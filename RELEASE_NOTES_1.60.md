@@ -12,20 +12,22 @@ This is the first release in the **Jupiter** line: the post-migration, 64-bit + 
 - **Material maps** (normal, specular, emissive) on all hulls.
 - **Post-process passes**: bloom, screen-space distortion, fog-of-war.
 - **Shadow-map infrastructure restored** but currently dormant — no screen attaches it in 1.60 (the universe view's coplanar layout produces no visible benefit and triggered planet self-shadow artifacts during testing, so the pre-pass is deliberately skipped there). The Shadow Quality graphics option has no visible effect in 1.60; planned for future scenes (hangar floor, 3D fleet view, planet-surface combat) that genuinely benefit from cast shadows.
-- **Steam SDK x64** via Steamworks.NET — achievements, stats, and cloud saves work in the 64-bit binary.
+- **No Steamworks integration** — Steam achievements, stats and cloud saves are not wired in the 64-bit binary; Steam still tracks playtime for a Steam folder install.
 - **Combined Arms compatible** — the major 1.51 mod runs unmodified on Jupiter.
 
 ## Default install path
 
 Jupiter installs to **`C:\Games\StarDrivePlus64`** by default (was `C:\Games\StarDrivePlus` through 1.51). The `64` suffix signals the bitness change so users with both versions on disk can tell them apart.
 
-The installer **prompts** you for the install location with `C:\Games\StarDrivePlus64` pre-filled. You can override via the directory page if you want to install elsewhere (for example, to upgrade in place over an existing Mars 1.51 directory). The installer does **not** auto-target the Steam app folder or the Mars 1.51 path — you have to browse to those explicitly.
+The installer **prompts** you for the install location with `C:\Games\StarDrivePlus64` pre-filled. You can override via the directory page if you want to install elsewhere (for example, to upgrade in place over an existing Mars 1.51 directory). When it finds StarDrive's Steam folder, the installer asks whether to install there (see "Steam folder install" below); it never targets the Mars 1.51 path on its own.
 
 Subsequent Jupiter patches (1.60.x → 1.60.y) read `HKLM\Software\StarDrivePlus64\InstallPath` and re-use the directory that the first Jupiter install wrote there, so the standard upgrade-in-place ergonomics still work within the Jupiter line.
 
 ## Install and update flow
 
 **First-time install (Jupiter 1.60):**
+
+The installer needs StarDrive (2013) installed through Steam on the same computer. Without it, the installer says so, offers StarDrive's Steam store page and quits. BlackBox can still go in its own folder.
 
 1. **Download** the installer from [https://stardriveteam.itch.io/jupiter-160](https://stardriveteam.itch.io/jupiter-160) (~690 MB).
 2. **Run the .exe.** Windows SmartScreen warns that the installer is unsigned — click **More info** → **Run anyway** (see "SmartScreen warning" under Known limitations).
@@ -64,7 +66,7 @@ The Jupiter installer can install **over** a vanilla 15b Steam install of StarDr
 - **Steam achievements and cloud-save sync are not wired in 1.60**. The Steam SDK x64 binding is in place; the integration just isn't done yet.
 - The maintainer has no SteamPipe push access, so this overlay install is the closest we can get to a "Steam release" without a publisher relationship.
 
-If any of this feels too fiddly, install to `C:\Games\StarDrivePlus64` (the default) and skip the Steam path entirely. The game runs identically — you just don't get Steam playtime tracking.
+If any of this feels too fiddly, install to `C:\Games\StarDrivePlus64` (the default) and skip the Steam folder install. The game runs identically — you just don't get Steam playtime tracking.
 
 ## Coexistence with Mars 1.51
 
@@ -95,6 +97,7 @@ If you're on a Mars 1.51 build *before* `15118`, the popup does not exist — yo
 ## System requirements
 
 - **Windows 10 or later, 64-bit**.
+- **StarDrive (2013) installed through Steam** on the same computer — the installer checks for it.
 - **.NET 8 Desktop Runtime (x64)** — **bundled with the installer**. The Mars 1.51 line ran on .NET Framework 4.8 (built into Windows); Jupiter migrated to .NET 8 (`net8.0-windows`), which is a separate runtime. The Jupiter 1.60 installer detects whether you already have it and runs Microsoft's official runtime installer as a prerequisite step if you don't (~56 MB extra at install time, accept the UAC prompt when it appears). Install once; future Jupiter patches reuse the same runtime — patches do NOT bundle it. If you ever need the runtime separately, grab it from <https://dotnet.microsoft.com/download/dotnet/8.0> (pick **Windows → Desktop Runtime → x64**).
 
 ## Known limitations
