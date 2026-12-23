@@ -88,5 +88,23 @@ namespace UnitTests.UI
             Assert.IsTrue(BarWidth(new FloatSlider(SliderStyle.Decimal, r, "Huge", 0, 1_000_000, 0)) < percent,
                           "a slider whose values are wider than 100% leaves them more room");
         }
+
+        [TestMethod]
+        public void TheValuesRoomFollowsAZeroTextOrMaximumSetAfterTheSliderIsMade()
+        {
+            LoadAllGameData();
+            var r = new Rectangle(100, 100, 288, 50);
+            var slider = new FloatSlider(SliderStyle.Decimal, r, "Treasury Goal", 0, 10, 5);
+            int narrow = BarWidth(slider);
+
+            slider.ZeroString = "A zero text far wider than any number";
+            slider.PerformLayout();
+            Assert.IsTrue(BarWidth(slider) < narrow, "a zero text leaves itself room");
+
+            var widest = new FloatSlider(SliderStyle.Decimal, r, "Treasury Goal", 0, 10, 5);
+            float value = 5;
+            widest.HandleInput(Game.Manager.input, ref value, 400_000);
+            Assert.IsTrue(BarWidth(widest) < narrow, "so does a maximum raised while it is shown");
+        }
     }
 }

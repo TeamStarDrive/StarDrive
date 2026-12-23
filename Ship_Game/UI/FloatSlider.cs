@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Color = Microsoft.Xna.Framework.Color;
 using SDGraphics;
 using SDUtils;
+using Ship_Game.Graphics;
 using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
 
@@ -139,19 +140,33 @@ namespace Ship_Game
             UpdateSliderRect();
         }
 
+        int TextRoom = -1;
+        (Font, SliderStyle, float, float, LocalizedText) TextRoomFor;
+
         int ValueTextRoom
         {
             get
             {
                 if (Fonts.Arial12Bold == null)
                     return 32;
-                int knobHalf = (SliderKnob?.Width ?? 0) - (SliderKnob?.Width ?? 0) / 2;
-                float widest = Math.Max(Fonts.Arial12Bold.TextWidth("100%"),
-                               Math.Max(Fonts.Arial12Bold.TextWidth(Styled(Min)), Fonts.Arial12Bold.TextWidth(Styled(Max))));
-                if (ZeroString.IsValid)
-                    widest = Math.Max(widest, Fonts.Arial12Bold.TextWidth(ZeroString.Text));
-                return Math.Max(32, knobHalf + 4 + (int)Math.Ceiling(widest) + 2);
+                var key = (Fonts.Arial12Bold, Style, Min, Max, ZeroString);
+                if (TextRoom < 0 || !key.Equals(TextRoomFor))
+                {
+                    TextRoom = MeasureValueTextRoom();
+                    TextRoomFor = key;
+                }
+                return TextRoom;
             }
+        }
+
+        int MeasureValueTextRoom()
+        {
+            int knobHalf = (SliderKnob?.Width ?? 0) - (SliderKnob?.Width ?? 0) / 2;
+            float widest = Math.Max(Fonts.Arial12Bold.TextWidth("100%"),
+                           Math.Max(Fonts.Arial12Bold.TextWidth(Styled(Min)), Fonts.Arial12Bold.TextWidth(Styled(Max))));
+            if (ZeroString.IsValid)
+                widest = Math.Max(widest, Fonts.Arial12Bold.TextWidth(ZeroString.Text));
+            return Math.Max(32, knobHalf + 4 + (int)Math.Ceiling(widest) + 2);
         }
 
         void UpdateSliderRect()
