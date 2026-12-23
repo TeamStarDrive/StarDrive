@@ -136,9 +136,17 @@ namespace Ship_Game
         public static int HabitatsLimit
             => GlobalStats.Defaults.MaxHabitatsPerPlanet < 1 ? DefaultHabitatsLimit : Math.Min(GlobalStats.Defaults.MaxHabitatsPerPlanet, MaxHabitatsLimit);
 
-        int NumHabitats(Empire owner)
+        // runs every frame for every visible planet while a habitat is being placed, so no delegate: a loop over the
+        // same snapshot of the list that Count(predicate) takes
+        int NumHabitats()
         {
-            return OrbitalStations.Count(s => s.ShipData.IsHabitat && s.Loyalty == owner) + HabitatsBeingBuilt(owner);
+            int numHabitats = 0;
+            int count = OrbitalStations.Count;
+            Ship[] orbitals = OrbitalStations.GetInternalArrayItems();
+            for (int i = 0; i < count; ++i)
+                if (orbitals[i] is { } s && s.ShipData.IsHabitat && s.Loyalty == Owner)
+                    ++numHabitats;
+            return numHabitats + HabitatsBeingBuilt(Owner);
         }
 
         public bool IsOutOfHabitatsLimit(IShipDesign ship) => IsOutOfHabitatsLimit(ship, Owner, 0, 0);
@@ -149,7 +157,7 @@ namespace Ship_Game
                 return false;
             if (owner == null || !Universe.P.OrbitalHabitats)
                 return true;
-            return NumHabitats(owner) + extraPending >= HabitatsLimit + overLimit;
+            return NumHabitats() + extraPending >= HabitatsLimit + overLimit;
         }
 
         private void BuildOrScrapOrbitals(Array<Ship> orbitalList, byte orbitalsWeWant, RoleName role, float budget, float tolerance)
@@ -361,15 +369,14 @@ namespace Ship_Game
                 || SpaceCombatNearPlanet || !HasSpacePort
                 || MaxPopulation <= 0 || Population < MaxPopulation * HabitatPopRatio
                 || HabitatsBeingBuilt(Owner) > 0 // one at a time: a finished one raises the max population
-                || NumHabitats(Owner) >= HabitatsLimit
+                || NumHabitats() >= HabitatsLimit
                 || !HabitatLeavesRoomForDefense)
             {
                 return;
             }
 
             IShipDesign habitat = ShipBuilder.PickHabitat(Owner, this);
-            if (habitat == null
-                || IsOutOfOrbitalsLimit(habitat)
+            if (habitat == null // the habitat count and HabitatLeavesRoomForDefense above already keep it inside both limits
                 || habitat.GetMaintenanceCost(Owner) > budget.RemainingCivilian
                 || !LogicalBuiltTimeVsCost(habitat.GetCost(Owner), TimeVsCostThreshold))
             {
