@@ -161,7 +161,7 @@ namespace Ship_Game
         {
             if (font == null) font = Fonts.Arial8Bold;
             batch.DrawString(font, text, cursorPos, color);
-            NoteBottom(cursorPos.Y + font.MeasureString(text).Y);
+            NoteBottom(cursorPos.Y + font.LineSpacing);
             cursorPos.X += font.TextWidth(text);
         }
 
