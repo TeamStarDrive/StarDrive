@@ -62,11 +62,7 @@ namespace Ship_Game.Graphics
             }
         }
 
-        Font AtStep(int step)
-        {
-            lock (ScaledFonts)
-                return ScaledFonts[step] ??= LoadStep(step);
-        }
+        Font AtStep(int step) => ScaledFonts[step] ??= LoadStep(step);
 
         Font LoadStep(int step)
         {
