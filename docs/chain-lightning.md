@@ -6,8 +6,8 @@ jumping from it to the nearest enemy ships not yet hit in that pulse. It is off 
 
 ## A minimal weapon
 
-Any beam weapon file can become one. The only new tag needed is `ChainLightning`; every other chain tag has a
-default.
+Any beam weapon fitted to ships can become one; a building can't fire beams. The only new tag needed is
+`ChainLightning`; every other chain tag has a default.
 
 ```xml
 <?xml version="1.0"?>
@@ -62,10 +62,12 @@ Worked example, the weapon above: `D = 60`, `F = 25`, 2 chains of 3 jumps, 4 pul
 
 **How the AI and the ship designer rate it.** There will not always be enemies close enough for every jump,
 so jumps count at half (`ChainJumpRatingShare`): per pulse `D + ChainsPerPulse x (sum of the jumps) x 0.5`,
-times `ChainPulses`, divided by the fire delay for damage per second.
+times `ChainPulses`, divided by the time between shots (`FireDelay` plus the shot's own time) for damage per
+second.
 
 **Timing.** A shot lasts `ChainGrowTime + ChainPulses x ChainPulseInterval + ChainJumps x ChainJumpGrowTime`
-seconds. `FireDelay` should be longer than that.
+seconds. As for any beam, the game adds the shot's time to `FireDelay`: `FireDelay` is the pause after a shot
+ends.
 
 ## Gameplay tags
 
