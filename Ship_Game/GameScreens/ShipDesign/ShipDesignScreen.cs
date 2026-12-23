@@ -570,9 +570,7 @@ namespace Ship_Game
             const int boxGap = 12, minButtonGap = 8, height = 25;
             int y = ScreenHeight - 50;
             int n = rightButtons.Length;
-            float buttonsW = 0;
-            for (int i = 0; i < n; ++i)
-                buttonsW += rightButtons[i].Width;
+            float buttonsW = rightButtons.Sum(b => b.Width);
             float nameRightMost = ScreenWidth - buttonsW - (n + 1) * minButtonGap;
             float leftMost = lastLeftButton.Right + 20;
 
