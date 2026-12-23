@@ -154,7 +154,11 @@ namespace Ship_Game
             Projectiles.AddRange(projectiles);
             Objects.AddRange(projectiles);
             foreach (Projectile projectile in projectiles)
+            {
                 projectile.ReinsertSpatial = true;
+                if (projectile is ChainBeam)
+                    HasChainBolts = true;
+            }
         }
 
         public void Clear()
@@ -460,6 +464,7 @@ namespace Ship_Game
 
         // chain lightning bolts with a pulse due, queued from the parallel projectile update
         readonly Array<ChainBeam> DueChainPulses = new();
+        public bool HasChainBolts; // set by the first chain bolt fired or loaded; only then is its renderer made
         static readonly IComparer<ChainBeam> ByBoltId = Comparer<ChainBeam>.Create((a, b) => a.Id.CompareTo(b.Id));
 
         // thread-safe: a bolt queues itself when one of its pulses falls due

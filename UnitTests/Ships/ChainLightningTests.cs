@@ -92,6 +92,17 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void TheRendererIsMadeOnlyOnceAChainBoltIsFired()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        Weapon laser = ResourceManager.CreateWeapon(UState, "LaserBeam", Shooter, Chain.Module);
+        _ = new Beam(UState.CreateId(), laser, laser.Module.Position, enemy.Position, enemy);
+        Assert.IsFalse(UState.Objects.HasChainBolts, "a game with normal beams only never makes the chain lightning renderer");
+        Fire(enemy);
+        Assert.IsTrue(UState.Objects.HasChainBolts, "the first chain bolt asks for it");
+    }
+
+    [TestMethod]
     public void TheBoltHoldsOnItsTarget()
     {
         Ship enemy = SpawnAt(Enemy, 0f, -1000f);
@@ -177,6 +188,7 @@ public class ChainLightningTests : StarDriveTest
         Assert.IsNotNull(loadedBolt, "the chain bolt is in the save, as a chain bolt");
         AssertEqual(3, loadedBolt.PulsesLeft, "with the pulses it had left");
         Assert.IsTrue(loadedBolt.DisableSpatialCollision, "and still does no touch damage");
+        Assert.IsTrue(loaded.Objects.HasChainBolts, "the loaded game makes the renderer to draw it");
     }
 
     [TestMethod]

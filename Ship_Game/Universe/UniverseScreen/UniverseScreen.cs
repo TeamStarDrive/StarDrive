@@ -516,7 +516,6 @@ namespace Ship_Game
 
             Particles = new ParticleManager(TransientContent);
             LightPillars = new LightPillarRenderer(device);
-            ChainLightning = new ChainLightningRenderer(device);
 
             if (GlobalStats.DrawStarfield)
             {

@@ -945,10 +945,11 @@ namespace Ship_Game
 
                 // chain lightning: at the same zoom levels as beams (planet view and closer), simplified past
                 // ship view; given the size of a screen pixel in the world, so it never shrinks out of sight
-                if (beams.Length > 0)
+                if (beams.Length > 0 && UState.Objects.HasChainBolts)
                 {
+                    ChainLightning ??= new ChainLightningRenderer(Device);
                     float worldPerPixel = (float)(1000.0 / Math.Max(ProjectToScreenSize(1000.0), 0.001));
-                    ChainLightning?.Draw(beams, UState.SimSeconds, UState.IsShipViewOrCloser, View, Projection, Particles, worldPerPixel);
+                    ChainLightning.Draw(beams, UState.SimSeconds, UState.IsShipViewOrCloser, View, Projection, Particles, worldPerPixel);
                 }
 
                 LightPillars?.Draw(Device, ships, CurrentSimTime, new((float)CamPos.X, (float)CamPos.Y), View, Projection);

@@ -109,6 +109,7 @@ namespace Ship_Game
             FireTimeVal = Universe.SimSeconds;
             DisableSpatialCollision = true;    // damage comes from pulses, not from the bolt touching things
             Infinite = true; // it ends when its pulses and jumps are done, not when its duration runs out
+            Universe.Objects.HasChainBolts = true;
         }
 
         [StarDataDeserialized]
