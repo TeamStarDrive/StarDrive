@@ -259,7 +259,7 @@ namespace Ship_Game
                 return; // replace only if str is 10% more than the current weakest orbital
 
             string debugReplaceOrRefit;
-            if (weakestWeHave.DesignRole == bestWeCanBuild.Role)
+            if (weakestWeHave.DesignRole == bestWeCanBuild.Role && weakestWeHave.Loyalty == Owner) // another empire's is scrapped, never refit
             {
                 Goal refitOrbital = new RefitOrbital(weakestWeHave, bestWeCanBuild, Owner);
                 Owner.AI.AddGoalAndEvaluate(refitOrbital);

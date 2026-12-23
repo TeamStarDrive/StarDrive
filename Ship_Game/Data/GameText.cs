@@ -4090,13 +4090,13 @@ namespace Ship_Game
         CivilianBuildingsExpenditurebudgetInByc = 4228,
         /// <summary>Ground Defense Buildings Expenditure/Budget in BC/T. If you see over-budget,</summary>
         GroundDefenseBuildingsExpenditurebudgetIn = 4229,
-        /// <summary>Orbitals Expenditure/Budget in BC/T, not counting orbital habitats, whose upkeep comes from the civilian budget</summary>
+        /// <summary>Orbitals Expenditure/Budget in BC/T, not counting your orbital habitats, whose upkeep comes from the civilian budget</summary>
         OrbitalsExpenditurebudgetInByc = 4230,
         /// <summary>Civilian Buildings Expenditure in BC/T, including the upkeep of orbital habitats</summary>
         CivilianBuildingsExpenditureInByc = 4231,
         /// <summary>Ground Defense Buildings Expenditure in BC/T</summary>
         GroundDefenseBuildingsExpenditureIn = 4232,
-        /// <summary>Orbitals Expenditure in BC/T, not counting orbital habitats</summary>
+        /// <summary>Orbitals Expenditure in BC/T, not counting your orbital habitats</summary>
         OrbitalsExpenditureInByc = 4233,
         /// <summary>Total:</summary>
         Total3 = 4234,

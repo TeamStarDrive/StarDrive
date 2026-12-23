@@ -81,6 +81,22 @@ public class HabitatGovernorTests : StarDriveTest
         Assert.IsFalse(HasGoalFor(habitat), "the governor refit or replaced a habitat as a defense platform");
     }
 
+    [TestMethod]
+    public void TheGovernorNeverRefitsAHabitatAnotherEmpireHasTaken()
+    {
+        UnarmedCopy(Habitat, UnarmedHabitat);
+        Ship habitat = SpawnShip(UnarmedHabitat, Player, Colony.Position + new Vector2(0, 2500));
+        habitat.TetherToPlanet(Colony);
+        habitat.LoyaltyChangeFromBoarding(Enemy, addNotification: false);
+        RunObjectsSim(TestSimStep);
+        AssertEqual(Enemy, habitat.Loyalty, "setup: the boarders take it");
+
+        Colony.SetWantedPlatforms(1); // it is the weakest "platform", and a much better one is buildable
+        Colony.DoGoverning();
+        Assert.IsFalse(Player.AI.HasGoal(g => g.Type == GoalType.RefitOrbital), "no refit of another empire's ship");
+        Assert.AreNotEqual(AIState.Refit, habitat.AI.State, "its AI is left alone");
+    }
+
     const string UnarmedHabitat = "Unarmed Habitat Test";
 
     const string UnarmedPlatform = "Unarmed Platform Test";
