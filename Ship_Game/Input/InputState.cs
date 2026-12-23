@@ -21,7 +21,7 @@ namespace Ship_Game
 
         internal static XnaInput.MouseState ToScreen(XnaInput.MouseState m)
         {
-            if (GameBase.ScreenTarget == null)
+            if (!GameBase.Stretched)
                 return m;
             (int x, int y) = GameBase.WindowToScreen(m.X, m.Y);
             return new XnaInput.MouseState(x, y, m.ScrollWheelValue,

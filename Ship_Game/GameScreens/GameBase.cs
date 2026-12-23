@@ -74,7 +74,7 @@ namespace Ship_Game
             KeepScreenFormats();
         }
 
-        // the game's screen while it draws at a lower resolution than the window's, stretched over the window each frame
+        // the game's screen while fullscreen shows a lower resolution than the display's, stretched over the display each frame
         public static RenderTarget2D ScreenTarget { get; private set; }
         static SpriteBatch ScreenTargetBatch;
 
@@ -165,15 +165,19 @@ namespace Ship_Game
                     r.Y + (int)Math.Floor((y + 0.5f) * r.Height / screenHeight));
         }
 
+        public static bool PresentStretched { get; private set; }
+        public static bool Stretched => ScreenTarget != null || PresentStretched;
+
         static bool TryGetScreenTargetInWindow(out XnaRectangle bounds)
         {
             bounds = default;
-            if (ScreenTarget == null || Base?.Window == null)
+            if (!Stretched || Base?.Window == null)
                 return false;
             XnaRectangle client = Base.Window.ClientBounds;
             if (client.Width <= 0 || client.Height <= 0)
                 return false;
-            bounds = FitScreen(client.Width, client.Height, ScreenWidth, ScreenHeight);
+            bounds = PresentStretched ? new XnaRectangle(0, 0, client.Width, client.Height)
+                                      : FitScreen(client.Width, client.Height, ScreenWidth, ScreenHeight);
             return true;
         }
 
@@ -296,8 +300,17 @@ namespace Ship_Game
         int AppliedBackBufferWidth, AppliedBackBufferHeight;
         bool Restoring; // re-entrancy guard for OnActivated → ApplyGraphics → ApplyChanges
 
+        bool Applying;
+
         // @return TRUE if graphics device changed
         public bool ApplyGraphics(GraphicsSettings settings)
+        {
+            Applying = true;
+            try { return ApplyGraphicsNow(settings); }
+            finally { Applying = false; }
+        }
+
+        bool ApplyGraphicsNow(GraphicsSettings settings)
         {
             DisplayMode currentMode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
 
@@ -321,9 +334,11 @@ namespace Ship_Game
             // fullscreen is a borderless window covering the display, so its backbuffer is the display's size
             bool fullscreen = settings.Mode == WindowMode.Fullscreen;
             (int windowWidth, int windowHeight) = settings.EnableUIScale ? (settings.Width, settings.Height)
-                : EnlargedByWindows(settings.Width, settings.Height, currentMode.Width, currentMode.Height, GlobalStats.WindowsScaling);
-            (int backBufferWidth, int backBufferHeight) = fullscreen ? (currentMode.Width, currentMode.Height) : (windowWidth, windowHeight);
-            PrepareScreenFormats(settings, fullscreen || windowWidth != settings.Width || windowHeight != settings.Height, backBufferWidth, backBufferHeight);
+                : EnlargedByWindows(settings.Width, settings.Height, currentMode.Width, HeightInWindow(settings.Mode, currentMode.Height), GlobalStats.WindowsScaling);
+            bool presentStretched = !fullscreen && (windowWidth != settings.Width || windowHeight != settings.Height);
+            (int backBufferWidth, int backBufferHeight) = fullscreen ? (currentMode.Width, currentMode.Height)
+                : presentStretched ? (settings.Width, settings.Height) : (windowWidth, windowHeight);
+            PrepareScreenFormats(settings, fullscreen, backBufferWidth, backBufferHeight);
 
             // the border is set before the backbuffer size: changing it fires a resize, and MonoGame then takes the form's size as the backbuffer's
             SetBorder(form, settings.Mode);
@@ -343,6 +358,9 @@ namespace Ship_Game
                 if (!TryEnterFullScreen(maxAttempts: 2, retryDelayMs: 500))
                 {
                     settings.Mode = WindowMode.Borderless;
+                    presentStretched = windowWidth != settings.Width || windowHeight != settings.Height;
+                    (Graphics.PreferredBackBufferWidth, Graphics.PreferredBackBufferHeight) =
+                        presentStretched ? (settings.Width, settings.Height) : (windowWidth, windowHeight);
                     // FormBorderStyle is already None from the Fullscreen case above,
                     // which matches what Borderless wants — no border-restyle needed.
                     // The "if (settings.Mode != WindowMode.Fullscreen)" block below
@@ -360,24 +378,20 @@ namespace Ship_Game
             if (settings.Mode != WindowMode.Fullscreen)
             {
                 form.WindowState = FormWindowState.Normal;
-                form.ClientSize = new Size(windowWidth, windowHeight);
-
-                // set form to the center of the primary screen
-                var bounds = Screen.PrimaryScreen.Bounds;
-                Size size = bounds.Size;
-                var pt = new System.Drawing.Point(
-                    size.Width / 2 - windowWidth / 2,
-                    size.Height / 2 - windowHeight / 2);
-
-                // but also make sure that we stay inside the screen, otherwise XNA mouse cursor
-                // position reporting goes crazy
-                if (pt.X < bounds.Left) pt.X = bounds.Left;
-                if (pt.Y < bounds.Top) pt.Y = bounds.Top;
-                form.Location = pt;
+                if (!presentStretched)
+                    SizeAndCenter(form, windowWidth, windowHeight);
             }
 
-            bool stretched = settings.Mode == WindowMode.Fullscreen || windowWidth != settings.Width || windowHeight != settings.Height;
-            bool deviceChanged = ApplySettings(ref settings, stretched);
+            bool deviceChanged = ApplySettings(ref settings, settings.Mode == WindowMode.Fullscreen);
+            PresentStretched = presentStretched;
+            if (presentStretched)
+            {
+                // MonoGame resizes the backbuffer to a resized window unless the window is the preferred size already
+                Graphics.PreferredBackBufferWidth  = windowWidth;
+                Graphics.PreferredBackBufferHeight = windowHeight;
+                SizeAndCenter(form, windowWidth, windowHeight);
+                ScreenStretch = form.ClientSize.Width / (float)settings.Width;
+            }
 
             PresentationParameters pp = GraphicsDevice.PresentationParameters;
             Log.Write(ConsoleColor.Cyan, $"ApplyGraphics: backbuffer={pp.BackBufferWidth}x{pp.BackBufferHeight} form={form.ClientSize.Width}x{form.ClientSize.Height} screen={ScreenWidth}x{ScreenHeight}");
@@ -391,6 +405,24 @@ namespace Ship_Game
             return deviceChanged;
         }
 
+        static void SizeAndCenter(Form form, int width, int height)
+        {
+            form.ClientSize = new Size(width, height);
+
+            // set form to the center of the primary screen
+            var bounds = Screen.PrimaryScreen.Bounds;
+            Size size = bounds.Size;
+            var pt = new System.Drawing.Point(
+                size.Width / 2 - width / 2,
+                size.Height / 2 - height / 2);
+
+            // but also make sure that we stay inside the screen, otherwise XNA mouse cursor
+            // position reporting goes crazy
+            if (pt.X < bounds.Left) pt.X = bounds.Left;
+            if (pt.Y < bounds.Top) pt.Y = bounds.Top;
+            form.Location = pt;
+        }
+
         static void SetBorder(Form form, WindowMode mode)
         {
             form.FormBorderStyle = mode == WindowMode.Windowed ? FormBorderStyle.Fixed3D : FormBorderStyle.None;
@@ -401,10 +433,10 @@ namespace Ship_Game
         {
             base.OnActivated(sender, args);
 
-            if (Restoring) return;
+            if (Restoring || Applying) return;
             if (LastAppliedSettings == null || Graphics == null || GraphicsDevice == null)
                 return;
-            if (LastAppliedSettings.Mode != WindowMode.Fullscreen)
+            if (LastAppliedSettings.Mode != WindowMode.Fullscreen && !PresentStretched)
                 return;
 
             PresentationParameters p = GraphicsDevice.PresentationParameters;

@@ -421,9 +421,10 @@ public class UIScaleTests : UIScaleTestBase
         ApplyGraphicsAndRestore(windowsScaling, mode, enableUIScale: false, () =>
         {
             (int w, int h) = ((int)(sw * windowsScaling), (int)(sh * windowsScaling));
-            Assert.AreEqual((w, h), BackBuffer(), "the window is as big as Windows made it");
+            Assert.AreEqual((w, h), (Game.Form.ClientSize.Width, Game.Form.ClientSize.Height), "the window is as big as Windows made it");
+            Assert.AreEqual((sw, sh), BackBuffer(), "its back buffer is the size the player chose, stretched over the window as it is shown");
             Assert.AreEqual((sw, sh), (GameBase.ScreenWidth, GameBase.ScreenHeight), "the game draws the size the player chose");
-            Assert.AreEqual((sw, sh), (GameBase.ScreenTarget.Width, GameBase.ScreenTarget.Height));
+            Assert.IsNull(GameBase.ScreenTarget, "straight into the back buffer");
             AssertEqual(1f, UIScale.ForScreens);
             var picture = GameBase.FitScreen(w, h, GameBase.ScreenWidth, GameBase.ScreenHeight);
             Assert.AreEqual(new Microsoft.Xna.Framework.Rectangle(0, 0, w, h), picture, "so the UI is that many times bigger, with no bars");
@@ -473,14 +474,11 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
-    [DataRow(1.25f, WindowMode.Windowed)]
-    [DataRow(2f, WindowMode.Borderless)]
-    [DataRow(1f, WindowMode.Fullscreen)]
-    public void WhileTheGameIsStretchedOnlyItsScreenHasDepthAndMultisampling(float windowsScaling, WindowMode mode)
+    public void InFullscreenAtALowerResolutionOnlyTheGamesScreenHasDepthAndMultisampling()
     {
-        if (mode == WindowMode.Fullscreen && System.Diagnostics.Debugger.IsAttached)
+        if (System.Diagnostics.Debugger.IsAttached)
             Assert.Inconclusive("under a debugger ApplyGraphics opens Fullscreen as Borderless");
-        ApplyGraphicsAndRestore(windowsScaling, mode, enableUIScale: false, () =>
+        ApplyGraphicsAndRestore(1f, WindowMode.Fullscreen, enableUIScale: false, () =>
         {
             PresentationParameters p = Game.GraphicsDevice.PresentationParameters;
             Assert.AreEqual(DepthFormat.None, p.DepthStencilFormat, "the window only shows the stretched screen");
@@ -496,6 +494,60 @@ public class UIScaleTests : UIScaleTestBase
             Assert.IsNull(GameBase.ScreenTarget);
             Assert.AreNotEqual(DepthFormat.None, Game.GraphicsDevice.PresentationParameters.DepthStencilFormat, "unstretched, the game draws into the window");
         });
+    }
+
+    [TestMethod]
+    [DataRow(1.25f, WindowMode.Windowed)]
+    [DataRow(2f, WindowMode.Borderless)]
+    public void AWindowEnlargedByWindowsScalingKeepsDepthAndMultisamplingInItsBackBuffer(float windowsScaling, WindowMode mode)
+    {
+        ApplyGraphicsAndRestore(windowsScaling, mode, enableUIScale: false, () =>
+        {
+            PresentationParameters p = Game.GraphicsDevice.PresentationParameters;
+            Assert.IsNull(GameBase.ScreenTarget, "the game draws into its back buffer, as at 100%");
+            Assert.AreNotEqual(DepthFormat.None, p.DepthStencilFormat);
+        });
+    }
+
+    [TestMethod]
+    [DataRow(1.25f, WindowMode.Windowed)]
+    [DataRow(2f, WindowMode.Borderless)]
+    public void MovingOrRestoringAnEnlargedWindowKeepsItsBackBuffer(float windowsScaling, WindowMode mode)
+    {
+        ApplyGraphicsAndRestore(windowsScaling, mode, enableUIScale: false, () =>
+        {
+            (int, int) screen = (GameBase.ScreenWidth, GameBase.ScreenHeight);
+            (int, int) window = (Game.Form.ClientSize.Width, Game.Form.ClientSize.Height);
+            System.Drawing.Point at = Game.Form.Location;
+            Assert.AreEqual(screen, BackBuffer(), "setup");
+            Assert.AreNotEqual(screen, window, "setup: an enlarged window");
+
+            typeof(System.Windows.Forms.Form).GetMethod("OnResizeEnd", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(Game.Form, new object[] { System.EventArgs.Empty });
+            Assert.AreEqual(screen, BackBuffer(), "after a move, which MonoGame ends by sizing the backbuffer to the window");
+
+            Game.Form.WindowState = System.Windows.Forms.FormWindowState.Minimized;
+            Game.Form.WindowState = System.Windows.Forms.FormWindowState.Normal;
+            Assert.AreEqual(screen, BackBuffer(), "after a restore from minimized");
+            Assert.AreEqual(window, (Game.Form.ClientSize.Width, Game.Form.ClientSize.Height), "in the same window");
+            Assert.AreEqual(at, Game.Form.Location, "where it was");
+        });
+    }
+
+    [TestMethod]
+    public void AWindowAsBigAsTheDisplayAllowsIsStretchedEvenlyAndTheMouseFollowsIt()
+    {
+        (int displayW, int displayH) = Game.DisplaySize;
+        (int sw, int sh) = GameBase.BiggestResolution(false, displayW, displayH, 1.25f);
+        ApplyGraphicsAndRestore(1.25f, WindowMode.Windowed, enableUIScale: false, () =>
+        {
+            System.Drawing.Size client = Game.Form.ClientSize;
+            Assert.IsTrue(client.Height <= GameBase.HeightInWindow(WindowMode.Windowed, displayH), "the window fits the height Windows allows");
+            Assert.AreEqual(client.Width / (float)sw, client.Height / (float)sh, 0.01f, "stretched as much across as down");
+            Assert.AreEqual((0, 0), GameBase.WindowToScreen(0, 0));
+            Assert.AreEqual((sw - 1, sh - 1), GameBase.WindowToScreen(client.Width - 1, client.Height - 1), "the mouse maps over the whole window, as DXGI fills it");
+            Assert.AreEqual((sw / 2, sh / 2), GameBase.WindowToScreen(client.Width / 2, client.Height / 2));
+        }, sw, sh);
     }
 
     [TestMethod]
@@ -889,7 +941,8 @@ public class UIScaleTests : UIScaleTestBase
         ApplyGraphicsAndRestore(2f, WindowMode.Borderless, enableUIScale: false, () =>
         {
             Assert.AreEqual(((int)System.MathF.Round(displayW / 2f), (int)System.MathF.Round(displayH / 2f)), (GameBase.ScreenWidth, GameBase.ScreenHeight));
-            Assert.AreEqual((displayW, displayH), BackBuffer());
+            Assert.AreEqual((GameBase.ScreenWidth, GameBase.ScreenHeight), BackBuffer(), "stretched over the display by DXGI");
+            Assert.AreEqual((displayW, displayH), (Game.Form.ClientSize.Width, Game.Form.ClientSize.Height));
         }, displayW, displayH);
 
         LoadAllGameData();
