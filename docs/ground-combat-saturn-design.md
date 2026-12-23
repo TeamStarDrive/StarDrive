@@ -2323,7 +2323,7 @@ Open (2026-12-18):
 
 Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` after PR #603.
 
-- [ ] **1. Boarding.** How squads of units fight aboard ships, and what kits, shields and armor do there (3186), with
+- [x] **1. Boarding.** How squads of units fight aboard ships, and what kits, shields and armor do there (3186), with
   the boarding half of the 2980 and 2981 review in phase 1's notes, and a ship's mechanical boarding defense of 10,
   30 or 50 weighing more against a squad since a fresh Space Marines squad rates about 16 in place of 20 (3276, 3557).
   Designed 2026-12-23 (3564-3577):
