@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Windows.Forms;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDGraphics;
@@ -222,6 +223,12 @@ public partial class StarDriveTest : IDisposable
     [TestCleanup]
     public virtual void Cleanup()
     {
+        if (ScreenManager.Instance != null)
+        {
+            var pending = (SafeQueue<GameScreen>)typeof(ScreenManager)
+                .GetField("PendingScreens", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(ScreenManager.Instance);
+            pending.Clear();
+        }
         if (LoadedExtraData)
         {
             LoadedExtraData = false;
