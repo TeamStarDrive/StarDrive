@@ -231,7 +231,6 @@ namespace Ship_Game.AI
         public static IShipDesign StationDesignOrNull(string name)
             => name.NotEmpty() && ResourceManager.Ships.GetDesign(name, out IShipDesign design) ? design : null;
 
-        // the named station, only if this empire can build it: a racial default can be made for another race's hull
         public static IShipDesign BuildableStationOrNull(Empire empire, string name)
             => StationDesignOrNull(name) is { } design && empire.CanBuildStation(design) ? design : null;
 
@@ -248,7 +247,6 @@ namespace Ship_Game.AI
             return PickBestResearchStation(empire);
         }
 
-        // the best research station this empire can build, ignoring the player's own pick
         public static IShipDesign PickBestResearchStation(Empire empire)
         {
             var potentialResearchStations = new Array<IShipDesign>();
@@ -291,7 +289,6 @@ namespace Ship_Game.AI
             return PickBestMiningStation(empire);
         }
 
-        // the best mining station this empire can build, ignoring the player's own pick
         public static IShipDesign PickBestMiningStation(Empire empire)
         {
             var potentialMiningStations = new Array<IShipDesign>();

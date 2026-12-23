@@ -395,6 +395,30 @@ namespace UnitTests.ExoticSystems
         }
 
         [TestMethod]
+        public void TheAutomationWindowShowsTheBestStationTheEmpireCanBuildWhenItsDefaultCannotBeBuilt()
+        {
+            string buildableMining = Player.data.DefaultMiningStation;
+            Player.data.CurrentMiningStation = "";
+            Player.data.CurrentResearchStation = "";
+            Player.data.DefaultMiningStation = UnbuildableStation(IsMining).Name;
+            Player.data.DefaultResearchStation = UnbuildableStation(IsResearch).Name;
+            IShipDesign bestMining = ShipBuilder.PickBestMiningStation(Player);
+            IShipDesign bestResearch = ShipBuilder.PickBestResearchStation(Player);
+            Assert.IsTrue(bestMining != null && bestResearch != null, "setup: the player can build stations of both kinds");
+
+            var window = new AutomationWindow(Universe);
+            window.LoadContent();
+
+            AssertEqual(bestMining.Name, Player.data.CurrentMiningStation, "the mining station list shows the best one the empire can build, as its goals build");
+            AssertEqual(bestResearch.Name, Player.data.CurrentResearchStation, "and so does the research station list");
+
+            Player.data.DefaultMiningStation = buildableMining;
+            Player.data.CurrentMiningStation = "No Such Mining Station";
+            window.UpdateDropDowns();
+            AssertEqual(buildableMining, Player.data.CurrentMiningStation, "a default the empire can build is still the one shown");
+        }
+
+        [TestMethod]
         public void ARealNameResolvesToItsDesign()
         {
             string name = Player.data.MiningStation;
