@@ -46,7 +46,7 @@ public class GameCursorTests : StarDriveTest
         }
     }
 
-    static void UnloadCursors()
+    internal static void UnloadCursors()
     {
         FieldInfo[] fields = typeof(GameCursors).GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
             .Where(f => f.FieldType == typeof(GameCursor)).ToArray();

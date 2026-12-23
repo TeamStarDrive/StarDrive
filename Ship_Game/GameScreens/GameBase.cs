@@ -175,6 +175,8 @@ namespace Ship_Game
             return true;
         }
 
+        public static float ScreenStretch => TryGetScreenTargetInWindow(out XnaRectangle r) ? r.Width / (float)ScreenWidth : 1f;
+
         public static (int X, int Y) WindowToScreen(int x, int y)
         {
             return TryGetScreenTargetInWindow(out XnaRectangle r) ? WindowToScreen(x, y, r, ScreenWidth, ScreenHeight) : (x, y);

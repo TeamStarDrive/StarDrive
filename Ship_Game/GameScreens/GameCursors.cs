@@ -47,10 +47,13 @@ namespace Ship_Game.GameScreens
         static Form TargetForm;
 
         static float LoadedScale = 1f;
+        static float LoadedOSScale = 1f;
+        static float OSScale => UI.UIScale.ForScreens * GameBase.ScreenStretch;
 
         public static void Initialize(GameBase game, bool software)
         {
             LoadedScale = UI.UIScale.ForScreens;
+            LoadedOSScale = OSScale;
             GameCursor defaultCursor = LoadCursor(game, software:false, "Cursors/Regular.png");
             if (defaultCursor == null)
                 throw new NullReferenceException("GameCursors.Initialize: Default OS Cursor cannot be null! [Cursors/Cursor.png]");
@@ -84,7 +87,7 @@ namespace Ship_Game.GameScreens
             if (DefaultOSCursor == null)
                 return; // unit tests don't load cursors
 
-            if (LoadedScale != UI.UIScale.ForScreens)
+            if (LoadedScale != UI.UIScale.ForScreens || LoadedOSScale != OSScale)
                 Reload(game, software);
 
             // attempt to draw software cursor, if that fails, draw OS cursor instead
@@ -171,9 +174,9 @@ namespace Ship_Game.GameScreens
                         return null; // uhhh, is the file corrupted?
                     }
                 }
-                if (LoadedScale > 1f)
+                if (LoadedOSScale > 1f)
                 {
-                    var scaled = new Bitmap((int)MathF.Round(bitmap.Width * LoadedScale), (int)MathF.Round(bitmap.Height * LoadedScale));
+                    var scaled = new Bitmap((int)MathF.Round(bitmap.Width * LoadedOSScale), (int)MathF.Round(bitmap.Height * LoadedOSScale));
                     using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(scaled))
                     {
                         g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;

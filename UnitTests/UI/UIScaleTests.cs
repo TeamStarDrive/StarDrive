@@ -420,6 +420,30 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
+    [DataRow(1.5f)]
+    [DataRow(2f)]
+    public void TheWindowsCursorIsAsBigAsTheStretchedPicture(float windowsScaling)
+    {
+        System.Windows.Forms.Cursor formCursor = Game.Form.Cursor;
+        try
+        {
+            Ship_Game.GameScreens.GameCursors.Initialize(Game, software: false);
+            float unstretched = Ship_Game.GameScreens.GameCursors.Cinematic.HotSpot.X;
+            Assert.IsTrue(unstretched > 0, "setup: the Cinematic cursor's hot spot is in its middle");
+            ApplyGraphicsAndRestore(windowsScaling, WindowMode.Borderless, enableUIScale: false, () =>
+            {
+                Ship_Game.GameScreens.GameCursors.Draw(Game, Game.Manager.SpriteBatch, Vector2.Zero, software: false);
+                AssertEqual(unstretched * windowsScaling, Ship_Game.GameScreens.GameCursors.Cinematic.HotSpot.X, "the cursor is enlarged with the picture");
+            });
+        }
+        finally
+        {
+            Game.Form.Cursor = formCursor;
+            GameCursorTests.UnloadCursors();
+        }
+    }
+
+    [TestMethod]
     [DataRow(1.25f, WindowMode.Windowed)]
     [DataRow(2f, WindowMode.Borderless)]
     [DataRow(1f, WindowMode.Fullscreen)]
