@@ -496,9 +496,11 @@ public static class GlobalStats
         => (Math.Min((int)MathF.Round(screenWidth / windowsScaling), 2560),
             Math.Min((int)MathF.Round(screenHeight / windowsScaling), 1440));
 
+    static string ConfigFile = Dir.StarDriveAppData + "/StarDrive.user.config";
+
     static Configuration OpenUserConfiguration()
     {
-        string configFile = Dir.StarDriveAppData + "/StarDrive.user.config";
+        string configFile = ConfigFile;
         Configuration exeCfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
         // if the AppData config file doesn't exist, create one based on current defaults

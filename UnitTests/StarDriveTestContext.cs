@@ -46,8 +46,16 @@ namespace UnitTests
             Cleanup();
         }
         
+        static readonly string SettingsFolder = Path.Combine(Path.GetTempPath(), "StarDriveTests", Environment.ProcessId.ToString());
+
         static void CreateGameInstance()
         {
+            if (Directory.Exists(SettingsFolder))
+                Directory.Delete(SettingsFolder, recursive: true);
+            Directory.CreateDirectory(SettingsFolder);
+            string settings = Path.Combine(SettingsFolder, "StarDrive.user.config");
+            File.Copy(Path.Combine(Directory.GetCurrentDirectory(), "StarDrive.dll.config"), settings);
+            typeof(GlobalStats).GetField("ConfigFile", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, settings);
             GlobalStats.LoadConfig();
             // Tests must always run against vanilla content. The net8 testhost
             // ignores UnitTests/app.config (where ActiveMod=""), so LoadConfig can
@@ -99,6 +107,7 @@ namespace UnitTests
         {
             Parallel.ClearPool(); // Dispose all thread pool Threads
             Log.Close();
+            try { Directory.Delete(SettingsFolder, recursive: true); } catch (IOException) {}
         }
 
         // destroys the graphics resources disposed so far, as presenting a frame does in the game

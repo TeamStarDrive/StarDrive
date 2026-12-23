@@ -1,3 +1,5 @@
+using System.IO;
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game;
 using Ship_Game.GameScreens.MainMenu;
@@ -16,5 +18,14 @@ public class TestCleanupTests : StarDriveTest
 
         Cleanup();
         AssertEqual(screens, Game.Manager.NumScreens);
+    }
+
+    [TestMethod]
+    public void TheTestsHaveASettingsFileOfTheirOwn()
+    {
+        string settings = (string)typeof(GlobalStats).GetField("ConfigFile", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+        Assert.IsTrue(settings.StartsWith(Path.GetTempPath()), settings);
+        Assert.IsTrue(File.Exists(settings));
+        AssertEqual(false, GlobalStats.EnableUIScale, "the game's defaults, not the player's settings");
     }
 }

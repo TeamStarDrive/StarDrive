@@ -284,23 +284,27 @@ public class UIScaleTests : UIScaleTestBase
     [DataRow(2f,    WindowMode.Borderless)]
     public void WithUIScaleOffWindowsScalingEnlargesThePictureNotTheResolution(float windowsScaling, WindowMode mode)
     {
+        (int display, int displayH) = Game.DisplaySize;
+        int sw = System.Math.Min(640, System.Math.Min((int)((display - 40) / windowsScaling), (int)((displayH - 80) / windowsScaling) * 4 / 3)) / 8 * 8;
+        int sh = sw * 3 / 4;
+        Assert.IsTrue(sh * windowsScaling + 80 <= displayH, $"setup: a {sw}x{sh} window at {windowsScaling:P0} fits the display");
         ApplyGraphicsAndRestore(windowsScaling, mode, enableUIScale: false, () =>
         {
-            (int w, int h) = ((int)(640 * windowsScaling), (int)(480 * windowsScaling));
+            (int w, int h) = ((int)(sw * windowsScaling), (int)(sh * windowsScaling));
             Assert.AreEqual((w, h), BackBuffer(), "the window is as big as Windows made it");
-            Assert.AreEqual((640, 480), (GameBase.ScreenWidth, GameBase.ScreenHeight), "the game draws the size the player chose");
-            Assert.AreEqual((640, 480), (GameBase.ScreenTarget.Width, GameBase.ScreenTarget.Height));
+            Assert.AreEqual((sw, sh), (GameBase.ScreenWidth, GameBase.ScreenHeight), "the game draws the size the player chose");
+            Assert.AreEqual((sw, sh), (GameBase.ScreenTarget.Width, GameBase.ScreenTarget.Height));
             AssertEqual(1f, UIScale.ForScreens);
             var picture = GameBase.FitScreen(w, h, GameBase.ScreenWidth, GameBase.ScreenHeight);
             Assert.AreEqual(new Microsoft.Xna.Framework.Rectangle(0, 0, w, h), picture, "so the UI is that many times bigger, with no bars");
 
             Assert.AreEqual((0, 0), GameBase.WindowToScreen(0, 0));
-            Assert.AreEqual((639, 479), GameBase.WindowToScreen(w - 1, h - 1));
-            Assert.AreEqual((320, 240), GameBase.WindowToScreen(w / 2, h / 2));
+            Assert.AreEqual((sw - 1, sh - 1), GameBase.WindowToScreen(w - 1, h - 1));
+            Assert.AreEqual((sw / 2, sh / 2), GameBase.WindowToScreen(w / 2, h / 2));
             Assert.AreEqual((100, 200), GameBase.WindowToScreen((int)((100 + 0.5f) * windowsScaling), (int)((200 + 0.5f) * windowsScaling)));
             (int x, int y) = GameBase.ScreenToWindow(100, 200);
             Assert.AreEqual((100, 200), GameBase.WindowToScreen(x, y), "a cursor the game moves is read back where it was put");
-        });
+        }, sw, sh);
     }
 
     [TestMethod]
@@ -369,6 +373,20 @@ public class UIScaleTests : UIScaleTestBase
             before.EnableUIScale = true;
             Game.ApplyGraphics(before);
         }
+    }
+
+    [TestMethod]
+    public void OptionsListsTheModesOfTheDisplayTheTestsFake()
+    {
+        LoadAllGameData();
+        OnScreen(1920, 1080, 1, () =>
+        {
+            OptionsScreen options = Open(new OptionsScreen(new MainMenuScreen()));
+            Call<object>(options, "OnEnableUIScaleChange", true);
+            var resolution = AllElements(options).OfType<DropOptions<(int, int)>>().Single();
+            Assert.IsTrue(resolution.Contains(s => s == (3840, 2160)), "a 4K display's own resolution");
+            Assert.IsTrue(resolution.Contains(s => s == (3440, 1440)));
+        });
     }
 
     [TestMethod]
@@ -501,8 +519,6 @@ public class UIScaleTests : UIScaleTestBase
 
     static void WithOptions(System.Action<OptionsScreen, UICheckBox, DropOptions<float>> test)
     {
-        string config = SDUtils.Dir.StarDriveAppData + "/StarDrive.user.config";
-        byte[] saved = System.IO.File.ReadAllBytes(config);
         GraphicsSettings before = GraphicsSettings.FromGlobalStats();
         (int width, int height) = BackBuffer();
         try
@@ -518,7 +534,6 @@ public class UIScaleTests : UIScaleTestBase
         }
         finally
         {
-            System.IO.File.WriteAllBytes(config, saved);
             Call<object>(before, "SetGlobalStats");
             GraphicsSettings restore = before.GetClone();
             (restore.Mode, restore.Width, restore.Height, restore.EnableUIScale) = (WindowMode.Borderless, width, height, true);
@@ -642,12 +657,12 @@ public class UIScaleTests : UIScaleTestBase
         Assert.AreEqual((1463, 823), GameBase.BiggestResolution(false, 2560, 1440, 1.75f));
         Assert.AreEqual((3840, 2160), GameBase.BiggestResolution(true, 3840, 2160, 2f));
 
-        var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+        (int displayW, int displayH) = Game.DisplaySize;
         ApplyGraphicsAndRestore(2f, WindowMode.Borderless, enableUIScale: false, () =>
         {
-            Assert.AreEqual((display.Width / 2, display.Height / 2), (GameBase.ScreenWidth, GameBase.ScreenHeight));
-            Assert.AreEqual((display.Width, display.Height), BackBuffer());
-        }, display.Width, display.Height);
+            Assert.AreEqual(((int)System.MathF.Round(displayW / 2f), (int)System.MathF.Round(displayH / 2f)), (GameBase.ScreenWidth, GameBase.ScreenHeight));
+            Assert.AreEqual((displayW, displayH), BackBuffer());
+        }, displayW, displayH);
 
         LoadAllGameData();
         float scaling = GlobalStats.WindowsScaling;
@@ -656,10 +671,10 @@ public class UIScaleTests : UIScaleTestBase
             GlobalStats.WindowsScaling = 2f;
             OnScreen(1280, 720, 1, () =>
             {
+                AssertEqual((3840, 2160), Game.DisplaySize, "setup: a 4K display");
                 var resolution = AllElements(Open(new OptionsScreen(new MainMenuScreen()))).OfType<DropOptions<(int, int)>>().Single();
-                (int maxW, int maxH) = GameBase.BiggestResolution(false, display.Width, display.Height, 2f);
-                Assert.IsFalse(resolution.Contains(s => s != (1280, 720) && (s.Item1 > maxW || s.Item2 > maxH)), "the list stops at the size Windows scales the display to");
-                Assert.IsTrue(resolution.Contains(s => s == (maxW, maxH)));
+                Assert.IsFalse(resolution.Contains(s => s.Item1 > 1920 || s.Item2 > 1080), "the list stops at the size Windows scales the display to");
+                Assert.IsTrue(resolution.Contains(s => s == (1920, 1080)));
                 Assert.IsTrue(resolution.Contains(s => s == (1280, 720)), "and shows the current size");
             });
         }
@@ -672,13 +687,13 @@ public class UIScaleTests : UIScaleTestBase
     [TestMethod]
     public void OptionsShowsTheScalesThatFitAWindowWithATitleBar()
     {
-        var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+        (int displayW, int displayH) = Game.DisplaySize;
         ApplyGraphicsAndRestore(1f, WindowMode.Windowed, enableUIScale: true, () =>
         {
-            AssertEqual(GameBase.ScreenHeight, GameBase.HeightInWindow(WindowMode.Windowed, display.Height));
-            Assert.IsTrue(GameBase.ScreenHeight < display.Height);
-        }, display.Width, display.Height);
-        AssertEqual(display.Height, GameBase.HeightInWindow(WindowMode.Borderless, display.Height));
+            AssertEqual(GameBase.ScreenHeight, GameBase.HeightInWindow(WindowMode.Windowed, displayH));
+            Assert.IsTrue(GameBase.ScreenHeight < displayH);
+        }, displayW, displayH);
+        AssertEqual(displayH, GameBase.HeightInWindow(WindowMode.Borderless, displayH));
         AssertEqual(480, GameBase.HeightInWindow(WindowMode.Windowed, 480));
 
         LoadAllGameData();
@@ -694,11 +709,11 @@ public class UIScaleTests : UIScaleTestBase
             AssertEqual(ScalesThatFit(3840, GameBase.HeightInWindow(WindowMode.Windowed, 2160)), scales.Count);
         });
 
-        foreach (int width in new[] { display.Width, display.Width - 100 }) OnScreen(width, GameBase.HeightInWindow(WindowMode.Windowed, display.Height), 1, () =>
+        foreach (int width in new[] { 3840, 3740 }) OnScreen(width, GameBase.HeightInWindow(WindowMode.Windowed, 2160), 1, () =>
         {
             GlobalStats.WindowMode = WindowMode.Windowed;
             OptionsScreen options = Open(new OptionsScreen(new MainMenuScreen()));
-            AssertEqual($"{width} x {display.Height}", AllElements(options).OfType<DropOptions<(int, int)>>().Single().ActiveName);
+            AssertEqual($"{width} x 2160", AllElements(options).OfType<DropOptions<(int, int)>>().Single().ActiveName);
         });
 
         static int ScalesThatFit(int w, int h) => 1 + UIScale.Scales.Count(s => s > 1f && UIScale.Fit(s, w, h) == s);

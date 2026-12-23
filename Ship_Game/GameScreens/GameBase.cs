@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -75,6 +76,21 @@ namespace Ship_Game
         // the game's screen while it draws at a lower resolution than the window's, stretched over the window each frame
         public static RenderTarget2D ScreenTarget { get; private set; }
         static SpriteBatch ScreenTargetBatch;
+
+        public virtual (int Width, int Height) DisplaySize
+        {
+            get
+            {
+                DisplayMode display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+                return (display.Width, display.Height);
+            }
+        }
+
+        public virtual IEnumerable<(int Width, int Height)> DisplayModes()
+        {
+            foreach (DisplayMode mode in GraphicsAdapter.DefaultAdapter.SupportedDisplayModes)
+                yield return (mode.Width, mode.Height);
+        }
         internal static DepthFormat ScreenDepthFormat { get; private set; } = DepthFormat.Depth16;
         internal static int ScreenMultiSampleCount { get; private set; }
 

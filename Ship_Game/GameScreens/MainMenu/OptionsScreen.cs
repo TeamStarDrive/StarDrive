@@ -359,14 +359,7 @@ namespace Ship_Game
             return settings;
         }
 
-        static (int Width, int Height) DisplaySize
-        {
-            get
-            {
-                DisplayMode display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
-                return (display.Width, display.Height);
-            }
-        }
+        static (int Width, int Height) DisplaySize => GameBase.Base.DisplaySize;
 
         bool UIScaleFits()
         {
@@ -406,10 +399,10 @@ namespace Ship_Game
             var sizes = new Array<(int Width, int Height)>();
             (int displayW, int displayH) = DisplaySize;
             (int maxW, int maxH) = GameBase.BiggestResolution(New.EnableUIScale, displayW, displayH, GlobalStats.WindowsScaling);
-            foreach (DisplayMode mode in GraphicsAdapter.DefaultAdapter.SupportedDisplayModes)
+            foreach ((int width, int height) in GameBase.Base.DisplayModes())
             {
-                if (mode.Width >= 1280 && mode.Width <= maxW && mode.Height <= maxH)
-                    sizes.AddUnique((mode.Width, mode.Height));
+                if (width >= 1280 && width <= maxW && height <= maxH)
+                    sizes.AddUnique((width, height));
             }
             sizes.AddUnique((maxW, maxH));
             sizes.AddUnique((New.Width, New.Height));

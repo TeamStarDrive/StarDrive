@@ -486,7 +486,8 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
 - **Centering text.** `font.TextTop(centerY)` gives the Y to draw one line at so its capital letters are centered
   on `centerY`, the same at every scale. Use it instead of `y - font.LineSpacing / 2`, which sits a few pixels high.
 - **Tests.** `UIScaleTestBase.OnScreen(w, h, scale, test)` lays screens out at a resolution and scale; its tests assert
-  on the positions.
+  on the positions. Inside it the test game reports a 4K display (`GameBase.DisplaySize`, `DisplayModes`), and the tests
+  read and save a settings file of their own in the temp folder, copied from the game's defaults, never the player's.
 
 ---
 
