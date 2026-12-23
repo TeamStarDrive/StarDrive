@@ -451,7 +451,9 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   stretches the texture past its own size; cursors would load theirs in `GameCursors.LoadCursor`.
 - **Render targets.** After drawing into a render target, go back with `GameBase.DrawToScreen(device)`, not
   `SetRenderTarget(null)`: the screen is a render target itself (`GameBase.ScreenTarget`) while a lower resolution
-  is stretched over it. The UI Scale goes by that lower resolution, the size the game draws at.
+  is stretched over it. The UI Scale goes by that lower resolution, the size the game draws at. While `ScreenTarget`
+  is used, it has the depth buffer and multisampling and the back buffer has neither, so a render target the size of
+  the screen must come from `RenderTargets.Create`, which gives it the screen's formats.
 - **The 1.5x, 2x and 3x fonts.** The 1x fonts are the original XNA 3.1 bakes and are never rebuilt. Their
   `Fonts/*_1p5x.xnb`/`_2x.xnb`/`_3x.xnb` are baked by `Tools/BakeFonts.ps1` with `Tools/XnaStyleFontProcessor`, which draws text
   through GDI+ as XNA 3.1 did; MonoGame's own font processor draws letters visibly differently. Each `.spritefont`
@@ -462,8 +464,9 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   at every scale. Every bake has every character of every original (Latin to Extended-B for Polish, Cyrillic with
   Ukrainian's Ґ, dashes and quotes); a letter the typeface lacks is drawn by GDI+'s fallback font, as the originals'
   were. The processor targets .NET 6, which `dotnet-mgcb` 3.8.1.303 runs on.
-- **Font loading.** Only the 1x fonts load at startup. A bigger atlas is loaded the first time its scale is used
-  (`Font.LoadStep`), so a player who leaves UI Scale off never loads one. A scale without its own bake, or whose file
+- **Font loading.** With UI Scale off only the 1x fonts load, so a player who leaves it off never loads a bigger
+  atlas. With it on, the chosen scale's atlases load with the fonts (`Fonts.LoadFonts`), and Apply unloads the
+  others (`Fonts.UseScale`). Any other bigger atlas is loaded the first time its scale is used (`Font.LoadStep`). A scale without its own bake, or whose file
   fails to load, draws from the next smaller atlas, stretched. A mod's own font uses only the mod's bigger bakes.
   `FontScaleTests` checks every font at 1.5x, 2x and 3x: the atlas has every character its 1x font has, and text
   measures the 1x width times the scale. `FontInkTests` checks where drawn letters and lines land.
@@ -472,7 +475,8 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   a window has the chosen resolution's pixels, less a title bar that does not fit on the display
   (`GameBase.HeightInWindow`), so a window as big as the display can fit a smaller scale than fullscreen does. With it off, the game draws at the resolution it did before it was DPI-aware (2752x1152 on a
   3440x1440 display at 125%) into `GameBase.ScreenTarget`, which is stretched over a window as big as Windows would have
-  made it (`GameBase.EnlargedByWindows`); `WindowToScreen`/`ScreenToWindow` convert the mouse. At 100% there is no
+  made it (`GameBase.EnlargedByWindows`); `WindowToScreen`/`ScreenToWindow` convert the mouse, and the Windows cursor
+  is made at the UI Scale times `GameBase.ScreenStretch`, so it grows with the stretched picture. At 100% there is no
   `ScreenTarget` and nothing is stretched, except in fullscreen at a lower resolution than the display's.
   Turning UI Scale on saves the resolution as `XRESBeforeUIScale`/`YRESBeforeUIScale` and changes it to real pixels;
   turning it off puts it back, unless the player has picked another since, which is then kept. While it is off, no
