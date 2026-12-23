@@ -193,9 +193,7 @@ namespace Ship_Game
         {
             var designs = new Array<TroopDesign>();
             ShipModule[] modules = ship.Modules;
-            int squads = 0;
-            for (int i = 0; i < modules.Length; ++i)
-                squads += modules[i].TroopsSupplied;
+            int squads = modules.Sum(m => m.TroopsSupplied);
             if (squads <= 0)
                 return designs;
 
@@ -247,10 +245,7 @@ namespace Ship_Game
 
         TroopDesign FallbackSquadDesign()
         {
-            Troop best = null;
-            for (int i = 0; i < UnlockedTroops.Count; ++i)
-                if (best == null || UnlockedTroops[i].SoftAttack > best.SoftAttack)
-                    best = UnlockedTroops[i];
+            Troop best = UnlockedTroops.FindMax(t => t.SoftAttack);
             return TroopDesignFor(best?.Name ?? "Wyvern");
         }
 
@@ -395,13 +390,7 @@ namespace Ship_Game
             return designs;
         }
 
-        static bool SameDesigns(TroopDesign[] a, TroopDesign[] b)
-        {
-            for (int i = 0; i < a.Length; ++i)
-                if (!SameLoadout(a[i], b[i]))
-                    return false;
-            return true;
-        }
+        static bool SameDesigns(TroopDesign[] a, TroopDesign[] b) => a.EqualElements(b, SameLoadout);
 
         public static bool SameLoadout(TroopDesign a, TroopDesign b)
         {
@@ -414,14 +403,7 @@ namespace Ship_Game
         }
 
         static bool SameSlots(string[][] a, string[][] b)
-        {
-            if (a.Length != b.Length)
-                return false;
-            for (int i = 0; i < a.Length; ++i)
-                if (a[i] != b[i] && (a[i] == null || b[i] == null || !SameSettings(a[i], b[i])))
-                    return false;
-            return true;
-        }
+            => a.EqualElements(b, (x, y) => x == y || x != null && y != null && SameSettings(x, y));
 
         public TroopDesign NextGarrisonDesign(Planet planet)
         {
@@ -484,6 +466,5 @@ namespace Ship_Game
         }
 
         internal void SetDoctrineForTesting(TroopDoctrine doctrine) => Doctrine = doctrine;
-        internal void CheckDoctrineTechsForTesting() => CheckDoctrineTechs();
     }
 }

@@ -115,11 +115,7 @@ namespace Ship_Game.GameScreens.Armory
                 list.AddItem(BuildingWeaponItem.NoteItem(Localizer.Token(GameText.NoBuildingWeaponsYet)));
             var categories = new Array<string>();
             for (int i = 0; i < weapons.Count; ++i)
-            {
-                string category = ArmoryScreen.WeaponCategory(weapons[i]);
-                if (!categories.Contains(category))
-                    categories.Add(category);
-            }
+                categories.AddUnique(ArmoryScreen.WeaponCategory(weapons[i]));
             categories.Sort(ArmoryScreen.CompareCategories);
             for (int c = 0; c < categories.Count; ++c)
             {
@@ -244,8 +240,7 @@ namespace Ship_Game.GameScreens.Armory
                 return;
             bool fits = Player.IsBuildingSettingValid(item.Setting);
             if (fits)
-                for (int slot = 0; slot < Edited.Length; ++slot)
-                    Edited[slot] = item.Setting;
+                Array.Fill(Edited, item.Setting);
             UpdateButtons();
             Placed(fits);
         }

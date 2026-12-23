@@ -466,9 +466,6 @@ namespace Ship_Game.Gameplay
         public static float GroundDamagePerSecond(IWeaponTemplate w, EmpireData empire, bool hard)
             => empire != null ? GroundDamagePerSecondWithTechs(w, empire, hard) : GroundDamagePerSecond(w, hard);
 
-        public static float GroundMeanDamagePerSecond(IWeaponTemplate w, EmpireData empire)
-            => (GroundDamagePerSecond(w, empire, hard: false) + GroundDamagePerSecond(w, empire, hard: true)) / 2f;
-
         public static string SoftHardText(float soft, float hard, int decimals) => $"{soft.String(decimals)} / {hard.String(decimals)}";
 
         public static float GroundSpeedOn(IWeaponTemplate w, bool airborne)

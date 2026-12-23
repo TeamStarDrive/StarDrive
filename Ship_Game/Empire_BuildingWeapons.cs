@@ -130,15 +130,7 @@ namespace Ship_Game
 
         public void CancelBuildingSwitch() => Volatile.Write(ref PendingBuildingSlotSettings, null);
 
-        public static bool SameSettings(string[] a, string[] b)
-        {
-            if (a.Length != b.Length)
-                return false;
-            for (int i = 0; i < a.Length; ++i)
-                if (a[i] != b[i])
-                    return false;
-            return true;
-        }
+        public static bool SameSettings(string[] a, string[] b) => a.EqualElements(b);
 
         void UpdateBuildingSwitch()
         {

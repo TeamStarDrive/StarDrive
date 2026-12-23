@@ -243,8 +243,6 @@ namespace Ship_Game
             }
         }
 
-        public string StrengthText => $"Strength: {Strength.String(1)}";
-
         public void Draw(UniverseState us, SpriteBatch batch, Vector2 pos, Vector2 size)
         {
             Draw(us, batch, new Rectangle(pos, size));

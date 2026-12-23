@@ -285,8 +285,7 @@ namespace Ship_Game.GameScreens.Armory
                 if (ShowsGarrison)
                     SetSettingAt(Edited, new DoctrineSlot(true, vehicles, 0), item.Setting);
                 else
-                    for (int slot = 0; slot < TroopDoctrine.Slots; ++slot)
-                        Edited.Column(vehicles)[slot] = item.Setting;
+                    Array.Fill(Edited.Column(vehicles), item.Setting);
             }
             Edits(fits);
         }

@@ -77,13 +77,8 @@ namespace Ship_Game
 
         int IndexOf(PlanetGridSquare tile)
         {
-            if (tile == null)
-                return -1;
-            Array<PlanetGridSquare> tiles = P.TilesList;
-            for (int i = 0; i < tiles.Count && i < First.Length; ++i)
-                if (tiles[i] == tile)
-                    return i;
-            return -1;
+            int i = tile != null ? P.TilesList.IndexOfRef(tile) : -1;
+            return i < First.Length ? i : -1;
         }
 
         bool Open(int i) => !GroundFight.StandsInFight(P.TilesList[i].Building);

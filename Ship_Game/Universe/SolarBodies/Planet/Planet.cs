@@ -1679,9 +1679,6 @@ namespace Ship_Game
 
         public int NumActiveCrashSites => TilesList.Count(t => t.IsCrashSiteActive);
 
-        // Bump out an enemy troop to make room available (usually for spawned troops via events)
-
-
         public float TotalGeodeticOffense => BuildingGeodeticOffense + OrbitalStations.Sum(o => o.BaseStrength);
 
         // the planet's guns fire no further than it sees

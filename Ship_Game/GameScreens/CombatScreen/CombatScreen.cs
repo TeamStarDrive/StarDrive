@@ -978,12 +978,9 @@ namespace Ship_Game
 
         Array<Ship> AvailableBombers()
         {
-            var bombers = new Array<Ship>();
             if (P.Owner == null || P.Owner == Player || !TryGetNumBombersCanBomb(out Ship[] ships))
-                return bombers;
-            for (int i = 0; i < ships.Length; ++i)
-                bombers.Add(ships[i]);
-            return bombers;
+                return new Array<Ship>();
+            return new Array<Ship>(ships);
         }
 
         Array<Troop> SquadsOnSurface(Empire owner)
