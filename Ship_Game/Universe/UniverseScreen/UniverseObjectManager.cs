@@ -467,22 +467,19 @@ namespace Ship_Game
         public bool HasChainBolts; // set by the first chain bolt fired or loaded; only then is its renderer made
         static readonly IComparer<ChainBeam> ByBoltId = Comparer<ChainBeam>.Create((a, b) => a.Id.CompareTo(b.Id));
 
-        // thread-safe: a bolt queues itself when one of its pulses falls due
         public void QueueChainPulse(ChainBeam bolt)
         {
             lock (DueChainPulses)
                 DueChainPulses.Add(bolt);
         }
 
-        // fires the queued pulses on the sim thread, after collisions: their targets are picked
-        // and struck once per pulse, never while other threads are moving ships or dealing damage
         public void FireChainPulses()
         {
             if (DueChainPulses.Count == 0)
                 return;
             try
             {
-                if (DueChainPulses.Count > 1) // in bolt order, not the parallel update's, so every run spends the budget alike
+                if (DueChainPulses.Count > 1) // in bolt order, not the order the parallel update queued them
                     DueChainPulses.Sort(ByBoltId);
                 for (int i = 0; i < DueChainPulses.Count; ++i)
                     DueChainPulses[i].FireDuePulses();

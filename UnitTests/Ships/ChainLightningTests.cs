@@ -145,7 +145,7 @@ public class ChainLightningTests : StarDriveTest
         first.Update(TestSimStep);
         UState.Objects.FireChainPulses();
         AssertEqual(1, first.NumArcs, "the older bolt fires first and gets the jump");
-        AssertEqual(0, second.NumArcs, "every run the same, as lockstep multiplayer needs");
+        AssertEqual(0, second.NumArcs, "not the newer one that was queued first");
     }
 
     [TestMethod]

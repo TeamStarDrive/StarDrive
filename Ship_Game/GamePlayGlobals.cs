@@ -44,11 +44,9 @@ public class GamePlayGlobals
     [StarData] public float HangarCombatShipCostMultiplier = 1;
     [StarData] public float ResearchStationProductionPerResearch = 2f; // Production consumed per 1 Research point
     [StarData] public float MiningStationFoodPerOneRefining = 1; // Food consumed per 1 refining point
-    // chain lightning: chain jumps each empire's weapons may strike per second, refilling with sim time, at most a
-    // second's worth held; the first target of every pulse is always hit; 0 = no cap
+    // chain lightning jumps each empire may strike per second, at most a second's worth held; 0 = no cap
     [StarData] public int MaxChainHitsPerSecond = 400;
-    // chain lightning: the most vertices of bolts drawn in one frame, what drawing them costs; drawing only, the bolts
-    // past it still strike; 0 = no cap
+    // chain lightning vertices drawn per frame, drawing only; 0 = no cap
     [StarData] public int MaxChainVerticesDrawn = 250000;
 
     // required empire pop ratio before expansion is considered

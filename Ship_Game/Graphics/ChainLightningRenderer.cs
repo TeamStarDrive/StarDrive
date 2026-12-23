@@ -16,50 +16,50 @@ namespace Ship_Game.Graphics;
 // Draws chain lightning bolts (ChainBeam), see docs/chain-lightning.md
 public sealed class ChainLightningRenderer : IDisposable
 {
-    const int MaxVertices = 8192;         // strip vertices per batch; a full batch is drawn and the buffer reused
-    const int MaxImpactVertices = 2048;   // impact glow vertices per batch
-    const int MaxDepth = 8;               // at most 256 pieces for one bolt, so a 10000 long one still kinks every 40
+    const int MaxVertices = 8192;
+    const int MaxImpactVertices = 2048;
+    const int MaxDepth = 8;
     const int MaxFarDepth = 6;            // zoomed out at most 64, so a long bolt never reads as a few straight lines
-    const float PieceLength = 45f;        // zoomed in, a bolt gets about one piece per this much length...
-    const float FarPieceLength = 120f;    // ...and zoomed out one per this much
+    const float PieceLength = 45f;
+    const float FarPieceLength = 120f;
     const int StrandSegments = 12;
-    const int ForkDepth = 3;              // 8 pieces a fork
-    const float StrandSplit = 0.67f;      // the strands branch off this far along the bolt: its last third
-    const float JumpThickness = 0.55f;    // a jump's thickness as a share of the main bolt's, at full damage
-    const float AfterglowLevel = 0.3f;    // how dim a strike gets by the end of its afterglow
-    const float GhostStart = 0.3f;        // the last shape's ghost starts this bright...
-    const float GhostShare = 0.5f;        // ...and is gone by this share of the new strike
-    const float ExtraWeaponThickness = 0.15f; // each extra weapon on the same ship and target thickens the bolt this much
-    const float MaxGroupThickness = 2f;       // up to this many times as thick
-    const float ScrollPerSecond = 3f;     // the texture scrolls along the bolt, as a beam's does (Beam.Displacement)
-    const float StrandWidth = 0.65f;      // a strand's width as a share of the trunk's (times ChainStrandThickness)
-    const float ForkWidth = 0.4f;         // a fork's
+    const int ForkDepth = 3;
+    const float StrandSplit = 0.67f;
+    const float JumpThickness = 0.55f;
+    const float AfterglowLevel = 0.3f;
+    const float GhostStart = 0.3f;
+    const float GhostShare = 0.5f;
+    const float ExtraWeaponThickness = 0.15f;
+    const float MaxGroupThickness = 2f;
+    const float ScrollPerSecond = 3f;
+    const float StrandWidth = 0.65f;
+    const float ForkWidth = 0.4f;
     const float MinPartThickness = 4f;    // strands and forks never narrower than this (8 wide), so the texture holds
-    const float StrandDrift = 0.04f;      // a strand strays at most this share of the distance left to the target
+    const float StrandDrift = 0.04f;
     // the thinnest a bolt is ever drawn on screen, in pixels, so zooming out never shrinks it out of sight
     const float MinTrunkPixels = 3f, MinJumpPixels = 2f, MinCorePixels = 1f;
 
-    float WorldPerPixel; // this frame: how much of the world one screen pixel covers, 0 = no minimum (tests)
+    float WorldPerPixel;
 
     internal float NarrowestWidth { get; private set; }
 
     readonly GraphicsDevice Device;
     BasicEffect Fx;
-    Texture2D Glow;        // built-in strip glow, used when a weapon has no beam texture
-    Texture2D ImpactGlow;  // built-in round glow for the strike point
+    Texture2D Glow;
+    Texture2D ImpactGlow;
     Texture2D StripTexture;
     string StripTextureName;
 
     readonly VertexPositionColorTexture[] Vertices = new VertexPositionColorTexture[MaxVertices];
     readonly VertexPositionColorTexture[] ImpactVertices = new VertexPositionColorTexture[MaxImpactVertices];
     static readonly short[] QuadIndices = CreateQuadIndices(MaxImpactVertices);
-    readonly short[] StripIndices = new short[MaxVertices * 3]; // a ribbon of n joints: 2n vertices, 6(n-1) indices
+    readonly short[] StripIndices = new short[MaxVertices * 3];
     int NumVertices, NumIndices, NumImpactVertices;
-    readonly Vector2[] Path = new Vector2[(1 << MaxDepth) + 1]; // the bolt being built
-    readonly Vector2[] Part = new Vector2[(1 << MaxDepth) + 1]; // a strand or fork being built
-    float Z;      // the height of the bolt being built
-    float Scroll; // this frame's texture scroll along the bolts
-    int FlickerSeed; // changes FlickersPerSecond times a second: the crawling tip's flicker and wander
+    readonly Vector2[] Path = new Vector2[(1 << MaxDepth) + 1];
+    readonly Vector2[] Part = new Vector2[(1 << MaxDepth) + 1];
+    float Z;
+    float Scroll;
+    int FlickerSeed;
 
     const float TipFlickersPerSecond = 30f;
 
@@ -68,17 +68,17 @@ public sealed class ChainLightningRenderer : IDisposable
     readonly Dictionary<long, int> WeaponsPerBolt = new();
     readonly HashSet<long> DrawnBolts = new();
     readonly HashSet<long> DrawnJumps = new();
-    readonly Array<string> TextureNames = new(); // the textures of this frame's bolts
+    readonly Array<string> TextureNames = new();
 
     internal int ArcsDrawn { get; private set; }
-    int MaxVerticesDrawn = int.MaxValue; // Globals MaxChainVerticesDrawn: what drawing costs
+    int MaxVerticesDrawn = int.MaxValue;
     bool Full => VerticesBuilt >= MaxVerticesDrawn;
 
     internal int VerticesBuilt { get; private set; }
     internal int ImpactVerticesBuilt { get; private set; }
     internal int TrianglesBuilt { get; private set; }
     internal int StripBatches { get; private set; }
-    internal int ImpactStrikes { get; private set; } // impact strikes spawned since the last Draw
+    internal int ImpactStrikes { get; private set; }
 
     public ChainLightningRenderer(GraphicsDevice device)
     {
@@ -220,8 +220,8 @@ public sealed class ChainLightningRenderer : IDisposable
         float period = 1f / w.ChainRestrikes;
         float secondsIn = SecondsIntoStrike(bolt.Id, simTime, w.ChainRestrikes, out long strike);
         float groupThickness = Math.Min(MaxGroupThickness, 1f + ExtraWeaponThickness * (weapons - 1));
-        float thickness = Math.Max(2f, bolt.Thickness) * groupThickness; // BeamThickness: half the beam's width
-        thickness = Math.Max(thickness, MinTrunkPixels * 0.5f * WorldPerPixel); // never thinner than 3 pixels on screen
+        float thickness = Math.Max(2f, bolt.Thickness) * groupThickness;
+        thickness = Math.Max(thickness, MinTrunkPixels * 0.5f * WorldPerPixel);
         Z = bolt.BeamHeight;
 
         float grow = GrowFraction((float)(simTime - bolt.FireTime), w.ChainGrowTime);
@@ -236,8 +236,8 @@ public sealed class ChainLightningRenderer : IDisposable
 
         if (trunk)
         {
-            SpawnImpactStrike(bolt, particles); // once for the weapons sharing this trunk
-            if (ghost > 0f) // the last strike's shape, faint and fading: the trunk only
+            SpawnImpactStrike(bolt, particles);
+            if (ghost > 0f)
                 AddLightning(bolt.Source, bolt.ActualHitDestination, thickness, 1f, StrikeSeed(bolt, strike - 1), detailed,
                              Look.Ghost(w, ghost), impact: false);
 
@@ -255,19 +255,19 @@ public sealed class ChainLightningRenderer : IDisposable
         {
             ChainBeam.ChainArc arc = arcs[i];
             if (arc.From == null || arc.To == null || !arc.To.Active)
-                continue; // a ship struck by the last pulse is gone
+                continue;
             float sinceStart = (float)(simTime - arc.StartTime);
             float jumpGrow = GrowFraction(sinceStart, jumpGrowTime);
             var jump = new Look(w, brightness, detailed, strands: 0, forks: detailed ? 1 : 0,
                                 ImpactStrikeScale(sinceStart - jumpGrowTime, w.ChainImpact));
             if (jumpGrow <= 0f)
-                continue; // not on its way yet: the jump before it is still crawling
+                continue;
             if (!DrawnJumps.Add(PairKey(arc.From.Id, arc.To.Id)))
-                continue; // another bolt drew this jump already
+                continue;
             float jumpThickness = Math.Max(1.5f, thickness * JumpThickness * arc.Power);
-            jumpThickness = Math.Max(jumpThickness, MinJumpPixels * 0.5f * WorldPerPixel); // never thinner than 2 pixels
+            jumpThickness = Math.Max(jumpThickness, MinJumpPixels * 0.5f * WorldPerPixel);
             bool jumpCrawling = jumpGrow < 1f;
-            int jumpSeed = (jumpCrawling ? StrikeSeed(bolt, fireStrike + i) : seed) + (i + 1) * 31; // still while crawling
+            int jumpSeed = (jumpCrawling ? StrikeSeed(bolt, fireStrike + i) : seed) + (i + 1) * 31;
             if (ghost > 0f && !jumpCrawling)
                 AddLightning(arc.From.Position, arc.To.Position, jumpThickness, 1f, StrikeSeed(bolt, strike - 1) + (i + 1) * 31,
                              detailed, Look.Ghost(w, ghost), impact: false);
@@ -276,7 +276,7 @@ public sealed class ChainLightningRenderer : IDisposable
 
             if (!jumpCrawling && !arc.Sparked && particles != null && detailed)
             {
-                bolt.MarkArcSparked(i); // its arrival sparks, once
+                bolt.MarkArcSparked(i);
                 SpawnArrivalSparks(arc.To.Position, w, particles);
             }
         }
@@ -332,7 +332,7 @@ public sealed class ChainLightningRenderer : IDisposable
             Curve = w.ChainCurve;
             Color = w.ChainBoltColor;
             StrandColor = w.ChainStrandBoltColor;
-            StrandThickness = w.ChainStrandThickness; // as a share of the bolt's thickness
+            StrandThickness = w.ChainStrandThickness;
             Brightness = brightness;
             Detailed = detailed;
             Strands = strands;
@@ -355,7 +355,7 @@ public sealed class ChainLightningRenderer : IDisposable
 
         int n = BuildPath(Path, a, b, side, length, seed, DepthFor(length, detailed), look.Roughness, look.Curve,
                           crackle: thickness * 0.5f);
-        float reach = grow * n; // in pieces: the leader's tip
+        float reach = grow * n;
         bool braid = look.Strands >= 2;
         int split = braid ? (int)(n * StrandSplit) : n;
         AddPath(Path, n, Math.Min(reach, split), thickness, look.Color, look.Brightness, look, vStart: 0f, vEnd: split / (float)n);
@@ -377,9 +377,9 @@ public sealed class ChainLightningRenderer : IDisposable
         {
             int k = 1 + (int)((Noise(seed, 100 + f) * 0.5f + 0.5f) * (split - 2));
             if (k >= reach || k <= 0 || k >= n)
-                continue; // the leader has not got there yet
+                continue;
             Vector2 along = (Path[k + 1] - Path[k - 1]).Normalized();
-            float angle = 0.4f + 0.4f * Math.Abs(Noise(seed, 200 + f)); // 0.4 to 0.8 radian off the bolt
+            float angle = 0.4f + 0.4f * Math.Abs(Noise(seed, 200 + f));
             float turn = Noise(seed, 300 + f) >= 0f ? 1f : -1f;
             Vector2 forkDir = along * (float)Math.Cos(angle) + along.LeftVector() * ((float)Math.Sin(angle) * turn);
             float forkLength = Math.Min(length * 0.06f, thickness * 12f) * (0.6f + 0.4f * Math.Abs(Noise(seed, 400 + f)));
@@ -398,7 +398,7 @@ public sealed class ChainLightningRenderer : IDisposable
             float atPiece = Math.Min(reach, n);
             int whole = Math.Min((int)atPiece, n - 1);
             Vector2 tip = Path[whole] + (Path[whole + 1] - Path[whole]) * (atPiece - whole);
-            tip += side * (Noise(FlickerSeed, seed) * thickness * 0.8f); // the leader wanders
+            tip += side * (Noise(FlickerSeed, seed) * thickness * 0.8f);
             float flicker = 0.7f + 0.3f * Math.Abs(Noise(FlickerSeed + 1, seed));
             AddTip(tip, thickness * 3.5f * flicker, look.Color, flicker);
         }
@@ -415,7 +415,7 @@ public sealed class ChainLightningRenderer : IDisposable
         for (int step = n; step > 1; step >>= 1, ++level)
         {
             int half = step >> 1;
-            float levelAmplitude = amplitude * (0.75f + 0.5f * Math.Abs(Noise(seed, 5000 + level))); // levels vary too
+            float levelAmplitude = amplitude * (0.75f + 0.5f * Math.Abs(Noise(seed, 5000 + level)));
             for (int i = half; i < n; i += step)
                 points[i] = (points[i - half] + points[i + half]) * 0.5f + side * (Jag(seed + level * 7919, i) * levelAmplitude);
             amplitude *= 0.5f;
@@ -443,8 +443,8 @@ public sealed class ChainLightningRenderer : IDisposable
         {
             float u = k / (float)StrandSegments;
             float limit = StrandLimit(length, u, strandThickness);
-            float weave = (float)Math.Sin(u * 4f * Math.PI + phase) * 0.75f;  // the braid
-            float crackle = Jag(seed + strand * 97, k) * 0.25f * roughness;   // a little unevenness
+            float weave = (float)Math.Sin(u * 4f * Math.PI + phase) * 0.75f;
+            float crackle = Jag(seed + strand * 97, k) * 0.25f * roughness;
             points[k] = from + (to - from) * u + side * ((weave + crackle) * limit);
         }
     }
@@ -496,10 +496,9 @@ public sealed class ChainLightningRenderer : IDisposable
             Vector2 outOf = k < count - 1 ? Ribbon[k + 1] - Ribbon[k] : into;
             Vector2 dir = into.Normalized() + outOf.Normalized();
             if (dir.Length() < 0.001f)
-                dir = lastDir.Length() > 0f ? lastDir : outOf; // folded back on itself, or a piece of no length
+                dir = lastDir.Length() > 0f ? lastDir : outOf;
             dir = dir.Normalized();
             lastDir = dir;
-            // keep the ribbon's width through the turn, within reason at sharp kinks
             float keep = Math.Max(0.5f, Math.Abs(dir.Dot(outOf.Normalized())));
             RibbonSide[k] = dir.LeftVector() * (half / keep);
         }
@@ -507,7 +506,7 @@ public sealed class ChainLightningRenderer : IDisposable
         if (NumVertices + count * 2 > MaxVertices)
             Flush();
         int first = NumVertices;
-        for (int k = 0; k < count; ++k) // two vertices a joint, shared by the pieces either side of it
+        for (int k = 0; k < count; ++k)
         {
             Vector2 left = Ribbon[k] - RibbonSide[k], right = Ribbon[k] + RibbonSide[k];
             float v = RibbonV[k] + Scroll;
@@ -596,7 +595,6 @@ public sealed class ChainLightningRenderer : IDisposable
         NumImpactVertices = 0;
     }
 
-    // `wrap`: the beam texture repeats as it scrolls along the bolt, as Beam's sampler does
     void DrawBatch(VertexPositionColorTexture[] vertices, int numVertices, short[] indices, int triangles, Texture2D texture, bool wrap)
     {
         if (Device == null)
