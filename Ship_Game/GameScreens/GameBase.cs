@@ -175,7 +175,7 @@ namespace Ship_Game
             return true;
         }
 
-        public static float ScreenStretch => TryGetScreenTargetInWindow(out XnaRectangle r) ? r.Width / (float)ScreenWidth : 1f;
+        public static float ScreenStretch { get; private set; } = 1f;
 
         public static (int X, int Y) WindowToScreen(int x, int y)
         {
@@ -196,12 +196,14 @@ namespace Ship_Game
                 ScreenTarget.Dispose();
                 ScreenTarget = null;
             }
+            ScreenStretch = 1f;
             if (!stretched
                 || settings.Width == p.BackBufferWidth && settings.Height == p.BackBufferHeight)
                 return;
 
             ScreenTarget = new RenderTarget2D(GraphicsDevice, settings.Width, settings.Height, mipMap: false, p.BackBufferFormat,
                                               ScreenDepthFormat, ScreenMultiSampleCount, p.RenderTargetUsage);
+            ScreenStretch = FitScreen(p.BackBufferWidth, p.BackBufferHeight, settings.Width, settings.Height).Width / (float)settings.Width;
             if (ScreenTargetBatch == null || ScreenTargetBatch.GraphicsDevice != GraphicsDevice)
             {
                 ScreenTargetBatch?.Dispose();
