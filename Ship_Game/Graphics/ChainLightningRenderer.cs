@@ -70,7 +70,7 @@ public sealed class ChainLightningRenderer : IDisposable
     float WorldPerPixel; // this frame: how much of the world one screen pixel covers, 0 = no minimum (tests)
 
     // the narrowest ribbon built since the last Draw, in world units (for tests)
-    public float NarrowestWidth { get; private set; }
+    internal float NarrowestWidth { get; private set; }
 
     readonly GraphicsDevice Device;
     BasicEffect Fx;
@@ -94,7 +94,7 @@ public sealed class ChainLightningRenderer : IDisposable
     const float TipFlickersPerSecond = 30f;
 
     // crawling tips built since the last Draw, for tests
-    public int TipsBuilt { get; private set; }
+    internal int TipsBuilt { get; private set; }
 
     // bolts drawn this frame by (ship, target), how many weapons share each, and jumps drawn by ship pair
     readonly Dictionary<long, int> WeaponsPerBolt = new();
@@ -103,13 +103,13 @@ public sealed class ChainLightningRenderer : IDisposable
     readonly Array<string> TextureNames = new(); // the textures of this frame's bolts
 
     // bolts and jumps drawn since the last Draw
-    public int ArcsDrawn { get; private set; }
+    internal int ArcsDrawn { get; private set; }
     int MaxVerticesDrawn = int.MaxValue; // Globals MaxChainVerticesDrawn: what drawing costs
     bool Full => VerticesBuilt >= MaxVerticesDrawn;
 
     // vertices built since the last Draw, for tests
-    public int VerticesBuilt { get; private set; }
-    public int ImpactVerticesBuilt { get; private set; }
+    internal int VerticesBuilt { get; private set; }
+    internal int ImpactVerticesBuilt { get; private set; }
     internal int TrianglesBuilt { get; private set; }
     internal int StripBatches { get; private set; }
     internal int ImpactStrikes { get; private set; } // impact strikes spawned since the last Draw
@@ -135,7 +135,7 @@ public sealed class ChainLightningRenderer : IDisposable
     // ---- timing ----
 
     // seconds since the bolt's current strike began; each bolt strikes on its own phase so they don't flash together
-    public static float SecondsIntoStrike(int boltId, double simTime, float restrikes, out long strike)
+    internal static float SecondsIntoStrike(int boltId, double simTime, float restrikes, out long strike)
     {
         double clock = simTime * restrikes + (boltId * 0.6180339887) % 1.0;
         strike = (long)Math.Floor(clock);
@@ -143,11 +143,11 @@ public sealed class ChainLightningRenderer : IDisposable
     }
 
     // how far a strike has grown, 0 to 1
-    public static float GrowFraction(float secondsIn, float growTime)
+    internal static float GrowFraction(float secondsIn, float growTime)
         => growTime <= 0f ? 1f : (secondsIn / growTime).Clamped(0f, 1f);
 
     // full brightness, then fading to AfterglowLevel over the strike's last `afterglow` seconds
-    public static float StrikeBrightness(float secondsIn, float period, float afterglow)
+    internal static float StrikeBrightness(float secondsIn, float period, float afterglow)
     {
         if (afterglow <= 0f)
             return 1f;
@@ -159,14 +159,14 @@ public sealed class ChainLightningRenderer : IDisposable
     }
 
     // the brightness of the last strike's ghost: faint at the new strike's start, gone halfway through it
-    public static float GhostBrightness(float secondsIn, float period)
+    internal static float GhostBrightness(float secondsIn, float period)
     {
         float u = secondsIn / (period * GhostShare);
         return u >= 1f ? 0f : GhostStart * (1f - u);
     }
 
     // midpoint displacement levels for a bolt this long: enough that no piece is long and straight
-    public static int DepthFor(float length, bool detailed)
+    internal static int DepthFor(float length, bool detailed)
     {
         float pieces = length / (detailed ? PieceLength : FarPieceLength);
         int depth = (int)Math.Ceiling(Math.Log(Math.Max(pieces, 1f), 2));
@@ -266,7 +266,7 @@ public sealed class ChainLightningRenderer : IDisposable
     // The main bolt from the emitter to its target, then the jumps of its latest pulse.
     // `weapons`: how many chain weapons on the same ship fire at the same target, drawn as this one bolt.
     // `trunk`: false when the trunk is drawn already for another weapon on the same ship and target
-    public void AddBolt(ChainBeam bolt, double simTime, bool detailed, ParticleManager particles = null, int weapons = 1,
+    void AddBolt(ChainBeam bolt, double simTime, bool detailed, ParticleManager particles = null, int weapons = 1,
                         bool trunk = true)
     {
         IWeaponTemplate w = bolt.Weapon;
@@ -345,11 +345,11 @@ public sealed class ChainLightningRenderer : IDisposable
     static int StrikeSeed(ChainBeam bolt, long strike) => unchecked((int)strike * 7919 + bolt.Id * 104729);
 
     // how long the impact strike flares after a pulse, and how much bigger it makes the impact glow at first
-    public const float ImpactStrikeSeconds = 0.15f;
+    const float ImpactStrikeSeconds = 0.15f;
     const float ImpactStrikeFlare = 2.5f;
 
     // the impact glow's size: flared right after a pulse, shrinking back to normal; `impact` is ChainImpact
-    public static float ImpactStrikeScale(float sincePulse, float impact)
+    internal static float ImpactStrikeScale(float sincePulse, float impact)
     {
         if (impact <= 0f || sincePulse < 0f || sincePulse >= ImpactStrikeSeconds)
             return 1f;
@@ -506,7 +506,7 @@ public sealed class ChainLightningRenderer : IDisposable
 
     // a random sideways move in [-1, 1], either way: the signed square of a noise, so most moves are small and
     // a few are big
-    public static float Jag(int seed, int index)
+    internal static float Jag(int seed, int index)
     {
         float n = Noise(seed, index);
         return n * Math.Abs(n);
@@ -515,7 +515,7 @@ public sealed class ChainLightningRenderer : IDisposable
     // One of `strands` braided strands from `from` to `to`, StrandSegments pieces: they weave around each other
     // on their own phases, never straying more than StrandDrift of the distance still left to the target (nor
     // more than a strand width and a half), so they braid close together, taper in and meet on the target
-    public static void BuildStrand(Vector2[] points, Vector2 from, Vector2 to, Vector2 side,
+    internal static void BuildStrand(Vector2[] points, Vector2 from, Vector2 to, Vector2 side,
                                    int seed, int strand, int strands, float roughness, float strandThickness)
     {
         float length = from.Distance(to);
@@ -536,7 +536,7 @@ public sealed class ChainLightningRenderer : IDisposable
         => Math.Min(StrandDrift * (1f - u) * length, strandThickness * 1.5f) * Math.Min(1f, u * 4f);
 
     // the most a strand may stray at `u` (for tests)
-    public static float MaxStrandOffset(float length, float u, float strandThickness)
+    internal static float MaxStrandOffset(float length, float u, float strandThickness)
         => StrandLimit(length, u, strandThickness);
 
     // the path's first `reach` pieces, the last one cut short at the leader's tip, as one continuous ribbon;

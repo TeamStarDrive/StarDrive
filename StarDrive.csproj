@@ -134,7 +134,6 @@
     <Compile Include="Ship_Game\Empire_Espionage.cs" />
     <Compile Include="Ship_Game\Empire_Find.cs" />
     <Compile Include="Ship_Game\Empire_ChainLightning.cs" />
-    <Compile Include="Ship_Game\ChainBeam.cs" />
     <Compile Include="Ship_Game\Empire_Patrols.cs" />
     <Compile Include="Ship_Game\Espionage\Espionage.cs" />
     <Compile Include="Ship_Game\Espionage\InfiltrationOpsCounterEspionage.cs" />
@@ -860,6 +859,7 @@
     <Compile Include="Ship_Game\SortButton.cs" />
     <Compile Include="Ship_Game\Universe\EmpireUIOverlay.cs" />
     <Compile Include="Ship_Game\Beam.cs" />
+    <Compile Include="Ship_Game\ChainBeam.cs" />
     <Compile Include="Ship_Game\StoryAndEvents\History.cs" />
     <Compile Include="Ship_Game\Universe\SolarBodies\PlanetListScreen.cs" />
     <Compile Include="Ship_Game\Universe\SolarBodies\PlanetScreen.cs" />

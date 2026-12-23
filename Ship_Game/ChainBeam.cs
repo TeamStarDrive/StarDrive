@@ -46,7 +46,7 @@ namespace Ship_Game
         public double LastPulseTime { get; private set; }
 
         // the pulse whose impact strike particles were last spawned; render thread only (ChainLightningRenderer)
-        public double ImpactShownFor = -1;
+        internal double ImpactShownFor = -1;
 
         // the arcs of the latest pulse, kept for drawing until the next one: pooled, never resized
         public struct ChainArc
@@ -71,7 +71,7 @@ namespace Ship_Game
         }
 
         // the render thread notes an arc's arrival sparks were spawned, so they are spawned once
-        public void MarkArcSparked(int index)
+        internal void MarkArcSparked(int index)
         {
             ChainArc[] arcs = ArcsBuffer;
             if (arcs != null && (uint)index < (uint)Math.Min(NumArcs, arcs.Length))
@@ -91,7 +91,7 @@ namespace Ship_Game
         PendingHit[] Pending;
         int NumPending;
         double NextHitTime = double.MaxValue;
-        public int JumpsOnTheirWay => NumPending;
+        internal int JumpsOnTheirWay => NumPending;
 
         // ships already hit in the pulse being fired; pulses fire on the sim thread only, so one buffer serves all
         static readonly Ship[] PulseHits = new Ship[WeaponTemplate.MaxChainHopsPerPulse + 1];
@@ -153,7 +153,6 @@ namespace Ship_Game
             {
                 SetActualHitDestination((Target ?? target).Position);
                 UpdatePosition();
-                UpdateBeamMesh();
             }
 
             if (PulsesLeftVal == 0 && NumPending == 0) // every pulse fired and every jump arrived
