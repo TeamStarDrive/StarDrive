@@ -29,7 +29,7 @@ namespace Ship_Game
     /// so the damage never races other threads. Nothing is allocated per pulse: the nearby search uses a
     /// per-thread buffer, and the hit list, the arcs kept for drawing and the jumps still on their way live in
     /// pooled arrays. The jumps of one pulse are capped per weapon (WeaponTemplate.MaxChainHopsPerPulse) and per
-    /// empire turn (Globals MaxChainHitsPerTurn); the first target is always hit.
+    /// empire per second (Globals MaxChainHitsPerSecond); the first target is always hit.
     /// </summary>
     [StarDataType]
     public sealed class ChainBeam : Beam
@@ -229,15 +229,16 @@ namespace Ship_Game
                     damage *= keep;
                     if (damage <= 0f || NumArcs >= ArcsBuffer.Length || numHit >= PulseHits.Length)
                         break;
+                    if (!Loyalty.HasChainHit(now))
+                    {
+                        Array.Clear(PulseHits, 0, numHit);
+                        return; // this empire's chain budget is spent for now
+                    }
                     Ship next = NearestNewEnemy(from.Position, numHit);
                     if (next == null)
                         break; // nobody left in reach: this chain ends
-                    if (!Loyalty.TryUseChainHit())
-                    {
-                        Array.Clear(PulseHits, 0, numHit);
-                        return; // this empire's chain budget for the turn is spent
-                    }
 
+                    Loyalty.UseChainHit();
                     PulseHits[numHit++] = next;
                     double start = now + j * jumpTime; // each jump leaves when the one before it arrives
                     AddPendingHit(from, next, damage, start + jumpTime);

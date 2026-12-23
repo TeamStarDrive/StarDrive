@@ -23,7 +23,7 @@ public class ChainLightningTests : StarDriveTest
     const string Shielded = "TEST_ShipShield"; // small enough that its shields cover the whole hull
     readonly Ship Shooter;
     readonly Weapon Chain;
-    readonly int DefaultCap = GlobalStats.Defaults.MaxChainHitsPerTurn;
+    readonly int DefaultCap = GlobalStats.Defaults.MaxChainHitsPerSecond;
 
     public ChainLightningTests()
     {
@@ -39,7 +39,7 @@ public class ChainLightningTests : StarDriveTest
     [TestCleanup]
     public override void Cleanup()
     {
-        GlobalStats.Defaults.MaxChainHitsPerTurn = DefaultCap;
+        GlobalStats.Defaults.MaxChainHitsPerSecond = DefaultCap;
         ChainTestWeapons.Unregister();
         base.Cleanup();
     }
@@ -606,24 +606,25 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheTurnCapStopsTheJumpsButNotTheFirstHit()
+    public void TheJumpBudgetStopsTheJumpsButNotTheFirstHitAndRefillsWithTime()
     {
-        GlobalStats.Defaults.MaxChainHitsPerTurn = 1;
+        GlobalStats.Defaults.MaxChainHitsPerSecond = 2; // 2 a second, at most 2 held
         Ship first = SpawnAt(Enemy, 0f, -1000f);
         SpawnAt(Enemy, 0f, -1400f);
         SpawnAt(Enemy, 0f, -1800f);
+        SpawnAt(Enemy, 0f, -2200f); // three jumps in reach
         ChainBeam bolt = Fire(first);
 
-        Step(bolt);
-        AssertEqual(1, bolt.NumArcs, "only one jump this turn");
+        UState.SimSeconds += 5.0; // five quiet seconds: still only one second's worth held
+        RunCrawling(bolt, TestSimStep.FixedTime);
+        AssertEqual(2, bolt.NumArcs, "the first pulse spends the whole budget");
 
         float firstBefore = Toughness(first);
-        Run(bolt, 0.25f);
-        AssertEqual(0, bolt.NumArcs, "the budget is spent: no jumps on the next pulse");
+        RunCrawling(bolt, 0.25f);
+        AssertEqual(0, bolt.NumArcs, "a quarter second refills half a jump: none on the next pulse");
         Assert.IsTrue(Toughness(first) < firstBefore, "the first target is still hit every pulse");
 
-        Player.ResetChainHits(); // a new turn
-        Run(bolt, 0.25f);
-        AssertEqual(1, bolt.NumArcs, "a new turn brings a new budget");
+        RunCrawling(bolt, 0.25f);
+        AssertEqual(1, bolt.NumArcs, "half a second in, one jump has come back");
     }
 }

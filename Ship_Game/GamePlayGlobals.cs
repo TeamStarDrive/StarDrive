@@ -44,9 +44,9 @@ public class GamePlayGlobals
     [StarData] public float HangarCombatShipCostMultiplier = 1;
     [StarData] public float ResearchStationProductionPerResearch = 2f; // Production consumed per 1 Research point
     [StarData] public float MiningStationFoodPerOneRefining = 1; // Food consumed per 1 refining point
-    // chain lightning: the most chain jumps each empire's weapons may strike in one game turn; 0 = no cap.
-    // The first target of every pulse is always hit; only the jumps past it count and stop at the cap.
-    [StarData] public int MaxChainHitsPerTurn = 2000;
+    // chain lightning: chain jumps each empire's weapons may strike per second, refilling with sim time, at most a
+    // second's worth held; the first target of every pulse is always hit; 0 = no cap
+    [StarData] public int MaxChainHitsPerSecond = 400;
     // chain lightning: the most bolts and jumps drawn in one frame, so a big battle stays readable; 0 = no cap.
     // Drawing only: the ones past the cap still strike.
     [StarData] public int MaxChainArcsDrawn = 600;

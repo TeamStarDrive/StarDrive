@@ -110,7 +110,7 @@ long straight line, not lightning between ships. The bolt to the locked-on ship 
 
 | Setting | Default | What it does |
 |---|---|---|
-| `MaxChainHitsPerTurn` | 2000 | the most chain jumps each empire's weapons strike in one game turn; the locked-on ship is always hit; 0 = no cap |
+| `MaxChainHitsPerSecond` | 400 | the chain jumps each empire's weapons may strike per second, refilling as game time passes and holding at most one second's worth; the locked-on ship is always hit; 0 = no cap |
 | `MaxChainArcsDrawn` | 600 | the most bolts and jumps drawn in one frame, so a big battle stays readable; the rest still strike; 0 = no cap |
 
 ## Saves, old mods and other weapons

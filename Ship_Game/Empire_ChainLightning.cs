@@ -1,24 +1,27 @@
-using System.Threading;
+using System;
 
 namespace Ship_Game;
 
-// Chain lightning: the per-turn budget of chain jumps for this empire's weapons (Globals MaxChainHitsPerTurn)
+// Chain lightning: the chain jumps this empire's weapons may strike, Globals MaxChainHitsPerSecond, refilling with
+// sim time and holding at most one second's worth. Pulses fire on the sim thread only.
 public sealed partial class Empire
 {
-    // chain jumps this empire's weapons have struck since its turn began; not saved, a load starts a fresh turn
-    int ChainHitsThisTurn;
+    // not saved: a load starts with a full budget
+    float ChainHitsSpent;
+    double ChainHitsRefilledAt;
 
-    // Takes one chain jump from this turn's budget, false once it is used up. Pulses fire on the sim thread only.
-    public bool TryUseChainHit()
+    public bool HasChainHit(double simSeconds)
     {
-        int cap = GlobalStats.Defaults.MaxChainHitsPerTurn;
-        if (cap <= 0)
-            return true; // no cap
-        if (Volatile.Read(ref ChainHitsThisTurn) >= cap)
-            return false;
-        return Interlocked.Increment(ref ChainHitsThisTurn) <= cap;
+        int perSecond = GlobalStats.Defaults.MaxChainHitsPerSecond;
+        if (perSecond <= 0)
+            return true;
+        if (simSeconds < ChainHitsRefilledAt) // the clock restarts on load
+            ChainHitsRefilledAt = simSeconds;
+        ChainHitsSpent = Math.Max(0f, ChainHitsSpent - perSecond * (float)(simSeconds - ChainHitsRefilledAt));
+        ChainHitsRefilledAt = simSeconds;
+        return ChainHitsSpent + 1f <= perSecond;
     }
 
-    // a new turn: the budget is full again
-    public void ResetChainHits() => Volatile.Write(ref ChainHitsThisTurn, 0);
+    // call after HasChainHit allowed it
+    public void UseChainHit() => ChainHitsSpent += 1f;
 }

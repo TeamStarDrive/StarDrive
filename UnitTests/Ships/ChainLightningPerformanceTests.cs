@@ -171,9 +171,9 @@ public class ChainLightningPerformanceTests : StarDriveTest
     public void ChainLightningWithNoCap()
     {
         TestEnvironment.SkipOnAppVeyor();
-        int cap = GlobalStats.Defaults.MaxChainHitsPerTurn;
-        GlobalStats.Defaults.MaxChainHitsPerTurn = 0; // every jump that finds a target strikes: the worst case
+        int cap = GlobalStats.Defaults.MaxChainHitsPerSecond;
+        GlobalStats.Defaults.MaxChainHitsPerSecond = 0; // every jump that finds a target strikes: the worst case
         try { Report("Chain lightning (no cap)", Battle(ChainTestWeapons.Chain)); }
-        finally { GlobalStats.Defaults.MaxChainHitsPerTurn = cap; }
+        finally { GlobalStats.Defaults.MaxChainHitsPerSecond = cap; }
     }
 }
