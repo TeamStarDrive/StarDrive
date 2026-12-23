@@ -29,6 +29,12 @@ public class UIScaleTestBase : StarDriveTest
         }
     }
 
+    protected static void ApplyGraphics(GraphicsSettings settings)
+    {
+        Game.ApplyGraphics(settings);
+        Game.Form.Visible = Game.Visible;
+    }
+
     protected static void SetUIScale(float uiScale)
     {
         GlobalStats.EnableUIScale = uiScale > 1f;

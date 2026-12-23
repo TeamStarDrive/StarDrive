@@ -106,7 +106,7 @@ public class UIScaleTests : UIScaleTestBase
 
             GraphicsSettings windowed = GraphicsSettings.FromGlobalStats();
             (windowed.Mode, windowed.Width, windowed.Height, windowed.EnableUIScale) = (WindowMode.Windowed, 800, 600, true);
-            Game.ApplyGraphics(windowed);
+            ApplyGraphics(windowed);
             (GlobalStats.XRES, GlobalStats.YRES) = (1234, 567);
             ApplyGraphicsAndRestore(1f, WindowMode.Borderless, false, () => { });
             Assert.AreEqual(System.Windows.Forms.FormBorderStyle.Fixed3D, Game.Form.FormBorderStyle, "ApplyGraphicsAndRestore puts back a windowed window");
@@ -119,7 +119,7 @@ public class UIScaleTests : UIScaleTestBase
             borderless.Mode = WindowMode.Borderless;
             borderless.EnableUIScale = true;
             (borderless.Width, borderless.Height) = (w, h);
-            Game.ApplyGraphics(borderless);
+            ApplyGraphics(borderless);
             (GlobalStats.XRES, GlobalStats.YRES) = (x, y);
         }
     }
@@ -537,6 +537,16 @@ public class UIScaleTests : UIScaleTestBase
         }
     }
 
+    [TestMethod]
+    [DataRow(1.25f, WindowMode.Windowed)]
+    [DataRow(1f, WindowMode.Borderless)]
+    [DataRow(1f, WindowMode.Fullscreen)]
+    public void TheTestWindowStaysHiddenWhenTheTestsSwitchIt(float windowsScaling, WindowMode mode)
+    {
+        ApplyGraphicsAndRestore(windowsScaling, mode, enableUIScale: false, () => AssertEqual(Game.Visible, Game.Form.Visible, "while switched"));
+        AssertEqual(Game.Visible, Game.Form.Visible, "after");
+    }
+
     static (int, int) BackBuffer()
     {
         var p = Game.GraphicsDevice.PresentationParameters;
@@ -556,14 +566,14 @@ public class UIScaleTests : UIScaleTestBase
             GlobalStats.WindowsScaling = windowsScaling;
             GraphicsSettings settings = before.GetClone();
             (settings.Mode, settings.Width, settings.Height, settings.EnableUIScale) = (mode, w, h, enableUIScale);
-            Game.ApplyGraphics(settings);
+            ApplyGraphics(settings);
             test();
         }
         finally
         {
             GlobalStats.WindowsScaling = scaling;
             before.EnableUIScale = true;
-            Game.ApplyGraphics(before);
+            ApplyGraphics(before);
         }
     }
 
@@ -730,7 +740,7 @@ public class UIScaleTests : UIScaleTestBase
             Call<object>(before, "SetGlobalStats");
             GraphicsSettings restore = before.GetClone();
             (restore.Mode, restore.Width, restore.Height, restore.EnableUIScale) = (WindowMode.Borderless, width, height, true);
-            Game.ApplyGraphics(restore);
+            ApplyGraphics(restore);
             Game.RestoreScreen();
         }
     }
