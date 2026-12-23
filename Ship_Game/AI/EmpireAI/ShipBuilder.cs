@@ -234,6 +234,9 @@ namespace Ship_Game.AI
         public static IShipDesign StationDesignOrNull(string name)
             => name.NotEmpty() && ResourceManager.Ships.GetDesign(name, out IShipDesign design) ? design : null;
 
+        public static IShipDesign BuildableStationOrNull(Empire empire, string name)
+            => StationDesignOrNull(name) is { } design && empire.CanBuildStation(design) ? design : null;
+
         public static IShipDesign PickResearchStation(Empire empire)
         {
             if (empire.isPlayer && !empire.AutoPickBestResearchStation)
@@ -241,10 +244,14 @@ namespace Ship_Game.AI
                 if (!empire.CanBuildResearchStations)
                     return null;
 
-                ResourceManager.Ships.GetDesign(empire.data.CurrentResearchStation, out IShipDesign reseaechStation);
-                return reseaechStation;
+                return BuildableStationOrNull(empire, empire.data.CurrentResearchStation);
             }
 
+            return PickBestResearchStation(empire);
+        }
+
+        public static IShipDesign PickBestResearchStation(Empire empire)
+        {
             var potentialResearchStations = new Array<IShipDesign>();
             float maxResearchPerTurn = 0;
             foreach (IShipDesign design in empire.ShipsWeCanBuildSnapshot)
@@ -269,7 +276,7 @@ namespace Ship_Game.AI
             if (empire.Universe?.Debug == true)
                 Log.Info(ConsoleColor.Cyan, $"----- Picked {bestResearchStation?.Name ?? empire.data.ResearchStation}");
 
-            return bestResearchStation ?? StationDesignOrNull(empire.data.ResearchStation);
+            return bestResearchStation ?? BuildableStationOrNull(empire, empire.data.ResearchStation);
         }
 
         // what +1 billion max population is worth per turn next to food, credits and research:
@@ -317,10 +324,14 @@ namespace Ship_Game.AI
                 if (!empire.CanBuildMiningStations)
                     return null;
 
-                ResourceManager.Ships.GetDesign(empire.data.CurrentMiningStation, out IShipDesign miningStation);
-                return miningStation;
+                return BuildableStationOrNull(empire, empire.data.CurrentMiningStation);
             }
 
+            return PickBestMiningStation(empire);
+        }
+
+        public static IShipDesign PickBestMiningStation(Empire empire)
+        {
             var potentialMiningStations = new Array<IShipDesign>();
             float highestScore = 0;
             float minimumRefiningTurns = ShipResupply.NumTurnsForGoodRefiningSupply;
@@ -350,7 +361,7 @@ namespace Ship_Game.AI
             if (empire.Universe?.Debug == true)
                 Log.Info(ConsoleColor.Cyan, $"----- Picked {bestMiningStation?.Name ?? empire.data.MiningStation}");
 
-            return bestMiningStation ?? StationDesignOrNull(empire.data.MiningStation);
+            return bestMiningStation ?? BuildableStationOrNull(empire, empire.data.MiningStation);
 
             float GetRefiningScore(IShipDesign design)
             {

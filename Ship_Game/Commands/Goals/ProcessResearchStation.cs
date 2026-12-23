@@ -104,6 +104,17 @@ namespace Ship_Game.Commands.Goals
                     Log.Warning($"{Owner.Name}: no research station design to build, the default '{Owner.data.ResearchStation}' does not exist either");
                     return GoalStep.GoalFailed;
                 }
+
+                if (!Owner.CanBuildStation(StationToBuild))
+                {
+                    string unbuildable = StationToBuild.Name;
+                    StationToBuild = ShipBuilder.PickBestResearchStation(Owner);
+                    if (StationToBuild == null)
+                    {
+                        Log.Warning($"{Owner.Name}: cannot build research station design '{unbuildable}', and no other research station design it can build");
+                        return GoalStep.GoalFailed;
+                    }
+                }
             }
 
             if (!Owner.FindPlanetToBuildShipAt(Owner.SafeSpacePorts, StationToBuild, out Planet planetToBuildAt, portQuality: 1f))
@@ -274,7 +285,7 @@ namespace Ship_Game.Commands.Goals
                 return false;
 
             if (ResearchStation.Name != bestRefit && !Owner.AI.HasGoal(g => g is RefitOrbital && g.OldShip == ResearchStation))
-                betterStation = ShipBuilder.StationDesignOrNull(bestRefit);
+                betterStation = ShipBuilder.BuildableStationOrNull(Owner, bestRefit);
 
             return betterStation != null;
         }

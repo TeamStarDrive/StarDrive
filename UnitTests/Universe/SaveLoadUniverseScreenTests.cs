@@ -7,6 +7,10 @@ using SDUtils;
 using Ship_Game.AI;
 using Ship_Game.GameScreens.Universe.Debug;
 using Ship_Game.Ships;
+using Microsoft.Xna.Framework.Graphics;
+using System.Reflection;
+using XnaColor = Microsoft.Xna.Framework.Color;
+using XnaRectangle = Microsoft.Xna.Framework.Rectangle;
 
 namespace UnitTests.Universe
 {
@@ -83,6 +87,72 @@ namespace UnitTests.Universe
 
             // TODO: disabling these tests right now because it's really hard to fix in one go
             //AssertMemberwiseEqual(snap1, snap2, "SaveGame did not load correctly");
+        }
+
+        [TestMethod]
+        public void ApplyingGraphicsOptionsInAGameKeepsTheExploredSpace()
+        {
+            CreateCustomUniverseSandbox(numOpponents: 1, GalSize.Tiny);
+            GraphicsDevice device = Game.GraphicsDevice;
+            using (var white = new Texture2D(device, 1, 1))
+            using (var batch = new SpriteBatch(device))
+            {
+                white.SetData(new[] { XnaColor.White });
+                device.SetRenderTarget((RenderTarget2D)Universe.FogMap);
+                device.Clear(XnaColor.Transparent);
+                batch.Begin(blendState: BlendState.Opaque);
+                batch.Draw(white, new XnaRectangle(0, 0, 512, 256), XnaColor.White);
+                batch.End();
+                device.SetRenderTarget(null);
+            }
+            var export = Universe.ContentManager.RawContent.TexExport;
+            byte[] explored = export.ToAlphaBytes(Universe.FogMap);
+            Assert.IsTrue(explored[0] == 255 && explored[explored.Length - 1] == 0, "setup: the top half explored, the bottom not");
+
+            PresentationParameters before = device.PresentationParameters;
+            (int width, int height) = (before.BackBufferWidth, before.BackBufferHeight);
+            GraphicsSettings settings = GraphicsSettings.FromGlobalStats();
+            settings.Mode = WindowMode.Borderless;
+            (settings.Width, settings.Height) = (width - 32, height - 32);
+            Game.Manager.AddScreenNoLoad(Universe);
+            try
+            {
+                Game.ApplyGraphics(settings);
+                Assert.AreEqual(width - 32, device.PresentationParameters.BackBufferWidth, "setup: Apply resized the back buffer");
+                Game.Manager.LoadContent(deviceWasReset: true);
+                CollectionAssert.AreEqual(explored, export.ToAlphaBytes(Universe.FogMap));
+            }
+            finally
+            {
+                Game.Manager.RemoveScreen(Universe);
+                (settings.Width, settings.Height) = (width, height);
+                Game.ApplyGraphics(settings);
+            }
+        }
+
+        [TestMethod]
+        public void OptionsAreGrayedOutWhileAGameIsBeingSaved()
+        {
+            CreateCustomUniverseSandbox(numOpponents: 1, GalSize.Tiny);
+            Game.Manager.AddScreenNoLoad(Universe);
+            var menu = new GamePlayMenuScreen(Universe);
+            Game.Manager.AddScreenAndLoadContent(menu);
+            try
+            {
+                var options = (UIButton)typeof(GamePlayMenuScreen).GetField("OptionsButton", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu);
+                Universe.IsSaving = true;
+                menu.Update(TestSimStep.FixedTime);
+                Assert.IsFalse(options.Enabled, "Options grayed out while the save is written");
+                Universe.IsSaving = false;
+                menu.Update(TestSimStep.FixedTime);
+                Assert.IsTrue(options.Enabled, "and back once it is written");
+            }
+            finally
+            {
+                Universe.IsSaving = false;
+                Game.Manager.RemoveScreen(menu);
+                Game.Manager.RemoveScreen(Universe);
+            }
         }
     }
 }
