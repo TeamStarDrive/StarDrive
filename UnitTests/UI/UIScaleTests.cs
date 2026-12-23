@@ -486,6 +486,34 @@ public class UIScaleTests : UIScaleTestBase
         });
     }
 
+    [TestMethod]
+    public void AnAltTabRestoreLeavesTheFontsAlone()
+    {
+        var oldScale = (GlobalStats.EnableUIScale, GlobalStats.UIScale);
+        System.Reflection.FieldInfo restoring = typeof(GameBase).GetField("Restoring", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        try
+        {
+            SetUIScale(2f);
+            Game.SetVirtualScreen(3840, 2160);
+            Fonts.LoadFonts(ResourceManager.RootContent, GlobalStats.Language);
+            Font twoTimes = Get<Font[]>(Fonts.Arial12Bold, "ScaledFonts")[4];
+            Assert.IsNotNull(twoTimes, "setup: the 2x fonts are loaded");
+            restoring.SetValue(Game, true);
+            ApplyGraphicsAndRestore(1f, WindowMode.Borderless, enableUIScale: false, () =>
+            {
+                Assert.AreSame(twoTimes, Get<Font[]>(Fonts.Arial12Bold, "ScaledFonts")[4], "the loading thread may be changing the fonts");
+                Assert.IsFalse(twoTimes.XnaFont.Texture.IsDisposed);
+            });
+        }
+        finally
+        {
+            restoring.SetValue(Game, false);
+            (GlobalStats.EnableUIScale, GlobalStats.UIScale) = oldScale;
+            Game.RestoreScreen();
+            Fonts.LoadFonts(ResourceManager.RootContent, GlobalStats.Language);
+        }
+    }
+
     static (int, int) BackBuffer()
     {
         var p = Game.GraphicsDevice.PresentationParameters;
