@@ -517,8 +517,9 @@ namespace Ship_Game
                     });
                 }
             }
-            catch
+            catch (Exception e)
             {
+                Log.Error(e, "ApplyOptions failed");
                 RunOnNextFrame(CancelChanges);
             }
         }
