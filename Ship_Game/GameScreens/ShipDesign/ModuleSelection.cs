@@ -461,6 +461,8 @@ namespace Ship_Game
             }
         }
 
+        public static bool ShowsAccuracy(IWeaponTemplate w) => !w.Tag_Guided && !w.ChainLightning; // a chain bolt locks on and never misses
+
         void DrawWeaponStats(SpriteBatch batch, Vector2 cursor, ShipModule m, Weapon w, float startY)
         {
             IWeaponTemplate wOrMirv = w.T; // We want some stats to show warhead stats and not weapon stats
@@ -494,7 +496,7 @@ namespace Ship_Game
             DrawStat(ref cursor, GameText.Health, m.ActualMaxHealth, GameText.AModulesHealthRepresentsHow);
             DrawStat(ref cursor, GameText.Power, power, GameText.IndicatesHowMuchPowerThis);
             DrawStat(ref cursor, GameText.Range, range, GameText.IndicatesTheMaximumRangeOf);
-            if (!w.Tag_Guided)
+            if (ShowsAccuracy(w))
             {
                 float accuracy = w.BaseTargetError(Weapon.AimLevel(0, Player, Screen.DesignedShip.TargetingAccuracy));
                 accuracy       = accuracy > 0 ? accuracy.LowerBound(1) / 16 : 0;

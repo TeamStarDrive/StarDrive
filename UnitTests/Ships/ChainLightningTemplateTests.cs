@@ -70,6 +70,14 @@ public class ChainLightningTemplateTests : StarDriveTest
         Assert.IsFalse(ResourceManager.GetWeaponTemplateOrNull("LaserBeam").ChainLightning, "a normal beam is unchanged");
     }
 
+    [TestMethod]
+    public void TheDesignerShowsNoAccuracyForABoltThatNeverMisses()
+    {
+        Assert.IsFalse(ModuleSelection.ShowsAccuracy(ResourceManager.GetWeaponTemplateOrNull(ChainTestWeapons.Chain)),
+                       "the bolt locks on and never misses, as a guided weapon's row is hidden");
+        Assert.IsTrue(ModuleSelection.ShowsAccuracy(ResourceManager.GetWeaponTemplateOrNull("LaserBeam")), "a normal beam shows it");
+    }
+
     static WeaponTemplate Initialized(WeaponTemplate t)
     {
         t.UID = "Chain Test";
