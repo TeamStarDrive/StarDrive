@@ -29,11 +29,12 @@ public class ResearchTreeLayoutTests : UIScaleTestBase
     }
 
     [TestMethod]
-    [DataRow(1920, 1080)]
-    [DataRow(1280, 720)]
-    public void StackedNodesKeepTheirNamesClear(int w, int h)
+    [DataRow(1920, 1080, 1.5f)]
+    [DataRow(2880, 1620, 1.5f)]
+    [DataRow(2560, 1440, 2f)]
+    public void OnAScaledLayoutStackedNodesKeepTheirNamesClear(int w, int h, float scale)
     {
-        OnScreen(w, h, 1, () =>
+        OnScreen(w, h, scale, () =>
         {
             ResearchScreenNew research = OpenResearch();
             int stackedNodes = 0;
@@ -45,8 +46,8 @@ public class ResearchTreeLayoutTests : UIScaleTestBase
                     for (int i = 1; i < stacked.Length; ++i)
                     {
                         ++stackedNodes;
-                        float apart = stacked[i].BaseRect.Y - stacked[i - 1].BaseRect.Y;
-                        Assert.IsTrue(apart >= 115, $"{tree}: {stacked[i].TechName} is {apart} under {stacked[i - 1].TechName}");
+                        float gap = stacked[i].TitleRect.Y - stacked[i - 1].BaseRect.Bottom;
+                        Assert.IsTrue(gap >= 0, $"{tree}: {stacked[i].TechName}'s name reaches {-gap} into {stacked[i - 1].TechName}");
                     }
                 }
             }
@@ -71,7 +72,7 @@ public class ResearchTreeLayoutTests : UIScaleTestBase
     [TestMethod]
     public void EveryNodeCanBeDraggedIntoViewOnTheSmallestLayout()
     {
-        OnScreen(1280, 720, 1, () =>
+        OnScreen(1920, 1080, 1.5f, () =>
         {
             ResearchScreenNew research = OpenResearch();
             RectF view = new(0, 0, research.Queue.X, 720);
@@ -92,6 +93,81 @@ public class ResearchTreeLayoutTests : UIScaleTestBase
             }
             Assert.IsTrue(outside > 0, "setup: every tree fits the smallest layout without dragging");
         });
+    }
+
+    [TestMethod]
+    [DataRow(1680, 1050)]
+    [DataRow(1920, 1080)]
+    public void AtOneTimesTheTreeIsSpacedAsOnMain(int w, int h)
+    {
+        OnScreen(w, h, 1, () =>
+        {
+            ResearchScreenNew research = OpenResearch();
+            int menuHeight = Get<Menu2>(research, "MainMenu").Menu.Height;
+            int rowsSeen = 0;
+            foreach (string tree in Trees(research))
+            {
+                int gridHeight = Get<int>(research, "GridHeight");
+                int deepest = Call<int>(research, "FindDeepestYSubNodes") + 1;
+                AssertEqual((menuHeight - 40) / System.Math.Min(deepest, 9), gridHeight, $"{tree}: main's row height");
+                rowsSeen = System.Math.Max(rowsSeen, deepest);
+            }
+            Assert.IsTrue(rowsSeen >= 9, $"setup: the deepest tree has only {rowsSeen} rows");
+        });
+    }
+
+    [TestMethod]
+    public void AClickOnTheResearchQueueDoesNotReachTheTreeBehindIt()
+    {
+        OnScreen(1920, 1080, 1.5f, () =>
+        {
+            ResearchScreenNew research = OpenResearch();
+            Vector2 queueCenter = new(research.Queue.X + research.Queue.Width / 2, research.Queue.Y + research.Queue.Height / 2);
+            int checkedNodes = 0;
+            foreach (string tree in Trees(research))
+            {
+                foreach (TreeNode node in research.SubNodes.Values.Take(3))
+                {
+                    ++checkedNodes;
+                    Call<object>(research.Queue, "SetQueueVisible", true);
+                    research.camera.Pos += research.camera.GetScreenSpaceFromWorldSpace(node.BaseRect.Center) - queueCenter;
+                    Assert.IsTrue(research.camera.GetScreenSpaceFromWorldSpace(node.BaseRect.Center).Distance(queueCenter) < 2, "setup: the node is under the queue");
+                    node.State = NodeState.Normal;
+                    research.HandleInput(ClickAt(queueCenter * Ship_Game.UI.UIScale.Current));
+                    AssertEqual(NodeState.Normal, node.State, $"{tree}: {node.TechName} took a click on the queue");
+
+                    Vector2 open = new(400, 350);
+                    research.camera.Pos += research.camera.GetScreenSpaceFromWorldSpace(node.BaseRect.Center) - open;
+                    research.HandleInput(ClickAt(open * Ship_Game.UI.UIScale.Current));
+                    AssertEqual(NodeState.Press, node.State, $"setup: {node.TechName} takes a click in the open");
+                }
+            }
+            Assert.IsTrue(checkedNodes > 10, $"setup: only {checkedNodes} nodes");
+        });
+    }
+    [TestMethod]
+    public void AHintSaysWhenTheTreeRunsPastTheScreen()
+    {
+        OnScreen(1920, 1080, 1.5f, () =>
+        {
+            ResearchScreenNew research = OpenResearch();
+            Assert.IsTrue(Trees(research).Any(tree => Get<bool>(research, "TreeRunsPastScreen")), "a 1280x720 layout cannot show every tree");
+        });
+        OnScreen(3840, 2160, 1, () =>
+        {
+            ResearchScreenNew research = OpenResearch();
+            Assert.IsTrue(Trees(research).Any(tree => !Get<bool>(research, "TreeRunsPastScreen")), "a tree that fits shows no hint");
+        });
+    }
+
+    static InputState ClickAt(Vector2 pos)
+    {
+        var mouse = new MockInputProvider { MousePos = pos };
+        var input = new InputState { Provider = mouse };
+        input.Update(new UpdateTimes(1 / 60f, 0f));
+        mouse.LeftMouse = SDGraphics.Input.ButtonState.Pressed;
+        input.Update(new UpdateTimes(1 / 60f, 0f));
+        return input;
     }
 
     [TestMethod]

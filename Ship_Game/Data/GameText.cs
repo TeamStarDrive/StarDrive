@@ -6434,6 +6434,8 @@ namespace Ship_Game
         EnableUIScaleTip = 7302,
         /// <summary>UI Scale needs a resolution of at least 1920x1080. A window's title bar takes some of that height.</summary>
         UIScaleTooSmallTip = 7303,
+        /// <summary>Drag with the middle mouse button to see the rest of the tree.</summary>
+        ResearchTreePanHint = 7304,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>
