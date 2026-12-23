@@ -119,6 +119,8 @@ long straight line, not lightning between ships. The bolt to the locked-on ship 
 - A shot in progress is saved and keeps pulsing after loading; jumps still on their way when the game was saved
   are lost. Games saved before this load normally.
 - A mod's Globals.yaml without the two settings gets the defaults.
-- Chain lightning only locks on ships, never on missiles or a point in space, so don't make it point defense.
-- It is made for plain damage. Tractor, siphon, power, troop and repulsion damage are applied once per strike,
-  not every moment as on a normal beam.
+- Chain lightning only locks on ships, never on missiles or a point in space: `Tag_PD` and `TruePD` are cleared
+  when the weapon loads, with a warning in the log.
+- It deals plain damage only: `TractorDamage`, `SiphonDamage`, `PowerDamage`, `TroopDamageChance` and
+  `RepulsionDamage` are cleared when it loads, with a warning, as a strike would apply them once rather than every
+  moment as a normal beam does. A `BeamDuration` in the file is replaced by the shot's time, with a warning.

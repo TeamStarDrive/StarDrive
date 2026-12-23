@@ -270,10 +270,22 @@ namespace Ship_Game.Gameplay
             }
             if (ChainsPerPulse == 0 || ChainJumpRange <= 0f)
                 ChainJumps = 0; // it never jumps: no jump time in a shot and none in its rating
-            // the timing: the tip crawls to the target, then the pulses, and the last pulse's jumps arrive
+            if (Tag_PD || TruePD)
+            {
+                Log.Warning($"Weapon '{UID}': chain lightning locks on ships only and can't be point defense, Tag_PD and TruePD cleared");
+                Tag_PD = TruePD = false;
+            }
+            if (TractorDamage != 0f || SiphonDamage != 0f || PowerDamage != 0f || TroopDamageChance != 0f || RepulsionDamage != 0f)
+            {
+                Log.Warning($"Weapon '{UID}': chain lightning deals plain damage only, its tractor, siphon, power, troop and repulsion damage cleared");
+                TractorDamage = SiphonDamage = PowerDamage = TroopDamageChance = RepulsionDamage = 0f;
+            }
             ChainGrowTime     = ChainGrowTime.Clamped(0f, 3f);
             ChainJumpGrowTime = ChainJumpGrowTime.Clamped(0f, 1f);
-            BeamDuration = ChainGrowTime + ChainPulses * ChainPulseInterval + ChainJumps * ChainJumpGrowTime;
+            float shot = ChainGrowTime + ChainPulses * ChainPulseInterval + ChainJumps * ChainJumpGrowTime;
+            if (BeamDuration > 0f && Math.Abs(BeamDuration - shot) > 0.001f)
+                Log.Warning($"Weapon '{UID}': a chain lightning shot lasts its pulses, BeamDuration {BeamDuration} replaced by {shot}");
+            BeamDuration = shot;
             ChainBoltColor = ParseChainColor(ChainColor, UID);
 
             // the look, kept within what draws well

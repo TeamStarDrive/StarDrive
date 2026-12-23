@@ -98,6 +98,21 @@ public class ChainLightningTemplateTests : StarDriveTest
     }
 
     [TestMethod]
+    public void TagsThatCannotWorkOnAChainWeaponAreRefused()
+    {
+        WeaponTemplate t = Initialized(new WeaponTemplate
+        {
+            Tag_PD = true, TruePD = true, BeamDuration = 9f,
+            TractorDamage = 5f, SiphonDamage = 5f, PowerDamage = 5f, TroopDamageChance = 5f, RepulsionDamage = 5f,
+        });
+        Assert.IsFalse(t.Tag_PD || t.TruePD, "never point defense: it locks on ships only");
+        AssertEqual(0f, t.TractorDamage + t.SiphonDamage + t.PowerDamage + t.TroopDamageChance + t.RepulsionDamage,
+                    "no beam effects rated as every-frame damage while a strike applies them once");
+        AssertEqual(0.01f, t.ChainGrowTime + t.ChainPulses * t.ChainPulseInterval + t.ChainJumps * t.ChainJumpGrowTime, t.BeamDuration,
+                    "the shot's time comes from its pulses, not the XML");
+    }
+
+    [TestMethod]
     public void AJumpRangePastTheMaximumIsCut()
     {
         WeaponTemplate t = Initialized(new WeaponTemplate { ChainJumpRange = 5000f });
