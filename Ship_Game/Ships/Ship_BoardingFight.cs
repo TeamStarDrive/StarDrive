@@ -2,6 +2,7 @@ using System;
 using SDUtils;
 using Ship_Game.Gameplay;
 using Ship_Game.Utils;
+using Vector3 = SDGraphics.Vector3;
 
 namespace Ship_Game.Ships
 {
@@ -52,6 +53,48 @@ namespace Ship_Game.Ships
         public float BoardingDefenseShotsPerSecond
             => CurrentMechanicalBoardingDefense * BoardingDefenseShotsPerPoint * (EMPDisabled ? BoardingDefenseEMPFireShare : 1f);
 
+        const float BoardingFlashesPerSecond = 3f;
+        const float BoardingFlashScale = 0.12f;
+        const int BoardingFlashSparks = 6;
+
+        public float BoardersStrength { get; private set; }
+        public float CrewStrength { get; private set; }
+        public Empire BoardersEmpire { get; private set; }
+        public int BoarderSquads => HostileTroops.Count;
+
+        internal void CountBoardingSides()
+        {
+            float boarders = 0f, crew = 0f;
+            Empire boardersEmpire = null;
+            for (int i = 0; i < HostileTroops.Count; ++i)
+            {
+                if (HostileTroops[i] is { CanBoard: true } troop)
+                {
+                    boarders += troop.Strength;
+                    boardersEmpire ??= troop.Loyalty;
+                }
+            }
+            for (int i = 0; i < OurTroops.Count; ++i)
+                if (OurTroops[i] is { CanBoard: true } troop)
+                    crew += troop.Strength;
+            BoardersStrength = boarders;
+            CrewStrength = crew;
+            BoardersEmpire = boardersEmpire;
+        }
+
+        void FlashBoardingFight(float dt)
+        {
+            if (!IsVisibleToPlayer || !Universe.IsShipViewOrCloser || ModuleSlotList.Length == 0)
+                return;
+            var particles = Universe.Screen.Particles;
+            if (!particles.Random.RollDice(BoardingFlashesPerSecond * dt * 100f))
+                return;
+            Vector3 center = particles.Random.Item(ModuleSlotList).Center3D;
+            particles.Flash.AddParticle(center, BoardingFlashScale);
+            for (int i = 0; i < BoardingFlashSparks; ++i)
+                particles.Sparks.AddParticle(center);
+        }
+
         void UpdateBoardingFight(float dt)
         {
             if (HostileTroops.Count == 0 || LoyaltyTracker.ChangesFrom(Loyalty))
@@ -71,6 +114,7 @@ namespace Ship_Game.Ships
             HealInBoardingFight(dt);
             RemoveFallenSquads();
             TroopsChanged();
+            FlashBoardingFight(dt);
 
             if (!HasOurBoarders && CurrentMechanicalBoardingDefense <= 0f && FirstSoldier(HostileTroops, out Troop winners, out _))
             {

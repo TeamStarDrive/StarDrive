@@ -6960,6 +6960,14 @@ namespace Ship_Game
         GroundWeaponShieldPen = 7626,
         /// <summary>Basic Cannon</summary>
         GroundWeaponBasicCannon = 7627,
+        /// <summary>Intruders</summary>
+        Intruders = 7628,
+        /// <summary>Defenses</summary>
+        IntrudersDefenses = 7629,
+        /// <summary>Switch between the boarding fight and the module grid</summary>
+        IntrudersGridTip = 7630,
+        /// <summary>Boarders are fighting aboard. The bar weighs their strength, from the left, against the ship's internal defenses, shaded, which they must break first, and its crew. The bar under it shows how much of the internal defenses still stands.</summary>
+        IntrudersTip = 7631,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

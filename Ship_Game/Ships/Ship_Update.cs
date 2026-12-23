@@ -194,6 +194,8 @@ namespace Ship_Game.Ships
                 UpdateShipStatus(timeStep);
                 UpdateEnginesAndVelocity(timeStep);
             }
+            if (TroopsAreBoardingShip)
+                CountBoardingSides();
             bool visibleToPlayer = IsVisibleToPlayer;
             SceneObject moved = null; // the model placed by this update, which a part lost now flies off and a lost part under repair flashes on
             if (IsLaunching)

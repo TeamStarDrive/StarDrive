@@ -51,7 +51,11 @@ namespace Ship_Game.Ships
         private readonly Rectangle FlagRect;  //fbedard
         private bool CanRename   = true;
         private bool ShowModules = true;
+        bool ShowIntruders = true;
         private Vector2 StatusArea;
+
+        internal static readonly Color IntrudersRed = new(220, 50, 40), IntrudersGreen = new(90, 200, 90), IntrudersNeutral = new(200, 200, 200);
+        static readonly Color IntrudersFrame = new(70, 75, 85), IntrudersSteel = new(110, 150, 190);
 
         public ShipInfoUIElement(Rectangle r, ScreenManager sm, UniverseScreen universe)
         {
@@ -197,7 +201,11 @@ namespace Ship_Game.Ships
 
             DrawOrderButtons(batch, transitionOffset);
             batch.Draw(ResourceManager.Texture("SelectionBox/unitselmenu_main"), Housing, Color.White);
-            if (s.Loyalty.CanBeScannedByPlayer)
+            bool boarded = s.TroopsAreBoardingShip;
+            if (!boarded)
+                ShowIntruders = true;
+            GridButton.IsToggled = boarded ? !ShowIntruders : ShowModules;
+            if (GridButtonShown)
                 GridButton.Draw(batch, elapsed);
 
             Vector2 namePos       = new(Housing.X + 30, Housing.Y + 63);
@@ -218,7 +226,10 @@ namespace Ship_Game.Ships
             string text = Fonts.TahomaBold9.ParseText(status, 120);
             batch.DrawString(Fonts.TahomaBold9, text, shipStatus, tColor);
 
-            s.RenderOverlay(batch, ShipInfoRect, ShowModules && s.Loyalty.CanBeScannedByPlayer);
+            if (ShowsIntruders)
+                DrawIntruders(batch, s);
+            else
+                s.RenderOverlay(batch, ShipInfoRect, (ShowModules || boarded) && s.Loyalty.CanBeScannedByPlayer);
             batch.Draw(ResourceManager.Texture("Modules/NuclearReactorMedium"), Power, Color.White);
             batch.Draw(ResourceManager.Texture("Modules/Shield_1KW"), Shields, Color.White);
             batch.Draw(ResourceManager.Texture("Modules/Ordnance"), Ordnance, Color.White);
@@ -522,8 +533,9 @@ namespace Ship_Game.Ships
             int allTroops    = playerTroops + enemyTroops;
             if (s.TroopsAreBoardingShip)
             {
-                DrawHorizontalValues(enemyTroops, Color.Red, ref troopPos, withSlash: false);
-                DrawHorizontalValues(playerTroops, Color.LightGreen, ref troopPos);
+                IntrudersColors(s.BoardersEmpire, s.Loyalty, out Color boardersColor, out Color defendersColor);
+                DrawHorizontalValues(s.BoarderSquads, boardersColor, ref troopPos, withSlash: false);
+                DrawHorizontalValues(s.TroopCount, defendersColor, ref troopPos);
             }
             else
             {
@@ -535,6 +547,77 @@ namespace Ship_Game.Ships
             if (s.Carrier.HasActiveTroopBays)
                 DrawHorizontalValues(s.Carrier.AvailableAssaultShuttles, Color.CadetBlue, ref troopPos);
         }
+
+        internal void DrawIntruders(SpriteBatch batch, Ship s)
+        {
+            var area = new Rectangle(ShipInfoRect.X + 20, ShipInfoRect.Y, ShipInfoRect.Width - 13, ShipInfoRect.Height);
+            float boarders = s.BoardersStrength, crew = s.CrewStrength;
+            float defenses = s.CurrentMechanicalBoardingDefense;
+            IntrudersColors(s.BoardersEmpire, s.Loyalty, out Color boardersColor, out Color defendersColor);
+
+            IntrudersTitle ??= Localizer.Token(GameText.Intruders).ToUpper();
+            var font = Fonts.Arial12Bold;
+            batch.DrawString(font, IntrudersTitle, new Vector2(area.X + (int)((area.Width - font.MeasureString(IntrudersTitle).X) / 2), area.Y + 2), boardersColor);
+            batch.DrawString(font, boarders.String(0), new Vector2(area.X, area.Y + IntrudersTotalsY), boardersColor);
+            DrawRightAligned(batch, font, (defenses + crew).String(0), area.Right, area.Y + IntrudersTotalsY, defendersColor);
+            DrawTugOfWar(batch, new Rectangle(area.X, area.Y + IntrudersBarY, area.Width, 16), boarders, defenses, crew, boardersColor, defendersColor);
+
+            float max = s.BoardingDefenseMax;
+            bool any = max > 0f;
+            float standing = any ? (defenses / max).Clamped(0f, 1f) : 0f;
+            var small = Fonts.Arial8Bold;
+            Color label = any ? Color.LightGray : Color.Gray;
+            int lowRight = ShipInfoRect.Right - 2;
+            batch.DrawString(small, Localizer.Token(GameText.IntrudersDefenses), new Vector2(area.X, area.Y + IntrudersDefensesY), label);
+            if (any)
+                DrawRightAligned(batch, small, (standing * 100f).String(0) + "%", lowRight, area.Y + IntrudersDefensesY, label);
+            var bar = new Rectangle(area.X, area.Y + IntrudersDefensesY + 14, lowRight - area.X, 9);
+            batch.FillRectangle(bar, IntrudersFrame);
+            batch.FillRectangle(new Rectangle(bar.X + 1, bar.Y + 1, (int)((bar.Width - 2) * standing), bar.Height - 2), IntrudersSteel);
+
+            if (new Rectangle(area.X, area.Y, ShipInfoRect.Right - area.X, area.Height).HitTest(Universe.Input.CursorPosition))
+                ToolTip.CreateTooltip(GameText.IntrudersTip);
+        }
+
+        // below the troop count's row, which runs on to the right with its numbers; the defenses' bar clear of the hangar count
+        internal const int IntrudersTotalsY = 48, IntrudersBarY = 64, IntrudersDefensesY = 86;
+        string IntrudersTitle;
+
+        bool GridButtonShown => Ship != null && (Ship.Loyalty.CanBeScannedByPlayer || Ship.TroopsAreBoardingShip);
+
+        static void DrawRightAligned(SpriteBatch batch, Graphics.Font font, string text, int right, int y, Color color)
+            => batch.DrawString(font, text, new Vector2(right - (int)font.MeasureString(text).X, y), color);
+
+        static void DrawTugOfWar(SpriteBatch batch, Rectangle bar, float boarders, float defenses, float crew, Color boardersColor, Color defendersColor)
+        {
+            batch.FillRectangle(bar, IntrudersFrame);
+            float total = boarders + defenses + crew;
+            if (!(total > 0f))
+                return;
+            var inner = new Rectangle(bar.X + 1, bar.Y + 1, bar.Width - 2, bar.Height - 2);
+            int boardersWidth = (int)(inner.Width * boarders / total);
+            int defensesWidth = (int)(inner.Width * defenses / total);
+            batch.FillRectangle(new Rectangle(inner.X, inner.Y, boardersWidth, inner.Height), boardersColor);
+            var shaded = new Rectangle(inner.X + boardersWidth, inner.Y, defensesWidth, inner.Height);
+            batch.FillRectangle(shaded, Shade(defendersColor, 0.45f));
+            for (int x = shaded.X; x < shaded.Right; x += 4)
+                batch.FillRectangle(new Rectangle(x, shaded.Y, Math.Min(2, shaded.Right - x), shaded.Height), Shade(defendersColor, 0.7f));
+            batch.FillRectangle(new Rectangle(shaded.Right, inner.Y, inner.Right - shaded.Right, inner.Height), defendersColor);
+            batch.FillRectangle(new Rectangle(inner.X + boardersWidth - 1, bar.Y - 2, 2, bar.Height + 4), Color.White);
+        }
+
+        static Color Shade(Color c, float f) => new((int)(c.R * f), (int)(c.G * f), (int)(c.B * f));
+
+        bool OnPlayersSide(Empire e) => e != null && (e == Player || e.IsAlliedWith(Player));
+
+        internal void IntrudersColors(Empire boarders, Empire owner, out Color boardersColor, out Color defendersColor)
+        {
+            bool boardersOurs = OnPlayersSide(boarders);
+            boardersColor = boardersOurs ? IntrudersGreen : IntrudersRed;
+            defendersColor = OnPlayersSide(owner) ? IntrudersGreen : boardersOurs ? IntrudersRed : IntrudersNeutral;
+        }
+
+        internal bool ShowsIntruders => Ship is { TroopsAreBoardingShip: true } && ShowIntruders;
 
         void DrawConstructionStatus(SpriteBatch batch,Vector2 mousePos)
         {
@@ -669,16 +752,20 @@ namespace Ship_Game.Ships
             if (ShipNameArea.HandleInput(input))
                 return true;
 
-            if (GridButton.Rect.HitTest(input.CursorPosition))
-                ToolTip.CreateTooltip(GameText.ToggleTheModuleGridOverlay);
+            bool boarded = Ship is { TroopsAreBoardingShip: true };
+            if (GridButtonShown && GridButton.Rect.HitTest(input.CursorPosition))
+                ToolTip.CreateTooltip(boarded ? GameText.IntrudersGridTip : GameText.ToggleTheModuleGridOverlay);
 
-            if (GridButton.HandleInput(input))
+            if (GridButtonShown && GridButton.HandleInput(input))
             {
                 if (input.LeftMouseClick)
                 {
                     GameAudio.AcceptClick();
-                    ShowModules = !ShowModules;
-                    GridButton.IsToggled = ShowModules;
+                    if (boarded)
+                        ShowIntruders = !ShowIntruders;
+                    else
+                        ShowModules = !ShowModules;
+                    GridButton.IsToggled = boarded ? !ShowIntruders : ShowModules;
                 }
                 return true;
             }
@@ -750,6 +837,7 @@ namespace Ship_Game.Ships
                 return;
 
             Ship = s;
+            ShowIntruders = true;
             CanRename = s.Loyalty == Player;
             ShipNameArea.Enabled = CanRename;
             ShipNameArea.Reset(s.ShipName);

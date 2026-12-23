@@ -561,6 +561,18 @@ A tech unlocks pieces as it unlocks ground weapons:
   within its sensor range, in the fleet's order, so a hospital ship with no squads of its own heals its fleet; a ship
   fighting boarders keeps its sickbays for its crew (3574, 3575). A colony heals the squads aboard the ships in its
   supply range only once their combat is over (3576).
+- While boarders are aboard a ship, the ship info panel shows the Intruders view in place of its module picture, and
+  its grid button, shown then even on a ship the player cannot scan, switches between the two, leaving the module
+  grid's own setting as it was; a new boarding and another ship selected show the view again, while the same ship
+  selected again keeps the player's choice for that fight (3568). A tug of war weighs the boarders' strength, from the
+  left, against the ship's internal defenses, shaded next to the middle, and its crew's, its infantry alone, at the
+  right end, each side's total over its end, below the troop count's row; under it the defenses' own bar shows how
+  much of them stands, grayed out on a ship with none (3572). The sides' strengths are counted on the sim thread every
+  step, paused too, and the panel reads them. The player's side and its allies are green and their foes red; between
+  two others the boarders are red and the defenders gray (3585); while boarders are aboard, the troop count beside the
+  view gives the boarders' squads, then the crew's, in the same colors (3586). A ship with a fight aboard that the
+  player sees close up shows small flashes and sparks on its hull, at a random module, about three a second at any
+  game speed, their dice the particles' own so the fight's draws do not depend on the camera (3571).
 - Each empire remembers the enemy forces its own ground fights meet (3380). When a fight starts, a squad joins it or
   a combat building is finished during it, and every 5 s while it goes on, so that a war declared during a fight
   counts, each empire there notes every squad of an empire it is at war with, as soldiers or as a vehicle with its
@@ -757,10 +769,9 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 ### Coming in phase 6
 
-- Boarding with squads of units (3186, designed by 3564-3577; infantry boarding, the internal defenses, the fight
-  and the sickbays are built, 3564-3567, 3569, 3570, 3573-3577, 3579, 3580, 3582-3584): the ship info panel's
-  Intruders view (3568, 3571, 3572). A badly wounded squad falling back to the staging area to launch (3297). Premade
-  troop designs for each race at its tech tiers (3581).
+- Boarding with squads of units (3186, designed by 3564-3577; infantry boarding, the internal defenses, the fight,
+  the sickbays and the Intruders view are built, 3564-3577, 3579, 3580, 3582-3586). A badly wounded squad falling
+  back to the staging area to launch (3297). Premade troop designs for each race at its tech tiers (3581).
 - The colony screen's troops tab (3298), what it shows to be decided, and bombing on the field (3318).
 - Battle progress on the colony screen in place of the planet's grid (3530), and air defense in place of landing
   injuries (3525, 3529).
@@ -1440,6 +1451,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3582 | Every hit in a boarding fight wounds at least 1, the boarders', the crew's and the internal defenses': a shot does at least 1 damage, what gets past a soldier's shield wounds him at least 1 HP through his armor, and a hit on the defenses takes at least 1 HP off them; the defenses' shot damage setting goes from 1 up and their hit chance from 1 to 100. So a fight cannot stall on a mod's settings of 0 or on armor, as the old dice never did; unlike on the field, where armor can stop a hit (Gilad, 2026-12-23, over a note for modders, a warning at load, or a rule throwing off boarders who can hurt nothing). |
 | 3583 | A: each shot in a boarding fight goes at the first or the last living soldier of the other side, by even chance, in the order the squads came aboard, in place of a random one, which went through every soldier aboard twice a shot. The fire falls on a few at a time, so the winners lose soldiers as the fight goes (36 against 24 with the Basic Rifle costs the winners about 9 in place of 2) and fights run 6 to 37% longer. B was a random squad and a random living soldier in it, keeping the spread (Gilad, 2026-12-23). |
 | 3584 | The internal defenses' hits are critical 5% of the time, as a weapon's are, getting past the boarder's armor; `BoardingDefenseCritChance` in `Globals.yaml`, 0 to 100 (Gilad, 2026-12-23). |
+| 3585 | The Intruders view colors its sides as the troop count beside it does: the player's side and its allies' green, their foes red; in a fight between two others the boarders are red and the defenders gray. The title is in the boarders' color (Gilad, 2026-12-23, A on the preview sheet; the case of two others confirmed 2026-12-24). |
+| 3586 | A: while boarders are aboard, the ship info panel's troop count gives the boarders' squads, then the crew's, in the Intruders view's colors (3585), so the two always agree; it gave the AI's squads in red and then the player's in green, which on a ship the player does not own showed the boarders as the player's. B kept the count and limited the doc's claim to the player's own fights (Gilad, 2026-12-24). |
 
 ## How ground combat worked before Saturn
 
@@ -2333,7 +2346,8 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     as touchdowns are; a sickbay ship with no squads aboard keeps its turns, and one fighting boarders heals none of
     its fleet.
   - The ship info panel's Intruders view: the tug of war with the defenses shaded, and the defenses' own bar (3568,
-    3572); flashes on the hull of a ship with a fight aboard (3571).
+    3572); flashes on the hull of a ship with a fight aboard (3571). Built in part 5, in the look of the preview's A:
+    the player's side green and its foes red, the title in the boarders' color.
 - [ ] **2. Retreat.** A badly wounded squad may fall back into the staging area and launch to space from there (3297).
   To decide with it: whether a squad falling back flies to a ship with a sickbay and room first (3575).
 - [ ] **3. The troops tab.** The colony screen's tab listing the troops on the planet (3298), what it shows to be
@@ -2421,7 +2435,11 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     boarding actions": the points of internal defenses, 10 HP each (3566). The crew-killing weapon's description
     (`AlthoughUselessAgainstShieldedTargets`) and the ship panel's defense tooltip (`IndicatesThisShipsCurrentDefense`)
     to check once boarding is built.
-  - `Boarding` (text 6008) has no use since 3580: the Intruders view's title in step 1's part 5, or deleted here.
+  - `Boarding` (text 6008) has no use since 3580; the Intruders view took a title of its own (`Intruders`, 7628), so
+    it is deleted here.
+  - The Intruders view (3568, 3572, 3585, 3586) and the flashes on a boarded ship's hull (3571) are described nowhere
+    yet: a paragraph for the boarding entry, which the view's tooltip links to, and the panel's grid button now also
+    switches to the view.
   - Combined Arms and Star Trek carry their own copies of the assault bay's, the sickbay's and the Thalaron weapon's
     texts in their `GameText.yaml`, to update in their Saturn branches.
 

@@ -250,6 +250,7 @@
     <Compile Include="Ships\InfantryOnlyBoardingTests.cs" />
     <Compile Include="Ships\BoardingDefenseTests.cs" />
     <Compile Include="Ships\BoardingFightTests.cs" />
+    <Compile Include="Ships\IntrudersViewTests.cs" />
     <Compile Include="Ships\FleeTests.cs" />
     <Compile Include="Ships\TroopLandingTests.cs" />
     <Compile Include="Ships\TroopStrengthBonusTests.cs" />
