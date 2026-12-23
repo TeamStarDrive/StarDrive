@@ -398,7 +398,7 @@ public class ChainLightningTests : StarDriveTest
     [TestMethod]
     public void BoltsAreDrawnGroupedByTexture()
     {
-        Weapon red = ResourceManager.CreateWeapon(UState, ChainTestWeapons.Variant("TEST Red Chain", t => t.BeamTexture = "beam_red"),
+        Weapon red = ResourceManager.CreateWeapon(UState, ChainTestWeapons.Variant("TEST Red Chain", t => t.ChainTexture = "beam_red"),
                                                   Shooter, Chain.Module);
         var bolts = new Beam[4];
         for (int i = 0; i < 4; ++i) // blue, red, blue, red, at targets too far apart for jumps
@@ -446,27 +446,74 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
-    public void StrandsStayCloseTogetherAndNeverSpreadIntoDiamonds()
+    public void StrandsHugTheBoltTheyBelongTo()
     {
         const float length = 2000f; // a long last third: strands must still stay close
-        var from = new Vector2(0f, 0f);
-        var to = new Vector2(0f, -length);
-        var side = new Vector2(1f, 0f);
+        var path = new Vector2[257];
+        int n = ChainLightningRenderer.BuildPath(path, new Vector2(0f, 0f), new Vector2(0f, -length), new Vector2(1f, 0f), length,
+                                                 seed: 42, depth: 6, roughness: 1f, curve: 0.15f, crackle: 4f, minZigzag: 40f);
+        int split = n * 2 / 3;
         const float strandThickness = 12f;
-        var points = new Vector2[13];
+        var points = new Vector2[257];
         for (int s = 0; s < 3; ++s)
         {
-            ChainLightningRenderer.BuildStrand(points, from, to, side, seed: 42, strand: s, strands: 3, roughness: 1f, strandThickness);
-            for (int k = 0; k <= 12; ++k)
+            int pieces = ChainLightningRenderer.BuildStrand(points, path, split, n, seed: 42, strand: s, strands: 3, roughness: 1f, strandThickness);
+            AssertEqual(n - split, pieces, "one strand point for each of the bolt's points");
+            float boltLength = path[split].Distance(path[n]);
+            for (int k = 0; k <= pieces; ++k)
             {
-                float u = k / 12f;
-                float limit = ChainLightningRenderer.MaxStrandOffset(length, u, strandThickness);
-                Assert.IsTrue(limit <= strandThickness * 2f, "a strand never strays far beside the others, however long the bolt");
-                Assert.IsTrue(Math.Abs(points[k].X) <= limit + 0.01f, $"strand {s} at {u:0.00} stays within {limit}, not {Math.Abs(points[k].X)}");
+                float limit = ChainLightningRenderer.MaxStrandOffset(boltLength, k / (float)pieces, strandThickness);
+                Assert.IsTrue(limit <= strandThickness * 2f, "a strand never strays far from the bolt, however long it is");
+                Assert.IsTrue(points[k].Distance(path[split + k]) <= limit + 0.01f,
+                              $"strand {s} stays beside the bolt's own point {k}, within {limit}, not {points[k].Distance(path[split + k])}");
             }
-            Assert.IsTrue(points[0].Distance(from) < 0.01f, "strands leave the trunk together");
-            Assert.IsTrue(points[12].Distance(to) < 0.01f, "and meet again on the target");
+            Assert.IsTrue(points[0].Distance(path[split]) < 0.01f, "strands leave the bolt together");
+            Assert.IsTrue(points[pieces].Distance(path[n]) < 0.01f, "and meet again on the target");
         }
+    }
+
+    [TestMethod]
+    public void AShortThickBoltZigzagsWiderThanAThinOne()
+    {
+        const float length = 400f;
+        float Widest(float minZigzag)
+        {
+            var path = new Vector2[257];
+            int n = ChainLightningRenderer.BuildPath(path, new Vector2(0f, 0f), new Vector2(0f, -length), new Vector2(1f, 0f), length,
+                                                     seed: 7, depth: 4, roughness: 0.5f, curve: 0f, crackle: 0f, minZigzag);
+            float widest = 0f;
+            for (int i = 0; i <= n; ++i)
+                widest = Math.Max(widest, Math.Abs(path[i].X));
+            return widest;
+        }
+        Assert.IsTrue(Widest(minZigzag: 40f) > Widest(minZigzag: 0f) * 1.5f,
+                      "the zigzag grows with the bolt's thickness, so a short thick jump never reads as a straight ribbon");
+    }
+
+    [TestMethod]
+    public void AJumpStartsWhereTheBoltStrikes()
+    {
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        Ship second = SpawnAt(Enemy, 0f, -1400f);
+        Ship third = SpawnAt(Enemy, 0f, -1800f);
+        ShipModule aimedAt = first.Modules.First(m => m.Position.Distance(first.Position) > 10f);
+        RunObjectsSim(TestSimStep);
+        var bolt = new ChainBeam(UState.CreateId(), Chain, Chain.Module.Position, aimedAt.Position, aimedAt); // aimed at a module
+        Step(bolt);
+        Assert.IsTrue(bolt.NumArcs >= 2 && bolt.Arcs[0].From == first, "setup: the bolt's target sends a chain of jumps");
+        Assert.IsTrue(bolt.ActualHitDestination.Distance(first.Position) > 1f, "setup: the bolt strikes off the target's center");
+        AssertEqual(bolt.ActualHitDestination, ChainLightningRenderer.JumpStart(bolt, bolt.Arcs[0].From), "the first jump leaves from the bolt's end");
+        AssertEqual(bolt.Arcs[0].To.Position, ChainLightningRenderer.JumpStart(bolt, bolt.Arcs[1].From), "the next leaves from where the first arrived");
+    }
+
+    [TestMethod]
+    public void ABeamTextureIsNotLaidAlongTheBolt()
+    {
+        IWeaponTemplate beamOnly = ResourceManager.GetWeaponTemplateOrNull(ChainTestWeapons.Chain);
+        Assert.IsTrue(beamOnly.BeamTexture.NotEmpty() && beamOnly.ChainTexture.IsEmpty(), "setup: a beam texture, no chain texture");
+        AssertEqual("", ChainLightningRenderer.TextureName(beamOnly), "the soft built-in glow, not a picture of a beam");
+        string own = ChainTestWeapons.Variant("TEST Own Texture", t => t.ChainTexture = "beam_red");
+        AssertEqual("beam_red", ChainLightningRenderer.TextureName(ResourceManager.GetWeaponTemplateOrNull(own)), "a ChainTexture is used");
     }
 
     [TestMethod]

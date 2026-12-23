@@ -22,7 +22,6 @@ public sealed class ChainLightningRenderer : IDisposable
     const int MaxFarDepth = 6;            // zoomed out at most 64, so a long bolt never reads as a few straight lines
     const float PieceLength = 45f;
     const float FarPieceLength = 120f;
-    const int StrandSegments = 12;
     const int ForkDepth = 3;
     const float StrandSplit = 0.67f;
     const float JumpThickness = 0.55f;
@@ -198,7 +197,11 @@ public sealed class ChainLightningRenderer : IDisposable
 
     static long PairKey(int a, int b) => a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
 
-    static string TextureName(IWeaponTemplate w) => w.ChainTexture.NotEmpty() ? w.ChainTexture : w.BeamTexture ?? "";
+    // a beam texture is a picture of a beam, not a glow to lay along a jagged bolt: only ChainTexture replaces the soft glow
+    internal static string TextureName(IWeaponTemplate w) => w.ChainTexture ?? "";
+
+    // a bolt's first jumps leave from where the bolt strikes, not from its target's center
+    internal static Vector2 JumpStart(ChainBeam bolt, Ships.Ship from) => from == bolt.TargetShip ? bolt.ActualHitDestination : from.Position;
 
     Texture2D TextureFor(string name)
     {
@@ -258,7 +261,7 @@ public sealed class ChainLightningRenderer : IDisposable
                 continue;
             float sinceStart = (float)(simTime - arc.StartTime);
             float jumpGrow = GrowFraction(sinceStart, jumpGrowTime);
-            var jump = new Look(w, brightness, detailed, strands: 0, forks: detailed ? 1 : 0,
+            var jump = new Look(w, brightness, detailed, strands: detailed ? w.ChainStrands : 0, forks: detailed ? 1 : 0,
                                 ImpactStrikeScale(sinceStart - jumpGrowTime, w.ChainImpact));
             if (jumpGrow <= 0f)
                 continue;
@@ -268,10 +271,7 @@ public sealed class ChainLightningRenderer : IDisposable
             jumpThickness = Math.Max(jumpThickness, MinJumpPixels * 0.5f * WorldPerPixel);
             bool jumpCrawling = jumpGrow < 1f;
             int jumpSeed = (jumpCrawling ? StrikeSeed(bolt, fireStrike + i) : seed) + (i + 1) * 31;
-            if (ghost > 0f && !jumpCrawling)
-                AddLightning(arc.From.Position, arc.To.Position, jumpThickness, 1f, StrikeSeed(bolt, strike - 1) + (i + 1) * 31,
-                             detailed, Look.Ghost(w, ghost), impact: false);
-            AddLightning(arc.From.Position, arc.To.Position, jumpThickness, jumpGrow, jumpSeed, detailed, jump, impact: true);
+            AddLightning(JumpStart(bolt, arc.From), arc.To.Position, jumpThickness, jumpGrow, jumpSeed, detailed, jump, impact: true);
             ++ArcsDrawn;
 
             if (!jumpCrawling && !arc.Sparked && particles != null && detailed)
@@ -354,21 +354,20 @@ public sealed class ChainLightningRenderer : IDisposable
         Vector2 side = (delta / length).LeftVector();
 
         int n = BuildPath(Path, a, b, side, length, seed, DepthFor(length, detailed), look.Roughness, look.Curve,
-                          crackle: thickness * 0.5f);
+                          crackle: thickness * 0.5f, minZigzag: thickness * 2f);
         float reach = grow * n;
         bool braid = look.Strands >= 2;
         int split = braid ? (int)(n * StrandSplit) : n;
-        AddPath(Path, n, Math.Min(reach, split), thickness, look.Color, look.Brightness, look, vStart: 0f, vEnd: split / (float)n);
+        AddPath(Path, n, reach, thickness, look.Color, look.Brightness, look, vStart: 0f, vEnd: 1f);
 
-        // never so narrow that the texture breaks up into dots
         if (braid && reach > split)
         {
-            float strandReach = (reach - split) / (n - split) * StrandSegments;
-            float strandThickness = Math.Max(MinPartThickness, thickness * StrandWidth * look.StrandThickness);
+            // thinner than the bolt they hug, and never so narrow that the texture breaks up into dots
+            float strandThickness = Math.Min(thickness * 0.6f, Math.Max(MinPartThickness, thickness * StrandWidth * look.StrandThickness));
             for (int s = 0; s < look.Strands; ++s)
             {
-                BuildStrand(Part, Path[split], b, side, seed, s, look.Strands, look.Roughness, strandThickness);
-                AddPath(Part, StrandSegments, strandReach, strandThickness, look.StrandColor, look.Brightness, look,
+                int pieces = BuildStrand(Part, Path, split, n, seed, s, look.Strands, look.Roughness, strandThickness);
+                AddPath(Part, pieces, reach - split, strandThickness, look.StrandColor, look.Brightness, look,
                         vStart: split / (float)n, vEnd: 1f);
             }
         }
@@ -385,7 +384,7 @@ public sealed class ChainLightningRenderer : IDisposable
             float forkLength = Math.Min(length * 0.06f, thickness * 12f) * (0.6f + 0.4f * Math.Abs(Noise(seed, 400 + f)));
             float forkThickness = Math.Max(MinPartThickness, thickness * ForkWidth);
             int forkPieces = BuildPath(Part, Path[k], Path[k] + forkDir * forkLength, forkDir.LeftVector(), forkLength,
-                                       seed + 500 + f, ForkDepth, look.Roughness, 0f, crackle: forkThickness * 0.5f);
+                                       seed + 500 + f, ForkDepth, look.Roughness, 0f, crackle: forkThickness * 0.5f, minZigzag: 0f);
             AddPath(Part, forkPieces, forkPieces, forkThickness, look.StrandColor, look.Brightness * 0.8f, look, 0f, 1f);
         }
 
@@ -404,13 +403,14 @@ public sealed class ChainLightningRenderer : IDisposable
         }
     }
 
-    static int BuildPath(Vector2[] points, Vector2 a, Vector2 b, Vector2 side, float length,
-                         int seed, int depth, float roughness, float curve, float crackle)
+    // `minZigzag`: so a short, thick bolt zigzags wider than itself and never reads as a straight ribbon
+    internal static int BuildPath(Vector2[] points, Vector2 a, Vector2 b, Vector2 side, float length,
+                                  int seed, int depth, float roughness, float curve, float crackle, float minZigzag)
     {
         int n = 1 << depth;
         points[0] = a;
         points[n] = b;
-        float amplitude = roughness * length * 0.06f;
+        float amplitude = roughness * Math.Max(length * 0.06f, Math.Min(minZigzag, length * 0.15f));
         int level = 0;
         for (int step = n; step > 1; step >>= 1, ++level)
         {
@@ -422,9 +422,20 @@ public sealed class ChainLightningRenderer : IDisposable
         }
 
         float bow = curve * length * 0.5f * Noise(seed, 7);
+        for (int i = 1; i < n; ++i)
+            points[i] += side * ((float)Math.Sin(Math.PI * i / n) * bow);
+
+        // round the big zigzags' corners, then small wiggles on top
+        Vector2 before = points[0];
+        for (int i = 1; i < n; ++i)
+        {
+            Vector2 here = points[i];
+            points[i] = before * 0.25f + here * 0.5f + points[i + 1] * 0.25f;
+            before = here;
+        }
         float jitter = crackle * roughness;
         for (int i = 1; i < n; ++i)
-            points[i] += side * ((float)Math.Sin(Math.PI * i / n) * bow + Jag(seed + 104729, i) * jitter);
+            points[i] += side * (Jag(seed + 104729, i) * jitter);
         return n;
     }
 
@@ -434,19 +445,25 @@ public sealed class ChainLightningRenderer : IDisposable
         return n * Math.Abs(n);
     }
 
-    internal static void BuildStrand(Vector2[] points, Vector2 from, Vector2 to, Vector2 side,
-                                   int seed, int strand, int strands, float roughness, float strandThickness)
+    // a strand hugging `path` from point `start` to `end`, weaving across it; returns its pieces
+    internal static int BuildStrand(Vector2[] points, Vector2[] path, int start, int end,
+                                    int seed, int strand, int strands, float roughness, float strandThickness)
     {
-        float length = from.Distance(to);
+        int pieces = end - start;
+        float length = path[start].Distance(path[end]);
         float phase = strand * 2f * (float)Math.PI / strands;
-        for (int k = 0; k <= StrandSegments; ++k)
+        for (int k = 0; k <= pieces; ++k)
         {
-            float u = k / (float)StrandSegments;
+            float u = k / (float)pieces;
+            int i = start + k;
+            Vector2 along = path[Math.Min(i + 1, end)] - path[Math.Max(i - 1, start)];
+            Vector2 side = along.Normalized().LeftVector();
             float limit = StrandLimit(length, u, strandThickness);
             float weave = (float)Math.Sin(u * 4f * Math.PI + phase) * 0.75f;
             float crackle = Jag(seed + strand * 97, k) * 0.25f * roughness;
-            points[k] = from + (to - from) * u + side * ((weave + crackle) * limit);
+            points[k] = path[i] + side * ((weave + crackle) * limit);
         }
+        return pieces;
     }
 
     static float StrandLimit(float length, float u, float strandThickness)
