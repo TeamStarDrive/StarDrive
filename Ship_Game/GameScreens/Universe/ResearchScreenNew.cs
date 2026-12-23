@@ -150,11 +150,9 @@ namespace Ship_Game
             batch.SafeBegin();
             if (TreeRunsPastScreen)
             {
-                string hint = Localizer.Token(GameText.ResearchTreePanHint);
                 var hintPos = new Vector2(MainMenuOffset.X + 180, ScreenHeight - 45);
-                Vector2 hintSize = Fonts.Arial12Bold.MeasureString(hint);
-                batch.FillRectangle(new RectF(hintPos.X - 8, hintPos.Y - 6, hintSize.X + 16, hintSize.Y + 12), Color.Black);
-                batch.DrawString(Fonts.Arial12Bold, hint, hintPos, Color.Gray);
+                batch.FillRectangle(new RectF(hintPos.X - 8, hintPos.Y - 6, HintSize.X + 16, HintSize.Y + 12), Color.Black);
+                batch.DrawString(Fonts.Arial12Bold, Localizer.Token(GameText.ResearchTreePanHint), hintPos, Color.Gray);
             }
             base.Draw(batch, elapsed);
             batch.SafeEnd();
@@ -421,6 +419,7 @@ namespace Ship_Game
         }
 
         float TreeRight, TreeBottom;
+        Vector2 HintSize;
 
         bool TreeRunsPastScreen => LayoutScale > 1f
             && (TreeRight > (Queue.IsOpen ? Queue.X : MainMenu.Menu.Right - 20) || TreeBottom > MainMenu.Menu.Bottom - 20);
@@ -448,6 +447,7 @@ namespace Ship_Game
                 BuildSubNodes(root);
             }
 
+            HintSize = Fonts.Arial12Bold.MeasureString(Localizer.Token(GameText.ResearchTreePanHint));
             TreeRight = TreeBottom = 0f;
             foreach (TreeNode node in SubNodes.Values)
             {
