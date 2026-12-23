@@ -226,6 +226,27 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ManyJumpsOnTheirWayAllWaitToArrive()
+    {
+        // 16 jumps a pulse, 20 pulses a second, each jump a second on its way: far more than 64 on their way at once
+        string busy = ChainTestWeapons.Variant("TEST Busy Chains", t =>
+        {
+            (t.ChainsPerPulse, t.ChainJumps, t.ChainFalloff) = (8, 2, 0f);
+            (t.ChainPulses, t.ChainPulseInterval, t.ChainJumpGrowTime) = (10, 0.05f, 1f);
+        });
+        Weapon w = ResourceManager.CreateWeapon(UState, busy, Shooter, Chain.Module);
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        Ship[] around = Enumerable.Range(0, 16).Select(i => SpawnAt(Enemy, -150f + (i % 4) * 100f, -1150f - (i / 4) * 100f)).ToArray();
+        RunObjectsSim(TestSimStep);
+        float before = around.Sum(Toughness);
+        var bolt = new ChainBeam(UState.CreateId(), w, w.Module.Position, first.Position, first);
+
+        RunCrawling(bolt, 0.6f);
+        AssertEqual(before, around.Sum(Toughness), "no jump strikes before it arrives, a second after its pulse");
+        Assert.IsTrue(bolt.JumpsOnTheirWay > 64, $"more than 64 jumps on their way, not {bolt.JumpsOnTheirWay}");
+    }
+
+    [TestMethod]
     public void JumpsStrikeWhenTheyArriveOneAfterAnother()
     {
         Ship first = SpawnAt(Enemy, 0f, -1000f);

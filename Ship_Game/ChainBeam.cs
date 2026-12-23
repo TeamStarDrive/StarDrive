@@ -86,8 +86,8 @@ namespace Ship_Game
             public double HitTime;
         }
 
-        // jumps still on their way, from this pulse and the ones before it: pooled
-        const int MaxPendingHits = 64;
+        // jumps still on their way, from this pulse and the ones before it; grows when full
+        const int FirstPendingHits = WeaponTemplate.MaxChainHopsPerPulse * 2;
         PendingHit[] Pending;
         int NumPending;
         double NextHitTime = double.MaxValue;
@@ -250,9 +250,9 @@ namespace Ship_Game
 
         void AddPendingHit(Ship from, Ship to, float damage, double hitTime)
         {
-            Pending ??= new PendingHit[MaxPendingHits];
+            Pending ??= new PendingHit[FirstPendingHits];
             if (NumPending >= Pending.Length)
-                StrikePending(0); // full: the oldest strikes now
+                Array.Resize(ref Pending, Pending.Length * 2);
             Pending[NumPending++] = new PendingHit { From = from, To = to, Damage = damage, HitTime = hitTime };
             NextHitTime = Math.Min(NextHitTime, hitTime);
         }
