@@ -133,7 +133,9 @@ public class ResearchTreeLayoutTests : UIScaleTestBase
                 foreach (TreeNode node in research.SubNodes.Values.Take(3))
                 {
                     ++checkedNodes;
-                    Call<object>(research.Queue, "SetQueueVisible", true);
+                    if (!research.Queue.IsOpen)
+                        research.Queue.AddToResearchQueue(research.Player.TechEntries.First(t => t.CanBeResearched && !research.Player.Research.IsQueued(t.UID)));
+                    Assert.IsTrue(research.Queue.IsOpen, "setup: the queue is open");
                     research.camera.Pos += research.camera.GetScreenSpaceFromWorldSpace(node.BaseRect.Center) - queueCenter;
                     Assert.IsTrue(research.camera.GetScreenSpaceFromWorldSpace(node.BaseRect.Center).Distance(queueCenter) < 2, "setup: the node is under the queue");
                     node.State = NodeState.Hover;

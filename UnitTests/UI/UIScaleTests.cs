@@ -50,6 +50,12 @@ public class UIScaleTests : UIScaleTestBase
         return input;
     }
 
+    static void TickEnableUIScale(OptionsScreen options)
+    {
+        UICheckBox enable = AllElements(options).OfType<UICheckBox>().Single(c => c.Text.Text == Localizer.Token(GameText.EnableUIScale));
+        enable.HandleInput(ClickAt(enable.Center));
+    }
+
     static (UICheckBox Enable, DropOptions<float> Scales) OpenOptions()
     {
         var options = new OptionsScreen(new MainMenuScreen());
@@ -133,7 +139,7 @@ public class UIScaleTests : UIScaleTestBase
     [TestMethod]
     public void WindowsScalingIsReadFromTheDisplaysDpi()
     {
-        System.Type program = typeof(GameBase).Assembly.GetType("Ship_Game.Program");
+        System.Type program = typeof(Program);
         AssertEqual(1f, Call<float>(program, "WindowsScaling", 96f));
         AssertEqual(1.25f, Call<float>(program, "WindowsScaling", 120f));
         AssertEqual(1.5f, Call<float>(program, "WindowsScaling", 144f));
@@ -586,7 +592,7 @@ public class UIScaleTests : UIScaleTestBase
         OnScreen(1920, 1080, 1, () =>
         {
             OptionsScreen options = Open(new OptionsScreen(new MainMenuScreen()));
-            Call<object>(options, "OnEnableUIScaleChange", true);
+            TickEnableUIScale(options);
             var resolution = AllElements(options).OfType<DropOptions<(int, int)>>().Single();
             Assert.IsTrue(resolution.Contains(s => s == (3840, 2160)), "a 4K display's own resolution");
             Assert.IsTrue(resolution.Contains(s => s == (3440, 1440)));
@@ -902,7 +908,7 @@ public class UIScaleTests : UIScaleTestBase
         OnScreen(3840, 2160, 1, () =>
         {
             OptionsScreen options = Open(new OptionsScreen(new MainMenuScreen()));
-            Call<object>(options, "OnEnableUIScaleChange", true);
+            TickEnableUIScale(options);
             var scales = AllElements(options).OfType<DropOptions<float>>().Single();
             AssertEqual(4, scales.Count);
             Get<GraphicsSettings>(options, "New").Mode = WindowMode.Fullscreen;
