@@ -152,6 +152,36 @@ public class FontScaleTests : StarDriveTest
     }
 
     [TestMethod]
+    public void WithUIScaleOnTheChosenScalesFontsLoadWithTheFontsAndOtherScalesAreUnloaded()
+    {
+        var before = (GlobalStats.EnableUIScale, GlobalStats.UIScale);
+        FieldInfo scaled = typeof(Font).GetField("ScaledFonts", BindingFlags.Instance | BindingFlags.NonPublic);
+        try
+        {
+            (GlobalStats.EnableUIScale, GlobalStats.UIScale) = (true, 2f);
+            Game.SetVirtualScreen(3840, 2160);
+            Fonts.LoadFonts(ResourceManager.RootContent, GlobalStats.Language);
+            Font[] steps = (Font[])scaled.GetValue(Fonts.Arial12Bold);
+            Assert.IsNotNull(steps[4], "the 2x font is loaded before anything is drawn");
+            Microsoft.Xna.Framework.Graphics.Texture2D twoTimes = steps[4].XnaFont.Texture;
+            Assert.AreNotSame(Fonts.Arial12Bold.XnaFont.Texture, twoTimes, "setup: Arial12Bold has a 2x atlas");
+
+            (GlobalStats.EnableUIScale, GlobalStats.UIScale) = (true, 1.5f);
+            Fonts.UseScale(1.5f);
+            Assert.IsTrue(twoTimes.IsDisposed, "the 2x atlas is unloaded");
+            Assert.IsNull(steps[4]);
+            Assert.IsNotNull(steps[3], "and the 1.5x font loaded");
+            Assert.IsFalse(Fonts.Arial12Bold.Scaled(2f).XnaFont.Texture.IsDisposed, "a 2x font asked for later is loaded again");
+        }
+        finally
+        {
+            (GlobalStats.EnableUIScale, GlobalStats.UIScale) = before;
+            Game.RestoreScreen();
+            Fonts.LoadFonts(ResourceManager.RootContent, GlobalStats.Language);
+        }
+    }
+
+    [TestMethod]
     public void ScalesAreRelativeToTheBaseFontAndCached()
     {
         Font font = Fonts.Arial12Bold;

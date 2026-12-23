@@ -21,7 +21,9 @@ namespace Ship_Game
         TaskResult LoadResult;
         readonly bool ShowSplash;
         readonly bool ResetResources;
-        Graphics.Font StatusFont;
+        static Graphics.Font StatusFont;
+        static Data.GameContentManager StatusContent;
+        static string StatusFontMod;
 
         public GameLoadingScreen(bool showSplash, bool resetResources) : base(null/*no parent*/, toPause: null)
         {
@@ -139,7 +141,13 @@ namespace Ship_Game
             int w = ScreenWidth, h = ScreenHeight;
             int screenCx = w / 2, screenCy = h / 2;
 
-            StatusFont = new Graphics.Font(TransientContent, "Arial12", "Arial12");
+            if (StatusFont == null || StatusFontMod != GlobalStats.ModPath)
+            {
+                StatusContent ??= new Data.GameContentManager(TransientContent, "LoadingScreenFont");
+                StatusContent.Unload();
+                StatusFont = new Graphics.Font(StatusContent, "Arial12", "Arial12");
+                StatusFontMod = GlobalStats.ModPath;
+            }
 
             BridgeTexture = TransientContent.Load<Texture2D>("Textures/GameScreens/Bridge.dds");
             // fit to screen width

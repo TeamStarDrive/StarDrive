@@ -38,7 +38,7 @@ namespace Ship_Game.Graphics
 
         public override string ToString() => $"{Name} LineHeight={LineSpacing} Scale={PixelScale}";
 
-        public Font(GameContentManager content, string name, string fontPath, float? monoSpaceSpacing = null)
+        public Font(GameContentManager content, string name, string fontPath, float? monoSpaceSpacing = null, GameContentManager bakes = null)
         {
             Name = name;
             XnaFont = LoadAtlas(content, fontPath, monoSpaceSpacing);
@@ -50,7 +50,7 @@ namespace Ship_Game.Graphics
             SpaceWidth = XnaFont.MeasureString(" ").X;
             CapCenter = MeasureCapCenter(XnaFont);
 
-            Content = content;
+            Content = bakes ?? content;
             ScaledFonts = new Font[Step(UI.UIScale.Max) + 1];
             BakePaths = new string[ScaledFonts.Length];
             for (int step = 0; step <= Step(1f); ++step)
@@ -63,6 +63,14 @@ namespace Ship_Game.Graphics
         }
 
         Font AtStep(int step) => ScaledFonts[step] ??= LoadStep(step);
+
+        internal void UseOnly(float scale)
+        {
+            for (int step = Step(1f) + 1; step < ScaledFonts.Length; ++step)
+                ScaledFonts[step] = null;
+            if (scale > 1f)
+                Scaled(scale);
+        }
 
         Font LoadStep(int step)
         {
