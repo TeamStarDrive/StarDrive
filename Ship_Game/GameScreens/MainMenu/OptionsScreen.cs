@@ -410,6 +410,7 @@ namespace Ship_Game
 
             ResolutionDropDown.Clear();
             ResolutionDropDown.Open = false;
+            ResolutionDropDown.Reset();
             foreach ((int width, int height) in sizes)
                 ResolutionDropDown.AddOption($"{width} x {height}", (width, height));
             ResolutionDropDown.ActiveValue = (New.Width, New.Height);
@@ -423,6 +424,7 @@ namespace Ship_Game
             bool scaled = New.EnableUIScale && biggest > 1f;
             UIScaleDropDown.Clear();
             UIScaleDropDown.Open = false;
+            UIScaleDropDown.Reset();
             UIScaleDropDown.Locked = !scaled;
             foreach (float scale in UIScale.Scales)
                 if (scaled ? scale <= biggest : scale == 1f)

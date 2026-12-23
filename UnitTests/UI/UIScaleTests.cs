@@ -191,6 +191,29 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
+    public void AnOpenListInOptionsDrawsClosedWhenItIsRefilled()
+    {
+        LoadAllGameData();
+        OnScreen(3840, 2160, 1, () =>
+        {
+            OptionsScreen options = Open(new OptionsScreen(new MainMenuScreen()));
+            UIElementV2[] all = AllElements(options).ToArray();
+            UICheckBox enable = all.OfType<UICheckBox>().Single(c => c.Text.Text == Localizer.Token(GameText.EnableUIScale));
+            enable.HandleInput(ClickAt(enable.Center));
+            using var frame = new RenderTarget2D(Game.GraphicsDevice, 3840, 2160);
+            foreach (UIElementV2 list in new UIElementV2[] { all.OfType<DropOptions<(int, int)>>().Single(), all.OfType<DropOptions<float>>().Single() })
+            {
+                Microsoft.Xna.Framework.Color[] closed = Draw(list, frame, layout: false);
+                list.HandleInput(ClickAt(list.Center));
+                Assert.IsFalse(closed.SequenceEqual(Draw(list, frame, layout: false)), "setup: the open list draws its frame");
+                enable.HandleInput(ClickAt(enable.Center));
+                enable.HandleInput(ClickAt(enable.Center));
+                Assert.IsTrue(closed.SequenceEqual(Draw(list, frame, layout: false)), $"{list}: refilled, the list draws closed");
+            }
+        });
+    }
+
+    [TestMethod]
     public void Below1080pEnableUIScaleIsGrayedOut()
     {
         LoadAllGameData();
@@ -644,12 +667,13 @@ public class UIScaleTests : UIScaleTestBase
         }
     }
 
-    static Microsoft.Xna.Framework.Color[] Draw(UIElementV2 element, Microsoft.Xna.Framework.Graphics.RenderTarget2D frame)
+    static Microsoft.Xna.Framework.Color[] Draw(UIElementV2 element, Microsoft.Xna.Framework.Graphics.RenderTarget2D frame, bool layout = true)
     {
         var batch = Game.Manager.SpriteBatch;
         Game.GraphicsDevice.SetRenderTarget(frame);
         Game.GraphicsDevice.Clear(Microsoft.Xna.Framework.Color.Black);
-        element.PerformLayout();
+        if (layout)
+            element.PerformLayout();
         using (UIScale.Enter(new FullScreen()))
         {
             batch.SafeBegin();
