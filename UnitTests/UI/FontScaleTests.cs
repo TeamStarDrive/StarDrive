@@ -110,17 +110,25 @@ public class FontScaleTests : StarDriveTest
         .Select(p => p.GetValue(null)).OfType<Font>().Distinct().ToArray();
 
     [TestMethod]
-    public void AMonospacedFontLeavesTheFontItSharesAnAtlasWithAlone()
+    public void RussianAndUkrainianArial10IsSpacedOutAsOnMain()
     {
         Language before = GlobalStats.Language;
         try
         {
+            foreach (Language slavic in new[] { Language.Russian, Language.Ukrainian })
+            {
+                Fonts.LoadFonts(ResourceManager.RootContent, slavic);
+                AssertEqual(1f, Fonts.Visitor10.XnaFont.Spacing, "Visitor10 is drawn from Arial10, spaced out");
+                AssertEqual(1f, Fonts.Arial10.XnaFont.Spacing, $"{slavic}: Arial10 too, as main draws it");
+                AssertEqual(1f, Fonts.Arial11Bold.XnaFont.Spacing, $"{slavic}: and Arial11Bold, drawn from Arial10");
+                AssertEqual(2f, Fonts.Arial10.Scaled(2f).XnaFont.Spacing, "at 2x the spacing is 2x");
+                Assert.AreNotSame(Fonts.Arial10.XnaFont, Fonts.Visitor10.XnaFont, "each has its own copy of the atlas");
+            }
+            Fonts.LoadFonts(ResourceManager.RootContent, Language.Spanish);
+            AssertEqual(0f, Fonts.Arial10.XnaFont.Spacing, "other languages are not spaced out");
+            AssertEqual(0f, Fonts.Arial11Bold.XnaFont.Spacing);
             Fonts.LoadFonts(ResourceManager.RootContent, Language.English);
-            float width = Fonts.Arial10.MeasureString(Text).X;
-            Fonts.LoadFonts(ResourceManager.RootContent, Language.Russian);
-            AssertEqual(1f, Fonts.Visitor10.XnaFont.Spacing, "Visitor10 is drawn from Arial10, spaced out");
-            AssertEqual(0f, Fonts.Arial10.XnaFont.Spacing);
-            AssertEqual(width, Fonts.Arial10.MeasureString(Text).X);
+            AssertEqual(0f, Fonts.Arial10.XnaFont.Spacing, "nor after switching back from Russian");
         }
         finally
         {

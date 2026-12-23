@@ -60,7 +60,7 @@ namespace Ship_Game
             return font;
         }
 
-        static Font LoadFont(GameContentManager content, string name, string fontName, float monoSpaceSpacing)
+        static Font LoadFont(GameContentManager content, string name, string fontName, float? monoSpaceSpacing)
         {
             var font = new Font(content, name, fontName, monoSpaceSpacing);
             FontsLookup.Add(name, font);
@@ -79,8 +79,8 @@ namespace Ship_Game
             Arial12Bold = LoadFont(c, "Arial12Bold");
 
             // hack fix for french, Polish and Russian font error.
-            Arial10     = LoadFont(c, "Arial10");
-            Arial11Bold = LoadFont(c, "Arial11Bold", fontName: (notEnglish ? "Arial10" : "Arial11Bold"));
+            Arial10     = LoadFont(c, "Arial10", "Arial10", slavic ? 1f : null);
+            Arial11Bold = LoadFont(c, "Arial11Bold", notEnglish ? "Arial10" : "Arial11Bold", slavic ? 1f : null);
             Arial8Bold  = LoadFont(c, "Arial8Bold");
             Arial12     = LoadFont(c, "Arial12");
             Laserian14  = LoadFont(c, "Laserian14");
