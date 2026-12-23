@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 using Ship_Game.Data.Serialization;
 using Ship_Game.Gameplay;
 using Ship_Game.Ships;
@@ -214,7 +213,7 @@ namespace Ship_Game
             if (chains <= 0 || jumps <= 0 || Weapon.ChainJumpRange <= 0f)
                 return;
 
-            ArcsBuffer ??= ArrayPool<ChainArc>.Shared.Rent(WeaponTemplate.MaxChainHopsPerPulse);
+            ArcsBuffer ??= new ChainArc[WeaponTemplate.MaxChainHopsPerPulse];
             float keep = 1f - Weapon.ChainFalloff * 0.01f; // damage kept each jump
             float jumpTime = Weapon.ChainJumpGrowTime;
             int numHit = 0;
@@ -251,7 +250,7 @@ namespace Ship_Game
 
         void AddPendingHit(Ship from, Ship to, float damage, double hitTime)
         {
-            Pending ??= ArrayPool<PendingHit>.Shared.Rent(MaxPendingHits);
+            Pending ??= new PendingHit[MaxPendingHits];
             if (NumPending >= Pending.Length)
                 StrikePending(0); // full: the oldest strikes now
             Pending[NumPending++] = new PendingHit { From = from, To = to, Damage = damage, HitTime = hitTime };
@@ -335,33 +334,17 @@ namespace Ship_Game
             return true;
         }
 
+        // the arcs stay as they are: the draw thread may still be reading them this frame
         public override void Die(GameObject source, bool cleanupOnly)
         {
-            base.Die(source, cleanupOnly);
-            ReleaseBuffers();
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            ReleaseBuffers();
-            base.Dispose(disposing);
-        }
-
-        // hands the pooled buffers back
-        void ReleaseBuffers()
-        {
-            ChainArc[] arcs = ArcsBuffer;
-            ArcsBuffer = null;
-            NumArcs = 0;
-            if (arcs != null)
-                ArrayPool<ChainArc>.Shared.Return(arcs, clearArray: true);
-
-            PendingHit[] pending = Pending;
-            Pending = null;
-            NumPending = 0;
-            NextHitTime = double.MaxValue;
-            if (pending != null)
-                ArrayPool<PendingHit>.Shared.Return(pending, clearArray: true);
+            lock (this)
+            {
+                base.Die(source, cleanupOnly);
+                if (Pending != null)
+                    Array.Clear(Pending, 0, NumPending);
+                NumPending = 0;
+                NextHitTime = double.MaxValue;
+            }
         }
 
         public override string ToString() => $"ChainBeam[{WeaponType}] Wep={Weapon?.Name} Pulses={PulsesLeftVal} Loy=[{Loyalty}]";

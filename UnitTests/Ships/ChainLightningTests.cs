@@ -480,6 +480,23 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ADeadBoltsJumpsBeingDrawnAreNotOverwrittenByAnotherBolt()
+    {
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        Ship second = SpawnAt(Enemy, 0f, -1400f);
+        Ship other = SpawnAt(Enemy, 3000f, -1000f);
+        SpawnAt(Enemy, 3000f, -1400f);
+        ChainBeam dying = Fire(first);
+        Step(dying);
+        ReadOnlySpan<ChainBeam.ChainArc> drawing = dying.Arcs; // the draw thread holds this mid-frame
+        Assert.AreSame(second, drawing[0].To, "setup: the bolt jumped to the second ship");
+
+        dying.Die(null, cleanupOnly: false); // the sim thread ends the bolt
+        Step(new ChainBeam(UState.CreateId(), Chain, Chain.Module.Position, other.Position, other));
+        Assert.AreSame(second, drawing[0].To, "the jumps being drawn still are the dead bolt's own");
+    }
+
+    [TestMethod]
     public void TheArcsOfAPulseAreDrawnToo()
     {
         Ship first = SpawnAt(Enemy, 0f, -1000f);
