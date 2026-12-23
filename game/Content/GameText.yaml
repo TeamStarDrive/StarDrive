@@ -14995,8 +14995,8 @@ OverrideThisBudgetAndSet:
 CivilianBuildingsExpenditurebudgetInByc:
  Id: 4228
  ENG: "Civilian Buildings Expenditure/Budget in BC/T, including the upkeep of orbital habitats. If you see over-budget, you might have buildings you have manually built, which the Governor cannot scrap, or orbital habitats, which it never scraps."
- RUS: "Расходы/бюджет на гражданские здания в BC/T (Миллиард Кредитов за ход), включая содержание орбитальных жилых станций. Если вы наблюдаете превышение бюджета, возможно, есть здания, которые вы построили вручную и которые губернатор не может снести, или орбитальные жилые станции, которые он никогда не сносит."
- UKR: "Витрати/бюджет на цивільні будівлі в BC/T, включно з утриманням орбітальних житлових станцій. Якщо ви бачите перевиконання бюджету, можливо, у вас є будівлі, які ви побудували вручну і які губернатор не може здати на металобрухт, або орбітальні житлові станції, які він ніколи не розбирає."
+ RUS: "Расходы/бюджет на гражданские здания в BC/T (Миллиард Кредитов за ход), включая содержание орбитальных жилых сооружений. Если вы наблюдаете превышение бюджета, возможно, есть здания, которые вы построили вручную и которые губернатор не может снести, или орбитальные жилые сооружения, которые он никогда не сносит."
+ UKR: "Витрати/бюджет на цивільні будівлі в BC/T, включно з утриманням орбітальних житлових споруд. Якщо ви бачите перевиконання бюджету, можливо, у вас є будівлі, які ви побудували вручну і які губернатор не може здати на металобрухт, або орбітальні житлові споруди, які він ніколи не розбирає."
  PTB: "Gasto/Orçamento de Construções Civis em BC/T, incluindo a manutenção dos habitats orbitais. Se aparecer acima do orçamento, talvez haja construções feitas manualmente, que o Governador não pode sucatear, ou habitats orbitais, que ele nunca sucateia."
 GroundDefenseBuildingsExpenditurebudgetIn:
  Id: 4229
@@ -15007,14 +15007,14 @@ GroundDefenseBuildingsExpenditurebudgetIn:
 OrbitalsExpenditurebudgetInByc:
  Id: 4230
  ENG: "Orbitals Expenditure/Budget in BC/T, not counting your orbital habitats, whose upkeep comes from the civilian budget"
- RUS: "Расходы/бюджет на орбитальные конструкции в BC/T, без ваших орбитальных жилых станций, содержание которых идёт из гражданского бюджета"
- UKR: "Витрати/бюджет орбіти в BC/T, без ваших орбітальних житлових станцій, утримання яких іде з цивільного бюджету"
+ RUS: "Расходы/бюджет на орбитальные конструкции в BC/T, без ваших орбитальных жилых сооружений, содержание которых идёт из гражданского бюджета"
+ UKR: "Витрати/бюджет орбіти в BC/T, без ваших орбітальних житлових споруд, утримання яких іде з цивільного бюджету"
  PTB: "Gasto/Orçamento de Orbitais em BC/T, sem os seus habitats orbitais, cuja manutenção sai do orçamento civil"
 CivilianBuildingsExpenditureInByc:
  Id: 4231
  ENG: "Civilian Buildings Expenditure in BC/T, including the upkeep of orbital habitats"
- RUS: "Расходы на гражданские здания в BC/T, включая содержание орбитальных жилых станций"
- UKR: "Видатки на цивільні будівлі в BC/T, включно з утриманням орбітальних житлових станцій"
+ RUS: "Расходы на гражданские здания в BC/T, включая содержание орбитальных жилых сооружений"
+ UKR: "Видатки на цивільні будівлі в BC/T, включно з утриманням орбітальних житлових споруд"
  PTB: "Gasto de Construções Civis em BC/T, incluindo a manutenção dos habitats orbitais"
 GroundDefenseBuildingsExpenditureIn:
  Id: 4232
@@ -15025,8 +15025,8 @@ GroundDefenseBuildingsExpenditureIn:
 OrbitalsExpenditureInByc:
  Id: 4233
  ENG: "Orbitals Expenditure in BC/T, not counting your orbital habitats"
- RUS: "Расходы на орбитали в BC/T, без ваших орбитальных жилых станций"
- UKR: "Витрати на орбіти в BC/T, без ваших орбітальних житлових станцій"
+ RUS: "Расходы на орбитали в BC/T, без ваших орбитальных жилых сооружений"
+ UKR: "Витрати на орбіти в BC/T, без ваших орбітальних житлових споруд"
  PTB: "Gasto de Orbitais em BC/T, sem os seus habitats orbitais"
 Total3:
  Id: 4234
@@ -22057,9 +22057,9 @@ ScrapBuildingConfirm:
 OrbitalHabitatsExtension:
  Id: 7302
  ENG: "Orbital Habitats"
- RUS: "Орбитальные жилые станции"
+ RUS: "Орбитальные жилые сооружения"
  SPA: "Hábitats orbitales"
- UKR: "Орбітальні житлові станції"
+ UKR: "Орбітальні житлові споруди"
  PTB: "Habitats orbitais"
 OrbitalHabitatsExtensionTip:
  Id: 7303
