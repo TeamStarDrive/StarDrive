@@ -109,6 +109,7 @@ namespace Ship_Game
             PulseTimer = weapon.ChainGrowTime; // the first pulse waits for the tip to reach the target
             FireTimeVal = Universe.SimSeconds;
             DisableSpatialCollision = true;    // damage comes from pulses, not from the bolt touching things
+            Infinite = true; // it ends when its pulses and jumps are done, not when its duration runs out
         }
 
         [StarDataDeserialized]
@@ -116,6 +117,7 @@ namespace Ship_Game
         {
             base.OnDeserialized(us);
             DisableSpatialCollision = true;
+            Infinite = true;
             if (Weapon is { ChainLightning: false })
                 PulsesLeftVal = 0; // the weapon is no longer chain lightning: the shot fires no more pulses
             // the clock restarts on load: the tip has come as far as it had, all the way once a pulse has fired
@@ -146,18 +148,19 @@ namespace Ship_Game
             if (target == null) // the target is gone, out of reach or no longer an enemy: no more pulses
             {
                 PulsesLeftVal = 0;
-                if (NumPending == 0) // and nothing still on its way: the shot ends
-                {
-                    Die(null, false);
-                    Duration = 0f;
-                    return;
-                }
             }
             else // the bolt holds on its target, not at the end of its range
             {
                 SetActualHitDestination((Target ?? target).Position);
                 UpdatePosition();
                 UpdateBeamMesh();
+            }
+
+            if (PulsesLeftVal == 0 && NumPending == 0) // every pulse fired and every jump arrived
+            {
+                Die(null, false);
+                Duration = 0f;
+                return;
             }
 
             if (timeStep.FixedTime <= 0f)

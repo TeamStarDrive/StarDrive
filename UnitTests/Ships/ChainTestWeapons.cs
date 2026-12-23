@@ -19,6 +19,8 @@ public static class ChainTestWeapons
     static Map<string, IWeaponTemplate> Weapons => (Map<string, IWeaponTemplate>)typeof(ResourceManager)
         .GetField("WeaponsDict", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null);
 
+    static readonly Array<string> Variants = new();
+
     public static void Register()
     {
         Weapons[Chain] = Create(Chain, growTime: 0f, jumpGrowTime: 0f);
@@ -29,6 +31,22 @@ public static class ChainTestWeapons
     {
         Weapons.Remove(Chain);
         Weapons.Remove(Grow);
+        foreach (string uid in Variants)
+            Weapons.Remove(uid);
+        Variants.Clear();
+    }
+
+    // a copy of TEST_ChainLightning with `change` made before it is initialized, registered as `uid` until Unregister
+    public static string Variant(string uid, System.Action<WeaponTemplate> change)
+    {
+        WeaponTemplate t = Copy((WeaponTemplate)Weapons[Chain]);
+        t.UID = t.Name = uid;
+        t.BeamDuration = 0f;
+        change(t);
+        t.InitializeTemplate();
+        Weapons[uid] = t;
+        Variants.Add(uid);
+        return uid;
     }
 
     public static WeaponTemplate Copy(WeaponTemplate t)

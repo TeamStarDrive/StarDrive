@@ -102,6 +102,25 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void EveryPulseFiresWhenTheIntervalIsShorterThanASimStep()
+    {
+        // pulses due at 0.07, 0.12, 0.17 and 0.22 seconds, and a shot of 0.27: the last one falls in the step ending at 0.3
+        string fast = ChainTestWeapons.Variant("TEST Fast Pulses", t => (t.ChainPulseInterval, t.ChainGrowTime) = (0.05f, 0.07f));
+        Weapon w = ResourceManager.CreateWeapon(UState, fast, Shooter, Chain.Module);
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        RunObjectsSim(TestSimStep);
+        var bolt = new ChainBeam(UState.CreateId(), w, w.Module.Position, enemy.Position, enemy);
+        var slowStep = new FixedSimTime(0.1f); // the game drops to 10 sim steps a second under load
+        for (int i = 0; i < 10 && bolt.Active; ++i)
+        {
+            bolt.Update(slowStep);
+            UState.Objects.FireChainPulses();
+        }
+        AssertEqual(0, bolt.PulsesLeft, "all 4 pulses fired, the last one too");
+        Assert.IsFalse(bolt.Active, "and then the shot ends");
+    }
+
+    [TestMethod]
     public void TheShotEndsWhenItsTargetIsGone()
     {
         Ship enemy = SpawnAt(Enemy, 0f, -1000f);
