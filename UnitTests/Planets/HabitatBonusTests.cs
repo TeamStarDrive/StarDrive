@@ -255,6 +255,8 @@ public class HabitatBonusTests : StarDriveTest
 
         UState.P.OrbitalHabitats = true;
         Assert.IsFalse(ShipDesignLoadScreen.IsTurnedOff(Farm, UState.P), "with the rule on Load Design lists habitat designs");
+        Assert.IsFalse(ModuleSelectScrollList.IsTurnedOff(ResourceManager.GetModuleTemplate("TEST_HabitatModule"), UState.P),
+                       "and the ship designer lists habitat modules");
     }
 
     [TestMethod]

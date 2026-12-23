@@ -309,6 +309,35 @@ public class HabitatStationTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AModuleWithANegativeHabitatValueTakesNothingAway()
+    {
+        const string negative = "TEST_HabitatModuleNegative";
+        var modules = (SDUtils.Map<string, ShipModule>)typeof(ResourceManager)
+            .GetField("ModuleTemplates", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null);
+        string xml = $"<ShipModule><UID>{negative}</UID><XSize>1</XSize><YSize>1</YSize><HealthMax>10</HealthMax>" +
+                     "<MaxPopIncrease>-400</MaxPopIncrease><PlusFlatFoodAmount>-2</PlusFlatFoodAmount><Income>-2</Income>" +
+                     "<PlusFlatResearchAmount>-2</PlusFlatResearchAmount></ShipModule>";
+        var template = (ShipModule_XMLTemplate)new System.Xml.Serialization.XmlSerializer(typeof(ShipModule_XMLTemplate))
+            .Deserialize(new System.IO.StringReader(xml));
+        modules[negative] = ShipModule.CreateTemplate(null, template);
+        try
+        {
+            ShipDesign mixed = ResourceManager.Ships.GetDesign("TEST_Habitat").GetClone("TEST Habitat Negative");
+            DesignSlot[] slots = mixed.GetOrLoadDesignSlots().ToArray();
+            int i = Array.FindIndex(slots, s => s.ModuleUID == "PowerSolar");
+            slots[i] = new DesignSlot(slots[i].Pos, negative, slots[i].Size, 0, ModuleOrientation.Normal, null);
+            mixed.SetDesignSlots(slots, updateRole: false);
+            Assert.IsTrue(mixed.IsHabitat, "setup: still a habitat, with its +1 billion module");
+            AssertEqual(Bonus, mixed.HabitatMaxPopIncrease, "a -0.4 billion module beside it takes nothing away");
+            AssertEqual(0f, mixed.HabitatFood + mixed.HabitatCredits + mixed.HabitatResearch, "nor makes negative food, credits or research");
+        }
+        finally
+        {
+            modules.Remove(negative);
+        }
+    }
+
+    [TestMethod]
     public void ATradedPlanetTakesItsHabitatsWithIt()
     {
         Ship habitat = AddHabitat();
