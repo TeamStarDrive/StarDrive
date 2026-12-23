@@ -62,7 +62,13 @@ namespace Ship_Game.Graphics
             }
         }
 
-        Font AtStep(int step) => ScaledFonts[step] ??= LoadStep(step);
+        Font AtStep(int step)
+        {
+            Font font = ScaledFonts[step];
+            if (font == null || font.XnaFont.Texture.IsDisposed)
+                ScaledFonts[step] = font = LoadStep(step);
+            return font;
+        }
 
         internal void UseOnly(float scale)
         {

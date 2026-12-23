@@ -186,6 +186,35 @@ public class FontScaleTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AFontHeldThroughTwoLanguageChangesOrAScaleChangeStillDraws()
+    {
+        var before = (GlobalStats.EnableUIScale, GlobalStats.UIScale);
+        try
+        {
+            (GlobalStats.EnableUIScale, GlobalStats.UIScale) = (true, 2f);
+            Game.SetVirtualScreen(3840, 2160);
+            Fonts.LoadFonts(ResourceManager.RootContent, GlobalStats.Language);
+            Font held = Fonts.Arial12Bold;
+            Fonts.LoadFonts(ResourceManager.RootContent, GlobalStats.Language);
+            _ = held.Scaled(2f);
+            Fonts.LoadFonts(ResourceManager.RootContent, GlobalStats.Language);
+            Assert.IsFalse(held.Scaled(2f).XnaFont.Texture.IsDisposed, "after two language changes");
+
+            Fonts.LoadFonts(ResourceManager.RootContent, GlobalStats.Language);
+            _ = held.Scaled(2f);
+            (GlobalStats.EnableUIScale, GlobalStats.UIScale) = (true, 1.5f);
+            Fonts.UseScale(1.5f);
+            Assert.IsFalse(held.Scaled(2f).XnaFont.Texture.IsDisposed, "after a language change and a scale change");
+        }
+        finally
+        {
+            (GlobalStats.EnableUIScale, GlobalStats.UIScale) = before;
+            Game.RestoreScreen();
+            Fonts.LoadFonts(ResourceManager.RootContent, GlobalStats.Language);
+        }
+    }
+
+    [TestMethod]
     public void ScalesAreRelativeToTheBaseFontAndCached()
     {
         Font font = Fonts.Arial12Bold;
