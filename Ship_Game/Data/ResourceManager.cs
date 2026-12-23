@@ -1335,6 +1335,14 @@ namespace Ship_Game
                 Log.Warning($"Troop type '{troop.Name}' at {source} sets its jets, but only an airborne vehicle has them");
         }
 
+        static void CheckUnitSpeed(Troop troop, string source)
+        {
+            if (float.IsFinite(troop.UnitSpeed) && troop.UnitSpeed >= 0f)
+                return;
+            Log.Warning($"Troop type '{troop.Name}' at {source} sets UnitSpeed {troop.UnitSpeed.ToString(CultureInfo.InvariantCulture)}, below 0, endless or not a number; its units move at {Troop.DefaultUnitSpeed}");
+            troop.UnitSpeed = Troop.DefaultUnitSpeed;
+        }
+
         static void WarnAboutSlots(Troop troop, string source)
         {
             if (troop.Airborne && !troop.IsVehicle)
@@ -1393,6 +1401,7 @@ namespace Ship_Game
                 troop.Type = pair.Info.NameNoExt();
                 WarnAboutSlots(troop, pair.Info.RelPath());
                 CheckJets(troop, pair.Info.RelPath());
+                CheckUnitSpeed(troop, pair.Info.RelPath());
                 TroopsDict[troop.Name] = troop;
                 TroopsList.Add(troop);
 

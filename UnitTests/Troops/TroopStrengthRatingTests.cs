@@ -303,7 +303,7 @@ public class TroopStrengthRatingTests : StarDriveTest
         Deploy(defenders, b.FieldX - GroundFight.BuildingRadius - 80f, b.FieldY);
 
         int atBuilding = 0, atUnits = 0;
-        for (int i = 0; i < 335; ++i)
+        for (int i = 0; i < 1340; ++i)
         {
             foreach (TroopUnit unit in raiders.Units)
                 unit.ClearTarget();
@@ -312,9 +312,12 @@ public class TroopStrengthRatingTests : StarDriveTest
             atUnits += raiders.Units.Count(u => u.Target != null);
         }
 
-        float share = atBuilding / (float)(atBuilding + atUnits);
-        Assert.IsTrue(share > 0.07f && share < 0.115f,
-                      $"the building is picked about once in 11, weighing as much as one of the ten units its enemy's twelve soldiers stand for: building {atBuilding}, units {atUnits}");
+        int picks = atBuilding + atUnits;
+        int choices = defenders.Units.Count + 1;
+        float expected = 1f / choices;
+        float spread = 4.5f * MathF.Sqrt(expected * (1f - expected) / picks);
+        Assert.IsTrue(Math.Abs(atBuilding / (float)picks - expected) < spread,
+                      $"the building is picked about once in {choices}, weighing as much as one of the {choices - 1} soldiers in reach: building {atBuilding}, units {atUnits}");
     }
 
     static void AddBrokenGun(float damage)

@@ -120,19 +120,20 @@ public class RefitTroopsTests : StarDriveTest
     {
         QueueItem refit = CarrierRefitQueued(out Troop[] veterans);
         string body = veterans[0].Name;
-        var newDefault = new TroopDesign
+        var newLoadout = new TroopDesign
         {
             Name = "TEST_RefitMarines", Troop = body, Weapons = ResourceManager.PremadeTroopDesign(body).Weapons,
-            IsPlayerDesign = true, IsDefault = true,
+            IsPlayerDesign = true,
         };
-        ResourceManager.AddTroopDesignForTesting(newDefault);
+        ResourceManager.AddTroopDesignForTesting(newLoadout);
+        Player.SetDoctrineForTesting(new TroopDoctrine { Infantry = Enumerable.Repeat(newLoadout.Name, TroopDoctrine.Slots).ToArray() });
 
         Ship built = BuildAndTakeOff(refit);
 
         Troop[] aboard = TroopsAboard(built);
         AssertEqual(veterans.Length, aboard.Length, "the new carrier has as many troops as the old one");
         CollectionAssert.AreEqual(Levels(veterans), Levels(aboard), "at the old squads' levels");
-        Assert.IsTrue(aboard.All(t => t.Design == newDefault.Name), "with the loadout the new carrier comes with");
+        Assert.IsTrue(aboard.All(t => t.Design == newLoadout.Name), "with the loadout the Troop Doctrine gives the new carrier");
         Assert.IsTrue(aboard.All(t => t.IsHealthFull), "at full strength for their levels");
         for (int i = 0; i < veterans.Length; i++)
             Assert.IsTrue(!aboard.ContainsRef(veterans[i]) && veterans[i].HostShip == null && veterans[i].HostPlanet == null,

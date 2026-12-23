@@ -66,7 +66,7 @@ fields the ground fight reads:
 | `UnitHP` | Each soldier's or vehicle's HP (3471). | 20 for infantry, 200 for a ground vehicle, 120 for an airborne one |
 | `UnitArmor` | Armor of every soldier, a whole number, taken off each hit his AP resist keeps from being pierced. Vanilla: 5 for the ground vehicles, 2 for the Skeletons, none for the others (3442, 3446, 3455). | 0 |
 | `UnitAPResist` | AP resist of every soldier's body, a whole number, added to his pieces' (3438, 3439). Vanilla: 0 (3448). | 0 |
-| `UnitSpeed` | Field units per second, before its weapons' and pieces' `GroundSpeed` (3243). Vanilla: soldiers 5, the Skeleton 4, the Antlion 6, the Wyvern 9, the ground vehicles 10, the races' airborne vehicles 30 and the Ancient Assault Drone 40 (3452, 3474, 3501). | 5 |
+| `UnitSpeed` | Field units per second, before its weapons' and pieces' `GroundSpeed` (3243). 0 for a body that does not move by itself, though its weapons' and pieces' `GroundSpeed` still add to it; a negative or endless value, or one that is not a number, loads as 5, with a warning in the log (3229, 3558). Vanilla: soldiers 5, the Skeleton 4, the Antlion 6, the Wyvern 9, the ground vehicles 10, the races' airborne vehicles 30 and the Ancient Assault Drone 40 (3452, 3474, 3501). | 5 |
 | `WeaponSlots` | A vehicle's weapon slots, at most 6 on a ground vehicle and 3 on an airborne one; each holds its own weapon, which fires on its own (3217-3219, 3481). A soldier always has one. | 1 |
 | `GearSlots` | Equipment slots, armor included: there is no armor slot of its own (3475, 3476). At most 4 for a soldier or an airborne vehicle and 8 for a ground vehicle (3481). Each holds a different piece, at most one of each `Group` (3220, 3477), and the pieces add up. Vanilla: the ground vehicles 3, every other body 2. | 2 |
 | `TargetType` | `Hard` makes the body a vehicle: vehicle weapons, one vehicle per fireteam, the vehicle defaults above. | |
@@ -1099,7 +1099,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3226 | The Armory's cards stand five to a line, and a body of more than five teams scrolls them a line at a time with the mouse wheel, or a screenful by a click on the scroll bar beside them (Gilad, 2026-12-17). |
 | 3227 | The Armory's slot boxes drop the item's name under its picture: the name and stats show in the panel below the gear list when the cursor is on the slot, as in the shipyard, and an item without a picture yet shows its name inside its box (Gilad, 2026-12-17). |
 | 3228 | While an item rides on the cursor in the Armory, every slot that can take it, on every card shown, is outlined in green (Gilad, 2026-12-17). |
-| 3229 | A troop type's unit speed is to be checked when it loads, built later: a negative or non-number `UnitSpeed` becomes 5 with a warning in the log, and 0 stays allowed, for a unit that does not move (Gilad, 2026-12-17). |
+| 3229 | A troop type's unit speed is to be checked when it loads, built later: a negative or non-number `UnitSpeed` becomes 5 with a warning in the log, and 0 stays allowed, for a unit that does not move (Gilad, 2026-12-17). [Built in phase 5 by 3557, an endless one too (3558).] |
 | 3230 | A unit firing while it moves hits at 15% less of its chance, at any range, unless its weapon is guided. Vehicle Stabilizers take the penalty away, and each level of the unit's squad takes 1.5 points off it, so a squad at the top level, 10, fires on the move as well as standing still (Gilad, 2026-12-17; step 5b). |
 | 3231 | Every ground weapon and every armor and gear piece weighs a number of speed points, in place of 3175's shares of speed and their 90% cap: a unit's speed is its body's speed less the weights of all it carries, and it can fall to 0, where the unit stays where it is and fires from there. The weights for now: the Basic and Laser Rifles 0; the heavier rifles and the beam rifles 0.25; the Plasma Thrower, the Rocket Launcher and vehicle weapons 0.5; infantry vests 0.25; Heavy Plate 0.75; vehicle armor pieces 0.5; shields 0.25; kits 0 (Gilad, 2026-12-17). [The balance pass set every item's speed, 3474, 3502, 3504-3506.] |
 | 3232 | Jump Jets, 3164's jump pack for infantry, add 3 speed points (Gilad, 2026-12-17). |
@@ -1386,6 +1386,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3533 | 3276 is settled: squads keep 3 teams, 12 soldiers or 3 vehicles, the creatures their own, and the default HP, 20 a soldier, 200 a ground vehicle and 120 an airborne one, with the balance pass's prices (Gilad, 2026-12-23). |
 | 3534 | The second buildings paste: the Outpost's armor 5; the Bunker's armor 10 and 2 slots; the Planet Fortification 4 slots; the System Defence Torpedo 1; the Capital City 5000 HP and 4 slots; The Underhive 1 slot and The Underhive Assassins 2, so there are 4 slots to set (Gilad, 2026-12-23). |
 | 3535 | The Heavy Disruptor's picture, carried on the shoulder like a big rocket launcher in the Laser Rifle's look but green: the Laser Rifle, its glow turned green, reshaped in ComfyUI into one wide tube, recolored to the Laser Rifle's metals, its ribbed middle repainted as a glowing green core and its front tube repainted smooth; ChatGPT's prompts gave nothing usable (Gilad, 2026-12-23). |
+| 3557 | A: of the balance notes under Open, the unit speed check (3229) is built in phase 5. The AI's notes move to phase 6, step 4c, with the AI-only probe: armor piercing counted only in its building weapon picks, the average AP resist it compares with, its troop estimates ignoring armor and gear, and its `LeastTroopStrengthOffEnemyPlanets` of 40 buying three squads. A ship's boarding defense weighing more against a squad moves to phase 6, step 1. The Spider Tank and Space Marines duel of 2026-12-14, measured with 10 HP soldiers, is measured again in the probe. The Hits letters' stalemate (3499) and smarter veterans stay as notes (Gilad, 2026-12-23). |
+| 3558 | A: the unit speed check (3229) also loads an endless `UnitSpeed` as 5 with the warning, since an endless speed would leave a squad's strength rating and aim numbers at 0 or not a number (Gilad, 2026-12-23). |
 
 ## How ground combat worked before Saturn
 
@@ -2100,8 +2102,9 @@ The tiles go for troops: every squad on a planet fights on one field, the whole 
     25 turns after Execute with a flashing count, and the planets' combat buildings (3359-3368); no dragging out of
     the lists and a white frame on the slot under a picked-up item, in the Armory too (3369, 3370).
 - [ ] **4. The balance pass**, with the squad sizes' `TeamCount`, HP and prices (3276, settled by 3533), the Ancient
-  Assault Drone premade's weapons (3329, 3515), and the balance notes under Open. The AI-only galaxy probe and the
-  AI's ship-technology check (2969 A, 3335 B) moved to phase 6, step 4c (3532).
+  Assault Drone premade's weapons (3329, 3515), and the balance notes under Open: the unit speed check is built here,
+  and the AI's notes move to phase 6 (3557). The AI-only galaxy probe and the AI's ship-technology check (2969 A,
+  3335 B) moved to phase 6, step 4c (3532).
   - [x] 4a. Soft and hard damage: two damages per ground weapon, soft against soldiers and hard against vehicles and
     combat buildings, armor after, shown as soft / hard, the picks and targets by them and strength by their
     average, vanilla's equal for now (3371-3377); the buildings' slots 4 and 5 starting Infantry and Vehicle (3378);
@@ -2253,7 +2256,8 @@ Open (2026-12-18):
 ### Phase 6, boarding, the troops tab, bombing and the Codex
 
 - [ ] **1. Boarding.** How squads of units fight aboard ships, and what kits, shields and armor do there (3186), with
-  the boarding half of the 2980 and 2981 review in phase 1's notes.
+  the boarding half of the 2980 and 2981 review in phase 1's notes, and a ship's mechanical boarding defense of 10,
+  30 or 50 weighing more against a squad since a fresh Space Marines squad rates about 16 in place of 20 (3276, 3557).
 - [ ] **2. Retreat.** A badly wounded squad may fall back into the staging area and launch to space from there (3297).
 - [ ] **3. The troops tab.** The colony screen's tab listing the troops on the planet (3298), what it shows to be
   decided, perhaps fight statistics (3313), and whether the field's bar gets a Squads list with it. From phase 5,
@@ -2267,7 +2271,11 @@ Open (2026-12-18):
   design to follow; until then the landing injuries of `InvadeInjurePoints` stay.
 - [ ] **4c. The AI-only galaxy probe** (2969 A, 3532), once bombing and air defense are in: an all-AI galaxy run
   before and after the AI's ship-technology check reads every type a technology has (3335 B), and whether the
-  strength rating and the AI's picks should count shield penetration (3524). Moved from phase 5, step 4.
+  strength rating and the AI's picks should count shield penetration (3524). Moved from phase 5, step 4. With it, the
+  AI's balance notes from phase 5 under Open (3557): armor piercing counted only in its building weapon picks, the
+  average AP resist it compares with, its troop estimates ignoring armor and gear, and its
+  `LeastTroopStrengthOffEnemyPlanets` of 40 now buying three squads; and the Spider Tank and Space Marines duel
+  measured again with the numbers of phase 5's balance pass.
 - [ ] **5. Codex and tooltips**, for phases 4, 5 and 6, written last (3292, 3339). The Battle, Landing and
   Bombardment entries, whatever phase 4's text says about tiles, and what steps 1 to 4 here change. From phase 4:
   - Airborne units: their slots, their speed making them hard to hit (3493), no weapon under 10 range reaching them
@@ -2461,30 +2469,31 @@ Nothing open. Notes for later:
 - Shield penetration (3524): the strength rating and the AI's weapon and piece picks count no shield penetration, so
   the Polarons' 100% is worth nothing there. Left until the AI-only galaxy probe, in phase 6 (3532), shows whether
   it matters.
-- Unit speed check (3229), not built yet: a troop type's `UnitSpeed` is not checked at load today. Since 3243 a
-  negative or non-number value makes its units stand still and fire, with no warning; the check would warn and use 5.
-- Balance pass, armor (5a, 3167-3174): the AI values armor piercing only in its building weapon picks, where the
-  technologies raise the kinetic vehicle weapons'; its squad weapon pick, its refit rating and squad strength ignore
-  it, and a piercing weapon's cost does not count it. With both secret armor piercing technologies (+3) every kinetic
-  rifle ignores all vanilla armor, the Crystal Weave and a tank's Crystal Hull Plates included. The AI's troop estimates
-  from troop templates ignore armor and gear pieces, shields included, so it sends more troops than it needs, and its
-  anti-armor picks look at enemy vehicles, not armored infantry. Against the reference cannon shot of 60 a tank's
-  armor of 30 lifts its squad's strength rating about 1.4 times (3464). Piercing as levels (3438-3448) answers the
-  rifles' part: the Crystal pieces' resist of 4 holds against kinetic piercing 4.
-- Balance pass, armor piercing (3438): the AI's picks compare a weapon's level with the average AP resist of the enemy
-  vehicles it met, so a level just above the average counts as piercing all of them; the share of the vehicles met
-  whose resist is below the level would be closer. The strength rating and the AI's choice of armor and gear rate a
-  reference shot with no piercing, so AP resist adds nothing there, and the AI never wears a piece that adds only AP
-  resist. AP resist shows in the Armory only; the troop and building info panels and the colony screen show armor.
+- Balance pass, armor (5a, 3167-3174), for phase 6, step 4c (3557): the AI values armor piercing only in its
+  building weapon picks, where the technologies raise the kinetic vehicle weapons'; its squad weapon pick, its refit
+  rating and squad strength ignore it, and a piercing weapon's cost does not count it. With both secret armor piercing
+  technologies (+3) every kinetic rifle ignores all vanilla armor, the Crystal Weave and a tank's Crystal Hull Plates
+  included. The AI's troop estimates from troop templates ignore armor and gear pieces, shields included, so it sends
+  more troops than it needs, and its anti-armor picks look at enemy vehicles, not armored infantry. Against the
+  reference cannon shot of 60 a tank's armor of 30 lifts its squad's strength rating about 1.4 times (3464). Piercing
+  as levels (3438-3448) answers the rifles' part: the Crystal pieces' resist of 4 holds against kinetic piercing 4.
+- Balance pass, armor piercing (3438), for phase 6, step 4c (3557): the AI's picks compare a weapon's level with the
+  average AP resist of the enemy vehicles it met, so a level just above the average counts as piercing all of them;
+  the share of the vehicles met whose resist is below the level would be closer. The strength rating and the AI's
+  choice of armor and gear rate a reference shot with no piercing, so AP resist adds nothing there, and the AI never
+  wears a piece that adds only AP resist. AP resist shows in the Armory only; the troop and building info panels and
+  the colony screen show armor.
 - Balance pass (3097 B, 3098): with 10-HP soldiers the Spider Tank rates 17.7 against fresh Marines' 20.0 but wins 36 of 60
   duels (probe 2026-12-14). The rating counts the tank's 0.75 armor against rifles, but not that Marines lose a rifle
   with every soldier a cannon hit kills while rifle fire spreads over all four tanks. Heavy teams (3093) answer it in play.
+  To be measured again in phase 6's probe with the numbers of phase 5's balance pass (3557).
 - Balance pass, squad size (3276): with 12 soldiers a fresh Space Marines squad rated about 15.5 in place of 20, its
   HP 120 in place of 200, its firepower the same; with 20 HP a soldier, every soldier firing at full rate and the
   reference squad's 200 HP, its speed as evasion and its rifle's chance against reference speeds it rates about 16
   (3464, 3471, 3494). Flat strength numbers outside the field now buy more squads: the
   AI's `LeastTroopStrengthOffEnemyPlanets` of 40 was two fresh squads and is now three, and a ship's mechanical boarding
-  defense (10, 30 or 50) weighs more against a squad, as with 3033 A.
+  defense (10, 30 or 50) weighs more against a squad, as with 3033 A. The AI's threshold goes to phase 6, step 4c, and
+  the boarding defense to step 1 (3557).
 - Hits letters (3482) let a mod make two squads that cannot hit each other on one tile: their fight never ends and
   holds both, as only bombs break it, and a vehicle whose first weapon hits nothing there stands still. Vanilla
   cannot, every vanilla weapon hitting all. Left until mods with such weapons exist (3499).

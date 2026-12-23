@@ -338,7 +338,7 @@ public class GroundWeaponTests : StarDriveTest
         AssertEqual(0f, loadedPlain.UnitArmor, "no armor comes back as none");
         AssertEqual(2, loadedMarked.UnitAPResist, "and so is AP resist (3439)");
         AssertEqual(0, loadedPlain.UnitAPResist, "none comes back as none");
-        AssertEqual(0f, loadedPlain.UnitSpeed, "a speed of 0 is saved, though the default is 10");
+        AssertEqual(0f, loadedPlain.UnitSpeed, "a speed of 0 is saved, though the default is 5");
     }
 
     static Troop SoldierUnlockedBy(Technology tech, string race)
