@@ -91,6 +91,7 @@ namespace Ship_Game
             foreach (DisplayMode mode in GraphicsAdapter.DefaultAdapter.SupportedDisplayModes)
                 yield return (mode.Width, mode.Height);
         }
+
         internal static DepthFormat ScreenDepthFormat { get; private set; } = DepthFormat.Depth16;
         internal static int ScreenMultiSampleCount { get; private set; }
 
