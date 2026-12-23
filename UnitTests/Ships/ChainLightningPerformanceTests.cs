@@ -12,23 +12,33 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Ships;
 
 /// <summary>
-/// A large battle measured with normal laser beams and with chain lightning: 200 ships a side, every one of
-/// one side firing one bolt a second at an enemy in reach, for 10 seconds of game time. It times the
-/// simulation step (movement, collisions, pulses, jumps, damage) and building the bolts' shapes for one
-/// frame with everything on screen. GPU drawing is not measured here. Run by hand, not in normal test runs.
+/// A large battle: 200 ships a side, 5000 apart, every ship of one side firing its weapons at enemies in reach as
+/// their cooldowns allow, for 20 seconds of game time with the game clock moving as the universe update moves it, so
+/// the chain budget refills and jumps arrive as they do in the game. The chain weapon has the Star Trek mod's ChainArc_mk1 values. It times the
+/// simulation step and building the bolts' shapes for one frame (no graphics device: CPU only, no GPU time).
+/// Run by hand, not in normal test runs.
 /// </summary>
 [TestClass]
 public class ChainLightningPerformanceTests : StarDriveTest
 {
     const string ShipName = "Proton Troopship  Mk1";
     const int PerSide = 200;
-    const float BattleSeconds = 10f;
+    const float BattleSeconds = 20f;
+    const float Apart = 5000f;
+    readonly string ChainArc;
 
     public ChainLightningPerformanceTests()
     {
         LoadStarterShips(ShipName);
         CreateUniverseAndPlayerEmpire();
         ChainTestWeapons.Register();
+        ChainArc = ChainTestWeapons.Variant("TEST ChainArc_mk1", t =>
+        {
+            (t.DamageAmount, t.FireDelay, t.BaseRange, t.BeamThickness) = (126f, 6.2f, 6000f, 35);
+            (t.ChainPulses, t.ChainPulseInterval, t.ChainGrowTime, t.ChainJumpGrowTime) = (4, 0.25f, 0.8f, 0.15f);
+            (t.ChainsPerPulse, t.ChainJumps, t.ChainFalloff, t.ChainJumpRange) = (2, 2, 0f, 1200f);
+            (t.ChainRestrikes, t.ChainAfterglow, t.ChainImpact) = (3f, 0.15f, 1f);
+        });
         UState.Objects.EnableParallelUpdate = true; // as in the game
     }
 
@@ -39,62 +49,53 @@ public class ChainLightningPerformanceTests : StarDriveTest
         base.Cleanup();
     }
 
-    // two blocks of ships 1200 apart: every shooter has enemies within its 3000 reach, and enemies stand 150 apart
-    (Ship[] Shooters, Ship[] Targets) SetUpBattle()
+    record Result(double SimMs, double JumpsPerSecond, int MostBolts, double NearMs, int NearVertices, double FarMs, int FarVertices);
+
+    // run twice in fresh universes: the first warms up the code, the second is reported
+    Result Battle(string weaponUid, int weaponsPerShip)
+    {
+        BattleOnce(weaponUid, weaponsPerShip);
+        CreateUniverseAndPlayerEmpire();
+        UState.Objects.EnableParallelUpdate = true;
+        return BattleOnce(weaponUid, weaponsPerShip);
+    }
+
+    Result BattleOnce(string weaponUid, int weaponsPerShip)
     {
         Ship[] Spawn(Empire owner, float y) => Enumerable.Range(0, PerSide)
             .Select(i => SpawnShip(ShipName, owner, new Vector2((i % 20) * 150f, y + (i / 20) * 150f))).ToArray();
         Ship[] shooters = Spawn(Player, 0f);
-        Ship[] targets = Spawn(Enemy, 2700f);
-        UState.Objects.Update(TestSimStep); // everyone into the spatial search
-        return (shooters, targets);
-    }
+        Ship[] targets = Spawn(Enemy, Apart);
+        UState.Objects.Update(TestSimStep);
 
-    Ship[][] InReach;
+        Weapon[] weapons = shooters.SelectMany(s => Enumerable.Range(0, weaponsPerShip).Select(_ =>
+            ResourceManager.CreateWeapon(UState, weaponUid, s, s.Modules.First(m => m.InstalledWeapon != null)))).ToArray();
+        Ship[][] inReach = weapons.Select(w => targets.Where(t => t.Position.InRadius(w.Owner.Position, w.BaseRange - 200f)).ToArray()).ToArray();
+        Assert.IsTrue(inReach.All(r => r.Length > 0), "setup: every weapon has an enemy in reach");
 
-    // the battle run twice in fresh universes: the first warms up the code, the second is the one reported
-    (double SimMs, double ShapeMs, int MostBeams) Battle(string weaponUid)
-    {
-        BattleOnce(weaponUid);
-        CreateUniverseAndPlayerEmpire();
-        UState.Objects.EnableParallelUpdate = true;
-        return BattleOnce(weaponUid);
-    }
-
-    // average milliseconds per sim step over the battle, and the bolts' shape-building time for one frame
-    (double SimMs, double ShapeMs, int MostBeams) BattleOnce(string weaponUid)
-    {
-        (Ship[] shooters, Ship[] targets) = SetUpBattle();
-        Weapon[] weapons = shooters.Select(s => ResourceManager.CreateWeapon(UState, weaponUid, s,
-                                                     s.Modules.First(m => m.InstalledWeapon != null))).ToArray();
-        // each shooter fires at enemies within 2800, inside both weapons' 3000 reach
-        InReach = shooters.Select(s => targets.Where(t => t.Position.InRadius(s.Position, 2800f)).ToArray()).ToArray();
-        Assert.IsTrue(InReach.All(r => r.Length > 0), "setup: every shooter has an enemy in reach");
         var random = new Random(1);
+        float[] cooldowns = weapons.Select(w => (float)random.NextDouble() * w.NetFireDelay).ToArray(); // staggered, as in a battle
         var simTime = new Stopwatch();
-        int steps = 0, mostBeams = 0;
-        float sinceVolley = 1f;
+        int steps = 0, mostBolts = 0;
+        long jumps = 0;
+        float step = TestSimStep.FixedTime;
 
-        for (float time = 0f; time < BattleSeconds; time += TestSimStep.FixedTime)
+        for (float time = 0f; time < BattleSeconds; time += step)
         {
-            sinceVolley += TestSimStep.FixedTime;
-            if (sinceVolley >= 1f) // one bolt a second from every shooter at a random enemy still alive
+            for (int i = 0; i < weapons.Length; ++i)
             {
-                sinceVolley = 0f;
-                for (int i = 0; i < weapons.Length; ++i)
-                {
-                    Ship[] inReach = InReach[i];
-                    Ship target = inReach[random.Next(inReach.Length)];
-                    Weapon w = weapons[i];
-                    if (w.ChainLightning)
-                        _ = new ChainBeam(UState.CreateId(), w, w.Module.Position, target.Position, target);
-                    else
-                        _ = new Beam(UState.CreateId(), w, w.Module.Position, target.Position, target);
-                }
+                if ((cooldowns[i] -= step) > 0f)
+                    continue;
+                cooldowns[i] += weapons[i].NetFireDelay;
+                Weapon w = weapons[i];
+                Ship target = inReach[i][random.Next(inReach[i].Length)];
+                if (w.ChainLightning)
+                    _ = new ChainBeam(UState.CreateId(), w, w.Module.Position, target.Position, target);
+                else
+                    _ = new Beam(UState.CreateId(), w, w.Module.Position, target.Position, target);
             }
 
-            // the targets are mended before every step (untimed), so both battles last the full time with
-            // the same number of ships taking hits, and differ only in the weapons
+            // the targets are mended before every step, untimed, so every battle lasts with the same ships in it
             foreach (Ship t in targets)
                 foreach (ShipModule m in t.Modules)
                     m.SetHealth(m.ActualMaxHealth, "benchmark");
@@ -103,76 +104,87 @@ public class ChainLightningPerformanceTests : StarDriveTest
             UState.Objects.Update(TestSimStep);
             simTime.Stop();
             ++steps;
-            mostBeams = Math.Max(mostBeams, UState.Objects.GetAllProjectilesAndBeams().Count(p => p is Beam { Active: true }));
+
+            int bolts = 0;
+            foreach (var p in UState.Objects.GetAllProjectilesAndBeams())
+            {
+                if (p is ChainBeam { Active: true } bolt)
+                {
+                    ++bolts;
+                    if (bolt.LastPulseTime == UState.SimSeconds)
+                        jumps += bolt.NumArcs;
+                }
+            }
+            mostBolts = Math.Max(mostBolts, bolts);
         }
 
-        // one frame's shapes with every bolt on screen, zoomed in (the most detailed)
         Beam[] beams = UState.Objects.GetAllProjectilesAndBeams().OfType<Beam>().ToArray();
+        (double nearMs, int nearVertices) = TimeFrames(beams, detailed: true, worldPerPixel: 0f);
+        (double farMs, int farVertices) = TimeFrames(beams, detailed: false, worldPerPixel: 30f);
+        return new(simTime.Elapsed.TotalMilliseconds / steps, jumps / BattleSeconds, mostBolts, nearMs, nearVertices, farMs, farVertices);
+    }
+
+    // the median time to build one frame's shapes of every bolt in `beams`, after warming up
+    (double Ms, int Vertices) TimeFrames(Beam[] beams, bool detailed, float worldPerPixel)
+    {
         using var renderer = new ChainLightningRenderer(null);
-        // warm up first: .NET starts code unoptimized and optimizes it after a while, as it is long before
-        // a real battle; untimed, so only the steady speed a game runs at is reported
+        double now = UState.SimSeconds;
         for (int f = 0; f < 400; ++f)
-            renderer.Draw(beams, f / 60f, detailed: true, default, default);
+            renderer.Draw(beams, now + f / 60.0, detailed, default, default, null, worldPerPixel);
         GC.Collect(); // the battle's garbage is cleared first, so its clean-up isn't timed as drawing
         GC.WaitForPendingFinalizers();
         const int frames = 60;
         var frameMs = new double[frames];
-        var shapeTime = new Stopwatch();
+        var timer = new Stopwatch();
         for (int f = 0; f < frames; ++f)
         {
-            shapeTime.Restart();
-            renderer.Draw(beams, f / 60f, detailed: true, default, default);
-            frameMs[f] = shapeTime.Elapsed.TotalMilliseconds;
+            timer.Restart();
+            renderer.Draw(beams, now + f / 60.0, detailed, default, default, null, worldPerPixel);
+            frameMs[f] = timer.Elapsed.TotalMilliseconds;
         }
         Array.Sort(frameMs);
-        double medianFrameMs = frameMs[frames / 2]; // the typical frame
-        int nearVertices = renderer.VerticesBuilt;
-
-        // the same battle zoomed out to planet view: simplified (trunk and jumps), with the minimum thickness
-        const float farWorldPerPixel = 30f;
-        for (int f = 0; f < 200; ++f)
-            renderer.Draw(beams, f / 60f, detailed: false, default, default, null, farWorldPerPixel);
-        for (int f = 0; f < frames; ++f)
-        {
-            shapeTime.Restart();
-            renderer.Draw(beams, f / 60f, detailed: false, default, default, null, farWorldPerPixel);
-            frameMs[f] = shapeTime.Elapsed.TotalMilliseconds;
-        }
-        Array.Sort(frameMs);
-
-        Console.WriteLine($"  {steps} steps ({steps * TestSimStep.FixedTime:0.0}s), {targets.Count(t => t.Active && !t.Dying)}/{PerSide} targets left, " +
-                          $"{beams.Count(b => b is ChainBeam { Active: true })} chain bolts drawn, {nearVertices} vertices zoomed in; " +
-                          $"zoomed out {frameMs[frames / 2]:0.000} ms/frame, {renderer.VerticesBuilt} vertices");
-        return (simTime.Elapsed.TotalMilliseconds / steps, medianFrameMs, mostBeams);
+        return (frameMs[frames / 2], renderer.VerticesBuilt);
     }
 
-    void Report(string name, (double SimMs, double ShapeMs, int MostBeams) r)
-        => Console.WriteLine($"{name}: sim {r.SimMs:0.000} ms/step, bolt shapes {r.ShapeMs:0.000} ms/frame, up to {r.MostBeams} beams at once");
+    static void Report(string name, Result r)
+        => Console.WriteLine($"{name}: sim {r.SimMs:0.000} ms/step, {r.JumpsPerSecond:0} jumps/s (budget {GlobalStats.Defaults.MaxChainHitsPerSecond}/s), up to {r.MostBolts} chain bolts; " +
+                             $"shapes zoomed in {r.NearMs:0.000} ms/frame ({r.NearVertices} vertices), " +
+                             $"zoomed out {r.FarMs:0.000} ms/frame ({r.FarVertices} vertices)");
 
     [TestMethod]
     [TestCategory("Performance")]
     public void LaserBeams()
     {
         TestEnvironment.SkipOnAppVeyor();
-        Report("Laser beams", Battle("LaserBeam"));
+        string laser = ChainTestWeapons.Variant("TEST Laser 6000", t => (t.ChainLightning, t.BaseRange, t.BeamDuration) = (false, 6000f, 2f));
+        Report("Laser beams with a 6000 range, 1 a ship", Battle(laser, 1));
     }
 
     [TestMethod]
     [TestCategory("Performance")]
-    public void ChainLightningWithTheTurnCap()
+    public void ChainArcOneAShip()
     {
         TestEnvironment.SkipOnAppVeyor();
-        Report("Chain lightning (cap 2000)", Battle(ChainTestWeapons.Chain));
+        Report("ChainArc_mk1, 1 a ship", Battle(ChainArc, 1));
     }
 
     [TestMethod]
     [TestCategory("Performance")]
-    public void ChainLightningWithNoCap()
+    public void ChainArcSevenAShip()
     {
         TestEnvironment.SkipOnAppVeyor();
-        int cap = GlobalStats.Defaults.MaxChainHitsPerSecond;
-        GlobalStats.Defaults.MaxChainHitsPerSecond = 0; // every jump that finds a target strikes: the worst case
-        try { Report("Chain lightning (no cap)", Battle(ChainTestWeapons.Chain)); }
-        finally { GlobalStats.Defaults.MaxChainHitsPerSecond = cap; }
+        Report("ChainArc_mk1, 7 a ship", Battle(ChainArc, 7));
+    }
+
+    [TestMethod]
+    [TestCategory("Performance")]
+    public void ChainArcSevenAShipWithNoBudgetOrCap()
+    {
+        TestEnvironment.SkipOnAppVeyor();
+        GamePlayGlobals g = GlobalStats.Defaults;
+        (int budget, int cap) = (g.MaxChainHitsPerSecond, g.MaxChainVerticesDrawn);
+        (g.MaxChainHitsPerSecond, g.MaxChainVerticesDrawn) = (0, 0); // every jump that finds a target strikes and is drawn
+        try { Report("ChainArc_mk1, 7 a ship, no budget or cap", Battle(ChainArc, 7)); }
+        finally { (g.MaxChainHitsPerSecond, g.MaxChainVerticesDrawn) = (budget, cap); }
     }
 }
