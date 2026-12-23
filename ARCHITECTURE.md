@@ -478,9 +478,9 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   turning it off puts it back, unless the player has picked another since, which is then kept. While it is off, no
   resolution is bigger than the display divided by Windows' scaling (`GameBase.BiggestResolution`), as before.
   Real-pixel resolutions come with turning it on; at 1x they are drawn with the UI at its usual size.
-  On a monitor with another scaling, or when Windows' scaling changes while the game runs, Windows resizes the game's
-  picture itself: the window keeps its size to the eye and the mouse stays right, but the picture is softer until the
-  game runs on the monitor it started on, or is started again.
+  The game is DPI-aware for the system, not per monitor (`Program`): it takes the primary display's scaling and opens
+  centered on the primary display. On a monitor with another scaling Windows resizes its picture, softer, with the mouse
+  still right: moved to a 100% monitor beside a 150% primary, it is shrunk to two thirds, in every session.
 - **Options.** The checkbox and the scale list are `GraphicsSettings` like the resolution: they take effect with Apply,
   which reloads every screen, and go back if the player does not keep the changes.
 - **Centering text.** `font.TextTop(centerY)` gives the Y to draw one line at so its capital letters are centered
