@@ -334,6 +334,20 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ManyWeaponsOnOneShipAtOneTargetSpawnOneImpactStrike()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam first = Fire(enemy);
+        ChainBeam second = Fire(enemy);
+        UState.SimSeconds += 1.0; // a pulse at time 0 would show no impact
+        Step(first);
+        Step(second);
+        using var renderer = new ChainLightningRenderer(null);
+        renderer.Draw(new Beam[] { first, second }, UState.SimSeconds + 0.01, true, default, default);
+        AssertEqual(1, renderer.ImpactStrikes, "one flash and set of sparks on the shared spot, not one per weapon");
+    }
+
+    [TestMethod]
     public void LongBoltsGetEnoughPiecesForNoLongStraightStretches()
     {
         foreach (float length in new[] { 500f, 2000f, 6000f })

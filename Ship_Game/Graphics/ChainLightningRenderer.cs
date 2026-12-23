@@ -112,6 +112,7 @@ public sealed class ChainLightningRenderer : IDisposable
     public int ImpactVerticesBuilt { get; private set; }
     internal int TrianglesBuilt { get; private set; }
     internal int StripBatches { get; private set; }
+    internal int ImpactStrikes { get; private set; } // impact strikes spawned since the last Draw
 
     public ChainLightningRenderer(GraphicsDevice device)
     {
@@ -181,7 +182,7 @@ public sealed class ChainLightningRenderer : IDisposable
     public void Draw(Beam[] beams, double simTime, bool detailed, in Matrix view, in Matrix projection,
                      ParticleManager particles = null, float worldPerPixel = 0f)
     {
-        VerticesBuilt = ImpactVerticesBuilt = TrianglesBuilt = StripBatches = 0;
+        VerticesBuilt = ImpactVerticesBuilt = TrianglesBuilt = StripBatches = ImpactStrikes = 0;
         ArcsDrawn = 0;
         int cap = GlobalStats.Defaults.MaxChainVerticesDrawn;
         MaxVerticesDrawn = cap > 0 ? cap : int.MaxValue;
@@ -289,11 +290,10 @@ public sealed class ChainLightningRenderer : IDisposable
         // the impact strike: right after each pulse the impact glows flare up and shrink back
         float sincePulse = (float)(simTime - bolt.LastPulseTime);
         float impactScale = ImpactStrikeScale(sincePulse, w.ChainImpact);
-        if (particles != null)
-            SpawnImpactStrike(bolt, particles);
 
         if (trunk)
         {
+            SpawnImpactStrike(bolt, particles); // once for the weapons sharing this trunk
             if (ghost > 0f) // the last strike's shape, faint and fading: the trunk only
                 AddLightning(bolt.Source, bolt.ActualHitDestination, thickness, 1f, StrikeSeed(bolt, strike - 1), detailed,
                              Look.Ghost(w, ghost), impact: false);
@@ -363,6 +363,9 @@ public sealed class ChainLightningRenderer : IDisposable
         if (w.ChainImpact <= 0f || bolt.LastPulseTime <= 0.0 || bolt.ImpactShownFor == bolt.LastPulseTime)
             return;
         bolt.ImpactShownFor = bolt.LastPulseTime;
+        ++ImpactStrikes;
+        if (particles == null)
+            return;
 
         var hit = new SDGraphics.Vector3(bolt.ActualHitDestination, Z);
         particles.Flash.AddParticle(hit, SDGraphics.Vector3.Zero, w.ChainImpact, w.ChainBoltColor);
