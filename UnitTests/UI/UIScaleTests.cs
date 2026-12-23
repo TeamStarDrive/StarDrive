@@ -161,7 +161,7 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
-    public void TickingEnableUIScaleTurnsTheListOnAt1p5x()
+    public void TickingEnableUIScaleUnlocksTheScaleListAtItsStartingScale()
     {
         LoadAllGameData();
         OnScreen(3840, 2160, 1, () =>

@@ -27,7 +27,7 @@ public class GalaxyScreenScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
-    public void TheHudIsLaidOutTheSameAtEachScale()
+    public void TheMinimapCloudsAndDebugWindowFitTheScreenAtEachScale()
     {
         Rectangle oneX = OnUniverse(1, u => u.Minimap.Rect);
         foreach (float scale in UIScale.Scales)
