@@ -47,7 +47,8 @@ Any beam weapon fitted to ships can become one; a building can't fire beams. The
 - **Each chain starts again at full damage**: with `ChainsPerPulse = 2` both chains' first jumps deal
   `D x (1 - F/100)`.
 - **Each ship is struck at most once per pulse**, by the bolt or by one jump. A jump goes to the nearest enemy
-  within `ChainJumpRange` of the ship it leaves; with none in reach that chain stops early.
+  within `ChainJumpRange` of the ship it leaves, chosen among the first 32 ships the search finds (in a crowd
+  of more than 32 it may skip a slightly nearer one); with none in reach that chain stops early.
 - A strike never misses: accuracy, ECM and ships in the way do not apply, and the ship designer shows no
   Accuracy row for it. It lands on the first shield or module on the line it comes in on, through the normal
   damage rules, and the damage left over carries on into the modules behind, as a projectile's does.
@@ -67,9 +68,9 @@ so jumps count at half (`ChainJumpRatingShare`): per pulse `D + ChainsPerPulse x
 times `ChainPulses`, divided by the time between shots (`FireDelay` plus the shot's own time) for damage per
 second.
 
-**Timing.** A shot lasts `ChainGrowTime + ChainPulses x ChainPulseInterval + ChainJumps x ChainJumpGrowTime`
-seconds. As for any beam, the game adds the shot's time to `FireDelay`: `FireDelay` is the pause after a shot
-ends.
+**Timing.** A shot's time is `ChainGrowTime + ChainPulses x ChainPulseInterval + ChainJumps x ChainJumpGrowTime`
+seconds, the first pulse when the tip arrives and the last one interval before the pulses' share ends. As for
+any beam, the game adds the shot's time to `FireDelay` for the time between shots.
 
 ## Gameplay tags
 
@@ -123,6 +124,8 @@ long straight line, not lightning between ships. The bolt to the locked-on ship 
 - A mod's Globals.yaml without the two settings gets the defaults.
 - Chain lightning only locks on ships, never on missiles or a point in space: `Tag_PD` and `TruePD` are cleared
   when the weapon loads, with a warning in the log.
-- It deals plain damage only: `TractorDamage`, `SiphonDamage`, `PowerDamage`, `TroopDamageChance` and
-  `RepulsionDamage` are cleared when it loads, with a warning, as a strike would apply them once rather than every
-  moment as a normal beam does. A `BeamDuration` in the file is replaced by the shot's time, with a warning.
+- It deals plain damage only: `TractorDamage`, `SiphonDamage`, `PowerDamage`, `TroopDamageChance`,
+  `RepulsionDamage` and `EMPDamage` are cleared when it loads, with a warning, as a strike would apply them once
+  rather than every moment as a normal beam does (and beams never apply EMP). A `BeamDuration` in the file is
+  replaced by the shot's time, with a warning. A negative `DamageAmount` (repair) does nothing useful: the bolt
+  locks on enemies only.

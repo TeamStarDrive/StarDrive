@@ -260,10 +260,10 @@ namespace Ship_Game.Gameplay
                 Log.Warning($"Weapon '{UID}': chain lightning locks on ships only and can't be point defense, Tag_PD and TruePD cleared");
                 Tag_PD = TruePD = false;
             }
-            if (TractorDamage != 0f || SiphonDamage != 0f || PowerDamage != 0f || TroopDamageChance != 0f || RepulsionDamage != 0f)
+            if (TractorDamage != 0f || SiphonDamage != 0f || PowerDamage != 0f || TroopDamageChance != 0f || RepulsionDamage != 0f || EMPDamage != 0f)
             {
-                Log.Warning($"Weapon '{UID}': chain lightning deals plain damage only, its tractor, siphon, power, troop and repulsion damage cleared");
-                TractorDamage = SiphonDamage = PowerDamage = TroopDamageChance = RepulsionDamage = 0f;
+                Log.Warning($"Weapon '{UID}': chain lightning deals plain damage only, its tractor, siphon, power, troop, repulsion and EMP damage cleared");
+                TractorDamage = SiphonDamage = PowerDamage = TroopDamageChance = RepulsionDamage = EMPDamage = 0f;
             }
             ChainGrowTime     = ChainGrowTime.Clamped(0f, 3f);
             ChainJumpGrowTime = ChainJumpGrowTime.Clamped(0f, 1f);
