@@ -146,6 +146,31 @@ public class ResearchTreeLayoutTests : UIScaleTestBase
         });
     }
     [TestMethod]
+    public void AClickOnTheSearchOrCloseButtonDoesNotReachTheTreeBehindIt()
+    {
+        OnScreen(1920, 1080, 1.5f, () =>
+        {
+            ResearchScreenNew research = OpenResearch();
+            UIButton search = AllElements(research).OfType<UIButton>().Single(b => b.Text.Text == "Search");
+            CloseButton close = AllElements(research).OfType<CloseButton>().Single();
+            int checkedNodes = 0;
+            foreach (string tree in Trees(research))
+            {
+                foreach ((TreeNode node, Vector2 at) in research.SubNodes.Values.Take(3).SelectMany(n => new[] { (n, search.Center), (n, close.Center) }))
+                {
+                    ++checkedNodes;
+                    research.camera.Pos += research.camera.GetScreenSpaceFromWorldSpace(node.BaseRect.Center) - at;
+                    Assert.IsTrue(research.camera.GetScreenSpaceFromWorldSpace(node.BaseRect.Center).Distance(at) < 2, "setup: the node is under the button");
+                    node.State = NodeState.Hover;
+                    research.HandleInput(ClickAt(at * Ship_Game.UI.UIScale.Current));
+                    AssertEqual(NodeState.Normal, node.State, $"{tree}: {node.TechName} took a click on the button at {at}");
+                }
+            }
+            Assert.IsTrue(checkedNodes > 10, $"setup: only {checkedNodes} nodes");
+        });
+    }
+
+    [TestMethod]
     public void AHintSaysWhenTheTreeRunsPastTheScreen()
     {
         OnScreen(1920, 1080, 1.5f, () =>
@@ -153,10 +178,80 @@ public class ResearchTreeLayoutTests : UIScaleTestBase
             ResearchScreenNew research = OpenResearch();
             Assert.IsTrue(Trees(research).Any(tree => Get<bool>(research, "TreeRunsPastScreen")), "a 1280x720 layout cannot show every tree");
         });
-        OnScreen(3840, 2160, 1, () =>
+        OnScreen(3840, 2160, 1.5f, () =>
         {
             ResearchScreenNew research = OpenResearch();
             Assert.IsTrue(Trees(research).Any(tree => !Get<bool>(research, "TreeRunsPastScreen")), "a tree that fits shows no hint");
+        });
+        OnScreen(1680, 1050, 1, () =>
+        {
+            ResearchScreenNew research = OpenResearch();
+            string[] hinted = Trees(research).Where(tree => Get<bool>(research, "TreeRunsPastScreen")).ToArray();
+            Assert.AreEqual("", string.Join(", ", hinted), "at 1x no tree shows the hint");
+        });
+    }
+
+    [TestMethod]
+    public void TheHintCountsTheColumnsBehindTheOpenQueue()
+    {
+        OnScreen(1920, 1440, 1.5f, () =>
+        {
+            ResearchScreenNew research = OpenResearch();
+            research.Queue.AddToResearchQueue(research.Player.TechEntries.First(t => t.CanBeResearched));
+            UIButton toggle = AllElements(research.Queue).OfType<UIButton>().Single(b => b.Text.Text == Localizer.Token(GameText.HideQueue));
+            bool HintWithQueue(bool open)
+            {
+                if (research.Queue.IsOpen != open)
+                    toggle.OnClick(toggle);
+                Assert.AreEqual(open, research.Queue.IsOpen, "setup: the queue opens and closes");
+                return Get<bool>(research, "TreeRunsPastScreen");
+            }
+            string[] behindQueue = Trees(research).Where(tree => HintWithQueue(true) && !HintWithQueue(false)).ToArray();
+            Assert.IsTrue(behindQueue.Length > 0, "a tree whose last column is behind the open queue shows the hint while the queue is open");
+        });
+    }
+
+    [TestMethod]
+    public void TheHintReadsClearlyOverTheNodesItCrosses()
+    {
+        OnScreen(1920, 1080, 1.5f, () =>
+        {
+            ResearchScreenNew research = OpenResearch();
+            Microsoft.Xna.Framework.Color[] Drawn()
+            {
+                using var frame = new Microsoft.Xna.Framework.Graphics.RenderTarget2D(Game.GraphicsDevice, 1920, 1080);
+                Game.GraphicsDevice.SetRenderTarget(frame);
+                Game.GraphicsDevice.Clear(Microsoft.Xna.Framework.Color.Black);
+                using (Ship_Game.UI.UIScale.Enter(research))
+                    research.Draw(Game.Manager.SpriteBatch, new DrawTimes());
+                Game.GraphicsDevice.SetRenderTarget(null);
+                var pixels = new Microsoft.Xna.Framework.Color[1920 * 1080];
+                frame.GetData(pixels);
+                return pixels;
+            }
+            int crossed = 0;
+            foreach (string tree in Trees(research))
+            {
+                if (!Get<bool>(research, "TreeRunsPastScreen"))
+                    continue;
+                var withNodes = Drawn();
+                if (research.SubNodes.Values.Any(n => n.BaseRect.Y < 1080 / 1.5f - 38 / 1.5f && n.BaseRect.Bottom > 1080 / 1.5f - 75 / 1.5f && n.BaseRect.X < 700 / 1.5f))
+                    ++crossed;
+                research.SubNodes.Clear();
+                var hintAlone = Drawn();
+                int ink = 0;
+                for (int y = 1080 - 75; y < 1080 - 38; ++y)
+                    for (int x = 220; x < 700; ++x)
+                    {
+                        int i = y * 1920 + x;
+                        if (hintAlone[i].R <= 30)
+                            continue;
+                        ++ink;
+                        Assert.AreEqual(hintAlone[i], withNodes[i], $"{tree}: a node shows through the hint at {x},{y}");
+                    }
+                Assert.IsTrue(ink > 100, $"setup: {tree}'s hint is drawn");
+            }
+            Assert.IsTrue(crossed > 0, "setup: some tree has nodes along the hint's line");
         });
     }
 

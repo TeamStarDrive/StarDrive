@@ -149,7 +149,13 @@ namespace Ship_Game
 
             batch.SafeBegin();
             if (TreeRunsPastScreen)
-                batch.DrawString(Fonts.Arial12Bold, Localizer.Token(GameText.ResearchTreePanHint), new Vector2(MainMenuOffset.X + 180, ScreenHeight - 45), Color.Gray);
+            {
+                string hint = Localizer.Token(GameText.ResearchTreePanHint);
+                var hintPos = new Vector2(MainMenuOffset.X + 180, ScreenHeight - 45);
+                Vector2 hintSize = Fonts.Arial12Bold.MeasureString(hint);
+                batch.FillRectangle(new RectF(hintPos.X - 8, hintPos.Y - 6, hintSize.X + 16, hintSize.Y + 12), Color.Black);
+                batch.DrawString(Fonts.Arial12Bold, hint, hintPos, Color.Gray);
+            }
             base.Draw(batch, elapsed);
             batch.SafeEnd();
         }
@@ -316,7 +322,7 @@ namespace Ship_Game
             if (input.MiddleMouseHeld())
                 camera.MoveClamped(input.CursorVelocity, ScreenCenter, new Vector2(3200));
 
-            if (Queue.CapturesMouse(input.CursorPosition))
+            if (Queue.CapturesMouse(input.CursorPosition) || Search.HitTest(input.CursorPosition) || Close.HitTest(input.CursorPosition))
             {
                 foreach (TreeNode node in SubNodes.Values)
                     if (node.State == NodeState.Hover)
@@ -414,7 +420,10 @@ namespace Ship_Game
             return LayoutScale > 1f ? Math.Max(MinRowHeight, fit) : fit;
         }
 
-        bool TreeRunsPastScreen;
+        float TreeRight, TreeBottom;
+
+        bool TreeRunsPastScreen => LayoutScale > 1f
+            && (TreeRight > (Queue.IsOpen ? Queue.X : MainMenu.Menu.Right - 20) || TreeBottom > MainMenu.Menu.Bottom - 20);
 
         void PopulateNodesFromRoot(RootNode root)
         {
@@ -439,9 +448,12 @@ namespace Ship_Game
                 BuildSubNodes(root);
             }
 
-            TreeRunsPastScreen = false;
+            TreeRight = TreeBottom = 0f;
             foreach (TreeNode node in SubNodes.Values)
-                TreeRunsPastScreen |= node.BaseRect.Right > MainMenu.Menu.Right - 20 || node.BaseRect.Bottom > MainMenu.Menu.Bottom - 20;
+            {
+                TreeRight = Math.Max(TreeRight, node.BaseRect.Right);
+                TreeBottom = Math.Max(TreeBottom, node.BaseRect.Bottom);
+            }
         }
 
         void BuildSubNodes(RootNode root)
