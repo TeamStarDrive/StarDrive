@@ -305,16 +305,53 @@ public class HabitatGovernorTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AGovernorNeverBuildsMoreThanTheMostAModMaySet()
+    public void WithExactlyOneSlotToSpareAHabitatTakesIt()
+    {
+        ReadyToBuildHabitat();
+        Colony.SetWantedPlatforms(ShipBuilder.OrbitalsLimit - 1);
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "the platforms the governor wants leave one slot, and the habitat takes it");
+    }
+
+    [TestMethod]
+    public void APlayerColonyNotManagingOrbitalsKeepsNoRoomForPlatforms()
+    {
+        ReadyToBuildHabitat();
+        Colony.GovOrbitals = false;
+        Colony.SetWantedPlatforms(ShipBuilder.OrbitalsLimit);
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "a governor that builds no platforms keeps no room for them");
+    }
+
+    [TestMethod]
+    public void AHabitatNeverTakesTheRoomTheGovernorWantsForStations()
+    {
+        ReadyToBuildHabitat();
+        Colony.SetWantedStations(ShipBuilder.OrbitalsLimit);
+        Colony.DoGoverning();
+        AssertEqual(0, HabitatsQueued, "no habitat in the room the governor wants for stations");
+
+        Colony.SetWantedStations(0);
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "with the room free, it is ordered");
+    }
+
+    [TestMethod]
+    public void ALimitOfZeroReadsAsTheDefaultTwo()
     {
         GlobalStats.Defaults.MaxHabitatsPerPlanet = 0; // a mod that wrote 0, once "no limit"
         ReadyToBuildHabitat();
         Colony.GovOrbitals = false; // it keeps no orbital room for defense
-        for (int i = 0; i < 2; i++)
-            AddHabitat();
+        Ship first = AddHabitat();
+        AddHabitat();
         Colony.Population = Colony.MaxPopulation;
         Colony.DoGoverning();
-        AssertEqual(0, HabitatsQueued, "at the default 2 it orders no more, though its population stays near its max");
+        AssertEqual(0, HabitatsQueued, "at 2 it orders no more, though its population stays near its max");
+
+        first.QueueTotalRemoval();
+        Colony.Population = Colony.MaxPopulation;
+        Colony.DoGoverning();
+        AssertEqual(1, HabitatsQueued, "with one habitat it orders a second, so the limit is 2, not 0 or 1");
     }
 
     [TestMethod]

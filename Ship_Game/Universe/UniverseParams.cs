@@ -108,8 +108,9 @@ public class UniverseParams
     [StarData] bool SavedWithOrbitalHabitats; // set as it is saved, so a game saved before the rule existed loads with it off
 
     // test-only TEST_ modules aren't content
-    public static bool ContentHasHabitatModules
-        => ResourceManager.ShipModuleTemplates.Any(m => m.IsHabitatModule && !m.UID.StartsWith("TEST_"));
+    public static bool IsContentHabitatModule(Ships.ShipModule m) => m.IsHabitatModule && !m.UID.StartsWith("TEST_");
+
+    public static bool ContentHasHabitatModules => ResourceManager.ShipModuleTemplates.Any(IsContentHabitatModule);
 
     // the Globals flags, vanilla's or a mod's, are hard switches: with one off its feature stays off whatever the rule option says
     public bool SalvageOps { get => !DisableSalvageOps && GlobalStats.Defaults.EnableSalvageOps; set => DisableSalvageOps = !value; }

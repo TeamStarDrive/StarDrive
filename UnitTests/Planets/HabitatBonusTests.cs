@@ -1,6 +1,9 @@
+using System.IO;
 using System.Linq;
+using System.Xml.Serialization;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game;
+using Ship_Game.Gameplay;
 using Ship_Game.GameScreens.LoadGame;
 using Ship_Game.GameScreens.ShipDesign;
 using Ship_Game.Ships;
@@ -101,11 +104,21 @@ public class HabitatBonusTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheRuleIsHiddenWhenTheContentHasNoHabitatModule()
+    public void TheRuleShowsOnlyForContentHabitatModules()
     {
-        Assert.IsTrue(ResourceManager.ShipModuleTemplates.Any(m => m.IsHabitatModule), "setup: the test-only habitat modules are loaded");
-        Assert.IsFalse(Ship_Game.Universe.UniverseParams.ContentHasHabitatModules,
-                       "vanilla has no habitat module of its own, so Rule Options doesn't show a box that would change nothing");
+        static ShipModule Module(string uid, string bonus)
+        {
+            string xml = $"<ShipModule><UID>{uid}</UID><XSize>1</XSize><YSize>1</YSize>{bonus}</ShipModule>";
+            var template = (ShipModule_XMLTemplate)new XmlSerializer(typeof(ShipModule_XMLTemplate)).Deserialize(new StringReader(xml));
+            return ShipModule.CreateTemplate(null, template);
+        }
+
+        Assert.IsTrue(Ship_Game.Universe.UniverseParams.IsContentHabitatModule(Module("Mod Habitat Module", "<MaxPopIncrease>500</MaxPopIncrease>")),
+                      "a mod's habitat module shows the rule's box");
+        Assert.IsFalse(Ship_Game.Universe.UniverseParams.IsContentHabitatModule(ResourceManager.GetModuleTemplate("TEST_HabitatModule")),
+                       "a test-only one doesn't, so the box never shows for the unit tests' modules alone");
+        Assert.IsFalse(Ship_Game.Universe.UniverseParams.IsContentHabitatModule(Module("Mod Armor Module", "")),
+                       "nor does a module with no habitat bonus");
     }
 
     [TestMethod]
@@ -239,6 +252,9 @@ public class HabitatBonusTests : StarDriveTest
         Assert.IsTrue(ShipDesignLoadScreen.IsTurnedOff(Farm, UState.P), "and Load Design doesn't list habitat designs");
         Assert.IsFalse(ShipDesignLoadScreen.IsTurnedOff(ResourceManager.Ships.GetDesign("Platform Base mk1-a"), UState.P),
                        "while a platform with no habitat module is still listed");
+
+        UState.P.OrbitalHabitats = true;
+        Assert.IsFalse(ShipDesignLoadScreen.IsTurnedOff(Farm, UState.P), "with the rule on Load Design lists habitat designs");
     }
 
     [TestMethod]
