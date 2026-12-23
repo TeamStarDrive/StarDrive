@@ -79,7 +79,9 @@ Habitats also take orbital room: they count toward the 27-orbital limit of a pla
   - its civilian budget covers the upkeep, and the build time is worth the cost.
 - It picks the design with the best total value per cost: +1 billion max population counts as 2 per turn, food and
   research at face value, credits at the tax rate. A bonus already at the planet's cap is worth nothing.
-- The governor never scraps, refits or replaces a habitat as a defense orbital, and never builds one as such.
+- The governor never scraps, refits or replaces one of the planet owner's own habitats as a defense orbital, and
+  never builds one as such. A habitat another empire has taken is handled like any foreign orbital: the governor may
+  scrap it, never refit it.
 - Colonies the player runs by hand never get one automatically.
 
 ## Text
@@ -87,4 +89,7 @@ Habitats also take orbital room: they count toward the 27-orbital limit of a pla
 - 7302, 7303: the rule's label and tooltip.
 - 7305-7308: the ship designer tooltips. The labels reuse Max Population (1403), Food (161), Credits per turn (4369)
   and Research p/turn (4417).
+- 7309: the notice when a habitat is refunded because its planet is no longer its empire's.
+- 4228, 4231 (civilian budget) and 4230, 4233 (orbitals budget): reworded to say habitat upkeep is in the civilian
+  figure, not the orbitals one.
 - Codex: the entry `expansion_orbital_habitats` (100298-100300), linked from the rule and the designer tooltips.
