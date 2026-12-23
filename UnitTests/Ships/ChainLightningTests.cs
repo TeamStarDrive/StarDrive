@@ -371,6 +371,27 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void BoltsAreDrawnGroupedByTexture()
+    {
+        Weapon red = ResourceManager.CreateWeapon(UState, ChainTestWeapons.Variant("TEST Red Chain", t => t.BeamTexture = "beam_red"),
+                                                  Shooter, Chain.Module);
+        var bolts = new Beam[4];
+        for (int i = 0; i < 4; ++i) // blue, red, blue, red, at targets too far apart for jumps
+        {
+            Ship target = SpawnAt(Enemy, -3000f + i * 2000f, -1000f);
+            RunObjectsSim(TestSimStep);
+            Weapon w = i % 2 == 0 ? Chain : red;
+            var bolt = new ChainBeam(UState.CreateId(), w, w.Module.Position, target.Position, target);
+            Step(bolt);
+            bolts[i] = bolt;
+        }
+        using var renderer = new ChainLightningRenderer(null);
+        renderer.Draw(bolts, MomentInStrike((ChainBeam)bolts[0], 0.1f), true, default, default);
+        AssertEqual(4, renderer.ArcsDrawn, "setup: all four drawn");
+        AssertEqual(2, renderer.StripBatches, "one batch per texture, not one per bolt");
+    }
+
+    [TestMethod]
     public void TheVerticesDrawnEachFrameAreCapped()
     {
         // three enemies too far apart for jumps between them: three bolts

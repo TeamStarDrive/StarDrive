@@ -77,6 +77,7 @@ public sealed class ChainLightningRenderer : IDisposable
     Texture2D Glow;        // built-in strip glow, used when a weapon has no beam texture
     Texture2D ImpactGlow;  // built-in round glow for the strike point
     Texture2D StripTexture;
+    string StripTextureName;
 
     readonly VertexPositionColorTexture[] Vertices = new VertexPositionColorTexture[MaxVertices];
     readonly VertexPositionColorTexture[] ImpactVertices = new VertexPositionColorTexture[MaxImpactVertices];
@@ -99,6 +100,7 @@ public sealed class ChainLightningRenderer : IDisposable
     readonly Dictionary<long, int> WeaponsPerBolt = new();
     readonly HashSet<long> DrawnBolts = new();
     readonly HashSet<long> DrawnJumps = new();
+    readonly Array<string> TextureNames = new(); // the textures of this frame's bolts
 
     // bolts and jumps drawn since the last Draw
     public int ArcsDrawn { get; private set; }
@@ -109,6 +111,7 @@ public sealed class ChainLightningRenderer : IDisposable
     public int VerticesBuilt { get; private set; }
     public int ImpactVerticesBuilt { get; private set; }
     internal int TrianglesBuilt { get; private set; }
+    internal int StripBatches { get; private set; }
 
     public ChainLightningRenderer(GraphicsDevice device)
     {
@@ -178,7 +181,7 @@ public sealed class ChainLightningRenderer : IDisposable
     public void Draw(Beam[] beams, double simTime, bool detailed, in Matrix view, in Matrix projection,
                      ParticleManager particles = null, float worldPerPixel = 0f)
     {
-        VerticesBuilt = ImpactVerticesBuilt = TrianglesBuilt = 0;
+        VerticesBuilt = ImpactVerticesBuilt = TrianglesBuilt = StripBatches = 0;
         ArcsDrawn = 0;
         int cap = GlobalStats.Defaults.MaxChainVerticesDrawn;
         MaxVerticesDrawn = cap > 0 ? cap : int.MaxValue;
@@ -198,28 +201,38 @@ public sealed class ChainLightningRenderer : IDisposable
         WeaponsPerBolt.Clear();
         DrawnBolts.Clear();
         DrawnJumps.Clear();
+        TextureNames.Clear();
         for (int i = 0; i < beams.Length; ++i)
-        {
-            if (beams[i] is ChainBeam { Active: true } bolt)
-            {
-                long key = BoltKey(bolt);
-                WeaponsPerBolt[key] = WeaponsPerBolt.TryGetValue(key, out int n) ? n + 1 : 1;
-            }
-        }
-
-        for (int i = 0; i < beams.Length && !Full; ++i)
         {
             if (beams[i] is ChainBeam { Active: true, Weapon: not null } bolt)
             {
-                Texture2D texture = TextureFor(bolt.Weapon);
-                if (texture != StripTexture)
+                long key = BoltKey(bolt);
+                WeaponsPerBolt[key] = WeaponsPerBolt.TryGetValue(key, out int n) ? n + 1 : 1;
+                string name = TextureName(bolt.Weapon);
+                if (!TextureNames.Contains(name))
+                    TextureNames.Add(name);
+            }
+        }
+
+        // one texture at a time, so each is one batch however the bolts are ordered
+        for (int t = 0; t < TextureNames.Count && !Full; ++t)
+        {
+            string name = TextureNames[t];
+            if (name != StripTextureName)
+            {
+                Flush();
+                StripTextureName = name;
+                StripTexture = TextureFor(name);
+            }
+            for (int i = 0; i < beams.Length && !Full; ++i)
+            {
+                if (beams[i] is ChainBeam { Active: true, Weapon: not null } bolt && TextureName(bolt.Weapon) == name)
                 {
-                    Flush();
-                    StripTexture = texture;
+                    long key = BoltKey(bolt);
+                    // another weapon of the same ship at the same target drew the trunk: only this bolt's own jumps
+                    bool trunk = DrawnBolts.Add(key);
+                    AddBolt(bolt, simTime, detailed, particles, WeaponsPerBolt.TryGetValue(key, out int weapons) ? weapons : 1, trunk);
                 }
-                // another weapon of the same ship at the same target drew the trunk: only this bolt's own jumps
-                bool trunk = DrawnBolts.Add(BoltKey(bolt));
-                AddBolt(bolt, simTime, detailed, particles, WeaponsPerBolt[BoltKey(bolt)], trunk);
             }
         }
         Flush();
@@ -232,12 +245,13 @@ public sealed class ChainLightningRenderer : IDisposable
     // the same for a and b in either order
     static long PairKey(int a, int b) => a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
 
-    // the weapon's ChainTexture, else its BeamTexture (both in Textures/Beams/, as Beam.Draw uses), else the built-in glow
-    Texture2D TextureFor(IWeaponTemplate w)
+    // the weapon's ChainTexture, else its BeamTexture (both in Textures/Beams/, as Beam.Draw uses), else "" for the built-in glow
+    static string TextureName(IWeaponTemplate w) => w.ChainTexture.NotEmpty() ? w.ChainTexture : w.BeamTexture ?? "";
+
+    Texture2D TextureFor(string name)
     {
         if (Device == null)
             return null;
-        string name = w.ChainTexture.NotEmpty() ? w.ChainTexture : w.BeamTexture;
         if (name.IsEmpty())
             return Glow;
         if (!Textures.TryGetValue(name, out Texture2D texture))
@@ -661,7 +675,10 @@ public sealed class ChainLightningRenderer : IDisposable
     void Flush()
     {
         if (NumVertices > 0)
+        {
+            ++StripBatches;
             DrawBatch(Vertices, NumVertices, StripIndices, NumIndices / 3, StripTexture ?? Glow, wrap: true);
+        }
         NumVertices = NumIndices = 0;
     }
 
