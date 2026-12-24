@@ -535,6 +535,35 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
+    [DataRow(WindowMode.Windowed, WindowMode.Borderless)]
+    [DataRow(WindowMode.Fullscreen, WindowMode.Borderless)]
+    public void SwitchingToAnEnlargedWindowResetsNoBiggerBackBufferWithMultisamplingOrDepth(WindowMode from, WindowMode to)
+    {
+        if (from == WindowMode.Fullscreen && System.Diagnostics.Debugger.IsAttached)
+            Assert.Inconclusive("under a debugger ApplyGraphics opens Fullscreen as Borderless");
+        var resets = new System.Collections.Generic.List<(int W, int H, int MultiSamples, DepthFormat Depth)>();
+        void OnReset(object sender, System.EventArgs e)
+        {
+            PresentationParameters p = Game.GraphicsDevice.PresentationParameters;
+            resets.Add((p.BackBufferWidth, p.BackBufferHeight, p.MultiSampleCount, p.DepthStencilFormat));
+        }
+        ApplyGraphicsAndRestore(1f, from, enableUIScale: false, () =>
+        {
+            GlobalStats.WindowsScaling = 2f;
+            GraphicsSettings settings = CurrentWindow();
+            (settings.Mode, settings.Width, settings.Height, settings.EnableUIScale) = (to, 640, 480, false);
+            Game.Graphics.DeviceReset += OnReset;
+            try { ApplyGraphics(settings); }
+            finally { Game.Graphics.DeviceReset -= OnReset; }
+            Assert.AreEqual((640, 480), BackBuffer(), "setup");
+            Assert.AreNotEqual(DepthFormat.None, Game.GraphicsDevice.PresentationParameters.DepthStencilFormat, "the window ends with its depth");
+            foreach (var r in resets)
+                if (r.W * r.H > 640 * 480)
+                    Assert.AreEqual((0, DepthFormat.None), (r.MultiSamples, r.Depth), $"a {r.W}x{r.H} reset on the way");
+        });
+    }
+
+    [TestMethod]
     public void AWindowAsBigAsTheDisplayAllowsIsStretchedEvenlyAndTheMouseFollowsIt()
     {
         (int displayW, int displayH) = Game.DisplaySize;

@@ -340,7 +340,8 @@ namespace Ship_Game
             bool presentStretched = !fullscreen && !settings.EnableUIScale && (windowWidth != settings.Width || windowHeight != settings.Height);
             (int backBufferWidth, int backBufferHeight) = fullscreen ? (currentMode.Width, currentMode.Height)
                 : presentStretched ? (settings.Width, settings.Height) : (windowWidth, windowHeight);
-            PrepareScreenFormats(settings, fullscreen, backBufferWidth, backBufferHeight);
+            Graphics.PreferMultiSampling = false;
+            Graphics.PreferredDepthStencilFormat = DepthFormat.None;
 
             // the border is set before the backbuffer size: changing it fires a resize, and MonoGame then takes the form's size as the backbuffer's
             SetBorder(form, settings.Mode);
