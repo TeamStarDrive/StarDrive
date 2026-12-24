@@ -606,9 +606,13 @@ namespace Ship_Game.Gameplay
             if (!Owner.IsInsideFiringArc(this, destination))
                 return false;
 
-            // chain lightning locks on a ship; it never fires at a point or at missiles
-            if (ChainLightning && target is not Ship && target is not ShipModule)
-                return false;
+            // chain lightning locks on a ship it may strike; it never fires at a point or at missiles
+            if (ChainLightning)
+            {
+                Ship ship = target as Ship ?? (target as ShipModule)?.GetParent();
+                if (ship == null || !CanChainStrike(ship, Owner.Loyalty))
+                    return false;
+            }
 
             PrepareToFire();
 

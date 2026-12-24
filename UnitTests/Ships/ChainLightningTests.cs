@@ -934,6 +934,20 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AChainWeaponSpendsNothingOnATargetItMayNotStrike()
+    {
+        var fireBeam = typeof(Weapon).GetMethod("FireBeam", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        RunObjectsSim(TestSimStep);
+        enemy.engineState = Ship.MoveState.Warp; // it warped away after the target scan
+        float cooldown = Chain.CooldownTimer, power = Shooter.PowerCurrent;
+        bool fired = (bool)fireBeam.Invoke(Chain, new object[] { Chain.Module.Position, enemy.Position, enemy });
+        Assert.IsFalse(fired, "no bolt at a ship it may not strike");
+        AssertEqual(cooldown, Chain.CooldownTimer, "no shot used up");
+        AssertEqual(power, Shooter.PowerCurrent, "no power spent");
+    }
+
+    [TestMethod]
     public void TheBoltLetsGoOfATargetOutOfReach()
     {
         Ship enemy = SpawnAt(Enemy, 0f, -1000f);
