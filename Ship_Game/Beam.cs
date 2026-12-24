@@ -178,6 +178,12 @@ namespace Ship_Game
             }
         }
 
+        protected virtual void GoOut()
+        {
+            Die(null, false);
+            Duration = 0f;
+        }
+
         public static void UpdateBeamEffect(UniverseScreen u)
         {
             BeamEffect.Parameters["View"].SetValue(u.View);
@@ -337,8 +343,7 @@ namespace Ship_Game
             // a beam goes out at once when its emitter is destroyed or unpowered, or its ship dies, runs out of power or comes apart
             if (Module == null || !Module.Active || !Module.Powered || Owner?.Active != true || Owner.Dying || Owner.OutOfPower || Owner.Dismantling)
             {
-                Die(null, false);
-                Duration = 0f;
+                GoOut();
                 return;
             }
 
@@ -353,15 +358,13 @@ namespace Ship_Game
             if (Owner.PowerCurrent < 0f)
             {
                 Owner.PowerCurrent = 0f;
-                Die(null, false);
-                Duration = 0f;
+                GoOut();
                 return;
             }
 
             if (Owner.engineState == Ship.MoveState.Warp || TargetShip?.engineState == Ship.MoveState.Warp)
             {
-                Die(null, false);
-                Duration = 0f;
+                GoOut();
                 return;
             }
 

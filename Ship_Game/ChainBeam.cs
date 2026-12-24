@@ -110,21 +110,36 @@ namespace Ship_Game
             return Source.InRadius(target.Position, Range + target.Radius) ? target : null;
         }
 
+        // its shooter let go of it: no more pulses, but the jumps on their way still land
+        bool Released;
+
+        protected override void GoOut()
+        {
+            PulsesLeftVal = 0;
+            Released = true;
+            if (NumPending == 0)
+                base.GoOut();
+        }
+
         public override void Update(FixedSimTime timeStep)
         {
-            base.Update(timeStep);
+            if (!Released)
+                base.Update(timeStep);
             if (!Active)
                 return;
 
-            Ship target = LockedTarget();
-            if (target == null)
+            if (!Released)
             {
-                PulsesLeftVal = 0;
-            }
-            else
-            {
-                SetActualHitDestination((Target ?? target).Position);
-                UpdatePosition();
+                Ship target = LockedTarget();
+                if (target == null)
+                {
+                    PulsesLeftVal = 0;
+                }
+                else
+                {
+                    SetActualHitDestination((Target ?? target).Position);
+                    UpdatePosition();
+                }
             }
 
             if (PulsesLeftVal == 0 && NumPending == 0)

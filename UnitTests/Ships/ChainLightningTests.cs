@@ -315,6 +315,28 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void JumpsOnTheirWayStillLandWhenTheShooterGoesToWarp()
+    {
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        Ship second = SpawnAt(Enemy, 0f, -1400f);
+        Ship third = SpawnAt(Enemy, 0f, -1800f);
+        ChainBeam bolt = FireCrawling(first);
+        RunCrawling(bolt, 0.81f); // the first pulse: its jumps set off
+        Assert.IsTrue(bolt.JumpsOnTheirWay > 0, "setup: jumps on their way");
+        float firstBefore = Toughness(first), secondBefore = Toughness(second), thirdBefore = Toughness(third);
+
+        Shooter.engineState = Ship.MoveState.Warp;
+        RunCrawling(bolt, 0.16f);
+        Assert.IsTrue(bolt.Active, "the bolt waits for its last jump");
+        Assert.IsTrue(Toughness(second) < secondBefore, "the first jump still lands");
+
+        RunCrawling(bolt, 0.5f);
+        Assert.IsTrue(Toughness(third) < thirdBefore, "and so does the second");
+        AssertEqual(firstBefore, Toughness(first), "no more pulses strike the target");
+        Assert.IsFalse(bolt.Active, "the bolt ends once nothing is left on its way");
+    }
+
+    [TestMethod]
     public void TheTipCrawlsOnceThenStaysOnTheTarget()
     {
         Ship enemy = SpawnAt(Enemy, 0f, -1000f);
