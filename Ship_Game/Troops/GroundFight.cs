@@ -391,6 +391,7 @@ namespace Ship_Game
 
         public static void ClearFightState(Troop troop)
         {
+            troop.FallingBack = false;
             if (troop.Units == null)
                 return;
 
@@ -552,6 +553,7 @@ namespace Ship_Game
                 Troop troop = troops[index];
                 if (troop.Units == null || troop.IsDead)
                     continue;
+                CheckFallBack(planet, troop);
                 for (int u = 0; u < troop.Units.Count; ++u)
                 {
                     TroopUnit unit = troop.Units[u];
@@ -565,9 +567,95 @@ namespace Ship_Game
                 UpdateBuildings(planet, dt);
 
             RemoveDeadTroops(planet);
+            LaunchFallenBack(planet);
             if (!HasFight(planet) && field.ShotsInFlight == null)
                 EndFight(planet);
             return true;
+        }
+
+        public const float FallBackDepth = 10f;
+
+        static bool CanFallBack(Planet planet, Troop troop)
+        {
+            if (!OnOwnersSide(troop, planet) && !ResourceManager.ShipTemplateExists(troop.Loyalty.data.DefaultTroopShip))
+                return false;
+            for (int u = 0; u < troop.Units.Count; ++u)
+            {
+                TroopUnit unit = troop.Units[u];
+                if (unit.Alive && !(troop.SpeedOf(unit) > 0f))
+                    return false;
+            }
+            return true;
+        }
+
+        static void CheckFallBack(Planet planet, Troop troop)
+        {
+            if (troop.FallingBack || !troop.BelowFallBackShare(OnOwnersSide(troop, planet)))
+                return;
+            if (Fights(planet, troop) && CanFallBack(planet, troop))
+                troop.FallingBack = true;
+        }
+
+        static void LaunchFallenBack(Planet planet)
+        {
+            Array<Troop> troops = planet.Troops.FieldTroops;
+            for (int i = troops.Count - 1; i >= 0; --i)
+            {
+                Troop troop = troops[i];
+                if (troop.FallingBack && AllInStaging(troop))
+                    troop.LaunchFallenBack();
+            }
+        }
+
+        static bool AllInStaging(Troop troop)
+        {
+            for (int u = 0; u < troop.Units.Count; ++u)
+            {
+                TroopUnit unit = troop.Units[u];
+                if (unit.Alive && !InStaging(unit))
+                    return false;
+            }
+            return true;
+        }
+
+        static void FallBack(Planet planet, Troop troop, TroopUnit unit, float dt)
+        {
+            unit.Cooldown = CooledDown(unit.Cooldown, unit.SalvoLeft, dt);
+            float x = unit.X;
+            float stop = StagingWidth - FallBackDepth;
+            if (x > stop)
+                unit.X = Math.Max(x - troop.SpeedOf(unit) * dt, stop);
+            unit.Moving = unit.X < x;
+
+            if (InStaging(unit))
+            {
+                if (unit.MoreWeapons != null)
+                {
+                    unit.EnsureMoreWeaponState();
+                    for (int i = 0; i < unit.MoreWeapons.Length; ++i)
+                        unit.MoreCooldowns[i] = CooledDown(unit.MoreCooldowns[i], unit.MoreSalvoLeft[i], dt);
+                }
+                return;
+            }
+            FireInReach(planet, troop, unit, dt);
+        }
+
+        static void BackAway(Planet planet, Troop troop, TroopUnit unit, float dt)
+        {
+            unit.Cooldown = CooledDown(unit.Cooldown, unit.SalvoLeft, dt);
+            float x = unit.X;
+            if (x < GroundField.BuildingBackX)
+                unit.X = Math.Min(x + troop.SpeedOf(unit) * BackOffSpeedShare * dt, GroundField.BuildingBackX);
+            unit.Moving = unit.X > x;
+            FireInReach(planet, troop, unit, dt);
+        }
+
+        static void FireInReach(Planet planet, Troop troop, TroopUnit unit, float dt)
+        {
+            if (troop.UnitWeapon(unit) is { } weapon)
+                FireStanding(planet, troop, unit, weapon);
+            if (unit.MoreWeapons != null)
+                UpdateMoreWeapons(planet, troop, unit, dt);
         }
 
         static void PlaceLateSquads(Planet planet)
@@ -633,6 +721,14 @@ namespace Ship_Game
 
         static void UpdateUnit(Planet planet, Troop troop, TroopUnit unit, float dt)
         {
+            if (troop.FallingBack)
+            {
+                if (OnOwnersSide(troop, planet))
+                    BackAway(planet, troop, unit, dt);
+                else
+                    FallBack(planet, troop, unit, dt);
+                return;
+            }
             if (InStaging(unit))
             {
                 CrossStaging(troop, unit, dt);
@@ -1592,7 +1688,7 @@ namespace Ship_Game
             if (beam.ShooterBuilding != null)
                 return Stands(planet, beam.ShooterBuilding) && planet.Owner == beam.Owner;
 
-            return beam.ShooterUnit != null && beam.ShooterUnit.Alive && beam.ShooterTroop != null
+            return beam.ShooterUnit != null && beam.ShooterUnit.Alive && !InStaging(beam.ShooterUnit) && beam.ShooterTroop != null
                 && !beam.ShooterTroop.IsDead && beam.ShooterTroop.Loyalty == beam.Owner
                 && planet.Troops.Contains(beam.ShooterTroop);
         }
@@ -1603,8 +1699,8 @@ namespace Ship_Game
             if (beam.TargetBuilding != null)
                 return Stands(planet, beam.TargetBuilding) && AtWar(beam.Owner, planet.Owner);
 
-            return beam.TargetUnit != null && beam.TargetUnit.Alive && SquadOf(planet, beam.TargetUnit, out targetTroop)
-                && AtWar(beam.Owner, targetTroop.Loyalty);
+            return beam.TargetUnit != null && beam.TargetUnit.Alive && !InStaging(beam.TargetUnit)
+                && SquadOf(planet, beam.TargetUnit, out targetTroop) && AtWar(beam.Owner, targetTroop.Loyalty);
         }
 
         static bool SwingBeam(Planet planet, GroundBeam beam, IWeaponTemplate weapon, out Troop targetTroop)
@@ -1792,7 +1888,7 @@ namespace Ship_Game
             Troop targetTroop = null;
             bool onTarget = targetBuilding != null
                 ? Stands(planet, targetBuilding) && AtWar(owner, planet.Owner)
-                : targetUnit != null && targetUnit.Alive && SquadOf(planet, targetUnit, out targetTroop)
+                : targetUnit != null && targetUnit.Alive && !InStaging(targetUnit) && SquadOf(planet, targetUnit, out targetTroop)
                   && AtWar(owner, targetTroop.Loyalty);
             if (!onTarget)
             {

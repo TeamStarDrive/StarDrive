@@ -45,6 +45,7 @@ namespace Ship_Game
         [StarData] public bool facingRight;
         [StarData] public string Description;
         [StarData] public bool LandedThisTurn;
+        [StarData] public bool FallingBack;
         [StarData] public string TexturePath;
         [StarData] public int WhichFrame = 1;
         [StarData] public int HardAttack;
@@ -476,6 +477,9 @@ namespace Ship_Game
         [XmlIgnore] public float MaxHP => TotalUnits * UnitMaxHP;
 
         [XmlIgnore] public bool IsDead => HP <= 0f;
+
+        public bool BelowFallBackShare(bool defending)
+            => Loyalty != null && HP < Loyalty.FallBackShare(this, defending) * MaxHP;
 
         [XmlIgnore] public float Strength
         {
@@ -1158,6 +1162,32 @@ namespace Ship_Game
             HostPlanet = null;
             return troopShip;
         }
+
+        internal void LaunchFallenBack()
+        {
+            Planet planet = HostPlanet;
+            if (planet == null || !planet.Troops.TryRemoveTroop(this, quiet: true))
+                return;
+
+            LandedThisTurn = false;
+            Ship troopShip = CreateShipForTroop(planet);
+            HostPlanet = null;
+            if (troopShip != null)
+                FlyToHeal(troopShip);
+        }
+
+        static void FlyToHeal(Ship troopShip)
+        {
+            Empire owner = troopShip.Loyalty;
+            if (owner.FindShipAt(troopShip.Position, troopShip.SensorRange, out Ship hospital, HasSickbayWithRoom))
+                troopShip.AI.OrderRebaseToShip(hospital);
+            else if (!owner.isPlayer)
+                troopShip.AI.OrderRebaseToNearest();
+        }
+
+        static bool HasSickbayWithRoom(Ship ship)
+            => ship.Active && ship.HealPerTurn >= 1f && !ship.IsLanding && !ship.TroopsAreBoardingShip
+               && ship.Carrier.NumTroopsInShipAndInSpace + ship.NumTroopsRebasingHere < ship.TroopCapacity;
 
         Ship CreateShipForTroop(Planet planet)
         {

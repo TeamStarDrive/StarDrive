@@ -50,7 +50,27 @@ namespace Ship_Game
                 GarrisonInfantry = IsDoctrineSettingValid(doctrine.GarrisonInfantry, vehicles: false) ? doctrine.GarrisonInfantry : BalancedAutomatic,
                 GarrisonVehicles = IsDoctrineSettingValid(doctrine.GarrisonVehicles, vehicles: true) ? doctrine.GarrisonVehicles : BalancedAutomatic,
                 GarrisonVehiclePercent = Math.Clamp(doctrine.GarrisonVehiclePercent, 0, 100),
+                AttackInfantryPercent = doctrine.ResolvePercent(GroundMount.Infantry, defending: false),
+                AttackVehiclesPercent = doctrine.ResolvePercent(GroundMount.GroundVehicle, defending: false),
+                AttackAirbornePercent = doctrine.ResolvePercent(GroundMount.Airborne, defending: false),
+                DefendInfantryPercent = doctrine.ResolvePercent(GroundMount.Infantry, defending: true),
+                DefendVehiclesPercent = doctrine.ResolvePercent(GroundMount.GroundVehicle, defending: true),
+                DefendAirbornePercent = doctrine.ResolvePercent(GroundMount.Airborne, defending: true),
             };
+        }
+
+        public float FallBackShare(Troop troop, bool defending)
+        {
+            if (IsFaction)
+                return 0f;
+            int percent;
+            if (isPlayer)
+                percent = Doctrine?.ResolvePercent(troop.MountKind, defending) ?? TroopDoctrine.DefaultResolvePercent;
+            else if (PersonalityModifiers is { } personality)
+                percent = defending ? personality.DefendResolve : personality.AttackResolve;
+            else
+                percent = TroopDoctrine.DefaultResolvePercent;
+            return percent / 100f;
         }
 
         string[] FilledColumn(string[] settings, bool vehicles)

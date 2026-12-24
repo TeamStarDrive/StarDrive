@@ -443,11 +443,11 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 - Every squad on a planet fights on one field, the whole planet's (3271): 250 x 120, a staging area 50 wide at its
   left and the battlefield, 200 x 120 (3296). Squads of empires that do not own the planet enter in the staging area,
-  in a lane, and walk across it; nobody stops in it, fires from it or fires into it, and a unit that cannot move
-  enters at its edge. The owner's side and its allies enter at the right end and never go into the staging area.
-  Squads already on the planet when a fight starts take the garrison's spots just in front of the combat buildings,
-  or the invaders' spots just past the staging area; a fight on a planet whose squads already stand on the field,
-  with shots still flying, leaves them where they stand.
+  in a lane, and walk across it; nobody stops in it but a squad falling back, fires from it or fires into it, and a
+  unit that cannot move enters at its edge. The owner's side and its allies enter at the right end and never go into
+  the staging area. Squads already on the planet when a fight starts take the garrison's spots just in front of the
+  combat buildings, or the invaders' spots just past the staging area; a fight on a planet whose squads already stand
+  on the field, with shots still flying, leaves them where they stand.
 - The combat buildings stand in a block at the battlefield's right end, 12 across, in columns of 5 rows 24 apart and
   20 apart from the right end toward the attackers, each scattered up to 4 off its row; the buildings without weapons,
   such as shields, stand at the back (3300, 3303). The other buildings are not on the field, except an event's
@@ -482,6 +482,24 @@ A tech unlocks pieces as it unlocks ground weapons:
   hits at 15% less of its chance (after the falloff with distance), less 1.5 points for each level of its squad, so
   nothing at level 10. A guided weapon (`Tag_Guided`) and a unit wearing a `Stabilized` piece lose nothing; a unit
   standing still, a unit at speed 0 and a combat building never lose it (3230).
+- A squad falls back once its living units' HP is below its share of the squad's full HP, its dead counting as lost
+  (3589). The player's shares are the Troop Doctrine's, one for attacking and one for defending for each of infantry,
+  vehicle and airborne squads, 0% (never) to 50%, 25% by default (3602); the page to set them comes with phase 6,
+  step 2, part 4. The AI's come from its personality, the same for every kind of squad (3617). Attackers, the squads
+  not on the owner's side, turn their backs and walk straight to the staging area at their full speed, firing at what
+  is in reach on the move, and stop 10 inside it; a unit inside is safe, no shot or beam hurting it and its own beam
+  ending, and the squad launches when its last living unit is in (3588, 3591). Its troop ship flies to the nearest ship
+  of its empire within its sensor range with a sickbay, room for a squad, the squads out in its assault shuttles
+  counting, and no boarders aboard; with none, the AI's goes to its nearest safe planet with room and the player's waits
+  in orbit (3592). Defenders, the owner's side with its allies, back away facing the enemy at three quarters of their
+  speed, firing, to the rightmost spot of the combat buildings' block, 6 in from the field's right end, whether or not
+  buildings stand there, and stand there firing until the fight ends; one already behind that line stands where it is
+  (3601, 3605-3607, 3616). Only a squad in the fight falls back, one at war with an enemy squad on the field or with
+  the owner's combat buildings (3622). A squad holds while one of its living units cannot move, falling back once none
+  is stuck (3588, 3612, 3623); the squads of factions hold, attacking or defending, and so does an attacking squad whose
+  empire's troop ship design does not exist, while a major empire's creature squads fall back like any other (3598,
+  3611, 3618). A squad that lands below its share falls back at once. When the fight ends a squad falling back stops
+  and stays (3597).
 - A target's speed, its body's with what its weapons and pieces add, comes off every shot's hit chance, whether the
   target moves or not, as it is taking evasive action: off the weapon's own chance, before a piece's `HitChanceBonus`,
   the falloff with distance and the moving-fire penalty (3490, 3492). A guided weapon loses nothing, and neither does a
@@ -771,7 +789,11 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 - Boarding with squads of units (3186, designed by 3564-3577; infantry boarding, the internal defenses, the fight,
   the sickbays and the Intruders view are built, 3564-3577, 3579, 3580, 3582-3586). A badly wounded squad falling
-  back to the staging area to launch (3297). Premade troop designs for each race at its tech tiers (3581).
+  back, attackers to the staging area to launch and defenders to their combat buildings, at shares the player sets on
+  the Troop Doctrine page's Resolve tab and the AI's personality sets (3297, designed by 3588-3618, 3622, 3623;
+  falling back on the field is built, the Resolve tab to come); no wounded squad landing as an attacker; and squads
+  healing aboard ships without a sickbay, and 10 HP a turn on planets. Premade troop designs for each race at its tech
+  tiers (3581).
 - The colony screen's troops tab (3298), what it shows to be decided, and bombing on the field (3318).
 - Battle progress on the colony screen in place of the planet's grid (3530), and air defense in place of landing
   injuries (3525, 3529).
@@ -1205,7 +1227,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3294 | A: a vehicle's wreck starts to fade only once its 5 s of flames are over, counted from when it lands for an airborne one, even when its death ends the fight; before, the fight's last vehicle faded at once while its fire burned on, and an airborne one faded as it fell (Gilad, 2026-12-18; from the phase 4 PR review). Amends 3283. |
 | 3295 | A: a colony that starts training squads (a barracks built, or a colony with one gained) starts the AI's refit check again, so squads on it that qualify refit there; squads on colonies that cannot train squads still never keep the check going (3162 kept). Counting them as waiting, which the PR review suggested, would run the check every turn while an AI holds a colony without a barracks (Gilad, 2026-12-18; from the review of the PR review's fixes). |
 | 3296 | The planet's field is 250 x 120: its left 50 is a staging area where the attackers enter, and the 200 x 120 battlefield of 3271 lies to its right. A unit cannot stop in the staging area but moves on until it is out of it, it cannot fire from it, and nothing can fire into it (Gilad, 2026-12-18). The defenders never go into it (Claude, with the choice). |
-| 3297 | Retreat comes in phase 6: a badly wounded squad may fall back into the staging area and launch to space from there (Gilad, 2026-12-18). |
+| 3297 | Retreat comes in phase 6: a badly wounded squad may fall back into the staging area and launch to space from there (Gilad, 2026-12-18). [Designed in 3588-3618, 3622 and 3623.] |
 | 3298 | The colony screen gets a tab listing the troops on the planet, which the player toggles with the tile map, each row with a button that launches its squad, in place of the troops drawn on their tiles (Gilad, 2026-12-18). [Amended by 3313: the squads are drawn on their tiles again, and what the tab shows is decided later. Moved to phase 6 by 3318.] |
 | 3299 | B: the field is drawn over the whole screen with the side panels folded into a bar, at 8.2 px a field unit on a 1920 x 1080 screen, a soldier's frame 55 px. The staging area adds 50 to its width at the same scale, so the field is wider than the screen and the view scrolls along it (Gilad, 2026-12-18; over A, the whole 250 x 120 on the screen at 6.8 px). [Amended by 3311: the field is fitted to the screen, with no scrolling. Amended by 3395: no bar.] |
 | 3300 | A combat building on the field is 12 across, 75% of the zoomed tile's 16 (Gilad, 2026-12-18; over 16 and 10 across, from a sheet with 20 and 35 buildings). |
@@ -1453,6 +1475,39 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3584 | The internal defenses' hits are critical 5% of the time, as a weapon's are, getting past the boarder's armor; `BoardingDefenseCritChance` in `Globals.yaml`, 0 to 100 (Gilad, 2026-12-23). |
 | 3585 | The Intruders view colors its sides as the troop count beside it does: the player's side and its allies' green, their foes red; in a fight between two others the boarders are red and the defenders gray. The title is in the boarders' color (Gilad, 2026-12-23, A on the preview sheet; the case of two others confirmed 2026-12-24). |
 | 3586 | A: while boarders are aboard, the ship info panel's troop count gives the boarders' squads, then the crew's, in the Intruders view's colors (3585), so the two always agree; it gave the AI's squads in red and then the player's in green, which on a ship the player does not own showed the boarders as the player's. B kept the count and limited the doc's claim to the player's own fights (Gilad, 2026-12-24). |
+| 3588 | A: a squad may fall back (3297) only if it entered through the staging area, so not on the planet owner's side, and every one of its units can move; on a planet with no owner every squad came in that way. The owner's side has no staging area and heals at home after the fight, and a boarding fight stays a fight to the end. B let the defenders launch from where they stand (Gilad, 2026-12-24). [Amended by 3601: the defenders fall back too, to their combat buildings, and stand there; by 3598 and 3611: factions never fall back.] |
+| 3589 | B: a squad falls back on its own when its living units' HP falls below a share of the squad's full HP, its dead counting as lost. The player sets the share on the Armory's Troop Doctrine page with three sliders, for infantry, vehicle and airborne squads, from 0% (never) to 50% in steps of 5%, 25% by default; the AI's squads fall back at 25% for now. A squad that lands already below its share fights on until it is ordered back. A was one `Globals.yaml` share for every empire, C no falling back on its own (Gilad, 2026-12-24). [Amended by 3602: six sliders, Attacking and Defending, on the Resolve tab (3595, 3600); by 3617: the AI's shares come from its personality; by 3599: a squad below its share does not land as an attacker, so the rule that one landing below it fights on goes.] |
+| 3590 | A: during a fight, the Launch button on the row of a player's squad that can fall back reads Retreat and orders it back at once, whatever its HP, even if it landed this turn; while it walks back the button stays in place, grayed, and reads Retreating. No notification. B had no button (Gilad, 2026-12-24). [Reversed by 3614: no Retreat button.] |
+| 3591 | A: a squad falling back stops picking targets, its units turn their backs on the enemy and walk straight to the staging area at their full speed, firing at what is in reach with the moving-fire penalty, and can be shot until they are inside it; a unit is safe once there, and the squad launches when its last living unit gets there. B held their fire, C launched the squad at once (Gilad, 2026-12-24; turning their backs, for the full speed, is his). |
+| 3592 | A: a squad that fell back flies to the nearest ship of its empire within its sensor range that has a sickbay and room for a squad; with none, the AI's goes to its nearest safe planet with room and the player's waits in orbit for orders. Settles the question of 3575. B left it in orbit for the player or the AI to send on (Gilad, 2026-12-24). |
+| 3593 | A: the AI's squads fall back by the same rules, going by its own squads' HP only, and the AI sends no squad below its share to land. B had them fight to the end (Gilad, 2026-12-24). [Its landing rule is 3599's, for the player too, at every landing order (3610); the AI's shares are 3617's.] |
+| 3594 | A: falling back goes on the Codex step's list, and the Retreat and Retreating button texts and the button's tooltip take new text ids from 7632 (Gilad, 2026-12-24). [No button texts since 3614; the Resolve tab's texts take the ids.] |
+| 3595 | A: the shares' sliders go on a third tab of the Troop Doctrine page's slots panel, beside Ships and Garrison, named Resolve (3600). B put them under the Garrison tab, whose squads never fell back then and whose panel they overran at 1080, C in a row under the Ships grid (Gilad, 2026-12-24, from a preview sheet). |
+| 3596 | A: a slider at 0% reads Never; the slider's zero text, which only worked for whole numbers, works for a percent slider. B read 0% (Gilad, 2026-12-24). |
+| 3597 | A: a squad falling back when its fight ends stops falling back and stays on the planet, nothing being left to fall back from. B launched it anyway. Found by part 1's review: the flag outlived the fight, and at the next invasion the planet's new owner's squad walked into the staging area (Gilad, 2026-12-24). |
+| 3598 | A: factions' squads, the event guardians, Remnants and pirates among them, never fall back, and a major empire's squads fall back only if its troop ship design exists. B gave each faction somewhere to go. Found by part 1's review: every empire's troop ship name is filled, so the guardians fell back and scuttled their ship, and Remnant squads launched in a Vulcan Scout (Gilad, 2026-12-24). |
+| 3599 | A: no squad below its share lands as an attacker, the player's too; a squad that landing injuries push below its share falls back like any other. Replaces 3589's rule that a squad landing below its share fights on (Gilad, 2026-12-24). |
+| 3600 | The Troop Doctrine page's tab for the shares is named Resolve (Gilad, 2026-12-24; over Perseverance, Morale and Fall Back). |
+| 3601 | The defenders, the owner's side with its allies, fall back too: backwards, to the rightmost spot of the combat buildings' block, where they stand their ground. Amends 3588 (Gilad, 2026-12-24). |
+| 3602 | The Resolve tab has two groups, Attacking and Defending, each with an infantry, a vehicle and an airborne slider, all 25% by default, with pictures of a soldier, a tank and an airborne unit in place of long labels. Amends 3589's three sliders (Gilad, 2026-12-24). |
+| 3603 | Squads aboard a ship heal without a sickbay: an infantry squad on a ship with no sickbay, and a vehicle squad on any ship, its hangar crews mending it (3608's amounts). Sickbays heal infantry only (Gilad, 2026-12-24). |
+| 3604 | A squad on a planet heals 10 HP a turn, not 20 (Gilad, 2026-12-24). |
+| 3605 | A: defenders back away facing the enemy at three quarters of their speed, firing, as units back away from a near enemy (3386). B turned their backs at full speed (Gilad, 2026-12-24). |
+| 3606 | A: they stop at the rightmost spot of the combat buildings' block, whether or not buildings stand there. B was the field's right edge (Gilad, 2026-12-24; the spot with no buildings is his). |
+| 3607 | A: there they stand and fire at what comes into reach until the fight ends, the mark then clearing (3597). B had them rejoin the fight once healed above their share (Gilad, 2026-12-24). |
+| 3608 | A: the heals stay pools per squad, as today's: 10 HP a turn for a squad on a planet, 2 HP a turn for an infantry squad aboard a ship with no sickbay and 5 HP a turn for a vehicle squad aboard a ship. B was per unit (Gilad, 2026-12-24; 2 HP over 1). |
+| 3609 | A: the heals aboard run in space combat too, as sickbays do (3576), and a colony's supply heal adds to them once the ship's combat is over. B healed only out of combat (Gilad, 2026-12-24). |
+| 3610 | A: 3599's rule sits at every landing order: the combat screen's Land button is grayed with a tooltip and Land All skips such squads, right-click orders and fleet invasions do not send a ship whose squads are all below their share, a carrier's shuttles leave them aboard, and the landing step keeps a guard last. Landing injuries get no special handling, air defense replacing them (3525). B refused only at the landing step (Gilad, 2026-12-24). |
+| 3611 | A: factions' squads defending hold to the end too, as their attackers do (3598). B let them fall back to their buildings (Gilad, 2026-12-24). |
+| 3612 | A: a defending squad with a unit that cannot move holds where it is, as an attacking one does (3588). B moved back the units that can walk (Gilad, 2026-12-24). |
+| 3613 | A: a wounded squad may land on its own or an ally's planet, 3599 holding only for landing as an attacker; in a fight it joins the defenders, falling back at once when below its Defending share. B refused it while a fight is on (Gilad, 2026-12-24). |
+| 3614 | No Retreat button: once an attack is committed, falling back is automatic. Reverses 3590 (Gilad, 2026-12-24). |
+| 3615 | A: a colony's supply heal keeps healing the vehicle squads aboard ships too, being its crews' work, not a sickbay's. B healed infantry only (Gilad, 2026-12-24). |
+| 3616 | A: a defending squad already behind the line stands where it is, as an attacker already inside the staging area does (Gilad, 2026-12-24). |
+| 3617 | A: the AI's shares come from its personality modifiers, `AttackResolve` and `DefendResolve`, for every kind of squad: Aggressive 15% attacking and 25% defending, Ruthless 10% and 15%, Xenophobic 20% and 5%, Cunning 35% and 30%, Honorable 25% and 10%, Pacifist 40% and 20%, any other 25% and 25%. B was 25% for every personality (Gilad, 2026-12-24). |
+| 3618 | A: a major empire's creature squads fall back like any other squad; a faction's never do (3598). B kept the first version's rule that creature squads never fall back (Gilad, 2026-12-24). |
+| 3622 | A: only a squad in the fight falls back, one at war with an enemy squad on the field or with the owner's combat buildings; a wounded squad at war with nobody there stays. B checked every squad on the field. Found by part 1's review (Gilad, 2026-12-24). |
+| 3623 | B: a squad that holds because one of its units cannot move is checked again each turn of the fight and falls back once no living unit of it is stuck, as 3588 and 3612 read. A held it for the rest of the fight. Found by part 1's review (Gilad, 2026-12-24). |
 
 ## How ground combat worked before Saturn
 
@@ -2349,7 +2404,35 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     3572); flashes on the hull of a ship with a fight aboard (3571). Built in part 5, in the look of the preview's A:
     the player's side green and its foes red, the title in the boarders' color.
 - [ ] **2. Retreat.** A badly wounded squad may fall back into the staging area and launch to space from there (3297).
-  To decide with it: whether a squad falling back flies to a ship with a sickbay and room first (3575).
+  Designed 2026-12-24 (3588-3618, 3622, 3623):
+  - A squad in the fight falls back on its own once its living units' HP is below its share of the squad's full HP,
+    its dead counting as lost (3589, 3622). Falling back is automatic; there is no button (3614).
+  - The shares: the player sets them on the Troop Doctrine page's Resolve tab, a third beside Ships and Garrison, in two
+    groups, Attacking and Defending, each with an infantry, a vehicle and an airborne slider, pictures in place of long
+    labels, 0% (Never) to 50% in steps of 5%, 25% by default (3595, 3596, 3600, 3602). The AI's come from its
+    personality, `AttackResolve` and `DefendResolve` for every kind of squad, 10% to 40% attacking and 5% to 30%
+    defending (3617).
+  - Attackers, the squads that came in through the staging area: their units turn their backs, walk straight to the
+    staging area at full speed, firing at what is in reach on the move, shot at until inside; the squad launches when
+    its last living unit is in (3588, 3591), and flies to the nearest ship of its empire within its sensor range with a
+    sickbay and room; with none, the AI's goes to its nearest safe planet with room and the player's waits in orbit
+    (3592).
+  - Defenders, the owner's side with its allies: they back away facing the enemy at three quarters of their speed,
+    firing, to the rightmost spot of the combat buildings' block, buildings standing there or not, and stand their
+    ground there until the fight ends; one already behind that line stands where it is (3601, 3605-3607, 3616).
+  - Neither side falls back while a living unit of the squad cannot move, and it is checked again each turn (3588,
+    3612, 3623); factions never fall back, attacking or defending, nor does an attacker of a major empire without its
+    troop ship design, while a major empire's creature squads do (3598, 3611, 3618). A squad falling back when its
+    fight ends stops and stays (3597). Boarders fight to the end (3588).
+  - Landing (3599, 3610, 3613): no squad below its Attacking share lands as an attacker, at every landing order, the
+    combat screen's Land button grayed with a tooltip, Land All, right-click orders, fleet invasions and carriers'
+    shuttles leaving it out, a guard in the landing step last; on its own or an ally's planet it may land.
+  - Healing (3603, 3604, 3608, 3609, 3615), pools per squad: 10 HP a turn on a planet, not 20; aboard a ship 2 HP a turn
+    for an infantry squad with no sickbay and 5 HP for a vehicle squad, in space combat too, sickbays healing infantry
+    only and a colony's supply heal still healing both.
+  - The plan: part 1, falling back on the field for both sides with the six shares and the AI's values, 3597, 3598 and
+    part 1's review fixes, built; part 2, the landing rule; part 3, healing; part 4, the Resolve tab, after a preview
+    sheet.
 - [ ] **3. The troops tab.** The colony screen's tab listing the troops on the planet (3298), what it shows to be
   decided, perhaps fight statistics (3313), and whether the field's bar gets a Squads list with it. From phase 5,
   step 1c (3318).
@@ -2442,6 +2525,19 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     switches to the view.
   - Combined Arms and Star Trek carry their own copies of the assault bay's, the sickbay's and the Thalaron weapon's
     texts in their `GameText.yaml`, to update in their Saturn branches.
+
+  From phase 6, step 2 (3594):
+  - Falling back (3588-3618, 3622, 3623): who falls back and when, the attackers' walk to the staging area and where
+    their ship flies after, the defenders' line at their buildings, factions holding, in The Battle; the Resolve tab and
+    its six sliders in the Armory entry, and the AI's resolve by personality without numbers (no AI spoilers).
+  - Ground Combat (`CodexWarfareGroundCombatText`): "you decide which troops go down and when they come back up, and
+    they do the rest"; a wounded squad now comes back up on its own (3614).
+  - The Battle (`CodexGroundCombatBattleText`): its "Locked in the fight" paragraph says a squad "neither moves nor
+    launches", and the entry says the sides fight "until one has nothing left"; both wrong once squads fall back.
+  - Landing (`CodexGroundCombatLandingText`): a squad below its Attacking share does not land on an enemy's planet
+    (3599). Its "Troops aboard" and the planets' healing: 10 HP a turn on a planet, 2 HP aboard a ship with no sickbay
+    for infantry and 5 HP for vehicles, sickbays healing infantry only (3603, 3604, 3608); the sickbay's description
+    and its Heal stat tooltip (`IndicatesTheAmountTroopsAre`) with it.
 
   From phase 5, step 3f (found 2026-12-20):
   - The Battle (`CodexGroundCombatBattleText`), "Combat buildings": "Its weapon slots fire the vehicle weapons its

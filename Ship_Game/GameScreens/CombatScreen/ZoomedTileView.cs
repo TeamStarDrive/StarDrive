@@ -367,6 +367,8 @@ namespace Ship_Game
         {
             if (!fighting)
                 return !GroundFight.OnOwnersSide(troop, P);
+            if (troop.FallingBack && !GroundFight.OnOwnersSide(troop, P))
+                return false;
 
             TroopUnit target = unit.Target;
             Building building = unit.TargetBuilding;
