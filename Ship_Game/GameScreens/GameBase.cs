@@ -369,20 +369,10 @@ namespace Ship_Game
                     monoGameFullscreen = false;
                     presentStretched = !settings.EnableUIScale && (windowWidth != settings.Width || windowHeight != settings.Height);
                     (backBufferWidth, backBufferHeight) = presentStretched ? (settings.Width, settings.Height) : (windowWidth, windowHeight);
-                    // FormBorderStyle is already None from the Fullscreen case above,
-                    // which matches what Borderless wants — no border-restyle needed.
-                    // The "if (settings.Mode != WindowMode.Fullscreen)" block below
-                    // will now run and size/center the form correctly.
                 }
             }
 
-            // Phase 2.2: in MonoGame WindowsDX 3.8 the WinForms platform binds the
-            // backbuffer size to the form's ClientSize via a SizeChanged handler. If we
-            // call ApplyChanges() BEFORE the form has been resized, the backbuffer stays
-            // at MonoGame's 800x480 default (the SizeChanged event hasn't fired yet to
-            // override the preferred values). Result: a tiny 800x480 backbuffer
-            // presented in the corner of the oversized form. Resize the form FIRST,
-            // then call ApplySettings so the backbuffer tracks the form's ClientSize.
+            // MonoGame takes a resized window's size as the backbuffer's, so a window that isn't stretched is sized before ApplySettings, and a stretched one after it
             if (!monoGameFullscreen)
             {
                 form.WindowState = FormWindowState.Normal;
