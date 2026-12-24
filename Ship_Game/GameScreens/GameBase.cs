@@ -273,9 +273,11 @@ namespace Ship_Game
             return toScreenTarget;
         }
 
-        bool ApplySettings(ref GraphicsSettings settings, bool stretched)
+        bool ApplySettings(ref GraphicsSettings settings, bool stretched, int backBufferWidth, int backBufferHeight)
         {
-            bool toScreenTarget = PrepareScreenFormats(settings, stretched, Graphics.PreferredBackBufferWidth, Graphics.PreferredBackBufferHeight);
+            Graphics.PreferredBackBufferWidth  = backBufferWidth;
+            Graphics.PreferredBackBufferHeight = backBufferHeight;
+            bool toScreenTarget = PrepareScreenFormats(settings, stretched, backBufferWidth, backBufferHeight);
             GraphicsDevice before = Graphics.GraphicsDevice;
             Graphics.ApplyChanges();
             if (!toScreenTarget)
@@ -359,8 +361,7 @@ namespace Ship_Game
                 {
                     settings.Mode = WindowMode.Borderless;
                     presentStretched = windowWidth != settings.Width || windowHeight != settings.Height;
-                    (Graphics.PreferredBackBufferWidth, Graphics.PreferredBackBufferHeight) =
-                        presentStretched ? (settings.Width, settings.Height) : (windowWidth, windowHeight);
+                    (backBufferWidth, backBufferHeight) = presentStretched ? (settings.Width, settings.Height) : (windowWidth, windowHeight);
                     // FormBorderStyle is already None from the Fullscreen case above,
                     // which matches what Borderless wants — no border-restyle needed.
                     // The "if (settings.Mode != WindowMode.Fullscreen)" block below
@@ -382,7 +383,7 @@ namespace Ship_Game
                     SizeAndCenter(form, windowWidth, windowHeight);
             }
 
-            bool deviceChanged = ApplySettings(ref settings, settings.Mode == WindowMode.Fullscreen);
+            bool deviceChanged = ApplySettings(ref settings, settings.Mode == WindowMode.Fullscreen, backBufferWidth, backBufferHeight);
             PresentStretched = presentStretched;
             if (presentStretched)
             {

@@ -605,13 +605,15 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
-    [DataRow(WindowMode.Borderless, System.Windows.Forms.FormBorderStyle.None)]
-    [DataRow(WindowMode.Windowed, System.Windows.Forms.FormBorderStyle.Fixed3D)]
-    public void LeavingFullscreenGivesTheWindowItsOwnBorder(WindowMode mode, System.Windows.Forms.FormBorderStyle border)
+    [DataRow(1f, WindowMode.Borderless, System.Windows.Forms.FormBorderStyle.None)]
+    [DataRow(1f, WindowMode.Windowed, System.Windows.Forms.FormBorderStyle.Fixed3D)]
+    [DataRow(2f, WindowMode.Borderless, System.Windows.Forms.FormBorderStyle.None)]
+    [DataRow(2f, WindowMode.Windowed, System.Windows.Forms.FormBorderStyle.Fixed3D)]
+    public void LeavingFullscreenGivesTheWindowItsOwnBorderAndBackBuffer(float windowsScaling, WindowMode mode, System.Windows.Forms.FormBorderStyle border)
     {
         if (System.Diagnostics.Debugger.IsAttached)
             Assert.Inconclusive("under a debugger ApplyGraphics opens Fullscreen as Borderless");
-        ApplyGraphicsAndRestore(1f, WindowMode.Fullscreen, enableUIScale: false, () =>
+        ApplyGraphicsAndRestore(windowsScaling, WindowMode.Fullscreen, enableUIScale: false, () =>
         {
             Assert.IsTrue(Game.Graphics.IsFullScreen, "setup");
             GraphicsSettings settings = CurrentWindow();
@@ -619,6 +621,8 @@ public class UIScaleTests : UIScaleTestBase
             ApplyGraphics(settings);
             Assert.IsFalse(Game.Graphics.IsFullScreen);
             Assert.AreEqual(border, Game.Form.FormBorderStyle);
+            Assert.AreEqual((640, 480), BackBuffer());
+            Assert.AreEqual((640, 480), (GameBase.ScreenWidth, GameBase.ScreenHeight));
         });
     }
 
