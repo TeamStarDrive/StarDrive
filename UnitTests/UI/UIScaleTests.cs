@@ -596,6 +596,37 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
+    [DataRow(1.25f)]
+    [DataRow(2f)]
+    public void WithUIScaleOffFullscreenAbove100PercentStretchesTheBiggestResolutionsBackBufferOverTheDisplay(float windowsScaling)
+    {
+        if (System.Diagnostics.Debugger.IsAttached)
+            Assert.Inconclusive("under a debugger ApplyGraphics opens Fullscreen as Borderless");
+        (int displayW, int displayH) = Game.DisplaySize;
+        (int bw, int bh) = GameBase.BiggestResolution(false, displayW, displayH, windowsScaling);
+        ApplyGraphicsAndRestore(windowsScaling, WindowMode.Fullscreen, enableUIScale: false, () =>
+        {
+            Assert.AreEqual((displayW, displayH), (Game.Form.ClientSize.Width, Game.Form.ClientSize.Height), "a window over the display");
+            Assert.AreEqual(System.Windows.Forms.FormBorderStyle.None, Game.Form.FormBorderStyle);
+            Assert.AreEqual((bw, bh), BackBuffer(), "the biggest resolution, stretched over the display by DXGI");
+            Assert.IsNull(GameBase.ScreenTarget, "straight into the back buffer");
+            Assert.AreEqual((bw, bh), (GameBase.ScreenWidth, GameBase.ScreenHeight));
+            Assert.AreNotEqual(DepthFormat.None, Game.GraphicsDevice.PresentationParameters.DepthStencilFormat);
+            Assert.AreEqual((bw - 1, bh - 1), GameBase.WindowToScreen(displayW - 1, displayH - 1), "the mouse maps over the whole display");
+        }, bw, bh);
+        ApplyGraphicsAndRestore(windowsScaling, WindowMode.Fullscreen, enableUIScale: false, () =>
+        {
+            Assert.AreEqual((bw, bh), BackBuffer(), "a lower resolution is drawn into the same back buffer");
+            Assert.AreEqual((640, 480), (GameBase.ScreenTarget.Width, GameBase.ScreenTarget.Height), "through the game's screen, for the black bars");
+            Assert.AreEqual((640, 480), (GameBase.ScreenWidth, GameBase.ScreenHeight));
+            var picture = GameBase.FitScreen(displayW, displayH, 640, 480);
+            Assert.AreEqual((0, 0), GameBase.WindowToScreen(picture.X, picture.Y), "the mouse maps over the picture, not the bars beside it");
+            Assert.AreEqual((320, 240), GameBase.WindowToScreen(picture.X + picture.Width / 2, picture.Y + picture.Height / 2));
+            Assert.AreEqual(picture.Width / 640f, GameBase.ScreenStretch, 0.01f);
+        });
+    }
+
+    [TestMethod]
     public void AWindowAsBigAsTheDisplayAllowsIsStretchedEvenlyAndTheMouseFollowsIt()
     {
         (int displayW, int displayH) = Game.DisplaySize;
@@ -674,7 +705,7 @@ public class UIScaleTests : UIScaleTestBase
     {
         if (System.Diagnostics.Debugger.IsAttached)
             Assert.Inconclusive("under a debugger ApplyGraphics opens Fullscreen as Borderless");
-        ApplyGraphicsAndRestore(windowsScaling, WindowMode.Fullscreen, enableUIScale: false, () =>
+        ApplyGraphicsAndRestore(windowsScaling, WindowMode.Fullscreen, enableUIScale: true, () =>
         {
             Assert.IsTrue(Game.Graphics.IsFullScreen, "setup");
             GraphicsSettings settings = CurrentWindow();

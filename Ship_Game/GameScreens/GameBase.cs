@@ -176,7 +176,7 @@ namespace Ship_Game
             XnaRectangle client = Base.Window.ClientBounds;
             if (client.Width <= 0 || client.Height <= 0)
                 return false;
-            bounds = PresentStretched ? new XnaRectangle(0, 0, client.Width, client.Height)
+            bounds = PresentStretched && ScreenTarget == null ? new XnaRectangle(0, 0, client.Width, client.Height)
                                       : FitScreen(client.Width, client.Height, ScreenWidth, ScreenHeight);
             return true;
         }
@@ -333,12 +333,17 @@ namespace Ship_Game
             if (Debugger.IsAttached && settings.Mode == WindowMode.Fullscreen)
                 settings.Mode = WindowMode.Borderless;
 
-            // fullscreen is a borderless window covering the display, so its backbuffer is the display's size
+            // MonoGame's fullscreen is a borderless window covering the display, so its backbuffer is the display's size;
+            // with UI Scale off above 100% the game's own window covers the display, with the biggest resolution's backbuffer stretched over it
             bool fullscreen = settings.Mode == WindowMode.Fullscreen;
-            (int windowWidth, int windowHeight) = settings.EnableUIScale ? (settings.Width, HeightInWindow(settings.Mode, settings.Height))
+            bool windowOverDisplay = fullscreen && !settings.EnableUIScale && GlobalStats.WindowsScaling > 1f;
+            bool monoGameFullscreen = fullscreen && !windowOverDisplay;
+            (int windowWidth, int windowHeight) = windowOverDisplay ? (currentMode.Width, currentMode.Height)
+                : settings.EnableUIScale ? (settings.Width, HeightInWindow(settings.Mode, settings.Height))
                 : EnlargedByWindows(settings.Width, settings.Height, currentMode.Width, HeightInWindow(settings.Mode, currentMode.Height), GlobalStats.WindowsScaling);
-            bool presentStretched = !fullscreen && !settings.EnableUIScale && (windowWidth != settings.Width || windowHeight != settings.Height);
-            (int backBufferWidth, int backBufferHeight) = fullscreen ? (currentMode.Width, currentMode.Height)
+            bool presentStretched = windowOverDisplay || (!fullscreen && !settings.EnableUIScale && (windowWidth != settings.Width || windowHeight != settings.Height));
+            (int backBufferWidth, int backBufferHeight) = monoGameFullscreen ? (currentMode.Width, currentMode.Height)
+                : windowOverDisplay ? (maxWidth, maxHeight)
                 : presentStretched ? (settings.Width, settings.Height) : (windowWidth, windowHeight);
             Graphics.PreferMultiSampling = false;
             Graphics.PreferredDepthStencilFormat = DepthFormat.None;
@@ -350,17 +355,18 @@ namespace Ship_Game
             Graphics.PreferredBackBufferHeight = backBufferHeight;
             Graphics.SynchronizeWithVerticalRetrace = settings.VSync;
 
-            if (settings.Mode != WindowMode.Fullscreen && Graphics.IsFullScreen)
+            if (!monoGameFullscreen && Graphics.IsFullScreen)
             {
                 Graphics.ToggleFullScreen(); // Exiting fullscreen — always safe
                 SetBorder(form, settings.Mode);
             }
-            else if (settings.Mode == WindowMode.Fullscreen && !Graphics.IsFullScreen)
+            else if (monoGameFullscreen && !Graphics.IsFullScreen)
             {
                 // with no hardware mode switch DXGI is not asked for exclusive fullscreen, so this fallback is only a guard
                 if (!TryEnterFullScreen(maxAttempts: 2, retryDelayMs: 500))
                 {
                     settings.Mode = WindowMode.Borderless;
+                    monoGameFullscreen = false;
                     presentStretched = !settings.EnableUIScale && (windowWidth != settings.Width || windowHeight != settings.Height);
                     (backBufferWidth, backBufferHeight) = presentStretched ? (settings.Width, settings.Height) : (windowWidth, windowHeight);
                     // FormBorderStyle is already None from the Fullscreen case above,
@@ -377,7 +383,7 @@ namespace Ship_Game
             // override the preferred values). Result: a tiny 800x480 backbuffer
             // presented in the corner of the oversized form. Resize the form FIRST,
             // then call ApplySettings so the backbuffer tracks the form's ClientSize.
-            if (settings.Mode != WindowMode.Fullscreen)
+            if (!monoGameFullscreen)
             {
                 form.WindowState = FormWindowState.Normal;
                 if (!presentStretched)
@@ -398,7 +404,7 @@ namespace Ship_Game
                     form.ClientSize = new Size(windowWidth, windowHeight);
                 else
                     SizeAndCenter(form, windowWidth, windowHeight);
-                ScreenStretch = form.ClientSize.Width / (float)settings.Width;
+                ScreenStretch = FitScreen(form.ClientSize.Width, form.ClientSize.Height, ScreenWidth, ScreenHeight).Width / (float)ScreenWidth;
             }
 
             PresentationParameters pp = GraphicsDevice.PresentationParameters;

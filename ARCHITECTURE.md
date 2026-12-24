@@ -166,7 +166,8 @@ StarDriveGame   [Ship_Game/GameScreens/StarDriveGame.cs]
    (reads `game/Content/Audio/AudioConfig.yaml`).
 2. `ApplyGraphics(GraphicsSettings.FromGlobalStats())`: windowed, borderless or fullscreen, with a
    borderless fallback when DXGI refuses fullscreen. Fullscreen is a borderless window covering the
-   display, with a backbuffer of the display's size. A lower resolution is drawn into
+   display, with a backbuffer of the display's size, or of the biggest resolution with UI Scale off above 100%
+   (see "Windows' own scaling"). A lower resolution is drawn into
    `GameBase.ScreenTarget`, and each frame that picture is stretched over the display, keeping its shape.
    `GameBase.ScreenWidth`/`ScreenHeight` are the size the game draws at. The mouse is mapped with
    `WindowToScreen` and `ScreenToWindow`.
@@ -475,7 +476,9 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   a window has the chosen resolution's pixels, less a title bar that does not fit on the display
   (`GameBase.HeightInWindow`), so a window as big as the display can fit a smaller scale than fullscreen does. With it off, the game draws at the resolution it did before it was DPI-aware (2752x1152 on a
   3440x1440 display at 125%) into a back buffer of that size, in a window as big as Windows would have made it
-  (`GameBase.EnlargedByWindows`, no taller than a window may be). DXGI stretches the back buffer over the window as it
+  (`GameBase.EnlargedByWindows`, no taller than a window may be). Fullscreen is then the game's own borderless window
+  over the display, not MonoGame's, with a back buffer of the biggest resolution, and a lower resolution is drawn into
+  `ScreenTarget` inside it, for its black bars. DXGI stretches the back buffer over the window as it
   presents it (`GameBase.PresentStretched`), so this costs no more than before. MonoGame sizes the back buffer to a
   window that is resized, moved or restored, unless the window is the preferred size already, so the preferred size
   is set to the window's after the device is reset. `WindowToScreen`/`ScreenToWindow` convert the mouse, and the Windows cursor
