@@ -67,6 +67,7 @@ public class BeamReachTests : StarDriveTest
         (_, Weapon laser, float range) = BeamShip();
         Ship beyond = EnemyAt(laser, range + 45f);
         Ship near = SpawnShip("TEST_Vulcan Scout", Enemy, laser.Module.Position + new Vector2(300f, -(range - 400f)));
+        Assert.IsTrue(near.Modules.All(m => m.Position.Distance(laser.Module.Position) < range), "setup: every module of the near enemy is in reach");
         Assert.IsTrue(Fire(laser, beyond, near), "the beam fires at the enemy it can reach");
         AssertEqual(near, ((ShipModule)laser.FireTarget).GetParent(), "not at the main target beyond its reach");
     }
@@ -81,7 +82,27 @@ public class BeamReachTests : StarDriveTest
         enemy.Position = laser.Module.Position + new Vector2(0f, -(range + 45f));
         enemy.UpdateModulePositions(TestSimStep, forceUpdate: true);
         Assert.IsTrue(enemy.Modules.All(m => m.Position.Distance(laser.Module.Position) > range), "setup: the enemy moved out of reach");
-        laser.CooldownTimer = 0f;
+        laser.CooldownTimer = 0f; // one step later its target-change timer has not run out, so it keeps its aim
         Assert.IsFalse(Fire(laser, enemy), "a beam whose target moved out of reach since it was picked holds fire");
+        Assert.IsNull(laser.FireTarget, "and drops that aim till its next pick");
+    }
+
+    [TestMethod]
+    public void ABeamAimsOnlyAtTheModulesInReachOfAShipPartlyInRange()
+    {
+        Ship big = null;
+        for (int shot = 0; shot < 20; ++shot)
+        {
+            (_, Weapon laser, float range) = BeamShip(); // each shot from a fresh beam, which picks at once
+            big ??= SpawnShip("Proton Troopship  Mk1", Enemy, laser.Module.Position + new Vector2(0f, -(range + 20f)));
+            if (shot == 0)
+            {
+                Assert.IsTrue(big.Modules.Any(m => m.Position.Distance(laser.Module.Position) < range)
+                           && big.Modules.Any(m => m.Position.Distance(laser.Module.Position) > range + 20f),
+                              "setup: the enemy is partly in reach and partly beyond it");
+            }
+            Assert.IsTrue(Fire(laser, big), $"shot {shot}: a beam fires at a ship part of which it can reach");
+            Assert.IsTrue(laser.FireTarget.Position.Distance(laser.Module.Position) <= range, $"shot {shot}: at a module in reach");
+        }
     }
 }

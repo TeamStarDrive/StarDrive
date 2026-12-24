@@ -939,6 +939,12 @@ namespace Ship_Game.Ships
             float searchRange = projPos.SqDist(Position) + 48*48; // only pick modules that are "visible" to the projectile
             return TargetRandomInternalModule(projPos, level, searchRange);
         }
+
+        // a beam stops at its range, so it picks only among the modules within `reach` of its emitter
+        public ShipModule GetRandomInternalModuleInReach(Vector2 emitter, float reach, int level)
+        {
+            return TargetRandomInternalModule(emitter, level, reach*reach);
+        }
     }
 
     public struct ModuleQuadrant

@@ -458,7 +458,15 @@ namespace Ship_Game.Gameplay
             if (FireTarget != null)
             {
                 if (IsBeam)
-                    return FireBeam(Module.Position, FireTarget.Position, FireTarget, mustReach: true);
+                {
+                    // a module out of reach since it was picked: hold fire till the next pick
+                    if (FireTarget is ShipModule aimed && !IsPureTractor && !Module.Position.InRadius(aimed.Position, GetActualRange(Owner.Loyalty)))
+                    {
+                        ClearFireTarget();
+                        return false;
+                    }
+                    return FireBeam(Module.Position, FireTarget.Position, FireTarget);
+                }
                 else
                     return FireAtTarget(FireTarget.Position, FireTarget);
             }
@@ -555,13 +563,14 @@ namespace Ship_Game.Gameplay
                 return;
 
             Ship newTargetShip = null;
+            float reach = IsBeam ? GetActualRange(Owner.Loyalty) : 0f;
 
             if (IsPureTractor)
             {
                 newTargetShip = ShipToPull(mainTarget, potentialTargets);
             }
             // prefer our main target:
-            else if (IsTargetAliveAndInRange(mainTarget) && TargetValid(mainTarget) && PickModuleInReach(mainTarget, out ShipModule aim))
+            else if (IsTargetAliveAndInRange(mainTarget) && TargetValid(mainTarget) && PickModuleInReach(mainTarget, reach, out ShipModule aim))
             {
                 FireTarget = aim;
                 return;
@@ -573,7 +582,7 @@ namespace Ship_Game.Gameplay
                 for (int i = 0; i < potentialTargets.Length && i < maxTracking; ++i)
                 {
                     Ship potentialTarget = potentialTargets[i];
-                    if (TargetValid(potentialTarget) && IsTargetAliveAndInRange(potentialTarget) && PickModuleInReach(potentialTarget, out aim))
+                    if (TargetValid(potentialTarget) && IsTargetAliveAndInRange(potentialTarget) && PickModuleInReach(potentialTarget, reach, out aim))
                     {
                         FireTarget = aim;
                         return;
@@ -588,14 +597,18 @@ namespace Ship_Game.Gameplay
             }
         }
 
-        // a random module of the ship to aim at; a beam takes it only if it can reach it, as the ship's range check measures to its center
-        bool PickModuleInReach(Ship ship, out ShipModule module)
+        // a random module of the ship to aim at; a beam picks only among the modules within its `reach`
+        bool PickModuleInReach(Ship ship, float reach, out ShipModule module)
         {
-            module = ship.GetRandomInternalModule(this);
-            return !IsBeam || (module != null && CanBeamReach(Module.Position, module.Position));
+            if (!IsBeam)
+            {
+                module = ship.GetRandomInternalModule(this);
+                return true;
+            }
+            module = Module.Position.InRadius(ship.Position, reach + ship.Radius)
+                   ? ship.GetRandomInternalModuleInReach(Module.Position, reach, Owner.Level) : null;
+            return module != null;
         }
-
-        bool CanBeamReach(Vector2 source, Vector2 aim) => source.InRadius(aim, GetActualRange(Owner.Loyalty));
 
         public Vector2 ProjectedBeamPoint(Vector2 source, Vector2 destination, GameObject target = null)
         {
@@ -610,18 +623,11 @@ namespace Ship_Game.Gameplay
             return beamDestination;
         }
 
-        // `mustReach`: a beam fired at a target holds fire when the point it aims at is beyond its range, and picks again
-        bool FireBeam(Vector2 source, Vector2 destination, GameObject target = null, bool mustReach = false)
+        bool FireBeam(Vector2 source, Vector2 destination, GameObject target = null)
         {
             destination = ProjectedBeamPoint(source, destination, target);
             if (!Owner.IsInsideFiringArc(this, destination))
                 return false;
-            if (mustReach && !CanBeamReach(source, destination))
-            {
-                ClearFireTarget();
-                TargetChangeTimer = 0f;
-                return false;
-            }
 
             PrepareToFire();
 
