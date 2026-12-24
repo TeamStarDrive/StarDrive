@@ -565,6 +565,33 @@ namespace Ship_Game
             UpdateDesignedShip(forceUpdate:true);
         }
 
+        void LayoutBottomBar(UIButton lastLeftButton, params UIButton[] rightButtons)
+        {
+            const int boxGap = 12, minButtonGap = 8, height = 25;
+            int y = ScreenHeight - 50;
+            int n = rightButtons.Length;
+            float buttonsW = rightButtons.Sum(b => b.Width);
+            float nameRightMost = ScreenWidth - buttonsW - (n + 1) * minButtonGap;
+            float leftMost = lastLeftButton.Right + 20;
+
+            int boxW = 210;
+            float nameX = Math.Min(ScreenCenter.X, nameRightMost - boxW);
+            if (nameX - boxGap - boxW < leftMost)
+            {
+                boxW = Math.Max(100, (int)((nameRightMost - leftMost - boxGap) / 2));
+                nameX = leftMost + boxW + boxGap;
+            }
+            SearchBar = new Rectangle((int)nameX, y, boxW, height);
+
+            float gap = Math.Max(minButtonGap, (ScreenWidth - SearchBar.Right - buttonsW) / (n + 1));
+            float x = SearchBar.Right + gap;
+            foreach (UIButton button in rightButtons)
+            {
+                button.Pos = new Vector2((int)x, lastLeftButton.Y);
+                x += button.Width + gap;
+            }
+        }
+
         ButtonStyle SymmetricDesignBtnStyle  => IsSymmetricDesignMode ? ButtonStyle.Military : ButtonStyle.BigDip;
         ButtonStyle FilterModulesBtnStyle    => IsFilterOldModulesMode ? ButtonStyle.Military : ButtonStyle.BigDip;
 
@@ -585,11 +612,7 @@ namespace Ship_Game
             if (HullEditMode || EnableDebugFeatures)
                 HullEditor = Add(new HullEditorControls(this, ModuleSelectComponent.TopRight + new Vector2(50, 0)));
 
-            UIList bottomListRight = AddList(new Vector2(ScreenWidth - 250f, ScreenHeight - 50f));
-            bottomListRight.LayoutStyle = ListLayoutStyle.ResizeList;
-            bottomListRight.Direction = new Vector2(-1, 0);
-            bottomListRight.Padding = new Vector2(16f, 2f);
-            BtnSaveAs = bottomListRight.Add(ButtonStyle.Medium, GameText.SaveAs, click: b =>
+            BtnSaveAs = Button(ButtonStyle.Medium, GameText.SaveAs, click: b =>
             {
                 bool isGoodDesign = IsGoodDesign();
                 if (!HullEditMode && !isGoodDesign)
@@ -608,18 +631,19 @@ namespace Ship_Game
             });
             BtnSaveAs.Tooltip = GameText.SaveShipDesignDesc;
             BtnSaveAs.Hotkey = InputBindings.FromString("Ctrl+S");
-            bottomListRight.Add(ButtonStyle.Medium, GameText.Load, click: b =>
+            UIButton btnLoad = Button(ButtonStyle.Medium, GameText.Load, click: b =>
             {
                 if (HullEditMode)
                     ScreenManager.AddScreen(new MessageBoxScreen(this, "Load Design is not available in Hull Edit Mode"));
                 else
                     ScreenManager.AddScreen(new ShipDesignLoadScreen(this, UnlockAllFactionDesigns));
             });
-            bottomListRight.Add(ButtonStyle.Medium, GameText.ToggleOverlay, click: b =>
+            UIButton btnOverlay = Button(ButtonStyle.Medium, GameText.ToggleOverlay, click: b =>
             {
                 ToggleOverlay = !ToggleOverlay;
-            }).ClickSfx = "blip_click";
-            BtnSymmetricDesign = bottomListRight.Add(ButtonStyle.Medium, Localizer.Token(GameText.SymmetricDesign), click: b =>
+            });
+            btnOverlay.ClickSfx = "blip_click";
+            BtnSymmetricDesign = Button(ButtonStyle.Medium, Localizer.Token(GameText.SymmetricDesign), click: b =>
             {
                 OnSymmetricDesignToggle();
             });
@@ -649,7 +673,8 @@ namespace Ship_Game
             BtnFilterModules.Tooltip  = GameText.WhenToggledRedAnyModule;
             BtnFilterModules.Style    = FilterModulesBtnStyle;
 
-            SearchBar = new Rectangle((int)ScreenCenter.X, (int)bottomListRight.Y, 210, 25);
+            bottomListLeft.PerformLayout();
+            LayoutBottomBar(BtnFilterModules, BtnSymmetricDesign, btnOverlay, btnLoad, BtnSaveAs);
             BottomSep = new Rectangle(BlackBar.X, BlackBar.Y, BlackBar.Width, 1);
 
             Vector2 hullSelSize = new(SelectSize(260, 280, 320), SelectSize(250, 400, 500));

@@ -213,10 +213,11 @@ namespace Ship_Game
         static void DrawExplosion(SpriteBatch batch, in Viewport vp, in Matrix view, in Matrix projection, ExplosionState e)
         {
             // explosion center in screen coords
-            Vector2 expOnScreen = vp.ProjectTo2D(e.Pos, projection, view);
+            float uiScale = UI.UIScale.Current;
+            Vector2 expOnScreen = vp.ProjectTo2D(e.Pos, projection, view) / uiScale;
 
             // edge of the explosion in screen coords
-            Vector2 edgeOnScreen = vp.ProjectTo2D(new Vector3(e.Pos.X + e.Radius, e.Pos.Y, e.Pos.Z), projection, view);
+            Vector2 edgeOnScreen = vp.ProjectTo2D(new Vector3(e.Pos.X + e.Radius, e.Pos.Y, e.Pos.Z), projection, view) / uiScale;
 
             float size = edgeOnScreen.X - expOnScreen.X;
             if (size < 0.5f) return; // don't draw sub-pixel explosion

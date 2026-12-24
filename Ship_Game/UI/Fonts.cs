@@ -46,23 +46,36 @@ namespace Ship_Game
             return FontsLookup[name];
         }
         
+        static GameContentManager Bakes;
+        static float BakedScale = 1f;
+
+        public static void UseScale(float scale)
+        {
+            if (scale == BakedScale || Bakes == null)
+                return;
+            BakedScale = scale;
+            Bakes.Unload();
+            foreach (Font font in FontsLookup.Values)
+                font.UseOnly(scale);
+        }
+
         static Font LoadFont(GameContentManager content, string name)
         {
-            var font = new Font(content, name, name);
+            var font = new Font(content, name, name, bakes: Bakes);
             FontsLookup.Add(name, font);
             return font;
         }
 
         static Font LoadFont(GameContentManager content, string name, string fontName)
         {
-            var font = new Font(content, name, fontName);
+            var font = new Font(content, name, fontName, bakes: Bakes);
             FontsLookup.Add(name, font);
             return font;
         }
 
-        static Font LoadFont(GameContentManager content, string name, string fontName, float monoSpaceSpacing)
+        static Font LoadFont(GameContentManager content, string name, string fontName, float? monoSpaceSpacing)
         {
-            var font = new Font(content, name, fontName, monoSpaceSpacing);
+            var font = new Font(content, name, fontName, monoSpaceSpacing, Bakes);
             FontsLookup.Add(name, font);
             return font;
         }
@@ -72,15 +85,20 @@ namespace Ship_Game
             bool slavic = language == Language.Russian || language == Language.Ukrainian;
             bool notEnglish = language != Language.English;
             GameLoadingScreen.SetStatus("LoadFonts");
+            foreach (Font old in FontsLookup.Values)
+                old.UseOnly(1f);
             FontsLookup.Clear();
+            Bakes?.Unload();
+            Bakes ??= new GameContentManager(c, "FontBakes");
+            BakedScale = 1f;
 
             Arial20Bold = LoadFont(c, "Arial20Bold");
             Arial14Bold = LoadFont(c, "Arial14Bold");
             Arial12Bold = LoadFont(c, "Arial12Bold");
 
             // hack fix for french, Polish and Russian font error.
-            Arial10     = LoadFont(c, "Arial10");
-            Arial11Bold = LoadFont(c, "Arial11Bold", fontName: (notEnglish ? "Arial10" : "Arial11Bold"));
+            Arial10     = LoadFont(c, "Arial10", "Arial10", slavic ? 1f : null);
+            Arial11Bold = LoadFont(c, "Arial11Bold", notEnglish ? "Arial10" : "Arial11Bold", slavic ? 1f : null);
             Arial8Bold  = LoadFont(c, "Arial8Bold");
             Arial12     = LoadFont(c, "Arial12");
             Laserian14  = LoadFont(c, "Laserian14");
@@ -97,6 +115,9 @@ namespace Ship_Game
             Verdana12     = LoadFont(c, "Verdana12");
             Verdana12Bold = LoadFont(c, "Verdana12Bold");
             Verdana10     = LoadFont(c, "Verdana10");
+
+            if (GlobalStats.EnableUIScale)
+                UseScale(UI.UIScale.ForScreens);
         }
     }
 }

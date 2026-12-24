@@ -4086,17 +4086,17 @@ namespace Ship_Game
         Override = 4226,
         /// <summary>Override this budget and set your own.</summary>
         OverrideThisBudgetAndSet = 4227,
-        /// <summary>Civilian Buildings Expenditure/Budget in BC/T. If you see over-budget, you</summary>
+        /// <summary>Civilian Buildings Expenditure/Budget in BC/T, including the upkeep of orbi</summary>
         CivilianBuildingsExpenditurebudgetInByc = 4228,
         /// <summary>Ground Defense Buildings Expenditure/Budget in BC/T. If you see over-budget,</summary>
         GroundDefenseBuildingsExpenditurebudgetIn = 4229,
-        /// <summary>Orbitals Expenditure/Budget in BC/T</summary>
+        /// <summary>Orbitals Expenditure/Budget in BC/T, not counting your orbital habitats, whose upkeep comes from the civilian budget</summary>
         OrbitalsExpenditurebudgetInByc = 4230,
-        /// <summary>Civilian Buildings Expenditure in BC/T</summary>
+        /// <summary>Civilian Buildings Expenditure in BC/T, including the upkeep of orbital habitats</summary>
         CivilianBuildingsExpenditureInByc = 4231,
         /// <summary>Ground Defense Buildings Expenditure in BC/T</summary>
         GroundDefenseBuildingsExpenditureIn = 4232,
-        /// <summary>Orbitals Expenditure in BC/T</summary>
+        /// <summary>Orbitals Expenditure in BC/T, not counting your orbital habitats</summary>
         OrbitalsExpenditureInByc = 4233,
         /// <summary>Total:</summary>
         Total3 = 4234,
@@ -6428,6 +6428,24 @@ namespace Ship_Game
         GroupAllowBoardingTip = 7299,
         /// <summary>Do you wish to scrap {0}? Half of the building's construction cost goes to this colony's production storage, as far as it has room. A military building also returns half its credit cost.</summary>
         ScrapBuildingConfirm = 7300,
+        /// <summary>Enable UI Scale</summary>
+        EnableUIScale = 7301,
+        /// <summary>Draws the game at your display's own pixels, with menus, buttons and text as many times bigger as the list beside it says. At 1x they keep their usual size.</summary>
+        EnableUIScaleTip = 7302,
+        /// <summary>UI Scale needs a resolution of at least 1920x1080. A window's title bar takes some of that height.</summary>
+        UIScaleTooSmallTip = 7303,
+        /// <summary>Drag with the middle mouse button to see the rest of the tree.</summary>
+        ResearchTreePanHint = 7304,
+        /// <summary>Raises the max population of the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
+        HabitatPopulationTip = 7633,
+        /// <summary>Food per turn for the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
+        HabitatFoodTip = 7634,
+        /// <summary>Income per turn for the planet its habitat orbits, taxed like a building's income. Every such module on a habitat adds to it.</summary>
+        HabitatCreditsTip = 7635,
+        /// <summary>Research per turn for the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
+        HabitatResearchTip = 7636,
+        /// <summary>Could not place this habitat since its planet is no longer yours. Habitat's credit cost refunded</summary>
+        CouldNotPlaceThisHabitat = 7637,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

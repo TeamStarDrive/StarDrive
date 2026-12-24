@@ -166,7 +166,8 @@ StarDriveGame   [Ship_Game/GameScreens/StarDriveGame.cs]
    (reads `game/Content/Audio/AudioConfig.yaml`).
 2. `ApplyGraphics(GraphicsSettings.FromGlobalStats())`: windowed, borderless or fullscreen, with a
    borderless fallback when DXGI refuses fullscreen. Fullscreen is a borderless window covering the
-   display, with a backbuffer of the display's size. A lower resolution is drawn into
+   display, with a backbuffer of the display's size, or of the biggest resolution with UI Scale off above 100%
+   (see "Windows' own scaling"). A lower resolution is drawn into
    `GameBase.ScreenTarget`, and each frame that picture is stretched over the display, keeping its shape.
    `GameBase.ScreenWidth`/`ScreenHeight` are the size the game draws at. The mouse is mapped with
    `WindowToScreen` and `ScreenToWindow`.
@@ -426,6 +427,78 @@ files while the game runs.
 | `CodexScreen` | In-game Codex (`Codex/CodexScreen.cs`) |
 | `DebugInfoScreen` | Debug overlay with pages in `Debug/Page/` (AI, threat matrix, tasks, wars, spatial, ...) |
 
+#### UI Scale (`UI/UIScale.cs`)
+
+The UI Scale option (Options → Enable UI Scale, off by default, then 1x, 1.5x, 2x or 3x; from 1920x1080) draws screens
+bigger on high-resolution displays. A screen is laid out once, in small "layout" units, and drawn that many times bigger:
+
+- **Every screen scales.** A screen's `LayoutScale` is the UI Scale, the biggest of
+  `UIScale.Scales` up to the option that keeps the layout 1280x720 or more (`UIScale.Fit`), and its
+  `ScreenWidth`/`ScreenHeight` are the screen's pixels divided by it, rounded up (`UIScale.LayoutSize`: 2560 at 1.5x
+  is 1707), so a full-screen layout covers every pixel. Lay out with `ScreenWidth`, `ScreenHeight` and `ScreenCenter`, never
+  `GameBase.ScreenWidth`/`Viewport`, which are the screen's pixels.
+- **What scales.** `ScreenManager` runs a screen's Draw, HandleInput, Update and LoadContent inside
+  `UIScale.Enter(screen)`. There `SafeBegin` adds the scale to the sprite batch's transform (after any camera
+  transform it is given), scissor rectangles are scaled (each edge rounded to a pixel, `UIScale.ToScreen`), the cursor
+  is divided, and fonts draw from their sharp `_1p5x`/`_2x`/`_3x` atlases (`Font.AtlasFor`). Code inside a screen needs no scale of its own: multiplying by it again
+  draws things twice too big.
+- **3D views.** `ProjectToScreenPosition` returns layout units and `UnprojectToWorldPosition` takes them;
+  `Viewport.Project` gives pixels, so divide what it gives by `LayoutScale` (see `FleetDesignScreen.ProjectToScreenPos`,
+  `SunType.ScreenPosition`). Render targets the size of the screen are made from `GameBase.ScreenWidth/Height`
+  (`RenderTargets.Create`); fixed-size passes such as the 512x512 fog map draw inside `UIScale.Enter(null)`, unscaled.
+- **Textures** are stretched from their 1x pixels. Native-resolution art could be added later without layout
+  changes: a `name@2x` image beside each texture, linked to it in `TextureAtlas.CreateLookup` (and kept out of the
+  atlas's numbering and packing), drawn by the `SubTexture` overloads in `SpriteExtensions` where the UI Scale
+  stretches the texture past its own size; cursors would load theirs in `GameCursors.LoadCursor`.
+- **Render targets.** After drawing into a render target, go back with `GameBase.DrawToScreen(device)`, not
+  `SetRenderTarget(null)`: the screen is a render target itself (`GameBase.ScreenTarget`) while fullscreen stretches a
+  lower resolution over the display. The UI Scale goes by that lower resolution, the size the game draws at. While `ScreenTarget`
+  is used, it has the depth buffer and multisampling and the back buffer has neither, so a render target the size of
+  the screen must come from `RenderTargets.Create`, which gives it the screen's formats.
+- **The 1.5x, 2x and 3x fonts.** The 1x fonts are the original XNA 3.1 bakes and are never rebuilt. Their
+  `Fonts/*_1p5x.xnb`/`_2x.xnb`/`_3x.xnb` are baked by `Tools/BakeFonts.ps1` with `Tools/XnaStyleFontProcessor`, which draws text
+  through GDI+ as XNA 3.1 did; MonoGame's own font processor draws letters visibly differently. Each `.spritefont`
+  gives its size in pixels, chosen so its letters are as big as the original's drawn 2x or 3x (1.5x is three quarters
+  of the 2x size; `1p5` because a dot in a content name reads as an extension), and its weight as the
+  original's, which is not always what the name says (the original `Arial8Bold.xnb` is regular Arial). The game gives
+  every bigger letter exactly 1.5, 2 or 3 times its 1x letter's spacing (`Font.WithAdvancesOf`), so text lays out the same
+  at every scale. Every bake has every character of every original (Latin to Extended-B for Polish, Cyrillic with
+  Ukrainian's Ґ, dashes and quotes); a letter the typeface lacks is drawn by GDI+'s fallback font, as the originals'
+  were. The processor targets .NET 6, which `dotnet-mgcb` 3.8.1.303 runs on.
+- **Font loading.** With UI Scale off only the 1x fonts load, so a player who leaves it off never loads a bigger
+  atlas. With it on, the chosen scale's atlases load with the fonts (`Fonts.LoadFonts`), and Apply unloads the
+  others (`Fonts.UseScale`). Any other bigger atlas is loaded the first time its scale is used (`Font.LoadStep`). A scale without its own bake, or whose file
+  fails to load, draws from the next smaller atlas, stretched. A mod's own font uses only the mod's bigger bakes.
+  `FontScaleTests` checks every font at 1.5x, 2x and 3x: the atlas has every character its 1x font has, and text
+  measures the 1x width times the scale. `FontInkTests` checks where drawn letters and lines land.
+- **Windows' own scaling.** The game is always DPI-aware (`HighDpiMode.SystemAware`, set in `Program.Main`), so it sees
+  the display's real pixels. `GlobalStats.WindowsScaling` is Windows' scaling when the game started. With UI Scale on,
+  a window has the chosen resolution's pixels, less a title bar that does not fit on the display
+  (`GameBase.HeightInWindow`), so a window as big as the display can fit a smaller scale than fullscreen does. With it off, the game draws at the resolution it did before it was DPI-aware (2752x1152 on a
+  3440x1440 display at 125%) into a back buffer of that size, in a window as big as Windows would have made it
+  (`GameBase.EnlargedByWindows`, no taller than a window may be). Fullscreen is then the game's own borderless window
+  over the display, not MonoGame's, with a back buffer of the biggest resolution, and a lower resolution is drawn into
+  `ScreenTarget` inside it, for its black bars. DXGI stretches the back buffer over the window as it
+  presents it (`GameBase.PresentStretched`), so this costs no more than before. MonoGame sizes the back buffer to a
+  window that is resized, moved or restored, unless the window is the preferred size already, so the preferred size
+  is set to the window's after the device is reset. `WindowToScreen`/`ScreenToWindow` convert the mouse, and the Windows cursor
+  is made at the UI Scale times `GameBase.ScreenStretch`, so it grows with the stretched picture. At 100% there is no
+  `ScreenTarget` and nothing is stretched, except in fullscreen at a lower resolution than the display's.
+  Turning UI Scale on saves the resolution as `XRESBeforeUIScale`/`YRESBeforeUIScale` and changes it to real pixels;
+  turning it off puts it back, unless the player has picked another since, which is then kept. While it is off, no
+  resolution is bigger than the display divided by Windows' scaling (`GameBase.BiggestResolution`), as before.
+  Real-pixel resolutions come with turning it on; at 1x they are drawn with the UI at its usual size.
+  The game is DPI-aware for the system, not per monitor (`Program`): it takes the primary display's scaling and opens
+  centered on the primary display; Fullscreen, as MonoGame's does, covers the monitor its window is on. On a monitor with another scaling Windows resizes its picture, softer, with the mouse
+  still right: moved to a 100% monitor beside a 150% primary, it is shrunk to two thirds, in every session.
+- **Options.** The checkbox and the scale list are `GraphicsSettings` like the resolution: they take effect with Apply,
+  which reloads every screen, and go back if the player does not keep the changes.
+- **Centering text.** `font.TextTop(centerY)` gives the Y to draw one line at so its capital letters are centered
+  on `centerY`, the same at every scale. Use it instead of `y - font.LineSpacing / 2`, which sits a few pixels high.
+- **Tests.** `UIScaleTestBase.OnScreen(w, h, scale, test)` lays screens out at a resolution and scale; its tests assert
+  on the positions. Inside it the test game reports a 4K display (`GameBase.DisplaySize`, `DisplayModes`), and the tests
+  read and save a settings file of their own in the temp folder, copied from the game's defaults, never the player's.
+
 ---
 
 ### 5.4 Localization and the In-Game Codex
@@ -562,6 +635,8 @@ before a patch that raises it.
 - `--mod="<Name>"` starts with a mod; `--resource-debug` logs which files a mod supplies.
 - Only `ExampleMod` is in this repository. Combined Arms and Star Trek: Shattered Alliance have their own
   repositories, so check them too before claiming content is unused.
+
+**UI Scale and mods**: at 1.5x, 2x and 3x UI Scale (`Ship_Game/UI/UIScale.cs`) text draws from sharper atlases baked at bigger sizes, `Fonts/<Name>_1p5x.xnb`, `_2x.xnb` and `_3x.xnb`. A mod that replaces `Fonts/<Name>.xnb` should ship its own `_1p5x`/`_2x`/`_3x` bakes of it too; without them its font is scaled up from its 1x atlas (blurrier), never mixed with vanilla's bigger atlases. Textures have no sharper versions: at those scales a mod's textures, like vanilla's, are stretched from their 1x art.
 
 ---
 

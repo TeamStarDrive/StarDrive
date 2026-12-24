@@ -81,6 +81,8 @@ public sealed class Background : IDisposable
         SpriteCloudShaderPos = SpriteCloudShader.Shader["Position"];
     }
 
+    static RectF CloudsRect(GameScreen screen) => new(0, 0, screen.Viewport.Width, screen.Viewport.Height);
+
     public void Draw(SpriteRenderer sr)
     {
         RenderStates.BasicBlendMode(Universe.Device, additive: false, depthWrite: false);
@@ -96,8 +98,8 @@ public sealed class Background : IDisposable
         // and complement the nebular colors
         LastCamPos = CameraPos;
         CameraPos = new(
-            (float)(Universe.CamPos.X / 500000.0) * (Universe.ScreenWidth / 10.0f),
-            (float)(Universe.CamPos.Y / 500000.0) * (Universe.ScreenHeight / 10.0f)
+            (float)(Universe.CamPos.X / 500000.0) * (Universe.Viewport.Width / 10.0f),
+            (float)(Universe.CamPos.Y / 500000.0) * (Universe.Viewport.Height / 10.0f)
         );
 
         if (SpriteCloudShader != null)
@@ -110,7 +112,7 @@ public sealed class Background : IDisposable
             CloudPos += ((movement * 0.3f) * 2f);
             SpriteCloudShaderPos.SetValue(CloudPos);
 
-            RectF rect = new(0, 0, Universe.ScreenWidth, Universe.ScreenHeight);
+            RectF rect = CloudsRect(Universe);
 
             // §4.6 #10: pre-migration SunBurn's deferred composite tone-curve
             // attenuated this draw. Clouds.fx PS emits green from a macro
