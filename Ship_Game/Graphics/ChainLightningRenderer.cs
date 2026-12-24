@@ -16,7 +16,7 @@ namespace Ship_Game.Graphics;
 // Draws chain lightning bolts (ChainBeam), see docs/chain-lightning.md
 public sealed class ChainLightningRenderer : IDisposable
 {
-    const int MaxVertices = 8192;
+    const int MaxVertices = 32768; // the most the short indices reach
     const int MaxImpactVertices = 2048;
     const int MaxDepth = 8;
     const int MaxFarDepth = 6;            // zoomed out at most 64, so a long bolt never reads as a few straight lines
@@ -500,6 +500,7 @@ public sealed class ChainLightningRenderer : IDisposable
             return;
 
         float width = thickness * 2f;
+        RibbonSides(count);
         AddRibbon(count, width, Faded(color, brightness));
         if (!look.IsGhost) // never thinner than a pixel, so the bright center shows when zoomed out
             AddRibbon(count, Math.Max(width * 0.3f, MinCorePixels * WorldPerPixel), Faded(Color.White, 0.8f * brightness));
@@ -507,32 +508,36 @@ public sealed class ChainLightningRenderer : IDisposable
 
     readonly Vector2[] Ribbon = new Vector2[(1 << MaxDepth) + 2];
     readonly float[] RibbonV = new float[(1 << MaxDepth) + 2];
-    readonly Vector2[] RibbonSide = new Vector2[(1 << MaxDepth) + 2];
+    readonly Vector2[] RibbonSide = new Vector2[(1 << MaxDepth) + 2]; // for a width of 1
 
-    void AddRibbon(int count, float width, Color color)
+    void RibbonSides(int count)
     {
-        NarrowestWidth = Math.Min(NarrowestWidth, width);
-        float half = width * 0.5f;
         Vector2 lastDir = Vector2.Zero;
         for (int k = 0; k < count; ++k)
         {
             Vector2 into = k > 0 ? Ribbon[k] - Ribbon[k - 1] : Ribbon[1] - Ribbon[0];
             Vector2 outOf = k < count - 1 ? Ribbon[k + 1] - Ribbon[k] : into;
-            Vector2 dir = into.Normalized() + outOf.Normalized();
+            Vector2 outDir = outOf.Normalized();
+            Vector2 dir = into.Normalized() + outDir;
             if (dir.Length() < 0.001f)
                 dir = lastDir.Length() > 0f ? lastDir : outOf;
             dir = dir.Normalized();
             lastDir = dir;
-            float keep = Math.Max(0.5f, Math.Abs(dir.Dot(outOf.Normalized())));
-            RibbonSide[k] = dir.LeftVector() * (half / keep);
+            float keep = Math.Max(0.5f, Math.Abs(dir.Dot(outDir)));
+            RibbonSide[k] = dir.LeftVector() * (0.5f / keep);
         }
+    }
 
+    void AddRibbon(int count, float width, Color color)
+    {
+        NarrowestWidth = Math.Min(NarrowestWidth, width);
         if (NumVertices + count * 2 > MaxVertices)
             Flush();
         int first = NumVertices;
         for (int k = 0; k < count; ++k)
         {
-            Vector2 left = Ribbon[k] - RibbonSide[k], right = Ribbon[k] + RibbonSide[k];
+            Vector2 side = RibbonSide[k] * width;
+            Vector2 left = Ribbon[k] - side, right = Ribbon[k] + side;
             float v = RibbonV[k] + Scroll;
             Vertices[first + 2 * k]     = new(new XnaVector3(left.X, left.Y, Z), color, new XnaVector2(0f, v));
             Vertices[first + 2 * k + 1] = new(new XnaVector3(right.X, right.Y, Z), color, new XnaVector2(1f, v));

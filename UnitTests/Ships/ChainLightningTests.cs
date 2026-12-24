@@ -103,6 +103,23 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void TheDrawerStopsOnceNoChainBoltIsLeftAndStartsAgainWithTheNext()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam first = Fire(enemy);
+        ChainBeam second = new(UState.CreateId(), Chain, Chain.Module.Position, enemy.Position, enemy);
+        first.Die(null, cleanupOnly: false);
+        first.Die(null, cleanupOnly: false); // a second end changes nothing
+        Assert.IsTrue(UState.Objects.HasChainBolts, "one bolt is still alive");
+        Run(second, 2f); // its pulses run out and it ends
+        Assert.IsFalse(second.Active, "setup: the last bolt has ended");
+        Assert.IsFalse(UState.Objects.HasChainBolts, "with no bolt alive the drawer is not run");
+
+        Fire(enemy);
+        Assert.IsTrue(UState.Objects.HasChainBolts, "the next bolt starts it again");
+    }
+
+    [TestMethod]
     public void TheBoltHoldsOnItsTarget()
     {
         Ship enemy = SpawnAt(Enemy, 0f, -1000f);
@@ -454,6 +471,29 @@ public class ChainLightningTests : StarDriveTest
         renderer.Draw(bolts, MomentInStrike((ChainBeam)bolts[0], 0.1f), true, default, default);
         AssertEqual(4, renderer.ArcsDrawn, "setup: all four drawn");
         AssertEqual(2, renderer.StripBatches, "one batch per texture, not one per bolt");
+    }
+
+    [TestMethod]
+    public void ABatchHoldsAsManyVerticesAsItsIndicesReach()
+    {
+        var targets = new Ship[40];
+        for (int i = 0; i < targets.Length; ++i) // a fan of long bolts, all in reach
+        {
+            float angle = -MathF.PI * (0.1f + 0.8f * i / targets.Length);
+            targets[i] = SpawnAt(Enemy, MathF.Cos(angle) * 2500f, MathF.Sin(angle) * 2500f);
+        }
+        RunObjectsSim(TestSimStep);
+        var bolts = new Beam[targets.Length];
+        for (int i = 0; i < bolts.Length; ++i)
+        {
+            var bolt = new ChainBeam(UState.CreateId(), Chain, Chain.Module.Position, targets[i].Position, targets[i]);
+            Step(bolt);
+            bolts[i] = bolt;
+        }
+        using var renderer = new ChainLightningRenderer(null);
+        renderer.Draw(bolts, UState.SimSeconds + 0.1, true, default, default);
+        Assert.IsTrue(renderer.VerticesBuilt > 8192 && renderer.VerticesBuilt <= 32768, $"setup: between 8192 and 32768 vertices, not {renderer.VerticesBuilt}");
+        AssertEqual(1, renderer.StripBatches, "one batch, not one per 8192 vertices");
     }
 
     [TestMethod]

@@ -81,7 +81,7 @@ namespace Ship_Game
             FireTime = Universe.SimSeconds;
             DisableSpatialCollision = true; // its damage comes from pulses
             Infinite = true; // it ends when its pulses and jumps are done, not when its duration runs out
-            Universe.Objects.HasChainBolts = true;
+            Universe.Objects.ChainBoltBorn();
         }
 
         [StarDataDeserialized]
@@ -332,7 +332,10 @@ namespace Ship_Game
         {
             lock (this)
             {
+                bool wasActive = Active;
                 base.Die(source, cleanupOnly);
+                if (wasActive && !Active)
+                    Universe?.Objects.ChainBoltDied();
                 if (Pending != null)
                     Array.Clear(Pending, 0, NumPending);
                 NumPending = 0;
