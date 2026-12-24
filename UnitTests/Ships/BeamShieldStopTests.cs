@@ -47,7 +47,59 @@ public class BeamShieldStopTests : StarDriveTest
         }
     }
 
-    // the spatial box of every beam is tested against every ship it overlaps, so a long box costs a lot in big fights
+    [TestMethod]
+    public void ABeamStaysOnAShieldMovingAwayFast()
+    {
+        UState.ViewState = UniverseScreen.UnivScreenState.GalaxyView;
+        Ship victim = SpawnShip("TEST_ShipShield", Enemy, new Vector2(0f, 0f));
+        Ship attacker = SpawnShip("Proton Troopship  Mk1", Player, new Vector2(-1000f, 0f), shipDirection: new Vector2(1f, 0f));
+        ShipModule emitter = attacker.Modules.First(m => m.InstalledWeapon != null);
+        Weapon laser = ResourceManager.CreateWeapon(UState, "LaserBeam", attacker, emitter);
+        var beam = new Beam(UState.CreateId(), laser, emitter.Position, victim.Position, victim);
+        UState.Objects.Update(TestSimStep);
+        Assert.IsTrue(beam.BeamCollidedThisFrame, "setup: the beam stops on the shield");
+
+        for (int step = 1; step <= 20; ++step)
+        {
+            victim.Position += new Vector2(20f, 0f); // 20 a step, straight away along the beam
+            UState.Objects.Update(TestSimStep);
+            Assert.IsTrue(beam.Active, "setup: the beam still burns");
+            Assert.IsTrue(victim.GetShields().Any(s => s.ShieldsAreActive), "setup: its shields are still up");
+            Assert.IsTrue(beam.BeamCollidedThisFrame, $"step {step}: the beam still hits the shield moving away");
+        }
+    }
+
+    [TestMethod]
+    public void ABeamOnAShipWhoseShieldsAreDownKeepsItsBoxEndingAtTheHit()
+    {
+        UState.ViewState = UniverseScreen.UnivScreenState.GalaxyView;
+        Ship victim = SpawnShip("TEST_ShipShield", Enemy, new Vector2(0f, 0f));
+        Ship attacker = SpawnShip("Proton Troopship  Mk1", Player, new Vector2(-1000f, 0f), shipDirection: new Vector2(1f, 0f));
+        ShipModule[] shields = victim.GetShields().ToArray();
+        void ShieldsDown()
+        {
+            foreach (ShipModule s in shields)
+                s.DamageShield(s.ShieldPower, null, out _);
+        }
+        ShieldsDown();
+        ShipModule emitter = attacker.Modules.First(m => m.InstalledWeapon != null);
+        Weapon laser = ResourceManager.CreateWeapon(UState, "LaserBeam", attacker, emitter);
+        var beam = new Beam(UState.CreateId(), laser, emitter.Position, victim.Position, victim);
+        UState.Objects.Update(TestSimStep);
+
+        for (int step = 1; step < 10; ++step)
+        {
+            Vector2 lastHit = beam.ActualHitDestination;
+            Assert.IsTrue(lastHit.Distance(victim.Position) <= victim.Radius, $"setup: step {step}: the beam ends on the hull");
+            ShieldsDown();
+            UState.Objects.Update(TestSimStep);
+            Assert.IsFalse(shields.Any(s => s.ShieldsAreActive), "setup: the shields stay down");
+            Assert.IsTrue(beam.BeamCollidedThisFrame, $"setup: step {step}: the beam hits the ship");
+            float boxEnd = beam.Position.X + beam.RadiusX;
+            Assert.IsTrue(boxEnd <= lastHit.X + 1f, $"step {step}: the beam's box ends at its hit {lastHit.X:0}, not at {boxEnd:0}");
+        }
+    }
+
     [TestMethod]
     public void ABeamOnAHullWithNoShieldKeepsItsBoxEndingAtTheHit()
     {

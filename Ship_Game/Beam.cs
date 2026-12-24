@@ -81,7 +81,7 @@ namespace Ship_Game
         VertexDeclaration QuadVertexDecl;
         float Displacement = 1f;
         public bool BeamCollidedThisFrame;
-        // reach of the shield this beam last stopped on, 0 if it stopped on anything else
+        // pad that keeps the box reaching the shield's module this beam last stopped on, 0 for anything but a shield
         public float HitShieldRadius;
         protected virtual bool ShowsHitEffect => true;
 
