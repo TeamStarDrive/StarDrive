@@ -54,8 +54,8 @@ namespace Ship_Game
         public bool CanEscapeFromScreen { get; protected set; } = true;
         
         // LEGACY LAYOUT: Change layout and Font Size if ScreenWidth is too small
-        public readonly bool LowRes;
-        public readonly bool HiRes;
+        public bool LowRes { get; private set; }
+        public bool HiRes { get; private set; }
 
         // @return TRUE if content was loaded this frame
         public bool DidLoadContent { get; private set; }
@@ -82,12 +82,40 @@ namespace Ship_Game
 
         public byte TransitionAlpha => (byte)(255f - TransitionPosition * 255f);
 
-        // the size the game draws at, see GameBase.ScreenWidth
-        public int ScreenWidth      => GameBase.ScreenWidth;
-        public int ScreenHeight     => GameBase.ScreenHeight;
+        public int ScreenWidth      => UIScale.LayoutSize(GameBase.ScreenWidth, LayoutScale);
+        public int ScreenHeight     => UIScale.LayoutSize(GameBase.ScreenHeight, LayoutScale);
         public Vector2 MousePos     => Input.CursorPosition;
-        public Vector2 ScreenArea   => GameBase.ScreenSize;
-        public Vector2 ScreenCenter => GameBase.ScreenCenter;
+        public Vector2 ScreenArea   => new(ScreenWidth, ScreenHeight);
+        public Vector2 ScreenCenter => ScreenArea * 0.5f;
+
+        public float LayoutScale { get; private set; } = 1f;
+
+        int LaidOutWidth = GameBase.ScreenWidth, LaidOutHeight = GameBase.ScreenHeight;
+
+        void UpdateLayoutScale()
+        {
+            float scale = UIScale.ForScreens;
+            if (scale != LayoutScale)
+            {
+                bool fullScreen = Rect.X == 0 && Rect.Y == 0 && Rect.Width == LaidOutWidth && Rect.Height == LaidOutHeight;
+                float toNewLayout = LayoutScale / scale;
+                LayoutScale = scale;
+                if (fullScreen)
+                    Rect = new Rectangle(0, 0, ScreenWidth, ScreenHeight);
+                else
+                    Rect = CenteredAt((int)(Rect.CenterX() * toNewLayout), (int)(Rect.CenterY() * toNewLayout), Rect.Width, Rect.Height);
+            }
+            LaidOutWidth = ScreenWidth;
+            LaidOutHeight = ScreenHeight;
+            LowRes = ScreenWidth <= 1366 || ScreenHeight <= 720;
+            HiRes  = ScreenWidth > 1920 || ScreenHeight > 1400;
+        }
+
+        public static Rectangle CenteredAt(int centerX, int centerY, int width, int height)
+            => new(centerX - width / 2, centerY - height / 2, width, height);
+
+        public Rectangle CenterInScreen(int width, int height)
+            => CenteredAt(ScreenWidth / 2, ScreenHeight / 2, width, height);
 
         // event called right after the screen has been loaded
         public Action OnLoaded;
@@ -148,8 +176,7 @@ namespace Ship_Game
             // Every time we open a screen, we should release any input handlers
             GlobalStats.TakingInput = false;
 
-            LowRes = ScreenWidth <= 1366 || ScreenHeight <= 720;
-            HiRes  = ScreenWidth > 1920 || ScreenHeight > 1400;
+            UpdateLayoutScale();
 
             Func<int> simTurnSource = null;
             if (parent is UniverseScreen us)
@@ -287,10 +314,14 @@ namespace Ship_Game
         // Wrapper: should only be called by ScreenManager
         public void InvokeLoadContent()
         {
-            LoadContent();
-            DidLoadContent = true;
-            PerformLayout();
-            OnLoaded?.Invoke();
+            UpdateLayoutScale();
+            using (UIScale.Enter(this))
+            {
+                LoadContent();
+                DidLoadContent = true;
+                PerformLayout();
+                OnLoaded?.Invoke();
+            }
         }
 
         public virtual void UnloadContent()
@@ -579,25 +610,21 @@ namespace Ship_Game
             OrthographicProjection = Matrix.CreateOrthographicOffCenter(0, Viewport.Width, Viewport.Height, 0, zNearPlane:1, zFarPlane:0);
             //OrthographicProjection = Matrix.CreateOrthographic(Viewport.Width, Viewport.Height, 0.0f, 5000.0f);
 
-            VisibleWorldRect = UnprojectToWorldRect(new(0, 0, Viewport.Width, Viewport.Height));
+            VisibleWorldRect = UnprojectToWorldRect(new(0, 0, ScreenWidth, ScreenHeight));
         }
 
         public Vector2d ProjectToScreenPosition(Vector3d worldPos)
         {
-            return Viewport.ProjectTo2D(worldPos, in ViewProjection);
+            return Viewport.ProjectTo2D(worldPos, in ViewProjection) / LayoutScale;
         }
 
         // Projects World Pos into Screen Pos
         public Vector2d ProjectToScreenPosition(Vector3 worldPos)
-        {
-            return Viewport.ProjectTo2D(new Vector3d(worldPos), in ViewProjection);
-        }
+            => ProjectToScreenPosition(new Vector3d(worldPos));
 
         // Projects World Pos into Screen Pos
         public Vector2d ProjectToScreenPosition(Vector2 posInWorld, float zAxis = 0f)
-        {
-            return Viewport.ProjectTo2D(new Vector3d(posInWorld, zAxis), in ViewProjection);
-        }
+            => ProjectToScreenPosition(new Vector3d(posInWorld, zAxis));
 
         public void ProjectToScreenCoords(Vector3 posInWorld, float sizeInWorld,
                                           out Vector2d posOnScreen, out double sizeOnScreen)
@@ -693,13 +720,11 @@ namespace Ship_Game
         /// </summary>
         public Vector3d UnprojectToWorldPosition3D(Vector2 screenSpace, double ZPlane)
         {
-            return Viewport.Unproject(screenSpace, ZPlane, in InverseViewProjection);
+            return Viewport.Unproject(screenSpace * LayoutScale, ZPlane, in InverseViewProjection);
         }
 
         public Vector3d UnprojectToWorldPosition3D(Vector2 screenSpace)
-        {
-            return Viewport.Unproject(screenSpace, 0.0, in InverseViewProjection);
-        }
+            => UnprojectToWorldPosition3D(screenSpace, 0.0);
 
         public Vector2 UnprojectToWorldPosition(Vector2 screenSpace, double ZPlane)
         {

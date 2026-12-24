@@ -101,7 +101,7 @@ public class FleetButtonsList : UIList
         foreach (FleetButton b in Buttons)
         {
             // always handle hotkeys, since they can be used to create new fleets
-            if (InputFleetSelection(input, Us.ScreenHeight) == b.FleetKey)
+            if (InputFleetSelection(input, GameBase.ScreenHeight) == b.FleetKey)
             {
                 b.OnHotKey?.Invoke(b);
                 return true;

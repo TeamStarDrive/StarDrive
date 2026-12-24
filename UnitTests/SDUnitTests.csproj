@@ -144,6 +144,8 @@
     <Compile Include="Graphics\BloomFilterTests.cs" />
     <Compile Include="Graphics\DdsReaderTests.cs" />
     <Compile Include="Graphics\DistortionComponentTests.cs" />
+    <Compile Include="Graphics\DrawRectangleTests.cs" />
+    <Compile Include="UI\OneAndAHalfScaleTests.cs" />
     <Compile Include="Graphics\FillRectangleRectFTests.cs" />
     <Compile Include="Graphics\FogOfWarTests.cs" />
     <Compile Include="Graphics\FbxMaterialSurveyTests.cs" />
@@ -153,6 +155,7 @@
     <Compile Include="Graphics\MeshLightingEffectTests.cs" />
     <Compile Include="Graphics\ModelTextureTests.cs" />
     <Compile Include="Graphics\TextureCacheTests.cs" />
+    <Compile Include="Graphics\XnbTextureTests.cs" />
     <Compile Include="Graphics\ParticleManagerTests.cs" />
     <Compile Include="Graphics\ParticleVertexBufferTests.cs" />
     <Compile Include="Graphics\PostProcessChainTests.cs" />
@@ -354,6 +357,7 @@
     <Compile Include="StoryAndEvents\EncounterTextTests.cs" />
     <Compile Include="Ships\TestShipRanges.cs" />
     <Compile Include="StarDriveTest.cs" />
+    <Compile Include="TestCleanupTests.cs" />
     <Compile Include="TestEnvironment.cs" />
     <Compile Include="Ships\TestWeaponMunition.cs" />
     <Compile Include="Ships\WeaponFireRateTests.cs" />
@@ -403,9 +407,19 @@
     <Compile Include="UI\AvailableModsTests.cs" />
     <Compile Include="UI\CodexKeyTests.cs" />
     <Compile Include="UI\ExoticSystemsSalvageRowsTests.cs" />
+    <Compile Include="UI\FontScaleTests.cs" />
     <Compile Include="UI\ImportantEventsScreenTests.cs" />
     <Compile Include="UI\MockGameScreen.cs" />
     <Compile Include="UI\MockInputProvider.cs" />
+    <Compile Include="UI\UIScaleTests.cs" />
+    <Compile Include="UI\FontInkTests.cs" />
+    <Compile Include="UI\GameCursorTests.cs" />
+    <Compile Include="UI\FleetDesignInputTests.cs" />
+    <Compile Include="UI\GalaxyScreenScaleTests.cs" />
+    <Compile Include="UI\RaceDesignLayoutTests.cs" />
+    <Compile Include="UI\ResearchTreeLayoutTests.cs" />
+    <Compile Include="UI\ShipyardLayoutTests.cs" />
+    <Compile Include="UI\UIScaleTestBase.cs" />
     <Compile Include="UI\ShipyardModuleListTests.cs" />
     <Compile Include="UI\TestScrollList.cs" />
     <Compile Include="UI\TestTooltipSuppression.cs" />

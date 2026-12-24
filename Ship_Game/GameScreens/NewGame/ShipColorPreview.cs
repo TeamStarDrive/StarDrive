@@ -5,6 +5,7 @@ using SDUtils;
 using Ship_Game.Data;
 using Ship_Game.Data.Mesh;
 using Ship_Game.Ships;
+using Ship_Game.UI;
 using SynapseGaming.LightingSystem.Core;
 using SynapseGaming.LightingSystem.Rendering;
 using Color = Microsoft.Xna.Framework.Color;
@@ -257,7 +258,7 @@ public sealed class ShipColorPreview : UIElementV2
         batch.SafeEnd();
         try
         {
-            DrawShip(ShipArea);
+            DrawShip(UIScale.ToScreen(ShipArea));
         }
         finally
         {

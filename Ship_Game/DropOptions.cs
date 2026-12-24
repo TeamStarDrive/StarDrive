@@ -23,6 +23,8 @@ namespace Ship_Game
         Rectangle ClickAbleOpenRect;
         readonly Array<Entry> Options = new Array<Entry>();
         public bool Open;
+        public bool Locked;
+        static readonly Color LockedColor = new(80, 80, 80);
 
         public int ActiveIndex;
         public int Count         => Options.Count;
@@ -178,16 +180,16 @@ namespace Ship_Game
             if (!Visible)
                 return;
 
-            bool hover = IsMouseHoveringOver(Rect);
+            bool hover = !Locked && IsMouseHoveringOver(Rect);
             if (hover) // draw border if mouse is hovering
                 batch.FillRectangle(Rect, new Color(128, 87, 43, 50).Premultiplied());
 
             for (int i = 0; i < BorderCount; ++i) // draw borders
-                Border[i].Draw(batch, Color.White);
+                Border[i].Draw(batch, Locked ? LockedColor : Color.White);
 
             if (Count > 0) // draw active item
             {
-                Color color = hover ? Color.White : Colors.Cream;
+                Color color = Locked ? LockedColor : hover ? Color.White : Colors.Cream;
                 batch.DrawString(Fonts.Arial12Bold, WrappedString(ActiveName), TextPosition(Rect), color);
             }
 
@@ -250,6 +252,12 @@ namespace Ship_Game
                 return false;
 
             bool overTitle = HitTest(input.CursorPosition);
+            if (Locked)
+            {
+                if (overTitle && input.InGameSelect)
+                    GameAudio.NegativeClick();
+                return overTitle;
+            }
             bool overExpanded = Open && ClickAbleOpenRect.HitTest(input.CursorPosition);
 
             if (overTitle && input.InGameSelect)

@@ -55,7 +55,7 @@ namespace Ship_Game
 
         public override void LoadContent()
         {
-            camera = new Camera2D { Pos = new Vector2(Viewport.Width, Viewport.Height) / 2f };
+            camera = new Camera2D { Pos = new Vector2(ScreenWidth, ScreenHeight) / 2f };
             var main = new Rectangle(0, 0, ScreenWidth, ScreenHeight);
             MainMenu = new Menu2(main);
             MainMenuOffset = new Vector2(main.X + 20, main.Y + 30);
@@ -148,6 +148,12 @@ namespace Ship_Game
             batch.SafeEnd();
 
             batch.SafeBegin();
+            if (TreeRunsPastScreen)
+            {
+                var hintPos = new Vector2(MainMenuOffset.X + 180, ScreenHeight - 45);
+                batch.FillRectangle(new RectF(hintPos.X - 8, hintPos.Y - 6, HintSize.X + 16, HintSize.Y + 12), Color.Black);
+                batch.DrawString(Fonts.Arial12Bold, Localizer.Token(GameText.ResearchTreePanHint), hintPos, Color.Gray);
+            }
             base.Draw(batch, elapsed);
             batch.SafeEnd();
         }
@@ -314,25 +320,34 @@ namespace Ship_Game
             if (input.MiddleMouseHeld())
                 camera.MoveClamped(input.CursorVelocity, ScreenCenter, new Vector2(3200));
 
-            foreach (RootNode root in RootNodes.Values)
+            if (Queue.CapturesMouse(input.CursorPosition) || Search.HitTest(input.CursorPosition) || Close.HitTest(input.CursorPosition))
             {
-                if (root.HandleInput(input,camera))
-                {
-                    GameAudio.ResearchSelect();
-                    PopulateNodesFromRoot(root);
-                    return true;
-                }
+                foreach (TreeNode node in SubNodes.Values)
+                    if (node.State == NodeState.Hover)
+                        node.State = NodeState.Normal;
             }
-
-            foreach (TreeNode node in SubNodes.Values)
+            else
             {
-                if (node.HandleInput(input, ScreenManager, camera, Universe))
+                foreach (RootNode root in RootNodes.Values)
                 {
-                    if (input.LeftMouseClick && !input.RightMouseClick)
+                    if (root.HandleInput(input,camera))
                     {
-                        OnTechNodeClicked(node.Entry);
+                        GameAudio.ResearchSelect();
+                        PopulateNodesFromRoot(root);
+                        return true;
                     }
-                    return true; // input captured
+                }
+
+                foreach (TreeNode node in SubNodes.Values)
+                {
+                    if (node.HandleInput(input, ScreenManager, camera, Universe))
+                    {
+                        if (input.LeftMouseClick && !input.RightMouseClick)
+                        {
+                            OnTechNodeClicked(node.Entry);
+                        }
+                        return true; // input captured
+                    }
                 }
             }
 
@@ -395,6 +410,20 @@ namespace Ship_Game
             return (MainMenuOffset + cursor*GridSize).Rounded();
         }
 
+        const int MinRowHeight = 120, MinColumnWidth = 165;
+
+        int RowHeight(int rows)
+        {
+            int fit = (MainMenu.Menu.Height - 40) / Math.Min(rows, 9);
+            return LayoutScale > 1f ? Math.Max(MinRowHeight, fit) : fit;
+        }
+
+        float TreeRight, TreeBottom;
+        Vector2 HintSize;
+
+        bool TreeRunsPastScreen => LayoutScale > 1f
+            && (TreeRight > (Queue.IsOpen ? Queue.X : MainMenu.Menu.Right - 20) || TreeBottom > MainMenu.Menu.Bottom - 20);
+
         void PopulateNodesFromRoot(RootNode root)
         {
             foreach (RootNode node in RootNodes.Values)
@@ -402,11 +431,11 @@ namespace Ship_Game
 
             int rows = 1;
             int cols = CalculateTreeDimensionsFromRoot(root.Entry, ref rows, 0, 0);
-            if (rows < 9) GridHeight = (MainMenu.Menu.Height - 40) / rows;
-            else          GridHeight = (MainMenu.Menu.Height - 40) / 9;
+            GridHeight = RowHeight(rows);
 
-            if (cols > 0 && cols < 9) GridWidth = (MainMenu.Menu.Width - 350) / cols;
-            else                      GridWidth = 165;
+            GridWidth = cols > 0 && cols < 9 ? (MainMenu.Menu.Width - 350) / cols : MinColumnWidth;
+            if (LayoutScale > 1f)
+                GridWidth = Math.Max(GridWidth, MinColumnWidth);
 
             BuildSubNodes(root);
 
@@ -414,8 +443,16 @@ namespace Ship_Game
             int wantRows = Math.Min(FindDeepestYSubNodes() + 1, 9);
             if (wantRows != Math.Min(rows, 9))
             {
-                GridHeight = (MainMenu.Menu.Height - 40) / wantRows;
+                GridHeight = RowHeight(wantRows);
                 BuildSubNodes(root);
+            }
+
+            HintSize = Fonts.Arial12Bold.MeasureString(Localizer.Token(GameText.ResearchTreePanHint));
+            TreeRight = TreeBottom = 0f;
+            foreach (TreeNode node in SubNodes.Values)
+            {
+                TreeRight = Math.Max(TreeRight, node.BaseRect.Right);
+                TreeBottom = Math.Max(TreeBottom, node.BaseRect.Bottom);
             }
         }
 

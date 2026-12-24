@@ -94,7 +94,7 @@ namespace Ship_Game
                 if (g is DeepSpaceBuildGoal bg && bg.IsBuildingOrbitalFor(this))
                 {
                     IShipDesign orbital = bg.ToBuild;
-                    if (orbital.Role == role && !orbital.IsShipyard && !CountsAsHabitat(orbital))
+                    if (orbital.Role == role && !orbital.IsShipyard && !orbital.IsHabitat)
                         ++numOrbitals;
                 }
             }
@@ -155,7 +155,7 @@ namespace Ship_Game
         {
             if (!ship.IsHabitat)
                 return false;
-            if (Owner == null || !Universe.P.OrbitalHabitats)
+            if (Owner == null)
                 return true;
             return NumHabitats() + extraPending >= HabitatsLimit + overLimit;
         }
@@ -364,19 +364,18 @@ namespace Ship_Game
 
         void TryBuildHabitat(PlanetBudget budget)
         {
-            if (!Universe.P.OrbitalHabitats
-                || SpecializedTradeHub // builds no orbitals
+            if (SpecializedTradeHub // builds no orbitals
                 || SpaceCombatNearPlanet || !HasSpacePort
                 || MaxPopulation <= 0 || Population < MaxPopulation * HabitatPopRatio
-                || HabitatsBeingBuilt(Owner) > 0 // one at a time: a finished one raises the max population
-                || HabitatsInOrbit() >= HabitatsLimit
-                || !HabitatLeavesRoomForDefense)
+                || HabitatsInOrbit() >= HabitatsLimit)
             {
                 return;
             }
 
             IShipDesign habitat = ShipBuilder.PickHabitat(Owner, this);
             if (habitat == null
+                || HabitatsBeingBuilt(Owner) > 0 // one at a time: a finished one raises the max population
+                || !HabitatLeavesRoomForDefense
                 || habitat.GetMaintenanceCost(Owner) > budget.RemainingCivilian
                 || !LogicalBuiltTimeVsCost(habitat.GetCost(Owner), TimeVsCostThreshold))
             {
@@ -465,13 +464,10 @@ namespace Ship_Game
 
         // a habitat deployed at a planet its empire doesn't own: the planet was left with no owner, or changed hands after
         // the build goal last ran
-        public bool IsMisplacedHabitat(Ship orbital) => CountsAsHabitat(orbital.ShipData) && Owner != orbital.Loyalty;
-
-        // with the Orbital Habitats rule off, a station with a habitat module is an ordinary station
-        public bool CountsAsHabitat(IShipDesign design) => design.IsHabitat && Universe?.P.OrbitalHabitats == true;
+        public bool IsMisplacedHabitat(Ship orbital) => orbital.ShipData.IsHabitat && Owner != orbital.Loyalty;
 
         // another empire's habitat in this orbit, boarded or taken by rebels, is handled like any foreign orbital
-        public bool IsOwnHabitat(Ship orbital) => CountsAsHabitat(orbital.ShipData) && orbital.Loyalty == Owner;
+        public bool IsOwnHabitat(Ship orbital) => orbital.ShipData.IsHabitat && orbital.Loyalty == Owner;
 
         // Used when mostly the player places orbital in orbit of unowned planet
         public void TryRemoveExcessOrbital(Ship orbital)

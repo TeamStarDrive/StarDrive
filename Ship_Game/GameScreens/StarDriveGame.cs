@@ -188,7 +188,8 @@ namespace Ship_Game
                 try
                 {
                     DrawToScreen(GraphicsDevice);
-                    ScreenManager.ClearScreen(Color.Black);
+                    if (ScreenTarget == null)
+                        ScreenManager.ClearScreen(Color.Black);
                     ScreenManager.Draw();
                     base.Draw(gameTime);
                     StretchScreenTarget();

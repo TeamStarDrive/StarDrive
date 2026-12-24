@@ -23,7 +23,6 @@ public class HabitatStationTests : StarDriveTest
         LoadStarterShips("TEST_Habitat", "Platform Base mk1-a", "Shipyard", "Basic Research Station", "Basic Mining Station", "Terran Constructor");
         CreateUniverseAndPlayerEmpire();
         UState.Objects.EnableParallelUpdate = false;
-        UState.P.OrbitalHabitats = true;
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         Habitat   = ResourceManager.Ships.GetDesign("TEST_Habitat");
         Platform  = ResourceManager.Ships.GetDesign("Platform Base mk1-a");
@@ -376,20 +375,5 @@ public class HabitatStationTests : StarDriveTest
         AssertEqual(Player, theirs.Owner, "setup: their planet is ours");
         AssertEqual(Player, habitat.Loyalty, "its habitat too");
         AssertEqual(Bonus, theirs.HabitatsPopBonus, "and it counts for us");
-    }
-
-    [TestMethod]
-    public void WithTheRuleOffAHabitatIsAnOrdinaryStation()
-    {
-        Ship habitat = AddHabitat();
-        Ship enemyHabitat = AddHabitat(Enemy);
-        UState.P.OrbitalHabitats = false;
-        Assert.IsFalse(Homeworld.CountsAsHabitat(Habitat), "with the rule off a habitat design is an ordinary station");
-        Assert.IsFalse(Homeworld.IsMisplacedHabitat(enemyHabitat), "so one at another empire's planet is never refunded as misplaced");
-        Homeworld.WipeOutColony(Enemy);
-        Assert.IsTrue(habitat.Active, "nor destroyed when its planet is left to no one");
-
-        UState.P.OrbitalHabitats = true;
-        Assert.IsTrue(Homeworld.CountsAsHabitat(Habitat), "with the rule on it is a habitat");
     }
 }
