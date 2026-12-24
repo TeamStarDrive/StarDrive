@@ -82,6 +82,7 @@ namespace Ship_Game
         float Displacement = 1f;
         public bool BeamCollidedThisFrame;
         protected virtual bool ShowsHitEffect => true;
+        protected virtual Vector2 BroadPhaseEnd => Destination;
 
         [StarDataConstructor] protected Beam() {}
 
@@ -318,7 +319,7 @@ namespace Ship_Game
         protected void UpdatePosition()
         {
             Vector2 source = Source;
-            Vector2 target = ActualHitDestination;
+            Vector2 target = BroadPhaseEnd;
             int x1 = (int)Math.Min(source.X, target.X);
             int y1 = (int)Math.Min(source.Y, target.Y);
             int x2 = (int)Math.Max(source.X, target.X);
@@ -431,6 +432,7 @@ namespace Ship_Game
 
         // it mends the ship it reaches, so no sparks, fire or lightning show there
         protected override bool ShowsHitEffect => false;
+        protected override Vector2 BroadPhaseEnd => ActualHitDestination;
 
         [StarDataConstructor] DroneBeam() {}
 
