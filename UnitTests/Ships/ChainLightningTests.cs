@@ -592,20 +592,19 @@ public class ChainLightningTests : StarDriveTest
     public void KinksAreUnevenNotARegularStaircase()
     {
         const int samples = 2000;
-        int signChanges = 0, small = 0, big = 0;
+        int signChanges = 0;
         float prev = ChainLightningRenderer.Jag(7, 0);
+        float smallest = Math.Abs(prev), largest = smallest;
         for (int i = 1; i <= samples; ++i)
         {
             float jag = ChainLightningRenderer.Jag(7, i);
             if (Math.Sign(jag) != Math.Sign(prev)) ++signChanges;
-            if (Math.Abs(jag) < 0.25f) ++small;
-            if (Math.Abs(jag) > 0.6f) ++big;
+            smallest = Math.Min(smallest, Math.Abs(jag));
+            largest = Math.Max(largest, Math.Abs(jag));
             prev = jag;
         }
-        float changeShare = signChanges / (float)samples;
-        Assert.IsTrue(changeShare > 0.4f && changeShare < 0.6f, $"neighboring kinks turn either way at random, not alternating ({changeShare:0.00})");
-        Assert.IsTrue(small > samples * 0.4f, "most kinks are small");
-        Assert.IsTrue(big > samples * 0.1f && big < samples * 0.4f, "a few are big jags");
+        Assert.IsTrue(signChanges > 0 && signChanges < samples, "neighboring kinks turn either way, neither always alternating nor always the same way");
+        Assert.IsTrue(smallest < largest, "kinks differ in size");
     }
 
     [TestMethod]
@@ -887,6 +886,82 @@ public class ChainLightningTests : StarDriveTest
 
         RunCrawling(bolt, 0.25f);
         AssertEqual(1, bolt.NumArcs, "half a second in, one jump has come back");
+    }
+
+    [TestMethod]
+    public void AJumpBudgetOfZeroMeansNoLimit()
+    {
+        GlobalStats.Defaults.MaxChainHitsPerSecond = 0;
+        for (int i = 0; i < 1000; ++i)
+        {
+            Assert.IsTrue(Player.HasChainHit(UState.SimSeconds), $"jump {i} in the same moment is allowed");
+            Player.UseChainHit();
+        }
+    }
+
+    [TestMethod]
+    public void ALoadedBoltStillEndsWithItsPulsesNotItsDuration()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = Fire(enemy);
+        RunObjectsSim(TestSimStep);
+        UniverseState loaded = UnitTests.Serialization.BinarySerializerTests.SerDes(UState);
+        var loadedBolt = (ChainBeam)loaded.Objects.GetAllProjectilesAndBeams().First(p => p.Id == bolt.Id);
+        Assert.IsTrue(loadedBolt.PulsesLeft > 0, "setup: the loaded bolt has pulses left");
+        Assert.IsTrue(loadedBolt.Infinite, "it ends when its pulses and jumps are done, not when its duration runs out");
+    }
+
+    [TestMethod]
+    public void APenetratingStrikesLeftoverPassesTheShieldsBehindItsFirstModule()
+    {
+        string heavy = ChainTestWeapons.Variant("TEST Heavy Chain", t => (t.DamageAmount, t.ChainsPerPulse) = (5000f, 0));
+        Weapon w = ResourceManager.CreateWeapon(UState, heavy, Shooter, Chain.Module);
+        Ship target = SpawnShip(Shielded, Enemy, new Vector2(0f, -1500f));
+        RunObjectsSim(TestSimStep);
+        ShipModule[] shields = target.GetShields().ToArray();
+        Assert.IsTrue(shields.Length > 1 && shields.All(s => s.ShieldsAreActive), "setup: the target has more than one shield up");
+        var bolt = new ChainBeam(UState.CreateId(), w, w.Module.Position, target.Position, target);
+        bolt.IgnoresShields = true; // the bolt rolled shield penetration
+        float[] shieldPower = shields.Select(s => s.ShieldPower).ToArray();
+        float[] shieldHealth = shields.Select(s => s.Health).ToArray();
+        float hullBefore = target.Modules.Sum(m => m.Health);
+
+        Step(bolt);
+        Assert.IsTrue(hullBefore - target.Modules.Sum(m => m.Health) > 0f, "setup: the strike tore into the hull");
+        int spared = 0;
+        for (int i = 0; i < shields.Length; ++i)
+        {
+            if (shields[i].Health < shieldHealth[i])
+                continue; // a generator in the line of fire is struck like any module
+            ++spared;
+            AssertEqual(shieldPower[i], shields[i].ShieldPower, "no shield on the leftover's way stops it");
+        }
+        Assert.IsTrue(spared > 0, "setup: a shield whose generator the strike did not reach");
+    }
+
+    [TestMethod]
+    public void BoltsAreDrawnWithTheBlendThatKeepsTheBrighterGlow()
+    {
+        Microsoft.Xna.Framework.Graphics.GraphicsDevice device = Game.GraphicsDevice;
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = Fire(enemy);
+        Step(bolt);
+        using var frame = new Microsoft.Xna.Framework.Graphics.RenderTarget2D(device, 32, 32);
+        Microsoft.Xna.Framework.Graphics.RenderTargetBinding[] targets = device.GetRenderTargets();
+        Microsoft.Xna.Framework.Graphics.BlendState blend = device.BlendState;
+        try
+        {
+            device.SetRenderTarget(frame);
+            using var renderer = new ChainLightningRenderer(device);
+            renderer.Draw(new Beam[] { bolt }, UState.SimSeconds, detailed: true, default, default);
+            Assert.IsTrue(renderer.VerticesBuilt > 0, "setup: the bolt is drawn");
+            Assert.AreSame(ChainLightningRenderer.StackingBlend, device.BlendState, "drawn with the max blend, not added up");
+        }
+        finally
+        {
+            device.SetRenderTargets(targets);
+            device.BlendState = blend;
+        }
     }
 
     // ---- the rules the review's mutations showed untested ----

@@ -76,10 +76,12 @@ public class ChainLightningTemplateTests : StarDriveTest
     public void TheDesignerDamageRowCountsPulsesAndJumps()
     {
         IWeaponTemplate chain = ResourceManager.GetWeaponTemplateOrNull(ChainTestWeapons.Chain);
-        AssertEqual(0.01f, WeaponTemplate.ChainDamagePerShot(chain, 40f), ModuleSelection.BeamDamage(chain, 40f),
+        AssertEqual(0.01f, WeaponTemplate.ChainDamagePerShot(chain, 40f), ModuleSelection.DamageRow(chain, 40f),
                     "a chain shot's pulses and jumps, not a beam's burn every frame");
         IWeaponTemplate laser = ResourceManager.GetWeaponTemplateOrNull("LaserBeam");
-        AssertEqual(0.01f, 40f * laser.BeamDuration * 60f, ModuleSelection.BeamDamage(laser, 40f), "a normal beam burns every frame");
+        AssertEqual(0.01f, 40f * laser.BeamDuration * 60f, ModuleSelection.DamageRow(laser, 40f), "a normal beam burns every frame");
+        IWeaponTemplate massDriver = ResourceManager.GetWeaponTemplateOrNull("MassDriver");
+        AssertEqual(0.01f, 40f, ModuleSelection.DamageRow(massDriver, 40f), "a projectile weapon shows one shot's damage");
     }
 
     static WeaponTemplate Initialized(WeaponTemplate t)

@@ -546,6 +546,8 @@ namespace Ship_Game
         public static float BeamDamage(IWeaponTemplate w, float rawDamage)
             => w.ChainLightning ? WeaponTemplate.ChainDamagePerShot(w, rawDamage) : rawDamage * w.BeamDuration * 60f;
 
+        public static float DamageRow(IWeaponTemplate w, float rawDamage) => w.IsBeam ? BeamDamage(w, rawDamage) : rawDamage;
+
         void DrawWeaponStats(SpriteBatch batch, Vector2 cursor, ShipModule m, Weapon w, float startY)
         {
             IWeaponTemplate wOrMirv = w.T; // We want some stats to show warhead stats and not weapon stats
@@ -567,7 +569,6 @@ namespace Ship_Game
             float beamMultiplier = isBeam ? w.BeamDuration * 60f : 0f;
 
             float rawDamage  = WeaponTemplate.DamageWithTechs(wOrMirv, Player.data);
-            float beamDamage = BeamDamage(w, rawDamage);
 
             float cost = m.ActualCost(Universe);
             float power = m.ModuleType != ShipModuleType.PowerPlant ? -m.PowerDraw : m.PowerFlowMax;
@@ -585,12 +586,12 @@ namespace Ship_Game
             }
             if (isBeam)
             {
-                DrawStat(ref cursor, GameText.Damage, beamDamage, GameText.IndicatesTheMaximumAmountOf);
+                DrawStat(ref cursor, GameText.Damage, DamageRow(w, rawDamage), GameText.IndicatesTheMaximumAmountOf);
                 DrawStat(ref cursor, "Duration", w.BeamDuration, GameText.TheDurationABeamWill);
             }
             else
             {
-                DrawStat(ref cursor, GameText.Damage, rawDamage, GameText.IndicatesTheMaximumAmountOf);
+                DrawStat(ref cursor, GameText.Damage, DamageRow(w, rawDamage), GameText.IndicatesTheMaximumAmountOf);
             }
 
             if (wOrMirv.Explodes)
