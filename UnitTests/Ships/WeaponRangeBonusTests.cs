@@ -41,7 +41,8 @@ public class WeaponRangeBonusTests : StarDriveTest
     {
         Player.data.WeaponTags[WeaponTag.Beam].Range = 0.5f; // +50% range for beams
         (Weapon laser, Ship enemy) = LaserAndEnemyAtBonusRange();
-        Assert.IsTrue(enemy.Position.Distance(laser.Module.Position) < laser.GetActualRange(Player) - 200f,
+        // its whole hull, not only its center, lies inside the bonus range
+        Assert.IsTrue(enemy.Position.Distance(laser.Module.Position) + enemy.Radius < laser.GetActualRange(Player),
                       "setup: the enemy is in reach of the beam with its bonus");
         Assert.IsTrue(laser.UpdateAndFireAtTarget(enemy, NoProjectiles, NoShips, TestSimStep.FixedTime),
                       "a weapon fires at a target its range bonus puts in reach");
@@ -52,6 +53,8 @@ public class WeaponRangeBonusTests : StarDriveTest
     public void WithoutTheBonusTheSameTargetIsOutOfRange()
     {
         (Weapon laser, Ship enemy) = LaserAndEnemyAtBonusRange();
+        Assert.IsTrue(enemy.Position.Distance(laser.Module.Position) > laser.GetActualRange(Player) + 50f,
+                      "setup: the enemy is beyond the weapon's range and the 50 the range check allows");
         Assert.IsFalse(laser.UpdateAndFireAtTarget(enemy, NoProjectiles, NoShips, TestSimStep.FixedTime),
                        "without the bonus the target is beyond the weapon's range");
     }
