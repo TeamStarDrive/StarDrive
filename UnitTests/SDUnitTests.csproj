@@ -183,6 +183,9 @@
     <Compile Include="Planets\DysonSwarmLaunchTests.cs" />
     <Compile Include="Planets\GovernorMoneyPriorityTests.cs" />
     <Compile Include="Planets\GovernorScrapGuardsTests.cs" />
+    <Compile Include="Planets\HabitatBonusTests.cs" />
+    <Compile Include="Planets\HabitatGovernorTests.cs" />
+    <Compile Include="Planets\HabitatStationTests.cs" />
     <Compile Include="Planets\GovernorScrapRulesTests.cs" />
     <Compile Include="Planets\PlanetTroopLoadingTests.cs" />
     <Compile Include="Planets\TerraformCompletionTests.cs" />

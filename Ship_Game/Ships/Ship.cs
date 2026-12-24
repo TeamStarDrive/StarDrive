@@ -533,6 +533,7 @@ namespace Ship_Game.Ships
 
         public bool IsPlatformOrStation => ShipData.IsPlatformOrStation;
         public bool IsShipyard => ShipData.IsShipyard;
+        public bool IsHabitat => ShipData.IsHabitat;
         public bool IsStation => ShipData.IsStation;
 
         public void CauseEmpDamage(float empDamage) // FB - also used for recover EMP
@@ -875,7 +876,7 @@ namespace Ship_Game.Ships
             TetheredTo = p;
             TetherOffset = Position - p.Position;
             p.OrbitalStations.Add(this);
-            if (IsShipyard)
+            if (IsShipyard || IsHabitat)
                 p.UpdateShipyards();
         }
 

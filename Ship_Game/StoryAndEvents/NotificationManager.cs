@@ -244,6 +244,17 @@ namespace Ship_Game
             }, "sd_ui_notification_warning");
         }
 
+        public void AddMisplacedHabitat(Planet p, int cost, string path)
+        {
+            AddNotification(new Notification
+            {
+                Message         = $"{p.Name}: {Localizer.Token(GameText.CouldNotPlaceThisHabitat)} ({cost}).",
+                ReferencedItem1 = p,
+                IconPath        = path,
+                Action          = "SnapToPlanet"
+            }, "sd_ui_notification_warning");
+        }
+
         public void AddBuildingConstructed(Planet p, Building b)
         {
             string constructionOf = Localizer.Token(GameText.ConstructionOf);

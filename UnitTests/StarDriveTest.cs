@@ -129,7 +129,7 @@ public partial class StarDriveTest : IDisposable
     {
         IEmpireData data = ResourceManager.MajorRaces.First(e => e.Name == Player.data.Name);
         Faction = UState.CreateRebelsFromEmpireData(data, Player);
-        SetEveryoneAsKnown(ThirdMajor);
+        SetEveryoneAsKnown(Faction);
     }
 
     public void CreateAMinorFaction(string name)

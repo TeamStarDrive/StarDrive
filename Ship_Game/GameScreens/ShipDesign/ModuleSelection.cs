@@ -382,6 +382,16 @@ namespace Ship_Game
             NoteStatBottom(cursor);
         }
 
+        void DrawHabitatStats(ref Vector2 cursor, ShipModule mod)
+        {
+            Color c = Color.LightGreen;
+            // MaxPopIncrease is in millions like the building field: shown in billions, 1000 = +1
+            DrawStatCustomColor(ref cursor, GameText.MaxPopulation, (mod.MaxPopIncrease / 1000f).LowerBound(0), GameText.HabitatPopulationTip, c, isPercent: false);
+            DrawStatCustomColor(ref cursor, GameText.Food, mod.PlusFlatFoodAmount.LowerBound(0), GameText.HabitatFoodTip, c, isPercent: false);
+            DrawStatCustomColor(ref cursor, GameText.CreditsPerTurn, mod.Income.LowerBound(0), GameText.HabitatCreditsTip, c, isPercent: false);
+            DrawStatCustomColor(ref cursor, GameText.ResearchPerTurnModule, mod.PlusFlatResearchAmount.LowerBound(0), GameText.HabitatResearchTip, c, isPercent: false);
+        }
+
         void DrawModuleStats(SpriteBatch batch, ShipModule mod, Vector2 modTitlePos, float starty)
         {
             DrawStat(ref modTitlePos, GameText.Cost, mod.ActualCost(Universe), GameText.IndicatesTheProductionCostOf);
@@ -392,6 +402,7 @@ namespace Ship_Game
             DrawStat(ref modTitlePos, GameText.Power, powerDraw, GameText.IndicatesHowMuchPowerThis);
             DrawStat(ref modTitlePos, GameText.Defense, mod.MechanicalBoardingDefense, GameText.IndicatesTheCombatStrengthAdded);
             DrawStat(ref modTitlePos, Localizer.Token(GameText.Repair)+"+", mod.ActualBonusRepairRate, GameText.IndicatesTheBonusToOutofcombat);
+            DrawHabitatStats(ref modTitlePos, mod);
 
             float maxDepth = modTitlePos.Y;
             modTitlePos.X = modTitlePos.X + 152f;
