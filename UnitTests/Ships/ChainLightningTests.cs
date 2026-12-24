@@ -1066,6 +1066,29 @@ public class ChainLightningTests : StarDriveTest
         AssertEqual(power, Shooter.PowerCurrent, "no power spent");
     }
 
+    static Ship ShipOf(GameObject target) => target as Ship ?? (target as ShipModule)?.GetParent();
+
+    [TestMethod]
+    public void AChainWeaponLeavesATargetItCanNoLongerStrikeAtItsNextTargetCheck()
+    {
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        Ship other = SpawnAt(Enemy, 300f, -1000f);
+        RunObjectsSim(TestSimStep);
+        Ship[] enemies = { first, other };
+        Projectile[] none = SDUtils.Empty<Projectile>.Array;
+        Assert.IsTrue(Chain.UpdateAndFireAtTarget(first, none, enemies, TestSimStep.FixedTime), "setup: it fires at its target");
+        Assert.AreSame(first, ShipOf(Chain.FireTarget), "setup: its main target");
+
+        first.InitLaunch(LaunchPlan.Planet, 0f); // after the shot, its target starts taking off, still in range
+        Chain.CooldownTimer = 0f;
+        int steps = 0;
+        while (!Chain.UpdateAndFireAtTarget(first, none, enemies, TestSimStep.FixedTime) && ++steps < 60) {}
+        Assert.AreSame(other, ShipOf(Chain.FireTarget), "it moves on to an enemy it may strike");
+        float recheck = 0.1f * Math.Max(Chain.Module.XSize, Chain.Module.YSize); // a weapon's own target re-check
+        Assert.IsTrue(steps * TestSimStep.FixedTime <= recheck + TestSimStep.FixedTime,
+                      $"no later than its next target check, not after {steps} steps");
+    }
+
     [TestMethod]
     public void TheBoltLetsGoOfATargetOutOfReach()
     {
