@@ -936,7 +936,7 @@ namespace Ship_Game.Ships
                     attackRunRange = 50f;
             }
 
-            float range = attackRunRange + w.BaseRange;
+            float range = attackRunRange + w.GetActualRange(Loyalty);
             return target.Position.InRadius(w.Module.Position, range);
         }
 
