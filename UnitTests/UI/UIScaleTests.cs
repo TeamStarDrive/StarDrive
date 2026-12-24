@@ -970,6 +970,25 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
+    public void AWindowAsTallAsTheDisplayGetsTheSameHeightEachTimeWithItsTitleBarOnTheDisplay()
+    {
+        (int displayW, int displayH) = Game.DisplaySize;
+        ApplyGraphicsAndRestore(1f, WindowMode.Windowed, enableUIScale: true, () =>
+        {
+            for (int i = 0; i < 2; ++i)
+            {
+                GraphicsSettings settings = CurrentWindow();
+                (settings.Mode, settings.Width, settings.Height, settings.EnableUIScale) = (WindowMode.Windowed, displayW, displayH, true);
+                ApplyGraphics(settings);
+                AssertEqual(GameBase.HeightInWindow(WindowMode.Windowed, displayH), Game.Form.ClientSize.Height, $"apply {i + 1}");
+                Assert.AreEqual((Game.Form.ClientSize.Width, Game.Form.ClientSize.Height), BackBuffer(), $"apply {i + 1}: the back buffer is the window it got");
+                Assert.AreEqual(BackBuffer(), (GameBase.ScreenWidth, GameBase.ScreenHeight));
+                Assert.IsTrue(Game.Form.Top >= System.Windows.Forms.Screen.PrimaryScreen.Bounds.Top, $"apply {i + 1}: the title bar is on the display");
+            }
+        }, displayW, displayH);
+    }
+
+    [TestMethod]
     public void OptionsShowsTheScalesThatFitAWindowWithATitleBar()
     {
         (int displayW, int displayH) = Game.DisplaySize;

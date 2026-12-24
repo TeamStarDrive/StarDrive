@@ -335,9 +335,9 @@ namespace Ship_Game
 
             // fullscreen is a borderless window covering the display, so its backbuffer is the display's size
             bool fullscreen = settings.Mode == WindowMode.Fullscreen;
-            (int windowWidth, int windowHeight) = settings.EnableUIScale ? (settings.Width, settings.Height)
+            (int windowWidth, int windowHeight) = settings.EnableUIScale ? (settings.Width, HeightInWindow(settings.Mode, settings.Height))
                 : EnlargedByWindows(settings.Width, settings.Height, currentMode.Width, HeightInWindow(settings.Mode, currentMode.Height), GlobalStats.WindowsScaling);
-            bool presentStretched = !fullscreen && (windowWidth != settings.Width || windowHeight != settings.Height);
+            bool presentStretched = !fullscreen && !settings.EnableUIScale && (windowWidth != settings.Width || windowHeight != settings.Height);
             (int backBufferWidth, int backBufferHeight) = fullscreen ? (currentMode.Width, currentMode.Height)
                 : presentStretched ? (settings.Width, settings.Height) : (windowWidth, windowHeight);
             PrepareScreenFormats(settings, fullscreen, backBufferWidth, backBufferHeight);
@@ -360,7 +360,7 @@ namespace Ship_Game
                 if (!TryEnterFullScreen(maxAttempts: 2, retryDelayMs: 500))
                 {
                     settings.Mode = WindowMode.Borderless;
-                    presentStretched = windowWidth != settings.Width || windowHeight != settings.Height;
+                    presentStretched = !settings.EnableUIScale && (windowWidth != settings.Width || windowHeight != settings.Height);
                     (backBufferWidth, backBufferHeight) = presentStretched ? (settings.Width, settings.Height) : (windowWidth, windowHeight);
                     // FormBorderStyle is already None from the Fullscreen case above,
                     // which matches what Borderless wants — no border-restyle needed.
@@ -380,7 +380,10 @@ namespace Ship_Game
             {
                 form.WindowState = FormWindowState.Normal;
                 if (!presentStretched)
+                {
                     SizeAndCenter(form, windowWidth, windowHeight);
+                    (backBufferWidth, backBufferHeight) = (form.ClientSize.Width, form.ClientSize.Height);
+                }
             }
 
             bool deviceChanged = ApplySettings(ref settings, settings.Mode == WindowMode.Fullscreen, backBufferWidth, backBufferHeight);
