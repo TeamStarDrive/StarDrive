@@ -211,8 +211,7 @@ namespace Ship_Game.Gameplay
 
         public void InitializeTemplate()
         {
-            ActiveWeaponTags = TagValues.Filter(tag => (TagBits & tag) != 0);
-
+            float beamDurationInFile = BeamDuration;
             BeamDuration = BeamDuration > 0 ? BeamDuration : 2f;
             FireDelay = Math.Max(0.016f, FireDelay);
             SalvoDuration = Math.Max(0, SalvoDuration);
@@ -222,7 +221,9 @@ namespace Ship_Game.Gameplay
                 SalvoSoundInterval = 9999;
 
             if (ChainLightning)
-                InitializeChainLightning();
+                InitializeChainLightning(beamDurationInFile);
+
+            ActiveWeaponTags = TagValues.Filter(tag => (TagBits & tag) != 0);
 
             if (Tag_Missile)
             {
@@ -236,7 +237,7 @@ namespace Ship_Game.Gameplay
             DamagePerSecond = GetDamagePerSecond();
         }
 
-        void InitializeChainLightning()
+        void InitializeChainLightning(float beamDurationInFile)
         {
             IsBeam = true;
             ChainPulses        = ChainPulses.Clamped(1, 100);
@@ -268,8 +269,8 @@ namespace Ship_Game.Gameplay
             ChainGrowTime     = ChainGrowTime.Clamped(0f, 3f);
             ChainJumpGrowTime = ChainJumpGrowTime.Clamped(0f, 1f);
             float shot = ChainGrowTime + ChainPulses * ChainPulseInterval + ChainJumps * ChainJumpGrowTime;
-            if (BeamDuration > 0f && Math.Abs(BeamDuration - shot) > 0.001f)
-                Log.Warning($"Weapon '{UID}': a chain lightning shot lasts its pulses, BeamDuration {BeamDuration} replaced by {shot}");
+            if (beamDurationInFile > 0f && Math.Abs(beamDurationInFile - shot) > 0.001f)
+                Log.Warning($"Weapon '{UID}': a chain lightning shot lasts its pulses, BeamDuration {beamDurationInFile} replaced by {shot}");
             BeamDuration = shot;
             ChainBoltColor = ParseChainColor(ChainColor, UID);
 

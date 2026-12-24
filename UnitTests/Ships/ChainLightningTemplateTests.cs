@@ -118,6 +118,7 @@ public class ChainLightningTemplateTests : StarDriveTest
             TractorDamage = 5f, SiphonDamage = 5f, PowerDamage = 5f, TroopDamageChance = 5f, RepulsionDamage = 5f, EMPDamage = 5f,
         });
         Assert.IsFalse(t.Tag_PD || t.TruePD, "never point defense: it locks on ships only");
+        CollectionAssert.DoesNotContain(t.ActiveWeaponTags, WeaponTag.PD, "so no point defense bonuses from its tag list either");
         AssertEqual(0f, t.TractorDamage + t.SiphonDamage + t.PowerDamage + t.TroopDamageChance + t.RepulsionDamage + t.EMPDamage,
                     "no beam effects rated as every-frame damage while a strike applies them once");
         AssertEqual(0.01f, t.ChainGrowTime + t.ChainPulses * t.ChainPulseInterval + t.ChainJumps * t.ChainJumpGrowTime, t.BeamDuration,
