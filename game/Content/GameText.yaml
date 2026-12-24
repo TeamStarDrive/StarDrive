@@ -10125,12 +10125,7 @@ BB_Tech_ShipboardMedicine_Name:
  GER: "Medizinische Versorgung an Bord"
 BB_Tech_ShipboardMedicine_Desc:
  Id: 2039
- ENG: "Troops are an investment and we should protect that investment by providing medical facilities. These sickbay facilities can be placed on stations or larger ships and will slowly heal any troops stationed there. Multiple sickbays will have cumulative results. "
- RUS: "Войска - это инвестиции, и мы должны защищать их, оказывая им необходимые медицинские услуги. Корабельные лазареты могут размещаться на станциях или крупных кораблях, и они будут постепенно лечить все находящиеся там войска. Эффекты от нескольких лазаретов складываются. "
- SPA: "Las tropas son una inversión y debemos protegerlas con instalaciones médicas. Estas enfermerías pueden ubicarse en estaciones o naves más grandes y curarán poco a poco a las tropas apostadas en ellas. Con varias enfermerías se acumulan los efectos. "
- UKR: "Війська - це інвестиції, і ми повинні захистити ці інвестиції, забезпечивши їх медичними закладами. Такі лазарети можна розмістити на станціях або великих кораблях, і вони будуть поступово лікувати всіх військовослужбовців, які там перебувають. Кілька лазаретів матимуть кумулятивний ефект. "
- PTB: "Tropas são um investimento e devemos proteger esse investimento fornecendo instalações médicas. Essas enfermarias podem ser instaladas em estações ou naves maiores e curarão lentamente quaisquer tropas estacionadas nelas. Várias enfermarias terão resultados cumulativos. "
- GER: "Truppen sind eine Investition, und wir sollten sie durch medizinische Einrichtungen schützen. Diese Krankenstation kann auf Raumstationen oder größeren Schiffen installiert werden und ermöglicht die langsame Heilung aller dort untergebrachten Soldaten. Mehrere Krankenstationen erzielen kumulative Resultate. "
+ ENG: "Troops are an investment and we should protect that investment by providing medical facilities. These sickbay facilities can be placed on stations or larger ships and will heal the infantry stationed there, and aboard the other ships of their fleet nearby, far faster than they heal on their own. Vehicles are mended by hangar crews instead. Multiple sickbays will have cumulative results."
 Sickbay:
  Id: 2040
  ENG: "Sickbay"
@@ -20578,7 +20573,7 @@ IndicatesTheNumberOfTroops3:
  PTB: "Indica o número de tropas que este módulo pode comportar."
 IndicatesTheAmountTroopsAre:
  Id: 7024
- ENG: "Troop health this module restores each turn while the ship is out of combat. Each point heals one wounded troop by 10 HP, and a ship whose total is below 1 heals its troops only while a colony supplies it."
+ ENG: "Troop health this module restores each turn, in space combat too. Each point heals one wounded infantry squad by 10 HP, aboard its own ship first and then aboard the other ships of its fleet within its sensor range; in a boarding fight it heals the crew's most wounded soldiers instead. Sickbays heal no vehicles, which hangar crews mend on every ship by 5 HP a turn. An infantry squad its own ship's sickbays do not reach heals by 2 HP a turn."
 TT_UpkeepCost:
  Id: 7025
  ENG: "Indicates the credits per turn this design would cost in upkeep"

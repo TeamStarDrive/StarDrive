@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game;
@@ -9,12 +10,13 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Ships;
 
 /// <summary>
-/// Troops aboard a ship heal. A colony heals the troops of every ship in its supply range, with or without a sickbay,
-/// once the ship's combat is over, and a ship without a sickbay heals none on its own. A ship's sickbays heal its
-/// troops in space combat too (3576), and what they have left heals the troops aboard the other ships of its fleet
-/// within its sensor range, a hospital ship with none aboard as well, though not while it fights boarders (3575). A
-/// heal that finds every troop healthy is remembered, so later heals skip the ship until a troop arrives, is hurt,
-/// levels up or changes sides.
+/// Troops aboard a ship heal. Each turn, in space combat too, a ship's sickbays heal its infantry squads, its hangar
+/// crews mend its vehicle squads, sickbay or not, and an infantry squad its sickbays do not reach heals on its own
+/// (3603, 3608, 3609, 3631); none heals while boarders are aboard (3633). What the sickbays have left heals the infantry
+/// aboard the other ships of its fleet within its sensor range, a hospital ship with none aboard as well, though not
+/// while it fights boarders (3575, 3576). A colony heals the squads of every ship in its supply range, infantry and
+/// vehicles, once the ship's combat is over (3615). A heal that finds every troop healthy is remembered, so later heals
+/// skip the ship until a troop arrives, is hurt, levels up or changes sides.
 /// </summary>
 [TestClass]
 public class ShipTroopHealingTests : StarDriveTest
@@ -63,6 +65,28 @@ public class ShipTroopHealingTests : StarDriveTest
         Assert.IsTrue(troop.IsWounded, "setup: the troop is wounded");
         return troop;
     }
+
+    static string Vehicle => ResourceManager.TroopTypes.First(t => ResourceManager.GetTroopTemplate(t, out Troop body) && body.IsVehicle);
+
+    // the ship's squads replaced by these, each at half its HP
+    Troop[] Aboard(Ship ship, params string[] troopTypes)
+    {
+        ship.KillAllTroops();
+        var squads = new Troop[troopTypes.Length];
+        for (int i = 0; i < squads.Length; ++i)
+        {
+            squads[i] = ResourceManager.CreateTroop(troopTypes[i], Player);
+            foreach (TroopUnit unit in squads[i].Units)
+                unit.HP = squads[i].UnitMaxHP * 0.5f;
+            squads[i].LandOnShip(ship);
+            Assert.IsTrue(squads[i].IsWounded, "setup: the squad is wounded");
+        }
+        Assert.AreEqual(squads.Length, ship.GetOurTroops().Count, "setup: only these squads aboard");
+        return squads;
+    }
+
+    static void AssertHealedBy(float points, Troop squad, float before, string message)
+        => AssertEqual(0.001f, before + points * Troop.HPPerStrength, squad.HP, message);
 
     TestShip Hospital()
     {
@@ -254,15 +278,105 @@ public class ShipTroopHealingTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AShipWithoutASickbayHealsNoTroopsOnItsOwn()
+    public void AnInfantrySquadHealsOnAShipWithNoSickbayInSpaceCombatToo()
     {
         TestShip ship = StoppedAt(new Vector2(-200_000));
-        Troop troop = Wound(ship, 0, 3f);
-        float before = troop.HP;
+        ship.InCombat = true;
+        Troop marine = Aboard(ship, "Space Marine")[0];
+        float before = marine.HP;
 
-        RunObjectsSim(UState.P.TurnTimer * 3f);
+        Turn(ship, healPerTurn: 0f);
 
-        AssertEqual(0.001f, before, troop.HP, "far from any colony, the troop stays wounded");
+        AssertHealedBy(Ship.InfantryHealAboard, marine, before, "far from any colony and in combat, it heals on its own");
+    }
+
+    [TestMethod]
+    public void HangarCrewsMendAVehicleSquadAndTheSickbayHealsTheInfantry()
+    {
+        TestShip ship = StoppedAt(new Vector2(-200_000));
+        Troop[] squads = Aboard(ship, Vehicle, "Space Marine");
+        float vehicleBefore = squads[0].HP;
+        float marineBefore = squads[1].HP;
+
+        Turn(ship, healPerTurn: 1f);
+
+        AssertHealedBy(Ship.VehicleHealAboard, squads[0], vehicleBefore, "the hangar crews mend the vehicle squad on a ship with a sickbay too");
+        AssertHealedBy(1f, squads[1], marineBefore, "and the sickbay's one point passes it over for the infantry squad after it");
+    }
+
+    [TestMethod]
+    public void AVehicleSquadStillWoundedAfterATurnIsMendedTheNext()
+    {
+        TestShip ship = StoppedAt(new Vector2(-200_000));
+        Troop vehicles = Aboard(ship, Vehicle)[0];
+        TroopTurn(ship, healPerTurn: 0f);
+        Assert.IsTrue(vehicles.IsWounded, "setup: still wounded after a turn");
+        float before = vehicles.HP;
+
+        TroopTurn(ship, healPerTurn: 0f);
+
+        AssertHealedBy(Ship.VehicleHealAboard, vehicles, before, "the crews mend it again");
+    }
+
+    [TestMethod]
+    public void AnInfantrySquadItsShipsSickbaysDoNotReachHealsOnItsOwn()
+    {
+        TestShip ship = StoppedAt(new Vector2(-200_000));
+        Troop[] marines = Aboard(ship, "Space Marine", "Space Marine");
+        float firstBefore = marines[0].HP;
+        float secondBefore = marines[1].HP;
+
+        Turn(ship, healPerTurn: 1f);
+
+        AssertHealedBy(1f, marines[0], firstBefore, "the sickbay's one point heals the first");
+        AssertHealedBy(Ship.InfantryHealAboard, marines[1], secondBefore, "the second heals as on a ship with no sickbay");
+    }
+
+    [TestMethod]
+    public void ASickbayHealsNoVehicleSquadAboardItsFleetsShips()
+    {
+        TestShip hospital = Hospital();
+        TestShip mate = Mate(hospital, 2000f);
+        TestShip next = Mate(hospital, 3000f);
+        hospital.KillAllTroops();
+        Troop vehicles = Aboard(mate, Vehicle)[0];
+        Troop marines = Aboard(next, "Space Marine")[0];
+        float vehiclesBefore = vehicles.HP;
+        float marinesBefore = marines.HP;
+
+        Turn(hospital, healPerTurn: 1f);
+
+        AssertEqual(0.001f, vehiclesBefore, vehicles.HP, "the hospital's sickbay does not heal a vehicle squad of its fleet");
+        AssertHealedBy(1f, marines, marinesBefore, "its point goes on to the infantry squad aboard the next ship");
+
+        TroopTurn(mate, healPerTurn: 0f);
+        AssertHealedBy(Ship.VehicleHealAboard, vehicles, vehiclesBefore, "passed over, the vehicle squad is still mended by its own ship's crews");
+    }
+
+    [TestMethod]
+    public void AColonyHealsTheVehicleSquadsAboardToo()
+    {
+        TestShip ship = StoppedAt(Homeworld.Position + new Vector2(3000, 0));
+        Troop vehicles = Aboard(ship, Vehicle)[0];
+        float before = vehicles.HP;
+
+        Homeworld.GeodeticManager.AffectNearbyShips();
+
+        Assert.IsTrue(vehicles.HP > before, "the colony's supply heals a vehicle squad as well");
+    }
+
+    [TestMethod]
+    public void NoSquadHealsAboardAShipFightingBoarders()
+    {
+        TestShip ship = StoppedAt(new Vector2(-200_000));
+        Troop vehicles = Aboard(ship, Vehicle)[0];
+        ResourceManager.CreateTroop("Wyvern", Enemy).LandOnShip(ship);
+        Assert.IsTrue(ship.TroopsAreBoardingShip, "setup: boarders aboard");
+        float before = vehicles.HP;
+
+        TroopTurn(ship, healPerTurn: 0f);
+
+        AssertEqual(0.001f, before, vehicles.HP, "the hangar crews do not mend it during the fight");
     }
 
     [TestMethod]

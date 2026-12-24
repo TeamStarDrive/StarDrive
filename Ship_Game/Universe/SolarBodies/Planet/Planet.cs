@@ -930,7 +930,7 @@ namespace Ship_Game
             ApplyResources();
             UpdateLimitedResourceCaches();
             GrowPopulation();
-            Troops.HealTroops(2);
+            Troops.HealTroops(1);
             RepairBuildings(1);
             CallForHelp();
             UpdatePlanetShields();

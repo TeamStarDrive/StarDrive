@@ -19,6 +19,9 @@ namespace Ship_Game.Ships
         float TroopUpdateTimer;
         float SickbayPointsLeft;
 
+        public const float InfantryHealAboard = 2f / Troop.HPPerStrength;
+        public const float VehicleHealAboard = 5f / Troop.HPPerStrength;
+
         bool HealsItsFleet => Fleet != null && HealPerTurn >= 1f;
 
         // TRUE once a heal found none of our troops wounded, until a troop arrives, is hurt, levels up or changes sides
@@ -127,6 +130,46 @@ namespace Ship_Game.Ships
                 return ships.Count(s => s.AI.State == AIState.RebaseToShip
                                      && s.AI.EscortTarget == this);
             }
+        }
+
+        public bool HasFreeTroopBay => Carrier.HasTroopBays && NumVehicleSquadsAboardOrComing() < NumWorkingTroopBays();
+
+        int NumWorkingTroopBays()
+        {
+            int working = 0;
+            ShipModule[] bays = Carrier.AllTroopBays;
+            for (int i = 0; i < bays.Length; ++i)
+                if (bays[i].Active)
+                    ++working;
+            return working;
+        }
+
+        int NumVehicleSquadsAboardOrComing()
+        {
+            int vehicles = NumVehicleSquadsAboard();
+            ShipModule[] bays = Carrier.AllTroopBays;
+            for (int i = 0; i < bays.Length; ++i)
+                if (bays[i].TryGetHangarShipActive(out Ship shuttle))
+                    vehicles += shuttle.NumVehicleSquadsAboard();
+
+            Ship[] ships = Loyalty.EmpireShips.OwnedShips;
+            for (int i = 0; i < ships.Length; ++i)
+            {
+                Ship ship = ships[i];
+                if (ship.AI.State == AIState.RebaseToShip && ship.AI.EscortTarget == this)
+                    vehicles += ship.NumVehicleSquadsAboard();
+            }
+            return vehicles;
+        }
+
+        int NumVehicleSquadsAboard()
+        {
+            int vehicles = 0;
+            var ourTroops = OurTroops.AsSpan();
+            for (int i = 0; i < ourTroops.Length; ++i)
+                if (ourTroops[i] is { IsVehicle: true })
+                    ++vehicles;
+            return vehicles;
         }
 
         public void TryLandSingleBoarderOnShip(Ship targetShip)
@@ -476,7 +519,7 @@ namespace Ship_Game.Ships
                 }
             }
 
-            float left = HealTroops(HealPerTurn);
+            float left = HealTroopsAboard(HealPerTurn);
             if (left >= 1f && HealsItsFleet)
             {
                 SickbayPointsLeft = left;
@@ -498,12 +541,46 @@ namespace Ship_Game.Ships
                 if (ship is { Active: true, TroopsAllHealthy: false } && ship != this && ship.OurTroops.Count > 0
                     && Position.InRadius(ship.Position, SensorRange))
                 {
-                    left = ship.HealTroops(left);
+                    left = ship.HealTroops(left, infantryOnly: true);
                 }
             }
         }
 
-        public float HealTroops(float totalHealPoints)
+        float HealTroopsAboard(float sickbayPoints)
+        {
+            if (TroopsAreBoardingShip || TroopsAllHealthy)
+                return sickbayPoints;
+
+            TroopsAllHealthy = true;
+            for (int i = 0; i < OurTroops.Count; i++)
+            {
+                Troop troop = OurTroops[i];
+                if (troop == null || !troop.IsWounded)
+                    continue;
+
+                if (troop.IsVehicle)
+                {
+                    troop.HealTroop(VehicleHealAboard);
+                }
+                else if (sickbayPoints >= 1f)
+                {
+                    troop.HealTroop(1);
+                    sickbayPoints -= 1;
+                }
+                else
+                {
+                    troop.HealTroop(InfantryHealAboard);
+                }
+
+                if (troop.IsWounded)
+                    TroopsAllHealthy = false;
+            }
+            return sickbayPoints;
+        }
+
+        public float HealTroops(float totalHealPoints) => HealTroops(totalHealPoints, infantryOnly: false);
+
+        float HealTroops(float totalHealPoints, bool infantryOnly)
         {
             if (TroopsAreBoardingShip || totalHealPoints < 1 || TroopsAllHealthy)
                 return totalHealPoints;
@@ -519,6 +596,12 @@ namespace Ship_Game.Ships
                 Troop troop = OurTroops[i];
                 if (troop == null || !troop.IsWounded)
                     continue;
+
+                if (infantryOnly && troop.IsVehicle)
+                {
+                    TroopsAllHealthy = false;
+                    continue;
+                }
 
                 if (currentHealPoints < 1f)
                 {

@@ -5924,7 +5924,7 @@ namespace Ship_Game
         IndicatesTheNumberOfTroops2 = 7022,
         /// <summary>Indicates the number of troops that this module can hold.</summary>
         IndicatesTheNumberOfTroops3 = 7023,
-        /// <summary>Indicates the amount troops are healed per second</summary>
+        /// <summary>Troop health this module restores each turn, in space combat too</summary>
         IndicatesTheAmountTroopsAre = 7024,
         /// <summary>Indicates the credits per tick this design would cost in</summary>
         TT_UpkeepCost = 7025,

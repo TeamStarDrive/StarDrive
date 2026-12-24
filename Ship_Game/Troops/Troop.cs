@@ -1175,20 +1175,27 @@ namespace Ship_Game
             Ship troopShip = CreateShipForTroop(planet);
             HostPlanet = null;
             if (troopShip != null)
-                FlyToHeal(troopShip);
+                FlyToHeal(troopShip, IsVehicle);
         }
 
-        static void FlyToHeal(Ship troopShip)
+        static void FlyToHeal(Ship troopShip, bool vehicle)
         {
             Empire owner = troopShip.Loyalty;
-            if (owner.FindShipAt(troopShip.Position, troopShip.SensorRange, out Ship hospital, HasSickbayWithRoom))
-                troopShip.AI.OrderRebaseToShip(hospital);
+            Vector2 at = troopShip.Position;
+            float range = troopShip.SensorRange;
+            if (vehicle ? owner.FindShipAt(at, range, out Ship berth, HasFreeTroopBayAndRoom)
+                        : owner.FindShipAt(at, range, out berth, HasSickbayWithRoom))
+                troopShip.AI.OrderRebaseToShip(berth);
             else if (!owner.isPlayer)
                 troopShip.AI.OrderRebaseToNearest();
         }
 
-        static bool HasSickbayWithRoom(Ship ship)
-            => ship.Active && ship.HealPerTurn >= 1f && !ship.IsLanding && !ship.TroopsAreBoardingShip
+        static bool HasSickbayWithRoom(Ship ship) => ship.HealPerTurn >= 1f && HasRoomToHeal(ship);
+
+        static bool HasFreeTroopBayAndRoom(Ship ship) => ship.Carrier.HasTroopBays && HasRoomToHeal(ship) && ship.HasFreeTroopBay;
+
+        static bool HasRoomToHeal(Ship ship)
+            => ship.Active && !ship.IsLanding && !ship.TroopsAreBoardingShip
                && ship.Carrier.NumTroopsInShipAndInSpace + ship.NumTroopsRebasingHere < ship.TroopCapacity;
 
         Ship CreateShipForTroop(Planet planet)

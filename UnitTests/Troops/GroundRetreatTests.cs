@@ -19,8 +19,9 @@ namespace UnitTests.Troops;
 /// default (3602); the AI's come from its personality's AttackResolve and DefendResolve (3617). Attackers, the squads that
 /// came in through the staging area, turn their backs and walk straight to it at their full speed, firing at what is in
 /// reach on the move; a unit inside is safe, and the squad launches when its last living unit is in (3588, 3591). Its
-/// troop ship flies to the nearest ship of its empire within its sensor range with a sickbay and room; with none, the
-/// AI's rebases to its nearest safe planet and the player's waits for orders (3592). Defenders, the owner's side with its
+/// troop ship flies to the nearest ship of its empire within its sensor range with a sickbay and room, a vehicle squad's
+/// to the nearest with room and a working troop bay free for it, sickbay or not (3632, 3636); with none, the AI's
+/// rebases to its nearest safe planet and the player's waits for orders (3592). Defenders, the owner's side with its
 /// allies, back away facing the enemy at three quarters of their speed, firing, to the rightmost spot of the combat
 /// buildings' block, and stand there; one already behind it stands where it is (3601, 3605-3607, 3616). A squad with a
 /// unit that cannot move holds (3588, 3612); factions never fall back, nor does an attacker whose empire has no troop
@@ -593,11 +594,57 @@ public class GroundRetreatTests : StarDriveTest
         Assert.AreSame(free, troopShip.AI.EscortTarget, "it flies to the next hospital with room");
     }
 
-    TestShip ShipAt(int order)
+    TestShip ShipAt(int order, string design = Carrier)
     {
-        TestShip ship = SpawnShip(Carrier, Player, Target.Position + new Vector2(1500f * (order + 1), 0f));
+        TestShip ship = SpawnShip(design, Player, Target.Position + new Vector2(1500f * (order + 1), 0f));
         ship.AI.OrderHoldPosition(MoveOrder.HoldPosition);
         return ship;
+    }
+
+    [TestMethod]
+    public void AVehicleSquadFliesToTheNearestShipWithAFreeWorkingTroopBaySickbayOrNot()
+    {
+        const string noBaysDesign = "TEST_Heavy Carrier mk1";
+        LoadStarterShips(noBaysDesign);
+        Defender();
+        string vehicle = VehicleType(airborne: false);
+        TestShip noBays = ShipAt(1, noBaysDesign);
+        TestShip shuttlesOut = ShipAt(2);
+        TestShip coming = ShipAt(3);
+        TestShip shotOut = ShipAt(4);
+        TestShip free = ShipAt(5);
+        RunObjectsSim(TestSimStep);
+        foreach (TestShip ship in new[] { noBays, shuttlesOut, coming, shotOut, free })
+            ship.KillAllTroops();
+        foreach (TestShip ship in new[] { noBays, shuttlesOut, coming, shotOut })
+            ship.HealPerTurn = 5f;
+        free.HealPerTurn = 0f;
+        Assert.IsFalse(noBays.Carrier.HasTroopBays, "setup: one ship with a sickbay and room but no troop bay");
+        foreach (ShipModule bay in shotOut.Carrier.AllTroopBays)
+            bay.SetHealth(0f, "Test");
+        Assert.IsTrue(shotOut.Active && !shotOut.Carrier.AllTroopBays.Any(bay => bay.Active), "setup: one with its troop bays destroyed");
+
+        int bays = shuttlesOut.Carrier.AllTroopBays.Length;
+        for (int i = 0; i < bays; ++i)
+            shuttlesOut.AddTroop(ResourceManager.CreateTroop(vehicle, Player));
+        shuttlesOut.Carrier.ScrambleAllAssaultShips();
+        Assert.AreEqual(bays, shuttlesOut.Carrier.LaunchedAssaultShuttlesWithTroops, "setup: one with a vehicle squad out in each of its shuttles");
+
+        coming.AddTroop(ResourceManager.CreateTroop(vehicle, Player));
+        for (int i = 1; i < bays; ++i)
+        {
+            TestShip troopShip = SpawnShip(Player.data.DefaultTroopShip, Player, Target.Position + new Vector2(0f, 8000f + 500f * i));
+            troopShip.KillAllTroops();
+            troopShip.AddTroop(ResourceManager.CreateTroop(vehicle, Player));
+            troopShip.AI.OrderRebaseToShip(coming);
+        }
+        RunObjectsSim(TestSimStep);
+        Assert.AreEqual(bays - 1, coming.NumTroopsRebasingHere, "setup: one with a vehicle squad aboard and the others on their way");
+
+        Ship launched = FallBackAndLaunch(Attacker(0.2f, vehicle));
+        Assert.IsTrue(launched.SensorRange > launched.Position.Distance(free.Position), "setup: every ship within the troop ship's sensor range");
+        Assert.AreEqual(AIState.RebaseToShip, launched.AI.State, "it flies to a ship");
+        Assert.AreSame(free, launched.AI.EscortTarget, "the nearest with a working troop bay free for it, past the sickbay ships whose bays are taken, destroyed or none");
     }
 
     [TestMethod]

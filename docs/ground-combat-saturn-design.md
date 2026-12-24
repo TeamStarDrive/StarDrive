@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3629 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3638 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -490,10 +490,12 @@ A tech unlocks pieces as it unlocks ground weapons:
   is in reach on the move, and stop 10 inside it; a unit inside is safe, no shot or beam hurting it and its own beam
   ending, and the squad launches when its last living unit is in (3588, 3591). Its troop ship flies to the nearest ship
   of its empire within its sensor range with a sickbay, room for a squad, the squads out in its assault shuttles
-  counting, and no boarders aboard; with none, the AI's goes to its nearest safe planet with room and the player's waits
-  in orbit (3592). Defenders, the owner's side with its allies, back away facing the enemy at three quarters of their
-  speed, firing, to the rightmost spot of the combat buildings' block, 6 in from the field's right end, whether or not
-  buildings stand there, and stand there firing until the fight ends; one already behind that line stands where it is
+  counting, and no boarders aboard; a vehicle squad's flies to the nearest with room and a working troop bay free for
+  it, sickbay or not, each vehicle squad aboard, out in its assault shuttles or on its way there taking a bay (3632,
+  3636); with none, the AI's goes to its nearest safe planet with room and the player's waits in orbit (3592).
+  Defenders, the owner's side with its allies, back away facing the enemy at three quarters of their speed, firing, to
+  the rightmost spot of the combat buildings' block, 6 in from the field's right end, whether or not buildings stand
+  there, and stand there firing until the fight ends; one already behind that line stands where it is
   (3601, 3605-3607, 3616). Only a squad in the fight falls back, one at war with an enemy squad on the field or with
   the owner's combat buildings (3622). A squad holds while one of its living units cannot move, falling back once none
   is stuck (3588, 3612, 3623); the squads of factions hold, attacking or defending, and so does an attacking squad whose
@@ -586,11 +588,16 @@ A tech unlocks pieces as it unlocks ground weapons:
   defenses' shot and kits that heal faster than 1 a hit, and that fight need not end. A troop type's `BoardingStrength`
   is gone, and with it the Boarding line of a squad's hover info in the colony screen's build list; a mod's troop file
   that still has it loads, the line ignored (3580).
-- A ship's sickbays heal the squads aboard each turn, each point of `HealPerTurn` one wounded squad 10 HP, in space
-  combat too (3576). What they have left after its own squads heals the squads aboard the other ships of its fleet
-  within its sensor range, in the fleet's order, so a hospital ship with no squads of its own heals its fleet; a ship
-  fighting boarders keeps its sickbays for its crew (3574, 3575). A colony heals the squads aboard the ships in its
-  supply range only once their combat is over (3576).
+- Squads aboard a ship heal each turn, in space combat too, pools per squad: its sickbays heal its infantry squads,
+  each point of `HealPerTurn` one wounded squad 10 HP, and no vehicles (3576, 3603); its hangar crews mend each wounded
+  vehicle squad 5 HP, sickbay or not; and an infantry squad its sickbays do not reach, on a ship with none or past
+  their points, heals 2 HP (3603, 3608, 3631). None of it runs while boarders are aboard (3633). What the sickbays have
+  left after its own squads heals the infantry aboard the other ships of its fleet within its sensor range, in the
+  fleet's order, on top of those ships' own heals, so a hospital ship with no squads of its own heals its fleet; a
+  ship fighting boarders keeps its sickbays for its crew (3574, 3575, 3637). A colony heals the squads aboard the
+  ships in its supply range, infantry and vehicles, once their combat is over, on top of those heals (3576, 3609,
+  3615). A squad on a planet heals 10 HP a turn, when the planet has seen no recent combat and its bombing allows
+  (3604).
 - While boarders are aboard a ship, the ship info panel shows the Intruders view in place of its module picture, and
   its grid button, shown then even on a ship the player cannot scan, switches between the two, leaving the module
   grid's own setting as it was; a new boarding and another ship selected show the view again, while the same ship
@@ -802,10 +809,10 @@ A tech unlocks pieces as it unlocks ground weapons:
 - Boarding with squads of units (3186, designed by 3564-3577; infantry boarding, the internal defenses, the fight,
   the sickbays and the Intruders view are built, 3564-3577, 3579, 3580, 3582-3586). A badly wounded squad falling
   back, attackers to the staging area to launch and defenders to their combat buildings, at shares the player sets on
-  the Troop Doctrine page's Resolve tab and the AI's personality sets, and no wounded squad landing as an attacker
-  (3297, designed by 3588-3625, 3627-3629; falling back on the field and the landing rule are built, the Resolve tab to come);
-  and squads healing aboard ships without a sickbay, and 10 HP a turn on planets. Premade troop designs for each race
-  at its tech tiers (3581).
+  the Troop Doctrine page's Resolve tab and the AI's personality sets, no wounded squad landing as an attacker, and
+  squads healing aboard ships without a sickbay and 10 HP a turn on planets (3297, designed by 3588-3625, 3627-3629,
+  3631-3638; falling back on the field, the landing rule and healing are built, the Resolve tab to come). Premade
+  troop designs for each race at its tech tiers (3581).
 - The colony screen's troops tab (3298), what it shows to be decided, and bombing on the field (3318).
 - Battle progress on the colony screen in place of the planet's grid (3530), and air defense in place of landing
   injuries (3525, 3529).
@@ -1239,7 +1246,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3294 | A: a vehicle's wreck starts to fade only once its 5 s of flames are over, counted from when it lands for an airborne one, even when its death ends the fight; before, the fight's last vehicle faded at once while its fire burned on, and an airborne one faded as it fell (Gilad, 2026-12-18; from the phase 4 PR review). Amends 3283. |
 | 3295 | A: a colony that starts training squads (a barracks built, or a colony with one gained) starts the AI's refit check again, so squads on it that qualify refit there; squads on colonies that cannot train squads still never keep the check going (3162 kept). Counting them as waiting, which the PR review suggested, would run the check every turn while an AI holds a colony without a barracks (Gilad, 2026-12-18; from the review of the PR review's fixes). |
 | 3296 | The planet's field is 250 x 120: its left 50 is a staging area where the attackers enter, and the 200 x 120 battlefield of 3271 lies to its right. A unit cannot stop in the staging area but moves on until it is out of it, it cannot fire from it, and nothing can fire into it (Gilad, 2026-12-18). The defenders never go into it (Claude, with the choice). |
-| 3297 | Retreat comes in phase 6: a badly wounded squad may fall back into the staging area and launch to space from there (Gilad, 2026-12-18). [Designed in 3588-3625, 3627-3629.] |
+| 3297 | Retreat comes in phase 6: a badly wounded squad may fall back into the staging area and launch to space from there (Gilad, 2026-12-18). [Designed in 3588-3625, 3627-3629, 3631-3638.] |
 | 3298 | The colony screen gets a tab listing the troops on the planet, which the player toggles with the tile map, each row with a button that launches its squad, in place of the troops drawn on their tiles (Gilad, 2026-12-18). [Amended by 3313: the squads are drawn on their tiles again, and what the tab shows is decided later. Moved to phase 6 by 3318.] |
 | 3299 | B: the field is drawn over the whole screen with the side panels folded into a bar, at 8.2 px a field unit on a 1920 x 1080 screen, a soldier's frame 55 px. The staging area adds 50 to its width at the same scale, so the field is wider than the screen and the view scrolls along it (Gilad, 2026-12-18; over A, the whole 250 x 120 on the screen at 6.8 px). [Amended by 3311: the field is fitted to the screen, with no scrolling. Amended by 3395: no bar.] |
 | 3300 | A combat building on the field is 12 across, 75% of the zoomed tile's 16 (Gilad, 2026-12-18; over 16 and 10 across, from a sheet with 20 and 35 buildings). |
@@ -1491,7 +1498,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3589 | B: a squad falls back on its own when its living units' HP falls below a share of the squad's full HP, its dead counting as lost. The player sets the share on the Armory's Troop Doctrine page with three sliders, for infantry, vehicle and airborne squads, from 0% (never) to 50% in steps of 5%, 25% by default; the AI's squads fall back at 25% for now. A squad that lands already below its share fights on until it is ordered back. A was one `Globals.yaml` share for every empire, C no falling back on its own (Gilad, 2026-12-24). [Amended by 3602: six sliders, Attacking and Defending, on the Resolve tab (3595, 3600); by 3617: the AI's shares come from its personality; by 3599: a squad below its share does not land as an attacker, so the rule that one landing below it fights on goes.] |
 | 3590 | A: during a fight, the Launch button on the row of a player's squad that can fall back reads Retreat and orders it back at once, whatever its HP, even if it landed this turn; while it walks back the button stays in place, grayed, and reads Retreating. No notification. B had no button (Gilad, 2026-12-24). [Reversed by 3614: no Retreat button.] |
 | 3591 | A: a squad falling back stops picking targets, its units turn their backs on the enemy and walk straight to the staging area at their full speed, firing at what is in reach with the moving-fire penalty, and can be shot until they are inside it; a unit is safe once there, and the squad launches when its last living unit gets there. B held their fire, C launched the squad at once (Gilad, 2026-12-24; turning their backs, for the full speed, is his). |
-| 3592 | A: a squad that fell back flies to the nearest ship of its empire within its sensor range that has a sickbay and room for a squad; with none, the AI's goes to its nearest safe planet with room and the player's waits in orbit for orders. Settles the question of 3575. B left it in orbit for the player or the AI to send on (Gilad, 2026-12-24). |
+| 3592 | A: a squad that fell back flies to the nearest ship of its empire within its sensor range that has a sickbay and room for a squad; with none, the AI's goes to its nearest safe planet with room and the player's waits in orbit for orders. Settles the question of 3575. B left it in orbit for the player or the AI to send on (Gilad, 2026-12-24). [Amended by 3632, 3636.] |
 | 3593 | A: the AI's squads fall back by the same rules, going by its own squads' HP only, and the AI sends no squad below its share to land. B had them fight to the end (Gilad, 2026-12-24). [Its landing rule is 3599's, for the player too, at every landing order (3610); the AI's shares are 3617's.] |
 | 3594 | A: falling back goes on the Codex step's list, and the Retreat and Retreating button texts and the button's tooltip take new text ids from 7632 (Gilad, 2026-12-24). [No button texts since 3614; the Resolve tab's texts take the ids.] |
 | 3595 | A: the shares' sliders go on a third tab of the Troop Doctrine page's slots panel, beside Ships and Garrison, named Resolve (3600). B put them under the Garrison tab, whose squads never fell back then and whose panel they overran at 1080, C in a row under the Ships grid (Gilad, 2026-12-24, from a preview sheet). |
@@ -1525,6 +1532,14 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3627 | A: the combat screen lists a carrier's squads that may land first, then the others, up to what its bays can launch, so Land All counts them. B listed its first squads aboard, so a carrier with wounded ones first showed only grayed rows. Found by part 2's review (Gilad, 2026-12-24). |
 | 3628 | A: a carrier whose squads aboard are all below their share still takes an order to land when one of its shuttles out carries a squad that may land. B refused it. Found by part 2's review (Gilad, 2026-12-24). |
 | 3629 | A: the planet list's Send Troops button is grayed out, not hidden, while no troop can be sent to that planet: to your own or an ally's planet any free troop counts, to any other only one above its Attacking share. B left it clickable, sending nothing. Found by part 2's review (Gilad, 2026-12-24). |
+| 3631 | A: an infantry squad its ship's sickbays do not reach in a turn, their points spent, heals 2 HP as on a ship with no sickbay, so a sickbay never makes a squad heal less. B healed the infantry of a sickbay ship by its sickbays alone; C gave every infantry squad 2 HP with the sickbays' points on top. Amends 3603. Found building part 3 (Gilad, 2026-12-24; one sickbay is 1 point and room for 3 squads). |
+| 3632 | A: a vehicle squad that falls back flies to the nearest ship of its empire within its sensor range with room and a troop bay free for it, sickbay or not, each vehicle squad aboard, out in its assault shuttles or on its way there taking a bay; with none, 3592's rule. Infantry still flies to a sickbay ship. Amends 3592, which sent a vehicle squad to a sickbay ship too, one with no troop bay included; vehicle squads need a troop bay. B kept vehicle squads in their own troop ship. Found building part 3 (Gilad, 2026-12-24). |
+| 3633 | A: no squad aboard a ship fighting boarders gets a turn heal, the hangar crews' mending included, as its sickbays' turn heal stops; the boarding fight's own heal runs. B let the crews mend vehicles during the fight. Found building part 3 (Gilad, 2026-12-24). |
+| 3634 | B: a colony loading its troops onto the ships in its orbit and a ship calling troop ships to it take a vehicle squad only into a free troop bay, with 3632's check, in a fix of its own after part 3; both put vehicle squads on any ship with room before. A did it in part 3; C left them. Found building part 3 (Gilad, 2026-12-24). |
+| 3635 | A: 3634's fix also covers a vehicle squad arriving at a ship, which refuses it with no troop bay free, as a full ship refuses a squad, two launched in the same tick having counted the same last bay; and the squads that leave a ship, a dying ship's, a dismantled orbital's, a captured ship's extra and a refit's leftovers, whose shuttles rebase to a ship with room and a working troop bay without counting its vehicle squads. B put the arrival check in part 3. Found by part 3's review (Gilad, 2026-12-24). |
+| 3636 | A: only working troop bays take vehicle squads; a destroyed bay takes none until it is repaired. B counted every bay, as the designer does (3109). Found by part 3's review (Gilad, 2026-12-24). |
+| 3637 | A: an infantry squad aboard another ship of a hospital's fleet heals its own ship's 2 HP and the 10 of the hospital's leftover point too, as a colony's heal adds, while the hospital's own squads, which take its points first, heal 10. B gave every infantry squad the 2 HP with the sickbays' points on top, 3631's C. Found by part 3's review (Gilad, 2026-12-24). |
+| 3638 | A: the AI's squads on a planet with an owner still launch only once fully healed, which the slower planet heal (3604) makes take twice as long; step 4c's probe watches it. B let them launch once above their Attacking share. Found by part 3's review (Gilad, 2026-12-24). |
 
 ## How ground combat worked before Saturn
 
@@ -2421,7 +2436,7 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     3572); flashes on the hull of a ship with a fight aboard (3571). Built in part 5, in the look of the preview's A:
     the player's side green and its foes red, the title in the boarders' color.
 - [ ] **2. Retreat.** A badly wounded squad may fall back into the staging area and launch to space from there (3297).
-  Designed 2026-12-24 (3588-3625, 3627-3629):
+  Designed 2026-12-24 (3588-3625, 3627-3629, 3631-3638):
   - A squad in the fight falls back on its own once its living units' HP is below its share of the squad's full HP,
     its dead counting as lost (3589, 3622). Falling back is automatic; there is no button (3614).
   - The shares: the player sets them on the Troop Doctrine page's Resolve tab, a third beside Ships and Garrison, in two
@@ -2432,8 +2447,8 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - Attackers, the squads that came in through the staging area: their units turn their backs, walk straight to the
     staging area at full speed, firing at what is in reach on the move, shot at until inside; the squad launches when
     its last living unit is in (3588, 3591), and flies to the nearest ship of its empire within its sensor range with a
-    sickbay and room; with none, the AI's goes to its nearest safe planet with room and the player's waits in orbit
-    (3592).
+    sickbay and room, a vehicle squad to the nearest with room and a working troop bay free for it (3632, 3636); with
+    none, the AI's goes to its nearest safe planet with room and the player's waits in orbit (3592).
   - Defenders, the owner's side with its allies: they back away facing the enemy at three quarters of their speed,
     firing, to the rightmost spot of the combat buildings' block, buildings standing there or not, and stand their
     ground there until the fight ends; one already behind that line stands where it is (3601, 3605-3607, 3616).
@@ -2446,12 +2461,17 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     shuttles leaving it out, a guard in the landing step last; on its own or an ally's planet it may land. A carrier
     or troop ship left with only such squads aboard stops its assault and orbits (3624); Send Troops and the AI's
     gathering of troops for an invasion pass over them (3625).
-  - Healing (3603, 3604, 3608, 3609, 3615), pools per squad: 10 HP a turn on a planet, not 20; aboard a ship 2 HP a turn
-    for an infantry squad with no sickbay and 5 HP for a vehicle squad, in space combat too, sickbays healing infantry
-    only and a colony's supply heal still healing both.
+  - Healing (3603, 3604, 3608, 3609, 3615, 3631, 3633, 3637), pools per squad: 10 HP a turn on a planet, not 20;
+    aboard a ship 2 HP a turn for an infantry squad its sickbays do not reach, on a ship with none or past their
+    points, and 5 HP for a vehicle squad, in space combat too and none while boarders are aboard, sickbays healing
+    infantry only, a hospital's leftover points adding to the fleet's own heals, and a colony's supply heal still
+    healing both. The AI's squads on a planet still launch only once fully healed, now taking twice as long (3638).
+  - Vehicle squads ride in working troop bays: one that falls back flies to a ship with a bay free for it (3632,
+    3636); a colony loading its troops onto ships, a ship calling troop ships to it and the squads that leave a ship
+    get the same check, and a ship refuses a vehicle squad arriving with no bay free (3634, 3635).
   - The plan: part 1, falling back on the field for both sides with the six shares and the AI's values, 3597, 3598 and
-    part 1's review fixes, built; part 2, the landing rule with 3624 and 3625, built; part 3, healing; part 4, the
-    Resolve tab, after a preview sheet.
+    part 1's review fixes, built; part 2, the landing rule with 3624 and 3625, built; part 3, healing with 3631-3633,
+    3636 and 3637, built; then 3634's fix on its own, with 3635; part 4, the Resolve tab, after a preview sheet.
 - [ ] **3. The troops tab.** The colony screen's tab listing the troops on the planet (3298), what it shows to be
   decided, perhaps fight statistics (3313), and whether the field's bar gets a Squads list with it. From phase 5,
   step 1c (3318).
@@ -2475,7 +2495,8 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   AI's balance notes from phase 5 under Open (3557): armor piercing counted only in its building weapon picks, the
   average AP resist it compares with, its troop estimates ignoring armor and gear, and its
   `LeastTroopStrengthOffEnemyPlanets` of 40 now buying three squads; and the Spider Tank and Space Marines duel
-  measured again with the numbers of phase 5's balance pass.
+  measured again with the numbers of phase 5's balance pass. Also how long the AI's wounded squads on its planets
+  wait to heal fully before they launch, twice as long with the planet's 10 HP heal (3638).
 - [ ] **4d. Performance** (3561), the phase 5 PR review's notes, on a full field of 35 squads a side:
   - Ground weapons and pieces looked up by name for every unit every tick (`Troop.SpeedOf`, `UnitWeapon`,
     `HealInFight` for every wounded squad, a beam's weapon each tick): resolve them once per unit, or keep the stats
@@ -2518,12 +2539,9 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     counts, and vehicles aboard are lost with the ship (3564, 3567). "Boarding defense", "repairs itself out of
     combat": not while boarders are aboard either, and only what falls rises again by repair (3566, 3579).
     "Crew-killing weapons" to check once the defenses are HP.
-  - The Shipboard Medicine tech and the Sickbay module's description (`BB_Tech_ShipboardMedicine_Desc`, text 2039):
-    sickbays "slowly heal any troops stationed there"; they heal the crew in a boarding fight, in space combat and
-    the squads aboard their fleet's ships too (3574-3576). The same in the sickbay's Heal stat tooltip
-    (`IndicatesTheAmountTroopsAre`), "restores each turn while the ship is out of combat", and in Landing
-    (`CodexGroundCombatLandingText`), "Troops aboard": "heal each turn while the ship is out of combat, if it carries
-    a sickbay" (3575, 3576).
+  - Landing (`CodexGroundCombatLandingText`), "Troops aboard": "heal each turn while the ship is out of combat, if it
+    carries a sickbay"; sickbays heal the crew in a boarding fight, in space combat and the squads aboard their fleet's
+    ships too (3574-3576).
   - Squads and Weapons (`CodexGroundCombatSquadsText`): "boarding fights wound the weakest unit first"; every shot
     aboard, the internal defenses' too, goes at the first or the last soldier of the other side (3583), and every hit
     aboard wounds at least 1 (3582). Its kits section, "in a tile's fight" and "heal nothing outside a fight": kits heal
@@ -2546,9 +2564,10 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     texts in their `GameText.yaml`, to update in their Saturn branches.
 
   From phase 6, step 2 (3594):
-  - Falling back (3588-3625, 3627-3629): who falls back and when, the attackers' walk to the staging area and where
-    their ship flies after, the defenders' line at their buildings, factions holding, in The Battle; the Resolve tab and
-    its six sliders in the Armory entry, and the AI's resolve by personality without numbers (no AI spoilers).
+  - Falling back (3588-3625, 3627-3629, 3631-3638): who falls back and when, the attackers' walk to the staging area
+    and where their ship flies after, a vehicle squad's to a ship with a working troop bay free (3632, 3636), the
+    defenders' line at their buildings, factions holding, in The Battle; the Resolve tab and its six sliders in the
+    Armory entry, and the AI's resolve by personality without numbers (no AI spoilers).
   - Ground Combat (`CodexWarfareGroundCombatText`): "you decide which troops go down and when they come back up, and
     they do the rest"; a wounded squad now comes back up on its own (3614).
   - The Battle (`CodexGroundCombatBattleText`): its "Locked in the fight" paragraph says a squad "neither moves nor
@@ -2556,10 +2575,11 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - Landing (`CodexGroundCombatLandingText`): a squad below its Attacking share does not land on a planet neither
     yours nor an ally's (3599, 3613): "Sending troops" with the refused order and Land All passing it over, "Transports
     and shuttles" with the shuttles leaving it aboard and the carrier left with only such squads orbiting (3624),
-    "Turned away" with it staying aboard at touchdown (3610). Its "Troops aboard" and the planets' healing: 10 HP a
-    turn on a planet, 2 HP aboard a ship with no sickbay for infantry and 5 HP for vehicles, sickbays healing infantry
-    only (3603, 3604, 3608); the sickbay's description and its Heal stat tooltip (`IndicatesTheAmountTroopsAre`) with
-    it.
+    "Turned away" with it staying aboard at touchdown (3610). Its "Troops aboard", "heal each turn while the ship is
+    out of combat, if it carries a sickbay or a colony supplies it": every ship heals its squads, 2 HP for an infantry
+    squad its sickbays do not reach and 5 HP for a vehicle squad, sickbays healing infantry only, in space combat too
+    and none while boarders are aboard (3603, 3608, 3631, 3633). The planets' healing in Squads and Weapons
+    (`CodexGroundCombatSquadsText`) gives no amount and stays true with 3604.
 
   From phase 5, step 3f (found 2026-12-20):
   - The Battle (`CodexGroundCombatBattleText`), "Combat buildings": "Its weapon slots fire the vehicle weapons its
