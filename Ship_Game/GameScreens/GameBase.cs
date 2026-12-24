@@ -349,7 +349,7 @@ namespace Ship_Game
             bool fullscreen = settings.Mode == WindowMode.Fullscreen;
             bool windowOverDisplay = fullscreen && !settings.EnableUIScale && GlobalStats.WindowsScaling > 1f;
             bool monoGameFullscreen = fullscreen && !windowOverDisplay;
-            var screen = new Size(currentMode.Width, currentMode.Height);
+            Size screen = windowOverDisplay ? Screen.FromControl(form).Bounds.Size : new Size(currentMode.Width, currentMode.Height);
             (int windowWidth, int windowHeight) = windowOverDisplay ? (screen.Width, screen.Height)
                 : settings.EnableUIScale ? (settings.Width, HeightInWindow(settings.Mode, settings.Height))
                 : EnlargedByWindows(settings.Width, settings.Height, currentMode.Width, HeightInWindow(settings.Mode, currentMode.Height), GlobalStats.WindowsScaling);
@@ -396,7 +396,7 @@ namespace Ship_Game
                     (Graphics.PreferredBackBufferWidth, Graphics.PreferredBackBufferHeight) = (windowWidth, windowHeight);
                 if (maximized)
                 {
-                    if (form.WindowState != FormWindowState.Maximized)
+                    if (!windowOverDisplay && form.WindowState != FormWindowState.Maximized)
                         form.Location = Screen.PrimaryScreen.Bounds.Location;
                     form.WindowState = FormWindowState.Maximized;
                 }

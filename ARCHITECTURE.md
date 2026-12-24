@@ -489,7 +489,7 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   resolution is bigger than the display divided by Windows' scaling (`GameBase.BiggestResolution`), as before.
   Real-pixel resolutions come with turning it on; at 1x they are drawn with the UI at its usual size.
   The game is DPI-aware for the system, not per monitor (`Program`): it takes the primary display's scaling and opens
-  centered on the primary display. On a monitor with another scaling Windows resizes its picture, softer, with the mouse
+  centered on the primary display; Fullscreen, as MonoGame's does, covers the monitor its window is on. On a monitor with another scaling Windows resizes its picture, softer, with the mouse
   still right: moved to a 100% monitor beside a 150% primary, it is shrunk to two thirds, in every session.
 - **Options.** The checkbox and the scale list are `GraphicsSettings` like the resolution: they take effect with Apply,
   which reloads every screen, and go back if the player does not keep the changes.
