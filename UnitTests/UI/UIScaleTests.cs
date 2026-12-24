@@ -627,6 +627,29 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
+    public void AnAltTabRepairPutsAFullscreenWindowBackOverTheDisplay()
+    {
+        if (System.Diagnostics.Debugger.IsAttached)
+            Assert.Inconclusive("under a debugger ApplyGraphics opens Fullscreen as Borderless");
+        (int displayW, int displayH) = Game.DisplaySize;
+        (int bw, int bh) = GameBase.BiggestResolution(false, displayW, displayH, 2f);
+        ApplyGraphicsAndRestore(2f, WindowMode.Fullscreen, enableUIScale: false, () =>
+        {
+            System.Drawing.Point overDisplay = Game.Form.Location;
+            Game.Form.Location = new System.Drawing.Point(overDisplay.X + 7, overDisplay.Y + 5);
+            (Game.Graphics.PreferredBackBufferWidth, Game.Graphics.PreferredBackBufferHeight) = (displayW, displayH);
+            Game.Graphics.ApplyChanges();
+            Assert.AreEqual((displayW, displayH), BackBuffer(), "setup: the back buffer drifted to the window's size");
+
+            typeof(GameBase).GetMethod("OnActivated", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(Game, new object[] { Game, System.EventArgs.Empty });
+            Assert.AreEqual((bw, bh), BackBuffer(), "repaired");
+            Assert.AreEqual(overDisplay, Game.Form.Location, "over the display again");
+            Assert.AreEqual((displayW, displayH), (Game.Form.ClientSize.Width, Game.Form.ClientSize.Height));
+        }, bw, bh);
+    }
+
+    [TestMethod]
     public void AWindowAsBigAsTheDisplayAllowsIsStretchedEvenlyAndTheMouseFollowsIt()
     {
         (int displayW, int displayH) = Game.DisplaySize;

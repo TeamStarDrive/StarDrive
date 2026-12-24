@@ -391,7 +391,7 @@ namespace Ship_Game
                 // MonoGame resizes the backbuffer to a resized window unless the window is the preferred size already
                 Graphics.PreferredBackBufferWidth  = windowWidth;
                 Graphics.PreferredBackBufferHeight = windowHeight;
-                if (Restoring)
+                if (Restoring && !windowOverDisplay)
                     form.ClientSize = new Size(windowWidth, windowHeight);
                 else
                     SizeAndCenter(form, windowWidth, windowHeight);
