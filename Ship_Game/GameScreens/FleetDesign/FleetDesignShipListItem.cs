@@ -45,7 +45,7 @@ namespace Ship_Game
 
                 if (Hovered)
                 {
-                    batch.DrawString(Fonts.Arial8Bold, design.GetRole(), tCursor, Color.Orange);
+                    batch.DrawString(Fonts.Arial12Bold, design.GetRole(), tCursor, Color.Orange);
                 }
                 else
                 {

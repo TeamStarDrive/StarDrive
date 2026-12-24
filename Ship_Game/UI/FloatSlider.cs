@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Color = Microsoft.Xna.Framework.Color;
 using SDGraphics;
 using SDUtils;
+using Ship_Game.Graphics;
 using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
 
@@ -19,6 +20,9 @@ namespace Ship_Game
     {
         Rectangle SliderRect; // colored slider
         Rectangle KnobRect;   // knob area used to move the slider value
+
+        int KnobRightmostEdge => SliderRect.Right + (SliderKnob?.Width ?? 0) - (SliderKnob?.Width ?? 0) / 2;
+        int ValueTextLeft => KnobRightmostEdge + 4;
         public LocalizedText Text;
         public LocalizedText Tip;
         public LocalizedText ZeroString; // Display this string if the value is 0
@@ -133,11 +137,41 @@ namespace Ship_Game
         {
             Style = style;
             Step = style == SliderStyle.Percent ? 0.01f : 0f;
+            UpdateSliderRect();
+        }
+
+        int TextRoom = -1;
+        (Font, SliderStyle, float, float, LocalizedText) TextRoomFor;
+
+        int ValueTextRoom
+        {
+            get
+            {
+                if (Fonts.Arial12Bold == null)
+                    return 32;
+                var key = (Fonts.Arial12Bold, Style, Min, Max, ZeroString);
+                if (TextRoom < 0 || !key.Equals(TextRoomFor))
+                {
+                    TextRoom = MeasureValueTextRoom();
+                    TextRoomFor = key;
+                }
+                return TextRoom;
+            }
+        }
+
+        int MeasureValueTextRoom()
+        {
+            int knobHalf = (SliderKnob?.Width ?? 0) - (SliderKnob?.Width ?? 0) / 2;
+            float widest = Math.Max(Fonts.Arial12Bold.TextWidth("100%"),
+                           Math.Max(Fonts.Arial12Bold.TextWidth(Styled(Min)), Fonts.Arial12Bold.TextWidth(Styled(Max))));
+            if (ZeroString.IsValid)
+                widest = Math.Max(widest, Fonts.Arial12Bold.TextWidth(ZeroString.Text));
+            return Math.Max(32, knobHalf + 4 + (int)Math.Ceiling(widest) + 2);
         }
 
         void UpdateSliderRect()
         {
-            SliderRect = new Rectangle((int)Pos.X, (int)Pos.Y + (int)Height/2 + 3, (int)Width - 32, 6);
+            SliderRect = new Rectangle((int)Pos.X, (int)Pos.Y + (int)Height/2 + 3, (int)Width - ValueTextRoom, 6);
             KnobRect = new Rectangle(SliderRect.X + (int)(SliderRect.Width * Value), 
                                      SliderRect.Y + SliderRect.Height / 2 - SliderKnob.Height / 2, 
                                      SliderKnob.Width, SliderKnob.Height);
@@ -156,19 +190,20 @@ namespace Ship_Game
         {
             get
             {
-                string value; 
-                switch (Style)
-                {
-                    case SliderStyle.Decimal:  value = ((int)Math.Round(AbsoluteValue)).ToString(); break;
-                    case SliderStyle.Decimal1: value = (AbsoluteValue).String(1);                   break;
-                    case SliderStyle.Percent:  value = (AbsoluteValue * 100f).ToString("00") + "%"; break;
-                    default:                   value = RelativeValue.String(2); break;
-                }
-
                 if (ZeroString.IsValid && AbsoluteValue < 1)
-                    value = ZeroString.Text;
+                    return ZeroString.Text;
+                return Styled(AbsoluteValue);
+            }
+        }
 
-                return value;
+        string Styled(float absValue)
+        {
+            switch (Style)
+            {
+                case SliderStyle.Decimal:  return ((int)Math.Round(absValue)).ToString();
+                case SliderStyle.Decimal1: return absValue.String(1);
+                case SliderStyle.Percent:  return (absValue * 100f).ToString("00") + "%";
+                default:                   return (Range == 0 ? 0f : (absValue - Min) / Range).String(2);
             }
         }
 
@@ -194,7 +229,7 @@ namespace Ship_Game
             knobRect.X -= knobRect.Width / 2;
             batch.Draw(Hover ? SliderKnobHover : SliderKnob, knobRect, Color.White);
 
-            var textPos = new Vector2(SliderRect.Right + 8, SliderRect.Y + SliderRect.Height / 2 - Fonts.Arial12Bold.LineSpacing / 2);
+            var textPos = new Vector2(ValueTextLeft, SliderRect.Y + SliderRect.Height / 2 - Fonts.Arial12Bold.LineSpacing / 2);
             batch.DrawString(Fonts.Arial12Bold, StyledValue, textPos, Colors.Cream);
 
             if (Hover)

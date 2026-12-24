@@ -22054,6 +22054,34 @@ ScrapBuildingConfirm:
  SPA: "¿Deseas demoler {0}? La mitad del coste de construcción del edificio va al almacenamiento de producción de esta colonia, hasta donde quepa. Un edificio militar también devuelve la mitad de su coste en créditos."
  UKR: "Бажаєте розібрати будівлю «{0}»? Половина вартості її будівництва надійде до сховища виробництва колонії, наскільки вистачить місця. Військова будівля також повертає половину своєї вартості в кредитах."
  PTB: "Deseja sucatear {0}? Metade do custo de construção vai para o armazenamento de produção desta colônia, até onde houver espaço. Um edifício militar também devolve metade do seu custo em créditos."
+EnableUIScale:
+ Id: 7301
+ ENG: "Enable UI Scale"
+ RUS: "Масштаб интерфейса"
+ SPA: "Escalar interfaz"
+ UKR: "Масштаб інтерфейсу"
+ PTB: "Escalar interface"
+EnableUIScaleTip:
+ Id: 7302
+ ENG: "Draws the game at your display's own pixels, with menus, buttons and text as many times bigger as the list beside it says. At 1x they keep their usual size."
+ RUS: "Выводит игру в собственном разрешении экрана, а меню, кнопки и текст увеличивает во столько раз, сколько указано в списке рядом. При 1x они сохраняют обычный размер."
+ SPA: "Dibuja el juego con los píxeles reales de tu pantalla, con los menús, los botones y el texto tantas veces más grandes como indica la lista de al lado. A 1x conservan su tamaño habitual."
+ UKR: "Виводить гру у власній роздільній здатності екрана, а меню, кнопки й текст збільшує у стільки разів, скільки вказано у списку поруч. При 1x вони мають звичайний розмір."
+ PTB: "Desenha o jogo com os pixels reais da sua tela, com os menus, os botões e o texto tantas vezes maiores quanto indica a lista ao lado. Em 1x eles mantêm o tamanho de sempre."
+UIScaleTooSmallTip:
+ Id: 7303
+ ENG: "UI Scale needs a resolution of at least 1920x1080. A window's title bar takes some of that height."
+ RUS: "Для масштабирования интерфейса нужно разрешение не ниже 1920x1080. Заголовок окна занимает часть этой высоты."
+ SPA: "Escalar la interfaz requiere una resolución de al menos 1920x1080. La barra de título de una ventana ocupa parte de esa altura."
+ UKR: "Для масштабування інтерфейсу потрібна роздільна здатність не менше 1920x1080. Заголовок вікна займає частину цієї висоти."
+ PTB: "Escalar a interface requer uma resolução de pelo menos 1920x1080. A barra de título de uma janela ocupa parte dessa altura."
+ResearchTreePanHint:
+ Id: 7304
+ ENG: "Drag with the middle mouse button to see the rest of the tree."
+ RUS: "Перетаскивайте средней кнопкой мыши, чтобы увидеть остальную часть дерева."
+ SPA: "Arrastra con el botón central del ratón para ver el resto del árbol."
+ UKR: "Перетягуйте середньою кнопкою миші, щоб побачити решту дерева."
+ PTB: "Arraste com o botão do meio do mouse para ver o resto da árvore."
 HabitatPopulationTip:
  Id: 7633
  ENG: "Raises the max population of the planet its habitat orbits. Every such module on a habitat adds to it."
@@ -25832,7 +25860,7 @@ CodexOverviewGameSetupShort:
  ENG: "The screen before a new game: the galaxy, the opponents and the game extensions"
 CodexOverviewGameSetupText:
  Id: 100282
- ENG: "Game Setup is the last screen before a new game. The Game Setup button on the race design screen opens it, Back returns there with every choice kept, and Engage creates the galaxy and starts the game.\n\n<color=Caption>Your empire</color>Your race's portrait and its flag in your color. Click the flag to pick another color, or its arrows for another flag. The Your Hull Color box under them decides whether your ships wear the color; see Empire Colors.\n\n<color=Caption>Galaxy</color>The galaxy's size, how many solar systems and opponents it holds, the game mode, the pace, the difficulty and the Remnant presence. Click an option for its next value, or right-click it for the one before; its tooltip says what it does. Below them the screen counts the solar systems the galaxy will hold, and warns when there are enough to slow the game down.\n\n<color=Caption>Opponents</color>The list on the right holds every other major race. Click a race to choose it as an opponent and again to drop it, up to the number of opponents set under Galaxy; the places you leave open are filled at random. The Corners mode takes at most three. Each chosen opponent shows its flag in its color, and you can change both. The Opponents' Hull Color box under the list decides whether every opponent and the pirates wear their colors, and ticks itself when you pick an opponent a color; see Empire Colors.\n\n<color=Caption>Game extensions</color>Pirates, Remnant Story, Infiltration, Research Stations, Mining Ops, Salvage Ops and Hull Sections. Each is an icon, bright while on and dimmed while off, and a click on the icon or its name switches it, unless it is grayed out. On shorter screens the extensions are left off the panel and switched in Rule Options. See Rule Options for what each does when switched off.\n\n<color=Caption>Rule Options</color>The Rule Options button under the game extensions opens the advanced rules, where Load Setup and Save Setup keep a setup under a name.\n\n<color=Caption>Use Last Setup</color>Every game you start keeps its setup: the galaxy settings, the opponents you chose with their colors and flags, the game extensions and the rule options. The Use Last Setup box under Rule Options loads it at once, and while it stays ticked every new game opens with it. You can still change anything before you engage. The box shows the name of the saved setup you had last loaded, if any."
+ ENG: "Game Setup is the last screen before a new game. The Game Setup button on the race design screen opens it, Back returns there with every choice kept, and Engage creates the galaxy and starts the game.\n\n<color=Caption>Your empire</color>Your race's portrait and its flag in your color. Click the flag to pick another color, or its arrows for another flag. The Your Hull Color box under them decides whether your ships wear the color; see Empire Colors.\n\n<color=Caption>Galaxy</color>The galaxy's size, how many solar systems and opponents it holds, the game mode, the pace, the difficulty and the Remnant presence. Click an option for its next value, or right-click it for the one before; its tooltip says what it does. Below them the screen counts the solar systems the galaxy will hold, and warns when there are enough to slow the game down.\n\n<color=Caption>Opponents</color>The list on the right holds every other major race. Click a race to choose it as an opponent and again to drop it, up to the number of opponents set under Galaxy; the places you leave open are filled at random. The Corners mode takes at most three. Each chosen opponent shows its flag in its color, and you can change both. The Opponents' Hull Color box under the list decides whether every opponent and the pirates wear their colors, and ticks itself when you pick an opponent a color; see Empire Colors.\n\n<color=Caption>Game extensions</color>Pirates, Remnant Story, Infiltration, Research Stations, Mining Ops, Salvage Ops and Hull Sections. Each is an icon, bright while on and dimmed while off, and a click on the icon or its name switches it, unless it is grayed out. On shorter screens, or with a large UI Scale, the extensions are left off the panel and switched in Rule Options. See Rule Options for what each does when switched off.\n\n<color=Caption>Rule Options</color>The Rule Options button under the game extensions opens the advanced rules, where Load Setup and Save Setup keep a setup under a name.\n\n<color=Caption>Use Last Setup</color>Every game you start keeps its setup: the galaxy settings, the opponents you chose with their colors and flags, the game extensions and the rule options. The Use Last Setup box under Rule Options loads it at once, and while it stays ticked every new game opens with it. You can still change anything before you engage. The box shows the name of the saved setup you had last loaded, if any."
 CodexGameSetupEmpireColors:
  Id: 100283
  ENG: "Empire Colors"

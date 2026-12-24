@@ -6428,6 +6428,14 @@ namespace Ship_Game
         GroupAllowBoardingTip = 7299,
         /// <summary>Do you wish to scrap {0}? Half of the building's construction cost goes to this colony's production storage, as far as it has room. A military building also returns half its credit cost.</summary>
         ScrapBuildingConfirm = 7300,
+        /// <summary>Enable UI Scale</summary>
+        EnableUIScale = 7301,
+        /// <summary>Draws the game at your display's own pixels, with menus, buttons and text as many times bigger as the list beside it says. At 1x they keep their usual size.</summary>
+        EnableUIScaleTip = 7302,
+        /// <summary>UI Scale needs a resolution of at least 1920x1080. A window's title bar takes some of that height.</summary>
+        UIScaleTooSmallTip = 7303,
+        /// <summary>Drag with the middle mouse button to see the rest of the tree.</summary>
+        ResearchTreePanHint = 7304,
         /// <summary>Raises the max population of the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
         HabitatPopulationTip = 7633,
         /// <summary>Food per turn for the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
