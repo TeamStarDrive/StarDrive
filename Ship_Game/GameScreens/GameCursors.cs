@@ -1,7 +1,6 @@
-using Ship_Game.UI;
-using System.Drawing.Drawing2D;
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -9,6 +8,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Color = Microsoft.Xna.Framework.Color;
 using SDGraphics;
 using Ship_Game.Data.Texture;
+using Ship_Game.UI;
 #pragma warning disable CA1060
 
 namespace Ship_Game.GameScreens

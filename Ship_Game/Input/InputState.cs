@@ -1,8 +1,8 @@
-using Ship_Game.UI;
 using System;
 using Vector2 = SDGraphics.Vector2;
 using XnaInput = Microsoft.Xna.Framework.Input;
 using SDGraphics.Input;
+using Ship_Game.UI;
 
 namespace Ship_Game
 {

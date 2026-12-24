@@ -1,4 +1,3 @@
-using Ship_Game.UI;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -12,6 +11,7 @@ using SDUtils;
 using Ship_Game.Audio;
 using Ship_Game.Data;
 using Ship_Game.Graphics;
+using Ship_Game.UI;
 using SynapseGaming.LightingSystem.Core;
 using Vector2 = SDGraphics.Vector2;
 using XnaColor = Microsoft.Xna.Framework.Color;

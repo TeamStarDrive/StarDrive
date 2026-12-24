@@ -1,7 +1,7 @@
-﻿using Ship_Game.UI;
-using System;
+﻿using System;
 using SDGraphics;
 using SDGraphics.Input;
+using Ship_Game.UI;
 using Vector2 = SDGraphics.Vector2;
 
 namespace Ship_Game
