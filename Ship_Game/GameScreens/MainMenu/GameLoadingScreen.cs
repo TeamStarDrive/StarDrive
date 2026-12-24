@@ -6,6 +6,7 @@ using Color = Microsoft.Xna.Framework.Color;
 using Ship_Game.Audio;
 using Ship_Game.GameScreens;
 using Ship_Game.GameScreens.MainMenu;
+using Ship_Game.UI;
 using Rectangle = SDGraphics.Rectangle;
 
 namespace Ship_Game
@@ -180,7 +181,7 @@ namespace Ship_Game
                 StatusFont = new Graphics.Font(StatusContent, "Arial12", "Arial12");
                 StatusFontMod = GlobalStats.ModPath;
             }
-            StatusFont.Scaled(UI.UIScale.ForScreens);
+            _ = StatusFont.Scaled(UIScale.ForScreens);
         }
 
         void LoadGameThread()
