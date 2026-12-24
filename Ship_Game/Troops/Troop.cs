@@ -481,6 +481,8 @@ namespace Ship_Game
         public bool BelowFallBackShare(bool defending)
             => Loyalty != null && HP < Loyalty.FallBackShare(this, defending) * MaxHP;
 
+        public bool MayLandOn(Planet planet) => GroundFight.OnOwnersSide(this, planet) || !BelowFallBackShare(defending: false);
+
         [XmlIgnore] public float Strength
         {
             get
@@ -1201,7 +1203,7 @@ namespace Ship_Game
         public bool TryLandTroop(Planet planet)
         {
             planet ??= HostPlanet;
-            return planet.RoomForSquads(Loyalty) > 0 && LandOn(planet);
+            return planet.RoomForSquads(Loyalty) > 0 && MayLandOn(planet) && LandOn(planet);
         }
 
         // FB - For newly recruited troops (so they will be able to launch immediately)

@@ -54,6 +54,7 @@ namespace Ship_Game
         }
 
         private int NumAvailableTroops;
+        bool FreeAttacker;
         readonly Array<Planet> ExploredPlanets = new Array<Planet>();
         readonly UILabel AvailableTroops;
         RectF ERect;
@@ -248,7 +249,7 @@ namespace Ship_Game
             {
                 if (ShouldAddItem(p))
                 {
-                    var e = new PlanetListScreenItem(this, p, GetShortestDistance(p), NumAvailableTroops > 0);
+                    var e = new PlanetListScreenItem(this, p, GetShortestDistance(p), CanSendTroopsTo(p));
                     PlanetSL.AddItem(e);
                 }
             }
@@ -267,7 +268,7 @@ namespace Ship_Game
 
                 if (ShouldAddItem(p))
                 {
-                    var e = new PlanetListScreenItem(this, p, distance, NumAvailableTroops > 0);
+                    var e = new PlanetListScreenItem(this, p, distance, CanSendTroopsTo(p));
                     PlanetSL.AddItem(e);
                 }
             }
@@ -331,7 +332,7 @@ namespace Ship_Game
         {
             PlanetSL.Reset();
             PlanetSL.OnClick = OnPlanetListItemClicked;
-            NumAvailableTroops  = Player.NumFreeTroops();
+            CountFreeTroops();
 
             if (LastSorted == null)
             {
@@ -339,7 +340,7 @@ namespace Ship_Game
                 {
                     if (ShouldAddItem(p))
                     {
-                        var entry = new PlanetListScreenItem(this, p, GetShortestDistance(p), NumAvailableTroops > 0);
+                        var entry = new PlanetListScreenItem(this, p, GetShortestDistance(p), CanSendTroopsTo(p));
                         PlanetSL.AddItem(entry);
                     }
                 }
@@ -372,12 +373,20 @@ namespace Ship_Game
 
         public void RefreshSendTroopButtonsVisibility()
         {
-            NumAvailableTroops = Player.NumFreeTroops();
+            CountFreeTroops();
             foreach (PlanetListScreenItem item in PlanetSL.AllEntries)
             {
-                item.SetCanSendTroops(NumAvailableTroops > 0);
+                item.SetCanSendTroops(CanSendTroopsTo(item.Planet));
             }
         }
+
+        void CountFreeTroops()
+        {
+            NumAvailableTroops = Player.NumFreeTroops();
+            FreeAttacker = NumAvailableTroops > 0 && Player.HasFreeAttacker();
+        }
+
+        bool CanSendTroopsTo(Planet p) => GroundFight.OnOwnersSide(Player, p) ? NumAvailableTroops > 0 : FreeAttacker;
 
         public bool ShouldAddItem(Planet p)
         {

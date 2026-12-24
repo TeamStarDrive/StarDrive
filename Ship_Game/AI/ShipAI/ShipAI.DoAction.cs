@@ -741,7 +741,7 @@ namespace Ship_Game.AI
                     Owner.Carrier.AssaultPlanet(planet); // Launch Assault shuttles or use Transporters (STSA)
                 }
 
-                if (!Owner.HasOurTroops)
+                if (!Owner.HasSquadThatMayLandOn(planet))
                 {
                     OrderOrbitPlanet(planet, clearOrders: true);
                 }

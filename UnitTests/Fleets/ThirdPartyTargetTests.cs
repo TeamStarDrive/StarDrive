@@ -509,6 +509,7 @@ public class ThirdPartyTargetTests : StarDriveTest
     [TestMethod]
     public void TroopsCalledUpToMakeUpAShortfallCountEachShipOnce()
     {
+        Enemy.TestSetPersonality(nameof(PersonalityType.Ruthless)); // the lowest Attacking share, so a worn-down troop still lands
         Planet next = NearbyTarget(new Vector2(400_000, 900_000));
         HostileThirdEmpire();
         SeenBeside(Target, ThirdMajor);
@@ -520,8 +521,8 @@ public class ThirdPartyTargetTests : StarDriveTest
         Ship full = LoadedTroopShip(new Vector2(-800_000f, 0f));
         float perShip = full.Carrier.PlanetAssaultStrength;
         Fleet fleet = AttackFleet(6, Rally, out MilitaryTask task);
-        TroopsAboard(fleet, (int)((need - 2) / perShip));
-        float rest = need - 2 - TroopStrengthOf(fleet);
+        TroopsAboard(fleet, (int)((need - 12) / perShip));
+        float rest = need - 12 - TroopStrengthOf(fleet);
         if (rest > 0f)
         {
             Ship topUp = LoadedTroopShip(Rally + new Vector2(1000f, 0f));
@@ -533,9 +534,10 @@ public class ThirdPartyTargetTests : StarDriveTest
             $"setup: the fleet lacks {lacking} of {need}, less than a typical troop, so one troop ship is taken from home");
 
         Ship weakened = SpawnShip(Enemy.data.DefaultTroopShip, Enemy, next.Position + new Vector2(5000f, 0f));
-        Troop hurt = ResourceManager.CreateTroop("Wyvern", Enemy);
+        Troop hurt = ResourceManager.CreateTroop("Space Marine", Enemy);
         hurt.LandOnShip(weakened);
         WearDownTo(hurt, lacking - 1); // a troop worn down in battle, one short of what the fleet lacks
+        Assert.IsTrue(hurt.MayLandOn(next), "setup: worn down, yet above its Attacking share, so it may still land (3625)");
         var pool = new Array<Ship>();
         pool.Add(weakened);
         pool.Add(full);

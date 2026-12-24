@@ -134,6 +134,8 @@ namespace Ship_Game
                 OnSendTroopsRightClick();
                 return true;
             }
+            if (!SendTroops.Enabled && SendTroops.Visible && SendTroops.HitTest(input.CursorPosition))
+                ToolTip.CreateTooltip(SendTroops.Tooltip);
 
             return base.HandleInput(input);
         }
@@ -320,6 +322,7 @@ namespace Ship_Game
 
         void UpdateButtonSendTroops()
         {
+            SendTroops.Enabled = CanSendTroops;
             if (TryGetIncomingTroops(out int troopsInvading, out _))
             {
                 ButtonStyle style  = Planet.Owner == Player || Planet.Owner == null ? ButtonStyle.Default : ButtonStyle.Military;
@@ -334,7 +337,7 @@ namespace Ship_Game
             else
             {
                 SendTroops.Text    = "Send Troops";
-                SendTroops.Visible = Planet.Habitable && CanSendTroops && !Player.IsNAPactWith(Planet.Owner);
+                SendTroops.Visible = Planet.Habitable && !Player.IsNAPactWith(Planet.Owner);
                 SendTroops.Style   = Planet.Owner == Player || Planet.Owner == null ? ButtonStyle.Default : ButtonStyle.BigDip;
             }
         }
@@ -366,6 +369,7 @@ namespace Ship_Game
         public void SetCanSendTroops(bool value)
         {
             CanSendTroops = value;
+            SendTroops.Enabled = value;
         }
 
         void DrawPlanetDistance(float distance, Vector2 namePos, Graphics.Font spriteFont)

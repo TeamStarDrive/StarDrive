@@ -205,7 +205,7 @@ namespace Ship_Game.AI.Tasks
             int fleetSets = ((int)(shipCount / pool.ShipsPerFullFleet)).LowerBound(1);
             Array<Ship> joining = pool.ExtractShips(combatShips);
             joining.AddRange(pool.ExtractBombersAndTroops(AO, TaskBombTimeNeeded - bombSecs, NeededTroopStrength - (int)troops,
-                                                          fleetSets, planetTroops));
+                                                          fleetSets, planetTroops, TargetPlanet));
             second?.JoinInto(fleet);
             Fleet = fleet;
             fleet.TakeTask(this, GetFleetName(), joining);

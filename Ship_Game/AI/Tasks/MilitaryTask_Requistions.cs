@@ -599,12 +599,12 @@ namespace Ship_Game.AI.Tasks
             if (wanted <= 0 || !AreThereEnoughTroopsToInvade(Owner.ShipsReadyForFleet.InvasionTroopStrength + troopStrengthAboard, out _, TargetPlanet.Position, true))
                 return false;
 
-            moreTroops = Owner.ShipsReadyForFleet.ExtractTroops(wanted);
+            moreTroops = Owner.ShipsReadyForFleet.ExtractTroops(wanted, TargetPlanet);
             float troopStr = moreTroops.Count == 0 ? 0 : moreTroops.Sum(s => s.GetOurTroopStrength(maxTroops: 500));
 
             while (troopStr < wanted)
             {
-                Owner.GetTroopShipForRebase(out Ship troopShip, TargetPlanet.Position, taken: moreTroops);
+                Owner.GetTroopShipForRebase(out Ship troopShip, TargetPlanet.Position, taken: moreTroops, landingOn: TargetPlanet);
                 if (troopShip == null)
                     break; // No more troops
 

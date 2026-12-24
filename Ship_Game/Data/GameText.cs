@@ -2454,7 +2454,7 @@ namespace Ship_Game
         MillionColonistsCanLiveOn = 1898,
         /// <summary>Planet type and Richness. The number in parentheses (if available)</summary>
         PlanetTypeAndRichnessThe = 1899,
-        /// <summary>Send available troops to this planet. Any available troop transports</summary>
+        /// <summary>Send available troops to this planet. One idle transport</summary>
         SendAvailableTroopsToThis = 1900,
         /// <summary>was destroyed while exploring</summary>
         WasDestroyedWhileExploringSystem = 1901,
@@ -2536,7 +2536,7 @@ namespace Ship_Game
         RebaseASingleTroopFrom = 1949,
         /// <summary>Launch a single random troop from this planet to space.</summary>
         LaunchASingleRandomTroop = 1950,
-        /// <summary>Land all troops listed in the orbital assets. The number</summary>
+        /// <summary>Land every squad listed here that can land. A squad below</summary>
         LandAllTroopsListedIn = 1951,
         /// <summary>Launch to space all troops which can currently move (total</summary>
         LaunchToSpaceAllTroops = 1952,
@@ -6968,6 +6968,8 @@ namespace Ship_Game
         IntrudersGridTip = 7630,
         /// <summary>Boarders are fighting aboard. The bar weighs their strength, from the left, against the ship's internal defenses, shaded, which they must break first, and its crew. The bar under it shows how much of the internal defenses still stands.</summary>
         IntrudersTip = 7631,
+        /// <summary>Too wounded to attack: its squads are below their Attacking share of HP, and land as attackers only once healed above it.</summary>
+        SquadsTooWoundedToAttack = 7632,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

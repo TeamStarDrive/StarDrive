@@ -24,8 +24,8 @@ namespace UnitTests.Troops;
 /// allies, back away facing the enemy at three quarters of their speed, firing, to the rightmost spot of the combat
 /// buildings' block, and stand there; one already behind it stands where it is (3601, 3605-3607, 3616). A squad with a
 /// unit that cannot move holds (3588, 3612); factions never fall back, nor does an attacker whose empire has no troop
-/// ship design (3598, 3611). A squad that lands below its share falls back like any other (3599), and when the fight
-/// ends a squad falling back stops and stays (3597).
+/// ship design (3598, 3611). A squad that landing injuries push below its share falls back like any other (3599), and
+/// when the fight ends a squad falling back stops and stays (3597).
 /// </summary>
 [TestClass]
 public class GroundRetreatTests : StarDriveTest
@@ -393,12 +393,15 @@ public class GroundRetreatTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ASquadThatLandsBelowItsShareFallsBackAtOnce()
+    public void ASquadThatLandingInjuriesPushBelowItsShareFallsBackAtOnce()
     {
         Defender();
         Troop squad = ResourceManager.CreateTroop("Space Marine", Player);
-        Wound(squad, 0.2f);
-        Assert.IsTrue(squad.TryLandTroop(Target) && Target.Troops.Contains(squad), "setup: the squad lands");
+        Wound(squad, Player.FallBackShare(squad, defending: false) + 0.03f);
+        typeof(Planet).GetProperty(nameof(Planet.TotalInvadeInjure))!
+                      .SetValue(Target, (int)Math.Ceiling(0.08f * squad.MaxHP / Troop.HPPerStrength));
+        Assert.IsTrue(squad.TryLandTroop(Target) && Target.Troops.Contains(squad), "setup: above its share, the squad lands");
+        Assert.IsTrue(squad.BelowFallBackShare(defending: false), "setup: and the landing injuries push it below");
         Tick();
         Assert.IsFalse(Target.Troops.Contains(squad), "it falls back like any other, here at once, landing in the staging area");
         Assert.IsNotNull(squad.HostShip, "and launches");

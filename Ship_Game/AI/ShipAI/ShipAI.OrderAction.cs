@@ -268,6 +268,13 @@ namespace Ship_Game.AI
                 return false;
             }
 
+            if (Owner.AllOurSquadsMayNotLandOn(target) && !Owner.Carrier.HasTroopShuttleOutThatMayLandOn(target))
+            {
+                if (cursorPos != default)
+                    ToolTip.CreateFloatingText(GameText.SquadsTooWoundedToAttack, "", cursorPos, 3);
+                return false;
+            }
+
             if (clearOrders)
                 ResetPriorityOrderWithClear();
 

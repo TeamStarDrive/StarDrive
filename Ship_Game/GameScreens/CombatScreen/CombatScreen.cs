@@ -609,6 +609,9 @@ namespace Ship_Game
             for (int i = SpaceItems.Count - 1; i >= 0; i--)
             {
                 CombatSquadListItem item = SpaceItems[i];
+                if (!item.Troop.MayLandOn(P))
+                    continue;
+                SpaceItems.RemoveAt(i);
                 if (instantLand)
                 {
                     if (room > 0 && TryLandTroop(item))
@@ -625,7 +628,6 @@ namespace Ship_Game
                     troopShip.AI.OrderLandAllTroops(P, clearOrders: true, Input.CursorPosition);
                 }
             }
-            SpaceItems.Clear();
             ShowTab();
         }
 
@@ -705,7 +707,8 @@ namespace Ship_Game
         }
 
         internal bool SquadCanLand(Troop troop)
-            => troop.HostShip is { Active: true } && !Player.InvasionBlockedNotEnoughWarmup(P.Owner) && P.RoomForSquads(troop.Loyalty) > 0;
+            => troop.HostShip is { Active: true } && !Player.InvasionBlockedNotEnoughWarmup(P.Owner) && P.RoomForSquads(troop.Loyalty) > 0
+               && troop.MayLandOn(P);
 
         internal bool SquadCanLaunch(Troop troop)
             => troop.Loyalty == Player && troop.CanLaunch && P.Troops.Contains(troop);
@@ -941,7 +944,7 @@ namespace Ship_Game
                 ShowTab();
 
             UpdateLaunchAllButton(P.Troops.NumTroopsCanLaunchFor(P.Universe.Player));
-            UpdateLandAllButton(SpaceItems.Count);
+            UpdateLandAllButton(NumSquadsInOrbitThatMayLand());
             UpdateBombersButton();
         }
 
@@ -1057,7 +1060,7 @@ namespace Ship_Game
                     {
                         int landingLimit = LandingLimit(ship);
                         if (landingLimit > 0)
-                            troops.AddRange(ship.GetOurTroops(landingLimit));
+                            AddSquadsThatMayLandFirst(troops, ship, landingLimit);
                     }
                 }
                 else if (ship.AI.State != AI.AIState.Rebase
@@ -1073,6 +1076,23 @@ namespace Ship_Game
         }
 
 
+        void AddSquadsThatMayLandFirst(Array<Troop> troops, Ship ship, int limit)
+        {
+            var aboard = ship.GetOurTroops();
+            int added = 0;
+            for (int pass = 0; pass < 2 && added < limit; ++pass)
+            {
+                for (int i = 0; i < aboard.Count && added < limit; ++i)
+                {
+                    if (aboard[i] is { } troop && troop.MayLandOn(P) == (pass == 0))
+                    {
+                        troops.Add(troop);
+                        ++added;
+                    }
+                }
+            }
+        }
+
         int LandingLimit(Ship ship)
         {
             int landingLimit;
@@ -1087,6 +1107,15 @@ namespace Ship_Game
                 landingLimit += ship.Carrier.AllTransporters.Where(module => module.TransporterTimer <= 1).Sum(m => m.TransporterTroopLanding);
             }
             return landingLimit;
+        }
+
+        int NumSquadsInOrbitThatMayLand()
+        {
+            int count = 0;
+            for (int i = 0; i < SpaceItems.Count; ++i)
+                if (SpaceItems[i].Troop.MayLandOn(P))
+                    ++count;
+            return count;
         }
 
         void UpdateLandAllButton(int numTroops)

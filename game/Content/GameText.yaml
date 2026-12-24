@@ -9321,7 +9321,7 @@ PlanetTypeAndRichnessThe:
  PTB: "Tipo do planeta e Riqueza. O número entre parênteses, se disponível, indica os modificadores de Fertilidade e População deste planeta, com base nos ambientes adequados ao seu império."
 SendAvailableTroopsToThis:
  Id: 1900
- ENG: "Send available troops to this planet. One idle transport of your default troop ship design is sent per click. Otherwise a troop launches from your nearest colony that has one to spare."
+ ENG: "Send available troops to this planet. One idle transport of your default troop ship design is sent per click. Otherwise a troop launches from your nearest colony that has one to spare. To a planet that is neither yours nor an ally's, a troop below its Attacking share of HP is passed over. Grayed out while none can be sent."
 WasDestroyedWhileExploringSystem:
  Id: 1901
  ENG: "was destroyed while exploring"
@@ -9552,10 +9552,7 @@ LaunchASingleRandomTroop:
  ENG: "Launch a single random troop from this planet to space. Note that you can launch any troop you want by right clicking on the troop icon in the grid below."
 LandAllTroopsListedIn:
  Id: 1951
- ENG: "Land all troops listed in the orbital assets. The number in parentheses is the actual number which can currently land on this planet (free space)"
- RUS: "Высадите все войска, которые сечас на орбите. Число в скобках - это количество отрядов, которое в настоящее время может приземлиться на этой планете ( на орбите )."
- UKR: "Висадіть всі війська, перераховані в орбітальних активах. Число в дужках - це фактична кількість, яка може висадитися на цій планеті (вільне місце)"
- PTB: "Pousa todas as tropas listadas nos ativos orbitais. O número entre parênteses é o número real que pode pousar atualmente neste planeta, considerando o espaço livre."
+ ENG: "Land every squad listed here that can land. A squad below its Attacking share of HP does not land on a planet that is neither yours nor an ally's. The number in parentheses is how many can land now, given the planet's free room."
 LaunchToSpaceAllTroops:
  Id: 1952
  ENG: "Launch to space all troops that are not in a ground fight and did not land this turn (total number in parentheses)"
@@ -22643,7 +22640,7 @@ LaunchSquad:
  ENG: "Launch"
 LandSquadTip:
  Id: 7568
- ENG: "Land this squad on the planet: at once through the space port if this is your colony and it has one, otherwise aboard its troop ship or an assault shuttle from its ship. Grayed out while it cannot land: the planet has no room for another of your squads, or your war with its owner is less than 5 turns old."
+ ENG: "Land this squad on the planet: at once through the space port if this is your colony and it has one, otherwise aboard its troop ship or an assault shuttle from its ship. Grayed out while it cannot land: the planet has no room for another of your squads, your war with its owner is less than 5 turns old, or the squad is below its Attacking share of HP and the planet is neither yours nor an ally's."
 LaunchSquadTip:
  Id: 7569
  ENG: "Launch this squad into orbit aboard a troop ship. Grayed out while it cannot launch: it is in a fight, or it landed this turn."
@@ -22830,6 +22827,9 @@ IntrudersGridTip:
 IntrudersTip:
  Id: 7631
  ENG: "Boarders are fighting aboard. The bar weighs their strength, from the left, against the ship's internal defenses, shaded, which they must break first, and its crew. The bar under it shows how much of the internal defenses still stands."
+SquadsTooWoundedToAttack:
+ Id: 7632
+ ENG: "Too wounded to attack: its squads are below their Attacking share of HP, and land as attackers only once healed above it."
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"

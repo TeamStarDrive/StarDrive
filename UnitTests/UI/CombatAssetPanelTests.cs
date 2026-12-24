@@ -23,12 +23,13 @@ namespace UnitTests.UI;
 public class CombatAssetPanelTests : StarDriveTest
 {
     const string BomberName = "Maggot Bomber mk1-a";
+    const string Carrier = "TEST_Excalibur-Class Supercarrier";
     readonly Planet Homeworld;
     readonly Planet EnemyPlanet;
 
     public CombatAssetPanelTests()
     {
-        LoadStarterShips(BomberName);
+        LoadStarterShips(BomberName, Carrier);
         CreateUniverseAndPlayerEmpire();
         LoadStarterShips(Player.data.DefaultTroopShip);
         UState.Objects.EnableParallelUpdate = false;
@@ -322,6 +323,79 @@ public class CombatAssetPanelTests : StarDriveTest
             OnSurface(Homeworld, Player);
         Step(screen);
         Assert.IsFalse(row.Action.Enabled, "with no room left for another of our squads it cannot");
+    }
+
+    void WoundBelowItsShare(Troop troop)
+    {
+        float share = Player.FallBackShare(troop, defending: false) - 0.05f;
+        foreach (TroopUnit unit in troop.Units)
+            unit.HP = troop.UnitMaxHP * share;
+        Assert.IsTrue(troop.BelowFallBackShare(defending: false), "setup: the squad is below its Attacking share");
+    }
+
+    [TestMethod]
+    public void TheLandButtonIsGrayedOutForASquadBelowItsAttackingShareOverAnEnemyPlanetButNotOverOurOwn()
+    {
+        Ship troopShip = TroopShipOver(EnemyPlanet);
+        troopShip.GetOurFirstTroop(out Troop troop);
+        WoundBelowItsShare(troop);
+        CombatScreen screen = Open(EnemyPlanet);
+        CombatAssetListItem row = Row(screen, troop);
+        Assert.IsNotNull(row, "setup: the squad in orbit has its row");
+        Assert.IsFalse(row.Action.Enabled, "below its Attacking share it cannot land as an attacker: the button is grayed out");
+
+        troopShip.Position = Homeworld.Position + new Vector2(Homeworld.Radius + 1000, 0);
+        CombatScreen ours = Open(Homeworld);
+        Assert.IsTrue(Row(ours, troop).Action.Enabled, "over our own planet it may land");
+    }
+
+    [TestMethod]
+    public void LandAllSendsOnlyTheSquadsThatMayLandAndCountsOnlyThem()
+    {
+        Ship healthy = TroopShipOver(EnemyPlanet);
+        Ship wounded = TroopShipOver(EnemyPlanet);
+        wounded.GetOurFirstTroop(out Troop woundedTroop);
+        WoundBelowItsShare(woundedTroop);
+        CombatScreen screen = Open(EnemyPlanet);
+        UIButton landAll = screen.TabButtonForTesting(CombatScreen.SpaceTab);
+        Assert.IsTrue(landAll.Text.Text.Contains("(1)"), $"Land All counts only the squad that may land, got '{landAll.Text.Text}'");
+
+        ShowTab(screen, CombatScreen.SpaceTab);
+        ClickAt(screen, landAll.Center);
+
+        Assert.AreEqual(AIState.AssaultPlanet, healthy.AI.State, "the squad that may land goes down");
+        Assert.AreNotEqual(AIState.AssaultPlanet, wounded.AI.State, "the wounded one is skipped");
+        Assert.IsNotNull(Row(screen, woundedTroop), "and keeps its row");
+
+        Refresh(screen);
+        Assert.IsFalse(landAll.Enabled, "with only the wounded squad left in orbit Land All is grayed out");
+    }
+
+    [TestMethod]
+    public void ACarrierListsItsSquadsThatMayLandFirst()
+    {
+        Ship carrier = SpawnShip(Carrier, Player, EnemyPlanet.Position + new Vector2(EnemyPlanet.Radius + 1000, 0));
+        carrier.AI.OrderHoldPosition(MoveOrder.HoldPosition);
+        carrier.KillAllTroops();
+        ShipModule[] bays = carrier.Carrier.AllActiveTroopBays;
+        foreach (ShipModule bay in bays)
+        {
+            bay.HangarTimer = 0f;
+            Troop wounded = ResourceManager.CreateTroop("Wyvern", Player);
+            wounded.LandOnShip(carrier);
+            WoundBelowItsShare(wounded);
+        }
+        Troop healthy = ResourceManager.CreateTroop("Wyvern", Player);
+        healthy.LandOnShip(carrier);
+        AssertGreaterThan(bays.Length, 0, "setup: the carrier's bays launch as many squads as they are, the wounded first aboard");
+
+        CombatScreen screen = Open(EnemyPlanet);
+
+        CombatAssetListItem row = Row(screen, healthy);
+        Assert.IsNotNull(row, "the squad that may land is listed though it is last aboard");
+        Assert.IsTrue(row.Action.Enabled, "and can land");
+        UIButton landAll = screen.TabButtonForTesting(CombatScreen.SpaceTab);
+        Assert.IsTrue(landAll.Enabled && landAll.Text.Text.Contains("(1)"), $"Land All counts it, got '{landAll.Text.Text}'");
     }
 
     [TestMethod]

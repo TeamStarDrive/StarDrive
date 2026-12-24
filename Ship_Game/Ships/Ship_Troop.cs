@@ -163,6 +163,33 @@ namespace Ship_Game.Ships
 
         public bool HasOurBoarders => GetOurFirstBoarder(out _);
 
+        public bool GetOurFirstSquadThatMayLandOn(Planet planet, out Troop troop)
+        {
+            var ourTroops = OurTroops.AsSpan();
+            for (int i = 0; i < ourTroops.Length; ++i)
+            {
+                troop = ourTroops[i];
+                if (troop != null && troop.MayLandOn(planet))
+                    return true;
+            }
+            troop = null;
+            return false;
+        }
+
+        public bool HasSquadThatMayLandOn(Planet planet) => GetOurFirstSquadThatMayLandOn(planet, out _);
+
+        public bool AllOurSquadsMayNotLandOn(Planet planet) => HasOurTroops && !HasSquadThatMayLandOn(planet);
+
+        public int NumSquadsThatMayLandOn(Planet planet)
+        {
+            int count = 0;
+            var ourTroops = OurTroops.AsSpan();
+            for (int i = 0; i < ourTroops.Length; ++i)
+                if (ourTroops[i] != null && ourTroops[i].MayLandOn(planet))
+                    ++count;
+            return count;
+        }
+
         public float GetOurBoardingStrength(int maxBoarders)
         {
             float strength = 0;
@@ -278,6 +305,8 @@ namespace Ship_Game.Ships
             {
                 if (maxTroopsToLand != 0 && landed >= maxTroopsToLand)
                     break;
+                if (!troopsToLand[i].MayLandOn(planet))
+                    continue;
 
                 if (troopsToLand[i].TryLandTroop(planet))
                     ++landed;

@@ -286,6 +286,7 @@
     <Compile Include="Troops\SoftHardDamageTests.cs" />
     <Compile Include="Troops\GroundBeamTests.cs" />
     <Compile Include="Troops\GroundRetreatTests.cs" />
+    <Compile Include="Troops\GroundLandingRuleTests.cs" />
     <Compile Include="Troops\PlayerTroopDesignTests.cs" />
     <Compile Include="Troops\MovingFireTests.cs" />
     <Compile Include="Troops\MultiSlotTests.cs" />
