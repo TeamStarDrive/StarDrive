@@ -14,14 +14,12 @@ namespace Ship_Game
     [StarDataType]
     public sealed class ChainBeam : Beam
     {
-        [StarData] int PulsesLeftVal;
+        [StarData] public int PulsesLeft { get; private set; }
         [StarData] float PulseTimer;   // seconds to the next pulse
-        [StarData] double FireTimeVal; // UniverseState.SimSeconds
         int PulsesDue;
         internal bool Queued;
 
-        public int PulsesLeft => PulsesLeftVal;
-        public double FireTime => FireTimeVal;
+        public double FireTime { get; private set; } // UniverseState.SimSeconds
         public double LastPulseTime { get; private set; }
 
         internal double ImpactShownFor = -1; // draw thread only
@@ -78,9 +76,9 @@ namespace Ship_Game
         public ChainBeam(int id, Weapon weapon, Vector2 source, Vector2 destination, GameObject target)
             : base(id, weapon, source, destination, target)
         {
-            PulsesLeftVal = weapon.ChainPulses;
+            PulsesLeft = weapon.ChainPulses;
             PulseTimer = weapon.ChainGrowTime;
-            FireTimeVal = Universe.SimSeconds;
+            FireTime = Universe.SimSeconds;
             DisableSpatialCollision = true; // its damage comes from pulses
             Infinite = true; // it ends when its pulses and jumps are done, not when its duration runs out
             Universe.Objects.HasChainBolts = true;
@@ -93,11 +91,11 @@ namespace Ship_Game
             DisableSpatialCollision = true;
             Infinite = true;
             if (Weapon is { ChainLightning: false })
-                PulsesLeftVal = 0;
+                PulsesLeft = 0;
             if (Weapon != null) // the clock restarts on load
             {
-                float crawled = PulsesLeftVal < Weapon.ChainPulses ? Weapon.ChainGrowTime : Weapon.ChainGrowTime - PulseTimer;
-                FireTimeVal = us.SimSeconds - Math.Max(0f, crawled);
+                float crawled = PulsesLeft < Weapon.ChainPulses ? Weapon.ChainGrowTime : Weapon.ChainGrowTime - PulseTimer;
+                FireTime = us.SimSeconds - Math.Max(0f, crawled);
             }
             LastPulseTime = double.MinValue;
         }
@@ -115,7 +113,7 @@ namespace Ship_Game
 
         protected override void GoOut()
         {
-            PulsesLeftVal = 0;
+            PulsesLeft = 0;
             Released = true;
             if (NumPending == 0)
                 base.GoOut();
@@ -133,7 +131,7 @@ namespace Ship_Game
                 Ship target = LockedTarget();
                 if (target == null)
                 {
-                    PulsesLeftVal = 0;
+                    PulsesLeft = 0;
                 }
                 else
                 {
@@ -142,7 +140,7 @@ namespace Ship_Game
                 }
             }
 
-            if (PulsesLeftVal == 0 && NumPending == 0)
+            if (PulsesLeft == 0 && NumPending == 0)
             {
                 Die(null, false);
                 Duration = 0f;
@@ -154,14 +152,13 @@ namespace Ship_Game
 
             PulseTimer -= timeStep.FixedTime;
             int due = 0;
-            while (PulsesLeftVal - due > 0 && PulseTimer <= 0f)
+            while (PulsesLeft - due > 0 && PulseTimer <= 0f)
             {
                 ++due;
                 PulseTimer += Weapon.ChainPulseInterval;
             }
             PulsesDue = due;
 
-            // they strike on the sim thread, after collisions
             bool hitsDue = NumPending > 0 && Universe.SimSeconds >= NextHitTime;
             if ((due > 0 || hitsDue) && !Queued)
             {
@@ -180,8 +177,8 @@ namespace Ship_Game
                 Ship target = Active ? LockedTarget() : null;
                 if (target == null)
                     break;
+                --PulsesLeft;
                 Pulse(target, (Target ?? target).Position, now);
-                --PulsesLeftVal;
             }
             PulsesDue = 0;
             StrikeArrivedJumps(now); // jumps that take no time strike at once
@@ -343,6 +340,6 @@ namespace Ship_Game
             }
         }
 
-        public override string ToString() => $"ChainBeam[{WeaponType}] Wep={Weapon?.Name} Pulses={PulsesLeftVal} Loy=[{Loyalty}]";
+        public override string ToString() => $"ChainBeam[{WeaponType}] Wep={Weapon?.Name} Pulses={PulsesLeft} Loy=[{Loyalty}]";
     }
 }
