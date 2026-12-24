@@ -220,7 +220,6 @@
     <Compile Include="Ships\OrbitEngineTrailTests.cs" />
     <Compile Include="Ships\TradeBlockadeTests.cs" />
     <Compile Include="Ships\BeamPowerTests.cs" />
-    <Compile Include="Ships\BeamShieldStopTests.cs" />
     <Compile Include="Ships\ColonyShipLandingTests.cs" />
     <Compile Include="Ships\CapturedColonyShipTests.cs" />
     <Compile Include="Ships\CapturedShipGoalTests.cs" />
@@ -230,6 +229,7 @@
     <Compile Include="Ships\RefitTroopsTests.cs" />
     <Compile Include="Ships\RepairDroneCooldownTests.cs" />
     <Compile Include="Ships\RepairDroneBeamTests.cs" />
+    <Compile Include="Ships\BeamShieldStopTests.cs" />
     <Compile Include="Ships\BuilderShuttleLandingTests.cs" />
     <Compile Include="Ships\HomeDefenseLandingTests.cs" />
     <Compile Include="Ships\SupplyShuttleLandingTests.cs" />
