@@ -240,16 +240,21 @@ namespace Ship_Game.Universe.SolarBodies // Fat Bastard - Refactored March 21, 2
 
             // a troop launched here joins the empire's OwnedShips only on the next update, so count our launches down ourselves
             int room = ship.TroopCapacity - ship.Carrier.NumTroopsInShipAndInSpace - ship.NumTroopsRebasingHere;
+            int freeBays = ship.FreeTroopBays;
             foreach (Troop troop in P.Troops.GetTroopsOf(ship.Loyalty))
             {
                 if (room <= 0 || garrisonSize == 0)
                     break;
+                if (troop.IsVehicle && freeBays <= 0)
+                    continue;
 
                 Ship troopShip = troop.Launch();
                 if (troopShip != null)
                 {
                     garrisonSize--;
                     room--;
+                    if (troop.IsVehicle)
+                        freeBays--;
                     troopShip.AI.OrderRebaseToShip(ship);
                 }
             }

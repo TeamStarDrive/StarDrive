@@ -206,7 +206,7 @@ namespace Ship_Game
         void SendSquadHome(Planet planet, Troop squad)
         {
             Ship home = squad.RefitHome;
-            if (home.TroopCount >= home.TroopCapacity)
+            if (home.TroopCount >= home.TroopCapacity || squad.IsVehicle && !home.HasFreeTroopBay)
             {
                 squad.RefitHome = null;
                 return;

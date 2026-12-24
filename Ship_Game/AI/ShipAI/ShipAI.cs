@@ -498,10 +498,14 @@ namespace Ship_Game.AI
                 case ResupplyReason.LowTroops:
                     if (Owner.Carrier.SendTroopsToShip)
                     {
+                        int freeBays = Owner.FreeTroopBays;
                         for (int i = 0; i < Owner.Carrier.MissingTroops - Owner.NumTroopsRebasingHere; ++i)
                         {
-                            if (Owner.Loyalty.GetTroopShipForRebase(out Ship troopShip, Owner))
-                                troopShip.AI.OrderRebaseToShip(Owner);
+                            if (!Owner.Loyalty.GetTroopShipForRebase(out Ship troopShip, Owner, vehicles: freeBays > 0))
+                                break;
+                            if (troopShip.CarriesVehicleSquad)
+                                --freeBays;
+                            troopShip.AI.OrderRebaseToShip(Owner);
                         }
 
                         return;

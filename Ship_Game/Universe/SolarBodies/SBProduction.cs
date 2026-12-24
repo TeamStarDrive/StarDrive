@@ -320,7 +320,8 @@ namespace Ship_Game.Universe.SolarBodies
 
         bool SendHome(Ship home, Troop squad)
         {
-            if (home is not { Active: true, Dying: false } || home.Loyalty != Owner || home.TroopCount >= home.TroopCapacity)
+            if (home is not { Active: true, Dying: false } || home.Loyalty != Owner || home.TroopCount >= home.TroopCapacity
+                || squad.IsVehicle && !home.HasFreeTroopBay)
                 return false;
             if (squad.Launch(P) is not { } shuttle)
                 return false;
@@ -331,7 +332,8 @@ namespace Ship_Game.Universe.SolarBodies
 
         bool BoardWaitingShip(Goal trip, Troop squad)
         {
-            if (trip is not RefitShipSquads { TakesSquadsBack: true } refit || refit.OldShip.TroopCount >= refit.OldShip.TroopCapacity)
+            if (trip is not RefitShipSquads { TakesSquadsBack: true } refit || refit.OldShip.TroopCount >= refit.OldShip.TroopCapacity
+                || squad.IsVehicle && !refit.OldShip.HasFreeTroopBay)
                 return false;
             if (refit.ShipNear)
             {

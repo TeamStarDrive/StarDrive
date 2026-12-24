@@ -889,7 +889,11 @@ namespace Ship_Game.AI
 
             int freeRoom = target.TroopCapacity - target.TroopCount;
             for (int i = 0; i < freeRoom && Owner.GetOurFirstTroop(out Troop troop); ++i)
+            {
+                if (troop.IsVehicle && !target.TakesVehicleSquadNow)
+                    break;
                 troop.LandOnShip(target);
+            }
 
             if (Owner.Active && !Owner.HasOurTroops)
                 OrderReturnToHangar();
@@ -1089,7 +1093,8 @@ namespace Ship_Game.AI
             ThrustOrWarpToPos(EscortTarget.Position, timeStep);
             if (Owner.Position.InRadius(EscortTarget.Position, LandShip.BoardingRange(EscortTarget)))
             {
-                if (EscortTarget.TroopCount >= EscortTarget.TroopCapacity)
+                if (EscortTarget.TroopCount >= EscortTarget.TroopCapacity
+                    || Owner.CarriesVehicleSquad && !EscortTarget.TakesVehicleSquadNow)
                 {
                     OrderRebaseToNearest();
                     return;

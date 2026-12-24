@@ -132,7 +132,13 @@ namespace Ship_Game.Ships
             }
         }
 
-        public bool HasFreeTroopBay => Carrier.HasTroopBays && NumVehicleSquadsAboardOrComing() < NumWorkingTroopBays();
+        public bool HasFreeTroopBay => FreeTroopBays > 0;
+
+        public int FreeTroopBays => Carrier.HasTroopBays ? Math.Max(0, NumWorkingTroopBays() - NumVehicleSquadsAboardOrOut() - NumVehicleSquadsComing()) : 0;
+
+        public bool TakesVehicleSquadNow => Carrier.HasTroopBays && NumVehicleSquadsAboardOrOut() < NumWorkingTroopBays();
+
+        public bool CarriesVehicleSquad => NumVehicleSquadsAboard() > 0;
 
         int NumWorkingTroopBays()
         {
@@ -144,14 +150,19 @@ namespace Ship_Game.Ships
             return working;
         }
 
-        int NumVehicleSquadsAboardOrComing()
+        int NumVehicleSquadsAboardOrOut()
         {
             int vehicles = NumVehicleSquadsAboard();
             ShipModule[] bays = Carrier.AllTroopBays;
             for (int i = 0; i < bays.Length; ++i)
                 if (bays[i].TryGetHangarShipActive(out Ship shuttle))
                     vehicles += shuttle.NumVehicleSquadsAboard();
+            return vehicles;
+        }
 
+        int NumVehicleSquadsComing()
+        {
+            int vehicles = 0;
             Ship[] ships = Loyalty.EmpireShips.OwnedShips;
             for (int i = 0; i < ships.Length; ++i)
             {
@@ -487,10 +498,11 @@ namespace Ship_Game.Ships
 
         Ship FindClosestAllyToRebase(Ship ship)
         {
+            bool vehicle = ship.CarriesVehicleSquad;
             ship.AI.ScanForFriendlies(ship, ship.SensorRange);
             return ship.AI.FriendliesNearby.FindMinFiltered(
                 troopShip => troopShip.Carrier.NumTroopsInShipAndInSpace < troopShip.TroopCapacity &&
-                             troopShip.Carrier.HasActiveTroopBays,
+                             troopShip.Carrier.HasActiveTroopBays && (!vehicle || troopShip.HasFreeTroopBay),
                 troopShip => ship.Position.SqDist(troopShip.Position));
         }
         

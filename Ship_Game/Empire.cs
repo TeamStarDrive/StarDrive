@@ -1952,20 +1952,22 @@ namespace Ship_Game
             return NearestFreeTroopShip(out troopShip, pos, taken, landingOn) || LaunchNearestTroopForRebase(out troopShip, pos, planetName, landingOn);
         }
 
-        public bool GetTroopShipForRebase(out Ship troopShip, Ship ship)
+        public bool GetTroopShipForRebase(out Ship troopShip, Ship ship, bool vehicles)
         {
             // Try free troop ships first if there is not one free, launch a troop from the nearest planet to space if possible
-            return NearestFreeTroopShip(out troopShip, ship.Position, null, null) || LaunchNearestTroopForRebase(out troopShip, ship.Position);
+            return NearestFreeTroopShip(out troopShip, ship.Position, null, null, vehicles)
+                || LaunchNearestTroopForRebase(out troopShip, ship.Position, vehicles: vehicles);
         }
 
         // TODO: this is a really bad idea to iterate through all ships
         //       would be better to use Spatial.FindNearby perhaps to find closest ships?
-        bool NearestFreeTroopShip(out Ship troopShip, Vector2 objectCenter, Array<Ship> taken, Planet landingOn)
+        bool NearestFreeTroopShip(out Ship troopShip, Vector2 objectCenter, Array<Ship> taken, Planet landingOn, bool vehicles = true)
         {
             // a ship already taken still looks free until its orders arrive
             troopShip = EmpireShips.OwnedShips.FindMinFiltered(
                 s => s.IsIdleSingleTroopship && (taken == null || !taken.ContainsRef(s))
-                     && (landingOn == null || s.HasSquadThatMayLandOn(landingOn)),
+                     && (landingOn == null || s.HasSquadThatMayLandOn(landingOn))
+                     && (vehicles || !s.CarriesVehicleSquad),
                 s => s.Position.SqDist(objectCenter));
             return troopShip != null;
         }
@@ -2001,7 +2003,8 @@ namespace Ship_Game
                    + OwnedPlanets.Sum(p => p.CountEmpireTroops(this));
         }
 
-        private bool LaunchNearestTroopForRebase(out Ship troopShip, Vector2 objectCenter, string planetName = "", Planet landingOn = null)
+        private bool LaunchNearestTroopForRebase(out Ship troopShip, Vector2 objectCenter, string planetName = "", Planet landingOn = null,
+                                                 bool vehicles = true)
         {
             troopShip = null;
             Planet[] candidatePlanets = OwnedPlanets.Filter(p => p.NumTroopsCanLaunch > 0 && p.Name != planetName);
@@ -2011,7 +2014,7 @@ namespace Ship_Game
             {
                 foreach (Troop troop in candidatePlanets[i].Troops.GetLaunchableTroops(this))
                 {
-                    if (landingOn == null || troop.MayLandOn(landingOn))
+                    if ((landingOn == null || troop.MayLandOn(landingOn)) && (vehicles || !troop.IsVehicle))
                     {
                         toLaunch = troop;
                         break;

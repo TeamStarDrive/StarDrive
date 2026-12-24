@@ -66,6 +66,7 @@
     <Compile Include="AITests\Ships\ShipPileTests.cs" />
     <Compile Include="AITests\Ships\HoldPositionStanceTests.cs" />
     <Compile Include="Ships\ReconScoutRoleTests.cs" />
+    <Compile Include="Ships\VehicleTroopBayTests.cs" />
     <Compile Include="Ships\AutoScoutDesignTests.cs" />
     <Compile Include="AITests\Ships\InhibitorFieldTests.cs" />
     <Compile Include="AITests\Ships\OrderedTargetTests.cs" />
