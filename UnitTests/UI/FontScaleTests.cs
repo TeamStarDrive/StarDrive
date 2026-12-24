@@ -1,3 +1,4 @@
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -154,31 +155,31 @@ public class FontScaleTests : StarDriveTest
     [TestMethod]
     public void AFontLooksForItsBiggerBakesWhenItFirstNeedsThem()
     {
-        string root = System.IO.Directory.CreateTempSubdirectory("StarDriveFonts").FullName;
+        string root = Directory.CreateTempSubdirectory("StarDriveFonts").FullName;
         try
         {
-            System.IO.Directory.CreateDirectory(System.IO.Path.Combine(root, "Fonts"));
-            string Copy(string name) => System.IO.Path.Combine(root, "Fonts", name);
-            System.IO.File.Copy(System.IO.Path.Combine(ResourceManager.RootContent.RootDirectory, "Fonts", "Arial12Bold.xnb"), Copy("Arial12Bold.xnb"));
+            Directory.CreateDirectory(Path.Combine(root, "Fonts"));
+            string InFonts(string name) => Path.Combine(root, "Fonts", name);
+            File.Copy(Path.Combine(ResourceManager.RootContent.RootDirectory, "Fonts", "Arial12Bold.xnb"), InFonts("Arial12Bold.xnb"));
             using var content = new Ship_Game.Data.GameContentManager(GameBase.Base.Content.ServiceProvider, "FontScaleTests", root);
             var font = new Font(content, "Arial12Bold", "Arial12Bold");
-            System.IO.File.Copy(System.IO.Path.Combine(ResourceManager.RootContent.RootDirectory, "Fonts", "Arial12Bold_2x.xnb"), Copy("Arial12Bold_2x.xnb"));
+            File.Copy(Path.Combine(ResourceManager.RootContent.RootDirectory, "Fonts", "Arial12Bold_2x.xnb"), InFonts("Arial12Bold_2x.xnb"));
             Assert.AreNotSame(font.XnaFont, font.Scaled(2).XnaFont, "a bake that was not there when the font loaded is used");
         }
         finally
         {
-            System.IO.Directory.Delete(root, recursive: true);
+            Directory.Delete(root, recursive: true);
         }
     }
 
     [TestMethod]
     public void AFontWhoseOwnAtlasIsUnloadedCanStillBeAskedForABiggerScale()
     {
-        string root = System.IO.Directory.CreateTempSubdirectory("StarDriveFonts").FullName;
+        string root = Directory.CreateTempSubdirectory("StarDriveFonts").FullName;
         try
         {
-            System.IO.Directory.CreateDirectory(System.IO.Path.Combine(root, "Fonts"));
-            System.IO.File.Copy(System.IO.Path.Combine(ResourceManager.RootContent.RootDirectory, "Fonts", "Arial12Bold.xnb"), System.IO.Path.Combine(root, "Fonts", "Arial12Bold.xnb"));
+            Directory.CreateDirectory(Path.Combine(root, "Fonts"));
+            File.Copy(Path.Combine(ResourceManager.RootContent.RootDirectory, "Fonts", "Arial12Bold.xnb"), Path.Combine(root, "Fonts", "Arial12Bold.xnb"));
             using var content = new Ship_Game.Data.GameContentManager(GameBase.Base.Content.ServiceProvider, "FontScaleTests", root);
             var font = new Font(content, "Arial12Bold", "Arial12Bold");
             content.Unload();
@@ -186,7 +187,7 @@ public class FontScaleTests : StarDriveTest
         }
         finally
         {
-            System.IO.Directory.Delete(root, recursive: true);
+            Directory.Delete(root, recursive: true);
         }
     }
 

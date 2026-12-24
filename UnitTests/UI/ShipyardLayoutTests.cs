@@ -96,6 +96,7 @@ public class ShipyardLayoutTests : UIScaleTestBase
             Assert.IsTrue(right < list.ScrollBarLeft * scale - 1, $"{layout}: the rotation icon reaches {right}, the scrollbar starts at {list.ScrollBarLeft * scale}");
         }
     }
+
     static IEnumerable<string> TallModules => ResourceManager.ShipModuleTemplates.Where(m => m.IsWeapon).Select(m => m.UID).Take(25);
 
     [TestMethod]

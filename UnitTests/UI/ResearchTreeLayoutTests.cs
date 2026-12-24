@@ -106,7 +106,7 @@ public class ResearchTreeLayoutTests : UIScaleTestBase
             int rowsSeen = 0;
             foreach (string tree in Trees(research))
             {
-                int rows = research.SubNodes.Values.Select(n => (int)n.BaseRect.Y).Distinct().ToArray().Length;
+                int rows = research.SubNodes.Values.Select(n => (int)n.BaseRect.Y).ToHashSet().Count;
                 if (rows > 9)
                     continue;
                 rowsSeen = System.Math.Max(rowsSeen, rows);
@@ -151,6 +151,7 @@ public class ResearchTreeLayoutTests : UIScaleTestBase
             Assert.IsTrue(checkedNodes > 10, $"setup: only {checkedNodes} nodes");
         });
     }
+
     [TestMethod]
     public void AClickOnTheSearchOrCloseButtonDoesNotReachTheTreeBehindIt()
     {
