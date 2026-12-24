@@ -915,6 +915,7 @@ namespace Ship_Game
             DrawBuildingInfo(ref bCursor, batch, font, b.StorageAdded, "NewUI/icon_storage_production", GameText.Storage);
             DrawBuildingInfo(ref bCursor, batch, font, b.Attackable ? b.GroundHP : 0f, "Ground_UI/Ground_Attack", GameText.BuildingHP, signs: false, digits: 0);
             DrawBuildingInfo(ref bCursor, batch, font, b.Defense, "UI/icon_shield", GameText.Defense);
+            DrawBuildingInfo(ref bCursor, batch, font, b.ActualInterceptChance, "UI/icon_injury", GameText.InterceptChance, percent: true, signs: false, digits: 0);
             DrawBuildingInfo(ref bCursor, batch, font, b.DefenseShipsCapacity, "UI/icon_hangar", b.DefenseShipsRole + " Defense Ships", signs: false);
             float maintenance = -b.ActualMaintenance(owner);
             DrawBuildingInfo(ref bCursor, batch, font, maintenance, "NewUI/icon_money",

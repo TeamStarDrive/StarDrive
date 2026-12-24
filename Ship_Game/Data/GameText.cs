@@ -756,9 +756,9 @@ namespace Ship_Game
         ResearchPerAssignedColonist = 423,
         /// <summary>Gun Emplacement</summary>
         GunEmplacement = 424,
-        /// <summary>Gun Emplacements fire standard flak rounds and provide significant defensive</summary>
+        /// <summary>Gun Emplacements fire standard flak rounds and defend a planet in</summary>
         GunEmplacementsFireStandardFlak = 425,
-        /// <summary>Defensive building; injures landing troops</summary>
+        /// <summary>Defensive building; shoots down landing craft</summary>
         DefensiveBuildingInjuresLandingTroops = 426,
         /// <summary>Imperial Bank</summary>
         ImperialBank = 427,
@@ -2590,7 +2590,7 @@ namespace Ship_Game
         WhenMarkedThisShipCan = 1978,
         /// <summary>The planet's space offense vs incoming ships is listed here.</summary>
         ThePlanetsSpaceOffenseVs = 1979,
-        /// <summary>Every troop invading this planet will suffer the damage indicated</summary>
+        /// <summary>The chance this planet's armed buildings shoot down an enemy landing</summary>
         EveryTroopInvadingThisPlanet = 1980,
         /// <summary>This shows the hangar status of the ship. Green is</summary>
         ThisShowsTheHangarStatus = 1981,
@@ -7040,6 +7040,8 @@ namespace Ship_Game
         BombPlanetDamage = 7671,
         /// <summary>What each bomb takes off the planet's shield, and how hard it hits</summary>
         BombPlanetDamageTip = 7672,
+        /// <summary>Intercept Chance</summary>
+        InterceptChance = 7673,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

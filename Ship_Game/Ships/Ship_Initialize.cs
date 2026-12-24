@@ -524,7 +524,7 @@ namespace Ship_Game.Ships
                 return;
 
             LandShip.HandOver();
-            if (!Active)
+            if (!Active || LandShip.OnField)
                 return;
 
             if (LandShip.Boards)

@@ -178,6 +178,7 @@ namespace Ship_Game
 
         public void Update(FixedSimTime timeStep)
         {
+            AirDefense.Update(Ground, timeStep.FixedTime);
             if (Ground.Universe.Paused) 
                 return;
 
@@ -429,7 +430,7 @@ namespace Ship_Game
 
             if (InvadersWon(out Empire newOwner)) // Invaders have won
                 ChangeOwnerByInvasion(newOwner, forces.InvadingEmpires);
-            else if (combatBeingResolved && forces.DefendingForces > 0 && forces.InvadingForces == 0) // Defenders have won
+            else if (combatBeingResolved && forces.DefendingForces > 0 && forces.InvadingForces == 0 && !AirDefense.HostileComingIn(Ground)) // Defenders have won
             {
                 Ground.LaunchNonOwnerTroops();
                 Ground.AbortLandingPlayerFleets();
@@ -504,11 +505,7 @@ namespace Ship_Game
             if (b == null)
                 return 0;
 
-            float strength = b.InvadeInjurePoints * Ground.TileArea / 2f;
-            if (b.IsAttackable)
-                strength += b.GroundHP / Building.GroundHPPerStrength;
-
-            return strength;
+            return b.IsAttackable ? b.GroundHP / Building.GroundHPPerStrength : 0f;
         }
 
         public int NumTroopsHere(Empire empire)

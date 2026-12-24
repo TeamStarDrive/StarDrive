@@ -5,7 +5,7 @@
     <Cost>500</Cost>
     <Maintenance>2</Maintenance>
     
-    <InvadeInjurePoints>2</InvadeInjurePoints>
+    <InterceptChance>20</InterceptChance>
     <PlanetaryShieldStrengthAdded>1000</PlanetaryShieldStrengthAdded>
     <GroundHP>2000</GroundHP>
     <Attackable>true</Attackable>

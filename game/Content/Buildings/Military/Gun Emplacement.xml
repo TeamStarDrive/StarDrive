@@ -14,7 +14,7 @@
   <HardAttack>20</HardAttack>
   <GroundWeaponSlots>3</GroundWeaponSlots>
   <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
-  <InvadeInjurePoints>1</InvadeInjurePoints>
+  <InterceptChance>10</InterceptChance>
   <Weapon>PlanetFlak</Weapon>
   
   <!-- For localization in GameText.yaml -->

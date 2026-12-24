@@ -566,7 +566,6 @@ public partial class Planet
         Storage.Max = SumBuildings(bb => bb.StorageAdded).Clamped(10, 10000000);
         TerraformersHere = CountBuildings(bb => bb.IsTerraformer || bb.IsEventTerraformer);
 
-        TotalInvadeInjure = SumBuildings(b => b.InvadeInjurePoints);
         BuildingGeodeticOffense = SumBuildings(b => b.Offense);
 
         UpdateTileCounts();

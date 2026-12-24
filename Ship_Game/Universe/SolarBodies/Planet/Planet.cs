@@ -267,7 +267,7 @@ namespace Ship_Game
             for (int i = 0; i < ships.Count; i++)
             {
                 Ship s = ships[i];
-                if (s.Active && s.LandShip is { DropsTroops: true } landShip && landShip.Planet == this)
+                if (s.Active && s.LandShip is { DropsTroops: true } landShip && landShip.Planet == this && s.HasOurTroops)
                     landing++;
             }
             return landing;
@@ -1701,14 +1701,28 @@ namespace Ship_Game
         }
         public int MaxDefenseShips => SumBuildings(b => b.DefenseShipsCapacity);
         public int CurrentDefenseShips => SumBuildings(b => b.CurrentNumDefenseShips) + System.ShipList.Count(s => s?.HomePlanet == this);
-        
+
+        public float InterceptChance
+        {
+            get
+            {
+                if (Owner == null)
+                    return 0f;
+                float chance = 0f;
+                ReadOnlySpan<Building> buildings = Buildings;
+                for (int i = 0; i < buildings.Length; ++i)
+                    if (GroundFight.StandsInFight(buildings[i]))
+                        chance += buildings[i].ActualInterceptChance;
+                return chance.UpperBound(AirDefense.MostChance);
+            }
+        }
+
         // these are updated in UpdatePlanetStatsByRecalculation()
         public int TotalBuildings { get; private set; }
         public int  TerraformersHere { get; private set; }
         public float HabitablePercentage { get; private set; }
         public int NumFreeBiospheres { get; private set; }
 
-        public int TotalInvadeInjure { get; private set; }
         public float BuildingGeodeticOffense { get; private set; }
 
         public int FreeHabitableTiles { get; private set; }

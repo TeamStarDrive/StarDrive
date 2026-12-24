@@ -266,10 +266,16 @@ namespace Ship_Game
             field.MeetPending = true;
             if (!HasFight(planet))
                 ClearFightState(troop);
-            else if (!field.Fighting || !HasFight(planet, ignoring: troop))
+            else if (!field.Fighting || !HasFight(planet, ignoring: troop) && !AirDefense.HostileComingIn(planet))
                 StartFight(planet, troop);
             else
                 Enter(troop, planet);
+        }
+
+        internal static void StartForApproach(Planet planet, Troop squad)
+        {
+            if (!planet.Troops.Field.Fighting && Fights(planet, squad))
+                StartFight(planet, entering: null);
         }
 
         static void StartFight(Planet planet, Troop entering)
@@ -438,15 +444,18 @@ namespace Ship_Game
         static void Enter(Troop troop, Planet planet)
         {
             bool ours = OnOwnersSide(troop, planet);
-            float lane = planet.Random.Float(EntrySpread, FieldDepth - EntrySpread);
+            Vector2? spot = planet.Troops.Field.EntrySpot;
+            float lane = spot?.Y ?? planet.Random.Float(EntrySpread, FieldDepth - EntrySpread);
             for (int i = 0; i < troop.Units.Count; ++i)
             {
                 TroopUnit unit = troop.Units[i];
                 float inward = planet.Random.Float(0f, EntrySpread);
                 if (ours)
                     unit.X = FieldWidth - inward;
+                else if (!(troop.SpeedOf(unit) > 0f))
+                    unit.X = StagingWidth;
                 else
-                    unit.X = troop.SpeedOf(unit) > 0f ? inward : StagingWidth;
+                    unit.X = spot.HasValue ? spot.Value.X + inward - EntrySpread / 2f : inward;
                 unit.Y = (lane + planet.Random.Float(-EntrySpread, EntrySpread)).Clamped(0f, FieldDepth);
                 unit.ClearTarget();
             }
@@ -509,7 +518,8 @@ namespace Ship_Game
         public static bool Update(Planet planet, float dt)
         {
             GroundField field = planet.Troops.Field;
-            if (!HasFight(planet))
+            bool comingIn = AirDefense.HostileComingIn(planet);
+            if (!HasFight(planet) && !comingIn)
             {
                 field.Beams = null;
                 if (field.ShotsInFlight != null)
@@ -572,7 +582,7 @@ namespace Ship_Game
             RemoveDeadTroops(planet);
             LaunchFallenBack(planet);
             (field.Record ??= GroundFightRecord.Start(planet)).Advance(planet, dt);
-            if (!HasFight(planet) && field.ShotsInFlight == null)
+            if (!HasFight(planet) && !comingIn && field.ShotsInFlight == null)
                 EndFight(planet);
             return true;
         }

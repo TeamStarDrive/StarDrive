@@ -243,29 +243,6 @@ public class PlanetFieldTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ASquadLandingOnAnotherEmpiresPlanetTakesItsLandingDefensesDamage()
-    {
-        Place(Enemy);
-        Building injurer = Target.Buildings[0];
-        injurer.InvadeInjurePoints = 1000;
-        Target.UpdatePlanetStatsByRecalculation();
-        Troop doomed = ResourceManager.CreateTroop("Space Marine", Player);
-        Assert.IsTrue(doomed.TryLandTroop(Target), "setup: it tries to land");
-        Assert.IsFalse(Target.Troops.Contains(doomed), "the injury killed it, so it never lands");
-
-        injurer.InvadeInjurePoints = 1;
-        Target.UpdatePlanetStatsByRecalculation();
-        Troop wounded = ResourceManager.CreateTroop("Space Marine", Player);
-        Assert.IsTrue(wounded.TryLandTroop(Target), "setup: it lands");
-        Assert.IsTrue(!wounded.IsDead && wounded.IsWounded, "it survived the injury, wounded");
-        Assert.IsTrue(Target.Troops.Contains(wounded), "and is on the planet");
-
-        Troop owners = ResourceManager.CreateTroop("Space Marine", Enemy);
-        Assert.IsTrue(owners.TryLandTroop(Target), "setup: the owner's squad lands");
-        Assert.IsFalse(owners.IsWounded, "the owner's own squads are not injured");
-    }
-
-    [TestMethod]
     public void EachSideHasRoomFor35SquadsTheOwnersLessItsCombatBuildings()
     {
         Planet home = AddHomeWorldToEmpire(new Vector2(600_000), Player);
@@ -433,21 +410,6 @@ public class PlanetFieldTests : StarDriveTest
         bool samePlace = System.Math.Abs(late.FieldX - wreck.FieldX) < 1f
                       && System.Math.Abs(late.FieldY - wreck.FieldY) <= 2f * GroundField.BuildingScatter;
         Assert.IsFalse(samePlace, "but not the wreck's");
-    }
-
-    [TestMethod]
-    public void ACrashsSurvivorsTakeNoLandingDamage()
-    {
-        Planet home = AddHomeWorldToEmpire(new Vector2(600_000), Player);
-        DisarmBuildings(home);
-        home.Buildings[0].InvadeInjurePoints = 1000;
-        home.UpdatePlanetStatsByRecalculation();
-        PlanetGridSquare tile = CrashSite(home, survivors: 1);
-        tile.CheckAndTriggerEvent(home, Player);
-        Assert.IsFalse(tile.IsCrashSiteActive, "setup: the site is recovered");
-        Troop survivor = home.Troops.GetTroopsOf(Enemy).FirstOrDefault();
-        Assert.IsNotNull(survivor, "the crash's survivor is on the planet, not killed by its landing defenses");
-        Assert.IsFalse(survivor.IsWounded, "and unhurt, as it never landed through them");
     }
 
     [TestMethod]

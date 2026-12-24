@@ -23,6 +23,7 @@ namespace Ship_Game.Ships
         [StarData] public bool OwnerChanged { get; private set; }
         [StarData] public readonly Ship Mothership;
         [StarData] public readonly Ship Target;
+        [StarData] public bool FliesIn { get; private set; }
         [StarData] LandOnPlanet PlanetLanding;
         [StarData] LandOnShipyard ShipyardLanding;
         [StarData] LandInHangar HangarLanding;
@@ -152,8 +153,19 @@ namespace Ship_Game.Ships
             }
         }
 
+        public bool OnField => FliesIn && Planet.Troops.Field.ApproachOf(Owner) is { Released: false };
+
         void HandOverTroops()
         {
+            if (FliesIn)
+                return;
+            if (!OnSpacePort)
+            {
+                if (AirDefense.TryStartApproach(Owner, Planet, out bool refused))
+                    FliesIn = true;
+                if (FliesIn || refused)
+                    return;
+            }
             if (!Owner.LandTroopsAfterTouchdown(Planet))
                 return;
 

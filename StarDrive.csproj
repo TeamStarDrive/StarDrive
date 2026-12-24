@@ -874,6 +874,7 @@
     <Compile Include="Ship_Game\Troops\TroopModuleChoice.cs" />
     <Compile Include="Ship_Game\Troops\TroopPaint.cs" />
     <Compile Include="Ship_Game\Troops\GroundFight.cs" />
+    <Compile Include="Ship_Game\Troops\AirDefense.cs" />
     <Compile Include="Ship_Game\Troops\GroundField.cs" />
     <Compile Include="Ship_Game\Troops\GroundFightRecord.cs" />
     <Compile Include="Ship_Game\Troops\GroundForcesMet.cs" />

@@ -680,6 +680,9 @@ namespace Ship_Game.Ships
             return true;
         }
 
+        public static bool CanBeamTroopsDown(Planet planet, Empire empire)
+            => planet.ShieldStrengthCurrent <= 0f || !GroundFight.AtWar(empire, planet.Owner);
+
         int TroopLandLimit
         {
             get
@@ -693,7 +696,7 @@ namespace Ship_Game.Ships
 
         private void AssaultPlanetWithTransporters(Planet planet)
         {
-            if (Owner == null)
+            if (Owner == null || !CanBeamTroopsDown(planet, Owner.Loyalty))
                 return;
 
             int landed = Owner.LandTroopsOnPlanet(planet, TroopLandLimit);

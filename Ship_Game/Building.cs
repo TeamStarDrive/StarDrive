@@ -71,7 +71,6 @@ namespace Ship_Game
         [StarData] public float ShipRepair; // Note that thee is a multiplier in globals.yamls for this
         [StarData] public BuildingCategory Category;
         [StarData] public bool IsPlayerAdded;
-        [StarData] public int InvadeInjurePoints;
         [StarData] public int DefenseShipsCapacity;
         [StarData] public RoleName DefenseShipsRole;
         [StarData] public float Infrastructure;
@@ -206,6 +205,7 @@ namespace Ship_Game
         public string ZoomedPicture;
         public int GroundArmor = 5;
         public int APResist;
+        public float InterceptChance;
         [XmlIgnore] [StarData] public float[] GroundSlotCooldowns;
         [XmlIgnore] [StarData] public int[] GroundSlotSalvoLeft;
         [XmlIgnore] [StarData] public TroopUnit[] GroundSlotTargets;
@@ -218,6 +218,10 @@ namespace Ship_Game
         [XmlIgnore] public int ActualAPResist => ResourceManager.GetBuildingTemplate(BID).APResist;
 
         [XmlIgnore] public int GroundSlots => GroundSlotsOf(ResourceManager.GetBuildingTemplate(BID));
+
+        [XmlIgnore] public float ActualInterceptChance => InterceptChanceOf(ResourceManager.GetBuildingTemplate(BID));
+
+        public static float InterceptChanceOf(Building template) => GroundSlotsOf(template) > 0 ? template.InterceptChance : 0f;
 
         public static int GroundSlotsOf(Building template)
         {

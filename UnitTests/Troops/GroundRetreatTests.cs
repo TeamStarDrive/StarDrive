@@ -394,21 +394,6 @@ public class GroundRetreatTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ASquadThatLandingInjuriesPushBelowItsShareFallsBackAtOnce()
-    {
-        Defender();
-        Troop squad = ResourceManager.CreateTroop("Space Marine", Player);
-        Wound(squad, Player.FallBackShare(squad, defending: false) + 0.03f);
-        typeof(Planet).GetProperty(nameof(Planet.TotalInvadeInjure))!
-                      .SetValue(Target, (int)Math.Ceiling(0.08f * squad.MaxHP / Troop.HPPerStrength));
-        Assert.IsTrue(squad.TryLandTroop(Target) && Target.Troops.Contains(squad), "setup: above its share, the squad lands");
-        Assert.IsTrue(squad.BelowFallBackShare(defending: false), "setup: and the landing injuries push it below");
-        Tick();
-        Assert.IsFalse(Target.Troops.Contains(squad), "it falls back like any other, here at once, landing in the staging area");
-        Assert.IsNotNull(squad.HostShip, "and launches");
-    }
-
-    [TestMethod]
     public void UnitsFallingBackTurnAndWalkAtFullSpeedFiringOnTheMove()
     {
         AddGun();

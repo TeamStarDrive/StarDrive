@@ -2,6 +2,7 @@ using System;
 using SDGraphics;
 using SDUtils;
 using Ship_Game.Data.Serialization;
+using Ship_Game.Ships;
 using Ship_Game.Universe.SolarBodies;
 
 namespace Ship_Game
@@ -17,6 +18,47 @@ namespace Ship_Game
         public float MeetTimer;
         public volatile GroundFightRecord Record;
         public volatile FieldRuin[] Ruins = Array.Empty<FieldRuin>();
+        [StarData] public volatile FieldApproach[] Approaches;
+        public Vector2? EntrySpot;
+
+        public void AddApproach(FieldApproach approach)
+        {
+            FieldApproach[] approaches = Approaches;
+            int count = approaches?.Length ?? 0;
+            var more = new FieldApproach[count + 1];
+            if (approaches != null)
+                Array.Copy(approaches, more, count);
+            more[count] = approach;
+            Approaches = more;
+        }
+
+        public void RemoveApproach(FieldApproach approach)
+        {
+            FieldApproach[] approaches = Approaches;
+            int index = approaches == null ? -1 : Array.IndexOf(approaches, approach);
+            if (index < 0)
+                return;
+            if (approaches.Length == 1)
+            {
+                Approaches = null;
+                return;
+            }
+            var fewer = new FieldApproach[approaches.Length - 1];
+            Array.Copy(approaches, fewer, index);
+            Array.Copy(approaches, index + 1, fewer, index, approaches.Length - index - 1);
+            Approaches = fewer;
+        }
+
+        public FieldApproach ApproachOf(Ship craft)
+        {
+            FieldApproach[] approaches = Approaches;
+            if (approaches == null)
+                return null;
+            for (int i = 0; i < approaches.Length; ++i)
+                if (approaches[i].Craft == craft)
+                    return approaches[i];
+            return null;
+        }
 
         public const int RuinPictures = 3;
         readonly object RuinLock = new();
@@ -74,11 +116,12 @@ namespace Ship_Game
 
         public static void CrashOnSquads(Planet planet, PlanetGridSquare tile, float surfaceArea)
         {
-            if (!planet.Troops.Field.Fighting)
-                return;
+            if (planet.Troops.Field.Fighting)
+                CrashAt(planet, CrashSpot(tile), CrashRadius(surfaceArea));
+        }
 
-            Vector2 spot = CrashSpot(tile);
-            float radius = CrashRadius(surfaceArea);
+        public static void CrashAt(Planet planet, Vector2 spot, float radius)
+        {
             float reach = radius * radius;
             Troop[] troops = planet.Troops.TroopsSafeToRead(out int count);
             bool anyDead = false;

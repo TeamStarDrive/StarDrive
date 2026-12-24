@@ -1221,27 +1221,16 @@ namespace Ship_Game
 
         public bool TrySpawnOn(Planet planet)
         {
-            return planet.RoomForSquads(Loyalty) > 0 && LandOn(planet, injured: false);
+            return planet.RoomForSquads(Loyalty) > 0 && LandOn(planet);
         }
 
-        bool LandOn(Planet planet, bool resetMove = true, bool injured = true)
+        bool LandOn(Planet planet, bool resetMove = true)
         {
-            // some buildings can injure landing troops
-            if (injured && Loyalty != planet.Owner && !Loyalty.data.IsRebelFaction && planet.TotalInvadeInjure > 0)
-                DamageUnits(planet.TotalInvadeInjure * HPPerStrength);
-
-            if (!IsDead)
-            {
-                planet.AddTroop(this);
-                RemoveTroopFromHostShip();
-                facingRight = !GroundFight.OnOwnersSide(this, planet);
-                if (resetMove)
-                    LandedThisTurn = true;
-            }
-            else
-            {
-                RemoveTroopFromHostShip();
-            }
+            planet.AddTroop(this);
+            RemoveTroopFromHostShip();
+            facingRight = !GroundFight.OnOwnersSide(this, planet);
+            if (resetMove)
+                LandedThisTurn = true;
 
             planet.SetInGroundCombat(Loyalty, notify: true);
             return true;

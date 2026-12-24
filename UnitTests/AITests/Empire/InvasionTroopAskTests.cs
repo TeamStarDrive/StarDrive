@@ -34,7 +34,6 @@ public class InvasionTroopAskTests : StarDriveTest
         foreach (Building b in p.Buildings)
         {
             b.Attackable = false;
-            b.InvadeInjurePoints = 0;
         }
         return p;
     }

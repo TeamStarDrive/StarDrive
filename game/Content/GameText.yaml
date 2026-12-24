@@ -2886,20 +2886,10 @@ GunEmplacement:
  GER: "Geschützstellungen"
 GunEmplacementsFireStandardFlak:
  Id: 425
- ENG: "Gun Emplacements fire standard flak rounds and defend a planet in two ways. First, each one deals 10 damage to every landing troop. Second, they fight invading troops that enter their tile with their ground weapons."
- RUS: "Орудийные батареи стреляю стандартными снарядами и предоставляют планете значительную дополнительную защиту. Во-первых, они гарантированно наносят 1 ед. урона всем высадившимся на планету вражеским войскам. Во-вторых, они выполняют роль оборонительных отрядов при наземных вторжениях, нанося средний урон защищенным целям."
- SPA: "Estos emplazamientos disparan proyectiles normales y proporcionan considerables bonificaciones defensivas antiaéreas a un planeta de dos formas: en primer lugar, infligen un daño garantizado de 1 a todas las tropas que desembarquen: en segundo lugar, actúan como unidades defensivas ante invasiones terrestres y son capaces de perpetrar ataques moderados contra objetivos fuertes."
- UKR: "Гарматні установки стріляють стандартними зенітними снарядами і надають планеті значні оборонні бонуси двома способами. По-перше, гарматні установки наносять 1 гарантовану шкоду кожному десанту. По-друге, гарматні установки діють як оборонні одиниці під час наземного вторгнення і здатні виконувати помірні атаки по важких цілях."
- PTB: "Baterias de canhões disparam projéteis antiaéreos padrão e fornecem bônus defensivos significativos a um planeta de duas formas. Primeiro, causam 1 de dano garantido a cada tropa em pouso. Segundo, atuam como unidades defensivas em invasões terrestres e são capazes de realizar ataques moderados contra alvos pesados."
- GER: "Geschützstellungen feuern Standard-Flakgeschosse ab und erhöhen die Verteidigungsfähigkeit eines Planeten erheblich. Erstens fügen sie allen landenden Truppen einen garantierten Schaden von 1 zu. Zweitens fungieren sie als Verteidigungseinheiten bei Bodeninvasionen und sind in der Lage, mittelschwere Angriffe auf harte Ziele auszuführen."
+ ENG: "Gun Emplacements fire standard flak rounds and defend a planet in two ways. First, each one adds 10% to the planet's chance of shooting down an enemy landing craft, the squad aboard dying with it. Second, they fight invading troops with their ground weapons."
 DefensiveBuildingInjuresLandingTroops:
  Id: 426
- ENG: "Defensive building; injures landing troops"
- RUS: "Защитное сооружение; наносит урон вражескому десанту"
- SPA: "Edificio defensivo; debilita a las tropas que desembarcan"
- UKR: "Оборонна споруда; завдає поранення десанту"
- PTB: "Edifício defensivo; fere tropas em pouso"
- GER: "Verteidigungsanlage; verwundet landende Truppen"
+ ENG: "Defensive building; shoots down landing craft"
 ImperialBank:
  Id: 427
  ENG: "Imperial Bank"
@@ -9708,10 +9698,7 @@ ThePlanetsSpaceOffenseVs:
  PTB: "O poder ofensivo espacial do planeta contra naves chegando é listado aqui."
 EveryTroopInvadingThisPlanet:
  Id: 1980
- ENG: "Every troop invading this planet will suffer the damage indicated here upon landing. This might destroy weak troops upon planet atmospheric entry."
- RUS: "Каждый отряд, вторгающийся на эту планету, при приземлении получит указанный здесь урон. Это может уничтожить слабые войска при входе в атмосферу планеты."
- UKR: "Кожне військо, що вторгається на цю планету, зазнає вказаної тут шкоди при висадці. Це може знищити слабкі війська при вході в атмосферу планети."
- PTB: "Toda tropa que invadir este planeta sofrerá o dano indicado aqui ao pousar. Isso pode destruir tropas fracas durante a entrada atmosférica planetária."
+ ENG: "The chance this planet's armed buildings shoot down an enemy landing craft, an assault shuttle or a troop ship, killing the squad aboard. Each level of the squad lowers it by 5% of itself, and a building that is destroyed stops shooting. Transporters are never shot down, but cannot beam troops down through the planet's shields."
 ThisShowsTheHangarStatus:
  Id: 1981
  ENG: "This shows the hangar status of the ship. Green is the number of ships currently launched, White is the number of ships ready to launch and Red is the number of ships being rearmed, repaired or rebuit."
@@ -22930,6 +22917,9 @@ BombPlanetDamage:
 BombPlanetDamageTip:
  Id: 7672
  ENG: "What each bomb takes off the planet's shield, and how hard it hits the land beneath: it may wreck a tile, break biospheres or raise a volcano, and makes healing troops and repairing buildings there harder."
+InterceptChance:
+ Id: 7673
+ ENG: "Intercept Chance"
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"
@@ -24318,10 +24308,7 @@ MostAdvancedPlanetaryShieldingTechnology:
  PTB: "A tecnologia de escudos planetários mais avançada, impedindo até mesmo o bombardeio planetário mais pesado por um período significativo."
 DefensiveBuildingPlanetaryShieldsInjuries:
  Id: 17416
- ENG: "Defensive Building; +1000 Planetary Shields, 20 damage to each invading troop"
- RUS: "Оборонительное здание; +1000 планетарных щитов, 2 ранения каждому вторгающемуся отряду"
- UKR: "Оборонна будівля; +1000 планетарних щитів, 2 поранення кожному війську вторгнення"
- PTB: "Construção Defensiva; +1000 Escudos Planetários, 2 ferimentos a cada tropa invasora"
+ ENG: "Defensive Building; +1000 Planetary Shields, 20% chance to shoot down landing craft"
 Tech_Blackmatterweaponry_Name:
  Id: 17942
  ENG: "Dark Matter Cannon"

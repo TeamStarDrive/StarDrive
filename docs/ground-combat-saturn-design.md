@@ -52,6 +52,10 @@ for phase 6 and not built yet, and the numbers may change in later balance passe
   75 in space units: a bomb that keeps 75 bursts across most of the field); and the new `BombPlanetDamage` takes the
   planet's shield down, wrecks tiles and biospheres, raises volcanoes and adds bombing intensity as the old hard damage
   did, so a mod's old `BombHardDamage` values go there (3688-3692).
+- **Air defense**: a combat building's `InterceptChance`, in percent, adds to its planet's chance of shooting down an
+  enemy landing craft, at most 75% (vanilla's Gun Emplacement 10, Planetary Shield 10 and Planet Fortification 20); a
+  building with no ground weapons intercepts nothing and gets a warning in the log at load. `InvadeInjurePoints` is no
+  longer read: landing injuries are gone (3698-3709, 3726).
 - Optional: **premade designs for the AI** in a `GroundUnitsDesigns` folder, which load as ship designs do (below,
   3188).
 
@@ -323,7 +327,7 @@ a speed (3175). A unit's armor and shield are those of its pieces added up, and 
 | `APResist` | AP resist it adds to its wearer's, a whole number; a unit's resist is its body's and its pieces' added up (3438). Left out, 0. |
 | `GroundSpeed` | Points it adds to its wearer's speed, as a weapon's `GroundSpeed` does: negative slows, positive speeds up, at most 1,000 either way; left out, 0 (3243). Vanilla: the infantry armor -1 to -2 by tier, the vehicle armor -0.5 to -2.5, the shields -0.5 to -2, the Medkit -0.5, the Field Surgery Kit -1, Jump Jets +4, and the Repair Kit, the Scope and the Stabilizers 0 (3474, 3504). The Armory and the research popup show it as they do a weapon's. `SpeedPenalty`, a share of speed, is gone. |
 | `AirborneSpeed` | Its `GroundSpeed` on an airborne vehicle, as a weapon's (3487). Vanilla: the vehicle armor -2 to -10 by tier, the Vehicle Shield Projector -4, the Heavy Vehicle Shield -10, and the Repair Kit and the Stabilizers -2 (3502). |
-| `ShieldPowerMax` | A personal shield of this many points. Every hit spends it first, critical hits too, unless the hit's shield penetration roll gets it past (3503); armor piercing does nothing to it, and what gets through meets armor. Bombs, landing injuries, boarding and ship beams that wound troops aboard spend it too (3176, 3179). At most 1,000,000, as are the four below. |
+| `ShieldPowerMax` | A personal shield of this many points. Every hit spends it first, critical hits too, unless the hit's shield penetration roll gets it past (3503); armor piercing does nothing to it, and what gets through meets armor. Bombs, boarding and ship beams that wound troops aboard spend it too (3176, 3179). At most 1,000,000, as are the four below. |
 | `ShieldRechargeRate` | Points a second it recharges once its unit has gone `ShieldRechargeDelay` seconds without a hit (3177). |
 | `ShieldRechargeCombatRate` | Points a second it recharges during that pause, under fire, as a ship shield's combat rate does. Left out, none. |
 | `ShieldRechargeDelay` | The pause, in seconds, after the unit's last hit; with two shielded pieces the longer. A unit's shield and rates are its pieces' added up. |
@@ -362,7 +366,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   4 s without a hit: on Energy Shielding the Personal Shield (10, 1 a second) and the Vehicle Shield Projector (30,
   3), on Heavy Shields the Heavy Personal Shield (25, 2) and the Heavy Vehicle Shield (80, 5). No race starts with
   one (3178, 3212, 3474).
-- Shields spend themselves on bombs, landing injuries, boarding hits and ship beams that wound troops aboard as well (3179).
+- Shields spend themselves on bombs, boarding hits and ship beams that wound troops aboard as well (3179).
 - Vanilla has three kits: for infantry the Medkit (0.5 HP a second per wearer, Sustained Warfare)
   and Field Surgery Kit (1.25, Rapid Cloning); for vehicles the Repair Kit (2, Fleet Supply) (3474). A squad's strength
   counts 20 s of its kits' healing as HP (3184, 3215).
@@ -515,7 +519,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   the owner's combat buildings (3622). A squad holds while one of its living units cannot move, falling back once none
   is stuck (3588, 3612, 3623); the squads of factions hold, attacking or defending, and so does an attacking squad whose
   empire's troop ship design does not exist, while a major empire's creature squads fall back like any other (3598,
-  3611, 3618). A squad that lands below its share, on its own or an ally's planet or pushed there by landing injuries,
+  3611, 3618). A squad that lands below its share, on its own or an ally's planet,
   falls back at once. When the fight ends a squad falling back stops and stays (3597).
 - No squad below its Attacking share lands as an attacker, the player's or the AI's, on a planet that is neither its
   own nor an ally's, one with no owner included; on its own or an ally's planet it may land (3599, 3613). A ship whose
@@ -633,8 +637,23 @@ A tech unlocks pieces as it unlocks ground weapons:
   last 30 per enemy, saved with the empire; who has met each squad and building in a running fight is saved with that
   squad or building. Factions are never noted and note nothing. The building picks and the AI's heavy teams read only what it remembers of the empires it
   is at war with now; it has no sight of squads it never fought.
-- A squad landing on another empire's planet takes the damage of its buildings' landing defenses
-  (`InvadeInjurePoints`) and waits for the planet's next ground turn to launch.
+- Air defense (3698-3700, 3708, 3709, 3715-3719, 3726, 3733, 3734), in place of landing injuries: a building's
+  `InterceptChance`, in percent, adds to its planet's while the building is armed and standing, at most 75%. A craft
+  landing a squad on a planet that is neither its own nor an ally's, an assault shuttle or a single troop ship, stays
+  down after its touchdown in space for its approach on the field: its squad is held aboard for 5 s, then lands in the
+  staging area at the craft's spot, and the craft waits 1 s before it takes off (a single troop ship and a shuttle with
+  no carrier are spent as their squad lands). As the approach starts the craft rolls once against the planet's chance,
+  cut by 5% of it for each level of the squad; a hit destroys the craft and its squad 1.5 to 4 s in, and 1.5 s later it
+  falls onto a random place of the battlefield, killing every ground unit there within 5 plus half the square root of
+  its surface area, airborne units and the staging area spared, as a crash does; three quarters of the crafts hit blow
+  up in the sky instead and kill nothing on the ground, a quarter crashing. A hostile approach starts the fight when the
+  planet has anything that would fight its squad, and the fight lasts, the owner's allies staying, while hostile crafts
+  come in. A craft with no room left on its side, counting the crafts of its side coming in, takes off again with its
+  squad. During a fight a defender's squad arriving by craft flies in too, never rolled, and lands behind the combat
+  buildings; one landing through its owner's space port, or with no fight on, lands at once. An approach is saved with
+  its planet. Transporters are never intercepted but beam troops down onto an enemy only once the planet's shields are
+  down. The planet panel shows the planet's chance and the colony screen's building info a building's. A squad that
+  lands waits for the planet's next ground turn to launch.
 - Bombing on the field (3681-3696). Once a planet's shields are down, a bomb dropped during a fight on the field aims
   at a ground unit at war with the bomber on the battlefield, out of the staging area, picked at random, or, with none
   there, at a combat building, and lands within 5 of it if it rolls under its bomber's hit chance, 85% plus the ship's
@@ -887,7 +906,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   built). Premade troop designs for each race at its tech tiers (3581).
 - Bombing on the field (3318, designed by 3681-3697, 3710-3714, 3720 and 3721; built: the bombs' rules, meteors and
   crashing ships, and what the player sees).
-- Air defense in place of landing injuries (3525, 3529, designed by 3698-3709).
+- Air defense in place of landing injuries (3525, 3529, designed by 3698-3709, 3715-3719 and 3722-3735).
 - The AI-only galaxy probe (2969 A, 3532), with the AI's ship-technology check (3335 B) and the AI's balance notes
   from phase 5 (3557), once bombing and air defense are in.
 - Last, the Codex and tooltips for phases 4, 5 and 6 (3292, 3339).
@@ -1201,7 +1220,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3176 | A personal shield takes every hit first, critical hits too, and armor piercing does nothing to it; what gets through meets armor as before (Gilad, 2026-12-16). [Amended by 3503: a hit whose shield penetration roll succeeds skips the shield.] |
 | 3177 | A spent shield recharges at its `ShieldRechargeRate` once its unit has gone its `ShieldRechargeDelay` without a hit, and at its `ShieldRechargeCombatRate` during that pause, as ship shields do (Gilad, 2026-12-16). |
 | 3178 | The vanilla shields, approved from a table of seven on the ship shield techs, all in the gear slot and recharging after 4 s: Personal Shield (4, 1/s, cost 2, Energy Shielding), Heavy Personal Shield (7, 1.5/s, 4, Heavy Shields), Armored Shield Pack (6, 1.5/s, +0.4 armor, 5, Armored Shield), Canopy Shield (10, 2/s, 6, Canopy Shields); Vehicle Shield Projector (10, 3/s, 6), Heavy Vehicle Shield (20, 5/s, 10), Canopy Vehicle Shield (30, 7/s, 14). The AI's automatic design wears the gear piece that adds a body unit the most effective HP and does not slow, and a squad's strength counts shields as HP that armor does not protect (Gilad, 2026-12-16). |
-| 3179 | Bombs, landing injuries and boarding fights spend personal shields first too, and so do beams that wound troops aboard their target (Gilad, 2026-12-16). |
+| 3179 | Bombs, landing injuries and boarding fights spend personal shields first too, and so do beams that wound troops aboard their target (Gilad, 2026-12-16). [Landing injuries went with air defense, 3709.] |
 | 3180 | B: a hit a unit's shield takes flashes a bubble round the unit in its empire's color for 0.4 s; its alpha is the share of shield left, never below 20%, and it is a little smaller the less is left, down to 0.85 of its size. Chosen from a sheet of four looks (blue bubble, empire-colored bubble, impact arc, color by shield left) (Gilad, 2026-12-16). |
 | 3181 | A shielded unit has a thin blue shield bar under its health bar in the zoomed fight; the troop panel gets a Shield row (the planetary shield icon, as the strength row has the shield icon), showing the shield left per living unit and its most while it recharges, and the colony build list's hover shows a design's shield per unit (Claude, 2026-12-16, with 3180). |
 | 3182 | A medkit, or a vehicle's repair kit, heals the whole squad: each living wearer heals the most wounded living unit anywhere in its squad at its `HealPerSecond`; the dead never come back in a fight (Gilad, 2026-12-16; revises 3164's "the team's wounded"). |
@@ -1577,7 +1596,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3596 | A: a slider at 0% reads Never; the slider's zero text, which only worked for whole numbers, works for a percent slider. B read 0% (Gilad, 2026-12-24). |
 | 3597 | A: a squad falling back when its fight ends stops falling back and stays on the planet, nothing being left to fall back from. B launched it anyway. Found by part 1's review: the flag outlived the fight, and at the next invasion the planet's new owner's squad walked into the staging area (Gilad, 2026-12-24). |
 | 3598 | A: factions' squads, the event guardians, Remnants and pirates among them, never fall back, and a major empire's squads fall back only if its troop ship design exists. B gave each faction somewhere to go. Found by part 1's review: every empire's troop ship name is filled, so the guardians fell back and scuttled their ship, and Remnant squads launched in a Vulcan Scout (Gilad, 2026-12-24). |
-| 3599 | A: no squad below its share lands as an attacker, the player's too; a squad that landing injuries push below its share falls back like any other. Replaces 3589's rule that a squad landing below its share fights on (Gilad, 2026-12-24). |
+| 3599 | A: no squad below its share lands as an attacker, the player's too; a squad that landing injuries push below its share falls back like any other. Replaces 3589's rule that a squad landing below its share fights on (Gilad, 2026-12-24). [Landing injuries went with air defense, 3709.] |
 | 3600 | The Troop Doctrine page's tab for the shares is named Resolve (Gilad, 2026-12-24; over Perseverance, Morale and Fall Back). |
 | 3601 | The defenders, the owner's side with its allies, fall back too: backwards, to the rightmost spot of the combat buildings' block, where they stand their ground. Amends 3588 (Gilad, 2026-12-24). |
 | 3602 | The Resolve tab has two groups, Attacking and Defending, each with an infantry, a vehicle and an airborne slider, all 25% by default, with pictures of a soldier, a tank and an airborne unit in place of long labels. Amends 3589's three sliders (Gilad, 2026-12-24). [Amended by 3643: a row per kind with an Attacking and a Defending slider.] |
@@ -1672,8 +1691,27 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3712 | A: only a crash that comes down bursts on the field, one the planet's crash roll lets leave a crater or a crash site; a ship that burns up, a meteor its shield stops and a crash past the planet's crash sites kill no squad. Over B, every crash (Gilad, 2026-12-24). |
 | 3713 | A: a crash's burst does not reach airborne units or the staging area, as a bomb's does not (3695); over B, it kills them too (Gilad, 2026-12-24). |
 | 3714 | B: a burst's scorch is black, at 75% at first, and 1.4 times as wide as the burst, fading over 20 s; over A, 55% and the burst's own size, and C, dark brown earth (Gilad, 2026-12-24, from the preview sheet). |
+| 3715 | A: a hostile craft starting its approach on the field starts the fight at once when the planet has anything that would fight its squad, the combat buildings taking their places and firing flak at it, and a fight lasts while any hostile craft is still coming in; over B, a craft with no fight on landing at once after its dive and rolled there (Gilad, 2026-12-24). |
+| 3716 | A: a craft rolls once against air defense, as its approach starts, and a hit brings it down at a random moment 1.5 to 4 s into the approach; over B, the roll at the moment it would be hit, so an interceptor destroyed meanwhile saves it (Gilad, 2026-12-24). |
+| 3717 | A: a shot-down craft falls on a random place of the battlefield and kills every ground unit within 5 plus half the square root of its surface area there, as a crash does (3694, 3713), airborne units and the staging area spared; over B, a bomb-like burst with numbers of its own, and C, no damage (Gilad, 2026-12-24). |
+| 3718 | A: a single troop ship flies the field approach as an assault shuttle does, 5 s in, 1 s down and 2 s up, and in space it is removed as it takes off; over B, rolled at touchdown with its squad appearing at once (Gilad, 2026-12-24). [It is spent in space as its squad lands, a second before its take-off, which the field shows all the same.] |
+| 3719 | A: a defender's squad arriving by craft during a fight, on its owner's planet with no spaceport or on an ally's, flies in and lands at the rightmost column of the combat buildings (3704), never intercepted; one landing through its owner's spaceport appears at once, as before; over B, every defender arriving during a fight flying in (Gilad, 2026-12-24). [An ally's craft lands no squad on its ally's planet, as before, so only the owner's crafts fly in.] |
 | 3720 | A, with smoke: a ship's wreck that takes a combat building's place on the field during a fight (3302) leaves no rubble over it, while the building's fire and smoke still rise there until the fight ends; over B, the rubble drawn over the wreck (Gilad, 2026-12-24, from part 3's review). |
 | 3721 | A: a bomb's explosion on the combat screen's grid is queued to the screen with its burst on the field, no longer added from the sim thread while the screen draws its explosions; over B, left as it was (Gilad, 2026-12-24, from part 3's review). |
+| 3722 | The crafts' pictures on the field are rendered from the game's own 3D models in Blender, each race's default assault shuttle and single troop ship from its race file, in place of 3702's ChatGPT paintings (Gilad, 2026-12-24). |
+| 3723 | B: the crafts are rendered with the camera 20 degrees above the field, as the units are seen from the side and a little from above; over A, 10 degrees, and C, 30 (Gilad, 2026-12-25, from the preview sheet). |
+| 3724 | B: on the field a shuttle is drawn 14 units long and a single troop ship 20, from pictures rendered large enough to be resized in the game without losing quality, with a black outline as the troops have, and the crafts come in from high above and ease down to land; over A, 20 and 28, and C, the models' own ratio, a troop ship 72 (Gilad, 2026-12-25, from the preview sheet). |
+| 3725 | A: a shot-down craft's wreck is its own model rendered tipped onto its side and burnt dark, as the rubble was, in place of 3703's three wrecks for every race; over B, those three (Gilad, 2026-12-25). [Replaced by 3730.] |
+| 3726 | Vanilla's intercept chances, from the sheet of 3707: the Gun Emplacement 10%, the Planetary Shield 10% and the Planet Fortification 20%; the World Bubble none, having no weapons (3708), its landing injuries going with the rest. A planet with two Gun Emplacements and a Planetary Shield intercepts 30% of the crafts of level 0 squads, 24% at level 4 (Gilad, 2026-12-25). |
+| 3727 | A: the colony screen's building info gives a building's intercept chance, so the player sees which buildings intercept; over B, the planet panel's total only (Gilad, 2026-12-25). |
+| 3728 | B: transporters waiting for the shields have no test, vanilla having no troop transporter; over A, a test with a transporter module made for it (Gilad, 2026-12-25). |
+| 3729 | The field paints a craft in its empire's hull color when the empire wears its colors, as its model is painted in space: each picture comes with a paint mask rendered from the model's own tint map (`_t`), and the paint is the shader's (Gilad, 2026-12-25). |
+| 3730 | Each race's default shuttle and troop ship gets two wrecks made by ChatGPT from its renders, one crashed whole and one half blown apart, one of the two picked at random for each craft shot down, in place of 3725's renders; Gilad's first pair, the Terran shuttle's, set the look (Gilad, 2026-12-25). [Amended by 3735: one wreck a craft.] |
+| 3731 | Squads an event spawns and a crash's survivors appear on the planet at once, with no craft and no approach, as before (Gilad, 2026-12-25). |
+| 3732 | Pirates and the Remnant list no default assault shuttle or troop ship in their race files and have no such designs, so their crafts take the fallback: the generic Assault Shuttle their carriers already launch, drawn with the Terran pictures, its model being the Terran shuttle's (Gilad, 2026-12-25). |
+| 3733 | A quarter of the crafts the roll hits blow up in the sky, their burning debris falling and fading away with no wreck, and kill nothing on the ground; the rest crash as 3717 says (Gilad, 2026-12-25). [Amended by 3734: three quarters blow up, a quarter crash.] |
+| 3734 | Three quarters of the crafts the roll hits blow up in the sky and a quarter crash, the other way round from 3733's first numbers (Gilad, 2026-12-25). |
+| 3735 | One wreck a craft, the most broken: of each earlier pair only the half-blown-apart one is kept, and the other crafts' prompt asks for that one alone, with nothing lying around it; with three quarters of the crafts hit blowing up in the sky (3734), crashes are rare (Gilad, 2026-12-25). |
 
 ## How ground combat worked before Saturn
 
@@ -2645,22 +2683,42 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     bursts sent to the field in view and their scorches, and the bomb bay panel with ten texts, 7663-7672. The rubble
     pictures are Gilad's three ChatGPT heaps, cut at `--halo 110` (150 left ChatGPT's pale shadow, and
     `clear_shadows.py` took dark pixels) and burnt by `rubble_textures.py` into `Textures/GroundCombat/rubble1-3`.
-- [ ] **4b. Air defense** in place of landing injuries (3525, 3529), designed 2026-12-24 (3698-3709):
+- [ ] **4b. Air defense** in place of landing injuries (3525, 3529), designed 2026-12-24 and 25 (3698-3709, 3715-3719,
+  3722-3735):
   - A building's intercept chance in percent, a new field, adds to its planet's, only armed standing buildings
-    counting, at most 75% (3699, 3700, 3708, 3709). Every hostile landing craft, an assault shuttle, a single troop
-    ship or the tactical view's drop, rolls once against it, less 5% of it a level of its squad, and a hit destroys the
-    craft and its squad (3698, 3709). Transporters are not intercepted but beam troops down only once the planet's
-    shields are down (3698). `InvadeInjurePoints` goes.
-  - On the field an attacker's shuttle flies in from the right for 5 s, slowing and turning its front toward the
-    camera, lands in the staging area with its squad held aboard, waits 1 s and takes 2 s to take off straight up, with
-    no interception then; a defender's lands at the rightmost column of buildings (3701, 3704). Meanwhile the shuttle
-    stays down inside the planet in space. The armed interceptors fire flak barrages at the sky during the approach
-    (3708). A shuttle shot down falls sideways at a random place on the field, explodes, deals some damage there and
-    stays as a smoking wreck until the fight ends (3703).
-  - Art: each race's shuttle in a side view with 3 or 4 frames turning to land and engine smoke (3702); three
-    blackened shuttle wrecks for every race (3703).
-  - The planet panel, the Land and Land All tooltips and the Space tab's rows give the chance (3705); the AI counts its
-    expected losses (3706); vanilla's chances come from a sheet (3707).
+    counting, at most 75% (3699, 3700, 3708, 3709); vanilla's Gun Emplacement 10%, Planetary Shield 10% and Planet
+    Fortification 20% (3707, 3726). Every hostile landing craft, an assault shuttle or a single troop ship, rolls once
+    against it as its approach starts, less 5% of it a level of its squad, and a hit destroys the craft and its squad
+    1.5 to 4 s into the approach (3698, 3709, 3716). Transporters are not intercepted but beam troops down only once the
+    planet's shields are down (3698). `InvadeInjurePoints` goes.
+  - On the field an attacker's craft comes in from the right and from high above for 5 s, easing down and turning its
+    front toward the camera, lands in the staging area with its squad held aboard, waits 1 s and takes 2 s to take off
+    straight up, with no interception then; a single troop ship flies the same, spent in space as its squad lands (3701,
+    3718, 3724). A defender's squad arriving by craft during a fight lands at the rightmost column of buildings, one
+    through its owner's spaceport appearing at once (3704, 3719). Meanwhile the craft stays down inside the planet in
+    space. A hostile approach starts the fight when the planet has anything to fight its squad, and the fight lasts
+    while hostile crafts are coming in (3715). The armed interceptors fire flak barrages at the sky during the approach
+    (3708). A craft shot down falls sideways onto a random place of the battlefield, killing every ground unit there as
+    a crash does (3717), and stays as a smoking wreck until the fight ends (3703); three quarters of them blow up in the
+    sky instead, their burning debris falling and fading with no wreck, and kill nothing on the ground (3733, 3734). A
+    craft with no room left on its side, counting the crafts of its side coming in, takes off again with its squad.
+  - Art, rendered in Blender from each race's default assault shuttle and single troop ship (3722): the camera 20
+    degrees above, frames from flight to landed turning toward the camera, large pictures with a black outline, drawn 14
+    and 20 units long, each with a paint mask from the model's tint map so the field paints the craft in its empire's
+    hull color as space does (3729), and the engine smoke from the game's particles (3702, 3723, 3724); pirates and the
+    Remnant, with no crafts of their own, get the Terran pictures (3732). Each craft has one ChatGPT wreck, half blown
+    apart (3730, 3735). Squads from events and a crash's survivors appear at once, with no craft (3731). The scripts and
+    all races' pictures are in `BlackBoxPlus-references\previews\phase6-airdefense`.
+  - The planet panel, the Land and Land All tooltips and the Space tab's rows give the chance (3705), and the troop
+    level's tooltip (`IndicatesThisTroopsExperienceLevel`) its cut for each level; the AI counts its expected losses
+    (3706).
+  - The plan: part 1, the rule, built: the field, the planet's chance and vanilla's, the mod warning, landing injuries
+    gone with the planet panel's number now the chance and a building's chance in the colony screen's building info
+    (3727), transporters waiting for the shields, and the approach in the simulation, the craft held, the roll, the
+    shot-down craft's crash or its blast in the sky (3733, 3734), the fight it starts and holds, the room it counts and
+    the defenders by craft, saved with the planet; four texts rewritten (425, 426, 1980, 17416, their old translations
+    dropped) and one new, 7673; part 2, the tooltips, the level's among them, and the AI's expected losses; part 3, what
+    the player sees: every race's renders and wrecks, the approach drawn, the flak, the fall, the wreck and its smoke.
 - [ ] **4b2. Race troop designs** (3581), before the probe so it measures what the AI will field: premade designs for
   each race's bodies at its tech tiers, in vanilla's `GroundUnitsDesigns` folder, which loads them and builds each
   once every piece in it is unlocked (3188, 3189). About 24 bodies at 3 or 4 tiers, written from a table by a script
@@ -2778,6 +2836,22 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     a squad's level no longer counts against bombs (3682). The level's own tooltip (`IndicatesThisTroopsExperienceLevel`,
     English only) was rewritten in part 1 and is off this list.
 
+  From phase 6, step 4b (3698-3735):
+  - Landing (`CodexGroundCombatLandingText`), "Landing defenses": buildings "injure enemy troops as they land, by the
+    combined damage shown on the planet info panel". Now armed buildings shoot down landing craft, the planet's
+    intercept chance on the panel, 75% at most and cut by 5% of it for each level of the squad aboard, a craft hit
+    falling onto the field with its squad; each craft lands its squad 5 s after its touchdown, in the staging area; a
+    hostile one starts the fight; transporters beam troops down only once the shields are down (3698-3719).
+  - Planetary Qualities (`CodexEconomyPlanetaryQualitiesText`), "The info panel": "the injury its defenses inflict on
+    troops landing there" is now its intercept chance (3705).
+  - Squads and Weapons (`CodexGroundCombatSquadsText`): "Landing injuries and boarding fights wound the weakest unit
+    first", and its Shields section's "Bombs, landing injuries and boarding fights": landing injuries are gone (3709);
+    its "Experience" list gains that a level makes the squad's craft harder to shoot down (3709).
+  - Tooltip hooks (`game/Content/CodexHooks.yaml`): the planet panel's intercept chance (`EveryTroopInvadingThisPlanet`,
+    rewritten in part 1) and the building info's (`InterceptChance`) link to Landing.
+  - Taking a Planet (`CodexGroundCombatTakingText`): "The defenders win when no invader is left" now waits for the
+    hostile crafts still coming in (3715); the entry is on phase 5's list below as well.
+
   From phase 5, step 3f (found 2026-12-20):
   - The Battle (`CodexGroundCombatBattleText`), "Combat buildings": "Its weapon slots fire the vehicle weapons its
     owner picked for them in the Armory; a slot left on Automatic fires the best its owner has unlocked"; they are
@@ -2885,7 +2959,7 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     standing on it"), Garrison and Ports (`CodexColonyGarrisonAndPortsText`: a right click on a troop in the tile
     grid) and Scouting (`CodexExpansionScoutingText`: an anomaly explored by moving a troop onto its tile).
   - Tooltips and notes: the colony strength tooltip (`IndicatesThisColonysTotalStrength`), the In Orbit list's
-    (`OpensAPanelDisplayingAny`), the Gun Emplacements' description (`GunEmplacementsFireStandardFlak`), and the
+    (`OpensAPanelDisplayingAny`), and the
     Armory's Refit note (`RefitSquadsNote`; the Execute note was rewritten by 3363), the airborne tooltip
     (`TroopAirborneTip`: "it takes tiles and buildings as any other squad does") and the colony screen's Launch Single
     tooltip (`LaunchASingleRandomTroop`: a right click on a troop in the grid, which 1a removed).
@@ -2946,9 +3020,6 @@ draws), of which one tile is about 137 x 108 px; building icons of 48 and 64 px 
 with 2880 A, the weapons' projectile art and sounds.
 
 Nothing open. Notes for later:
-- Air defense (3525): landing injuries go. Assault shuttles and troop shuttles land in the staging area and take a
-  barrage of fire on their way down, and some of them may be destroyed, by the level of the planet's air defense.
-  The high-level idea, for phase 6, step 4b (3529); its design to follow.
 - Shield penetration (3524): the strength rating and the AI's weapon and piece picks count no shield penetration, so
   the Polarons' 100% is worth nothing there. Left until the AI-only galaxy probe, in phase 6 (3532), shows whether
   it matters.

@@ -173,21 +173,6 @@ public class TroopStrengthRatingTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ALandingInjuryTakesTenHPForEachPoint()
-    {
-        Planet theirs = AddHomeWorldToEmpire(new Vector2(400_000), Enemy);
-        foreach (Building b in theirs.Buildings)
-            b.InvadeInjurePoints = 0;
-        theirs.Buildings[0].InvadeInjurePoints = 1;
-        theirs.UpdatePlanetStatsByRecalculation();
-        Troop marines = Marines(Player);
-
-        Assert.IsTrue(marines.TryLandTroop(theirs), "setup: the troop lands");
-
-        AssertEqual(0.001f, 110f, marines.HP, "an injury of 1 point takes 10 HP");
-    }
-
-    [TestMethod]
     public void ArmorCountsAgainstAReferenceShotOfItsWearersKindAndAThickerArmorLetsOnlyCriticalHitsThrough()
     {
         float hp = Troop.ReferenceSquadHP, dps = Troop.ReferenceSquadDPS;

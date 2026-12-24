@@ -1824,6 +1824,8 @@ namespace Ship_Game
 
                 if (Building.GroundSlotsOf(b) > 0 && !GroundWeaponsDict.ContainsKey(b.DefaultGroundWeapon ?? ""))
                     Log.Warning($"Building '{b.Name}' has ground weapon slots but its DefaultGroundWeapon '{b.DefaultGroundWeapon}' does not exist");
+                if (b.InterceptChance > 0f && Building.GroundSlotsOf(b) == 0)
+                    Log.Warning($"Building '{b.Name}' has an InterceptChance but no ground weapons, so it intercepts nothing");
             }
         }
 
@@ -2964,6 +2966,21 @@ namespace Ship_Game
 
         internal static void AddWeaponForTesting(WeaponTemplate w) => WeaponsDict[w.UID] = w;
         internal static void RemoveWeaponForTesting(string uid) => WeaponsDict.Remove(uid);
+        internal static Building AddBuildingForTesting(Building template)
+        {
+            template.AssignBuildingId(BuildingsById.Count);
+            BuildingsById.Add(template);
+            BuildingsDict[template.Name] = template;
+            return template;
+        }
+
+        internal static void RemoveBuildingForTesting(Building template)
+        {
+            BuildingsDict.Remove(template.Name);
+            if (BuildingsById.Count > 0 && BuildingsById[BuildingsById.Count - 1] == template)
+                BuildingsById.RemoveAt(BuildingsById.Count - 1);
+        }
+
         internal static void AddGroundWeaponForTesting(WeaponTemplate w) => AddGroundWeapon(w);
         internal static void RemoveGroundWeaponForTesting(string uid) => GroundWeaponsDict.Remove(uid);
 
