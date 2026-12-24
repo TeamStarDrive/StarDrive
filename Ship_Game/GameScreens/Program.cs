@@ -18,6 +18,10 @@ internal static class Program
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "MessageBoxW")]
     static extern int Win32MessageBox(IntPtr hWnd, string text, string caption, uint type);
 
+    [DllImport("user32.dll")]
+    static extern bool ShowWindowAsync(IntPtr hWnd, int cmdShow);
+    const int SW_MINIMIZE = 6;
+
     // Set by --apply-patch=<version> CLI arg. AutoPatcher's pre-elevation pass
     // (non-elevated download + unzip) writes a PendingPatch.json marker, then
     // relaunches itself elevated with this flag set so the elevated instance can
@@ -29,6 +33,8 @@ internal static class Program
         GraphicsDeviceManager graphicsMgr = StarDriveGame.Instance?.Graphics;
         if (graphicsMgr != null && graphicsMgr.IsFullScreen)
             graphicsMgr.ToggleFullScreen();
+        else if (GameBase.OwnFullscreenWindow != IntPtr.Zero)
+            ShowWindowAsync(GameBase.OwnFullscreenWindow, SW_MINIMIZE);
 
         var ex = e.ExceptionObject as Exception;
         Log.ErrorDialog(ex, "Program.CurrentDomain_UnhandledException", UNHANDLED_EXCEPTION);

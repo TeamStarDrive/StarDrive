@@ -176,6 +176,8 @@ namespace Ship_Game
         }
 
         public static bool PresentStretched { get; private set; }
+        // the game's own Fullscreen window, used with UI Scale off above 100%, which a crash can minimize from any thread
+        public static IntPtr OwnFullscreenWindow { get; private set; }
         public static bool Stretched => ScreenTarget != null || PresentStretched;
 
         static bool TryGetScreenTargetInWindow(out XnaRectangle bounds)
@@ -433,6 +435,7 @@ namespace Ship_Game
                 }
             }
             PresentStretched = presentStretched;
+            OwnFullscreenWindow = windowOverDisplay ? form.Handle : IntPtr.Zero;
             if (presentStretched)
             {
                 (Graphics.PreferredBackBufferWidth, Graphics.PreferredBackBufferHeight) = (form.ClientSize.Width, form.ClientSize.Height);

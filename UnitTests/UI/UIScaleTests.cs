@@ -584,6 +584,7 @@ public class UIScaleTests : UIScaleTestBase
             Assert.AreEqual((bw, bh), (GameBase.ScreenWidth, GameBase.ScreenHeight));
             Assert.AreNotEqual(DepthFormat.None, Game.GraphicsDevice.PresentationParameters.DepthStencilFormat);
             Assert.AreEqual((bw - 1, bh - 1), GameBase.WindowToScreen(displayW - 1, displayH - 1), "the mouse maps over the whole display");
+            Assert.AreEqual(Game.Form.Handle, GameBase.OwnFullscreenWindow, "the window a crash minimizes");
         }, bw, bh);
         ApplyGraphicsAndRestore(windowsScaling, WindowMode.Fullscreen, enableUIScale: false, () =>
         {
