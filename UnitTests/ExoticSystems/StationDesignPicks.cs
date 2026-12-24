@@ -217,6 +217,283 @@ namespace UnitTests.ExoticSystems
                 "a station that cannot store supplies for 30 turns of research is never picked");
         }
 
+        Planet PlanetForStationGoals(bool mineable)
+        {
+            AddHomeWorldToEmpire(new SDGraphics.Vector2(400000), Player);
+            Player.UpdateRallyPoints();
+            Planet planet = AddDummyPlanet(new SDGraphics.Vector2(10), 0, 0, 0);
+            if (mineable)
+                planet.Mining = new Mineable(planet);
+            return planet;
+        }
+
+        const string UnbuildableStationName = "TEST_Unbuildable Station";
+
+        [TestCleanup]
+        public void RemoveTestStations()
+        {
+            ResourceManager.Ships.Delete(UnbuildableStationName);
+            ResourceManager.Ships.Delete(SecondStationName);
+        }
+
+        // a real design of this kind the player cannot build, as a racial default made for another race's hull;
+        // if every one is buildable, a copy of one, never put on the player's build list
+        IShipDesign UnbuildableStation(Func<IShipDesign, bool> kind)
+        {
+            IShipDesign design = ResourceManager.Ships.Designs.Find(d => kind(d) && !Player.CanBuildStation(d));
+            if (design == null)
+            {
+                IShipDesign buildable = Player.ShipsWeCanBuildSnapshot.Find(d => kind(d));
+                Assert.IsNotNull(buildable, "setup: the player must have a station of this kind to copy");
+                ResourceManager.AddShipTemplate(((ShipDesign)buildable).GetClone(UnbuildableStationName), playerDesign: false);
+                design = ResourceManager.Ships.GetDesign(UnbuildableStationName);
+            }
+            Assert.IsNotNull(design, "setup: needs a station design of this kind the player cannot build");
+            Assert.IsFalse(Player.CanBuildStation(design), "setup: the player cannot build it");
+            return design;
+        }
+
+        void RemoveBuildableStations(Func<IShipDesign, bool> kind)
+        {
+            foreach (IShipDesign design in Player.ShipsWeCanBuildSnapshot)
+                if (kind(design))
+                    Player.RemoveBuildableShip(design);
+        }
+
+        static bool IsMining(IShipDesign d) => d.IsMiningStation;
+        static bool IsResearch(IShipDesign d) => d.IsResearchStation;
+
+        [TestMethod]
+        public void AMiningGoalNeverBuildsADefaultTheEmpireCannotBuild()
+        {
+            Planet planet = PlanetForStationGoals(mineable: true);
+            IShipDesign unbuildable = UnbuildableStation(IsMining);
+            Player.data.CurrentMiningStation = "";
+            Player.data.DefaultMiningStation = unbuildable.Name;
+
+            var goal = new MiningOps(Player, planet);
+            Player.AI.AddGoalAndEvaluate(goal);
+
+            Assert.IsNotNull(goal.ToBuild, "the goal falls back to a station it can build");
+            Assert.AreNotEqual(unbuildable, goal.ToBuild, "never the default it cannot build");
+            Assert.IsTrue(Player.CanBuildStation(goal.ToBuild));
+            Assert.IsTrue(Player.AI.HasGoal(g => g.IsBuildingOrbitalFor(planet)));
+        }
+
+        [TestMethod]
+        public void AMiningGoalWithNothingItCanBuildFails()
+        {
+            Planet planet = PlanetForStationGoals(mineable: true);
+            Player.data.CurrentMiningStation = "";
+            Player.data.DefaultMiningStation = UnbuildableStation(IsMining).Name;
+            RemoveBuildableStations(IsMining);
+
+            Player.AI.AddGoalAndEvaluate(new MiningOps(Player, planet));
+
+            Assert.IsFalse(Player.AI.HasGoal(g => g is MiningOps), "nothing it can build, the goal removes itself");
+            Assert.IsFalse(Player.AI.HasGoal(g => g.IsBuildingOrbitalFor(planet)), "and queues nothing");
+        }
+
+        [TestMethod]
+        public void AMiningGoalStillBuildsABuildableDefault()
+        {
+            Planet planet = PlanetForStationGoals(mineable: true);
+            Player.data.CurrentMiningStation = "";
+            IShipDesign def = ShipBuilder.StationDesignOrNull(Player.data.DefaultMiningStation);
+            Assert.IsTrue(Player.CanBuildStation(def), "setup: the racial default is buildable");
+
+            var goal = new MiningOps(Player, planet);
+            Player.AI.AddGoalAndEvaluate(goal);
+
+            AssertEqual(def, goal.ToBuild, "a default the empire can build is still the one built");
+        }
+
+        [TestMethod]
+        public void AMiningGoalWithAutoPickBuildsThePickersChoice()
+        {
+            Planet planet = PlanetForStationGoals(mineable: true);
+            Player.AutoPickBestMiningStation = true;
+            Player.data.DefaultMiningStation = UnbuildableStation(IsMining).Name;
+            IShipDesign picked = ShipBuilder.PickMiningStation(Player);
+            Assert.IsNotNull(picked, "setup: the picker has a station");
+
+            var goal = new MiningOps(Player, planet);
+            Player.AI.AddGoalAndEvaluate(goal);
+
+            AssertEqual(picked, goal.ToBuild, "auto pick builds what the picker picks, as before");
+        }
+
+        [TestMethod]
+        public void AResearchGoalNeverBuildsADefaultTheEmpireCannotBuild()
+        {
+            Planet planet = PlanetForStationGoals(mineable: false);
+            IShipDesign unbuildable = UnbuildableStation(IsResearch);
+            Player.data.CurrentResearchStation = "";
+            Player.data.DefaultResearchStation = unbuildable.Name;
+
+            var goal = new ProcessResearchStation(Player, planet);
+            Player.AI.AddGoalAndEvaluate(goal);
+
+            Assert.IsNotNull(goal.ToBuild, "the goal falls back to a station it can build");
+            Assert.AreNotEqual(unbuildable, goal.ToBuild, "never the default it cannot build");
+            Assert.IsTrue(Player.CanBuildStation(goal.ToBuild));
+            Assert.IsTrue(Player.AI.HasGoal(g => g.IsBuildingOrbitalFor(planet)));
+        }
+
+        [TestMethod]
+        public void AResearchGoalWithNothingItCanBuildFails()
+        {
+            Planet planet = PlanetForStationGoals(mineable: false);
+            Player.data.CurrentResearchStation = "";
+            Player.data.DefaultResearchStation = UnbuildableStation(IsResearch).Name;
+            RemoveBuildableStations(IsResearch);
+
+            Player.AI.AddGoalAndEvaluate(new ProcessResearchStation(Player, planet));
+
+            Assert.IsFalse(Player.AI.HasGoal(g => g is ProcessResearchStation), "nothing it can build, the goal removes itself");
+            Assert.IsFalse(Player.AI.HasGoal(g => g.IsBuildingOrbitalFor(planet)), "and queues nothing");
+        }
+
+        [TestMethod]
+        public void AResearchGoalStillBuildsABuildableDefault()
+        {
+            Planet planet = PlanetForStationGoals(mineable: false);
+            Player.data.CurrentResearchStation = "";
+            IShipDesign def = ShipBuilder.StationDesignOrNull(Player.data.DefaultResearchStation);
+            Assert.IsTrue(Player.CanBuildStation(def), "setup: the racial default is buildable");
+
+            var goal = new ProcessResearchStation(Player, planet);
+            Player.AI.AddGoalAndEvaluate(goal);
+
+            AssertEqual(def, goal.ToBuild, "a default the empire can build is still the one built");
+        }
+
+        [TestMethod]
+        public void AResearchGoalWithAutoPickBuildsThePickersChoice()
+        {
+            Planet planet = PlanetForStationGoals(mineable: false);
+            Player.AutoPickBestResearchStation = true;
+            Player.data.DefaultResearchStation = UnbuildableStation(IsResearch).Name;
+            IShipDesign picked = ShipBuilder.PickResearchStation(Player);
+            Assert.IsNotNull(picked, "setup: the picker has a station");
+
+            var goal = new ProcessResearchStation(Player, planet);
+            Player.AI.AddGoalAndEvaluate(goal);
+
+            AssertEqual(picked, goal.ToBuild, "auto pick builds what the picker picks, as before");
+        }
+
+        const string SecondStationName = "TEST_Second Station";
+
+        // two buildable stations of this kind, and the one the picker does not take, so a goal building it is told apart from one building the best
+        IShipDesign BuildableNotBest(Func<IShipDesign, bool> kind, Func<Empire, IShipDesign> pickBest)
+        {
+            IShipDesign original = Player.ShipsWeCanBuildSnapshot.Find(d => kind(d) && Player.CanBuildStation(d));
+            Assert.IsNotNull(original, "setup: the player can build a station of this kind");
+            ResourceManager.AddShipTemplate(((ShipDesign)original).GetClone(SecondStationName), playerDesign: false);
+            IShipDesign second = ResourceManager.Ships.GetDesign(SecondStationName);
+            Player.AddBuildableShip(second);
+            Assert.IsTrue(Player.CanBuildStation(second), "setup: the second one is buildable too");
+            return pickBest(Player) == second ? original : second;
+        }
+
+        [TestMethod]
+        public void AMiningGoalFallsBackFromAnUnbuildablePickToABuildableDefaultBeforeTheBest()
+        {
+            Planet planet = PlanetForStationGoals(mineable: true);
+            IShipDesign def = BuildableNotBest(IsMining, ShipBuilder.PickBestMiningStation);
+            Player.data.DefaultMiningStation = def.Name;
+            Player.data.CurrentMiningStation = UnbuildableStation(IsMining).Name;
+
+            var goal = new MiningOps(Player, planet);
+            Player.AI.AddGoalAndEvaluate(goal);
+
+            AssertEqual(def, goal.ToBuild, "the default the empire can build, as the automation window shows it");
+        }
+
+        [TestMethod]
+        public void AResearchGoalFallsBackFromAnUnbuildablePickToABuildableDefaultBeforeTheBest()
+        {
+            Planet planet = PlanetForStationGoals(mineable: false);
+            IShipDesign def = BuildableNotBest(IsResearch, ShipBuilder.PickBestResearchStation);
+            Player.data.DefaultResearchStation = def.Name;
+            Player.data.CurrentResearchStation = UnbuildableStation(IsResearch).Name;
+
+            var goal = new ProcessResearchStation(Player, planet);
+            Player.AI.AddGoalAndEvaluate(goal);
+
+            AssertEqual(def, goal.ToBuild, "the default the empire can build, as the automation window shows it");
+        }
+
+        [TestMethod]
+        public void AnAutoPickingMiningGoalWithNothingToBuildKeepsThePlayersPick()
+        {
+            Planet planet = PlanetForStationGoals(mineable: true);
+            Player.AutoPickBestMiningStation = true;
+            string pick = Player.data.DefaultMiningStation;
+            Player.data.CurrentMiningStation = pick;
+            RemoveBuildableStations(IsMining);
+
+            Player.AI.AddGoalAndEvaluate(new MiningOps(Player, planet));
+
+            Assert.IsFalse(Player.AI.HasGoal(g => g is MiningOps), "nothing it can build, the goal removes itself");
+            AssertEqual(pick, Player.data.CurrentMiningStation, "the player's pick in the automation window is left as it was");
+        }
+
+        [TestMethod]
+        public void AnAutoPickingResearchGoalWithNothingToBuildKeepsThePlayersPick()
+        {
+            Planet planet = PlanetForStationGoals(mineable: false);
+            Player.AutoPickBestResearchStation = true;
+            string pick = Player.data.DefaultResearchStation;
+            Player.data.CurrentResearchStation = pick;
+            RemoveBuildableStations(IsResearch);
+
+            Player.AI.AddGoalAndEvaluate(new ProcessResearchStation(Player, planet));
+
+            Assert.IsFalse(Player.AI.HasGoal(g => g is ProcessResearchStation), "nothing it can build, the goal removes itself");
+            AssertEqual(pick, Player.data.CurrentResearchStation, "the player's pick in the automation window is left as it was");
+        }
+
+        [TestMethod]
+        public void ThePickersNeverReturnAStationTheEmpireCannotBuild()
+        {
+            Player.data.CurrentMiningStation = UnbuildableStation(IsMining).Name;
+            Player.data.CurrentResearchStation = UnbuildableStation(IsResearch).Name;
+            Assert.IsNull(ShipBuilder.PickMiningStation(Player), "the player's own pick, unbuildable, is not returned");
+            Assert.IsNull(ShipBuilder.PickResearchStation(Player), "the player's own pick, unbuildable, is not returned");
+
+            Player.AutoPickBestMiningStation = true;
+            Player.AutoPickBestResearchStation = true;
+            RemoveBuildableStations(d => d.IsMiningStation || d.IsResearchStation);
+            Assert.IsNull(ShipBuilder.PickMiningStation(Player), "with nothing buildable, no fallback to the unbuildable name");
+            Assert.IsNull(ShipBuilder.PickResearchStation(Player), "with nothing buildable, no fallback to the unbuildable name");
+        }
+
+        [TestMethod]
+        public void TheAutomationWindowShowsTheBestStationTheEmpireCanBuildWhenItsDefaultCannotBeBuilt()
+        {
+            string buildableMining = Player.data.DefaultMiningStation;
+            Player.data.CurrentMiningStation = "";
+            Player.data.CurrentResearchStation = "";
+            Player.data.DefaultMiningStation = UnbuildableStation(IsMining).Name;
+            Player.data.DefaultResearchStation = UnbuildableStation(IsResearch).Name;
+            IShipDesign bestMining = ShipBuilder.PickBestMiningStation(Player);
+            IShipDesign bestResearch = ShipBuilder.PickBestResearchStation(Player);
+            Assert.IsTrue(bestMining != null && bestResearch != null, "setup: the player can build stations of both kinds");
+
+            var window = new AutomationWindow(Universe);
+            window.LoadContent();
+
+            AssertEqual(bestMining.Name, Player.data.CurrentMiningStation, "the mining station list shows the best one the empire can build, as its goals build");
+            AssertEqual(bestResearch.Name, Player.data.CurrentResearchStation, "and so does the research station list");
+
+            Player.data.DefaultMiningStation = buildableMining;
+            Player.data.CurrentMiningStation = "No Such Mining Station";
+            window.UpdateDropDowns();
+            AssertEqual(buildableMining, Player.data.CurrentMiningStation, "a default the empire can build is still the one shown");
+        }
+
         [TestMethod]
         public void ARealNameResolvesToItsDesign()
         {

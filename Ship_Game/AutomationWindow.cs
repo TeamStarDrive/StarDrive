@@ -220,22 +220,14 @@ namespace Ship_Game
             {
                 bool canBuild = Screen.Player.CanBuildResearchStations;
                 if (canBuild && ResearchStationDropDown.Count == 0)
-                {
-                    EmpireData pd = Screen.Player.data;
-                    InitDropOptions(ResearchStationDropDown, ref pd.CurrentResearchStation, pd.DefaultResearchStation,
-                        ship => ship.IsShipGoodToBuild(Screen.Player) && ship.IsResearchStation);
-                }
+                    InitResearchStationDropDown();
                 ResearchStationDropDown.Visible = !Screen.Player.AutoPickBestResearchStation && canBuild;
             }
             if (MiningOpsEnabled)
             {
                 bool canBuild = Screen.Player.CanBuildMiningStations;
                 if (canBuild && MiningStationDropDown.Count == 0)
-                {
-                    EmpireData pd = Screen.Player.data;
-                    InitDropOptions(MiningStationDropDown, ref pd.CurrentMiningStation, pd.DefaultMiningStation,
-                        ship => ship.IsShipGoodToBuild(Screen.Player) && ship.IsMiningStation);
-                }
+                    InitMiningStationDropDown();
                 MiningStationDropDown.Visible = !Screen.Player.AutoPickBestMiningStation && canBuild;
             }
             if (SalvageOpsEnabled)
@@ -287,7 +279,8 @@ namespace Ship_Game
             Log.Warning(sb.ToString());
         }
 
-        void InitDropOptions(DropOptions<int> options, ref string automationShip, string defaultShip, Func<IShipDesign, bool> predicate)
+        void InitDropOptions(DropOptions<int> options, ref string automationShip, string defaultShip, Func<IShipDesign, bool> predicate,
+                             Func<IShipDesign> bestBuildable = null)
         {
             if (options == null)
                 return;
@@ -304,6 +297,14 @@ namespace Ship_Game
             {
                 if (!options.SetActiveEntry(defaultShip)) // we can't build a default ship??? wtf
                 {
+                    if (bestBuildable != null && options.NotEmpty)
+                    {
+                        if (bestBuildable() is { } best)
+                            options.SetActiveEntry(best.Name);
+                        automationShip = options.ActiveName;
+                        return;
+                    }
+
                     Log.Warning($"Failed to enable default automation ship '{defaultShip}' for player {Screen.Player}");
                     WarnBuildableShips();
                     options.AddOption(defaultShip, 0);
@@ -321,6 +322,20 @@ namespace Ship_Game
                 ship => ShipBuilder.IsUsableSalvageShip(ship, Screen.Player, launchCost));
         }
 
+        void InitMiningStationDropDown()
+        {
+            EmpireData playerData = Screen.Player.data;
+            InitDropOptions(MiningStationDropDown, ref playerData.CurrentMiningStation, playerData.DefaultMiningStation,
+                ship => ship.IsShipGoodToBuild(Screen.Player) && ship.IsMiningStation, () => ShipBuilder.PickBestMiningStation(Screen.Player));
+        }
+
+        void InitResearchStationDropDown()
+        {
+            EmpireData playerData = Screen.Player.data;
+            InitDropOptions(ResearchStationDropDown, ref playerData.CurrentResearchStation, playerData.DefaultResearchStation,
+                ship => ship.IsShipGoodToBuild(Screen.Player) && ship.IsResearchStation, () => ShipBuilder.PickBestResearchStation(Screen.Player));
+        }
+
         public void UpdateDropDowns()
         {
             EmpireData playerData = Screen.Player.data;
@@ -328,16 +343,10 @@ namespace Ship_Game
                 InitSalvageShipDropDown();
 
             if (MiningOpsEnabled && Screen.Player.CanBuildMiningStations)
-            {
-                InitDropOptions(MiningStationDropDown, ref playerData.CurrentMiningStation, playerData.DefaultMiningStation,
-                    ship => ship.IsShipGoodToBuild(Screen.Player) && ship.IsMiningStation);
-            }
+                InitMiningStationDropDown();
 
             if (ResearchStationsEnabled && Screen.Player.CanBuildResearchStations)
-            {
-                InitDropOptions(ResearchStationDropDown, ref playerData.CurrentResearchStation, playerData.DefaultResearchStation,
-                    ship => ship.IsShipGoodToBuild(Screen.Player) && ship.IsResearchStation);
-            }
+                InitResearchStationDropDown();
 
             InitDropOptions(FreighterDropDown, ref playerData.CurrentAutoFreighter, playerData.DefaultSmallTransport, 
                 ship => ship.IsShipGoodToBuild(Screen.Player) && ship.IsFreighter);
