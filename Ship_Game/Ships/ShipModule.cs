@@ -192,6 +192,11 @@ namespace Ship_Game.Ships
         public float AmplifyShields              => Flyweight.AmplifyShields;
         public float ResearchPerTurn             => Flyweight.ResearchPerTurn;
         public float Refining                    => Flyweight.Refining;
+        public float MaxPopIncrease              => Flyweight.MaxPopIncrease;
+        public float PlusFlatFoodAmount          => Flyweight.PlusFlatFoodAmount;
+        public float Income                      => Flyweight.Income;
+        public float PlusFlatResearchAmount      => Flyweight.PlusFlatResearchAmount;
+        public bool IsHabitatModule => MaxPopIncrease > 0 || PlusFlatFoodAmount > 0 || Income > 0 || PlusFlatResearchAmount > 0;
         public bool Salvage                      => Flyweight.Salvage;
         public float PercentLimitOnShips         => Flyweight.PercentLimitOnShips;
 

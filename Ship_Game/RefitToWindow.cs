@@ -88,7 +88,8 @@ namespace Ship_Game
                 && design != ship.ShipData
                 && !design.ShipRole.Protected
                 && ship.IsResearchStation == design.IsResearchStation
-                && ship.IsMiningStation == design.IsMiningStation;
+                && ship.IsMiningStation == design.IsMiningStation
+                && ship.IsHabitat == design.IsHabitat; // a refit never makes or unmakes a habitat, which would get round its limit
         }
 
         public override void LoadContent()

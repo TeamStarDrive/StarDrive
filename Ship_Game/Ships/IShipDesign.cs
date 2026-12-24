@@ -101,6 +101,11 @@ public interface IShipDesign
     bool IsBomber          { get; }
     bool IsResearchStation { get; }
     bool IsMiningStation   { get; }
+    bool IsHabitat         { get; } // never a shipyard, research or mining station
+    float HabitatMaxPopIncrease { get; }
+    float HabitatFood     { get; }
+    float HabitatCredits  { get; }
+    float HabitatResearch { get; }
     bool IsSalvageStation  { get; }
     bool IsSalvagePlatform { get; }
     bool IsSalvageShip     { get; }
