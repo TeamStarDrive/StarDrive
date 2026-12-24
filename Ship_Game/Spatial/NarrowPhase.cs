@@ -144,6 +144,9 @@ namespace Ship_Game.Spatial
 
         static bool HandleBeamCollision(FixedSimTime timeStep, Beam beam, SpatialObjectBase victim, float hitDistance)
         {
+            // read before the hit, which can bring the shield down
+            float shieldRadius = victim is ShipModule { ShieldsAreActive: true } module && !beam.IgnoresShields
+                ? module.ShieldHitRadius : 0f;
             if (!beam.Touch(timeStep, (GameObject)victim))
                 return false;
 
@@ -156,6 +159,7 @@ namespace Ship_Game.Spatial
                 hitPos = victim.Position.FindClosestPointOnLine(beamStart, beamEnd);
 
             beam.BeamCollidedThisFrame = true;
+            beam.HitShieldRadius = shieldRadius;
             beam.SetActualHitDestination(hitPos);
             return true;
         }

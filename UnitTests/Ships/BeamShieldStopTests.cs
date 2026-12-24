@@ -46,4 +46,29 @@ public class BeamShieldStopTests : StarDriveTest
                           $"step {step}: the beam ends at the shield, not at {beam.Source.Distance(beam.ActualHitDestination):0} away");
         }
     }
+
+    // the spatial box of every beam is tested against every ship it overlaps, so a long box costs a lot in big fights
+    [TestMethod]
+    public void ABeamOnAHullWithNoShieldKeepsItsBoxEndingAtTheHit()
+    {
+        UState.ViewState = UniverseScreen.UnivScreenState.GalaxyView;
+        Ship victim = SpawnShip("Proton Troopship  Mk1", Enemy, new Vector2(0f, 0f));
+        Ship attacker = SpawnShip("Proton Troopship  Mk1", Player, new Vector2(-1000f, 0f));
+        Assert.IsFalse(victim.Modules.Any(m => m.ShieldsAreActive), "setup: the victim has no shield up");
+
+        ShipModule emitter = attacker.Modules.First(m => m.InstalledWeapon != null);
+        Weapon laser = ResourceManager.CreateWeapon(UState, "LaserBeam", attacker, emitter);
+        var beam = new Beam(UState.CreateId(), laser, emitter.Position, victim.Position, victim);
+
+        for (int step = 0; step < 10; ++step)
+        {
+            UState.Objects.Update(TestSimStep);
+            Assert.IsTrue(beam.Active, "setup: the beam still burns");
+            Assert.IsTrue(beam.ActualHitDestination.Distance(victim.Position) <= victim.Radius,
+                          $"setup: step {step}: the beam ends on the victim");
+            float boxEnd = beam.Position.X + beam.RadiusX;
+            Assert.IsTrue(boxEnd <= beam.ActualHitDestination.X + 1f,
+                          $"step {step}: the beam's box ends at its hit {beam.ActualHitDestination.X:0}, not at {boxEnd:0}");
+        }
+    }
 }

@@ -81,8 +81,9 @@ namespace Ship_Game
         VertexDeclaration QuadVertexDecl;
         float Displacement = 1f;
         public bool BeamCollidedThisFrame;
+        // reach of the shield this beam last stopped on, 0 if it stopped on anything else
+        public float HitShieldRadius;
         protected virtual bool ShowsHitEffect => true;
-        protected virtual Vector2 BroadPhaseEnd => Destination;
 
         [StarDataConstructor] protected Beam() {}
 
@@ -319,11 +320,13 @@ namespace Ship_Game
         protected void UpdatePosition()
         {
             Vector2 source = Source;
-            Vector2 target = BroadPhaseEnd;
-            int x1 = (int)Math.Min(source.X, target.X);
-            int y1 = (int)Math.Min(source.Y, target.Y);
-            int x2 = (int)Math.Max(source.X, target.X);
-            int y2 = (int)Math.Max(source.Y, target.Y);
+            Vector2 target = ActualHitDestination;
+            // a beam stopped on a shield wider than its ship's hull must still reach the ship's box next step
+            float pad = target != Destination ? HitShieldRadius : 0f;
+            int x1 = (int)(Math.Min(source.X, target.X) - pad);
+            int y1 = (int)(Math.Min(source.Y, target.Y) - pad);
+            int x2 = (int)(Math.Max(source.X, target.X) + pad);
+            int y2 = (int)(Math.Max(source.Y, target.Y) + pad);
 
             // These are used by Spatial management
             Position = new Vector2((x1 + x2) >> 1,
@@ -432,7 +435,6 @@ namespace Ship_Game
 
         // it mends the ship it reaches, so no sparks, fire or lightning show there
         protected override bool ShowsHitEffect => false;
-        protected override Vector2 BroadPhaseEnd => ActualHitDestination;
 
         [StarDataConstructor] DroneBeam() {}
 
