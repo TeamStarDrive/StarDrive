@@ -564,6 +564,38 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
+    [DataRow(1.25f, WindowMode.Windowed)]
+    [DataRow(2f, WindowMode.Borderless)]
+    public void AnAltTabRepairGivesAnEnlargedWindowItsBackBufferBackWhereThePlayerPutIt(float windowsScaling, WindowMode mode)
+    {
+        ApplyGraphicsAndRestore(windowsScaling, mode, enableUIScale: false, () =>
+        {
+            (int, int) screen = (GameBase.ScreenWidth, GameBase.ScreenHeight);
+            System.Drawing.Size window = Game.Form.ClientSize;
+            Game.Form.Location = new System.Drawing.Point(Game.Form.Left + 7, Game.Form.Top + 5);
+            System.Drawing.Point at = Game.Form.Location;
+
+            (Game.Graphics.PreferredBackBufferWidth, Game.Graphics.PreferredBackBufferHeight) = (window.Width, window.Height);
+            Game.Graphics.ApplyChanges();
+            Assert.AreEqual((window.Width, window.Height), BackBuffer(), "setup: the back buffer drifted to the window's size");
+
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            void Activate() => typeof(GameBase).GetMethod("OnActivated", flags).Invoke(Game, new object[] { Game, System.EventArgs.Empty });
+            System.Reflection.FieldInfo applying = typeof(GameBase).GetField("Applying", flags);
+            applying.SetValue(Game, true);
+            try { Activate(); }
+            finally { applying.SetValue(Game, false); }
+            Assert.AreEqual((window.Width, window.Height), BackBuffer(), "an activation while graphics are applied leaves them to that Apply");
+
+            Activate();
+            Assert.AreEqual(screen, BackBuffer(), "repaired");
+            Assert.AreEqual(screen, (GameBase.ScreenWidth, GameBase.ScreenHeight));
+            Assert.AreEqual(window, Game.Form.ClientSize, "in the same window");
+            Assert.AreEqual(at, Game.Form.Location, "where the player put it");
+        });
+    }
+
+    [TestMethod]
     public void AWindowAsBigAsTheDisplayAllowsIsStretchedEvenlyAndTheMouseFollowsIt()
     {
         (int displayW, int displayH) = Game.DisplaySize;
