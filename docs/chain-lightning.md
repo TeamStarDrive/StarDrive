@@ -72,8 +72,8 @@ second.
 **Timing.** A shot's time is `ChainGrowTime + ChainPulses x ChainPulseInterval + ChainJumps x ChainJumpGrowTime`
 seconds, the first pulse when the tip arrives and the last one interval before the pulses' share ends. As for
 any beam, the game adds the shot's time to `FireDelay` for the time between shots. A shot cut short (its shooter dies, runs
-out of power or goes to warp, its target goes to warp, or its emitter is destroyed or unpowered) fires no more pulses, but the jumps already
-on their way still land.
+out of power, goes to warp or comes apart, its target goes to warp, or its emitter is destroyed or unpowered) fires no more
+pulses and draws only its jumps, which still land.
 
 ## Gameplay tags
 
@@ -122,7 +122,7 @@ long straight line, not lightning between ships. The bolt to the locked-on ship 
 ## Saves, old mods and other weapons
 
 - Every tag is new and defaults to off, so existing weapons and mods load and play as before.
-- A shot in progress is saved and keeps pulsing after loading; jumps still on their way when the game was saved
+- A shot in progress is saved and keeps pulsing after loading (a shot cut short ends on loading); jumps still on their way when the game was saved
   are lost. Games saved before this load normally.
 - A mod's Globals.yaml without the two settings gets the defaults.
 - Chain lightning only locks on ships, never on missiles or a point in space: `Tag_PD` and `TruePD` are cleared

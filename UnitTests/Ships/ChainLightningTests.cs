@@ -315,6 +315,24 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ABoltCutShortDrawsOnlyItsJumpsNotItsTrunk()
+    {
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        SpawnAt(Enemy, 0f, -1400f);
+        ChainBeam bolt = FireCrawling(first);
+        RunCrawling(bolt, 0.81f); // the first pulse: its jumps set off
+        Assert.IsTrue(bolt.JumpsOnTheirWay > 0, "setup: jumps on their way");
+        int whole = VerticesFor(bolt, detailed: true);
+
+        Shooter.engineState = Ship.MoveState.Warp;
+        Step(bolt); // the same moment: no jump has landed
+        Assert.IsTrue(bolt.Released && bolt.Active, "setup: the bolt waits for its jumps");
+        int cutShort = VerticesFor(bolt, detailed: true);
+        Assert.IsTrue(cutShort > 0, "its jumps are still drawn");
+        Assert.IsTrue(cutShort < whole, "but not the trunk from where its shooter was");
+    }
+
+    [TestMethod]
     public void JumpsOnTheirWayStillLandWhenTheShooterGoesToWarp()
     {
         Ship first = SpawnAt(Enemy, 0f, -1000f);
@@ -763,6 +781,32 @@ public class ChainLightningTests : StarDriveTest
         float inLineHealth = inLine.Health;
         Step(bolt);
         Assert.IsTrue(inLine.Health < inLineHealth, "the 35 left after the shield carries on into the module in the line of fire behind the bubble");
+        for (int i = 0; i < shields.Length; ++i)
+            AssertEqual(shieldHealth[i], shields[i].Health, "no shield generator's hull is struck through the armor");
+    }
+
+    [TestMethod]
+    public void AJumpFromInsideAShieldItBreaksCarriesOnFromWhereItStarts()
+    {
+        Ship second = SpawnShip(Shielded, Enemy, new Vector2(0f, -1500f));
+        RunObjectsSim(TestSimStep);
+        ShipModule[] shields = second.GetShields().ToArray();
+        ShipModule bubble = shields[0];
+        Vector2 inside = bubble.Position + new Vector2(0f, 1f) * (bubble.ShieldHitRadius - 20f); // under the bubble, on the shooter's side
+        Ship first = SpawnAt(Enemy, inside.X, inside.Y);
+        ChainBeam bolt = Fire(first);
+        Assert.IsTrue(shields.Contains(second.RayHitTestSingle(first.Position, second.Position, ignoreShields: false)),
+                      "setup: the jump from inside the bubble meets a shield first");
+        ShipModule inLine = second.RayHitTestSingle(first.Position, second.Position, ignoreShields: true);
+        Assert.IsFalse(inLine == null || shields.Contains(inLine), "setup: a module other than a shield generator is first in its line");
+        foreach (ShipModule s in shields)
+            s.DamageShield(s.ShieldPower - 5f, null, out _); // the jump breaks it with damage to spare
+        float[] shieldHealth = shields.Select(s => s.Health).ToArray();
+        float inLineHealth = inLine.Health;
+
+        Step(bolt);
+        Assert.IsTrue(bolt.NumArcs > 0 && bolt.Arcs[0].To == second, "setup: the bolt jumped to the shielded ship");
+        Assert.IsTrue(inLine.Health < inLineHealth, "the damage left carries on into the module in its line");
         for (int i = 0; i < shields.Length; ++i)
             AssertEqual(shieldHealth[i], shields[i].Health, "no shield generator's hull is struck through the armor");
     }

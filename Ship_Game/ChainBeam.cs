@@ -108,8 +108,7 @@ namespace Ship_Game
             return Source.InRadius(target.Position, Range + target.Radius) ? target : null;
         }
 
-        // its shooter let go of it: no more pulses, but the jumps on their way still land
-        bool Released;
+        public bool Released { get; private set; }
 
         protected override void GoOut()
         {
@@ -311,8 +310,9 @@ namespace Ship_Game
             if (!IgnoresShields && hit.ShieldsAreActive)
             {
                 // a shield is struck at its bubble, not at its generator
-                float entry = from.SegmentCircleEntry(at, hit.Position, hit.ShieldHitRadius);
-                if (entry <= 1f)
+                if (from.InRadius(hit.Position, hit.ShieldHitRadius))
+                    walkFrom = from;
+                else if (from.SegmentCircleEntry(at, hit.Position, hit.ShieldHitRadius) is var entry && entry <= 1f)
                     walkFrom = from + (at - from) * entry;
             }
             hit.Damage(this, damage, out damage);

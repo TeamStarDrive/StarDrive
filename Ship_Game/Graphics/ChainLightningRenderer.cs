@@ -161,7 +161,8 @@ public sealed class ChainLightningRenderer : IDisposable
             if (beams[i] is ChainBeam { Active: true, Weapon: not null } bolt)
             {
                 long key = BoltKey(bolt);
-                WeaponsPerBolt[key] = WeaponsPerBolt.TryGetValue(key, out int n) ? n + 1 : 1;
+                if (!bolt.Released)
+                    WeaponsPerBolt[key] = WeaponsPerBolt.TryGetValue(key, out int n) ? n + 1 : 1;
                 string name = TextureName(bolt.Weapon);
                 if (!TextureNames.Contains(name))
                     TextureNames.Add(name);
@@ -184,7 +185,7 @@ public sealed class ChainLightningRenderer : IDisposable
                 {
                     long key = BoltKey(bolt);
                     // another weapon of the same ship at the same target drew the trunk
-                    bool trunk = DrawnBolts.Add(key);
+                    bool trunk = !bolt.Released && DrawnBolts.Add(key); // a released bolt only finishes its jumps
                     AddBolt(bolt, simTime, detailed, particles, WeaponsPerBolt.TryGetValue(key, out int weapons) ? weapons : 1, trunk);
                 }
             }
