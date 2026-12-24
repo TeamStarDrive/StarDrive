@@ -106,6 +106,10 @@ namespace Ship_Game.Gameplay
         [StarData] public readonly string UID = string.Empty;
         [StarData] public float ResearchPerTurn;
         [StarData] public float Refining;
+        [StarData] public readonly float MaxPopIncrease; // extra max pop for the planet it orbits, in millions (same unit as Building.MaxPopIncrease)
+        [StarData] public readonly float PlusFlatFoodAmount;
+        [StarData] public readonly float Income;
+        [StarData] public readonly float PlusFlatResearchAmount; // not ResearchPerTurn, which makes a research station
         [StarData] public readonly bool Salvage;
         [StarData] public readonly float PercentLimitOnShips;
 
@@ -208,6 +212,10 @@ namespace Ship_Game.Gameplay
             AccuracyPercent             = s.AccuracyPercent;
             ResearchPerTurn             = s.ResearchPerTurn;
             Refining                    = s.Refining;
+            MaxPopIncrease              = s.MaxPopIncrease;
+            PlusFlatFoodAmount          = s.PlusFlatFoodAmount;
+            Income                      = s.Income;
+            PlusFlatResearchAmount      = s.PlusFlatResearchAmount;
             Salvage                     = s.Salvage;
             PercentLimitOnShips         = s.PercentLimitOnShips;
             WeaponInaccuracyBase        = WeaponTemplate.GetWeaponInaccuracyBase(s.XSize * s.YSize, s.AccuracyPercent);
@@ -338,6 +346,10 @@ namespace Ship_Game.Gameplay
         public float AccuracyPercent = -1;
         public float ResearchPerTurn;
         public float Refining;
+        public float MaxPopIncrease;
+        public float PlusFlatFoodAmount;
+        public float Income;
+        public float PlusFlatResearchAmount;
         public bool Salvage;
         public float PercentLimitOnShips;
     }

@@ -44,6 +44,12 @@ public class GamePlayGlobals
     [StarData] public float HangarCombatShipCostMultiplier = 1;
     [StarData] public float ResearchStationProductionPerResearch = 2f; // Production consumed per 1 Research point
     [StarData] public float MiningStationFoodPerOneRefining = 1; // Food consumed per 1 refining point
+    [StarData] public int MaxHabitatsPerPlanet = 2; // orbital habitats a planet may have, built + queued; 1 to 10, below 1 reads as 2
+    // the most each bonus from all of a planet's orbital habitats together may add; 0 = no cap
+    [StarData] public float MaxHabitatPopPerPlanet;      // max population, in millions like MaxPopIncrease (1000 = 1 billion)
+    [StarData] public float MaxHabitatFoodPerPlanet;     // food per turn
+    [StarData] public float MaxHabitatCreditsPerPlanet;  // credits per turn, before tax
+    [StarData] public float MaxHabitatResearchPerPlanet; // research per turn
 
     // required empire pop ratio before expansion is considered
     [StarData] public float RequiredExpansionPopRatio = 0.2f;
@@ -105,6 +111,7 @@ public class GamePlayGlobals
     [StarData] public bool EnableSalvageOps;
     // hull plates that ships lose in battle; off, the Hull Plates rule option is hidden
     [StarData] public bool EnableHullPlates;
+    [StarData] public bool EnableOrbitalHabitats;
     [StarData] public bool AIUsesPlayerDesigns = true; // Can AI use player designs? This will make the AI stronger.
     // changes how upkeep is calculated, default:false means upkeep depends on ship cost
     // setting this to true means upkeep depends on number of hull design slots

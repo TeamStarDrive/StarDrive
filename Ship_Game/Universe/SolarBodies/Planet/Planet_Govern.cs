@@ -107,6 +107,7 @@ namespace Ship_Game
                     break;
             }
 
+            TryBuildHabitat(Budget); // any governed colony, even if the governor doesn't manage orbitals
             BuildPlatformsAndStations(Budget);
         }
 
@@ -115,7 +116,7 @@ namespace Ship_Game
             BiosphereInTheWorks = BuildingInQueue(Building.BiospheresId);
         }
 
-        public float CivilianBuildingsMaintenance  => Money.Maintenance - GroundDefMaintenance;
+        public float CivilianBuildingsMaintenance  => Money.Maintenance - GroundDefMaintenance + HabitatMaintenance;
 
         public float GetColonyInitialBudgetTolerance()
         {

@@ -77,6 +77,7 @@ namespace Ship_Game
         public float ColonyValue { get; private set; }
         public float ExcessGoodsIncome { get; private set; } // FB - excess goods tax for empire to collect
         public float SpaceDefMaintenance { get; private set; }
+        public float HabitatMaintenance { get; private set; }
         public float GroundDefMaintenance { get; private set; }
         public float InfraStructure { get; private set; }
         public bool HasDynamicBuildings { get; private set; } // Has buildings which should update per turn even if no owner
@@ -675,7 +676,7 @@ namespace Ship_Game
         public void RemoveFromOrbitalStations(Ship orbital)
         {
             OrbitalStations.RemoveSwapLast(orbital);
-            if (orbital.IsShipyard)
+            if (orbital.IsShipyard || orbital.IsHabitat)
                 UpdateShipyards();
         }
 
@@ -1038,6 +1039,10 @@ namespace Ship_Game
         // these are intentionally duplicated so we don't easily modify them...
         [StarData] float BasePopPerTileVal;
         float MaxPopValFromTiles, PopulationBonus, MaxPopBillionVal;
+        public float HabitatsPopBonus { get; private set; }
+        public float HabitatsFoodBonus { get; private set; }
+        public float HabitatsCreditsBonus { get; private set; }
+        public float HabitatsResearchBonus { get; private set; }
 
         public float BasePopPerTile // population per tile with no racial modifiers
         {
@@ -1055,7 +1060,8 @@ namespace Ship_Game
                 return;
 
             int numBaseHabitableTiles = TilesList.Count(t => t.Habitable && !t.Biosphere);
-            PopulationBonus    = SumBuildings(b => !b.IsBiospheres ? b.MaxPopIncrease : 0);
+            PopulationBonus    = SumBuildings(b => !b.IsBiospheres ? b.MaxPopIncrease : 0)
+                               + HabitatsPopBonus;
             MaxPopValFromTiles = (BasePopPerTile * numBaseHabitableTiles) 
                                + CountBuildings(b => b.IsBiospheres) * BasePopPerBioSphere;
 
@@ -1132,12 +1138,17 @@ namespace Ship_Game
             else                         return 5;
         }
 
+        // habitats are an economic build: their upkeep is charged to the civilian budget, not the space defense one
         void UpdateOrbitalsMaintenance()
         {
             SpaceDefMaintenance = 0;
+            HabitatMaintenance = 0;
             foreach (Ship orbital in OrbitalStations)
             {
-                SpaceDefMaintenance += orbital.GetMaintCost(Owner);
+                if (IsOwnHabitat(orbital))
+                    HabitatMaintenance += orbital.GetMaintCost(Owner);
+                else
+                    SpaceDefMaintenance += orbital.GetMaintCost(Owner);
             }
         }
 
@@ -1242,7 +1253,44 @@ namespace Ship_Game
 
             NumShipyards = OrbitalStations.Count(s => s.Active && s.ShipData.IsShipyard && s.Loyalty == Owner);
             CalcShipCostModifier(NumShipyards);
+            UpdateHabitats();
         }
+
+        public void UpdateHabitats()
+        {
+            float bonus = 0, food = 0, credits = 0, research = 0;
+            bool habitatsOn = Universe?.P.OrbitalHabitats == true;
+            for (int i = 0; habitatsOn && i < OrbitalStations.Count; i++)
+            {
+                Ship s = OrbitalStations[i];
+                if (s.Active && s.ShipData.IsHabitat && s.Loyalty == Owner)
+                {
+                    bonus    += s.ShipData.HabitatMaxPopIncrease;
+                    food     += s.ShipData.HabitatFood;
+                    credits  += s.ShipData.HabitatCredits;
+                    research += s.ShipData.HabitatResearch;
+                }
+            }
+
+            GamePlayGlobals g = GlobalStats.Defaults;
+            bonus    = HabitatCap(bonus, g.MaxHabitatPopPerPlanet);
+            food     = HabitatCap(food, g.MaxHabitatFoodPerPlanet);
+            credits  = HabitatCap(credits, g.MaxHabitatCreditsPerPlanet);
+            research = HabitatCap(research, g.MaxHabitatResearchPerPlanet);
+
+            HabitatsFoodBonus     = food;
+            HabitatsCreditsBonus  = credits;
+            HabitatsResearchBonus = research;
+
+            if (bonus == HabitatsPopBonus)
+                return;
+
+            HabitatsPopBonus = bonus;
+            UpdateMaxPopulation();
+        }
+
+        // a planet's total of one habitat bonus, held to its Globals.yaml cap (0 = no cap)
+        static float HabitatCap(float total, float cap) => cap > 0 ? Math.Min(total, cap) : total;
 
         void CalcShipCostModifier(int numShipyards)
         {
