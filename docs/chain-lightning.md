@@ -97,7 +97,7 @@ long straight line, not lightning between ships. The bolt to the locked-on ship 
 |---|---|---|---|
 | `ChainColor` | 140,180,255 | R,G,B 0-255 | bolt color |
 | `ChainStrandColor` | ChainColor | R,G,B 0-255 | color of the braided strands and forks |
-| `ChainTexture` | none | | a soft glow strip texture in `Textures/Beams/` (bright middle, fading to black at the edges, as additive beam textures are), laid along the bolt; unset, a built-in soft glow. `BeamTexture` is not used: it is a picture of a straight beam |
+| `ChainTexture` | none | | a soft glow strip texture in `Textures/Beams/` (bright middle, fading to black at the edges, as additive beam textures are: only its colors count, its alpha is ignored, so a white texture with an alpha mask draws as a solid strip), laid along the bolt; unset, a built-in soft glow. `BeamTexture` is not used: it is a picture of a straight beam |
 | `ChainRoughness` | 0.5 | 0-1 | how jagged the bolt is |
 | `ChainCurve` | 0.15 | 0-1 | how far the whole bolt bows, as a share of its length |
 | `ChainStrands` | 2 | 0-3 | braided strands it splits into near the target (0-1 = none) |

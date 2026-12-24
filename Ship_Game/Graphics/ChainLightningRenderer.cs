@@ -363,7 +363,7 @@ public sealed class ChainLightningRenderer : IDisposable
 
         if (braid && reach > split)
         {
-            // thinner than the bolt they hug, and never so narrow that the texture breaks up into dots
+            // thinner than the bolt they hug
             float strandThickness = Math.Min(thickness * 0.6f, Math.Max(MinPartThickness, thickness * StrandWidth * look.StrandThickness));
             for (int s = 0; s < look.Strands; ++s)
             {
@@ -383,7 +383,7 @@ public sealed class ChainLightningRenderer : IDisposable
             float turn = Noise(seed, 300 + f) >= 0f ? 1f : -1f;
             Vector2 forkDir = along * (float)Math.Cos(angle) + along.LeftVector() * ((float)Math.Sin(angle) * turn);
             float forkLength = Math.Min(length * 0.06f, thickness * 12f) * (0.6f + 0.4f * Math.Abs(Noise(seed, 400 + f)));
-            float forkThickness = Math.Max(MinPartThickness, thickness * ForkWidth);
+            float forkThickness = Math.Min(thickness * 0.6f, Math.Max(MinPartThickness, thickness * ForkWidth));
             int forkPieces = BuildPath(Part, Path[k], Path[k] + forkDir * forkLength, forkDir.LeftVector(), forkLength,
                                        seed + 500 + f, ForkDepth, look.Roughness, 0f, crackle: forkThickness * 0.5f, minZigzag: 0f);
             AddPath(Part, forkPieces, forkPieces, forkThickness, look.StrandColor, look.Brightness * 0.8f, look, 0f, 1f);
@@ -404,7 +404,7 @@ public sealed class ChainLightningRenderer : IDisposable
         }
     }
 
-    // `minZigzag`: so a short, thick bolt zigzags wider than itself and never reads as a straight ribbon
+    // `minZigzag`: the zigzag also scales with the bolt's thickness, so a short, thick bolt never reads as a straight ribbon
     internal static int BuildPath(Vector2[] points, Vector2 a, Vector2 b, Vector2 side, float length,
                                   int seed, int depth, float roughness, float curve, float crackle, float minZigzag)
     {
