@@ -253,7 +253,7 @@ namespace Ship_Game
             if (StarDriveGame.Instance != null)
             {
                 Log.Write(ConsoleColor.Magenta, "Apply 3D Graphics Preferences:");
-                Log.Write(ConsoleColor.Magenta, $"  Resolution:      {settings.Width}x{settings.Height} Fullscreen:{Graphics.IsFullScreen}");
+                Log.Write(ConsoleColor.Magenta, $"  Resolution:      {settings.Width}x{settings.Height} Mode:{settings.Mode}");
                 Log.Write(ConsoleColor.Magenta, $"  ShadowQuality:   {p.ShadowQuality}");
                 Log.Write(ConsoleColor.Magenta, $"  ShadowDetail:    {p.ShadowDetail}");
                 Log.Write(ConsoleColor.Magenta, $"  EffectDetail:    {p.EffectDetail}");
@@ -335,7 +335,8 @@ namespace Ship_Game
                 settings.Mode = WindowMode.Borderless;
 
             // MonoGame's fullscreen is a borderless window covering the display, so its backbuffer is the display's size;
-            // with UI Scale off above 100% the game's own window covers the display, with the biggest resolution's backbuffer stretched over it
+            // with UI Scale off above 100% the game's own window covers the display,
+            // with the biggest resolution's backbuffer stretched over it
             bool fullscreen = settings.Mode == WindowMode.Fullscreen;
             bool windowOverDisplay = fullscreen && !settings.EnableUIScale && GlobalStats.WindowsScaling > 1f;
             bool monoGameFullscreen = fullscreen && !windowOverDisplay;
@@ -346,6 +347,7 @@ namespace Ship_Game
             (int backBufferWidth, int backBufferHeight) = monoGameFullscreen ? (currentMode.Width, currentMode.Height)
                 : windowOverDisplay ? (maxWidth, maxHeight)
                 : presentStretched ? (settings.Width, settings.Height) : (windowWidth, windowHeight);
+            // MonoGame resets at the window's size before ApplySettings; those resets stay small
             Graphics.PreferMultiSampling = false;
             Graphics.PreferredDepthStencilFormat = DepthFormat.None;
 
@@ -373,7 +375,8 @@ namespace Ship_Game
                 }
             }
 
-            // MonoGame takes a resized window's size as the backbuffer's, so a window that isn't stretched is sized before ApplySettings, and a stretched one after it
+            // MonoGame takes a resized window's size as the backbuffer's,
+            // so a window that isn't stretched is sized before ApplySettings, and a stretched one after it
             if (!monoGameFullscreen)
             {
                 form.WindowState = FormWindowState.Normal;
