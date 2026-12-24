@@ -51,7 +51,8 @@ Any beam weapon fitted to ships can become one; a building can't fire beams. The
   of more than 32 it may skip a slightly nearer one); with none in reach that chain stops early.
 - A strike never misses: accuracy, ECM and ships in the way do not apply, and the ship designer shows no
   Accuracy row for it. It lands on the first shield or module on the line it comes in on, through the normal
-  damage rules, and the damage left over carries on into the modules behind, as a projectile's does.
+  damage rules, and the damage left over carries on into the modules behind, as a projectile's does; past a shield it
+  breaks, it carries on from where the line meets the bubble, so the armor in the way takes it first.
 - **Each shot** is `ChainPulses` pulses.
 
 Worked example, the weapon above: `D = 60`, `F = 25`, 2 chains of 3 jumps, 4 pulses.

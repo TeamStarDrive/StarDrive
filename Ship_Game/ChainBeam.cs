@@ -295,10 +295,19 @@ namespace Ship_Game
             ShipModule hit = ship.RayHitTestSingle(from, at, IgnoresShields) ?? ship.FindClosestModule(at);
             if (hit == null)
                 return;
+            Vector2 walkFrom = hit.Position;
+            if (!IgnoresShields && hit.ShieldsAreActive)
+            {
+                // a shield is struck at its bubble, not at its generator
+                float entry = from.SegmentCircleEntry(at, hit.Position, hit.ShieldHitRadius);
+                if (entry <= 1f)
+                    walkFrom = from + (at - from) * entry;
+            }
             hit.Damage(this, damage, out damage);
             if (damage <= 0f)
                 return;
-            foreach (ShipModule next in ship.RayHitTestWalkModules(hit.Position, (at - from).Normalized(), ship.Radius, IgnoresShields))
+            float reach = ship.Radius + walkFrom.Distance(hit.Position);
+            foreach (ShipModule next in ship.RayHitTestWalkModules(walkFrom, (at - from).Normalized(), reach, IgnoresShields))
             {
                 next.Damage(this, damage, out damage);
                 if (damage <= 0f)

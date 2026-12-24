@@ -734,12 +734,16 @@ public class ChainLightningTests : StarDriveTest
         ShipModule[] shields = enemy.GetShields().ToArray();
         Assert.IsTrue(shields.Contains(enemy.RayHitTestSingle(bolt.Source, enemy.Position, ignoreShields: false)),
                       "setup: a shield is the first thing on the line of fire");
+        ShipModule inLine = enemy.RayHitTestSingle(bolt.Source, enemy.Position, ignoreShields: true);
+        Assert.IsFalse(shields.Contains(inLine), "setup: a module other than a shield generator is first in the line of fire behind the bubble");
         foreach (ShipModule s in shields)
             s.DamageShield(s.ShieldPower - 5f, null, out _); // a 40 damage strike breaks one with 35 to spare
-        float hullBefore = enemy.Modules.Sum(m => m.Health);
+        float[] shieldHealth = shields.Select(s => s.Health).ToArray();
+        float inLineHealth = inLine.Health;
         Step(bolt);
-        float hullDamage = hullBefore - enemy.Modules.Sum(m => m.Health);
-        Assert.IsTrue(hullDamage > 0f, "the 35 left after the shield carries on into the modules behind it, through their resistances");
+        Assert.IsTrue(inLine.Health < inLineHealth, "the 35 left after the shield carries on into the module in the line of fire behind the bubble");
+        for (int i = 0; i < shields.Length; ++i)
+            AssertEqual(shieldHealth[i], shields[i].Health, "no shield generator's hull is struck through the armor");
     }
 
     [TestMethod]
