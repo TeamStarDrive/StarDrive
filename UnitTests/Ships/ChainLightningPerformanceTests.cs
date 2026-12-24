@@ -16,7 +16,9 @@ namespace UnitTests.Ships;
 /// their cooldowns allow, for 20 seconds of game time with the game clock moving as the universe update moves it, so
 /// the chain budget refills and jumps arrive as they do in the game. The chain weapon has the Star Trek mod's ChainArc_mk1 values. It times the
 /// simulation step and building the bolts' shapes for one frame (no graphics device: CPU only, no GPU time).
-/// Run by hand, not in normal test runs.
+/// With no device, drawing returns before the vertex copy, the state changes and the GPU, so its milliseconds are
+/// build time only. Each weapon picks its own target, so a ship draws one trunk per weapon where the game draws one:
+/// its vertex counts are an upper bound. Run by hand, not in normal test runs.
 /// </summary>
 [TestClass]
 public class ChainLightningPerformanceTests : StarDriveTest

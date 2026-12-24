@@ -9,7 +9,7 @@ namespace UnitTests.Ships;
 
 /// <summary>
 /// Weapon.CanStrikeShip: the shared rules for what a shot may strike on its own,
-/// used by missile retargeting and chain lightning jumps.
+/// used by missile retargeting; chain lightning uses CanChainStrike, which adds the per-ship rules.
 /// </summary>
 [TestClass]
 public class WeaponCanStrikeShipTests : StarDriveTest
