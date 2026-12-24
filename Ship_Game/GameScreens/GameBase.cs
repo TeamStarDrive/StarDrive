@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Xna.Framework;
@@ -122,6 +123,8 @@ namespace Ship_Game
             return enableUIScale ? (displayWidth, displayHeight)
                 : ((int)MathF.Round(displayWidth / windowsScaling), (int)MathF.Round(displayHeight / windowsScaling));
         }
+
+        static readonly MethodInfo ReadBoundsAgain = typeof(Control).GetMethod("UpdateBounds", BindingFlags.Instance | BindingFlags.NonPublic, Type.EmptyTypes);
 
         static Size WindowFrameSize = new(-1, -1);
 
@@ -422,7 +425,13 @@ namespace Ship_Game
             finally
             {
                 form.MinimumSize = Size.Empty;
-                if (presentStretched && !maximized)
+                if (maximized)
+                {
+                    // WinForms keeps the client size MonoGame asked of a maximized window, which the window never took
+                    (Graphics.PreferredBackBufferWidth, Graphics.PreferredBackBufferHeight) = (windowWidth, windowHeight);
+                    ReadBoundsAgain.Invoke(form, null);
+                }
+                else if (presentStretched)
                 {
                     (Graphics.PreferredBackBufferWidth, Graphics.PreferredBackBufferHeight) = (windowWidth, windowHeight);
                     // WinForms leaves a pinned window's ClientSize at the size MonoGame asked for, not the size the window kept

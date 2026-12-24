@@ -623,6 +623,55 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
+    [DataRow(WindowMode.Fullscreen)]
+    [DataRow(WindowMode.Borderless)]
+    public void AShownWindowStretchedOverTheDisplayIsMaximizedAndNeverShowsSmaller(WindowMode mode)
+    {
+        if (mode == WindowMode.Fullscreen && System.Diagnostics.Debugger.IsAttached)
+            Assert.Inconclusive("under a debugger ApplyGraphics opens Fullscreen as Borderless");
+        (int displayW, int displayH) = Game.DisplaySize;
+        (int bw, int bh) = GameBase.BiggestResolution(false, displayW, displayH, 2f);
+        var sizes = new System.Collections.Generic.List<System.Drawing.Size>();
+        void OnSizeChanged(object sender, System.EventArgs e) => sizes.Add(Game.Form.ClientSize);
+        bool shown = Game.Visible;
+        Game.Visible = Game.Form.Visible = true;
+        try
+        {
+            ApplyGraphicsAndRestore(2f, mode, enableUIScale: false, () =>
+            {
+                Assert.AreEqual(System.Windows.Forms.FormWindowState.Maximized, Game.Form.WindowState);
+                Assert.AreEqual((displayW, displayH), (Game.Form.ClientSize.Width, Game.Form.ClientSize.Height), "over the display");
+                Assert.AreEqual((bw, bh), BackBuffer(), "the biggest resolution, stretched");
+                Assert.AreEqual(2f, GameBase.ScreenStretch, 0.01f);
+                Assert.AreEqual((bw - 1, bh - 1), GameBase.WindowToScreen(displayW - 1, displayH - 1), "the mouse maps over the whole display");
+
+                Game.Form.SizeChanged += OnSizeChanged;
+                GraphicsSettings settings = GraphicsSettings.FromGlobalStats();
+                (settings.Mode, settings.Width, settings.Height, settings.EnableUIScale) = (mode, bw, bh, false);
+                ApplyGraphics(settings);
+                (Game.Graphics.PreferredBackBufferWidth, Game.Graphics.PreferredBackBufferHeight) = (displayW, displayH);
+                Game.Graphics.ApplyChanges();
+                typeof(GameBase).GetMethod("OnActivated", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .Invoke(Game, new object[] { Game, System.EventArgs.Empty });
+                Game.Form.SizeChanged -= OnSizeChanged;
+
+                Assert.AreEqual((bw, bh), BackBuffer(), "applied again and repaired");
+                Assert.AreEqual((displayW, displayH), (Game.Form.ClientSize.Width, Game.Form.ClientSize.Height));
+                Assert.AreEqual(2f, GameBase.ScreenStretch, 0.01f);
+                Assert.IsFalse(sizes.Any(s => s != new System.Drawing.Size(displayW, displayH)), "the window never showed smaller: " + string.Join(", ", sizes));
+                Game.Form.Visible = false;
+                Assert.AreEqual((bw, bh), BackBuffer(), "a later resize leaves the back buffer as it is");
+            }, bw, bh);
+        }
+        finally
+        {
+            Game.Form.SizeChanged -= OnSizeChanged;
+            Game.Visible = Game.Form.Visible = shown;
+            Game.Form.WindowState = System.Windows.Forms.FormWindowState.Normal;
+        }
+    }
+
+    [TestMethod]
     [DataRow(1.25f, WindowMode.Windowed)]
     [DataRow(2f, WindowMode.Borderless)]
     public void ApplyingAgainOrRepairingAnEnlargedWindowNeverShowsItSmaller(float windowsScaling, WindowMode mode)
