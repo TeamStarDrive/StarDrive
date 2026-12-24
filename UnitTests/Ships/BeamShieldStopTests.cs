@@ -16,7 +16,7 @@ public class BeamShieldStopTests : StarDriveTest
 {
     public BeamShieldStopTests()
     {
-        LoadStarterShips("Proton Troopship  Mk1", "TEST_ShipShield");
+        LoadStarterShips("Proton Troopship  Mk1", "TEST_ShipShield", "Vulcan Scout");
         CreateUniverseAndPlayerEmpire();
     }
 
@@ -52,23 +52,25 @@ public class BeamShieldStopTests : StarDriveTest
     public void ABeamOnAHullWithNoShieldKeepsItsBoxEndingAtTheHit()
     {
         UState.ViewState = UniverseScreen.UnivScreenState.GalaxyView;
-        Ship victim = SpawnShip("Proton Troopship  Mk1", Enemy, new Vector2(0f, 0f));
-        Ship attacker = SpawnShip("Proton Troopship  Mk1", Player, new Vector2(-1000f, 0f));
-        Assert.IsFalse(victim.Modules.Any(m => m.ShieldsAreActive), "setup: the victim has no shield up");
+        Ship victim = SpawnShip("Vulcan Scout", Enemy, new Vector2(0f, 0f));
+        Ship attacker = SpawnShip("Proton Troopship  Mk1", Player, new Vector2(-1000f, 0f), shipDirection: new Vector2(1f, 0f));
+        Assert.IsFalse(victim.Modules.Any(m => m.ShieldPowerMax > 0f), "setup: the victim has no shield");
 
         ShipModule emitter = attacker.Modules.First(m => m.InstalledWeapon != null);
         Weapon laser = ResourceManager.CreateWeapon(UState, "LaserBeam", attacker, emitter);
         var beam = new Beam(UState.CreateId(), laser, emitter.Position, victim.Position, victim);
 
-        for (int step = 0; step < 10; ++step)
+        // each step builds the box from where the beam hit the step before
+        UState.Objects.Update(TestSimStep);
+        for (int step = 1; step < 10; ++step)
         {
+            Vector2 lastHit = beam.ActualHitDestination;
+            Assert.IsTrue(lastHit.Distance(victim.Position) <= victim.Radius, $"setup: step {step}: the beam ends on the victim");
             UState.Objects.Update(TestSimStep);
             Assert.IsTrue(beam.Active, "setup: the beam still burns");
-            Assert.IsTrue(beam.ActualHitDestination.Distance(victim.Position) <= victim.Radius,
-                          $"setup: step {step}: the beam ends on the victim");
+            Assert.IsTrue(beam.Source.Distance(beam.Destination) > beam.Range - 10f, $"setup: step {step}: the beam reaches out to its full range");
             float boxEnd = beam.Position.X + beam.RadiusX;
-            Assert.IsTrue(boxEnd <= beam.ActualHitDestination.X + 1f,
-                          $"step {step}: the beam's box ends at its hit {beam.ActualHitDestination.X:0}, not at {boxEnd:0}");
+            Assert.IsTrue(boxEnd <= lastHit.X + 1f, $"step {step}: the beam's box ends at its hit {lastHit.X:0}, not at {boxEnd:0}");
         }
     }
 }

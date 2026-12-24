@@ -389,7 +389,10 @@ namespace Ship_Game
             if (timeStep.FixedTime > 0f)
             {
                 if (!BeamCollidedThisFrame)
+                {
                     ActualHitDestination = Destination; // will be validated below
+                    HitShieldRadius = 0f;
+                }
                 else
                     BeamCollidedThisFrame = false;
             }
