@@ -551,14 +551,14 @@ public class UIScaleTests : UIScaleTestBase
         {
             GlobalStats.WindowsScaling = 2f;
             GraphicsSettings settings = CurrentWindow();
-            (settings.Mode, settings.Width, settings.Height, settings.EnableUIScale) = (to, 640, 480, false);
+            (settings.Mode, settings.Width, settings.Height, settings.EnableUIScale) = (to, 320, 240, false);
             Game.Graphics.DeviceReset += OnReset;
             try { ApplyGraphics(settings); }
             finally { Game.Graphics.DeviceReset -= OnReset; }
-            Assert.AreEqual((640, 480), BackBuffer(), "setup");
+            Assert.AreEqual((320, 240), BackBuffer(), "setup");
             Assert.AreNotEqual(DepthFormat.None, Game.GraphicsDevice.PresentationParameters.DepthStencilFormat, "the window ends with its depth");
             foreach (var r in resets)
-                if (r.W * r.H > 640 * 480)
+                if (r.W * r.H > 320 * 240)
                     Assert.AreEqual((0, DepthFormat.None), (r.MultiSamples, r.Depth), $"a {r.W}x{r.H} reset on the way");
         });
     }
@@ -617,13 +617,13 @@ public class UIScaleTests : UIScaleTestBase
         ApplyGraphicsAndRestore(windowsScaling, WindowMode.Fullscreen, enableUIScale: false, () =>
         {
             Assert.AreEqual((bw, bh), BackBuffer(), "a lower resolution is drawn into the same back buffer");
-            Assert.AreEqual((640, 480), (GameBase.ScreenTarget.Width, GameBase.ScreenTarget.Height), "through the game's screen, for the black bars");
-            Assert.AreEqual((640, 480), (GameBase.ScreenWidth, GameBase.ScreenHeight));
-            var picture = GameBase.FitScreen(displayW, displayH, 640, 480);
+            Assert.AreEqual((400, 200), (GameBase.ScreenTarget.Width, GameBase.ScreenTarget.Height), "through the game's screen, for the black bars");
+            Assert.AreEqual((400, 200), (GameBase.ScreenWidth, GameBase.ScreenHeight));
+            var picture = GameBase.FitScreen(displayW, displayH, 400, 200);
             Assert.AreEqual((0, 0), GameBase.WindowToScreen(picture.X, picture.Y), "the mouse maps over the picture, not the bars beside it");
-            Assert.AreEqual((320, 240), GameBase.WindowToScreen(picture.X + picture.Width / 2, picture.Y + picture.Height / 2));
-            Assert.AreEqual(picture.Width / 640f, GameBase.ScreenStretch, 0.01f);
-        });
+            Assert.AreEqual((200, 100), GameBase.WindowToScreen(picture.X + picture.Width / 2, picture.Y + picture.Height / 2));
+            Assert.AreEqual(picture.Width / 400f, GameBase.ScreenStretch, 0.01f);
+        }, 400, 200);
     }
 
     [TestMethod]
@@ -709,12 +709,12 @@ public class UIScaleTests : UIScaleTestBase
         {
             Assert.IsTrue(Game.Graphics.IsFullScreen, "setup");
             GraphicsSettings settings = CurrentWindow();
-            (settings.Mode, settings.Width, settings.Height, settings.EnableUIScale) = (mode, 640, 480, false);
+            (settings.Mode, settings.Width, settings.Height, settings.EnableUIScale) = (mode, 320, 240, false);
             ApplyGraphics(settings);
             Assert.IsFalse(Game.Graphics.IsFullScreen);
             Assert.AreEqual(border, Game.Form.FormBorderStyle);
-            Assert.AreEqual((640, 480), BackBuffer());
-            Assert.AreEqual((640, 480), (GameBase.ScreenWidth, GameBase.ScreenHeight));
+            Assert.AreEqual((320, 240), BackBuffer());
+            Assert.AreEqual((320, 240), (GameBase.ScreenWidth, GameBase.ScreenHeight));
         });
     }
 
