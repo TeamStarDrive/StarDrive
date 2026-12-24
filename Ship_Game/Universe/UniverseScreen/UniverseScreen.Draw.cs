@@ -949,7 +949,6 @@ namespace Ship_Game
                         beam.Draw(this);
                 }
 
-                // chain lightning, given the size of a screen pixel in the world so it never shrinks out of sight
                 if (beams.Length > 0 && UState.Objects.HasChainBolts)
                 {
                     ChainLightning ??= new ChainLightningRenderer(Device);

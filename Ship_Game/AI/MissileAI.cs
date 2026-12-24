@@ -61,7 +61,6 @@ namespace Ship_Game.AI
                 Level = Missile.Planet.Level;
         }
 
-        // the shared rules for what a shot may strike, in Weapon.CanStrikeShip
         bool TargetValid(Ship ship) => Missile.Weapon.CanStrikeShip(ship, Missile.Loyalty);
 
         static Ship TargetShip(GameObject target) => target as Ship ?? (target as ShipModule)?.GetParent();

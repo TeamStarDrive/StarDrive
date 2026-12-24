@@ -224,7 +224,6 @@ namespace Ship_Game
                 // trigger all Hit events
                 Spatial.CollideAll(timeStep, showCollisions: UState.Debug);
 
-                // chain lightning pulses due this step strike here, on one thread, like the hits above
                 FireChainPulses();
                 
                 // update empire borders after ships were moved
@@ -464,7 +463,7 @@ namespace Ship_Game
 
         // chain lightning bolts with a pulse due, queued from the parallel projectile update
         readonly Array<ChainBeam> DueChainPulses = new();
-        public bool HasChainBolts; // set by the first chain bolt fired or loaded; only then is its renderer made
+        public bool HasChainBolts;
         static readonly IComparer<ChainBeam> ByBoltId = Comparer<ChainBeam>.Create((a, b) => a.Id.CompareTo(b.Id));
 
         public void QueueChainPulse(ChainBeam bolt)

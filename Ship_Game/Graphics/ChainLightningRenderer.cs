@@ -198,10 +198,8 @@ public sealed class ChainLightningRenderer : IDisposable
 
     static long PairKey(int a, int b) => a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
 
-    // a beam texture is a picture of a beam, not a glow to lay along a jagged bolt: only ChainTexture replaces the soft glow
     internal static string TextureName(IWeaponTemplate w) => w.ChainTexture ?? "";
 
-    // a bolt's first jumps leave from where the bolt strikes, not from its target's center
     internal static Vector2 JumpStart(ChainBeam bolt, Ships.Ship from) => from == bolt.TargetShip ? bolt.ActualHitDestination : from.Position;
 
     Texture2D TextureFor(string name)
@@ -434,7 +432,6 @@ public sealed class ChainLightningRenderer : IDisposable
             points[i] = before * 0.25f + here * 0.5f + points[i + 1] * 0.25f;
             before = here;
         }
-        // irregular, as real lightning: uneven pieces, straighter runs, now and then a sharper kink
         float jitter = crackle * roughness;
         Vector2 along = (b - a) / length;
         float pieceLength = length / n;
