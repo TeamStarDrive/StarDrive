@@ -1,7 +1,7 @@
 # Orbital Habitats
 
 Stations and platforms with habitat modules add population, food, credits or research to the planet they orbit.
-It is a new-game rule, offered only when the content has a habitat module; a mod can have it start ticked.
+They work whenever the content has a habitat module; the standard game has none.
 
 ## Habitat modules
 
@@ -48,7 +48,6 @@ Four module XML fields, named and measured like the building ones:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `EnableOrbitalHabitats` | false | whether the rule starts ticked in a new game |
 | `MaxHabitatsPerPlanet` | 2 | habitats a planet's owner may have there, built plus queued; 1 to 10, below 1 reads as 2 |
 | `MaxHabitatPopPerPlanet` | 0 | the most all of a planet's habitats together may add; 0 = no cap. Millions |
 | `MaxHabitatFoodPerPlanet` | 0 | as above, food per turn |
@@ -60,13 +59,6 @@ habitat modules should set all four caps to suit its numbers. They stay 0 by def
 modules.
 
 Habitats also take orbital room: they count toward the 27-orbital limit of a planet like any station or platform.
-
-## The rule
-
-- "Orbital Habitats" in Rule Options, shown only when the content has a habitat module. It is saved with the game.
-- Off: habitat designs can't be built or queued, give nothing, and the AI ignores them. One already in orbit acts as an ordinary station. The ship designer hides
-  habitat modules and Load Design doesn't list habitat designs.
-- A game saved before the rule existed loads with it off.
 
 ## Governor and AI
 
@@ -86,10 +78,9 @@ Habitats also take orbital room: they count toward the 27-orbital limit of a pla
 
 ## Text
 
-- 7302, 7303: the rule's label and tooltip.
-- 7305-7308: the ship designer tooltips. The labels reuse Max Population (1403), Food (161), Credits per turn (4369)
+- 7633-7636: the ship designer tooltips. The labels reuse Max Population (1403), Food (161), Credits per turn (4369)
   and Research p/turn (4417).
-- 7309: the notice when a habitat is refunded because its planet is no longer its empire's.
+- 7637: the notice when a habitat is refunded because its planet is no longer its empire's.
 - 4228, 4231 (civilian budget) and 4230, 4233 (orbitals budget): reworded to say habitat upkeep is in the civilian
   figure, not the orbitals one.
-- Codex: the entry `expansion_orbital_habitats` (100298-100300), linked from the rule and the designer tooltips.
+- Codex: the entry `expansion_orbital_habitats` (100304-100306), linked from the designer tooltips.

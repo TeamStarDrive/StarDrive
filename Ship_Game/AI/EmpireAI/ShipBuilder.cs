@@ -298,9 +298,6 @@ namespace Ship_Game.AI
 
         public static IShipDesign PickHabitat(Empire empire, Planet planet = null)
         {
-            if (!empire.Universe.P.OrbitalHabitats)
-                return null;
-
             IShipDesign best = null;
             float bestScore = 0;
             foreach (IShipDesign design in empire.ShipsWeCanBuildSnapshot)

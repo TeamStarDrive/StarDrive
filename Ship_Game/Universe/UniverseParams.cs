@@ -102,23 +102,6 @@ public class UniverseParams
     [StarData] bool SavedWithSalvageOps; // set as it is saved, so a game saved before salvage ops existed loads with them off
     [StarData(NoDefaults = true)] public bool DisableHullPlates; // always written, as a load starts from the Globals flag
     [StarData] bool SavedWithHullPlates; // set as it is saved, so a game saved before the base game had hull plates keeps its ships in one piece
-    // starts as Globals EnableOrbitalHabitats; always written, as a load starts from the Globals flag
-    [StarData(NoDefaults = true)] public bool OrbitalHabitats;
-    [StarData] bool SavedWithOrbitalHabitats; // set as it is saved, so a game saved before the rule existed loads with it off
-
-    // test-only TEST_ modules aren't content
-    public static bool IsContentHabitatModule(Ships.ShipModule m) => m.IsHabitatModule && !m.UID.StartsWith("TEST_");
-
-    public static bool ContentHasHabitatModules
-    {
-        get
-        {
-            foreach (Ships.ShipModule m in ResourceManager.ShipModuleTemplates)
-                if (IsContentHabitatModule(m))
-                    return true;
-            return false;
-        }
-    }
 
     // the Globals flags, vanilla's or a mod's, are hard switches: with one off its feature stays off whatever the rule option says
     public bool SalvageOps { get => !DisableSalvageOps && GlobalStats.Defaults.EnableSalvageOps; set => DisableSalvageOps = !value; }
@@ -137,7 +120,6 @@ public class UniverseParams
         SavedWithSalvageOps = true;
         SavedWithHullColors = true;
         SavedWithHullPlates = true;
-        SavedWithOrbitalHabitats = true;
         return null;
     }
 
@@ -162,7 +144,6 @@ public class UniverseParams
         DisablePirates = s.DisablePirates;
         DisableSalvageOps = !s.EnableSalvageOps;
         DisableHullPlates = !s.EnableHullPlates;
-        OrbitalHabitats = s.EnableOrbitalHabitats;
         EnableRandomizedAIFleetSizes = s.EnableRandomizedAIFleetSizes;
     }
 
@@ -183,9 +164,6 @@ public class UniverseParams
 
         if (!SavedWithHullPlates)
             DisableHullPlates = true;
-
-        if (!SavedWithOrbitalHabitats)
-            OrbitalHabitats = false;
     }
 
     // drops a chosen opponent and the look picked for it, so choosing it again shows its race's own

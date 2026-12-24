@@ -1,11 +1,7 @@
-using System.IO;
 using System.Linq;
-using System.Xml.Serialization;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game;
-using Ship_Game.Gameplay;
 using Ship_Game.GameScreens.LoadGame;
-using Ship_Game.GameScreens.ShipDesign;
 using Ship_Game.Ships;
 using Vector2 = SDGraphics.Vector2;
 #pragma warning disable CA2213
@@ -25,7 +21,6 @@ public class HabitatBonusTests : StarDriveTest
         LoadStarterShips("TEST_HabitatFarm", "TEST_Habitat", "Platform Base mk1-a");
         CreateUniverseAndPlayerEmpire();
         UState.Objects.EnableParallelUpdate = false;
-        UState.P.OrbitalHabitats = true;
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         Farm = ResourceManager.Ships.GetDesign("TEST_HabitatFarm");
         GamePlayGlobals g = GlobalStats.Defaults;
@@ -104,28 +99,9 @@ public class HabitatBonusTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheRuleShowsOnlyForContentHabitatModules()
-    {
-        static ShipModule Module(string uid, string bonus)
-        {
-            string xml = $"<ShipModule><UID>{uid}</UID><XSize>1</XSize><YSize>1</YSize>{bonus}</ShipModule>";
-            var template = (ShipModule_XMLTemplate)new XmlSerializer(typeof(ShipModule_XMLTemplate)).Deserialize(new StringReader(xml));
-            return ShipModule.CreateTemplate(null, template);
-        }
-
-        Assert.IsTrue(Ship_Game.Universe.UniverseParams.IsContentHabitatModule(Module("Mod Habitat Module", "<MaxPopIncrease>500</MaxPopIncrease>")),
-                      "a mod's habitat module shows the rule's box");
-        Assert.IsFalse(Ship_Game.Universe.UniverseParams.IsContentHabitatModule(ResourceManager.GetModuleTemplate("TEST_HabitatModule")),
-                       "a test-only one doesn't, so the box never shows for the unit tests' modules alone");
-        Assert.IsFalse(Ship_Game.Universe.UniverseParams.IsContentHabitatModule(Module("Mod Armor Module", "")),
-                       "nor does a module with no habitat bonus");
-    }
-
-    [TestMethod]
     public void HabitatTooltipsOpenTheirCodexEntries()
     {
         Ship_Game.Codex.CodexHooks.Reload();
-        AssertEqual("overview_rule_options", Ship_Game.Codex.CodexHooks.Find(GameText.OrbitalHabitatsExtensionTip), "the rule, like the other rules");
         foreach (GameText tip in new[] { GameText.HabitatPopulationTip, GameText.HabitatFoodTip, GameText.HabitatCreditsTip,
                                          GameText.HabitatResearchTip })
             AssertEqual("expansion_orbital_habitats", Ship_Game.Codex.CodexHooks.Find(tip), $"{tip} opens the Orbital Habitats entry");
@@ -174,7 +150,6 @@ public class HabitatBonusTests : StarDriveTest
         Assert.IsNotNull(loaded, "setup: the save loads");
 
         Planet planet = loaded.UState.GetPlanet(Homeworld.Id);
-        Assert.IsTrue(loaded.UState.P.OrbitalHabitats, "the rule option is saved with the game");
         AssertEqual(1000f, planet.HabitatsPopBonus, "population counted again after the load");
         AssertEqual(Food, planet.HabitatsFoodBonus, "food counted again");
         AssertEqual(Credits, planet.HabitatsCreditsBonus, "credits counted again");
@@ -219,50 +194,5 @@ public class HabitatBonusTests : StarDriveTest
         SpawnShip("TEST_Habitat", Player, Homeworld.Position + new Vector2(-2500, 0)).TetherToPlanet(Homeworld);
         AssertEqual(1500f, Homeworld.HabitatsPopBonus, "population stops at its cap");
         AssertEqual(0.01f, maxPop + 1500, Homeworld.MaxPopulation, "the max population rises by the cap only");
-    }
-
-    [TestMethod]
-    public void WithTheRuleOffHabitatsGiveNothing()
-    {
-        UState.P.OrbitalHabitats = false;
-        float maxPop = Homeworld.MaxPopulation;
-        AddFarm();
-        SpawnShip("TEST_Habitat", Player, Homeworld.Position + new Vector2(2500, 0)).TetherToPlanet(Homeworld);
-        Homeworld.UpdateIncomes();
-        AssertEqual(0f, Homeworld.HabitatsPopBonus, "no population");
-        AssertEqual(0.01f, maxPop, Homeworld.MaxPopulation, "the max population is unchanged");
-        AssertEqual(0f, Homeworld.HabitatsFoodBonus, "no food");
-        AssertEqual(0f, Homeworld.HabitatsCreditsBonus, "no credits");
-        AssertEqual(0f, Homeworld.HabitatsResearchBonus, "no research");
-    }
-
-    [TestMethod]
-    public void WithTheRuleOffHabitatsCanNotBeBuilt()
-    {
-        Assert.IsTrue(Farm.CanBeAddedToBuildableShips(Player), "setup: with the rule on a habitat can be built");
-        Assert.IsFalse(Homeworld.IsOutOfOrbitalsLimit(Farm), "setup: and queued at the planet");
-
-        UState.P.OrbitalHabitats = false;
-        Assert.IsFalse(Farm.CanBeAddedToBuildableShips(Player), "with the rule off no habitat design is buildable");
-        Assert.IsTrue(Homeworld.IsOutOfOrbitalsLimit(Farm), "nor can one be queued");
-        Assert.IsTrue(ModuleSelectScrollList.IsTurnedOff(ResourceManager.GetModuleTemplate("TEST_HabitatFarmModule"), UState.P),
-                      "the ship designer hides habitat modules");
-        Assert.IsTrue(ModuleSelectScrollList.IsTurnedOff(ResourceManager.GetModuleTemplate("TEST_HabitatModule"), UState.P),
-                      "population ones too");
-        Assert.IsTrue(ShipDesignLoadScreen.IsTurnedOff(Farm, UState.P), "and Load Design doesn't list habitat designs");
-        Assert.IsFalse(ShipDesignLoadScreen.IsTurnedOff(ResourceManager.Ships.GetDesign("Platform Base mk1-a"), UState.P),
-                       "while a platform with no habitat module is still listed");
-
-        UState.P.OrbitalHabitats = true;
-        Assert.IsFalse(ShipDesignLoadScreen.IsTurnedOff(Farm, UState.P), "with the rule on Load Design lists habitat designs");
-        Assert.IsFalse(ModuleSelectScrollList.IsTurnedOff(ResourceManager.GetModuleTemplate("TEST_HabitatModule"), UState.P),
-                       "and the ship designer lists habitat modules");
-    }
-
-    [TestMethod]
-    public void TheDesignerShowsHabitatModulesWithTheRuleOn()
-    {
-        Assert.IsFalse(ModuleSelectScrollList.IsTurnedOff(ResourceManager.GetModuleTemplate("TEST_HabitatFarmModule"), UState.P),
-                       "with the rule on habitat modules are listed");
     }
 }
