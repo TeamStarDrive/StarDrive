@@ -621,6 +621,36 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
+    [DataRow(1.25f, WindowMode.Windowed)]
+    [DataRow(2f, WindowMode.Borderless)]
+    public void ApplyingAgainOrRepairingAnEnlargedWindowNeverShowsItSmaller(float windowsScaling, WindowMode mode)
+    {
+        if (mode == WindowMode.Fullscreen && System.Diagnostics.Debugger.IsAttached)
+            Assert.Inconclusive("under a debugger ApplyGraphics opens Fullscreen as Borderless");
+        ApplyGraphicsAndRestore(windowsScaling, mode, enableUIScale: false, () =>
+        {
+            System.Drawing.Size window = Game.Form.ClientSize;
+            var sizes = new System.Collections.Generic.List<System.Drawing.Size>();
+            void OnSizeChanged(object sender, System.EventArgs e) => sizes.Add(Game.Form.ClientSize);
+            Game.Form.SizeChanged += OnSizeChanged;
+            try
+            {
+                GraphicsSettings settings = GraphicsSettings.FromGlobalStats();
+                (settings.Mode, settings.Width, settings.Height, settings.EnableUIScale) = (mode, GameBase.ScreenWidth, GameBase.ScreenHeight, false);
+                ApplyGraphics(settings);
+                (Game.Graphics.PreferredBackBufferWidth, Game.Graphics.PreferredBackBufferHeight) = (window.Width, window.Height);
+                Game.Graphics.ApplyChanges();
+                typeof(GameBase).GetMethod("OnActivated", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .Invoke(Game, new object[] { Game, System.EventArgs.Empty });
+            }
+            finally { Game.Form.SizeChanged -= OnSizeChanged; }
+            Assert.AreEqual(window, Game.Form.ClientSize, "setup: the same window after an Apply and a repair");
+            Assert.AreNotEqual((window.Width, window.Height), BackBuffer(), "setup: stretched");
+            Assert.AreEqual("", string.Join(", ", sizes), "the window never changed size on the way");
+        }, 320, 240);
+    }
+
+    [TestMethod]
     public void AWindowAsBigAsTheDisplayAllowsIsStretchedEvenlyAndTheMouseFollowsIt()
     {
         (int displayW, int displayH) = Game.DisplaySize;

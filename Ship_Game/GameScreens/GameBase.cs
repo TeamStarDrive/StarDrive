@@ -123,19 +123,28 @@ namespace Ship_Game
                 : ((int)MathF.Round(displayWidth / windowsScaling), (int)MathF.Round(displayHeight / windowsScaling));
         }
 
-        static int WindowFrameHeight = -1;
+        static Size WindowFrameSize = new(-1, -1);
+
+        // how much bigger a Windowed window is than its client area
+        static Size WindowFrame
+        {
+            get
+            {
+                if (WindowFrameSize.Height < 0)
+                {
+                    using var form = new Form { FormBorderStyle = FormBorderStyle.Fixed3D };
+                    _ = form.Handle;
+                    WindowFrameSize = form.Size - form.ClientSize;
+                }
+                return WindowFrameSize;
+            }
+        }
 
         internal static int HeightInWindow(WindowMode mode, int height)
         {
             if (mode != WindowMode.Windowed)
                 return height;
-            if (WindowFrameHeight < 0)
-            {
-                using var form = new Form { FormBorderStyle = FormBorderStyle.Fixed3D };
-                _ = form.Handle;
-                WindowFrameHeight = form.Height - form.ClientSize.Height;
-            }
-            return Math.Min(height, SystemInformation.MaxWindowTrackSize.Height - WindowFrameHeight);
+            return Math.Min(height, SystemInformation.MaxWindowTrackSize.Height - WindowFrame.Height);
         }
 
         internal static (int Width, int Height) EnlargedByWindows(int width, int height, int displayWidth, int displayHeight, float windowsScaling)
@@ -340,12 +349,13 @@ namespace Ship_Game
             bool fullscreen = settings.Mode == WindowMode.Fullscreen;
             bool windowOverDisplay = fullscreen && !settings.EnableUIScale && GlobalStats.WindowsScaling > 1f;
             bool monoGameFullscreen = fullscreen && !windowOverDisplay;
-            (int windowWidth, int windowHeight) = windowOverDisplay ? (currentMode.Width, currentMode.Height)
+            var screen = new Size(currentMode.Width, currentMode.Height);
+            (int windowWidth, int windowHeight) = windowOverDisplay ? (screen.Width, screen.Height)
                 : settings.EnableUIScale ? (settings.Width, HeightInWindow(settings.Mode, settings.Height))
                 : EnlargedByWindows(settings.Width, settings.Height, currentMode.Width, HeightInWindow(settings.Mode, currentMode.Height), GlobalStats.WindowsScaling);
             bool presentStretched = windowOverDisplay || (!fullscreen && !settings.EnableUIScale && (windowWidth != settings.Width || windowHeight != settings.Height));
             (int backBufferWidth, int backBufferHeight) = monoGameFullscreen ? (currentMode.Width, currentMode.Height)
-                : windowOverDisplay ? (maxWidth, maxHeight)
+                : windowOverDisplay ? BiggestResolution(false, screen.Width, screen.Height, GlobalStats.WindowsScaling)
                 : presentStretched ? (settings.Width, settings.Height) : (windowWidth, windowHeight);
             PrepareScreenFormats(settings, fullscreen, backBufferWidth, backBufferHeight);
 
@@ -373,29 +383,59 @@ namespace Ship_Game
                 }
             }
 
-            // MonoGame takes a resized window's size as the backbuffer's,
-            // so a window that isn't stretched is sized before ApplySettings, and a stretched one after it
+            // each reset sizes the window to the backbuffer: a shown stretched window covering the display is maximized, which keeps
+            // its size as MonoGame's fullscreen does, a smaller one keeps its size by a minimum size, which WinForms keeps
+            // within the work area, and a hidden one is sized again afterwards
+            bool coversDisplay = presentStretched && settings.Mode != WindowMode.Windowed && (windowWidth, windowHeight) == (screen.Width, screen.Height);
+            bool maximized = coversDisplay && form.Visible;
+            bool pinned = presentStretched && !coversDisplay;
             if (!monoGameFullscreen)
             {
-                form.WindowState = FormWindowState.Normal;
-                if (!presentStretched)
+                // MonoGame resizes the backbuffer to a resized window unless the window is the preferred size already
+                if (presentStretched)
+                    (Graphics.PreferredBackBufferWidth, Graphics.PreferredBackBufferHeight) = (windowWidth, windowHeight);
+                if (maximized)
                 {
-                    SizeAndCenter(form, windowWidth, windowHeight);
-                    (backBufferWidth, backBufferHeight) = (form.ClientSize.Width, form.ClientSize.Height);
+                    if (form.WindowState != FormWindowState.Maximized)
+                        form.Location = Screen.PrimaryScreen.Bounds.Location;
+                    form.WindowState = FormWindowState.Maximized;
                 }
+                else
+                {
+                    form.WindowState = FormWindowState.Normal;
+                    if (Restoring && presentStretched)
+                        form.ClientSize = new Size(windowWidth, windowHeight);
+                    else
+                        SizeAndCenter(form, windowWidth, windowHeight);
+                }
+                if (!presentStretched)
+                    (backBufferWidth, backBufferHeight) = (form.ClientSize.Width, form.ClientSize.Height);
             }
 
-            bool deviceChanged = ApplySettings(ref settings, settings.Mode == WindowMode.Fullscreen, backBufferWidth, backBufferHeight);
+            Size stretchedClient = form.ClientSize;
+            if (pinned)
+                form.MinimumSize = settings.Mode == WindowMode.Windowed ? form.ClientSize + WindowFrame : form.ClientSize;
+            bool deviceChanged;
+            try { deviceChanged = ApplySettings(ref settings, settings.Mode == WindowMode.Fullscreen, backBufferWidth, backBufferHeight); }
+            finally
+            {
+                form.MinimumSize = Size.Empty;
+                if (presentStretched && !maximized)
+                {
+                    (Graphics.PreferredBackBufferWidth, Graphics.PreferredBackBufferHeight) = (windowWidth, windowHeight);
+                    // WinForms leaves a pinned window's ClientSize at the size MonoGame asked for, not the size the window kept
+                    if (pinned)
+                        form.ClientSize = stretchedClient;
+                    else if (Restoring && !windowOverDisplay)
+                        form.ClientSize = new Size(windowWidth, windowHeight);
+                    else
+                        SizeAndCenter(form, windowWidth, windowHeight);
+                }
+            }
             PresentStretched = presentStretched;
             if (presentStretched)
             {
-                // MonoGame resizes the backbuffer to a resized window unless the window is the preferred size already
-                Graphics.PreferredBackBufferWidth  = windowWidth;
-                Graphics.PreferredBackBufferHeight = windowHeight;
-                if (Restoring && !windowOverDisplay)
-                    form.ClientSize = new Size(windowWidth, windowHeight);
-                else
-                    SizeAndCenter(form, windowWidth, windowHeight);
+                (Graphics.PreferredBackBufferWidth, Graphics.PreferredBackBufferHeight) = (form.ClientSize.Width, form.ClientSize.Height);
                 ScreenStretch = FitScreen(form.ClientSize.Width, form.ClientSize.Height, ScreenWidth, ScreenHeight).Width / (float)ScreenWidth;
             }
 
