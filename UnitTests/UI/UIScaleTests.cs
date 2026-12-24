@@ -585,6 +585,7 @@ public class UIScaleTests : UIScaleTestBase
             Assert.AreNotEqual(DepthFormat.None, Game.GraphicsDevice.PresentationParameters.DepthStencilFormat);
             Assert.AreEqual((bw - 1, bh - 1), GameBase.WindowToScreen(displayW - 1, displayH - 1), "the mouse maps over the whole display");
             Assert.AreEqual(Game.Form.Handle, GameBase.OwnFullscreenWindow, "the window a crash minimizes");
+            Assert.AreEqual(WindowMode.Fullscreen, CurrentWindow().Mode, "the tests see it as Fullscreen");
         }, bw, bh);
         ApplyGraphicsAndRestore(windowsScaling, WindowMode.Fullscreen, enableUIScale: false, () =>
         {
@@ -752,6 +753,11 @@ public class UIScaleTests : UIScaleTestBase
     static GraphicsSettings CurrentWindow()
     {
         GraphicsSettings current = GraphicsSettings.FromGlobalStats();
+        if (GameBase.OwnFullscreenWindow != System.IntPtr.Zero)
+        {
+            (current.Mode, current.Width, current.Height, current.EnableUIScale) = (WindowMode.Fullscreen, GameBase.ScreenWidth, GameBase.ScreenHeight, false);
+            return current;
+        }
         (current.Width, current.Height) = BackBuffer();
         current.Mode = Game.Graphics.IsFullScreen ? WindowMode.Fullscreen
             : Game.Form.FormBorderStyle == System.Windows.Forms.FormBorderStyle.None ? WindowMode.Borderless : WindowMode.Windowed;
