@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3638 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3651 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -484,8 +484,12 @@ A tech unlocks pieces as it unlocks ground weapons:
   standing still, a unit at speed 0 and a combat building never lose it (3230).
 - A squad falls back once its living units' HP is below its share of the squad's full HP, its dead counting as lost
   (3589). The player's shares are the Troop Doctrine's, one for attacking and one for defending for each of infantry,
-  vehicle and airborne squads, 0% (never) to 50%, 25% by default (3602); the page to set them comes with phase 6,
-  step 2, part 4. The AI's come from its personality, the same for every kind of squad (3617). Attackers, the squads
+  vehicle and airborne squads, 0% (never) to 50% in steps of 5%, 25% by default (3602), set on the Troop Doctrine
+  page's Resolve tab, a third beside Ships and Garrison: a row for each kind with the race's own soldier, ground
+  vehicle and airborne unit, picked from the bodies its technologies unlock for it alone (the Space Marine, the
+  Federation Battle Tank and the Opteris Beetle Gunship for a race with none), and an Attacking and a Defending slider
+  beside it, 0% reading Never; they count as changes to execute, refit no squad, and apply once executed (3643-3645,
+  3650, 3651). The AI's come from its personality, the same for every kind of squad (3617). Attackers, the squads
   not on the owner's side, turn their backs and walk straight to the staging area at their full speed, firing at what
   is in reach on the move, and stop 10 inside it; a unit inside is safe, no shot or beam hurting it and its own beam
   ending, and the squad launches when its last living unit is in (3588, 3591). Its troop ship flies to the nearest ship
@@ -811,8 +815,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   back, attackers to the staging area to launch and defenders to their combat buildings, at shares the player sets on
   the Troop Doctrine page's Resolve tab and the AI's personality sets, no wounded squad landing as an attacker, and
   squads healing aboard ships without a sickbay and 10 HP a turn on planets (3297, designed by 3588-3625, 3627-3629,
-  3631-3638; falling back on the field, the landing rule and healing are built, the Resolve tab to come). Premade
-  troop designs for each race at its tech tiers (3581).
+  3631-3638, 3643-3645, 3650, 3651; falling back on the field, the landing rule, healing and the Resolve tab are
+  built). Premade troop designs for each race at its tech tiers (3581).
 - The colony screen's troops tab (3298), what it shows to be decided, and bombing on the field (3318).
 - Battle progress on the colony screen in place of the planet's grid (3530), and air defense in place of landing
   injuries (3525, 3529).
@@ -1246,7 +1250,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3294 | A: a vehicle's wreck starts to fade only once its 5 s of flames are over, counted from when it lands for an airborne one, even when its death ends the fight; before, the fight's last vehicle faded at once while its fire burned on, and an airborne one faded as it fell (Gilad, 2026-12-18; from the phase 4 PR review). Amends 3283. |
 | 3295 | A: a colony that starts training squads (a barracks built, or a colony with one gained) starts the AI's refit check again, so squads on it that qualify refit there; squads on colonies that cannot train squads still never keep the check going (3162 kept). Counting them as waiting, which the PR review suggested, would run the check every turn while an AI holds a colony without a barracks (Gilad, 2026-12-18; from the review of the PR review's fixes). |
 | 3296 | The planet's field is 250 x 120: its left 50 is a staging area where the attackers enter, and the 200 x 120 battlefield of 3271 lies to its right. A unit cannot stop in the staging area but moves on until it is out of it, it cannot fire from it, and nothing can fire into it (Gilad, 2026-12-18). The defenders never go into it (Claude, with the choice). |
-| 3297 | Retreat comes in phase 6: a badly wounded squad may fall back into the staging area and launch to space from there (Gilad, 2026-12-18). [Designed in 3588-3625, 3627-3629, 3631-3638.] |
+| 3297 | Retreat comes in phase 6: a badly wounded squad may fall back into the staging area and launch to space from there (Gilad, 2026-12-18). [Designed in 3588-3625, 3627-3629, 3631-3638, 3643-3645, 3650, 3651.] |
 | 3298 | The colony screen gets a tab listing the troops on the planet, which the player toggles with the tile map, each row with a button that launches its squad, in place of the troops drawn on their tiles (Gilad, 2026-12-18). [Amended by 3313: the squads are drawn on their tiles again, and what the tab shows is decided later. Moved to phase 6 by 3318.] |
 | 3299 | B: the field is drawn over the whole screen with the side panels folded into a bar, at 8.2 px a field unit on a 1920 x 1080 screen, a soldier's frame 55 px. The staging area adds 50 to its width at the same scale, so the field is wider than the screen and the view scrolls along it (Gilad, 2026-12-18; over A, the whole 250 x 120 on the screen at 6.8 px). [Amended by 3311: the field is fitted to the screen, with no scrolling. Amended by 3395: no bar.] |
 | 3300 | A combat building on the field is 12 across, 75% of the zoomed tile's 16 (Gilad, 2026-12-18; over 16 and 10 across, from a sheet with 20 and 35 buildings). |
@@ -1508,7 +1512,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3599 | A: no squad below its share lands as an attacker, the player's too; a squad that landing injuries push below its share falls back like any other. Replaces 3589's rule that a squad landing below its share fights on (Gilad, 2026-12-24). |
 | 3600 | The Troop Doctrine page's tab for the shares is named Resolve (Gilad, 2026-12-24; over Perseverance, Morale and Fall Back). |
 | 3601 | The defenders, the owner's side with its allies, fall back too: backwards, to the rightmost spot of the combat buildings' block, where they stand their ground. Amends 3588 (Gilad, 2026-12-24). |
-| 3602 | The Resolve tab has two groups, Attacking and Defending, each with an infantry, a vehicle and an airborne slider, all 25% by default, with pictures of a soldier, a tank and an airborne unit in place of long labels. Amends 3589's three sliders (Gilad, 2026-12-24). |
+| 3602 | The Resolve tab has two groups, Attacking and Defending, each with an infantry, a vehicle and an airborne slider, all 25% by default, with pictures of a soldier, a tank and an airborne unit in place of long labels. Amends 3589's three sliders (Gilad, 2026-12-24). [Amended by 3643: a row per kind with an Attacking and a Defending slider.] |
 | 3603 | Squads aboard a ship heal without a sickbay: an infantry squad on a ship with no sickbay, and a vehicle squad on any ship, its hangar crews mending it (3608's amounts). Sickbays heal infantry only (Gilad, 2026-12-24). |
 | 3604 | A squad on a planet heals 10 HP a turn, not 20 (Gilad, 2026-12-24). |
 | 3605 | A: defenders back away facing the enemy at three quarters of their speed, firing, as units back away from a near enemy (3386). B turned their backs at full speed (Gilad, 2026-12-24). |
@@ -1540,6 +1544,11 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3636 | A: only working troop bays take vehicle squads; a destroyed bay takes none until it is repaired. B counted every bay, as the designer does (3109). Found by part 3's review (Gilad, 2026-12-24). |
 | 3637 | A: an infantry squad aboard another ship of a hospital's fleet heals its own ship's 2 HP and the 10 of the hospital's leftover point too, as a colony's heal adds, while the hospital's own squads, which take its points first, heal 10. B gave every infantry squad the 2 HP with the sickbays' points on top, 3631's C. Found by part 3's review (Gilad, 2026-12-24). |
 | 3638 | A: the AI's squads on a planet with an owner still launch only once fully healed, which the slower planet heal (3604) makes take twice as long; step 4c's probe watches it. B let them launch once above their Attacking share. Found by part 3's review (Gilad, 2026-12-24). |
+| 3643 | D: the Resolve tab is a row for each kind of squad, its picture once on the left, with an Attacking and a Defending column of sliders beside it and no boxes; a mix of A (two columns) and B (one picture per kind) from the preview sheet (Gilad, 2026-12-24). |
+| 3644 | A: the pictures are the race's own soldier, ground vehicle and airborne unit, the bodies its technologies unlock for it alone; a race with none of a kind gets the Space Marine, the Federation Battle Tank or the Opteris Beetle Gunship. B showed those three for every race, C the Federation Gunship as airborne (Gilad, 2026-12-24). |
+| 3645 | A: on the Resolve tab the Statistics list says the shares refit no squad and apply once executed, in place of the ship refits. B left the Ships tab's list (Gilad, 2026-12-24). |
+| 3650 | A: the Resolve tab's column titles are texts of their own, Attacking and Defending, English until translated; the texts 154 and 2183 it first reused differ in form in other languages, a ship's status and a noun. B kept them. Found by part 4's review (Gilad, 2026-12-24). |
+| 3651 | A: a percent slider shows its value with no leading zero, 5% where it showed 05%, every slider of that style with it. B left it. Found by part 4's review (Gilad, 2026-12-24). |
 
 ## How ground combat worked before Saturn
 
@@ -2436,14 +2445,14 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     3572); flashes on the hull of a ship with a fight aboard (3571). Built in part 5, in the look of the preview's A:
     the player's side green and its foes red, the title in the boarders' color.
 - [ ] **2. Retreat.** A badly wounded squad may fall back into the staging area and launch to space from there (3297).
-  Designed 2026-12-24 (3588-3625, 3627-3629, 3631-3638):
+  Designed 2026-12-24 (3588-3625, 3627-3629, 3631-3638, 3643-3645, 3650, 3651):
   - A squad in the fight falls back on its own once its living units' HP is below its share of the squad's full HP,
     its dead counting as lost (3589, 3622). Falling back is automatic; there is no button (3614).
-  - The shares: the player sets them on the Troop Doctrine page's Resolve tab, a third beside Ships and Garrison, in two
-    groups, Attacking and Defending, each with an infantry, a vehicle and an airborne slider, pictures in place of long
-    labels, 0% (Never) to 50% in steps of 5%, 25% by default (3595, 3596, 3600, 3602). The AI's come from its
-    personality, `AttackResolve` and `DefendResolve` for every kind of squad, 10% to 40% attacking and 5% to 30%
-    defending (3617).
+  - The shares: the player sets them on the Troop Doctrine page's Resolve tab, a third beside Ships and Garrison: a
+    row for each kind, infantry, vehicle and airborne, its picture once in place of a long label, the race's own, with
+    an Attacking and a Defending slider beside it and no boxes, 0% (Never) to 50% in steps of 5%, 25% by default
+    (3595, 3596, 3600, 3602, 3643, 3644). The AI's come from its personality, `AttackResolve` and `DefendResolve` for
+    every kind of squad, 10% to 40% attacking and 5% to 30% defending (3617).
   - Attackers, the squads that came in through the staging area: their units turn their backs, walk straight to the
     staging area at full speed, firing at what is in reach on the move, shot at until inside; the squad launches when
     its last living unit is in (3588, 3591), and flies to the nearest ship of its empire within its sensor range with a
@@ -2471,7 +2480,8 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     get the same check, and a ship refuses a vehicle squad arriving with no bay free (3634, 3635).
   - The plan: part 1, falling back on the field for both sides with the six shares and the AI's values, 3597, 3598 and
     part 1's review fixes, built; part 2, the landing rule with 3624 and 3625, built; part 3, healing with 3631-3633,
-    3636 and 3637, built; then 3634's fix on its own, with 3635; part 4, the Resolve tab, after a preview sheet.
+    3636 and 3637, built; then 3634's fix on its own, with 3635; part 4, the Resolve tab, built from the preview
+    sheet's D (3643-3645, 3650, 3651).
 - [ ] **3. The troops tab.** The colony screen's tab listing the troops on the planet (3298), what it shows to be
   decided, perhaps fight statistics (3313), and whether the field's bar gets a Squads list with it. From phase 5,
   step 1c (3318).
@@ -2564,10 +2574,11 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     texts in their `GameText.yaml`, to update in their Saturn branches.
 
   From phase 6, step 2 (3594):
-  - Falling back (3588-3625, 3627-3629, 3631-3638): who falls back and when, the attackers' walk to the staging area
-    and where their ship flies after, a vehicle squad's to a ship with a working troop bay free (3632, 3636), the
-    defenders' line at their buildings, factions holding, in The Battle; the Resolve tab and its six sliders in the
-    Armory entry, and the AI's resolve by personality without numbers (no AI spoilers).
+  - Falling back (3588-3625, 3627-3629, 3631-3638, 3643-3645, 3650, 3651): who falls back and when, the attackers'
+    walk to the staging area and where their ship flies after, a vehicle squad's to a ship with a working troop bay
+    free (3632, 3636), the defenders' line at their buildings, factions holding, in The Battle; the Resolve tab, its
+    row per kind with the race's own pictures and its six sliders, in the Armory entry, and the AI's resolve by
+    personality without numbers (no AI spoilers).
   - Ground Combat (`CodexWarfareGroundCombatText`): "you decide which troops go down and when they come back up, and
     they do the rest"; a wounded squad now comes back up on its own (3614).
   - The Battle (`CodexGroundCombatBattleText`): its "Locked in the fight" paragraph says a squad "neither moves nor
@@ -2657,7 +2668,8 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     sickbays of new ships set to Dynamic or to this body's current design" get the default design; barracks follow the
     Doctrine now and auto garrison its garrison slots (3403, 3410).
   - Tooltip hooks (`game/Content/CodexHooks.yaml`): the slots' (`DoctrineSlotTip`), the automatic settings' (`DoctrineBalancedTip`, `DoctrineInfantryTip`,
-    `DoctrineVehicleTip`) and Cancel's (`CancelDoctrineTip`) have no rows yet.
+    `DoctrineVehicleTip`) and Cancel's (`CancelDoctrineTip`) have no rows yet, nor the Resolve tab's sliders'
+    (`ResolveAttackingTip`, `ResolveDefendingTip`).
 
   From phase 5, step 4f (found 2026-12-20):
   - The Battle (`CodexGroundCombatBattleText`), "The tactical view", Landing (`CodexGroundCombatLandingText`),

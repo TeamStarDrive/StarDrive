@@ -38,6 +38,7 @@ namespace Ship_Game.GameScreens.Armory
     {
         public const int ShipsTab = 0;
         public const int GarrisonTab = 1;
+        public const int ResolveTab = 2;
         public const int TroopsTab = 0;
         public const int VehiclesTab = 1;
         const float Top = ArmoryFrame.Top;
@@ -57,12 +58,15 @@ namespace Ship_Game.GameScreens.Armory
         Submenu SlotsPanel;
         ScrollList<DoctrineStatsItem> StatsList;
         FloatSlider VehicleShare;
+        readonly FloatSlider[] ResolveSliders = new FloatSlider[6];
+        readonly SubTexture[] KindPictures = new SubTexture[3];
         RectF ActiveRect;
         RectF StatsRect;
         RectF SlotsRect;
         RectF NoteRect;
         string[] Note = Empty<string>.Array;
         string[] GarrisonNote = Empty<string>.Array;
+        string[] ResolveNote = Empty<string>.Array;
         UIButton ExecuteButton;
         UIButton CancelButton;
         DoctrineDesignItem HeldItem;
@@ -97,7 +101,7 @@ namespace Ship_Game.GameScreens.Armory
             DesignPanel.SetBackground(Colors.TransparentBlackFill);
             ScrollList<DoctrineDesignItem> list = DesignPanel.List;
             list.EnableItemHighlight = true;
-            list.OnClick = item => HeldItem = item.Setting != null ? item : null;
+            list.OnClick = item => HeldItem = item.Setting != null && !ShowsResolve ? item : null;
             list.OnDoubleClick = OnDesignDoubleClicked;
             list.OnHovered = item => HoveredDesign = item?.Shown;
             DesignPanel.OnTabChange = _ => FillDesigns();
@@ -120,7 +124,7 @@ namespace Ship_Game.GameScreens.Armory
             float width = Math.Min(1000f, midWidth);
             float height = TabsHeight + ColumnHeader + TroopDoctrine.Slots * RowHeight + 10;
             SlotsRect = new RectF(midX + (midWidth - width) / 2f, Top + 50, width, height);
-            SlotsPanel = Add(new Submenu(SlotsRect, new LocalizedText[] { GameText.Ships, GameText.DoctrineGarrisonTab }));
+            SlotsPanel = Add(new Submenu(SlotsRect, new LocalizedText[] { GameText.Ships, GameText.DoctrineGarrisonTab, GameText.DoctrineResolveTab }));
             SlotsPanel.SetBackground(Colors.TransparentBlackFill);
             SlotsPanel.OnTabChange = _ => OnSlotsTabChanged();
 
@@ -129,6 +133,7 @@ namespace Ship_Game.GameScreens.Armory
                                                GameText.GarrisonVehicleShare, 0f, 1f, Edited.GarrisonVehiclePercent / 100f));
             VehicleShare.Step = TroopDoctrine.GarrisonVehiclePercentStep / 100f;
             VehicleShare.OnChange = s => SetVehicleShare((int)Math.Round(s.AbsoluteValue * 100f));
+            AddResolveSliders();
 
             float buttonsY = SlotsRect.Bottom + 16f;
             ExecuteButton = ButtonMedium(0, 0, GameText.ExecuteBuildingWeapons, b => Execute());
@@ -139,6 +144,7 @@ namespace Ship_Game.GameScreens.Armory
             NoteRect = new RectF(SlotsRect.X, buttonsY + ExecuteButton.Height + 12f, SlotsRect.W, bottom - buttonsY - ExecuteButton.Height - 12f);
             Note = Fonts.Arial12Bold.ParseText(Localizer.Token(GameText.DoctrineNote), NoteRect.W).Split('\n');
             GarrisonNote = Fonts.Arial12Bold.ParseText(Localizer.Token(GameText.GarrisonNote), NoteRect.W).Split('\n');
+            ResolveNote = Fonts.Arial12Bold.ParseText(Localizer.Token(GameText.ResolveNote), NoteRect.W).Split('\n');
             base.LoadContent();
             SlotsPanel.SelectedIndex = ShipsTab;
         }
@@ -182,11 +188,80 @@ namespace Ship_Game.GameScreens.Armory
         {
             bool garrison = SlotsPanel.SelectedIndex == GarrisonTab;
             VehicleShare.Visible = garrison;
+            for (int i = 0; i < ResolveSliders.Length; ++i)
+                ResolveSliders[i].Visible = ShowsResolve;
             HeldItem = null;
             UpdateStatistics();
         }
 
         public bool ShowsGarrison => SlotsPanel.SelectedIndex == GarrisonTab;
+        public bool ShowsResolve => SlotsPanel.SelectedIndex == ResolveTab;
+
+        static readonly GroundMount[] ResolveKinds = { GroundMount.Infantry, GroundMount.GroundVehicle, GroundMount.Airborne };
+        static readonly string[] FallbackKindBodies = { "Space Marine", "Federation Battle Tank", "Opteris Beetle Gunship" };
+        const float ResolvePictureColumn = 130f;
+        const float ResolveRowHeight = 110f;
+
+        public static string KindPictureBody(Empire empire, GroundMount kind)
+        {
+            foreach (Technology tech in ResourceManager.TechTree.Values)
+                foreach (Technology.UnlockedTroop unlock in tech.TroopsUnlocked)
+                    if (Technology.IsTypeRestrictedTo(unlock.Type, empire)
+                        && ResourceManager.GetTroopTemplate(unlock.Name, out Troop body) && body.MountKind == kind)
+                        return unlock.Name;
+            int k = Array.IndexOf(ResolveKinds, kind);
+            return k >= 0 ? FallbackKindBodies[k] : null;
+        }
+
+        RectF ResolveArea => new(SlotsRect.X + 10, SlotsRect.Y + TabsHeight, SlotsRect.W - 20, SlotsRect.H - TabsHeight - 10);
+        float ResolveColumnWidth => (ResolveArea.W - ResolvePictureColumn - 10f) / 2f;
+
+        public RectF ResolveSliderRect(int kind, bool defending)
+        {
+            RectF area = ResolveArea;
+            float x = area.X + ResolvePictureColumn + (defending ? ResolveColumnWidth + 10f : 0f) + 30f;
+            return new RectF(x, area.Y + ColumnHeader + kind * ResolveRowHeight + 30f, ResolveColumnWidth - 90f, 40f);
+        }
+
+        RectF KindPictureRect(int kind) => new(ResolveArea.X + 18f, ResolveArea.Y + ColumnHeader + kind * ResolveRowHeight + 8f, 90f, 90f);
+
+        void AddResolveSliders()
+        {
+            for (int k = 0; k < ResolveKinds.Length; ++k)
+            {
+                GroundMount kind = ResolveKinds[k];
+                if (ResourceManager.GetTroopTemplate(KindPictureBody(Player, kind), out Troop body))
+                    KindPictures[k] = body.IconTexture;
+                for (int d = 0; d < 2; ++d)
+                {
+                    bool defending = d == 1;
+                    RectF r = ResolveSliderRect(k, defending);
+                    FloatSlider slider = Add(new FloatSlider(SliderStyle.Percent, new Rectangle((int)r.X, (int)r.Y, (int)r.W, (int)r.H), "",
+                                                             0f, TroopDoctrine.MostResolvePercent / 100f, Edited.ResolvePercent(kind, defending) / 100f));
+                    slider.Step = TroopDoctrine.ResolvePercentStep / 100f;
+                    slider.ZeroString = GameText.ResolveNever;
+                    slider.Tip = defending ? GameText.ResolveDefendingTip : GameText.ResolveAttackingTip;
+                    slider.OnChange = s => SetResolve(kind, defending, (int)Math.Round(s.AbsoluteValue * 100f));
+                    slider.Visible = false;
+                    ResolveSliders[k * 2 + d] = slider;
+                }
+            }
+        }
+
+        void SetResolve(GroundMount kind, bool defending, int percent)
+        {
+            if (Edited.ResolvePercent(kind, defending) == percent)
+                return;
+            Edited.SetResolvePercent(kind, defending, percent);
+            UpdateStatistics();
+        }
+
+        void ShowResolveOfDraft()
+        {
+            for (int k = 0; k < ResolveKinds.Length; ++k)
+                for (int d = 0; d < 2; ++d)
+                    ResolveSliders[k * 2 + d].AbsoluteValue = Edited.ResolvePercent(ResolveKinds[k], d == 1) / 100f;
+        }
 
         public static string SettingName(string setting)
         {
@@ -270,13 +345,14 @@ namespace Ship_Game.GameScreens.Armory
             }
             Edited = Current.Clone();
             VehicleShare.AbsoluteValue = Edited.GarrisonVehiclePercent / 100f;
+            ShowResolveOfDraft();
             Edits(true);
         }
 
         void OnDesignDoubleClicked(DoctrineDesignItem item)
         {
             HeldItem = null;
-            if (item.Setting == null)
+            if (item.Setting == null || ShowsResolve)
                 return;
             bool vehicles = item.Vehicles;
             bool fits = Player.IsDoctrineSettingValid(item.Setting, vehicles);
@@ -312,7 +388,7 @@ namespace Ship_Game.GameScreens.Armory
             return slots;
         }
 
-        DoctrineSlot[] ShownSlots() => ShowsGarrison ? GarrisonSlots : ShipSlots;
+        DoctrineSlot[] ShownSlots() => ShowsResolve ? Empty<DoctrineSlot>.Array : ShowsGarrison ? GarrisonSlots : ShipSlots;
 
         DoctrineSlot SlotAt(Vector2 at)
         {
@@ -409,6 +485,11 @@ namespace Ship_Game.GameScreens.Armory
             RefitShips = ships.Count;
 
             StatsList.Reset();
+            if (ShowsResolve)
+            {
+                StatsList.AddItem(DoctrineStatsItem.NoteItem(Localizer.Token(GameText.ResolveRefitsNothing)));
+                return;
+            }
             if (ShowsGarrison)
             {
                 foreach (Planet p in Player.GetPlanets())
@@ -430,12 +511,14 @@ namespace Ship_Game.GameScreens.Armory
             batch.SafeBegin();
             batch.FillRectangle(new RectF(0, 0, ScreenWidth, ScreenHeight), new Color(12, 16, 24));
             base.Draw(batch, elapsed);
-            if (ShowsGarrison)
+            if (ShowsResolve)
+                DrawResolve(batch);
+            else if (ShowsGarrison)
                 DrawGarrison(batch);
             else
                 DrawShipSlots(batch);
             DrawTotals(batch);
-            string[] note = ShowsGarrison ? GarrisonNote : Note;
+            string[] note = ShowsResolve ? ResolveNote : ShowsGarrison ? GarrisonNote : Note;
             for (int i = 0; i < note.Length; ++i)
                 batch.DrawString(Fonts.Arial12Bold, note[i], ScreenWidth / 2f - Fonts.Arial12Bold.TextWidth(note[i]) / 2f,
                                  NoteRect.Y + i * (Fonts.Arial12Bold.LineSpacing + 2), Color.LightGray);
@@ -457,6 +540,19 @@ namespace Ship_Game.GameScreens.Armory
 
         static void DrawColumnTitle(SpriteBatch batch, GameText title, float x, float y)
             => batch.DrawString(Fonts.Arial12Bold, Localizer.Token(title), x, y + 4, Color.Gold);
+
+        void DrawResolve(SpriteBatch batch)
+        {
+            for (int d = 0; d < 2; ++d)
+            {
+                string title = Localizer.Token(d == 1 ? GameText.ResolveDefending : GameText.ResolveAttacking);
+                RectF column = ResolveSliderRect(0, defending: d == 1);
+                batch.DrawString(Fonts.Arial12Bold, title, column.CenterX - Fonts.Arial12Bold.TextWidth(title) / 2f, ResolveArea.Y + 4, Color.Gold);
+            }
+            for (int k = 0; k < KindPictures.Length; ++k)
+                if (KindPictures[k] != null)
+                    batch.Draw(KindPictures[k], KindPictureRect(k), Color.White);
+        }
 
         void DrawGarrison(SpriteBatch batch)
         {
@@ -577,6 +673,8 @@ namespace Ship_Game.GameScreens.Armory
         internal UIButton ExecuteButtonForTesting => ExecuteButton;
         internal UIButton CancelButtonForTesting => CancelButton;
         internal FloatSlider VehicleShareForTesting => VehicleShare;
+        internal FloatSlider ResolveSliderForTesting(GroundMount kind, bool defending) => ResolveSliders[Array.IndexOf(ResolveKinds, kind) * 2 + (defending ? 1 : 0)];
+        internal SubTexture KindPictureForTesting(GroundMount kind) => KindPictures[Array.IndexOf(ResolveKinds, kind)];
         internal bool ExecutingForTesting => Executing;
         internal int RefitShipsForTesting => RefitShips;
         internal int RefitSquadsForTesting => Refits.Count;
@@ -640,6 +738,7 @@ namespace Ship_Game.GameScreens.Armory
         public readonly Planet Planet;
         readonly Empire Owner;
         readonly string Note;
+        internal string NoteForTesting => Note;
         public int Ships { get; private set; }
         public int Squads { get; private set; }
         public float Cost { get; private set; }

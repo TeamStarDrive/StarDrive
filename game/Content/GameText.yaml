@@ -22683,7 +22683,7 @@ TroopDoctrine:
  ENG: "Troop Doctrine"
 OpenTroopDoctrineTip:
  Id: 7584
- ENG: "Choose the squads your ships' barracks carry and the squads your planets' auto garrison trains."
+ ENG: "Choose the squads your ships' barracks carry, the squads your planets' auto garrison trains, and the share of their HP at which your squads fall back."
 DoctrineGarrisonTab:
  Id: 7585
  ENG: "Garrison"
@@ -22825,6 +22825,30 @@ IntrudersTip:
 SquadsTooWoundedToAttack:
  Id: 7632
  ENG: "Too wounded to attack: its squads are below their Attacking share of HP, and land as attackers only once healed above it."
+DoctrineResolveTab:
+ Id: 7638
+ ENG: "Resolve"
+ResolveNever:
+ Id: 7639
+ ENG: "Never"
+ResolveNote:
+ Id: 7640
+ ENG: "A squad in a fight falls back once its living units' HP is below its share of the squad's full HP, its dead counting as lost. Attackers walk back to the staging area and launch to space; defenders back away to their combat buildings and stand there. A squad below its Attacking share does not land on a planet that is neither yours nor an ally's. Never: the squad fights to the end."
+ResolveRefitsNothing:
+ Id: 7641
+ ENG: "Resolve changes refit no squad; they apply to every fight once executed."
+ResolveAttackingTip:
+ Id: 7642
+ ENG: "A squad of this kind attacking a planet falls back to the staging area once its living units' HP is below this share of its full HP, and below it does not land as an attacker. Never: it fights to the end."
+ResolveDefendingTip:
+ Id: 7643
+ ENG: "A squad of this kind defending your planet or an ally's backs away to the combat buildings once its living units' HP is below this share of its full HP. Never: it holds its ground to the end."
+ResolveAttacking:
+ Id: 7644
+ ENG: "Attacking"
+ResolveDefending:
+ Id: 7645
+ ENG: "Defending"
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"

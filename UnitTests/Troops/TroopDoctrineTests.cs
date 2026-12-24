@@ -545,4 +545,96 @@ public class TroopDoctrineTests : StarDriveTest
         AssertEqual(Balanced, screen.EditedForTesting.GarrisonInfantry, "Cancel drops a change not executed");
         screen.ExitScreen();
     }
+
+    TroopDoctrineScreen OpenDoctrinePage()
+    {
+        var armory = new ArmoryScreen(Universe, null);
+        armory.LoadContent();
+        UIButton tab = armory.PageTabForTesting(ArmoryPage.TroopDoctrine);
+        tab.OnClick(tab);
+        TroopDoctrineScreen screen = Universe.ScreenManager.FindScreen<TroopDoctrineScreen>();
+        Assert.IsNotNull(screen, "setup: the Troop Doctrine page is open");
+        screen.Update(1f / 60f);
+        return screen;
+    }
+
+    [TestMethod]
+    public void TheResolveTabsSlidersSetEachKindsShareForAttackingAndDefending()
+    {
+        TroopDoctrineScreen screen = OpenDoctrinePage();
+        FloatSlider attacking = screen.ResolveSliderForTesting(GroundMount.GroundVehicle, defending: false);
+        FloatSlider defending = screen.ResolveSliderForTesting(GroundMount.GroundVehicle, defending: true);
+        Assert.IsFalse(attacking.Visible, "the sliders show on the Resolve tab only");
+
+        screen.SlotsPanelForTesting.SelectedIndex = TroopDoctrineScreen.ResolveTab;
+        Assert.IsTrue(attacking.Visible && defending.Visible, "the Resolve tab shows them (3602, 3643)");
+        attacking.AbsoluteValue = 0.4f;
+        AssertEqual(40, screen.EditedForTesting.AttackVehiclesPercent, "a slider sets its kind's share for its side");
+        AssertEqual(TroopDoctrine.DefaultResolvePercent, screen.EditedForTesting.DefendVehiclesPercent, "and no other");
+        Assert.IsTrue(screen.HasUnexecutedChanges, "a change to execute");
+        Assert.IsTrue(screen.StatsListForTesting.AllEntries.Any(e => e.NoteForTesting == Localizer.Token(GameText.ResolveRefitsNothing)),
+                      "the Statistics say the shares refit nothing (3645)");
+        Assert.IsTrue(ResourceManager.GetTroopTemplate(TroopDoctrineScreen.KindPictureBody(Player, GroundMount.Airborne), out Troop airborne)
+                      && screen.KindPictureForTesting(GroundMount.Airborne)?.Name == airborne.IconTexture.Name, "the tab shows the race's own pictures (3644)");
+
+        ScrollList<DoctrineDesignItem> list = screen.DesignPanelForTesting.List;
+        var flat = new Array<ScrollListItemBase>();
+        foreach (DoctrineDesignItem e in list.AllEntries)
+            e.GetFlattenedVisibleExpandedEntries(flat);
+        string[] infantry = screen.EditedForTesting.Infantry.ToArray();
+        list.OnItemDoubleClicked(flat.OfType<DoctrineDesignItem>().First(e => e.Setting == Vehicle));
+        CollectionAssert.AreEqual(infantry, screen.EditedForTesting.Infantry, "a design double-clicked on the Resolve tab fills no slot");
+        list.OnItemClicked(flat.OfType<DoctrineDesignItem>().First(e => e.Setting == Vehicle));
+        Assert.IsNull(screen.HeldItemForTesting, "nor is one picked up there, with no slot to drop it in");
+
+        defending.AbsoluteValue = 0f;
+        AssertEqual(Localizer.Token(GameText.ResolveNever), defending.StyledValue, "0% reads Never");
+        defending.AbsoluteValue = TroopDoctrine.ResolvePercentStep / 100f;
+        AssertEqual("5%", defending.StyledValue, "the next step reads as a share, with no leading zero (3651)");
+
+        screen.CancelButtonForTesting.OnClick(screen.CancelButtonForTesting);
+        AssertEqual(0.001f, TroopDoctrine.DefaultResolvePercent / 100f, attacking.AbsoluteValue, "Cancel puts the sliders back");
+
+        attacking.AbsoluteValue = 0.4f;
+        screen.ExecuteButtonForTesting.OnClick(screen.ExecuteButtonForTesting);
+        Universe.InvokePendingSimThreadActions();
+        AssertEqual(40, Player.CurrentDoctrine().AttackVehiclesPercent, "Execute makes the share the Doctrine's");
+        screen.ExitScreen();
+    }
+
+    [TestMethod]
+    public void TheResolveTabShowsTheRacesOwnSoldierVehicleAndAirborneUnit()
+    {
+        GroundMount[] kinds = { GroundMount.Infantry, GroundMount.GroundVehicle, GroundMount.Airborne };
+        string[] OfKind(GroundMount kind) => ResourceManager.TroopTypes.Where(t => ResourceManager.GetTroopTemplate(t, out Troop b) && b.MountKind == kind).ToArray();
+        string[] own = kinds.Select(k => OfKind(k).Last()).ToArray();
+        var tech = new Technology { UID = "TEST_ResolvePictures" };
+        foreach (GroundMount kind in kinds)
+        {
+            string shared = OfKind(kind).First();
+            Assert.AreNotEqual(shared, OfKind(kind).Last(), $"setup: two bodies of kind {kind}");
+            tech.TroopsUnlocked.Add(new Technology.UnlockedTroop { Name = shared, Type = "ALL" });
+        }
+        for (int i = 0; i < own.Length; ++i)
+            tech.TroopsUnlocked.Add(new Technology.UnlockedTroop { Name = own[i], Type = "TEST_Race" });
+
+        string race = Player.data.Traits.ShipType;
+        ResourceManager.TechTree[tech.UID] = tech;
+        try
+        {
+            Player.data.Traits.ShipType = "TEST_Race";
+            CollectionAssert.AreEqual(own, kinds.Select(k => TroopDoctrineScreen.KindPictureBody(Player, k)).ToArray(),
+                                      "the race's own bodies, unlocked for it alone, not one unlocked for every race (3644)");
+
+            Player.data.Traits.ShipType = "TEST_NoSuchRace";
+            CollectionAssert.AreEqual(new[] { "Space Marine", "Federation Battle Tank", "Opteris Beetle Gunship" },
+                                      kinds.Select(k => TroopDoctrineScreen.KindPictureBody(Player, k)).ToArray(),
+                                      "a race with none of its own gets these");
+        }
+        finally
+        {
+            Player.data.Traits.ShipType = race;
+            ResourceManager.TechTree.Remove(tech.UID);
+        }
+    }
 }

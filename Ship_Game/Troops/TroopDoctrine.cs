@@ -38,6 +38,23 @@ namespace Ship_Game
             return Math.Clamp(percent, 0, MostResolvePercent);
         }
 
+        public void SetResolvePercent(GroundMount kind, bool defending, int percent)
+        {
+            percent = Math.Clamp(percent, 0, MostResolvePercent);
+            if (kind == GroundMount.Infantry)
+            {
+                if (defending) DefendInfantryPercent = percent;
+                else AttackInfantryPercent = percent;
+            }
+            else if (kind == GroundMount.Airborne)
+            {
+                if (defending) DefendAirbornePercent = percent;
+                else AttackAirbornePercent = percent;
+            }
+            else if (defending) DefendVehiclesPercent = percent;
+            else AttackVehiclesPercent = percent;
+        }
+
         public TroopDoctrine Clone() => new()
         {
             Infantry = (string[])Infantry.Clone(),

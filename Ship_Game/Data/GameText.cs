@@ -6874,7 +6874,7 @@ namespace Ship_Game
         GarrisonVehicleSlot = 7582,
         /// <summary>Troop Doctrine</summary>
         TroopDoctrine = 7583,
-        /// <summary>Choose the squads your ships' barracks carry and the squads your</summary>
+        /// <summary>Choose the squads your ships' barracks carry, the squads your planets'</summary>
         OpenTroopDoctrineTip = 7584,
         /// <summary>Garrison</summary>
         DoctrineGarrisonTab = 7585,
@@ -6970,6 +6970,22 @@ namespace Ship_Game
         IntrudersTip = 7631,
         /// <summary>Too wounded to attack: its squads are below their Attacking share of HP, and land as attackers only once healed above it.</summary>
         SquadsTooWoundedToAttack = 7632,
+        /// <summary>Resolve</summary>
+        DoctrineResolveTab = 7638,
+        /// <summary>Never</summary>
+        ResolveNever = 7639,
+        /// <summary>A squad in a fight falls back once its living units' HP is below its</summary>
+        ResolveNote = 7640,
+        /// <summary>Resolve changes refit no squad; they apply to every fight once executed.</summary>
+        ResolveRefitsNothing = 7641,
+        /// <summary>A squad of this kind attacking a planet falls back to the staging</summary>
+        ResolveAttackingTip = 7642,
+        /// <summary>A squad of this kind defending your planet or an ally's backs away to</summary>
+        ResolveDefendingTip = 7643,
+        /// <summary>Attacking</summary>
+        ResolveAttacking = 7644,
+        /// <summary>Defending</summary>
+        ResolveDefending = 7645,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

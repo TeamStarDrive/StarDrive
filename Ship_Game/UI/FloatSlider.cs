@@ -161,11 +161,11 @@ namespace Ship_Game
                 {
                     case SliderStyle.Decimal:  value = ((int)Math.Round(AbsoluteValue)).ToString(); break;
                     case SliderStyle.Decimal1: value = (AbsoluteValue).String(1);                   break;
-                    case SliderStyle.Percent:  value = (AbsoluteValue * 100f).ToString("00") + "%"; break;
+                    case SliderStyle.Percent:  value = (AbsoluteValue * 100f).ToString("0") + "%"; break;
                     default:                   value = RelativeValue.String(2); break;
                 }
 
-                if (ZeroString.IsValid && AbsoluteValue < 1)
+                if (ZeroString.IsValid && (Style == SliderStyle.Percent ? AbsoluteValue * 100f : AbsoluteValue) < 1f)
                     value = ZeroString.Text;
 
                 return value;
