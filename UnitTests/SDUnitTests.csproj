@@ -259,6 +259,7 @@
     <Compile Include="Troops\GroundWeaponTests.cs" />
     <Compile Include="Troops\TroopDesignTests.cs" />
     <Compile Include="Troops\VanillaGroundContentTests.cs" />
+    <Compile Include="Troops\FieldCrashTests.cs" />
     <Compile Include="Troops\FieldSetup.cs" />
     <Compile Include="Troops\GroundFightTests.cs" />
     <Compile Include="Troops\ShotFlightTests.cs" />
@@ -286,6 +287,7 @@
     <Compile Include="Troops\SalvoTests.cs" />
     <Compile Include="Troops\SoftHardDamageTests.cs" />
     <Compile Include="Troops\GroundBeamTests.cs" />
+    <Compile Include="Troops\GroundBombingTests.cs" />
     <Compile Include="Troops\GroundRetreatTests.cs" />
     <Compile Include="Troops\GroundLandingRuleTests.cs" />
     <Compile Include="Troops\GroundFightRecordTests.cs" />
@@ -423,6 +425,7 @@
     <Compile Include="UI\TroopsTabTests.cs" />
     <Compile Include="UI\ZoomedTileViewTests.cs" />
     <Compile Include="UI\ZoomedTileUnitsTests.cs" />
+    <Compile Include="UI\FieldRubbleTests.cs" />
     <Compile Include="UI\ZoomedTileShotsTests.cs" />
     <Compile Include="Universe\GameSpeedRampTests.cs" />
     <Compile Include="Universe\CameraProjectionTests.cs" />

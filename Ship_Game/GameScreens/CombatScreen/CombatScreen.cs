@@ -265,6 +265,12 @@ namespace Ship_Game
                 AddExplosion(tile.ClickRect, 4);
         }
 
+        public void PlayFieldBurst(Vector2 spot, float radius, bool sound)
+        {
+            if (ZoomShown)
+                ZoomedTile.Shots.Burst(spot, radius, Clock, sound);
+        }
+
         public void PlayGroundShot(in GroundShot shot)
         {
             Troop shooter = shot.ShooterTroop;

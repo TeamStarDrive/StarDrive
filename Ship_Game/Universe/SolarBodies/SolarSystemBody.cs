@@ -50,11 +50,16 @@ namespace Ship_Game
         public float Rotation;
         public PlanetGridSquare TargetTile;
         public Planet Surface;
+        public bool OnField;
+        public Vector2 FieldSpot;
+
+        public const float AimScatter = 5f;
 
         public void DamageColonySurface(Bomb bomb)
         {
-            int softDamage  = (int)bomb.Owner.Random.Float(bomb.TroopDamageMin, bomb.TroopDamageMax);
-            int hardDamage  = (int)bomb.Owner.Random.Float(bomb.HardDamageMin, bomb.HardDamageMax);
+            float softDamage = bomb.Owner.Random.Float(bomb.TroopDamageMin, bomb.TroopDamageMax);
+            float hardDamage = bomb.Owner.Random.Float(bomb.HardDamageMin, bomb.HardDamageMax);
+            float planetDamage = bomb.PlanetDamage;
             float popKilled = bomb.PopKilled;
             float envDamage = bomb.FertilityDamage;
 
@@ -64,36 +69,39 @@ namespace Ship_Game
                 envDamage *= 0.1f;
             }
 
-            DamageTroops(softDamage, bomb.Owner);
-            DamageTile(hardDamage);
+            if (OnField)
+                BurstOnField(softDamage, hardDamage, bomb.BurstRadius, bomb.Owner);
+            else
+                DamageTroops(softDamage, hardDamage, bomb.BurstRadius, bomb.Owner);
+            DamageTile(planetDamage);
             DamageBuildings(hardDamage, bomb.ShipLevel);
-            TryCreateVolcano(hardDamage);
+            TryCreateVolcano(planetDamage);
             Surface.ApplyBombEnvEffects(popKilled, envDamage, bomb.Owner); // Fertility and pop loss
-            Surface.AddBombingIntensity(hardDamage*2);
+            Surface.AddBombingIntensity((int)(planetDamage * 2f));
         }
 
-        void TryCreateVolcano(int hardDamage)
+        void TryCreateVolcano(float planetDamage)
         {
-            if (Surface.Random.RollDice((hardDamage / 10f).UpperBound(0.4f * Surface.Universe.P.VolcanicActivity)))
+            if (Surface.Random.RollDice((planetDamage / 10f).UpperBound(0.4f * Surface.Universe.P.VolcanicActivity)))
                 TargetTile.CreateVolcano(Surface);
         }
 
-        private void DamageTile(int hardDamage)
+        private void DamageTile(float planetDamage)
         {
             // Damage biospheres first
             if (TargetTile.Biosphere)
             {
-                DamageBioSpheres(hardDamage);
+                DamageBioSpheres(planetDamage);
             }
             else if (TargetTile.Habitable)
             {
                 float destroyThreshold = TargetTile.BuildingOnTile ? 0.25f : 0.5f; // Lower chance to destroy a tile if there is a building on it
-                if (Surface.Random.RollDice(hardDamage * destroyThreshold))
+                if (Surface.Random.RollDice(planetDamage * destroyThreshold))
                     Surface.DestroyTile(TargetTile); // Tile becomes un-habitable and any building on it is destroyed immediately
             }
         }
 
-        private void DamageBioSpheres(int damage)
+        private void DamageBioSpheres(float damage)
         {
             if (TargetTile.Biosphere && Surface.Random.RollDice(damage * 20))
             {
@@ -103,7 +111,13 @@ namespace Ship_Game
             }
         }
 
-        internal void DamageTroops(int damage, Empire bombOwner)
+        public static bool Bombable(Troop troop, Empire bomber)
+            => troop is { IsDead: false, Units: not null } && GroundFight.AtWar(bomber, troop.Loyalty) && !troop.IsAirborne;
+
+        public static float SquadShareHit(float radius)
+            => (100f * (radius / GroundFight.StartSpread) * (radius / GroundFight.StartSpread)).UpperBound(100f);
+
+        internal void DamageTroops(float softDamage, float hardDamage, float radius, Empire bomber)
         {
             if (TargetTile.CombatBuildingOnTile)
                 return;
@@ -111,48 +125,74 @@ namespace Ship_Game
             Troop[] troops = Surface.Troops.TroopsSafeToRead(out int count);
             int hostile = 0;
             for (int i = 0; i < count; ++i)
-                if (troops[i] != null && !troops[i].IsDead && GroundFight.AtWar(bombOwner, troops[i].Loyalty))
+                if (Bombable(troops[i], bomber))
                     ++hostile;
             if (hostile == 0)
                 return;
 
+            float share = SquadShareHit(radius);
             int pick = Surface.Random.Int(0, hostile - 1);
             for (int i = 0; i < count; ++i)
             {
                 Troop troop = troops[i];
-                if (troop == null || troop.IsDead || !GroundFight.AtWar(bombOwner, troop.Loyalty) || pick-- != 0)
+                if (!Bombable(troop, bomber) || pick-- != 0)
                     continue;
-                BombTroop(troop, damage);
+                float damage = troop.IsVehicle ? hardDamage : softDamage;
+                Array<TroopUnit> units = troop.Units;
+                for (int u = 0; u < units.Count; ++u)
+                    if (units[u].Alive && Surface.Random.RollDice(share))
+                        HitUnit(troop, units[u], damage);
                 if (troop.IsDead)
                     Surface.Troops.TryRemoveTroop(troop, quiet: true);
                 return;
             }
         }
 
-        void BombTroop(Troop troop, int damage)
+        internal void BurstOnField(float softDamage, float hardDamage, float radius, Empire bomber)
         {
-            if (troop.Units == null)
-                return;
-
-            int troopHitChance = 50 - troop.Level*4;
-
-            float damagePerUnit = damage / (float)troop.TotalUnits;
-            for (int u = 0; u < troop.Units.Count; ++u)
+            Troop[] troops = Surface.Troops.TroopsSafeToRead(out int count);
+            float reach = radius * radius;
+            bool anyDead = false;
+            for (int i = 0; i < count; ++i)
             {
-                TroopUnit unit = troop.Units[u];
-                if (!unit.Alive || !Surface.Random.RollDice(troopHitChance))
+                Troop troop = troops[i];
+                if (!Bombable(troop, bomber))
                     continue;
-
-                float rest = troop.SoakWithShield(unit, damagePerUnit * Troop.HPPerStrength);
-                float dealt = rest - troop.ArmorOf(unit);
-                if (dealt > 0f)
-                    troop.DamageUnit(unit, dealt);
+                float damage = troop.IsVehicle ? hardDamage : softDamage;
+                if (damage <= 0f)
+                    continue;
+                Array<TroopUnit> units = troop.Units;
+                for (int u = 0; u < units.Count; ++u)
+                {
+                    TroopUnit unit = units[u];
+                    if (!unit.Alive || GroundFight.InStaging(unit))
+                        continue;
+                    float dx = unit.X - FieldSpot.X, dy = unit.Y - FieldSpot.Y;
+                    if (dx * dx + dy * dy <= reach)
+                        HitUnit(troop, unit, damage);
+                }
+                anyDead |= troop.IsDead;
             }
+
+            if (!anyDead)
+                return;
+            for (int i = count - 1; i >= 0; --i)
+                if (troops[i] is { IsDead: true } dead && GroundFight.AtWar(bomber, dead.Loyalty))
+                    Surface.Troops.TryRemoveTroop(dead, quiet: true);
         }
 
-        internal void DamageBuildings(int damage, int shipLevel)
+        static void HitUnit(Troop troop, TroopUnit unit, float damage)
         {
-            if (!TargetTile.BuildingOnTile || TargetTile.Building.CannotBeBombed)
+            if (damage <= 0f)
+                return;
+            float dealt = troop.SoakWithShield(unit, damage) - troop.ArmorOf(unit);
+            if (dealt > 0f)
+                troop.DamageUnit(unit, dealt);
+        }
+
+        internal void DamageBuildings(float hardDamage, int shipLevel)
+        {
+            if (hardDamage <= 0f || !TargetTile.BuildingOnTile || TargetTile.Building.CannotBeBombed)
                 return;
 
             Building building = TargetTile.Building;
@@ -161,7 +201,9 @@ namespace Ship_Game
 
             if (Surface.Random.RollDice(hitChance))
             {
-                building.ApplyDamageAndRemoveIfDestroyed(Surface, damage * Building.GroundHPPerStrength);
+                float dealt = hardDamage - building.ActualGroundArmor;
+                if (dealt > 0f)
+                    building.ApplyDamageAndRemoveIfDestroyed(Surface, dealt);
             }
         }
     }

@@ -48,6 +48,7 @@ namespace Ship_Game.Gameplay
         public int BombTroopDamageMax => T.BombTroopDamageMax;
         public int BombHardDamageMin => T.BombHardDamageMin;
         public int BombHardDamageMax => T.BombHardDamageMax;
+        public float BombPlanetDamage => T.BombPlanetDamage;
         public string HardCodedAction => T.HardCodedAction;
         public float RepulsionDamage => T.RepulsionDamage;
         public float EMPDamage => T.EMPDamage;

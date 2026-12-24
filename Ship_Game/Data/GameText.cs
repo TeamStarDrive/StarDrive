@@ -7020,6 +7020,26 @@ namespace Ship_Game
         SquadsOthers = 7661,
         /// <summary>Level {0}   Strength {1}   {2}/{3} units</summary>
         SquadRowDetails = 7662,
+        /// <summary>Vs Soldiers</summary>
+        BombSoldierDamage = 7663,
+        /// <summary>The HP each enemy soldier within the bomb's burst loses on the ground</summary>
+        BombSoldierDamageTip = 7664,
+        /// <summary>Vs Vehicles</summary>
+        BombVehicleDamage = 7665,
+        /// <summary>The HP each enemy ground vehicle within the bomb's burst loses,</summary>
+        BombVehicleDamageTip = 7666,
+        /// <summary>Burst</summary>
+        BombBurstRadius = 7667,
+        /// <summary>How far the bomb's burst reaches across the ground battlefield.</summary>
+        BombBurstRadiusTip = 7668,
+        /// <summary>Pop Killed</summary>
+        BombPopulationKilled = 7669,
+        /// <summary>How many million colonists each bomb kills on a full colony once the planet's</summary>
+        BombPopulationKilledTip = 7670,
+        /// <summary>Planet Dmg</summary>
+        BombPlanetDamage = 7671,
+        /// <summary>What each bomb takes off the planet's shield, and how hard it hits</summary>
+        BombPlanetDamageTip = 7672,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

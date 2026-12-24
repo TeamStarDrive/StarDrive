@@ -94,6 +94,8 @@ namespace Ship_Game
         const int PadRim = 2;
         const string PlanetPictures = "PlanetTiles/";
         const string PadDisc = "UI/node1";
+        static readonly string[] RubblePictures = { "GroundCombat/rubble1", "GroundCombat/rubble2", "GroundCombat/rubble3" };
+        const float RubbleBaseShare = 0.25f;
         const string ShadowDisc = "UI/node";
 
         static readonly Color PadColor = new(28, 30, 34);
@@ -177,6 +179,7 @@ namespace Ship_Game
             public float Y;
             public bool InBlock;
             public bool Pad;
+            public int Rubble;
         }
 
         internal readonly Array<StandingBuilding> Standing = new();
@@ -315,6 +318,7 @@ namespace Ship_Game
             DrawGround(batch, picture);
             Shots.EnsureParticles();
             Shots.Update(clock);
+            DrawScorches(batch, clock);
             DrawFigures(batch, clock);
             batch.SafeEnd();
             Shots.DrawParticles(batch.GraphicsDevice);
@@ -632,6 +636,10 @@ namespace Ship_Game
                         Standing.Add(new StandingBuilding { Building = b, X = b.FieldX, Y = b.FieldY, InBlock = true,
                                                             Pad = GroundFight.StandsInFight(b) });
                 }
+                FieldRuin[] ruins = P.Troops.Field.Ruins;
+                for (int i = 0; i < ruins.Length; ++i)
+                    if (ruins[i].Rubble)
+                        Standing.Add(new StandingBuilding { X = ruins[i].X, Y = ruins[i].Y, Rubble = ruins[i].Picture + 1 });
             }
             else if (P.Owner != null)
             {
@@ -1034,8 +1042,44 @@ namespace Ship_Game
             return max > 0f ? (b.GroundHP / max).Clamped(0f, 1f) : 1f;
         }
 
+        void DrawRubble(SpriteBatch batch, in StandingBuilding standing)
+        {
+            SubTexture picture = ResourceManager.TextureOrNull(RubblePictures[(standing.Rubble - 1) % RubblePictures.Length]);
+            if (picture == null)
+                return;
+            Vector2 center = FieldToScreen(standing.X, standing.Y);
+            float width = BuildingSize * ScaleAt(standing.Y) * PadSize;
+            float height = width * picture.Height / picture.Width;
+            float bottom = center.Y + width * PadSquash * RubbleBaseShare;
+            batch.Draw(picture, new RectF(center.X - width / 2f, bottom - height, width, height), Color.White);
+        }
+
+        void DrawScorches(SpriteBatch batch, double clock)
+        {
+            Array<ZoomedTileShots.Scorch> scorches = Shots.Scorches;
+            if (scorches.Count == 0)
+                return;
+            SubTexture disc = ResourceManager.Texture(ShadowDisc);
+            for (int i = 0; i < scorches.Count; ++i)
+            {
+                ZoomedTileShots.Scorch scorch = scorches[i];
+                float alpha = ZoomedTileShots.ScorchAlpha(clock - scorch.Start);
+                if (alpha <= 0f)
+                    continue;
+                Vector2 center = FieldToScreen(scorch.At.X, scorch.At.Y);
+                float width = 2f * scorch.Radius * ZoomedTileShots.ScorchSpread * ScaleAt(scorch.At.Y);
+                float height = width * PadSquash;
+                batch.Draw(disc, new RectF(center.X - width / 2f, center.Y - height / 2f, width, height), Color.Black.Alpha(alpha));
+            }
+        }
+
         internal void DrawBuilding(SpriteBatch batch, in StandingBuilding standing, bool fighting)
         {
+            if (standing.Rubble > 0)
+            {
+                DrawRubble(batch, standing);
+                return;
+            }
             Building building = standing.Building;
             Vector2 center = FieldToScreen(standing.X, standing.Y);
             float size = BuildingSize * ScaleAt(standing.Y);

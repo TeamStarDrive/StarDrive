@@ -1367,11 +1367,7 @@ namespace Ship_Game
                 && TryGetCrashTile(out PlanetGridSquare crashTile)
                 && (ship.IsMeteor || !crashTile.LavaHere))
             {
-                int numTroopsSurvived = GetNumTroopSurvived(out string troopName);
-                if (ship.IsMeteor)
-                    CrashMeteor(ship, crashTile);
-                else
-                    crashTile.CrashShip(ship.Loyalty, ship.Name, troopName, numTroopsSurvived, this, ship.SurfaceArea);
+                CrashOnTile(ship, crashTile);
             }
 
             // Local Functions
@@ -1382,27 +1378,6 @@ namespace Ship_Game
                      ? Random.ItemFilter(TilesList, t => t.CanCrashHere)
                      : Random.ItemFilter(TilesList, t => t.NoBuildingOnTile);
                 return tile != null;
-            }
-
-            int GetNumTroopSurvived(out string name)
-            {
-                int numTroops = 0;
-                var ourTroops = ship.GetOurTroops();
-                name          = "";
-
-                for (int i = 0; i < ourTroops.Count; i++)
-                {
-                    Troop troop = ourTroops[i];
-                    float troopSurvival = 50 * Empire.PreferredEnvModifier(troop.Loyalty);
-                    if (Random.RollDice(troopSurvival))
-                    {
-                        numTroops += 1;
-                        if (name.IsEmpty())
-                            name = troop.Name;
-                    }
-                }
-
-                return numTroops;
             }
 
             bool TryMeteorHitShield()
@@ -1423,6 +1398,39 @@ namespace Ship_Game
                 ChangeCurrentplanetaryShield(-damage);
                 return true;
             }
+        }
+
+        internal void CrashOnTile(Ship ship, PlanetGridSquare crashTile)
+        {
+            if (Troops.Field.Fighting)
+                Universe.Screen?.QueueFieldBurst(this, GroundField.CrashSpot(crashTile), GroundField.CrashRadius(ship.SurfaceArea), sound: true);
+            GroundField.CrashOnSquads(this, crashTile, ship.SurfaceArea);
+            int numTroopsSurvived = TroopsSurvivingCrash(ship, out string troopName);
+            if (ship.IsMeteor)
+                CrashMeteor(ship, crashTile);
+            else
+                crashTile.CrashShip(ship.Loyalty, ship.Name, troopName, numTroopsSurvived, this, ship.SurfaceArea);
+        }
+
+        int TroopsSurvivingCrash(Ship ship, out string name)
+        {
+            int numTroops = 0;
+            var ourTroops = ship.GetOurTroops();
+            name          = "";
+
+            for (int i = 0; i < ourTroops.Count; i++)
+            {
+                Troop troop = ourTroops[i];
+                float troopSurvival = 50 * Empire.PreferredEnvModifier(troop.Loyalty);
+                if (Random.RollDice(troopSurvival))
+                {
+                    numTroops += 1;
+                    if (name.IsEmpty())
+                        name = troop.Name;
+                }
+            }
+
+            return numTroops;
         }
 
         void CrashMeteor(Ship meteor, PlanetGridSquare tile)

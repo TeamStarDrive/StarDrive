@@ -425,7 +425,8 @@ public class ZoomedTileShotsTests : StarDriveTest
         Shots.Update(10.0);
         AssertEqual(0, Shots.Fires.Count, "setup: it stands");
 
-        fort.GroundHP = 0f;
+        fort.ApplyGroundDamage(Homeworld, fort.GroundHP);
+        Assert.IsFalse(Homeworld.HoldsBuilding(fort), "setup: destroyed");
         Shots.Update(10.1);
         AssertEqual(1, Shots.Fires.Count, "it burns once it is down");
         AssertEqual(0.001f, fort.FieldX, Shots.Fires[0].At.X, "where it stands in the buildings' block");
@@ -557,10 +558,13 @@ public class ZoomedTileShotsTests : StarDriveTest
 
         View.Open();
         bomb.PlayCombatScreenEffects(Homeworld, new OrbitalDrop { TargetTile = tile });
+        Universe.PreUpdate(new UpdateTimes(1f / 60f, 0f), false, false);
         AssertEqual(0, Screen.GridExplosions, "a bomb shows nothing under the open field");
 
         View.Close();
         bomb.PlayCombatScreenEffects(Homeworld, new OrbitalDrop { TargetTile = tile });
+        AssertEqual(0, Screen.GridExplosions, "the bomb's impact is queued for the screen, not added from the sim thread");
+        Universe.PreUpdate(new UpdateTimes(1f / 60f, 0f), false, false);
         AssertEqual(1, Screen.GridExplosions, "with the field closed, it shows on the grid");
     }
 

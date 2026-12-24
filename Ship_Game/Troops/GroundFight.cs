@@ -369,6 +369,7 @@ namespace Ship_Game
             GroundField field = planet.Troops.Field;
             field.Record?.End(planet);
             field.Fighting = false;
+            field.ClearRuins();
             Array<Troop> troops = planet.Troops.FieldTroops;
             for (int i = 0; i < troops.Count; ++i)
             {

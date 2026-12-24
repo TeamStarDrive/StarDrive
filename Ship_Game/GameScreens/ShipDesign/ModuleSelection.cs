@@ -305,11 +305,40 @@ namespace Ship_Game
             {
                 DrawModuleStats(batch, mod, modTitlePos, starty);
             }
+            else if (mod.ModuleType == ShipModuleType.Bomb)
+            {
+                DrawBombStats(modTitlePos, mod, mod.InstalledWeapon, starty);
+            }
             else
             {
                 DrawWeaponStats(batch, modTitlePos, mod, mod.InstalledWeapon, starty);
             }
         }
+
+        void DrawBombStats(Vector2 cursor, ShipModule m, Weapon w, float startY)
+        {
+            DrawStat(ref cursor, GameText.Cost, m.ActualCost(Universe), GameText.IndicatesTheProductionCostOf);
+            DrawStat(ref cursor, GameText.Mass2, m.GetActualMass(Player, 1), GameText.TT_Mass);
+            DrawStat(ref cursor, GameText.Health, m.ActualMaxHealth, GameText.AModulesHealthRepresentsHow);
+            DrawStat(ref cursor, GameText.Power, -m.PowerDraw, GameText.IndicatesHowMuchPowerThis);
+            DrawStat(ref cursor, GameText.BombSoldierDamage, BombSoldierDamage(w.T), GameText.BombSoldierDamageTip);
+            DrawStat(ref cursor, GameText.BombVehicleDamage, BombVehicleDamage(w.T), GameText.BombVehicleDamageTip);
+            DrawStat(ref cursor, GameText.BombBurstRadius, Bomb.BurstRadiusOf(w.T), GameText.BombBurstRadiusTip);
+
+            cursor.X += 152f;
+            cursor.Y = startY;
+            DrawStat(ref cursor, GameText.BombPopulationKilled, BombPopulationKilled(w.T), GameText.BombPopulationKilledTip);
+            DrawStat(ref cursor, GameText.BombPlanetDamage, w.T.BombPlanetDamage, GameText.BombPlanetDamageTip);
+            DrawStat(ref cursor, GameText.Delay, w.NetFireDelay, GameText.TimeBetweenShots);
+            DrawStat(ref cursor, "Ord / Shot", WeaponTemplate.OrdnancePerShot(w), GameText.IndicatesTheAmountOfOrdnance);
+            DrawStat(ref cursor, GameText.Ordnance, m.OrdinanceCapacity, GameText.IndicatesTheAmountOfOrdnance2);
+        }
+
+        internal static float BombSoldierDamage(IWeaponTemplate bomb) => (bomb.BombTroopDamageMin + bomb.BombTroopDamageMax) / 2f;
+
+        internal static float BombVehicleDamage(IWeaponTemplate bomb) => (bomb.BombHardDamageMin + bomb.BombHardDamageMax) / 2f;
+
+        internal static float BombPopulationKilled(IWeaponTemplate bomb) => bomb.BombPopulationKillPerHit * 1000f;
 
         void DrawStat(ref Vector2 cursor, LocalizedText text, float stat, LocalizedText toolTipId, bool isPercent = false)
         {

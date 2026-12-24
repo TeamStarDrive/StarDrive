@@ -742,41 +742,6 @@ public class GroundFightTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ABombRollsForEachSoldierAndArmorCountsAgainstIt()
-    {
-        PlanetGridSquare target = EmptyTile(Homeworld);
-        Troop marines = Place("Space Marine", Enemy);
-        var drop = new OrbitalDrop { TargetTile = target, Surface = Homeworld };
-        for (int i = 0; i < 40 && !marines.Units.Any(u => u.Alive && u.HP < marines.UnitMaxHP); ++i)
-            drop.DamageTroops(5, Player);
-        Assert.IsTrue(marines.Units.Any(u => u.Alive && (marines.UnitMaxHP - u.HP).AlmostEqual(50f / 12f, 0.001f)),
-                      "a bomb of 5 over 12 soldiers is 5/12 of a strength point: a hit soldier loses 4.17 HP");
-        Assert.IsTrue(marines.Units.All(u => !u.Alive || (marines.UnitMaxHP - u.HP).AlmostEqual(0f, 0.001f)
-                                          || (marines.UnitMaxHP - u.HP).AlmostEqual(50f / 12f, 0.001f)),
-                      "and every soldier hit loses the same, a second hit killing him");
-        Assert.IsTrue(Homeworld.Troops.TryRemoveTroop(marines), "setup: the marines leave");
-
-        Troop tanks = Place("Spider Tank", Enemy);
-        AssertEqual(3, tanks.TotalUnits, "setup: a squad of 3 tanks");
-        tanks.UnitArmor = 10;
-        for (int i = 0; i < 20; ++i)
-            drop.DamageTroops(3, Player);
-        AssertEqual(0.001f, tanks.MaxHP, tanks.HP, "3 over 3 tanks is 10 HP each, no more than an armor of 10 at the tanks' full share");
-
-        tanks.UnitArmor = 2;
-        for (int i = 0; i < 40 && tanks.Units.All(u => u.HP >= tanks.UnitMaxHP); ++i)
-            drop.DamageTroops(3, Player);
-        Assert.IsTrue(tanks.Units.Any(u => u.HP < tanks.UnitMaxHP), "setup: a bomb hit some tanks");
-        Assert.IsTrue(tanks.Units.All(u => (tanks.UnitMaxHP - u.HP).AlmostEqual(0f, 0.001f)
-                                        || (tanks.UnitMaxHP - u.HP).AlmostEqual(8f, 0.001f)),
-                      "a hit tank loses 10 HP less its armor of 2, its squad weighing a unit for each tank");
-
-        for (int i = 0; i < 60 && Homeworld.Troops.Contains(tanks); ++i)
-            drop.DamageTroops(1000, Player);
-        Assert.IsFalse(Homeworld.Troops.Contains(tanks), "a squad bombed to its last tank leaves the planet");
-    }
-
-    [TestMethod]
     public void ThePanelsShowTheSquadsAndBuildingsDamagePerSecondArmorWeaponsAndUnits()
     {
         AddWeapon(Gun, damage: 2f, hit: 50f);

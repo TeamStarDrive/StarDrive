@@ -402,11 +402,10 @@ public class GroundShieldTests : StarDriveTest
         Troop marines = Squad(Marines(Shield), Enemy);
         Homeworld.AddTroop(marines);
         var drop = new OrbitalDrop { TargetTile = tile, Surface = Homeworld };
-        for (int i = 0; i < 40 && marines.Units.All(u => u.ShieldSpent <= 0f); ++i)
-            drop.DamageTroops(4, Player);
-        Assert.IsTrue(marines.Units.Any(u => u.ShieldSpent > 0f), "setup: a bomb hit some soldiers");
+        drop.DamageTroops(4f, 4f, GroundFight.StartSpread, Player);
+        Assert.IsTrue(marines.Units.All(u => u.ShieldSpent > 0f), "setup: the bomb hit every soldier");
         Assert.IsTrue(marines.Units.All(u => u.HP.AlmostEqual(marines.UnitMaxHP, 0.001f)),
-                      "a bomb's share smaller than a soldier's shield is all spent on the shield");
+                      "a bomb no stronger than a soldier's shield is all spent on the shield");
     }
 
     [TestMethod]

@@ -365,7 +365,7 @@ public partial class Planet
         return false;
     }
 
-    public void DestroyBuildingOn(PlanetGridSquare tile) //  => RemoveBuildingFromPlanet(null, tile, refund:false);
+    public void DestroyBuildingOn(PlanetGridSquare tile, bool rubble = true) //  => RemoveBuildingFromPlanet(null, tile, refund:false);
     {
         Building b = tile.Building;
         if (b == null)
@@ -377,7 +377,8 @@ public partial class Planet
            return;
         }
 
-        ClearBuildingFromTileAndUpdate(b, tile);
+        if (ClearBuildingFromTileAndUpdate(b, tile))
+            Troops.Field.LeaveRuin(b, rubble);
     }
 
     public void DestroyBuilding(Building b) => RemoveBuildingFromPlanet(b, refund:false);
@@ -401,6 +402,8 @@ public partial class Planet
             return false;
         if (refund)
             Owner?.RefundCreditsPostRemoval(b);
+        else
+            Troops.Field.LeaveRuin(b);
         return true;
     }
 

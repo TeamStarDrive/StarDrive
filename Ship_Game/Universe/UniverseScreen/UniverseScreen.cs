@@ -261,6 +261,31 @@ namespace Ship_Game
             });
         }
 
+        public void QueueFieldBurst(Planet planet, Vector2 spot, float radius, bool sound)
+        {
+            if (!LookingAtPlanet || workersPanel is not CombatScreen viewed || viewed.P != planet)
+                return;
+            RunOnNextFrame(() =>
+            {
+                if (LookingAtPlanet && workersPanel is CombatScreen screen && screen.P == planet)
+                    screen.PlayFieldBurst(spot, radius, sound);
+            });
+        }
+
+        public void QueueBombImpact(Planet planet, PlanetGridSquare tile, bool onField, Vector2 spot, float radius)
+        {
+            if (!LookingAtPlanet || workersPanel is not CombatScreen viewed || viewed.P != planet)
+                return;
+            RunOnNextFrame(() =>
+            {
+                if (!LookingAtPlanet || workersPanel is not CombatScreen screen || screen.P != planet)
+                    return;
+                screen.PlayBombImpact(tile);
+                if (onField)
+                    screen.PlayFieldBurst(spot, radius, sound: false);
+            });
+        }
+
         // NOTE: this relies on MaxCamHeight and UniverseSize
         void ResetLighting(bool forceReset)
         {

@@ -16,6 +16,33 @@ namespace Ship_Game
         public bool MeetPending = true;
         public float MeetTimer;
         public volatile GroundFightRecord Record;
+        public volatile FieldRuin[] Ruins = Array.Empty<FieldRuin>();
+
+        public const int RuinPictures = 3;
+        readonly object RuinLock = new();
+        int RuinsMade;
+
+        public void LeaveRuin(Building b, bool rubble = true)
+        {
+            if (!Fighting || !b.IsAttackable || !(b.FieldX > 0f))
+                return;
+            lock (RuinLock)
+            {
+                FieldRuin[] ruins = Ruins;
+                var more = new FieldRuin[ruins.Length + 1];
+                Array.Copy(ruins, more, ruins.Length);
+                more[ruins.Length] = new FieldRuin(++RuinsMade, b.FieldX, b.FieldY, RuinPicture(b.FieldX, b.FieldY), rubble);
+                Ruins = more;
+            }
+        }
+
+        public void ClearRuins()
+        {
+            lock (RuinLock)
+                Ruins = Array.Empty<FieldRuin>();
+        }
+
+        public static int RuinPicture(float x, float y) => (int)((uint)((int)(x * 7f) * 31 + (int)(y * 7f)) % RuinPictures);
 
         UnitGrid GridOrNull;
         public UnitGrid Grid => GridOrNull ??= new();
@@ -35,6 +62,49 @@ namespace Ship_Game
             float x = GroundFight.StagingWidth + (tile.X + 0.5f) * GroundFight.BattleWidth * TileSpotsShare / SolarSystemBody.TileMaxX;
             float y = (tile.Y + 0.5f) * GroundFight.FieldDepth / SolarSystemBody.TileMaxY;
             return new Vector2(x, y);
+        }
+
+        public static float CrashRadius(float surfaceArea) => 5f + MathF.Sqrt(Math.Max(surfaceArea, 0f)) / 2f;
+
+        public static Vector2 CrashSpot(PlanetGridSquare tile)
+        {
+            Building b = tile.Building;
+            return GroundFight.StandsInFight(b) && b.FieldX > 0f ? new Vector2(b.FieldX, b.FieldY) : TileSpot(tile);
+        }
+
+        public static void CrashOnSquads(Planet planet, PlanetGridSquare tile, float surfaceArea)
+        {
+            if (!planet.Troops.Field.Fighting)
+                return;
+
+            Vector2 spot = CrashSpot(tile);
+            float radius = CrashRadius(surfaceArea);
+            float reach = radius * radius;
+            Troop[] troops = planet.Troops.TroopsSafeToRead(out int count);
+            bool anyDead = false;
+            for (int i = 0; i < count; ++i)
+            {
+                Troop troop = troops[i];
+                if (troop is not { IsDead: false, Units: not null } || troop.IsAirborne)
+                    continue;
+                Array<TroopUnit> units = troop.Units;
+                for (int u = 0; u < units.Count; ++u)
+                {
+                    TroopUnit unit = units[u];
+                    if (!unit.Alive || GroundFight.InStaging(unit))
+                        continue;
+                    float dx = unit.X - spot.X, dy = unit.Y - spot.Y;
+                    if (dx * dx + dy * dy <= reach)
+                        troop.DamageUnit(unit, unit.HP);
+                }
+                anyDead |= troop.IsDead;
+            }
+
+            if (!anyDead)
+                return;
+            for (int i = count - 1; i >= 0; --i)
+                if (troops[i] is { IsDead: true } dead)
+                    planet.Troops.TryRemoveTroop(dead, quiet: true);
         }
 
         public static Building BlockBuilding(PlanetGridSquare tile, out bool armed)
@@ -144,6 +214,24 @@ namespace Ship_Game
                     front = Math.Min(front, b.FieldX - GroundFight.BuildingRadius);
             }
             return front;
+        }
+    }
+
+    public readonly struct FieldRuin
+    {
+        public readonly int Id;
+        public readonly float X;
+        public readonly float Y;
+        public readonly int Picture;
+        public readonly bool Rubble;
+
+        public FieldRuin(int id, float x, float y, int picture, bool rubble)
+        {
+            Id = id;
+            X = x;
+            Y = y;
+            Picture = picture;
+            Rubble = rubble;
         }
     }
 

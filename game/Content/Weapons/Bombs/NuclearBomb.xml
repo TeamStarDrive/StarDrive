@@ -35,7 +35,7 @@
   <Scale>0.25</Scale>
   <MuzzleFlash>Yes</MuzzleFlash>
   <ProjectileSpeed>2000</ProjectileSpeed>
-  <ExplosionRadius>75</ExplosionRadius> <!-- This Projectile Explodes -->
+  <ExplosionRadius>5</ExplosionRadius> <!-- This Projectile Explodes -->
   
   <ProjectileTexturePath>projTear_03_orange</ProjectileTexturePath>
   <ModelPath>projTear</ModelPath>
@@ -48,9 +48,10 @@
 
 
   <BombPopulationKillPerHit>.025</BombPopulationKillPerHit>
-  <BombTroopDamageMax>1</BombTroopDamageMax>
-  <BombTroopDamageMin>1</BombTroopDamageMin>
-  <BombHardDamageMin>1</BombHardDamageMin>
-  <BombHardDamageMax>1</BombHardDamageMax>
+  <BombTroopDamageMax>4</BombTroopDamageMax>
+  <BombTroopDamageMin>4</BombTroopDamageMin>
+  <BombHardDamageMin>60</BombHardDamageMin>
+  <BombHardDamageMax>60</BombHardDamageMax>
+  <BombPlanetDamage>1</BombPlanetDamage>
 
 </Weapon>

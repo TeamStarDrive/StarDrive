@@ -10868,7 +10868,7 @@ YouHaveUnsavedChangesSave:
  GER: "Du hast deine Änderungen noch nicht gespeichert. Sollen sie vor Beendigung des Programms gespeichert werden?"
 IndicatesThisTroopsExperienceLevel:
  Id: 2138
- ENG: "Indicates this troop's experience level, from 0 to 10. Each level adds 5% to its units' maximum HP and weapon damage and 1 point to their critical hit chance, takes 1.5 points off the 15% of their chance their shots lose on the move, and takes 4 points off a bomb's 50% chance to hit each of them."
+ ENG: "Indicates this troop's experience level, from 0 to 10. Each level adds 5% to its units' maximum HP and weapon damage and 1 point to their critical hit chance, and takes 1.5 points off the 15% of their chance their shots lose on the move."
 Difficulty:
  Id: 2139
  ENG: "Difficulty"
@@ -22900,6 +22900,36 @@ SquadsOthers:
 SquadRowDetails:
  Id: 7662
  ENG: "Level {0}   Strength {1}   {2}/{3} units"
+BombSoldierDamage:
+ Id: 7663
+ ENG: "Vs Soldiers"
+BombSoldierDamageTip:
+ Id: 7664
+ ENG: "The HP each enemy soldier within the bomb's burst loses on the ground battlefield, taken from its personal shield first, then less its armor. Airborne units and those in the staging area are never hit, nor your own troops, your allies' or those of empires at peace with you."
+BombVehicleDamage:
+ Id: 7665
+ ENG: "Vs Vehicles"
+BombVehicleDamageTip:
+ Id: 7666
+ ENG: "The HP each enemy ground vehicle within the bomb's burst loses, taken from its shield first, then less its armor, and a building the bomb hits loses, less the building's armor."
+BombBurstRadius:
+ Id: 7667
+ ENG: "Burst"
+BombBurstRadiusTip:
+ Id: 7668
+ ENG: "How far the bomb's burst reaches across the ground battlefield. Every enemy ground unit within it is hit, except airborne units and those in the staging area."
+BombPopulationKilled:
+ Id: 7669
+ ENG: "Pop Killed"
+BombPopulationKilledTip:
+ Id: 7670
+ ENG: "How many million colonists each bomb kills on a full colony once the planet's shields are down. A colony over its maximum loses more and one less full loses fewer, down to half as many, but one a quarter full or less loses the whole number. A bomb on an uninhabitable tile kills a quarter as many."
+BombPlanetDamage:
+ Id: 7671
+ ENG: "Planet Dmg"
+BombPlanetDamageTip:
+ Id: 7672
+ ENG: "What each bomb takes off the planet's shield, and how hard it hits the land beneath: it may wreck a tile, break biospheres or raise a volcano, and makes healing troops and repairing buildings there harder."
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"

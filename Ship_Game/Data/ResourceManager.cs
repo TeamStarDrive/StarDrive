@@ -2962,6 +2962,8 @@ namespace Ship_Game
             GroundWeaponsDict[w.UID] = w;
         }
 
+        internal static void AddWeaponForTesting(WeaponTemplate w) => WeaponsDict[w.UID] = w;
+        internal static void RemoveWeaponForTesting(string uid) => WeaponsDict.Remove(uid);
         internal static void AddGroundWeaponForTesting(WeaponTemplate w) => AddGroundWeapon(w);
         internal static void RemoveGroundWeaponForTesting(string uid) => GroundWeaponsDict.Remove(uid);
 

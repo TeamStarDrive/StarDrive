@@ -70,6 +70,11 @@ namespace Ship_Game
         const float WreckSmokeScale = 0.9f;
         const float WreckLeastSmoke = 0.25f;
         public const float WreckLift = 1f;
+        public const float ScorchSeconds = 20f;
+        public const float ScorchDarkness = 0.75f;
+        public const float ScorchSpread = 1.4f;
+        const float BurstSizePerRadius = 0.35f;
+        const int BurstParticlesPerRadius = 3;
         const string Glow = "projTear_03_orange";
         const string NoArt = "blank";
         const string DefaultHitEffect = "Kinetic_Hit_Armor";
@@ -96,6 +101,13 @@ namespace Ship_Game
             public double Start;
             public float FlamesOwed;
             public float SmokeOwed;
+        }
+
+        public struct Scorch
+        {
+            public Vector2 At;
+            public float Radius;
+            public double Start;
         }
 
         struct Beam
@@ -142,9 +154,10 @@ namespace Ship_Game
         public readonly Map<TroopUnit, double> ShieldHits = new();
         readonly Array<TroopUnit> FadedShields = new();
         public readonly Array<Fire> Fires = new();
+        public readonly Array<Scorch> Scorches = new();
         readonly Random Jitter = new();
         ZoomedTileParticles Particles;
-        readonly Array<Building> StandingBuildings = new();
+        int BurnedRuin;
         int Frame;
         double LastClock = double.NaN;
         internal int FireCuesPlayed;
@@ -276,6 +289,9 @@ namespace Ship_Game
             for (int i = Impacts.Count - 1; i >= 0; --i)
                 if (clock - Impacts[i].Start > ImpactRecordTime)
                     Impacts.RemoveAt(i);
+            for (int i = Scorches.Count - 1; i >= 0; --i)
+                if (clock - Scorches[i].Start >= ScorchSeconds)
+                    Scorches.RemoveAt(i);
             if (ShieldHits.Count > 0)
             {
                 foreach (KeyValuePair<TroopUnit, double> hit in ShieldHits)
@@ -636,22 +652,31 @@ namespace Ship_Game
 
         void UpdateBuildings()
         {
-            Planet planet = View.Planet;
-            bool fighting = FieldState.Fighting;
-            for (int i = 0; i < StandingBuildings.Count; ++i)
+            FieldRuin[] ruins = FieldState.Ruins;
+            for (int i = 0; i < ruins.Length; ++i)
             {
-                Building b = StandingBuildings[i];
-                if (!GroundFight.StandsInFight(b) && fighting)
-                    AddFire(new Vector2(b.FieldX, b.FieldY), double.PositiveInfinity, BuildingFireSize, untilFightEnds: true);
+                if (ruins[i].Id <= BurnedRuin)
+                    continue;
+                AddFire(new Vector2(ruins[i].X, ruins[i].Y), double.PositiveInfinity, BuildingFireSize, untilFightEnds: true);
+                BurnedRuin = ruins[i].Id;
             }
+        }
 
-            StandingBuildings.Clear();
-            if (planet.Owner == null)
+        public static float ScorchAlpha(double age) => age >= ScorchSeconds ? 0f : ScorchDarkness * (1f - (float)(age / ScorchSeconds));
+
+        public void Burst(Vector2 at, float radius, double clock, bool sound)
+        {
+            float size = radius * BurstSizePerRadius;
+            int particles = Math.Max(1, (int)(radius * BurstParticlesPerRadius));
+            Impacts.Add(new ImpactRecord { Kind = Impact.Explosion, At = at, Start = clock });
+            Scorches.Add(new Scorch { At = at, Radius = radius, Start = clock });
+            Emit(Particles?.Manager.Explosion, at, particles, size, Vector2.Zero, Color.White);
+            Emit(Particles?.Manager.Flash, at, 1, FlashScale * size, Vector2.Zero, Color.White);
+            Emit(Particles?.Smoke, at, particles, size, new Vector2(0f, -SmokeRise), Color.White);
+            if (!sound || clock - ImpactSoundAt < SoundInterval)
                 return;
-            ReadOnlySpan<Building> buildings = planet.Buildings;
-            for (int i = 0; i < buildings.Length; ++i)
-                if (GroundFight.StandsInFight(buildings[i]))
-                    StandingBuildings.Add(buildings[i]);
+            ImpactSoundAt = clock;
+            GameAudio.PlaySfxAsync(ExplosionSound);
         }
 
         void UpdateFires(double clock, float dt)

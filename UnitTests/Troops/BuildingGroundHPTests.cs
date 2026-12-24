@@ -6,9 +6,9 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// A building has HP only, its GroundHP, in place of a Strength and a CombatStrength (3459, 3460): a bomb takes 40 HP a
-/// point of its damage off it and a turn's repair gives back 40 HP a point, the pace bombing and repair had (3462), and
-/// the AI counts a combat building's HP in strength points of 40 HP each.
+/// A building has HP only, its GroundHP, in place of a Strength and a CombatStrength (3459, 3460): a bomb takes its hard
+/// damage less the building's armor off it (3688, 3691), a turn's repair gives back 40 HP a point, the pace repair had
+/// (3462), and the AI counts a combat building's HP in strength points of 40 HP each.
 /// </summary>
 [TestClass]
 public class BuildingGroundHPTests : StarDriveTest
@@ -30,15 +30,20 @@ public class BuildingGroundHPTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ABombTakesFortyHPAPointOfItsDamageOffABuilding()
+    public void ABombTakesItsHardDamageLessTheBuildingsArmorOffABuilding()
     {
         Building b = PlainBuildingOnAnEmptyTile(out PlanetGridSquare tile);
         b.Defense = 0;
         b.GroundHP = 1000f;
+        int armor = b.ActualGroundArmor;
+        Assert.IsTrue(armor > 0, "setup: the building has armor");
         var drop = new OrbitalDrop { TargetTile = tile, Surface = Homeworld };
         for (int i = 0; i < 100 && b.GroundHP >= 1000f; ++i)
-            drop.DamageBuildings(3, shipLevel: 9);
-        AssertEqual(0.001f, 1000f - 3 * 40f, b.GroundHP, "a bomb's 3 points of damage take 120 HP");
+            drop.DamageBuildings(100f, shipLevel: 9);
+        AssertEqual(0.001f, 1000f - (100f - armor), b.GroundHP, "a bomb of 100 hard damage takes 100 less the building's armor");
+        for (int i = 0; i < 20; ++i)
+            drop.DamageBuildings(armor, shipLevel: 9);
+        AssertEqual(0.001f, 1000f - (100f - armor), b.GroundHP, "one no stronger than the armor takes nothing");
     }
 
     [TestMethod]

@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3676 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3714 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -46,6 +46,12 @@ for phase 6 and not built yet, and the numbers may change in later balance passe
   soldier, 200 a ground vehicle or 120 an airborne one (3471).
 - Vanilla ground weapons and troop designs load in every mod, even one that turns vanilla weapons off; a mod replaces
   one with a file of the same name (2921 A).
+- **Bombs**: a bomb's `BombTroopDamageMin`/`Max` and `BombHardDamageMin`/`Max` are now the HP each soldier, and each
+  vehicle or building, in its burst loses, no longer points shared out over a squad (vanilla's Nuclear Bomb 4 and 60);
+  its `ExplosionRadius` is the burst's radius on the field, in field units, 5 when left out (vanilla's 5, where it was
+  75 in space units: a bomb that keeps 75 bursts across most of the field); and the new `BombPlanetDamage` takes the
+  planet's shield down, wrecks tiles and biospheres, raises volcanoes and adds bombing intensity as the old hard damage
+  did, so a mod's old `BombHardDamage` values go there (3688-3692).
 - Optional: **premade designs for the AI** in a `GroundUnitsDesigns` folder, which load as ship designs do (below,
   3188).
 
@@ -433,7 +439,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   Smugglers 10, Planet Fortification's resist 1, and the Gun Emplacement 7 and 1 (3521); and `ZoomedPicture` (an optional picture for the zoomed view, a path under
   Textures).
 - `GroundHP`: the building's HP (3459, 3460), 200 when left out; vanilla's are the balance sheet's (3521). Troops' hits take off their damage less its armor, a
-  bomb takes off 40 HP for each point of its damage and a turn's repair gives back 40 HP a point, up to its
+  bomb its hard damage less the same armor (3688, 3691), and a turn's repair gives back 40 HP a point, up to its
   `GroundHP` (3462); the AI counts a combat building as one strength point for each 40 of its HP.
 - `Attackable`: `true` for a building troops fight (3461), false when left out. It stands in the fight until it is
   destroyed, has field weapon slots and counts as military. Saved games take it from the building's file. The old
@@ -629,10 +635,45 @@ A tech unlocks pieces as it unlocks ground weapons:
   is at war with now; it has no sight of squads it never fought.
 - A squad landing on another empire's planet takes the damage of its buildings' landing defenses
   (`InvadeInjurePoints`) and waits for the planet's next ground turn to launch.
-- Until bombing on the field is designed (phase 6, 3308, 3318): a bomb on a combat building's tile hits the
-  building and no squad; on any other tile it hits one squad at war with the bomber, picked at random on the whole
-  planet, and rolls for each of its soldiers; a hit takes his share of the bomb's damage from his shield first, then
-  as HP, less his armor (2980 A, 3179, 3471). Meteors and crashing ships kill no squad.
+- Bombing on the field (3681-3696). Once a planet's shields are down, a bomb dropped during a fight on the field aims
+  at a ground unit at war with the bomber on the battlefield, out of the staging area, picked at random, or, with none
+  there, at a combat building, and lands within 5 of it if it rolls under its bomber's hit chance, 85% plus the ship's
+  level, times its health, and anywhere on the battlefield if not (3681, 3695). It bursts across its weapon's
+  `ExplosionRadius`, in field units, 5 when it has none (3692, 3696), and every ground unit at war with the bomber
+  within the burst, outside the staging area (3695), takes the bomb's whole damage, a soldier its `BombTroopDamage`
+  and a ground vehicle its `BombHardDamage`, from his shield first, then as HP less his armor; airborne units, the
+  bomber's own squads, its allies' and those of empires at peace with it are never hit (2944 A, 3179, 3682). A squad
+  bombed to its last unit leaves the planet. A burst that covers a combat building strikes that building's tile, any
+  other burst a random tile without one (3681).
+- With no fight on the field, a bomb lands on a tile as before, a combat building's tile when no squad at war with the
+  bomber is on the planet. On a tile without a combat building it hits one squad at war with the bomber, picked at
+  random among those not airborne, each of its units at the share of a squad its burst covers, the burst's radius over
+  a squad's spread of 8, squared: 39% at a radius of 5 (3687).
+- On the tile it strikes, a bomb hits the building there at 50% plus 5% a level of its bomber, less the building's
+  `Defense`, from 10% to 95%, taking off its `BombHardDamage` less the building's `GroundArmor` (3684, 3691); it
+  kills population and lowers fertility, a quarter of it and a tenth on an uninhabitable tile, as before. Its
+  `BombPlanetDamage` comes off the planet's shield while the shield holds, and once it is down wrecks tiles, breaks
+  biospheres, raises volcanoes and adds bombing intensity, each point of it as a point of hard damage did before
+  (3690). Vanilla's Nuclear Bomb deals 4 to soldiers and 60 to vehicles and buildings, its planet damage 1; Death
+  Spores deal 6 to soldiers and nothing to vehicles, buildings or the planet; vanilla's three bombs burst across 5
+  (3688, 3689, 3692).
+- A meteor or a ship crashing on the planet during a fight bursts on the field at its crash tile's spot, or at the
+  place of the combat building it falls on, across 5 plus half the square root of its surface area, and kills every
+  ground unit inside, of any side, whatever its shield and armor; airborne units and the staging area are out of its
+  reach (3685, 3694, 3713). Only a crash that comes down bursts: one the planet's crash roll lets leave a crater or a
+  crash site, so a ship that burns up, a meteor its shield stops and a crash past the planet's crash sites (5, 10 for
+  meteors) kill no squad (3712). With no fight on the field it kills no squad (3697). The crater, the crash site and the
+  troops that survive the crash stay as before.
+- What the field shows of it (3686, 3710, 3711): a combat building destroyed during a fight leaves a ruin in its place,
+  one of three burnt heaps of rubble picked by its spot, on the bare ground with no pad or rim, burning with fire and
+  smoke until the fight ends, and the field opened later shows them too; a scrapped building leaves none, nor one
+  destroyed with no fight. A ship's wreck that takes a combat building's place (3302) burns there with the building's
+  fire and smoke but no rubble over it (3720). The ruins are not saved. A bomb's burst or a crash's explodes on the
+  field in view and leaves a black scorch, 1.4 times as wide as the burst and at 75% at first, which fades away
+  over 20 s (3714).
+- The ship designer's panel for a bomb bay gives the bomb's own numbers in place of a space weapon's (3693): its damage
+  to soldiers and to vehicles and buildings, the middle of each range, its burst, the millions of colonists it kills at
+  most, its planet damage, its delay and the ordnance a bomb costs.
 - The planet falls when none of the owner's squads and no combat building is left, and holds when no invader is
   left (3274). Squads at war with each other fight on, so an ally of the owner still at war with an invader keeps
   it from falling, while one at peace with the invaders does not and launches when the planet changes hands.
@@ -844,8 +885,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   squads healing aboard ships without a sickbay and 10 HP a turn on planets (3297, designed by 3588-3625, 3627-3629,
   3631-3638, 3643-3645, 3650-3655; falling back on the field, the landing rule, healing and the Resolve tab are
   built). Premade troop designs for each race at its tech tiers (3581).
-- Bombing on the field (3318).
-- Air defense in place of landing injuries (3525, 3529).
+- Bombing on the field (3318, designed by 3681-3697, 3710-3714, 3720 and 3721; built: the bombs' rules, meteors and
+  crashing ships, and what the player sees).
+- Air defense in place of landing injuries (3525, 3529, designed by 3698-3709).
 - The AI-only galaxy probe (2969 A, 3532), with the AI's ship-technology check (3335 B) and the AI's balance notes
   from phase 5 (3557), once bombing and air defense are in.
 - Last, the Codex and tooltips for phases 4, 5 and 6 (3292, 3339).
@@ -919,7 +961,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 2923 B | A unit fires at a random enemy unit or building on its tile, and keeps it as its target until it dies. |
 | 2924 A | A shot hits or misses the moment it is fired. Its flight is drawn in phase 3 and changes nothing, so the fight has no projectile speed. |
 | 2925 A | A combat building has armor 0.75, as today's hard targets get. |
-| 2926 A | A bomb rolls for each unit on its tile: 50% less 4 per level, a quarter of that for the bomber's own units. A hit unit takes the bomb's troop damage divided by its squad's unit count, less its armor. [Revised by 2944 A and 2980 A.] |
+| 2926 A | A bomb rolls for each unit on its tile: 50% less 4 per level, a quarter of that for the bomber's own units. A hit unit takes the bomb's troop damage divided by its squad's unit count, less its armor. [Revised by 2944 A and 2980 A; replaced by 3682: no roll, the whole damage.] |
 | 2927 A | In step 3 the troop panels on the colony and combat screens show the squad's weapon, its damage per second, armor and units in place of Soft Attack, Hard Attack and Range. |
 | 2933 A | A squad cannot leave a tile with a fight; it fights to the end. |
 | 2934 A | Range technologies do not apply to ground weapons: each keeps the range in its file. Damage technologies do apply. |
@@ -966,7 +1008,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 2976 A | Once in range, a unit keeps closing in at half its speed until it reaches its full-chance distance (half its range), firing whenever its weapon is ready (Gilad: half speed). Melee units are unaffected. [To the effective range since 3101; at full speed since 3254.] |
 | 2977 A | A building's default pick judges "strongest" (2910 A) by damage per second after hit chance at 30 units from it, half the tile's depth, where attackers end up after closing in (2976 A): the falloff counts, so a short-range weapon such as the Plasma Cannon, or a melee weapon, ranks below longer-range cannons. |
 | 2978 A | After a Jupiter fixes PR merges, `saturn-1.70` moves forward to `main` while it has no commits of its own (2026-12-13: cc328667f to 8a0344e73, PR #587); the phase 1 branch takes `main` once, just before phase 1 merges into `saturn-1.70`. |
-| 2980 A | A bomb's share of damage for each unit becomes HP (10 for each point of the bomb's troop damage) before the unit's armor comes off, so armor counts the same against bombs as against shots. The whole bombing process is reviewed once the feature is complete (Gilad, 2026-12-13). |
+| 2980 A | A bomb's share of damage for each unit becomes HP (10 for each point of the bomb's troop damage) before the unit's armor comes off, so armor counts the same against bombs as against shots. The whole bombing process is reviewed once the feature is complete (Gilad, 2026-12-13). [Replaced by 3682 and 3688: a unit in a burst takes the bomb's whole damage, in HP.] |
 | 2981 A | Boarding keeps using the squad's strength rating (2966 A), so a squad's weapons count there too and a wounded squad keeps more of its strength than its HP alone. Boarding is reworked once the feature is complete (Gilad, 2026-12-13). [Replaced by 3565 in phase 6.] |
 | 2982 A | Before the phase 1 PR: 2980 A, the third-party troop test that mixed HP and strength, and the text leftovers (1966 deleted, tooltip 7305, Codex 100130). The review's other findings wait for later (see Phase 1, the PR review's leftovers). |
 | 2984 | A tile with an active fight pulses its tint (2985 A) on the combat screen (Gilad, 2026-12-13). |
@@ -1287,7 +1329,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3305 | When the defenders are gone and only allied invaders are left, the one with the most squads left takes the planet, and on a tie the one that landed first. Replaces 2820 A's rule of the most tiles held (Gilad, 2026-12-18). |
 | 3306 | B: every living unit on the field, airborne ones included, has a black outline so it stands out on any ground: its sprite drawn in black behind itself, 1 px off on each of the four diagonals, as the game draws outlined text. Fallen bodies and wrecks have none (Gilad, 2026-12-18; over a drop shadow 2 px down and right, both together, and a soft halo, from a sheet on a green and an ice planet). |
 | 3307 | A colony keeps training queued troops when its side is full, as in Jupiter: the queue counts two squads for each tile without a combat building, less every squad on the planet, and drops a queued troop only when that is used up; a finished troop with no room on its side launches to orbit (Gilad, 2026-12-19). Room on the field stays 3301's for landing, rebasing and refits. |
-| 3308 | Until bombing on the field is designed (phase 5, step 1c): meteors and crashing ships kill no squad, a bomb on a combat building's tile hits no squad, and a bomb on any other tile hits one squad at war with the bomber, picked at random on the planet. A point to return to (Gilad, 2026-12-19). [Moved to phase 6 by 3318.] |
+| 3308 | Until bombing on the field is designed (phase 5, step 1c): meteors and crashing ships kill no squad, a bomb on a combat building's tile hits no squad, and a bomb on any other tile hits one squad at war with the bomber, picked at random on the planet. A point to return to (Gilad, 2026-12-19). [Moved to phase 6 by 3318; replaced by 3681-3697.] |
 | 3309 | The Codex entries and tooltips that phase 5 step 1a makes wrong are fixed with phase 4's and 5's in step 3, under 3292 (Gilad, 2026-12-19). |
 | 3310 | A: at peace the combat screen shows the tile grid beside its side panels. When a fight starts on the planet, or when the screen opens during one, it switches at once to the field over the whole screen, with the panels folded into a bar under the game's top bar (3299): Land All, Launch All, Bombard and an In Orbit button that drops the In Orbit list under it. A click on the grid of a planet with squads opens the field too. Escape, a right click or the field's close button brings back the grid and its panels, and the field does not open by itself again until the next fight starts; once a fight is over the field stays until it is closed. While a squad is dragged from the In Orbit list the field stays, and dropping the squad anywhere lands it, entering at its side's edge (Gilad, 2026-12-19; over C, the field at all times with the grid deleted, and B, A with the field growing out of the grid over half a second). [Amended by 3314 and 3315: a click on the grid no longer opens the field, and squads land by a double click, not by dragging. Amended by 3319: Escape leaves the combat screen. Amended by 3385: the switch is a dive of 0.9 s, and 2 s after a fight is over the field dives back to the grid by itself. Amended by 3390: a fade and a rise in place of the dive. Amended by 3395: no bar; the assets panel stays at the top left over the field.] |
 | 3311 | The field is fitted to the screen instead of scrolling: the whole 250 x 120 under the bar, 7.25 px a field unit on a 1920 x 1080 screen, a soldier's frame 49 px. Amends 3299's 8.2 px and scrolling (Gilad, 2026-12-19: "the size of the map should change to fit that resolution"; over scrolling with the mouse at the screen's edge or the keys, a scroll bar, and dragging the field). |
@@ -1423,7 +1465,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3459 | Buildings have HP only, as ground units do, with no `Strength` or `CombatStrength`: 40 times today's `Strength`, 4 times the field's 10 HP a point (Gilad, 2026-12-21). |
 | 3460 | The field is `GroundHP`, beside `GroundArmor` (Gilad, 2026-12-21). |
 | 3461 | A true/false `Attackable` marks a building troops fight, in place of a `CombatStrength` above 0, on the same 18 vanilla buildings. Standing in the fight, having field weapon slots and counting as military follow from it as they followed from `CombatStrength` (Gilad, 2026-12-21). |
-| 3462 | Bombs' damage to buildings and buildings' repair are multiplied by 40, so bombing and repair keep today's pace until phase 6 reworks bombing (Gilad, 2026-12-21). |
+| 3462 | Bombs' damage to buildings and buildings' repair are multiplied by 40, so bombing and repair keep today's pace until phase 6 reworks bombing (Gilad, 2026-12-21). [Amended by 3688 and 3691: a bomb takes its hard damage less the building's armor; repair keeps 40 HP a point.] |
 | 3463 | A mod's old `Strength` and `CombatStrength` are not read in place of `GroundHP` and `Attackable` (Gilad, 2026-12-21). |
 | 3464 | The squad strength rating and the AI's choice of armor and gear count armor against a reference shot of the new scale, one for each kind of target: 12 against soldiers and 60 against vehicles. The squad references scale with the new HP and damage, 200 HP and 10 damage a second, when the vanilla values come in, so a fresh Space Marine squad keeps its rating (Gilad, 2026-12-21). [Amended by 3517: with part 4's values it rates about 26, and that stands.] |
 | 3465 | A hit no stronger than the armor is deflected, and only a critical hit skips armor; so the rating counts what of the reference shot gets past the armor plus its critical hits, 5% of shots, at full damage, in place of letting a tenth of any shot through (Gilad, 2026-12-21). |
@@ -1596,6 +1638,42 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3674 | B: the HP and units graphs draw a line for each empire in its color; over A, mirrored bands as in the strength graph (Gilad, 2026-12-24). |
 | 3675 | B: a right click on the Battle or Troops tab closes the colony screen, as a right click does on its other panels and on an empty tile; over A, the tabs taking it as the grid takes one on a squad or a building. Found by part 2's review: during a fight the screen opens on the Battle tab, where a right click on the grid's biospheres had been taken (Gilad, 2026-12-24). |
 | 3676 | B: the Troops tab gets no Launch All; the governor panel's Defense tab already has Launch All Troops and Launch One Troop. Over A, a second Launch All on the screen, and C, moving the Defense tab's buttons under the list (Gilad, 2026-12-24). |
+| 3681 | B: during a fight on the field a bomb aims at a ground unit at war with the bomber on the battlefield, or, with none there, at a combat building, and lands within 5 of it on its bomber's hit chance as before, anywhere on the battlefield otherwise. A burst that covers a combat building strikes that building's tile, any other a random tile without one; with no fight a bomb picks a tile as before. Over A, each tile a part of the field, which left the ground under a combat building's tile to no tile (Gilad, 2026-12-24). |
+| 3682 | A: every ground unit at war with the bomber within a burst's radius takes the bomb's whole damage, no longer a share of it split over its squad: a soldier its soft damage, a ground vehicle and a building its hard damage, through shield and armor; airborne units are never hit, the bomber's side is spared (2944 A), and the roll each soldier made (2926 A) is dropped. Over B, keeping the roll (Gilad, 2026-12-24). |
+| 3683 | Troops are to stand up to bombs better than vehicles, so the soft damage is the lower; the bombs' XMLs take the numbers, chosen from a sheet of how fast a bomber wears down a squad and a building (Gilad, 2026-12-24). |
+| 3684 | The rest of a bomb's work stays: population, fertility, biospheres, wrecked tiles, volcanoes, bombing intensity and the building on the tile it strikes, with that building's Defense roll (Gilad, 2026-12-24). |
+| 3685 | A: meteors and crashing ships burst on the field and hit every ground unit there, of any side, by their size; over B, leaving them hitting no squad (Gilad, 2026-12-24). [Numbers by 3694.] |
+| 3686 | A: a combat building destroyed during a fight leaves rubble in its place on the field, with fire and smoke, until the fight ends, a picture only, giving no cover, while it leaves the colony grid at once; the bursts are drawn on the field, an explosion and a scorch that fades. The rubble comes from a few pictures of our own in the ChatGPT look, one picked for each building and sized to it; over B, the building's own picture darkened and cut down, and C, the crater icons (Gilad, 2026-12-24). |
+| 3687 | A: with no fight on the field, a bomb hits one squad at war with the bomber, picked at random as before, each of its ground units at the share of a squad its burst covers, 39% at radius 5; over B, squads hit only in a fight, which would spare a garrison bombed before the landing (Gilad, 2026-12-24). |
+| 3688 | The Nuclear Bomb deals 4 to soldiers and 60 to vehicles and buildings; at one bomb a bay every 4 s, a 6-bay bomber deals about two thirds of a Space Marine squad's fire to soldiers in Flak Vests (Gilad, 2026-12-24). |
+| 3689 | Death Spores deal 6 to soldiers and nothing to vehicles and buildings (Gilad, 2026-12-24). |
+| 3690 | A: a new weapon field, `BombPlanetDamage`, keeps the planet's part at its pace: the shield it takes down, the tiles it wrecks, the biospheres it breaks, the volcanoes it raises and the bombing intensity it adds, each point of it as a point of hard damage did before; the Nuclear Bomb's is 1, Death Spores' 0. Over B, all of them growing with the new hard damage, which would take 60 points off a planet's shield a bomb and stop healing and repair on a bombed planet (Gilad, 2026-12-24). |
+| 3691 | A: a building's `GroundArmor` counts against a bomb, as it does against shots; over B, not, as before (Gilad, 2026-12-24). |
+| 3692 | A bomb's burst radius is its weapon's `ExplosionRadius`, in field units, 5 for vanilla's three bombs (5 too for a bomb that has none, 3696); a bomb bay never fires in space and a bomb's space rating is nil, so space play does not change (Gilad, 2026-12-24). |
+| 3693 | A: the ship designer's bomb bay panel shows the bomb's own stats, its damage to soldiers and to vehicles and buildings, its burst radius and the population it kills, in place of a space weapon's, in step 4; over B, waiting for step 5 (Gilad, 2026-12-24). |
+| 3694 | A: a meteor or a crashing ship bursts at its crash tile's spot on the field, or its combat building's place, across 5 plus half the square root of its surface area, and kills every ground unit inside, of any side, whatever its shield and armor; buildings as before. Over B, 2 HP a point of its surface area less armor (Gilad, 2026-12-24). |
+| 3695 | A bomb neither aims at nor hits a unit in the staging area; bombs fall on the battlefield (Gilad, 2026-12-24). |
+| 3696 | A bomb weapon with no `ExplosionRadius` bursts across 5; a mod's bomb that keeps its old space radius of 75 bursts across most of the field, as the mod section warns (Gilad, 2026-12-24). |
+| 3697 | B: a meteor or a crashing ship with no fight on the field kills no squad, as before; over A, one squad hit as a bomb hits one with no fight (Gilad, 2026-12-24). |
+| 3698 | A: air defense rolls for every craft that lands one squad on a hostile planet: assault shuttles, single troop ships and the tactical view's drop. Transporters are not intercepted, but beam troops down only once the planet's shields are down. Over B, assault shuttles only (Gilad, 2026-12-24). |
+| 3699 | A: a planet's intercept chance is at most 75%, so an invasion is never hopeless and bombing its air defense first pays (Gilad, 2026-12-24). |
+| 3700 | A: only standing buildings intercept, so one destroyed by bombs or troops stops at once (Gilad, 2026-12-24). |
+| 3701 | B: on the field an attacker's shuttle flies 5 s, in from the right and slowing down, pitching so its front turns toward the camera, to land in the staging area, its squad held aboard until it lands; it stays 1 s on the ground and takes 2 s to take off, with no interception on the take-off. In space the shuttle stays down inside the planet meanwhile and comes back up as it takes off. Over A, the field drawn from the space landing's own 2 + 1 + 2 s (Gilad, 2026-12-24). |
+| 3702 | A: each race's shuttle is a painted side view in the ChatGPT look, from its assault shuttle hull, with 3 or 4 frames of it turning round to land and smoke from its engines (Gilad, 2026-12-24). |
+| 3703 | A shuttle shot down falls sideways onto the field at a random place, explodes, deals some damage to whatever it hits there and stays as a wreck with smoke until the fight ends; three blackened shuttle wrecks from ChatGPT serve every race (Gilad, 2026-12-24). |
+| 3704 | A: a defender's shuttle lands at the rightmost column of the combat buildings, behind them; over B, the front line (Gilad, 2026-12-24). |
+| 3705 | The planet panel's injury number becomes its intercept chance, and the Land and Land All tooltips and each row of the assets panel's Space tab give a squad's chance after its level (Gilad, 2026-12-24). |
+| 3706 | The AI counts its expected losses to air defense when sizing an invasion, from the buildings it has seen only (no godsight); step 4c's probe checks it (Gilad, 2026-12-24). |
+| 3707 | Vanilla's intercept chances come from a sheet first, as the bombs' damage did, for the Gun Emplacement, Planetary Shield, Planet Fortification and World Bubble, the buildings with landing injuries today (Gilad, 2026-12-24). |
+| 3708 | Only armed buildings intercept, firing flak barrages at the sky while an enemy shuttle comes in, hit or not; an unarmed building with an intercept chance adds nothing, and a mod's gets a warning in the log at load (Gilad, 2026-12-24). |
+| 3709 | Air defense replaces landing injuries: a building's intercept chance in percent, a new field, adds to its planet's; each hostile landing craft rolls once against it, less 5% of it for each level of the squad aboard (50% becomes 45% at level 2 and 40% at level 4), and a hit destroys the craft and its squad; `InvadeInjurePoints` goes. An attacker's shuttle lands in the staging area and its squad steps out, a defender's lands at the buildings, and both take off straight up (Gilad's sketch, 2026-12-24, numbered after the questions it raised). |
+| 3710 | The rubble of a combat building destroyed in a fight lies on the bare ground: the pad's dark disc and its rim in the owner's color go with the building (Gilad, 2026-12-24). |
+| 3711 | C: the three heaps of rubble are burnt dark, at 40% of their brightness and mostly grey, their embers keeping their glow; over A, 70%, and B, 55% (Gilad, 2026-12-24). |
+| 3712 | A: only a crash that comes down bursts on the field, one the planet's crash roll lets leave a crater or a crash site; a ship that burns up, a meteor its shield stops and a crash past the planet's crash sites kill no squad. Over B, every crash (Gilad, 2026-12-24). |
+| 3713 | A: a crash's burst does not reach airborne units or the staging area, as a bomb's does not (3695); over B, it kills them too (Gilad, 2026-12-24). |
+| 3714 | B: a burst's scorch is black, at 75% at first, and 1.4 times as wide as the burst, fading over 20 s; over A, 55% and the burst's own size, and C, dark brown earth (Gilad, 2026-12-24, from the preview sheet). |
+| 3720 | A, with smoke: a ship's wreck that takes a combat building's place on the field during a fight (3302) leaves no rubble over it, while the building's fire and smoke still rise there until the fight ends; over B, the rubble drawn over the wreck (Gilad, 2026-12-24, from part 3's review). |
+| 3721 | A: a bomb's explosion on the combat screen's grid is queued to the screen with its burst on the field, no longer added from the sim thread while the screen draws its explosions; over B, left as it was (Gilad, 2026-12-24, from part 3's review). |
 
 ## How ground combat worked before Saturn
 
@@ -1720,6 +1798,7 @@ Bombs land only on tiles the bomber and its allies do not hold (2821 A). A hit s
 combat buildings, and a miss lands on any tile the bomber's side does not hold. The bomber's own troops are never hit.
 A hit unit loses its share of the bomb's damage as HP, less its armor, as from a shot (2980 A).
 Everything else a bomb does (population, biosphere, fertility, buildings) stays as today.
+[Replaced in phase 6, step 4, by bombing on the field (3681-3696); see the current state.]
 
 ## What the player sees
 
@@ -2428,10 +2507,8 @@ bombs' damage to buildings and buildings' repair are 40 times today's (3462).
 
 Open (2026-12-18):
 - 3467-3470 were settled in the balance pass (2026-12-22) and built in step 4c part 4.
-- Bombing on the field (phase 6, 3318). A point to return to (3308): until then meteors and crashing ships kill no squad, a
-  bomb on a combat building's tile hits no squad, and a bomb on any other tile hits one squad at war with the bomber,
-  picked at random on the planet; a bomber aims at the tiles without a combat building while a squad at war with it
-  is on the planet, and at the combat buildings otherwise.
+- Bombing on the field (phase 6, 3318): designed by 3681-3697, 3710-3714, 3720 and 3721 and built in phase 6's step 4,
+  in place of 3308's stand-in rule.
 - Built in 1b, to check in play: the combat screen switching to the field when a fight starts (3310), the field
   fitted to the screen (3311), the assets panel over it (3395), the units' outline (3306), and events' buildings
   and wrecks on the field (3302, 3312). A squad does not walk to an event yet (3304): the event goes off at
@@ -2491,7 +2568,7 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - The ship info panel's Intruders view: the tug of war with the defenses shaded, and the defenses' own bar (3568,
     3572); flashes on the hull of a ship with a fight aboard (3571). Built in part 5, in the look of the preview's A:
     the player's side green and its foes red, the title in the boarders' color.
-- [ ] **2. Retreat.** A badly wounded squad may fall back into the staging area and launch to space from there (3297).
+- [x] **2. Retreat.** A badly wounded squad may fall back into the staging area and launch to space from there (3297).
   Designed 2026-12-24 (3588-3625, 3627-3629, 3631-3638, 3643-3645, 3650-3655):
   - A squad in the fight falls back on its own once its living units' HP is below its share of the squad's full HP,
     its dead counting as lost (3589, 3622). Falling back is automatic; there is no button (3614).
@@ -2530,7 +2607,7 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     part 1's review fixes, built; part 2, the landing rule with 3624 and 3625, built; part 3, healing with 3631-3633,
     3636 and 3637, built; then 3634's fix on its own, with 3635 and 3652-3655, built; part 4, the Resolve tab, built from the preview
     sheet's D (3643-3645, 3650, 3651).
-- [ ] **3. The troops tab and battle progress on the colony screen** (3298, 3530; 3b merged into 3 by 3663).
+- [x] **3. The troops tab and battle progress on the colony screen** (3298, 3530; 3b merged into 3 by 3663).
   Designed 2026-12-24 (3656-3663, 3668-3674):
   - The colony screen's grid panel gets a Battle tab and a Troops tab beside Colony (3656, 3663).
   - Battle: grayed out with a tooltip while there is no fight to show, opened during a fight and switched to once
@@ -2543,11 +2620,47 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - Troops: a scroll list of both sides' squads, the defenders first, each defender with a Launch button grayed out
     while it cannot launch, the attackers without one, each row in its squad's empire color (3663, 3669, 3671).
   - The plan: part 1, the record, built; part 2, the Battle tab, built; part 3, the Troops tab, built.
-- [ ] **4. Bombing on the field.** How a bomb, a meteor and a crashing ship hit the squads on the field; until then
-  3308's rule holds. From phase 5, step 1c (3318).
-- [ ] **4b. Air defense** in place of landing injuries (3525, 3529): assault shuttles and troop shuttles land in the
-  staging area under a barrage of fire, and some may be destroyed, by the level of the planet's air defense. Its
-  design to follow; until then the landing injuries of `InvadeInjurePoints` stay.
+- [x] **4. Bombing on the field.** How a bomb, a meteor and a crashing ship hit the squads on the field. From phase 5,
+  step 1c (3318); designed 2026-12-24 (3681-3697, 3710-3714, 3720, 3721):
+  - In a fight a bomb aims at an enemy ground unit on the battlefield, or a combat building when none is there, and
+    lands within 5 of it, a miss anywhere on the battlefield; it bursts across its `ExplosionRadius`, 5 for vanilla's
+    bombs, every enemy ground unit within taking its whole damage, soft for soldiers and hard for vehicles, airborne
+    units never; a burst on a combat building strikes its tile, any other a tile without one (3681, 3682, 3692).
+    Measured in a fight on a homeworld (a throwaway probe): a burst of 5 takes in about 4 soldiers, squads standing
+    close, and up to 1.3 vehicles when half the squads are vehicles, 0.1 to 0.5 in mixed fights.
+  - With no fight, a bomb hits one squad at war with the bomber, each ground unit at the burst's share, 39% (3687).
+  - Buildings take the hard damage less their armor, after their Defense roll (3684, 3691); a new `BombPlanetDamage`
+    keeps the shield, tiles, biospheres, volcanoes and bombing intensity at their pace (3690).
+  - Vanilla: the Nuclear Bomb 4 soft, 60 hard, planet damage 1; Death Spores 6 soft, no hard (3683, 3688, 3689). A
+    vanilla bomber carries 4 to 8 bays, one bomb a bay every 4 s.
+  - Meteors and crashing ships burst at their tile's spot on the field, or their combat building's place, across 5
+    plus half the square root of their surface area, killing every ground unit there of any side (3685, 3694); with
+    no fight they kill no squad (3697).
+  - A combat building destroyed in a fight leaves rubble on the field, with fire and smoke, until the fight ends (3686),
+    a ship's wreck taking its place burning there with no rubble (3720); the bursts are drawn, an explosion and a fading
+    scorch; the ship designer's bomb bay panel shows the bomb's own stats (3693). Gilad's three ChatGPT heaps are in
+    `sd_textures\groundcombat\chatgpt\Rubble`.
+  - The plan: part 1, the bombs' rules, built; part 2, meteors and crashing ships, built; part 3, what the player sees,
+    built: the ruins kept by the field (not saved, cleared when the fight ends) and drawn as rubble with their fire, the
+    bursts sent to the field in view and their scorches, and the bomb bay panel with ten texts, 7663-7672. The rubble
+    pictures are Gilad's three ChatGPT heaps, cut at `--halo 110` (150 left ChatGPT's pale shadow, and
+    `clear_shadows.py` took dark pixels) and burnt by `rubble_textures.py` into `Textures/GroundCombat/rubble1-3`.
+- [ ] **4b. Air defense** in place of landing injuries (3525, 3529), designed 2026-12-24 (3698-3709):
+  - A building's intercept chance in percent, a new field, adds to its planet's, only armed standing buildings
+    counting, at most 75% (3699, 3700, 3708, 3709). Every hostile landing craft, an assault shuttle, a single troop
+    ship or the tactical view's drop, rolls once against it, less 5% of it a level of its squad, and a hit destroys the
+    craft and its squad (3698, 3709). Transporters are not intercepted but beam troops down only once the planet's
+    shields are down (3698). `InvadeInjurePoints` goes.
+  - On the field an attacker's shuttle flies in from the right for 5 s, slowing and turning its front toward the
+    camera, lands in the staging area with its squad held aboard, waits 1 s and takes 2 s to take off straight up, with
+    no interception then; a defender's lands at the rightmost column of buildings (3701, 3704). Meanwhile the shuttle
+    stays down inside the planet in space. The armed interceptors fire flak barrages at the sky during the approach
+    (3708). A shuttle shot down falls sideways at a random place on the field, explodes, deals some damage there and
+    stays as a smoking wreck until the fight ends (3703).
+  - Art: each race's shuttle in a side view with 3 or 4 frames turning to land and engine smoke (3702); three
+    blackened shuttle wrecks for every race (3703).
+  - The planet panel, the Land and Land All tooltips and the Space tab's rows give the chance (3705); the AI counts its
+    expected losses (3706); vanilla's chances come from a sheet (3707).
 - [ ] **4b2. Race troop designs** (3581), before the probe so it measures what the AI will field: premade designs for
   each race's bodies at its tech tiers, in vanilla's `GroundUnitsDesigns` folder, which loads them and builds each
   once every piece in it is unlocked (3188, 3189). About 24 bodies at 3 or 4 tiers, written from a table by a script
@@ -2648,6 +2761,22 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     squad its sickbays do not reach and 5 HP for a vehicle squad, sickbays healing infantry only, in space combat too
     and none while boarders are aboard (3603, 3608, 3631, 3633). The planets' healing in Squads and Weapons
     (`CodexGroundCombatSquadsText`) gives no amount and stays true with 3604.
+
+  From phase 6, step 4 (3681-3696):
+  - Bombardment (`CodexGroundCombatBombardmentText`): its "Troops and buildings" paragraph has each bomb pick "a tile
+    your side does not hold" and hit "every unit of each enemy squad there", "a higher-level squad less often", each
+    unit "its share of the bomb's damage". Now, in a fight, a bomb bursts on the field among the enemy's ground units,
+    or on a combat building when none is there, every enemy ground unit within the burst taking its whole damage, a
+    soldier the bomb's damage to troops and a vehicle its hard damage, airborne units never; with no fight it hits one
+    squad, about two in five of its units (3681, 3682, 3687); a building it hits loses the hard damage less its armor
+    (3691). Its "Shields" paragraph, "the harder a bomb hits, the faster they fall": a bomb's planet damage takes the
+    shield down, the Nuclear Bomb's still 1 a bomb (3690).
+  - The ship designer's bomb bay panel (3693, part 3): its five tooltips, 7664, 7666, 7668, 7670 and 7672, get rows in
+    `CodexHooks.yaml` linking to Bombardment, and Bombardment says what the field shows: the rubble and its fire until
+    the fight ends, and the scorch a burst leaves (3686).
+  - Squads and Weapons (`CodexGroundCombatSquadsText`), "Experience": each level "makes them harder for bombs to hit";
+    a squad's level no longer counts against bombs (3682). The level's own tooltip (`IndicatesThisTroopsExperienceLevel`,
+    English only) was rewritten in part 1 and is off this list.
 
   From phase 5, step 3f (found 2026-12-20):
   - The Battle (`CodexGroundCombatBattleText`), "Combat buildings": "Its weapon slots fire the vehicle weapons its

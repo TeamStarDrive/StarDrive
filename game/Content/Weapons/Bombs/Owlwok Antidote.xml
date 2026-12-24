@@ -34,7 +34,7 @@
   <Scale>0.25</Scale>
   <MuzzleFlash>Yes</MuzzleFlash>
   <ProjectileSpeed>2700</ProjectileSpeed>
-  <ExplosionRadius>75</ExplosionRadius> <!-- This Projectile Explodes -->
+  <ExplosionRadius>5</ExplosionRadius> <!-- This Projectile Explodes -->
   
   <ProjectileTexturePath>projTear_03_orange</ProjectileTexturePath>
   <ModelPath>projTear</ModelPath>
@@ -51,5 +51,6 @@
   <BombTroopDamageMin>0</BombTroopDamageMin>
   <BombHardDamageMin>0</BombHardDamageMin>
   <BombHardDamageMax>0</BombHardDamageMax>
+  <BombPlanetDamage>0</BombPlanetDamage>
   <HardCodedAction>Free Owlwoks</HardCodedAction>
 </Weapon>

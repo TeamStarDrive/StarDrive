@@ -495,11 +495,11 @@ public class PlanetFieldTests : StarDriveTest
         Troop second = Place(Enemy);
 
         var drop = new OrbitalDrop { TargetTile = EmptyTile(Target), Surface = Target };
-        drop.DamageTroops(5, Player);
+        drop.DamageTroops(5f, 5f, GroundFight.StartSpread, Player);
         AssertEqual(1, new[] { first, second }.Count(t => t.HP < t.MaxHP), "one enemy squad is hit, wherever it stands");
 
         for (int i = 0; i < 30; ++i)
-            drop.DamageTroops(1000, Player);
+            drop.DamageTroops(1000f, 1000f, GroundFight.StartSpread, Player);
         AssertEqual(0.001f, own.MaxHP, own.HP, "the bomber's own squads are spared");
         AssertEqual(0.001f, ally.MaxHP, ally.HP, "its ally's too");
         Assert.IsFalse(Target.Troops.Contains(first) || Target.Troops.Contains(second), "the enemy's squads are hit until they are gone");
@@ -507,7 +507,7 @@ public class PlanetFieldTests : StarDriveTest
         Player.GetRelations(ThirdMajor).Treaty_Alliance = false;
         ThirdMajor.GetRelations(Player).Treaty_Alliance = false;
         for (int i = 0; i < 30; ++i)
-            drop.DamageTroops(1000, Player);
+            drop.DamageTroops(1000f, 1000f, GroundFight.StartSpread, Player);
         AssertEqual(0.001f, ally.MaxHP, ally.HP, "and those of an empire at peace with it");
     }
 
@@ -518,7 +518,7 @@ public class PlanetFieldTests : StarDriveTest
         Troop defenders = Place(home, Enemy);
         var drop = new OrbitalDrop { TargetTile = TileOf(home, ArmedBuilding(home)), Surface = home };
         for (int i = 0; i < 30; ++i)
-            drop.DamageTroops(1000, Player);
+            drop.DamageTroops(1000f, 1000f, GroundFight.StartSpread, Player);
         AssertEqual(0.001f, defenders.MaxHP, defenders.HP, "the building takes the bomb");
     }
 
