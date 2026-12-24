@@ -48,7 +48,8 @@ namespace Ship_Game
         /// </summary>
         public float TotalElapsed { get; protected set; }
 
-        public Form Form => (Form)Control.FromHandle(Window.Handle);
+        Form WindowForm;
+        public Form Form => WindowForm ??= (Form)Control.FromHandle(Window.Handle);
 
         /// <summary>
         /// TRUE if GraphicsDevice is not null or disposed
@@ -173,7 +174,7 @@ namespace Ship_Game
             bounds = default;
             if (!Stretched || Base?.Window == null)
                 return false;
-            XnaRectangle client = Base.Window.ClientBounds;
+            Size client = Base.Form.ClientSize;
             if (client.Width <= 0 || client.Height <= 0)
                 return false;
             bounds = PresentStretched && ScreenTarget == null ? new XnaRectangle(0, 0, client.Width, client.Height)
@@ -329,7 +330,7 @@ namespace Ship_Game
                 settings.Width  = 800;
                 settings.Height = 600;
             }
-            var form = (Form)Control.FromHandle(Window.Handle);
+            Form form = Form;
             if (Debugger.IsAttached && settings.Mode == WindowMode.Fullscreen)
                 settings.Mode = WindowMode.Borderless;
 
