@@ -301,7 +301,7 @@ namespace Ship_Game
                 Building b = item.Building;
                 if (b != null)
                 {
-                    PlanetGridSquare tile = P.FindTileUnderMouse(Input.CursorPosition);
+                    PlanetGridSquare tile = ShowsGrid ? P.FindTileUnderMouse(Input.CursorPosition) : null;
                     if (tile != null && Build(b, tile))
                         return;
                 }

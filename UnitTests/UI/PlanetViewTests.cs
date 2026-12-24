@@ -251,6 +251,7 @@ public class PlanetViewTests : StarDriveTest
         PlanetGridSquare biospheres = TileWithBiospheres();
         StartGroundCombat();
         var screen = new ColonyScreen(Universe, First, Universe.EmpireUI);
+        screen.GridTabsForTesting.SelectedIndex = ColonyScreen.ColonyTab;
 
         Assert.IsNull(OfferedForScrap(screen, BuildingCenter(tile)), "no building is offered for scrap while troops fight on the planet");
         RightClickAt(screen, BiosphereCorner(biospheres));

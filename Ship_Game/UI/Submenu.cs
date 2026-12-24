@@ -26,6 +26,8 @@ public class Submenu : UIPanel
         public RectF Rect;
         public bool Selected;
         public bool Hover;
+        public bool Enabled = true;
+        public LocalizedText Tooltip;
 
         internal bool RowStart; // this tab is the first in this row
         internal bool RowEnd; // this tab is the last in this row
@@ -264,6 +266,13 @@ public class Submenu : UIPanel
         return CurSelectedIndex >= 0 ? Tabs[CurSelectedIndex].Title == tabName : false;
     }
 
+    public void SetTabState(int index, bool enabled, in LocalizedText tooltip)
+    {
+        Tab tab = Tabs[index];
+        tab.Enabled = enabled;
+        tab.Tooltip = tooltip;
+    }
+
     public override bool HandleInput(InputState input)
     {
         if (!Visible || !Enabled)
@@ -274,8 +283,17 @@ public class Submenu : UIPanel
         {
             Tab tab = Tabs[i];
             tab.Hover = tab.Rect.HitTest(mousePos);
-            if (tab.Hover && input.LeftMouseClick)
+            if (!tab.Hover)
+                continue;
+            if (tab.Tooltip.NotEmpty)
+                ToolTip.CreateTooltip(tab.Tooltip);
+            if (input.LeftMouseClick)
             {
+                if (!tab.Enabled)
+                {
+                    GameAudio.NegativeClick();
+                    return true;
+                }
                 GameAudio.AcceptClick();
                 SelectedIndex = i;
                 return true;
@@ -318,9 +336,9 @@ public class Submenu : UIPanel
                 // right side of a tab
                 var right = new RectF(r.X + r.W - s.HeaderRight.Width, r.Y, s.HeaderRight.Width, TabHeight);
 
-                if     (selected) DrawSelectedTab(t, middle, right);
-                else if (t.Hover) DrawHoveredTab(t, middle, right);
-                else              DrawUnselectedTab(t, middle, right);
+                if     (selected)               DrawSelectedTab(t, middle, right);
+                else if (t.Hover && t.Enabled) DrawHoveredTab(t, middle, right);
+                else                            DrawUnselectedTab(t, middle, right);
 
                 DrawTabText(t, r);
                 //if (DebugDraw) // debugging a Tab:
@@ -352,8 +370,8 @@ public class Submenu : UIPanel
         void DrawMenuBarTopLeft(Tab t, bool selected)
         {
             SubTexture header = s.HeaderLeftUnsel;
-            if     (selected) header = s.HeaderLeft;
-            else if (t.Hover) header = s.HoverLeftEdge;
+            if     (selected)               header = s.HeaderLeft;
+            else if (t.Hover && t.Enabled) header = s.HoverLeftEdge;
 
             batch.Draw(header, new RectF(N.TL.X, t.Rect.Y, header.SizeF), Color.White);
         }
@@ -365,7 +383,7 @@ public class Submenu : UIPanel
 
             if (NotRowEnd(t, out Tab nextTab))
             {
-                SubTexture tab = nextTab.Hover ? s.HoverLeft : s.HeaderRightExtUnsel;
+                SubTexture tab = nextTab.Hover && nextTab.Enabled ? s.HoverLeft : s.HeaderRightExtUnsel;
                 batch.Draw(tab, right, Color.White);
             }
         }
@@ -388,7 +406,7 @@ public class Submenu : UIPanel
             if (NotRowEnd(t, out Tab nextTab))
             {
                 SubTexture tex = nextTab.Selected ? s.HeaderRightExt :
-                    nextTab.Hover    ? s.HoverLeft :
+                    nextTab.Hover && nextTab.Enabled ? s.HoverLeft :
                     s.HeaderRightExtUnsel;
                 batch.Draw(tex, right, Color.White);
             }
@@ -397,7 +415,7 @@ public class Submenu : UIPanel
         void DrawTabText(Tab t, in RectF r)
         {
             var textPos = new Vector2(r.X, (r.Y + r.H / 2 - Font.LineSpacing / 2));
-            batch.DrawString(Font, t.Title, textPos, Colors.Cream);
+            batch.DrawString(Font, t.Title, textPos, t.Enabled ? Colors.Cream : Color.Gray);
         }
     }
 

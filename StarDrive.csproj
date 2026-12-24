@@ -562,8 +562,10 @@
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\ColonyScreen_Update.cs" />
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\ColonySlider.cs" />
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\ColonySliderGroup.cs" />
+    <Compile Include="Ship_Game\GameScreens\ColonyScreen\ColonySquadListItem.cs" />
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\ConstructionQueueScrollListItem.cs" />
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\GovernorDetailsComponent.cs" />
+    <Compile Include="Ship_Game\GameScreens\ColonyScreen\GroundBattleView.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatAssetListItem.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatBomberListItem.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatSquadListItem.cs" />
@@ -873,6 +875,7 @@
     <Compile Include="Ship_Game\Troops\TroopPaint.cs" />
     <Compile Include="Ship_Game\Troops\GroundFight.cs" />
     <Compile Include="Ship_Game\Troops\GroundField.cs" />
+    <Compile Include="Ship_Game\Troops\GroundFightRecord.cs" />
     <Compile Include="Ship_Game\Troops\GroundForcesMet.cs" />
     <Compile Include="Ship_Game\Troops\TileSquads.cs" />
     <Compile Include="Ship_Game\Troops\GroundGear.cs" />

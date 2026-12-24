@@ -6986,6 +6986,40 @@ namespace Ship_Game
         ResolveAttacking = 7644,
         /// <summary>Defending</summary>
         ResolveDefending = 7645,
+        /// <summary>Battle</summary>
+        BattleTab = 7646,
+        /// <summary>How the ground fight on this planet goes: each empire's strength, HP</summary>
+        BattleTabTip = 7647,
+        /// <summary>No ground fight to show. The tab opens when a fight starts on this planet.</summary>
+        NoGroundFightTip = 7648,
+        /// <summary>Fighting for {0}</summary>
+        FightingFor = 7649,
+        /// <summary>Fight over after {0}</summary>
+        FightOverAfter = 7650,
+        /// <summary>Defended</summary>
+        FightDefended = 7651,
+        /// <summary>The fight is over</summary>
+        FightOver = 7652,
+        /// <summary>{0}: {1} squads, {2} units, strength {3}</summary>
+        EmpireFightLegend = 7653,
+        /// <summary>Combat buildings: {0}, strength {1}</summary>
+        BuildingsFightLegend = 7654,
+        /// <summary>HP</summary>
+        FightGraphHP = 7655,
+        /// <summary>Units alive</summary>
+        FightGraphUnits = 7656,
+        /// <summary>The squads on this planet, the defenders first. Launch sends one of yours into orbit aboard a troop ship.</summary>
+        TroopsTabTip = 7657,
+        /// <summary>No squads on this planet.</summary>
+        NoSquadsTip = 7658,
+        /// <summary>Defenders: {0}</summary>
+        SquadsDefending = 7659,
+        /// <summary>Attackers: {0}</summary>
+        SquadsAttacking = 7660,
+        /// <summary>Other squads: {0}</summary>
+        SquadsOthers = 7661,
+        /// <summary>Level {0}   Strength {1}   {2}/{3} units</summary>
+        SquadRowDetails = 7662,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

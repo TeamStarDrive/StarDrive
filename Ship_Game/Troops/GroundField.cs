@@ -15,6 +15,7 @@ namespace Ship_Game
         [StarData] public Array<GroundBeam> Beams;
         public bool MeetPending = true;
         public float MeetTimer;
+        public volatile GroundFightRecord Record;
 
         UnitGrid GridOrNull;
         public UnitGrid Grid => GridOrNull ??= new();

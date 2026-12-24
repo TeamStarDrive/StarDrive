@@ -248,7 +248,7 @@ namespace Ship_Game
             GroundSlotWeapons = locked;
         }
 
-        public float GroundDamagePerSecond(Empire owner, bool hard, int planetLevel)
+        public float GroundDamagePerSecond(Empire owner, bool hard, int planetLevel, bool rated = false)
         {
             float factor = GroundFireDelayFactor(planetLevel);
             float dps = 0f;
@@ -258,11 +258,25 @@ namespace Ship_Game
                 if (w == null)
                     continue;
                 float slotDps = WeaponTemplate.GroundDamagePerSecond(w, owner?.data, hard);
+                if (rated)
+                    slotDps *= RatedShare(w, hard);
                 float cycle = WeaponTemplate.GroundFiringCycle(w);
                 float actual = WeaponTemplate.GroundFiringCycle(w, factor) + GroundFireJitterMax(w, factor) / 2f;
                 dps += cycle > 0f ? slotDps * cycle / actual : slotDps;
             }
             return dps;
+        }
+
+        static float RatedShare(IWeaponTemplate w, bool hard)
+            => GroundFight.HitChanceFactor(w, 0f, hard ? GroundFight.ReferenceVehicleSpeed : GroundFight.ReferenceSoldierSpeed)
+             * GroundFight.AimFactor(w, lead: null, keepsRange: false, speed: 0f, level: 0, stabilized: true)
+             * (hard ? GroundFight.VehicleHitShare(w, airborneShooter: false, airShare: 0f) : GroundFight.SoldierHitShare(w));
+
+        public float GroundStrength(Planet planet)
+        {
+            float soft = GroundDamagePerSecond(planet.Owner, hard: false, planet.Level, rated: true);
+            float hard = GroundDamagePerSecond(planet.Owner, hard: true, planet.Level, rated: true);
+            return Troop.StrengthOf(GroundHP, (soft + hard) / 2f, ActualGroundArmor, vehicle: true);
         }
 
         sealed record GroundWeaponNamesCache(IWeaponTemplate[] From, Language Language, string Names);

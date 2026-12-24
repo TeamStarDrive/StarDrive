@@ -19,12 +19,117 @@ namespace Ship_Game
             }
 
             P.UpdateIncomes();
+            UpdateBattleTab();
+            UpdateTroopsTab();
             Squads.Update();
             UpdateBuildAndConstructLists(elapsedTime);
             UpdateTradeTab();
             UpdateTerraformTab();
             UpdateDysonSwarmTab();
             base.Update(elapsedTime);
+        }
+
+        public bool ShowsGrid => SubColonyGrid.SelectedIndex == ColonyTab;
+        public Submenu GridTabsForTesting => SubColonyGrid;
+        public GroundBattleView BattleViewForTesting => BattleView;
+        public ScrollList<ColonySquadListItem> TroopListForTesting => TroopList;
+
+        void UpdateTroopsTab()
+        {
+            Troop[] troops = P.Troops.TroopsSafeToRead(out int count);
+            bool any = false;
+            for (int i = 0; i < count && !any; ++i)
+                any = troops[i] != null;
+            SubColonyGrid.SetTabState(TroopsTab, any, any ? GameText.TroopsTabTip : GameText.NoSquadsTip);
+            if (!any && SubColonyGrid.SelectedIndex == TroopsTab)
+                SubColonyGrid.SelectedIndex = ColonyTab;
+
+            bool shown = SubColonyGrid.SelectedIndex == TroopsTab;
+            TroopList.Visible = shown;
+            if (shown && TroopListChanged(troops, count))
+                FillTroopList(troops, count);
+        }
+
+        bool TroopListChanged(Troop[] troops, int count)
+        {
+            if (P.Troops.Field.Fighting != ListedFighting || P.Owner != ListedOwner)
+                return true;
+            int listed = 0;
+            for (int i = 0; i < count; ++i)
+            {
+                Troop troop = troops[i];
+                if (troop == null)
+                    continue;
+                if (listed >= ListedTroops.Count || ListedTroops[listed] != troop || ListedLoyalties[listed] != troop.Loyalty
+                    || ListedDefending[listed] != GroundFight.OnOwnersSide(troop, P))
+                    return true;
+                ++listed;
+            }
+            return listed != ListedTroops.Count;
+        }
+
+        void FillTroopList(Troop[] troops, int count)
+        {
+            ListedFighting = P.Troops.Field.Fighting;
+            ListedOwner = P.Owner;
+            ListedTroops.Clear();
+            ListedLoyalties.Clear();
+            ListedDefending.Clear();
+            var owners = new Array<Troop>();
+            var allies = new Array<Troop>();
+            var others = new Array<Troop>();
+            for (int i = 0; i < count; ++i)
+            {
+                Troop troop = troops[i];
+                if (troop == null)
+                    continue;
+                bool defending = GroundFight.OnOwnersSide(troop, P);
+                ListedTroops.Add(troop);
+                ListedLoyalties.Add(troop.Loyalty);
+                ListedDefending.Add(defending);
+                if (troop.Loyalty == P.Owner)
+                    owners.Add(troop);
+                else if (defending)
+                    allies.Add(troop);
+                else
+                    others.Add(troop);
+            }
+
+            var items = new Array<ColonySquadListItem>();
+            int defenders = owners.Count + allies.Count;
+            if (defenders > 0)
+            {
+                items.Add(new(string.Format(Localizer.Token(GameText.SquadsDefending), defenders)));
+                for (int i = 0; i < owners.Count; ++i)
+                    items.Add(new(P, owners[i], launchable: owners[i].Loyalty == Player));
+                for (int i = 0; i < allies.Count; ++i)
+                    items.Add(new(P, allies[i], launchable: allies[i].Loyalty == Player));
+            }
+            if (others.NotEmpty)
+            {
+                GameText title = ListedFighting ? GameText.SquadsAttacking : GameText.SquadsOthers;
+                items.Add(new(string.Format(Localizer.Token(title), others.Count)));
+                for (int i = 0; i < others.Count; ++i)
+                    items.Add(new(P, others[i], launchable: false));
+            }
+            TroopList.SetItems(items);
+        }
+
+        void UpdateBattleTab()
+        {
+            GroundField field = P.Troops.Field;
+            GroundFightRecord record = field.Record;
+            bool shown = record?.Shown != null;
+            SubColonyGrid.SetTabState(BattleTab, shown, shown ? GameText.BattleTabTip : GameText.NoGroundFightTip);
+            if (record != null && record != SeenRecord && field.Fighting)
+            {
+                SeenRecord = record;
+                SubColonyGrid.SelectedIndex = BattleTab;
+            }
+            else if (!shown && SubColonyGrid.SelectedIndex == BattleTab)
+            {
+                SubColonyGrid.SelectedIndex = ColonyTab;
+            }
         }
 
         void UpdateTradeTab()

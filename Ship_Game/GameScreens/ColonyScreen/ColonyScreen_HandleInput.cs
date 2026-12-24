@@ -39,12 +39,20 @@ namespace Ship_Game
                 }
             }
 
+            if (TroopList.Visible && TroopList.HitTest(input.CursorPosition))
+            {
+                foreach (ColonySquadListItem e in TroopList.AllEntries)
+                    if (e.Troop != null && e.Rect.HitTest(input.CursorPosition))
+                        return e.Troop;
+            }
+
             if (SquadAt(input.CursorPosition) is { } squad)
                 return squad;
 
-            foreach (PlanetGridSquare pgs in P.TilesList)
-                if (pgs.ClickRect.HitTest(input.CursorPosition))
-                    return pgs;
+            if (ShowsGrid)
+                foreach (PlanetGridSquare pgs in P.TilesList)
+                    if (pgs.ClickRect.HitTest(input.CursorPosition))
+                        return pgs;
 
             return null; // default: use planet description text
         }
@@ -87,9 +95,14 @@ namespace Ship_Game
             FilterBuildableItemsLabel.Color = FilterBuildableItems.HandlingInput ? Color.White : Color.Gray;
             P.UpdateIncomes();
 
+            if (SubColonyGrid.HandleInput(input))
+                return true;
+
             // We are monitoring AI Colonies
             if (P.Owner != Player && !Log.HasDebugger)
             {
+                if (TroopList.Visible)
+                    TroopList.HandleInput(input);
                 // Input not captured, let Universe Screen manager what happens
                 return false;
             }
@@ -110,6 +123,12 @@ namespace Ship_Game
         bool HandleTroopSelect(InputState input)
         {
             ClickedTroop = false;
+            if (!ShowsGrid)
+            {
+                foreach (PlanetGridSquare pgs in P.TilesList)
+                    pgs.Highlighted = false;
+                return false;
+            }
             if (HandlePlayerBuiltClick(input))
                 return true;
 

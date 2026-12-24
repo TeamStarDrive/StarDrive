@@ -94,6 +94,8 @@ namespace Ship_Game
 
         Troop SquadAt(Vector2 cursor)
         {
+            if (!ShowsGrid)
+                return null;
             for (int i = 0; i < P.TilesList.Count; ++i)
             {
                 PlanetGridSquare pgs = P.TilesList[i];
@@ -258,7 +260,10 @@ namespace Ship_Game
             PStorage.Draw(batch, elapsed);
             SubColonyGrid.Draw(batch, elapsed);
 
-            DrawPlanetSurfaceGrid(batch);
+            if (ShowsGrid)
+                DrawPlanetSurfaceGrid(batch);
+            else if (SubColonyGrid.SelectedIndex == BattleTab)
+                BattleView.Draw(batch, SubColonyGrid.ClientArea, P);
             batch.Draw(P.PlanetTexture, PlanetIcon, Color.White);
 
             DrawDetailInfo(batch, new Vector2(PFacilities.Rect.X + 15, PFacilities.Rect.Y + 35));

@@ -312,6 +312,7 @@ namespace Ship_Game
                     StartBuildingFight(buildings[i], planet);
             planet.Troops.Field.Fighting = true;
             planet.Troops.Field.MeetPending = true;
+            planet.Troops.Field.Record = GroundFightRecord.Start(planet);
         }
 
         static void MeetEnemies(Planet planet)
@@ -366,6 +367,7 @@ namespace Ship_Game
         static void EndFight(Planet planet)
         {
             GroundField field = planet.Troops.Field;
+            field.Record?.End(planet);
             field.Fighting = false;
             Array<Troop> troops = planet.Troops.FieldTroops;
             for (int i = 0; i < troops.Count; ++i)
@@ -568,6 +570,7 @@ namespace Ship_Game
 
             RemoveDeadTroops(planet);
             LaunchFallenBack(planet);
+            (field.Record ??= GroundFightRecord.Start(planet)).Advance(planet, dt);
             if (!HasFight(planet) && field.ShotsInFlight == null)
                 EndFight(planet);
             return true;

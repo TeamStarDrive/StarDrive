@@ -107,6 +107,7 @@ namespace Ship_Game
             {
                 NumBuildShipsLaunched = 0;
                 SupplyShuttlesOut = 0;
+                Troops.Field.Record = null;
                 foreach (Building b in Buildings)
                     b.EndLaunchWait();
             }

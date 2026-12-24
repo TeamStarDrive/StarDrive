@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3655 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3676 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -686,6 +686,28 @@ A tech unlocks pieces as it unlocks ground weapons:
   while it stays, on both screens, moving only when a combat building is finished on its tile; the tile is for the
   screens only and is not saved. Pointing at a squad shows it in the panel, a click on it selects it on the combat
   screen, and a right click launches it. During a fight no squad is drawn on the tiles.
+- The colony screen's grid panel has a Battle tab beside Colony (3656), grayed out with a tooltip while the planet has
+  no fight to show. The screen opens on it when opened during a fight and switches to it once when a fight starts
+  while it is open, then stays on the tab the player picks (3657); while it is shown the tiles take no clicks or
+  hovers. It shows the fight a second at a time: at the top a line for each empire with its squads, units alive and
+  strength, the defenders, the owner and its allies, on the left with a line for the combat buildings, the
+  attackers on the right (3660, 3661); under it the strength graph, each empire a band in its color, the
+  defenders above the line with the combat buildings stacked on them in the owner's color at half brightness, the
+  attackers below it (3668, 3672, 3673), and under that the HP and units alive graphs, a line for each empire in
+  its color (3674). Strength is the rating squads have elsewhere, of their living units, and a combat building is
+  rated the same way, as a hard target, from its HP left, armor and weapons (3659). The graphs cover the whole
+  fight, at least its first minute; past 300 samples the older ones are thinned, a sample every 2 s, then 4 s and
+  so on. After the fight the graphs stay, under a banner, Defended when no attacker is left, until the next fight
+  starts (3658); the record is not saved, so a fight going on after a load starts a new one (3662), and it is
+  dropped when the planet changes owner (3670).
+- The grid panel's third tab, Troops, lists the squads on the planet, grayed out with a tooltip while there is none
+  (3663, 3669): under a title with their count the defenders, the owner's squads and then its allies', and under
+  another the others, Attackers during a fight and Other squads at peace. A row shows the squad's picture, its
+  design's name in its empire's color with a stripe and an HP bar in that color (3671), and its level, strength and
+  units alive in gold. A row of the player's squad among the defenders has a Launch button, grayed out while the
+  squad cannot launch, in a fight or landed this turn, as the combat screen's; the others have none. Pointing at a
+  row shows the squad in the panel below. A fight starting switches the screen to the Battle tab from either tab.
+  A right click on the Battle or Troops tab closes the colony screen, as it does elsewhere on it (3675).
 
 ### Who builds what
 
@@ -822,9 +844,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   squads healing aboard ships without a sickbay and 10 HP a turn on planets (3297, designed by 3588-3625, 3627-3629,
   3631-3638, 3643-3645, 3650-3655; falling back on the field, the landing rule, healing and the Resolve tab are
   built). Premade troop designs for each race at its tech tiers (3581).
-- The colony screen's troops tab (3298), what it shows to be decided, and bombing on the field (3318).
-- Battle progress on the colony screen in place of the planet's grid (3530), and air defense in place of landing
-  injuries (3525, 3529).
+- Bombing on the field (3318).
+- Air defense in place of landing injuries (3525, 3529).
 - The AI-only galaxy probe (2969 A, 3532), with the AI's ship-technology check (3335 B) and the AI's balance notes
   from phase 5 (3557), once bombing and air defense are in.
 - Last, the Codex and tooltips for phases 4, 5 and 6 (3292, 3339).
@@ -1558,6 +1579,23 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3653 | A: a refit vehicle squad goes back to its ship, waiting near the colony or its home, only into a working troop bay free for it; with none it stays on the colony and is no longer bound for that ship, as with no room. With 3635's refusal alone it was turned away, landed and sent back each turn, the ship held for it all the while. B kept a refitting vehicle squad's bay for it while it was away, which a destroyed bay still breaks. Found by 3634's review (Gilad, 2026-12-24). |
 | 3654 | A ship calling troop ships to it stops at the first search that finds none, each later one asking the same. Found by 3634's review (Gilad, 2026-12-24). |
 | 3655 | A colony loading its troops onto a ship counts the ship's free troop bays even with no vehicle squad on the colony, once a turn for each ship in its orbit with room; left as is. Found by 3634's review (Gilad, 2026-12-24). |
+| 3656 | A: the colony screen's grid panel gets a Battle tab beside Colony, always there, grayed out with a tooltip while the planet has no fight to show; over B, the tab appearing only once a fight starts (Gilad, 2026-12-24). |
+| 3657 | A: the screen opens on the Battle tab when it is opened during a fight and switches to it once when a fight starts while it is open, then stays on the tab the player picks (Gilad, 2026-12-24). |
+| 3658 | A: after the fight its graphs stay readable, under a banner saying it is over, until the next fight starts; over B, the tab grayed out at once (Gilad, 2026-12-24). |
+| 3659 | C: the graphs show each side's strength, by the rating squads have elsewhere, and its HP, and the combat buildings' strength apart, a building rated as a squad is from its HP left, armor and weapons (Gilad, 2026-12-24; the buildings' graph is his addition). [Amended by 3672 and 3674: each empire on its own.] |
+| 3660 | A: a smaller graph of the units alive, and a legend with each side's squads, units and strength now (Gilad, 2026-12-24). [Amended by 3672 and 3674: each empire on its own.] |
+| 3661 | A: two sides, the defenders, the owner and its allies with the combat buildings, and the attackers, everyone else (Gilad, 2026-12-24). |
+| 3662 | B: the fight's record is not saved, and a fight going on after a load starts a new one; over A, saved with the field (Gilad, 2026-12-24). |
+| 3663 | B: a third tab, Troops, lists the squads on the planet in a scroll list, each with a Launch button, so the player can launch them from the colony screen; steps 3 and 3b are built together (Gilad, 2026-12-24). [Amended by 3669: only the player's own squads among the defenders have the button.] |
+| 3668 | D: the Battle tab's layout from the preview sheet: the strength graph mirrored, the defenders above the line and the attackers below, the HP and units graphs side by side under it and the legend on top; over A, three graphs stacked (Gilad, 2026-12-24, who first chose A). |
+| 3669 | G: the Troops tab lists both sides, the defenders first, their rows with a Launch button grayed out while the squad cannot launch, the attackers' rows without one (Gilad, 2026-12-24). |
+| 3670 | B: the record is dropped when the planet changes owner, so a conquered planet shows no fight; over A, the fight won shown under a Taken banner (Gilad, 2026-12-24). |
+| 3671 | The Troops tab's rows take each squad's empire color, not green and red (Gilad, 2026-12-24). |
+| 3672 | In the strength graph each empire is a band of its own in its color, stacked as the combat buildings are on the defenders (Gilad, 2026-12-24). |
+| 3673 | The combat buildings' band is the owner's color at half its brightness (Gilad, 2026-12-24). |
+| 3674 | B: the HP and units graphs draw a line for each empire in its color; over A, mirrored bands as in the strength graph (Gilad, 2026-12-24). |
+| 3675 | B: a right click on the Battle or Troops tab closes the colony screen, as a right click does on its other panels and on an empty tile; over A, the tabs taking it as the grid takes one on a squad or a building. Found by part 2's review: during a fight the screen opens on the Battle tab, where a right click on the grid's biospheres had been taken (Gilad, 2026-12-24). |
+| 3676 | B: the Troops tab gets no Launch All; the governor panel's Defense tab already has Launch All Troops and Launch One Troop. Over A, a second Launch All on the screen, and C, moving the Defense tab's buttons under the list (Gilad, 2026-12-24). |
 
 ## How ground combat worked before Saturn
 
@@ -2492,11 +2530,19 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     part 1's review fixes, built; part 2, the landing rule with 3624 and 3625, built; part 3, healing with 3631-3633,
     3636 and 3637, built; then 3634's fix on its own, with 3635 and 3652-3655, built; part 4, the Resolve tab, built from the preview
     sheet's D (3643-3645, 3650, 3651).
-- [ ] **3. The troops tab.** The colony screen's tab listing the troops on the planet (3298), what it shows to be
-  decided, perhaps fight statistics (3313), and whether the field's bar gets a Squads list with it. From phase 5,
-  step 1c (3318).
-- [ ] **3b. Battle progress on the colony screen** (3530): while the planet is fought over, its colony screen shows how
-  the battle goes in place of the planet's grid. What it shows to be designed.
+- [ ] **3. The troops tab and battle progress on the colony screen** (3298, 3530; 3b merged into 3 by 3663).
+  Designed 2026-12-24 (3656-3663, 3668-3674):
+  - The colony screen's grid panel gets a Battle tab and a Troops tab beside Colony (3656, 3663).
+  - Battle: grayed out with a tooltip while there is no fight to show, opened during a fight and switched to once
+    when one starts (3657), the last fight kept after it until the next (3658). The legend and the graphs, from the
+    preview sheet's D: strength mirrored, each empire a band in its color, the defenders above the line with the
+    combat buildings on them in the owner's color at half brightness, the attackers below; HP and units alive, a line
+    per empire (3659-3661, 3668, 3672-3674).
+  - The record: once a second each empire's strength, HP, units alive and squads, and the combat buildings' strength,
+    300 samples at most, not saved (3662), dropped when the planet changes owner (3670).
+  - Troops: a scroll list of both sides' squads, the defenders first, each defender with a Launch button grayed out
+    while it cannot launch, the attackers without one, each row in its squad's empire color (3663, 3669, 3671).
+  - The plan: part 1, the record, built; part 2, the Battle tab, built; part 3, the Troops tab, built.
 - [ ] **4. Bombing on the field.** How a bomb, a meteor and a crashing ship hit the squads on the field; until then
   3308's rule holds. From phase 5, step 1c (3318).
 - [ ] **4b. Air defense** in place of landing injuries (3525, 3529): assault shuttles and troop shuttles land in the
@@ -2532,7 +2578,8 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - `TileSquads.Update` runs every frame while the field is shown; the assets panel formats each row's strength
     every frame; the Doctrine page rates a slot's design afresh every frame when the cached picks lack it.
 - [ ] **5. Codex and tooltips**, for phases 4, 5 and 6, written last (3292, 3339). The Battle, Landing and
-  Bombardment entries, whatever phase 4's text says about tiles, and what steps 1 to 4 here change. From phase 4:
+  Bombardment entries, whatever phase 4's text says about tiles, and what steps 1 to 4 here change; the colony
+  screen's entry (`CodexEconomyTheColonyScreenText`) gets the Battle and Troops tabs of step 3. From phase 4:
   - Airborne units: their slots, their speed making them hard to hit (3493), no weapon under 10 range reaching them
     unless its wielder flies too (3336, also in the airborne tooltip `TroopAirborneTip`), their look and the crash.
   - Fallen units: a soldier's body, a vehicle's wreck at once, the wreck's fire and smoke.

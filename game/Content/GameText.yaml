@@ -22849,6 +22849,57 @@ ResolveAttacking:
 ResolveDefending:
  Id: 7645
  ENG: "Defending"
+BattleTab:
+ Id: 7646
+ ENG: "Battle"
+BattleTabTip:
+ Id: 7647
+ ENG: "How the ground fight on this planet goes: each empire's strength, HP and units alive, and the combat buildings' strength. After the fight its graphs stay here until another fight starts, the game is loaded or the planet changes hands."
+NoGroundFightTip:
+ Id: 7648
+ ENG: "No ground fight to show. The tab opens when a fight starts on this planet."
+FightingFor:
+ Id: 7649
+ ENG: "Fighting for {0}"
+FightOverAfter:
+ Id: 7650
+ ENG: "Fight over after {0}"
+FightDefended:
+ Id: 7651
+ ENG: "Defended"
+FightOver:
+ Id: 7652
+ ENG: "The fight is over"
+EmpireFightLegend:
+ Id: 7653
+ ENG: "{0}: {1} squads, {2} units, strength {3}"
+BuildingsFightLegend:
+ Id: 7654
+ ENG: "Combat buildings: {0}, strength {1}"
+FightGraphHP:
+ Id: 7655
+ ENG: "HP"
+FightGraphUnits:
+ Id: 7656
+ ENG: "Units alive"
+TroopsTabTip:
+ Id: 7657
+ ENG: "The squads on this planet, the defenders first. Launch sends one of yours into orbit aboard a troop ship."
+NoSquadsTip:
+ Id: 7658
+ ENG: "No squads on this planet."
+SquadsDefending:
+ Id: 7659
+ ENG: "Defenders: {0}"
+SquadsAttacking:
+ Id: 7660
+ ENG: "Attackers: {0}"
+SquadsOthers:
+ Id: 7661
+ ENG: "Other squads: {0}"
+SquadRowDetails:
+ Id: 7662
+ ENG: "Level {0}   Strength {1}   {2}/{3} units"
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"

@@ -288,6 +288,7 @@
     <Compile Include="Troops\GroundBeamTests.cs" />
     <Compile Include="Troops\GroundRetreatTests.cs" />
     <Compile Include="Troops\GroundLandingRuleTests.cs" />
+    <Compile Include="Troops\GroundFightRecordTests.cs" />
     <Compile Include="Troops\PlayerTroopDesignTests.cs" />
     <Compile Include="Troops\MovingFireTests.cs" />
     <Compile Include="Troops\MultiSlotTests.cs" />
@@ -418,6 +419,8 @@
     <Compile Include="UI\BattleRumbleTests.cs" />
     <Compile Include="UI\CombatAssetPanelTests.cs" />
     <Compile Include="UI\TileSquadsTests.cs" />
+    <Compile Include="UI\BattleTabTests.cs" />
+    <Compile Include="UI\TroopsTabTests.cs" />
     <Compile Include="UI\ZoomedTileViewTests.cs" />
     <Compile Include="UI\ZoomedTileUnitsTests.cs" />
     <Compile Include="UI\ZoomedTileShotsTests.cs" />
