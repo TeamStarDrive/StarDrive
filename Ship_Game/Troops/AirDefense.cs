@@ -18,9 +18,31 @@ namespace Ship_Game
         public const float LatestHit = 4f;
         public const float FallSeconds = 1.5f;
         public const float CrashChance = 25f;
+        public const float ChancePerBombMinute = 5f;
 
         public static float ChanceAgainst(Planet planet, Troop squad)
             => planet.InterceptChance * (1f - CutPerLevel * squad.Level).LowerBound(0f);
+
+        public static float LandingChance(Planet planet, Troop squad)
+        {
+            Empire owner = planet.Owner;
+            if (owner == null || !squad.Loyalty.IsAtWarWith(owner) || squad.HostShip is not { } ship
+                || ship.ShipData.Role != RoleName.troop && !ship.Carrier.HasActiveTroopBays)
+                return 0f;
+            return ChanceAgainst(planet, squad);
+        }
+
+        public static float SeenChance(Planet planet, Empire empire)
+            => planet.Owner != null && !GroundFight.OnOwnersSide(empire, planet) && planet.IsExploredBy(empire)
+                ? planet.InterceptChance : 0f;
+
+        public static float LossFactor(Planet planet, Empire empire)
+            => (1f / (1f - SeenChance(planet, empire) / 100f)).UpperBound(empire.DifficultyModifiers.AirDefenseLossCap);
+
+        public static int BombMinutesAgainst(Planet planet, Empire empire)
+            => (int)(SeenChance(planet, empire) / ChancePerBombMinute);
+
+        public static bool Intercepts(Building b) => GroundFight.StandsInFight(b) && b.ActualInterceptChance > 0f;
 
         public static bool TryStartApproach(Ship craft, Planet planet, out bool refused)
         {

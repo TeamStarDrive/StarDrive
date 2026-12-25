@@ -52,6 +52,8 @@ namespace Ship_Game
         readonly TileSquads Squads;
         readonly Predicate<AI.ShipAI.ShipGoal> TargetsThisPlanet;
         float AssetsTimer;
+        float LandAllLeastChance = -1f;
+        float LandAllMostChance = -1f;
 
         readonly Array<PlanetGridSquare> ReversedList = new();
         readonly Array<SmallExplosion> Explosions = new();
@@ -951,8 +953,35 @@ namespace Ship_Game
 
             UpdateLaunchAllButton(P.Troops.NumTroopsCanLaunchFor(P.Universe.Player));
             UpdateLandAllButton(NumSquadsInOrbitThatMayLand());
+            UpdateLandAllTip();
             UpdateBombersButton();
         }
+
+        void UpdateLandAllTip()
+        {
+            float least = 0f, most = 0f;
+            bool any = false;
+            for (int i = 0; i < SpaceItems.Count; ++i)
+            {
+                Troop troop = SpaceItems[i].Troop;
+                if (!troop.MayLandOn(P))
+                    continue;
+                float chance = AirDefense.LandingChance(P, troop);
+                least = any ? Math.Min(least, chance) : chance;
+                most = any ? Math.Max(most, chance) : chance;
+                any = true;
+            }
+            if (least == LandAllLeastChance && most == LandAllMostChance)
+                return;
+            LandAllLeastChance = least;
+            LandAllMostChance = most;
+            string range = least.String(0) == most.String(0) ? most.String(0) : $"{least.String(0)}-{most.String(0)}";
+            LandAll.Tooltip = most > 0f ? TipWithInterceptChance(GameText.LandAllTroopsListedIn, range) : GameText.LandAllTroopsListedIn;
+        }
+
+        internal static LocalizedText TipWithInterceptChance(GameText tip, string percent)
+            => new(new LocalizedText(tip).Id, $"{Localizer.Token(tip)}\n\n{Localizer.Token(GameText.InterceptChance)}: {percent}%",
+                   LocalizationMethod.RawText);
 
         static bool Refresh<TItem, TAsset>(Array<TItem> items, Array<TAsset> assets, Func<TAsset, TItem> make)
             where TItem : CombatAssetListItem where TAsset : class

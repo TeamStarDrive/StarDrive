@@ -129,6 +129,17 @@ namespace Ship_Game.AI
 
         public IReadOnlyList<MilitaryTask> GetTasks() => TaskList;
 
+        public bool PlansInvasionOf(Planet p)
+        {
+            for (int i = 0; i < TaskList.Count; ++i)
+            {
+                MilitaryTask task = TaskList[i];
+                if (task.TargetPlanet == p && task.NeededTroopStrength > 0 && !task.QueuedForRemoval)
+                    return true;
+            }
+            return false;
+        }
+
         public MilitaryTask[] GetClaimTasks()
         {
             return TaskList.Filter(task => task.Type == MilitaryTask.TaskType.DefendClaim

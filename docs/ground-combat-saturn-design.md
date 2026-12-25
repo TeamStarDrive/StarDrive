@@ -652,8 +652,16 @@ A tech unlocks pieces as it unlocks ground weapons:
   squad. During a fight a defender's squad arriving by craft flies in too, never rolled, and lands behind the combat
   buildings; one landing through its owner's space port, or with no fight on, lands at once. An approach is saved with
   its planet. Transporters are never intercepted but beam troops down onto an enemy only once the planet's shields are
-  down. The planet panel shows the planet's chance and the colony screen's building info a building's. A squad that
-  lands waits for the planet's next ground turn to launch.
+  down. The planet panel shows the planet's chance and the colony screen's building info a building's; on the combat
+  screen a Space tab row whose craft would be rolled gives its squad's chance after its level in red, as its Land
+  tooltip does, and Land All's tooltip gives the chances of the squads listed, one number or a range (3736, 3737); the
+  troop level's tooltip names the cut. The AI reads a planet's chance once it has explored the planet, as the planet
+  panel shows it to the player (3738): the troops it asks grow by 1 / (1 - the chance), at most its difficulty's
+  `AirDefenseLossCap`, 1.25 Normal to 4 Insane, and a fleet over the planet goes in only when its troops beat the ground
+  strength times the same (3739); an assault's bombing time grows a minute for each 5%, minutes that troops do not make
+  up when its bombers fall short (3742), and while one of its tasks plans
+  troops for the planet its bombs that hit where they aim with no fight on go for a standing interceptor first (3740). A
+  squad that lands waits for the planet's next ground turn to launch.
 - Bombing on the field (3681-3696). Once a planet's shields are down, a bomb dropped during a fight on the field aims
   at a ground unit at war with the bomber on the battlefield, out of the staging area, picked at random, or, with none
   there, at a combat building, and lands within 5 of it if it rolls under its bomber's hit chance, 85% plus the ship's
@@ -906,7 +914,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   built). Premade troop designs for each race at its tech tiers (3581).
 - Bombing on the field (3318, designed by 3681-3697, 3710-3714, 3720 and 3721; built: the bombs' rules, meteors and
   crashing ships, and what the player sees).
-- Air defense in place of landing injuries (3525, 3529, designed by 3698-3709, 3715-3719 and 3722-3735).
+- Air defense in place of landing injuries (3525, 3529, designed by 3698-3709, 3715-3719, 3722-3740 and 3742; built: the
+  rule, the tooltips and the AI).
 - The AI-only galaxy probe (2969 A, 3532), with the AI's ship-technology check (3335 B) and the AI's balance notes
   from phase 5 (3557), once bombing and air defense are in.
 - Last, the Codex and tooltips for phases 4, 5 and 6 (3292, 3339).
@@ -1712,6 +1721,12 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3733 | A quarter of the crafts the roll hits blow up in the sky, their burning debris falling and fading away with no wreck, and kill nothing on the ground; the rest crash as 3717 says (Gilad, 2026-12-25). [Amended by 3734: three quarters blow up, a quarter crash.] |
 | 3734 | Three quarters of the crafts the roll hits blow up in the sky and a quarter crash, the other way round from 3733's first numbers (Gilad, 2026-12-25). |
 | 3735 | One wreck a craft, the most broken: of each earlier pair only the half-blown-apart one is kept, and the other crafts' prompt asks for that one alone, with nothing lying around it; with three quarters of the crafts hit blowing up in the sky (3734), crashes are rare (Gilad, 2026-12-25). |
+| 3736 | B: a row of the combat screen's Space tab gives its squad's intercept chance after its level, in red, on its details line after the strength, and its Land tooltip the same; a row whose craft would not be rolled, over the player's own or an ally's planet or with no war, and a ship landing its squads by transporter, gives none. Over A, the details line's gold, and C, the note line after the ship's name (Gilad, 2026-12-25). |
+| 3737 | A: the Land All tooltip adds the intercept chance of the squads listed that may land, one number when they share it and a range otherwise, such as 24-30%; over B, the planet's chance and the level's cut in words (Gilad, 2026-12-25). |
+| 3738 | A: the AI has seen a planet's air defense once it has explored the planet, and reads its live chance then, as the player's planet panel shows the chance of an explored planet with an owner, the old injury number having shown under the same rule; an unexplored planet counts as none. Over B, only the chance its own crafts met there (Gilad, 2026-12-25). |
+| 3739 | A: the troops the AI asks for a planet are what it needs times 1 / (1 - the chance it has seen), every squad counted at level 0, at most its difficulty's cap: 1.25 Normal, 1.5 Hard, 2 Brutal and 4 Insane, which a 75% chance reaches, so Insane counts the losses in full; a fleet over the planet goes in only when its troops beat the ground strength times the same; over B, any chance at all taking the cap whole (Gilad, 2026-12-25). |
+| 3740 | A, and the bombs: an assault's bombing time grows a minute for each 5% of the chance the AI has seen, at every difficulty; and while the AI plans to invade a planet, one of its tasks there asking troops, its bombs that hit where they aim, with no fight on, go for a standing interceptor first, before squads and other buildings, bombs in a fight aiming at a spot and not at a tile as before (Gilad, 2026-12-25). |
+| 3742 | B: when an assault's bombers fall short, the bombing time they cannot cover is made up with troops as before, at 10 troop strength a minute, all but the minutes asked against air defense (3740), whose losses the troops asked already count (3739); over A, those minutes made up too, counting the losses twice. Found by part 2's review (Gilad, 2026-12-25). |
 
 ## How ground combat worked before Saturn
 
@@ -2684,7 +2699,7 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     pictures are Gilad's three ChatGPT heaps, cut at `--halo 110` (150 left ChatGPT's pale shadow, and
     `clear_shadows.py` took dark pixels) and burnt by `rubble_textures.py` into `Textures/GroundCombat/rubble1-3`.
 - [ ] **4b. Air defense** in place of landing injuries (3525, 3529), designed 2026-12-24 and 25 (3698-3709, 3715-3719,
-  3722-3735):
+  3722-3740, 3742):
   - A building's intercept chance in percent, a new field, adds to its planet's, only armed standing buildings
     counting, at most 75% (3699, 3700, 3708, 3709); vanilla's Gun Emplacement 10%, Planetary Shield 10% and Planet
     Fortification 20% (3707, 3726). Every hostile landing craft, an assault shuttle or a single troop ship, rolls once
@@ -2709,16 +2724,20 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     Remnant, with no crafts of their own, get the Terran pictures (3732). Each craft has one ChatGPT wreck, half blown
     apart (3730, 3735). Squads from events and a crash's survivors appear at once, with no craft (3731). The scripts and
     all races' pictures are in `BlackBoxPlus-references\previews\phase6-airdefense`.
-  - The planet panel, the Land and Land All tooltips and the Space tab's rows give the chance (3705), and the troop
-    level's tooltip (`IndicatesThisTroopsExperienceLevel`) its cut for each level; the AI counts its expected losses
-    (3706).
+  - The planet panel, the Land and Land All tooltips and the Space tab's rows give the chance (3705), a row's in red
+    after its strength and Land All's as a range over the squads listed (3736, 3737), and the troop level's tooltip
+    (`IndicatesThisTroopsExperienceLevel`) its cut for each level; the AI counts its expected losses (3706) from the
+    chance of a planet it has explored (3738), asking troops for 1 / (1 - the chance) up to its difficulty's cap (3739),
+    a minute of bombing for each 5%, which troops do not make up when its bombers fall short (3742), and sending its
+    bombs at the interceptors first while it plans to invade (3740).
   - The plan: part 1, the rule, built: the field, the planet's chance and vanilla's, the mod warning, landing injuries
     gone with the planet panel's number now the chance and a building's chance in the colony screen's building info
     (3727), transporters waiting for the shields, and the approach in the simulation, the craft held, the roll, the
     shot-down craft's crash or its blast in the sky (3733, 3734), the fight it starts and holds, the room it counts and
     the defenders by craft, saved with the planet; four texts rewritten (425, 426, 1980, 17416, their old translations
-    dropped) and one new, 7673; part 2, the tooltips, the level's among them, and the AI's expected losses; part 3, what
-    the player sees: every race's renders and wrecks, the approach drawn, the flak, the fall, the wreck and its smoke.
+    dropped) and one new, 7673; part 2, the tooltips, the level's among them (2138 rewritten), and the AI's expected
+    losses, its bombing time and its bombs' targets, built; part 3, what the player sees: every race's renders and
+    wrecks, the approach drawn, the flak, the fall, the wreck and its smoke.
 - [ ] **4b2. Race troop designs** (3581), before the probe so it measures what the AI will field: premade designs for
   each race's bodies at its tech tiers, in vanilla's `GroundUnitsDesigns` folder, which loads them and builds each
   once every piece in it is unlocked (3188, 3189). About 24 bodies at 3 or 4 tiers, written from a table by a script
@@ -2836,12 +2855,15 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     a squad's level no longer counts against bombs (3682). The level's own tooltip (`IndicatesThisTroopsExperienceLevel`,
     English only) was rewritten in part 1 and is off this list.
 
-  From phase 6, step 4b (3698-3735):
+  From phase 6, step 4b (3698-3740):
   - Landing (`CodexGroundCombatLandingText`), "Landing defenses": buildings "injure enemy troops as they land, by the
     combined damage shown on the planet info panel". Now armed buildings shoot down landing craft, the planet's
     intercept chance on the panel, 75% at most and cut by 5% of it for each level of the squad aboard, a craft hit
     falling onto the field with its squad; each craft lands its squad 5 s after its touchdown, in the staging area; a
-    hostile one starts the fight; transporters beam troops down only once the shields are down (3698-3719).
+    hostile one starts the fight; transporters beam troops down only once the shields are down (3698-3719); the combat
+    screen's Space rows give each squad's chance in red and Land All's tooltip the chances of the squads listed (3736,
+    3737). The level's tooltip (`IndicatesThisTroopsExperienceLevel`, English only) was rewritten in part 2 and is off
+    this list.
   - Planetary Qualities (`CodexEconomyPlanetaryQualitiesText`), "The info panel": "the injury its defenses inflict on
     troops landing there" is now its intercept chance (3705).
   - Squads and Weapons (`CodexGroundCombatSquadsText`): "Landing injuries and boarding fights wound the weakest unit

@@ -136,7 +136,9 @@ namespace Ship_Game.Universe.SolarBodies // Fat Bastard - Refactored March 21, 2
             if (!P.Random.RollDice(bomb.HitChance))
                 return P.Random.Item(TilesList);
 
-            PlanetGridSquare priorityTarget = P.Troops.TroopsHereAreEnemies(bomber)
+            PlanetGridSquare priorityTarget = !bomber.isPlayer && bomber.AI.PlansInvasionOf(P)
+                ? bomber.Random.ItemFilter(TilesList, t => AirDefense.Intercepts(t.Building)) : null;
+            priorityTarget ??= P.Troops.TroopsHereAreEnemies(bomber)
                 ? null : bomber.Random.ItemFilter(TilesList, t => t.CombatBuildingOnTile);
             return priorityTarget ?? bomber.Random.ItemFilter(TilesList, t => !t.CombatBuildingOnTile) ?? P.Random.Item(TilesList);
         }

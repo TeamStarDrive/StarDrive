@@ -1299,7 +1299,7 @@ namespace Ship_Game.Fleets
 
             float troopStr  = troopShips.Sum(s => s.GetOurTroopStrength(s.TroopCount));
             float groundStr = p.GetGroundStrength(task.TargetEmpire) * p.InvasionResistance * Owner.DifficultyModifiers.EnemyTroopStrength;
-            return troopStr > groundStr;
+            return troopStr > groundStr * AirDefense.LossFactor(p, Owner);
         }
 
         bool TryGetTroopShipsInArea(Vector2 center, float radius, out Ship[] troopShips)

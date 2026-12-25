@@ -32,10 +32,12 @@ namespace Ship_Game.AI.Tasks
         // a planet nobody has owned yet has no level
         int TargetLevel => TargetPlanet.Level.LowerBound(1);
 
-        // the troops asked for a planet count its ground strength times its level, so more come for a developed world
+        // the troops asked for a planet count its ground strength times its level, so more come for a developed world,
+        // and the landing crafts its air defense is expected to shoot down
         private int GetTargetPlanetGroundStrength(int minimumStrength)
         {
-            return (int)(TargetPlanet.GetGroundStrengthOther(Owner) * TargetPlanet.InvasionResistance * TargetLevel).LowerBound(minimumStrength);
+            float strength = (TargetPlanet.GetGroundStrengthOther(Owner) * TargetPlanet.InvasionResistance * TargetLevel).LowerBound(minimumStrength);
+            return (int)(strength * AirDefense.LossFactor(TargetPlanet, Owner));
         }
 
         public const int LeastInvasionSquads = 4;
@@ -147,6 +149,7 @@ namespace Ship_Game.AI.Tasks
 
             //shields are a real pain. this may need a lot more code to deal with. 
             bombTime += (int)TargetPlanet.ShieldStrengthMax / 50;
+            bombTime += AirDefense.BombMinutesAgainst(TargetPlanet, Owner);
             return bombTime;
         }
 
@@ -563,11 +566,13 @@ namespace Ship_Game.AI.Tasks
             return RequisitionStatus.Complete;
         }
 
-        // the bombing time the bombers cannot cover is made up with troops, at a standard troop strength of 10
+        // the bombing time the bombers cannot cover is made up with troops, at a standard troop strength of 10,
+        // all but the time asked against air defense, whose losses the troops asked already count
         void CoverMissingBombingWithTroops(int bombSecsAvailable)
         {
             int bombDeficit = (TaskBombTimeNeeded - bombSecsAvailable).LowerBound(0);
-            NeededTroopStrength += bombDeficit * 10;
+            int airDefense = TargetPlanet != null ? AirDefense.BombMinutesAgainst(TargetPlanet, Owner) : 0;
+            NeededTroopStrength += (bombDeficit - airDefense).LowerBound(0) * 10;
             TaskBombTimeNeeded -= bombDeficit;
         }
 

@@ -23,6 +23,7 @@ namespace Ship_Game
         internal abstract string Title { get; }
         internal abstract string Details { get; }
         internal virtual string Note => "";
+        internal virtual string Warning => "";
         protected abstract Color TitleColor { get; }
         protected abstract bool CanAct { get; }
         protected abstract void OnAction();
@@ -58,7 +59,15 @@ namespace Ship_Game
             string note = Note;
             float y = note.IsEmpty() ? CenterY - 15f : Y + 3f;
             batch.DrawString(Fonts.Arial12Bold, Fonts.Arial12Bold.FitText(Title, width), x, y, TitleColor);
-            batch.DrawString(Fonts.Arial10, Fonts.Arial10.FitText(Details, width), x, y + 16f, Color.Gold);
+            string details = Fonts.Arial10.FitText(Details, width);
+            batch.DrawString(Fonts.Arial10, details, x, y + 16f, Color.Gold);
+            string warning = Warning;
+            if (warning.NotEmpty())
+            {
+                float warningX = x + Fonts.Arial10.MeasureString(details).X + 12f;
+                if (warningX < x + width)
+                    batch.DrawString(Fonts.Arial10, Fonts.Arial10.FitText(warning, x + width - warningX), warningX, y + 16f, Color.Red);
+            }
             if (note.NotEmpty())
                 batch.DrawString(Fonts.Arial10, Fonts.Arial10.FitText(note, width), x, y + 29f, NoteColor);
             base.Draw(batch, elapsed);

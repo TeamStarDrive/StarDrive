@@ -17,6 +17,7 @@
         public readonly float MaxDesiredPlanets;
         public readonly float CreditsMultiplier;
         public readonly float EnemyTroopStrength;
+        public readonly float AirDefenseLossCap; // The most the troops an invasion asks grow for the landing crafts the target's air defense is expected to shoot down
         public readonly int MineralDecayDivider;
         public readonly float PiratePayModifier;
         public readonly int MinStartingColonies; // Starting colonies what we want
@@ -98,6 +99,7 @@
                     MaxDesiredPlanets    = 0.5f;
                     CreditsMultiplier    = 0.2f;
                     EnemyTroopStrength   = 1.4f;
+                    AirDefenseLossCap    = 1.25f;
                     MineralDecayDivider  = 80;
                     PiratePayModifier    = 0.75f;
                     ExpansionMultiplier  = 1.0f;
@@ -135,6 +137,7 @@
                     MaxDesiredPlanets    = 0.75f;
                     CreditsMultiplier    = empire.isPlayer ? 0.3f : 0.1f;
                     EnemyTroopStrength   = 1.6f;
+                    AirDefenseLossCap    = 1.5f;
                     MineralDecayDivider  = 60;
                     PiratePayModifier    = 1f;
                     ExpansionMultiplier  = 0.5f;
@@ -184,6 +187,7 @@
                     MaxDesiredPlanets    = 1f;
                     CreditsMultiplier    = empire.isPlayer ? 0.4f : 0.075f;
                     EnemyTroopStrength   = 1.8f;
+                    AirDefenseLossCap    = 2f;
                     MineralDecayDivider  = 40;
                     PiratePayModifier    = 1.5f;
                     ExpansionMultiplier  = 0.25f; 
@@ -235,6 +239,7 @@
                     MaxDesiredPlanets    = 1f;
                     CreditsMultiplier    = empire.isPlayer ? 0.5f : 0.05f;
                     EnemyTroopStrength   = 1.8f;
+                    AirDefenseLossCap    = 4f;
                     MineralDecayDivider  = 40;
                     PiratePayModifier    = 1.5f;
                     ExpansionMultiplier  = 0.1f; // 10x lower threshold, Insane AI can expand as much as it wants!

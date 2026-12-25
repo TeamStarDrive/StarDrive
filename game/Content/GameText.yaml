@@ -10855,7 +10855,7 @@ YouHaveUnsavedChangesSave:
  GER: "Du hast deine Änderungen noch nicht gespeichert. Sollen sie vor Beendigung des Programms gespeichert werden?"
 IndicatesThisTroopsExperienceLevel:
  Id: 2138
- ENG: "Indicates this troop's experience level, from 0 to 10. Each level adds 5% to its units' maximum HP and weapon damage and 1 point to their critical hit chance, and takes 1.5 points off the 15% of their chance their shots lose on the move."
+ ENG: "Indicates this troop's experience level, from 0 to 10. Each level adds 5% to its units' maximum HP and weapon damage and 1 point to their critical hit chance, takes 1.5 points off the 15% of their chance their shots lose on the move, and lowers the chance a planet's air defense shoots down its landing craft by 5% of that chance."
 Difficulty:
  Id: 2139
  ENG: "Difficulty"

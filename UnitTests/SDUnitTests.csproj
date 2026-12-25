@@ -54,6 +54,7 @@
     <Compile Include="AITests\Empire\SharedSystemColonyGiftTests.cs" />
     <Compile Include="AITests\Empire\InvasionNeedsByLevelTests.cs" />
     <Compile Include="AITests\Empire\InvasionTroopAskTests.cs" />
+    <Compile Include="AITests\Empire\AirDefenseAITests.cs" />
     <Compile Include="AITests\Empire\StrikeRequisitionTests.cs" />
     <Compile Include="AITests\Empire\TreatyTrustOfferTests.cs" />
     <Compile Include="AITests\Empire\TrustGainTests.cs" />

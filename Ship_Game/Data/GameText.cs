@@ -2906,7 +2906,7 @@ namespace Ship_Game
         HideQueue = 2136,
         /// <summary>You have unsaved changes. Save this design before exiting?</summary>
         YouHaveUnsavedChangesSave = 2137,
-        /// <summary>Indicates this troop's experience level. For each level of experience,</summary>
+        /// <summary>Indicates this troop's experience level, from 0 to 10. Each level adds</summary>
         IndicatesThisTroopsExperienceLevel = 2138,
         /// <summary>Difficulty</summary>
         Difficulty = 2139,
