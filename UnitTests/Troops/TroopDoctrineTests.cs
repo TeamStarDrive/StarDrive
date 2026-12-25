@@ -20,7 +20,8 @@ namespace UnitTests.Troops;
 /// is always used, even once obsolete, though the designer no longer lists an obsolete one (3403). A ship's Nth infantry
 /// squad under the Doctrine takes infantry slot N and its vehicles for the troop bays the vehicle slots, starting over
 /// after slot 5 (3406). Each slot holds a design or Balanced, Infantry or Vehicle automatic, which take the design
-/// strongest against both, against soldiers, or against the armor of the enemy vehicles the empire has fought (3405).
+/// strongest against both, against soldiers, or against vehicles, by its reference fights, the armor of the enemy
+/// vehicles the empire has fought standing in for its own at war (3405, 3768).
 /// Execute marks the squads aboard that do not match for the squad refit and new ships follow it; squads on planets are
 /// left as they are (3407). Research that changes what an automatic slot picks marks the squads for refit at once
 /// (3408). The AI keeps the default slots and picks among bodies, each in its own design choice (3409). Auto garrison
@@ -54,11 +55,11 @@ public class TroopDoctrineTests : StarDriveTest
         Player.UnlockEmpireTroop(Marine);
         Player.SetHeavyTeamsForTesting(0);
         Player.SetEnemyVehiclesForTesting(atWar: false, Empire.DefaultEnemyVehicleArmor);
-        AddWeapon(Soft, soft: 3000f, hard: 0f, delay: 1f);
-        AddWeapon(Hard, soft: 0f, hard: 3000f, delay: 1f);
-        AddWeapon(Even, soft: 2000f, hard: 2000f, delay: 1f);
-        AddWeapon(Many, soft: 0f, hard: 4000f, delay: 0.25f);
-        AddWeapon(Big, soft: 0f, hard: 15000f, delay: 1f);
+        AddWeapon(Soft, soft: 6f, hard: 0f, delay: 1f);
+        AddWeapon(Hard, soft: 2f, hard: 30f, delay: 1f);
+        AddWeapon(Even, soft: 4f, hard: 27f, delay: 1f);
+        AddWeapon(Many, soft: 0f, hard: 25f, delay: 0.25f);
+        AddWeapon(Big, soft: 0f, hard: 50f, delay: 1f);
         Assert.IsTrue(Home.CanBuildInfantry, "setup: the player's homeworld trains squads");
     }
 
@@ -89,6 +90,7 @@ public class TroopDoctrineTests : StarDriveTest
             IsPlayerDesign = true, Obsolete = obsolete,
             Gear = wearing?.Gear ?? Empty<string>.Array,
             MoreGear = wearing?.MoreGear ?? Empty<string[]>.Array,
+            Ranges = wearing?.Ranges ?? Empty<string>.Array,
         };
         ResourceManager.AddTroopDesignForTesting(design);
         return design;
@@ -198,11 +200,10 @@ public class TroopDoctrineTests : StarDriveTest
         AddDesign("TEST_DocEven", Marine, Even, wearing: automatic);
 
         AssertEqual(Soft, Player.DoctrinePick(Infantry, vehicles: false).WeaponOf(0), "Infantry: the most against soldiers");
-        AssertEqual("TEST_DocHard", Player.DoctrinePick(Vehicle, vehicles: false).Name, "Vehicle: the most against vehicles");
-        AssertEqual("TEST_DocEven", Player.DoctrinePick(Balanced, vehicles: false).Name, "Balanced: the strongest weaker side (3405)");
+        AssertEqual(Hard, Player.DoctrinePick(Vehicle, vehicles: false).WeaponOf(0), "Vehicle: the most against vehicles");
+        AssertEqual(Even, Player.DoctrinePick(Balanced, vehicles: false).WeaponOf(0), "Balanced: the strongest weaker side (3405)");
         Player.DoctrineStrengths(Player.DoctrinePick(Balanced, vehicles: false), out float soldiers, out float vehicles);
-        Assert.IsTrue(vehicles > 0f && soldiers > vehicles,
-                      "rated against soldiers and against vehicles, a vehicle's reference speed of 10 leaving the weapon less of its chance than a soldier's 5 (3494)");
+        Assert.IsTrue(soldiers > 0f && vehicles > 0f, "rated by its reference fights against soldiers and against vehicles (3769)");
     }
 
     [TestMethod]
@@ -212,10 +213,10 @@ public class TroopDoctrineTests : StarDriveTest
         Player.UnlockEmpireGroundWeapon(Big);
         AddDesign("TEST_DocMany", Marine, Many);
         AddDesign("TEST_DocBig", Marine, Big);
-        Player.SetEnemyVehiclesForTesting(atWar: false, 3000f);
-        AssertEqual(Many, Player.DoctrinePick(Vehicle, vehicles: false).WeaponOf(0), "at peace, the most hard damage");
-        Player.SetEnemyVehiclesForTesting(atWar: true, 3000f);
-        AssertEqual(Big, Player.DoctrinePick(Vehicle, vehicles: false).WeaponOf(0), "at war, the most through the armor met (3380)");
+        AssertEqual(Many, Player.DoctrinePick(Vehicle, vehicles: false).WeaponOf(0), "before it has met any, the most damage through its own vehicles' armor");
+        Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, armor: 22f, resist: 0f);
+        Player.UpdateHeavyTeams();
+        AssertEqual(Big, Player.DoctrinePick(Vehicle, vehicles: false).WeaponOf(0), "at war, the most through the armor of the vehicles met (3380, 3768)");
     }
 
     [TestMethod]
@@ -298,7 +299,7 @@ public class TroopDoctrineTests : StarDriveTest
         UState.Objects.UpdateLists();
         Troop[] before = Home.Troops.GetTroopsOf(Player).ToArray();
         TroopDesign automatic = Player.DoctrinePick(Infantry, vehicles: false);
-        Assert.IsTrue(automatic.IsAutomatic && automatic.WeaponOf(0) == Soft, "setup: Infantry automatic picks the automatic design");
+        Assert.IsTrue(automatic.IsAutomatic, "setup: Infantry automatic picks the automatic design");
 
         Player.ExecuteDoctrine(new TroopDoctrine { Infantry = Enumerable.Repeat(Infantry, 5).ToArray() });
         Assert.IsTrue(Aboard(ship).All(t => t.RefitTo == Empire.AutomaticDesignMark + Marine), "marked by the body for its automatic design");

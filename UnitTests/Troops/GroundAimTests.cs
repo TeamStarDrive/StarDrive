@@ -259,18 +259,18 @@ public class GroundAimTests : StarDriveTest
     {
         IWeaponTemplate rifle = Weapon("Basic Rifle");
         Troop plain = Squad("Space Marine");
-        float fresh = plain.StrengthFor(Player);
+        float fresh = plain.FormulaStrengthFor(Player);
 
         Troop jets = Squad("Space Marine", "Jump Jets");
         float plainSpeed = plain.SpeedOf(plain.Units[0]), jetsSpeed = jets.SpeedOf(jets.Units[0]);
         AssertEqual(0.001f, fresh * Root(GroundFight.AimFactor(rifle, rifle, false, jetsSpeed, 0, false)
                                          / GroundFight.AimFactor(rifle, rifle, false, plainSpeed, 0, false)
-                                         * Troop.Evasion(jetsSpeed) / Troop.Evasion(plainSpeed)), jets.StrengthFor(Player),
+                                         * Troop.Evasion(jetsSpeed) / Troop.Evasion(plainSpeed)), jets.FormulaStrengthFor(Player),
                     "Jump Jets bring them to the fight sooner (3253) and make them harder to hit (3494)");
-        Assert.IsTrue(jets.StrengthFor(Player) > fresh * 1.025f, "and that counts");
+        Assert.IsTrue(jets.FormulaStrengthFor(Player) > fresh * 1.025f, "and that counts");
 
         Troop scoped = Squad("Space Marine", "Scope");
-        AssertEqual(0.001f, fresh * Root(1.25f), scoped.StrengthFor(Player), "a Scope lands a quarter more of their damage (3258)");
+        AssertEqual(0.001f, fresh * Root(1.25f), scoped.FormulaStrengthFor(Player), "a Scope lands a quarter more of their damage (3258)");
         AssertEqual(0.001f, 1.25f * plain.GroundDamagePerSecond(Player, hard: false), scoped.GroundDamagePerSecond(Player, hard: false),
                     "the damage per second shown counts it too");
         AssertEqual(0.001f, plain.GroundDamagePerSecond(Player, hard: false), jets.GroundDamagePerSecond(Player, hard: false),
@@ -279,15 +279,15 @@ public class GroundAimTests : StarDriveTest
         Troop held = Squad("Space Marine");
         foreach (TroopUnit unit in held.Units)
             unit.KeepsRange = true;
-        AssertEqual(0.001f, fresh * Root(GroundFight.AimFactor(rifle, rifle, true, 5f, 0, false)), held.StrengthFor(Player),
+        AssertEqual(0.001f, fresh * Root(GroundFight.AimFactor(rifle, rifle, true, 5f, 0, false)), held.FormulaStrengthFor(Player),
                     "a team held at its max range lands less (3255)");
-        Assert.IsTrue(held.StrengthFor(Player) < 0.9f * fresh, "much less");
+        Assert.IsTrue(held.FormulaStrengthFor(Player) < 0.9f * fresh, "much less");
 
         Troop tank = Squad("Spider Tank");
         Troop steadied = Squad("Spider Tank", "Stabilizers");
-        Assert.IsTrue(steadied.StrengthFor(Player) > tank.StrengthFor(Player), "Stabilizers count at level 0 (3257)");
+        Assert.IsTrue(steadied.FormulaStrengthFor(Player) > tank.FormulaStrengthFor(Player), "Stabilizers count at level 0 (3257)");
         tank.Level = steadied.Level = 10;
-        AssertEqual(0.0001f, tank.StrengthFor(Player), steadied.StrengthFor(Player),
+        AssertEqual(0.0001f, tank.FormulaStrengthFor(Player), steadied.FormulaStrengthFor(Player),
                     "and at level 10, which already aims as well on the move, they add nothing and cost nothing");
     }
 
@@ -310,7 +310,7 @@ public class GroundAimTests : StarDriveTest
         float other = WeaponTemplate.GroundDamagePerSecondWithTechs(reach, Player.data, hard: false) * GroundFight.AimFactor(reach, cannon, false, speed, 0, false);
         Assert.AreNotEqual(GroundFight.AimFactor(reach, reach, false, speed, 0, false), GroundFight.AimFactor(reach, cannon, false, speed, 0, false),
                            "setup: it matters which weapon leads");
-        float ratio = two.StrengthFor(Player) / one.StrengthFor(Player);
+        float ratio = two.FormulaStrengthFor(Player) / one.FormulaStrengthFor(Player);
         AssertEqual(0.0001f, Root((first + other) / first), ratio,
                     "the other weapon counts as firing from wherever the vehicle is as it drives for its first weapon's target (3256)");
     }
@@ -325,7 +325,7 @@ public class GroundAimTests : StarDriveTest
         Assert.IsTrue(string.CompareOrdinal(Gun, LongGun) < 0, "setup: the shorter gun comes first by name");
         Enemy.UnlockEmpireGroundWeapon(Gun);
         Enemy.UnlockEmpireGroundWeapon(LongGun);
-        Assert.AreEqual(LongGun, Enemy.AutomaticTroopDesign("Space Marine").WeaponOf(0),
+        Assert.AreEqual(LongGun, Enemy.ReferenceTroopDesign("Space Marine").WeaponOf(0),
                         "of two guns with the same damage per second, the one that reaches further lands more (3251)");
 
         ResourceManager.AddGroundGearForTesting(new GroundGear
@@ -334,18 +334,18 @@ public class GroundAimTests : StarDriveTest
         });
         Enemy.UnlockEmpireGroundGear(Faint);
         Enemy.UnlockEmpireGroundGear("Jump Jets");
-        Assert.AreEqual("Jump Jets", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
+        Assert.AreEqual("Jump Jets", Enemy.ReferenceTroopDesign("Space Marine").GearOf(0),
                         "Jump Jets land more than a faint shield adds, so they take the first slot (3253)");
         Enemy.UnlockEmpireGroundGear("Scope");
-        Assert.AreEqual(LongGun, Enemy.AutomaticTroopDesign("Space Marine").WeaponOf(0), "setup: a sure-hit gun");
-        Assert.AreEqual("Jump Jets", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0), "still first");
-        Assert.IsTrue(WearsPiece(Enemy.AutomaticTroopDesign("Space Marine"), 0, "Scope"),
+        Assert.AreEqual(LongGun, Enemy.ReferenceTroopDesign("Space Marine").WeaponOf(0), "setup: a sure-hit gun");
+        Assert.AreEqual("Jump Jets", Enemy.ReferenceTroopDesign("Space Marine").GearOf(0), "still first");
+        Assert.IsTrue(WearsPiece(Enemy.ReferenceTroopDesign("Space Marine"), 0, "Scope"),
                       "a Scope gives back what a moving target's speed takes off even a sure hit, so it takes the next slot (3494)");
 
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         ResourceManager.RemoveGroundWeaponForTesting(LongGun);
         Enemy.GroundWeaponBonusesChanged();
-        Assert.AreEqual("Scope", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
+        Assert.AreEqual("Scope", Enemy.ReferenceTroopDesign("Space Marine").GearOf(0),
                         "but to the Basic Rifle's 40% it adds a quarter, more than the Jump Jets (3258)");
 
         ResourceManager.AddGroundGearForTesting(new GroundGear
@@ -354,7 +354,7 @@ public class GroundAimTests : StarDriveTest
         });
         Enemy.UnlockEmpireGroundGear(FaintVehicle);
         Enemy.UnlockEmpireGroundGear("Stabilizers");
-        Assert.AreEqual("Stabilizers", Enemy.AutomaticTroopDesign("Spider Tank").GearOf(0),
+        Assert.AreEqual("Stabilizers", Enemy.ReferenceTroopDesign("Spider Tank").GearOf(0),
                         "a steady aim on the move lands more than a faint shield adds (3257)");
     }
 
@@ -391,10 +391,10 @@ public class GroundAimTests : StarDriveTest
             Enemy.UnlockEmpireTroop("Space Marine");
             Enemy.UnlockEmpireGroundGear(SoldierShield);
             Enemy.UnlockEmpireGroundGear("Scope");
-            Assert.AreEqual(SoldierShield, Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
+            Assert.AreEqual(SoldierShield, Enemy.ReferenceTroopDesign("Space Marine").GearOf(0),
                             "setup: on a soldier of 10 HP without armor a shield adds more than a Scope");
             Enemy.UnlockEmpireGroundGear(SoldierArmor);
-            TroopDesign design = Enemy.AutomaticTroopDesign("Space Marine");
+            TroopDesign design = Enemy.ReferenceTroopDesign("Space Marine");
             Assert.AreEqual(SoldierArmor, ArmorWornBy(design, 0), "setup: he wears the best armor");
             Assert.IsTrue(WearsPiece(design, 0, "Scope") && !WearsPiece(design, 0, SoldierShield),
                           "over that armor the Scope adds more, as armor multiplies his HP but not a shield's points (3251)");
@@ -422,13 +422,13 @@ public class GroundAimTests : StarDriveTest
         Enemy.UnlockEmpireGroundWeapon(Lead);
         Enemy.UnlockEmpireGroundWeapon(Reach);
         Enemy.UnlockEmpireGroundWeapon(Heavy);
-        TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
+        TroopDesign tank = Enemy.ReferenceTroopDesign("Spider Tank");
         Assert.AreEqual(Lead, tank.WeaponAt(0, 0), "setup: the main weapon");
         Assert.AreEqual(Reach, tank.WeaponAt(0, 1), "its other slot takes the gun that reaches from where the main one stops (3256)");
 
         ResourceManager.RemoveGroundWeaponForTesting(Reach);
         Enemy.GroundWeaponBonusesChanged();
-        Assert.AreEqual(Lead, Enemy.AutomaticTroopDesign("Spider Tank").WeaponAt(0, 1),
+        Assert.AreEqual(Lead, Enemy.ReferenceTroopDesign("Spider Tank").WeaponAt(0, 1),
                         "with no weapon for buildings that reaches from there, the slot takes the main weapon again");
     }
 
@@ -442,7 +442,7 @@ public class GroundAimTests : StarDriveTest
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundGear(FaintVehicle);
         Enemy.UnlockEmpireGroundGear("Stabilizers");
-        Assert.AreEqual("Stabilizers", Enemy.AutomaticTroopDesign("Spider Tank").GearOf(0),
+        Assert.AreEqual("Stabilizers", Enemy.ReferenceTroopDesign("Spider Tank").GearOf(0),
                         "setup: on its own, a steady aim lands more than a faint shield adds");
 
         ResourceManager.AddGroundGearForTesting(new GroundGear
@@ -450,7 +450,7 @@ public class GroundAimTests : StarDriveTest
             UID = SteadyPlate, Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Vehicle, Armor = 1, Stabilized = true,
         });
         Enemy.UnlockEmpireGroundGear(SteadyPlate);
-        TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
+        TroopDesign tank = Enemy.ReferenceTroopDesign("Spider Tank");
         Assert.AreEqual(SteadyPlate, ArmorWornBy(tank, 0), "setup: it wears armor that steadies its aim");
         Assert.IsTrue(WearsPiece(tank, 0, FaintVehicle) && !WearsPiece(tank, 0, "Stabilizers"),
                       "so Stabilizers would add nothing, and the faint shield is worn in their place");
@@ -466,7 +466,7 @@ public class GroundAimTests : StarDriveTest
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundGear(SteadyPlate);
         Enemy.UnlockEmpireGroundGear("Stabilizers");
-        TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
+        TroopDesign tank = Enemy.ReferenceTroopDesign("Spider Tank");
         Assert.AreEqual(SteadyPlate, ArmorWornBy(tank, 0), "setup: it wears armor that steadies its aim");
         Assert.IsFalse(WearsPiece(tank, 0, "Stabilizers"), "Stabilizers would add nothing over it, so they are left off (3259)");
     }
@@ -486,7 +486,7 @@ public class GroundAimTests : StarDriveTest
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundGear(DragShield);
         Enemy.UnlockEmpireGroundGear(DragPlate);
-        TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
+        TroopDesign tank = Enemy.ReferenceTroopDesign("Spider Tank");
         Assert.IsFalse(WearsPiece(tank, 0, DragPlate), "armor that slows it more than it protects is left off (3259)");
         Assert.IsFalse(WearsPiece(tank, 0, DragShield), "and so is a shield that slows it more than it shields");
 
@@ -495,7 +495,7 @@ public class GroundAimTests : StarDriveTest
             UID = FaintVehicle, GroundMount = GroundMount.Vehicle, ShieldPowerMax = 0.25f, ShieldRechargeDelay = 4f,
         });
         Enemy.UnlockEmpireGroundGear(FaintVehicle);
-        Assert.IsTrue(WearsPiece(Enemy.AutomaticTroopDesign("Spider Tank"), 0, FaintVehicle), "a piece that adds a little is worn");
+        Assert.IsTrue(WearsPiece(Enemy.ReferenceTroopDesign("Spider Tank"), 0, FaintVehicle), "a piece that adds a little is worn");
     }
 
     [TestMethod]
@@ -509,14 +509,14 @@ public class GroundAimTests : StarDriveTest
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundWeapon(Lead);
         Enemy.UnlockEmpireGroundWeapon(Heavy);
-        TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
+        TroopDesign tank = Enemy.ReferenceTroopDesign("Spider Tank");
         Assert.AreEqual(Lead, tank.WeaponAt(0, 0), "setup: the main weapon");
         Assert.AreEqual(Lead, tank.WeaponAt(0, 1),
                         "the slot for buildings would take a weak gun that slows it more than it adds, so the main one goes there (3259)");
 
         AddGun(Lead, 30f, 60f, damage: 1000f, mount: GroundMount.Vehicle, speed: -1.5f);
         Enemy.GroundWeaponBonusesChanged();
-        tank = Enemy.AutomaticTroopDesign("Spider Tank");
+        tank = Enemy.ReferenceTroopDesign("Spider Tank");
         Assert.AreEqual(Lead, tank.WeaponAt(0, 0), "setup: the main weapon, now slowing the vehicle by 1.5");
         Assert.IsNull(tank.WeaponAt(0, 1), "a second one would slow it more than it adds too, so the slot stays empty");
     }

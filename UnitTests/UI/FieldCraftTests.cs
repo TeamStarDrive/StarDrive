@@ -18,7 +18,8 @@ namespace UnitTests.UI;
 /// toward the camera, and takes off straight up; the interceptors fire flak into the sky at an attacker's craft while it
 /// comes in; a craft hit in the sky falls from where it was hit onto its fall spot, or blows up into burning pieces that
 /// fade away; one that crashed leaves its wreck burning where it fell until the fight ends. Each craft is its race's, the
-/// Terran's for a race with none, painted in its empire's hull color as its model is in space.
+/// Terran's for a race with none, painted in its empire's hull color as its model is in space. A craft's engine winds down
+/// as it comes in and roars up as it lifts off, crafts moving together sounding once (3762).
 /// </summary>
 [TestClass]
 public class FieldCraftTests : StarDriveTest
@@ -288,6 +289,31 @@ public class FieldCraftTests : StarDriveTest
         AssertEqual(fired, Crafts.FlakFired, "a paused game, its craft standing still in the air, fires no new shell");
         AssertEqual(puffs, Crafts.SmokePuffs, "and its craft makes no smoke");
         AssertEqual(0, Crafts.FlakShells.Count, "while the shells already in the air burst");
+    }
+
+    [TestMethod]
+    public void ACraftsEngineWindsDownAsItComesInAndRoarsUpAsItLiftsOff()
+    {
+        Raid();
+        View.Open();
+        FieldApproach first = Approach(Enemy, EnemyShuttle, true, Staging, 0f);
+        FieldApproach second = Approach(Enemy, EnemyShuttle, true, new Vector2(30f, 80f), 0f);
+        View.StepFigures(10.0);
+        AssertEqual(1, Crafts.ComingInSounds, "an engine winding down as the crafts come in, once for two coming together (3762)");
+        Approach(Enemy, EnemyShuttle, true, Staging, 2f);
+        View.StepFigures(10.0 + ZoomedTileCrafts.EngineSoundGap + 0.1);
+        AssertEqual(1, Crafts.ComingInSounds, "none for a craft first seen partway in");
+        Approach(Enemy, EnemyShuttle, true, Staging, 0f);
+        View.StepFigures(10.0 + ZoomedTileCrafts.EngineSoundGap + 0.15);
+        AssertEqual(2, Crafts.ComingInSounds, "one for a craft coming in later");
+
+        float liftOff = AirDefense.FlightSeconds + AirDefense.GroundSeconds;
+        first.Seconds = second.Seconds = liftOff - 0.05f;
+        View.StepFigures(12.0);
+        AssertEqual(0, Crafts.LiftOffSounds, "setup: still on the ground");
+        first.Seconds = second.Seconds = liftOff + 0.05f;
+        View.StepFigures(12.05);
+        AssertEqual(1, Crafts.LiftOffSounds, "an engine roaring up as they lift off, once for the two");
     }
 
     void Step(double from, double seconds, Building interceptor, FieldApproach moving = null)

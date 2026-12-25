@@ -9698,7 +9698,7 @@ ThePlanetsSpaceOffenseVs:
  PTB: "O poder ofensivo espacial do planeta contra naves chegando é listado aqui."
 EveryTroopInvadingThisPlanet:
  Id: 1980
- ENG: "The chance this planet's armed buildings shoot down an enemy landing craft, an assault shuttle or a troop ship, killing the squad aboard. Each level of the squad lowers it by 5% of itself, and a building that is destroyed stops shooting. Transporters are never shot down, but cannot beam troops down through the planet's shields."
+ ENG: "The chance this planet's armed buildings shoot down an enemy landing craft, an assault shuttle or a troop ship, killing the squad aboard. A troop ship, slower than an assault shuttle, faces 5 points more, at most 75%. Each level of the squad lowers it by 5% of itself, and a building that is destroyed stops shooting. Transporters are never shot down, but cannot beam troops down through the planet's shields."
 ThisShowsTheHangarStatus:
  Id: 1981
  ENG: "This shows the hangar status of the ship. Green is the number of ships currently launched, White is the number of ships ready to launch and Red is the number of ships being rearmed, repaired or rebuit."
@@ -21980,7 +21980,7 @@ TroopUnits:
  PTB: "Unidades"
 TroopStrengthTip:
  Id: 7305
- ENG: "Indicates this squad's strength, worked out from its living units' HP, shields, kits' healing and armor and the damage their weapons land in a typical fight, where speed, reach and a steady aim count. Wounds and lost units lower it, and dead units come back as the squad heals. For a building it shows the building's HP."
+ ENG: "Indicates this squad's strength: how it fares in a fight against its empire's best squads of each kind, each side walking in, backing away and firing as squads do on the field, with the armor and shields of the enemies that empire has fought at war in place of their own. Wounds and lost units lower it, and dead units come back as the squad heals. For a building it shows the building's HP."
 TroopDamagePerSecondTip:
  Id: 7306
  ENG: "Indicates the damage per second of this squad's living units, or of this building's weapons, soft against soldiers and hard against vehicles and buildings, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted."
@@ -22709,13 +22709,13 @@ StrengthVsSoldiersVehicles:
  ENG: "Strength (soldiers/vehicles)"
 DoctrineBalancedTip:
  Id: 7597
- ENG: "The best design you have against both soldiers and vehicles: the one whose weaker side, its strength against soldiers or against the armor of the enemy vehicles you have fought, is strongest."
+ ENG: "The best design you have against both soldiers and vehicles: the one whose weaker side, its strength in a fight against soldiers or against vehicles of your own technology, or with the armor and shields of the enemies you have fought, is strongest."
 DoctrineInfantryTip:
  Id: 7598
- ENG: "The design you have that is strongest against soldiers, by its soft damage and how long it lasts."
+ ENG: "The design you have that is strongest in a fight against soldiers of your own technology, or with the armor and shields of the enemy soldiers you have fought."
 DoctrineVehicleTip:
  Id: 7599
- ENG: "The design you have that is strongest against vehicles, by its hard damage through the armor of the enemy vehicles you have fought, at peace by its hard damage alone, and how long it lasts."
+ ENG: "The design you have that is strongest in a fight against vehicles of your own technology, or with the armor and shields of the enemy vehicles you have fought."
 ShipDesignRefits:
  Id: 7600
  ENG: "{0} ships, {1} squads"

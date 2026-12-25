@@ -254,8 +254,8 @@ public class GroundSpeedTests : StarDriveTest
         Enemy.UnlockEmpireTroop("Federation Gunship");
         Enemy.UnlockEmpireGroundWeapon(Heavy);
         Enemy.UnlockEmpireGroundGear(Lead);
-        Assert.IsTrue(WearsPiece(Enemy.AutomaticTroopDesign("Spider Tank"), 0, Lead), "setup: the AI wears it on a ground vehicle");
-        Assert.IsFalse(WearsPiece(Enemy.AutomaticTroopDesign("Federation Gunship"), 0, Lead), "and never on an airborne one, where it would stop it");
+        Assert.IsTrue(WearsPiece(Enemy.ReferenceTroopDesign("Spider Tank"), 0, Lead), "setup: the AI wears it on a ground vehicle");
+        Assert.IsFalse(WearsPiece(Enemy.ReferenceTroopDesign("Federation Gunship"), 0, Lead), "and never on an airborne one, where it would stop it");
         Piece(Lead).Armor = 0;
 
         Piece(Lead).AirborneSpeed = -3f;
@@ -334,7 +334,7 @@ public class GroundSpeedTests : StarDriveTest
         Enemy.UnlockEmpireGroundWeapon(Heavy);
         Enemy.UnlockEmpireGroundGear(Anchor);
         Enemy.UnlockEmpireGroundGear("Flak Vest");
-        TroopDesign design = Enemy.AutomaticTroopDesign("Space Marine");
+        TroopDesign design = Enemy.ReferenceTroopDesign("Space Marine");
         Assert.AreNotEqual(Heavy, design.WeaponOf(0), "the strongest weapon would stop the soldier, so it carries another (3237, 3244)");
         Assert.AreEqual("Flak Vest", ArmorWornBy(design, 0), "the strongest armor would stop him too, so he wears the next");
 
@@ -345,14 +345,14 @@ public class GroundSpeedTests : StarDriveTest
             ShieldRechargeDelay = 4f, GroundSpeed = -(afterWeapon - 0.1f),
         });
         Enemy.UnlockEmpireGroundGear(LastStraw);
-        TroopDesign withVest = Enemy.AutomaticTroopDesign("Space Marine");
+        TroopDesign withVest = Enemy.ReferenceTroopDesign("Space Marine");
         Assert.AreEqual("Flak Vest", ArmorWornBy(withVest, 0), "setup: the vest takes 0.25");
         Assert.IsFalse(WearsPiece(withVest, 0, LastStraw),
                        "the strongest gear would leave 0.1 without the vest, but the vest is counted, so it would stop him");
 
         MarineBody.UnitSpeed = 0f;
         Enemy.UnlockEmpireGroundGear("Medkit");
-        TroopDesign standing = Enemy.AutomaticTroopDesign("Space Marine");
+        TroopDesign standing = Enemy.ReferenceTroopDesign("Space Marine");
         Assert.AreEqual(Heavy, standing.WeaponOf(0), "a body that stands still anyway carries the strongest");
         Assert.AreEqual(Anchor, ArmorWornBy(standing, 0), "and wears it");
     }
@@ -386,7 +386,7 @@ public class GroundSpeedTests : StarDriveTest
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundWeapon(Heavy);
         Enemy.UnlockEmpireGroundGear(Lead);
-        TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
+        TroopDesign tank = Enemy.ReferenceTroopDesign("Spider Tank");
         Assert.AreEqual(Heavy, tank.WeaponAt(0, 0), "setup: its weapon takes 4 off its 11");
         Assert.AreEqual(Heavy, tank.WeaponAt(0, 1), "a second leaves it 3");
         Assert.IsNull(tank.WeaponAt(0, 2), "a third would stop it, so that slot stays empty (3244)");
@@ -415,7 +415,7 @@ public class GroundSpeedTests : StarDriveTest
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundWeapon(LightCannon);
         Enemy.UnlockEmpireGroundWeapon(HeavySiege);
-        TroopDesign tank = Enemy.AutomaticTroopDesign("Spider Tank");
+        TroopDesign tank = Enemy.ReferenceTroopDesign("Spider Tank");
         Assert.AreEqual(LightCannon, tank.WeaponAt(0, 0), "setup: its strongest weapon first, leaving 4 of its 4.1");
         Assert.AreEqual(HeavySiege, tank.WeaponAt(0, 1), "setup: its best for buildings second, leaving 2");
         Assert.AreEqual(LightCannon, tank.WeaponAt(0, 2), "setup: the main one again third, leaving 1.9");

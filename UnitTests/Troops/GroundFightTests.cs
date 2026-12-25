@@ -64,6 +64,7 @@ public class GroundFightTests : StarDriveTest
         {
             unit.Weapon = weapon;
             unit.Cooldown = cooldown;
+            unit.KeepsRange = false;
         }
     }
 
@@ -331,6 +332,35 @@ public class GroundFightTests : StarDriveTest
             Tick(dt: 1f);
         foreach (TroopUnit unit in walkers.Units)
             AssertEqual(0.05f, 5f, Between(unit, unit.Target), "it closes in to its weapon's effective range, where it hits at its full chance, and stops");
+    }
+
+    [TestMethod]
+    public void AUnitWalkingIntoRangeKeepsGoingAndFiresTheSameStep()
+    {
+        DisarmBuildings(Homeworld);
+        AddWeapon(Gun, damage: 1f, hit: 0f, delay: 100f, range: 10f);
+        Troop targets = Place("Space Marine", Enemy);
+        Troop walkers = Place("Space Marine", Player);
+        Arm(targets, null);
+        Arm(walkers, Gun);
+        TroopUnit walker = walkers.Units[0];
+        TroopUnit target = targets.Units[0];
+        TakeOffPieces(walker);
+        for (int i = 1; i < walkers.Units.Count; ++i)
+            walkers.Units[i].Weapon = null;
+        target.X = 150f;
+        target.Y = 60f;
+        walker.X = 150f + 12f;
+        walker.Y = 60f;
+        walker.Target = target;
+        float speed = walkers.SpeedOf(walker);
+        Assert.IsTrue(speed > 2f && speed < 7f, "setup: one step of a second takes it past the max range of 10 but not to the 5 where it stops");
+        int shots = 0;
+        UState.EvtOnGroundShot += shot => { if (shot.ShooterUnit == walker) ++shots; };
+
+        Tick(dt: 1f);
+        AssertEqual(0.01f, 12f - speed, Between(walker, target), "it walks its whole step toward where it stops, not halting at its max range (3773)");
+        AssertEqual(1, shots, "and fires that same step, once in reach, so a target backing away cannot keep it from ever firing");
     }
 
     [TestMethod]

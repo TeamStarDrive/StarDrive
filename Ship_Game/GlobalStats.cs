@@ -417,6 +417,7 @@ public static class GlobalStats
             VanillaDefaults = GamePlayGlobals.Deserialize(defaultSettings);
             Derelicts.WarnOfCapMultipliers(VanillaDefaults, "Content/Globals.yaml");
             Ship.WarnOfBoardingDefenseSettings(VanillaDefaults, "Content/Globals.yaml");
+            Empire.WarnOfTroopDesignSettings(VanillaDefaults, "Content/Globals.yaml");
         }
 
         if (modPath.NotEmpty())
@@ -427,6 +428,7 @@ public static class GlobalStats
                 GamePlayGlobals settings = GamePlayGlobals.Deserialize(modInfo);
                 Derelicts.WarnOfCapMultipliers(settings, Path.Combine(modPath, "Globals.yaml"));
                 Ship.WarnOfBoardingDefenseSettings(settings, Path.Combine(modPath, "Globals.yaml"));
+                Empire.WarnOfTroopDesignSettings(settings, Path.Combine(modPath, "Globals.yaml"));
                 var me = new ModEntry(settings);
                 SetActiveModNoSave(me);
             }

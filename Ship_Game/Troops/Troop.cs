@@ -458,7 +458,7 @@ namespace Ship_Game
 
         public float UnitMaxHP => UnitMaxHPWith(Loyalty?.data.Traits.GroundCombatModifier ?? 0f);
 
-        float UnitMaxHPWith(float groundCombatModifier)
+        internal float UnitMaxHPWith(float groundCombatModifier)
             => UnitHP * (1 + LevelBonus * Level) * (1 + groundCombatModifier);
 
         [XmlIgnore] public float HP
@@ -483,42 +483,77 @@ namespace Ship_Game
 
         public bool MayLandOn(Planet planet) => GroundFight.OnOwnersSide(this, planet) || !BelowFallBackShare(defending: false);
 
+        // its rating against its owner's reference enemies, its living units' share of it by the formula
         [XmlIgnore] public float Strength
         {
             get
             {
-                Defenses(livingOnly: true, out float armor, out float shields, out float heals);
-                return StrengthOf(HP + heals * ReferenceHealTime, RatedDamagePerSecond(Loyalty, livingOnly: true), armor, IsVehicle, shields,
-                                  AverageSpeed(livingOnly: true));
+                if (!RatedBy(Loyalty))
+                    return FormulaStrength(livingOnly: true);
+                float full = FormulaStrength(livingOnly: false);
+                return full > 0f ? Loyalty.RatedStrength(this) * FormulaStrength(livingOnly: true) / full : 0f;
             }
         }
 
-        [XmlIgnore] public float ActualStrengthMax
+        [XmlIgnore] public float ActualStrengthMax => RatedBy(Loyalty) ? Loyalty.RatedStrength(this) : FormulaStrength(livingOnly: false);
+
+        public float StrengthFor(Empire empire) => RatedBy(empire) ? empire.RatedStrength(this) : FormulaStrengthFor(empire);
+
+        public void StrengthsFor(Empire empire, out float vsSoldiers, out float vsVehicles)
         {
-            get
-            {
-                Defenses(livingOnly: false, out float armor, out float shields, out float heals);
-                return StrengthOf(MaxHP + heals * ReferenceHealTime, RatedDamagePerSecond(Loyalty, livingOnly: false), armor, IsVehicle, shields,
-                                  AverageSpeed(livingOnly: false));
-            }
+            RatedForce rated = RatedBy(empire) ? empire.RateSquad(this) : FormulaStrengthsFor(empire);
+            vsSoldiers = rated.VsSoldiers;
+            vsVehicles = RatedBy(empire) ? empire.VehicleStrengthOf(rated) : rated.VsVehicles;
         }
 
-        public float StrengthFor(Empire empire, ArmorAndResist vehicles = default)
+        static bool RatedBy(Empire empire) => empire is { IsFaction: false };
+
+        internal float FormulaStrength(bool livingOnly)
         {
-            Defenses(livingOnly: false, out float armor, out float shields, out float heals);
-            return StrengthOf(TotalUnits * UnitMaxHPWith(empire.data.Traits.GroundCombatModifier) + heals * ReferenceHealTime,
-                              RatedDamagePerSecond(empire, livingOnly: false, vehicles), armor, IsVehicle, shields, AverageSpeed(livingOnly: false));
+            Defenses(livingOnly, out float armor, out float shields, out float heals);
+            return StrengthOf((livingOnly ? HP : MaxHP) + heals * ReferenceHealTime, RatedDamagePerSecond(Loyalty, livingOnly), armor, IsVehicle,
+                              shields, AverageSpeed(livingOnly));
         }
 
-        public void StrengthsFor(Empire empire, ArmorAndResist vehicles, out float vsSoldiers, out float vsVehicles)
+        internal float FormulaStrengthFor(Empire empire)
         {
             Defenses(livingOnly: false, out float armor, out float shields, out float heals);
-            float hp = TotalUnits * UnitMaxHPWith(empire.data.Traits.GroundCombatModifier) + heals * ReferenceHealTime;
-            GroundDamagesPerSecond(empire, livingOnly: false, aimed: true, figure: -1, out float soft, out float hard, vehicles);
+            return StrengthOf(TotalUnits * UnitMaxHPWith(empire?.data.Traits.GroundCombatModifier ?? 0f) + heals * ReferenceHealTime,
+                              RatedDamagePerSecond(empire, livingOnly: false), armor, IsVehicle, shields, AverageSpeed(livingOnly: false));
+        }
+
+        internal RatedForce FormulaStrengthsFor(Empire empire)
+        {
+            Defenses(livingOnly: false, out float armor, out float shields, out float heals);
+            float hp = TotalUnits * UnitMaxHPWith(empire?.data.Traits.GroundCombatModifier ?? 0f) + heals * ReferenceHealTime;
+            GroundDamagesPerSecond(empire, livingOnly: false, aimed: true, figure: -1, out float soft, out float hard);
             float speed = AverageSpeed(livingOnly: false);
-            vsSoldiers = StrengthOf(hp, soft, armor, IsVehicle, shields, speed);
-            vsVehicles = StrengthOf(hp, hard, armor, IsVehicle, shields, speed);
+            float vsVehicles = StrengthOf(hp, hard, armor, IsVehicle, shields, speed);
+            return new RatedForce(StrengthOf(hp, soft, armor, IsVehicle, shields, speed), vsVehicles, vsVehicles);
         }
+
+        // what its rating rests on: its body, level and every unit's weapons, gear and range
+        internal ulong LoadoutKey()
+        {
+            ulong key = Mix(14695981039346656037UL, Name);
+            key = Mix(key, (ulong)Level);
+            if (Units == null)
+                return Mix(Mix(key, 1UL), ResourceManager.PremadeTroopDesign(Name)?.Name);
+            for (int i = 0; i < Units.Count; ++i)
+            {
+                TroopUnit unit = Units[i];
+                key = Mix(key, unit.KeepsRange ? 3UL : 2UL);
+                for (int s = 0; s < unit.WeaponSlots; ++s)
+                    key = Mix(key, unit.WeaponIn(s));
+                for (int p = 0; p < unit.Pieces; ++p)
+                    key = Mix(key, unit.PieceAt(p));
+            }
+            return key;
+        }
+
+        internal static ulong Mix(ulong key, string text) => Mix(key, (ulong)(uint)(text?.GetHashCode() ?? 0) + 7UL);
+
+        internal static ulong Mix(ulong key, ulong value) => (key ^ value) * 1099511628211UL;
 
         public static float ReferenceShot(bool vehicle) => vehicle ? ReferenceHardShot : ReferenceSoftShot;
 
@@ -959,14 +994,13 @@ namespace Ship_Game
             return WeaponTemplate.SoftHardText(soft, hard, decimals);
         }
 
-        float RatedDamagePerSecond(Empire empire, bool livingOnly, ArmorAndResist vehicles = default)
+        float RatedDamagePerSecond(Empire empire, bool livingOnly)
         {
-            GroundDamagesPerSecond(empire, livingOnly, aimed: true, figure: -1, out float soft, out float hard, vehicles);
+            GroundDamagesPerSecond(empire, livingOnly, aimed: true, figure: -1, out float soft, out float hard);
             return (soft + hard) / 2f;
         }
 
-        void GroundDamagesPerSecond(Empire empire, bool livingOnly, bool aimed, int figure, out float soft, out float hard,
-                                    ArmorAndResist vehicles = default)
+        void GroundDamagesPerSecond(Empire empire, bool livingOnly, bool aimed, int figure, out float soft, out float hard)
         {
             soft = 0f;
             hard = 0f;
@@ -988,13 +1022,11 @@ namespace Ship_Game
                     float hardHit = GroundFight.HitChanceFactor(w, aim.HitChanceBonus, aimed ? GroundFight.ReferenceVehicleSpeed : 0f);
                     float softDps = WeaponTemplate.GroundDamagePerSecond(w, empire?.data, hard: false) * softHit;
                     float hardDps = WeaponTemplate.GroundDamagePerSecond(w, empire?.data, hard: true) * hardHit;
-                    if (vehicles.Armor > 0f)
-                        hardDps *= ShareThroughArmor(w, empire, vehicles);
                     if (aimed)
                     {
                         float aimFactor = GroundFight.AimFactor(w, lead, unit is { KeepsRange: true }, speed, Level, aim.Stabilized);
                         softDps *= aimFactor * GroundFight.SoldierHitShare(w);
-                        hardDps *= aimFactor * GroundFight.VehicleHitShare(w, airborne, vehicles.AirShare);
+                        hardDps *= aimFactor * GroundFight.VehicleHitShare(w, airborne, airShare: 0f);
                     }
                     soft += softDps;
                     hard += hardDps;
@@ -1002,15 +1034,6 @@ namespace Ship_Game
             }
             soft *= LevelDamageMultiplier;
             hard *= LevelDamageMultiplier;
-        }
-
-        static float ShareThroughArmor(IWeaponTemplate w, Empire empire, ArmorAndResist armor)
-        {
-            float damage = empire != null ? WeaponTemplate.GroundDamageWithTechs(w, empire.data, hard: true) : w.GroundDamageHard;
-            if (!(damage > 0f))
-                return 0f;
-            float dealt = GroundFight.DamageThroughArmor(damage, armor.Armor, armor.Resist, GroundFight.ArmorPiercingOf(w, empire), critical: false);
-            return Math.Clamp(dealt / damage, 0f, 1f);
         }
 
         float AverageSpeed(bool livingOnly)

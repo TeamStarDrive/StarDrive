@@ -246,7 +246,7 @@ public class SoftHardDamageTests : StarDriveTest
                 unit.Weapon = Gun;
                 TakeOffPieces(unit);
             }
-            return squad.StrengthFor(Player);
+            return squad.FormulaStrengthFor(Player);
         }
 
         float softOnly = StrengthWith(8f, 0f);
@@ -267,7 +267,7 @@ public class SoftHardDamageTests : StarDriveTest
         foreach (string uid in new[] { Gun, Other, Third, Fourth })
             Player.UnlockEmpireGroundWeapon(uid);
         Player.SetHeavyTeamsForTesting(1);
-        TroopDesign design = Player.AutomaticTroopDesign("Space Marine");
+        TroopDesign design = Player.ReferenceTroopDesign("Space Marine");
         CollectionAssert.AreEqual(new[] { Gun, Gun, Fourth }, Enumerable.Range(0, 3).Select(design.WeaponOf).ToArray(),
                                   "the main teams carry the rifle with the most soft damage and the heavy team the launcher with the most hard (3374)");
     }
@@ -281,7 +281,7 @@ public class SoftHardDamageTests : StarDriveTest
         foreach (string uid in new[] { Gun, Other, Third })
             Player.UnlockEmpireGroundWeapon(uid);
         Player.UnlockEmpireTroop("Ancient Assault Drone");
-        TroopDesign design = Player.AutomaticTroopDesign("Ancient Assault Drone");
+        TroopDesign design = Player.ReferenceTroopDesign("Ancient Assault Drone");
         Assert.IsTrue(design.IsAutomatic, "setup: the drone's automatic design");
         Assert.AreEqual(Gun, design.WeaponOf(0), "its main weapon has the most damage on average, 100 to 120 soft and no hard (3374)");
         Assert.AreEqual(Third, design.WeaponAt(0, 1), "and its second slot the buildings-first weapon, which adds its hard damage though it hurts no soldier");

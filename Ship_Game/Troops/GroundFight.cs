@@ -358,8 +358,8 @@ namespace Ship_Game
             (seen.MetByEmpires ??= new()).Add(seer.Id);
             bool vehicle = seen.IsVehicle;
             seer.NoteGroundForceMet(seen.Loyalty, vehicle ? MetGroundForce.Vehicles : MetGroundForce.Soldiers,
-                                    vehicle ? seen.AverageArmor(livingOnly: false) : 0f,
-                                    vehicle ? seen.AverageResist(livingOnly: false) : 0f, vehicle && seen.IsAirborne);
+                                    seen.AverageArmor(livingOnly: false), seen.AverageResist(livingOnly: false), vehicle && seen.IsAirborne,
+                                    seen.TotalShields(livingOnly: false) / Math.Max(seen.TotalUnits, 1));
         }
 
         static void Meet(Empire seer, Empire owner, Building seen)
@@ -922,16 +922,18 @@ namespace Ship_Game
             float span = (float)Math.Sqrt(dx*dx + dy*dy);
             float distance = building != null ? Math.Max(span - BuildingRadius, 0f) : span;
             float range = weapon.GroundMaxRange;
-            if (distance > range + RangeTolerance)
-            {
-                MoveTowards(unit, dx, dy, span, Math.Min(speed * dt, distance - range));
-                unit.Moving = true;
-                return;
-            }
-
             float fullChance = weapon.GroundEffectiveRange;
             float stopAt = unit.KeepsRange ? range : Math.Min(fullChance, range);
-            if (!unit.KeepsRange && distance > fullChance + RangeTolerance)
+            if (distance > range + RangeTolerance)
+            {
+                float closing = Math.Min(speed * dt, distance - stopAt);
+                MoveTowards(unit, dx, dy, span, closing);
+                unit.Moving = true;
+                distance -= closing;
+                if (distance > range + RangeTolerance)
+                    return;
+            }
+            else if (!unit.KeepsRange && distance > fullChance + RangeTolerance)
             {
                 float move = Math.Min(speed * dt, distance - fullChance);
                 MoveTowards(unit, dx, dy, span, move);

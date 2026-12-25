@@ -14,7 +14,8 @@ namespace UnitTests.Troops;
 /// A GroundUnitsDesigns folder, in Content and in a mod's Content, holds premade designs for the AI (3188). Each loads
 /// as a design of its own, its name reserved as a premade design's is, and can be built only once every weapon and piece
 /// in it is unlocked, unlike a body's premade design. For each body an AI empire builds the strongest of them it can
-/// build, unless its automatic design is a quarter stronger, and trains and refits its squads in that choice, each in
+/// build, unless its automatic design rates the settings' AutomaticTroopDesignGain above it, 50% in vanilla (3776), and
+/// trains and refits its squads in that choice, each in
 /// its choice of when the squad is done. The player
 /// keeps the automatic design for a body with no default, and sees the premade AI designs in the build list, the Armory
 /// and the shipyard's troop choices once they can be built, and can mark them obsolete (3189).
@@ -38,12 +39,12 @@ public class PremadeAITroopDesignTests : StarDriveTest
     public PremadeAITroopDesignTests()
     {
         CreateUniverseAndPlayerEmpire();
-        AddWeapon(Meh, 60f);
-        AddWeapon(Odd, 90f);
-        AddWeapon(Weak, 100f);
-        AddWeapon(Better, 130f);
-        AddWeapon(Strong, 200f);
-        AddWeapon(Super, 400f);
+        AddWeapon(Meh, 7f);
+        AddWeapon(Odd, 8.5f);
+        AddWeapon(Weak, 10f);
+        AddWeapon(Better, 11f);
+        AddWeapon(Strong, 20f);
+        AddWeapon(Super, 80f);
         Home = AddHomeWorldToEmpire(new Vector2(-400_000), Enemy);
         Enemy.UnlockEmpireTroop(Marine);
         Enemy.SetHeavyTeamsForTesting(0);
@@ -153,17 +154,28 @@ public class PremadeAITroopDesignTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheAIBuildsTheStrongestPremadeDesignItCanUntilItsAutomaticDesignIsAQuarterStronger()
+    public void TheAIBuildsTheStrongestPremadeDesignItCanUntilItsAutomaticDesignRatesTheSettingsGainAbove()
     {
-        Unlock(Enemy, Odd, Weak);
-        Assert.AreSame(Design(Rockets), Enemy.TroopDesignFor(Marine), "a premade design while the automatic one is only a little stronger (3188)");
-        Unlock(Enemy, Better);
-        Assert.AreSame(Design(Rockets), Enemy.TroopDesignFor(Marine), "still under a quarter stronger");
-        Unlock(Enemy, Strong);
-        Assert.AreSame(Design(Lancers), Enemy.TroopDesignFor(Marine), "the strongest premade design it can build");
-        Unlock(Enemy, Super);
-        TroopDesign automatic = Enemy.TroopDesignFor(Marine);
-        Assert.IsTrue(automatic.IsAutomatic && automatic.WeaponOf(0) == Super, "its automatic design once that is a quarter stronger");
+        float gain = GlobalStats.Defaults.AutomaticTroopDesignGain;
+        try
+        {
+            Unlock(Enemy, Odd, Weak);
+            Assert.AreSame(Design(Rockets), Enemy.TroopDesignFor(Marine), "a premade design while the automatic one is only a little stronger (3188)");
+            Unlock(Enemy, Better);
+            Assert.AreSame(Design(Rockets), Enemy.TroopDesignFor(Marine), "still under the gain the settings ask, 50% in vanilla (3776)");
+            Unlock(Enemy, Strong);
+            Assert.AreSame(Design(Lancers), Enemy.TroopDesignFor(Marine), "the strongest premade design it can build");
+            Unlock(Enemy, Super);
+            TroopDesign automatic = Enemy.TroopDesignFor(Marine);
+            Assert.IsTrue(automatic.IsAutomatic && automatic.WeaponOf(0) == Super, "its automatic design once that rates the gain above it");
+            GlobalStats.Defaults.AutomaticTroopDesignGain = 1000f;
+            Enemy.GroundWeaponBonusesChanged();
+            Assert.AreSame(Design(Lancers), Enemy.TroopDesignFor(Marine), "a mod asking a greater gain keeps the premade design");
+        }
+        finally
+        {
+            GlobalStats.Defaults.AutomaticTroopDesignGain = gain;
+        }
     }
 
     [TestMethod]
@@ -206,7 +218,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
         Home.AddTroop(squad);
         Enemy.StartMarkedRefits();
         Assert.IsTrue(squad.RefitTo == null && !Home.ConstructionQueue.Any(q => q.RefitTroop == squad),
-                      "the premade design would make it 22% stronger, too little, though the automatic one would make it 29%");
+                      "the premade design would make it less than a quarter stronger, too little, though the automatic one would make it more");
     }
 
     [TestMethod]

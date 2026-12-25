@@ -307,16 +307,16 @@ public class GroundArmorTests : StarDriveTest
         Enemy.UnlockEmpireGroundGear("TEST_Light");
         Enemy.UnlockEmpireGroundGear("TEST_Slow");
         Enemy.UnlockEmpireGroundGear("TEST_VehiclePlate");
-        Assert.AreEqual("TEST_Slow", ArmorWornBy(Enemy.AutomaticTroopDesign("Space Marine"), 0),
+        Assert.AreEqual("TEST_Slow", ArmorWornBy(Enemy.ReferenceTroopDesign("Space Marine"), 0),
                         "the piece adding more armor, and slowing no longer keeps the AI from wearing it (3244)");
         AddPiece("TEST_Quick", armor: 4, speed: -0.25f);
         Enemy.UnlockEmpireGroundGear("TEST_Quick");
-        Assert.AreEqual("TEST_Quick", ArmorWornBy(Enemy.AutomaticTroopDesign("Space Marine"), 0), "as much armor slowing less wins the tie");
-        Assert.AreEqual("TEST_VehiclePlate", ArmorWornBy(Enemy.AutomaticTroopDesign("Spider Tank"), 0), "vehicles wear vehicle armor");
+        Assert.AreEqual("TEST_Quick", ArmorWornBy(Enemy.ReferenceTroopDesign("Space Marine"), 0), "as much armor slowing less wins the tie");
+        Assert.AreEqual("TEST_VehiclePlate", ArmorWornBy(Enemy.ReferenceTroopDesign("Spider Tank"), 0), "vehicles wear vehicle armor");
 
         AddPiece("TEST_Strong", armor: 7, speed: -0.25f);
         Enemy.UnlockEmpireGroundGear("TEST_Strong");
-        Assert.AreEqual("TEST_Strong", ArmorWornBy(Enemy.AutomaticTroopDesign("Space Marine"), 3), "a stronger one, on every team, at once");
+        Assert.AreEqual("TEST_Strong", ArmorWornBy(Enemy.ReferenceTroopDesign("Space Marine"), 3), "a stronger one, on every team, at once");
     }
 
     [TestMethod]
@@ -514,17 +514,25 @@ public class GroundArmorTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ASquadsStrengthAgainstVehiclesCountsWhetherItsWeaponPiercesTheirAPResist()
+    public void ASquadsReferenceFightCountsWhetherItsWeaponPiercesTheEnemysAPResist()
     {
         AddPiercer(damage: 4f, armorPiercing: 1);
         Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Player, out Troop squad), "setup: a squad");
         foreach (TroopUnit unit in squad.Units)
             unit.Weapon = Piercer;
-        squad.StrengthsFor(Player, new ArmorAndResist(3f, 0f), out _, out float pierced);
-        squad.StrengthsFor(Player, new ArmorAndResist(3f, 1f), out _, out float held);
+        float Dealt(int resist)
+        {
+            var enemy = new FightSide
+            {
+                Teams = new[] { new FightTeam { Units = 1, UnitHP = 100_000f, Armor = 3f, Resist = resist, Kind = GroundMount.GroundVehicle } },
+            };
+            ReferenceFight.Run(ReferenceFight.SideOf(squad, Player), enemy, out _, out _, out _, out float dealt, out _);
+            return dealt;
+        }
+        float held = Dealt(resist: 1);
         Assert.IsTrue(held > 0f, "setup: 1 of 4 gets through an armor of 3");
-        AssertEqual(0.01f, held * 2f, pierced,
-                    "against an AP resist of 0 its level 1 gets all 4 through, so its strength against vehicles is twice, the square root of 4 times the damage (3438)");
+        AssertEqual(0.0001f, held * 4f, Dealt(resist: 0),
+                    "against an AP resist of 0 its level 1 gets all 4 through, four times as much as the fight does (3438, 3770)");
     }
 
     [TestMethod]

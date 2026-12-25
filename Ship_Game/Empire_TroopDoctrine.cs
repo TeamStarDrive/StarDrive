@@ -28,7 +28,7 @@ namespace Ship_Game
 
         [StarData] TroopDoctrine Doctrine;
 
-        sealed record DoctrinePicks(AutomaticTroopDesigns Designs, object TroopDesigns, Array<string> Obsolete, ArmorAndResist Armor,
+        sealed record DoctrinePicks(AutomaticTroopDesigns Designs, object TroopDesigns, Array<string> Obsolete,
                                     TroopDesign[] Infantry, TroopDesign[] Vehicles,
                                     Dictionary<TroopDesign, (float VsSoldiers, float VsVehicles)> Strengths);
 
@@ -110,10 +110,10 @@ namespace Ship_Game
                 vsVehicles = rated.VsVehicles;
                 return;
             }
-            FreshStrengths(design, picks.Armor, out vsSoldiers, out vsVehicles);
+            FreshStrengths(design, out vsSoldiers, out vsVehicles);
         }
 
-        void FreshStrengths(TroopDesign design, ArmorAndResist armor, out float vsSoldiers, out float vsVehicles)
+        void FreshStrengths(TroopDesign design, out float vsSoldiers, out float vsVehicles)
         {
             vsSoldiers = vsVehicles = 0f;
             if (design?.Troop == null || !ResourceManager.GetTroopTemplate(design.Troop, out Troop body))
@@ -121,7 +121,7 @@ namespace Ship_Game
             Troop squad = body.Clone();
             squad.FillUnits(design);
             squad.Level = data.MinimumTroopLevel;
-            squad.StrengthsFor(this, armor, out vsSoldiers, out vsVehicles);
+            squad.StrengthsFor(this, out vsSoldiers, out vsVehicles);
         }
 
         DoctrinePicks DoctrinePicksNow()
@@ -129,18 +129,16 @@ namespace Ship_Game
             AutomaticTroopDesigns designs = AutomaticDesigns();
             object troopDesigns = ResourceManager.TroopDesignsVersion;
             Array<string> obsolete = ObsoletePremadeTroopDesigns;
-            ArmorAndResist armor = BuildingPickArmor;
             DoctrinePicks current = Picks;
-            if (current != null && current.Designs == designs && current.TroopDesigns == troopDesigns
-                && current.Obsolete == obsolete && current.Armor == armor)
+            if (current != null && current.Designs == designs && current.TroopDesigns == troopDesigns && current.Obsolete == obsolete)
                 return current;
 
             var strengths = new Dictionary<TroopDesign, (float VsSoldiers, float VsVehicles)>();
             var infantry = new TroopDesign[AutomaticSettings.Length];
             var vehicles = new TroopDesign[AutomaticSettings.Length];
-            PickDoctrineDesigns(DoctrineCandidates(vehicles: false), armor, infantry, strengths);
-            PickDoctrineDesigns(DoctrineCandidates(vehicles: true), armor, vehicles, strengths);
-            current = new(designs, troopDesigns, obsolete, armor, infantry, vehicles, strengths);
+            PickDoctrineDesigns(DoctrineCandidates(vehicles: false), infantry, strengths);
+            PickDoctrineDesigns(DoctrineCandidates(vehicles: true), vehicles, strengths);
+            current = new(designs, troopDesigns, obsolete, infantry, vehicles, strengths);
             Picks = current;
             return current;
         }
@@ -172,14 +170,14 @@ namespace Ship_Game
             return designs;
         }
 
-        void PickDoctrineDesigns(Array<TroopDesign> candidates, ArmorAndResist armor, TroopDesign[] picks,
+        void PickDoctrineDesigns(Array<TroopDesign> candidates, TroopDesign[] picks,
                                  Dictionary<TroopDesign, (float VsSoldiers, float VsVehicles)> strengths)
         {
             float bestWeaker = 0f, bestAverage = 0f, bestSoft = 0f, bestHard = 0f;
             for (int i = 0; i < candidates.Count; ++i)
             {
                 TroopDesign design = candidates[i];
-                FreshStrengths(design, armor, out float soft, out float hard);
+                FreshStrengths(design, out float soft, out float hard);
                 strengths[design] = (soft, hard);
                 float weaker = Math.Min(soft, hard);
                 float average = (soft + hard) / 2f;

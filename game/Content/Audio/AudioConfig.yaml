@@ -383,6 +383,16 @@
       Sound: "Ground/sd_troop_takeoff.m4a"
       MaxConcurrent: 2
     - SoundEffect:
+      Id: sd_craft_coming_in # a craft coming in to land on the ground combat field: the ShipSlow sound, an engine winding down
+      Volume: 0.4
+      Sound: "Weapons/ShipSlow.m4a"
+      MaxConcurrent: 2
+    - SoundEffect:
+      Id: sd_craft_lift_off # a craft lifting off the ground combat field: the Afterburner sound's first 6 seconds, fading out over the last 2
+      Volume: 0.3
+      Sound: "Ground/sd_craft_lift_off.m4a"
+      MaxConcurrent: 2
+    - SoundEffect:
       Id: sd_troop_attack_01
       Volume: 0.3
       Sounds:

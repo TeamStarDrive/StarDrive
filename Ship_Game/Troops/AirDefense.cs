@@ -19,9 +19,20 @@ namespace Ship_Game
         public const float FallSeconds = 1.5f;
         public const float CrashChance = 50f;
         public const float ChancePerBombMinute = 5f;
+        public const float TroopShipPenalty = 5f;
 
-        public static float ChanceAgainst(Planet planet, Troop squad)
-            => planet.InterceptChance * (1f - CutPerLevel * squad.Level).LowerBound(0f);
+        // the planet's chance, a troop ship's raised by TroopShipPenalty up to MostChance, less a share of it for each level
+        public static float ChanceAgainst(Planet planet, Troop squad, Ship craft)
+        {
+            float chance = planet.InterceptChance;
+            if (chance > 0f && craft != null && !ComesDownInShuttle(craft))
+                chance = Math.Min(chance + TroopShipPenalty, MostChance);
+            return chance * (1f - CutPerLevel * squad.Level).LowerBound(0f);
+        }
+
+        // an assault shuttle, a carrier's shuttle or a carrier sending its squads down in its shuttles
+        public static bool ComesDownInShuttle(Ship ship)
+            => ship.IsDefaultAssaultShuttle || ship.IsHangarShip || ship.Carrier.HasActiveTroopBays;
 
         public static float LandingChance(Planet planet, Troop squad)
         {
@@ -29,7 +40,7 @@ namespace Ship_Game
             if (owner == null || !squad.Loyalty.IsAtWarWith(owner) || squad.HostShip is not { } ship
                 || ship.ShipData.Role != RoleName.troop && !ship.Carrier.HasActiveTroopBays)
                 return 0f;
-            return ChanceAgainst(planet, squad);
+            return ChanceAgainst(planet, squad, ship);
         }
 
         public static float SeenChance(Planet planet, Empire empire)
@@ -63,7 +74,7 @@ namespace Ship_Game
             }
 
             RandomBase random = planet.Random;
-            bool hit = hostile && random.RollDice(ChanceAgainst(planet, squad));
+            bool hit = hostile && random.RollDice(ChanceAgainst(planet, squad, craft));
             float hitAt = hit ? random.Float(EarliestHit, LatestHit) : 0f;
             bool blownUp = hit && !random.RollDice(CrashChance);
             float lane = random.Float(GroundFight.EntrySpread, GroundFight.FieldDepth - GroundFight.EntrySpread);

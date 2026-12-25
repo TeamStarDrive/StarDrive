@@ -34,9 +34,9 @@ public class AutomaticTroopRefitTests : StarDriveTest
     {
         LoadStarterShips(Carrier, "Human Troop", "Assault Shuttle", Draug);
         CreateUniverseAndPlayerEmpire();
-        AddWeapon(Weak, 100f);
-        AddWeapon(Better, 140f);
-        AddWeapon(Strong, 200f);
+        AddWeapon(Weak, 10f);
+        AddWeapon(Better, 14f);
+        AddWeapon(Strong, 20f);
         Home = AddHomeWorldToEmpire(new Vector2(-400_000), Enemy);
         Enemy.UnlockEmpireTroop("Space Marine");
         Enemy.UnlockEmpireGroundWeapon(Weak);

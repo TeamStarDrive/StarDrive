@@ -2830,6 +2830,7 @@ namespace Ship_Game
 
         static void LoadGroundWeapons()
         {
+            ++GroundContentVersion;
             GroundWeaponsDict.Clear();
 
             UIDEntityInfo<WeaponTemplate>[] weapons = LoadUniqueEntitiesByFileUID<WeaponTemplate>(
@@ -2981,8 +2982,19 @@ namespace Ship_Game
                 BuildingsById.RemoveAt(BuildingsById.Count - 1);
         }
 
-        internal static void AddGroundWeaponForTesting(WeaponTemplate w) => AddGroundWeapon(w);
-        internal static void RemoveGroundWeaponForTesting(string uid) => GroundWeaponsDict.Remove(uid);
+        internal static void AddGroundWeaponForTesting(WeaponTemplate w)
+        {
+            AddGroundWeapon(w);
+            ++GroundContentVersion;
+        }
+
+        internal static void RemoveGroundWeaponForTesting(string uid)
+        {
+            GroundWeaponsDict.Remove(uid);
+            ++GroundContentVersion;
+        }
+
+        public static int GroundContentVersion { get; private set; }
 
         static readonly Map<string, GroundGear> GroundGearDict = new();
 
@@ -3062,8 +3074,17 @@ namespace Ship_Game
             return valid;
         }
 
-        internal static void AddGroundGearForTesting(GroundGear g) => GroundGearDict[g.UID] = g;
-        internal static void RemoveGroundGearForTesting(string uid) => GroundGearDict.Remove(uid);
+        internal static void AddGroundGearForTesting(GroundGear g)
+        {
+            GroundGearDict[g.UID] = g;
+            ++GroundContentVersion;
+        }
+
+        internal static void RemoveGroundGearForTesting(string uid)
+        {
+            GroundGearDict.Remove(uid);
+            ++GroundContentVersion;
+        }
 
         static void LoadShipRoles()
         {

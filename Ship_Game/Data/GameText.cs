@@ -6414,7 +6414,7 @@ namespace Ship_Game
         TroopArmor = 7303,
         /// <summary>Units</summary>
         TroopUnits = 7304,
-        /// <summary>Indicates this squad's strength, worked out from its living units' HP, shields, kits' healing and armor and the damage their weapons land in a typical fight, where speed, reach and a steady aim count. Wounds and lost units lower it, and dead units come back as the squad heals. For a building it shows the building's HP.</summary>
+        /// <summary>Indicates this squad's strength: how it fares in a fight against its empire's best squads of each kind, each side walking in, backing away and firing as squads do on the field, with the armor and shields of the enemies that empire has fought at war in place of their own. Wounds and lost units lower it, and dead units come back as the squad heals. For a building it shows the building's HP.</summary>
         TroopStrengthTip = 7305,
         /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, soft against soldiers and hard against vehicles and buildings, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
         TroopDamagePerSecondTip = 7306,
@@ -6902,9 +6902,9 @@ namespace Ship_Game
         StrengthVsSoldiersVehicles = 7596,
         /// <summary>The best design you have against both soldiers and vehicles: the one</summary>
         DoctrineBalancedTip = 7597,
-        /// <summary>The design you have that is strongest against soldiers, by its soft</summary>
+        /// <summary>The design you have that is strongest in a fight against soldiers of</summary>
         DoctrineInfantryTip = 7598,
-        /// <summary>The design you have that is strongest against vehicles, by its hard</summary>
+        /// <summary>The design you have that is strongest in a fight against vehicles of</summary>
         DoctrineVehicleTip = 7599,
         /// <summary>{0} ships, {1} squads</summary>
         ShipDesignRefits = 7600,

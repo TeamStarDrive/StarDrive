@@ -198,7 +198,8 @@ public class HitChanceSpeedTests : StarDriveTest
         Unarmed(tanks);
         foreach (TroopUnit unit in tanks.Units)
             unit.Weapon = Gun;
-        tanks.StrengthsFor(Player, default, out float soft, out float hard);
+        RatedForce formula = tanks.FormulaStrengthsFor(Player);
+        float soft = formula.VsSoldiers, hard = formula.VsVehicles;
         Assert.IsTrue(soft > 0f && hard > 0f, "setup: the gun counts against both");
         AssertEqual(0.001f, (float)System.Math.Sqrt(15.0 / 10.0), soft / hard,
                     "a 20% weapon doing the same soft and hard damage counts at 15% against soldiers, their reference speed being 5, "
@@ -213,7 +214,7 @@ public class HitChanceSpeedTests : StarDriveTest
         Enemy.UnlockEmpireTroop("Space Marine");
         Enemy.UnlockEmpireGroundWeapon(Sure);
         Enemy.UnlockEmpireGroundWeapon(Rare);
-        Assert.AreEqual(Sure, Enemy.AutomaticTroopDesign("Space Marine").WeaponOf(0),
+        Assert.AreEqual(Sure, Enemy.ReferenceTroopDesign("Space Marine").WeaponOf(0),
                         "the sure weapon, 9.5 a second at 95% against a soldier of speed 5, over the rare one's 7 at 10%, though it does more still");
 
         ResourceManager.RemoveGroundWeaponForTesting(Sure);
@@ -237,7 +238,7 @@ public class HitChanceSpeedTests : StarDriveTest
         Enemy.UnlockEmpireTroop("Space Marine");
         Enemy.UnlockEmpireGroundGear(Shield);
         Enemy.UnlockEmpireGroundGear(Jets);
-        TroopDesign design = Enemy.AutomaticTroopDesign("Space Marine");
+        TroopDesign design = Enemy.ReferenceTroopDesign("Space Marine");
         Assert.IsTrue(WearsPiece(design, 0, Jets) && !WearsPiece(design, 0, Shield),
                       "in its one slot a soldier wears the jets that make him hard to hit, not the small shield (3494)");
     }

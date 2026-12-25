@@ -209,7 +209,7 @@ public class AutomaticTroopDesignTests : StarDriveTest
     public void AnInfantryDesignCarriesTheBestRiflesAndItsHeavyTeamsTheBestLauncherAVehicleTheBestCannon()
     {
         Player.SetHeavyTeamsForTesting(1);
-        TroopDesign marines = Player.AutomaticTroopDesign("Space Marine");
+        TroopDesign marines = Player.ReferenceTroopDesign("Space Marine");
         Assert.IsTrue(marines.IsAutomatic, "the automatic design");
         Assert.AreEqual("Space Marine: best loadout", marines.Name);
         CollectionAssert.AreEqual(Weapons((Rifle, 2), (Launcher, 1)), Teams(marines, 3),
@@ -217,9 +217,9 @@ public class AutomaticTroopDesignTests : StarDriveTest
         Assert.IsTrue(Enumerable.Range(0, 3).All(marines.ClosesIn), "every team closes in to its effective range");
 
         Player.SetHeavyTeamsForTesting(0);
-        CollectionAssert.AreEqual(Weapons((Rifle, 3)), Teams(Player.AutomaticTroopDesign("Space Marine"), 3), "none when they field little");
+        CollectionAssert.AreEqual(Weapons((Rifle, 3)), Teams(Player.ReferenceTroopDesign("Space Marine"), 3), "none when they field little");
 
-        CollectionAssert.AreEqual(Weapons((Cannon, 3)), Teams(Player.AutomaticTroopDesign("Spider Tank"), 3),
+        CollectionAssert.AreEqual(Weapons((Cannon, 3)), Teams(Player.ReferenceTroopDesign("Spider Tank"), 3),
                                   "every tank carries the best vehicle weapon");
         Player.UnlockEmpireTroop("Wyvern");
         Assert.AreSame(ResourceManager.PremadeTroopDesign("Wyvern"), Player.AutomaticTroopDesign("Wyvern"), "a creature keeps its own");

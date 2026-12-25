@@ -160,24 +160,24 @@ public class GroundKitTests : StarDriveTest
         float speed = kitted.SpeedOf(kitted.Units[0]);
         AssertEqual(0.01f, Troop.StrengthOf(plain.MaxHP + Piece(Kit).HealPerSecond * kitted.TotalUnits * Troop.ReferenceHealTime, RatedDamagePerSecond(plain, Player, rifle), 0f, false,
                                             speed: speed),
-                    kitted.StrengthFor(Player), "20 s of the kits' healing counts as HP (3184)");
+                    kitted.FormulaStrengthFor(Player), "20 s of the kits' healing counts as HP (3184)");
         AssertEqual(0.01f, Troop.StrengthOf(plain.MaxHP + Piece(Kit).HealPerSecond * kitted.TotalUnits * Troop.ReferenceHealTime, RatedDamagePerSecond(kitted, Player, rifle), 0f, false,
                                             speed: speed),
-                    kitted.ActualStrengthMax, "in its full strength");
+                    kitted.FormulaStrength(livingOnly: false), "in its full strength");
         AssertEqual(0.01f, kitted.ActualStrengthMax, kitted.Strength, "and in its strength while unhurt");
 
         Enemy.UnlockEmpireTroop("Space Marine");
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundGear(Kit);
-        Assert.AreEqual(Kit, Enemy.AutomaticTroopDesign("Space Marine").GearOf(0), "a kit when it is the only gear");
+        Assert.AreEqual(Kit, Enemy.ReferenceTroopDesign("Space Marine").GearOf(0), "a kit when it is the only gear");
         Enemy.UnlockEmpireGroundGear(BigKit);
-        Assert.AreEqual(BigKit, Enemy.AutomaticTroopDesign("Space Marine").GearOf(0), "the kit that heals more, though it costs more");
+        Assert.AreEqual(BigKit, Enemy.ReferenceTroopDesign("Space Marine").GearOf(0), "the kit that heals more, though it costs more");
         Enemy.UnlockEmpireGroundGear(KitShield);
-        Assert.AreEqual(KitShield, Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
+        Assert.AreEqual(KitShield, Enemy.ReferenceTroopDesign("Space Marine").GearOf(0),
                         "a shield of 4 beats a medkit's 1 HP in 20 s");
         Enemy.UnlockEmpireGroundGear(Projector);
         Enemy.UnlockEmpireGroundGear(RepairKit);
-        Assert.AreEqual(RepairKit, Enemy.AutomaticTroopDesign("Spider Tank").GearOf(0),
+        Assert.AreEqual(RepairKit, Enemy.ReferenceTroopDesign("Spider Tank").GearOf(0),
                         "8 repaired HP behind a tank's armor beat a projector's shield of 10");
     }
 

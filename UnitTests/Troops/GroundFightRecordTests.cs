@@ -168,11 +168,15 @@ public class GroundFightRecordTests : StarDriveTest
         Assert.AreEqual(b.GroundStrength(Target), first.BuildingStrength, 0.01f, "the buildings' strength is their rating");
         AssertEqual(0f, first.DefenderStrength, "no squad defends: the buildings' strength stands apart");
 
+        float rated = b.GroundStrength(Target);
         b.GroundHP /= 2f;
         float soft = b.GroundDamagePerSecond(Enemy, hard: false, Target.Level, rated: true);
         float hard = b.GroundDamagePerSecond(Enemy, hard: true, Target.Level, rated: true);
-        Assert.AreEqual(Troop.StrengthOf(b.GroundHP, (soft + hard) / 2f, b.ActualGroundArmor, vehicle: true),
-                        b.GroundStrength(Target), 0.01f, "a building is rated as a hard target from its HP left, armor and weapons");
+        float formula = b.FormulaGroundStrength(Enemy, Target.Level, fullHealth: false);
+        Assert.AreEqual(Troop.StrengthOf(b.GroundHP, (soft + hard) / 2f, b.ActualGroundArmor, vehicle: true), formula, 0.01f,
+                        "the formula under a building's rating counts it as a hard target from its HP left, armor and weapons");
+        Assert.AreEqual(rated * formula / b.FormulaGroundStrength(Enemy, Target.Level, fullHealth: true), b.GroundStrength(Target), 0.01f,
+                        "and gives a wounded building its share of its rating (3772)");
 
         IWeaponTemplate w = b.GroundWeapon(0, Enemy);
         float share = GroundFight.HitChanceFactor(w, 0f, GroundFight.ReferenceSoldierSpeed)

@@ -391,7 +391,7 @@ public class CombatAssetPanelTests : StarDriveTest
 
     static string ChanceLine(string percent) => $"{Localizer.Token(GameText.InterceptChance)}: {percent}%";
 
-    static string Percent(Planet planet, Troop troop) => AirDefense.ChanceAgainst(planet, troop).String(0);
+    static string Percent(Planet planet, Troop troop) => AirDefense.ChanceAgainst(planet, troop, troop.HostShip).String(0);
 
     [TestMethod]
     public void ASpaceRowGivesItsSquadsInterceptChanceAfterItsLevelOnlyWhereItsCraftWouldBeRolled()
@@ -400,8 +400,10 @@ public class CombatAssetPanelTests : StarDriveTest
         PutInterceptor(Homeworld, 30f);
         Ship troopShip = TroopShipOver(EnemyPlanet);
         troopShip.GetOurFirstTroop(out Troop troop);
+        troop.Level = 0;
+        float fresh = AirDefense.ChanceAgainst(EnemyPlanet, troop, troopShip);
         troop.Level = 2;
-        Assert.IsTrue(AirDefense.ChanceAgainst(EnemyPlanet, troop) < EnemyPlanet.InterceptChance, "setup: its level cuts the chance");
+        Assert.IsTrue(AirDefense.ChanceAgainst(EnemyPlanet, troop, troopShip) < fresh, "setup: its level cuts the chance");
         string percent = Percent(EnemyPlanet, troop);
 
         CombatScreen screen = Open(EnemyPlanet);

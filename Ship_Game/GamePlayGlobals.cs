@@ -85,6 +85,9 @@ public class GamePlayGlobals
     [StarData] public float BoardingDefenseArmor = 10f;
     // their AP resist: a weapon whose armor piercing is higher ignores their armor; 0 or more
     [StarData] public int BoardingDefenseAPResist = 2;
+    // the percent by which the AI's automatic troop design for a body must rate above the strongest premade design it can
+    // build for it, a race's or a mod's, before it builds the automatic one instead; 0 or more
+    [StarData] public float AutomaticTroopDesignGain = 50f;
     // Shield power multiply
     [StarData] public float ShieldPowerMultiplier = 1f;
     // Projectile Hit Points Multiplier

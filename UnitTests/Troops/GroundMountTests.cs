@@ -13,9 +13,8 @@ namespace UnitTests.Troops;
 /// creatures, V for ground vehicles, A for airborne vehicles and x for all of them (3482, 3484). A body takes only what
 /// mounts on its kind and a combat building what mounts on V; a weapon fires only at what it hits, creatures being hit as
 /// I and combat buildings as V, and a weapon naming no Hits hits all. A word in place of the letters leaves the item out
-/// (3485). The squad strength rating and the AI's picks count a weapon only against what it hits, the share of the enemy
-/// vehicles its fights met that fly weighing its hits against vehicles (3483). A body no technology unlocks is a
-/// creature (3485).
+/// (3485). A squad's reference fight and the AI's reference picks count a weapon only against what it hits (3483, 3769).
+/// A body no technology unlocks is a creature (3485).
 /// </summary>
 [TestClass]
 public class GroundMountTests : StarDriveTest
@@ -144,28 +143,30 @@ public class GroundMountTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ASquadsRatingCountsAWeaponOnlyAgainstWhatItHits()
+    public void ASquadsReferenceFightCountsAWeaponOnlyAgainstWhatItHits()
     {
         WeaponTemplate w = Loaded(Gun, "x", null, damage: 20f);
         Troop spiders = ResourceManager.CreateTroop("Spider Tank", Player);
         foreach (TroopUnit unit in spiders.Units)
+        {
             unit.Weapon = Gun;
-        float Rating(GroundMount hits, float airShare, bool vehicles)
+            unit.KeepsRange = false;
+        }
+        float Dealt(GroundMount hits, GroundMount enemy)
         {
             w.Hits = hits;
-            spiders.StrengthsFor(Player, new ArmorAndResist(0f, 0f, airShare), out float vsSoldiers, out float vsVehicles);
-            return vehicles ? vsVehicles : vsSoldiers;
+            var side = new FightSide { Teams = new[] { new FightTeam { Units = 1, UnitHP = 100_000f, Kind = enemy } } };
+            ReferenceFight.Run(ReferenceFight.SideOf(spiders, Player), side, out _, out _, out _, out float dealt, out _);
+            return dealt;
         }
-        float all = Rating(GroundMount.Any, 0.5f, vehicles: true);
-        Assert.IsTrue(all > 0f && Rating(GroundMount.Any, 0.5f, vehicles: false) > 0f, "setup: a weapon that hits all counts against both");
-        AssertEqual(0f, Rating(GroundMount.Vehicle, 0f, vehicles: false), "one that hits no soldiers adds nothing against them");
-        AssertEqual(0.001f, all * (float)System.Math.Sqrt(0.5), Rating(GroundMount.GroundVehicle, 0.5f, vehicles: true),
-                    "against vehicles one counts for the share it hits: the half of them on the ground (3483)");
-        AssertEqual(0f, Rating(GroundMount.GroundVehicle, 1f, vehicles: true), "nothing when every vehicle met flies");
-        AssertEqual(0.001f, all, Rating(GroundMount.Airborne, 1f, vehicles: true), "while one that hits airborne vehicles counts in full");
+        Assert.IsTrue(Dealt(GroundMount.Any, GroundMount.Infantry) > 0f && Dealt(GroundMount.Any, GroundMount.GroundVehicle) > 0f
+                      && Dealt(GroundMount.Any, GroundMount.Airborne) > 0f, "setup: a weapon that hits all fires at every kind");
+        AssertEqual(0f, Dealt(GroundMount.Vehicle, GroundMount.Infantry), "one that hits no soldiers never fires at them (3483)");
+        AssertEqual(0f, Dealt(GroundMount.GroundVehicle, GroundMount.Airborne), "one that hits ground vehicles never at airborne ones");
+        Assert.IsTrue(Dealt(GroundMount.Airborne, GroundMount.Airborne) > 0f, "one that hits airborne vehicles does");
         w.GroundMaxRange = 5f;
         w.GroundEffectiveRange = 3f;
-        AssertEqual(0f, Rating(GroundMount.Airborne, 1f, vehicles: true), "unless it cannot reach them from the ground (3287)");
+        AssertEqual(0f, Dealt(GroundMount.Airborne, GroundMount.Airborne), "unless it cannot reach them from the ground (3287)");
     }
 
     [TestMethod]
@@ -176,7 +177,7 @@ public class GroundMountTests : StarDriveTest
         Enemy.UnlockEmpireTroop("Space Marine");
         Enemy.UnlockEmpireGroundWeapon(Strong);
         Enemy.UnlockEmpireGroundWeapon(Plain);
-        Assert.AreEqual(Plain, Enemy.AutomaticTroopDesign("Space Marine").WeaponOf(0),
+        Assert.AreEqual(Plain, Enemy.ReferenceTroopDesign("Space Marine").WeaponOf(0),
                         "its main teams carry the weapon that hits soldiers, not the stronger one that cannot (3483)");
     }
 
@@ -193,7 +194,7 @@ public class GroundMountTests : StarDriveTest
         Enemy.UpdateHeavyTeams();
         Enemy.SetHeavyTeamsForTesting(1);
         Assert.AreEqual(1f, Enemy.EnemyAirShare, "setup: every enemy vehicle met flies");
-        TroopDesign design = Enemy.AutomaticTroopDesign("Space Marine");
+        TroopDesign design = Enemy.ReferenceTroopDesign("Space Marine");
         Assert.IsTrue(design.Carries(Plain), "setup: its teams carry the weapon that hits all");
         Assert.IsFalse(design.Carries(Strong),
                        "and its heavy team never the stronger one that hits only airborne vehicles, which cannot hit a combat building");

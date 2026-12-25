@@ -156,11 +156,46 @@ public class AirDefenseTests : StarDriveTest
         Put(EnemyPlanet, Interceptor, 40f);
         Troop squad = ResourceManager.CreateTroop("Space Marine", Player);
         squad.Level = 0;
-        AssertEqual(0.001f, 40f, AirDefense.ChanceAgainst(EnemyPlanet, squad), "a fresh squad faces the planet's whole chance");
+        AssertEqual(0.001f, 40f, AirDefense.ChanceAgainst(EnemyPlanet, squad, craft: null), "a fresh squad faces the planet's whole chance");
         squad.Level = 2;
-        AssertEqual(0.001f, 40f * (1f - 2f * AirDefense.CutPerLevel), AirDefense.ChanceAgainst(EnemyPlanet, squad), "each level cuts it by a part of it");
+        AssertEqual(0.001f, 40f * (1f - 2f * AirDefense.CutPerLevel), AirDefense.ChanceAgainst(EnemyPlanet, squad, craft: null), "each level cuts it by a part of it");
         squad.Level = 4;
-        AssertEqual(0.001f, 40f * (1f - 4f * AirDefense.CutPerLevel), AirDefense.ChanceAgainst(EnemyPlanet, squad));
+        AssertEqual(0.001f, 40f * (1f - 4f * AirDefense.CutPerLevel), AirDefense.ChanceAgainst(EnemyPlanet, squad, craft: null));
+    }
+
+    Ship LoadedTroopShip(out Troop squad)
+    {
+        Ship troopShip = SpawnShip(Player.data.DefaultTroopShip, Player, EnemyPlanet.Position + new Vector2(EnemyPlanet.Radius + 2000, 0));
+        squad = ResourceManager.CreateTroop("Space Marine", Player);
+        squad.Level = 0;
+        squad.LandOnShip(troopShip);
+        return troopShip;
+    }
+
+    [TestMethod]
+    public void ATroopShipFacesFivePointsMoreThanAShuttleUpToThreeQuarters()
+    {
+        Ship troopShip = LoadedTroopShip(out Troop riding);
+        AssertEqual(0.001f, 0f, AirDefense.ChanceAgainst(EnemyPlanet, riding, troopShip), "a planet with no air defense shoots no craft down");
+        Put(EnemyPlanet, Interceptor, 40f);
+        AssertEqual(0.001f, 40f + AirDefense.TroopShipPenalty, AirDefense.ChanceAgainst(EnemyPlanet, riding, troopShip),
+                    "a troop ship, slower than an assault shuttle, faces 5 points more (3777)");
+        Ship shuttle = CarrierShuttle(out Troop flown);
+        flown.Level = 0;
+        AssertEqual(0.001f, 40f, AirDefense.ChanceAgainst(EnemyPlanet, flown, shuttle), "an assault shuttle the planet's chance");
+        AssertEqual(0.001f, 40f, AirDefense.ChanceAgainst(EnemyPlanet, flown, Carrier), "as does a carrier sending its squads down in its shuttles");
+        Put(EnemyPlanet, Interceptor, 40f);
+        AssertEqual(0.001f, AirDefense.MostChance, AirDefense.ChanceAgainst(EnemyPlanet, riding, troopShip), "and a troop ship never more than 75%");
+    }
+
+    [TestMethod]
+    public void TheRollAgainstATroopShipCountsItsPenalty()
+    {
+        Put(EnemyPlanet, Interceptor, 40f);
+        RollAlways(EnemyPlanet, 0.42);
+        Ship troopShip = LoadedTroopShip(out _);
+        LandUntilItFliesIn(troopShip, EnemyPlanet);
+        Assert.IsTrue(Field.ApproachOf(troopShip) is { HitAt: > 0f }, "a roll of 42 downs a troop ship facing 45%, where it would spare a shuttle");
     }
 
     [TestMethod]

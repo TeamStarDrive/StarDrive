@@ -339,7 +339,7 @@ public class MultiSlotTests : StarDriveTest
         Enemy.UnlockEmpireGroundGear("Vehicle Shield Projector");
         Enemy.UnlockEmpireGroundGear("Heavy Vehicle Shield");
         Enemy.UnlockEmpireGroundGear("Repair Kit");
-        TroopDesign design = Enemy.AutomaticTroopDesign("Spider Tank");
+        TroopDesign design = Enemy.ReferenceTroopDesign("Spider Tank");
         Assert.IsTrue(design.WeaponAt(0, 0) == Big && design.WeaponAt(0, 1) == Siege && design.WeaponAt(0, 2) == Big,
                       "its best weapon, then its best for buildings, then its best again (3221)");
         string first = design.GearAt(0, 0);
@@ -347,6 +347,23 @@ public class MultiSlotTests : StarDriveTest
         Assert.AreEqual("Heavy Vehicle Shield", first, "its best piece first");
         Assert.IsTrue(second != null && second != first, "then its next best, never the same piece twice");
         Assert.IsTrue(ResourceManager.IsValidTroopDesign(design, "x"), "a design it can build");
+    }
+
+    [TestMethod]
+    public void AnExtraWeaponSlotStaysEmptyWhenNoWeaponRatesAboveNone()
+    {
+        TankBody.WeaponSlots = 2;
+        AddWeapon(Big, delay: 1f, range: 400f, target: GroundTarget.Units, cost: 5f, damage: 100f);
+        ((WeaponTemplate)ResourceManager.GetGroundWeaponOrNull(Big)).GroundSpeed = -0.6f * TankBody.SpeedOf(null);
+        Enemy.UnlockEmpireTroop("Spider Tank");
+        Enemy.UnlockEmpireGroundWeapon(Big);
+        Enemy.UnlockEmpireGroundWeapon(Short);
+        TroopDesign reference = Enemy.ReferenceTroopDesign("Spider Tank");
+        Assert.IsNull(reference.WeaponAt(0, 1), "setup: the reference picks leave it empty, a second gun stopping the tank and"
+                                                + $" the others out of reach where it stands, {reference.WeaponAt(0, 1)}");
+        TroopDesign design = Enemy.AutomaticTroopDesign("Spider Tank");
+        AssertEqual(Big, design.WeaponAt(0, 0), "setup: its gun");
+        Assert.IsNull(design.WeaponAt(0, 1), "an extra slot stays empty while no weapon in it rates above none (3771)");
     }
 
     [TestMethod]
@@ -358,14 +375,14 @@ public class MultiSlotTests : StarDriveTest
         Enemy.UnlockEmpireTroop("Spider Tank");
         Enemy.UnlockEmpireGroundGear(ShieldA);
         Enemy.UnlockEmpireGroundGear(ShieldB);
-        TroopDesign design = Enemy.AutomaticTroopDesign("Spider Tank");
+        TroopDesign design = Enemy.ReferenceTroopDesign("Spider Tank");
         Assert.AreEqual(ShieldA, design.GearAt(0, 0), "setup: the stronger piece of the group first");
         Assert.IsFalse(WearsPiece(design, 0, ShieldB), "never a second piece of its group, though it would add strength");
         Assert.IsTrue(ResourceManager.IsValidTroopDesign(design, "x"), "a design it can build");
 
         ResourceManager.GetGroundGearOrNull(ShieldB).Group = null;
         Enemy.GroundWeaponBonusesChanged();
-        Assert.IsTrue(WearsPiece(Enemy.AutomaticTroopDesign("Spider Tank"), 0, ShieldB),
+        Assert.IsTrue(WearsPiece(Enemy.ReferenceTroopDesign("Spider Tank"), 0, ShieldB),
                       "setup: out of the group it is worn beside the first");
     }
 

@@ -161,9 +161,13 @@ namespace Ship_Game
         public static float GroundFireJitterMax(IWeaponTemplate weapon, float delayFactor)
             => weapon.FireDelay * delayFactor * GroundFireJitterShare;
 
-        public float GroundFireDelayFactor(int planetLevel)
+        public float GroundFireDelayFactor(int planetLevel) => FireDelayFactorAt(planetLevel, GroundHPShare);
+
+        public static float FullHealthFireDelayFactor(int planetLevel) => FireDelayFactorAt(planetLevel, 1f);
+
+        static float FireDelayFactorAt(int planetLevel, float hpShare)
         {
-            float speedUp = planetLevel * GroundHPShare;
+            float speedUp = planetLevel * hpShare;
             return speedUp > 1f ? 1f / speedUp : 1f;
         }
 
@@ -252,9 +256,9 @@ namespace Ship_Game
             GroundSlotWeapons = locked;
         }
 
-        public float GroundDamagePerSecond(Empire owner, bool hard, int planetLevel, bool rated = false)
+        public float GroundDamagePerSecond(Empire owner, bool hard, int planetLevel, bool rated = false, bool fullHealth = false)
         {
-            float factor = GroundFireDelayFactor(planetLevel);
+            float factor = fullHealth ? FullHealthFireDelayFactor(planetLevel) : GroundFireDelayFactor(planetLevel);
             float dps = 0f;
             for (int slot = 0; slot < GroundSlots; ++slot)
             {
@@ -276,11 +280,31 @@ namespace Ship_Game
              * GroundFight.AimFactor(w, lead: null, keepsRange: false, speed: 0f, level: 0, stabilized: true)
              * (hard ? GroundFight.VehicleHitShare(w, airborneShooter: false, airShare: 0f) : GroundFight.SoldierHitShare(w));
 
+        // its rating against its owner's reference enemies at full health, its HP and fire's share of it by the formula
         public float GroundStrength(Planet planet)
         {
-            float soft = GroundDamagePerSecond(planet.Owner, hard: false, planet.Level, rated: true);
-            float hard = GroundDamagePerSecond(planet.Owner, hard: true, planet.Level, rated: true);
-            return Troop.StrengthOf(GroundHP, (soft + hard) / 2f, ActualGroundArmor, vehicle: true);
+            Empire owner = planet.Owner;
+            if (owner == null || owner.IsFaction)
+                return FormulaGroundStrength(owner, planet.Level, fullHealth: false);
+            float full = FormulaGroundStrength(owner, planet.Level, fullHealth: true);
+            return full > 0f ? owner.StrengthOf(owner.RateBuilding(this, planet.Level)) * FormulaGroundStrength(owner, planet.Level, fullHealth: false) / full : 0f;
+        }
+
+        internal float FormulaGroundStrength(Empire owner, int planetLevel, bool fullHealth)
+        {
+            float hp = fullHealth ? ResourceManager.GetBuildingTemplate(BID).GroundHP : GroundHP;
+            float soft = GroundDamagePerSecond(owner, hard: false, planetLevel, rated: true, fullHealth);
+            float hard = GroundDamagePerSecond(owner, hard: true, planetLevel, rated: true, fullHealth);
+            return Troop.StrengthOf(hp, (soft + hard) / 2f, ActualGroundArmor, vehicle: true);
+        }
+
+        // what its rating rests on: its kind, its slots' weapons and its planet's level
+        internal ulong LoadoutKey(Empire owner, int planetLevel)
+        {
+            ulong key = Troop.Mix(Troop.Mix(9UL, (ulong)BID), (ulong)planetLevel + 1000UL);
+            for (int slot = 0; slot < GroundSlots; ++slot)
+                key = Troop.Mix(key, GroundWeapon(slot, owner)?.UID);
+            return key;
         }
 
         sealed record GroundWeaponNamesCache(IWeaponTemplate[] From, Language Language, string Names);

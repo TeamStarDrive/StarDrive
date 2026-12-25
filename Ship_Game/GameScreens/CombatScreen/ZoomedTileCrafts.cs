@@ -72,6 +72,9 @@ namespace Ship_Game
         const string FlakFireCue = "sd_weapon_flakcannon_01";
         const string FlakBurstCue = "sd_weapon_flakcannon_explode_01";
         const string ExplosionSound = "Explo1";
+        public const string ComingInSound = "sd_craft_coming_in";
+        public const string LiftOffSound = "sd_craft_lift_off";
+        public const float EngineSoundGap = 1f;
 
         internal struct CraftDraw
         {
@@ -131,11 +134,15 @@ namespace Ship_Game
         SubTexture Glow;
         internal int FlakFired;
         internal int SmokePuffs;
+        internal int ComingInSounds;
+        internal int LiftOffSounds;
         int Frame;
         double LastClock = double.NaN;
         double GameClock;
         double FlakSoundAt = double.NegativeInfinity;
         double BlastSoundAt = double.NegativeInfinity;
+        double ComingInSoundAt = double.NegativeInfinity;
+        double LiftOffSoundAt = double.NegativeInfinity;
 
         public ZoomedTileCrafts(ZoomedTileView view)
         {
@@ -239,7 +246,11 @@ namespace Ship_Game
         {
             float seconds = approach.Seconds;
             if (!Looks.TryGetValue(approach, out Look look))
+            {
                 Looks[approach] = look = new Look { Seconds = seconds };
+                if (seconds <= LateEffect && !Falling(approach, seconds) && EngineSound(ref ComingInSoundAt, ComingInSound, clock))
+                    ++ComingInSounds;
+            }
             float before = look.Seconds;
             float step = Math.Clamp(seconds - before, 0f, (float)ZoomedTileParticles.LongestGap);
             look.Seconds = seconds;
@@ -272,6 +283,8 @@ namespace Ship_Game
             float landing = AirDefense.FlightSeconds, liftOff = landing + AirDefense.GroundSeconds;
             if (Crossed(before, seconds, landing) || Crossed(before, seconds, liftOff))
                 Dust(approach);
+            if (Crossed(before, seconds, liftOff) && EngineSound(ref LiftOffSoundAt, LiftOffSound, clock))
+                ++LiftOffSounds;
             if (seconds < landing)
                 Trail(look, Tail(approach, at), EngineSmokeRate, step, fire: false);
             else if (seconds >= liftOff)
@@ -280,6 +293,15 @@ namespace Ship_Game
         }
 
         static bool Crossed(float before, float now, float mark) => before < mark && now >= mark && now - mark <= LateEffect;
+
+        static bool EngineSound(ref double playedAt, string cue, double clock)
+        {
+            if (clock - playedAt < EngineSoundGap)
+                return false;
+            playedAt = clock;
+            GameAudio.PlaySfxAsync(cue);
+            return true;
+        }
 
         static Vector3 Tail(FieldApproach approach, in Vector3 at)
         {

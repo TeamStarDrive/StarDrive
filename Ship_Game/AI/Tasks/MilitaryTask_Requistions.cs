@@ -600,11 +600,11 @@ namespace Ship_Game.AI.Tasks
 
             TargetPlanet = p;
             NeededTroopStrength = (int)(GetTargetPlanetGroundStrength(LeastTroopStrengthFor(p)) * Owner.DifficultyModifiers.EnemyTroopStrength);
-            int wanted = NeededTroopStrength - (int)troopStrengthAboard;
-            if (wanted <= 0 || !AreThereEnoughTroopsToInvade(Owner.ShipsReadyForFleet.InvasionTroopStrength + troopStrengthAboard, out _, TargetPlanet.Position, true))
+            float wanted = NeededTroopStrength - troopStrengthAboard;
+            if (wanted <= 0f || !AreThereEnoughTroopsToInvade(Owner.ShipsReadyForFleet.InvasionTroopStrength + troopStrengthAboard, out _, TargetPlanet.Position, true))
                 return false;
 
-            moreTroops = Owner.ShipsReadyForFleet.ExtractTroops(wanted, TargetPlanet);
+            moreTroops = Owner.ShipsReadyForFleet.ExtractTroops((int)Math.Ceiling(wanted), TargetPlanet);
             float troopStr = moreTroops.Count == 0 ? 0 : moreTroops.Sum(s => s.GetOurTroopStrength(maxTroops: 500));
 
             while (troopStr < wanted)
