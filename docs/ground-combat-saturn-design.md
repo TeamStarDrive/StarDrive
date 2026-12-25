@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3782 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3785 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -61,7 +61,7 @@ for phase 6 and not built yet, and the numbers may change in later balance passe
   `Crafts/Wrecks/`, all 256x256 with the landed frame's lowest point three quarters down; a race with none flies the
   Terran crafts (3722-3724, 3729, 3743, 3747).
 - Optional: **premade designs for the AI** in a `GroundUnitsDesigns` folder, which load as ship designs do (below,
-  3188).
+  3188); vanilla's races have theirs in vanilla's.
 
 ### Troop types (the body)
 
@@ -184,15 +184,32 @@ Default=true
   its new cost, keeping the production already spent; deleting one is refused while a squad of it is queued or
   refitting to it, and the message names the colonies (3293).
 - A `GroundUnitsDesigns` folder, in Content and in a mod's Content, holds premade designs for the AI in the same format,
-  loaded as ship designs are: vanilla's and the mod's, or only the mod's in a mod that turns vanilla ships off. Vanilla
-  has none yet. Unlike a body's premade design, one is built only once every weapon and piece in it is unlocked; its
-  name is taken, as a premade design's is, a later file's design of the same name replacing an earlier one's; `Color`,
-  `Default` and `Obsolete` mean nothing in it. For each body an AI empire builds the strongest it can build, rated as a
-  fresh squad at the empire's lowest troop level, unless its automatic design rates `AutomaticTroopDesignGain` percent
-  above it, 50 in vanilla (3776), and trains and refits its squads in that choice, each in its choice of when the squad
-  is done (3188). The player's squads keep the player's default or the automatic design; the player sees these designs
-  in the build list, the Armory and the shipyard's troop choices once they can be built, can mark them obsolete, and can
-  copy one in the Armory as a design of their own (3189).
+  loaded as ship designs are: vanilla's and the mod's, or only the mod's in a mod that turns vanilla ships off. Unlike a
+  body's premade design, one is built only once every weapon and piece in it is unlocked; its name is taken, as a
+  premade design's is, a later file's design of the same name replacing an earlier one's; `Color`, `Default` and
+  `Obsolete` mean nothing in it. For each body an AI empire builds the strongest it can build, rated as a fresh squad at
+  the empire's lowest troop level, unless its automatic design rates `AutomaticTroopDesignGain` percent above it, 50 in
+  vanilla (3776), and trains and refits its squads in that choice, each in its choice of when the squad is done (3188).
+  The player's squads keep the player's default or the automatic design; the player sees these designs in the build
+  list, the Armory and the shipyard's troop choices once they can be built, can mark them obsolete, and can copy one in
+  the Armory as a design of their own (3189).
+- Vanilla's race designs, in `GroundUnitsDesigns/<race>/`, give each race's soldiers, ground vehicles and airborne
+  vehicles one design for each of three tiers of tech, `<body> Mk I` built from tech up to a cost of about 550, `Mk II`
+  from tech up to about 1500 and `Mk III` from later tech, 72 in all (3764, 3765): soldiers with a rocket team, ground
+  vehicles with one cannon, and airborne vehicles with one weapon of each kind, the Multibarrel Cannon, which aims at
+  troops before buildings, beside an anti-armor gun of their race's own (3783). Each keeps its race's weapons and
+  signature pieces (3763, 3774): the Kulrathi always close in, their soldiers with Jump Jets and their tanks with plasma
+  cannons; the Vulfen's soldiers carry Jump Jets and kinetic rifles; the Draylok keep their distance, their soldiers
+  with Scopes; the Ralyeh carry energy weapons; the Opteris kinetic and magnetic weapons, with Stabilizers on their
+  later vehicles; the Pollops wear armor and a healing kit on every design (3784); and the Cordrazine field two rocket
+  teams a squad. Their armor, shields, kits and whether they keep their distance were picked by the rating, the
+  strongest of each race's loadouts that need a tech past the tier below, so the Pollops' tanks and early and mid
+  airborne vehicles come out like the Terrans'. At their tier's tech the automatic design rates 50% above 23 of the 72,
+  which the AI then leaves for it (3776): 18 of them airborne, every early and mid one among them, as the Multibarrel's
+  small hits lose more to armor and the rating's fight holds no building for the other gun to aim at (3785). In 20 duels
+  each against the automatic design of their tier, 11 win clearly, 32 lose clearly, 18 of the airborne among them, and
+  29 come out near even; 13 of those that lose are still built, the rating calling them even, and at times an older
+  design is built again at later tech, the rating putting it above the newer, for 4c to weigh.
 - The weapons a body's premade design carries are available to designs once the empire has that body, even without
   the tech that unlocks them for others.
 - In the Armory each team's card has a weapon row and an equipment row (3479), a box for each item's picture at full size (a weapon's
@@ -1822,6 +1839,9 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3780 | A: the test of the reference soldiers' own rating also checks that an unarmed squad rates and shows nothing; an AI fleet's troops aboard counted to the fraction is covered by the fleet test that found it, and the share of flyers to a tenth and the fallback body for a kind the empire has none of stay untested. B tested all four. Found by the second review of 4b2a (Gilad, 2026-12-25). |
 | 3781 | A: a squad's intercept chance is always asked for a craft, the one it rides or lands in; the shortcut that took the squad's ship, used by tests alone since 3777, goes. B kept it. Found checking 3777 after the second review of 4b2a (Gilad, 2026-12-25). |
 | 3782 | Saturn's executable is code-signed, so antivirus programs do not flag it (Gilad, 2026-12-25). |
+| 3783 | B: the airborne race designs carry one weapon of each kind, as 3765 says: the Multibarrel Cannon, the only airborne gun that aims at units before buildings, beside one anti-armor gun of the race's own, in either slot, the Multibarrel serving every race as the rocket team serves every race's soldiers; the search had given them two of the same gun. Found checking the designs before their commit (Gilad, 2026-12-25, over A, keeping two of the same gun and amending 3765). |
+| 3784 | B: the Pollops' designs wear armor and a healing kit, as their lore says (3763), where 3774's open gear had made all nine the same as the Terrans'; their soldiers now differ, while their ground vehicles and early and mid airborne crafts, the Terrans' already wearing both, stay alike. Found checking the designs before their commit (Gilad, 2026-12-25, over A, leaving them alike). |
+| 3785 | A: the mixed airborne designs are kept though 18 of the 24 rate under two thirds of the automatic design, which the AI then builds in their place (3776): the Multibarrel's small hits lose more to armor, and the reference fight holds no building, so a gun's aim at buildings first, what the mix is for, never counts. 4c weighs a building in the reference fight, which would weigh the soldiers' rocket team too (Gilad, 2026-12-25, over B, back to two of the same gun with 3765 amended, and C, a building in the reference fight first). |
 
 ## How ground combat worked before Saturn
 
@@ -2860,13 +2880,17 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   at full health, leave an empty extra weapon slot empty unless a weapon rates above none, round the share of flyers met
   to a tenth, count an AI fleet's troops aboard to the fraction and rate an unarmed squad nothing (3779). The duel and
   rating probes, their results and the review sheet are in `BlackBoxPlus-references\previews\phase6-rating`.
-- [ ] **4b2. Race troop designs** (3581), before the probe so it measures what the AI will field: premade designs for
+- [x] **4b2. Race troop designs** (3581), before the probe so it measures what the AI will field: premade designs for
   each race's bodies at its tech tiers, in vanilla's `GroundUnitsDesigns` folder, which loads them and builds each once
   every piece in it is unlocked (3188, 3189). Decided: each race's lore (3763), three tiers (3764), one mixed design a
-  tier (3765), each race's weapons and signature pieces with its gear and range left to the rating (3774) and the AI's
-  automatic design taking over only 50% stronger (3776), 72 designs written from a table by a script and shown on a
-  review sheet with each design's rating and its duels against the automatic design of its tier. The probe then reports,
-  by race, how often the automatic design wins.
+  tier (3765), each race's weapons and signature pieces with its gear and range left to the rating (3774), the AI's
+  automatic design taking over only 50% stronger (3776), airborne crafts with one weapon of each kind (3783), the
+  Pollops in armor and a healing kit (3784), and the mixed airborne designs kept though most rate under the automatic
+  one (3785). Built: 72 designs, `<body> Mk I` to `Mk III`, written by a script from the rating's search of each race's
+  loadouts and shown on a review sheet with each design's rating and its duels against the automatic design of its tier,
+  and a test that each loads for the AI. The search, its results and the sheet are in
+  `BlackBoxPlus-references\previews\phase6-rating\final`. The probe then reports, by race, how often the automatic
+  design wins.
 - [ ] **4c. The AI-only galaxy probe** (2969 A, 3532), once bombing and air defense are in: an all-AI galaxy run
   before and after the AI's ship-technology check reads every type a technology has (3335 B), and whether the
   strength rating and the AI's picks should count shield penetration (3524). Moved from phase 5, step 4. With it, the
@@ -2874,7 +2898,12 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   average AP resist it compares with, its troop estimates ignoring armor and gear, and its
   `LeastTroopStrengthOffEnemyPlanets` of 40 now buying three squads; and the Spider Tank and Space Marines duel
   measured again with the numbers of phase 5's balance pass. Also how long the AI's wounded squads on its planets
-  wait to heal fully before they launch, twice as long with the planet's 10 HP heal (3638).
+  wait to heal fully before they launch, twice as long with the planet's 10 HP heal (3638). From 4b2a and 4b2: late
+  tanks tying again at the end of the tech tree against reference soldiers without shields; whether the reference fight
+  should hold a building, so that a gun's aim at buildings first counts (3785); the race designs that lose their duels
+  against the automatic design while the rating calls them even; the AI's expected losses counting the planet's
+  intercept chance where a troop ship faces 5 points more (3777); and an AI kept fleet's troops aboard still rounded
+  down to a whole number (`MilitaryTask_KeptFleets.cs`), as gathering troops did before 4b2a.
 - [ ] **4d. Performance** (3561), the phase 5 PR review's notes, on a full field of 35 squads a side:
   - Ground weapons and pieces looked up by name for every unit every tick (`Troop.SpeedOf`, `UnitWeapon`,
     `HealInFight` for every wounded squad, a beam's weapon each tick): resolve them once per unit, or keep the stats

@@ -15,10 +15,10 @@ namespace UnitTests.Troops;
 /// as a design of its own, its name reserved as a premade design's is, and can be built only once every weapon and piece
 /// in it is unlocked, unlike a body's premade design. For each body an AI empire builds the strongest of them it can
 /// build, unless its automatic design rates the settings' AutomaticTroopDesignGain above it, 50% in vanilla (3776), and
-/// trains and refits its squads in that choice, each in
-/// its choice of when the squad is done. The player
-/// keeps the automatic design for a body with no default, and sees the premade AI designs in the build list, the Armory
-/// and the shipyard's troop choices once they can be built, and can mark them obsolete (3189).
+/// trains and refits its squads in that choice, each in its choice of when the squad is done. The player keeps the
+/// automatic design for a body with no default, and sees the premade AI designs in the build list, the Armory and the
+/// shipyard's troop choices once they can be built, and can mark them obsolete (3189). Vanilla's races have theirs in
+/// the game's content (3763-3765, 3774).
 /// </summary>
 [TestClass]
 public class PremadeAITroopDesignTests : StarDriveTest
@@ -151,6 +151,19 @@ public class PremadeAITroopDesignTests : StarDriveTest
         copy.Name = "TEST_AIDMine";
         Assert.IsTrue(ResourceManager.SaveTroopDesign(copy), "setup: a copy saved");
         Assert.IsTrue(Design("TEST_AIDMine") is { IsPlayerDesign: true, IsAIDesign: false }, "is the player's");
+    }
+
+    [TestMethod]
+    public void EachRaceDesignInTheGamesContentLoadsForTheAI()
+    {
+        FileInfo[] files = ResourceManager.GatherFilesUnified(ResourceManager.AITroopDesignsFolder, "troop", alwaysUnify: true);
+        Assert.IsTrue(files.Length > 0, "setup: the races' designs");
+        foreach (FileInfo file in files)
+        {
+            TroopDesign read = TroopDesign.Parse(file);
+            Assert.AreEqual(Path.GetFileNameWithoutExtension(file.Name), read.Name, "a design's file is named after it");
+            Assert.IsTrue(Design(read.Name) is { IsAIDesign: true }, $"{read.Name} loads as a premade AI design");
+        }
     }
 
     [TestMethod]
