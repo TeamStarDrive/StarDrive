@@ -258,7 +258,7 @@ public class AirDefenseTests : StarDriveTest
     public void ACraftBlownUpInTheSkyKillsNothingOnTheGround()
     {
         Put(EnemyPlanet, Interceptor, AirDefense.MostChance);
-        RollAlways(EnemyPlanet, 0.5);
+        RollAlways(EnemyPlanet, 0.6);
         Troop defenders = ResourceManager.CreateTroop("Space Marine", Enemy);
         Assert.IsTrue(defenders.TryLandTroop(EnemyPlanet), "setup: the owner's squad stands on the planet");
         Ship shuttle = CarrierShuttle(out Troop squad);
@@ -270,6 +270,7 @@ public class AirDefenseTests : StarDriveTest
         StepWhile(() => Field.ApproachOf(shuttle) != null);
         Assert.IsTrue(!shuttle.Active && !EnemyPlanet.Troops.Contains(squad), "the craft and its squad are lost");
         Assert.IsTrue(!defenders.IsDead && EnemyPlanet.Troops.Contains(defenders), "but its debris kills nothing on the ground");
+        Assert.IsFalse(Field.Ruins.Any(r => r.Wreck), "and leaves no wreck");
     }
 
     [TestMethod]
@@ -304,6 +305,7 @@ public class AirDefenseTests : StarDriveTest
         Ship craft = loaded.UState.Objects.FindShip(shuttle.Id);
         FieldApproach approach = planet.Troops.Field.ApproachOf(craft);
         Assert.IsNotNull(approach, "the approach is saved with its planet");
+        Assert.IsTrue(approach.Loyalty == craft.Loyalty && approach.Shuttle, "with its craft's empire and kind, which the field draws");
         Assert.IsTrue(craft.LandShip.FliesIn, "and the craft still waits on it");
         AssertEqual(0.05f, 2f, approach.Seconds, "two seconds into it");
 

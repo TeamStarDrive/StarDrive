@@ -1,0 +1,371 @@
+using System;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Xna.Framework.Graphics;
+using Ship_Game;
+using Ship_Game.Data.Mesh;
+using Ship_Game.Ships;
+using Color = Microsoft.Xna.Framework.Color;
+using Vector2 = SDGraphics.Vector2;
+using Vector3 = SDGraphics.Vector3;
+using static UnitTests.Troops.FieldSetup;
+
+namespace UnitTests.UI;
+
+/// <summary>
+/// What the field shows of air defense (3701-3704, 3708, 3717, 3722-3724, 3729, 3733-3735, 3743, 3744): a craft comes
+/// in from high above, an attacker's from the right and a defender's from the left, easing down onto its spot and turning
+/// toward the camera, and takes off straight up; the interceptors fire flak into the sky at an attacker's craft while it
+/// comes in; a craft hit in the sky falls from where it was hit onto its fall spot, or blows up into burning pieces that
+/// fade away; one that crashed leaves its wreck burning where it fell until the fight ends. Each craft is its race's, the
+/// Terran's for a race with none, painted in its empire's hull color as its model is in space.
+/// </summary>
+[TestClass]
+public class FieldCraftTests : StarDriveTest
+{
+    readonly Planet Homeworld;
+    readonly CombatScreen Screen;
+    readonly Building Interceptor;
+    readonly Building Radar;
+    ZoomedTileView View => Screen.ZoomedTile;
+    ZoomedTileCrafts Crafts => View.Crafts;
+    GroundField Field => Homeworld.Troops.Field;
+    string EnemyShuttle => Enemy.data.DefaultAssaultShuttle;
+    string EnemyTroopShip => Enemy.data.DefaultTroopShip;
+
+    public FieldCraftTests()
+    {
+        Interceptor = TestTemplate("TEST_FieldInterceptor", "Gun Emplacement");
+        Interceptor.InterceptChance = 20f;
+        Radar = TestTemplate("TEST_FieldRadar", PlainBuilding());
+        Radar.Attackable = true;
+        Radar.InterceptChance = 50f;
+        CreateUniverseAndPlayerEmpire();
+        LoadStarterShips(EnemyShuttle, EnemyTroopShip, Player.data.DefaultTroopShip);
+        Homeworld = AddHomeWorldToEmpire(new Vector2(200_000f), Player);
+        GlobalStats.TakingInput = false;
+        Screen = new CombatScreen(Universe, Homeworld);
+    }
+
+    [TestCleanup]
+    public void RemoveTestBuildings()
+    {
+        ResourceManager.RemoveBuildingForTesting(Radar);
+        ResourceManager.RemoveBuildingForTesting(Interceptor);
+    }
+
+    static Building TestTemplate(string name, string from)
+    {
+        Building template = ResourceManager.GetBuildingTemplate(from).Clone();
+        template.Name = name;
+        return ResourceManager.AddBuildingForTesting(template);
+    }
+
+    Building Put(Building template)
+    {
+        PlanetGridSquare tile = EmptyTile(Homeworld);
+        tile.PlaceBuilding(ResourceManager.CreateBuilding(Homeworld, template.Name), Homeworld);
+        return tile.Building;
+    }
+
+    Troop Raid()
+    {
+        Troop raiders = ResourceManager.CreateTroop("Space Marine", Enemy);
+        Homeworld.AddTroop(raiders);
+        Assert.IsTrue(Field.Fighting, "setup: the fight started");
+        return raiders;
+    }
+
+    FieldApproach Approach(Empire empire, string design, bool hostile, Vector2 spot, float seconds,
+                           float hitAt = 0f, bool blownUp = false, Vector2 fall = default)
+    {
+        Ship craft = SpawnShip(design, empire, Homeworld.Position + new Vector2(5000f, 0f));
+        var approach = new FieldApproach(craft, ResourceManager.CreateTroop("Space Marine", empire), hostile, spot, hitAt, blownUp, fall)
+        {
+            Seconds = seconds,
+        };
+        Field.AddApproach(approach);
+        return approach;
+    }
+
+    static readonly Vector2 Staging = new(30f, 55f);
+
+    [TestMethod]
+    public void AnApproachKnowsItsCraftsEmpireAndWhetherItIsAShuttle()
+    {
+        FieldApproach shuttle = Approach(Enemy, EnemyShuttle, true, Staging, 0f);
+        Assert.AreSame(Enemy, shuttle.Loyalty, "its craft's empire");
+        Assert.IsTrue(shuttle.Shuttle, "an assault shuttle is drawn as one");
+        FieldApproach troopShip = Approach(Enemy, EnemyTroopShip, true, Staging, 0f);
+        Assert.IsFalse(troopShip.Shuttle, "a single troop ship as a troop ship");
+    }
+
+    [TestMethod]
+    public void AnAttackersCraftComesInFromHighOnTheRightEasesDownOntoItsSpotAndTakesOffStraightUp()
+    {
+        FieldApproach approach = Approach(Enemy, EnemyShuttle, true, Staging, 0f);
+        Vector3 start = ZoomedTileCrafts.CourseAt(approach, 0f);
+        AssertEqual(0.001f, GroundFight.FieldWidth + ZoomedTileCrafts.EntryOut, start.X, "it comes in from beyond the field's right edge");
+        AssertEqual(0.001f, ZoomedTileCrafts.EntryHeight, start.Z, "from high above");
+        Assert.IsFalse(ZoomedTileCrafts.FacesRight(approach), "facing its way, to the left");
+
+        Vector3 before = start;
+        for (float s = 0.25f; s <= AirDefense.FlightSeconds; s += 0.25f)
+        {
+            Vector3 at = ZoomedTileCrafts.CourseAt(approach, s);
+            Assert.IsTrue(at.X <= before.X && at.Z <= before.Z, $"flying ever lower toward its spot at {s} s");
+            AssertEqual(0.001f, Staging.Y, at.Y, "in its spot's lane");
+            before = at;
+        }
+        Vector3 landed = ZoomedTileCrafts.CourseAt(approach, AirDefense.FlightSeconds);
+        AssertEqual(0.001f, Staging.X, landed.X, "it lands on its spot, where its squad lands");
+        AssertEqual(0.001f, 0f, landed.Z);
+        float early = ZoomedTileCrafts.CourseAt(approach, 0f).X - ZoomedTileCrafts.CourseAt(approach, 0.1f).X;
+        float late = ZoomedTileCrafts.CourseAt(approach, AirDefense.FlightSeconds - 0.1f).X - landed.X;
+        AssertGreaterThan(early, 10f * late, "slowing down as it comes in");
+
+        AssertEqual(0, ZoomedTileCrafts.FrameAt(0f), "seen from the side in flight");
+        for (float s = 0.25f; s <= AirDefense.FlightSeconds; s += 0.25f)
+            Assert.IsTrue(ZoomedTileCrafts.FrameAt(s) >= ZoomedTileCrafts.FrameAt(s - 0.25f), "turning only toward the camera");
+        AssertEqual(FieldCraftArt.Frames - 1, ZoomedTileCrafts.FrameAt(AirDefense.FlightSeconds), "its front toward the camera as it lands");
+
+        float liftOff = AirDefense.FlightSeconds + AirDefense.GroundSeconds;
+        AssertEqual(0.001f, 0f, ZoomedTileCrafts.CourseAt(approach, liftOff).Z, "on the ground for a second");
+        Vector3 rising = ZoomedTileCrafts.CourseAt(approach, liftOff + 1f);
+        Assert.IsTrue(rising.X == Staging.X && rising.Z > 0f, "then straight up");
+        float end = liftOff + AirDefense.TakeOffSeconds;
+        Assert.IsTrue(ZoomedTileCrafts.CourseAt(approach, end).Z > rising.Z, "climbing faster");
+        AssertEqual(0.001f, 1f, ZoomedTileCrafts.AlphaAt(liftOff + 1f), "shown as it climbs");
+        AssertEqual(0.001f, 0f, ZoomedTileCrafts.AlphaAt(end), "and gone as its approach ends");
+    }
+
+    [TestMethod]
+    public void ADefendersCraftComesInFromTheLeftFacingRight()
+    {
+        var spot = new Vector2(GroundFight.FieldWidth - GroundFight.EntrySpread / 2f, 70f);
+        FieldApproach approach = Approach(Player, Player.data.DefaultTroopShip, false, spot, 0f);
+        AssertEqual(0.001f, -ZoomedTileCrafts.EntryOut, ZoomedTileCrafts.CourseAt(approach, 0f).X, "from beyond the field's left edge");
+        Assert.IsTrue(ZoomedTileCrafts.FacesRight(approach), "facing right, its way");
+        AssertEqual(0.001f, spot.X, ZoomedTileCrafts.CourseAt(approach, AirDefense.FlightSeconds).X, "to land behind the buildings");
+    }
+
+    [TestMethod]
+    public void TheFieldDrawsEachCraftWhereItsApproachIsAndNoneOnceItIsOver()
+    {
+        Raid();
+        FieldApproach approach = Approach(Enemy, EnemyShuttle, true, Staging, 2f);
+        View.Open();
+        View.StepFigures(10.0);
+        AssertEqual(1, Crafts.Drawn.Count, "the craft coming in is drawn");
+        Assert.AreSame(approach, Crafts.Drawn[0].Approach);
+        Vector3 at = ZoomedTileCrafts.FlightAt(approach, 2f);
+        Assert.IsTrue(Crafts.Drawn[0].At.X == at.X && Crafts.Drawn[0].At.Z == at.Z, "where its approach is");
+        AssertEqual(ZoomedTileCrafts.FrameAt(2f), Crafts.Drawn[0].Frame, "in the frame of that moment");
+
+        Field.RemoveApproach(approach);
+        View.StepFigures(10.1);
+        AssertEqual(0, Crafts.Drawn.Count, "and none once its approach is over");
+    }
+
+    [TestMethod]
+    public void AShotDownCraftFallsTippingFromWhereItWasHitOntoItsFallSpot()
+    {
+        Raid();
+        var fall = new Vector2(150f, 80f);
+        FieldApproach approach = Approach(Enemy, EnemyTroopShip, true, Staging, 2.2f, hitAt: 2f, fall: fall);
+        Vector3 hit = ZoomedTileCrafts.CourseAt(approach, 2f);
+        Vector3 from = ZoomedTileCrafts.FlightAt(approach, 2f);
+        Assert.IsTrue(from.X == hit.X && from.Z == hit.Z, "it falls from where it was hit");
+        Vector3 down = ZoomedTileCrafts.FlightAt(approach, 2f + AirDefense.FallSeconds);
+        Assert.IsTrue(down.X == fall.X && down.Y == fall.Y && down.Z == 0f, "onto its fall spot, where it crashes");
+
+        View.Open();
+        View.StepFigures(10.0);
+        float tipped = Crafts.Drawn[0].Tilt;
+        approach.Seconds = 3.2f;
+        View.StepFigures(10.1);
+        Assert.IsTrue(tipped < 0f && Crafts.Drawn[0].Tilt < tipped, "tipping nose down, its way, as it falls");
+    }
+
+    [TestMethod]
+    public void ACraftBlownUpInTheSkyBreaksIntoBurningPiecesThatFadeAway()
+    {
+        Raid();
+        FieldApproach approach = Approach(Enemy, EnemyTroopShip, true, Staging, 1.9f, hitAt: 2f, blownUp: true, fall: new Vector2(150f, 80f));
+        View.Open();
+        View.StepFigures(10.0);
+        AssertEqual(0, Crafts.Debris.Count, "setup: whole before the hit");
+        approach.Seconds = 2.05f;
+        View.StepFigures(10.05);
+        AssertEqual(0, Crafts.Drawn.Count, "the craft is gone");
+        Assert.IsTrue(Crafts.Debris.Count > 1 && Crafts.Debris.Count <= ZoomedTileCrafts.DebrisColumns * ZoomedTileCrafts.DebrisRows,
+                      "broken into pieces of its picture");
+        AssertEqual(0.001f, 1f, ZoomedTileCrafts.DebrisAlpha(0.0), "which fade");
+        AssertEqual(0.001f, 0f, ZoomedTileCrafts.DebrisAlpha(ZoomedTileCrafts.DebrisTime));
+        View.StepFigures(10.05 + ZoomedTileCrafts.DebrisTime);
+        AssertEqual(0, Crafts.Debris.Count, "away");
+
+        Approach(Enemy, EnemyTroopShip, true, Staging, 2.5f, hitAt: 2f, blownUp: true, fall: new Vector2(150f, 80f));
+        View.StepFigures(12.0);
+        AssertEqual(0, Crafts.Debris.Count, "a blast seen only after it happened breaks nothing up late");
+    }
+
+    [TestMethod]
+    public void ACrashedCraftLeavesItsWreckBurningWhereItFellUntilTheFightEnds()
+    {
+        Troop raiders = Raid();
+        var fall = new Vector2(150f, 80f);
+        Approach(Enemy, EnemyTroopShip, true, Staging, 3.4f, hitAt: 2f, fall: fall);
+        Approach(Enemy, EnemyShuttle, true, Staging, 3.4f, hitAt: 2f, blownUp: true, fall: new Vector2(200f, 30f));
+        AirDefense.Update(Homeworld, 0.2f);
+        Assert.IsNull(Field.Approaches, "setup: both crafts came down");
+
+        AssertEqual(1, Field.Ruins.Length, "the crashed craft leaves a wreck, the one blown up in the sky none");
+        FieldRuin wreck = Field.Ruins[0];
+        Assert.IsTrue(wreck.Wreck && !wreck.Rubble, "a wreck, not rubble");
+        Assert.IsTrue(wreck.X == fall.X && wreck.Y == fall.Y, "where it fell");
+        Assert.IsTrue(wreck.WreckOf == Enemy && !wreck.Shuttle, "of its craft, a troop ship of its empire");
+
+        View.Open();
+        View.StepFigures(10.0);
+        ZoomedTileView.StandingBuilding shown = View.Standing.First(s => s.Ruin.Wreck);
+        Assert.IsTrue(shown.X == fall.X && shown.Y == fall.Y && shown.Building == null, "the field draws it there");
+        View.Shots.Update(10.0);
+        AssertEqual(1, View.Shots.Fires.Count, "burning");
+        Assert.IsTrue(View.Shots.Fires[0].Wreck && View.Shots.Fires[0].At.X == fall.X, "as a wreck burns, then smokes");
+
+        Assert.IsTrue(Homeworld.Troops.TryRemoveTroop(raiders), "setup: the raiders leave");
+        Assert.IsFalse(GroundFight.Update(Homeworld, 0.1f), "setup: the fight is over");
+        View.StepFigures(11.0);
+        Assert.IsFalse(View.Standing.Any(s => s.Ruin.Wreck), "the wreck goes when the fight ends");
+        AssertEqual(0, Field.Ruins.Length, "from the field too");
+    }
+
+    [TestMethod]
+    public void InterceptorsFireFlakIntoTheSkyAtAnAttackersCraftWhileItComesIn()
+    {
+        Building interceptor = Put(Interceptor);
+        DisarmBuildings(Homeworld, except: interceptor);
+        Building radar = Put(Radar);
+        Assert.IsTrue(AirDefense.Intercepts(interceptor) && GroundFight.StandsInFight(radar) && !AirDefense.Intercepts(radar),
+                      "setup: one armed interceptor and an unarmed building with a chance");
+        Raid();
+        View.Open();
+
+        FieldApproach ours = Approach(Player, Player.data.DefaultTroopShip, false, new Vector2(245f, 70f), 2f);
+        Step(10.0, 1.0, interceptor, ours);
+        AssertEqual(0, Crafts.FlakFired, "none at a defender's craft");
+        Field.RemoveApproach(ours);
+
+        FieldApproach theirs = Approach(Enemy, EnemyShuttle, true, Staging, 2f);
+        Step(11.0, 1.0, interceptor, theirs);
+        AssertGreaterThan(Crafts.FlakFired, 1, "the interceptor fires at an attacker's craft coming in, again and again");
+
+        theirs.Seconds = 4.9f;
+        AssertEqual(0.001f, ZoomedTileCrafts.FlakLeastHeight, ZoomedTileCrafts.FlakAim(theirs, 0f, 0f).Z,
+                    "bursting high in the sky over a craft about to land");
+        theirs.Seconds = AirDefense.FlightSeconds + 0.1f;
+        Step(12.0, 0.5, interceptor, theirs);
+        int fired = Crafts.FlakFired;
+        Step(12.55, 1.0, interceptor, theirs);
+        AssertEqual(fired, Crafts.FlakFired, "and none once it landed");
+        AssertEqual(0, Crafts.FlakShells.Count, "its last shells burst");
+    }
+
+    [TestMethod]
+    public void APausedGameFiresNoNewFlakAndItsCraftsMakeNoSmoke()
+    {
+        Building interceptor = Put(Interceptor);
+        DisarmBuildings(Homeworld, except: interceptor);
+        Raid();
+        View.Open();
+        FieldApproach theirs = Approach(Enemy, EnemyShuttle, true, Staging, 1f);
+        Step(10.0, 1.0, interceptor, theirs);
+        Assert.IsTrue(Crafts.FlakFired > 0 && Crafts.SmokePuffs > 0, "setup: flak and engine smoke while the game runs");
+
+        int fired = Crafts.FlakFired, puffs = Crafts.SmokePuffs;
+        Step(11.05, 1.0, interceptor);
+        AssertEqual(fired, Crafts.FlakFired, "a paused game, its craft standing still in the air, fires no new shell");
+        AssertEqual(puffs, Crafts.SmokePuffs, "and its craft makes no smoke");
+        AssertEqual(0, Crafts.FlakShells.Count, "while the shells already in the air burst");
+    }
+
+    void Step(double from, double seconds, Building interceptor, FieldApproach moving = null)
+    {
+        for (double t = from; t <= from + seconds; t += 0.05)
+        {
+            if (moving != null)
+                moving.Seconds += 0.05f;
+            View.StepFigures(t);
+            foreach (ZoomedTileCrafts.Flak shell in Crafts.FlakShells)
+                Assert.IsTrue(shell.From.X == interceptor.FieldX && shell.From.Y == interceptor.FieldY, "every shell from the armed interceptor");
+        }
+    }
+
+    [TestMethod]
+    public void TheShadersPaintTakesTheHullColorWhereTheMaskMarksIt()
+    {
+        var gray = new Color(128, 128, 128, 200);
+        Vector3 red = HullPaint.OklabOf(1f, 0f, 0f);
+        float lift = HullPaint.Lift(red.X, 0.5f, HullPaintLift.DefaultShare);
+        Color painted = HullPaint.Painted(gray, 1f, red, lift);
+        Assert.IsTrue(painted.R > painted.G + 40 && painted.R > painted.B + 40, "a texel the mask paints takes the color");
+        AssertEqual(200, painted.A, "keeping its alpha");
+        Assert.AreEqual(gray, HullPaint.Painted(gray, 0f, red, lift), "one it does not paint keeps its own");
+    }
+
+    [TestMethod]
+    public void ACraftOfAnEmpireWearingItsColorsIsPaintedInItsHullColor()
+    {
+        using var art = new FieldCraftArt(Content.Device);
+        UState.P.PlayerHullColors = false;
+        Texture2D plain = art.Frame(Player, shuttle: true, 0);
+        Assert.IsNotNull(plain, "setup: the Terran shuttle's picture");
+        AssertGreaterThan(plain.LevelCount, 1, "with smaller copies for when it is drawn small");
+
+        UState.P.PlayerHullColors = true;
+        Assert.IsTrue(Player.HullTint.W > 0f, "setup: the player wears its color");
+        Texture2D painted = art.Frame(Player, shuttle: true, 0);
+        Assert.AreNotSame(plain, painted, "an empire wearing its colors gets its craft painted");
+        Assert.AreSame(painted, art.Frame(Player, shuttle: true, 0), "once");
+
+        var before = new Color[plain.Width * plain.Height];
+        var after = new Color[before.Length];
+        plain.GetData(before);
+        painted.GetData(after);
+        Vector3 color = HullPaint.OklabOf(Player.EmpireColor.R / 255f, Player.EmpireColor.G / 255f, Player.EmpireColor.B / 255f);
+        float a = 0f, b = 0f;
+        int changed = 0;
+        for (int i = 0; i < before.Length; ++i)
+        {
+            if (before[i] == after[i] || after[i].A < 255)
+                continue;
+            ++changed;
+            Vector3 lab = HullPaint.OklabOf(after[i].R / 255f, after[i].G / 255f, after[i].B / 255f);
+            a += lab.Y;
+            b += lab.Z;
+        }
+        AssertGreaterThan(changed, 100, "its paint changes");
+        float cos = (a * color.Y + b * color.Z) / (MathF.Sqrt(a * a + b * b) * MathF.Sqrt(color.Y * color.Y + color.Z * color.Z));
+        AssertGreaterThan(cos, 0.9f, "toward its empire's hue");
+    }
+
+    [TestMethod]
+    public void EachEmpireFliesItsRacesCraftsAndARaceWithNoneTheTerrans()
+    {
+        using var art = new FieldCraftArt(Content.Device);
+        AssertEqual($"{Enemy.data.ShipType}_shuttle", art.CraftOf(Enemy, shuttle: true), "a race's own crafts");
+        AssertEqual($"{Enemy.data.ShipType}_troop", art.CraftOf(Enemy, shuttle: false));
+        string shipType = Enemy.data.Traits.ShipType;
+        try
+        {
+            Enemy.data.Traits.ShipType = "TEST_NoCrafts";
+            AssertEqual($"{FieldCraftArt.FallbackStyle}_troop", art.CraftOf(Enemy, shuttle: false), "the Terran's for a race with none");
+            Assert.IsNotNull(art.Wreck(Enemy, shuttle: false), "with the Terran wreck");
+        }
+        finally
+        {
+            Enemy.data.Traits.ShipType = shipType;
+        }
+    }
+}

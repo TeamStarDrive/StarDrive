@@ -279,7 +279,7 @@ namespace Ship_Game
 
             UpdateFlights(clock, dt);
             UpdateRunningBeams(clock);
-            UpdateBuildings();
+            UpdateBuildings(clock);
             UpdateFires(clock, dt);
             UpdateHitEffects(clock, dt);
 
@@ -650,15 +650,19 @@ namespace Ship_Game
         public static float SmokeSizeOf(in Fire fire, double clock)
             => fire.Size * (fire.Wreck ? WreckSmokeSize(clock - fire.Start) : FireSmokeScale);
 
-        void UpdateBuildings()
+        void UpdateBuildings(double clock)
         {
             FieldRuin[] ruins = FieldState.Ruins;
             for (int i = 0; i < ruins.Length; ++i)
             {
-                if (ruins[i].Id <= BurnedRuin)
+                FieldRuin ruin = ruins[i];
+                if (ruin.Id <= BurnedRuin)
                     continue;
-                AddFire(new Vector2(ruins[i].X, ruins[i].Y), double.PositiveInfinity, BuildingFireSize, untilFightEnds: true);
-                BurnedRuin = ruins[i].Id;
+                if (ruin.Wreck)
+                    AddWreckFire(new Vector2(ruin.X, ruin.Y - WreckLift), clock, ZoomedTileCrafts.WreckFireSize(ruin.Shuttle));
+                else
+                    AddFire(new Vector2(ruin.X, ruin.Y), double.PositiveInfinity, BuildingFireSize, untilFightEnds: true);
+                BurnedRuin = ruin.Id;
             }
         }
 
@@ -748,6 +752,19 @@ namespace Ship_Game
                 return;
             Vector3 world = World(at);
             float depth = ZoomedTileView.DepthScale(at.Y);
+            var worldVelocity = new Vector3(velocity.X * WorldPerUnit * depth, velocity.Y * WorldPerUnit * depth, 0f);
+            for (int i = 0; i < count; ++i)
+                pool.AddParticle(world, worldVelocity, scale * depth, color);
+        }
+
+        internal ZoomedTileParticles ParticlePools => Particles;
+
+        internal void EmitAtScreen(IParticle pool, Vector2 screen, float depth, int count, float scale, Vector2 velocity, Color color)
+        {
+            if (pool == null)
+                return;
+            float perPixel = WorldPerUnit / View.Scale;
+            var world = new Vector3((screen.X - View.Field.X) * perPixel, (screen.Y - View.Field.Y) * perPixel, 0f);
             var worldVelocity = new Vector3(velocity.X * WorldPerUnit * depth, velocity.Y * WorldPerUnit * depth, 0f);
             for (int i = 0; i < count; ++i)
                 pool.AddParticle(world, worldVelocity, scale * depth, color);

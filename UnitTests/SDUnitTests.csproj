@@ -427,6 +427,7 @@
     <Compile Include="UI\TroopsTabTests.cs" />
     <Compile Include="UI\ZoomedTileViewTests.cs" />
     <Compile Include="UI\ZoomedTileUnitsTests.cs" />
+    <Compile Include="UI\FieldCraftTests.cs" />
     <Compile Include="UI\FieldRubbleTests.cs" />
     <Compile Include="UI\ZoomedTileShotsTests.cs" />
     <Compile Include="Universe\GameSpeedRampTests.cs" />

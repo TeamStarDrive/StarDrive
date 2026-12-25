@@ -813,7 +813,12 @@ namespace Ship_Game
                         return false;
 
                     Planet planet = P;
-                    Universe.Screen.RunOnSimThread(() => troop.TryLandTroop(planet));
+                    bool fliesIn = input.SpawnRemnant;
+                    Universe.Screen.RunOnSimThread(() =>
+                    {
+                        if (!fliesIn || !DebugSendDownInShuttle(troop, planet))
+                            troop.TryLandTroop(planet);
+                    });
                 }
             }
 
@@ -851,6 +856,20 @@ namespace Ship_Game
 
 
             return inputCaptured;
+        }
+
+        const float DebugShuttleDistance = 500f;
+
+        static bool DebugSendDownInShuttle(Troop troop, Planet planet)
+        {
+            Empire empire = troop.Loyalty;
+            Vector2 from = planet.Position + new Vector2(planet.Radius + DebugShuttleDistance, 0f);
+            Ship shuttle = Ship.CreateShipAtPoint(planet.Universe, empire.GetAssaultShuttleName(), empire, from);
+            if (shuttle == null)
+                return false;
+            troop.LandOnShip(shuttle);
+            shuttle.AI.OrderLandAllTroops(planet, clearOrders: true);
+            return true;
         }
 
         // TODO: this needs a majro refactor

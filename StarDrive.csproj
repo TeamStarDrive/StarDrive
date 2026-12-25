@@ -494,6 +494,7 @@
     <Compile Include="Ship_Game\Commands\Goals\FleetRequisition.cs" />
     <Compile Include="Ship_Game\Data\Mesh\MeshExporter.cs" />
     <Compile Include="Ship_Game\Data\Mesh\MeshInterface.cs" />
+    <Compile Include="Ship_Game\Data\Mesh\HullPaint.cs" />
     <Compile Include="Ship_Game\Data\Mesh\HullPaintLift.cs" />
     <Compile Include="Ship_Game\Data\Mesh\MeshImporter.cs" />
     <Compile Include="Ship_Game\Data\Mesh\SunBurnStubs.cs" />
@@ -927,7 +928,9 @@
     <Compile Include="Ship_Game\GameScreens\CombatScreen\BattleRumble.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileParticles.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileCrafts.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileShots.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\FieldCraftArt.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileView.cs" />
     <Compile Include="Ship_Game\Universe\Background.cs" />
     <Compile Include="Ship_Game\Utils\SingleGlobalInstance.cs" />

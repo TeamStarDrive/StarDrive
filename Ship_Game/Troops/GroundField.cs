@@ -78,6 +78,19 @@ namespace Ship_Game
             }
         }
 
+        public void LeaveWreck(FieldApproach crashed)
+        {
+            lock (RuinLock)
+            {
+                FieldRuin[] ruins = Ruins;
+                var more = new FieldRuin[ruins.Length + 1];
+                Array.Copy(ruins, more, ruins.Length);
+                Vector2 spot = crashed.FallSpot;
+                more[ruins.Length] = new FieldRuin(++RuinsMade, spot.X, spot.Y, 0, rubble: false, crashed.Loyalty, crashed.Shuttle);
+                Ruins = more;
+            }
+        }
+
         public void ClearRuins()
         {
             lock (RuinLock)
@@ -267,15 +280,21 @@ namespace Ship_Game
         public readonly float Y;
         public readonly int Picture;
         public readonly bool Rubble;
+        public readonly Empire WreckOf;
+        public readonly bool Shuttle;
 
-        public FieldRuin(int id, float x, float y, int picture, bool rubble)
+        public FieldRuin(int id, float x, float y, int picture, bool rubble, Empire wreckOf = null, bool shuttle = false)
         {
             Id = id;
             X = x;
             Y = y;
             Picture = picture;
             Rubble = rubble;
+            WreckOf = wreckOf;
+            Shuttle = shuttle;
         }
+
+        public bool Wreck => WreckOf != null;
     }
 
     public sealed class UnitGrid

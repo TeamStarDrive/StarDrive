@@ -14,10 +14,10 @@ namespace Ship_Game
         public const float FlightSeconds = 5f;
         public const float GroundSeconds = 1f;
         public const float TakeOffSeconds = 2f;
-        public const float EarliestHit = 1.5f;
+        public const float EarliestHit = 0.5f;
         public const float LatestHit = 4f;
         public const float FallSeconds = 1.5f;
-        public const float CrashChance = 25f;
+        public const float CrashChance = 50f;
         public const float ChancePerBombMinute = 5f;
 
         public static float ChanceAgainst(Planet planet, Troop squad)
@@ -154,6 +154,7 @@ namespace Ship_Game
                 return;
             planet.Universe.Screen?.QueueFieldBurst(planet, approach.FallSpot, radius, sound: true);
             GroundField.CrashAt(planet, approach.FallSpot, radius);
+            planet.Troops.Field.LeaveWreck(approach);
         }
 
         static void Land(Planet planet, GroundField field, FieldApproach approach)
@@ -191,6 +192,8 @@ namespace Ship_Game
     {
         [StarData] public readonly Ship Craft;
         [StarData] public readonly Troop Squad;
+        [StarData] public readonly Empire Loyalty;
+        [StarData] public readonly bool Shuttle;
         [StarData] public readonly bool Hostile;
         [StarData] public readonly float SurfaceArea;
         [StarData] public readonly Vector2 Spot;
@@ -209,6 +212,8 @@ namespace Ship_Game
         {
             Craft = craft;
             Squad = squad;
+            Loyalty = craft.Loyalty;
+            Shuttle = craft.IsDefaultAssaultShuttle || craft.IsHangarShip;
             Hostile = hostile;
             SurfaceArea = craft.SurfaceArea;
             Spot = spot;
