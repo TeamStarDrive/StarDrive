@@ -1188,20 +1188,33 @@ namespace Ship_Game
         {
             if (design?.Troop == null || !GetTroopTemplate(design.Troop, out Troop body) || !(body.UnitSpeed > 0f))
                 return false;
-            bool airborne = body.IsAirborne;
             for (int figure = 0; figure < body.Figures; ++figure)
-            {
-                float speed = body.UnitSpeed;
-                for (int s = 0; s < body.WeaponSlotCount; ++s)
-                    if (GetGroundWeapon(design.WeaponAt(figure, s), out IWeaponTemplate weapon))
-                        speed += WeaponTemplate.GroundSpeedOn(weapon, airborne);
-                for (int s = 0; s < body.GearSlotCount; ++s)
-                    if (GetGroundGear(design.GearAt(figure, s), out GroundGear piece))
-                        speed += piece.SpeedOn(airborne);
-                if (!(speed > 0f))
+                if (!(TeamSpeed(design, body, figure) > 0f))
                     return true;
-            }
             return false;
+        }
+
+        public static bool TroopDesignSlowerThan(TroopDesign design, float least)
+        {
+            if (design?.Troop == null || !GetTroopTemplate(design.Troop, out Troop body))
+                return false;
+            for (int figure = 0; figure < body.Figures; ++figure)
+                if (TeamSpeed(design, body, figure) < least)
+                    return true;
+            return false;
+        }
+
+        static float TeamSpeed(TroopDesign design, Troop body, int figure)
+        {
+            bool airborne = body.IsAirborne;
+            float speed = body.UnitSpeed;
+            for (int s = 0; s < body.WeaponSlotCount; ++s)
+                if (GetGroundWeapon(design.WeaponAt(figure, s), out IWeaponTemplate weapon))
+                    speed += WeaponTemplate.GroundSpeedOn(weapon, airborne);
+            for (int s = 0; s < body.GearSlotCount; ++s)
+                if (GetGroundGear(design.GearAt(figure, s), out GroundGear piece))
+                    speed += piece.SpeedOn(airborne);
+            return speed;
         }
 
         public static float TroopDesignCost(TroopDesign design)

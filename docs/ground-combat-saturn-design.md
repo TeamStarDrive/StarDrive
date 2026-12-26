@@ -429,9 +429,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   behind the main one (3256). It wears a piece only when it adds strength, so a piece that slows the unit more than
   it helps is left off, and fills an extra weapon slot only when the weapon adds to the damage that lands: a slot
   the alternating weapon would not add to takes the other one, and stays empty when neither would (3259). It skips
-  any weapon or piece that would bring a unit's speed to 0, unless the body's own speed is 0. It spends the body's
-  speed in this order: the main and heavy weapons, the extra weapon slots, then its pieces, the best first (3168, 3178,
-  3184, 3237, 3244, 3475).
+  any weapon or piece that would bring a unit's speed to 0, or a soldier's team below half its body's speed (3886),
+  unless the body's own speed is 0. It spends the body's speed in this order: the main and heavy weapons, the extra
+  weapon slots, then its pieces, the best first (3168, 3178, 3184, 3237, 3244, 3475).
 - A mod whose techs unlock no pieces has no armor; vanilla's pieces load with the mod, so its techs can name them.
 
 ### Combat buildings
@@ -885,12 +885,13 @@ A tech unlocks pieces as it unlocks ground weapons:
   at load (3878); one naming none fills its squads with the premade design of its best infantry, the Wyvern while it
   has none. A ship design with troop bays whose squads are all vehicles has a design issue saying it cannot board
   (3882).
-- An automatic design is the loadout that rates strongest (3771): from the reference picks below, its main weapon,
-  for soldiers among those that aim at troops first while the reference picks' does (3801), its heavy teams'
-  weapon, each extra weapon slot, empty unless a weapon rates above none there, each gear slot and
-  whether it keeps its distance, each changed in turn while that rates stronger, until a pass changes nothing, three
-  passes at most; a tie in strength goes to the loadout whose fights were won more quickly or lost more slowly, more
-  of its damage getting through. Its heavy teams follow the reference picks' count.
+- An automatic design is the loadout that rates strongest (3771): from the reference picks below, its main weapon, for
+  soldiers among those that aim at troops first while the reference picks' does (3801), its heavy teams' weapon, each
+  extra weapon slot, empty unless a weapon rates above none there, each gear slot and whether it keeps its distance,
+  each changed in turn while that rates stronger, until a pass changes nothing, three passes at most; a tie in strength
+  goes to the loadout whose fights were won more quickly or lost more slowly, more of its damage getting through. Its
+  heavy teams follow the reference picks' count. It never slows a soldier's team below half its body's speed, nor its
+  reference design the search starts from; a vehicle may lose more (3886).
 - The reference picks, whose squads the empire's first-round reference enemies are (3768, 3775), arm its infantry teams
   with the best weapon that aims at troops first the empire can use on the body, or, when none fits, the best that
   does not aim at buildings first (3801), by the share of its soft damage per second with its techs that lands in the
@@ -1401,14 +1402,14 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3234 | Unguided weapons hit an airborne unit at 25% less of their chance; guided weapons hit it as they hit anything else (Gilad, 2026-12-17). [Replaced by 3493: its speed makes it hard to hit.] |
 | 3235 | Airborne squads take tiles and buildings as any other squad does (Gilad, 2026-12-17). |
 | 3236 | Vanilla gets an airborne vehicle with its own side-on idle and attack frames, painted in ComfyUI (Gilad, 2026-12-17). [Amended by 3286: the Ancient Assault Drone and one for each race.] |
-| 3237 | The AI's automatic troop designs keep every unit's speed above 0 (Gilad, 2026-12-17). |
+| 3237 | The AI's automatic troop designs keep every unit's speed above 0 (Gilad, 2026-12-17). [Amended by 3886: and a soldier's team at half its body's speed or more.] |
 | 3238 | In the zoomed fight an airborne unit is drawn raised above its spot by 0.6 of its picture's height, over a dark shadow on the ground at its spot, with a slow bob, each unit out of step with the others. Airborne units are drawn after every ground unit and the building; shots start from and land on the raised picture, and reach is measured from the spot (Gilad, 2026-12-17; option B of a preview sheet, at the middle of three heights). |
 | 3239 | An airborne unit has two short orange jets pointing down from under its hull, one under each side, flickering in length and ending well above its shadow (Gilad, 2026-12-17; J3 of a preview sheet of none, one blue, two blue and two orange). |
 | 3240 | An airborne unit's health and shield bars are drawn above it, not below as a ground unit's are, which also tells airborne units from ground units at a glance (Gilad, 2026-12-17). |
 | 3241 | An airborne body's XML can set where its jets sit in its picture and their color; left out, it gets 3239's two orange jets under the sides of its hull (Gilad, 2026-12-17). |
 | 3242 | Vanilla gets pictures of fallen units for `UnitBodyPicture` (3018), bodies for infantry and wreckage for vehicles, painted in ComfyUI, after step 5b (Gilad, 2026-12-17). [Amended by 3280: a list of pictures; by 3281: ChatGPT paints them.] |
 | 3243 | One XML field, `GroundSpeed`, on ground weapons and on armor and gear pieces alike, gives the points each adds to its unit's speed: negative slows, positive speeds up. A unit's speed is its body's plus all of its weapons' and pieces', never below 0. 3231's weights become negative speeds (Heavy Plate -0.75, and so on) and 3232's Jump Jets +3; replaces `SpeedPenalty` (Gilad, 2026-12-17). |
-| 3244 | The AI's automatic design picks each armor and gear piece by the strength it adds, a tie going to the faster piece, then the cheaper; it skips any weapon or piece that would bring a unit's speed to 0. Replaces 3168's rule that it wears only pieces that do not slow (Gilad, 2026-12-17). [Since 3771 the reference picks, which the automatic design starts from.] |
+| 3244 | The AI's automatic design picks each armor and gear piece by the strength it adds, a tie going to the faster piece, then the cheaper; it skips any weapon or piece that would bring a unit's speed to 0. Replaces 3168's rule that it wears only pieces that do not slow (Gilad, 2026-12-17). [Since 3771 the reference picks, which the automatic design starts from.] [Amended by 3886: or a soldier's team below half its body's speed.] |
 | 3245 | Squad strength counts a Scope and Stabilizers by a formula, as ship strength counts weapons and modules; the formula comes for approval with the pieces (Gilad, 2026-12-17). [Built as 3251-3256.] |
 | 3246 | The three new pieces, in the gear slot: the Scope for infantry, its weapons' effective range 25% longer but never past their maximum range, speed 0, cost 1.5, on Crystalline Optics; Jump Jets for infantry, speed +3, cost 2, on Reaction Drive; Stabilizers for vehicles, no moving-fire penalty, speed -0.25, cost 4, on Rapid Fire PD. Their fields are `EffectiveRangeBonus` (a share) and `Stabilized` (true or false), and any piece can carry them (Gilad, 2026-12-17). [The Scope raises hit chance instead, `HitChanceBonus` (3258); the Stabilizers do not slow (3257).] |
 | 3247 | Step 5b's gear is built in three parts, each committed after Gilad sees it: speed in points (3231, 3243, 3244, 3237), firing on the move (3230), then the Scope, Jump Jets and Stabilizers (3245, 3246) (Gilad, 2026-12-17). |
@@ -1944,6 +1945,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3883 | A: pirate squads are about even aboard a ship with an empire's squad of their tier, weaker on the ground; over B, stronger, and C, weaker (Gilad, 2026-12-26). |
 | 3884 | The six pirate designs, from 20 field and 20 boarding duels each against the Space Marine and Vulfar Grunt of their tier: Basic, the Basic Rifle and a Flak Vest for both; Improved, the Corsairs' Laser Rifle with Heavy Plate and a Medkit, the Draugar's two Laser Rifles and a Rail Rifle with a Flak Vest and a Medkit; Advanced, the Corsairs' Hypervelocity Rifle with a Composite Vest and a Personal Shield, the Draugar's two Plasma Throwers and a Heavy Disruptor with a Composite Vest and Jump Jets (Gilad, 2026-12-26). The duels found the Plasma Thrower winning most boardings, as range, speed and bursts do not count aboard, for the balance pass. |
 | 3885 | A: one rule for every faction: its race XML names its infantry designs by tier and its vehicle designs if it has any, its ships filling their squads as the Doctrine does; the Remnant names the Wyvern and the Ancient Assault Drone; over B, separate fields for pirates and the Remnant (Gilad, 2026-12-26). |
+| 3886 | Gilad: an automatic design never lets a soldier's team lose more than half of its body's speed, where it only kept them from stopping; the reference design its search starts from keeps to it too, and a vehicle may lose more (Gilad, 2026-12-27). |
 | 3887 | A: the faction designs stay away from the empires by their own folder, `FactionTroopDesigns`, and a mark that keeps any empire from counting them unlocked; over B, pirate bodies of their own, copies of the Space Marine and the Vulfar Grunt that no technology unlocks (Gilad, 2026-12-27). |
 
 ## How ground combat worked before Saturn

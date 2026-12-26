@@ -57,12 +57,12 @@ public class AutomaticTroopDesignTests : StarDriveTest
         ResourceManager.RemoveTroopDesignForTesting(Default);
     }
 
-    static void AddWeapon(string uid, GroundMount mount, GroundTarget aim, float damage, float range)
+    static void AddWeapon(string uid, GroundMount mount, GroundTarget aim, float damage, float range, float speed = 0f)
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
             UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = 100f, FireDelay = 1f, GroundMount = mount,
-            GroundTarget = aim, GroundEffectiveRange = range / 2f, GroundMaxRange = range, GroundCost = 5f,
+            GroundTarget = aim, GroundEffectiveRange = range / 2f, GroundMaxRange = range, GroundCost = 5f, GroundSpeed = speed,
         });
     }
 
@@ -202,6 +202,47 @@ public class AutomaticTroopDesignTests : StarDriveTest
         finally
         {
             ResourceManager.RemoveGroundWeaponForTesting(better);
+        }
+    }
+
+    [TestMethod]
+    public void AnAutomaticDesignNeverSlowsASoldierBelowHalfItsSpeedThoughAVehicleMayBe()
+    {
+        const string heavy = "TEST_AutoHeavyRifle", light = "TEST_AutoLightRifle", plate = "TEST_AutoHeavyPlate", tankGun = "TEST_AutoHeavyCannon";
+        Player.SetHeavyTeamsForTesting(0);
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine) && marine.UnitSpeed > 0f, "setup: a soldier that moves");
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop tank) && tank.UnitSpeed > 0f, "setup: a tank that moves");
+        try
+        {
+            float least = Empire.LeastSoldierSpeedShare;
+            AddWeapon(heavy, GroundMount.Infantry, GroundTarget.Units, damage: 1000f, range: 50f, speed: -(1f - least + 0.1f) * marine.UnitSpeed);
+            Player.UnlockEmpireGroundWeapon(heavy);
+            Assert.AreEqual(Rifle, Player.AutomaticTroopDesign("Space Marine").WeaponOf(0), "a rifle that would slow a soldier below that share of his speed is passed over (3886)");
+            Assert.AreEqual(Rifle, Player.ReferenceTroopDesign("Space Marine").WeaponOf(0), "by the reference design the search starts from too");
+
+            AddWeapon(light, GroundMount.Infantry, GroundTarget.Units, damage: 1000f, range: 50f, speed: -(1f - least - 0.1f) * marine.UnitSpeed);
+            Player.UnlockEmpireGroundWeapon(light);
+            Assert.AreEqual(light, Player.AutomaticTroopDesign("Space Marine").WeaponOf(0), "one leaving him a little above it is carried");
+
+            ResourceManager.AddGroundGearForTesting(new GroundGear
+            {
+                UID = plate, Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Infantry, Armor = 50, GroundSpeed = -0.2f * marine.UnitSpeed,
+            });
+            Player.UnlockEmpireGroundGear(plate);
+            TroopDesign marines = Player.AutomaticTroopDesign("Space Marine");
+            Assert.IsFalse(Enumerable.Range(0, marine.GearSlotCount).Any(s => marines.GearAt(0, s) == plate),
+                           "and a heavy plate on top of it, which would take the soldier below it, is left off");
+            Assert.IsFalse(ResourceManager.TroopDesignSlowerThan(marines, marine.UnitSpeed * least), "every team keeps that share of its speed");
+
+            AddWeapon(tankGun, GroundMount.Vehicle, GroundTarget.Buildings, damage: 1000f, range: 60f, speed: -(1f - least + 0.1f) * tank.UnitSpeed);
+            Player.UnlockEmpireGroundWeapon(tankGun);
+            Assert.AreEqual(tankGun, Player.AutomaticTroopDesign("Spider Tank").WeaponOf(0), "a vehicle may still lose more than half of its speed");
+        }
+        finally
+        {
+            foreach (string uid in new[] { heavy, light, tankGun })
+                ResourceManager.RemoveGroundWeaponForTesting(uid);
+            ResourceManager.RemoveGroundGearForTesting(plate);
         }
     }
 

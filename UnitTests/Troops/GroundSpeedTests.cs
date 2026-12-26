@@ -14,8 +14,8 @@ namespace UnitTests.Troops;
 /// Every ground weapon and every armor and gear piece has a GroundSpeed, the points it adds to the speed of the unit
 /// carrying it: negative slows, positive speeds up. A unit's speed is its body's plus all of its weapons' and pieces',
 /// never below 0, and a unit at 0 stays where it stands and fires from there. The Armory shows each item's speed.
-/// The AI's automatic design skips any weapon or piece that would bring a unit's speed to 0, unless
-/// its body stands still anyway.
+/// The AI's automatic design skips any weapon or piece that would bring a unit's speed to 0, or a soldier's below half
+/// its body's (3886), unless its body stands still anyway.
 /// </summary>
 [TestClass]
 public class GroundSpeedTests : StarDriveTest
@@ -24,6 +24,8 @@ public class GroundSpeedTests : StarDriveTest
     const string Anchor = "TEST_SpeedAnchor";
     const string Jets = "TEST_SpeedJets";
     const string LastStraw = "TEST_SpeedLastStraw";
+    const string Sniper = "TEST_SpeedSniper";
+    const string Plate = "TEST_SpeedPlate";
     const string LightCannon = "TEST_SpeedLightCannon";
     const string Lead = "TEST_SpeedLeadArmor";
     const string HeavySiege = "TEST_SpeedHeavySiege";
@@ -56,9 +58,11 @@ public class GroundSpeedTests : StarDriveTest
         ResourceManager.RemoveGroundWeaponForTesting(Heavy);
         ResourceManager.RemoveGroundWeaponForTesting(LightCannon);
         ResourceManager.RemoveGroundWeaponForTesting(HeavySiege);
+        ResourceManager.RemoveGroundWeaponForTesting(Sniper);
         ResourceManager.RemoveGroundGearForTesting(Anchor);
         ResourceManager.RemoveGroundGearForTesting(Jets);
         ResourceManager.RemoveGroundGearForTesting(LastStraw);
+        ResourceManager.RemoveGroundGearForTesting(Plate);
         ResourceManager.RemoveGroundGearForTesting(Lead);
         foreach (string uid in TankGear)
             ResourceManager.RemoveGroundGearForTesting(uid);
@@ -321,23 +325,38 @@ public class GroundSpeedTests : StarDriveTest
         Assert.AreNotEqual(Heavy, design.WeaponOf(0), "the strongest weapon would stop the soldier, so it carries another (3237, 3244)");
         Assert.AreEqual("Flak Vest", ArmorWornBy(design, 0), "the strongest armor would stop him too, so he wears the next");
 
-        float afterWeapon = MarineBody.UnitSpeed + Weapon(design.WeaponOf(0)).GroundSpeed;
+        float each = 0.6f * (MarineBody.UnitSpeed + Weapon(design.WeaponOf(0)).GroundSpeed - MarineBody.UnitSpeed * Empire.LeastSoldierSpeedShare);
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
-            UID = LastStraw, GroundMount = GroundMount.Infantry, ShieldPowerMax = 100f,
-            ShieldRechargeDelay = 4f, GroundSpeed = -(afterWeapon - 0.1f),
+            UID = LastStraw, GroundMount = GroundMount.Infantry, ShieldPowerMax = 150f, ShieldRechargeDelay = 4f, GroundSpeed = -each,
+        });
+        ResourceManager.AddGroundGearForTesting(new GroundGear
+        {
+            UID = Plate, Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Infantry, Armor = 11, GroundSpeed = -each,
         });
         Enemy.UnlockEmpireGroundGear(LastStraw);
-        TroopDesign withVest = Enemy.ReferenceTroopDesign("Space Marine");
-        Assert.AreEqual("Flak Vest", ArmorWornBy(withVest, 0), "setup: the vest takes 0.25");
-        Assert.IsFalse(WearsPiece(withVest, 0, LastStraw),
-                       "the strongest gear would leave 0.1 without the vest, but the vest is counted, so it would stop him");
+        Enemy.UnlockEmpireGroundGear(Plate);
+        TroopDesign onePiece = Enemy.ReferenceTroopDesign("Space Marine");
+        bool shield = WearsPiece(onePiece, 0, LastStraw), plate = ArmorWornBy(onePiece, 0) == Plate;
+        Assert.IsTrue(shield || plate, "setup: the stronger of the two goes on first");
+        Assert.IsFalse(shield && plate, "each leaves him above half his speed, but not both, since the piece worn first is counted (3886)");
+        ResourceManager.RemoveGroundGearForTesting(Plate);
 
         MarineBody.UnitSpeed = 0f;
         Enemy.UnlockEmpireGroundGear("Medkit");
         TroopDesign standing = Enemy.ReferenceTroopDesign("Space Marine");
         Assert.AreEqual(Heavy, standing.WeaponOf(0), "a body that stands still anyway carries the strongest");
         Assert.AreEqual(Anchor, ArmorWornBy(standing, 0), "and wears it");
+
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = Sniper, Name = Sniper, GroundDamageSoft = 40f, GroundDamageHard = 40f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 200f,
+            GroundMaxRange = 200f, GroundMount = GroundMount.Infantry, GroundTarget = GroundTarget.Units, GroundSpeed = -10f,
+        });
+        Enemy.UnlockEmpireGroundWeapon(Sniper);
+        Assert.AreEqual(Heavy, Enemy.ReferenceTroopDesign("Space Marine").WeaponOf(0), "setup: the reference design keeps the stronger weapon");
+        Assert.AreEqual(Sniper, Enemy.AutomaticTroopDesign("Space Marine").WeaponOf(0),
+                        "and the automatic design takes one that would stop a moving soldier too, here the one that reaches the enemy (3886)");
     }
 
     [TestMethod]

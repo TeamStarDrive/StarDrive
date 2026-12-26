@@ -435,7 +435,7 @@ namespace Ship_Game
                     continue;
                 slot = w.UID;
                 TroopDesign design = loadout.Design(body);
-                if (ResourceManager.TroopDesignCannotMove(design))
+                if (TooSlow(body, design))
                     continue;
                 (float, float) rating = RatedFresh(body, design, loadout.Ratings);
                 if (!any || RatesAbove(rating, bestRating))
@@ -475,7 +475,7 @@ namespace Ship_Game
                     continue;
                 loadout.Gear[index] = piece.UID;
                 TroopDesign design = loadout.Design(body);
-                if (ResourceManager.TroopDesignCannotMove(design))
+                if (TooSlow(body, design))
                     continue;
                 (float, float) rating = RatedFresh(body, design, loadout.Ratings);
                 if (RatesAbove(rating, bestRating))
@@ -556,7 +556,14 @@ namespace Ship_Game
             };
         }
 
-        static bool Stops(Troop body, float speed) => body.UnitSpeed > 0f && !(speed > 0f);
+        public const float LeastSoldierSpeedShare = 0.5f;
+
+        static bool TooSlow(Troop body, float speed)
+            => body.UnitSpeed > 0f && (!(speed > 0f) || !body.IsVehicle && speed < body.UnitSpeed * LeastSoldierSpeedShare);
+
+        static bool TooSlow(Troop body, TroopDesign design)
+            => ResourceManager.TroopDesignCannotMove(design)
+            || body.UnitSpeed > 0f && !body.IsVehicle && ResourceManager.TroopDesignSlowerThan(design, body.UnitSpeed * LeastSoldierSpeedShare);
 
         static float SpeedOn(Troop body, IWeaponTemplate w) => WeaponTemplate.GroundSpeedOn(w, body.IsAirborne);
 
@@ -593,7 +600,7 @@ namespace Ship_Game
                           float airShare)
         {
             float after = speed + SpeedOn(body, next);
-            return !Stops(body, after) && LandedDps(body, main, carried, next, after, airShare) > LandedDps(body, main, carried, null, speed, airShare);
+            return !TooSlow(body, after) && LandedDps(body, main, carried, next, after, airShare) > LandedDps(body, main, carried, null, speed, airShare);
         }
 
         float LandedDps(Troop body, IWeaponTemplate main, Array<IWeaponTemplate> weapons, IWeaponTemplate extra, float speed, float airShare)
@@ -642,7 +649,7 @@ namespace Ship_Game
             float bestRating = EffectiveHPWith(body, worn, null) * Troop.Evasion(System.Math.Max(speed, 0f)) * AimWith(main, speed, worn, null);
             foreach (GroundGear piece in ResourceManager.AllGroundGear)
             {
-                if (!CanWear(body, piece) || worn.ContainsRef(piece) || WearsGroupOf(worn, piece) || Stops(body, speed + SpeedOn(body, piece)))
+                if (!CanWear(body, piece) || worn.ContainsRef(piece) || WearsGroupOf(worn, piece) || TooSlow(body, speed + SpeedOn(body, piece)))
                     continue;
                 float after = speed + SpeedOn(body, piece);
                 float rating = EffectiveHPWith(body, worn, piece) * Troop.Evasion(System.Math.Max(after, 0f)) * AimWith(main, after, worn, piece);
@@ -677,7 +684,7 @@ namespace Ship_Game
             float longDps = 0f, shortDps = 0f;
             foreach (IWeaponTemplate w in ResourceManager.GroundWeapons)
             {
-                if (!CanArm(body, w) || Stops(body, speed + SpeedOn(body, w)))
+                if (!CanArm(body, w) || TooSlow(body, speed + SpeedOn(body, w)))
                     continue;
                 if (aim != null && w.GroundTarget != aim && (onlyAim || w.GroundTarget != GroundTarget.Any))
                     continue;
