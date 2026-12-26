@@ -71,9 +71,11 @@ second.
 
 **Timing.** A shot's time is `ChainGrowTime + ChainPulses x ChainPulseInterval + ChainJumps x ChainJumpGrowTime`
 seconds, the first pulse when the tip arrives and the last one interval before the pulses' share ends. As for
-any beam, the game adds the shot's time to `FireDelay` for the time between shots. A shot cut short (its shooter dies, runs
-out of power, goes to warp or comes apart, its target goes to warp, or its emitter is destroyed or unpowered) fires no more
-pulses and draws only its jumps, which still land.
+any beam, the game adds the shot's time to `FireDelay` for the time between shots. A shot cut short (its shooter starts
+dying, runs out of power, goes to warp or comes apart, its target dies, goes to warp, takes off, lands, goes out of
+reach or becomes a ship it may not strike, or its emitter is destroyed or unpowered) fires no more pulses and draws
+only its jumps, which still land. A shooter destroyed outright, rather than tumbling or crashing into a planet, takes
+the jumps on their way with it.
 
 ## Gameplay tags
 

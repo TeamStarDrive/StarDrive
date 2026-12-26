@@ -185,7 +185,7 @@ public sealed class ChainLightningRenderer : IDisposable
                 {
                     long key = BoltKey(bolt);
                     // another weapon of the same ship at the same target drew the trunk
-                    bool trunk = !bolt.Released && DrawnBolts.Add(key); // a released bolt only finishes its jumps
+                    bool trunk = !bolt.Released && DrawnBolts.Add(key);
                     AddBolt(bolt, simTime, detailed, particles, WeaponsPerBolt.TryGetValue(key, out int weapons) ? weapons : 1, trunk);
                 }
             }

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading;
 using SDUtils;
 using Ship_Game.Gameplay;
 using Ship_Game.Ships;
@@ -466,8 +467,8 @@ namespace Ship_Game
         readonly Array<ChainBeam> DueChainPulses = new();
         int ChainBoltsAlive; // bolts are fired and end on the parallel updates
         public bool HasChainBolts => ChainBoltsAlive > 0;
-        internal void ChainBoltBorn() => System.Threading.Interlocked.Increment(ref ChainBoltsAlive);
-        internal void ChainBoltDied() => System.Threading.Interlocked.Decrement(ref ChainBoltsAlive);
+        internal void ChainBoltBorn() => Interlocked.Increment(ref ChainBoltsAlive);
+        internal void ChainBoltDied() => Interlocked.Decrement(ref ChainBoltsAlive);
         static readonly IComparer<ChainBeam> ByBoltId = Comparer<ChainBeam>.Create((a, b) => a.Id.CompareTo(b.Id));
 
         public void QueueChainPulse(ChainBeam bolt)

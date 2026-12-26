@@ -487,8 +487,9 @@ namespace Ship_Game.Gameplay
             // Reasons for this weapon not to choose a new target
             return TargetChangeReady // ready to change targets
                 && !IsRepairDrone // TODO: is this correct?
-                && (IsPureTractor || !IsTargetAliveAndInRange(FireTarget) // a tractor picks again at every shot
-                    || ChainLightning && !CanChainStrikeTarget(FireTarget));
+                && (IsPureTractor // a tractor picks again at every shot
+                    || !IsTargetAliveAndInRange(FireTarget)
+                    || (ChainLightning && !CanChainStrikeTarget(FireTarget)));
         }
 
         bool CanChainStrikeTarget(GameObject target)
@@ -565,7 +566,8 @@ namespace Ship_Game.Gameplay
                 newTargetShip = ShipToPull(mainTarget, potentialTargets);
             }
             // prefer our main target:
-            else if (IsTargetAliveAndInRange(mainTarget) && TargetValid(mainTarget))
+            else if (IsTargetAliveAndInRange(mainTarget) && TargetValid(mainTarget)
+                     && (!ChainLightning || CanChainStrikeTarget(mainTarget)))
             {
                 newTargetShip = mainTarget;
             }

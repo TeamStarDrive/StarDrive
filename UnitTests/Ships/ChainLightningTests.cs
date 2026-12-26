@@ -372,6 +372,42 @@ public class ChainLightningTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ABoltThatLosesItsTargetDrawsOnlyItsJumpsAndUsesNoMorePower()
+    {
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        Ship second = SpawnAt(Enemy, 0f, -1400f);
+        ChainBeam bolt = FireCrawling(first);
+        RunCrawling(bolt, 0.81f); // the first pulse: its jumps set off
+        Assert.IsTrue(bolt.JumpsOnTheirWay > 0, "setup: jumps on their way");
+        int whole = VerticesFor(bolt, detailed: true);
+        float secondBefore = Toughness(second);
+
+        first.InitLaunch(LaunchPlan.Planet, 0f); // its target starts taking off, which it may not strike
+        Step(bolt);
+        Assert.IsTrue(bolt.Released && bolt.Active, "the bolt lets go of its target and waits for its jumps");
+        int cutShort = VerticesFor(bolt, detailed: true);
+        Assert.IsTrue(cutShort > 0 && cutShort < whole, $"only its jumps are drawn, not the trunk to where its target was: {cutShort} of {whole}");
+
+        float power = Shooter.PowerCurrent;
+        RunCrawling(bolt, 0.5f);
+        AssertEqual(power, Shooter.PowerCurrent, "no more power is spent on it");
+        Assert.IsTrue(Toughness(second) < secondBefore, "its jumps still land");
+        Assert.IsFalse(bolt.Active, "it ends once nothing is left on its way");
+    }
+
+    [TestMethod]
+    public void ABoltLoadedWithoutItsWeaponGoesOut()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = Fire(enemy);
+        // what a load leaves of a bolt whose weapon is gone from its ship's design
+        (bolt.Weapon, bolt.Module, bolt.Range) = (null, null, 0f);
+
+        Step(bolt);
+        Assert.IsFalse(bolt.Active, "it goes out");
+    }
+
+    [TestMethod]
     public void TheTipCrawlsOnceThenStaysOnTheTarget()
     {
         Ship enemy = SpawnAt(Enemy, 0f, -1000f);
@@ -1033,6 +1069,9 @@ public class ChainLightningTests : StarDriveTest
         using var frame = new Microsoft.Xna.Framework.Graphics.RenderTarget2D(device, 32, 32);
         Microsoft.Xna.Framework.Graphics.RenderTargetBinding[] targets = device.GetRenderTargets();
         Microsoft.Xna.Framework.Graphics.BlendState blend = device.BlendState;
+        Microsoft.Xna.Framework.Graphics.RasterizerState rasterizer = device.RasterizerState;
+        Microsoft.Xna.Framework.Graphics.DepthStencilState depth = device.DepthStencilState;
+        Microsoft.Xna.Framework.Graphics.SamplerState sampler = device.SamplerStates[0];
         try
         {
             device.SetRenderTarget(frame);
@@ -1045,6 +1084,9 @@ public class ChainLightningTests : StarDriveTest
         {
             device.SetRenderTargets(targets);
             device.BlendState = blend;
+            device.RasterizerState = rasterizer;
+            device.DepthStencilState = depth;
+            device.SamplerStates[0] = sampler;
         }
     }
 
@@ -1127,6 +1169,22 @@ public class ChainLightningTests : StarDriveTest
         float recheck = 0.1f * Math.Max(Chain.Module.XSize, Chain.Module.YSize); // a weapon's own target re-check
         Assert.IsTrue(steps * TestSimStep.FixedTime <= recheck + TestSimStep.FixedTime,
                       $"no later than its next target check, not after {steps} steps");
+    }
+
+    [TestMethod]
+    public void AChainWeaponPassesOverAMainTargetItMayNotStrikeForAnEnemyItMay()
+    {
+        CreateThirdMajorEmpire();
+        Ship neutral = SpawnAt(ThirdMajor, 0f, -1000f);
+        Ship enemy = SpawnAt(Enemy, 300f, -1000f);
+        RunObjectsSim(TestSimStep);
+        Shooter.AI.HasPriorityTarget = true;
+        neutral.KnownByEmpires.SetSeen(Player);
+        Assert.IsTrue(Shooter.IsTargetInFireArcRange(Chain, neutral), "setup: the player's priority target passes the ship's own target check");
+        Assert.IsFalse(Chain.CanChainStrike(neutral, Player), "setup: but it is a ship the chain weapon may not strike");
+        Projectile[] none = SDUtils.Empty<Projectile>.Array;
+        Assert.IsTrue(Chain.UpdateAndFireAtTarget(neutral, none, new[] { enemy }, TestSimStep.FixedTime), "it fires at the enemy near it");
+        Assert.AreSame(enemy, ShipOf(Chain.FireTarget), "not at the main target");
     }
 
     [TestMethod]

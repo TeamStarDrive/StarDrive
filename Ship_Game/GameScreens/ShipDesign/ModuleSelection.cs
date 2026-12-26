@@ -543,7 +543,7 @@ namespace Ship_Game
         public static bool ShowsAccuracy(IWeaponTemplate w) => !w.Tag_Guided && !w.ChainLightning; // a chain bolt locks on and never misses
 
         // a chain shot's pulses and jumps, or a beam's burn every frame
-        public static float BeamDamage(IWeaponTemplate w, float rawDamage)
+        static float BeamDamage(IWeaponTemplate w, float rawDamage)
             => w.ChainLightning ? WeaponTemplate.ChainDamagePerShot(w, rawDamage) : rawDamage * w.BeamDuration * 60f;
 
         public static float DamageRow(IWeaponTemplate w, float rawDamage) => w.IsBeam ? BeamDamage(w, rawDamage) : rawDamage;
@@ -584,15 +584,9 @@ namespace Ship_Game
                 accuracy       = accuracy > 0 ? accuracy.LowerBound(1) / 16 : 0;
                 DrawStat(ref cursor, GameText.Accuracy, -1 * accuracy, GameText.WeaponTargetError);
             }
+            DrawStat(ref cursor, GameText.Damage, DamageRow(w, rawDamage), GameText.IndicatesTheMaximumAmountOf);
             if (isBeam)
-            {
-                DrawStat(ref cursor, GameText.Damage, DamageRow(w, rawDamage), GameText.IndicatesTheMaximumAmountOf);
                 DrawStat(ref cursor, "Duration", w.BeamDuration, GameText.TheDurationABeamWill);
-            }
-            else
-            {
-                DrawStat(ref cursor, GameText.Damage, DamageRow(w, rawDamage), GameText.IndicatesTheMaximumAmountOf);
-            }
 
             if (wOrMirv.Explodes)
             {

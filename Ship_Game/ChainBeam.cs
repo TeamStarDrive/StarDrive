@@ -103,7 +103,7 @@ namespace Ship_Game
         Ship LockedTarget()
         {
             Ship target = TargetShip;
-            if (target == null || !Weapon.CanChainStrike(target, Loyalty))
+            if (target == null || Weapon == null || !Weapon.CanChainStrike(target, Loyalty))
                 return null;
             return Source.InRadius(target.Position, Range + target.Radius) ? target : null;
         }
@@ -121,23 +121,24 @@ namespace Ship_Game
         public override void Update(FixedSimTime timeStep)
         {
             if (!Released)
-                base.Update(timeStep);
-            if (!Active)
-                return;
-
-            if (!Released)
             {
                 Ship target = LockedTarget();
                 if (target == null)
                 {
-                    PulsesLeft = 0;
+                    GoOut();
                 }
                 else
                 {
-                    SetActualHitDestination((Target ?? target).Position);
-                    UpdatePosition();
+                    base.Update(timeStep);
+                    if (Active && !Released)
+                    {
+                        SetActualHitDestination((Target ?? target).Position);
+                        UpdatePosition();
+                    }
                 }
             }
+            if (!Active)
+                return;
 
             if (PulsesLeft == 0 && NumPending == 0)
             {
