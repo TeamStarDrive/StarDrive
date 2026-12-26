@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3875 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3887 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -60,6 +60,11 @@ for phase 6 and not built yet, and the numbers may change in later balance passe
   flight to landed facing right, each with a paint mask in `Crafts/Paint/` (the hull's tint map, white where it is
   painted) and the craft's wreck in `Crafts/Wrecks/`, all 256x256 with the landed frame's lowest point three quarters
   down; a race with none flies the Terran crafts (3722-3724, 3729, 3743, 3747).
+- **Pirates and the Remnant**: `FactionInfantryDesigns` and, for vehicles, `FactionVehicleDesigns` in the race XML,
+  naming the designs their ships carry, pirates' infantry in three tiers; a pirate faction or the Remnant naming no
+  infantry gets a warning at load and fills its ships with its best infantry, the Wyvern while it has none. Designs
+  only factions use go in a `FactionTroopDesigns` folder and are never offered to an empire; vanilla's six load in
+  every mod (3876-3885).
 - Optional: **premade designs for the AI** in a `GroundUnitsDesigns` folder, which load as ship designs do (below,
   3188); vanilla's races have theirs in vanilla's.
 
@@ -866,8 +871,20 @@ A tech unlocks pieces as it unlocks ground weapons:
 - Every squad an empire gets carries its design for that body: the player's default design while the player can
   build it, else the empire's automatic design (3044 B). AI empires build the strongest premade design for the AI
   they can build for a body, a race's or a mod's, and their automatic design only where none can be built or where it
-  rates `AutomaticTroopDesignGain` percent above it, 50 in vanilla's `Globals.yaml` (below, 3188, 3776); factions use
-  the premade ones.
+  rates `AutomaticTroopDesignGain` percent above it, 50 in vanilla's `Globals.yaml` (below, 3188, 3776).
+- A faction's squads come from the designs its race XML names (3876, 3885): `FactionInfantryDesigns`, its infantry
+  by tier, and `FactionVehicleDesigns`, its vehicles if it has any. A faction's ship fills its squads as the Doctrine
+  does, vehicles for the squads beyond its troop bays up to the number of bays and infantry for the rest, and a
+  faction's ships take new squads from its infantry. A pirate faction's tier is the one its level gives its ships,
+  Basic, Improved or Advanced, the first, second or third design it names, and a ship takes the tier of the moment
+  it is built (3881); a faction naming one design has it at every tier. The designs live in `FactionTroopDesigns`,
+  found by name but never offered to an empire, nor their names to a player's design (3877). Vanilla: the Corsairs
+  on the Space Marine and the Draugar on the Vulfar Grunt (3880), each with three designs about even aboard a ship
+  with an empire's squad of their tier (3883, 3884), and the Remnant the Wyvern and the Ancient Assault Drone (3885).
+  A pirate faction or the Remnant naming no infantry, or a faction naming a design that does not exist, is reported
+  at load (3878); one naming none fills its squads with the premade design of its best infantry, the Wyvern while it
+  has none. A ship design with troop bays whose squads are all vehicles has a design issue saying it cannot board
+  (3882).
 - An automatic design is the loadout that rates strongest (3771): from the reference picks below, its main weapon,
   for soldiers among those that aim at troops first while the reference picks' does (3801), its heavy teams'
   weapon, each extra weapon slot, empty unless a weapon rates above none there, each gear slot and
@@ -1917,6 +1934,17 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3873 | A: on the research screen a ground weapon or piece shows a short description of what it is, a text its XML names (`GroundDescriptionIndex` for a weapon, `DescriptionIndex` for a piece), in place of the sentences of its numbers, which stay in the Armory; one naming none shows only its name. Vanilla's 45 are written plain, without numbers; over B, weapons only (Gilad, 2026-12-26). |
 | 3874 | A: step 5's Codex under Ground Combat: Landing and a new Air Defense; Squads, Weapons and Armor and Equipment, split from Squads and Weapons; The Battlefield, Fighting and Combat Buildings, split from The Battle; a new Falling Back; Taking a Planet and Bombardment; a new Armory with Troop Designs, Building Weapons, Troop Doctrine and Resolve under it. Capturing Ships stays under Warfare, rewritten. Over B, fewer splits (Gilad, 2026-12-26). |
 | 3875 | Step 5 is built in six parts, each shown before its commit: 1 the research screen's descriptions (3873); 2 Squads, Weapons and Armor, Equipment; 3 The Battlefield, Fighting, Combat Buildings, Falling Back; 4 Landing, Air Defense, Taking a Planet, Bombardment and Ground Combat's own text; 5 the Armory and its four; 6 Capturing Ships, the colony screen's, Garrison and Ports', Planetary Qualities' and Scouting's entries, the Armor and Fighter Theory technologies' descriptions, the other tooltips and hook rows, and text 6008 deleted (Gilad, 2026-12-26). |
+| 3876 | A: each pirate faction has three troop designs, Basic, Improved and Advanced, named in its race XML and used by its ships; over B, three roles side by side (Gilad, 2026-12-26). [Amended by 3885: the names go in `FactionInfantryDesigns`.] |
+| 3877 | A: the pirate designs use existing infantry bodies with pirate loadouts, kept to the pirates; over B, new bodies with their own art (Gilad, 2026-12-26). |
+| 3878 | All of a pirate faction's squads come from its designs, on its ships, its boarding shuttles and its bases, at its current tier, and a pirate race XML naming none is reported at load (Gilad, 2026-12-26). |
+| 3879 | A: the pirate troop designs are their own step of phase 6, 4e, after step 5's part 1 and before the probe's Saturn runs, since pirates board AI ships in those games; over B, after step 5 (Gilad, 2026-12-26). |
+| 3880 | A: the Corsairs' designs are on the Space Marine, after their Terran hulls, and the Draugar's on the Vulfar Grunt; over B, the Draugar on the Ralyeh Cleric, and C, both on the Space Marine (Gilad, 2026-12-26). |
+| 3881 | A: a pirate faction's squads take the tier its level gives its ships, a ship the tier of the moment it is built, its squads keeping theirs; over B, by the ship's own tier (Gilad, 2026-12-26). |
+| 3882 | A ship design with troop bays whose squads are all vehicles, as naming vehicle designs on every barracks can make it, gets a design issue saying it cannot board ships, vehicles never boarding (Gilad, 2026-12-26). |
+| 3883 | A: pirate squads are about even aboard a ship with an empire's squad of their tier, weaker on the ground; over B, stronger, and C, weaker (Gilad, 2026-12-26). |
+| 3884 | The six pirate designs, from 20 field and 20 boarding duels each against the Space Marine and Vulfar Grunt of their tier: Basic, the Basic Rifle and a Flak Vest for both; Improved, the Corsairs' Laser Rifle with Heavy Plate and a Medkit, the Draugar's two Laser Rifles and a Rail Rifle with a Flak Vest and a Medkit; Advanced, the Corsairs' Hypervelocity Rifle with a Composite Vest and a Personal Shield, the Draugar's two Plasma Throwers and a Heavy Disruptor with a Composite Vest and Jump Jets (Gilad, 2026-12-26). The duels found the Plasma Thrower winning most boardings, as range, speed and bursts do not count aboard, for the balance pass. |
+| 3885 | A: one rule for every faction: its race XML names its infantry designs by tier and its vehicle designs if it has any, its ships filling their squads as the Doctrine does; the Remnant names the Wyvern and the Ancient Assault Drone; over B, separate fields for pirates and the Remnant (Gilad, 2026-12-26). |
+| 3887 | A: the faction designs stay away from the empires by their own folder, `FactionTroopDesigns`, and a mark that keeps any empire from counting them unlocked; over B, pirate bodies of their own, copies of the Space Marine and the Vulfar Grunt that no technology unlocks (Gilad, 2026-12-27). |
 
 ## How ground combat worked before Saturn
 
@@ -3007,6 +3035,12 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   in combat, before looking for a target it may board, which made the chain lightning battle of 400 troop ships cost
   twice what Jupiter's does; it now checks once a second and rates the strength once it has such a target (3868,
   3871), and the battle costs what Jupiter's does.
+- [x] **4e. Faction troop designs** (3876-3885): pirates and the Remnant carried only Wyverns, as no faction
+  unlocks a body and every faction ship fell back on them. Built: the race XML's `FactionInfantryDesigns` and
+  `FactionVehicleDesigns`, the six pirate designs in `FactionTroopDesigns`, a faction's ships filling their squads
+  from them by its tier and refilling them from its infantry, the load warning, and the design issue for a ship
+  with troop bays and no infantry. The duels' three rounds and their sheets are in
+  `BlackBoxPlus-references\previews\phase6-pirates`.
 - [ ] **5. Codex and tooltips**, for phases 4, 5 and 6, written last (3292, 3339). The Battle, Landing and
   Bombardment entries, whatever phase 4's text says about tiles, and what steps 1 to 4 here change; the colony
   screen's entry (`CodexEconomyTheColonyScreenText`) gets the Battle and Troops tabs of step 3. From phase 4:

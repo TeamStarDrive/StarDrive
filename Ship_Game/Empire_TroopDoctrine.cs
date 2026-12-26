@@ -205,7 +205,33 @@ namespace Ship_Game
 
         static string TieName(TroopDesign design) => design.IsAutomatic ? design.Troop : design.Name;
 
-        public Array<TroopDesign> SquadDesignsFor(Ship ship) => SquadDesignsFor(ship, CurrentDoctrine());
+        public Array<TroopDesign> SquadDesignsFor(Ship ship)
+            => IsFaction && FactionTroopDesign(vehicle: false) is { } infantry ? FactionSquadDesigns(ship, infantry) : SquadDesignsFor(ship, CurrentDoctrine());
+
+        public TroopDesign FactionTroopDesign(bool vehicle)
+        {
+            Array<string> names = vehicle ? data.FactionVehicleDesigns : data.FactionInfantryDesigns;
+            if (names.IsEmpty)
+                return null;
+            int tier = Pirates?.Tier ?? 0;
+            return ResourceManager.GetTroopDesign(names[Math.Min(tier, names.Count - 1)], out TroopDesign design) ? design : null;
+        }
+
+        public TroopDesign FactionSquadDesign() => FactionTroopDesign(vehicle: false) ?? FallbackSquadDesign();
+
+        Array<TroopDesign> FactionSquadDesigns(Ship ship, TroopDesign infantry)
+        {
+            var designs = new Array<TroopDesign>();
+            int squads = ship.Modules.Sum(m => m.TroopsSupplied);
+            int bays = ship.Carrier.AllTroopBays.Length;
+            TroopDesign vehicle = FactionTroopDesign(vehicle: true);
+            int vehicles = vehicle != null ? Math.Clamp(Math.Min(bays, squads - bays), 0, squads) : 0;
+            for (int n = vehicles; n < squads; ++n)
+                designs.Add(infantry);
+            for (int n = 0; n < vehicles; ++n)
+                designs.Add(vehicle);
+            return designs;
+        }
 
         Array<TroopDesign> SquadDesignsFor(Ship ship, TroopDoctrine doctrine)
         {
@@ -263,7 +289,7 @@ namespace Ship_Game
 
         TroopDesign FallbackSquadDesign()
         {
-            Troop best = UnlockedTroops.FindMax(t => t.SoftAttack);
+            Troop best = UnlockedTroops.FindMaxFiltered(t => !t.IsVehicle, t => t.SoftAttack);
             return TroopDesignFor(best?.Name ?? "Wyvern");
         }
 

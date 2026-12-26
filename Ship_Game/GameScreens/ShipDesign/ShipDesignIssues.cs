@@ -519,6 +519,27 @@ namespace Ship_Game.GameScreens.ShipDesign
             AddDesignIssue(DesignIssueType.LowTroopsForBays, WarningLevel.Major, troopsMissing);
         }
 
+        public void CheckBoardingTroops(Ship ship, int numTroopBays)
+        {
+            if (numTroopBays <= 0 || ship.TroopCapacity <= 0 || !NamesVehicleSquads(ship))
+                return;
+            Array<TroopDesign> squads = Player.SquadDesignsFor(ship);
+            for (int i = 0; i < squads.Count; ++i)
+                if (ResourceManager.GetTroopTemplate(squads[i].Troop, out Troop body) && body.CanBoard)
+                    return;
+            if (squads.NotEmpty)
+                AddDesignIssue(DesignIssueType.NoBoardingTroops, WarningLevel.Minor);
+        }
+
+        static bool NamesVehicleSquads(Ship ship)
+        {
+            ShipModule[] modules = ship.Modules;
+            for (int i = 0; i < modules.Length; ++i)
+                if (TroopModuleChoice.VehicleSquads(modules[i]) > 0)
+                    return true;
+            return false;
+        }
+
         public void CheckDedicatedCarrier(bool hasFighterHangars, RoleName role, bool hasWeapon,
                                           int maxWeaponRange, float sensorRange, bool shortRange)
         {
@@ -751,6 +772,7 @@ namespace Ship_Game.GameScreens.ShipDesign
         NoOrdnanceResupplyPlayerOrder,
         LowTroops,
         LowTroopsForBays,
+        NoBoardingTroops,
         NotIdealCombatEfficiency,
         HighBurstOrdnance,
         Accuracy,
@@ -911,6 +933,12 @@ namespace Ship_Game.GameScreens.ShipDesign
                     Title       = GameText.NotEnoughTroopsToLaunch;
                     Problem     = GameText.TheCurrentNumberOfTroops;
                     Remediation = GameText.AddMoreBarracksModulesTo;
+                    Texture     = ResourceManager.Texture("NewUI/IssueLowTroopsForBays");
+                    break;
+                case DesignIssueType.NoBoardingTroops:
+                    Title       = GameText.NoBoardingTroops;
+                    Problem     = GameText.EverySquadThisShipCarries;
+                    Remediation = GameText.SetABarracksModuleToInfantry;
                     Texture     = ResourceManager.Texture("NewUI/IssueLowTroopsForBays");
                     break;
                 case DesignIssueType.LowTroops:

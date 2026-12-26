@@ -398,10 +398,9 @@ namespace Ship_Game.Universe.SolarBodies // Fat Bastard - Refactored March 21, 2
 
         private void AddTroopsForFactions(Ship ship)
         {
-            // @todo FB - need to separate this to a method which will return a troop based on faction
             if ((SystemCombatTimer % 30).AlmostZero()  && ship.TroopCapacity > ship.TroopCount)
             {
-                if (ResourceManager.TryCreateTroop("Wyvern", ship.Loyalty, out Troop troop))
+                if (ship.Loyalty.FactionSquadDesign() is { } design && ResourceManager.TryCreateTroop(design, ship.Loyalty, out Troop troop))
                 {
                     troop.LandOnShip(ship);
                 }

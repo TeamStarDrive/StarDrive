@@ -281,6 +281,7 @@
     <Compile Include="Troops\PlanetFieldTests.cs" />
     <Compile Include="Troops\AutomaticTroopDesignTests.cs" />
     <Compile Include="Troops\TroopPaintTests.cs" />
+    <Compile Include="Troops\FactionTroopDesignTests.cs" />
     <Compile Include="Troops\TroopDoctrineTests.cs" />
     <Compile Include="Troops\TroopRefitTests.cs" />
     <Compile Include="Troops\ArmoryPagesTests.cs" />

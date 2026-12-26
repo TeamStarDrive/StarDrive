@@ -25,6 +25,11 @@
   <PirateStationImproved>Corsair Station-Mk2</PirateStationImproved>
   <PirateStationAdvanced>Corsair Station-Mk3</PirateStationAdvanced>
   <PirateFlagShip>Corsair Flagship</PirateFlagShip>
+  <FactionInfantryDesigns>
+    <string>Corsair Raider</string>
+    <string>Corsair Boarder</string>
+    <string>Corsair Reaver</string>
+  </FactionInfantryDesigns>
   <Traits>
     <Name>Corsairs</Name>
     <Singular>Corsair</Singular>

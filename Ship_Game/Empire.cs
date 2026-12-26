@@ -1106,7 +1106,7 @@ namespace Ship_Game
 
         public bool IsTroopDesignUnlocked(TroopDesign design)
         {
-            if (design?.Troop == null || !WeCanBuildTroop(design.Troop))
+            if (design?.Troop == null || design.IsFactionDesign || !WeCanBuildTroop(design.Troop))
                 return false;
             if (design.IsPremade)
                 return true;

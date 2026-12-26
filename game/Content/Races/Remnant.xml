@@ -27,6 +27,12 @@
   <RemnantBomberLight>Light Ancient Bomber</RemnantBomberLight>
   <RemnantBomberMedium>Medium Ancient Bomber</RemnantBomberMedium>
   <RemnantBehemoth>Behemoth</RemnantBehemoth>
+  <FactionInfantryDesigns>
+    <string>Wyvern</string>
+  </FactionInfantryDesigns>
+  <FactionVehicleDesigns>
+    <string>Ancient Assault Drone</string>
+  </FactionVehicleDesigns>
 
   <!-- Fertility multipliers for environments. For Remnants, this will control amount of guardian fleet deploy at game creation -->
   <EnvTerran>2</EnvTerran>

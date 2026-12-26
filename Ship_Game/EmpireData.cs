@@ -290,6 +290,9 @@ namespace Ship_Game
         // FB - Minimum Troop Level
         [StarData] public int MinimumTroopLevel;
 
+        [StarData] public Array<string> FactionInfantryDesigns = new();
+        [StarData] public Array<string> FactionVehicleDesigns = new();
+
         // FB - For Pirates
         [StarData] public string PirateSlaverBasic;
         [StarData] public string PirateSlaverImproved;

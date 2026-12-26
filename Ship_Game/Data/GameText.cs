@@ -7108,6 +7108,12 @@ namespace Ship_Game
         GroundGearStabilizersDesc = 7722,
         /// <summary>Back-mounted jets that carry a soldier across the battlefield much faster than on foot.</summary>
         GroundGearJumpJetsDesc = 7723,
+        /// <summary>No Boarding Troops</summary>
+        NoBoardingTroops = 7724,
+        /// <summary>Every squad this ship carries is a vehicle squad. Vehicles never board ships, so it can land troops on planets but cannot board enemy ships.</summary>
+        EverySquadThisShipCarries = 7725,
+        /// <summary>Set at least one Barracks or Sickbay module to the Troop Doctrine or to an infantry design, unless the ship is meant only to land vehicles.</summary>
+        SetABarracksModuleToInfantry = 7726,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

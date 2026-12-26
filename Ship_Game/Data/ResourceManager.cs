@@ -402,6 +402,7 @@ namespace Ship_Game
             GroundWeaponsDict.Clear();
             GroundGearDict.Clear();
             TroopDesignsDict = new();
+            FactionTroopDesignsDict = new();
 
             ShipNames.Clear();
 
@@ -764,11 +765,12 @@ namespace Ship_Game
         }
 
         static Map<string, TroopDesign> TroopDesignsDict = new();
+        static Map<string, TroopDesign> FactionTroopDesignsDict = new();
 
         public static bool GetTroopDesign(string name, out TroopDesign design)
         {
             design = null;
-            return name != null && TroopDesignsDict.TryGetValue(name, out design);
+            return name != null && (TroopDesignsDict.TryGetValue(name, out design) || FactionTroopDesignsDict.TryGetValue(name, out design));
         }
 
         public static TroopDesign PremadeTroopDesign(string troopType)
@@ -779,6 +781,7 @@ namespace Ship_Game
         static void LoadTroopDesigns()
         {
             TroopDesignsDict = new();
+            FactionTroopDesignsDict = new();
             FileInfo[] files = GatherFilesUnified("TroopDesigns", "troop", alwaysUnify: true);
             DebugResourceLoading("LoadTroopDesigns", files);
             for (int i = 0; i < files.Length; ++i)
@@ -798,10 +801,67 @@ namespace Ship_Game
             SetTroopBodyCosts();
             bool modOnly = GlobalStats.HasMod && !GlobalStats.Defaults.Mod.UseVanillaShips;
             LoadAITroopDesigns(GatherFilesUnified(AITroopDesignsFolder, "troop", alwaysUnify: true, modOnly: modOnly));
+            LoadFactionTroopDesigns(GatherFilesUnified(FactionTroopDesignsFolder, "troop", alwaysUnify: true));
+            for (int i = 0; i < MinorEmpires.Count; ++i)
+                WarnOfFactionTroopDesigns((EmpireData)MinorEmpires[i]);
             LoadPlayerTroopDesigns();
         }
 
         public const string AITroopDesignsFolder = "GroundUnitsDesigns";
+        public const string FactionTroopDesignsFolder = "FactionTroopDesigns";
+
+        internal static void LoadFactionTroopDesigns(FileInfo[] files)
+        {
+            DebugResourceLoading("LoadFactionTroopDesigns", files);
+            for (int i = 0; i < files.Length; ++i)
+            {
+                string source = files[i].RelPath();
+                TroopDesign design = ReadTroopDesign(files[i], source);
+                if (design == null || !IsValidTroopDesign(design, source))
+                    continue;
+                if (FindTroopDesignIgnoringCase(design.Name) != null)
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source} is left out: another design has that name");
+                    continue;
+                }
+                design.IsFactionDesign = true;
+                design.Obsolete = false;
+                design.IsDefault = false;
+                FactionTroopDesignsDict[design.Name] = design;
+            }
+        }
+
+        internal static int WarnOfFactionTroopDesigns(EmpireData empire)
+        {
+            int warnings = 0;
+            if ((empire.IsPirateFaction || empire.IsRemnantFaction) && empire.FactionInfantryDesigns.IsEmpty)
+            {
+                Log.Warning($"Faction '{empire.Name}' lists no FactionInfantryDesigns, so its ships carry the squads of its best troop");
+                ++warnings;
+            }
+            warnings += WarnOfMissingDesigns(empire, empire.FactionInfantryDesigns, vehicles: false);
+            warnings += WarnOfMissingDesigns(empire, empire.FactionVehicleDesigns, vehicles: true);
+            return warnings;
+        }
+
+        static int WarnOfMissingDesigns(EmpireData empire, Array<string> names, bool vehicles)
+        {
+            int warnings = 0;
+            for (int i = 0; i < names.Count; ++i)
+            {
+                if (!GetTroopDesign(names[i], out TroopDesign design))
+                {
+                    Log.Warning($"Faction '{empire.Name}' lists the troop design '{names[i]}', which does not exist");
+                    ++warnings;
+                }
+                else if (GetTroopTemplate(design.Troop, out Troop body) && body.IsVehicle != vehicles)
+                {
+                    Log.Warning($"Faction '{empire.Name}' lists the troop design '{names[i]}' among its {(vehicles ? "vehicles" : "infantry")}, but it is not one");
+                    ++warnings;
+                }
+            }
+            return warnings;
+        }
 
         internal static void LoadAITroopDesigns(FileInfo[] files)
         {
@@ -858,7 +918,7 @@ namespace Ship_Game
                 {
                     Log.Warning(existing.IsPlayerDesign
                         ? $"Troop design '{design.Name}' at {source} is left out: {existing.Source?.FullName} has that name"
-                        : $"Troop design '{design.Name}' at {source} is left out: a premade design has that name");
+                        : $"Troop design '{design.Name}' at {source} is left out: a design of the game has that name");
                     continue;
                 }
                 design.IsPlayerDesign = true;
@@ -885,6 +945,9 @@ namespace Ship_Game
         static TroopDesign FindTroopDesignIgnoringCase(string name)
         {
             foreach (TroopDesign design in TroopDesignsDict.Values)
+                if (string.Equals(design.Name, name, StringComparison.OrdinalIgnoreCase))
+                    return design;
+            foreach (TroopDesign design in FactionTroopDesignsDict.Values)
                 if (string.Equals(design.Name, name, StringComparison.OrdinalIgnoreCase))
                     return design;
             return null;

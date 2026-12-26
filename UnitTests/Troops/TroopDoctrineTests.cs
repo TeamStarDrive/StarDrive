@@ -66,6 +66,9 @@ public class TroopDoctrineTests : StarDriveTest
     [TestCleanup]
     public void RemoveTestContent()
     {
+        foreach (GameScreen screen in Universe.ScreenManager.Screens.ToArray())
+            if (screen != Universe)
+                Universe.ScreenManager.RemoveScreen(screen);
         foreach (string uid in new[] { Soft, Hard, Even, Many, Big })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
         foreach (TroopDesign design in ResourceManager.TroopDesigns.Where(d => d.Name.StartsWith("TEST_Doc")).ToArray())
