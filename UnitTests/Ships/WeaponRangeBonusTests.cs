@@ -10,7 +10,7 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Ships;
 
 /// <summary>
-/// A weapon's range check includes its empire's range bonus techs, as the shot it fires already does.
+/// A weapon's range check includes its empire's range bonus techs, the range its shot flies.
 /// </summary>
 [TestClass]
 public class WeaponRangeBonusTests : StarDriveTest
