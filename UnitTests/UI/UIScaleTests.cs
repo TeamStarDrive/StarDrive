@@ -551,7 +551,6 @@ public class UIScaleTests : UIScaleTestBase
             Assert.AreEqual((window.Width, window.Height), BackBuffer(), "setup: the back buffer drifted to the window's size");
 
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-            void Activate() => typeof(GameBase).GetMethod("OnActivated", flags).Invoke(Game, new object[] { Game, System.EventArgs.Empty });
             System.Reflection.FieldInfo applying = typeof(GameBase).GetField("Applying", flags);
             applying.SetValue(Game, true);
             try { Activate(); }
@@ -614,8 +613,7 @@ public class UIScaleTests : UIScaleTestBase
             Game.Graphics.ApplyChanges();
             Assert.AreEqual((displayW, displayH), BackBuffer(), "setup: the back buffer drifted to the window's size");
 
-            typeof(GameBase).GetMethod("OnActivated", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                .Invoke(Game, new object[] { Game, System.EventArgs.Empty });
+            Activate();
             Assert.AreEqual((bw, bh), BackBuffer(), "repaired");
             Assert.AreEqual(overDisplay, Game.Form.Location, "over the display again");
             Assert.AreEqual((displayW, displayH), (Game.Form.ClientSize.Width, Game.Form.ClientSize.Height));
@@ -651,8 +649,7 @@ public class UIScaleTests : UIScaleTestBase
                 ApplyGraphics(settings);
                 (Game.Graphics.PreferredBackBufferWidth, Game.Graphics.PreferredBackBufferHeight) = (displayW, displayH);
                 Game.Graphics.ApplyChanges();
-                typeof(GameBase).GetMethod("OnActivated", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                    .Invoke(Game, new object[] { Game, System.EventArgs.Empty });
+                Activate();
                 Game.Form.SizeChanged -= OnSizeChanged;
 
                 Assert.AreEqual((bw, bh), BackBuffer(), "applied again and repaired");
@@ -691,8 +688,7 @@ public class UIScaleTests : UIScaleTestBase
                 ApplyGraphics(settings);
                 (Game.Graphics.PreferredBackBufferWidth, Game.Graphics.PreferredBackBufferHeight) = (window.Width, window.Height);
                 Game.Graphics.ApplyChanges();
-                typeof(GameBase).GetMethod("OnActivated", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                    .Invoke(Game, new object[] { Game, System.EventArgs.Empty });
+                Activate();
             }
             finally { Game.Form.SizeChanged -= OnSizeChanged; }
             Assert.AreEqual(window, Game.Form.ClientSize, "setup: the same window after an Apply and a repair");
@@ -792,6 +788,11 @@ public class UIScaleTests : UIScaleTestBase
             Assert.AreEqual((320, 240), (GameBase.ScreenWidth, GameBase.ScreenHeight));
         });
     }
+
+    // what Windows calls when the game's window is activated, as after an Alt-Tab
+    static void Activate()
+        => typeof(GameBase).GetMethod("OnActivated", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                           .Invoke(Game, new object[] { Game, System.EventArgs.Empty });
 
     static (int, int) BackBuffer()
     {

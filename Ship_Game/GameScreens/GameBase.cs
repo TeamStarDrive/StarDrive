@@ -427,7 +427,6 @@ namespace Ship_Game
                 form.MinimumSize = Size.Empty;
                 if (maximized)
                 {
-                    // WinForms keeps the client size MonoGame asked of a maximized window, which the window never took
                     (Graphics.PreferredBackBufferWidth, Graphics.PreferredBackBufferHeight) = (windowWidth, windowHeight);
                     ReadBoundsAgain.Invoke(form, null);
                 }
