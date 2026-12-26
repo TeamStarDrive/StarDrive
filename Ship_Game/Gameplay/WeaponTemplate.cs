@@ -172,8 +172,8 @@ namespace Ship_Game.Gameplay
 
         [XmlIgnore] public Color ChainStrandBoltColor { get; private set; } = DefaultChainColor;
 
-        public const int MaxChainHopsPerPulse = 16; // so one weapon can't flood a battle
-        public const float MaxChainJumpRange = 3000f; // a longer jump reads as a straight line, not lightning
+        public const int MaxChainHopsPerPulse = 16; // the most jumps of one pulse
+        public const float MaxChainJumpRange = 3000f; // the longest jump
 
         [XmlIgnore] public Color ChainBoltColor { get; private set; } = DefaultChainColor;
         static readonly Color DefaultChainColor = new(140, 180, 255);
@@ -255,7 +255,7 @@ namespace Ship_Game.Gameplay
                 ChainJumps = jumps;
             }
             if (ChainsPerPulse == 0 || ChainJumpRange <= 0f)
-                ChainJumps = 0; // it never jumps: no jump time in a shot and none in its rating
+                ChainJumps = 0; // it never jumps
             if (Tag_PD || TruePD)
             {
                 Log.Warning($"Weapon '{UID}': chain lightning locks on ships only and can't be point defense, Tag_PD and TruePD cleared");
@@ -285,7 +285,7 @@ namespace Ship_Game.Gameplay
             ChainStrandThickness = ChainStrandThickness.Clamped(0.1f, 2f);
         }
 
-        public const float ChainJumpRatingShare = 0.5f; // there will not always be enemies close enough for every jump
+        public const float ChainJumpRatingShare = 0.5f; // the share of its jumps' damage a rating counts
 
         public static float ChainDamagePerShot(IWeaponTemplate w, float damage)
         {

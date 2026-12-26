@@ -67,32 +67,32 @@ namespace Ship_Game
 
         public static bool IsIntersectingScreen(in Vector2 a, in Vector2 b)
         {
-            return Min(a.X, b.X) < GlobalStats.XRES && 0 < Max(a.X, b.X)
-                && Min(a.Y, b.Y) < GlobalStats.YRES && 0 < Max(a.Y, b.Y);
+            return Min(a.X, b.X) < GameBase.ScreenWidth && 0 < Max(a.X, b.X)
+                && Min(a.Y, b.Y) < GameBase.ScreenHeight && 0 < Max(a.Y, b.Y);
         }
 
         public static bool IsIntersectingScreen(in Vector2d a, in Vector2d b)
         {
-            return Min(a.X, b.X) < GlobalStats.XRES && 0 < Max(a.X, b.X)
-                && Min(a.Y, b.Y) < GlobalStats.YRES && 0 < Max(a.Y, b.Y);
+            return Min(a.X, b.X) < GameBase.ScreenWidth && 0 < Max(a.X, b.X)
+                && Min(a.Y, b.Y) < GameBase.ScreenHeight && 0 < Max(a.Y, b.Y);
         }
 
         public static bool IsIntersectingScreen(in Vector2 pos, float radius)
         {
-            return (pos.X-radius) < GlobalStats.XRES && 0 < (pos.X+radius)
-                && (pos.Y-radius) < GlobalStats.YRES && 0 < (pos.Y+radius);
+            return (pos.X-radius) < GameBase.ScreenWidth && 0 < (pos.X+radius)
+                && (pos.Y-radius) < GameBase.ScreenHeight && 0 < (pos.Y+radius);
         }
 
         public static bool IsIntersectingScreen(in Vector2d pos, double radius)
         {
-            return (pos.X-radius) < GlobalStats.XRES && 0 < (pos.X+radius)
-                && (pos.Y-radius) < GlobalStats.YRES && 0 < (pos.Y+radius);
+            return (pos.X-radius) < GameBase.ScreenWidth && 0 < (pos.X+radius)
+                && (pos.Y-radius) < GameBase.ScreenHeight && 0 < (pos.Y+radius);
         }
 
         public static bool IsIntersectingScreenPosSize(in Vector2 pos, in Vector2 size)
         {
-            return (pos.X) < GlobalStats.XRES && 0 < (pos.X+size.X)
-                && (pos.Y) < GlobalStats.YRES && 0 < (pos.Y+size.Y);
+            return (pos.X) < GameBase.ScreenWidth && 0 < (pos.X+size.X)
+                && (pos.Y) < GameBase.ScreenHeight && 0 < (pos.Y+size.Y);
         }
 
         public static void DrawCircle(this SpriteBatch batch, Vector2 posOnScreen, float radius, Color color, float thickness = 1f)

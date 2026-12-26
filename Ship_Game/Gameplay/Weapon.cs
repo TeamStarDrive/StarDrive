@@ -604,6 +604,7 @@ namespace Ship_Game.Gameplay
             {
                 Ship potentialTarget = potentialTargets[i];
                 if (potentialTarget != mainTarget && TargetValid(potentialTarget) && IsTargetAliveAndInRange(potentialTarget)
+                    && (!ChainLightning || CanChainStrikeTarget(potentialTarget))
                     && PickModule(potentialTarget, muzzle, out aim))
                 {
                     FireTarget = aim;

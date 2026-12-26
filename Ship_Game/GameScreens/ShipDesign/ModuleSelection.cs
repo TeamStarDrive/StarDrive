@@ -540,7 +540,7 @@ namespace Ship_Game
             }
         }
 
-        public static bool ShowsAccuracy(IWeaponTemplate w) => !w.Tag_Guided && !w.ChainLightning; // a chain bolt locks on and never misses
+        public static bool ShowsAccuracy(IWeaponTemplate w) => !w.Tag_Guided && !w.ChainLightning;
 
         // a chain shot's pulses and jumps, or a beam's burn every frame
         static float BeamDamage(IWeaponTemplate w, float rawDamage)

@@ -168,8 +168,10 @@ StarDriveGame   [Ship_Game/GameScreens/StarDriveGame.cs]
    borderless fallback when DXGI refuses fullscreen. Fullscreen is a borderless window covering the
    display, with a backbuffer of the display's size, or of the biggest resolution with UI Scale off above 100%
    (see "Windows' own scaling"). A lower resolution is drawn into
-   `GameBase.ScreenTarget`, and each frame that picture is stretched over the display, keeping its shape.
-   `GameBase.ScreenWidth`/`ScreenHeight` are the size the game draws at. The mouse is mapped with
+   `GameBase.ScreenTarget`, and each frame that picture is stretched over the display, keeping its shape; a 0.75x
+   UI Scale draws into it too, bigger than the window, and shrinks it (see "UI Scale").
+   `GameBase.ScreenWidth`/`ScreenHeight` are the size the game draws at, `GameBase.Resolution` the resolution it
+   shows at, which the settings save. The mouse is mapped with
    `WindowToScreen` and `ScreenToWindow`.
 3. `ProbeVideoBackend()` sets `GlobalStats.VideoDisabled` if Media Foundation is missing.
 4. `OnInitialize()` runs CLI tasks and can exit before the window is used.
@@ -429,8 +431,20 @@ files while the game runs.
 
 #### UI Scale (`UI/UIScale.cs`)
 
-The UI Scale option (Options → Enable UI Scale, off by default, then 1x, 1.25x, 1.5x, 2x or 3x; from 1600x900) draws screens
-bigger on high-resolution displays. A screen is laid out once, in small "layout" units, and drawn that many times bigger:
+The UI Scale option (Options → Enable UI Scale, off by default, then 1x, 1.25x, 1.5x, 2x or 3x, and 0.75x in a
+window smaller than 1680x1050) draws screens bigger on high-resolution displays. A screen is laid out once, in
+small "layout" units, and drawn that many times bigger:
+
+- **0.75x.** When the game's window, below any title bar, is smaller than the 1680x1050 the screens are made for
+  (`UIScale.OffersShrink`), 0.75x (`UIScale.Shrink`) draws the game into `GameBase.ScreenTarget` at the window's size
+  divided by 0.75, rounded up, in every window mode, its screens laid out there at 1x, and shrinks it onto the window
+  at the end of each frame (`GameBase.ShrinkScreenTarget`: four draws in one batch at exactly 0.75x, a quarter pixel
+  apart, each a quarter as bright, so a line one pixel thin keeps an even brightness at any window size; less than a
+  pixel at the right and bottom edges falls outside the window). `UIScale.Picked` gives the scale a resolution gets
+  from the settings. The mouse maps through `WindowToScreen` as for a stretched screen, and the Windows cursor keeps
+  its size. The settings save the window's resolution (`GameBase.Resolution`), not the bigger screen's, and screen
+  culling (`Primitives2D`) goes by the screen drawn. Ticking Enable UI Scale starts at 0.75x where no bigger scale
+  fits, so the option can be turned on at every resolution.
 
 - **Every screen scales.** A screen's `LayoutScale` is the UI Scale, the biggest of
   `UIScale.Scales` up to the option that keeps the layout 1280x720 or more (`UIScale.Fit`), and its
@@ -454,13 +468,14 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   stretches the texture past its own size; cursors would load theirs in `GameCursors.LoadCursor`.
 - **Render targets.** After drawing into a render target, go back with `GameBase.DrawToScreen(device)`, not
   `SetRenderTarget(null)`: the screen is a render target itself (`GameBase.ScreenTarget`) while fullscreen stretches a
-  lower resolution over the display. The UI Scale goes by that lower resolution, the size the game draws at. While `ScreenTarget`
-  is used, it has the depth buffer and multisampling and the back buffer has neither, so a render target the size of
-  the screen must come from `RenderTargets.Create`, which gives it the screen's formats.
+  lower resolution over the display or a 0.75x screen is shrunk onto the window. The UI Scale goes by the size the game
+  draws at. While `ScreenTarget` is used, it has the depth buffer and multisampling and the back buffer has neither,
+  so a render target the size of the screen must come from `RenderTargets.Create`, which gives it the screen's formats.
 - **The 1.25x, 1.5x, 2x and 3x fonts.** The 1x fonts are the original XNA 3.1 bakes and are never rebuilt. Their
-  `Fonts/*_1p25x.xnb`/`_1p5x.xnb`/`_2x.xnb`/`_3x.xnb` are baked by `Tools/BakeFonts.ps1` with `Tools/XnaStyleFontProcessor`, which draws text
-  through GDI+ as XNA 3.1 did; MonoGame's own font processor draws letters visibly differently. Each `.spritefont`
-  gives its size in pixels, chosen so its letters are as big as the original's drawn 2x or 3x (1.25x and 1.5x are
+  `Fonts/*_1p25x.xnb`/`_1p5x.xnb`/`_2x.xnb`/`_3x.xnb` are baked by `Tools/BakeFonts.ps1` with
+  `Tools/XnaStyleFontProcessor`, which draws text through GDI+ as XNA 3.1 did; MonoGame's own font processor draws
+  letters visibly differently. Each `.spritefont` gives its size in pixels, chosen so its letters are as big as the
+  original's drawn 2x or 3x (1.25x and 1.5x are
   five eighths and three quarters of the 2x size; `1p5` because a dot in a content name reads as an extension), and its weight as the
   original's, which is not always what the name says (the original `Arial8Bold.xnb` is regular Arial), except
   `Pirulen12a_1p25x`, baked bold because Pirulen's regular strokes are one pixel thin at that size, and the 1.25x bakes
@@ -488,8 +503,9 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   presents it (`GameBase.PresentStretched`), so this costs no more than before. MonoGame sizes the back buffer to a
   window that is resized, moved or restored, unless the window is the preferred size already, so the preferred size
   is set to the window's after the device is reset. `WindowToScreen`/`ScreenToWindow` convert the mouse, and the Windows cursor
-  is made at the UI Scale times `GameBase.ScreenStretch`, so it grows with the stretched picture. At 100% there is no
-  `ScreenTarget` and nothing is stretched, except in fullscreen at a lower resolution than the display's.
+  is made at the UI Scale times `GameBase.ScreenStretch`, never less than 1, so it grows with the stretched picture
+  and keeps its size under a 0.75x shrink. At 100% there is no `ScreenTarget` and nothing is stretched, except in
+  fullscreen at a lower resolution than the display's, or at 0.75x.
   Turning UI Scale on saves the resolution as `XRESBeforeUIScale`/`YRESBeforeUIScale` and changes it to real pixels;
   turning it off puts it back, unless the player has picked another since, which is then kept. While it is off, no
   resolution is bigger than the display divided by Windows' scaling (`GameBase.BiggestResolution`), as before.

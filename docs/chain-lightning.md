@@ -75,7 +75,9 @@ any beam, the game adds the shot's time to `FireDelay` for the time between shot
 dying, runs out of power, goes to warp or comes apart, its target dies, goes to warp, takes off, lands, goes out of
 reach or becomes a ship it may not strike, or its emitter is destroyed or unpowered) fires no more pulses and draws
 only its jumps, which still land. A shooter destroyed outright, rather than tumbling or crashing into a planet, takes
-the jumps on their way with it.
+the jumps on their way with it. So does a shooter that changes hands, and a peace or non-aggression treaty between the
+shooter's empire and its target's: either ends the shot at once. The bolt holds on to its target anywhere within
+reach, even outside the weapon's firing arc.
 
 ## Gameplay tags
 
@@ -132,5 +134,5 @@ long straight line, not lightning between ships. The bolt to the locked-on ship 
 - It deals plain damage only: `TractorDamage`, `SiphonDamage`, `PowerDamage`, `TroopDamageChance`,
   `RepulsionDamage` and `EMPDamage` are cleared when it loads, with a warning, as a strike would apply them once
   rather than every moment as a normal beam does (and beams never apply EMP). A `BeamDuration` in the file is
-  replaced by the shot's time, with a warning. A negative `DamageAmount` (repair) does nothing useful: the bolt
-  locks on enemies only.
+  replaced by the shot's time, with a warning. A negative `DamageAmount` (repair) does nothing: the bolt locks on
+  enemies only, and its strikes neither harm nor heal them.

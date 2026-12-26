@@ -546,8 +546,7 @@ public static class GlobalStats
 
     public static void SaveSettings()
     {
-        XRES = GameBase.ScreenWidth;
-        YRES = GameBase.ScreenHeight;
+        (XRES, YRES) = GameBase.Resolution;
 
         Configuration config = OpenUserConfiguration();
 

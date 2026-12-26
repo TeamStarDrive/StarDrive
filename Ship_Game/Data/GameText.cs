@@ -6430,10 +6430,8 @@ namespace Ship_Game
         ScrapBuildingConfirm = 7300,
         /// <summary>Enable UI Scale</summary>
         EnableUIScale = 7301,
-        /// <summary>Draws the game at your display's own pixels, with menus, buttons and text as many times bigger as the list beside it says. At 1x they keep their usual size.</summary>
+        /// <summary>Draws the game at your display's own pixels, with menus, buttons and text as many times bigger as the list beside it says. At 1x they keep their usual size. When the game's window is smaller than 1680x1050, 0.75x draws them smaller, so the game's screens get the room they are made for.</summary>
         EnableUIScaleTip = 7302,
-        /// <summary>UI Scale needs a resolution of at least 1600x900. A window's title bar takes some of that height.</summary>
-        UIScaleTooSmallTip = 7303,
         /// <summary>Drag with the middle mouse button to see the rest of the tree.</summary>
         ResearchTreePanHint = 7304,
         /// <summary>Raises the max population of the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
@@ -6446,7 +6444,7 @@ namespace Ship_Game
         HabitatResearchTip = 7636,
         /// <summary>Could not place this habitat since its planet is no longer yours. Habitat's credit cost refunded</summary>
         CouldNotPlaceThisHabitat = 7637,
-        /// <summary>At this resolution a UI Scale of {0}x lays the screens out as if the display were {1}x{2}, but they are made for at least {3}x{4}, so some may be cramped or overlap. A smaller UI Scale gives them more room.</summary>
+        /// <summary>At this resolution a UI Scale of {0}x lays the screens out as if the display were {1}x{2}, but they are made for at least {3}x{4}, so some may be cramped or overlap.</summary>
         UIScaleBelowSupportedTip = 7676,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,

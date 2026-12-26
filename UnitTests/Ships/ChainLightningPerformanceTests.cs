@@ -2,10 +2,12 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Xna.Framework.Graphics;
 using Ship_Game;
 using Ship_Game.Gameplay;
 using Ship_Game.Graphics;
 using Ship_Game.Ships;
+using Matrix = SDGraphics.Matrix;
 using Vector2 = SDGraphics.Vector2;
 #pragma warning disable CA2213
 
@@ -17,8 +19,9 @@ namespace UnitTests.Ships;
 /// the chain budget refills and jumps arrive as they do in the game. The chain weapon has the Star Trek mod's ChainArc_mk1 values. It times the
 /// simulation step and building the bolts' shapes for one frame (no graphics device: CPU only, no GPU time).
 /// With no device, drawing returns before the vertex copy, the state changes and the GPU, so its milliseconds are
-/// build time only. Each weapon picks its own target, so a ship draws one trunk per weapon where the game draws one:
-/// its vertex counts are an upper bound. Run by hand, not in normal test runs.
+/// build time only; a last timing draws the bolts zoomed in with the game's graphics device, GPU included.
+/// Each weapon picks its own target, so a ship draws one trunk per weapon where the game draws one:
+/// its vertex counts are an upper bound. A plain local test run runs them and prints their timings; AppVeyor skips them.
 /// </summary>
 [TestClass]
 public class ChainLightningPerformanceTests : StarDriveTest
@@ -51,7 +54,8 @@ public class ChainLightningPerformanceTests : StarDriveTest
         base.Cleanup();
     }
 
-    record Result(double SimMs, double JumpsPerSecond, int MostBolts, double NearMs, int NearVertices, double FarMs, int FarVertices);
+    record Result(double SimMs, double JumpsPerSecond, int MostBolts, double NearMs, int NearVertices, double FarMs, int FarVertices,
+                  double DeviceMs);
 
     // run twice in fresh universes: the first warms up the code, the second is reported
     Result Battle(string weaponUid, int weaponsPerShip)
@@ -123,7 +127,56 @@ public class ChainLightningPerformanceTests : StarDriveTest
         Beam[] beams = UState.Objects.GetAllProjectilesAndBeams().OfType<Beam>().ToArray();
         (double nearMs, int nearVertices) = TimeFrames(beams, detailed: true, worldPerPixel: 0f);
         (double farMs, int farVertices) = TimeFrames(beams, detailed: false, worldPerPixel: 30f);
-        return new(simTime.Elapsed.TotalMilliseconds / steps, jumps / BattleSeconds, mostBolts, nearMs, nearVertices, farMs, farVertices);
+        double deviceMs = TimeFramesOnTheDevice(beams);
+        return new(simTime.Elapsed.TotalMilliseconds / steps, jumps / BattleSeconds, mostBolts, nearMs, nearVertices, farMs, farVertices,
+                   deviceMs);
+    }
+
+    // the median time to draw one frame of every bolt in `beams` zoomed in, with the game's graphics device, onto a
+    // 1920x1080 picture of the whole battle: building the shapes, sending them and the GPU drawing them, waited for by
+    // reading a pixel back
+    double TimeFramesOnTheDevice(Beam[] beams)
+    {
+        GraphicsDevice device = Game.GraphicsDevice;
+        using var frame = new RenderTarget2D(device, 1920, 1080);
+        RenderTargetBinding[] targets = device.GetRenderTargets();
+        (BlendState blend, RasterizerState rasterizer) = (device.BlendState, device.RasterizerState);
+        (DepthStencilState depth, SamplerState sampler) = (device.DepthStencilState, device.SamplerStates[0]);
+        try
+        {
+            device.SetRenderTarget(frame);
+            using var renderer = new ChainLightningRenderer(device);
+            Matrix view = Matrices.CreateLookAtDown(1425.0, (Apart + 1350.0) / 2.0, 9000.0);
+            Matrix projection = Matrix.CreatePerspectiveFieldOfView(Math.PI / 4.0, 16.0 / 9.0, 100.0, 50000.0);
+            var pixel = new Microsoft.Xna.Framework.Color[1];
+            var corner = new Microsoft.Xna.Framework.Rectangle(0, 0, 1, 1);
+            double now = UState.SimSeconds;
+            void DrawFrame(int f)
+            {
+                device.Clear(Microsoft.Xna.Framework.Color.Black);
+                renderer.Draw(beams, now + f / 60.0, detailed: true, view, projection);
+                frame.GetData(0, corner, pixel, 0, 1);
+            }
+            for (int f = 0; f < 100; ++f)
+                DrawFrame(f);
+            const int frames = 60;
+            var frameMs = new double[frames];
+            var timer = new Stopwatch();
+            for (int f = 0; f < frames; ++f)
+            {
+                timer.Restart();
+                DrawFrame(f);
+                frameMs[f] = timer.Elapsed.TotalMilliseconds;
+            }
+            Array.Sort(frameMs);
+            return frameMs[frames / 2];
+        }
+        finally
+        {
+            device.SetRenderTargets(targets);
+            (device.BlendState, device.RasterizerState) = (blend, rasterizer);
+            (device.DepthStencilState, device.SamplerStates[0]) = (depth, sampler);
+        }
     }
 
     // the median time to build one frame's shapes of every bolt in `beams`, after warming up
@@ -151,7 +204,8 @@ public class ChainLightningPerformanceTests : StarDriveTest
     static void Report(string name, Result r)
         => Console.WriteLine($"{name}: sim {r.SimMs:0.000} ms/step, {r.JumpsPerSecond:0} jumps/s (budget {GlobalStats.Defaults.MaxChainHitsPerSecond}/s), up to {r.MostBolts} chain bolts; " +
                              $"shapes zoomed in {r.NearMs:0.000} ms/frame ({r.NearVertices} vertices), " +
-                             $"zoomed out {r.FarMs:0.000} ms/frame ({r.FarVertices} vertices)");
+                             $"zoomed out {r.FarMs:0.000} ms/frame ({r.FarVertices} vertices); " +
+                             $"drawn zoomed in on the device, GPU included, {r.DeviceMs:0.000} ms/frame");
 
     [TestMethod]
     [TestCategory("Performance")]

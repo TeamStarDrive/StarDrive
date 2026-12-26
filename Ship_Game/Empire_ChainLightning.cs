@@ -2,7 +2,7 @@ using System;
 
 namespace Ship_Game;
 
-// chain lightning jump budget, Globals MaxChainHitsPerSecond; pulses fire on the sim thread only
+// chain lightning jump budget, Globals MaxChainHitsPerSecond, used on the sim thread only
 public sealed partial class Empire
 {
     // not saved: a load starts with a full budget

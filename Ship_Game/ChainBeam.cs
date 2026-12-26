@@ -36,7 +36,7 @@ namespace Ship_Game
         ChainArc[] ArcsBuffer;
         public int NumArcs { get; private set; }
 
-        // read once: the draw thread reads these while the sim thread may end the bolt
+        // one read of the buffer, for the draw thread
         public ReadOnlySpan<ChainArc> Arcs
         {
             get
@@ -60,13 +60,12 @@ namespace Ship_Game
             public double HitTime;
         }
 
-        const int FirstPendingHits = WeaponTemplate.MaxChainHopsPerPulse * 2;
         PendingHit[] Pending;
         int NumPending;
         double NextHitTime = double.MaxValue;
         internal int JumpsOnTheirWay => NumPending;
 
-        // pulses fire on the sim thread only, so one buffer serves every bolt
+        // one buffer for every bolt's pulses, on the sim thread
         static readonly Ship[] PulseHits = new Ship[WeaponTemplate.MaxChainHopsPerPulse + 1];
 
         const int MaxJumpCandidates = 32;
@@ -120,6 +119,13 @@ namespace Ship_Game
 
         public override void Update(FixedSimTime timeStep)
         {
+            if (Active && Owner != null && Owner.Loyalty != Loyalty) // its ship changed hands
+            {
+                Die(null, false);
+                Duration = 0f;
+                return;
+            }
+
             if (!Released)
             {
                 Ship target = LockedTarget();
@@ -194,7 +200,7 @@ namespace Ship_Game
             if (chains <= 0 || jumps <= 0 || Weapon.ChainJumpRange <= 0f)
                 return;
 
-            ArcsBuffer ??= new ChainArc[WeaponTemplate.MaxChainHopsPerPulse];
+            ArcsBuffer ??= new ChainArc[chains * jumps];
             float keep = 1f - Weapon.ChainFalloff * 0.01f;
             float jumpTime = Weapon.ChainJumpGrowTime;
             int numHit = 0;
@@ -231,7 +237,7 @@ namespace Ship_Game
 
         void AddPendingHit(Ship from, Ship to, float damage, double hitTime)
         {
-            Pending ??= new PendingHit[FirstPendingHits];
+            Pending ??= new PendingHit[ArcsBuffer.Length];
             if (NumPending >= Pending.Length)
                 Array.Resize(ref Pending, Pending.Length * 2);
             Pending[NumPending++] = new PendingHit { From = from, To = to, Damage = damage, HitTime = hitTime };
@@ -273,7 +279,7 @@ namespace Ship_Game
         int JumpNumHit;
         SearchFilterFunc JumpFilter;
 
-        // the spatial search sorts only its cells, not the ships in them, so the nearest is picked here
+        // the nearest of the ships the spatial search finds
         Ship NearestNewEnemy(Vector2 pos, int numHit)
         {
             JumpNumHit = numHit;
@@ -304,6 +310,8 @@ namespace Ship_Game
 
         void Strike(Ship ship, Vector2 from, Vector2 at, float damage)
         {
+            if (damage <= 0f)
+                return;
             ShipModule hit = ship.RayHitTestSingle(from, at, IgnoresShields) ?? ship.FindClosestModule(at);
             if (hit == null)
                 return;
