@@ -34,6 +34,20 @@ namespace Ship_Game.Ships
         public int NumShields => ModuleSlotList.Length == 0 ? 0 : Grid.NumShields;
         public ShipModule GetShield(int index) => Grid.GetShield(ModuleSlotList, index);
 
+        // the largest hit radius of this ship's raised shields, 0 with none up
+        public float RaisedShieldsHitRadius()
+        {
+            float radius = 0f;
+            int numShields = NumShields;
+            for (int i = 0; i < numShields; ++i)
+            {
+                ShipModule shield = GetShield(i);
+                if (shield.ShieldsAreActive && shield.ShieldHitRadius > radius)
+                    radius = shield.ShieldHitRadius;
+            }
+            return radius;
+        }
+
         public IEnumerable<ShipModule> GetAmplifiers() => Grid.GetAmplifiers(ModuleSlotList);
         public ShipModule[] Modules => ModuleSlotList;
         public bool HasModules => ModuleSlotList != null && ModuleSlotList.Length != 0;
@@ -952,7 +966,7 @@ namespace Ship_Game.Ships
         }
 
         // a random module a beam from `muzzle` reaches: one within `reach`, or one whose raised shield's bubble is;
-        // none when the `shooter`'s center is within this ship's radius plus 50, as for other weapons
+        // none when the `shooter`'s center is within this ship's radius plus 50
         public ShipModule GetRandomInternalModuleInReach(Vector2 shooter, Vector2 muzzle, float reach, int level)
         {
             if (shooter.InRadius(Position, Radius+50))
@@ -968,7 +982,7 @@ namespace Ship_Game.Ships
                 if (!m.Active)
                     continue;
                 float sqDist = muzzle.SqDist(m.Position);
-                if (sqDist < sqReach || m.ShieldsAreActive && sqDist < (reach + m.ShieldHitRadius)*(reach + m.ShieldHitRadius))
+                if (sqDist < sqReach || (m.ShieldsAreActive && sqDist < (reach + m.ShieldHitRadius)*(reach + m.ShieldHitRadius)))
                     modules[count++] = m;
             }
             return PickRandomModule(modules, count, level);

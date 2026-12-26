@@ -33,7 +33,7 @@ namespace Ship_Game.Gameplay
         // ships a beam found nothing in reach on, which its picks pass over until the timer runs out
         Ship[] OutOfReach;
         float OutOfReachTimer;
-        public const float OutOfReachRecheck = 0.5f;
+        public const float OutOfReachRecheckSeconds = 0.5f;
 
         // these are set during install to ShipModule
         public bool IsTurret;
@@ -588,9 +588,11 @@ namespace Ship_Game.Gameplay
                 return;
             }
 
+            Vector2 muzzle = IsBeam ? BeamMuzzle : default;
+
             // prefer our main target:
             if (IsTargetAliveAndInRange(mainTarget) && TargetValid(mainTarget)
-                && (!ChainLightning || CanChainStrikeTarget(mainTarget)) && PickModule(mainTarget, out ShipModule aim))
+                && (!ChainLightning || CanChainStrikeTarget(mainTarget)) && PickModule(mainTarget, muzzle, out ShipModule aim))
             {
                 FireTarget = aim;
                 return;
@@ -602,7 +604,7 @@ namespace Ship_Game.Gameplay
             {
                 Ship potentialTarget = potentialTargets[i];
                 if (potentialTarget != mainTarget && TargetValid(potentialTarget) && IsTargetAliveAndInRange(potentialTarget)
-                    && PickModule(potentialTarget, out aim))
+                    && PickModule(potentialTarget, muzzle, out aim))
                 {
                     FireTarget = aim;
                     return;
@@ -610,8 +612,8 @@ namespace Ship_Game.Gameplay
             }
         }
 
-        // a random module of the ship to aim at; a beam picks among the modules it reaches
-        bool PickModule(Ship ship, out ShipModule module)
+        // a random module of the ship to aim at; a beam from `muzzle` picks among the modules it reaches
+        bool PickModule(Ship ship, Vector2 muzzle, out ShipModule module)
         {
             if (!IsBeam)
             {
@@ -623,9 +625,7 @@ namespace Ship_Game.Gameplay
                 module = null;
                 return false;
             }
-            // a ship with shields may have a bubble reaching past its hull
-            Vector2 muzzle = BeamMuzzle;
-            module = ship.ShieldMax > 0f || muzzle.InRadius(ship.Position, ActualRange + ship.Radius)
+            module = muzzle.InRadius(ship.Position, ActualRange + ship.Radius + ship.RaisedShieldsHitRadius())
                    ? ship.GetRandomInternalModuleInReach(Owner.Position, muzzle, ActualRange, Owner.Level) : null;
             if (module == null)
                 AddOutOfReach(ship);
@@ -641,27 +641,27 @@ namespace Ship_Game.Gameplay
                 Array.Clear(OutOfReach, 0, OutOfReach.Length);
                 return false;
             }
-            return Array.IndexOf(OutOfReach, ship) >= 0;
+            return OutOfReach.ContainsRef(ship);
         }
 
-        // remembers up to four ships at once; the timer starts with the first
+        // remembers up to four ships, each added one restarting the timer
         void AddOutOfReach(Ship ship)
         {
             OutOfReach ??= new Ship[4];
             if (OutOfReachTimer <= 0f)
-            {
                 Array.Clear(OutOfReach, 0, OutOfReach.Length);
-                OutOfReachTimer = OutOfReachRecheck;
-            }
             int free = Array.IndexOf(OutOfReach, null);
             if (free >= 0)
+            {
                 OutOfReach[free] = ship;
+                OutOfReachTimer = OutOfReachRecheckSeconds;
+            }
         }
 
         // where a beam from this weapon starts
         public Vector2 BeamMuzzle => Beam.MuzzleOrigin(Owner, Module);
 
-        // a beam reaches the module, or the bubble of its raised shield
+        // a beam reaches the module, or the bubble of its raised shield, which a shot that rolls shield penetration passes
         bool BeamReaches(ShipModule module)
             => BeamMuzzle.InRadius(module.Position, ActualRange + (module.ShieldsAreActive ? module.ShieldHitRadius : 0f));
 

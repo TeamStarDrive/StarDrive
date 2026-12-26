@@ -10,8 +10,8 @@ using Vector2 = SDGraphics.Vector2;
 namespace UnitTests.Ships;
 
 /// <summary>
-/// A beam that does damage fires only at a part of a ship it can reach from where it starts, a raised shield's bubble
-/// included: the ship's range check measures to the target's center with 50 to spare, while the beam stops at its range.
+/// A beam that does damage fires only at a part of a ship within its range of where it starts, a raised shield's bubble
+/// included.
 /// </summary>
 [TestClass]
 public class BeamReachTests : StarDriveTest
@@ -24,7 +24,6 @@ public class BeamReachTests : StarDriveTest
         CreateUniverseAndPlayerEmpire();
     }
 
-    // a LaserBeam on one of the troopship's weapon modules
     (Ship ship, Weapon laser, float range) BeamShip(ShipModule emitter = null)
     {
         Ship ship = emitter?.GetParent() ?? SpawnShip("Proton Troopship  Mk1", Player, Vector2.Zero);
@@ -35,7 +34,6 @@ public class BeamReachTests : StarDriveTest
         return (ship, laser, laser.ActualRange);
     }
 
-    // a small enemy ship whose center lies `distance` ahead of where the beam starts
     Ship EnemyAt(Weapon laser, float distance) =>
         SpawnShip("TEST_Vulcan Scout", Enemy, laser.BeamMuzzle + new Vector2(0f, -distance));
 
@@ -51,7 +49,6 @@ public class BeamReachTests : StarDriveTest
     bool Fire(Weapon laser, Ship main, params Ship[] others) =>
         laser.UpdateAndFireAtTarget(main, NoProjectiles, others, TestSimStep.FixedTime);
 
-    // the farthest distance from where the beam starts at which the ship's range check, center plus 50 from the module, takes a target
     static float RangeCheckEdge(Weapon laser, float range) => range + 50f - laser.BeamMuzzle.Distance(laser.Module.Position) - 0.5f;
 
     [TestMethod]
@@ -63,6 +60,20 @@ public class BeamReachTests : StarDriveTest
         Assert.IsTrue(NoModuleInReach(enemy, laser, range), "setup: no module is in reach");
         Assert.IsFalse(Fire(laser, enemy), "a beam does not fire at a ship it cannot reach");
         Assert.IsNull(laser.FireTarget, "and keeps no aim on it");
+    }
+
+    [TestMethod]
+    public void ABeamWithARangeBonusReachesAsFarAsItsReachCheck()
+    {
+        Player.data.WeaponTags[WeaponTag.Beam].Range = 0.5f;
+        (_, Weapon laser, float range) = BeamShip();
+        Assert.IsTrue(range > laser.BaseRange * 1.4f, "setup: the beam's range includes its bonus");
+        Ship enemy = EnemyAt(laser, laser.BaseRange * 1.3f);
+        Assert.IsTrue(enemy.Modules.All(m => m.Position.Distance(laser.BeamMuzzle) > laser.BaseRange + 50f), "setup: the enemy is beyond its base range");
+
+        Assert.IsTrue(Fire(laser, enemy), "a beam fires at a ship its range bonus puts in reach");
+        var beam = new Beam(UState.CreateId(), laser, laser.BeamMuzzle, laser.FireTarget.Position, laser.FireTarget);
+        AssertEqual(range, beam.Range, "and its beam is as long as the reach it was picked by");
     }
 
     [TestMethod]
@@ -112,10 +123,10 @@ public class BeamReachTests : StarDriveTest
 
         MoveTo(enemy, laser.BeamMuzzle + new Vector2(0f, -(range - 400f)));
         float time = TestSimStep.FixedTime;
-        for (; time < Weapon.OutOfReachRecheck - 0.05f; time += TestSimStep.FixedTime)
+        for (; time < Weapon.OutOfReachRecheckSeconds - 0.05f; time += TestSimStep.FixedTime)
             Assert.IsFalse(Fire(laser, enemy), $"at {time:0.00}s the beam has not looked at that ship again");
         bool fired = false;
-        for (; time < Weapon.OutOfReachRecheck + 0.25f && !fired; time += TestSimStep.FixedTime)
+        for (; time < Weapon.OutOfReachRecheckSeconds + 0.25f && !fired; time += TestSimStep.FixedTime)
             fired = Fire(laser, enemy);
         Assert.IsTrue(fired, "once that while is over it looks again and fires");
     }
