@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3887 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3888 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -531,18 +531,18 @@ A tech unlocks pieces as it unlocks ground weapons:
   hits at 15% less of its chance (after the falloff with distance), less 1.5 points for each level of its squad, so
   nothing at level 10. A guided weapon (`Tag_Guided`) and a unit wearing a `Stabilized` piece lose nothing; a unit
   standing still, a unit at speed 0 and a combat building never lose it (3230).
-- A weapon with an `ExplosionRadius` above 0, beams aside, bursts where its shot lands, hit or miss (3807, 3812):
-  every unit of an empire at war with the shooter within the radius but the shot's target takes the shot's damage,
-  soft against a soldier and hard against a vehicle, with the shooter's techs and level and no falloff, 7% less for
-  each level of its squad, 70% less at level 10, through its own shield, with a shield-penetration roll of its own,
-  and its armor, never as a critical hit (3810), while the shooter's own side and its allies take none of it (3820).
-  The empire's explosion radius technologies widen the radius as they do a ship weapon's, each of the weapon's tags
-  adding its bonus share of it, and the Armory shows a widened radius in gold (3819). A hit on an airborne vehicle
-  bursts on airborne units only; a hit on a ground unit, a shot at a combat building, bursting where it lands on the
-  building's edge, also when the building fell while the shot flew, and a miss, landing on the ground just beyond its
-  burst's reach beside its target, its radius plus 1, on a side the fight picks, burst on ground units only (3809,
-  3811, 3818); a miss by a weapon that does not burst lands 5 beside its target. No building takes a burst and no unit
-  in the staging area, and a burst that finishes off a squad levels the shooter up (3810, 3811).
+- A weapon with an `ExplosionRadius` above 0, beams aside, bursts where its shot lands, hit or miss (3807, 3812): every
+  unit of an empire at war with the shooter within the radius but the shot's target takes 30% of the shot's damage, soft
+  against a soldier and hard against a vehicle, with the shooter's techs and level and no falloff, 2 points less for
+  each level of its squad, 10% at level 10 (3888), through its own shield, with a shield-penetration roll of its own,
+  and its armor, never as a critical hit (3810), while the shooter's own side and its allies take none of it (3820). The
+  empire's explosion radius technologies widen the radius as they do a ship weapon's, each of the weapon's tags adding
+  its bonus share of it, and the Armory shows a widened radius in gold (3819). A hit on an airborne vehicle bursts on
+  airborne units only; a hit on a ground unit, a shot at a combat building, bursting where it lands on the building's
+  edge, also when the building fell while the shot flew, and a miss, landing on the ground just beyond its burst's reach
+  beside its target, its radius plus 1, on a side the fight picks, burst on ground units only (3809, 3811, 3818); a miss
+  by a weapon that does not burst lands 5 beside its target. No building takes a burst and no unit in the staging area,
+  and a burst that finishes off a squad levels the shooter up (3810, 3811).
 - A squad falls back once its living units' HP is below its share of the squad's full HP, its dead counting as lost
   (3589). The player's shares are the Troop Doctrine's, one for attacking and one for defending for each of infantry,
   vehicle and airborne squads, 0% (never) to 50% in steps of 5%, 25% by default (3602), set on the Troop Doctrine
@@ -619,8 +619,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   chance and recharging, and healing (3770), and bursts: a hit also reaches the share of the other units on the target's
   ground or in its air that the burst covers, its radius as the empire's technologies widen it squared over 8 squared,
   8 being how far from their spot a squad's units stand as a fight starts, at most all, and a miss that share of the
-  units on the ground but its target, each at the burst's damage less its level's cut, never critical (3813, 3818,
-  3819); until one side falls or 3 minutes pass, in steps of 0.2 s,
+  units on the ground but its target, each at its level's share of the shot's damage, never critical (3813, 3818,
+  3819, 3888); until one side falls or 3 minutes pass, in steps of 0.2 s,
   with average damage and no dice. Its outcome gives a ratio by the square law, the root of 1 less the enemy's share of
   HP left squared over 1 less its own squared, each loss raised by 0.01 so that a scratch against an untouched enemy is
   near even (3775), at most 4 times either way; against each kind the squad rates the reference squad's formula
@@ -1907,7 +1907,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3804 | Gilad's sheet paste of 2026-12-26 (baseline 2026-12-26b), the sheet's buildings showing their `InterceptChance` in place of the landing injury that 3698 ended: the Military Outpost intercepts 5% and the Capital City 20%, both armed, so every homeworld starts with 20%. Amends 3726. |
 | 3805 | A: a craft's lift-off sound is cut from the Afterburner sound from 2 s to 6 s, fading over the last 1.5 s, at volume 0.4 like its coming in, so its roar comes during the 2 s it takes to climb away; 3762's first 6 s began 14 dB under the roar and reached it 2.75 s in, after the craft had gone, at volume 0.3, and Gilad could not hear it in the game. Amends 3762 (Gilad, 2026-12-26, over B, the old cut at volume 0.5, and C, the medium afterburner's first 4 s). |
 | 3806 | C: the race designs' search of 4b2 runs again once Gilad's balance pass on the weapons settles, before the first Saturn galaxy of 3794: since 3800's numbers and 3801-3802 the automatic design rates 50% above 46 of the 72, where it was 23, and in 20 duels each 6 race designs win clearly and 41 lose clearly (Gilad, 2026-12-26, over A, now, and B, left to the AI's choice of 3776). |
-| 3807 | Gilad's rule: a ground weapon with an `ExplosionRadius` hurts the units near where its shot lands, every unit within the radius taking the same damage, with no falloff, less 7% for each level of its squad, while the shot's target takes its full damage, on a field of 200 x 120 (Gilad, 2026-12-26). Amends 3799, under which the radius was a look only. |
+| 3807 | Gilad's rule: a ground weapon with an `ExplosionRadius` hurts the units near where its shot lands, every unit within the radius taking the same damage, with no falloff, less 7% for each level of its squad, while the shot's target takes its full damage, on a field of 200 x 120 (Gilad, 2026-12-26). Amends 3799, under which the radius was a look only. [Amended by 3888: 30% of the shot's damage, 2 points less for each level.] |
 | 3808 | B: a burst hits everyone in its radius, the shooter's own side and its allies too (Gilad, 2026-12-26, over A, only the units of empires at war with the shooter, as a bomb's). [Amended by 3820: no friendly fire at all.] |
 | 3809 | Gilad: a burst on a hit airborne vehicle hits airborne units only, and on a hit ground unit ground units only, over A, the kinds the weapon can hit, and B, everyone; a shot at a building and a miss burst on the ground, so on ground units, and a unit in the staging area is spared, as from bombs and shots (Gilad, 2026-12-26). |
 | 3810 | A: each unit a burst reaches takes the shot's soft damage if a soldier and hard if a vehicle, with the shooter's techs and level, less its squad's level's cut, through its own shield, with a shield-penetration roll of its own, and its armor, never as a critical hit; a burst that finishes off a squad at war with the shooter levels the shooter up as a kill by its shot would (Gilad, 2026-12-26, over B, past shields and armor). |
@@ -1947,6 +1947,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3885 | A: one rule for every faction: its race XML names its infantry designs by tier and its vehicle designs if it has any, its ships filling their squads as the Doctrine does; the Remnant names the Wyvern and the Ancient Assault Drone; over B, separate fields for pirates and the Remnant (Gilad, 2026-12-26). |
 | 3886 | Gilad: an automatic design never lets a soldier's team lose more than half of its body's speed, where it only kept them from stopping; the reference design its search starts from keeps to it too, and a vehicle may lose more (Gilad, 2026-12-27). |
 | 3887 | A: the faction designs stay away from the empires by their own folder, `FactionTroopDesigns`, and a mark that keeps any empire from counting them unlocked; over B, pirate bodies of their own, copies of the Space Marine and the Vulfar Grunt that no technology unlocks (Gilad, 2026-12-27). |
+| 3888 | Gilad: a burst deals each unit it reaches 30% of the shot's damage, 2 points less for each level of the unit's squad, 10% at level 10, where it dealt the whole damage less 7% a level; the reference fights count it the same way (Gilad, 2026-12-27). |
 
 ## How ground combat worked before Saturn
 

@@ -9,15 +9,16 @@ using static UnitTests.Troops.FieldSetup;
 namespace UnitTests.Troops;
 
 /// <summary>
-/// A ground weapon with an ExplosionRadius bursts where its shot lands (3807): every other enemy unit within the radius takes
-/// the shot's damage, soft against a soldier and hard against a vehicle, with no falloff, 7% less for each level of its squad,
-/// through its own shield and armor and never as a critical hit, while the target takes the full damage; the shooter's own
-/// side takes none of it (3820). A hit on an airborne vehicle bursts on airborne units only, any other shot on ground units
-/// only (3809). A burst that finishes off a squad levels the shooter up (3810). A shot at a combat building bursts at the
-/// building's edge, also when the building fell while the shot flew, and no building takes a burst (3811). A miss bursts on
-/// the ground beside its target, on the side the fight picked, just beyond its burst's reach of the target (3812, 3818).
-/// The empire's explosion radius technologies widen the burst (3819). Units in the staging area are spared, and a weapon with
-/// no radius bursts nothing. The reference fight counts a burst on the share of the target's squad its area covers (3813).
+/// A ground weapon with an ExplosionRadius bursts where its shot lands (3807): every other enemy unit within the radius
+/// takes a share of the shot's damage, soft against a soldier and hard against a vehicle, with no falloff: 30% of it, 2
+/// points less for each level of its squad (3888), through its own shield and armor and never as a critical hit, while
+/// the target takes the full damage; the shooter's own side takes none of it (3820). A hit on an airborne vehicle
+/// bursts on airborne units only, any other shot on ground units only (3809). A burst that finishes off a squad levels
+/// the shooter up (3810). A shot at a combat building bursts at the building's edge, also when the building fell while
+/// the shot flew, and no building takes a burst (3811). A miss bursts on the ground beside its target, on the side the
+/// fight picked, just beyond its burst's reach of the target (3812, 3818). The empire's explosion radius technologies
+/// widen the burst (3819). Units in the staging area are spared, and a weapon with no radius bursts nothing. The
+/// reference fight counts a burst on the share of the target's squad its area covers (3813).
 /// </summary>
 [TestClass]
 public class GroundBurstTests : StarDriveTest
@@ -64,6 +65,8 @@ public class GroundBurstTests : StarDriveTest
     };
 
     static void AddWeapon(string uid, float radius) => ResourceManager.AddGroundWeaponForTesting(NewWeapon(uid, radius));
+
+    static float Share(int level) => GroundFight.BurstShare - level * GroundFight.BurstCutPerLevel;
 
     Troop Place(string body, Empire owner, float x = Away, float y = 110f)
     {
@@ -133,11 +136,11 @@ public class GroundBurstTests : StarDriveTest
         Land(shooters, marines, target, hit: true);
         float soft = Damage(Blast, hard: false), hard = Damage(Blast, hard: true);
         AssertEqual(0.001f, Full - (soft - marines.ArmorOf(target)), target.HP, "its target takes the shot's full damage");
-        AssertEqual(0.001f, Full - (soft - marines.ArmorOf(near)), near.HP, "a soldier 6 away the same, the burst reaching 10 with no falloff (3807)");
+        AssertEqual(0.001f, Full - (soft * Share(0) - marines.ArmorOf(near)), near.HP, "a soldier 6 away its share, the burst reaching 10 with no falloff (3807, 3888)");
         AssertEqual(0.001f, Full, far.HP, "one 11 away nothing");
-        AssertEqual(0.001f, Full - (soft * (1f - 3 * GroundFight.BurstCutPerLevel) - veterans.ArmorOf(veteran)), veteran.HP,
-                    "a soldier of a level 3 squad 21% less");
-        AssertEqual(0.001f, Full - (hard - tanks.ArmorOf(tank)), tank.HP, "a vehicle its hard damage");
+        AssertEqual(0.001f, Full - (soft * Share(3) - veterans.ArmorOf(veteran)), veteran.HP,
+                    "a soldier of a level 3 squad a smaller share");
+        AssertEqual(0.001f, Full - (hard * Share(0) - tanks.ArmorOf(tank)), tank.HP, "a vehicle its share of the hard damage");
         AssertEqual(0.001f, Full, friend.HP, "and a soldier of the shooter's own side nothing (3820)");
     }
 
@@ -155,14 +158,14 @@ public class GroundBurstTests : StarDriveTest
         At(beside, 106f, 53f);
 
         Land(shooters, gunships, flying, hit: true);
-        AssertEqual(0.001f, Full - (Damage(Blast, hard: true) - gunships.ArmorOf(wingman)), wingman.HP,
+        AssertEqual(0.001f, Full - (Damage(Blast, hard: true) * Share(0) - gunships.ArmorOf(wingman)), wingman.HP,
                     "an airborne vehicle beside the airborne one it hits takes the burst (3809)");
         AssertEqual(0.001f, Full, below.HP, "a soldier on the ground under it nothing");
         AssertEqual(0.001f, Full, beside.HP, "nor one beside him");
 
         float flyingHP = flying.HP, wingmanHP = wingman.HP;
         Land(shooters, marines, below, hit: true);
-        AssertEqual(0.001f, Full - (Damage(Blast, hard: false) - marines.ArmorOf(beside)), beside.HP, "a hit on the ground bursts on the ground");
+        AssertEqual(0.001f, Full - (Damage(Blast, hard: false) * Share(0) - marines.ArmorOf(beside)), beside.HP, "a hit on the ground bursts on the ground");
         AssertEqual(0.001f, flyingHP, flying.HP, "and spares the airborne vehicles over it");
         AssertEqual(0.001f, wingmanHP, wingman.HP, "every one of them");
     }
@@ -184,7 +187,7 @@ public class GroundBurstTests : StarDriveTest
         Assert.IsTrue(x == 110f && y == 55f, "setup: a miss lands beside its target, across the line it came along");
 
         Land(shooters, marines, target, hit: false, Small);
-        AssertEqual(0.001f, Full - (Damage(Small, hard: false) - marines.ArmorOf(right)), right.HP,
+        AssertEqual(0.001f, Full - (Damage(Small, hard: false) * Share(0) - marines.ArmorOf(right)), right.HP,
                     "a miss bursts where it lands, 2 from this soldier (3812)");
         AssertEqual(0.001f, Full, target.HP, "its target 5 away untouched, the burst reaching 4");
         AssertEqual(0.001f, Full, left.HP, "nothing on the other side");
@@ -192,7 +195,7 @@ public class GroundBurstTests : StarDriveTest
 
         float rightHP = right.HP;
         Land(shooters, marines, target, hit: false, Small, missLeft: true);
-        AssertEqual(0.001f, Full - (Damage(Small, hard: false) - marines.ArmorOf(left)), left.HP, "a miss picked to fall on the other side bursts there");
+        AssertEqual(0.001f, Full - (Damage(Small, hard: false) * Share(0) - marines.ArmorOf(left)), left.HP, "a miss picked to fall on the other side bursts there");
         AssertEqual(0.001f, rightHP, right.HP, "and not here");
 
         Land(shooters, marines, target, hit: false);
@@ -300,7 +303,7 @@ public class GroundBurstTests : StarDriveTest
         Land(shooters, marines, null, hit: true, Small, building: b);
         AssertEqual(0.001f, Damage(Small, hard: true) - b.ActualGroundArmor, hp - b.GroundHP,
                     "the building takes its hit once, no burst on top of it (3811)");
-        AssertEqual(0.001f, Full - (Damage(Small, hard: false) - marines.ArmorOf(there)), there.HP,
+        AssertEqual(0.001f, Full - (Damage(Small, hard: false) * Share(0) - marines.ArmorOf(there)), there.HP,
                     "a soldier 3 from where it hit the building's edge takes the burst reaching 4, farther from the building's middle");
 
         b.ApplyGroundDamage(Homeworld, b.GroundHP);
@@ -322,7 +325,7 @@ public class GroundBurstTests : StarDriveTest
         Troop armored = Place("Space Marine", Player);
         Troop shielded = Place("Space Marine", Player);
         Troop dying = Place("Space Marine", Player);
-        armored.UnitArmor = 20;
+        armored.UnitArmor = 5;
         PutPiece(shielded.Units[0], 0, Shield);
         for (int i = 1; i < dying.Units.Count; ++i)
             dying.Units[i].HP = 0f;
@@ -332,12 +335,12 @@ public class GroundBurstTests : StarDriveTest
         At(beside, 114f, 50f);
         At(guarded, 110f, 56f);
         At(last, 106f, 50f);
-        Assert.IsTrue(armored.ArmorOf(beside) >= 20f && shooters.Level == 0, "setup: armor 20 and a fresh shooter");
+        Assert.IsTrue(armored.ArmorOf(beside) >= 5f && shooters.Level == 0, "setup: armor 5 and a fresh shooter");
 
         Land(shooters, armored, target, hit: true, critical: true);
         float soft = Damage(Blast, hard: false);
         AssertEqual(0.001f, Full - soft, target.HP, "a critical hit's target takes it past its armor");
-        AssertEqual(0.001f, Full - (soft - armored.ArmorOf(beside)), beside.HP, "the burst is never critical: its armor takes its part (3810)");
+        AssertEqual(0.001f, Full - (soft * Share(0) - armored.ArmorOf(beside)), beside.HP, "the burst is never critical: its armor takes its part (3810)");
         AssertEqual(0.001f, Full, guarded.HP, "a shield soaks the burst");
         Assert.IsTrue(shielded.ShieldOf(guarded) < 1000f, "and is spent by it");
         Assert.IsTrue(dying.IsDead, "setup: the burst finished off the last soldier of a squad");
@@ -398,7 +401,7 @@ public class GroundBurstTests : StarDriveTest
         UState.EvtOnGroundShot += Heard;
 
         Land(shooters, marines, target, hit: true, Rocket);
-        AssertEqual(0.001f, Full - (Damage(Rocket, hard: false) - marines.ArmorOf(wide)), wide.HP,
+        AssertEqual(0.001f, Full - (Damage(Rocket, hard: false) * Share(0) - marines.ArmorOf(wide)), wide.HP,
                     "missiles' explosions twice as wide make a burst of 5 reach a soldier 9 away (3819)");
         AssertEqual(0.001f, 10f, landed.BurstRadius, "and the field view hears it burst 10 wide");
 
@@ -458,12 +461,12 @@ public class GroundBurstTests : StarDriveTest
         float half = LostInReferenceFight(ReferenceWeapon(GroundFight.StartSpread * System.MathF.Sqrt(0.5f)));
         float whole = LostInReferenceFight(ReferenceWeapon(GroundFight.StartSpread));
         AssertEqual(1.5f, ReferenceFight.Longest / ReferenceFight.Step, plain, "setup: the soldiers take a damage a step from the shots alone");
-        AssertEqual(0.05f, 1f + 0.5f * 19f, half / plain,
+        AssertEqual(0.05f, 1f + 0.5f * 19f * Share(0), half / plain,
                     "a burst covering half the area a squad stands in also hits half its 19 other soldiers (3813)");
-        AssertEqual(0.05f, 20f, whole / plain, "one covering all of it every one of them");
-        AssertEqual(0.05f, 1f + 19f * (1f - 5 * GroundFight.BurstCutPerLevel), LostInReferenceFight(ReferenceWeapon(GroundFight.StartSpread), level: 5) / plain,
-                    "each 35% less in a level 5 squad");
-        AssertEqual(0.05f, 0.5f + 19f, LostInReferenceFight(ReferenceWeapon(GroundFight.StartSpread, hitChance: 50f)) / plain,
+        AssertEqual(0.05f, 1f + 19f * Share(0), whole / plain, "one covering all of it every one of them");
+        AssertEqual(0.05f, 1f + 19f * Share(5), LostInReferenceFight(ReferenceWeapon(GroundFight.StartSpread), level: 5) / plain,
+                    "each a smaller share in a level 5 squad");
+        AssertEqual(0.05f, 0.5f + 19f * Share(0), LostInReferenceFight(ReferenceWeapon(GroundFight.StartSpread, hitChance: 50f)) / plain,
                     "a miss bursts on the soldiers around its target but not on him, landing beyond its reach (3818)");
 
         AssertEqual(0.001f, 0f, LostInReferenceFight(ReferenceWeapon(GroundFight.StartSpread, hits: GroundMount.Airborne), withAirborne: true),

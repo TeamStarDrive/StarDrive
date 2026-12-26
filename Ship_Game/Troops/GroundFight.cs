@@ -138,7 +138,8 @@ namespace Ship_Game
         public const float MovingFirePenaltyPerLevel = 0.015f;
         public const float BackOffSpeedShare = 0.75f;
         public const float MeleeRange = 5f;
-        public const float BurstCutPerLevel = 0.07f;
+        public const float BurstShare = 0.3f;
+        public const float BurstCutPerLevel = 0.02f;
         public const float MissOffset = 5f;
         public const float BurstMissClearance = 1f;
         public const float ReferenceFightDistance = BattleWidth / 2f;
@@ -1535,7 +1536,7 @@ namespace Ship_Game
 
         public static bool Bursts(IWeaponTemplate weapon) => weapon != null && weapon.ExplosionRadius > 0f && !weapon.IsBeam;
 
-        public static float BurstDamageShare(int level) => Math.Max(1f - BurstCutPerLevel * level, 0f);
+        public static float BurstDamageShare(int level) => Math.Max(BurstShare - BurstCutPerLevel * level, 0f);
 
         // its explosion radius, widened by the empire's explosion radius technologies for its tags as a ship weapon's is
         public static float BurstRadiusOf(IWeaponTemplate weapon, Empire empire)

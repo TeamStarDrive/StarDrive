@@ -442,7 +442,7 @@ namespace Ship_Game
         }
 
         // a hit also reaches its share of the other units on the target's ground or in its air, and a miss its share of the
-        // units on the ground but its target, each taking the burst's damage less its level's cut through its armor, never critical
+        // units on the ground but its target, each taking its level's share of the shot's damage through its armor, never critical
         static void Burst(FightSide enemy, FightTeam target, in FightGun gun, float hits, float misses)
         {
             bool airborne = target.Airborne && !target.Building;
@@ -453,7 +453,7 @@ namespace Ship_Game
                 if (team.Alive && !team.Building && team.Airborne == airborne)
                     layer += team.Living;
             }
-            float cut = GroundFight.BurstDamageShare(enemy.Level);
+            float share = GroundFight.BurstDamageShare(enemy.Level);
             for (int i = 0; i < enemy.Teams.Length; ++i)
             {
                 FightTeam team = enemy.Teams[i];
@@ -466,7 +466,7 @@ namespace Ship_Game
                     reached += hits * gun.Burst * others;
                 if (!team.Airborne)
                     reached += misses * gun.Burst * (airborne ? living : others);
-                float damage = (team.Hard ? gun.Hard : gun.Soft) * cut;
+                float damage = (team.Hard ? gun.Hard : gun.Soft) * share;
                 if (!(reached > 0f) || !(damage > 0f))
                     continue;
                 float through = gun.Piercing > team.Resist ? damage : Math.Max(damage - team.Armor, 0f);
