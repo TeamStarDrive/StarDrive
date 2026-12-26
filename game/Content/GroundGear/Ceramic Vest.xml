@@ -7,7 +7,7 @@
   <GroundMount>I</GroundMount>
   <Armor>3</Armor>
   <APResist>2</APResist>
-  <GroundSpeed>-1.5</GroundSpeed>
+  <GroundSpeed>-0.75</GroundSpeed>
   <GroundCost>1</GroundCost>
   <Picture>GroundGear/CeramicVest</Picture>
 </GroundGear>

@@ -7,6 +7,6 @@
   <GroundMount>I</GroundMount>
   <HealPerSecond>0.5</HealPerSecond>
   <GroundCost>1.5</GroundCost>
-  <GroundSpeed>-0.5</GroundSpeed>
+  <GroundSpeed>-0.25</GroundSpeed>
   <Picture>GroundGear/Medkit</Picture>
 </GroundGear>

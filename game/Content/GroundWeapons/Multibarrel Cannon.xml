@@ -25,11 +25,11 @@
   <GroundPicture>GroundWeapons/MultibarrelCannon</GroundPicture>
 
   <FireCueName>uzi_loop</FireCueName>
-  <SalvoSoundInterval>8</SalvoSoundInterval>
+  <SalvoSoundInterval>1</SalvoSoundInterval>
   <DieCue>sd_impact_bullet_small_01</DieCue>
   <MuzzleFlash>Yes</MuzzleFlash>
-  <Scale>0.9</Scale>
-  <ProjectileTexturePath>projTear_01_orange</ProjectileTexturePath>
+  <Scale>1.1</Scale>
+  <ProjectileTexturePath>superlong_yellow</ProjectileTexturePath>
   <ModelPath>projTear</ModelPath>
   <WeaponType>Ballistic Cannon</WeaponType>
 </Weapon>
