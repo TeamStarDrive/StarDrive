@@ -5,6 +5,7 @@
 
   <UID>Multibarrel Cannon</UID>
   <NameIndex>7624</NameIndex>
+  <GroundDescriptionIndex>7699</GroundDescriptionIndex>
   <GroundDamageSoft>8</GroundDamageSoft>
   <GroundDamageHard>18</GroundDamageHard>
   <HitChance>50</HitChance>

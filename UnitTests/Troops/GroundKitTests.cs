@@ -100,8 +100,7 @@ public class GroundKitTests : StarDriveTest
         }
         UnlockItem shown = UnlockItem.CreateUnlocksList(ResourceManager.Tech("SustainedWarefare"), Player)
                                      .First(u => u.groundGear?.UID == "Medkit");
-        Assert.AreEqual(UnlockItem.GroundGearStats(Piece("Medkit")), shown.Description, "the research screen gives its stats");
-        Assert.AreEqual("Each wearer heals the squad's most wounded 0.05 HP per second in a fight.", UnlockItem.GroundGearStats(Piece(Kit)));
+        Assert.AreEqual(Piece("Medkit").Description, shown.Description, "the research screen gives its description (3873)");
     }
 
     void FightWith(Troop squad)

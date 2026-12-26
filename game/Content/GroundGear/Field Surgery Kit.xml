@@ -2,6 +2,7 @@
 <GroundGear>
   <UID>Field Surgery Kit</UID>
   <NameIndex>7511</NameIndex>
+  <DescriptionIndex>7719</DescriptionIndex>
   <Group>Healing</Group>
   <GroundMount>I</GroundMount>
   <HealPerSecond>1.25</HealPerSecond>

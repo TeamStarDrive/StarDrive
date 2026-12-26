@@ -81,6 +81,7 @@ namespace Ship_Game.Gameplay
         public float GroundSpeed { get; set; }
         public float AirborneSpeed { get; set; } = float.NaN;
         public string GroundPicture { get; set; }
+        public int GroundDescriptionIndex { get; set; }
         public float PowerDamage { get; set; }
         public float SiphonDamage { get; set; }
         public int BeamThickness { get; set; }
@@ -613,6 +614,11 @@ namespace Ship_Game.Gameplay
         public static string GroundDisplayName(IWeaponTemplate w)
         {
             return w.NameIndex > 0 && Localizer.Contains(w.NameIndex) ? Localizer.Token(w.NameIndex) : w.UID;
+        }
+
+        public static string GroundDescription(IWeaponTemplate w)
+        {
+            return w.GroundDescriptionIndex > 0 && Localizer.Contains(w.GroundDescriptionIndex) ? Localizer.Token(w.GroundDescriptionIndex) : "";
         }
 
         public static float GetActualRange(Empire owner, IWeaponTemplate t)

@@ -2,6 +2,7 @@
 <GroundGear>
   <UID>Composite Vest</UID>
   <NameIndex>7462</NameIndex>
+  <DescriptionIndex>7707</DescriptionIndex>
   <Group>Armor</Group>
   <GroundMount>I</GroundMount>
   <Armor>4</Armor>

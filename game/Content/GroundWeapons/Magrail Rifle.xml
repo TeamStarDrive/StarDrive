@@ -5,6 +5,7 @@
 
   <UID>Magrail Rifle</UID>
   <NameIndex>7319</NameIndex>
+  <GroundDescriptionIndex>7682</GroundDescriptionIndex>
   <GroundDamageSoft>10</GroundDamageSoft>
   <GroundDamageHard>22</GroundDamageHard>
   <HitChance>55</HitChance>

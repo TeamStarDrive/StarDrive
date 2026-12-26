@@ -25,6 +25,7 @@ public class GroundWeaponTests : StarDriveTest
     const string Carrier = "TEST_Excalibur-Class Supercarrier";
     const string Rifle = "TEST_GroundRifle";
     const string Cannon = "TEST_GroundCannon";
+    const string Piece = "TEST_GroundPiece";
     readonly Planet Homeworld;
 
     public GroundWeaponTests()
@@ -40,6 +41,7 @@ public class GroundWeaponTests : StarDriveTest
     {
         ResourceManager.RemoveGroundWeaponForTesting(Rifle);
         ResourceManager.RemoveGroundWeaponForTesting(Cannon);
+        ResourceManager.RemoveGroundGearForTesting(Piece);
         FieldSetup.RemoveHarmlessReferenceGun();
     }
 
@@ -476,26 +478,20 @@ public class GroundWeaponTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AGroundWeaponsStatsGiveItsDamageFireRateRangeAndWhatItAimsAtFirst()
+    public void TheResearchScreenGivesAGroundWeaponsOrPiecesDescriptionAndNoStats()
     {
-        WeaponTemplate rifle = AddWeapon(Rifle, damage: 1.85f, hitChance: 70f, fireDelay: 0.92f, target: GroundTarget.Units);
-        rifle.GroundEffectiveRange = 15f;
-        rifle.GroundMaxRange = 30f;
-        Assert.AreEqual("Ground weapon: 1.85 / 1.85 damage per shot (soft/hard), fires every 0.92 s, range 15-30. Aims at troops first.",
-                        UnlockItem.GroundWeaponStats(rifle));
+        WeaponTemplate rifle = AddWeapon(Rifle, damage: 1.85f, hitChance: 70f, fireDelay: 0.92f);
+        rifle.GroundDescriptionIndex = (int)GameText.GroundWeaponBasicRifleDesc;
+        UnlockItem Weapon() => new("TEST", Player, new Technology.UnlockedGroundWeapon { Name = Rifle, Type = "ALL" });
+        Assert.AreEqual(Localizer.Token(GameText.GroundWeaponBasicRifleDesc), Weapon().Description, "a weapon's is the text its XML names (3873)");
+        rifle.GroundDescriptionIndex = 0;
+        Assert.AreEqual("", Weapon().Description, "and nothing shows under the name of one naming none");
 
-        WeaponTemplate cannon = AddWeapon(Cannon, damage: 12f, hitChance: 60f, fireDelay: 5f, target: GroundTarget.Buildings);
-        cannon.GroundEffectiveRange = 45f;
-        cannon.GroundMaxRange = 45f;
-        Assert.AreEqual("Ground weapon: 12 / 12 damage per shot (soft/hard), fires every 5 s, range 45. Aims at combat buildings first.",
-                        UnlockItem.GroundWeaponStats(cannon));
-
-        rifle.GroundTarget = GroundTarget.Any;
-        StringAssert.EndsWith(UnlockItem.GroundWeaponStats(rifle), "Aims at troops and combat buildings alike.");
-
-        rifle.GroundArmorPiercing = 1;
-        Assert.AreEqual("Ground weapon: 1.85 / 1.85 damage per shot (soft/hard), fires every 0.92 s, range 15-30. "
-                        + "Armor piercing 1: its shots ignore all the armor of a target whose AP resist is below 1. "
-                        + "Aims at troops and combat buildings alike.", UnlockItem.GroundWeaponStats(rifle), "and its armor piercing (3170)");
+        GroundGear vest = new() { UID = Piece, GroundMount = GroundMount.Infantry, DescriptionIndex = (int)GameText.FlakVestDesc };
+        ResourceManager.AddGroundGearForTesting(vest);
+        UnlockItem Gear() => new("TEST", Player, new Technology.UnlockedGroundGear { Name = Piece, Type = "ALL" });
+        Assert.AreEqual(Localizer.Token(GameText.FlakVestDesc), Gear().Description, "a piece's too");
+        vest.DescriptionIndex = 0;
+        Assert.AreEqual("", Gear().Description, "and nothing for one naming none");
     }
 }

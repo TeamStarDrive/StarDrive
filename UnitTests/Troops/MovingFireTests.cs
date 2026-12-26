@@ -14,7 +14,7 @@ namespace UnitTests.Troops;
 /// A shot fired on the move, while a unit closes in on its target or while a vehicle drives for its first weapon and
 /// its other weapons fire, hits at 15% less of its chance, less 1.5 points for each level of its squad, so a squad at
 /// level 10 aims as well on the move as standing still. Guided weapons lose nothing, and neither does a unit wearing a
-/// piece that steadies its aim (Stabilized), which the Armory and the research screen show.
+/// piece that steadies its aim (Stabilized), which the Armory shows.
 /// </summary>
 [TestClass]
 public class MovingFireTests : StarDriveTest
@@ -280,7 +280,6 @@ public class MovingFireTests : StarDriveTest
             screen.Dispose();
             UState.Paused = paused;
         }
-        Assert.AreEqual(Localizer.Token(GameText.GroundGearStabilized), UnlockItem.GroundGearStats(gyro), "the research screen says so");
     }
 
     [TestMethod]

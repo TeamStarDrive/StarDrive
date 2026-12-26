@@ -2,6 +2,7 @@
 <GroundGear>
   <UID>Scope</UID>
   <NameIndex>7534</NameIndex>
+  <DescriptionIndex>7721</DescriptionIndex>
   <GroundMount>I</GroundMount>
   <HitChanceBonus>0.25</HitChanceBonus>
   <GroundCost>1</GroundCost>

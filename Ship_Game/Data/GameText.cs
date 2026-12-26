@@ -6466,16 +6466,6 @@ namespace Ship_Game
         GroundWeaponBasicRifle = 7336,
         /// <summary>Wyvern Talons</summary>
         GroundWeaponWyvernTalons = 7339,
-        /// <summary>Ground weapon: {0} damage per shot (soft/hard), fires every {1} s, range {2}.</summary>
-        GroundWeaponStats = 7340,
-        /// <summary>Aims at troops first.</summary>
-        GroundWeaponAimsAtTroopsFirst = 7341,
-        /// <summary>Aims at combat buildings first.</summary>
-        GroundWeaponAimsAtBuildingsFirst = 7342,
-        /// <summary>Aims at troops and combat buildings alike.</summary>
-        GroundWeaponAimsAtEither = 7343,
-        /// <summary>Ground weapon: {0} damage per shot (soft/hard), {1} shots every {2} s, range {3}.</summary>
-        GroundWeaponSalvoStats = 7344,
         /// <summary>Armory</summary>
         Armory = 7346,
         /// <summary>Opens the armory, where you design your troop squads and vehicles and arm your combat buildings.</summary>
@@ -6692,16 +6682,12 @@ namespace Ship_Game
         ItemArmorAdded = 7474,
         /// <summary>Speed</summary>
         ItemSpeed = 7475,
-        /// <summary>Adds {0} armor.</summary>
-        GroundArmorStats = 7476,
         /// <summary>Effective range</summary>
         ItemEffectiveRange = 7478,
         /// <summary>Max range</summary>
         ItemMaxRange = 7479,
         /// <summary>Armor piercing</summary>
         ItemArmorPiercing = 7480,
-        /// <summary>Armor piercing {0}: its shots ignore all the armor of a target whose AP resist</summary>
-        GroundWeaponPiercesArmor = 7481,
         /// <summary>Infantry gear</summary>
         ItemInfantryGear = 7482,
         /// <summary>Vehicle gear</summary>
@@ -6716,14 +6702,6 @@ namespace Ship_Game
         ItemShieldPause = 7487,
         /// <summary>Recharge under fire</summary>
         ItemShieldCombatRecharge = 7488,
-        /// <summary>Slows the unit carrying it by {0}.</summary>
-        GroundGearSlows = 7493,
-        /// <summary>Gives a shield of {0}.</summary>
-        GroundGearShield = 7494,
-        /// <summary>It recharges {0} per second after {1} s without a hit.</summary>
-        GroundGearShieldRecharge = 7495,
-        /// <summary>It recharges {0} per second under fire.</summary>
-        GroundGearShieldCombat = 7496,
         /// <summary>Personal Shield</summary>
         PersonalShield = 7497,
         /// <summary>Heavy Personal Shield</summary>
@@ -6738,8 +6716,6 @@ namespace Ship_Game
         ItemHeals = 7505,
         /// <summary>{0} HP per second</summary>
         ItemHpPerSecond = 7506,
-        /// <summary>Each wearer heals the squad's most wounded {0} HP per second in a fight.</summary>
-        GroundGearHeals = 7508,
         /// <summary>Healing</summary>
         ItemSquadHealing = 7509,
         /// <summary>Medkit</summary>
@@ -6764,8 +6740,6 @@ namespace Ship_Game
         ArmoryCategoryKits = 7522,
         /// <summary>Other</summary>
         ArmoryCategoryOther = 7523,
-        /// <summary>Ground weapon: a beam of {0} damage a second (soft/hard) for {1} s, every {2} s, range {3}.</summary>
-        GroundWeaponBeamStats = 7524,
         /// <summary>Damage a second (soft/hard)</summary>
         ItemBeamDamage = 7525,
         /// <summary>Beam lasts</summary>
@@ -6774,14 +6748,10 @@ namespace Ship_Game
         GroundWeaponFusionBeamRifle = 7527,
         /// <summary>Phasor Beam Rifle</summary>
         GroundWeaponPhasorBeamRifle = 7528,
-        /// <summary>Makes the unit carrying it faster by {0}.</summary>
-        GroundGearSpeedsUp = 7529,
         /// <summary>A team carries too much to move, so it cannot be built</summary>
         TroopDesignCannotMove = 7530,
         /// <summary>Steady fire on the move</summary>
         ItemSteadyFire = 7531,
-        /// <summary>Its wearer aims as well on the move as standing still.</summary>
-        GroundGearStabilized = 7532,
         /// <summary>Guided</summary>
         ItemGuided = 7533,
         /// <summary>Scope</summary>
@@ -6790,8 +6760,6 @@ namespace Ship_Game
         GroundGearJumpJets = 7535,
         /// <summary>Stabilizers</summary>
         GroundGearStabilizers = 7536,
-        /// <summary>Its wearer's weapons hit {0}% more often, never above a 100% chance.</summary>
-        GroundGearHitChance = 7537,
         /// <summary>Heals HP/s</summary>
         TroopHealsColumn = 7539,
         /// <summary>{0} units, airborne</summary>
@@ -6926,16 +6894,8 @@ namespace Ship_Game
         TroopDesignsTip = 7608,
         /// <summary>AP resist</summary>
         ItemAPResist = 7609,
-        /// <summary>Adds {0} AP resist.</summary>
-        GroundResistStats = 7610,
         /// <summary>HP</summary>
         BuildingHP = 7611,
-        /// <summary>On an airborne vehicle, it slows the unit carrying it by {0}.</summary>
-        GroundAirborneSlows = 7612,
-        /// <summary>On an airborne vehicle, it makes the unit carrying it faster by {0}.</summary>
-        GroundAirborneSpeedsUp = 7613,
-        /// <summary>On an airborne vehicle, it does not change the unit's speed.</summary>
-        GroundAirborneSameSpeed = 7614,
         /// <summary>Mounts on</summary>
         ItemMountsOn = 7615,
         /// <summary>Hits</summary>
@@ -6950,16 +6910,12 @@ namespace Ship_Game
         GroundKindAll = 7620,
         /// <summary>Nothing</summary>
         GroundKindNothing = 7621,
-        /// <summary>Hits: {0}.</summary>
-        GroundWeaponHits = 7622,
         /// <summary>Heavy Disruptor</summary>
         GroundWeaponHeavyDisruptor = 7623,
         /// <summary>Multibarrel Cannon</summary>
         GroundWeaponMultibarrelCannon = 7624,
         /// <summary>Shield pen</summary>
         ItemShieldPen = 7625,
-        /// <summary>Shield pen {0}%: that share of its hits gets past a unit's shield to its armor and HP.</summary>
-        GroundWeaponShieldPen = 7626,
         /// <summary>Basic Cannon</summary>
         GroundWeaponBasicCannon = 7627,
         /// <summary>Intruders</summary>
@@ -7056,14 +7012,102 @@ namespace Ship_Game
         InterceptChance = 7673,
         /// <summary>Explosion radius</summary>
         ItemExplosionRadius = 7674,
-        /// <summary>Each shot explodes where it lands, a miss just beyond its explosion's reach</summary>
-        GroundWeaponBursts = 7675,
         /// <summary>At this resolution a UI Scale of {0}x lays the screens out as if the display were {1}x{2}, but they are made for at least {3}x{4}, so some may be cramped or overlap.</summary>
         UIScaleBelowSupportedTip = 7676,
         /// <summary>Weapon</summary>
         TroopWeapon = 7677,
         /// <summary>Units</summary>
         TroopUnits = 7678,
+        /// <summary>A plain slug rifle, the first weapon of every army.</summary>
+        GroundWeaponBasicRifleDesc = 7679,
+        /// <summary>A light energy rifle that fires bolts of laser light, the infantry's first step beyond slugs.</summary>
+        GroundWeaponLaserRifleDesc = 7680,
+        /// <summary>A rifle that fires its slugs along magnetic rails, fast enough to pierce light armor and now and then slip past a shield.</summary>
+        GroundWeaponRailRifleDesc = 7681,
+        /// <summary>A stronger rail rifle whose slugs pierce heavy armor and now and then slip past a shield.</summary>
+        GroundWeaponMagrailRifleDesc = 7682,
+        /// <summary>A rapid-firing rifle whose hypervelocity rounds pierce heavy armor and now and then slip past a shield.</summary>
+        GroundWeaponHypervelocityRifleDesc = 7683,
+        /// <summary>A rifle that fires a searing fusion beam, held on its target for a moment rather than loosed as a single bolt.</summary>
+        GroundWeaponFusionBeamRifleDesc = 7684,
+        /// <summary>A beam rifle whose phasor beam burns through light armor while it is held on its target.</summary>
+        GroundWeaponPhasorBeamRifleDesc = 7685,
+        /// <summary>A rifle that fires its photon bolts in pairs, pierces light armor and keeps its aim far out toward the edge of its range.</summary>
+        GroundWeaponPhotonRifleDesc = 7686,
+        /// <summary>A rifle whose polaron bolts pass straight through shields to strike the armor beneath.</summary>
+        GroundWeaponPolaronRifleDesc = 7687,
+        /// <summary>A short-range projector that pours a stream of plasma at nearby troops, burning through light armor.</summary>
+        GroundWeaponPlasmaThrowerDesc = 7688,
+        /// <summary>A launcher of guided rockets that hit vehicles and combat buildings hard from long range, each rocket bursting where it lands. Its weight slows the soldier carrying it.</summary>
+        GroundWeaponRocketLauncherDesc = 7689,
+        /// <summary>A disruptor cannon light enough for one soldier to carry. It fires slowly, but each heavy blast bursts among the enemy, pierces heavier armor and now and then slips past a shield.</summary>
+        GroundWeaponHeavyDisruptorDesc = 7690,
+        /// <summary>The plain cannon a combat building fires until its owner has a better vehicle weapon for it. It aims at enemy troops first.</summary>
+        GroundWeaponBasicCannonDesc = 7691,
+        /// <summary>A rapid-firing cannon for ground and airborne vehicles, its shells bursting among the units around their target.</summary>
+        GroundWeaponAutocannonDesc = 7692,
+        /// <summary>A heavy laser cannon for ground and airborne vehicles, firing powerful bolts of laser light.</summary>
+        GroundWeaponHeavyLaserDesc = 7693,
+        /// <summary>A heavy magnetic cannon for ground and airborne vehicles. It fires slowly, but each massive slug bursts where it lands and pierces light armor.</summary>
+        GroundWeaponMassDriverDesc = 7694,
+        /// <summary>A cannon for ground and airborne vehicles that fires its shells at hypervelocity, each one bursting where it lands.</summary>
+        GroundWeaponHypervelocityCannonDesc = 7695,
+        /// <summary>A photon cannon for ground and airborne vehicles whose bolts burst in a wide blast where they land.</summary>
+        GroundWeaponPhotonCannonDesc = 7696,
+        /// <summary>A fast-firing polaron cannon for ground and airborne vehicles whose bolts pass straight through shields and pierce light armor.</summary>
+        GroundWeaponPolaronCannonDesc = 7697,
+        /// <summary>A ground vehicle's plasma projector, pouring a stream of plasma at anything close and piercing light armor.</summary>
+        GroundWeaponPlasmaCannonDesc = 7698,
+        /// <summary>A spinning multibarrel gun for airborne vehicles that sweeps enemy troops with long streams of fire.</summary>
+        GroundWeaponMultibarrelCannonDesc = 7699,
+        /// <summary>The Remnant's pulse cannon. Its energy pulses burst among the enemy, pierce heavier armor and sometimes slip past a shield.</summary>
+        GroundWeaponRemnantPulseCannonDesc = 7700,
+        /// <summary>The Antlion's crushing mandibles, which pierce light armor at close quarters.</summary>
+        GroundWeaponAntlionMandiblesDesc = 7701,
+        /// <summary>Bony claws that tear at anything within reach.</summary>
+        GroundWeaponSkeletonClawsDesc = 7702,
+        /// <summary>The Wyvern's raking talons, which pierce light armor at close quarters.</summary>
+        GroundWeaponWyvernTalonsDesc = 7703,
+        /// <summary>A padded vest that takes the edge off hits, though armor-piercing rounds go straight through it.</summary>
+        FlakVestDesc = 7704,
+        /// <summary>Steel plates worn over the body, stronger than a flak vest and harder for armor-piercing rounds to get through.</summary>
+        HeavyPlateDesc = 7705,
+        /// <summary>A vest of ceramic plates, tougher than steel and harder still to pierce.</summary>
+        CeramicVestDesc = 7706,
+        /// <summary>Layered composite armor, stronger than ceramic and harder to pierce.</summary>
+        CompositeVestDesc = 7707,
+        /// <summary>A mesh of grown crystal, the strongest armor a soldier can wear, the hardest to pierce and the heaviest.</summary>
+        CrystalWeaveDesc = 7708,
+        /// <summary>Extra plates bolted onto a vehicle's hull.</summary>
+        VehiclePlatingDesc = 7709,
+        /// <summary>Reactive plates that blow outward when struck, blunting the hits a vehicle takes.</summary>
+        HeavyReactivePlatesDesc = 7710,
+        /// <summary>Ceramic plates for a vehicle's hull, tougher than reactive plates and harder to pierce. Their weight slows a vehicle, an airborne one most.</summary>
+        CeramicHullPlatesDesc = 7711,
+        /// <summary>Layered composite plates for a vehicle's hull, stronger than ceramic and harder to pierce, and heavier still on an airborne vehicle.</summary>
+        CompositeHullPlatesDesc = 7712,
+        /// <summary>Grown crystal plates, the strongest armor for a vehicle's hull and the hardest to pierce, though they weigh an airborne vehicle down badly.</summary>
+        CrystalHullPlatesDesc = 7713,
+        /// <summary>A personal energy shield that takes hits before they reach the soldier and recharges once it goes a moment without a hit.</summary>
+        PersonalShieldDesc = 7714,
+        /// <summary>A stronger personal shield that takes far more punishment before it fails.</summary>
+        HeavyPersonalShieldDesc = 7715,
+        /// <summary>A shield projector for ground and airborne vehicles that takes hits before they reach the hull and recharges once it goes a moment without a hit.</summary>
+        VehicleShieldProjectorDesc = 7716,
+        /// <summary>A heavy shield for vehicles, far stronger than a projector but heavy enough to slow an airborne vehicle badly.</summary>
+        HeavyVehicleShieldDesc = 7717,
+        /// <summary>Dressings and stimulants. In a fight, each soldier carrying one tends the squad's most wounded.</summary>
+        GroundMedkitDesc = 7718,
+        /// <summary>Cloned tissue and surgical tools that heal the squad's wounded in a fight far faster than a medkit.</summary>
+        FieldSurgeryKitDesc = 7719,
+        /// <summary>Tools and spare parts. In a fight, each vehicle carrying one repairs the squad's most damaged vehicle.</summary>
+        GroundRepairKitDesc = 7720,
+        /// <summary>A targeting scope that helps a soldier hit more often.</summary>
+        GroundGearScopeDesc = 7721,
+        /// <summary>Gyroscopic stabilizers that let a vehicle aim as well on the move as standing still.</summary>
+        GroundGearStabilizersDesc = 7722,
+        /// <summary>Back-mounted jets that carry a soldier across the battlefield much faster than on foot.</summary>
+        GroundGearJumpJetsDesc = 7723,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

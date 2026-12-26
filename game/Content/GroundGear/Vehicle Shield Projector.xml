@@ -2,6 +2,7 @@
 <GroundGear>
   <UID>Vehicle Shield Projector</UID>
   <NameIndex>7501</NameIndex>
+  <DescriptionIndex>7716</DescriptionIndex>
   <Group>Shield</Group>
   <GroundMount>VA</GroundMount>
   <ShieldPowerMax>30</ShieldPowerMax>

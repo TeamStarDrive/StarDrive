@@ -119,7 +119,7 @@ public class GroundShieldTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheShieldTechsUnlockThemAndTheResearchScreenGivesTheirShieldAndRecharge()
+    public void TheShieldTechsUnlockThemAndTheResearchScreenGivesTheirDescription()
     {
         Assert.IsFalse(Player.IsGroundGearUnlocked("Personal Shield"), "setup: no race starts with shields");
         Player.UnlockTech("EnergyShielding", TechUnlockType.Normal);
@@ -127,12 +127,7 @@ public class GroundShieldTests : StarDriveTest
                       "Energy Shielding unlocks the first infantry and vehicle shields");
         UnlockItem shown = UnlockItem.CreateUnlocksList(ResourceManager.Tech("EnergyShielding"), Player)
                                      .First(u => u.groundGear?.UID == "Personal Shield");
-        Assert.AreEqual(UnlockItem.GroundGearStats(Piece("Personal Shield")), shown.Description, "the research screen gives its stats");
-        Assert.AreEqual("Gives a shield of 4. It recharges 1 per second after 4 s without a hit. Slows the unit carrying it by 0.25.",
-                        UnlockItem.GroundGearStats(Piece(Shield)));
-        AddArmoredPack();
-        StringAssert.StartsWith(UnlockItem.GroundGearStats(Piece(ArmoredPack)), "Adds 2 armor. Gives a shield of 6.",
-                                "a piece shows every stat it has");
+        Assert.AreEqual(Piece("Personal Shield").Description, shown.Description, "the research screen gives its description (3873)");
         Assert.IsFalse(UnlockItem.CreateUnlocksList(ResourceManager.Tech("ArmoredShield"), Player).Any(u => u.Type == UnlockType.GroundGear)
                        || UnlockItem.CreateUnlocksList(ResourceManager.Tech("CanopyShields"), Player).Any(u => u.Type == UnlockType.GroundGear),
                        "Armored Shield and Canopy Shields unlock no ground gear (3212)");
@@ -295,10 +290,6 @@ public class GroundShieldTests : StarDriveTest
         {
             Player.data.ShieldPenBonusChance = bonus;
         }
-        StringAssert.Contains(UnlockItem.GroundWeaponStats(pen), string.Format(Localizer.Token(GameText.GroundWeaponShieldPen), "5"),
-                              "the research popup gives the weapon's own");
-        Assert.IsFalse(UnlockItem.GroundWeaponStats(ResourceManager.GetGroundWeaponOrNull(Gun)).Contains(Localizer.Token(GameText.ItemShieldPen)),
-                       "and says nothing of it for a weapon without one");
     }
 
     [TestMethod]

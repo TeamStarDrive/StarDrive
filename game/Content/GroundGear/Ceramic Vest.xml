@@ -2,6 +2,7 @@
 <GroundGear>
   <UID>Ceramic Vest</UID>
   <NameIndex>7460</NameIndex>
+  <DescriptionIndex>7706</DescriptionIndex>
   <Group>Armor</Group>
   <GroundMount>I</GroundMount>
   <Armor>3</Armor>

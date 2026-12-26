@@ -73,7 +73,7 @@ namespace Ship_Game
             Type = UnlockType.GroundWeapon;
             groundWeapon = weapon;
             Title = weapon != null ? WeaponTemplate.GroundDisplayName(weapon) : unlockedWeapon.Name;
-            Description = weapon != null ? GroundWeaponStats(weapon) : unlockedWeapon.Name;
+            Description = weapon != null ? WeaponTemplate.GroundDescription(weapon) : unlockedWeapon.Name;
             carrier = weapon != null && (weapon.GroundMount & GroundMount.Infantry) == 0
                 ? VehicleOf(unlockedWeapon.Type, player) ?? SoldierOf(unlockedWeapon.Type, player)
                 : SoldierOf(unlockedWeapon.Type, player);
@@ -90,7 +90,7 @@ namespace Ship_Game
             Type = UnlockType.GroundGear;
             groundGear = piece;
             Title = piece != null ? piece.DisplayName : unlockedGear.Name;
-            Description = piece != null ? GroundGearStats(piece) : unlockedGear.Name;
+            Description = piece != null ? piece.Description : unlockedGear.Name;
             carrier = piece != null && (piece.GroundMount & GroundMount.Infantry) == 0
                 ? VehicleOf(unlockedGear.Type, player) ?? SoldierOf(unlockedGear.Type, player)
                 : SoldierOf(unlockedGear.Type, player);
@@ -107,84 +107,6 @@ namespace Ship_Game
             float w = (float)Math.Floor(Icon.Width * fit);
             float h = (float)Math.Floor(Icon.Height * fit);
             return new RectF((float)Math.Floor(box.CenterX - w / 2f), (float)Math.Floor(box.CenterY - h / 2f), w, h);
-        }
-
-        public static string GroundGearStats(GroundGear piece)
-        {
-            string text = "";
-            void Sentence(GameText format, params object[] values)
-                => text += (text.Length > 0 ? " " : "") + string.Format(Localizer.Token(format), values);
-            if (piece.Armor > 0)
-                Sentence(GameText.GroundArmorStats, piece.Armor);
-            if (piece.APResist > 0)
-                Sentence(GameText.GroundResistStats, piece.APResist);
-            if (piece.ShieldPowerMax > 0f)
-            {
-                Sentence(GameText.GroundGearShield, piece.ShieldPowerMax.String(1));
-                if (piece.ShieldRechargeRate > 0f)
-                    Sentence(GameText.GroundGearShieldRecharge, piece.ShieldRechargeRate.String(1), piece.ShieldRechargeDelay.String(1));
-                if (piece.ShieldRechargeCombatRate > 0f)
-                    Sentence(GameText.GroundGearShieldCombat, piece.ShieldRechargeCombatRate.String(1));
-            }
-            if (piece.HealPerSecond > 0f)
-                Sentence(GameText.GroundGearHeals, piece.HealPerSecond.String(2));
-            if (piece.HitChanceBonus > 0f)
-                Sentence(GameText.GroundGearHitChance, (piece.HitChanceBonus * 100f).String(0));
-            if (piece.Stabilized)
-                Sentence(GameText.GroundGearStabilized);
-            string speed = SpeedSentence(piece.GroundSpeed) + AirborneSpeedSentence(piece.GroundSpeed, piece.AirborneSpeed);
-            if (speed.Length > 0)
-                text += (text.Length > 0 ? " " : "") + speed.Trim();
-            return text;
-        }
-
-        static string SpeedSentence(float speed)
-        {
-            if (speed < 0f)
-                return string.Format(Localizer.Token(GameText.GroundGearSlows), (-speed).String(2));
-            return speed > 0f ? string.Format(Localizer.Token(GameText.GroundGearSpeedsUp), speed.String(2)) : "";
-        }
-
-        static string AirborneSpeedSentence(float ground, float airborne)
-        {
-            if (float.IsNaN(airborne) || airborne == ground)
-                return "";
-            if (airborne < 0f)
-                return " " + string.Format(Localizer.Token(GameText.GroundAirborneSlows), (-airborne).String(2));
-            return " " + (airborne > 0f ? string.Format(Localizer.Token(GameText.GroundAirborneSpeedsUp), airborne.String(2))
-                                         : Localizer.Token(GameText.GroundAirborneSameSpeed));
-        }
-
-        public static string GroundWeaponStats(IWeaponTemplate weapon)
-        {
-            int shots = WeaponTemplate.GroundShotsPerFiring(weapon);
-            string every = WeaponTemplate.GroundFiringCycle(weapon).String(2);
-            string stats = weapon.IsBeam
-                ? string.Format(Localizer.Token(GameText.GroundWeaponBeamStats), WeaponTemplate.GroundDamageText(weapon),
-                                weapon.BeamDuration.String(2), every, WeaponTemplate.GroundRangeText(weapon))
-                : shots > 1
-                ? string.Format(Localizer.Token(GameText.GroundWeaponSalvoStats), WeaponTemplate.GroundDamageText(weapon), shots,
-                                every, WeaponTemplate.GroundRangeText(weapon))
-                : string.Format(Localizer.Token(GameText.GroundWeaponStats), WeaponTemplate.GroundDamageText(weapon), every,
-                                WeaponTemplate.GroundRangeText(weapon));
-            GameText aims = weapon.GroundTarget switch
-            {
-                GroundTarget.Units     => GameText.GroundWeaponAimsAtTroopsFirst,
-                GroundTarget.Buildings => GameText.GroundWeaponAimsAtBuildingsFirst,
-                _                      => GameText.GroundWeaponAimsAtEither,
-            };
-            if (weapon.GroundArmorPiercing > 0)
-                stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponPiercesArmor), weapon.GroundArmorPiercing);
-            if (weapon.ShieldPenChance > 0f)
-                stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponShieldPen), Math.Min(weapon.ShieldPenChance, 100f).String(0));
-            if (GroundFight.Bursts(weapon))
-                stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponBursts), weapon.ExplosionRadius.String());
-            string speed = SpeedSentence(weapon.GroundSpeed) + AirborneSpeedSentence(weapon.GroundSpeed, weapon.AirborneSpeed);
-            if (speed.Length > 0)
-                stats += " " + speed.Trim();
-            if (weapon.Hits != GroundMount.Any)
-                stats += " " + string.Format(Localizer.Token(GameText.GroundWeaponHits), ArmoryScreen.GroundKindsText(weapon.Hits));
-            return stats + " " + Localizer.Token(aims);
         }
 
         public static Troop SoldierOf(string unlockType, Empire player) => CheapestTroopOf(unlockType, player, vehicle: false);

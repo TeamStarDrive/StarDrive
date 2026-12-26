@@ -5,6 +5,7 @@
 
   <UID>Autocannon</UID>
   <NameIndex>7311</NameIndex>
+  <GroundDescriptionIndex>7692</GroundDescriptionIndex>
   <GroundDamageSoft>11</GroundDamageSoft>
   <GroundDamageHard>25</GroundDamageHard>
   <HitChance>50</HitChance>

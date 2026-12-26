@@ -2,6 +2,7 @@
 <Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <UID>Wyvern Talons</UID>
   <NameIndex>7339</NameIndex>
+  <GroundDescriptionIndex>7703</GroundDescriptionIndex>
   <GroundDamageSoft>12</GroundDamageSoft>
   <GroundDamageHard>25</GroundDamageHard>
   <HitChance>50</HitChance>

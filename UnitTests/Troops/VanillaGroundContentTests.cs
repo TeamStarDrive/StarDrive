@@ -28,7 +28,7 @@ namespace UnitTests.Troops;
 /// the Draylok Skitter, the Kulrathi Kite Gunship and the Kulrathi Battle Sledge, the Pollop Sky Skrode and the Pollop
 /// Root Crawler, the Ralyeh Jellyship and the Ralyeh Shrine Crawler, and the Vulfar Howler and the Vulfar War Wagon;
 /// the Opteris add the Opteris Beetle Gunship to their Spider Tank. Rebels rise as their race's soldier, not its
-/// vehicles (3337).
+/// vehicles (3337). Every ground weapon and piece names the description the research screen gives for it (3873).
 /// </summary>
 [TestClass]
 public class VanillaGroundContentTests : StarDriveTest
@@ -464,5 +464,14 @@ public class VanillaGroundContentTests : StarDriveTest
     {
         AssertStartingGroundWeapons("Human", "Heavy Laser");
         Assert.IsTrue(Player.data.Traits.Militaristic > 0, "setup: the Terrans are militaristic");
+    }
+
+    [TestMethod]
+    public void EveryGroundWeaponAndPieceHasADescriptionForTheResearchScreen()
+    {
+        foreach (IWeaponTemplate weapon in ResourceManager.GroundWeapons.Where(w => !w.UID.StartsWith("TEST_")))
+            Assert.IsTrue(WeaponTemplate.GroundDescription(weapon).NotEmpty(), $"{weapon.UID} names a description that exists (3873)");
+        foreach (GroundGear piece in ResourceManager.AllGroundGear.Where(g => !g.UID.StartsWith("TEST_")))
+            Assert.IsTrue(piece.Description.NotEmpty(), $"{piece.UID} names a description that exists");
     }
 }

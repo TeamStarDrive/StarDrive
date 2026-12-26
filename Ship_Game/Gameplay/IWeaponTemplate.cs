@@ -57,6 +57,7 @@ namespace Ship_Game.Gameplay
         float GroundSpeed { get; }
         float AirborneSpeed { get; }
         string GroundPicture { get; }
+        int GroundDescriptionIndex { get; }
         float PowerDamage { get; }
         float SiphonDamage { get; }
         int BeamThickness { get; }

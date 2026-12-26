@@ -2,6 +2,7 @@
 <GroundGear>
   <UID>Vehicle Plating</UID>
   <NameIndex>7465</NameIndex>
+  <DescriptionIndex>7709</DescriptionIndex>
   <Group>Armor</Group>
   <GroundMount>VA</GroundMount>
   <Armor>5</Armor>

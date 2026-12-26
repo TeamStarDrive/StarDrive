@@ -182,17 +182,9 @@ public class GroundArmorTests : StarDriveTest
                                      .FirstOrDefault(u => u.Type == UnlockType.GroundGear && u.groundGear?.UID == "Ceramic Vest");
         Assert.IsNotNull(shown, "the research screen lists the piece among the tech's unlocks");
         Assert.AreEqual(Piece("Ceramic Vest").DisplayName, shown.Title);
-        Assert.AreEqual(UnlockItem.GroundGearStats(Piece("Ceramic Vest")), shown.Description, "with the piece's stats");
-        GroundGear sample = AddPiece(Heavy, armor: 3, resist: 2, speed: -0.75f);
-        Assert.AreEqual(string.Format(Localizer.Token(GameText.GroundArmorStats), 3) + " " + string.Format(Localizer.Token(GameText.GroundResistStats), 2)
-                        + " " + string.Format(Localizer.Token(GameText.GroundGearSlows), "0.75"), UnlockItem.GroundGearStats(sample),
-                        "the armor it adds, its AP resist (3447) and how much it slows");
-        Assert.AreEqual(string.Format(Localizer.Token(GameText.GroundArmorStats), 3), UnlockItem.GroundGearStats(AddPiece(Vest, armor: 3)),
-                        "no AP resist sentence for a piece with none");
+        Assert.AreEqual(Piece("Ceramic Vest").Description, shown.Description, "with the piece's description (3873)");
         Array<UnlockItem> plasteel = UnlockItem.CreateUnlocksList(ResourceManager.Tech("Advanced Materials"), Player);
-        UnlockItem heavy = plasteel.First(u => u.groundGear?.UID == "Heavy Plate");
-        Assert.AreEqual(UnlockItem.GroundGearStats(Piece("Heavy Plate")), heavy.Description, "and a heavy one's");
-        Assert.IsTrue(plasteel.Any(u => u.groundGear?.UID == "Heavy Reactive Plates"),
+        Assert.IsTrue(plasteel.Any(u => u.groundGear?.UID == "Heavy Plate") && plasteel.Any(u => u.groundGear?.UID == "Heavy Reactive Plates"),
                       "Advanced Materials unlocks both heavy pieces (3208)");
         Assert.IsFalse(UnlockItem.CreateUnlocksList(ResourceManager.Tech("Reactive Armor"), Player).Any(u => u.Type == UnlockType.GroundGear),
                        "and Reactive Armor none");

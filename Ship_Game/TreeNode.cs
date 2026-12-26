@@ -258,9 +258,9 @@ namespace Ship_Game
                     if (moddedRect4.HitTest(input.CursorPosition))
                     {
                         ShipHull unlocked = gi.Item.hull;
-                        ToolTip.CreateTooltip(unlocked == null
-                            ? $"{gi.Item.Title}\n\n{gi.Item.Description}"
-                            : $"{unlocked.VisibleName} ({Localizer.GetRole(unlocked.Role, Screen.Player)})");
+                        ToolTip.CreateTooltip(unlocked != null ? $"{unlocked.VisibleName} ({Localizer.GetRole(unlocked.Role, Screen.Player)})"
+                            : gi.Item.Description.NotEmpty() ? $"{gi.Item.Title}\n\n{gi.Item.Description}"
+                            : gi.Item.Title);
                     }
                 }
             }

@@ -19,7 +19,7 @@ namespace UnitTests.Troops;
 /// over the whole fire delay plus salvo time. Combat buildings fire salvos the same way, their fire delay divided by
 /// their planet's level and their share of HP left, never longer than the weapon's own, as their space weapons' is
 /// (3523), with up to a tenth of that delay more at random after each firing, so their slots drift apart (3528, 3531).
-/// The damage per second counts every shot, and the research popup gives a salvo weapon's shots. A load check keeps
+/// The damage per second counts every shot, and a salvo weapon fires every projectile of every shot. A load check keeps
 /// both counts at one or more and the salvo's time at zero or more.
 /// </summary>
 [TestClass]
@@ -334,15 +334,15 @@ public class SalvoTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheResearchPopupGivesASalvoWeaponsShotsAndHowOftenAWeaponFires()
+    public void AFiringCountsEveryProjectileOfEveryShotAndComesEveryFireDelayPlusSalvoTime()
     {
         WeaponTemplate w = AddGun(salvo: 3, salvoTime: 0.5f, projectiles: 2, delay: 1f, damage: 2f);
-        Assert.AreEqual("Ground weapon: 2 / 2 damage per shot (soft/hard), 6 shots every 1.5 s, range 50-100. Aims at troops and combat buildings alike.",
-                        UnlockItem.GroundWeaponStats(w));
+        Assert.AreEqual(6, WeaponTemplate.GroundShotsPerFiring(w), "3 shots of 2 projectiles each");
+        AssertEqual(0.001f, 1.5f, WeaponTemplate.GroundFiringCycle(w), "every fire delay plus salvo time");
 
         WeaponTemplate single = AddGun(salvo: 1, salvoTime: 0.5f, delay: 1f, damage: 2f);
-        Assert.AreEqual("Ground weapon: 2 / 2 damage per shot (soft/hard), fires every 1.5 s, range 50-100. Aims at troops and combat buildings alike.",
-                        UnlockItem.GroundWeaponStats(single), "one shot fires every fire delay plus salvo time, as the fight does");
+        Assert.AreEqual(1, WeaponTemplate.GroundShotsPerFiring(single), "one shot");
+        AssertEqual(0.001f, 1.5f, WeaponTemplate.GroundFiringCycle(single), "one shot fires every fire delay plus salvo time, as the fight does");
     }
 
     [TestMethod]

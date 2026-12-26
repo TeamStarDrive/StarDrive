@@ -2,6 +2,7 @@
 <GroundGear>
   <UID>Heavy Personal Shield</UID>
   <NameIndex>7498</NameIndex>
+  <DescriptionIndex>7715</DescriptionIndex>
   <Group>Shield</Group>
   <GroundMount>I</GroundMount>
   <ShieldPowerMax>25</ShieldPowerMax>

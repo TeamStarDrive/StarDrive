@@ -68,6 +68,7 @@ namespace Ship_Game.Gameplay
         public float GroundSpeed => T.GroundSpeed;
         public float AirborneSpeed => T.AirborneSpeed;
         public string GroundPicture => T.GroundPicture;
+        public int GroundDescriptionIndex => T.GroundDescriptionIndex;
         public float PowerDamage => T.PowerDamage;
         public float SiphonDamage => T.SiphonDamage;
         public int BeamThickness => T.BeamThickness;

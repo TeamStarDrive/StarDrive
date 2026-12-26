@@ -22060,21 +22060,6 @@ GroundWeaponBasicRifle:
 GroundWeaponWyvernTalons:
  Id: 7339
  ENG: "Wyvern Talons"
-GroundWeaponStats:
- Id: 7340
- ENG: "Ground weapon: {0} damage per shot (soft/hard), fires every {1} s, range {2}."
-GroundWeaponAimsAtTroopsFirst:
- Id: 7341
- ENG: "Aims at troops first."
-GroundWeaponAimsAtBuildingsFirst:
- Id: 7342
- ENG: "Aims at combat buildings first."
-GroundWeaponAimsAtEither:
- Id: 7343
- ENG: "Aims at troops and combat buildings alike."
-GroundWeaponSalvoStats:
- Id: 7344
- ENG: "Ground weapon: {0} damage per shot (soft/hard), {1} shots every {2} s, range {3}."
 Armory:
  Id: 7346
  ENG: "Armory"
@@ -22399,9 +22384,6 @@ ItemArmorAdded:
 ItemSpeed:
  Id: 7475
  ENG: "Speed"
-GroundArmorStats:
- Id: 7476
- ENG: "Adds {0} armor."
 ItemEffectiveRange:
  Id: 7478
  ENG: "Effective range"
@@ -22411,9 +22393,6 @@ ItemMaxRange:
 ItemArmorPiercing:
  Id: 7480
  ENG: "Armor piercing"
-GroundWeaponPiercesArmor:
- Id: 7481
- ENG: "Armor piercing {0}: its shots ignore all the armor of a target whose AP resist is below {0}."
 ItemInfantryGear:
  Id: 7482
  ENG: "Infantry gear"
@@ -22435,18 +22414,6 @@ ItemShieldPause:
 ItemShieldCombatRecharge:
  Id: 7488
  ENG: "Recharge under fire"
-GroundGearSlows:
- Id: 7493
- ENG: "Slows the unit carrying it by {0}."
-GroundGearShield:
- Id: 7494
- ENG: "Gives a shield of {0}."
-GroundGearShieldRecharge:
- Id: 7495
- ENG: "It recharges {0} per second after {1} s without a hit."
-GroundGearShieldCombat:
- Id: 7496
- ENG: "It recharges {0} per second under fire."
 PersonalShield:
  Id: 7497
  ENG: "Personal Shield"
@@ -22468,9 +22435,6 @@ ItemHeals:
 ItemHpPerSecond:
  Id: 7506
  ENG: "{0} HP per second"
-GroundGearHeals:
- Id: 7508
- ENG: "Each wearer heals the squad's most wounded {0} HP per second in a fight."
 ItemSquadHealing:
  Id: 7509
  ENG: "Healing"
@@ -22507,9 +22471,6 @@ ArmoryCategoryKits:
 ArmoryCategoryOther:
  Id: 7523
  ENG: "Other"
-GroundWeaponBeamStats:
- Id: 7524
- ENG: "Ground weapon: a beam of {0} damage a second (soft/hard) for {1} s, every {2} s, range {3}."
 ItemBeamDamage:
  Id: 7525
  ENG: "Damage a second (soft/hard)"
@@ -22522,18 +22483,12 @@ GroundWeaponFusionBeamRifle:
 GroundWeaponPhasorBeamRifle:
  Id: 7528
  ENG: "Phasor Beam Rifle"
-GroundGearSpeedsUp:
- Id: 7529
- ENG: "Makes the unit carrying it faster by {0}."
 TroopDesignCannotMove:
  Id: 7530
  ENG: "A team carries too much to move, so it cannot be built"
 ItemSteadyFire:
  Id: 7531
  ENG: "Steady fire on the move"
-GroundGearStabilized:
- Id: 7532
- ENG: "Its wearer aims as well on the move as standing still."
 ItemGuided:
  Id: 7533
  ENG: "Guided"
@@ -22546,9 +22501,6 @@ GroundGearJumpJets:
 GroundGearStabilizers:
  Id: 7536
  ENG: "Stabilizers"
-GroundGearHitChance:
- Id: 7537
- ENG: "Its wearer's weapons hit {0}% more often, never above a 100% chance."
 TroopHealsColumn:
  Id: 7539
  ENG: "Heals HP/s"
@@ -22750,21 +22702,9 @@ TroopDesignsTip:
 ItemAPResist:
  Id: 7609
  ENG: "AP resist"
-GroundResistStats:
- Id: 7610
- ENG: "Adds {0} AP resist."
 BuildingHP:
  Id: 7611
  ENG: "HP"
-GroundAirborneSlows:
- Id: 7612
- ENG: "On an airborne vehicle, it slows the unit carrying it by {0}."
-GroundAirborneSpeedsUp:
- Id: 7613
- ENG: "On an airborne vehicle, it makes the unit carrying it faster by {0}."
-GroundAirborneSameSpeed:
- Id: 7614
- ENG: "On an airborne vehicle, it does not change the unit's speed."
 ItemMountsOn:
  Id: 7615
  ENG: "Mounts on"
@@ -22786,9 +22726,6 @@ GroundKindAll:
 GroundKindNothing:
  Id: 7621
  ENG: "Nothing"
-GroundWeaponHits:
- Id: 7622
- ENG: "Hits: {0}."
 GroundWeaponHeavyDisruptor:
  Id: 7623
  ENG: "Heavy Disruptor"
@@ -22798,9 +22735,6 @@ GroundWeaponMultibarrelCannon:
 ItemShieldPen:
  Id: 7625
  ENG: "Shield pen"
-GroundWeaponShieldPen:
- Id: 7626
- ENG: "Shield pen {0}%: that share of its hits gets past a unit's shield to its armor and HP."
 GroundWeaponBasicCannon:
  Id: 7627
  ENG: "Basic Cannon"
@@ -22965,9 +22899,6 @@ InterceptChance:
 ItemExplosionRadius:
  Id: 7674
  ENG: "Explosion radius"
-GroundWeaponBursts:
- Id: 7675
- ENG: "Each shot explodes where it lands, a miss just beyond its explosion's reach beside its target, and hits every other enemy unit within {0} of it, airborne ones when it hits an airborne vehicle and ground ones otherwise, with 7% less damage for each level of the unit's squad."
 UIScaleBelowSupportedTip:
  Id: 7676
  ENG: "At this resolution a UI Scale of {0}x lays the screens out as if the display were {1}x{2}, but they are made for at least {3}x{4}, so some may be cramped or overlap."
@@ -22989,6 +22920,141 @@ TroopUnits:
  SPA: "Unidades"
  UKR: "Бійці"
  PTB: "Unidades"
+GroundWeaponBasicRifleDesc:
+ Id: 7679
+ ENG: "A plain slug rifle, the first weapon of every army."
+GroundWeaponLaserRifleDesc:
+ Id: 7680
+ ENG: "A light energy rifle that fires bolts of laser light, the infantry's first step beyond slugs."
+GroundWeaponRailRifleDesc:
+ Id: 7681
+ ENG: "A rifle that fires its slugs along magnetic rails, fast enough to pierce light armor and now and then slip past a shield."
+GroundWeaponMagrailRifleDesc:
+ Id: 7682
+ ENG: "A stronger rail rifle whose slugs pierce heavy armor and now and then slip past a shield."
+GroundWeaponHypervelocityRifleDesc:
+ Id: 7683
+ ENG: "A rapid-firing rifle whose hypervelocity rounds pierce heavy armor and now and then slip past a shield."
+GroundWeaponFusionBeamRifleDesc:
+ Id: 7684
+ ENG: "A rifle that fires a searing fusion beam, held on its target for a moment rather than loosed as a single bolt."
+GroundWeaponPhasorBeamRifleDesc:
+ Id: 7685
+ ENG: "A beam rifle whose phasor beam burns through light armor while it is held on its target."
+GroundWeaponPhotonRifleDesc:
+ Id: 7686
+ ENG: "A rifle that fires its photon bolts in pairs, pierces light armor and keeps its aim far out toward the edge of its range."
+GroundWeaponPolaronRifleDesc:
+ Id: 7687
+ ENG: "A rifle whose polaron bolts pass straight through shields to strike the armor beneath."
+GroundWeaponPlasmaThrowerDesc:
+ Id: 7688
+ ENG: "A short-range projector that pours a stream of plasma at nearby troops, burning through light armor."
+GroundWeaponRocketLauncherDesc:
+ Id: 7689
+ ENG: "A launcher of guided rockets that hit vehicles and combat buildings hard from long range, each rocket bursting where it lands. Its weight slows the soldier carrying it."
+GroundWeaponHeavyDisruptorDesc:
+ Id: 7690
+ ENG: "A disruptor cannon light enough for one soldier to carry. It fires slowly, but each heavy blast bursts among the enemy, pierces heavier armor and now and then slips past a shield."
+GroundWeaponBasicCannonDesc:
+ Id: 7691
+ ENG: "The plain cannon a combat building fires until its owner has a better vehicle weapon for it. It aims at enemy troops first."
+GroundWeaponAutocannonDesc:
+ Id: 7692
+ ENG: "A rapid-firing cannon for ground and airborne vehicles, its shells bursting among the units around their target."
+GroundWeaponHeavyLaserDesc:
+ Id: 7693
+ ENG: "A heavy laser cannon for ground and airborne vehicles, firing powerful bolts of laser light."
+GroundWeaponMassDriverDesc:
+ Id: 7694
+ ENG: "A heavy magnetic cannon for ground and airborne vehicles. It fires slowly, but each massive slug bursts where it lands and pierces light armor."
+GroundWeaponHypervelocityCannonDesc:
+ Id: 7695
+ ENG: "A cannon for ground and airborne vehicles that fires its shells at hypervelocity, each one bursting where it lands."
+GroundWeaponPhotonCannonDesc:
+ Id: 7696
+ ENG: "A photon cannon for ground and airborne vehicles whose bolts burst in a wide blast where they land."
+GroundWeaponPolaronCannonDesc:
+ Id: 7697
+ ENG: "A fast-firing polaron cannon for ground and airborne vehicles whose bolts pass straight through shields and pierce light armor."
+GroundWeaponPlasmaCannonDesc:
+ Id: 7698
+ ENG: "A ground vehicle's plasma projector, pouring a stream of plasma at anything close and piercing light armor."
+GroundWeaponMultibarrelCannonDesc:
+ Id: 7699
+ ENG: "A spinning multibarrel gun for airborne vehicles that sweeps enemy troops with long streams of fire."
+GroundWeaponRemnantPulseCannonDesc:
+ Id: 7700
+ ENG: "The Remnant's pulse cannon. Its energy pulses burst among the enemy, pierce heavier armor and sometimes slip past a shield."
+GroundWeaponAntlionMandiblesDesc:
+ Id: 7701
+ ENG: "The Antlion's crushing mandibles, which pierce light armor at close quarters."
+GroundWeaponSkeletonClawsDesc:
+ Id: 7702
+ ENG: "Bony claws that tear at anything within reach."
+GroundWeaponWyvernTalonsDesc:
+ Id: 7703
+ ENG: "The Wyvern's raking talons, which pierce light armor at close quarters."
+FlakVestDesc:
+ Id: 7704
+ ENG: "A padded vest that takes the edge off hits, though armor-piercing rounds go straight through it."
+HeavyPlateDesc:
+ Id: 7705
+ ENG: "Steel plates worn over the body, stronger than a flak vest and harder for armor-piercing rounds to get through."
+CeramicVestDesc:
+ Id: 7706
+ ENG: "A vest of ceramic plates, tougher than steel and harder still to pierce."
+CompositeVestDesc:
+ Id: 7707
+ ENG: "Layered composite armor, stronger than ceramic and harder to pierce."
+CrystalWeaveDesc:
+ Id: 7708
+ ENG: "A mesh of grown crystal, the strongest armor a soldier can wear, the hardest to pierce and the heaviest."
+VehiclePlatingDesc:
+ Id: 7709
+ ENG: "Extra plates bolted onto a vehicle's hull."
+HeavyReactivePlatesDesc:
+ Id: 7710
+ ENG: "Reactive plates that blow outward when struck, blunting the hits a vehicle takes."
+CeramicHullPlatesDesc:
+ Id: 7711
+ ENG: "Ceramic plates for a vehicle's hull, tougher than reactive plates and harder to pierce. Their weight slows a vehicle, an airborne one most."
+CompositeHullPlatesDesc:
+ Id: 7712
+ ENG: "Layered composite plates for a vehicle's hull, stronger than ceramic and harder to pierce, and heavier still on an airborne vehicle."
+CrystalHullPlatesDesc:
+ Id: 7713
+ ENG: "Grown crystal plates, the strongest armor for a vehicle's hull and the hardest to pierce, though they weigh an airborne vehicle down badly."
+PersonalShieldDesc:
+ Id: 7714
+ ENG: "A personal energy shield that takes hits before they reach the soldier and recharges once it goes a moment without a hit."
+HeavyPersonalShieldDesc:
+ Id: 7715
+ ENG: "A stronger personal shield that takes far more punishment before it fails."
+VehicleShieldProjectorDesc:
+ Id: 7716
+ ENG: "A shield projector for ground and airborne vehicles that takes hits before they reach the hull and recharges once it goes a moment without a hit."
+HeavyVehicleShieldDesc:
+ Id: 7717
+ ENG: "A heavy shield for vehicles, far stronger than a projector but heavy enough to slow an airborne vehicle badly."
+GroundMedkitDesc:
+ Id: 7718
+ ENG: "Dressings and stimulants. In a fight, each soldier carrying one tends the squad's most wounded."
+FieldSurgeryKitDesc:
+ Id: 7719
+ ENG: "Cloned tissue and surgical tools that heal the squad's wounded in a fight far faster than a medkit."
+GroundRepairKitDesc:
+ Id: 7720
+ ENG: "Tools and spare parts. In a fight, each vehicle carrying one repairs the squad's most damaged vehicle."
+GroundGearScopeDesc:
+ Id: 7721
+ ENG: "A targeting scope that helps a soldier hit more often."
+GroundGearStabilizersDesc:
+ Id: 7722
+ ENG: "Gyroscopic stabilizers that let a vehicle aim as well on the move as standing still."
+GroundGearJumpJetsDesc:
+ Id: 7723
+ ENG: "Back-mounted jets that carry a soldier across the battlefield much faster than on foot."
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"
@@ -26783,7 +26849,7 @@ CodexGroundCombatSquadsShort:
  ENG: "What a troop is made of, and how strong it is"
 CodexGroundCombatSquadsText:
  Id: 100300
- ENG: "A troop is a squad: a group of soldiers, or a few tanks or creatures, that ships carry and land as one. Each member fights on its own, and the squad is gone when its last one falls.\n\n<color=Caption>Units</color>Every unit in a squad has its own HP, weapon and armor: its body's armor, plus whatever armor its team's pieces add. Infantry squads have twenty soldiers, tanks and drones four, and the larger creatures eight. Each unit has the HP its troop gives one unit, 10 for a Space Marine. A squad's firepower belongs to the squad: each unit fires his weapon only as often as his share allows, so a squad of twenty fires as hard as its troop's numbers say. A vehicle can have more than one weapon: each fires on its own, at a target of its own within its reach. In a fight each shot hits the unit it was aimed at, so several units can be wounded at once, and a hit stronger than the HP its unit has left wastes the rest, so heavy weapons waste much of theirs on soldiers. Landing injuries and boarding fights wound the weakest unit first.\n\n<color=Caption>Weapons</color>Rifles, the Plasma Thrower, the Basic Cannon and the Multibarrel Cannon aim at enemy troops first, and every other weapon at a squad or a combat building alike; each weapon's tooltip on the research screen says which. A weapon with an explosion radius, such as the Rocket Launcher, explodes where each shot lands, a miss just beyond that radius beside its target, and deals its full damage, soft or hard by each unit's kind and never critical, to every other enemy unit within that radius, airborne ones when it hits an airborne vehicle and ground ones otherwise, each taking 7% less for each level of its squad; its own side, its allies and combat buildings take none of it. Each weapon has an effective range, within which its shots hit at their full chance, and most have a longer maximum range: beyond the effective range they miss more often the further away the target is, down to half their chance at the maximum. A beam, such as the Fusion Beam Rifle or the Phasor Beam Rifle, burns its target for a while at a time: it rolls once to hit when it starts and deals its damage every second it stays on, and when its target falls a beam that hit swings to the enemy nearest where it stood, if one is within reach; it ends when none is, or when its target gets out of reach. Damage technologies make ground weapons hit harder, and the armor piercing technologies raise the armor piercing of kinetic ones, as they do for kinetic ship weapons: the Basic Rifle, the rail, magrail and hypervelocity weapons, the Basic Cannon, the Autocannon, the Mass Driver and the Multibarrel Cannon. Explosion radius technologies widen a ground weapon's explosion as they do a ship weapon's. The Armory shows armor piercing a technology raised, and an explosion radius one widened, in gold. Range technologies do not reach ground weapons.\n\n<color=Caption>Armor and critical hits</color>Armor, less the armor piercing of the weapon that fired, is taken off the damage of every hit, and a hit no stronger than the armor left does nothing, unless it is a critical hit, which ignores armor. Against a beam, armor is taken off each second of it, and a critical beam ignores armor for its whole run. Armor piercing 1 ignores 1 point of the target's armor, and adds nothing against less armor than that. Tanks, drones and combat buildings are armored, and a design can give each team an armor piece, infantry pieces for soldiers and vehicle pieces for vehicles. A piece adds to its squad's cost for every unit that wears it.\n\n<color=Caption>Speed</color>A unit walks at its body's speed plus the speed of what it carries: most weapons and pieces slow it a little and heavy ones more, while Jump Jets speed a soldier up. Each team walks at its own speed: the Armory shows a squad's speed from its slowest team to its fastest, and each team's own, with its other stats, in the table under the team cards. A design that would slow a team to nothing cannot be built: the colony's build list shows its name in red, and the Armory says why.\n\n<color=Caption>Shields</color>A gear piece can give its wearer a personal shield, and any piece can carry what another does: armor, a shield, healing, a change of speed, a better aim or a steady one on the move. A shield takes every hit first, a critical hit too, unless the weapon's shield penetration gets the hit past it, as it can past a ship's shields; armor piercing does nothing to it, and what gets through then meets armor. A spent shield recharges at its rate once it has gone its pause without taking a hit. Bombs, landing injuries and boarding fights spend shields first as well.\n\n<color=Caption>Medkits and repair kits</color>A gear piece can heal: in a tile's fight, every living unit carrying a medkit, or a repair kit on a vehicle, heals the most wounded living unit of its squad by its rate every second. Kits never bring the dead back, and heal nothing outside a fight.\n\n<color=Caption>Scopes and stabilizers</color>A Scope makes its wearer's weapons hit a quarter more often, never above a 100% chance. Stabilizers let a vehicle's weapons hit as often on the move as standing still.\n\n<color=Caption>Strength</color>A squad's strength sums up how hard it is to beat: its living units' HP, shields and healing, with their armor, together with the damage their weapons land in a typical fight. A squad that walks slowly, reaches less far, holds back at its weapons' maximum range or loses its aim on the move lands less of it. A fresh squad of Space Marines in their premade design with no bonuses has about 26. Better weapons, armor, shields, kits and scopes, more speed, damage technologies and experience raise it, and wounds and losses lower it. Bonuses to troop strength, from race traits, technologies and artifacts, give the units more HP.\n\n<color=Caption>Experience</color>A squad that destroys an enemy squad may gain a level, up to level 10: certain at level 0, and less likely at each level after. Each level gives its units more HP, more damage, a better chance of critical hits and a steadier aim on the move, and makes them harder for bombs to hit. Its level's tooltip gives the figures.\n\n<color=Caption>Healing</color>Troops on their own empire's colony heal every turn while no other empire's troops are on it: the wounded first, then dead units come back one at a time. Heavy bombing can hold it back. Troops aboard ships heal as Landing Troops describes.\n\n<color=Caption>On the research screen</color>A technology shows the ground weapons, armor and gear it unlocks among its other unlocks, each by its picture, or, if it has none, under your race's soldier, or under the Spider Tank if it is a vehicle's. Point at a weapon for its base damage per shot, or a beam's damage a second and how long it lasts, how often it fires, its range, its base armor piercing and shield penetration if it has any, how it changes its unit's speed if it does, what it aims at first and its base explosion radius if it has one, or at a piece for the armor and shield it adds, how its shield recharges, how much it heals, how it changes its wearer's speed, how much more often its wearer hits and whether it steadies its aim on the move; right-click the technology to see everything it unlocks."
+ ENG: "A troop is a squad: a group of soldiers, or a few tanks or creatures, that ships carry and land as one. Each member fights on its own, and the squad is gone when its last one falls.\n\n<color=Caption>Units</color>Every unit in a squad has its own HP, weapon and armor: its body's armor, plus whatever armor its team's pieces add. Infantry squads have twenty soldiers, tanks and drones four, and the larger creatures eight. Each unit has the HP its troop gives one unit, 10 for a Space Marine. A squad's firepower belongs to the squad: each unit fires his weapon only as often as his share allows, so a squad of twenty fires as hard as its troop's numbers say. A vehicle can have more than one weapon: each fires on its own, at a target of its own within its reach. In a fight each shot hits the unit it was aimed at, so several units can be wounded at once, and a hit stronger than the HP its unit has left wastes the rest, so heavy weapons waste much of theirs on soldiers. Landing injuries and boarding fights wound the weakest unit first.\n\n<color=Caption>Weapons</color>Rifles, the Plasma Thrower, the Basic Cannon and the Multibarrel Cannon aim at enemy troops first, and every other weapon at a squad or a combat building alike; the Armory shows which. A weapon with an explosion radius, such as the Rocket Launcher, explodes where each shot lands, a miss just beyond that radius beside its target, and deals its full damage, soft or hard by each unit's kind and never critical, to every other enemy unit within that radius, airborne ones when it hits an airborne vehicle and ground ones otherwise, each taking 7% less for each level of its squad; its own side, its allies and combat buildings take none of it. Each weapon has an effective range, within which its shots hit at their full chance, and most have a longer maximum range: beyond the effective range they miss more often the further away the target is, down to half their chance at the maximum. A beam, such as the Fusion Beam Rifle or the Phasor Beam Rifle, burns its target for a while at a time: it rolls once to hit when it starts and deals its damage every second it stays on, and when its target falls a beam that hit swings to the enemy nearest where it stood, if one is within reach; it ends when none is, or when its target gets out of reach. Damage technologies make ground weapons hit harder, and the armor piercing technologies raise the armor piercing of kinetic ones, as they do for kinetic ship weapons: the Basic Rifle, the rail, magrail and hypervelocity weapons, the Basic Cannon, the Autocannon, the Mass Driver and the Multibarrel Cannon. Explosion radius technologies widen a ground weapon's explosion as they do a ship weapon's. The Armory shows armor piercing a technology raised, and an explosion radius one widened, in gold. Range technologies do not reach ground weapons.\n\n<color=Caption>Armor and critical hits</color>Armor, less the armor piercing of the weapon that fired, is taken off the damage of every hit, and a hit no stronger than the armor left does nothing, unless it is a critical hit, which ignores armor. Against a beam, armor is taken off each second of it, and a critical beam ignores armor for its whole run. Armor piercing 1 ignores 1 point of the target's armor, and adds nothing against less armor than that. Tanks, drones and combat buildings are armored, and a design can give each team an armor piece, infantry pieces for soldiers and vehicle pieces for vehicles. A piece adds to its squad's cost for every unit that wears it.\n\n<color=Caption>Speed</color>A unit walks at its body's speed plus the speed of what it carries: most weapons and pieces slow it a little and heavy ones more, while Jump Jets speed a soldier up. Each team walks at its own speed: the Armory shows a squad's speed from its slowest team to its fastest, and each team's own, with its other stats, in the table under the team cards. A design that would slow a team to nothing cannot be built: the colony's build list shows its name in red, and the Armory says why.\n\n<color=Caption>Shields</color>A gear piece can give its wearer a personal shield, and any piece can carry what another does: armor, a shield, healing, a change of speed, a better aim or a steady one on the move. A shield takes every hit first, a critical hit too, unless the weapon's shield penetration gets the hit past it, as it can past a ship's shields; armor piercing does nothing to it, and what gets through then meets armor. A spent shield recharges at its rate once it has gone its pause without taking a hit. Bombs, landing injuries and boarding fights spend shields first as well.\n\n<color=Caption>Medkits and repair kits</color>A gear piece can heal: in a tile's fight, every living unit carrying a medkit, or a repair kit on a vehicle, heals the most wounded living unit of its squad by its rate every second. Kits never bring the dead back, and heal nothing outside a fight.\n\n<color=Caption>Scopes and stabilizers</color>A Scope makes its wearer's weapons hit a quarter more often, never above a 100% chance. Stabilizers let a vehicle's weapons hit as often on the move as standing still.\n\n<color=Caption>Strength</color>A squad's strength sums up how hard it is to beat: its living units' HP, shields and healing, with their armor, together with the damage their weapons land in a typical fight. A squad that walks slowly, reaches less far, holds back at its weapons' maximum range or loses its aim on the move lands less of it. A fresh squad of Space Marines in their premade design with no bonuses has about 26. Better weapons, armor, shields, kits and scopes, more speed, damage technologies and experience raise it, and wounds and losses lower it. Bonuses to troop strength, from race traits, technologies and artifacts, give the units more HP.\n\n<color=Caption>Experience</color>A squad that destroys an enemy squad may gain a level, up to level 10: certain at level 0, and less likely at each level after. Each level gives its units more HP, more damage, a better chance of critical hits and a steadier aim on the move, and makes them harder for bombs to hit. Its level's tooltip gives the figures.\n\n<color=Caption>Healing</color>Troops on their own empire's colony heal every turn while no other empire's troops are on it: the wounded first, then dead units come back one at a time. Heavy bombing can hold it back. Troops aboard ships heal as Landing Troops describes.\n\n<color=Caption>On the research screen</color>A technology shows the ground weapons, armor and gear it unlocks among its other unlocks, each by its picture, or, if it has none, under the soldier or vehicle of your race that carries it. Point at one for a short description of what it is; its numbers are in the Armory. Right-click the technology to see everything it unlocks."
 CodexGroundCombatTaking:
  Id: 100301
  ENG: "Taking a Planet"

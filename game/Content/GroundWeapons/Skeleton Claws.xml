@@ -2,6 +2,7 @@
 <Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <UID>Skeleton Claws</UID>
   <NameIndex>7334</NameIndex>
+  <GroundDescriptionIndex>7702</GroundDescriptionIndex>
   <GroundDamageSoft>4</GroundDamageSoft>
   <GroundDamageHard>11</GroundDamageHard>
   <HitChance>40</HitChance>

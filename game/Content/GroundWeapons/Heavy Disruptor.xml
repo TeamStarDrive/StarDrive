@@ -5,6 +5,7 @@
 
   <UID>Heavy Disruptor</UID>
   <NameIndex>7623</NameIndex>
+  <GroundDescriptionIndex>7690</GroundDescriptionIndex>
   <GroundDamageSoft>15</GroundDamageSoft>
   <GroundDamageHard>70</GroundDamageHard>
   <GroundArmorPiercing>2</GroundArmorPiercing>

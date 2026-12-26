@@ -546,10 +546,5 @@ public class GroundAimTests : StarDriveTest
             screen.Dispose();
             UState.Paused = paused;
         }
-        Assert.AreEqual(string.Format(Localizer.Token(GameText.GroundGearHitChance), "25"), UnlockItem.GroundGearStats(Piece("Scope")),
-                        "the research screen says how much more often the Scope's wearer hits");
-        Assert.AreEqual("Its wearer's weapons hit 25% more often, never above a 100% chance.", UnlockItem.GroundGearStats(Piece("Scope")));
-        StringAssert.StartsWith(UnlockItem.GroundGearStats(Piece("Stabilizers")), Localizer.Token(GameText.GroundGearStabilized),
-                                "and that the Stabilizers steady the aim");
     }
 }

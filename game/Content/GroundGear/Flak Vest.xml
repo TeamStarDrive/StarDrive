@@ -2,6 +2,7 @@
 <GroundGear>
   <UID>Flak Vest</UID>
   <NameIndex>7459</NameIndex>
+  <DescriptionIndex>7704</DescriptionIndex>
   <Group>Armor</Group>
   <GroundMount>I</GroundMount>
   <Armor>1</Armor>

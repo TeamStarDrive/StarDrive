@@ -8,6 +8,7 @@ namespace Ship_Game
     {
         public string UID;
         public int NameIndex;
+        public int DescriptionIndex;
         public string Group;
         [XmlElement("GroundMount")] public string GroundMountLetters;
         [XmlIgnore] public GroundMount GroundMount;
@@ -28,6 +29,8 @@ namespace Ship_Game
         [XmlIgnore] public string DebugSourceFile;
 
         [XmlIgnore] public string DisplayName => NameIndex > 0 && Localizer.Contains(NameIndex) ? Localizer.Token(NameIndex) : UID;
+
+        [XmlIgnore] public string Description => DescriptionIndex > 0 && Localizer.Contains(DescriptionIndex) ? Localizer.Token(DescriptionIndex) : "";
 
         [XmlIgnore] public SubTexture PictureTexture => Picture.NotEmpty() ? ResourceManager.TextureOrNull(Picture) : null;
 

@@ -370,9 +370,6 @@ public class SoftHardDamageTests : StarDriveTest
     public void TheScreensShowSoftAndHardDamageAsSoftSlashHard()
     {
         WeaponTemplate rifle = AddWeapon(Gun, soft: 3f, hard: 7f, GroundMount.Infantry, delay: 1f);
-        StringAssert.StartsWith(UnlockItem.GroundWeaponStats(rifle), "Ground weapon: 3 / 7 damage per shot (soft/hard),",
-                                "the research popup (3374)");
-
         var rows = new Map<GameText, string>();
         ArmoryScreen.WeaponStatRows(rifle, Player, (label, value, _) => rows.Add(label, value), forBuilding: false);
         Assert.AreEqual("3 / 7", rows[GameText.ItemDamagePerShot], "the Armory's damage per shot");

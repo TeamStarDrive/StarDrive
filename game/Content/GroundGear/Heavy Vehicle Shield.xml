@@ -2,6 +2,7 @@
 <GroundGear>
   <UID>Heavy Vehicle Shield</UID>
   <NameIndex>7502</NameIndex>
+  <DescriptionIndex>7717</DescriptionIndex>
   <Group>Shield</Group>
   <GroundMount>VA</GroundMount>
   <ShieldPowerMax>80</ShieldPowerMax>

@@ -5,6 +5,7 @@
 
   <UID>Hypervelocity Cannon</UID>
   <NameIndex>7314</NameIndex>
+  <GroundDescriptionIndex>7695</GroundDescriptionIndex>
   <GroundDamageSoft>38</GroundDamageSoft>
   <GroundDamageHard>80</GroundDamageHard>
   <HitChance>60</HitChance>

@@ -5,6 +5,7 @@
 
   <UID>Polaron Cannon</UID>
   <NameIndex>7327</NameIndex>
+  <GroundDescriptionIndex>7697</GroundDescriptionIndex>
   <GroundDamageSoft>14</GroundDamageSoft>
   <GroundDamageHard>50</GroundDamageHard>
   <HitChance>65</HitChance>

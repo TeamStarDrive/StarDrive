@@ -2,6 +2,7 @@
 <GroundGear>
   <UID>Heavy Reactive Plates</UID>
   <NameIndex>7468</NameIndex>
+  <DescriptionIndex>7710</DescriptionIndex>
   <Group>Armor</Group>
   <GroundMount>VA</GroundMount>
   <Armor>10</Armor>

@@ -3,6 +3,7 @@
   <Tag_Beam>true</Tag_Beam>
   <UID>Phasor Beam Rifle</UID>
   <NameIndex>7528</NameIndex>
+  <GroundDescriptionIndex>7685</GroundDescriptionIndex>
   <GroundDamageSoft>10</GroundDamageSoft>
   <GroundDamageHard>40</GroundDamageHard>
   <HitChance>80</HitChance>

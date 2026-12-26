@@ -2,6 +2,7 @@
 <Weapon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <UID>Antlion Mandibles</UID>
   <NameIndex>7310</NameIndex>
+  <GroundDescriptionIndex>7701</GroundDescriptionIndex>
   <GroundDamageSoft>8</GroundDamageSoft>
   <GroundDamageHard>18</GroundDamageHard>
   <HitChance>45</HitChance>

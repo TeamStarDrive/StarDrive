@@ -2,6 +2,7 @@
 <GroundGear>
   <UID>Stabilizers</UID>
   <NameIndex>7536</NameIndex>
+  <DescriptionIndex>7722</DescriptionIndex>
   <GroundMount>VA</GroundMount>
   <Stabilized>true</Stabilized>
   <GroundCost>4</GroundCost>

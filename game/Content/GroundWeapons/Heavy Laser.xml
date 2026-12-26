@@ -5,6 +5,7 @@
 
   <UID>Heavy Laser</UID>
   <NameIndex>7313</NameIndex>
+  <GroundDescriptionIndex>7693</GroundDescriptionIndex>
   <GroundDamageSoft>21</GroundDamageSoft>
   <GroundDamageHard>45</GroundDamageHard>
   <HitChance>60</HitChance>

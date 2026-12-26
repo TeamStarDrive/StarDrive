@@ -5,6 +5,7 @@
 
   <UID>Rocket Launcher</UID>
   <NameIndex>7333</NameIndex>
+  <GroundDescriptionIndex>7689</GroundDescriptionIndex>
   <GroundDamageSoft>10</GroundDamageSoft>
   <GroundDamageHard>65</GroundDamageHard>
   <HitChance>50</HitChance>

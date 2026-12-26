@@ -13,8 +13,8 @@ namespace UnitTests.Troops;
 /// <summary>
 /// Every ground weapon and every armor and gear piece has a GroundSpeed, the points it adds to the speed of the unit
 /// carrying it: negative slows, positive speeds up. A unit's speed is its body's plus all of its weapons' and pieces',
-/// never below 0, and a unit at 0 stays where it stands and fires from there. The Armory and the research screen show
-/// each item's speed. The AI's automatic design skips any weapon or piece that would bring a unit's speed to 0, unless
+/// never below 0, and a unit at 0 stays where it stands and fires from there. The Armory shows each item's speed.
+/// The AI's automatic design skips any weapon or piece that would bring a unit's speed to 0, unless
 /// its body stands still anyway.
 /// </summary>
 [TestClass]
@@ -256,20 +256,10 @@ public class GroundSpeedTests : StarDriveTest
         Enemy.UnlockEmpireGroundGear(Lead);
         Assert.IsTrue(WearsPiece(Enemy.ReferenceTroopDesign("Spider Tank"), 0, Lead), "setup: the AI wears it on a ground vehicle");
         Assert.IsFalse(WearsPiece(Enemy.ReferenceTroopDesign("Federation Gunship"), 0, Lead), "and never on an airborne one, where it would stop it");
-        Piece(Lead).Armor = 0;
-
-        Piece(Lead).AirborneSpeed = -3f;
-        StringAssert.Contains(UnlockItem.GroundGearStats(Piece(Lead)), string.Format(Localizer.Token(GameText.GroundAirborneSlows), "3"),
-                              "the research screen gives a different airborne speed");
-        StringAssert.Contains(UnlockItem.GroundWeaponStats(Weapon(LightCannon)), Localizer.Token(GameText.GroundAirborneSameSpeed),
-                              "including none");
-        Piece(Lead).AirborneSpeed = float.NaN;
-        Assert.IsFalse(UnlockItem.GroundGearStats(Piece(Lead)).Contains(Localizer.Token(GameText.GroundAirborneSlows).Split('{')[0].Trim()),
-                       "and no airborne sentence when it has none");
     }
 
     [TestMethod]
-    public void TheArmoryAndTheResearchScreenShowEachItemsSpeed()
+    public void TheArmoryShowsEachItemsSpeed()
     {
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
@@ -309,13 +299,6 @@ public class GroundSpeedTests : StarDriveTest
             screen.Dispose();
             UState.Paused = paused;
         }
-
-        string slows = string.Format(Localizer.Token(GameText.GroundGearSlows), (-Weapon("Rail Rifle").GroundSpeed).String(2));
-        StringAssert.Contains(UnlockItem.GroundWeaponStats(Weapon("Rail Rifle")), slows, "the research screen gives a weapon's speed");
-        string slowsStart = Localizer.Token(GameText.GroundGearSlows).Split('{')[0];
-        Assert.IsFalse(UnlockItem.GroundWeaponStats(Weapon("Basic Rifle")).Contains(slowsStart), "and none for a weapon without one");
-        Assert.AreEqual(string.Format(Localizer.Token(GameText.GroundGearSpeedsUp), "3"), UnlockItem.GroundGearStats(Piece(Jets)),
-                        "and a piece's, slowing or speeding up");
     }
 
     [TestMethod]

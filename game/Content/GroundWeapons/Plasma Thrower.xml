@@ -5,6 +5,7 @@
 
   <UID>Plasma Thrower</UID>
   <NameIndex>7326</NameIndex>
+  <GroundDescriptionIndex>7688</GroundDescriptionIndex>
   <GroundDamageSoft>5</GroundDamageSoft>
   <GroundDamageHard>10</GroundDamageHard>
   <HitChance>60</HitChance>

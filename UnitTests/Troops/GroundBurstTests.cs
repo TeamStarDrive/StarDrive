@@ -366,7 +366,7 @@ public class GroundBurstTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheArmoryAndTheResearchScreenShowAWeaponsExplosionRadius()
+    public void TheArmoryShowsAWeaponsExplosionRadius()
     {
         var rows = new Map<GameText, string>();
         ArmoryScreen.WeaponStatRows(ResourceManager.GetGroundWeaponOrNull(Blast), Player, (label, value, _) => rows[label] = value, forBuilding: false);
@@ -375,11 +375,6 @@ public class GroundBurstTests : StarDriveTest
         rows.Clear();
         ArmoryScreen.WeaponStatRows(ResourceManager.GetGroundWeaponOrNull(Plain), Player, (label, value, _) => rows[label] = value, forBuilding: false);
         Assert.IsFalse(rows.ContainsKey(GameText.ItemExplosionRadius), "and none for a weapon with no radius");
-
-        string burst = string.Format(Localizer.Token(GameText.GroundWeaponBursts), "10");
-        Assert.IsTrue(UnlockItem.GroundWeaponStats(ResourceManager.GetGroundWeaponOrNull(Blast)).Contains(burst),
-                      "the research screen's tooltip says how far its shots burst");
-        Assert.IsFalse(UnlockItem.GroundWeaponStats(ResourceManager.GetGroundWeaponOrNull(Plain)).Contains(burst), "and says nothing of it for one that does not");
 
         AssertEqual(0.001f, ArmoryScreen.WeaponRowHeight, ArmoryScreen.WeaponRowStep(10, 333f), "the Armory's rows keep their height while they fit");
         Assert.IsTrue(ArmoryScreen.WeaponRowStep(16, 333f) * 16 <= 333f, "and close up to fit when a weapon has more, as at 1680x1050");

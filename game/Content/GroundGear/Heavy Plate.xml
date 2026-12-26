@@ -2,6 +2,7 @@
 <GroundGear>
   <UID>Heavy Plate</UID>
   <NameIndex>7461</NameIndex>
+  <DescriptionIndex>7705</DescriptionIndex>
   <Group>Armor</Group>
   <GroundMount>I</GroundMount>
   <Armor>2</Armor>
