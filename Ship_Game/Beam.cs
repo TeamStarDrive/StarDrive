@@ -77,6 +77,7 @@ namespace Ship_Game
         public VertexPositionNormalTexture[] Vertices = new VertexPositionNormalTexture[4];
         public int[] Indexes = new int[6];
         float BeamZ;
+        public float BeamHeight => BeamZ;
         public bool Infinite;
         VertexDeclaration QuadVertexDecl;
         float Displacement = 1f;
@@ -177,6 +178,12 @@ namespace Ship_Game
                     base.Die(source, cleanupOnly);
                 }
             }
+        }
+
+        protected virtual void GoOut()
+        {
+            Die(null, false);
+            Duration = 0f;
         }
 
         public static void UpdateBeamEffect(UniverseScreen u)
@@ -340,8 +347,7 @@ namespace Ship_Game
             // a beam goes out at once when its emitter is destroyed or unpowered, or its ship dies, runs out of power or comes apart
             if (Module == null || !Module.Active || !Module.Powered || Owner?.Active != true || Owner.Dying || Owner.OutOfPower || Owner.Dismantling)
             {
-                Die(null, false);
-                Duration = 0f;
+                GoOut();
                 return;
             }
 
@@ -356,15 +362,13 @@ namespace Ship_Game
             if (Owner.PowerCurrent < 0f)
             {
                 Owner.PowerCurrent = 0f;
-                Die(null, false);
-                Duration = 0f;
+                GoOut();
                 return;
             }
 
             if (Owner.engineState == Ship.MoveState.Warp || TargetShip?.engineState == Ship.MoveState.Warp)
             {
-                Die(null, false);
-                Duration = 0f;
+                GoOut();
                 return;
             }
 

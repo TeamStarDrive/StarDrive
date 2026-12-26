@@ -154,7 +154,11 @@ namespace Ship_Game
             Projectiles.AddRange(projectiles);
             Objects.AddRange(projectiles);
             foreach (Projectile projectile in projectiles)
+            {
                 projectile.ReinsertSpatial = true;
+                if (projectile is ChainBeam)
+                    ChainBoltBorn();
+            }
         }
 
         public void Clear()
@@ -168,6 +172,7 @@ namespace Ship_Game
             Ships.ClearAndApplyChanges();
             Projectiles.ClearAndApplyChanges();
             Objects.ClearAndApplyChanges();
+            ChainBoltsAlive = 0;
             lock (Touchdowns)
                 Touchdowns.Clear();
 
@@ -219,6 +224,8 @@ namespace Ship_Game
 
                 // trigger all Hit events
                 Spatial.CollideAll(timeStep, showCollisions: UState.Debug);
+
+                FireChainPulses();
                 
                 // update empire borders after ships were moved
                 // TODO: this should be split into two stages
@@ -453,6 +460,39 @@ namespace Ship_Game
 
             foreach (Ship ship in touchdowns)
                 ship.HandOverAfterTouchdown();
+        }
+
+        // chain lightning bolts with a pulse due, queued from the parallel projectile update
+        readonly Array<ChainBeam> DueChainPulses = new();
+        int ChainBoltsAlive; // bolts are fired and end on the parallel updates
+        public bool HasChainBolts => ChainBoltsAlive > 0;
+        internal void ChainBoltBorn() => System.Threading.Interlocked.Increment(ref ChainBoltsAlive);
+        internal void ChainBoltDied() => System.Threading.Interlocked.Decrement(ref ChainBoltsAlive);
+        static readonly IComparer<ChainBeam> ByBoltId = Comparer<ChainBeam>.Create((a, b) => a.Id.CompareTo(b.Id));
+
+        public void QueueChainPulse(ChainBeam bolt)
+        {
+            lock (DueChainPulses)
+                DueChainPulses.Add(bolt);
+        }
+
+        public void FireChainPulses()
+        {
+            if (DueChainPulses.Count == 0)
+                return;
+            try
+            {
+                if (DueChainPulses.Count > 1) // in bolt order, not the order the parallel update queued them
+                    DueChainPulses.Sort(ByBoltId);
+                for (int i = 0; i < DueChainPulses.Count; ++i)
+                    DueChainPulses[i].FireDuePulses();
+            }
+            finally
+            {
+                for (int i = 0; i < DueChainPulses.Count; ++i)
+                    DueChainPulses[i].Queued = false; // those after one that threw queue again next step
+                DueChainPulses.Clear();
+            }
         }
 
         void UpdateAllProjectiles(FixedSimTime timeStep)

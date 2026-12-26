@@ -63,6 +63,7 @@ namespace Ship_Game
 
         public ParticleManager Particles;
         LightPillarRenderer LightPillars;
+        ChainLightningRenderer ChainLightning; // chain lightning bolts, drawn after the other beams
         public readonly CargoShuttles CargoShuttles = new();
         public readonly ModuleListMemory ShipyardModuleList = new();
 
@@ -799,6 +800,7 @@ namespace Ship_Game
             Mem.Dispose(ref PostDistortTarget);
             Mem.Dispose(ref Particles);
             Mem.Dispose(ref LightPillars);
+            Mem.Dispose(ref ChainLightning);
             Mem.Dispose(ref Shields);
             Mem.Dispose(ref aw);
             Mem.Dispose(ref ExoticBonusesWindow);
