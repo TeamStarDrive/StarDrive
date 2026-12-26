@@ -64,8 +64,7 @@ namespace Ship_Game
         {
             return m.IsMiningBay && p.DisableMiningOps
                 || m.ResearchPerTurn > 0 && p.DisableResearchStations
-                || m.Salvage && !p.SalvageOps
-                || m.IsHabitatModule && !p.OrbitalHabitats;
+                || m.Salvage && !p.SalvageOps;
         }
 
         bool ShouldBeFiltered(ShipModule m)

@@ -8,6 +8,7 @@ using SDUtils;
 using Ship_Game.Audio;
 using Ship_Game.GameScreens;
 using Ship_Game.GameScreens.DiplomacyScreen;
+using Ship_Game.UI;
 using Ship_Game.Utils;
 using SynapseGaming.LightingSystem.Core;
 using SynapseGaming.LightingSystem.Lights;
@@ -447,7 +448,8 @@ namespace Ship_Game
                     ToolTip.SuppressNewTips = !screen.DidHandleInput;
                     try
                     {
-                        screen.Draw(batch, DrawLoopTime);
+                        using (UIScale.Enter(screen))
+                            screen.Draw(batch, DrawLoopTime);
                     }
                     catch (ObjectDisposedException e)
                     {
@@ -462,6 +464,8 @@ namespace Ship_Game
                             ? $" [DeviceRemovedReason: {TryGetDeviceRemovedReason(GraphicsDevice) ?? "(unavailable)"}]"
                             : "";
                         Log.Error(e, $"Draw Screen failed: {screen.GetType().GetTypeName()}{extra}");
+                        try { GameBase.DrawToScreen(GraphicsDevice); }
+                        catch (Exception unbind) { Log.Error(unbind, "Draw Screen failed: could not unbind its render target"); }
                         if (!batch.SafeEnd())
                         {
                             Log.Error("Draw Screen fatal error: batch end failed");
@@ -510,7 +514,7 @@ namespace Ship_Game
         public void FadeBackBufferToBlack(int alpha)
         {
             SpriteBatch.SafeBegin();
-            SpriteBatch.Draw(ResourceManager.Blank, new Rectangle(0, 0, GameBase.ScreenWidth, GameBase.ScreenHeight), new Color((byte)0, (byte)0, (byte)0, (byte)alpha));
+            SpriteBatch.Draw(ResourceManager.Blank, new SDGraphics.RectF(0, 0, UIScale.ScreenSize.X, UIScale.ScreenSize.Y), new Color((byte)0, (byte)0, (byte)0, (byte)alpha));
             SpriteBatch.SafeEnd();
         }
 
@@ -839,7 +843,8 @@ namespace Ship_Game
                 screen.DidHandleInput = !otherScreenHasFocus && !screen.IsExiting && !inputCaptured;
                 if (screen.DidHandleInput)
                 {
-                    inputCaptured = screen.HandleInput(input);
+                    using (UIScale.Enter(screen))
+                        inputCaptured = screen.HandleInput(input);
                     if (screen.IsDisposed)
                         continue; // HandleInput is allowed to Dispose this screen
                 }
@@ -880,7 +885,10 @@ namespace Ship_Game
             foreach (GameScreen screen in backToFront)
             {
                 if (screen.Visible)
-                    screen.Update(elapsed, isTopMost: screen == topMost);
+                {
+                    using (UIScale.Enter(screen))
+                        screen.Update(elapsed, isTopMost: screen == topMost);
+                }
             }
         }
 

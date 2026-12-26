@@ -2,6 +2,7 @@ using System;
 using Vector2 = SDGraphics.Vector2;
 using XnaInput = Microsoft.Xna.Framework.Input;
 using SDGraphics.Input;
+using Ship_Game.UI;
 
 namespace Ship_Game
 {
@@ -16,10 +17,11 @@ namespace Ship_Game
 
     public class DefaultInputProvider : IInputProvider
     {
-        public XnaInput.MouseState GetMouse()
+        public XnaInput.MouseState GetMouse() => ToScreen(XnaInput.Mouse.GetState());
+
+        internal static XnaInput.MouseState ToScreen(XnaInput.MouseState m)
         {
-            XnaInput.MouseState m = XnaInput.Mouse.GetState();
-            if (GameBase.ScreenTarget == null)
+            if (!GameBase.Stretched)
                 return m;
             (int x, int y) = GameBase.WindowToScreen(m.X, m.Y);
             return new XnaInput.MouseState(x, y, m.ScrollWheelValue,
@@ -55,8 +57,9 @@ namespace Ship_Game
         }
 
         // Mouse position
-        public Vector2 CursorPosition { get; private set; }
-        public Vector2 PrevCursorPos { get; private set; }
+        public Vector2 CursorPosition => ScreenCursorPos / UIScale.Current;
+        public Vector2 PrevCursorPos => ScreenPrevCursorPos / UIScale.Current;
+        Vector2 ScreenCursorPos, ScreenPrevCursorPos;
         public Vector2 CursorDirection => PrevCursorPos.DirectionToTarget(CursorPosition);
         public Vector2 CursorVelocity  => PrevCursorPos - CursorPosition;
         public float CursorX => CursorPosition.X;
@@ -273,7 +276,7 @@ namespace Ship_Game
             GamepadPrev = GamepadCurr;
             MousePrev   = MouseCurr;
             ScrollWheelPrev = MouseCurr.ScrollWheelValue;
-            PrevCursorPos = CursorPosition;
+            ScreenPrevCursorPos = ScreenCursorPos;
 
             MouseCurr = Provider.GetMouse();
             KeysCurr = Provider.GetKeyboard();
@@ -281,8 +284,8 @@ namespace Ship_Game
 
             MouseX = MouseCurr.X;
             MouseY = MouseCurr.Y;
-            CursorPosition = new Vector2(MouseX, MouseY);
-            MouseMoved = CursorPosition.Distance(PrevCursorPos) > 1;
+            ScreenCursorPos = new Vector2(MouseX, MouseY);
+            MouseMoved = ScreenCursorPos.Distance(ScreenPrevCursorPos) > 1;
 
             UpdateDoubleClick(elapsed);
             UpdateHolding(elapsed);

@@ -15,7 +15,7 @@ namespace Ship_Game
     {
         public readonly Graphics.Font Font;
         public readonly LocalizedText Text;
-        public readonly LocalizedText Tooltip;
+        public LocalizedText Tooltip;
         Ref<bool> Binding;
 
         public Action<UICheckBox> OnChange;

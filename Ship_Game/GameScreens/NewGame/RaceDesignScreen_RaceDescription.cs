@@ -165,6 +165,7 @@ namespace Ship_Game
                 b.Plural(GameText.AreNaturalSailorsAndShipwrights); // | HUMANS | are natural sailors and shipwrights
             }
             DescriptionTextList.SetLines(b.ToString(), DescriptionTextFont, Color.White);
+            AddSelectedTraitsSummary();
         }
 
     

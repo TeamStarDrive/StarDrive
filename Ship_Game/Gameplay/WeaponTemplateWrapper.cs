@@ -132,6 +132,28 @@ namespace Ship_Game.Gameplay
         public bool PlaySoundOncePerSalvo => T.PlaySoundOncePerSalvo;
         public int SalvoSoundInterval => T.SalvoSoundInterval;
 
+        // chain lightning, see WeaponTemplate
+        public bool ChainLightning => T.ChainLightning;
+        public int ChainPulses => T.ChainPulses;
+        public float ChainPulseInterval => T.ChainPulseInterval;
+        public int ChainsPerPulse => T.ChainsPerPulse;
+        public int ChainJumps => T.ChainJumps;
+        public float ChainFalloff => T.ChainFalloff;
+        public float ChainJumpRange => T.ChainJumpRange;
+        public Microsoft.Xna.Framework.Color ChainBoltColor => T.ChainBoltColor;
+        public float ChainGrowTime => T.ChainGrowTime;
+        public float ChainJumpGrowTime => T.ChainJumpGrowTime;
+        public float ChainCurve => T.ChainCurve;
+        public float ChainRoughness => T.ChainRoughness;
+        public int ChainStrands => T.ChainStrands;
+        public int ChainForks => T.ChainForks;
+        public float ChainRestrikes => T.ChainRestrikes;
+        public float ChainAfterglow => T.ChainAfterglow;
+        public string ChainTexture => T.ChainTexture;
+        public Microsoft.Xna.Framework.Color ChainStrandBoltColor => T.ChainStrandBoltColor;
+        public float ChainImpact => T.ChainImpact;
+        public float ChainStrandThickness => T.ChainStrandThickness;
+
         // STAT Generated automatically after all weapons are loaded
         public float DamagePerSecond => T.DamagePerSecond;
 

@@ -1259,8 +1259,7 @@ namespace Ship_Game
         public void UpdateHabitats()
         {
             float bonus = 0, food = 0, credits = 0, research = 0;
-            bool habitatsOn = Universe?.P.OrbitalHabitats == true;
-            for (int i = 0; habitatsOn && i < OrbitalStations.Count; i++)
+            for (int i = 0; i < OrbitalStations.Count; i++)
             {
                 Ship s = OrbitalStations[i];
                 if (s.Active && s.ShipData.IsHabitat && s.Loyalty == Owner)

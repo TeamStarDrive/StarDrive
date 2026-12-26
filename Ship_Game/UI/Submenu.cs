@@ -114,6 +114,15 @@ public class Submenu : UIPanel
 
     public override void PerformLayout()
     {
+        RectF oldClientArea = ClientArea;
+        LayoutSelfAndChildren();
+
+        if (!ClientArea.Equals(oldClientArea))
+            LayoutSelfAndChildren();
+    }
+
+    void LayoutSelfAndChildren()
+    {
         base.PerformLayout();
 
         if (Background != null)

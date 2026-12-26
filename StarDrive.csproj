@@ -133,6 +133,7 @@
     <Compile Include="Ship_Game\Debug\Page\KeptFleetsDebug.cs" />
     <Compile Include="Ship_Game\Empire_Espionage.cs" />
     <Compile Include="Ship_Game\Empire_Find.cs" />
+    <Compile Include="Ship_Game\Empire_ChainLightning.cs" />
     <Compile Include="Ship_Game\Empire_Patrols.cs" />
     <Compile Include="Ship_Game\Espionage\Espionage.cs" />
     <Compile Include="Ship_Game\Espionage\InfiltrationOpsCounterEspionage.cs" />
@@ -353,6 +354,7 @@
     <Compile Include="Ship_Game\Graphics\Particles\ParticleVertexBufferShared.cs" />
     <Compile Include="Ship_Game\Graphics\RenderStates.cs" />
     <Compile Include="Ship_Game\Graphics\LightPillarRenderer.cs" />
+    <Compile Include="Ship_Game\Graphics\ChainLightningRenderer.cs" />
     <Compile Include="Ship_Game\Graphics\FluorescentLight.cs" />
     <Compile Include="Ship_Game\Graphics\MemoryPressure.cs" />
     <Compile Include="Ship_Game\Graphics\RenderTargets.cs" />
@@ -857,6 +859,7 @@
     <Compile Include="Ship_Game\SortButton.cs" />
     <Compile Include="Ship_Game\Universe\EmpireUIOverlay.cs" />
     <Compile Include="Ship_Game\Beam.cs" />
+    <Compile Include="Ship_Game\ChainBeam.cs" />
     <Compile Include="Ship_Game\StoryAndEvents\History.cs" />
     <Compile Include="Ship_Game\Universe\SolarBodies\PlanetListScreen.cs" />
     <Compile Include="Ship_Game\Universe\SolarBodies\PlanetScreen.cs" />
@@ -994,6 +997,7 @@
     <Compile Include="Ship_Game\Graphics\Particles\ParticleEmitter.cs" />
     <Compile Include="Ship_Game\StoryAndEvents\MarkovNameGenerator.cs" />
     <Compile Include="Ship_Game\UI\Fonts.cs" />
+    <Compile Include="Ship_Game\UI\UIScale.cs" />
     <Compile Include="Ship_Game\StoryAndEvents\RandomEventManager.cs" />
     <Compile Include="Ship_Game\DropOptions.cs" />
     <Compile Include="Ship_Game\Debug\DebugPrimitives.cs" />

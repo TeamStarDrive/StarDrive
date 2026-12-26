@@ -25,7 +25,6 @@ public class HabitatGovernorTests : StarDriveTest
     {
         LoadStarterShips(Platform, HabitatName, "TEST_HabitatFarm", "Terran Constructor");
         CreateUniverseAndPlayerEmpire();
-        UState.P.OrbitalHabitats = true;
         Player.ClearShipsWeCanBuild();
         UnlockAllTechsForShip(Player, Platform);
         Habitat = ResourceManager.Ships.GetDesign(HabitatName);
@@ -419,19 +418,6 @@ public class HabitatGovernorTests : StarDriveTest
     }
 
     [TestMethod]
-    public void WithTheRuleOffTheGovernorIgnoresHabitats()
-    {
-        ReadyToBuildHabitat();
-        UState.P.OrbitalHabitats = false;
-        Colony.DoGoverning();
-        AssertEqual(0, HabitatsQueued, "with the Orbital Habitats rule off no colony builds a habitat");
-        Assert.IsNull(ShipBuilder.PickHabitat(Player), "nor picks a habitat design");
-        UState.P.OrbitalHabitats = true;
-        Colony.DoGoverning();
-        AssertEqual(1, HabitatsQueued, "with the rule on, it builds one");
-    }
-
-    [TestMethod]
     public void AGovernorThatDoesNotManageOrbitalsStillBuildsHabitats()
     {
         ReadyToBuildHabitat();
@@ -531,19 +517,5 @@ public class HabitatGovernorTests : StarDriveTest
         g.MaxHabitatPopPerPlanet = 1000;
         AddHabitat();
         Assert.IsNull(ShipBuilder.PickHabitat(Player, Colony), "with every cap full no habitat is worth building here");
-    }
-
-    [TestMethod]
-    public void WithTheRuleOffAHabitatsUpkeepIsSpaceDefense()
-    {
-        Ship habitat = AddHabitat();
-        float upkeep = habitat.GetMaintCost(Player);
-        CountOrbitalUpkeep();
-        AssertEqual(0.001f, upkeep, Colony.HabitatMaintenance, "setup: with the rule on its upkeep is civilian");
-
-        UState.P.OrbitalHabitats = false;
-        CountOrbitalUpkeep();
-        AssertEqual(0f, Colony.HabitatMaintenance, "with the rule off it is not");
-        AssertEqual(0.001f, upkeep, Colony.SpaceDefMaintenance, "but space defense, like any orbital");
     }
 }
