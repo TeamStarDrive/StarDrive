@@ -1909,6 +1909,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3865 | The probe counts an invasion for each planet an AI task asks troop strength for, open while the task lives, as its fleet goes on to the next planet before the last one falls: the strength asked is the task's last ask for that planet before its first squad lands there, the strength landed is the rated strength of the squads that land there, each credited to the task that sent its troop ship or its carrier, noted while the ship flies in, as a fleet lets go of a ship once it starts landing, else to the empire's invasion of that planet; it is won once the planet is the empire's while it is open (2026-12-26). |
 | 3866 | The probe counts a wounded squad waiting while it stands below full health on its own planet out of a fight, every turn, and records its wait in turns once it heals there; a wait ended by a fight, a launch or its death is not recorded (2026-12-26). |
 | 3867 | 3789's rotation: `PROBE_PLAYER=all` takes the major races in the race screen's order, the Federation first, galaxy n locking out the n-th in turn, so 20 galaxies lock out the first four races three times and the other four twice (2026-12-26). |
+| 3869 | A: step 4d's notes from phase 5's review are left as they are, measured on the Debug build: a full field of 35 squads a side costs 0.19 ms a sim step, 35 squads against the combat buildings alone 0.06 to 0.11 ms, an owner and its ally sharing a planet at peace 0.04 ms, the combat screen on the full field 0.02 ms to update and 1.8 ms to draw a frame, and an empire's automatic designs and ground ratings are rebuilt about 135 times in a galaxy of 1,500 turns, at 2.5 to 4 ms each, 47 ms with every ground weapon and piece unlocked. B did them anyway (Gilad, 2026-12-26). |
+| 3870 | A: `UnitTests/Troops/GroundFightPerformanceTests.cs` keeps these timings, run by a plain local test run and skipped on AppVeyor, as the chain lightning's are (Gilad, 2026-12-26). |
 
 ## How ground combat worked before Saturn
 
@@ -2979,7 +2981,8 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   that lose their duels against the automatic design while the rating calls them even, and by race how often the
   automatic design wins; and the AI's expected losses counting the planet's intercept chance where a troop ship faces 5
   points more (3777).
-- [ ] **4d. Performance** (3561), the phase 5 PR review's notes, on a full field of 35 squads a side:
+- [ ] **4d. Performance** (3561), the phase 5 PR review's notes, on a full field of 35 squads a side, timed by
+  `GroundFightPerformanceTests` (3870) and left as they are, none costing enough to change (3869):
   - Ground weapons and pieces looked up by name for every unit every tick (`Troop.SpeedOf`, `UnitWeapon`,
     `HealInFight` for every wounded squad, a beam's weapon each tick): resolve them once per unit, or keep the stats
     they give.

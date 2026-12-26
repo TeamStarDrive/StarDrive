@@ -276,6 +276,7 @@
     <Compile Include="Troops\FieldCrashTests.cs" />
     <Compile Include="Troops\FieldSetup.cs" />
     <Compile Include="Troops\GroundFightTests.cs" />
+    <Compile Include="Troops\GroundFightPerformanceTests.cs" />
     <Compile Include="Troops\ShotFlightTests.cs" />
     <Compile Include="Troops\PlanetFieldTests.cs" />
     <Compile Include="Troops\AutomaticTroopDesignTests.cs" />
