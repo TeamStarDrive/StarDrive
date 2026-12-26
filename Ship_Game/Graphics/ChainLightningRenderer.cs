@@ -164,8 +164,7 @@ public sealed class ChainLightningRenderer : IDisposable
                 if (!bolt.Released)
                     WeaponsPerBolt[key] = WeaponsPerBolt.TryGetValue(key, out int n) ? n + 1 : 1;
                 string name = TextureName(bolt.Weapon);
-                if (!TextureNames.Contains(name))
-                    TextureNames.Add(name);
+                TextureNames.AddUnique(name);
             }
         }
 

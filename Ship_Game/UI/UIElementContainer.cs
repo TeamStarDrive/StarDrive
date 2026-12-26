@@ -323,10 +323,7 @@ namespace Ship_Game
 
         public void BringToFrontZOrder(UIElementV2 child)
         {
-            int maxZOrder = int.MinValue;
-            foreach (UIElementV2 e in Elements)
-                if (e.ZOrder > maxZOrder) maxZOrder = e.ZOrder;
-            child.ZOrder = maxZOrder + 1;
+            child.ZOrder = Elements.FindMax(e => e.ZOrder).ZOrder + 1;
             RefreshZOrder();
         }
 

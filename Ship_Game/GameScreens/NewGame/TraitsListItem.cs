@@ -120,7 +120,8 @@ namespace Ship_Game
         }
 
         const string NotEnoughPointsText = "(not enough points to spend).";
-        static string ExcludedText(IEnumerable<string> excludedBy) => $"(excluded by {string.Join(", ", excludedBy)}).";
+        static string ExcludedText(Array<string> excludedBy)
+            => $"(excluded by {string.Join(", ", excludedBy.GetInternalArrayItems(), 0, excludedBy.Count)}).";
 
         public static string LongestDescription(TraitEntry trait, IReadOnlyList<TraitEntry> all)
         {
