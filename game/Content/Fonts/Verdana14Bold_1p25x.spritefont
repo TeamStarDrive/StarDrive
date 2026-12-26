@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<XnaContent xmlns:Graphics="Microsoft.Xna.Framework.Content.Pipeline.Graphics">
+  <Asset Type="Graphics:FontDescription">
+    <FontName>Verdana</FontName>
+    <Size>19.84</Size>
+    <Spacing>0</Spacing>
+    <UseKerning>true</UseKerning>
+    <Style>Bold</Style>
+    <DefaultCharacter>?</DefaultCharacter>
+    <CharacterRegions>
+      <CharacterRegion><Start>&#x20;</Start><End>&#x24F;</End></CharacterRegion>
+      <CharacterRegion><Start>&#x400;</Start><End>&#x4FF;</End></CharacterRegion>
+      <CharacterRegion><Start>&#x2013;</Start><End>&#x201F;</End></CharacterRegion>
+    </CharacterRegions>
+  </Asset>
+</XnaContent>

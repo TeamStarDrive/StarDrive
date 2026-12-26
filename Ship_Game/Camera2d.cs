@@ -7,6 +7,8 @@ namespace Ship_Game
         private Matrix WorldMatrix;
         private bool Changed = true;
 
+        static Vector2 ScreenCenter => GameBase.ScreenCenter / Ship_Game.UI.UIScale.Current;
+
         private Vector2 CamPos = Vector2.Zero;
         private float CamRot;
         private float CamZoom = 1f;
@@ -44,7 +46,7 @@ namespace Ship_Game
         {
             WorldMatrix = Matrix.CreateTranslation(new Vector3(-CamPos.X, -CamPos.Y, 0f))
                         * Matrix.CreateScale(new Vector3(CamZoom, CamZoom, 1f))
-                        * Matrix.CreateTranslation(new Vector3(GameBase.ScreenCenter, 0f));
+                        * Matrix.CreateTranslation(new Vector3(ScreenCenter, 0f));
         }
 
         public Matrix Transform
@@ -67,7 +69,7 @@ namespace Ship_Game
         public Vector2 GetWorldSpaceFromScreenSpace(Vector2 screenCoord)
         {
             Vector2 worldPos = screenCoord;
-            worldPos -= GameBase.ScreenCenter;
+            worldPos -= ScreenCenter;
             worldPos /= Zoom;
             worldPos += Pos;
             return worldPos;

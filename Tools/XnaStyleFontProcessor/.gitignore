@@ -1,0 +1,3 @@
+# build output of the font processor (Tools/BakeFonts.ps1 builds it)
+bin/
+obj/

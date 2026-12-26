@@ -6428,20 +6428,26 @@ namespace Ship_Game
         GroupAllowBoardingTip = 7299,
         /// <summary>Do you wish to scrap {0}? Half of the building's construction cost goes to this colony's production storage, as far as it has room. A military building also returns half its credit cost.</summary>
         ScrapBuildingConfirm = 7300,
-        /// <summary>Orbital Habitats</summary>
-        OrbitalHabitatsExtension = 7302,
-        /// <summary>Stations and platforms with habitat modules add population, food, credits or research to the planet they orbit. Switched off, they can't be built and give nothing.</summary>
-        OrbitalHabitatsExtensionTip = 7303,
+        /// <summary>Enable UI Scale</summary>
+        EnableUIScale = 7301,
+        /// <summary>Draws the game at your display's own pixels, with menus, buttons and text as many times bigger as the list beside it says. At 1x they keep their usual size.</summary>
+        EnableUIScaleTip = 7302,
+        /// <summary>UI Scale needs a resolution of at least 1600x900. A window's title bar takes some of that height.</summary>
+        UIScaleTooSmallTip = 7303,
+        /// <summary>Drag with the middle mouse button to see the rest of the tree.</summary>
+        ResearchTreePanHint = 7304,
         /// <summary>Raises the max population of the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
-        HabitatPopulationTip = 7305,
+        HabitatPopulationTip = 7633,
         /// <summary>Food per turn for the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
-        HabitatFoodTip = 7306,
+        HabitatFoodTip = 7634,
         /// <summary>Income per turn for the planet its habitat orbits, taxed like a building's income. Every such module on a habitat adds to it.</summary>
-        HabitatCreditsTip = 7307,
+        HabitatCreditsTip = 7635,
         /// <summary>Research per turn for the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
-        HabitatResearchTip = 7308,
+        HabitatResearchTip = 7636,
         /// <summary>Could not place this habitat since its planet is no longer yours. Habitat's credit cost refunded</summary>
-        CouldNotPlaceThisHabitat = 7309,
+        CouldNotPlaceThisHabitat = 7637,
+        /// <summary>At this resolution a UI Scale of {0}x lays the screens out as if the display were {1}x{2}, but they are made for at least {3}x{4}, so some may be cramped or overlap. A smaller UI Scale gives them more room.</summary>
+        UIScaleBelowSupportedTip = 7676,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

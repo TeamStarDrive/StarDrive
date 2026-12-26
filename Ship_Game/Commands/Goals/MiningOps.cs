@@ -78,11 +78,17 @@ namespace Ship_Game.Commands.Goals
         {
             if (StationToBuild == null)
             {
-                StationToBuild = !Owner.isPlayer || Owner.AutoPickBestMiningStation
-                    ? ShipBuilder.PickMiningStation(Owner)
-                    : ShipBuilder.StationDesignOrNull(Owner.data.MiningStation);
+                bool picked = Owner.isPlayer && !Owner.AutoPickBestMiningStation;
+                StationToBuild = picked
+                    ? ShipBuilder.StationDesignOrNull(Owner.data.MiningStation)
+                    : ShipBuilder.PickMiningStation(Owner) ?? ShipBuilder.BuildableStationOrNull(Owner, Owner.data.DefaultMiningStation);
                 if (StationToBuild == null)
                 {
+                    if (!picked)
+                    {
+                        Log.Warning($"{Owner.Name}: no mining station design it can build");
+                        return GoalStep.GoalFailed;
+                    }
                     if (Owner.data.CurrentMiningStation.NotEmpty())
                     {
                         string stale = Owner.data.CurrentMiningStation;
@@ -97,7 +103,8 @@ namespace Ship_Game.Commands.Goals
                 if (!Owner.CanBuildStation(StationToBuild))
                 {
                     string unbuildable = StationToBuild.Name;
-                    StationToBuild = ShipBuilder.PickBestMiningStation(Owner);
+                    StationToBuild = ShipBuilder.BuildableStationOrNull(Owner, Owner.data.DefaultMiningStation)
+                                     ?? ShipBuilder.PickBestMiningStation(Owner);
                     if (StationToBuild == null)
                     {
                         Log.Warning($"{Owner.Name}: cannot build mining station design '{unbuildable}', and no other mining station design it can build");

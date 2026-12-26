@@ -11,6 +11,7 @@ using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
 using Ship_Game.Universe;
 using Ship_Game.UI;
+using Ship_Game.Graphics;
 
 // ReSharper disable once CheckNamespace
 namespace Ship_Game
@@ -88,6 +89,13 @@ namespace Ship_Game
             if (HandleObsoleteInput(input))
                 return true;
 
+            if (ActiveModMaxScroll > 0f && ActiveModSubMenu.Visible && ActiveModSubMenu.HitTest(input.CursorPosition)
+                && (input.ScrollIn || input.ScrollOut))
+            {
+                ActiveModScroll += (input.ScrollIn ? -1f : 1f) * Fonts.Arial12Bold.LineSpacing * 3;
+                return true;
+            }
+
             return base.HandleInput(input);
         }
 
@@ -138,20 +146,22 @@ namespace Ship_Game
             cursorPos.X += font.TextWidth(text);
         }
 
-        static void DrawStringRed(SpriteBatch batch, ref Vector2 cursorPos, string text, Graphics.Font font = null)
+        void DrawStringRed(SpriteBatch batch, ref Vector2 cursorPos, string text, Graphics.Font font = null)
         {
             if (font == null) 
                 font = Fonts.Arial10;
 
             cursorPos.Y += 5;
             batch.DrawString(font, text, cursorPos, Color.Red);
+            NoteBottom(cursorPos.Y + font.LineSpacing);
             cursorPos.X += font.TextWidth(text)+2;
         }
 
-        static void DrawString(SpriteBatch batch, ref Vector2 cursorPos, string text, Color color, Graphics.Font font = null)
+        void DrawString(SpriteBatch batch, ref Vector2 cursorPos, string text, Color color, Graphics.Font font = null)
         {
             if (font == null) font = Fonts.Arial8Bold;
             batch.DrawString(font, text, cursorPos, color);
+            NoteBottom(cursorPos.Y + font.LineSpacing);
             cursorPos.X += font.TextWidth(text);
         }
 
@@ -167,6 +177,18 @@ namespace Ship_Game
             return 0;
         }
 
+        float ActiveModScroll;
+        float StatsBottom;
+        ShipModule ScrolledModule;
+
+        void NoteBottom(float y) => StatsBottom = Math.Max(StatsBottom, y);
+        void NoteStatBottom(in Vector2 cursor) => NoteBottom(cursor.Y + Fonts.Arial12Bold.LineSpacing);
+
+        RectF ActiveModView => new(ActiveModSubMenu.X, ActiveModSubMenu.Y + 30,
+                                   ActiveModSubMenu.Width, ActiveModSubMenu.Height - 38);
+
+        float ActiveModMaxScroll;
+
         void DrawActiveModuleData(SpriteBatch batch)
         {
             ShipModule mod = Screen.ActiveModule ?? Screen.HighlightedModule;
@@ -174,14 +196,58 @@ namespace Ship_Game
             if (ActiveModSubMenu.SelectedIndex != 0 || mod == null)
                 return;
 
+            if (mod != ScrolledModule)
+            {
+                ScrolledModule = mod;
+                ActiveModScroll = 0f;
+            }
+            ActiveModScroll = ActiveModScroll.Clamped(0f, ActiveModMaxScroll);
+
+            RectF view = ActiveModView;
+            float top = ActiveModSubMenu.Y + 35;
+            StatsBottom = top - ActiveModScroll;
+
+            bool noTips = ToolTip.SuppressNewTips;
+            ToolTip.SuppressNewTips = noTips || !view.HitTest(Screen.MousePos);
+            batch.SafeEnd();
+            RenderStates.EnableScissorTest(batch.GraphicsDevice, new Rectangle((int)view.X, (int)view.Y, (int)view.W, (int)view.H));
+            batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled);
+            try
+            {
+                DrawActiveModuleStats(batch, mod, new Vector2(ActiveModSubMenu.X + 10, top - ActiveModScroll));
+            }
+            finally
+            {
+                ToolTip.SuppressNewTips = noTips;
+                batch.SafeEnd();
+                RenderStates.DisableScissorTest(batch.GraphicsDevice);
+                batch.SafeBegin();
+            }
+
+            float contentHeight = StatsBottom - (top - ActiveModScroll);
+            ActiveModMaxScroll = Math.Max(0f, contentHeight - (view.Bottom - top) + 8f);
+            if (ActiveModMaxScroll > 0f)
+                DrawActiveModScrollBar(batch, view, contentHeight);
+        }
+
+        void DrawActiveModScrollBar(SpriteBatch batch, RectF view, float contentHeight)
+        {
+            var track = new RectF(view.Right - 7, view.Y + 4, 4, view.H - 8);
+            float shown = (view.H / (contentHeight + 8f)).Clamped(0.1f, 1f);
+            float thumbH = track.H * shown;
+            float thumbY = track.Y + (track.H - thumbH) * (ActiveModScroll / ActiveModMaxScroll);
+            batch.FillRectangle(track, Color.White.Alpha(0.12f));
+            batch.FillRectangle(new RectF(track.X, thumbY, track.W, thumbH), Colors.Cream);
+        }
+
+        void DrawActiveModuleStats(SpriteBatch batch, ShipModule mod, Vector2 modTitlePos)
+        {
             bool isObsolete = mod.IsObsolete(Player);
             Color nameColor = isObsolete ? Color.Red : Color.White;
             Obsolete.BaseColor = nameColor;
             Obsolete.Draw(batch);
             ShipModule moduleTemplate = ResourceManager.GetModuleTemplate(mod.UID);
             //Added by McShooterz: Changed how modules names are displayed for allowing longer names
-            var modTitlePos = new Vector2(ActiveModSubMenu.X + 10, ActiveModSubMenu.Y + 35);
-
             if (Fonts.Arial20Bold.TextWidth(moduleTemplate.NameText.Text) + 40 < ActiveModSubMenu.Width)
             {
                 batch.DrawString(Fonts.Arial20Bold, moduleTemplate.NameText.Text,
@@ -305,6 +371,7 @@ namespace Ship_Game
                 return;
 
             Screen.DrawStat(ref cursor, text, stat, Color.White, toolTipId, spacing: ActiveModStatSpacing, isPercent: isPercent);
+            NoteStatBottom(cursor);
         }
 
         void DrawStatCustomColor(ref Vector2 cursor, LocalizedText text, float stat, LocalizedText toolTipId, Color color, bool isPercent = true)
@@ -312,6 +379,7 @@ namespace Ship_Game
             if (stat.AlmostEqual(0))
                 return;
             Screen.DrawStat(ref cursor, text, stat, color, toolTipId, spacing: ActiveModStatSpacing, isPercent: isPercent);
+            NoteStatBottom(cursor);
         }
 
         void DrawHabitatStats(ref Vector2 cursor, ShipModule mod)
@@ -472,6 +540,14 @@ namespace Ship_Game
             }
         }
 
+        public static bool ShowsAccuracy(IWeaponTemplate w) => !w.Tag_Guided && !w.ChainLightning; // a chain bolt locks on and never misses
+
+        // a chain shot's pulses and jumps, or a beam's burn every frame
+        static float BeamDamage(IWeaponTemplate w, float rawDamage)
+            => w.ChainLightning ? WeaponTemplate.ChainDamagePerShot(w, rawDamage) : rawDamage * w.BeamDuration * 60f;
+
+        public static float DamageRow(IWeaponTemplate w, float rawDamage) => w.IsBeam ? BeamDamage(w, rawDamage) : rawDamage;
+
         void DrawWeaponStats(SpriteBatch batch, Vector2 cursor, ShipModule m, Weapon w, float startY)
         {
             IWeaponTemplate wOrMirv = w.T; // We want some stats to show warhead stats and not weapon stats
@@ -493,7 +569,6 @@ namespace Ship_Game
             float beamMultiplier = isBeam ? w.BeamDuration * 60f : 0f;
 
             float rawDamage  = WeaponTemplate.DamageWithTechs(wOrMirv, Player.data);
-            float beamDamage = rawDamage * beamMultiplier;
 
             float cost = m.ActualCost(Universe);
             float power = m.ModuleType != ShipModuleType.PowerPlant ? -m.PowerDraw : m.PowerFlowMax;
@@ -503,21 +578,15 @@ namespace Ship_Game
             DrawStat(ref cursor, GameText.Health, m.ActualMaxHealth, GameText.AModulesHealthRepresentsHow);
             DrawStat(ref cursor, GameText.Power, power, GameText.IndicatesHowMuchPowerThis);
             DrawStat(ref cursor, GameText.Range, range, GameText.IndicatesTheMaximumRangeOf);
-            if (!w.Tag_Guided)
+            if (ShowsAccuracy(w))
             {
                 float accuracy = w.BaseTargetError(Weapon.AimLevel(0, Player, Screen.DesignedShip.TargetingAccuracy));
                 accuracy       = accuracy > 0 ? accuracy.LowerBound(1) / 16 : 0;
                 DrawStat(ref cursor, GameText.Accuracy, -1 * accuracy, GameText.WeaponTargetError);
             }
+            DrawStat(ref cursor, GameText.Damage, DamageRow(w, rawDamage), GameText.IndicatesTheMaximumAmountOf);
             if (isBeam)
-            {
-                DrawStat(ref cursor, GameText.Damage, beamDamage, GameText.IndicatesTheMaximumAmountOf);
                 DrawStat(ref cursor, "Duration", w.BeamDuration, GameText.TheDurationABeamWill);
-            }
-            else
-            {
-                DrawStat(ref cursor, GameText.Damage, rawDamage, GameText.IndicatesTheMaximumAmountOf);
-            }
 
             if (wOrMirv.Explodes)
             {
@@ -625,9 +694,10 @@ namespace Ship_Game
             WriteLine(ref cursor);
         }
 
-        static void WriteLine(ref Vector2 cursor, int lines = 1)
+        void WriteLine(ref Vector2 cursor, int lines = 1)
         {
             cursor.Y += Fonts.Arial12Bold.LineSpacing * lines;
+            NoteBottom(cursor.Y);
         }
 
         static float GetStatForWeapon(WeaponStat stat, IWeaponTemplate weapon)
@@ -665,7 +735,10 @@ namespace Ship_Game
         {
             float effect = GetStatForWeapon(stat, weapon);
             if (effect.NotEqual(1))
+            {
                 Screen.DrawStatBadPercentLower1(ref cursor, description, effect, Color.White, GameText.IndicatesAnyBonusOrPenalty, ActiveModStatSpacing);
+                NoteStatBottom(cursor);
+            }
         }
     }
 }
