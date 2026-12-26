@@ -42,6 +42,9 @@ namespace Ship_Game.Gameplay
 
         public RandomBase Random => Owner?.Loyalty.Random ?? Universe?.Random;
 
+        // the range with its ship's empire's range bonuses, which its shots fly; a planet's weapon keeps its base range
+        public float ActualRange { get; private set; }
+
         public Weapon(UniverseState us, IWeaponTemplate t, Ship owner, ShipModule m) : base(t)
         {
             Universe = us;
@@ -52,6 +55,13 @@ namespace Ship_Game.Gameplay
                 IsTurret  = m.ModuleType == ShipModuleType.Turret;
                 IsMainGun = m.ModuleType == ShipModuleType.MainGun;
             }
+            UpdateActualRange();
+        }
+
+        // run when its ship's status updates, which a range tech triggers, and when its ship changes owner
+        public void UpdateActualRange()
+        {
+            ActualRange = Owner?.Loyalty != null ? GetActualRange(Owner.Loyalty) : BaseRange;
         }
 
         public void PlayToggleAndFireSfx(Audio.AudioEmitter emitter = null)
