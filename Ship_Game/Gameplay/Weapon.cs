@@ -588,7 +588,8 @@ namespace Ship_Game.Gameplay
                 for (int i = 0; i < potentialTargets.Length && i < maxTracking; ++i)
                 {
                     Ship potentialTarget = potentialTargets[i];
-                    if (TargetValid(potentialTarget) && IsTargetAliveAndInRange(potentialTarget))
+                    if (TargetValid(potentialTarget) && IsTargetAliveAndInRange(potentialTarget)
+                        && (!ChainLightning || CanChainStrikeTarget(potentialTarget)))
                     {
                         newTargetShip = potentialTarget;
                         break;

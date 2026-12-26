@@ -256,18 +256,19 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
-    public void Below1600x900EnableUIScaleIsGrayedOut()
+    public void UIScaleCanBeTurnedOnAndOffAtEveryResolution()
     {
         LoadAllGameData();
-        foreach ((int w, int h, bool fits) in new[] { (1366, 768, false), (1440, 900, false), (1600, 900, true), (1920, 1080, true) })
+        foreach ((int w, int h) in new[] { (1280, 720), (1366, 768), (1440, 900), (1600, 900), (1680, 1050), (1920, 1080) })
         {
             OnScreen(w, h, 1, () =>
             {
-                (UICheckBox enable, _) = OpenOptions();
-                AssertEqual(!fits, enable.Locked, $"{w}x{h}");
-                AssertEqual(Localizer.Token(fits ? GameText.EnableUIScaleTip : GameText.UIScaleTooSmallTip), enable.Tooltip.Text);
+                (UICheckBox enable, DropOptions<float> scales) = OpenOptions();
                 enable.HandleInput(ClickAt(enable.Center));
-                AssertEqual(fits, enable.Checked, $"{w}x{h}");
+                AssertEqual(true, enable.Checked, $"{w}x{h}: on");
+                Assert.IsTrue(scales.Count > 1, $"{w}x{h}: a scale other than 1x to pick");
+                enable.HandleInput(ClickAt(enable.Center));
+                AssertEqual(false, enable.Checked, $"{w}x{h}: off again");
             });
         }
     }
@@ -856,7 +857,8 @@ public class UIScaleTests : UIScaleTestBase
         return current;
     }
 
-    static void ApplyGraphicsAndRestore(float windowsScaling, WindowMode mode, bool enableUIScale, System.Action test, int w = 640, int h = 480)
+    static void ApplyGraphicsAndRestore(float windowsScaling, WindowMode mode, bool enableUIScale, System.Action test, int w = 640, int h = 480,
+                                        float? uiScale = null)
     {
         GraphicsSettings before = CurrentWindow();
         float scaling = GlobalStats.WindowsScaling;
@@ -865,6 +867,8 @@ public class UIScaleTests : UIScaleTestBase
             GlobalStats.WindowsScaling = windowsScaling;
             GraphicsSettings settings = before.GetClone();
             (settings.Mode, settings.Width, settings.Height, settings.EnableUIScale) = (mode, w, h, enableUIScale);
+            if (uiScale != null)
+                settings.UIScale = uiScale.Value;
             ApplyGraphics(settings);
             test();
         }
@@ -873,6 +877,98 @@ public class UIScaleTests : UIScaleTestBase
             GlobalStats.WindowsScaling = scaling;
             ApplyGraphics(before);
         }
+    }
+
+    [TestMethod]
+    public void ADisplaySmallerThanTheScreensAreMadeForIsOfferedThreeQuarters()
+    {
+        LoadAllGameData();
+        OnScreen(1366, 768, 1, () =>
+        {
+            OptionsScreen options = Open(new OptionsScreen(new MainMenuScreen()));
+            UIElementV2[] all = AllElements(options).ToArray();
+            UICheckBox enable = all.OfType<UICheckBox>().Single(c => c.Text.Text == Localizer.Token(GameText.EnableUIScale));
+            DropOptions<float> scales = all.OfType<DropOptions<float>>().Single();
+            enable.HandleInput(ClickAt(enable.Center));
+            AssertEqual("0.75x", scales.ActiveName, "it starts at 0.75x where no bigger scale fits");
+            AssertEqual(2, scales.Count, "0.75x and 1x");
+            UILabel warning = all.OfType<UILabel>().Single(l => l.Text.Text == "(!)");
+            AssertEqual(true, warning.Visible, "1366x768 at 0.75x is laid out in 1822x1024, under 1050 high");
+        });
+        OnScreen(1920, 1080, 1, () =>
+        {
+            (UICheckBox enable, DropOptions<float> scales) = OpenOptions();
+            enable.HandleInput(ClickAt(enable.Center));
+            Assert.IsFalse(Enumerable.Range(0, scales.Count).Any(i => { scales.ActiveIndex = i; return scales.ActiveName == "0.75x"; }),
+                           "a display as big as the screens are made for is not offered 0.75x");
+        });
+    }
+
+    [TestMethod]
+    public void AtThreeQuartersTheGameDrawsABiggerScreenAndShrinksItOntoTheWindow()
+    {
+        LoadAllGameData();
+        ApplyGraphicsAndRestore(1f, WindowMode.Windowed, enableUIScale: true, () =>
+        {
+            (int w, int h) = (Game.Form.ClientSize.Width, Game.Form.ClientSize.Height);
+            AssertEqual((UIScale.LayoutSize(w, UIScale.Shrink), UIScale.LayoutSize(h, UIScale.Shrink)), (GameBase.ScreenWidth, GameBase.ScreenHeight),
+                        "the game draws the window's size over 0.75");
+            Assert.IsNotNull(GameBase.ScreenTarget, "into its own render target");
+            Assert.IsTrue(System.Math.Abs(GameBase.ScreenStretch - UIScale.Shrink) < 0.01f, $"shrunk onto the window, not by {GameBase.ScreenStretch}");
+            AssertEqual((GameBase.ScreenWidth - 1, GameBase.ScreenHeight - 1), GameBase.WindowToScreen(w - 1, h - 1),
+                        "the window's last pixel is the screen's last");
+            Assert.AreEqual((w, h), GameBase.Resolution, "the resolution it shows at is the window's");
+            GraphicsSettings current = Call<GraphicsSettings>(typeof(OptionsScreen), "CurrentSettings");
+            Assert.AreEqual((w, h), (current.Width, current.Height), "Options shows the window's resolution");
+            (int, int) saved = (GlobalStats.XRES, GlobalStats.YRES);
+            try
+            {
+                GlobalStats.SaveSettings();
+                Assert.AreEqual((w, h), (GlobalStats.XRES, GlobalStats.YRES), "the settings save the window's resolution, not the bigger screen's");
+                Assert.IsTrue(Primitives2D.IsIntersectingScreen(new Vector2(GameBase.ScreenWidth - 10, GameBase.ScreenHeight - 10), 1f),
+                              "drawing past the window's resolution but on the bigger screen is not culled");
+            }
+            finally { (GlobalStats.XRES, GlobalStats.YRES) = saved; }
+            var osScale = typeof(Ship_Game.GameScreens.GameCursors).GetProperty("OSScale", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            AssertEqual(1f, (float)osScale.GetValue(null), "the Windows cursor keeps its size");
+
+            foreach (bool vertical in new[] { false, true })
+            {
+                float[] peaks = LinePeaksAfterShrink(vertical);
+                Assert.IsTrue(peaks.Length > 50, $"setup: {peaks.Length} lines found");
+                Assert.IsTrue(peaks.Max() - peaks.Min() < 60,
+                              $"lines one pixel thin come out about as bright as each other, not {peaks.Min():0} to {peaks.Max():0} (vertical {vertical})");
+            }
+        }, 1000, 700, uiScale: UIScale.Shrink); // neither side a multiple of 3, so the screen is not exactly the window over 0.75
+    }
+
+    // white lines one pixel thin, three pixels apart, drawn into the screen and shrunk onto the window: the brightest pixel of each
+    static float[] LinePeaksAfterShrink(bool vertical)
+    {
+        Microsoft.Xna.Framework.Graphics.GraphicsDevice device = Game.GraphicsDevice;
+        device.SetRenderTarget(GameBase.ScreenTarget);
+        device.Clear(Microsoft.Xna.Framework.Color.Black);
+        var batch = Game.Manager.SpriteBatch;
+        batch.SafeBegin();
+        int across = vertical ? GameBase.ScreenWidth : GameBase.ScreenHeight;
+        for (int i = 0; i < across; i += 3)
+        {
+            var line = vertical ? new SDGraphics.Rectangle(i, 0, 1, GameBase.ScreenHeight) : new SDGraphics.Rectangle(0, i, GameBase.ScreenWidth, 1);
+            batch.FillRectangle(line, Microsoft.Xna.Framework.Color.White);
+        }
+        batch.SafeEnd();
+        Call<object>(Game, "StretchScreenTarget");
+        var p = device.PresentationParameters;
+        var pixels = new Microsoft.Xna.Framework.Color[p.BackBufferWidth * p.BackBufferHeight];
+        device.GetBackBufferData(pixels);
+        var cut = new float[vertical ? p.BackBufferWidth : p.BackBufferHeight];
+        for (int i = 0; i < cut.Length; ++i)
+            cut[i] = (vertical ? pixels[p.BackBufferHeight / 2 * p.BackBufferWidth + i] : pixels[i * p.BackBufferWidth + p.BackBufferWidth / 2]).R;
+        var peaks = new System.Collections.Generic.List<float>();
+        for (int i = 1; i < cut.Length - 1; ++i)
+            if (cut[i] > 20 && cut[i] >= cut[i - 1] && cut[i] > cut[i + 1])
+                peaks.Add(cut[i]);
+        return peaks.ToArray();
     }
 
     [TestMethod]
@@ -1116,35 +1212,20 @@ public class UIScaleTests : UIScaleTestBase
             var resolution = all.OfType<DropOptions<(int, int)>>().Single();
             var scales = all.OfType<DropOptions<float>>().Single();
             UICheckBox enable = all.OfType<UICheckBox>().Single(c => c.Text.Text == Localizer.Token(GameText.EnableUIScale));
-            AssertEqual(true, enable.Locked);
             resolution.OnValueChange((3840, 2160));
-            AssertEqual(false, enable.Locked);
-            AssertEqual(Localizer.Token(GameText.EnableUIScaleTip), enable.Tooltip.Text);
             enable.HandleInput(ClickAt(enable.Center));
             AssertEqual(5, scales.Count);
             resolution.OnValueChange((1920, 1080));
             AssertEqual(3, scales.Count);
             AssertEqual("1.25x", scales.ActiveName);
+            resolution.OnValueChange((1440, 900));
+            AssertEqual(2, scales.Count, "0.75x and 1x");
 
             resolution.OnValueChange((3840, 2160));
             scales.HandleInput(ClickAt(scales.Center));
             AssertEqual(true, scales.Open);
             enable.HandleInput(ClickAt(enable.Center));
             AssertEqual(false, scales.Open, "an open list closes when it is made again");
-        });
-    }
-
-    [TestMethod]
-    public void UIScaleCanBeTurnedOffWhenNoScaleFitsTheResolution()
-    {
-        LoadAllGameData();
-        OnScreen(1440, 900, 2, () =>
-        {
-            AssertEqual(1f, UIScale.Fit(UIScale.Max, 1440, 900), "setup: no scale fits 1440x900");
-            (UICheckBox enable, _) = OpenOptions();
-            AssertEqual(false, enable.Locked);
-            enable.HandleInput(ClickAt(enable.Center));
-            AssertEqual(false, enable.Checked);
         });
     }
 
@@ -1235,6 +1316,7 @@ public class UIScaleTests : UIScaleTestBase
             AssertEqual($"{width} x 2160", AllElements(options).OfType<DropOptions<(int, int)>>().Single().ActiveName);
         });
 
-        static int ScalesThatFit(int w, int h) => 1 + UIScale.Scales.Count(s => s > 1f && UIScale.Fit(s, w, h) == s);
+        static int ScalesThatFit(int w, int h)
+            => (UIScale.OffersShrink(w, h) ? 1 : 0) + 1 + UIScale.Scales.Count(s => s > 1f && UIScale.Fit(s, w, h) == s);
     }
 }

@@ -122,6 +122,9 @@ namespace Ship_Game
                 bool goBack = (Width, Height) == SizeAfterUIScale && UI.UIScale.Fit(UI.UIScale.Max, SizeWithUIScale.Width, SizeWithUIScale.Height) > 1f;
                 (Width, Height) = goBack ? SizeWithUIScale
                     : GameBase.EnlargedByWindows(Width, Height, displayWidth, displayHeight, windowsScaling);
+                int height = GameBase.HeightInWindow(Mode, Height);
+                if (UI.UIScale.Fit(UIScale, Width, height) <= 1f && UI.UIScale.OffersShrink(Width, height))
+                    UIScale = UI.UIScale.Shrink;
                 return;
             }
 
@@ -249,7 +252,7 @@ namespace Ship_Game
             ++New.Mode;
             if (New.Mode > WindowMode.Borderless)
                 New.Mode = WindowMode.Fullscreen;
-            RefreshUIScaleOptions();
+            CreateUIScaleDropOptions();
         }
 
         void EffectsQuality_OnClick(UILabel label)
@@ -347,7 +350,7 @@ namespace Ship_Game
             RefreshZOrder();
             PerformLayout();
             CreateResolutionDropOptions();
-            RefreshUIScaleOptions();
+            CreateUIScaleDropOptions();
             CreateSoundDevicesDropOptions();
             CreateLanguageDropOptions();
         }
@@ -362,7 +365,7 @@ namespace Ship_Game
         static GraphicsSettings CurrentSettings()
         {
             var settings = GraphicsSettings.FromGlobalStats();
-            (settings.Width, settings.Height) = (GameBase.ScreenWidth, GameBase.ScreenHeight);
+            (settings.Width, settings.Height) = GameBase.Resolution;
             int displayH = DisplaySize.Height;
             if (settings.Height < displayH && settings.Height == GameBase.HeightInWindow(settings.Mode, displayH))
                 settings.Height = displayH;
@@ -371,36 +374,17 @@ namespace Ship_Game
 
         static (int Width, int Height) DisplaySize => GameBase.Base.DisplaySize;
 
-        bool UIScaleFits()
-        {
-            (int w, int h) = (New.Width, New.Height);
-            if (!New.EnableUIScale)
-            {
-                (int displayW, int displayH) = DisplaySize;
-                (w, h) = GameBase.EnlargedByWindows(w, h, displayW, displayH, GlobalStats.WindowsScaling);
-            }
-            return UIScale.Fit(UIScale.Max, w, GameBase.HeightInWindow(New.Mode, h)) > 1f;
-        }
-
         void OnEnableUIScaleChange(bool enabled)
         {
             (int displayW, int displayH) = DisplaySize;
             New.SetUIScaleEnabled(enabled, displayW, displayH, GlobalStats.WindowsScaling);
             CreateResolutionDropOptions();
-            RefreshUIScaleOptions();
+            CreateUIScaleDropOptions();
         }
 
         void OnResolutionChange((int Width, int Height) size)
         {
             (New.Width, New.Height) = size;
-            RefreshUIScaleOptions();
-        }
-
-        void RefreshUIScaleOptions()
-        {
-            bool fits = UIScaleFits();
-            EnableUIScale.Locked = !fits && !New.EnableUIScale;
-            EnableUIScale.Tooltip = fits ? GameText.EnableUIScaleTip : GameText.UIScaleTooSmallTip;
             CreateUIScaleDropOptions();
         }
 
@@ -431,15 +415,18 @@ namespace Ship_Game
         {
             (int w, int h) = (New.Width, GameBase.HeightInWindow(New.Mode, New.Height));
             float biggest = UIScale.Fit(UIScale.Max, w, h);
-            bool scaled = New.EnableUIScale && biggest > 1f;
+            bool shrinks = UIScale.OffersShrink(w, h);
+            bool scaled = New.EnableUIScale && (biggest > 1f || shrinks);
             UIScaleDropDown.Clear();
             UIScaleDropDown.Open = false;
             UIScaleDropDown.Reset();
             UIScaleDropDown.Locked = !scaled;
+            if (scaled && shrinks)
+                UIScaleDropDown.AddOption($"{UIScale.Shrink.ToString(CultureInfo.InvariantCulture)}x", UIScale.Shrink);
             foreach (float scale in UIScale.Scales)
                 if (scaled ? scale <= biggest : scale == 1f)
                     UIScaleDropDown.AddOption($"{scale.ToString(CultureInfo.InvariantCulture)}x", scale);
-            UIScaleDropDown.ActiveValue = scaled ? UIScale.Fit(New.UIScale, w, h) : 1f;
+            UIScaleDropDown.ActiveValue = scaled ? UIScale.Picked(true, New.UIScale, w, h) : 1f;
             UIScaleDropDown.OnValueChange = OnUIScaleDropDownChange;
             RefreshUIScaleWarning();
         }
@@ -453,9 +440,9 @@ namespace Ship_Game
         void RefreshUIScaleWarning()
         {
             (int w, int h) = (New.Width, GameBase.HeightInWindow(New.Mode, New.Height));
-            float scale = New.EnableUIScale ? UIScale.Fit(New.UIScale, w, h) : 1f;
+            float scale = UIScale.Picked(New.EnableUIScale, New.UIScale, w, h);
             (int layoutW, int layoutH) = (UIScale.LayoutSize(w, scale), UIScale.LayoutSize(h, scale));
-            UIScaleWarning.Visible = scale > 1f && (layoutW < UIScale.SupportedLayoutWidth || layoutH < UIScale.SupportedLayoutHeight);
+            UIScaleWarning.Visible = scale != 1f && (layoutW < UIScale.SupportedLayoutWidth || layoutH < UIScale.SupportedLayoutHeight);
             UIScaleWarning.Tooltip = string.Format(Localizer.Token(GameText.UIScaleBelowSupportedTip), scale.ToString(CultureInfo.InvariantCulture),
                                                    layoutW, layoutH, UIScale.SupportedLayoutWidth, UIScale.SupportedLayoutHeight);
         }

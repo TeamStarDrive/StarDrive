@@ -62,7 +62,7 @@ namespace Ship_Game.GameScreens
 
         static float LoadedScale = 1f;
         static float LoadedOSScale = 1f;
-        static float OSScale => UIScale.ForScreens * GameBase.ScreenStretch;
+        static float OSScale => UIScale.ForScreens * MathF.Max(1f, GameBase.ScreenStretch);
 
         public static void Initialize(GameBase game, bool software)
         {
@@ -102,7 +102,7 @@ namespace Ship_Game.GameScreens
                 return; // unit tests don't load cursors
 
             float scale = UIScale.ForScreens;
-            if (LoadedScale != scale || LoadedOSScale != scale * GameBase.ScreenStretch)
+            if (LoadedScale != scale || LoadedOSScale != OSScale)
                 Reload(game, software);
 
             // attempt to draw software cursor, if that fails, draw OS cursor instead
@@ -110,8 +110,8 @@ namespace Ship_Game.GameScreens
             {
                 game.IsMouseVisible = false;
                 batch.SafeBegin();
-                batch.Draw(CurrentCursor.SoftwareCursor, cursorScreenPos, null, Color.White, 0f, 
-                           CurrentCursor.HotSpot, LoadedScale, SpriteEffects.None, 1f);
+                batch.Draw(CurrentCursor.SoftwareCursor, cursorScreenPos, null, Color.White, 0f,
+                           CurrentCursor.HotSpot, LoadedScale / MathF.Min(1f, GameBase.ScreenStretch), SpriteEffects.None, 1f);
                 batch.SafeEnd();
             }
             else

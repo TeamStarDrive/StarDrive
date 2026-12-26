@@ -1240,4 +1240,85 @@ public class ChainLightningTests : StarDriveTest
         }
         AssertEqual(before, Toughness(enemy), "only pulses deal damage, never the bolt touching its target");
     }
+
+    [TestMethod]
+    public void ABoltEndsWithItsJumpsWhenItsShipChangesHands()
+    {
+        Ship first = SpawnAt(Enemy, 0f, -1000f);
+        Ship second = SpawnAt(Enemy, 0f, -1400f);
+        void HoldFire() // no ship's own weapons fire during the test
+        {
+            foreach (Weapon w in Shooter.Weapons.Concat(first.Weapons).Concat(second.Weapons))
+                w.CooldownTimer = 100f;
+        }
+        HoldFire();
+        ChainBeam bolt = FireCrawling(first);
+        RunCrawling(bolt, 0.81f); // the first pulse: its jumps set off
+        Assert.IsTrue(bolt.JumpsOnTheirWay > 0, "setup: jumps on their way");
+
+        Shooter.LoyaltyChangeFromBoarding(Enemy, addNotification: false);
+        HoldFire();
+        RunObjectsSim(TestSimStep); // the capture is applied, then the bolt updates
+        Assert.AreSame(Enemy, Shooter.Loyalty, "setup: the shooter now belongs to its target's empire");
+        Assert.IsFalse(bolt.Active, "the bolt ends at once");
+        float firstBefore = Toughness(first), secondBefore = Toughness(second);
+
+        RunCrawling(bolt, 1f);
+        AssertEqual(firstBefore, Toughness(first), "no more pulses strike its old target, now a ship of its own side");
+        AssertEqual(secondBefore, Toughness(second), "and its jumps on their way never land");
+    }
+
+    [TestMethod]
+    public void AChainWeaponLooksPastAShipItMayNotStrikeForTheNextEnemy()
+    {
+        Ship launching = SpawnAt(Enemy, 0f, -1000f);
+        Ship enemy = SpawnAt(Enemy, 300f, -1000f);
+        RunObjectsSim(TestSimStep);
+        launching.InitLaunch(LaunchPlan.Planet, 0f);
+        Shooter.AI.HasPriorityTarget = true;
+        Assert.IsFalse(Chain.CanChainStrike(launching, Player), "setup: a ship taking off may not be struck");
+        Projectile[] none = SDUtils.Empty<Projectile>.Array;
+        Assert.IsTrue(Chain.UpdateAndFireAtTarget(null, none, new[] { launching, enemy }, TestSimStep.FixedTime),
+                      "with no main target it fires at an enemy in its list");
+        Assert.AreSame(enemy, ShipOf(Chain.FireTarget), "the next one, not the ship taking off");
+    }
+
+    [TestMethod]
+    public void ABoltWithNegativeDamageNeitherHarmsNorHealsItsTarget()
+    {
+        string negative = ChainTestWeapons.Variant("TEST Negative Chain", t => t.DamageAmount = -20f);
+        Weapon w = ResourceManager.CreateWeapon(UState, negative, Shooter, Chain.Module);
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        RunObjectsSim(TestSimStep);
+        foreach (ShipModule m in enemy.Modules) // its shields down and every module half broken
+        {
+            m.DamageShield(m.ShieldPower, null, out _);
+            m.SetHealth(m.ActualMaxHealth * 0.5f, "test");
+        }
+        float before = Toughness(enemy);
+        var bolt = new ChainBeam(UState.CreateId(), w, w.Module.Position, enemy.Position, enemy);
+        Run(bolt, 1.2f);
+        Assert.IsFalse(bolt.Active, "setup: the shot has ended");
+        AssertEqual(before, Toughness(enemy), "a negative DamageAmount changes nothing on the ship it strikes");
+    }
+
+    [TestMethod]
+    public void ABoltThatEndedJustBeforeASaveIsNotCountedAliveAfterLoading()
+    {
+        Ship enemy = SpawnAt(Enemy, 0f, -1000f);
+        ChainBeam bolt = Fire(enemy);
+        RunObjectsSim(TestSimStep); // the bolt joins the universe
+
+        UState.PrepareForSave();
+        bolt.Die(null, cleanupOnly: false); // it ends after the save took its list, before the save is written
+        var serializer = new Ship_Game.Data.Binary.BinarySerializer(UState);
+        var stream = new System.IO.MemoryStream();
+        using (var writer = new Ship_Game.Data.Binary.Writer(stream))
+            serializer.Serialize(writer, UState);
+        using var reader = new Ship_Game.Data.Binary.Reader(new System.IO.MemoryStream(stream.ToArray()));
+        var loaded = (UniverseState)serializer.Deserialize(reader);
+        Projectile loadedBolt = loaded.Objects.GetAllProjectilesAndBeams().FirstOrDefault(p => p.Id == bolt.Id);
+        Assert.IsTrue(loadedBolt is ChainBeam { Active: false }, "setup: the save holds the bolt that had ended");
+        Assert.IsFalse(loaded.Objects.HasChainBolts, "no bolt counts as alive, so the bolt drawer does not run");
+    }
 }
