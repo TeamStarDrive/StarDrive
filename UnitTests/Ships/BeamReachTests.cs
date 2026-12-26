@@ -201,4 +201,20 @@ public class BeamReachTests : StarDriveTest
         laser.CooldownTimer = 0f;
         Assert.IsTrue(Fire(laser, enemy), "and keeps firing at it");
     }
+
+    [TestMethod]
+    public void ABeamFiresAtAShieldBubbleReachingPastItsShipsRadius()
+    {
+        (_, Weapon laser, float range) = BeamShip();
+        Vector2 offset = laser.BeamMuzzle - laser.Module.Position;
+        Vector2 side = new Vector2(-offset.Y, offset.X).Normalized();
+        Ship enemy = SpawnShip("TEST_ShipShield", Enemy, laser.BeamMuzzle + side * (range + 500f));
+        MoveTo(enemy, laser.BeamMuzzle + side * (range + enemy.Radius + 2f));
+        Assert.IsTrue(laser.Owner.CheckRangeToTarget(laser, enemy), "setup: the ship's range check takes it");
+        Assert.IsFalse(laser.BeamMuzzle.InRadius(enemy.Position, range + enemy.Radius), "setup: its hull radius is out of reach");
+        Assert.IsTrue(enemy.GetShields().Any(s => s.ShieldsAreActive && s.Position.Distance(laser.BeamMuzzle) < range + s.ShieldHitRadius),
+                      "setup: a raised shield's bubble is in reach");
+
+        Assert.IsTrue(Fire(laser, enemy), "a beam fires at a ship whose shield bubble reaches past its hull into reach");
+    }
 }
