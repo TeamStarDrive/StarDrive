@@ -41,6 +41,7 @@ public partial class AiGameProbe : StarDriveTest
     partial void GroundStep();
     partial void GroundTurn(int turn);
     partial void GroundWrite(RunSettings run, string galaxy, string stop, int turns);
+    partial void GroundEnd();
 
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -102,7 +103,7 @@ public partial class AiGameProbe : StarDriveTest
         int count = EnvInt("PROBE_COUNT", 1);
         for (int i = first; i < first + count; ++i)
         {
-            IEmpireData race = players[(i - 1 + players.Count) % players.Count];
+            IEmpireData race = players[((i - 1) % players.Count + players.Count) % players.Count];
             UniverseParams p = UniverseParams.NewGame();
             EmpireData player = race.CreateInstance();
             player.DiplomaticPersonality = new DTrait();
@@ -310,11 +311,12 @@ public partial class AiGameProbe : StarDriveTest
             }
             WriteMessages(run.PathOf("errors.tsv"), run.Arm, galaxy, errorCounts);
             WriteMessages(run.PathOf("warnings.tsv"), run.Arm, galaxy, warningCounts);
-            tracker.WriteSummary(run, galaxy, stop, lastTurn, wall.Elapsed.TotalSeconds, errors, warnings);
             GroundWrite(run, galaxy, stop, lastTurn);
+            tracker.WriteSummary(run, galaxy, stop, lastTurn, wall.Elapsed.TotalSeconds, errors, warnings);
         }
         finally
         {
+            GroundEnd();
             us.ExitScreen();
             us.Dispose();
             StarDriveTestContext.FlushGraphics();

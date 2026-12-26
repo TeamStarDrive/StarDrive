@@ -147,6 +147,11 @@ def main():
         return
 
     b = read(out_dir, second)
+    without_ground = [arm for arm, games in ((first, a), (second, b))
+                      if not any(g.get("crafts") is not None for g in games.values())]
+    if without_ground:
+        keys = [k for k in keys if k not in GROUND_KEYS]
+        print(f"no ground counts in {' and '.join(without_ground)}: ground combat left out of the comparison")
     both = sorted(set(a) & set(b))
     stopped = [g for g in both if a[g]["stop"] != "turns" or b[g]["stop"] != "turns"]
     paired = [g for g in both if g not in stopped]

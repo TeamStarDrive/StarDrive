@@ -26,6 +26,7 @@ public partial class AiGameProbe
     partial void GroundStep() => Ground.OnStep();
     partial void GroundTurn(int turn) => Ground.OnTurn(turn);
     partial void GroundWrite(RunSettings run, string galaxy, string stop, int turns) => Ground.Write(run, galaxy, stop, turns);
+    partial void GroundEnd() => Ground = null;
 
     sealed class DesignCount
     {
@@ -369,7 +370,8 @@ public partial class AiGameProbe
             squad.LandedOn = p;
             ++squad.Owner.Landed;
             InvasionInfo invasion = null;
-            if (task != null && !Invasions.TryGetValue((task, p), out invasion) && task.TargetPlanet == p)
+            if (task != null && !Invasions.TryGetValue((task, p), out invasion) && task.TargetPlanet == p
+                && TasksAlive.Contains(task))
                 invasion = Track(task, squad.Owner);
             if (invasion == null)
             {
@@ -388,7 +390,6 @@ public partial class AiGameProbe
             invasion.LandedStr += squad.Strength;
         }
 
-        // one invasion per planet a task asks troops for, open while the task lives: its fleet moves on before a planet falls
         InvasionInfo Track(MilitaryTask task, GroundStats owner)
         {
             Planet target = task.TargetPlanet;
@@ -436,7 +437,6 @@ public partial class AiGameProbe
             ForgetTroopShipsGone();
         }
 
-        // a wounded squad on its own planet out of a fight, which the AI does not launch until it is healed
         static void WaitToHeal(SquadInfo squad, Troop troop, Planet p, bool fighting, int turn)
         {
             bool home = p.Owner == troop.Loyalty && !fighting;
