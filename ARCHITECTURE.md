@@ -429,18 +429,20 @@ files while the game runs.
 
 #### UI Scale (`UI/UIScale.cs`)
 
-The UI Scale option (Options → Enable UI Scale, off by default, then 1x, 1.5x, 2x or 3x; from 1920x1080) draws screens
+The UI Scale option (Options → Enable UI Scale, off by default, then 1x, 1.25x, 1.5x, 2x or 3x; from 1600x900) draws screens
 bigger on high-resolution displays. A screen is laid out once, in small "layout" units, and drawn that many times bigger:
 
 - **Every screen scales.** A screen's `LayoutScale` is the UI Scale, the biggest of
   `UIScale.Scales` up to the option that keeps the layout 1280x720 or more (`UIScale.Fit`), and its
   `ScreenWidth`/`ScreenHeight` are the screen's pixels divided by it, rounded up (`UIScale.LayoutSize`: 2560 at 1.5x
-  is 1707), so a full-screen layout covers every pixel. Lay out with `ScreenWidth`, `ScreenHeight` and `ScreenCenter`, never
+  is 1707), so a full-screen layout covers every pixel. Options shows a yellow (!) beside the scale list, with a
+  tooltip, while the picked scale lays the screens out smaller than 1680x1050 (`UIScale.SupportedLayoutWidth`/`Height`),
+  the smallest they are made for. Lay out with `ScreenWidth`, `ScreenHeight` and `ScreenCenter`, never
   `GameBase.ScreenWidth`/`Viewport`, which are the screen's pixels.
 - **What scales.** `ScreenManager` runs a screen's Draw, HandleInput, Update and LoadContent inside
   `UIScale.Enter(screen)`. There `SafeBegin` adds the scale to the sprite batch's transform (after any camera
   transform it is given), scissor rectangles are scaled (each edge rounded to a pixel, `UIScale.ToScreen`), the cursor
-  is divided, and fonts draw from their sharp `_1p5x`/`_2x`/`_3x` atlases (`Font.AtlasFor`). Code inside a screen needs no scale of its own: multiplying by it again
+  is divided, and fonts draw from their sharp `_1p25x`/`_1p5x`/`_2x`/`_3x` atlases (`Font.AtlasFor`). Code inside a screen needs no scale of its own: multiplying by it again
   draws things twice too big.
 - **3D views.** `ProjectToScreenPosition` returns layout units and `UnprojectToWorldPosition` takes them;
   `Viewport.Project` gives pixels, so divide what it gives by `LayoutScale` (see `FleetDesignScreen.ProjectToScreenPos`,
@@ -455,13 +457,17 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   lower resolution over the display. The UI Scale goes by that lower resolution, the size the game draws at. While `ScreenTarget`
   is used, it has the depth buffer and multisampling and the back buffer has neither, so a render target the size of
   the screen must come from `RenderTargets.Create`, which gives it the screen's formats.
-- **The 1.5x, 2x and 3x fonts.** The 1x fonts are the original XNA 3.1 bakes and are never rebuilt. Their
-  `Fonts/*_1p5x.xnb`/`_2x.xnb`/`_3x.xnb` are baked by `Tools/BakeFonts.ps1` with `Tools/XnaStyleFontProcessor`, which draws text
+- **The 1.25x, 1.5x, 2x and 3x fonts.** The 1x fonts are the original XNA 3.1 bakes and are never rebuilt. Their
+  `Fonts/*_1p25x.xnb`/`_1p5x.xnb`/`_2x.xnb`/`_3x.xnb` are baked by `Tools/BakeFonts.ps1` with `Tools/XnaStyleFontProcessor`, which draws text
   through GDI+ as XNA 3.1 did; MonoGame's own font processor draws letters visibly differently. Each `.spritefont`
-  gives its size in pixels, chosen so its letters are as big as the original's drawn 2x or 3x (1.5x is three quarters
-  of the 2x size; `1p5` because a dot in a content name reads as an extension), and its weight as the
-  original's, which is not always what the name says (the original `Arial8Bold.xnb` is regular Arial). The game gives
-  every bigger letter exactly 1.5, 2 or 3 times its 1x letter's spacing (`Font.WithAdvancesOf`), so text lays out the same
+  gives its size in pixels, chosen so its letters are as big as the original's drawn 2x or 3x (1.25x and 1.5x are
+  five eighths and three quarters of the 2x size; `1p5` because a dot in a content name reads as an extension), and its weight as the
+  original's, which is not always what the name says (the original `Arial8Bold.xnb` is regular Arial), except
+  `Pirulen12a_1p25x`, baked bold because Pirulen's regular strokes are one pixel thin at that size, and the 1.25x bakes
+  of the regular Arial, Tahoma and Verdana fonts, whose strokes are about 1.5 pixels at that size and read thin: the
+  script widens them by half a pixel (the processor's `Widen`, a copy of each letter one pixel over at half strength,
+  `$widened` in the script). The game gives
+  every bigger letter exactly 1.25, 1.5, 2 or 3 times its 1x letter's spacing (`Font.WithAdvancesOf`), so text lays out the same
   at every scale. Every bake has every character of every original (Latin to Extended-B for Polish, Cyrillic with
   Ukrainian's Ґ, dashes and quotes); a letter the typeface lacks is drawn by GDI+'s fallback font, as the originals'
   were. The processor targets .NET 6, which `dotnet-mgcb` 3.8.1.303 runs on.
@@ -469,7 +475,7 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   atlas. With it on, the chosen scale's atlases load with the fonts (`Fonts.LoadFonts`), and Apply unloads the
   others (`Fonts.UseScale`). Any other bigger atlas is loaded the first time its scale is used (`Font.LoadStep`). A scale without its own bake, or whose file
   fails to load, draws from the next smaller atlas, stretched. A mod's own font uses only the mod's bigger bakes.
-  `FontScaleTests` checks every font at 1.5x, 2x and 3x: the atlas has every character its 1x font has, and text
+  `FontScaleTests` checks every font at every bigger UI Scale: the atlas has every character its 1x font has, and text
   measures the 1x width times the scale. `FontInkTests` checks where drawn letters and lines land.
 - **Windows' own scaling.** The game is always DPI-aware (`HighDpiMode.SystemAware`, set in `Program.Main`), so it sees
   the display's real pixels. `GlobalStats.WindowsScaling` is Windows' scaling when the game started. With UI Scale on,
@@ -495,6 +501,9 @@ bigger on high-resolution displays. A screen is laid out once, in small "layout"
   which reloads every screen, and go back if the player does not keep the changes.
 - **Centering text.** `font.TextTop(centerY)` gives the Y to draw one line at so its capital letters are centered
   on `centerY`, the same at every scale. Use it instead of `y - font.LineSpacing / 2`, which sits a few pixels high.
+  Wherever text is drawn at a scale other than 1x, a screen's or a tooltip's scaled font, its top is moved to a whole
+  screen pixel (`UIScale.Snap`, an exact half going to the pixel above), so text placed between two pixels is not
+  smeared over both; across a line letters still sit between pixels, at their 1x spacing times the scale.
 - **Tests.** `UIScaleTestBase.OnScreen(w, h, scale, test)` lays screens out at a resolution and scale; its tests assert
   on the positions. Inside it the test game reports a 4K display (`GameBase.DisplaySize`, `DisplayModes`), and the tests
   read and save a settings file of their own in the temp folder, copied from the game's defaults, never the player's.
@@ -636,7 +645,7 @@ before a patch that raises it.
 - Only `ExampleMod` is in this repository. Combined Arms and Star Trek: Shattered Alliance have their own
   repositories, so check them too before claiming content is unused.
 
-**UI Scale and mods**: at 1.5x, 2x and 3x UI Scale (`Ship_Game/UI/UIScale.cs`) text draws from sharper atlases baked at bigger sizes, `Fonts/<Name>_1p5x.xnb`, `_2x.xnb` and `_3x.xnb`. A mod that replaces `Fonts/<Name>.xnb` should ship its own `_1p5x`/`_2x`/`_3x` bakes of it too; without them its font is scaled up from its 1x atlas (blurrier), never mixed with vanilla's bigger atlases. Textures have no sharper versions: at those scales a mod's textures, like vanilla's, are stretched from their 1x art.
+**UI Scale and mods**: at 1.25x, 1.5x, 2x and 3x UI Scale (`Ship_Game/UI/UIScale.cs`) text draws from sharper atlases baked at bigger sizes, `Fonts/<Name>_1p25x.xnb`, `_1p5x.xnb`, `_2x.xnb` and `_3x.xnb`. A mod that replaces `Fonts/<Name>.xnb` should ship its own `_1p25x`/`_1p5x`/`_2x`/`_3x` bakes of it too; without them its font is scaled up from its 1x atlas (blurrier), never mixed with vanilla's bigger atlases. Textures have no sharper versions: at those scales a mod's textures, like vanilla's, are stretched from their 1x art.
 
 ---
 

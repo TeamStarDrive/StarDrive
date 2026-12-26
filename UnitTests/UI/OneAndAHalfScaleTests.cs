@@ -26,7 +26,7 @@ public class OneAndAHalfScaleTests : StarDriveTest
     {
         AssertEqual(1.5f, UIScale.Fit(1.5f, 2560, 1440), "a 1707x960 layout fits");
         AssertEqual(1.5f, UIScale.Fit(1.5f, 1920, 1080), "1280x720 just fits");
-        AssertEqual(1f, UIScale.Fit(1.5f, 1600, 900), "1067x600 does not");
+        AssertEqual(1.25f, UIScale.Fit(1.5f, 1600, 900), "1067x600 does not, 1.25x's 1280x720 does");
         AssertEqual(1707, UIScale.LayoutSize(2560, 1.5f), "rounded up, so a full-screen layout covers every pixel");
         AssertEqual(960, UIScale.LayoutSize(1440, 1.5f));
     }

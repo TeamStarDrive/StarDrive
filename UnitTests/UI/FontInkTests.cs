@@ -83,6 +83,67 @@ public class FontInkTests : UIScaleTestBase
     }
 
     [TestMethod]
+    public void TextBetweenTwoPixelsIsDrawnOnTheNearestWholePixel()
+    {
+        LoadAllGameData();
+        foreach (float s in UIScale.Scales.Where(s => s % 1f != 0f))
+        {
+            OnScreen((int)(1920 * s), (int)(1080 * s), s, () =>
+            {
+                var screen = new ScaledScreen();
+                using var frame = new RenderTarget2D(Game.GraphicsDevice, (int)(200 * s), (int)(60 * s));
+                float onPixel = 20f / s;
+                int width = frame.Width;
+                XnaColor[] crisp = Draw(onPixel);
+                Assert.IsTrue(crisp.Any(p => p.R > 128), $"setup: {s}x drew the text");
+                AssertOneRowLower(crisp, Draw(onPixel + 0.6f / s), "text 0.6 pixel lower");
+                AssertOneRowLower(crisp, Draw(onPixel + 0.6f / s + 0.3f, origin: 0.3f), "text whose origin puts its top 0.6 pixel lower");
+                AssertOneRowLower(Draw(20f, inScreen: false), Draw(20.6f, inScreen: false), "scaled text outside a scaled screen 0.6 pixel lower");
+                (float a, float b) = s == 1.25f ? (18f, 22f) : (15f, 17f);
+                AssertEqual((int)((b - a) * s), Top(Draw(b)) - Top(Draw(a)),
+                            $"at {s}x two texts on half pixels a whole number of pixels apart land that many rows apart");
+
+                void AssertOneRowLower(XnaColor[] upper, XnaColor[] lower, string what)
+                {
+                    for (int i = 0; i < upper.Length - width; ++i)
+                    {
+                        if (System.Math.Abs(upper[i].R - lower[i + width].R) > 2)
+                            Assert.Fail($"at {s}x {what} is not the same text one whole pixel lower: row {i / width}, column {i % width}");
+                    }
+                }
+
+                int Top(XnaColor[] pixels) => System.Array.FindIndex(pixels, p => p.R > 128) / width;
+
+                XnaColor[] Draw(float y, float origin = 0f, bool inScreen = true)
+                {
+                    SpriteBatch batch = Game.Manager.SpriteBatch;
+                    Game.GraphicsDevice.SetRenderTarget(frame);
+                    Game.GraphicsDevice.Clear(XnaColor.Black);
+                    if (inScreen)
+                    {
+                        using (UIScale.Enter(screen))
+                        {
+                            batch.SafeBegin();
+                            batch.DrawString(Fonts.Pirulen12, "TABS", new Vector2(20, y), XnaColor.White, 0f, new Vector2(0, origin));
+                            batch.SafeEnd();
+                        }
+                    }
+                    else
+                    {
+                        batch.SafeBegin();
+                        batch.DrawString(Fonts.Pirulen12.Scaled(s), "TABS", new Vector2(20 * s, y), XnaColor.White, 0f, Vector2.Zero);
+                        batch.SafeEnd();
+                    }
+                    Game.GraphicsDevice.SetRenderTarget(null);
+                    var pixels = new XnaColor[frame.Width * frame.Height];
+                    frame.GetData(pixels);
+                    return pixels;
+                }
+            });
+        }
+    }
+
+    [TestMethod]
     public void TheLastOfSeveralLinesLandsWhereTheLayoutPutsIt()
     {
         const int lines = 5;
@@ -98,7 +159,7 @@ public class FontInkTests : UIScaleTestBase
                 {
                     int below = LowestRow(font, string.Join("\n", Enumerable.Repeat("H", lines))) - LowestRow(font, "H");
                     float expected = (lines - 1) * font.LineSpacing * s;
-                    float rounding = s == 1.5f ? (lines - 1) * 0.5f : 0f;
+                    float rounding = s % 1f != 0f ? (lines - 1) * 0.5f : 0f;
                     if (System.Math.Abs(below - expected) > rounding)
                         problems.AppendLine($"{font.Name} at {s}x: line {lines} is {below} pixels under the first, the layout expects {expected}");
                 }

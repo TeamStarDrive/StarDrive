@@ -35,8 +35,8 @@ namespace Ship_Game.Graphics
         readonly string FontPath;
         readonly GameContentManager Content;
 
-        static int Step(float scale) => (int)MathF.Round(scale * 2f);
-        static string BakeSuffix(int step) => step == 3 ? "_1p5x" : step % 2 == 0 ? $"_{step / 2}x" : null;
+        static int Step(float scale) => (int)MathF.Round(scale * 4f);
+        static string BakeSuffix(int step) => step switch { 5 => "_1p25x", 6 => "_1p5x", _ => step % 4 == 0 ? $"_{step / 4}x" : null };
 
         public override string ToString() => $"{Name} LineHeight={LineSpacing} Scale={PixelScale}";
 
@@ -77,7 +77,7 @@ namespace Ship_Game.Graphics
 
         Font LoadStep(int step)
         {
-            float scale = step / 2f;
+            float scale = step / 4f;
             if (BakeSuffix(step) is string suffix && HiResAtlasExists(Content, FontPath, FontPath + suffix))
             {
                 try

@@ -146,6 +146,7 @@ namespace Ship_Game
         DropOptions<Language> CurrentLanguage;
         DropOptions<float> UIScaleDropDown;
         UICheckBox EnableUIScale;
+        UILabel UIScaleWarning;
         Rectangle LeftArea;
         Rectangle RightArea;
 
@@ -341,6 +342,7 @@ namespace Ship_Game
 
             var apply = Add(new UIButton(ButtonStyle.Default, new Vector2(RightArea.Right - 206, RightArea.Bottom + 60), GameText.ApplySettings));
             apply.OnClick = button => RunOnNextFrame(ApplyOptions);
+            UIScaleWarning = Add(new UILabel("(!)", Fonts.Arial12Bold, Microsoft.Xna.Framework.Color.Yellow));
 
             RefreshZOrder();
             PerformLayout();
@@ -348,6 +350,13 @@ namespace Ship_Game
             RefreshUIScaleOptions();
             CreateSoundDevicesDropOptions();
             CreateLanguageDropOptions();
+        }
+
+        public override void PerformLayout()
+        {
+            base.PerformLayout();
+            if (UIScaleWarning != null)
+                UIScaleWarning.Pos = new Vector2(UIScaleDropDown.Right + 6, UIScaleDropDown.Y + 1);
         }
 
         static GraphicsSettings CurrentSettings()
@@ -432,9 +441,24 @@ namespace Ship_Game
                     UIScaleDropDown.AddOption($"{scale.ToString(CultureInfo.InvariantCulture)}x", scale);
             UIScaleDropDown.ActiveValue = scaled ? UIScale.Fit(New.UIScale, w, h) : 1f;
             UIScaleDropDown.OnValueChange = OnUIScaleDropDownChange;
+            RefreshUIScaleWarning();
         }
 
-        void OnUIScaleDropDownChange(float scale) => New.UIScale = scale;
+        void OnUIScaleDropDownChange(float scale)
+        {
+            New.UIScale = scale;
+            RefreshUIScaleWarning();
+        }
+
+        void RefreshUIScaleWarning()
+        {
+            (int w, int h) = (New.Width, GameBase.HeightInWindow(New.Mode, New.Height));
+            float scale = New.EnableUIScale ? UIScale.Fit(New.UIScale, w, h) : 1f;
+            (int layoutW, int layoutH) = (UIScale.LayoutSize(w, scale), UIScale.LayoutSize(h, scale));
+            UIScaleWarning.Visible = scale > 1f && (layoutW < UIScale.SupportedLayoutWidth || layoutH < UIScale.SupportedLayoutHeight);
+            UIScaleWarning.Tooltip = string.Format(Localizer.Token(GameText.UIScaleBelowSupportedTip), scale.ToString(CultureInfo.InvariantCulture),
+                                                   layoutW, layoutH, UIScale.SupportedLayoutWidth, UIScale.SupportedLayoutHeight);
+        }
 
         void CreateSoundDevicesDropOptions()
         {

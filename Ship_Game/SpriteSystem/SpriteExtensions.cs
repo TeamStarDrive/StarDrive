@@ -258,6 +258,11 @@ namespace Ship_Game
                                    float rotation = 0f, Vector2 origin = default, float scale = 1f, float layerDepth = 0f)
         {
             SpriteFont atlas = font.AtlasFor(UI.UIScale.Current, out float drawScale, out float offsetY);
+            if (rotation == 0f && UI.UIScale.Current * font.PixelScale != 1f)
+            {
+                float top = pos.Y - origin.Y * scale;
+                pos = new Vector2(pos.X, pos.Y + UI.UIScale.Snap(top) - top);
+            }
             origin.Y -= offsetY;
             batch.DrawString(atlas, text, pos, color, rotation, origin / drawScale, scale * drawScale, SpriteEffects.None, layerDepth);
         }

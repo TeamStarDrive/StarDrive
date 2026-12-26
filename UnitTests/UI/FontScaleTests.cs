@@ -51,7 +51,7 @@ public class FontScaleTests : StarDriveTest
     {
         string[] texts = { "New Game", "Research 1,234", "Mm Ww Ii ll 0.5%", "THE QUICK BROWN FOX", "a" };
         foreach (Font font in AllFonts)
-            foreach (float scale in new[] { 1.5f, 2f, 3f })
+            foreach (float scale in Ship_Game.UI.UIScale.Scales.Where(s => s > 1f))
             {
                 Font big = font.Scaled(scale);
                 Assert.AreNotSame(font.XnaFont, big.XnaFont, $"{font.Name} has a {scale}x atlas");
@@ -74,7 +74,7 @@ public class FontScaleTests : StarDriveTest
         {
             var have = new System.Collections.Generic.HashSet<char>(font.XnaFont.Characters);
             var inked = font.XnaFont.GetGlyphs();
-            foreach (float scale in new[] { 1.5f, 2f, 3f })
+            foreach (float scale in Ship_Game.UI.UIScale.Scales.Where(s => s > 1f))
             {
                 var bake = font.Scaled(scale).XnaFont.GetGlyphs();
                 string lost = new(have.Where(c => !bake.ContainsKey(c)).OrderBy(c => c).ToArray());
@@ -202,15 +202,15 @@ public class FontScaleTests : StarDriveTest
             Game.SetVirtualScreen(3840, 2160);
             Fonts.LoadFonts(ResourceManager.RootContent, GlobalStats.Language);
             Font[] steps = (Font[])scaled.GetValue(Fonts.Arial12Bold);
-            Assert.IsNotNull(steps[4], "the 2x font is loaded before anything is drawn");
-            Microsoft.Xna.Framework.Graphics.Texture2D twoTimes = steps[4].XnaFont.Texture;
+            Assert.IsNotNull(steps[8], "the 2x font is loaded before anything is drawn");
+            Microsoft.Xna.Framework.Graphics.Texture2D twoTimes = steps[8].XnaFont.Texture;
             Assert.AreNotSame(Fonts.Arial12Bold.XnaFont.Texture, twoTimes, "setup: Arial12Bold has a 2x atlas");
 
             (GlobalStats.EnableUIScale, GlobalStats.UIScale) = (true, 1.5f);
             Fonts.UseScale(1.5f);
             Assert.IsTrue(twoTimes.IsDisposed, "the 2x atlas is unloaded");
-            Assert.IsNull(steps[4]);
-            Assert.IsNotNull(steps[3], "and the 1.5x font loaded");
+            Assert.IsNull(steps[8]);
+            Assert.IsNotNull(steps[6], "and the 1.5x font loaded");
             Assert.IsFalse(Fonts.Arial12Bold.Scaled(2f).XnaFont.Texture.IsDisposed, "a 2x font asked for later is loaded again");
 
             Font held = Fonts.Arial12Bold;
@@ -265,7 +265,7 @@ public class FontScaleTests : StarDriveTest
             typeof(GameLoadingScreen).GetMethod("LoadStatusFont", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
             var font = (Font)typeof(GameLoadingScreen).GetField("StatusFont", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
             Font[] steps = (Font[])typeof(Font).GetField("ScaledFonts", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(font);
-            Assert.IsNotNull(steps[4], "the 2x atlas is loaded with the screen");
+            Assert.IsNotNull(steps[8], "the 2x atlas is loaded with the screen");
         }
         finally
         {

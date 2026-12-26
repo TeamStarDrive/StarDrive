@@ -21,6 +21,7 @@ public class UIScaleTests : UIScaleTestBase
         AssertEqual(3, UIScale.Fit(3, 3840, 2160), "4K at 3x is laid out in 1280x720, the smallest the game supports");
         AssertEqual(2, UIScale.Fit(3, 2560, 1440), "1440p cannot fit 3x");
         AssertEqual(1.5f, UIScale.Fit(2, 1920, 1080), "1080p at 2x gets 1.5x, laid out in 1280x720");
+        AssertEqual(1.25f, UIScale.Fit(1.5f, 1600, 900), "1600x900 at 1.5x gets 1.25x, laid out in 1280x720");
         AssertEqual(UIScale.Max, UIScale.Fit(9, 7680, 4320), "never above the biggest option");
         AssertEqual(1, UIScale.Fit(0, 3840, 2160), "never below 1x");
     }
@@ -148,8 +149,9 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
-    [DataRow(1f, 1.5f)]
-    [DataRow(1.25f, 1.5f)]
+    [DataRow(1f, 1.25f)]
+    [DataRow(1.25f, 1.25f)]
+    [DataRow(1.5f, 1.5f)]
     [DataRow(1.75f, 1.5f)]
     [DataRow(2f, 2f)]
     [DataRow(2.5f, 2f)]
@@ -179,8 +181,8 @@ public class UIScaleTests : UIScaleTestBase
             AssertEqual(true, enable.Checked);
             AssertEqual(false, GlobalStats.EnableUIScale, "not before Apply");
             AssertEqual(false, scales.Locked);
-            AssertEqual("1.5x", scales.ActiveName);
-            AssertEqual(4, scales.Count, "1x, 1.5x, 2x and 3x");
+            AssertEqual("1.25x", scales.ActiveName);
+            AssertEqual(5, scales.Count, "1x, 1.25x, 1.5x, 2x and 3x");
             scales.HandleInput(ClickAt(scales.Center));
             AssertEqual(true, scales.Open);
 
@@ -188,6 +190,45 @@ public class UIScaleTests : UIScaleTestBase
             AssertEqual(true, scales.Locked);
             AssertEqual("1x", scales.ActiveName);
             AssertEqual(1, UIScale.ForScreens);
+        });
+    }
+
+    [TestMethod]
+    public void AScaleThatLaysTheScreensOutSmallerThanTheyAreMadeForIsMarkedInYellow()
+    {
+        LoadAllGameData();
+        OnScreen(2560, 1440, 1, () =>
+        {
+            var options = new OptionsScreen(new MainMenuScreen());
+            Game.Manager.AddScreenAndLoadContent(options);
+            UIElementV2[] all = AllElements(options).ToArray();
+            UICheckBox enable = all.OfType<UICheckBox>().Single(c => c.Text.Text == Localizer.Token(GameText.EnableUIScale));
+            DropOptions<float> scales = all.OfType<DropOptions<float>>().Single();
+            UILabel warning = all.OfType<UILabel>().Single(l => l.Text.Text == "(!)");
+            void Pick(float scale)
+            {
+                scales.ActiveValue = scale;
+                scales.OnValueChange(scale);
+            }
+            AssertEqual(false, warning.Visible, "no mark while UI Scale is off");
+
+            enable.HandleInput(ClickAt(enable.Center));
+            AssertEqual("1.25x", scales.ActiveName, "setup: it starts at 1.25x");
+            AssertEqual(false, warning.Visible, "1.25x lays 2560x1440 out in 2048x1152");
+            Pick(1.5f);
+            AssertEqual(true, warning.Visible, "1.5x lays it out in 1707x960");
+            AssertEqual(Microsoft.Xna.Framework.Color.Yellow, warning.Color);
+            Assert.IsTrue(warning.X >= scales.Right && warning.X <= scales.Right + 10 && System.Math.Abs(warning.Y - scales.Y) <= 2,
+                          $"right beside the scale list at {scales.Right},{scales.Y}, not at {warning.X},{warning.Y}");
+            Assert.IsTrue(warning.Tooltip.Text.Contains($"{UIScale.LayoutSize(2560, 1.5f)}x"), warning.Tooltip.Text);
+            Pick(2f);
+            AssertEqual(true, warning.Visible, "2x lays it out in 1280x720");
+            Pick(1.25f);
+            AssertEqual(false, warning.Visible, "the mark goes when a scale that fits is picked again");
+
+            Pick(1.5f);
+            enable.HandleInput(ClickAt(enable.Center));
+            AssertEqual(false, warning.Visible, "no mark once UI Scale is off again");
         });
     }
 
@@ -215,10 +256,10 @@ public class UIScaleTests : UIScaleTestBase
     }
 
     [TestMethod]
-    public void Below1080pEnableUIScaleIsGrayedOut()
+    public void Below1600x900EnableUIScaleIsGrayedOut()
     {
         LoadAllGameData();
-        foreach ((int w, int h, bool fits) in new[] { (1366, 768, false), (1600, 900, false), (1920, 1080, true) })
+        foreach ((int w, int h, bool fits) in new[] { (1366, 768, false), (1440, 900, false), (1600, 900, true), (1920, 1080, true) })
         {
             OnScreen(w, h, 1, () =>
             {
@@ -739,12 +780,12 @@ public class UIScaleTests : UIScaleTestBase
             SetUIScale(2f);
             Game.SetVirtualScreen(3840, 2160);
             Fonts.LoadFonts(ResourceManager.RootContent, GlobalStats.Language);
-            Font twoTimes = Get<Font[]>(Fonts.Arial12Bold, "ScaledFonts")[4];
+            Font twoTimes = Get<Font[]>(Fonts.Arial12Bold, "ScaledFonts")[8];
             Assert.IsNotNull(twoTimes, "setup: the 2x fonts are loaded");
             restoring.SetValue(Game, true);
             ApplyGraphicsAndRestore(1f, WindowMode.Borderless, enableUIScale: false, () =>
             {
-                Assert.AreSame(twoTimes, Get<Font[]>(Fonts.Arial12Bold, "ScaledFonts")[4], "the loading thread may be changing the fonts");
+                Assert.AreSame(twoTimes, Get<Font[]>(Fonts.Arial12Bold, "ScaledFonts")[8], "the loading thread may be changing the fonts");
                 Assert.IsFalse(twoTimes.XnaFont.Texture.IsDisposed);
             });
         }
@@ -866,7 +907,7 @@ public class UIScaleTests : UIScaleTestBase
     public void OptionsShowsTheRealResolutionAndOnlyTheScalesThatFit()
     {
         LoadAllGameData();
-        foreach ((int w, int h, int scales) in new[] { (3840, 2160, 4), (2560, 1440, 3) })
+        foreach ((int w, int h, int scales) in new[] { (3840, 2160, 5), (2560, 1440, 4) })
         {
             OnScreen(w, h, 2, () =>
             {
@@ -1058,7 +1099,7 @@ public class UIScaleTests : UIScaleTestBase
             enable.HandleInput(ClickAt(enable.Center));
             screen.Broken = true;
             Call<object>(options, "ApplyOptions");
-            Assert.AreEqual((true, 1.5f), SavedScale());
+            Assert.AreEqual((true, 1.25f), SavedScale());
             screen.Broken = false;
             Call<object>(options, "InvokePendingActions");
             Assert.AreEqual((false, 1.5f), SavedScale());
@@ -1069,7 +1110,7 @@ public class UIScaleTests : UIScaleTestBase
     public void PickingAResolutionShowsTheScalesThatFitItBeforeApply()
     {
         LoadAllGameData();
-        OnScreen(1600, 900, 1, () =>
+        OnScreen(1440, 900, 1, () =>
         {
             UIElementV2[] all = AllElements(Open(new OptionsScreen(new MainMenuScreen()))).ToArray();
             var resolution = all.OfType<DropOptions<(int, int)>>().Single();
@@ -1080,10 +1121,10 @@ public class UIScaleTests : UIScaleTestBase
             AssertEqual(false, enable.Locked);
             AssertEqual(Localizer.Token(GameText.EnableUIScaleTip), enable.Tooltip.Text);
             enable.HandleInput(ClickAt(enable.Center));
-            AssertEqual(4, scales.Count);
+            AssertEqual(5, scales.Count);
             resolution.OnValueChange((1920, 1080));
-            AssertEqual(2, scales.Count);
-            AssertEqual("1.5x", scales.ActiveName);
+            AssertEqual(3, scales.Count);
+            AssertEqual("1.25x", scales.ActiveName);
 
             resolution.OnValueChange((3840, 2160));
             scales.HandleInput(ClickAt(scales.Center));
@@ -1097,8 +1138,9 @@ public class UIScaleTests : UIScaleTestBase
     public void UIScaleCanBeTurnedOffWhenNoScaleFitsTheResolution()
     {
         LoadAllGameData();
-        OnScreen(1600, 900, 2, () =>
+        OnScreen(1440, 900, 2, () =>
         {
+            AssertEqual(1f, UIScale.Fit(UIScale.Max, 1440, 900), "setup: no scale fits 1440x900");
             (UICheckBox enable, _) = OpenOptions();
             AssertEqual(false, enable.Locked);
             enable.HandleInput(ClickAt(enable.Center));
@@ -1179,7 +1221,7 @@ public class UIScaleTests : UIScaleTestBase
             OptionsScreen options = Open(new OptionsScreen(new MainMenuScreen()));
             TickEnableUIScale(options);
             var scales = AllElements(options).OfType<DropOptions<float>>().Single();
-            AssertEqual(4, scales.Count);
+            AssertEqual(5, scales.Count);
             Get<GraphicsSettings>(options, "New").Mode = WindowMode.Fullscreen;
             Call<object>(options, "Fullscreen_OnClick", new UILabel(""));
             AssertEqual(WindowMode.Windowed, Get<GraphicsSettings>(options, "New").Mode);

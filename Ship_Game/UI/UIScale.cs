@@ -8,9 +8,12 @@ namespace Ship_Game.UI
     {
         public const int Max = 3;
 
-        public static readonly float[] Scales = { 1f, 1.5f, 2f, 3f };
+        public static readonly float[] Scales = { 1f, 1.25f, 1.5f, 2f, 3f };
 
         public const int MinLayoutWidth = 1280, MinLayoutHeight = 720;
+
+        // the smallest layout the game's screens are made for
+        public const int SupportedLayoutWidth = 1680, SupportedLayoutHeight = 1050;
 
         [ThreadStatic] static GameScreen CurrentScreen;
 
@@ -62,7 +65,7 @@ namespace Ship_Game.UI
         public static float Snap(float layout)
         {
             float s = Current;
-            return MathF.Round(layout * s) / s;
+            return s == 1f ? MathF.Round(layout) : MathF.Ceiling(layout * s - 0.5f) / s;
         }
 
         public static Vector2 ToScreen(Vector2 pos) => Current == 1f ? pos : pos * Current;
