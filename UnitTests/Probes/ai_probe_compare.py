@@ -3,6 +3,8 @@
 - with two arms: the paired difference second - first per galaxy, its mean and standard error, and in how many
   galaxies the second arm was lower or higher. Both arms' means are over the paired galaxies only.
 A game stopped by the time limit is left out of the pairs, and a game that crashed or failed to load is left out.
+Where an arm wrote ground.tsv, its ground combat counts are added up the same way, with shares worked out per galaxy
+from the sums, and a table by race follows: the squads each race fielded over all its games, by design.
 
 Usage: py -I ai_probe_compare.py <probe out folder> <arm> [<second arm>]
 """
@@ -18,6 +20,66 @@ MEANS = ["share_task", "share_idle", "share_pool", "avg_waiting", "avg_fleets", 
 # columns an older probe did not write: summed where every empire of the galaxy has them, else left out
 NEWER_SUMS = ["sections_lost"]
 NONE_IF_NEGATIVE = {"first_war"}
+GROUND_SUMS = ["crafts", "shot_down", "expected_shot_down", "landed", "attacks", "attacks_won", "defenses",
+               "defenses_won", "fielded", "soldiers", "ground_vehicles", "airborne", "race_designs", "automatic",
+               "premade", "lost_ground", "lost_ground_str", "lost_air", "lost_air_str", "heal_waits", "waiting_avg",
+               "invasions", "invasions_landed", "invasions_won", "invasion_squads", "asked_str",
+               "landed_str"]
+GROUND_MEANS = ["typical_str_avg"]
+# a share per galaxy: the first column's sum over the second's
+GROUND_SHARES = [("shot_down_share", "shot_down", "crafts"), ("expected_share", "expected_shot_down", "crafts"),
+                 ("attack_win_share", "attacks_won", "attacks"), ("defense_win_share", "defenses_won", "defenses"),
+                 ("attack_s_avg", "attack_seconds", "attacks"), ("defense_s_avg", "defense_seconds", "defenses"),
+                 ("automatic_share", "automatic", "fielded"), ("race_design_share", "race_designs", "fielded"),
+                 ("fielded_str_avg", "fielded_str_total", "fielded"),
+                 ("heal_wait_turns_avg", "heal_wait_turns_total", "heal_waits"),
+                 ("landed_vs_asked", "landed_str", "asked_str")]
+GROUND_KEYS = GROUND_SUMS + GROUND_MEANS + [name for name, _, _ in GROUND_SHARES]
+
+
+def read_ground(out_dir, arm, result):
+    path = os.path.join(out_dir, f"{arm}_ground.tsv")
+    if not os.path.exists(path):
+        return
+    games = {}
+    with open(path, encoding="utf-8") as f:
+        for row in csv.DictReader(f, delimiter="\t"):
+            games.setdefault(row["galaxy"], []).append(row)
+    for galaxy, rows in games.items():
+        g = result.get(galaxy)
+        if g is None:
+            continue
+        g.update({k: sum(float(r[k]) for r in rows) for k in GROUND_SUMS})
+        g.update({k: sum(float(r[k]) for r in rows) / len(rows) for k in GROUND_MEANS})
+        for name, top, bottom in GROUND_SHARES:
+            below = sum(float(r[bottom]) for r in rows)
+            g[name] = sum(float(r[top]) for r in rows) / below if below > 0 else None
+
+
+def print_by_race(out_dir, arm):
+    path = os.path.join(out_dir, f"{arm}_ground.tsv")
+    if not os.path.exists(path):
+        return
+    races = {}
+    with open(path, encoding="utf-8") as f:
+        for row in csv.DictReader(f, delimiter="\t"):
+            r = races.setdefault(row["empire"], {"games": 0})
+            r["games"] += 1
+            for k in ("fielded", "race_designs", "automatic", "premade", "attacks", "attacks_won", "defenses",
+                      "defenses_won"):
+                r[k] = r.get(k, 0.0) + float(row[k])
+
+    def share(r, top, bottom):
+        return f"{r[top] / r[bottom]:.3f}" if r[bottom] > 0 else "-"
+
+    print()
+    print(f"{arm} by race\tgames\tfielded\trace_design_share\tautomatic_share\tpremade_share\tattack_win_share"
+          "\tdefense_win_share")
+    for name in sorted(races):
+        r = races[name]
+        print(f"{name}\t{r['games']}\t{r['fielded']:.0f}\t{share(r, 'race_designs', 'fielded')}"
+              f"\t{share(r, 'automatic', 'fielded')}\t{share(r, 'premade', 'fielded')}"
+              f"\t{share(r, 'attacks_won', 'attacks')}\t{share(r, 'defenses_won', 'defenses')}")
 
 
 def read(out_dir, arm):
@@ -49,6 +111,7 @@ def read(out_dir, arm):
             if g[k] < 0:
                 g[k] = None
         result[galaxy] = g
+    read_ground(out_dir, arm, result)
     return result
 
 
@@ -70,16 +133,17 @@ def main():
         sys.exit(__doc__)
     out_dir, first = sys.argv[1], sys.argv[2]
     second = sys.argv[3] if len(sys.argv) > 3 else None
-    keys = GAME + ["defeated"] + SUMS + NEWER_SUMS + MEANS
+    keys = GAME + ["defeated"] + SUMS + NEWER_SUMS + MEANS + GROUND_KEYS
     a = read(out_dir, first)
     if second is None:
         stopped = sorted(g for g in a if a[g]["stop"] != "turns")
         print(f"{first}: {len(a)} galaxies" + (f", stopped by the time limit: {', '.join(stopped)}" if stopped else ""))
         print("metric\tmean\tlowest\thighest\tgalaxies")
         for k in keys:
-            v = [g[k] for g in a.values() if g[k] is not None]
+            v = [g[k] for g in a.values() if g.get(k) is not None]
             if v:
                 print(f"{k}\t{mean(v):.3f}\t{min(v):.3f}\t{max(v):.3f}\t{len(v)}")
+        print_by_race(out_dir, first)
         return
 
     b = read(out_dir, second)
@@ -91,7 +155,7 @@ def main():
         print(f"left out of the pairs, stopped by the time limit: {', '.join(stopped)}")
     print(f"metric\t{first}_mean\t{second}_mean\tdiff_mean\tdiff_se\tlower\thigher\tpaired")
     for k in keys:
-        pairs = [(a[g][k], b[g][k]) for g in paired if a[g][k] is not None and b[g][k] is not None]
+        pairs = [(a[g][k], b[g][k]) for g in paired if a[g].get(k) is not None and b[g].get(k) is not None]
         if not pairs:
             print(f"{k}\tnot in both arms")
             continue
@@ -104,6 +168,8 @@ def main():
     print()
     print(f"planets per galaxy, {second} - {first}: "
           + ", ".join(f"{g} {b[g]['planets'] - a[g]['planets']:+.0f}" for g in paired))
+    print_by_race(out_dir, first)
+    print_by_race(out_dir, second)
 
 
 if __name__ == "__main__":

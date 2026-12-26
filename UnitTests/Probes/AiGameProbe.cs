@@ -23,17 +23,25 @@ namespace UnitTests.Probes;
 /// test run passes over it. AI_Prompts/ai-only-game-probe.txt explains how to run it and compare two builds or mods.
 /// Folders are best given as absolute paths: a relative one is taken from the worktree's game folder.
 ///
-/// PROBE_MODE=generate: PROBE_SAVES (folder), PROBE_FIRST (1), PROBE_COUNT (1), PROBE_PLAYER (United), PROBE_AIS (5),
-///   PROBE_GALAXY (Medium), PROBE_DIFFICULTY (Brutal)
+/// PROBE_MODE=generate: PROBE_SAVES (folder), PROBE_FIRST (1), PROBE_COUNT (1), PROBE_PLAYER (United; races comma
+///   separated, or all for every major race, galaxy n taking the n-th in turn), PROBE_AIS (5), PROBE_GALAXY (Medium),
+///   PROBE_DIFFICULTY (Brutal)
 /// PROBE_MODE=run: PROBE_ARM (base, new, ...: starts every file name), PROBE_OUT (folder), PROBE_SAVES (folder) or
 ///   PROBE_SAVE (file), PROBE_ONLY (galaxy names, comma separated), PROBE_TURNS (1500), PROBE_FPS (20 sim steps per
 ///   game second), PROBE_SAMPLE (10 turns), PROBE_LIMIT (900 wall seconds per game, 0 for none), PROBE_REPEAT (1)
-///   Files: summary.tsv, samples.tsv, progress.tsv, errors.tsv and warnings.tsv (each distinct message and its count)
+///   Files: summary.tsv, samples.tsv, progress.tsv, errors.tsv and warnings.tsv (each distinct message and its count),
+///   and with AiGameProbe.Ground.cs ground.tsv and ground_designs.tsv
 /// Both: PROBE_MOD (folder under game/Mods; unset for the base game), PROBE_THREADS (4)
 /// </summary>
 [TestClass]
-public class AiGameProbe : StarDriveTest
+public partial class AiGameProbe : StarDriveTest
 {
+    // ground combat, counted in AiGameProbe.Ground.cs; a build without it leaves that file out
+    partial void GroundStart(UniverseState u, float stepSeconds);
+    partial void GroundStep();
+    partial void GroundTurn(int turn);
+    partial void GroundWrite(RunSettings run, string galaxy, string stop, int turns);
+
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     static string Env(string name, string fallback)
@@ -89,12 +97,12 @@ public class AiGameProbe : StarDriveTest
         string dir = Env("PROBE_SAVES", "");
         if (dir.Length == 0) throw new("PROBE_SAVES not set");
         Directory.CreateDirectory(dir);
-        string playerRace = Env("PROBE_PLAYER", "United");
-        IEmpireData race = ResourceManager.FindEmpire(playerRace) ?? throw new($"no race named '{playerRace}' in this content");
+        IReadOnlyList<IEmpireData> players = PlayerRaces(Env("PROBE_PLAYER", "United"));
         int first = EnvInt("PROBE_FIRST", 1);
         int count = EnvInt("PROBE_COUNT", 1);
         for (int i = first; i < first + count; ++i)
         {
+            IEmpireData race = players[(i - 1 + players.Count) % players.Count];
             UniverseParams p = UniverseParams.NewGame();
             EmpireData player = race.CreateInstance();
             player.DiplomaticPersonality = new DTrait();
@@ -120,6 +128,19 @@ public class AiGameProbe : StarDriveTest
                 $"{name}\t{p.GalaxySize}\t{p.NumSystems}\t{p.Difficulty}\t{p.Pace}\t{races}\r\n");
             Dispose(true);
         }
+    }
+
+    static IReadOnlyList<IEmpireData> PlayerRaces(string names)
+    {
+        if (names == "all")
+        {
+            if (ResourceManager.MajorRaces.Count == 0) throw new("no major races in this content");
+            return ResourceManager.MajorRaces;
+        }
+        var races = new List<IEmpireData>();
+        foreach (string name in names.Split(','))
+            races.Add(ResourceManager.FindEmpire(name.Trim()) ?? throw new($"no race named '{name.Trim()}' in this content"));
+        return races;
     }
 
     sealed class RunSettings
@@ -237,7 +258,9 @@ public class AiGameProbe : StarDriveTest
             float start = u.StarDate;
             int lastTurn = 0;
             string stop = "turns";
+            GroundStart(u, step.FixedTime);
             tracker.OnTurn(0);
+            GroundTurn(0);
             tracker.WriteSamples(run, galaxy, 0, u.StarDate, wall.Elapsed.TotalSeconds);
 
             while (lastTurn < run.Turns)
@@ -245,11 +268,13 @@ public class AiGameProbe : StarDriveTest
                 u.Paused = false;
                 us.SingleSimulationStep(step);
                 us.LoadAskedHullParts(); // the hull parts a drawn frame reads
+                GroundStep();
                 int turn = (int)Math.Round((u.StarDate - start) * 10f);
                 if (turn != lastTurn)
                 {
                     lastTurn = turn;
                     tracker.OnTurn(turn);
+                    GroundTurn(turn);
                     if (turn % run.SampleEvery == 0)
                         tracker.WriteSamples(run, galaxy, turn, u.StarDate, wall.Elapsed.TotalSeconds);
                     if (turn % 50 == 0)
@@ -286,6 +311,7 @@ public class AiGameProbe : StarDriveTest
             WriteMessages(run.PathOf("errors.tsv"), run.Arm, galaxy, errorCounts);
             WriteMessages(run.PathOf("warnings.tsv"), run.Arm, galaxy, warningCounts);
             tracker.WriteSummary(run, galaxy, stop, lastTurn, wall.Elapsed.TotalSeconds, errors, warnings);
+            GroundWrite(run, galaxy, stop, lastTurn);
         }
         finally
         {

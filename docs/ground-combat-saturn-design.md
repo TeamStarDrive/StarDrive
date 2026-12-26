@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3820 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3867 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -1900,6 +1900,15 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3818 | Gilad: a miss by a weapon that bursts lands just beyond its own burst's reach beside its target, its explosion radius plus 1, so its burst never reaches the shot's target, and a miss by any other weapon lands 5 beside it, where both landed 6 beside; the reference fight's miss leaves out its target on the ground as a hit does. Found by the review of 3807-3814: at 6, a miss by a weapon of radius 7 or 8 always hurt its target, as hard as a hit but never critical, and one of radius 6 did as the rounding of its angle fell, while the texts said every other unit (Gilad, 2026-12-26, over A, sparing the target, and B, hurting it with the texts reworded). |
 | 3819 | B: the empire's explosion radius technologies widen a ground weapon's burst as they do a ship weapon's, each of its tags adding its bonus share of the radius: the burst's reach, where its misses land, the reference fight's share and its explosion's size on the field; the Armory shows the widened radius in gold and the research screen the base one, and the Codex's Squads entry says so (Gilad, 2026-12-26, over A, leaving them out and saying so). |
 | 3820 | Gilad: no friendly fire at all: a burst hurts only the units of empires at war with the shooter, never the shooter, its own side or its allies (Gilad, 2026-12-26). Amends 3808. |
+| 3859 | A: with main merged in, the shipyard's bottom bar fits the Armory button at a 1280x720 layout, its name and search boxes shrinking to 90 pixels where room runs out, where they stopped at 100; the chain lightning performance battle turns boarding off, as the troop ships would send boarding parties (Gilad, 2026-12-26). |
+| 3860 | Saturn's screens at a UI Scale: the Armory's frame and pages lay out in their own screen's size, a sprite batch begun with its own transform, as the zoomed battlefield's, is drawn at the UI Scale, the switch between the planet grid and the battlefield lays its layers back at the display's size, and the battlefield's particles are projected over the screen's layout (Gilad, 2026-12-26). |
+| 3861 | Gilad: the debug V key lands a Remnant squad of a random design among each major race's design for every body it can build, where it always landed a Wyvern; Z still lands a Wyvern for the player (Gilad, 2026-12-26). |
+| 3862 | The probe's ground measures of 3787 are their own file, `UnitTests/Probes/AiGameProbe.Ground.cs`, joined to the probe by partial methods, so Jupiter's `main` of 3788 builds and runs the same probe with that file left out, writing no ground files (2026-12-26). |
+| 3863 | The probe counts a squad fielded when it stands on a field while a fight is on, once over its life, by kind and by its design: a race design, the automatic design, the body's premade design or none, at its rated strength when first seen; landed, each time a squad lands from a craft on an enemy planet it is not already on; lost on the ground, when it leaves a planet dead, to a fight or to bombs; and lost in the air, aboard a craft shot down (2026-12-26). |
+| 3864 | The probe takes a fight's defenders to be the planet's owner when it starts and that owner's allies, and every other empire with squads on the field or crafts coming in to attack; an attacker wins when the fight ends with the planet its own or an ally's, a defender when it ends with its first owner; fights on a planet with no owner are not counted (2026-12-26). |
+| 3865 | The probe counts an invasion for each planet an AI task asks troop strength for, open while the task lives, as its fleet goes on to the next planet before the last one falls: the strength asked is the task's last ask for that planet before its first squad lands there, the strength landed is the rated strength of the squads that land there, each credited to the task that sent its troop ship or its carrier, noted while the ship flies in, as a fleet lets go of a ship once it starts landing, else to the empire's invasion of that planet; it is won once the planet is the empire's while it is open (2026-12-26). |
+| 3866 | The probe counts a wounded squad waiting while it stands below full health on its own planet out of a fight, every turn, and records its wait in turns once it heals there; a wait ended by a fight, a launch or its death is not recorded (2026-12-26). |
+| 3867 | 3789's rotation: `PROBE_PLAYER=all` takes the major races in the race screen's order, the Federation first, galaxy n locking out the n-th in turn, so 20 galaxies lock out the first four races three times and the other four twice (2026-12-26). |
 
 ## How ground combat worked before Saturn
 
@@ -2955,7 +2964,8 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   weapon gets through their shields, as on the field, left to the balance pass (3797); and the reference fight holds no
   building (3795), as a building on the field decided a duel for its defender, the attacker's cannons and rockets
   shooting it first, which 3798 ends. With them the AI's building weapon picks compare reference fights, counting shield
-  penetration (3790, 3796). Then the probe's ground measures (3787), one galaxy on this branch to catch problems early
+  penetration (3790, 3796). Then the probe's ground measures (3787), built in `AiGameProbe.Ground.cs` (3862-3866), the
+  galaxies locking out each race in turn (3867), one galaxy on this branch to catch problems early
   (3794), before it the race designs' search of 4b2 run again once the balance pass on the weapons settles, the
   automatic design rating 50% above 46 of the 72 since 3800-3802 (3806), and 20 galaxies of 1,500 turns on four sides:
   this branch, with 3335 B, with `AutomaticTroopDesignGain` 0 and Jupiter's `main` (3788), the locked-out race rotating

@@ -42,8 +42,9 @@ Fill in
 - What changed (A and B), or what to look at (C): [ONE OR TWO SENTENCES]
 - Extra things to measure: [NONE, OR FOR EXAMPLE: SHIPS BUILT PER DESIGN, TECHS RESEARCHED BY TURN 500,
   HOW OFTEN A BUILDING IS BUILT]
-- Player race: [A RACE IN THIS CONTENT; DEFAULT United Federation]. The player is locked out, and that race takes no
-  part in the games, so pick one you do not need to measure.
+- Player race: [A RACE IN THIS CONTENT; DEFAULT United Federation; OR all]. The player is locked out, and that race
+  takes no part in the games, so pick one you do not need to measure. With all, or a list of races, the locked-out
+  race rotates galaxy by galaxy, so every race is measured in most of the galaxies.
 - Galaxies and turns: [DEFAULT 20 GALAXIES x 1,500 TURNS; FOR C, 5 GALAXIES ARE ENOUGH]
 
 Ground rules
@@ -62,6 +63,9 @@ Ground rules
   UnitTests/SDUnitTests.csproj (that project lists every file by hand), and the optional mod argument of
   StarDriveTest.LoadAllGameData. Every side must run the identical probe. It needs a commit from mid-November 2026 or
   later; on an older one it may not build, so adapt it there without changing what it measures.
+- The ground combat counts are in UnitTests/Probes/AiGameProbe.Ground.cs. On a commit without Saturn's ground combat
+  (no Ship_Game/Troops/AirDefense.cs), copy AiGameProbe.cs alone and leave the ground file and its Compile line out:
+  the probe builds and runs without it, and that side writes no ground files. Say so in the report.
 - Copy the probe from my checkout over an older copy too. On a commit without UniverseScreen.LoadAskedHullParts, drop
   the probe's one call to it: such a build never reads hull section data for ships nobody sees, so in the probe its
   ships lose no hull sections at all. Say so in the report when the sides differ in this.
@@ -79,6 +83,8 @@ Ground rules
   `dotnet test UnitTests/SDUnitTests.csproj -c Release -p:Platform=x64 --no-build --filter "FullyQualifiedName~AiGameProbe"`
 - PROBE_MODE=generate makes the starting galaxies, once, on the base side: by default 5 AI empires, a Medium galaxy,
   Brutal difficulty (it makes the AI build more fleets), and the player locked out as in the AUTO builds.
+  PROBE_PLAYER takes one race, a comma-separated list, or all for every major race: galaxy n gets the n-th in turn.
+  galaxies.tsv lists each galaxy's races, the locked-out one marked player.
 - PROBE_MODE=run plays every galaxy_*.sav in PROBE_SAVES at 20 sim steps per game second, and writes TSV files to
   PROBE_OUT named after PROBE_ARM: a summary row per AI empire per game, samples every 10 turns, progress every
   50 turns, and every distinct error and warning logged during each game with its count.
@@ -101,6 +107,18 @@ What the probe already measures, per AI empire
   A build from before hull sections were read for unseen ships counts none.
 - Where the warship strength sits on average: on a task, in an idle fleet, or in the unassigned pool; fleets per
   empire; war and defense tasks waiting for a force.
+- Ground combat, with AiGameProbe.Ground.cs, in ground.tsv:
+  - landing crafts coming in at enemy planets, those shot down, and how many the chance they faced expected;
+  - squads landed on enemy planets;
+  - ground fights attacking and defending, won and lost, and their game seconds;
+  - squads fielded in a fight, each once, by kind (soldiers, ground or airborne vehicles) and by design (a race
+    design, the automatic design, the body's premade design), and their strength;
+  - the AI's typical squad strength, which sizes its invasions, averaged over the turns;
+  - squads lost on the ground and in crafts shot down, and their strength;
+  - wounded squads waiting on their own planets out of a fight to heal, on average, and how many turns each took;
+  - invasions that asked for troops, those that landed some and those won, with the strength asked against the
+    strength landed.
+  ground_designs.tsv has each design's squads fielded and lost, per empire per game.
 
 3. Calibration (ask first)
 - Play one game on galaxy_01, for 1,000 turns or 15 minutes, into its own PROBE_OUT folder. The probe adds rows to

@@ -212,6 +212,7 @@
     <Compile Include="Planets\ShipyardBonusTests.cs" />
     <Compile Include="Planets\TestSabotageWorkDistribution.cs" />
     <Compile Include="Probes\AiGameProbe.cs" />
+    <Compile Include="Probes\AiGameProbe.Ground.cs" />
     <Compile Include="Serialization\BinaryReadWriteTests.cs" />
     <Compile Include="Serialization\ObjectScannerTests.cs" />
     <Compile Include="Serialization\SerializationRegressionTests.cs" />
