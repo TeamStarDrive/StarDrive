@@ -28,7 +28,12 @@ namespace Ship_Game.Gameplay
         }
 
         public float TestHitPoints;
-        public float TestBaseRange;
+        float testBaseRange;
+        public float TestBaseRange
+        {
+            get => testBaseRange;
+            set { testBaseRange = value; UpdateActualRange(); }
+        }
         public float TestDamageAmount;
         public float TestProjectileSpeed;
         public float TestExplosionRadius;
