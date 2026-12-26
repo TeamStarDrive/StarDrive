@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3890 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3892 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -216,7 +216,11 @@ Default=true
   behind. In 20 duels each against the automatic design of their tier, winning or losing 14 or more, 6 win clearly, 41
   lose clearly, 20 of the airborne among them, and 25 come out near even; 15 of those that lose are still built within
   their tier, the rating calling them even, and at times an older design is built again at later tech, the rating
-  putting it above the newer, for 4c to weigh.
+  putting it above the newer, for 4c to weigh. Since 3891 no soldier design leaves a team below half of its body's
+  speed, as the automatic design does not (3886): the Terrans', Cordrazine's, Ralyeh's and Opteris' Mk II soldiers wear
+  a Scope and a Field Surgery Kit, the Ralyeh's Mk III a Heavy Personal Shield and a Scope, and the Pollops' Mk II and
+  Mk III soldiers carry a Heavy Disruptor team in place of the rockets, keeping their armor and kit (3892). The counts
+  above come from before 3888-3892.
 - The weapons a body's premade design carries are available to designs once the empire has that body, even without
   the tech that unlocks them for others.
 - In the Armory each team's card has a weapon row and an equipment row (3479), a box for each item's picture at full size (a weapon's
@@ -1883,7 +1887,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3780 | A: the test of the reference soldiers' own rating also checks that an unarmed squad rates and shows nothing; an AI fleet's troops aboard counted to the fraction is covered by the fleet test that found it, and the share of flyers to a tenth and the fallback body for a kind the empire has none of stay untested. B tested all four. Found by the second review of 4b2a (Gilad, 2026-12-25). |
 | 3781 | A: a squad's intercept chance is always asked for a craft, the one it rides or lands in; the shortcut that took the squad's ship, used by tests alone since 3777, goes. B kept it. Found checking 3777 after the second review of 4b2a (Gilad, 2026-12-25). |
 | 3782 | Saturn's executable is code-signed, so antivirus programs do not flag it (Gilad, 2026-12-25). |
-| 3783 | B: the airborne race designs carry one weapon of each kind, as 3765 says: the Multibarrel Cannon, the only airborne gun that aims at units before buildings, beside one anti-armor gun of the race's own, in either slot, the Multibarrel serving every race as the rocket team serves every race's soldiers; the search had given them two of the same gun. Found checking the designs before their commit (Gilad, 2026-12-25, over A, keeping two of the same gun and amending 3765). |
+| 3783 | B: the airborne race designs carry one weapon of each kind, as 3765 says: the Multibarrel Cannon, the only airborne gun that aims at units before buildings, beside one anti-armor gun of the race's own, in either slot, the Multibarrel serving every race as the rocket team serves every race's soldiers; the search had given them two of the same gun. Found checking the designs before their commit (Gilad, 2026-12-25, over A, keeping two of the same gun and amending 3765). [Amended by 3892: the Pollops' Mk II and Mk III soldiers carry a Heavy Disruptor team.] |
 | 3784 | B: the Pollops' designs wear armor and a healing kit, as their lore says (3763), where 3774's open gear had made all nine the same as the Terrans'; their soldiers now differ, while their ground vehicles and early and mid airborne crafts, the Terrans' already wearing both, stay alike. Found checking the designs before their commit (Gilad, 2026-12-25, over A, leaving them alike). |
 | 3785 | A: the mixed airborne designs are kept though 18 of the 24 rate under two thirds of the automatic design, which the AI then builds in their place (3776): the Multibarrel's small hits lose more to armor, and the reference fight holds no building, so a gun's aim at buildings first, what the mix is for, never counts. 4c weighs a building in the reference fight, which would weigh the soldiers' rocket team too (Gilad, 2026-12-25, over B, back to two of the same gun with 3765 amended, and C, a building in the reference fight first). [Since 3798 no vanilla weapon aims at buildings first, and 3795 keeps the reference fight without a building.] |
 | 3786 | A: step 4c starts with the rating's questions, with 4b2a's duel probe: the Spider Tank against the Space Marines (3557), late tanks tying at the end of the tech tree, and a building in the reference fight (3785), since a building would change which designs the AI builds; then the probe's ground measures, the galaxy runs and the findings, each fix its own decision. B ran the galaxies first (Gilad, 2026-12-25). |
@@ -1950,6 +1954,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3888 | Gilad: a burst deals each unit it reaches 30% of the shot's damage, 2 points less for each level of the unit's squad, 10% at level 10, where it dealt the whole damage less 7% a level; the reference fights count it the same way (Gilad, 2026-12-27). |
 | 3889 | Gilad: the Laser Rifle's shots are drawn at scale 1, and the Multibarrel Cannon's as `superlong_yellow` at 1.1, sounding its fire cue every shot (`SalvoSoundInterval` 1); the Heavy Disruptor keeps `heavydisruptor`, `sd_weapon_flakcannon_explode_01` and `projLong_02_green` at 1.4. Amends 3514 (Gilad, 2026-12-27). |
 | 3890 | Gilad's balance sheet (baseline 2026-12-26c): the infantry armor and gear slow their wearer less, the Flak Vest -0.25, the Heavy Plate -0.5, the Ceramic Vest -0.75, the Composite Vest -1, the Crystal Weave -1.25, the Personal Shield -0.25, the Heavy Personal Shield -0.5, the Medkit -0.25 and the Field Surgery Kit -0.5 (Gilad, 2026-12-27). |
+| 3891 | B: the premade race designs keep every soldier team at half of its body's speed or more, as 3886 keeps the automatic design: the Space Marine, Owlwok Infantry, Ralyeh Cleric and Opteris Warrior Mk II wear a Scope and a Field Surgery Kit, and the Ralyeh Cleric Mk III a Heavy Personal Shield and a Scope, where the rocket team with their heavier gear kept 1.75 to 2 of 5 (Gilad, 2026-12-27, over A, leaving them as they are, and C, the AI never picking them). |
+| 3892 | B: the Pollop Skroderiders Mk II and Mk III carry a Heavy Disruptor team in place of the rockets and keep their Ceramic Vest and Field Surgery Kit and their Composite Vest and Medkit, the armor and kit 3784 gives the Pollops; with a rocket team only the Flak Vest and the Medkit fit (Gilad, 2026-12-27, over A, the Flak Vest and the Medkit). |
 
 ## How ground combat worked before Saturn
 
