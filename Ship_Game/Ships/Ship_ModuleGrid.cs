@@ -34,6 +34,20 @@ namespace Ship_Game.Ships
         public int NumShields => ModuleSlotList.Length == 0 ? 0 : Grid.NumShields;
         public ShipModule GetShield(int index) => Grid.GetShield(ModuleSlotList, index);
 
+        // the largest hit radius of this ship's raised shields, 0 with none up
+        public float RaisedShieldsHitRadius()
+        {
+            float radius = 0f;
+            int numShields = NumShields;
+            for (int i = 0; i < numShields; ++i)
+            {
+                ShipModule shield = GetShield(i);
+                if (shield.ShieldsAreActive && shield.ShieldHitRadius > radius)
+                    radius = shield.ShieldHitRadius;
+            }
+            return radius;
+        }
+
         public IEnumerable<ShipModule> GetAmplifiers() => Grid.GetAmplifiers(ModuleSlotList);
         public ShipModule[] Modules => ModuleSlotList;
         public bool HasModules => ModuleSlotList != null && ModuleSlotList.Length != 0;
@@ -890,10 +904,7 @@ namespace Ship_Game.Ships
                 return null; // Dont shoot on top of us!
 
             ShipModule[] slots = ModuleSlotList;
-            ShipModule[] modules = PickModules;
-            if (modules == null || modules.Length < slots.Length)
-                PickModules = modules = new ShipModule[Math.Max(slots.Length, 256)];
-
+            ShipModule[] modules = PickBuffer(slots.Length);
             int count = 0;
             for (int i = 0; i < slots.Length; ++i)
             {
@@ -901,6 +912,20 @@ namespace Ship_Game.Ships
                 if (m.Active && projPos.SqDist(m.Position) < sqSearchRange)
                     modules[count++] = m;
             }
+            return PickRandomModule(modules, count, level);
+        }
+
+        static ShipModule[] PickBuffer(int numSlots)
+        {
+            ShipModule[] modules = PickModules;
+            if (modules == null || modules.Length < numSlots)
+                PickModules = modules = new ShipModule[Math.Max(numSlots, 256)];
+            return modules;
+        }
+
+        // a random one of the first `count` candidates, the better ones likelier at higher crew levels; clears them
+        ShipModule PickRandomModule(ShipModule[] modules, int count, int level)
+        {
             if (count == 0)
                 return null;
 
@@ -927,7 +952,7 @@ namespace Ship_Game.Ships
         {
             Vector2 center    = source.Owner?.Position ?? source.Origin;
             int level         = source.Owner?.Level  ?? 0;
-            float searchRange = source.BaseRange + 100;
+            float searchRange = source.ActualRange + 100;
             return TargetRandomInternalModule(center, level, searchRange*searchRange);
         }
 
@@ -938,6 +963,29 @@ namespace Ship_Game.Ships
             int level       = source.Owner?.Level  ?? 0;
             float searchRange = projPos.SqDist(Position) + 48*48; // only pick modules that are "visible" to the projectile
             return TargetRandomInternalModule(projPos, level, searchRange);
+        }
+
+        // a random module a beam from `muzzle` reaches: one within `reach`, or one whose raised shield's bubble is;
+        // none when the `shooter`'s center is within this ship's radius plus 50
+        public ShipModule GetRandomInternalModuleInReach(Vector2 shooter, Vector2 muzzle, float reach, int level)
+        {
+            if (shooter.InRadius(Position, Radius+50))
+                return null;
+
+            ShipModule[] slots = ModuleSlotList;
+            ShipModule[] modules = PickBuffer(slots.Length);
+            float sqReach = reach*reach;
+            int count = 0;
+            for (int i = 0; i < slots.Length; ++i)
+            {
+                ShipModule m = slots[i];
+                if (!m.Active)
+                    continue;
+                float sqDist = muzzle.SqDist(m.Position);
+                if (sqDist < sqReach || (m.ShieldsAreActive && sqDist < (reach + m.ShieldHitRadius)*(reach + m.ShieldHitRadius)))
+                    modules[count++] = m;
+            }
+            return PickRandomModule(modules, count, level);
         }
     }
 

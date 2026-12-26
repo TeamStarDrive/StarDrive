@@ -30,6 +30,11 @@ namespace Ship_Game.Gameplay
         float TargetChangeTimer;
         bool TargetChangeReady => TargetChangeTimer <= 0.0001f; // a float leftover of whole steps counts as run out
 
+        // ships a beam found nothing in reach on, which its picks pass over until the timer runs out
+        Ship[] OutOfReach;
+        float OutOfReachTimer;
+        public const float OutOfReachRecheckSeconds = 0.5f;
+
         // these are set during install to ShipModule
         public bool IsTurret;
         public bool IsMainGun;
@@ -42,6 +47,9 @@ namespace Ship_Game.Gameplay
 
         public RandomBase Random => Owner?.Loyalty.Random ?? Universe?.Random;
 
+        // the range its range checks use: with its ship's empire's range bonuses, or its base range on a planet
+        public float ActualRange { get; private set; }
+
         public Weapon(UniverseState us, IWeaponTemplate t, Ship owner, ShipModule m) : base(t)
         {
             Universe = us;
@@ -52,6 +60,13 @@ namespace Ship_Game.Gameplay
                 IsTurret  = m.ModuleType == ShipModuleType.Turret;
                 IsMainGun = m.ModuleType == ShipModuleType.MainGun;
             }
+            UpdateActualRange();
+        }
+
+        // sets ActualRange from its ship's empire's range bonuses, or to its base range with no ship
+        public void UpdateActualRange()
+        {
+            ActualRange = Owner?.Loyalty != null ? GetActualRange(Owner.Loyalty) : BaseRange;
         }
 
         public void PlayToggleAndFireSfx(Audio.AudioEmitter emitter = null)
@@ -437,6 +452,7 @@ namespace Ship_Game.Gameplay
             Projectile[] enemyProjectiles, Ship[] enemyShips, float stepTime)
         {
             TargetChangeTimer -= stepTime; // one sim step's game time a fire attempt
+            OutOfReachTimer -= stepTime;
             if (!CanFireWeaponCooldown())
                 return false; // we can't fire, so don't bother checking targets
 
@@ -458,7 +474,14 @@ namespace Ship_Game.Gameplay
             if (FireTarget != null)
             {
                 if (IsBeam)
+                {
+                    if (FireTarget is ShipModule aimed && !IsPureTractor && !BeamReaches(aimed))
+                    {
+                        ClearFireTarget();
+                        return false;
+                    }
                     return FireBeam(Module.Position, FireTarget.Position, FireTarget);
+                }
                 else
                     return FireAtTarget(FireTarget.Position, FireTarget);
             }
@@ -559,40 +582,89 @@ namespace Ship_Game.Gameplay
             if (TruePD) // true PD weapons can't target ships
                 return;
 
-            Ship newTargetShip = null;
-
             if (IsPureTractor)
             {
-                newTargetShip = ShipToPull(mainTarget, potentialTargets);
-            }
-            // prefer our main target:
-            else if (IsTargetAliveAndInRange(mainTarget) && TargetValid(mainTarget)
-                     && (!ChainLightning || CanChainStrikeTarget(mainTarget)))
-            {
-                newTargetShip = mainTarget;
-            }
-            else // otherwise track a new target:
-            {
-                // limit to one target per level.
-                int maxTracking = 1 + Owner.TrackingPower + Owner.Level;
-                for (int i = 0; i < potentialTargets.Length && i < maxTracking; ++i)
-                {
-                    Ship potentialTarget = potentialTargets[i];
-                    if (TargetValid(potentialTarget) && IsTargetAliveAndInRange(potentialTarget)
-                        && (!ChainLightning || CanChainStrikeTarget(potentialTarget)))
-                    {
-                        newTargetShip = potentialTarget;
-                        break;
-                    }
-                }
+                FireTarget = ShipToPull(mainTarget, potentialTargets)?.GetRandomInternalModule(this);
+                return;
             }
 
-            // now choose a random module to target
-            if (newTargetShip != null)
+            Vector2 muzzle = IsBeam ? BeamMuzzle : default;
+
+            // prefer our main target:
+            if (IsTargetAliveAndInRange(mainTarget) && TargetValid(mainTarget)
+                && (!ChainLightning || CanChainStrikeTarget(mainTarget)) && PickModule(mainTarget, muzzle, out ShipModule aim))
             {
-                FireTarget = newTargetShip.GetRandomInternalModule(this);
+                FireTarget = aim;
+                return;
+            }
+
+            // otherwise track a new target, one target per level
+            int maxTracking = 1 + Owner.TrackingPower + Owner.Level;
+            for (int i = 0; i < potentialTargets.Length && i < maxTracking; ++i)
+            {
+                Ship potentialTarget = potentialTargets[i];
+                if (potentialTarget != mainTarget && TargetValid(potentialTarget) && IsTargetAliveAndInRange(potentialTarget)
+                    && (!ChainLightning || CanChainStrikeTarget(potentialTarget))
+                    && PickModule(potentialTarget, muzzle, out aim))
+                {
+                    FireTarget = aim;
+                    return;
+                }
             }
         }
+
+        // a random module of the ship to aim at; a beam from `muzzle` picks among the modules it reaches
+        bool PickModule(Ship ship, Vector2 muzzle, out ShipModule module)
+        {
+            if (!IsBeam)
+            {
+                module = ship.GetRandomInternalModule(this);
+                return true;
+            }
+            if (IsOutOfReach(ship))
+            {
+                module = null;
+                return false;
+            }
+            module = muzzle.InRadius(ship.Position, ActualRange + ship.Radius + ship.RaisedShieldsHitRadius())
+                   ? ship.GetRandomInternalModuleInReach(Owner.Position, muzzle, ActualRange, Owner.Level) : null;
+            if (module == null)
+                AddOutOfReach(ship);
+            return module != null;
+        }
+
+        bool IsOutOfReach(Ship ship)
+        {
+            if (OutOfReach == null)
+                return false;
+            if (OutOfReachTimer <= 0f)
+            {
+                Array.Clear(OutOfReach, 0, OutOfReach.Length);
+                return false;
+            }
+            return OutOfReach.ContainsRef(ship);
+        }
+
+        // remembers up to four ships, each added one restarting the timer
+        void AddOutOfReach(Ship ship)
+        {
+            OutOfReach ??= new Ship[4];
+            if (OutOfReachTimer <= 0f)
+                Array.Clear(OutOfReach, 0, OutOfReach.Length);
+            int free = Array.IndexOf(OutOfReach, null);
+            if (free >= 0)
+            {
+                OutOfReach[free] = ship;
+                OutOfReachTimer = OutOfReachRecheckSeconds;
+            }
+        }
+
+        // where a beam from this weapon starts
+        public Vector2 BeamMuzzle => Beam.MuzzleOrigin(Owner, Module);
+
+        // a beam reaches the module, or the bubble of its raised shield, which a shot that rolls shield penetration passes
+        bool BeamReaches(ShipModule module)
+            => BeamMuzzle.InRadius(module.Position, ActualRange + (module.ShieldsAreActive ? module.ShieldHitRadius : 0f));
 
         public Vector2 ProjectedBeamPoint(Vector2 source, Vector2 destination, GameObject target = null)
         {
@@ -825,6 +897,7 @@ namespace Ship_Game.Gameplay
             Module = null;
             FireTarget = null;
             SalvoTarget = null;
+            OutOfReach = null;
         }
 
         public override string ToString() => $"Weapon Type={WeaponType} UID={UID} Name={Name}";
