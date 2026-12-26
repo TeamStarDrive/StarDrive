@@ -294,7 +294,7 @@ namespace Ship_Game.Ships
             DismantleTime = 0f;
             Universe.Screen?.ResetConstructionParts(Id);
             if (TetheredTo is { } planet && (planet.Owner == null || planet.Owner == Loyalty || planet.Owner == passingTo || LoyaltyTracker.ChangesTo(planet.Owner))
-                && planet.OrbitalStations.AddUniqueRef(this) && IsShipyard)
+                && planet.OrbitalStations.AddUniqueRef(this) && (IsShipyard || IsHabitat))
                 planet.UpdateShipyards();
         }
 

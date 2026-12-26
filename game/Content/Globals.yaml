@@ -28,6 +28,12 @@ Globals:
   StartingPlanetRichnessBonus: 1 # bonus richness for empire capitals (default is 1 for richness of 2)
   ShipMaintenanceMultiplier: 1 # default 1
   ResearchStationProductionPerResearch: 2 # default 2
+  MaxHabitatsPerPlanet: 2 # default 2, orbital habitats (stations with a habitat module) per planet, built + queued; 1 to 10, below 1 reads as 2
+  # the most all of a planet's orbital habitats together may add, for each bonus; 0 = no cap
+  MaxHabitatPopPerPlanet: 0 # max population, in millions like MaxPopIncrease (1000 = 1 billion)
+  MaxHabitatFoodPerPlanet: 0 # food per turn
+  MaxHabitatCreditsPerPlanet: 0 # credits per turn, before tax
+  MaxHabitatResearchPerPlanet: 0 # research per turn
   RushCostPercentage: 1 # default 1, How much rushing costs in percentage of production cost
   MinAcceptableShipWarpRange: 600000 # minimum ship warp range which is accepted as good
   # gameplay: repair
@@ -53,6 +59,8 @@ Globals:
   BuilderShipConstructionAdded: 100 # How much consturction Builder ships add when they reach the contructor
   ResearchBenefitFromAlliance: 0.1 # How much research each alliance is giving you (from other party research)  
   MiningStationFoodPerOneRefining: 0.25 # How much Food is consumed per 1 refining point
+  MaxChainHitsPerSecond: 400 # chain lightning: most chain jumps each empire's weapons strike per second, refilling as time passes (the first target is always hit); 0 = no cap
+  MaxChainVerticesDrawn: 125000 # chain lightning: most vertices of bolts drawn per frame, what drawing them costs (drawing only, the bolts past it still strike); 0 = no cap
   ExoticRatioStorage: 0.02 # How much exotic resource storage an empire has per resource based on all planet normal storage  
   EnableHullEditor: false # Allows modders to edit hulls. it is disabled by default since it will weaken the AI if not done correctly.
   

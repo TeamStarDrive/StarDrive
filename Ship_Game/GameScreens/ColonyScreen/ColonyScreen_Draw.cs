@@ -767,7 +767,7 @@ namespace Ship_Game
             string nLosses = Localizer.Token(GameText.NetLosses);
 
             float grossIncome = P.Money.GrossRevenue;
-            float grossUpkeep = P.Money.Maintenance + P.SpaceDefMaintenance;
+            float grossUpkeep = P.Money.Maintenance + P.SpaceDefMaintenance + P.HabitatMaintenance;
             float netIncome   = P.Money.NetRevenue;
 
             Font font = LowRes ? Font8 : Font14;

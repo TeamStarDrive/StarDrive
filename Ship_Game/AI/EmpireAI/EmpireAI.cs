@@ -411,6 +411,7 @@ namespace Ship_Game.AI
                 && ship.CanBeRefitted
                 && !ship.IsResearchStation
                 && !ship.IsMiningStation
+                && !ship.IsHabitat
                 && !ship.IsSalvageShip
                 && !ship.IsMiningShip
                 && !ship.ShipData.IsColonyShip

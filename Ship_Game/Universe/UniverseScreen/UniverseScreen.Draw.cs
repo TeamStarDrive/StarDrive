@@ -291,6 +291,12 @@ namespace Ship_Game
 
         void UpdateFogMap(SpriteBatch batch, GraphicsDevice device)
         {
+            using (UI.UIScale.Enter(null))
+                UpdateFogMapUnscaled(batch, device);
+        }
+
+        void UpdateFogMapUnscaled(SpriteBatch batch, GraphicsDevice device)
+        {
             EnsureFogMapRenderTargets(device);
 
             // Ping-pong: read from front (current FogMap), render to back, swap.
@@ -440,7 +446,7 @@ namespace Ship_Game
                     && viewState < UnivScreenState.SystemView)
                 {
                     DistortionSources.Clear();
-                    Shields.BuildDistortionSources(PostDistortTarget.Width, PostDistortTarget.Height, DistortionSources);
+                    Shields.BuildDistortionSources(ScreenWidth, ScreenHeight, DistortionSources);
                     if (DistortionSources.Count > 0)
                     {
                         // Wall-clock seconds drive the ripple's animation
@@ -973,7 +979,15 @@ namespace Ship_Game
                 for (int i = 0; i < beams.Length; ++i)
                 {
                     Beam beam = beams[i];
-                    beam.Draw(this);
+                    if (beam is not ChainBeam) // chain bolts are drawn below, all in one batch
+                        beam.Draw(this);
+                }
+
+                if (beams.Length > 0 && UState.Objects.HasChainBolts)
+                {
+                    ChainLightning ??= new ChainLightningRenderer(Device);
+                    float worldPerPixel = (float)(1000.0 / Math.Max(ProjectToScreenSize(1000.0), 0.001));
+                    ChainLightning.Draw(beams, UState.SimSeconds, UState.IsShipViewOrCloser, View, Projection, Particles, worldPerPixel);
                 }
 
                 LightPillars?.Draw(Device, ships, CurrentSimTime, new((float)CamPos.X, (float)CamPos.Y), View, Projection);
@@ -1315,83 +1329,52 @@ namespace Ship_Game
                 {
                     Planet planet = solarSystem.PlanetList[j];
                     Vector2 screenPosPlanet = ProjectToScreenPosition(planet.Position3D).ToVec2fRounded();
-                    Vector2 posOffSet = screenPosPlanet;
-                    posOffSet.X += 20f;
-                    posOffSet.Y += 37f;
-                    int drawLocationOffset = 0;
                     Color textColor = planet.Owner?.EmpireColor ?? Color.Gray;
 
                     DrawPointerWithText(screenPosPlanet, planetNamePointer, textColor, planet.Name, textColor);
 
-                    posOffSet = new Vector2(screenPosPlanet.X + 10f, screenPosPlanet.Y + 60f);
+                    var rowStart = new Vector2(screenPosPlanet.X + 10f, screenPosPlanet.Y + 60f);
+                    int slot = 0;
+                    void DrawIcon(SubTexture icon, Color color, in LocalizedText tooltip, int width = 14)
+                    {
+                        DrawTextureWithToolTip(icon, color, tooltip, mousePos,
+                                               (int)rowStart.X + 18*slot, (int)rowStart.Y, width, 14);
+                        ++slot;
+                    }
 
                     if (planet.RecentCombat)
-                    {
-                        DrawTextureWithToolTip(icon_fighting_small, Color.White, GameText.IndicatesThatAnAnomalyWas, mousePos,
-                                               (int)posOffSet.X + 18*drawLocationOffset, (int)posOffSet.Y, 14, 14);
-                        ++drawLocationOffset;
-                    }
+                        DrawIcon(icon_fighting_small, Color.White, GameText.IndicatesThatAnAnomalyWas);
 
                     if (planet.IsResearchable && !planet.IsResearchStationDeployedBy(Player))
-                    {
-                        DrawTextureWithToolTip(icon_research, Color.White, GameText.ResearchStationCanBePlaced, mousePos,
-                                               (int)posOffSet.X + 18*drawLocationOffset, (int)posOffSet.Y, 14, 14);
-                        ++drawLocationOffset;
-                    }
+                        DrawIcon(icon_research, Color.White, GameText.ResearchStationCanBePlaced);
 
                     if (planet.IsMineable)
                     {
                         if (!planet.Mining.AreMiningOpsPresent())
-                        {
-                            DrawTextureWithToolTip(Mineable.Icon, Color.White, GameText.MiningStationsCanBePlaced, mousePos,
-                                (int)posOffSet.X + 18*drawLocationOffset, (int)posOffSet.Y, 17, 14);
-                        }
+                            DrawIcon(Mineable.Icon, Color.White, GameText.MiningStationsCanBePlaced, width: 17);
                         else
-                        {
-                            var flag = planet.Mining.Owner.data.Traits.FlagIndex;
-                            DrawTextureWithToolTip(ResourceManager.Flag(flag), planet.Mining.Owner.EmpireColor, 
-                                GameText.MiningStationsOpsOwned, mousePos, (int)posOffSet.X + 18 * drawLocationOffset, (int)posOffSet.Y, 14, 14);
-                        }
+                            DrawIcon(ResourceManager.Flag(planet.Mining.Owner.data.Traits.FlagIndex),
+                                     planet.Mining.Owner.EmpireColor, GameText.MiningStationsOpsOwned);
 
-                        ++drawLocationOffset;
-
-                        DrawTextureWithToolTip(planet.Mining.ExoticResourceIcon, Color.White, planet.Mining.ResourceDescription, mousePos,
-                                               (int)posOffSet.X + 18*drawLocationOffset, (int)posOffSet.Y, 14, 14);
-                        ++drawLocationOffset;
+                        DrawIcon(planet.Mining.ExoticResourceIcon, Color.White, planet.Mining.ResourceDescription);
                     }
 
-                    if (Player.data.MoleList.Count > 0)
+                    for (int i = 0; i < Player.data.MoleList.Count; i++)
                     {
-                        for (int i = 0; i < Player.data.MoleList.Count; i++)
+                        if (Player.data.MoleList[i].PlanetId == planet.Id)
                         {
-                            Mole mole = Player.data.MoleList[i];
-                            if (mole.PlanetId == planet.Id)
-                            {
-                                posOffSet.X += (18 * drawLocationOffset);
-                                DrawTextureWithToolTip(icon_spy_small, Color.White, GameText.IndicatesThatAFriendlyAgent, mousePos,
-                                                       (int)posOffSet.X, (int)posOffSet.Y, 14, 14);
-                                ++drawLocationOffset;
-                                break;
-                            }
+                            DrawIcon(icon_spy_small, Color.White, GameText.IndicatesThatAFriendlyAgent);
+                            break;
                         }
                     }
 
                     Building evtBuilding = planet.FindBuilding(b => b.EventHere);
                     if (evtBuilding != null)
-                    {
-                        posOffSet.X += (18 * drawLocationOffset);
-                        DrawTextureWithToolTip(icon_anomaly_small, Color.White, evtBuilding.DescriptionText, mousePos,
-                                               (int)posOffSet.X, (int)posOffSet.Y, 14, 14);
-                    }
+                        DrawIcon(icon_anomaly_small, Color.White, evtBuilding.DescriptionText);
 
                     int troopCount = planet.CountEmpireTroops(Player);
                     if (troopCount > 0)
-                    {
-                        posOffSet.X += (18 * drawLocationOffset);
-                        DrawTextureWithToolTip(icon_troop, new Color((byte)255, (byte)255, (byte)255, (byte)0).Premultiplied(), $"Troops {troopCount}", mousePos,
-                                               (int)posOffSet.X, (int)posOffSet.Y, 14, 14);
-                        ++drawLocationOffset;
-                    }
+                        DrawIcon(icon_troop, new Color((byte)255, (byte)255, (byte)255, (byte)0).Premultiplied(), $"Troops {troopCount}");
                 }
             }
         }

@@ -423,7 +423,7 @@ namespace Ship_Game.AI
                 orbital.TetherOffset = bg.TetherOffset;
                 UpdateResearchStationGoal(orbital, bg.TetherPlanet, goal.OldShip);
                 UpdateMiningOpsGoal(orbital, bg.TetherPlanet, goal.OldShip);
-                if (planetToTether.IsOverOrbitalsLimit(orbital.ShipData))
+                if (planetToTether.IsOverOrbitalsLimit(orbital.ShipData) || planetToTether.IsMisplacedHabitat(orbital))
                     planetToTether.TryRemoveExcessOrbital(orbital);
             }
             else

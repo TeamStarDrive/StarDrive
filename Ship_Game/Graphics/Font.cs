@@ -1,48 +1,214 @@
 ﻿using Microsoft.Xna.Framework.Graphics;
 using Ship_Game.Data;
+using Ship_Game.UI;
 using System;
+using System.IO;
 using System.Text;
 using Vector2 = SDGraphics.Vector2;
 using SDUtils;
+using System.Collections.Generic;
+using XnaRectangle = Microsoft.Xna.Framework.Rectangle;
+using XnaVector3 = Microsoft.Xna.Framework.Vector3;
 
 namespace Ship_Game.Graphics
 {
     public class Font
     {
         public string Name { get; private set; }
+
         public readonly SpriteFont XnaFont;
+
+        public readonly float DrawScale;
+
+        public readonly float PixelScale;
+
         public readonly int LineSpacing;
         public readonly float SpaceWidth; // width of a single whitespace " " character in fractions of a pixel
+
+        public readonly float CapCenter;
+
+        readonly float AtlasOffsetY;
         public int NumCharacters => XnaFont.Characters.Count;
 
-        public override string ToString() => $"{Name} LineHeight={LineSpacing}";
+        readonly Font BaseFont;
+        readonly Font[] ScaledFonts;
+        readonly string FontPath;
+        readonly GameContentManager Content;
 
-        public Font(GameContentManager content, string name, string fontPath)
+        static int Step(float scale) => (int)MathF.Round(scale * 4f);
+        static string BakeSuffix(int step) => step switch { 5 => "_1p25x", 6 => "_1p5x", _ => step % 4 == 0 ? $"_{step / 4}x" : null };
+
+        public override string ToString() => $"{Name} LineHeight={LineSpacing} Scale={PixelScale}";
+
+        public Font(GameContentManager content, string name, string fontPath, float? monoSpaceSpacing = null, GameContentManager bakes = null)
         {
             Name = name;
-            XnaFont = content.Load<SpriteFont>("Fonts/" + fontPath);
-            XnaFont.DefaultCharacter = '?';
+            XnaFont = LoadAtlas(content, fontPath, monoSpaceSpacing);
+            BaseFont = this;
+            DrawScale = 1f;
+            PixelScale = 1f;
 
             LineSpacing = XnaFont.LineSpacing;
             SpaceWidth = XnaFont.MeasureString(" ").X;
+            CapCenter = MeasureCapCenter(XnaFont);
+
+            Content = bakes ?? content;
+            FontPath = fontPath;
+            ScaledFonts = new Font[Step(UIScale.Max) + 1];
+            for (int step = 0; step <= Step(1f); ++step)
+                ScaledFonts[step] = this;
         }
 
-        public Font(GameContentManager content, string name, string fontPath, float monoSpaceSpacing)
+        Font AtStep(int step)
         {
-            Name = name;
-            XnaFont = content.Load<SpriteFont>("Fonts/" + fontPath);
-            XnaFont.DefaultCharacter = '?';
-            XnaFont.Spacing = monoSpaceSpacing;
-
-            LineSpacing = XnaFont.LineSpacing;
-            SpaceWidth = XnaFont.MeasureString(" ").X;
+            Font font = ScaledFonts[step];
+            if (font == null || step > Step(1f) && font.XnaFont.Texture.IsDisposed)
+                ScaledFonts[step] = font = LoadStep(step);
+            return font;
         }
+
+        internal void UseOnly(float scale)
+        {
+            for (int step = Step(1f) + 1; step < ScaledFonts.Length; ++step)
+                ScaledFonts[step] = null;
+            if (scale > 1f)
+                Scaled(scale);
+        }
+
+        Font LoadStep(int step)
+        {
+            float scale = step / 4f;
+            if (BakeSuffix(step) is string suffix && HiResAtlasExists(Content, FontPath, FontPath + suffix))
+            {
+                try
+                {
+                    return new Font(this, WithAdvancesOf(XnaFont, LoadAtlas(Content, FontPath + suffix, null), scale), scale, scale);
+                }
+                catch (Exception e)
+                {
+                    Log.Warning($"Font {FontPath + suffix} failed to load: {e.Message}");
+                }
+            }
+            Font below = AtStep(step - 1);
+            return new Font(this, below.XnaFont, below.PixelScale / below.DrawScale, scale);
+        }
+
+        static float MeasureCapCenter(SpriteFont atlas)
+        {
+            if (!atlas.GetGlyphs().TryGetValue('H', out SpriteFont.Glyph h) || h.BoundsInTexture.Height <= 0)
+                return atlas.LineSpacing / 2f;
+            return h.Cropping.Y + h.BoundsInTexture.Height / 2f;
+        }
+
+        Font(Font baseFont, SpriteFont atlas, float atlasScale, float pixelScale)
+        {
+            Name = baseFont.Name;
+            XnaFont = atlas;
+            BaseFont = baseFont;
+            PixelScale = pixelScale;
+            DrawScale = pixelScale / atlasScale;
+
+            LineSpacing = (int)MathF.Round(baseFont.LineSpacing * pixelScale);
+            SpaceWidth = XnaFont.MeasureString(" ").X * DrawScale;
+            CapCenter = baseFont.CapCenter * pixelScale;
+            AtlasOffsetY = MathF.Round(CapCenter - MeasureCapCenter(atlas) * DrawScale);
+        }
+
+        static SpriteFont LoadAtlas(GameContentManager content, string fontPath, float? monoSpaceSpacing)
+        {
+            var atlas = content.Load<SpriteFont>("Fonts/" + fontPath);
+            atlas.DefaultCharacter = '?';
+            return monoSpaceSpacing != null ? WithSpacing(atlas, monoSpaceSpacing.Value) : atlas;
+        }
+
+        static SpriteFont WithSpacing(SpriteFont atlas, float spacing)
+        {
+            Dictionary<char, SpriteFont.Glyph> glyphs = atlas.GetGlyphs();
+            var bounds = new List<XnaRectangle>(glyphs.Count);
+            var cropping = new List<XnaRectangle>(glyphs.Count);
+            var chars = new List<char>(glyphs.Count);
+            var kerning = new List<XnaVector3>(glyphs.Count);
+            foreach ((char c, SpriteFont.Glyph g) in glyphs)
+            {
+                bounds.Add(g.BoundsInTexture);
+                cropping.Add(g.Cropping);
+                chars.Add(c);
+                kerning.Add(new XnaVector3(g.LeftSideBearing, g.Width, g.RightSideBearing));
+            }
+            return new SpriteFont(atlas.Texture, bounds, cropping, chars, atlas.LineSpacing, spacing, kerning, atlas.DefaultCharacter);
+        }
+
+        static SpriteFont WithAdvancesOf(SpriteFont baseFont, SpriteFont atlas, float scale)
+        {
+            Dictionary<char, SpriteFont.Glyph> baseGlyphs = baseFont.GetGlyphs();
+            Dictionary<char, SpriteFont.Glyph> glyphs = atlas.GetGlyphs();
+            var bounds = new List<XnaRectangle>(glyphs.Count);
+            var cropping = new List<XnaRectangle>(glyphs.Count);
+            var chars = new List<char>(glyphs.Count);
+            var kerning = new List<XnaVector3>(glyphs.Count);
+            foreach ((char c, SpriteFont.Glyph g) in glyphs)
+            {
+                XnaRectangle crop = g.Cropping;
+                var k = new XnaVector3(g.LeftSideBearing, g.Width, g.RightSideBearing);
+                if (baseGlyphs.TryGetValue(c, out SpriteFont.Glyph b))
+                {
+                    float room = (b.LeftSideBearing + b.Width + b.RightSideBearing) * scale;
+                    float inkLeft = g.LeftSideBearing + crop.X + (room - (g.LeftSideBearing + g.Width + g.RightSideBearing)) / 2f;
+                    float left = b.LeftSideBearing * scale;
+                    crop.X = (int)MathF.Round(inkLeft - left);
+                    left = inkLeft - crop.X;
+                    float right = b.RightSideBearing * scale;
+                    k = new XnaVector3(left, room - left - right, right);
+                }
+                bounds.Add(g.BoundsInTexture);
+                cropping.Add(crop);
+                chars.Add(c);
+                kerning.Add(k);
+            }
+            return new SpriteFont(atlas.Texture, bounds, cropping, chars, (int)MathF.Round(baseFont.LineSpacing * scale),
+                                  baseFont.Spacing * scale, kerning, atlas.DefaultCharacter);
+        }
+
+        static bool HiResAtlasExists(GameContentManager content, string fontPath, string hiResPath)
+        {
+            string font = $"Fonts/{fontPath}.xnb";
+            string hiRes = $"Fonts/{hiResPath}.xnb";
+            if (GlobalStats.HasMod)
+            {
+                bool modFont = File.Exists(GlobalStats.ModPath + font);
+                bool modHiRes = File.Exists(GlobalStats.ModPath + hiRes);
+                if (modFont || modHiRes)
+                    return modFont && modHiRes;
+            }
+            return File.Exists(Path.Combine(content.RootDirectory, hiRes));
+        }
+
+        public Font Scaled(float scale)
+        {
+            return BaseFont.AtStep(Math.Clamp(Step(scale), Step(1f), Step(UIScale.Max)));
+        }
+
+        public SpriteFont AtlasFor(float contextScale, out float drawScale, out float offsetY)
+        {
+            if (contextScale <= 1f)
+            {
+                drawScale = DrawScale;
+                offsetY = AtlasOffsetY;
+                return XnaFont;
+            }
+            Font final = Scaled(PixelScale * contextScale);
+            drawScale = final.DrawScale / contextScale;
+            offsetY = final.AtlasOffsetY / contextScale;
+            return final.XnaFont;
+        }
+
+        public float TextTop(float centerY) => UIScale.Snap(centerY - CapCenter);
 
         public Vector2 MeasureString(string text)
         {
             try
             {
-                return new Vector2(XnaFont.MeasureString(text));
+                return new Vector2(XnaFont.MeasureString(text)) * DrawScale;
             }
             catch
             {
@@ -55,7 +221,7 @@ namespace Ship_Game.Graphics
         {
             try
             {
-                return new Vector2(XnaFont.MeasureString(text));
+                return new Vector2(XnaFont.MeasureString(text)) * DrawScale;
             }
             catch
             {
@@ -75,7 +241,7 @@ namespace Ship_Game.Graphics
             foreach (string line in lines)
             {
                 size.X = Math.Max(size.X, MeasureString(line).X);
-                size.Y += XnaFont.LineSpacing + 2;
+                size.Y += LineSpacing + 2;
             }
             return size;
         }

@@ -70,7 +70,7 @@ namespace Ship_Game
         public RelSize RelSize;   // relative size on parent, in RELATIVE coordinates [0.0, 1.0]
 
         // Absolute size of the Parent (or Screen if no parent)
-        public Vector2 ParentSize => Parent?.Size ?? GameBase.ScreenSize;
+        public Vector2 ParentSize => Parent?.Size ?? UI.UIScale.ScreenSize;
 
         [Flags]
         protected enum StateFlags
@@ -411,7 +411,7 @@ namespace Ship_Game
 
             UIElementV2 parent = Parent;
             Vector2 parentPos = parent?.Pos ?? Vector2.Zero;
-            Vector2 parentSize = parent?.Size ?? GameBase.ScreenSize;
+            Vector2 parentSize = parent?.Size ?? UI.UIScale.ScreenSize;
             
             if (UseRelSize)
             {

@@ -4066,17 +4066,17 @@ namespace Ship_Game
         Override = 4226,
         /// <summary>Override this budget and set your own.</summary>
         OverrideThisBudgetAndSet = 4227,
-        /// <summary>Civilian Buildings Expenditure/Budget in BC/T. If you see over-budget, you</summary>
+        /// <summary>Civilian Buildings Expenditure/Budget in BC/T, including the upkeep of orbi</summary>
         CivilianBuildingsExpenditurebudgetInByc = 4228,
         /// <summary>Ground Defense Buildings Expenditure/Budget in BC/T. If you see over-budget,</summary>
         GroundDefenseBuildingsExpenditurebudgetIn = 4229,
-        /// <summary>Orbitals Expenditure/Budget in BC/T</summary>
+        /// <summary>Orbitals Expenditure/Budget in BC/T, not counting your orbital habitats, whose upkeep comes from the civilian budget</summary>
         OrbitalsExpenditurebudgetInByc = 4230,
-        /// <summary>Civilian Buildings Expenditure in BC/T</summary>
+        /// <summary>Civilian Buildings Expenditure in BC/T, including the upkeep of orbital habitats</summary>
         CivilianBuildingsExpenditureInByc = 4231,
         /// <summary>Ground Defense Buildings Expenditure in BC/T</summary>
         GroundDefenseBuildingsExpenditureIn = 4232,
-        /// <summary>Orbitals Expenditure in BC/T</summary>
+        /// <summary>Orbitals Expenditure in BC/T, not counting your orbital habitats</summary>
         OrbitalsExpenditureInByc = 4233,
         /// <summary>Total:</summary>
         Total3 = 4234,
@@ -6408,8 +6408,14 @@ namespace Ship_Game
         GroupAllowBoardingTip = 7299,
         /// <summary>Do you wish to scrap {0}? Half of the building's construction cost goes to this colony's production storage, as far as it has room. A military building also returns half its credit cost.</summary>
         ScrapBuildingConfirm = 7300,
+        /// <summary>Enable UI Scale</summary>
+        EnableUIScale = 7301,
+        /// <summary>Draws the game at your display's own pixels, with menus, buttons and text as many times bigger as the list beside it says. At 1x they keep their usual size. When the game's window is smaller than 1680x1050, 0.75x draws them smaller, so the game's screens get the room they are made for.</summary>
+        EnableUIScaleTip = 7302,
         /// <summary>Armor</summary>
         TroopArmor = 7303,
+        /// <summary>Drag with the middle mouse button to see the rest of the tree.</summary>
+        ResearchTreePanHint = 7304,
         /// <summary>Indicates this squad's strength: how it fares in a fight against its empire's best squads of each kind, each side walking in, backing away and firing as squads do on the field, with the armor and shields of the enemies that empire has fought at war in place of their own. Wounds and lost units lower it, and dead units come back as the squad heals. For a building it shows the building's HP.</summary>
         TroopStrengthTip = 7305,
         /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, soft against soldiers and hard against vehicles and buildings, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
@@ -6966,6 +6972,16 @@ namespace Ship_Game
         IntrudersTip = 7631,
         /// <summary>Too wounded to attack: its squads are below their Attacking share of HP, and land as attackers only once healed above it.</summary>
         SquadsTooWoundedToAttack = 7632,
+        /// <summary>Raises the max population of the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
+        HabitatPopulationTip = 7633,
+        /// <summary>Food per turn for the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
+        HabitatFoodTip = 7634,
+        /// <summary>Income per turn for the planet its habitat orbits, taxed like a building's income. Every such module on a habitat adds to it.</summary>
+        HabitatCreditsTip = 7635,
+        /// <summary>Research per turn for the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
+        HabitatResearchTip = 7636,
+        /// <summary>Could not place this habitat since its planet is no longer yours. Habitat's credit cost refunded</summary>
+        CouldNotPlaceThisHabitat = 7637,
         /// <summary>Resolve</summary>
         DoctrineResolveTab = 7638,
         /// <summary>Never</summary>
@@ -7042,6 +7058,8 @@ namespace Ship_Game
         ItemExplosionRadius = 7674,
         /// <summary>Each shot explodes where it lands, a miss just beyond its explosion's reach</summary>
         GroundWeaponBursts = 7675,
+        /// <summary>At this resolution a UI Scale of {0}x lays the screens out as if the display were {1}x{2}, but they are made for at least {3}x{4}, so some may be cramped or overlap.</summary>
+        UIScaleBelowSupportedTip = 7676,
         /// <summary>Weapon</summary>
         TroopWeapon = 7677,
         /// <summary>Units</summary>

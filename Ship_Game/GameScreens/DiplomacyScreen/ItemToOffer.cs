@@ -75,7 +75,7 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
             Text.Draw(batch, elapsed);
         }
 
-        Vector2 TipPos => X < (GlobalStats.XRES*0.25f)
+        Vector2 TipPos => X < (UI.UIScale.ScreenSize.X*0.25f)
                           ? TopRight
                           : TopLeft - new Vector2(320, 0);
 

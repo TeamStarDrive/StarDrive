@@ -138,6 +138,28 @@ namespace Ship_Game.Gameplay
         bool PlaySoundOncePerSalvo { get; } // @todo DEPRECATED
         int SalvoSoundInterval { get; } // play sound effect every N salvos
 
+        // chain lightning, see WeaponTemplate
+        bool ChainLightning { get; }
+        int ChainPulses { get; }
+        float ChainPulseInterval { get; }
+        int ChainsPerPulse { get; }
+        int ChainJumps { get; }
+        float ChainFalloff { get; }
+        float ChainJumpRange { get; }
+        Microsoft.Xna.Framework.Color ChainBoltColor { get; }
+        float ChainGrowTime { get; }
+        float ChainJumpGrowTime { get; }
+        float ChainCurve { get; }
+        float ChainRoughness { get; }
+        int ChainStrands { get; }
+        int ChainForks { get; }
+        float ChainRestrikes { get; }
+        float ChainAfterglow { get; }
+        string ChainTexture { get; }
+        Microsoft.Xna.Framework.Color ChainStrandBoltColor { get; }
+        float ChainImpact { get; }
+        float ChainStrandThickness { get; }
+
         // STAT Generated automatically after all weapons are loaded
         float DamagePerSecond { get; }
 

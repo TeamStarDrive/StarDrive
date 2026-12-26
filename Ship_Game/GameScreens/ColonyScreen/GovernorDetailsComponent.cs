@@ -292,8 +292,9 @@ namespace Ship_Game
             BlueprintsLink.Pos      = new Vector2(X + 10, Y + 160);
             Blueprintsoverview.Pos  = ColonyBlueprints.Pos;
             Blueprintsoverview.Text = GetParsedBlueprintsOverview();
-            BlueprintsEnableGov.Pos  = new Vector2(X + 10, Bottom - 60);
-            BlueprintsEnableGov.Text = GameText.BluePrintsEnableGovernorToLoad;
+            BlueprintsEnableGov.Text = Font.ParseText(Localizer.Token(GameText.BluePrintsEnableGovernorToLoad), BlueprintsTextWidth);
+            int enableGovLines = BlueprintsEnableGov.Text.Text.Split('\n').Length;
+            BlueprintsEnableGov.Pos  = new Vector2(X + 10, Bottom - 60 - (enableGovLines - 1) * Font.LineSpacing);
 
             CreateBlueprints.Pos   = new Vector2(X+ 10,  Y+ Height - 30);
             EditBlueprints.Pos     = new Vector2(X + Width - 240, CreateBlueprints.Y);
@@ -398,10 +399,11 @@ namespace Ship_Game
             return Font.ParseText(Planet.ColonyTypeInfoText, maxWidth);
         }
 
+        float BlueprintsTextWidth => Width - 20;
+
         string GetParsedBlueprintsOverview()
         {
-            float maxWidth = Right - 30;
-            return Font.ParseText(Localizer.Token(GameText.BluePrintsOverView), maxWidth);
+            return Font.ParseText(Localizer.Token(GameText.BluePrintsOverView), BlueprintsTextWidth);
         }
 
         void OnColonyTypeChanged(Planet.ColonyType type)
