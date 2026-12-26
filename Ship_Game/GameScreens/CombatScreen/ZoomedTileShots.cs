@@ -798,8 +798,8 @@ namespace Ship_Game
             Vector2 pan = View.Pan;
             float left = (-pan.X / zoom - View.Field.X) * worldPerPixel;
             float top = (-pan.Y / zoom - View.Field.Y) * worldPerPixel;
-            float right = ((device.Viewport.Width - pan.X) / zoom - View.Field.X) * worldPerPixel;
-            float bottom = ((device.Viewport.Height - pan.Y) / zoom - View.Field.Y) * worldPerPixel;
+            float right = ((device.Viewport.Width / UI.UIScale.Current - pan.X) / zoom - View.Field.X) * worldPerPixel;
+            float bottom = ((device.Viewport.Height / UI.UIScale.Current - pan.Y) / zoom - View.Field.Y) * worldPerPixel;
             Matrix projection = Matrix.CreateOrthographicOffCenter(left, right, bottom, top, -1000f, 1000f);
             Particles.Manager.Draw(Matrix.Identity, projection, nearView: true);
         }

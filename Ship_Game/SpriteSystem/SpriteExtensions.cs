@@ -362,26 +362,7 @@ namespace Ship_Game
             => SafeBeginUI(batch, blend: ToBlendState(blendMode), rasterizer: rasterizer);
 
         public static bool SafeBegin(this SpriteBatch batch, SpriteBlendMode blendMode, RasterizerState rasterizer, in XnaMatrix transform)
-        {
-            BlendState bs = ToBlendState(blendMode);
-            XnaMatrix t = transform;
-            try
-            {
-                batch.Begin(SpriteSortMode.Deferred, bs, samplerState: null, depthStencilState: null,
-                            rasterizerState: rasterizer, transformMatrix: t);
-                return true;
-            }
-            catch
-            {
-                if (batch.SafeEnd())
-                {
-                    batch.Begin(SpriteSortMode.Deferred, bs, samplerState: null, depthStencilState: null,
-                                rasterizerState: rasterizer, transformMatrix: t);
-                    return true;
-                }
-                return false;
-            }
-        }
+            => SafeBeginUI(batch, blend: ToBlendState(blendMode), rasterizer: rasterizer, transform: transform);
 
         public static bool SafeBegin(this SpriteBatch batch, SpriteBlendMode blendMode, bool sortImmediate, bool saveState, in XnaMatrix transform)
             => SafeBeginUI(batch, ToSortMode(sortImmediate), ToBlendState(blendMode), transform: transform);

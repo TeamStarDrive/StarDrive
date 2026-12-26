@@ -58,7 +58,7 @@ namespace Ship_Game.GameScreens.Armory
         {
             RemoveAll();
             PageTabs = ArmoryFrame.AddTo(this, ArmoryPage.BuildingWeapons, Armory.ShowPage);
-            float bottom = ArmoryFrame.Bottom;
+            float bottom = ArmoryFrame.Bottom(this);
             var listRect = new RectF(ArmoryFrame.Margin, Top, SideWidth, (bottom - Top) * 0.55f);
             ActiveRect = new RectF(ArmoryFrame.Margin, listRect.Bottom + 10, SideWidth, bottom - listRect.Bottom - 10);
             Add(new Submenu(ActiveRect, GameText.ArmoryActiveItem)).SetBackground(Colors.TransparentBlackFill);
@@ -71,7 +71,7 @@ namespace Ship_Game.GameScreens.Armory
             list.OnHovered = item => HoveredWeapon = item?.ShownWeapon;
             FillWeapons();
 
-            float rightX = ArmoryFrame.RightX;
+            float rightX = ArmoryFrame.RightX(this);
             StatsRect = new RectF(rightX, Top, SideWidth, bottom - Top);
             Add(new Submenu(StatsRect, GameText.Statistics)).SetBackground(Colors.TransparentBlackFill);
             PlanetList = Add(new ScrollList<BuildingPlanetItem>(new RectF(rightX + 8, Top + 62, SideWidth - 16, bottom - Top - 70), 74));
@@ -80,7 +80,7 @@ namespace Ship_Game.GameScreens.Armory
             FillPlanets();
 
             float midX = ArmoryFrame.MiddleX;
-            float midWidth = ArmoryFrame.MiddleWidth;
+            float midWidth = ArmoryFrame.MiddleWidth(this);
             float width = Math.Min(MostSlotsWidth, midWidth);
             SlotsRect = new RectF(midX + (midWidth - width) / 2f, Top + 50, width, 37 + Edited.Length * RowHeight);
             Add(new Submenu(SlotsRect, GameText.BuildingWeaponSlots)).SetBackground(Colors.TransparentBlackFill);

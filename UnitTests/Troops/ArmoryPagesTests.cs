@@ -106,11 +106,11 @@ public class ArmoryPagesTests : StarDriveTest
     public void TheTitleBarRunsToTheTopBarsMainMenuWithATabForEachPageTheOpenOneRed()
     {
         ArmoryScreen armory = OpenArmory();
-        Rectangle bar = ArmoryFrame.TitleRect;
-        float mainMenu = EmpireUIOverlay.MainMenuButtonX(GameBase.ScreenWidth);
+        Rectangle bar = ArmoryFrame.TitleRect(armory);
+        float mainMenu = EmpireUIOverlay.MainMenuButtonX(armory.ScreenWidth);
         Assert.IsTrue(bar.X <= 2 && bar.Right < mainMenu && bar.Right >= mainMenu - 20,
                       "the title bar runs from the left edge up to the top bar's Main Menu button (3418)");
-        Assert.IsTrue(bar.Width > GameBase.ScreenWidth * 2 / 3, "further than the two thirds the Ship List's bar takes");
+        Assert.IsTrue(bar.Width > armory.ScreenWidth * 2 / 3, "further than the two thirds the Ship List's bar takes");
 
         GameText[] titles = { GameText.TroopDesigns, GameText.BuildingWeapons, GameText.TroopDoctrine };
         for (int i = 0; i < Pages.Length; ++i)

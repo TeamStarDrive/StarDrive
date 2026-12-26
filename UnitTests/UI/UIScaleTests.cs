@@ -1319,4 +1319,46 @@ public class UIScaleTests : UIScaleTestBase
         static int ScalesThatFit(int w, int h)
             => (UIScale.OffersShrink(w, h) ? 1 : 0) + 1 + UIScale.Scales.Count(s => s > 1f && UIScale.Fit(s, w, h) == s);
     }
+
+    [TestMethod]
+    public void TheArmoryFitsItsScreenAtAUIScale()
+    {
+        LoadAllGameData();
+        OnScreen(2560, 1440, 1.5f, () =>
+        {
+            var armory = Open(new Ship_Game.GameScreens.Armory.ArmoryScreen(OpenUniverse(), null));
+            Assert.IsTrue(armory.ScreenWidth < 2560, $"setup: the Armory is laid out narrower than the display, not {armory.ScreenWidth}");
+            foreach (UIElementV2 e in AllElements(armory).Where(e => e.Visible))
+                Assert.IsTrue(e.Right <= armory.ScreenWidth + 1 && e.Bottom <= armory.ScreenHeight + 1,
+                              $"{e.GetType().Name} {e.Rect} lies inside the Armory's {armory.ScreenWidth}x{armory.ScreenHeight}");
+        });
+    }
+
+    [TestMethod]
+    public void ABatchBegunWithItsOwnTransformIsDrawnAtTheUIScale()
+    {
+        LoadAllGameData();
+        OnScreen(3840, 2160, 2f, () =>
+        {
+            var screen = new FullScreen();
+            AssertEqual(2f, screen.LayoutScale, "setup: the screen is laid out at 2x");
+            var device = Game.GraphicsDevice;
+            using var frame = new RenderTarget2D(device, 64, 64);
+            var batch = Game.Manager.SpriteBatch;
+            device.SetRenderTarget(frame);
+            device.Clear(Microsoft.Xna.Framework.Color.Black);
+            using (UIScale.Enter(screen))
+            {
+                batch.SafeBegin(SpriteBlendMode.AlphaBlend, Microsoft.Xna.Framework.Graphics.RasterizerState.CullNone,
+                                Microsoft.Xna.Framework.Matrix.Identity);
+                batch.FillRectangle(new SDGraphics.Rectangle(10, 10, 4, 4), Microsoft.Xna.Framework.Color.White);
+                batch.SafeEnd();
+            }
+            device.SetRenderTarget(null);
+            var pixels = new Microsoft.Xna.Framework.Color[64 * 64];
+            frame.GetData(pixels);
+            Assert.AreEqual(255, pixels[26 * 64 + 26].R, "a square at (10, 10) 4 wide covers (20, 20) to (28, 28) at 2x");
+            Assert.AreEqual(0, pixels[12 * 64 + 12].R, "and not the unscaled (10, 10) to (14, 14)");
+        });
+    }
 }

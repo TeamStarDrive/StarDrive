@@ -444,7 +444,8 @@ namespace Ship_Game
             if (!(alpha > 0f))
                 return;
             batch.SafeBegin(SpriteBlendMode.AlphaBlend, Graphics.RenderStates.ScissorEnabled);
-            batch.Draw(layer, new Microsoft.Xna.Framework.Vector2(0f, drop), Color.White * alpha);
+            batch.Draw(layer, new Microsoft.Xna.Framework.Vector2(0f, drop), null, Color.White * alpha, 0f,
+                       Microsoft.Xna.Framework.Vector2.Zero, 1f / UI.UIScale.Current, SpriteEffects.None, 0f);
             batch.SafeEnd();
         }
 

@@ -93,7 +93,7 @@ namespace Ship_Game.GameScreens.Armory
         {
             RemoveAll();
             PageTabs = ArmoryFrame.AddTo(this, ArmoryPage.TroopDoctrine, Armory.ShowPage);
-            float bottom = ArmoryFrame.Bottom;
+            float bottom = ArmoryFrame.Bottom(this);
             var listRect = new RectF(ArmoryFrame.Margin, Top, SideWidth, (bottom - Top) * 0.55f);
             ActiveRect = new RectF(ArmoryFrame.Margin, listRect.Bottom + 10, SideWidth, bottom - listRect.Bottom - 10);
             Add(new Submenu(ActiveRect, GameText.ArmoryActiveItem)).SetBackground(Colors.TransparentBlackFill);
@@ -108,7 +108,7 @@ namespace Ship_Game.GameScreens.Armory
             DesignPanel.SelectedIndex = TroopsTab;
             FillDesigns();
 
-            float rightX = ArmoryFrame.RightX;
+            float rightX = ArmoryFrame.RightX(this);
             StatsRect = new RectF(rightX, Top, SideWidth, bottom - Top);
             Add(new Submenu(StatsRect, GameText.Statistics)).SetBackground(Colors.TransparentBlackFill);
             StatsList = Add(new ScrollList<DoctrineStatsItem>(new RectF(rightX + 8, Top + 106, SideWidth - 16, bottom - Top - 114), 50));
@@ -120,7 +120,7 @@ namespace Ship_Game.GameScreens.Armory
             };
 
             float midX = ArmoryFrame.MiddleX;
-            float midWidth = ArmoryFrame.MiddleWidth;
+            float midWidth = ArmoryFrame.MiddleWidth(this);
             float width = Math.Min(1000f, midWidth);
             float height = TabsHeight + ColumnHeader + TroopDoctrine.Slots * RowHeight + 10;
             SlotsRect = new RectF(midX + (midWidth - width) / 2f, Top + 50, width, height);
