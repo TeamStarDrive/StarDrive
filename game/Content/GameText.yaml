@@ -21957,13 +21957,6 @@ ScrapBuildingConfirm:
  SPA: "¿Deseas demoler {0}? La mitad del coste de construcción del edificio va al almacenamiento de producción de esta colonia, hasta donde quepa. Un edificio militar también devuelve la mitad de su coste en créditos."
  UKR: "Бажаєте розібрати будівлю «{0}»? Половина вартості її будівництва надійде до сховища виробництва колонії, наскільки вистачить місця. Військова будівля також повертає половину своєї вартості в кредитах."
  PTB: "Deseja sucatear {0}? Metade do custo de construção vai para o armazenamento de produção desta colônia, até onde houver espaço. Um edifício militar também devolve metade do seu custo em créditos."
-TroopWeapon:
- Id: 7301
- ENG: "Weapon"
- RUS: "Оружие"
- SPA: "Arma"
- UKR: "Зброя"
- PTB: "Arma"
 TroopArmor:
  Id: 7303
  ENG: "Armor"
@@ -21971,13 +21964,6 @@ TroopArmor:
  SPA: "Blindaje"
  UKR: "Броня"
  PTB: "Blindagem"
-TroopUnits:
- Id: 7304
- ENG: "Units"
- RUS: "Бойцы"
- SPA: "Unidades"
- UKR: "Бійці"
- PTB: "Unidades"
 TroopStrengthTip:
  Id: 7305
  ENG: "Indicates this squad's strength: how it fares in a fight against its empire's best squads of each kind, each side walking in, backing away and firing as squads do on the field, with the armor and shields of the enemies that empire has fought at war in place of their own. Wounds and lost units lower it, and dead units come back as the squad heals. For a building it shows the building's HP."
@@ -22926,6 +22912,20 @@ ItemExplosionRadius:
 GroundWeaponBursts:
  Id: 7675
  ENG: "Each shot explodes where it lands, a miss just beyond its explosion's reach beside its target, and hits every other enemy unit within {0} of it, airborne ones when it hits an airborne vehicle and ground ones otherwise, with 7% less damage for each level of the unit's squad."
+TroopWeapon:
+ Id: 7677
+ ENG: "Weapon"
+ RUS: "Оружие"
+ SPA: "Arma"
+ UKR: "Зброя"
+ PTB: "Arma"
+TroopUnits:
+ Id: 7678
+ ENG: "Units"
+ RUS: "Бойцы"
+ SPA: "Unidades"
+ UKR: "Бійці"
+ PTB: "Unidades"
 EncCorsairs000_Msg0:
  ENG: "Dearest SING friends,\n\nWe are delighted to see your empire's progress. Isn't this exciting, to colonize new worlds and struggle with unknown environment? However, all these little freighters, moving from planet to planet like loyal bees are so exposed out there in deep space.\n\nSo we have a proposal for you. You will pay us MONEY credits right now. If you do, then we can promise a certain level of 'protection' to SING ships. If you don't, well, then we just can't make any promises.\n\nRegards,\n    Captain Martok, Independent Trader and Gentleman"
  RUS: "Дорогие друзья SING,\n\nМы рады видеть прогресс вашей империи. Разве это не захватывающе - колонизировать новые миры и бороться с неизвестной средой? Однако все эти маленькие транспорты, курсирующие от планеты к планете, как послушные пчёлки, слишком уязвимы в глубоком космосе.\n\nПоэтому у нас есть предложение. Вы прямо сейчас заплатите нам MONEY кредитов. Если согласитесь, мы можем пообещать определённый уровень «защиты» для кораблей SING. Если нет - увы, мы ничего обещать не можем.\n\nС уважением,\n    Капитан Марток, независимый торговец и джентльмен"

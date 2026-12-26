@@ -6408,12 +6408,8 @@ namespace Ship_Game
         GroupAllowBoardingTip = 7299,
         /// <summary>Do you wish to scrap {0}? Half of the building's construction cost goes to this colony's production storage, as far as it has room. A military building also returns half its credit cost.</summary>
         ScrapBuildingConfirm = 7300,
-        /// <summary>Weapon</summary>
-        TroopWeapon = 7301,
         /// <summary>Armor</summary>
         TroopArmor = 7303,
-        /// <summary>Units</summary>
-        TroopUnits = 7304,
         /// <summary>Indicates this squad's strength: how it fares in a fight against its empire's best squads of each kind, each side walking in, backing away and firing as squads do on the field, with the armor and shields of the enemies that empire has fought at war in place of their own. Wounds and lost units lower it, and dead units come back as the squad heals. For a building it shows the building's HP.</summary>
         TroopStrengthTip = 7305,
         /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, soft against soldiers and hard against vehicles and buildings, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
@@ -7046,6 +7042,10 @@ namespace Ship_Game
         ItemExplosionRadius = 7674,
         /// <summary>Each shot explodes where it lands, a miss just beyond its explosion's reach</summary>
         GroundWeaponBursts = 7675,
+        /// <summary>Weapon</summary>
+        TroopWeapon = 7677,
+        /// <summary>Units</summary>
+        TroopUnits = 7678,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>
