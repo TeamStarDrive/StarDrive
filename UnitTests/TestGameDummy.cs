@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -72,6 +74,39 @@ namespace UnitTests
             {
                 Batch.SafeEnd();
             }
+        }
+
+        static readonly (int Width, int Height)[] CommonDisplayModes =
+            { (1280, 720), (1280, 1024), (1600, 900), (1920, 1080), (1920, 1200), (2560, 1440), (3440, 1440), (3840, 2160) };
+        (int Width, int Height)? VirtualDisplay;
+
+        public override (int Width, int Height) DisplaySize => VirtualDisplay ?? base.DisplaySize;
+
+        public override IEnumerable<(int Width, int Height)> DisplayModes()
+        {
+            if (VirtualDisplay is not { } display)
+                return base.DisplayModes();
+            return CommonDisplayModes.Where(m => m.Width <= display.Width && m.Height <= display.Height).Append(display);
+        }
+
+        public void SetVirtualScreen(int width, int height)
+        {
+            VirtualDisplay = (Math.Max(width, 3840), Math.Max(height, 2160));
+            ScreenWidth  = width;
+            ScreenHeight = height;
+            ScreenSize   = new Vector2(width, height);
+            ScreenCenter = ScreenSize * 0.5f;
+            Viewport     = new Viewport(0, 0, width, height);
+            (GlobalStats.XRES, GlobalStats.YRES) = (width, height);
+            ShrunkOnto = null;
+            ScreenManager.UpdateViewports();
+        }
+
+        public void RestoreScreen()
+        {
+            PresentationParameters p = GraphicsDevice.PresentationParameters;
+            SetVirtualScreen(p.BackBufferWidth, p.BackBufferHeight);
+            VirtualDisplay = null;
         }
 
         public void AddComponent(TestGameComponent component)

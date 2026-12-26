@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -7,6 +8,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Color = Microsoft.Xna.Framework.Color;
 using SDGraphics;
 using Ship_Game.Data.Texture;
+using Ship_Game.UI;
 #pragma warning disable CA1060
 
 namespace Ship_Game.GameScreens
@@ -16,6 +18,18 @@ namespace Ship_Game.GameScreens
         public Cursor OSCursor;
         public Texture2D SoftwareCursor;
         public Vector2 HotSpot;
+
+        public void Dispose()
+        {
+            if (OSCursor != null)
+            {
+                GameCursors.DestroyIcon(OSCursor.Handle);
+                OSCursor.Dispose();
+                OSCursor = null;
+            }
+            SoftwareCursor?.Dispose();
+            SoftwareCursor = null;
+        }
     }
 
     public static class GameCursors
@@ -46,24 +60,31 @@ namespace Ship_Game.GameScreens
         static Cursor CurrentOSCursor;
         static Form TargetForm;
 
+        static float LoadedScale = 1f;
+        static float LoadedOSScale = 1f;
+        static float OSScale => UIScale.ForScreens * MathF.Max(1f, GameBase.ScreenStretch);
+
         public static void Initialize(GameBase game, bool software)
         {
-            DefaultOSCursor = LoadCursor(game, software:false, "Cursors/Regular.png");
-            if (DefaultOSCursor == null)
+            LoadedScale = UIScale.ForScreens;
+            LoadedOSScale = OSScale;
+            GameCursor defaultCursor = LoadCursor(game, software:false, "Cursors/Regular.png");
+            if (defaultCursor == null)
                 throw new NullReferenceException("GameCursors.Initialize: Default OS Cursor cannot be null! [Cursors/Cursor.png]");
+            DefaultOSCursor = defaultCursor;
 
-            Regular    = LoadCursor(game, software, "Cursors/Regular.png");
-            RegularNav = LoadCursor(game, software, "Cursors/RegularNav.png");
-            Cinematic  = LoadCursor(game, software, "Cursors/Cinematic.png", 0.5f, 0.5f);
+            Regular    = LoadCursorOrDefault(game, software, "Cursors/Regular.png");
+            RegularNav = LoadCursorOrDefault(game, software, "Cursors/RegularNav.png");
+            Cinematic  = LoadCursorOrDefault(game, software, "Cursors/Cinematic.png", 0.5f, 0.5f);
 
-            Aggressive    = LoadCursor(game, software, "Cursors/Aggressive.png");
-            AggressiveNav = LoadCursor(game, software, "Cursors/AggressiveNav.png");
+            Aggressive    = LoadCursorOrDefault(game, software, "Cursors/Aggressive.png");
+            AggressiveNav = LoadCursorOrDefault(game, software, "Cursors/AggressiveNav.png");
 
-            StandGround    = LoadCursor(game, software, "Cursors/StandGround.png");
-            StandGroundNav = LoadCursor(game, software, "Cursors/StandGroundNav.png");
+            StandGround    = LoadCursorOrDefault(game, software, "Cursors/StandGround.png");
+            StandGroundNav = LoadCursorOrDefault(game, software, "Cursors/StandGroundNav.png");
 
-            FullSpeed    = LoadCursor(game, software, "Cursors/FullSpeed.png");
-            FullSpeedNav = LoadCursor(game, software, "Cursors/FullSpeedNav.png");
+            FullSpeed    = LoadCursorOrDefault(game, software, "Cursors/FullSpeed.png");
+            FullSpeedNav = LoadCursorOrDefault(game, software, "Cursors/FullSpeedNav.png");
 
             TargetForm = game.Form;
             CurrentCursor = Regular;
@@ -80,13 +101,17 @@ namespace Ship_Game.GameScreens
             if (DefaultOSCursor == null)
                 return; // unit tests don't load cursors
 
+            float scale = UIScale.ForScreens;
+            if (LoadedScale != scale || LoadedOSScale != OSScale)
+                Reload(game, software);
+
             // attempt to draw software cursor, if that fails, draw OS cursor instead
             if (software && CurrentCursor.SoftwareCursor?.IsDisposed == false)
             {
                 game.IsMouseVisible = false;
                 batch.SafeBegin();
-                batch.Draw(CurrentCursor.SoftwareCursor, cursorScreenPos, null, Color.White, 0f, 
-                           CurrentCursor.HotSpot, 1f, SpriteEffects.None, 1f);
+                batch.Draw(CurrentCursor.SoftwareCursor, cursorScreenPos, null, Color.White, 0f,
+                           CurrentCursor.HotSpot, LoadedScale / MathF.Min(1f, GameBase.ScreenStretch), SpriteEffects.None, 1f);
                 batch.SafeEnd();
             }
             else
@@ -101,25 +126,45 @@ namespace Ship_Game.GameScreens
             }
         }
 
+        static void Reload(GameBase game, bool software)
+        {
+            GameCursor[] old = { DefaultOSCursor, Regular, RegularNav, Cinematic, Aggressive, AggressiveNav, StandGround, StandGroundNav, FullSpeed, FullSpeedNav };
+            Initialize(game, software);
+            TargetForm.Cursor = CurrentOSCursor = DefaultOSCursor.OSCursor;
+            foreach (GameCursor cursor in old)
+                cursor?.Dispose();
+        }
+
+        static GameCursor LoadCursorOrDefault(GameBase game, bool software, string fileName, float hotSpotX=0f, float hotSpotY=0f)
+            => LoadCursor(game, software, fileName, hotSpotX, hotSpotY) ?? DefaultOSCursor;
+
         static GameCursor LoadCursor(GameBase game, bool software, string fileName, float hotSpotX=0f, float hotSpotY=0f)
         {
             FileInfo file = ResourceManager.GetModOrVanillaFile(fileName);
             if (file == null)
             {
                 Log.Error($"GameCursors.LoadCursor failed: {fileName} not found!");
-                return Regular;
+                return null;
             }
 
             var wrappedCursor = new GameCursor();
             if (software)
             {
-                // Direct PNG load with premultiplyAlpha:true — software cursors are
-                // drawn via SpriteBatch.AlphaBlend (premul math), so the cursor PNG
-                // must be premul to avoid bright-and-transparent edges saturating to white.
-                Texture2D texture = ImageUtils.LoadPng(game.GraphicsDevice, file.FullName, premultiplyAlpha:true);
-                texture.Name = file.FullName;
-                wrappedCursor.SoftwareCursor = texture;
-                wrappedCursor.HotSpot = new Vector2(hotSpotX*texture.Width, hotSpotY*texture.Height);
+                try
+                {
+                    // Direct PNG load with premultiplyAlpha:true — software cursors are
+                    // drawn via SpriteBatch.AlphaBlend (premul math), so the cursor PNG
+                    // must be premul to avoid bright-and-transparent edges saturating to white.
+                    Texture2D texture = ImageUtils.LoadPng(game.GraphicsDevice, file.FullName, premultiplyAlpha:true);
+                    texture.Name = file.FullName;
+                    wrappedCursor.SoftwareCursor = texture;
+                    wrappedCursor.HotSpot = new Vector2(hotSpotX*texture.Width, hotSpotY*texture.Height);
+                }
+                catch (Exception e)
+                {
+                    Log.Warning($"GameCursors: {file.FullName} would not load: {e.Message}");
+                    return null;
+                }
             }
             else
             {
@@ -135,16 +180,31 @@ namespace Ship_Game.GameScreens
                     {
                         bitmap = new Bitmap(file.FullName, useIcm: false);
                     }
-                    catch
+                    catch (Exception e)
                     {
+                        Log.Warning($"GameCursors: {file.FullName} would not load: {e.Message}");
                         return null; // uhhh, is the file corrupted?
                     }
                 }
-                int hotX = (int)(bitmap.Width * hotSpotX);
-                int hotY = (int)(bitmap.Height * hotSpotY);
-                var cursor = CreateCursorNoResize(bitmap, hotX, hotY);
-                wrappedCursor.OSCursor = cursor;
-                wrappedCursor.HotSpot = new Vector2(hotX, hotY);
+                if (LoadedOSScale > 1f)
+                {
+                    var scaled = new Bitmap((int)MathF.Round(bitmap.Width * LoadedOSScale), (int)MathF.Round(bitmap.Height * LoadedOSScale));
+                    using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(scaled))
+                    {
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                        g.DrawImage(bitmap, 0, 0, scaled.Width, scaled.Height);
+                    }
+                    bitmap.Dispose();
+                    bitmap = scaled;
+                }
+                using (bitmap)
+                {
+                    int hotX = (int)(bitmap.Width * hotSpotX);
+                    int hotY = (int)(bitmap.Height * hotSpotY);
+                    wrappedCursor.OSCursor = CreateCursorNoResize(bitmap, hotX, hotY);
+                    wrappedCursor.HotSpot = new Vector2(hotX, hotY);
+                }
             }
             return wrappedCursor;
         }
@@ -165,19 +225,30 @@ namespace Ship_Game.GameScreens
         [DllImport("user32.dll")]
         static extern IntPtr CreateIconIndirect(ref IconInfo icon);
 
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool DestroyIcon(IntPtr icon);
+
+        [DllImport("gdi32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool DeleteObject(IntPtr gdiObject);
+
         /// <summary>
         /// Create a cursor from a bitmap without resizing and with the specified hot spot
         /// </summary>
         public static Cursor CreateCursorNoResize(Bitmap bmp, int xHotSpot, int yHotSpot)
         {
-            IntPtr ptr = bmp.GetHicon();
+            IntPtr icon = bmp.GetHicon();
             IconInfo tmp = new IconInfo();
-            GetIconInfo(ptr, ref tmp);
+            GetIconInfo(icon, ref tmp);
+            DestroyIcon(icon);
             tmp.xHotspot = xHotSpot;
             tmp.yHotspot = yHotSpot;
             tmp.fIcon = false; // FALSE: cursor, TRUE: icon
-            ptr = CreateIconIndirect(ref tmp);
-            return new Cursor(ptr);
+            IntPtr cursor = CreateIconIndirect(ref tmp);
+            DeleteObject(tmp.hbmMask);
+            DeleteObject(tmp.hbmColor);
+            return new Cursor(cursor);
         }
     }
 }

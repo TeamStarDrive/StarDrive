@@ -38,6 +38,8 @@ namespace Ship_Game
         protected RectF ScrollDown, ScrollDownClickArea;
         protected RectF ScrollBar, ScrollBarClickArea;
         protected RectF ScrollHousing;
+
+        public float ScrollBarLeft => ScrollUp.X;
         protected int ScrollBarHover;
         protected bool ScrollUpHover, ScrollDownHover;
         

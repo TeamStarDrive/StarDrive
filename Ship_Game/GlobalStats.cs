@@ -159,6 +159,12 @@ public static class GlobalStats
     // global option for Icon size
     public static int IconSize = 1;
 
+    public static bool EnableUIScale;
+    public static float UIScale = 1.5f;
+    public static int XRESBeforeUIScale;
+    public static int YRESBeforeUIScale;
+    public static float WindowsScaling = 1f;
+
     // USER_EXPERIENCE
     // autosave frequency in seconds
     public static int AutoSaveFreq = 300;
@@ -352,6 +358,8 @@ public static class GlobalStats
         GetSetting(config, "RestrictAIPlayerInteraction", ref RestrictAIPlayerInteractionSetting);
         GetSetting(config, "XRES", ref XRES);
         GetSetting(config, "YRES", ref YRES);
+        GetSetting(config, "XRESBeforeUIScale", ref XRESBeforeUIScale);
+        GetSetting(config, "YRESBeforeUIScale", ref YRESBeforeUIScale);
         GetSetting(config, "MaxParallelism", ref MaxParallelism);
         GetSetting(config, "WindowMode", ref WindowMode);
         GetSetting(config, "AutoSaveFreq", ref AutoSaveFreq);
@@ -373,6 +381,8 @@ public static class GlobalStats
         GetSetting(config, "PauseOnNotification", ref PauseOnNotification);
         GetSetting(config, "IconSize", ref IconSize);
         IconSize = Math.Max(1, IconSize); // BUGFIX: must be at least 1
+        GetSetting(config, "EnableUIScale", ref EnableUIScale);
+        GetSetting(config, "UIScale", ref UIScale, (string s, out float v) => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v));
         GetSetting(config, "ZoomTracking", ref ZoomTracking);
         GetSetting(config, "CameraPanSpeed", ref CameraPanSpeed);
         GetSetting(config, "AltArcControl", ref AltArcControl);
@@ -471,8 +481,7 @@ public static class GlobalStats
         try
         {
             var bounds = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
-            int w = Math.Min(bounds.Width, 2560);
-            int h = Math.Min(bounds.Height, 1440);
+            (int w, int h) = FirstLaunchResolution(bounds.Width, bounds.Height, WindowsScaling);
             var settings = exeCfg.AppSettings.Settings;
             if (settings["XRES"] != null) settings["XRES"].Value = w.ToString();
             if (settings["YRES"] != null) settings["YRES"].Value = h.ToString();
@@ -483,21 +492,26 @@ public static class GlobalStats
         }
     }
 
+    internal static (int Width, int Height) FirstLaunchResolution(int screenWidth, int screenHeight, float windowsScaling)
+        => (Math.Min((int)MathF.Round(screenWidth / windowsScaling), 2560),
+            Math.Min((int)MathF.Round(screenHeight / windowsScaling), 1440));
+
+    static string ConfigFile = Dir.StarDriveAppData + "/StarDrive.user.config";
+
     static Configuration OpenUserConfiguration()
     {
-        string configFile = Dir.StarDriveAppData + "/StarDrive.user.config";
         Configuration exeCfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
         // if the AppData config file doesn't exist, create one based on current defaults
-        if (!File.Exists(configFile))
+        if (!File.Exists(ConfigFile))
         {
             AutoDetectScreenResolution(exeCfg);
-            exeCfg.SaveAs(configFile, ConfigurationSaveMode.Full);
+            exeCfg.SaveAs(ConfigFile, ConfigurationSaveMode.Full);
         }
 
         Configuration roamingCfg = ConfigurationManager.OpenMappedExeConfiguration(new()
         {
-            ExeConfigFilename = configFile,
+            ExeConfigFilename = ConfigFile,
         }, ConfigurationUserLevel.None);
 
         // check if base version has changed, which will require us to overwrite the settings
@@ -532,8 +546,7 @@ public static class GlobalStats
 
     public static void SaveSettings()
     {
-        XRES = GameBase.ScreenWidth;
-        YRES = GameBase.ScreenHeight;
+        (XRES, YRES) = GameBase.Resolution;
 
         Configuration config = OpenUserConfiguration();
 
@@ -561,6 +574,10 @@ public static class GlobalStats
         WriteSetting(config, "NotifyEmptyPlanetQueue", NotifyEmptyPlanetQueue);
         WriteSetting(config, "PauseOnNotification", PauseOnNotification);
         WriteSetting(config, "IconSize", IconSize);
+        WriteSetting(config, "EnableUIScale", EnableUIScale);
+        WriteSetting(config, "UIScale", UIScale);
+        WriteSetting(config, "XRESBeforeUIScale", XRESBeforeUIScale);
+        WriteSetting(config, "YRESBeforeUIScale", YRESBeforeUIScale);
         WriteSetting(config, "ZoomTracking", ZoomTracking);
         WriteSetting(config, "CameraPanSpeed", CameraPanSpeed);
         WriteSetting(config, "AltArcControl", AltArcControl);

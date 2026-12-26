@@ -142,8 +142,14 @@ namespace Ship_Game.Spatial
             return ((Projectile)proj).Weapon is { Tag_PD: true } or { TruePD: true };
         }
 
+        // how far from its line a beam reaches a module
+        const float BeamRayRadius = 8f;
+
         static bool HandleBeamCollision(FixedSimTime timeStep, Beam beam, SpatialObjectBase victim, float hitDistance)
         {
+            // read before the hit, which can bring the shield down
+            float shieldReach = victim is ShipModule { ShieldsAreActive: true } module && !beam.IgnoresShields
+                ? module.ShieldHitRadius + BeamRayRadius : 0f;
             if (!beam.Touch(timeStep, (GameObject)victim))
                 return false;
 
@@ -156,8 +162,16 @@ namespace Ship_Game.Spatial
                 hitPos = victim.Position.FindClosestPointOnLine(beamStart, beamEnd);
 
             beam.BeamCollidedThisFrame = true;
+            beam.HitPad = shieldReach + StepLength(victim, timeStep);
             beam.SetActualHitDestination(hitPos);
             return true;
+        }
+
+        // how far the ship or projectile a beam hit moves in a step at its speed
+        static float StepLength(SpatialObjectBase victim, FixedSimTime timeStep)
+        {
+            GameObject mover = (victim as ShipModule)?.GetParent() ?? victim as GameObject;
+            return mover != null ? mover.Velocity.Length() * timeStep.FixedTime : 0f;
         }
 
         static void AddBeamHit(Array<BeamHitResult> beamHits, Beam beam, SpatialObjectBase victim)
@@ -182,7 +196,7 @@ namespace Ship_Game.Spatial
                 var ship = (Ship)victim;
                 hitModule = ship.IsLaunchingOrLanding ? null : ship.RayHitTestSingle(beamStart, beamEnd, beam.IgnoresShields);
                 if (hitModule != null)
-                    return hitModule.RayHitTest(beamStart, beamEnd, 8f, beam.IgnoresShields, out distanceToHit);
+                    return hitModule.RayHitTest(beamStart, beamEnd, BeamRayRadius, beam.IgnoresShields, out distanceToHit);
                 distanceToHit = float.NaN;
                 return false;
             }

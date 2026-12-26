@@ -50,8 +50,8 @@ namespace Ship_Game
 
         void UpdateNotificationArea()
         {
-            NotificationArea = new Rectangle(GameBase.ScreenWidth - 70, 70, 70,
-                                             GameBase.ScreenHeight - 70 - 275);
+            NotificationArea = new Rectangle(Screen.ScreenWidth - 70, 70, 70,
+                                             Screen.ScreenHeight - 70 - 275);
             MaxEntriesToDisplay = NotificationArea.Height / 70;
         }
 

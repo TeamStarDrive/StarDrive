@@ -63,6 +63,7 @@ namespace Ship_Game
 
         public ParticleManager Particles;
         LightPillarRenderer LightPillars;
+        ChainLightningRenderer ChainLightning; // chain lightning bolts, drawn after the other beams
         public readonly CargoShuttles CargoShuttles = new();
         public readonly ModuleListMemory ShipyardModuleList = new();
 
@@ -350,6 +351,9 @@ namespace Ship_Game
             Log.Write(ConsoleColor.Cyan, "UniverseScreen.LoadContent");
             if (FogMap != null)
                 UState.FogMapBytes = ContentManager.RawContent.TexExport.ToAlphaBytes(FogMap);
+            Planet viewedPlanet = LookingAtPlanet ? workersPanel?.P : null;
+            bool combatView = workersPanel is CombatScreen;
+            var viewBefore = (transitionStartPosition, HeightBeforePlanetView, returnToShip, StayOnViewedPlanet);
             RemoveAll();
             UnloadGraphics();
 
@@ -365,6 +369,13 @@ namespace Ship_Game
             LoadGraphics();
 
             InitializeUniverse();
+
+            if (viewedPlanet != null)
+            {
+                SnapViewColony(viewedPlanet, combatView, viewBefore.StayOnViewedPlanet);
+                (transitionStartPosition, HeightBeforePlanetView, returnToShip, StayOnViewedPlanet) = viewBefore;
+                LookingAtPlanet = workersPanel != null;
+            }
         }
 
         // So this should be the absolute max height for the camera
@@ -379,7 +390,7 @@ namespace Ship_Game
             MaxCamHeight = CAM_MAX;
             SetPerspectiveProjection(maxDistance: CAM_MAX);
 
-            while (univSizeOnScreen < (ScreenWidth + 50))
+            while (univSizeOnScreen < (Viewport.Width + 50))
             {
                 float univRadius = UState.Size / 2f;
                 var camMaxToUnivCenter = Matrices.CreateLookAtDown(-univRadius, univRadius, MaxCamHeight);
@@ -391,14 +402,14 @@ namespace Ship_Game
                     Viewport.Project(new Vector3(UState.Size * 1.25f, UState.Size * 1.25f, 0.0f), Projection, camMaxToUnivCenter, Matrix.Identity)
                 );
                 univSizeOnScreen = Math.Abs(univBotRight.X - univTopLeft.X);
-                if (univSizeOnScreen < (ScreenWidth + 50))
+                if (univSizeOnScreen < (Viewport.Width + 50))
                     MaxCamHeight -= 0.1 * MaxCamHeight;
             }
 
             if (MaxCamHeight > CAM_MAX)
                 MaxCamHeight = CAM_MAX;
 
-            if (!loading)
+            if (!loading && !IsUniverseInitialized)
                 CamPos = new Vector3d(Player.GetPlanets()[0].Position, 2750);
 
             CamDestination = CamPos;
@@ -510,8 +521,8 @@ namespace Ship_Game
             const int minimapOffSet = 14;
 
             var device  = ScreenManager.GraphicsDevice;
-            int width   = GameBase.ScreenWidth;
-            int height  = GameBase.ScreenHeight;
+            int width   = ScreenWidth;
+            int height  = ScreenHeight;
 
             Particles = new ParticleManager(TransientContent);
             LightPillars = new LightPillarRenderer(device);
@@ -789,6 +800,7 @@ namespace Ship_Game
             Mem.Dispose(ref PostDistortTarget);
             Mem.Dispose(ref Particles);
             Mem.Dispose(ref LightPillars);
+            Mem.Dispose(ref ChainLightning);
             Mem.Dispose(ref Shields);
             Mem.Dispose(ref aw);
             Mem.Dispose(ref ExoticBonusesWindow);

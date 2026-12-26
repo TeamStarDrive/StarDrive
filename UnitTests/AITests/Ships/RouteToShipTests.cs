@@ -15,9 +15,11 @@ public class RouteToShipTests : StarDriveTest
 {
     static readonly Vector2 Start = new(200_000f, 300_000f);
     readonly Ship Carrier;
+    readonly bool RoutingWasOn = GlobalStats.RouteAroundGravityWells;
 
     public RouteToShipTests()
     {
+        GlobalStats.RouteAroundGravityWells = true;
         LoadStarterShips("TEST_Excalibur-Class Supercarrier", "Vulcan Scout");
         CreateUniverseAndPlayerEmpire();
         LoadStarterShips(Player.data.DefaultTroopShip);
@@ -25,6 +27,12 @@ public class RouteToShipTests : StarDriveTest
         Carrier = SpawnShip("TEST_Excalibur-Class Supercarrier", Player, new Vector2(1_200_000f, 300_000f));
         Carrier.Carrier.AllowBoardShip = false;
         Carrier.AI.OrderHoldPosition(MoveOrder.HoldPosition);
+    }
+
+    public override void Cleanup()
+    {
+        GlobalStats.RouteAroundGravityWells = RoutingWasOn;
+        base.Cleanup();
     }
 
     Ship TroopShip()

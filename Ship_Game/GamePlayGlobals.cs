@@ -65,6 +65,10 @@ public class GamePlayGlobals
     [StarData] public float RushCostPercentage = 1;
     // minimum ship warp range which is accepted as good
     [StarData] public float MinAcceptableShipWarpRange = 600000;
+    // chain lightning jumps each empire may strike per second, at most a second's worth held; 0 = no cap
+    [StarData] public int MaxChainHitsPerSecond = 400;
+    // chain lightning vertices drawn per frame, drawing only; 0 = no cap
+    [StarData] public int MaxChainVerticesDrawn = 125000;
 
     // multiplier of the ShipRepair of planetary buildings, giving repair per second
     [StarData] public float BaseShipyardRepair = 100;
