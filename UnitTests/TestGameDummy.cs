@@ -98,6 +98,7 @@ namespace UnitTests
             ScreenCenter = ScreenSize * 0.5f;
             Viewport     = new Viewport(0, 0, width, height);
             (GlobalStats.XRES, GlobalStats.YRES) = (width, height);
+            ShrunkOnto = null;
             ScreenManager.UpdateViewports();
         }
 

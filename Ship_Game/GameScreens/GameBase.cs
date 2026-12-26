@@ -17,6 +17,7 @@ using SynapseGaming.LightingSystem.Core;
 using Vector2 = SDGraphics.Vector2;
 using XnaColor = Microsoft.Xna.Framework.Color;
 using XnaRectangle = Microsoft.Xna.Framework.Rectangle;
+using XnaVector2 = Microsoft.Xna.Framework.Vector2;
 
 namespace Ship_Game
 {
@@ -29,9 +30,16 @@ namespace Ship_Game
         public static ScreenManager ScreenManager;
         public ScreenManager Manager => ScreenManager;
 
-        // the size the game draws at: the backbuffer's, or ScreenTarget's while a lower resolution is stretched
+        // the size the game draws at: the backbuffer's, or ScreenTarget's while a lower resolution is stretched or a 0.75x
+        // screen is shrunk
         public static int ScreenWidth  { get; protected set; }
         public static int ScreenHeight { get; protected set; }
+
+        // the window's size while a 0.75x screen is shrunk onto it
+        protected static (int Width, int Height)? ShrunkOnto;
+
+        // the resolution the game shows at: its screen's size, or the window's while a 0.75x screen is shrunk onto it
+        public static (int Width, int Height) Resolution => ShrunkOnto ?? (ScreenWidth, ScreenHeight);
         public static Viewport Viewport;
         public static Vector2 ScreenSize   { get; protected set; }
         public static Vector2 ScreenCenter { get; protected set; }
@@ -76,7 +84,8 @@ namespace Ship_Game
             KeepScreenFormats();
         }
 
-        // the game's screen while fullscreen shows a lower resolution than the display's, stretched over the display each frame
+        // the game's screen while fullscreen shows a lower resolution than the display's, stretched over the display each
+        // frame, or while a 0.75x screen is drawn bigger than the window and shrunk onto it
         public static RenderTarget2D ScreenTarget { get; private set; }
         static SpriteBatch ScreenTargetBatch;
 
@@ -208,8 +217,8 @@ namespace Ship_Game
             return TryGetScreenTargetInWindow(out XnaRectangle r) ? ScreenToWindow(x, y, r, ScreenWidth, ScreenHeight) : (x, y);
         }
 
-        // a lower resolution than the backbuffer's gets its own render target
-        void UpdateScreenTarget(GraphicsSettings settings, PresentationParameters p, bool toScreenTarget)
+        // a screen of another size than the backbuffer's gets its own render target
+        void UpdateScreenTarget(int width, int height, PresentationParameters p, bool toScreenTarget)
         {
             if (ScreenTarget != null)
             {
@@ -221,9 +230,9 @@ namespace Ship_Game
             if (!toScreenTarget)
                 return;
 
-            ScreenTarget = new RenderTarget2D(GraphicsDevice, settings.Width, settings.Height, mipMap: false, p.BackBufferFormat,
+            ScreenTarget = new RenderTarget2D(GraphicsDevice, width, height, mipMap: false, p.BackBufferFormat,
                                               ScreenDepthFormat, ScreenMultiSampleCount, p.RenderTargetUsage);
-            ScreenStretch = FitScreen(p.BackBufferWidth, p.BackBufferHeight, settings.Width, settings.Height).Width / (float)settings.Width;
+            ScreenStretch = FitScreen(p.BackBufferWidth, p.BackBufferHeight, width, height).Width / (float)width;
             if (ScreenTargetBatch == null || ScreenTargetBatch.GraphicsDevice != GraphicsDevice)
             {
                 ScreenTargetBatch?.Dispose();
@@ -239,13 +248,44 @@ namespace Ship_Game
             GraphicsDevice device = GraphicsDevice;
             device.SetRenderTarget(null);
             PresentationParameters p = device.PresentationParameters;
-            ScreenTargetBatch.Begin(SpriteSortMode.Immediate, BlendState.Opaque, SamplerState.LinearClamp,
-                                    DepthStencilState.None, RasterizerState.CullNone);
-            ScreenTargetBatch.Draw(ScreenTarget, FitScreen(p.BackBufferWidth, p.BackBufferHeight, ScreenWidth, ScreenHeight), XnaColor.White);
-            ScreenTargetBatch.End();
+            XnaRectangle area = FitScreen(p.BackBufferWidth, p.BackBufferHeight, ScreenWidth, ScreenHeight);
+            if (area.Width < ScreenWidth)
+            {
+                ShrinkScreenTarget(device, area);
+            }
+            else
+            {
+                ScreenTargetBatch.Begin(SpriteSortMode.Immediate, BlendState.Opaque, SamplerState.LinearClamp,
+                                        DepthStencilState.None, RasterizerState.CullNone);
+                ScreenTargetBatch.Draw(ScreenTarget, area, XnaColor.White);
+                ScreenTargetBatch.End();
+            }
             // the next frame starts with the blending and culling a default sprite batch leaves
             device.BlendState = BlendState.AlphaBlend;
             device.RasterizerState = RasterizerState.CullCounterClockwise;
+        }
+
+        static readonly BlendState AddUp = new()
+        {
+            ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One,
+            AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One,
+        };
+
+        // four draws of the screen a quarter pixel apart each way, each a quarter as bright, adding up to an average of
+        // the screen's pixels each display pixel covers
+        void ShrinkScreenTarget(GraphicsDevice device, in XnaRectangle area)
+        {
+            device.Clear(XnaColor.Black);
+            var scale = new XnaVector2(area.Width / (float)ScreenWidth, area.Height / (float)ScreenHeight);
+            ScreenTargetBatch.Begin(SpriteSortMode.Immediate, AddUp, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
+            for (int i = 0; i < 4; ++i)
+            {
+                byte quarter = (byte)(i < 3 ? 64 : 63);
+                var at = new XnaVector2(area.X + (i % 2 == 0 ? -0.25f : 0.25f), area.Y + (i < 2 ? -0.25f : 0.25f));
+                ScreenTargetBatch.Draw(ScreenTarget, at, null, new XnaColor(quarter, quarter, quarter, quarter), 0f, XnaVector2.Zero, scale,
+                                       SpriteEffects.None, 0f);
+            }
+            ScreenTargetBatch.End();
         }
 
         void UpdateRendererPreferences(ref GraphicsSettings settings)
@@ -280,19 +320,20 @@ namespace Ship_Game
             ScreenManager?.UpdatePreferences(p);
         }
 
-        bool PrepareScreenFormats(GraphicsSettings settings, bool stretched, int backBufferWidth, int backBufferHeight)
+        bool PrepareScreenFormats(int screenWidth, int screenHeight, bool throughTarget, int backBufferWidth, int backBufferHeight)
         {
-            bool toScreenTarget = stretched && (settings.Width != backBufferWidth || settings.Height != backBufferHeight);
+            bool toScreenTarget = throughTarget && (screenWidth != backBufferWidth || screenHeight != backBufferHeight);
             Graphics.PreferMultiSampling = !toScreenTarget;
             Graphics.PreferredDepthStencilFormat = toScreenTarget ? DepthFormat.None : DepthFormat.Depth16;
             return toScreenTarget;
         }
 
-        bool ApplySettings(ref GraphicsSettings settings, bool stretched, int backBufferWidth, int backBufferHeight)
+        bool ApplySettings(ref GraphicsSettings settings, int screenWidth, int screenHeight, bool throughTarget,
+                           int backBufferWidth, int backBufferHeight)
         {
             Graphics.PreferredBackBufferWidth  = backBufferWidth;
             Graphics.PreferredBackBufferHeight = backBufferHeight;
-            bool toScreenTarget = PrepareScreenFormats(settings, stretched, backBufferWidth, backBufferHeight);
+            bool toScreenTarget = PrepareScreenFormats(screenWidth, screenHeight, throughTarget, backBufferWidth, backBufferHeight);
             GraphicsDevice before = Graphics.GraphicsDevice;
             Graphics.ApplyChanges();
             if (!toScreenTarget)
@@ -300,7 +341,7 @@ namespace Ship_Game
             bool deviceChanged = before != Graphics.GraphicsDevice;
 
             PresentationParameters p = GraphicsDevice.PresentationParameters;
-            UpdateScreenTarget(settings, p, toScreenTarget);
+            UpdateScreenTarget(screenWidth, screenHeight, p, toScreenTarget);
             ScreenWidth  = ScreenTarget?.Width  ?? p.BackBufferWidth;
             ScreenHeight = ScreenTarget?.Height ?? p.BackBufferHeight;
             ScreenSize   = new Vector2(ScreenWidth, ScreenHeight);
@@ -362,7 +403,12 @@ namespace Ship_Game
             (int backBufferWidth, int backBufferHeight) = monoGameFullscreen ? (currentMode.Width, currentMode.Height)
                 : windowOverDisplay ? BiggestResolution(false, screen.Width, screen.Height, GlobalStats.WindowsScaling)
                 : presentStretched ? (settings.Width, settings.Height) : (windowWidth, windowHeight);
-            PrepareScreenFormats(settings, fullscreen, backBufferWidth, backBufferHeight);
+            // with UI Scale at Shrink the game draws a layout that much bigger and shrinks it onto the window
+            bool shrunk = UIScale.Picked(settings.EnableUIScale, settings.UIScale, windowWidth, windowHeight) < 1f;
+            (int screenWidth, int screenHeight) = shrunk
+                ? (UIScale.LayoutSize(windowWidth, UIScale.Shrink), UIScale.LayoutSize(windowHeight, UIScale.Shrink))
+                : (settings.Width, settings.Height);
+            PrepareScreenFormats(screenWidth, screenHeight, fullscreen || shrunk, backBufferWidth, backBufferHeight);
 
             // the border is set before the backbuffer size: changing it fires a resize, and MonoGame then takes the form's size as the backbuffer's
             SetBorder(form, settings.Mode);
@@ -421,7 +467,11 @@ namespace Ship_Game
             if (pinned)
                 form.MinimumSize = settings.Mode == WindowMode.Windowed ? form.ClientSize + WindowFrame : form.ClientSize;
             bool deviceChanged;
-            try { deviceChanged = ApplySettings(ref settings, settings.Mode == WindowMode.Fullscreen, backBufferWidth, backBufferHeight); }
+            try
+            {
+                deviceChanged = ApplySettings(ref settings, screenWidth, screenHeight, settings.Mode == WindowMode.Fullscreen || shrunk,
+                                              backBufferWidth, backBufferHeight);
+            }
             finally
             {
                 form.MinimumSize = Size.Empty;
@@ -443,6 +493,7 @@ namespace Ship_Game
                 }
             }
             PresentStretched = presentStretched;
+            ShrunkOnto = shrunk ? (windowWidth, windowHeight) : null;
             OwnFullscreenWindow = windowOverDisplay ? form.Handle : IntPtr.Zero;
             if (presentStretched)
             {

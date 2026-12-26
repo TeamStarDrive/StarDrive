@@ -15,6 +15,20 @@ namespace Ship_Game.UI
         // the smallest layout the game's screens are made for
         public const int SupportedLayoutWidth = 1680, SupportedLayoutHeight = 1050;
 
+        // a picture laid out this much bigger than the display, then shrunk onto it, offered on displays smaller than the
+        // supported layout
+        public const float Shrink = 0.75f;
+
+        public static bool OffersShrink(int width, int height) => width < SupportedLayoutWidth || height < SupportedLayoutHeight;
+
+        // the scale a resolution gets from the UI Scale settings: Shrink where it is picked and offered, else the biggest that fits
+        public static float Picked(bool enabled, float chosen, int width, int height)
+        {
+            if (!enabled)
+                return 1f;
+            return chosen < 1f && OffersShrink(width, height) ? Shrink : Fit(chosen, width, height);
+        }
+
         [ThreadStatic] static GameScreen CurrentScreen;
 
         public static float Current => CurrentScreen?.LayoutScale ?? 1f;
