@@ -465,7 +465,7 @@ namespace Ship_Game
 
         // chain lightning bolts with a pulse due, queued from the parallel projectile update
         readonly Array<ChainBeam> DueChainPulses = new();
-        int ChainBoltsAlive; // bolts are fired and end on the parallel updates
+        int ChainBoltsAlive; // changed on the parallel updates
         public bool HasChainBolts => ChainBoltsAlive > 0;
         internal void ChainBoltBorn() => Interlocked.Increment(ref ChainBoltsAlive);
         internal void ChainBoltDied() => Interlocked.Decrement(ref ChainBoltsAlive);
@@ -483,7 +483,7 @@ namespace Ship_Game
                 return;
             try
             {
-                if (DueChainPulses.Count > 1) // in bolt order, not the order the parallel update queued them
+                if (DueChainPulses.Count > 1) // in bolt order
                     DueChainPulses.Sort(ByBoltId);
                 for (int i = 0; i < DueChainPulses.Count; ++i)
                     DueChainPulses[i].FireDuePulses();
@@ -491,7 +491,7 @@ namespace Ship_Game
             finally
             {
                 for (int i = 0; i < DueChainPulses.Count; ++i)
-                    DueChainPulses[i].Queued = false; // those after one that threw queue again next step
+                    DueChainPulses[i].Queued = false; // they queue again next step
                 DueChainPulses.Clear();
             }
         }

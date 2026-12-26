@@ -188,7 +188,7 @@ namespace Ship_Game
         }
 
         public static bool PresentStretched { get; private set; }
-        // the game's own Fullscreen window, used with UI Scale off above 100%, which a crash can minimize from any thread
+        // the game's own Fullscreen window, used with UI Scale off above 100%
         public static IntPtr OwnFullscreenWindow { get; private set; }
         public static bool Stretched => ScreenTarget != null || PresentStretched;
 
@@ -389,9 +389,8 @@ namespace Ship_Game
             if (Debugger.IsAttached && settings.Mode == WindowMode.Fullscreen)
                 settings.Mode = WindowMode.Borderless;
 
-            // MonoGame's fullscreen is a borderless window covering the display, so its backbuffer is the display's size;
-            // with UI Scale off above 100% the game's own window covers the display,
-            // with the biggest resolution's backbuffer stretched over it
+            // Fullscreen is MonoGame's borderless window with the display's backbuffer, or with UI Scale off above 100%
+            // the game's own window over the display, the biggest resolution's backbuffer stretched over it
             bool fullscreen = settings.Mode == WindowMode.Fullscreen;
             bool windowOverDisplay = fullscreen && !settings.EnableUIScale && GlobalStats.WindowsScaling > 1f;
             bool monoGameFullscreen = fullscreen && !windowOverDisplay;
@@ -434,15 +433,14 @@ namespace Ship_Game
                 }
             }
 
-            // each reset sizes the window to the backbuffer: a shown stretched window covering the display is maximized, which keeps
-            // its size as MonoGame's fullscreen does, a smaller one keeps its size by a minimum size, which WinForms keeps
-            // within the work area, and a hidden one is sized again afterwards
+            // through the reset a shown stretched window covering the display is maximized, a smaller one is held at its
+            // size by a minimum size, and a hidden one is sized again afterwards
             bool coversDisplay = presentStretched && settings.Mode != WindowMode.Windowed && (windowWidth, windowHeight) == (screen.Width, screen.Height);
             bool maximized = coversDisplay && form.Visible;
             bool pinned = presentStretched && !coversDisplay;
             if (!monoGameFullscreen)
             {
-                // MonoGame resizes the backbuffer to a resized window unless the window is the preferred size already
+                // a stretched window's preferred backbuffer size is the window's own
                 if (presentStretched)
                     (Graphics.PreferredBackBufferWidth, Graphics.PreferredBackBufferHeight) = (windowWidth, windowHeight);
                 if (maximized)
@@ -483,7 +481,7 @@ namespace Ship_Game
                 else if (presentStretched)
                 {
                     (Graphics.PreferredBackBufferWidth, Graphics.PreferredBackBufferHeight) = (windowWidth, windowHeight);
-                    // WinForms leaves a pinned window's ClientSize at the size MonoGame asked for, not the size the window kept
+                    // a pinned window gets back the client size it kept
                     if (pinned)
                         form.ClientSize = stretchedClient;
                     else if (Restoring && !windowOverDisplay)

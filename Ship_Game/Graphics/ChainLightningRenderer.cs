@@ -19,7 +19,7 @@ public sealed class ChainLightningRenderer : IDisposable
     const int MaxVertices = 32768; // the most the short indices reach
     const int MaxImpactVertices = 2048;
     const int MaxDepth = 8;
-    const int MaxFarDepth = 6;            // zoomed out at most 64, so a long bolt never reads as a few straight lines
+    const int MaxFarDepth = 6;            // zoomed out at most 64 pieces
     const float PieceLength = 45f;
     const float FarPieceLength = 120f;
     const int ForkDepth = 3;
@@ -34,9 +34,9 @@ public sealed class ChainLightningRenderer : IDisposable
     const float ScrollPerSecond = 3f;
     const float StrandWidth = 0.65f;
     const float ForkWidth = 0.4f;
-    const float MinPartThickness = 4f;    // strands and forks never narrower than this (8 wide), so the texture holds
+    const float MinPartThickness = 4f;    // strands and forks never narrower than this (8 wide)
     const float StrandDrift = 0.04f;
-    // the thinnest a bolt is ever drawn on screen, in pixels, so zooming out never shrinks it out of sight
+    // the thinnest a bolt is ever drawn on screen, in pixels
     const float MinTrunkPixels = 3f, MinJumpPixels = 2f, MinCorePixels = 1f;
 
     float WorldPerPixel;
@@ -98,7 +98,7 @@ public sealed class ChainLightningRenderer : IDisposable
         Mem.Dispose(ref ImpactGlow);
     }
 
-    // each bolt strikes on its own phase so they do not flash together
+    // each bolt strikes on its own phase
     internal static float SecondsIntoStrike(int boltId, double simTime, float restrikes, out long strike)
     {
         double clock = simTime * restrikes + (boltId * 0.6180339887) % 1.0;
@@ -169,7 +169,7 @@ public sealed class ChainLightningRenderer : IDisposable
             }
         }
 
-        // one texture at a time, so each is one batch however the bolts are ordered
+        // one texture at a time, each one batch
         for (int t = 0; t < TextureNames.Count && !Full; ++t)
         {
             string name = TextureNames[t];
@@ -403,7 +403,7 @@ public sealed class ChainLightningRenderer : IDisposable
         }
     }
 
-    // `minZigzag`: the zigzag also scales with the bolt's thickness, so a short, thick bolt never reads as a straight ribbon
+    // `minZigzag`: the zigzag also scales with the bolt's thickness
     internal static int BuildPath(Vector2[] points, Vector2 a, Vector2 b, Vector2 side, float length,
                                   int seed, int depth, float roughness, float curve, float crackle, float minZigzag)
     {
@@ -502,7 +502,7 @@ public sealed class ChainLightningRenderer : IDisposable
         float width = thickness * 2f;
         RibbonSides(count);
         AddRibbon(count, width, Faded(color, brightness));
-        if (!look.IsGhost) // never thinner than a pixel, so the bright center shows when zoomed out
+        if (!look.IsGhost) // never thinner than a pixel
             AddRibbon(count, Math.Max(width * 0.3f, MinCorePixels * WorldPerPixel), Faded(Color.White, 0.8f * brightness));
     }
 
@@ -559,14 +559,14 @@ public sealed class ChainLightningRenderer : IDisposable
         TrianglesBuilt += (count - 1) * 2;
     }
 
-    // premultiplied, as the stacking blend ignores alpha
+    // premultiplied
     internal static Color Faded(Color c, float alpha)
     {
         float a = alpha.Clamped(0f, 1f);
         return new((byte)(c.R * a), (byte)(c.G * a), (byte)(c.B * a), (byte)(255f * a));
     }
 
-    // a repeatable number in [-1, 1] for a seed and an index: no Random object, no allocation
+    // a repeatable number in [-1, 1] for a seed and an index
     static float Noise(int seed, int index)
     {
         unchecked
@@ -629,7 +629,7 @@ public sealed class ChainLightningRenderer : IDisposable
         NumImpactVertices = 0;
     }
 
-    // overlapping bolts keep the brighter of their glows instead of adding up to white, so ships stay visible in big fights
+    // overlapping bolts keep the brighter of their glows instead of adding up
     internal static readonly BlendState StackingBlend = new()
     {
         Name = "ChainLightningStacking",

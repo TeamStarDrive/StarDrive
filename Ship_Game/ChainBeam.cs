@@ -36,7 +36,7 @@ namespace Ship_Game
         ChainArc[] ArcsBuffer;
         public int NumArcs { get; private set; }
 
-        // read once: the draw thread reads these while the sim thread may end the bolt
+        // one read of the buffer, for the draw thread
         public ReadOnlySpan<ChainArc> Arcs
         {
             get
@@ -65,7 +65,7 @@ namespace Ship_Game
         double NextHitTime = double.MaxValue;
         internal int JumpsOnTheirWay => NumPending;
 
-        // pulses fire on the sim thread only, so one buffer serves every bolt
+        // one buffer for every bolt's pulses, on the sim thread
         static readonly Ship[] PulseHits = new Ship[WeaponTemplate.MaxChainHopsPerPulse + 1];
 
         const int MaxJumpCandidates = 32;
@@ -279,7 +279,7 @@ namespace Ship_Game
         int JumpNumHit;
         SearchFilterFunc JumpFilter;
 
-        // the spatial search sorts only its cells, not the ships in them, so the nearest is picked here
+        // the nearest of the ships the spatial search finds
         Ship NearestNewEnemy(Vector2 pos, int numHit)
         {
             JumpNumHit = numHit;
