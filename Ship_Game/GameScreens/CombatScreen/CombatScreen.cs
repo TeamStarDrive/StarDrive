@@ -804,19 +804,16 @@ namespace Ship_Game
 
             if (P.Universe.Debug && (input.SpawnRemnant || input.SpawnPlayerTroop))
             {
-                Empire spawnFor = input.SpawnRemnant ? Universe.Remnants : Player;
                 if (Universe.Remnants == null)
                     Log.Warning("Remnant faction missing!");
                 else
                 {
-                    if (!ResourceManager.TryCreateTroop("Wyvern", spawnFor, out Troop troop))
-                        return false;
-
                     Planet planet = P;
-                    bool fliesIn = input.SpawnRemnant;
+                    bool enemy = input.SpawnRemnant;
                     Universe.Screen.RunOnSimThread(() =>
                     {
-                        if (!fliesIn || !DebugSendDownInShuttle(troop, planet))
+                        Troop troop = enemy ? DebugEnemyTroop(Universe) : ResourceManager.CreateTroop("Wyvern", Player);
+                        if (troop != null && (!enemy || !DebugSendDownInShuttle(troop, planet)))
                             troop.TryLandTroop(planet);
                     });
                 }
@@ -859,6 +856,24 @@ namespace Ship_Game
         }
 
         const float DebugShuttleDistance = 500f;
+
+        // a Remnant squad of a troop design one of the game's races fields, picked at random
+        internal static Troop DebugEnemyTroop(UniverseState universe)
+        {
+            var designs = new Array<TroopDesign>();
+            Empire[] races = universe.MajorEmpires;
+            for (int i = 0; i < races.Length; ++i)
+            {
+                string[] bodies = races[i].GetTroopsWeCanBuild();
+                for (int b = 0; b < bodies.Length; ++b)
+                    if (races[i].TroopDesignFor(bodies[b]) is { } design)
+                        designs.AddUnique(design);
+            }
+            if (designs.IsEmpty)
+                return ResourceManager.CreateTroop("Wyvern", universe.Remnants);
+            TroopDesign picked = designs[universe.Random.InRange(designs.Count)];
+            return ResourceManager.TryCreateTroop(picked, universe.Remnants, out Troop troop) ? troop : null;
+        }
 
         static bool DebugSendDownInShuttle(Troop troop, Planet planet)
         {
