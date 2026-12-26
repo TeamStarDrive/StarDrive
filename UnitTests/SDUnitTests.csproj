@@ -290,6 +290,7 @@
     <Compile Include="Troops\SalvoTests.cs" />
     <Compile Include="Troops\SoftHardDamageTests.cs" />
     <Compile Include="Troops\GroundBeamTests.cs" />
+    <Compile Include="Troops\GroundBurstTests.cs" />
     <Compile Include="Troops\AirDefenseTests.cs" />
     <Compile Include="Troops\GroundBombingTests.cs" />
     <Compile Include="Troops\GroundRetreatTests.cs" />

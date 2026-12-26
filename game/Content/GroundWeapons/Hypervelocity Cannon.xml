@@ -9,8 +9,8 @@
   <GroundDamageHard>80</GroundDamageHard>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>5</FireDelay>
-  <GroundTarget>Buildings</GroundTarget>
+  <FireDelay>2</FireDelay>
+  <ExplosionRadius>5</ExplosionRadius>
   <GroundEffectiveRange>35</GroundEffectiveRange>
   <GroundMaxRange>70</GroundMaxRange>
   <GroundSpeed>-1</GroundSpeed>

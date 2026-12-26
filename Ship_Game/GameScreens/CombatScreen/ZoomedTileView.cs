@@ -181,6 +181,7 @@ namespace Ship_Game
             public bool Pad;
             public int Rubble;
             public FieldRuin Ruin;
+            public float Tilt;
         }
 
         internal readonly Array<StandingBuilding> Standing = new();
@@ -660,7 +661,8 @@ namespace Ship_Game
                     if (ruins[i].Rubble)
                         Standing.Add(new StandingBuilding { X = ruins[i].X, Y = ruins[i].Y, Rubble = ruins[i].Picture + 1 });
                     else if (ruins[i].Wreck)
-                        Standing.Add(new StandingBuilding { X = ruins[i].X, Y = ruins[i].Y, Ruin = ruins[i] });
+                        Standing.Add(new StandingBuilding { X = ruins[i].X, Y = ruins[i].Y, Ruin = ruins[i],
+                                                            Tilt = ZoomedTileCrafts.WreckTilt(ruins[i].Id) });
                 }
             }
             else if (P.Owner != null)
@@ -1104,7 +1106,7 @@ namespace Ship_Game
             }
             if (standing.Ruin.Wreck)
             {
-                Crafts.DrawWreck(batch, standing.Ruin);
+                Crafts.DrawWreck(batch, standing.Ruin, standing.Tilt);
                 return;
             }
             Building building = standing.Building;

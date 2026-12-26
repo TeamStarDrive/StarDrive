@@ -10,13 +10,13 @@
   <HitChance>50</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>3</FireDelay>
-  <GroundTarget>Buildings</GroundTarget>
+  <ExplosionRadius>6</ExplosionRadius>
   <GroundEffectiveRange>60</GroundEffectiveRange>
   <GroundSpeed>-2</GroundSpeed>
   <GroundCost>8</GroundCost>
   <GroundMount>I</GroundMount>
   <Hits>x</Hits>
-  <GroundMaxRange>72</GroundMaxRange>
+  <GroundMaxRange>75</GroundMaxRange>
   <GroundPicture>GroundWeapons/RocketLauncher</GroundPicture>
   <ProjectileSpeed>30</ProjectileSpeed>
 

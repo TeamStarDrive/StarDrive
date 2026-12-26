@@ -81,6 +81,7 @@ namespace UnitTests
         {
             GlobalStats.IsUnitTest = true;
             ResourceManager.LoadContentForTesting();
+            ResourceManager.GetBuildingTemplate(Building.CapitalId).InterceptChance = 0f; // the tests' homeworlds shoot down no landing craft unless a test builds air defense, whatever vanilla's capital intercepts
             ReloadStarterShips();
         }
 

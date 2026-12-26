@@ -41,7 +41,7 @@ namespace Ship_Game
         public float MaxHP => Units * UnitHP;
         public bool Alive => HP > 0f;
         internal float Living => UnitHP > 0f ? Math.Min(HP / UnitHP, Units) : 0f;
-        bool Airborne => Kind == GroundMount.Airborne;
+        internal bool Airborne => Kind == GroundMount.Airborne;
         internal bool Hard => Building || Kind != GroundMount.Infantry;
         internal bool CanWalk => !Building && Speed > 0f && Weapons.Length > 0 && Weapons[0] != null;
 
@@ -72,6 +72,7 @@ namespace Ship_Game
         public int Piercing;
         public float Pen;
         public bool Steady;
+        public float Burst;
     }
 
     public sealed class FightSide
@@ -357,7 +358,7 @@ namespace Ship_Game
                     float distance = team.SpanTo(target);
                     if (!team.Building && distance > weapon.GroundMaxRange)
                         continue;
-                    Shoot(side, team, s, weapon, target, distance, living);
+                    Shoot(side, enemy, team, s, weapon, target, distance, living);
                 }
             }
         }
@@ -405,13 +406,15 @@ namespace Ship_Game
                         Piercing = GroundFight.ArmorPiercingOf(w, side.Owner),
                         Pen = Math.Clamp(GroundFight.ShieldPenChanceOf(w, side.Owner) / 100f, 0f, 1f),
                         Steady = team.Stabilized || w.Tag_Guided,
+                        Burst = GroundFight.BurstReachShare(w, side.Owner),
                     };
                 }
                 team.Guns = guns;
             }
         }
 
-        static void Shoot(FightSide side, FightTeam team, int slot, IWeaponTemplate weapon, FightTeam target, float distance, float living)
+        static void Shoot(FightSide side, FightSide enemy, FightTeam team, int slot, IWeaponTemplate weapon, FightTeam target,
+                          float distance, float living)
         {
             ref FightGun gun = ref team.Guns[slot];
             if (!(gun.Cycle > 0f))
@@ -420,7 +423,10 @@ namespace Ship_Game
             float chance = GroundFight.AtLeastLeastChance(GroundFight.HitChanceAt(weapon, distance, team.HitBonus, targetSpeed), out _) / 100f;
             if (team.Moving && !gun.Steady)
                 chance *= 1f - GroundFight.MovingFirePenaltyAt(side.Level);
-            float hits = living * Step / gun.Cycle * chance * gun.Shots;
+            float shots = living * Step / gun.Cycle * gun.Shots;
+            float hits = shots * chance;
+            if (gun.Burst > 0f)
+                Burst(enemy, target, gun, hits, shots - hits);
             float damage = target.Hard ? gun.Hard : gun.Soft;
             float seconds = gun.Seconds;
             float raw = hits * damage * seconds;
@@ -433,6 +439,44 @@ namespace Ship_Game
             target.ShieldTaken += raw * (1f - pen);
             target.ShieldThrough += raw * (1f - pen) * throughShare;
             target.Hits += hits;
+        }
+
+        // a hit also reaches its share of the other units on the target's ground or in its air, and a miss its share of the
+        // units on the ground but its target, each taking the burst's damage less its level's cut through its armor, never critical
+        static void Burst(FightSide enemy, FightTeam target, in FightGun gun, float hits, float misses)
+        {
+            bool airborne = target.Airborne && !target.Building;
+            float layer = 0f;
+            for (int i = 0; i < enemy.Teams.Length; ++i)
+            {
+                FightTeam team = enemy.Teams[i];
+                if (team.Alive && !team.Building && team.Airborne == airborne)
+                    layer += team.Living;
+            }
+            float cut = GroundFight.BurstDamageShare(enemy.Level);
+            for (int i = 0; i < enemy.Teams.Length; ++i)
+            {
+                FightTeam team = enemy.Teams[i];
+                if (!team.Alive || team.Building)
+                    continue;
+                float living = team.Living;
+                float others = layer > 0f ? Math.Max(layer - 1f, 0f) * living / layer : 0f;
+                float reached = 0f;
+                if (team.Airborne == airborne)
+                    reached += hits * gun.Burst * others;
+                if (!team.Airborne)
+                    reached += misses * gun.Burst * (airborne ? living : others);
+                float damage = (team.Hard ? gun.Hard : gun.Soft) * cut;
+                if (!(reached > 0f) || !(damage > 0f))
+                    continue;
+                float through = gun.Piercing > team.Resist ? damage : Math.Max(damage - team.Armor, 0f);
+                float raw = reached * damage;
+                float pen = team.Shield > 0f ? gun.Pen : 1f;
+                team.Taken += raw * pen * (through / damage);
+                team.ShieldTaken += raw * (1f - pen);
+                team.ShieldThrough += raw * (1f - pen) * (through / damage);
+                team.Hits += reached;
+            }
         }
 
         static void Settle(FightSide side)

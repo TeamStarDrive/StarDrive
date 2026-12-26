@@ -76,7 +76,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
             UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = 50f, FireDelay = 1f, GroundCost = 2f,
-            GroundEffectiveRange = 60f, GroundMaxRange = 60f, GroundMount = GroundMount.Infantry, GroundTarget = GroundTarget.Any,
+            GroundEffectiveRange = 60f, GroundMaxRange = 60f, GroundMount = GroundMount.Infantry, GroundTarget = GroundTarget.Units,
         });
     }
 

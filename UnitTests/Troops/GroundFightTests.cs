@@ -875,7 +875,7 @@ public class GroundFightTests : StarDriveTest
         AddWeapon(Gun, damage: 1000f, hit: 100f);
         Player.UnlockEmpireGroundWeapon(Gun);
         Assert.IsTrue(Player.IsGroundWeaponUnlocked(Gun), "unlocked");
-        Assert.AreEqual(Gun, Player.StrongestGroundWeapon().UID, "and picked");
+        Assert.AreEqual(Gun, Player.AutomaticBuildingWeapon(0).UID, "and picked");
 
         Enemy.AbsorbEmpire(Player);
         Assert.IsTrue(Enemy.IsGroundWeaponUnlocked(Gun), "a federation gets it");

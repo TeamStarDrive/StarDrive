@@ -344,10 +344,12 @@ namespace Ship_Game
                 loadout.Extras[s] = reference.WeaponAt(0, s + 1);
             for (int s = 0; s < loadout.Gear.Length; ++s)
                 loadout.Gear[s] = reference.GearAt(0, s);
+            bool troopsFirst = !body.IsVehicle && ResourceManager.GetGroundWeaponOrNull(loadout.Main)?.GroundTarget == GroundTarget.Units;
 
             for (int pass = 0; pass < AutomaticPasses; ++pass)
             {
-                bool changed = PickWeapon(body, loadout, ref loadout.Main, w => body.IsVehicle || w.GroundTarget != GroundTarget.Buildings, false);
+                bool changed = PickWeapon(body, loadout, ref loadout.Main, w => body.IsVehicle
+                                          || (troopsFirst ? w.GroundTarget == GroundTarget.Units : w.GroundTarget != GroundTarget.Buildings), false);
                 if (loadout.HeavyCount > 0)
                     changed |= PickWeapon(body, loadout, ref loadout.Heavy, w => w.GroundTarget != GroundTarget.Units, false);
                 for (int s = 0; s < loadout.Extras.Length; ++s)
@@ -515,7 +517,9 @@ namespace Ship_Game
             if (premade == null || premade.IsCreature)
                 return null;
 
-            IWeaponTemplate main = BestGroundWeapon(body, body.IsVehicle ? null : GroundTarget.Units, body.UnitSpeed, airShare);
+            IWeaponTemplate main = body.IsVehicle ? BestGroundWeapon(body, null, body.UnitSpeed, airShare)
+                                 : BestGroundWeapon(body, GroundTarget.Units, body.UnitSpeed, airShare, onlyAim: true)
+                                   ?? BestGroundWeapon(body, GroundTarget.Units, body.UnitSpeed, airShare);
             if (main == null)
                 return null;
             IWeaponTemplate heavy = body.IsVehicle || heavyTeams <= 0 ? null : BestGroundWeapon(body, GroundTarget.Buildings, body.UnitSpeed, airShare);
@@ -563,8 +567,9 @@ namespace Ship_Game
             int slots = body.WeaponSlotCount;
             if (slots <= 1)
                 return Empty<string[]>.Array;
-            GroundTarget otherKind = main.GroundTarget == GroundTarget.Buildings ? GroundTarget.Units : GroundTarget.Buildings;
-            IWeaponTemplate other = BestGroundWeapon(body, otherKind, speed, airShare, main);
+            GroundTarget otherKind = main.GroundTarget == GroundTarget.Units ? GroundTarget.Buildings : GroundTarget.Units;
+            IWeaponTemplate other = BestGroundWeapon(body, otherKind, speed, airShare, main, onlyAim: true)
+                                    ?? BestGroundWeapon(body, otherKind, speed, airShare, main);
             if (other == null || !(GroundFight.AimFactor(other, main, keepsRange: false, System.Math.Max(speed + SpeedOn(body, other), 0f),
                                                        data.MinimumTroopLevel, false) > 0f))
                 other = main;
@@ -666,7 +671,7 @@ namespace Ship_Game
                  * GroundFight.AimFactor(weapon, weapon, keepsRange: false, System.Math.Max(speed, 0f), data.MinimumTroopLevel, aim.Stabilized);
         }
 
-        IWeaponTemplate BestGroundWeapon(Troop body, GroundTarget? aim, float speed, float airShare, IWeaponTemplate lead = null)
+        IWeaponTemplate BestGroundWeapon(Troop body, GroundTarget? aim, float speed, float airShare, IWeaponTemplate lead = null, bool onlyAim = false)
         {
             IWeaponTemplate bestLong = null, bestShort = null;
             float longDps = 0f, shortDps = 0f;
@@ -674,7 +679,7 @@ namespace Ship_Game
             {
                 if (!CanArm(body, w) || Stops(body, speed + SpeedOn(body, w)))
                     continue;
-                if (aim != null && w.GroundTarget != aim && w.GroundTarget != GroundTarget.Any)
+                if (aim != null && w.GroundTarget != aim && (onlyAim || w.GroundTarget != GroundTarget.Any))
                     continue;
 
                 float dps = DamagePerSecondAimedAt(body, w, aim, airShare)

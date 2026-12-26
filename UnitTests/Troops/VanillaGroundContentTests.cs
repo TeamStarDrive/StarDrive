@@ -396,7 +396,7 @@ public class VanillaGroundContentTests : StarDriveTest
         Assert.IsTrue(ResourceManager.Tech("Armor").GroundWeaponsUnlocked.Any(u => u.Name == Autocannon && u.Type == "ALL"),
                       "for every race");
 
-        Assert.AreEqual(strongest, Player.StrongestGroundWeapon()?.UID, $"{race}: the strongest a building can take at the start");
+        Assert.AreEqual(strongest, Player.AutomaticBuildingWeapon(0)?.UID, $"{race}: the weapon Balanced automatic gives a building at the start");
         Building bunker = ResourceManager.CreateBuilding(homeworld, ResourceManager.GetBuildingTemplate("Bunker"));
         Assert.IsFalse(Player.IsGroundWeaponUnlocked(BasicCannon), $"{race}: nor the Basic Cannon, which no technology unlocks (3516)");
         Assert.AreEqual(strongest ?? BasicCannon, bunker.GroundWeapon(0, Player).UID,
@@ -413,7 +413,7 @@ public class VanillaGroundContentTests : StarDriveTest
     public void TheBuildingWeaponsScreenShowsTheBasicCannonUntilTheEmpireHasAWeaponItsBuildingsCanTake()
     {
         CreateUniverseAndPlayerEmpire("Draylok");
-        Assert.IsNull(Player.StrongestGroundWeapon(), "setup: no weapon a building can take at the start");
+        Assert.IsNull(Player.AutomaticBuildingWeapon(0), "setup: no weapon a building can take at the start");
         bool paused = UState.Paused;
         var armory = new ArmoryScreen(Universe, null);
         BuildingWeaponsScreen screen = null;

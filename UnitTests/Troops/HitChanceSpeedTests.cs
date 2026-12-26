@@ -209,8 +209,8 @@ public class HitChanceSpeedTests : StarDriveTest
     [TestMethod]
     public void TheAIsPicksCountAWeaponsChanceAgainstAMovingTarget()
     {
-        AddWeapon(Sure, hitChance: 100f, damage: 10f, mount: GroundMount.Infantry);
-        AddWeapon(Rare, hitChance: 15f, damage: 70f, mount: GroundMount.Infantry);
+        AddWeapon(Sure, hitChance: 100f, damage: 10f, mount: GroundMount.Infantry).GroundTarget = GroundTarget.Units;
+        AddWeapon(Rare, hitChance: 15f, damage: 70f, mount: GroundMount.Infantry).GroundTarget = GroundTarget.Units;
         Enemy.UnlockEmpireTroop("Space Marine");
         Enemy.UnlockEmpireGroundWeapon(Sure);
         Enemy.UnlockEmpireGroundWeapon(Rare);

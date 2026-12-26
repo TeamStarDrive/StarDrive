@@ -14,7 +14,8 @@ namespace UnitTests.UI;
 /// it flies, and its landing event names the shot, its shooter and target units and where they stood. The view draws
 /// each weapon in its own look and lands every shot on the fight's landing event, with the fight's own result: a hit
 /// at the target's chest, a miss or a wasted shot on the ground beside it, the weapon's hit, an explosion for critical
-/// hits, kills and explosive weapons, dust for misses, or a melee strike. A shot stops following a target that falls,
+/// hits, kills and explosive weapons, as big as its weapon's explosion radius makes it (3803), dust for misses, or a
+/// melee strike. A shot stops following a target that falls,
 /// and one that vanishes with no landing event is dropped quietly. Explosions and flamers leave fires for a few
 /// seconds, and a combat building destroyed in the fight burns until it ends. A killed unit's body, one of its body's
 /// fallen pictures picked at random, lies there until the fight ends, then fades; a soldier tips over first, a vehicle
@@ -30,6 +31,8 @@ public class ZoomedTileShotsTests : StarDriveTest
     const string Gun = "TEST_ZoomGun";
     const string Ray = "TEST_ZoomBeam";
     const string Flamer = "TEST_ZoomFlamer";
+    const string Blast = "TEST_ZoomBlast";
+    const string Rocket = "TEST_ZoomRocket";
     readonly Planet Homeworld;
     readonly CombatScreen Screen;
     ZoomedTileView View => Screen.ZoomedTile;
@@ -53,6 +56,8 @@ public class ZoomedTileShotsTests : StarDriveTest
         ResourceManager.RemoveGroundWeaponForTesting(Gun);
         ResourceManager.RemoveGroundWeaponForTesting(Ray);
         ResourceManager.RemoveGroundWeaponForTesting(Flamer);
+        ResourceManager.RemoveGroundWeaponForTesting(Blast);
+        ResourceManager.RemoveGroundWeaponForTesting(Rocket);
     }
 
     static IWeaponTemplate AddFlamer()
@@ -153,7 +158,8 @@ public class ZoomedTileShotsTests : StarDriveTest
         TroopUnit target = flight.TargetUnit;
         Troop targets = Homeworld.Troops.FieldTroops.First(t => t.Units.ContainsRef(target));
         return new GroundShot(Homeworld, flight.ShooterTroop, flight.ShooterUnit, null, wasted ? null : targets, target, null,
-                              Weapon(flight.Weapon), hit, critical, killed, flight, flight.FromX, flight.FromY, target.X, target.Y);
+                              Weapon(flight.Weapon), hit, critical, killed, flight, flight.FromX, flight.FromY, target.X, target.Y,
+                              missLeft: flight.MissLeft, burstRadius: GroundFight.BurstRadiusOf(Weapon(flight.Weapon), flight.Owner));
     }
 
     void LandAll(double clock, params GroundShotInFlight[] shots)
@@ -343,7 +349,7 @@ public class ZoomedTileShotsTests : StarDriveTest
         Assert.AreEqual(ZoomedTileShots.Impact.Dust, ZoomedTileShots.ImpactOf(rifle, hit: false, big: false));
         Assert.AreEqual(ZoomedTileShots.Impact.Explosion, ZoomedTileShots.ImpactOf(rifle, hit: true, big: true), "a critical hit or a kill");
         Assert.AreEqual(ZoomedTileShots.Impact.Explosion, ZoomedTileShots.ImpactOf(Weapon("Rocket Launcher"), hit: true, big: false), "a rocket");
-        Assert.AreEqual(ZoomedTileShots.Impact.Explosion, ZoomedTileShots.ImpactOf(Weapon("Mass Driver"), hit: true, big: false), "a cannon aimed at buildings");
+        Assert.AreEqual(ZoomedTileShots.Impact.Explosion, ZoomedTileShots.ImpactOf(Weapon("Mass Driver"), hit: true, big: false), "a cannon");
         Assert.AreEqual(ZoomedTileShots.Impact.Strike, ZoomedTileShots.ImpactOf(Weapon("Antlion Mandibles"), hit: true, big: true), "a melee kill strikes");
     }
 
@@ -403,6 +409,66 @@ public class ZoomedTileShotsTests : StarDriveTest
 
         Shots.Update(10.02 + ZoomedTileShots.ExplosionFireTime + 0.1);
         AssertEqual(0, Shots.Fires.Count, "then it goes out");
+    }
+
+    static void AddBlast(string uid, float radius) => ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+    {
+        UID = uid, Name = uid, GroundDamageSoft = 0.001f, GroundDamageHard = 0.001f, HitChance = 100f, FireDelay = 100f,
+        GroundEffectiveRange = 100f, GroundMaxRange = 200f, ProjectileSpeed = 40f, ProjectileTexturePath = "superlong_yellow",
+        ExplosionRadius = radius,
+    });
+
+    [TestMethod]
+    public void AMissOfABurstingWeaponExplodesBesideItsTargetOnTheSideTheFightPicked()
+    {
+        const float radius = 8f;
+        AddBlast(Blast, radius);
+        (Troop shooters, Troop targets) = Lanes();
+        var shots = new GroundShotInFlight[8];
+        for (int i = 0; i < shots.Length; ++i)
+        {
+            shots[i] = InFlight(shooters, i, targets, Blast, hit: false);
+            shots[i].MissLeft = i % 2 == 0;
+        }
+        shooters.Loyalty.data.WeaponTags[WeaponTag.Ground].ExplosionRadius = 0.5f;
+        float offset = GroundFight.MissOffsetOf(Weapon(Blast), shooters.Loyalty);
+        AssertEqual(0.001f, radius * 1.5f + GroundFight.BurstMissClearance, offset,
+                    "setup: a burst's miss lands just beyond its reach of its target, as the shooter's technologies widen it (3818, 3819)");
+        foreach (GroundShotInFlight shot in shots)
+        {
+            Shots.ShotPath(shot, out _, out Vector2 to);
+            GroundFight.MissSpot(shot.FromX, shot.FromY, shot.TargetUnit.X, shot.TargetUnit.Y, shot.MissLeft, offset, out float x, out float y);
+            Assert.IsTrue(System.Math.Abs(to.X - x) < 0.001f && System.Math.Abs(to.Y - y) < 0.001f,
+                          $"a burst's miss flies to where the fight bursts it, ({x}, {y}), not ({to.X}, {to.Y}) (3812)");
+        }
+
+        LandAll(10.0, shots);
+        AssertEqual(shots.Length, Shots.Impacts.Count, "setup: every one lands");
+        foreach (GroundShotInFlight shot in shots)
+        {
+            GroundFight.MissSpot(shot.FromX, shot.FromY, shot.TargetUnit.X, shot.TargetUnit.Y, shot.MissLeft, offset, out float x, out float y);
+            Assert.IsTrue(Shots.Impacts.Any(i => i.Kind == ZoomedTileShots.Impact.Explosion
+                                                 && System.Math.Abs(i.At.X - x) < 0.001f && System.Math.Abs(i.At.Y - y) < 0.001f),
+                          "and explodes where the fight burst it, on the side it picked");
+        }
+        AssertEqual(shots.Length, Shots.Fires.Count, "each leaving its fire");
+        Assert.IsTrue(Shots.Fires.All(f => System.Math.Abs(f.Size - radius * 1.5f / ZoomedTileShots.ShotExplosionRadius) < 0.001f),
+                      "as big as the widened radius makes it");
+    }
+
+    [TestMethod]
+    public void AShotsExplosionGrowsWithItsWeaponsExplosionRadius()
+    {
+        AddBlast(Gun, ZoomedTileShots.ShotExplosionRadius * 2f);
+        AddBlast(Blast, ZoomedTileShots.ShotExplosionRadius / 2f);
+        (Troop shooters, Troop targets) = Lanes();
+        LandAll(10.0, InFlight(shooters, 0, targets, Gun, hit: true), InFlight(shooters, 1, targets, Blast, hit: true));
+
+        AssertEqual(2, Shots.Fires.Count, "setup: both explode and leave a fire");
+        float[] sizes = Shots.Fires.Select(f => f.Size).OrderBy(s => s).ToArray();
+        AssertEqual(0.001f, 0.5f, sizes[0], "half the radius of today's explosion, half its size (3803)");
+        AssertEqual(0.001f, 2f, sizes[1], "twice the radius, twice the size");
+        AssertEqual(0.001f, 1f, ZoomedTileShots.ExplosionSizeOf(0f), "a rocket with no radius explodes at today's size");
     }
 
     [TestMethod]
@@ -603,8 +669,14 @@ public class ZoomedTileShotsTests : StarDriveTest
     [TestMethod]
     public void AShotStopsFollowingATargetThatFallsAndAWastedShotLandsAsAMiss()
     {
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = Rocket, Name = Rocket, GroundDamageSoft = 0.001f, GroundDamageHard = 0.001f, HitChance = 100f, FireDelay = 100f,
+            GroundEffectiveRange = 100f, GroundMaxRange = 200f, ProjectileSpeed = 40f, ProjectileTexturePath = "superlong_yellow",
+            Tag_Missile = true,
+        });
         (Troop shooters, Troop targets) = Lanes();
-        GroundShotInFlight shot = InFlight(shooters, 1, targets, "Rocket Launcher", hit: true);
+        GroundShotInFlight shot = InFlight(shooters, 1, targets, Rocket, hit: true);
         Track(10.0, shot);
         TroopUnit target = shot.TargetUnit;
         target.HP = 0f;

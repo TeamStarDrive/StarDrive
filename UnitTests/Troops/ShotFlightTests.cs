@@ -262,6 +262,8 @@ public class ShotFlightTests : StarDriveTest
         AssertEqual(0.001f, 1.5f, Field.ShotsInFlight[0].TimeLeft, "setup: half a second gone");
         GroundShotInFlight sent = Field.ShotsInFlight[3];
         Field.ShotsInFlight[1].Silent = true;
+        Field.ShotsInFlight[2].DamageMultiplier = 1.5f;
+        Field.ShotsInFlight[2].MissLeft = true;
         int shooter = attackers.Units.IndexOf(sent.ShooterUnit);
         Assert.IsTrue(shooter >= 0 && sent.FromX > 0f && sent.FromY > 0f, "setup: a shot from a unit off the field's corner");
         UState.StarDate = 1001f;
@@ -279,6 +281,8 @@ public class ShotFlightTests : StarDriveTest
         AssertEqual(0.001f, 2f, shot.Damage, "their damage");
         Assert.IsTrue(shot.Hit, "their roll");
         Assert.IsTrue(loadedField.ShotsInFlight[1].Silent && !shot.Silent, "whether they sound their fire cue (3514)");
+        AssertEqual(0.001f, 1.5f, loadedField.ShotsInFlight[2].DamageMultiplier, "the damage multiplier their bursts deal (3810)");
+        Assert.IsTrue(loadedField.ShotsInFlight[2].MissLeft && !shot.MissLeft, "and the side a miss falls on (3812)");
         Assert.AreSame(loadedDefenders.Units[0], shot.TargetUnit, "their target");
         Assert.AreSame(loadedAttackers, shot.ShooterTroop, "and their shooter");
         GroundShotInFlight loadedSent = loadedField.ShotsInFlight[3];

@@ -388,8 +388,8 @@
       Sound: "Weapons/ShipSlow.m4a"
       MaxConcurrent: 2
     - SoundEffect:
-      Id: sd_craft_lift_off # a craft lifting off the ground combat field: the Afterburner sound's first 6 seconds, fading out over the last 2
-      Volume: 0.3
+      Id: sd_craft_lift_off # a craft lifting off the ground combat field: the Afterburner sound from 2 s to 6 s, fading out over the last 1.5
+      Volume: 0.4
       Sound: "Ground/sd_craft_lift_off.m4a"
       MaxConcurrent: 2
     - SoundEffect:

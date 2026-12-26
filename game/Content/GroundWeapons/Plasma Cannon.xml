@@ -6,13 +6,12 @@
   <UID>Plasma Cannon</UID>
   <NameIndex>7325</NameIndex>
   <GroundDamageSoft>12</GroundDamageSoft>
-  <GroundDamageHard>20</GroundDamageHard>
+  <GroundDamageHard>15</GroundDamageHard>
   <HitChance>45</HitChance>
   <CritChance>3</CritChance>
   <FireDelay>0.1</FireDelay>
-  <GroundTarget>Buildings</GroundTarget>
-  <GroundEffectiveRange>15</GroundEffectiveRange>
-  <GroundMaxRange>30</GroundMaxRange>
+  <GroundEffectiveRange>20</GroundEffectiveRange>
+  <GroundMaxRange>35</GroundMaxRange>
   <GroundSpeed>-1</GroundSpeed>
   <GroundCost>8</GroundCost>
   <GroundMount>V</GroundMount>

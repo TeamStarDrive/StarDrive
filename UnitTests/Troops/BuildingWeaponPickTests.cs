@@ -16,18 +16,20 @@ namespace UnitTests.Troops;
 /// Every empire arms its combat buildings slot by slot: a building with two slots fires slots 1 and 2 (2904). Only
 /// vehicle weapons fit a building slot (3113, 3150). There are as many slots to set as the game's largest building has
 /// weapon slots, at most five, and a building with more starts over at slot 1 (3360); these tests hold every building
-/// to 3 slots, so there are 3 to set. Each slot holds Balanced, Infantry
-/// or Vehicle automatic or a weapon: at the start slot 1 is Balanced, slot 2 Infantry, slot 3 Vehicle, slot 4 Infantry
-/// and slot 5 Vehicle, which the AI keeps (3361, 3378). The automatic picks (3114, 3374): Infantry takes the weapon with
-/// the most soft damage, Vehicle the most hard damage through the armor of the enemy vehicles the empire's own fights
-/// have met (3380), and Balanced the best all-rounder (3379), each switching to a better weapon as soon as the empire has
-/// it (3362). Each side of a ground fight remembers the enemy squads and combat buildings it meets there (3380). The player sets the
-/// slots on the Building weapons screen, which a button in the Armory opens, the Armory's own tabs being Weapons and
-/// Gear (3359, 3479); an automatic slot counts a weapon only against what it hits (3483); Execute switches every combat building of the player's 25 turns later at the normal pace, later at a
-/// slower one, at no cost; executing again starts the wait over and Cancel drops it, and a building in a fight keeps the
-/// weapons it had when the fight started until the fight is over (3118, 3363). While a switch waits the screen shows the
-/// turns left (3364). It lists the planets with combat buildings, their total first, and a click on one opens its
-/// colony screen (3365).
+/// to 3 slots, so there are 3 to set. Each slot holds Balanced, Infantry or Vehicle automatic or a weapon: at the start
+/// slot 1 is Balanced, slot 2 Infantry, slot 3 Vehicle, slot 4 Infantry and slot 5 Vehicle, which the AI keeps (3361,
+/// 3378). The automatic picks compare each weapon's reference fights as a building's against the empire's reference
+/// enemies, wearing the armor of the enemy forces its own fights have met (3380, 3796): Infantry takes the best against
+/// soldiers, Vehicle the best against vehicles, and Balanced the best all-rounder (3379), each switching to a better
+/// weapon as soon as the empire has it (3362); these tests give the empire harmless reference enemies, so a fight is
+/// decided by how soon the building kills them. Each side of a ground fight remembers the enemy squads and combat
+/// buildings it meets there (3380). The player sets the slots on the Building weapons screen, which a button in the
+/// Armory opens, the Armory's own tabs being Weapons and Gear (3359, 3479); an automatic slot counts a weapon only
+/// against what it hits (3483); Execute switches every combat building of the player's 25 turns later at the normal
+/// pace, later at a slower one, at no cost; executing again starts the wait over and Cancel drops it, and a building
+/// in a fight keeps the weapons it had when the fight started until the fight is over (3118, 3363). While a switch
+/// waits the screen shows the turns left (3364). It lists the planets with combat buildings, their total first, and a
+/// click on one opens its colony screen (3365).
 /// </summary>
 [TestClass]
 public class BuildingWeaponPickTests : StarDriveTest
@@ -38,6 +40,9 @@ public class BuildingWeaponPickTests : StarDriveTest
     const string Rifle = "TEST_PickRifle";
     const string Locked = "TEST_LockedGun";
     const string AntiAir = "TEST_AntiAirGun";
+    const string Twin = "TEST_TwinGun";
+    const string Critical = "TEST_CriticalGun";
+    const string Piercer = "TEST_ShieldPiercer";
     const string Balanced = Empire.BalancedAutomatic;
     const string Infantry = Empire.InfantryAutomatic;
     const string Vehicle = Empire.VehicleAutomatic;
@@ -61,13 +66,14 @@ public class BuildingWeaponPickTests : StarDriveTest
             UState.Paused = false;
             Universe.NotificationManager = new NotificationManager(Universe.ScreenManager, Universe);
             Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
-            AddWeapon(Light, GroundMount.Vehicle, damage: 1000f, delay: 0.5f, cost: 6f);
-            AddWeapon(Heavy, GroundMount.Vehicle, damage: 6000f, delay: 4f, cost: 9f);
-            AddWeapon(Cheap, GroundMount.Vehicle, damage: 500f, delay: 1f, cost: 4f);
+            AddWeapon(Light, GroundMount.Vehicle, damage: 24f, delay: 0.5f, cost: 6f);
+            AddWeapon(Heavy, GroundMount.Vehicle, damage: 120f, delay: 4f, cost: 9f);
+            AddWeapon(Cheap, GroundMount.Vehicle, damage: 5f, delay: 1f, cost: 4f);
             AddWeapon(Rifle, GroundMount.Infantry, damage: 10000f, delay: 1f, cost: 5f);
-            AddWeapon(Locked, GroundMount.Vehicle, damage: 100000f, delay: 1f, cost: 20f);
+            AddWeapon(Locked, GroundMount.Vehicle, damage: 1000f, delay: 1f, cost: 20f);
             foreach (string uid in new[] { Light, Heavy, Cheap, Rifle })
                 Player.UnlockEmpireGroundWeapon(uid);
+            FieldSetup.GiveHarmlessReferenceEnemies(Player);
         }
         catch
         {
@@ -82,15 +88,17 @@ public class BuildingWeaponPickTests : StarDriveTest
         foreach (KeyValuePair<Building, int> before in SlotsBefore)
             before.Key.GroundWeaponSlots = before.Value;
         Empire.RecountBuildingSlotSettingsForTesting();
-        foreach (string uid in new[] { Light, Heavy, Cheap, Rifle, Locked, AntiAir })
+        foreach (string uid in new[] { Light, Heavy, Cheap, Rifle, Locked, AntiAir, Twin, Critical, Piercer })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
+        FieldSetup.RemoveHarmlessReferenceGun();
     }
 
-    static void AddWeapon(string uid, GroundMount mount, float damage, float delay, float cost)
+    static void AddWeapon(string uid, GroundMount mount, float damage, float delay, float cost, float hard = -1f, float crit = 0f)
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = 100f, FireDelay = delay, GroundMount = mount,
+            UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = hard >= 0f ? hard : damage, CritChance = crit,
+            HitChance = 100f, FireDelay = delay, GroundMount = mount,
             GroundTarget = GroundTarget.Buildings, GroundEffectiveRange = 100f, GroundMaxRange = 100f, GroundCost = cost,
         });
     }
@@ -124,6 +132,15 @@ public class BuildingWeaponPickTests : StarDriveTest
     {
         a.GetRelations(b).AtWar = atWar;
         b.GetRelations(a).AtWar = atWar;
+    }
+
+    // the player meets that many enemy vehicles of this armor at war, which its reference enemies' vehicles then wear
+    void MeetVehicles(float armor, bool airborne = false, int count = 1)
+    {
+        SetWar(Player, Enemy, true);
+        for (int i = 0; i < count; ++i)
+            Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, armor, 0f, airborne);
+        Player.UpdateHeavyTeams();
     }
 
     void PassTurns(int turns)
@@ -185,28 +202,28 @@ public class BuildingWeaponPickTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AtPeaceEverySlotTakesTheStrongestWeapon()
+    public void AtPeaceEverySlotTakesTheWeaponThatKillsTheReferenceEnemiesSoonest()
     {
-        Player.SetEnemyVehiclesForTesting(atWar: false, 750f);
-        Assert.AreEqual(Light, Player.StrongestGroundWeapon().UID, "2000 per second unarmored, to the heavy gun's 1500");
-        CollectionAssert.AreEqual(new[] { Light, Light, Light, Light }, Slots(4));
+        CollectionAssert.AreEqual(new[] { Light, Light, Light, Light }, Slots(4),
+                                  "48 a second against soldiers and 38 through a tank's armor of 5, to the heavy gun's 30 and 29");
     }
 
     [TestMethod]
     public void AtWarBalancedTakesTheBestAllRounderInfantryFightsSoldiersAndVehicleVehicles()
     {
-        Player.SetEnemyVehiclesForTesting(atWar: true, 750f);
+        MeetVehicles(0f);
+        Assert.AreEqual(Light, Player.GroundWeaponForSlot(0).UID, "against enemy vehicles with no armor the light gun is best everywhere");
+        MeetVehicles(30f);
         CollectionAssert.AreEqual(new[] { Heavy, Light, Heavy, Heavy }, Slots(4),
-            "against 750 armor Balanced takes the heavy gun, whose weaker side, 1312 through the armor, beats the light gun's 500 (3379); "
-            + "the light is best against infantry, the heavy against the armor; a fourth slot starts over at slot 1");
-        Player.SetEnemyVehiclesForTesting(atWar: true, 0f);
-        Assert.AreEqual(Light, Player.GroundWeaponForSlot(0).UID, "against vehicles without armor the light gun is better again");
+            "against the vehicles met, 15 armor on average, Balanced takes the heavy gun, whose weaker side, 26 a second through the "
+            + "armor, beats the light gun's 18 (3379); the light is best against soldiers, the heavy against the armor; a fourth "
+            + "slot starts over at slot 1");
     }
 
     [TestMethod]
     public void AnAutomaticSlotTakesABetterWeaponAsSoonAsItIsUnlocked()
     {
-        Player.SetEnemyVehiclesForTesting(atWar: true, 750f);
+        MeetVehicles(15f);
         Assert.AreEqual(Heavy, Player.GroundWeaponForSlot(2).UID, "setup: Vehicle automatic fires the heavy gun");
         Player.UnlockEmpireGroundWeapon(Locked);
         Assert.AreEqual(Locked, Player.GroundWeaponForSlot(2).UID, "and the new gun as soon as it is unlocked, with no switch to wait for (3362)");
@@ -216,7 +233,6 @@ public class BuildingWeaponPickTests : StarDriveTest
     [TestMethod]
     public void ExecuteSwitchesTheBuildingsTwentyFiveTurnsLaterAtNoCostAndAgainStartsTheWaitOver()
     {
-        Player.SetEnemyVehiclesForTesting(atWar: false, 750f);
         float money = Player.Money;
         Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Balanced, Heavy, Vehicle }), "a weapon in slot 2");
         AssertEqual(25, Player.BuildingSwitchTurnsLeft, "25 turns at the normal pace (3363)");
@@ -259,7 +275,6 @@ public class BuildingWeaponPickTests : StarDriveTest
     public void TheEmpiresTurnCarriesOutTheSwitchWhenItsTurnsArePast()
     {
         AddDummyPlanetToEmpire(new Vector2(-400_000), Enemy);
-        Player.SetEnemyVehiclesForTesting(atWar: false, 750f);
         Assert.IsTrue(Player.OrderBuildingSwitch(new[] { Balanced, Heavy, Vehicle }), "setup: a switch is ordered");
         PassTurns(24);
         Assert.AreEqual(Light, Player.GroundWeaponForSlot(1).UID, "setup: still waiting");
@@ -337,15 +352,14 @@ public class BuildingWeaponPickTests : StarDriveTest
         });
         Player.UnlockEmpireGroundWeapon(AntiAir);
         Assert.AreNotEqual(AntiAir, Player.AutomaticBuildingWeapon(1).UID, "Infantry automatic never takes a weapon that cannot hit soldiers");
-        SetWar(Player, Enemy, true);
-        Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, 0f, 0f);
-        Player.UpdateHeavyTeams();
-        Assert.AreNotEqual(AntiAir, Player.AutomaticBuildingWeapon(2).UID, "nor Vehicle automatic while the enemy vehicles met are on the ground");
-        for (int i = 0; i < 3; ++i)
-            Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, 0f, 0f, airborne: true);
-        Player.UpdateHeavyTeams();
-        AssertEqual(0.001f, 0.75f, Player.BuildingPickArmor.AirShare, "setup: three of the four met fly");
-        Assert.AreEqual(AntiAir, Player.AutomaticBuildingWeapon(2).UID, "once most of them fly, it takes the weapon that hits them (3483)");
+        Assert.AreNotEqual(AntiAir, Player.AutomaticBuildingWeapon(2).UID, "nor Vehicle automatic while no enemy vehicle met flies");
+        MeetVehicles(0f, airborne: true, count: 2);
+        AssertEqual(0.001f, 1f, Player.BuildingPickArmor.AirShare, "setup: every enemy vehicle met flies");
+        Assert.AreEqual(AntiAir, Player.AutomaticBuildingWeapon(2).UID, "then it takes the weapon that downs them soonest (3483)");
+        MeetVehicles(0f);
+        AssertEqual(0.001f, 2f / 3f, Player.BuildingPickArmor.AirShare, "setup: one of the three met is on the ground");
+        Assert.AreEqual(Light, Player.AutomaticBuildingWeapon(2).UID,
+                        "and once some are on the ground, the gun that kills them all, the fights against each kind weighed by its share");
     }
 
     [TestMethod]
@@ -438,7 +452,6 @@ public class BuildingWeaponPickTests : StarDriveTest
     [TestMethod]
     public void AFightingBuildingKeepsItsWeaponsUntilTheFightIsOver()
     {
-        Player.SetEnemyVehiclesForTesting(atWar: false, 750f);
         Building b = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.Building.GroundSlots > 0).Building;
         Assert.AreEqual(Light, b.GroundWeapon(0, Player).UID, "setup: the building fires the strongest");
         Troop raiders = ResourceManager.CreateTroop("Space Marine", Enemy);
@@ -460,7 +473,6 @@ public class BuildingWeaponPickTests : StarDriveTest
     [TestMethod]
     public void ABuildingFinishedDuringAFightLocksItsWeaponsWhenItFirstFights()
     {
-        Player.SetEnemyVehiclesForTesting(atWar: false, 750f);
         Building b = Homeworld.TilesList.First(t => t.CombatBuildingOnTile && t.Building.GroundSlots > 0).Building;
         Homeworld.AddTroop(ResourceManager.CreateTroop("Space Marine", Enemy));
         GroundFight.Update(Homeworld, 0.02f);
@@ -474,11 +486,49 @@ public class BuildingWeaponPickTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ArmorNoWeaponGetsThroughLeavesTheStrongestInTheVehicleSlot()
+    public void AgainstArmorNoHitGetsThroughTheVehicleSlotTakesTheWeaponWhoseCriticalHitsDo()
     {
-        Player.SetEnemyVehiclesForTesting(atWar: true, 1_000_000f);
-        Assert.AreEqual(Light, Player.GroundWeaponForSlot(2).UID, "the strongest, not the building's own default weapon");
-        Assert.AreEqual(Light, Player.GroundWeaponForSlot(0).UID, "and Balanced, with no weapon getting through, the best on average");
+        AddWeapon(Critical, GroundMount.Vehicle, damage: 24f, delay: 0.5f, cost: 6f, crit: 50f);
+        Player.UnlockEmpireGroundWeapon(Critical);
+        MeetVehicles(1_000_000f);
+        Assert.AreEqual(Critical, Player.GroundWeaponForSlot(2).UID,
+                        "a critical hit ignores armor, so the light gun's twin with half its hits critical, not the building's own default weapon");
+        Assert.AreEqual(Critical, Player.GroundWeaponForSlot(0).UID, "and Balanced, every other weapon's weaker side doing nothing");
+    }
+
+    [TestMethod]
+    public void AnAutomaticSlotCountsTheShieldsOfTheEnemySoldiersMetAndAWeaponsShieldPenetration()
+    {
+        AddWeapon(Piercer, GroundMount.Vehicle, damage: 15f, delay: 0.5f, cost: 6f);
+        ((WeaponTemplate)ResourceManager.GetGroundWeaponOrNull(Piercer)).ShieldPenChance = 100f;
+        Player.UnlockEmpireGroundWeapon(Piercer);
+        Assert.AreEqual(Light, Player.GroundWeaponForSlot(1).UID, "setup: against soldiers with no shields the light gun's 24 a shot beats 15");
+        SetWar(Player, Enemy, true);
+        Player.NoteGroundForceMet(Enemy, MetGroundForce.Soldiers, 0f, 0f, shield: 40f);
+        Player.UpdateHeavyTeams();
+        Assert.AreEqual(Piercer, Player.GroundWeaponForSlot(1).UID,
+                        "against the 40-point shields of the soldiers met, the gun whose every hit gets past them (3790, 3796)");
+    }
+
+    [TestMethod]
+    public void AnAutomaticSlotCountsTheArmorOfTheEnemySoldiersMet()
+    {
+        Assert.AreEqual(Light, Player.GroundWeaponForSlot(1).UID, "setup: against soldiers with no armor the light gun, 48 a second to 30");
+        SetWar(Player, Enemy, true);
+        Player.NoteGroundForceMet(Enemy, MetGroundForce.Soldiers, 20f, 0f);
+        Player.UpdateHeavyTeams();
+        Assert.AreEqual(Heavy, Player.GroundWeaponForSlot(1).UID,
+                        "against the soldiers met with armor 20, the heavy gun, 25 a second through it to the light gun's 8 (3796)");
+    }
+
+    [TestMethod]
+    public void ATieGoesToTheWeaponBetterAgainstTheOtherKind()
+    {
+        AddWeapon(Twin, GroundMount.Vehicle, damage: 24f, delay: 0.5f, cost: 6f, hard: 60f);
+        Player.UnlockEmpireGroundWeapon(Twin);
+        Assert.AreEqual(Twin, Player.GroundWeaponForSlot(1).UID,
+                        "Infantry automatic: its fights against soldiers are the light gun's, so its 60 hard damage to the light gun's 24 decides, "
+                        + "not the light gun coming first by name");
     }
 
     [TestMethod]
@@ -514,7 +564,6 @@ public class BuildingWeaponPickTests : StarDriveTest
     [TestMethod]
     public void TheArmorysBuildingWeaponsTabOpensThePageWhereTheSlotsAreSetAndExecuted()
     {
-        Player.SetEnemyVehiclesForTesting(atWar: false, 750f);
         bool paused = UState.Paused;
         var armory = new ArmoryScreen(Universe, null);
         BuildingWeaponsScreen screen = null;

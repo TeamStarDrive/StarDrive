@@ -7042,6 +7042,10 @@ namespace Ship_Game
         BombPlanetDamageTip = 7672,
         /// <summary>Intercept Chance</summary>
         InterceptChance = 7673,
+        /// <summary>Explosion radius</summary>
+        ItemExplosionRadius = 7674,
+        /// <summary>Each shot explodes where it lands, a miss just beyond its explosion's reach</summary>
+        GroundWeaponBursts = 7675,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

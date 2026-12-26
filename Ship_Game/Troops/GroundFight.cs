@@ -27,16 +27,20 @@ namespace Ship_Game
         public readonly float ShooterY;
         public readonly float TargetX;
         public readonly float TargetY;
+        public readonly bool MissLeft;
+        public readonly float BurstRadius;
 
         public GroundShot(Planet planet, Troop shooterTroop, TroopUnit shooterUnit, Building shooterBuilding,
                           Troop targetTroop, TroopUnit targetUnit, Building targetBuilding, IWeaponTemplate weapon,
                           bool hit, bool critical, bool killed, GroundShotInFlight flight = null,
                           float shooterX = 0f, float shooterY = 0f, float targetX = 0f, float targetY = 0f, bool shielded = false,
-                          bool silent = false)
+                          bool silent = false, bool missLeft = false, float burstRadius = 0f)
         {
             Planet = planet;
             Shielded = shielded;
             Silent = silent;
+            MissLeft = missLeft;
+            BurstRadius = burstRadius;
             Flight = flight;
             ShooterX = shooterX;
             ShooterY = shooterY;
@@ -91,6 +95,8 @@ namespace Ship_Game
         [StarData] public float FromY;
         [StarData] public float FlightTime;
         [StarData] public bool Silent;
+        [StarData(DefaultValue = 1f)] public float DamageMultiplier = 1f;
+        [StarData] public bool MissLeft;
     }
 
     [StarDataType]
@@ -132,6 +138,9 @@ namespace Ship_Game
         public const float MovingFirePenaltyPerLevel = 0.015f;
         public const float BackOffSpeedShare = 0.75f;
         public const float MeleeRange = 5f;
+        public const float BurstCutPerLevel = 0.07f;
+        public const float MissOffset = 5f;
+        public const float BurstMissClearance = 1f;
         public const float ReferenceFightDistance = BattleWidth / 2f;
         public const float ReferenceFightTime = 60f;
         public const float ReferenceEffectiveRange = 20f;
@@ -1524,6 +1533,80 @@ namespace Ship_Game
             return critical || armorPiercing > resist ? damage : damage - armor;
         }
 
+        public static bool Bursts(IWeaponTemplate weapon) => weapon != null && weapon.ExplosionRadius > 0f && !weapon.IsBeam;
+
+        public static float BurstDamageShare(int level) => Math.Max(1f - BurstCutPerLevel * level, 0f);
+
+        // its explosion radius, widened by the empire's explosion radius technologies for its tags as a ship weapon's is
+        public static float BurstRadiusOf(IWeaponTemplate weapon, Empire empire)
+        {
+            if (!Bursts(weapon))
+                return 0f;
+            float radius = weapon.ExplosionRadius;
+            if (empire != null)
+            {
+                WeaponTag[] tags = weapon.ActiveWeaponTags;
+                for (int i = 0; i < tags.Length; ++i)
+                    if (empire.data.WeaponTags.TryGetValue(tags[i], out WeaponTagModifier mod))
+                        radius += mod.ExplosionRadius * weapon.ExplosionRadius;
+            }
+            return Math.Max(radius, 0f);
+        }
+
+        // how far beside its target a miss lands: beyond the reach of its own burst, or MissOffset for a weapon that does not burst
+        public static float MissOffsetFor(float burstRadius) => burstRadius > 0f ? burstRadius + BurstMissClearance : MissOffset;
+
+        public static float MissOffsetOf(IWeaponTemplate weapon, Empire empire) => MissOffsetFor(BurstRadiusOf(weapon, empire));
+
+        // the share of a squad's other units a burst reaches, its units standing within StartSpread of the squad's spot
+        public static float BurstReachShare(IWeaponTemplate weapon, Empire empire)
+        {
+            float radius = BurstRadiusOf(weapon, empire);
+            return Math.Min(radius * radius / (StartSpread * StartSpread), 1f);
+        }
+
+        // where a miss lands: on the ground `offset` beside its target, across the line it came along
+        public static void MissSpot(float fromX, float fromY, float targetX, float targetY, bool left, float offset, out float x, out float y)
+        {
+            float dx = targetX - fromX, dy = targetY - fromY;
+            float length = MathF.Sqrt(dx * dx + dy * dy);
+            float side = left ? -offset : offset;
+            x = length > 0f ? targetX - dy / length * side : targetX;
+            y = length > 0f ? targetY + dx / length * side : targetY;
+        }
+
+        static void Burst(Planet planet, IWeaponTemplate weapon, Empire owner, Troop shooterTroop, float damageMultiplier,
+                          float x, float y, bool airborne, TroopUnit spared)
+        {
+            float radius = BurstRadiusOf(weapon, owner);
+            float reach = radius * radius;
+            int armorPiercing = ArmorPiercingOf(weapon, owner);
+            Array<Troop> troops = planet.Troops.FieldTroops;
+            for (int i = 0; i < troops.Count; ++i)
+            {
+                Troop troop = troops[i];
+                if (troop?.Units == null || troop.IsDead || troop.IsAirborne != airborne || !AtWar(owner, troop.Loyalty))
+                    continue;
+                float damage = ShotDamage(weapon, owner, damageMultiplier, troop.IsVehicle) * BurstDamageShare(troop.Level);
+                if (!(damage > 0f))
+                    continue;
+                for (int u = 0; u < troop.Units.Count; ++u)
+                {
+                    TroopUnit unit = troop.Units[u];
+                    if (unit == spared || !unit.Alive || InStaging(unit))
+                        continue;
+                    float dx = unit.X - x, dy = unit.Y - y;
+                    if (dx * dx + dy * dy > reach)
+                        continue;
+                    bool pastShield = Troop.ShieldOfPieces(unit).Max > 0f && RollsPastShield(planet, weapon, owner);
+                    float rest = pastShield ? damage : troop.SoakWithShield(unit, damage);
+                    float dealt = DamageThroughArmor(rest, troop.ArmorOf(unit), troop.ResistOf(unit), armorPiercing, critical: false);
+                    if (dealt > 0f && troop.DamageUnit(unit, dealt) && troop.IsDead)
+                        shooterTroop?.LevelUp();
+                }
+            }
+        }
+
         public static float FlightTime(IWeaponTemplate weapon, float distance)
         {
             return weapon.ProjectileSpeed > 0f ? distance / weapon.ProjectileSpeed : 0f;
@@ -1574,11 +1657,12 @@ namespace Ship_Game
             bool hit = RollShot(planet, weapon, critBonus, ShotChance(weapon, distance, shooterTroop, shooterUnit, TargetSpeed(planet, targetUnit, distance)),
                                 out bool critical);
             float damage = hit ? ShotDamage(weapon, empire, damageMultiplier, HitsHard(planet, targetUnit, targetBuilding)) : 0f;
+            bool missLeft = Bursts(weapon) && planet.Random.Int(0, 1) == 0;
             float flightTime = FlightTime(weapon, distance);
             if (flightTime <= 0f)
             {
                 Land(planet, weapon, empire, shooterTroop, shooterUnit, shooterBuilding, targetUnit,
-                     targetBuilding, damage, hit, critical, silent: silent);
+                     targetBuilding, damage, hit, critical, silent: silent, damageMultiplier: damageMultiplier, missLeft: missLeft);
                 return;
             }
 
@@ -1601,6 +1685,8 @@ namespace Ship_Game
                 FromY = fromY,
                 FlightTime = flightTime,
                 Silent = silent,
+                DamageMultiplier = damageMultiplier,
+                MissLeft = missLeft,
             });
         }
 
@@ -1873,9 +1959,11 @@ namespace Ship_Game
         static void Land(Planet planet, IWeaponTemplate weapon, Empire owner,
                          Troop shooterTroop, TroopUnit shooterUnit, Building shooterBuilding, TroopUnit targetUnit,
                          Building targetBuilding, float damage, bool hit, bool critical, GroundShotInFlight flight = null,
-                         bool silent = false)
+                         bool silent = false, float damageMultiplier = 1f, bool missLeft = false)
         {
             silent = flight?.Silent ?? silent;
+            damageMultiplier = flight?.DamageMultiplier ?? damageMultiplier;
+            missLeft = flight?.MissLeft ?? missLeft;
             float shooterX, shooterY, targetX, targetY;
             if (flight != null)
             {
@@ -1901,6 +1989,7 @@ namespace Ship_Game
                 targetY = shooterY;
             }
 
+            bool aimed = targetUnit != null || targetBuilding != null;
             Troop targetTroop = null;
             bool onTarget = targetBuilding != null
                 ? Stands(planet, targetBuilding) && AtWar(owner, planet.Owner)
@@ -1948,10 +2037,20 @@ namespace Ship_Game
                 }
             }
 
+            if (Bursts(weapon) && aimed)
+            {
+                float burstX = targetX, burstY = targetY;
+                if (!hit)
+                    MissSpot(shooterX, shooterY, targetX, targetY, missLeft, MissOffsetOf(weapon, owner), out burstX, out burstY);
+                Burst(planet, weapon, owner, shooterTroop, damageMultiplier, burstX, burstY,
+                      airborne: hit && targetTroop?.IsAirborne == true, spared: hit ? targetUnit : null);
+            }
+
             if (weapon != null)
                 planet.RaiseGroundShot(new GroundShot(planet, shooterTroop, shooterUnit, shooterBuilding, targetTroop,
                                                       targetUnit, targetBuilding, weapon, hit, critical, killed,
-                                                      flight, shooterX, shooterY, targetX, targetY, shielded, silent));
+                                                      flight, shooterX, shooterY, targetX, targetY, shielded, silent, missLeft,
+                                                      BurstRadiusOf(weapon, owner)));
         }
     }
 }

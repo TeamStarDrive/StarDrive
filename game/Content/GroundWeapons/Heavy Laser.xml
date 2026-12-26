@@ -10,7 +10,6 @@
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>3</FireDelay>
-  <GroundTarget>Buildings</GroundTarget>
   <GroundEffectiveRange>30</GroundEffectiveRange>
   <GroundMaxRange>60</GroundMaxRange>
   <GroundSpeed>-1</GroundSpeed>

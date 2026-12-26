@@ -521,8 +521,9 @@ public class ThirdPartyTargetTests : StarDriveTest
         Ship full = LoadedTroopShip(new Vector2(-800_000f, 0f));
         float perShip = full.Carrier.PlanetAssaultStrength;
         Fleet fleet = AttackFleet(6, Rally, out MilitaryTask task);
-        TroopsAboard(fleet, (int)((need - 12) / perShip));
-        float rest = need - 12 - TroopStrengthOf(fleet);
+        int gap = System.Math.Max(2, Enemy.GetTypicalTroopStrength() / 2);
+        TroopsAboard(fleet, (int)((need - gap) / perShip));
+        float rest = need - gap - TroopStrengthOf(fleet);
         if (rest > 0f)
         {
             Ship topUp = LoadedTroopShip(Rally + new Vector2(1000f, 0f));

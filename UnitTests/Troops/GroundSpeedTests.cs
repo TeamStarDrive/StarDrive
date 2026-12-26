@@ -366,7 +366,7 @@ public class GroundSpeedTests : StarDriveTest
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
             UID = Heavy, Name = Heavy, GroundDamageSoft = 50f, GroundDamageHard = 50f, HitChance = 100f, FireDelay = 1f, GroundEffectiveRange = 20f,
-            GroundMaxRange = 40f, GroundMount = GroundMount.Vehicle, GroundTarget = GroundTarget.Buildings, GroundSpeed = -4f,
+            GroundMaxRange = 40f, GroundMount = GroundMount.Vehicle, GroundTarget = GroundTarget.Any, GroundSpeed = -4f,
         });
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {

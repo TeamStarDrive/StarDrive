@@ -21,6 +21,7 @@
   <HardAttack>50</HardAttack>
   <GroundWeaponSlots>4</GroundWeaponSlots>
   <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
+  <InterceptChance>20</InterceptChance>
   <Scrappable>false</Scrappable>
   <SensorRange>30000</SensorRange>
   <DefenseShipsCapacity>8</DefenseShipsCapacity>

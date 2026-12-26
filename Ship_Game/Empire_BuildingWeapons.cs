@@ -22,8 +22,7 @@ namespace Ship_Game
         bool EnemiesAtWar;
         ArmorAndResist EnemyVehicleArmor = new(DefaultEnemyVehicleArmor, 0f);
 
-        sealed record AutomaticBuildingPicks(string[] Unlocked, int BonusVersion, int Bodies, bool AtWar, ArmorAndResist Armor,
-                                             IWeaponTemplate Strongest, IWeaponTemplate[] Weapons);
+        sealed record AutomaticBuildingPicks(object Ratings, IWeaponTemplate[] Weapons);
 
         AutomaticBuildingPicks AutomaticBuilding;
 
@@ -192,71 +191,48 @@ namespace Ship_Game
             return DefaultWeapon;
         }
 
-        public IWeaponTemplate StrongestGroundWeapon() => AutomaticBuildingPicksNow().Strongest;
-
+        // by each weapon's reference fights as a building's: Balanced takes the one whose weaker side, against soldiers or
+        // vehicles, scores highest, Infantry the best against soldiers and Vehicle the best against vehicles, a tie going
+        // to the better other side and then to the first by name
         AutomaticBuildingPicks AutomaticBuildingPicksNow()
         {
-            string[] unlocked = GroundWeaponsSnapshot;
-            int bonusVersion = Volatile.Read(ref GroundWeaponBonusVersion);
-            int bodies = UnlockedTroops.Count;
-            bool atWar = EnemiesAtWar;
-            ArmorAndResist armor = EnemyVehicleArmor;
+            GroundRatings ratings = RatingsNow();
             AutomaticBuildingPicks current = AutomaticBuilding;
-            if (current != null && current.Unlocked == unlocked && current.BonusVersion == bonusVersion
-                && current.Bodies == bodies && current.AtWar == atWar && current.Armor == armor)
+            if (current != null && current.Ratings == ratings)
                 return current;
 
-            IWeaponTemplate strongest = BestBuildingWeapon(0.5f, default);
-            ArmorAndResist pickArmor = atWar ? armor : default;
-            var weapons = new IWeaponTemplate[AutomaticSettings.Length];
-            weapons[0] = AllRoundBuildingWeapon(pickArmor) ?? strongest;
-            weapons[1] = BestBuildingWeapon(0f, pickArmor) ?? strongest;
-            weapons[2] = BestBuildingWeapon(1f, pickArmor) ?? strongest;
-            current = new(unlocked, bonusVersion, bodies, atWar, armor, strongest, weapons);
+            var balanced = new BuildingPick();
+            var infantry = new BuildingPick();
+            var vehicle = new BuildingPick();
+            foreach (IWeaponTemplate w in ResourceManager.GroundWeapons)
+            {
+                if (w.GroundTarget == GroundTarget.Units || !CanArmBuildings(w))
+                    continue;
+                BuildingWeaponScores(w, ratings, out float soldiers, out float vehicles);
+                balanced.Offer(w, Math.Min(soldiers, vehicles), (soldiers + vehicles) / 2f);
+                infantry.Offer(w, soldiers, vehicles);
+                vehicle.Offer(w, vehicles, soldiers);
+            }
+            current = new(ratings, new[] { balanced.Weapon, infantry.Weapon, vehicle.Weapon });
             AutomaticBuilding = current;
             return current;
         }
 
-        IWeaponTemplate BestBuildingWeapon(float vehicleShare, ArmorAndResist armor)
+        struct BuildingPick
         {
-            IWeaponTemplate best = null;
-            float bestScore = 0f;
-            foreach (IWeaponTemplate w in ResourceManager.GroundWeapons)
-            {
-                if (w.GroundTarget == GroundTarget.Units || !CanArmBuildings(w))
-                    continue;
-                float score = (1f - vehicleShare) * BuildingPickDamagePerSecond(w)
-                            + vehicleShare * BuildingPickDamagePerSecond(w, armor);
-                if (score > bestScore || score == bestScore && best != null && string.CompareOrdinal(w.UID, best.UID) < 0)
-                {
-                    best = w;
-                    bestScore = score;
-                }
-            }
-            return best;
-        }
+            public IWeaponTemplate Weapon;
+            float First, Second;
 
-        IWeaponTemplate AllRoundBuildingWeapon(ArmorAndResist armor)
-        {
-            IWeaponTemplate best = null;
-            float bestWeaker = 0f, bestAverage = 0f;
-            foreach (IWeaponTemplate w in ResourceManager.GroundWeapons)
+            public void Offer(IWeaponTemplate w, float first, float second)
             {
-                if (w.GroundTarget == GroundTarget.Units || !CanArmBuildings(w))
-                    continue;
-                float soft = BuildingPickDamagePerSecond(w);
-                float hard = BuildingPickDamagePerSecond(w, armor);
-                float weaker = Math.Min(soft, hard);
-                float average = (soft + hard) / 2f;
-                if (best == null || weaker > bestWeaker
-                    || weaker == bestWeaker && (average > bestAverage || average == bestAverage && string.CompareOrdinal(w.UID, best.UID) < 0))
+                if (Weapon == null || first > First || first == First
+                    && (second > Second || second == Second && string.CompareOrdinal(w.UID, Weapon.UID) < 0))
                 {
-                    best = w;
-                    bestWeaker = weaker;
-                    bestAverage = average;
+                    Weapon = w;
+                    First = first;
+                    Second = second;
                 }
             }
-            return best;
         }
 
         void SetEnemyVehicles(bool atWar, int vehicles, float vehicleArmor, float vehicleResist, int airborne)

@@ -5,12 +5,12 @@
 
   <UID>Remnant Pulse Cannon</UID>
   <NameIndex>7332</NameIndex>
-  <GroundDamageSoft>12</GroundDamageSoft>
+  <GroundDamageSoft>13</GroundDamageSoft>
   <GroundDamageHard>40</GroundDamageHard>
   <HitChance>50</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>0.4</FireDelay>
-  <GroundTarget>Buildings</GroundTarget>
+  <ExplosionRadius>8</ExplosionRadius>
   <GroundEffectiveRange>20</GroundEffectiveRange>
   <GroundMaxRange>40</GroundMaxRange>
   <GroundSpeed>-0.5</GroundSpeed>

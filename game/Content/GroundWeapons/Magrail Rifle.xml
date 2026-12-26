@@ -11,8 +11,8 @@
   <CritChance>5</CritChance>
   <FireDelay>1</FireDelay>
   <GroundTarget>Units</GroundTarget>
-  <GroundEffectiveRange>25</GroundEffectiveRange>
-  <GroundMaxRange>50</GroundMaxRange>
+  <GroundEffectiveRange>30</GroundEffectiveRange>
+  <GroundMaxRange>60</GroundMaxRange>
   <GroundArmorPiercing>3</GroundArmorPiercing>
   <GroundSpeed>-0.25</GroundSpeed>
   <GroundCost>6</GroundCost>

@@ -75,18 +75,17 @@ public class BoardingDefenseTests : StarDriveTest
     [TestMethod]
     public void AVehicleLeavingTakesItsShareFromWhatIsLeft()
     {
+        WearDefenses(5f);
         Troop tank = Squad(Vehicle, Player, Ship);
-        Ship.InCombat = false;
-        for (int i = 0; i < 4; ++i)
-            Update(Ship);
-        Ship.InCombat = true;
-        float whole = Ship.CurrentMechanicalBoardingDefense;
-        AssertEqual(0.01f, Ship.BoardingDefenseMax, whole, "setup: the defenses are whole, the vehicle's share repaired in");
+        Update(Ship);
+        float left = Ship.CurrentMechanicalBoardingDefense;
+        AssertEqual(0.01f, ShareOf(tank), Ship.VehicleBoardingDefense, "setup: the vehicle's share is counted");
+        AssertGreaterThan(left - ShareOf(tank), 0f, "setup: more is left than the vehicle's share");
 
         Ship.RemoveAnyTroop(tank);
         Update(Ship);
 
-        AssertEqual(0.01f, whole - ShareOf(tank), Ship.CurrentMechanicalBoardingDefense, "the vehicle takes its share from what is left");
+        AssertEqual(0.01f, left - ShareOf(tank), Ship.CurrentMechanicalBoardingDefense, "the vehicle takes its share from what is left");
     }
 
     [TestMethod]

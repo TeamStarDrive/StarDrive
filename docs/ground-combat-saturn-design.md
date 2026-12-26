@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3785 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3820 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -53,13 +53,13 @@ for phase 6 and not built yet, and the numbers may change in later balance passe
   planet's shield down, wrecks tiles and biospheres, raises volcanoes and adds bombing intensity as the old hard damage
   did, so a mod's old `BombHardDamage` values go there (3688-3692).
 - **Air defense**: a combat building's `InterceptChance`, in percent, adds to its planet's chance of shooting down an
-  enemy landing craft, at most 75% (vanilla's Gun Emplacement 10, Planetary Shield 10 and Planet Fortification 20); a
-  building with no ground weapons intercepts nothing and gets a warning in the log at load. `InvadeInjurePoints` is no
-  longer read: landing injuries are gone (3698-3709, 3726). The field draws a race's crafts from
-  `Textures/GroundCombat/Crafts/<ShipType>_<shuttle|troop>_<0-3>.png`, four frames from flight to landed facing right,
-  each with a paint mask in `Crafts/Paint/` (the hull's tint map, white where it is painted) and the craft's wreck in
-  `Crafts/Wrecks/`, all 256x256 with the landed frame's lowest point three quarters down; a race with none flies the
-  Terran crafts (3722-3724, 3729, 3743, 3747).
+  enemy landing craft, at most 75% (vanilla's Military Outpost 5, Gun Emplacement 10, Planetary Shield 10, Planet
+  Fortification 20 and Capital City 20, 3726, 3804); a building with no ground weapons intercepts nothing and gets a
+  warning in the log at load. `InvadeInjurePoints` is no longer read: landing injuries are gone (3698-3709, 3726). The
+  field draws a race's crafts from `Textures/GroundCombat/Crafts/<ShipType>_<shuttle|troop>_<0-3>.png`, four frames from
+  flight to landed facing right, each with a paint mask in `Crafts/Paint/` (the hull's tint map, white where it is
+  painted) and the craft's wreck in `Crafts/Wrecks/`, all 256x256 with the landed frame's lowest point three quarters
+  down; a race with none flies the Terran crafts (3722-3724, 3729, 3743, 3747).
 - Optional: **premade designs for the AI** in a `GroundUnitsDesigns` folder, which load as ship designs do (below,
   3188); vanilla's races have theirs in vanilla's.
 
@@ -204,12 +204,14 @@ Default=true
   later vehicles; the Pollops wear armor and a healing kit on every design (3784); and the Cordrazine field two rocket
   teams a squad. Their armor, shields, kits and whether they keep their distance were picked by the rating, the
   strongest of each race's loadouts that need a tech past the tier below, so the Pollops' tanks and early and mid
-  airborne vehicles come out like the Terrans'. At their tier's tech the automatic design rates 50% above 23 of the 72,
-  which the AI then leaves for it (3776): 18 of them airborne, every early and mid one among them, as the Multibarrel's
-  small hits lose more to armor and the rating's fight holds no building for the other gun to aim at (3785). In 20 duels
-  each against the automatic design of their tier, 11 win clearly, 32 lose clearly, 18 of the airborne among them, and
-  29 come out near even; 13 of those that lose are still built, the rating calling them even, and at times an older
-  design is built again at later tech, the rating putting it above the newer, for 4c to weigh.
+  airborne vehicles come out like the Terrans'. Since 3800's weapon numbers and 3801-3802, at their tier's tech the
+  automatic design rates 50% above 46 of the 72, which the AI then leaves for it (3776): all 24 airborne and 22 of the
+  soldiers and ground vehicles, where it was 23 before them; a race's late vehicles without the Polaron Cannon, which
+  fires every 0.8 s since 3800, and its early tanks with the Plasma Cannon, which lost hard damage, fall furthest
+  behind. In 20 duels each against the automatic design of their tier, winning or losing 14 or more, 6 win clearly, 41
+  lose clearly, 20 of the airborne among them, and 25 come out near even; 15 of those that lose are still built within
+  their tier, the rating calling them even, and at times an older design is built again at later tech, the rating
+  putting it above the newer, for 4c to weigh.
 - The weapons a body's premade design carries are available to designs once the empire has that body, even without
   the tech that unlocks them for others.
 - In the Armory each team's card has a weapon row and an equipment row (3479), a box for each item's picture at full size (a weapon's
@@ -291,6 +293,7 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `GroundArmorPiercing` | Its armor piercing level, a whole number: a shot whose level is above its target's AP resist, a soldier's body's and pieces' added up, a vehicle's or a combat building's, ignores the target's whole armor, and otherwise the whole armor comes off (3438, 3440). Left out, 0. Vanilla: the Magrail and Hypervelocity Rifles 3, the Remnant Pulse Cannon and the Heavy Disruptor 2, and the Rail, Photon and Phasor Beam Rifles, the Plasma Thrower and Cannon, the Mass Driver, the Polaron Cannon and the creatures' Mandibles and Talons 1 (3504-3506). A kinetic weapon (`Tag_Kinetic`) adds its empire's armor piercing technologies, Armor Piercing +1 and Armor Phasing +2 in vanilla, as kinetic ship weapons do; the Armory shows the total, in gold when a technology raised it, the research screen the base (3174). |
 | `ShieldPenChance` | The chance, in percent, that a hit gets past the target unit's shield to its armor and HP, the shield left as it was, with its empire's shield penetration bonuses added as for ship weapons; a beam rolls once when it starts, for its whole burn (3503). Left out, 0. The Armory shows the chance with the bonuses, in gold when they raised it, and the research popup the weapon's own. Vanilla: the Polaron Rifle and Cannon 100, the Remnant Pulse Cannon 10, the Rail, Magrail and Hypervelocity Rifles and the Heavy Disruptor 5 and the Mass Driver 2 (3504-3506). |
 | `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). Among units, a weapon whose hard damage is above 5 times its soft goes for vehicles first and one below that for soldiers; right on that line, as before (3375, 3470): the line is the strength rating's reference shots, 60 against 12 (`GroundFight.VehiclesFirstRatio`). |
+| `ExplosionRadius` | Above 0, the weapon's shot bursts where it lands, hit or miss, hurting every other enemy unit within the radius, widened by the empire's explosion radius technologies, as [The fight](#the-fight) describes (3807-3812, 3818-3820), and explodes on the field with a flash, smoke and a short fire, as a missile's, a torpedo's or a bomb's always does, as big as the radius over 5 makes it (3803). Left out, 0. A bomb's is the reach of its burst on the field (3692). |
 | `GroundMount` | Required: the bodies that carry it, as letters in any combination: `I` soldiers, `V` ground vehicles, `A` airborne vehicles, `x` all of them, in either case (3482, 3485). A combat building's slot takes a weapon that mounts on `V`. The creatures' natural weapons mount `I`; no technology unlocks them, so no design and no Armory offers them (3485). A file whose GroundMount is missing or not such letters, such as the old words `Infantry` and `Vehicle`, is left out with a warning, and so is every design carrying it (3150). Vanilla: `I` on infantry weapons and the creatures' own, `VA` on most vehicle weapons, `V` on the Plasma Cannon and the Basic Cannon (3506, 3516) and `A` on the Multibarrel Cannon (3509). |
 | `Hits` | What it fires at, as the same letters: `I` soldiers and creatures, `V` ground vehicles and combat buildings, `A` airborne vehicles, `x` all of them (3482, 3485). Its wielder picks targets only among those, a weapon that hits nothing there holding fire, and the strength rating and the AI's picks count it only against them (3483). Left out, `x`; letters it does not know are reported at load and read as `x`. Vanilla: `x` on every weapon. |
 | `GroundCost` | Production cost per soldier carrying it, in full (3059 A, 3471). |
@@ -447,19 +450,24 @@ A tech unlocks pieces as it unlocks ground weapons:
   Armory's Building weapons page and presses Execute: every combat building of theirs
   switches 25 turns later, times the production pace, at no cost; executing again starts the wait over and Cancel
   drops it (3359, 3363). The slots, and a switch waiting with its date, are saved with the empire.
-- The automatic settings (3114, 3361, 3374), by damage per second at 30 units: Infantry automatic takes the weapon
-  with the most soft damage, Vehicle automatic the most hard damage through the enemies' vehicles' average armor,
-  ignored where the weapon's armor piercing level is above their average AP resist (3438), and Balanced the best all-rounder, the weapon whose weaker side, its soft damage
-  or its hard damage through that armor, is strongest, a tie going to the higher average of the two, then by name
-  (3379). Each counts a weapon only against what it hits, its hard damage by the share of the enemy vehicles met that
-  fly, as the strength rating does (3483). At peace both count no armor, and the Building weapons page's slot rows show the hard damage through the
-  armor and at the reference speed the picks count (3494). The armor is the average of the enemy vehicles the empire remembers meeting in its own
-  ground fights, of the empires at war with it (3380), worked out again at each of the empire's turns and at load.
-  With no enemy vehicles met the picks assume 5 armor (0.75 before the new armor scale); when no weapon gets through the armor, Vehicle automatic
-  takes the best on average counting no armor, and Balanced the weapon with the most soft damage, every weapon's
-  weaker side then being 0. Factions remember nothing, so they keep the peace picks. No automatic pick aims at soldiers first (2973 A, 2977 A). An automatic slot takes a
-  better weapon as soon as the empire has it, with no switch to wait for (3362). Until the empire has a weapon its
-  buildings can take, the page shows the default they fire, the Basic Cannon, in every automatic slot and setting (3519).
+- The automatic settings (3114, 3361, 3796) compare each weapon's reference fights as a building's: a building with the
+  median health, armor and AP resist of the game's armed combat buildings, 900, 5 and 0 in vanilla, armed with the
+  weapon alone at full health, against the empire's reference soldiers, ground vehicles and airborne vehicles, those of
+  the strength rating (3768), in the armor, AP resist and shields of the enemy forces the empire remembers meeting in
+  its own ground fights, of the empires at war with it (3380), worked out again at each of the empire's turns and at
+  load. So a weapon's soft and hard damage, its hit chance against each kind's speed and with its falloff, its armor
+  piercing, critical hits and shield penetration all count, and the enemy fires back (3790). Infantry automatic takes
+  the weapon whose fight against soldiers scores highest, Vehicle automatic against vehicles, the airborne ones weighed
+  by the share of the enemy vehicles met that fly, to a tenth (3483), and Balanced the best all-rounder, the weapon
+  whose weaker side scores highest (3379); a tie goes to the better other side, for Balanced the higher average of the
+  two, then to the first by name. A fight scores as in the automatic troop design's tie-break (3771): by the square
+  law's losses, then the damage each side got through, then how soon it was over. At peace, and for factions, which
+  remember nothing, the reference enemies wear their own armor. The Building weapons page's slot rows show each weapon's
+  damage per second at 30 units against soldiers and through the armor of the enemy vehicles met, 5 while none has been
+  met at war and none at peace, at the reference speeds (3494). No automatic pick aims at soldiers first (2973 A,
+  2977 A). An automatic slot takes a better weapon as soon as the empire has it, with no switch to wait for (3362).
+  Until the empire has a weapon its buildings can take, the page shows the default they fire, the Basic Cannon, in
+  every automatic slot and setting (3519).
 - The weapons that fit are those unlocked by tech plus those the premade designs of the empire's troop bodies carry,
   the same list as the Armory's; a mod whose techs unlock no ground weapons arms its buildings with those.
 - A building in a fight keeps the weapons it had when the fight started, or when it first fires if it was
@@ -518,6 +526,18 @@ A tech unlocks pieces as it unlocks ground weapons:
   hits at 15% less of its chance (after the falloff with distance), less 1.5 points for each level of its squad, so
   nothing at level 10. A guided weapon (`Tag_Guided`) and a unit wearing a `Stabilized` piece lose nothing; a unit
   standing still, a unit at speed 0 and a combat building never lose it (3230).
+- A weapon with an `ExplosionRadius` above 0, beams aside, bursts where its shot lands, hit or miss (3807, 3812):
+  every unit of an empire at war with the shooter within the radius but the shot's target takes the shot's damage,
+  soft against a soldier and hard against a vehicle, with the shooter's techs and level and no falloff, 7% less for
+  each level of its squad, 70% less at level 10, through its own shield, with a shield-penetration roll of its own,
+  and its armor, never as a critical hit (3810), while the shooter's own side and its allies take none of it (3820).
+  The empire's explosion radius technologies widen the radius as they do a ship weapon's, each of the weapon's tags
+  adding its bonus share of it, and the Armory shows a widened radius in gold (3819). A hit on an airborne vehicle
+  bursts on airborne units only; a hit on a ground unit, a shot at a combat building, bursting where it lands on the
+  building's edge, also when the building fell while the shot flew, and a miss, landing on the ground just beyond its
+  burst's reach beside its target, its radius plus 1, on a side the fight picks, burst on ground units only (3809,
+  3811, 3818); a miss by a weapon that does not burst lands 5 beside its target. No building takes a burst and no unit
+  in the staging area, and a burst that finishes off a squad levels the shooter up (3810, 3811).
 - A squad falls back once its living units' HP is below its share of the squad's full HP, its dead counting as lost
   (3589). The player's shares are the Troop Doctrine's, one for attacking and one for defending for each of infantry,
   vehicle and airborne squads, 0% (never) to 50% in steps of 5%, 25% by default (3602), set on the Troop Doctrine
@@ -582,33 +602,36 @@ A tech unlocks pieces as it unlocks ground weapons:
 - A unit's pieces' `HitChanceBonus` raises each of its weapons' hit chance by that share of the weapon's own, never
   above 100%, before the falloff with distance and the moving-fire penalty (3258).
 - Each level adds 5% to HP and damage and a point of critical chance (2894 A), and takes 1.5 points off the moving-fire
-  penalty (3230). A squad's strength, which the AI and the screens use, rests on its reference fights (3769):
-  against a reference enemy of its owner's tech for each kind of squad, its soldiers, ground vehicles and airborne
-  vehicles: the strongest of the owner's bodies of that kind, or else the first such body its own technology unlocks,
-  or any technology, in the automatic design that rates strongest against that body in the loadout the owner's
-  reference picks give it (Who builds what, below), found in a first round (3775), with the armor, AP resist and
-  shields of the enemies the owner has met at war in place of its own, rounded to halves of armor and whole points of
-  the rest (3768). A fight
+  penalty (3230). A squad's strength, which the AI and the screens use, rests on its reference fights (3769): against a
+  reference enemy of its owner's tech for each kind of squad, its soldiers, ground vehicles and airborne vehicles: the
+  strongest of the owner's bodies of that kind, or else the first such body its own technology unlocks, or any
+  technology, in the automatic design that rates strongest against that body in the loadout the owner's reference picks
+  give it (Who builds what, below), found in a first round (3775), with the armor, AP resist and shields of the enemies
+  the owner has met at war in place of its own, rounded to halves of armor and whole points of the rest (3768). A fight
   runs on a line, the two sides 100 apart with 50 of room behind each, every team walking to where it stops, backing
   away from a nearer enemy that can walk at three quarters of its speed and firing as on the field: with falloff, the
-  moving penalty, its hit chance against the target's speed, critical hits, armor and armor piercing, shields, their
-  pen chance and recharging, and healing (3770); until one side falls or 3 minutes pass, in steps of 0.2 s, with
-  average damage and no dice. Its outcome gives a ratio by the square law, the root of 1 less the enemy's share of HP
-  left squared over 1 less its own squared, each loss raised by 0.01 so that a scratch against an untouched enemy is
+  moving penalty, its hit chance against the target's speed, critical hits, armor and armor piercing, shields, their pen
+  chance and recharging, and healing (3770), and bursts: a hit also reaches the share of the other units on the target's
+  ground or in its air that the burst covers, its radius as the empire's technologies widen it squared over 8 squared,
+  8 being how far from their spot a squad's units stand as a fight starts, at most all, and a miss that share of the
+  units on the ground but its target, each at the burst's damage less its level's cut, never critical (3813, 3818,
+  3819); until one side falls or 3 minutes pass, in steps of 0.2 s,
+  with average damage and no dice. Its outcome gives a ratio by the square law, the root of 1 less the enemy's share of
+  HP left squared over 1 less its own squared, each loss raised by 0.01 so that a scratch against an untouched enemy is
   near even (3775), at most 4 times either way; against each kind the squad rates the reference squad's formula
-  strength, below, times that ratio, and its strength is the mean of its rating against soldiers and against
-  vehicles, ground and airborne vehicles weighed by the share of the vehicles met that fly, to a tenth. Each loadout
-  is rated once while the owner's weapons, gear, bodies, weapon techs and the forces it has met stay as they are. A
-  wounded squad keeps the share of its rating its living units have by the formula; a faction's squads, with no tech
-  to rate against, keep the formula, and an unarmed squad rates nothing. The formula rates a squad from its living
-  soldiers' HP,
-  shields, healing, armor and the damage their weapons land in a reference fight, the average of their soft and hard
-  damage (3376), a weapon's soft damage counting only if it hits soldiers and its hard damage for the share of
-  vehicles it hits: the ground ones if it hits V, the airborne ones if it hits A and reaches them, by the share of
-  the enemy vehicles the empire's fights met that fly, none outside the AI's picks (3483). It counts the squad's average
-  speed as evasion, its effective HP times 50 over 50 less its speed, as against a reference shot of 50%, and each
-  weapon's chance against a reference target's speed, 5 for soldiers and 10 for vehicles, unless it is guided (3494). Against the reference squad's 200 HP and 10 damage a second (3464), a fresh Space Marines squad with the
-  Basic Rifle and no armor rates about 26 with vanilla's balance-pass numbers (2966 A, 3251, 3276, 3471, 3517).
+  strength, below, times that ratio, and its strength is the mean of its rating against soldiers and against vehicles,
+  ground and airborne vehicles weighed by the share of the vehicles met that fly, to a tenth. Each loadout is rated once
+  while the owner's weapons, gear, bodies, weapon techs and the forces it has met stay as they are. A wounded squad
+  keeps the share of its rating its living units have by the formula; a faction's squads, with no tech to rate against,
+  keep the formula, and an unarmed squad rates nothing. The formula rates a squad from its living soldiers' HP, shields,
+  healing, armor and the damage their weapons land in a reference fight, the average of their soft and hard damage
+  (3376), a weapon's soft damage counting only if it hits soldiers and its hard damage for the share of vehicles it
+  hits: the ground ones if it hits V, the airborne ones if it hits A and reaches them, by the share of the enemy
+  vehicles the empire's fights met that fly, none outside the AI's picks (3483). It counts the squad's average speed as
+  evasion, its effective HP times 50 over 50 less its speed, as against a reference shot of 50%, and each weapon's
+  chance against a reference target's speed, 5 for soldiers and 10 for vehicles, unless it is guided (3494). Against the
+  reference squad's 200 HP and 10 damage a second (3464), a fresh Space Marines squad with the Basic Rifle and no armor
+  rates about 26 with vanilla's balance-pass numbers (2966 A, 3251, 3276, 3471, 3517).
 - The reference fight (3251, 3253-3256): a target standing still 100 away, half the field (`ReferenceFightDistance`).
   The unit walks at its full speed until the target is within its first weapon's max range, then on to that weapon's
   effective range if its team closes in, or stands there if it does not, and fires for 60 s
@@ -687,40 +710,40 @@ A tech unlocks pieces as it unlocks ground weapons:
   landing a squad on a planet that is neither its own nor an ally's, an assault shuttle or a single troop ship, stays
   down after its touchdown in space for its approach on the field: its squad is held aboard for 5 s, then lands in the
   staging area at the craft's spot, and the craft waits 1 s before it takes off (a single troop ship and a shuttle with
-  no carrier are spent as their squad lands). As the approach starts the craft rolls once against the planet's chance,
-  a troop ship's 5 points more, slower than an assault shuttle, at most 75% and only where the planet has a chance
-  (3777), cut by 5% of it for each level of the squad; a hit destroys the craft and its squad 0.5 to 4 s in (3759),
-  and 1.5 s later it falls onto a random place of the battlefield, killing every ground unit there within 5 plus half
-  the square root of its surface area, airborne units and the staging area spared, as a crash does; half the crafts
-  hit blow up in the sky instead and kill nothing on the ground, the other half crashing (3761). A hostile approach
-  starts the fight when the planet has anything that would fight its squad, and the fight lasts, the owner's allies
-  staying, while hostile crafts come in. A craft with no room left on its side, counting the crafts of its side coming
-  in, takes off again with its squad. During a fight a defender's squad arriving by craft flies in too, never rolled,
-  and lands behind the combat buildings; one landing through its owner's space port, or with no fight on, lands at once.
-  An approach is saved with its planet. Transporters are never intercepted but beam troops down onto an enemy only once
-  the planet's shields are down. The planet panel shows the planet's chance and the colony screen's building info a
-  building's; on the combat screen a Space tab row whose craft would be rolled gives its squad's chance after its level
-  in red, as its Land tooltip does, and Land All's tooltip gives the chances of the squads listed, one number or a range
-  (3736, 3737); the troop level's tooltip names the cut. The AI reads a planet's chance once it has explored the planet,
-  as the planet panel shows it to the player (3738): the troops it asks grow by 1 / (1 - the chance), at most its
-  difficulty's `AirDefenseLossCap`, 1.25 Normal to 4 Insane, and a fleet over the planet goes in only when its troops
-  beat the ground strength times the same (3739); an assault's bombing time grows a minute for each 5%, minutes that
-  troops do not make up when its bombers fall short (3742), and while one of its tasks plans troops for the planet its
-  bombs that hit where they aim with no fight on go for a standing interceptor first (3740). The field shows each
-  approach (3701-3704, 3722-3724, 3729, 3743, 3744, 3747): the craft, its race's assault shuttle or troop ship, whatever
-  design carries the squad, painted in its empire's hull color when the empire wears its colors as its model is in
-  space, comes in from high above, an attacker's from the right and a defender's from the left, eases down onto its spot
-  turning its front toward the camera, waits and climbs out straight up, with a shadow under it, a trail of smoke from
-  its engines in flight and a cloud of dust and smoke as it lands and lifts off (3760), its engine winding down as it
-  starts coming in and roaring up as it lifts off, a craft seen from its start sounding once and no sound again within 1
-  s, so crafts moving together sound once (3762). The armed interceptors fire flak shells at an attacker's craft while
-  it comes in, one every 0.2 s each, bursting at least 20 above the field in a flash and a dark puff (3708, 3745, 3757).
-  A craft hit tips nose down and falls in an arc onto its fall spot trailing fire and smoke, its wreck lying there
-  burning and then smoking until the fight ends, also when the field is opened later (3703, 3735), or blows up into
-  burning pieces of its picture that fly apart, falling at half speed, and fade in 1.5 s, those that reach the ground
-  lying there as they fade, leaving nothing (3733, 3746, 3754, 3758). The flak and the crafts' smoke follow the game's
-  time, so a paused game fires and smokes nothing new, while shells already in the air burst (3750). A squad that lands
-  waits for the planet's next ground turn to launch.
+  no carrier are spent as their squad lands). As the approach starts the craft rolls once against the planet's chance, a
+  troop ship's 5 points more, slower than an assault shuttle, at most 75% and only where the planet has a chance (3777),
+  cut by 5% of it for each level of the squad; a hit destroys the craft and its squad 0.5 to 4 s in (3759), and 1.5 s
+  later it falls onto a random place of the battlefield, killing every ground unit there within 5 plus half the square
+  root of its surface area, airborne units and the staging area spared, as a crash does; half the crafts hit blow up in
+  the sky instead and kill nothing on the ground, the other half crashing (3761). A hostile approach starts the fight
+  when the planet has anything that would fight its squad, and the fight lasts, the owner's allies staying, while
+  hostile crafts come in. A craft with no room left on its side, counting the crafts of its side coming in, takes off
+  again with its squad. During a fight a defender's squad arriving by craft flies in too, never rolled, and lands behind
+  the combat buildings; one landing through its owner's space port, or with no fight on, lands at once. An approach is
+  saved with its planet. Transporters are never intercepted but beam troops down onto an enemy only once the planet's
+  shields are down. The planet panel shows the planet's chance and the colony screen's building info a building's; on
+  the combat screen a Space tab row whose craft would be rolled gives its squad's chance after its level in red, as its
+  Land tooltip does, and Land All's tooltip gives the chances of the squads listed, one number or a range (3736, 3737);
+  the troop level's tooltip names the cut. The AI reads a planet's chance once it has explored the planet, as the planet
+  panel shows it to the player (3738): the troops it asks grow by 1 / (1 - the chance), at most its difficulty's
+  `AirDefenseLossCap`, 1.25 Normal to 4 Insane, and a fleet over the planet goes in only when its troops beat the ground
+  strength times the same (3739); an assault's bombing time grows a minute for each 5%, minutes that troops do not make
+  up when its bombers fall short (3742), and while one of its tasks plans troops for the planet its bombs that hit where
+  they aim with no fight on go for a standing interceptor first (3740). The field shows each approach (3701-3704,
+  3722-3724, 3729, 3743, 3744, 3747): the craft, its race's assault shuttle or troop ship, whatever design carries the
+  squad, painted in its empire's hull color when the empire wears its colors as its model is in space, comes in from
+  high above, an attacker's from the right and a defender's from the left, eases down onto its spot turning its front
+  toward the camera, waits and climbs out straight up, with a shadow under it, a trail of smoke from its engines in
+  flight and a cloud of dust and smoke as it lands and lifts off (3760), its engine winding down as it starts coming in
+  and roaring up as it lifts off, a craft seen from its start sounding once and no sound again within 1 s, so crafts
+  moving together sound once (3762, 3805). The armed interceptors fire flak shells at an attacker's craft while it comes
+  in, one every 0.2 s each, bursting at least 20 above the field in a flash and a dark puff (3708, 3745, 3757). A craft
+  hit tips nose down and falls in an arc onto its fall spot trailing fire and smoke, its wreck lying there at its own
+  angle, from -45 to 45 degrees (3793), burning and then smoking heavily until the fight ends, also when the field is
+  opened later (3703, 3735, 3792), or blows up into burning pieces of its picture that fly apart, falling at half speed,
+  and fade in 1.5 s, those that reach the ground lying there as they fade, leaving nothing (3733, 3746, 3754, 3758). The
+  flak and the crafts' smoke follow the game's time, so a paused game fires and smokes nothing new, while shells already
+  in the air burst (3750). A squad that lands waits for the planet's next ground turn to launch.
 - Bombing on the field (3681-3696). Once a planet's shields are down, a bomb dropped during a fight on the field aims
   at a ground unit at war with the bomber on the battlefield, out of the staging area, picked at random, or, with none
   there, at a combat building, and lands within 5 of it if it rolls under its bomber's hit chance, 85% plus the ship's
@@ -846,20 +869,23 @@ A tech unlocks pieces as it unlocks ground weapons:
   rates `AutomaticTroopDesignGain` percent above it, 50 in vanilla's `Globals.yaml` (below, 3188, 3776); factions use
   the premade ones.
 - An automatic design is the loadout that rates strongest (3771): from the reference picks below, its main weapon,
-  its heavy teams' weapon, each extra weapon slot, empty unless a weapon rates above none there, each gear slot and
+  for soldiers among those that aim at troops first while the reference picks' does (3801), its heavy teams'
+  weapon, each extra weapon slot, empty unless a weapon rates above none there, each gear slot and
   whether it keeps its distance, each changed in turn while that rates stronger, until a pass changes nothing, three
   passes at most; a tie in strength goes to the loadout whose fights were won more quickly or lost more slowly, more
   of its damage getting through. Its heavy teams follow the reference picks' count.
-- The reference picks, whose squads the empire's first-round reference enemies are (3768, 3775), arm its infantry
-  teams with the best troops-first weapon the empire can use on the body, by
-  the share of its soft damage per second with its techs that lands in the reference fight (3251), preferring weapons
-  that reach 40 or more, and its last team, or none, with the best buildings-first weapon by its hard damage (3374). Whether it gets that heavy
-  team depends on the combat buildings and vehicle squads among what it remembers meeting of the empires at war with
-  it (3380): under 10% none, from 10% one, never more; one at peace, and while it has met nothing of them (3093,
-  3100 A, 3320). Vehicles carry
-  the best vehicle weapon on every vehicle, by the average of its soft and hard damage; a vehicle's other weapon slots
-  take the best weapon for the other kind of target, by its hard damage for buildings first and its soft damage for
-  troops first, when it adds to the average damage that lands (3256, 3259, 3374); creatures keep their own.
+- The reference picks, whose squads the empire's first-round reference enemies are (3768, 3775), arm its infantry teams
+  with the best weapon that aims at troops first the empire can use on the body, or, when none fits, the best that
+  does not aim at buildings first (3801), by the share of its soft damage per second with its techs that lands in the
+  reference fight (3251), preferring weapons that reach 40 or more, and its last team, or none, with the best weapon
+  that does not aim at troops first, by its hard damage (3374, 3798).
+  Whether it gets that heavy team depends on the combat buildings and vehicle squads among what it remembers meeting of
+  the empires at war with it (3380): under 10% none, from 10% one, never more; one at peace, and while it has met
+  nothing of them (3093, 3100 A, 3320). Vehicles carry the best vehicle weapon on every vehicle, by the average of its
+  soft and hard damage; a vehicle's other weapon slots take the best weapon that aims first at the other kind of
+  target, troops when the main weapon does not aim at troops first, by its soft damage, and buildings when it does,
+  by its hard damage, or one that aims at anything when none fits, when it adds to the average damage that lands
+  (3256, 3259, 3374, 3802); creatures keep their own.
 - A colony queues a squad by its design at the design's price; a "best loadout" squad gets the loadout of when it is
   finished (3102 A).
 - The colony build list's Troops tab has a header per body the empire can train, infantry before vehicles, all open at
@@ -1235,7 +1261,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3111 | A squad follows its design's color: changing a design's color in the Armory repaints every squad of that design, and a squad whose design was deleted wears its empire's color (Gilad, 2026-12-15). [Since 3112 such a squad keeps the art's own colors.] |
 | 3112 | The Armory's first swatch is Original, an empty square in the panels' brown, and it is the default: a squad of a design left on it keeps the art's own colors. Only a squad of one of the player's designs with a picked color is painted; AI squads and the player's automatic and premade squads keep the art's colors. The swatches sit 23 px apart so all 13 fit (Gilad, 2026-12-15). |
 | 3113 | The player picks building weapons in a Building weapons panel in the Armory's right column, under Squad color: its slots are a scroll list, since buildings in mods may have more than 3 slots, and weapons are dragged onto them. Only vehicle weapons fit a building slot (and mods' weapons without a class). Replaces 2905 A's any unlocked weapon (Gilad, 2026-12-15). [Weapons without a class removed by 3150. The panel replaced by a screen of its own, 3359.] |
-| 3114 | The AI fills its building slots by the squads of the empires it is at war with: slot 1 the strongest against their share of vehicles (damage per second at 30 units against infantry times 1 - v, plus against their vehicles' armor times v), slot 2 the best against infantry, slot 3 the best against vehicles; at peace every slot keeps the strongest; picked again when its research or its enemies' squads change. Settles 3051 C (Gilad, 2026-12-15). [The player's slots became Balanced, Infantry and Vehicle automatic, which the AI keeps, 3361.] [Amended by 3374 and 3378: the picks go by soft and hard damage, at peace too, and slots 4 and 5 start Infantry and Vehicle.] [Amended by 3380: from the enemy forces its own fights met.] |
+| 3114 | The AI fills its building slots by the squads of the empires it is at war with: slot 1 the strongest against their share of vehicles (damage per second at 30 units against infantry times 1 - v, plus against their vehicles' armor times v), slot 2 the best against infantry, slot 3 the best against vehicles; at peace every slot keeps the strongest; picked again when its research or its enemies' squads change. Settles 3051 C (Gilad, 2026-12-15). [The player's slots became Balanced, Infantry and Vehicle automatic, which the AI keeps, 3361.] [Amended by 3374 and 3378: the picks go by soft and hard damage, at peace too, and slots 4 and 5 start Infantry and Vehicle.] [Amended by 3380: from the enemy forces its own fights met.] [Amended by 3796: the picks compare reference fights.] |
 | 3115 | A player's slot left on Automatic fires the AI's pick for that slot, shown as Automatic (weapon) (Gilad, 2026-12-15). [Replaced by three automatic settings, 3361.] |
 | 3116 | The weapons for building slots are listed in a fourth gear tab of the Armory, Buildings, which lists the unlocked vehicle weapons (Gilad, 2026-12-15). [Moved to the Building weapons screen, 3359.] |
 | 3117 | Building weapon picks take effect only when the player presses the panel's Execute button, which arms every combat building of the player's at no cost; the panel explains what it does. Leaving the Armory with picks not executed asks to execute or discard them (Gilad, 2026-12-15). [Amended by 3363: the buildings switch 25 turns after Execute, times the production pace.] |
@@ -1494,12 +1520,12 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3371 | A ground weapon has two damages: soft damage against soldiers and creatures, hard damage against vehicles (a body with `TargetType` `Hard`, airborne ones too) and combat buildings. A shot gets the one for its target when it is fired; a beam burns with the one for what it burns at each moment, after a swing too (Gilad, 2026-12-20). |
 | 3372 | They are `GroundDamageSoft` and `GroundDamageHard` in the weapon's file, in place of `DamageAmount`, which ground weapons no longer read: Saturn is not out, so no mod has ground weapons yet. One left out is 0, and the weapon does nothing to that kind of target; a weapon with neither is reported at load and cannot be carried or fired by a building (Gilad, 2026-12-20). |
 | 3373 | Armor and armor piercing stay as they are, taken off after: a hit deals its soft or hard damage, then loses the target's armor less the weapon's armor piercing. Damage technologies raise both, and a critical hit still ignores armor (Gilad, 2026-12-20). |
-| 3374 | The screens show both as soft / hard: the Armory's Active Item panel "Damage (soft/hard)" ("Damage a second (soft/hard)" for a beam) and "DPS (soft/hard)", a card's team and the squad's stats "DPS (soft/hard)", as do the colony screen's troop panel and the combat screen's troop and building panel ("12.5 / 12.5"), and the research popup "2 / 2 damage per shot (soft/hard)". The Building weapons screen's slot rows give one line, "DPS (soldiers/vehicles)", in place of Vs soldiers and Vs vehicles (3366). Infantry automatic picks by soft damage, Vehicle automatic by hard damage through the enemies' vehicles' armor and Balanced by both, weighed by the enemies' share of vehicles, at peace too, half and half and with no armor there, where before every automatic slot took the strongest at peace; the AI arms its main infantry teams by soft damage and its heavy team by hard, a vehicle by the average of the two, and a vehicle's other weapon slots with the best weapon for the other kind of target, by hard damage for buildings first and soft for troops first, when it adds to the average that lands (Gilad's "DPS (soft/hard)" and slash; the picks Claude's proposal, approved by Gilad, 2026-12-20). [Amended by 3379: Balanced takes the best all-rounder, not weighed by the mix.] |
+| 3374 | The screens show both as soft / hard: the Armory's Active Item panel "Damage (soft/hard)" ("Damage a second (soft/hard)" for a beam) and "DPS (soft/hard)", a card's team and the squad's stats "DPS (soft/hard)", as do the colony screen's troop panel and the combat screen's troop and building panel ("12.5 / 12.5"), and the research popup "2 / 2 damage per shot (soft/hard)". The Building weapons screen's slot rows give one line, "DPS (soldiers/vehicles)", in place of Vs soldiers and Vs vehicles (3366). Infantry automatic picks by soft damage, Vehicle automatic by hard damage through the enemies' vehicles' armor and Balanced by both, weighed by the enemies' share of vehicles, at peace too, half and half and with no armor there, where before every automatic slot took the strongest at peace; the AI arms its main infantry teams by soft damage and its heavy team by hard, a vehicle by the average of the two, and a vehicle's other weapon slots with the best weapon for the other kind of target, by hard damage for buildings first and soft for troops first, when it adds to the average that lands (Gilad's "DPS (soft/hard)" and slash; the picks Claude's proposal, approved by Gilad, 2026-12-20). [Amended by 3379: Balanced takes the best all-rounder, not weighed by the mix.] [Amended by 3801: the main teams take a weapon aiming at troops first when one fits; by 3802: a vehicle's other slots aim first at the kind its main weapon does not.] |
 | 3375 | Among units, a weapon whose hard damage is higher goes for vehicles first and one whose soft damage is higher for soldiers: a moving unit picks among the 3 nearest of that kind, a unit that stands and a combat building at random among that kind in reach, and either picks among all the others when none of that kind is there. With both alike, as before. Units or the combat building first stays with `GroundTarget` (Gilad, 2026-12-20). [Amended by 3470: vehicles first above 5 times the soft damage.] |
 | 3376 | A squad's strength counts the average of its soft and hard damage per second in the reference fight (Gilad, 2026-12-20). |
 | 3377 | Every vanilla ground weapon, the creatures' too, gets soft and hard damage equal to its old damage, so nothing changes in play until the balance pass sets them apart (Gilad, 2026-12-20). [Step 4c part 4 set them apart.] |
 | 3378 | Combat buildings' weapon slots start as Balanced, Infantry, Vehicle, Infantry and Vehicle automatic, which the AI keeps: slots 4 and 5 Infantry and Vehicle in place of 3361's Balanced and Balanced. A building with one slot, such as the Bunker, fires Balanced's weapon (Gilad, 2026-12-20). |
-| 3379 | Balanced automatic takes the best all-rounder: the weapon whose weaker side, its soft damage per second or its hard damage per second through the enemies' vehicle armor, is strongest, a tie going to the higher average of the two, then by name, so a building with one slot can hurt both kinds; not weighed by the enemies' mix (A), nor the best average (C), which can pick a weapon that hurts one kind only. At peace through no armor. Amends 3374 (Gilad, 2026-12-20; B of Claude's three). |
+| 3379 | Balanced automatic takes the best all-rounder: the weapon whose weaker side, its soft damage per second or its hard damage per second through the enemies' vehicle armor, is strongest, a tie going to the higher average of the two, then by name, so a building with one slot can hurt both kinds; not weighed by the enemies' mix (A), nor the best average (C), which can pick a weapon that hurts one kind only. At peace through no armor. Amends 3374 (Gilad, 2026-12-20; B of Claude's three). [Amended by 3796: the weaker side of its reference fights.] |
 | 3380 | No godsight: an empire counts only the enemy forces its own ground fights have met. When a fight starts, a squad joins one or a combat building is finished during it, and every 5 s while it lasts, each empire there notes every squad of an empire it is at war with, soldiers or a vehicle with its armor, and an invader notes each combat building standing there, each once per fight whether its squads or its buildings fought it; a squad that leaves and lands again is met again. It keeps the last 30 per enemy, saved with the empire; factions are neither noted nor note. The building picks' vehicle armor and the AI's heavy teams read only what it remembers of the empires it is at war with now: before it has met anything of them, 0.75 armor (5 since step 4c part 4, on the new scale), and one heavy team as at peace. Replaces the count of every squad on the enemies' planets and ships (3093, 3114); the share, armor and heavy-team count saved with the empire go, worked out again at load from what it met (Gilad, 2026-12-20; option 2 of Claude's two, with its four parts). |
 | 3381 | A unit backs away from its target at half its speed while the target is nearer than where the unit stops, its weapon's effective range if its team closes in and its max range if not, until the target is that far again. Only from a target that can walk in, a unit with a weapon and a speed above 0: one that never moves does not try to come closer, and neither does a building. It fires on the move as it does, losing the moving-fire penalty unless guided or `Stabilized`; it never backs into the staging area or off the field, and stands where it can back no further. Only its first weapon's target counts; a squad's strength does not count it, the reference fight's target standing still (Gilad, 2026-12-20). [Amended by 3383: not while the target is within 10. Amended by 3386: at three quarters of its speed.] [Amended by 3769: the rating's reference fight backs away as the field does.] |
 | 3382 | No miss sounds in ground combat: a shot that misses still sounds as it is fired, but makes no sound where it lands, on the field and on the grid. The `sd_troop_attack_miss` sound stays in the audio list for mods (Gilad, 2026-12-20). |
@@ -1569,7 +1595,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3464 | The squad strength rating and the AI's choice of armor and gear count armor against a reference shot of the new scale, one for each kind of target: 12 against soldiers and 60 against vehicles. The squad references scale with the new HP and damage, 200 HP and 10 damage a second, when the vanilla values come in, so a fresh Space Marine squad keeps its rating (Gilad, 2026-12-21). [Amended by 3517: with part 4's values it rates about 26, and that stands.] |
 | 3465 | A hit no stronger than the armor is deflected, and only a critical hit skips armor; so the rating counts what of the reference shot gets past the armor plus its critical hits, 5% of shots, at full damage, in place of letting a tenth of any shot through (Gilad, 2026-12-21). |
 | 3467 | The Heavy Disruptor, an infantry gun against vehicles and combat buildings, comes with Massive Disruptors for every race (Gilad, 2026-12-22, from the balance sheet). |
-| 3468 | Its numbers are the sheet's: soft 10, hard 70, armor piercing 2, crit 7%, shield pen 5%, hit 55%, every 3.5 s, shots at 200, range 35-65, slowing its carrier by 0.5, cost 9, combat buildings first, with the `heavydisruptor` sound and a green tracer (3505, 3506, 3513) (Gilad, 2026-12-22). |
+| 3468 | Its numbers are the sheet's: soft 10, hard 70, armor piercing 2, crit 7%, shield pen 5%, hit 55%, every 3.5 s, shots at 200, range 35-65, slowing its carrier by 0.5, cost 9, combat buildings first, with the `heavydisruptor` sound and a green tracer (3505, 3506, 3513) (Gilad, 2026-12-22). [Amended by 3798: it aims at no target first; by 3800: soft 15, range 55-70.] |
 | 3469 | The beam rifles are all-rounders: the Fusion Beam Rifle's hard damage 30 and the Phasor Beam Rifle's 40 a second (Gilad, 2026-12-22). |
 | 3470 | A: a weapon goes for vehicles first when its hard damage is above 5 times its soft, the strength rating's reference shots, 60 against 12, and for soldiers first when below; right on the line, as before. Amends 3375 (Gilad, 2026-12-22, over hard above soft). |
 | 3471 | A squad's size is its troop type's `TeamCount`, in place of `Soldiers` and `UnitCount`: 4 soldiers a team and 1 vehicle a team, 3 teams when left out. Every soldier fires at his weapon's own rate and pays for his gear in full, and a soldier whose type gives no `UnitHP` has 20, a ground vehicle 200 and an airborne one 120, in place of the HP from `Strength` (Gilad, 2026-12-22). |
@@ -1625,7 +1651,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3521 | From the balance sheet's new Buildings tab, the combat buildings: HP 800 on the Outpost and the Ion Cannon, 1500 on the Bunker, 1000 on the Military Outpost, 400 on the Colony Shield and the Corvette Launch Pad, 900 on the Gun Emplacement, the Heavy Autocannon and Cloud Peak, 600 on the Frigate Launch Pad, 1200 on the Planetary Shield, 800 on the System Defence Torpedo and 2000 on the Capital City; armor 20 and AP resist 2 on the Bunker, armor 10 on the Military Outpost, armor 7 and resist 1 on the Gun Emplacement, armor 10 and resist 1 on Planet Fortification; one weapon slot on each shield building, firing the Basic Cannon by default, and 5 on the Capital City, so there are 5 slots to set (Gilad, 2026-12-22). |
 | 3522 | A: every shield penetration bonus of an empire reaches its ground weapons as its ship weapons, the bonuses for a weapon's tags too, so Phased Ordnance's 35% reaches the kinetic ground weapons, the Basic Rifle included; the Armory shows the total in gold. Settles how 3503 reads (Gilad, 2026-12-22, over only the empire-wide bonus or none). |
 | 3523 | A: a combat building's ground fire delay is its weapon's divided by its planet's level and by its share of HP left, never longer than the weapon's own, as its space weapon's is (Gilad, 2026-12-22, over the level alone or a gentler scale). |
-| 3524 | A: the strength rating and the AI's picks keep counting no shield penetration until the AI-only galaxy probe shows whether it matters (Gilad, 2026-12-22). |
+| 3524 | A: the strength rating and the AI's picks keep counting no shield penetration until the AI-only galaxy probe shows whether it matters (Gilad, 2026-12-22). [Settled by 3790: the reference fight rolls it since 4b2a, and the building weapon picks count it.] |
 | 3525 | Landing injuries become air defense: assault shuttles and troop shuttles land in the staging area under a barrage of fire, and some may be destroyed, by the level of the air defense. The high-level idea; its design to follow (Gilad, 2026-12-22). |
 | 3526 | Health bars show only when they are not full: a unit's once it has lost HP, its shield bar once its shield is not full (Gilad, 2026-12-22). |
 | 3527 | In a fight a combat building that has lost HP shows a health bar under it, in its owner's color, as a unit does (Gilad, 2026-12-22). |
@@ -1782,7 +1808,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3723 | B: the crafts are rendered with the camera 20 degrees above the field, as the units are seen from the side and a little from above; over A, 10 degrees, and C, 30 (Gilad, 2026-12-25, from the preview sheet). |
 | 3724 | B: on the field a shuttle is drawn 14 units long and a single troop ship 20, from pictures rendered large enough to be resized in the game without losing quality, with a black outline as the troops have, and the crafts come in from high above and ease down to land; over A, 20 and 28, and C, the models' own ratio, a troop ship 72 (Gilad, 2026-12-25, from the preview sheet). [The pictures are 256x256 since 3743, the field drawing the troops' outline round them; drawn 7 and 10 since 3749.] |
 | 3725 | A: a shot-down craft's wreck is its own model rendered tipped onto its side and burnt dark, as the rubble was, in place of 3703's three wrecks for every race; over B, those three (Gilad, 2026-12-25). [Replaced by 3730.] |
-| 3726 | Vanilla's intercept chances, from the sheet of 3707: the Gun Emplacement 10%, the Planetary Shield 10% and the Planet Fortification 20%; the World Bubble none, having no weapons (3708), its landing injuries going with the rest. A planet with two Gun Emplacements and a Planetary Shield intercepts 30% of the crafts of level 0 squads, 24% at level 4 (Gilad, 2026-12-25). |
+| 3726 | Vanilla's intercept chances, from the sheet of 3707: the Gun Emplacement 10%, the Planetary Shield 10% and the Planet Fortification 20%; the World Bubble none, having no weapons (3708), its landing injuries going with the rest. A planet with two Gun Emplacements and a Planetary Shield intercepts 30% of the crafts of level 0 squads, 24% at level 4 (Gilad, 2026-12-25). [Amended by 3804: the Military Outpost 5% and the Capital City 20%.] |
 | 3727 | A: the colony screen's building info gives a building's intercept chance, so the player sees which buildings intercept; over B, the planet panel's total only (Gilad, 2026-12-25). |
 | 3728 | B: transporters waiting for the shields have no test, vanilla having no troop transporter; over A, a test with a transporter module made for it (Gilad, 2026-12-25). |
 | 3729 | The field paints a craft in its empire's hull color when the empire wears its colors, as its model is painted in space: each picture comes with a paint mask rendered from the model's own tint map (`_t`), and the paint is the shader's (Gilad, 2026-12-25). |
@@ -1818,7 +1844,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3759 | C: a hit comes 0.5 to 4 s into the approach, in place of 3716's 1.5 to 4, so the explosions reach farther across the field: by 1.5 s the easing craft has crossed two thirds of it, and every hit bunched up low over the staging area; over A, a point picked evenly along its way, the time following, and B, the same window with less easing (Gilad, 2026-12-25, from the game). |
 | 3760 | The crafts trail more engine smoke in flight, 40 puffs a second at a size of 1, in place of 24 at 0.4, and raise a bigger cloud as they land and lift off, 24 puffs of dust at 1.2, in place of 12 at 0.7, with 10 puffs of smoke (Gilad, 2026-12-25, from the game). |
 | 3761 | Half the crafts the roll hits crash and half blow up in the sky, in place of 3734's quarter and three quarters (Gilad, 2026-12-25, from the game). |
-| 3762 | A: a craft on the field sounds an engine winding down as it starts coming in, the ShipSlow sound (`sd_craft_coming_in`), and an engine roaring up as it lifts off, the first 6 s of the Afterburner sound fading over the last 2, which once stood in for a recovered derelict's sound, back as `Ground/sd_craft_lift_off.m4a` (`sd_craft_lift_off`); only while the field is shown, for a craft first seen as it starts, once a craft, and not again within 1 s, so crafts moving together sound once (Gilad, 2026-12-25, his idea; over B, the successful salvage's sound at lift-off). |
+| 3762 | A: a craft on the field sounds an engine winding down as it starts coming in, the ShipSlow sound (`sd_craft_coming_in`), and an engine roaring up as it lifts off, the first 6 s of the Afterburner sound fading over the last 2, which once stood in for a recovered derelict's sound, back as `Ground/sd_craft_lift_off.m4a` (`sd_craft_lift_off`); only while the field is shown, for a craft first seen as it starts, once a craft, and not again within 1 s, so crafts moving together sound once (Gilad, 2026-12-25, his idea; over B, the successful salvage's sound at lift-off). [Amended by 3805: the Afterburner from 2 s to 6 s, louder.] |
 | 3763 | A: each race's designs follow its lore: the Terrans balanced, the best rifle with a rocket team, armor and a medkit; the Kulrathi close assault, plasma, heavy armor and Jump Jets; the Vulfen a fast pack, Jump Jets, light armor and rail rifles; the Draylok long-range precision, Scopes, photon and rail rifles, keeping their distance; the Ralyeh energy weapons and shields; the Opteris a machine hive, kinetic and magnetic weapons, heavy plates, Stabilizers and Repair Kits; the Pollops regrowth, healing kits and armor; the Cordrazine heavy firepower, two heavy teams a squad and the War Orb with two cannons (Gilad, 2026-12-25, over B by weapon family and C the same for every race). |
 | 3764 | A: three tiers, early up to a tech cost of about 550, mid up to about 1500 and late from 2600 (Gilad, 2026-12-25, over B four and C one for each rifle). |
 | 3765 | A: one mixed design a tier: soldiers with one heavy team, vehicles with a gun for buildings and airborne crafts one weapon of each kind (Gilad, 2026-12-25, over B two versions and C no heavy teams). |
@@ -1841,7 +1867,39 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3782 | Saturn's executable is code-signed, so antivirus programs do not flag it (Gilad, 2026-12-25). |
 | 3783 | B: the airborne race designs carry one weapon of each kind, as 3765 says: the Multibarrel Cannon, the only airborne gun that aims at units before buildings, beside one anti-armor gun of the race's own, in either slot, the Multibarrel serving every race as the rocket team serves every race's soldiers; the search had given them two of the same gun. Found checking the designs before their commit (Gilad, 2026-12-25, over A, keeping two of the same gun and amending 3765). |
 | 3784 | B: the Pollops' designs wear armor and a healing kit, as their lore says (3763), where 3774's open gear had made all nine the same as the Terrans'; their soldiers now differ, while their ground vehicles and early and mid airborne crafts, the Terrans' already wearing both, stay alike. Found checking the designs before their commit (Gilad, 2026-12-25, over A, leaving them alike). |
-| 3785 | A: the mixed airborne designs are kept though 18 of the 24 rate under two thirds of the automatic design, which the AI then builds in their place (3776): the Multibarrel's small hits lose more to armor, and the reference fight holds no building, so a gun's aim at buildings first, what the mix is for, never counts. 4c weighs a building in the reference fight, which would weigh the soldiers' rocket team too (Gilad, 2026-12-25, over B, back to two of the same gun with 3765 amended, and C, a building in the reference fight first). |
+| 3785 | A: the mixed airborne designs are kept though 18 of the 24 rate under two thirds of the automatic design, which the AI then builds in their place (3776): the Multibarrel's small hits lose more to armor, and the reference fight holds no building, so a gun's aim at buildings first, what the mix is for, never counts. 4c weighs a building in the reference fight, which would weigh the soldiers' rocket team too (Gilad, 2026-12-25, over B, back to two of the same gun with 3765 amended, and C, a building in the reference fight first). [Since 3798 no vanilla weapon aims at buildings first, and 3795 keeps the reference fight without a building.] |
+| 3786 | A: step 4c starts with the rating's questions, with 4b2a's duel probe: the Spider Tank against the Space Marines (3557), late tanks tying at the end of the tech tree, and a building in the reference fight (3785), since a building would change which designs the AI builds; then the probe's ground measures, the galaxy runs and the findings, each fix its own decision. B ran the galaxies first (Gilad, 2026-12-25). |
+| 3787 | A: the AI-only game probe (`UnitTests/Probes/AiGameProbe.cs`) counts ground combat for each AI empire, committed with 4c so a mod can probe it too: squads landed on enemy planets, landing crafts rolled and shot down with the chance they faced (3706, 3777), ground fights won and lost attacking and defending and how long they last, squads lost and their strength, squads fielded by kind and by design, a race design or the automatic one, wounded squads waiting on their planets to heal before they launch and for how long (3638), and troops asked for an invasion against troops landed. B kept them in a copy outside the repo (Gilad, 2026-12-25). |
+| 3788 | A: the galaxy runs play four sides, 20 galaxies of 1,500 turns each: this branch; with 3335 B, the AI's ship-technology check reading every type a technology has; with `AutomaticTroopDesignGain` 0, the AI building whichever design rates stronger, to see whether the race designs that lose their duels cost it planets; and Jupiter's `main` on its own galaxies, Saturn loading only its own save version, for planets, wars and losses. B left out Jupiter, C played this branch and 3335 B only (Gilad, 2026-12-25). |
+| 3789 | A: the galaxies are the probe's own, Medium, 5 AIs and Brutal with the player locked out, the locked-out race rotating through the eight galaxy by galaxy, so every race's designs are measured, the Terrans' too. B always locked out the Federation (Gilad, 2026-12-25). |
+| 3790 | A: the AI's building weapon picks count shield penetration against the shields of the enemies it has met, which settles 3524: since 4b2a the reference fight rolls it, so the squads' rating, the Doctrine and refits count it already. B left the building picks without it (Gilad, 2026-12-25). |
+| 3791 | A: the note that an AI kept fleet's troops aboard are rounded down (`MilitaryTask_KeptFleets.cs`) leaves 4c's list: the troops needed are a whole number, so taking off the troops aboard rounded down asks for what rounding the shortfall up asks, as gathering troops does since 4b2a, whose change only moved its loop's stop by less than a point. The extra squad the pool's troop pick always adds (`FleetShips.GetTroops`) waits for the probe's troops asked against landed (Gilad, 2026-12-25). |
+| 3792 | A crashed craft's wreck keeps its heavy smoke, 10 puffs a second half as large again, until the fight ends, where a vehicle's wreck thins to a wisp (3283) (Gilad, 2026-12-25). |
+| 3793 | Each crashed craft's wreck lies at its own angle, from -45 to 45 degrees about the point where it touches the ground, the same each time it is drawn (Gilad, 2026-12-25). |
+| 3794 | After the duels, one galaxy on this branch is played first, to catch problems early, then the 20-galaxy runs (Gilad, 2026-12-25). |
+| 3795 | A: the reference fight holds no building. On the field one unarmed combat building, a Gun Emplacement with no weapons, decided the race designs' duels against the automatic design for whoever defended: the defender won 155, 194 and 204 of 240 for soldiers, ground and airborne vehicles, the attacker 25, 8 and 13, where an empty field gave the defender 136, 142 and 59 and the attacker 85, 56 and 41, as the attacker's cannons and rockets shot the building first, the airborne designs' Multibarrel bringing no edge of its own; a building in the reference fight would rate every squad as an attacker. B put one on the reference enemy's side (Gilad, 2026-12-25). |
+| 3796 | A: the AI's and the automatic settings' building weapon picks compare reference fights in place of damage a second: a building armed with the weapon alone, at full health, with the median health, armor and AP resist of the game's armed combat buildings, against the empire's reference soldiers, ground vehicles and airborne vehicles, with the armor, AP resist and shields of the enemies met at war, so they count shield penetration with its recharge, soldiers' armor, AP against resist and the enemy firing back, as the squads' rating does (3790); a tie goes to the better other side before the name, so where nothing gets through the armor of the vehicles met, Vehicle automatic takes the best against soldiers. B scaled the damage a second by how much of the enemy's shield a weapon gets past (Gilad, 2026-12-25). |
+| 3797 | A: late tanks tying against soldiers is settled as a rating question: at the end of the tech tree no tank weapon gets through the reference soldiers' 25-point shields, every one rating 22.6 against them and dying untouched, as late tanks lost all 20 field duels against late shielded soldiers in 4b2a; the tank's weapon is picked against vehicles, the Hypervelocity Cannon, and no weapon and gear pair rates above the automatic design. That late tanks cannot hurt shielded soldiers goes to the balance pass. B looked for a fix in 4c (Gilad, 2026-12-25). |
+| 3798 | Gilad's sheet paste of 2026-12-25 (baseline 2026-12-23a): the Rocket Launcher, the Heavy Disruptor, the Heavy Laser, the Plasma, Photon, Hypervelocity and Polaron Cannons, the Autocannon, the Mass Driver and the Remnant Pulse Cannon aim at no target first, their `GroundTarget` left out, so each aims as such a weapon does (2968 A): within its reach a building stands one chance among the units there, and a unit with nothing in reach goes for the nearer of a squad or a building, where they shot combat buildings first; the rifles, the Basic Cannon and the Multibarrel Cannon still aim at troops first. Sheet baseline 2026-12-25a (Gilad, 2026-12-25). |
+| 3799 | A ground weapon's shot explodes on the field when its `ExplosionRadius` is above 0, as a ship weapon's does, or when it is a missile, a torpedo or a bomb, where aiming at buildings first made it explode until 3798; the ten weapons of 3798 get 5, as vanilla's bombs have since 3692, so the field looks as before, and the balance sheet gains the field for Gilad to set (Gilad, 2026-12-25, over A, a new field, B, every weapon only vehicles carry, and C, rockets alone). [Amended by 3800: the sheet sets each radius, and the Heavy Laser, the Plasma Cannon and the Polaron Cannon explode no more; by 3803: the explosion's size follows the radius; by 3807: the shot bursts on the units around it.] |
+| 3800 | Gilad's sheet paste of 2026-12-26 (baseline 2026-12-25b): the Rocket Launcher reaches 75 at most; the Heavy Disruptor does 15 soft damage at a range of 55-70; the Magrail Rifle's range is 30-60; the Plasma Cannon does 15 hard damage at a range of 20-35; the Remnant Pulse Cannon does 13 soft damage; the Photon Cannon fires every 3 s, the Hypervelocity Cannon every 2 s and the Polaron Cannon every 0.8 s; the Wyvern Talons do 12 soft damage; and the explosion radius is 6 for the Rocket Launcher and the Mass Driver, 7 for the Heavy Disruptor and the Photon Cannon and 8 for the Remnant Pulse Cannon, while the Heavy Laser, the Plasma Cannon and the Polaron Cannon have none, their `ExplosionRadius` left out, so their shots no longer explode on the field (3799). Amends 3468 and 3799. |
+| 3801 | A: an infantry squad's main teams carry a weapon that aims at troops first whenever the body can carry one, in the reference picks and in the automatic design, and the heavy team any weapon that does not aim at troops first; since 3798 the Rocket Launcher and the Heavy Disruptor, aiming at anything, could be a main weapon, and every automatic Mk I and Mk II soldier design came out three Rocket Launcher teams, where it had two Plasma Thrower or Photon Rifle teams and a rocket team. A body that can carry no weapon aiming at troops first takes the best that does not aim at buildings first, as before. Amends 3374 (Gilad, 2026-12-26, over B, the all-rocket squads the fights rate strongest, and C, the Rocket Launcher and the Heavy Disruptor aiming at buildings first again; from 4c part 1's review). |
+| 3802 | A: the reference picks give a vehicle whose main weapon does not aim at troops first the best weapon that does in its other slots, and one whose main weapon aims at troops first the best that aims at buildings first, either taking a weapon that aims at anything when none fits; since 3798 a main weapon aiming at anything got a second that did not aim at troops first, so the reference airborne vehicles had lost the Multibarrel Cannon. Amends 3374 (Gilad, 2026-12-26, over B, as it was; from 4c part 1's review). |
+| 3803 | A: a shot's explosion on the field, its particles, flash, smoke and fire, grows with its weapon's `ExplosionRadius`, its size the radius over 5, so 5 keeps 3799's look and 8 is 1.6 times as big; a missile, a torpedo or a bomb with none, and a critical hit or a kill by a weapon with none, explode at the size of 5. Amends 3799 (Gilad, 2026-12-26, over B, one size whatever the radius; from 4c part 1's review). |
+| 3804 | Gilad's sheet paste of 2026-12-26 (baseline 2026-12-26b), the sheet's buildings showing their `InterceptChance` in place of the landing injury that 3698 ended: the Military Outpost intercepts 5% and the Capital City 20%, both armed, so every homeworld starts with 20%. Amends 3726. |
+| 3805 | A: a craft's lift-off sound is cut from the Afterburner sound from 2 s to 6 s, fading over the last 1.5 s, at volume 0.4 like its coming in, so its roar comes during the 2 s it takes to climb away; 3762's first 6 s began 14 dB under the roar and reached it 2.75 s in, after the craft had gone, at volume 0.3, and Gilad could not hear it in the game. Amends 3762 (Gilad, 2026-12-26, over B, the old cut at volume 0.5, and C, the medium afterburner's first 4 s). |
+| 3806 | C: the race designs' search of 4b2 runs again once Gilad's balance pass on the weapons settles, before the first Saturn galaxy of 3794: since 3800's numbers and 3801-3802 the automatic design rates 50% above 46 of the 72, where it was 23, and in 20 duels each 6 race designs win clearly and 41 lose clearly (Gilad, 2026-12-26, over A, now, and B, left to the AI's choice of 3776). |
+| 3807 | Gilad's rule: a ground weapon with an `ExplosionRadius` hurts the units near where its shot lands, every unit within the radius taking the same damage, with no falloff, less 7% for each level of its squad, while the shot's target takes its full damage, on a field of 200 x 120 (Gilad, 2026-12-26). Amends 3799, under which the radius was a look only. |
+| 3808 | B: a burst hits everyone in its radius, the shooter's own side and its allies too (Gilad, 2026-12-26, over A, only the units of empires at war with the shooter, as a bomb's). [Amended by 3820: no friendly fire at all.] |
+| 3809 | Gilad: a burst on a hit airborne vehicle hits airborne units only, and on a hit ground unit ground units only, over A, the kinds the weapon can hit, and B, everyone; a shot at a building and a miss burst on the ground, so on ground units, and a unit in the staging area is spared, as from bombs and shots (Gilad, 2026-12-26). |
+| 3810 | A: each unit a burst reaches takes the shot's soft damage if a soldier and hard if a vehicle, with the shooter's techs and level, less its squad's level's cut, through its own shield, with a shield-penetration roll of its own, and its armor, never as a critical hit; a burst that finishes off a squad at war with the shooter levels the shooter up as a kill by its shot would (Gilad, 2026-12-26, over B, past shields and armor). |
+| 3811 | A: combat buildings take no burst; a shot at one bursts where it lands on the building's edge, on the units there (Gilad, 2026-12-26, over B, the combat buildings in the radius taking hard damage too). |
+| 3812 | B: a miss bursts too, on the ground 6 beside its target across the line it came along, the side picked by the fight and saved with a shot in flight, so the field draws its explosion where it burst; a miss by a weapon with no radius still lands as dust (Gilad, 2026-12-26, over A, only hits). [Amended by 3818: a burst's miss lands its radius plus 1 beside its target, beyond its own reach of it, and any other miss 5 beside.] |
+| 3813 | A: the reference fight counts bursts: a hit also reaches the share of the other units on the target's ground or in its air that the burst covers, its radius squared over 8 squared, 8 being how far from their spot a squad's units stand as a fight starts, at most all, and a miss that share of every unit on the ground, each at the burst's damage less its level's cut, through armor and shields as a hit, never critical; the shooter's own side is never near enough to count. In 3767's 14 calibration pairings, 20 field duels each, it picks the winner in 11, calls even one the duels give 15 to 5 and misses two, where the same rating blind to bursts picks 10 and misses three: photon rifle squads with a Heavy Disruptor keeping their distance win 17 to 3 against the same closing in, which it rates 14% stronger and the blind rating twice as strong, and Polaron tanks beat Autocannon tanks 20 to 0, the Autocannon's burst lifting it against the reference soldiers in a duel of tank against tank (Gilad, 2026-12-26, over B, the rating blind to bursts until 4c). [Amended by 3818 and 3819: a miss's share leaves out a target on the ground, as a hit's does, and the radius is the one the empire's technologies widen.] |
+| 3814 | A: the Armory's Active Item panel lists a bursting weapon's explosion radius after its max range, its rows closing up from 22 px so a weapon with more of them still fits the panel at 1680x1050; the research screen's tooltip for a ground weapon says how far its shots burst; and the Codex's Squads entry gains a sentence on bursts, English only; text ids 7674 and 7675 (Gilad, 2026-12-26, over B, no new text). [Amended by 3819: the Armory's radius is the one the player's technologies widen, in gold when widened, the research screen's the base one.] |
+| 3818 | Gilad: a miss by a weapon that bursts lands just beyond its own burst's reach beside its target, its explosion radius plus 1, so its burst never reaches the shot's target, and a miss by any other weapon lands 5 beside it, where both landed 6 beside; the reference fight's miss leaves out its target on the ground as a hit does. Found by the review of 3807-3814: at 6, a miss by a weapon of radius 7 or 8 always hurt its target, as hard as a hit but never critical, and one of radius 6 did as the rounding of its angle fell, while the texts said every other unit (Gilad, 2026-12-26, over A, sparing the target, and B, hurting it with the texts reworded). |
+| 3819 | B: the empire's explosion radius technologies widen a ground weapon's burst as they do a ship weapon's, each of its tags adding its bonus share of the radius: the burst's reach, where its misses land, the reference fight's share and its explosion's size on the field; the Armory shows the widened radius in gold and the research screen the base one, and the Codex's Squads entry says so (Gilad, 2026-12-26, over A, leaving them out and saying so). |
+| 3820 | Gilad: no friendly fire at all: a burst hurts only the units of empires at war with the shooter, never the shooter, its own side or its allies (Gilad, 2026-12-26). Amends 3808. |
 
 ## How ground combat worked before Saturn
 
@@ -2821,12 +2879,12 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     `clear_shadows.py` took dark pixels) and burnt by `rubble_textures.py` into `Textures/GroundCombat/rubble1-3`.
 - [ ] **4b. Air defense** in place of landing injuries (3525, 3529), designed 2026-12-24 and 25 (3698-3709, 3715-3719,
   3722-3740, 3742-3761):
-  - A building's intercept chance in percent, a new field, adds to its planet's, only armed standing buildings
-    counting, at most 75% (3699, 3700, 3708, 3709); vanilla's Gun Emplacement 10%, Planetary Shield 10% and Planet
-    Fortification 20% (3707, 3726). Every hostile landing craft, an assault shuttle or a single troop ship, rolls once
-    against it as its approach starts, less 5% of it a level of its squad, and a hit destroys the craft and its squad
-    0.5 to 4 s into the approach (3698, 3709, 3716, 3759). Transporters are not intercepted but beam troops down only
-    once the planet's shields are down (3698). `InvadeInjurePoints` goes.
+  - A building's intercept chance in percent, a new field, adds to its planet's, only armed standing buildings counting,
+    at most 75% (3699, 3700, 3708, 3709); vanilla's Military Outpost 5%, Gun Emplacement 10%, Planetary Shield 10%,
+    Planet Fortification 20% and Capital City 20% (3707, 3726, 3804). Every hostile landing craft, an assault shuttle or
+    a single troop ship, rolls once against it as its approach starts, less 5% of it a level of its squad, and a hit
+    destroys the craft and its squad 0.5 to 4 s into the approach (3698, 3709, 3716, 3759). Transporters are not
+    intercepted but beam troops down only once the planet's shields are down (3698). `InvadeInjurePoints` goes.
   - On the field an attacker's craft comes in from the right and from high above for 5 s, easing down and turning its
     front toward the camera, lands in the staging area with its squad held aboard, waits 1 s and takes 2 s to take off
     straight up, with no interception then; a single troop ship flies the same, spent in space as its squad lands (3701,
@@ -2891,19 +2949,26 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   and a test that each loads for the AI. The search, its results and the sheet are in
   `BlackBoxPlus-references\previews\phase6-rating\final`. The probe then reports, by race, how often the automatic
   design wins.
-- [ ] **4c. The AI-only galaxy probe** (2969 A, 3532), once bombing and air defense are in: an all-AI galaxy run
-  before and after the AI's ship-technology check reads every type a technology has (3335 B), and whether the
-  strength rating and the AI's picks should count shield penetration (3524). Moved from phase 5, step 4. With it, the
-  AI's balance notes from phase 5 under Open (3557): armor piercing counted only in its building weapon picks, the
-  average AP resist it compares with, its troop estimates ignoring armor and gear, and its
-  `LeastTroopStrengthOffEnemyPlanets` of 40 now buying three squads; and the Spider Tank and Space Marines duel
-  measured again with the numbers of phase 5's balance pass. Also how long the AI's wounded squads on its planets
-  wait to heal fully before they launch, twice as long with the planet's 10 HP heal (3638). From 4b2a and 4b2: late
-  tanks tying again at the end of the tech tree against reference soldiers without shields; whether the reference fight
-  should hold a building, so that a gun's aim at buildings first counts (3785); the race designs that lose their duels
-  against the automatic design while the rating calls them even; the AI's expected losses counting the planet's
-  intercept chance where a troop ship faces 5 points more (3777); and an AI kept fleet's troops aboard still rounded
-  down to a whole number (`MilitaryTask_KeptFleets.cs`), as gathering troops did before 4b2a.
+- [ ] **4c. The AI-only galaxy probe** (2969 A, 3532), once bombing and air defense are in, in this order (3786): first
+  the rating's questions with 4b2a's duel probe, done: the Spider Tank now wins all 60 duels against Space Marines with
+  phase 5's numbers, rated 31.6 against 17.7 (3557); late tanks tie against the reference soldiers because no tank
+  weapon gets through their shields, as on the field, left to the balance pass (3797); and the reference fight holds no
+  building (3795), as a building on the field decided a duel for its defender, the attacker's cannons and rockets
+  shooting it first, which 3798 ends. With them the AI's building weapon picks compare reference fights, counting shield
+  penetration (3790, 3796). Then the probe's ground measures (3787), one galaxy on this branch to catch problems early
+  (3794), before it the race designs' search of 4b2 run again once the balance pass on the weapons settles, the
+  automatic design rating 50% above 46 of the 72 since 3800-3802 (3806), and 20 galaxies of 1,500 turns on four sides:
+  this branch, with 3335 B, with `AutomaticTroopDesignGain` 0 and Jupiter's `main` (3788), the locked-out race rotating
+  through the eight (3789). Then the findings, each fix its own decision. 4b2a settled 3524 and most of the AI's balance
+  notes from phase 5 under Open (3557): the rating counts shield penetration, armor piercing against AP resist, armor,
+  gear and shields. Still to weigh: the AI's typical squad strength, which sizes its invasions, rating each body's
+  default loadout by the formula (`Empire.GetTypicalTroopStrength`); the average AP resist of the enemies met that the
+  building picks and the reference enemies compare with; the AI's `LeastTroopStrengthOffEnemyPlanets` of 40 now buying
+  three squads, and the extra squad the pool's troop pick always adds (3791); how long the AI's wounded squads on its
+  planets wait to heal fully before they launch, twice as long with the planet's 10 HP heal (3638); the race designs
+  that lose their duels against the automatic design while the rating calls them even, and by race how often the
+  automatic design wins; and the AI's expected losses counting the planet's intercept chance where a troop ship faces 5
+  points more (3777).
 - [ ] **4d. Performance** (3561), the phase 5 PR review's notes, on a full field of 35 squads a side:
   - Ground weapons and pieces looked up by name for every unit every tick (`Troop.SpeedOf`, `UnitWeapon`,
     `HealInFight` for every wounded squad, a beam's weapon each tick): resolve them once per unit, or keep the stats
@@ -3034,6 +3099,9 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     rated the same way (3772), and the automatic design is the loadout that rates strongest (3771). The squad strength
     tooltip (`TroopStrengthTip`) and the Doctrine's three automatic settings (`DoctrineBalancedTip`,
     `DoctrineInfantryTip`, `DoctrineVehicleTip`), English only, were rewritten in 4b2a and are off this list.
+  - Squads and Weapons (`CodexGroundCombatSquadsText`), "Weapons": which weapons aim at troops first and which at a unit
+    or a building alike, English only, was rewritten in 4c part 1 for 3798, with a sentence on bursts added for 3814,
+    and is off this list.
 
   From phase 5, step 3f (found 2026-12-20):
   - The Battle (`CodexGroundCombatBattleText`), "Combat buildings": "Its weapon slots fire the vehicle weapons its
@@ -3203,9 +3271,12 @@ draws), of which one tile is about 137 x 108 px; building icons of 48 and 64 px 
 with 2880 A, the weapons' projectile art and sounds.
 
 Nothing open. Notes for later:
-- Shield penetration (3524): the strength rating and the AI's weapon and piece picks count no shield penetration, so
-  the Polarons' 100% is worth nothing there. Left until the AI-only galaxy probe, in phase 6 (3532), shows whether
-  it matters.
+- Shield penetration (3524): settled by 3790. The reference fight rolls it since 4b2a, so the strength rating, the
+  automatic designs and refits count the Polarons' 100%, and step 4c of phase 6 has the AI's building weapon picks count
+  it against the shields of the enemies met.
+- Balance pass, late tanks (3797): at the end of the tech tree no tank weapon gets through the 25-point shields of the
+  soldiers a tank meets, the rating giving every one the same 22.6 against them, and late tanks lost all 20 field duels
+  against late shielded soldiers in phase 6's 4b2a, with an Autocannon or a Hypervelocity Cannon.
 - Balance pass, armor (5a, 3167-3174), for phase 6, step 4c (3557): the AI values armor piercing only in its
   building weapon picks, where the technologies raise the kinetic vehicle weapons'; its squad weapon pick, its refit
   rating and squad strength ignore it, and a piercing weapon's cost does not count it. With both secret armor piercing

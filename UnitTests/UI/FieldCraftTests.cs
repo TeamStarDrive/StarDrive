@@ -17,9 +17,10 @@ namespace UnitTests.UI;
 /// in from high above, an attacker's from the right and a defender's from the left, easing down onto its spot and turning
 /// toward the camera, and takes off straight up; the interceptors fire flak into the sky at an attacker's craft while it
 /// comes in; a craft hit in the sky falls from where it was hit onto its fall spot, or blows up into burning pieces that
-/// fade away; one that crashed leaves its wreck burning where it fell until the fight ends. Each craft is its race's, the
-/// Terran's for a race with none, painted in its empire's hull color as its model is in space. A craft's engine winds down
-/// as it comes in and roars up as it lifts off, crafts moving together sounding once (3762).
+/// fade away; one that crashed leaves its wreck where it fell, at its own angle, burning and then smoking heavily until the
+/// fight ends (3792, 3793). Each craft is its race's, the Terran's for a race with none, painted in its empire's hull color
+/// as its model is in space. A craft's engine winds down as it comes in and roars up as it lifts off, crafts moving
+/// together sounding once (3762).
 /// </summary>
 [TestClass]
 public class FieldCraftTests : StarDriveTest
@@ -231,15 +232,35 @@ public class FieldCraftTests : StarDriveTest
         View.StepFigures(10.0);
         ZoomedTileView.StandingBuilding shown = View.Standing.First(s => s.Ruin.Wreck);
         Assert.IsTrue(shown.X == fall.X && shown.Y == fall.Y && shown.Building == null, "the field draws it there");
+        Assert.IsTrue(shown.Tilt != 0f && shown.Tilt == ZoomedTileCrafts.WreckTilt(wreck.Id), "at its own angle");
         View.Shots.Update(10.0);
         AssertEqual(1, View.Shots.Fires.Count, "burning");
-        Assert.IsTrue(View.Shots.Fires[0].Wreck && View.Shots.Fires[0].At.X == fall.X, "as a wreck burns, then smokes");
+        ZoomedTileShots.Fire fire = View.Shots.Fires[0];
+        Assert.IsTrue(fire.Wreck && fire.At.X == fall.X, "as a wreck burns, then smokes");
+        AssertEqual(0.0001f, 10f * fire.Size, ZoomedTileShots.SmokePerSecond(fire, 10.0 + 600.0),
+                    "its smoke staying heavy while the fight lasts, where a vehicle's wreck thins to a wisp");
 
         Assert.IsTrue(Homeworld.Troops.TryRemoveTroop(raiders), "setup: the raiders leave");
         Assert.IsFalse(GroundFight.Update(Homeworld, 0.1f), "setup: the fight is over");
         View.StepFigures(11.0);
         Assert.IsFalse(View.Standing.Any(s => s.Ruin.Wreck), "the wreck goes when the fight ends");
         AssertEqual(0, Field.Ruins.Length, "from the field too");
+    }
+
+    [TestMethod]
+    public void EachWreckLiesAtItsOwnAngleUpTo45DegreesEitherWay()
+    {
+        float most = ZoomedTileCrafts.WreckMostTiltDegrees * MathF.PI / 180f;
+        bool left = false, right = false;
+        for (int id = 1; id <= 100; ++id)
+        {
+            float tilt = ZoomedTileCrafts.WreckTilt(id);
+            Assert.IsTrue(Math.Abs(tilt) <= most, $"wreck {id} leans {tilt} radians, within 45 degrees");
+            Assert.AreNotEqual(ZoomedTileCrafts.WreckTilt(id + 1), tilt, $"wreck {id} lies at another angle than the next");
+            left |= tilt < -most / 2f;
+            right |= tilt > most / 2f;
+        }
+        Assert.IsTrue(left && right, "leaning either way, some far over");
     }
 
     [TestMethod]

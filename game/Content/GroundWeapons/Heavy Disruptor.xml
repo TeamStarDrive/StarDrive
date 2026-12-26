@@ -5,16 +5,16 @@
 
   <UID>Heavy Disruptor</UID>
   <NameIndex>7623</NameIndex>
-  <GroundDamageSoft>10</GroundDamageSoft>
+  <GroundDamageSoft>15</GroundDamageSoft>
   <GroundDamageHard>70</GroundDamageHard>
   <GroundArmorPiercing>2</GroundArmorPiercing>
   <HitChance>55</HitChance>
   <CritChance>7</CritChance>
   <ShieldPenChance>5</ShieldPenChance>
   <FireDelay>3.5</FireDelay>
-  <GroundTarget>Buildings</GroundTarget>
-  <GroundEffectiveRange>35</GroundEffectiveRange>
-  <GroundMaxRange>65</GroundMaxRange>
+  <ExplosionRadius>7</ExplosionRadius>
+  <GroundEffectiveRange>55</GroundEffectiveRange>
+  <GroundMaxRange>70</GroundMaxRange>
   <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>9</GroundCost>
   <GroundMount>I</GroundMount>

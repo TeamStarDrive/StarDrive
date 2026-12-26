@@ -1329,14 +1329,22 @@ namespace Ship_Game.GameScreens.Armory
             batch.DrawString(Fonts.Arial10, Localizer.Token(fits), textX, top + 20, Color.Gray);
 
             float y = top + 44;
+            int rows = 0;
+            WeaponStatRows(w, (_, _, _) => ++rows);
+            float step = WeaponRowStep(rows, GearStatsRect.Bottom - y);
             void Row(GameText label, string value, Color color)
             {
                 batch.DrawString(Fonts.Arial12, Localizer.Token(label), GearStatsRect.X + 12, y, Color.LightGray);
                 batch.DrawString(Fonts.Arial12Bold, value, GearStatsRect.Right - 12 - Fonts.Arial12Bold.TextWidth(value), y, color);
-                y += 22;
+                y += step;
             }
             WeaponStatRows(w, Row);
         }
+
+        public const float WeaponRowHeight = 22f;
+
+        public static float WeaponRowStep(int rows, float room)
+            => rows > 0 ? Math.Min(WeaponRowHeight, room / rows) : WeaponRowHeight;
 
         internal void WeaponStatRows(IWeaponTemplate w, Action<GameText, string, Color> row)
             => WeaponStatRows(w, Player, row, forBuilding: false, Editor.Body?.IsAirborne == true, Editor.ActualItemCost(w));
@@ -1364,6 +1372,11 @@ namespace Ship_Game.GameScreens.Armory
             row(GameText.ItemFiresEvery, string.Format(Localizer.Token(GameText.ItemSeconds), WeaponTemplate.GroundFiringCycle(w).String(2)), plain);
             row(GameText.ItemEffectiveRange, w.GroundEffectiveRange.String(), plain);
             row(GameText.ItemMaxRange, w.GroundMaxRange.String(), plain);
+            if (GroundFight.Bursts(w))
+            {
+                float radius = GroundFight.BurstRadiusOf(w, player);
+                row(GameText.ItemExplosionRadius, radius.String(), radius > w.ExplosionRadius ? Color.Gold : plain);
+            }
             row(GameText.ItemHitChance, $"{w.HitChance.String(0)}%", plain);
             row(GameText.ItemAimsAt, Localizer.Token(aim), plain);
             if (w.Tag_Guided && !forBuilding)

@@ -11,6 +11,7 @@
   <HardAttack>10</HardAttack>
   <GroundWeaponSlots>2</GroundWeaponSlots>
   <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
+  <InterceptChance>5</InterceptChance>
   <Defense>20</Defense>
   <AllowInfantry>true</AllowInfantry>
   

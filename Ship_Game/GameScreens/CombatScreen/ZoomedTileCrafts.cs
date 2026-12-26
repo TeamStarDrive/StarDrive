@@ -210,6 +210,16 @@ namespace Ship_Game
 
         public static float WreckFireSize(bool shuttle) => LengthOf(shuttle) * CraftFireSize;
 
+        public const float WreckMostTiltDegrees = 45f;
+
+        // each wreck lies at its own angle, from -45 to 45 degrees, the same every frame
+        public static float WreckTilt(int ruinId)
+        {
+            uint hash = (uint)ruinId * 2654435761u;
+            float share = (hash >> 8) / 16777216f;
+            return (share * 2f - 1f) * WreckMostTiltDegrees * MathF.PI / 180f;
+        }
+
         FieldCraftArt ArtOrNull()
         {
             if (Art is { IsDisposed: false })
@@ -540,7 +550,7 @@ namespace Ship_Game
             batch.Draw(texture, center, null, Color.White.Alpha(draw.Alpha), draw.Tilt, origin, zoom, flip, 0f);
         }
 
-        public void DrawWreck(SpriteBatch batch, in FieldRuin ruin)
+        public void DrawWreck(SpriteBatch batch, in FieldRuin ruin, float tilt)
         {
             Texture2D texture = ArtOrNull()?.Wreck(ruin.WreckOf, ruin.Shuttle);
             if (texture == null)
@@ -548,7 +558,7 @@ namespace Ship_Game
             float zoom = LengthOf(ruin.Shuttle) * PictureSpan * View.ScaleAt(ruin.Y) / texture.Width;
             Vector2 ground = View.FieldToScreen(ruin.X, ruin.Y);
             SpriteEffects flip = (ruin.Id & 1) == 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-            batch.Draw(texture, new XnaVector2(ground.X, ground.Y), null, Color.White, 0f,
+            batch.Draw(texture, new XnaVector2(ground.X, ground.Y), null, Color.White, tilt,
                        new XnaVector2(texture.Width / 2f, texture.Height * GroundShare), zoom, flip, 0f);
         }
 

@@ -172,8 +172,8 @@ public class GroundMountTests : StarDriveTest
     [TestMethod]
     public void TheAIsSoldiersCarryOnlyAWeaponThatHitsSoldiers()
     {
-        Loaded(Strong, "I", "V", damage: 100_000f);
-        Loaded(Plain, "I", "x", damage: 1000f);
+        Loaded(Strong, "I", "V", damage: 100_000f).GroundTarget = GroundTarget.Units;
+        Loaded(Plain, "I", "x", damage: 1000f).GroundTarget = GroundTarget.Units;
         Enemy.UnlockEmpireTroop("Space Marine");
         Enemy.UnlockEmpireGroundWeapon(Strong);
         Enemy.UnlockEmpireGroundWeapon(Plain);

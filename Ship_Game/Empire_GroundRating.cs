@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
+using SDUtils;
+using Ship_Game.Gameplay;
 
 namespace Ship_Game
 {
@@ -56,6 +58,14 @@ namespace Ship_Game
         // that rates strongest against those
         GroundRatings BuildRatings(GroundRatingInputs inputs)
         {
+            Troop[] set = ReferenceSquadsSetForTesting;
+            if (set != null)
+            {
+                GroundRatings given = NewRatings(inputs);
+                for (int k = 0; k < ReferenceKinds.Length; ++k)
+                    SetReference(given, k, set[k]);
+                return given;
+            }
             GroundRatings picks = NewRatings(inputs);
             for (int k = 0; k < ReferenceKinds.Length; ++k)
                 SetReference(picks, k, ReferenceSquad(ReferenceKinds[k], inputs.Heavy, inputs.AirShare));
@@ -108,6 +118,15 @@ namespace Ship_Game
         }
 
         internal Troop ReferenceSquadForTesting(GroundMount kind) => RatingsNow().Squads[System.Array.IndexOf(ReferenceKinds, kind)];
+
+        Troop[] ReferenceSquadsSetForTesting;
+
+        // squads that stand in for the empire's reference enemies of each kind, the enemy defenses it has met still worn
+        internal void SetReferenceSquadsForTesting(Troop soldiers, Troop vehicles, Troop airborne)
+        {
+            ReferenceSquadsSetForTesting = new[] { soldiers, vehicles, airborne };
+            Ratings = null;
+        }
 
         // the strongest of this empire's bodies of that kind in its reference loadout, or the first such body of any race
         Troop ReferenceSquad(GroundMount kind, int heavy, float airShare)
@@ -190,6 +209,66 @@ namespace Ship_Game
             rated = RateSide(ratings, ReferenceFight.SideOf(b, this, planetLevel), () => new RatedForce(formula, formula, formula));
             ratings.Rated[key] = rated;
             return rated;
+        }
+
+        sealed record BuildingStats(int ContentId, float HP, float Armor, float Resist);
+
+        static BuildingStats ReferenceBuildingStats;
+
+        // the median health, armor and AP resist of the game's armed combat buildings
+        static BuildingStats ReferenceBuilding()
+        {
+            BuildingStats stats = ReferenceBuildingStats;
+            if (stats != null && stats.ContentId == ResourceManager.ContentId)
+                return stats;
+            var hp = new Array<float>();
+            var armor = new Array<float>();
+            var resist = new Array<float>();
+            foreach (Building b in ResourceManager.BuildingsDict.Values)
+            {
+                if (Building.GroundSlotsOf(b) <= 0)
+                    continue;
+                hp.Add(b.GroundHP);
+                armor.Add(b.GroundArmor);
+                resist.Add(b.APResist);
+            }
+            stats = hp.Count > 0 ? new BuildingStats(ResourceManager.ContentId, Median(hp), Median(armor), Median(resist))
+                                 : new BuildingStats(ResourceManager.ContentId, Troop.ReferenceSquadHP, 0f, 0f);
+            ReferenceBuildingStats = stats;
+            return stats;
+        }
+
+        static float Median(Array<float> values)
+        {
+            values.Sort(v => v);
+            return values[values.Count / 2];
+        }
+
+        // a building of the reference building's health and armor, armed with the weapon alone, in its reference fights:
+        // its score against soldiers, and against vehicles with the flying ones weighed by their share
+        void BuildingWeaponScores(IWeaponTemplate weapon, GroundRatings ratings, out float vsSoldiers, out float vsVehicles)
+        {
+            BuildingStats stats = ReferenceBuilding();
+            var team = new FightTeam
+            {
+                Units = 1, UnitHP = stats.HP, Armor = stats.Armor, Resist = stats.Resist, Weapons = new[] { weapon },
+                Kind = GroundMount.GroundVehicle, Building = true,
+            };
+            var side = new FightSide { Teams = new[] { team }, Data = data, Owner = this };
+            ReferenceFight.Prepare(side);
+            vsSoldiers = ScoreAgainst(side, ratings, 0);
+            float vehicles = ScoreAgainst(side, ratings, 1);
+            float air = ratings.Inputs.AirShare;
+            vsVehicles = air > 0f ? (1f - air) * vehicles + air * ScoreAgainst(side, ratings, 2) : vehicles;
+        }
+
+        static float ScoreAgainst(FightSide side, GroundRatings ratings, int kind)
+        {
+            FightSide enemy = ratings.Enemies[kind];
+            if (enemy == null)
+                return 0f;
+            ReferenceFight.Ratio(side, enemy.Copy(), out float score);
+            return score;
         }
 
         static RatedForce RateSide(GroundRatings ratings, FightSide side, System.Func<RatedForce> formula)
