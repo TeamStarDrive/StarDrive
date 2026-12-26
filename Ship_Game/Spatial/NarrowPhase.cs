@@ -147,8 +147,8 @@ namespace Ship_Game.Spatial
 
         static bool HandleBeamCollision(FixedSimTime timeStep, Beam beam, SpatialObjectBase victim, float hitDistance)
         {
-            // read before the hit, which can bring the shield down; the beam stops a ray's radius outside the bubble
-            float shieldRadius = victim is ShipModule { ShieldsAreActive: true } module && !beam.IgnoresShields
+            // read before the hit, which can bring the shield down
+            float shieldReach = victim is ShipModule { ShieldsAreActive: true } module && !beam.IgnoresShields
                 ? module.ShieldHitRadius + BeamRayRadius : 0f;
             if (!beam.Touch(timeStep, (GameObject)victim))
                 return false;
@@ -162,9 +162,16 @@ namespace Ship_Game.Spatial
                 hitPos = victim.Position.FindClosestPointOnLine(beamStart, beamEnd);
 
             beam.BeamCollidedThisFrame = true;
-            beam.HitShieldRadius = shieldRadius;
+            beam.HitPad = shieldReach + StepLength(victim, timeStep);
             beam.SetActualHitDestination(hitPos);
             return true;
+        }
+
+        // how far the ship or projectile a beam hit moves in a step at its speed
+        static float StepLength(SpatialObjectBase victim, FixedSimTime timeStep)
+        {
+            GameObject mover = (victim as ShipModule)?.GetParent() ?? victim as GameObject;
+            return mover != null ? mover.Velocity.Length() * timeStep.FixedTime : 0f;
         }
 
         static void AddBeamHit(Array<BeamHitResult> beamHits, Beam beam, SpatialObjectBase victim)

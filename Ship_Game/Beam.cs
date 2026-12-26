@@ -82,8 +82,8 @@ namespace Ship_Game
         VertexDeclaration QuadVertexDecl;
         float Displacement = 1f;
         public bool BeamCollidedThisFrame;
-        // pad that keeps the box reaching the shield's module this beam last stopped on, 0 for anything but a shield
-        public float HitShieldRadius;
+        // how far past its last hit its box reaches: the reach of a shield it stopped on and how far its target moves in a step
+        public float HitPad;
         protected virtual bool ShowsHitEffect => true;
 
         [StarDataConstructor] protected Beam() {}
@@ -328,12 +328,11 @@ namespace Ship_Game
         {
             Vector2 source = Source;
             Vector2 target = ActualHitDestination;
-            // a beam stopped on a shield wider than its ship's hull must still reach the ship's box next step
-            float pad = target != Destination ? HitShieldRadius : 0f;
-            int x1 = (int)(Math.Min(source.X, target.X) - pad);
-            int y1 = (int)(Math.Min(source.Y, target.Y) - pad);
-            int x2 = (int)(Math.Max(source.X, target.X) + pad);
-            int y2 = (int)(Math.Max(source.Y, target.Y) + pad);
+            float pad = HitPad;
+            int x1 = (int)Math.Min(source.X, target.X - pad);
+            int y1 = (int)Math.Min(source.Y, target.Y - pad);
+            int x2 = (int)Math.Max(source.X, target.X + pad);
+            int y2 = (int)Math.Max(source.Y, target.Y + pad);
 
             // These are used by Spatial management
             Position = new Vector2((x1 + x2) >> 1,
@@ -395,7 +394,7 @@ namespace Ship_Game
                 if (!BeamCollidedThisFrame)
                 {
                     ActualHitDestination = Destination; // will be validated below
-                    HitShieldRadius = 0f;
+                    HitPad = 0f;
                 }
                 else
                     BeamCollidedThisFrame = false;
