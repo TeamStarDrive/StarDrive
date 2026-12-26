@@ -222,10 +222,10 @@ IndicatesThatSpaceCombatIs: warfare_combat_basics
 IndicatesThatGroundCombatIs: ground_combat_battle
 IndicatesThisTroopsExperienceLevel: ground_combat_squads
 TroopStrengthTip: ground_combat_squads
-TroopWeaponTip: ground_combat_squads
-TroopDamagePerSecondTip: ground_combat_squads
-TroopArmorTip: ground_combat_squads
-TroopShieldTip: ground_combat_squads
+TroopWeaponTip: ground_combat_weapons
+TroopDamagePerSecondTip: ground_combat_weapons
+TroopArmorTip: ground_combat_weapons
+TroopShieldTip: ground_combat_weapons
 TroopUnitsTip: ground_combat_squads
 IndicatesThisColonysTotalStrength: ground_combat_taking
 LandAllTroopsListedIn: ground_combat_landing

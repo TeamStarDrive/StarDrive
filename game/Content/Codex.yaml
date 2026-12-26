@@ -172,6 +172,10 @@
         -
           UID: ground_combat_squads
         -
+          UID: ground_combat_weapons
+        -
+          UID: ground_combat_equipment
+        -
           UID: ground_combat_battle
         -
           UID: ground_combat_taking

@@ -3010,8 +3010,7 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
 - [ ] **5. Codex and tooltips**, for phases 4, 5 and 6, written last (3292, 3339). The Battle, Landing and
   Bombardment entries, whatever phase 4's text says about tiles, and what steps 1 to 4 here change; the colony
   screen's entry (`CodexEconomyTheColonyScreenText`) gets the Battle and Troops tabs of step 3. From phase 4:
-  - Airborne units: their slots, their speed making them hard to hit (3493), no weapon under 10 range reaching them
-    unless its wielder flies too (3336, also in the airborne tooltip `TroopAirborneTip`), their look and the crash.
+  - Airborne units: their look and the crash, for The Battlefield; their slots, speed and reach are in Squads.
   - Fallen units: a soldier's body, a vehicle's wreck at once, the wreck's fire and smoke.
   - An entry for the Armory: designs, teams and their shares, Close in, the squad's color, Default and Obsolete, premade
     designs and mods, refitting squads, repricing queued squads when a design is saved and refusing to delete a queued
@@ -3024,12 +3023,13 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - The Building weapons page (3359-3366, 3418): a page of the Armory, no Buildings tab; the three automatic settings
     and what each picks, up to five slots and a building with more starting over, the switch 25 turns after Execute,
     times the production pace, with its flashing count and Cancel, and the Statistics panel.
-  - Squads and Weapons (6,555 characters, 11 sections) and The Ground Battle (4,747) split into shorter topics.
+  - The Ground Battle (4,747 characters) split into shorter topics; Squads and Weapons was split in part 2.
   - The other languages' Remnant troop description (`BB_RemnTroopDescr`) still calls the drone a tank.
 
   Built in six parts (3875), to the Codex tree of 3874. Part 1 is built: the research screen gives each ground
   weapon's and piece's description (3873), and Squads and Weapons says so and sends the reader to the Armory for
-  what a weapon aims at.
+  what a weapon aims at. Part 2 is built: Squads and Weapons became Squads, Weapons and Armor and Equipment
+  (3874), and the points below about it are settled or moved to the topic they belong to.
 
   From phase 6, step 1 (found designing it, 2026-12-23):
   - Capturing Ships (`CodexWarfareCapturingShipsText`): "The fight" gives one round a turn, who strikes first by
@@ -3043,12 +3043,10 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - Landing (`CodexGroundCombatLandingText`), "Troops aboard": "heal each turn while the ship is out of combat, if it
     carries a sickbay"; sickbays heal the crew in a boarding fight, in space combat and the squads aboard their fleet's
     ships too (3574-3576).
-  - Squads and Weapons (`CodexGroundCombatSquadsText`): "boarding fights wound the weakest unit first"; every shot
-    aboard, the internal defenses' too, goes at the first or the last soldier of the other side (3583), and every hit
-    aboard wounds at least 1 (3582). Its kits section, "in a tile's fight" and "heal nothing outside a fight": kits heal
-    in a boarding fight too (3565). Its Shields section, "Bombs, landing injuries and boarding fights spend shields
-    first as well": a soldier's shot aboard rolls to get past a shield as on the field; only the defenses' shots spend
-    it first (3565, 3573).
+  - Capturing Ships, from Squads and Weapons: every shot aboard, the internal defenses' too, goes at the first or the
+    last soldier of the other side (3583), every hit aboard wounds at least 1 (3582), kits heal in a boarding fight
+    (3565), and a soldier's shot aboard rolls to get past a shield as on the field while only the defenses' shots
+    spend it first (3565, 3573).
   - The assault bay's description (`ThisHangarBayWillLaunch`): its shuttles board with infantry only, though they
     still land vehicles on planets (3564), and a ship's boarding defense is "lowered by the power of the troops
     leaving": by a vehicle's half its strength, from the internal defenses (3567).
@@ -3095,9 +3093,6 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - The ship designer's bomb bay panel (3693, part 3): its five tooltips, 7664, 7666, 7668, 7670 and 7672, get rows in
     `CodexHooks.yaml` linking to Bombardment, and Bombardment says what the field shows: the rubble and its fire until
     the fight ends, and the scorch a burst leaves (3686).
-  - Squads and Weapons (`CodexGroundCombatSquadsText`), "Experience": each level "makes them harder for bombs to hit";
-    a squad's level no longer counts against bombs (3682). The level's own tooltip (`IndicatesThisTroopsExperienceLevel`,
-    English only) was rewritten in part 1 and is off this list.
 
   From phase 6, step 4b (3698-3740):
   - Landing (`CodexGroundCombatLandingText`), "Landing defenses": buildings "injure enemy troops as they land, by the
@@ -3111,25 +3106,14 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     this list.
   - Planetary Qualities (`CodexEconomyPlanetaryQualitiesText`), "The info panel": "the injury its defenses inflict on
     troops landing there" is now its intercept chance (3705).
-  - Squads and Weapons (`CodexGroundCombatSquadsText`): "Landing injuries and boarding fights wound the weakest unit
-    first", and its Shields section's "Bombs, landing injuries and boarding fights": landing injuries are gone (3709);
-    its "Experience" list gains that a level makes the squad's craft harder to shoot down (3709).
   - Tooltip hooks (`game/Content/CodexHooks.yaml`): the planet panel's intercept chance (`EveryTroopInvadingThisPlanet`,
     rewritten in part 1) and the building info's (`InterceptChance`) link to Landing.
   - Taking a Planet (`CodexGroundCombatTakingText`): "The defenders win when no invader is left" now waits for the
     hostile crafts still coming in (3715); the entry is on phase 5's list below as well.
 
   From phase 6, step 4b2a (3767-3773):
-  - Squads and Weapons (`CodexGroundCombatSquadsText`), "Strength": a squad's strength is now how it fares in
-    reference fights against squads of its empire's own tech, with the armor and shields of the enemies met at war,
-    each side walking in, backing away and firing as on the field (3768-3770): "holds back at its weapons' maximum
-    range ... lands less" no longer holds, and fresh Space Marines no longer rate "about 26"; a combat building is
-    rated the same way (3772), and the automatic design is the loadout that rates strongest (3771). The squad strength
-    tooltip (`TroopStrengthTip`) and the Doctrine's three automatic settings (`DoctrineBalancedTip`,
-    `DoctrineInfantryTip`, `DoctrineVehicleTip`), English only, were rewritten in 4b2a and are off this list.
-  - Squads and Weapons (`CodexGroundCombatSquadsText`), "Weapons": which weapons aim at troops first and which at a unit
-    or a building alike, English only, was rewritten in 4c part 1 for 3798, with a sentence on bursts added for 3814,
-    and is off this list.
+  - Combat Buildings and the Armory: a combat building is rated by reference fights as a squad is (3772), and the
+    automatic design is the loadout that rates strongest (3771).
 
   From phase 5, step 3f (found 2026-12-20):
   - The Battle (`CodexGroundCombatBattleText`), "Combat buildings": "Its weapon slots fire the vehicle weapons its
@@ -3138,20 +3122,12 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     (3359-3363).
 
   From phase 5, step 4a (found 2026-12-20):
-  - Squads and Weapons (`CodexGroundCombatSquadsText`): the Weapons section says nothing of soft and hard damage
-    (3371), the Armor section that armor comes off the soft or the hard damage (3373), and the Strength section that
-    it counts their average (3376). Also that a weapon goes for the kind of unit it hurts more (3375).
   - The Battle (`CodexGroundCombatBattleText`), "Combat buildings": what the three automatic settings pick, by soft
     and hard damage through the armor of the enemy vehicles your own fights have met, and the slots starting
     Balanced, Infantry, Vehicle, Infantry, Vehicle (3374, 3378, 3380).
   - The strength tooltip (`TroopStrengthTip`): the damage their weapons land, the average of soft and hard (3376).
 
   From phase 5, step 4c (found 2026-12-21):
-  - Squads and Weapons (`CodexGroundCombatSquadsText`), Armor section: "Armor, less the armor piercing of the weapon
-    that fired, is taken off" and "Armor piercing 1 ignores 1 point of the target's armor"; armor piercing is a level
-    now, which ignores the whole armor of a unit whose AP resist, its body's and its pieces' added up, is lower, and a
-    hit no stronger than the armor is deflected (3438-3442, 3465). "Tanks, drones and combat buildings are armored": the
-    airborne vehicles have no body armor now (3446).
   - Fighting (`CodexGroundCombatBattleText`): a combat building stands "until it is silenced or destroyed"; with HP
     only it fights until it is destroyed (3459, 3461).
   - The colony screen (`CodexEconomyTheColonyScreenText`): the Capital City "fights invaders with 25 strength and 50
@@ -3171,16 +3147,9 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     of HP left and the random wait (3523, 3528, 3531).
 
   From phase 5, step 4j (found 2026-12-22):
-  - Squads and Weapons (`CodexGroundCombatSquadsText`), "within which its shots hit at their full chance", and The
-    Battle (`CodexGroundCombatBattleText`), "Range and aim": a target's speed comes off every unguided shot's chance
-    beyond 5 of it, a chance under 1% being 1% and never critical, and a Scope's quarter adds to what the speed leaves
-    (3490-3495); a beam that swings onto a new target rolls what that target's speed takes off (3498).
-
-  From phase 5, step 4i (found 2026-12-22):
-  - Squads and Weapons (`CodexGroundCombatSquadsText`): "a design can give each team an armor piece"; armor now goes
-    in an equipment slot like any piece, every body has its equipment slots, and a unit wears one piece of each group
-    (3475-3477). "infantry pieces for soldiers and vehicle pieces for vehicles": weapons and pieces mount by letters,
-    I, V and A, and a weapon fires only at what its Hits letters name (3482-3485).
+  - The Battle (`CodexGroundCombatBattleText`), "Range and aim": a target's speed comes off every unguided shot's
+    chance (3490-3495), and a beam that swings onto a new target rolls what that target's speed takes off (3498);
+    Weapons and Armor says so since part 2.
 
   From phase 5, step 4h (found 2026-12-21):
   - The Armory entry, planned above, also covers its pages: the title bar's tabs, the drafts kept across the pages and
@@ -3226,10 +3195,6 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     the misses..."; a miss makes no sound now (3382). Also the distant blasts (3384), and the switch into the field and
     back 2 s after the fight (3385, 3390).
 
-  From phase 5, step 3a (found 2026-12-19):
-  - Squads (`CodexGroundCombatSquadsText`), "Speed": the Armory shows each team's speed, with its other stats, "in
-    the table under the team cards"; they are on each team's card now (3345).
-
   From phase 5, step 1a, the texts that still speak of troops on tiles (found 2026-12-19):
   - Codex: Ground Combat (`CodexWarfareGroundCombatText`), Landing, The Battle (and its short text), Bombardment,
     Squads and Taking a Planet (and its short text, `CodexGroundCombatTakingShort`); the colony screen's entry (`CodexEconomyTheColonyScreenText`: "shows the troops
@@ -3247,13 +3212,6 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     (3316), or that a right click on a squad on the combat screen's grid launches it. Nothing says either that
     the owner's squads over its room launch when a combat building is finished (3317).
 
-  From phase 5, step 2 (found 2026-12-19):
-  - Squads (`CodexGroundCombatSquadsText`): "Infantry squads have twenty soldiers, tanks and drones four, and the
-    larger creatures eight", "a squad of twenty fires as hard as its troop's numbers say", and "A fresh squad of
-    Space Marines in their premade design with no bonuses has 20"; now twelve and three, the Skeletons twenty, the
-    Antlions sixteen and the Wyverns twelve, every unit firing at its weapon's own rate, and about 16 (3276, 3471,
-    3472).
-
   From phase 5, step 2b-1 (found 2026-12-19):
   - The Armor technology's description (`BB_Tech_Armor_Desc`): "this technology unlocks the Spider Tank for use in
     planetary assaults"; it unlocks it for the Opteris only, the Federation Battle Tank for the Terrans, the Owlwok
@@ -3265,9 +3223,6 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     Draylok Crescent Skimmer for the Draylok, the Kulrathi Kite Gunship for the Kulrathi, the Opteris Beetle Gunship
     for the Opteris, the Pollop Sky Skrode for the Pollops, the Ralyeh Jellyship for the Ralyeh and the Vulfar Howler
     for the Vulfen (3323).
-  - Squads (`CodexGroundCombatSquadsText`): "Tanks, drones and combat buildings are armored" leaves out the races'
-    own vehicles, the airborne ones among them, and its opening, "a group of soldiers, or a few tanks or
-    creatures", leaves out the airborne vehicles.
 
   From phase 5, step 1b (found 2026-12-19):
   - The Battle (`CodexGroundCombatBattleText`): "The tactical view" speaks of watching the fight on the 7 by 5 grid
