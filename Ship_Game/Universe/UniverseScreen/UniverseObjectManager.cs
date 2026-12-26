@@ -157,7 +157,7 @@ namespace Ship_Game
             foreach (Projectile projectile in projectiles)
             {
                 projectile.ReinsertSpatial = true;
-                if (projectile is ChainBeam)
+                if (projectile is ChainBeam { Active: true })
                     ChainBoltBorn();
             }
         }

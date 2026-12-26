@@ -6430,7 +6430,7 @@ namespace Ship_Game
         ScrapBuildingConfirm = 7300,
         /// <summary>Enable UI Scale</summary>
         EnableUIScale = 7301,
-        /// <summary>Draws the game at your display's own pixels, with menus, buttons and text as many times bigger as the list beside it says. At 1x they keep their usual size. At a resolution smaller than 1680x1050, 0.75x draws them smaller, so the game's screens get the room they are made for.</summary>
+        /// <summary>Draws the game at your display's own pixels, with menus, buttons and text as many times bigger as the list beside it says. At 1x they keep their usual size. When the game's window is smaller than 1680x1050, 0.75x draws them smaller, so the game's screens get the room they are made for.</summary>
         EnableUIScaleTip = 7302,
         /// <summary>Drag with the middle mouse button to see the rest of the tree.</summary>
         ResearchTreePanHint = 7304,

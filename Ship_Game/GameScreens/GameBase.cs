@@ -277,7 +277,7 @@ namespace Ship_Game
         {
             device.Clear(XnaColor.Black);
             var scale = new XnaVector2(area.Width / (float)ScreenWidth, area.Height / (float)ScreenHeight);
-            ScreenTargetBatch.Begin(SpriteSortMode.Immediate, AddUp, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
+            ScreenTargetBatch.Begin(SpriteSortMode.Deferred, AddUp, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
             for (int i = 0; i < 4; ++i)
             {
                 byte quarter = (byte)(i < 3 ? 64 : 63);

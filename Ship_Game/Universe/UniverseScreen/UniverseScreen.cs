@@ -662,7 +662,7 @@ namespace Ship_Game
             device.Clear(Color.Transparent);
             device.SetRenderTarget(FogMapTargetB);
             device.Clear(Color.Transparent);
-            GameBase.DrawToScreen(device);
+            device.SetRenderTarget(null);
             FogMap = FogMapTargetA;
 
             if (UState.FogMapBytes != null)
@@ -680,7 +680,7 @@ namespace Ship_Game
                     sb.Begin(blendState: Microsoft.Xna.Framework.Graphics.BlendState.Opaque);
                     sb.Draw(loaded, new Rectangle(0, 0, 512, 512), Color.White);
                     sb.End();
-                    GameBase.DrawToScreen(device);
+                    device.SetRenderTarget(null);
                     loaded.Dispose();
                 }
             }
