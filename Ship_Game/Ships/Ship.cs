@@ -936,7 +936,7 @@ namespace Ship_Game.Ships
                     attackRunRange = 50f;
             }
 
-            float range = attackRunRange + w.GetActualRange(Loyalty);
+            float range = attackRunRange + w.ActualRange;
             return target.Position.InRadius(w.Module.Position, range);
         }
 
@@ -1087,6 +1087,13 @@ namespace Ship_Game.Ships
             }
         }
 
+        // each weapon keeps its range with its owner's bonuses, so the range checks need not work it out each time
+        public void UpdateWeaponsActualRange()
+        {
+            for (int i = 0; i < Weapons.Count; ++i)
+                Weapons[i].UpdateActualRange();
+        }
+
         /// <summary>
         /// Gets the weapons ranges.
         /// </summary>
@@ -1097,7 +1104,7 @@ namespace Ship_Game.Ships
             var ranges = new float[weapons.Count];
 
             for (int i = 0; i < weapons.Count; ++i) // using raw loops for perf
-                ranges[i] = weapons[i].GetActualRange(Loyalty);
+                ranges[i] = weapons[i].ActualRange;
 
             return ranges;
         }
@@ -1181,7 +1188,7 @@ namespace Ship_Game.Ships
                 return MaxSTLSpeed;
 
             // @note beam weapon speeds need special treatment, since they are currently instantaneous
-            float[] speeds = weapons.Select(w => w.IsBeam ? w.GetActualRange(Loyalty) * 1.5f : w.ProjectileSpeed);
+            float[] speeds = weapons.Select(w => w.IsBeam ? w.ActualRange * 1.5f : w.ProjectileSpeed);
             return speeds.Avg();
         }
 
