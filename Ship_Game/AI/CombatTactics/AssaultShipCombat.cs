@@ -7,6 +7,7 @@ namespace Ship_Game.AI.CombatTactics
     {
         Ship Target => Owner.AI.Target;
         Ship Owner;
+        int CheckedSecond = -1;
         ShipAI AI => Owner.AI;
         CarrierBays Carrier => Owner.Carrier;
 
@@ -30,16 +31,14 @@ namespace Ship_Game.AI.CombatTactics
             bool ordered = Owner.Loyalty.isPlayer && AI.HasPriorityTarget; // the player's own pick is boarded whatever its role, strength and defense
             if (!Owner.Loyalty.IsFaction && !ordered && target != null && !BoardsOnItsOwn(target.ShipData.Role))
                 return;
-
-            float totalTroopStrengthToCommit = Owner.Carrier.MaxBoardingStrengthInShipToCommit + Owner.Carrier.MaxBoardingStrengthInSpaceToCommit;
-            if (totalTroopStrengthToCommit <= 0)
-                return;
-
-            if (!AssaultTargetShip(target, ordered) && !Owner.TroopsAreBoardingShip)
+            if (!ordered)
             {
-                if (Owner.Loyalty.WeArePirates && totalTroopStrengthToCommit <= 0)
-                    Owner.AI.OrderPirateFleeHome();
+                if (Owner.SecondsAlive == CheckedSecond)
+                    return;
+                CheckedSecond = Owner.SecondsAlive;
             }
+
+            AssaultTargetShip(target, ordered);
         }
 
         static bool BoardsOnItsOwn(RoleName targetRole)
@@ -50,18 +49,20 @@ namespace Ship_Game.AI.CombatTactics
             if (Owner.SecondsAlive < 2)
                 return false; // Initial Delay in launching shuttles if spawned
 
-            if (Owner == null || targetShip == null || targetShip.Loyalty == Owner.Loyalty || !targetShip.CanBeBoardedBy(Owner.Loyalty)
+            if (targetShip == null || targetShip.Loyalty == Owner.Loyalty || !targetShip.CanBeBoardedBy(Owner.Loyalty)
                 || Owner.Loyalty.MayNotBoard(targetShip.Loyalty))
                 return false;
 
             if (!Owner.Carrier.AnyAssaultOpsAvailable || !targetShip.Position.InRadius(Owner.Position, Owner.DesiredCombatRange * 2))
                 return false;
 
-            bool sendingTroops = false;
             float inSpace = Carrier.MaxBoardingStrengthInSpaceToCommit;
             float totalTroopStrengthToCommit = Carrier.MaxBoardingStrengthInShipToCommit + inSpace;
-            float enemyStrength = targetShip.BoardingDefenseTotal / 2;
+            if (totalTroopStrengthToCommit <= 0f)
+                return false;
 
+            bool sendingTroops = false;
+            float enemyStrength = targetShip.BoardingDefenseTotal / 2;
             if ((ordered || totalTroopStrengthToCommit > enemyStrength)
                 && (Owner.Loyalty.IsFaction || ordered || targetShip.GetStrength() > 0f))
             {

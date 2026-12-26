@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3867 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3871 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -1909,8 +1909,10 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3865 | The probe counts an invasion for each planet an AI task asks troop strength for, open while the task lives, as its fleet goes on to the next planet before the last one falls: the strength asked is the task's last ask for that planet before its first squad lands there, the strength landed is the rated strength of the squads that land there, each credited to the task that sent its troop ship or its carrier, noted while the ship flies in, as a fleet lets go of a ship once it starts landing, else to the empire's invasion of that planet; it is won once the planet is the empire's while it is open (2026-12-26). |
 | 3866 | The probe counts a wounded squad waiting while it stands below full health on its own planet out of a fight, every turn, and records its wait in turns once it heals there; a wait ended by a fight, a launch or its death is not recorded (2026-12-26). |
 | 3867 | 3789's rotation: `PROBE_PLAYER=all` takes the major races in the race screen's order, the Federation first, galaxy n locking out the n-th in turn, so 20 galaxies lock out the first four races three times and the other four twice (2026-12-26). |
+| 3868 | A: an AI ship's boarding check no longer rates its squads' boarding strength before it has a target in reach that it may board, and rates it once a check, where it rated it twice; in the chain lightning battle of 400 troop ships Saturn's sim step went from 5.8 ms to 3.8, against Jupiter's 2.4 to 2.9, a squad's rated strength costing far more than Jupiter's. The pirates' flee home after a check with no boarding strength never ran, the check returning first, and goes (Gilad, 2026-12-26, over B, also keeping each squad's strength, and C, leaving it). |
 | 3869 | A: step 4d's notes from phase 5's review are left as they are, measured on the Debug build: a full field of 35 squads a side costs 0.19 ms a sim step, 35 squads against the combat buildings alone 0.06 to 0.11 ms, an owner and its ally sharing a planet at peace 0.04 ms, the combat screen on the full field 0.02 ms to update and 1.8 ms to draw a frame, and an empire's automatic designs and ground ratings are rebuilt about 135 times in a galaxy of 1,500 turns, at 2.5 to 4 ms each, 47 ms with every ground weapon and piece unlocked. B did them anyway (Gilad, 2026-12-26). |
 | 3870 | A: `UnitTests/Troops/GroundFightPerformanceTests.cs` keeps these timings, run by a plain local test run and skipped on AppVeyor, as the chain lightning's are (Gilad, 2026-12-26). |
+| 3871 | Gilad: an AI ship checks for boarding once a second of its life, the second its once-a-second update counts, where it checked every sim step in combat; the player's own ordered target is still checked every step. With 3868 the battle of 400 troop ships costs what Jupiter's does, 2.4 ms a step (Gilad, 2026-12-26, over B, twice a second). |
 
 ## How ground combat worked before Saturn
 
@@ -2981,7 +2983,7 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   that lose their duels against the automatic design while the rating calls them even, and by race how often the
   automatic design wins; and the AI's expected losses counting the planet's intercept chance where a troop ship faces 5
   points more (3777).
-- [ ] **4d. Performance** (3561), the phase 5 PR review's notes, on a full field of 35 squads a side, timed by
+- [x] **4d. Performance** (3561), the phase 5 PR review's notes, on a full field of 35 squads a side, timed by
   `GroundFightPerformanceTests` (3870) and left as they are, none costing enough to change (3869):
   - Ground weapons and pieces looked up by name for every unit every tick (`Troop.SpeedOf`, `UnitWeapon`,
     `HealInFight` for every wounded squad, a beam's weapon each tick): resolve them once per unit, or keep the stats
@@ -2996,6 +2998,11 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - `GroundFight.HasFight` compares every pair of squads each tick on a planet holding foreign squads at peace.
   - `TileSquads.Update` runs every frame while the field is shown; the assets panel formats each row's strength
     every frame; the Doctrine page rates a slot's design afresh every frame when the cached picks lack it.
+
+  Found by the timings instead: an AI ship's boarding check rated its squads' boarding strength twice every sim step
+  in combat, before looking for a target it may board, which made the chain lightning battle of 400 troop ships cost
+  twice what Jupiter's does; it now checks once a second and rates the strength once it has such a target (3868,
+  3871), and the battle costs what Jupiter's does.
 - [ ] **5. Codex and tooltips**, for phases 4, 5 and 6, written last (3292, 3339). The Battle, Landing and
   Bombardment entries, whatever phase 4's text says about tiles, and what steps 1 to 4 here change; the colony
   screen's entry (`CodexEconomyTheColonyScreenText`) gets the Battle and Troops tabs of step 3. From phase 4:
