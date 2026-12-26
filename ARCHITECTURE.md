@@ -437,9 +437,10 @@ small "layout" units, and drawn that many times bigger:
 
 - **0.75x.** When the game's window, below any title bar, is smaller than the 1680x1050 the screens are made for
   (`UIScale.OffersShrink`), 0.75x (`UIScale.Shrink`) draws the game into `GameBase.ScreenTarget` at the window's size
-  divided by 0.75, in every window mode, its screens laid out there at 1x, and shrinks it onto the window at the end
-  of each frame (`GameBase.ShrinkScreenTarget`: four draws in one batch, a quarter pixel apart, each a quarter as
-  bright, so a line one pixel thin keeps an even brightness). `UIScale.Picked` gives the scale a resolution gets
+  divided by 0.75, rounded up, in every window mode, its screens laid out there at 1x, and shrinks it onto the window
+  at the end of each frame (`GameBase.ShrinkScreenTarget`: four draws in one batch at exactly 0.75x, a quarter pixel
+  apart, each a quarter as bright, so a line one pixel thin keeps an even brightness at any window size; less than a
+  pixel at the right and bottom edges falls outside the window). `UIScale.Picked` gives the scale a resolution gets
   from the settings. The mouse maps through `WindowToScreen` as for a stretched screen, and the Windows cursor keeps
   its size. The settings save the window's resolution (`GameBase.Resolution`), not the bigger screen's, and screen
   culling (`Primitives2D`) goes by the screen drawn. Ticking Enable UI Scale starts at 0.75x where no bigger scale

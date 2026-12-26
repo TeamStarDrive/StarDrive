@@ -932,37 +932,42 @@ public class UIScaleTests : UIScaleTestBase
             var osScale = typeof(Ship_Game.GameScreens.GameCursors).GetProperty("OSScale", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
             AssertEqual(1f, (float)osScale.GetValue(null), "the Windows cursor keeps its size");
 
-            float[] peaks = LinePeaksAfterShrink();
-            Assert.IsTrue(peaks.Length > 50, $"setup: {peaks.Length} lines found");
-            Assert.IsTrue(peaks.Max() - peaks.Min() < 60, $"lines one pixel thin come out about as bright as each other, not {peaks.Min():0} to {peaks.Max():0}");
-        }, 1366, 768, uiScale: UIScale.Shrink);
+            foreach (bool vertical in new[] { false, true })
+            {
+                float[] peaks = LinePeaksAfterShrink(vertical);
+                Assert.IsTrue(peaks.Length > 50, $"setup: {peaks.Length} lines found");
+                Assert.IsTrue(peaks.Max() - peaks.Min() < 60,
+                              $"lines one pixel thin come out about as bright as each other, not {peaks.Min():0} to {peaks.Max():0} (vertical {vertical})");
+            }
+        }, 1000, 700, uiScale: UIScale.Shrink); // neither side a multiple of 3, so the screen is not exactly the window over 0.75
     }
 
-    // white lines one pixel thin, three pixels apart, drawn into the screen and shrunk onto the window: the brightest row of each
-    static float[] LinePeaksAfterShrink()
+    // white lines one pixel thin, three pixels apart, drawn into the screen and shrunk onto the window: the brightest pixel of each
+    static float[] LinePeaksAfterShrink(bool vertical)
     {
         Microsoft.Xna.Framework.Graphics.GraphicsDevice device = Game.GraphicsDevice;
         device.SetRenderTarget(GameBase.ScreenTarget);
         device.Clear(Microsoft.Xna.Framework.Color.Black);
         var batch = Game.Manager.SpriteBatch;
         batch.SafeBegin();
-        for (int y = 0; y < GameBase.ScreenHeight; y += 3)
-            batch.FillRectangle(new SDGraphics.Rectangle(0, y, GameBase.ScreenWidth, 1), Microsoft.Xna.Framework.Color.White);
+        int across = vertical ? GameBase.ScreenWidth : GameBase.ScreenHeight;
+        for (int i = 0; i < across; i += 3)
+        {
+            var line = vertical ? new SDGraphics.Rectangle(i, 0, 1, GameBase.ScreenHeight) : new SDGraphics.Rectangle(0, i, GameBase.ScreenWidth, 1);
+            batch.FillRectangle(line, Microsoft.Xna.Framework.Color.White);
+        }
         batch.SafeEnd();
         Call<object>(Game, "StretchScreenTarget");
         var p = device.PresentationParameters;
         var pixels = new Microsoft.Xna.Framework.Color[p.BackBufferWidth * p.BackBufferHeight];
         device.GetBackBufferData(pixels);
-        var rows = new float[p.BackBufferHeight];
-        for (int y = 0; y < rows.Length; ++y)
-        {
-            int x = p.BackBufferWidth / 2;
-            rows[y] = pixels[y * p.BackBufferWidth + x].R;
-        }
+        var cut = new float[vertical ? p.BackBufferWidth : p.BackBufferHeight];
+        for (int i = 0; i < cut.Length; ++i)
+            cut[i] = (vertical ? pixels[p.BackBufferHeight / 2 * p.BackBufferWidth + i] : pixels[i * p.BackBufferWidth + p.BackBufferWidth / 2]).R;
         var peaks = new System.Collections.Generic.List<float>();
-        for (int y = 1; y < rows.Length - 1; ++y)
-            if (rows[y] > 20 && rows[y] >= rows[y - 1] && rows[y] > rows[y + 1])
-                peaks.Add(rows[y]);
+        for (int i = 1; i < cut.Length - 1; ++i)
+            if (cut[i] > 20 && cut[i] >= cut[i - 1] && cut[i] > cut[i + 1])
+                peaks.Add(cut[i]);
         return peaks.ToArray();
     }
 
@@ -1311,6 +1316,7 @@ public class UIScaleTests : UIScaleTestBase
             AssertEqual($"{width} x 2160", AllElements(options).OfType<DropOptions<(int, int)>>().Single().ActiveName);
         });
 
-        static int ScalesThatFit(int w, int h) => 1 + UIScale.Scales.Count(s => s > 1f && UIScale.Fit(s, w, h) == s);
+        static int ScalesThatFit(int w, int h)
+            => (UIScale.OffersShrink(w, h) ? 1 : 0) + 1 + UIScale.Scales.Count(s => s > 1f && UIScale.Fit(s, w, h) == s);
     }
 }

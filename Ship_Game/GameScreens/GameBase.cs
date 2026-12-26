@@ -271,12 +271,12 @@ namespace Ship_Game
             AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One,
         };
 
-        // four draws of the screen a quarter pixel apart each way, each a quarter as bright, adding up to an average of
-        // the screen's pixels each display pixel covers
+        // four draws of the screen at exactly UIScale.Shrink, a quarter pixel apart each way, each a quarter as bright, adding
+        // up to an average of the screen's pixels each display pixel covers
         void ShrinkScreenTarget(GraphicsDevice device, in XnaRectangle area)
         {
             device.Clear(XnaColor.Black);
-            var scale = new XnaVector2(area.Width / (float)ScreenWidth, area.Height / (float)ScreenHeight);
+            var scale = new XnaVector2(UIScale.Shrink);
             ScreenTargetBatch.Begin(SpriteSortMode.Deferred, AddUp, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
             for (int i = 0; i < 4; ++i)
             {
