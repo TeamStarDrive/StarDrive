@@ -890,10 +890,7 @@ namespace Ship_Game.Ships
                 return null; // Dont shoot on top of us!
 
             ShipModule[] slots = ModuleSlotList;
-            ShipModule[] modules = PickModules;
-            if (modules == null || modules.Length < slots.Length)
-                PickModules = modules = new ShipModule[Math.Max(slots.Length, 256)];
-
+            ShipModule[] modules = PickBuffer(slots.Length);
             int count = 0;
             for (int i = 0; i < slots.Length; ++i)
             {
@@ -901,6 +898,20 @@ namespace Ship_Game.Ships
                 if (m.Active && projPos.SqDist(m.Position) < sqSearchRange)
                     modules[count++] = m;
             }
+            return PickRandomModule(modules, count, level);
+        }
+
+        static ShipModule[] PickBuffer(int numSlots)
+        {
+            ShipModule[] modules = PickModules;
+            if (modules == null || modules.Length < numSlots)
+                PickModules = modules = new ShipModule[Math.Max(numSlots, 256)];
+            return modules;
+        }
+
+        // a random one of the first `count` candidates, the better ones likelier at higher crew levels; clears them
+        ShipModule PickRandomModule(ShipModule[] modules, int count, int level)
+        {
             if (count == 0)
                 return null;
 
@@ -940,10 +951,27 @@ namespace Ship_Game.Ships
             return TargetRandomInternalModule(projPos, level, searchRange);
         }
 
-        // a beam stops at its range, so it picks only among the modules within `reach` of its emitter
-        public ShipModule GetRandomInternalModuleInReach(Vector2 emitter, float reach, int level)
+        // a random module a beam from `muzzle` reaches: one within `reach`, or one whose raised shield's bubble is;
+        // none when the `shooter`'s center is within this ship's radius plus 50, as for other weapons
+        public ShipModule GetRandomInternalModuleInReach(Vector2 shooter, Vector2 muzzle, float reach, int level)
         {
-            return TargetRandomInternalModule(emitter, level, reach*reach);
+            if (shooter.InRadius(Position, Radius+50))
+                return null;
+
+            ShipModule[] slots = ModuleSlotList;
+            ShipModule[] modules = PickBuffer(slots.Length);
+            float sqReach = reach*reach;
+            int count = 0;
+            for (int i = 0; i < slots.Length; ++i)
+            {
+                ShipModule m = slots[i];
+                if (!m.Active)
+                    continue;
+                float sqDist = muzzle.SqDist(m.Position);
+                if (sqDist < sqReach || m.ShieldsAreActive && sqDist < (reach + m.ShieldHitRadius)*(reach + m.ShieldHitRadius))
+                    modules[count++] = m;
+            }
+            return PickRandomModule(modules, count, level);
         }
     }
 
