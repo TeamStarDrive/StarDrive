@@ -21,7 +21,7 @@ namespace UnitTests.Troops;
 /// HP, and gives a wounded squad its share of its rating, the reference enemies their strength and a faction's squads
 /// theirs. It
 /// rises with better weapons and levels and falls with wounds and deaths; a squad without weapons rates 0 but lives
-/// while it has HP. A landing injury comes as 10 HP a point. A weapon's GroundTarget makes it fire at a building
+/// while it has HP. A weapon's GroundTarget makes it fire at a building
 /// while one stands, or at units while any are on the field; without one a unit on the move goes for the nearer, and
 /// one that cannot move picks at random among those in its reach. A rating is always finite:
 /// a broken weapon with no fire delay fires at the fastest rate, and a boarding round with such a squad ends.
@@ -149,15 +149,15 @@ public class TroopStrengthRatingTests : StarDriveTest
         marines.DamageUnits(5f);
         AssertEqual(0.001f, FreshMarines * (float)Math.Sqrt(115.0 / 120.0), marines.Strength, "a wound of 5 of 120 HP, every soldier still firing");
 
-        marines.HealTroop(0.25f);
-        AssertEqual(0.001f, 117.5f, marines.HP, "a quarter of a strength point of healing is 2.5 HP on the wounded soldier");
+        marines.HealTroop(2.5f / Troop.HPPerStrength);
+        AssertEqual(0.001f, 117.5f, marines.HP, "healing of 2.5 HP goes to the wounded soldier");
 
         marines.DamageUnits(57.5f);
         AssertEqual(6, marines.LivingUnits, "setup: six soldiers fell");
         AssertEqual(0.001f, FreshMarines * 0.5f, marines.Strength, "six soldiers with 60 HP fire half as much: sqrt(0.5 x 0.5)");
 
-        marines.HealTroop(2f);
-        AssertEqual(8, marines.LivingUnits, "two strength points of healing, 20 HP, bring two soldiers back");
+        marines.HealTroop(20f / Troop.HPPerStrength);
+        AssertEqual(8, marines.LivingUnits, "healing of 20 HP brings two soldiers back");
         Assert.IsTrue(marines.Strength > FreshMarines * 0.5f, "and raises the strength");
     }
 

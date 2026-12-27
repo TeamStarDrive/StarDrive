@@ -40,8 +40,9 @@ namespace Ship_Game
         [StarData] public float PlusFlatPopulation;
         [StarData] public float MaxFertilityOnBuild;
         [StarData] public string Icon;
-        [StarData(DefaultValue=200f)] public float GroundHP = 200f;
-        public const float GroundHPPerStrength = 40f;
+        [StarData(DefaultValue=400f)] public float GroundHP = 400f;
+        public const float BaseGroundHPPerStrength = 80f;
+        public static float GroundHPPerStrength => BaseGroundHPPerStrength * Troop.HPScale;
         public bool IsAlive => GroundHP > 0f;
         public bool IsDestroyed => GroundHP <= 0f;
         [StarData(DefaultValue=true)] public bool Scrappable = true;

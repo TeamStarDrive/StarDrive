@@ -5,7 +5,7 @@
   <DescriptionIndex>7719</DescriptionIndex>
   <Group>Healing</Group>
   <GroundMount>I</GroundMount>
-  <HealPerSecond>1.25</HealPerSecond>
+  <HealPerSecond>2.5</HealPerSecond>
   <GroundCost>2.5</GroundCost>
   <GroundSpeed>-0.5</GroundSpeed>
   <Picture>GroundGear/FieldSurgeryKit</Picture>

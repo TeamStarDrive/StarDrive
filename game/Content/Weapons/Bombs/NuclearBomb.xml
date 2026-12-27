@@ -48,8 +48,8 @@
 
 
   <BombPopulationKillPerHit>.025</BombPopulationKillPerHit>
-  <BombTroopDamageMax>4</BombTroopDamageMax>
-  <BombTroopDamageMin>4</BombTroopDamageMin>
+  <BombTroopDamageMax>8</BombTroopDamageMax>
+  <BombTroopDamageMin>8</BombTroopDamageMin>
   <BombHardDamageMin>60</BombHardDamageMin>
   <BombHardDamageMax>60</BombHardDamageMax>
   <BombPlanetDamage>1</BombPlanetDamage>

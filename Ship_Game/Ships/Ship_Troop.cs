@@ -19,8 +19,8 @@ namespace Ship_Game.Ships
         float TroopUpdateTimer;
         float SickbayPointsLeft;
 
-        public const float InfantryHealAboard = 2f / Troop.HPPerStrength;
-        public const float VehicleHealAboard = 5f / Troop.HPPerStrength;
+        public const float InfantryHealAboard = 4f / Troop.BaseHPPerStrength;
+        public const float VehicleHealAboard = 10f / Troop.BaseHPPerStrength;
 
         bool HealsItsFleet => Fleet != null && HealPerTurn >= 1f;
 

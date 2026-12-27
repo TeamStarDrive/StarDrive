@@ -409,8 +409,12 @@ namespace Ship_Game
         }
 
         public const float LevelBonus = 0.05f; // each level adds 5% to unit HP and weapon damage
-        public const float HPPerStrength = 10f;
-        public const float ReferenceSquadHP = 200f;
+        public const float BaseHPPerStrength = 20f;
+        public const float BaseReferenceSquadHP = 400f;
+        public const float LeastHPScale = 0.1f;
+        public static float HPScale => GlobalStats.Defaults.GroundHPScale >= LeastHPScale ? GlobalStats.Defaults.GroundHPScale : LeastHPScale;
+        public static float HPPerStrength => BaseHPPerStrength * HPScale;
+        public static float ReferenceSquadHP => BaseReferenceSquadHP * HPScale;
         public const float ReferenceSquadDPS = 10f;
         public const float ReferenceSquadStrength = 10f;
         public const float DefaultUnitSpeed = 5f;
@@ -419,9 +423,9 @@ namespace Ship_Game
         public const float ReferenceCritChance = 0.05f;
 
         public const int DefaultTeams = 3;
-        public const float DefaultSoldierHP = 20f;
-        public const float DefaultVehicleHP = 200f;
-        public const float DefaultAirborneHP = 120f;
+        public const float DefaultSoldierHP = 40f;
+        public const float DefaultVehicleHP = 400f;
+        public const float DefaultAirborneHP = 240f;
         public const int FireteamSize = 4;
         public int TeamSize => IsVehicle ? 1 : FireteamSize;
         public int SquadSize => (TeamCount > 0 ? TeamCount : DefaultTeams) * TeamSize;
@@ -433,6 +437,13 @@ namespace Ship_Game
         public const int MostAirborneGearSlots = 4;
         public const int MostInfantryGearSlots = 4;
         public const int DefaultGearSlots = 2;
+
+        public static void WarnOfHPScale(GamePlayGlobals settings, string file)
+        {
+            if (!(settings.GroundHPScale >= LeastHPScale))
+                Log.Warning($"{file}: {nameof(GamePlayGlobals.GroundHPScale)}={settings.GroundHPScale} is under {LeastHPScale}, so {LeastHPScale} is used");
+        }
+
         [XmlIgnore] public bool IsAirborne
             => IsVehicle && (ResourceManager.GetTroopTemplate(Name, out Troop body) ? body.Airborne : Airborne);
         [XmlIgnore] public GroundMount MountKind

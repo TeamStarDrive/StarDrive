@@ -181,11 +181,19 @@ namespace Ship_Game
                     Surface.Troops.TryRemoveTroop(dead, quiet: true);
         }
 
-        static void HitUnit(Troop troop, TroopUnit unit, float damage)
+        public const float BombDodgePerSpeed = 4f;
+        public const float MostBombDodge = 75f;
+
+        public static float BombDodgeChance(Troop troop, TroopUnit unit) => Math.Min(BombDodgePerSpeed * troop.SpeedOf(unit), MostBombDodge);
+
+        void HitUnit(Troop troop, TroopUnit unit, float damage)
         {
-            if (damage <= 0f)
+            if (!(damage > 0f))
                 return;
-            float dealt = troop.SoakWithShield(unit, damage) - troop.ArmorOf(unit);
+            float dodge = BombDodgeChance(troop, unit);
+            if (dodge > 0f && Surface.Random.RollDice(dodge))
+                return;
+            float dealt = troop.SoakWithShield(unit, damage * Troop.HPScale) - troop.ArmorOf(unit) * Troop.HPScale;
             if (dealt > 0f)
                 troop.DamageUnit(unit, dealt);
         }
@@ -201,7 +209,7 @@ namespace Ship_Game
 
             if (Surface.Random.RollDice(hitChance))
             {
-                float dealt = hardDamage - building.ActualGroundArmor;
+                float dealt = (hardDamage - building.ActualGroundArmor) * Troop.HPScale;
                 if (dealt > 0f)
                     building.ApplyDamageAndRemoveIfDestroyed(Surface, dealt);
             }

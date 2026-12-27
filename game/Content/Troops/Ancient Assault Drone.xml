@@ -24,6 +24,7 @@
 
   <Cost>120</Cost>
   <TeamCount>3</TeamCount>
+  <UnitHP>240</UnitHP>
   <WeaponSlots>3</WeaponSlots>
   <UnitDrawSize>1.5</UnitDrawSize>
   <UnitSpeed>40</UnitSpeed>

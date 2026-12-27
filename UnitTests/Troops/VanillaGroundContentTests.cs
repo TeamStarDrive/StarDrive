@@ -28,7 +28,9 @@ namespace UnitTests.Troops;
 /// the Draylok Skitter, the Kulrathi Kite Gunship and the Kulrathi Battle Sledge, the Pollop Sky Skrode and the Pollop
 /// Root Crawler, the Ralyeh Jellyship and the Ralyeh Shrine Crawler, and the Vulfar Howler and the Vulfar War Wagon;
 /// the Opteris add the Opteris Beetle Gunship to their Spider Tank. Rebels rise as their race's soldier, not its
-/// vehicles (3337). Every ground weapon and piece names the description the research screen gives for it (3873).
+/// vehicles (3337). Every ground weapon and piece names the description the research screen gives for it (3873). Every
+/// body's UnitHP, which its file names (3901), every piece's shield, recharge and healing, and every combat building's
+/// GroundHP, is its file's times the HP scale (3905).
 /// </summary>
 [TestClass]
 public class VanillaGroundContentTests : StarDriveTest
@@ -473,5 +475,47 @@ public class VanillaGroundContentTests : StarDriveTest
             Assert.IsTrue(WeaponTemplate.GroundDescription(weapon).NotEmpty(), $"{weapon.UID} names a description that exists (3873)");
         foreach (GroundGear piece in ResourceManager.AllGroundGear.Where(g => !g.UID.StartsWith("TEST_")))
             Assert.IsTrue(piece.Description.NotEmpty(), $"{piece.UID} names a description that exists");
+    }
+
+    static float FileNumber(string text, string field)
+    {
+        System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(text, $"<{field}>([^<]*)</{field}>");
+        return m.Success ? float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0f;
+    }
+
+    [TestMethod]
+    public void EveryBodysHPEveryPiecesShieldsAndHealingAndEveryCombatBuildingsHPAreItsFilesTimesTheHPScale()
+    {
+        string bodies = System.IO.Path.Combine(FileSystemExtensions.AppRoot, "Content", "Troops");
+        foreach (string name in VanillaTroops)
+        {
+            float bodyHP = FileNumber(System.IO.File.ReadAllText(System.IO.Path.Combine(bodies, name + ".xml")), "UnitHP");
+            Assert.IsTrue(bodyHP > 0f, $"{name}'s file names its UnitHP (3901)");
+            AssertEqual(0.001f, bodyHP * Troop.HPScale, ResourceManager.GetTroopTemplate(name).UnitHP, $"{name}'s UnitHP");
+        }
+
+        int shields = 0, kits = 0;
+        foreach (GroundGear piece in ResourceManager.AllGroundGear.Where(g => g.DebugSourceFile != null))
+        {
+            string text = System.IO.File.ReadAllText(System.IO.Path.Combine(FileSystemExtensions.AppRoot, piece.DebugSourceFile));
+            AssertEqual(0.001f, FileNumber(text, "ShieldPowerMax") * Troop.HPScale, piece.ShieldPowerMax, $"{piece.UID}'s shield (3902)");
+            AssertEqual(0.001f, FileNumber(text, "ShieldRechargeRate") * Troop.HPScale, piece.ShieldRechargeRate, $"{piece.UID}'s recharge");
+            AssertEqual(0.001f, FileNumber(text, "ShieldRechargeCombatRate") * Troop.HPScale, piece.ShieldRechargeCombatRate,
+                        $"{piece.UID}'s recharge in a fight");
+            AssertEqual(0.001f, FileNumber(text, "HealPerSecond") * Troop.HPScale, piece.HealPerSecond, $"{piece.UID}'s healing (3903)");
+            shields += piece.ShieldPowerMax > 0f ? 1 : 0;
+            kits += piece.HealPerSecond > 0f ? 1 : 0;
+        }
+        Assert.IsTrue(shields > 0 && kits > 0, "setup: pieces with shields and pieces that heal");
+
+        string buildings = System.IO.Path.Combine(FileSystemExtensions.AppRoot, "Content", "Buildings");
+        foreach (string name in BuildingSlots.Keys)
+        {
+            Assert.IsTrue(ResourceManager.GetBuilding(name, out Building b), $"setup: {name}");
+            string[] files = System.IO.Directory.GetFiles(buildings, name + ".xml", System.IO.SearchOption.AllDirectories);
+            AssertEqual(1, files.Length, $"setup: {name}'s file");
+            float fileHP = FileNumber(System.IO.File.ReadAllText(files[0]), "GroundHP");
+            AssertEqual(0.001f, (fileHP > 0f ? fileHP : new Building().GroundHP) * Troop.HPScale, b.GroundHP, $"{name}'s GroundHP (3901)");
+        }
     }
 }

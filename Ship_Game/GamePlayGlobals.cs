@@ -90,7 +90,7 @@ public class GamePlayGlobals
     // the percent chance each of their hits is critical and gets past the soldier's armor, from 0 to 100
     [StarData] public float BoardingDefenseCritChance = 5f;
     // the HP each point of them holds against boarders, above 0
-    [StarData] public float BoardingDefenseHPPerPoint = 10f;
+    [StarData] public float BoardingDefenseHPPerPoint = 20f;
     // the armor taken off each boarder's hit on them, 0 or more
     [StarData] public float BoardingDefenseArmor = 10f;
     // their AP resist: a weapon whose armor piercing is higher ignores their armor; 0 or more
@@ -98,6 +98,8 @@ public class GamePlayGlobals
     // the percent by which the AI's automatic troop design for a body must rate above the strongest premade design it can
     // build for it, a race's or a mod's, before it builds the automatic one instead; 0 or more
     [StarData] public float AutomaticTroopDesignGain = 50f;
+    // multiplies every ground HP the content files give, and the shields and healing of ground gear, as they load; 0.1 or more
+    [StarData] public float GroundHPScale = 1f;
     // Shield power multiply
     [StarData] public float ShieldPowerMultiplier = 1f;
     // Projectile Hit Points Multiplier

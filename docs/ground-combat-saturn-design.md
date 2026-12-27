@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3900 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3908 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -36,18 +36,26 @@ for phase 6 and not built yet, and the numbers may change in later balance passe
 - **Armor and gear**: `GroundGearUnlocked` lists in the mod's techs. Vanilla's pieces load with the mod, but only a tech
   that lists a piece unlocks it, so a mod whose copies of vanilla's armor, shield and other gear techs leave the lists
   out never gets those pieces, and nothing at load says so.
-- **Combat buildings**: `Attackable` true, `GroundHP` (200 when left out), `DefaultGroundWeapon` and
+- **Combat buildings**: `Attackable` true, `GroundHP` (400 when left out, 3901), `DefaultGroundWeapon` and
   `GroundWeaponSlots`. A building's old `Strength` and `CombatStrength` are not read, so one that keeps them and leaves
   out `Attackable` loads as a building troops do not fight, and nothing at load says so (3459-3463).
 - **Whole numbers** in `GroundArmorPiercing`, a piece's `Armor` and `APResist`, a troop's `UnitArmor` and
   `UnitAPResist`, and a building's `GroundArmor` and `APResist` (3440, 3442): a fraction in any of them stops the mod
   from loading.
-- **Troop XML**: `TeamCount` for any troop of more or fewer than 3 teams, and `UnitHP` for one that is not 20 a
-  soldier, 200 a ground vehicle or 120 an airborne one (3471).
+- **Troop XML**: `TeamCount` for any troop of more or fewer than 3 teams, and `UnitHP` for one that is not 40 a soldier,
+  400 a ground vehicle or 240 an airborne one (3471, 3901); every vanilla body names its own.
+- **HP scale**: `GroundHPScale` in Globals.yaml, 1 in vanilla and 0.1 or more, multiplies as the content loads a troop's
+  `UnitHP` or its default, a building's `GroundHP`, a piece's `ShieldPowerMax`, `ShieldRechargeRate`,
+  `ShieldRechargeCombatRate` and `HealPerSecond`, and `BoardingDefenseHPPerPoint`, and with them a strength point (20
+  HP), the reference squad's HP (400), a building's strength point (80 HP) and a bomb's hit after the target's shield
+  and armor, so bombs and strength points keep their share (3905). Weapon damage and armor are not scaled. Vanilla's
+  files hold the real numbers, its ground HP doubled in phase 6 (3901-3904), and the numbers in this document are
+  vanilla's. Squads and buildings in a save keep their HP, so the scale is set before a game starts.
 - Vanilla ground weapons and troop designs load in every mod, even one that turns vanilla weapons off; a mod replaces
   one with a file of the same name (2921 A).
 - **Bombs**: a bomb's `BombTroopDamageMin`/`Max` and `BombHardDamageMin`/`Max` are now the HP each soldier, and each
-  vehicle or building, in its burst loses, no longer points shared out over a squad (vanilla's Nuclear Bomb 4 and 60);
+  vehicle or building, in its burst loses, no longer points shared out over a squad (vanilla's Nuclear Bomb 8 and 60,
+  3907);
   its `ExplosionRadius` is the burst's radius on the field, in field units, 5 when left out (vanilla's 5, where it was
   75 in space units: a bomb that keeps 75 bursts across most of the field); and the new `BombPlanetDamage` takes the
   planet's shield down, wrecks tiles and biospheres, raises volcanoes and adds bombing intensity as the old hard damage
@@ -76,7 +84,7 @@ fields the ground fight reads:
 | Field | Meaning | Default |
 |---|---|---|
 | `TeamCount` | Teams in a squad: 4 soldiers or creatures a team, 1 vehicle a team. Every soldier fires at his weapon's own rate and pays for his gear in full (3471, 3472). Vanilla writes it in every troop type: 3, the Skeleton 5, the Antlion 4 and the Wyvern 3 (3473). `Soldiers`, `UnitCount` and `Strength` are no longer read. | 3 |
-| `UnitHP` | Each soldier's or vehicle's HP (3471). | 20 for infantry, 200 for a ground vehicle, 120 for an airborne one |
+| `UnitHP` | Each soldier's or vehicle's HP (3471). | 40 for infantry, 400 for a ground vehicle, 240 for an airborne one (3901) |
 | `UnitArmor` | Armor of every soldier, a whole number, taken off each hit his AP resist keeps from being pierced. Vanilla: 5 for the ground vehicles, 2 for the Skeletons, none for the others (3442, 3446, 3455). | 0 |
 | `UnitAPResist` | AP resist of every soldier's body, a whole number, added to his pieces' (3438, 3439). Vanilla: 0 (3448). | 0 |
 | `UnitSpeed` | Field units per second, before its weapons' and pieces' `GroundSpeed` (3243). 0 for a body that does not move by itself, though its weapons' and pieces' `GroundSpeed` still add to it; a negative or endless value, or one that is not a number, loads as 5, with a warning in the log (3229, 3558). Vanilla: soldiers 5, the Skeleton 4, the Antlion 6, the Wyvern 9, the ground vehicles 10, the races' airborne vehicles 30 and the Ancient Assault Drone 40 (3452, 3474, 3501). | 5 |
@@ -97,10 +105,11 @@ fields the ground fight reads:
 | `PaintMaxBrightness` | Parts brighter than this, from 0 to 1, stay as drawn, such as a flash in the paint's hue. | 1 |
 | `PaintMask` | `true` takes the paint from mask pictures instead: for each picture, one of the same name and size in a `Paint` folder beside it, white where the paint is. | false |
 
-Vanilla: every race has one infantry body, unlocked at Colonization (3104): 12 soldiers in 3 teams of 4, each with
-20 HP, so a squad has 240 (3276, 3471). The Spider Tank, the Opteris' ground vehicle, which
+Vanilla: every race has one infantry body, unlocked at Colonization (3104): 12 soldiers in 3 teams of 4, each with 40
+HP, so a squad has 480 (3276, 3471, 3901). The Spider Tank, the Opteris' ground vehicle, which
 the Armor tech unlocks for them only, and the Ancient Assault Drone (the Remnant troop tech) are vehicles, 3 a squad
-with 200 HP each; the drone is airborne, with 120 (3286, 3471). The Spider Tank has 1 weapon slot and 3 equipment slots, the drone 3 weapon slots and
+with 400 HP each; the drone is airborne, with 240 (3286, 3471, 3901). The Spider Tank has 1 weapon slot and 3 equipment
+slots, the drone 3 weapon slots and
 2 equipment slots, its premade design carrying three Remnant Pulse Cannons (3322, 3325, 3502, 3515). The Terrans have
 their own: the Federation Battle Tank, which Armor unlocks for them only, with the Spider Tank's numbers and the
 Autocannon in its premade design (3507), and the Federation Gunship, airborne, which Fighter Theory unlocks for them
@@ -113,7 +122,8 @@ Opteris have the Opteris Beetle Gunship, airborne, at Fighter Theory (2b-3). A m
 vehicles only once it adds their `UnlockedTroop` entries. A troop on a technology that unlocks other things leaves
 its type for the AI's research as those make it; only a technology of troops alone is a ground-combat one (3335). A troop for one race is not
 that race's own content of its technology, as no other race can get it, so the races' vehicles leave Armor and
-Fighter Theory to be leeched, stolen and traded as any other technology (3338). The creatures (the Skeleton, 5 teams of 4 with 10 HP each, the Antlion, 4 with 30, and the Wyvern, 3 with 60;
+Fighter Theory to be leeched, stolen and traded as any other technology (3338). The creatures (the Skeleton, 5 teams of
+4 with 20 HP each, the Antlion, 4 with 60, and the Wyvern, 3 with 120 (3901);
 3455, 3472) come only from
 events. A race may have several vehicles. Rebels rise as their race's soldier, and as a vehicle only in a race that
 has no soldier, whatever its troop files' names (3337).
@@ -397,12 +407,12 @@ A tech unlocks pieces as it unlocks ground weapons:
   A squad's reference fights count each unit's armor on every hit, and the formula under its strength its units'
   average armor (3168, 3770).
 - Vanilla has four personal shields, two for infantry and two for vehicles, each recharging after
-  4 s without a hit: on Energy Shielding the Personal Shield (10, 1 a second) and the Vehicle Shield Projector (30,
-  3), on Heavy Shields the Heavy Personal Shield (25, 2) and the Heavy Vehicle Shield (80, 5). No race starts with
+  4 s without a hit: on Energy Shielding the Personal Shield (20, 2 a second) and the Vehicle Shield Projector (60, 6),
+  on Heavy Shields the Heavy Personal Shield (50, 4) and the Heavy Vehicle Shield (160, 10) (3902). No race starts with
   one (3178, 3212, 3474).
 - Shields spend themselves on bombs, boarding hits and ship beams that wound troops aboard as well (3179).
-- Vanilla has three kits: for infantry the Medkit (0.5 HP a second per wearer, Sustained Warfare)
-  and Field Surgery Kit (1.25, Rapid Cloning); for vehicles the Repair Kit (2, Fleet Supply) (3474). A squad's
+- Vanilla has three kits: for infantry the Medkit (1 HP a second per wearer, Sustained Warfare) and Field Surgery Kit
+  (2.5, Rapid Cloning); for vehicles the Repair Kit (4, Fleet Supply) (3474, 3903). A squad's
   reference fights count its kits' healing as it heals, and the formula under its strength 20 s of it as HP (3184,
   3215, 3769).
 - Vanilla has three more gear pieces: for infantry the Scope (`HitChanceBonus` 0.25, cost 1, Crystalline Optics,
@@ -485,9 +495,10 @@ A tech unlocks pieces as it unlocks ground weapons:
   balance sheet: the Bunker 20 and 2, the Military Outpost, Planet Fortification, Outpost, Ion Cannon and Underhive
   Smugglers 10, Planet Fortification's resist 1, and the Gun Emplacement 7 and 1 (3521); and `ZoomedPicture` (an optional picture for the zoomed view, a path under
   Textures).
-- `GroundHP`: the building's HP (3459, 3460), 200 when left out; vanilla's are the balance sheet's (3521). Troops' hits take off their damage less its armor, a
-  bomb its hard damage less the same armor (3688, 3691), and a turn's repair gives back 40 HP a point, up to its
-  `GroundHP` (3462); the AI counts a combat building as one strength point for each 40 of its HP.
+- `GroundHP`: the building's HP (3459, 3460), 400 when left out; vanilla's are the balance sheet's, doubled (3521,
+  3901). Troops' hits take off their damage less its armor, a
+  bomb its hard damage less the same armor (3688, 3691), and a turn's repair gives back 80 HP a point, up to its
+  `GroundHP` (3462, 3904); the AI counts a combat building as one strength point for each 80 of its HP.
 - `Attackable`: `true` for a building troops fight (3461), false when left out. It stands in the fight until it is
   destroyed, has field weapon slots and counts as military. Saved games take it from the building's file. The old
   `Strength` and `CombatStrength` are not read (3463).
@@ -629,7 +640,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   ground or in its air that the burst covers, its radius as the empire's technologies widen it squared over 8 squared,
   8 being how far from their spot a squad's units stand as a fight starts, at most all, and a miss that share of the
   units on the ground but its target, each at its level's share of the shot's damage, never critical (3813, 3818,
-  3819, 3888); until one side falls or 3 minutes pass, in steps of 0.2 s,
+  3819, 3888); until one side falls or 6 minutes pass (3906), in steps of 0.2 s,
   with average damage and no dice. Its outcome gives a ratio by the square law, the root of 1 less the enemy's share of
   HP left squared over 1 less its own squared, each loss raised by 0.01 so that a scratch against an untouched enemy is
   near even (3775), at most 4 times either way; against each kind the squad rates the reference squad's formula
@@ -644,12 +655,13 @@ A tech unlocks pieces as it unlocks ground weapons:
   vehicles the empire's fights met that fly, none outside the AI's picks (3483). It counts the squad's average speed as
   evasion, its effective HP times 50 over 50 less its speed, as against a reference shot of 50%, and each weapon's
   chance against a reference target's speed, 5 for soldiers and 10 for vehicles, unless it is guided (3494). Against the
-  reference squad's 200 HP and 10 damage a second (3464), a fresh Space Marines squad with the Basic Rifle and no armor
+  reference squad's 400 HP and 10 damage a second (3464, 3904), a fresh Space Marines squad with the Basic Rifle and no
+  armor
   rates about 26 with vanilla's balance-pass numbers (2966 A, 3251, 3276, 3471, 3517).
 - The reference fight (3251, 3253-3256): a target standing still 100 away, half the field (`ReferenceFightDistance`).
   The unit walks at its full speed until the target is within its first weapon's max range, then on to that weapon's
-  effective range if its team closes in, or stands there if it does not, and fires for 60 s
-  (`ReferenceFightTime`) from first reaching it; the walk counts in the time, so a slow unit lands less but never
+  effective range if its team closes in, or stands there if it does not, and fires for 60 s (`ReferenceFightTime`) from
+  first reaching it; the walk counts in the time, so a slow unit lands less but never
   nothing. Each of its weapons lands its hit chance, falling off past its effective range, whenever the target is
   within its own max range, a vehicle's other weapons too while it drives, and loses the moving-fire penalty on the
   move unless guided or `Stabilized`. A unit that cannot move, or has no first weapon, waits for its target to walk
@@ -674,14 +686,15 @@ A tech unlocks pieces as it unlocks ground weapons:
   living soldier of the other side, by even chance, in the order the squads came aboard, so the fire falls on a few at a
   time and the winners lose soldiers too (3583); vehicles aboard neither fire nor are fired at (3564). The boarders hit
   the defenses with hard damage, as a combat building, less their armor of 10 unless the weapon's armor piercing beats
-  their AP resist of 2, each 10 HP of it taking a point off them (3566, 3573). Soft and hard damage, armor, armor
+  their AP resist of 2, each 20 HP of it taking a point off them (3566, 3573, 3901). Soft and hard damage, armor, armor
   piercing, shields, critical hits and level count as on the field, each shot fires only at what its weapon's Hits
   letters name, healing kits heal, and a beam lands its whole burn at once. Unlike on the field, every hit wounds at
   least 1: a shot does at least 1 damage, what gets past a soldier's shield wounds him at least 1 HP through his armor,
   and a hit on the defenses takes at least 1 HP off them (3582). The defenses fire one shot a second for every 10 points
   left, 40% of that while the ship is EMPed, each with a 50% chance of 20 soft damage to a boarder, his shield first
   and his armor counting, and a 5% chance that the hit is critical and gets past his armor (3570, 3573, 3584). The
-  ship's sickbays heal the most wounded of its crew in the fight, 10 HP a turn for each point of `HealPerTurn` (3574).
+  ship's sickbays heal the most wounded of its crew in the fight, 20 HP a turn for each point of `HealPerTurn` (3574,
+  3903).
   The defenses' numbers are `Globals.yaml` settings, `BoardingDefenseShotDamage` (1 or more), `BoardingDefenseHitChance`
   (1 to 100), `BoardingDefenseCritChance`, `BoardingDefenseHPPerPoint`, `BoardingDefenseArmor` and
   `BoardingDefenseAPResist`, a value out of range used as the nearest allowed one with a warning in the log (3577). A
@@ -690,14 +703,15 @@ A tech unlocks pieces as it unlocks ground weapons:
   is gone, and with it the Boarding line of a squad's hover info in the colony screen's build list; a mod's troop file
   that still has it loads, the line ignored (3580).
 - Squads aboard a ship heal each turn, in space combat too, pools per squad: its sickbays heal its infantry squads,
-  each point of `HealPerTurn` one wounded squad 10 HP, and no vehicles (3576, 3603); its hangar crews mend each wounded
-  vehicle squad 5 HP, sickbay or not; and an infantry squad its sickbays do not reach, on a ship with none or past
-  their points, heals 2 HP (3603, 3608, 3631). None of it runs while boarders are aboard (3633). What the sickbays have
+  each point of `HealPerTurn` one wounded squad 20 HP, and no vehicles (3576, 3603); its hangar crews mend each wounded
+  vehicle squad 10 HP, sickbay or not; and an infantry squad its sickbays do not reach, on a ship with none or past
+  their points, heals 4 HP (3603, 3608, 3631, 3903). None of it runs while boarders are aboard (3633). What the sickbays
+  have
   left after its own squads heals the infantry aboard the other ships of its fleet within its sensor range, in the
   fleet's order, on top of those ships' own heals, so a hospital ship with no squads of its own heals its fleet; a
   ship fighting boarders keeps its sickbays for its crew (3574, 3575, 3637). A colony heals the squads aboard the
   ships in its supply range, infantry and vehicles, once their combat is over, on top of those heals (3576, 3609,
-  3615). A squad on a planet heals 10 HP a turn, when the planet has seen no recent combat and its bombing allows
+  3615). A squad on a planet heals 20 HP a turn (3903), when the planet has seen no recent combat and its bombing allows
   (3604).
 - While boarders are aboard a ship, the ship info panel shows the Intruders view in place of its module picture, and
   its grid button, shown then even on a ship the player cannot scan, switches between the two, leaving the module
@@ -769,7 +783,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   there, at a combat building, and lands within 5 of it if it rolls under its bomber's hit chance, 85% plus the ship's
   level, times its health, and anywhere on the battlefield if not (3681, 3695). It bursts across its weapon's
   `ExplosionRadius`, in field units, 5 when it has none (3692, 3696), and every ground unit at war with the bomber
-  within the burst, outside the staging area (3695), takes the bomb's whole damage, a soldier its `BombTroopDamage`
+  within the burst, outside the staging area (3695), takes the bomb's whole damage unless it dodges the burst, 4% of the
+  time for each point of its speed, at most 75% (3908), a soldier its `BombTroopDamage`
   and a ground vehicle its `BombHardDamage`, from his shield first, then as HP less his armor; airborne units, the
   bomber's own squads, its allies' and those of empires at peace with it are never hit (2944 A, 3179, 3682). A squad
   bombed to its last unit leaves the planet. A burst that covers a combat building strikes that building's tile, any
@@ -777,14 +792,14 @@ A tech unlocks pieces as it unlocks ground weapons:
 - With no fight on the field, a bomb lands on a tile as before, a combat building's tile when no squad at war with the
   bomber is on the planet. On a tile without a combat building it hits one squad at war with the bomber, picked at
   random among those not airborne, each of its units at the share of a squad its burst covers, the burst's radius over
-  a squad's spread of 8, squared: 39% at a radius of 5 (3687).
+  a squad's spread of 8, squared: 39% at a radius of 5 (3687), and each unit hit dodges as in a burst (3908).
 - On the tile it strikes, a bomb hits the building there at 50% plus 5% a level of its bomber, less the building's
   `Defense`, from 10% to 95%, taking off its `BombHardDamage` less the building's `GroundArmor` (3684, 3691); it
   kills population and lowers fertility, a quarter of it and a tenth on an uninhabitable tile, as before. Its
   `BombPlanetDamage` comes off the planet's shield while the shield holds, and once it is down wrecks tiles, breaks
   biospheres, raises volcanoes and adds bombing intensity, each point of it as a point of hard damage did before
-  (3690). Vanilla's Nuclear Bomb deals 4 to soldiers and 60 to vehicles and buildings, its planet damage 1; Death
-  Spores deal 6 to soldiers and nothing to vehicles, buildings or the planet; vanilla's three bombs burst across 5
+  (3690). Vanilla's Nuclear Bomb deals 8 to soldiers and 60 to vehicles and buildings, its planet damage 1; Death Spores
+  deal 12 (3907) to soldiers and nothing to vehicles, buildings or the planet; vanilla's three bombs burst across 5
   (3688, 3689, 3692).
 - A meteor or a ship crashing on the planet during a fight bursts on the field at its crash tile's spot, or at the
   place of the combat building it falls on, across 5 plus half the square root of its surface area, and kills every
@@ -1038,7 +1053,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   the sickbays and the Intruders view are built, 3564-3577, 3579, 3580, 3582-3586). A badly wounded squad falling
   back, attackers to the staging area to launch and defenders to their combat buildings, at shares the player sets on
   the Troop Doctrine page's Resolve tab and the AI's personality sets, no wounded squad landing as an attacker, and
-  squads healing aboard ships without a sickbay and 10 HP a turn on planets (3297, designed by 3588-3625, 3627-3629,
+  squads healing aboard ships without a sickbay and 20 HP a turn on planets (3903, 3297, designed by 3588-3625,
+  3627-3629,
   3631-3638, 3643-3645, 3650-3655; falling back on the field, the landing rule, healing and the Resolve tab are
   built). Premade troop designs for each race at its tech tiers (3581, designed by 3763-3766).
 - Bombing on the field (3318, designed by 3681-3697, 3710-3714, 3720 and 3721; built: the bombs' rules, meteors and
@@ -1617,25 +1633,25 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3452 | Base speeds: the ground vehicles 10 and the airborne vehicles 20, against 3.5 and 4 today; infantry stay at 5 and the creatures as they are (Gilad, 2026-12-21). [The races' airborne vehicles 30 and the drone 40 since 3501.] |
 | 3453 | A combat building's whole-number `GroundArmor` is 5 when left out, as a tank body's, and 10 on the Outpost, the Ion Cannon and The Underhive Smugglers, which have 1 to 1.25 today (Gilad, 2026-12-21). |
 | 3454 | Step 4c commits every vanilla value decided for it together with its code: the pieces' armor and resist, the bodies' armor and resist, the combat buildings' armor, HP and speeds, since 4c also sets each weapon's damage against them; the balance pass changes them after (Gilad, 2026-12-21). |
-| 3455 | The creatures: a Skeleton has 10 HP and armor 2, an Antlion 30 HP and no armor and a Wyvern 60 HP, against 7, 33 and 50 today (Gilad, 2026-12-21). |
+| 3455 | The creatures: a Skeleton has 10 HP and armor 2, an Antlion 30 HP and no armor and a Wyvern 60 HP, against 7, 33 and 50 today (Gilad, 2026-12-21). [Doubled by 3901: 20, 60 and 120.] |
 | 3456 | The infantry armor pieces' armor is 2, 4, 6, 8 and 10, in 3445's order: the Flak Vest, Heavy Plate, Ceramic Vest, Composite Vest and Crystal Weave. Replaces 3445's 1 to 5 for infantry (Gilad, 2026-12-21). |
 | 3457 | Each vanilla weapon's soft and hard damage keep today's damage after armor, as a share of HP, against the armor of the weapon's own era, the armor tier whose technology costs no more than the weapon's: new damage = (today's damage - today's era armor) x HP growth + the new era armor, soft against soldiers (HP x 2) and hard against ground vehicles (HP x 4), with no armor added back where the weapon pierces its era's resist (the Plasma Thrower), rounded to whole numbers. Fire rates, hit chances and ranges stay as they are (Gilad, 2026-12-21). |
 | 3458 | Infantry weapons keep the formula's hard damage, above their soft: the same small share of a tank's HP per hit as today (Gilad, 2026-12-21). |
 | 3459 | Buildings have HP only, as ground units do, with no `Strength` or `CombatStrength`: 40 times today's `Strength`, 4 times the field's 10 HP a point (Gilad, 2026-12-21). |
 | 3460 | The field is `GroundHP`, beside `GroundArmor` (Gilad, 2026-12-21). |
 | 3461 | A true/false `Attackable` marks a building troops fight, in place of a `CombatStrength` above 0, on the same 18 vanilla buildings. Standing in the fight, having field weapon slots and counting as military follow from it as they followed from `CombatStrength` (Gilad, 2026-12-21). |
-| 3462 | Bombs' damage to buildings and buildings' repair are multiplied by 40, so bombing and repair keep today's pace until phase 6 reworks bombing (Gilad, 2026-12-21). [Amended by 3688 and 3691: a bomb takes its hard damage less the building's armor; repair keeps 40 HP a point.] |
+| 3462 | Bombs' damage to buildings and buildings' repair are multiplied by 40, so bombing and repair keep today's pace until phase 6 reworks bombing (Gilad, 2026-12-21). [Amended by 3688 and 3691: a bomb takes its hard damage less the building's armor; repair keeps 40 HP a point.] [A point of repair is 80 HP since 3904.] |
 | 3463 | A mod's old `Strength` and `CombatStrength` are not read in place of `GroundHP` and `Attackable` (Gilad, 2026-12-21). |
-| 3464 | The squad strength rating and the AI's choice of armor and gear count armor against a reference shot of the new scale, one for each kind of target: 12 against soldiers and 60 against vehicles. The squad references scale with the new HP and damage, 200 HP and 10 damage a second, when the vanilla values come in, so a fresh Space Marine squad keeps its rating (Gilad, 2026-12-21). [Amended by 3517: with part 4's values it rates about 26, and that stands.] |
+| 3464 | The squad strength rating and the AI's choice of armor and gear count armor against a reference shot of the new scale, one for each kind of target: 12 against soldiers and 60 against vehicles. The squad references scale with the new HP and damage, 200 HP and 10 damage a second, when the vanilla values come in, so a fresh Space Marine squad keeps its rating (Gilad, 2026-12-21). [Amended by 3517: with part 4's values it rates about 26, and that stands.] [The reference squad's HP is 400 since 3904.] |
 | 3465 | A hit no stronger than the armor is deflected, and only a critical hit skips armor; so the rating counts what of the reference shot gets past the armor plus its critical hits, 5% of shots, at full damage, in place of letting a tenth of any shot through (Gilad, 2026-12-21). |
 | 3467 | The Heavy Disruptor, an infantry gun against vehicles and combat buildings, comes with Massive Disruptors for every race (Gilad, 2026-12-22, from the balance sheet). |
 | 3468 | Its numbers are the sheet's: soft 10, hard 70, armor piercing 2, crit 7%, shield pen 5%, hit 55%, every 3.5 s, shots at 200, range 35-65, slowing its carrier by 0.5, cost 9, combat buildings first, with the `heavydisruptor` sound and a green tracer (3505, 3506, 3513) (Gilad, 2026-12-22). [Amended by 3798: it aims at no target first; by 3800: soft 15, range 55-70.] |
 | 3469 | The beam rifles are all-rounders: the Fusion Beam Rifle's hard damage 30 and the Phasor Beam Rifle's 40 a second (Gilad, 2026-12-22). |
 | 3470 | A: a weapon goes for vehicles first when its hard damage is above 5 times its soft, the strength rating's reference shots, 60 against 12, and for soldiers first when below; right on the line, as before. Amends 3375 (Gilad, 2026-12-22, over hard above soft). |
-| 3471 | A squad's size is its troop type's `TeamCount`, in place of `Soldiers` and `UnitCount`: 4 soldiers a team and 1 vehicle a team, 3 teams when left out. Every soldier fires at his weapon's own rate and pays for his gear in full, and a soldier whose type gives no `UnitHP` has 20, a ground vehicle 200 and an airborne one 120, in place of the HP from `Strength` (Gilad, 2026-12-22). |
+| 3471 | A squad's size is its troop type's `TeamCount`, in place of `Soldiers` and `UnitCount`: 4 soldiers a team and 1 vehicle a team, 3 teams when left out. Every soldier fires at his weapon's own rate and pays for his gear in full, and a soldier whose type gives no `UnitHP` has 20, a ground vehicle 200 and an airborne one 120, in place of the HP from `Strength` (Gilad, 2026-12-22). [40, 400 and 240 since 3901.] |
 | 3472 | Creatures come 4 to a team, as soldiers do: the Skeleton 5 teams, the Antlion 4 and the Wyvern 3 (Gilad, 2026-12-22). |
 | 3473 | Every vanilla troop type writes its `TeamCount`, 3 too where it is the default (Gilad, 2026-12-22). |
-| 3474 | The armor and equipment values set in the balance sheet: the infantry vests' speed -1, -1, -1.5, -1.5 and -2 and cost 0.5, 0.75, 1, 1.25 and 1.5; the vehicle plates' speed -0.5, -1, -1.5, -2 and -2.5 and cost 3, 4.5, 6, 7.5 and 9; Jump Jets +4; the Scope cost 1; the Personal Shield 10 points and speed -0.5; the Heavy Personal Shield 25 points, recharge 2, speed -1 and cost 3.5; the Vehicle Shield Projector 30 points and speed -1; the Heavy Vehicle Shield 80 points and speed -2; the Medkit 0.5 HP a second and speed -0.5; the Field Surgery Kit 1.25 HP a second, speed -1 and cost 2.5; the Repair Kit 2 HP a second; and the Antlion's speed 6. Part 4 of step 4c writes them into the files (Gilad, 2026-12-22). |
+| 3474 | The armor and equipment values set in the balance sheet: the infantry vests' speed -1, -1, -1.5, -1.5 and -2 and cost 0.5, 0.75, 1, 1.25 and 1.5; the vehicle plates' speed -0.5, -1, -1.5, -2 and -2.5 and cost 3, 4.5, 6, 7.5 and 9; Jump Jets +4; the Scope cost 1; the Personal Shield 10 points and speed -0.5; the Heavy Personal Shield 25 points, recharge 2, speed -1 and cost 3.5; the Vehicle Shield Projector 30 points and speed -1; the Heavy Vehicle Shield 80 points and speed -2; the Medkit 0.5 HP a second and speed -0.5; the Field Surgery Kit 1.25 HP a second, speed -1 and cost 2.5; the Repair Kit 2 HP a second; and the Antlion's speed 6. Part 4 of step 4c writes them into the files (Gilad, 2026-12-22). [The shields' points and recharge doubled by 3902, the kits' healing by 3903.] |
 | 3486 | A unit stops backing away once its target is within 5 of it, not 10. Amends 3383 (Gilad, 2026-12-22). |
 | 3487 | Weapons and pieces have an `AirborneSpeed`, their speed change on an airborne vehicle, their `GroundSpeed` when left out. Replaces 3449-3451's `SpeedPenaltyFactor`, which was never built (Gilad, 2026-12-22). |
 | 3475 | There is no armor slot: armor pieces go in equipment slots like any other piece, and every body gets one more equipment slot for it: a soldier 2, a ground vehicle one more than it had, an airborne vehicle 2 (Gilad, 2026-12-22). |
@@ -1682,7 +1698,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3518 | The Plasma Cannon's picture is Gilad's new one, dark grey with green lights (Gilad, 2026-12-22). |
 | 3519 | A: until an empire has a weapon its combat buildings can take, the Building weapons screen shows the default they fire in its automatic slots and settings, with its numbers: the `DefaultGroundWeapon` most combat buildings name, the Basic Cannon in vanilla (Gilad, 2026-12-22, over leaving them empty). |
 | 3520 | From the balance sheet, the Basic Cannon: 8 soft and 16 hard damage, a fire delay of 0.75 s, a range of 25 to 50 and soldiers first (`Units`), so its shells do not burst as a buildings-first weapon's do (Gilad, 2026-12-22). |
-| 3521 | From the balance sheet's new Buildings tab, the combat buildings: HP 800 on the Outpost and the Ion Cannon, 1500 on the Bunker, 1000 on the Military Outpost, 400 on the Colony Shield and the Corvette Launch Pad, 900 on the Gun Emplacement, the Heavy Autocannon and Cloud Peak, 600 on the Frigate Launch Pad, 1200 on the Planetary Shield, 800 on the System Defence Torpedo and 2000 on the Capital City; armor 20 and AP resist 2 on the Bunker, armor 10 on the Military Outpost, armor 7 and resist 1 on the Gun Emplacement, armor 10 and resist 1 on Planet Fortification; one weapon slot on each shield building, firing the Basic Cannon by default, and 5 on the Capital City, so there are 5 slots to set (Gilad, 2026-12-22). |
+| 3521 | From the balance sheet's new Buildings tab, the combat buildings: HP 800 on the Outpost and the Ion Cannon, 1500 on the Bunker, 1000 on the Military Outpost, 400 on the Colony Shield and the Corvette Launch Pad, 900 on the Gun Emplacement, the Heavy Autocannon and Cloud Peak, 600 on the Frigate Launch Pad, 1200 on the Planetary Shield, 800 on the System Defence Torpedo and 2000 on the Capital City; armor 20 and AP resist 2 on the Bunker, armor 10 on the Military Outpost, armor 7 and resist 1 on the Gun Emplacement, armor 10 and resist 1 on Planet Fortification; one weapon slot on each shield building, firing the Basic Cannon by default, and 5 on the Capital City, so there are 5 slots to set (Gilad, 2026-12-22). [Doubled by 3901.] |
 | 3522 | A: every shield penetration bonus of an empire reaches its ground weapons as its ship weapons, the bonuses for a weapon's tags too, so Phased Ordnance's 35% reaches the kinetic ground weapons, the Basic Rifle included; the Armory shows the total in gold. Settles how 3503 reads (Gilad, 2026-12-22, over only the empire-wide bonus or none). |
 | 3523 | A: a combat building's ground fire delay is its weapon's divided by its planet's level and by its share of HP left, never longer than the weapon's own, as its space weapon's is (Gilad, 2026-12-22, over the level alone or a gentler scale). |
 | 3524 | A: the strength rating and the AI's picks keep counting no shield penetration until the AI-only galaxy probe shows whether it matters (Gilad, 2026-12-22). [Settled by 3790: the reference fight rolls it since 4b2a, and the building weapon picks count it.] |
@@ -1704,7 +1720,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3563 | A: the rebellion's chance to turn a planet's squads and buildings (`Empire.cs`, from Jupiter) divides two whole numbers, so it is 0 unless the empire's side on the planet is full; noted under Found along the way, not changed (Gilad, 2026-12-23). |
 | 3564 | Only infantry fights aboard ships, so vehicle and airborne squads never board: they are in the hangars and have no room to fight. Assault shuttles, assault transporters and a troop ship touching down take only squads that are not vehicles to an enemy ship, and the AI's boarding estimates count only those (Gilad, 2026-12-23). |
 | 3565 | A boarding fight runs as the field's fight does with nobody moving, every tick, all at point-blank: each living soldier aboard fires his weapon at the weapon's full hit chance, with no speed or moving penalty, the boarders at the ship's internal defenses while they stand (3566) and then at a random defending soldier, the crew at a random boarder. Soft and hard damage, armor, armor piercing, shields and critical hits count as on the field, a weapon fires only at what its Hits letters name, healing kits heal, a blast hits only its target, and level counts only by its 5% HP and damage, no longer by lowering the defense's roll or deciding who strikes first. There is no view to watch it in; the Intruders view shows it (3568). Replaces 2981 A's dice on strength (Gilad, 2026-12-23). [Built in part 3: level also adds its critical chance, as on the field, and a beam lands its whole burn at once.] [3583: at the first or the last soldier, not a random one.] |
-| 3566 | A: a ship's mechanical boarding defense becomes its internal defenses, one target like a combat building: 10 HP a point, firing at the boarders and slower as they lose HP, and broken first, as the mechanical defense was, while the crew and the defenses both fire at the boarders. Boarders hit them with hard damage, as they hit a combat building, so a team with a hard-hitting weapon is the breaching team. The ship is taken when no defending soldier is left and its defenses are down; they repair between fights as before. B, the defenses as one target among the defenders, and C, bulkheads that do not fire, were the others (Gilad, 2026-12-23). |
+| 3566 | A: a ship's mechanical boarding defense becomes its internal defenses, one target like a combat building: 10 HP a point, firing at the boarders and slower as they lose HP, and broken first, as the mechanical defense was, while the crew and the defenses both fire at the boarders. Boarders hit them with hard damage, as they hit a combat building, so a team with a hard-hitting weapon is the breaching team. The ship is taken when no defending soldier is left and its defenses are down; they repair between fights as before. B, the defenses as one target among the defenders, and C, bulkheads that do not fire, were the others (Gilad, 2026-12-23). [20 HP a point since 3901.] |
 | 3567 | A: each vehicle or airborne squad aboard a defending ship adds half its strength to the ship's internal defenses while aboard, and is lost with the ship if the boarders take it; B added nothing, C let the boarders take the vehicles over (Gilad's idea, 2026-12-23). |
 | 3568 | C: while boarders are aboard, the ship info panel shows an Intruders view in place of the ship's module picture, and the grid button switches back to the modules: a tug of war bar with the boarders' strength from one end and the defenders' from the other, the defenders' side split into the internal defenses, shaded and nearest the middle as the boarders break them first, and the crew, each side's total at its end. A was two bars, B the tug of war without the defenses shown (Gilad, 2026-12-23). |
 | 3569 | A: the internal defenses follow their modules: when a module giving them dies or loses power, what is left of them falls with their most, so shooting out the bridge or the CIC first weakens them. Their most already counted only the active, powered modules (`ShipStats.UpdateCoreStats`), but what was left did not fall with it (Gilad, 2026-12-23; the old rule corrected after the review). |
@@ -1712,7 +1728,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3571 | A: a ship with a boarding fight aboard shows small flashes on its hull, so the player sees the fight without selecting the ship; built with boarding, not left to the Codex step (Gilad, 2026-12-23). |
 | 3572 | B: under the tug of war the internal defenses also get their own bar, from 100% down as the boarders break them, and the tug of war keeps its shaded part (Gilad's idea, 2026-12-23). |
 | 3573 | The internal defenses keep the old roll's rate, about 1 HP a second a point at full with 5 s turns: soft shots of 20 damage at a 50% hit chance, one a second for every 10 points left, each at a random boarding soldier, his shield first as before and his armor counting, which the old roll ignored; their armor is 10 and their AP resist 2, as the Bunker's. The shot's damage is a `Globals.yaml` setting, 20 by default. Simulated against fresh Space Marines squads, with the Basic Rifle a cockpit (10 points) takes 1 squad, a bridge (30) 2, a CIC (50) 3, a bridge and a CIC (80) 4 and an 800-point ship, as Combined Arms' Ancient Bomber, about 40, as the old dice did (1, 2, 3, 4, 36), losing more soldiers; with the Magrail Rifle, whose AP 3 beats the AP resist, 1, 1, 1, 2 and 14. Combined Arms' Remnant ships run from 30 points to the Remnant Behemoth's 6,180, their regenerating armor adding 10 a piece. Settles the boarding defense note of 3557 (Gilad, 2026-12-23). [3583: at the first or the last soldier, not a random one.] |
-| 3574 | A: in a boarding fight a ship's sickbays heal its defending crew as a medkit does, at their out-of-fight rate, 10 HP a turn for each point of `HealPerTurn` (2 HP a second at the default 5 s turn), to the most wounded living soldier; the dead stay dead until the fight is over (3182). B was no healing in the fight (Gilad, 2026-12-23). |
+| 3574 | A: in a boarding fight a ship's sickbays heal its defending crew as a medkit does, at their out-of-fight rate, 10 HP a turn for each point of `HealPerTurn` (2 HP a second at the default 5 s turn), to the most wounded living soldier; the dead stay dead until the fight is over (3182). B was no healing in the fight (Gilad, 2026-12-23). [20 HP a turn for each point since 3903.] |
 | 3575 | A: a sickbay also heals the squads aboard the other ships of its fleet within its sensor range, after its own ship's, so one hospital ship gets an invasion's squads back between waves. B kept it to its own ship (Gilad, 2026-12-23). |
 | 3576 | A: a sickbay heals during space combat too, being inside the ship; a colony's healing of the ships in its orbit still waits for the combat to end (Gilad, 2026-12-23). |
 | 3577 | A: the internal defenses' other numbers, 10 HP a point, armor 10, AP resist 2 and the 50% hit chance, are `Globals.yaml` settings beside the shot's damage, so a mod can tune them all (Gilad, 2026-12-23). |
@@ -1741,11 +1757,11 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3601 | The defenders, the owner's side with its allies, fall back too: backwards, to the rightmost spot of the combat buildings' block, where they stand their ground. Amends 3588 (Gilad, 2026-12-24). |
 | 3602 | The Resolve tab has two groups, Attacking and Defending, each with an infantry, a vehicle and an airborne slider, all 25% by default, with pictures of a soldier, a tank and an airborne unit in place of long labels. Amends 3589's three sliders (Gilad, 2026-12-24). [Amended by 3643: a row per kind with an Attacking and a Defending slider.] |
 | 3603 | Squads aboard a ship heal without a sickbay: an infantry squad on a ship with no sickbay, and a vehicle squad on any ship, its hangar crews mending it (3608's amounts). Sickbays heal infantry only (Gilad, 2026-12-24). |
-| 3604 | A squad on a planet heals 10 HP a turn, not 20 (Gilad, 2026-12-24). |
+| 3604 | A squad on a planet heals 10 HP a turn, not 20 (Gilad, 2026-12-24). [20 HP since 3903, the same share of a soldier.] |
 | 3605 | A: defenders back away facing the enemy at three quarters of their speed, firing, as units back away from a near enemy (3386). B turned their backs at full speed (Gilad, 2026-12-24). |
 | 3606 | A: they stop at the rightmost spot of the combat buildings' block, whether or not buildings stand there. B was the field's right edge (Gilad, 2026-12-24; the spot with no buildings is his). |
 | 3607 | A: there they stand and fire at what comes into reach until the fight ends, the mark then clearing (3597). B had them rejoin the fight once healed above their share (Gilad, 2026-12-24). |
-| 3608 | A: the heals stay pools per squad, as today's: 10 HP a turn for a squad on a planet, 2 HP a turn for an infantry squad aboard a ship with no sickbay and 5 HP a turn for a vehicle squad aboard a ship. B was per unit (Gilad, 2026-12-24; 2 HP over 1). |
+| 3608 | A: the heals stay pools per squad, as today's: 10 HP a turn for a squad on a planet, 2 HP a turn for an infantry squad aboard a ship with no sickbay and 5 HP a turn for a vehicle squad aboard a ship. B was per unit (Gilad, 2026-12-24; 2 HP over 1). [20, 4 and 10 HP since 3903.] |
 | 3609 | A: the heals aboard run in space combat too, as sickbays do (3576), and a colony's supply heal adds to them once the ship's combat is over. B healed only out of combat (Gilad, 2026-12-24). |
 | 3610 | A: 3599's rule sits at every landing order: the combat screen's Land button is grayed with a tooltip and Land All skips such squads, right-click orders and fleet invasions do not send a ship whose squads are all below their share, a carrier's shuttles leave them aboard, and the landing step keeps a guard last. Landing injuries get no special handling, air defense replacing them (3525). B refused only at the landing step (Gilad, 2026-12-24). |
 | 3611 | A: factions' squads defending hold to the end too, as their attackers do (3598). B let them fall back to their buildings (Gilad, 2026-12-24). |
@@ -1763,7 +1779,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3627 | A: the combat screen lists a carrier's squads that may land first, then the others, up to what its bays can launch, so Land All counts them. B listed its first squads aboard, so a carrier with wounded ones first showed only grayed rows. Found by part 2's review (Gilad, 2026-12-24). |
 | 3628 | A: a carrier whose squads aboard are all below their share still takes an order to land when one of its shuttles out carries a squad that may land. B refused it. Found by part 2's review (Gilad, 2026-12-24). |
 | 3629 | A: the planet list's Send Troops button is grayed out, not hidden, while no troop can be sent to that planet: to your own or an ally's planet any free troop counts, to any other only one above its Attacking share. B left it clickable, sending nothing. Found by part 2's review (Gilad, 2026-12-24). |
-| 3631 | A: an infantry squad its ship's sickbays do not reach in a turn, their points spent, heals 2 HP as on a ship with no sickbay, so a sickbay never makes a squad heal less. B healed the infantry of a sickbay ship by its sickbays alone; C gave every infantry squad 2 HP with the sickbays' points on top. Amends 3603. Found building part 3 (Gilad, 2026-12-24; one sickbay is 1 point and room for 3 squads). |
+| 3631 | A: an infantry squad its ship's sickbays do not reach in a turn, their points spent, heals 2 HP as on a ship with no sickbay, so a sickbay never makes a squad heal less. B healed the infantry of a sickbay ship by its sickbays alone; C gave every infantry squad 2 HP with the sickbays' points on top. Amends 3603. Found building part 3 (Gilad, 2026-12-24; one sickbay is 1 point and room for 3 squads). [4 HP since 3903.] |
 | 3632 | A: a vehicle squad that falls back flies to the nearest ship of its empire within its sensor range with room and a troop bay free for it, sickbay or not, each vehicle squad aboard, out in its assault shuttles or on its way there taking a bay; with none, 3592's rule. Infantry still flies to a sickbay ship. Amends 3592, which sent a vehicle squad to a sickbay ship too, one with no troop bay included; vehicle squads need a troop bay. B kept vehicle squads in their own troop ship. Found building part 3 (Gilad, 2026-12-24). |
 | 3633 | A: no squad aboard a ship fighting boarders gets a turn heal, the hangar crews' mending included, as its sickbays' turn heal stops; the boarding fight's own heal runs. B let the crews mend vehicles during the fight. Found building part 3 (Gilad, 2026-12-24). |
 | 3634 | B: a colony loading its troops onto the ships in its orbit and a ship calling troop ships to it take a vehicle squad only into a free troop bay, with 3632's check, in a fix of its own after part 3; both put vehicle squads on any ship with room before. A did it in part 3; C left them. Found building part 3 (Gilad, 2026-12-24). |
@@ -1798,14 +1814,14 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3675 | B: a right click on the Battle or Troops tab closes the colony screen, as a right click does on its other panels and on an empty tile; over A, the tabs taking it as the grid takes one on a squad or a building. Found by part 2's review: during a fight the screen opens on the Battle tab, where a right click on the grid's biospheres had been taken (Gilad, 2026-12-24). |
 | 3676 | B: the Troops tab gets no Launch All; the governor panel's Defense tab already has Launch All Troops and Launch One Troop. Over A, a second Launch All on the screen, and C, moving the Defense tab's buttons under the list (Gilad, 2026-12-24). |
 | 3681 | B: during a fight on the field a bomb aims at a ground unit at war with the bomber on the battlefield, or, with none there, at a combat building, and lands within 5 of it on its bomber's hit chance as before, anywhere on the battlefield otherwise. A burst that covers a combat building strikes that building's tile, any other a random tile without one; with no fight a bomb picks a tile as before. Over A, each tile a part of the field, which left the ground under a combat building's tile to no tile (Gilad, 2026-12-24). |
-| 3682 | A: every ground unit at war with the bomber within a burst's radius takes the bomb's whole damage, no longer a share of it split over its squad: a soldier its soft damage, a ground vehicle and a building its hard damage, through shield and armor; airborne units are never hit, the bomber's side is spared (2944 A), and the roll each soldier made (2926 A) is dropped. Over B, keeping the roll (Gilad, 2026-12-24). |
+| 3682 | A: every ground unit at war with the bomber within a burst's radius takes the bomb's whole damage, no longer a share of it split over its squad: a soldier its soft damage, a ground vehicle and a building its hard damage, through shield and armor; airborne units are never hit, the bomber's side is spared (2944 A), and the roll each soldier made (2926 A) is dropped. Over B, keeping the roll (Gilad, 2026-12-24). [A unit dodges the burst by its speed since 3908.] |
 | 3683 | Troops are to stand up to bombs better than vehicles, so the soft damage is the lower; the bombs' XMLs take the numbers, chosen from a sheet of how fast a bomber wears down a squad and a building (Gilad, 2026-12-24). |
 | 3684 | The rest of a bomb's work stays: population, fertility, biospheres, wrecked tiles, volcanoes, bombing intensity and the building on the tile it strikes, with that building's Defense roll (Gilad, 2026-12-24). |
 | 3685 | A: meteors and crashing ships burst on the field and hit every ground unit there, of any side, by their size; over B, leaving them hitting no squad (Gilad, 2026-12-24). [Numbers by 3694.] |
 | 3686 | A: a combat building destroyed during a fight leaves rubble in its place on the field, with fire and smoke, until the fight ends, a picture only, giving no cover, while it leaves the colony grid at once; the bursts are drawn on the field, an explosion and a scorch that fades. The rubble comes from a few pictures of our own in the ChatGPT look, one picked for each building and sized to it; over B, the building's own picture darkened and cut down, and C, the crater icons (Gilad, 2026-12-24). |
 | 3687 | A: with no fight on the field, a bomb hits one squad at war with the bomber, picked at random as before, each of its ground units at the share of a squad its burst covers, 39% at radius 5; over B, squads hit only in a fight, which would spare a garrison bombed before the landing (Gilad, 2026-12-24). |
-| 3688 | The Nuclear Bomb deals 4 to soldiers and 60 to vehicles and buildings; at one bomb a bay every 4 s, a 6-bay bomber deals about two thirds of a Space Marine squad's fire to soldiers in Flak Vests (Gilad, 2026-12-24). |
-| 3689 | Death Spores deal 6 to soldiers and nothing to vehicles and buildings (Gilad, 2026-12-24). |
+| 3688 | The Nuclear Bomb deals 4 to soldiers and 60 to vehicles and buildings; at one bomb a bay every 4 s, a 6-bay bomber deals about two thirds of a Space Marine squad's fire to soldiers in Flak Vests (Gilad, 2026-12-24). [8 to soldiers since 3907.] |
+| 3689 | Death Spores deal 6 to soldiers and nothing to vehicles and buildings (Gilad, 2026-12-24). [12 since 3907.] |
 | 3690 | A: a new weapon field, `BombPlanetDamage`, keeps the planet's part at its pace: the shield it takes down, the tiles it wrecks, the biospheres it breaks, the volcanoes it raises and the bombing intensity it adds, each point of it as a point of hard damage did before; the Nuclear Bomb's is 1, Death Spores' 0. Over B, all of them growing with the new hard damage, which would take 60 points off a planet's shield a bomb and stop healing and repair on a bombed planet (Gilad, 2026-12-24). |
 | 3691 | A: a building's `GroundArmor` counts against a bomb, as it does against shots; over B, not, as before (Gilad, 2026-12-24). |
 | 3692 | A bomb's burst radius is its weapon's `ExplosionRadius`, in field units, 5 for vanilla's three bombs (5 too for a bomb that has none, 3696); a bomb bay never fires in space and a bomb's space rating is nil, so space play does not change (Gilad, 2026-12-24). |
@@ -1976,6 +1992,14 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3898 | A crashing craft drops from where it was hit onto its fall spot in a straight line over the ground, starting at 30% of the speed it flew at (`AirDefense.FallCarry`) and slowing to a stop as it lands, while it falls ever faster from its height, in place of an arc toward a spot anywhere on the battlefield, which threw it up and back across the field (Gilad, 2026-12-27). |
 | 3899 | A: a sky blast's pieces fly apart at half the speed again, their spread, their kick upward, the craft's speed they carry and their spin halved, their fall and their 1.5 s as before; over B, the whole break-up slowed to half, a quarter of the gravity and 3 s. A crash throws no pieces, its fire trail, burst and wreck as before; over B, a few pieces as it lands (Gilad, 2026-12-27). |
 | 3900 | The colony build list's Troops tab names each body alone in its header, with no count of its designs; texts 7416 and 7417 are gone (Gilad, 2026-12-27). |
+| 3901 | Ground units died too fast: on a full field half of all units fell within 2 s of the first quarter, the battle decided about 8 s after the sides met and the rest spent walking. Every ground HP doubles in vanilla's files and defaults: every body names its `UnitHP`, 40 a soldier, 400 a ground vehicle and 240 an airborne one, the defaults doubled to match, the creatures' doubled, every building's `GroundHP`, 400 when left out, and the internal defenses' `BoardingDefenseHPPerPoint` 20; over a 400 x 240 field with a 100-wide staging area and units at half speed, which lengthen the walk but not the dying (Gilad, 2026-12-27, the real numbers in the files over a scale applied as they load). |
+| 3902 | A: shields double with the HP in the gear files, their strength and their recharge, so no piece gains or loses against HP and armor; armor stays a flat cut per hit; over B, keeping them (Gilad, 2026-12-27). |
+| 3903 | A: healing doubles with the HP: the kits' `HealPerSecond`, 1, 2.5 and 4, and the strength point of healing, so the sickbays' 20 HP a point, the 4 and 10 HP a turn aboard ships and the 20 a turn on a planet heal the same share; over B, keeping them (Gilad, 2026-12-27). |
+| 3904 | A: damage and healing counted in strength points, from hits on a ship that kill troops aboard, the sickbays and the planets, keep their share: a strength point is 20 HP. The reference squad's HP doubles to 400 and a building's strength point to 80 HP, so the strength ratings and the strength the AI and the screens show stay as they were; over B, those doing half as much (Gilad, 2026-12-27). |
+| 3905 | The HP scale is a setting, `GroundHPScale` in Globals.yaml, 1 in vanilla and 0.1 or more, with a warning at load under that: as the content loads it multiplies the HP the files give, ground gear's shields and healing and the internal defenses' HP a point, and with them the strength point, the reference squad's HP, a building's strength point and a bomb's hit after shield and armor, so a mod or a player scales ground HP with no new build; vanilla's files hold the real numbers. Squads and buildings in a save keep their HP. The sickbay tooltip quotes vanilla's numbers (Gilad, 2026-12-27). |
+| 3906 | A reference fight runs until one side falls or 6 minutes pass, twice the 3 it had, as the HP doubled by 3901 makes a fight at contact last about twice as long, so the reference fights still see their end and the strength ratings stay as they were; the 60 s of fire the aim measure assumes stays, so the automatic designs pick as before (2026-12-27, from 3901's review). |
+| 3907 | Bombs' soft damage doubles in their files with the HP, the Nuclear Bomb's 8 and the Death Spores' 12, so a soldier without armor loses the share he did and armor stops half as much of it as it did; their hard damage stays, the Nuclear Bomb's 60, so a vehicle or a building loses about half the share it did. Chosen from a table of each bomb's hit on soldiers, vehicles and buildings by armor, over doubling both and over a rule in code keeping every hit's share (Gilad, 2026-12-27). |
+| 3908 | C: a ground unit in a bomb's burst, or one a bomb with no fight on the field hits, dodges it 4% of the time for each point of its speed (`OrbitalDrop.BombDodgePerSpeed`), at most 75% (`MostBombDodge`, so no mod's fast unit is immune), a soldier at 5 one time in five, a ground vehicle at 10 two in five and a unit at speed 0 never, and takes nothing; the bomb's population, fertility, planet, shield and building damage land as before. The ship designer's bomb tooltips say so. Over A, a chance falling from the burst's center to 50% at its edge, B, its speed in points as against a shot, and D, a flat 25% (Gilad, 2026-12-27). |
 
 ## How ground combat worked before Saturn
 
@@ -3179,6 +3203,14 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     rewritten in part 1) and the building info's (`InterceptChance`) link to Landing.
   - Taking a Planet (`CodexGroundCombatTakingText`): "The defenders win when no invader is left" now waits for the
     hostile crafts still coming in (3715); the entry is on phase 5's list below as well.
+
+  From phase 6, 3901-3908 (2026-12-27):
+  - Squads, Weapons and Armor, Equipment: no entry quotes a unit's HP; one that does quotes vanilla's, as the sickbay
+    tooltip does.
+  - Bombardment: a bomb's damage to troops doubled, the Nuclear Bomb's 8, its hard damage 60 as before (3907), and a
+    ground unit in a burst, or hit with no fight, dodges 4% of the time for each point of its speed, at most 75% (3908);
+    the colony
+    screen: the Capital City has 10000 HP (3901).
 
   From phase 6, 3896-3899 (2026-12-27):
   - The Battlefield: a craft of a race with none of its own, as the Remnant's, is drawn as its design's race's; one that

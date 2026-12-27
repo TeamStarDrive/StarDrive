@@ -1481,11 +1481,27 @@ namespace Ship_Game
                 TroopsDict[troop.Name] = troop;
                 TroopsList.Add(troop);
 
-                if (troop.UnitHP <= 0f)
-                    troop.UnitHP = !troop.IsVehicle ? Troop.DefaultSoldierHP : troop.Airborne ? Troop.DefaultAirborneHP : Troop.DefaultVehicleHP;
+                SetGroundHP(troop);
             }
             TroopsDictKeys = TroopsDict.Keys.ToArr();
         }
+
+        internal static void SetGroundHP(Troop body)
+        {
+            if (body.UnitHP <= 0f)
+                body.UnitHP = !body.IsVehicle ? Troop.DefaultSoldierHP : body.Airborne ? Troop.DefaultAirborneHP : Troop.DefaultVehicleHP;
+            body.UnitHP *= Troop.HPScale;
+        }
+
+        internal static void ScaleGroundHP(GroundGear piece)
+        {
+            piece.ShieldPowerMax *= Troop.HPScale;
+            piece.ShieldRechargeRate *= Troop.HPScale;
+            piece.ShieldRechargeCombatRate *= Troop.HPScale;
+            piece.HealPerSecond *= Troop.HPScale;
+        }
+
+        internal static void ScaleGroundHP(Building b) => b.GroundHP *= Troop.HPScale;
 
         public static MarkovNameGenerator GetRandomNames(Empire empire)
         {
@@ -1874,6 +1890,7 @@ namespace Ship_Game
             foreach ((FileInfo _, Building b, string uid) in buildings)
             {
                 b.AssignBuildingId(++buildingId);
+                ScaleGroundHP(b);
                 BuildingsById[b.BID] = b;
                 BuildingsDict[uid] = b;
                 switch (uid)
@@ -3094,7 +3111,8 @@ namespace Ship_Game
             {
                 g.DebugSourceFile = file.RelPath();
                 g.UID = uid;
-                AddLoadedGroundGear(g);
+                if (AddLoadedGroundGear(g))
+                    ScaleGroundHP(g);
             }
         }
 

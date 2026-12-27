@@ -391,12 +391,14 @@ public class GroundShieldTests : StarDriveTest
 
         PlanetGridSquare tile = EmptyTile(Homeworld);
         Troop marines = Squad(Marines(Shield), Enemy);
+        marines.UnitSpeed = 0f;
         Homeworld.AddTroop(marines);
         var drop = new OrbitalDrop { TargetTile = tile, Surface = Homeworld };
-        drop.DamageTroops(4f, 4f, GroundFight.StartSpread, Player);
+        float bomb = 4f / Troop.HPScale;
+        drop.DamageTroops(bomb, bomb, GroundFight.StartSpread, Player);
         Assert.IsTrue(marines.Units.All(u => u.ShieldSpent > 0f), "setup: the bomb hit every soldier");
         Assert.IsTrue(marines.Units.All(u => u.HP.AlmostEqual(marines.UnitMaxHP, 0.001f)),
-                      "a bomb no stronger than a soldier's shield is all spent on the shield");
+                      "a bomb whose hit, times the HP scale, is no stronger than a soldier's shield is all spent on the shield");
     }
 
     [TestMethod]

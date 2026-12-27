@@ -13,11 +13,13 @@ namespace UnitTests.Troops;
 /// Bombing on the field (3681-3692). During a fight a bomb aims at an enemy ground unit on the battlefield, or at a combat
 /// building when none is there, landing within 5 of it, and a miss lands anywhere on the battlefield; it bursts across its
 /// weapon's ExplosionRadius, 5 when it has none, and every ground unit at war with the bomber within it, outside the staging
-/// area, takes the bomb's full damage, a soldier its soft damage and a vehicle its hard damage, through his shield and armor;
-/// airborne units, the bomber's side and those at peace with it are never hit. A burst on a combat building strikes that
-/// building's tile, any other a tile without one. With no fight a bomb hits one squad at war with the bomber, each of its
-/// ground units at the share of the squad a burst covers. A bomb's planet damage, not its hard damage, takes the planet's
-/// shield, ruins tiles and biospheres and adds bombing intensity, at the pace bombs had.
+/// area, takes the bomb's full damage, a soldier its soft damage and a vehicle its hard damage, through his shield and armor,
+/// times the HP scale (3905), unless he dodges it, 4% of the time for each point of his speed, at most 75% (3908); airborne
+/// units, the bomber's side and those at peace with it are never hit. A burst on a combat building strikes that building's
+/// tile, any other a tile without one. With no fight a bomb hits one squad at war with the bomber, each of its ground units
+/// at the share of the squad a burst covers, dodging alike. The tests' squads stand, so they never dodge, but for the
+/// dodge's own test. A bomb's planet damage, not its hard damage, takes the planet's shield, ruins tiles and biospheres and
+/// adds bombing intensity, at the pace bombs had.
 /// </summary>
 [TestClass]
 public class GroundBombingTests : StarDriveTest
@@ -56,6 +58,7 @@ public class GroundBombingTests : StarDriveTest
         Troop troop = ResourceManager.CreateTroop(body, owner);
         foreach (TroopUnit unit in troop.Units)
             TakeOffPieces(unit);
+        troop.UnitSpeed = 0f;
         planet.AddTroop(troop);
         Assert.IsTrue(planet.Troops.Contains(troop), $"setup: {body} of {owner.Name} is on the planet");
         Deploy(troop, x, y);
@@ -67,6 +70,8 @@ public class GroundBombingTests : StarDriveTest
     static float Lost(Troop troop, TroopUnit unit) => troop.UnitMaxHP - unit.HP;
 
     static bool AllLost(Troop troop, float hp) => troop.Units.All(u => Lost(troop, u).AlmostEqual(hp, 0.001f));
+
+    static float Dealt(float damage) => damage * Troop.HPScale;
 
     void Burst(float x = 150f, float y = 60f, float soft = Soft, float hard = Hard)
     {
@@ -84,8 +89,8 @@ public class GroundBombingTests : StarDriveTest
 
         Burst();
 
-        Assert.IsTrue(AllLost(near, Soft), "every soldier at the spot loses the bomb's whole soft damage, not a share of it");
-        Assert.IsTrue(AllLost(edge, Soft), "and every one at the burst's edge");
+        Assert.IsTrue(AllLost(near, Dealt(Soft)), "every soldier at the spot loses the bomb's whole soft damage, not a share of it");
+        Assert.IsTrue(AllLost(edge, Dealt(Soft)), "and every one at the burst's edge");
         Assert.IsTrue(AllLost(beyond, 0f), "none beyond it");
     }
 
@@ -101,9 +106,34 @@ public class GroundBombingTests : StarDriveTest
 
         Burst();
 
-        Assert.IsTrue(AllLost(soldiers, Soft), "a soldier takes the soft damage");
-        Assert.IsTrue(AllLost(tanks, Hard - tankArmor), "a ground vehicle the hard damage less its armor");
+        Assert.IsTrue(AllLost(soldiers, Dealt(Soft)), "a soldier takes the soft damage");
+        Assert.IsTrue(AllLost(tanks, Dealt(Hard - tankArmor)), "a ground vehicle the hard damage less its armor");
         Assert.IsTrue(AllLost(flyers, 0f), "an airborne unit nothing");
+    }
+
+    [TestMethod]
+    public void AGroundUnitDodgesABombFourPercentOfTheTimeForEachPointOfItsSpeed()
+    {
+        Troop soldiers = Place("Space Marine", Enemy);
+        soldiers.UnitSpeed = 5f;
+        float dodge = OrbitalDrop.BombDodgeChance(soldiers, soldiers.Units[0]);
+        AssertEqual(0.001f, OrbitalDrop.BombDodgePerSpeed * 5f, dodge, "setup: a soldier at speed 5 dodges 20% of the time (3908)");
+
+        RollAlways(Target, (dodge - 1f) / 100f);
+        Burst();
+        Assert.IsTrue(AllLost(soldiers, 0f), "a roll under his dodge chance and the burst passes him by");
+        RollAlways(Target, (dodge + 1f) / 100f);
+        Burst();
+        Assert.IsTrue(AllLost(soldiers, Dealt(Soft)), "a roll over it and he takes the bomb's damage");
+
+        Troop standing = Place("Space Marine", Enemy, 100f, 60f);
+        RollAlways(Target, 0.0);
+        Burst(100f, 60f);
+        Assert.IsTrue(AllLost(standing, Dealt(Soft)), "a unit at speed 0 never dodges");
+
+        soldiers.UnitSpeed = 50f;
+        AssertEqual(0.001f, OrbitalDrop.MostBombDodge, OrbitalDrop.BombDodgeChance(soldiers, soldiers.Units[0]),
+                    "and the fastest dodges 75% of the time at most");
     }
 
     [TestMethod]
@@ -118,7 +148,7 @@ public class GroundBombingTests : StarDriveTest
         Burst();
         Assert.IsTrue(AllLost(own, 0f), "the bomber's own squads are spared");
         Assert.IsTrue(AllLost(ally, 0f), "its ally's too");
-        Assert.IsTrue(AllLost(enemy, Soft), "setup: the burst hit the enemy beside them");
+        Assert.IsTrue(AllLost(enemy, Dealt(Soft)), "setup: the burst hit the enemy beside them");
 
         Player.GetRelations(ThirdMajor).Treaty_Alliance = false;
         ThirdMajor.GetRelations(Player).Treaty_Alliance = false;
@@ -174,7 +204,7 @@ public class GroundBombingTests : StarDriveTest
         Bomb bomb = NewBomb();
         bomb.SetTarget(Target);
         Target.GeodeticManager.DropBomb(bomb);
-        Assert.IsTrue(AllLost(enemy, Soft), "the burst lands among the soldiers it aimed at, all of them within its reach");
+        Assert.IsTrue(AllLost(enemy, Dealt(Soft)), "the burst lands among the soldiers it aimed at, all of them within its reach");
     }
 
     [TestMethod]
@@ -249,12 +279,12 @@ public class GroundBombingTests : StarDriveTest
         int armor = tanks.ArmorOf(tanks.Units[0]);
         var drop = new OrbitalDrop { Surface = Target, TargetTile = EmptyTile(Target) };
         drop.DamageTroops(Soft, Hard, GroundFight.StartSpread, Player);
-        Assert.IsTrue(AllLost(tanks, Hard - armor), "a vehicle takes the hard damage less its armor");
+        Assert.IsTrue(AllLost(tanks, Dealt(Hard - armor)), "a vehicle takes the hard damage less its armor");
 
         Assert.IsTrue(Target.Troops.TryRemoveTroop(tanks), "setup: the tanks leave");
         Troop soldiers = Place("Space Marine", Enemy, 0f, 0f);
         drop.DamageTroops(Soft, Hard, GroundFight.StartSpread, Player);
-        Assert.IsTrue(AllLost(soldiers, Soft), "a soldier the soft damage");
+        Assert.IsTrue(AllLost(soldiers, Dealt(Soft)), "a soldier the soft damage");
     }
 
     [TestMethod]
@@ -289,7 +319,7 @@ public class GroundBombingTests : StarDriveTest
         var drop = new OrbitalDrop { Surface = Target, TargetTile = EmptyTile(Target) };
         for (int i = 0; i < 30; ++i)
             drop.DamageTroops(1f, 1f, half, Player);
-        float hits = squad.Units.Sum(u => Lost(squad, u));
+        float hits = squad.Units.Sum(u => Lost(squad, u)) / Troop.HPScale;
         Assert.IsTrue(hits >= 50f && hits <= 130f, $"about a quarter of 12 soldiers in 30 bombs, 90: {hits}");
     }
 
@@ -302,7 +332,7 @@ public class GroundBombingTests : StarDriveTest
         for (int i = 0; i < 10; ++i)
             drop.DamageTroops(1f, 1f, GroundFight.StartSpread, Player);
         Assert.IsTrue(AllLost(flyers, 0f), "an airborne squad is never hit");
-        Assert.IsTrue(AllLost(soldiers, 10f), "every bomb falls on the squad it can hit");
+        Assert.IsTrue(AllLost(soldiers, Dealt(10f)), "every bomb falls on the squad it can hit");
     }
 
     [TestMethod]

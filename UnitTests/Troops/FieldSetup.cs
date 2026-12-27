@@ -190,4 +190,25 @@ static class FieldSetup
         a.GetRelations(b).Treaty_Alliance = true;
         b.GetRelations(a).Treaty_Alliance = true;
     }
+
+    sealed class FixedRandom : Ship_Game.Utils.RandomBase
+    {
+        public FixedRandom(double value) : base(1) => Rand = new FixedSource(value);
+        protected override System.Random Rand { get; }
+
+        sealed class FixedSource : System.Random
+        {
+            readonly double Value;
+            public FixedSource(double value) => Value = value;
+            protected override double Sample() => Value;
+            public override double NextDouble() => Value;
+            public override int Next() => (int)(int.MaxValue * Value);
+            public override int Next(int maxValue) => (int)(maxValue * Value);
+            public override int Next(int minValue, int maxValue) => minValue + (int)((maxValue - minValue) * Value);
+        }
+    }
+
+    // every roll of the planet's dice gives this value, from 0 to 1
+    public static void RollAlways(Planet p, double value)
+        => typeof(SolarSystemBody).GetField(nameof(SolarSystemBody.Random))!.SetValue(p, new FixedRandom(value));
 }

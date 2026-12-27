@@ -5,8 +5,8 @@
   <DescriptionIndex>7716</DescriptionIndex>
   <Group>Shield</Group>
   <GroundMount>VA</GroundMount>
-  <ShieldPowerMax>30</ShieldPowerMax>
-  <ShieldRechargeRate>3</ShieldRechargeRate>
+  <ShieldPowerMax>60</ShieldPowerMax>
+  <ShieldRechargeRate>6</ShieldRechargeRate>
   <ShieldRechargeDelay>4</ShieldRechargeDelay>
   <GroundSpeed>-1</GroundSpeed>
   <GroundCost>6</GroundCost>

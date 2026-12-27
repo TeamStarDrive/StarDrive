@@ -21,7 +21,7 @@
   
   <Cost>25</Cost>
   <TeamCount>3</TeamCount>
-  <UnitHP>60</UnitHP>
+  <UnitHP>120</UnitHP>
   <UnitDrawSize>1.5</UnitDrawSize>
   <UnitSpeed>9</UnitSpeed>
   <Movement>2</Movement>

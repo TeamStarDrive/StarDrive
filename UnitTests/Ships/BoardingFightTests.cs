@@ -300,15 +300,15 @@ public class BoardingFightTests : StarDriveTest
                       && GroundFight.ArmorPiercingOf(magrail, Enemy) > Ship.BoardingDefenseAPResist,
                       "setup: the Basic Rifle does not pierce the defenses' armor, the Magrail Rifle does");
 
-        AssertEqual(0.001f, (rifleHard - 10f) / 10f, Ship.DefensePointsLost(rifle, Enemy, 1f, critical: false),
-                    "a hit's hard damage less their armor of 10, at 10 HP a point");
-        AssertEqual(0.001f, rifleHard / 10f, Ship.DefensePointsLost(rifle, Enemy, 1f, critical: true), "a critical hit ignores their armor");
-        AssertEqual(0.001f, magrailHard / 10f, Ship.DefensePointsLost(magrail, Enemy, 1f, critical: false),
+        AssertEqual(0.001f, (rifleHard - 10f) / Ship.BoardingDefenseHPPerPoint, Ship.DefensePointsLost(rifle, Enemy, 1f, critical: false),
+                    "a hit's hard damage less their armor of 10, at their HP a point");
+        AssertEqual(0.001f, rifleHard / Ship.BoardingDefenseHPPerPoint, Ship.DefensePointsLost(rifle, Enemy, 1f, critical: true), "a critical hit ignores their armor");
+        AssertEqual(0.001f, magrailHard / Ship.BoardingDefenseHPPerPoint, Ship.DefensePointsLost(magrail, Enemy, 1f, critical: false),
                     "and so does a weapon piercing more than their AP resist of 2");
 
         IWeaponTemplate weak = ResourceManager.GetGroundWeaponOrNull(WeakGun);
         AssertLessThan(GroundFight.ShotDamage(weak, Enemy, 1f, hard: true), 10f, "setup: a weak weapon their armor stops");
-        AssertEqual(0.001f, 1f / 10f, Ship.DefensePointsLost(weak, Enemy, 1f, critical: false), "its hit still takes 1 HP off them");
+        AssertEqual(0.001f, 1f / Ship.BoardingDefenseHPPerPoint, Ship.DefensePointsLost(weak, Enemy, 1f, critical: false), "its hit still takes 1 HP off them");
     }
 
     [TestMethod]
@@ -366,7 +366,7 @@ public class BoardingFightTests : StarDriveTest
         AssertEqual(1f, Ship.BoardingDefenseShotDamage, "a shot's damage under 1 is 1");
         AssertEqual(100f, Ship.BoardingDefenseHitChance, "a hit chance over 100 is 100");
         AssertEqual(0f, Ship.BoardingDefenseCritChance, "a critical chance under 0 is 0");
-        AssertEqual(0.1f, Ship.BoardingDefenseHPPerPoint, "HP a point at or under 0 is 0.1");
+        AssertEqual(0.1f * Troop.HPScale, Ship.BoardingDefenseHPPerPoint, "HP a point at or under 0 is 0.1, times the HP scale");
         AssertEqual(0f, Ship.BoardingDefenseArmor, "armor under 0 is 0");
         AssertEqual(0, Ship.BoardingDefenseAPResist, "AP resist under 0 is 0");
         AssertWarned(g, "BoardingDefenseShotDamage", "BoardingDefenseHitChance", "BoardingDefenseCritChance", "BoardingDefenseHPPerPoint",

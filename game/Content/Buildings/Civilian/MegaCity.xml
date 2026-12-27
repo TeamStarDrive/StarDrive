@@ -8,7 +8,7 @@
   <MaxPopIncrease>2000</MaxPopIncrease>
   <MaxFertilityOnBuild>-0.3</MaxFertilityOnBuild>
   <Infrastructure>2</Infrastructure>
-  <GroundHP>1200</GroundHP>
+  <GroundHP>2400</GroundHP>
   <Attackable>true</Attackable>
   <SoftAttack>30</SoftAttack>
   <Defense>10</Defense>

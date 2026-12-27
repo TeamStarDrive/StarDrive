@@ -7,7 +7,7 @@
     
     <InterceptChance>20</InterceptChance>
     <PlanetaryShieldStrengthAdded>1000</PlanetaryShieldStrengthAdded>
-    <GroundHP>2000</GroundHP>
+    <GroundHP>4000</GroundHP>
     <Attackable>true</Attackable>
     <GroundArmor>10</GroundArmor>
     <APResist>1</APResist>

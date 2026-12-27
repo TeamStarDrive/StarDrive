@@ -20560,7 +20560,7 @@ IndicatesTheNumberOfTroops3:
  PTB: "Indica o número de tropas que este módulo pode comportar."
 IndicatesTheAmountTroopsAre:
  Id: 7024
- ENG: "Troop health this module restores each turn, in space combat too. Each point heals one wounded infantry squad by 10 HP, aboard its own ship first and then aboard the other ships of its fleet within its sensor range; in a boarding fight it heals the crew's most wounded soldiers instead. Sickbays heal no vehicles, which hangar crews mend on every ship by 5 HP a turn. An infantry squad its own ship's sickbays do not reach heals by 2 HP a turn."
+ ENG: "Troop health this module restores each turn, in space combat too. Each point heals one wounded infantry squad by 20 HP, aboard its own ship first and then aboard the other ships of its fleet within its sensor range; in a boarding fight it heals the crew's most wounded soldiers instead. Sickbays heal no vehicles, which hangar crews mend on every ship by 10 HP a turn. An infantry squad its own ship's sickbays do not reach heals by 4 HP a turn."
 TT_UpkeepCost:
  Id: 7025
  ENG: "Indicates the credits per turn this design would cost in upkeep"
@@ -22862,19 +22862,19 @@ BombSoldierDamage:
  ENG: "Vs Soldiers"
 BombSoldierDamageTip:
  Id: 7664
- ENG: "The HP each enemy soldier within the bomb's burst loses on the ground battlefield, taken from its personal shield first, then less its armor. Airborne units and those in the staging area are never hit, nor your own troops, your allies' or those of empires at peace with you."
+ ENG: "The HP each enemy soldier within the bomb's burst loses on the ground battlefield, taken from its personal shield first, then less its armor, unless it dodges the burst, 4% of the time for each point of its speed, at most 75%. Airborne units and those in the staging area are never hit, nor your own troops, your allies' or those of empires at peace with you."
 BombVehicleDamage:
  Id: 7665
  ENG: "Vs Vehicles"
 BombVehicleDamageTip:
  Id: 7666
- ENG: "The HP each enemy ground vehicle within the bomb's burst loses, taken from its shield first, then less its armor, and a building the bomb hits loses, less the building's armor."
+ ENG: "The HP each enemy ground vehicle within the bomb's burst loses, taken from its shield first, then less its armor, unless it dodges the burst, 4% of the time for each point of its speed, at most 75%, and a building the bomb hits loses, less the building's armor."
 BombBurstRadius:
  Id: 7667
  ENG: "Burst"
 BombBurstRadiusTip:
  Id: 7668
- ENG: "How far the bomb's burst reaches across the ground battlefield. Every enemy ground unit within it is hit, except airborne units and those in the staging area."
+ ENG: "How far the bomb's burst reaches across the ground battlefield. Every enemy ground unit within it is hit unless it dodges, 4% of the time for each point of its speed, at most 75%; airborne units and those in the staging area are never hit."
 BombPopulationKilled:
  Id: 7669
  ENG: "Pop Killed"

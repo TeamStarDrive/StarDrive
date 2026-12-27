@@ -84,26 +84,6 @@ public class AirDefenseTests : StarDriveTest
         return tile.Building;
     }
 
-    sealed class FixedRandom : RandomBase
-    {
-        public FixedRandom(double value) : base(1) => Rand = new FixedSource(value);
-        protected override Random Rand { get; }
-
-        sealed class FixedSource : Random
-        {
-            readonly double Value;
-            public FixedSource(double value) => Value = value;
-            protected override double Sample() => Value;
-            public override double NextDouble() => Value;
-            public override int Next() => (int)(int.MaxValue * Value);
-            public override int Next(int maxValue) => (int)(maxValue * Value);
-            public override int Next(int minValue, int maxValue) => minValue + (int)((maxValue - minValue) * Value);
-        }
-    }
-
-    static void RollAlways(Planet p, double value)
-        => typeof(SolarSystemBody).GetField(nameof(SolarSystemBody.Random))!.SetValue(p, new FixedRandom(value));
-
     double StepWhile(Func<bool> condition, double timeout = 30) => StepWhile(Universe, condition, timeout);
 
     double StepWhile(UniverseScreen universe, Func<bool> condition, double timeout = 30)

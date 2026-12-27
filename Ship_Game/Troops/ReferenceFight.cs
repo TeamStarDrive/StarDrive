@@ -134,7 +134,7 @@ namespace Ship_Game
     public static class ReferenceFight
     {
         public const float Step = 0.2f;
-        public const float Longest = 3f * GroundFight.ReferenceFightTime;
+        public static float Longest => 6f * GroundFight.ReferenceFightTime * Math.Max(Troop.HPScale, 1f);
         public const float Room = (GroundFight.BattleWidth - GroundFight.ReferenceFightDistance) / 2f;
         public const float MostRatio = 4f;
 
@@ -177,8 +177,8 @@ namespace Ship_Game
             Place(a, 0f);
             Place(b, GroundFight.ReferenceFightDistance);
             float aMax = a.MaxHP, bMax = b.MaxHP;
-            float t = 0f;
-            for (; t < Longest && a.Alive && b.Alive; t += Step)
+            float t = 0f, longest = Longest;
+            for (; t < longest && a.Alive && b.Alive; t += Step)
             {
                 Aim(a, b);
                 Aim(b, a);

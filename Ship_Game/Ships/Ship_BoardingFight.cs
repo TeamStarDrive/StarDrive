@@ -19,7 +19,8 @@ namespace Ship_Game.Ships
         public static float BoardingDefenseShotDamage => AtLeast(GlobalStats.Defaults.BoardingDefenseShotDamage, LeastBoardingHit);
         public static float BoardingDefenseHitChance => Math.Min(AtLeast(GlobalStats.Defaults.BoardingDefenseHitChance, LeastBoardingDefenseHitChance), 100f);
         public static float BoardingDefenseCritChance => Math.Min(AtLeast(GlobalStats.Defaults.BoardingDefenseCritChance, 0f), 100f);
-        public static float BoardingDefenseHPPerPoint => AtLeast(GlobalStats.Defaults.BoardingDefenseHPPerPoint, LeastBoardingDefenseHPPerPoint);
+        public static float BoardingDefenseHPPerPoint
+            => AtLeast(GlobalStats.Defaults.BoardingDefenseHPPerPoint, LeastBoardingDefenseHPPerPoint) * Troop.HPScale;
         public static float BoardingDefenseArmor => AtLeast(GlobalStats.Defaults.BoardingDefenseArmor, 0f);
         public static int BoardingDefenseAPResist => Math.Max(GlobalStats.Defaults.BoardingDefenseAPResist, 0);
 
