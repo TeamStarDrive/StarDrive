@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3892 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3894 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -170,7 +170,7 @@ Default=true
   3477): a design that breaks either is left out at load with a warning. An `Armor` entry is no longer read (3475). A slot
   the body's premade design does not name starts empty in a new design and after Clear (3222).
 - `Ranges`: `Close` (the default) makes the team close in to its weapon's effective range; `Max` makes it stop as soon
-  as its target is within the weapon's max range (3099, 3101).
+  as an enemy is within the weapon's max range (3099, 3101, 3893).
 - `Gear` names each team's GroundGear pieces, armor among them, that fit the body (below); vanilla's premade designs
   name none.
 - `Color`, `Default` and `Obsolete` are the player's; premade designs leave them out. `Color` is the squad's one color:
@@ -302,7 +302,7 @@ Each ground weapon is a file in `GroundWeapons`, in the ship weapon XML format a
 | `GroundMaxRange` | The weapon's reach. The hit chance falls evenly from full at the effective range to half at the max range. Left out, it equals the effective range and the weapon loses nothing over distance. |
 | `GroundArmorPiercing` | Its armor piercing level, a whole number: a shot whose level is above its target's AP resist, a soldier's body's and pieces' added up, a vehicle's or a combat building's, ignores the target's whole armor, and otherwise the whole armor comes off (3438, 3440). Left out, 0. Vanilla: the Magrail and Hypervelocity Rifles 3, the Remnant Pulse Cannon and the Heavy Disruptor 2, and the Rail, Photon and Phasor Beam Rifles, the Plasma Thrower and Cannon, the Mass Driver, the Polaron Cannon and the creatures' Mandibles and Talons 1 (3504-3506). A kinetic weapon (`Tag_Kinetic`) adds its empire's armor piercing technologies, Armor Piercing +1 and Armor Phasing +2 in vanilla, as kinetic ship weapons do; the Armory shows the total, in gold when a technology raised it (3174). |
 | `ShieldPenChance` | The chance, in percent, that a hit gets past the target unit's shield to its armor and HP, the shield left as it was, with its empire's shield penetration bonuses added as for ship weapons; a beam rolls once when it starts, for its whole burn (3503). Left out, 0. The Armory shows the chance with the bonuses, in gold when they raised it. Vanilla: the Polaron Rifle and Cannon 100, the Remnant Pulse Cannon 10, the Rail, Magrail and Hypervelocity Rifles and the Heavy Disruptor 5 and the Mass Driver 2 (3504-3506). |
-| `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first; left out, either at random (2968 A). Among units, a weapon whose hard damage is above 5 times its soft goes for vehicles first and one below that for soldiers; right on that line, as before (3375, 3470): the line is the strength rating's reference shots, 60 against 12 (`GroundFight.VehiclesFirstRatio`). |
+| `GroundTarget` | `Units` fires at enemy soldiers first, `Buildings` at the combat building first, though a unit on the move fires at the enemy units within its reach before it walks on to a building beyond it (3893); left out, either at random (2968 A). Among units, a weapon whose hard damage is above 5 times its soft goes for vehicles first and one below that for soldiers; right on that line, as before (3375, 3470): the line is the strength rating's reference shots, 60 against 12 (`GroundFight.VehiclesFirstRatio`). |
 | `ExplosionRadius` | Above 0, the weapon's shot bursts where it lands, hit or miss, hurting every other enemy unit within the radius, widened by the empire's explosion radius technologies, as [The fight](#the-fight) describes (3807-3812, 3818-3820), and explodes on the field with a flash, smoke and a short fire, as a missile's, a torpedo's or a bomb's always does, as big as the radius over 5 makes it (3803). Left out, 0. A bomb's is the reach of its burst on the field (3692). |
 | `GroundMount` | Required: the bodies that carry it, as letters in any combination: `I` soldiers, `V` ground vehicles, `A` airborne vehicles, `x` all of them, in either case (3482, 3485). A combat building's slot takes a weapon that mounts on `V`. The creatures' natural weapons mount `I`; no technology unlocks them, so no design and no Armory offers them (3485). A file whose GroundMount is missing or not such letters, such as the old words `Infantry` and `Vehicle`, is left out with a warning, and so is every design carrying it (3150). Vanilla: `I` on infantry weapons and the creatures' own, `VA` on most vehicle weapons, `V` on the Plasma Cannon and the Basic Cannon (3506, 3516) and `A` on the Multibarrel Cannon (3509). |
 | `Hits` | What it fires at, as the same letters: `I` soldiers and creatures, `V` ground vehicles and combat buildings, `A` airborne vehicles, `x` all of them (3482, 3485). Its wielder picks targets only among those, a weapon that hits nothing there holding fire, and the strength rating and the AI's picks count it only against them (3483). Left out, `x`; letters it does not know are reported at load and read as `x`. Vanilla: `x` on every weapon. |
@@ -515,8 +515,10 @@ A tech unlocks pieces as it unlocks ground weapons:
   When a combat building leaves the owner's side over its room, finished or repaired, its last squads launch to
   orbit at the planet's next ground turn with no fight, the owner's own, last landed first, before its allies'
   (3317).
-- Each soldier picks by his weapon's aim one of the 3 enemy soldiers nearest to him, at random, or the nearest
-  building, and keeps it until it falls. With no aim he goes for the nearer of the building and the soldiers. He walks
+- Each soldier fires first at what is within his weapon's reach, picking there as a unit that stands does, and keeps
+  that target while it is in reach (3893). With none in reach he picks by his weapon's aim one of the 3 enemy
+  soldiers nearest to him, at random, or the nearest building, and walks toward it, looking for one in reach every 4
+  sim steps on his way. With no aim he goes for the nearer of the building and the soldiers. He walks
   at his full speed until it is within his weapon's max range, then, if his team closes in, keeps walking at full
   speed while he fires, until it is within the effective range (2976 A, 3101, 3254). While his target is a unit that can walk, one with a
   weapon and a speed above 0, and is nearer than where he stops, the effective range or, if his team does not close in,
@@ -527,10 +529,13 @@ A tech unlocks pieces as it unlocks ground weapons:
   and fires only at what is within its reach, picking a new target there when its own is not (3243), at random among
   the enemies in reach and the nearest building if it is in reach. A combat building's weapons reach as far as their
   max range, as a unit's do. A weapon whose hard damage is above 5 times its soft looks first among vehicles, and one
-  below that among soldiers (3375, 3470): a unit on the move among the 3 nearest of that kind anywhere on the field, past
-  nearer units of the other kind, and a unit that stands and a combat building among that kind in reach; each picks
-  among the others only when none of that kind is there. A weapon that aims at either then goes for the nearer of the
-  building and that unit.
+  below that among soldiers (3375, 3470): a unit picking in reach, on the move or standing, and a combat building
+  among that kind in reach, and a unit with none in reach among the 3 nearest of that kind anywhere on the field, past
+  nearer units of the other kind (3893); each picks among the others only when none of that kind is there. A weapon
+  that aims at either then goes, with nothing in its reach, for the nearer of the building and that unit. A unit or a
+  combat building about to fire leaves a target that the hits already on their way will kill, their damage through its
+  armor at least its HP and shield, for one in reach that they will not, picking among the doomed only when every enemy
+  in reach is (3894).
 - A shot fired on the move, by a unit closing in or backing away (3381) or by a vehicle's other weapons while it drives for its first one,
   hits at 15% less of its chance (after the falloff with distance), less 1.5 points for each level of its squad, so
   nothing at level 10. A guided weapon (`Tag_Guided`) and a unit wearing a `Stabilized` piece lose nothing; a unit
@@ -1543,7 +1548,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3372 | They are `GroundDamageSoft` and `GroundDamageHard` in the weapon's file, in place of `DamageAmount`, which ground weapons no longer read: Saturn is not out, so no mod has ground weapons yet. One left out is 0, and the weapon does nothing to that kind of target; a weapon with neither is reported at load and cannot be carried or fired by a building (Gilad, 2026-12-20). |
 | 3373 | Armor and armor piercing stay as they are, taken off after: a hit deals its soft or hard damage, then loses the target's armor less the weapon's armor piercing. Damage technologies raise both, and a critical hit still ignores armor (Gilad, 2026-12-20). |
 | 3374 | The screens show both as soft / hard: the Armory's Active Item panel "Damage (soft/hard)" ("Damage a second (soft/hard)" for a beam) and "DPS (soft/hard)", a card's team and the squad's stats "DPS (soft/hard)", as do the colony screen's troop panel and the combat screen's troop and building panel ("12.5 / 12.5"), and the research popup "2 / 2 damage per shot (soft/hard)". The Building weapons screen's slot rows give one line, "DPS (soldiers/vehicles)", in place of Vs soldiers and Vs vehicles (3366). Infantry automatic picks by soft damage, Vehicle automatic by hard damage through the enemies' vehicles' armor and Balanced by both, weighed by the enemies' share of vehicles, at peace too, half and half and with no armor there, where before every automatic slot took the strongest at peace; the AI arms its main infantry teams by soft damage and its heavy team by hard, a vehicle by the average of the two, and a vehicle's other weapon slots with the best weapon for the other kind of target, by hard damage for buildings first and soft for troops first, when it adds to the average that lands (Gilad's "DPS (soft/hard)" and slash; the picks Claude's proposal, approved by Gilad, 2026-12-20). [Amended by 3379: Balanced takes the best all-rounder, not weighed by the mix.] [Amended by 3801: the main teams take a weapon aiming at troops first when one fits; by 3802: a vehicle's other slots aim first at the kind its main weapon does not.] [Amended by 3873: the research screen gives a description, not numbers.] |
-| 3375 | Among units, a weapon whose hard damage is higher goes for vehicles first and one whose soft damage is higher for soldiers: a moving unit picks among the 3 nearest of that kind, a unit that stands and a combat building at random among that kind in reach, and either picks among all the others when none of that kind is there. With both alike, as before. Units or the combat building first stays with `GroundTarget` (Gilad, 2026-12-20). [Amended by 3470: vehicles first above 5 times the soft damage.] |
+| 3375 | Among units, a weapon whose hard damage is higher goes for vehicles first and one whose soft damage is higher for soldiers: a moving unit picks among the 3 nearest of that kind, a unit that stands and a combat building at random among that kind in reach, and either picks among all the others when none of that kind is there. With both alike, as before. Units or the combat building first stays with `GroundTarget` (Gilad, 2026-12-20). [Amended by 3470: vehicles first above 5 times the soft damage.] [Amended by 3893: a unit on the move picks among the 3 nearest only with no enemy in reach.] |
 | 3376 | A squad's strength counts the average of its soft and hard damage per second in the reference fight (Gilad, 2026-12-20). |
 | 3377 | Every vanilla ground weapon, the creatures' too, gets soft and hard damage equal to its old damage, so nothing changes in play until the balance pass sets them apart (Gilad, 2026-12-20). [Step 4c part 4 set them apart.] |
 | 3378 | Combat buildings' weapon slots start as Balanced, Infantry, Vehicle, Infantry and Vehicle automatic, which the AI keeps: slots 4 and 5 Infantry and Vehicle in place of 3361's Balanced and Balanced. A building with one slot, such as the Bunker, fires Balanced's weapon (Gilad, 2026-12-20). |
@@ -1956,6 +1961,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3890 | Gilad's balance sheet (baseline 2026-12-26c): the infantry armor and gear slow their wearer less, the Flak Vest -0.25, the Heavy Plate -0.5, the Ceramic Vest -0.75, the Composite Vest -1, the Crystal Weave -1.25, the Personal Shield -0.25, the Heavy Personal Shield -0.5, the Medkit -0.25 and the Field Surgery Kit -0.5 (Gilad, 2026-12-27). |
 | 3891 | B: the premade race designs keep every soldier team at half of its body's speed or more, as 3886 keeps the automatic design: the Space Marine, Owlwok Infantry, Ralyeh Cleric and Opteris Warrior Mk II wear a Scope and a Field Surgery Kit, and the Ralyeh Cleric Mk III a Heavy Personal Shield and a Scope, where the rocket team with their heavier gear kept 1.75 to 2 of 5 (Gilad, 2026-12-27, over A, leaving them as they are, and C, the AI never picking them). |
 | 3892 | B: the Pollop Skroderiders Mk II and Mk III carry a Heavy Disruptor team in place of the rockets and keep their Ceramic Vest and Field Surgery Kit and their Composite Vest and Medkit, the armor and kit 3784 gives the Pollops; with a rocket team only the Flak Vest and the Medkit fit (Gilad, 2026-12-27, over A, the Flak Vest and the Medkit). |
+| 3893 | A: a unit on the move fires first at what is within its weapon's reach, picking there as a unit that stands does, its weapon's kind first, keeps that target while it is in reach, and trades a target beyond its reach for one in it; only with none in reach does it pick among the 3 nearest of its kind anywhere and walk toward it. A Rocket Launcher team walked past the soldiers in its reach toward a vehicle at the far end of the field without firing, so two Space Marine squads lost to two Vulfar Grunt squads they beat with no vehicle behind them. Amends 3375 (Gilad, 2026-12-27, over B, its kind first only while no more than about 1.5 times as far as the nearest other enemy, and C, keeping 3375). |
+| 3894 | A: a unit or a combat building about to fire leaves a target that the hits already on their way will kill, counting each hit's damage through the target's armor, rolled as it is fired, against its HP and shield, for one in reach that they will not, and picks among the doomed only when every enemy in reach is. On a full field of 35 squads a side 63% of the Hypervelocity Rifle's hits landed on a target already dead, most fired at it by other soldiers; 16% do now (Gilad, 2026-12-27, over B, a shot whose target fell hitting an enemy where it stood, C, picking among more than the 3 nearest, and D, leaving it to the balance pass). |
 
 ## How ground combat worked before Saturn
 
@@ -3041,6 +3048,9 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - `GroundFight.HasFight` compares every pair of squads each tick on a planet holding foreign squads at peace.
   - `TileSquads.Update` runs every frame while the field is shown; the assets panel formats each row's strength
     every frame; the Doctrine page rates a slot's design afresh every frame when the cached picks lack it.
+  - 3893's look for an enemy in reach on the move, every 4 sim steps a unit and skipping the grid's cells that hold
+    no enemy, and 3894's count of the hits on their way keep the full field near its time: 0.41 ms a step over the
+    first 10 s against 0.39, and the fight's mean 0.32 against 0.25, more squads lasting to its end.
 
   Found by the timings instead: an AI ship's boarding check rated its squads' boarding strength twice every sim step
   in combat, before looking for a target it may board, which made the chain lightning battle of 400 troop ships cost
@@ -3155,6 +3165,11 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     rewritten in part 1) and the building info's (`InterceptChance`) link to Landing.
   - Taking a Planet (`CodexGroundCombatTakingText`): "The defenders win when no invader is left" now waits for the
     hostile crafts still coming in (3715); the entry is on phase 5's list below as well.
+
+  From phase 6, 3893 and 3894 (2026-12-27):
+  - Fighting: a unit on the move fires at what is in its reach before it walks on, and a unit leaves a target the hits
+    on their way will kill. Weapons and Armor says both, and The Battle's sentences on a unit's target and on Close in
+    were mended until part 3 rewrites it.
 
   From phase 6, step 4b2a (3767-3773):
   - Combat Buildings and the Armory: a combat building is rated by reference fights as a squad is (3772), and the

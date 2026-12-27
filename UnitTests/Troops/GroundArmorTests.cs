@@ -269,7 +269,8 @@ public class GroundArmorTests : StarDriveTest
         AssertEqual(attackers.UnitSpeed, attackers.SpeedOf(attackers.Units[1]), "the others keep their speed");
         AssertEqual(0.001f, attackers.UnitSpeed - 0.75f, attackers.SlowestSpeed, "the squad shows its slowest");
         attackers.Units[0].X = attackers.Units[1].X = 60f;
-        defenders.Units[0].X = defenders.Units[1].X = 160f;
+        foreach (TroopUnit d in defenders.Units)
+            d.X = 160f;
         attackers.Units[0].Cooldown = attackers.Units[1].Cooldown = 100f;
         GroundFight.Update(Homeworld, 0.5f);
         AssertEqual(0.01f, 60f + (attackers.Units[1].X - 60f) * (attackers.UnitSpeed - 0.75f) / attackers.UnitSpeed, attackers.Units[0].X,

@@ -12,6 +12,7 @@ namespace Ship_Game
     {
         [StarData] public bool Fighting;
         [StarData] public bool LastActsFirst;
+        [StarData] public int Steps;
         [StarData] public Array<GroundShotInFlight> ShotsInFlight;
         [StarData] public Array<GroundBeam> Beams;
         public bool MeetPending = true;
@@ -303,12 +304,16 @@ namespace Ship_Game
         public const int Columns = (int)(GroundFight.FieldWidth / CellSize) + 1;
         public const int Rows = (int)(GroundFight.FieldDepth / CellSize) + 1;
         readonly Array<TroopUnit>[] Cells = new Array<TroopUnit>[Columns * Rows];
+        readonly ulong[] Loyalties = new ulong[Columns * Rows];
         readonly Array<Empire> Present = new();
 
         public void Rebuild(Array<Troop> troops)
         {
             for (int i = 0; i < Cells.Length; ++i)
+            {
                 Cells[i]?.Clear();
+                Loyalties[i] = 0UL;
+            }
             Present.Clear();
 
             for (int t = 0; t < troops.Count; ++t)
@@ -323,7 +328,9 @@ namespace Ship_Game
                     unit.Squad = troop;
                     if (unit.Alive && !GroundFight.InStaging(unit))
                     {
-                        (Cells[CellIndex(unit.X, unit.Y)] ??= new()).Add(unit);
+                        int cell = CellIndex(unit.X, unit.Y);
+                        (Cells[cell] ??= new()).Add(unit);
+                        Loyalties[cell] |= Bit(troop.Loyalty);
                         onField = true;
                     }
                 }
@@ -339,6 +346,19 @@ namespace Ship_Game
                     return true;
             return false;
         }
+
+        static ulong Bit(Empire empire) => empire != null ? 1UL << (empire.Id & 63) : 0UL;
+
+        public ulong AtWarWith(Empire empire)
+        {
+            ulong mask = 0UL;
+            for (int i = 0; i < Present.Count; ++i)
+                if (GroundFight.AtWar(empire, Present[i]))
+                    mask |= Bit(Present[i]);
+            return mask;
+        }
+
+        public bool Holds(int column, int row, ulong loyalties) => (Loyalties[column + row * Columns] & loyalties) != 0UL;
 
         public static int Column(float x) => Math.Clamp((int)(x / CellSize), 0, Columns - 1);
         public static int Row(float y) => Math.Clamp((int)(y / CellSize), 0, Rows - 1);

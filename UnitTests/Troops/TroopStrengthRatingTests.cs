@@ -58,11 +58,11 @@ public class TroopStrengthRatingTests : StarDriveTest
         MarineType.UnitHP = MarineHP;
     }
 
-    static void AddGun(GroundTarget target)
+    static void AddGun(GroundTarget target, float range = 200f)
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Gun, Name = Gun, GroundDamageSoft = 1f, GroundDamageHard = 1f, HitChance = 0f, FireDelay = 1f, GroundEffectiveRange = 100f, GroundMaxRange = 200f,
+            UID = Gun, Name = Gun, GroundDamageSoft = 1f, GroundDamageHard = 1f, HitChance = 0f, FireDelay = 1f, GroundEffectiveRange = range / 2f, GroundMaxRange = range,
             GroundTarget = target,
         });
     }
@@ -256,20 +256,20 @@ public class TroopStrengthRatingTests : StarDriveTest
     }
 
     [TestMethod]
-    public void OnTheMoveAWeaponWithNoPreferenceGoesForTheNearerOfABuildingAndAnEnemy()
+    public void OnTheMoveWithNothingInReachAWeaponWithNoPreferenceGoesForTheNearerOfABuildingAndAnEnemy()
     {
         Building b = OnlyArmedBuilding(Homeworld);
         Troop defenders = Place(Player);
         Troop raiders = Place(Enemy);
         Arm(defenders, null);
-        AddGun(GroundTarget.Any);
+        AddGun(GroundTarget.Any, range: 5f);
         Arm(raiders, Gun);
         HoldBuildingFire(b);
 
         Deploy(raiders, b.FieldX - GroundFight.BuildingRadius - 10f, b.FieldY);
         Deploy(defenders, 60f, b.FieldY);
         Tick();
-        Assert.IsTrue(raiders.Units.All(u => u.TargetBuilding == b), "the building 10 away before the defenders far behind");
+        Assert.IsTrue(raiders.Units.All(u => u.TargetBuilding == b), "the building 10 away before the defenders far behind, neither in reach (3893)");
 
         foreach (TroopUnit unit in raiders.Units)
             unit.ClearTarget();

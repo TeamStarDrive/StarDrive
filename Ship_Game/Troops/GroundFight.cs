@@ -97,6 +97,7 @@ namespace Ship_Game
         [StarData] public bool Silent;
         [StarData(DefaultValue = 1f)] public float DamageMultiplier = 1f;
         [StarData] public bool MissLeft;
+        [StarData] public float Doom;
     }
 
     [StarDataType]
@@ -154,6 +155,7 @@ namespace Ship_Game
         public const float EntrySpread = 8f;
         public const float GarrisonGap = 12f;
         public const int NearestPicks = 3;
+        public const int ReachScanSteps = 4;
         public const float MeetInterval = 5f;
 
         public static bool AtWar(Empire a, Empire b)
@@ -558,8 +560,10 @@ namespace Ship_Game
             }
 
             Array<Troop> troops = planet.Troops.FieldTroops;
+            ++field.Steps;
             field.Grid.Rebuild(troops);
             UpdateShotsInFlight(planet, dt);
+            CountIncoming(planet);
             UpdateBeams(planet, dt);
 
             bool lastFirst = field.LastActsFirst;
@@ -732,6 +736,35 @@ namespace Ship_Game
                 field.ShotsInFlight = null;
         }
 
+        // the damage through armor that the hits in flight will deal each unit they fly at
+        static void CountIncoming(Planet planet)
+        {
+            Array<Troop> troops = planet.Troops.FieldTroops;
+            for (int i = 0; i < troops.Count; ++i)
+            {
+                Array<TroopUnit> units = troops[i].Units;
+                if (units != null)
+                    for (int u = 0; u < units.Count; ++u)
+                        units[u].Incoming = 0f;
+            }
+            Array<GroundShotInFlight> shots = planet.Troops.Field.ShotsInFlight;
+            if (shots != null)
+                for (int i = 0; i < shots.Count; ++i)
+                    if (shots[i].TargetUnit is { } target)
+                        target.Incoming += shots[i].Doom;
+        }
+
+        public static bool Doomed(TroopUnit unit)
+            => unit != null && unit.Incoming > 0f && unit.Incoming >= unit.HP
+               && unit.Incoming >= unit.HP + (unit.Squad?.ShieldOf(unit) ?? 0f);
+
+        static bool DropsDoomed(TroopUnit target, float cooldown) => cooldown <= 0f && Doomed(target);
+
+        static float DoomOf(Planet planet, IWeaponTemplate weapon, Empire owner, TroopUnit target, float damage, bool critical)
+            => SquadOf(planet, target, out Troop squad)
+                ? Math.Max(DamageThroughArmor(damage, squad.ArmorOf(target), squad.ResistOf(target), ArmorPiercingOf(weapon, owner), critical), 0f)
+                : 0f;
+
         static void RemoveDeadTroops(Planet planet)
         {
             Array<Troop> troops = planet.Troops.FieldTroops;
@@ -790,7 +823,8 @@ namespace Ship_Game
 
                 float distance = 0f;
                 if (!(HasValidTarget(planet, troop, unit.MoreTargets[i], unit.MoreTargetBuildings[i], weapon)
-                      && InReach(unit, unit.MoreTargets[i], unit.MoreTargetBuildings[i], weapon, out distance))
+                      && InReach(unit, unit.MoreTargets[i], unit.MoreTargetBuildings[i], weapon, out distance)
+                      && !DropsDoomed(unit.MoreTargets[i], unit.MoreCooldowns[i]))
                     && !PickTargetInReach(planet, troop, unit, weapon, out unit.MoreTargets[i], out unit.MoreTargetBuildings[i],
                                           out distance))
                     continue;
@@ -840,12 +874,14 @@ namespace Ship_Game
             int left = UnitGrid.Column(unit.X - reach), right = UnitGrid.Column(unit.X + reach);
             int top = UnitGrid.Row(unit.Y - reach), bottom = UnitGrid.Row(unit.Y + reach);
             bool? vehicles = PrefersVehicles(weapon);
-            int units = 0, kindUnits = 0;
-            bool anyHostile = grid.AnyAtWarWith(troop.Loyalty);
-            for (int r = top; anyHostile && r <= bottom; ++r)
+            int units = 0, kindUnits = 0, live = 0, liveKind = 0;
+            ulong hostile = grid.AtWarWith(troop.Loyalty);
+            for (int r = top; hostile != 0UL && r <= bottom; ++r)
             {
                 for (int c = left; c <= right; ++c)
                 {
+                    if (!grid.Holds(c, r, hostile))
+                        continue;
                     Array<TroopUnit> cell = grid.At(c, r);
                     if (cell == null)
                         continue;
@@ -854,9 +890,16 @@ namespace Ship_Game
                         TroopUnit candidate = cell[i];
                         if (Targetable(troop, candidate, weapon) && Distance(unit, candidate.X, candidate.Y) <= reach)
                         {
+                            bool isKind = OfKind(candidate, vehicles);
                             ++units;
-                            if (OfKind(candidate, vehicles))
+                            if (isKind)
                                 ++kindUnits;
+                            if (!Doomed(candidate))
+                            {
+                                ++live;
+                                if (isKind)
+                                    ++liveKind;
+                            }
                         }
                     }
                 }
@@ -873,19 +916,23 @@ namespace Ship_Game
             if (units == 0)
                 return false;
 
-            bool? kind = kindUnits > 0 ? vehicles : null;
-            int pick = planet.Random.Int(0, (kindUnits > 0 ? kindUnits : units) - 1);
+            bool liveOnly = live > 0;
+            int ofKind = liveOnly ? liveKind : kindUnits;
+            bool? kind = ofKind > 0 ? vehicles : null;
+            int pick = planet.Random.Int(0, (ofKind > 0 ? ofKind : liveOnly ? live : units) - 1);
             for (int r = top; r <= bottom; ++r)
             {
                 for (int c = left; c <= right; ++c)
                 {
+                    if (!grid.Holds(c, r, hostile))
+                        continue;
                     Array<TroopUnit> cell = grid.At(c, r);
                     if (cell == null)
                         continue;
                     for (int i = 0; i < cell.Count; ++i)
                     {
                         TroopUnit candidate = cell[i];
-                        if (!Targetable(troop, candidate, weapon) || !OfKind(candidate, kind))
+                        if (!Targetable(troop, candidate, weapon) || !OfKind(candidate, kind) || liveOnly && Doomed(candidate))
                             continue;
                         float span = Distance(unit, candidate.X, candidate.Y);
                         if (span <= reach && pick-- == 0)
@@ -916,9 +963,23 @@ namespace Ship_Game
                 return;
             }
 
-            if (!HasValidTarget(planet, troop, unit.Target, unit.TargetBuilding, weapon)
-                && !PickTarget(planet, troop, unit, weapon, out unit.Target, out unit.TargetBuilding))
-                return;
+            if (!(HasValidTarget(planet, troop, unit.Target, unit.TargetBuilding, weapon)
+                  && (InReach(unit, unit.Target, unit.TargetBuilding, weapon, out _)
+                      ? !DropsDoomed(unit.Target, unit.Cooldown)
+                      : (planet.Troops.Field.Steps + unit.Figure) % ReachScanSteps != 0)))
+            {
+                if (PickTargetInReach(planet, troop, unit, weapon, out TroopUnit inReach, out Building buildingInReach, out _)
+                    && HasValidTarget(planet, troop, inReach, buildingInReach, weapon))
+                {
+                    unit.Target = inReach;
+                    unit.TargetBuilding = buildingInReach;
+                }
+                else if (!HasValidTarget(planet, troop, unit.Target, unit.TargetBuilding, weapon)
+                         && !PickTarget(planet, troop, unit, weapon, out unit.Target, out unit.TargetBuilding))
+                {
+                    return;
+                }
+            }
 
             Building building = unit.TargetBuilding;
             TroopUnit target = unit.Target;
@@ -972,7 +1033,7 @@ namespace Ship_Game
         {
             float distance = 0f;
             if (!(HasValidTarget(planet, troop, unit.Target, unit.TargetBuilding, weapon)
-                  && InReach(unit, unit.Target, unit.TargetBuilding, weapon, out distance))
+                  && InReach(unit, unit.Target, unit.TargetBuilding, weapon, out distance) && !DropsDoomed(unit.Target, unit.Cooldown))
                 && !PickTargetInReach(planet, troop, unit, weapon, out unit.Target, out unit.TargetBuilding, out distance))
                 return;
 
@@ -1237,7 +1298,7 @@ namespace Ship_Game
                     continue;
 
                 TroopUnit target = b.GroundSlotTargets[slot];
-                if (!IsBuildingTarget(planet, b, target, weapon))
+                if (!IsBuildingTarget(planet, b, target, weapon) || DropsDoomed(target, b.GroundSlotCooldowns[slot]))
                 {
                     target = PickBuildingTarget(planet, b, weapon);
                     b.GroundSlotTargets[slot] = target;
@@ -1475,11 +1536,13 @@ namespace Ship_Game
             int left = UnitGrid.Column(b.FieldX - box), right = UnitGrid.Column(b.FieldX + box);
             int top = UnitGrid.Row(b.FieldY - box), bottom = UnitGrid.Row(b.FieldY + box);
             bool? vehicles = PrefersVehicles(weapon);
-            int candidates = 0, kindCandidates = 0;
+            int candidates = 0, kindCandidates = 0, live = 0, liveKind = 0;
             for (int pass = 0; pass < 2; ++pass)
             {
-                bool? kind = kindCandidates > 0 ? vehicles : null;
-                int pick = pass == 1 ? planet.Random.Int(0, (kindCandidates > 0 ? kindCandidates : candidates) - 1) : -1;
+                bool liveOnly = live > 0;
+                int ofKind = liveOnly ? liveKind : kindCandidates;
+                bool? kind = ofKind > 0 ? vehicles : null;
+                int pick = pass == 1 ? planet.Random.Int(0, (ofKind > 0 ? ofKind : liveOnly ? live : candidates) - 1) : -1;
                 for (int r = top; r <= bottom; ++r)
                 {
                     for (int c = left; c <= right; ++c)
@@ -1496,11 +1559,18 @@ namespace Ship_Game
                                 continue;
                             if (pass == 0)
                             {
+                                bool isKind = OfKind(unit, vehicles);
                                 ++candidates;
-                                if (OfKind(unit, vehicles))
+                                if (isKind)
                                     ++kindCandidates;
+                                if (!Doomed(unit))
+                                {
+                                    ++live;
+                                    if (isKind)
+                                        ++liveKind;
+                                }
                             }
-                            else if (OfKind(unit, kind) && pick-- == 0)
+                            else if (OfKind(unit, kind) && !(liveOnly && Doomed(unit)) && pick-- == 0)
                             {
                                 return unit;
                             }
@@ -1668,6 +1738,9 @@ namespace Ship_Game
             }
 
             ShotStart(shooterUnit, shooterBuilding, targetUnit, out float fromX, out float fromY);
+            float doom = hit && targetUnit != null ? DoomOf(planet, weapon, empire, targetUnit, damage, critical) : 0f;
+            if (targetUnit != null)
+                targetUnit.Incoming += doom;
             GroundField field = planet.Troops.Field;
             (field.ShotsInFlight ??= new()).Add(new GroundShotInFlight
             {
@@ -1688,6 +1761,7 @@ namespace Ship_Game
                 Silent = silent,
                 DamageMultiplier = damageMultiplier,
                 MissLeft = missLeft,
+                Doom = doom,
             });
         }
 

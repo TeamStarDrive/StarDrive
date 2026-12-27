@@ -13,12 +13,13 @@ namespace UnitTests.Troops;
 /// A ground weapon has soft damage, against soldiers, and hard damage, against vehicles and combat buildings, set by
 /// GroundDamageSoft and GroundDamageHard; one left out is 0, and a weapon with neither cannot be carried (3371, 3372).
 /// The target's armor comes off after (3373). Infantry automatic picks a building weapon by its reference fight against
-/// soldiers, where its soft damage counts, Vehicle automatic by its fight against vehicles, where its hard damage counts,
-/// and Balanced the one whose weaker side is strongest (3379, 3796), and the AI arms its main teams by soft damage,
-/// with a weapon aiming at troops first when it has one, and its heavy team by hard, and gives a vehicle whose main
-/// weapon does not aim at troops first one that does in its other slot (3801, 3802);
-/// the screens show both as soft / hard (3374). A weapon goes for the kind of unit it hurts more, and for the nearest
-/// when both are equal (3375), and a squad's strength counts the average of the two (3376).
+/// soldiers, where its soft damage counts, Vehicle automatic by its fight against vehicles, where its hard damage
+/// counts, and Balanced the one whose weaker side is strongest (3379, 3796), and the AI arms its main teams by soft
+/// damage, with a weapon aiming at troops first when it has one, and its heavy team by hard, and gives a vehicle whose
+/// main weapon does not aim at troops first one that does in its other slot (3801, 3802); the screens show both as soft
+/// / hard (3374). A weapon goes for the kind of unit it hurts more, among the units in its reach or, with none there,
+/// the nearest, and when both are equal for the nearest of either kind (3375, 3893), and a squad's strength counts the
+/// average of the two (3376).
 /// </summary>
 [TestClass]
 public class SoftHardDamageTests : StarDriveTest
@@ -49,13 +50,13 @@ public class SoftHardDamageTests : StarDriveTest
     }
 
     static WeaponTemplate AddWeapon(string uid, float soft, float hard, GroundMount mount = GroundMount.Vehicle,
-                                    GroundTarget aim = GroundTarget.Any, bool beam = false, float delay = 100f)
+                                    GroundTarget aim = GroundTarget.Any, bool beam = false, float delay = 100f, float range = 500f)
     {
         ResourceManager.RemoveGroundWeaponForTesting(uid);
         var w = new WeaponTemplate
         {
             UID = uid, Name = uid, GroundDamageSoft = soft, GroundDamageHard = hard, HitChance = 100f, FireDelay = delay,
-            GroundEffectiveRange = 250f, GroundMaxRange = 500f, GroundMount = mount, GroundTarget = aim,
+            GroundEffectiveRange = range / 2f, GroundMaxRange = range, GroundMount = mount, GroundTarget = aim,
             IsBeam = beam, BeamDuration = beam ? 1f : 0f,
         };
         ResourceManager.AddGroundWeaponForTesting(w);
@@ -157,7 +158,7 @@ public class SoftHardDamageTests : StarDriveTest
 
         TroopUnit Pick(float soft, float hard, float soldiersX, float tanksX)
         {
-            AddWeapon(Gun, soft, hard);
+            AddWeapon(Gun, soft, hard, range: 10f);
             Deploy(shooters, 60f, GroundFight.MiddleY);
             Deploy(soldiers, soldiersX, GroundFight.MiddleY);
             Deploy(tanks, tanksX, GroundFight.MiddleY);
@@ -170,7 +171,7 @@ public class SoftHardDamageTests : StarDriveTest
         AssertEqual(0.001f, Troop.ReferenceHardShot / Troop.ReferenceSoftShot, GroundFight.VehiclesFirstRatio,
                     "setup: the line is the rating's reference shots, 60 against 12");
         Assert.IsTrue(tanks.Units.ContainsRef(Pick(soft: 1f, hard: 6f, soldiersX: 80f, tanksX: 150f)),
-                      "a weapon whose hard damage is above 5 times its soft goes for the vehicles, past nearer soldiers (3470 A)");
+                      "with none in reach, a weapon whose hard damage is above 5 times its soft goes for the vehicles, past nearer soldiers (3470 A, 3893)");
         Assert.IsTrue(soldiers.Units.ContainsRef(Pick(soft: 1f, hard: 3f, soldiersX: 150f, tanksX: 80f)),
                       "one whose hard damage is higher but below 5 times its soft for the soldiers, past nearer vehicles");
         Assert.IsTrue(soldiers.Units.ContainsRef(Pick(soft: 5f, hard: 1f, soldiersX: 150f, tanksX: 80f)),
@@ -203,6 +204,34 @@ public class SoftHardDamageTests : StarDriveTest
                 ++atSoldiers;
         }
         Assert.IsTrue(atSoldiers > 0, "and one on the line, among every unit in reach");
+    }
+
+    [TestMethod]
+    public void OnTheMoveAUnitFiresAtAnEnemyInItsReachBeforeWalkingToTheKindItPrefers()
+    {
+        DisarmBuildings(Homeworld);
+        Troop shooters = Place("Space Marine", Enemy);
+        Troop soldiers = Place("Space Marine", Player);
+        Troop tanks = Place("Spider Tank", Player);
+        soldiers.UnitSpeed = 0f;
+        tanks.UnitSpeed = 0f;
+        TroopUnit shooter = shooters.Units[0];
+        AddWeapon(Gun, soft: 1f, hard: 6f, range: 100f);
+        Deploy(shooters, 60f, GroundFight.MiddleY);
+        Deploy(soldiers, 100f, GroundFight.MiddleY);
+        Deploy(tanks, 200f, GroundFight.MiddleY);
+
+        Aim(shooter, Gun, null);
+        GroundFight.Update(Homeworld, Step);
+        Assert.IsTrue(soldiers.Units.ContainsRef(shooter.Target),
+                      "a weapon that goes for vehicles first fires at the soldiers in its reach before the vehicles beyond it (3893)");
+        AssertEqual(0.001f, 60f, shooter.X, "from where it stands, not walking to the vehicles");
+
+        Aim(shooter, Gun, tanks.Units[0]);
+        for (int i = 0; i < GroundFight.ReachScanSteps; ++i)
+            GroundFight.Update(Homeworld, Step);
+        Assert.IsTrue(soldiers.Units.ContainsRef(shooter.Target),
+                      "and leaves a vehicle it was walking to for a soldier in its reach, looking around every few steps on its way");
     }
 
     [TestMethod]
