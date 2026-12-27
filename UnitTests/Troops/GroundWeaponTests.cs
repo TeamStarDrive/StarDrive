@@ -145,13 +145,13 @@ public class GroundWeaponTests : StarDriveTest
     [TestMethod]
     public void ABuildingNeverPicksAWeaponThatFiresAtUnitsFirstButStillPicksTheStrongestOfTheRest()
     {
-        AddWeapon(Rifle, damage: 60f, hitChance: 50f, fireDelay: 2f, target: GroundTarget.Units);
-        AddWeapon(Cannon, damage: 100f, hitChance: 50f, fireDelay: 5f, target: GroundTarget.Buildings);
+        AddWeapon(Rifle, damage: 600f, hitChance: 50f, fireDelay: 2f, target: GroundTarget.Units);
+        AddWeapon(Cannon, damage: 1000f, hitChance: 50f, fireDelay: 5f, target: GroundTarget.Buildings);
         Player.UnlockEmpireGroundWeapon(Rifle);
         Player.UnlockEmpireGroundWeapon(Cannon);
 
         Assert.AreEqual(Cannon, Picked().UID,
-                        "the rifle has more damage per second, 30 to the cannon's 20, but fires at units first");
+                        "the rifle has more damage per second, 300 to the cannon's 200, but fires at units first");
         Building bunker = ResourceManager.CreateBuilding(Homeworld, ResourceManager.GetBuildingTemplate("Bunker"));
         Assert.AreEqual(Cannon, bunker.GroundWeapon(0, Player).UID, "so a building slot fires the cannon");
     }
@@ -175,8 +175,8 @@ public class GroundWeaponTests : StarDriveTest
     [TestMethod]
     public void AMeleeWeaponIsRatedForABuildingAtTheQuarterFloorOfItsChance()
     {
-        WeaponTemplate claws = AddWeapon(Rifle, damage: 30f, hitChance: 80f, fireDelay: 1f, effective: 2.5f, max: 5f);
-        WeaponTemplate gun = AddWeapon(Cannon, damage: 20f, hitChance: 60f, fireDelay: 1f, effective: 30f, max: 60f);
+        WeaponTemplate claws = AddWeapon(Rifle, damage: 300f, hitChance: 80f, fireDelay: 1f, effective: 2.5f, max: 5f);
+        WeaponTemplate gun = AddWeapon(Cannon, damage: 200f, hitChance: 60f, fireDelay: 1f, effective: 30f, max: 60f);
         Assert.IsTrue(RawDps(claws) > RawDps(gun), "setup: the claws have more damage per second and may be picked");
         Player.UnlockEmpireGroundWeapon(Rifle);
         Player.UnlockEmpireGroundWeapon(Cannon);

@@ -374,12 +374,13 @@ public class GroundFightTests : StarDriveTest
         Building b = OnlyArmedBuilding(Homeworld);
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Rifle, Name = Rifle, GroundDamageSoft = 50f, GroundDamageHard = 50f, HitChance = 100f, FireDelay = 10f,
+            UID = Rifle, Name = Rifle, GroundDamageSoft = 500f, GroundDamageHard = 500f, HitChance = 100f, FireDelay = 10f,
             GroundEffectiveRange = 500f, GroundMaxRange = 500f, ProjectileSpeed = 1f, GroundMount = GroundMount.Vehicle,
         });
         Player.UnlockEmpireGroundWeapon(Rifle);
-        Assert.AreEqual(Rifle, b.GroundWeapon(0, Player).UID, "setup: the building fires the test weapon");
         Assert.IsTrue(b.GroundSlots >= 2, "setup: from two slots or more");
+        for (int slot = 0; slot < b.GroundSlots; ++slot)
+            Assert.AreEqual(Rifle, b.GroundWeapon(slot, Player).UID, $"setup: the building's slot {slot} fires the test weapon");
         Troop raiders = Place("Space Marine", Enemy);
         Deploy(raiders);
         Arm(raiders, null);

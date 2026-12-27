@@ -6,8 +6,8 @@
   <UID>Mass Driver</UID>
   <NameIndex>7320</NameIndex>
   <GroundDescriptionIndex>7694</GroundDescriptionIndex>
-  <GroundDamageSoft>27</GroundDamageSoft>
-  <GroundDamageHard>56</GroundDamageHard>
+  <GroundDamageSoft>35</GroundDamageSoft>
+  <GroundDamageHard>60</GroundDamageHard>
   <HitChance>55</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>4</FireDelay>

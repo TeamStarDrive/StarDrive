@@ -6,8 +6,8 @@
   <UID>Photon Cannon</UID>
   <NameIndex>7323</NameIndex>
   <GroundDescriptionIndex>7696</GroundDescriptionIndex>
-  <GroundDamageSoft>20</GroundDamageSoft>
-  <GroundDamageHard>69</GroundDamageHard>
+  <GroundDamageSoft>40</GroundDamageSoft>
+  <GroundDamageHard>80</GroundDamageHard>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>3</FireDelay>
