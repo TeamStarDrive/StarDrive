@@ -210,7 +210,7 @@ IndicatesAShipsExperienceLevel2: warfare_ship_experience
 ThisShowsTheHangarStatus: warfare_fighter_bays
 AllowBoardingTip: warfare_capturing_ships
 GroupAllowBoardingTip: warfare_capturing_ships
-IntrudersTip: warfare_capturing_ships
+IntrudersTip: warfare_boarding_fight
 OpensAMenuAllowingYou: refit_and_scrap_refitting
 OrdersTheShipToReturn: refit_and_scrap_scrapping
 DismantleOrbitalTip: refit_and_scrap_dismantling
@@ -427,7 +427,7 @@ IndicatesTheDelayBetweenTransports: warfare_ordnance
 IndicatesTheRangeOfThis: warfare_ordnance
 IndicatesThePowerUsedBy: warfare_ordnance
 IndicatesTheNumberOfTroops4: warfare_capturing_ships
-IndicatesTheCombatStrengthAdded: warfare_capturing_ships
+IndicatesTheCombatStrengthAdded: warfare_boarding_fight
 IndicatesTheNumberOfTroops2: ground_combat_landing
 IndicatesTheNumberOfTroops3: ground_combat_landing
 TT_TroopCapacity: ground_combat_landing
@@ -554,3 +554,8 @@ DoctrineBalancedTip: ground_combat_troop_doctrine
 DoctrineInfantryTip: ground_combat_troop_doctrine
 DoctrineVehicleTip: ground_combat_troop_doctrine
 CancelDoctrineTip: ground_combat_troop_doctrine
+
+# Boarding and the remaining ground combat tooltips
+IntrudersGridTip: warfare_boarding_fight
+IndicatesThisShipsCurrentDefense: warfare_boarding_fight
+TroopAirborneTip: ground_combat_squads

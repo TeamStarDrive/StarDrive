@@ -472,8 +472,6 @@ namespace Ship_Game
         IndicatesThisColonysTotalStrength = 229,
         /// <summary>Orders all bomb-equipped ships in the vicinity of this planet</summary>
         OrdersAllBombequippedShipsIn = 230,
-        /// <summary>Opens a panel displaying any troops you have in orbit,</summary>
-        OpensAPanelDisplayingAny = 234,
         /// <summary>Indicates the number of troops stationed on this ship (Green</summary>
         IndicatesTheNumberOfTroops = 235,
         /// <summary>This represents how fully your agents have penetrated a foreign</summary>
@@ -5122,8 +5120,6 @@ namespace Ship_Game
         BeamDur = 6006,
         /// <summary>Pause On Notifications</summary>
         PauseOnNotifications = 6007,
-        /// <summary>Boarding</summary>
-        Boarding = 6008,
         /// <summary>Station</summary>
         Station = 6009,
         /// <summary>Corvette</summary>

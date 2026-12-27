@@ -239,6 +239,8 @@
       UID: warfare_ship_experience
     -
       UID: warfare_capturing_ships
+    -
+      UID: warfare_boarding_fight
 -
   UID: diplomacy
   Children:

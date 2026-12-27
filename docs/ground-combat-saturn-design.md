@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3926 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3927 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -1981,7 +1981,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3871 | Gilad: an AI ship checks for boarding once a second of its life, the second its once-a-second update counts, where it checked every sim step in combat; the player's own ordered target is still checked every step. With 3868 the battle of 400 troop ships costs what Jupiter's does, 2.4 ms a step (Gilad, 2026-12-26, over B, twice a second). |
 | 3872 | A: while the balance pass and 4c wait, step 5, the Codex and tooltips, goes ahead; over B, Saturn's release prep, and C, the AI's kept fleets (Gilad, 2026-12-26). |
 | 3873 | A: on the research screen a ground weapon or piece shows a short description of what it is, a text its XML names (`GroundDescriptionIndex` for a weapon, `DescriptionIndex` for a piece), in place of the sentences of its numbers, which stay in the Armory; one naming none shows only its name. Vanilla's 45 are written plain, without numbers; over B, weapons only (Gilad, 2026-12-26). |
-| 3874 | A: step 5's Codex under Ground Combat: Landing and a new Air Defense; Squads, Weapons and Armor and Equipment, split from Squads and Weapons; The Battlefield, Fighting and Combat Buildings, split from The Battle; a new Falling Back; Taking a Planet and Bombardment; a new Armory with Troop Designs, Building Weapons, Troop Doctrine and Resolve under it. Capturing Ships stays under Warfare, rewritten. Over B, fewer splits (Gilad, 2026-12-26). [The Tactical View joins them by 3911.] |
+| 3874 | A: step 5's Codex under Ground Combat: Landing and a new Air Defense; Squads, Weapons and Armor and Equipment, split from Squads and Weapons; The Battlefield, Fighting and Combat Buildings, split from The Battle; a new Falling Back; Taking a Planet and Bombardment; a new Armory with Troop Designs, Building Weapons, Troop Doctrine and Resolve under it. Capturing Ships stays under Warfare, rewritten. Over B, fewer splits (Gilad, 2026-12-26). [The Tactical View joins them by 3911.] [Amended by 3927: The Boarding Fight split from Capturing Ships.] |
 | 3875 | Step 5 is built in six parts, each shown before its commit: 1 the research screen's descriptions (3873); 2 Squads, Weapons and Armor, Equipment; 3 The Battlefield, Fighting, Combat Buildings, Falling Back; 4 Landing, Air Defense, Taking a Planet, Bombardment and Ground Combat's own text; 5 the Armory and its four; 6 Capturing Ships, the colony screen's, Garrison and Ports', Planetary Qualities' and Scouting's entries, the Armor and Fighter Theory technologies' descriptions, the other tooltips and hook rows, and text 6008 deleted (Gilad, 2026-12-26). |
 | 3876 | A: each pirate faction has three troop designs, Basic, Improved and Advanced, named in its race XML and used by its ships; over B, three roles side by side (Gilad, 2026-12-26). [Amended by 3885: the names go in `FactionInfantryDesigns`.] |
 | 3877 | A: the pirate designs use existing infantry bodies with pirate loadouts, kept to the pirates; over B, new bodies with their own art (Gilad, 2026-12-26). |
@@ -2034,6 +2034,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3924 | A: on the planet of an empire the player is not at war with, ally or not, the combat screen's Land and Land All are grayed out, their tooltip saying where troops land (text 7727, linked to Landing), Land All's shown while it is grayed out. No squad lands there: a ship ordered to land there turns back, transporters included, so pressing them sent a ship or a shuttle for nothing. Over B, leaving them as they were. Found by Codex part 4's fact-check, which also corrected Landing, where troop transporters beamed squads down onto an ally's planet (Gilad, 2026-12-27, asked for allies' planets; the same rule holds wherever there is no war). |
 | 3925 | Gilad: the planet list's Send Troops is grayed out on the planet of an empire the player is not at war with, ally or not, where it sent a troop ship that turned back, and the planet panel, which hides its Send Troops there, no longer sends one when the hidden button's place is clicked; both, and the combat screen's Land, ask `Empire.TroopsMayLandOn`, the owner nobody, the empire itself or one it is at war with. Found by 3924's review (2026-12-27). |
 | 3926 | Gilad's sheet paste of 2026-12-27 (baseline 2026-12-26c), written into the weapon XMLs: the Basic Cannon 10 soft, 25 hard and 3% critical hits; the Heavy Laser 25 soft and a fire delay of 2 s; the Plasma Cannon 6 soft and 1%; the Autocannon 12 soft and 4%; the Mass Driver 35 soft and 60 hard; the Remnant Pulse Cannon 15 soft; the Photon Cannon 40 soft and 80 hard; the Hypervelocity Cannon 43 soft, 75 hard and 7%; the Polaron Cannon 20 soft. Its armor and equipment speeds were already in the game files by 3890, the sheet's baseline predating them; the sheet is rebuilt on baseline 2026-12-27a. |
+| 3927 | Gilad: Capturing Ships splits in two, as rewritten for boarding by squads it ran to about 5,000 characters: Capturing Ships keeps ordering a boarding, the shuttles, boarding on its own, troops aboard and capture, and a new The Boarding Fight after it under Warfare takes boarding defense, the fight, the Intruders view and crew-killing weapons. Amends 3874 (2026-12-27). |
 
 ## How ground combat worked before Saturn
 
@@ -3139,10 +3140,9 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   from them by its tier and refilling them from its infantry, the load warning, and the design issue for a ship
   with troop bays and no infantry. The duels' three rounds and their sheets are in
   `BlackBoxPlus-references\previews\phase6-pirates`.
-- [ ] **5. Codex and tooltips**, for phases 4, 5 and 6, written last (3292, 3339). The Battle (five topics since part
+- [x] **5. Codex and tooltips**, for phases 4, 5 and 6, written last (3292, 3339). The Battle (five topics since part
   3), Landing and Bombardment entries, whatever phase 4's text says about tiles, and what steps 1 to 4 here change; the
-  colony screen's entry (`CodexEconomyTheColonyScreenText`) gets the Battle and Troops tabs of step 3. From phase 4:
-  - The other languages' Remnant troop description (`BB_RemnTroopDescr`) still calls the drone a tank.
+  colony screen's entry (`CodexEconomyTheColonyScreenText`) gets the Battle and Troops tabs of step 3.
 
   Built in six parts (3875), to the Codex tree of 3874. Part 1 is built: the research screen gives each ground
   weapon's and piece's description (3873), and Squads and Weapons says so and sends the reader to the Armory for
@@ -3159,103 +3159,24 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   the resolve sliders' moved to Building Weapons and Resolve; Falling Back's resolve paragraph points to Resolve,
   and the points below about the Armory are settled. The automatic design is left out while it is off (3920).
 
-  From phase 6, step 1 (found designing it, 2026-12-23):
-  - Capturing Ships (`CodexWarfareCapturingShipsText`): "The fight" gives one round a turn, who strikes first by
-    level and strikes by Strength and boarding strength; it is the unit fight every tick now (3565). "Boarding
-    defense" gives the command modules' points and the troops' Strength; the points are the internal defenses' HP,
-    armor and fire, falling with their modules, with half the vehicles' strength added (3566, 3567, 3569, 3573).
-    "Capture", "Ordering a boarding" and "Boarding on its own" ("can send enough troops"): only infantry boards and
-    counts, and vehicles aboard are lost with the ship (3564, 3567). "Boarding defense", "repairs itself out of
-    combat": not while boarders are aboard either, and only what falls rises again by repair (3566, 3579).
-    "Crew-killing weapons" to check once the defenses are HP.
-  - Capturing Ships: the ship's sickbays heal its crew in a boarding fight (3574).
-  - Capturing Ships, from Squads and Weapons: every shot aboard, the internal defenses' too, goes at the first or the
-    last soldier of the other side (3583), every hit aboard wounds at least 1 (3582), kits heal in a boarding fight
-    (3565), and a soldier's shot aboard rolls to get past a shield as on the field while only the defenses' shots
-    spend it first (3565, 3573).
-  - The assault bay's description (`ThisHangarBayWillLaunch`): its shuttles board with infantry only, though they
-    still land vehicles on planets (3564), and a ship's boarding defense is "lowered by the power of the troops
-    leaving": by a vehicle's half its strength, from the internal defenses (3567).
-  - The module stat tooltip (`IndicatesTheCombatStrengthAdded`), "the combat strength added to this ship versus
-    boarding actions": the points of internal defenses, 10 HP each (3566). The crew-killing weapon's description
-    (`AlthoughUselessAgainstShieldedTargets`) and the ship panel's defense tooltip (`IndicatesThisShipsCurrentDefense`)
-    to check once boarding is built.
-  - `Boarding` (text 6008) has no use since 3580; the Intruders view took a title of its own (`Intruders`, 7628), so
-    it is deleted here.
-  - The Intruders view (3568, 3572, 3585, 3586) and the flashes on a boarded ship's hull (3571) are described nowhere
-    yet: a paragraph for the boarding entry, which the view's tooltip links to, and the panel's grid button now also
-    switches to the view.
-  - Combined Arms and Star Trek carry their own copies of the assault bay's, the sickbay's and the Thalaron weapon's
-    texts in their `GameText.yaml`, to update in their Saturn branches.
+  Part 6 is built: Capturing Ships is rewritten for boarding by squads, its fight moved to a new The Boarding Fight
+  after it (3927), with the Intruders view and crew-killing weapons; the colony screen's entry gets the Battle and
+  Troops tabs, squads on the tiles only at peace and the Capital City as a combat building, Garrison and Ports the
+  garrison by the Troop Doctrine, Combat Buildings the squads launched when a building takes their room (3317), and
+  Planetary Qualities and Scouting a sentence each; the boarding, ship panel, hangar bay and crew-killing weapon
+  texts, the damage per second, default design, colony strength, refit note and airborne tooltips, the Armor and
+  Fighter Theory descriptions and the other languages' Remnant drone are rewritten, and texts 6008 and 234, unused,
+  are deleted. Weapons and Armor and Ship Design point to The Boarding Fight, and Landing's healing stops during a
+  boarding fight.
 
-  From phase 6, step 4b (3698-3740):
-  - Planetary Qualities (`CodexEconomyPlanetaryQualitiesText`), "The info panel": "the injury its defenses inflict on
-    troops landing there" is now its intercept chance (3705).
-
-  From phase 6, 3901-3908 (2026-12-27):
-  - Squads, Weapons and Armor, Equipment: no entry quotes a unit's HP; one that does quotes vanilla's, as the sickbay
-    tooltip does.
-  - The colony screen: the Capital City has 10000 HP (3901).
-
-  From phase 6, step 4b2a (3767-3773):
+  Left for later:
   - The Armory: the automatic design is the loadout that rates strongest (3771), for when the automatic designs
     come back (3920).
-
-  From phase 5, step 4a (found 2026-12-20):
-  - The strength tooltip (`TroopStrengthTip`): the damage their weapons land, the average of soft and hard (3376).
-
-  From phase 5, step 4c (found 2026-12-21):
-  - The colony screen (`CodexEconomyTheColonyScreenText`): the Capital City "fights invaders with 25 strength and 50
-    in both attacks"; buildings have HP now, the Capital City 5000 (3459-3461, 3521, 3534).
-
-  From phase 5, step 4c part 5 (found 2026-12-23):
-  - The damage per second tooltip (`TroopDamagePerSecondTip`): a building's also counts its planet's level, its share
-    of HP left and the random wait (3523, 3528, 3531).
-
-  From phase 5, step 4g (found 2026-12-21):
-  - Garrison and Ports (`CodexColonyGarrisonAndPortsText`), "Garrison": "using the cheapest infantry it can build,
-    with your default design for it or else its best loadout"; auto garrison trains the Troop Doctrine's garrison
-    designs by the vehicles' share now (3410, 3412).
-  - Capturing Ships (`CodexWarfareCapturingShipsText`), "Troops aboard": barracks come with their troops, but nothing
-    says they come from the Troop Doctrine or a design named in the designer, or that the Doctrine and research
-    refit them (3403, 3406-3408).
-  - The Armory's Default checkbox tooltip (`DefaultForAutomaticBuildsTip`): "Colonies, events, and the barracks and
-    sickbays of new ships set to Dynamic or to this body's current design" get the default design; barracks follow the
-    Doctrine now and auto garrison its garrison slots (3403, 3410).
-
-  From phase 5, step 4f (found 2026-12-20):
-  - Tooltip hooks (`game/Content/CodexHooks.yaml`): the Land, Launch and Bombard buttons' tooltips and the panel's
-    arrows' open The Tactical View since part 3; Land's and Bombard's may move to Landing and Bombardment.
-
-  From phase 5, step 1a, the texts that still speak of troops on tiles (found 2026-12-19):
-  - Codex: the colony screen's entry (`CodexEconomyTheColonyScreenText`: "shows the troops standing on it"), Garrison
-    and Ports (`CodexColonyGarrisonAndPortsText`: a right click on a troop in the tile
-    grid) and Scouting (`CodexExpansionScoutingText`: an anomaly explored by moving a troop onto its tile).
-  - Tooltips and notes: the colony strength tooltip (`IndicatesThisColonysTotalStrength`), the In Orbit list's
-    (`OpensAPanelDisplayingAny`), and the
-    Armory's Refit note (`RefitSquadsNote`; the Execute note was rewritten by 3363), the airborne tooltip
-    (`TroopAirborneTip`: "it takes tiles and buildings as any other squad does") and the colony screen's Launch Single
-    tooltip (`LaunchASingleRandomTroop`: a right click on a troop in the grid, which 1a removed).
-  - With 3313, built in 1c, the colony screen's entry ("shows the troops standing on it"), Garrison and Ports
-    and the Launch Single tooltip (a right click on a troop in the grid launches it) are right again while the
-    planet has no fight; none of them says that no troop is drawn on the tiles during a fight or that none stands on
-    a combat building's tile (3316), which The Tactical View says since part 3. Nothing says either that the
-    owner's squads over its room launch when a combat building is finished (3317).
-
-  From phase 5, step 2b-1 (found 2026-12-19):
-  - The Armor technology's description (`BB_Tech_Armor_Desc`): "this technology unlocks the Spider Tank for use in
-    planetary assaults"; it unlocks it for the Opteris only, the Federation Battle Tank for the Terrans, the Owlwok
-    Stomper for the Cordrazine, the Draylok Skitter for the Draylok, the Kulrathi Battle Sledge for the Kulrathi, the
-    Pollop Root Crawler for the Pollops, the Ralyeh Shrine Crawler for the Ralyeh and the Vulfar War Wagon for the
-    Vulfen (3322, 3323).
-  - Fighter Theory's description (`BB_Tech_FighterTheory_Desc`, 565) speaks only of fighters; it also unlocks each
-    race's airborne vehicle, the Federation Gunship for the Terrans, the Cordrazine War Orb for the Cordrazine, the
-    Draylok Crescent Skimmer for the Draylok, the Kulrathi Kite Gunship for the Kulrathi, the Opteris Beetle Gunship
-    for the Opteris, the Pollop Sky Skrode for the Pollops, the Ralyeh Jellyship for the Ralyeh and the Vulfar Howler
-    for the Vulfen (3323).
-
-  From phase 5, step 1b (found 2026-12-19):
-  - The In Orbit button's tooltip (`OpensAPanelDisplayingAny`) is no longer used (3395).
+  - Tooltip hooks: the Land, Launch and Bombard buttons' tooltips and the panel's arrows open The Tactical View;
+    Land's and Bombard's may move to Landing and Bombardment.
+  - Combined Arms and Star Trek carry their own copies of the assault bay's, the sickbay's and the Thalaron
+    weapon's texts in their `GameText.yaml`, to update in their Saturn branches.
+  - Weapons and Armor (`CodexGroundCombatWeaponsText`) runs to about 4,400 characters, past the others' 3,900.
 
 ## Open
 
