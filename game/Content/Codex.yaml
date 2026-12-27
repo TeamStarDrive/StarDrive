@@ -176,7 +176,15 @@
         -
           UID: ground_combat_equipment
         -
+          UID: ground_combat_tactical_view
+        -
           UID: ground_combat_battle
+        -
+          UID: ground_combat_fighting
+        -
+          UID: ground_combat_buildings
+        -
+          UID: ground_combat_falling_back
         -
           UID: ground_combat_taking
         -

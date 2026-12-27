@@ -290,7 +290,18 @@ OrdersThisShipToExplore: expansion_scouting
 IndicatesThatHostileForcesWere: expansion_scouting
 IndicatesThatAnAnomalyWas: expansion_scouting
 IndicatesThatAnAnomalyHas: expansion_scouting
-OpenTheGroundAssaultView: ground_combat_battle
+OpenTheGroundAssaultView: ground_combat_tactical_view
+LandSquadTip: ground_combat_tactical_view
+LaunchSquadTip: ground_combat_tactical_view
+BombardShipTip: ground_combat_tactical_view
+FoldAssetsTip: ground_combat_tactical_view
+UnfoldAssetsTip: ground_combat_tactical_view
+CloseInTeamTip: ground_combat_fighting
+BalancedAutomaticTip: ground_combat_buildings
+InfantryAutomaticTip: ground_combat_buildings
+VehicleAutomaticTip: ground_combat_buildings
+ResolveAttackingTip: ground_combat_falling_back
+ResolveDefendingTip: ground_combat_falling_back
 ButtonBuildCapitalTip: economy_the_colony_screen
 
 # Bucket 4: the ship design screen

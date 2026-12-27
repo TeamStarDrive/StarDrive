@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3910 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3912 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -870,7 +870,7 @@ A tech unlocks pieces as it unlocks ground weapons:
   and no squad on a tile with a combat building (3316). A squad arriving takes a free spot at random and keeps it
   while it stays, on both screens, moving only when a combat building is finished on its tile; the tile is for the
   screens only and is not saved. Pointing at a squad shows it in the panel, a click on it selects it on the combat
-  screen, and a right click launches it. During a fight no squad is drawn on the tiles.
+  screen, and a right click on one of the player's launches it, the screen staying open (3912). During a fight no squad is drawn on the tiles.
 - The colony screen's grid panel has a Battle tab beside Colony (3656), grayed out with a tooltip while the planet has
   no fight to show. The screen opens on it when opened during a fight and switches to it once when a fight starts
   while it is open, then stays on the tab the player picks (3657); while it is shown the tiles take no clicks or
@@ -1966,7 +1966,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3871 | Gilad: an AI ship checks for boarding once a second of its life, the second its once-a-second update counts, where it checked every sim step in combat; the player's own ordered target is still checked every step. With 3868 the battle of 400 troop ships costs what Jupiter's does, 2.4 ms a step (Gilad, 2026-12-26, over B, twice a second). |
 | 3872 | A: while the balance pass and 4c wait, step 5, the Codex and tooltips, goes ahead; over B, Saturn's release prep, and C, the AI's kept fleets (Gilad, 2026-12-26). |
 | 3873 | A: on the research screen a ground weapon or piece shows a short description of what it is, a text its XML names (`GroundDescriptionIndex` for a weapon, `DescriptionIndex` for a piece), in place of the sentences of its numbers, which stay in the Armory; one naming none shows only its name. Vanilla's 45 are written plain, without numbers; over B, weapons only (Gilad, 2026-12-26). |
-| 3874 | A: step 5's Codex under Ground Combat: Landing and a new Air Defense; Squads, Weapons and Armor and Equipment, split from Squads and Weapons; The Battlefield, Fighting and Combat Buildings, split from The Battle; a new Falling Back; Taking a Planet and Bombardment; a new Armory with Troop Designs, Building Weapons, Troop Doctrine and Resolve under it. Capturing Ships stays under Warfare, rewritten. Over B, fewer splits (Gilad, 2026-12-26). |
+| 3874 | A: step 5's Codex under Ground Combat: Landing and a new Air Defense; Squads, Weapons and Armor and Equipment, split from Squads and Weapons; The Battlefield, Fighting and Combat Buildings, split from The Battle; a new Falling Back; Taking a Planet and Bombardment; a new Armory with Troop Designs, Building Weapons, Troop Doctrine and Resolve under it. Capturing Ships stays under Warfare, rewritten. Over B, fewer splits (Gilad, 2026-12-26). [The Tactical View joins them by 3911.] |
 | 3875 | Step 5 is built in six parts, each shown before its commit: 1 the research screen's descriptions (3873); 2 Squads, Weapons and Armor, Equipment; 3 The Battlefield, Fighting, Combat Buildings, Falling Back; 4 Landing, Air Defense, Taking a Planet, Bombardment and Ground Combat's own text; 5 the Armory and its four; 6 Capturing Ships, the colony screen's, Garrison and Ports', Planetary Qualities' and Scouting's entries, the Armor and Fighter Theory technologies' descriptions, the other tooltips and hook rows, and text 6008 deleted (Gilad, 2026-12-26). |
 | 3876 | A: each pirate faction has three troop designs, Basic, Improved and Advanced, named in its race XML and used by its ships; over B, three roles side by side (Gilad, 2026-12-26). [Amended by 3885: the names go in `FactionInfantryDesigns`.] |
 | 3877 | A: the pirate designs use existing infantry bodies with pirate loadouts, kept to the pirates; over B, new bodies with their own art (Gilad, 2026-12-26). |
@@ -2003,6 +2003,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3908 | C: a ground unit in a bomb's burst, or one a bomb with no fight on the field hits, dodges it 4% of the time for each point of its speed (`OrbitalDrop.BombDodgePerSpeed`), at most 75% (`MostBombDodge`, so no mod's fast unit is immune), a soldier at 5 one time in five, a ground vehicle at 10 two in five and a unit at speed 0 never, and takes nothing; the bomb's population, fertility, planet, shield and building damage land as before. The ship designer's bomb tooltips say so. Over A, a chance falling from the burst's center to 50% at its edge, B, its speed in points as against a shot, and D, a flat 25% (Gilad, 2026-12-27). |
 | 3909 | D: 3882's design issue gets an icon of its own, `NewUI/IssueNoBoardingTroops.png`: the assault shuttle bay with a soldier going in under a green arrow and a vehicle under a red X, from the game's own bay picture and the Space Marine's and Federation Battle Tank's icons, where it had the low-troops-for-bays icon of soldiers going in; over A, two vehicles with a red X in place of each arrow, B, the arrows barred by a no sign, and C, a no sign over the bay (Gilad, 2026-12-27, from a preview sheet). |
 | 3910 | A: the strength ratings' cost after 3901 is left as it is. The doubled HP makes a reference fight last twice as long, 150 steps of 0.2 s on average against 74, and 17 of a rebuild's 954 fights run to 3906's 6 minutes against 2, so on the Debug build an empire's automatic designs and ground ratings rebuild in 143 ms with every ground weapon and piece unlocked, where 3869 timed 47 ms and the old HP gives 60 on today's code, and in about 6 to 10 ms in a typical game, against 3869's 2.5 to 4, about once every 11 turns. Keeping each gun's target and hit chance while nothing moves gives the same fights and saves nothing, as a fight stands still for 11% of its steps (Gilad, 2026-12-27, over B, a step of 0.3 s, about 100 ms, the premade designs' fights against each other moving 1% on average and 7% at most, and C, 0.4 s, about 75 ms, 16 of 666 fights moving more than 10% and one 35%; neither changed a winner or an automatic pick). |
+| 3911 | A: the screen's part of The Ground Battle becomes a topic of its own, The Tactical View, before The Battlefield: opening the view, the tiles at peace, the switch to the battlefield and back, zooming, the assets panel and the sounds; The Battlefield keeps the field itself, as the two together ran past the 3,900 characters an entry holds. Amends 3874 (Gilad, 2026-12-27, over B, trimming The Battlefield). |
+| 3912 | A right click on one of the player's squads on the combat screen's grid launches it and leaves the screen open; it also closed the screen, the right click that leaves a popup screen being taken first, where the colony screen already took the squad's click first. Found by part 3's second fact-check (2026-12-27). |
 
 ## How ground combat worked before Saturn
 
@@ -3106,11 +3108,9 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   from them by its tier and refilling them from its infantry, the load warning, and the design issue for a ship
   with troop bays and no infantry. The duels' three rounds and their sheets are in
   `BlackBoxPlus-references\previews\phase6-pirates`.
-- [ ] **5. Codex and tooltips**, for phases 4, 5 and 6, written last (3292, 3339). The Battle, Landing and
-  Bombardment entries, whatever phase 4's text says about tiles, and what steps 1 to 4 here change; the colony
-  screen's entry (`CodexEconomyTheColonyScreenText`) gets the Battle and Troops tabs of step 3. From phase 4:
-  - Airborne units: their look and the crash, for The Battlefield; their slots, speed and reach are in Squads.
-  - Fallen units: a soldier's body, a vehicle's wreck at once, the wreck's fire and smoke.
+- [ ] **5. Codex and tooltips**, for phases 4, 5 and 6, written last (3292, 3339). The Battle (five topics since part
+  3), Landing and Bombardment entries, whatever phase 4's text says about tiles, and what steps 1 to 4 here change; the
+  colony screen's entry (`CodexEconomyTheColonyScreenText`) gets the Battle and Troops tabs of step 3. From phase 4:
   - An entry for the Armory: designs, teams and their shares, Close in, the squad's color, Default and Obsolete, premade
     designs and mods, refitting squads, repricing queued squads when a design is saved and refusing to delete a queued
     one (3293), each team's stats on its card (3345) and its three pages under their tabs (3359, 3418); F1 in the
@@ -3121,14 +3121,16 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     nothing is dragged out of the list (3369).
   - The Building weapons page (3359-3366, 3418): a page of the Armory, no Buildings tab; the three automatic settings
     and what each picks, up to five slots and a building with more starting over, the switch 25 turns after Execute,
-    times the production pace, with its flashing count and Cancel, and the Statistics panel.
-  - The Ground Battle (4,747 characters) split into shorter topics; Squads and Weapons was split in part 2.
+    times the production pace, with its flashing count and Cancel, the Statistics panel, and the slots starting
+    Balanced, Infantry, Vehicle, Infantry, Vehicle (3378); Combat Buildings gives what the settings pick.
   - The other languages' Remnant troop description (`BB_RemnTroopDescr`) still calls the drone a tank.
 
   Built in six parts (3875), to the Codex tree of 3874. Part 1 is built: the research screen gives each ground
   weapon's and piece's description (3873), and Squads and Weapons says so and sends the reader to the Armory for
   what a weapon aims at. Part 2 is built: Squads and Weapons became Squads, Weapons and Armor and Equipment
-  (3874), and the points below about it are settled or moved to the topic they belong to.
+  (3874), and the points below about it are settled or moved to the topic they belong to. Part 3 is built: The
+  Ground Battle became The Tactical View (3911), The Battlefield, Fighting, Combat Buildings and Falling Back, and
+  the points below about them are settled or moved likewise; which race's craft is drawn (3896) is left out.
 
   From phase 6, step 1 (found designing it, 2026-12-23):
   - Capturing Ships (`CodexWarfareCapturingShipsText`): "The fight" gives one round a turn, who strikes first by
@@ -3162,15 +3164,10 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     texts in their `GameText.yaml`, to update in their Saturn branches.
 
   From phase 6, step 2 (3594):
-  - Falling back (3588-3625, 3627-3629, 3631-3638, 3643-3645, 3650-3655): who falls back and when, the attackers'
-    walk to the staging area and where their ship flies after, a vehicle squad's to a ship with a working troop bay
-    free (3632, 3636), the defenders' line at their buildings, factions holding, in The Battle; the Resolve tab, its
-    row per kind with the race's own pictures and its six sliders, in the Armory entry, and the AI's resolve by
-    personality without numbers (no AI spoilers).
+  - The Armory entry: the Resolve tab, its row per kind with the race's own pictures and its six sliders (3643-3645,
+    3650, 3651); Falling Back gives the rest since part 3.
   - Ground Combat (`CodexWarfareGroundCombatText`): "you decide which troops go down and when they come back up, and
     they do the rest"; a wounded squad now comes back up on its own (3614).
-  - The Battle (`CodexGroundCombatBattleText`): its "Locked in the fight" paragraph says a squad "neither moves nor
-    launches", and the entry says the sides fight "until one has nothing left"; both wrong once squads fall back.
   - Landing (`CodexGroundCombatLandingText`): a squad below its Attacking share does not land on a planet neither
     yours nor an ally's (3599, 3613): "Sending troops" with the refused order and Land All passing it over, "Transports
     and shuttles" with the shuttles leaving it aboard and the carrier left with only such squads orbiting (3624),
@@ -3190,8 +3187,8 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     (3691). Its "Shields" paragraph, "the harder a bomb hits, the faster they fall": a bomb's planet damage takes the
     shield down, the Nuclear Bomb's still 1 a bomb (3690).
   - The ship designer's bomb bay panel (3693, part 3): its five tooltips, 7664, 7666, 7668, 7670 and 7672, get rows in
-    `CodexHooks.yaml` linking to Bombardment, and Bombardment says what the field shows: the rubble and its fire until
-    the fight ends, and the scorch a burst leaves (3686).
+    `CodexHooks.yaml` linking to Bombardment; what the field shows of a bomb, the rubble with its fire and the scorch
+    a burst leaves (3686), is in The Battlefield since part 3.
 
   From phase 6, step 4b (3698-3740):
   - Landing (`CodexGroundCombatLandingText`), "Landing defenses": buildings "injure enemy troops as they land, by the
@@ -3218,55 +3215,21 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     the colony
     screen: the Capital City has 10000 HP (3901).
 
-  From phase 6, 3896-3899 (2026-12-27):
-  - The Battlefield: a craft of a race with none of its own, as the Remnant's, is drawn as its design's race's; one that
-    crashes is hit over the battlefield and drops
-    along its way onto a spot anywhere across it, and a sky blast's pieces fly apart more slowly.
-
-  From phase 6, 3893 and 3894 (2026-12-27):
-  - Fighting: a unit on the move fires at what is in its reach before it walks on, and a unit leaves a target the hits
-    on their way will kill. Weapons and Armor says both, and The Battle's sentences on a unit's target and on Close in
-    were mended until part 3 rewrites it.
-
   From phase 6, step 4b2a (3767-3773):
-  - Combat Buildings and the Armory: a combat building is rated by reference fights as a squad is (3772), and the
-    automatic design is the loadout that rates strongest (3771).
-
-  From phase 5, step 3f (found 2026-12-20):
-  - The Battle (`CodexGroundCombatBattleText`), "Combat buildings": "Its weapon slots fire the vehicle weapons its
-    owner picked for them in the Armory; a slot left on Automatic fires the best its owner has unlocked"; they are
-    set on the Armory's Building weapons page now, with three automatic settings, and switch 25 turns after Execute
-    (3359-3363).
+  - The Armory: the automatic design is the loadout that rates strongest (3771).
 
   From phase 5, step 4a (found 2026-12-20):
-  - The Battle (`CodexGroundCombatBattleText`), "Combat buildings": what the three automatic settings pick, by soft
-    and hard damage through the armor of the enemy vehicles your own fights have met, and the slots starting
-    Balanced, Infantry, Vehicle, Infantry, Vehicle (3374, 3378, 3380).
   - The strength tooltip (`TroopStrengthTip`): the damage their weapons land, the average of soft and hard (3376).
 
   From phase 5, step 4c (found 2026-12-21):
-  - Fighting (`CodexGroundCombatBattleText`): a combat building stands "until it is silenced or destroyed"; with HP
-    only it fights until it is destroyed (3459, 3461).
   - The colony screen (`CodexEconomyTheColonyScreenText`): the Capital City "fights invaders with 25 strength and 50
     in both attacks"; buildings have HP now, the Capital City 5000 (3459-3461, 3521, 3534).
   - Bombardment (`CodexGroundCombatBombardmentText`): a hit unit loses its share of the bomb's damage "less the same
     share of its armor"; now less its whole armor, every unit counting in full (3471).
 
   From phase 5, step 4c part 5 (found 2026-12-23):
-  - The Battle (`CodexGroundCombatBattleText`), "Watching a fight": each soldier has "a health bar in its empire's
-    color, and a thin blue shield bar under it when it has a shield"; a unit's health bar shows only once it has lost
-    HP and its shield bar only once its shield is not full (3526), and in a fight a combat building that has lost HP
-    shows a health bar under it (3527).
-  - The Battle, "Combat buildings": nothing on their fire rate, faster on a higher-level planet and slower as they lose
-    HP, never slower than their weapon's own (3523), nor on the random wait of up to a tenth of their delay after
-    each firing (3528, 3531).
   - The damage per second tooltip (`TroopDamagePerSecondTip`): a building's also counts its planet's level, its share
     of HP left and the random wait (3523, 3528, 3531).
-
-  From phase 5, step 4j (found 2026-12-22):
-  - The Battle (`CodexGroundCombatBattleText`), "Range and aim": a target's speed comes off every unguided shot's
-    chance (3490-3495), and a beam that swings onto a new target rolls what that target's speed takes off (3498);
-    Weapons and Armor says so since part 2.
 
   From phase 5, step 4h (found 2026-12-21):
   - The Armory entry, planned above, also covers its pages: the title bar's tabs, the drafts kept across the pages and
@@ -3291,29 +3254,19 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     sickbays of new ships set to Dynamic or to this body's current design" get the default design; barracks follow the
     Doctrine now and auto garrison its garrison slots (3403, 3410).
   - Tooltip hooks (`game/Content/CodexHooks.yaml`): the slots' (`DoctrineSlotTip`), the automatic settings' (`DoctrineBalancedTip`, `DoctrineInfantryTip`,
-    `DoctrineVehicleTip`) and Cancel's (`CancelDoctrineTip`) have no rows yet, nor the Resolve tab's sliders'
-    (`ResolveAttackingTip`, `ResolveDefendingTip`).
+    `DoctrineVehicleTip`) and Cancel's (`CancelDoctrineTip`) have no rows yet; the Resolve tab's sliders' open Falling
+    Back since part 3.
 
   From phase 5, step 4f (found 2026-12-20):
-  - The Battle (`CodexGroundCombatBattleText`), "The tactical view", Landing (`CodexGroundCombatLandingText`),
-    "Sending troops", and Bombardment (`CodexGroundCombatBombardmentText`): nothing says that the assets panel shows
-    the player's squads on the surface and in orbit and the bombers that can bomb the planet, each with a Launch,
-    Land or Bombard button, with Launch All, Land All and Bombard All under the lists (3395, 3397, 3399, 3400), or
-    that Land sends a lone troop ship down (3398); Landing's "Where they land" names only Land All. The In Orbit
-    list's tooltip (`OpensAPanelDisplayingAny`, listed below) is no longer used.
-  - Tooltip hooks (`game/Content/CodexHooks.yaml`): the new tooltips of the Land, Launch and Bombard buttons
-    (`LandSquadTip`, `LaunchSquadTip`, `BombardShipTip`) and of the panel's arrows have no rows yet.
-
-  From phase 5, step 4d (found 2026-12-20):
-  - The Battle (`CodexGroundCombatBattleText`), "Range and aim": a unit backs away at three quarters of its speed
-    (3386), firing on the move, from an enemy unit that can walk and comes nearer than where it stops, the effective range or, with Close in
-    unchecked, the maximum range (3381), until it is that far again, but not once it is within 5, in melee (3383, 3486).
-  - The Battle (`CodexGroundCombatBattleText`): "You see each weapon's own shots and hear its sounds, with the hits,
-    the misses..."; a miss makes no sound now (3382). Also the distant blasts (3384), and the switch into the field and
-    back 2 s after the fight (3385, 3390).
+  - Landing (`CodexGroundCombatLandingText`), "Sending troops", and Bombardment (`CodexGroundCombatBombardmentText`):
+    the assets panel's Land and Bombard buttons, which The Tactical View describes since part 3, and that Land sends
+    a lone troop ship down (3398); Landing's "Where they land" names only Land All. The In Orbit list's tooltip
+    (`OpensAPanelDisplayingAny`, listed below) is no longer used.
+  - Tooltip hooks (`game/Content/CodexHooks.yaml`): the Land, Launch and Bombard buttons' tooltips and the panel's
+    arrows' open The Tactical View since part 3; Land's and Bombard's may move to Landing and Bombardment.
 
   From phase 5, step 1a, the texts that still speak of troops on tiles (found 2026-12-19):
-  - Codex: Ground Combat (`CodexWarfareGroundCombatText`), Landing, The Battle (and its short text), Bombardment,
+  - Codex: Ground Combat (`CodexWarfareGroundCombatText`), Landing, Bombardment,
     Squads and Taking a Planet (and its short text, `CodexGroundCombatTakingShort`); the colony screen's entry (`CodexEconomyTheColonyScreenText`: "shows the troops
     standing on it"), Garrison and Ports (`CodexColonyGarrisonAndPortsText`: a right click on a troop in the tile
     grid) and Scouting (`CodexExpansionScoutingText`: an anomaly explored by moving a troop onto its tile).
@@ -3324,10 +3277,9 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     tooltip (`LaunchASingleRandomTroop`: a right click on a troop in the grid, which 1a removed).
   - With 3313, built in 1c, the colony screen's entry ("shows the troops standing on it"), Garrison and Ports
     and the Launch Single tooltip (a right click on a troop in the grid launches it) are right again while the
-    planet has no fight, and so is The Battle's pointing at a squad on the grid to see it in the left panel; none
-    of them says that no troop is drawn on the tiles during a fight, that none stands on a combat building's tile
-    (3316), or that a right click on a squad on the combat screen's grid launches it. Nothing says either that
-    the owner's squads over its room launch when a combat building is finished (3317).
+    planet has no fight; none of them says that no troop is drawn on the tiles during a fight or that none stands on
+    a combat building's tile (3316), which The Tactical View says since part 3. Nothing says either that the
+    owner's squads over its room launch when a combat building is finished (3317).
 
   From phase 5, step 2b-1 (found 2026-12-19):
   - The Armor technology's description (`BB_Tech_Armor_Desc`): "this technology unlocks the Spider Tank for use in
@@ -3342,17 +3294,6 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     for the Vulfen (3323).
 
   From phase 5, step 1b (found 2026-12-19):
-  - The Battle (`CodexGroundCombatBattleText`): "The tactical view" speaks of watching the fight on the 7 by 5 grid
-    and of pointing at a squad or a building to see its details in the panel on the left (right again at peace
-    with 1c), and "Watching a fight" of
-    clicking a tile where a fight is going on to watch it up close. Nothing yet says that the screen switches to the
-    field over the whole screen when a fight starts (3310), with the assets panel at the top left (3395),
-    or that events' buildings and wrecks stand on the field (3302, 3312).
-  - The Battle's "Moving the view": "press Escape, right-click or use the close button to leave"; Escape now leaves
-    the combat screen (3319).
-  - The Battle: nothing says that the mouse wheel zooms the field toward the pointer, up to twice, or that a zoomed
-    field moves by dragging it or with WASD or the arrow keys (3334); its "Moving the view" still says that W, A, S, D
-    or the arrow keys move to another tile of the small grid, which 1a removed.
   - The In Orbit button's tooltip (`OpensAPanelDisplayingAny`) is no longer used (3395).
 
 ## Open

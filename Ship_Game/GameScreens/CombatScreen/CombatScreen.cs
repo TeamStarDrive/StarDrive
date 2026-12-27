@@ -801,6 +801,16 @@ namespace Ship_Game
                 return true;
             }
 
+            if (!FieldLayout && input.RightMouseClick && !AssetPanel.Rect.HitTest(input.CursorPosition)
+                && SquadAt(input.CursorPosition, out _) is { } clicked && clicked.Loyalty == Player)
+            {
+                if (TryLaunch(clicked))
+                    GameAudio.TroopTakeOff();
+                else
+                    GameAudio.NegativeClick();
+                return true;
+            }
+
             bool inputCaptured = base.HandleInput(input);
 
             if (P.Universe.Debug && (input.SpawnRemnant || input.SpawnPlayerTroop))
@@ -927,14 +937,6 @@ namespace Ship_Game
                 ActiveTile = HoveredSquare;
                 TInfo.SetTile(HoveredSquare, hoveredTroop);
                 TInfo.ShowBuilding(false);
-                capturedInput = true;
-            }
-            else if (hoveredTroop != null && Input.RightMouseClick && hoveredTroop.Loyalty == Player)
-            {
-                if (TryLaunch(hoveredTroop))
-                    GameAudio.TroopTakeOff();
-                else
-                    GameAudio.NegativeClick();
                 capturedInput = true;
             }
             return capturedInput;
