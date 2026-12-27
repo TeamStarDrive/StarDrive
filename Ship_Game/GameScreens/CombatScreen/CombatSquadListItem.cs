@@ -10,6 +10,7 @@ namespace Ship_Game
         public readonly Troop Troop;
         public readonly bool InSpace;
         float ShownChance = -1f;
+        bool ShownBarred;
         string ChanceText = "";
 
         public CombatSquadListItem(CombatScreen screen, Troop troop, bool inSpace)
@@ -30,18 +31,23 @@ namespace Ship_Game
         public override void Update(float fixedDeltaTime)
         {
             if (InSpace)
-                ShowChance(AirDefense.LandingChance(Screen.P, Troop));
+            {
+                bool barred = Screen.LandingBarred;
+                ShowChance(barred, barred ? 0f : AirDefense.LandingChance(Screen.P, Troop));
+            }
             base.Update(fixedDeltaTime);
         }
 
-        void ShowChance(float chance)
+        void ShowChance(bool barred, float chance)
         {
-            if (chance == ShownChance)
+            if (barred == ShownBarred && chance == ShownChance)
                 return;
+            ShownBarred = barred;
             ShownChance = chance;
             string percent = chance.String(0);
             ChanceText = chance > 0f ? $"{Localizer.Token(GameText.InterceptChance)} {percent}%" : "";
-            Action.Tooltip = chance > 0f ? CombatScreen.TipWithInterceptChance(GameText.LandSquadTip, percent) : GameText.LandSquadTip;
+            Action.Tooltip = barred ? GameText.TroopsLandOnlyWhereAtWar
+                           : chance > 0f ? CombatScreen.TipWithInterceptChance(GameText.LandSquadTip, percent) : GameText.LandSquadTip;
         }
 
         protected override void OnAction()

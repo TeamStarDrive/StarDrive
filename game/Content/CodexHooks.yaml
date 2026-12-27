@@ -229,6 +229,7 @@ TroopShieldTip: ground_combat_weapons
 TroopUnitsTip: ground_combat_squads
 IndicatesThisColonysTotalStrength: ground_combat_taking
 LandAllTroopsListedIn: ground_combat_landing
+TroopsLandOnlyWhereAtWar: ground_combat_landing
 OrdersAllBombequippedShipsIn: ground_combat_bombardment
 
 # Diplomacy
@@ -519,3 +520,13 @@ HabitatPopulationTip: expansion_orbital_habitats
 HabitatFoodTip: expansion_orbital_habitats
 HabitatCreditsTip: expansion_orbital_habitats
 HabitatResearchTip: expansion_orbital_habitats
+
+# Air defense: the planet panel's intercept chance
+EveryTroopInvadingThisPlanet: ground_combat_air_defense
+
+# The ship designer's bomb bay panel
+BombSoldierDamageTip: ground_combat_bombardment
+BombVehicleDamageTip: ground_combat_bombardment
+BombBurstRadiusTip: ground_combat_bombardment
+BombPopulationKilledTip: ground_combat_bombardment
+BombPlanetDamageTip: ground_combat_bombardment

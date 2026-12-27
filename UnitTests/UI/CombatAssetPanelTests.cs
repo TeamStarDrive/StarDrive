@@ -20,7 +20,8 @@ namespace UnitTests.UI;
 /// tab's list, inside its border, is its button for all: Launch All, Land All and Bombard All (3399). A bomber's row
 /// has a Bombard button that turns to Cancel while it bombs the planet (3400). A Space row whose squad's craft the planet's
 /// air defense would roll gives the squad's chance after its level in red, as its Land tooltip does, and Land All's tooltip
-/// the chances of the squads listed (3705, 3736, 3737).
+/// the chances of the squads listed (3705, 3736, 3737). On the planet of an empire we are not at war with, ally or not,
+/// Land and Land All are grayed out, their tooltip saying where troops land (3924).
 /// </summary>
 [TestClass]
 public class CombatAssetPanelTests : StarDriveTest
@@ -387,6 +388,45 @@ public class CombatAssetPanelTests : StarDriveTest
 
         Refresh(screen);
         Assert.IsFalse(landAll.Enabled, "with only the wounded squad left in orbit Land All is grayed out");
+    }
+
+    [TestMethod]
+    public void OnAnAllysPlanetLandAndLandAllAreGrayedOutAndSayWhereTroopsLand()
+    {
+        TroopShipOver(EnemyPlanet).GetOurFirstTroop(out Troop troop);
+        CombatScreen atWar = Open(EnemyPlanet);
+        Assert.IsTrue(Row(atWar, troop).Action.Enabled, "setup: at war the squad can land");
+        Assert.IsTrue(atWar.TabButtonForTesting(CombatScreen.SpaceTab).Enabled, "setup: and so can Land All");
+
+        Enemy.AI.EndWarFromEvent(Player);
+        Player.SignAllianceWith(Enemy);
+        Assert.IsTrue(Player.IsAlliedWith(Enemy), "setup: an ally");
+        CombatScreen allied = Open(EnemyPlanet);
+        CombatAssetListItem row = Row(allied, troop);
+        Assert.IsNotNull(row, "the squad in orbit keeps its row");
+        Assert.IsFalse(row.Action.Enabled, "no craft lands on an ally's planet, so Land is grayed out (3924)");
+        var whereTroopsLand = new LocalizedText(GameText.TroopsLandOnlyWhereAtWar);
+        Assert.AreEqual(whereTroopsLand, row.Action.Tooltip, "and its tooltip says where troops land");
+        UIButton landAll = allied.TabButtonForTesting(CombatScreen.SpaceTab);
+        ShowTab(allied, CombatScreen.SpaceTab);
+        Assert.IsTrue(landAll.Visible && !landAll.Enabled, "Land All is grayed out too");
+        Assert.AreEqual(whereTroopsLand, landAll.Tooltip, "with the same tooltip");
+
+        Vector2 mouseBefore = MockInput.MousePos;
+        try
+        {
+            ToolTip.Clear();
+            MockInput.MousePos = landAll.Center;
+            InputUpdate();
+            allied.HandleInput(Universe.Input);
+            Assert.AreEqual(1, ToolTip.ActiveTipCount, "which shows while it is grayed out");
+        }
+        finally
+        {
+            ToolTip.Clear();
+            MockInput.MousePos = mouseBefore;
+            InputUpdate();
+        }
     }
 
     static string ChanceLine(string percent) => $"{Localizer.Token(GameText.InterceptChance)}: {percent}%";

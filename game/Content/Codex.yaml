@@ -170,6 +170,8 @@
         -
           UID: ground_combat_landing
         -
+          UID: ground_combat_air_defense
+        -
           UID: ground_combat_squads
         -
           UID: ground_combat_weapons

@@ -715,9 +715,11 @@ namespace Ship_Game
             return bombersList?.Length > 0;
         }
 
+        internal bool LandingBarred => P.Owner != null && P.Owner != Player && !Player.IsAtWarWith(P.Owner);
+
         internal bool SquadCanLand(Troop troop)
-            => troop.HostShip is { Active: true } && !Player.InvasionBlockedNotEnoughWarmup(P.Owner) && P.RoomForSquads(troop.Loyalty) > 0
-               && troop.MayLandOn(P);
+            => troop.HostShip is { Active: true } && !LandingBarred && !Player.InvasionBlockedNotEnoughWarmup(P.Owner)
+               && P.RoomForSquads(troop.Loyalty) > 0 && troop.MayLandOn(P);
 
         internal bool SquadCanLaunch(Troop troop)
             => troop.Loyalty == Player && troop.CanLaunch && P.Troops.Contains(troop);
@@ -792,6 +794,12 @@ namespace Ship_Game
         }
 
 
+        static void ShowTipWhileGrayedOut(UIButton button, InputState input)
+        {
+            if (!button.Enabled && button.Visible && button.HitTest(input.CursorPosition))
+                ToolTip.CreateTooltip(button.Tooltip);
+        }
+
         public override bool HandleInput(InputState input)
         {
             ArrangeFor(FieldShown);
@@ -812,6 +820,9 @@ namespace Ship_Game
             }
 
             bool inputCaptured = base.HandleInput(input);
+            ShowTipWhileGrayedOut(LaunchAll, input);
+            ShowTipWhileGrayedOut(LandAll, input);
+            ShowTipWhileGrayedOut(Bombard, input);
 
             if (P.Universe.Debug && (input.SpawnRemnant || input.SpawnPlayerTroop))
             {
@@ -1005,6 +1016,12 @@ namespace Ship_Game
 
         void UpdateLandAllTip()
         {
+            if (LandingBarred)
+            {
+                LandAll.Tooltip = GameText.TroopsLandOnlyWhereAtWar;
+                LandAllLeastChance = LandAllMostChance = -1f;
+                return;
+            }
             float least = 0f, most = 0f;
             bool any = false;
             for (int i = 0; i < SpaceItems.Count; ++i)
@@ -1201,7 +1218,7 @@ namespace Ship_Game
 
         void UpdateLandAllButton(int numTroops)
         {
-            if (numTroops > 0)
+            if (numTroops > 0 && !LandingBarred)
             {
                 LandAll.Enabled = true;
                 LandAll.Text    = $"{Localizer.Token(GameText.LandAll)} ({Math.Min(numTroops, P.RoomForSquads(Player))})";

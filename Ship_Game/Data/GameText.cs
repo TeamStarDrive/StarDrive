@@ -7110,6 +7110,8 @@ namespace Ship_Game
         EverySquadThisShipCarries = 7725,
         /// <summary>Set at least one Barracks or Sickbay module to the Troop Doctrine or to an infantry design, unless the ship is meant only to land vehicles.</summary>
         SetABarracksModuleToInfantry = 7726,
+        /// <summary>Your troops cannot land here. They land only on your own planets, planets nobody owns and planets of empires you are at war with.</summary>
+        TroopsLandOnlyWhereAtWar = 7727,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

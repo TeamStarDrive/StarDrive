@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3923 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3924 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -606,7 +606,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   invasion counts only the squads that may land; Send Troops and the AI's gathering of troops for an invasion pass
   over troop ships and squads that may not (3625), and the planet list's Send Troops is grayed out while none can be
   sent there (3629). At touchdown such a squad stays aboard, and its ship takes off again with it, as when the planet
-  has no room.
+  has no room. No squad lands on the planet of another empire its own is not at war with, ally or not: a ship
+  ordered to land there does not, going back to the nearest colony unless it is in a fleet, one whose war ends on
+  its way keeps its squads aboard, and the combat screen's Land and Land All are grayed out there (3924).
 - A target's speed, its body's with what its weapons and pieces add, comes off every shot's hit chance, whether the
   target moves or not, as it is taking evasive action: off the weapon's own chance, before a piece's `HitChanceBonus`,
   the falloff with distance and the moving-fire penalty (3490, 3492). A guided weapon loses nothing, and neither does a
@@ -860,10 +862,11 @@ A tech unlocks pieces as it unlocks ground weapons:
   color, its level and strength under it in gold, and on the Space tab its ship's name (3396), with a button:
   Launch on the Surface tab, grayed out while the squad is in a fight or landed this turn, and Land on the Space
   tab, grayed out while the planet has no room for another of the player's squads or the war with its owner is less
-  than 5 turns old; a double click on a row does nothing (3397). Land brings the squad down at once through the
-  space port of the player's colony that has one; otherwise a ship with troop bays launches an assault shuttle with
-  it, and a lone troop ship, or a ship with no troop bays, is sent down to land all its squads, as Land All does
-  (3398). Under each tab's list, inside its border, is its button for all: Launch All, Land All and Bombard All
+  than 5 turns old. On the planet of an empire the player is not at war with, Land and Land All are grayed out, their
+  tooltips saying where troops land (3924). A double click on a row does nothing (3397). Land brings the squad down
+  at once through the space port of the player's colony that has one; otherwise a ship with troop bays launches an
+  assault shuttle with it, and a lone troop ship, or a ship with no troop bays, is sent down to land all its squads,
+  as Land All does (3398). Under each tab's list, inside its border, is its button for all: Launch All, Land All and Bombard All
   (3399). The Bombers tab lists, when another empire holds the planet, the player's ships with bomb bays in its
   system within 15,000 of it, each with its ordnance and, while it bombs the planet, Bombarding, and a Bombard
   button that reads Cancel while it does and then calls it back to orbit; Bombard All orders every one to bomb the
@@ -2027,6 +2030,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3921 | Gilad: each race has a `<body> Basic` design for each of its bodies in `GroundUnitsDesigns`: the soldiers with the Basic Rifle alone, the ground vehicle with the Autocannon the Armor technology unlocks with it, and the airborne vehicle with two Multibarrel Cannons, which Fighter Theory unlocks with it, 24 designs, so every race builds a design of its own from the start while the automatic designs are off (3920); the bodies' own premade designs stay as they were (2026-12-27). |
 | 3922 | Gilad: 3335 stays A. The galaxy runs' side with 3335 B, the AI's ship-technology check reading every type a technology has, lost 268 more ships a galaxy, give or take 104, in 14 of 19 galaxies, and held 2.5 more planets, give or take 1.8, so B is left out (2026-12-27). |
 | 3923 | A: the AI's troop planner trains a vehicle, the Troop Doctrine's garrison vehicle pick, while its vehicles stay at or under the Doctrine's garrison share of the squads on its colonies and in their queues, else its garrison infantry pick, as a player's garrison does; it trained its cheapest body, soldiers, until it had 70% of the troops it wanted, and its dearest after, and the AIs of 4c's galaxies stayed at 35% to 40% all game, so a census of four galaxies found 573 soldier squads on their colonies at turn 1500, 38 ground vehicles and no airborne ones. Its ships, with no troop bays, carry no vehicles of the Doctrine's, and the bodies come late, the ground vehicle from turn 400 to 1200 and the airborne one from 1100, both left as they are (Gilad, 2026-12-27, over B, the body whose design rates the most strength for its cost, and C, troop bays on the AI's troop ships). |
+| 3924 | A: on the planet of an empire the player is not at war with, ally or not, the combat screen's Land and Land All are grayed out, their tooltip saying where troops land (text 7727, linked to Landing), Land All's shown while it is grayed out. No squad lands there: a ship ordered to land there turns back, transporters included, so pressing them sent a ship or a shuttle for nothing. Over B, leaving them as they were. Found by Codex part 4's fact-check, which also corrected Landing, where troop transporters beamed squads down onto an ally's planet (Gilad, 2026-12-27, asked for allies' planets; the same rule holds wherever there is no war). |
 
 ## How ground combat worked before Saturn
 
@@ -3154,7 +3158,11 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   what a weapon aims at. Part 2 is built: Squads and Weapons became Squads, Weapons and Armor and Equipment
   (3874), and the points below about it are settled or moved to the topic they belong to. Part 3 is built: The
   Ground Battle became The Tactical View (3911), The Battlefield, Fighting, Combat Buildings and Falling Back, and
-  the points below about them are settled or moved likewise; which race's craft is drawn (3896) is left out.
+  the points below about them are settled or moved likewise; which race's craft is drawn (3896) is left out. Part 4
+  is built: Ground Combat, Landing, Taking a Planet and Bombardment are rewritten for the one field, Air Defense is a
+  new topic after Landing, the planet panel's intercept chance links to it and the bomb bay panel's five tooltips to
+  Bombardment, and the points below about them are settled; the fact-check found the combat screen's Land open on
+  an ally's planet, where no squad lands, so it is grayed out there (3924).
 
   From phase 6, step 1 (found designing it, 2026-12-23):
   - Capturing Ships (`CodexWarfareCapturingShipsText`): "The fight" gives one round a turn, who strikes first by
@@ -3165,9 +3173,7 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     counts, and vehicles aboard are lost with the ship (3564, 3567). "Boarding defense", "repairs itself out of
     combat": not while boarders are aboard either, and only what falls rises again by repair (3566, 3579).
     "Crew-killing weapons" to check once the defenses are HP.
-  - Landing (`CodexGroundCombatLandingText`), "Troops aboard": "heal each turn while the ship is out of combat, if it
-    carries a sickbay"; sickbays heal the crew in a boarding fight, in space combat and the squads aboard their fleet's
-    ships too (3574-3576).
+  - Capturing Ships: the ship's sickbays heal its crew in a boarding fight (3574).
   - Capturing Ships, from Squads and Weapons: every shot aboard, the internal defenses' too, goes at the first or the
     last soldier of the other side (3583), every hit aboard wounds at least 1 (3582), kits heal in a boarding fight
     (3565), and a soldier's shot aboard rolls to get past a shield as on the field while only the defenses' shots
@@ -3190,54 +3196,15 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   From phase 6, step 2 (3594):
   - The Armory entry: the Resolve tab, its row per kind with the race's own pictures and its six sliders (3643-3645,
     3650, 3651); Falling Back gives the rest since part 3.
-  - Ground Combat (`CodexWarfareGroundCombatText`): "you decide which troops go down and when they come back up, and
-    they do the rest"; a wounded squad now comes back up on its own (3614).
-  - Landing (`CodexGroundCombatLandingText`): a squad below its Attacking share does not land on a planet neither
-    yours nor an ally's (3599, 3613): "Sending troops" with the refused order and Land All passing it over, "Transports
-    and shuttles" with the shuttles leaving it aboard and the carrier left with only such squads orbiting (3624),
-    "Turned away" with it staying aboard at touchdown (3610). Its "Troops aboard", "heal each turn while the ship is
-    out of combat, if it carries a sickbay or a colony supplies it": every ship heals its squads, 2 HP for an infantry
-    squad its sickbays do not reach and 5 HP for a vehicle squad, sickbays healing infantry only, in space combat too
-    and none while boarders are aboard (3603, 3608, 3631, 3633). The planets' healing in Squads and Weapons
-    (`CodexGroundCombatSquadsText`) gives no amount and stays true with 3604.
-
-  From phase 6, step 4 (3681-3696):
-  - Bombardment (`CodexGroundCombatBombardmentText`): its "Troops and buildings" paragraph has each bomb pick "a tile
-    your side does not hold" and hit "every unit of each enemy squad there", "a higher-level squad less often", each
-    unit "its share of the bomb's damage". Now, in a fight, a bomb bursts on the field among the enemy's ground units,
-    or on a combat building when none is there, every enemy ground unit within the burst taking its whole damage, a
-    soldier the bomb's damage to troops and a vehicle its hard damage, airborne units never; with no fight it hits one
-    squad, about two in five of its units (3681, 3682, 3687); a building it hits loses the hard damage less its armor
-    (3691). Its "Shields" paragraph, "the harder a bomb hits, the faster they fall": a bomb's planet damage takes the
-    shield down, the Nuclear Bomb's still 1 a bomb (3690).
-  - The ship designer's bomb bay panel (3693, part 3): its five tooltips, 7664, 7666, 7668, 7670 and 7672, get rows in
-    `CodexHooks.yaml` linking to Bombardment; what the field shows of a bomb, the rubble with its fire and the scorch
-    a burst leaves (3686), is in The Battlefield since part 3.
 
   From phase 6, step 4b (3698-3740):
-  - Landing (`CodexGroundCombatLandingText`), "Landing defenses": buildings "injure enemy troops as they land, by the
-    combined damage shown on the planet info panel". Now armed buildings shoot down landing craft, the planet's
-    intercept chance on the panel, 75% at most, a troop ship facing 5 points more (3777), and cut by 5% of it for
-    each level of the squad aboard, a craft hit
-    falling onto the field with its squad; each craft lands its squad 5 s after its touchdown, in the staging area; a
-    hostile one starts the fight; transporters beam troops down only once the shields are down (3698-3719); the combat
-    screen's Space rows give each squad's chance in red and Land All's tooltip the chances of the squads listed (3736,
-    3737). The level's tooltip (`IndicatesThisTroopsExperienceLevel`, English only) was rewritten in part 2 and is off
-    this list.
   - Planetary Qualities (`CodexEconomyPlanetaryQualitiesText`), "The info panel": "the injury its defenses inflict on
     troops landing there" is now its intercept chance (3705).
-  - Tooltip hooks (`game/Content/CodexHooks.yaml`): the planet panel's intercept chance (`EveryTroopInvadingThisPlanet`,
-    rewritten in part 1) and the building info's (`InterceptChance`) link to Landing.
-  - Taking a Planet (`CodexGroundCombatTakingText`): "The defenders win when no invader is left" now waits for the
-    hostile crafts still coming in (3715); the entry is on phase 5's list below as well.
 
   From phase 6, 3901-3908 (2026-12-27):
   - Squads, Weapons and Armor, Equipment: no entry quotes a unit's HP; one that does quotes vanilla's, as the sickbay
     tooltip does.
-  - Bombardment: a bomb's damage to troops doubled, the Nuclear Bomb's 8, its hard damage 60 as before (3907), and a
-    ground unit in a burst, or hit with no fight, dodges 4% of the time for each point of its speed, at most 75% (3908);
-    the colony
-    screen: the Capital City has 10000 HP (3901).
+  - The colony screen: the Capital City has 10000 HP (3901).
 
   From phase 6, step 4b2a (3767-3773):
   - The Armory: the automatic design is the loadout that rates strongest (3771).
@@ -3248,8 +3215,6 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   From phase 5, step 4c (found 2026-12-21):
   - The colony screen (`CodexEconomyTheColonyScreenText`): the Capital City "fights invaders with 25 strength and 50
     in both attacks"; buildings have HP now, the Capital City 5000 (3459-3461, 3521, 3534).
-  - Bombardment (`CodexGroundCombatBombardmentText`): a hit unit loses its share of the bomb's damage "less the same
-    share of its armor"; now less its whole armor, every unit counting in full (3471).
 
   From phase 5, step 4c part 5 (found 2026-12-23):
   - The damage per second tooltip (`TroopDamagePerSecondTip`): a building's also counts its planet's level, its share
@@ -3262,17 +3227,13 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     `OpenTroopDoctrineTip`) have no rows yet.
 
   From phase 5, step 4g (found 2026-12-21):
-  - Landing (`CodexGroundCombatLandingText`), "Troops a new ship comes with": each barracks "set to Dynamic, to a
-    body's current design, or to a design by name", what Dynamic brings and what a body's current design is, and a
-    design by name built "as Dynamic otherwise"; a module is set to the Doctrine or a design by name now, the Doctrine's
-    slots giving its squads (3403, 3406), and research and Execute refit them (3407, 3408).
   - Garrison and Ports (`CodexColonyGarrisonAndPortsText`), "Garrison": "using the cheapest infantry it can build,
     with your default design for it or else its best loadout"; auto garrison trains the Troop Doctrine's garrison
     designs by the vehicles' share now (3410, 3412).
   - Capturing Ships (`CodexWarfareCapturingShipsText`), "Troops aboard": barracks come with their troops, but nothing
     says they come from the Troop Doctrine or a design named in the designer, or that the Doctrine and research
     refit them (3403, 3406-3408).
-  - The Armory entry, planned above, also covers the Troop Doctrine page (3405, 3407, 3410, 3411) and the refusal
+  - The Armory entry, planned above, also covers the Troop Doctrine page (3405, 3407, 3408, 3410, 3411) and the refusal
     to delete a troop design in use (3404).
   - The Armory's Default checkbox tooltip (`DefaultForAutomaticBuildsTip`): "Colonies, events, and the barracks and
     sickbays of new ships set to Dynamic or to this body's current design" get the default design; barracks follow the
@@ -3282,17 +3243,12 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     Back since part 3.
 
   From phase 5, step 4f (found 2026-12-20):
-  - Landing (`CodexGroundCombatLandingText`), "Sending troops", and Bombardment (`CodexGroundCombatBombardmentText`):
-    the assets panel's Land and Bombard buttons, which The Tactical View describes since part 3, and that Land sends
-    a lone troop ship down (3398); Landing's "Where they land" names only Land All. The In Orbit list's tooltip
-    (`OpensAPanelDisplayingAny`, listed below) is no longer used.
   - Tooltip hooks (`game/Content/CodexHooks.yaml`): the Land, Launch and Bombard buttons' tooltips and the panel's
     arrows' open The Tactical View since part 3; Land's and Bombard's may move to Landing and Bombardment.
 
   From phase 5, step 1a, the texts that still speak of troops on tiles (found 2026-12-19):
-  - Codex: Ground Combat (`CodexWarfareGroundCombatText`), Landing, Bombardment,
-    Squads and Taking a Planet (and its short text, `CodexGroundCombatTakingShort`); the colony screen's entry (`CodexEconomyTheColonyScreenText`: "shows the troops
-    standing on it"), Garrison and Ports (`CodexColonyGarrisonAndPortsText`: a right click on a troop in the tile
+  - Codex: the colony screen's entry (`CodexEconomyTheColonyScreenText`: "shows the troops standing on it"), Garrison
+    and Ports (`CodexColonyGarrisonAndPortsText`: a right click on a troop in the tile
     grid) and Scouting (`CodexExpansionScoutingText`: an anomaly explored by moving a troop onto its tile).
   - Tooltips and notes: the colony strength tooltip (`IndicatesThisColonysTotalStrength`), the In Orbit list's
     (`OpensAPanelDisplayingAny`), and the
