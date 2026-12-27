@@ -271,7 +271,8 @@ namespace Ship_Game.GameScreens.Armory
             HoveredSlot = SlotAt(input.CursorPosition);
             if (HoveredSlot >= 0)
             {
-                ToolTip.CreateTooltip(string.Format(Localizer.Token(GameText.BuildingWeaponSlotTip), HoveredSlot + 1));
+                ToolTip.CreateTooltip(string.Format(Localizer.Token(GameText.BuildingWeaponSlotTip), HoveredSlot + 1),
+                                      codexUid: Codex.CodexHooks.Find(GameText.BuildingWeaponSlotTip));
                 if (input.LeftMouseClick && HeldItem != null)
                 {
                     SetSlot(HoveredSlot, HeldItem.Setting);

@@ -45,7 +45,7 @@ namespace Ship_Game.GameScreens.Armory
                 CanBuild = screen.Screen.Player.CanBuildTroopDesign(design);
                 WhyNot = WhyNotBuildable(design, screen.Screen.Player);
                 if (design.IsPlayerDesign)
-                    AddCancel(new(-30, 0), Localizer.Token(GameText.DeleteTroopDesignTip), () => Screen.PromptDelete(design));
+                    AddCancel(new(-30, 0), GameText.DeleteTroopDesignTip, () => Screen.PromptDelete(design));
             }
 
             public override void Draw(SpriteBatch batch, DrawTimes elapsed)

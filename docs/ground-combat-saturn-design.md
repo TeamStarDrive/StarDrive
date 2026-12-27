@@ -3142,18 +3142,6 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
 - [ ] **5. Codex and tooltips**, for phases 4, 5 and 6, written last (3292, 3339). The Battle (five topics since part
   3), Landing and Bombardment entries, whatever phase 4's text says about tiles, and what steps 1 to 4 here change; the
   colony screen's entry (`CodexEconomyTheColonyScreenText`) gets the Battle and Troops tabs of step 3. From phase 4:
-  - An entry for the Armory: designs, teams and their shares, Close in, the squad's color, Default and Obsolete, premade
-    designs and mods, refitting squads, repricing queued squads when a design is saved and refusing to delete a queued
-    one (3293), each team's stats on its card (3345) and its three pages under their tabs (3359, 3418); F1 in the
-    Armory opens it and
-    its tooltips link to it.
-  - The Armory's hint under the cards is gone (3354): the Armory entry says how an item is picked up and put in
-    a slot, given to every team with a double-click, let go with a right-click and taken out of a slot, and that
-    nothing is dragged out of the list (3369).
-  - The Building weapons page (3359-3366, 3418): a page of the Armory, no Buildings tab; the three automatic settings
-    and what each picks, up to five slots and a building with more starting over, the switch 25 turns after Execute,
-    times the production pace, with its flashing count and Cancel, the Statistics panel, and the slots starting
-    Balanced, Infantry, Vehicle, Infantry, Vehicle (3378); Combat Buildings gives what the settings pick.
   - The other languages' Remnant troop description (`BB_RemnTroopDescr`) still calls the drone a tank.
 
   Built in six parts (3875), to the Codex tree of 3874. Part 1 is built: the research screen gives each ground
@@ -3165,7 +3153,11 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   is built: Ground Combat, Landing, Taking a Planet and Bombardment are rewritten for the one field, Air Defense is a
   new topic after Landing, the planet panel's intercept chance links to it and the bomb bay panel's five tooltips to
   Bombardment, and the points below about them are settled; the fact-check found the combat screen's Land open on
-  an ally's planet, where no squad lands, so it is grayed out there (3924).
+  an ally's planet, where no squad lands, so it is grayed out there (3924). Part 5 is built: The Armory, with Troop
+  Designs, Building Weapons, Troop Doctrine and Resolve under it, its pages' tooltips linking to them, the slots'
+  and Delete's through their entry in the code, as the tooltip text is formatted, and the building settings' and
+  the resolve sliders' moved to Building Weapons and Resolve; Falling Back's resolve paragraph points to Resolve,
+  and the points below about the Armory are settled. The automatic design is left out while it is off (3920).
 
   From phase 6, step 1 (found designing it, 2026-12-23):
   - Capturing Ships (`CodexWarfareCapturingShipsText`): "The fight" gives one round a turn, who strikes first by
@@ -3196,10 +3188,6 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - Combined Arms and Star Trek carry their own copies of the assault bay's, the sickbay's and the Thalaron weapon's
     texts in their `GameText.yaml`, to update in their Saturn branches.
 
-  From phase 6, step 2 (3594):
-  - The Armory entry: the Resolve tab, its row per kind with the race's own pictures and its six sliders (3643-3645,
-    3650, 3651); Falling Back gives the rest since part 3.
-
   From phase 6, step 4b (3698-3740):
   - Planetary Qualities (`CodexEconomyPlanetaryQualitiesText`), "The info panel": "the injury its defenses inflict on
     troops landing there" is now its intercept chance (3705).
@@ -3210,7 +3198,8 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - The colony screen: the Capital City has 10000 HP (3901).
 
   From phase 6, step 4b2a (3767-3773):
-  - The Armory: the automatic design is the loadout that rates strongest (3771).
+  - The Armory: the automatic design is the loadout that rates strongest (3771), for when the automatic designs
+    come back (3920).
 
   From phase 5, step 4a (found 2026-12-20):
   - The strength tooltip (`TroopStrengthTip`): the damage their weapons land, the average of soft and hard (3376).
@@ -3223,12 +3212,6 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - The damage per second tooltip (`TroopDamagePerSecondTip`): a building's also counts its planet's level, its share
     of HP left and the random wait (3523, 3528, 3531).
 
-  From phase 5, step 4h (found 2026-12-21):
-  - The Armory entry, planned above, also covers its pages: the title bar's tabs, the drafts kept across the pages and
-    the one question about them on leaving (3418, 3419).
-  - Tooltip hooks (`game/Content/CodexHooks.yaml`): the tabs' tooltips (`TroopDesignsTip`, `OpenBuildingWeaponsTip`,
-    `OpenTroopDoctrineTip`) have no rows yet.
-
   From phase 5, step 4g (found 2026-12-21):
   - Garrison and Ports (`CodexColonyGarrisonAndPortsText`), "Garrison": "using the cheapest infantry it can build,
     with your default design for it or else its best loadout"; auto garrison trains the Troop Doctrine's garrison
@@ -3236,14 +3219,9 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - Capturing Ships (`CodexWarfareCapturingShipsText`), "Troops aboard": barracks come with their troops, but nothing
     says they come from the Troop Doctrine or a design named in the designer, or that the Doctrine and research
     refit them (3403, 3406-3408).
-  - The Armory entry, planned above, also covers the Troop Doctrine page (3405, 3407, 3408, 3410, 3411) and the refusal
-    to delete a troop design in use (3404).
   - The Armory's Default checkbox tooltip (`DefaultForAutomaticBuildsTip`): "Colonies, events, and the barracks and
     sickbays of new ships set to Dynamic or to this body's current design" get the default design; barracks follow the
     Doctrine now and auto garrison its garrison slots (3403, 3410).
-  - Tooltip hooks (`game/Content/CodexHooks.yaml`): the slots' (`DoctrineSlotTip`), the automatic settings' (`DoctrineBalancedTip`, `DoctrineInfantryTip`,
-    `DoctrineVehicleTip`) and Cancel's (`CancelDoctrineTip`) have no rows yet; the Resolve tab's sliders' open Falling
-    Back since part 3.
 
   From phase 5, step 4f (found 2026-12-20):
   - Tooltip hooks (`game/Content/CodexHooks.yaml`): the Land, Launch and Bombard buttons' tooltips and the panel's

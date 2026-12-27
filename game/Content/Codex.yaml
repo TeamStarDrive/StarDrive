@@ -191,6 +191,17 @@
           UID: ground_combat_taking
         -
           UID: ground_combat_bombardment
+        -
+          UID: ground_combat_armory
+          Children:
+            -
+              UID: ground_combat_troop_designs
+            -
+              UID: ground_combat_building_weapons
+            -
+              UID: ground_combat_troop_doctrine
+            -
+              UID: ground_combat_resolve
     -
       UID: warfare_fighter_bays
     -

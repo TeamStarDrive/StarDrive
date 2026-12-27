@@ -411,7 +411,8 @@ namespace Ship_Game.GameScreens.Armory
             if (!HoveredSlot.IsNone)
             {
                 if (!HoveredSlot.Garrison)
-                    ToolTip.CreateTooltip(string.Format(Localizer.Token(GameText.DoctrineSlotTip), HoveredSlot.Index + 1));
+                    ToolTip.CreateTooltip(string.Format(Localizer.Token(GameText.DoctrineSlotTip), HoveredSlot.Index + 1),
+                                          codexUid: Codex.CodexHooks.Find(GameText.DoctrineSlotTip));
                 if (input.LeftMouseClick && HeldItem != null)
                 {
                     SetSlot(HoveredSlot, HeldItem.Setting);
