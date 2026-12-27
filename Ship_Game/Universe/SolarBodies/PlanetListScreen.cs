@@ -386,7 +386,7 @@ namespace Ship_Game
             FreeAttacker = NumAvailableTroops > 0 && Player.HasFreeAttacker();
         }
 
-        bool CanSendTroopsTo(Planet p) => GroundFight.OnOwnersSide(Player, p) ? NumAvailableTroops > 0 : FreeAttacker;
+        internal bool CanSendTroopsTo(Planet p) => Player.TroopsMayLandOn(p) && (p.Owner == Player ? NumAvailableTroops > 0 : FreeAttacker);
 
         public bool ShouldAddItem(Planet p)
         {

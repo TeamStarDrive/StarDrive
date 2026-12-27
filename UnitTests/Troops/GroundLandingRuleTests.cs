@@ -19,7 +19,8 @@ namespace UnitTests.Troops;
 /// land (3613). A ship whose squads are all below their share takes no order to land; a carrier's shuttles take only
 /// the squads that may land, and a carrier or troop ship left with none of those stops its assault and orbits (3624);
 /// a fleet invasion counts only the squads that may land; Send Troops and the AI's gathering of troops for an invasion
-/// pass over squads that may not (3625); and the landing step keeps them aboard last of all (3610).
+/// pass over squads that may not (3625); and the landing step keeps them aboard last of all (3610). The planet list's
+/// and the planet panel's Send Troops send no squad to the planet of an empire we are not at war with (3925).
 /// </summary>
 [TestClass]
 public class GroundLandingRuleTests : StarDriveTest
@@ -279,6 +280,65 @@ public class GroundLandingRuleTests : StarDriveTest
         CallFleet(fleet, "OrderShipsToInvade", new[] { troopShip, carrier }, task, false);
 
         Assert.AreEqual(AIState.AssaultPlanet, troopShip.AI.State, "the carrier's wounded squads hold no room, so the troop ship is sent");
+    }
+
+    static void SetWar(Empire a, Empire b, bool atWar)
+    {
+        a.GetRelations(b).AtWar = atWar;
+        b.GetRelations(a).AtWar = atWar;
+    }
+
+    [TestMethod]
+    public void ThePlanetListSendsTroopsOnlyToAPlanetTheyMayLandOn()
+    {
+        Homeworld.AddTroop(Squad(wounded: false));
+        Universe.EmpireUI ??= new EmpireUIOverlay(Player, null, Universe);
+        var list = new PlanetListScreen(Universe, Universe.EmpireUI);
+        list.ResetList();
+        Assert.IsTrue(list.CanSendTroopsTo(EnemyPlanet), "setup: at war its Send Troops sends a squad there");
+
+        SetWar(Player, Enemy, false);
+        Assert.IsFalse(Player.IsNAPactWith(Enemy), "setup: at peace with no pact, so the button shows");
+        list.ResetList();
+        Assert.IsFalse(list.CanSendTroopsTo(EnemyPlanet), "no squad lands on the planet of an empire we are not at war with, so it is grayed out (3925)");
+        Assert.IsTrue(list.CanSendTroopsTo(Homeworld), "while it still sends squads to our own planets");
+    }
+
+    [TestMethod]
+    public void ThePlanetPanelSendsTroopsOnlyToAPlanetTheyMayLandOn()
+    {
+        Troop squad = Squad(wounded: false);
+        Homeworld.AddTroop(squad);
+        Universe.pInfoUI ??= new PlanetInfoUIElement(new SDGraphics.Rectangle(0, 0, 407, 242), Universe.ScreenManager, Universe);
+        Universe.pInfoUI.SetPlanet(EnemyPlanet);
+        SDGraphics.Vector2 sendTroops = Universe.pInfoUI.SendTroopsRectForTesting.CenterF;
+        SDGraphics.Vector2 mouseBefore = MockInput.MousePos;
+        void ClickSendTroops()
+        {
+            try
+            {
+                MockInput.MousePos = sendTroops;
+                Universe.Input.Update(new UpdateTimes(1 / 60f, 0f));
+                MockInput.LeftMouse = SDGraphics.Input.ButtonState.Pressed;
+                Universe.Input.Update(new UpdateTimes(1 / 60f, 0f));
+                Universe.pInfoUI.HandleInput(Universe.Input);
+            }
+            finally
+            {
+                MockInput.LeftMouse = SDGraphics.Input.ButtonState.Released;
+                MockInput.MousePos = mouseBefore;
+                Universe.Input.Update(new UpdateTimes(1 / 60f, 0f));
+            }
+            Universe.InvokePendingSimThreadActions();
+        }
+
+        SetWar(Player, Enemy, false);
+        ClickSendTroops();
+        Assert.IsTrue(Homeworld.Troops.Contains(squad), "at peace its Send Troops is hidden, and a click there sends no squad (3925)");
+
+        SetWar(Player, Enemy, true);
+        ClickSendTroops();
+        Assert.IsFalse(Homeworld.Troops.Contains(squad), "control: at war the click sends the squad");
     }
 
     [TestMethod]

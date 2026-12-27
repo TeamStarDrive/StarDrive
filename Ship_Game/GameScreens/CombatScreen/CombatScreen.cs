@@ -715,7 +715,7 @@ namespace Ship_Game
             return bombersList?.Length > 0;
         }
 
-        internal bool LandingBarred => P.Owner != null && P.Owner != Player && !Player.IsAtWarWith(P.Owner);
+        internal bool LandingBarred => !Player.TroopsMayLandOn(P);
 
         internal bool SquadCanLand(Troop troop)
             => troop.HostShip is { Active: true } && !LandingBarred && !Player.InvasionBlockedNotEnoughWarmup(P.Owner)

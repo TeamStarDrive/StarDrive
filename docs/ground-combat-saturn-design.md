@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3924 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3925 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -608,7 +608,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   sent there (3629). At touchdown such a squad stays aboard, and its ship takes off again with it, as when the planet
   has no room. No squad lands on the planet of another empire its own is not at war with, ally or not: a ship
   ordered to land there does not, going back to the nearest colony unless it is in a fleet, one whose war ends on
-  its way keeps its squads aboard, and the combat screen's Land and Land All are grayed out there (3924).
+  its way keeps its squads aboard, and the combat screen's Land and Land All are grayed out there (3924), as is the
+  planet list's Send Troops, while the planet panel shows none and a click where it would be sends nothing (3925).
 - A target's speed, its body's with what its weapons and pieces add, comes off every shot's hit chance, whether the
   target moves or not, as it is taking evasive action: off the weapon's own chance, before a piece's `HitChanceBonus`,
   the falloff with distance and the moving-fire penalty (3490, 3492). A guided weapon loses nothing, and neither does a
@@ -1793,7 +1794,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3625 | A: the AI's gathering of troops for an invasion, from its fleet pool and its idle troop ships, passes over those whose squads are all below their share for the target, as Send Troops does for the player; its troop strength estimates stay as they are. B left it to the landing orders to refuse them (Gilad, 2026-12-24). |
 | 3627 | A: the combat screen lists a carrier's squads that may land first, then the others, up to what its bays can launch, so Land All counts them. B listed its first squads aboard, so a carrier with wounded ones first showed only grayed rows. Found by part 2's review (Gilad, 2026-12-24). |
 | 3628 | A: a carrier whose squads aboard are all below their share still takes an order to land when one of its shuttles out carries a squad that may land. B refused it. Found by part 2's review (Gilad, 2026-12-24). |
-| 3629 | A: the planet list's Send Troops button is grayed out, not hidden, while no troop can be sent to that planet: to your own or an ally's planet any free troop counts, to any other only one above its Attacking share. B left it clickable, sending nothing. Found by part 2's review (Gilad, 2026-12-24). |
+| 3629 | A: the planet list's Send Troops button is grayed out, not hidden, while no troop can be sent to that planet: to your own or an ally's planet any free troop counts, to any other only one above its Attacking share. B left it clickable, sending nothing. Found by part 2's review (Gilad, 2026-12-24). [Amended by 3925: to an ally's planet none is sent, no squad landing there.] |
 | 3631 | A: an infantry squad its ship's sickbays do not reach in a turn, their points spent, heals 2 HP as on a ship with no sickbay, so a sickbay never makes a squad heal less. B healed the infantry of a sickbay ship by its sickbays alone; C gave every infantry squad 2 HP with the sickbays' points on top. Amends 3603. Found building part 3 (Gilad, 2026-12-24; one sickbay is 1 point and room for 3 squads). [4 HP since 3903.] |
 | 3632 | A: a vehicle squad that falls back flies to the nearest ship of its empire within its sensor range with room and a troop bay free for it, sickbay or not, each vehicle squad aboard, out in its assault shuttles or on its way there taking a bay; with none, 3592's rule. Infantry still flies to a sickbay ship. Amends 3592, which sent a vehicle squad to a sickbay ship too, one with no troop bay included; vehicle squads need a troop bay. B kept vehicle squads in their own troop ship. Found building part 3 (Gilad, 2026-12-24). |
 | 3633 | A: no squad aboard a ship fighting boarders gets a turn heal, the hangar crews' mending included, as its sickbays' turn heal stops; the boarding fight's own heal runs. B let the crews mend vehicles during the fight. Found building part 3 (Gilad, 2026-12-24). |
@@ -2031,6 +2032,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3922 | Gilad: 3335 stays A. The galaxy runs' side with 3335 B, the AI's ship-technology check reading every type a technology has, lost 268 more ships a galaxy, give or take 104, in 14 of 19 galaxies, and held 2.5 more planets, give or take 1.8, so B is left out (2026-12-27). |
 | 3923 | A: the AI's troop planner trains a vehicle, the Troop Doctrine's garrison vehicle pick, while its vehicles stay at or under the Doctrine's garrison share of the squads on its colonies and in their queues, else its garrison infantry pick, as a player's garrison does; it trained its cheapest body, soldiers, until it had 70% of the troops it wanted, and its dearest after, and the AIs of 4c's galaxies stayed at 35% to 40% all game, so a census of four galaxies found 573 soldier squads on their colonies at turn 1500, 38 ground vehicles and no airborne ones. Its ships, with no troop bays, carry no vehicles of the Doctrine's, and the bodies come late, the ground vehicle from turn 400 to 1200 and the airborne one from 1100, both left as they are (Gilad, 2026-12-27, over B, the body whose design rates the most strength for its cost, and C, troop bays on the AI's troop ships). |
 | 3924 | A: on the planet of an empire the player is not at war with, ally or not, the combat screen's Land and Land All are grayed out, their tooltip saying where troops land (text 7727, linked to Landing), Land All's shown while it is grayed out. No squad lands there: a ship ordered to land there turns back, transporters included, so pressing them sent a ship or a shuttle for nothing. Over B, leaving them as they were. Found by Codex part 4's fact-check, which also corrected Landing, where troop transporters beamed squads down onto an ally's planet (Gilad, 2026-12-27, asked for allies' planets; the same rule holds wherever there is no war). |
+| 3925 | Gilad: the planet list's Send Troops is grayed out on the planet of an empire the player is not at war with, ally or not, where it sent a troop ship that turned back, and the planet panel, which hides its Send Troops there, no longer sends one when the hidden button's place is clicked; both, and the combat screen's Land, ask `Empire.TroopsMayLandOn`, the owner nobody, the empire itself or one it is at war with. Found by 3924's review (2026-12-27). |
 
 ## How ground combat worked before Saturn
 

@@ -2026,6 +2026,8 @@ namespace Ship_Game
             return troopShip != null;
         }
 
+        public bool TroopsMayLandOn(Planet planet) => planet.Owner == null || planet.Owner == this || IsAtWarWith(planet.Owner);
+
         public bool InvasionBlockedNotEnoughWarmup(Empire target)
         {
             if (!isPlayer || target == null || target == this) 
