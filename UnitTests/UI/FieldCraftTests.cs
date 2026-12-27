@@ -16,11 +16,11 @@ namespace UnitTests.UI;
 /// What the field shows of air defense (3701-3704, 3708, 3717, 3722-3724, 3729, 3733-3735, 3743, 3744): a craft comes
 /// in from high above, an attacker's from the right and a defender's from the left, easing down onto its spot and turning
 /// toward the camera, and takes off straight up; the interceptors fire flak into the sky at an attacker's craft while it
-/// comes in; a craft hit in the sky falls from where it was hit onto its fall spot, or blows up into burning pieces that
-/// fade away; one that crashed leaves its wreck where it fell, at its own angle, burning and then smoking heavily until the
-/// fight ends (3792, 3793). Each craft is its race's, the Terran's for a race with none, painted in its empire's hull color
-/// as its model is in space. A craft's engine winds down as it comes in and roars up as it lifts off, crafts moving
-/// together sounding once (3762).
+/// comes in; a craft hit in the sky drops from where it was hit onto its fall spot, carried on its way by a share of its
+/// speed (3898), or blows up into burning pieces that fade away; one that crashed leaves its wreck where it fell, at its
+/// own angle, burning and then smoking heavily until the fight ends (3792, 3793). Each craft is its empire's race's, else
+/// its design's race's (3896), else the Terran's, painted in its empire's hull color as its model is in space. A
+/// craft's engine winds down as it comes in and roars up as it lifts off, crafts moving together sounding once (3762).
 /// </summary>
 [TestClass]
 public class FieldCraftTests : StarDriveTest
@@ -93,37 +93,44 @@ public class FieldCraftTests : StarDriveTest
     static readonly Vector2 Staging = new(30f, 55f);
 
     [TestMethod]
-    public void AnApproachKnowsItsCraftsEmpireAndWhetherItIsAShuttle()
+    public void AnApproachKnowsItsCraftsEmpireTheRaceOfItsDesignAndWhetherItIsAShuttle()
     {
+        Assert.AreNotEqual(Player.data.ShipType, Enemy.data.ShipType, "setup: two races");
         FieldApproach shuttle = Approach(Enemy, EnemyShuttle, true, Staging, 0f);
         Assert.AreSame(Enemy, shuttle.Loyalty, "its craft's empire");
+        AssertEqual(Enemy.data.ShipType, shuttle.Style, "the race of its craft's design");
         Assert.IsTrue(shuttle.Shuttle, "an assault shuttle is drawn as one");
         FieldApproach troopShip = Approach(Enemy, EnemyTroopShip, true, Staging, 0f);
         Assert.IsFalse(troopShip.Shuttle, "a single troop ship as a troop ship");
+
+        FieldApproach flown = Approach(Player, EnemyShuttle, true, Staging, 0f);
+        Assert.AreSame(Player, flown.Loyalty, "setup: flown by another empire");
+        AssertEqual(Enemy.data.ShipType, flown.Style, "another race's assault shuttle keeps its design's race");
+        Assert.IsTrue(flown.Shuttle, "and is drawn as a shuttle, whoever flies it");
     }
 
     [TestMethod]
     public void AnAttackersCraftComesInFromHighOnTheRightEasesDownOntoItsSpotAndTakesOffStraightUp()
     {
         FieldApproach approach = Approach(Enemy, EnemyShuttle, true, Staging, 0f);
-        Vector3 start = ZoomedTileCrafts.CourseAt(approach, 0f);
-        AssertEqual(0.001f, GroundFight.FieldWidth + ZoomedTileCrafts.EntryOut, start.X, "it comes in from beyond the field's right edge");
-        AssertEqual(0.001f, ZoomedTileCrafts.EntryHeight, start.Z, "from high above");
+        Vector3 start = AirDefense.CourseAt(approach, 0f);
+        AssertEqual(0.001f, GroundFight.FieldWidth + AirDefense.EntryOut, start.X, "it comes in from beyond the field's right edge");
+        AssertEqual(0.001f, AirDefense.EntryHeight, start.Z, "from high above");
         Assert.IsFalse(ZoomedTileCrafts.FacesRight(approach), "facing its way, to the left");
 
         Vector3 before = start;
         for (float s = 0.25f; s <= AirDefense.FlightSeconds; s += 0.25f)
         {
-            Vector3 at = ZoomedTileCrafts.CourseAt(approach, s);
+            Vector3 at = AirDefense.CourseAt(approach, s);
             Assert.IsTrue(at.X <= before.X && at.Z <= before.Z, $"flying ever lower toward its spot at {s} s");
             AssertEqual(0.001f, Staging.Y, at.Y, "in its spot's lane");
             before = at;
         }
-        Vector3 landed = ZoomedTileCrafts.CourseAt(approach, AirDefense.FlightSeconds);
+        Vector3 landed = AirDefense.CourseAt(approach, AirDefense.FlightSeconds);
         AssertEqual(0.001f, Staging.X, landed.X, "it lands on its spot, where its squad lands");
         AssertEqual(0.001f, 0f, landed.Z);
-        float early = ZoomedTileCrafts.CourseAt(approach, 0f).X - ZoomedTileCrafts.CourseAt(approach, 0.1f).X;
-        float late = ZoomedTileCrafts.CourseAt(approach, AirDefense.FlightSeconds - 0.1f).X - landed.X;
+        float early = AirDefense.CourseAt(approach, 0f).X - AirDefense.CourseAt(approach, 0.1f).X;
+        float late = AirDefense.CourseAt(approach, AirDefense.FlightSeconds - 0.1f).X - landed.X;
         AssertGreaterThan(early, 10f * late, "slowing down as it comes in");
 
         AssertEqual(0, ZoomedTileCrafts.FrameAt(0f), "seen from the side in flight");
@@ -132,11 +139,11 @@ public class FieldCraftTests : StarDriveTest
         AssertEqual(FieldCraftArt.Frames - 1, ZoomedTileCrafts.FrameAt(AirDefense.FlightSeconds), "its front toward the camera as it lands");
 
         float liftOff = AirDefense.FlightSeconds + AirDefense.GroundSeconds;
-        AssertEqual(0.001f, 0f, ZoomedTileCrafts.CourseAt(approach, liftOff).Z, "on the ground for a second");
-        Vector3 rising = ZoomedTileCrafts.CourseAt(approach, liftOff + 1f);
+        AssertEqual(0.001f, 0f, AirDefense.CourseAt(approach, liftOff).Z, "on the ground for a second");
+        Vector3 rising = AirDefense.CourseAt(approach, liftOff + 1f);
         Assert.IsTrue(rising.X == Staging.X && rising.Z > 0f, "then straight up");
         float end = liftOff + AirDefense.TakeOffSeconds;
-        Assert.IsTrue(ZoomedTileCrafts.CourseAt(approach, end).Z > rising.Z, "climbing faster");
+        Assert.IsTrue(AirDefense.CourseAt(approach, end).Z > rising.Z, "climbing faster");
         AssertEqual(0.001f, 1f, ZoomedTileCrafts.AlphaAt(liftOff + 1f), "shown as it climbs");
         AssertEqual(0.001f, 0f, ZoomedTileCrafts.AlphaAt(end), "and gone as its approach ends");
     }
@@ -146,9 +153,9 @@ public class FieldCraftTests : StarDriveTest
     {
         var spot = new Vector2(GroundFight.FieldWidth - GroundFight.EntrySpread / 2f, 70f);
         FieldApproach approach = Approach(Player, Player.data.DefaultTroopShip, false, spot, 0f);
-        AssertEqual(0.001f, -ZoomedTileCrafts.EntryOut, ZoomedTileCrafts.CourseAt(approach, 0f).X, "from beyond the field's left edge");
+        AssertEqual(0.001f, -AirDefense.EntryOut, AirDefense.CourseAt(approach, 0f).X, "from beyond the field's left edge");
         Assert.IsTrue(ZoomedTileCrafts.FacesRight(approach), "facing right, its way");
-        AssertEqual(0.001f, spot.X, ZoomedTileCrafts.CourseAt(approach, AirDefense.FlightSeconds).X, "to land behind the buildings");
+        AssertEqual(0.001f, spot.X, AirDefense.CourseAt(approach, AirDefense.FlightSeconds).X, "to land behind the buildings");
     }
 
     [TestMethod]
@@ -160,7 +167,7 @@ public class FieldCraftTests : StarDriveTest
         View.StepFigures(10.0);
         AssertEqual(1, Crafts.Drawn.Count, "the craft coming in is drawn");
         Assert.AreSame(approach, Crafts.Drawn[0].Approach);
-        Vector3 at = ZoomedTileCrafts.FlightAt(approach, 2f);
+        Vector3 at = AirDefense.FlightAt(approach, 2f);
         Assert.IsTrue(Crafts.Drawn[0].At.X == at.X && Crafts.Drawn[0].At.Z == at.Z, "where its approach is");
         AssertEqual(ZoomedTileCrafts.FrameAt(2f), Crafts.Drawn[0].Frame, "in the frame of that moment");
 
@@ -170,21 +177,36 @@ public class FieldCraftTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AShotDownCraftFallsTippingFromWhereItWasHitOntoItsFallSpot()
+    public void AShotDownCraftFallsTippingFromWhereItWasHitStraightDownOntoItsFallSpotCarriedOnByItsSpeed()
     {
         Raid();
-        var fall = new Vector2(150f, 80f);
-        FieldApproach approach = Approach(Enemy, EnemyTroopShip, true, Staging, 2.2f, hitAt: 2f, fall: fall);
-        Vector3 hit = ZoomedTileCrafts.CourseAt(approach, 2f);
-        Vector3 from = ZoomedTileCrafts.FlightAt(approach, 2f);
+        const float hitAt = 1.5f;
+        var fall = new Vector2(AirDefense.FallX(Staging, hitAt), 80f);
+        FieldApproach approach = Approach(Enemy, EnemyTroopShip, true, Staging, hitAt + 0.2f, hitAt: hitAt, fall: fall);
+        Vector3 hit = AirDefense.CourseAt(approach, hitAt);
+        Vector3 from = AirDefense.FlightAt(approach, hitAt);
         Assert.IsTrue(from.X == hit.X && from.Z == hit.Z, "it falls from where it was hit");
-        Vector3 down = ZoomedTileCrafts.FlightAt(approach, 2f + AirDefense.FallSeconds);
-        Assert.IsTrue(down.X == fall.X && down.Y == fall.Y && down.Z == 0f, "onto its fall spot, where it crashes");
+        Assert.IsTrue(fall.X < hit.X, "setup: its fall spot lies further on its way, to the left");
+
+        Vector3 before = from;
+        for (int i = 1; i <= 15; ++i)
+        {
+            Vector3 at = AirDefense.FlightAt(approach, hitAt + i * AirDefense.FallSeconds / 15f);
+            Assert.IsTrue(at.Z < before.Z, $"dropping all the way, never rising, at step {i}");
+            Assert.IsTrue(at.X < before.X, $"and going on its way, never back, at step {i}");
+            before = at;
+        }
+        Vector3 down = AirDefense.FlightAt(approach, hitAt + AirDefense.FallSeconds);
+        Assert.IsTrue(Math.Abs(down.X - fall.X) < 0.001f && Math.Abs(down.Y - fall.Y) < 0.001f && down.Z == 0f,
+                      "onto its fall spot, where it crashes");
+        float flying = hit.X - AirDefense.CourseAt(approach, hitAt + 0.01f).X;
+        float falling = hit.X - AirDefense.FlightAt(approach, hitAt + 0.01f).X;
+        AssertEqual(0.05f * flying, AirDefense.FallCarry * flying, falling, "starting its fall at a share of the speed it flew at");
 
         View.Open();
         View.StepFigures(10.0);
         float tipped = Crafts.Drawn[0].Tilt;
-        approach.Seconds = 3.2f;
+        approach.Seconds = hitAt + 1.2f;
         View.StepFigures(10.1);
         Assert.IsTrue(tipped < 0f && Crafts.Drawn[0].Tilt < tipped, "tipping nose down, its way, as it falls");
     }
@@ -194,6 +216,8 @@ public class FieldCraftTests : StarDriveTest
     {
         Raid();
         FieldApproach approach = Approach(Enemy, EnemyTroopShip, true, Staging, 1.9f, hitAt: 2f, blownUp: true, fall: new Vector2(150f, 80f));
+        Vector3 hit = AirDefense.CourseAt(approach, 2f), burst = AirDefense.FlightAt(approach, 2.2f);
+        Assert.IsTrue(burst.X == hit.X && burst.Y == hit.Y && burst.Z == hit.Z, "it bursts where it was hit, falling nowhere");
         View.Open();
         View.StepFigures(10.0);
         AssertEqual(0, Crafts.Debris.Count, "setup: whole before the hit");
@@ -217,7 +241,7 @@ public class FieldCraftTests : StarDriveTest
     {
         Troop raiders = Raid();
         var fall = new Vector2(150f, 80f);
-        Approach(Enemy, EnemyTroopShip, true, Staging, 3.4f, hitAt: 2f, fall: fall);
+        FieldApproach crashed = Approach(Enemy, EnemyTroopShip, true, Staging, 3.4f, hitAt: 2f, fall: fall);
         Approach(Enemy, EnemyShuttle, true, Staging, 3.4f, hitAt: 2f, blownUp: true, fall: new Vector2(200f, 30f));
         AirDefense.Update(Homeworld, 0.2f);
         Assert.IsNull(Field.Approaches, "setup: both crafts came down");
@@ -226,7 +250,8 @@ public class FieldCraftTests : StarDriveTest
         FieldRuin wreck = Field.Ruins[0];
         Assert.IsTrue(wreck.Wreck && !wreck.Rubble, "a wreck, not rubble");
         Assert.IsTrue(wreck.X == fall.X && wreck.Y == fall.Y, "where it fell");
-        Assert.IsTrue(wreck.WreckOf == Enemy && !wreck.Shuttle, "of its craft, a troop ship of its empire");
+        Assert.IsTrue(wreck.WreckOf == Enemy && wreck.Style == crashed.Style && !wreck.Shuttle,
+                      "of its craft, a troop ship of its empire and its design's race");
 
         View.Open();
         View.StepFigures(10.0);
@@ -366,15 +391,15 @@ public class FieldCraftTests : StarDriveTest
     {
         using var art = new FieldCraftArt(Content.Device);
         UState.P.PlayerHullColors = false;
-        Texture2D plain = art.Frame(Player, shuttle: true, 0);
+        Texture2D plain = art.Frame(Player.data.ShipType, Player, shuttle: true, 0);
         Assert.IsNotNull(plain, "setup: the Terran shuttle's picture");
         AssertGreaterThan(plain.LevelCount, 1, "with smaller copies for when it is drawn small");
 
         UState.P.PlayerHullColors = true;
         Assert.IsTrue(Player.HullTint.W > 0f, "setup: the player wears its color");
-        Texture2D painted = art.Frame(Player, shuttle: true, 0);
+        Texture2D painted = art.Frame(Player.data.ShipType, Player, shuttle: true, 0);
         Assert.AreNotSame(plain, painted, "an empire wearing its colors gets its craft painted");
-        Assert.AreSame(painted, art.Frame(Player, shuttle: true, 0), "once");
+        Assert.AreSame(painted, art.Frame(Player.data.ShipType, Player, shuttle: true, 0), "once");
 
         var before = new Color[plain.Width * plain.Height];
         var after = new Color[before.Length];
@@ -398,17 +423,23 @@ public class FieldCraftTests : StarDriveTest
     }
 
     [TestMethod]
-    public void EachEmpireFliesItsRacesCraftsAndARaceWithNoneTheTerrans()
+    public void ACraftIsDrawnAsItsEmpiresRaceThenItsDesignsRaceThenTheTerrans()
     {
         using var art = new FieldCraftArt(Content.Device);
-        AssertEqual($"{Enemy.data.ShipType}_shuttle", art.CraftOf(Enemy, shuttle: true), "a race's own crafts");
-        AssertEqual($"{Enemy.data.ShipType}_troop", art.CraftOf(Enemy, shuttle: false));
+        string race = Enemy.data.ShipType;
+        Assert.AreNotEqual(FieldCraftArt.FallbackStyle, race, "setup: a race with crafts of its own, not the Terran's");
+        AssertEqual($"{race}_shuttle", art.CraftOf(race, Enemy, shuttle: true), "a race's own crafts");
+        AssertEqual($"{race}_troop", art.CraftOf(race, Enemy, shuttle: false));
+        AssertEqual($"{Player.data.ShipType}_troop", art.CraftOf(race, Player, shuttle: false), "a captured design flies its new owner's craft");
         string shipType = Enemy.data.Traits.ShipType;
         try
         {
             Enemy.data.Traits.ShipType = "TEST_NoCrafts";
-            AssertEqual($"{FieldCraftArt.FallbackStyle}_troop", art.CraftOf(Enemy, shuttle: false), "the Terran's for a race with none");
-            Assert.IsNotNull(art.Wreck(Enemy, shuttle: false), "with the Terran wreck");
+            AssertEqual($"{race}_shuttle", art.CraftOf(race, Enemy, shuttle: true),
+                        "an empire whose race has none flies its design's race's, as the Remnant on debug V");
+            AssertEqual($"{FieldCraftArt.FallbackStyle}_troop", art.CraftOf("TEST_NoCrafts", Enemy, shuttle: false),
+                        "the Terran's when neither has any");
+            Assert.IsNotNull(art.Wreck("TEST_NoCrafts", Enemy, shuttle: false), "with the Terran wreck");
         }
         finally
         {

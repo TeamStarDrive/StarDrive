@@ -813,8 +813,9 @@ namespace Ship_Game
                     bool enemy = input.SpawnRemnant;
                     Universe.Screen.RunOnSimThread(() =>
                     {
-                        Troop troop = enemy ? DebugEnemyTroop(Universe) : ResourceManager.CreateTroop("Wyvern", Player);
-                        if (troop != null && (!enemy || !DebugSendDownInShuttle(troop, planet)))
+                        Empire race = null;
+                        Troop troop = enemy ? DebugEnemyTroop(Universe, out race) : ResourceManager.CreateTroop("Wyvern", Player);
+                        if (troop != null && (!enemy || !DebugSendDownInShuttle(troop, planet, race)))
                             troop.TryLandTroop(planet);
                     });
                 }
@@ -858,29 +859,37 @@ namespace Ship_Game
 
         const float DebugShuttleDistance = 500f;
 
-        // a Remnant squad of a troop design one of the game's races fields, picked at random
-        internal static Troop DebugEnemyTroop(UniverseState universe)
+        // a Remnant squad of a troop design one of the game's races fields, picked at random, and that race
+        internal static Troop DebugEnemyTroop(UniverseState universe, out Empire race)
         {
             var designs = new Array<TroopDesign>();
+            var fielders = new Array<Empire>();
             Empire[] races = universe.MajorEmpires;
             for (int i = 0; i < races.Length; ++i)
             {
                 string[] bodies = races[i].GetTroopsWeCanBuild();
                 for (int b = 0; b < bodies.Length; ++b)
-                    if (races[i].TroopDesignFor(bodies[b]) is { } design)
-                        designs.AddUnique(design);
+                {
+                    if (races[i].TroopDesignFor(bodies[b]) is { } design && !designs.ContainsRef(design))
+                    {
+                        designs.Add(design);
+                        fielders.Add(races[i]);
+                    }
+                }
             }
+            race = null;
             if (designs.IsEmpty)
                 return ResourceManager.CreateTroop("Wyvern", universe.Remnants);
-            TroopDesign picked = designs[universe.Random.InRange(designs.Count)];
-            return ResourceManager.TryCreateTroop(picked, universe.Remnants, out Troop troop) ? troop : null;
+            int picked = universe.Random.InRange(designs.Count);
+            race = fielders[picked];
+            return ResourceManager.TryCreateTroop(designs[picked], universe.Remnants, out Troop troop) ? troop : null;
         }
 
-        static bool DebugSendDownInShuttle(Troop troop, Planet planet)
+        static bool DebugSendDownInShuttle(Troop troop, Planet planet, Empire race)
         {
             Empire empire = troop.Loyalty;
             Vector2 from = planet.Position + new Vector2(planet.Radius + DebugShuttleDistance, 0f);
-            Ship shuttle = Ship.CreateShipAtPoint(planet.Universe, empire.GetAssaultShuttleName(), empire, from);
+            Ship shuttle = Ship.CreateShipAtPoint(planet.Universe, (race ?? empire).GetAssaultShuttleName(), empire, from);
             if (shuttle == null)
                 return false;
             troop.LandOnShip(shuttle);

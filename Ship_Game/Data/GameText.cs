@@ -6578,10 +6578,6 @@ namespace Ship_Game
         TroopBestLoadoutRow = 7414,
         /// <summary>default</summary>
         TroopDefaultTag = 7415,
-        /// <summary>{0} (1 design)</summary>
-        TroopBodyOneDesign = 7416,
-        /// <summary>{0} ({1} designs)</summary>
-        TroopBodyDesigns = 7417,
         /// <summary>{0} {1} team</summary>
         TroopTeamOf = 7418,
         /// <summary>{0} {1} teams</summary>

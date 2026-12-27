@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SDGraphics;
 using SDUtils;
 using Ship_Game.Data.Serialization;
@@ -17,9 +18,16 @@ namespace Ship_Game
         public const float EarliestHit = 0.5f;
         public const float LatestHit = 4f;
         public const float FallSeconds = 1.5f;
+        public const float FallCarry = 0.3f;
         public const float CrashChance = 50f;
         public const float ChancePerBombMinute = 5f;
         public const float TroopShipPenalty = 5f;
+        public const float EntryOut = 30f;
+        public const float EntryHeight = 70f;
+        public const float TakeOffHeight = 160f;
+        const float GlideExponent = 3f;
+        const float DescentExponent = 2f;
+        const int CrashTimeSteps = 30;
 
         // the planet's chance, a troop ship's raised by TroopShipPenalty up to MostChance, less a share of it for each level
         public static float ChanceAgainst(Planet planet, Troop squad, Ship craft)
@@ -75,15 +83,23 @@ namespace Ship_Game
 
             RandomBase random = planet.Random;
             bool hit = hostile && random.RollDice(ChanceAgainst(planet, squad, craft));
-            float hitAt = hit ? random.Float(EarliestHit, LatestHit) : 0f;
             bool blownUp = hit && !random.RollDice(CrashChance);
             float lane = random.Float(GroundFight.EntrySpread, GroundFight.FieldDepth - GroundFight.EntrySpread);
             var spot = hostile
                 ? new Vector2(random.Float(GroundFight.EntrySpread, GroundFight.StagingWidth - GroundFight.EntrySpread), lane)
                 : new Vector2(GroundFight.FieldWidth - GroundFight.EntrySpread / 2f, lane);
-            Vector2 fallSpot = hit
-                ? new Vector2(random.Float(GroundFight.StagingWidth, GroundFight.FieldWidth), random.Float(0f, GroundFight.FieldDepth))
-                : Vector2.Zero;
+            float hitAt = 0f;
+            Vector2 fallSpot = Vector2.Zero;
+            if (blownUp)
+            {
+                hitAt = random.Float(EarliestHit, LatestHit);
+            }
+            else if (hit)
+            {
+                fallSpot = new Vector2(random.Float(GroundFight.StagingWidth, FarthestFallX(spot)),
+                                       random.Float(0f, GroundFight.FieldDepth));
+                hitAt = CrashHitTime(spot, fallSpot.X);
+            }
             field.AddApproach(new FieldApproach(craft, squad, hostile, spot, hitAt, blownUp, fallSpot));
             if (hostile)
                 GroundFight.StartForApproach(planet, squad);
@@ -117,6 +133,67 @@ namespace Ship_Game
                 if (troops[i].MayLandOn(planet))
                     return troops[i];
             return null;
+        }
+
+        public static float EntryXOf(bool hostile) => hostile ? GroundFight.FieldWidth + EntryOut : -EntryOut;
+
+        public static Vector3 CourseAt(FieldApproach approach, float seconds) => CourseAt(approach.Spot, approach.Hostile, seconds);
+
+        public static Vector3 CourseAt(Vector2 spot, bool hostile, float seconds)
+        {
+            if (seconds < FlightSeconds)
+            {
+                float left = 1f - Math.Max(seconds / FlightSeconds, 0f);
+                return new Vector3(spot.X + (EntryXOf(hostile) - spot.X) * MathF.Pow(left, GlideExponent), spot.Y,
+                                   EntryHeight * MathF.Pow(left, DescentExponent));
+            }
+            float up = ((seconds - FlightSeconds - GroundSeconds) / TakeOffSeconds).Clamped(0f, 1f);
+            return new Vector3(spot.X, spot.Y, TakeOffHeight * up * up);
+        }
+
+        public static float FallShare(FieldApproach approach, float seconds)
+            => ((seconds - approach.HitAt) / FallSeconds).Clamped(0f, 1f);
+
+        public static Vector3 FallAt(FieldApproach approach, float seconds)
+        {
+            Vector3 from = CourseAt(approach, approach.HitAt);
+            float t = FallShare(approach, seconds);
+            float along = t * (2f - t);
+            return new Vector3(from.X + (approach.FallSpot.X - from.X) * along, from.Y + (approach.FallSpot.Y - from.Y) * along,
+                               from.Z * (1f - t * t));
+        }
+
+        public static bool Falling(FieldApproach approach, float seconds) => approach.HitAt > 0f && seconds >= approach.HitAt;
+
+        public static Vector3 FlightAt(FieldApproach approach, float seconds)
+            => !Falling(approach, seconds) ? CourseAt(approach, seconds)
+             : approach.BlownUp ? CourseAt(approach, approach.HitAt) : FallAt(approach, seconds);
+
+        // where an attacker's craft hit at that time comes down, carried on by a share of its speed
+        public static float FallX(Vector2 spot, float hitAt)
+        {
+            float left = 1f - hitAt / FlightSeconds;
+            float speed = (EntryXOf(true) - spot.X) * GlideExponent * MathF.Pow(left, GlideExponent - 1f) / FlightSeconds;
+            return CourseAt(spot, true, hitAt).X - FallCarry * speed * FallSeconds / 2f;
+        }
+
+        public static float TimeOver(Vector2 spot, float x)
+            => FlightSeconds * (1f - MathF.Pow((x - spot.X) / (EntryXOf(true) - spot.X), 1f / GlideExponent));
+
+        public static float FarthestFallX(Vector2 spot) => FallX(spot, TimeOver(spot, GroundFight.FieldWidth));
+
+        public static float CrashHitTime(Vector2 spot, float fallX)
+        {
+            float early = TimeOver(spot, GroundFight.FieldWidth), late = TimeOver(spot, GroundFight.StagingWidth);
+            for (int i = 0; i < CrashTimeSteps; ++i)
+            {
+                float middle = (early + late) / 2f;
+                if (FallX(spot, middle) > fallX)
+                    early = middle;
+                else
+                    late = middle;
+            }
+            return (early + late) / 2f;
         }
 
         public static void Update(Planet planet, float dt)
@@ -204,6 +281,7 @@ namespace Ship_Game
         [StarData] public readonly Ship Craft;
         [StarData] public readonly Troop Squad;
         [StarData] public readonly Empire Loyalty;
+        [StarData] public readonly string Style;
         [StarData] public readonly bool Shuttle;
         [StarData] public readonly bool Hostile;
         [StarData] public readonly float SurfaceArea;
@@ -224,7 +302,8 @@ namespace Ship_Game
             Craft = craft;
             Squad = squad;
             Loyalty = craft.Loyalty;
-            Shuttle = craft.IsDefaultAssaultShuttle || craft.IsHangarShip;
+            Style = craft.ShipData.ShipStyle;
+            Shuttle = craft.IsDefaultAssaultShuttle || craft.IsHangarShip || SomeRacesShuttle(craft);
             Hostile = hostile;
             SurfaceArea = craft.SurfaceArea;
             Spot = spot;
@@ -234,5 +313,14 @@ namespace Ship_Game
         }
 
         public bool Released => Hit || Seconds >= AirDefense.FlightSeconds + AirDefense.GroundSeconds;
+
+        static bool SomeRacesShuttle(Ship craft)
+        {
+            IReadOnlyList<Empire> empires = craft.Universe.Empires;
+            for (int i = 0; i < empires.Count; ++i)
+                if (empires[i].data.DefaultAssaultShuttle == craft.Name)
+                    return true;
+            return false;
+        }
     }
 }

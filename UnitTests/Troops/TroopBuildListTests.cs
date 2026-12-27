@@ -293,8 +293,8 @@ public class TroopBuildListTests : StarDriveTest
 
         BuildableListItem[] headers = List(screen).AllEntries.ToArray();
         CollectionAssert.AreEqual(new[] { "Space Marine", "Ancient Assault Drone", "Spider Tank" }, headers.Select(h => h.TroopBody).ToArray());
-        Assert.AreEqual(string.Format(Localizer.Token(GameText.TroopBodyDesigns), "Space Marine", 3), headers[0].HeaderText);
-        Assert.AreEqual(string.Format(Localizer.Token(GameText.TroopBodyDesigns), "Spider Tank", 2), headers[2].HeaderText);
+        Assert.AreEqual("Space Marine", headers[0].HeaderText, "a header names its body alone, with no count of its designs");
+        Assert.AreEqual("Spider Tank", headers[2].HeaderText);
         Assert.IsTrue(headers.All(h => h.Expanded), "every header starts open");
 
         BuildableListItem[] rows = Rows(headers[0]);

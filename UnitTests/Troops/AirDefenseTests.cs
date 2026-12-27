@@ -22,7 +22,8 @@ namespace UnitTests.Troops;
 /// comes in, so the owner's allies stay; the squad lands in the staging area at the craft's spot after 5 s, into that
 /// fight and its record, and the craft takes off a second later. A craft with no room left on its side, counting the
 /// crafts coming in, takes off with its squad. A craft the roll hits is destroyed with its squad, its carrier counting
-/// it lost, and falls onto the battlefield, killing the ground units there, unless it blew up in the sky. A defender's
+/// it lost, and falls onto the battlefield, killing the ground units there, unless it blew up in the sky; one that
+/// crashes is hit over the battlefield, when its speed will carry it onto its fall spot (3897, 3898). A defender's
 /// craft during a fight is never rolled and lands at the buildings. An approach is saved with its planet.
 /// </summary>
 [TestClass]
@@ -254,9 +255,14 @@ public class AirDefenseTests : StarDriveTest
         AssertGreaterThan(Carrier.Carrier.OrdnanceInSpace, ordnanceOut, "setup: the shuttle's launch took the carrier's ordnance");
         LandUntilItFliesIn(shuttle, EnemyPlanet);
         FieldApproach approach = Field.ApproachOf(shuttle);
-        Assert.IsTrue(approach.HitAt >= AirDefense.EarliestHit && approach.HitAt <= AirDefense.LatestHit,
-                      "the roll under the chance hits the craft between 1.5 and 4 s into its approach");
         Assert.IsFalse(approach.BlownUp, "setup: a roll under the crash's chance brings the craft down whole");
+        float hitX = AirDefense.CourseAt(approach, approach.HitAt).X;
+        Assert.IsTrue(hitX <= GroundFight.FieldWidth + 0.01f && hitX > GroundFight.StagingWidth,
+                      "the roll under the chance hits the craft over the battlefield, before it reaches the staging area");
+        Assert.IsTrue(approach.FallSpot.X >= GroundFight.StagingWidth && approach.FallSpot.X <= AirDefense.FarthestFallX(approach.Spot)
+                      && approach.FallSpot.Y >= 0f && approach.FallSpot.Y <= GroundFight.FieldDepth, "to fall onto the battlefield");
+        AssertEqual(0.01f, approach.FallSpot.X, AirDefense.FallX(approach.Spot, approach.HitAt),
+                    "the hit timed for its speed to carry it onto its fall spot");
         Deploy(defenders, approach.FallSpot.X, approach.FallSpot.Y);
 
         double hit = StepWhile(() => shuttle.Active);
@@ -267,6 +273,22 @@ public class AirDefenseTests : StarDriveTest
         double fell = hit + StepWhile(() => Field.ApproachOf(shuttle) != null);
         AssertEqual(0.05f, approach.HitAt + AirDefense.FallSeconds, (float)fell, "it falls onto the battlefield");
         Assert.IsTrue(defenders.IsDead && !EnemyPlanet.Troops.Contains(defenders), "killing the ground units where it falls");
+    }
+
+    [TestMethod]
+    public void ACrashingCraftIsHitOverTheBattlefieldWhenItsSpeedWillCarryItOntoItsFallSpot()
+    {
+        var spot = new Vector2(GroundFight.StagingWidth / 2f, 60f);
+        float farthest = AirDefense.FarthestFallX(spot);
+        AssertEqual(0.01f, GroundFight.FieldWidth, AirDefense.CourseAt(spot, true, AirDefense.CrashHitTime(spot, farthest)).X,
+                    "one falling on the far side is hit as it comes over the field");
+        for (float share = 0f; share <= 1f; share += 0.25f)
+        {
+            float fallX = GroundFight.StagingWidth + share * (farthest - GroundFight.StagingWidth);
+            float hitAt = AirDefense.CrashHitTime(spot, fallX);
+            AssertEqual(0.01f, fallX, AirDefense.FallX(spot, hitAt), $"its speed carries it onto its fall spot, {share} of the way across");
+            Assert.IsTrue(AirDefense.CourseAt(spot, true, hitAt).X > GroundFight.StagingWidth, "hit before it reaches the staging area");
+        }
     }
 
     [TestMethod]
@@ -300,7 +322,8 @@ public class AirDefenseTests : StarDriveTest
         LandUntilItFliesIn(shuttle, EnemyPlanet);
         FieldApproach approach = Field.ApproachOf(shuttle);
         Assert.IsTrue(approach is { HitAt: > 0f, BlownUp: true }, "a roll over the crash's chance blows the hit craft up in the sky");
-        Deploy(defenders, approach.FallSpot.X, approach.FallSpot.Y);
+        SDGraphics.Vector3 blast = AirDefense.CourseAt(approach, approach.HitAt);
+        Deploy(defenders, Math.Max(blast.X, GroundFight.StagingWidth + GroundFight.EntrySpread), blast.Y);
 
         StepWhile(() => Field.ApproachOf(shuttle) != null);
         Assert.IsTrue(!shuttle.Active && !EnemyPlanet.Troops.Contains(squad), "the craft and its squad are lost");
@@ -341,6 +364,7 @@ public class AirDefenseTests : StarDriveTest
         FieldApproach approach = planet.Troops.Field.ApproachOf(craft);
         Assert.IsNotNull(approach, "the approach is saved with its planet");
         Assert.IsTrue(approach.Loyalty == craft.Loyalty && approach.Shuttle, "with its craft's empire and kind, which the field draws");
+        Assert.IsTrue(!string.IsNullOrEmpty(approach.Style) && approach.Style == craft.ShipData.ShipStyle, "and its design's race");
         Assert.IsTrue(craft.LandShip.FliesIn, "and the craft still waits on it");
         AssertEqual(0.05f, 2f, approach.Seconds, "two seconds into it");
 

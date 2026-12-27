@@ -22228,12 +22228,6 @@ TroopBestLoadoutRow:
 TroopDefaultTag:
  Id: 7415
  ENG: "default"
-TroopBodyOneDesign:
- Id: 7416
- ENG: "{0} (1 design)"
-TroopBodyDesigns:
- Id: 7417
- ENG: "{0} ({1} designs)"
 TroopTeamOf:
  Id: 7418
  ENG: "{0} {1} team"

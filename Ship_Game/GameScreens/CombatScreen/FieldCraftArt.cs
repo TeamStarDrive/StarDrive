@@ -32,7 +32,7 @@ namespace Ship_Game
 
         readonly GraphicsDevice Device;
         readonly Map<string, Picture> Pictures = new();
-        readonly Map<(string Style, bool Shuttle), Craft> Crafts = new();
+        readonly Map<(string Style, string Own, bool Shuttle), Craft> Crafts = new();
         readonly Map<string, float> PaintLightnesses = new();
         readonly Map<(string Path, uint Color), Texture2D> Painted = new();
         public bool IsDisposed { get; private set; }
@@ -44,59 +44,62 @@ namespace Ship_Game
 
         public static string KindOf(bool shuttle) => shuttle ? "shuttle" : "troop";
 
-        public string CraftOf(Empire loyalty, bool shuttle) => CraftFor(loyalty, shuttle).Name;
+        public string CraftOf(string style, Empire loyalty, bool shuttle) => CraftFor(style, loyalty, shuttle).Name;
 
-        Craft CraftFor(Empire loyalty, bool shuttle)
+        Craft CraftFor(string style, Empire loyalty, bool shuttle)
         {
-            string style = loyalty?.data.ShipType ?? "";
-            if (Crafts.TryGetValue((style, shuttle), out Craft craft))
+            style ??= "";
+            string own = loyalty?.data.ShipType ?? "";
+            if (Crafts.TryGetValue((style, own, shuttle), out Craft craft))
                 return craft;
             string kind = KindOf(shuttle);
-            string name = style.NotEmpty() && Load($"{Folder}/{style}_{kind}_0") != null ? $"{style}_{kind}" : $"{FallbackStyle}_{kind}";
+            string name = HasCraft(own, kind) ? $"{own}_{kind}" : HasCraft(style, kind) ? $"{style}_{kind}" : $"{FallbackStyle}_{kind}";
             craft = new Craft { Name = name, FramePaths = new string[Frames], WreckPath = $"{Folder}/Wrecks/{name}" };
             for (int i = 0; i < Frames; ++i)
                 craft.FramePaths[i] = $"{Folder}/{name}_{i}";
-            Crafts[(style, shuttle)] = craft;
+            Crafts[(style, own, shuttle)] = craft;
             return craft;
         }
 
-        Picture FrameOf(Empire loyalty, bool shuttle, int frame, out Craft craft, out string path)
+        bool HasCraft(string style, string kind) => style.NotEmpty() && Load($"{Folder}/{style}_{kind}_0") != null;
+
+        Picture FrameOf(string style, Empire loyalty, bool shuttle, int frame, out Craft craft, out string path)
         {
-            craft = CraftFor(loyalty, shuttle);
+            craft = CraftFor(style, loyalty, shuttle);
             path = craft.FramePaths[frame.Clamped(0, Frames - 1)];
             return Load(path);
         }
 
-        public Texture2D Frame(Empire loyalty, bool shuttle, int frame)
+        public Texture2D Frame(string style, Empire loyalty, bool shuttle, int frame)
         {
             if (IsDisposed)
                 return null;
-            Picture picture = FrameOf(loyalty, shuttle, frame, out Craft craft, out string path);
+            Picture picture = FrameOf(style, loyalty, shuttle, frame, out Craft craft, out string path);
             if (picture == null)
                 return null;
             Microsoft.Xna.Framework.Vector4 tint = loyalty?.HullTint ?? default;
             return tint.W > 0f ? PaintedOf(craft.Name, path, picture, new Color(tint.X, tint.Y, tint.Z)) : picture.Texture;
         }
 
-        public Texture2D Wreck(Empire loyalty, bool shuttle)
+        public Texture2D Wreck(string style, Empire loyalty, bool shuttle)
         {
             if (IsDisposed)
                 return null;
-            return Load(CraftFor(loyalty, shuttle).WreckPath)?.Texture;
+            return Load(CraftFor(style, loyalty, shuttle).WreckPath)?.Texture;
         }
 
-        public XnaRect BoundsOf(Empire loyalty, bool shuttle, int frame)
+        public XnaRect BoundsOf(string style, Empire loyalty, bool shuttle, int frame)
         {
-            Picture picture = IsDisposed ? null : FrameOf(loyalty, shuttle, frame, out _, out _);
+            Picture picture = IsDisposed ? null : FrameOf(style, loyalty, shuttle, frame, out _, out _);
             if (picture == null)
                 return XnaRect.Empty;
             picture.Bounds ??= BoundsOf(picture.Straight, picture.Width, picture.Height);
             return picture.Bounds.Value;
         }
 
-        public float CoverOf(Empire loyalty, bool shuttle, int frame, XnaRect area)
+        public float CoverOf(string style, Empire loyalty, bool shuttle, int frame, XnaRect area)
         {
-            Picture picture = IsDisposed ? null : FrameOf(loyalty, shuttle, frame, out _, out _);
+            Picture picture = IsDisposed ? null : FrameOf(style, loyalty, shuttle, frame, out _, out _);
             if (picture == null || area.Width <= 0 || area.Height <= 0)
                 return 0f;
             int shown = 0;

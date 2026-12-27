@@ -19,14 +19,8 @@ namespace Ship_Game
         public const float TroopShipLength = 10f;
         public const float PictureSpan = 1.1f;
         public const float GroundShare = 0.75f;
-        public const float EntryOut = 30f;
-        public const float EntryHeight = 70f;
-        public const float TakeOffHeight = 160f;
         public const float TakeOffFade = 0.4f;
         public static readonly float[] TurnShares = { 0.55f, 0.7f, 0.85f };
-        const float GlideExponent = 3f;
-        const float DescentExponent = 2f;
-        public const float FallArcShare = 0.15f;
         public const float FallTilt = 60f;
         const float ShadowAlpha = 0.6f;
         const float ShadowWidth = 0.8f;
@@ -57,11 +51,11 @@ namespace Ship_Game
         public const int DebrisRows = 3;
         public const float DebrisTime = AirDefense.FallSeconds;
         public const float LeastDebrisCover = 0.15f;
-        const float DebrisSpeed = 12.5f;
-        const float DebrisKick = 5f;
+        const float DebrisSpeed = 6.25f;
+        const float DebrisKick = 2.5f;
         const float DebrisGravity = 22.5f;
-        const float DebrisCarry = 0.5f;
-        const float DebrisSpin = 5f;
+        const float DebrisCarry = 0.25f;
+        const float DebrisSpin = 2.5f;
         const float DebrisFireRate = 14f;
         static readonly Color DebrisTint = new(110, 95, 85);
         const int BlastParticles = 14;
@@ -164,38 +158,6 @@ namespace Ship_Game
 
         public static bool FacesRight(FieldApproach approach) => !approach.Hostile;
 
-        public static float EntryXOf(FieldApproach approach) => approach.Hostile ? GroundFight.FieldWidth + EntryOut : -EntryOut;
-
-        public static Vector3 CourseAt(FieldApproach approach, float seconds)
-        {
-            Vector2 spot = approach.Spot;
-            if (seconds < AirDefense.FlightSeconds)
-            {
-                float left = 1f - Math.Max(seconds / AirDefense.FlightSeconds, 0f);
-                return new Vector3(spot.X + (EntryXOf(approach) - spot.X) * MathF.Pow(left, GlideExponent), spot.Y,
-                                   EntryHeight * MathF.Pow(left, DescentExponent));
-            }
-            float up = ((seconds - AirDefense.FlightSeconds - AirDefense.GroundSeconds) / AirDefense.TakeOffSeconds).Clamped(0f, 1f);
-            return new Vector3(spot.X, spot.Y, TakeOffHeight * up * up);
-        }
-
-        public static float FallShare(FieldApproach approach, float seconds)
-            => ((seconds - approach.HitAt) / AirDefense.FallSeconds).Clamped(0f, 1f);
-
-        public static Vector3 FallAt(FieldApproach approach, float seconds)
-        {
-            Vector3 from = CourseAt(approach, approach.HitAt);
-            float t = FallShare(approach, seconds);
-            float dx = approach.FallSpot.X - from.X, dy = approach.FallSpot.Y - from.Y;
-            float arc = FallArcShare * MathF.Sqrt(dx * dx + dy * dy);
-            return new Vector3(from.X + dx * t, from.Y + dy * t, from.Z * (1f - t * t) + arc * 4f * t * (1f - t));
-        }
-
-        public static bool Falling(FieldApproach approach, float seconds) => approach.HitAt > 0f && seconds >= approach.HitAt;
-
-        public static Vector3 FlightAt(FieldApproach approach, float seconds)
-            => Falling(approach, seconds) ? FallAt(approach, seconds) : CourseAt(approach, seconds);
-
         public static int FrameAt(float seconds)
         {
             float share = seconds / AirDefense.FlightSeconds;
@@ -258,15 +220,15 @@ namespace Ship_Game
             if (!Looks.TryGetValue(approach, out Look look))
             {
                 Looks[approach] = look = new Look { Seconds = seconds };
-                if (seconds <= LateEffect && !Falling(approach, seconds) && EngineSound(ref ComingInSoundAt, ComingInSound, clock))
+                if (seconds <= LateEffect && !AirDefense.Falling(approach, seconds) && EngineSound(ref ComingInSoundAt, ComingInSound, clock))
                     ++ComingInSounds;
             }
             float before = look.Seconds;
             float step = Math.Clamp(seconds - before, 0f, (float)ZoomedTileParticles.LongestGap);
             look.Seconds = seconds;
             look.Frame = Frame;
-            bool falling = Falling(approach, seconds);
-            Vector3 at = FlightAt(approach, seconds);
+            bool falling = AirDefense.Falling(approach, seconds);
+            Vector3 at = AirDefense.FlightAt(approach, seconds);
 
             if (falling && !look.Hit)
             {
@@ -279,7 +241,7 @@ namespace Ship_Game
 
             int frame = FrameAt(falling ? approach.HitAt : seconds);
             bool right = FacesRight(approach);
-            float tilt = falling ? (right ? 1f : -1f) * FallTilt * FallShare(approach, seconds) * MathF.PI / 180f : 0f;
+            float tilt = falling ? (right ? 1f : -1f) * FallTilt * AirDefense.FallShare(approach, seconds) * MathF.PI / 180f : 0f;
             float alpha = falling ? 1f : AlphaAt(seconds);
             Drawn.Add(new CraftDraw { Approach = approach, At = at, Frame = frame, Tilt = tilt, Alpha = alpha, Right = right });
 
@@ -370,12 +332,12 @@ namespace Ship_Game
         {
             FieldCraftArt art = ArtOrNull();
             int frame = FrameAt(approach.HitAt);
-            Texture2D texture = art?.Frame(approach.Loyalty, approach.Shuttle, frame);
+            Texture2D texture = art?.Frame(approach.Style, approach.Loyalty, approach.Shuttle, frame);
             if (texture == null)
                 return;
-            XnaRect bounds = art.BoundsOf(approach.Loyalty, approach.Shuttle, frame);
+            XnaRect bounds = art.BoundsOf(approach.Style, approach.Loyalty, approach.Shuttle, frame);
             float unitsPerPixel = LengthOf(approach.Shuttle) * PictureSpan / texture.Width;
-            Vector3 velocity = (CourseAt(approach, approach.HitAt + 0.05f) - CourseAt(approach, approach.HitAt)) / 0.05f;
+            Vector3 velocity = (AirDefense.CourseAt(approach, approach.HitAt + 0.05f) - AirDefense.CourseAt(approach, approach.HitAt)) / 0.05f;
             bool right = FacesRight(approach);
             int width = bounds.Width / DebrisColumns, height = bounds.Height / DebrisRows;
             if (width <= 0 || height <= 0)
@@ -385,7 +347,7 @@ namespace Ship_Game
                 for (int column = 0; column < DebrisColumns; ++column)
                 {
                     var source = new XnaRect(bounds.X + column * width, bounds.Y + row * height, width, height);
-                    if (art.CoverOf(approach.Loyalty, approach.Shuttle, frame, source) < LeastDebrisCover)
+                    if (art.CoverOf(approach.Style, approach.Loyalty, approach.Shuttle, frame, source) < LeastDebrisCover)
                         continue;
                     float across = (right ? 1f : -1f) * (source.Center.X - texture.Width / 2f) * unitsPerPixel;
                     float up = (texture.Height * GroundShare - source.Center.Y) * unitsPerPixel;
@@ -483,7 +445,7 @@ namespace Ship_Game
 
         public static Vector3 FlakAim(FieldApproach target, float across, float up)
         {
-            Vector3 lead = CourseAt(target, target.Seconds + FlakFlight);
+            Vector3 lead = AirDefense.CourseAt(target, target.Seconds + FlakFlight);
             return new Vector3(lead.X + across * FlakScatter, lead.Y, Math.Max(lead.Z, FlakLeastHeight) + up * FlakScatter * 0.5f);
         }
 
@@ -534,7 +496,7 @@ namespace Ship_Game
         internal void DrawCraft(SpriteBatch batch, in CraftDraw draw)
         {
             FieldApproach approach = draw.Approach;
-            Texture2D texture = ArtOrNull()?.Frame(approach.Loyalty, approach.Shuttle, draw.Frame);
+            Texture2D texture = ArtOrNull()?.Frame(approach.Style, approach.Loyalty, approach.Shuttle, draw.Frame);
             if (texture == null || draw.Alpha <= 0f)
                 return;
             float zoom = LengthOf(approach.Shuttle) * PictureSpan * View.ScaleAt(draw.At.Y) / texture.Width;
@@ -552,7 +514,7 @@ namespace Ship_Game
 
         public void DrawWreck(SpriteBatch batch, in FieldRuin ruin, float tilt)
         {
-            Texture2D texture = ArtOrNull()?.Wreck(ruin.WreckOf, ruin.Shuttle);
+            Texture2D texture = ArtOrNull()?.Wreck(ruin.Style, ruin.WreckOf, ruin.Shuttle);
             if (texture == null)
                 return;
             float zoom = LengthOf(ruin.Shuttle) * PictureSpan * View.ScaleAt(ruin.Y) / texture.Width;

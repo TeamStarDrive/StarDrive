@@ -87,7 +87,7 @@ namespace Ship_Game
                 var more = new FieldRuin[ruins.Length + 1];
                 Array.Copy(ruins, more, ruins.Length);
                 Vector2 spot = crashed.FallSpot;
-                more[ruins.Length] = new FieldRuin(++RuinsMade, spot.X, spot.Y, 0, rubble: false, crashed.Loyalty, crashed.Shuttle);
+                more[ruins.Length] = new FieldRuin(++RuinsMade, spot.X, spot.Y, 0, rubble: false, crashed.Loyalty, crashed.Shuttle, crashed.Style);
                 Ruins = more;
             }
         }
@@ -283,8 +283,10 @@ namespace Ship_Game
         public readonly bool Rubble;
         public readonly Empire WreckOf;
         public readonly bool Shuttle;
+        public readonly string Style;
 
-        public FieldRuin(int id, float x, float y, int picture, bool rubble, Empire wreckOf = null, bool shuttle = false)
+        public FieldRuin(int id, float x, float y, int picture, bool rubble, Empire wreckOf = null, bool shuttle = false,
+                         string style = null)
         {
             Id = id;
             X = x;
@@ -293,6 +295,7 @@ namespace Ship_Game
             Rubble = rubble;
             WreckOf = wreckOf;
             Shuttle = shuttle;
+            Style = style;
         }
 
         public bool Wreck => WreckOf != null;

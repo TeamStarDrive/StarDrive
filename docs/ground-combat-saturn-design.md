@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3894 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3900 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -726,10 +726,12 @@ A tech unlocks pieces as it unlocks ground weapons:
   staging area at the craft's spot, and the craft waits 1 s before it takes off (a single troop ship and a shuttle with
   no carrier are spent as their squad lands). As the approach starts the craft rolls once against the planet's chance, a
   troop ship's 5 points more, slower than an assault shuttle, at most 75% and only where the planet has a chance (3777),
-  cut by 5% of it for each level of the squad; a hit destroys the craft and its squad 0.5 to 4 s in (3759), and 1.5 s
-  later it falls onto a random place of the battlefield, killing every ground unit there within 5 plus half the square
-  root of its surface area, airborne units and the staging area spared, as a crash does; half the crafts hit blow up in
-  the sky instead and kill nothing on the ground, the other half crashing (3761). A hostile approach starts the fight
+  cut by 5% of it for each level of the squad; a hit destroys the craft and its squad. Half the crafts hit blow up in
+  the sky 0.5 to 4 s in (3759) and kill nothing on the ground; the other half crash (3761): such a craft is hit over the
+  battlefield, before it reaches the staging area, when its speed will carry it onto a spot picked at random across the
+  battlefield, from the staging area's edge to where a craft hit as it comes over the field lands, at a random depth
+  (3897), and 1.5 s later it lands there, killing every ground unit within 5 plus half the square root of its surface
+  area, airborne units and the staging area spared, as a crash does. A hostile approach starts the fight
   when the planet has anything that would fight its squad, and the fight lasts, the owner's allies staying, while
   hostile crafts come in. A craft with no room left on its side, counting the crafts of its side coming in, takes off
   again with its squad. During a fight a defender's squad arriving by craft flies in too, never rolled, and lands behind
@@ -744,18 +746,22 @@ A tech unlocks pieces as it unlocks ground weapons:
   strength times the same (3739); an assault's bombing time grows a minute for each 5%, minutes that troops do not make
   up when its bombers fall short (3742), and while one of its tasks plans troops for the planet its bombs that hit where
   they aim with no fight on go for a standing interceptor first (3740). The field shows each approach (3701-3704,
-  3722-3724, 3729, 3743, 3744, 3747): the craft, its race's assault shuttle or troop ship, whatever design carries the
-  squad, painted in its empire's hull color when the empire wears its colors as its model is in space, comes in from
+  3722-3724, 3729, 3743, 3744, 3747): the craft, its empire's race's assault shuttle or troop ship, or for a race with
+  none of its own its design's race's (3896), else the Terran's, as an assault shuttle when its design is any race's
+  assault shuttle, painted in its empire's hull color when the empire wears its colors as its model is in
+  space, comes in from
   high above, an attacker's from the right and a defender's from the left, eases down onto its spot turning its front
   toward the camera, waits and climbs out straight up, with a shadow under it, a trail of smoke from its engines in
   flight and a cloud of dust and smoke as it lands and lifts off (3760), its engine winding down as it starts coming in
   and roaring up as it lifts off, a craft seen from its start sounding once and no sound again within 1 s, so crafts
   moving together sound once (3762, 3805). The armed interceptors fire flak shells at an attacker's craft while it comes
   in, one every 0.2 s each, bursting at least 20 above the field in a flash and a dark puff (3708, 3745, 3757). A craft
-  hit tips nose down and falls in an arc onto its fall spot trailing fire and smoke, its wreck lying there at its own
+  hit tips nose down and drops onto its fall spot, carried on its way by 30% of its speed, slowing over the ground as it
+  falls ever faster, never rising (3898), trailing fire and smoke, its wreck lying there at its own
   angle, from -45 to 45 degrees (3793), burning and then smoking heavily until the fight ends, also when the field is
-  opened later (3703, 3735, 3792), or blows up into burning pieces of its picture that fly apart, falling at half speed,
-  and fade in 1.5 s, those that reach the ground lying there as they fade, leaving nothing (3733, 3746, 3754, 3758). The
+  opened later (3703, 3735, 3792), or blows up into burning pieces of its picture that fly apart at a quarter of their
+  first speed (3758, 3899), falling at half speed, and fade in 1.5 s, those that reach the ground lying there as they
+  fade, leaving nothing (3733, 3746, 3754, 3758). The
   flak and the crafts' smoke follow the game's time, so a paused game fires and smokes nothing new, while shells already
   in the air burst (3750). A squad that lands waits for the planet's next ground turn to launch.
 - Bombing on the field (3681-3696). Once a planet's shields are down, a bomb dropped during a fight on the field aims
@@ -915,8 +921,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   (3256, 3259, 3374, 3802); creatures keep their own.
 - A colony queues a squad by its design at the design's price; a "best loadout" squad gets the loadout of when it is
   finished (3102 A).
-- The colony build list's Troops tab has a header per body the empire can train, infantry before vehicles, all open at
-  first. Under each come the body's best loadout, the player's default design (tagged "default"), the premade design,
+- The colony build list's Troops tab has a header per body the empire can train, naming the body alone with no count of
+  its designs (3900), infantry before vehicles, all open at first. Under each come the body's best loadout, the player's
+  default design (tagged "default"), the premade design,
   the `GroundUnitsDesigns` designs the empire can build and the player's other designs by name; a design the empire cannot build yet is left out. A design that would leave
   a team at speed 0 is listed with its name in red, and a click on it builds nothing (3248). An AI empire's list holds
   its best loadout, the premade design and the `GroundUnitsDesigns` designs it can build, and a creature's only its own
@@ -1826,7 +1833,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3714 | B: a burst's scorch is black, at 75% at first, and 1.4 times as wide as the burst, fading over 20 s; over A, 55% and the burst's own size, and C, dark brown earth (Gilad, 2026-12-24, from the preview sheet). |
 | 3715 | A: a hostile craft starting its approach on the field starts the fight at once when the planet has anything that would fight its squad, the combat buildings taking their places and firing flak at it, and a fight lasts while any hostile craft is still coming in; over B, a craft with no fight on landing at once after its dive and rolled there (Gilad, 2026-12-24). |
 | 3716 | A: a craft rolls once against air defense, as its approach starts, and a hit brings it down at a random moment 1.5 to 4 s into the approach; over B, the roll at the moment it would be hit, so an interceptor destroyed meanwhile saves it (Gilad, 2026-12-24). [0.5 to 4 s since 3759.] |
-| 3717 | A: a shot-down craft falls on a random place of the battlefield and kills every ground unit within 5 plus half the square root of its surface area there, as a crash does (3694, 3713), airborne units and the staging area spared; over B, a bomb-like burst with numbers of its own, and C, no damage (Gilad, 2026-12-24). |
+| 3717 | A: a shot-down craft falls on a random place of the battlefield and kills every ground unit within 5 plus half the square root of its surface area there, as a crash does (3694, 3713), airborne units and the staging area spared; over B, a bomb-like burst with numbers of its own, and C, no damage (Gilad, 2026-12-24). [Where it falls amended by 3897: a spot picked evenly across the battlefield, the hit timed to it.] |
 | 3718 | A: a single troop ship flies the field approach as an assault shuttle does, 5 s in, 1 s down and 2 s up, and in space it is removed as it takes off; over B, rolled at touchdown with its squad appearing at once (Gilad, 2026-12-24). [It is spent in space as its squad lands, a second before its take-off, which the field shows all the same.] |
 | 3719 | A: a defender's squad arriving by craft during a fight, on its owner's planet with no spaceport or on an ally's, flies in and lands at the rightmost column of the combat buildings (3704), never intercepted; one landing through its owner's spaceport appears at once, as before; over B, every defender arriving during a fight flying in (Gilad, 2026-12-24). [An ally's craft lands no squad on its ally's planet, as before, so only the owner's crafts fly in.] |
 | 3720 | A, with smoke: a ship's wreck that takes a combat building's place on the field during a fight (3302) leaves no rubble over it, while the building's fire and smoke still rise there until the fight ends; over B, the rubble drawn over the wreck (Gilad, 2026-12-24, from part 3's review). |
@@ -1855,8 +1862,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3743 | The crafts' pictures on the field, the shuttles and troop ships flying in, are 256x256 rather than 512x512, with their paint masks, and their wrecks the same, so a wreck matches its craft (Gilad, 2026-12-25, building part 3). |
 | 3744 | A defender's craft comes in from the left, crossing the field to land behind the combat buildings, the opposite of an attacker's from the right, as Gilad first described the defenders' crafts doing the opposite (Gilad, 2026-12-24, read so building part 3; confirmed 2026-12-25). |
 | 3745 | A: the flak as built, each armed interceptor firing about three shells a second at an attacker's craft coming in, bursting at least 20 above the field in a flash and a dark puff, with the flak cannon's sounds; over B, denser, and C, sparser (Gilad, 2026-12-25, from part 3's preview). [A shell every 0.2 s since 3757.] |
-| 3746 | A: a craft blown up in the sky breaks into up to 15 burning pieces of its own picture that fly apart, fall and fade in 1.5 s, as built (Gilad, 2026-12-25, from part 3's preview). |
-| 3747 | A: a craft's picture is its empire's race's, by the race's `ShipType`, whatever design carries the squad, so a captured design flies its new owner's craft; over B, a picture for each hull, which would need one for every hull, the Human troop ship flying a generic one (Gilad, 2026-12-25). |
+| 3746 | A: a craft blown up in the sky breaks into up to 15 burning pieces of its own picture that fly apart, fall and fade in 1.5 s, as built (Gilad, 2026-12-25, from part 3's preview). [Slowed by 3758 and 3899.] |
+| 3747 | A: a craft's picture is its empire's race's, by the race's `ShipType`, whatever design carries the squad, so a captured design flies its new owner's craft; over B, a picture for each hull, which would need one for every hull, the Human troop ship flying a generic one (Gilad, 2026-12-25). [A race with no crafts of its own flies its design's race's since 3896.] |
 | 3748 | The crafts' wrecks are 256x256 as the crafts are, confirming 3743 for the wrecks (Gilad, 2026-12-25). |
 | 3749 | The crafts are drawn half as big on the field, a shuttle 7 units long and a single troop ship 10, their pictures staying 256x256; their shadows, wrecks, fire, sky blast, engine smoke and dust shrink with them (Gilad, 2026-12-25, after part 3). [Engine smoke and dust made bigger by 3760.] |
 | 3750 | A: new flak shells, engine smoke and a falling craft's fire trail follow the game's time, the approaches' own seconds, so a paused game fires and smokes nothing new and game speed is followed, while shells already in the air and a sky blast's pieces finish as troop shots in the air do; over B, skipping them while paused. Found by part 3's review: the field's clock runs in real time, so a paused craft stood frozen under flak (Gilad, 2026-12-25). |
@@ -1867,8 +1874,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3755 | A: the first time an empire wearing its colors lands in a session, each of its craft's four pictures is painted as it is first drawn, a hitch of about 10 ms each, left as it is; over B, painting all four when the craft first appears. Found by part 3's review (Gilad, 2026-12-25). |
 | 3756 | A: the Codex's "Landing defenses" paragraph (100261), which still speaks of the landing injuries part 1 removed, is rewritten in step 5 with the rest of the Codex, as that step lists; over B, now. Found by part 3's review (Gilad, 2026-12-25). |
 | 3757 | Each armed interceptor fires a flak shell every 0.2 s at an attacker's craft coming in, about five a second, in place of 3745's about three (Gilad, 2026-12-25, from the game). |
-| 3758 | A sky blast's burning pieces move at half speed: their spread, their kick upward, the craft's speed they carry and their fall are all halved (Gilad, 2026-12-25, from the game). |
-| 3759 | C: a hit comes 0.5 to 4 s into the approach, in place of 3716's 1.5 to 4, so the explosions reach farther across the field: by 1.5 s the easing craft has crossed two thirds of it, and every hit bunched up low over the staging area; over A, a point picked evenly along its way, the time following, and B, the same window with less easing (Gilad, 2026-12-25, from the game). |
+| 3758 | A sky blast's burning pieces move at half speed: their spread, their kick upward, the craft's speed they carry and their fall are all halved (Gilad, 2026-12-25, from the game). [Their spread, kick, carried speed and spin halved again by 3899.] |
+| 3759 | C: a hit comes 0.5 to 4 s into the approach, in place of 3716's 1.5 to 4, so the explosions reach farther across the field: by 1.5 s the easing craft has crossed two thirds of it, and every hit bunched up low over the staging area; over A, a point picked evenly along its way, the time following, and B, the same window with less easing (Gilad, 2026-12-25, from the game). [For the crafts that blow up only since 3897.] |
 | 3760 | The crafts trail more engine smoke in flight, 40 puffs a second at a size of 1, in place of 24 at 0.4, and raise a bigger cloud as they land and lift off, 24 puffs of dust at 1.2, in place of 12 at 0.7, with 10 puffs of smoke (Gilad, 2026-12-25, from the game). |
 | 3761 | Half the crafts the roll hits crash and half blow up in the sky, in place of 3734's quarter and three quarters (Gilad, 2026-12-25, from the game). |
 | 3762 | A: a craft on the field sounds an engine winding down as it starts coming in, the ShipSlow sound (`sd_craft_coming_in`), and an engine roaring up as it lifts off, the first 6 s of the Afterburner sound fading over the last 2, which once stood in for a recovered derelict's sound, back as `Ground/sd_craft_lift_off.m4a` (`sd_craft_lift_off`); only while the field is shown, for a craft first seen as it starts, once a craft, and not again within 1 s, so crafts moving together sound once (Gilad, 2026-12-25, his idea; over B, the successful salvage's sound at lift-off). [Amended by 3805: the Afterburner from 2 s to 6 s, louder.] |
@@ -1963,6 +1970,12 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3892 | B: the Pollop Skroderiders Mk II and Mk III carry a Heavy Disruptor team in place of the rockets and keep their Ceramic Vest and Field Surgery Kit and their Composite Vest and Medkit, the armor and kit 3784 gives the Pollops; with a rocket team only the Flak Vest and the Medkit fit (Gilad, 2026-12-27, over A, the Flak Vest and the Medkit). |
 | 3893 | A: a unit on the move fires first at what is within its weapon's reach, picking there as a unit that stands does, its weapon's kind first, keeps that target while it is in reach, and trades a target beyond its reach for one in it; only with none in reach does it pick among the 3 nearest of its kind anywhere and walk toward it. A Rocket Launcher team walked past the soldiers in its reach toward a vehicle at the far end of the field without firing, so two Space Marine squads lost to two Vulfar Grunt squads they beat with no vehicle behind them. Amends 3375 (Gilad, 2026-12-27, over B, its kind first only while no more than about 1.5 times as far as the nearest other enemy, and C, keeping 3375). |
 | 3894 | A: a unit or a combat building about to fire leaves a target that the hits already on their way will kill, counting each hit's damage through the target's armor, rolled as it is fired, against its HP and shield, for one in reach that they will not, and picks among the doomed only when every enemy in reach is. On a full field of 35 squads a side 63% of the Hypervelocity Rifle's hits landed on a target already dead, most fired at it by other soldiers; 16% do now (Gilad, 2026-12-27, over B, a shot whose target fell hitting an enemy where it stood, C, picking among more than the 3 nearest, and D, leaving it to the balance pass). |
+| 3895 | Debug V sends its Remnant squad down in the assault shuttle of the race whose troop design it was picked from, still flown by the Remnant, in place of the Remnant's own, so every race's shuttle can be seen on the field (Gilad, 2026-12-27). |
+| 3896 | A craft whose empire's race has no crafts of its own, as the Remnant's, the pirates' and the Revoran's, is drawn as its design's race's before the Terran's, and a craft whose design is any race's default assault shuttle is drawn as a shuttle, so the Remnant squad debug V sends down shows the shuttle of the race it was picked from; a captured design still flies its new owner's craft (3747) (Gilad, 2026-12-27, from 3895). |
+| 3897 | B: a craft that crashes is hit over the battlefield, before it reaches the staging area, when its speed will carry it onto a fall spot picked evenly from the staging area's edge to where a craft hit as it comes over the field lands, at a random depth, the hit's time following from the spot; a craft that blows up is still hit 0.5 to 4 s in, over the staging area too. The crafts slow as they near their spot, so a crash timed evenly would fall mostly on the near half; over A, the spot following an evenly picked time. Amends 3717 and, for crashes, 3759 (Gilad, 2026-12-27, B with the depth at random). |
+| 3898 | A crashing craft drops from where it was hit onto its fall spot in a straight line over the ground, starting at 30% of the speed it flew at (`AirDefense.FallCarry`) and slowing to a stop as it lands, while it falls ever faster from its height, in place of an arc toward a spot anywhere on the battlefield, which threw it up and back across the field (Gilad, 2026-12-27). |
+| 3899 | A: a sky blast's pieces fly apart at half the speed again, their spread, their kick upward, the craft's speed they carry and their spin halved, their fall and their 1.5 s as before; over B, the whole break-up slowed to half, a quarter of the gravity and 3 s. A crash throws no pieces, its fire trail, burst and wreck as before; over B, a few pieces as it lands (Gilad, 2026-12-27). |
+| 3900 | The colony build list's Troops tab names each body alone in its header, with no count of its designs; texts 7416 and 7417 are gone (Gilad, 2026-12-27). |
 
 ## How ground combat worked before Saturn
 
@@ -2956,8 +2969,9 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     stays down inside the planet in space. A hostile approach starts the fight when the planet has anything to fight its
     squad, and the fight lasts while hostile crafts are coming in (3715). The armed interceptors fire flak shells at an
     attacker's craft coming in, one every 0.2 s each, bursting at least 20 above the field (3708, 3745, 3757). A craft
-    shot down tips nose down and falls in an arc onto a random place of the battlefield, killing every ground unit there
-    as a crash does (3717), and stays as a burning, then smoking wreck until the fight ends (3703); half of them blow up
+    shot down tips nose down and falls in an arc onto a random place of the battlefield [since 3897 and 3898 hit over
+    the battlefield, dropping along its way onto its spot], killing every ground unit there as a crash does (3717), and
+    stays as a burning, then smoking wreck until the fight ends (3703); half of them blow up
     in the sky instead, their burning pieces falling at half speed and fading in 1.5 s with no wreck, and kill nothing
     on the ground (3733, 3734, 3746, 3758, 3761). The crafts trail engine smoke in flight and raise a cloud of dust and
     smoke as they land and lift off (3760). The flak and the crafts' smoke follow the game's time, so a paused game
@@ -3165,6 +3179,11 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
     rewritten in part 1) and the building info's (`InterceptChance`) link to Landing.
   - Taking a Planet (`CodexGroundCombatTakingText`): "The defenders win when no invader is left" now waits for the
     hostile crafts still coming in (3715); the entry is on phase 5's list below as well.
+
+  From phase 6, 3896-3899 (2026-12-27):
+  - The Battlefield: a craft of a race with none of its own, as the Remnant's, is drawn as its design's race's; one that
+    crashes is hit over the battlefield and drops
+    along its way onto a spot anywhere across it, and a sky blast's pieces fly apart more slowly.
 
   From phase 6, 3893 and 3894 (2026-12-27):
   - Fighting: a unit on the move fires at what is in its reach before it walks on, and a unit leaves a target the hits
