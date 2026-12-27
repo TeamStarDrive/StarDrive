@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3908 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3909 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -913,7 +913,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   with an empire's squad of their tier (3883, 3884), and the Remnant the Wyvern and the Ancient Assault Drone (3885).
   A pirate faction or the Remnant naming no infantry, or a faction naming a design that does not exist, is reported
   at load (3878); one naming none fills its squads with the premade design of its best infantry, the Wyvern while it
-  has none. A ship design with troop bays whose squads are all vehicles has a design issue saying it cannot board
+  has none. A ship design with troop bays whose squads are all vehicles has a design issue, with an icon of its own
+  (3909), saying it cannot board
   (3882).
 - An automatic design is the loadout that rates strongest (3771): from the reference picks below, its main weapon, for
   soldiers among those that aim at troops first while the reference picks' does (3801), its heavy teams' weapon, each
@@ -1973,7 +1974,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3879 | A: the pirate troop designs are their own step of phase 6, 4e, after step 5's part 1 and before the probe's Saturn runs, since pirates board AI ships in those games; over B, after step 5 (Gilad, 2026-12-26). |
 | 3880 | A: the Corsairs' designs are on the Space Marine, after their Terran hulls, and the Draugar's on the Vulfar Grunt; over B, the Draugar on the Ralyeh Cleric, and C, both on the Space Marine (Gilad, 2026-12-26). |
 | 3881 | A: a pirate faction's squads take the tier its level gives its ships, a ship the tier of the moment it is built, its squads keeping theirs; over B, by the ship's own tier (Gilad, 2026-12-26). |
-| 3882 | A ship design with troop bays whose squads are all vehicles, as naming vehicle designs on every barracks can make it, gets a design issue saying it cannot board ships, vehicles never boarding (Gilad, 2026-12-26). |
+| 3882 | A ship design with troop bays whose squads are all vehicles, as naming vehicle designs on every barracks can make it, gets a design issue saying it cannot board ships, vehicles never boarding (Gilad, 2026-12-26). [Its icon since 3909.] |
 | 3883 | A: pirate squads are about even aboard a ship with an empire's squad of their tier, weaker on the ground; over B, stronger, and C, weaker (Gilad, 2026-12-26). |
 | 3884 | The six pirate designs, from 20 field and 20 boarding duels each against the Space Marine and Vulfar Grunt of their tier: Basic, the Basic Rifle and a Flak Vest for both; Improved, the Corsairs' Laser Rifle with Heavy Plate and a Medkit, the Draugar's two Laser Rifles and a Rail Rifle with a Flak Vest and a Medkit; Advanced, the Corsairs' Hypervelocity Rifle with a Composite Vest and a Personal Shield, the Draugar's two Plasma Throwers and a Heavy Disruptor with a Composite Vest and Jump Jets (Gilad, 2026-12-26). The duels found the Plasma Thrower winning most boardings, as range, speed and bursts do not count aboard, for the balance pass. |
 | 3885 | A: one rule for every faction: its race XML names its infantry designs by tier and its vehicle designs if it has any, its ships filling their squads as the Doctrine does; the Remnant names the Wyvern and the Ancient Assault Drone; over B, separate fields for pirates and the Remnant (Gilad, 2026-12-26). |
@@ -2000,6 +2001,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3906 | A reference fight runs until one side falls or 6 minutes pass, twice the 3 it had, as the HP doubled by 3901 makes a fight at contact last about twice as long, so the reference fights still see their end and the strength ratings stay as they were; the 60 s of fire the aim measure assumes stays, so the automatic designs pick as before (2026-12-27, from 3901's review). |
 | 3907 | Bombs' soft damage doubles in their files with the HP, the Nuclear Bomb's 8 and the Death Spores' 12, so a soldier without armor loses the share he did and armor stops half as much of it as it did; their hard damage stays, the Nuclear Bomb's 60, so a vehicle or a building loses about half the share it did. Chosen from a table of each bomb's hit on soldiers, vehicles and buildings by armor, over doubling both and over a rule in code keeping every hit's share (Gilad, 2026-12-27). |
 | 3908 | C: a ground unit in a bomb's burst, or one a bomb with no fight on the field hits, dodges it 4% of the time for each point of its speed (`OrbitalDrop.BombDodgePerSpeed`), at most 75% (`MostBombDodge`, so no mod's fast unit is immune), a soldier at 5 one time in five, a ground vehicle at 10 two in five and a unit at speed 0 never, and takes nothing; the bomb's population, fertility, planet, shield and building damage land as before. The ship designer's bomb tooltips say so. Over A, a chance falling from the burst's center to 50% at its edge, B, its speed in points as against a shot, and D, a flat 25% (Gilad, 2026-12-27). |
+| 3909 | D: 3882's design issue gets an icon of its own, `NewUI/IssueNoBoardingTroops.png`: the assault shuttle bay with a soldier going in under a green arrow and a vehicle under a red X, from the game's own bay picture and the Space Marine's and Federation Battle Tank's icons, where it had the low-troops-for-bays icon of soldiers going in; over A, two vehicles with a red X in place of each arrow, B, the arrows barred by a no sign, and C, a no sign over the bay (Gilad, 2026-12-27, from a preview sheet). |
 
 ## How ground combat worked before Saturn
 

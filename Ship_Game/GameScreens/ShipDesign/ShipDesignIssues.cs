@@ -939,7 +939,7 @@ namespace Ship_Game.GameScreens.ShipDesign
                     Title       = GameText.NoBoardingTroops;
                     Problem     = GameText.EverySquadThisShipCarries;
                     Remediation = GameText.SetABarracksModuleToInfantry;
-                    Texture     = ResourceManager.Texture("NewUI/IssueLowTroopsForBays");
+                    Texture     = ResourceManager.Texture("NewUI/IssueNoBoardingTroops");
                     break;
                 case DesignIssueType.LowTroops:
                     Title       = GameText.LowGarrison;
