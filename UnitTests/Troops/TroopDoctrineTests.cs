@@ -26,6 +26,7 @@ namespace UnitTests.Troops;
 /// left as they are (3407). Research that changes what an automatic slot picks marks the squads for refit at once
 /// (3408). The AI keeps the default slots and picks among bodies, each in its own design choice (3409). Auto garrison
 /// trains the garrison's vehicle design while vehicles stay at or under their share, else its infantry design (3410).
+/// The AI's troop planner trains by the same share over the squads on all its colonies and in their queues (3923).
 /// A troop design named by a ship design or held in the Doctrine cannot be deleted (3404).
 /// </summary>
 [TestClass]
@@ -446,6 +447,65 @@ public class TroopDoctrineTests : StarDriveTest
         Home.BuildTroops();
         QueueItem item = Home.ConstructionQueue.Single(q => q.isTroop);
         AssertEqual(Tank, item.TroopType, "auto garrison queues the vehicle slot's design");
+    }
+
+    Planet AIColonyWithNoSquads()
+    {
+        Planet colony = AddHomeWorldToEmpire(new Vector2(-200_000), Enemy);
+        Enemy.UnlockEmpireTroop(Marine);
+        Enemy.UnlockEmpireTroop(Tank);
+        Enemy.SetHeavyTeamsForTesting(0);
+        foreach (Troop t in colony.Troops.GetTroopsOf(Enemy).ToArray())
+            colony.Troops.TryRemoveTroopToLaunch(t);
+        colony.Construction.ClearQueue();
+        Enemy.UpdateRallyPoints();
+        Assert.IsTrue(Enemy.MilitaryOutposts.Length > 0, "setup: the AI's colony trains troops");
+        return colony;
+    }
+
+    [TestMethod]
+    public void TheAITrainsVehiclesUpToItsGarrisonShareOfTheSquadsOnItsColoniesAndInTheirQueues()
+    {
+        Planet colony = AIColonyWithNoSquads();
+        string kinds = "";
+        for (int i = 0; i < 8; ++i)
+        {
+            TroopDesign next = Enemy.NextPlannedTroopDesign();
+            kinds += Empire.IsVehicleDesign(next) ? "V" : "I";
+            Assert.IsTrue(ResourceManager.TryCreateTroop(next, Enemy, out Troop squad), "setup: the squad");
+            colony.AddTroop(squad);
+        }
+        AssertEqual("IIIVIIIV", kinds, "a vehicle once it keeps them at the Doctrine's garrison share, a quarter, as a garrison does (3923)");
+
+        foreach (Troop t in colony.Troops.GetTroopsOf(Enemy).ToArray())
+            colony.Troops.TryRemoveTroopToLaunch(t);
+        for (int i = 0; i < 3; ++i)
+        {
+            Assert.IsTrue(ResourceManager.TryCreateTroop(Enemy.NextPlannedTroopDesign(), Enemy, out Troop soldiers), "setup: a soldier squad");
+            colony.AddTroop(soldiers);
+        }
+        Assert.IsTrue(Empire.IsVehicleDesign(Enemy.NextPlannedTroopDesign()), "setup: three soldier squads call for a vehicle");
+        colony.Construction.Enqueue(ResourceManager.GetTroopTemplate(Tank), QueueItemType.Troop);
+        Assert.IsFalse(Empire.IsVehicleDesign(Enemy.NextPlannedTroopDesign()), "a vehicle in its colonies' queues counts too");
+    }
+
+    [TestMethod]
+    public void TheAIsTroopPlannerQueuesTheBodyOfItsNextPlannedDesign()
+    {
+        Planet colony = AIColonyWithNoSquads();
+        for (int i = 0; i < 3; ++i)
+        {
+            Assert.IsTrue(ResourceManager.TryCreateTroop(Enemy.NextPlannedTroopDesign(), Enemy, out Troop soldiers), "setup: a soldier squad");
+            colony.AddTroop(soldiers);
+        }
+        TroopDesign planned = Enemy.NextPlannedTroopDesign();
+        Assert.IsTrue(Empire.IsVehicleDesign(planned), "setup: the next planned squad is a vehicle");
+        Assert.AreNotEqual(ResourceManager.GetTroopTemplatesFor(Enemy)[0].Name, planned.Troop, "setup: not the cheapest body");
+        MethodInfo planner = typeof(EmpireAI).GetMethod("RunGroundPlanner", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(planner, "setup: the AI's troop planner");
+        planner.Invoke(Enemy.AI, null);
+        Assert.IsTrue(colony.ConstructionQueue.Any(q => q.isTroop && q.TroopType == planned.Troop),
+                      "the planner trains the vehicle, where it trained the cheapest body while short of troops (3923)");
     }
 
     [TestMethod]

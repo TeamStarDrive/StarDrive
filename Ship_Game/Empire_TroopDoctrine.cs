@@ -451,7 +451,6 @@ namespace Ship_Game
 
         public TroopDesign NextGarrisonDesign(Planet planet)
         {
-            TroopDoctrine doctrine = CurrentDoctrine();
             int squads = 0, vehicles = 0;
             foreach (Troop squad in planet.Troops.GetTroopsOf(this))
             {
@@ -459,6 +458,38 @@ namespace Ship_Game
                 if (squad.IsVehicle)
                     ++vehicles;
             }
+            return GarrisonPick(squads, vehicles);
+        }
+
+        // the design the AI's troop planner trains next: a garrison's pick over the squads on all its colonies and in their queues
+        public TroopDesign NextPlannedTroopDesign()
+        {
+            int squads = 0, vehicles = 0;
+            for (int i = 0; i < OwnedPlanets.Count; ++i)
+            {
+                Planet planet = OwnedPlanets[i];
+                foreach (Troop squad in planet.Troops.GetTroopsOf(this))
+                {
+                    ++squads;
+                    if (squad.IsVehicle)
+                        ++vehicles;
+                }
+                IReadOnlyList<QueueItem> queue = planet.ConstructionQueue;
+                for (int q = 0; q < queue.Count; ++q)
+                {
+                    if (!queue[q].TroopStaysHere || !ResourceManager.GetTroopTemplate(queue[q].TroopType, out Troop body))
+                        continue;
+                    ++squads;
+                    if (body.IsVehicle)
+                        ++vehicles;
+                }
+            }
+            return GarrisonPick(squads, vehicles);
+        }
+
+        TroopDesign GarrisonPick(int squads, int vehicles)
+        {
+            TroopDoctrine doctrine = CurrentDoctrine();
             TroopDesign vehicle = DoctrinePick(doctrine.GarrisonVehicles, vehicles: true);
             if (vehicle != null && (vehicles + 1) * 100 <= (squads + 1) * doctrine.GarrisonVehiclePercent)
                 return vehicle;

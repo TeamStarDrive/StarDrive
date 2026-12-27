@@ -1,4 +1,3 @@
-using System.Linq;
 using Ship_Game.Commands.Goals;
 
 // ReSharper disable once CheckNamespace
@@ -21,9 +20,9 @@ namespace Ship_Game.AI
                 return;
             }
 
-            Troop loCost = troops.First();
-            Troop hiCost = troops.Last();
-            Troop chosenTroop = DefensiveCoordinator.TroopsToTroopsWantedRatio > 0.7f ? hiCost : loCost;
+            Troop chosenTroop = OwnerEmpire.NextPlannedTroopDesign() is { } design
+                                && ResourceManager.GetTroopTemplate(design.Troop, out Troop body)
+                                && OwnerEmpire.WeCanBuildTroop(body.Name) ? body : troops[0];
             AddGoalAndEvaluate(new BuildTroop(chosenTroop, OwnerEmpire));
         }
     }
