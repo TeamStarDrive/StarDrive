@@ -1989,7 +1989,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3871 | Gilad: an AI ship checks for boarding once a second of its life, the second its once-a-second update counts, where it checked every sim step in combat; the player's own ordered target is still checked every step. With 3868 the battle of 400 troop ships costs what Jupiter's does, 2.4 ms a step (Gilad, 2026-12-26, over B, twice a second). |
 | 3872 | A: while the balance pass and 4c wait, step 5, the Codex and tooltips, goes ahead; over B, Saturn's release prep, and C, the AI's kept fleets (Gilad, 2026-12-26). |
 | 3873 | A: on the research screen a ground weapon or piece shows a short description of what it is, a text its XML names (`GroundDescriptionIndex` for a weapon, `DescriptionIndex` for a piece), in place of the sentences of its numbers, which stay in the Armory; one naming none shows only its name. Vanilla's 45 are written plain, without numbers; over B, weapons only (Gilad, 2026-12-26). |
-| 3874 | A: step 5's Codex under Ground Combat: Landing and a new Air Defense; Squads, Weapons and Armor and Equipment, split from Squads and Weapons; The Battlefield, Fighting and Combat Buildings, split from The Battle; a new Falling Back; Taking a Planet and Bombardment; a new Armory with Troop Designs, Building Weapons, Troop Doctrine and Resolve under it. Capturing Ships stays under Warfare, rewritten. Over B, fewer splits (Gilad, 2026-12-26). [The Tactical View joins them by 3911.] [Amended by 3927: The Boarding Fight split from Capturing Ships.] |
+| 3874 | A: step 5's Codex under Ground Combat: Landing and a new Air Defense; Squads, Weapons and Armor and Equipment, split from Squads and Weapons; The Battlefield, Fighting and Combat Buildings, split from The Battle; a new Falling Back; Taking a Planet and Bombardment; a new Armory with Troop Designs, Building Weapons, Troop Doctrine and Resolve under it. Capturing Ships stays under Warfare, rewritten. Over B, fewer splits (Gilad, 2026-12-26). [The Tactical View joins them by 3911.] [Amended by 3927: The Boarding Fight split from Capturing Ships.] [Bursts and Beams joins them by 3939.] |
 | 3875 | Step 5 is built in six parts, each shown before its commit: 1 the research screen's descriptions (3873); 2 Squads, Weapons and Armor, Equipment; 3 The Battlefield, Fighting, Combat Buildings, Falling Back; 4 Landing, Air Defense, Taking a Planet, Bombardment and Ground Combat's own text; 5 the Armory and its four; 6 Capturing Ships, the colony screen's, Garrison and Ports', Planetary Qualities' and Scouting's entries, the Armor and Fighter Theory technologies' descriptions, the other tooltips and hook rows, and text 6008 deleted (Gilad, 2026-12-26). |
 | 3876 | A: each pirate faction has three troop designs, Basic, Improved and Advanced, named in its race XML and used by its ships; over B, three roles side by side (Gilad, 2026-12-26). [Amended by 3885: the names go in `FactionInfantryDesigns`.] |
 | 3877 | A: the pirate designs use existing infantry bodies with pirate loadouts, kept to the pirates; over B, new bodies with their own art (Gilad, 2026-12-26). |
@@ -2046,6 +2046,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3928 | Gilad: the AI gathers troop ships for an invasion until the strength of their squads, as they are, reaches what it asks, where it took one squad more than the strength asked over its typical squad, its strongest body's rating in that body's standard loadout. With the race designs it sends rating about a fifth under that, the second galaxy run found its invasions landing 67% of what they ask, against 85% in the first, while the share they win was not changed beyond chance (2026-12-27). |
 | 3929 | Gilad: an AI colony's combat building pick scores each building whole again, for its cost: its ground strength by the formula at full health, its planetary shield strength, 20 for each point of its intercept chance, 50 if it trains infantry, its defense ships by role (3 a drone, 5 a fighter, 10 a corvette, 20 a frigate, 50 any other) and a tenth of its space weapon's offense, as before phase 3, whose change of 2026-12-12 dropped the ground stats and the landing injuries and left only the space offense, so the AI never built a combat building with no space weapon. The ground part is the formula strength, as the reference-fight rating saturates late; the intercept chance takes the landing injuries' 20. The pick still spends the ground defense budget, the colony's defense money times its habitable share times 0.25, 0.3 for a Core colony or 0.5 for a Military one; orbitals spend the rest (2026-12-28). |
 | 3930 | Gilad: the Ion Cannon's upkeep is 0.2 a turn, where it had none, so it fit every ground defense budget and a colony could keep adding them (2026-12-28). |
+| 3938 | A: in the tactical view, the Land button's tooltip opens Landing and the Bombard button's Bombardment, as Land All's and Bombard All's do, the reasons Land is grayed out and what a bomb does being there; Launch and the panel's arrows still open The Tactical View. Land's and Land All's tooltips say a squad below its Attacking share lands only on your own planets, where they named an ally's too, on which no squad lands since 3924. Over B, all four opening The Tactical View (2026-12-28). |
+| 3939 | A: Weapons and Armor, at 4,431 characters past the 3,900 an entry holds, splits: its Bursts and Beams sections move to a new Bursts and Beams after it, with a lead of its own and the bursts in two, Bursts and Who a burst spares; Weapons and Armor's lead points to it and Ground Combat lists it. Amends 3874. Over B, trimming Weapons and Armor to 3,900 (2026-12-28). |
 
 ## How ground combat worked before Saturn
 
@@ -2583,7 +2585,7 @@ Ships in Saturn (2892). On `features/saturn-1.70-groundcombat/phase4`, cut from 
 3053; the old steps 1 (equipment), 2 (troop techs), 3 (designer), 3b (aimed weapons) and 4 (building weapons) are
 folded in below.
 
-- [ ] **1. The designer.** One screen for every buildable body (3038 A), the Armory (3067), opened from its own top
+- [x] **1. The designer.** One screen for every buildable body (3038 A), the Armory (3067), opened from its own top
   bar button and from the ship designer (3037 C). Each fireteam's weapon, armor, gear and Close in box are set on
   their own card, with Copy to all and Clear (3089-3092, 3099); the armor and gear slots stay empty until step 5
   (3043 A). Gear adds production cost per soldier carrying it (3042 A). Designs save as troop design files in a Saved Troop Designs folder shared by every game
@@ -3184,14 +3186,14 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   are deleted. Weapons and Armor and Ship Design point to The Boarding Fight, and Landing's healing stops during a
   boarding fight.
 
+  After part 6, the Land and Bombard buttons' tooltips open Landing and Bombardment (3938), and Weapons and
+  Armor's bursts and beams move to a topic of their own, Bursts and Beams (3939).
+
   Left for later:
   - The Armory: the automatic design is the loadout that rates strongest (3771), for when the automatic designs
     come back (3920).
-  - Tooltip hooks: the Land, Launch and Bombard buttons' tooltips and the panel's arrows open The Tactical View;
-    Land's and Bombard's may move to Landing and Bombardment.
   - Combined Arms and Star Trek carry their own copies of the assault bay's, the sickbay's and the Thalaron
     weapon's texts in their `GameText.yaml`, to update in their Saturn branches.
-  - Weapons and Armor (`CodexGroundCombatWeaponsText`) runs to about 4,400 characters, past the others' 3,900.
 
 ## Open
 

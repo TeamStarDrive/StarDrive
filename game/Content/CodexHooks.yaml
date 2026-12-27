@@ -292,9 +292,9 @@ IndicatesThatHostileForcesWere: expansion_scouting
 IndicatesThatAnAnomalyWas: expansion_scouting
 IndicatesThatAnAnomalyHas: expansion_scouting
 OpenTheGroundAssaultView: ground_combat_tactical_view
-LandSquadTip: ground_combat_tactical_view
+LandSquadTip: ground_combat_landing
 LaunchSquadTip: ground_combat_tactical_view
-BombardShipTip: ground_combat_tactical_view
+BombardShipTip: ground_combat_bombardment
 FoldAssetsTip: ground_combat_tactical_view
 UnfoldAssetsTip: ground_combat_tactical_view
 CloseInTeamTip: ground_combat_fighting

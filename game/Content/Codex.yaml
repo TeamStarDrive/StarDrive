@@ -176,6 +176,8 @@
         -
           UID: ground_combat_weapons
         -
+          UID: ground_combat_bursts_beams
+        -
           UID: ground_combat_equipment
         -
           UID: ground_combat_tactical_view
