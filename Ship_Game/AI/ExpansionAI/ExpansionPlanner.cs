@@ -429,42 +429,48 @@ namespace Ship_Game.AI.ExpansionAI
             return targetSystem != null;
         }
 
+        // called from the parallel ship updates
         public bool AssignExplorationTargetSystem(Ship ship, out SolarSystem targetSystem)
         {
             targetSystem = null;
             var potentials = new Array<SolarSystem>();
             var potentialHostiles = new Array<SolarSystem>();
 
-            for (int i = 0; i < ship.Universe.Systems.Count; i++)
+            lock (MarkedForExploration)
             {
-                SolarSystem s = ship.Universe.Systems[i];
-                if (!s.IsFullyExploredBy(Owner) && !MarkedForExploration.Contains(s))
+                for (int i = 0; i < ship.Universe.Systems.Count; i++)
                 {
-                    if (Owner.KnownEnemyStrengthIn(s) < 10)
-                        potentials.Add(s);
-                    else
-                        potentialHostiles.Add(s);
+                    SolarSystem s = ship.Universe.Systems[i];
+                    if (!s.IsFullyExploredBy(Owner) && !MarkedForExploration.Contains(s))
+                    {
+                        if (Owner.KnownEnemyStrengthIn(s) < 10)
+                            potentials.Add(s);
+                        else
+                            potentialHostiles.Add(s);
+                    }
                 }
+
+                if (potentials.Count == 0 && potentialHostiles.Count == 0)
+                    return false; // All systems were explored or are marked by someone else
+
+                // Sort by distance from explorer center
+                potentials.Sort(s => ship.Position.SqDist(s.Position));
+                potentialHostiles.Sort(s => ship.Position.SqDist(s.Position));
+                potentials.AddRange(potentialHostiles); // revisit hostile not full explored lastly
+
+                targetSystem = potentials.First();
+
+                MarkedForExploration.Add(targetSystem);
+                return true;
             }
-
-            if (potentials.Count == 0 && potentialHostiles.Count == 0)
-                return false; // All systems were explored or are marked by someone else
-
-            // Sort by distance from explorer center
-            potentials.Sort(s => ship.Position.SqDist(s.Position));
-            potentialHostiles.Sort(s => ship.Position.SqDist(s.Position));
-            potentials.AddRange(potentialHostiles); // revisit hostile not full explored lastly
-
-            targetSystem = potentials.First();
-
-            MarkedForExploration.Add(targetSystem);
-            return true;
         }
 
+        // called from the parallel ship updates
         public void RemoveExplorationTargetFromList(SolarSystem system)
         {
             if (system != null)
-                MarkedForExploration.Remove(system);
+                lock (MarkedForExploration)
+                    MarkedForExploration.Remove(system);
         }
 
         public void SetMaxSystemsToCheckedDiv(int value)
