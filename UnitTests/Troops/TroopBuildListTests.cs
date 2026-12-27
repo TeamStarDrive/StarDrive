@@ -32,8 +32,11 @@ public class TroopBuildListTests : StarDriveTest
     readonly string Folder;
     readonly Planet Homeworld;
 
+    readonly bool AutomaticDesignsWereOn = Empire.AutomaticTroopDesignsOn;
+
     public TroopBuildListTests()
     {
+        Empire.AutomaticTroopDesignsOn = true;
         CreateUniverseAndPlayerEmpire();
         Universe.EmpireUI ??= new EmpireUIOverlay(Player, null, Universe);
         Universe.pInfoUI ??= new PlanetInfoUIElement(new SDGraphics.Rectangle(0, 0, 407, 242), Universe.ScreenManager, Universe);
@@ -54,6 +57,7 @@ public class TroopBuildListTests : StarDriveTest
     [TestCleanup]
     public void RestoreContent()
     {
+        Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
         Game.Tick();
         var screens = Game.Manager.Screens;
         for (int i = screens.Count - 1; i >= 0; --i)
@@ -66,6 +70,10 @@ public class TroopBuildListTests : StarDriveTest
         foreach (string uid in new[] { Rifle, Launcher, Cannon })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
     }
+
+    static string[] RaceDesigns(Empire empire, string body)
+        => ResourceManager.TroopDesigns.Where(d => d.IsAIDesign && d.Troop == body && empire.IsTroopDesignUnlocked(d))
+                          .Select(d => d.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
 
     static void AddWeapon(string uid, GroundMount mount, GroundTarget aim)
     {
@@ -104,10 +112,11 @@ public class TroopBuildListTests : StarDriveTest
         TroopDesign best = Player.AutomaticTroopDesign("Space Marine");
         Assert.IsTrue(best.IsAutomatic, "setup: the Space Marine has a best loadout");
 
-        CollectionAssert.AreEqual(new[] { best.Name, "TEST_Mike", "Space Marine", "TEST_Alpha", "TEST_Zulu" },
+        CollectionAssert.AreEqual(new[] { best.Name, "TEST_Mike", "Space Marine" }.Concat(RaceDesigns(Player, "Space Marine"))
+                                                                                 .Concat(new[] { "TEST_Alpha", "TEST_Zulu" }).ToArray(),
                                   Names(Player.BuildListTroopDesigns("Space Marine", withObsolete: false)),
                                   "a design the empire cannot build yet is left out");
-        CollectionAssert.AreEqual(new[] { Enemy.AutomaticTroopDesign("Space Marine").Name, "Space Marine" },
+        CollectionAssert.AreEqual(new[] { Enemy.AutomaticTroopDesign("Space Marine").Name, "Space Marine" }.Concat(RaceDesigns(Enemy, "Space Marine")).ToArray(),
                                   Names(Enemy.BuildListTroopDesigns("Space Marine", withObsolete: false)),
                                   "an AI empire lists no player designs");
         Assert.AreEqual(0, Player.BuildListTroopDesigns("Spider Tank", withObsolete: true).Count, "nor a body the empire cannot build");
@@ -299,7 +308,8 @@ public class TroopBuildListTests : StarDriveTest
 
         BuildableListItem[] rows = Rows(headers[0]);
         CollectionAssert.AreEqual(new[] { Player.AutomaticTroopDesign("Space Marine"), Design("TEST_Mine"),
-                                          ResourceManager.PremadeTroopDesign("Space Marine") },
+                                          ResourceManager.PremadeTroopDesign("Space Marine") }
+                                      .Concat(RaceDesigns(Player, "Space Marine").Select(Design)).ToArray(),
                                   rows.Select(r => r.TroopDesign).ToArray());
         Assert.IsTrue(rows.All(r => r.Troop.Design == r.TroopDesign.Name && r.Troop.Loyalty == Player), "each row's squad is made from its design");
     }
@@ -331,7 +341,8 @@ public class TroopBuildListTests : StarDriveTest
             row.BuildIt();
 
         QueueItem[] queue = Homeworld.ConstructionQueueSnapshot;
-        CollectionAssert.AreEquivalent(new[] { null, "Space Marine", "TEST_Mine" }, queue.Select(q => q.TroopDesignName).ToArray());
+        CollectionAssert.AreEquivalent(new[] { null, "Space Marine", "TEST_Mine" }.Concat(RaceDesigns(Player, "Space Marine")).ToArray(),
+                                       queue.Select(q => q.TroopDesignName).ToArray());
         foreach (BuildableListItem row in rows)
         {
             QueueItem item = queue.Single(q => q.TroopDesignName == (row.TroopDesign.IsAutomatic ? null : row.TroopDesign.Name));

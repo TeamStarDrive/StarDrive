@@ -33,8 +33,11 @@ public class SoftHardDamageTests : StarDriveTest
     const float Step = 0.02f;
     readonly Planet Homeworld;
 
+    readonly bool AutomaticDesignsWereOn = Empire.AutomaticTroopDesignsOn;
+
     public SoftHardDamageTests()
     {
+        Empire.AutomaticTroopDesignsOn = true;
         CreateUniverseAndPlayerEmpire();
         UState.Paused = false;
         Universe.NotificationManager = new NotificationManager(Universe.ScreenManager, Universe);
@@ -44,6 +47,7 @@ public class SoftHardDamageTests : StarDriveTest
     [TestCleanup]
     public void RemoveTestWeapons()
     {
+        Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
         foreach (string uid in new[] { Gun, Other, Third, Fourth, Fifth })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
         RemoveHarmlessReferenceGun();

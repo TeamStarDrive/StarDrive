@@ -30,8 +30,11 @@ public class AutomaticTroopRefitTests : StarDriveTest
     readonly Planet Home;
     readonly TroopDesign Weaklings;
 
+    readonly bool AutomaticDesignsWereOn = Empire.AutomaticTroopDesignsOn;
+
     public AutomaticTroopRefitTests()
     {
+        Empire.AutomaticTroopDesignsOn = true;
         LoadStarterShips(Carrier, "Human Troop", "Assault Shuttle", Draug);
         CreateUniverseAndPlayerEmpire();
         AddWeapon(Weak, 10f);
@@ -50,6 +53,7 @@ public class AutomaticTroopRefitTests : StarDriveTest
     [TestCleanup]
     public void RestoreContent()
     {
+        Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
         foreach (string uid in new[] { Weak, Better, Strong })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
     }

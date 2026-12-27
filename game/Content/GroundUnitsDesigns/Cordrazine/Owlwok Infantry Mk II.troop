@@ -1,6 +1,6 @@
 Version=5
 Name=Owlwok Infantry Mk II
 Troop=Owlwok Infantry
-Weapons=Photon Rifle; Rocket Launcher; Rocket Launcher
-Gear=Scope + Field Surgery Kit
+Weapons=Basic Rifle; Heavy Disruptor; Heavy Disruptor
+Gear=Ceramic Vest + Field Surgery Kit
 Ranges=Max

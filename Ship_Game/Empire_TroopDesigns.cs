@@ -16,7 +16,10 @@ namespace Ship_Game
         [StarData] public Array<string> ObsoletePremadeTroopDesigns = new();
 
         sealed record AutomaticTroopDesigns(string[] Unlocked, string[] Gear, int BonusVersion, int HeavyTeams, int Bodies, float AirShare,
-                                            object Ratings, Map<string, TroopDesign> Designs, Map<string, TroopDesign> Chosen);
+                                            object Ratings, bool On, Array<string> Obsolete, Map<string, TroopDesign> Designs, Map<string, TroopDesign> Chosen);
+
+        // off: no automatic designs; every empire builds its strongest race design for a body, else the body's premade one
+        public static bool AutomaticTroopDesignsOn = false;
 
         AutomaticTroopDesigns Automatic;
 
@@ -126,7 +129,7 @@ namespace Ship_Game
                 foreach (TroopDesign design in ResourceManager.TroopDesigns)
                     if (design.IsPlayerDesign && design.IsDefault && !design.Obsolete && design.Troop == body && CanBuildTroopDesign(design))
                         return design;
-                return AutomaticTroopDesign(body);
+                return OwnTroopDesign(body);
             }
             return AITroopDesign(body);
         }
@@ -138,8 +141,11 @@ namespace Ship_Game
             if (designName != null && ResourceManager.GetTroopDesign(designName, out TroopDesign named)
                 && named.Troop == body && CanBuildTroopDesign(named))
                 return named;
-            return AutomaticTroopDesign(body);
+            return OwnTroopDesign(body);
         }
+
+        // the design the empire picks for a body by itself: its automatic design, or its strongest race design while those are off
+        internal TroopDesign OwnTroopDesign(string body) => AutomaticTroopDesignsOn ? AutomaticTroopDesign(body) : AITroopDesign(body);
 
         public void RepriceQueuedTroopDesign(string designName)
         {
@@ -257,9 +263,12 @@ namespace Ship_Game
             int bodies = UnlockedTroops.Count;
             float airShare = RatedAirShare;
             GroundRatings ratings = RatingsNow();
+            bool on = AutomaticTroopDesignsOn;
+            Array<string> obsolete = ObsoletePremadeTroopDesigns;
             AutomaticTroopDesigns current = Automatic;
             if (current != null && current.Unlocked == unlocked && current.Gear == gear && current.BonusVersion == bonusVersion
-                && current.HeavyTeams == heavy && current.Bodies == bodies && current.AirShare == airShare && current.Ratings == ratings)
+                && current.HeavyTeams == heavy && current.Bodies == bodies && current.AirShare == airShare && current.Ratings == ratings
+                && current.On == on && (on || current.Obsolete == obsolete))
                 return current;
 
             var designs = new Map<string, TroopDesign>();
@@ -267,18 +276,18 @@ namespace Ship_Game
             for (int i = 0; i < bodies; ++i)
             {
                 Troop body = UnlockedTroops[i];
-                TroopDesign design = BuildAutomaticDesign(body, heavy, ratings);
+                TroopDesign design = on ? BuildAutomaticDesign(body, heavy, ratings) : null;
                 if (design != null)
                     designs[body.Name] = design;
                 TroopDesign premade = BestAIDesign(body, out float premadeStrength);
                 if (premade != null)
                 {
                     TroopDesign automatic = design ?? ResourceManager.PremadeTroopDesign(body.Name);
-                    bool outdated = automatic != null && FreshStrength(body, automatic) >= premadeStrength * AutomaticDesignGain;
+                    bool outdated = on && automatic != null && FreshStrength(body, automatic) >= premadeStrength * AutomaticDesignGain;
                     chosen[body.Name] = outdated ? automatic : premade;
                 }
             }
-            current = new AutomaticTroopDesigns(unlocked, gear, bonusVersion, heavy, bodies, airShare, ratings, designs, chosen);
+            current = new AutomaticTroopDesigns(unlocked, gear, bonusVersion, heavy, bodies, airShare, ratings, on, obsolete, designs, chosen);
             Automatic = current;
             return current;
         }
@@ -299,7 +308,7 @@ namespace Ship_Game
             bestStrength = 0f;
             foreach (TroopDesign design in ResourceManager.TroopDesigns)
             {
-                if (!design.IsAIDesign || design.Troop != body.Name || !CanBuildTroopDesign(design))
+                if (!design.IsAIDesign || design.Troop != body.Name || !CanBuildTroopDesign(design) || IsObsolete(design))
                     continue;
                 float strength = FreshStrength(body, design);
                 if (best == null || strength > bestStrength || strength == bestStrength && string.CompareOrdinal(design.Name, best.Name) < 0)

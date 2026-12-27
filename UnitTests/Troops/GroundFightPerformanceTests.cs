@@ -261,12 +261,22 @@ public class GroundFightPerformanceTests : StarDriveTest
             Assert.IsNotNull(Enemy.AutomaticTroopDesign(bodies[0]), "setup: an automatic design");
         }
 
-        Rebuild();
-        var timer = Stopwatch.StartNew();
-        const int rebuilds = 10;
-        for (int i = 0; i < rebuilds; ++i)
+        bool wereOn = Empire.AutomaticTroopDesignsOn;
+        Empire.AutomaticTroopDesignsOn = true;
+        try
+        {
             Rebuild();
-        Console.WriteLine($"Automatic designs and ground ratings rebuilt for {bodies.Length} bodies with every ground weapon and piece: " +
-                          $"{timer.Elapsed.TotalMilliseconds / rebuilds:0.00} ms each");
+            Assert.IsTrue(Enemy.AutomaticTroopDesign(bodies[0]).IsAutomatic, "setup: the empire builds automatic designs");
+            var timer = Stopwatch.StartNew();
+            const int rebuilds = 10;
+            for (int i = 0; i < rebuilds; ++i)
+                Rebuild();
+            Console.WriteLine($"Automatic designs and ground ratings rebuilt for {bodies.Length} bodies with every ground weapon and piece: " +
+                              $"{timer.Elapsed.TotalMilliseconds / rebuilds:0.00} ms each");
+        }
+        finally
+        {
+            Empire.AutomaticTroopDesignsOn = wereOn;
+        }
     }
 }

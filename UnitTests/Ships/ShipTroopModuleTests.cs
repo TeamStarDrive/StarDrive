@@ -279,19 +279,21 @@ public class ShipTroopModuleTests : StarDriveTest
         Player.UnlockEmpireTroop("Wyvern");
         AddDesign("TEST_ShipMarines", Marine);
         AddDesign("TEST_ShipTanks", Tank);
-        Player.SetObsolete(ResourceManager.PremadeTroopDesign(Marine), true);
+        AddDesign("TEST_ShipOld", Marine).Obsolete = true;
+        foreach (TroopDesign design in ResourceManager.TroopDesigns.Where(d => d.IsAIDesign && (d.Troop == Marine || d.Troop == Tank)))
+            Player.SetObsolete(design, true);
         var (shipyard, modules) = Shipyard();
         using (shipyard)
         {
             shipyard.ActiveModule = Module(Barracks);
             modules.ChooseTroopsSL.Refresh();
-            CollectionAssert.AreEqual(new[] { null, "TEST_ShipMarines" }, Choices(modules),
+            CollectionAssert.AreEqual(new[] { null, Marine, "TEST_ShipMarines" }, Choices(modules),
                                       "the Doctrine and the infantry's designs; no vehicles, creatures or obsolete designs");
 
             ShipModule bay = Module(Bay);
             shipyard.ModuleGrid.InstallModule(FreeFor(shipyard.ModuleGrid, bay), bay);
             modules.ChooseTroopsSL.Refresh();
-            CollectionAssert.AreEqual(new[] { null, "Spider Tank", "TEST_ShipMarines", "TEST_ShipTanks" },
+            CollectionAssert.AreEqual(new[] { null, Marine, "Spider Tank", "TEST_ShipMarines", "TEST_ShipTanks" },
                                       Choices(modules), "once a troop bay is placed, the vehicles too");
         }
     }

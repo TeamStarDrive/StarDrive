@@ -1,6 +1,5 @@
 Version=5
 Name=Pollop Skroderiders Mk III
 Troop=Pollop Skroderiders
-Weapons=Hypervelocity Rifle; Hypervelocity Rifle; Heavy Disruptor
-Gear=Composite Vest + Medkit
-Ranges=Max
+Weapons=Photon Rifle; Photon Rifle; Heavy Disruptor
+Gear=Crystal Weave + Field Surgery Kit

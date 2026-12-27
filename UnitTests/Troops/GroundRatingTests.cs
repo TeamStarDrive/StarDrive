@@ -22,8 +22,11 @@ public class GroundRatingTests : StarDriveTest
     const string Heavy = "TEST_RateHeavy";
     const string Piercer = "TEST_RatePiercer";
 
+    readonly bool AutomaticDesignsWereOn = Empire.AutomaticTroopDesignsOn;
+
     public GroundRatingTests()
     {
+        Empire.AutomaticTroopDesignsOn = true;
         CreateUniverseAndPlayerEmpire();
         Player.UnlockEmpireTroop(Marine);
         Player.SetHeavyTeamsForTesting(0);
@@ -32,6 +35,7 @@ public class GroundRatingTests : StarDriveTest
     [TestCleanup]
     public void RemoveTestWeapons()
     {
+        Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
         ResourceManager.RemoveGroundWeaponForTesting(Rapid);
         ResourceManager.RemoveGroundWeaponForTesting(Heavy);
         ResourceManager.RemoveGroundWeaponForTesting(Piercer);

@@ -6496,7 +6496,7 @@ namespace Ship_Game
         SquadColorTip = 7371,
         /// <summary>Default for automatic builds</summary>
         DefaultForAutomaticBuilds = 7372,
-        /// <summary>Colonies, events, and the barracks and sickbays of new ships set to Dynamic or to this body's current design, give you this design whenever they make this body for you. A body has one default at most; without one, they make it with the best loadout you have.</summary>
+        /// <summary>Colonies, events, and the barracks and sickbays of new ships set to Dynamic or to this body's current design, give you this design whenever they make this body for you. A body has one default at most; without one, they make it with the strongest premade design for it you can build.</summary>
         DefaultForAutomaticBuildsTip = 7373,
         /// <summary>New</summary>
         NewTroopDesign = 7374,

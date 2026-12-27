@@ -1,6 +1,6 @@
 Version=5
 Name=Owlwok Infantry Mk III
 Troop=Owlwok Infantry
-Weapons=Polaron Rifle; Rocket Launcher; Rocket Launcher
-Gear=Heavy Personal Shield + Scope
+Weapons=Photon Rifle; Heavy Disruptor; Heavy Disruptor
+Gear=Crystal Weave + Medkit
 Ranges=Max

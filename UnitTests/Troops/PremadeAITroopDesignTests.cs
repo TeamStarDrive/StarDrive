@@ -18,7 +18,7 @@ namespace UnitTests.Troops;
 /// trains and refits its squads in that choice, each in its choice of when the squad is done. The player keeps the
 /// automatic design for a body with no default, and sees the premade AI designs in the build list, the Armory and the
 /// shipyard's troop choices once they can be built, and can mark them obsolete (3189). Vanilla's races have theirs in
-/// the game's content (3763-3765, 3774).
+/// the game's content (3763-3765, 3774, 3913), every soldier team at half its body's speed or more (3891).
 /// </summary>
 [TestClass]
 public class PremadeAITroopDesignTests : StarDriveTest
@@ -36,8 +36,11 @@ public class PremadeAITroopDesignTests : StarDriveTest
     readonly string Folder;
     readonly Planet Home;
 
+    readonly bool AutomaticDesignsWereOn = Empire.AutomaticTroopDesignsOn;
+
     public PremadeAITroopDesignTests()
     {
+        Empire.AutomaticTroopDesignsOn = true;
         CreateUniverseAndPlayerEmpire();
         AddWeapon(Meh, 7f);
         AddWeapon(Odd, 8.5f);
@@ -62,6 +65,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
     [TestCleanup]
     public void RestoreContent()
     {
+        Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
         foreach (string name in new[] { Rockets, Lancers, Broken, "TEST_AIDMine", "TEST_AIDResearch", "TEST_AIDTwin", "test_AIDTwin" })
             ResourceManager.RemoveTroopDesignForTesting(name);
         foreach (string uid in new[] { Meh, Odd, Weak, Better, Strong, Super })
@@ -164,6 +168,45 @@ public class PremadeAITroopDesignTests : StarDriveTest
             Assert.AreEqual(Path.GetFileNameWithoutExtension(file.Name), read.Name, "a design's file is named after it");
             Assert.IsTrue(Design(read.Name) is { IsAIDesign: true }, $"{read.Name} loads as a premade AI design");
         }
+    }
+
+    [TestMethod]
+    public void EachRaceSoldierDesignInTheGamesContentKeepsEveryTeamAtHalfItsBodysSpeed()
+    {
+        FileInfo[] files = ResourceManager.GatherFilesUnified(ResourceManager.AITroopDesignsFolder, "troop", alwaysUnify: true);
+        int soldiers = 0;
+        foreach (FileInfo file in files)
+        {
+            TroopDesign design = TroopDesign.Parse(file);
+            Troop body = ResourceManager.GetTroopTemplate(design.Troop);
+            if (body.IsVehicle)
+                continue;
+            ++soldiers;
+            Assert.IsFalse(ResourceManager.TroopDesignSlowerThan(design, body.UnitSpeed * Empire.LeastSoldierSpeedShare),
+                           $"{design.Name} keeps every team at half its body's speed or more, as the automatic design does (3886, 3891)");
+        }
+        Assert.IsTrue(soldiers > 0, "setup: the races' soldier designs");
+    }
+
+    [TestMethod]
+    public void WithAutomaticDesignsOffEveryEmpireBuildsItsStrongestRaceDesignThePlayerToo()
+    {
+        Empire.AutomaticTroopDesignsOn = false;
+        Unlock(Enemy, Strong, Super);
+        Unlock(Player, Odd, Strong, Super);
+        Assert.AreSame(Design(Lancers), Enemy.TroopDesignFor(Marine), "the AI's strongest race design, though an automatic design would carry the far stronger weapon (3920)");
+        Assert.AreSame(Design(Lancers), Player.TroopDesignFor(Marine), "the player's too, while it has no default design");
+        Assert.AreSame(Design(Lancers), Player.QueuedTroopDesign(Marine, null), "also for a squad queued by its body alone");
+        Assert.IsFalse(Player.BuildListTroopDesigns(Marine, withObsolete: true).Any(d => d.IsAutomatic), "and the build list has no best loadout");
+        Player.SetObsolete(Design(Lancers), true);
+        TroopDesign next = Player.TroopDesignFor(Marine);
+        Assert.IsTrue(next != Design(Lancers) && next.IsAIDesign && !Player.IsObsolete(next),
+                      "a race design the player marked obsolete is passed over for the next");
+        foreach (TroopDesign design in ResourceManager.TroopDesigns.Where(d => d.IsAIDesign && d.Troop == Marine).ToArray())
+            Player.SetObsolete(design, true);
+        Assert.AreSame(Design(Marine), Player.TroopDesignFor(Marine), "with none left, the body's premade design");
+        Assert.AreSame(Design(Marine), Player.BuildListTroopDesigns(Marine, withObsolete: false)[0], "which heads the build list");
+        Assert.IsFalse(Player.CanMarkObsolete(Design(Marine)), "and, being the fallback, cannot be marked obsolete");
     }
 
     [TestMethod]

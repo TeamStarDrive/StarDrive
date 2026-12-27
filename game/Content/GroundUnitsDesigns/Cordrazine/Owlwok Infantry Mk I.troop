@@ -1,6 +1,6 @@
 Version=5
 Name=Owlwok Infantry Mk I
 Troop=Owlwok Infantry
-Weapons=Basic Rifle; Rocket Launcher; Rocket Launcher
-Gear=Scope + Jump Jets
+Weapons=Laser Rifle
+Gear=Heavy Plate + Field Surgery Kit
 Ranges=Max

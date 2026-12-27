@@ -32,8 +32,11 @@ public class AutomaticTroopDesignTests : StarDriveTest
     const string Carrier = "TEST_Excalibur-Class Supercarrier";
     readonly Planet Homeworld;
 
+    readonly bool AutomaticDesignsWereOn = Empire.AutomaticTroopDesignsOn;
+
     public AutomaticTroopDesignTests()
     {
+        Empire.AutomaticTroopDesignsOn = true;
         LoadStarterShips(Carrier);
         CreateUniverseAndPlayerEmpire();
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
@@ -52,6 +55,7 @@ public class AutomaticTroopDesignTests : StarDriveTest
     [TestCleanup]
     public void RemoveTestContent()
     {
+        Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
         foreach (string uid in new[] { Rifle, ShortRifle, Launcher, Cannon })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
         ResourceManager.RemoveTroopDesignForTesting(Default);

@@ -1,5 +1,6 @@
 Version=5
 Name=Federation Battle Tank Mk I
 Troop=Federation Battle Tank
-Weapons=Plasma Cannon
-Gear=Heavy Reactive Plates + Repair Kit
+Weapons=Autocannon
+Gear=Heavy Reactive Plates
+Ranges=Max

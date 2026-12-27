@@ -37,8 +37,11 @@ public class MultiSlotTests : StarDriveTest
     readonly Troop GunshipBody;
     readonly int TankWeaponSlots, TankGearSlots, MarineWeaponSlots, MarineGearSlots, GunshipWeaponSlots, GunshipGearSlots;
 
+    readonly bool AutomaticDesignsWereOn = Empire.AutomaticTroopDesignsOn;
+
     public MultiSlotTests()
     {
+        Empire.AutomaticTroopDesignsOn = true;
         CreateUniverseAndPlayerEmpire();
         UState.Paused = false;
         Universe.NotificationManager = new NotificationManager(Universe.ScreenManager, Universe);
@@ -63,6 +66,7 @@ public class MultiSlotTests : StarDriveTest
     [TestCleanup]
     public void RestoreContent()
     {
+        Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
         TankBody.WeaponSlots = TankWeaponSlots;
         TankBody.GearSlots = TankGearSlots;
         MarineBody.WeaponSlots = MarineWeaponSlots;

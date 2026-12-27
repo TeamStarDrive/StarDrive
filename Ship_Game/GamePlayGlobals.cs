@@ -96,7 +96,8 @@ public class GamePlayGlobals
     // their AP resist: a weapon whose armor piercing is higher ignores their armor; 0 or more
     [StarData] public int BoardingDefenseAPResist = 2;
     // the percent by which the AI's automatic troop design for a body must rate above the strongest premade design it can
-    // build for it, a race's or a mod's, before it builds the automatic one instead; 0 or more
+    // build for it, a race's or a mod's, before it builds the automatic one instead; 0 or more; unused while
+    // Empire.AutomaticTroopDesignsOn is false
     [StarData] public float AutomaticTroopDesignGain = 50f;
     // multiplies every ground HP the content files give, and the shields and healing of ground gear, as they load; 0.1 or more
     [StarData] public float GroundHPScale = 1f;

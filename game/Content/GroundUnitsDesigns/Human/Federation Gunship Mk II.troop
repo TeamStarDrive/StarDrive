@@ -1,6 +1,5 @@
 Version=5
 Name=Federation Gunship Mk II
 Troop=Federation Gunship
-Weapons=Photon Cannon + Multibarrel Cannon
+Weapons=Autocannon + Autocannon
 Gear=Ceramic Hull Plates + Repair Kit
-Ranges=Max

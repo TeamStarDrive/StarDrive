@@ -1,5 +1,6 @@
 Version=5
 Name=Pollop Root Crawler Mk I
 Troop=Pollop Root Crawler
-Weapons=Plasma Cannon
-Gear=Heavy Reactive Plates + Repair Kit
+Weapons=Autocannon
+Gear=Heavy Reactive Plates
+Ranges=Max

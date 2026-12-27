@@ -47,8 +47,11 @@ public class TroopDoctrineTests : StarDriveTest
     const string SavedShipDesign = "TEST_DocSavedCarrier";
     readonly Planet Home;
 
+    readonly bool AutomaticDesignsWereOn = Empire.AutomaticTroopDesignsOn;
+
     public TroopDoctrineTests()
     {
+        Empire.AutomaticTroopDesignsOn = true;
         LoadStarterShips(CarrierName);
         CreateUniverseAndPlayerEmpire();
         Home = AddHomeWorldToEmpire(new Vector2(200_000), Player);
@@ -66,6 +69,7 @@ public class TroopDoctrineTests : StarDriveTest
     [TestCleanup]
     public void RemoveTestContent()
     {
+        Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
         foreach (GameScreen screen in Universe.ScreenManager.Screens.ToArray())
             if (screen != Universe)
                 Universe.ScreenManager.RemoveScreen(screen);

@@ -1,5 +1,6 @@
 Version=5
 Name=Opteris Warrior Mk III
 Troop=Opteris Warrior
-Weapons=Hypervelocity Rifle; Hypervelocity Rifle; Rocket Launcher
-Gear=Heavy Personal Shield + Scope
+Weapons=Phasor Beam Rifle; Phasor Beam Rifle; Rocket Launcher
+Gear=Field Surgery Kit + Scope
+Ranges=Max

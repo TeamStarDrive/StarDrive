@@ -288,7 +288,7 @@ namespace Ship_Game
             if (!isPlayer)
                 return AITroopDesign(body ?? (ResourceManager.GetTroopDesign(mark, out TroopDesign marked) ? marked.Troop : null));
             if (body != null)
-                return AutomaticTroopDesign(body);
+                return OwnTroopDesign(body);
             return ResourceManager.GetTroopDesign(mark, out TroopDesign design) ? design : null;
         }
 

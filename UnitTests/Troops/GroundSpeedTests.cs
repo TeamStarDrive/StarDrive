@@ -36,8 +36,11 @@ public class GroundSpeedTests : StarDriveTest
     readonly int TankWeaponSlots, TankGearSlots;
     readonly float TankSpeed, MarineSpeed;
 
+    readonly bool AutomaticDesignsWereOn = Empire.AutomaticTroopDesignsOn;
+
     public GroundSpeedTests()
     {
+        Empire.AutomaticTroopDesignsOn = true;
         CreateUniverseAndPlayerEmpire();
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out TankBody), "setup: the Spider Tank");
@@ -51,6 +54,7 @@ public class GroundSpeedTests : StarDriveTest
     [TestCleanup]
     public void RestoreContent()
     {
+        Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
         TankBody.WeaponSlots = TankWeaponSlots;
         TankBody.GearSlots = TankGearSlots;
         TankBody.UnitSpeed = TankSpeed;

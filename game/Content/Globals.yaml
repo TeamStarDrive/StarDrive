@@ -51,7 +51,7 @@ Globals:
   BoardingDefenseArmor: 10 # armor taken off each boarder's hit, which is hard damage, as on a combat building; 0 or more
   BoardingDefenseAPResist: 2 # a boarder's weapon with higher armor piercing ignores their armor; 0 or more
   # gameplay: ground troops
-  AutomaticTroopDesignGain: 50 # percent by which the AI's automatic troop design for a body must rate above the strongest premade design it can build for it, a race's or a mod's, before it builds the automatic one instead; 0 or more
+  AutomaticTroopDesignGain: 50 # percent by which the AI's automatic troop design for a body must rate above the strongest premade design it can build for it, a race's or a mod's, before it builds the automatic one instead; 0 or more; unused while automatic troop designs are off in the code
   GroundHPScale: 1 # multiplies every ground HP the content files give as they load: troops' UnitHP, combat buildings' GroundHP, ground gear's shields, shield recharge and healing, and BoardingDefenseHPPerPoint; strength points, sickbay and planet healing and bombs keep their share; weapon damage and armor are not scaled; 0.1 or more; set it before a game starts, as squads and buildings in a save keep their HP
   ShieldPowerMultiplier: 1.0 # Global multiplier for Shields
   ProjectileHitpointsMultiplier: 1.0 # Global multiplier for Projectile Hit Points (mainly affects missiles)
