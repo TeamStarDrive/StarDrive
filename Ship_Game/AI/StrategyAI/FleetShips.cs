@@ -234,15 +234,15 @@ namespace Ship_Game.AI
 
         public void GetTroops(HashSet<Ship> results, int planetAssaultTroopsStrWanted, Planet landingOn)
         {
-            int troopsWanted = 1 + planetAssaultTroopsStrWanted / OwnerEmpire.GetTypicalTroopStrength();
+            float strengthWanted = planetAssaultTroopsStrWanted;
             foreach (Ship s in Ships)
             {
-                int troops = s.DesignRoleType == RoleType.Troop ? s.Carrier.PlanetAssaultCount : 0;
-                if (troops > 0 && (landingOn == null || !s.AllOurSquadsMayNotLandOn(landingOn)))
+                float strength = s.DesignRoleType == RoleType.Troop ? s.Carrier.PlanetAssaultStrength : 0f;
+                if (strength > 0f && (landingOn == null || !s.AllOurSquadsMayNotLandOn(landingOn)))
                 {
                     results.Add(s);
-                    troopsWanted -= troops;
-                    if (troopsWanted <= 0)
+                    strengthWanted -= strength;
+                    if (strengthWanted <= 0f)
                         break;
                 }
             }

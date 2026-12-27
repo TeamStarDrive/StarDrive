@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3927 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3928 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -610,6 +610,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   ordered to land there does not, going back to the nearest colony unless it is in a fleet, one whose war ends on
   its way keeps its squads aboard, and the combat screen's Land and Land All are grayed out there (3924), as is the
   planet list's Send Troops, while the planet panel shows none and a click where it would be sends nothing (3925).
+- The AI gathers troop ships for an invasion from its fleet pool until the strength of their squads, as they are,
+  reaches what the invasion asks (3928); its typical squad, its strongest body's in its standard loadout, sizes only
+  the least an invasion asks (2946).
 - A target's speed, its body's with what its weapons and pieces add, comes off every shot's hit chance, whether the
   target moves or not, as it is taking evasive action: off the weapon's own chance, before a piece's `HitChanceBonus`,
   the falloff with distance and the moving-fire penalty (3490, 3492). A guided weapon loses nothing, and neither does a
@@ -1939,7 +1942,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3788 | A: the galaxy runs play four sides, 20 galaxies of 1,500 turns each: this branch; with 3335 B, the AI's ship-technology check reading every type a technology has; with `AutomaticTroopDesignGain` 0, the AI building whichever design rates stronger, to see whether the race designs that lose their duels cost it planets; and Jupiter's `main` on its own galaxies, Saturn loading only its own save version, for planets, wars and losses. B left out Jupiter, C played this branch and 3335 B only (Gilad, 2026-12-25). |
 | 3789 | A: the galaxies are the probe's own, Medium, 5 AIs and Brutal with the player locked out, the locked-out race rotating through the eight galaxy by galaxy, so every race's designs are measured, the Terrans' too. B always locked out the Federation (Gilad, 2026-12-25). |
 | 3790 | A: the AI's building weapon picks count shield penetration against the shields of the enemies it has met, which settles 3524: since 4b2a the reference fight rolls it, so the squads' rating, the Doctrine and refits count it already. B left the building picks without it (Gilad, 2026-12-25). |
-| 3791 | A: the note that an AI kept fleet's troops aboard are rounded down (`MilitaryTask_KeptFleets.cs`) leaves 4c's list: the troops needed are a whole number, so taking off the troops aboard rounded down asks for what rounding the shortfall up asks, as gathering troops does since 4b2a, whose change only moved its loop's stop by less than a point. The extra squad the pool's troop pick always adds (`FleetShips.GetTroops`) waits for the probe's troops asked against landed (Gilad, 2026-12-25). |
+| 3791 | A: the note that an AI kept fleet's troops aboard are rounded down (`MilitaryTask_KeptFleets.cs`) leaves 4c's list: the troops needed are a whole number, so taking off the troops aboard rounded down asks for what rounding the shortfall up asks, as gathering troops does since 4b2a, whose change only moved its loop's stop by less than a point. The extra squad the pool's troop pick always adds (`FleetShips.GetTroops`) waits for the probe's troops asked against landed (Gilad, 2026-12-25). [3928: the pick gathers by real strength, with no extra squad.] |
 | 3792 | A crashed craft's wreck keeps its heavy smoke, 10 puffs a second half as large again, until the fight ends, where a vehicle's wreck thins to a wisp (3283) (Gilad, 2026-12-25). |
 | 3793 | Each crashed craft's wreck lies at its own angle, from -45 to 45 degrees about the point where it touches the ground, the same each time it is drawn (Gilad, 2026-12-25). |
 | 3794 | After the duels, one galaxy on this branch is played first, to catch problems early, then the 20-galaxy runs (Gilad, 2026-12-25). [Amended by 3918: five galaxies first.] |
@@ -2035,6 +2038,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3925 | Gilad: the planet list's Send Troops is grayed out on the planet of an empire the player is not at war with, ally or not, where it sent a troop ship that turned back, and the planet panel, which hides its Send Troops there, no longer sends one when the hidden button's place is clicked; both, and the combat screen's Land, ask `Empire.TroopsMayLandOn`, the owner nobody, the empire itself or one it is at war with. Found by 3924's review (2026-12-27). |
 | 3926 | Gilad's sheet paste of 2026-12-27 (baseline 2026-12-26c), written into the weapon XMLs: the Basic Cannon 10 soft, 25 hard and 3% critical hits; the Heavy Laser 25 soft and a fire delay of 2 s; the Plasma Cannon 6 soft and 1%; the Autocannon 12 soft and 4%; the Mass Driver 35 soft and 60 hard; the Remnant Pulse Cannon 15 soft; the Photon Cannon 40 soft and 80 hard; the Hypervelocity Cannon 43 soft, 75 hard and 7%; the Polaron Cannon 20 soft. Its armor and equipment speeds were already in the game files by 3890, the sheet's baseline predating them; the sheet is rebuilt on baseline 2026-12-27a. |
 | 3927 | Gilad: Capturing Ships splits in two, as rewritten for boarding by squads it ran to about 5,000 characters: Capturing Ships keeps ordering a boarding, the shuttles, boarding on its own, troops aboard and capture, and a new The Boarding Fight after it under Warfare takes boarding defense, the fight, the Intruders view and crew-killing weapons. Amends 3874 (2026-12-27). |
+| 3928 | Gilad: the AI gathers troop ships for an invasion until the strength of their squads, as they are, reaches what it asks, where it took one squad more than the strength asked over its typical squad, its strongest body's rating in that body's standard loadout. With the race designs it sends rating about a fifth under that, the second galaxy run found its invasions landing 67% of what they ask, against 85% in the first, while the share they win was not changed beyond chance (2026-12-27). |
 
 ## How ground combat worked before Saturn
 
@@ -3100,14 +3104,15 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   galaxies of 1,500 turns on four sides: this branch, with 3335 B, with `AutomaticTroopDesignGain` 0 and Jupiter's
   `main`, already played (3788), the locked-out race rotating through the eight (3789). Then the findings, each fix its
   own decision. 4b2a settled 3524 and most of the AI's balance notes from phase 5 under Open (3557): the rating counts
-  shield penetration, armor piercing against AP resist, armor, gear and shields. Still to weigh: the AI's typical squad
-  strength, which sizes its invasions, rating each body's default loadout by the formula
-  (`Empire.GetTypicalTroopStrength`); the average AP resist of the enemies met that the building picks and the reference
-  enemies compare with; the AI's `LeastTroopStrengthOffEnemyPlanets` of 40 now buying three squads, and the extra squad
-  the pool's troop pick always adds (3791); how long the AI's wounded squads on its planets wait to heal fully before
-  they launch, twice as long with the planet's 10 HP heal (3638); the race designs that lose their duels against the
-  automatic design while the rating calls them even (3916), and by race how often the automatic design wins; and the
-  AI's expected losses counting the planet's intercept chance where a troop ship faces 5 points more (3777).
+  shield penetration, armor piercing against AP resist, armor, gear and shields. Still to weigh: the average AP resist
+  of the enemies met that the building picks and the reference enemies compare with; the AI's
+  `LeastTroopStrengthOffEnemyPlanets` of 40 now buying three squads; how long the AI's wounded squads on its planets
+  wait to heal fully before they launch, twice as long with the planet's 10 HP heal (3638); the race designs that lose
+  their duels against the automatic design while the rating calls them even (3916), and by race how often the
+  automatic design wins; and the AI's expected losses counting the planet's intercept chance where a troop ship faces
+  5 points more (3777). The second run of this branch's side, after 3920-3926 on the same galaxies, found the AI's
+  invasions landing 67% of the strength they ask, against 85%: its troop pick counted squads of its typical strength
+  while the race designs it sends rate a fifth lower, so it gathers by their real strength now (3928).
 - [x] **4d. Performance** (3561), the phase 5 PR review's notes, on a full field of 35 squads a side, timed by
   `GroundFightPerformanceTests` (3870) and left as they are, none costing enough to change (3869):
   - Ground weapons and pieces looked up by name for every unit every tick (`Troop.SpeedOf`, `UnitWeapon`,

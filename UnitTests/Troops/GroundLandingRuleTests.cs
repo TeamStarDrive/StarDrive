@@ -432,10 +432,10 @@ public class GroundLandingRuleTests : StarDriveTest
         Assert.IsTrue(Player.HasFreeAttacker(), "while a squad there above its share is");
     }
 
-    Ship TroopShipOfTheAI(float share, float distance = 3000f)
+    Ship TroopShipOfTheAI(float share, float distance = 3000f, string body = "Wyvern")
     {
         Ship ship = SpawnShip(Enemy.data.DefaultTroopShip, Enemy, Homeworld.Position + new Vector2(Homeworld.Radius + distance, 0f));
-        Troop troop = ResourceManager.CreateTroop("Wyvern", Enemy);
+        Troop troop = ResourceManager.CreateTroop(body, Enemy);
         Wound(troop, share);
         troop.LandOnShip(ship);
         return ship;
@@ -454,6 +454,27 @@ public class GroundLandingRuleTests : StarDriveTest
 
         Assert.IsFalse(gathered.Contains(wounded), "the wounded squad's troop ship is passed over");
         Assert.IsTrue(gathered.Contains(healthy), "for one whose squad may land");
+    }
+
+    [TestMethod]
+    public void TheAIGathersTroopShipsForAnInvasionUntilTheirSquadsRealStrengthReachesWhatItAsks()
+    {
+        string body = Enemy.GetUnlockedTroops().MaxBy(t => t.StrengthFor(Enemy)).Name;
+        Ship first = TroopShipOfTheAI(0.6f, distance: 3000f, body);
+        Ship second = TroopShipOfTheAI(0.6f, distance: 30_000f, body);
+        Ship third = TroopShipOfTheAI(0.6f, distance: 60_000f, body);
+        Ship spare = TroopShipOfTheAI(1f, distance: 90_000f, body);
+        float each = first.GetOurTroopStrength(maxTroops: 1);
+        int asked = (int)(2f * each) + 1;
+        AssertEqual(2, 1 + asked / Enemy.GetTypicalTroopStrength(), "setup: counting squads of its typical strength would take two");
+        Assert.IsTrue(3f * each >= asked, "setup: three of its wounded squads reach the ask");
+        var pool = new FleetShips(Enemy, new Array<Ship> { first, second, third, spare });
+
+        Array<Ship> gathered = pool.ExtractTroops(asked, Homeworld);
+
+        Assert.IsTrue(gathered.Contains(first) && gathered.Contains(second) && gathered.Contains(third),
+                      "two wounded squads fall short of the ask, so a third troop ship comes too (3928)");
+        Assert.IsFalse(gathered.Contains(spare), "and none once their strength reaches it");
     }
 
     [TestMethod]
