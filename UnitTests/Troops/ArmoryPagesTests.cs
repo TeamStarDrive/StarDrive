@@ -253,7 +253,7 @@ public class ArmoryPagesTests : StarDriveTest
         Assert.IsFalse(doctrine.ExecutingForTesting, "and lights Execute's rule again");
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(ArmoryPage.BuildingWeapons)]
     [DataRow(ArmoryPage.TroopDoctrine)]
     public void TheTopBarOnAPageLeavesTheArmoryForTheScreenItOpens(ArmoryPage page)
