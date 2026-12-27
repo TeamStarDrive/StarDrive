@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3928 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3930 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -463,6 +463,11 @@ A tech unlocks pieces as it unlocks ground weapons:
   delay (3523, 3528, 3531); the Building weapons page and the automatic picks rate weapons at their own fire delay.
 - In a fight a combat building that has lost HP shows a health bar in its owner's color under it (3527).
 - `DefaultGroundWeapon`: what its slots fire while the owner has no ground weapon that fits a building (2918 A).
+- An AI colony, or a player's with the governor's ground defense on, builds the combat building that scores the most
+  for its cost among those whose upkeep fits the colony's ground defense budget, one at a time: its ground strength by
+  the formula at full health, its planetary shield strength, 20 for each point of its intercept chance, 50 if it
+  trains infantry, its defense ships by role and a tenth of its space weapon's offense, the score of before phase 3
+  with its new parts (3929). The Ion Cannon costs 0.2 a turn, where it cost nothing and so always fit (3930).
 - Only vehicle weapons fit a building slot (3113, 3150). Each empire sets each slot number for all its combat
   buildings; a building with two slots fires slots 1 and 2 (2904). There are as many slots as the game's largest
   building has weapon slots, at most five, 4 in vanilla, the Capital City's and the Planet Fortification's (3534); a
@@ -2039,6 +2044,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3926 | Gilad's sheet paste of 2026-12-27 (baseline 2026-12-26c), written into the weapon XMLs: the Basic Cannon 10 soft, 25 hard and 3% critical hits; the Heavy Laser 25 soft and a fire delay of 2 s; the Plasma Cannon 6 soft and 1%; the Autocannon 12 soft and 4%; the Mass Driver 35 soft and 60 hard; the Remnant Pulse Cannon 15 soft; the Photon Cannon 40 soft and 80 hard; the Hypervelocity Cannon 43 soft, 75 hard and 7%; the Polaron Cannon 20 soft. Its armor and equipment speeds were already in the game files by 3890, the sheet's baseline predating them; the sheet is rebuilt on baseline 2026-12-27a. |
 | 3927 | Gilad: Capturing Ships splits in two, as rewritten for boarding by squads it ran to about 5,000 characters: Capturing Ships keeps ordering a boarding, the shuttles, boarding on its own, troops aboard and capture, and a new The Boarding Fight after it under Warfare takes boarding defense, the fight, the Intruders view and crew-killing weapons. Amends 3874 (2026-12-27). |
 | 3928 | Gilad: the AI gathers troop ships for an invasion until the strength of their squads, as they are, reaches what it asks, where it took one squad more than the strength asked over its typical squad, its strongest body's rating in that body's standard loadout. With the race designs it sends rating about a fifth under that, the second galaxy run found its invasions landing 67% of what they ask, against 85% in the first, while the share they win was not changed beyond chance (2026-12-27). |
+| 3929 | Gilad: an AI colony's combat building pick scores each building whole again, for its cost: its ground strength by the formula at full health, its planetary shield strength, 20 for each point of its intercept chance, 50 if it trains infantry, its defense ships by role (3 a drone, 5 a fighter, 10 a corvette, 20 a frigate, 50 any other) and a tenth of its space weapon's offense, as before phase 3, whose change of 2026-12-12 dropped the ground stats and the landing injuries and left only the space offense, so the AI never built a combat building with no space weapon. The ground part is the formula strength, as the reference-fight rating saturates late; the intercept chance takes the landing injuries' 20. The pick still spends the ground defense budget, the colony's defense money times its habitable share times 0.25, 0.3 for a Core colony or 0.5 for a Military one; orbitals spend the rest (2026-12-28). |
+| 3930 | Gilad: the Ion Cannon's upkeep is 0.2 a turn, where it had none, so it fit every ground defense budget and a colony could keep adding them (2026-12-28). |
 
 ## How ground combat worked before Saturn
 
@@ -3112,7 +3119,10 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   automatic design wins; and the AI's expected losses counting the planet's intercept chance where a troop ship faces
   5 points more (3777). The second run of this branch's side, after 3920-3926 on the same galaxies, found the AI's
   invasions landing 67% of the strength they ask, against 85%: its troop pick counted squads of its typical strength
-  while the race designs it sends rate a fifth lower, so it gathers by their real strength now (3928).
+  while the race designs it sends rate a fifth lower, so it gathers by their real strength now (3928). Its landing
+  craft were shot down 2.2% of the time: since phase 3 the AI scored its combat buildings by their space weapons
+  alone, so it never built the Planet Fortification, the Planetary Shield or the Military Outpost, which have none,
+  and took the Ion Cannon, free to keep, over the Gun Emplacement; it scores them whole again (3929, 3930).
 - [x] **4d. Performance** (3561), the phase 5 PR review's notes, on a full field of 35 squads a side, timed by
   `GroundFightPerformanceTests` (3870) and left as they are, none costing enough to change (3869):
   - Ground weapons and pieces looked up by name for every unit every tick (`Troop.SpeedOf`, `UnitWeapon`,

@@ -36,6 +36,8 @@ public class GroundWeaponTests : StarDriveTest
         FieldSetup.GiveHarmlessReferenceEnemies(Player);
     }
 
+    Building TestBuilding;
+
     [TestCleanup]
     public void RemoveTestWeapons()
     {
@@ -43,6 +45,28 @@ public class GroundWeaponTests : StarDriveTest
         ResourceManager.RemoveGroundWeaponForTesting(Cannon);
         ResourceManager.RemoveGroundGearForTesting(Piece);
         FieldSetup.RemoveHarmlessReferenceGun();
+        if (TestBuilding != null)
+            ResourceManager.RemoveBuildingForTesting(TestBuilding);
+    }
+
+    [TestMethod]
+    public void TheAIRatesACombatBuildingByItsGroundStrengthShieldAndInterceptionAsWellAsItsSpaceWeapon()
+    {
+        TestBuilding = ResourceManager.GetBuildingTemplate("Bunker").Clone();
+        TestBuilding.Name = "TEST_GroundDefense";
+        TestBuilding.InterceptChance = 0f;
+        TestBuilding.PlanetaryShieldStrengthAdded = 0f;
+        ResourceManager.AddBuildingForTesting(TestBuilding);
+        Assert.IsTrue(TestBuilding.IsMilitary && !TestBuilding.IsWeapon, "setup: a combat building with no space weapon");
+        float Rated() => ResourceManager.CreateBuilding(Homeworld, TestBuilding).MilitaryStrength;
+
+        float ground = Rated();
+        AssertGreaterThan(ground, 0f, "its ground strength rates it, where only a space weapon did (3929)");
+        TestBuilding.InterceptChance = 20f;
+        float intercepting = Rated();
+        AssertGreaterThan(intercepting, ground, "an intercept chance adds to it");
+        TestBuilding.PlanetaryShieldStrengthAdded = 300f;
+        AssertGreaterThan(Rated(), intercepting, "and so does a planetary shield");
     }
 
     IWeaponTemplate Picked() => Player.AutomaticBuildingWeapon(0);

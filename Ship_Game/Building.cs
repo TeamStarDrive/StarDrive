@@ -615,10 +615,36 @@ namespace Ship_Game
 
         public void CalcMilitaryStrength(Planet p)
         {
+            float score = 0f;
+            if (IsMilitary)
+            {
+                score += FormulaGroundStrength(p?.Owner, p?.Level ?? 0, fullHealth: true);
+                score += PlanetaryShieldStrengthAdded;
+                score += ActualInterceptChance * 20f;
+                if (AllowInfantry)
+                    score += 50f;
+                score += DefenseShipScore();
+            }
+
             if (IsWeapon && Offense == 0f)
                 UpdateOffense(p);
 
-            MilitaryStrength = Offense * 0.1f;
+            MilitaryStrength = score + Offense * 0.1f;
+        }
+
+        float DefenseShipScore()
+        {
+            if (DefenseShipsCapacity <= 0 || DefenseShipsRole == RoleName.disabled)
+                return 0f;
+            float perShip = DefenseShipsRole switch
+            {
+                RoleName.drone    => 3f,
+                RoleName.fighter  => 5f,
+                RoleName.corvette => 10f,
+                RoleName.frigate  => 20f,
+                _                 => 50f,
+            };
+            return perShip * DefenseShipsCapacity;
         }
         
         // Calculate the actual ShipRepair of this building after applying bonuses

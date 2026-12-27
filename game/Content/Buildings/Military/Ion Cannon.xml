@@ -3,6 +3,7 @@
   <Icon>ioncannon</Icon>
   
   <Cost>75</Cost>
+  <Maintenance>0.2</Maintenance>
   
   <GroundHP>1600</GroundHP>
   <Attackable>true</Attackable>
