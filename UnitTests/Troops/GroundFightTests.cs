@@ -389,6 +389,7 @@ public class GroundFightTests : StarDriveTest
             TakeOffPieces(unit);
             unit.HP = 1000f;
         }
+        raiders.UnitSpeed = 0f;
         TroopUnit doomed = raiders.Units[0];
         doomed.HP = 20f;
         for (int slot = 0; slot < b.GroundSlots; ++slot)
