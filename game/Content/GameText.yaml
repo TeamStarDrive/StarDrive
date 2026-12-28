@@ -22110,6 +22110,48 @@ CouldNotPlaceThisHabitat:
  SPA: "No se pudo colocar este hábitat porque su planeta ya no es tuyo.\nSe ha reembolsado su coste en créditos"
  UKR: "Не вдалося розмістити цю житлову споруду, оскільки планета вам більше не належить.\nЇї вартість у кредитах повернуто"
  PTB: "Não foi possível posicionar este habitat porque o planeta não é mais seu.\nCusto em créditos do habitat reembolsado"
+HabitatRole:
+ Id: 7638
+ ENG: "Habitat"
+ RUS: "Жилое сооружение"
+ SPA: "Hábitat"
+ UKR: "Житлова споруда"
+ PTB: "Habitat"
+HabitatPopulationBonus:
+ Id: 7639
+ ENG: "Population Bonus"
+ RUS: "Бонус населения"
+ SPA: "Bonificación de población"
+ UKR: "Бонус населення"
+ PTB: "Bônus de população"
+HabitatHousing:
+ Id: 7640
+ ENG: "Housing"
+ RUS: "Жильё"
+ SPA: "Vivienda"
+ UKR: "Житло"
+ PTB: "Moradia"
+HabitatFoodLabel:
+ Id: 7641
+ ENG: "Food"
+ RUS: "Еда"
+ SPA: "Comida"
+ UKR: "Їжа"
+ PTB: "Comida"
+HabitatCreditsLabel:
+ Id: 7642
+ ENG: "Credits"
+ RUS: "Кредиты"
+ SPA: "Créditos"
+ UKR: "Кредити"
+ PTB: "Créditos"
+HabitatResearchLabel:
+ Id: 7643
+ ENG: "Research"
+ RUS: "Исследования"
+ SPA: "Investigación"
+ UKR: "Дослідження"
+ PTB: "Pesquisa"
 UIScaleBelowSupportedTip:
  Id: 7676
  ENG: "At this resolution a UI Scale of {0}x lays the screens out as if the display were {1}x{2}, but they are made for at least {3}x{4}, so some may be cramped or overlap."
@@ -25914,4 +25956,4 @@ CodexExpansionOrbitalHabitatsShort:
  ENG: "Stations that add population, food, credits or research to the planet they orbit"
 CodexExpansionOrbitalHabitatsText:
  Id: 100306
- ENG: "The standard game has no habitat modules; only mods add them.\n\n<color=Caption>What a habitat is</color>A station or platform carrying a habitat module is an orbital habitat. A module can raise max population and give food, credits (taxed like a building's income) or research per turn. Every habitat module on a design adds its bonuses to the others'. A shipyard, research station or mining station never counts as a habitat, even with a habitat module.\n\n<color=Caption>What it gives</color>Each of your habitats adds its bonuses to the planet it orbits, as a building's flat bonuses would. Another empire's habitat in your orbit gives you nothing.\n\n<color=Caption>Limits</color>\n<li>At most 2 of your habitats per planet by default, built or on the way (Globals.yaml MaxHabitatsPerPlanet, 1 to 10).</li>\n<li>Globals.yaml can also cap what all of a planet's habitats together add, one cap per bonus (MaxHabitatPopPerPlanet, MaxHabitatFoodPerPlanet, MaxHabitatCreditsPerPlanet, MaxHabitatResearchPerPlanet; 0 for no cap).</li>\n<li>Habitats are built only at your own colonies, never at an unowned planet or in open space.</li>\n<li>A refit keeps a habitat a habitat: a platform cannot be refit into one, nor a habitat into a defense design.</li>\n\n<color=Caption>Capture and loss</color>A habitat is boarded, and taken by rebels, like any other station. A captured habitat stops giving its bonus at once: the food, credits and research go straight away, and the planet's extra people leave a little each turn, as from any planet above its ceiling. While another empire holds it in your orbit, your governor handles it like any foreign orbital and may remove it; board it back first and the bonus returns. A habitat is destroyed when its planet is left with no owner.\n\n<color=Caption>The governor</color>Governed colonies build habitats on their own once nearly full, and pay their upkeep from the civilian budget; see Colony Governor."
+ ENG: "The standard game has no habitat modules; only mods add them.\n\n<color=Caption>What a habitat is</color>A station or platform carrying a habitat module is an orbital habitat. A module can raise max population and give food, credits (taxed like a building's income) or research per turn. Every habitat module on a design adds its bonuses to the others'. A shipyard, research station or mining station never counts as a habitat, even with a habitat module.\n\n<color=Caption>Habitat hulls</color>A mod can give a hull the role Habitat. It plays as a platform, but the shipyard lists it under Habitat, and it takes the modules a platform takes plus every habitat module, so a mod can keep its habitat modules off ordinary platforms and stations. While you design a habitat, the stats list shows what it adds to its planet, and the module list sorts habitat modules under Housing, Food, Credits and Research.\n\n<color=Caption>What it gives</color>Each of your habitats adds its bonuses to the planet it orbits, as a building's flat bonuses would. Another empire's habitat in your orbit gives you nothing.\n\n<color=Caption>Limits</color>\n<li>At most 2 of your habitats per planet by default, built or on the way (Globals.yaml MaxHabitatsPerPlanet, 1 to 10).</li>\n<li>Globals.yaml can also cap what all of a planet's habitats together add, one cap per bonus (MaxHabitatPopPerPlanet, MaxHabitatFoodPerPlanet, MaxHabitatCreditsPerPlanet, MaxHabitatResearchPerPlanet; 0 for no cap).</li>\n<li>Habitats are built only at your own colonies, never at an unowned planet or in open space.</li>\n<li>A refit keeps a habitat a habitat: a platform cannot be refit into one, nor a habitat into a defense design.</li>\n\n<color=Caption>Capture and loss</color>A habitat is boarded, and taken by rebels, like any other station. A captured habitat stops giving its bonus at once: the food, credits and research go straight away, and the planet's extra people leave a little each turn, as from any planet above its ceiling. While another empire holds it in your orbit, your governor handles it like any foreign orbital and may remove it; board it back first and the bonus returns. A habitat is destroyed when its planet is left with no owner.\n\n<color=Caption>The governor</color>Governed colonies build habitats on their own once nearly full, and pay their upkeep from the civilian budget; see Colony Governor."

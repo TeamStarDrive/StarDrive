@@ -172,7 +172,7 @@ namespace Ship_Game
         {
             if (Player.IsModuleUnlocked(template.UID))
             {
-                if (IsModuleAvailableForHullRole(Screen.CurrentHull.Role, template))
+                if (IsModuleAvailableForHull(Screen.CurrentHull, template))
                 {
                     m = Screen.CreateModuleListItem(template);
                     return true;
@@ -269,11 +269,31 @@ namespace Ship_Game
             }
         }
 
+        // a habitat module goes under the heading of the first bonus it gives
+        public static GameText HabitatCategoryOf(ShipModule m)
+        {
+            if (m.MaxPopIncrease > 0)         return GameText.HabitatHousing;
+            if (m.PlusFlatFoodAmount > 0)     return GameText.HabitatFoodLabel;
+            if (m.Income > 0)                 return GameText.HabitatCreditsLabel;
+            if (m.PlusFlatResearchAmount > 0) return GameText.HabitatResearchLabel;
+            return 0;
+        }
+
         void AddSpecialCategories()
         {
-            foreach (ShipModule m in SortedModules)
+            Array<ShipModule> modules = SortedModules;
+            GameText[] habitatHeadings = { GameText.HabitatHousing, GameText.HabitatFoodLabel,
+                                           GameText.HabitatCreditsLabel, GameText.HabitatResearchLabel };
+            foreach (GameText heading in habitatHeadings) // the habitat headings first, in this order
+                foreach (ShipModule m in modules)
+                    if (m.ModuleType == ShipModuleType.Special && HabitatCategoryOf(m) == heading)
+                        AddCategoryItem((int)heading, Localizer.Token(heading), m);
+
+            foreach (ShipModule m in modules)
             {
                 ShipModuleType type = m.ModuleType;
+                if (type == ShipModuleType.Special && HabitatCategoryOf(m) != 0)
+                    continue;
                 if (type == ShipModuleType.Troop    || type == ShipModuleType.Colony      ||
                     type == ShipModuleType.Command  || type == ShipModuleType.Storage     ||
                     type == ShipModuleType.Hangar   || type == ShipModuleType.Sensors     ||
@@ -281,6 +301,17 @@ namespace Ship_Game
                     type == ShipModuleType.Ordnance || type == ShipModuleType.Construction)
                     AddCategoryItem((int)type, type.ToString(), m);
             }
+        }
+
+        public static bool IsModuleAvailableForHull(ShipHull hull, ShipModule mod)
+        {
+            return hull.IsHabitatHull ? FitsHabitatHull(mod) : IsModuleAvailableForHullRole(hull.Role, mod);
+        }
+
+        // a habitat hull takes what a platform takes, and its habitat modules even when platforms may not
+        public static bool FitsHabitatHull(ShipModule mod)
+        {
+            return mod.HabitatModule && (mod.PlatformModule || mod.IsHabitatModule);
         }
 
         static bool IsModuleAvailableForHullRole(RoleName role, ShipModule mod)

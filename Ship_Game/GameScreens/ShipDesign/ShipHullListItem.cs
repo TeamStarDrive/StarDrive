@@ -34,7 +34,7 @@ namespace Ship_Game
 
                 batch.DrawString(Fonts.Arial12Bold, Hull.VisibleName, X + h + 6, Y + 2);
 
-                string role = Localizer.GetRole(Hull.Role, Player);
+                string role = Hull.RoleText(Player);
                 batch.DrawString(Fonts.Arial8Bold, role, X + h + 8, Y + 16, Color.Orange);
             }
         }

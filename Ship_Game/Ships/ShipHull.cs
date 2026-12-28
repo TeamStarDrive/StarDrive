@@ -44,6 +44,9 @@ namespace Ship_Game.Ships
         public string ModelPath; // "Model/Ships/Terran/Shuttle/ship08"
 
         public RoleName Role = RoleName.fighter;
+        // Role=Habitat in the .hull file: plays as a platform, but takes only the modules allowed on habitats
+        public bool IsHabitatHull;
+        public const string HabitatRoleName = "Habitat";
         public string SelectIcon = "";
         public bool Animated;
         public bool IsShipyard;
@@ -744,6 +747,19 @@ namespace Ship_Game.Ships
         {
         }
 
+        void ParseRole(string val)
+        {
+            IsHabitatHull = val.Equals(HabitatRoleName, StringComparison.OrdinalIgnoreCase);
+            if (IsHabitatHull)
+                Role = RoleName.platform;
+            else
+                Enum.TryParse(val, out Role);
+        }
+
+        // the role shown in the shipyard's hull and design lists
+        public string RoleText(Empire player)
+            => IsHabitatHull ? Localizer.Token(GameText.HabitatRole) : Localizer.GetRole(Role, player);
+
         // LEGACY: convert old ShipData hulls into new .hull
         public ShipHull(LegacyShipData sd)
         {
@@ -837,7 +853,7 @@ namespace Ship_Game.Ships
                             break;
                         case "HullName":   HullName = val; break;
                         case "VisibleName": VisibleName = val; break;
-                        case "Role":       Enum.TryParse(val, out Role); break;
+                        case "Role":       ParseRole(val); break;
                         case "ModName":    ModName = val; break;
                         case "Description":Description = val; break;
                         case "Style":      Style = val; break;
@@ -978,7 +994,7 @@ namespace Ship_Game.Ships
             sw.Write("Version", Version);
             sw.Write("HullName", HullName);
             sw.Write("VisibleName", VisibleName);
-            sw.Write("Role", Role);
+            sw.Write("Role", IsHabitatHull ? HabitatRoleName : Role.ToString());
             sw.Write("ModName", ModName);
             sw.Write("Style", Style);
             sw.Write("Description", Description);

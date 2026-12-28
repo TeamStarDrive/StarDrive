@@ -125,6 +125,12 @@ namespace Ship_Game.GameScreens.ShipDesign
             Val(Ds.RefiningTime, GT.MiningStationRefiningTimeStat, GT.MiningStationRefiningTimeStatTip,
                 Tint.No, Color.White, vis: Ds.RefinesResources, col: ColGreater(ShipResupply.NumTurnsForGoodRefiningSupply-0.01f));
 
+            // the habitat's totals for the planet it orbits; max population in billions, as in the module tooltip
+            ValNZ(() => S.ShipData.HabitatMaxPopIncrease / 1000f, GT.HabitatPopulationBonus, GT.HabitatPopulationTip, Tint.No, good);
+            ValNZ(() => S.ShipData.HabitatFood, GT.HabitatFoodLabel, GT.HabitatFoodTip, Tint.No, good);
+            ValNZ(() => S.ShipData.HabitatCredits, GT.HabitatCreditsLabel, GT.HabitatCreditsTip, Tint.No, good);
+            ValNZ(() => S.ShipData.HabitatResearch, GT.HabitatResearchLabel, GT.HabitatResearchTip, Tint.No, good);
+
             ValNZ(() => Ds.Strength, GT.Strength, GT.TT_ShipOffense);
             ValNZ(() => Ds.RelativeStrength, GT.RelativeStrength, GT.TT_RelativeStrength);
         }

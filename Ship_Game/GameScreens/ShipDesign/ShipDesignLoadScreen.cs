@@ -376,7 +376,7 @@ namespace Ship_Game.GameScreens.ShipDesign
 
                 foreach (Ship ship in ships)
                 {
-                    string role = Localizer.GetRole(ship.DesignRole, Screen.Player);
+                    string role = ship.BaseHull.IsHabitatHull ? ship.BaseHull.RoleText(Screen.Player) : Localizer.GetRole(ship.DesignRole, Screen.Player);
                     if (!shipsByRole.TryGetValue(role, out Array<Ship> roleShips))
                     {
                         shipsByRole[role] = roleShips = new Array<Ship>();

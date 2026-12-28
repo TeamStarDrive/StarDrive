@@ -6444,6 +6444,18 @@ namespace Ship_Game
         HabitatResearchTip = 7636,
         /// <summary>Could not place this habitat since its planet is no longer yours. Habitat's credit cost refunded</summary>
         CouldNotPlaceThisHabitat = 7637,
+        /// <summary>Habitat</summary>
+        HabitatRole = 7638,
+        /// <summary>Population Bonus</summary>
+        HabitatPopulationBonus = 7639,
+        /// <summary>Housing</summary>
+        HabitatHousing = 7640,
+        /// <summary>Food</summary>
+        HabitatFoodLabel = 7641,
+        /// <summary>Credits</summary>
+        HabitatCreditsLabel = 7642,
+        /// <summary>Research</summary>
+        HabitatResearchLabel = 7643,
         /// <summary>At this resolution a UI Scale of {0}x lays the screens out as if the display were {1}x{2}, but they are made for at least {3}x{4}, so some may be cramped or overlap.</summary>
         UIScaleBelowSupportedTip = 7676,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>

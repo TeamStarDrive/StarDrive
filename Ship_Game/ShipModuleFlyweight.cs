@@ -33,6 +33,7 @@ namespace Ship_Game.Gameplay
         [StarData] public readonly bool FreighterModule  = true;
         [StarData] public readonly bool PlatformModule   = true;
         [StarData] public readonly bool StationModule    = true;
+        [StarData] public readonly bool HabitatModule    = true;
         [StarData] public readonly float SensorRange;
         [StarData] public readonly float MechanicalBoardingDefense;
         [StarData] public readonly float EMPProtection;
@@ -143,6 +144,7 @@ namespace Ship_Game.Gameplay
             FreighterModule             = s.FreighterModule;
             PlatformModule              = s.PlatformModule;
             StationModule               = s.StationModule;
+            HabitatModule               = s.HabitatModule;
             SensorRange                 = s.SensorRange;
             MechanicalBoardingDefense   = s.MechanicalBoardingDefense;
             EMPProtection               = s.EMPProtection;
@@ -260,6 +262,7 @@ namespace Ship_Game.Gameplay
         public bool FreighterModule  = true;
         public bool PlatformModule   = true;
         public bool StationModule    = true;
+        public bool HabitatModule    = true; // fits a Role=Habitat hull
         public float SensorRange;
         public float MechanicalBoardingDefense;
         public float EMPProtection;

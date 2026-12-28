@@ -23,6 +23,20 @@ Four module XML fields, named and measured like the building ones:
   design.
 - Every habitat module adds its bonuses to the others', as cargo or research modules do. A negative value adds nothing.
 
+## Habitat hulls
+
+- `Role=Habitat` in a `.hull` file makes a habitat hull. It plays as a platform everywhere (design role, build
+  rules, AI, planet bonuses, saves); only the shipyard treats it differently.
+- The shipyard lists habitat hulls, and the designs built on them, under their own "Habitat" heading.
+- A habitat hull takes a module when the module's `HabitatModule` is true (the default) and the module either fits a
+  platform (`PlatformModule`) or is a habitat module. To keep habitat modules off ordinary platforms and stations,
+  set `PlatformModule` and `StationModule` to false on them; to keep a platform module off habitat hulls, set its
+  `HabitatModule` to false.
+- While a habitat is designed, the stats list shows its Population Bonus (billions), Food, Credits and Research,
+  each only when above 0.
+- The module list's Special tab shows `Special` habitat modules first, under Housing, Food, Credits and Research
+  (by the first bonus each gives, in that order); any other `Special` module stays under Special.
+
 ## What it gives
 
 - Only the planet owner's own habitats count. Another empire's habitat in orbit gives nothing.
@@ -81,6 +95,8 @@ Habitats also take orbital room: they count toward the 27-orbital limit of a pla
 - 7633-7636: the ship designer tooltips. The labels reuse Max Population (1403), Food (161), Credits per turn (4369)
   and Research p/turn (4417).
 - 7637: the notice when a habitat is refunded because its planet is no longer its empire's.
+- 7638: the Habitat role name in the shipyard lists; 7639: the Population Bonus stat; 7640: the Housing heading;
+  7641-7643: Food, Credits and Research, both stat labels and module list headings.
 - 4228, 4231 (civilian budget) and 4230, 4233 (orbitals budget): reworded to say habitat upkeep is in the civilian
   figure, not the orbitals one.
 - Codex: the entry `expansion_orbital_habitats` (100304-100306), linked from the designer tooltips.
