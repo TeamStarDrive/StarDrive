@@ -140,6 +140,29 @@ public class ThreatMatrixTests : StarDriveTest
         AssertTrue(found, "Player must have a sensor node for its owned planet");
     }
 
+    // carriers launch their fighters from the parallel ship update, so ships of one empire can be created at once
+    [TestMethod]
+    public void ShipsCreatedOnManyThreadsAtOnceEachGetOneSensorNode()
+    {
+        var ships = new Ship[8][];
+        System.Threading.Tasks.Parallel.For(0, ships.Length, t =>
+        {
+            ships[t] = new Ship[100];
+            for (int i = 0; i < ships[t].Length; ++i)
+                ships[t][i] = Ship.CreateShipAtPoint(UState, SCOUT_NAME, Player, PlayerPlanet.Position + new Vector2(t*1000, i*100));
+        });
+
+        UState.Objects.Update(new(time: 1f));
+
+        var nodesOf = new Dictionary<Ship, int>();
+        foreach (Empire.InfluenceNode node in Player.SensorNodes)
+            if (node.Source is Ship ship)
+                nodesOf[ship] = nodesOf.TryGetValue(ship, out int count) ? count + 1 : 1;
+        foreach (Ship[] created in ships)
+            foreach (Ship ship in created)
+                AssertEqual(1, nodesOf.TryGetValue(ship, out int count) ? count : 0, "each ship created has one sensor node");
+    }
+
     [TestMethod]
     public void FindClusters_OfASingleEmpire()
     {
