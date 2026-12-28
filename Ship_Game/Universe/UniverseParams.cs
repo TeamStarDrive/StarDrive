@@ -86,7 +86,6 @@ public class UniverseParams
     [StarData] public bool DisableTechLeechWarning;
     [StarData] public bool PlayerHullColors; // off in a new game until the player takes a color other than the race's own
     [StarData(DefaultValue=true)] public bool OpponentHullColors = true; // a loaded game keeps it as saved; a new game starts it off (NewGame)
-    [StarData] bool SavedWithHullColors; // set as it is saved, so a game saved before the hull color boxes loads with both off
     [StarData] public bool PrioitizeProjectors;
     [StarData(DefaultValue=true)] public bool ShowAllDesigns = true;
     [StarData] public bool FilterOldModules;
@@ -100,9 +99,7 @@ public class UniverseParams
     [StarData] public bool DisableResearchStations;
     [StarData] public bool DisableMiningOps;
     [StarData(NoDefaults = true)] public bool DisableSalvageOps; // always written, as a load starts from the Globals flag
-    [StarData] bool SavedWithSalvageOps; // set as it is saved, so a game saved before salvage ops existed loads with them off
     [StarData(NoDefaults = true)] public bool DisableHullPlates; // always written, as a load starts from the Globals flag
-    [StarData] bool SavedWithHullPlates; // set as it is saved, so a game saved before the base game had hull plates keeps its ships in one piece
 
     // the Globals flags, vanilla's or a mod's, are hard switches: with one off its feature stays off whatever the rule option says
     public bool SalvageOps { get => !DisableSalvageOps && GlobalStats.Defaults.EnableSalvageOps; set => DisableSalvageOps = !value; }
@@ -114,15 +111,6 @@ public class UniverseParams
     public bool Infiltration { get => !UseLegacyEspionage; set => UseLegacyEspionage = !value; }
     public bool ResearchStations { get => !DisableResearchStations; set => DisableResearchStations = !value; }
     public bool MiningOps { get => !DisableMiningOps; set => DisableMiningOps = !value; }
-
-    [StarDataSerialize]
-    StarDataDynamicField[] OnSerialize()
-    {
-        SavedWithSalvageOps = true;
-        SavedWithHullColors = true;
-        SavedWithHullPlates = true;
-        return null;
-    }
 
     public bool DebugDisableShipLaunch; // Only for testing
 
@@ -146,25 +134,6 @@ public class UniverseParams
         DisableSalvageOps = !s.EnableSalvageOps;
         DisableHullPlates = !s.EnableHullPlates;
         EnableRandomizedAIFleetSizes = s.EnableRandomizedAIFleetSizes;
-    }
-
-    [StarDataDeserialized]
-    public void OnDeserialized()
-    {
-        // BUGFIX: if FTL modifiers become 0, then reset the defaults,
-        //         because if they are 0, the game would break
-        if (FTLModifier == 0f) FTLModifier = DefaultInSystemFTLModifier;
-        if (EnemyFTLModifier == 0f) EnemyFTLModifier = DefaultEnemyFTLModifier;
-
-        // a game saved before salvage ops existed keeps them off
-        if (!SavedWithSalvageOps)
-            DisableSalvageOps = true;
-
-        if (!SavedWithHullColors)
-            PlayerHullColors = OpponentHullColors = false;
-
-        if (!SavedWithHullPlates)
-            DisableHullPlates = true;
     }
 
     // drops a chosen opponent and the look picked for it, so choosing it again shows its race's own

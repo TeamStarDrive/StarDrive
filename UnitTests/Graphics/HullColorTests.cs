@@ -341,16 +341,6 @@ public class HullColorTests : StarDriveTest
         Assert.AreEqual(opponentsBox, loaded.P.OpponentHullColors, "and the opponents' box");
     }
 
-    [TestMethod]
-    public void AGameSavedBeforeTheHullColorBoxesLoadsWithBothOff()
-    {
-        var p = new UniverseParams(); // a load builds it, then sets the fields its save has
-        Assert.IsTrue(p.OpponentHullColors, "setup: built as a load builds it, the opponents' box is on");
-        p.OnDeserialized(); // a save from before the boxes has none of their fields
-        Assert.IsFalse(p.PlayerHullColors, "a game saved before them loads with the player's box off");
-        Assert.IsFalse(p.OpponentHullColors, "and the opponents' box off");
-    }
-
     // a chosen opponent plays in the color and flag picked for it, and dropping it drops them
     [TestMethod]
     public void AChosenOpponentPlaysInTheColorAndFlagPickedForIt()

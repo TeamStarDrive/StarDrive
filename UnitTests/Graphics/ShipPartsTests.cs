@@ -1261,15 +1261,6 @@ public class ShipPartsTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AGameSavedBeforeHullPlatesCameToTheBaseGameLoadsInOnePiece()
-    {
-        var p = new Ship_Game.Universe.UniverseParams(); // a load builds it as a new game does, then sets the fields its save has
-        Assert.IsTrue(p.HullPlates, "setup: built as for a new game, hull plates are on");
-        p.OnDeserialized(); // a save from before hull plates came to the base game has no mark of them
-        Assert.IsFalse(p.HullPlates, "a game saved before they came keeps its ships in one piece");
-    }
-
-    [TestMethod]
     public void AGameSavedWithHullPlatesLoadsWithThemAsTheyWere()
     {
         SetupGunboats();
