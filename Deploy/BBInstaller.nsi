@@ -7,10 +7,12 @@
 ; Project related helper defines
 !define PRODUCT_PUBLISHER   "Mod by The BlackBox Team"
 !define LAUNCHER            "StarDrive.exe"
-; Jupiter writes to its own registry key (was "Software\StarDrive" through Mars 1.51).
-; This keeps Jupiter installs partitioned from Mars: a 1.51 user running the Jupiter
+; Jupiter wrote to its own registry key (was "Software\StarDrive" through Mars 1.51).
+; This keeps the 64-bit installs partitioned from Mars: a 1.51 user running this
 ; installer doesn't have their Mars-line registry overwritten, and the Mars-patch
 ; installer (which still reads Software\StarDrive) continues to find the Mars install.
+; Saturn installs over Jupiter (2991), so it keeps Jupiter's key and folder; the
+; "Version" value tells a patch which line the install is on.
 !define REGPATH             "Software\StarDrivePlus64"
 Name "${PRODUCT_NAME} ${PRODUCT_VERSION}"
 OutFile "upload/${INSTALLER_NAME}_${PRODUCT_VERSION}.exe"
@@ -74,35 +76,50 @@ VIAddVersionKey /LANG=${LANG_ENGLISH} "FileDescription" "StarDrive BlackBox Inst
 VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "${PRODUCT_VERSION}"
 
 Var STEAMDIR ; Steam install of StarDrive (AppID 220660), if any
-Var PREVDIR  ; previous Jupiter install dir
+Var PREVDIR  ; previous 64-bit BlackBox install dir (Jupiter or Saturn)
+!ifdef IS_PATCH
+    Var PREVVER  ; the version that install last recorded
+!endif
 Function .onInit
         !ifndef IS_PATCH
             Call RequireStarDriveFromSteam
         !endif
-        ; ----- Existing Jupiter install? Re-use that path. -----
-        ; Read prior install path from the Jupiter-line registry key only. We deliberately
+        ; ----- Existing 64-bit BlackBox install? Re-use that path. -----
+        ; Read prior install path from the 64-bit line's registry key only. We deliberately
         ; do NOT fall back to the Mars-line key (Software\StarDrive) — the Mars-patch
         ; installer keeps reading Software\StarDrive, so we want them partitioned.
         ; See migration-plan-phase5.md §5.1.A step 3 for the rationale.
         ReadRegStr $PREVDIR HKLM ${REGPATH} InstallPath
-        IfFileExists "$PREVDIR\${LAUNCHER}" UseJupiterPath 0
-        Goto NoJupiter
-    UseJupiterPath:
+        IfFileExists "$PREVDIR\${LAUNCHER}" UsePrevPath 0
+        Goto NoPrevInstall
+    UsePrevPath:
         StrCpy $INSTDIR $PREVDIR
+        ; A patch is a delta against its own major (3982): one run over another line's
+        ; install, as a Saturn patch over Jupiter, would leave a half-and-half install.
+        ; The major.minor of the version the install recorded must match the patch's.
+        !ifdef IS_PATCH
+            ReadRegStr $PREVVER HKLM ${REGPATH} Version
+            StrCpy $0 $PREVVER 5
+            StrCpy $1 "${PRODUCT_VERSION}" 5
+            StrCmp $0 $1 Done 0
+            MessageBox MB_OK|MB_ICONSTOP \
+                "This is a patch installer for ${LINE_NAME} ${PRODUCT_VERSION}, but the BlackBox install found at$\r$\n$PREVDIR$\r$\nis version $PREVVER.$\r$\n$\r$\nPlease install the ${LINE_NAME} major release first, then run this patch.$\r$\n$\r$\nDownload from: https://github.com/TeamStarDrive/StarDrive/releases"
+            Abort
+        !endif
         Goto Done
 
-    NoJupiter:
+    NoPrevInstall:
         ; Patch installers are incremental deltas — they ship only files that changed
         ; since the major's Release.txt baseline, so overlaying one on a vanilla/Steam
-        ; folder leaves the install in a broken half-Jupiter half-vanilla state. Refuse
-        ; to run if no existing Jupiter major install was found.
+        ; folder leaves the install in a broken half-BlackBox half-vanilla state. Refuse
+        ; to run if no existing major install was found.
         !ifdef IS_PATCH
             MessageBox MB_OK|MB_ICONSTOP \
-                "This is a patch installer for an existing BlackBox Jupiter install, but no Jupiter install was found.$\r$\n$\r$\nPlease install the BlackBox Jupiter major release first, then run this patch.$\r$\n$\r$\nDownload from: https://github.com/TeamStarDrive/StarDrive/releases"
+                "This is a patch installer for an existing ${LINE_NAME} install, but no BlackBox install was found.$\r$\n$\r$\nPlease install the ${LINE_NAME} major release first, then run this patch.$\r$\n$\r$\nDownload from: https://github.com/TeamStarDrive/StarDrive/releases"
             Abort
         !endif
 
-        ; ----- No Jupiter install. Probe for a Steam install of StarDrive (AppID 220660). -----
+        ; ----- No BlackBox install. Probe for a Steam install of StarDrive (AppID 220660). -----
         ; Steam writes a per-app uninstall registry entry whose InstallLocation
         ; points at the actual game folder regardless of which library drive
         ; it's on. Far simpler than parsing libraryfolders.vdf.
@@ -115,12 +132,12 @@ Function .onInit
         ; SetRegView 64 around the read accesses the 64-bit view directly;
         ; SetRegView 32 restores the redirector for the Section's HKLM writes
         ; below, which need to land in the 32-bit view to match Mars-line
-        ; convention and the Jupiter REGPATH lookup at the top of .onInit.
+        ; convention and the REGPATH lookup at the top of .onInit.
         ;
         ; Caveats the user must accept (in the MessageBox below):
         ;   - Disable Steam auto-update for StarDrive — Steam's depot manifest
         ;     is vanilla StarDrive 15b (the original 2013 publisher build, NOT
-        ;     BlackBox/Mars), so any Steam sync overwrites Jupiter back to
+        ;     BlackBox/Mars), so any Steam sync overwrites BlackBox back to
         ;     stock 15b without warning.
         ;   - Never run "Verify Integrity of Game Files" — same depot:
         ;     restores vanilla 15b. BlackBox isn't on Steam at all.
@@ -135,7 +152,7 @@ Function .onInit
         StrCmp $STEAMDIR "" SetDefaultPath
         IfFileExists "$STEAMDIR\${LAUNCHER}" 0 SetDefaultPath
         MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 \
-            "Steam install of StarDrive detected at:$\r$\n$STEAMDIR$\r$\n$\r$\nInstall Jupiter 1.60 there so Steam keeps tracking your playtime?$\r$\n$\r$\nIMPORTANT — Steam's StarDrive depot is vanilla 15b (the original 2013 build, NOT BlackBox). To avoid Steam wiping Jupiter back to stock 15b:$\r$\n  - Disable auto-updates for StarDrive in Steam (Properties -> Updates)$\r$\n  - Never run 'Verify Integrity of Game Files' (it restores vanilla 15b)$\r$\n  - Steam will still report this title as 'StarDrive' in your profile / playtime — Steam doesn't know about BlackBox/Jupiter." \
+            "Steam install of StarDrive detected at:$\r$\n$STEAMDIR$\r$\n$\r$\nInstall ${LINE_NAME} ${PRODUCT_VERSION} there so Steam keeps tracking your playtime?$\r$\n$\r$\nIMPORTANT — Steam's StarDrive depot is vanilla 15b (the original 2013 build, NOT BlackBox). To avoid Steam wiping BlackBox back to stock 15b:$\r$\n  - Disable auto-updates for StarDrive in Steam (Properties -> Updates)$\r$\n  - Never run 'Verify Integrity of Game Files' (it restores vanilla 15b)$\r$\n  - Steam will still report this title as 'StarDrive' in your profile / playtime — Steam doesn't know about BlackBox." \
             IDYES UseSteamPath IDNO SetDefaultPath
     UseSteamPath:
         StrCpy $INSTDIR $STEAMDIR
@@ -159,12 +176,12 @@ SectionGroup /e "BlackBox"
         DetailPrint "*************************"
 
         ;-----------------------------------------------------------------
-        ; .NET 8 Desktop Runtime check (Jupiter line is net8.0-windows;
+        ; .NET 8 Desktop Runtime check (Jupiter and Saturn are net8.0-windows;
         ; Mars 1.51 ran on net48 which ships with Windows, so this is new).
         ;
         ; Major release: bundles + runs the .NET 8 Desktop Runtime installer
         ; as a prerequisite (gated by BUNDLE_RUNTIME defined in
-        ; BlackBox-Jupiter.nsi — patch installers omit it since patch users
+        ; BlackBox-Saturn.nsi — patch installers omit it since patch users
         ; came from a major install that already provisioned the runtime).
         ;
         ; Microsoft's apphost shows a "must install runtime" dialog when the

@@ -14,8 +14,9 @@ CRCCheck force
   !error "Missing required Script argument SOURCE_DIR. Pass it via /DSOURCE_DIR=C:\Projects\BlackBox to makensis.exe"
 !endif
 
-!define PRODUCT_NAME     "StarDrive BlackBox Jupiter"
-!define INSTALLER_NAME   "BlackBox_Jupiter"
+!define PRODUCT_NAME     "StarDrive BlackBox Saturn"
+!define INSTALLER_NAME   "BlackBox_Saturn"
+!define LINE_NAME        "BlackBox Saturn"
 !define PRODUCT_VERSION  ${VERSION}
 
 ;; Major release bundles the .NET 8 Desktop Runtime installer as a prerequisite

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Verify Authenticode signatures on Jupiter binaries.
+    Verify Authenticode signatures on BlackBox binaries.
 
 .DESCRIPTION
     Phase 5 §5.1.B + §5.1.D deliverable. Runs `signtool verify /pa /v` against
@@ -18,7 +18,7 @@
 
 .EXAMPLE
     Deploy/SignedBinaryCheck.ps1 game/StarDrive.exe,game/SDNative.dll, `
-                                 Deploy/upload/BlackBox_Jupiter_1.60.00237.exe
+                                 Deploy/upload/BlackBox_Saturn_1.70.00237.exe
 #>
 
 [CmdletBinding()]

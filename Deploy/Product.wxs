@@ -1,9 +1,9 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <!-- WARNING: VERSION MUST BE BUMPED, OTHERWISE NEW FILES WILL NOT BE COPIED OVER -->
-  <Product Id="*" Name="StarDrive BlackBox Jupiter 1.60"
+  <Product Id="*" Name="StarDrive BlackBox Saturn 1.70"
            Language="1033"
-           Version="1.60.00000"
+           Version="1.70.00000"
            Manufacturer="TeamStarDrive"
            UpgradeCode="25C8175D-6A2F-4934-A81B-04568A3CCA05">
     
@@ -61,7 +61,7 @@
     <DirectoryRef Id="ApplicationProgramsFolder">
       <Component Id="ApplicationShortcut" Guid="B6103B9A-F747-4037-91BE-8D6348CE8B59">
         <Shortcut Id="ApplicationStartMenuShortcut"
-                  Name="StarDrive BlackBox" Description="StarDrive BlackBox Jupiter"
+                  Name="StarDrive BlackBox" Description="StarDrive BlackBox Saturn"
                   Target="[INSTALLFOLDER]StarDrive.exe"
                   WorkingDirectory="INSTALLFOLDER" />
         <RemoveFolder Id="RemoveApplicationProgramsFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
@@ -71,7 +71,7 @@
     <DirectoryRef Id="DesktopFolder">
       <Component Id="ApplicationShortcutDesktop" Guid="81C7F3C1-B7D0-400C-980B-247789BD1624">
         <Shortcut Id="ApplicationDesktopShortcut"
-                  Name="StarDrive BlackBox" Description="StarDrive BlackBox Jupiter"
+                  Name="StarDrive BlackBox" Description="StarDrive BlackBox Saturn"
                   Target="[INSTALLFOLDER]StarDrive.exe"
                   WorkingDirectory="INSTALLFOLDER" />
         <RemoveFolder Id="RemoveDesktopFolder" Directory="DesktopFolder" On="uninstall" />

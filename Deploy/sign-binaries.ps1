@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Sign Jupiter binaries via Microsoft Trusted Signing (CI) or a local cert (dev).
+    Sign BlackBox binaries via Microsoft Trusted Signing (CI) or a local cert (dev).
 
 .DESCRIPTION
     Phase 5 §5.1.B deliverable. Wraps signtool.exe to apply an Authenticode
@@ -47,7 +47,7 @@
 
 .EXAMPLE
     # CI: sign installer EXE (called after MakeInstaller.py produces it)
-    Deploy/sign-binaries.ps1 Deploy/upload/BlackBox_Jupiter_1.60.00237.exe
+    Deploy/sign-binaries.ps1 Deploy/upload/BlackBox_Saturn_1.70.00237.exe
 
 .EXAMPLE
     # Local dry-run with a self-signed cert. Create one first:

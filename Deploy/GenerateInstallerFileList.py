@@ -31,6 +31,11 @@ def create_nsis_commands(new_files:Iterable[FileInfo], deleted_files:Iterable[Fi
     lines = []
     if major: # in major releases, destroy any old Content files to save us from incompatibility issues
         lines.append(f'RMDir /r "$INSTDIR\\Content"\n')
+        # and the files outside Content that the last major shipped and this one no longer does, as a
+        # major installed over the last one (Saturn over Jupiter) would otherwise leave them in the folder
+        for delete in deleted_files:
+            if not delete.filename.startswith('Content\\'):
+                lines.append(f'Delete "$INSTDIR\\{delete.filename}"\n')
     else:
         for delete in deleted_files:
             lines.append(f'Delete "$INSTDIR\\{delete.filename}"\n')
@@ -208,6 +213,11 @@ def create_installer_files_list(major=False, patch=False, type='nsis'):
 
     if major:
         deleted_files = FileInfo.load_file_infos_dict(game_dir, delete_vanilla_path, required=True)
+        # Release.txt still lists the last major's files: the ones this major no longer ships are deleted
+        known_files_dict = FileInfo.dict(known_files)
+        for file in FileInfo.load_file_infos_dict(game_dir, major_release_file, required=False).values():
+            if not file.filename in known_files_dict:
+                deleted_files[file.filename] = file
         FileInfo.save_file_infos(delete_files_path, deleted_files.values())
         FileInfo.save_file_infos(major_release_file, known_files)
         create_installer_commands(installer_commands, known_files, deleted_files.values(), major=True, type=type)

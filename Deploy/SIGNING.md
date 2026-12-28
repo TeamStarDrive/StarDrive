@@ -94,7 +94,7 @@ This GitHub Action wraps everything: it pulls the dlib, writes the metadata JSON
     timestamp-rfc3161:      http://timestamp.acs.microsoft.com
     timestamp-digest:       SHA256
 
-# After MakeInstaller.py produces Deploy/upload/BlackBox_Jupiter_<ver>.exe,
+# After MakeInstaller.py produces Deploy/upload/BlackBox_Saturn_<ver>.exe,
 # sign that too with the same action pointed at the upload dir.
 
 - name: Verify all signatures
@@ -102,7 +102,7 @@ This GitHub Action wraps everything: it pulls the dlib, writes the metadata JSON
   run: |
     Deploy/SignedBinaryCheck.ps1 `
       game/StarDrive.exe, game/SDNative.dll, `
-      Deploy/upload/BlackBox_Jupiter_${{ steps.version.outputs.version }}.exe
+      Deploy/upload/BlackBox_Saturn_${{ steps.version.outputs.version }}.exe
 ```
 
 ### Option B — direct `sign-binaries.ps1` call (fallback)

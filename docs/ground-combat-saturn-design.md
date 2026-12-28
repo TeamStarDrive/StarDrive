@@ -2446,10 +2446,14 @@ against 2 Marines squads and a Bunker, 4 squads win 8/30 and 6 squads 30/30.
 - Saturn's `StarDrive.exe` is code-signed (3782), so antivirus programs and Windows SmartScreen do not flag it; the
   certificate, the signing step in the release build and whether the installer and the AutoPatcher are signed too are
   still to be chosen.
-- Saturn's delete list: a Saturn install over Jupiter keeps the files Saturn deleted. Jupiter ships the troop attack
-  frames under `Content\Textures\Troops` (194 pictures, every file with `attack` in its name there; 3330) and the
-  Kulrathi Grenadier's and Vulfar Alpha's troop files (phase 4); the frames would still load into each troop's
-  pictures, and the troop files load and are left out with a warning at every start.
+- Saturn's delete list: the full installer empties `Content` before it installs, as Jupiter's did, so a Saturn install
+  over Jupiter leaves none of the Content files Saturn deleted, such as the troop attack frames (194 pictures; 3330),
+  the Kulrathi Grenadier's and Vulfar Alpha's troop files (phase 4) and the gunboat and destroyer role files (3975).
+  Outside Content it deletes the files Jupiter's major shipped that Saturn's no longer does, from the last major's
+  `Deploy/Release/Release.txt`, which the major build reads before it writes Saturn's (3983); Jupiter's lists 19 such
+  files, old .NET Framework DLLs, `SDSunBurn.dll` and `StarDrive.exe.config` among them. A Saturn patch installer
+  refuses an install whose recorded version is of another line, as a Jupiter install (3982). The major is built from a
+  clean `game` folder, since one with leftover files ships them, as Jupiter's did.
 
 ### Phase 1, the rules
 

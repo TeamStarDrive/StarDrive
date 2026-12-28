@@ -821,7 +821,7 @@ Versions are as read from the project files on 2026-11-18.
 | Publish | Publishing the draft (`notify-release.yml`) | Discord announcement unless marked pre-release. Published non-pre-release patches reach the players on their line through `AutoUpdateChecker` |
 | Major | Local `Deploy` build | `MakeInstaller.py --major --type=nsis`; uploaded by hand |
 
-The NSIS scripts (`Deploy/BlackBox-Jupiter.nsi`, `Deploy/BlackBox-Jupiter-Patch.nsi`, both including
+The NSIS scripts (`Deploy/BlackBox-Saturn.nsi`, `Deploy/BlackBox-Saturn-Patch.nsi`, both including
 `Deploy/BBInstaller.nsi`) default to `C:\Games\StarDrivePlus64` and record `HKLM\Software\StarDrivePlus64`.
 
 **Branches**: work collects on a rolling `jupiter-1.60/fixes_NN` branch cut from `main` and merged back

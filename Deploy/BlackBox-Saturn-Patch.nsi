@@ -14,12 +14,13 @@ CRCCheck force
   !error "Missing required Script argument SOURCE_DIR. Pass it via /DSOURCE_DIR=C:\Projects\BlackBox to makensis.exe"
 !endif
 
-!define PRODUCT_NAME     "StarDrive BlackBox Jupiter Patch"
-!define INSTALLER_NAME   "BlackBox_Jupiter_Patch"
+!define PRODUCT_NAME     "StarDrive BlackBox Saturn Patch"
+!define INSTALLER_NAME   "BlackBox_Saturn_Patch"
+!define LINE_NAME        "BlackBox Saturn"
 !define PRODUCT_VERSION  ${VERSION}
 
 ; Patch-only flag. BBInstaller.nsi reads this in .onInit to abort when no
-; existing Jupiter install is present — patches are incremental deltas
+; existing install of this line (same major.minor) is present — patches are incremental deltas
 ; against the major's Release.txt baseline, never standalone, and overlaying
 ; one on a vanilla/Steam folder produces a frankenstein install (only the
 ; files that changed since the baseline are shipped; the rest stays vanilla).
