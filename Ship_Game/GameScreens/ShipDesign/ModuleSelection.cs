@@ -559,13 +559,13 @@ namespace Ship_Game
             }
             bool hasWarheads = wOrMirv != w.T;
 
-            float range = ModifiedWeaponStat(w, WeaponStat.Range);
+            float range = ModifiedWeaponStat(w, WeaponStat.Range, Player.data);
             // DelayedIgnition is the missile's float-then-ignite phase; it does
             // NOT extend the launcher's cooldown (Weapon.cs adds NetFireDelay to
             // CooldownTimer). Adding it here would inflate "Delay" and deflate
             // DPS — and it's already shown separately below as "Ignition".
             float delay = w.NetFireDelay;
-            float speed = ModifiedWeaponStat(w, WeaponStat.Speed);
+            float speed = ModifiedWeaponStat(w, WeaponStat.Speed, Player.data);
             
             bool isBeam = w.IsBeam;
             float beamMultiplier = isBeam ? w.BeamDuration * 60f : 0f;
@@ -598,7 +598,7 @@ namespace Ship_Game
             if (wOrMirv.TerminalPhaseAttack)
             {
                 DrawStat(ref cursor, "T.Range", wOrMirv.TerminalPhaseDistance, GameText.ThisMissileHasTerminalPhase);
-                float warheadSpeed = hasWarheads ? ModifiedWeaponStat(wOrMirv, WeaponStat.Speed) : speed;
+                float warheadSpeed = hasWarheads ? ModifiedWeaponStat(wOrMirv, WeaponStat.Speed, Player.data) : speed;
                 DrawStat(ref cursor, "T.Speed", wOrMirv.TerminalPhaseSpeedMod * warheadSpeed, GameText.ThisIsTheSpeedThe);
             }
 
@@ -715,11 +715,16 @@ namespace Ship_Game
             }
         }
 
-        float ModifiedWeaponStat(IWeaponTemplate weapon, WeaponStat stat)
+        // as Weapon.AddModifiers: damage bonuses compound, range and speed bonuses add to the base
+        internal static float ModifiedWeaponStat(IWeaponTemplate weapon, WeaponStat stat, EmpireData data)
         {
-            float value = GetStatForWeapon(stat, weapon);
+            float baseValue = GetStatForWeapon(stat, weapon);
+            float value = baseValue;
             foreach (WeaponTag tag in weapon.ActiveWeaponTags)
-                value += value * Player.data.GetStatBonusForWeaponTag(stat, tag);
+            {
+                float bonus = data.GetStatBonusForWeaponTag(stat, tag);
+                value += (stat == WeaponStat.Damage ? value : baseValue) * bonus;
+            }
             return value;
         }
 
