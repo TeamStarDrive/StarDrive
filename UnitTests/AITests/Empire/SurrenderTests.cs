@@ -151,6 +151,21 @@ namespace UnitTests.AITests.Empire
             AssertEqual(Player.data.Traits.Name, Enemy.data.AbsorbedBy, "control: one that still holds a planet joins the player");
         }
 
+        [TestMethod]
+        public void ASquadOfAnEmpireAtPeaceWithTheAbsorberLeavesThePlanetsThatComeOver()
+        {
+            Planet planet = AddHomeWorldToEmpire(new Vector2(200_000), Enemy);
+            Troop squad = ResourceManager.CreateTroop("Wyvern", ThirdMajor);
+            Assert.IsTrue(squad.TryLandTroop(planet), "setup: the squad is on the planet");
+            Assert.IsFalse(Player.IsAtWarWith(ThirdMajor), "setup: the squad's empire is at peace with the absorber");
+
+            Player.AbsorbEmpire(Enemy);
+
+            Assert.AreEqual(Player, planet.Owner, "setup: the planet comes over");
+            Assert.IsNull(squad.HostPlanet, "the squad leaves it (3953)");
+            Assert.IsNotNull(squad.HostShip, "in a troop ship");
+        }
+
         static void SetPopulation(Ship_Game.Empire empire, float billions)
             => typeof(Ship_Game.Empire).GetProperty(nameof(Ship_Game.Empire.TotalPopBillion)).SetValue(empire, billions);
     }
