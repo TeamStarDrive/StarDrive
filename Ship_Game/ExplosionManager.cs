@@ -105,7 +105,6 @@ namespace Ship_Game
         {
             newExp.Light = new PointLight
             {
-                World        = Matrix.CreateTranslation(position),
                 Position     = position,
                 Radius       = newExp.Radius,
                 ObjectType   = ObjectType.Dynamic,

@@ -573,8 +573,6 @@ namespace Ship_Game.Data.Mesh
                 ? new SkinnedLightingEffect(device)
                 : new LightingEffect(device);
             fx.MaterialName          = mat->Name.AsString;
-            fx.MaterialFile          = materialFile;
-            fx.ProjectFile           = "Ship_Game/Data/RawContentLoader.cs";
             // Mod corpus from the bulk legacy XNA-3.1 mesh-exporter run baked
             // absolute author-machine paths into the FBX material texture refs
             // (e.g. "C:\Development\...\Car_Hideki-cl.dds"). The content loader
@@ -587,8 +585,6 @@ namespace Ship_Game.Data.Mesh
             fx.EmissiveMapFile       = RebaseAbsolute(mat->EmissivePath.AsString, modelDir);
             fx.NormalMapFile         = RebaseAbsolute(mat->NormalPath.AsString,   modelDir);
             fx.SpecularColorMapFile  = RebaseAbsolute(mat->SpecularPath.AsString, modelDir);
-            //fx.DiffuseAmbientMapFile = "";
-            //fx.ParallaxMapFile       = "";
             fx.DiffuseMapTexture = TryLoadTexture(content, fx.DiffuseMapFile);
             fx.EmissiveMapTexture = TryLoadTexture(content, fx.EmissiveMapFile);
             fx.NormalMapTexture = TryLoadTexture(content, fx.NormalMapFile);
@@ -598,17 +594,18 @@ namespace Ship_Game.Data.Mesh
                 fx.TintMapTexture = TryLoadTexture(content, fx.TintMapFile);
             fx.PaintLightness = PaintLightnessOf(fx.DiffuseMapTexture, fx.TintMapTexture);
             fx.PaintLiftShare = HullPaintLift.ShareOf(fx.TintMapFile);
-            //if (fx.DiffuseAmbientMapFile.NotEmpty()) fx.DiffuseAmbientMapTexture = content.Load<Texture2D>(fx.DiffuseAmbientMapFile);
-            //if (fx.ParallaxMapFile.NotEmpty())       fx.ParallaxMapTexture       = CoreUtils.ConvertToLuminance8(device, content.Load<Texture2D>(fx.ParallaxMapFile));
-            fx.Skinned         = isSkinned;
-            fx.DoubleSided     = false;
 
             string alphaPath = RebaseAbsolute(mat->AlphaPath.AsString, modelDir);
             Texture2D alphaMap = alphaPath.NotEmpty()
                 ? content.LoadModelTexture(alphaPath)
                 : fx.DiffuseMapTexture;
 
-            fx.SetTransparencyModeAndMap(TransparencyMode.None, mat->Alpha, alphaMap);
+            fx.Alpha = 1f;
+            if (alphaMap != null)
+            {
+                fx.Texture = alphaMap;
+                fx.TextureEnabled = true;
+            }
             // Phase 3.7 step 4 (Phase C contrast pass): 14*Specular caps at 14
             // even at max material gloss — well below BasicEffect's default of
             // 16, which produced soft/wide highlights instead of the tight
@@ -617,16 +614,8 @@ namespace Ship_Game.Data.Mesh
             // hard-metal value), interpolated by the material's gloss factor.
             fx.SpecularPower                 = 16.0f + 48.0f * mat->Specular;
             fx.SpecularAmount                = 6.0f * mat->Specular;
-            fx.FresnelReflectBias            = 0.0f;
-            fx.FresnelReflectOffset          = 0.0f;
-            fx.FresnelMicrofacetDistribution = 0.0f;
-            fx.ParallaxScale                 = 0.0f;
-            fx.ParallaxOffset                = 0.0f;
             fx.DiffuseColor = mat->DiffuseColor;
             //fx.EmissiveColor = mat->EmissiveColor;
-            fx.AddressModeU  = TextureAddressMode.Wrap;
-            fx.AddressModeV  = TextureAddressMode.Wrap;
-            fx.AddressModeW  = TextureAddressMode.Wrap;
             return fx;
         }
 

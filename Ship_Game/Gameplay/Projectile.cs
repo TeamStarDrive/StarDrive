@@ -813,7 +813,6 @@ namespace Ship_Game.Gameplay
                 else if (Light != null && Weapon.Light != null && LightWasAddedToSceneGraph)
                 {
                     Light.Position = pos3d;
-                    Light.World = Matrix.CreateTranslation((Vector3)Light.Position);
                 }
             }
 
@@ -933,10 +932,8 @@ namespace Ship_Game.Gameplay
             {
                 Position = pos,
                 Radius = glowRadius,
-                World = Matrix.CreateTranslation(pos),
                 ObjectType = ObjectType.Dynamic,
                 Intensity = 3.5f,
-                FillLight = true,
                 Enabled = true
             };
             switch (Weapon.Light)

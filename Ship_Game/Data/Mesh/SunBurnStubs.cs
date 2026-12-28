@@ -24,7 +24,6 @@ namespace SynapseGaming.LightingSystem.Core
     // values use these integer indices; reordering or renaming silently flips
     // every existing user's shadow-quality preference.
     public enum DetailPreference { High, Medium, Low, Off }
-    public enum SamplingPreference { Bilinear, Trilinear, Anisotropic }
 
     [Flags]
     public enum ObjectVisibility
@@ -62,25 +61,6 @@ namespace SynapseGaming.LightingSystem.Core
             new VertexElement(44, VertexElementFormat.Vector3, VertexElementUsage.Binormal,          0),
         };
         public static readonly VertexDeclaration VertexDeclaration = new VertexDeclaration(56, VertexElements);
-    }
-
-    public interface IManagerService { }
-
-    public class LightingSystemManager : IDisposable
-    {
-        public LightingSystemManager(GameServiceContainer _) { }
-        public void Dispose() { }
-    }
-
-    public class LightingSystemPreferences
-    {
-        public int MaxAnisotropy { get; set; }
-        public float ShadowQuality { get; set; }
-        public DetailPreference ShadowDetail { get; set; }
-        public DetailPreference EffectDetail { get; set; }
-        public DetailPreference TextureQuality { get; set; }
-        public SamplingPreference TextureSampling { get; set; }
-        public DetailPreference PostProcessingDetail { get; set; }
     }
 
     public class SceneEnvironment
@@ -160,12 +140,8 @@ namespace SynapseGaming.LightingSystem.Core
             RenderManager = new Rendering.RenderManager(this);
         }
 
-        public void CreateDefaultManagers(bool useDeferredRendering, bool usePostProcessing) { }
-        public void AddManager(IManagerService m) { }
-        public void Update(float deltaTime) { }
         public void BeginFrameRendering(SceneState s) { LastFrameState = s; }
         public void EndFrameRendering() { }
-        public void ApplyPreferences(LightingSystemPreferences p) { }
 
         public void Unload()
         {
@@ -611,11 +587,6 @@ namespace SynapseGaming.LightingSystem.Core
     }
 }
 
-namespace SynapseGaming.LightingSystem.Shadows
-{
-    public enum ShadowType { None, AllObjects, DynamicOnly, StaticOnly }
-}
-
 namespace SynapseGaming.LightingSystem.Rendering
 {
     public enum ObjectType { Static, Dynamic }
@@ -660,17 +631,6 @@ namespace SynapseGaming.LightingSystem.Rendering
         public void Render() => Owner?.RenderScene();
     }
 
-    public class AnimationStub
-    {
-        public AnimationStub() { }
-        public AnimationStub(object skeleton) { }
-        public float Speed { get; set; }
-        public object TranslationInterpolation { get; set; }
-        public object OrientationInterpolation { get; set; }
-        public object ScaleInterpolation { get; set; }
-        public void StartClip(object clip) { }
-    }
-
     public class SceneObject : ISceneObject
     {
         public SceneObject() { }
@@ -689,7 +649,6 @@ namespace SynapseGaming.LightingSystem.Rendering
         // how hot the embers in the burnt insides of a model with a part off still glow, 1 just torn open, 0 cold
         public float InsidesHeat { get; set; } = 1f;
         public SynapseGaming.LightingSystem.Core.ObjectVisibility Visibility { get; set; }
-        public AnimationStub Animation { get; set; }
 
         // Phase 3.10.B.6/B.7: matrix-palette skinning state. Created by
         // StaticMesh.CreateSceneObject when the source mesh has skin data.
@@ -773,10 +732,7 @@ namespace SynapseGaming.LightingSystem.Rendering
         public Vector2[] PartReach { get; init; }
         public Vector4 ReachShape { get; init; }
 
-        // Material data — Phase 2 only uses DiffuseTexture; reserve MaterialOverrides
-        // dict for Phase 3 normal-map / specular / emissive additions.
         public Texture2D DiffuseTexture { get; set; }
-        public Dictionary<string, object> MaterialOverrides { get; } = new();
 
         public RenderableMesh(SceneObject o, Effect e, Matrix world, BoundingSphere s,
                               IndexBuffer ib, VertexBuffer vb, VertexDeclaration vd,
@@ -886,7 +842,6 @@ namespace SynapseGaming.LightingSystem.Rendering
 namespace SynapseGaming.LightingSystem.Lights
 {
     using Rendering;
-    using Shadows;
 
     // LightRigIdentity is defined in Ship_Game.GameScreens (predates this stub file)
     // and is unrelated to SunBurn — kept there.
@@ -902,12 +857,10 @@ namespace SynapseGaming.LightingSystem.Lights
         void Clear();
     }
 
-    public class LightManager : ILightManager, SynapseGaming.LightingSystem.Core.IManagerService
+    public class LightManager : ILightManager
     {
         readonly List<ILight> Lights = new();
         public IReadOnlyList<ILight> ActiveLights => Lights;
-        public LightManager() { }
-        public LightManager(IGraphicsDeviceService _) { }
         public void Submit(ILight light) { if (light != null) Lights.Add(light); }
         public bool Remove(ILight light) => light != null && Lights.Remove(light);
         public void Clear() => Lights.Clear();
@@ -921,10 +874,6 @@ namespace SynapseGaming.LightingSystem.Lights
         public ObjectType ObjectType { get; set; }
         public Vector3 Direction { get; set; }
         public bool Enabled { get; set; }
-        public bool ShadowPerSurfaceLOD { get; set; }
-        public float ShadowQuality { get; set; }
-        public ShadowType ShadowType { get; set; }
-        public Matrix World { get; set; }
         public Vector3 CompositeColorAndIntensity => DiffuseColor * Intensity;
     }
 
@@ -934,15 +883,9 @@ namespace SynapseGaming.LightingSystem.Lights
         public Vector3 DiffuseColor { get; set; }
         public float Intensity { get; set; }
         public ObjectType ObjectType { get; set; }
-        public bool FillLight { get; set; }
         public float Radius { get; set; }
         public Vector3 Position { get; set; }
         public bool Enabled { get; set; }
-        public float FalloffStrength { get; set; }
-        public bool ShadowPerSurfaceLOD { get; set; }
-        public float ShadowQuality { get; set; }
-        public ShadowType ShadowType { get; set; }
-        public Matrix World { get; set; }
         public Vector3 CompositeColorAndIntensity => DiffuseColor * Intensity;
     }
 
@@ -955,35 +898,20 @@ namespace SynapseGaming.LightingSystem.Lights
     }
 }
 
-namespace SynapseGaming.LightingSystem.Processors
-{
-    public interface IEffectCache
-    {
-        bool TryGetEffect<T>(string assetName, out T asset) where T : Effect;
-        void AddEffect(string assetName, Effect effect);
-    }
-}
-
 namespace SynapseGaming.LightingSystem.Effects
 {
     // Phase 3.7 step 4 (Phase A): material data carrier. Pre-§3.7 this
     // extended BasicEffect to piggy-back its lighting; LightingEffect now
     // extends Effect directly via the MeshLighting.mgfxo shader so this
-    // class is reduced to a pure data-carrier base. Properties are still
-    // populated by SunBurnReaderStubs.MaterialReader at content-load time
-    // and consumed by LightingEffect.ApplyToBasicEffect — Phase B will
-    // wire NormalMapTexture / SpecularColorMapTexture / EmissiveMapTexture
-    // through to dedicated MGFX samplers.
+    // class is reduced to a pure data-carrier base, filled in by
+    // MeshInterface.CreateMaterialEffect and PlanetType.CreateMaterial.
     public abstract class BaseMaterialEffect : Effect
     {
         protected BaseMaterialEffect(GraphicsDevice device, byte[] effectCode) : base(device, effectCode)
         {
         }
 
-        // Material identity (read from XNB, mostly diagnostic).
         public string MaterialName { get; set; }
-        public string MaterialFile { get; set; }
-        public string ProjectFile { get; set; }
         public string DiffuseMapFile { get; set; }
         public string EmissiveMapFile { get; set; }
         public string NormalMapFile { get; set; }
@@ -1003,11 +931,6 @@ namespace SynapseGaming.LightingSystem.Effects
         // the share of the owner's color's lightness a texel at the paint's average lightness is lifted to, set per tint map from HullPaintLift.yaml
         public float PaintLiftShare { get; set; } = Ship_Game.Data.Mesh.HullPaintLift.DefaultShare;
 
-        public bool Skinned { get; set; }
-        public bool DoubleSided { get; set; }
-
-        // SunBurn material constants — Phase A pushes DiffuseColor and SpecularPower
-        // to MGFX uniforms; the rest are accepted from XNB / placeholders only.
         public Vector3 DiffuseColor   { get; set; } = Vector3.One;
         public Vector3 EmissiveColor  { get; set; } = Vector3.Zero;
         public Vector3 SpecularColor  { get; set; } = Vector3.One;
@@ -1015,15 +938,6 @@ namespace SynapseGaming.LightingSystem.Effects
         public float   Alpha          { get; set; } = 1f;
 
         public float SpecularAmount { get; set; }
-        public float FresnelReflectBias { get; set; }
-        public float FresnelReflectOffset { get; set; }
-        public float FresnelMicrofacetDistribution { get; set; }
-        public float ParallaxScale { get; set; }
-        public float ParallaxOffset { get; set; }
-        public TextureAddressMode AddressModeU { get; set; }
-        public TextureAddressMode AddressModeV { get; set; }
-        public TextureAddressMode AddressModeW { get; set; }
-        public float Transparency { get; set; }
 
         // Diffuse texture — exposed BasicEffect-style so call sites that did
         // `effect.Texture = X; effect.TextureEnabled = true;` keep compiling
@@ -1035,8 +949,6 @@ namespace SynapseGaming.LightingSystem.Effects
 
 namespace SynapseGaming.LightingSystem.Effects.Forward
 {
-    public enum TransparencyMode { None, Solid, Standard, Refractive }
-
     // Phase 3.7 step 4 (Phase A): replaces the BasicEffect-backed stub with
     // a custom MGFX (game/Content/Effects/MeshLighting.fx → .mgfxo) that
     // mirrors BasicEffect's per-pixel-lighting model. Phase A is a wiring
@@ -1409,26 +1321,6 @@ namespace SynapseGaming.LightingSystem.Effects.Forward
             if (DiffuseMapTexture != null)
             {
                 Texture = DiffuseMapTexture;
-                TextureEnabled = true;
-            }
-        }
-
-        // Phase 2.8 carryover: SunBurn material reader call-site that maps
-        // (TransparencyMode + alpha + texture) onto our Alpha + Texture state.
-        // Force Alpha=1 when the call site declares the material opaque
-        // (TransparencyMode.None): the bulk legacy XNA-3.1 mesh exporter run
-        // baked Alpha=0 into the TransparencyFactor of every mod FBX exported
-        // before the Mesh_Fbx.cpp write-path inversion fix (migration-plan-
-        // phase3.md §3.D). Without this guard those ships render fully
-        // transparent — only their additive glow pass survives, producing the
-        // "only glow visible" symptom on STSA Cardassian ships and similar mod
-        // corpus that never got a re-export.
-        public void SetTransparencyModeAndMap(TransparencyMode mode, float alpha, Texture2D map)
-        {
-            Alpha = (mode == TransparencyMode.None) ? 1.0f : alpha;
-            if (map != null)
-            {
-                Texture = map;
                 TextureEnabled = true;
             }
         }

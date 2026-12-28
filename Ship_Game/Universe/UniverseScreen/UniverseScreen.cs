@@ -6,7 +6,6 @@ using Ship_Game.Ships;
 using SynapseGaming.LightingSystem.Core;
 using SynapseGaming.LightingSystem.Lights;
 using SynapseGaming.LightingSystem.Rendering;
-using SynapseGaming.LightingSystem.Shadows;
 using System;
 using System.Threading;
 using SDGraphics;
@@ -304,8 +303,8 @@ namespace Ship_Game
 
             float globalLightRad = (float)(UState.Size * 2 + MaxCamHeight * 10);
             float globalLightZPos = (float)(MaxCamHeight * 10);
-            AddLight("Global Fill Light", new Vector2(0, 0), 0.7f, globalLightRad, Color.White, -globalLightZPos, fillLight: false, shadowQuality: 0f);
-            AddLight("Global Back Light", new Vector2(0, 0), 0.6f, globalLightRad, Color.White, +globalLightZPos, fillLight: false, shadowQuality: 0f);
+            AddLight("Global Fill Light", new Vector2(0, 0), 0.7f, globalLightRad, Color.White, -globalLightZPos);
+            AddLight("Global Back Light", new Vector2(0, 0), 0.6f, globalLightRad, Color.White, +globalLightZPos);
 
             // Phase B refactor: scene-wide AmbientLight feeds SharedFx via
             // LightingEffectBinder so every SO (ships, planets, asteroids,
@@ -357,7 +356,6 @@ namespace Ship_Game
             var light1 = AddLight("Key",               system, intensity,         SystemLightRadius, color, -50000);
             var light2 = AddLight("OverSaturationKey", system, intensity * 5.00f, radius * 0.05f,    color, -1500);
             var light3 = AddLight("LocalFill",         system, intensity * 0.55f, SystemLightRadius, Color.White, 0);
-            //AddLight("Back", system, intensity * 0.5f , radius, color, 2500, fallOff: 0, fillLight: true);
             system.Lights.Add(light1);
             system.Lights.Add(light2);
             system.Lights.Add(light3);
@@ -368,14 +366,12 @@ namespace Ship_Game
             ScreenManager.RemoveAllLights();
         }
 
-        PointLight AddLight(string name, SolarSystem system, float intensity, float radius, Color color, float zpos, float fallOff = 1f, bool fillLight = false)
+        PointLight AddLight(string name, SolarSystem system, float intensity, float radius, Color color, float zpos)
         {
-            return AddLight($"{system.Name} - {system.Sun.Id} - {name}", system.Position, intensity, radius, color,
-                            zpos, fillLight: fillLight, fallOff:fallOff, shadowQuality:0f);
+            return AddLight($"{system.Name} - {system.Sun.Id} - {name}", system.Position, intensity, radius, color, zpos);
         }
 
-        PointLight AddLight(string name, Vector2 source, float intensity, float radius, Color color,
-                            float zpos, bool fillLight, float fallOff = 0, float shadowQuality = 1)
+        PointLight AddLight(string name, Vector2 source, float intensity, float radius, Color color, float zpos)
         {
             var light = new PointLight
             {
@@ -383,19 +379,10 @@ namespace Ship_Game
                 DiffuseColor        = color.ToVector3(),
                 Intensity           = intensity,
                 ObjectType          = ObjectType.Static, // RedFox: changed this to Static
-                FillLight           = fillLight,
                 Radius              = radius,
                 Position            = new Vector3(source, zpos),
                 Enabled             = true,
-                FalloffStrength     = fallOff,
-                ShadowPerSurfaceLOD = true,
-                ShadowQuality = shadowQuality
             };
-
-            if (shadowQuality > 0f)
-                light.ShadowType = ShadowType.AllObjects;
-
-            light.World = Matrix.CreateTranslation((Vector3)light.Position);
             AddLight(light, dynamic:false);
             return light;
         }
@@ -775,7 +762,6 @@ namespace Ship_Game
 
             GameAudio.Update3DSound(new Vector3((float)CamPos.X, (float)CamPos.Y, (float)CamPos.Z));
 
-            ScreenManager.UpdateSceneObjects(fixedDeltaTime);
             EmpireUI.Update(fixedDeltaTime);
             UpdateSelectedItems(GameBase.Base.Elapsed);
 

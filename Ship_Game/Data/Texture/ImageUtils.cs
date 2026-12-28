@@ -189,8 +189,7 @@ namespace Ship_Game.Data.Texture
                 throw new Exception($"Load DDS {filename} failed: decoded {dds.DecodedImage.Length} pixels, need {pixelCount}");
             // Broken alpha-plane detection: scan for the legacy XNA-3.1 mesh-
             // exporter trap where the FBX writer stuffed TransparencyFactor
-            // directly into the texture's alpha plane without inversion (see
-            // SunBurnStubs.SetTransparencyModeAndMap). Result: a DXT5 with
+            // directly into the texture's alpha plane without inversion. Result: a DXT5 with
             // alpha=0 everywhere but valid RGB. PremultiplyAlpha would zero
             // the RGB; the hull then renders pure black with only the
             // additive glow pass visible. If every pixel has alpha=0 but

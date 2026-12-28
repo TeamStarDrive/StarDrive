@@ -10,7 +10,6 @@ using Ship_Game.Graphics.Particles;
 using SynapseGaming.LightingSystem.Core;
 using SynapseGaming.LightingSystem.Lights;
 using SynapseGaming.LightingSystem.Rendering;
-using SynapseGaming.LightingSystem.Shadows;
 using SDUtils;
 // SunBurn and MonoGame both define DirectionalLight; we want SunBurn's here.
 using DirectionalLight = SynapseGaming.LightingSystem.Lights.DirectionalLight;
@@ -100,12 +99,7 @@ namespace Ship_Game.GameScreens.Scene
                 ObjectType          = ObjectType.Static,
                 Direction           = source.DirectionToTarget(target),
                 Enabled             = true,
-                ShadowPerSurfaceLOD = true,
-                ShadowQuality = 1f
             };
-
-            light.ShadowType = ShadowType.AllObjects;
-            light.World = Matrix.CreateTranslation(source);
             Screen.AddLight(light, dynamic:false);
         }
 
@@ -117,17 +111,10 @@ namespace Ship_Game.GameScreens.Scene
                 DiffuseColor        = color.ToVector3(),
                 Intensity           = intensity,
                 ObjectType          = ObjectType.Static,
-                FillLight           = false,
                 Radius              = 100000,
                 Position            = position,
                 Enabled             = true,
-                FalloffStrength     = 1f,
-                ShadowPerSurfaceLOD = true,
-                ShadowQuality = 1f
             };
-
-            light.ShadowType = ShadowType.AllObjects;
-            light.World = Matrix.CreateTranslation((Vector3)light.Position);
             Screen.AddLight(light, dynamic:false);
         }
 

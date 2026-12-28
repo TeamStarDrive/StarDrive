@@ -230,8 +230,6 @@ namespace Ship_Game.GameScreens.MainMenu
                 }
             }
 
-            ScreenManager.UpdateSceneObjects(fixedDeltaTime);
-            
             if (Scene != null && Scene.Random.RollDice(percent:0.25f)) // 0.25% (very rare event)
             {
                 Comet c = Add(new Comet(this, Scene.Random));

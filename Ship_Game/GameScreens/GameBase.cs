@@ -26,7 +26,6 @@ namespace Ship_Game
         #pragma warning disable CA2213 // managed by Game
         public GraphicsDeviceManager Graphics;
         #pragma warning restore CA2213
-        LightingSystemPreferences Preferences;
         public static ScreenManager ScreenManager;
         public ScreenManager Manager => ScreenManager;
 
@@ -288,36 +287,18 @@ namespace Ship_Game
             ScreenTargetBatch.End();
         }
 
-        void UpdateRendererPreferences(ref GraphicsSettings settings)
+        static void LogGraphicsSettings(GraphicsSettings settings)
         {
-            var p = new LightingSystemPreferences
-            {
-                MaxAnisotropy   = settings.MaxAnisotropy,
-                ShadowQuality   = GlobalStats.GetShadowQuality(settings.ShadowDetail),
-                ShadowDetail    = (DetailPreference) settings.ShadowDetail,
-                EffectDetail    = (DetailPreference) settings.EffectDetail,
-                TextureQuality  = (DetailPreference) settings.TextureQuality,
-                TextureSampling = (SamplingPreference) settings.TextureSampling,
-                PostProcessingDetail = DetailPreference.High,
-            };
-
-            if (Preferences != null && Preferences.Equals(p))
-                return; // nothing changed.
-
-            if (StarDriveGame.Instance != null)
-            {
-                Log.Write(ConsoleColor.Magenta, "Apply 3D Graphics Preferences:");
-                Log.Write(ConsoleColor.Magenta, $"  Resolution:      {settings.Width}x{settings.Height} Mode:{settings.Mode}");
-                Log.Write(ConsoleColor.Magenta, $"  ShadowQuality:   {p.ShadowQuality}");
-                Log.Write(ConsoleColor.Magenta, $"  ShadowDetail:    {p.ShadowDetail}");
-                Log.Write(ConsoleColor.Magenta, $"  EffectDetail:    {p.EffectDetail}");
-                Log.Write(ConsoleColor.Magenta, $"  TextureQuality:  {p.TextureQuality}");
-                Log.Write(ConsoleColor.Magenta, $"  TextureSampling: {p.TextureSampling}");
-                Log.Write(ConsoleColor.Magenta, $"  MaxAnisotropy:   {p.MaxAnisotropy}");
-            }
-
-            Preferences = p;
-            ScreenManager?.UpdatePreferences(p);
+            if (StarDriveGame.Instance == null)
+                return;
+            Log.Write(ConsoleColor.Magenta, "Apply 3D Graphics Preferences:");
+            Log.Write(ConsoleColor.Magenta, $"  Resolution:      {settings.Width}x{settings.Height} Mode:{settings.Mode}");
+            Log.Write(ConsoleColor.Magenta, $"  ShadowQuality:   {GlobalStats.GetShadowQuality(settings.ShadowDetail)}");
+            Log.Write(ConsoleColor.Magenta, $"  ShadowDetail:    {(DetailPreference)settings.ShadowDetail}");
+            Log.Write(ConsoleColor.Magenta, $"  EffectDetail:    {(DetailPreference)settings.EffectDetail}");
+            Log.Write(ConsoleColor.Magenta, $"  TextureQuality:  {(DetailPreference)settings.TextureQuality}");
+            Log.Write(ConsoleColor.Magenta, $"  TextureSampling: {settings.TextureSampling}");
+            Log.Write(ConsoleColor.Magenta, $"  MaxAnisotropy:   {settings.MaxAnisotropy}");
         }
 
         bool PrepareScreenFormats(int screenWidth, int screenHeight, bool throughTarget, int backBufferWidth, int backBufferHeight)
@@ -348,7 +329,7 @@ namespace Ship_Game
             ScreenCenter = ScreenSize * 0.5f;
             Viewport     = ScreenTarget != null ? new Viewport(0, 0, ScreenWidth, ScreenHeight) : GraphicsDevice.Viewport;
 
-            UpdateRendererPreferences(ref settings);
+            LogGraphicsSettings(settings);
             ScreenManager?.UpdateViewports();
             return deviceChanged;
         }

@@ -12,9 +12,7 @@ namespace Ship_Game.Data.Mesh
     // Phase 3.4 step 1: static-mesh export path restored from pre-Phase-1
     // (commit b893360a6^) and adapted to MonoGame 3.8.1.303's ModelMeshPart shape.
     // Skinned + animated paths (XNAnimation surface) are deferred to §3.5.
-    // SunBurn `BaseMaterialEffect` material handling is deferred to §3.4 step 2
-    // (LightingMaterialReader_Pro stub) — non-BasicEffect Effects emit a warn
-    // and produce no SdMaterial for now.
+    // Effects other than BasicEffect emit a warning and produce no SdMaterial.
     //
     // The end of the export path calls SDMeshSave which routes through NanoMesh's
     // FBX writer. NanoMesh is currently built with NANOMESH_NO_FBX=1 (Phase 1
@@ -172,12 +170,7 @@ namespace Ship_Game.Data.Mesh
                     }
                     else
                     {
-                        // Phase 3.4 step 2 (SunBurn LightingMaterialReader_Pro stub) lights up
-                        // BaseMaterialEffect handling. Until then, non-BasicEffect content is
-                        // exported geometry-only; the .fbx will lack texture references for
-                        // those parts. Mod-authored Effects that aren't BasicEffect also fall
-                        // through here.
-                        Log.Info($"MeshExporter: skipping material for non-BasicEffect '{effect.GetType().Name}' (mesh '{meshName}', effect #{i}); §3.4 step 2 will restore SunBurn material handling");
+                        Log.Info($"MeshExporter: skipping material for non-BasicEffect '{effect.GetType().Name}' (mesh '{meshName}', effect #{i})");
                         exported[effect] = IntPtr.Zero;
                     }
                     ++dedupeIndex;

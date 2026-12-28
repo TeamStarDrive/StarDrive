@@ -154,10 +154,6 @@ namespace Ship_Game.GameScreens.Scene
                     Hull = ChooseShip(Spawn.Empire, Spawn.Type, Scene.Random);
                     Hull.LoadModel(out SO, screen.ContentManager);
                 }
-                if (SO.Animation != null)
-                {
-                    SO.Animation.Speed = 0.25f;
-                }
             }
 
             var bounds = SO.WorldBoundingBox;

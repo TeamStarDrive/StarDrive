@@ -12,15 +12,11 @@ using SDGraphics.Shaders;
 using SDUtils;
 using Ship_Game.Data.Mesh;
 using Ship_Game.SpriteSystem;
-using SynapseGaming.LightingSystem.Processors;
-// SynapseGaming.LightingSystem.Core/Processors usings were removed in Phase 1.8.12
-// (SunBurn type loader stubbed). IEffectCache restored via SunBurnStubs.cs in Phase 1.9.
-// Historical context only — no further action.
 // ReSharper disable UnusedMember.Local
 
 namespace Ship_Game.Data
 {
-    public sealed class GameContentManager : ContentManager, IEffectCache
+    public sealed class GameContentManager : ContentManager
     {
         // If non-null, a parent resource manager is checked first for existing resources
         // to avoid double loading resources into memory
@@ -76,7 +72,6 @@ namespace Ship_Game.Data
         static GameContentManager()
         {
             Xna31Compat.Register();
-            Mesh.SunBurnReaderStubs.Register();
         }
 
         public GameContentManager(IServiceProvider services, string name, string rootDirectory = "Content") : base(services, rootDirectory)
@@ -164,25 +159,6 @@ namespace Ship_Game.Data
             }
             asset = default;
             return false;
-        }
-
-        // SUNBURN COMPATIBILITY
-        public bool TryGetEffect<T>(string assetName, out T asset) where T : Effect
-        {
-            if (TryGetAsset(assetName, out object assetObj) && assetObj is T fx)
-            {
-                asset = fx;
-                return true;
-            }
-            asset = default;
-            return false;
-        }
-
-        // SUNBURN COMPATIBILITY
-        public void AddEffect(string assetName, Effect effect) 
-        {
-            lock (LoadSync)
-                LoadedAssets.Add(assetName, effect);
         }
 
         public static int TextureSize(Texture2D tex)

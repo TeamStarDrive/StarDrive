@@ -33,7 +33,6 @@ namespace Ship_Game
 
         public LightRigIdentity LightRigIdentity = LightRigIdentity.Unknown;
 
-        public LightingSystemManager LightSysManager;
         public SceneEnvironment Environment;
         public InputState input;
         public AudioHandle Music = new();
@@ -73,11 +72,8 @@ namespace Ship_Game
             GraphicsDevice.Disposing += GraphicsDevice_Disposing;
 
             input = new();
-            LightSysManager = new(game.Services);
             GameSceneState = new();
             SceneInter = new(graphics);
-            SceneInter.CreateDefaultManagers(useDeferredRendering:false, usePostProcessing:true);
-            SceneInter.AddManager(new GameLightManager(graphics));
         }
 
         // Phase 3.8.B: forwards a ShadowMapComponent (constructed and owned
@@ -161,19 +157,6 @@ namespace Ship_Game
         void GraphicsDevice_Disposing(object sender, EventArgs e)
         {
             Log.Write(ConsoleColor.Green, "GraphicsDevice Disposing");
-        }
-
-        class GameLightManager : LightManager
-        {
-            public GameLightManager(IGraphicsDeviceService device) : base(device) {}
-
-            // TODO: maybe improve it here?
-        }
-
-        public void UpdatePreferences(LightingSystemPreferences preferences)
-        {
-            lock (SceneInter)
-                SceneInter.ApplyPreferences(preferences);
         }
 
         public void UpdateViewports()
@@ -360,22 +343,11 @@ namespace Ship_Game
             lock (SceneInter)
             {
                 SceneInter.Unload();
-                LightSysManager.Dispose(); // must be called on Graphics Device reset!
                 ActiveDynamicLights = 0;
             }
         }
 
         ////////////////////////////////////////////////////////////////////////////////////
-
-        public void UpdateSceneObjects(float deltaTime)
-        {
-            if (!IsMainThread)
-                ErrorMustBeOnMainThread(nameof(UpdateSceneObjects));
-            lock (SceneInter)
-            {
-                SceneInter.Update(deltaTime);
-            }
-        }
 
         public void RenderSceneObjects()
         {
@@ -904,7 +876,6 @@ namespace Ship_Game
         {
             Mem.Dispose(ref SpriteBatch);
             Mem.Dispose(ref SpriteRenderer);
-            Mem.Dispose(ref LightSysManager);
             PendingScreens.Dispose();
         }
     }

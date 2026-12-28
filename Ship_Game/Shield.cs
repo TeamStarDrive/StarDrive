@@ -140,7 +140,6 @@ namespace Ship_Game
             if (planet.Universe.Screen.CanAddDynamicLight)
             {
                 AddLight(planet.Universe.Screen);
-                Light.World        = world;
                 Light.DiffuseColor = new Vector3(0.5f, 0.5f, 1f);
                 Light.Radius       = Radius * planet.Random.Float(1, 2);
                 Light.Intensity    = planet.Random.Float(5, 15);
@@ -192,7 +191,6 @@ namespace Ship_Game
             if (universe.CanAddDynamicLight)
             {
                 AddLight(universe);
-                Light.World = proj.WorldMatrix;
                 Light.DiffuseColor = new Vector3(0.5f, 0.5f, 1f);
                 Light.Radius = module.ShieldHitRadius;
                 Light.Intensity = random.Float(intensity * 0.5f, 10f);

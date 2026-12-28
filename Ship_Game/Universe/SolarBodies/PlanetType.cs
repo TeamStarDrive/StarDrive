@@ -119,8 +119,6 @@ namespace Ship_Game.Universe.SolarBodies
         {
             var fx = new LightingEffect(content.Device);
             fx.MaterialName = $"Mat_Planet_{Id}_{Name}";
-            fx.MaterialFile = "";
-            fx.ProjectFile = "PlanetType.cs";
             fx.DiffuseMapFile = DiffuseMap;
             fx.EmissiveMapFile = EmissiveMap;
             fx.NormalMapFile = NormalMap;
@@ -140,11 +138,6 @@ namespace Ship_Game.Universe.SolarBodies
             // specular path entirely. Subtle ocean-shine could come back
             // later via the SpecularMap channel if the artist wants it.
             fx.SpecularColor = Vector3.Zero;
-            fx.FresnelReflectBias = 0.0f; // default: 0
-            fx.FresnelReflectOffset = 1.0f; // default: 1
-            fx.FresnelMicrofacetDistribution = 0.4f; // default: 0.4
-            fx.ParallaxScale = 0.0f; // default: 0
-            fx.ParallaxOffset = 0.0f; // default: 0
             return fx;
         }
 
