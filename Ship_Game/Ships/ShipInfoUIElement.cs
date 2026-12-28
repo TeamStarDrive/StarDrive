@@ -579,7 +579,6 @@ namespace Ship_Game.Ships
                 ToolTip.CreateTooltip(GameText.IntrudersTip);
         }
 
-        // below the troop count's row, which runs on to the right with its numbers; the defenses' bar clear of the hangar count
         internal const int IntrudersTotalsY = 48, IntrudersBarY = 64, IntrudersDefensesY = 86;
         string IntrudersTitle;
 

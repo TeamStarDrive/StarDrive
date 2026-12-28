@@ -646,7 +646,6 @@ namespace Ship_Game
 
         public static float WreckFlameShare(double age) => 1f - DieDown(age);
 
-        // a craft's wreck keeps its heavy smoke until the fight ends, where a vehicle's thins to a wisp
         public static float WreckSmokePerSecond(double age, bool heavySmoke = false)
         {
             float thin = heavySmoke ? 0f : (float)((age - WreckBurnTime - WreckDieDownTime) / WreckThinTime).Clamped(0.0, 1.0);

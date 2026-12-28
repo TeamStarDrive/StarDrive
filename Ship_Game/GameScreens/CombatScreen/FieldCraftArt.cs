@@ -172,7 +172,6 @@ namespace Ship_Game
             return lightness;
         }
 
-        // the average OKLab lightness of the texels the mask paints, weighted as the shader grays them, as a model's is measured
         public static float PaintLightness(Color[] picture, Color[] mask)
         {
             double sum = 0.0, weight = 0.0;

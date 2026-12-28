@@ -174,7 +174,6 @@ namespace Ship_Game
 
         public const float WreckMostTiltDegrees = 45f;
 
-        // each wreck lies at its own angle, from -45 to 45 degrees, the same every frame
         public static float WreckTilt(int ruinId)
         {
             uint hash = (uint)ruinId * 2654435761u;

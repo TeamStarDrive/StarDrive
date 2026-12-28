@@ -882,7 +882,6 @@ namespace Ship_Game
 
         const float DebugShuttleDistance = 500f;
 
-        // a Remnant squad of a troop design one of the game's races fields, picked at random, and that race
         internal static Troop DebugEnemyTroop(UniverseState universe, out Empire race)
         {
             var designs = new Array<TroopDesign>();

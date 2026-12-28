@@ -60,7 +60,6 @@ namespace Ship_Game
         }
     }
 
-    // a weapon's numbers in the reference fight, worked out once for its side
     internal struct FightGun
     {
         public float Cycle;
@@ -128,9 +127,6 @@ namespace Ship_Game
         internal float Suffered;
     }
 
-    // a squad or a building against a reference enemy on a line, worked out with average damage and no dice: both start
-    // ReferenceFightDistance apart, each team walks to where it stops and backs away from a nearer enemy as on the field,
-    // firing with its falloff, moving penalty, armor and shields, until one side falls or the time runs out
     public static class ReferenceFight
     {
         public const float Step = 0.2f;
@@ -140,7 +136,6 @@ namespace Ship_Game
 
         public const float LeastLoss = 1e-4f;
 
-        // the strength ratio the outcome gives, at most MostRatio either way, and out its score
         public static float Ratio(FightSide side, FightSide enemy, out float score)
         {
             Run(side, enemy, out float left, out float enemyLeft, out float seconds, out float dealt, out float suffered);
@@ -148,8 +143,6 @@ namespace Ship_Game
             return RatioOf(left, enemyLeft);
         }
 
-        // the log of the uncapped ratio, then, for a fight one side won untouched, the damage each got through before healing
-        // and how soon the fight was over, a quick win and a slow defeat scoring higher
         public static float ScoreOf(float left, float enemyLeft, float seconds, float dealt, float suffered)
         {
             float score = 0.5f * (float)(Math.Log(Math.Max(1f - enemyLeft * enemyLeft, LeastLoss)) - Math.Log(Math.Max(1f - left * left, LeastLoss)));
@@ -160,7 +153,6 @@ namespace Ship_Game
 
         public const float LossFloor = 0.01f;
 
-        // the square law's ratio, each side's loss raised by LossFloor
         public static float RatioOf(float left, float enemyLeft)
         {
             float lost = 1f - left * left + LossFloor;
@@ -171,7 +163,6 @@ namespace Ship_Game
         public static void Run(FightSide a, FightSide b, out float aLeft, out float bLeft)
             => Run(a, b, out aLeft, out bLeft, out _, out _, out _);
 
-        // out the share of each side's HP left, how long it lasted and the damage each got through as a share of the other's HP
         public static void Run(FightSide a, FightSide b, out float aLeft, out float bLeft, out float seconds, out float aDealt, out float bDealt)
         {
             Place(a, 0f);
@@ -216,7 +207,6 @@ namespace Ship_Game
             }
         }
 
-        // each team of the squad, its units at full health with the rater's troop bonus
         public static FightSide SideOf(Troop squad, Empire rater)
         {
             if (squad.Units == null)
@@ -252,7 +242,6 @@ namespace Ship_Game
             return side;
         }
 
-        // the building at full health firing from each of its slots, at its planet's pace
         public static FightSide SideOf(Building b, Empire owner, int planetLevel)
         {
             var weapons = new IWeaponTemplate[b.GroundSlots];
@@ -293,7 +282,6 @@ namespace Ship_Game
             }
         }
 
-        // back is the way the side backs away, wall how far it may go; every team moves from where the others stood
         static void Move(FightSide side, float back, float wall)
         {
             for (int i = 0; i < side.Teams.Length; ++i)
@@ -441,8 +429,6 @@ namespace Ship_Game
             target.Hits += hits;
         }
 
-        // a hit also reaches its share of the other units on the target's ground or in its air, and a miss its share of the
-        // units on the ground but its target, each taking its level's share of the shot's damage through its armor, never critical
         static void Burst(FightSide enemy, FightTeam target, in FightGun gun, float hits, float misses)
         {
             bool airborne = target.Airborne && !target.Building;

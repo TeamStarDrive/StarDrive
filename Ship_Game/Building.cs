@@ -280,7 +280,6 @@ namespace Ship_Game
              * GroundFight.AimFactor(w, lead: null, keepsRange: false, speed: 0f, level: 0, stabilized: true)
              * (hard ? GroundFight.VehicleHitShare(w, airborneShooter: false, airShare: 0f) : GroundFight.SoldierHitShare(w));
 
-        // its rating against its owner's reference enemies at full health, its HP and fire's share of it by the formula
         public float GroundStrength(Planet planet)
         {
             Empire owner = planet.Owner;
@@ -298,7 +297,6 @@ namespace Ship_Game
             return Troop.StrengthOf(hp, (soft + hard) / 2f, ActualGroundArmor, vehicle: true);
         }
 
-        // what its rating rests on: its kind, its slots' weapons and its planet's level
         internal ulong LoadoutKey(Empire owner, int planetLevel)
         {
             ulong key = Troop.Mix(Troop.Mix(9UL, (ulong)BID), (ulong)planetLevel + 1000UL);

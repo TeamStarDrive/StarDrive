@@ -743,7 +743,6 @@ namespace Ship_Game
                 field.ShotsInFlight = null;
         }
 
-        // the damage through armor that the hits in flight will deal each unit they fly at
         static void CountIncoming(Planet planet)
         {
             Array<Troop> troops = planet.Troops.FieldTroops;
@@ -1615,7 +1614,6 @@ namespace Ship_Game
 
         public static float BurstDamageShare(int level) => Math.Max(BurstShare - BurstCutPerLevel * level, 0f);
 
-        // its explosion radius, widened by the empire's explosion radius technologies for its tags as a ship weapon's is
         public static float BurstRadiusOf(IWeaponTemplate weapon, Empire empire)
         {
             if (!Bursts(weapon))
@@ -1631,19 +1629,16 @@ namespace Ship_Game
             return Math.Max(radius, 0f);
         }
 
-        // how far beside its target a miss lands: beyond the reach of its own burst, or MissOffset for a weapon that does not burst
         public static float MissOffsetFor(float burstRadius) => burstRadius > 0f ? burstRadius + BurstMissClearance : MissOffset;
 
         public static float MissOffsetOf(IWeaponTemplate weapon, Empire empire) => MissOffsetFor(BurstRadiusOf(weapon, empire));
 
-        // the share of a squad's other units a burst reaches, its units standing within StartSpread of the squad's spot
         public static float BurstReachShare(IWeaponTemplate weapon, Empire empire)
         {
             float radius = BurstRadiusOf(weapon, empire);
             return Math.Min(radius * radius / (StartSpread * StartSpread), 1f);
         }
 
-        // where a miss lands: on the ground `offset` beside its target, across the line it came along
         public static void MissSpot(float fromX, float fromY, float targetX, float targetY, bool left, float offset, out float x, out float y)
         {
             float dx = targetX - fromX, dy = targetY - fromY;

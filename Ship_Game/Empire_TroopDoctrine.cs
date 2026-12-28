@@ -461,7 +461,6 @@ namespace Ship_Game
             return GarrisonPick(squads, vehicles);
         }
 
-        // the design the AI's troop planner trains next: a garrison's pick over the squads on all its colonies and in their queues
         public TroopDesign NextPlannedTroopDesign()
         {
             int squads = 0, vehicles = 0;

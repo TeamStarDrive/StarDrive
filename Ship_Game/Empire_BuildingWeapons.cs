@@ -191,9 +191,6 @@ namespace Ship_Game
             return DefaultWeapon;
         }
 
-        // by each weapon's reference fights as a building's: Balanced takes the one whose weaker side, against soldiers or
-        // vehicles, scores highest, Infantry the best against soldiers and Vehicle the best against vehicles, a tie going
-        // to the better other side and then to the first by name
         AutomaticBuildingPicks AutomaticBuildingPicksNow()
         {
             GroundRatings ratings = RatingsNow();

@@ -32,8 +32,7 @@ namespace Ship_Game.AI.Tasks
         // a planet nobody has owned yet has no level
         int TargetLevel => TargetPlanet.Level.LowerBound(1);
 
-        // the troops asked for a planet count its ground strength times its level, so more come for a developed world,
-        // and the landing crafts its air defense is expected to shoot down
+        // the troops asked for a planet count its ground strength times its level, so more come for a developed world
         private int GetTargetPlanetGroundStrength(int minimumStrength)
         {
             float strength = (TargetPlanet.GetGroundStrengthOther(Owner) * TargetPlanet.InvasionResistance * TargetLevel).LowerBound(minimumStrength);
@@ -566,8 +565,7 @@ namespace Ship_Game.AI.Tasks
             return RequisitionStatus.Complete;
         }
 
-        // the bombing time the bombers cannot cover is made up with troops, at a standard troop strength of 10,
-        // all but the time asked against air defense, whose losses the troops asked already count
+        // the bombing time the bombers cannot cover is made up with troops, at a standard troop strength of 10
         void CoverMissingBombingWithTroops(int bombSecsAvailable)
         {
             int bombDeficit = (TaskBombTimeNeeded - bombSecsAvailable).LowerBound(0);

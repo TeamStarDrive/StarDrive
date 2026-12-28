@@ -15,9 +15,6 @@ namespace Ship_Game
         sealed record GroundRatingInputs(string[] Unlocked, string[] Gear, int BonusVersion, int Bodies, int Heavy, MetDefenses Met,
                                          float AirShare, float Modifier, int Level, int Content);
 
-        // a squad or building is rated by its reference fight against an enemy of this empire's own tech for each kind of
-        // squad, its soldiers, ground vehicles and airborne vehicles, in the empire's strongest loadout for it, with the
-        // armor and shields of the enemies it has met at war in their place; each loadout rated once while these hold
         sealed class GroundRatings
         {
             public GroundRatingInputs Inputs;
@@ -31,7 +28,6 @@ namespace Ship_Game
 
         GroundRatings Ratings;
 
-        // the share of the enemy vehicles met that fly, to a tenth
         public float RatedAirShare => System.MathF.Round(EnemyAirShare * 10f) / 10f;
 
         int RebuildingRatings;
@@ -67,8 +63,6 @@ namespace Ship_Game
             && inputs.Modifier == data.Traits.GroundCombatModifier && inputs.Level == data.MinimumTroopLevel
             && inputs.Content == ResourceManager.GroundContentVersion;
 
-        // the reference enemies in two rounds: the reference picks' squads, then each of their bodies in the automatic design
-        // that rates strongest against those
         GroundRatings BuildRatings(GroundRatingInputs inputs)
         {
             Troop[] set = ReferenceSquadsSetForTesting;
@@ -134,14 +128,12 @@ namespace Ship_Game
 
         Troop[] ReferenceSquadsSetForTesting;
 
-        // squads that stand in for the empire's reference enemies of each kind, the enemy defenses it has met still worn
         internal void SetReferenceSquadsForTesting(Troop soldiers, Troop vehicles, Troop airborne)
         {
             ReferenceSquadsSetForTesting = new[] { soldiers, vehicles, airborne };
             Ratings = null;
         }
 
-        // the strongest of this empire's bodies of that kind in its reference loadout, or the first such body of any race
         Troop ReferenceSquad(GroundMount kind, int heavy, float airShare)
         {
             Troop best = null;
@@ -228,7 +220,6 @@ namespace Ship_Game
 
         static BuildingStats ReferenceBuildingStats;
 
-        // the median health, armor and AP resist of the game's armed combat buildings
         static BuildingStats ReferenceBuilding()
         {
             BuildingStats stats = ReferenceBuildingStats;
@@ -257,8 +248,6 @@ namespace Ship_Game
             return values[values.Count / 2];
         }
 
-        // a building of the reference building's health and armor, armed with the weapon alone, in its reference fights:
-        // its score against soldiers, and against vehicles with the flying ones weighed by their share
         void BuildingWeaponScores(IWeaponTemplate weapon, GroundRatings ratings, out float vsSoldiers, out float vsVehicles)
         {
             BuildingStats stats = ReferenceBuilding();

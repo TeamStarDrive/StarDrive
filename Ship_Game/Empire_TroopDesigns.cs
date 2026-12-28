@@ -18,7 +18,6 @@ namespace Ship_Game
         sealed record AutomaticTroopDesigns(string[] Unlocked, string[] Gear, int BonusVersion, int HeavyTeams, int Bodies, float AirShare,
                                             object Ratings, bool On, Array<string> Obsolete, Map<string, TroopDesign> Designs, Map<string, TroopDesign> Chosen);
 
-        // off: no automatic designs; every empire builds its strongest race design for a body, else the body's premade one
         public static bool AutomaticTroopDesignsOn = false;
 
         AutomaticTroopDesigns Automatic;
@@ -83,7 +82,6 @@ namespace Ship_Game
                                             AverageOf(vehicleResist, vehicles, 1f), AverageOf(vehicleShield, vehicles, 1f));
         }
 
-        // rounded to steps of 1 / per
         static float AverageOf(float total, int count, float per) => count > 0 ? (float)System.Math.Round(total / count * per) / per : 0f;
 
         EnemyGroundForcesMet GroundForcesMetBy(Empire enemy)
@@ -144,7 +142,6 @@ namespace Ship_Game
             return OwnTroopDesign(body);
         }
 
-        // the design the empire picks for a body by itself: its automatic design, or its strongest race design while those are off
         internal TroopDesign OwnTroopDesign(string body) => AutomaticTroopDesignsOn ? AutomaticTroopDesign(body) : AITroopDesign(body);
 
         public void RepriceQueuedTroopDesign(string designName)
@@ -292,7 +289,6 @@ namespace Ship_Game
             return current;
         }
 
-        // how many times the strongest premade design the AI's automatic design must rate before the AI builds it instead
         public static float AutomaticDesignGain
             => 1f + (GlobalStats.Defaults.AutomaticTroopDesignGain >= 0f ? GlobalStats.Defaults.AutomaticTroopDesignGain : 0f) / 100f;
 
@@ -330,9 +326,6 @@ namespace Ship_Game
 
         public const int AutomaticPasses = 3;
 
-        // the loadout that rates strongest against this empire's reference enemies: from the reference picks, its main
-        // weapon, its heavy teams' weapon, each extra weapon slot, each gear slot and whether it keeps its distance, each
-        // changed in turn while that rates stronger, until a pass changes nothing
         TroopDesign BuildAutomaticDesign(Troop body, int heavyTeams, GroundRatings ratings)
         {
             TroopDesign reference = BuildReferenceDesign(body, heavyTeams, ratings.Inputs.AirShare);
@@ -421,7 +414,6 @@ namespace Ship_Game
             }
         }
 
-        // the weapon in this slot that rates strongest, kept unless another rates stronger; an extra slot may stay empty
         bool PickWeapon(Troop body, AutomaticLoadout loadout, ref string slot, System.Predicate<IWeaponTemplate> fits, bool mayEmpty)
         {
             string kept = slot;
@@ -458,7 +450,6 @@ namespace Ship_Game
             return best != kept;
         }
 
-        // the piece in this gear slot, or none, that rates strongest beside the other slots' pieces
         bool PickGear(Troop body, AutomaticLoadout loadout, int index)
         {
             string kept = loadout.Gear[index];
@@ -508,7 +499,6 @@ namespace Ship_Game
             return (StrengthOf(rated, ratings), rated.Score);
         }
 
-        // a stronger rating, or as strong with a better score
         static bool RatesAbove((float Strength, float Score) a, (float Strength, float Score) b)
         {
             float tolerance = 1e-4f * System.Math.Max(System.Math.Abs(b.Strength), 1f);

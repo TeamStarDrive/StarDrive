@@ -494,7 +494,6 @@ namespace Ship_Game
 
         public bool MayLandOn(Planet planet) => GroundFight.OnOwnersSide(this, planet) || !BelowFallBackShare(defending: false);
 
-        // its rating against its owner's reference enemies, its living units' share of it by the formula
         [XmlIgnore] public float Strength
         {
             get
@@ -543,7 +542,6 @@ namespace Ship_Game
             return new RatedForce(StrengthOf(hp, soft, armor, IsVehicle, shields, speed), vsVehicles, vsVehicles);
         }
 
-        // what its rating rests on: its body, level and every unit's weapons, gear and range
         internal ulong LoadoutKey()
         {
             ulong key = Mix(14695981039346656037UL, Name);

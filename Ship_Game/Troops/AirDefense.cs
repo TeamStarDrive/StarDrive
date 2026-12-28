@@ -29,7 +29,6 @@ namespace Ship_Game
         const float DescentExponent = 2f;
         const int CrashTimeSteps = 30;
 
-        // the planet's chance, a troop ship's raised by TroopShipPenalty up to MostChance, less a share of it for each level
         public static float ChanceAgainst(Planet planet, Troop squad, Ship craft)
         {
             float chance = planet.InterceptChance;
@@ -38,7 +37,6 @@ namespace Ship_Game
             return chance * (1f - CutPerLevel * squad.Level).LowerBound(0f);
         }
 
-        // an assault shuttle, a carrier's shuttle or a carrier sending its squads down in its shuttles
         public static bool ComesDownInShuttle(Ship ship)
             => ship.IsDefaultAssaultShuttle || ship.IsHangarShip || ship.Carrier.HasActiveTroopBays;
 
@@ -169,7 +167,6 @@ namespace Ship_Game
             => !Falling(approach, seconds) ? CourseAt(approach, seconds)
              : approach.BlownUp ? CourseAt(approach, approach.HitAt) : FallAt(approach, seconds);
 
-        // where an attacker's craft hit at that time comes down, carried on by a share of its speed
         public static float FallX(Vector2 spot, float hitAt)
         {
             float left = 1f - hitAt / FlightSeconds;
