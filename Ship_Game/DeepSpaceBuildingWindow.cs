@@ -80,7 +80,7 @@ namespace Ship_Game
             {
                 Universe = universe;
                 Template = template;
-                Role = Localizer.GetRole(template.Role, universe.Player);
+                Role = Localizer.GetRole(template, universe.Player);
             }
 
             public override void Draw(SpriteBatch batch, DrawTimes elapsed)

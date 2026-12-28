@@ -758,8 +758,7 @@ namespace Ship_Game.Ships
         }
 
         // the role shown in the shipyard's hull and design lists
-        public string RoleText(Empire player)
-            => IsHabitatHull ? Localizer.Token(GameText.HabitatRole) : Localizer.GetRole(Role, player);
+        public string RoleText(Empire player) => Localizer.GetRole(this, Role, player);
 
         // LEGACY: convert old ShipData hulls into new .hull
         public ShipHull(LegacyShipData sd)

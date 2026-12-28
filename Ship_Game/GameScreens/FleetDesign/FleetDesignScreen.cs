@@ -401,7 +401,7 @@ namespace Ship_Game
             var roles = new HashSet<string>();
             foreach (IShipDesign s in designs)
                 if (IsCandidateShip(s))
-                    roles.Add(Localizer.GetRole(s.Role, Player));
+                    roles.Add(Localizer.GetRole(s, Player));
 
             var roleItems = roles.ToArrayList();
             roleItems.Sort();
@@ -410,7 +410,7 @@ namespace Ship_Game
                 FleetDesignShipListItem header = new(this, role);
                 ShipSL.AddItem(header);
                 foreach (IShipDesign d in designs)
-                    if (IsCandidateShip(d) && Localizer.GetRole(d.Role, Player) == header.HeaderText)
+                    if (IsCandidateShip(d) && Localizer.GetRole(d, Player) == header.HeaderText)
                         header.AddSubItem(new FleetDesignShipListItem(this, d));
             }
         }
@@ -421,7 +421,7 @@ namespace Ship_Game
             var roles = new HashSet<string>();
             foreach (Ship s in aliveShips)
                 if (IsCandidateShip(s.ShipData))
-                    roles.Add(Localizer.GetRole(s.ShipData.Role, Player));
+                    roles.Add(Localizer.GetRole(s.ShipData, Player));
 
             var roleItems = roles.ToArrayList();
             roleItems.Sort();
@@ -430,7 +430,7 @@ namespace Ship_Game
                 FleetDesignShipListItem header = new(this, role);
                 ShipSL.AddItem(header);
                 foreach (Ship s in aliveShips)
-                    if (IsCandidateShip(s.ShipData) && Localizer.GetRole(s.ShipData.Role, Player) == header.HeaderText)
+                    if (IsCandidateShip(s.ShipData) && Localizer.GetRole(s.ShipData, Player) == header.HeaderText)
                         header.AddSubItem(new FleetDesignShipListItem(this, s));
             }
         }
