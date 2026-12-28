@@ -88,11 +88,11 @@ namespace Ship_Game
         LongGestationPeriodsAndDifficult = 39,
         /// <summary>Savage</summary>
         Savage = 40,
-        /// <summary>Savage races gain a +30% bonus in ground combat due</summary>
+        /// <summary>Savage races' ground troops have 30% more HP, due to</summary>
         SavageRacesGainABonus = 41,
         /// <summary>Timid</summary>
         Timid = 42,
-        /// <summary>Timid races are instinctively terrified by combat and suffer a</summary>
+        /// <summary>Timid races are instinctively terrified by combat: their ground troops</summary>
         TimidRacesAreInstinctivelyTerrified = 43,
         /// <summary>Alluring</summary>
         Alluring = 44,
@@ -466,9 +466,9 @@ namespace Ship_Game
         IndicatesTheTotalPowerOf = 226,
         /// <summary>Indicates this ship's current stores of ordnance and its maximum</summary>
         IndicatesThisShipsCurrentStores = 227,
-        /// <summary>Indicates this ship's current defense versus boarding actions. If this</summary>
+        /// <summary>Indicates this ship's defense against boarders: the points of its</summary>
         IndicatesThisShipsCurrentDefense = 228,
-        /// <summary>Indicates this colony's total strength versus ground invasions. Strength is</summary>
+        /// <summary>Indicates this colony's strength against ground invasions: its owner's squads</summary>
         IndicatesThisColonysTotalStrength = 229,
         /// <summary>Orders all bomb-equipped ships in the vicinity of this planet</summary>
         OrdersAllBombequippedShipsIn = 230,
@@ -1006,7 +1006,7 @@ namespace Ship_Game
         BB_Tech_GeneticManipulation_Name = 578,
         /// <summary>Our understanding of genetics is blossoming to the point where</summary>
         BB_Tech_GeneticManipulation_Desc = 579,
-        /// <summary>Gain a 25% super solider bonus to all troop strengths</summary>
+        /// <summary>Your ground troops gain 25% more HP</summary>
         BB_Tech_GeneticManipulation_TroopStrengthModifierBonus_Bonus = 580,
         /// <summary>Anti-Frigate Missiles</summary>
         BB_Tech_GuidedMissiles_Name = 581,
@@ -1568,7 +1568,7 @@ namespace Ship_Game
         ThisTurretmountedTractorBeamIs = 1071,
         /// <summary>Assault Shuttle Bay</summary>
         AssaultShuttleBay = 1072,
-        /// <summary>This hangar bay will launch an assault shuttle capable of</summary>
+        /// <summary>This hangar bay launches an assault shuttle, which lands a</summary>
         ThisHangarBayWillLaunch = 1073,
         /// <summary>PD Vulcan Cannon</summary>
         PdVulcanCannon = 1074,
@@ -2536,7 +2536,7 @@ namespace Ship_Game
         LaunchASingleRandomTroop = 1950,
         /// <summary>Land every squad listed here that can land. A squad below</summary>
         LandAllTroopsListedIn = 1951,
-        /// <summary>Launch to space all troops which can currently move (total</summary>
+        /// <summary>Launch to space all troops that are not in a</summary>
         LaunchToSpaceAllTroops = 1952,
         /// <summary>The Governor is exporting production. Only some percentage of it's</summary>
         TheGovernorIsExportingProduction = 1953,
@@ -2696,7 +2696,7 @@ namespace Ship_Game
         BB_Tech_ArmorPhasing_Name = 2032,
         /// <summary>This technology equips our ballistics with a small subspace field</summary>
         BB_Tech_ArmorPhasing_Desc = 2033,
-        /// <summary>Kinetic projectiles will pass through up to three slots worth</summary>
+        /// <summary>Kinetic projectiles will pass through the first medium-sized armor module</summary>
         BB_Tech_ArmorPhasing_Bonus = 2034,
         /// <summary>Shipyards</summary>
         BB_Tech_Shipyards_Name = 2035,
@@ -3086,7 +3086,7 @@ namespace Ship_Game
         YourTroopsWillAutomaticallyEngage = 2230,
         /// <summary>Defense</summary>
         Defense = 2231,
-        /// <summary>Indicates the combat strength added to this ship versus boarding</summary>
+        /// <summary>Indicates the points of internal defenses this module gives the</summary>
         IndicatesTheCombatStrengthAdded = 2232,
         /// <summary>Inhibition</summary>
         Inhibition = 2233,
@@ -3556,7 +3556,7 @@ namespace Ship_Game
         TheDialcorpInhibitorPreventsEnemy = 1085,
         /// <summary>This small ordnance pod for equipping fighters and other small</summary>
         ThisSmallOrdnancePodFor = 1009,
-        /// <summary>Although useless against shielded targets, this weapon will strip a</summary>
+        /// <summary>Useless while the target's shields hold. Past them, each hit</summary>
         AlthoughUselessAgainstShieldedTargets = 1065,
         /// <summary>A bomb bay specially equipped to deliver prion-based death spore</summary>
         ABombBaySpeciallyEquipped = 929,
@@ -3658,7 +3658,7 @@ namespace Ship_Game
         ResearchModifier = 4019,
         /// <summary>Diplomacy Modifier</summary>
         DiplomacyModifier = 4020,
-        /// <summary>Troop Strength Modifier</summary>
+        /// <summary>Troop HP Modifier</summary>
         TroopStrengthModifier = 4021,
         /// <summary>Ship Cost Modifier</summary>
         ShipCostModifier = 4022,
@@ -4064,7 +4064,7 @@ namespace Ship_Game
         Override = 4226,
         /// <summary>Override this budget and set your own.</summary>
         OverrideThisBudgetAndSet = 4227,
-        /// <summary>Civilian Buildings Expenditure/Budget in BC/T, including the upkeep of orbi</summary>
+        /// <summary>Civilian Buildings Expenditure/Budget in BC/T, including the upkeep of orbital</summary>
         CivilianBuildingsExpenditurebudgetInByc = 4228,
         /// <summary>Ground Defense Buildings Expenditure/Budget in BC/T. If you see over-budget,</summary>
         GroundDefenseBuildingsExpenditurebudgetIn = 4229,
@@ -4771,7 +4771,7 @@ namespace Ship_Game
         ArtifactFertilityBonus = 4595,
         /// <summary>Diplomacy Bonus</summary>
         ArtifactDiplomacyBonus = 4596,
-        /// <summary>Empire-wide Ground Combat Bonus</summary>
+        /// <summary>Empire-wide Troop HP Bonus</summary>
         ArtifactGroundCombatBonus = 4597,
         /// <summary>Empire-wide Ship Module Hitpoint Bonus</summary>
         ArtifactModuleHitpointBonus = 4598,
@@ -5920,7 +5920,7 @@ namespace Ship_Game
         IndicatesTheNumberOfTroops2 = 7022,
         /// <summary>Indicates the number of troops that this module can hold.</summary>
         IndicatesTheNumberOfTroops3 = 7023,
-        /// <summary>Troop health this module restores each turn, in space combat too</summary>
+        /// <summary>Troop health this module restores each turn, in space combat too. Each point heals one wounded infantry squad by 20 HP, aboard its own ship first and then aboard the other ships of its fleet within its sensor range; in a boarding fight it heals the crew's most wounded soldiers instead. Sickbays heal no vehicles, which hangar crews mend on every ship by 10 HP a turn. An infantry squad its own ship's sickbays do not reach heals by 4 HP a turn.</summary>
         IndicatesTheAmountTroopsAre = 7024,
         /// <summary>Indicates the credits per tick this design would cost in</summary>
         TT_UpkeepCost = 7025,
@@ -6414,7 +6414,7 @@ namespace Ship_Game
         ResearchTreePanHint = 7304,
         /// <summary>Indicates this squad's strength: how it fares in a fight against its empire's best squads of each kind, each side walking in, backing away and firing as squads do on the field, with the armor and shields of the enemies that empire has fought at war in place of their own. Wounds and lost units lower it, and dead units come back as the squad heals. For a building it shows the building's HP.</summary>
         TroopStrengthTip = 7305,
-        /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, soft against soldiers and hard against vehicles and buildings, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
+        /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, soft against soldiers and hard against vehicles and buildings, after their hit chance, with the empire's weapon technologies and the squad's level; a building fires faster on a more developed planet and slower as it loses HP. Armor is not counted.</summary>
         TroopDamagePerSecondTip = 7306,
         /// <summary>Indicates the squad's average armor, or the building's armor. Each unit's armor is its body's plus what its team's pieces add; every shot that gets past the unit's shield, if it has one, loses its target's armor, less its weapon's armor piercing, from its damage, and a hit no stronger than that does nothing unless it is a critical hit, which ignores armor.</summary>
         TroopArmorTip = 7307,
@@ -6492,7 +6492,7 @@ namespace Ship_Game
         SquadColorTip = 7371,
         /// <summary>Default for automatic builds</summary>
         DefaultForAutomaticBuilds = 7372,
-        /// <summary>Colonies, events, and the barracks and sickbays of new ships set to Dynamic or to this body's current design, give you this design whenever they make this body for you. A body has one default at most; without one, they make it with the strongest premade design for it you can build.</summary>
+        /// <summary>Whatever makes this body for you without naming a design, such as an event, gives you this design. A body has one default at most; without one, you get the strongest premade design for it that you can build and have not marked obsolete.</summary>
         DefaultForAutomaticBuildsTip = 7373,
         /// <summary>New</summary>
         NewTroopDesign = 7374,
@@ -6562,7 +6562,7 @@ namespace Ship_Game
         ClearTroopTeamTip = 7408,
         /// <summary>Close in</summary>
         CloseInTeam = 7409,
-        /// <summary>Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often.</summary>
+        /// <summary>Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as an enemy is within its weapon's maximum range and fires from there, missing more often. Either way, when a target that can walk comes nearer than that, it backs away at three quarters of its speed while it fires until the target is that far again, but not once the target is within 5, in melee.</summary>
         CloseInTeamTip = 7410,
         /// <summary>Gives every vehicle this vehicle's weapons, gear and Close in box.</summary>
         CopyToAllVehiclesTip = 7411,
@@ -6630,7 +6630,7 @@ namespace Ship_Game
         RefitInfantryTitle = 7449,
         /// <summary>Refit vehicle squads to {0}</summary>
         RefitVehiclesTitle = 7450,
-        /// <summary>A ticked squad leaves its tile for the queue of its colony</summary>
+        /// <summary>A ticked squad on a planet leaves it for its colony's queue and comes back with its level, at full strength. A refit costs the difference in price, half the old price when the troop type changes, plus a tenth of the new price. Squads on a colony that cannot train squads or has enemy troops on it refit once they stand on one that can. An idle ship takes its squads to the colony where they would be done soonest and waits for them, a busy one once it is done; a lone troop ship lands its squad there. A station at a colony that trains squads refits them there; one elsewhere sends them in shuttles, which fly back once refit.</summary>
         RefitSquadsNote = 7451,
         /// <summary>Troop type and design</summary>
         RefitColumnType = 7452,
@@ -6756,7 +6756,7 @@ namespace Ship_Game
         TroopHealsColumn = 7539,
         /// <summary>{0} units, airborne</summary>
         TroopUnitsAirborne = 7540,
-        /// <summary>Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons</summary>
+        /// <summary>Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons, cannot hit it, and its speed comes off every other unguided weapon's chance to hit it, as any unit's speed does. It carries at most 3 weapons and 4 pieces of gear.</summary>
         TroopAirborneTip = 7541,
         /// <summary>Balanced automatic</summary>
         BalancedAutomatic = 7544,
@@ -6764,11 +6764,11 @@ namespace Ship_Game
         InfantryAutomatic = 7545,
         /// <summary>Vehicle automatic</summary>
         VehicleAutomatic = 7546,
-        /// <summary>The best weapon you have against both soldiers and vehicles: the one whose weaker side, its</summary>
+        /// <summary>The best weapon you have against both soldiers and vehicles: the one whose weaker side is strongest, judged by how a combat building armed with it fares against soldiers and vehicles of your own technology, in the armor and shields of the enemies you have fought. It changes as soon as you have a better one.</summary>
         BalancedAutomaticTip = 7547,
-        /// <summary>The best weapon you have against soldiers, by its soft damage. It changes as soon as you have</summary>
+        /// <summary>The best weapon you have against soldiers, judged by how a combat building armed with it fares against soldiers of your own technology, in the armor and shields of the enemy soldiers you have fought. It changes as soon as you have a better one.</summary>
         InfantryAutomaticTip = 7548,
-        /// <summary>The best weapon you have against vehicles, by its hard damage through the armor of the enemy</summary>
+        /// <summary>The best weapon you have against vehicles, judged by how a combat building armed with it fares against ground and airborne vehicles of your own technology, as many of them flying as of the enemy vehicles you have fought, in their armor and shields. It changes as soon as you have a better one.</summary>
         VehicleAutomaticTip = 7549,
         /// <summary>Weapon slots</summary>
         BuildingWeaponSlots = 7550,
