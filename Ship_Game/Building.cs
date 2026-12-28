@@ -182,7 +182,7 @@ namespace Ship_Game
             }
         }
 
-        // its weapon's range with the owner's range bonuses, as its shots get them
+        // its weapon's range with the owner's range bonuses
         public float ActualSpaceRange(Empire owner)
         {
             if (TheWeapon == null || owner == null)

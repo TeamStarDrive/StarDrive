@@ -358,7 +358,7 @@ namespace Ship_Game
             Weapon w = slot.Module.InstalledWeapon;
             if (w != null)
             {
-                DrawWeaponArcs(batch, this, w, slot.Module, slot.Center, 500f, 0f, slot.Module.TurretAngle);
+                DrawWeaponArcs(batch, this, w, slot.Module, slot.Center, 500f, 0f, slot.Module.TurretAngle, Player);
             }
         }
 
@@ -369,13 +369,14 @@ namespace Ship_Game
             {
                 Vector2 moduleWorldCenter = moduleWorldPos + module.WorldSize * 0.5f;
                 DrawWeaponArcs(batch, this, module.InstalledWeapon, ActiveModule, 
-                               moduleWorldCenter, 500f, shipFacing, turretAngle);
+                               moduleWorldCenter, 500f, shipFacing, turretAngle, Player);
             }
         }
 
         // @note This is reused in DebugInfoScreen as well
         public static void DrawWeaponArcs(SpriteBatch batch, GameScreen screen, Weapon w, ShipModule m,
-                                          Vector2 moduleWorldCenter, float worldSize, float shipFacing, int turretAngle)
+                                          Vector2 moduleWorldCenter, float worldSize, float shipFacing, int turretAngle,
+                                          Empire owner)
         {
             if (w.Tag_Bomb)
                 return; 
@@ -415,7 +416,7 @@ namespace Ship_Game
                 offset = -offset;
             }
 
-            string rangeText = $"Range: {w.BaseRange.String(0)}";
+            string rangeText = $"Range: {w.GetActualRange(owner).String(0)}";
             float textWidth  = Fonts.Arial8Bold.TextWidth(rangeText);
             batch.DrawString(Fonts.Arial8Bold, rangeText, textPos + offset, color.Alpha(0.3f),
                              textRot, new Vector2(textWidth / 2, 10f));
