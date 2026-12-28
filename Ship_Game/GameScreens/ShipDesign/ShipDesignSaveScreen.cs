@@ -50,31 +50,33 @@ namespace Ship_Game
             readonly ShipHull Hull;
             readonly bool CanBuild;
             readonly bool CanModifyDesign;
+            readonly string Role;
             Color NameColor = Color.White;
-            public ShipDesignListItem(IShipDesign template, bool canBuild, Color color)
+            public ShipDesignListItem(IShipDesign template, bool canBuild, Color color, Empire player)
             {
                 ShipName = template.Name;
                 Design = template;
                 CanBuild = canBuild;
                 CanModifyDesign = Design.IsPlayerDesign;
                 NameColor = color;
+                Role = Localizer.GetRole(template.Role, player);
             }
-            public ShipDesignListItem(ShipHull hull)
+            public ShipDesignListItem(ShipHull hull, Empire player)
             {
                 ShipName = hull.VisibleName;
                 Hull = hull;
                 CanBuild = true;
                 CanModifyDesign = true;
+                Role = hull.RoleText(player);
             }
             public override void Draw(SpriteBatch batch, DrawTimes elapsed)
             {
                 string reserved = CanModifyDesign ? "" : Localizer.Token(GameText.ReservedDesignNameLabel);
-                string role = Design?.GetRole() ?? Hull.Role.ToString();
                 SubTexture icon = Design?.Icon ?? Hull?.Icon;
 
                 batch.Draw(icon, new Rectangle((int)X, (int)Y, 48, 48));
                 batch.DrawString(Fonts.Arial12Bold, ShipName, X+52, Y+4, CanBuild ? NameColor : Color.Gray);
-                batch.DrawString(Fonts.Arial8Bold, $"{role} {reserved}", X+54, Y+19, CanModifyDesign ? Color.Green : Color.IndianRed);
+                batch.DrawString(Fonts.Arial8Bold, $"{Role} {reserved}", X+54, Y+19, CanModifyDesign ? Color.Green : Color.IndianRed);
                 base.Draw(batch, elapsed);
             }
         }
@@ -120,7 +122,7 @@ namespace Ship_Game
                 ShipHull[] hulls = ResourceManager.Hulls
                     .Filter(h => h.Style == Screen.CurrentHull.Style && h.VisibleName.ToLower().Contains(filter));
 
-                ShipDesigns.SetItems(hulls.Select(h => new ShipDesignListItem(h)));
+                ShipDesigns.SetItems(hulls.Select(h => new ShipDesignListItem(h, Screen.Player)));
             }
             else
             {
@@ -128,7 +130,7 @@ namespace Ship_Game
                     .Filter(s => !s.Deleted && s.Name.ToLower().Contains(filter));
 
                 ShipDesigns.SetItems(shipList.Select(s => 
-                    new ShipDesignListItem(s, Screen.Player.CanBuildShip(s), Screen.Player.EmpireColor)));
+                    new ShipDesignListItem(s, Screen.Player.CanBuildShip(s), Screen.Player.EmpireColor, Screen.Player)));
             }
         }
 

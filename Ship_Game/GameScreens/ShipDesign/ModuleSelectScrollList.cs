@@ -172,7 +172,7 @@ namespace Ship_Game
         {
             if (Player.IsModuleUnlocked(template.UID))
             {
-                if (IsModuleAvailableForHullRole(Screen.CurrentHull.Role, template))
+                if (IsModuleAvailableForHull(Screen.CurrentHull, template))
                 {
                     m = Screen.CreateModuleListItem(template);
                     return true;
@@ -274,6 +274,11 @@ namespace Ship_Game
             foreach (ShipModule m in SortedModules)
             {
                 ShipModuleType type = m.ModuleType;
+                if (type == ShipModuleType.Special && m.ModuleCategory.NotEmpty())
+                {
+                    AddCategoryItem(m.ModuleCategory.GetHashCode(), m.ModuleCategory, m);
+                    continue;
+                }
                 if (type == ShipModuleType.Troop    || type == ShipModuleType.Colony      ||
                     type == ShipModuleType.Command  || type == ShipModuleType.Storage     ||
                     type == ShipModuleType.Hangar   || type == ShipModuleType.Sensors     ||
@@ -281,6 +286,11 @@ namespace Ship_Game
                     type == ShipModuleType.Ordnance || type == ShipModuleType.Construction)
                     AddCategoryItem((int)type, type.ToString(), m);
             }
+        }
+
+        public static bool IsModuleAvailableForHull(ShipHull hull, ShipModule mod)
+        {
+            return hull.IsHabitatHull ? mod.FitsHabitatHull : IsModuleAvailableForHullRole(hull.Role, mod);
         }
 
         static bool IsModuleAvailableForHullRole(RoleName role, ShipModule mod)

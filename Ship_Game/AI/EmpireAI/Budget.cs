@@ -23,6 +23,7 @@ namespace Ship_Game.AI.Budget
         [StarData] public float GrdDefAlloc { get; private set; }
         [StarData] public float SpcDefAlloc { get; private set; }
         [StarData] public float TotalAlloc { get; private set; }
+        [StarData] bool StartsAtFullAllocation;
 
         float EmpireRatio;
 
@@ -37,6 +38,9 @@ namespace Ship_Game.AI.Budget
             Owner = owner;
         }
 
+        public void StartAtFullAllocation() => StartsAtFullAllocation = true;
+
+        float Allocated(float current, float target) => StartsAtFullAllocation ? target : ExponentialMovingAverage(current, target);
 
         public void Update()
         {
@@ -51,9 +55,10 @@ namespace Ship_Game.AI.Budget
             if (!Owner.isPlayer && P.System.HostileForcesPresent(Owner))
                 grdBudget *= 3; // Try to add more temp ground defense to clear enemies
 
-            GrdDefAlloc = P.ManualGrdDefBudget <= 0 ? ExponentialMovingAverage(GrdDefAlloc, grdBudget) : P.ManualGrdDefBudget;
-            SpcDefAlloc = P.ManualSpcDefBudget <= 0 ? ExponentialMovingAverage(SpcDefAlloc, defenseBudget * orbitalRatio) : P.ManualSpcDefBudget;
-            CivilianAlloc = P.ManualCivilianBudget <= 0 ? ExponentialMovingAverage(CivilianAlloc, civBudget) : P.ManualCivilianBudget + P.TerraformBudget;
+            GrdDefAlloc = P.ManualGrdDefBudget <= 0 ? Allocated(GrdDefAlloc, grdBudget) : P.ManualGrdDefBudget;
+            SpcDefAlloc = P.ManualSpcDefBudget <= 0 ? Allocated(SpcDefAlloc, defenseBudget * orbitalRatio) : P.ManualSpcDefBudget;
+            CivilianAlloc = P.ManualCivilianBudget <= 0 ? Allocated(CivilianAlloc, civBudget) : P.ManualCivilianBudget + P.TerraformBudget;
+            StartsAtFullAllocation = false;
 
             RemainingGroundDef = (GrdDefAlloc - P.GroundDefMaintenance).RoundToFractionOf10();
             RemainingSpaceDef  = (SpcDefAlloc - P.SpaceDefMaintenance).RoundToFractionOf10();

@@ -6930,8 +6930,8 @@ namespace Ship_Game
         HabitatResearchTip = 7636,
         /// <summary>Could not place this habitat since its planet is no longer yours. Habitat's credit cost refunded</summary>
         CouldNotPlaceThisHabitat = 7637,
-        /// <summary>Resolve</summary>
-        DoctrineResolveTab = 7638,
+        /// <summary>Habitat</summary>
+        HabitatRole = 7638,
         /// <summary>Never</summary>
         ResolveNever = 7639,
         /// <summary>A squad in a fight falls back once its living units' HP is below its</summary>
@@ -7108,6 +7108,10 @@ namespace Ship_Game
         SetABarracksModuleToInfantry = 7726,
         /// <summary>Your troops cannot land here. They land only on your own planets, planets nobody owns and planets of empires you are at war with.</summary>
         TroopsLandOnlyWhereAtWar = 7727,
+        /// <summary>Windows scaling is {0}%. With Enable UI Scale off the game is drawn at {0}%, as Windows draws everything else, so the largest resolution is {1}x{2} on your {3}x{4} display. Tick Enable UI Scale to play at your display's own {3}x{4} and pick the size of menus and text in the list beside it; at 1x they are drawn at their own pixel size.</summary>
+        ResolutionWindowsScalingTip = 7728,
+        /// <summary>Resolve</summary>
+        DoctrineResolveTab = 7729,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

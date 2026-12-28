@@ -100,6 +100,7 @@
     <Compile Include="Data\AdviceFallbackTests.cs" />
     <Compile Include="Data\DiplomacyDialogFallbackTests.cs" />
     <Compile Include="Data\DiplomacyDialogContentTests.cs" />
+    <Compile Include="Data\ExplorationEventContentTests.cs" />
     <Compile Include="Data\RaceOrderTests.cs" />
     <Compile Include="Data\FreighterHullCheckTests.cs" />
     <Compile Include="Data\LocalizationMergeTests.cs" />
@@ -222,6 +223,7 @@
     <Compile Include="Serialization\YamlSerializerTests.cs" />
     <Compile Include="Ships\ExternalSlotGridTests.cs" />
     <Compile Include="Ships\HullEditorTests.cs" />
+    <Compile Include="Ships\HabitatHullTests.cs" />
     <Compile Include="Ships\HullSaveTests.cs" />
     <Compile Include="Ships\ShipDesignSaveTests.cs" />
     <Compile Include="Ships\AdjacentShipExplosionTests.cs" />
@@ -229,6 +231,7 @@
     <Compile Include="Ships\OrbitEngineTrailTests.cs" />
     <Compile Include="Ships\TradeBlockadeTests.cs" />
     <Compile Include="Ships\BeamPowerTests.cs" />
+    <Compile Include="Ships\BeamReachTests.cs" />
     <Compile Include="Ships\WeaponCanStrikeShipTests.cs" />
     <Compile Include="Ships\ChainLightningTemplateTests.cs" />
     <Compile Include="Ships\ChainLightningTests.cs" />
@@ -404,6 +407,7 @@
     <Compile Include="Ships\TestShields.cs" />
     <Compile Include="Ships\TestSupplyShuttles.cs" />
     <Compile Include="Ships\TestWeaponArcs.cs" />
+    <Compile Include="Ships\WeaponRangeBonusTests.cs" />
     <Compile Include="Ships\TestIsInsideFiringArc.cs" />
     <Compile Include="Ships\TestShipWarpStates.cs" />
     <Compile Include="Ships\ShipAITests.cs" />
@@ -511,6 +515,8 @@
     <Compile Include="Planets\ColonistTradeTests.cs" />
     <Compile Include="Planets\ProductionImportOrderTests.cs" />
     <Compile Include="Ships\FreighterCountTests.cs" />
+    <Compile Include="Ships\GroupRightClickTests.cs" />
+    <Compile Include="Planets\TakenPlanetBudgetTests.cs" />
     <Compile Include="Utils\BitArrayTests.cs" />
     <Compile Include="Utils\PerfTimerTests.cs" />
     <Compile Include="Utils\SmallBitSetTests.cs" />

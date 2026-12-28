@@ -79,8 +79,8 @@
       <DescriptionText>After Scouting the area, your troops find an entrance to a hidden cave and enter it. They find 2 stolen Frigates, not even painted with pirate signs. Your Troops bring them into orbit.</DescriptionText>
       <RemoveTrigger>true</RemoveTrigger>       
       <FriendlyShipsToSpawn>
-        <string>Gunboat Ballista Mk1</string>
-          <string>Gunboat Ballista Mk1</string>
+        <string>Shelldoom mk1-a</string>
+          <string>Shelldoom mk1-a</string>
       </FriendlyShipsToSpawn>
       <Image>Encounters/pirates1.png</Image>
       <ConfirmText>Stealing from the thieves!</ConfirmText>

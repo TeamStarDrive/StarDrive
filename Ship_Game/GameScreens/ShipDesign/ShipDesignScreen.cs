@@ -804,7 +804,7 @@ namespace Ship_Game
             var categories = new Array<string>();
             foreach (ShipHull hull in AvailableHulls)
             {
-                string cat = Localizer.GetRole(hull.Role, Player);
+                string cat = hull.RoleText(Player);
                 if (!categories.Contains(cat))
                     categories.Add(cat);
             }
@@ -817,7 +817,7 @@ namespace Ship_Game
 
                 foreach (ShipHull hull in AvailableHulls)
                 {
-                    if (cat == Localizer.GetRole(hull.Role, Player))
+                    if (cat == hull.RoleText(Player))
                     {
                         categoryItem.AddSubItem(new ShipHullListItem(Player, hull));
                     }

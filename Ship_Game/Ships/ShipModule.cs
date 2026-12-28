@@ -126,6 +126,8 @@ namespace Ship_Game.Ships
         public bool FreighterModule              => Flyweight.FreighterModule;
         public bool PlatformModule               => Flyweight.PlatformModule;
         public bool StationModule                => Flyweight.StationModule;
+        public bool HabitatModule                => Flyweight.HabitatModule;
+        public string ModuleCategory             => Flyweight.ModuleCategory;
         public float SensorRange                 => Flyweight.SensorRange;
         public float MechanicalBoardingDefense   => Flyweight.MechanicalBoardingDefense;
         public float EMPProtection               => Flyweight.EMPProtection;
@@ -197,6 +199,8 @@ namespace Ship_Game.Ships
         public float Income                      => Flyweight.Income;
         public float PlusFlatResearchAmount      => Flyweight.PlusFlatResearchAmount;
         public bool IsHabitatModule => MaxPopIncrease > 0 || PlusFlatFoodAmount > 0 || Income > 0 || PlusFlatResearchAmount > 0;
+        // a habitat hull takes what a platform takes, and habitat modules even when platforms may not
+        public bool FitsHabitatHull => HabitatModule && (PlatformModule || IsHabitatModule);
         public bool Salvage                      => Flyweight.Salvage;
         public float PercentLimitOnShips         => Flyweight.PercentLimitOnShips;
 

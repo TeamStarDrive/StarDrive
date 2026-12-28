@@ -12,6 +12,7 @@
   <XSize>1</XSize>
   <YSize>1</YSize>
   <ModuleType>Special</ModuleType>
+  <ModuleCategory>Food</ModuleCategory>
   <Name>TEST Habitat Farm Module</Name>
   <Restrictions>I</Restrictions>
   <UID>TEST_HabitatFarmModule</UID> 

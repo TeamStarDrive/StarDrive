@@ -6,7 +6,7 @@
   <FireDelay>1</FireDelay>
   <Range>6000</Range>
   <!-- name of XACT audio cue to play on firing this weapon -->
-  <FireCueName>sd_weapon_vulcan_alt02_01</FireCueName>
+  <FireCueName></FireCueName>
 
    <!-- Projectile Information -->
   <DamageAmount>0</DamageAmount>
@@ -14,13 +14,13 @@
   <ProjectileSpeed>1500</ProjectileSpeed>
   <ProjectileRadius>3</ProjectileRadius> 
   
-  <ProjectileTexturePath>projTear_02_orange</ProjectileTexturePath>
+  <ProjectileTexturePath>blank</ProjectileTexturePath>
   <ModelPath>projTear</ModelPath>
 
   <!-- Effects are defined in 3DParticles/ParticleEffects.yaml -->
   <WeaponType>Ballistic Cannon</WeaponType>
   <WeaponHitEffect></WeaponHitEffect>
-  <WeaponTrailEffect>MuzzleSmokeFire</WeaponTrailEffect>
+  <WeaponTrailEffect>DysonSwarmSat</WeaponTrailEffect>
   <WeaponDeathEffect></WeaponDeathEffect>
   <FireCone>0</FireCone>
 </Weapon>

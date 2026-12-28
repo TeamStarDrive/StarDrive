@@ -1,4 +1,5 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SDUtils;
 using Ship_Game;
 using Ship_Game.ExtensionMethods;
 using Ship_Game.Ships;
@@ -106,6 +107,41 @@ namespace UnitTests.AITests.Ships
             AssertEqual(4, scout.AI.OrderQueue.Count, "Scout should have 1 rotate order for the escape vector," +
                                                           " 2 move orders and 1 explore order in the end of the queue.");
             Assert.IsTrue(scout.AI.OrderQueue.PeekLast.Plan == Ship_Game.AI.ShipAI.Plan.Explore, "Scout last order should be exploration but it is not.");
+        }
+
+        [TestMethod]
+        public void ScoutsPickingAndLeavingSystemsOnManyThreadsLeaveEverySystemFreeToExploreAgain()
+        {
+            var random = new SeededRandom();
+            for (int i = 0; i < 6; ++i)
+            {
+                var system = new SolarSystem(UState, new Vector2(-300000 - i*100000, 0));
+                system.GenerateRandomSystem(UState, random, $"Extra System {i}", null);
+                UState.AddSolarSystem(system);
+            }
+
+            var expansion = Player.AI.ExpansionAI;
+            var scouts = new Ship[8];
+            for (int i = 0; i < scouts.Length; ++i)
+                scouts[i] = SpawnShip("Vulcan Scout", Player, new Vector2(i*1000, 0));
+
+            System.Threading.Tasks.Parallel.For(0, scouts.Length, i =>
+            {
+                for (int n = 0; n < 5000; ++n)
+                {
+                    expansion.AssignExplorationTargetSystem(scouts[i], out SolarSystem target);
+                    expansion.RemoveExplorationTargetFromList(target);
+                }
+            });
+
+            int unexplored = UState.Systems.Count(s => !s.IsFullyExploredBy(Player));
+            var picked = new Array<SolarSystem>();
+            while (expansion.AssignExplorationTargetSystem(scouts[0], out SolarSystem target))
+            {
+                Assert.IsFalse(picked.Contains(target), $"{target.Name} was picked twice");
+                picked.Add(target);
+            }
+            AssertEqual(unexplored, picked.Count, "every system not fully explored can be picked once more");
         }
     }
 }

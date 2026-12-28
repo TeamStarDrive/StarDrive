@@ -702,6 +702,7 @@ namespace Ship_Game.Ships
                 InitConstantsAfterUpdate(fromSave);
             }
 
+            UpdateWeaponsActualRange();
             UpdateWeaponRanges();
             UpdateCheapestEnergyShot();
             UpdateStrength();

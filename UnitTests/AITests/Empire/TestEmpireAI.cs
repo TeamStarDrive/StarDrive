@@ -410,6 +410,28 @@ namespace UnitTests.AITests.Empire
             Assert.IsTrue(ours.Active, "ours stays");
             AssertEqual(1, Player.OwnedProjectors.Count);
         }
+
+        [TestMethod]
+        public void ADefeatedEmpiresProjectorThatItNoLongerListsDisbandsOnceTheSaveLoads()
+        {
+            Ship projector = Ship.CreateShipAtPoint(UState, "Subspace Projector", Enemy, new(100_000, 0));
+            UState.Objects.UpdateLists(true);
+            Enemy.SetAsDefeated();
+            projector.ScuttleTimer = -1f;
+            Enemy.EmpireShips.Clear();
+            Assert.IsTrue(projector.Active && Enemy.OwnedProjectors.Count == 0,
+                          "setup: a defeated empire's projector left out of its lists, as before 1.60.00100");
+
+            SavedGame save = Universe.Save("UnitTest.OrphanProjector", throwOnError: true);
+            UniverseScreen loaded = LoadSave(save.SaveFile);
+            Ship_Game.Empire enemy = loaded.UState.GetEmpireById(Enemy.Id);
+            Ship loadedProjector = loaded.UState.Objects.FindShip(projector.Id);
+
+            Assert.IsNotNull(loadedProjector, "setup: the projector is in the save");
+            Assert.IsTrue(enemy.OwnedProjectors.ContainsRef(loadedProjector), "its empire lists it again once the save loads (3954)");
+            enemy.DisbandShips();
+            Assert.IsTrue(loadedProjector.ScuttleTimer > 0f, "so it self-destructs as the empire's other ships do");
+        }
     }
 }
 

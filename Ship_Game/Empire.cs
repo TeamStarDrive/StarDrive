@@ -2678,6 +2678,7 @@ namespace Ship_Game
 
             AbsorbAllEnvPreferences(target);
             var planets = target.GetPlanets();
+            Planet[] absorbed = target.OwnedPlanets.ToArray();
             for (int i = planets.Count-1; i >= 0; i--)
             {
                 Planet planet = planets[i];
@@ -2690,14 +2691,18 @@ namespace Ship_Game
                 }
             }
 
+            UpdateMaxColonyValues();
+            for (int i = 0; i < absorbed.Length; i++)
+                absorbed[i].CreateAndOrUpdateBudget();
+
             foreach (Planet planet in Universe.Planets)
             {
                 foreach (Troop troop in planet.Troops.GetTroopsOf(target))
                     troop.ChangeLoyalty(this);
             }
 
-            for (int i = 0; i < planets.Count; i++)
-                planets[i].LaunchNonOwnerTroops();
+            for (int i = 0; i < absorbed.Length; i++)
+                absorbed[i].LaunchNonOwnerTroops();
 
             target.ClearAllPlanets();
             var ships = target.OwnedShips;

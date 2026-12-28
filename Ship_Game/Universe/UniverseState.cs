@@ -188,7 +188,7 @@ namespace Ship_Game.Universe
         public Array<SpaceJunk> JunkList = new();
         public readonly Derelicts Derelicts = new();
 
-        public DebugInfoScreen DebugWin => Screen.DebugWin;
+        public DebugInfoScreen DebugWin => Screen?.DebugWin;
         public NotificationManager Notifications => Screen.NotificationManager;
 
         public ShieldManager Shields => Screen.Shields;
@@ -420,7 +420,28 @@ namespace Ship_Game.Universe
             PlanetsTree.UpdateAll(AllPlanetsList.ToArr());
 
             InitializeEmpiresFromSave();
+            ListShipsOfEndedEmpires(save.Ships);
             MarkFoundArtifacts();
+        }
+
+        void ListShipsOfEndedEmpires(IReadOnlyList<Ship> ships)
+        {
+            bool listed = false;
+            for (int i = 0; i < ships.Count; ++i)
+            {
+                Ship ship = ships[i];
+                Empire owner = ship.Loyalty;
+                if (owner is { HasEnded: true } && !owner.EmpireShips.OwnedShips.ContainsRef(ship)
+                    && !owner.EmpireShips.OwnedProjectors.ContainsRef(ship))
+                {
+                    owner.EmpireShips.Add(ship);
+                    listed = true;
+                }
+            }
+
+            if (listed)
+                for (int i = 0; i < EmpireList.Count; ++i)
+                    EmpireList[i].EmpireShips.UpdatePublicLists();
         }
 
         void MarkFoundArtifacts()
@@ -723,14 +744,20 @@ namespace Ship_Game.Universe
 
         void AddShipInfluence(Ship ship, Empire newLoyalty)
         {
-            if (newLoyalty.AddBorderNode(ship))
-                Influence.Insert(newLoyalty, ship);
+            lock (Influence)
+            {
+                if (newLoyalty.AddBorderNode(ship))
+                    Influence.Insert(newLoyalty, ship);
+            }
         }
 
         void RemoveShipInfluence(Ship ship, Empire oldLoyalty)
         {
-            if (oldLoyalty.RemoveBorderNode(ship))
-                Influence.Remove(oldLoyalty, ship);
+            lock (Influence)
+            {
+                if (oldLoyalty.RemoveBorderNode(ship))
+                    Influence.Remove(oldLoyalty, ship);
+            }
         }
 
         public void OnPlanetOwnerAdded(Empire owner, Planet planet)
@@ -738,14 +765,20 @@ namespace Ship_Game.Universe
             if (planet.Budget?.Owner != owner)
                 planet.CreatePlanetBudget(owner);
 
-            Influence.Insert(owner, planet.System);
-            owner.AddBorderNode(planet);
+            lock (Influence)
+            {
+                Influence.Insert(owner, planet.System);
+                owner.AddBorderNode(planet);
+            }
         }
 
         public void OnPlanetOwnerRemoved(Empire owner, Planet planet)
         {
-            owner.RemoveBorderNode(planet);
-            Influence.Remove(owner, planet.System);
+            lock (Influence)
+            {
+                owner.RemoveBorderNode(planet);
+                Influence.Remove(owner, planet.System);
+            }
             RemoveMoles(planet.Id, owner);
         }
 
