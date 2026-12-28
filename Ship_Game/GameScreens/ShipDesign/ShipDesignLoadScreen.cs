@@ -63,6 +63,7 @@ namespace Ship_Game.GameScreens.ShipDesign
             readonly string[] MissingTechsAlreadyIQueue;
             readonly Empire Player;
             readonly float Strength;
+            readonly string Population; // a habitat's population bonus, null for other designs
 
             public DesignListItem(ShipDesignLoadScreen screen, string headerText) : base(headerText)
             {
@@ -83,6 +84,10 @@ namespace Ship_Game.GameScreens.ShipDesign
                 MissingTechsAlreadyIQueue = MissingTechs.Filter(Player.Research.IsQueued);
                 // a WIP is read again each time the screen opens, so it stays out of the empire's cache
                 Strength = isWIP ? ShipStrength.OfDesign(design, design.GetOrLoadDesignSlots(), Player) : design.GetStrength(Player);
+                var population = ShipDesignInfoPanel.HabitatTotals[0];
+                float pop = population.Value(design);
+                if (pop > 0f)
+                    Population = $"{Localizer.Token(population.Title)}: {pop.GetNumberString()}";
 
                 if (!isWIP)
                 {
@@ -212,12 +217,10 @@ namespace Ship_Game.GameScreens.ShipDesign
                     string strength = $"{Localizer.Token(GameText.Strength)}: {Strength.GetNumberString()}";
                     batch.DrawString(Fonts.Arial8Bold, strength, p, Color.Orange);
 
-                    var population = ShipDesignInfoPanel.HabitatTotals[0];
-                    float pop = population.Value(Design);
-                    if (pop > 0f)
+                    if (Population != null)
                     {
                         p.X += Fonts.Arial8Bold.TextWidth(strength) + 8;
-                        batch.DrawString(Fonts.Arial8Bold, $"{Localizer.Token(population.Title)}: {pop.GetNumberString()}", p, Color.LightGreen);
+                        batch.DrawString(Fonts.Arial8Bold, Population, p, Color.LightGreen);
                     }
                 }
             }

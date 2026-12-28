@@ -1,6 +1,8 @@
 using System.IO;
+using System.Xml.Serialization;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game;
+using Ship_Game.Gameplay;
 using Ship_Game.GameScreens.ShipDesign;
 using Ship_Game.Ships;
 
@@ -12,6 +14,7 @@ public class HabitatHullTests : StarDriveTest
     public HabitatHullTests()
     {
         LoadStarterShips("TEST_Habitat", "Platform Base mk1-a");
+        CreateUniverseAndPlayerEmpire();
     }
 
     [TestMethod]
@@ -56,17 +59,29 @@ public class HabitatHullTests : StarDriveTest
         }
     }
 
+    ShipModule ModuleFrom(string fields)
+    {
+        string xml = "<ShipModule><UID>HabitatHullTestModule</UID><XSize>1</XSize><YSize>1</YSize>" + fields + "</ShipModule>";
+        var template = (ShipModule_XMLTemplate)new XmlSerializer(typeof(ShipModule_XMLTemplate)).Deserialize(new StringReader(xml));
+        return ShipModule.CreateTemplate(UState, template);
+    }
+
     [TestMethod]
     public void AHabitatHullTakesPlatformAndHabitatModulesOnly()
     {
         ShipHull habitat = HabitatHull();
-        ShipModule housing = ResourceManager.GetModuleTemplate("TEST_HabitatModule");
-        ShipModule structure = ResourceManager.GetModuleTemplate("Structure");
+        ShipHull platform = ResourceManager.Hulls[0].GetClone();
+        platform.Role = RoleName.platform;
+        ShipModule lockedHousing = ModuleFrom("<MaxPopIncrease>1000</MaxPopIncrease><PlatformModule>false</PlatformModule><StationModule>false</StationModule>");
+        ShipModule keptOff = ModuleFrom("<HabitatModule>false</HabitatModule>");
         ShipModule repairDrone = ResourceManager.GetModuleTemplate("RepairDrone");
         Assert.IsFalse(repairDrone.PlatformModule, "setup: the repair drone bay is not allowed on platforms");
 
-        Assert.IsTrue(ModuleSelectScrollList.IsModuleAvailableForHull(habitat, housing));
-        Assert.IsTrue(ModuleSelectScrollList.IsModuleAvailableForHull(habitat, structure));
+        Assert.IsTrue(ModuleSelectScrollList.IsModuleAvailableForHull(habitat, lockedHousing), "a habitat module locked off platforms fits a habitat hull");
+        Assert.IsFalse(ModuleSelectScrollList.IsModuleAvailableForHull(platform, lockedHousing), "and stays off an ordinary platform");
+        Assert.IsTrue(ModuleSelectScrollList.IsModuleAvailableForHull(habitat, ResourceManager.GetModuleTemplate("Structure")), "a platform module fits a habitat hull");
+        Assert.IsTrue(ModuleSelectScrollList.IsModuleAvailableForHull(platform, keptOff), "setup: a module with HabitatModule false fits a platform");
+        Assert.IsFalse(ModuleSelectScrollList.IsModuleAvailableForHull(habitat, keptOff), "but not a habitat hull");
         Assert.IsFalse(ModuleSelectScrollList.IsModuleAvailableForHull(habitat, repairDrone), "a module platforms may not take stays off habitats");
     }
 

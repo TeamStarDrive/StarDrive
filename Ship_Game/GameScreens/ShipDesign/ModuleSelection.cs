@@ -305,7 +305,7 @@ namespace Ship_Game
                  if (mod.CapitalModule)                       shipRest += "Ca ";
                  if (mod.FreighterModule)                     shipRest += "Frt ";
                  if (mod.PlatformModule || mod.StationModule) shipRest += "Orb ";
-                 if (mod.FitsHabitatHull)                     shipRest += "Hab ";
+                 if (mod.FitsHabitatHull && !mod.PlatformModule) shipRest += "Hab ";
             }
 
             batch.DrawString(Fonts.Arial8Bold, Localizer.Token(GameText.Restrictions)+": "+rest, modTitlePos, Color.Orange);

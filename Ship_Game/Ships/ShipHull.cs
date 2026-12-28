@@ -46,7 +46,6 @@ namespace Ship_Game.Ships
         public RoleName Role = RoleName.fighter;
         // Role=Habitat in the .hull file: plays as a platform, but takes only the modules allowed on habitats
         public bool IsHabitatHull;
-        const string HabitatRoleName = "Habitat";
         public string SelectIcon = "";
         public bool Animated;
         public bool IsShipyard;
@@ -746,6 +745,8 @@ namespace Ship_Game.Ships
         public ShipHull()
         {
         }
+
+        const string HabitatRoleName = "Habitat";
 
         void ParseRole(string val)
         {

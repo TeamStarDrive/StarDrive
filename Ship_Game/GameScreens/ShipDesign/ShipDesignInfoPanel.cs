@@ -132,8 +132,7 @@ namespace Ship_Game.GameScreens.ShipDesign
             ValNZ(() => Ds.RelativeStrength, GT.RelativeStrength, GT.TT_RelativeStrength);
         }
 
-        // a habitat's totals for the planet it orbits, each shown only when above 0; 0 on a design that is not a habitat.
-        // Max population is in billions, as in the module tooltip
+        // a habitat's totals for the planet it orbits, max population in billions as in the module tooltip
         public static readonly (GameText Title, GameText Tip, Func<IShipDesign, float> Value)[] HabitatTotals =
         {
             (GT.HabitatPopulationBonus, GT.HabitatPopulationTip, d => d.HabitatMaxPopIncrease / 1000f),

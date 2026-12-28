@@ -20,6 +20,8 @@ namespace Ship_Game.GameScreens.ShipDesign
 
         IShipDesign SelectedDesign;
         DesignShip TempShip;
+        string[] HabitatTitles; // null when the design is not a habitat
+        float HabitatTitleWidth;
         ShipDesignStats Ds => TempShip.DesignStats;
         Graphics.Font TitleFont;
         Graphics.Font Font;
@@ -71,6 +73,8 @@ namespace Ship_Game.GameScreens.ShipDesign
                     TempShip = new(Universe, design as Ships.ShipDesign);
                     TempShip.RecalculatePower();
                     TempShip.ShipStatusChange();
+                    HabitatTitles = design.IsHabitat ? Array.ConvertAll(ShipDesignInfoPanel.HabitatTotals, t => Localizer.Token(t.Title) + ":") : null;
+                    HabitatTitleWidth = 0f;
                     SelectedDesign = design;
                 }
                 catch (Exception e)
@@ -171,9 +175,14 @@ namespace Ship_Game.GameScreens.ShipDesign
             DrawValue("Troops:", s.TroopCapacity, Color.IndianRed);
             DrawValue("BombBays:", s.BombBays.Count, Color.IndianRed);
             DrawValue("Cargo:", s.CargoSpaceMax, Color.Khaki);
-            if (s.ShipData.IsHabitat)
-                foreach (var total in ShipDesignInfoPanel.HabitatTotals)
-                    DrawValue(Localizer.Token(total.Title) + ":", total.Value(s.ShipData), Color.LightGreen);
+            if (HabitatTitles != null)
+            {
+                if (HabitatTitleWidth == 0f)
+                    foreach (string title in HabitatTitles)
+                        HabitatTitleWidth = Math.Max(HabitatTitleWidth, Font.TextWidth(title));
+                for (int i = 0; i < HabitatTitles.Length; ++i)
+                    DrawValue(HabitatTitles[i], ShipDesignInfoPanel.HabitatTotals[i].Value(s.ShipData), Color.LightGreen, HabitatTitleWidth);
+            }
 
             void CoreValue(float ident, string icon, string title, string value, Color color)
             {
@@ -191,11 +200,11 @@ namespace Ship_Game.GameScreens.ShipDesign
                 p.Y += font.LineSpacing + 2;
             }
 
-            void DrawValue(string title, float value, Color color)
+            void DrawValue(string title, float value, Color color, float titleWidth = 0f)
             {
                 if (value <= 0f)
                     return;
-                var ident = new Vector2(p.X + Math.Max((TextWidth*0.36f).RoundTo10(), Font.TextWidth(title) + 6), p.Y); // a long title pushes its value right
+                var ident = new Vector2(p.X + Math.Max((TextWidth*0.36f).RoundTo10(), titleWidth + 6), p.Y); // a long title pushes its value right
                 batch.DrawString(Font, title, p, color);
                 batch.DrawString(Font, Str(value), ident, color);
                 p.Y += Font.LineSpacing + 2;

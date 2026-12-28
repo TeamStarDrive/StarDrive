@@ -262,7 +262,7 @@ namespace Ship_Game.Gameplay
         public bool FreighterModule  = true;
         public bool PlatformModule   = true;
         public bool StationModule    = true;
-        public bool HabitatModule    = true; // fits a Role=Habitat hull
+        public bool HabitatModule    = true;
         public float SensorRange;
         public float MechanicalBoardingDefense;
         public float EMPProtection;
