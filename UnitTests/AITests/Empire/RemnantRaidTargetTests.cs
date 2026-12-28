@@ -42,7 +42,7 @@ namespace UnitTests.AITests.Empire
         }
 
         // the way the Remnants open one: the goal is made with the new ship, which is placed in its system on the next update
-        Ship OpenPortal(SolarSystem system, bool firstStep = true)
+        Ship OpenPortal(SolarSystem system)
         {
             Ship portal = SpawnShip("Vulcan Scout", Faction, system.Position + new Vector2(5_000, 0));
             var goal = new RemnantPortal(Faction, portal, system.Name);
@@ -50,8 +50,6 @@ namespace UnitTests.AITests.Empire
             Assert.IsNull(portal.System, "setup: a new ship has no system yet");
             UState.Objects.Update(new(time: 1f)); // joins the spatial index
             UState.Objects.Update(new(time: 1f)); // placed in its system
-            if (!firstStep)
-                goal.AdvanceToNextStep();
             goal.Evaluate();
             return portal;
         }
@@ -373,14 +371,6 @@ namespace UnitTests.AITests.Empire
             SolarSystem system = EmptySystem(new Vector2(0, 300_000));
             OpenPortal(system);
             Assert.IsTrue(UState.HasRemnantPortal(system), "known portal systems feed the pathfinder and the AI's refusal of colonies offered in them");
-        }
-
-        [TestMethod]
-        public void APortalFromAnOlderSaveRegistersItsSystem()
-        {
-            SolarSystem system = EmptySystem(new Vector2(0, 300_000));
-            OpenPortal(system, firstStep: false);
-            Assert.IsTrue(UState.HasRemnantPortal(system), "a portal goal past its first step registers its system too");
         }
 
         [TestMethod]

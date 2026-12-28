@@ -321,8 +321,7 @@ namespace Ship_Game.Ships
                 float remaining = 1 - Progress;
                 float turn = (Progress / 0.5f).UpperBound(1);
                 Owner.Velocity = Vector2.Zero;
-                if (Planet != null)
-                    Owner.Position = Planet.Position + TouchdownOffset + StartOffset * (remaining * remaining);
+                Owner.Position = Planet.Position + TouchdownOffset + StartOffset * (remaining * remaining);
                 scale = remaining;
                 posZ = EndPosZ * Progress;
                 Owner.Rotation = (StartRotationDegZ + TurnDegZ * turn).ToRadians().AsNormalizedRadians();
@@ -335,8 +334,7 @@ namespace Ship_Game.Ships
 
             public void StayDown()
             {
-                if (Planet != null)
-                    Owner.Position = Planet.Position + TouchdownOffset;
+                Owner.Position = Planet.Position + TouchdownOffset;
             }
 
             public bool Done => Progress >= 1f;

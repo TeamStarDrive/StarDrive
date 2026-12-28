@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDGraphics;
 using SDUtils;
@@ -88,24 +87,6 @@ public class TouchdownSpotTests : StarDriveTest
         RunSimWhile((simTimeout: 60, fatal: true), () => ship.IsLanding);
         AssertLessThan(ship.Position.Distance(Homeworld.Position), LandShip.TouchdownRadius + 2f,
                        "the ship touches down near the planet's centre where the planet is now");
-    }
-
-    [TestMethod]
-    public void APlanetLandingSavedWithoutItsPlanetFinishesWhereTheShipIs()
-    {
-        Vector2 start = Homeworld.Position + new Vector2(Homeworld.Radius + 200f, 0);
-        Ship ship = SpawnShip("Vulcan Scout", Player, start);
-        ship.InitLanding(LandPlan.Refit, Homeworld);
-
-        // a landing saved before planet landings followed the planet loads with no planet
-        var flags = BindingFlags.NonPublic | BindingFlags.Instance;
-        FieldInfo landingField = typeof(LandShip).GetField("PlanetLanding", flags);
-        object landing = landingField.GetValue(ship.LandShip);
-        landing.GetType().GetField("Planet", flags).SetValue(landing, null);
-        landingField.SetValue(ship.LandShip, landing);
-
-        RunSimWhile((simTimeout: 60, fatal: true), () => ship.IsLanding);
-        AssertLessThan(ship.Position.Distance(start), 1f, "the landing finishes where the ship is");
     }
 
     [TestMethod]

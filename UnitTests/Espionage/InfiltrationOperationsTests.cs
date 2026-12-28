@@ -1,6 +1,5 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Reflection;
 using Ship_Game;
 using Ship_Game.GameScreens.LoadGame;
 
@@ -89,19 +88,6 @@ namespace UnitTests.EspionageTests
             espionage.ReduceInfiltrationLevel();
 
             AssertEqual(0.0001f, 0f, espionage.ResearchDisruption, "the cut is cleared when the infiltration level drops below 4");
-        }
-
-        [TestMethod]
-        public void AnOldSavedDisruptionChanceLoadsAsACut()
-        {
-            CreateUniverseAndPlayerEmpire();
-            Ship_Game.Espionage espionage = Player.GetEspionage(Enemy);
-            var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            typeof(Ship_Game.Espionage).GetProperty("SlowResearchChance", flags)!.SetValue(espionage, 80);
-
-            typeof(Ship_Game.Espionage).GetMethod("OnDeserialized", flags)!.Invoke(espionage, null);
-
-            AssertEqual(0.0001f, 8f, espionage.ResearchDisruption, "an old save's chance of 80 loads as an 8% cut");
         }
 
         [TestMethod]

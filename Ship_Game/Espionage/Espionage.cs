@@ -21,7 +21,6 @@ namespace Ship_Game
         [StarData] int Weight;
         [StarData] Array<InfiltrationOperation> Operations = new();
         [StarData] Mole StickyMole;
-        [StarData] int SlowResearchChance { get; set; }
         [StarData] public float ResearchDisruption { get; private set; }
         [StarData] public float TotalMoneyLeeched { get; private set; }
         [StarData] float MoneyLeechedThisTurn;
@@ -35,17 +34,6 @@ namespace Ship_Game
             Owner = us;
             Them  = them;
         }
-
-        [StarDataDeserialized]
-        void OnDeserialized()
-        {
-            if (SlowResearchChance > 0)
-            {
-                ResearchDisruption = SlowResearchChance / 10f;
-                SlowResearchChance = 0;
-            }
-        }
-
 
         // Used for Remnants and Pirates
         public void IncreaseInfiltrationLevelTo(byte value)

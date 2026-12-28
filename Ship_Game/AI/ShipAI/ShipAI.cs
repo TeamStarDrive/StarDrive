@@ -786,7 +786,7 @@ namespace Ship_Game.AI
         {
             if (planet.TradeBlocked && Owner.System != planet.System)
             {
-                g.Trade.BlockadeTimer = Math.Min(g.Trade.BlockadeTimer, BlockadeWaitSeconds) - timeStep.FixedTime;
+                g.Trade.BlockadeTimer -= timeStep.FixedTime;
                 if (!g.Trade.WaitingOutBlockade && !planet.Quarantine)
                     return false;
 

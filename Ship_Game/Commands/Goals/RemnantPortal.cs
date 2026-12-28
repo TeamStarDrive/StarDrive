@@ -150,7 +150,6 @@ namespace Ship_Game.Commands.Goals
             if (Portal.Loyalty != Owner)
                 Portal.AI.OrderScuttleShip();
 
-            RegisterPortalSystem();
             Remnants.OrderEscortPortal(Portal);
             UpdatePosition();
             ScrambleDefense();

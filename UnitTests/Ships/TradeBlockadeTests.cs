@@ -186,18 +186,6 @@ public class TradeBlockadeTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AFreighterSavedWithTheOldLongerWaitWaitsNoLongerThanTheOthers()
-    {
-        Ship freighter = FreighterOnItsWay();
-        Assert.IsTrue(freighter.AI.OrderQueue.TryPeekFirst(out ShipAI.ShipGoal goal), "setup: the freighter has its trip");
-        goal.Trade.BlockadeTimer = 120f; // as a trip saved before the wait was shortened
-
-        Run(freighter, 26f, blockaded: true);
-
-        Assert.IsFalse(OnItsTrip(freighter), "after 25 seconds it gives up the trip");
-    }
-
-    [TestMethod]
     public void AFreighterWhoseBlockadeLiftsWaitsTheFullTimeForTheNextOne()
     {
         Ship freighter = FreighterOnItsWay();

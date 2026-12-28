@@ -420,28 +420,7 @@ namespace Ship_Game.Universe
             PlanetsTree.UpdateAll(AllPlanetsList.ToArr());
 
             InitializeEmpiresFromSave();
-            ListShipsOfEndedEmpires(save.Ships);
             MarkFoundArtifacts();
-        }
-
-        void ListShipsOfEndedEmpires(IReadOnlyList<Ship> ships)
-        {
-            bool listed = false;
-            for (int i = 0; i < ships.Count; ++i)
-            {
-                Ship ship = ships[i];
-                Empire owner = ship.Loyalty;
-                if (owner is { HasEnded: true } && !owner.EmpireShips.OwnedShips.ContainsRef(ship)
-                    && !owner.EmpireShips.OwnedProjectors.ContainsRef(ship))
-                {
-                    owner.EmpireShips.Add(ship);
-                    listed = true;
-                }
-            }
-
-            if (listed)
-                for (int i = 0; i < EmpireList.Count; ++i)
-                    EmpireList[i].EmpireShips.UpdatePublicLists();
         }
 
         void MarkFoundArtifacts()
