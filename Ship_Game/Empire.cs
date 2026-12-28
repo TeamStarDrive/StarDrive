@@ -1974,10 +1974,8 @@ namespace Ship_Game
 
         public bool HasFreeAttacker()
         {
-            var ships = OwnedShips;
-            for (int i = 0; i < ships.Count; ++i)
-                if (ships[i] is { IsIdleSingleTroopship: true } ship && ship.GetOurFirstTroop(out Troop troop) && !troop.BelowFallBackShare(defending: false))
-                    return true;
+            if (OwnedShips.Any(s => s is { IsIdleSingleTroopship: true } && s.GetOurFirstTroop(out Troop t) && !t.BelowFallBackShare(defending: false)))
+                return true;
 
             var planets = OwnedPlanets;
             for (int i = 0; i < planets.Count; ++i)

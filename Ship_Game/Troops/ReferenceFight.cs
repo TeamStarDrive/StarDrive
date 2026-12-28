@@ -83,46 +83,13 @@ namespace Ship_Game
 
         public float DamageMultiplier => 1f + Troop.LevelBonus * Level;
 
-        public FightSide Copy()
-        {
-            var teams = new FightTeam[Teams.Length];
-            for (int i = 0; i < teams.Length; ++i)
-                teams[i] = Teams[i].Copy();
-            return new FightSide { Teams = teams, Data = Data, Owner = Owner, Level = Level };
-        }
+        public FightSide Copy() => new FightSide { Teams = Teams.Select(t => t.Copy()), Data = Data, Owner = Owner, Level = Level };
 
-        internal float HP
-        {
-            get
-            {
-                float hp = 0f;
-                for (int i = 0; i < Teams.Length; ++i)
-                    hp += Math.Max(Teams[i].HP, 0f);
-                return hp;
-            }
-        }
+        internal float HP => Teams.Sum(t => Math.Max(t.HP, 0f));
 
-        public float MaxHP
-        {
-            get
-            {
-                float hp = 0f;
-                for (int i = 0; i < Teams.Length; ++i)
-                    hp += Teams[i].MaxHP;
-                return hp;
-            }
-        }
+        public float MaxHP => Teams.Sum(t => t.MaxHP);
 
-        internal bool Alive
-        {
-            get
-            {
-                for (int i = 0; i < Teams.Length; ++i)
-                    if (Teams[i].Alive)
-                        return true;
-                return false;
-            }
-        }
+        internal bool Alive => Teams.Any(t => t.Alive);
 
         internal float Suffered;
     }

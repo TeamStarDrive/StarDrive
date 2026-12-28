@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using SDGraphics;
 using SDUtils;
 using Ship_Game.Data.Serialization;
@@ -64,7 +63,7 @@ namespace Ship_Game
         public static bool TryStartApproach(Ship craft, Planet planet, out bool refused)
         {
             refused = false;
-            Troop squad = SquadAboard(craft, planet);
+            craft.GetOurFirstSquadThatMayLandOn(planet, out Troop squad);
             Empire owner = planet.Owner;
             if (squad == null || owner != null && owner != craft.Loyalty && !craft.Loyalty.IsAtWarWith(owner))
                 return false;
@@ -122,15 +121,6 @@ namespace Ship_Game
                     ++count;
             }
             return count;
-        }
-
-        static Troop SquadAboard(Ship craft, Planet planet)
-        {
-            var troops = craft.GetOurTroops();
-            for (int i = 0; i < troops.Count; ++i)
-                if (troops[i].MayLandOn(planet))
-                    return troops[i];
-            return null;
         }
 
         public static float EntryXOf(bool hostile) => hostile ? GroundFight.FieldWidth + EntryOut : -EntryOut;
@@ -311,13 +301,6 @@ namespace Ship_Game
 
         public bool Released => Hit || Seconds >= AirDefense.FlightSeconds + AirDefense.GroundSeconds;
 
-        static bool SomeRacesShuttle(Ship craft)
-        {
-            IReadOnlyList<Empire> empires = craft.Universe.Empires;
-            for (int i = 0; i < empires.Count; ++i)
-                if (empires[i].data.DefaultAssaultShuttle == craft.Name)
-                    return true;
-            return false;
-        }
+        static bool SomeRacesShuttle(Ship craft) => craft.Universe.Empires.Any(e => e.data.DefaultAssaultShuttle == craft.Name);
     }
 }

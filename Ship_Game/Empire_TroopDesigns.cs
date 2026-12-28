@@ -396,16 +396,13 @@ namespace Ship_Game
                         moreGear.Add(Gear[s]);
                     gear.Add(Gear[s]);
                 }
-                var extras = new Array<string>();
-                for (int s = 0; s < Extras.Length; ++s)
-                    if (Extras[s] != null)
-                        extras.Add(Extras[s]);
+                string[] extras = Extras.Filter(e => e != null);
                 return new TroopDesign
                 {
                     Name = string.Format(Localizer.Token(GameText.TroopBestLoadout), body.Name),
                     Troop = body.Name,
                     Weapons = weapons,
-                    MoreWeapons = extras.Count > 0 ? new[] { extras.ToArray() } : Empty<string[]>.Array,
+                    MoreWeapons = extras.Length > 0 ? new[] { extras } : Empty<string[]>.Array,
                     Gear = gear.Count > 0 ? new[] { gear[0] } : Empty<string>.Array,
                     MoreGear = moreGear.Count > 0 ? new[] { moreGear.ToArray() } : Empty<string[]>.Array,
                     Ranges = KeepsRange ? new[] { TroopDesign.MaxRange } : Empty<string>.Array,
