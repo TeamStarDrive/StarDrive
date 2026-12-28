@@ -1087,7 +1087,7 @@ namespace Ship_Game.Ships
             }
         }
 
-        // refreshes each weapon's ActualRange from its owner's range bonuses; run on status update and owner change
+        // refreshes each weapon's ActualRange from its owner's range bonuses
         public void UpdateWeaponsActualRange()
         {
             for (int i = 0; i < Weapons.Count; ++i)
