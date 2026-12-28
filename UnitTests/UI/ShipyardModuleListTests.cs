@@ -154,6 +154,39 @@ public class ShipyardModuleListTests : StarDriveTest
     }
 
     [TestMethod]
+    public void APowerModuleIsListedUnderItsCategory()
+    {
+        Modules.SelectedIndex = Power;
+        Assert.AreEqual("PowerPlant", OpenHeaders(), "the tab still opens on the power plants");
+        string[] engine = Headers().Where(h => h.Equals("Engine", System.StringComparison.OrdinalIgnoreCase)).ToArray();
+        AssertEqual(1, engine.Length, "<ModuleCategory>engine</ModuleCategory> joins the Engine heading, whatever its case");
+        Assert.AreEqual("Engine", engine[0], "which keeps its own spelling");
+        CollectionAssert.Contains(ModulesUnder(engine[0]), "TEST_CategoryReactor", "a reactor with that category is listed there");
+        CollectionAssert.Contains(ModulesUnder(engine[0]), "Engine", "beside the engines");
+        CollectionAssert.DoesNotContain(ModulesUnder("PowerPlant"), "TEST_CategoryReactor", "and not under PowerPlant as well");
+        CollectionAssert.Contains(ModulesUnder("PowerPlant"), "NuclearReactorSmall", "a reactor without a category stays under PowerPlant");
+    }
+
+    [TestMethod]
+    public void ADefenseModuleIsListedUnderItsCategory()
+    {
+        Modules.SelectedIndex = Defense;
+        Assert.AreEqual("Shield", OpenHeaders(), "the tab still opens on the shields");
+        CollectionAssert.Contains(ModulesUnder("Test Plating"), "TEST_CategoryArmor", "an armor module with <ModuleCategory>Test Plating</ModuleCategory>");
+        CollectionAssert.DoesNotContain(ModulesUnder("Armor"), "TEST_CategoryArmor", "is not under Armor as well");
+        CollectionAssert.Contains(ModulesUnder("Armor"), "Ceramic Armor Small", "an armor module without a category stays under Armor");
+    }
+
+    [TestMethod]
+    public void AWeaponKeepsItsWeaponTypeHeadingWhateverItsCategory()
+    {
+        Modules.SelectedIndex = Weapons;
+        CollectionAssert.DoesNotContain(Headers(), "Test Lasers", "the Weapons tab does not read <ModuleCategory>");
+        string heading = ResourceManager.GetWeaponTemplate("LaserBeam").WeaponType;
+        CollectionAssert.Contains(ModulesUnder(heading), "TEST_CategoryLaser", "a weapon is listed under its weapon type");
+    }
+
+    [TestMethod]
     public void TheListOpensOnTheLastTab()
     {
         Modules.SelectedIndex = Defense;

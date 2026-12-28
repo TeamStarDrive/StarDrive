@@ -1,0 +1,41 @@
+﻿<?xml version="1.0"?>
+<ShipModule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+
+  <UID>TEST_CategoryLaser</UID> 
+  <Version>2</Version>
+  <OffPowerMod>0.55</OffPowerMod>
+  <Cost>9</Cost>
+  <!-- Tech Level Used by AI for Upgrading Ships -->
+  <TechLevel>1</TechLevel>
+  
+  <!-- common traits shared by all ship modules -->
+  <XSize>2</XSize>
+  <YSize>2</YSize>
+  <ModuleType>Turret</ModuleType>
+  <ModuleCategory>Test Lasers</ModuleCategory>
+  <Name>Laser Beam Turret</Name>
+  <Restrictions>O</Restrictions>
+
+  <IconTexturePath>Modules/beamturret_2x2</IconTexturePath>3
+
+
+  <NameIndex>978</NameIndex>
+  <DescriptionIndex>979</DescriptionIndex>
+
+
+  <!-- Mass and Health -->
+  <Mass>7</Mass>
+  <HealthMax>2400</HealthMax>
+
+  <!-- Power Drawn -->
+  <PowerDraw>5</PowerDraw>
+
+  <!-- for Weapons -->
+  <WeaponType>LaserBeam</WeaponType>
+  <FieldOfFire>90</FieldOfFire>
+
+  <!-- Description -->
+  <Description>This turret-mounted laser beam has a limited range and is useful in point defense roles</Description>
+  
+
+</ShipModule>
