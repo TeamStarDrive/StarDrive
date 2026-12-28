@@ -15,7 +15,7 @@ Do not attempt to circumvent game DRM. Be reasonably respectful of the dev and t
 * **OS**: Windows 10 version 1803 (April 2018 Update, build 17134) or later — including Windows 11. Older Windows 10 builds are missing per-thread DPI APIs that MonoGame 3.8 requires and the game will fail to start.
 * **Architecture**: 64-bit (x64)
 * **.NET runtime**: bundled with the installer (.NET 8)
-* **StarDrive on Steam**: StarDrive (2013) installed through Steam on the same computer; the installer checks for it. BlackBox can stay in its own folder.
+* **StarDrive on Steam**: StarDrive (2013) installed through Steam on the same computer. BlackBox can stay in its own folder; the installer checks for Steam's StarDrive install, and so does BlackBox when it starts. On Linux and Steam Deck, through Proton or Wine, BlackBox looks for the Linux Steam client's install.
 
 # Downloads
 
@@ -74,6 +74,7 @@ What the Mars line delivered (1.50 / 1.51), now preserved on the [`mars-1.51`](h
     * Advanced Options When cloning: [v] Recurse submodules _(Important!!!)_
 * `main` is the post-migration Jupiter line. Work collects on the current `jupiter-1.60/fixes_NN` branch, which merges into `main` (see Development Cycle). The Mars-line legacy branch is `mars-1.51`.
 * Launch Visual Studio, any required DLL references should be in `BlackBox/game` directory.
+* The game starts only with StarDrive installed through Steam on the same computer, debug builds and the command line tools included.
 * Launch a full build (Build -> Build Solution) in `Release|x64` configuration to produce the BlackBox StarDrive executable.
     * If you get this build error: "Windows 10 SDK is not installed", then you need to go back to Visual Studio installer and enable Desktop development with C++
     * If you get this build error: ".. Cannot open include file: 'corecrt.h': No such file or directory ..", then you are also missing Desktop development with C++

@@ -848,6 +848,7 @@
     <Compile Include="Ship_Game\Utils\SDArrayOptimizations.cs" />
     <Compile Include="Ship_Game\Utils\SeededRandom.cs" />
     <Compile Include="Ship_Game\Utils\SmallBitSet.cs" />
+    <Compile Include="Ship_Game\Utils\SteamCopy.cs" />
     <Compile Include="Ship_Game\Utils\SteamManager.cs" />
     <Compile Include="Ship_Game\GlobalStats.cs" />
     <Compile Include="Ship_Game\GameScreens\MainMenu\OptionsScreen.cs" />

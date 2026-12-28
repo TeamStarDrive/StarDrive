@@ -1,9 +1,11 @@
 using System;
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Xna.Framework;
+using Ship_Game.Utils;
 
 namespace Ship_Game;
 
@@ -14,6 +16,7 @@ internal static class Program
     public const int UNHANDLED_EXCEPTION = -3;
     public const int NATIVE_DLL_LOAD_FAILURE = -4;
     public const int WIN_VERSION_TOO_OLD = -5;
+    public const int STARDRIVE_NOT_ON_STEAM = -6;
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "MessageBoxW")]
     static extern int Win32MessageBox(IntPtr hWnd, string text, string caption, uint type);
@@ -267,6 +270,34 @@ internal static class Program
         }
     }
 
+    static void EnsureStarDriveFromSteam()
+    {
+        if (SteamCopy.IsStarDriveInstalled())
+            return;
+
+        Log.Write(ConsoleColor.Yellow, "StarDrive is not installed through Steam on this computer");
+        const uint MB_YESNO = 0x4;
+        const uint MB_ICONWARNING = 0x30;
+        const int IDYES = 6;
+        string message =
+            "StarDrive BlackBox needs StarDrive (2013) installed through Steam on this computer.\n\n" +
+            "Install StarDrive from your Steam library, then start BlackBox again. " +
+            "BlackBox can stay where it is installed.\n\n" +
+            "Open StarDrive's Steam store page?";
+        if (Win32MessageBox(IntPtr.Zero, message, "StarDrive BlackBox — StarDrive not found", MB_YESNO | MB_ICONWARNING) == IDYES)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(SteamCopy.StorePage) { UseShellExecute = true });
+            }
+            catch (Exception e)
+            {
+                Log.Write($"The Steam store page could not be opened: {e.Message}");
+            }
+        }
+        RunCleanupAndExit(STARDRIVE_NOT_ON_STEAM);
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
@@ -290,6 +321,7 @@ internal static class Program
             Log.Initialize(enableSentry: true, showHeader: true);
             Thread.CurrentThread.Name = "Main Thread";
             Log.AddThreadMonitor();
+            EnsureStarDriveFromSteam();
 
             if (!ParseMainArgs(args))
             {
