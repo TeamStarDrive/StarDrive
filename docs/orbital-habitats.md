@@ -39,7 +39,7 @@ Four module XML fields, named and measured like the building ones:
 - A module's `ModuleCategory` (any module, habitat or not) is its heading in its tab of the module list, in any tab
   but Weapons, e.g. `<ModuleCategory>Housing</ModuleCategory>`, as a weapon's `WeaponType` is its heading in the
   Weapons tab. The text is shown as written. The tab still follows the module's `ModuleType`, and a module without a
-  category keeps its type's heading.
+  category keeps its type's heading. See [module-categories.md](module-categories.md).
 
 ## What it gives
 
