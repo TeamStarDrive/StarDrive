@@ -62,7 +62,7 @@ namespace Ship_Game
 
             GenericButton AddButton(float x, float y, string title)
             {
-                GenericButton button = new(new(x, y), title, Fonts.Pirulen16, Fonts.Pirulen12)
+                GenericButton button = new(new(x, y), title, Fonts.Orbitron16, Fonts.Orbitron12)
                 {
                     ToggleOnColor = Color.DarkOrange,
                     ButtonStyle = GenericButton.Style.Shadow
@@ -72,8 +72,8 @@ namespace Ship_Game
             }
             
             ShipCount = AddButton(ElementRect.X - 10, ElementRect.Y + 40, "Ship Count");
-            MilStrength = AddButton(ElementRect.X - 10, ShipCount.Y + Fonts.Pirulen16.LineSpacing + 4, "Military Strength");
-            Population = AddButton(ElementRect.X - 10, MilStrength.Y + Fonts.Pirulen16.LineSpacing + 4, "Population");
+            MilStrength = AddButton(ElementRect.X - 10, ShipCount.Y + Fonts.Orbitron16.LineSpacing + 4, "Military Strength");
+            Population = AddButton(ElementRect.X - 10, MilStrength.Y + Fonts.Orbitron16.LineSpacing + 4, "Population");
             
             if (UState.Stats == null)
             {

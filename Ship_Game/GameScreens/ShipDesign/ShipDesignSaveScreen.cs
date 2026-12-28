@@ -59,7 +59,7 @@ namespace Ship_Game
                 CanBuild = canBuild;
                 CanModifyDesign = Design.IsPlayerDesign;
                 NameColor = color;
-                Role = Localizer.GetRole(template.Role, player);
+                Role = Localizer.GetRole(template, player);
             }
             public ShipDesignListItem(ShipHull hull, Empire player)
             {

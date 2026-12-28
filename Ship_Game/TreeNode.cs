@@ -260,7 +260,7 @@ namespace Ship_Game
                         ShipHull unlocked = gi.Item.hull;
                         ToolTip.CreateTooltip(unlocked == null
                             ? $"{gi.Item.Title}\n\n{gi.Item.Description}"
-                            : $"{unlocked.VisibleName} ({Localizer.GetRole(unlocked.Role, Screen.Player)})");
+                            : $"{unlocked.VisibleName} ({unlocked.RoleText(Screen.Player)})");
                     }
                 }
             }

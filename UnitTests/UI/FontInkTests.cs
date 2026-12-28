@@ -124,14 +124,14 @@ public class FontInkTests : UIScaleTestBase
                         using (UIScale.Enter(screen))
                         {
                             batch.SafeBegin();
-                            batch.DrawString(Fonts.Pirulen12, "TABS", new Vector2(20, y), XnaColor.White, 0f, new Vector2(0, origin));
+                            batch.DrawString(Fonts.Orbitron12, "TABS", new Vector2(20, y), XnaColor.White, 0f, new Vector2(0, origin));
                             batch.SafeEnd();
                         }
                     }
                     else
                     {
                         batch.SafeBegin();
-                        batch.DrawString(Fonts.Pirulen12.Scaled(s), "TABS", new Vector2(20 * s, y), XnaColor.White, 0f, Vector2.Zero);
+                        batch.DrawString(Fonts.Orbitron12.Scaled(s), "TABS", new Vector2(20 * s, y), XnaColor.White, 0f, Vector2.Zero);
                         batch.SafeEnd();
                     }
                     Game.GraphicsDevice.SetRenderTarget(null);

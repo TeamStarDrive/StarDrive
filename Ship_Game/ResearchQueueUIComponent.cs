@@ -45,7 +45,7 @@ namespace Ship_Game
             // title. 80% of the 25px tab height. Added AFTER the Submenu so
             // it draws on top of the tab bar.
             const int spyIconSize = 20;
-            float titleW = Fonts.Pirulen12.MeasureString(Localizer.Token(GameText.CurrentResearch)).X;
+            float titleW = Fonts.Orbitron12.MeasureString(Localizer.Token(GameText.CurrentResearch)).X;
             var spyIconRect = new Rectangle((int)(current.X + titleW + 50),
                                             (int)current.Y -3 + (25 - spyIconSize) / 2,
                                             spyIconSize, spyIconSize);

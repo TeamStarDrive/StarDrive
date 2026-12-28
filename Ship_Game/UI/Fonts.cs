@@ -27,9 +27,9 @@ namespace Ship_Game
         public static Font Arial8Bold    { get; private set; }
         public static Font Consolas18    { get; private set; }
         public static Font Laserian14    { get; private set; }
-        public static Font Pirulen12     { get; private set; }
-        public static Font Pirulen16     { get; private set; }
-        public static Font Pirulen20     { get; private set; }
+        public static Font Orbitron12    { get; private set; }
+        public static Font Orbitron16    { get; private set; }
+        public static Font Orbitron20    { get; private set; }
         public static Font Tahoma10      { get; private set; }
         public static Font Tahoma11      { get; private set; }
         public static Font TahomaBold9   { get; private set; }
@@ -102,9 +102,9 @@ namespace Ship_Game
             Arial8Bold  = LoadFont(c, "Arial8Bold");
             Arial12     = LoadFont(c, "Arial12");
             Laserian14  = LoadFont(c, "Laserian14");
-            Pirulen12   = LoadFont(c, "Pirulen12",   fontName: (slavic ? "Arial12Bold" : "Pirulen12a"));
-            Pirulen16   = LoadFont(c, "Pirulen16");
-            Pirulen20   = LoadFont(c, "Pirulen20");
+            Orbitron12  = LoadFont(c, "Orbitron12",  fontName: (slavic ? "Arial12Bold" : "Orbitron12"));
+            Orbitron16  = LoadFont(c, "Orbitron16");
+            Orbitron20  = LoadFont(c, "Orbitron20");
             Consolas18  = LoadFont(c, "consolas18");
             Tahoma10    = LoadFont(c, "Tahoma10");
             Tahoma11    = LoadFont(c, "Tahoma11",    fontName: (slavic ? "Tahoma10" : "Tahoma11"));

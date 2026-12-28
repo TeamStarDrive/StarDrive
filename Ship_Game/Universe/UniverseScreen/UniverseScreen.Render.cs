@@ -395,12 +395,12 @@ namespace Ship_Game
                 int numAo     = SelectedShip.AreaOfOperation.Count;
                 int numRoutes = SelectedShip.TradeRoutes.Count;
 
-                DrawZones(Fonts.Pirulen20, title, ref cursorY, Color.Red);
+                DrawZones(Fonts.Orbitron20, title, ref cursorY, Color.Red);
                 if (numAo > 0)
-                    DrawZones(Fonts.Pirulen16, $"Current Area of Operation Number: {numAo}", ref cursorY, Color.Pink);
+                    DrawZones(Fonts.Orbitron16, $"Current Area of Operation Number: {numAo}", ref cursorY, Color.Pink);
 
                 if (numRoutes > 0)
-                    DrawZones(Fonts.Pirulen16, $"Current list of planets in trade route: {numRoutes}", ref cursorY, Color.White);
+                    DrawZones(Fonts.Orbitron16, $"Current list of planets in trade route: {numRoutes}", ref cursorY, Color.White);
 
                 foreach (Rectangle ao in SelectedShip.AreaOfOperation)
                     DrawRectangleProjected(new RectF(ao), Color.Red, new Color(Color.Red, 50).Premultiplied());

@@ -102,17 +102,17 @@ public class AutoUpdateChecker : UIElementContainer
             BreaksSaves = UpdateBreaksSaves(info, isMod);
 
             string text = "New Version!\n" + info.Name;
-            UILabel textLabel = base.Add(new UILabel(text, Fonts.Pirulen16));
+            UILabel textLabel = base.Add(new UILabel(text, Fonts.Orbitron16));
             textLabel.TextAlign = TextAlign.HorizontalCenter;
             textLabel.AxisAlign = Align.CenterLeft;
             textLabel.SetLocalPos(125, BreaksSaves ? -12 : 0);
-            UILabel textLabelClick = base.Add(new UILabel("(click to update)", Fonts.Pirulen12));
+            UILabel textLabelClick = base.Add(new UILabel("(click to update)", Fonts.Orbitron12));
             textLabelClick.TextAlign = TextAlign.HorizontalCenter;
             textLabelClick.AxisAlign = Align.CenterLeft;
             textLabelClick.SetLocalPos(125, BreaksSaves ? 14 : 30);
             if (BreaksSaves)
             {
-                UILabel breaksSaves = base.Add(new UILabel(GameText.UpdateBreaksSaves, Fonts.Pirulen12, Microsoft.Xna.Framework.Color.Red));
+                UILabel breaksSaves = base.Add(new UILabel(GameText.UpdateBreaksSaves, Fonts.Orbitron12, Microsoft.Xna.Framework.Color.Red));
                 breaksSaves.TextAlign = TextAlign.HorizontalCenter;
                 breaksSaves.AxisAlign = Align.CenterLeft;
                 breaksSaves.SetLocalPos(125, 30);
@@ -201,17 +201,17 @@ public class AutoUpdateChecker : UIElementContainer
         {
             Url = url;
 
-            UILabel headline = base.Add(new UILabel("Major Release Available!", Fonts.Pirulen16, Microsoft.Xna.Framework.Color.Red));
+            UILabel headline = base.Add(new UILabel("Major Release Available!", Fonts.Orbitron16, Microsoft.Xna.Framework.Color.Red));
             headline.TextAlign = TextAlign.HorizontalCenter;
             headline.AxisAlign = Align.CenterLeft;
             headline.SetLocalPos(20, -20);
 
-            UILabel version = base.Add(new UILabel(displayLabel, Fonts.Pirulen12));
+            UILabel version = base.Add(new UILabel(displayLabel, Fonts.Orbitron12));
             version.TextAlign = TextAlign.HorizontalCenter;
             version.AxisAlign = Align.CenterLeft;
             version.SetLocalPos(20, 2);
 
-            UILabel hint = base.Add(new UILabel("(click to download. game will close)", Fonts.Pirulen12));
+            UILabel hint = base.Add(new UILabel("(click to download. game will close)", Fonts.Orbitron12));
             hint.TextAlign = TextAlign.HorizontalCenter;
             hint.AxisAlign = Align.CenterLeft;
             hint.SetLocalPos(20, 22);

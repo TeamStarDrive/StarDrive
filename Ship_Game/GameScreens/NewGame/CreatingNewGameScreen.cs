@@ -96,11 +96,11 @@ namespace Ship_Game
 
             if (BackgroundTask?.IsComplete == true)
             {
-                position.Y = (float)(position.Y - Fonts.Pirulen16.LineSpacing - 10.0);
+                position.Y = (float)(position.Y - Fonts.Orbitron16.LineSpacing - 10.0);
                 string token = Localizer.Token(GameText.ClickToContinue);
-                position.X = ScreenCenter.X - Fonts.Pirulen16.MeasureString(token).X / 2f;
+                position.X = ScreenCenter.X - Fonts.Orbitron16.MeasureString(token).X / 2f;
 
-                batch.DrawString(Fonts.Pirulen16, token, position, CurrentFlashColor);
+                batch.DrawString(Fonts.Orbitron16, token, position, CurrentFlashColor);
             }
 
             batch.SafeEnd();

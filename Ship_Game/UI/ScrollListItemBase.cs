@@ -243,8 +243,8 @@ namespace Ship_Game
             {
                 new Selector(r, HeaderBackground).Draw(batch, elapsed);
 
-                var textPos = new Vector2(r.X + 10, r.CenterY() - Fonts.Pirulen12.LineSpacing / 2);
-                batch.DrawString(Fonts.Pirulen12, HeaderText, textPos, Color.White);
+                var textPos = new Vector2(r.X + 10, r.CenterY() - Fonts.Orbitron12.LineSpacing / 2);
+                batch.DrawString(Fonts.Orbitron12, HeaderText, textPos, Color.White);
             }
 
             DrawExpandMarker(batch, r);

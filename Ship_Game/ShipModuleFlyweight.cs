@@ -265,7 +265,7 @@ namespace Ship_Game.Gameplay
         public bool PlatformModule   = true;
         public bool StationModule    = true;
         public bool HabitatModule    = true;
-        public string ModuleCategory; // its heading in the shipyard's Special tab
+        public string ModuleCategory; // its heading in the shipyard's module list, in any tab but Weapons
         public float SensorRange;
         public float MechanicalBoardingDefense;
         public float EMPProtection;

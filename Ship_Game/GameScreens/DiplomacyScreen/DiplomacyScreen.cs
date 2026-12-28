@@ -279,7 +279,7 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
                                      ScreenHeight/2 - portraitHeight/2, portraitWidth, portraitHeight);
 
             var cursor = new Vector2(Portrait.X + Portrait.Width - 85, Portrait.Y + 140);
-            EmpireNamePos = new(cursor.X - Fonts.Pirulen20.MeasureString(Them.data.Traits.Name).X, Portrait.Y + 40);
+            EmpireNamePos = new(cursor.X - Fonts.Orbitron20.MeasureString(Them.data.Traits.Name).X, Portrait.Y + 40);
             if (!UsAndThem.AtWar)
             {
                 DeclareWar = Button(ref cursor, GameText.DeclareWar);
@@ -322,23 +322,23 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
             RectF Attitude_Threaten_Rect   = new(Attitude_Respectful_Rect.Left + 200, Attitude_Respectful_Rect.Top, 180, 48);
 
             ToneContainerRect = new(ScreenWidth / 2 - 324, Attitude_Pleading_Rect.Y, 648, 48);
-            OurAttitudeBtn_Pleading   = Add(new GenericButton(Attitude_Pleading_Rect,   GameText.Pleading, Fonts.Pirulen12));
-            OurAttitudeBtn_Respectful = Add(new GenericButton(Attitude_Respectful_Rect, GameText.Respectful, Fonts.Pirulen12) { ToggleOn = true });
-            OurAttitudeBtn_Threaten   = Add(new GenericButton(Attitude_Threaten_Rect,   GameText.Threatening, Fonts.Pirulen12));
+            OurAttitudeBtn_Pleading   = Add(new GenericButton(Attitude_Pleading_Rect,   GameText.Pleading, Fonts.Orbitron12));
+            OurAttitudeBtn_Respectful = Add(new GenericButton(Attitude_Respectful_Rect, GameText.Respectful, Fonts.Orbitron12) { ToggleOn = true });
+            OurAttitudeBtn_Threaten   = Add(new GenericButton(Attitude_Threaten_Rect,   GameText.Threatening, Fonts.Orbitron12));
             OurAttitudeBtn_Pleading.OnClick = OnAttitudePleadingClicked;
             OurAttitudeBtn_Respectful.OnClick = OnAttitudeRespectfulClicked;
             OurAttitudeBtn_Threaten.OnClick = OnAttitudeThreatenClicked;
 
             AccRejRect = new(R.CenterX() - 220, R.Y + R.Height - 48, 440, 48);
-            Accept = Add(new GenericButton(new(AccRejRect.X, AccRejRect.Y, 220, 48), GameText.Accept, Fonts.Pirulen12));
+            Accept = Add(new GenericButton(new(AccRejRect.X, AccRejRect.Y, 220, 48), GameText.Accept, Fonts.Orbitron12));
             Accept.OnClick = OnAcceptClicked;
             Accept.ButtonStyle = GenericButton.Style.Shadow;
 
-            Reject = Add(new GenericButton(new(AccRejRect.X + 220, AccRejRect.Y, 220, 48), GameText.Reject, Fonts.Pirulen12));
+            Reject = Add(new GenericButton(new(AccRejRect.X + 220, AccRejRect.Y, 220, 48), GameText.Reject, Fonts.Orbitron12));
             Reject.OnClick = OnRejectClicked;
             Reject.ButtonStyle = GenericButton.Style.Shadow;
 
-            SendOffer = Add(new GenericButton(new(R.X + R.Width / 2 - 90, R.Y - 40, 180, 33), GameText.SendOffer, Fonts.Pirulen20));
+            SendOffer = Add(new GenericButton(new(R.X + R.Width / 2 - 90, R.Y - 40, 180, 33), GameText.SendOffer, Fonts.Orbitron20));
             SendOffer.ButtonStyle = GenericButton.Style.Shadow;
             SendOffer.OnClick = OnSendOfferClicked;
 
@@ -365,7 +365,7 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
 
         GenericButton Button(ref Vector2 cursor, GameText title)
         {
-            var button = Add(new GenericButton(cursor, title, Fonts.Pirulen20, Fonts.Pirulen16)
+            var button = Add(new GenericButton(cursor, title, Fonts.Orbitron20, Fonts.Orbitron16)
             {
                 ToggleOnColor = Color.DarkOrange,
                 ButtonStyle = GenericButton.Style.Shadow,
@@ -377,7 +377,7 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
 
         GenericButton TAFButton(ref Vector2 cursor, GameText title, bool toggleOn = false)
         {
-            var button = Add(new GenericButton(cursor, title, Fonts.Pirulen16, Fonts.Pirulen12)
+            var button = Add(new GenericButton(cursor, title, Fonts.Orbitron16, Fonts.Orbitron12)
             {
                 ToggleOn = toggleOn,
                 ToggleOnColor = Color.DarkOrange,
@@ -578,7 +578,7 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
                 batch.Draw(Them.data.PortraitTex, Portrait, Color.White);
             }
 
-            batch.DrawDropShadowText1(Them.data.Traits.Name, EmpireNamePos, Fonts.Pirulen20, Them.EmpireColor);
+            batch.DrawDropShadowText1(Them.data.Traits.Name, EmpireNamePos, Fonts.Orbitron20, Them.EmpireColor);
             batch.FillRectangle(new Rectangle(0, R.Y, ScreenWidth, R.Height), new Color(0, 0, 0, 150));
             batch.Draw(ResourceManager.Texture("GameScreens/Bridge"), BridgeRect, Color.White);
         }

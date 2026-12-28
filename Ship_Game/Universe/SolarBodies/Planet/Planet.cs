@@ -1721,7 +1721,7 @@ namespace Ship_Game
             float reach = 0f;
             foreach (Building b in Buildings)
                 if (b != null && b.IsWeapon)
-                    reach = Math.Max(reach, b.SpaceRange);
+                    reach = Math.Max(reach, b.ActualSpaceRange(Owner));
             return Math.Min(reach, SensorRange);
         }
         public int MaxDefenseShips => SumBuildings(b => b.DefenseShipsCapacity);

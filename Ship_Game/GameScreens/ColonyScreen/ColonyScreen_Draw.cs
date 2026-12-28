@@ -925,7 +925,7 @@ namespace Ship_Game
             if (b.TheWeapon == null)
                 return;
 
-            DrawBuildingInfo(ref cursor, batch, font,b.TheWeapon.BaseRange, "UI/icon_offense", "Range", signs: false);
+            DrawBuildingInfo(ref cursor, batch, font, b.ActualSpaceRange(owner), "UI/icon_offense", "Range", signs: false);
             string damage = b.TheWeapon.SalvoCount > 1 && !b.TheWeapon.IsBeam
                 ? string.Format(Localizer.Token(GameText.DamageShotsPerSalvo), b.TheWeapon.SalvoCount)
                 : "Damage";

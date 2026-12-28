@@ -212,7 +212,7 @@ namespace Ship_Game.GameScreens.ShipDesign
                     }
                     else
                     {
-                        var roleName = Localizer.GetRole(Design.Role, Screen.Screen.Player);
+                        var roleName = Localizer.GetRole(Design, Screen.Screen.Player);
                         batch.DrawString(Fonts.Arial8Bold, roleName, p, Color.Orange);
                         p.X += Fonts.Arial8Bold.TextWidth(roleName) + 8;
                     }
@@ -390,7 +390,7 @@ namespace Ship_Game.GameScreens.ShipDesign
 
                 foreach (Ship ship in ships)
                 {
-                    string role = ship.BaseHull.IsHabitatHull ? ship.BaseHull.RoleText(Screen.Player) : Localizer.GetRole(ship.DesignRole, Screen.Player);
+                    string role = Localizer.GetRole(ship.BaseHull, ship.DesignRole, Screen.Player);
                     if (!shipsByRole.TryGetValue(role, out Array<Ship> roleShips))
                     {
                         shipsByRole[role] = roleShips = new Array<Ship>();

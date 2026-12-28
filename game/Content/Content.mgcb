@@ -90,34 +90,6 @@
 /processorParam:TextureFormat=Color
 /build:Fonts/Laserian14.spritefont
 
-#begin Fonts/Pirulen12.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Pirulen12.spritefont
-
-#begin Fonts/Pirulen12a.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Pirulen12a.spritefont
-
-#begin Fonts/Pirulen16.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Pirulen16.spritefont
-
-#begin Fonts/Pirulen20.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Pirulen20.spritefont
-
 #begin Fonts/Stratum72.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor

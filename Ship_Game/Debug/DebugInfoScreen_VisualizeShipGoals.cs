@@ -76,7 +76,7 @@ public sealed partial class DebugInfoScreen
 
             Vector2 moduleCenter = m.Position + m.WorldSize*0.5f;
             ShipDesignScreen.DrawWeaponArcs(ScreenManager.SpriteBatch, Screen, w, m, moduleCenter, 
-                                            range * 0.25f, ship.Rotation, m.TurretAngle);
+                                            range * 0.25f, ship.Rotation, m.TurretAngle, ship.Loyalty);
 
             DrawCircleImm(w.Origin, m.Radius/(float)Math.Sqrt(2), Color.Crimson);
 
