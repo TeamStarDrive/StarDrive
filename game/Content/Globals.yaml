@@ -70,7 +70,6 @@ Globals:
   DisableShipPicker: true
   ChangeResearchCostBasedOnSize: true
   EnableShipTechLineFocusing: true
-  UseDestroyers: false
   EnableECM: false
   DisableRemnantStory: false
   DisablePirates: false

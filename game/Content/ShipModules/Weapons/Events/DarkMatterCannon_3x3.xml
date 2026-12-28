@@ -8,7 +8,6 @@
   <FighterModule>false</FighterModule>
   <CorvetteModule>false</CorvetteModule>
   <FrigateModule>true</FrigateModule>
-  <DestroyerModule>true</DestroyerModule>
   <CruiserModule>true</CruiserModule>
   <BattleshipModule>true</BattleshipModule>
   <CapitalModule>true</CapitalModule>

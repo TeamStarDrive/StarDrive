@@ -127,11 +127,9 @@ namespace Ship_Game.Ships
             RoleName fixRole = DataRole == RoleName.prototype ? DataRole : HullRole;
             switch (fixRole)
             {
-                case RoleName.corvette:
-                case RoleName.gunboat: return RoleName.corvette;
+                case RoleName.corvette: return RoleName.corvette;
                 case RoleName.carrier: return RoleName.battleship;
                 case RoleName.capital: return RoleName.capital;
-                case RoleName.destroyer:
                 case RoleName.frigate: return RoleName.frigate;
                 case RoleName.scout:
                 case RoleName.fighter:
@@ -187,11 +185,9 @@ namespace Ship_Game.Ships
                 case RoleName.carrier:      return "'Carrier', as 10% of ship space is taken by hangar modules";
                 case RoleName.fighter:      return "'Fighter'";
                 case RoleName.scout:        return "'Scout'";
-                case RoleName.gunboat:      return "'Gunboat'";
                 case RoleName.drone:        return "'Drone'";
                 case RoleName.corvette:     return "'Corvette'";
                 case RoleName.frigate:      return "'Frigate'";
-                case RoleName.destroyer:    return "'Destroyer'";
                 case RoleName.cruiser:      return "'Cruiser'";
                 case RoleName.battleship:   return "'Battleship'";
                 case RoleName.capital:      return "'Capital'";

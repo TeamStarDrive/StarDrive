@@ -2482,35 +2482,10 @@ namespace Ship_Game
             return map;
         }
 
-        public static void ConvertLegacyHulls(Map<string, LegacyShipData> legacyHulls)
-        {
-            LegacyShipData[] hulls = legacyHulls.Values.ToArr();
-            void ConvertHull(LegacyShipData hull)
-            {
-                FileInfo source = hull.Source;
-                try
-                {
-                    GameLoadingScreen.SetStatus("ConvertLegacyHulls", source.RelPath());
-                    new ShipHull(hull).Save(Path.ChangeExtension(source.FullName, "hull"));
-                }
-                catch (Exception e)
-                {
-                    Log.Error(e, $"ConvertLegacyHulls {source.Name} failed");
-                }
-            }
-            Parallel.ForEach(hulls, ConvertHull);
-        }
-
         public static void LoadHulls() // Refactored by RedFox
         {
             HullsDict.Clear();
             HullsList.Clear();
-
-            if (GlobalStats.GenerateNewHullFiles)
-            {
-                var legacyHulls = LoadLegacyShipHulls();
-                ConvertLegacyHulls(legacyHulls);
-            }
 
             ShipHull LoadShipHull(FileInfo info)
             {

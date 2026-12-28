@@ -11,8 +11,8 @@ namespace UnitTests.Ships;
 
 /// <summary>
 /// A salvageable derelict holds a few techs, picked at random at its death from those that unlock its design's modules
-/// and its hull, root techs left out: 2 for a frigate, 3 for a destroyer, 4 for a cruiser, 5 for a battleship, 6 for a
-/// capital and 3 for an untethered station; a Remnant ship holds none. Each load its platform sends to the salvage ship
+/// and its hull, root techs left out: 2 for a frigate, 4 for a cruiser, 5 for a battleship, 6 for a capital and 3 for
+/// an untethered station; a Remnant ship holds none. Each load its platform sends to the salvage ship
 /// advances each of those techs the empire has not researched and sees on its tree by a fifth of what the tech has left
 /// to research, times the load's share of the derelict's production, so the second of two loads pays a fifth of what
 /// is left by then, and salvage never completes a tech. A load the ship takes only part of pays for that part, and the
@@ -50,7 +50,6 @@ public class SalvageTechTests : SalvageOrderTest
     public void AWreckHoldsAsManyTechsAsItsHullRoleAtRandomFromThoseOfItsModulesAndHull()
     {
         AssertEqual(2, Derelict.TechsHeld(RoleName.frigate), "a frigate's wreck holds 2 techs");
-        AssertEqual(3, Derelict.TechsHeld(RoleName.destroyer), "a destroyer's 3");
         AssertEqual(4, Derelict.TechsHeld(RoleName.cruiser), "a cruiser's 4");
         AssertEqual(5, Derelict.TechsHeld(RoleName.battleship), "a battleship's 5");
         AssertEqual(6, Derelict.TechsHeld(RoleName.capital), "a capital's 6");

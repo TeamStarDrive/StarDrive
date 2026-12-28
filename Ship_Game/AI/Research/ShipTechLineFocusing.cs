@@ -62,11 +62,9 @@ namespace Ship_Game.AI.Research
                 case RoleName.carrier:
                 case RoleName.fighter:
                 case RoleName.scout:
-                case RoleName.gunboat:
                 case RoleName.drone:
                 case RoleName.corvette:
                 case RoleName.frigate:
-                case RoleName.destroyer:
                 case RoleName.cruiser:
                 case RoleName.battleship:
                 case RoleName.capital: break;

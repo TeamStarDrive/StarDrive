@@ -309,7 +309,7 @@ public sealed partial class ShipDesign : IShipDesign
     }
 
     public static bool IsSmallCraftRole(RoleName role)
-        => role is RoleName.fighter or RoleName.scout or RoleName.gunboat or RoleName.drone;
+        => role is RoleName.fighter or RoleName.scout or RoleName.drone;
 
     public static RoleType ShipRoleToRoleType(RoleName role)
     {
@@ -331,11 +331,9 @@ public sealed partial class ShipDesign : IShipDesign
             case RoleName.troop:
             case RoleName.troopShip: return RoleType.Troop;
             case RoleName.fighter:
-            case RoleName.gunboat:
             case RoleName.drone:
             case RoleName.corvette:
             case RoleName.frigate:
-            case RoleName.destroyer:
             case RoleName.cruiser:
             case RoleName.battleship:
             case RoleName.capital:

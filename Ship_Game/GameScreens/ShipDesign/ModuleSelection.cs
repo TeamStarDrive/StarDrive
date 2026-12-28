@@ -296,9 +296,8 @@ namespace Ship_Game
 
             // Concat ship class restrictions
             string shipRest = "";
-            bool destroyers = GlobalStats.Defaults.UseDestroyers;
             bool allHulls = mod.DroneModule && mod.FighterModule && mod.CorvetteModule && mod.FrigateModule
-                            && (mod.DestroyerModule || !destroyers) && mod.CruiserModule && mod.BattleshipModule
+                            && mod.CruiserModule && mod.BattleshipModule
                             && mod.CapitalModule && mod.PlatformModule && mod.StationModule && mod.FreighterModule
                             && mod.FitsHabitatHull;
             if (allHulls)
@@ -311,7 +310,6 @@ namespace Ship_Game
                  if (mod.FighterModule)                       shipRest += "Fi ";
                  if (mod.CorvetteModule)                      shipRest += "Co ";
                  if (mod.FrigateModule)                       shipRest += "Fr ";
-                 if (mod.DestroyerModule && destroyers)       shipRest += "Dy ";
                  if (mod.CruiserModule)                       shipRest += "Cr ";
                  if (mod.BattleshipModule)                    shipRest += "Bs ";
                  if (mod.CapitalModule)                       shipRest += "Ca ";

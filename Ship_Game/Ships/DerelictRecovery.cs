@@ -16,7 +16,7 @@ public static class DerelictRecovery
     // a station can only be salvaged
     public static bool CanRecover(Derelict d) => !d.Design.IsStation;
 
-    // percent, as reverse engineering's: a destroyer and any other hull take the middle one
+    // percent, as reverse engineering's: any other hull takes the middle one
     public static float HullChance(RoleName hullRole) => hullRole switch
     {
         RoleName.frigate    => 60f,

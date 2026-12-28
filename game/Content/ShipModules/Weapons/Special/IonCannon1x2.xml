@@ -6,7 +6,6 @@
 
   <Cost>6</Cost>
 
-  <DestroyerModule>false</DestroyerModule>
   <CruiserModule>false</CruiserModule>
   <BattleshipModule>false</BattleshipModule>
   <CapitalModule>false</CapitalModule>

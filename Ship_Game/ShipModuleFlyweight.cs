@@ -26,7 +26,6 @@ namespace Ship_Game.Gameplay
         [StarData] public readonly bool FighterModule    = true;
         [StarData] public readonly bool CorvetteModule   = true;
         [StarData] public readonly bool FrigateModule    = true;
-        [StarData] public readonly bool DestroyerModule  = true;
         [StarData] public readonly bool CruiserModule    = true;
         [StarData] public readonly bool BattleshipModule = true;
         [StarData] public readonly bool CapitalModule    = true;
@@ -138,7 +137,6 @@ namespace Ship_Game.Gameplay
             FighterModule               = s.FighterModule;
             CorvetteModule              = s.CorvetteModule;
             FrigateModule               = s.FrigateModule;
-            DestroyerModule             = s.DestroyerModule;
             CruiserModule               = s.CruiserModule;
             BattleshipModule            = s.BattleshipModule;
             CapitalModule               = s.CapitalModule;
@@ -257,7 +255,6 @@ namespace Ship_Game.Gameplay
         public bool FighterModule    = true;
         public bool CorvetteModule   = true;
         public bool FrigateModule    = true;
-        public bool DestroyerModule  = true;
         public bool CruiserModule    = true;
         public bool BattleshipModule = true;
         public bool CapitalModule    = true;

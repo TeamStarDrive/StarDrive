@@ -301,9 +301,7 @@ namespace Ship_Game
                 case RoleName.scout      when mod.FighterModule    == false:
                 case RoleName.fighter    when mod.FighterModule    == false:
                 case RoleName.corvette   when mod.CorvetteModule   == false:
-                case RoleName.gunboat    when mod.CorvetteModule   == false:
                 case RoleName.frigate    when mod.FrigateModule    == false:
-                case RoleName.destroyer  when mod.DestroyerModule  == false:
                 case RoleName.cruiser    when mod.CruiserModule    == false:
                 case RoleName.battleship when mod.BattleshipModule == false:
                 case RoleName.capital    when mod.CapitalModule    == false:

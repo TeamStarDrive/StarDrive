@@ -118,7 +118,6 @@ public class GamePlayGlobals
 
     // feature flags
     [StarData] public bool EnableECM;
-    [StarData] public bool UseDestroyers;
     [StarData] public bool ReconDropDown;
     // Research costs will be increased based on map size to balance the increased capacity of larger maps
     [StarData] public bool ChangeResearchCostBasedOnSize;

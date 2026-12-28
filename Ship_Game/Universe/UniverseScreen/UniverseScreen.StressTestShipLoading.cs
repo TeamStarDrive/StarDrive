@@ -34,7 +34,6 @@ namespace Ship_Game
                     break;
                 case 1:
                     SpawnUniqueMeshes(RoleName.corvette);
-                    SpawnUniqueMeshes(RoleName.gunboat);
                     break;
                 case 2:
                     SpawnUniqueMeshes(RoleName.frigate);

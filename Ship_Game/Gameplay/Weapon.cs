@@ -863,9 +863,7 @@ namespace Ship_Game.Gameplay
                 case RoleName.scout      when ExcludesFighters:
                 case RoleName.drone      when ExcludesFighters:
                 case RoleName.corvette   when ExcludesCorvettes:
-                case RoleName.gunboat    when ExcludesCorvettes:
                 case RoleName.frigate    when ExcludesCapitals:
-                case RoleName.destroyer  when ExcludesCapitals:
                 case RoleName.cruiser    when ExcludesCapitals:
                 case RoleName.battleship when ExcludesCapitals:
                 case RoleName.capital    when ExcludesCapitals:

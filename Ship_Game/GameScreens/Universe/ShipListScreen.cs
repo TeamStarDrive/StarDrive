@@ -367,8 +367,8 @@ namespace Ship_Game
                 {
                     case 1:  return ship.DesignRole > RoleName.station;
                     case 2:  return ship.DesignRole == RoleName.fighter || ship.DesignRole == RoleName.scout;
-                    case 3:  return ship.DesignRole == RoleName.corvette || ship.DesignRole == RoleName.gunboat;
-                    case 4:  return ship.DesignRole == RoleName.frigate || ship.DesignRole == RoleName.destroyer;
+                    case 3:  return ship.DesignRole == RoleName.corvette;
+                    case 4:  return ship.DesignRole == RoleName.frigate;
                     case 5:  return ship.DesignRole == RoleName.cruiser;
                     case 6:  return ship.DesignRole == RoleName.battleship;
                     case 7:  return ship.DesignRole == RoleName.capital;

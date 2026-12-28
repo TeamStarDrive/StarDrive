@@ -90,8 +90,7 @@ namespace Ship_Game.GameScreens.ShipDesign
 
         bool IsPlatform => Hull.HullRole == RoleName.platform;
         bool Stationary => Hull.HullRole is RoleName.station or RoleName.platform;
-        bool LargeCraft => Hull.HullRole == RoleName.freighter || Hull.HullRole == RoleName.destroyer
-                                                               || Hull.HullRole == RoleName.cruiser
+        bool LargeCraft => Hull.HullRole == RoleName.freighter || Hull.HullRole == RoleName.cruiser
                                                                || Hull.HullRole == RoleName.battleship
                                                                || Hull.HullRole == RoleName.capital;
 

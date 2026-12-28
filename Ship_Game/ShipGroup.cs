@@ -180,11 +180,9 @@ namespace Ship_Game
             switch (ship.DesignRole)
             {
                 case RoleName.fighter: return 1;
-                case RoleName.gunboat: return 1;
                 case RoleName.corvette: return 1;
                 case RoleName.bomber: return 2; // bombers behind fighters
                 case RoleName.frigate: return 3;
-                case RoleName.destroyer: return 3;
                 case RoleName.cruiser: return 3;
                 case RoleName.prototype: return 3;
                 case RoleName.battleship: return 4;

@@ -706,7 +706,7 @@ namespace Ship_Game.AI
             }
             else if (relSize > 1f)
             {
-                // anti-ship prefers bigger. Fighters/scouts/drones/gunboats decay
+                // anti-ship prefers bigger. Fighters/scouts/drones decay
                 // smoothly because a fighter shouldn't be pulled off an equal-size
                 // fighter onto a corvette (FightersPreferWeakestFighters). Larger
                 // hulls keep the peak-at-2 "juicy" zone so frigates still prefer

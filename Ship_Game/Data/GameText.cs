@@ -3828,12 +3828,8 @@ namespace Ship_Game
         Support = 4106,
         /// <summary>TroopShip</summary>
         Troopship = 4107,
-        /// <summary>GunBoat</summary>
-        Gunboat = 4108,
         /// <summary>Drone</summary>
         Drone = 4109,
-        /// <summary>Destroyer</summary>
-        Destroyer = 4110,
         /// <summary>Bomber</summary>
         Bomber = 4111,
         /// <summary>has transformed to a Habitable planet! We might want to</summary>

@@ -913,7 +913,6 @@ public class DerelictTests : StarDriveTest
     public void AFrigateDriftsThreeTimesInFourAndACapitalOnceInTen()
     {
         AssertEqual(0.001f, 75f, Derelict.DriftingChance(RoleName.frigate), "a frigate");
-        AssertEqual(0.001f, 70f, Derelict.DriftingChance(RoleName.destroyer), "a destroyer, as any hull role not named");
         AssertEqual(0.001f, 50f, Derelict.DriftingChance(RoleName.cruiser), "a cruiser");
         AssertEqual(0.001f, 25f, Derelict.DriftingChance(RoleName.battleship), "a battleship");
         AssertEqual(0.001f, 10f, Derelict.DriftingChance(RoleName.capital), "a capital");

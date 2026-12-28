@@ -300,7 +300,6 @@ public sealed class Derelict
     public static int TechsHeld(RoleName hullRole) => hullRole switch
     {
         RoleName.frigate    => 2,
-        RoleName.destroyer  => 3,
         RoleName.cruiser    => 4,
         RoleName.battleship => 5,
         RoleName.capital    => 6,

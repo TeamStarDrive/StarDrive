@@ -180,7 +180,7 @@ StarDriveGame   [Ship_Game/GameScreens/StarDriveGame.cs]
 
 ### CLI Arguments
 
-`--help`, `--mod="<name>"`, `--export-textures`, `--export-meshes=obj|fbx|fbx+obj`, `--generate-hulls`,
+`--help`, `--mod="<name>"`, `--export-textures`, `--export-meshes=obj|fbx|fbx+obj`,
 `--generate-ships`, `--fix-roles`, `--run-localizer=[0-2]`, `--merge-translations`, `--resource-debug`,
 `--asset-debug`, `--console`, `--continue`. `--apply-patch=<version>` is internal: the AutoPatcher passes
 it when it relaunches the game elevated.

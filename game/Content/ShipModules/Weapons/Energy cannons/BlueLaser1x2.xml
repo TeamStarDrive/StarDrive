@@ -3,7 +3,6 @@
 
   <DroneModule>false</DroneModule>
   <FrigateModule>false</FrigateModule>
-  <DestroyerModule>false</DestroyerModule>
   <CruiserModule>false</CruiserModule>
   <BattleshipModule>false</BattleshipModule>
   <CapitalModule>false</CapitalModule>

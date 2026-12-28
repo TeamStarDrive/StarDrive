@@ -119,7 +119,6 @@ namespace Ship_Game.Ships
         public bool FighterModule                => Flyweight.FighterModule;
         public bool CorvetteModule               => Flyweight.CorvetteModule;
         public bool FrigateModule                => Flyweight.FrigateModule;
-        public bool DestroyerModule              => Flyweight.DestroyerModule;
         public bool CruiserModule                => Flyweight.CruiserModule;
         public bool BattleshipModule             => Flyweight.BattleshipModule;
         public bool CapitalModule                => Flyweight.CapitalModule;

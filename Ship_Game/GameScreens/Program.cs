@@ -105,10 +105,6 @@ internal static class Program
             {
                 GlobalStats.ExportMeshes = value.IsEmpty() ? "obj" : value;
             }
-            else if (key == "--generate-hulls")
-            {
-                GlobalStats.GenerateNewHullFiles = true;
-            }
             else if (key == "--generate-ships")
             {
                 GlobalStats.GenerateNewShipDesignFiles = true;
@@ -162,7 +158,6 @@ internal static class Program
         Log.Write("  --mod=\"<mod>\"     Load the game with the specified <mod> path, eg: --mod=\"Combined Arms\" ");
         Log.Write("  --export-textures   Exports all texture files as PNG and DDS to game/ExportedTextures");
         Log.Write("  --export-meshes=obj Exports all mesh files and textures, options: fbx obj fbx+obj");
-        Log.Write("  --generate-hulls    Generates new .hull files from old XML hulls");
         Log.Write("  --generate-ships    Generates new ship .design files from old XML ships");
         Log.Write("  --fix-roles         Fixes Role and Category for all .design ships");
         Log.Write("  --run-localizer=[0-2] Run localization tool to merge missing translations and generate id-s");

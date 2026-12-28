@@ -18,11 +18,9 @@ namespace Ship_Game.Ships
         carrier,   // Design role
         fighter,
         scout,
-        gunboat,
         drone,
         corvette,
         frigate,
-        destroyer,
         cruiser,
         battleship,
         capital, 

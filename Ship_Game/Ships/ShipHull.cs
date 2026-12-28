@@ -8,7 +8,6 @@ using Ship_Game.Data;
 using Ship_Game.Data.Mesh;
 using Ship_Game.Data.Serialization.Types;
 using Ship_Game.Gameplay;
-using Ship_Game.Ships.Legacy;
 using Ship_Game.Utils;
 using SynapseGaming.LightingSystem.Rendering;
 using Vector2 = SDGraphics.Vector2;
@@ -760,48 +759,6 @@ namespace Ship_Game.Ships
         // the role shown in the shipyard's hull and design lists
         public string RoleText(Empire player)
             => IsHabitatHull ? Localizer.Token(GameText.HabitatRole) : Localizer.GetRole(Role, player);
-
-        // LEGACY: convert old ShipData hulls into new .hull
-        public ShipHull(LegacyShipData sd)
-        {
-            HullName = sd.Hull;
-            VisibleName = sd.Name;
-            ModName = sd.ModName ?? "";
-            Style = sd.ShipStyle;
-            Size = sd.GridInfo.Size;
-            SurfaceArea = sd.GridInfo.SurfaceArea;
-            MeshOffset  = sd.GridInfo.MeshOffset;
-            IconPath = sd.IconPath;
-            ModelPath = sd.ModelPath;
-
-            Role = (RoleName)(int)sd.Role;
-            SelectIcon = sd.SelectionGraphic;
-            Animated = sd.Animated;
-
-            Thrusters = new ThrusterZone[sd.ThrusterList.Length];
-            for (int i = 0; i < sd.ThrusterList.Length; ++i)
-            {
-                Thrusters[i].Position = sd.ThrusterList[i].Position;
-                Thrusters[i].Scale = sd.ThrusterList[i].Scale;
-            }
-
-            Vector2 origin = sd.GridInfo.VirtualOrigin;
-            var legacyOffset = new Vector2(LegacyShipGridInfo.ModuleSlotOffset);
-
-            HullSlots = new HullSlot[sd.ModuleSlots.Length];
-            for (int i = 0; i < sd.ModuleSlots.Length; ++i)
-            {
-                LegacyModuleSlotData msd = sd.ModuleSlots[i];
-                Vector2 pos = (msd.Position - legacyOffset) - origin;
-                HullSlots[i] = new HullSlot((int)(pos.X / 16f),
-                                            (int)(pos.Y / 16f),
-                                            msd.Restrictions);
-            }
-
-            Array.Sort(HullSlots, HullSlot.Sorter);
-
-            GridCenter = sd.GridInfo.GridCenter;
-        }
 
         public ShipHull(string filePath) : this(new FileInfo(filePath))
         {

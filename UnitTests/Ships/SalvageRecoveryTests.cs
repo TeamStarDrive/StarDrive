@@ -117,7 +117,6 @@ public class SalvageRecoveryTests : SalvageOrderTest
     public void EachHullHasItsChanceAsReverseEngineeringsTable()
     {
         AssertEqual(60f, DerelictRecovery.HullChance(RoleName.frigate), "a frigate");
-        AssertEqual(50f, DerelictRecovery.HullChance(RoleName.destroyer), "a destroyer");
         AssertEqual(40f, DerelictRecovery.HullChance(RoleName.cruiser), "a cruiser");
         AssertEqual(30f, DerelictRecovery.HullChance(RoleName.battleship), "a battleship");
         AssertEqual(20f, DerelictRecovery.HullChance(RoleName.capital), "a capital");

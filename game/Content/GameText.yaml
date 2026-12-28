@@ -14163,13 +14163,6 @@ Troopship:
  SPA: "Transporte de tropas"
  UKR: "Військовий корабель"
  PTB: "Nave de Tropas"
-Gunboat:
- Id: 4108
- ENG: "GunBoat"
- RUS: "Канонирский корабль"
- SPA: "Cañonero"
- UKR: "канонерка"
- PTB: "Canhoneira"
 Drone:
  Id: 4109
  ENG: "Drone"
@@ -14177,13 +14170,6 @@ Drone:
  SPA: "Dron"
  UKR: "Дрон"
  PTB: "Drone"
-Destroyer:
- Id: 4110
- ENG: "Destroyer"
- RUS: "Разрушитель"
- SPA: "Destructor"
- UKR: "Есмінець"
- PTB: "Contratorpedeiro"
 Bomber:
  Id: 4111
  ENG: "Bomber"
@@ -26275,7 +26261,7 @@ CodexWarfareCapturingShipsShort:
  ENG: "Boarding enemy ships to capture them"
 CodexWarfareCapturingShipsText:
  Id: 100114
- ENG: "<color=Caption>Ordering a boarding</color>Only infantry boards ships; vehicle and airborne squads stay aboard their own. Troops board an enemy ship from assault shuttles or by transporter, and only pirates can board a salvage platform. Select a troop transport, or a ship with troop bays, infantry aboard and Allow Boarding lit, and right-click the enemy ship. A ship with troop bays boards the ship you order it to attack once it is close, whatever the target's role, strength or boarding defense. A transporter beams infantry onto the nearest hostile ship whose shields are down.\n\n<color=Caption>Shuttles</color>A shuttle flies up to the target and lands on its hull, on the side it came from, out of reach while it lands like any landing ship; its squad goes aboard at touchdown. A carrier's shuttle then flies home, and a troop transport is spent. If the target is destroyed, or is itself taking off or landing, before touchdown, the shuttle takes off again with its squad. Troops never board a ship of an empire yours has a non-aggression pact, peace or an alliance with; when one is signed, shuttles on their way turn back, and troops already aboard leave in their own shuttles.\n\n<color=Caption>Boarding on its own</color>The Troops button on a carrier's order panel launches all its shuttles, and the Allow Boarding button beside it, a red fist, lets the carrier send its shuttles to board or stops it; turned off, it turns back the shuttles still on their way, though one already landing still boards and one you order to board still goes. A carrier boards a ship of its own accord when the target is close, has a strength above 0, is not a fighter, scout, gunboat, drone, assault shuttle, single-troop transport, freighter, colony ship, construction ship, supply ship, subspace projector or orbital, and the carrier can send enough infantry against the target's boarding defense.\n\n<color=Caption>Troops aboard</color>Barracks give a ship troop capacity and come with their squads when it is built, as your Troop Doctrine or the ship designer gives them; see Troop Doctrine. Send Troops on the order panel refills empty capacity, from idle troop ships first and then from the nearest colony. While a ship's own squads are away for a refit, it calls for no others and no colony loads any onto it until they are back.\n\n<color=Caption>Capture</color>The ship is captured when no defending infantry and no internal defenses are left while boarders remain; see The Boarding Fight. The vehicles aboard are lost, and the ship changes sides with everything else aboard (a salvage platform's load is lost), its orders are cleared, and the boarders that do not fit its troop capacity leave, a garrison of one staying on a ship without barracks."
+ ENG: "<color=Caption>Ordering a boarding</color>Only infantry boards ships; vehicle and airborne squads stay aboard their own. Troops board an enemy ship from assault shuttles or by transporter, and only pirates can board a salvage platform. Select a troop transport, or a ship with troop bays, infantry aboard and Allow Boarding lit, and right-click the enemy ship. A ship with troop bays boards the ship you order it to attack once it is close, whatever the target's role, strength or boarding defense. A transporter beams infantry onto the nearest hostile ship whose shields are down.\n\n<color=Caption>Shuttles</color>A shuttle flies up to the target and lands on its hull, on the side it came from, out of reach while it lands like any landing ship; its squad goes aboard at touchdown. A carrier's shuttle then flies home, and a troop transport is spent. If the target is destroyed, or is itself taking off or landing, before touchdown, the shuttle takes off again with its squad. Troops never board a ship of an empire yours has a non-aggression pact, peace or an alliance with; when one is signed, shuttles on their way turn back, and troops already aboard leave in their own shuttles.\n\n<color=Caption>Boarding on its own</color>The Troops button on a carrier's order panel launches all its shuttles, and the Allow Boarding button beside it, a red fist, lets the carrier send its shuttles to board or stops it; turned off, it turns back the shuttles still on their way, though one already landing still boards and one you order to board still goes. A carrier boards a ship of its own accord when the target is close, has a strength above 0, is not a fighter, scout, drone, assault shuttle, single-troop transport, freighter, colony ship, construction ship, supply ship, subspace projector or orbital, and the carrier can send enough infantry against the target's boarding defense.\n\n<color=Caption>Troops aboard</color>Barracks give a ship troop capacity and come with their squads when it is built, as your Troop Doctrine or the ship designer gives them; see Troop Doctrine. Send Troops on the order panel refills empty capacity, from idle troop ships first and then from the nearest colony. While a ship's own squads are away for a refit, it calls for no others and no colony loads any onto it until they are back.\n\n<color=Caption>Capture</color>The ship is captured when no defending infantry and no internal defenses are left while boarders remain; see The Boarding Fight. The vehicles aboard are lost, and the ship changes sides with everything else aboard (a salvage platform's load is lost), its orders are cleared, and the boarders that do not fit its troop capacity leave, a garrison of one staying on a ship without barracks."
 CodexWarfareBoardingFight:
  Id: 100343
  ENG: "The Boarding Fight"

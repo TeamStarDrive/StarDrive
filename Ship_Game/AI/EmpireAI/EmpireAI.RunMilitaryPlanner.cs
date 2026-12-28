@@ -556,10 +556,8 @@ namespace Ship_Game.AI
                         case RoleName.bomber:     return CombatRole.Bomber;
                         case RoleName.carrier:    return CombatRole.Carrier;
                         case RoleName.fighter:    return CombatRole.Fighter;
-                        case RoleName.gunboat:    return CombatRole.Corvette;
                         case RoleName.corvette:   return CombatRole.Corvette;
                         case RoleName.frigate:    return CombatRole.Frigate;
-                        case RoleName.destroyer:  return CombatRole.Frigate;
                         case RoleName.cruiser:    return CombatRole.Cruiser;
                         case RoleName.battleship: return CombatRole.Battleship;
                         case RoleName.capital:    return CombatRole.Capital;

@@ -204,11 +204,6 @@ public static class GlobalStats
     //////// DEV Command Line Options
 
     // DEV CLI OPTION
-    // If TRUE, the game will attempt to convert any old XML Hull Designs
-    // into new .hull designs. This should only be enabled on demand because it's slow.
-    public static bool GenerateNewHullFiles = false;
-        
-    // DEV CLI OPTION
     // If TRUE, the game will attempt to convert any old XML SHIP Designs
     // into new .design files. This should only be enabled on demand because it's slow.
     public static bool GenerateNewShipDesignFiles = false;

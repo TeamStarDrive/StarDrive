@@ -24,7 +24,7 @@ On 2026-10-31 salvage ops are on again in vanilla, with Gilad's salvage ship des
 - **Who:** military roles only, corvette and above (124, 172; corvettes added by Gilad, 2026-10-29, 153). Instant
   kills can become derelicts too (130). In `RoleName` carrier, bomber, support, troopShip and station sort below
   corvette, so the rule takes both roles:
-  - the hull role is corvette, frigate, destroyer, cruiser, battleship or capital;
+  - the hull role is corvette, frigate, cruiser, battleship or capital;
   - the design role is military: a warship, carrier, bomber, support or troop ship. Freighters, colony ships,
     scouts and constructors on those hulls do not count.
 - **Stations:** an untethered station-role design (131, 172). Shipyards, subspace projectors and platforms never
@@ -33,7 +33,7 @@ On 2026-10-31 salvage ops are on again in vanilla, with Gilad's salvage ship des
   count when they are untethered (172).
 - **When it is decided:** at death, by the roll alone (170), then by a second roll, by its hull, that makes it a
   drifting one (Gilad, 2026-10-21; 680-685): 75% for a frigate, 50% for a cruiser, 25% for a battleship, 10% for a
-  capital and 70% for any other, a destroyer or a station among them (`Derelict.DriftingChance`, hard-coded). A
+  capital and 70% for any other, a station among them (`Derelict.DriftingChance`, hard-coded). A
   corvette's derelict always drifts (`Derelict.CanLieSalvageable`; Gilad, 2026-10-29, 153). With salvage ops off
   there is no second roll and every derelict drifts (Gilad, 2026-10-27). A ship that rolls a derelict
   death has no main explosion and no death blast (120, 121), wherever it is and whoever sees it, so the camera never
