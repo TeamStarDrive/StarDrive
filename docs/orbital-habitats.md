@@ -26,8 +26,10 @@ Four module XML fields, named and measured like the building ones:
 ## Habitat hulls
 
 - `Role=Habitat` in a `.hull` file makes a habitat hull. It plays as a platform everywhere (design role, build
-  rules, AI, planet bonuses, saves); only the shipyard treats it differently.
+  rules, AI, planet bonuses, saves); only its role name and headings differ.
 - The shipyard lists habitat hulls, and the designs built on them, under their own "Habitat" heading.
+- Wherever a design's or a ship's role is shown, a habitat's reads "Habitat", and the colony build list groups
+  habitat designs under Habitat.
 - A habitat hull takes a module when the module's `HabitatModule` is true (the default) and the module either fits a
   platform (`PlatformModule`) or is a habitat module. To keep habitat modules off ordinary platforms and stations,
   set `PlatformModule` and `StationModule` to false on them; to keep a platform module off habitat hulls, set its
@@ -99,8 +101,8 @@ Habitats also take orbital room: they count toward the 27-orbital limit of a pla
 - 7633-7636: the ship designer tooltips. The labels reuse Max Population (1403), Food (161), Credits per turn (4369)
   and Research p/turn (4417), in the module tooltip and in a design's habitat totals.
 - 7637: the notice when a habitat is refunded because its planet is no longer its empire's.
-- 7638: the Habitat role name in the shipyard lists. A module's `ModuleCategory` heading is its own text, not a
-  text id.
+- 7638: the Habitat role name, wherever a habitat's role is shown. A module's `ModuleCategory` heading is its own
+  text, not a text id.
 - 4228, 4231 (civilian budget) and 4230, 4233 (orbitals budget): reworded to say habitat upkeep is in the civilian
   figure, not the orbitals one.
 - Codex: the entry `expansion_orbital_habitats` (100304-100306), linked from the designer tooltips.
