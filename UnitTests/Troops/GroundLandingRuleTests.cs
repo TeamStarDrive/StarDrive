@@ -478,6 +478,30 @@ public class GroundLandingRuleTests : StarDriveTest
     }
 
     [TestMethod]
+    public void TroopShipsAreGatheredForAnInvasionByTheStrengthOfTheSquadsAboardThatMayLand()
+    {
+        Ship mixed = TroopShipOfTheAI(1f);
+        for (int i = 0; i < 2; ++i)
+        {
+            Troop wounded = ResourceManager.CreateTroop("Wyvern", Enemy);
+            Wound(wounded, Enemy.FallBackShare(wounded, defending: false) - 0.05f);
+            Assert.IsTrue(wounded.BelowFallBackShare(defending: false), "setup: a squad below the AI's Attacking share");
+            wounded.LandOnShip(mixed);
+        }
+        AssertEqual(3, mixed.TroopCount, "setup: one fresh squad and two wounded ones aboard");
+        Ship second = TroopShipOfTheAI(1f, distance: 30_000f);
+        int asked = (int)mixed.Carrier.PlanetAssaultStrengthOn(Homeworld) + 1;
+        Assert.IsTrue(mixed.Carrier.PlanetAssaultStrength >= asked, "setup: with its wounded squads it would reach the ask");
+        var pool = new FleetShips(Enemy, new Array<Ship> { mixed, second });
+        AssertEqual(2, pool.TotalShips, "setup: both troop ships are ready for a fleet");
+
+        Array<Ship> gathered = pool.ExtractTroops(asked, Homeworld);
+
+        Assert.IsTrue(gathered.Contains(mixed) && gathered.Contains(second),
+                      "its wounded squads do not count toward the ask, so a second troop ship comes too (3625, 3945)");
+    }
+
+    [TestMethod]
     public void TheAIsInvasionTakesMoreTroopsOnlyFromSquadsThatMayLand()
     {
         Ship wounded = TroopShipOfTheAI(0.04f, distance: 3000f);

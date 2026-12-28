@@ -2837,7 +2837,7 @@ namespace Ship_Game.Fleets
             for (int i = 0; i < Ships.Count; i++)
             {
                 Ship ship = Ships[i];
-                planetAssaultStrength += ship.Carrier.PlanetAssaultStrength; 
+                planetAssaultStrength += ship.Carrier.PlanetAssaultStrengthOn(task.TargetPlanet); 
 
                 if (ship.AI.State == AIState.AssaultPlanet && !ship.IsLanding && ship.CanLandTroops && LandingOn(ship, task.TargetPlanet)) // one already touching down is counted by the planet
                     troopsLanding += ship.NumSquadsThatMayLandOn(task.TargetPlanet); // a carrier's troops still aboard hold their room

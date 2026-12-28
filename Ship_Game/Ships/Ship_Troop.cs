@@ -122,6 +122,22 @@ namespace Ship_Game.Ships
             return strength;
         }
 
+        public float OurStrengthThatMayLandOn(Planet planet, int maxTroops = int.MaxValue)
+        {
+            float strength = 0;
+            int counted = 0;
+            for (int i = 0; i < OurTroops.Count && counted < maxTroops; ++i)
+            {
+                Troop troop = OurTroops[i];
+                if (troop.MayLandOn(planet))
+                {
+                    strength += troop.Strength;
+                    ++counted;
+                }
+            }
+            return strength;
+        }
+
         public Troop[] OurTroopsSafeToRead(out int count)
         {
             Troop[] items = OurTroops.GetInternalArrayItems();

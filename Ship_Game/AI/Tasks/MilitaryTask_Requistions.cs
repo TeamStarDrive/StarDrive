@@ -605,7 +605,7 @@ namespace Ship_Game.AI.Tasks
                 return false;
 
             moreTroops = Owner.ShipsReadyForFleet.ExtractTroops((int)Math.Ceiling(wanted), TargetPlanet);
-            float troopStr = moreTroops.Count == 0 ? 0 : moreTroops.Sum(s => s.GetOurTroopStrength(maxTroops: 500));
+            float troopStr = moreTroops.Count == 0 ? 0 : moreTroops.Sum(s => s.OurStrengthThatMayLandOn(TargetPlanet));
 
             while (troopStr < wanted)
             {
@@ -615,7 +615,7 @@ namespace Ship_Game.AI.Tasks
 
                 Vector2 dir = troopShip.Position.DirectionToTarget(TargetPlanet.System.Position);
                 troopShip.AI.OrderMoveTo(TargetPlanet.System.Position, dir);
-                troopStr += troopShip.GetOurTroopStrength(maxTroops: 500);
+                troopStr += troopShip.OurStrengthThatMayLandOn(TargetPlanet);
                 moreTroops.Add(troopShip);
             }
 

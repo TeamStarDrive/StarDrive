@@ -237,8 +237,9 @@ namespace Ship_Game.AI
             float strengthWanted = planetAssaultTroopsStrWanted;
             foreach (Ship s in Ships)
             {
-                float strength = s.DesignRoleType == RoleType.Troop ? s.Carrier.PlanetAssaultStrength : 0f;
-                if (strength > 0f && (landingOn == null || !s.AllOurSquadsMayNotLandOn(landingOn)))
+                float strength = s.DesignRoleType != RoleType.Troop ? 0f
+                               : landingOn == null ? s.Carrier.PlanetAssaultStrength : s.Carrier.PlanetAssaultStrengthOn(landingOn);
+                if (strength > 0f)
                 {
                     results.Add(s);
                     strengthWanted -= strength;

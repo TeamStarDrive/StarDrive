@@ -508,22 +508,20 @@ namespace Ship_Game.Ships
             }
         }
 
-        public float PlanetAssaultStrength
+        public float PlanetAssaultStrength => Owner == null || !Owner.HasOurTroops ? 0f : Owner.GetOurTroopStrength(AssaultTroops());
+
+        public float PlanetAssaultStrengthOn(Planet planet)
+            => Owner == null || !Owner.HasOurTroops ? 0f : Owner.OurStrengthThatMayLandOn(planet, AssaultTroops());
+
+        int AssaultTroops()
         {
-            get
-            {
-                if (Owner == null || !Owner.HasOurTroops)
-                    return 0.0f;
+            int assaultSpots = Owner.DesignRole == RoleName.troop
+                            || Owner.DesignRole == RoleName.troopShip ? Owner.TroopCount : 0;
 
-                int assaultSpots = Owner.DesignRole == RoleName.troop
-                                || Owner.DesignRole == RoleName.troopShip ? Owner.TroopCount : 0;
+            assaultSpots += AllActiveHangars.Filter(sm => sm.IsTroopBay).Length;  // FB: inspect this
+            assaultSpots += AllTransporters.Sum(sm => sm.TransporterTroopLanding);
 
-                assaultSpots += AllActiveHangars.Filter(sm => sm.IsTroopBay).Length;  // FB: inspect this
-                assaultSpots += AllTransporters.Sum(sm => sm.TransporterTroopLanding);
-
-                int troops = Math.Min(Owner.TroopCount, assaultSpots);
-                return Owner.GetOurTroopStrength(troops);
-            }
+            return Math.Min(Owner.TroopCount, assaultSpots);
         }
 
         public int PlanetAssaultCount
