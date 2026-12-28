@@ -106,6 +106,20 @@ namespace Ship_Game.Universe
             }
         }
 
+        public void RightClickOnShipOrPlanet(Array<Ship> selected, Ship ship, Planet planet)
+        {
+            RightClickOnShip(selected, ship);
+            if (ship != null && !ship.Loyalty.isPlayer)
+            {
+                SpreadGroupAttack(selected, ship);
+                return;
+            }
+
+            if (planet != null)
+                for (int i = 0; i < selected.Count; ++i)
+                    RightClickOnPlanet(selected[i], planet, true);
+        }
+
         // a queued attack leaves the ship's orders as they are
         void HoldBackFromAttack(Ship ship, Ship target, Vector2 toward, Vector2 finalDir)
         {
