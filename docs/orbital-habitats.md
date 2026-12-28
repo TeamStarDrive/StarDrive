@@ -35,8 +35,9 @@ Four module XML fields, named and measured like the building ones:
 - While a habitat is designed, the stats list shows its Population Bonus (billions), Food, Credits and Research,
   each only when above 0. The design hover card (Load Design, build lists) shows the same totals and leaves out a
   DPS of 0, and the Load Design list shows a habitat's Population Bonus next to its Strength.
-- The module list's Special tab shows `Special` habitat modules first, under Housing, Food, Credits and Research
-  (by the first bonus each gives, in that order); any other `Special` module stays under Special.
+- A `Special` module's `ModuleCategory` (any module, habitat or not) is its heading in the module list's Special tab,
+  as a weapon's `WeaponType` is its heading in the Weapons tab, e.g. `<ModuleCategory>Housing</ModuleCategory>`. The
+  text is shown as written. A `Special` module without one stays under Special.
 
 ## What it gives
 
@@ -96,8 +97,8 @@ Habitats also take orbital room: they count toward the 27-orbital limit of a pla
 - 7633-7636: the ship designer tooltips. The labels reuse Max Population (1403), Food (161), Credits per turn (4369)
   and Research p/turn (4417).
 - 7637: the notice when a habitat is refunded because its planet is no longer its empire's.
-- 7638: the Habitat role name in the shipyard lists; 7639: the Population Bonus stat; 7640: the Housing heading;
-  7641-7643: Food, Credits and Research, both stat labels and module list headings.
+- 7638: the Habitat role name in the shipyard lists; 7639 and 7641-7643: the Population Bonus, Food, Credits
+  and Research stats (7640 is unused).
 - 4228, 4231 (civilian budget) and 4230, 4233 (orbitals budget): reworded to say habitat upkeep is in the civilian
   figure, not the orbitals one.
 - Codex: the entry `expansion_orbital_habitats` (100304-100306), linked from the designer tooltips.

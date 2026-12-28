@@ -6448,8 +6448,6 @@ namespace Ship_Game
         HabitatRole = 7638,
         /// <summary>Population Bonus</summary>
         HabitatPopulationBonus = 7639,
-        /// <summary>Housing</summary>
-        HabitatHousing = 7640,
         /// <summary>Food</summary>
         HabitatFoodLabel = 7641,
         /// <summary>Credits</summary>

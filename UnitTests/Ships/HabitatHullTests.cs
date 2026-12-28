@@ -86,11 +86,9 @@ public class HabitatHullTests : StarDriveTest
     }
 
     [TestMethod]
-    public void HabitatModulesAreGroupedByTheirBonus()
+    public void AModuleReadsItsShipyardCategory()
     {
-        ShipModule housing = ResourceManager.GetModuleTemplate("TEST_HabitatModule");
-        Assert.IsTrue(housing.IsHabitatModule);
-        Assert.AreEqual(GameText.HabitatHousing, ModuleSelectScrollList.HabitatHeadingOf(housing));
-        Assert.IsFalse(ResourceManager.GetModuleTemplate("Structure").IsHabitatModule, "a module with no habitat bonus keeps its usual heading");
+        Assert.AreEqual("Housing", ModuleFrom("<ModuleType>Special</ModuleType><ModuleCategory>Housing</ModuleCategory>").ModuleCategory);
+        Assert.IsNull(ModuleFrom("<ModuleType>Special</ModuleType>").ModuleCategory, "a module with no category stays under Special");
     }
 }

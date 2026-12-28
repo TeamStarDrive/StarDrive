@@ -127,6 +127,7 @@ namespace Ship_Game.Ships
         public bool PlatformModule               => Flyweight.PlatformModule;
         public bool StationModule                => Flyweight.StationModule;
         public bool HabitatModule                => Flyweight.HabitatModule;
+        public string ModuleCategory             => Flyweight.ModuleCategory;
         public float SensorRange                 => Flyweight.SensorRange;
         public float MechanicalBoardingDefense   => Flyweight.MechanicalBoardingDefense;
         public float EMPProtection               => Flyweight.EMPProtection;

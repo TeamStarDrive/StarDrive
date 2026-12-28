@@ -269,33 +269,16 @@ namespace Ship_Game
             }
         }
 
-        // a habitat module goes under the heading of the first bonus it gives
-        public static GameText HabitatHeadingOf(ShipModule m)
-        {
-            return m.MaxPopIncrease > 0     ? GameText.HabitatHousing
-                 : m.PlusFlatFoodAmount > 0 ? GameText.HabitatFoodLabel
-                 : m.Income > 0             ? GameText.HabitatCreditsLabel
-                                            : GameText.HabitatResearchLabel;
-        }
-
-        static bool UnderHabitatHeading(ShipModule m) => m.ModuleType == ShipModuleType.Special && m.IsHabitatModule;
-
-        static readonly GameText[] HabitatHeadings =
-            { GameText.HabitatHousing, GameText.HabitatFoodLabel, GameText.HabitatCreditsLabel, GameText.HabitatResearchLabel };
-
         void AddSpecialCategories()
         {
-            Array<ShipModule> modules = SortedModules;
-            foreach (GameText heading in HabitatHeadings) // habitat modules first, under their headings in this order
-                foreach (ShipModule m in modules)
-                    if (UnderHabitatHeading(m) && HabitatHeadingOf(m) == heading)
-                        AddCategoryItem((int)heading, Localizer.Token(heading), m);
-
-            foreach (ShipModule m in modules)
+            foreach (ShipModule m in SortedModules)
             {
                 ShipModuleType type = m.ModuleType;
-                if (UnderHabitatHeading(m))
+                if (type == ShipModuleType.Special && m.ModuleCategory.NotEmpty())
+                {
+                    AddCategoryItem(m.ModuleCategory.GetHashCode(), m.ModuleCategory, m);
                     continue;
+                }
                 if (type == ShipModuleType.Troop    || type == ShipModuleType.Colony      ||
                     type == ShipModuleType.Command  || type == ShipModuleType.Storage     ||
                     type == ShipModuleType.Hangar   || type == ShipModuleType.Sensors     ||
