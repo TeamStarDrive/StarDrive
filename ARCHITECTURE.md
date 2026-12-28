@@ -793,7 +793,7 @@ Versions are as read from the project files on 2026-11-18.
   treats warnings as errors. CI runs:
   `msbuild StarDrive.sln /m /verbosity:minimal /restore /p:Configuration=Release /p:Platform=x64`.
 - The game runs from `game\`, which is the output folder and the working directory.
-- Version: `Properties/AssemblyInfo.cs` holds `1.60.00000` / `1.60.00000 jupiter-1.60` locally; CI stamps
+- Version: `Properties/AssemblyInfo.cs` holds `1.70.00000` / `1.70.00000 saturn-1.70` locally; CI stamps
   the build number into all four `AssemblyInfo.cs` files.
 
 ### Tests

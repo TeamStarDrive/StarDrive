@@ -5,6 +5,7 @@ using System.IO;
 using System.Reflection;
 using SDGraphics;
 using SDUtils;
+using Ship_Game.GameScreens.MainMenu;
 using Ship_Game.Ships;
 using SynapseGaming.LightingSystem.Core;
 
@@ -44,8 +45,8 @@ public static class GlobalStats
 
     // 1.Major.Patch commit
     public static string Version = ""; // "1.30.13000 develop/f83ab4a"
-    public static string ExtendedVersion = ""; // "Jupiter : 1.60.12345 develop/f83ab4a"
-    public static string ExtendedVersionNoHash = ""; // "Jupiter : 1.60.12345"
+    public static string ExtendedVersion = ""; // "Saturn : 1.70.12345 saturn-1.70"
+    public static string ExtendedVersionNoHash = ""; // "Saturn : 1.70.12345"
         
     // Global GamePlay options for BB+ and for Mods which are loaded from Globals.yaml
     public static GamePlayGlobals Defaults;
@@ -350,8 +351,10 @@ public static class GlobalStats
                 .GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false)
             as AssemblyInformationalVersionAttribute[])?[0].InformationalVersion ?? "";
 
-        ExtendedVersion = $"Jupiter : {Version}";
-        ExtendedVersionNoHash = $"Jupiter : {Version.Split(' ')[0]}";
+        string[] versionParts = Version.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string codename = (versionParts.Length > 1 ? AutoUpdateChecker.ExtractCodenameFromTag(versionParts[1]) : null) ?? "BlackBox";
+        ExtendedVersion = $"{codename} : {Version}";
+        ExtendedVersionNoHash = $"{codename} : {Version.Split(' ')[0]}";
             
         var config = OpenUserConfiguration();
         GetSetting(config, "ConfigVersion", ref ConfigVersion);

@@ -38,11 +38,11 @@ using System.Runtime.InteropServices;
 // Skipping step 2 means existing users on the previous major have no in-game
 // discovery channel for the new release — the popup stays silent because the
 // old `upgrade-url.txt` still points at the now-stale page (or is missing).
-[assembly: AssemblyVersion("1.60.00000")]
-// The "jupiter-1.60" suffix is load-bearing: ModEntry.CheckSupport does a
+[assembly: AssemblyVersion("1.70.00000")]
+// The "saturn-1.70" suffix is load-bearing: ModEntry.CheckSupport does a
 // substring match against this string for each comma-separated entry in a
 // mod's Globals.yaml SupportedBlackBoxVersions. Mars-line convention was
 // "1.51.15100 mars-1.51" — the trailing hyphenated codename token is what
-// mods declare against ("mars-1.51,mars-1.50", "jupiter-1.60", ...).
+// mods declare against ("mars-1.51,mars-1.50", "jupiter-1.60", "saturn-1.70", ...).
 // Drop the suffix and every mod silently flips to "Not supported".
-[assembly: AssemblyInformationalVersion("1.60.00000 jupiter-1.60")]
+[assembly: AssemblyInformationalVersion("1.70.00000 saturn-1.70")]

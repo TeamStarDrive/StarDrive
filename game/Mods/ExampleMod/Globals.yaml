@@ -89,7 +89,7 @@ Globals:
     Name: "ExampleMod" # this is the unique name id of this mod, don't change it after releasing the mod
     Version: "0.1"
     FormatVersion: 1
-    SupportedBlackBoxVersions: "jupiter-1.60"
+    SupportedBlackBoxVersions: "saturn-1.70"
     IconPath: mod_icon.png
     Description: "Example Mod Setup"
     Author: "The StarDrive Team"
