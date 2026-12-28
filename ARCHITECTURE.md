@@ -882,7 +882,7 @@ Development Cycle section of `README.md` and the review checklist). `mars-1.51` 
 ### Leftovers from the 32-bit Stack
 
 - Tracked but unused: `Microsoft.Xna.Framework.dll`, `XnaNative.dll`, `XNAnimation.dll` at the repository
-  root, and `SynapseGaming-SunBurn-Pro/` (the old `SDSunBurn` project, not in the solution).
+  root.
 - `UnitTests/` tracks XNA-era DLLs (`Microsoft.Xna.Framework.dll`, `XnaNative.dll`, `d3d9.dll`,
   `d3dx9_31.dll`, `X3DAudio1_6.dll`) and copies `X3DAudio1_6.dll` to its output; `game/X3DAudio1_6.dll`
   is tracked too. `UnitTests/TestGameDummy.cs.rej`, a patch reject file, is tracked.

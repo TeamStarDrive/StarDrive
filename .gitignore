@@ -25,7 +25,6 @@ StarDrive.csproj.user
 StarDrive.sln.DotSettings.user
 dupReport.html
 dupReport.xml
-/SynapseGaming-SunBurn-Pro/SDSunBurn.csproj.user
 /UnitTests/SDUnitTests.csproj.user
 /SDNative/SDNative.vcxproj.user
 /.vs/slnx.sqlite
@@ -45,7 +44,6 @@ SDNative/SDNativeTests/Release-2017/
 Content/Audio/sd_audio_aac.zip
 bin/x86/Release-2017/
 Microsoft.Xna.Framework.Game/bin/
-SynapseGaming-SunBurn-Pro/bin/
 UnitTests/bin/
 *.pyc
 game/Content/GameText.Missing.RUS.yaml
@@ -63,7 +61,6 @@ game/SDNative.lib
 game/SDNativeTests.exe
 game/SDNativeTests.exp
 game/SDNativeTests.lib
-game/SDSunBurn.dll
 game/Sentry.dll
 game/Sentry.xml
 game/StarDrive.exe
@@ -94,7 +91,6 @@ game/blackbox.log
 game/blackbox.old.log
 game/Microsoft.Xna.Framework.Game.pdb
 game/SDNative.pdb
-game/SDSunBurn.pdb
 game/StarDrive.pdb
 game/SDNativeTests.pdb
 game/Content/spellchecker.txt
