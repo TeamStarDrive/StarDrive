@@ -26,7 +26,8 @@ namespace UnitTests.Troops;
 /// buildings' block, and stand there; one already behind it stands where it is (3601, 3605-3607, 3616). A squad with a
 /// unit that cannot move holds (3588, 3612); factions never fall back, nor does an attacker whose empire has no troop
 /// ship design (3598, 3611). A squad that landing injuries push below its share falls back like any other (3599), and
-/// when the fight ends a squad falling back stops and stays (3597).
+/// when the fight ends a squad falling back stops and stays (3597). Squads in the staging area launch one at a time, so
+/// of two last foes there on one tick, the one left with no foe stays (3961).
 /// </summary>
 [TestClass]
 public class GroundRetreatTests : StarDriveTest
@@ -737,6 +738,26 @@ public class GroundRetreatTests : StarDriveTest
         Assert.IsTrue(defender.IsDead, "setup: its shot kills its last foe at the start of the tick");
         Assert.IsTrue(Target.Troops.Contains(attackers), "its units reach the staging area as its last foe dies, and it stays (3597)");
         Assert.IsFalse(attackers.FallingBack, "with the fight over it no longer falls back");
+    }
+
+    [TestMethod]
+    public void OfTwoFoesInTheStagingAreaOnOneTickTheOneLeftWithNoFoeStays()
+    {
+        Planet wild = AddDummyPlanet(new Vector2(800_000));
+        Troop theirs = Place(Enemy, planet: wild);
+        Troop ours = Place(Player, planet: wild);
+        foreach (Troop squad in new[] { theirs, ours })
+        {
+            Deploy(squad, 30f);
+            Arm(squad, null);
+            Wound(squad, 0.2f);
+            squad.FallingBack = true;
+        }
+        Assert.IsTrue(theirs.Units.Concat(ours.Units).All(GroundFight.InStaging), "setup: every unit of both squads is in the staging area");
+
+        Tick(wild);
+        int stayed = (wild.Troops.Contains(theirs) ? 1 : 0) + (wild.Troops.Contains(ours) ? 1 : 0);
+        AssertEqual(1, stayed, "once one launches, the other has no foe left and stays (3961)");
     }
 
     [TestMethod]

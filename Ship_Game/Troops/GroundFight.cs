@@ -635,6 +635,8 @@ namespace Ship_Game
                 Troop troop = troops[i];
                 if (troop.FallingBack && AllInStaging(troop))
                 {
+                    if (launched && !HasFight(planet))
+                        break;
                     troop.LaunchFallenBack();
                     launched = true;
                 }

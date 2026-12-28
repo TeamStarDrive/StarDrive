@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3948 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3961 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -22,7 +22,7 @@ until they are ready.
 
 ## Current state, for mods
 
-This section describes ground combat as it is built now on `saturn-1.70`, with phase 6 merged (decisions up to 3948).
+This section describes ground combat as it is built now on `saturn-1.70`, with phase 6 merged (decisions up to 3961).
 The decision log below records how it got here, in order; where an older decision or a later section of this document
 says otherwise, this section is right. Phases 1 to 6 are built; what phase 6's galaxy probe left to weigh waits until
 after Saturn's release prep (3941, under [After the release prep](#after-the-release-prep)), and the numbers may change
@@ -601,7 +601,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   is stuck (3588, 3612, 3623); the squads of factions hold, attacking or defending, and so does an attacking squad whose
   empire's troop ship design does not exist, while a major empire's creature squads fall back like any other (3598,
   3611, 3618). A squad that lands below its share, on its own or an ally's planet,
-  falls back at once. When the fight ends a squad falling back stops and stays (3597).
+  falls back at once. When the fight ends a squad falling back stops and stays (3597). Squads in the staging area
+  launch one at a time, so of two last foes that reach it on the same tick, one launches and the other, left with no
+  foe, stays (3961).
 - No squad below its Attacking share lands as an attacker, the player's or the AI's, on a planet that is neither its
   own nor an ally's, one with no owner included; on its own or an ally's planet it may land (3599, 3613). A ship whose
   squads are all below their share takes no order to land there, from a right-click, Send Troops, Land All or a fleet
@@ -2068,6 +2070,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3946 | A: the locks and the concurrent collection phase 6 added stay, each guarding writers on the parallel ship update: the field's `RuinLock`, the `FleetHeals` lock in `UniverseObjectManager` and the ground ratings' `ConcurrentDictionary`; over B, looking for lock-free ways (Gilad, 2026-12-28). |
 | 3947 | A: the comments in phase 6's code that explain rules come out, in a commit of their own; over B, keeping them (Gilad, 2026-12-28). |
 | 3948 | A: every check of the AI's troops against an invasion's ask counts only the squads that may land on its target, as its gathering does since 3945: the fleet pool's troops when a new or a kept fleet takes an invasion, a kept fleet's own troop ships, the troops a fleet has when it turns to a new planet and those that send a fleet straight in to another planet in the system it took one in; and a new or a kept fleet launches the squads on its colonies the task counted on whenever the pool's squads that may land fall short. All of these counted the wounded squads too, so a pool of troop ships carrying them could send a fleet off short of its ask with no colony's squads launched. Found by the Codex review of phase 6's review fixes; over B, after the release prep (Gilad, 2026-12-28). |
+| 3961 | A: squads in the staging area launch one at a time, the fight checked after each launch, so of two last foes that reach it on the same tick the one left with no foe stays and the fight ends; over B, leaving it as a rare case. Found by the Codex review of phase 6's review fixes (Gilad, 2026-12-28). |
 
 ## How ground combat worked before Saturn
 
