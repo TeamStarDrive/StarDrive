@@ -19,7 +19,7 @@ using Ship_Game.Ships;
 using Ship_Game.Universe;
 using Ship_Game.Universe.SolarBodies;
 using Ship_Game.Utils;
-using SynapseGaming.LightingSystem.Core;
+using Ship_Game.Graphics.Scene;
 using UnitTests.Ships;
 using UnitTests.UI;
 using ResourceManager = Ship_Game.ResourceManager;

@@ -9,8 +9,7 @@ using SDUtils;
 using Ship_Game.Data;
 using Ship_Game.Data.Mesh;
 using Ship_Game.Data.Serialization;
-using SynapseGaming.LightingSystem.Effects.Forward;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using Rectangle = SDGraphics.Rectangle;
 using Vector4 = SDGraphics.Vector4;
 

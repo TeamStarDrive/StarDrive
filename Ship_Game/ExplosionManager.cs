@@ -10,9 +10,7 @@ using Ship_Game.Data.Serialization;
 using Ship_Game.Data.Yaml;
 using Ship_Game.SpriteSystem;
 using Ship_Game.Utils;
-using SynapseGaming.LightingSystem.Core;
-using SynapseGaming.LightingSystem.Lights;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 
 using Rectangle = SDGraphics.Rectangle;
 

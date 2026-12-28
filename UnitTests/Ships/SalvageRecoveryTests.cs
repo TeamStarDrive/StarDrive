@@ -8,7 +8,7 @@ using Ship_Game.AI;
 using Ship_Game.Commands.Goals;
 using Ship_Game.GameScreens.LoadGame;
 using Ship_Game.Ships;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using Block = Ship_Game.Commands.Goals.SalvageDerelict.Block;
 using Outcome = Ship_Game.Ships.DerelictRecovery.Outcome;
 using Kind = Ship_Game.Ships.DerelictSalvageButton.Kind;

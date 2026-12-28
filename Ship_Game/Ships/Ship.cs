@@ -6,7 +6,7 @@ using Ship_Game.Empires.Components;
 using Ship_Game.Fleets;
 using Ship_Game.Gameplay;
 using Ship_Game.Ships.Components;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using System;
 using System.Collections.Generic;
 using System.Threading;

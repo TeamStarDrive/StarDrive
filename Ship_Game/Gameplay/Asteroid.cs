@@ -3,8 +3,7 @@ using SDGraphics;
 using Ship_Game.Data.Serialization;
 using Ship_Game.Universe;
 using Ship_Game.Utils;
-using SynapseGaming.LightingSystem.Core;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using Vector2 = SDGraphics.Vector2;
 using Vector3 = SDGraphics.Vector3;
 

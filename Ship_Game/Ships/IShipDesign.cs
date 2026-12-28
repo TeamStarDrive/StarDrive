@@ -6,7 +6,7 @@ using Ship_Game.AI;
 using Ship_Game.Data;
 using Ship_Game.Data.Serialization;
 using Ship_Game.Gameplay;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 
 namespace Ship_Game.Ships;
 

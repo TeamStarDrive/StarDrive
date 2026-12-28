@@ -5,7 +5,7 @@ using Ship_Game.Audio;
 using Ship_Game.Gameplay;
 using Ship_Game.Graphics.Particles;
 using Ship_Game.Ships;
-using SynapseGaming.LightingSystem.Lights;
+using Ship_Game.Graphics.Scene;
 using Matrix = SDGraphics.Matrix;
 
 namespace Ship_Game

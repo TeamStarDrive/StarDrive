@@ -12,7 +12,7 @@ using Ship_Game.Data.Serialization;
 using Ship_Game.Universe;
 using Ship_Game.Universe.SolarBodies;
 using Ship_Game.Utils;
-using SynapseGaming.LightingSystem.Lights;
+using Ship_Game.Graphics.Scene;
 using Vector2 = SDGraphics.Vector2;
 using Ship_Game.AI.Tasks;
 using Ship_Game.AI;

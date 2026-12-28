@@ -521,9 +521,9 @@ namespace Ship_Game
             LoadAskedHullParts();
             UState.Derelicts.LoadModels(this);
 
-            BeginSunburnPerf.Start();
+            BeginScenePerf.Start();
             ScreenManager.BeginFrameRendering(elapsed, ref View, ref Projection);
-            BeginSunburnPerf.Stop();
+            BeginScenePerf.Stop();
 
             RenderBackdrop(sr, batch);
 
@@ -537,22 +537,22 @@ namespace Ship_Game
 
             DrawBombs();
 
-            SunburnDrawPerf.Start();
+            SceneDrawPerf.Start();
             {
                 ScreenManager.RenderSceneObjects();
             }
-            SunburnDrawPerf.Stop();
+            SceneDrawPerf.Stop();
 
             DrawAnomalies(sr);
             DrawPlanets();
 
-            EndSunburnPerf.Start();
+            EndScenePerf.Start();
             {
                 ScreenManager.EndFrameRendering();
             }
-            EndSunburnPerf.Stop();
+            EndScenePerf.Stop();
 
-            // render shield and particle effects after Sunburn 3D models
+            // render shield and particle effects after the 3D models
             DrawShields();
             DrawAndUpdateParticles(elapsed, Device);
             DrawExplosions(batch);

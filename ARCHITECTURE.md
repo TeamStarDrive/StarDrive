@@ -44,8 +44,8 @@ made with the original developer's permission (see `README.md`).
 - MonoGame (WindowsDX, DirectX 11 backend) provides the window, device, content and math types.
   MonoGame keeps the `Microsoft.Xna.Framework` namespace, so that name in a `using` line means MonoGame.
 - A native C++ DLL, `SDNative.dll`, handles mesh import, PNG I/O, spatial queries and a few hot paths.
-- The 3D renderer is a forward renderer written for this project. It still uses SunBurn's type and
-  namespace names (`SynapseGaming.LightingSystem.*`) so older call sites compile (section 5.1).
+- The 3D renderer is a forward renderer written for this project, in `Ship_Game/Graphics/Scene/`
+  (section 5.1).
 - The game is single-player. The only network traffic is update checks and downloads (GitHub, or a mod's
   Bitbucket page) and error reports (Sentry).
 - The current release line is codenamed Jupiter (1.60). The Mars line (1.51) lives on the `mars-1.51` branch.
@@ -289,9 +289,9 @@ added to them and the last two rules describe the code.
 | Class | File | Role |
 |---|---|---|
 | `ScreenManager` | `GameScreens/ScreenManager.cs` | Owns `SpriteBatch`, `SpriteRenderer`, the `SceneInterface`, scene objects and lights |
-| `SceneInterface`, `SceneObject`, `LightingEffect`, light types | `Data/Mesh/SunBurnStubs.cs` | The forward 3D renderer, under SunBurn's names. `SceneInterface.RenderScene` is the 3D pass |
+| `SceneInterface`, `SceneObject`, `LightingEffect`, light types | `Graphics/Scene/` | The forward 3D renderer. `SceneInterface.RenderScene` is the 3D pass |
 | `LightingEffectBinder` | `Data/Mesh/LightingEffectBinder.cs` | Chooses lights per mesh and pushes them into effect slots |
-| `SkinnedLightingEffect`, `BoneAnimationPlayer` | `Data/Mesh/` | Animated meshes |
+| `SkinnedLightingEffect`, `BoneAnimationPlayer` | `Graphics/Scene/`, `Data/Mesh/` | Animated meshes |
 | `StaticMesh` | `Data/Mesh/StaticMesh.cs` | A loaded mesh: buffers, materials, optional skin and animation |
 | `MeshInterface`, `MeshImporter`, `MeshExporter` | `Data/Mesh/` | Bridge to `SDNative.dll` mesh functions |
 | `BloomComponent`, `DistortionComponent` | `Graphics/` | Post-process bloom and shield-hit distortion |
@@ -851,15 +851,13 @@ Development Cycle section of `README.md` and the review checklist). `mars-1.51` 
 | `Universe/SolarBodies/Planet/Planet.cs` | 1,798 | Plus 10 `Planet_*.cs` partials |
 | `Ships/ShipModule.cs` | 1,726 | |
 | `Data/Texture/DxtReader.cs` | 1,538 | Focused |
-| `Data/Mesh/SunBurnStubs.cs` | 1,495 | The 3D renderer under SunBurn names |
 | `Universe/UniverseScreen/UniverseScreen.HandleInput.cs` | 1,449 | |
 | `Remnants.cs` | 1,444 | |
 
 ### Renderer and Content
 
-- **SunBurn names live on.** The renderer sits in `SunBurnStubs.cs` under `SynapseGaming.LightingSystem.*`
-  namespaces. The Options screen's Texture Quality, Texture Filtering and Effects Quality reach only the
-  settings log (`GameBase.LogGraphicsSettings`), so they change nothing.
+- The Options screen's Texture Quality, Texture Filtering and Effects Quality reach only the settings log
+  (`GameBase.LogGraphicsSettings`), so they change nothing.
 - Shadow mapping is built and tested but not attached anywhere.
 - About 100 `.xnb` files remain in `game/Content` (effects, fonts, tutorials, video sidecars, loading
   screen and a few others). The XNA 3.1 readers (`Xna31Texture2DReader`, `Xna31VertexDeclarationReader`)
@@ -903,7 +901,7 @@ in [ARCHITECTURE_pre_64bit.md](ARCHITECTURE_pre_64bit.md).
 |---|---|---|
 | Runtime and platform | .NET Framework 4.8, x86 with LargeAddressAware | .NET 8 (`net8.0-windows`), x64 |
 | Framework | XNA 3.1 plus a custom `Microsoft.Xna.Framework.Game` project | MonoGame WindowsDX 3.8.1.303; `GameBase` derives from MonoGame's `Game` |
-| 3D lighting | Decompiled SunBurn Pro (`SDSunBurn`) | Forward renderer in `SunBurnStubs.cs` + `LightingEffectBinder` + `MeshLighting.fx` / `SkinnedEffect.fx` |
+| 3D lighting | Decompiled SunBurn Pro (`SDSunBurn`) | Forward renderer in `Graphics/Scene/` + `LightingEffectBinder` + `MeshLighting.fx` / `SkinnedEffect.fx` |
 | Skinned models | XNAnimation | `StaticMesh` + `BoneAnimationPlayer` + `SkinnedLightingEffect`, from FBX |
 | Effects | XNA effect XNBs (D3DX bytecode) | Hand-ported HLSL compiled with `mgfxc` (`.mgfxo` / `.mgfx`) |
 | Models | XNB models | FBX/OBJ through NanoMesh; old XNBs archived in `game/LegacyMesh/` |

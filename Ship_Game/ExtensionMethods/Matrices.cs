@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using SDGraphics;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 
 using Vector2 = SDGraphics.Vector2;
 using Vector3 = SDGraphics.Vector3;

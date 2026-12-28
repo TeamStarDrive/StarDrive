@@ -16,9 +16,9 @@ using System.Linq;
 using Ship_Game.Data.Yaml;
 using System.IO;
 using Ship_Game.GameScreens.FleetDesign;
-using SynapseGaming.LightingSystem.Lights;
-// SunBurn + MonoGame both define DirectionalLight; we want SunBurn's here.
-using DirectionalLight = SynapseGaming.LightingSystem.Lights.DirectionalLight;
+using Ship_Game.Graphics.Scene;
+// MonoGame defines a DirectionalLight too; this is the scene's.
+using DirectionalLight = Ship_Game.Graphics.Scene.DirectionalLight;
 
 // ReSharper disable once CheckNamespace
 namespace Ship_Game

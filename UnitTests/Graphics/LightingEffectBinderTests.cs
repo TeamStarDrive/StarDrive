@@ -1,15 +1,13 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using Ship_Game.Data.Mesh;
-using SunBurnLights = SynapseGaming.LightingSystem.Lights;
-using SynapseGaming.LightingSystem.Core;
-using SynapseGaming.LightingSystem.Effects.Forward;
-using SynapseGaming.LightingSystem.Rendering;
+using SceneLights = Ship_Game.Graphics.Scene;
+using Ship_Game.Graphics.Scene;
 
 namespace UnitTests.Graphics;
 
 /// <summary>
-/// Phase 2.8 sub-phase A5: assert that lights submitted to the SunBurn-stub
+/// Phase 2.8 sub-phase A5: assert that lights submitted to the scene's
 /// LightManager actually propagate onto the underlying BasicEffect's
 /// DirectionalLight0/1/2 slots when LightingEffectBinder.Apply runs. This is
 /// the data-flow assertion for the highest-risk part of the new renderer —
@@ -21,8 +19,8 @@ public class LightingEffectBinderTests : StarDriveTest
     [TestMethod]
     public void SubmitDirectionalLight_PropagatesToBasicEffect()
     {
-        var lightManager = new SunBurnLights.LightManager();
-        var dir = new SunBurnLights.DirectionalLight
+        var lightManager = new SceneLights.LightManager();
+        var dir = new SceneLights.DirectionalLight
         {
             Name = "TestKey",
             Direction = new Vector3(0.5f, -0.5f, -0.5f),
@@ -63,7 +61,7 @@ public class LightingEffectBinderTests : StarDriveTest
     [TestMethod]
     public void NoLightsSubmitted_AmbientFloorApplied()
     {
-        var lightManager = new SunBurnLights.LightManager();
+        var lightManager = new SceneLights.LightManager();
         var env = new SceneEnvironment { AmbientLightColor = Vector3.Zero };
         using var fx = new LightingEffect(Game.GraphicsDevice);
         LightingEffectBinder.Apply(fx, lightManager.ActiveLights, env, Vector3.Zero);
@@ -88,10 +86,10 @@ public class LightingEffectBinderTests : StarDriveTest
     [TestMethod]
     public void DynamicPointLight_DoesNotDisplaceSystemSun()
     {
-        var lightManager = new SunBurnLights.LightManager();
+        var lightManager = new SceneLights.LightManager();
 
         // Real system sun far away in XY (camera is focused on the battle).
-        var sun = new SunBurnLights.PointLight
+        var sun = new SceneLights.PointLight
         {
             Name = "Key",
             Position = new Vector3(100000f, 100000f, -50000f),
@@ -106,7 +104,7 @@ public class LightingEffectBinderTests : StarDriveTest
         // Warp explosion sitting right at the camera — Radius > 1000 means
         // it qualifies as a sun candidate by radius alone, and it's much
         // closer in XY than the real sun.
-        var explosionSun = new SunBurnLights.PointLight
+        var explosionSun = new SceneLights.PointLight
         {
             Name = "Warp Explosion",
             Position = new Vector3(0f, 0f, -100f),

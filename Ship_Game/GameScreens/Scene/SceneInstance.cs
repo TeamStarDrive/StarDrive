@@ -7,12 +7,10 @@ using Ship_Game.Data.Serialization;
 using Ship_Game.Data.Yaml;
 using Ship_Game.Graphics;
 using Ship_Game.Graphics.Particles;
-using SynapseGaming.LightingSystem.Core;
-using SynapseGaming.LightingSystem.Lights;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using SDUtils;
-// SunBurn and MonoGame both define DirectionalLight; we want SunBurn's here.
-using DirectionalLight = SynapseGaming.LightingSystem.Lights.DirectionalLight;
+// MonoGame defines a DirectionalLight too; this is the scene's.
+using DirectionalLight = Ship_Game.Graphics.Scene.DirectionalLight;
 using Vector3 = SDGraphics.Vector3;
 using Matrix = SDGraphics.Matrix;
 using Ship_Game.Utils;

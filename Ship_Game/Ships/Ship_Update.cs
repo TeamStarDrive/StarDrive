@@ -1,5 +1,5 @@
 using Ship_Game.AI;
-using SynapseGaming.LightingSystem.Core;
+using Ship_Game.Graphics.Scene;
 using System;
 using Microsoft.Xna.Framework.Graphics;
 using Color = Microsoft.Xna.Framework.Color;
@@ -11,7 +11,6 @@ using Ship_Game.Audio;
 using Ship_Game.Commands.Goals;
 using Ship_Game.Data.Serialization;
 using Ship_Game.ExtensionMethods;
-using SynapseGaming.LightingSystem.Rendering;
 using Vector2 = SDGraphics.Vector2;
 using Vector3 = SDGraphics.Vector3;
 using Matrix = SDGraphics.Matrix;

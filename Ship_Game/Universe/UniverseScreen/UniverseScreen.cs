@@ -3,9 +3,7 @@ using Color = Microsoft.Xna.Framework.Color;
 using Ship_Game.AI;
 using Ship_Game.Debug;
 using Ship_Game.Ships;
-using SynapseGaming.LightingSystem.Core;
-using SynapseGaming.LightingSystem.Lights;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using System;
 using System.Threading;
 using SDGraphics;
@@ -624,7 +622,7 @@ namespace Ship_Game
             // future use.
 
             // §4.6 #1.b regression fix: MainTarget MUST PreserveContents because the
-            // shadow pre-pass in SunBurnStubs.RenderScene swaps to ShadowMap and back
+            // shadow pre-pass in SceneInterface.RenderScene swaps to ShadowMap and back
             // mid-frame. With DiscardContents, the rebind wipes the already-drawn
             // RenderBackdrop output (nebula + stars + clouds), leaving a black scene
             // under the ship meshes when zoomed in close enough that ships have

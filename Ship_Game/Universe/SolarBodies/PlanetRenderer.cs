@@ -6,8 +6,8 @@ using SDUtils;
 using Ship_Game.Data;
 using Ship_Game.Data.Mesh;
 using Ship_Game.Graphics;
-using SynapseGaming.LightingSystem.Lights;
-// MonoGame DirectionalLight (used by BasicEffect) collides with SunBurn's; alias the BasicEffect one.
+using Ship_Game.Graphics.Scene;
+// MonoGame DirectionalLight (used by BasicEffect) collides with the scene's; alias the BasicEffect one.
 using XnaDirectionalLight = Microsoft.Xna.Framework.Graphics.DirectionalLight;
 using Matrix = SDGraphics.Matrix;
 using Vector2 = SDGraphics.Vector2;
@@ -281,11 +281,11 @@ namespace Ship_Game.Universe.SolarBodies
             }
         }
 
-        void SetLight(XnaDirectionalLight light, in Vector3 direction, ILight sunburnLight)
+        void SetLight(XnaDirectionalLight light, in Vector3 direction, ILight sceneLight)
         {
             light.Enabled = true;
             light.Direction = direction;
-            light.DiffuseColor = sunburnLight.CompositeColorAndIntensity;
+            light.DiffuseColor = sceneLight.CompositeColorAndIntensity;
         }
     }
 }

@@ -36,7 +36,7 @@
 // zero for the missing tangent/binormal but they're never used.
 //
 // All parameters are named so callers can use Effect.Parameters[name].
-// LightingEffect (Ship_Game/Data/Mesh/SunBurnStubs.cs) caches
+// LightingEffect (Ship_Game/Graphics/Scene/LightingEffect.cs) caches
 // EffectParameter handles and exposes BasicEffect-shaped properties for
 // LightingEffectBinder, StaticMesh, etc.
 //-----------------------------------------------------------------------------

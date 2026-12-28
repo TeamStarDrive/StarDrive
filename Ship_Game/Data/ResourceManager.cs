@@ -1563,7 +1563,7 @@ namespace Ship_Game
             // through RawContentLoader to honor the standard mods / vanilla
             // search order.
             string meshLightingPath = RawContentLoader.GetContentPath("Effects/MeshLighting.mgfxo");
-            if (!SynapseGaming.LightingSystem.Effects.Forward.LightingEffect.TryLoadShared(meshLightingPath))
+            if (!Ship_Game.Graphics.Scene.LightingEffect.TryLoadShared(meshLightingPath))
             {
                 Log.Warning($"LightingEffect: MeshLighting.mgfxo not found at '{meshLightingPath}'. Mesh rendering will fail until the .mgfxo ships.");
             }
@@ -1573,7 +1573,7 @@ namespace Ship_Game
             // not fatal. Skinned ships will silently fall back to the static
             // path (no animation) until the file ships.
             string skinnedPath = RawContentLoader.GetContentPath("Effects/SkinnedEffect.mgfxo");
-            if (!SynapseGaming.LightingSystem.Effects.Forward.SkinnedLightingEffect.TryLoadShared(skinnedPath))
+            if (!Ship_Game.Graphics.Scene.SkinnedLightingEffect.TryLoadShared(skinnedPath))
             {
                 Log.Warning($"SkinnedEffect: SkinnedEffect.mgfxo not found at '{skinnedPath}'. Skinned mesh animation will be disabled.");
             }

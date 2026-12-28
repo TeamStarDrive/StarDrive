@@ -54,7 +54,7 @@ namespace Ship_Game.Graphics
         public Vector3 LightDirection { get; private set; } = -Vector3.UnitZ;
 
         // Track the device's previous render target so EndShadowPass can
-        // restore it. SunBurnStubs.SceneInterface.RenderScene runs against
+        // restore it. SceneInterface.RenderScene runs against
         // the back buffer, but UI / post-process passes may have stacked
         // RTs — preserve them defensively.
         RenderTargetBinding[] PreviousTargets;
@@ -143,7 +143,7 @@ namespace Ship_Game.Graphics
         }
 
         // Submit one indexed mesh to the shadow pass. Mirrors the parameter
-        // shape of SunBurnStubs.DrawRenderables so the §3.8.B wiring in
+        // shape of SceneInterface.DrawRenderables so the §3.8.B wiring in
         // SceneInterface.RenderScene can call this in lockstep with the
         // existing iteration over RenderableMeshes / AddedModelMeshes —
         // the caster set must stay identical to the lit-pass set or

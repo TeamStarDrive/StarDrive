@@ -160,7 +160,6 @@ namespace Ship_Game
             if (ScreenManager != null)
             {
                 // This also unloads all screens
-                // And also Unloads Sunburn lighting manager
                 ResourceManager.UnloadGraphicsResources(ScreenManager);
             }
             IsLoaded = false;

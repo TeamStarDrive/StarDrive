@@ -2,16 +2,14 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using SDUtils;
-using SynapseGaming.LightingSystem.Core;
-using SynapseGaming.LightingSystem.Effects.Forward;
-using SynapseGaming.LightingSystem.Rendering;
-using SunBurnLights = SynapseGaming.LightingSystem.Lights;
+using Ship_Game.Graphics.Scene;
+using SceneLights = Ship_Game.Graphics.Scene;
 using XnaDirectionalLight = Microsoft.Xna.Framework.Graphics.DirectionalLight;
 
 namespace Ship_Game.Data.Mesh;
 
 /// <summary>
-/// Phase 2.8 sub-phase A6: pushes the submitted lights from the SunBurn-stub
+/// Phase 2.8 sub-phase A6: pushes the submitted lights from the scene's
 /// LightManager onto the underlying BasicEffect's directional-light slots, plus
 /// ambient and fog from SceneEnvironment. This is the bridge between the data
 /// carriers added in 2.7 Scope A and the GPU-bound effect parameters.
@@ -25,7 +23,7 @@ public static class LightingEffectBinder
     static bool s_warnedExtraDirectional;
 
     public static void Apply(LightingEffect fx,
-                             IReadOnlyList<SunBurnLights.ILight> lights,
+                             IReadOnlyList<SceneLights.ILight> lights,
                              SceneEnvironment env,
                              Vector3 cameraPos,
                              Texture2D shadowMap = null,
@@ -71,7 +69,7 @@ public static class LightingEffectBinder
         //     deep-space camera pick the (0,0,-150M) origin as the sun
         //     and the dominant Z drives every pixel to N·L=1 (uniform
         //     straight-down light, no shading).
-        SunBurnLights.PointLight bestSun = null;
+        SceneLights.PointLight bestSun = null;
         float bestSunDist2 = float.MaxValue;
 
         if (lights != null)
@@ -80,7 +78,7 @@ public static class LightingEffectBinder
             {
                 switch (lights[i])
                 {
-                    case SunBurnLights.DirectionalLight d when d.Enabled:
+                    case SceneLights.DirectionalLight d when d.Enabled:
                         if (dirIndex < slots.Length)
                         {
                             XnaDirectionalLight slot = slots[dirIndex++];
@@ -104,7 +102,7 @@ public static class LightingEffectBinder
                         }
                         break;
 
-                    case SunBurnLights.AmbientLight a:
+                    case SceneLights.AmbientLight a:
                         ambient += a.DiffuseColor * a.Intensity;
                         break;
 
@@ -116,7 +114,7 @@ public static class LightingEffectBinder
                     // are tagged Dynamic. Big-battle regression: hulls beyond
                     // the explosion radius rendered nearly black because the
                     // sun PointLight slots stayed empty for ~2s.
-                    case SunBurnLights.PointLight p when p.Enabled && p.Radius >= 1000f && p.Radius < 1_000_000f
+                    case SceneLights.PointLight p when p.Enabled && p.Radius >= 1000f && p.Radius < 1_000_000f
                                                          && p.ObjectType == ObjectType.Static:
                         float dx = p.Position.X - cameraPos.X;
                         float dy = p.Position.Y - cameraPos.Y;
@@ -152,7 +150,7 @@ public static class LightingEffectBinder
             int slotIndex = 0;
             for (int i = 0; i < lights.Count && slotIndex < 3; ++i)
             {
-                if (lights[i] is SunBurnLights.PointLight q && q.Enabled
+                if (lights[i] is SceneLights.PointLight q && q.Enabled
                     && q.Radius >= 1000f && q.Radius < 1_000_000f
                     && q.Position.X == bestSun.Position.X
                     && q.Position.Y == bestSun.Position.Y)
@@ -204,7 +202,7 @@ public static class LightingEffectBinder
         {
             for (int i = 0; i < lights.Count; ++i)
             {
-                if (lights[i] is SunBurnLights.PointLight q && q.Enabled
+                if (lights[i] is SceneLights.PointLight q && q.Enabled
                     && q.Radius > 0f && q.Radius < 1000f)
                 {
                     float dx = q.Position.X - cameraPos.X;

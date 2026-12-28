@@ -4,7 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework.Graphics;
 using Ship_Game.Data.Mesh;
 using Ship_Game.Data.Texture;
-using SynapseGaming.LightingSystem.Effects.Forward;
+using Ship_Game.Graphics.Scene;
 using XnaColor = Microsoft.Xna.Framework.Color;
 
 namespace UnitTests.Graphics;

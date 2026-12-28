@@ -1,7 +1,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using Ship_Game.Data.Mesh;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using XnaBoundingBox = Microsoft.Xna.Framework.BoundingBox;
 
 namespace UnitTests.Data

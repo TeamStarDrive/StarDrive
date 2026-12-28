@@ -9,8 +9,7 @@ using Ship_Game.Commands.Goals;
 using Ship_Game.GameScreens.LoadGame;
 using Ship_Game.Graphics.Particles;
 using Ship_Game.Ships;
-using SynapseGaming.LightingSystem.Core;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using Vector2 = SDGraphics.Vector2;
 #pragma warning disable CA2213
 

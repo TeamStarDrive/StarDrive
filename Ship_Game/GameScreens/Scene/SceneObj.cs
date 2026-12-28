@@ -7,7 +7,7 @@ using SDUtils;
 using Ship_Game.Audio;
 using Ship_Game.Data.Mesh;
 using Ship_Game.Ships;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using Vector3 = SDGraphics.Vector3;
 using Vector2 = SDGraphics.Vector2;
 using Matrix = SDGraphics.Matrix;
@@ -168,7 +168,7 @@ namespace Ship_Game.GameScreens.Scene
             }
 
             // Phase 3.7: ObjectVisibility defaults to None (enum 0), and the forward
-            // renderer skips any SO with Visibility==None (SunBurnStubs.RenderScene).
+            // renderer skips any SO with Visibility==None (SceneInterface.RenderScene).
             // Universe ships/asteroids set this from GlobalStats.AsteroidVisibility/
             // ShipVisibility; MainMenu SceneObjs were missing the same step, so all
             // 1400+ MainMenu asteroids and freighters submitted to ObjectManager

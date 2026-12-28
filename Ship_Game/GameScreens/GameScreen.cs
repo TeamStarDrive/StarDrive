@@ -10,8 +10,7 @@ using Ship_Game.GameScreens;
 using Ship_Game.Graphics;
 using Ship_Game.UI;
 using Ship_Game.Utils;
-using SynapseGaming.LightingSystem.Lights;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 
 using Matrix = SDGraphics.Matrix;
 using Rectangle = SDGraphics.Rectangle;

@@ -61,14 +61,14 @@ public class PerfDebug : DebugPage
         Stats.AddItem(new("TotalDraw", s.DrawGroupTotalPerf, true));
 
         var render = Stats.AddItem(new("Render", s.RenderGroupTotalPerf, true));
-        render.AddSubItem(new DebugStatItem("Sunburn.Begin", s.BeginSunburnPerf, s.RenderGroupTotalPerf));
+        render.AddSubItem(new DebugStatItem("Scene.Begin", s.BeginScenePerf, s.RenderGroupTotalPerf));
         render.AddSubItem(new DebugStatItem("Backdrop", s.BackdropPerf, s.RenderGroupTotalPerf));
-        render.AddSubItem(new DebugStatItem("Sunburn.Draw", s.SunburnDrawPerf, s.RenderGroupTotalPerf));
+        render.AddSubItem(new DebugStatItem("Scene.Draw", s.SceneDrawPerf, s.RenderGroupTotalPerf));
         render.AddSubItem(new DebugStatItem("Planets", s.DrawPlanetsPerf, s.RenderGroupTotalPerf));
         render.AddSubItem(new DebugStatItem("Shields", s.DrawShieldsPerf, s.RenderGroupTotalPerf));
         render.AddSubItem(new DebugStatItem("Particles", s.DrawParticles, s.RenderGroupTotalPerf));
         render.AddSubItem(new DebugStatItem("Explosions", s.DrawExplosionsPerf, s.RenderGroupTotalPerf));
-        render.AddSubItem(new DebugStatItem("Sunburn.End", s.EndSunburnPerf, s.RenderGroupTotalPerf));
+        render.AddSubItem(new DebugStatItem("Scene.End", s.EndScenePerf, s.RenderGroupTotalPerf));
 
         var overlays = Stats.AddItem(new("Overlays", s.OverlaysGroupTotalPerf, true));
         overlays.AddSubItem(new DebugStatItem("Influence", s.DrawFogInfluence, s.OverlaysGroupTotalPerf));

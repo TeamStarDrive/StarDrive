@@ -499,7 +499,11 @@
     <Compile Include="Ship_Game\Data\Mesh\HullPaint.cs" />
     <Compile Include="Ship_Game\Data\Mesh\HullPaintLift.cs" />
     <Compile Include="Ship_Game\Data\Mesh\MeshImporter.cs" />
-    <Compile Include="Ship_Game\Data\Mesh\SunBurnStubs.cs" />
+    <Compile Include="Ship_Game\Graphics\Scene\LightingEffect.cs" />
+    <Compile Include="Ship_Game\Graphics\Scene\SceneInterface.cs" />
+    <Compile Include="Ship_Game\Graphics\Scene\SceneLights.cs" />
+    <Compile Include="Ship_Game\Graphics\Scene\SceneObject.cs" />
+    <Compile Include="Ship_Game\Graphics\Scene\SkinnedLightingEffect.cs" />
     <Compile Include="Ship_Game\Data\Serialization\Types\ArrayListSerializer.cs" />
     <Compile Include="Ship_Game\Data\Serialization\Types\ColorSerializer.cs" />
     <Compile Include="Ship_Game\Data\Serialization\Types\EnumSerializer.cs" />
@@ -528,7 +532,6 @@
     <Compile Include="Ship_Game\Data\Mesh\StaticMesh.cs" />
     <Compile Include="Ship_Game\Data\Mesh\SkinnedMeshData.cs" />
     <Compile Include="Ship_Game\Data\Mesh\BoneAnimationPlayer.cs" />
-    <Compile Include="Ship_Game\Data\Mesh\SkinnedLightingEffect.cs" />
     <Compile Include="Ship_Game\Data\Mesh\LightingEffectBinder.cs" />
     <Compile Include="Ship_Game\Data\Yaml\YamlParser.cs" />
     <Compile Include="Ship_Game\Data\StringView.cs" />

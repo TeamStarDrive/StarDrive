@@ -13,7 +13,7 @@ using Ship_Game.Audio;
 using Ship_Game.Data;
 using Ship_Game.Graphics;
 using Ship_Game.UI;
-using SynapseGaming.LightingSystem.Core;
+using Ship_Game.Graphics.Scene;
 using Vector2 = SDGraphics.Vector2;
 using XnaColor = Microsoft.Xna.Framework.Color;
 using XnaRectangle = Microsoft.Xna.Framework.Rectangle;

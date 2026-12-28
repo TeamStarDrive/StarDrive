@@ -4,8 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Ship_Game;
 using Ship_Game.Data;
 using Ship_Game.Graphics;
-using SynapseGaming.LightingSystem.Core;
-using SynapseGaming.LightingSystem.Effects.Forward;
+using Ship_Game.Graphics.Scene;
 
 namespace UnitTests.Graphics;
 

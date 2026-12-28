@@ -9,7 +9,7 @@ using Ship_Game.Universe;
 using Vector2 = SDGraphics.Vector2;
 using Point = SDGraphics.Point;
 using Ship_Game.ExtensionMethods;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 
 namespace Ship_Game.Ships
 {

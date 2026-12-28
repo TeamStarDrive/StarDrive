@@ -8,7 +8,7 @@ using SDUtils;
 using Ship_Game.Audio;
 using Ship_Game.GameScreens.MainMenu;
 using Ship_Game.UI;
-using SynapseGaming.LightingSystem.Core;
+using Ship_Game.Graphics.Scene;
 using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
 

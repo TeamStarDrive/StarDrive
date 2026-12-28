@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using SynapseGaming.LightingSystem.Effects.Forward;
+using Ship_Game.Graphics.Scene;
 
 namespace UnitTests.Graphics;
 

@@ -5,7 +5,7 @@ using SDUtils;
 using Ship_Game.Data.Mesh;
 using Ship_Game.Data.Serialization;
 using Ship_Game.Graphics.Particles;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using Color = Microsoft.Xna.Framework.Color;
 using Vector3 = SDGraphics.Vector3;
 using XnaVector3 = Microsoft.Xna.Framework.Vector3;

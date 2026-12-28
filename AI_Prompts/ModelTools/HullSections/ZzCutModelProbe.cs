@@ -16,9 +16,8 @@ using Ship_Game;
 using Ship_Game.Data;
 using Ship_Game.Gameplay;
 using Ship_Game.Ships;
-using SynapseGaming.LightingSystem.Core;
-using SynapseGaming.LightingSystem.Rendering;
-using DirectionalLight = SynapseGaming.LightingSystem.Lights.DirectionalLight;
+using Ship_Game.Graphics.Scene;
+using DirectionalLight = Ship_Game.Graphics.Scene.DirectionalLight;
 
 namespace UnitTests.Graphics;
 
@@ -82,7 +81,7 @@ public class ZzCutModelProbe : StarDriveTest
             return;
         }
         foreach (var rm in model.RenderableMeshes)
-            if (rm.Effect is SynapseGaming.LightingSystem.Effects.BaseMaterialEffect fx && fx.DiffuseMapTexture == null)
+            if (rm.Effect is Ship_Game.Graphics.Scene.BaseMaterialEffect fx && fx.DiffuseMapTexture == null)
                 Error($"a material of the model has no texture: it loads untextured (game/blackbox.log names the texture it could not load)");
         if (hull.ModelInOnePiece || !hull.GetPartMap(out byte[,] map, out int numParts))
         {

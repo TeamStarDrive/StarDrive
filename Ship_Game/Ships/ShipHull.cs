@@ -9,7 +9,7 @@ using Ship_Game.Data.Mesh;
 using Ship_Game.Data.Serialization.Types;
 using Ship_Game.Gameplay;
 using Ship_Game.Utils;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using Vector2 = SDGraphics.Vector2;
 using Vector3 = SDGraphics.Vector3;
 using Point = SDGraphics.Point;

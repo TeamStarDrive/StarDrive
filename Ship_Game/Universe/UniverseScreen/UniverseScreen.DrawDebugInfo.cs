@@ -24,14 +24,14 @@ namespace Ship_Game
         int ActualDrawFPS => DrawGroupTotalPerf.MeasuredSamples;
 
         public readonly AggregatePerfTimer RenderGroupTotalPerf = new();
-        public readonly AggregatePerfTimer BeginSunburnPerf = new();
+        public readonly AggregatePerfTimer BeginScenePerf = new();
         public readonly AggregatePerfTimer BackdropPerf = new();
-        public readonly AggregatePerfTimer SunburnDrawPerf = new();
+        public readonly AggregatePerfTimer SceneDrawPerf = new();
         public readonly AggregatePerfTimer DrawPlanetsPerf = new();
         public readonly AggregatePerfTimer DrawShieldsPerf = new();
         public readonly AggregatePerfTimer DrawParticles = new();
         public readonly AggregatePerfTimer DrawExplosionsPerf = new();
-        public readonly AggregatePerfTimer EndSunburnPerf = new();
+        public readonly AggregatePerfTimer EndScenePerf = new();
         
         public readonly AggregatePerfTimer OverlaysGroupTotalPerf = new();
         public readonly AggregatePerfTimer DrawFogInfluence = new();

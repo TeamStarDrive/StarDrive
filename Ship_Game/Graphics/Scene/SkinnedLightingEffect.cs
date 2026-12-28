@@ -3,7 +3,7 @@ using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace SynapseGaming.LightingSystem.Effects.Forward;
+namespace Ship_Game.Graphics.Scene;
 
 // Phase 3.10.B.5: skinned variant of LightingEffect, backed by SkinnedLightingEffect.mgfxo.
 // The PS is identical to MeshLighting.fx so the per-pixel lighting / map sampling

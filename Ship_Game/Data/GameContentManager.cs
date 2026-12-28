@@ -508,7 +508,7 @@ namespace Ship_Game.Data
                         if (LoadStackTraces.TryGetValue(asset.Key, out string stacktrace))
                             Log.Warning($"  existing asset Load trace:\n{stacktrace}");
                         else
-                            Log.Warning("  existing asset did NOT have an asset Load trace (was it loaded by Sunburn instead?)");
+                            Log.Warning("  existing asset did NOT have an asset Load trace");
                     }
                 }
             }

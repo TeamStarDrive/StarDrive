@@ -5,7 +5,7 @@ using Ship_Game;
 using Ship_Game.Data.Mesh;
 using Ship_Game.Gameplay;
 using Ship_Game.Ships;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using CountingParticle = UnitTests.Ships.MiningStationVisualsTests.CountingParticle;
 
 namespace UnitTests.Graphics;
@@ -158,15 +158,15 @@ public class ShipPartsTests : StarDriveTest
     {
         var device = Game.GraphicsDevice;
         SceneObject so = mesh.CreateSceneObject();
-        so.Visibility = SynapseGaming.LightingSystem.Core.ObjectVisibility.Rendered;
+        so.Visibility = Ship_Game.Graphics.Scene.ObjectVisibility.Rendered;
         so.PartShown = shown;
-        using var scene = new SynapseGaming.LightingSystem.Core.SceneInterface(Game.Graphics);
-        scene.LightManager.Submit(new SynapseGaming.LightingSystem.Lights.DirectionalLight
+        using var scene = new Ship_Game.Graphics.Scene.SceneInterface(Game.Graphics);
+        scene.LightManager.Submit(new Ship_Game.Graphics.Scene.DirectionalLight
         {
             Direction = new(0.3f, -0.4f, -0.85f), DiffuseColor = Microsoft.Xna.Framework.Vector3.One, Intensity = 1f, Enabled = true,
         });
         scene.ObjectManager.Submit(so);
-        var state = new SynapseGaming.LightingSystem.Core.SceneState();
+        var state = new Ship_Game.Graphics.Scene.SceneState();
         so.World = Microsoft.Xna.Framework.Matrix.CreateRotationX(Microsoft.Xna.Framework.MathHelper.Pi);
         var view = Microsoft.Xna.Framework.Matrix.CreateLookAt(new(0, 0, 500), Microsoft.Xna.Framework.Vector3.Zero, Microsoft.Xna.Framework.Vector3.Up);
         var projection = Microsoft.Xna.Framework.Matrix.CreateOrthographic(400, 400, 1, 1000);
@@ -327,7 +327,7 @@ public class ShipPartsTests : StarDriveTest
     {
         var so = new SceneObject { ObjectBoundingSphere = new(Microsoft.Xna.Framework.Vector3.Zero, radius) };
         var view = Microsoft.Xna.Framework.Matrix.CreateLookAt(new(0, 0, distance), Microsoft.Xna.Framework.Vector3.Zero, Microsoft.Xna.Framework.Vector3.Up);
-        return SynapseGaming.LightingSystem.Core.SceneInterface.BigEnoughForInsides(so, Microsoft.Xna.Framework.Matrix.Identity, view, projection, halfHeight: 512f);
+        return Ship_Game.Graphics.Scene.SceneInterface.BigEnoughForInsides(so, Microsoft.Xna.Framework.Matrix.Identity, view, projection, halfHeight: 512f);
     }
 
     [TestMethod]
@@ -2227,7 +2227,7 @@ public class ShipPartsTests : StarDriveTest
 
         UState.ViewState = UniverseScreen.UnivScreenState.SectorView;
         plate.Update(TestSimStep);
-        Assert.AreEqual(SynapseGaming.LightingSystem.Core.ObjectVisibility.None, plate.So.Visibility, "zoomed out it is hidden, not left hanging");
+        Assert.AreEqual(Ship_Game.Graphics.Scene.ObjectVisibility.None, plate.So.Visibility, "zoomed out it is hidden, not left hanging");
         UState.ViewState = UniverseScreen.UnivScreenState.PlanetView;
         plate.Update(TestSimStep);
         Assert.AreEqual(GlobalStats.ShipVisibility, plate.So.Visibility, "and drawn again in view");

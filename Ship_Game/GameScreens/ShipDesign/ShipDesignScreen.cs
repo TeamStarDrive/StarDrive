@@ -15,9 +15,9 @@ using Ship_Game.GameScreens.Universe.Debug;
 using Ship_Game.Ships;
 using Ship_Game.UI;
 using Ship_Game.Universe;
-using SynapseGaming.LightingSystem.Lights;
-// SunBurn + MonoGame both define DirectionalLight; we want SunBurn's here.
-using DirectionalLight = SynapseGaming.LightingSystem.Lights.DirectionalLight;
+using Ship_Game.Graphics.Scene;
+// MonoGame defines a DirectionalLight too; this is the scene's.
+using DirectionalLight = Ship_Game.Graphics.Scene.DirectionalLight;
 using Point = SDGraphics.Point;
 using Rectangle = SDGraphics.Rectangle;
 

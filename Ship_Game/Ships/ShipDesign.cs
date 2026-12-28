@@ -1,6 +1,6 @@
 using Ship_Game.AI;
 using Ship_Game.Gameplay;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using System;
 using System.Collections.Generic;
 using System.IO;

@@ -7,7 +7,7 @@ using SDGraphics;
 using SDUtils;
 using Ship_Game.GameScreens.MainMenu;
 using Ship_Game.Ships;
-using SynapseGaming.LightingSystem.Core;
+using Ship_Game.Graphics.Scene;
 
 namespace Ship_Game;
 

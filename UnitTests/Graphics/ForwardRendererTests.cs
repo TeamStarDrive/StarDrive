@@ -2,9 +2,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Ship_Game.Data.Mesh;
-using SynapseGaming.LightingSystem.Core;
-using SynapseGaming.LightingSystem.Effects.Forward;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using SDUtils;
 
 namespace UnitTests.Graphics;

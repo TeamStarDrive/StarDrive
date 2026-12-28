@@ -3,9 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Ship_Game.Data.Mesh;
-using SynapseGaming.LightingSystem.Core;
-using SynapseGaming.LightingSystem.Effects.Forward;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 
 namespace UnitTests.Graphics;
 
@@ -361,10 +359,10 @@ public class MeshLightingEffectTests : StarDriveTest
 
         using var scene = new SceneInterface(Game.Graphics);
         if (chrome)
-            scene.LightManager.Submit(new SynapseGaming.LightingSystem.Lights.DirectionalLight
+            scene.LightManager.Submit(new Ship_Game.Graphics.Scene.DirectionalLight
                 { Direction = Vector3.Normalize(target - eye), DiffuseColor = Vector3.One, Intensity = 1f, Enabled = true });
         if (lit)
-            scene.LightManager.Submit(new SynapseGaming.LightingSystem.Lights.DirectionalLight
+            scene.LightManager.Submit(new Ship_Game.Graphics.Scene.DirectionalLight
                 { Direction = Vector3.Normalize(new Vector3(-0.5f, -0.5f, -1f)), DiffuseColor = Vector3.One, Intensity = 1f, Enabled = true });
         var state = new SceneState();
         Matrix view = Matrix.CreateLookAt(eye + moved, target + moved, Vector3.Up);

@@ -6,7 +6,7 @@ using SDUtils;
 using Ship_Game.Commands.Goals;
 using Ship_Game.Universe;
 using Ship_Game.Utils;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 
 namespace Ship_Game.Ships;
 

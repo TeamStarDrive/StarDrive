@@ -1,7 +1,7 @@
 using System;
 using SDGraphics;
 using Ship_Game.Data.Mesh;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using Matrix = SDGraphics.Matrix;
 using Vector2 = SDGraphics.Vector2;
 

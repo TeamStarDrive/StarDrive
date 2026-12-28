@@ -2440,9 +2440,13 @@ against 2 Marines squads and a Bunker, 4 squads win 8/30 and 6 squads 30/30.
   under [Current state, for mods](#current-state-for-mods). Combined Arms' own `Spider Tank.xml` needs `UnitArmor`
   0.75 (its soldier counts now come from the vehicle defaults) and no longer needs `MoveTimerBase`. Without designs,
   Combined Arms' Chukk and Dauntless and every Star Trek race have no troops at all.
-- The old SunBurn code goes in Saturn (3778): the `SynapseGaming-SunBurn-Pro/` folder, which the solution no longer
-  builds, the `SunBurnStubs.cs` and `SunBurnReaderStubs.cs` stand-ins in `Ship_Game/Data/Mesh`, and the SunBurn and
-  SynapseGaming names in the game's code, each proven unused or moved to the game's own types first.
+- The old SunBurn code is gone from Saturn (3778): the decompiled `SynapseGaming-SunBurn-Pro/` folder, which the
+  solution no longer built; the SunBurn parts nothing used, such as the empty light system manager and preferences,
+  the lights' shadow and fill settings and the materials' Fresnel, parallax and address mode values; and the reader of
+  SunBurn's materials in XNB models, as an XNB model no longer loads and none the game loads is one (3989). The
+  renderer that carried SunBurn's names, `SunBurnStubs.cs`, is the game's own in `Ship_Game/Graphics/Scene/`, under
+  `Ship_Game.Graphics.Scene` (3988), and the graphics settings are still logged when they change (3990). The Options
+  screen's Texture Quality, Texture Filtering and Effects Quality change nothing; that is logged to settle (3991).
 - Saturn's `StarDrive.exe` is code-signed (3782), so antivirus programs and Windows SmartScreen do not flag it; the
   certificate, the signing step in the release build and whether the installer and the AutoPatcher are signed too are
   still to be chosen.

@@ -11,9 +11,7 @@ using SDGraphics;
 using Ship_Game.Data.Serialization;
 using Ship_Game.Graphics.Particles;
 using Ship_Game.Universe;
-using SynapseGaming.LightingSystem.Core;
-using SynapseGaming.LightingSystem.Lights;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 
 using Matrix = SDGraphics.Matrix;
 using Vector2 = SDGraphics.Vector2;
@@ -620,14 +618,14 @@ namespace Ship_Game.Gameplay
         public static void DrawMesh(GameScreen screen, StaticMesh mesh, in Matrix world, Texture2D texture, float scale)
         {
             // Phase 2.8.C: many projectile XNB meshes still hit the GameContentManager.LoadStaticMesh
-            // stub (SunBurn ContentTypeReader unresolvable; see project_phase2_xnb_model_drift.md)
+            // stub (an XNA 3.1 model XNB cannot be read; see project_phase2_xnb_model_drift.md)
             // and come back as empty StaticMesh — no RawMeshes, no ModelMeshes, no effects. Skip
             // the draw rather than NRE on the missing effect; the projectile's particle trail
             // (ProjectileTrail / FireTrail) still spawns from Projectile.UpdateLogic.
             //
             // Phase 3.7 step 4 (Phase A): LightingEffect now wraps MeshLighting.mgfxo
             // (was BasicEffect-derived). Same property surface; switched the type.
-            var effect = mesh.GetFirstEffect<SynapseGaming.LightingSystem.Effects.Forward.LightingEffect>();
+            var effect = mesh.GetFirstEffect<Ship_Game.Graphics.Scene.LightingEffect>();
             if (effect == null) return;
 
             effect.World = Matrix.CreateScale(scale) * world;
@@ -835,7 +833,7 @@ namespace Ship_Game.Gameplay
                     ProjSO = mesh.CreateSceneObject();
                     if (ProjSO != null)
                     {
-                        // SunBurnStubs.RenderScene skips any SO with Visibility==None,
+                        // SceneInterface.RenderScene skips any SO with Visibility==None,
                         // and the auto-property defaults there. Ships/asteroids/etc set
                         // it explicitly; UpdateMesh historically didn't, so missile/drone/
                         // rocket meshes were dropped from the 3D pass even though their

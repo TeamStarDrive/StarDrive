@@ -3,8 +3,7 @@ using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using SDUtils;
-using SynapseGaming.LightingSystem.Effects.Forward;
-using SynapseGaming.LightingSystem.Rendering;
+using Ship_Game.Graphics.Scene;
 using XnaBoundingBox = Microsoft.Xna.Framework.BoundingBox;
 
 namespace Ship_Game.Data.Mesh

@@ -394,7 +394,7 @@ namespace Ship_Game
                 DrawSwitchLayers(combat, batch, elapsed, graphics);
             graphics.SetRenderTarget(MainTarget);
             // §4.6 #1.b regression follow-up: MainTarget is now PreserveContents
-            // so the shadow pre-pass's RT swap in SunBurnStubs.RenderScene doesn't
+            // so the shadow pre-pass's RT swap in SceneInterface.RenderScene doesn't
             // wipe the in-progress scene. PreserveContents preserves color *and*
             // depth across rebinds, including across frames — so we have to
             // explicitly clear depth/stencil at the start of every frame to keep
