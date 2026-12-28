@@ -440,9 +440,14 @@ namespace Ship_Game.Universe
             {
                 DrawBounds(screen, bounds, Owner.EmpireColor, rectWidth);
                 DrawText(screen, bounds, ref textPos, $"{Owner.data.ArchetypeName}={Objects.Count}", Owner.EmpireColor);
-                foreach (InfluenceObj inf in Objects)
+                int count = Objects.Count;
+                InfluenceObj[] objects = Objects.GetInternalArrayItems();
+                for (int i = 0; i < count; ++i)
+                {
+                    InfluenceObj inf = objects[i];
                     if (inf.Source != null)
                         DrawInfluence(screen, bounds, inf, Owner);
+                }
             }
         }
 

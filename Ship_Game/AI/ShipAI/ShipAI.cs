@@ -289,6 +289,9 @@ namespace Ship_Game.AI
         // on the sim thread, after every ship's AI has run
         internal void Settle(ShipGoal shipGoal)
         {
+            if (!Owner.Active || Owner.Dying || Owner.IsLanding)
+                return;
+
             Planet targetPlanet = shipGoal.TargetPlanet;
             if (!CanSettle(targetPlanet))
             {

@@ -177,6 +177,8 @@ namespace Ship_Game
             ChainBoltsAlive = 0;
             lock (Touchdowns)
                 Touchdowns.Clear();
+            lock (Settlings)
+                Settlings.Clear();
 
             Spatial.Clear();
         }
