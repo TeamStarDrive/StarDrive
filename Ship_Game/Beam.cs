@@ -341,6 +341,13 @@ namespace Ship_Game
             RadiusY = (y2 - y1) >> 1;
         }
 
+        // where a beam from `module` starts: the front edge of its slot
+        public static Vector2 MuzzleOrigin(Ship owner, ShipModule module)
+        {
+            Vector2 slotForward = (owner.Rotation + module.Rotation.ToRadians()).RadiansToDirection();
+            return module.Position + slotForward * (module.YSize * 8f);
+        }
+
         public override void Update(FixedSimTime timeStep)
         {
             // a beam goes out at once when its emitter is destroyed or unpowered, or its ship dies, runs out of power or comes apart
@@ -350,8 +357,7 @@ namespace Ship_Game
                 return;
             }
 
-            Vector2 slotForward  = (Owner.Rotation + Module.Rotation.ToRadians()).RadiansToDirection();
-            Vector2 muzzleOrigin = Module.Position + slotForward * (Module.YSize * 8f);
+            Vector2 muzzleOrigin = MuzzleOrigin(Owner, Module);
 
             // @todo Varying beam width
             //int thickness = (int)UniverseRandom.RandomBetween(Thickness*0.75f, Thickness*1.1f);
