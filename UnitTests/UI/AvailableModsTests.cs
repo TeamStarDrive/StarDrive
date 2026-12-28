@@ -15,20 +15,23 @@ namespace UnitTests.UI
     public class AvailableModsTests
     {
         [TestMethod]
-        [DataRow(true,  "v1.60.0009", "v1.60.0009", false, DevCopy)]
-        [DataRow(true,  null,         null,         true,  DevCopy)]
-        [DataRow(false, "v1.60.0009", null,         false, Checking)]
-        [DataRow(false, "v1.60.0009", null,         true,  Unavailable)]
-        [DataRow(false, null,         "v1.60.0009", false, NotInstalled)]
-        [DataRow(false, "v1.60.0008", "v1.60.0009", false, UpdateAvailable)]
-        [DataRow(false, "",           "v1.60.0009", false, UpdateAvailable)]
-        [DataRow(false, "v1.60.0009", "v1.60.0009", false, UpToDate)]
-        [DataRow(false, "v1.60.0010", "v1.60.0009", false, UpToDate)]
-        [DataRow(false, "v1.60.0009", "1.60.9.0",   false, UpToDate)]
-        public void GetState_Cases(bool devCopy, string installed, string latest, bool checkFailed,
+        [DataRow(true,  "v1.60.0009", "v1.60.0009", false, false, DevCopy)]
+        [DataRow(true,  null,         null,         true,  false, DevCopy)]
+        [DataRow(true,  "v1.60.0009", null,         false, true,  DevCopy)]
+        [DataRow(false, "v1.60.0009", null,         false, false, Checking)]
+        [DataRow(false, "v1.60.0009", null,         true,  false, Unavailable)]
+        [DataRow(false, "v1.60.0009", null,         false, true,  NoRelease)]
+        [DataRow(false, null,         null,         false, true,  NoRelease)]
+        [DataRow(false, null,         "v1.60.0009", false, false, NotInstalled)]
+        [DataRow(false, "v1.60.0008", "v1.60.0009", false, false, UpdateAvailable)]
+        [DataRow(false, "",           "v1.60.0009", false, false, UpdateAvailable)]
+        [DataRow(false, "v1.60.0009", "v1.60.0009", false, false, UpToDate)]
+        [DataRow(false, "v1.60.0010", "v1.60.0009", false, false, UpToDate)]
+        [DataRow(false, "v1.60.0009", "1.60.9.0",   false, false, UpToDate)]
+        public void GetState_Cases(bool devCopy, string installed, string latest, bool checkFailed, bool noRelease,
                                    AvailableModsScreen.ModState expected)
         {
-            Assert.AreEqual(expected, AvailableModsScreen.GetState(devCopy, installed, latest, checkFailed));
+            Assert.AreEqual(expected, AvailableModsScreen.GetState(devCopy, installed, latest, checkFailed, noRelease));
         }
 
         [TestMethod]

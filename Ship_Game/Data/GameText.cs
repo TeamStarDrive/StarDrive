@@ -6100,7 +6100,7 @@ namespace Ship_Game
         ModChecking = 7114,
         /// <summary>Unavailable</summary>
         ModUnavailable = 7115,
-        /// <summary>No downloadable release of this mod for this game version was found on GitHub.</summary>
+        /// <summary>The check for this mod's releases on GitHub failed.</summary>
         ModUnavailableTip = 7116,
         /// <summary>Download {0} {1} ({2} MB) and install it in {3}?</summary>
         ModInstallConfirm = 7117,
@@ -7108,6 +7108,16 @@ namespace Ship_Game
         ResolutionWindowsScalingTip = 7728,
         /// <summary>Resolve</summary>
         DoctrineResolveTab = 7729,
+        /// <summary>Made for BlackBox {0} ({1} installed)</summary>
+        ModMadeForOtherLine = 7730,
+        /// <summary>Made for another BlackBox version ({0} installed)</summary>
+        ModMadeForOtherVersion = 7731,
+        /// <summary>{0} version not found</summary>
+        ModLineNotFound = 7732,
+        /// <summary>No release of this mod for BlackBox {0} was found on GitHub.</summary>
+        ModLineNotFoundTip = 7733,
+        /// <summary>for {0}</summary>
+        ModInstalledForLine = 7734,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

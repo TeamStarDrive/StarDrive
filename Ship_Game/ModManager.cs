@@ -24,6 +24,7 @@ namespace Ship_Game
         Vector2 TitlePosition;
         UITextEntry EnterNameArea;
         UIButton UnloadMod;
+        UIButton LoadButton;
         UIButton CurrentButton;
 
         ScrollList<ModsListItem> ModsList;
@@ -65,7 +66,7 @@ namespace Ship_Game
             EnterNameArea = Add(new UITextEntry(TitlePosition, Fonts.Arial12Bold, ""));
             EnterNameArea.SetColors(Color.Orange, Color.White);
 
-            ButtonSmall(sub.X + sub.W - 88, EnterNameArea.Y - 2, text:GameText.Load, click: OnLoadClicked);
+            LoadButton = ButtonSmall(sub.X + sub.W - 88, EnterNameArea.Y - 2, text:GameText.Load, click: OnLoadClicked);
             UIButton availableMods = Button(Window.X + 3, Window.Y + Window.Height + 20, text:GameText.AvailableMods, click: OnAvailableModsClicked);
             availableMods.Tooltip = GameText.AvailableModsTip;
             UnloadMod = Button(Window.X + Window.Width - 172, Window.Y + Window.Height + 20, text:GameText.UnloadMod, click:OnUnloadModClicked);
@@ -110,6 +111,7 @@ namespace Ship_Game
         {
             SelectedMod = item.Mod;
             EnterNameArea.Text = SelectedMod.Mod.Name;
+            LoadButton.Enabled = SelectedMod.IsSupported;
         }
 
         public override bool HandleInput(InputState input)

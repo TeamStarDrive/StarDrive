@@ -655,6 +655,9 @@ loading does (ask the maintainers first). CI publishes the number as a `save-ver
 - The mod's update page, `DownloadSite`, is a field of `Globals:` itself, next to `URL`, not of `Mod:`.
 - `SupportedBlackBoxVersions` is matched against the version suffix CI writes into
   `AssemblyInformationalVersion` (for example `1.60.NNNNN jupiter-1.60`).
+- The Mods screen grays out a mod this build does not support, says which line it was made for
+  (`ModEntry.NewestSupportedLine`) and grays out Load while it is selected. Available Mods tells a repository
+  with no release for this line (`ModState.NoRelease`) apart from a failed check (`Unavailable`).
 - Mods can replace textures (PNG, DDS), meshes (FBX, OBJ), compiled shaders, audio, YAML, XML, hulls and
   designs. A `.design` file records a `ModName`; a vanilla design (empty `ModName`) that uses modules the
   mod lacks is ignored with a warning.

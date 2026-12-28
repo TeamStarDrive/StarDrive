@@ -584,6 +584,20 @@ public class AutoUpdateChecker : UIElementContainer
         return char.ToUpperInvariant(first[0]) + first.Substring(1).ToLowerInvariant();
     }
 
+    // "jupiter-1.60" -> "Jupiter 1.60" and 1.60
+    // "main"         -> false, it names no release line
+    public static bool TryParseLineToken(string token, out string displayName, out Version line)
+    {
+        displayName = null;
+        line = null;
+        string codename = ExtractCodenameFromTag(token);
+        int dash = token?.LastIndexOf('-') ?? -1;
+        if (codename == null || dash <= 0 || !Version.TryParse(token.Substring(dash + 1), out line))
+            return false;
+        displayName = $"{codename} {token.Substring(dash + 1)}";
+        return true;
+    }
+
     static string TryReadUpgradeUrl()
     {
         const string path = "upgrade-url.txt";

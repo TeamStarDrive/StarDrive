@@ -16,7 +16,7 @@ namespace Ship_Game.GameScreens.MainMenu;
 /// </summary>
 public sealed class AvailableModsScreen : GameScreen
 {
-    public enum ModState { Checking, Unavailable, NotInstalled, UpdateAvailable, UpToDate, DevCopy }
+    public enum ModState { Checking, Unavailable, NoRelease, NotInstalled, UpdateAvailable, UpToDate, DevCopy }
 
     public sealed class AvailableMod
     {
@@ -25,9 +25,11 @@ public sealed class AvailableModsScreen : GameScreen
         public readonly string DownloadSite;
         public readonly string PageUrl; // the GitHub repo page
         public string InstalledVersion; // null when not installed, "" when the version cannot be read
+        public string InstalledForLine; // the line an installed copy that does not load here was made for, as "Jupiter 1.60"
         public bool IsDevCopy;
         public ReleaseInfo? Latest;
         public bool CheckFailed;
+        public bool NoRelease;
 
         public AvailableMod(string name, string folder, string downloadSite)
         {
@@ -38,7 +40,7 @@ public sealed class AvailableModsScreen : GameScreen
             PageUrl = downloadSite.EndsWith(releases) ? downloadSite.Substring(0, downloadSite.Length - releases.Length) : downloadSite;
         }
 
-        public ModState State => GetState(IsDevCopy, InstalledVersion, Latest?.Version, CheckFailed);
+        public ModState State => GetState(IsDevCopy, InstalledVersion, Latest?.Version, CheckFailed, NoRelease);
     }
 
     static AvailableMod[] CreateKnownMods() => new AvailableMod[]
@@ -47,12 +49,12 @@ public sealed class AvailableModsScreen : GameScreen
         new("Star Trek", "Star Trek", "https://github.com/TeamStarDrive/StarTrekShatteredAlliance/releases"),
     };
 
-    public static ModState GetState(bool isDevCopy, string installedVersion, string latestVersion, bool checkFailed)
+    public static ModState GetState(bool isDevCopy, string installedVersion, string latestVersion, bool checkFailed, bool noRelease)
     {
         if (isDevCopy)
             return ModState.DevCopy;
         if (latestVersion == null)
-            return checkFailed ? ModState.Unavailable : ModState.Checking;
+            return checkFailed ? ModState.Unavailable : noRelease ? ModState.NoRelease : ModState.Checking;
         if (installedVersion == null)
             return ModState.NotInstalled;
         return AutoUpdateChecker.IsModLatestNewer(latestVersion, installedVersion) ? ModState.UpdateAvailable : ModState.UpToDate;
@@ -92,7 +94,7 @@ public sealed class AvailableModsScreen : GameScreen
 
     public override void LoadContent()
     {
-        Window = new(ScreenWidth / 2 - 430, ScreenHeight / 2 - 150, 860, 300);
+        Window = new(ScreenWidth / 2 - 450, ScreenHeight / 2 - 150, 900, 300);
         Add(new Menu1(Window));
 
         Submenu sub = Add(new Submenu(new RectF(Window.X + 20, Window.Y + 20, Window.Width - 40, Window.Height - 40), GameText.AvailableMods));
@@ -121,7 +123,10 @@ public sealed class AvailableModsScreen : GameScreen
         }
         try
         {
-            mod.InstalledVersion = GamePlayGlobals.Deserialize(globals).Mod?.Version ?? "";
+            ModInformation info = GamePlayGlobals.Deserialize(globals).Mod;
+            mod.InstalledVersion = info?.Version ?? "";
+            string supported = info?.SupportedBlackBoxVersions;
+            mod.InstalledForLine = ModEntry.CheckSupport(supported) ? null : ModEntry.NewestSupportedLine(supported);
         }
         catch (Exception e)
         {
@@ -140,12 +145,14 @@ public sealed class AvailableModsScreen : GameScreen
                     return;
 
                 ReleaseInfo? latest = null;
+                bool failed = false;
                 try
                 {
                     latest = AutoUpdateChecker.GetLatestModRelease(mod.DownloadSite, CheckTask);
                 }
                 catch (Exception e)
                 {
+                    failed = true;
                     Log.Warning($"AvailableMods: {mod.Name} release check failed: {e.Message}");
                 }
 
@@ -154,7 +161,8 @@ public sealed class AvailableModsScreen : GameScreen
                 RunOnNextFrame(() =>
                 {
                     mod.Latest = latest;
-                    mod.CheckFailed = latest == null;
+                    mod.CheckFailed = failed;
+                    mod.NoRelease = !failed && latest == null;
                     ModsList.RequiresLayout = true;
                 });
             }
@@ -204,8 +212,8 @@ public sealed class AvailableModsScreen : GameScreen
     // Mod | Latest Version | Installed Version | Install/Update
     static RectF[] Columns(in RectF row)
     {
-        float nameW = row.W * 0.34f;
-        float versionW = row.W * 0.22f;
+        float nameW = row.W * 0.28f;
+        float versionW = row.W * 0.25f;
         RectF name = new(row.X, row.Y, nameW, row.H);
         RectF latest = new(name.Right, row.Y, versionW, row.H);
         RectF installed = new(latest.Right, row.Y, versionW, row.H);
@@ -272,17 +280,31 @@ public sealed class AvailableModsScreen : GameScreen
             {
                 AddCentered(columns[1], Mod.Latest.Value.Version, Fonts.Arial12Bold, colors.Latest);
             }
-            else if (!Mod.CheckFailed)
+            else if (Mod.NoRelease)
             {
-                AddCentered(columns[1], Localizer.Token(GameText.ModChecking), Fonts.Arial12Bold, Color.Gray);
+                string line = ModEntry.InstalledLine;
+                UILabel notFound = AddCentered(columns[1], string.Format(Localizer.Token(GameText.ModLineNotFound), line), Fonts.Arial12Bold, Color.Gray);
+                notFound.Tooltip = new LocalizedText(string.Format(Localizer.Token(GameText.ModLineNotFoundTip), line), LocalizationMethod.RawText);
             }
-            else
+            else if (Mod.CheckFailed)
             {
                 UILabel unavailable = AddCentered(columns[1], Localizer.Token(GameText.ModUnavailable), Fonts.Arial12Bold, Color.Pink);
                 unavailable.Tooltip = GameText.ModUnavailableTip;
             }
+            else
+            {
+                AddCentered(columns[1], Localizer.Token(GameText.ModChecking), Fonts.Arial12Bold, Color.Gray);
+            }
 
-            AddCentered(columns[2], InstalledText(Mod), Fonts.Arial12Bold, colors.Installed);
+            if (Mod.InstalledForLine != null)
+            {
+                AddCentered(columns[2], InstalledText(Mod), Fonts.Arial12Bold, Color.Pink, -8f);
+                AddCentered(columns[2], string.Format(Localizer.Token(GameText.ModInstalledForLine), Mod.InstalledForLine), Fonts.Arial10, Color.Gray, 8f);
+            }
+            else
+            {
+                AddCentered(columns[2], InstalledText(Mod), Fonts.Arial12Bold, colors.Installed);
+            }
 
             AddActionButton(columns[3], state);
             base.PerformLayout();
@@ -313,9 +335,9 @@ public sealed class AvailableModsScreen : GameScreen
             }
         }
 
-        UILabel AddCentered(in RectF column, string text, Graphics.Font font, Color color)
+        UILabel AddCentered(in RectF column, string text, Graphics.Font font, Color color, float dy = 0f)
         {
-            var pos = new Vector2(column.CenterX - font.TextWidth(text) / 2f, column.CenterY - font.LineSpacing / 2f);
+            var pos = new Vector2(column.CenterX - font.TextWidth(text) / 2f, column.CenterY - font.LineSpacing / 2f + dy);
             return Label(pos, text, font, color);
         }
 
