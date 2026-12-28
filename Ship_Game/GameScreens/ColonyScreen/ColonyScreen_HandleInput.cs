@@ -41,8 +41,9 @@ namespace Ship_Game
 
             if (TroopList.Visible && TroopList.HitTest(input.CursorPosition))
             {
-                foreach (ColonySquadListItem e in TroopList.AllEntries)
-                    if (e.Troop != null && e.Rect.HitTest(input.CursorPosition))
+                var entries = TroopList.AllEntries;
+                for (int i = 0; i < entries.Count; ++i)
+                    if (entries[i] is { Troop: not null } e && e.Rect.HitTest(input.CursorPosition))
                         return e.Troop;
             }
 

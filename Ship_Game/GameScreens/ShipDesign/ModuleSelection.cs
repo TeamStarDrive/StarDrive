@@ -400,9 +400,9 @@ namespace Ship_Game
             DrawStat(ref cursor, GameText.Ordnance, m.OrdinanceCapacity, GameText.IndicatesTheAmountOfOrdnance2);
         }
 
-        internal static float BombSoldierDamage(IWeaponTemplate bomb) => (bomb.BombTroopDamageMin + bomb.BombTroopDamageMax) / 2f;
+        internal static float BombSoldierDamage(IWeaponTemplate bomb) => (bomb.BombTroopDamageMin + bomb.BombTroopDamageMax) / 2f * Troop.HPScale;
 
-        internal static float BombVehicleDamage(IWeaponTemplate bomb) => (bomb.BombHardDamageMin + bomb.BombHardDamageMax) / 2f;
+        internal static float BombVehicleDamage(IWeaponTemplate bomb) => (bomb.BombHardDamageMin + bomb.BombHardDamageMax) / 2f * Troop.HPScale;
 
         internal static float BombPopulationKilled(IWeaponTemplate bomb) => bomb.BombPopulationKillPerHit * 1000f;
 

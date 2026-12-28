@@ -112,6 +112,29 @@ public class GroundBombingTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AtAGroundHPScaleOf2ABombTakesTwiceTheHP()
+    {
+        GamePlayGlobals globals = GlobalStats.Defaults;
+        float scale = globals.GroundHPScale;
+        try
+        {
+            globals.GroundHPScale = 2f;
+            Troop soldiers = Place("Space Marine", Enemy);
+            Troop tanks = Place("Spider Tank", Enemy);
+            int tankArmor = tanks.ArmorOf(tanks.Units[0]);
+
+            Burst();
+
+            Assert.IsTrue(AllLost(soldiers, 2f * Soft), "a soldier loses twice the soft damage (3905)");
+            Assert.IsTrue(AllLost(tanks, 2f * (Hard - tankArmor)), "a vehicle twice the hard damage less its armor");
+        }
+        finally
+        {
+            globals.GroundHPScale = scale;
+        }
+    }
+
+    [TestMethod]
     public void AGroundUnitDodgesABombFourPercentOfTheTimeForEachPointOfItsSpeed()
     {
         Troop soldiers = Place("Space Marine", Enemy);

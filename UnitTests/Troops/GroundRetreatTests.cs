@@ -162,14 +162,15 @@ public class GroundRetreatTests : StarDriveTest
     [TestMethod]
     public void ASquadBelowItsShareFallsBackAndLaunchesFromTheStagingArea()
     {
+        float share = TroopDoctrine.DefaultResolvePercent / 100f;
         Defender();
-        Troop squad = Attacker(0.3f);
+        Troop squad = Attacker(share + 0.05f);
         Tick();
-        Assert.IsFalse(squad.FallingBack, "at 30% it fights on, above the default 25%");
+        Assert.IsFalse(squad.FallingBack, "above the default share it fights on");
 
-        Wound(squad, 0.2f);
+        Wound(squad, share - 0.05f);
         Tick();
-        Assert.IsTrue(squad.FallingBack, "at 20% it falls back");
+        Assert.IsTrue(squad.FallingBack, "below it, it falls back");
         Ship ship = FallBackAndLaunch(squad);
         Assert.AreSame(Player, ship.Loyalty);
         Assert.IsFalse(squad.FallingBack, "aboard, it no longer falls back");
@@ -227,7 +228,7 @@ public class GroundRetreatTests : StarDriveTest
         int[] defaults = { fresh.AttackInfantryPercent, fresh.AttackVehiclesPercent, fresh.AttackAirbornePercent,
                            fresh.DefendInfantryPercent, fresh.DefendVehiclesPercent, fresh.DefendAirbornePercent };
         foreach (int share in defaults)
-            AssertEqual(25, share, "25% by default");
+            AssertEqual(TroopDoctrine.DefaultResolvePercent, share, "the default share");
 
         Action<TroopDoctrine>[] changes =
         {

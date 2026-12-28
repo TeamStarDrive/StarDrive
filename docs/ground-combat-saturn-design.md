@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3941 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3947 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -22,7 +22,7 @@ until they are ready.
 
 ## Current state, for mods
 
-This section describes ground combat as it is built now on `saturn-1.70`, with phase 6 merged (decisions up to 3941).
+This section describes ground combat as it is built now on `saturn-1.70`, with phase 6 merged (decisions up to 3947).
 The decision log below records how it got here, in order; where an older decision or a later section of this document
 says otherwise, this section is right. Phases 1 to 6 are built; what phase 6's galaxy probe left to weigh waits until
 after Saturn's release prep (3941, under [After the release prep](#after-the-release-prep)), and the numbers may change
@@ -2057,6 +2057,8 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3943 | B: a boarded ship weighs the boarders' strength against its crew's for the Intruders view once a second, and at once when boarding starts, where it did every sim step for every boarded ship; over A, only when the view draws (Gilad, 2026-12-28). |
 | 3944 | A: the Space tab's squad rows keep their text for half a second, as the Troops tab's do, and so do the strength labels of the squads on the colony screen's and the combat screen's tiles, where every frame rated every squad again; and one thread at a time rebuilds an empire's ground ratings, the others using those built before. The UI thread may still rebuild them when no other thread has, so a change of heavy teams made in the Armory while the game is paused shows at once. Over B, leaving it (Gilad, 2026-12-28). |
 | 3945 | A: the AI's gathering of troop ships for an invasion (3928), an invasion fleet's count of the strength it brings and a task's call for more troops count only the squads aboard that may land on the target, where the gathering passed over a ship only when none of its squads might land and then counted all of them, the wounded too (3625); over B, after the release prep (Gilad, 2026-12-28). |
+| 3946 | A: the locks and the concurrent collection phase 6 added stay, each guarding writers on the parallel ship update: the field's `RuinLock`, the `FleetHeals` lock in `UniverseObjectManager` and the ground ratings' `ConcurrentDictionary`; over B, looking for lock-free ways (Gilad, 2026-12-28). |
+| 3947 | A: the comments in phase 6's code that explain rules come out, in a commit of their own; over B, keeping them (Gilad, 2026-12-28). |
 
 ## How ground combat worked before Saturn
 

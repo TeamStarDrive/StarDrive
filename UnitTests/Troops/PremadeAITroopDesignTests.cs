@@ -215,6 +215,8 @@ public class PremadeAITroopDesignTests : StarDriveTest
         float gain = GlobalStats.Defaults.AutomaticTroopDesignGain;
         try
         {
+            GlobalStats.Defaults.AutomaticTroopDesignGain = 50f;
+            Enemy.GroundWeaponBonusesChanged();
             Unlock(Enemy, Odd, Weak);
             Assert.AreSame(Design(Rockets), Enemy.TroopDesignFor(Marine), "a premade design while the automatic one is only a little stronger (3188)");
             Unlock(Enemy, Better);

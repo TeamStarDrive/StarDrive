@@ -248,5 +248,18 @@ public class FieldRubbleTests : StarDriveTest
         AssertEqual(0.001f, 60f, ModuleSelection.BombVehicleDamage(bomb), "to vehicles and buildings, the same");
         AssertEqual(0.001f, Bomb.DefaultBurstRadius, Bomb.BurstRadiusOf(bomb), "its burst, as it bursts");
         AssertEqual(0.001f, 20f, ModuleSelection.BombPopulationKilled(bomb), "and the millions it kills");
+
+        GamePlayGlobals globals = GlobalStats.Defaults;
+        float scale = globals.GroundHPScale;
+        try
+        {
+            globals.GroundHPScale = 2f;
+            AssertEqual(0.001f, 8f, ModuleSelection.BombSoldierDamage(bomb), "with a GroundHPScale of 2 the HP it takes doubles, as its hit does (3905)");
+            AssertEqual(0.001f, 120f, ModuleSelection.BombVehicleDamage(bomb), "to vehicles and buildings too");
+        }
+        finally
+        {
+            globals.GroundHPScale = scale;
+        }
     }
 }
