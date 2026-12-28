@@ -267,11 +267,30 @@ namespace Ship_Game.AI
                 return;
             }
 
-            if (targetPlanet.Owner != null
-                || !targetPlanet.Habitable
-                || targetPlanet.RecentCombat
-                || targetPlanet.ColonyGraceTurnsLeft(Owner.Loyalty) > 0
-                || !targetPlanet.InSafeDistanceFromRadiation())
+            if (!CanSettle(targetPlanet))
+            {
+                shipGoal.Goal?.NotifyMainGoalCompleted();
+                ClearOrders();
+                return;
+            }
+
+            Owner.Universe.Objects.QueueSettling(Owner, shipGoal);
+        }
+
+        bool CanSettle(Planet planet)
+        {
+            return planet.Owner == null
+                && planet.Habitable
+                && !planet.RecentCombat
+                && planet.ColonyGraceTurnsLeft(Owner.Loyalty) <= 0
+                && planet.InSafeDistanceFromRadiation();
+        }
+
+        // on the sim thread, after every ship's AI has run
+        internal void Settle(ShipGoal shipGoal)
+        {
+            Planet targetPlanet = shipGoal.TargetPlanet;
+            if (!CanSettle(targetPlanet))
             {
                 shipGoal.Goal?.NotifyMainGoalCompleted();
                 ClearOrders();

@@ -243,7 +243,7 @@ InvokePendingSimThreadActions()        # work queued by the UI with RunOnSimThre
 UpdateEmpires()                        # Empire.Update → EmpireAI (section 5.9)
 UState.Objects.Update()                # UniverseObjectManager:
    UpdateLists → systems → ships (Parallel.For) → projectiles → spatial update
-   → CollideAll → borders → sensors → ship AI (Parallel.For)
+   → CollideAll → borders → sensors → ship AI (Parallel.For) → queued colony settlings
 misc: explosions, bombs, shields, FTL, cargo shuttles, junk, derelicts
 EndOfTurnUpdate()                      # military strengths, Dyson swarms
 ```
@@ -273,6 +273,10 @@ added to them and the last two rules describe the code.
 - **Screens**: `ScreenManager.AddScreen` is thread-safe (queued); `AddScreenAndLoadContent` is main-thread only.
 - **Debug drawing from any thread** goes through `GameScreen.Renderer` (`Graphics/DeferredRenderer.cs`),
   a locked queue of 2D primitives the screen draws later.
+- **The parallel ship stages queue what changes shared state**, and the sim thread runs it after the stage:
+  a landed ship's handover (`QueueTouchdown`), chain lightning pulses (`QueueChainPulse`), and a colony ship
+  settling its planet (`QueueSettling`, in ship order after the ship AI, checking the planet again, as another
+  ship may have settled it in the same step) (3998).
 
 ---
 
