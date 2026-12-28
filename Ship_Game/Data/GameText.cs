@@ -6444,6 +6444,8 @@ namespace Ship_Game
         HabitatResearchTip = 7636,
         /// <summary>Could not place this habitat since its planet is no longer yours. Habitat's credit cost refunded</summary>
         CouldNotPlaceThisHabitat = 7637,
+        /// <summary>Habitat</summary>
+        HabitatRole = 7638,
         /// <summary>At this resolution a UI Scale of {0}x lays the screens out as if the display were {1}x{2}, but they are made for at least {3}x{4}, so some may be cramped or overlap.</summary>
         UIScaleBelowSupportedTip = 7676,
         /// <summary>Windows scaling is {0}%. With Enable UI Scale off the game is drawn at {0}%, as Windows draws everything else, so the largest resolution is {1}x{2} on your {3}x{4} display. Tick Enable UI Scale to play at your display's own {3}x{4} and pick the size of menus and text in the list beside it; at 1x they are drawn at their own pixel size.</summary>

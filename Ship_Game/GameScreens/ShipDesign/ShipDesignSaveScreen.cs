@@ -67,7 +67,7 @@ namespace Ship_Game
                 Hull = hull;
                 CanBuild = true;
                 CanModifyDesign = true;
-                Role = Localizer.GetRole(hull.Role, player);
+                Role = hull.RoleText(player);
             }
             public override void Draw(SpriteBatch batch, DrawTimes elapsed)
             {

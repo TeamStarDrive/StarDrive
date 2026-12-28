@@ -135,6 +135,24 @@ public class ShipyardModuleListTests : StarDriveTest
         Assert.AreEqual(bothOpen, OpenHeaders(), "the category opened on the fighter, and the one the fighter does not show");
     }
 
+    string[] ModulesUnder(string header)
+    {
+        ModuleSelectListItem item = Header(header);
+        item.Expand(true);
+        var entries = new Array<ScrollListItemBase>();
+        item.GetFlattenedVisibleExpandedEntries(entries);
+        return entries.Skip(1).Select(e => ((ModuleSelectListItem)e).Module.UID).ToArray();
+    }
+
+    [TestMethod]
+    public void ASpecialModuleIsListedUnderItsCategory()
+    {
+        Modules.SelectedIndex = Special;
+        CollectionAssert.Contains(ModulesUnder("Food"), "TEST_HabitatFarmModule", "a Special module with <ModuleCategory>Food</ModuleCategory>");
+        CollectionAssert.DoesNotContain(ModulesUnder("Special"), "TEST_HabitatFarmModule", "is not under Special as well");
+        CollectionAssert.Contains(ModulesUnder("Special"), "TEST_HabitatModule", "a Special module without a category stays under Special");
+    }
+
     [TestMethod]
     public void TheListOpensOnTheLastTab()
     {

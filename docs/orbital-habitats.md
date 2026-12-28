@@ -23,6 +23,23 @@ Four module XML fields, named and measured like the building ones:
   design.
 - Every habitat module adds its bonuses to the others', as cargo or research modules do. A negative value adds nothing.
 
+## Habitat hulls
+
+- `Role=Habitat` in a `.hull` file makes a habitat hull. It plays as a platform everywhere (design role, build
+  rules, AI, planet bonuses, saves); only the shipyard treats it differently.
+- The shipyard lists habitat hulls, and the designs built on them, under their own "Habitat" heading.
+- A habitat hull takes a module when the module's `HabitatModule` is true (the default) and the module either fits a
+  platform (`PlatformModule`) or is a habitat module. To keep habitat modules off ordinary platforms and stations,
+  set `PlatformModule` and `StationModule` to false on them; to keep a platform module off habitat hulls, set its
+  `HabitatModule` to false.
+- While a habitat is designed, the stats list shows its Max Population (billions), Food, Credits Per Turn and
+  Research p/turn, labelled as in the module tooltip, each only when above 0. The design hover card (Load Design,
+  build lists) shows the same totals and leaves out a DPS of 0, and the Load Design list shows a habitat's Max
+  Population next to its Strength.
+- A `Special` module's `ModuleCategory` (any module, habitat or not) is its heading in the module list's Special tab,
+  as a weapon's `WeaponType` is its heading in the Weapons tab, e.g. `<ModuleCategory>Housing</ModuleCategory>`. The
+  text is shown as written. A `Special` module without one stays under Special.
+
 ## What it gives
 
 - Only the planet owner's own habitats count. Another empire's habitat in orbit gives nothing.
@@ -79,8 +96,10 @@ Habitats also take orbital room: they count toward the 27-orbital limit of a pla
 ## Text
 
 - 7633-7636: the ship designer tooltips. The labels reuse Max Population (1403), Food (161), Credits per turn (4369)
-  and Research p/turn (4417).
+  and Research p/turn (4417), in the module tooltip and in a design's habitat totals.
 - 7637: the notice when a habitat is refunded because its planet is no longer its empire's.
+- 7638: the Habitat role name in the shipyard lists. Module headings in the Special tab are the modules' own
+  `ModuleCategory` text.
 - 4228, 4231 (civilian budget) and 4230, 4233 (orbitals budget): reworded to say habitat upkeep is in the civilian
   figure, not the orbitals one.
 - Codex: the entry `expansion_orbital_habitats` (100304-100306), linked from the designer tooltips.
