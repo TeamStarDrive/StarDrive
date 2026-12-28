@@ -7,6 +7,8 @@ namespace Ship_Game;
 [StarDataType]
 public sealed class RaceSave
 {
+    public const int OldestListedVersion = 21; // Jupiter's
+
     [StarData] public string Name;
     [StarData] public string ModName = "";
     [StarData] public string ModPath = "";
