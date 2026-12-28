@@ -2523,6 +2523,7 @@ namespace Ship_Game
 
             AbsorbAllEnvPreferences(target);
             var planets = target.GetPlanets();
+            Planet[] absorbed = target.OwnedPlanets.ToArray();
             for (int i = planets.Count-1; i >= 0; i--)
             {
                 Planet planet = planets[i];
@@ -2534,6 +2535,10 @@ namespace Ship_Game
                     planet.System.OwnerList.Remove(target);
                 }
             }
+
+            UpdateMaxColonyValues();
+            for (int i = 0; i < absorbed.Length; i++)
+                absorbed[i].CreateAndOrUpdateBudget();
 
             foreach (Planet planet in Universe.Planets)
             {
