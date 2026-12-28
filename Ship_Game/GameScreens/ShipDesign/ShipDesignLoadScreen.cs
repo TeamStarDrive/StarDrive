@@ -63,6 +63,8 @@ namespace Ship_Game.GameScreens.ShipDesign
             readonly string[] MissingTechsAlreadyIQueue;
             readonly Empire Player;
             readonly float Strength;
+            readonly string StrengthText;
+            readonly float StrengthWidth;
             readonly string Population; // a habitat's population bonus, null for other designs
 
             public DesignListItem(ShipDesignLoadScreen screen, string headerText) : base(headerText)
@@ -84,10 +86,11 @@ namespace Ship_Game.GameScreens.ShipDesign
                 MissingTechsAlreadyIQueue = MissingTechs.Filter(Player.Research.IsQueued);
                 // a WIP is read again each time the screen opens, so it stays out of the empire's cache
                 Strength = isWIP ? ShipStrength.OfDesign(design, design.GetOrLoadDesignSlots(), Player) : design.GetStrength(Player);
-                var population = ShipDesignInfoPanel.HabitatTotals[0];
-                float pop = population.Value(design);
+                StrengthText = $"{Localizer.Token(GameText.Strength)}: {Strength.GetNumberString()}";
+                StrengthWidth = Fonts.Arial8Bold.TextWidth(StrengthText);
+                float pop = design.HabitatMaxPopIncrease / 1000f;
                 if (pop > 0f)
-                    Population = $"{Localizer.Token(population.Title)}: {pop.GetNumberString()}";
+                    Population = $"{Localizer.Token(GameText.MaxPopulation)}: {pop.GetNumberString()}";
 
                 if (!isWIP)
                 {
@@ -214,12 +217,11 @@ namespace Ship_Game.GameScreens.ShipDesign
                         p.X += Fonts.Arial8Bold.TextWidth(roleName) + 8;
                     }
 
-                    string strength = $"{Localizer.Token(GameText.Strength)}: {Strength.GetNumberString()}";
-                    batch.DrawString(Fonts.Arial8Bold, strength, p, Color.Orange);
+                    batch.DrawString(Fonts.Arial8Bold, StrengthText, p, Color.Orange);
 
                     if (Population != null)
                     {
-                        p.X += Fonts.Arial8Bold.TextWidth(strength) + 8;
+                        p.X += StrengthWidth + 8;
                         batch.DrawString(Fonts.Arial8Bold, Population, p, Color.LightGreen);
                     }
                 }

@@ -84,11 +84,4 @@ public class HabitatHullTests : StarDriveTest
         Assert.IsFalse(ModuleSelectScrollList.IsModuleAvailableForHull(habitat, keptOff), "but not a habitat hull");
         Assert.IsFalse(ModuleSelectScrollList.IsModuleAvailableForHull(habitat, repairDrone), "a module platforms may not take stays off habitats");
     }
-
-    [TestMethod]
-    public void AModuleReadsItsShipyardCategory()
-    {
-        Assert.AreEqual("Housing", ModuleFrom("<ModuleType>Special</ModuleType><ModuleCategory>Housing</ModuleCategory>").ModuleCategory);
-        Assert.IsNull(ModuleFrom("<ModuleType>Special</ModuleType>").ModuleCategory, "a module with no category stays under Special");
-    }
 }

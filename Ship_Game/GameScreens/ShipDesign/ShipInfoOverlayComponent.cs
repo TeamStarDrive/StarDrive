@@ -73,7 +73,7 @@ namespace Ship_Game.GameScreens.ShipDesign
                     TempShip = new(Universe, design as Ships.ShipDesign);
                     TempShip.RecalculatePower();
                     TempShip.ShipStatusChange();
-                    HabitatTitles = design.IsHabitat ? Array.ConvertAll(ShipDesignInfoPanel.HabitatTotals, t => Localizer.Token(t.Title) + ":") : null;
+                    HabitatTitles = design.IsHabitat ? Array.ConvertAll(ShipDesignInfoPanel.HabitatTotals, t => Localizer.Token(t.Title).Trim() + ":") : null;
                     HabitatTitleWidth = 0f;
                     SelectedDesign = design;
                 }
@@ -178,8 +178,7 @@ namespace Ship_Game.GameScreens.ShipDesign
             if (HabitatTitles != null)
             {
                 if (HabitatTitleWidth == 0f)
-                    foreach (string title in HabitatTitles)
-                        HabitatTitleWidth = Math.Max(HabitatTitleWidth, Font.TextWidth(title));
+                    HabitatTitleWidth = HabitatTitles.Max(t => Font.TextWidth(t));
                 for (int i = 0; i < HabitatTitles.Length; ++i)
                     DrawValue(HabitatTitles[i], ShipDesignInfoPanel.HabitatTotals[i].Value(s.ShipData), Color.LightGreen, HabitatTitleWidth);
             }

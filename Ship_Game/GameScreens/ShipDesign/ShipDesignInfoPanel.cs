@@ -132,13 +132,13 @@ namespace Ship_Game.GameScreens.ShipDesign
             ValNZ(() => Ds.RelativeStrength, GT.RelativeStrength, GT.TT_RelativeStrength);
         }
 
-        // a habitat's totals for the planet it orbits, max population in billions as in the module tooltip
+        // a habitat's totals for the planet it orbits; max population in billions
         public static readonly (GameText Title, GameText Tip, Func<IShipDesign, float> Value)[] HabitatTotals =
         {
-            (GT.HabitatPopulationBonus, GT.HabitatPopulationTip, d => d.HabitatMaxPopIncrease / 1000f),
-            (GT.HabitatFoodLabel,       GT.HabitatFoodTip,       d => d.HabitatFood),
-            (GT.HabitatCreditsLabel,    GT.HabitatCreditsTip,    d => d.HabitatCredits),
-            (GT.HabitatResearchLabel,   GT.HabitatResearchTip,   d => d.HabitatResearch),
+            (GT.MaxPopulation,         GT.HabitatPopulationTip, d => d.HabitatMaxPopIncrease / 1000f),
+            (GT.Food,                  GT.HabitatFoodTip,       d => d.HabitatFood),
+            (GT.CreditsPerTurn,        GT.HabitatCreditsTip,    d => d.HabitatCredits),
+            (GT.ResearchPerTurnModule, GT.HabitatResearchTip,   d => d.HabitatResearch),
         };
 
         UI.UIKeyValueLabel Val(Func<float> dynamicValue, LocalizedText title, LocalizedText tooltip, 
