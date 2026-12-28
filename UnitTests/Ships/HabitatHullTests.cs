@@ -19,13 +19,14 @@ public class HabitatHullTests : StarDriveTest
     {
         IShipDesign habitat = ResourceManager.Ships.GetDesign("TEST_Habitat");
         Assert.IsTrue(habitat.IsHabitat, "setup: TEST_Habitat carries one TEST_HabitatModule, +1 billion max population");
-        AssertEqual(1f, ShipDesignInfoPanel.HabitatTotal(habitat, 0), "max population is shown in billions");
-        for (int i = 1; i < ShipDesignInfoPanel.HabitatTotalTexts.Length; ++i)
-            AssertEqual(0f, ShipDesignInfoPanel.HabitatTotal(habitat, i), $"{ShipDesignInfoPanel.HabitatTotalTexts[i].Title} is 0, so it is not shown");
+        var totals = ShipDesignInfoPanel.HabitatTotals;
+        AssertEqual(1f, totals[0].Value(habitat), "max population is shown in billions");
+        for (int i = 1; i < totals.Length; ++i)
+            AssertEqual(0f, totals[i].Value(habitat), $"{totals[i].Title} is 0, so it is not shown");
 
         IShipDesign platform = ResourceManager.Ships.GetDesign("Platform Base mk1-a");
-        for (int i = 0; i < ShipDesignInfoPanel.HabitatTotalTexts.Length; ++i)
-            AssertEqual(0f, ShipDesignInfoPanel.HabitatTotal(platform, i), "a design that is not a habitat shows no totals");
+        foreach (var total in totals)
+            AssertEqual(0f, total.Value(platform), "a design that is not a habitat shows no totals");
     }
 
     static ShipHull HabitatHull()
@@ -72,8 +73,9 @@ public class HabitatHullTests : StarDriveTest
     [TestMethod]
     public void HabitatModulesAreGroupedByTheirBonus()
     {
-        Assert.AreEqual(GameText.HabitatHousing, ModuleSelectScrollList.HabitatCategoryOf(ResourceManager.GetModuleTemplate("TEST_HabitatModule")));
-        Assert.AreEqual((GameText)0, ModuleSelectScrollList.HabitatCategoryOf(ResourceManager.GetModuleTemplate("Structure")),
-                        "a module with no habitat bonus keeps its usual heading");
+        ShipModule housing = ResourceManager.GetModuleTemplate("TEST_HabitatModule");
+        Assert.IsTrue(housing.IsHabitatModule);
+        Assert.AreEqual(GameText.HabitatHousing, ModuleSelectScrollList.HabitatHeadingOf(housing));
+        Assert.IsFalse(ResourceManager.GetModuleTemplate("Structure").IsHabitatModule, "a module with no habitat bonus keeps its usual heading");
     }
 }

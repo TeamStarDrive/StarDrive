@@ -171,8 +171,9 @@ namespace Ship_Game.GameScreens.ShipDesign
             DrawValue("Troops:", s.TroopCapacity, Color.IndianRed);
             DrawValue("BombBays:", s.BombBays.Count, Color.IndianRed);
             DrawValue("Cargo:", s.CargoSpaceMax, Color.Khaki);
-            for (int i = 0; s.ShipData.IsHabitat && i < ShipDesignInfoPanel.HabitatTotalTexts.Length; ++i)
-                DrawValue(Localizer.Token(ShipDesignInfoPanel.HabitatTotalTexts[i].Title) + ":", ShipDesignInfoPanel.HabitatTotal(s.ShipData, i), Color.LightGreen);
+            if (s.ShipData.IsHabitat)
+                foreach (var total in ShipDesignInfoPanel.HabitatTotals)
+                    DrawValue(Localizer.Token(total.Title) + ":", total.Value(s.ShipData), Color.LightGreen);
 
             void CoreValue(float ident, string icon, string title, string value, Color color)
             {

@@ -212,12 +212,12 @@ namespace Ship_Game.GameScreens.ShipDesign
                     string strength = $"{Localizer.Token(GameText.Strength)}: {Strength.GetNumberString()}";
                     batch.DrawString(Fonts.Arial8Bold, strength, p, Color.Orange);
 
-                    float population = ShipDesignInfoPanel.HabitatTotal(Design, 0);
-                    if (population > 0f)
+                    var population = ShipDesignInfoPanel.HabitatTotals[0];
+                    float pop = population.Value(Design);
+                    if (pop > 0f)
                     {
                         p.X += Fonts.Arial8Bold.TextWidth(strength) + 8;
-                        batch.DrawString(Fonts.Arial8Bold, $"{Localizer.Token(ShipDesignInfoPanel.HabitatTotalTexts[0].Title)}: {population.GetNumberString()}",
-                                         p, Color.LightGreen);
+                        batch.DrawString(Fonts.Arial8Bold, $"{Localizer.Token(population.Title)}: {pop.GetNumberString()}", p, Color.LightGreen);
                     }
                 }
             }

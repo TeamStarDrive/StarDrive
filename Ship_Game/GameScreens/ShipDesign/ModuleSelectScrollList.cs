@@ -270,29 +270,31 @@ namespace Ship_Game
         }
 
         // a habitat module goes under the heading of the first bonus it gives
-        public static GameText HabitatCategoryOf(ShipModule m)
+        public static GameText HabitatHeadingOf(ShipModule m)
         {
-            if (m.MaxPopIncrease > 0)         return GameText.HabitatHousing;
-            if (m.PlusFlatFoodAmount > 0)     return GameText.HabitatFoodLabel;
-            if (m.Income > 0)                 return GameText.HabitatCreditsLabel;
-            if (m.PlusFlatResearchAmount > 0) return GameText.HabitatResearchLabel;
-            return 0;
+            return m.MaxPopIncrease > 0     ? GameText.HabitatHousing
+                 : m.PlusFlatFoodAmount > 0 ? GameText.HabitatFoodLabel
+                 : m.Income > 0             ? GameText.HabitatCreditsLabel
+                                            : GameText.HabitatResearchLabel;
         }
+
+        static bool UnderHabitatHeading(ShipModule m) => m.ModuleType == ShipModuleType.Special && m.IsHabitatModule;
+
+        static readonly GameText[] HabitatHeadings =
+            { GameText.HabitatHousing, GameText.HabitatFoodLabel, GameText.HabitatCreditsLabel, GameText.HabitatResearchLabel };
 
         void AddSpecialCategories()
         {
             Array<ShipModule> modules = SortedModules;
-            GameText[] habitatHeadings = { GameText.HabitatHousing, GameText.HabitatFoodLabel,
-                                           GameText.HabitatCreditsLabel, GameText.HabitatResearchLabel };
-            foreach (GameText heading in habitatHeadings) // the habitat headings first, in this order
+            foreach (GameText heading in HabitatHeadings) // habitat modules first, under their headings in this order
                 foreach (ShipModule m in modules)
-                    if (m.ModuleType == ShipModuleType.Special && HabitatCategoryOf(m) == heading)
+                    if (UnderHabitatHeading(m) && HabitatHeadingOf(m) == heading)
                         AddCategoryItem((int)heading, Localizer.Token(heading), m);
 
             foreach (ShipModule m in modules)
             {
                 ShipModuleType type = m.ModuleType;
-                if (type == ShipModuleType.Special && HabitatCategoryOf(m) != 0)
+                if (UnderHabitatHeading(m))
                     continue;
                 if (type == ShipModuleType.Troop    || type == ShipModuleType.Colony      ||
                     type == ShipModuleType.Command  || type == ShipModuleType.Storage     ||
@@ -305,13 +307,7 @@ namespace Ship_Game
 
         public static bool IsModuleAvailableForHull(ShipHull hull, ShipModule mod)
         {
-            return hull.IsHabitatHull ? FitsHabitatHull(mod) : IsModuleAvailableForHullRole(hull.Role, mod);
-        }
-
-        // a habitat hull takes what a platform takes, and its habitat modules even when platforms may not
-        public static bool FitsHabitatHull(ShipModule mod)
-        {
-            return mod.HabitatModule && (mod.PlatformModule || mod.IsHabitatModule);
+            return hull.IsHabitatHull ? mod.FitsHabitatHull : IsModuleAvailableForHullRole(hull.Role, mod);
         }
 
         static bool IsModuleAvailableForHullRole(RoleName role, ShipModule mod)

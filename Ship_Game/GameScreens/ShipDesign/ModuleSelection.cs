@@ -288,7 +288,7 @@ namespace Ship_Game
             bool allHulls = mod.DroneModule && mod.FighterModule && mod.CorvetteModule && mod.FrigateModule
                             && (mod.DestroyerModule || !destroyers) && mod.CruiserModule && mod.BattleshipModule
                             && mod.CapitalModule && mod.PlatformModule && mod.StationModule && mod.FreighterModule
-                            && ModuleSelectScrollList.FitsHabitatHull(mod);
+                            && mod.FitsHabitatHull;
             if (allHulls)
             {
                 shipRest = "All Hulls";
@@ -305,7 +305,7 @@ namespace Ship_Game
                  if (mod.CapitalModule)                       shipRest += "Ca ";
                  if (mod.FreighterModule)                     shipRest += "Frt ";
                  if (mod.PlatformModule || mod.StationModule) shipRest += "Orb ";
-                 if (ModuleSelectScrollList.FitsHabitatHull(mod)) shipRest += "Hab ";
+                 if (mod.FitsHabitatHull)                     shipRest += "Hab ";
             }
 
             batch.DrawString(Fonts.Arial8Bold, Localizer.Token(GameText.Restrictions)+": "+rest, modTitlePos, Color.Orange);

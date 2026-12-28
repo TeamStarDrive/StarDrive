@@ -125,38 +125,24 @@ namespace Ship_Game.GameScreens.ShipDesign
             Val(Ds.RefiningTime, GT.MiningStationRefiningTimeStat, GT.MiningStationRefiningTimeStatTip,
                 Tint.No, Color.White, vis: Ds.RefinesResources, col: ColGreater(ShipResupply.NumTurnsForGoodRefiningSupply-0.01f));
 
-            for (int i = 0; i < HabitatTotalTexts.Length; ++i)
-            {
-                int total = i;
-                ValNZ(() => HabitatTotal(S.ShipData, total), HabitatTotalTexts[i].Title, HabitatTotalTexts[i].Tip, Tint.No, good);
-            }
+            foreach (var total in HabitatTotals)
+                ValNZ(() => total.Value(S.ShipData), total.Title, total.Tip, Tint.No, good);
 
             ValNZ(() => Ds.Strength, GT.Strength, GT.TT_ShipOffense);
             ValNZ(() => Ds.RelativeStrength, GT.RelativeStrength, GT.TT_RelativeStrength);
         }
 
-        // a habitat's totals for the planet it orbits, each shown only when above 0
-        public static readonly (GameText Title, GameText Tip)[] HabitatTotalTexts =
+        // a habitat's totals for the planet it orbits, each shown only when above 0; 0 on a design that is not a habitat.
+        // Max population is in billions, as in the module tooltip
+        public static readonly (GameText Title, GameText Tip, Func<IShipDesign, float> Value)[] HabitatTotals =
         {
-            (GT.HabitatPopulationBonus, GT.HabitatPopulationTip),
-            (GT.HabitatFoodLabel,       GT.HabitatFoodTip),
-            (GT.HabitatCreditsLabel,    GT.HabitatCreditsTip),
-            (GT.HabitatResearchLabel,   GT.HabitatResearchTip),
+            (GT.HabitatPopulationBonus, GT.HabitatPopulationTip, d => d.HabitatMaxPopIncrease / 1000f),
+            (GT.HabitatFoodLabel,       GT.HabitatFoodTip,       d => d.HabitatFood),
+            (GT.HabitatCreditsLabel,    GT.HabitatCreditsTip,    d => d.HabitatCredits),
+            (GT.HabitatResearchLabel,   GT.HabitatResearchTip,   d => d.HabitatResearch),
         };
 
-        // max population in billions, as in the module tooltip; 0 for a design that is not a habitat
-        public static float HabitatTotal(IShipDesign design, int index)
-        {
-            switch (index)
-            {
-                case 0:  return design.HabitatMaxPopIncrease / 1000f;
-                case 1:  return design.HabitatFood;
-                case 2:  return design.HabitatCredits;
-                default: return design.HabitatResearch;
-            }
-        }
-
-        UI.UIKeyValueLabel Val(Func<float> dynamicValue, LocalizedText title, LocalizedText tooltip,
+        UI.UIKeyValueLabel Val(Func<float> dynamicValue, LocalizedText title, LocalizedText tooltip, 
                                  Tint tint = Tint.No, Color? titleColor = null,  Color? valueColor = null,
                                  Func<float, Color> col = null, Func<bool> vis = null, LocalizedText? valueText = null)
         {
