@@ -1,10 +1,11 @@
 # Ground combat redesign (BlackBox Saturn)
 
-Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
-field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
-Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3961 are settled (the numbers skip a few). For what is
-built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
+Status: all six phases are merged into `saturn-1.70`: 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight),
+4 (PR #593, troop design), 5 (PR #603, one field for the whole planet, 3271) and 6 (PR #616, boarding, the troops tab,
+bombing and the Codex). What phase 6's galaxy probe left to weigh waits until after Saturn's release prep, under
+[After the release prep](#after-the-release-prep). Progress is tracked under [Release plan](#release-plan). Decisions
+2815-3961 are settled (the numbers skip a few). For what is built now and what a mod needs, read
+[Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
 
@@ -2944,7 +2945,8 @@ Open (2026-12-18):
 
 ### Phase 6, boarding, the troops tab, bombing and the Codex
 
-Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` after PR #603.
+Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` after PR #603. Merged into `saturn-1.70` by
+PR #616 (2026-12-28).
 
 - [x] **1. Boarding.** How squads of units fight aboard ships, and what kits, shields and armor do there (3186), with
   the boarding half of the 2980 and 2981 review in phase 1's notes, and a ship's mechanical boarding defense of 10,
