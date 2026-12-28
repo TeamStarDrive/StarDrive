@@ -75,6 +75,7 @@ namespace Ship_Game
         }
 
         readonly Map<int, ModuleSelectListItem> Categories = new Map<int, ModuleSelectListItem>();
+        int Tab;
 
         void AddCategoryItem(int categoryId, string categoryName, ShipModule mod)
         {
@@ -87,6 +88,16 @@ namespace Ship_Game
                 Categories.Add(categoryId, e);
             }
             e.AddSubItem(new ModuleSelectListItem(Player, mod));
+        }
+
+        // outside the Weapons tab a module's ModuleCategory, when set, is its heading in place of its type's
+        void AddModuleItem(int categoryId, string categoryName, ShipModule mod)
+        {
+            string category = mod.ModuleCategory;
+            if (category.NotEmpty() && category != categoryName)
+                AddCategoryItem(HashCode.Combine(Tab, category), category, mod);
+            else
+                AddCategoryItem(categoryId, categoryName, mod);
         }
 
         bool OpenCategory(int categoryId)
@@ -111,6 +122,7 @@ namespace Ship_Game
         {
             Reset();
             Categories.Clear();
+            Tab = index;
             switch (index)
             {
                 default:
@@ -235,9 +247,9 @@ namespace Ship_Game
                     type = ShipModuleType.PowerPlant;
 
                 if (type == ShipModuleType.PowerPlant || type == ShipModuleType.Engine)
-                    AddCategoryItem((int)type, type.ToString(), m);
+                    AddModuleItem((int)type, type.ToString(), m);
                 else if (type == ShipModuleType.FuelCell)
-                    AddCategoryItem((int)type, Localizer.Token(GameText.PowerCell), m);
+                    AddModuleItem((int)type, Localizer.Token(GameText.PowerCell), m);
             }
         }
 
@@ -250,21 +262,21 @@ namespace Ship_Game
                     type == ShipModuleType.Countermeasure ||
                     (type == ShipModuleType.Armor && !m.IsBulkhead && !m.IsPowerArmor && !m.IsRegenArmor))
                 {
-                    AddCategoryItem((int)type, type.ToString(), m);
+                    AddModuleItem((int)type, type.ToString(), m);
                 }
                 else if (m.IsRegenArmor && type == ShipModuleType.Armor) // before power armor, since regenerating plates draw power
                 {
-                    AddCategoryItem((int)GameText.RegenArmor, Localizer.Token(GameText.RegenArmor), m);
+                    AddModuleItem((int)GameText.RegenArmor, Localizer.Token(GameText.RegenArmor), m);
                 }
                 // These need special booleans as they are ModuleType ARMOR - and the armor ModuleType
                 // is needed for vsArmor damage calculations - don't want to use new moduletype therefore.
                 else if (m.IsPowerArmor && type == ShipModuleType.Armor)
                 {
-                    AddCategoryItem(6172, Localizer.Token(GameText.PowerArmour), m);
+                    AddModuleItem(6172, Localizer.Token(GameText.PowerArmour), m);
                 }
                 else if (m.IsBulkhead && type == ShipModuleType.Armor)
                 {
-                    AddCategoryItem(6173, Localizer.Token(GameText.Bulkhead), m);
+                    AddModuleItem(6173, Localizer.Token(GameText.Bulkhead), m);
                 }
             }
         }
@@ -274,17 +286,12 @@ namespace Ship_Game
             foreach (ShipModule m in SortedModules)
             {
                 ShipModuleType type = m.ModuleType;
-                if (type == ShipModuleType.Special && m.ModuleCategory.NotEmpty())
-                {
-                    AddCategoryItem(m.ModuleCategory.GetHashCode(), m.ModuleCategory, m);
-                    continue;
-                }
                 if (type == ShipModuleType.Troop    || type == ShipModuleType.Colony      ||
                     type == ShipModuleType.Command  || type == ShipModuleType.Storage     ||
                     type == ShipModuleType.Hangar   || type == ShipModuleType.Sensors     ||
                     type == ShipModuleType.Special  || type == ShipModuleType.Transporter ||
                     type == ShipModuleType.Ordnance || type == ShipModuleType.Construction)
-                    AddCategoryItem((int)type, type.ToString(), m);
+                    AddModuleItem((int)type, type.ToString(), m);
             }
         }
 

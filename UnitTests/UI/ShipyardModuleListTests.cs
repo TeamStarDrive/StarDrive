@@ -154,6 +154,35 @@ public class ShipyardModuleListTests : StarDriveTest
     }
 
     [TestMethod]
+    public void APowerModuleIsListedUnderItsCategory()
+    {
+        Modules.SelectedIndex = Power;
+        Assert.AreEqual("PowerPlant", OpenHeaders(), "the tab still opens on the power plants");
+        CollectionAssert.Contains(ModulesUnder("Test Reactors"), "TEST_CategoryReactor", "a reactor with <ModuleCategory>Test Reactors</ModuleCategory>");
+        CollectionAssert.DoesNotContain(ModulesUnder("PowerPlant"), "TEST_CategoryReactor", "is not under PowerPlant as well");
+        CollectionAssert.Contains(ModulesUnder("PowerPlant"), "NuclearReactorSmall", "a reactor without a category stays under PowerPlant");
+    }
+
+    [TestMethod]
+    public void ADefenseModuleIsListedUnderItsCategory()
+    {
+        Modules.SelectedIndex = Defense;
+        Assert.AreEqual("Shield", OpenHeaders(), "the tab still opens on the shields");
+        CollectionAssert.Contains(ModulesUnder("Test Plating"), "TEST_ModuleResist", "an armor module with <ModuleCategory>Test Plating</ModuleCategory>");
+        CollectionAssert.DoesNotContain(ModulesUnder("Armor"), "TEST_ModuleResist", "is not under Armor as well");
+        CollectionAssert.Contains(ModulesUnder("Armor"), "Ceramic Armor Small", "an armor module without a category stays under Armor");
+    }
+
+    [TestMethod]
+    public void AWeaponKeepsItsWeaponTypeHeadingWhateverItsCategory()
+    {
+        Modules.SelectedIndex = Weapons;
+        CollectionAssert.DoesNotContain(Headers(), "Test Lasers", "the Weapons tab does not read <ModuleCategory>");
+        string heading = ResourceManager.GetWeaponTemplate("LaserBeam").WeaponType;
+        CollectionAssert.Contains(ModulesUnder(heading), "TEST_CategoryLaser", "a weapon is listed under its weapon type");
+    }
+
+    [TestMethod]
     public void TheListOpensOnTheLastTab()
     {
         Modules.SelectedIndex = Defense;

@@ -10,6 +10,7 @@
   <!-- common traits shared by all ship modules -->
   <TechLevel>1</TechLevel>
   <ModuleType>Armor</ModuleType>
+  <ModuleCategory>Test Plating</ModuleCategory>
   <XSize>1</XSize>
   <YSize>1</YSize>
   <Name>Test Resist Armor</Name>
