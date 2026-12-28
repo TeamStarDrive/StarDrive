@@ -351,6 +351,7 @@
     <Compile Include="Ships\TestShields.cs" />
     <Compile Include="Ships\TestSupplyShuttles.cs" />
     <Compile Include="Ships\TestWeaponArcs.cs" />
+    <Compile Include="Ships\WeaponRangeBonusTests.cs" />
     <Compile Include="Ships\TestIsInsideFiringArc.cs" />
     <Compile Include="Ships\TestShipWarpStates.cs" />
     <Compile Include="Ships\ShipAITests.cs" />

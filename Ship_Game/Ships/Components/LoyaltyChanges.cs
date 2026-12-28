@@ -102,6 +102,7 @@ namespace Ship_Game.Ships.Components
 
             if (type != Type.Spawn)
                 ship.Universe.Derelicts.ChangedHands(ship);
+            ship.UpdateWeaponsActualRange(); // its new owner's range bonuses
             return true;
         }
 

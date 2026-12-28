@@ -927,7 +927,7 @@ namespace Ship_Game.Ships
         {
             Vector2 center    = source.Owner?.Position ?? source.Origin;
             int level         = source.Owner?.Level  ?? 0;
-            float searchRange = source.BaseRange + 100;
+            float searchRange = source.ActualRange + 100;
             return TargetRandomInternalModule(center, level, searchRange*searchRange);
         }
 
