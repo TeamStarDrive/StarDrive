@@ -240,8 +240,8 @@ On 2026-10-31 salvage ops are on again in vanilla, with Gilad's salvage ship des
   its panel and in the derelicts window, whose last line counts the salvage ships at work and idle, and a Salvage
   Ships filter in the ship list. Notifications: salvage finished, platform destroyed, salvage ship lost, lost with
   production aboard, claimed first, sank before the claim, and the recovery outcomes.
-- **Automation (211 A, 230 C, 231 A, 233 A, 235 A, 183 A):** Auto Salvage (`Empire.AutoSalvage`, saved as
-  AutoBuildSalvageStations) runs the player's salvage on the AI's planner (`SalvageOpsPlanner`): every few turns, the
+- **Automation (211 A, 230 C, 231 A, 233 A, 235 A, 183 A):** Auto Salvage (`Empire.AutoSalvage`, saved) runs the
+  player's salvage on the AI's planner (`SalvageOpsPlanner`): every few turns, the
   closest systems first, derelicts with a fifth of their turns left or more, recovering ships stronger than any of
   their role it can build; at most one ship built a run, up to ceil(planets / 5) clamped to 1-10 built or queued
   (Gilad, 2026-10-31; 413 A; 1-5 until then); no call-off while it is on. A queued ship whose orders all end stays

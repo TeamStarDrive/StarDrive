@@ -57,7 +57,6 @@ namespace Ship_Game.AI
         RemnantDefendPortal,
         MiningOps,
         RemnantHelpEmpire,
-        SalvageOps, // no goal has it, kept so the types after it keep their saved values
         SalvageDerelict,
         DismantleOrbital,
         DeliverRefund,

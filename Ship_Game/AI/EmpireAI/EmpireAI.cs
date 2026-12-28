@@ -479,18 +479,6 @@ namespace Ship_Game.AI
             }
         }
 
-        // a salvage station a save still holds on order is never built: its queue item is canceled and a constructor on its way scrapped
-        public void CancelSalvageStationBuilds()
-        {
-            Goal[] builds = GoalsList.Filter(g => g is BuildOrbital && g.ToBuild?.IsSalvageStation == true);
-            for (int i = 0; i < builds.Length; ++i)
-            {
-                builds[i].FinishedShip?.AI.OrderScrapShip();
-                builds[i].PlanetBuildingAt?.Construction.Cancel(builds[i]);
-                RemoveGoal(builds[i]);
-            }
-        }
-
         public IReadOnlyList<Goal> SearchForGoals(GoalType type)
         {
             var goals = new Array<Goal>();

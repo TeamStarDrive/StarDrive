@@ -562,7 +562,7 @@ namespace Ship_Game.AI
 
             public void UnRegisterTrade(Ship freighter)
             {
-                ExportFrom?.RemoveFromOutgoingFreighterList(freighter, Goods);
+                ExportFrom.RemoveFromOutgoingFreighterList(freighter, Goods);
                 if (SupplyingPlanet)
                     ImportTo.RemoveFromIncomingFreighterList(freighter, Goods);
             }
@@ -624,7 +624,6 @@ namespace Ship_Game.AI
             MiningStationNotOpsOwner = 48,
             SupplyReturnHome = 49,
             LandOnPirateBase = 50,
-            PickupGoodsFromStation = 51, // no goal has it, kept so saves holding it load without an error
             DeliverRefund = 52
         }
     }

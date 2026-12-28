@@ -146,7 +146,7 @@ namespace Ship_Game
         [StarData] public bool AutoResearch;
         [StarData] public bool AutoBuildResearchStations;
         [StarData] public bool AutoBuildMiningStations;
-        [StarData("AutoBuildSalvageStations")] public bool AutoSalvage;
+        [StarData] public bool AutoSalvage;
         [StarData] public int TotalScore;
         [StarData] public float TechScore;
         [StarData] public float ExpansionScore;
@@ -1474,7 +1474,6 @@ namespace Ship_Game
         {
             Universe = us;
             EmpireShips.UpdatePublicLists();
-            EndSalvageStationWork();
             Research.UpdateNetResearch();
 
             UpdateNetPlanetIncomes();
@@ -1490,28 +1489,6 @@ namespace Ship_Game
             UpdateMaxColonyValues();
             CalcWeightedCenter(calcNow: true);
             AI.RunEconomicPlanner(fromSave: true);
-        }
-
-        // a save with salvage stations at work: they leave the designs it can build, hauls from them are called off, a freighter that loaded keeping its cargo for trade, their builds are canceled, and an AI empire scraps its stations
-        void EndSalvageStationWork()
-        {
-            bool removed = false;
-            foreach (IShipDesign design in ShipsWeCanBuildSnapshot.Concat(SpaceStationsWeCanBuildSnapshot))
-                if (design.IsSalvageStation)
-                    removed |= RemoveBuildableShip(design);
-            if (removed)
-                UpdateBestOrbitals();
-
-            var ships = OwnedShips;
-            for (int i = 0; i < ships.Count; ++i)
-            {
-                Ship ship = ships[i];
-                if (ship.AI.OrderQueue.Any(g => g.Trade is { ExportFrom: null, TargetStation: null }))
-                    ship.AI.CancelTradePlan(FindNearestRallyPoint(ship.Position));
-                else if (ship.IsSalvageStation && !isPlayer && !IsFaction && !ship.Dismantling)
-                    AI.AddGoal(new DismantleOrbital(ship, this));
-            }
-            AI.CancelSalvageStationBuilds();
         }
 
         public void UpdateMilitaryStrengths()

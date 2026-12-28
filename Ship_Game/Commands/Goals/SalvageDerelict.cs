@@ -26,8 +26,6 @@ namespace Ship_Game.Commands.Goals
         [StarData] public Ship Platform;
         // the salvage ship's mission it joined, which holds one of the ship's units for it; none for the pirates' order of a platform they boarded
         [StarData] public SalvageMission Mission { get; private set; }
-        // placed for a salvage ship's mission, or for a platform pirates boarded; an order saved with a salvage station's work, or a salvage ship of its own, ends on load
-        [StarData] bool Pooled;
         // its platform stripped the derelict empty
         [StarData] public bool Emptied { get; private set; }
         // the Salvage button's second click called the order off while its platform stood
@@ -91,7 +89,6 @@ namespace Ship_Game.Commands.Goals
 
         public SalvageDerelict(Empire owner, Derelict derelict, bool recover = false) : this(owner)
         {
-            Pooled = true;
             DerelictId = derelict.Id;
             Recovering = recover;
             Techs = derelict.Techs;
@@ -106,7 +103,6 @@ namespace Ship_Game.Commands.Goals
         // the pirates' order for a salvage platform they boarded: a recovery of the derelict its owner's order worked, from its start
         SalvageDerelict(Empire pirates, SalvageDerelict held, Ship platform) : this(pirates)
         {
-            Pooled = true;
             DerelictId = held.DerelictId;
             Recovering = true;
             Techs = held.Techs;
@@ -189,7 +185,7 @@ namespace Ship_Game.Commands.Goals
         // on the sim thread: a parked salvage ship's mission with a free unit takes the order while it still waits for one, and the order moves on to its launch at once
         public bool JoinWaiting(SalvageMission mission)
         {
-            if (!Pooled || Mission != null || StepName != nameof(Dispatch) || Derelict is not { CanBeSalvaged: true } d
+            if (Mission != null || StepName != nameof(Dispatch) || Derelict is not { CanBeSalvaged: true } d
                 || d.Claimant != null && d.Claimant != Owner || OrderOf(Owner, d) != this)
                 return false;
             Mission = mission;
@@ -263,11 +259,9 @@ namespace Ship_Game.Commands.Goals
         bool Stands => Owner.Universe.P.SalvageOps
                        && (Finished || RecoverySucceeded || Derelict is { CanBeSalvaged: true } d && (d.Claimant == null || d.Claimant == Owner));
 
-        // an order of an old save ends; one whose mission is over ends, the player told of a lost salvage ship unless the roll succeeded, as the ship still comes, but one whose ship was lost before its platform's work was over starts again, unless on automatic where the planner would stay out; one that no longer stands ends, the player told when a rival claimed its derelict first, or it sank before the claim
+        // an order whose mission is over ends, the player told of a lost salvage ship unless the roll succeeded, as the ship still comes, but one whose ship was lost before its platform's work was over starts again, unless on automatic where the planner would stay out; one that no longer stands ends, the player told when a rival claimed its derelict first, or it sank before the claim
         protected override GoalStep? PreEvaluate()
         {
-            if (!Pooled)
-                return GoalStep.GoalFailed;
             if (Mission is { Over: true } mission)
             {
                 if (mission.ShipLost && !RecoverySucceeded)

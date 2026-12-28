@@ -30,7 +30,7 @@ namespace UnitTests.Ships;
 /// back. With no safe colony its hold is paid as credits. Its orders done, it brings home what it holds and waits in
 /// orbit at the colony it last unloaded at, though another be nearer, or, never unloaded, at the nearest safe colony,
 /// a ship like any other. A queued salvage ship refitted to another design ends its mission once built, untold. A
-/// mission flying out survives a save, and an order saved with a salvage station's work ends on load. The derelicts
+/// mission flying out survives a save. The derelicts
 /// window counts the player's salvage ships at work and idle, pauses the game, and reads the goals as it opens and
 /// once a click in it has reached the sim thread. On its way to unload, the ship takes no right-click order and joins
 /// no fleet. Flown out, it parks once its move has stopped it at its site; pushed off its spot it flies back still
@@ -1097,28 +1097,6 @@ public class SalvageMissionTests : SalvageOrderTest
         AssertEqual(0, Notes.GetNotificationsAtomic().Length, "telling of no salvage ship lost");
         Assert.IsTrue(built.Active && built.CanBeScrapped && !built.WorksForSalvage, "and is a ship like any other");
         Assert.IsNull(d.Claimant, "the derelict left unclaimed");
-    }
-
-    [TestMethod]
-    public void AnOrderSavedWithAStationsWorkEndsOnLoad()
-    {
-        Derelict d = Forms(Wreck);
-        Ship constructor = SpawnShip(Constructor, Player, Wreck + new Vector2(5_000f, 0));
-        Player.AI.AddGoal(new SalvageDerelict(Player) { DerelictId = d.Id, FinishedShip = constructor }); // as one saved before salvage ships
-        RunObjectsSim(TestSimStep); // a ship joins its empire's list, which the save writes, on an objects update
-
-        UState.StarDate = 1001f; // the loader needs a stardate past 1000
-        SavedGame save = Universe.Save("UnitTest.SalvageMission", throwOnError: true);
-        UniverseScreen loaded = LoadSave(save.SaveFile);
-        Assert.IsNotNull(loaded, "setup: the save loads");
-
-        Empire player = loaded.UState.Player;
-        SalvageDerelict order = player.AI.FindGoals<SalvageDerelict>().Single();
-        Ship loadedConstructor = loaded.UState.Objects.FindShip(constructor.Id);
-        Assert.IsTrue(order.Derelict != null && loadedConstructor != null, "setup: with its derelict still there to work, and its constructor");
-        order.Evaluate();
-        Assert.IsFalse(player.AI.HasGoal(order), "it ends");
-        Assert.IsTrue(loadedConstructor.ScuttleTimer > 0f && !loadedConstructor.Active, "and scuttles its constructor at once");
     }
 
     [TestMethod]
