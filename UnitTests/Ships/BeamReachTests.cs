@@ -101,6 +101,20 @@ public class BeamReachTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ABeamThatTracksOneShipStillLooksPastItsMainTargetToTheNextOne()
+    {
+        (Ship ship, Weapon laser, float range) = BeamShip();
+        ship.Level = 0;
+        ship.TrackingPower = 0;
+        Ship main = EnemyAt(laser, RangeCheckEdge(laser, range));
+        Ship next = SpawnShip("TEST_Vulcan Scout", Enemy, laser.BeamMuzzle + new Vector2(300f, -(range - 400f)));
+        Assert.IsTrue(NoModuleInReach(main, laser, range), "setup: nothing of the main target is in reach");
+        Assert.IsTrue(next.Modules.All(m => m.Position.Distance(laser.BeamMuzzle) < range), "setup: the next enemy is in reach");
+        Assert.IsTrue(Fire(laser, main, main, next), "the main target, first of the tracked ships, does not use up the one it may track");
+        AssertEqual(next, ((ShipModule)laser.FireTarget).GetParent());
+    }
+
+    [TestMethod]
     public void ABeamHoldsFireWhenItsTargetMovesOutOfReach()
     {
         (_, Weapon laser, float range) = BeamShip();
@@ -123,10 +137,10 @@ public class BeamReachTests : StarDriveTest
 
         MoveTo(enemy, laser.BeamMuzzle + new Vector2(0f, -(range - 400f)));
         float time = TestSimStep.FixedTime;
-        for (; time < Weapon.OutOfReachRecheckSeconds - 0.05f; time += TestSimStep.FixedTime)
+        for (; time < Weapon.OutOfReachRecheckTimer - 0.05f; time += TestSimStep.FixedTime)
             Assert.IsFalse(Fire(laser, enemy), $"at {time:0.00}s the beam has not looked at that ship again");
         bool fired = false;
-        for (; time < Weapon.OutOfReachRecheckSeconds + 0.25f && !fired; time += TestSimStep.FixedTime)
+        for (; time < Weapon.OutOfReachRecheckTimer + 0.25f && !fired; time += TestSimStep.FixedTime)
             fired = Fire(laser, enemy);
         Assert.IsTrue(fired, "once that while is over it looks again and fires");
     }

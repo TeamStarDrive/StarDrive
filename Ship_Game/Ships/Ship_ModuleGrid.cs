@@ -982,7 +982,8 @@ namespace Ship_Game.Ships
                 if (!m.Active)
                     continue;
                 float sqDist = muzzle.SqDist(m.Position);
-                if (sqDist < sqReach || (m.ShieldsAreActive && sqDist < (reach + m.ShieldHitRadius)*(reach + m.ShieldHitRadius)))
+                float bubble = reach + m.ShieldHitRadius;
+                if (sqDist < sqReach || (m.ShieldsAreActive && sqDist < bubble*bubble))
                     modules[count++] = m;
             }
             return PickRandomModule(modules, count, level);
