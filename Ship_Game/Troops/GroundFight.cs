@@ -594,9 +594,11 @@ namespace Ship_Game
                 UpdateBuildings(planet, dt);
 
             RemoveDeadTroops(planet);
-            LaunchFallenBack(planet);
+            bool fight = HasFight(planet);
+            if (fight && LaunchFallenBack(planet))
+                fight = HasFight(planet);
             (field.Record ??= GroundFightRecord.Start(planet)).Advance(planet, dt);
-            if (!HasFight(planet) && !comingIn && field.ShotsInFlight == null)
+            if (!fight && !comingIn && field.ShotsInFlight == null)
                 EndFight(planet);
             return true;
         }
@@ -624,15 +626,20 @@ namespace Ship_Game
                 troop.FallingBack = true;
         }
 
-        static void LaunchFallenBack(Planet planet)
+        static bool LaunchFallenBack(Planet planet)
         {
+            bool launched = false;
             Array<Troop> troops = planet.Troops.FieldTroops;
             for (int i = troops.Count - 1; i >= 0; --i)
             {
                 Troop troop = troops[i];
                 if (troop.FallingBack && AllInStaging(troop))
+                {
                     troop.LaunchFallenBack();
+                    launched = true;
+                }
             }
+            return launched;
         }
 
         static bool AllInStaging(Troop troop)

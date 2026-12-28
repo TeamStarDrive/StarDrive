@@ -713,6 +713,32 @@ public class GroundRetreatTests : StarDriveTest
     }
 
     [TestMethod]
+    public void ASquadReachingTheStagingAreaAsItsLastFoeDiesStays()
+    {
+        AddGun();
+        Troop defender = Defender();
+        Troop attackers = Attacker(0.2f);
+        Tick();
+        Assert.IsTrue(attackers.FallingBack, "setup: an attacker falling back");
+        foreach (TroopUnit unit in attackers.Units)
+            unit.X = GroundFight.StagingWidth + 0.01f;
+        for (int u = 1; u < defender.Units.Count; ++u)
+            defender.Units[u].HP = 0f;
+        Target.Troops.Field.ShotsInFlight = new()
+        {
+            new GroundShotInFlight
+            {
+                Owner = Player, ShooterTroop = attackers, ShooterUnit = attackers.Units[0], TargetUnit = defender.Units[0],
+                Weapon = Gun, Damage = 10_000f, Hit = true, TimeLeft = 0.01f, FlightTime = 1f,
+            },
+        };
+        Tick();
+        Assert.IsTrue(defender.IsDead, "setup: its shot kills its last foe at the start of the tick");
+        Assert.IsTrue(Target.Troops.Contains(attackers), "its units reach the staging area as its last foe dies, and it stays (3597)");
+        Assert.IsFalse(attackers.FallingBack, "with the fight over it no longer falls back");
+    }
+
+    [TestMethod]
     public void FallingBackAndANeverShareAreSaved()
     {
         AddHomeWorldToEmpire(new Vector2(600_000), Player);
