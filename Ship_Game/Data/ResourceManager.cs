@@ -1927,7 +1927,8 @@ namespace Ship_Game
             if (template == null)
                 throw new NullReferenceException(nameof(template));
             Building newB = template.Clone();
-            newB.CalcMilitaryStrength(p);
+            if (p != null)
+                newB.UpdateOffense(p);
             return newB;
         }
 

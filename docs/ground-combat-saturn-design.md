@@ -467,8 +467,9 @@ A tech unlocks pieces as it unlocks ground weapons:
 - An AI colony, or a player's with the governor's ground defense on, builds the combat building that scores the most
   for its cost among those whose upkeep fits the colony's ground defense budget, one at a time: its ground strength by
   the formula at full health, its planetary shield strength, 20 for each point of its intercept chance, 50 if it
-  trains infantry, its defense ships by role and a tenth of its space weapon's offense, the score of before phase 3
-  with its new parts (3929). The Ion Cannon costs 0.2 a turn, where it cost nothing and so always fit (3930).
+  trains infantry, its defense ships by role and a tenth of its space weapon's offense, the score of before phase 3 with
+  its new parts (3929), each scored for that colony as it picks, and the one it scraps the same way (3942). The Ion
+  Cannon costs 0.2 a turn, where it cost nothing and so always fit (3930).
 - Only vehicle weapons fit a building slot (3113, 3150). Each empire sets each slot number for all its combat
   buildings; a building with two slots fires slots 1 and 2 (2904). There are as many slots as the game's largest
   building has weapon slots, at most five, 4 in vanilla, the Capital City's and the Planet Fortification's (3534); a
@@ -2052,6 +2053,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3938 | A: in the tactical view, the Land button's tooltip opens Landing and the Bombard button's Bombardment, as Land All's and Bombard All's do, the reasons Land is grayed out and what a bomb does being there; Launch and the panel's arrows still open The Tactical View. Land's and Land All's tooltips say a squad below its Attacking share lands only on your own planets, where they named an ally's too, on which no squad lands since 3924. Over B, all four opening The Tactical View (2026-12-28). |
 | 3939 | A: Weapons and Armor, at 4,431 characters past the 3,900 an entry holds, splits: its Bursts and Beams sections move to a new Bursts and Beams after it, with a lead of its own and the bursts in two, Bursts and Who a burst spares; Weapons and Armor's lead points to it and Ground Combat lists it. Amends 3874. Over B, trimming Weapons and Armor to 3,900 (2026-12-28). |
 | 3941 | Gilad: phase 6 goes into `saturn-1.70` by pull request now, its galaxy probe (4c) closed after three runs; what 4c left to weigh, with a count of the combat buildings the AI builds to check 3929, waits until after Saturn's release prep (2026-12-28). |
+| 3942 | B: phase 6's review found that 3929's score never reached the AI's pick: a colony ranked the shared building templates, which no score was written to, as only the copy of a building it built was scored, and so took the first combat building it had unlocked whose upkeep fit; and the colony screen's build list wrote a hovered building's score into the shared template. A colony now scores each combat building for itself as it picks one and as it scraps one, and the saved score is gone. Jupiter's `main` has the same flaw and gets the fix later; over A, in fixes_82 now (Gilad, 2026-12-28). |
 
 ## How ground combat worked before Saturn
 
@@ -3127,8 +3129,10 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   they ask, against 67%, higher in 16 galaxies of 20, and winning as often as before, 83% of those that land; its
   landing craft were shot down 1.9% of the time, against the second run's 2.3% over all 20 galaxies, its planets held
   27% of their defenses, against 33%, and its empires went to war as often, all within chance, so whether it now builds
-  those buildings is left to a count of them. Against Jupiter's `main` nothing differs beyond chance. What 4c left to
-  weigh waits until after the release prep (3941), under [After the release prep](#after-the-release-prep).
+  those buildings is left to a count of them. The review of phase 6 then found that the score had not reached the AI's
+  pick at all, which ranked the shared building templates that no score was written to, so the run could not show it
+  (3942). Against Jupiter's `main` nothing differs beyond chance. What 4c left to weigh waits until after the release
+  prep (3941), under [After the release prep](#after-the-release-prep).
 - [x] **4d. Performance** (3561), the phase 5 PR review's notes, on a full field of 35 squads a side, timed by
   `GroundFightPerformanceTests` (3870) and left as they are, none costing enough to change (3869):
   - Ground weapons and pieces looked up by name for every unit every tick (`Troop.SpeedOf`, `UnitWeapon`,
@@ -3204,8 +3208,8 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
 What phase 6's galaxy probe (4c) left to weigh, after Saturn's release prep (3941), each fix its own decision:
 
 - [ ] A count of the combat buildings each AI empire builds, by building, in the probe's census, to see whether it now
-  builds the Planet Fortification, the Planetary Shield, the Military Outpost and the Bunker (3929), which the third
-  run's shot-down share and defenses could not tell.
+  builds the Planet Fortification, the Planetary Shield, the Military Outpost and the Bunker (3929, 3942), which the
+  third run, before 3942, could not show.
 - [ ] The average AP resist of the enemies met, which the building picks and the reference enemies compare with: the
   share of the vehicles met whose resist is below a weapon's level would be closer (3438).
 - [ ] The AI's `LeastTroopStrengthOffEnemyPlanets` of 40, now buying three squads (3276).

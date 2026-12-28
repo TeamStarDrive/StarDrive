@@ -690,8 +690,8 @@ namespace Ship_Game
             string selectionText = MultiLineFormat(selectedBuilding.DescriptionText);
             batch.DrawString(TextFont, selectionText, bCursor, color);
             bCursor.Y += TextFont.MeasureString(selectionText).Y + Font20.LineSpacing;
-            if (selectedBuilding.IsWeapon)
-                selectedBuilding.CalcMilitaryStrength(P); // So the building will have TheWeapon for stats
+            if (selectedBuilding.IsWeapon && selectedBuilding.Offense == 0f)
+                selectedBuilding.UpdateOffense(P);
 
             DrawSelectedBuildingInfo(ref bCursor, batch, TextFont, P.Owner, P.Fertility, P.MineralRichness, P.Category, P.Level, selectedBuilding);
         }

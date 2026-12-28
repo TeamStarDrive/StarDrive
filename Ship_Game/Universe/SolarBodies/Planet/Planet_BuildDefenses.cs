@@ -578,7 +578,7 @@ namespace Ship_Game
             }
         }
 
-        void TryBuildMilitaryBuilding(float budget)
+        internal void TryBuildMilitaryBuilding(float budget)
         {
             if (FreeHabitableTiles == 0)
                 return;
@@ -587,14 +587,14 @@ namespace Ship_Game
             if (HasBlueprints)
             {
                 best = BuildingsCanBuild.FindMaxFiltered(b => b.IsMilitary && RequiredInBlueprints(b) && b.ActualMaintenance(this) <= budget,
-                                                         b => b.CostEffectiveness);
+                                                         b => b.CostEffectivenessAt(this));
             }
 
             if (best == null)
             {
                 if (!HasExclusiveBlueprints && (!OwnerIsPlayer || GovGroundDefense))
                     best = BuildingsCanBuild.FindMaxFiltered(b => b.IsMilitary && b.ActualMaintenance(this) <= budget,
-                                                             b => b.CostEffectiveness);
+                                                             b => b.CostEffectivenessAt(this));
             }
 
             if (best != null)
@@ -611,12 +611,12 @@ namespace Ship_Game
             {
                 weakest = BuildingList.FindMinFiltered(b => b.IsMilitary && b.Scrappable
                                                             && !(b.IsPlayerAdded && PlayerBuiltIsProtected) && !RequiredInBlueprints(b),
-                                                       b => b.CostEffectiveness);
+                                                       b => b.CostEffectivenessAt(this));
             }
 
             if (weakest == null)
                 weakest = BuildingList.FindMinFiltered(b => b.IsMilitary && b.Scrappable && !(b.IsPlayerAdded && PlayerBuiltIsProtected),
-                                                       b => b.CostEffectiveness);
+                                                       b => b.CostEffectivenessAt(this));
 
             if (weakest == null)
                 return false;

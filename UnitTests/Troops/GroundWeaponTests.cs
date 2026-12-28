@@ -36,7 +36,7 @@ public class GroundWeaponTests : StarDriveTest
         FieldSetup.GiveHarmlessReferenceEnemies(Player);
     }
 
-    Building TestBuilding;
+    readonly Array<Building> TestBuildings = new();
 
     [TestCleanup]
     public void RemoveTestWeapons()
@@ -45,28 +45,52 @@ public class GroundWeaponTests : StarDriveTest
         ResourceManager.RemoveGroundWeaponForTesting(Cannon);
         ResourceManager.RemoveGroundGearForTesting(Piece);
         FieldSetup.RemoveHarmlessReferenceGun();
-        if (TestBuilding != null)
-            ResourceManager.RemoveBuildingForTesting(TestBuilding);
+        for (int i = TestBuildings.Count - 1; i >= 0; --i)
+            ResourceManager.RemoveBuildingForTesting(TestBuildings[i]);
+    }
+
+    Building AddGroundDefense(string name, float interceptChance, float shield)
+    {
+        Building b = ResourceManager.GetBuildingTemplate("Bunker").Clone();
+        b.Name = name;
+        b.InterceptChance = interceptChance;
+        b.PlanetaryShieldStrengthAdded = shield;
+        b.Maintenance = 0f;
+        TestBuildings.Add(ResourceManager.AddBuildingForTesting(b));
+        return b;
     }
 
     [TestMethod]
     public void TheAIRatesACombatBuildingByItsGroundStrengthShieldAndInterceptionAsWellAsItsSpaceWeapon()
     {
-        TestBuilding = ResourceManager.GetBuildingTemplate("Bunker").Clone();
-        TestBuilding.Name = "TEST_GroundDefense";
-        TestBuilding.InterceptChance = 0f;
-        TestBuilding.PlanetaryShieldStrengthAdded = 0f;
-        ResourceManager.AddBuildingForTesting(TestBuilding);
-        Assert.IsTrue(TestBuilding.IsMilitary && !TestBuilding.IsWeapon, "setup: a combat building with no space weapon");
-        float Rated() => ResourceManager.CreateBuilding(Homeworld, TestBuilding).MilitaryStrength;
+        Building defense = AddGroundDefense("TEST_GroundDefense", 0f, 0f);
+        Assert.IsTrue(defense.IsMilitary && !defense.IsWeapon, "setup: a combat building with no space weapon");
+        float Rated() => defense.MilitaryStrengthAt(Homeworld);
 
         float ground = Rated();
         AssertGreaterThan(ground, 0f, "its ground strength rates it, where only a space weapon did (3929)");
-        TestBuilding.InterceptChance = 20f;
+        defense.InterceptChance = 20f;
         float intercepting = Rated();
         AssertGreaterThan(intercepting, ground, "an intercept chance adds to it");
-        TestBuilding.PlanetaryShieldStrengthAdded = 300f;
+        defense.PlanetaryShieldStrengthAdded = 300f;
         AssertGreaterThan(Rated(), intercepting, "and so does a planetary shield");
+    }
+
+    [TestMethod]
+    public void AColonyBuildsTheCombatBuildingThatScoresMostForItsCostNotTheFirstUnlocked()
+    {
+        Building weak = AddGroundDefense("TEST_WeakDefense", 0f, 0f);
+        Building strong = AddGroundDefense("TEST_StrongDefense", 20f, 100_000f);
+        Player.UnlockEmpireBuilding(weak.Name);
+        Player.UnlockEmpireBuilding(strong.Name);
+        Homeworld.GovGroundDefense = true;
+        Homeworld.RefreshBuildingsWeCanBuildHere();
+
+        Homeworld.TryBuildMilitaryBuilding(budget: 1000f);
+
+        Assert.IsTrue(Homeworld.ConstructionQueue.Any(q => q.Building?.Name == strong.Name),
+                      "the shared template is scored for this planet, so the stronger building wins (3929)");
+        Assert.IsFalse(Homeworld.ConstructionQueue.Any(q => q.Building?.Name == weak.Name), "and the first unlocked one is not built");
     }
 
     IWeaponTemplate Picked() => Player.AutomaticBuildingWeapon(0);

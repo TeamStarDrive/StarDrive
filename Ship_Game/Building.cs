@@ -87,7 +87,6 @@ namespace Ship_Game
         // XML Ignore because we load these from XML templates
         [XmlIgnore] public Weapon TheWeapon { get; private set; }
         [XmlIgnore] [StarData] public float Offense { get; private set; }
-        [XmlIgnore] [StarData] public float MilitaryStrength { get; private set; }
         [XmlIgnore] [StarData] public int CurrentNumDefenseShips { get; private set; }
         [XmlIgnore] public bool IsBadCacheResourceBuilding => 
             FoodCache > 0 && PlusFlatFoodAmount == 0 && PlusFoodPerColonist == 0 
@@ -124,7 +123,7 @@ namespace Ship_Game
         [XmlIgnore] public SubTexture IconTex      => ResourceManager.Texture($"Buildings/icon_{Icon}_48x48");
         [XmlIgnore] public SubTexture IconTex64    => ResourceManager.Texture($"Buildings/icon_{Icon}_64x64");
         [XmlIgnore] public string IconPath64       => $"Buildings/icon_{Icon}_64x64";
-        [XmlIgnore] public float CostEffectiveness => MilitaryStrength / Cost.LowerBound(0.1f);
+        public float CostEffectivenessAt(Planet p) => MilitaryStrengthAt(p) / Cost.LowerBound(0.1f);
         [XmlIgnore] public bool HasLaunchedAllDefenseShips => CurrentNumDefenseShips <= 0;
         [XmlIgnore] private float DefenseShipStrength;
         [XmlIgnore] public float SpaceRange = 20000f;
@@ -613,7 +612,7 @@ namespace Ship_Game
             return where != null;
         }
 
-        public void CalcMilitaryStrength(Planet p)
+        public float MilitaryStrengthAt(Planet p)
         {
             float score = 0f;
             if (IsMilitary)
@@ -626,10 +625,9 @@ namespace Ship_Game
                 score += DefenseShipScore();
             }
 
-            if (IsWeapon && Offense == 0f)
-                UpdateOffense(p);
-
-            MilitaryStrength = score + Offense * 0.1f;
+            if (IsWeapon && ResourceManager.GetWeaponTemplate(Weapon, out IWeaponTemplate t))
+                score += t.CalculateOffense(null) * (p?.Level ?? 0) * 0.1f;
+            return score;
         }
 
         float DefenseShipScore()
