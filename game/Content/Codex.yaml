@@ -123,6 +123,8 @@
     -
       UID: expansion_deep_space_building
     -
+      UID: expansion_orbital_habitats
+    -
       UID: expansion_subspace_projectors
     -
       UID: expansion_terraforming
@@ -168,13 +170,40 @@
         -
           UID: ground_combat_landing
         -
+          UID: ground_combat_air_defense
+        -
           UID: ground_combat_squads
         -
+          UID: ground_combat_weapons
+        -
+          UID: ground_combat_bursts_beams
+        -
+          UID: ground_combat_equipment
+        -
+          UID: ground_combat_tactical_view
+        -
           UID: ground_combat_battle
+        -
+          UID: ground_combat_fighting
+        -
+          UID: ground_combat_buildings
+        -
+          UID: ground_combat_falling_back
         -
           UID: ground_combat_taking
         -
           UID: ground_combat_bombardment
+        -
+          UID: ground_combat_armory
+          Children:
+            -
+              UID: ground_combat_troop_designs
+            -
+              UID: ground_combat_building_weapons
+            -
+              UID: ground_combat_troop_doctrine
+            -
+              UID: ground_combat_resolve
     -
       UID: warfare_fighter_bays
     -
@@ -212,6 +241,8 @@
       UID: warfare_ship_experience
     -
       UID: warfare_capturing_ships
+    -
+      UID: warfare_boarding_fight
 -
   UID: diplomacy
   Children:

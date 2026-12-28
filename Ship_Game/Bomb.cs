@@ -20,6 +20,7 @@ namespace Ship_Game
         public readonly int TroopDamageMax;
         public readonly int HardDamageMin;
         public readonly int HardDamageMax;
+        public readonly float PlanetDamage;
         public readonly float PopKilled;
         public readonly float FertilityDamage;
         public readonly string SpecialAction;
@@ -36,6 +37,11 @@ namespace Ship_Game
         // BombList.RemoveAt — keeps BombList mutation single-threaded relative
         // to the main-thread DrawBombs reader.
         public bool Dead { get; private set; }
+
+        public const float DefaultBurstRadius = 5f;
+        public float BurstRadius => BurstRadiusOf(Weapon);
+        public static float BurstRadiusOf(IWeaponTemplate bomb) => bomb.ExplosionRadius > 0f ? bomb.ExplosionRadius : DefaultBurstRadius;
+        public float HitChance => ((85 + ShipLevel) * ShipHealthPercent).Clamped(10, 100);
 
         public Bomb(Vector3 position, Empire empire, string weaponName, int shipLevel, float shipHealthPercent)
         {
@@ -56,6 +62,7 @@ namespace Ship_Game
             TroopDamageMax = Weapon.BombTroopDamageMax;
             HardDamageMin  = Weapon.BombHardDamageMin;
             HardDamageMax  = Weapon.BombHardDamageMax;
+            PlanetDamage   = Weapon.BombPlanetDamage;
             PopKilled      = Weapon.BombPopulationKillPerHit;
             FertilityDamage = Weapon.FertilityDamage;
             SpecialAction   = Weapon.HardCodedAction;
@@ -84,10 +91,7 @@ namespace Ship_Game
         public void PlayCombatScreenEffects(Planet planet, OrbitalDrop od)
         {
             if (Owner.Universe.Screen.IsViewingCombatScreen(planet))
-            {
-                if (Owner.Universe.Screen.workersPanel is CombatScreen cs)
-                    cs.PlayBombImpact(od.TargetTile);
-            }
+                Owner.Universe.Screen.QueueBombImpact(planet, od.TargetTile, od.OnField, od.FieldSpot, BurstRadius);
             else
                 SurfaceImpactEffects(); // If viewing the planet from space
         }

@@ -5,6 +5,7 @@
 
   <UID>Hypervelocity Rifle</UID>
   <NameIndex>7315</NameIndex>
+  <GroundDescriptionIndex>7683</GroundDescriptionIndex>
   <GroundDamageSoft>13</GroundDamageSoft>
   <GroundDamageHard>28</GroundDamageHard>
   <HitChance>55</HitChance>

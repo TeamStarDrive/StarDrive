@@ -133,6 +133,7 @@
     <Compile Include="Ship_Game\Debug\Page\KeptFleetsDebug.cs" />
     <Compile Include="Ship_Game\Empire_Espionage.cs" />
     <Compile Include="Ship_Game\Empire_Find.cs" />
+    <Compile Include="Ship_Game\Empire_ChainLightning.cs" />
     <Compile Include="Ship_Game\Empire_Patrols.cs" />
     <Compile Include="Ship_Game\Espionage\Espionage.cs" />
     <Compile Include="Ship_Game\Espionage\InfiltrationOpsCounterEspionage.cs" />
@@ -220,6 +221,7 @@
     <Compile Include="Ship_Game\Empire_ShipsWeCanBuild.cs" />
     <Compile Include="Ship_Game\Empire_TroopDesigns.cs" />
     <Compile Include="Ship_Game\Empire_TroopDoctrine.cs" />
+    <Compile Include="Ship_Game\Empire_GroundRating.cs" />
     <Compile Include="Ship_Game\Empire_BuildingWeapons.cs" />
     <Compile Include="Ship_Game\Empire_TroopRefits.cs" />
     <Compile Include="Ship_Game\ExtensionMethods\CollectionExclude.cs" />
@@ -358,6 +360,7 @@
     <Compile Include="Ship_Game\Graphics\Particles\ParticleVertexBufferShared.cs" />
     <Compile Include="Ship_Game\Graphics\RenderStates.cs" />
     <Compile Include="Ship_Game\Graphics\LightPillarRenderer.cs" />
+    <Compile Include="Ship_Game\Graphics\ChainLightningRenderer.cs" />
     <Compile Include="Ship_Game\Graphics\FluorescentLight.cs" />
     <Compile Include="Ship_Game\Graphics\MemoryPressure.cs" />
     <Compile Include="Ship_Game\Graphics\RenderTargets.cs" />
@@ -494,6 +497,7 @@
     <Compile Include="Ship_Game\Commands\Goals\FleetRequisition.cs" />
     <Compile Include="Ship_Game\Data\Mesh\MeshExporter.cs" />
     <Compile Include="Ship_Game\Data\Mesh\MeshInterface.cs" />
+    <Compile Include="Ship_Game\Data\Mesh\HullPaint.cs" />
     <Compile Include="Ship_Game\Data\Mesh\HullPaintLift.cs" />
     <Compile Include="Ship_Game\Data\Mesh\MeshImporter.cs" />
     <Compile Include="Ship_Game\Data\Mesh\SunBurnStubs.cs" />
@@ -562,11 +566,14 @@
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\ColonyScreen_Update.cs" />
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\ColonySlider.cs" />
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\ColonySliderGroup.cs" />
+    <Compile Include="Ship_Game\GameScreens\ColonyScreen\ColonySquadListItem.cs" />
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\ConstructionQueueScrollListItem.cs" />
     <Compile Include="Ship_Game\GameScreens\ColonyScreen\GovernorDetailsComponent.cs" />
+    <Compile Include="Ship_Game\GameScreens\ColonyScreen\GroundBattleView.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatAssetListItem.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatBomberListItem.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatSquadListItem.cs" />
+    <Compile Include="Ship_Game\GameScreens\SquadStrengthLabels.cs" />
     <Compile Include="Ship_Game\GameScreens\DiplomacyScreen\DiplomacyOffersComponent.cs" />
     <Compile Include="Ship_Game\GameScreens\Espionage\AgentsPanel.cs" />
     <Compile Include="Ship_Game\GameScreens\Espionage\DossierPanel.cs" />
@@ -640,6 +647,7 @@
     <Compile Include="Ship_Game\Ships\ShipEngines.cs" />
     <Compile Include="Ship_Game\Ships\Ship_ProjectorInfluence.cs" />
     <Compile Include="Ship_Game\Ships\Ship_Troop.cs" />
+    <Compile Include="Ship_Game\Ships\Ship_BoardingFight.cs" />
     <Compile Include="Ship_Game\Ships\Ship_Warp.cs" />
     <Compile Include="Ship_Game\Ships\SupplyShuttles.cs" />
     <Compile Include="Ship_Game\Ships\Ship_Trade.cs" />
@@ -871,8 +879,11 @@
     <Compile Include="Ship_Game\Troops\TroopModuleChoice.cs" />
     <Compile Include="Ship_Game\Troops\TroopPaint.cs" />
     <Compile Include="Ship_Game\Troops\GroundFight.cs" />
+    <Compile Include="Ship_Game\Troops\AirDefense.cs" />
     <Compile Include="Ship_Game\Troops\GroundField.cs" />
+    <Compile Include="Ship_Game\Troops\GroundFightRecord.cs" />
     <Compile Include="Ship_Game\Troops\GroundForcesMet.cs" />
+    <Compile Include="Ship_Game\Troops\ReferenceFight.cs" />
     <Compile Include="Ship_Game\Troops\TileSquads.cs" />
     <Compile Include="Ship_Game\Troops\GroundGear.cs" />
     <Compile Include="Ship_Game\Gameplay\Asteroid.cs" />
@@ -884,6 +895,7 @@
     <Compile Include="Ship_Game\SortButton.cs" />
     <Compile Include="Ship_Game\Universe\EmpireUIOverlay.cs" />
     <Compile Include="Ship_Game\Beam.cs" />
+    <Compile Include="Ship_Game\ChainBeam.cs" />
     <Compile Include="Ship_Game\StoryAndEvents\History.cs" />
     <Compile Include="Ship_Game\Universe\SolarBodies\PlanetListScreen.cs" />
     <Compile Include="Ship_Game\Universe\SolarBodies\PlanetScreen.cs" />
@@ -922,7 +934,9 @@
     <Compile Include="Ship_Game\GameScreens\CombatScreen\BattleRumble.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileParticles.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileCrafts.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileShots.cs" />
+    <Compile Include="Ship_Game\GameScreens\CombatScreen\FieldCraftArt.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\ZoomedTileView.cs" />
     <Compile Include="Ship_Game\Universe\Background.cs" />
     <Compile Include="Ship_Game\Utils\SingleGlobalInstance.cs" />
@@ -1025,6 +1039,7 @@
     <Compile Include="Ship_Game\Graphics\Particles\ParticleEmitter.cs" />
     <Compile Include="Ship_Game\StoryAndEvents\MarkovNameGenerator.cs" />
     <Compile Include="Ship_Game\UI\Fonts.cs" />
+    <Compile Include="Ship_Game\UI\UIScale.cs" />
     <Compile Include="Ship_Game\StoryAndEvents\RandomEventManager.cs" />
     <Compile Include="Ship_Game\DropOptions.cs" />
     <Compile Include="Ship_Game\Debug\DebugPrimitives.cs" />

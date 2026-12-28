@@ -17,6 +17,12 @@ namespace Ship_Game.Ships
         public int TroopCount => OurTroops.Count;
 
         float TroopUpdateTimer;
+        float SickbayPointsLeft;
+
+        public const float InfantryHealAboard = 4f / Troop.BaseHPPerStrength;
+        public const float VehicleHealAboard = 10f / Troop.BaseHPPerStrength;
+
+        bool HealsItsFleet => Fleet != null && HealPerTurn >= 1f;
 
         // TRUE once a heal found none of our troops wounded, until a troop arrives, is hurt, levels up or changes sides
         internal bool TroopsAllHealthy { get; private set; }
@@ -116,6 +122,29 @@ namespace Ship_Game.Ships
             return strength;
         }
 
+        public float OurStrengthThatMayLandOn(Planet planet, int maxTroops = int.MaxValue)
+        {
+            float strength = 0;
+            int counted = 0;
+            for (int i = 0; i < OurTroops.Count && counted < maxTroops; ++i)
+            {
+                Troop troop = OurTroops[i];
+                if (troop.MayLandOn(planet))
+                {
+                    strength += troop.Strength;
+                    ++counted;
+                }
+            }
+            return strength;
+        }
+
+        public Troop[] OurTroopsSafeToRead(out int count)
+        {
+            Troop[] items = OurTroops.GetInternalArrayItems();
+            count = Math.Min(OurTroops.Count, items.Length);
+            return items;
+        }
+
         public int NumTroopsRebasingHere
         {
             get
@@ -126,9 +155,60 @@ namespace Ship_Game.Ships
             }
         }
 
-        public void TryLandSingleTroopOnShip(Ship targetShip)
+        public bool HasFreeTroopBay => FreeTroopBays > 0;
+
+        public int FreeTroopBays => Carrier.HasTroopBays ? Math.Max(0, NumWorkingTroopBays() - NumVehicleSquadsAboardOrOut() - NumVehicleSquadsComing()) : 0;
+
+        public bool TakesVehicleSquadNow => Carrier.HasTroopBays && NumVehicleSquadsAboardOrOut() < NumWorkingTroopBays();
+
+        public bool CarriesVehicleSquad => NumVehicleSquadsAboard() > 0;
+
+        int NumWorkingTroopBays()
         {
-            if (GetOurFirstTroop(out Troop first))
+            int working = 0;
+            ShipModule[] bays = Carrier.AllTroopBays;
+            for (int i = 0; i < bays.Length; ++i)
+                if (bays[i].Active)
+                    ++working;
+            return working;
+        }
+
+        int NumVehicleSquadsAboardOrOut()
+        {
+            int vehicles = NumVehicleSquadsAboard();
+            ShipModule[] bays = Carrier.AllTroopBays;
+            for (int i = 0; i < bays.Length; ++i)
+                if (bays[i].TryGetHangarShipActive(out Ship shuttle))
+                    vehicles += shuttle.NumVehicleSquadsAboard();
+            return vehicles;
+        }
+
+        int NumVehicleSquadsComing()
+        {
+            int vehicles = 0;
+            Ship[] ships = Loyalty.EmpireShips.OwnedShips;
+            for (int i = 0; i < ships.Length; ++i)
+            {
+                Ship ship = ships[i];
+                if (ship.AI.State == AIState.RebaseToShip && ship.AI.EscortTarget == this)
+                    vehicles += ship.NumVehicleSquadsAboard();
+            }
+            return vehicles;
+        }
+
+        int NumVehicleSquadsAboard()
+        {
+            int vehicles = 0;
+            var ourTroops = OurTroops.AsSpan();
+            for (int i = 0; i < ourTroops.Length; ++i)
+                if (ourTroops[i] is { IsVehicle: true })
+                    ++vehicles;
+            return vehicles;
+        }
+
+        public void TryLandSingleBoarderOnShip(Ship targetShip)
+        {
+            if (GetOurFirstBoarder(out Troop first))
                 first.LandOnShip(targetShip);
         }
 
@@ -143,6 +223,64 @@ namespace Ship_Game.Ships
             }
             troop = null;
             return false;
+        }
+
+        public bool GetOurFirstBoarder(out Troop troop)
+        {
+            var ourTroops = OurTroops.AsSpan();
+            for (int i = 0; i < ourTroops.Length; ++i)
+            {
+                troop = ourTroops[i];
+                if (troop is { CanBoard: true })
+                    return true;
+            }
+            troop = null;
+            return false;
+        }
+
+        public bool HasOurBoarders => GetOurFirstBoarder(out _);
+
+        public bool GetOurFirstSquadThatMayLandOn(Planet planet, out Troop troop)
+        {
+            var ourTroops = OurTroops.AsSpan();
+            for (int i = 0; i < ourTroops.Length; ++i)
+            {
+                troop = ourTroops[i];
+                if (troop != null && troop.MayLandOn(planet))
+                    return true;
+            }
+            troop = null;
+            return false;
+        }
+
+        public bool HasSquadThatMayLandOn(Planet planet) => GetOurFirstSquadThatMayLandOn(planet, out _);
+
+        public bool AllOurSquadsMayNotLandOn(Planet planet) => HasOurTroops && !HasSquadThatMayLandOn(planet);
+
+        public int NumSquadsThatMayLandOn(Planet planet)
+        {
+            int count = 0;
+            var ourTroops = OurTroops.AsSpan();
+            for (int i = 0; i < ourTroops.Length; ++i)
+                if (ourTroops[i] != null && ourTroops[i].MayLandOn(planet))
+                    ++count;
+            return count;
+        }
+
+        public float GetOurBoardingStrength(int maxBoarders)
+        {
+            float strength = 0;
+            int boarders = 0;
+            var ourTroops = OurTroops.AsSpan();
+            for (int i = 0; i < ourTroops.Length && boarders < maxBoarders; ++i)
+            {
+                if (ourTroops[i] is { CanBoard: true } troop)
+                {
+                    strength += troop.Strength;
+                    ++boarders;
+                }
+            }
+            return strength;
         }
 
         public IReadOnlyList<Troop> GetOurTroops(int maxTroops = 0)
@@ -182,6 +320,12 @@ namespace Ship_Game.Ships
         }
 
         public int LandTroopsOnShip(Ship targetShip, int maxTroopsToLand = 0)
+            => LandOnShip(targetShip, maxTroopsToLand, boardersOnly: false);
+
+        public int LandBoardersOnShip(Ship targetShip, int maxBoardersToLand = 0)
+            => LandOnShip(targetShip, maxBoardersToLand, boardersOnly: true);
+
+        int LandOnShip(Ship targetShip, int maxTroopsToLand, bool boardersOnly)
         {
             int landed = 0;
             // NOTE: Need to create a copy of TroopList here,
@@ -191,6 +335,8 @@ namespace Ship_Game.Ships
             {
                 if (maxTroopsToLand != 0 && landed >= maxTroopsToLand)
                     break;
+                if (boardersOnly && !troopsToLand[i].CanBoard)
+                    continue;
 
                 troopsToLand[i].LandOnShip(targetShip);
                 ++landed;
@@ -236,6 +382,8 @@ namespace Ship_Game.Ships
             {
                 if (maxTroopsToLand != 0 && landed >= maxTroopsToLand)
                     break;
+                if (!troopsToLand[i].MayLandOn(planet))
+                    continue;
 
                 if (troopsToLand[i].TryLandTroop(planet))
                     ++landed;
@@ -373,23 +521,24 @@ namespace Ship_Game.Ships
 
         Ship FindClosestAllyToRebase(Ship ship)
         {
+            bool vehicle = ship.CarriesVehicleSquad;
             ship.AI.ScanForFriendlies(ship, ship.SensorRange);
             return ship.AI.FriendliesNearby.FindMinFiltered(
                 troopShip => troopShip.Carrier.NumTroopsInShipAndInSpace < troopShip.TroopCapacity &&
-                             troopShip.Carrier.HasActiveTroopBays,
+                             troopShip.Carrier.HasActiveTroopBays && (!vehicle || troopShip.HasFreeTroopBay),
                 troopShip => ship.Position.SqDist(troopShip.Position));
         }
         
         void UpdateTroops(FixedSimTime timeSinceLastUpdate)
         {
-            if (OurTroops.Count == 0 && HostileTroops.Count == 0)
+            CalcTroopBoardingDefense();
+            FollowBoardingDefenseMax();
+            if (OurTroops.Count == 0 && HostileTroops.Count == 0 && !HealsItsFleet)
             {
-                TroopBoardingDefense = 0f;
                 TroopUpdateTimer = Universe.P.TurnTimer;
                 return;
             }
 
-            CalcTroopBoardingDefense();
             TroopUpdateTimer -= timeSinceLastUpdate.FixedTime;
             if (TroopUpdateTimer > 0)
                 return;
@@ -405,37 +554,71 @@ namespace Ship_Game.Ships
                 }
             }
 
-            if (HostileTroops.Count > 0) // Combat!!
+            float left = HealTroopsAboard(HealPerTurn);
+            if (left >= 1f && HealsItsFleet)
             {
-                float hostilesAvgLevel = HostileTroops.Sum(t => t.Level) / (float)HostileTroops.Count;
-                float ourAvgLevel      = OurTroops.Count == 0 ? 0 : OurTroops.Sum(t => t.Level) / (float)(OurTroops.Count);
-
-                if (hostilesAvgLevel.Less(ourAvgLevel)) // We attack first 
-                {
-                    TroopCombatDefenseTurn(hostilesAvgLevel);
-                    TroopCombatHostilesAttackingTurn();
-                }
-                else // Hostiles attack first
-                {
-                    TroopCombatHostilesAttackingTurn();
-                    TroopCombatDefenseTurn(hostilesAvgLevel);
-                }
-
-                if (OurTroops.Count == 0 &&
-                    CurrentMechanicalBoardingDefense <= 0f &&
-                    HostileTroops.Count > 0) // enemy troops won:
-                {
-                    LoyaltyChangeFromBoarding(HostileTroops[0].Loyalty);
-                }
+                SickbayPointsLeft = left;
+                Universe.Objects.QueueFleetHeal(this);
             }
-
-            HealTroops(HealPerTurn);
         }
 
-        public void HealTroops(float totalHealPoints)
+        internal void HealFleetSquads()
         {
-            if (InCombat || totalHealPoints < 1 || TroopsAllHealthy)
+            float left = SickbayPointsLeft;
+            SickbayPointsLeft = 0f;
+            if (!Active || TroopsAreBoardingShip || Fleet is not { } fleet)
                 return;
+
+            foreach (Ship ship in fleet.Ships.AsSpan())
+            {
+                if (left < 1f)
+                    return;
+                if (ship is { Active: true, TroopsAllHealthy: false } && ship != this && ship.OurTroops.Count > 0
+                    && Position.InRadius(ship.Position, SensorRange))
+                {
+                    left = ship.HealTroops(left, infantryOnly: true);
+                }
+            }
+        }
+
+        float HealTroopsAboard(float sickbayPoints)
+        {
+            if (TroopsAreBoardingShip || TroopsAllHealthy)
+                return sickbayPoints;
+
+            TroopsAllHealthy = true;
+            for (int i = 0; i < OurTroops.Count; i++)
+            {
+                Troop troop = OurTroops[i];
+                if (troop == null || !troop.IsWounded)
+                    continue;
+
+                if (troop.IsVehicle)
+                {
+                    troop.HealTroop(VehicleHealAboard);
+                }
+                else if (sickbayPoints >= 1f)
+                {
+                    troop.HealTroop(1);
+                    sickbayPoints -= 1;
+                }
+                else
+                {
+                    troop.HealTroop(InfantryHealAboard);
+                }
+
+                if (troop.IsWounded)
+                    TroopsAllHealthy = false;
+            }
+            return sickbayPoints;
+        }
+
+        public float HealTroops(float totalHealPoints) => HealTroops(totalHealPoints, infantryOnly: false);
+
+        float HealTroops(float totalHealPoints, bool infantryOnly)
+        {
+            if (TroopsAreBoardingShip || totalHealPoints < 1 || TroopsAllHealthy)
+                return totalHealPoints;
 
             // set before the look, so a troop that arrives or is hurt meanwhile clears it again
             TroopsAllHealthy = true;
@@ -449,10 +632,16 @@ namespace Ship_Game.Ships
                 if (troop == null || !troop.IsWounded)
                     continue;
 
-                if (currentHealPoints <= 0)
+                if (infantryOnly && troop.IsVehicle)
                 {
                     TroopsAllHealthy = false;
-                    return;
+                    continue;
+                }
+
+                if (currentHealPoints < 1f)
+                {
+                    TroopsAllHealthy = false;
+                    return currentHealPoints;
                 }
 
                 troop.HealTroop(1);
@@ -460,73 +649,43 @@ namespace Ship_Game.Ships
                 if (troop.IsWounded)
                     TroopsAllHealthy = false;
             }
+            return currentHealPoints;
         }
+
+        public const float VehicleBoardingDefenseShare = 0.5f;
 
         void CalcTroopBoardingDefense()
         {
-            TroopBoardingDefense = 0f;
+            float infantry = 0f, vehicles = 0f;
             for (int i = 0; i < OurTroops.Count; i++)
             {
                 Troop troop = OurTroops[i];
-                TroopBoardingDefense += troop.Strength;
+                if (troop == null)
+                    continue;
+                if (troop.CanBoard)
+                    infantry += troop.Strength;
+                else
+                    vehicles += troop.Strength;
             }
+            TroopBoardingDefense = infantry;
+            VehicleBoardingDefense = vehicles * VehicleBoardingDefenseShare;
         }
 
-            void TroopCombatDefenseTurn(float hostilesAvgLevel)
+        void FollowBoardingDefenseMax()
         {
-
-            if (OurTroops.Count == 0 && CurrentMechanicalBoardingDefense.AlmostEqual(0))
-                return;
-
-            float ourCombinedDefense      = 0f;
-            float mechanicalDefenseChance = EMPDisabled ? 20 : 50; // 50% or 20% if EMPed
-            for (int i = 0; i < CurrentMechanicalBoardingDefense; ++i)
-                if (Loyalty.Random.RollDice(mechanicalDefenseChance - hostilesAvgLevel)) 
-                    ourCombinedDefense += 1f;
-
-            foreach (Troop troop in OurTroops)
-            {
-                float strength = troop.Strength;
-                for (int i = 0; i < strength; ++i)
-                    if (Loyalty.Random.RollDice(troop.BoardingStrength))
-                        ourCombinedDefense += 1f;
-            }
-
-            foreach (Troop badBoy in HostileTroops.ToArray()) // BadBoys will be modified
-            {
-                if (ourCombinedDefense > 0)
-                    badBoy.DamageTroop(this, ref ourCombinedDefense);
-                else break;
-            }
+            float max = BoardingDefenseMax;
+            float left = CurrentMechanicalBoardingDefense;
+            if (max < BoardingDefenseMaxSeen)
+                left -= BoardingDefenseMaxSeen - max;
+            BoardingDefenseMaxSeen = max;
+            CurrentMechanicalBoardingDefense = left.Clamped(0f, max);
         }
 
-        void TroopCombatHostilesAttackingTurn()
+        void StartBoardingDefenseFull()
         {
-            if (HostileTroops.Count == 0)
-                return;
-
-            float enemyAttackPower = 0;
-            foreach (Troop troop in HostileTroops)
-            {
-                float strength = troop.Strength;
-                for (int i = 0; i < strength; ++i)
-                    if (Loyalty.Random.RollDice(troop.BoardingStrength))
-                        enemyAttackPower += 1f;
-            }
-
-            // Deal with mechanical defense first
-            CurrentMechanicalBoardingDefense -= enemyAttackPower;
-            float remainingAttack            = CurrentMechanicalBoardingDefense < 0 ? Math.Abs(CurrentMechanicalBoardingDefense) : 0;
-            CurrentMechanicalBoardingDefense = CurrentMechanicalBoardingDefense.LowerBound(0);
-
-            // spend rest of the attack strength to damage defending troops
-            foreach (Troop goodGuy in OurTroops.ToArray()) // OurTroops will be modified
-            {
-                if (remainingAttack > 0)
-                    goodGuy.DamageTroop(this, ref remainingAttack);
-                else 
-                    break;
-            }
+            CalcTroopBoardingDefense();
+            CurrentMechanicalBoardingDefense = BoardingDefenseMax;
+            BoardingDefenseMaxSeen = CurrentMechanicalBoardingDefense;
         }
     }
 }

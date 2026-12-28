@@ -28,6 +28,12 @@ Globals:
   StartingPlanetRichnessBonus: 1 # bonus richness for empire capitals (default is 1 for richness of 2)
   ShipMaintenanceMultiplier: 1 # default 1
   ResearchStationProductionPerResearch: 2 # default 2
+  MaxHabitatsPerPlanet: 2 # default 2, orbital habitats (stations with a habitat module) per planet, built + queued; 1 to 10, below 1 reads as 2
+  # the most all of a planet's orbital habitats together may add, for each bonus; 0 = no cap
+  MaxHabitatPopPerPlanet: 0 # max population, in millions like MaxPopIncrease (1000 = 1 billion)
+  MaxHabitatFoodPerPlanet: 0 # food per turn
+  MaxHabitatCreditsPerPlanet: 0 # credits per turn, before tax
+  MaxHabitatResearchPerPlanet: 0 # research per turn
   RushCostPercentage: 1 # default 1, How much rushing costs in percentage of production cost
   MinAcceptableShipWarpRange: 600000 # minimum ship warp range which is accepted as good
   # gameplay: repair
@@ -37,6 +43,16 @@ Globals:
   BonusColonyEMPRecovery: 5.0 # multiplier of EMP damage removed from shipyard repair when orbiting or stopped near a colony
   SelfRepairMultiplier: 1.0 # base repair rate from ship command/engineering modules per SECOND
   BonusRepairPerCrewLevel: 0.2 # +bonus rate based on crew level, 0.2 would be +20% increase per each crew level
+  # gameplay: boarding, a ship's internal defenses (its mechanical boarding defense) in a boarding fight
+  BoardingDefenseShotDamage: 20 # soft damage of each of their shots at a boarding soldier, his shield first and his armor counting; 1 or more, and every hit in a boarding fight wounds at least 1
+  BoardingDefenseHitChance: 50 # percent chance each shot hits, from 1 to 100; they fire one shot a second for every 10 points left, 40% of that while the ship is EMPed
+  BoardingDefenseCritChance: 5 # percent chance each hit is critical, getting past the soldier's armor; from 0 to 100
+  BoardingDefenseHPPerPoint: 20 # HP each point holds against boarders; above 0
+  BoardingDefenseArmor: 10 # armor taken off each boarder's hit, which is hard damage, as on a combat building; 0 or more
+  BoardingDefenseAPResist: 2 # a boarder's weapon with higher armor piercing ignores their armor; 0 or more
+  # gameplay: ground troops
+  AutomaticTroopDesignGain: 50 # percent by which the AI's automatic troop design for a body must rate above the strongest premade design it can build for it, a race's or a mod's, before it builds the automatic one instead; 0 or more; unused while automatic troop designs are off in the code
+  GroundHPScale: 1 # multiplies every ground HP the content files give as they load: troops' UnitHP, combat buildings' GroundHP, ground gear's shields, shield recharge and healing, and BoardingDefenseHPPerPoint; strength points, sickbay and planet healing and bombs keep their share; weapon damage and armor are not scaled; 0.1 or more; set it before a game starts, as squads and buildings in a save keep their HP
   ShieldPowerMultiplier: 1.0 # Global multiplier for Shields
   ProjectileHitpointsMultiplier: 1.0 # Global multiplier for Projectile Hit Points (mainly affects missiles)
   ConstructionShipOrbitalDiscount: 100 # When building orbitals, constructor ship cost over this threshold will be added to the gross orbital cost
@@ -44,6 +60,8 @@ Globals:
   BuilderShipConstructionAdded: 100 # How much consturction Builder ships add when they reach the contructor
   ResearchBenefitFromAlliance: 0.1 # How much research each alliance is giving you (from other party research)  
   MiningStationFoodPerOneRefining: 0.25 # How much Food is consumed per 1 refining point
+  MaxChainHitsPerSecond: 400 # chain lightning: most chain jumps each empire's weapons strike per second, refilling as time passes (the first target is always hit); 0 = no cap
+  MaxChainVerticesDrawn: 125000 # chain lightning: most vertices of bolts drawn per frame, what drawing them costs (drawing only, the bolts past it still strike); 0 = no cap
   ExoticRatioStorage: 0.02 # How much exotic resource storage an empire has per resource based on all planet normal storage  
   EnableHullEditor: false # Allows modders to edit hulls. it is disabled by default since it will weaken the AI if not done correctly.
   

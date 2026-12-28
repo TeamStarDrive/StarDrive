@@ -663,6 +663,7 @@ public class TroopDesignerTests : StarDriveTest
         Assert.AreEqual("(3x3)", ArmoryScreen.PictureSizeText(cannon));
 
         bool paused = UState.Paused;
+        Game.SetVirtualScreen(1680, 1050); // the lowest screen the layout is made for, whatever window the tests run in
         var screen = new ArmoryScreen(Universe, null);
         try
         {
@@ -695,6 +696,7 @@ public class TroopDesignerTests : StarDriveTest
         {
             screen.Dispose();
             UState.Paused = paused;
+            Game.RestoreScreen();
         }
     }
 

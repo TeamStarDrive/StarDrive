@@ -27,6 +27,7 @@ namespace Ship_Game
         public double ShieldHitAt;
         public bool Moving;
         public Troop Squad;
+        public float Incoming;
 
         public bool Alive => HP > 0f;
 

@@ -443,8 +443,22 @@ namespace Ship_Game.Data
     // Other observed formats: rawFmt=28 -> Dxt1 (0.5 bpp), rawFmt=1 -> Color (4 bpp).
     public class Xna31Texture2DReader : ContentTypeReader<Texture2D>
     {
+        const int MonoGameXnbVersion = 5;
+        static readonly FieldInfo XnbVersion = typeof(ContentReader).GetField("version", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly Func<ContentReader, Texture2D, Texture2D> MonoGameRead = CreateMonoGameRead();
+
+        static Func<ContentReader, Texture2D, Texture2D> CreateMonoGameRead()
+        {
+            Type type = typeof(ContentReader).Assembly.GetType("Microsoft.Xna.Framework.Content.Texture2DReader", throwOnError: true);
+            MethodInfo read = type.GetMethod("Read", BindingFlags.Instance | BindingFlags.NonPublic, new[] { typeof(ContentReader), typeof(Texture2D) });
+            return read.CreateDelegate<Func<ContentReader, Texture2D, Texture2D>>(Activator.CreateInstance(type, nonPublic: true));
+        }
+
         protected override Texture2D Read(ContentReader reader, Texture2D existingInstance)
         {
+            if ((int)XnbVersion.GetValue(reader) >= MonoGameXnbVersion)
+                return MonoGameRead(reader, existingInstance);
+
             int formatRaw = reader.ReadInt32();
             SurfaceFormat format = Xna31Compat.TranslateSurfaceFormat(formatRaw, "Xna31Texture2DReader");
 

@@ -52,6 +52,8 @@ namespace Ship_Game
         readonly TileSquads Squads;
         readonly Predicate<AI.ShipAI.ShipGoal> TargetsThisPlanet;
         float AssetsTimer;
+        float LandAllLeastChance = -1f;
+        float LandAllMostChance = -1f;
 
         readonly Array<PlanetGridSquare> ReversedList = new();
         readonly Array<SmallExplosion> Explosions = new();
@@ -265,6 +267,12 @@ namespace Ship_Game
                 AddExplosion(tile.ClickRect, 4);
         }
 
+        public void PlayFieldBurst(Vector2 spot, float radius, bool sound)
+        {
+            if (ZoomShown)
+                ZoomedTile.Shots.Burst(spot, radius, Clock, sound);
+        }
+
         public void PlayGroundShot(in GroundShot shot)
         {
             Troop shooter = shot.ShooterTroop;
@@ -436,7 +444,8 @@ namespace Ship_Game
             if (!(alpha > 0f))
                 return;
             batch.SafeBegin(SpriteBlendMode.AlphaBlend, Graphics.RenderStates.ScissorEnabled);
-            batch.Draw(layer, new Microsoft.Xna.Framework.Vector2(0f, drop), Color.White * alpha);
+            batch.Draw(layer, new Microsoft.Xna.Framework.Vector2(0f, drop), null, Color.White * alpha, 0f,
+                       Microsoft.Xna.Framework.Vector2.Zero, 1f / UI.UIScale.Current, SpriteEffects.None, 0f);
             batch.SafeEnd();
         }
 
@@ -537,6 +546,8 @@ namespace Ship_Game
             return null;
         }
 
+        readonly SquadStrengthLabels StrengthLabels = new();
+
         void DrawSquads(SpriteBatch batch, PlanetGridSquare pgs, int count, Troop a, Troop b)
         {
             for (int which = 0; which < count; ++which)
@@ -545,7 +556,7 @@ namespace Ship_Game
                 Rectangle rect = SquadRect(pgs, count, which);
                 troop.Draw(P.Universe, batch, rect);
                 var strengthRect = new Rectangle(rect.X + rect.Width + 2, rect.Y + 5, Fonts.Arial12.LineSpacing + 8, Fonts.Arial12.LineSpacing + 4);
-                DrawTroopData(batch, strengthRect, troop, troop.Strength.String(1), Color.White);
+                DrawTroopData(batch, strengthRect, troop, StrengthLabels.Of(troop), Color.White);
                 if (troop.Level > 0)
                 {
                     var levelRect = new Rectangle(rect.X + rect.Width + 2, rect.Y + 52, Fonts.Arial12.LineSpacing + 8, Fonts.Arial12.LineSpacing + 4);
@@ -609,6 +620,9 @@ namespace Ship_Game
             for (int i = SpaceItems.Count - 1; i >= 0; i--)
             {
                 CombatSquadListItem item = SpaceItems[i];
+                if (!item.Troop.MayLandOn(P))
+                    continue;
+                SpaceItems.RemoveAt(i);
                 if (instantLand)
                 {
                     if (room > 0 && TryLandTroop(item))
@@ -625,7 +639,6 @@ namespace Ship_Game
                     troopShip.AI.OrderLandAllTroops(P, clearOrders: true, Input.CursorPosition);
                 }
             }
-            SpaceItems.Clear();
             ShowTab();
         }
 
@@ -704,8 +717,11 @@ namespace Ship_Game
             return bombersList?.Length > 0;
         }
 
+        internal bool LandingBarred => !Player.TroopsMayLandOn(P);
+
         internal bool SquadCanLand(Troop troop)
-            => troop.HostShip is { Active: true } && !Player.InvasionBlockedNotEnoughWarmup(P.Owner) && P.RoomForSquads(troop.Loyalty) > 0;
+            => troop.HostShip is { Active: true } && !LandingBarred && !Player.InvasionBlockedNotEnoughWarmup(P.Owner)
+               && P.RoomForSquads(troop.Loyalty) > 0 && troop.MayLandOn(P);
 
         internal bool SquadCanLaunch(Troop troop)
             => troop.Loyalty == Player && troop.CanLaunch && P.Troops.Contains(troop);
@@ -780,6 +796,12 @@ namespace Ship_Game
         }
 
 
+        static void ShowTipWhileGrayedOut(UIButton button, InputState input)
+        {
+            if (!button.Enabled && button.Visible && button.HitTest(input.CursorPosition))
+                ToolTip.CreateTooltip(button.Tooltip);
+        }
+
         public override bool HandleInput(InputState input)
         {
             ArrangeFor(FieldShown);
@@ -789,20 +811,36 @@ namespace Ship_Game
                 return true;
             }
 
+            if (!FieldLayout && input.RightMouseClick && !AssetPanel.Rect.HitTest(input.CursorPosition)
+                && SquadAt(input.CursorPosition, out _) is { } clicked && clicked.Loyalty == Player)
+            {
+                if (TryLaunch(clicked))
+                    GameAudio.TroopTakeOff();
+                else
+                    GameAudio.NegativeClick();
+                return true;
+            }
+
             bool inputCaptured = base.HandleInput(input);
+            ShowTipWhileGrayedOut(LaunchAll, input);
+            ShowTipWhileGrayedOut(LandAll, input);
+            ShowTipWhileGrayedOut(Bombard, input);
 
             if (P.Universe.Debug && (input.SpawnRemnant || input.SpawnPlayerTroop))
             {
-                Empire spawnFor = input.SpawnRemnant ? Universe.Remnants : Player;
                 if (Universe.Remnants == null)
                     Log.Warning("Remnant faction missing!");
                 else
                 {
-                    if (!ResourceManager.TryCreateTroop("Wyvern", spawnFor, out Troop troop))
-                        return false;
-
                     Planet planet = P;
-                    Universe.Screen.RunOnSimThread(() => troop.TryLandTroop(planet));
+                    bool enemy = input.SpawnRemnant;
+                    Universe.Screen.RunOnSimThread(() =>
+                    {
+                        Empire race = null;
+                        Troop troop = enemy ? DebugEnemyTroop(Universe, out race) : ResourceManager.CreateTroop("Wyvern", Player);
+                        if (troop != null && (!enemy || !DebugSendDownInShuttle(troop, planet, race)))
+                            troop.TryLandTroop(planet);
+                    });
                 }
             }
 
@@ -842,6 +880,45 @@ namespace Ship_Game
             return inputCaptured;
         }
 
+        const float DebugShuttleDistance = 500f;
+
+        internal static Troop DebugEnemyTroop(UniverseState universe, out Empire race)
+        {
+            var designs = new Array<TroopDesign>();
+            var fielders = new Array<Empire>();
+            Empire[] races = universe.MajorEmpires;
+            for (int i = 0; i < races.Length; ++i)
+            {
+                string[] bodies = races[i].GetTroopsWeCanBuild();
+                for (int b = 0; b < bodies.Length; ++b)
+                {
+                    if (races[i].TroopDesignFor(bodies[b]) is { } design && !designs.ContainsRef(design))
+                    {
+                        designs.Add(design);
+                        fielders.Add(races[i]);
+                    }
+                }
+            }
+            race = null;
+            if (designs.IsEmpty)
+                return ResourceManager.CreateTroop("Wyvern", universe.Remnants);
+            int picked = universe.Random.InRange(designs.Count);
+            race = fielders[picked];
+            return ResourceManager.TryCreateTroop(designs[picked], universe.Remnants, out Troop troop) ? troop : null;
+        }
+
+        static bool DebugSendDownInShuttle(Troop troop, Planet planet, Empire race)
+        {
+            Empire empire = troop.Loyalty;
+            Vector2 from = planet.Position + new Vector2(planet.Radius + DebugShuttleDistance, 0f);
+            Ship shuttle = Ship.CreateShipAtPoint(planet.Universe, (race ?? empire).GetAssaultShuttleName(), empire, from);
+            if (shuttle == null)
+                return false;
+            troop.LandOnShip(shuttle);
+            shuttle.AI.OrderLandAllTroops(planet, clearOrders: true);
+            return true;
+        }
+
         // TODO: this needs a majro refactor
         bool HandleInputPlanetGridSquares(Troop hoveredTroop)
         {
@@ -874,19 +951,12 @@ namespace Ship_Game
                 TInfo.ShowBuilding(false);
                 capturedInput = true;
             }
-            else if (hoveredTroop != null && Input.RightMouseClick && hoveredTroop.Loyalty == Player)
-            {
-                if (TryLaunch(hoveredTroop))
-                    GameAudio.TroopTakeOff();
-                else
-                    GameAudio.NegativeClick();
-                capturedInput = true;
-            }
             return capturedInput;
         }
 
         public override void Update(float elapsedTime)
         {
+            StrengthLabels.Update(elapsedTime);
             if (ResetNextFrame)
             {
                 AssetsTimer = 2;
@@ -941,9 +1011,42 @@ namespace Ship_Game
                 ShowTab();
 
             UpdateLaunchAllButton(P.Troops.NumTroopsCanLaunchFor(P.Universe.Player));
-            UpdateLandAllButton(SpaceItems.Count);
+            UpdateLandAllButton(NumSquadsInOrbitThatMayLand());
+            UpdateLandAllTip();
             UpdateBombersButton();
         }
+
+        void UpdateLandAllTip()
+        {
+            if (LandingBarred)
+            {
+                LandAll.Tooltip = GameText.TroopsLandOnlyWhereAtWar;
+                LandAllLeastChance = LandAllMostChance = -1f;
+                return;
+            }
+            float least = 0f, most = 0f;
+            bool any = false;
+            for (int i = 0; i < SpaceItems.Count; ++i)
+            {
+                Troop troop = SpaceItems[i].Troop;
+                if (!troop.MayLandOn(P))
+                    continue;
+                float chance = AirDefense.LandingChance(P, troop);
+                least = any ? Math.Min(least, chance) : chance;
+                most = any ? Math.Max(most, chance) : chance;
+                any = true;
+            }
+            if (least == LandAllLeastChance && most == LandAllMostChance)
+                return;
+            LandAllLeastChance = least;
+            LandAllMostChance = most;
+            string range = least.String(0) == most.String(0) ? most.String(0) : $"{least.String(0)}-{most.String(0)}";
+            LandAll.Tooltip = most > 0f ? TipWithInterceptChance(GameText.LandAllTroopsListedIn, range) : GameText.LandAllTroopsListedIn;
+        }
+
+        internal static LocalizedText TipWithInterceptChance(GameText tip, string percent)
+            => new(new LocalizedText(tip).Id, $"{Localizer.Token(tip)}\n\n{Localizer.Token(GameText.InterceptChance)}: {percent}%",
+                   LocalizationMethod.RawText);
 
         static bool Refresh<TItem, TAsset>(Array<TItem> items, Array<TAsset> assets, Func<TAsset, TItem> make)
             where TItem : CombatAssetListItem where TAsset : class
@@ -1057,7 +1160,7 @@ namespace Ship_Game
                     {
                         int landingLimit = LandingLimit(ship);
                         if (landingLimit > 0)
-                            troops.AddRange(ship.GetOurTroops(landingLimit));
+                            AddSquadsThatMayLandFirst(troops, ship, landingLimit);
                     }
                 }
                 else if (ship.AI.State != AI.AIState.Rebase
@@ -1072,6 +1175,23 @@ namespace Ship_Game
             return troops;
         }
 
+
+        void AddSquadsThatMayLandFirst(Array<Troop> troops, Ship ship, int limit)
+        {
+            Troop[] aboard = ship.OurTroopsSafeToRead(out int count);
+            int added = 0;
+            for (int pass = 0; pass < 2 && added < limit; ++pass)
+            {
+                for (int i = 0; i < count && added < limit; ++i)
+                {
+                    if (aboard[i] is { } troop && troop.MayLandOn(P) == (pass == 0) && !troops.ContainsRef(troop))
+                    {
+                        troops.Add(troop);
+                        ++added;
+                    }
+                }
+            }
+        }
 
         int LandingLimit(Ship ship)
         {
@@ -1089,9 +1209,18 @@ namespace Ship_Game
             return landingLimit;
         }
 
+        int NumSquadsInOrbitThatMayLand()
+        {
+            int count = 0;
+            for (int i = 0; i < SpaceItems.Count; ++i)
+                if (SpaceItems[i].Troop.MayLandOn(P))
+                    ++count;
+            return count;
+        }
+
         void UpdateLandAllButton(int numTroops)
         {
-            if (numTroops > 0)
+            if (numTroops > 0 && !LandingBarred)
             {
                 LandAll.Enabled = true;
                 LandAll.Text    = $"{Localizer.Token(GameText.LandAll)} ({Math.Min(numTroops, P.RoomForSquads(Player))})";

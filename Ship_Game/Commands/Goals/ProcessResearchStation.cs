@@ -89,11 +89,17 @@ namespace Ship_Game.Commands.Goals
 
             if (StationToBuild == null)
             {
-                StationToBuild = !Owner.isPlayer || Owner.AutoPickBestResearchStation
-                    ? ShipBuilder.PickResearchStation(Owner)
-                    : ShipBuilder.StationDesignOrNull(Owner.data.ResearchStation);
+                bool picked = Owner.isPlayer && !Owner.AutoPickBestResearchStation;
+                StationToBuild = picked
+                    ? ShipBuilder.StationDesignOrNull(Owner.data.ResearchStation)
+                    : ShipBuilder.PickResearchStation(Owner) ?? ShipBuilder.BuildableStationOrNull(Owner, Owner.data.DefaultResearchStation);
                 if (StationToBuild == null)
                 {
+                    if (!picked)
+                    {
+                        Log.Warning($"{Owner.Name}: no research station design it can build");
+                        return GoalStep.GoalFailed;
+                    }
                     if (Owner.data.CurrentResearchStation.NotEmpty())
                     {
                         string stale = Owner.data.CurrentResearchStation;
@@ -103,6 +109,18 @@ namespace Ship_Game.Commands.Goals
                     }
                     Log.Warning($"{Owner.Name}: no research station design to build, the default '{Owner.data.ResearchStation}' does not exist either");
                     return GoalStep.GoalFailed;
+                }
+
+                if (!Owner.CanBuildStation(StationToBuild))
+                {
+                    string unbuildable = StationToBuild.Name;
+                    StationToBuild = ShipBuilder.BuildableStationOrNull(Owner, Owner.data.DefaultResearchStation)
+                                     ?? ShipBuilder.PickBestResearchStation(Owner);
+                    if (StationToBuild == null)
+                    {
+                        Log.Warning($"{Owner.Name}: cannot build research station design '{unbuildable}', and no other research station design it can build");
+                        return GoalStep.GoalFailed;
+                    }
                 }
             }
 
@@ -274,7 +292,7 @@ namespace Ship_Game.Commands.Goals
                 return false;
 
             if (ResearchStation.Name != bestRefit && !Owner.AI.HasGoal(g => g is RefitOrbital && g.OldShip == ResearchStation))
-                betterStation = ShipBuilder.StationDesignOrNull(bestRefit);
+                betterStation = ShipBuilder.BuildableStationOrNull(Owner, bestRefit);
 
             return betterStation != null;
         }

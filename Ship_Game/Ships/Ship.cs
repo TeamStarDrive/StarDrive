@@ -62,6 +62,8 @@ namespace Ship_Game.Ships
         public float MechanicalBoardingDefense;
         [StarData] public float CurrentMechanicalBoardingDefense { get; private set; }
         public float TroopBoardingDefense { get; private set; }
+        public float VehicleBoardingDefense { get; private set; }
+        float BoardingDefenseMaxSeen;
         public float ECMValue;
         [StarData] public IShipDesign ShipData;
         [StarData] public int Kills;
@@ -180,6 +182,7 @@ namespace Ship_Game.Ships
         public float TotalRefining;
 
         public float BoardingDefenseTotal => CurrentMechanicalBoardingDefense + TroopBoardingDefense;
+        public float BoardingDefenseMax => MechanicalBoardingDefense + VehicleBoardingDefense;
 
         public float FTLModifier { get; private set; } = 1f;
         [StarData] public Planet HomePlanet { get; private set; }
@@ -533,6 +536,7 @@ namespace Ship_Game.Ships
 
         public bool IsPlatformOrStation => ShipData.IsPlatformOrStation;
         public bool IsShipyard => ShipData.IsShipyard;
+        public bool IsHabitat => ShipData.IsHabitat;
         public bool IsStation => ShipData.IsStation;
 
         public void CauseEmpDamage(float empDamage) // FB - also used for recover EMP
@@ -875,7 +879,7 @@ namespace Ship_Game.Ships
             TetheredTo = p;
             TetherOffset = Position - p.Position;
             p.OrbitalStations.Add(this);
-            if (IsShipyard)
+            if (IsShipyard || IsHabitat)
                 p.UpdateShipyards();
         }
 
@@ -1207,6 +1211,9 @@ namespace Ship_Game.Ships
             if (timeStep.FixedTime > 0 && (EMPDamage > 0 || EMPDisabled))
                 CauseEmpDamage(-EmpRecoveryPerSecond * timeStep.FixedTime);
 
+            if (timeStep.FixedTime > 0f && HostileTroops.Count > 0)
+                UpdateBoardingFight(timeStep.FixedTime);
+
             Rotation = Rotation.AsNormalizedRadians();
 
             if (!EMPDisabled && HasCommand)
@@ -1479,7 +1486,7 @@ namespace Ship_Game.Ships
             if (HealthPercent < 1 && !Dismantling)
                 Repair(timeSinceLastUpdate);
 
-            if (CurrentMechanicalBoardingDefense < MechanicalBoardingDefense)
+            if (CurrentMechanicalBoardingDefense < BoardingDefenseMax)
                 RepairMechanicalBoardingDefense();
 
             if (!Dismantling)

@@ -32,6 +32,17 @@ namespace Ship_Game
         readonly UITextEntry FilterBuildableItems;
         readonly Rectangle GridPos;
         readonly Submenu SubColonyGrid;
+        public const int ColonyTab = 0;
+        public const int BattleTab = 1;
+        public const int TroopsTab = 2;
+        readonly GroundBattleView BattleView = new();
+        GroundFightRecord SeenRecord;
+        readonly ScrollList<ColonySquadListItem> TroopList;
+        readonly Array<Troop> ListedTroops = new();
+        readonly Array<Empire> ListedLoyalties = new();
+        readonly Array<bool> ListedDefending = new();
+        Empire ListedOwner;
+        bool ListedFighting;
         readonly UILabel BlockadeLabel;
         readonly UILabel StarvationLabel;
         readonly Rectangle PlanetShieldIconRect;
@@ -198,7 +209,16 @@ namespace Ship_Game
 
             RectF subColonyR = new(LeftMenu.X + 20 + PlanetInfo.Width + 20, PlanetInfo.Y, 
                                    LeftMenu.Width - 60 - PlanetInfo.Width, LeftMenu.Height * 0.5f);
-            SubColonyGrid = new(subColonyR, GameText.Colony);
+            SubColonyGrid = new(subColonyR, new LocalizedText[] { GameText.Colony, GameText.BattleTab, GameText.Troops });
+            RectF client = SubColonyGrid.ClientArea;
+            TroopList = Add(new ScrollList<ColonySquadListItem>(new RectF(client.X + 6f, client.Y + 4f, client.W - 12f, client.H - 8f),
+                                                                ColonySquadListItem.RowHeight));
+            TroopList.EnableItemEvents = false;
+            TroopList.Visible = false;
+            SeenRecord = p.Troops.Field.Record;
+            SubColonyGrid.SelectedIndex = p.Troops.Field.Fighting && SeenRecord != null ? BattleTab : ColonyTab;
+            UpdateBattleTab();
+            UpdateTroopsTab();
 
             RectF pFacilitiesR = new(LeftMenu.X + 20 + PlanetInfo.Width + 20,
                                      SubColonyGrid.Bottom + 20,

@@ -14,10 +14,11 @@ namespace UnitTests.Troops;
 /// A GroundUnitsDesigns folder, in Content and in a mod's Content, holds premade designs for the AI (3188). Each loads
 /// as a design of its own, its name reserved as a premade design's is, and can be built only once every weapon and piece
 /// in it is unlocked, unlike a body's premade design. For each body an AI empire builds the strongest of them it can
-/// build, unless its automatic design is a quarter stronger, and trains and refits its squads in that choice, each in
-/// its choice of when the squad is done. The player
-/// keeps the automatic design for a body with no default, and sees the premade AI designs in the build list, the Armory
-/// and the shipyard's troop choices once they can be built, and can mark them obsolete (3189).
+/// build, unless its automatic design rates the settings' AutomaticTroopDesignGain above it, 50% in vanilla (3776), and
+/// trains and refits its squads in that choice, each in its choice of when the squad is done. The player keeps the
+/// automatic design for a body with no default, and sees the premade AI designs in the build list, the Armory and the
+/// shipyard's troop choices once they can be built, and can mark them obsolete (3189). Vanilla's races have theirs in
+/// the game's content (3763-3765, 3774, 3913), every soldier team at half its body's speed or more (3891).
 /// </summary>
 [TestClass]
 public class PremadeAITroopDesignTests : StarDriveTest
@@ -35,15 +36,18 @@ public class PremadeAITroopDesignTests : StarDriveTest
     readonly string Folder;
     readonly Planet Home;
 
+    readonly bool AutomaticDesignsWereOn = Empire.AutomaticTroopDesignsOn;
+
     public PremadeAITroopDesignTests()
     {
+        Empire.AutomaticTroopDesignsOn = true;
         CreateUniverseAndPlayerEmpire();
-        AddWeapon(Meh, 60f);
-        AddWeapon(Odd, 90f);
-        AddWeapon(Weak, 100f);
-        AddWeapon(Better, 130f);
-        AddWeapon(Strong, 200f);
-        AddWeapon(Super, 400f);
+        AddWeapon(Meh, 7f);
+        AddWeapon(Odd, 8.5f);
+        AddWeapon(Weak, 10f);
+        AddWeapon(Better, 11f);
+        AddWeapon(Strong, 20f);
+        AddWeapon(Super, 80f);
         Home = AddHomeWorldToEmpire(new Vector2(-400_000), Enemy);
         Enemy.UnlockEmpireTroop(Marine);
         Enemy.SetHeavyTeamsForTesting(0);
@@ -61,6 +65,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
     [TestCleanup]
     public void RestoreContent()
     {
+        Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
         foreach (string name in new[] { Rockets, Lancers, Broken, "TEST_AIDMine", "TEST_AIDResearch", "TEST_AIDTwin", "test_AIDTwin" })
             ResourceManager.RemoveTroopDesignForTesting(name);
         foreach (string uid in new[] { Meh, Odd, Weak, Better, Strong, Super })
@@ -75,7 +80,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
             UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = 50f, FireDelay = 1f, GroundCost = 2f,
-            GroundEffectiveRange = 60f, GroundMaxRange = 60f, GroundMount = GroundMount.Infantry, GroundTarget = GroundTarget.Any,
+            GroundEffectiveRange = 60f, GroundMaxRange = 60f, GroundMount = GroundMount.Infantry, GroundTarget = GroundTarget.Units,
         });
     }
 
@@ -153,17 +158,82 @@ public class PremadeAITroopDesignTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheAIBuildsTheStrongestPremadeDesignItCanUntilItsAutomaticDesignIsAQuarterStronger()
+    public void EachRaceDesignInTheGamesContentLoadsForTheAI()
     {
-        Unlock(Enemy, Odd, Weak);
-        Assert.AreSame(Design(Rockets), Enemy.TroopDesignFor(Marine), "a premade design while the automatic one is only a little stronger (3188)");
-        Unlock(Enemy, Better);
-        Assert.AreSame(Design(Rockets), Enemy.TroopDesignFor(Marine), "still under a quarter stronger");
-        Unlock(Enemy, Strong);
-        Assert.AreSame(Design(Lancers), Enemy.TroopDesignFor(Marine), "the strongest premade design it can build");
-        Unlock(Enemy, Super);
-        TroopDesign automatic = Enemy.TroopDesignFor(Marine);
-        Assert.IsTrue(automatic.IsAutomatic && automatic.WeaponOf(0) == Super, "its automatic design once that is a quarter stronger");
+        FileInfo[] files = ResourceManager.GatherFilesUnified(ResourceManager.AITroopDesignsFolder, "troop", alwaysUnify: true);
+        Assert.IsTrue(files.Length > 0, "setup: the races' designs");
+        foreach (FileInfo file in files)
+        {
+            TroopDesign read = TroopDesign.Parse(file);
+            Assert.AreEqual(Path.GetFileNameWithoutExtension(file.Name), read.Name, "a design's file is named after it");
+            Assert.IsTrue(Design(read.Name) is { IsAIDesign: true }, $"{read.Name} loads as a premade AI design");
+        }
+    }
+
+    [TestMethod]
+    public void EachRaceSoldierDesignInTheGamesContentKeepsEveryTeamAtHalfItsBodysSpeed()
+    {
+        FileInfo[] files = ResourceManager.GatherFilesUnified(ResourceManager.AITroopDesignsFolder, "troop", alwaysUnify: true);
+        int soldiers = 0;
+        foreach (FileInfo file in files)
+        {
+            TroopDesign design = TroopDesign.Parse(file);
+            Troop body = ResourceManager.GetTroopTemplate(design.Troop);
+            if (body.IsVehicle)
+                continue;
+            ++soldiers;
+            Assert.IsFalse(ResourceManager.TroopDesignSlowerThan(design, body.UnitSpeed * Empire.LeastSoldierSpeedShare),
+                           $"{design.Name} keeps every team at half its body's speed or more, as the automatic design does (3886, 3891)");
+        }
+        Assert.IsTrue(soldiers > 0, "setup: the races' soldier designs");
+    }
+
+    [TestMethod]
+    public void WithAutomaticDesignsOffEveryEmpireBuildsItsStrongestRaceDesignThePlayerToo()
+    {
+        Empire.AutomaticTroopDesignsOn = false;
+        Unlock(Enemy, Strong, Super);
+        Unlock(Player, Odd, Strong, Super);
+        Assert.AreSame(Design(Lancers), Enemy.TroopDesignFor(Marine), "the AI's strongest race design, though an automatic design would carry the far stronger weapon (3920)");
+        Assert.AreSame(Design(Lancers), Player.TroopDesignFor(Marine), "the player's too, while it has no default design");
+        Assert.AreSame(Design(Lancers), Player.QueuedTroopDesign(Marine, null), "also for a squad queued by its body alone");
+        Assert.IsFalse(Player.BuildListTroopDesigns(Marine, withObsolete: true).Any(d => d.IsAutomatic), "and the build list has no best loadout");
+        Player.SetObsolete(Design(Lancers), true);
+        TroopDesign next = Player.TroopDesignFor(Marine);
+        Assert.IsTrue(next != Design(Lancers) && next.IsAIDesign && !Player.IsObsolete(next),
+                      "a race design the player marked obsolete is passed over for the next");
+        foreach (TroopDesign design in ResourceManager.TroopDesigns.Where(d => d.IsAIDesign && d.Troop == Marine).ToArray())
+            Player.SetObsolete(design, true);
+        Assert.AreSame(Design(Marine), Player.TroopDesignFor(Marine), "with none left, the body's premade design");
+        Assert.AreSame(Design(Marine), Player.BuildListTroopDesigns(Marine, withObsolete: false)[0], "which heads the build list");
+        Assert.IsFalse(Player.CanMarkObsolete(Design(Marine)), "and, being the fallback, cannot be marked obsolete");
+    }
+
+    [TestMethod]
+    public void TheAIBuildsTheStrongestPremadeDesignItCanUntilItsAutomaticDesignRatesTheSettingsGainAbove()
+    {
+        float gain = GlobalStats.Defaults.AutomaticTroopDesignGain;
+        try
+        {
+            GlobalStats.Defaults.AutomaticTroopDesignGain = 50f;
+            Enemy.GroundWeaponBonusesChanged();
+            Unlock(Enemy, Odd, Weak);
+            Assert.AreSame(Design(Rockets), Enemy.TroopDesignFor(Marine), "a premade design while the automatic one is only a little stronger (3188)");
+            Unlock(Enemy, Better);
+            Assert.AreSame(Design(Rockets), Enemy.TroopDesignFor(Marine), "still under the gain the settings ask, 50% in vanilla (3776)");
+            Unlock(Enemy, Strong);
+            Assert.AreSame(Design(Lancers), Enemy.TroopDesignFor(Marine), "the strongest premade design it can build");
+            Unlock(Enemy, Super);
+            TroopDesign automatic = Enemy.TroopDesignFor(Marine);
+            Assert.IsTrue(automatic.IsAutomatic && automatic.WeaponOf(0) == Super, "its automatic design once that rates the gain above it");
+            GlobalStats.Defaults.AutomaticTroopDesignGain = 1000f;
+            Enemy.GroundWeaponBonusesChanged();
+            Assert.AreSame(Design(Lancers), Enemy.TroopDesignFor(Marine), "a mod asking a greater gain keeps the premade design");
+        }
+        finally
+        {
+            GlobalStats.Defaults.AutomaticTroopDesignGain = gain;
+        }
     }
 
     [TestMethod]
@@ -206,7 +276,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
         Home.AddTroop(squad);
         Enemy.StartMarkedRefits();
         Assert.IsTrue(squad.RefitTo == null && !Home.ConstructionQueue.Any(q => q.RefitTroop == squad),
-                      "the premade design would make it 22% stronger, too little, though the automatic one would make it 29%");
+                      "the premade design would make it less than a quarter stronger, too little, though the automatic one would make it more");
     }
 
     [TestMethod]

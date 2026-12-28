@@ -104,7 +104,7 @@ namespace Ship_Game
 
             TransitionOnTime = 0.75f;
             Player.UpdateShipsWeCanBuild();
-            ShipInfoOverlay = Add(new ShipInfoOverlayComponent(this, u.UState));
+            ShipInfoOverlay = Add(new ShipInfoOverlayComponent(this, u.UState) { Enabled = false });
 
             FleetNameEntry = new();
             FleetNameEntry.OnTextChanged = (text) => SelectedFleet.Name = text;
@@ -338,6 +338,8 @@ namespace Ship_Game
             SliderSize = new SizeSlider(sizerect, "Target UniverseRadius Preference");
             SliderSize.SetAmount(0.5f);
             SliderSize.Tooltip = GameText.DeterminesWhetherAShipPrefers;
+
+            BringToFrontZOrder(ShipInfoOverlay);
 
             base.LoadContent();
         }

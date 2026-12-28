@@ -30,13 +30,16 @@ public class AutomaticTroopRefitTests : StarDriveTest
     readonly Planet Home;
     readonly TroopDesign Weaklings;
 
+    readonly bool AutomaticDesignsWereOn = Empire.AutomaticTroopDesignsOn;
+
     public AutomaticTroopRefitTests()
     {
+        Empire.AutomaticTroopDesignsOn = true;
         LoadStarterShips(Carrier, "Human Troop", "Assault Shuttle", Draug);
         CreateUniverseAndPlayerEmpire();
-        AddWeapon(Weak, 100f);
-        AddWeapon(Better, 140f);
-        AddWeapon(Strong, 200f);
+        AddWeapon(Weak, 10f);
+        AddWeapon(Better, 14f);
+        AddWeapon(Strong, 20f);
         Home = AddHomeWorldToEmpire(new Vector2(-400_000), Enemy);
         Enemy.UnlockEmpireTroop("Space Marine");
         Enemy.UnlockEmpireGroundWeapon(Weak);
@@ -50,6 +53,7 @@ public class AutomaticTroopRefitTests : StarDriveTest
     [TestCleanup]
     public void RestoreContent()
     {
+        Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
         foreach (string uid in new[] { Weak, Better, Strong })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
     }
@@ -59,7 +63,7 @@ public class AutomaticTroopRefitTests : StarDriveTest
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
             UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = 50f, FireDelay = 1f, GroundCost = 2f,
-            GroundEffectiveRange = 60f, GroundMaxRange = 60f, GroundMount = GroundMount.Infantry, GroundTarget = GroundTarget.Any,
+            GroundEffectiveRange = 60f, GroundMaxRange = 60f, GroundMount = GroundMount.Infantry, GroundTarget = GroundTarget.Units,
         });
     }
 

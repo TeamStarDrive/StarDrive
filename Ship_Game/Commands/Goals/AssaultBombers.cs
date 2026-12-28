@@ -37,7 +37,7 @@ namespace Ship_Game.Commands.Goals  // Created by Fat Bastard
 
         GoalStep LaunchBoardingShips()
         {
-            int numTroopCanLaunch = PlanetBuildingAt.NumTroopsCanLaunchFor(Owner);
+            int numTroopCanLaunch = PlanetBuildingAt.NumBoardersCanLaunchFor(Owner);
             if (numTroopCanLaunch == 0)
                 return GoalStep.GoToNextStep; // Cant do anything about it, just wait until combat ends
 
@@ -53,7 +53,7 @@ namespace Ship_Game.Commands.Goals  // Created by Fat Bastard
                 float defenseToOvercome = ship.BoardingDefenseTotal * 1.2f;
                 foreach (Troop troop in PlanetBuildingAt.Troops.GetTroopsOf(Owner))
                 {
-                    if (troop.CanLaunchWounded)
+                    if (troop.CanLaunchWounded && troop.CanBoard)
                     {
                         float str = troop.ActualStrengthMax;
                         Ship troopShip = troop.Launch(forceLaunch: true);

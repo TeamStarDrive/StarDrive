@@ -50,8 +50,8 @@ namespace Ship_Game
 
         void UpdateNotificationArea()
         {
-            NotificationArea = new Rectangle(GameBase.ScreenWidth - 70, 70, 70,
-                                             GameBase.ScreenHeight - 70 - 275);
+            NotificationArea = new Rectangle(Screen.ScreenWidth - 70, 70, 70,
+                                             Screen.ScreenHeight - 70 - 275);
             MaxEntriesToDisplay = NotificationArea.Height / 70;
         }
 
@@ -238,6 +238,17 @@ namespace Ship_Game
             AddNotification(new Notification
             {
                 Message         = $"{p.Name}: {Localizer.Token(GameText.CouldNotPlaceThisOrbital)} ({cost}).",
+                ReferencedItem1 = p,
+                IconPath        = path,
+                Action          = "SnapToPlanet"
+            }, "sd_ui_notification_warning");
+        }
+
+        public void AddMisplacedHabitat(Planet p, int cost, string path)
+        {
+            AddNotification(new Notification
+            {
+                Message         = $"{p.Name}: {Localizer.Token(GameText.CouldNotPlaceThisHabitat)} ({cost}).",
                 ReferencedItem1 = p,
                 IconPath        = path,
                 Action          = "SnapToPlanet"

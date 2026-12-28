@@ -294,6 +294,26 @@ public class ZoomedTileUnitsTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AnAttackerFallingBackTurnsItsBackAndADefenderKeepsFacingItsTarget()
+    {
+        Troop invaders = Place("Space Marine", Enemy);
+        Troop defenders = Place("Space Marine", Player);
+        TroopUnit invader = invaders.Units[0];
+        TroopUnit defender = defenders.Units[0];
+        invader.Target = defender;
+        defender.X = 200f;
+        Assert.IsTrue(View.FacesRight(invaders, invader, 80f, fighting: true), "setup: it faces its target to its right");
+
+        invaders.FallingBack = true;
+        Assert.IsFalse(View.FacesRight(invaders, invader, 80f, fighting: true), "falling back, an attacker faces the staging area");
+
+        defender.Target = invader;
+        invader.X = 130f;
+        defenders.FallingBack = true;
+        Assert.IsTrue(View.FacesRight(defenders, defender, 80f, fighting: true), "a defender backing away keeps facing its target");
+    }
+
+    [TestMethod]
     public void AUnitThatFiresShowsItsIdleFramesOnTheFieldAndOnTheGrid()
     {
         DisarmBuildings(Homeworld);

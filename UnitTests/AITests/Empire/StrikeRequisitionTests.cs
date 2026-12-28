@@ -43,7 +43,7 @@ namespace UnitTests.AITests.Empire
 
         string Status(MilitaryTask task)
             => typeof(MilitaryTask).GetField("ReqStatus", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(task)
-               + $" troopsNeeded={task.NeededTroopStrength} troopsHave={Enemy.ShipsReadyForFleet.InvasionTroopStrength}"
+               + $" troopsNeeded={task.NeededTroopStrength} troopsHave={Enemy.ShipsReadyForFleet.InvasionTroopStrengthOn(task.TargetPlanet)}"
                + $" ships={Enemy.ShipsReadyForFleet.TotalShips}";
 
         MilitaryTask EvaluatedStrike()

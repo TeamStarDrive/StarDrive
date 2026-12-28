@@ -119,7 +119,7 @@ public class GroundShieldTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheShieldTechsUnlockThemAndTheResearchScreenGivesTheirShieldAndRecharge()
+    public void TheShieldTechsUnlockThemAndTheResearchScreenGivesTheirDescription()
     {
         Assert.IsFalse(Player.IsGroundGearUnlocked("Personal Shield"), "setup: no race starts with shields");
         Player.UnlockTech("EnergyShielding", TechUnlockType.Normal);
@@ -127,12 +127,7 @@ public class GroundShieldTests : StarDriveTest
                       "Energy Shielding unlocks the first infantry and vehicle shields");
         UnlockItem shown = UnlockItem.CreateUnlocksList(ResourceManager.Tech("EnergyShielding"), Player)
                                      .First(u => u.groundGear?.UID == "Personal Shield");
-        Assert.AreEqual(UnlockItem.GroundGearStats(Piece("Personal Shield")), shown.Description, "the research screen gives its stats");
-        Assert.AreEqual("Gives a shield of 4. It recharges 1 per second after 4 s without a hit. Slows the unit carrying it by 0.25.",
-                        UnlockItem.GroundGearStats(Piece(Shield)));
-        AddArmoredPack();
-        StringAssert.StartsWith(UnlockItem.GroundGearStats(Piece(ArmoredPack)), "Adds 2 armor. Gives a shield of 6.",
-                                "a piece shows every stat it has");
+        Assert.AreEqual(Piece("Personal Shield").Description, shown.Description, "the research screen gives its description (3873)");
         Assert.IsFalse(UnlockItem.CreateUnlocksList(ResourceManager.Tech("ArmoredShield"), Player).Any(u => u.Type == UnlockType.GroundGear)
                        || UnlockItem.CreateUnlocksList(ResourceManager.Tech("CanopyShields"), Player).Any(u => u.Type == UnlockType.GroundGear),
                        "Armored Shield and Canopy Shields unlock no ground gear (3212)");
@@ -295,10 +290,6 @@ public class GroundShieldTests : StarDriveTest
         {
             Player.data.ShieldPenBonusChance = bonus;
         }
-        StringAssert.Contains(UnlockItem.GroundWeaponStats(pen), string.Format(Localizer.Token(GameText.GroundWeaponShieldPen), "5"),
-                              "the research popup gives the weapon's own");
-        Assert.IsFalse(UnlockItem.GroundWeaponStats(ResourceManager.GetGroundWeaponOrNull(Gun)).Contains(Localizer.Token(GameText.ItemShieldPen)),
-                       "and says nothing of it for a weapon without one");
     }
 
     [TestMethod]
@@ -400,13 +391,14 @@ public class GroundShieldTests : StarDriveTest
 
         PlanetGridSquare tile = EmptyTile(Homeworld);
         Troop marines = Squad(Marines(Shield), Enemy);
+        marines.UnitSpeed = 0f;
         Homeworld.AddTroop(marines);
         var drop = new OrbitalDrop { TargetTile = tile, Surface = Homeworld };
-        for (int i = 0; i < 40 && marines.Units.All(u => u.ShieldSpent <= 0f); ++i)
-            drop.DamageTroops(4, Player);
-        Assert.IsTrue(marines.Units.Any(u => u.ShieldSpent > 0f), "setup: a bomb hit some soldiers");
+        float bomb = 4f / Troop.HPScale;
+        drop.DamageTroops(bomb, bomb, GroundFight.StartSpread, Player);
+        Assert.IsTrue(marines.Units.All(u => u.ShieldSpent > 0f), "setup: the bomb hit every soldier");
         Assert.IsTrue(marines.Units.All(u => u.HP.AlmostEqual(marines.UnitMaxHP, 0.001f)),
-                      "a bomb's share smaller than a soldier's shield is all spent on the shield");
+                      "a bomb whose hit, times the HP scale, is no stronger than a soldier's shield is all spent on the shield");
     }
 
     [TestMethod]
@@ -419,14 +411,14 @@ public class GroundShieldTests : StarDriveTest
         float Landed(Troop squad)
             => RatedDamagePerSecond(squad, Player, rifle) * GroundFight.AimFactor(rifle, rifle, false, squad.SpeedOf(squad.Units[0]), 0, false);
         AssertEqual(0.001f, Troop.StrengthOf(plain.MaxHP, Landed(shielded), 0f, false, 4f * shielded.TotalUnits, shielded.SpeedOf(shielded.Units[0])),
-                    shielded.StrengthFor(Player), "the shields count as HP (3178), the damage at the speed the shield leaves (3251)");
+                    shielded.FormulaStrengthFor(Player), "the shields count as HP (3178), the damage at the speed the shield leaves (3251)");
         Troop armored = Squad(Marines(Shield, armor: "Crystal Weave"), Player);
         float dps = Landed(armored);
         float effectiveHP = (armored.MaxHP * Troop.ReferenceSoftShot / Troop.ReferenceShotThroughArmor(armored.AverageArmor(livingOnly: false), vehicle: false)
                           + 4f * armored.TotalUnits) * Troop.Evasion(armored.SpeedOf(armored.Units[0]));
         float expected = Troop.ReferenceSquadStrength
                        * (float)System.Math.Sqrt(effectiveHP * dps / (Troop.ReferenceSquadHP * Troop.ReferenceSquadDPS));
-        AssertEqual(0.01f, expected, armored.StrengthFor(Player), "as HP that armor does not protect, since a shield takes hits before armor");
+        AssertEqual(0.01f, expected, armored.FormulaStrengthFor(Player), "as HP that armor does not protect, since a shield takes hits before armor");
         Assert.IsTrue(shielded.Strength > plain.Strength, "for a living squad too");
     }
 
@@ -435,13 +427,13 @@ public class GroundShieldTests : StarDriveTest
     {
         Enemy.UnlockEmpireTroop("Space Marine");
         Enemy.UnlockEmpireTroop("Spider Tank");
-        Assert.AreEqual(null, Enemy.AutomaticTroopDesign("Space Marine").GearOf(0), "setup: no shield yet");
+        Assert.AreEqual(null, Enemy.ReferenceTroopDesign("Space Marine").GearOf(0), "setup: no shield yet");
         Enemy.UnlockEmpireGroundGear("Personal Shield");
         Enemy.UnlockEmpireGroundGear("Vehicle Shield Projector");
-        Assert.AreEqual("Personal Shield", Enemy.AutomaticTroopDesign("Space Marine").GearOf(4), "on every team (3178)");
-        Assert.AreEqual("Vehicle Shield Projector", Enemy.AutomaticTroopDesign("Spider Tank").GearOf(0), "vehicles wear vehicle shields");
+        Assert.AreEqual("Personal Shield", Enemy.ReferenceTroopDesign("Space Marine").GearOf(4), "on every team (3178)");
+        Assert.AreEqual("Vehicle Shield Projector", Enemy.ReferenceTroopDesign("Spider Tank").GearOf(0), "vehicles wear vehicle shields");
         Enemy.UnlockEmpireGroundGear("Heavy Personal Shield");
-        Assert.AreEqual("Heavy Personal Shield", Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
+        Assert.AreEqual("Heavy Personal Shield", Enemy.ReferenceTroopDesign("Space Marine").GearOf(0),
                         "the bigger shield, though it costs more");
         GroundGear heavy = Piece("Heavy Personal Shield");
         ResourceManager.AddGroundGearForTesting(new GroundGear
@@ -451,7 +443,7 @@ public class GroundShieldTests : StarDriveTest
             GroundCost = heavy.GroundCost,
         });
         Enemy.UnlockEmpireGroundGear(BigArmoredPack);
-        Assert.AreEqual(BigArmoredPack, Enemy.AutomaticTroopDesign("Space Marine").GearOf(0),
+        Assert.AreEqual(BigArmoredPack, Enemy.ReferenceTroopDesign("Space Marine").GearOf(0),
                         "a point less shield with 2 armor holds more than the Heavy Personal Shield");
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop tank), "setup: the Spider Tank");
         AssertEqual(0.01f, tank.UnitHP * Troop.ReferenceHardShot / Troop.ReferenceShotThroughArmor(tank.UnitArmor, vehicle: true)

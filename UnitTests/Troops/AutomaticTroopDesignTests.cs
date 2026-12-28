@@ -32,8 +32,11 @@ public class AutomaticTroopDesignTests : StarDriveTest
     const string Carrier = "TEST_Excalibur-Class Supercarrier";
     readonly Planet Homeworld;
 
+    readonly bool AutomaticDesignsWereOn = Empire.AutomaticTroopDesignsOn;
+
     public AutomaticTroopDesignTests()
     {
+        Empire.AutomaticTroopDesignsOn = true;
         LoadStarterShips(Carrier);
         CreateUniverseAndPlayerEmpire();
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
@@ -52,17 +55,18 @@ public class AutomaticTroopDesignTests : StarDriveTest
     [TestCleanup]
     public void RemoveTestContent()
     {
+        Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
         foreach (string uid in new[] { Rifle, ShortRifle, Launcher, Cannon })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
         ResourceManager.RemoveTroopDesignForTesting(Default);
     }
 
-    static void AddWeapon(string uid, GroundMount mount, GroundTarget aim, float damage, float range)
+    static void AddWeapon(string uid, GroundMount mount, GroundTarget aim, float damage, float range, float speed = 0f)
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
             UID = uid, Name = uid, GroundDamageSoft = damage, GroundDamageHard = damage, HitChance = 100f, FireDelay = 1f, GroundMount = mount,
-            GroundTarget = aim, GroundEffectiveRange = range / 2f, GroundMaxRange = range, GroundCost = 5f,
+            GroundTarget = aim, GroundEffectiveRange = range / 2f, GroundMaxRange = range, GroundCost = 5f, GroundSpeed = speed,
         });
     }
 
@@ -206,10 +210,51 @@ public class AutomaticTroopDesignTests : StarDriveTest
     }
 
     [TestMethod]
+    public void AnAutomaticDesignNeverSlowsASoldierBelowHalfItsSpeedThoughAVehicleMayBe()
+    {
+        const string heavy = "TEST_AutoHeavyRifle", light = "TEST_AutoLightRifle", plate = "TEST_AutoHeavyPlate", tankGun = "TEST_AutoHeavyCannon";
+        Player.SetHeavyTeamsForTesting(0);
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine) && marine.UnitSpeed > 0f, "setup: a soldier that moves");
+        Assert.IsTrue(ResourceManager.GetTroopTemplate("Spider Tank", out Troop tank) && tank.UnitSpeed > 0f, "setup: a tank that moves");
+        try
+        {
+            float least = Empire.LeastSoldierSpeedShare;
+            AddWeapon(heavy, GroundMount.Infantry, GroundTarget.Units, damage: 1000f, range: 50f, speed: -(1f - least + 0.1f) * marine.UnitSpeed);
+            Player.UnlockEmpireGroundWeapon(heavy);
+            Assert.AreEqual(Rifle, Player.AutomaticTroopDesign("Space Marine").WeaponOf(0), "a rifle that would slow a soldier below that share of his speed is passed over (3886)");
+            Assert.AreEqual(Rifle, Player.ReferenceTroopDesign("Space Marine").WeaponOf(0), "by the reference design the search starts from too");
+
+            AddWeapon(light, GroundMount.Infantry, GroundTarget.Units, damage: 1000f, range: 50f, speed: -(1f - least - 0.1f) * marine.UnitSpeed);
+            Player.UnlockEmpireGroundWeapon(light);
+            Assert.AreEqual(light, Player.AutomaticTroopDesign("Space Marine").WeaponOf(0), "one leaving him a little above it is carried");
+
+            ResourceManager.AddGroundGearForTesting(new GroundGear
+            {
+                UID = plate, Group = GroundGear.ArmorGroup, GroundMount = GroundMount.Infantry, Armor = 50, GroundSpeed = -0.2f * marine.UnitSpeed,
+            });
+            Player.UnlockEmpireGroundGear(plate);
+            TroopDesign marines = Player.AutomaticTroopDesign("Space Marine");
+            Assert.IsFalse(Enumerable.Range(0, marine.GearSlotCount).Any(s => marines.GearAt(0, s) == plate),
+                           "and a heavy plate on top of it, which would take the soldier below it, is left off");
+            Assert.IsFalse(ResourceManager.TroopDesignSlowerThan(marines, marine.UnitSpeed * least), "every team keeps that share of its speed");
+
+            AddWeapon(tankGun, GroundMount.Vehicle, GroundTarget.Buildings, damage: 1000f, range: 60f, speed: -(1f - least + 0.1f) * tank.UnitSpeed);
+            Player.UnlockEmpireGroundWeapon(tankGun);
+            Assert.AreEqual(tankGun, Player.AutomaticTroopDesign("Spider Tank").WeaponOf(0), "a vehicle may still lose more than half of its speed");
+        }
+        finally
+        {
+            foreach (string uid in new[] { heavy, light, tankGun })
+                ResourceManager.RemoveGroundWeaponForTesting(uid);
+            ResourceManager.RemoveGroundGearForTesting(plate);
+        }
+    }
+
+    [TestMethod]
     public void AnInfantryDesignCarriesTheBestRiflesAndItsHeavyTeamsTheBestLauncherAVehicleTheBestCannon()
     {
         Player.SetHeavyTeamsForTesting(1);
-        TroopDesign marines = Player.AutomaticTroopDesign("Space Marine");
+        TroopDesign marines = Player.ReferenceTroopDesign("Space Marine");
         Assert.IsTrue(marines.IsAutomatic, "the automatic design");
         Assert.AreEqual("Space Marine: best loadout", marines.Name);
         CollectionAssert.AreEqual(Weapons((Rifle, 2), (Launcher, 1)), Teams(marines, 3),
@@ -217,9 +262,9 @@ public class AutomaticTroopDesignTests : StarDriveTest
         Assert.IsTrue(Enumerable.Range(0, 3).All(marines.ClosesIn), "every team closes in to its effective range");
 
         Player.SetHeavyTeamsForTesting(0);
-        CollectionAssert.AreEqual(Weapons((Rifle, 3)), Teams(Player.AutomaticTroopDesign("Space Marine"), 3), "none when they field little");
+        CollectionAssert.AreEqual(Weapons((Rifle, 3)), Teams(Player.ReferenceTroopDesign("Space Marine"), 3), "none when they field little");
 
-        CollectionAssert.AreEqual(Weapons((Cannon, 3)), Teams(Player.AutomaticTroopDesign("Spider Tank"), 3),
+        CollectionAssert.AreEqual(Weapons((Cannon, 3)), Teams(Player.ReferenceTroopDesign("Spider Tank"), 3),
                                   "every tank carries the best vehicle weapon");
         Player.UnlockEmpireTroop("Wyvern");
         Assert.AreSame(ResourceManager.PremadeTroopDesign("Wyvern"), Player.AutomaticTroopDesign("Wyvern"), "a creature keeps its own");

@@ -1,6 +1,7 @@
 ﻿using System;
 using SDGraphics;
 using SDGraphics.Input;
+using Ship_Game.UI;
 using Vector2 = SDGraphics.Vector2;
 
 namespace Ship_Game
@@ -48,8 +49,8 @@ namespace Ship_Game
 
             public RectF GetSelectionBox()
             {
-                Vector2 a = StartPos;
-                Vector2 b = EndPos;
+                Vector2 a = StartPos / UIScale.Current;
+                Vector2 b = EndPos / UIScale.Current;
                 RectF selection;
                 selection.X = Math.Min(a.X, b.X);
                 selection.Y = Math.Min(a.Y, b.Y);
@@ -86,17 +87,17 @@ namespace Ship_Game
 
         public bool MouseDrag => LeftMouseHeldDown || RightMouseHeldDown;
 
-        public Vector2 StartLeftHold  => LeftHold.StartPos;
-        public Vector2 EndLeftHold    => LeftHold.EndPos;
-        public Vector2 StartRightHold => RightHold.StartPos;
-        public Vector2 EndRightHold   => RightHold.EndPos;
+        public Vector2 StartLeftHold  => LeftHold.StartPos / UIScale.Current;
+        public Vector2 EndLeftHold    => LeftHold.EndPos / UIScale.Current;
+        public Vector2 StartRightHold => RightHold.StartPos / UIScale.Current;
+        public Vector2 EndRightHold   => RightHold.EndPos / UIScale.Current;
 
 
         void UpdateHolding(UpdateTimes elapsed)
         {
-            LeftHold.Update(elapsed, (ButtonState)MouseCurr.LeftButton, CursorPosition);
-            RightHold.Update(elapsed, (ButtonState)MouseCurr.RightButton, CursorPosition);
-            MiddleHold.Update(elapsed, (ButtonState)MouseCurr.MiddleButton, CursorPosition);
+            LeftHold.Update(elapsed, (ButtonState)MouseCurr.LeftButton, ScreenCursorPos);
+            RightHold.Update(elapsed, (ButtonState)MouseCurr.RightButton, ScreenCursorPos);
+            MiddleHold.Update(elapsed, (ButtonState)MouseCurr.MiddleButton, ScreenCursorPos);
         }
     }
 }

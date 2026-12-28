@@ -71,11 +71,13 @@ namespace Ship_Game
             cursor.Y += font.LineSpacing + 5;
         }
 
+        readonly SquadStrengthLabels StrengthLabels = new();
+
         void DrawTroopLevel(Troop troop, Rectangle rect)
         {
             Font font = Font12;
             var levelRect = new Rectangle(rect.X + 30, rect.Y + 22, font.LineSpacing, font.LineSpacing + 5);
-            var pos = new Vector2((rect.X + 15 + rect.Width / 2) - font.MeasureString(troop.Strength.String(1)).X / 2f,
+            var pos = new Vector2((rect.X + 15 + rect.Width / 2) - font.MeasureString(StrengthLabels.Of(troop)).X / 2f,
                 (1 + rect.Y + 5 + rect.Height / 2 - font.LineSpacing / 2));
 
             ScreenManager.SpriteBatch.FillRectangle(levelRect, new Color(0, 0, 0, 200));
@@ -94,6 +96,8 @@ namespace Ship_Game
 
         Troop SquadAt(Vector2 cursor)
         {
+            if (!ShowsGrid)
+                return null;
             for (int i = 0; i < P.TilesList.Count; ++i)
             {
                 PlanetGridSquare pgs = P.TilesList[i];
@@ -258,7 +262,10 @@ namespace Ship_Game
             PStorage.Draw(batch, elapsed);
             SubColonyGrid.Draw(batch, elapsed);
 
-            DrawPlanetSurfaceGrid(batch);
+            if (ShowsGrid)
+                DrawPlanetSurfaceGrid(batch);
+            else if (SubColonyGrid.SelectedIndex == BattleTab)
+                BattleView.Draw(batch, SubColonyGrid.ClientArea, P);
             batch.Draw(P.PlanetTexture, PlanetIcon, Color.White);
 
             DrawDetailInfo(batch, new Vector2(PFacilities.Rect.X + 15, PFacilities.Rect.Y + 35));
@@ -685,8 +692,8 @@ namespace Ship_Game
             string selectionText = MultiLineFormat(selectedBuilding.DescriptionText);
             batch.DrawString(TextFont, selectionText, bCursor, color);
             bCursor.Y += TextFont.MeasureString(selectionText).Y + Font20.LineSpacing;
-            if (selectedBuilding.IsWeapon)
-                selectedBuilding.CalcMilitaryStrength(P); // So the building will have TheWeapon for stats
+            if (selectedBuilding.IsWeapon && selectedBuilding.Offense == 0f)
+                selectedBuilding.UpdateOffense(P);
 
             DrawSelectedBuildingInfo(ref bCursor, batch, TextFont, P.Owner, P.Fertility, P.MineralRichness, P.Category, P.Level, selectedBuilding);
         }
@@ -715,7 +722,6 @@ namespace Ship_Game
             if (healing > 0f)
                 DrawTitledLine(ref bCursor, GameText.ItemSquadHealing, string.Format(Localizer.Token(GameText.ItemHpPerSecond), healing.String(2)));
             DrawTitledLine(ref bCursor, GameText.TroopUnits, t.TotalUnits.ToString());
-            DrawTitledLine(ref bCursor, GameText.Boarding, t.BoardingStrength.ToString());
             DrawTitledLine(ref bCursor, GameText.Level, t.Level.ToString());
         }
 
@@ -763,7 +769,7 @@ namespace Ship_Game
             string nLosses = Localizer.Token(GameText.NetLosses);
 
             float grossIncome = P.Money.GrossRevenue;
-            float grossUpkeep = P.Money.Maintenance + P.SpaceDefMaintenance;
+            float grossUpkeep = P.Money.Maintenance + P.SpaceDefMaintenance + P.HabitatMaintenance;
             float netIncome   = P.Money.NetRevenue;
 
             Font font = LowRes ? Font8 : Font14;
@@ -911,6 +917,7 @@ namespace Ship_Game
             DrawBuildingInfo(ref bCursor, batch, font, b.StorageAdded, "NewUI/icon_storage_production", GameText.Storage);
             DrawBuildingInfo(ref bCursor, batch, font, b.Attackable ? b.GroundHP : 0f, "Ground_UI/Ground_Attack", GameText.BuildingHP, signs: false, digits: 0);
             DrawBuildingInfo(ref bCursor, batch, font, b.Defense, "UI/icon_shield", GameText.Defense);
+            DrawBuildingInfo(ref bCursor, batch, font, b.ActualInterceptChance, "UI/icon_injury", GameText.InterceptChance, percent: true, signs: false, digits: 0);
             DrawBuildingInfo(ref bCursor, batch, font, b.DefenseShipsCapacity, "UI/icon_hangar", b.DefenseShipsRole + " Defense Ships", signs: false);
             float maintenance = -b.ActualMaintenance(owner);
             DrawBuildingInfo(ref bCursor, batch, font, maintenance, "NewUI/icon_money",

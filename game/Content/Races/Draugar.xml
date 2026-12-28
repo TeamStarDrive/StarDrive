@@ -25,6 +25,11 @@
   <PirateStationImproved>Draug Station-Mk2</PirateStationImproved>
   <PirateStationAdvanced>Draug Station-Mk3</PirateStationAdvanced>
   <PirateFlagShip>Draug Flagship</PirateFlagShip>
+  <FactionInfantryDesigns>
+    <string>Draug Raider</string>
+    <string>Draug Marauder</string>
+    <string>Draug Berserker</string>
+  </FactionInfantryDesigns>
   <Traits>
     <Name>Draugar</Name>
     <Singular>Draug</Singular>

@@ -5,12 +5,12 @@
 
   <UID>Heavy Laser</UID>
   <NameIndex>7313</NameIndex>
-  <GroundDamageSoft>21</GroundDamageSoft>
+  <GroundDescriptionIndex>7693</GroundDescriptionIndex>
+  <GroundDamageSoft>25</GroundDamageSoft>
   <GroundDamageHard>45</GroundDamageHard>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>3</FireDelay>
-  <GroundTarget>Buildings</GroundTarget>
+  <FireDelay>2</FireDelay>
   <GroundEffectiveRange>30</GroundEffectiveRange>
   <GroundMaxRange>60</GroundMaxRange>
   <GroundSpeed>-1</GroundSpeed>

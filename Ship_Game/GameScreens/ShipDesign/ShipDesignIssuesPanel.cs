@@ -106,6 +106,7 @@ namespace Ship_Game.GameScreens.ShipDesign
                 Issues.CheckBurstPowerTime(ds.BeamPeakPowerNeeded > 0, ds.BurstEnergyDuration, ds.BeamAverageDuration);
                 Issues.CheckOrdnanceVsEnergyWeapons(ds.WeaponsArea, ds.KineticWeaponsArea, ds.AvgOrdnanceUsed, S.OrdAddedPerSecond);
                 Issues.CheckTroopsVsBays(S.TroopCapacity, ds.NumTroopBays);
+                Issues.CheckBoardingTroops(S, ds.NumTroopBays);
                 Issues.CheckTroops(S.TroopCapacity, S.SurfaceArea);
                 Issues.CheckAccuracy(ds.WeaponAccuracies);
                 Issues.CheckTargets(ds.PoweredWeapons, S.TrackingPower);

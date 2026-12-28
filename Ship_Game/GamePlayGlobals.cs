@@ -44,6 +44,12 @@ public class GamePlayGlobals
     [StarData] public float HangarCombatShipCostMultiplier = 1;
     [StarData] public float ResearchStationProductionPerResearch = 2f; // Production consumed per 1 Research point
     [StarData] public float MiningStationFoodPerOneRefining = 1; // Food consumed per 1 refining point
+    [StarData] public int MaxHabitatsPerPlanet = 2; // orbital habitats a planet may have, built + queued; 1 to 10, below 1 reads as 2
+    // the most each bonus from all of a planet's orbital habitats together may add; 0 = no cap
+    [StarData] public float MaxHabitatPopPerPlanet;      // max population, in millions like MaxPopIncrease (1000 = 1 billion)
+    [StarData] public float MaxHabitatFoodPerPlanet;     // food per turn
+    [StarData] public float MaxHabitatCreditsPerPlanet;  // credits per turn, before tax
+    [StarData] public float MaxHabitatResearchPerPlanet; // research per turn
 
     // required empire pop ratio before expansion is considered
     [StarData] public float RequiredExpansionPopRatio = 0.2f;
@@ -59,6 +65,10 @@ public class GamePlayGlobals
     [StarData] public float RushCostPercentage = 1;
     // minimum ship warp range which is accepted as good
     [StarData] public float MinAcceptableShipWarpRange = 600000;
+    // chain lightning jumps each empire may strike per second, at most a second's worth held; 0 = no cap
+    [StarData] public int MaxChainHitsPerSecond = 400;
+    // chain lightning vertices drawn per frame, drawing only; 0 = no cap
+    [StarData] public int MaxChainVerticesDrawn = 125000;
 
     // multiplier of the ShipRepair of planetary buildings, giving repair per second
     [StarData] public float BaseShipyardRepair = 100;
@@ -72,6 +82,25 @@ public class GamePlayGlobals
     [StarData] public float SelfRepairMultiplier = 1f;  
     // +bonus rate based on crew level, 0.2 would be +20% increase per each crew level
     [StarData] public float BonusRepairPerCrewLevel = 0.2f;
+
+    // a ship's internal defenses, its mechanical boarding defense, in a boarding fight: each shot's soft damage, 1 or more
+    [StarData] public float BoardingDefenseShotDamage = 20f;
+    // the percent chance each of their shots hits a boarding soldier, from 1 to 100
+    [StarData] public float BoardingDefenseHitChance = 50f;
+    // the percent chance each of their hits is critical and gets past the soldier's armor, from 0 to 100
+    [StarData] public float BoardingDefenseCritChance = 5f;
+    // the HP each point of them holds against boarders, above 0
+    [StarData] public float BoardingDefenseHPPerPoint = 20f;
+    // the armor taken off each boarder's hit on them, 0 or more
+    [StarData] public float BoardingDefenseArmor = 10f;
+    // their AP resist: a weapon whose armor piercing is higher ignores their armor; 0 or more
+    [StarData] public int BoardingDefenseAPResist = 2;
+    // the percent by which the AI's automatic troop design for a body must rate above the strongest premade design it can
+    // build for it, a race's or a mod's, before it builds the automatic one instead; 0 or more; unused while
+    // Empire.AutomaticTroopDesignsOn is false
+    [StarData] public float AutomaticTroopDesignGain = 50f;
+    // multiplies every ground HP the content files give, and the shields and healing of ground gear, as they load; 0.1 or more
+    [StarData] public float GroundHPScale = 1f;
     // Shield power multiply
     [StarData] public float ShieldPowerMultiplier = 1f;
     // Projectile Hit Points Multiplier

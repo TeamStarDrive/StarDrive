@@ -161,9 +161,9 @@ namespace Ship_Game
 
             DrawPlanetStats(DefenseRect, ((float)P.TotalDefensiveStrength).String(1), "UI/icon_shield", Color.White, Color.White);
 
-            // Added by Fat Bastard - display total injury level inflicted automatically to invading troops
-            if (P.TotalInvadeInjure > 0)
-                DrawPlanetStats(InjuryRect, (P.TotalInvadeInjure * Troop.HPPerStrength).String(1), "UI/icon_injury", Color.White, Color.White);
+            float interceptChance = P.InterceptChance;
+            if (interceptChance > 0f)
+                DrawPlanetStats(InjuryRect, $"{interceptChance.String(0)}%", "UI/icon_injury", Color.White, Color.White);
 
             // Added by Fat Bastard - display total space offense of the planet
             if (P.TotalGeodeticOffense > 0)
@@ -276,9 +276,13 @@ namespace Ship_Game
             return false;
         }
 
+        bool ShowsSendTroops => P.Owner != Player && Player.TroopsMayLandOn(P);
+
+        internal Rectangle SendTroopsRectForTesting => SendTroops;
+
         void DrawSendTroops(SpriteBatch batch, Vector2 mousePos)
         {
-            if (P.Owner == Player || P.Owner != null && !Player.IsAtWarWith(P.Owner))
+            if (!ShowsSendTroops)
                 return; // Cannot send troops to this planet or different UI for player owner.
 
             Vector2 textPos        = new Vector2(SendTroops.X + 25, SendTroops.Y + 12 - Font12.LineSpacing / 2 - 2);
@@ -516,7 +520,7 @@ namespace Ship_Game
                     Player.AI.AddGoalAndEvaluate(new MarkForColonization(P, Player, isManual:true));
                 }
             }
-            if (SendTroops.HitTest(input.CursorPosition) && input.InGameSelect)
+            if (ShowsSendTroops && SendTroops.HitTest(input.CursorPosition) && input.InGameSelect)
             {
                 Planet planet = P;
                 Vector2 landAt = input.CursorPosition;

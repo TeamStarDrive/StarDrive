@@ -5,10 +5,11 @@
 
   <UID>Basic Cannon</UID>
   <NameIndex>7627</NameIndex>
-  <GroundDamageSoft>8</GroundDamageSoft>
-  <GroundDamageHard>16</GroundDamageHard>
+  <GroundDescriptionIndex>7691</GroundDescriptionIndex>
+  <GroundDamageSoft>10</GroundDamageSoft>
+  <GroundDamageHard>25</GroundDamageHard>
   <HitChance>50</HitChance>
-  <CritChance>5</CritChance>
+  <CritChance>3</CritChance>
   <FireDelay>0.75</FireDelay>
   <GroundTarget>Units</GroundTarget>
   <GroundEffectiveRange>25</GroundEffectiveRange>

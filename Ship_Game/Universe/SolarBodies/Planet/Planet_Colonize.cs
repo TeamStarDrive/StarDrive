@@ -107,9 +107,15 @@ namespace Ship_Game
             {
                 NumBuildShipsLaunched = 0;
                 SupplyShuttlesOut = 0;
+                Troops.Field.Record = null;
                 foreach (Building b in Buildings)
                     b.EndLaunchWait();
             }
+
+            // orbital habitats exist only at an owned planet: a planet left to no one loses them
+            if (newOwner == null && oldOwner != null)
+                foreach (Ship habitat in OrbitalStations.Filter(s => s.ShipData.IsHabitat))
+                    habitat.InstantKill();
 
             UpdateShipyards();
         }

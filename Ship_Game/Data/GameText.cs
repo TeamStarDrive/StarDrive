@@ -88,11 +88,11 @@ namespace Ship_Game
         LongGestationPeriodsAndDifficult = 39,
         /// <summary>Savage</summary>
         Savage = 40,
-        /// <summary>Savage races gain a +30% bonus in ground combat due</summary>
+        /// <summary>Savage races' ground troops have 30% more HP, due to</summary>
         SavageRacesGainABonus = 41,
         /// <summary>Timid</summary>
         Timid = 42,
-        /// <summary>Timid races are instinctively terrified by combat and suffer a</summary>
+        /// <summary>Timid races are instinctively terrified by combat: their ground troops</summary>
         TimidRacesAreInstinctivelyTerrified = 43,
         /// <summary>Alluring</summary>
         Alluring = 44,
@@ -466,14 +466,12 @@ namespace Ship_Game
         IndicatesTheTotalPowerOf = 226,
         /// <summary>Indicates this ship's current stores of ordnance and its maximum</summary>
         IndicatesThisShipsCurrentStores = 227,
-        /// <summary>Indicates this ship's current defense versus boarding actions. If this</summary>
+        /// <summary>Indicates this ship's defense against boarders: the points of its</summary>
         IndicatesThisShipsCurrentDefense = 228,
-        /// <summary>Indicates this colony's total strength versus ground invasions. Strength is</summary>
+        /// <summary>Indicates this colony's strength against ground invasions: its owner's squads</summary>
         IndicatesThisColonysTotalStrength = 229,
         /// <summary>Orders all bomb-equipped ships in the vicinity of this planet</summary>
         OrdersAllBombequippedShipsIn = 230,
-        /// <summary>Opens a panel displaying any troops you have in orbit,</summary>
-        OpensAPanelDisplayingAny = 234,
         /// <summary>Indicates the number of troops stationed on this ship (Green</summary>
         IndicatesTheNumberOfTroops = 235,
         /// <summary>This represents how fully your agents have penetrated a foreign</summary>
@@ -756,9 +754,9 @@ namespace Ship_Game
         ResearchPerAssignedColonist = 423,
         /// <summary>Gun Emplacement</summary>
         GunEmplacement = 424,
-        /// <summary>Gun Emplacements fire standard flak rounds and provide significant defensive</summary>
+        /// <summary>Gun Emplacements fire standard flak rounds and defend a planet in</summary>
         GunEmplacementsFireStandardFlak = 425,
-        /// <summary>Defensive building; injures landing troops</summary>
+        /// <summary>Defensive building; shoots down landing craft</summary>
         DefensiveBuildingInjuresLandingTroops = 426,
         /// <summary>Imperial Bank</summary>
         ImperialBank = 427,
@@ -1008,7 +1006,7 @@ namespace Ship_Game
         BB_Tech_GeneticManipulation_Name = 578,
         /// <summary>Our understanding of genetics is blossoming to the point where</summary>
         BB_Tech_GeneticManipulation_Desc = 579,
-        /// <summary>Gain a 25% super solider bonus to all troop strengths</summary>
+        /// <summary>Your ground troops gain 25% more HP</summary>
         BB_Tech_GeneticManipulation_TroopStrengthModifierBonus_Bonus = 580,
         /// <summary>Anti-Frigate Missiles</summary>
         BB_Tech_GuidedMissiles_Name = 581,
@@ -1570,7 +1568,7 @@ namespace Ship_Game
         ThisTurretmountedTractorBeamIs = 1071,
         /// <summary>Assault Shuttle Bay</summary>
         AssaultShuttleBay = 1072,
-        /// <summary>This hangar bay will launch an assault shuttle capable of</summary>
+        /// <summary>This hangar bay launches an assault shuttle, which lands a</summary>
         ThisHangarBayWillLaunch = 1073,
         /// <summary>PD Vulcan Cannon</summary>
         PdVulcanCannon = 1074,
@@ -2454,7 +2452,7 @@ namespace Ship_Game
         MillionColonistsCanLiveOn = 1898,
         /// <summary>Planet type and Richness. The number in parentheses (if available)</summary>
         PlanetTypeAndRichnessThe = 1899,
-        /// <summary>Send available troops to this planet. Any available troop transports</summary>
+        /// <summary>Send available troops to this planet. One idle transport</summary>
         SendAvailableTroopsToThis = 1900,
         /// <summary>was destroyed while exploring</summary>
         WasDestroyedWhileExploringSystem = 1901,
@@ -2536,9 +2534,9 @@ namespace Ship_Game
         RebaseASingleTroopFrom = 1949,
         /// <summary>Launch a single random troop from this planet to space.</summary>
         LaunchASingleRandomTroop = 1950,
-        /// <summary>Land all troops listed in the orbital assets. The number</summary>
+        /// <summary>Land every squad listed here that can land. A squad below</summary>
         LandAllTroopsListedIn = 1951,
-        /// <summary>Launch to space all troops which can currently move (total</summary>
+        /// <summary>Launch to space all troops that are not in a</summary>
         LaunchToSpaceAllTroops = 1952,
         /// <summary>The Governor is exporting production. Only some percentage of it's</summary>
         TheGovernorIsExportingProduction = 1953,
@@ -2590,7 +2588,7 @@ namespace Ship_Game
         WhenMarkedThisShipCan = 1978,
         /// <summary>The planet's space offense vs incoming ships is listed here.</summary>
         ThePlanetsSpaceOffenseVs = 1979,
-        /// <summary>Every troop invading this planet will suffer the damage indicated</summary>
+        /// <summary>The chance this planet's armed buildings shoot down an enemy landing</summary>
         EveryTroopInvadingThisPlanet = 1980,
         /// <summary>This shows the hangar status of the ship. Green is</summary>
         ThisShowsTheHangarStatus = 1981,
@@ -2698,7 +2696,7 @@ namespace Ship_Game
         BB_Tech_ArmorPhasing_Name = 2032,
         /// <summary>This technology equips our ballistics with a small subspace field</summary>
         BB_Tech_ArmorPhasing_Desc = 2033,
-        /// <summary>Kinetic projectiles will pass through up to three slots worth</summary>
+        /// <summary>Kinetic projectiles will pass through the first medium-sized armor module</summary>
         BB_Tech_ArmorPhasing_Bonus = 2034,
         /// <summary>Shipyards</summary>
         BB_Tech_Shipyards_Name = 2035,
@@ -2906,7 +2904,7 @@ namespace Ship_Game
         HideQueue = 2136,
         /// <summary>You have unsaved changes. Save this design before exiting?</summary>
         YouHaveUnsavedChangesSave = 2137,
-        /// <summary>Indicates this troop's experience level. For each level of experience,</summary>
+        /// <summary>Indicates this troop's experience level, from 0 to 10. Each level adds</summary>
         IndicatesThisTroopsExperienceLevel = 2138,
         /// <summary>Difficulty</summary>
         Difficulty = 2139,
@@ -3088,7 +3086,7 @@ namespace Ship_Game
         YourTroopsWillAutomaticallyEngage = 2230,
         /// <summary>Defense</summary>
         Defense = 2231,
-        /// <summary>Indicates the combat strength added to this ship versus boarding</summary>
+        /// <summary>Indicates the points of internal defenses this module gives the</summary>
         IndicatesTheCombatStrengthAdded = 2232,
         /// <summary>Inhibition</summary>
         Inhibition = 2233,
@@ -3558,7 +3556,7 @@ namespace Ship_Game
         TheDialcorpInhibitorPreventsEnemy = 1085,
         /// <summary>This small ordnance pod for equipping fighters and other small</summary>
         ThisSmallOrdnancePodFor = 1009,
-        /// <summary>Although useless against shielded targets, this weapon will strip a</summary>
+        /// <summary>Useless while the target's shields hold. Past them, each hit</summary>
         AlthoughUselessAgainstShieldedTargets = 1065,
         /// <summary>A bomb bay specially equipped to deliver prion-based death spore</summary>
         ABombBaySpeciallyEquipped = 929,
@@ -3660,7 +3658,7 @@ namespace Ship_Game
         ResearchModifier = 4019,
         /// <summary>Diplomacy Modifier</summary>
         DiplomacyModifier = 4020,
-        /// <summary>Troop Strength Modifier</summary>
+        /// <summary>Troop HP Modifier</summary>
         TroopStrengthModifier = 4021,
         /// <summary>Ship Cost Modifier</summary>
         ShipCostModifier = 4022,
@@ -4066,17 +4064,17 @@ namespace Ship_Game
         Override = 4226,
         /// <summary>Override this budget and set your own.</summary>
         OverrideThisBudgetAndSet = 4227,
-        /// <summary>Civilian Buildings Expenditure/Budget in BC/T. If you see over-budget, you</summary>
+        /// <summary>Civilian Buildings Expenditure/Budget in BC/T, including the upkeep of orbital</summary>
         CivilianBuildingsExpenditurebudgetInByc = 4228,
         /// <summary>Ground Defense Buildings Expenditure/Budget in BC/T. If you see over-budget,</summary>
         GroundDefenseBuildingsExpenditurebudgetIn = 4229,
-        /// <summary>Orbitals Expenditure/Budget in BC/T</summary>
+        /// <summary>Orbitals Expenditure/Budget in BC/T, not counting your orbital habitats, whose upkeep comes from the civilian budget</summary>
         OrbitalsExpenditurebudgetInByc = 4230,
-        /// <summary>Civilian Buildings Expenditure in BC/T</summary>
+        /// <summary>Civilian Buildings Expenditure in BC/T, including the upkeep of orbital habitats</summary>
         CivilianBuildingsExpenditureInByc = 4231,
         /// <summary>Ground Defense Buildings Expenditure in BC/T</summary>
         GroundDefenseBuildingsExpenditureIn = 4232,
-        /// <summary>Orbitals Expenditure in BC/T</summary>
+        /// <summary>Orbitals Expenditure in BC/T, not counting your orbital habitats</summary>
         OrbitalsExpenditureInByc = 4233,
         /// <summary>Total:</summary>
         Total3 = 4234,
@@ -4773,7 +4771,7 @@ namespace Ship_Game
         ArtifactFertilityBonus = 4595,
         /// <summary>Diplomacy Bonus</summary>
         ArtifactDiplomacyBonus = 4596,
-        /// <summary>Empire-wide Ground Combat Bonus</summary>
+        /// <summary>Empire-wide Troop HP Bonus</summary>
         ArtifactGroundCombatBonus = 4597,
         /// <summary>Empire-wide Ship Module Hitpoint Bonus</summary>
         ArtifactModuleHitpointBonus = 4598,
@@ -5122,8 +5120,6 @@ namespace Ship_Game
         BeamDur = 6006,
         /// <summary>Pause On Notifications</summary>
         PauseOnNotifications = 6007,
-        /// <summary>Boarding</summary>
-        Boarding = 6008,
         /// <summary>Station</summary>
         Station = 6009,
         /// <summary>Corvette</summary>
@@ -5924,7 +5920,7 @@ namespace Ship_Game
         IndicatesTheNumberOfTroops2 = 7022,
         /// <summary>Indicates the number of troops that this module can hold.</summary>
         IndicatesTheNumberOfTroops3 = 7023,
-        /// <summary>Indicates the amount troops are healed per second</summary>
+        /// <summary>Troop health this module restores each turn, in space combat too. Each point heals one wounded infantry squad by 20 HP, aboard its own ship first and then aboard the other ships of its fleet within its sensor range; in a boarding fight it heals the crew's most wounded soldiers instead. Sickbays heal no vehicles, which hangar crews mend on every ship by 10 HP a turn. An infantry squad its own ship's sickbays do not reach heals by 4 HP a turn.</summary>
         IndicatesTheAmountTroopsAre = 7024,
         /// <summary>Indicates the credits per tick this design would cost in</summary>
         TT_UpkeepCost = 7025,
@@ -6408,15 +6404,17 @@ namespace Ship_Game
         GroupAllowBoardingTip = 7299,
         /// <summary>Do you wish to scrap {0}? Half of the building's construction cost goes to this colony's production storage, as far as it has room. A military building also returns half its credit cost.</summary>
         ScrapBuildingConfirm = 7300,
-        /// <summary>Weapon</summary>
-        TroopWeapon = 7301,
+        /// <summary>Enable UI Scale</summary>
+        EnableUIScale = 7301,
+        /// <summary>Draws the game at your display's own pixels, with menus, buttons and text as many times bigger as the list beside it says. At 1x they keep their usual size. When the game's window is smaller than 1680x1050, 0.75x draws them smaller, so the game's screens get the room they are made for.</summary>
+        EnableUIScaleTip = 7302,
         /// <summary>Armor</summary>
         TroopArmor = 7303,
-        /// <summary>Units</summary>
-        TroopUnits = 7304,
-        /// <summary>Indicates this squad's strength, worked out from its living units' HP, shields, kits' healing and armor and the damage their weapons land in a typical fight, where speed, reach and a steady aim count. Wounds and lost units lower it, and dead units come back as the squad heals. For a building it shows the building's HP.</summary>
+        /// <summary>Drag with the middle mouse button to see the rest of the tree.</summary>
+        ResearchTreePanHint = 7304,
+        /// <summary>Indicates this squad's strength: how it fares in a fight against its empire's best squads of each kind, each side walking in, backing away and firing as squads do on the field, with the armor and shields of the enemies that empire has fought at war in place of their own. Wounds and lost units lower it, and dead units come back as the squad heals. For a building it shows the building's HP.</summary>
         TroopStrengthTip = 7305,
-        /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, soft against soldiers and hard against vehicles and buildings, after their hit chance, with the empire's weapon technologies and the squad's level. Armor is not counted.</summary>
+        /// <summary>Indicates the damage per second of this squad's living units, or of this building's weapons, soft against soldiers and hard against vehicles and buildings, after their hit chance, with the empire's weapon technologies and the squad's level; a building fires faster on a more developed planet and slower as it loses HP. Armor is not counted.</summary>
         TroopDamagePerSecondTip = 7306,
         /// <summary>Indicates the squad's average armor, or the building's armor. Each unit's armor is its body's plus what its team's pieces add; every shot that gets past the unit's shield, if it has one, loses its target's armor, less its weapon's armor piercing, from its damage, and a hit no stronger than that does nothing unless it is a critical hit, which ignores armor.</summary>
         TroopArmorTip = 7307,
@@ -6464,16 +6462,6 @@ namespace Ship_Game
         GroundWeaponBasicRifle = 7336,
         /// <summary>Wyvern Talons</summary>
         GroundWeaponWyvernTalons = 7339,
-        /// <summary>Ground weapon: {0} damage per shot (soft/hard), fires every {1} s, range {2}.</summary>
-        GroundWeaponStats = 7340,
-        /// <summary>Aims at troops first.</summary>
-        GroundWeaponAimsAtTroopsFirst = 7341,
-        /// <summary>Aims at combat buildings first.</summary>
-        GroundWeaponAimsAtBuildingsFirst = 7342,
-        /// <summary>Aims at troops and combat buildings alike.</summary>
-        GroundWeaponAimsAtEither = 7343,
-        /// <summary>Ground weapon: {0} damage per shot (soft/hard), {1} shots every {2} s, range {3}.</summary>
-        GroundWeaponSalvoStats = 7344,
         /// <summary>Armory</summary>
         Armory = 7346,
         /// <summary>Opens the armory, where you design your troop squads and vehicles and arm your combat buildings.</summary>
@@ -6504,7 +6492,7 @@ namespace Ship_Game
         SquadColorTip = 7371,
         /// <summary>Default for automatic builds</summary>
         DefaultForAutomaticBuilds = 7372,
-        /// <summary>Colonies, events, and the barracks and sickbays of new ships set to Dynamic or to this body's current design, give you this design whenever they make this body for you. A body has one default at most; without one, they make it with the best loadout you have.</summary>
+        /// <summary>Whatever makes this body for you without naming a design, such as an event, gives you this design. A body has one default at most; without one, you get the strongest premade design for it that you can build and have not marked obsolete.</summary>
         DefaultForAutomaticBuildsTip = 7373,
         /// <summary>New</summary>
         NewTroopDesign = 7374,
@@ -6574,7 +6562,7 @@ namespace Ship_Game
         ClearTroopTeamTip = 7408,
         /// <summary>Close in</summary>
         CloseInTeam = 7409,
-        /// <summary>Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as its target is within its weapon's maximum range and fires from there, missing more often.</summary>
+        /// <summary>Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as an enemy is within its weapon's maximum range and fires from there, missing more often. Either way, when a target that can walk comes nearer than that, it backs away at three quarters of its speed while it fires until the target is that far again, but not once the target is within 5, in melee.</summary>
         CloseInTeamTip = 7410,
         /// <summary>Gives every vehicle this vehicle's weapons, gear and Close in box.</summary>
         CopyToAllVehiclesTip = 7411,
@@ -6586,10 +6574,6 @@ namespace Ship_Game
         TroopBestLoadoutRow = 7414,
         /// <summary>default</summary>
         TroopDefaultTag = 7415,
-        /// <summary>{0} (1 design)</summary>
-        TroopBodyOneDesign = 7416,
-        /// <summary>{0} ({1} designs)</summary>
-        TroopBodyDesigns = 7417,
         /// <summary>{0} {1} team</summary>
         TroopTeamOf = 7418,
         /// <summary>{0} {1} teams</summary>
@@ -6646,7 +6630,7 @@ namespace Ship_Game
         RefitInfantryTitle = 7449,
         /// <summary>Refit vehicle squads to {0}</summary>
         RefitVehiclesTitle = 7450,
-        /// <summary>A ticked squad leaves its tile for the queue of its colony</summary>
+        /// <summary>A ticked squad on a planet leaves it for its colony's queue and comes back with its level, at full strength. A refit costs the difference in price, half the old price when the troop type changes, plus a tenth of the new price. Squads on a colony that cannot train squads or has enemy troops on it refit once they stand on one that can. An idle ship takes its squads to the colony where they would be done soonest and waits for them, a busy one once it is done; a lone troop ship lands its squad there. A station at a colony that trains squads refits them there; one elsewhere sends them in shuttles, which fly back once refit.</summary>
         RefitSquadsNote = 7451,
         /// <summary>Troop type and design</summary>
         RefitColumnType = 7452,
@@ -6690,16 +6674,12 @@ namespace Ship_Game
         ItemArmorAdded = 7474,
         /// <summary>Speed</summary>
         ItemSpeed = 7475,
-        /// <summary>Adds {0} armor.</summary>
-        GroundArmorStats = 7476,
         /// <summary>Effective range</summary>
         ItemEffectiveRange = 7478,
         /// <summary>Max range</summary>
         ItemMaxRange = 7479,
         /// <summary>Armor piercing</summary>
         ItemArmorPiercing = 7480,
-        /// <summary>Armor piercing {0}: its shots ignore all the armor of a target whose AP resist</summary>
-        GroundWeaponPiercesArmor = 7481,
         /// <summary>Infantry gear</summary>
         ItemInfantryGear = 7482,
         /// <summary>Vehicle gear</summary>
@@ -6714,14 +6694,6 @@ namespace Ship_Game
         ItemShieldPause = 7487,
         /// <summary>Recharge under fire</summary>
         ItemShieldCombatRecharge = 7488,
-        /// <summary>Slows the unit carrying it by {0}.</summary>
-        GroundGearSlows = 7493,
-        /// <summary>Gives a shield of {0}.</summary>
-        GroundGearShield = 7494,
-        /// <summary>It recharges {0} per second after {1} s without a hit.</summary>
-        GroundGearShieldRecharge = 7495,
-        /// <summary>It recharges {0} per second under fire.</summary>
-        GroundGearShieldCombat = 7496,
         /// <summary>Personal Shield</summary>
         PersonalShield = 7497,
         /// <summary>Heavy Personal Shield</summary>
@@ -6736,8 +6708,6 @@ namespace Ship_Game
         ItemHeals = 7505,
         /// <summary>{0} HP per second</summary>
         ItemHpPerSecond = 7506,
-        /// <summary>Each wearer heals the squad's most wounded {0} HP per second in a fight.</summary>
-        GroundGearHeals = 7508,
         /// <summary>Healing</summary>
         ItemSquadHealing = 7509,
         /// <summary>Medkit</summary>
@@ -6762,8 +6732,6 @@ namespace Ship_Game
         ArmoryCategoryKits = 7522,
         /// <summary>Other</summary>
         ArmoryCategoryOther = 7523,
-        /// <summary>Ground weapon: a beam of {0} damage a second (soft/hard) for {1} s, every {2} s, range {3}.</summary>
-        GroundWeaponBeamStats = 7524,
         /// <summary>Damage a second (soft/hard)</summary>
         ItemBeamDamage = 7525,
         /// <summary>Beam lasts</summary>
@@ -6772,14 +6740,10 @@ namespace Ship_Game
         GroundWeaponFusionBeamRifle = 7527,
         /// <summary>Phasor Beam Rifle</summary>
         GroundWeaponPhasorBeamRifle = 7528,
-        /// <summary>Makes the unit carrying it faster by {0}.</summary>
-        GroundGearSpeedsUp = 7529,
         /// <summary>A team carries too much to move, so it cannot be built</summary>
         TroopDesignCannotMove = 7530,
         /// <summary>Steady fire on the move</summary>
         ItemSteadyFire = 7531,
-        /// <summary>Its wearer aims as well on the move as standing still.</summary>
-        GroundGearStabilized = 7532,
         /// <summary>Guided</summary>
         ItemGuided = 7533,
         /// <summary>Scope</summary>
@@ -6788,13 +6752,11 @@ namespace Ship_Game
         GroundGearJumpJets = 7535,
         /// <summary>Stabilizers</summary>
         GroundGearStabilizers = 7536,
-        /// <summary>Its wearer's weapons hit {0}% more often, never above a 100% chance.</summary>
-        GroundGearHitChance = 7537,
         /// <summary>Heals HP/s</summary>
         TroopHealsColumn = 7539,
         /// <summary>{0} units, airborne</summary>
         TroopUnitsAirborne = 7540,
-        /// <summary>Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons</summary>
+        /// <summary>Airborne: it flies above the field. Weapons with a range under 10, such as claws and talons, cannot hit it, and its speed comes off every other unguided weapon's chance to hit it, as any unit's speed does. It carries at most 3 weapons and 4 pieces of gear.</summary>
         TroopAirborneTip = 7541,
         /// <summary>Balanced automatic</summary>
         BalancedAutomatic = 7544,
@@ -6802,11 +6764,11 @@ namespace Ship_Game
         InfantryAutomatic = 7545,
         /// <summary>Vehicle automatic</summary>
         VehicleAutomatic = 7546,
-        /// <summary>The best weapon you have against both soldiers and vehicles: the one whose weaker side, its</summary>
+        /// <summary>The best weapon you have against both soldiers and vehicles: the one whose weaker side is strongest, judged by how a combat building armed with it fares against soldiers and vehicles of your own technology, in the armor and shields of the enemies you have fought. It changes as soon as you have a better one.</summary>
         BalancedAutomaticTip = 7547,
-        /// <summary>The best weapon you have against soldiers, by its soft damage. It changes as soon as you have</summary>
+        /// <summary>The best weapon you have against soldiers, judged by how a combat building armed with it fares against soldiers of your own technology, in the armor and shields of the enemy soldiers you have fought. It changes as soon as you have a better one.</summary>
         InfantryAutomaticTip = 7548,
-        /// <summary>The best weapon you have against vehicles, by its hard damage through the armor of the enemy</summary>
+        /// <summary>The best weapon you have against vehicles, judged by how a combat building armed with it fares against ground and airborne vehicles of your own technology, as many of them flying as of the enemy vehicles you have fought, in their armor and shields. It changes as soon as you have a better one.</summary>
         VehicleAutomaticTip = 7549,
         /// <summary>Weapon slots</summary>
         BuildingWeaponSlots = 7550,
@@ -6874,7 +6836,7 @@ namespace Ship_Game
         GarrisonVehicleSlot = 7582,
         /// <summary>Troop Doctrine</summary>
         TroopDoctrine = 7583,
-        /// <summary>Choose the squads your ships' barracks carry and the squads your</summary>
+        /// <summary>Choose the squads your ships' barracks carry, the squads your planets'</summary>
         OpenTroopDoctrineTip = 7584,
         /// <summary>Garrison</summary>
         DoctrineGarrisonTab = 7585,
@@ -6902,9 +6864,9 @@ namespace Ship_Game
         StrengthVsSoldiersVehicles = 7596,
         /// <summary>The best design you have against both soldiers and vehicles: the one</summary>
         DoctrineBalancedTip = 7597,
-        /// <summary>The design you have that is strongest against soldiers, by its soft</summary>
+        /// <summary>The design you have that is strongest in a fight against soldiers of</summary>
         DoctrineInfantryTip = 7598,
-        /// <summary>The design you have that is strongest against vehicles, by its hard</summary>
+        /// <summary>The design you have that is strongest in a fight against vehicles of</summary>
         DoctrineVehicleTip = 7599,
         /// <summary>{0} ships, {1} squads</summary>
         ShipDesignRefits = 7600,
@@ -6924,16 +6886,8 @@ namespace Ship_Game
         TroopDesignsTip = 7608,
         /// <summary>AP resist</summary>
         ItemAPResist = 7609,
-        /// <summary>Adds {0} AP resist.</summary>
-        GroundResistStats = 7610,
         /// <summary>HP</summary>
         BuildingHP = 7611,
-        /// <summary>On an airborne vehicle, it slows the unit carrying it by {0}.</summary>
-        GroundAirborneSlows = 7612,
-        /// <summary>On an airborne vehicle, it makes the unit carrying it faster by {0}.</summary>
-        GroundAirborneSpeedsUp = 7613,
-        /// <summary>On an airborne vehicle, it does not change the unit's speed.</summary>
-        GroundAirborneSameSpeed = 7614,
         /// <summary>Mounts on</summary>
         ItemMountsOn = 7615,
         /// <summary>Hits</summary>
@@ -6948,18 +6902,212 @@ namespace Ship_Game
         GroundKindAll = 7620,
         /// <summary>Nothing</summary>
         GroundKindNothing = 7621,
-        /// <summary>Hits: {0}.</summary>
-        GroundWeaponHits = 7622,
         /// <summary>Heavy Disruptor</summary>
         GroundWeaponHeavyDisruptor = 7623,
         /// <summary>Multibarrel Cannon</summary>
         GroundWeaponMultibarrelCannon = 7624,
         /// <summary>Shield pen</summary>
         ItemShieldPen = 7625,
-        /// <summary>Shield pen {0}%: that share of its hits gets past a unit's shield to its armor and HP.</summary>
-        GroundWeaponShieldPen = 7626,
         /// <summary>Basic Cannon</summary>
         GroundWeaponBasicCannon = 7627,
+        /// <summary>Intruders</summary>
+        Intruders = 7628,
+        /// <summary>Defenses</summary>
+        IntrudersDefenses = 7629,
+        /// <summary>Switch between the boarding fight and the module grid</summary>
+        IntrudersGridTip = 7630,
+        /// <summary>Boarders are fighting aboard. The bar weighs their strength, from the left, against the ship's internal defenses, shaded, which they must break first, and its crew. The bar under it shows how much of the internal defenses still stands.</summary>
+        IntrudersTip = 7631,
+        /// <summary>Too wounded to attack: its squads are below their Attacking share of HP, and land as attackers only once healed above it.</summary>
+        SquadsTooWoundedToAttack = 7632,
+        /// <summary>Raises the max population of the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
+        HabitatPopulationTip = 7633,
+        /// <summary>Food per turn for the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
+        HabitatFoodTip = 7634,
+        /// <summary>Income per turn for the planet its habitat orbits, taxed like a building's income. Every such module on a habitat adds to it.</summary>
+        HabitatCreditsTip = 7635,
+        /// <summary>Research per turn for the planet its habitat orbits. Every such module on a habitat adds to it.</summary>
+        HabitatResearchTip = 7636,
+        /// <summary>Could not place this habitat since its planet is no longer yours. Habitat's credit cost refunded</summary>
+        CouldNotPlaceThisHabitat = 7637,
+        /// <summary>Resolve</summary>
+        DoctrineResolveTab = 7638,
+        /// <summary>Never</summary>
+        ResolveNever = 7639,
+        /// <summary>A squad in a fight falls back once its living units' HP is below its</summary>
+        ResolveNote = 7640,
+        /// <summary>Resolve changes refit no squad; they apply to every fight once executed.</summary>
+        ResolveRefitsNothing = 7641,
+        /// <summary>A squad of this kind attacking a planet falls back to the staging</summary>
+        ResolveAttackingTip = 7642,
+        /// <summary>A squad of this kind defending your planet or an ally's backs away to</summary>
+        ResolveDefendingTip = 7643,
+        /// <summary>Attacking</summary>
+        ResolveAttacking = 7644,
+        /// <summary>Defending</summary>
+        ResolveDefending = 7645,
+        /// <summary>Battle</summary>
+        BattleTab = 7646,
+        /// <summary>How the ground fight on this planet goes: each empire's strength, HP</summary>
+        BattleTabTip = 7647,
+        /// <summary>No ground fight to show. The tab opens when a fight starts on this planet.</summary>
+        NoGroundFightTip = 7648,
+        /// <summary>Fighting for {0}</summary>
+        FightingFor = 7649,
+        /// <summary>Fight over after {0}</summary>
+        FightOverAfter = 7650,
+        /// <summary>Defended</summary>
+        FightDefended = 7651,
+        /// <summary>The fight is over</summary>
+        FightOver = 7652,
+        /// <summary>{0}: {1} squads, {2} units, strength {3}</summary>
+        EmpireFightLegend = 7653,
+        /// <summary>Combat buildings: {0}, strength {1}</summary>
+        BuildingsFightLegend = 7654,
+        /// <summary>HP</summary>
+        FightGraphHP = 7655,
+        /// <summary>Units alive</summary>
+        FightGraphUnits = 7656,
+        /// <summary>The squads on this planet, the defenders first. Launch sends one of yours into orbit aboard a troop ship.</summary>
+        TroopsTabTip = 7657,
+        /// <summary>No squads on this planet.</summary>
+        NoSquadsTip = 7658,
+        /// <summary>Defenders: {0}</summary>
+        SquadsDefending = 7659,
+        /// <summary>Attackers: {0}</summary>
+        SquadsAttacking = 7660,
+        /// <summary>Other squads: {0}</summary>
+        SquadsOthers = 7661,
+        /// <summary>Level {0}   Strength {1}   {2}/{3} units</summary>
+        SquadRowDetails = 7662,
+        /// <summary>Vs Soldiers</summary>
+        BombSoldierDamage = 7663,
+        /// <summary>The HP each enemy soldier within the bomb's burst loses on the ground</summary>
+        BombSoldierDamageTip = 7664,
+        /// <summary>Vs Vehicles</summary>
+        BombVehicleDamage = 7665,
+        /// <summary>The HP each enemy ground vehicle within the bomb's burst loses,</summary>
+        BombVehicleDamageTip = 7666,
+        /// <summary>Burst</summary>
+        BombBurstRadius = 7667,
+        /// <summary>How far the bomb's burst reaches across the ground battlefield.</summary>
+        BombBurstRadiusTip = 7668,
+        /// <summary>Pop Killed</summary>
+        BombPopulationKilled = 7669,
+        /// <summary>How many million colonists each bomb kills on a full colony once the planet's</summary>
+        BombPopulationKilledTip = 7670,
+        /// <summary>Planet Dmg</summary>
+        BombPlanetDamage = 7671,
+        /// <summary>What each bomb takes off the planet's shield, and how hard it hits</summary>
+        BombPlanetDamageTip = 7672,
+        /// <summary>Intercept Chance</summary>
+        InterceptChance = 7673,
+        /// <summary>Explosion radius</summary>
+        ItemExplosionRadius = 7674,
+        /// <summary>At this resolution a UI Scale of {0}x lays the screens out as if the display were {1}x{2}, but they are made for at least {3}x{4}, so some may be cramped or overlap.</summary>
+        UIScaleBelowSupportedTip = 7676,
+        /// <summary>Weapon</summary>
+        TroopWeapon = 7677,
+        /// <summary>Units</summary>
+        TroopUnits = 7678,
+        /// <summary>A plain slug rifle, the first weapon of every army.</summary>
+        GroundWeaponBasicRifleDesc = 7679,
+        /// <summary>A light energy rifle that fires bolts of laser light, the infantry's first step beyond slugs.</summary>
+        GroundWeaponLaserRifleDesc = 7680,
+        /// <summary>A rifle that fires its slugs along magnetic rails, fast enough to pierce light armor and now and then slip past a shield.</summary>
+        GroundWeaponRailRifleDesc = 7681,
+        /// <summary>A stronger rail rifle whose slugs pierce heavy armor and now and then slip past a shield.</summary>
+        GroundWeaponMagrailRifleDesc = 7682,
+        /// <summary>A rapid-firing rifle whose hypervelocity rounds pierce heavy armor and now and then slip past a shield.</summary>
+        GroundWeaponHypervelocityRifleDesc = 7683,
+        /// <summary>A rifle that fires a searing fusion beam, held on its target for a moment rather than loosed as a single bolt.</summary>
+        GroundWeaponFusionBeamRifleDesc = 7684,
+        /// <summary>A beam rifle whose phasor beam burns through light armor while it is held on its target.</summary>
+        GroundWeaponPhasorBeamRifleDesc = 7685,
+        /// <summary>A rifle that fires its photon bolts in pairs, pierces light armor and keeps its aim far out toward the edge of its range.</summary>
+        GroundWeaponPhotonRifleDesc = 7686,
+        /// <summary>A rifle whose polaron bolts pass straight through shields to strike the armor beneath.</summary>
+        GroundWeaponPolaronRifleDesc = 7687,
+        /// <summary>A short-range projector that pours a stream of plasma at nearby troops, burning through light armor.</summary>
+        GroundWeaponPlasmaThrowerDesc = 7688,
+        /// <summary>A launcher of guided rockets that hit vehicles and combat buildings hard from long range, each rocket bursting where it lands. Its weight slows the soldier carrying it.</summary>
+        GroundWeaponRocketLauncherDesc = 7689,
+        /// <summary>A disruptor cannon light enough for one soldier to carry. It fires slowly, but each heavy blast bursts among the enemy, pierces heavier armor and now and then slips past a shield.</summary>
+        GroundWeaponHeavyDisruptorDesc = 7690,
+        /// <summary>The plain cannon a combat building fires until its owner has a better vehicle weapon for it. It aims at enemy troops first.</summary>
+        GroundWeaponBasicCannonDesc = 7691,
+        /// <summary>A rapid-firing cannon for ground and airborne vehicles, its shells bursting among the units around their target.</summary>
+        GroundWeaponAutocannonDesc = 7692,
+        /// <summary>A heavy laser cannon for ground and airborne vehicles, firing powerful bolts of laser light.</summary>
+        GroundWeaponHeavyLaserDesc = 7693,
+        /// <summary>A heavy magnetic cannon for ground and airborne vehicles. It fires slowly, but each massive slug bursts where it lands and pierces light armor.</summary>
+        GroundWeaponMassDriverDesc = 7694,
+        /// <summary>A cannon for ground and airborne vehicles that fires its shells at hypervelocity, each one bursting where it lands.</summary>
+        GroundWeaponHypervelocityCannonDesc = 7695,
+        /// <summary>A photon cannon for ground and airborne vehicles whose bolts burst in a wide blast where they land.</summary>
+        GroundWeaponPhotonCannonDesc = 7696,
+        /// <summary>A fast-firing polaron cannon for ground and airborne vehicles whose bolts pass straight through shields and pierce light armor.</summary>
+        GroundWeaponPolaronCannonDesc = 7697,
+        /// <summary>A ground vehicle's plasma projector, pouring a stream of plasma at anything close and piercing light armor.</summary>
+        GroundWeaponPlasmaCannonDesc = 7698,
+        /// <summary>A spinning multibarrel gun for airborne vehicles that sweeps enemy troops with long streams of fire.</summary>
+        GroundWeaponMultibarrelCannonDesc = 7699,
+        /// <summary>The Remnant's pulse cannon. Its energy pulses burst among the enemy, pierce heavier armor and sometimes slip past a shield.</summary>
+        GroundWeaponRemnantPulseCannonDesc = 7700,
+        /// <summary>The Antlion's crushing mandibles, which pierce light armor at close quarters.</summary>
+        GroundWeaponAntlionMandiblesDesc = 7701,
+        /// <summary>Bony claws that tear at anything within reach.</summary>
+        GroundWeaponSkeletonClawsDesc = 7702,
+        /// <summary>The Wyvern's raking talons, which pierce light armor at close quarters.</summary>
+        GroundWeaponWyvernTalonsDesc = 7703,
+        /// <summary>A padded vest that takes the edge off hits, though armor-piercing rounds go straight through it.</summary>
+        FlakVestDesc = 7704,
+        /// <summary>Steel plates worn over the body, stronger than a flak vest and harder for armor-piercing rounds to get through.</summary>
+        HeavyPlateDesc = 7705,
+        /// <summary>A vest of ceramic plates, tougher than steel and harder still to pierce.</summary>
+        CeramicVestDesc = 7706,
+        /// <summary>Layered composite armor, stronger than ceramic and harder to pierce.</summary>
+        CompositeVestDesc = 7707,
+        /// <summary>A mesh of grown crystal, the strongest armor a soldier can wear, the hardest to pierce and the heaviest.</summary>
+        CrystalWeaveDesc = 7708,
+        /// <summary>Extra plates bolted onto a vehicle's hull.</summary>
+        VehiclePlatingDesc = 7709,
+        /// <summary>Reactive plates that blow outward when struck, blunting the hits a vehicle takes.</summary>
+        HeavyReactivePlatesDesc = 7710,
+        /// <summary>Ceramic plates for a vehicle's hull, tougher than reactive plates and harder to pierce. Their weight slows a vehicle, an airborne one most.</summary>
+        CeramicHullPlatesDesc = 7711,
+        /// <summary>Layered composite plates for a vehicle's hull, stronger than ceramic and harder to pierce, and heavier still on an airborne vehicle.</summary>
+        CompositeHullPlatesDesc = 7712,
+        /// <summary>Grown crystal plates, the strongest armor for a vehicle's hull and the hardest to pierce, though they weigh an airborne vehicle down badly.</summary>
+        CrystalHullPlatesDesc = 7713,
+        /// <summary>A personal energy shield that takes hits before they reach the soldier and recharges once it goes a moment without a hit.</summary>
+        PersonalShieldDesc = 7714,
+        /// <summary>A stronger personal shield that takes far more punishment before it fails.</summary>
+        HeavyPersonalShieldDesc = 7715,
+        /// <summary>A shield projector for ground and airborne vehicles that takes hits before they reach the hull and recharges once it goes a moment without a hit.</summary>
+        VehicleShieldProjectorDesc = 7716,
+        /// <summary>A heavy shield for vehicles, far stronger than a projector but heavy enough to slow an airborne vehicle badly.</summary>
+        HeavyVehicleShieldDesc = 7717,
+        /// <summary>Dressings and stimulants. In a fight, each soldier carrying one tends the squad's most wounded.</summary>
+        GroundMedkitDesc = 7718,
+        /// <summary>Cloned tissue and surgical tools that heal the squad's wounded in a fight far faster than a medkit.</summary>
+        FieldSurgeryKitDesc = 7719,
+        /// <summary>Tools and spare parts. In a fight, each vehicle carrying one repairs the squad's most damaged vehicle.</summary>
+        GroundRepairKitDesc = 7720,
+        /// <summary>A targeting scope that helps a soldier hit more often.</summary>
+        GroundGearScopeDesc = 7721,
+        /// <summary>Gyroscopic stabilizers that let a vehicle aim as well on the move as standing still.</summary>
+        GroundGearStabilizersDesc = 7722,
+        /// <summary>Back-mounted jets that carry a soldier across the battlefield much faster than on foot.</summary>
+        GroundGearJumpJetsDesc = 7723,
+        /// <summary>No Boarding Troops</summary>
+        NoBoardingTroops = 7724,
+        /// <summary>Every squad this ship carries is a vehicle squad. Vehicles never board ships, so it can land troops on planets but cannot board enemy ships.</summary>
+        EverySquadThisShipCarries = 7725,
+        /// <summary>Set at least one Barracks or Sickbay module to the Troop Doctrine or to an infantry design, unless the ship is meant only to land vehicles.</summary>
+        SetABarracksModuleToInfantry = 7726,
+        /// <summary>Your troops cannot land here. They land only on your own planets, planets nobody owns and planets of empires you are at war with.</summary>
+        TroopsLandOnlyWhereAtWar = 7727,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

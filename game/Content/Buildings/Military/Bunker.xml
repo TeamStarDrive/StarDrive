@@ -4,7 +4,7 @@
   
   <Cost>110</Cost>
   <Maintenance>0.4</Maintenance>
-  <GroundHP>1500</GroundHP>
+  <GroundHP>3000</GroundHP>
   <Attackable>true</Attackable>
   <GroundArmor>10</GroundArmor>
   <APResist>2</APResist>

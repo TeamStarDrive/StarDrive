@@ -34,6 +34,7 @@ namespace Ship_Game
         public bool IsPremade;
         public bool IsPlayerDesign;
         public bool IsAIDesign;
+        public bool IsFactionDesign;
         public bool IsAutomatic;
         public FileInfo Source;
 

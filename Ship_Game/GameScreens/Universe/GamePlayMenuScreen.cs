@@ -38,7 +38,7 @@ public sealed class GamePlayMenuScreen : GameScreen
         RemoveAll();
 
         Vector2 c = ScreenCenter;
-        Add(new Menu2(new RectF(c.X - 100, c.Y - 150, 200, 330)));
+        var menu = Add(new Menu2(new RectF(c.X - 100, c.Y - 150, 200, 330)));
 
         SavingText = Add(new UILabel(GameText.Saving, Fonts.Pirulen16, Color.White));
         SavingText.Visible = false;
@@ -46,8 +46,10 @@ public sealed class GamePlayMenuScreen : GameScreen
         SavingText.Pos = new Vector2(c.X - SavingText.Size.X*0.5f, 
             50 + Fonts.Pirulen16.LineSpacing * 2);
 
-        UIList buttons = AddList(new Vector2(c.X - 84, c.Y - 100));
-        buttons.Padding = new Vector2(2f, 12f);
+        var padding = new Vector2(2f, 12f);
+        float buttonWidth = UIButton.StyleTexture().Width;
+        UIList buttons = AddList(new Vector2(menu.CenterX - buttonWidth / 2 - padding.X, c.Y - 100));
+        buttons.Padding = padding;
         buttons.LayoutStyle = ListLayoutStyle.ResizeList;
 
         SaveButton = buttons.Add(ButtonStyle.Default, GameText.Save, Save_OnClick);

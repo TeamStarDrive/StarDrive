@@ -257,11 +257,7 @@ namespace Ship_Game
             bool firstTime = ExpandedTroopBodies == null;
             foreach (TroopBodyDesigns body in newHierarchy)
             {
-                string name = body.Template.DisplayNameEmpire(owner);
-                string header = body.Designs.Count == 1
-                    ? string.Format(Localizer.Token(GameText.TroopBodyOneDesign), name)
-                    : string.Format(Localizer.Token(GameText.TroopBodyDesigns), name, body.Designs.Count);
-                BuildableListItem bodyHeader = BuildableList.AddItem(new(this, header, body.Body));
+                BuildableListItem bodyHeader = BuildableList.AddItem(new(this, body.Template.DisplayNameEmpire(owner), body.Body));
                 foreach (TroopDesign design in body.Designs)
                     if (ResourceManager.TryCreateTroop(design, owner, out Troop sample))
                         bodyHeader.AddSubItem(new BuildableListItem(this, design, sample));
@@ -301,7 +297,7 @@ namespace Ship_Game
                 Building b = item.Building;
                 if (b != null)
                 {
-                    PlanetGridSquare tile = P.FindTileUnderMouse(Input.CursorPosition);
+                    PlanetGridSquare tile = ShowsGrid ? P.FindTileUnderMouse(Input.CursorPosition) : null;
                     if (tile != null && Build(b, tile))
                         return;
                 }

@@ -6,7 +6,7 @@
   <Maintenance>0.5</Maintenance>
   
   <PlanetaryShieldStrengthAdded>300</PlanetaryShieldStrengthAdded>
-  <GroundHP>400</GroundHP>
+  <GroundHP>800</GroundHP>
   <Attackable>true</Attackable>
   <GroundWeaponSlots>1</GroundWeaponSlots>
   <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>

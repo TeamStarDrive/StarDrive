@@ -94,7 +94,9 @@ namespace Ship_Game
         const int PadRim = 2;
         const string PlanetPictures = "PlanetTiles/";
         const string PadDisc = "UI/node1";
-        const string ShadowDisc = "UI/node";
+        static readonly string[] RubblePictures = { "GroundCombat/rubble1", "GroundCombat/rubble2", "GroundCombat/rubble3" };
+        const float RubbleBaseShare = 0.25f;
+        internal const string ShadowDisc = "UI/node";
 
         static readonly Color PadColor = new(28, 30, 34);
         static readonly Color StagingShade = new(140, 145, 160);
@@ -177,6 +179,9 @@ namespace Ship_Game
             public float Y;
             public bool InBlock;
             public bool Pad;
+            public int Rubble;
+            public FieldRuin Ruin;
+            public float Tilt;
         }
 
         internal readonly Array<StandingBuilding> Standing = new();
@@ -189,6 +194,7 @@ namespace Ship_Game
         internal readonly Array<HealMark> HealMarks = new();
         int HealMarksMade;
         public readonly ZoomedTileShots Shots;
+        public readonly ZoomedTileCrafts Crafts;
         int DrawFrame;
         public Planet Planet => P;
         public bool IsOpen { get; private set; }
@@ -206,6 +212,7 @@ namespace Ship_Game
             CloseButton.Pos = new Vector2(Rect.Right - CloseButton.Width - Margin, Rect.Y + Margin);
             CloseButton.OnClick = _ => Close();
             Shots = new ZoomedTileShots(this);
+            Crafts = new ZoomedTileCrafts(this);
         }
 
         public static RectF Fit(in RectF room, out float scale)
@@ -237,6 +244,7 @@ namespace Ship_Game
         {
             IsOpen = false;
             ZoomAt(Vector2.Zero, 1f);
+            Crafts.Clear();
         }
 
         public Vector2 Zoomed(Vector2 screen) => new(screen.X * Zoom + Pan.X, screen.Y * Zoom + Pan.Y);
@@ -315,11 +323,13 @@ namespace Ship_Game
             DrawGround(batch, picture);
             Shots.EnsureParticles();
             Shots.Update(clock);
+            DrawScorches(batch, clock);
             DrawFigures(batch, clock);
             batch.SafeEnd();
             Shots.DrawParticles(batch.GraphicsDevice);
             batch.SafeBegin(SpriteBlendMode.Additive, RenderStates.ScissorEnabled, zoom);
             Shots.DrawProjectiles(batch, clock);
+            Crafts.DrawFlak(batch, clock);
             batch.SafeEnd();
             batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled, zoom);
             DrawStagingLine(batch);
@@ -367,6 +377,8 @@ namespace Ship_Game
         {
             if (!fighting)
                 return !GroundFight.OnOwnersSide(troop, P);
+            if (troop.FallingBack && !GroundFight.OnOwnersSide(troop, P))
+                return false;
 
             TroopUnit target = unit.Target;
             Building building = unit.TargetBuilding;
@@ -396,12 +408,23 @@ namespace Ship_Game
                 anyCrash = true;
                 DrawCrashShadow(batch, Falls[i], clock);
             }
-            int nextBuilding = 0;
+            Crafts.DrawShadows(batch);
+            Array<ZoomedTileCrafts.CraftDraw> crafts = Crafts.Drawn;
+            int nextBuilding = 0, nextCraft = 0;
             for (int i = 0; i <= Figures.Count; ++i)
             {
                 float y = i < Figures.Count ? Figures[i].Y : float.MaxValue;
-                while (nextBuilding < Standing.Count && Standing[nextBuilding].Y <= y)
-                    DrawBuilding(batch, Standing[nextBuilding++], fighting);
+                while (true)
+                {
+                    bool building = nextBuilding < Standing.Count && Standing[nextBuilding].Y <= y;
+                    bool craft = nextCraft < crafts.Count && crafts[nextCraft].At.Y <= y;
+                    if (building && (!craft || Standing[nextBuilding].Y <= crafts[nextCraft].At.Y))
+                        DrawBuilding(batch, Standing[nextBuilding++], fighting);
+                    else if (craft)
+                        Crafts.DrawCraft(batch, crafts[nextCraft++]);
+                    else
+                        break;
+                }
                 if (i < Figures.Count && !Figures[i].Troop.IsAirborne)
                     DrawUnit(batch, Figures[i], fighting, clock);
             }
@@ -409,6 +432,7 @@ namespace Ship_Game
                 for (int i = 0; i < Falls.Count; ++i)
                     if (Falls[i].Crash && !Falls[i].Landed)
                         DrawCrashUnit(batch, Falls[i], clock);
+            Crafts.DrawDebris(batch, clock);
             if (!anyAirborne)
                 return;
 
@@ -507,6 +531,7 @@ namespace Ship_Game
             for (int i = HealMarks.Count - 1; i >= 0; --i)
                 if (clock - HealMarks[i].Start >= HealMarkTime)
                     HealMarks.RemoveAt(i);
+            Crafts.Update(clock);
             return fighting;
         }
 
@@ -629,6 +654,15 @@ namespace Ship_Game
                     if (b != null && b.FieldX > 0f)
                         Standing.Add(new StandingBuilding { Building = b, X = b.FieldX, Y = b.FieldY, InBlock = true,
                                                             Pad = GroundFight.StandsInFight(b) });
+                }
+                FieldRuin[] ruins = P.Troops.Field.Ruins;
+                for (int i = 0; i < ruins.Length; ++i)
+                {
+                    if (ruins[i].Rubble)
+                        Standing.Add(new StandingBuilding { X = ruins[i].X, Y = ruins[i].Y, Rubble = ruins[i].Picture + 1 });
+                    else if (ruins[i].Wreck)
+                        Standing.Add(new StandingBuilding { X = ruins[i].X, Y = ruins[i].Y, Ruin = ruins[i],
+                                                            Tilt = ZoomedTileCrafts.WreckTilt(ruins[i].Id) });
                 }
             }
             else if (P.Owner != null)
@@ -1032,8 +1066,49 @@ namespace Ship_Game
             return max > 0f ? (b.GroundHP / max).Clamped(0f, 1f) : 1f;
         }
 
+        void DrawRubble(SpriteBatch batch, in StandingBuilding standing)
+        {
+            SubTexture picture = ResourceManager.TextureOrNull(RubblePictures[(standing.Rubble - 1) % RubblePictures.Length]);
+            if (picture == null)
+                return;
+            Vector2 center = FieldToScreen(standing.X, standing.Y);
+            float width = BuildingSize * ScaleAt(standing.Y) * PadSize;
+            float height = width * picture.Height / picture.Width;
+            float bottom = center.Y + width * PadSquash * RubbleBaseShare;
+            batch.Draw(picture, new RectF(center.X - width / 2f, bottom - height, width, height), Color.White);
+        }
+
+        void DrawScorches(SpriteBatch batch, double clock)
+        {
+            Array<ZoomedTileShots.Scorch> scorches = Shots.Scorches;
+            if (scorches.Count == 0)
+                return;
+            SubTexture disc = ResourceManager.Texture(ShadowDisc);
+            for (int i = 0; i < scorches.Count; ++i)
+            {
+                ZoomedTileShots.Scorch scorch = scorches[i];
+                float alpha = ZoomedTileShots.ScorchAlpha(clock - scorch.Start);
+                if (alpha <= 0f)
+                    continue;
+                Vector2 center = FieldToScreen(scorch.At.X, scorch.At.Y);
+                float width = 2f * scorch.Radius * ZoomedTileShots.ScorchSpread * ScaleAt(scorch.At.Y);
+                float height = width * PadSquash;
+                batch.Draw(disc, new RectF(center.X - width / 2f, center.Y - height / 2f, width, height), Color.Black.Alpha(alpha));
+            }
+        }
+
         internal void DrawBuilding(SpriteBatch batch, in StandingBuilding standing, bool fighting)
         {
+            if (standing.Rubble > 0)
+            {
+                DrawRubble(batch, standing);
+                return;
+            }
+            if (standing.Ruin.Wreck)
+            {
+                Crafts.DrawWreck(batch, standing.Ruin, standing.Tilt);
+                return;
+            }
             Building building = standing.Building;
             Vector2 center = FieldToScreen(standing.X, standing.Y);
             float size = BuildingSize * ScaleAt(standing.Y);

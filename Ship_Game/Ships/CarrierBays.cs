@@ -249,23 +249,24 @@ namespace Ship_Game.Ships
             }
         }
 
-        public float MaxTroopStrengthInSpaceToCommit
+        public float MaxBoardingStrengthInShipToCommit
+            => Owner == null ? 0f : Owner.GetOurBoardingStrength(AvailableAssaultShuttles);
+
+        public float MaxBoardingStrengthInSpaceToCommit
         {
             get
             {
-                if (Owner == null || AllTroopBays.Length == 0)
+                if (Owner == null)
                     return 0f;
 
-                //try to fix sentry bug : https://sentry.io/blackboxmod/blackbox/issues/628038060/
-                float troopStrength = AllTroopBays.Sum(hangar =>
+                float strength = 0f;
+                ShipModule[] bays = AllTroopBays;
+                for (int i = 0; i < bays.Length; ++i)
                 {
-                    if (hangar.TryGetHangarShip(out Ship ship) && ship.Active && ship.GetOurFirstTroop(out Troop first))
-                        return first.Strength;
-
-                    return 0;
-                });
-
-                return troopStrength;
+                    if (bays[i].TryGetHangarShip(out Ship ship) && ship.Active && ship.GetOurFirstBoarder(out Troop boarder))
+                        strength += boarder.Strength;
+                }
+                return strength;
             }
         }
 
@@ -331,7 +332,7 @@ namespace Ship_Game.Ships
 
         public void ScrambleAllAssaultShips() => ScrambleAssaultShips(0);
 
-        public bool ScrambleAssaultShips(float strengthNeeded, int maxShuttles = int.MaxValue)
+        public bool ScrambleAssaultShips(float strengthNeeded, int maxShuttles = int.MaxValue, bool boarding = false, Planet landingOn = null)
         {
             if (Owner == null || !Owner.HasOurTroops)
                 return false;
@@ -348,8 +349,14 @@ namespace Ship_Game.Ships
                     if ((limitAssaultSize && strengthNeeded < 0) || maxShuttles <= 0)
                         break;
 
-                    if (Owner.GetOurFirstTroop(out Troop troop) &&
-                        hangar.LaunchBoardingParty(troop, out _))
+                    if (boarding && hangar.TryGetHangarShipActive(out Ship shuttleOut) && !shuttleOut.HasOurBoarders)
+                        continue;
+
+                    Troop troop;
+                    bool found = boarding ? Owner.GetOurFirstBoarder(out troop)
+                               : landingOn != null ? Owner.GetOurFirstSquadThatMayLandOn(landingOn, out troop)
+                               : Owner.GetOurFirstTroop(out troop);
+                    if (found && hangar.LaunchBoardingParty(troop, out _))
                     {
                         sentAssault = true;
                         strengthNeeded -= troop.Strength;
@@ -368,6 +375,15 @@ namespace Ship_Game.Ships
                                      : shuttle.AI.FindGoal(ShipAI.Plan.LandTroop, out ShipAI.ShipGoal goal) && goal.TargetPlanet == planet;
         }
 
+        public bool HasTroopShuttleOutThatMayLandOn(Planet planet)
+        {
+            ShipModule[] bays = AllTroopBays;
+            for (int i = 0; i < bays.Length; ++i)
+                if (bays[i].TryGetHangarShipActive(out Ship shuttle) && shuttle.HasSquadThatMayLandOn(planet))
+                    return true;
+            return false;
+        }
+
         // out of their bays with troops: those bound for the planet, and idle ones that could be sent
         void CountTroopShuttlesOut(Planet planet, out int bound, out int idle)
         {
@@ -379,7 +395,7 @@ namespace Ship_Game.Ships
                     continue;
                 if (BoundFor(shuttle, planet))
                     ++bound;
-                else if (!shuttle.AI.HasPriorityOrder)
+                else if (!shuttle.AI.HasPriorityOrder && shuttle.HasSquadThatMayLandOn(planet))
                     ++idle;
             }
         }
@@ -492,22 +508,21 @@ namespace Ship_Game.Ships
             }
         }
 
-        public float PlanetAssaultStrength
+        public float PlanetAssaultStrength => Owner == null || !Owner.HasOurTroops ? 0f : Owner.GetOurTroopStrength(AssaultTroops());
+
+        public float PlanetAssaultStrengthOn(Planet planet)
+            => planet == null ? PlanetAssaultStrength
+             : Owner == null || !Owner.HasOurTroops ? 0f : Owner.OurStrengthThatMayLandOn(planet, AssaultTroops());
+
+        int AssaultTroops()
         {
-            get
-            {
-                if (Owner == null || !Owner.HasOurTroops)
-                    return 0.0f;
+            int assaultSpots = Owner.DesignRole == RoleName.troop
+                            || Owner.DesignRole == RoleName.troopShip ? Owner.TroopCount : 0;
 
-                int assaultSpots = Owner.DesignRole == RoleName.troop
-                                || Owner.DesignRole == RoleName.troopShip ? Owner.TroopCount : 0;
+            assaultSpots += AllActiveHangars.Filter(sm => sm.IsTroopBay).Length;  // FB: inspect this
+            assaultSpots += AllTransporters.Sum(sm => sm.TransporterTroopLanding);
 
-                assaultSpots += AllActiveHangars.Filter(sm => sm.IsTroopBay).Length;  // FB: inspect this
-                assaultSpots += AllTransporters.Sum(sm => sm.TransporterTroopLanding);
-
-                int troops = Math.Min(Owner.TroopCount, assaultSpots);
-                return Owner.GetOurTroopStrength(troops);
-            }
+            return Math.Min(Owner.TroopCount, assaultSpots);
         }
 
         public int PlanetAssaultCount
@@ -538,13 +553,13 @@ namespace Ship_Game.Ships
             CountTroopShuttlesOut(planet, out int bound, out int idle);
             int room = planet.RoomForSquads(Owner.Loyalty) - bound;
             if (room > idle)
-                ScrambleAssaultShips(0, maxShuttles: room - idle);
+                ScrambleAssaultShips(0, maxShuttles: room - idle, landingOn: planet);
 
             foreach (ShipModule bay in AllTroopBays)
             {
                 if (bay.TryGetHangarShipActive(out Ship hangarShip)
                     && !hangarShip.AI.HasPriorityOrder
-                    && hangarShip.HasOurTroops)
+                    && hangarShip.HasSquadThatMayLandOn(planet))
                 {
                     if (!BoundFor(hangarShip, planet))
                     {
@@ -664,6 +679,9 @@ namespace Ship_Game.Ships
             return true;
         }
 
+        public static bool CanBeamTroopsDown(Planet planet, Empire empire)
+            => planet.ShieldStrengthCurrent <= 0f || !GroundFight.AtWar(empire, planet.Owner);
+
         int TroopLandLimit
         {
             get
@@ -677,7 +695,7 @@ namespace Ship_Game.Ships
 
         private void AssaultPlanetWithTransporters(Planet planet)
         {
-            if (Owner == null)
+            if (Owner == null || !CanBeamTroopsDown(planet, Owner.Loyalty))
                 return;
 
             int landed = Owner.LandTroopsOnPlanet(planet, TroopLandLimit);

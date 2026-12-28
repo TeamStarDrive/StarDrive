@@ -5,6 +5,7 @@
 
   <UID>Rail Rifle</UID>
   <NameIndex>7330</NameIndex>
+  <GroundDescriptionIndex>7681</GroundDescriptionIndex>
   <GroundDamageSoft>8</GroundDamageSoft>
   <GroundDamageHard>19</GroundDamageHard>
   <HitChance>50</HitChance>

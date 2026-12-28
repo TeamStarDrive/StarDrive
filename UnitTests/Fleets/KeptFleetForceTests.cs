@@ -23,9 +23,10 @@ namespace UnitTests.Fleets;
 /// line: the weakest joins the nearest, the two weighing their fights together and their fighting ships left to fight,
 /// and fleets joining at the rally planet they orbit stay in orbit. A guard or exploration task takes an idle fleet only
 /// of at most twice its need, else it forms a temporary force. A fleet that takes a task does it under the task's name,
-/// drops the places held for ships away, and gets from the pool only the troops it lacks. A random fleet ratio rolls
-/// the same every time, after a load too. A fleet freed by a defense task that ended its task goes to that defense; an
-/// ended defense takes no fleet and ends no other task to free one.
+/// drops the places held for ships away, and gets from the pool only the troops it lacks; troops count only the squads
+/// that may land on the target, and a force launches the colonies' squads it counted on when they fall short (3948). A
+/// random fleet ratio rolls the same every time, after a load too. A fleet freed by a defense task that ended its task
+/// goes to that defense; an ended defense takes no fleet and ends no other task to free one.
 /// </summary>
 [TestClass]
 public class KeptFleetForceTests : StarDriveTest
@@ -608,10 +609,10 @@ public class KeptFleetForceTests : StarDriveTest
         Ship farTroops = Ships(AssaultTroopShip, 1, FarFromTarget + new Vector2(3000f, 0f))[0];
         Fleet far = KeptFleet(farWarship, farTroops);
         UState.Objects.Update(TestSimStep);
-        AssertGreaterThan(far.ReadyTroopStrength, 0f, "setup: the farther fleet keeps its assault troops");
-        AssertEqual(0f, near.ReadyTroopStrength, "setup: the nearer fleet carries none");
+        AssertGreaterThan(far.ReadyTroopStrengthOn(Target), 0f, "setup: the farther fleet keeps its assault troops");
+        AssertEqual(0f, near.ReadyTroopStrengthOn(Target), "setup: the nearer fleet carries none");
         MilitaryTask task = WarTask();
-        task.NeededTroopStrength = (int)far.ReadyTroopStrength;
+        task.NeededTroopStrength = (int)far.ReadyTroopStrengthOn(Target);
         task.TaskBombTimeNeeded = 0;
         float playerShip = SpawnShip(Warship, Player, new Vector2(900_000f)).GetStrength();
         int count = (int)(far.ReadyStrength * Enemy.PersonalityModifiers.CanWeTakeThisFightMultiplier / playerShip) + 1;
@@ -635,10 +636,10 @@ public class KeptFleetForceTests : StarDriveTest
         Ship[] farShips = Warships(3, FarFromTarget);
         Fleet far = KeptFleet(farShips[0], farShips[1], farShips[2]);
         UState.Objects.Update(TestSimStep);
-        AssertEqual(0f, far.ReadyTroopStrength, "setup: the farther fleet carries no troops");
+        AssertEqual(0f, far.ReadyTroopStrengthOn(Target), "setup: the farther fleet carries no troops");
         AssertGreaterThan(far.ReadyStrength, near.ReadyStrength, "setup: the farther fleet is the stronger one");
         MilitaryTask task = WarTask();
-        task.NeededTroopStrength = (int)near.ReadyTroopStrength;
+        task.NeededTroopStrength = (int)near.ReadyTroopStrengthOn(Target);
         task.TaskBombTimeNeeded = 0;
         float playerShip = SpawnShip(Warship, Player, new Vector2(900_000f)).GetStrength();
         float both = near.ReadyStrength + far.ReadyStrength;
@@ -710,9 +711,9 @@ public class KeptFleetForceTests : StarDriveTest
         Fleet fleet = KeptFleet(warship, troops);
         float one = One(warship);
         Ship pooledTroops = Ships(AssaultTroopShip, 1, NearTarget + new Vector2(20_000f, 0f))[0];
-        AssertGreaterThan(fleet.ReadyTroopStrength, 0f, "setup: the fleet carries troops");
+        AssertGreaterThan(fleet.ReadyTroopStrengthOn(Target), 0f, "setup: the fleet carries troops");
         MilitaryTask task = WarTask();
-        task.NeededTroopStrength = (int)fleet.ReadyTroopStrength;
+        task.NeededTroopStrength = (int)fleet.ReadyTroopStrengthOn(Target);
 
         Requisition(task, one);
 
@@ -729,12 +730,105 @@ public class KeptFleetForceTests : StarDriveTest
         float one = One(warship);
         Ship pooledTroops = Ships(AssaultTroopShip, 1, NearTarget + new Vector2(20_000f, 0f))[0];
         MilitaryTask task = WarTask();
-        task.NeededTroopStrength = (int)fleet.ReadyTroopStrength + 1;
+        task.NeededTroopStrength = (int)fleet.ReadyTroopStrengthOn(Target) + 1;
 
         Requisition(task, one);
 
         Assert.AreEqual(fleet, task.Fleet, "the fleet takes the task");
         Assert.AreEqual(fleet, pooledTroops.Fleet, "and a troop ship from the pool joins it for the troops it lacks");
+    }
+
+    // an assault troop ship of the AI whose squads after the first are below the AI's Attacking share
+    Ship TroopShipWithWoundedSquads(Vector2 at)
+    {
+        Ship ship = Ships(AssaultTroopShip, 1, at)[0];
+        var troops = ship.GetOurTroops();
+        AssertGreaterThan(troops.Count, 1, "setup: the troop ship carries more than one squad");
+        for (int i = 1; i < troops.Count; ++i)
+        {
+            float share = Enemy.FallBackShare(troops[i], defending: false) - 0.05f;
+            foreach (TroopUnit unit in troops[i].Units)
+                unit.HP = troops[i].UnitMaxHP * share;
+            Assert.IsTrue(troops[i].BelowFallBackShare(defending: false), "setup: a squad below the AI's Attacking share");
+        }
+        return ship;
+    }
+
+    // a task asking one more than the strength aboard of the squads that may land on its target, which all of them reach
+    MilitaryTask TaskAskingMoreThanMayLand(float mayLand, float all)
+    {
+        MilitaryTask task = WarTask();
+        task.NeededTroopStrength = (int)mayLand + 1;
+        task.TaskBombTimeNeeded = 0;
+        Assert.IsTrue(all >= task.NeededTroopStrength, "setup: with its wounded squads the troop ship would reach the ask");
+        return task;
+    }
+
+    Troop ColonySquad()
+    {
+        Troop squad = ResourceManager.CreateTroop("Wyvern", Enemy);
+        Rally.AddTroop(squad);
+        return squad;
+    }
+
+    [TestMethod]
+    public void ANewFleetWaitsWhenThePoolsSquadsThatMayLandFallShortOfTheTroopsATaskNeeds()
+    {
+        Ship warship = Warships(1, NearTarget)[0];
+        Ship troops = TroopShipWithWoundedSquads(NearTarget + new Vector2(3000f, 0f));
+        MilitaryTask task = TaskAskingMoreThanMayLand(troops.Carrier.PlanetAssaultStrengthOn(Target), troops.Carrier.PlanetAssaultStrength);
+        ReadyThePool();
+        task.MinimumTaskForceStrength = 0.5f * One(warship);
+
+        var status = (MilitaryTask.RequisitionStatus)CreateTaskFleet.Invoke(task, new object[] { 1f, false })!;
+
+        AssertEqual(MilitaryTask.RequisitionStatus.NotEnoughTroopStrength, status, "the pool's wounded squads do not count toward the ask (3948)");
+        Assert.IsNull(task.Fleet, "so no fleet sets off short of it");
+        Assert.IsNull(troops.Fleet, "and the troop ship stays in the pool");
+    }
+
+    [TestMethod]
+    public void AKeptFleetsWoundedSquadsDoNotCountTowardTheTroopsATaskNeeds()
+    {
+        Ship warship = Warships(1, NearTarget)[0];
+        Ship troops = TroopShipWithWoundedSquads(NearTarget + new Vector2(3000f, 0f));
+        Fleet fleet = KeptFleet(warship, troops);
+        MilitaryTask task = TaskAskingMoreThanMayLand(troops.Carrier.PlanetAssaultStrengthOn(Target), troops.Carrier.PlanetAssaultStrength);
+
+        Requisition(task, 0.5f * One(warship));
+
+        Assert.IsNull(task.Fleet, "the fleet's wounded squads do not count toward the ask, so it does not take the task short of it (3948)");
+        Assert.IsTrue(fleet.IsIdle, "and stays idle");
+    }
+
+    [TestMethod]
+    public void ANewFleetLaunchesTheColonySquadsItIsGivenWhenThePoolsSquadsThatMayLandFallShort()
+    {
+        Ship warship = Warships(1, NearTarget)[0];
+        Ship troops = TroopShipWithWoundedSquads(NearTarget + new Vector2(3000f, 0f));
+        Troop colony = ColonySquad();
+        MilitaryTask task = TaskAskingMoreThanMayLand(troops.Carrier.PlanetAssaultStrengthOn(Target), troops.Carrier.PlanetAssaultStrength);
+        FleetShips pool = ReadyThePool();
+
+        Array<Ship> force = pool.ExtractShipSet(0.5f * One(warship), new Array<Troop> { colony }, 1, task, out _, out bool outmatched);
+
+        Assert.IsFalse(outmatched, "setup: the force is not outmatched");
+        Assert.IsTrue(force.Contains(warship) && force.Contains(troops), "the warship and the troop ship form the force");
+        Assert.IsTrue(colony.HostShip != null && force.Contains(colony.HostShip), "with the colony's squad launched for what the wounded squads lack (3948)");
+    }
+
+    [TestMethod]
+    public void TheTroopsAForceLacksComeFromAColonyWhenThePoolsSquadsThatMayLandFallShort()
+    {
+        Ship troops = TroopShipWithWoundedSquads(NearTarget + new Vector2(3000f, 0f));
+        Troop colony = ColonySquad();
+        MilitaryTask task = TaskAskingMoreThanMayLand(troops.Carrier.PlanetAssaultStrengthOn(Target), troops.Carrier.PlanetAssaultStrength);
+        FleetShips pool = ReadyThePool();
+
+        Array<Ship> joining = pool.ExtractBombersAndTroops(Target.Position, 0, task.NeededTroopStrength, 1, new Array<Troop> { colony }, Target);
+
+        Assert.IsTrue(joining.Contains(troops), "the troop ship joins");
+        Assert.IsTrue(colony.HostShip != null && joining.Contains(colony.HostShip), "with the colony's squad launched for what its wounded squads lack (3948)");
     }
 
     static void AssertSameRatio(FleetRatios expected, FleetRatios actual, string message)

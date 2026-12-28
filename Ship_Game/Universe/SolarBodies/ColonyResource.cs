@@ -171,6 +171,7 @@ namespace Ship_Game.Universe.SolarBodies
                 plusPerColonist += b.PlusFoodPerColonist.LowerBound(0);
                 FlatBonus       += b.PlusFlatFoodAmount;
             }
+            FlatBonus += Planet.HabitatsFoodBonus;
 
             float fertility  = Planet.Fertility;
             YieldPerColonist = FoodYieldFormula(fertility, plusPerColonist);
@@ -249,6 +250,7 @@ namespace Ship_Game.Universe.SolarBodies
                 plusPerColonist += b.PlusResearchPerColonist.LowerBound(0);
                 FlatBonus       += b.PlusFlatResearchAmount;
             }
+            FlatBonus += Planet.HabitatsResearchBonus;
 
             // We allow negative flat bonus per building to offset other efforts.
             // But net bonus cannot be negative - so negative flat research buildings are an offset
@@ -329,6 +331,7 @@ namespace Ship_Game.Universe.SolarBodies
                 Maintenance         += b.Maintenance.LowerBound(0);
                 IncomeFromBuildings += b.Income;
             }
+            IncomeFromBuildings += Planet.HabitatsCreditsBonus;
 
             TroopMaint = Planet.Troops.NumTroopsHere(Planet.Owner) * ShipMaintenance.TroopMaint;
 

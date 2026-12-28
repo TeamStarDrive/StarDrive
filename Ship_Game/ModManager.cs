@@ -76,7 +76,7 @@ namespace Ship_Game
 
         void LoadMods(RectF scrollList)
         {
-            AllSaves = Add(new SubmenuScrollList<ModsListItem>(scrollList, GameText.LoadModification, 140));
+            AllSaves = Add(new SubmenuScrollList<ModsListItem>(scrollList, GameText.AvailableModifications, 140));
             ModsList = AllSaves.List;
             ModsList.EnableItemHighlight = true;
             ModsList.OnClick = OnModItemClicked;

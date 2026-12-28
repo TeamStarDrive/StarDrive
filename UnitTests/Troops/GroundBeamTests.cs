@@ -19,8 +19,7 @@ namespace UnitTests.Troops;
 /// armor; a shield takes the beam first. When its target falls a beam that hit swings to the enemy nearest where its
 /// target stood within the shooter's reach, rolling only what that enemy's speed takes off its chance (3498), and ends when none is left; a beam also ends when its
 /// target gets out of reach, its shooter falls or the fight ends. Combat buildings fire beams the same way, within their
-/// weapons' reach, a running
-/// beam is saved, the damage per second counts the beam's seconds, the research popup and the Armory give a beam's
+/// weapons' reach, a running beam is saved, the damage per second counts the beam's seconds, the Armory gives a beam's
 /// numbers, and a beam with no BeamDuration fires single shots.
 /// </summary>
 [TestClass]
@@ -427,13 +426,11 @@ public class GroundBeamTests : StarDriveTest
     }
 
     [TestMethod]
-    public void TheDamagePerSecondCountsTheBeamsSecondsAndThePopupAndTheArmoryGiveItsNumbers()
+    public void TheDamagePerSecondCountsTheBeamsSecondsAndTheArmoryGivesItsNumbers()
     {
         WeaponTemplate w = AddBeam(damage: 3f, duration: 2f, delay: 4f, hit: 50f);
         AssertEqual(0.001f, 6f, WeaponTemplate.GroundFiringCycle(w), "a beam of 2 s every 4 s fires every 6 s");
         AssertEqual(0.001f, 0.5f, WeaponTemplate.GroundDamagePerSecond(w, hard: false), "3 a second for 2 s at half chance every 6 s");
-        Assert.AreEqual("Ground weapon: a beam of 3 / 3 damage a second (soft/hard) for 2 s, every 6 s, range 50-100. Aims at troops and combat buildings alike.",
-                        UnlockItem.GroundWeaponStats(w));
 
         bool paused = UState.Paused;
         var screen = new ArmoryScreen(Universe, null);

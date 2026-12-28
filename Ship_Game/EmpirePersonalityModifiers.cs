@@ -45,6 +45,8 @@ namespace Ship_Game
         public readonly float CanWeTakeThisFightMultiplier; // Multiplier for AI to decide if it can take the fight against enemy fleets
         public readonly float WarBaitAnger; // Anger when offered a colony beside a race we have no open borders with, which would set us against it
         public readonly float WarBaitTrustLoss; // Trust lost for the same offer
+        public readonly int AttackResolve;
+        public readonly int DefendResolve;
 
         // Espionage AI Operation activation thresholds
         public readonly float EspionageTechScoreOpsMultiplier;
@@ -98,6 +100,8 @@ namespace Ship_Game
                     WarSneakiness         = 0;
                     WarBaitAnger          = 10;
                     WarBaitTrustLoss      = 10;
+                    AttackResolve         = 25;
+                    DefendResolve         = 25;
 
                     EspionageTechScoreOpsMultiplier      = 2;
                     EspionageExpansionScoreOpsMultiplier = 2;
@@ -145,6 +149,8 @@ namespace Ship_Game
                     WarSneakiness         = 5;
                     WarBaitAnger          = 15;
                     WarBaitTrustLoss      = 5;
+                    AttackResolve         = 15;
+                    DefendResolve         = 25;
 
                     EspionageTechScoreOpsMultiplier      = 1.2f;
                     EspionageExpansionScoreOpsMultiplier = 1.3f;
@@ -193,6 +199,8 @@ namespace Ship_Game
                     WarSneakiness         = 0;
                     WarBaitAnger          = 5;
                     WarBaitTrustLoss      = 10;
+                    AttackResolve         = 10;
+                    DefendResolve         = 15;
 
                     EspionageTechScoreOpsMultiplier      = 1.25f;
                     EspionageExpansionScoreOpsMultiplier = 1.5f;
@@ -240,6 +248,8 @@ namespace Ship_Game
                     WarSneakiness         = 0;
                     WarBaitAnger          = 20;
                     WarBaitTrustLoss      = 10;
+                    AttackResolve         = 20;
+                    DefendResolve         = 5;
 
                     EspionageTechScoreOpsMultiplier      = 1.2f;
                     EspionageExpansionScoreOpsMultiplier = 1.2f;
@@ -289,6 +299,8 @@ namespace Ship_Game
                     WarSneakiness         = 10;
                     WarBaitAnger          = 5;
                     WarBaitTrustLoss      = 20;
+                    AttackResolve         = 35;
+                    DefendResolve         = 30;
 
                     EspionageTechScoreOpsMultiplier      = 1.1f;
                     EspionageExpansionScoreOpsMultiplier = 1.1f;
@@ -336,6 +348,8 @@ namespace Ship_Game
                     WarSneakiness         = -10;
                     WarBaitAnger          = 10;
                     WarBaitTrustLoss      = 15;
+                    AttackResolve         = 25;
+                    DefendResolve         = 10;
 
                     EspionageTechScoreOpsMultiplier      = 2.6f;
                     EspionageExpansionScoreOpsMultiplier = 2.5f;
@@ -383,6 +397,8 @@ namespace Ship_Game
                     WarSneakiness         = -5;
                     WarBaitAnger          = 20;
                     WarBaitTrustLoss      = 5;
+                    AttackResolve         = 40;
+                    DefendResolve         = 20;
 
                     EspionageTechScoreOpsMultiplier      = 2f;
                     EspionageExpansionScoreOpsMultiplier = 2.5f;

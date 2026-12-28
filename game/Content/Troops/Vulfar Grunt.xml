@@ -22,11 +22,11 @@
   
   <Cost>80</Cost>
   <TeamCount>3</TeamCount>
+  <UnitHP>40</UnitHP>
   <Movement>1</Movement>
   <MaintenanceCost>1</MaintenanceCost>
   <Range>1</Range>
   <HardAttack>25</HardAttack>
-  <BoardingStrength>60</BoardingStrength>
   <SoftAttack>40</SoftAttack>
   <TargetType>Soft</TargetType>
   <Class>Infantry</Class>

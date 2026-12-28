@@ -77,6 +77,7 @@ namespace Ship_Game
         public float ColonyValue { get; private set; }
         public float ExcessGoodsIncome { get; private set; } // FB - excess goods tax for empire to collect
         public float SpaceDefMaintenance { get; private set; }
+        public float HabitatMaintenance { get; private set; }
         public float GroundDefMaintenance { get; private set; }
         public float InfraStructure { get; private set; }
         public bool HasDynamicBuildings { get; private set; } // Has buildings which should update per turn even if no owner
@@ -109,6 +110,7 @@ namespace Ship_Game
         public bool Safe => !Quarantine && !MightBeAWarZone(Owner);
 
         public int NumTroopsCanLaunchFor(Empire empire) => Troops.NumTroopsCanLaunchFor(empire);
+        public int NumBoardersCanLaunchFor(Empire empire) => Troops.NumBoardersCanLaunchFor(empire);
 
         public bool AnyOfOurTroops(Empire us)           => Troops.WeHaveTroopsHere(us);
         public int RoomForSquads(Empire us)             => Troops.RoomFor(us);
@@ -266,7 +268,7 @@ namespace Ship_Game
             for (int i = 0; i < ships.Count; i++)
             {
                 Ship s = ships[i];
-                if (s.Active && s.LandShip is { DropsTroops: true } landShip && landShip.Planet == this)
+                if (s.Active && s.LandShip is { DropsTroops: true } landShip && landShip.Planet == this && s.HasOurTroops)
                     landing++;
             }
             return landing;
@@ -707,7 +709,7 @@ namespace Ship_Game
         public void RemoveFromOrbitalStations(Ship orbital)
         {
             OrbitalStations.RemoveSwapLast(orbital);
-            if (orbital.IsShipyard)
+            if (orbital.IsShipyard || orbital.IsHabitat)
                 UpdateShipyards();
         }
 
@@ -929,7 +931,7 @@ namespace Ship_Game
             ApplyResources();
             UpdateLimitedResourceCaches();
             GrowPopulation();
-            Troops.HealTroops(2);
+            Troops.HealTroops(1);
             RepairBuildings(1);
             CallForHelp();
             UpdatePlanetShields();
@@ -1070,6 +1072,10 @@ namespace Ship_Game
         // these are intentionally duplicated so we don't easily modify them...
         [StarData] float BasePopPerTileVal;
         float MaxPopValFromTiles, PopulationBonus, MaxPopBillionVal;
+        public float HabitatsPopBonus { get; private set; }
+        public float HabitatsFoodBonus { get; private set; }
+        public float HabitatsCreditsBonus { get; private set; }
+        public float HabitatsResearchBonus { get; private set; }
 
         public float BasePopPerTile // population per tile with no racial modifiers
         {
@@ -1087,7 +1093,8 @@ namespace Ship_Game
                 return;
 
             int numBaseHabitableTiles = TilesList.Count(t => t.Habitable && !t.Biosphere);
-            PopulationBonus    = SumBuildings(b => !b.IsBiospheres ? b.MaxPopIncrease : 0);
+            PopulationBonus    = SumBuildings(b => !b.IsBiospheres ? b.MaxPopIncrease : 0)
+                               + HabitatsPopBonus;
             MaxPopValFromTiles = (BasePopPerTile * numBaseHabitableTiles) 
                                + CountBuildings(b => b.IsBiospheres) * BasePopPerBioSphere;
 
@@ -1164,12 +1171,17 @@ namespace Ship_Game
             else                         return 5;
         }
 
+        // habitats are an economic build: their upkeep is charged to the civilian budget, not the space defense one
         void UpdateOrbitalsMaintenance()
         {
             SpaceDefMaintenance = 0;
+            HabitatMaintenance = 0;
             foreach (Ship orbital in OrbitalStations)
             {
-                SpaceDefMaintenance += orbital.GetMaintCost(Owner);
+                if (IsOwnHabitat(orbital))
+                    HabitatMaintenance += orbital.GetMaintCost(Owner);
+                else
+                    SpaceDefMaintenance += orbital.GetMaintCost(Owner);
             }
         }
 
@@ -1274,7 +1286,43 @@ namespace Ship_Game
 
             NumShipyards = OrbitalStations.Count(s => s.Active && s.ShipData.IsShipyard && s.Loyalty == Owner);
             CalcShipCostModifier(NumShipyards);
+            UpdateHabitats();
         }
+
+        public void UpdateHabitats()
+        {
+            float bonus = 0, food = 0, credits = 0, research = 0;
+            for (int i = 0; i < OrbitalStations.Count; i++)
+            {
+                Ship s = OrbitalStations[i];
+                if (s.Active && s.ShipData.IsHabitat && s.Loyalty == Owner)
+                {
+                    bonus    += s.ShipData.HabitatMaxPopIncrease;
+                    food     += s.ShipData.HabitatFood;
+                    credits  += s.ShipData.HabitatCredits;
+                    research += s.ShipData.HabitatResearch;
+                }
+            }
+
+            GamePlayGlobals g = GlobalStats.Defaults;
+            bonus    = HabitatCap(bonus, g.MaxHabitatPopPerPlanet);
+            food     = HabitatCap(food, g.MaxHabitatFoodPerPlanet);
+            credits  = HabitatCap(credits, g.MaxHabitatCreditsPerPlanet);
+            research = HabitatCap(research, g.MaxHabitatResearchPerPlanet);
+
+            HabitatsFoodBonus     = food;
+            HabitatsCreditsBonus  = credits;
+            HabitatsResearchBonus = research;
+
+            if (bonus == HabitatsPopBonus)
+                return;
+
+            HabitatsPopBonus = bonus;
+            UpdateMaxPopulation();
+        }
+
+        // a planet's total of one habitat bonus, held to its Globals.yaml cap (0 = no cap)
+        static float HabitatCap(float total, float cap) => cap > 0 ? Math.Min(total, cap) : total;
 
         void CalcShipCostModifier(int numShipyards)
         {
@@ -1366,11 +1414,7 @@ namespace Ship_Game
                 && TryGetCrashTile(out PlanetGridSquare crashTile)
                 && (ship.IsMeteor || !crashTile.LavaHere))
             {
-                int numTroopsSurvived = GetNumTroopSurvived(out string troopName);
-                if (ship.IsMeteor)
-                    CrashMeteor(ship, crashTile);
-                else
-                    crashTile.CrashShip(ship.Loyalty, ship.Name, troopName, numTroopsSurvived, this, ship.SurfaceArea);
+                CrashOnTile(ship, crashTile);
             }
 
             // Local Functions
@@ -1381,27 +1425,6 @@ namespace Ship_Game
                      ? Random.ItemFilter(TilesList, t => t.CanCrashHere)
                      : Random.ItemFilter(TilesList, t => t.NoBuildingOnTile);
                 return tile != null;
-            }
-
-            int GetNumTroopSurvived(out string name)
-            {
-                int numTroops = 0;
-                var ourTroops = ship.GetOurTroops();
-                name          = "";
-
-                for (int i = 0; i < ourTroops.Count; i++)
-                {
-                    Troop troop = ourTroops[i];
-                    float troopSurvival = 50 * Empire.PreferredEnvModifier(troop.Loyalty);
-                    if (Random.RollDice(troopSurvival))
-                    {
-                        numTroops += 1;
-                        if (name.IsEmpty())
-                            name = troop.Name;
-                    }
-                }
-
-                return numTroops;
             }
 
             bool TryMeteorHitShield()
@@ -1422,6 +1445,39 @@ namespace Ship_Game
                 ChangeCurrentplanetaryShield(-damage);
                 return true;
             }
+        }
+
+        internal void CrashOnTile(Ship ship, PlanetGridSquare crashTile)
+        {
+            if (Troops.Field.Fighting)
+                Universe.Screen?.QueueFieldBurst(this, GroundField.CrashSpot(crashTile), GroundField.CrashRadius(ship.SurfaceArea), sound: true);
+            GroundField.CrashOnSquads(this, crashTile, ship.SurfaceArea);
+            int numTroopsSurvived = TroopsSurvivingCrash(ship, out string troopName);
+            if (ship.IsMeteor)
+                CrashMeteor(ship, crashTile);
+            else
+                crashTile.CrashShip(ship.Loyalty, ship.Name, troopName, numTroopsSurvived, this, ship.SurfaceArea);
+        }
+
+        int TroopsSurvivingCrash(Ship ship, out string name)
+        {
+            int numTroops = 0;
+            var ourTroops = ship.GetOurTroops();
+            name          = "";
+
+            for (int i = 0; i < ourTroops.Count; i++)
+            {
+                Troop troop = ourTroops[i];
+                float troopSurvival = 50 * Empire.PreferredEnvModifier(troop.Loyalty);
+                if (Random.RollDice(troopSurvival))
+                {
+                    numTroops += 1;
+                    if (name.IsEmpty())
+                        name = troop.Name;
+                }
+            }
+
+            return numTroops;
         }
 
         void CrashMeteor(Ship meteor, PlanetGridSquare tile)
@@ -1692,14 +1748,28 @@ namespace Ship_Game
         }
         public int MaxDefenseShips => SumBuildings(b => b.DefenseShipsCapacity);
         public int CurrentDefenseShips => SumBuildings(b => b.CurrentNumDefenseShips) + System.ShipList.Count(s => s?.HomePlanet == this);
-        
+
+        public float InterceptChance
+        {
+            get
+            {
+                if (Owner == null)
+                    return 0f;
+                float chance = 0f;
+                ReadOnlySpan<Building> buildings = Buildings;
+                for (int i = 0; i < buildings.Length; ++i)
+                    if (GroundFight.StandsInFight(buildings[i]))
+                        chance += buildings[i].ActualInterceptChance;
+                return chance.UpperBound(AirDefense.MostChance);
+            }
+        }
+
         // these are updated in UpdatePlanetStatsByRecalculation()
         public int TotalBuildings { get; private set; }
         public int  TerraformersHere { get; private set; }
         public float HabitablePercentage { get; private set; }
         public int NumFreeBiospheres { get; private set; }
 
-        public int TotalInvadeInjure { get; private set; }
         public float BuildingGeodeticOffense { get; private set; }
 
         public int FreeHabitableTiles { get; private set; }

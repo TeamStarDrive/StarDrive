@@ -113,7 +113,7 @@ namespace Ship_Game.UI
         // MMenu.Mars.yaml dial back per-panel intensity if needed).
         static void BeginAdditive(SpriteBatch batch, bool saveState = false)
         {
-            batch.Begin(SpriteSortMode.Immediate, BlendState.Additive);
+            batch.Begin(SpriteSortMode.Immediate, BlendState.Additive, transformMatrix: UIScale.Transform);
         }
         
         static void BatchDrawAdditive(SpriteBatch batch, DrawTimes elapsed, Array<UIElementV2> elements)

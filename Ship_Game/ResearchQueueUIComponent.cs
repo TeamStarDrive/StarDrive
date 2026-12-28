@@ -103,6 +103,10 @@ namespace Ship_Game
             BtnShowQueue.Text = ResearchQueueList.Visible ? GameText.HideQueue : GameText.ShowQueue;
         }
 
+        public bool IsOpen => ResearchQueueList.Visible;
+
+        public bool CapturesMouse(Vector2 pos) => BtnShowQueue.HitTest(pos) || (ResearchQueueList.Visible && HitTest(pos));
+
         public override bool HandleInput(InputState input)
         {
             if (CurrentResearch != null && CurrentResearch.HandleInput(input))

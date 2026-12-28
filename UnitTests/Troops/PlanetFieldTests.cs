@@ -243,29 +243,6 @@ public class PlanetFieldTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ASquadLandingOnAnotherEmpiresPlanetTakesItsLandingDefensesDamage()
-    {
-        Place(Enemy);
-        Building injurer = Target.Buildings[0];
-        injurer.InvadeInjurePoints = 1000;
-        Target.UpdatePlanetStatsByRecalculation();
-        Troop doomed = ResourceManager.CreateTroop("Space Marine", Player);
-        Assert.IsTrue(doomed.TryLandTroop(Target), "setup: it tries to land");
-        Assert.IsFalse(Target.Troops.Contains(doomed), "the injury killed it, so it never lands");
-
-        injurer.InvadeInjurePoints = 1;
-        Target.UpdatePlanetStatsByRecalculation();
-        Troop wounded = ResourceManager.CreateTroop("Space Marine", Player);
-        Assert.IsTrue(wounded.TryLandTroop(Target), "setup: it lands");
-        Assert.IsTrue(!wounded.IsDead && wounded.IsWounded, "it survived the injury, wounded");
-        Assert.IsTrue(Target.Troops.Contains(wounded), "and is on the planet");
-
-        Troop owners = ResourceManager.CreateTroop("Space Marine", Enemy);
-        Assert.IsTrue(owners.TryLandTroop(Target), "setup: the owner's squad lands");
-        Assert.IsFalse(owners.IsWounded, "the owner's own squads are not injured");
-    }
-
-    [TestMethod]
     public void EachSideHasRoomFor35SquadsTheOwnersLessItsCombatBuildings()
     {
         Planet home = AddHomeWorldToEmpire(new Vector2(600_000), Player);
@@ -436,21 +413,6 @@ public class PlanetFieldTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ACrashsSurvivorsTakeNoLandingDamage()
-    {
-        Planet home = AddHomeWorldToEmpire(new Vector2(600_000), Player);
-        DisarmBuildings(home);
-        home.Buildings[0].InvadeInjurePoints = 1000;
-        home.UpdatePlanetStatsByRecalculation();
-        PlanetGridSquare tile = CrashSite(home, survivors: 1);
-        tile.CheckAndTriggerEvent(home, Player);
-        Assert.IsFalse(tile.IsCrashSiteActive, "setup: the site is recovered");
-        Troop survivor = home.Troops.GetTroopsOf(Enemy).FirstOrDefault();
-        Assert.IsNotNull(survivor, "the crash's survivor is on the planet, not killed by its landing defenses");
-        Assert.IsFalse(survivor.IsWounded, "and unhurt, as it never landed through them");
-    }
-
-    [TestMethod]
     public void EventsStopForTheTurnOnceOneStartsAFight()
     {
         Planet home = AddHomeWorldToEmpire(new Vector2(600_000), Player);
@@ -495,11 +457,11 @@ public class PlanetFieldTests : StarDriveTest
         Troop second = Place(Enemy);
 
         var drop = new OrbitalDrop { TargetTile = EmptyTile(Target), Surface = Target };
-        drop.DamageTroops(5, Player);
+        drop.DamageTroops(5f, 5f, GroundFight.StartSpread, Player);
         AssertEqual(1, new[] { first, second }.Count(t => t.HP < t.MaxHP), "one enemy squad is hit, wherever it stands");
 
         for (int i = 0; i < 30; ++i)
-            drop.DamageTroops(1000, Player);
+            drop.DamageTroops(1000f, 1000f, GroundFight.StartSpread, Player);
         AssertEqual(0.001f, own.MaxHP, own.HP, "the bomber's own squads are spared");
         AssertEqual(0.001f, ally.MaxHP, ally.HP, "its ally's too");
         Assert.IsFalse(Target.Troops.Contains(first) || Target.Troops.Contains(second), "the enemy's squads are hit until they are gone");
@@ -507,7 +469,7 @@ public class PlanetFieldTests : StarDriveTest
         Player.GetRelations(ThirdMajor).Treaty_Alliance = false;
         ThirdMajor.GetRelations(Player).Treaty_Alliance = false;
         for (int i = 0; i < 30; ++i)
-            drop.DamageTroops(1000, Player);
+            drop.DamageTroops(1000f, 1000f, GroundFight.StartSpread, Player);
         AssertEqual(0.001f, ally.MaxHP, ally.HP, "and those of an empire at peace with it");
     }
 
@@ -518,7 +480,7 @@ public class PlanetFieldTests : StarDriveTest
         Troop defenders = Place(home, Enemy);
         var drop = new OrbitalDrop { TargetTile = TileOf(home, ArmedBuilding(home)), Surface = home };
         for (int i = 0; i < 30; ++i)
-            drop.DamageTroops(1000, Player);
+            drop.DamageTroops(1000f, 1000f, GroundFight.StartSpread, Player);
         AssertEqual(0.001f, defenders.MaxHP, defenders.HP, "the building takes the bomb");
     }
 

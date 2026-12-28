@@ -353,6 +353,7 @@ namespace Ship_Game.Data
                 case GraphicsResource g: return g.IsDisposed;
                 case TextureAtlas atlas: return atlas.IsDisposed;
                 case TroopPaint paint: return paint.IsDisposed;
+                case FieldCraftArt art: return art.IsDisposed;
                 case StaticMesh mesh: return mesh.IsDisposed;
                 case Model model: return StaticMesh.IsModelDisposed(model);
                 // Skinned meshes share the StaticMesh case above; no separate SkinnedModel arm.

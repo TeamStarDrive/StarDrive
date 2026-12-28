@@ -2,10 +2,11 @@
 <GroundGear>
   <UID>Medkit</UID>
   <NameIndex>7510</NameIndex>
+  <DescriptionIndex>7718</DescriptionIndex>
   <Group>Healing</Group>
   <GroundMount>I</GroundMount>
-  <HealPerSecond>0.5</HealPerSecond>
+  <HealPerSecond>1</HealPerSecond>
   <GroundCost>1.5</GroundCost>
-  <GroundSpeed>-0.5</GroundSpeed>
+  <GroundSpeed>-0.25</GroundSpeed>
   <Picture>GroundGear/Medkit</Picture>
 </GroundGear>

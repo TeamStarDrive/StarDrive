@@ -24,8 +24,8 @@ namespace Ship_Game.Graphics
             // buffer to compare against, and the cloud/atmosphere additive blend
             // in DrawPlanets painted right over them.
             return new RenderTarget2D(device, width, height, mipMap: false,
-                                      pp.BackBufferFormat, pp.DepthStencilFormat,
-                                      pp.MultiSampleCount, usage);
+                                      pp.BackBufferFormat, GameBase.ScreenTarget?.DepthStencilFormat ?? pp.DepthStencilFormat,
+                                      GameBase.ScreenTarget?.MultiSampleCount ?? pp.MultiSampleCount, usage);
         }
 
         /// <summary>

@@ -1,7 +1,7 @@
 # StarDrive review checklist
 
 Rules every change to this codebase is held to, collected from past reviews. Both review skills
-(`self-review-before-commit`, `full-pr-review`) hand this file to their review agent: check each
+(`self-review-before-commit`, `full-pr-review`) hand this file to their review agents: check each
 item that applies to the diff and report a broken one as a finding.
 
 ## Threads
@@ -37,15 +37,80 @@ time.
 
 - No comments that explain the change, the review or a fork's history. The reasoning goes in the
   commit message and the PR. Match the sparse comment style of the surrounding code.
-- In per-frame and per-ship paths, prefer `for` loops over LINQ and avoid allocations every frame.
-  Check `SDUtils/CollectionExt.cs` and `Ship_Game/ExtensionMethods/CollectionReduce.cs` for an
-  existing helper first.
+- Loops and LINQ follow "LINQ and loops" below; per-frame cost follows "Performance".
 - `Range` is aliased to `SDGraphics.Range` in the project files, so `System.Range` slice syntax
   (`x[..n]`) is off-convention.
 - Every project (`StarDrive.csproj`, `SDUtils`, `SDGraphics`, `UnitTests/SDUnitTests.csproj`)
   lists its files explicitly: a new `.cs` file needs a `<Compile Include="..." />` entry in its
   project.
 - No line-ending churn: `git diff --stat` counts only the lines actually changed.
+
+## LINQ and loops
+
+The codebase has its own collection helpers, indexed loops with no enumerator:
+`SDUtils/CollectionExt.cs`, `SDUtils/CollectionFilter.cs` and the
+`Ship_Game/ExtensionMethods/Collection*.cs` files (`Any`, `Count`, `Sum`, `Min`, `Max`, `FindMin`,
+`FindMax`, `FindMinFiltered`, `FindMaxFiltered`, `Filter`, `Select`, `Find`, `IndexOf`,
+`ContainsRef`, `FindClosestTo`), and `Array<T>`'s own methods (`Any`, `Find`, `Filter`,
+`FirstIndexOf`, `RemoveAll`).
+
+- Game code does not use `System.Linq`: `Where`, `First`/`FirstOrDefault`, `OrderBy`, `ToList`,
+  `ToArray`, or `Any`, `Sum` and `Select` on a plain `IEnumerable<T>`. Each call allocates an
+  enumerator and calls a delegate per item. Use a helper above or a `for` loop. LINQ is fine in
+  tests, tools and code that runs once at load.
+- A call that reads like LINQ may already be a helper. On a `T[]`, an `Array<T>` or an
+  `IReadOnlyList<T>`, C# picks the helper's more specific overload over `System.Linq`, even in a
+  file with `using System.Linq`. Check which method a call binds to before calling it LINQ:
+  `.Sum(x => ...)` on an array is already an indexed loop.
+- `foreach` over an `Array<T>` or a `T[]` allocates nothing. `foreach` over an interface
+  (`IEnumerable<T>`, `IReadOnlyList<T>`, `ICollection<T>`) boxes its enumerator, so per-frame code
+  loops over those with `for`.
+- A `for` loop that does exactly what a helper does (any match, a count, a sum, the item with the
+  highest or lowest value, a filtered copy) should become the helper, as long as that costs
+  nothing:
+  - the lambda captures nothing: no local, parameter or `this`. The compiler then keeps one
+    delegate for good, while a capturing lambda allocates a closure and a delegate on every call.
+    A capturing lambda is fine where the code runs at most once per click, per turn or at load;
+  - and the loop is not an inner loop over many objects (ships, modules, projectiles, troops)
+    that runs every frame or tick. There, the helper's delegate call per item costs more than
+    the loop's own test, so the `for` loop stays.
+  Leave a loop that does more than the helper: two results in one pass, side effects, use of the
+  index, or an early exit the helper lacks. Report such a change as a nit, never a blocker.
+
+## Performance
+
+Code that runs every frame or every sim tick is a suspect in any change. A small cost there is paid
+sixty times a second, and once per ship, module or projectile in a battle of thousands.
+
+- What runs that often:
+  - UI thread, every frame: `Draw`, `HandleInput` and `Update` of each open screen (`GameScreen`)
+    and of its UI elements (`UIElementV2`), and everything they call.
+  - Sim thread, every tick: `UniverseScreen.SingleSimulationStep` and everything under it:
+    `UniverseObjectManager.Update` (every ship, projectile and beam), `Ship.Update`,
+    `ShipAI.Update`, `Weapon.Update`, `Fleet.Update`, and `Planet.Update` with its
+    `TroopManager.Update`. Turn-level work (`ProcessTurnEmpires`, `EndOfTurnUpdate`) runs less
+    often, but once per empire, planet or ship.
+- Trace every added or changed method up to one of those entry points. Say how often it runs and
+  about how many times in a large late game. Code that runs once (at load, on a click, when a
+  screen opens) is not a finding.
+- On those paths, look for:
+  - allocations: `new` arrays and lists, building strings (`+`, `$"..."`, `string.Format`,
+    `ToString()`), LINQ and capturing lambdas (see "LINQ and loops"), boxing a struct, `params`
+    arrays;
+  - work that grows with the square of a count, such as a loop over ships inside a loop over
+    ships. Use the spatial `FindNearby` queries or a map;
+  - the same answer worked out again every frame: text measured or wrapped
+    (`Font.MeasureString`, `Font.ParseText`), layout redone (`PerformLayout`), resources looked
+    up by name, lists sorted, textures loaded. Work it out when its inputs change and keep it;
+    keep a value that depends on the empire per empire;
+  - draw cost: an extra `SpriteBatch` Begin/End pair or render target switch per object, or one
+    draw call per item where one call would do;
+  - locks, waits, file IO or logging.
+- Check that the change didn't move work from a rare path to a frequent one, such as a lookup
+  that ran once at load and now runs in `Draw`.
+- A blocker is a new allocation or square-of-count loop on a per-tick or per-object path, or
+  noticeable work added to every frame. A fixed small cost on one screen's frame is a nit. When
+  unsure of the size, say what to measure rather than guess.
 
 ## Saves
 

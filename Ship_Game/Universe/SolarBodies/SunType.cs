@@ -153,7 +153,7 @@ namespace Ship_Game.Universe.SolarBodies
         static Vector2 ScreenPosition(Vector2 pos, in Matrix view, in Matrix projection)
         {
             return new Vector3(GameBase.Viewport.Project(pos.ToVec3(), 
-                            projection, view, Matrix.Identity)).ToVec2();
+                            projection, view, Matrix.Identity)).ToVec2() / UI.UIScale.Current;
         }
 
         public void DrawLowResSun(SpriteBatch batch, SolarSystem sys, in Matrix view, in Matrix projection)

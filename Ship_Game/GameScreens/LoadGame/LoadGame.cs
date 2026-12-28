@@ -147,7 +147,8 @@ namespace Ship_Game.GameScreens.LoadGame
             step.NextStep().Start(1); // This last step is a mess, using arbitrary count
 
             GameBase.Base.ResetElapsedTime();
-            us.Screen.LoadContent();
+            using (UI.UIScale.Enter(us.Screen))
+                us.Screen.LoadContent();
             us.Objects.UpdateLists(removeInactiveObjects: false);
 
             us.ValidateAndReloadEmpiresPlanetsBlueprints();

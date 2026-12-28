@@ -194,6 +194,7 @@ namespace Ship_Game.Ships
                 UpdateShipStatus(timeStep);
                 UpdateEnginesAndVelocity(timeStep);
             }
+            UpdateBoardingCount(timeStep.FixedTime);
             bool visibleToPlayer = IsVisibleToPlayer;
             SceneObject moved = null; // the model placed by this update, which a part lost now flies off and a lost part under repair flashes on
             if (IsLaunching)
@@ -223,7 +224,7 @@ namespace Ship_Game.Ships
                     {
                         TakeOffAfterLanding();
                     }
-                    else
+                    else if (!LandShip.OnField)
                     {
                         Universe.Objects.QueueTouchdown(this);
                     }
@@ -292,7 +293,7 @@ namespace Ship_Game.Ships
             DismantleTime = 0f;
             Universe.Screen?.ResetConstructionParts(Id);
             if (TetheredTo is { } planet && (planet.Owner == null || planet.Owner == Loyalty || planet.Owner == passingTo || LoyaltyTracker.ChangesTo(planet.Owner))
-                && planet.OrbitalStations.AddUniqueRef(this) && IsShipyard)
+                && planet.OrbitalStations.AddUniqueRef(this) && (IsShipyard || IsHabitat))
                 planet.UpdateShipyards();
         }
 

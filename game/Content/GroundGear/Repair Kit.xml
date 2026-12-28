@@ -2,9 +2,10 @@
 <GroundGear>
   <UID>Repair Kit</UID>
   <NameIndex>7513</NameIndex>
+  <DescriptionIndex>7720</DescriptionIndex>
   <Group>Healing</Group>
   <GroundMount>VA</GroundMount>
-  <HealPerSecond>2</HealPerSecond>
+  <HealPerSecond>4</HealPerSecond>
   <GroundCost>4</GroundCost>
   <AirborneSpeed>-2</AirborneSpeed>
   <Picture>GroundGear/RepairKit</Picture>

@@ -46,7 +46,7 @@ namespace Ship_Game.AI
             HasPriorityTarget = true;
             ChangeAIState(AIState.Boarding);
             var escortTarget = EscortTarget;
-            if (Owner.TroopCount < 1 || escortTarget == null || escortTarget.IsDeadOrDying || escortTarget.IsLaunchingOrLanding
+            if (!Owner.HasOurBoarders || escortTarget == null || escortTarget.IsDeadOrDying || escortTarget.IsLaunchingOrLanding
                 || escortTarget.Loyalty == Owner.Loyalty || !escortTarget.CanBeBoardedBy(Owner.Loyalty)
                 || Owner.Loyalty.MayNotBoard(escortTarget.Loyalty))
             {
@@ -423,7 +423,7 @@ namespace Ship_Game.AI
                 orbital.TetherOffset = bg.TetherOffset;
                 UpdateResearchStationGoal(orbital, bg.TetherPlanet, goal.OldShip);
                 UpdateMiningOpsGoal(orbital, bg.TetherPlanet, goal.OldShip);
-                if (planetToTether.IsOverOrbitalsLimit(orbital.ShipData))
+                if (planetToTether.IsOverOrbitalsLimit(orbital.ShipData) || planetToTether.IsMisplacedHabitat(orbital))
                     planetToTether.TryRemoveExcessOrbital(orbital);
             }
             else
@@ -741,7 +741,7 @@ namespace Ship_Game.AI
                     Owner.Carrier.AssaultPlanet(planet); // Launch Assault shuttles or use Transporters (STSA)
                 }
 
-                if (!Owner.HasOurTroops)
+                if (!Owner.HasSquadThatMayLandOn(planet))
                 {
                     OrderOrbitPlanet(planet, clearOrders: true);
                 }
@@ -839,7 +839,7 @@ namespace Ship_Game.AI
             if (ship.Ship == null)
                 return;
 
-            int landed = Owner.LandTroopsOnShip(ship.Ship, module.TransporterTroopAssault);
+            int landed = Owner.LandBoardersOnShip(ship.Ship, module.TransporterTroopAssault);
             if (landed > 0)
             {
                 module.TransporterTimer = module.TransporterTimerConstant;
@@ -879,7 +879,7 @@ namespace Ship_Game.AI
             {
                 if (!Owner.Loyalty.MayNotBoard(target.Loyalty))
                 {
-                    Owner.TryLandSingleTroopOnShip(target);
+                    Owner.TryLandSingleBoarderOnShip(target);
                     Owner.Loyalty.ResetTargetsForShipsTargetingAfterBoarding(target);
                 }
                 if (Owner.Active)
@@ -889,7 +889,11 @@ namespace Ship_Game.AI
 
             int freeRoom = target.TroopCapacity - target.TroopCount;
             for (int i = 0; i < freeRoom && Owner.GetOurFirstTroop(out Troop troop); ++i)
+            {
+                if (troop.IsVehicle && !target.TakesVehicleSquadNow)
+                    break;
                 troop.LandOnShip(target);
+            }
 
             if (Owner.Active && !Owner.HasOurTroops)
                 OrderReturnToHangar();
@@ -1089,7 +1093,8 @@ namespace Ship_Game.AI
             ThrustOrWarpToPos(EscortTarget.Position, timeStep);
             if (Owner.Position.InRadius(EscortTarget.Position, LandShip.BoardingRange(EscortTarget)))
             {
-                if (EscortTarget.TroopCount >= EscortTarget.TroopCapacity)
+                if (EscortTarget.TroopCount >= EscortTarget.TroopCapacity
+                    || Owner.CarriesVehicleSquad && !EscortTarget.TakesVehicleSquadNow)
                 {
                     OrderRebaseToNearest();
                     return;

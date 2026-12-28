@@ -402,6 +402,7 @@ namespace Ship_Game
             GroundWeaponsDict.Clear();
             GroundGearDict.Clear();
             TroopDesignsDict = new();
+            FactionTroopDesignsDict = new();
 
             ShipNames.Clear();
 
@@ -764,11 +765,12 @@ namespace Ship_Game
         }
 
         static Map<string, TroopDesign> TroopDesignsDict = new();
+        static Map<string, TroopDesign> FactionTroopDesignsDict = new();
 
         public static bool GetTroopDesign(string name, out TroopDesign design)
         {
             design = null;
-            return name != null && TroopDesignsDict.TryGetValue(name, out design);
+            return name != null && (TroopDesignsDict.TryGetValue(name, out design) || FactionTroopDesignsDict.TryGetValue(name, out design));
         }
 
         public static TroopDesign PremadeTroopDesign(string troopType)
@@ -779,6 +781,7 @@ namespace Ship_Game
         static void LoadTroopDesigns()
         {
             TroopDesignsDict = new();
+            FactionTroopDesignsDict = new();
             FileInfo[] files = GatherFilesUnified("TroopDesigns", "troop", alwaysUnify: true);
             DebugResourceLoading("LoadTroopDesigns", files);
             for (int i = 0; i < files.Length; ++i)
@@ -798,10 +801,67 @@ namespace Ship_Game
             SetTroopBodyCosts();
             bool modOnly = GlobalStats.HasMod && !GlobalStats.Defaults.Mod.UseVanillaShips;
             LoadAITroopDesigns(GatherFilesUnified(AITroopDesignsFolder, "troop", alwaysUnify: true, modOnly: modOnly));
+            LoadFactionTroopDesigns(GatherFilesUnified(FactionTroopDesignsFolder, "troop", alwaysUnify: true));
+            for (int i = 0; i < MinorEmpires.Count; ++i)
+                WarnOfFactionTroopDesigns((EmpireData)MinorEmpires[i]);
             LoadPlayerTroopDesigns();
         }
 
         public const string AITroopDesignsFolder = "GroundUnitsDesigns";
+        public const string FactionTroopDesignsFolder = "FactionTroopDesigns";
+
+        internal static void LoadFactionTroopDesigns(FileInfo[] files)
+        {
+            DebugResourceLoading("LoadFactionTroopDesigns", files);
+            for (int i = 0; i < files.Length; ++i)
+            {
+                string source = files[i].RelPath();
+                TroopDesign design = ReadTroopDesign(files[i], source);
+                if (design == null || !IsValidTroopDesign(design, source))
+                    continue;
+                if (FindTroopDesignIgnoringCase(design.Name) != null)
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source} is left out: another design has that name");
+                    continue;
+                }
+                design.IsFactionDesign = true;
+                design.Obsolete = false;
+                design.IsDefault = false;
+                FactionTroopDesignsDict[design.Name] = design;
+            }
+        }
+
+        internal static int WarnOfFactionTroopDesigns(EmpireData empire)
+        {
+            int warnings = 0;
+            if ((empire.IsPirateFaction || empire.IsRemnantFaction) && empire.FactionInfantryDesigns.IsEmpty)
+            {
+                Log.Warning($"Faction '{empire.Name}' lists no FactionInfantryDesigns, so its ships carry the squads of its best troop");
+                ++warnings;
+            }
+            warnings += WarnOfMissingDesigns(empire, empire.FactionInfantryDesigns, vehicles: false);
+            warnings += WarnOfMissingDesigns(empire, empire.FactionVehicleDesigns, vehicles: true);
+            return warnings;
+        }
+
+        static int WarnOfMissingDesigns(EmpireData empire, Array<string> names, bool vehicles)
+        {
+            int warnings = 0;
+            for (int i = 0; i < names.Count; ++i)
+            {
+                if (!GetTroopDesign(names[i], out TroopDesign design))
+                {
+                    Log.Warning($"Faction '{empire.Name}' lists the troop design '{names[i]}', which does not exist");
+                    ++warnings;
+                }
+                else if (GetTroopTemplate(design.Troop, out Troop body) && body.IsVehicle != vehicles)
+                {
+                    Log.Warning($"Faction '{empire.Name}' lists the troop design '{names[i]}' among its {(vehicles ? "vehicles" : "infantry")}, but it is not one");
+                    ++warnings;
+                }
+            }
+            return warnings;
+        }
 
         internal static void LoadAITroopDesigns(FileInfo[] files)
         {
@@ -858,7 +918,7 @@ namespace Ship_Game
                 {
                     Log.Warning(existing.IsPlayerDesign
                         ? $"Troop design '{design.Name}' at {source} is left out: {existing.Source?.FullName} has that name"
-                        : $"Troop design '{design.Name}' at {source} is left out: a premade design has that name");
+                        : $"Troop design '{design.Name}' at {source} is left out: a design of the game has that name");
                     continue;
                 }
                 design.IsPlayerDesign = true;
@@ -885,6 +945,9 @@ namespace Ship_Game
         static TroopDesign FindTroopDesignIgnoringCase(string name)
         {
             foreach (TroopDesign design in TroopDesignsDict.Values)
+                if (string.Equals(design.Name, name, StringComparison.OrdinalIgnoreCase))
+                    return design;
+            foreach (TroopDesign design in FactionTroopDesignsDict.Values)
                 if (string.Equals(design.Name, name, StringComparison.OrdinalIgnoreCase))
                     return design;
             return null;
@@ -1125,20 +1188,33 @@ namespace Ship_Game
         {
             if (design?.Troop == null || !GetTroopTemplate(design.Troop, out Troop body) || !(body.UnitSpeed > 0f))
                 return false;
-            bool airborne = body.IsAirborne;
             for (int figure = 0; figure < body.Figures; ++figure)
-            {
-                float speed = body.UnitSpeed;
-                for (int s = 0; s < body.WeaponSlotCount; ++s)
-                    if (GetGroundWeapon(design.WeaponAt(figure, s), out IWeaponTemplate weapon))
-                        speed += WeaponTemplate.GroundSpeedOn(weapon, airborne);
-                for (int s = 0; s < body.GearSlotCount; ++s)
-                    if (GetGroundGear(design.GearAt(figure, s), out GroundGear piece))
-                        speed += piece.SpeedOn(airborne);
-                if (!(speed > 0f))
+                if (!(TeamSpeed(design, body, figure) > 0f))
                     return true;
-            }
             return false;
+        }
+
+        public static bool TroopDesignSlowerThan(TroopDesign design, float least)
+        {
+            if (design?.Troop == null || !GetTroopTemplate(design.Troop, out Troop body))
+                return false;
+            for (int figure = 0; figure < body.Figures; ++figure)
+                if (TeamSpeed(design, body, figure) < least)
+                    return true;
+            return false;
+        }
+
+        static float TeamSpeed(TroopDesign design, Troop body, int figure)
+        {
+            bool airborne = body.IsAirborne;
+            float speed = body.UnitSpeed;
+            for (int s = 0; s < body.WeaponSlotCount; ++s)
+                if (GetGroundWeapon(design.WeaponAt(figure, s), out IWeaponTemplate weapon))
+                    speed += WeaponTemplate.GroundSpeedOn(weapon, airborne);
+            for (int s = 0; s < body.GearSlotCount; ++s)
+                if (GetGroundGear(design.GearAt(figure, s), out GroundGear piece))
+                    speed += piece.SpeedOn(airborne);
+            return speed;
         }
 
         public static float TroopDesignCost(TroopDesign design)
@@ -1405,11 +1481,27 @@ namespace Ship_Game
                 TroopsDict[troop.Name] = troop;
                 TroopsList.Add(troop);
 
-                if (troop.UnitHP <= 0f)
-                    troop.UnitHP = !troop.IsVehicle ? Troop.DefaultSoldierHP : troop.Airborne ? Troop.DefaultAirborneHP : Troop.DefaultVehicleHP;
+                SetGroundHP(troop);
             }
             TroopsDictKeys = TroopsDict.Keys.ToArr();
         }
+
+        internal static void SetGroundHP(Troop body)
+        {
+            if (body.UnitHP <= 0f)
+                body.UnitHP = !body.IsVehicle ? Troop.DefaultSoldierHP : body.Airborne ? Troop.DefaultAirborneHP : Troop.DefaultVehicleHP;
+            body.UnitHP *= Troop.HPScale;
+        }
+
+        internal static void ScaleGroundHP(GroundGear piece)
+        {
+            piece.ShieldPowerMax *= Troop.HPScale;
+            piece.ShieldRechargeRate *= Troop.HPScale;
+            piece.ShieldRechargeCombatRate *= Troop.HPScale;
+            piece.HealPerSecond *= Troop.HPScale;
+        }
+
+        internal static void ScaleGroundHP(Building b) => b.GroundHP *= Troop.HPScale;
 
         public static MarkovNameGenerator GetRandomNames(Empire empire)
         {
@@ -1798,6 +1890,7 @@ namespace Ship_Game
             foreach ((FileInfo _, Building b, string uid) in buildings)
             {
                 b.AssignBuildingId(++buildingId);
+                ScaleGroundHP(b);
                 BuildingsById[b.BID] = b;
                 BuildingsDict[uid] = b;
                 switch (uid)
@@ -1824,6 +1917,8 @@ namespace Ship_Game
 
                 if (Building.GroundSlotsOf(b) > 0 && !GroundWeaponsDict.ContainsKey(b.DefaultGroundWeapon ?? ""))
                     Log.Warning($"Building '{b.Name}' has ground weapon slots but its DefaultGroundWeapon '{b.DefaultGroundWeapon}' does not exist");
+                if (b.InterceptChance > 0f && Building.GroundSlotsOf(b) == 0)
+                    Log.Warning($"Building '{b.Name}' has an InterceptChance but no ground weapons, so it intercepts nothing");
             }
         }
 
@@ -1832,7 +1927,8 @@ namespace Ship_Game
             if (template == null)
                 throw new NullReferenceException(nameof(template));
             Building newB = template.Clone();
-            newB.CalcMilitaryStrength(p);
+            if (p != null)
+                newB.UpdateOffense(p);
             return newB;
         }
 
@@ -2828,6 +2924,7 @@ namespace Ship_Game
 
         static void LoadGroundWeapons()
         {
+            ++GroundContentVersion;
             GroundWeaponsDict.Clear();
 
             UIDEntityInfo<WeaponTemplate>[] weapons = LoadUniqueEntitiesByFileUID<WeaponTemplate>(
@@ -2962,8 +3059,36 @@ namespace Ship_Game
             GroundWeaponsDict[w.UID] = w;
         }
 
-        internal static void AddGroundWeaponForTesting(WeaponTemplate w) => AddGroundWeapon(w);
-        internal static void RemoveGroundWeaponForTesting(string uid) => GroundWeaponsDict.Remove(uid);
+        internal static void AddWeaponForTesting(WeaponTemplate w) => WeaponsDict[w.UID] = w;
+        internal static void RemoveWeaponForTesting(string uid) => WeaponsDict.Remove(uid);
+        internal static Building AddBuildingForTesting(Building template)
+        {
+            template.AssignBuildingId(BuildingsById.Count);
+            BuildingsById.Add(template);
+            BuildingsDict[template.Name] = template;
+            return template;
+        }
+
+        internal static void RemoveBuildingForTesting(Building template)
+        {
+            BuildingsDict.Remove(template.Name);
+            if (BuildingsById.Count > 0 && BuildingsById[BuildingsById.Count - 1] == template)
+                BuildingsById.RemoveAt(BuildingsById.Count - 1);
+        }
+
+        internal static void AddGroundWeaponForTesting(WeaponTemplate w)
+        {
+            AddGroundWeapon(w);
+            ++GroundContentVersion;
+        }
+
+        internal static void RemoveGroundWeaponForTesting(string uid)
+        {
+            GroundWeaponsDict.Remove(uid);
+            ++GroundContentVersion;
+        }
+
+        public static int GroundContentVersion { get; private set; }
 
         static readonly Map<string, GroundGear> GroundGearDict = new();
 
@@ -2987,7 +3112,8 @@ namespace Ship_Game
             {
                 g.DebugSourceFile = file.RelPath();
                 g.UID = uid;
-                AddLoadedGroundGear(g);
+                if (AddLoadedGroundGear(g))
+                    ScaleGroundHP(g);
             }
         }
 
@@ -3043,8 +3169,17 @@ namespace Ship_Game
             return valid;
         }
 
-        internal static void AddGroundGearForTesting(GroundGear g) => GroundGearDict[g.UID] = g;
-        internal static void RemoveGroundGearForTesting(string uid) => GroundGearDict.Remove(uid);
+        internal static void AddGroundGearForTesting(GroundGear g)
+        {
+            GroundGearDict[g.UID] = g;
+            ++GroundContentVersion;
+        }
+
+        internal static void RemoveGroundGearForTesting(string uid)
+        {
+            GroundGearDict.Remove(uid);
+            ++GroundContentVersion;
+        }
 
         static void LoadShipRoles()
         {

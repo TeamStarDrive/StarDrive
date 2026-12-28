@@ -7,7 +7,7 @@
   
   <Scrappable>false</Scrappable>
   <CanBuildAnywhere>true</CanBuildAnywhere>
-  <GroundHP>1000</GroundHP>
+  <GroundHP>2000</GroundHP>
   <PlusFlatProductionAmount>0.2</PlusFlatProductionAmount>
   <ImmueToLava>true</ImmueToLava>
   <CannotBeBombed>true</CannotBeBombed>

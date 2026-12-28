@@ -5,6 +5,7 @@
 
   <UID>Polaron Rifle</UID>
   <NameIndex>7328</NameIndex>
+  <GroundDescriptionIndex>7687</GroundDescriptionIndex>
   <GroundDamageSoft>12</GroundDamageSoft>
   <GroundDamageHard>30</GroundDamageHard>
   <HitChance>60</HitChance>

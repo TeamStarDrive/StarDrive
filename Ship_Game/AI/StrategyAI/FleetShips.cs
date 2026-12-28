@@ -27,7 +27,6 @@ namespace Ship_Game.AI
 
         public float WantedFleetCompletePercentage = 0.25f;
         public int InvasionTroops { get; private set; }
-        public float InvasionTroopStrength { get; private set; }
         public int BombSecsAvailable { get; private set; }
         public int CurrentUseableFleets { get; private set; }
         public readonly int InitialUsableFleets; 
@@ -44,6 +43,9 @@ namespace Ship_Game.AI
         public float ShipsPerFullFleet => Ratios.TotalCount.LowerBound(1);
 
         public float CombatStrength => Ships.Sum(s => IsCombatShip(s) ? s.GetStrength() : 0f);
+
+        public float InvasionTroopStrengthOn(Planet landingOn)
+            => Ships.Sum(s => s.DesignRoleType == RoleType.Troop ? s.Carrier.PlanetAssaultStrengthOn(landingOn) : 0f);
 
         FleetShips(Empire ownerEmpire)
         {
@@ -89,10 +91,7 @@ namespace Ship_Game.AI
             AccumulatedStrength += ship.GetStrength();
 
             if (ShipRoleToRoleType(ship.DesignRole) == RoleType.Troop)
-            {
                 InvasionTroops += ship.Carrier.PlanetAssaultCount;
-                InvasionTroopStrength += ship.Carrier.PlanetAssaultStrength;
-            }
 
             if (ship.DesignRole == RoleName.bomber)
                 BombSecsAvailable += ship.BombsGoodFor60Secs;
@@ -110,10 +109,7 @@ namespace Ship_Game.AI
             AccumulatedStrength -= ship.GetStrength();
 
             if (ShipRoleToRoleType(ship.DesignRole) == RoleType.Troop)
-            {
                 InvasionTroops -= ship.Carrier.PlanetAssaultCount;
-                InvasionTroopStrength -= ship.Carrier.PlanetAssaultStrength;
-            }
 
             if (ship.DesignRole == RoleName.bomber)
                 BombSecsAvailable -= ship.BombsGoodFor60Secs;
@@ -225,27 +221,28 @@ namespace Ship_Game.AI
             GetShips(results, Ratios.MinSupport, RoleName.support);
         }
 
-        public Array<Ship> ExtractTroops(int planetAssaultTroopsStrWanted)
+        public Array<Ship> ExtractTroops(int planetAssaultTroopsStrWanted, Planet landingOn)
         {
             var results = new HashSet<Ship>();
-            GetTroops(results, planetAssaultTroopsStrWanted);
+            GetTroops(results, planetAssaultTroopsStrWanted, landingOn);
             return ExtractShips(results);
         }
 
-        public void GetTroops(HashSet<Ship> results, int planetAssaultTroopsStrWanted)
+        public bool GetTroops(HashSet<Ship> results, int planetAssaultTroopsStrWanted, Planet landingOn)
         {
-            int troopsWanted = 1 + planetAssaultTroopsStrWanted / OwnerEmpire.GetTypicalTroopStrength();
+            float strengthWanted = planetAssaultTroopsStrWanted;
             foreach (Ship s in Ships)
             {
-                int troops = s.DesignRoleType == RoleType.Troop ? s.Carrier.PlanetAssaultCount : 0;
-                if (troops > 0)
+                float strength = s.DesignRoleType == RoleType.Troop ? s.Carrier.PlanetAssaultStrengthOn(landingOn) : 0f;
+                if (strength > 0f)
                 {
                     results.Add(s);
-                    troopsWanted -= troops;
-                    if (troopsWanted <= 0)
-                        break;
+                    strengthWanted -= strength;
+                    if (strengthWanted <= 0f)
+                        return true;
                 }
             }
+            return false;
         }
 
         public void GetBombers(HashSet<Ship> results, int bombSecsWanted, int fleetCount)
@@ -318,8 +315,7 @@ namespace Ship_Game.AI
                 return new Array<Ship>();
 
             GetBombers(ships, task.TaskBombTimeNeeded, fleetCount);
-            if (task.NeededTroopStrength > 0)
-                GetTroops(ships, task.NeededTroopStrength);
+            bool troopsEnough = task.NeededTroopStrength <= 0 || GetTroops(ships, task.NeededTroopStrength, task.TargetPlanet);
 
             if (task.ForceTooWeakToGoIn(ships.Sum(s => s.GetStrength())))
             {
@@ -328,10 +324,10 @@ namespace Ship_Game.AI
                 return new Array<Ship>();
             }
 
-            if (task.NeededTroopStrength > 0 && InvasionTroopStrength < task.NeededTroopStrength)
+            if (!troopsEnough)
             {
                 LaunchTroopsAndAddToShipList(planetTroops);
-                GetTroops(ships, task.NeededTroopStrength);
+                GetTroops(ships, task.NeededTroopStrength, task.TargetPlanet);
             }
 
             return ExtractShips(ships);
@@ -362,19 +358,15 @@ namespace Ship_Game.AI
 
         // the bombers and troop ships a force lacks for its task, troops on planets launched when the pool has too few
         public Array<Ship> ExtractBombersAndTroops(Vector2 point, int bombSecsWanted, int troopStrengthWanted,
-                                                   int fleetCount, Array<Troop> planetTroops)
+                                                   int fleetCount, Array<Troop> planetTroops, Planet landingOn)
         {
             var ships = new HashSet<Ship>();
             SortShipsByDistanceToPoint(point);
             GetBombers(ships, bombSecsWanted, fleetCount);
-            if (troopStrengthWanted > 0)
+            if (troopStrengthWanted > 0 && !GetTroops(ships, troopStrengthWanted, landingOn))
             {
-                GetTroops(ships, troopStrengthWanted);
-                if (InvasionTroopStrength < troopStrengthWanted)
-                {
-                    LaunchTroopsAndAddToShipList(planetTroops);
-                    GetTroops(ships, troopStrengthWanted);
-                }
+                LaunchTroopsAndAddToShipList(planetTroops);
+                GetTroops(ships, troopStrengthWanted, landingOn);
             }
             return ExtractShips(ships);
         }

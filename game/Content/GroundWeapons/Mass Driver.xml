@@ -5,12 +5,13 @@
 
   <UID>Mass Driver</UID>
   <NameIndex>7320</NameIndex>
-  <GroundDamageSoft>27</GroundDamageSoft>
-  <GroundDamageHard>56</GroundDamageHard>
+  <GroundDescriptionIndex>7694</GroundDescriptionIndex>
+  <GroundDamageSoft>35</GroundDamageSoft>
+  <GroundDamageHard>60</GroundDamageHard>
   <HitChance>55</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>4</FireDelay>
-  <GroundTarget>Buildings</GroundTarget>
+  <ExplosionRadius>6</ExplosionRadius>
   <GroundEffectiveRange>30</GroundEffectiveRange>
   <GroundMaxRange>60</GroundMaxRange>
   <GroundSpeed>-2</GroundSpeed>

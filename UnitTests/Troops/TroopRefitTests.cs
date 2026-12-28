@@ -1111,6 +1111,65 @@ public class TroopRefitTests : StarDriveTest
         Assert.IsTrue(ship.AI.OrderQueue.ToArray().Any(o => o.MovePosition.InRadius(start, 10f)), "and the ship heads back to where it left from");
     }
 
+    TroopDesign Tanks()
+    {
+        Player.UnlockEmpireTroop("Spider Tank");
+        TroopDesign tanks = Marines("TEST_Tanks", Cannon, body: "Spider Tank");
+        Assert.IsTrue(Player.CanBuildTroopDesign(tanks), "setup: the player can build the vehicle design");
+        return tanks;
+    }
+
+    Troop Tank()
+    {
+        Assert.IsTrue(ResourceManager.TryCreateTroop("Spider Tank", Player, out Troop tank), "setup: a vehicle squad");
+        return tank;
+    }
+
+    void TakeTheTroopBays(Ship ship)
+    {
+        Assert.IsTrue(ship.Carrier.HasTroopBays, "setup: a ship with troop bays");
+        while (ship.HasFreeTroopBay)
+            Tank().LandOnShip(ship);
+        Assert.IsTrue(ship.TroopCount < ship.TroopCapacity, "setup: other vehicle squads take its troop bays, leaving room");
+    }
+
+    [TestMethod]
+    public void ARefitVehicleSquadWhoseWaitingShipsTroopBaysWereTakenStaysOnTheColony()
+    {
+        TroopDesign tanks = Tanks();
+        Troop tank = Tank();
+        Ship ship = Transport(Homeworld.Position + new Vector2(3000, 0), tank);
+        Player.SetRefitMarks(new[] { tank }, Empty<Troop>.Array, tanks.Name);
+        RefitShipSquads trip = InOrbitWithSquadsHanded(ship);
+        AssertEqual(0, ship.TroopCount, "setup: the vehicle squad left the ship for the colony's queue");
+        TakeTheTroopBays(ship);
+        int aboard = ship.TroopCount;
+        Assert.IsTrue(trip.ShipNear, "setup: the ship waits near the colony");
+
+        FinishQueue(Homeworld);
+
+        AssertEqual(aboard, ship.TroopCount, "refit, it does not board the ship");
+        Assert.IsTrue(Homeworld.Troops.GetTroopsOf(Player).Any(t => t.Design == tanks.Name), "it lands on the colony");
+    }
+
+    [TestMethod]
+    public void ARefitVehicleSquadWhoseHomeShipsTroopBaysWereTakenStaysOnTheColony()
+    {
+        TroopDesign tanks = Tanks();
+        Ship home = Transport(Homeworld.Position + new Vector2(30_000, 0));
+        Troop tank = Tank();
+        Homeworld.AddTroop(tank);
+        tank.RefitHome = home;
+        Player.SetRefitMarks(new[] { tank }, Empty<Troop>.Array, tanks.Name);
+        Player.StartMarkedRefits();
+        Assert.IsTrue(RefitItem(Homeworld)?.RefitTroop?.RefitHome == home, "setup: it refits on the colony, bound for its home");
+        TakeTheTroopBays(home);
+
+        FinishQueue(Homeworld);
+
+        Assert.IsTrue(Homeworld.Troops.GetTroopsOf(Player).Any(t => t.Design == tanks.Name), "refit, it lands on the colony, not sent home");
+    }
+
     [TestMethod]
     public void NewOrdersEndTheTripAndSquadsAlreadyRefittingStayOnTheColony()
     {

@@ -72,6 +72,7 @@ namespace Ship_Game.AI
                                           && !s.IsDysonSwarmController
                                           && !s.IsResearchStation
                                           && !s.IsMiningStation
+                                          && !s.IsHabitat
                                           && !s.IsSalvageShip);
 
             if (potentialShips.Count == 0)
@@ -100,6 +101,7 @@ namespace Ship_Game.AI
             float Strength(IShipDesign s) => forHangar ? s.BaseStrength : s.GetStrength(empire);
 
             Array<IShipDesign> potentialShips = ShipsWeCanBuild(empire, design => design.Role == role && !design.IsSalvageShip
+                && !design.IsHabitat
                 && (maxSize == 0 || design.SurfaceArea <= maxSize)
                 && (designation == HangarOptions.General || designation == design.HangarDesignation)
             );
@@ -216,6 +218,7 @@ namespace Ship_Game.AI
             Array<IShipDesign> ships = ShipsWeCanBuild(empire, s => s.Hull == oldShip.ShipData.Hull
                                                             && s.Role == oldShip.DesignRole
                                                             && !s.IsSalvageShip
+                                                            && s.IsHabitat == oldShip.IsHabitat
                                                             && s.GetStrength(empire).Greater(oldShip.ShipData.GetStrength(empire) * 1.1f)
                                                             && s.Name != oldShip.Name);
             if (ships.Count == 0)
@@ -231,6 +234,9 @@ namespace Ship_Game.AI
         public static IShipDesign StationDesignOrNull(string name)
             => name.NotEmpty() && ResourceManager.Ships.GetDesign(name, out IShipDesign design) ? design : null;
 
+        public static IShipDesign BuildableStationOrNull(Empire empire, string name)
+            => StationDesignOrNull(name) is { } design && empire.CanBuildStation(design) ? design : null;
+
         public static IShipDesign PickResearchStation(Empire empire)
         {
             if (empire.isPlayer && !empire.AutoPickBestResearchStation)
@@ -238,10 +244,14 @@ namespace Ship_Game.AI
                 if (!empire.CanBuildResearchStations)
                     return null;
 
-                ResourceManager.Ships.GetDesign(empire.data.CurrentResearchStation, out IShipDesign reseaechStation);
-                return reseaechStation;
+                return BuildableStationOrNull(empire, empire.data.CurrentResearchStation);
             }
 
+            return PickBestResearchStation(empire);
+        }
+
+        public static IShipDesign PickBestResearchStation(Empire empire)
+        {
             var potentialResearchStations = new Array<IShipDesign>();
             float maxResearchPerTurn = 0;
             foreach (IShipDesign design in empire.ShipsWeCanBuildSnapshot)
@@ -266,7 +276,42 @@ namespace Ship_Game.AI
             if (empire.Universe?.Debug == true)
                 Log.Info(ConsoleColor.Cyan, $"----- Picked {bestResearchStation?.Name ?? empire.data.ResearchStation}");
 
-            return bestResearchStation ?? StationDesignOrNull(empire.data.ResearchStation);
+            return bestResearchStation ?? BuildableStationOrNull(empire, empire.data.ResearchStation);
+        }
+
+        // what +1 billion max population is worth per turn next to food, credits and research:
+        // about a billion workers' output plus their taxes
+        public const float HabitatValuePerBillionPop = 2f;
+
+        public static float HabitatValue(IShipDesign design, Empire empire, Planet planet = null)
+        {
+            GamePlayGlobals g = GlobalStats.Defaults;
+            float pop      = HabitatRoom(design.HabitatMaxPopIncrease, g.MaxHabitatPopPerPlanet, planet?.HabitatsPopBonus);
+            float food     = empire.IsCybernetic ? 0f : HabitatRoom(design.HabitatFood, g.MaxHabitatFoodPerPlanet, planet?.HabitatsFoodBonus);
+            float credits  = HabitatRoom(design.HabitatCredits, g.MaxHabitatCreditsPerPlanet, planet?.HabitatsCreditsBonus);
+            float research = HabitatRoom(design.HabitatResearch, g.MaxHabitatResearchPerPlanet, planet?.HabitatsResearchBonus);
+            return pop / 1000f * HabitatValuePerBillionPop + food + credits * empire.data.TaxRate + research;
+        }
+
+        static float HabitatRoom(float bonus, float cap, float? planetHas)
+            => cap > 0 && planetHas != null ? Math.Min(bonus, (cap - planetHas.Value).LowerBound(0)) : bonus;
+
+        public static IShipDesign PickHabitat(Empire empire, Planet planet = null)
+        {
+            IShipDesign best = null;
+            float bestScore = 0;
+            foreach (IShipDesign design in empire.ShipsWeCanBuildSnapshot)
+            {
+                if (!design.IsHabitat)
+                    continue;
+                float score = HabitatValue(design, empire, planet) / design.GetCost(empire).LowerBound(1);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = design;
+                }
+            }
+            return best;
         }
 
         public static IShipDesign PickMiningStation(Empire empire)
@@ -276,10 +321,14 @@ namespace Ship_Game.AI
                 if (!empire.CanBuildMiningStations)
                     return null;
 
-                ResourceManager.Ships.GetDesign(empire.data.CurrentMiningStation, out IShipDesign miningStation);
-                return miningStation;
+                return BuildableStationOrNull(empire, empire.data.CurrentMiningStation);
             }
 
+            return PickBestMiningStation(empire);
+        }
+
+        public static IShipDesign PickBestMiningStation(Empire empire)
+        {
             var potentialMiningStations = new Array<IShipDesign>();
             float highestScore = 0;
             float minimumRefiningTurns = ShipResupply.NumTurnsForGoodRefiningSupply;
@@ -309,7 +358,7 @@ namespace Ship_Game.AI
             if (empire.Universe?.Debug == true)
                 Log.Info(ConsoleColor.Cyan, $"----- Picked {bestMiningStation?.Name ?? empire.data.MiningStation}");
 
-            return bestMiningStation ?? StationDesignOrNull(empire.data.MiningStation);
+            return bestMiningStation ?? BuildableStationOrNull(empire, empire.data.MiningStation);
 
             float GetRefiningScore(IShipDesign design)
             {

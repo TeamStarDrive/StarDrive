@@ -2,12 +2,13 @@
 <GroundGear>
   <UID>Heavy Personal Shield</UID>
   <NameIndex>7498</NameIndex>
+  <DescriptionIndex>7715</DescriptionIndex>
   <Group>Shield</Group>
   <GroundMount>I</GroundMount>
-  <ShieldPowerMax>25</ShieldPowerMax>
-  <ShieldRechargeRate>2</ShieldRechargeRate>
+  <ShieldPowerMax>50</ShieldPowerMax>
+  <ShieldRechargeRate>4</ShieldRechargeRate>
   <ShieldRechargeDelay>4</ShieldRechargeDelay>
-  <GroundSpeed>-1</GroundSpeed>
+  <GroundSpeed>-0.5</GroundSpeed>
   <GroundCost>3.5</GroundCost>
   <Picture>GroundGear/HeavyPersonalShield</Picture>
 </GroundGear>

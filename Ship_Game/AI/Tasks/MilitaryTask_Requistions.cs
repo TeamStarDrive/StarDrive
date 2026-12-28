@@ -35,7 +35,8 @@ namespace Ship_Game.AI.Tasks
         // the troops asked for a planet count its ground strength times its level, so more come for a developed world
         private int GetTargetPlanetGroundStrength(int minimumStrength)
         {
-            return (int)(TargetPlanet.GetGroundStrengthOther(Owner) * TargetPlanet.InvasionResistance * TargetLevel).LowerBound(minimumStrength);
+            float strength = (TargetPlanet.GetGroundStrengthOther(Owner) * TargetPlanet.InvasionResistance * TargetLevel).LowerBound(minimumStrength);
+            return (int)(strength * AirDefense.LossFactor(TargetPlanet, Owner));
         }
 
         public const int LeastInvasionSquads = 4;
@@ -147,6 +148,7 @@ namespace Ship_Game.AI.Tasks
 
             //shields are a real pain. this may need a lot more code to deal with. 
             bombTime += (int)TargetPlanet.ShieldStrengthMax / 50;
+            bombTime += AirDefense.BombMinutesAgainst(TargetPlanet, Owner);
             return bombTime;
         }
 
@@ -550,7 +552,7 @@ namespace Ship_Game.AI.Tasks
             if (NeededTroopStrength > 0)
             {
                 CoverMissingBombingWithTroops(bombSecs);
-                if (!AreThereEnoughTroopsToInvade(pool.InvasionTroopStrength + forceTroopStrength, out troopsOnPlanets,
+                if (!AreThereEnoughTroopsToInvade(pool.InvasionTroopStrengthOn(TargetPlanet) + forceTroopStrength, out troopsOnPlanets,
                                                   rallyPoint.Position, highTroopPriority))
                 {
                     return RequisitionStatus.NotEnoughTroopStrength;
@@ -567,7 +569,8 @@ namespace Ship_Game.AI.Tasks
         void CoverMissingBombingWithTroops(int bombSecsAvailable)
         {
             int bombDeficit = (TaskBombTimeNeeded - bombSecsAvailable).LowerBound(0);
-            NeededTroopStrength += bombDeficit * 10;
+            int airDefense = TargetPlanet != null ? AirDefense.BombMinutesAgainst(TargetPlanet, Owner) : 0;
+            NeededTroopStrength += (bombDeficit - airDefense).LowerBound(0) * 10;
             TaskBombTimeNeeded -= bombDeficit;
         }
 
@@ -595,22 +598,22 @@ namespace Ship_Game.AI.Tasks
 
             TargetPlanet = p;
             NeededTroopStrength = (int)(GetTargetPlanetGroundStrength(LeastTroopStrengthFor(p)) * Owner.DifficultyModifiers.EnemyTroopStrength);
-            int wanted = NeededTroopStrength - (int)troopStrengthAboard;
-            if (wanted <= 0 || !AreThereEnoughTroopsToInvade(Owner.ShipsReadyForFleet.InvasionTroopStrength + troopStrengthAboard, out _, TargetPlanet.Position, true))
+            float wanted = NeededTroopStrength - troopStrengthAboard;
+            if (wanted <= 0f || !AreThereEnoughTroopsToInvade(Owner.ShipsReadyForFleet.InvasionTroopStrengthOn(TargetPlanet) + troopStrengthAboard, out _, TargetPlanet.Position, true))
                 return false;
 
-            moreTroops = Owner.ShipsReadyForFleet.ExtractTroops(wanted);
-            float troopStr = moreTroops.Count == 0 ? 0 : moreTroops.Sum(s => s.GetOurTroopStrength(maxTroops: 500));
+            moreTroops = Owner.ShipsReadyForFleet.ExtractTroops((int)Math.Ceiling(wanted), TargetPlanet);
+            float troopStr = moreTroops.Count == 0 ? 0 : moreTroops.Sum(s => s.OurStrengthThatMayLandOn(TargetPlanet));
 
             while (troopStr < wanted)
             {
-                Owner.GetTroopShipForRebase(out Ship troopShip, TargetPlanet.Position, taken: moreTroops);
+                Owner.GetTroopShipForRebase(out Ship troopShip, TargetPlanet.Position, taken: moreTroops, landingOn: TargetPlanet);
                 if (troopShip == null)
                     break; // No more troops
 
                 Vector2 dir = troopShip.Position.DirectionToTarget(TargetPlanet.System.Position);
                 troopShip.AI.OrderMoveTo(TargetPlanet.System.Position, dir);
-                troopStr += troopShip.GetOurTroopStrength(maxTroops: 500);
+                troopStr += troopShip.OurStrengthThatMayLandOn(TargetPlanet);
                 moreTroops.Add(troopShip);
             }
 

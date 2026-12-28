@@ -6,6 +6,7 @@ using Color = Microsoft.Xna.Framework.Color;
 using Ship_Game.Audio;
 using Ship_Game.GameScreens;
 using Ship_Game.GameScreens.MainMenu;
+using Ship_Game.UI;
 using Rectangle = SDGraphics.Rectangle;
 
 namespace Ship_Game
@@ -21,7 +22,9 @@ namespace Ship_Game
         TaskResult LoadResult;
         readonly bool ShowSplash;
         readonly bool ResetResources;
-        Graphics.Font StatusFont;
+        static Graphics.Font StatusFont;
+        static Data.GameContentManager StatusContent;
+        static string StatusFontMod;
 
         public GameLoadingScreen(bool showSplash, bool resetResources) : base(null/*no parent*/, toPause: null)
         {
@@ -139,7 +142,7 @@ namespace Ship_Game
             int w = ScreenWidth, h = ScreenHeight;
             int screenCx = w / 2, screenCy = h / 2;
 
-            StatusFont = new Graphics.Font(TransientContent, "Arial12", "Arial12");
+            LoadStatusFont();
 
             BridgeTexture = TransientContent.Load<Texture2D>("Textures/GameScreens/Bridge.dds");
             // fit to screen width
@@ -167,6 +170,18 @@ namespace Ship_Game
             // Initialize all game resources in background
             // The splash videos will play while we're loading the assets
             LoadResult = Parallel.Run(LoadGameThread);
+        }
+
+        static void LoadStatusFont()
+        {
+            if (StatusFont == null || StatusFontMod != GlobalStats.ModPath)
+            {
+                StatusContent ??= new Data.GameContentManager(GameBase.GameContent, "LoadingScreenFont");
+                StatusContent.Unload();
+                StatusFont = new Graphics.Font(StatusContent, "Arial12", "Arial12");
+                StatusFontMod = GlobalStats.ModPath;
+            }
+            _ = StatusFont.Scaled(UIScale.ForScreens);
         }
 
         void LoadGameThread()

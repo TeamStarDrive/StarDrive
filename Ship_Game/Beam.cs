@@ -77,10 +77,13 @@ namespace Ship_Game
         public VertexPositionNormalTexture[] Vertices = new VertexPositionNormalTexture[4];
         public int[] Indexes = new int[6];
         float BeamZ;
+        public float BeamHeight => BeamZ;
         public bool Infinite;
         VertexDeclaration QuadVertexDecl;
         float Displacement = 1f;
         public bool BeamCollidedThisFrame;
+        // how far past its last hit its box reaches: the reach of a shield it stopped on and how far its target moves in a step
+        public float HitPad;
         protected virtual bool ShowsHitEffect => true;
 
         [StarDataConstructor] protected Beam() {}
@@ -175,6 +178,12 @@ namespace Ship_Game
                     base.Die(source, cleanupOnly);
                 }
             }
+        }
+
+        protected virtual void GoOut()
+        {
+            Die(null, false);
+            Duration = 0f;
         }
 
         public static void UpdateBeamEffect(UniverseScreen u)
@@ -319,10 +328,11 @@ namespace Ship_Game
         {
             Vector2 source = Source;
             Vector2 target = ActualHitDestination;
-            int x1 = (int)Math.Min(source.X, target.X);
-            int y1 = (int)Math.Min(source.Y, target.Y);
-            int x2 = (int)Math.Max(source.X, target.X);
-            int y2 = (int)Math.Max(source.Y, target.Y);
+            float pad = HitPad;
+            int x1 = (int)Math.Min(source.X, target.X - pad);
+            int y1 = (int)Math.Min(source.Y, target.Y - pad);
+            int x2 = (int)Math.Max(source.X, target.X + pad);
+            int y2 = (int)Math.Max(source.Y, target.Y + pad);
 
             // These are used by Spatial management
             Position = new Vector2((x1 + x2) >> 1,
@@ -336,8 +346,7 @@ namespace Ship_Game
             // a beam goes out at once when its emitter is destroyed or unpowered, or its ship dies, runs out of power or comes apart
             if (Module == null || !Module.Active || !Module.Powered || Owner?.Active != true || Owner.Dying || Owner.OutOfPower || Owner.Dismantling)
             {
-                Die(null, false);
-                Duration = 0f;
+                GoOut();
                 return;
             }
 
@@ -352,15 +361,13 @@ namespace Ship_Game
             if (Owner.PowerCurrent < 0f)
             {
                 Owner.PowerCurrent = 0f;
-                Die(null, false);
-                Duration = 0f;
+                GoOut();
                 return;
             }
 
             if (Owner.engineState == Ship.MoveState.Warp || TargetShip?.engineState == Ship.MoveState.Warp)
             {
-                Die(null, false);
-                Duration = 0f;
+                GoOut();
                 return;
             }
 
@@ -385,7 +392,10 @@ namespace Ship_Game
             if (timeStep.FixedTime > 0f)
             {
                 if (!BeamCollidedThisFrame)
+                {
                     ActualHitDestination = Destination; // will be validated below
+                    HitPad = 0f;
+                }
                 else
                     BeamCollidedThisFrame = false;
             }

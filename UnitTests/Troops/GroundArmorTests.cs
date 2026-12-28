@@ -182,17 +182,9 @@ public class GroundArmorTests : StarDriveTest
                                      .FirstOrDefault(u => u.Type == UnlockType.GroundGear && u.groundGear?.UID == "Ceramic Vest");
         Assert.IsNotNull(shown, "the research screen lists the piece among the tech's unlocks");
         Assert.AreEqual(Piece("Ceramic Vest").DisplayName, shown.Title);
-        Assert.AreEqual(UnlockItem.GroundGearStats(Piece("Ceramic Vest")), shown.Description, "with the piece's stats");
-        GroundGear sample = AddPiece(Heavy, armor: 3, resist: 2, speed: -0.75f);
-        Assert.AreEqual(string.Format(Localizer.Token(GameText.GroundArmorStats), 3) + " " + string.Format(Localizer.Token(GameText.GroundResistStats), 2)
-                        + " " + string.Format(Localizer.Token(GameText.GroundGearSlows), "0.75"), UnlockItem.GroundGearStats(sample),
-                        "the armor it adds, its AP resist (3447) and how much it slows");
-        Assert.AreEqual(string.Format(Localizer.Token(GameText.GroundArmorStats), 3), UnlockItem.GroundGearStats(AddPiece(Vest, armor: 3)),
-                        "no AP resist sentence for a piece with none");
+        Assert.AreEqual(Piece("Ceramic Vest").Description, shown.Description, "with the piece's description (3873)");
         Array<UnlockItem> plasteel = UnlockItem.CreateUnlocksList(ResourceManager.Tech("Advanced Materials"), Player);
-        UnlockItem heavy = plasteel.First(u => u.groundGear?.UID == "Heavy Plate");
-        Assert.AreEqual(UnlockItem.GroundGearStats(Piece("Heavy Plate")), heavy.Description, "and a heavy one's");
-        Assert.IsTrue(plasteel.Any(u => u.groundGear?.UID == "Heavy Reactive Plates"),
+        Assert.IsTrue(plasteel.Any(u => u.groundGear?.UID == "Heavy Plate") && plasteel.Any(u => u.groundGear?.UID == "Heavy Reactive Plates"),
                       "Advanced Materials unlocks both heavy pieces (3208)");
         Assert.IsFalse(UnlockItem.CreateUnlocksList(ResourceManager.Tech("Reactive Armor"), Player).Any(u => u.Type == UnlockType.GroundGear),
                        "and Reactive Armor none");
@@ -277,7 +269,8 @@ public class GroundArmorTests : StarDriveTest
         AssertEqual(attackers.UnitSpeed, attackers.SpeedOf(attackers.Units[1]), "the others keep their speed");
         AssertEqual(0.001f, attackers.UnitSpeed - 0.75f, attackers.SlowestSpeed, "the squad shows its slowest");
         attackers.Units[0].X = attackers.Units[1].X = 60f;
-        defenders.Units[0].X = defenders.Units[1].X = 160f;
+        foreach (TroopUnit d in defenders.Units)
+            d.X = 160f;
         attackers.Units[0].Cooldown = attackers.Units[1].Cooldown = 100f;
         GroundFight.Update(Homeworld, 0.5f);
         AssertEqual(0.01f, 60f + (attackers.Units[1].X - 60f) * (attackers.UnitSpeed - 0.75f) / attackers.UnitSpeed, attackers.Units[0].X,
@@ -307,16 +300,16 @@ public class GroundArmorTests : StarDriveTest
         Enemy.UnlockEmpireGroundGear("TEST_Light");
         Enemy.UnlockEmpireGroundGear("TEST_Slow");
         Enemy.UnlockEmpireGroundGear("TEST_VehiclePlate");
-        Assert.AreEqual("TEST_Slow", ArmorWornBy(Enemy.AutomaticTroopDesign("Space Marine"), 0),
+        Assert.AreEqual("TEST_Slow", ArmorWornBy(Enemy.ReferenceTroopDesign("Space Marine"), 0),
                         "the piece adding more armor, and slowing no longer keeps the AI from wearing it (3244)");
         AddPiece("TEST_Quick", armor: 4, speed: -0.25f);
         Enemy.UnlockEmpireGroundGear("TEST_Quick");
-        Assert.AreEqual("TEST_Quick", ArmorWornBy(Enemy.AutomaticTroopDesign("Space Marine"), 0), "as much armor slowing less wins the tie");
-        Assert.AreEqual("TEST_VehiclePlate", ArmorWornBy(Enemy.AutomaticTroopDesign("Spider Tank"), 0), "vehicles wear vehicle armor");
+        Assert.AreEqual("TEST_Quick", ArmorWornBy(Enemy.ReferenceTroopDesign("Space Marine"), 0), "as much armor slowing less wins the tie");
+        Assert.AreEqual("TEST_VehiclePlate", ArmorWornBy(Enemy.ReferenceTroopDesign("Spider Tank"), 0), "vehicles wear vehicle armor");
 
         AddPiece("TEST_Strong", armor: 7, speed: -0.25f);
         Enemy.UnlockEmpireGroundGear("TEST_Strong");
-        Assert.AreEqual("TEST_Strong", ArmorWornBy(Enemy.AutomaticTroopDesign("Space Marine"), 3), "a stronger one, on every team, at once");
+        Assert.AreEqual("TEST_Strong", ArmorWornBy(Enemy.ReferenceTroopDesign("Space Marine"), 3), "a stronger one, on every team, at once");
     }
 
     [TestMethod]
@@ -514,17 +507,25 @@ public class GroundArmorTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ASquadsStrengthAgainstVehiclesCountsWhetherItsWeaponPiercesTheirAPResist()
+    public void ASquadsReferenceFightCountsWhetherItsWeaponPiercesTheEnemysAPResist()
     {
         AddPiercer(damage: 4f, armorPiercing: 1);
         Assert.IsTrue(ResourceManager.TryCreateTroop(Marines("-"), Player, out Troop squad), "setup: a squad");
         foreach (TroopUnit unit in squad.Units)
             unit.Weapon = Piercer;
-        squad.StrengthsFor(Player, new ArmorAndResist(3f, 0f), out _, out float pierced);
-        squad.StrengthsFor(Player, new ArmorAndResist(3f, 1f), out _, out float held);
+        float Dealt(int resist)
+        {
+            var enemy = new FightSide
+            {
+                Teams = new[] { new FightTeam { Units = 1, UnitHP = 100_000f, Armor = 3f, Resist = resist, Kind = GroundMount.GroundVehicle } },
+            };
+            ReferenceFight.Run(ReferenceFight.SideOf(squad, Player), enemy, out _, out _, out _, out float dealt, out _);
+            return dealt;
+        }
+        float held = Dealt(resist: 1);
         Assert.IsTrue(held > 0f, "setup: 1 of 4 gets through an armor of 3");
-        AssertEqual(0.01f, held * 2f, pierced,
-                    "against an AP resist of 0 its level 1 gets all 4 through, so its strength against vehicles is twice, the square root of 4 times the damage (3438)");
+        AssertEqual(0.0001f, held * 4f, Dealt(resist: 0),
+                    "against an AP resist of 0 its level 1 gets all 4 through, four times as much as the fight does (3438, 3770)");
     }
 
     [TestMethod]

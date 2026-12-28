@@ -247,6 +247,14 @@ namespace Ship_Game
         
         /////////////////////////////////////////////////////////////////////////////////////////////////
 
+        float CenteredTop(float top)
+        {
+            float centerY = top + Size.Y*0.5f;
+            if (Lines is { Count: > 1 })
+                return (int)Math.Round(centerY - ActualLineSize.Y*0.5f);
+            return LabelFont.TextTop(centerY);
+        }
+
         void DrawTextLine(SpriteBatch batch, string text, Vector2 pos, Color color)
         {
             switch (TextAlign)
@@ -271,11 +279,11 @@ namespace Ship_Game
                     break;
                 case TextAlign.VerticalCenter:
                     pos.X = (int)Math.Round(pos.X);
-                    pos.Y = (int)Math.Round((pos.Y + Size.Y*0.5f) - ActualLineSize.Y*0.5f);
+                    pos.Y = CenteredTop(pos.Y);
                     break;
                 case TextAlign.Center:
                     pos.X = (int)Math.Round((pos.X + Size.X*0.5f) - ActualLineSize.X*0.5f);
-                    pos.Y = (int)Math.Round((pos.Y + Size.Y*0.5f) - ActualLineSize.Y*0.5f);
+                    pos.Y = CenteredTop(pos.Y);
                     break;
             }
 

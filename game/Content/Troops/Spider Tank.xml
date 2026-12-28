@@ -22,6 +22,7 @@
   
   <Cost>100</Cost>
   <TeamCount>3</TeamCount>
+  <UnitHP>400</UnitHP>
   <GearSlots>3</GearSlots>
   <UnitArmor>5</UnitArmor>
   <UnitSpeed>10</UnitSpeed>
@@ -29,7 +30,6 @@
   <MaintenanceCost>1</MaintenanceCost>
   <Range>1</Range>
   <HardAttack>60</HardAttack>
-  <BoardingStrength>15</BoardingStrength>
   <SoftAttack>15</SoftAttack>
   <TargetType>Hard</TargetType>
   <Class>Infantry</Class>

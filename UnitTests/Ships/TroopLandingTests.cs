@@ -17,12 +17,13 @@ using BoundingFrustum = Microsoft.Xna.Framework.BoundingFrustum;
 namespace UnitTests.Ships;
 
 /// <summary>
-/// Troops reach a planet by landing. A troop ship lands on the planet, out of reach, and its troop lands at
-/// touchdown, which spends the ship; at one of our colonies with a space port it lands on the port instead, and
-/// cargo shuttles bring the troop down. An assault shuttle dives into the atmosphere for 2 seconds, runs on for 1,
-/// drops its troop and climbs back out for 2; a carrier's shuttle then flies home, one without a carrier is spent.
-/// A ship whose troop cannot land takes off again with it. A big troop ship at one of our colonies with a space
-/// port still unloads at once, and cargo shuttles fly from the port to it and back.
+/// Troops reach a planet by landing. A troop ship lands on the planet, out of reach, and on an enemy's planet its
+/// troop lands after the craft's 5 s approach on the field (3701, 3718), which spends the ship; at one of our colonies
+/// with no fight it lands at touchdown, and with a space port the ship lands on the port instead, and cargo shuttles bring the troop
+/// down. An assault shuttle dives into the atmosphere for 2 seconds and runs on for 1, stays down for its approach,
+/// drops its troop, waits a second and climbs back out for 2; a carrier's shuttle then flies home, one without a
+/// carrier is spent. A ship whose troop cannot land takes off again with it. A big troop ship at one of our colonies
+/// with a space port still unloads at once, and cargo shuttles fly from the port to it and back.
 /// </summary>
 [TestClass]
 public class TroopLandingTests : StarDriveTest
@@ -75,6 +76,10 @@ public class TroopLandingTests : StarDriveTest
 
     double RunUntilTouchdown(Ship ship) => StepWhile(() => ship is { Active: true, IsLanding: true });
 
+    double RunUntilDown(Ship ship) => StepWhile(() => ship is { Active: true, LandShip.Done: false });
+
+    double RunUntilItsTroopLands(Planet planet) => StepWhile(() => Troops(planet) == 0);
+
     Ship TroopShip(Planet near)
     {
         Ship troopShip = SpawnShip(Player.data.DefaultTroopShip, Player, near.Position + new Vector2(near.Radius + 3000, 0));
@@ -104,7 +109,7 @@ public class TroopLandingTests : StarDriveTest
     int Troops(Planet planet) => planet.CountEmpireTroops(Player);
 
     [TestMethod]
-    public void ATroopShipInvadingLandsOnThePlanetAndItsTroopLandsAtTouchdown()
+    public void ATroopShipInvadingLandsOnThePlanetAndItsTroopLandsAfterItsApproach()
     {
         Ship troopShip = TroopShip(EnemyPlanet);
         troopShip.AI.OrderLandAllTroops(EnemyPlanet, clearOrders: true);
@@ -112,9 +117,11 @@ public class TroopLandingTests : StarDriveTest
         Assert.IsFalse(troopShip.LandShip.OnDock || troopShip.LandShip.Dives, "a troop ship lands on the planet itself");
         AssertEqual(1, troopShip.TroopCount, "its troop stays aboard while it lands");
 
-        double seconds = RunUntilTouchdown(troopShip);
+        double seconds = RunUntilDown(troopShip);
         AssertEqual(0.05f, LaunchShip.PlanetDuration(troopShip), (float)seconds, "the normal planet landing");
-        AssertEqual(1, Troops(EnemyPlanet), "its troop lands at touchdown");
+        AssertEqual(1, troopShip.TroopCount, "its troop stays aboard for the craft's approach on the field");
+        seconds = RunUntilItsTroopLands(EnemyPlanet);
+        AssertEqual(0.05f, AirDefense.FlightSeconds, (float)seconds, "and lands when it is over");
         Assert.IsTrue(troopShip is { Active: false, Dying: false }, "and the troop ship is spent");
     }
 
@@ -141,7 +148,9 @@ public class TroopLandingTests : StarDriveTest
         RunUntilLanding(troopShip);
         AssertEqual(1, EnemyPlanet.ShipsLandingTroopsHere(Player),
                     "a ship landing troops counts as invading, so a fleet does not send more than the planet has room for");
-        RunUntilTouchdown(troopShip);
+        RunUntilDown(troopShip);
+        AssertEqual(1, EnemyPlanet.ShipsLandingTroopsHere(Player), "through its approach on the field");
+        RunUntilItsTroopLands(EnemyPlanet);
         AssertEqual(0, EnemyPlanet.ShipsLandingTroopsHere(Player), "until its troop is on the planet");
     }
 
@@ -393,16 +402,18 @@ public class TroopLandingTests : StarDriveTest
         Assert.IsTrue(shuttle.LandShip.Dives, "an assault shuttle dives into the atmosphere");
         Vector2 diveStart = shuttle.Position;
 
-        double seconds = RunUntilTouchdown(shuttle);
+        double seconds = RunUntilDown(shuttle);
         AssertEqual(0.05f, LandShip.DiveSeconds + LandShip.RunSeconds, (float)seconds, "it dives for 2 seconds and runs on for 1");
         AssertGreaterThan(shuttle.Position.Distance(diveStart), 50f, "it keeps moving through the dive and the run");
         AssertLessThan(shuttle.Position.Distance(EnemyPlanet.Position + shuttle.AI.LandingOffset), 200f,
                        "it starts diving early enough to drop its troop over the spot it picked on the planet");
-        AssertEqual(1, Troops(EnemyPlanet), "then its troop lands");
+        AssertEqual(1, shuttle.TroopCount, "then stays down with its troop for its approach on the field");
+        seconds = RunUntilItsTroopLands(EnemyPlanet);
+        AssertEqual(0.05f, AirDefense.FlightSeconds, (float)seconds, "and its troop lands when the approach is over");
         AssertEqual(0, shuttle.TroopCount, "and leaves the shuttle");
-        AssertEqual(CargoShuttles.TroopShuttles, Universe.CargoShuttles.InFlight(EnemyPlanet, rising: false),
-                    "cargo shuttles fly down from the shuttle to the planet");
 
+        seconds = StepWhile(() => shuttle.IsLanding);
+        AssertEqual(0.05f, AirDefense.GroundSeconds, (float)seconds, "a second later");
         Assert.IsTrue(shuttle is { Active: true, IsLaunching: true }, "the carrier's shuttle climbs back out");
         seconds = StepWhile(() => shuttle.IsLaunching);
         AssertEqual(0.05f, LaunchShip.AssaultClimbSeconds, (float)seconds, "for 2 seconds");
@@ -419,10 +430,11 @@ public class TroopLandingTests : StarDriveTest
         shuttle.AI.OrderLandAllTroops(EnemyPlanet, clearOrders: true);
         RunUntilLanding(shuttle);
 
-        double outOfReach = LandShip.DiveSeconds + LandShip.RunSeconds + LaunchShip.AssaultClimbSeconds - 0.05;
+        double outOfReach = LandShip.DiveSeconds + LandShip.RunSeconds + AirDefense.FlightSeconds + AirDefense.GroundSeconds
+                          + LaunchShip.AssaultClimbSeconds - 0.05;
         for (double time = 0; time < outOfReach; time += TestSimStepD)
         {
-            Assert.IsTrue(shuttle.IsLaunchingOrLanding, $"the shuttle is out of reach through the dive, the run and the climb ({time:0.00} s)");
+            Assert.IsTrue(shuttle.IsLaunchingOrLanding, $"the shuttle is out of reach through the dive, the run, its time down and the climb ({time:0.00} s)");
             UState.Objects.Update(TestSimStep);
         }
         StepWhile(() => shuttle.IsLaunchingOrLanding, timeout: 1);
@@ -451,8 +463,9 @@ public class TroopLandingTests : StarDriveTest
         RunUntilLanding(shuttle);
         Assert.IsTrue(shuttle.LandShip.Dives, "an assault shuttle dives into the atmosphere");
 
-        RunUntilTouchdown(shuttle);
-        AssertEqual(1, Troops(EnemyPlanet), "its troop lands at the end of the run");
+        RunUntilDown(shuttle);
+        RunUntilItsTroopLands(EnemyPlanet);
+        AssertEqual(1, Troops(EnemyPlanet), "its troop lands after the run and its approach on the field");
         Assert.IsTrue(shuttle is { Active: false, Dying: false }, "and a shuttle with no carrier is spent");
     }
 
@@ -567,8 +580,9 @@ public class TroopLandingTests : StarDriveTest
 
         loaded.UState.Objects.Update(TestSimStep);
         AssertLessThan(diving.Position.Distance(planet.Position + offset), 20f, "it carries on from where it was");
-        double seconds = StepWhile(loaded, () => diving is { Active: true, IsLanding: true });
+        double seconds = StepWhile(loaded, () => diving is { Active: true, LandShip.Done: false });
         AssertLessThan((float)seconds, 2f, "it finishes the dive it had started");
+        StepWhile(loaded, () => diving is { Active: true, IsLanding: true });
         AssertEqual(1, planet.CountEmpireTroops(loaded.UState.Player), "and drops its troop");
         Assert.IsTrue(diving.IsLaunching, "then climbs back out");
     }

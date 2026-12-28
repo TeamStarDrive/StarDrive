@@ -67,7 +67,8 @@ namespace Ship_Game.Universe
             }
             else if (selectedShip.DesignRole == RoleName.troop)
             {
-                if (!targetShip.CanBeBoardedBy(selectedShip.Loyalty) || selectedShip.Loyalty.MayNotBoard(targetShip.Loyalty))
+                if (!targetShip.CanBeBoardedBy(selectedShip.Loyalty) || selectedShip.Loyalty.MayNotBoard(targetShip.Loyalty)
+                    || !selectedShip.HasOurBoarders)
                     return false;
                 selectedShip.AI.OrderTroopToBoardShip(targetShip);
             }
@@ -272,7 +273,7 @@ namespace Ship_Game.Universe
         {
             if (ship.IsConstructor || ship.IsSupplyShuttle || ship.IsSalvagePlatform || ship.WorksForSalvage
                 || ship.ShipData.Role == RoleName.troop && target.Loyalty != Universe.Player
-                   && (!target.CanBeBoardedBy(ship.Loyalty) || ship.Loyalty.MayNotBoard(target.Loyalty)))
+                   && (!target.CanBeBoardedBy(ship.Loyalty) || ship.Loyalty.MayNotBoard(target.Loyalty) || !ship.HasOurBoarders))
             {
                 GameAudio.NegativeClick();
                 return false;

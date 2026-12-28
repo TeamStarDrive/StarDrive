@@ -37,6 +37,45 @@ static class FieldSetup
     public static string PlainBuilding()
         => ResourceManager.BuildingsDict.Values.First(b => b.Scrappable && !b.IsBiospheres && !b.Attackable).Name;
 
+    public const string PeaGun = "TEST_PeaGun";
+
+    // the empire's reference enemies become a Space Marine, a Federation Battle Tank and a Federation Gunship squad wearing
+    // nothing, with the health and speed set here, whose guns reach 30 and do next to no harm: a combat building's
+    // reference fight against them is decided by how soon it kills them from where they stop; RemoveHarmlessReferenceGun
+    // cleans up after
+    public static void GiveHarmlessReferenceEnemies(Empire empire)
+    {
+        if (ResourceManager.GetGroundWeaponOrNull(PeaGun) == null)
+        {
+            ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+            {
+                UID = PeaGun, Name = PeaGun, GroundDamageSoft = 0.001f, GroundDamageHard = 0.001f, HitChance = 100f, FireDelay = 1f,
+                GroundEffectiveRange = 30f, GroundMaxRange = 30f, GroundMount = GroundMount.Any,
+            });
+        }
+        empire.SetReferenceSquadsForTesting(Harmless("Space Marine", empire, hp: 20f, speed: 5f),
+                                            Harmless("Federation Battle Tank", empire, hp: 200f, speed: 10f),
+                                            Harmless("Federation Gunship", empire, hp: 120f, speed: 30f));
+    }
+
+    static Troop Harmless(string body, Empire owner, float hp, float speed)
+    {
+        Troop squad = ResourceManager.CreateTroop(body, owner);
+        squad.UnitHP = hp;
+        squad.UnitSpeed = speed;
+        squad.UnitArmor = 0;
+        squad.UnitAPResist = 0;
+        foreach (TroopUnit unit in squad.Units)
+        {
+            unit.Weapon = PeaGun;
+            unit.MoreWeapons = null;
+            TakeOffPieces(unit);
+        }
+        return squad;
+    }
+
+    public static void RemoveHarmlessReferenceGun() => ResourceManager.RemoveGroundWeaponForTesting(PeaGun);
+
     public static PlanetGridSquare PlaceBuilding(Planet p, PlanetGridSquare tile)
     {
         tile.PlaceBuilding(ResourceManager.CreateBuilding(p, PlainBuilding()), p);
@@ -151,4 +190,25 @@ static class FieldSetup
         a.GetRelations(b).Treaty_Alliance = true;
         b.GetRelations(a).Treaty_Alliance = true;
     }
+
+    sealed class FixedRandom : Ship_Game.Utils.RandomBase
+    {
+        public FixedRandom(double value) : base(1) => Rand = new FixedSource(value);
+        protected override System.Random Rand { get; }
+
+        sealed class FixedSource : System.Random
+        {
+            readonly double Value;
+            public FixedSource(double value) => Value = value;
+            protected override double Sample() => Value;
+            public override double NextDouble() => Value;
+            public override int Next() => (int)(int.MaxValue * Value);
+            public override int Next(int maxValue) => (int)(maxValue * Value);
+            public override int Next(int minValue, int maxValue) => minValue + (int)((maxValue - minValue) * Value);
+        }
+    }
+
+    // every roll of the planet's dice gives this value, from 0 to 1
+    public static void RollAlways(Planet p, double value)
+        => typeof(SolarSystemBody).GetField(nameof(SolarSystemBody.Random))!.SetValue(p, new FixedRandom(value));
 }

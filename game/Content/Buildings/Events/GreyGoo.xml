@@ -3,7 +3,7 @@
   <Icon>GreyGoo</Icon>
   
   <IsCommodity>true</IsCommodity>
-  <GroundHP>600</GroundHP>
+  <GroundHP>1200</GroundHP>
   <CannotBeBombed>true</CannotBeBombed>
   <PlusFlatFoodAmount>-2</PlusFlatFoodAmount>
   <Scrappable>false</Scrappable>

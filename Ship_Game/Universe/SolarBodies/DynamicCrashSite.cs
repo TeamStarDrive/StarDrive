@@ -60,7 +60,8 @@ namespace Ship_Game.Universe.SolarBodies
             Building hit = tile.Building;
             OnCombatBuilding = GroundFight.StandsInFight(hit);
             OnArmedBuilding = OnCombatBuilding && hit.GroundSlots > 0;
-            if (OnCombatBuilding && p.Troops.Field.Fighting)
+            bool takesItsPlace = OnCombatBuilding && p.Troops.Field.Fighting;
+            if (takesItsPlace)
             {
                 b.FieldX = hit.FieldX;
                 b.FieldY = hit.FieldY;
@@ -69,7 +70,7 @@ namespace Ship_Game.Universe.SolarBodies
             if (tile.BuildingOnTile)
             {
                 message = $"{message}\n Unfortunately, it crashed on the {tile.Building.TranslatedName.Text}.";
-                p.DestroyBuildingOn(tile);
+                p.DestroyBuildingOn(tile, rubble: !takesItsPlace);
             }
 
             if (tile.QItem?.isBuilding == true)

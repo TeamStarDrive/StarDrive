@@ -15,11 +15,13 @@ namespace UnitTests.Troops;
 
 /// <summary>
 /// The tests pin a Space Marine at 10 HP, so a squad of twelve has 120; every soldier fires at his weapon's own rate
-/// (3471). A troop's Strength is a combat rating from its living units' HP and their weapons' damage per second, armor
-/// weighed against a reference shot: 10 for the reference squad, times the root of its HP and damage over the
-/// reference squad's, so it grows with the root of its HP. It
+/// (3471). A troop's Strength is its reference fight against its owner's reference enemies (3769); the formula under it
+/// rates from its living units' HP and their weapons' damage per second, armor weighed against a reference shot: 10 for
+/// the reference squad, times the root of its HP and damage over the reference squad's, so it grows with the root of its
+/// HP, and gives a wounded squad its share of its rating, the reference enemies their strength and a faction's squads
+/// theirs. It
 /// rises with better weapons and levels and falls with wounds and deaths; a squad without weapons rates 0 but lives
-/// while it has HP. A landing injury comes as 10 HP a point. A weapon's GroundTarget makes it fire at a building
+/// while it has HP. A weapon's GroundTarget makes it fire at a building
 /// while one stands, or at units while any are on the field; without one a unit on the move goes for the nearer, and
 /// one that cannot move picks at random among those in its reach. A rating is always finite:
 /// a broken weapon with no fire delay fires at the fastest rate, and a boarding round with such a squad ends.
@@ -56,11 +58,11 @@ public class TroopStrengthRatingTests : StarDriveTest
         MarineType.UnitHP = MarineHP;
     }
 
-    static void AddGun(GroundTarget target)
+    static void AddGun(GroundTarget target, float range = 200f)
     {
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
-            UID = Gun, Name = Gun, GroundDamageSoft = 1f, GroundDamageHard = 1f, HitChance = 0f, FireDelay = 1f, GroundEffectiveRange = 100f, GroundMaxRange = 200f,
+            UID = Gun, Name = Gun, GroundDamageSoft = 1f, GroundDamageHard = 1f, HitChance = 0f, FireDelay = 1f, GroundEffectiveRange = range / 2f, GroundMaxRange = range,
             GroundTarget = target,
         });
     }
@@ -106,10 +108,12 @@ public class TroopStrengthRatingTests : StarDriveTest
         AssertEqual(12, marines.Units.Count, "a Space Marines squad has twelve soldiers");
         AssertEqual(0.001f, 120f, marines.HP, "of 10 HP each");
         AssertEqual(0.001f, FreshMarines, marines.Strength, "a fresh squad rates its max");
-        AssertEqual(0.001f, FreshMarines, ResourceManager.GetTroopTemplate("Space Marine").Strength, "its template rates the same");
+        float formula = marines.FormulaStrength(livingOnly: false);
+        AssertEqual(0.001f, formula, ResourceManager.GetTroopTemplate("Space Marine").FormulaStrength(livingOnly: true),
+                    "its template rates the same by the formula");
 
         MarineType.UnitHP = 40f;
-        AssertEqual(0.001f, FreshMarines * 2f, Marines(Player).ActualStrengthMax, "four times the HP rates twice as high");
+        AssertEqual(0.001f, formula * 2f, Marines(Player).FormulaStrength(livingOnly: false), "where four times the HP rates twice as high");
     }
 
     [TestMethod]
@@ -126,11 +130,13 @@ public class TroopStrengthRatingTests : StarDriveTest
         IWeaponTemplate rifle = ResourceManager.GetGroundWeaponOrNull("Basic Rifle");
         float steadier = GroundFight.AimFactor(rifle, rifle, false, Troop.DefaultUnitSpeed, 5, false);
         Assert.IsTrue(steadier > 1f, "setup: a squad at level 5 loses less of its aim on the move (3230)");
-        AssertEqual(0.001f, 1.25f * FreshMarines * (float)Math.Sqrt(steadier), veteran.ActualStrengthMax,
-                    "level 5 adds 25% to HP and damage, so 25% to the rating, and its steadier aim a little more (3251)");
+        AssertEqual(0.001f, 1.25f * basic.FormulaStrength(livingOnly: false) * (float)Math.Sqrt(steadier), veteran.FormulaStrength(livingOnly: false),
+                    "by the formula level 5 adds 25% to HP and damage, so 25% to the rating, and its steadier aim a little more (3251)");
+        Assert.IsTrue(veteran.ActualStrengthMax > FreshMarines, "and it rates higher");
 
         int before = Player.GetTypicalTroopStrength();
         Player.data.WeaponTags[WeaponTag.Kinetic].Damage += 1f;
+        Player.GroundWeaponBonusesChanged();
         Assert.IsTrue(Player.GetTypicalTroopStrength() > before, "a damage technology raises the empire's typical troop");
         Assert.IsTrue(basic.Strength > FreshMarines + 0.1f, "and its squads' strength");
     }
@@ -143,15 +149,15 @@ public class TroopStrengthRatingTests : StarDriveTest
         marines.DamageUnits(5f);
         AssertEqual(0.001f, FreshMarines * (float)Math.Sqrt(115.0 / 120.0), marines.Strength, "a wound of 5 of 120 HP, every soldier still firing");
 
-        marines.HealTroop(0.25f);
-        AssertEqual(0.001f, 117.5f, marines.HP, "a quarter of a strength point of healing is 2.5 HP on the wounded soldier");
+        marines.HealTroop(2.5f / Troop.HPPerStrength);
+        AssertEqual(0.001f, 117.5f, marines.HP, "healing of 2.5 HP goes to the wounded soldier");
 
         marines.DamageUnits(57.5f);
         AssertEqual(6, marines.LivingUnits, "setup: six soldiers fell");
         AssertEqual(0.001f, FreshMarines * 0.5f, marines.Strength, "six soldiers with 60 HP fire half as much: sqrt(0.5 x 0.5)");
 
-        marines.HealTroop(2f);
-        AssertEqual(8, marines.LivingUnits, "two strength points of healing, 20 HP, bring two soldiers back");
+        marines.HealTroop(20f / Troop.HPPerStrength);
+        AssertEqual(8, marines.LivingUnits, "healing of 20 HP brings two soldiers back");
         Assert.IsTrue(marines.Strength > FreshMarines * 0.5f, "and raises the strength");
     }
 
@@ -170,21 +176,6 @@ public class TroopStrengthRatingTests : StarDriveTest
 
         Assert.IsTrue(Homeworld.Troops.Contains(ours) && Homeworld.Troops.Contains(theirs),
                       "squads without weapons stay on the planet while they have HP");
-    }
-
-    [TestMethod]
-    public void ALandingInjuryTakesTenHPForEachPoint()
-    {
-        Planet theirs = AddHomeWorldToEmpire(new Vector2(400_000), Enemy);
-        foreach (Building b in theirs.Buildings)
-            b.InvadeInjurePoints = 0;
-        theirs.Buildings[0].InvadeInjurePoints = 1;
-        theirs.UpdatePlanetStatsByRecalculation();
-        Troop marines = Marines(Player);
-
-        Assert.IsTrue(marines.TryLandTroop(theirs), "setup: the troop lands");
-
-        AssertEqual(0.001f, 110f, marines.HP, "an injury of 1 point takes 10 HP");
     }
 
     [TestMethod]
@@ -265,20 +256,20 @@ public class TroopStrengthRatingTests : StarDriveTest
     }
 
     [TestMethod]
-    public void OnTheMoveAWeaponWithNoPreferenceGoesForTheNearerOfABuildingAndAnEnemy()
+    public void OnTheMoveWithNothingInReachAWeaponWithNoPreferenceGoesForTheNearerOfABuildingAndAnEnemy()
     {
         Building b = OnlyArmedBuilding(Homeworld);
         Troop defenders = Place(Player);
         Troop raiders = Place(Enemy);
         Arm(defenders, null);
-        AddGun(GroundTarget.Any);
+        AddGun(GroundTarget.Any, range: 5f);
         Arm(raiders, Gun);
         HoldBuildingFire(b);
 
         Deploy(raiders, b.FieldX - GroundFight.BuildingRadius - 10f, b.FieldY);
         Deploy(defenders, 60f, b.FieldY);
         Tick();
-        Assert.IsTrue(raiders.Units.All(u => u.TargetBuilding == b), "the building 10 away before the defenders far behind");
+        Assert.IsTrue(raiders.Units.All(u => u.TargetBuilding == b), "the building 10 away before the defenders far behind, neither in reach (3893)");
 
         foreach (TroopUnit unit in raiders.Units)
             unit.ClearTarget();
@@ -353,15 +344,10 @@ public class TroopStrengthRatingTests : StarDriveTest
         boarders.LandOnShip(ship);
         Assert.IsTrue(ship.TroopsAreBoardingShip, "setup: the boarders are aboard");
 
-        MethodInfo attack = typeof(Ship).GetMethod("TroopCombatHostilesAttackingTurn", BindingFlags.Instance | BindingFlags.NonPublic);
-        MethodInfo defend = typeof(Ship).GetMethod("TroopCombatDefenseTurn", BindingFlags.Instance | BindingFlags.NonPublic);
-        var round = Task.Run(() =>
-        {
-            attack.Invoke(ship, null);
-            defend.Invoke(ship, new object[] { 0f });
-        });
+        MethodInfo fight = typeof(Ship).GetMethod("UpdateBoardingFight", BindingFlags.Instance | BindingFlags.NonPublic);
+        var round = Task.Run(() => fight.Invoke(ship, new object[] { 1f }));
 
-        Assert.IsTrue(round.Wait(10_000), "a boarding round with the broken weapon ends");
+        Assert.IsTrue(round.Wait(10_000), "a second of the boarding fight with the broken weapon ends");
     }
 
     [TestMethod]

@@ -12,11 +12,14 @@ namespace UnitTests.Troops;
 /// <summary>
 /// A ground weapon has soft damage, against soldiers, and hard damage, against vehicles and combat buildings, set by
 /// GroundDamageSoft and GroundDamageHard; one left out is 0, and a weapon with neither cannot be carried (3371, 3372).
-/// The target's armor comes off after (3373). Infantry automatic picks a building weapon by its soft damage, Vehicle
-/// automatic by its hard and Balanced the one whose weaker side is strongest (3379), and the AI arms its main teams by
-/// soft damage and its heavy team by hard;
-/// the screens show both as soft / hard (3374). A weapon goes for the kind of unit it hurts more, and for the nearest
-/// when both are equal (3375), and a squad's strength counts the average of the two (3376).
+/// The target's armor comes off after (3373). Infantry automatic picks a building weapon by its reference fight against
+/// soldiers, where its soft damage counts, Vehicle automatic by its fight against vehicles, where its hard damage
+/// counts, and Balanced the one whose weaker side is strongest (3379, 3796), and the AI arms its main teams by soft
+/// damage, with a weapon aiming at troops first when it has one, and its heavy team by hard, and gives a vehicle whose
+/// main weapon does not aim at troops first one that does in its other slot (3801, 3802); the screens show both as soft
+/// / hard (3374). A weapon goes for the kind of unit it hurts more, among the units in its reach or, with none there,
+/// the nearest, and when both are equal for the nearest of either kind (3375, 3893), and a squad's strength counts the
+/// average of the two (3376).
 /// </summary>
 [TestClass]
 public class SoftHardDamageTests : StarDriveTest
@@ -30,8 +33,11 @@ public class SoftHardDamageTests : StarDriveTest
     const float Step = 0.02f;
     readonly Planet Homeworld;
 
+    readonly bool AutomaticDesignsWereOn = Empire.AutomaticTroopDesignsOn;
+
     public SoftHardDamageTests()
     {
+        Empire.AutomaticTroopDesignsOn = true;
         CreateUniverseAndPlayerEmpire();
         UState.Paused = false;
         Universe.NotificationManager = new NotificationManager(Universe.ScreenManager, Universe);
@@ -41,18 +47,20 @@ public class SoftHardDamageTests : StarDriveTest
     [TestCleanup]
     public void RemoveTestWeapons()
     {
+        Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
         foreach (string uid in new[] { Gun, Other, Third, Fourth, Fifth })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
+        RemoveHarmlessReferenceGun();
     }
 
     static WeaponTemplate AddWeapon(string uid, float soft, float hard, GroundMount mount = GroundMount.Vehicle,
-                                    GroundTarget aim = GroundTarget.Any, bool beam = false, float delay = 100f)
+                                    GroundTarget aim = GroundTarget.Any, bool beam = false, float delay = 100f, float range = 500f)
     {
         ResourceManager.RemoveGroundWeaponForTesting(uid);
         var w = new WeaponTemplate
         {
             UID = uid, Name = uid, GroundDamageSoft = soft, GroundDamageHard = hard, HitChance = 100f, FireDelay = delay,
-            GroundEffectiveRange = 250f, GroundMaxRange = 500f, GroundMount = mount, GroundTarget = aim,
+            GroundEffectiveRange = range / 2f, GroundMaxRange = range, GroundMount = mount, GroundTarget = aim,
             IsBeam = beam, BeamDuration = beam ? 1f : 0f,
         };
         ResourceManager.AddGroundWeaponForTesting(w);
@@ -154,7 +162,7 @@ public class SoftHardDamageTests : StarDriveTest
 
         TroopUnit Pick(float soft, float hard, float soldiersX, float tanksX)
         {
-            AddWeapon(Gun, soft, hard);
+            AddWeapon(Gun, soft, hard, range: 10f);
             Deploy(shooters, 60f, GroundFight.MiddleY);
             Deploy(soldiers, soldiersX, GroundFight.MiddleY);
             Deploy(tanks, tanksX, GroundFight.MiddleY);
@@ -167,7 +175,7 @@ public class SoftHardDamageTests : StarDriveTest
         AssertEqual(0.001f, Troop.ReferenceHardShot / Troop.ReferenceSoftShot, GroundFight.VehiclesFirstRatio,
                     "setup: the line is the rating's reference shots, 60 against 12");
         Assert.IsTrue(tanks.Units.ContainsRef(Pick(soft: 1f, hard: 6f, soldiersX: 80f, tanksX: 150f)),
-                      "a weapon whose hard damage is above 5 times its soft goes for the vehicles, past nearer soldiers (3470 A)");
+                      "with none in reach, a weapon whose hard damage is above 5 times its soft goes for the vehicles, past nearer soldiers (3470 A, 3893)");
         Assert.IsTrue(soldiers.Units.ContainsRef(Pick(soft: 1f, hard: 3f, soldiersX: 150f, tanksX: 80f)),
                       "one whose hard damage is higher but below 5 times its soft for the soldiers, past nearer vehicles");
         Assert.IsTrue(soldiers.Units.ContainsRef(Pick(soft: 5f, hard: 1f, soldiersX: 150f, tanksX: 80f)),
@@ -200,6 +208,34 @@ public class SoftHardDamageTests : StarDriveTest
                 ++atSoldiers;
         }
         Assert.IsTrue(atSoldiers > 0, "and one on the line, among every unit in reach");
+    }
+
+    [TestMethod]
+    public void OnTheMoveAUnitFiresAtAnEnemyInItsReachBeforeWalkingToTheKindItPrefers()
+    {
+        DisarmBuildings(Homeworld);
+        Troop shooters = Place("Space Marine", Enemy);
+        Troop soldiers = Place("Space Marine", Player);
+        Troop tanks = Place("Spider Tank", Player);
+        soldiers.UnitSpeed = 0f;
+        tanks.UnitSpeed = 0f;
+        TroopUnit shooter = shooters.Units[0];
+        AddWeapon(Gun, soft: 1f, hard: 6f, range: 100f);
+        Deploy(shooters, 60f, GroundFight.MiddleY);
+        Deploy(soldiers, 100f, GroundFight.MiddleY);
+        Deploy(tanks, 200f, GroundFight.MiddleY);
+
+        Aim(shooter, Gun, null);
+        GroundFight.Update(Homeworld, Step);
+        Assert.IsTrue(soldiers.Units.ContainsRef(shooter.Target),
+                      "a weapon that goes for vehicles first fires at the soldiers in its reach before the vehicles beyond it (3893)");
+        AssertEqual(0.001f, 60f, shooter.X, "from where it stands, not walking to the vehicles");
+
+        Aim(shooter, Gun, tanks.Units[0]);
+        for (int i = 0; i < GroundFight.ReachScanSteps; ++i)
+            GroundFight.Update(Homeworld, Step);
+        Assert.IsTrue(soldiers.Units.ContainsRef(shooter.Target),
+                      "and leaves a vehicle it was walking to for a soldier in its reach, looking around every few steps on its way");
     }
 
     [TestMethod]
@@ -246,7 +282,7 @@ public class SoftHardDamageTests : StarDriveTest
                 unit.Weapon = Gun;
                 TakeOffPieces(unit);
             }
-            return squad.StrengthFor(Player);
+            return squad.FormulaStrengthFor(Player);
         }
 
         float softOnly = StrengthWith(8f, 0f);
@@ -264,12 +300,34 @@ public class SoftHardDamageTests : StarDriveTest
         AddWeapon(Other, soft: 60f, hard: 200f, GroundMount.Infantry, GroundTarget.Units, delay: 1f);
         AddWeapon(Third, soft: 300f, hard: 10f, GroundMount.Infantry, GroundTarget.Buildings, delay: 1f);
         AddWeapon(Fourth, soft: 10f, hard: 120f, GroundMount.Infantry, GroundTarget.Buildings, delay: 1f);
-        foreach (string uid in new[] { Gun, Other, Third, Fourth })
+        AddWeapon(Fifth, soft: 400f, hard: 10f, GroundMount.Infantry, GroundTarget.Any, delay: 1f);
+        foreach (string uid in new[] { Gun, Other, Third, Fourth, Fifth })
             Player.UnlockEmpireGroundWeapon(uid);
         Player.SetHeavyTeamsForTesting(1);
-        TroopDesign design = Player.AutomaticTroopDesign("Space Marine");
+        TroopDesign design = Player.ReferenceTroopDesign("Space Marine");
         CollectionAssert.AreEqual(new[] { Gun, Gun, Fourth }, Enumerable.Range(0, 3).Select(design.WeaponOf).ToArray(),
-                                  "the main teams carry the rifle with the most soft damage and the heavy team the launcher with the most hard (3374)");
+                                  "the main teams carry the rifle with the most soft damage, among those aiming at troops first though a weapon "
+                                  + "aiming at anything has more (3801), and the heavy team the launcher with the most hard (3374)");
+
+        TroopDesign automatic = Player.AutomaticTroopDesign("Space Marine");
+        Assert.IsTrue(automatic.IsAutomatic && automatic.WeaponOf(0) != Fifth
+                      && ResourceManager.GetGroundWeaponOrNull(automatic.WeaponOf(0)).GroundTarget == GroundTarget.Units,
+                      $"the automatic design's main teams keep a weapon aiming at troops first too, not {automatic.WeaponOf(0)} (3801)");
+    }
+
+    [TestMethod]
+    public void AVehicleWhoseMainWeaponAimsAtAnythingTakesOneAimingAtTroopsFirstInItsOtherSlot()
+    {
+        AddWeapon(Gun, soft: 100f, hard: 100f, aim: GroundTarget.Any, delay: 1f);
+        AddWeapon(Other, soft: 120f, hard: 0f, aim: GroundTarget.Any, delay: 1f);
+        AddWeapon(Third, soft: 60f, hard: 0f, aim: GroundTarget.Units, delay: 1f);
+        foreach (string uid in new[] { Gun, Other, Third })
+            Player.UnlockEmpireGroundWeapon(uid);
+        Player.UnlockEmpireTroop("Ancient Assault Drone");
+        TroopDesign design = Player.ReferenceTroopDesign("Ancient Assault Drone");
+        Assert.IsTrue(design.IsAutomatic && design.WeaponOf(0) == Gun, "setup: its main weapon has the most damage on average");
+        Assert.AreEqual(Third, design.WeaponAt(0, 1), "its second slot takes the weapon aiming at troops first, "
+                                                     + "though one aiming at anything has more soft damage (3802)");
     }
 
     [TestMethod]
@@ -281,7 +339,7 @@ public class SoftHardDamageTests : StarDriveTest
         foreach (string uid in new[] { Gun, Other, Third })
             Player.UnlockEmpireGroundWeapon(uid);
         Player.UnlockEmpireTroop("Ancient Assault Drone");
-        TroopDesign design = Player.AutomaticTroopDesign("Ancient Assault Drone");
+        TroopDesign design = Player.ReferenceTroopDesign("Ancient Assault Drone");
         Assert.IsTrue(design.IsAutomatic, "setup: the drone's automatic design");
         Assert.AreEqual(Gun, design.WeaponOf(0), "its main weapon has the most damage on average, 100 to 120 soft and no hard (3374)");
         Assert.AreEqual(Third, design.WeaponAt(0, 1), "and its second slot the buildings-first weapon, which adds its hard damage though it hurts no soldier");
@@ -290,29 +348,33 @@ public class SoftHardDamageTests : StarDriveTest
     [TestMethod]
     public void InfantryAutomaticPicksABuildingWeaponBySoftDamageVehicleByHardAndBalancedTheBestAllRounder()
     {
-        AddWeapon(Gun, soft: 100f, hard: 10f, aim: GroundTarget.Buildings, delay: 1f);
-        AddWeapon(Other, soft: 10f, hard: 100f, aim: GroundTarget.Buildings, delay: 1f);
-        AddWeapon(Third, soft: 50f, hard: 60f, aim: GroundTarget.Buildings, delay: 1f);
-        AddWeapon(Fourth, soft: 90f, hard: 30f, aim: GroundTarget.Buildings, delay: 1f);
-        AddWeapon(Fifth, soft: 50f, hard: 50f, aim: GroundTarget.Buildings, delay: 1f);
+        AddWeapon(Gun, soft: 100f, hard: 10f, aim: GroundTarget.Buildings, delay: 5f);
+        AddWeapon(Other, soft: 10f, hard: 100f, aim: GroundTarget.Buildings, delay: 5f);
+        AddWeapon(Third, soft: 50f, hard: 60f, aim: GroundTarget.Buildings, delay: 5f);
+        AddWeapon(Fourth, soft: 90f, hard: 30f, aim: GroundTarget.Buildings, delay: 5f);
+        AddWeapon(Fifth, soft: 50f, hard: 50f, aim: GroundTarget.Buildings, delay: 5f);
         foreach (string uid in new[] { Gun, Other, Third, Fourth, Fifth })
             Player.UnlockEmpireGroundWeapon(uid);
+        GiveHarmlessReferenceEnemies(Player);
         string[] Picks() => Empire.AutomaticSettings.Select(s => Player.BuildingSettingWeapon(s)?.UID).ToArray();
+        void MeetVehicles(float armor)
+        {
+            SetWar(Player, Enemy, true);
+            Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, armor, 0f);
+            Player.UpdateHeavyTeams();
+        }
 
-        Player.SetEnemyVehiclesForTesting(atWar: false, Empire.DefaultEnemyVehicleArmor);
         CollectionAssert.AreEqual(new[] { Third, Gun, Other }, Picks(),
-                                  "at peace Infantry takes the most soft damage and Vehicle the most hard (3374); Balanced the weapon whose "
-                                  + "weaker side is strongest, 50, not the best average, 90 and 30, and of the two at 50 the one with the "
-                                  + "higher average (3379)");
-        Player.SetEnemyVehiclesForTesting(atWar: true, 0f);
-        CollectionAssert.AreEqual(new[] { Third, Gun, Other }, Picks(), "at war the same, however many vehicles the enemies field");
-        Player.SetEnemyVehiclesForTesting(atWar: true, 55f);
+                                  "at peace Infantry takes the weapon that kills the reference soldiers soonest, by its soft damage, and "
+                                  + "Vehicle the one that kills the tanks soonest, by its hard damage through their armor of 5 (3374, 3796); "
+                                  + "Balanced the one whose slower kill is quickest, its weaker side 50 soft and 55 through the armor, not the "
+                                  + "best soldier killer, nor the 90 and 25 weapon (3379)");
+        MeetVehicles(0f);
+        CollectionAssert.AreEqual(new[] { Third, Gun, Other }, Picks(), "the same at war against the unarmored vehicles met");
+        MeetVehicles(110f);
         Assert.AreEqual(Other, Player.BuildingSettingWeapon(Empire.BalancedAutomatic).UID,
-                        "through 55 armor only 5 of the 50 and 60 weapon's hard damage gets through, so the 10 and 100 weapon, its weaker side 10, is the better all-rounder");
-        Player.SetEnemyVehiclesForTesting(atWar: true, 1000f);
-        Assert.IsTrue(Player.BuildingSettingWeapon(Empire.BalancedAutomatic).UID == Gun && Player.BuildingSettingWeapon(Empire.VehicleAutomatic).UID == Fourth,
-                      "when no hard damage gets through the armor, Balanced takes the most soft damage, every weaker side being 0, "
-                      + "and Vehicle the best on average counting no armor");
+                        "through the 55 armor of the vehicles met on average only 5 of the 50 and 60 weapon's hard damage gets through, "
+                        + "so the 10 and 100 weapon, its weaker side 10 soft, is the better all-rounder");
     }
 
     [TestMethod]
@@ -341,9 +403,6 @@ public class SoftHardDamageTests : StarDriveTest
     public void TheScreensShowSoftAndHardDamageAsSoftSlashHard()
     {
         WeaponTemplate rifle = AddWeapon(Gun, soft: 3f, hard: 7f, GroundMount.Infantry, delay: 1f);
-        StringAssert.StartsWith(UnlockItem.GroundWeaponStats(rifle), "Ground weapon: 3 / 7 damage per shot (soft/hard),",
-                                "the research popup (3374)");
-
         var rows = new Map<GameText, string>();
         ArmoryScreen.WeaponStatRows(rifle, Player, (label, value, _) => rows.Add(label, value), forBuilding: false);
         Assert.AreEqual("3 / 7", rows[GameText.ItemDamagePerShot], "the Armory's damage per shot");

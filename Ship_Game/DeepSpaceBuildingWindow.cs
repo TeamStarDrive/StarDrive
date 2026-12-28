@@ -217,13 +217,13 @@ namespace Ship_Game
                     if (targetPlanet.Owner != null && targetPlanet.Owner != Player)
                         return false;
 
-                    if (ShipToBuild.IsShipyard && targetPlanet.Owner != Player)
+                    if ((ShipToBuild.IsShipyard || ShipToBuild.IsHabitat) && targetPlanet.Owner != Player)
                         return false;
                 }
             }
             else // There is no target planet
             {
-                if (ShipToBuild.IsShipyard || ShipToBuild.IsMiningStation)
+                if (ShipToBuild.IsShipyard || ShipToBuild.IsMiningStation || ShipToBuild.IsHabitat)
                     return false;
 
                 if (targetSystem != null && ShipToBuild.IsResearchStation)

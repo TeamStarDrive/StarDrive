@@ -5,12 +5,13 @@
 
   <UID>Autocannon</UID>
   <NameIndex>7311</NameIndex>
-  <GroundDamageSoft>11</GroundDamageSoft>
+  <GroundDescriptionIndex>7692</GroundDescriptionIndex>
+  <GroundDamageSoft>12</GroundDamageSoft>
   <GroundDamageHard>25</GroundDamageHard>
   <HitChance>50</HitChance>
-  <CritChance>5</CritChance>
+  <CritChance>4</CritChance>
   <FireDelay>0.5</FireDelay>
-  <GroundTarget>Buildings</GroundTarget>
+  <ExplosionRadius>5</ExplosionRadius>
   <GroundEffectiveRange>30</GroundEffectiveRange>
   <GroundMaxRange>60</GroundMaxRange>
   <GroundSpeed>-1</GroundSpeed>

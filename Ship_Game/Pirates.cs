@@ -260,7 +260,7 @@ namespace Ship_Game
             if (alwaysLevelUp || Random.RollDie(dieRoll) == 1)
             {
                 int newLevel = Level + 1;
-                if (NewLevelOperations(u, newLevel))
+                if (SpawnForLevel(newLevel, () => NewLevelOperations(u, newLevel)))
                 {
                     IncreaseLevel();
                     AlertPlayerAboutPirateOps(PirateOpsWarning.LevelUp);
@@ -635,6 +635,36 @@ namespace Ship_Game
             }
         }
 
+        int LevelSpawning;
+
+        internal bool SpawnForLevel(int level, Func<bool> spawn)
+        {
+            try
+            {
+                LevelSpawning = level;
+                return spawn();
+            }
+            finally
+            {
+                LevelSpawning = 0;
+            }
+        }
+
+        public int Tier => TierAt(Owner.Universe, Math.Max(Level, LevelSpawning));
+
+        public static int TierAt(UniverseState universe, int level)
+        {
+            float levelMultiplier = 1;
+            switch (universe.P.Difficulty) // Don't let pirates spawn advanced tech too early at lower difficulty
+            {
+                case GameDifficulty.Normal: levelMultiplier = 0.7f; break;
+                case GameDifficulty.Hard:   levelMultiplier = 0.8f; break;
+            }
+
+            float effectiveLevel = level * levelMultiplier;
+            return effectiveLevel <= 4 ? 0 : effectiveLevel <= 9 ? 1 : 2;
+        }
+
         public struct PirateForces
         {
             public readonly string Fighter;
@@ -648,15 +678,8 @@ namespace Ship_Game
             public PirateForces(Empire pirates, int level) : this()
             {
                 FlagShip = pirates.data.PirateFlagShip;
-                float levelMultiplier = 1; 
-                switch (pirates.Universe.P.Difficulty) // Don't let pirates spawn advanced tech too early at lower difficulty
-                {
-                    case GameDifficulty.Normal: levelMultiplier = 0.7f; break;
-                    case GameDifficulty.Hard:   levelMultiplier = 0.8f; break;
-                }
-
-                float effectiveLevel = level * levelMultiplier;
-                if (effectiveLevel <= 4)
+                int tier = TierAt(pirates.Universe, level);
+                if (tier == 0)
                 {
                     Fighter      = pirates.data.PirateFighterBasic;
                     Frigate      = pirates.data.PirateFrigateBasic;
@@ -664,7 +687,7 @@ namespace Ship_Game
                     Base         = pirates.data.PirateBaseBasic;
                     Station      = pirates.data.PirateStationBasic;
                 }
-                else if (effectiveLevel <= 9)
+                else if (tier == 1)
                 {
                     Fighter      = pirates.data.PirateFighterImproved;
                     Frigate      = pirates.data.PirateFrigateImproved;

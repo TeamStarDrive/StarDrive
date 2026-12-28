@@ -28,7 +28,7 @@ namespace Ship_Game
 
         [StarData] TroopDoctrine Doctrine;
 
-        sealed record DoctrinePicks(AutomaticTroopDesigns Designs, object TroopDesigns, Array<string> Obsolete, ArmorAndResist Armor,
+        sealed record DoctrinePicks(AutomaticTroopDesigns Designs, object TroopDesigns, Array<string> Obsolete,
                                     TroopDesign[] Infantry, TroopDesign[] Vehicles,
                                     Dictionary<TroopDesign, (float VsSoldiers, float VsVehicles)> Strengths);
 
@@ -50,7 +50,27 @@ namespace Ship_Game
                 GarrisonInfantry = IsDoctrineSettingValid(doctrine.GarrisonInfantry, vehicles: false) ? doctrine.GarrisonInfantry : BalancedAutomatic,
                 GarrisonVehicles = IsDoctrineSettingValid(doctrine.GarrisonVehicles, vehicles: true) ? doctrine.GarrisonVehicles : BalancedAutomatic,
                 GarrisonVehiclePercent = Math.Clamp(doctrine.GarrisonVehiclePercent, 0, 100),
+                AttackInfantryPercent = doctrine.ResolvePercent(GroundMount.Infantry, defending: false),
+                AttackVehiclesPercent = doctrine.ResolvePercent(GroundMount.GroundVehicle, defending: false),
+                AttackAirbornePercent = doctrine.ResolvePercent(GroundMount.Airborne, defending: false),
+                DefendInfantryPercent = doctrine.ResolvePercent(GroundMount.Infantry, defending: true),
+                DefendVehiclesPercent = doctrine.ResolvePercent(GroundMount.GroundVehicle, defending: true),
+                DefendAirbornePercent = doctrine.ResolvePercent(GroundMount.Airborne, defending: true),
             };
+        }
+
+        public float FallBackShare(Troop troop, bool defending)
+        {
+            if (IsFaction)
+                return 0f;
+            int percent;
+            if (isPlayer)
+                percent = Doctrine?.ResolvePercent(troop.MountKind, defending) ?? TroopDoctrine.DefaultResolvePercent;
+            else if (PersonalityModifiers is { } personality)
+                percent = defending ? personality.DefendResolve : personality.AttackResolve;
+            else
+                percent = TroopDoctrine.DefaultResolvePercent;
+            return percent / 100f;
         }
 
         string[] FilledColumn(string[] settings, bool vehicles)
@@ -90,10 +110,10 @@ namespace Ship_Game
                 vsVehicles = rated.VsVehicles;
                 return;
             }
-            FreshStrengths(design, picks.Armor, out vsSoldiers, out vsVehicles);
+            FreshStrengths(design, out vsSoldiers, out vsVehicles);
         }
 
-        void FreshStrengths(TroopDesign design, ArmorAndResist armor, out float vsSoldiers, out float vsVehicles)
+        void FreshStrengths(TroopDesign design, out float vsSoldiers, out float vsVehicles)
         {
             vsSoldiers = vsVehicles = 0f;
             if (design?.Troop == null || !ResourceManager.GetTroopTemplate(design.Troop, out Troop body))
@@ -101,7 +121,7 @@ namespace Ship_Game
             Troop squad = body.Clone();
             squad.FillUnits(design);
             squad.Level = data.MinimumTroopLevel;
-            squad.StrengthsFor(this, armor, out vsSoldiers, out vsVehicles);
+            squad.StrengthsFor(this, out vsSoldiers, out vsVehicles);
         }
 
         DoctrinePicks DoctrinePicksNow()
@@ -109,18 +129,16 @@ namespace Ship_Game
             AutomaticTroopDesigns designs = AutomaticDesigns();
             object troopDesigns = ResourceManager.TroopDesignsVersion;
             Array<string> obsolete = ObsoletePremadeTroopDesigns;
-            ArmorAndResist armor = BuildingPickArmor;
             DoctrinePicks current = Picks;
-            if (current != null && current.Designs == designs && current.TroopDesigns == troopDesigns
-                && current.Obsolete == obsolete && current.Armor == armor)
+            if (current != null && current.Designs == designs && current.TroopDesigns == troopDesigns && current.Obsolete == obsolete)
                 return current;
 
             var strengths = new Dictionary<TroopDesign, (float VsSoldiers, float VsVehicles)>();
             var infantry = new TroopDesign[AutomaticSettings.Length];
             var vehicles = new TroopDesign[AutomaticSettings.Length];
-            PickDoctrineDesigns(DoctrineCandidates(vehicles: false), armor, infantry, strengths);
-            PickDoctrineDesigns(DoctrineCandidates(vehicles: true), armor, vehicles, strengths);
-            current = new(designs, troopDesigns, obsolete, armor, infantry, vehicles, strengths);
+            PickDoctrineDesigns(DoctrineCandidates(vehicles: false), infantry, strengths);
+            PickDoctrineDesigns(DoctrineCandidates(vehicles: true), vehicles, strengths);
+            current = new(designs, troopDesigns, obsolete, infantry, vehicles, strengths);
             Picks = current;
             return current;
         }
@@ -152,14 +170,14 @@ namespace Ship_Game
             return designs;
         }
 
-        void PickDoctrineDesigns(Array<TroopDesign> candidates, ArmorAndResist armor, TroopDesign[] picks,
+        void PickDoctrineDesigns(Array<TroopDesign> candidates, TroopDesign[] picks,
                                  Dictionary<TroopDesign, (float VsSoldiers, float VsVehicles)> strengths)
         {
             float bestWeaker = 0f, bestAverage = 0f, bestSoft = 0f, bestHard = 0f;
             for (int i = 0; i < candidates.Count; ++i)
             {
                 TroopDesign design = candidates[i];
-                FreshStrengths(design, armor, out float soft, out float hard);
+                FreshStrengths(design, out float soft, out float hard);
                 strengths[design] = (soft, hard);
                 float weaker = Math.Min(soft, hard);
                 float average = (soft + hard) / 2f;
@@ -187,7 +205,33 @@ namespace Ship_Game
 
         static string TieName(TroopDesign design) => design.IsAutomatic ? design.Troop : design.Name;
 
-        public Array<TroopDesign> SquadDesignsFor(Ship ship) => SquadDesignsFor(ship, CurrentDoctrine());
+        public Array<TroopDesign> SquadDesignsFor(Ship ship)
+            => IsFaction && FactionTroopDesign(vehicle: false) is { } infantry ? FactionSquadDesigns(ship, infantry) : SquadDesignsFor(ship, CurrentDoctrine());
+
+        public TroopDesign FactionTroopDesign(bool vehicle)
+        {
+            Array<string> names = vehicle ? data.FactionVehicleDesigns : data.FactionInfantryDesigns;
+            if (names.IsEmpty)
+                return null;
+            int tier = Pirates?.Tier ?? 0;
+            return ResourceManager.GetTroopDesign(names[Math.Min(tier, names.Count - 1)], out TroopDesign design) ? design : null;
+        }
+
+        public TroopDesign FactionSquadDesign() => FactionTroopDesign(vehicle: false) ?? FallbackSquadDesign();
+
+        Array<TroopDesign> FactionSquadDesigns(Ship ship, TroopDesign infantry)
+        {
+            var designs = new Array<TroopDesign>();
+            int squads = ship.Modules.Sum(m => m.TroopsSupplied);
+            int bays = ship.Carrier.AllTroopBays.Length;
+            TroopDesign vehicle = FactionTroopDesign(vehicle: true);
+            int vehicles = vehicle != null ? Math.Clamp(Math.Min(bays, squads - bays), 0, squads) : 0;
+            for (int n = vehicles; n < squads; ++n)
+                designs.Add(infantry);
+            for (int n = 0; n < vehicles; ++n)
+                designs.Add(vehicle);
+            return designs;
+        }
 
         Array<TroopDesign> SquadDesignsFor(Ship ship, TroopDoctrine doctrine)
         {
@@ -245,7 +289,7 @@ namespace Ship_Game
 
         TroopDesign FallbackSquadDesign()
         {
-            Troop best = UnlockedTroops.FindMax(t => t.SoftAttack);
+            Troop best = UnlockedTroops.FindMaxFiltered(t => !t.IsVehicle, t => t.SoftAttack);
             return TroopDesignFor(best?.Name ?? "Wyvern");
         }
 
@@ -407,7 +451,6 @@ namespace Ship_Game
 
         public TroopDesign NextGarrisonDesign(Planet planet)
         {
-            TroopDoctrine doctrine = CurrentDoctrine();
             int squads = 0, vehicles = 0;
             foreach (Troop squad in planet.Troops.GetTroopsOf(this))
             {
@@ -415,6 +458,37 @@ namespace Ship_Game
                 if (squad.IsVehicle)
                     ++vehicles;
             }
+            return GarrisonPick(squads, vehicles);
+        }
+
+        public TroopDesign NextPlannedTroopDesign()
+        {
+            int squads = 0, vehicles = 0;
+            for (int i = 0; i < OwnedPlanets.Count; ++i)
+            {
+                Planet planet = OwnedPlanets[i];
+                foreach (Troop squad in planet.Troops.GetTroopsOf(this))
+                {
+                    ++squads;
+                    if (squad.IsVehicle)
+                        ++vehicles;
+                }
+                IReadOnlyList<QueueItem> queue = planet.ConstructionQueue;
+                for (int q = 0; q < queue.Count; ++q)
+                {
+                    if (!queue[q].TroopStaysHere || !ResourceManager.GetTroopTemplate(queue[q].TroopType, out Troop body))
+                        continue;
+                    ++squads;
+                    if (body.IsVehicle)
+                        ++vehicles;
+                }
+            }
+            return GarrisonPick(squads, vehicles);
+        }
+
+        TroopDesign GarrisonPick(int squads, int vehicles)
+        {
+            TroopDoctrine doctrine = CurrentDoctrine();
             TroopDesign vehicle = DoctrinePick(doctrine.GarrisonVehicles, vehicles: true);
             if (vehicle != null && (vehicles + 1) * 100 <= (squads + 1) * doctrine.GarrisonVehiclePercent)
                 return vehicle;

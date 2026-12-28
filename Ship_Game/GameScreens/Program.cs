@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Windows.Forms;
 using Microsoft.Xna.Framework;
 
 namespace Ship_Game;
@@ -17,6 +18,10 @@ internal static class Program
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "MessageBoxW")]
     static extern int Win32MessageBox(IntPtr hWnd, string text, string caption, uint type);
 
+    [DllImport("user32.dll")]
+    static extern bool ShowWindowAsync(IntPtr hWnd, int cmdShow);
+    const int SW_MINIMIZE = 6;
+
     // Set by --apply-patch=<version> CLI arg. AutoPatcher's pre-elevation pass
     // (non-elevated download + unzip) writes a PendingPatch.json marker, then
     // relaunches itself elevated with this flag set so the elevated instance can
@@ -28,6 +33,8 @@ internal static class Program
         GraphicsDeviceManager graphicsMgr = StarDriveGame.Instance?.Graphics;
         if (graphicsMgr != null && graphicsMgr.IsFullScreen)
             graphicsMgr.ToggleFullScreen();
+        else if (GameBase.OwnFullscreenWindow != IntPtr.Zero)
+            ShowWindowAsync(GameBase.OwnFullscreenWindow, SW_MINIMIZE);
 
         var ex = e.ExceptionObject as Exception;
         Log.ErrorDialog(ex, "Program.CurrentDomain_UnhandledException", UNHANDLED_EXCEPTION);
@@ -250,6 +257,21 @@ internal static class Program
         }
     }
 
+    static float WindowsScaling(float dpi) => Math.Max(1f, dpi / 96f);
+
+    static float GetWindowsScaling()
+    {
+        try
+        {
+            using var g = System.Drawing.Graphics.FromHwnd(IntPtr.Zero);
+            return WindowsScaling(g.DpiX);
+        }
+        catch
+        {
+            return 1f;
+        }
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
@@ -259,6 +281,9 @@ internal static class Program
         Thread.CurrentThread.CurrentUICulture = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentCulture   = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
+
+        Application.SetHighDpiMode(HighDpiMode.SystemAware);
+        GlobalStats.WindowsScaling = GetWindowsScaling();
 
         EnsureNativeDependenciesLoadable();
 

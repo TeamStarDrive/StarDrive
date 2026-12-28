@@ -498,10 +498,14 @@ namespace Ship_Game.AI
                 case ResupplyReason.LowTroops:
                     if (Owner.Carrier.SendTroopsToShip)
                     {
+                        int freeBays = Owner.FreeTroopBays;
                         for (int i = 0; i < Owner.Carrier.MissingTroops - Owner.NumTroopsRebasingHere; ++i)
                         {
-                            if (Owner.Loyalty.GetTroopShipForRebase(out Ship troopShip, Owner))
-                                troopShip.AI.OrderRebaseToShip(Owner);
+                            if (!Owner.Loyalty.GetTroopShipForRebase(out Ship troopShip, Owner, vehicles: freeBays > 0))
+                                break;
+                            if (troopShip.CarriesVehicleSquad)
+                                --freeBays;
+                            troopShip.AI.OrderRebaseToShip(Owner);
                         }
 
                         return;
@@ -839,7 +843,7 @@ namespace Ship_Game.AI
                             module.TransporterPower >= Owner.PowerCurrent) continue;
                         if (FriendliesNearby.Length > 0 && module.TransporterOrdnance > 0 && Owner.Ordinance > 0)
                             DoOrdinanceTransporterLogic(module);
-                        if (module.TransporterTroopAssault > 0 && Owner.HasOurTroops)
+                        if (module.TransporterTroopAssault > 0 && Owner.HasOurBoarders)
                             DoAssaultTransporterLogic(module);
                     }
 

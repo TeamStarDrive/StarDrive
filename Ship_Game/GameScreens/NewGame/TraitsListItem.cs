@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using SDUtils;
 using Microsoft.Xna.Framework.Graphics;
 using Color = Microsoft.Xna.Framework.Color;
 using SDGraphics;
@@ -29,13 +30,24 @@ namespace Ship_Game
             Description = new LocalizedText(Trait.Trait.Description).Text;
         }
 
-        public override int ItemHeight => TitleFont.LineSpacing * 3 + DescrFont.LineSpacing;
+        public override int ItemHeight
+        {
+            get
+            {
+                int least = TitleFont.LineSpacing * 3 + DescrFont.LineSpacing;
+                if (List == null) return least;
+                int lines = Screen.MostTraitDescriptionLines(DescrFont, TextAreaWidth(List.ItemsHousing.W - List.ItemPadding.X * 2));
+                return Math.Max(least, TitleFont.LineSpacing + lines * DescrFont.LineSpacing + 4);
+            }
+        }
+
+        static float TextAreaWidth(float rowWidth) => rowWidth - 40;
 
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)
         {
             base.Draw(batch, elapsed);
 
-            float textAreaWidth = Width - 40;
+            float textAreaWidth = TextAreaWidth(Width);
             string name = PaddedWithDots(TitleFont, Trait.Trait.LocalizedName.Text, textAreaWidth);
             int cost = Trait.Trait.Cost;
 
@@ -100,19 +112,28 @@ namespace Ship_Game
 
             string extraDescription = string.Empty;
             if (Trait.Excluded)
-            {
-                string excludedText = Trait.ExcludedBy[0];
-                for (int i = 1; i < Trait.ExcludedBy.Count; i++)
-                    excludedText = $"{excludedText}, {Trait.ExcludedBy[i]}";
-
-                extraDescription = $"(excluded by {excludedText}).";
-            }
+                extraDescription = ExcludedText(Trait.ExcludedBy);
             else if (Screen.TotalPointsUsed - Trait.Trait.Cost < 0)
-            {
-                extraDescription = "(not enough points to spend).";
-            }
+                extraDescription = NotEnoughPointsText;
 
             return $"{Description} {extraDescription}";
+        }
+
+        const string NotEnoughPointsText = "(not enough points to spend).";
+        static string ExcludedText(Array<string> excludedBy)
+            => $"(excluded by {string.Join(", ", excludedBy.GetInternalArrayItems(), 0, excludedBy.Count)}).";
+
+        public static string LongestDescription(TraitEntry trait, IReadOnlyList<TraitEntry> all)
+        {
+            string description = new LocalizedText(trait.Trait.Description).Text;
+            var excluders = new Array<string>();
+            for (int i = 0; i < all.Count; ++i)
+            {
+                if (all[i].Trait.Excludes.Contains(trait.Trait.TraitName))
+                    excluders.Add(all[i].Trait.LocalizedName.Text);
+            }
+            string excluded = excluders.Count > 0 ? ExcludedText(excluders) : "";
+            return $"{description} {(excluded.Length > NotEnoughPointsText.Length ? excluded : NotEnoughPointsText)}";
         }
     }
 }

@@ -20,7 +20,7 @@ namespace Ship_Game.Codex
 
         // Caption/title bump from 14 → 20 once the screen is wide enough to
         // absorb the extra size; body stays at 12 (no plain Arial14 exists).
-        static bool LargeScreen => GameBase.ScreenWidth >= 1920;
+        static bool LargeScreen => UI.UIScale.LayoutWidth >= 1920;
         public static Font DefaultFont => Fonts.Arial12;
         public static Font BoldFont    => Fonts.Arial12Bold;
         public static Font CaptionFont => LargeScreen ? Fonts.Arial20Bold : Fonts.Arial14Bold;

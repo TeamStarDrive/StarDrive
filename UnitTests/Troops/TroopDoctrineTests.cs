@@ -20,11 +20,13 @@ namespace UnitTests.Troops;
 /// is always used, even once obsolete, though the designer no longer lists an obsolete one (3403). A ship's Nth infantry
 /// squad under the Doctrine takes infantry slot N and its vehicles for the troop bays the vehicle slots, starting over
 /// after slot 5 (3406). Each slot holds a design or Balanced, Infantry or Vehicle automatic, which take the design
-/// strongest against both, against soldiers, or against the armor of the enemy vehicles the empire has fought (3405).
+/// strongest against both, against soldiers, or against vehicles, by its reference fights, the armor of the enemy
+/// vehicles the empire has fought standing in for its own at war (3405, 3768).
 /// Execute marks the squads aboard that do not match for the squad refit and new ships follow it; squads on planets are
 /// left as they are (3407). Research that changes what an automatic slot picks marks the squads for refit at once
 /// (3408). The AI keeps the default slots and picks among bodies, each in its own design choice (3409). Auto garrison
 /// trains the garrison's vehicle design while vehicles stay at or under their share, else its infantry design (3410).
+/// The AI's troop planner trains by the same share over the squads on all its colonies and in their queues (3923).
 /// A troop design named by a ship design or held in the Doctrine cannot be deleted (3404).
 /// </summary>
 [TestClass]
@@ -46,25 +48,32 @@ public class TroopDoctrineTests : StarDriveTest
     const string SavedShipDesign = "TEST_DocSavedCarrier";
     readonly Planet Home;
 
+    readonly bool AutomaticDesignsWereOn = Empire.AutomaticTroopDesignsOn;
+
     public TroopDoctrineTests()
     {
+        Empire.AutomaticTroopDesignsOn = true;
         LoadStarterShips(CarrierName);
         CreateUniverseAndPlayerEmpire();
         Home = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         Player.UnlockEmpireTroop(Marine);
         Player.SetHeavyTeamsForTesting(0);
         Player.SetEnemyVehiclesForTesting(atWar: false, Empire.DefaultEnemyVehicleArmor);
-        AddWeapon(Soft, soft: 3000f, hard: 0f, delay: 1f);
-        AddWeapon(Hard, soft: 0f, hard: 3000f, delay: 1f);
-        AddWeapon(Even, soft: 2000f, hard: 2000f, delay: 1f);
-        AddWeapon(Many, soft: 0f, hard: 4000f, delay: 0.25f);
-        AddWeapon(Big, soft: 0f, hard: 15000f, delay: 1f);
+        AddWeapon(Soft, soft: 6f, hard: 0f, delay: 1f);
+        AddWeapon(Hard, soft: 2f, hard: 30f, delay: 1f);
+        AddWeapon(Even, soft: 4f, hard: 27f, delay: 1f);
+        AddWeapon(Many, soft: 0f, hard: 25f, delay: 0.25f);
+        AddWeapon(Big, soft: 0f, hard: 50f, delay: 1f);
         Assert.IsTrue(Home.CanBuildInfantry, "setup: the player's homeworld trains squads");
     }
 
     [TestCleanup]
     public void RemoveTestContent()
     {
+        Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
+        foreach (GameScreen screen in Universe.ScreenManager.Screens.ToArray())
+            if (screen != Universe)
+                Universe.ScreenManager.RemoveScreen(screen);
         foreach (string uid in new[] { Soft, Hard, Even, Many, Big })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
         foreach (TroopDesign design in ResourceManager.TroopDesigns.Where(d => d.Name.StartsWith("TEST_Doc")).ToArray())
@@ -77,7 +86,7 @@ public class TroopDoctrineTests : StarDriveTest
         ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
         {
             UID = uid, Name = uid, GroundDamageSoft = soft, GroundDamageHard = hard, HitChance = 50f, FireDelay = delay, GroundCost = 2f,
-            GroundEffectiveRange = 60f, GroundMaxRange = 60f, GroundMount = GroundMount.Infantry, GroundTarget = GroundTarget.Any,
+            GroundEffectiveRange = 60f, GroundMaxRange = 60f, GroundMount = GroundMount.Infantry, GroundTarget = GroundTarget.Units,
         });
     }
 
@@ -89,6 +98,7 @@ public class TroopDoctrineTests : StarDriveTest
             IsPlayerDesign = true, Obsolete = obsolete,
             Gear = wearing?.Gear ?? Empty<string>.Array,
             MoreGear = wearing?.MoreGear ?? Empty<string[]>.Array,
+            Ranges = wearing?.Ranges ?? Empty<string>.Array,
         };
         ResourceManager.AddTroopDesignForTesting(design);
         return design;
@@ -198,11 +208,10 @@ public class TroopDoctrineTests : StarDriveTest
         AddDesign("TEST_DocEven", Marine, Even, wearing: automatic);
 
         AssertEqual(Soft, Player.DoctrinePick(Infantry, vehicles: false).WeaponOf(0), "Infantry: the most against soldiers");
-        AssertEqual("TEST_DocHard", Player.DoctrinePick(Vehicle, vehicles: false).Name, "Vehicle: the most against vehicles");
-        AssertEqual("TEST_DocEven", Player.DoctrinePick(Balanced, vehicles: false).Name, "Balanced: the strongest weaker side (3405)");
+        AssertEqual(Hard, Player.DoctrinePick(Vehicle, vehicles: false).WeaponOf(0), "Vehicle: the most against vehicles");
+        AssertEqual(Even, Player.DoctrinePick(Balanced, vehicles: false).WeaponOf(0), "Balanced: the strongest weaker side (3405)");
         Player.DoctrineStrengths(Player.DoctrinePick(Balanced, vehicles: false), out float soldiers, out float vehicles);
-        Assert.IsTrue(vehicles > 0f && soldiers > vehicles,
-                      "rated against soldiers and against vehicles, a vehicle's reference speed of 10 leaving the weapon less of its chance than a soldier's 5 (3494)");
+        Assert.IsTrue(soldiers > 0f && vehicles > 0f, "rated by its reference fights against soldiers and against vehicles (3769)");
     }
 
     [TestMethod]
@@ -212,10 +221,10 @@ public class TroopDoctrineTests : StarDriveTest
         Player.UnlockEmpireGroundWeapon(Big);
         AddDesign("TEST_DocMany", Marine, Many);
         AddDesign("TEST_DocBig", Marine, Big);
-        Player.SetEnemyVehiclesForTesting(atWar: false, 3000f);
-        AssertEqual(Many, Player.DoctrinePick(Vehicle, vehicles: false).WeaponOf(0), "at peace, the most hard damage");
-        Player.SetEnemyVehiclesForTesting(atWar: true, 3000f);
-        AssertEqual(Big, Player.DoctrinePick(Vehicle, vehicles: false).WeaponOf(0), "at war, the most through the armor met (3380)");
+        AssertEqual(Many, Player.DoctrinePick(Vehicle, vehicles: false).WeaponOf(0), "before it has met any, the most damage through its own vehicles' armor");
+        Player.NoteGroundForceMet(Enemy, MetGroundForce.Vehicles, armor: 22f, resist: 0f);
+        Player.UpdateHeavyTeams();
+        AssertEqual(Big, Player.DoctrinePick(Vehicle, vehicles: false).WeaponOf(0), "at war, the most through the armor of the vehicles met (3380, 3768)");
     }
 
     [TestMethod]
@@ -298,7 +307,7 @@ public class TroopDoctrineTests : StarDriveTest
         UState.Objects.UpdateLists();
         Troop[] before = Home.Troops.GetTroopsOf(Player).ToArray();
         TroopDesign automatic = Player.DoctrinePick(Infantry, vehicles: false);
-        Assert.IsTrue(automatic.IsAutomatic && automatic.WeaponOf(0) == Soft, "setup: Infantry automatic picks the automatic design");
+        Assert.IsTrue(automatic.IsAutomatic, "setup: Infantry automatic picks the automatic design");
 
         Player.ExecuteDoctrine(new TroopDoctrine { Infantry = Enumerable.Repeat(Infantry, 5).ToArray() });
         Assert.IsTrue(Aboard(ship).All(t => t.RefitTo == Empire.AutomaticDesignMark + Marine), "marked by the body for its automatic design");
@@ -440,6 +449,65 @@ public class TroopDoctrineTests : StarDriveTest
         AssertEqual(Tank, item.TroopType, "auto garrison queues the vehicle slot's design");
     }
 
+    Planet AIColonyWithNoSquads()
+    {
+        Planet colony = AddHomeWorldToEmpire(new Vector2(-200_000), Enemy);
+        Enemy.UnlockEmpireTroop(Marine);
+        Enemy.UnlockEmpireTroop(Tank);
+        Enemy.SetHeavyTeamsForTesting(0);
+        foreach (Troop t in colony.Troops.GetTroopsOf(Enemy).ToArray())
+            colony.Troops.TryRemoveTroopToLaunch(t);
+        colony.Construction.ClearQueue();
+        Enemy.UpdateRallyPoints();
+        Assert.IsTrue(Enemy.MilitaryOutposts.Length > 0, "setup: the AI's colony trains troops");
+        return colony;
+    }
+
+    [TestMethod]
+    public void TheAITrainsVehiclesUpToItsGarrisonShareOfTheSquadsOnItsColoniesAndInTheirQueues()
+    {
+        Planet colony = AIColonyWithNoSquads();
+        string kinds = "";
+        for (int i = 0; i < 8; ++i)
+        {
+            TroopDesign next = Enemy.NextPlannedTroopDesign();
+            kinds += Empire.IsVehicleDesign(next) ? "V" : "I";
+            Assert.IsTrue(ResourceManager.TryCreateTroop(next, Enemy, out Troop squad), "setup: the squad");
+            colony.AddTroop(squad);
+        }
+        AssertEqual("IIIVIIIV", kinds, "a vehicle once it keeps them at the Doctrine's garrison share, a quarter, as a garrison does (3923)");
+
+        foreach (Troop t in colony.Troops.GetTroopsOf(Enemy).ToArray())
+            colony.Troops.TryRemoveTroopToLaunch(t);
+        for (int i = 0; i < 3; ++i)
+        {
+            Assert.IsTrue(ResourceManager.TryCreateTroop(Enemy.NextPlannedTroopDesign(), Enemy, out Troop soldiers), "setup: a soldier squad");
+            colony.AddTroop(soldiers);
+        }
+        Assert.IsTrue(Empire.IsVehicleDesign(Enemy.NextPlannedTroopDesign()), "setup: three soldier squads call for a vehicle");
+        colony.Construction.Enqueue(ResourceManager.GetTroopTemplate(Tank), QueueItemType.Troop);
+        Assert.IsFalse(Empire.IsVehicleDesign(Enemy.NextPlannedTroopDesign()), "a vehicle in its colonies' queues counts too");
+    }
+
+    [TestMethod]
+    public void TheAIsTroopPlannerQueuesTheBodyOfItsNextPlannedDesign()
+    {
+        Planet colony = AIColonyWithNoSquads();
+        for (int i = 0; i < 3; ++i)
+        {
+            Assert.IsTrue(ResourceManager.TryCreateTroop(Enemy.NextPlannedTroopDesign(), Enemy, out Troop soldiers), "setup: a soldier squad");
+            colony.AddTroop(soldiers);
+        }
+        TroopDesign planned = Enemy.NextPlannedTroopDesign();
+        Assert.IsTrue(Empire.IsVehicleDesign(planned), "setup: the next planned squad is a vehicle");
+        Assert.AreNotEqual(ResourceManager.GetTroopTemplatesFor(Enemy)[0].Name, planned.Troop, "setup: not the cheapest body");
+        MethodInfo planner = typeof(EmpireAI).GetMethod("RunGroundPlanner", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(planner, "setup: the AI's troop planner");
+        planner.Invoke(Enemy.AI, null);
+        Assert.IsTrue(colony.ConstructionQueue.Any(q => q.isTroop && q.TroopType == planned.Troop),
+                      "the planner trains the vehicle, where it trained the cheapest body while short of troops (3923)");
+    }
+
     [TestMethod]
     public void TheDoctrineIsSavedWithTheEmpire()
     {
@@ -544,5 +612,97 @@ public class TroopDoctrineTests : StarDriveTest
         screen.CancelButtonForTesting.OnClick(screen.CancelButtonForTesting);
         AssertEqual(Balanced, screen.EditedForTesting.GarrisonInfantry, "Cancel drops a change not executed");
         screen.ExitScreen();
+    }
+
+    TroopDoctrineScreen OpenDoctrinePage()
+    {
+        var armory = new ArmoryScreen(Universe, null);
+        armory.LoadContent();
+        UIButton tab = armory.PageTabForTesting(ArmoryPage.TroopDoctrine);
+        tab.OnClick(tab);
+        TroopDoctrineScreen screen = Universe.ScreenManager.FindScreen<TroopDoctrineScreen>();
+        Assert.IsNotNull(screen, "setup: the Troop Doctrine page is open");
+        screen.Update(1f / 60f);
+        return screen;
+    }
+
+    [TestMethod]
+    public void TheResolveTabsSlidersSetEachKindsShareForAttackingAndDefending()
+    {
+        TroopDoctrineScreen screen = OpenDoctrinePage();
+        FloatSlider attacking = screen.ResolveSliderForTesting(GroundMount.GroundVehicle, defending: false);
+        FloatSlider defending = screen.ResolveSliderForTesting(GroundMount.GroundVehicle, defending: true);
+        Assert.IsFalse(attacking.Visible, "the sliders show on the Resolve tab only");
+
+        screen.SlotsPanelForTesting.SelectedIndex = TroopDoctrineScreen.ResolveTab;
+        Assert.IsTrue(attacking.Visible && defending.Visible, "the Resolve tab shows them (3602, 3643)");
+        attacking.AbsoluteValue = 0.4f;
+        AssertEqual(40, screen.EditedForTesting.AttackVehiclesPercent, "a slider sets its kind's share for its side");
+        AssertEqual(TroopDoctrine.DefaultResolvePercent, screen.EditedForTesting.DefendVehiclesPercent, "and no other");
+        Assert.IsTrue(screen.HasUnexecutedChanges, "a change to execute");
+        Assert.IsTrue(screen.StatsListForTesting.AllEntries.Any(e => e.NoteForTesting == Localizer.Token(GameText.ResolveRefitsNothing)),
+                      "the Statistics say the shares refit nothing (3645)");
+        Assert.IsTrue(ResourceManager.GetTroopTemplate(TroopDoctrineScreen.KindPictureBody(Player, GroundMount.Airborne), out Troop airborne)
+                      && screen.KindPictureForTesting(GroundMount.Airborne)?.Name == airborne.IconTexture.Name, "the tab shows the race's own pictures (3644)");
+
+        ScrollList<DoctrineDesignItem> list = screen.DesignPanelForTesting.List;
+        var flat = new Array<ScrollListItemBase>();
+        foreach (DoctrineDesignItem e in list.AllEntries)
+            e.GetFlattenedVisibleExpandedEntries(flat);
+        string[] infantry = screen.EditedForTesting.Infantry.ToArray();
+        list.OnItemDoubleClicked(flat.OfType<DoctrineDesignItem>().First(e => e.Setting == Vehicle));
+        CollectionAssert.AreEqual(infantry, screen.EditedForTesting.Infantry, "a design double-clicked on the Resolve tab fills no slot");
+        list.OnItemClicked(flat.OfType<DoctrineDesignItem>().First(e => e.Setting == Vehicle));
+        Assert.IsNull(screen.HeldItemForTesting, "nor is one picked up there, with no slot to drop it in");
+
+        defending.AbsoluteValue = 0f;
+        AssertEqual(Localizer.Token(GameText.ResolveNever), defending.StyledValue, "0% reads Never");
+        defending.AbsoluteValue = TroopDoctrine.ResolvePercentStep / 100f;
+        AssertEqual("5%", defending.StyledValue, "the next step reads as a share, with no leading zero (3651)");
+
+        screen.CancelButtonForTesting.OnClick(screen.CancelButtonForTesting);
+        AssertEqual(0.001f, TroopDoctrine.DefaultResolvePercent / 100f, attacking.AbsoluteValue, "Cancel puts the sliders back");
+
+        attacking.AbsoluteValue = 0.4f;
+        screen.ExecuteButtonForTesting.OnClick(screen.ExecuteButtonForTesting);
+        Universe.InvokePendingSimThreadActions();
+        AssertEqual(40, Player.CurrentDoctrine().AttackVehiclesPercent, "Execute makes the share the Doctrine's");
+        screen.ExitScreen();
+    }
+
+    [TestMethod]
+    public void TheResolveTabShowsTheRacesOwnSoldierVehicleAndAirborneUnit()
+    {
+        GroundMount[] kinds = { GroundMount.Infantry, GroundMount.GroundVehicle, GroundMount.Airborne };
+        string[] OfKind(GroundMount kind) => ResourceManager.TroopTypes.Where(t => ResourceManager.GetTroopTemplate(t, out Troop b) && b.MountKind == kind).ToArray();
+        string[] own = kinds.Select(k => OfKind(k).Last()).ToArray();
+        var tech = new Technology { UID = "TEST_ResolvePictures" };
+        foreach (GroundMount kind in kinds)
+        {
+            string shared = OfKind(kind).First();
+            Assert.AreNotEqual(shared, OfKind(kind).Last(), $"setup: two bodies of kind {kind}");
+            tech.TroopsUnlocked.Add(new Technology.UnlockedTroop { Name = shared, Type = "ALL" });
+        }
+        for (int i = 0; i < own.Length; ++i)
+            tech.TroopsUnlocked.Add(new Technology.UnlockedTroop { Name = own[i], Type = "TEST_Race" });
+
+        string race = Player.data.Traits.ShipType;
+        ResourceManager.TechTree[tech.UID] = tech;
+        try
+        {
+            Player.data.Traits.ShipType = "TEST_Race";
+            CollectionAssert.AreEqual(own, kinds.Select(k => TroopDoctrineScreen.KindPictureBody(Player, k)).ToArray(),
+                                      "the race's own bodies, unlocked for it alone, not one unlocked for every race (3644)");
+
+            Player.data.Traits.ShipType = "TEST_NoSuchRace";
+            CollectionAssert.AreEqual(new[] { "Space Marine", "Federation Battle Tank", "Opteris Beetle Gunship" },
+                                      kinds.Select(k => TroopDoctrineScreen.KindPictureBody(Player, k)).ToArray(),
+                                      "a race with none of its own gets these");
+        }
+        finally
+        {
+            Player.data.Traits.ShipType = race;
+            ResourceManager.TechTree.Remove(tech.UID);
+        }
     }
 }

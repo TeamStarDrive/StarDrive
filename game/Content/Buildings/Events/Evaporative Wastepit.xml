@@ -3,7 +3,7 @@
   <Icon>Geothermal_spring</Icon>
   
   <IsCommodity>true</IsCommodity>
-  <GroundHP>600</GroundHP>
+  <GroundHP>1200</GroundHP>
   <CannotBeBombed>true</CannotBeBombed>
   <MaxFertilityOnBuild>-0.2</MaxFertilityOnBuild>
   <Scrappable>false</Scrappable>

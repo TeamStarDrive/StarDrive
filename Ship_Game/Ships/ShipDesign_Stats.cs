@@ -27,6 +27,11 @@ public partial class ShipDesign
     public bool IsFreighter         { get; private set; }
     public bool IsResearchStation   { get; private set; }
     public bool IsMiningStation     { get; private set; }
+    public bool IsHabitat           { get; private set; } // never a shipyard, research or mining station
+    public float HabitatMaxPopIncrease { get; private set; }
+    public float HabitatFood     { get; private set; }
+    public float HabitatCredits  { get; private set; }
+    public float HabitatResearch { get; private set; }
     public bool IsSalvageStation    { get; private set; }
     // the one fixed platform design a salvage ship's constructor builds beside a derelict, which the player never designs, builds, orders or refits
     public const string SalvagePlatformName = "Salvage Platform";
@@ -90,6 +95,8 @@ public partial class ShipDesign
         int numBuildingsDeployed = 0;
         float baseResearchPerTurn = 0;
         float baseProcessingPerTurn = 0;
+        float habitatPopIncrease = 0;
+        float habitatFood = 0, habitatCredits = 0, habitatResearch = 0;
         byte numConstructionModules = 0;
         byte numSalvageModules = 0;
 
@@ -120,6 +127,10 @@ public partial class ShipDesign
             baseOrdnanceMax += m.OrdinanceCapacity;
             baseResearchPerTurn += m.ResearchPerTurn;
             baseProcessingPerTurn += m.Refining;
+            habitatPopIncrease += Math.Max(0f, m.MaxPopIncrease);
+            habitatFood        += Math.Max(0f, m.PlusFlatFoodAmount);
+            habitatCredits     += Math.Max(0f, m.Income);
+            habitatResearch    += Math.Max(0f, m.PlusFlatResearchAmount);
 
             if (m.ModuleType == ShipModuleType.Construction)
                 numConstructionModules++;
@@ -194,6 +205,15 @@ public partial class ShipDesign
         IsCandidateForTradingBuild = IsFreighter && !IsConstructor;
         IsResearchStation = IsPlatformOrStation && BaseResearchPerTurn > 0;
         IsMiningStation   = IsPlatformOrStation && BaseRefiningPerTurn > 0;
+        bool hasHabitatModule = habitatPopIncrease > 0 || habitatFood > 0 || habitatCredits > 0 || habitatResearch > 0;
+        bool otherKindOfStation = IsShipyard || IsResearchStation || IsMiningStation;
+        IsHabitat             = IsPlatformOrStation && !otherKindOfStation && hasHabitatModule;
+        HabitatMaxPopIncrease = IsHabitat ? habitatPopIncrease : 0;
+        HabitatFood           = IsHabitat ? habitatFood : 0;
+        HabitatCredits        = IsHabitat ? habitatCredits : 0;
+        HabitatResearch       = IsHabitat ? habitatResearch : 0;
+        if (otherKindOfStation && hasHabitatModule)
+            Log.Warning($"ShipDesign '{Name}' is a shipyard, research or mining station with a habitat module - it never counts as a habitat");
         IsDysonSwarmController  = Name == DysonSwarm.DysonSwarmControllerName;
 
         // after the role, which decides whether it is stationary

@@ -11,9 +11,10 @@ namespace UnitTests.Troops;
 
 /// <summary>
 /// A troop is a squad of soldiers: its troop type's TeamCount teams, 3 when the XML leaves it out, of 4 soldiers or
-/// creatures or of 1 vehicle (3471, 3472), each with its type's UnitHP: 20 for a soldier, 200 for a ground vehicle and
-/// 120 for an airborne one when the XML gives none. The tests pin the Space Marine at 10 HP. HP is the living soldiers'
-/// total; damage and healing given in strength points come as 10 HP each. Damage goes to the weakest living soldier
+/// creatures or of 1 vehicle (3471, 3472), each with its type's UnitHP: 40 for a soldier, 400 for a ground vehicle and
+/// 240 for an airborne one when the XML gives none (3901), times the HP scale (3905). The tests pin the Space Marine at
+/// one strength point of HP. HP is the living soldiers' total; damage and healing given in strength points come as 20 HP
+/// each, times the HP scale (3904). Damage goes to the weakest living soldier
 /// first, so soldiers fall one at a time; healing tops up the wounded, then brings fallen soldiers back one at a time.
 /// Each level adds 5% to every soldier's max HP. Soldiers and their HP are saved.
 /// </summary>
@@ -33,13 +34,14 @@ public class TroopUnitTests : StarDriveTest
         Homeworld = AddHomeWorldToEmpire(new Vector2(200_000), Player);
         MarineType = ResourceManager.GetTroopTemplate("Space Marine");
         MarineHP = MarineType.UnitHP;
-        MarineType.UnitHP = 10f;
+        MarineType.UnitHP = P;
     }
 
     [TestCleanup]
     public void RestoreTheMarine() => MarineType.UnitHP = MarineHP;
 
     const int InfantryUnits = 12;
+    static float P => Troop.HPPerStrength;
 
     static float[] HPs(Troop troop) => troop.Units.Select(u => u.HP).ToArray();
 
@@ -67,16 +69,53 @@ public class TroopUnitTests : StarDriveTest
     public void ANewSquadHasItsTypesTeamsEachSoldierWithItsTypesUnitHP()
     {
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
-        AssertHPs(marine, Squad(10f), "Space Marine, TeamCount 3 in its XML: three teams of four, each soldier with its type's HP");
+        AssertHPs(marine, Squad(P), "Space Marine, TeamCount 3 in its XML: three teams of four, each soldier with its type's HP");
         Assert.IsTrue(marine.IsHealthFull, "a new squad is at full health");
 
         Troop wyvern = ResourceManager.CreateTroop("Wyvern", Player);
         float wyvernHP = ResourceManager.GetTroopTemplate("Wyvern").UnitHP;
         AssertHPs(wyvern, Enumerable.Repeat(wyvernHP, 12).ToArray(), "Wyvern, TeamCount 3 in its XML: twelve creatures in teams of four (3472)");
 
-        AssertEqual(0.001f, Troop.DefaultSoldierHP, MarineHP, "a soldier whose XML gives no UnitHP has 20 (3471)");
-        AssertEqual(0.001f, Troop.DefaultVehicleHP, ResourceManager.GetTroopTemplate("Spider Tank").UnitHP, "a ground vehicle 200");
-        AssertEqual(0.001f, Troop.DefaultAirborneHP, ResourceManager.GetTroopTemplate("Federation Gunship").UnitHP, "an airborne vehicle 120");
+        AssertEqual(0.001f, Troop.DefaultSoldierHP * Troop.HPScale, BodyHP(TargetType.Soft, airborne: false),
+                    "a soldier whose XML gives no UnitHP has 40 times the HP scale (3471, 3901)");
+        AssertEqual(0.001f, Troop.DefaultVehicleHP * Troop.HPScale, BodyHP(TargetType.Hard, airborne: false), "a ground vehicle 400");
+        AssertEqual(0.001f, Troop.DefaultAirborneHP * Troop.HPScale, BodyHP(TargetType.Hard, airborne: true), "an airborne vehicle 240");
+    }
+
+    static float BodyHP(TargetType kind, bool airborne)
+    {
+        var body = new Troop { TargetType = kind, Airborne = airborne };
+        ResourceManager.SetGroundHP(body);
+        return body.UnitHP;
+    }
+
+    [TestMethod]
+    public void TheHPScaleIsTheGlobalsGroundHPScaleAndNeverUnderATenth()
+    {
+        GamePlayGlobals globals = GlobalStats.Defaults;
+        float scale = globals.GroundHPScale;
+        try
+        {
+            globals.GroundHPScale = 3f;
+            AssertEqual(0.001f, 3f, Troop.HPScale, "the HP scale is Globals.yaml's GroundHPScale (3905)");
+            AssertEqual(0.001f, 3f * Troop.BaseHPPerStrength, Troop.HPPerStrength, "and a strength point follows it");
+            var body = new Troop { TargetType = TargetType.Soft, UnitHP = 50f };
+            ResourceManager.SetGroundHP(body);
+            AssertEqual(0.001f, 150f, body.UnitHP, "a body's UnitHP as it loads");
+            var piece = new GroundGear { ShieldPowerMax = 10f, ShieldRechargeRate = 1f, ShieldRechargeCombatRate = 2f, HealPerSecond = 0.5f };
+            ResourceManager.ScaleGroundHP(piece);
+            Assert.IsTrue(piece.ShieldPowerMax == 30f && piece.ShieldRechargeRate == 3f && piece.ShieldRechargeCombatRate == 6f
+                          && piece.HealPerSecond == 1.5f, "a piece's shield, its recharge and its healing");
+            var building = new Building { GroundHP = 100f };
+            ResourceManager.ScaleGroundHP(building);
+            AssertEqual(0.001f, 300f, building.GroundHP, "and a building's GroundHP");
+            globals.GroundHPScale = 0f;
+            AssertEqual(0.001f, Troop.LeastHPScale, Troop.HPScale, "one under 0.1 is 0.1");
+        }
+        finally
+        {
+            globals.GroundHPScale = scale;
+        }
     }
 
     [TestMethod]
@@ -87,11 +126,11 @@ public class TroopUnitTests : StarDriveTest
         marine.DamageTroop(2.5f, Homeworld, out bool dead);
 
         Assert.IsFalse(dead, "the squad lives on");
-        AssertHPs(marine, Squad(10f, 0f, 0f, 5f), "after 2.5 damage");
+        AssertHPs(marine, Squad(P, 0f, 0f, P / 2f), "after 2.5 strength points of damage");
         Assert.AreEqual(10, marine.Units.Count(u => u.Alive), "two soldiers fell");
 
         marine.DamageTroop(0.5f, Homeworld, out _);
-        AssertHPs(marine, Squad(10f, 0f, 0f, 0f), "the wounded soldier takes the next hit");
+        AssertHPs(marine, Squad(P, 0f, 0f, 0f), "the wounded soldier takes the next hit");
     }
 
     [TestMethod]
@@ -126,16 +165,16 @@ public class TroopUnitTests : StarDriveTest
     {
         Troop marine = Marine();
         marine.DamageTroop(2.5f, Homeworld, out _);
-        AssertHPs(marine, Squad(10f, 0f, 0f, 5f), "setup: two fell, one wounded");
+        AssertHPs(marine, Squad(P, 0f, 0f, P / 2f), "setup: two fell, one wounded");
 
         marine.HealTroop(0.5f);
-        AssertHPs(marine, Squad(10f, 0f, 0f), "the wounded soldier heals first");
+        AssertHPs(marine, Squad(P, 0f, 0f), "the wounded soldier heals first");
 
         marine.HealTroop(1.5f);
-        AssertHPs(marine, Squad(10f, 5f), "then a fallen soldier comes back, then the next");
+        AssertHPs(marine, Squad(P, P / 2f), "then a fallen soldier comes back, then the next");
 
         marine.HealTroop(100f);
-        AssertHPs(marine, Squad(10f), "healing stops at full");
+        AssertHPs(marine, Squad(P), "healing stops at full");
         Assert.IsTrue(marine.IsHealthFull, "the squad is full again");
     }
 
@@ -145,8 +184,8 @@ public class TroopUnitTests : StarDriveTest
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
         marine.Level = 4;
 
-        AssertEqual(0.001f, 12f, marine.UnitMaxHP, "level 4: +20%");
-        AssertEqual(0.001f, 144f, marine.MaxHP, "twelve soldiers of 12");
+        AssertEqual(0.001f, 1.2f * P, marine.UnitMaxHP, "level 4: +20%");
+        AssertEqual(0.001f, InfantryUnits * 1.2f * P, marine.MaxHP, "twelve soldiers of that");
         Assert.IsTrue(marine.IsWounded, "a level gained raises the max, not the HP");
     }
 
@@ -158,7 +197,7 @@ public class TroopUnitTests : StarDriveTest
         Troop marine = ResourceManager.CreateTroop("Space Marine", Player);
 
         AssertEqual(2, marine.Level, "setup: the troop starts at the empire's minimum level");
-        AssertHPs(marine, Squad(11f), "every soldier full at level 2");
+        AssertHPs(marine, Squad(1.1f * P), "every soldier full at level 2");
         Assert.IsTrue(marine.IsHealthFull, "the new troop is at full health");
     }
 
@@ -176,6 +215,6 @@ public class TroopUnitTests : StarDriveTest
         Planet planet = loaded.UState.GetPlanet(Homeworld.Id);
         Troop[] wounded = planet.Troops.GetTroopsOf(loaded.UState.Player).Where(t => t.IsWounded).ToArray();
         Assert.AreEqual(1, wounded.Length, "setup: the wounded marine is on the loaded planet");
-        AssertHPs(wounded[0], Squad(10f, 0f, 0f, 5f), "after the load");
+        AssertHPs(wounded[0], Squad(P, 0f, 0f, P / 2f), "after the load");
     }
 }

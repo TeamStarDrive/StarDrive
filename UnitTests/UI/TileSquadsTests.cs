@@ -289,6 +289,7 @@ public class TileSquadsTests : StarDriveTest
         Assert.IsFalse(Homeworld.Troops.Contains(marine), "a right click on the squad launches it");
         Assert.IsNotNull(marine.HostShip, "into orbit");
         Assert.IsNull(marine.ShownTile, "and it forgets its tile, to take a free spot at random when it lands again");
+        Assert.IsFalse(screen.IsExiting, "and the combat screen stays open, as a right click elsewhere on it closes it");
     }
 
     [TestMethod]

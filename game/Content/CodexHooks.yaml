@@ -210,6 +210,7 @@ IndicatesAShipsExperienceLevel2: warfare_ship_experience
 ThisShowsTheHangarStatus: warfare_fighter_bays
 AllowBoardingTip: warfare_capturing_ships
 GroupAllowBoardingTip: warfare_capturing_ships
+IntrudersTip: warfare_boarding_fight
 OpensAMenuAllowingYou: refit_and_scrap_refitting
 OrdersTheShipToReturn: refit_and_scrap_scrapping
 DismantleOrbitalTip: refit_and_scrap_dismantling
@@ -221,13 +222,14 @@ IndicatesThatSpaceCombatIs: warfare_combat_basics
 IndicatesThatGroundCombatIs: ground_combat_battle
 IndicatesThisTroopsExperienceLevel: ground_combat_squads
 TroopStrengthTip: ground_combat_squads
-TroopWeaponTip: ground_combat_squads
-TroopDamagePerSecondTip: ground_combat_squads
-TroopArmorTip: ground_combat_squads
-TroopShieldTip: ground_combat_squads
+TroopWeaponTip: ground_combat_weapons
+TroopDamagePerSecondTip: ground_combat_weapons
+TroopArmorTip: ground_combat_weapons
+TroopShieldTip: ground_combat_weapons
 TroopUnitsTip: ground_combat_squads
 IndicatesThisColonysTotalStrength: ground_combat_taking
 LandAllTroopsListedIn: ground_combat_landing
+TroopsLandOnlyWhereAtWar: ground_combat_landing
 OrdersAllBombequippedShipsIn: ground_combat_bombardment
 
 # Diplomacy
@@ -289,7 +291,18 @@ OrdersThisShipToExplore: expansion_scouting
 IndicatesThatHostileForcesWere: expansion_scouting
 IndicatesThatAnAnomalyWas: expansion_scouting
 IndicatesThatAnAnomalyHas: expansion_scouting
-OpenTheGroundAssaultView: ground_combat_battle
+OpenTheGroundAssaultView: ground_combat_tactical_view
+LandSquadTip: ground_combat_landing
+LaunchSquadTip: ground_combat_tactical_view
+BombardShipTip: ground_combat_bombardment
+FoldAssetsTip: ground_combat_tactical_view
+UnfoldAssetsTip: ground_combat_tactical_view
+CloseInTeamTip: ground_combat_fighting
+BalancedAutomaticTip: ground_combat_building_weapons
+InfantryAutomaticTip: ground_combat_building_weapons
+VehicleAutomaticTip: ground_combat_building_weapons
+ResolveAttackingTip: ground_combat_resolve
+ResolveDefendingTip: ground_combat_resolve
 ButtonBuildCapitalTip: economy_the_colony_screen
 
 # Bucket 4: the ship design screen
@@ -414,7 +427,7 @@ IndicatesTheDelayBetweenTransports: warfare_ordnance
 IndicatesTheRangeOfThis: warfare_ordnance
 IndicatesThePowerUsedBy: warfare_ordnance
 IndicatesTheNumberOfTroops4: warfare_capturing_ships
-IndicatesTheCombatStrengthAdded: warfare_capturing_ships
+IndicatesTheCombatStrengthAdded: warfare_boarding_fight
 IndicatesTheNumberOfTroops2: ground_combat_landing
 IndicatesTheNumberOfTroops3: ground_combat_landing
 TT_TroopCapacity: ground_combat_landing
@@ -501,3 +514,48 @@ SystemSalvageProductionTip: warfare_derelicts
 
 # Salvage platform panel
 SalvageHoldTip: derelicts_salvaging
+
+# Orbital habitats: the ship designer's habitat stats
+HabitatPopulationTip: expansion_orbital_habitats
+HabitatFoodTip: expansion_orbital_habitats
+HabitatCreditsTip: expansion_orbital_habitats
+HabitatResearchTip: expansion_orbital_habitats
+
+# Air defense: the planet panel's intercept chance
+EveryTroopInvadingThisPlanet: ground_combat_air_defense
+
+# The ship designer's bomb bay panel
+BombSoldierDamageTip: ground_combat_bombardment
+BombVehicleDamageTip: ground_combat_bombardment
+BombBurstRadiusTip: ground_combat_bombardment
+BombPopulationKilledTip: ground_combat_bombardment
+BombPlanetDamageTip: ground_combat_bombardment
+
+# The Armory
+OpensTheArmory: ground_combat_armory
+TroopDesignsTip: ground_combat_troop_designs
+NewTroopDesignTip: ground_combat_troop_designs
+DeleteTroopDesignTip: ground_combat_troop_designs
+SquadColorTip: ground_combat_troop_designs
+SquadColorEmpireTip: ground_combat_troop_designs
+SquadColorOriginalTip: ground_combat_troop_designs
+RefitSquadsTip: ground_combat_troop_designs
+DefaultForAutomaticBuildsTip: ground_combat_troop_designs
+CopyToAllTeamsTip: ground_combat_troop_designs
+CopyToAllVehiclesTip: ground_combat_troop_designs
+ClearTroopTeamTip: ground_combat_troop_designs
+ClearVehicleTip: ground_combat_troop_designs
+OpenBuildingWeaponsTip: ground_combat_building_weapons
+BuildingWeaponSlotTip: ground_combat_building_weapons
+CancelBuildingSwitchTip: ground_combat_building_weapons
+OpenTroopDoctrineTip: ground_combat_troop_doctrine
+DoctrineSlotTip: ground_combat_troop_doctrine
+DoctrineBalancedTip: ground_combat_troop_doctrine
+DoctrineInfantryTip: ground_combat_troop_doctrine
+DoctrineVehicleTip: ground_combat_troop_doctrine
+CancelDoctrineTip: ground_combat_troop_doctrine
+
+# Boarding and the remaining ground combat tooltips
+IntrudersGridTip: warfare_boarding_fight
+IndicatesThisShipsCurrentDefense: warfare_boarding_fight
+TroopAirborneTip: ground_combat_squads

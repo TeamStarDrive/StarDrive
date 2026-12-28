@@ -2,10 +2,11 @@
 <GroundGear>
   <UID>Heavy Vehicle Shield</UID>
   <NameIndex>7502</NameIndex>
+  <DescriptionIndex>7717</DescriptionIndex>
   <Group>Shield</Group>
   <GroundMount>VA</GroundMount>
-  <ShieldPowerMax>80</ShieldPowerMax>
-  <ShieldRechargeRate>5</ShieldRechargeRate>
+  <ShieldPowerMax>160</ShieldPowerMax>
+  <ShieldRechargeRate>10</ShieldRechargeRate>
   <ShieldRechargeDelay>4</ShieldRechargeDelay>
   <GroundSpeed>-2</GroundSpeed>
   <GroundCost>10</GroundCost>

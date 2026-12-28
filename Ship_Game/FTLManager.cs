@@ -103,7 +103,7 @@ namespace Ship_Game
                 Vector2d pos  = screen.ProjectToScreenPosition(WorldPos);
                 Vector2d edge = screen.ProjectToScreenPosition(WorldPos + new Vector3(flashSize, 0, 0));
 
-                double relSizeOnScreen = (edge.X - pos.X) / screen.Width;
+                double relSizeOnScreen = (edge.X - pos.X) / GameBase.ScreenWidth;
                 float sizeScaleOnScreen = (float)(Scale * relSizeOnScreen);
 
                 Color color = FTL.Color;

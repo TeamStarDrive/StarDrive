@@ -5,14 +5,15 @@
 
   <UID>Magrail Rifle</UID>
   <NameIndex>7319</NameIndex>
+  <GroundDescriptionIndex>7682</GroundDescriptionIndex>
   <GroundDamageSoft>10</GroundDamageSoft>
   <GroundDamageHard>22</GroundDamageHard>
   <HitChance>55</HitChance>
   <CritChance>5</CritChance>
   <FireDelay>1</FireDelay>
   <GroundTarget>Units</GroundTarget>
-  <GroundEffectiveRange>25</GroundEffectiveRange>
-  <GroundMaxRange>50</GroundMaxRange>
+  <GroundEffectiveRange>30</GroundEffectiveRange>
+  <GroundMaxRange>60</GroundMaxRange>
   <GroundArmorPiercing>3</GroundArmorPiercing>
   <GroundSpeed>-0.25</GroundSpeed>
   <GroundCost>6</GroundCost>

@@ -5,12 +5,13 @@
 
   <UID>Photon Cannon</UID>
   <NameIndex>7323</NameIndex>
-  <GroundDamageSoft>20</GroundDamageSoft>
-  <GroundDamageHard>69</GroundDamageHard>
+  <GroundDescriptionIndex>7696</GroundDescriptionIndex>
+  <GroundDamageSoft>40</GroundDamageSoft>
+  <GroundDamageHard>80</GroundDamageHard>
   <HitChance>60</HitChance>
   <CritChance>5</CritChance>
-  <FireDelay>5</FireDelay>
-  <GroundTarget>Buildings</GroundTarget>
+  <FireDelay>3</FireDelay>
+  <ExplosionRadius>7</ExplosionRadius>
   <GroundEffectiveRange>30</GroundEffectiveRange>
   <GroundMaxRange>70</GroundMaxRange>
   <GroundSpeed>-2</GroundSpeed>

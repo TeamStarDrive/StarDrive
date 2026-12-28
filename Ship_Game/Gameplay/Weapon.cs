@@ -487,8 +487,13 @@ namespace Ship_Game.Gameplay
             // Reasons for this weapon not to choose a new target
             return TargetChangeReady // ready to change targets
                 && !IsRepairDrone // TODO: is this correct?
-                && (IsPureTractor || !IsTargetAliveAndInRange(FireTarget)); // a tractor picks again at every shot
+                && (IsPureTractor // a tractor picks again at every shot
+                    || !IsTargetAliveAndInRange(FireTarget)
+                    || (ChainLightning && !CanChainStrikeTarget(FireTarget)));
         }
+
+        bool CanChainStrikeTarget(GameObject target)
+            => (target as Ship ?? (target as ShipModule)?.GetParent()) is { } ship && CanChainStrike(ship, Owner.Loyalty);
 
         // a beam that only pulls, never damages
         bool IsPureTractor => TractorDamage > 0f && DamageAmount < 1f;
@@ -561,7 +566,8 @@ namespace Ship_Game.Gameplay
                 newTargetShip = ShipToPull(mainTarget, potentialTargets);
             }
             // prefer our main target:
-            else if (IsTargetAliveAndInRange(mainTarget) && TargetValid(mainTarget))
+            else if (IsTargetAliveAndInRange(mainTarget) && TargetValid(mainTarget)
+                     && (!ChainLightning || CanChainStrikeTarget(mainTarget)))
             {
                 newTargetShip = mainTarget;
             }
@@ -572,7 +578,8 @@ namespace Ship_Game.Gameplay
                 for (int i = 0; i < potentialTargets.Length && i < maxTracking; ++i)
                 {
                     Ship potentialTarget = potentialTargets[i];
-                    if (TargetValid(potentialTarget) && IsTargetAliveAndInRange(potentialTarget))
+                    if (TargetValid(potentialTarget) && IsTargetAliveAndInRange(potentialTarget)
+                        && (!ChainLightning || CanChainStrikeTarget(potentialTarget)))
                     {
                         newTargetShip = potentialTarget;
                         break;
@@ -602,6 +609,10 @@ namespace Ship_Game.Gameplay
 
         bool FireBeam(Vector2 source, Vector2 destination, GameObject target = null)
         {
+            // chain lightning locks on a ship it may strike; it never fires at a point or at missiles
+            if (ChainLightning && !CanChainStrikeTarget(target))
+                return false;
+
             destination = ProjectedBeamPoint(source, destination, target);
             if (!Owner.IsInsideFiringArc(this, destination))
                 return false;
@@ -609,7 +620,10 @@ namespace Ship_Game.Gameplay
             PrepareToFire();
 
             // NOTE: beam is automatically added to this.Owner.Universe
-            var _ = new Beam(Owner.Universe.CreateId(), this, source, destination, target);
+            if (ChainLightning)
+                _ = new ChainBeam(Owner.Universe.CreateId(), this, source, destination, target);
+            else
+                _ = new Beam(Owner.Universe.CreateId(), this, source, destination, target);
             return true;
         }
 
@@ -784,6 +798,17 @@ namespace Ship_Game.Gameplay
                 default: return true;
             }
         }
+
+        // Whether a missile of this weapon fired by `attacker` may retarget `ship`
+        public bool CanStrikeShip(Ship ship, Empire attacker)
+            => IsThereToStrike(ship) && attacker.IsEmpireAttackable(ship.Loyalty);
+
+        // Whether a chain lightning bolt or jump may strike `ship`: the per-ship rules apply, as in target scans
+        public bool CanChainStrike(Ship ship, Empire attacker)
+            => IsThereToStrike(ship) && attacker.IsEmpireAttackable(ship.Loyalty, ship);
+
+        bool IsThereToStrike(Ship ship)
+            => ship.Active && !ship.Dying && !ship.IsInWarp && !ship.IsLaunchingOrLanding && ShipTargetValid(ship);
 
         public void Dispose()
         {

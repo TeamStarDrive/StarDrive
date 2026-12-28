@@ -16,7 +16,9 @@ namespace Ship_Game
         [StarData] public Array<string> ObsoletePremadeTroopDesigns = new();
 
         sealed record AutomaticTroopDesigns(string[] Unlocked, string[] Gear, int BonusVersion, int HeavyTeams, int Bodies, float AirShare,
-                                            Map<string, TroopDesign> Designs, Map<string, TroopDesign> Chosen);
+                                            object Ratings, bool On, Array<string> Obsolete, Map<string, TroopDesign> Designs, Map<string, TroopDesign> Chosen);
+
+        public static bool AutomaticTroopDesignsOn = false;
 
         AutomaticTroopDesigns Automatic;
 
@@ -35,9 +37,9 @@ namespace Ship_Game
             if (IsFaction)
                 return;
             bool atWar = false;
-            int armored = 0, all = 0, vehicles = 0, airborne = 0;
-            float vehicleArmor = 0f;
-            float vehicleResist = 0f;
+            int armored = 0, all = 0, vehicles = 0, airborne = 0, soldiers = 0;
+            float vehicleArmor = 0f, vehicleResist = 0f, vehicleShield = 0f;
+            float soldierArmor = 0f, soldierResist = 0f, soldierShield = 0f;
             IReadOnlyList<Empire> empires = Universe.Empires;
             lock (GroundForcesMet)
             {
@@ -53,13 +55,20 @@ namespace Ship_Game
                         GroundForceMet met = memory.Met[m];
                         ++all;
                         if (met.Kind == MetGroundForce.Soldiers)
+                        {
+                            ++soldiers;
+                            soldierArmor += met.Armor;
+                            soldierResist += met.Resist;
+                            soldierShield += met.Shield;
                             continue;
+                        }
                         ++armored;
                         if (met.Kind == MetGroundForce.Vehicles)
                         {
                             ++vehicles;
                             vehicleArmor += met.Armor;
                             vehicleResist += met.Resist;
+                            vehicleShield += met.Shield;
                             if (met.Airborne)
                                 ++airborne;
                         }
@@ -68,7 +77,12 @@ namespace Ship_Game
             }
             HeavyTeamsWanted = HeavyTeamsFor(atWar, armored, all);
             SetEnemyVehicles(atWar, vehicles, vehicleArmor, vehicleResist, airborne);
+            EnemyDefenses = new MetDefenses(soldiers > 0, AverageOf(soldierArmor, soldiers, 2f), AverageOf(soldierResist, soldiers, 1f),
+                                            AverageOf(soldierShield, soldiers, 1f), vehicles > 0, AverageOf(vehicleArmor, vehicles, 2f),
+                                            AverageOf(vehicleResist, vehicles, 1f), AverageOf(vehicleShield, vehicles, 1f));
         }
+
+        static float AverageOf(float total, int count, float per) => count > 0 ? (float)System.Math.Round(total / count * per) / per : 0f;
 
         EnemyGroundForcesMet GroundForcesMetBy(Empire enemy)
         {
@@ -78,7 +92,7 @@ namespace Ship_Game
             return null;
         }
 
-        public void NoteGroundForceMet(Empire enemy, MetGroundForce kind, float armor, float resist, bool airborne = false)
+        public void NoteGroundForceMet(Empire enemy, MetGroundForce kind, float armor, float resist, bool airborne = false, float shield = 0f)
         {
             if (IsFaction || enemy == null || enemy == this || enemy.IsFaction)
                 return;
@@ -92,7 +106,7 @@ namespace Ship_Game
                 }
                 if (memory.Met.Count >= GroundForcesRemembered)
                     memory.Met.RemoveAt(0);
-                memory.Met.Add(new GroundForceMet { Kind = kind, Armor = armor, Resist = resist, Airborne = airborne });
+                memory.Met.Add(new GroundForceMet { Kind = kind, Armor = armor, Resist = resist, Shield = shield, Airborne = airborne });
             }
         }
 
@@ -113,7 +127,7 @@ namespace Ship_Game
                 foreach (TroopDesign design in ResourceManager.TroopDesigns)
                     if (design.IsPlayerDesign && design.IsDefault && !design.Obsolete && design.Troop == body && CanBuildTroopDesign(design))
                         return design;
-                return AutomaticTroopDesign(body);
+                return OwnTroopDesign(body);
             }
             return AITroopDesign(body);
         }
@@ -125,8 +139,10 @@ namespace Ship_Game
             if (designName != null && ResourceManager.GetTroopDesign(designName, out TroopDesign named)
                 && named.Troop == body && CanBuildTroopDesign(named))
                 return named;
-            return AutomaticTroopDesign(body);
+            return OwnTroopDesign(body);
         }
+
+        internal TroopDesign OwnTroopDesign(string body) => AutomaticTroopDesignsOn ? AutomaticTroopDesign(body) : AITroopDesign(body);
 
         public void RepriceQueuedTroopDesign(string designName)
         {
@@ -242,10 +258,14 @@ namespace Ship_Game
             int bonusVersion = System.Threading.Volatile.Read(ref GroundWeaponBonusVersion);
             int heavy = HeavyTeamsWanted;
             int bodies = UnlockedTroops.Count;
-            float airShare = EnemyAirShare;
+            float airShare = RatedAirShare;
+            GroundRatings ratings = RatingsNow();
+            bool on = AutomaticTroopDesignsOn;
+            Array<string> obsolete = ObsoletePremadeTroopDesigns;
             AutomaticTroopDesigns current = Automatic;
             if (current != null && current.Unlocked == unlocked && current.Gear == gear && current.BonusVersion == bonusVersion
-                && current.HeavyTeams == heavy && current.Bodies == bodies && current.AirShare == airShare)
+                && current.HeavyTeams == heavy && current.Bodies == bodies && current.AirShare == airShare && current.Ratings == ratings
+                && current.On == on && (on || current.Obsolete == obsolete))
                 return current;
 
             var designs = new Map<string, TroopDesign>();
@@ -253,20 +273,29 @@ namespace Ship_Game
             for (int i = 0; i < bodies; ++i)
             {
                 Troop body = UnlockedTroops[i];
-                TroopDesign design = BuildAutomaticDesign(body, heavy, airShare);
+                TroopDesign design = on ? BuildAutomaticDesign(body, heavy, ratings) : null;
                 if (design != null)
                     designs[body.Name] = design;
                 TroopDesign premade = BestAIDesign(body, out float premadeStrength);
                 if (premade != null)
                 {
                     TroopDesign automatic = design ?? ResourceManager.PremadeTroopDesign(body.Name);
-                    bool outdated = automatic != null && FreshStrength(body, automatic) >= premadeStrength * AutomaticRefitGain;
+                    bool outdated = on && automatic != null && FreshStrength(body, automatic) >= premadeStrength * AutomaticDesignGain;
                     chosen[body.Name] = outdated ? automatic : premade;
                 }
             }
-            current = new AutomaticTroopDesigns(unlocked, gear, bonusVersion, heavy, bodies, airShare, designs, chosen);
+            current = new AutomaticTroopDesigns(unlocked, gear, bonusVersion, heavy, bodies, airShare, ratings, on, obsolete, designs, chosen);
             Automatic = current;
             return current;
+        }
+
+        public static float AutomaticDesignGain
+            => 1f + (GlobalStats.Defaults.AutomaticTroopDesignGain >= 0f ? GlobalStats.Defaults.AutomaticTroopDesignGain : 0f) / 100f;
+
+        public static void WarnOfTroopDesignSettings(GamePlayGlobals settings, string file)
+        {
+            if (!(settings.AutomaticTroopDesignGain >= 0f))
+                Log.Warning($"{file}: {nameof(GamePlayGlobals.AutomaticTroopDesignGain)}={settings.AutomaticTroopDesignGain} is under 0, so 0 is used");
         }
 
         TroopDesign BestAIDesign(Troop body, out float bestStrength)
@@ -275,7 +304,7 @@ namespace Ship_Game
             bestStrength = 0f;
             foreach (TroopDesign design in ResourceManager.TroopDesigns)
             {
-                if (!design.IsAIDesign || design.Troop != body.Name || !CanBuildTroopDesign(design))
+                if (!design.IsAIDesign || design.Troop != body.Name || !CanBuildTroopDesign(design) || IsObsolete(design))
                     continue;
                 float strength = FreshStrength(body, design);
                 if (best == null || strength > bestStrength || strength == bestStrength && string.CompareOrdinal(design.Name, best.Name) < 0)
@@ -292,16 +321,201 @@ namespace Ship_Game
             Troop squad = body.Clone();
             squad.FillUnits(design);
             squad.Level = data.MinimumTroopLevel;
-            return squad.StrengthFor(this, new ArmorAndResist(0f, 0f, EnemyAirShare));
+            return squad.StrengthFor(this);
         }
 
-        TroopDesign BuildAutomaticDesign(Troop body, int heavyTeams, float airShare)
+        public const int AutomaticPasses = 3;
+
+        TroopDesign BuildAutomaticDesign(Troop body, int heavyTeams, GroundRatings ratings)
+        {
+            TroopDesign reference = BuildReferenceDesign(body, heavyTeams, ratings.Inputs.AirShare);
+            if (reference == null)
+                return null;
+            int figures = body.Figures;
+            var loadout = new AutomaticLoadout
+            {
+                Main = reference.WeaponOf(0),
+                HeavyCount = body.IsVehicle || heavyTeams <= 0 || reference.WeaponOf(figures - 1) == reference.WeaponOf(0)
+                           ? 0 : System.Math.Min(heavyTeams, figures - 1),
+                Extras = new string[body.WeaponSlotCount - 1],
+                Gear = new string[body.GearSlotCount],
+                Ratings = ratings,
+            };
+            loadout.Heavy = loadout.HeavyCount > 0 ? reference.WeaponOf(figures - 1) : null;
+            for (int s = 0; s < loadout.Extras.Length; ++s)
+                loadout.Extras[s] = reference.WeaponAt(0, s + 1);
+            for (int s = 0; s < loadout.Gear.Length; ++s)
+                loadout.Gear[s] = reference.GearAt(0, s);
+            bool troopsFirst = !body.IsVehicle && ResourceManager.GetGroundWeaponOrNull(loadout.Main)?.GroundTarget == GroundTarget.Units;
+
+            for (int pass = 0; pass < AutomaticPasses; ++pass)
+            {
+                bool changed = PickWeapon(body, loadout, ref loadout.Main, w => body.IsVehicle
+                                          || (troopsFirst ? w.GroundTarget == GroundTarget.Units : w.GroundTarget != GroundTarget.Buildings), false);
+                if (loadout.HeavyCount > 0)
+                    changed |= PickWeapon(body, loadout, ref loadout.Heavy, w => w.GroundTarget != GroundTarget.Units, false);
+                for (int s = 0; s < loadout.Extras.Length; ++s)
+                    changed |= PickWeapon(body, loadout, ref loadout.Extras[s], w => true, true);
+                for (int s = 0; s < loadout.Gear.Length; ++s)
+                    changed |= PickGear(body, loadout, s);
+                (float, float) closing = RatedFresh(body, loadout);
+                loadout.KeepsRange = !loadout.KeepsRange;
+                if (RatesAbove(RatedFresh(body, loadout), closing))
+                    changed = true;
+                else
+                    loadout.KeepsRange = !loadout.KeepsRange;
+                if (!changed)
+                    break;
+            }
+            return loadout.Design(body);
+        }
+
+        sealed class AutomaticLoadout
+        {
+            public string Main;
+            public string Heavy;
+            public int HeavyCount;
+            public string[] Extras;
+            public string[] Gear;
+            public bool KeepsRange;
+            public GroundRatings Ratings;
+
+            public TroopDesign Design(Troop body)
+            {
+                int figures = body.Figures;
+                var weapons = new string[figures];
+                for (int f = 0; f < figures; ++f)
+                    weapons[f] = f < figures - HeavyCount ? Main : Heavy;
+                var gear = new Array<string>();
+                var moreGear = new Array<string>();
+                for (int s = 0; s < Gear.Length; ++s)
+                {
+                    if (Gear[s] == null)
+                        continue;
+                    if (gear.Count > 0)
+                        moreGear.Add(Gear[s]);
+                    gear.Add(Gear[s]);
+                }
+                string[] extras = Extras.Filter(e => e != null);
+                return new TroopDesign
+                {
+                    Name = string.Format(Localizer.Token(GameText.TroopBestLoadout), body.Name),
+                    Troop = body.Name,
+                    Weapons = weapons,
+                    MoreWeapons = extras.Length > 0 ? new[] { extras } : Empty<string[]>.Array,
+                    Gear = gear.Count > 0 ? new[] { gear[0] } : Empty<string>.Array,
+                    MoreGear = moreGear.Count > 0 ? new[] { moreGear.ToArray() } : Empty<string[]>.Array,
+                    Ranges = KeepsRange ? new[] { TroopDesign.MaxRange } : Empty<string>.Array,
+                    IsAutomatic = true,
+                };
+            }
+        }
+
+        bool PickWeapon(Troop body, AutomaticLoadout loadout, ref string slot, System.Predicate<IWeaponTemplate> fits, bool mayEmpty)
+        {
+            string kept = slot;
+            string best = kept;
+            bool any = kept != null || mayEmpty;
+            (float, float) bestRating = any ? RatedFresh(body, loadout) : default;
+            if (mayEmpty && kept != null)
+            {
+                slot = null;
+                (float, float) empty = RatedFresh(body, loadout);
+                if (RatesAbove(empty, bestRating))
+                {
+                    best = null;
+                    bestRating = empty;
+                }
+            }
+            foreach (IWeaponTemplate w in ResourceManager.GroundWeapons)
+            {
+                if (w.UID == kept || !CanArm(body, w) || !fits(w))
+                    continue;
+                slot = w.UID;
+                TroopDesign design = loadout.Design(body);
+                if (TooSlow(body, design))
+                    continue;
+                (float, float) rating = RatedFresh(body, design, loadout.Ratings);
+                if (!any || RatesAbove(rating, bestRating))
+                {
+                    best = w.UID;
+                    bestRating = rating;
+                    any = true;
+                }
+            }
+            slot = best;
+            return best != kept;
+        }
+
+        bool PickGear(Troop body, AutomaticLoadout loadout, int index)
+        {
+            string kept = loadout.Gear[index];
+            var others = new Array<GroundGear>();
+            for (int s = 0; s < loadout.Gear.Length; ++s)
+                if (s != index && ResourceManager.GetGroundGear(loadout.Gear[s], out GroundGear other))
+                    others.Add(other);
+            string best = kept;
+            (float, float) bestRating = RatedFresh(body, loadout);
+            if (kept != null)
+            {
+                loadout.Gear[index] = null;
+                (float, float) none = RatedFresh(body, loadout);
+                if (RatesAbove(none, bestRating))
+                {
+                    best = null;
+                    bestRating = none;
+                }
+            }
+            foreach (GroundGear piece in ResourceManager.AllGroundGear)
+            {
+                if (piece.UID == kept || !CanWear(body, piece) || others.ContainsRef(piece) || WearsGroupOf(others, piece))
+                    continue;
+                loadout.Gear[index] = piece.UID;
+                TroopDesign design = loadout.Design(body);
+                if (TooSlow(body, design))
+                    continue;
+                (float, float) rating = RatedFresh(body, design, loadout.Ratings);
+                if (RatesAbove(rating, bestRating))
+                {
+                    best = piece.UID;
+                    bestRating = rating;
+                }
+            }
+            loadout.Gear[index] = best;
+            return best != kept;
+        }
+
+        (float Strength, float Score) RatedFresh(Troop body, AutomaticLoadout loadout) => RatedFresh(body, loadout.Design(body), loadout.Ratings);
+
+        (float Strength, float Score) RatedFresh(Troop body, TroopDesign design, GroundRatings ratings)
+        {
+            Troop squad = body.Clone();
+            squad.FillUnits(design);
+            squad.Level = data.MinimumTroopLevel;
+            RatedForce rated = RateSquad(squad, ratings);
+            return (StrengthOf(rated, ratings), rated.Score);
+        }
+
+        static bool RatesAbove((float Strength, float Score) a, (float Strength, float Score) b)
+        {
+            float tolerance = 1e-4f * System.Math.Max(System.Math.Abs(b.Strength), 1f);
+            if (a.Strength > b.Strength + tolerance)
+                return true;
+            return a.Strength >= b.Strength - tolerance && a.Score > b.Score + 1e-4f;
+        }
+
+        internal TroopDesign ReferenceTroopDesign(string body)
+            => ResourceManager.GetTroopTemplate(body, out Troop template) ? BuildReferenceDesign(template, HeavyTeamsWanted, RatedAirShare) : null;
+
+        TroopDesign BuildReferenceDesign(Troop body, int heavyTeams, float airShare)
         {
             TroopDesign premade = ResourceManager.PremadeTroopDesign(body.Name);
             if (premade == null || premade.IsCreature)
                 return null;
 
-            IWeaponTemplate main = BestGroundWeapon(body, body.IsVehicle ? null : GroundTarget.Units, body.UnitSpeed, airShare);
+            IWeaponTemplate main = body.IsVehicle ? BestGroundWeapon(body, null, body.UnitSpeed, airShare)
+                                 : BestGroundWeapon(body, GroundTarget.Units, body.UnitSpeed, airShare, onlyAim: true)
+                                   ?? BestGroundWeapon(body, GroundTarget.Units, body.UnitSpeed, airShare);
             if (main == null)
                 return null;
             IWeaponTemplate heavy = body.IsVehicle || heavyTeams <= 0 ? null : BestGroundWeapon(body, GroundTarget.Buildings, body.UnitSpeed, airShare);
@@ -338,7 +552,14 @@ namespace Ship_Game
             };
         }
 
-        static bool Stops(Troop body, float speed) => body.UnitSpeed > 0f && !(speed > 0f);
+        public const float LeastSoldierSpeedShare = 0.5f;
+
+        static bool TooSlow(Troop body, float speed)
+            => body.UnitSpeed > 0f && (!(speed > 0f) || !body.IsVehicle && speed < body.UnitSpeed * LeastSoldierSpeedShare);
+
+        static bool TooSlow(Troop body, TroopDesign design)
+            => ResourceManager.TroopDesignCannotMove(design)
+            || body.UnitSpeed > 0f && !body.IsVehicle && ResourceManager.TroopDesignSlowerThan(design, body.UnitSpeed * LeastSoldierSpeedShare);
 
         static float SpeedOn(Troop body, IWeaponTemplate w) => WeaponTemplate.GroundSpeedOn(w, body.IsAirborne);
 
@@ -349,8 +570,9 @@ namespace Ship_Game
             int slots = body.WeaponSlotCount;
             if (slots <= 1)
                 return Empty<string[]>.Array;
-            GroundTarget otherKind = main.GroundTarget == GroundTarget.Buildings ? GroundTarget.Units : GroundTarget.Buildings;
-            IWeaponTemplate other = BestGroundWeapon(body, otherKind, speed, airShare, main);
+            GroundTarget otherKind = main.GroundTarget == GroundTarget.Units ? GroundTarget.Buildings : GroundTarget.Units;
+            IWeaponTemplate other = BestGroundWeapon(body, otherKind, speed, airShare, main, onlyAim: true)
+                                    ?? BestGroundWeapon(body, otherKind, speed, airShare, main);
             if (other == null || !(GroundFight.AimFactor(other, main, keepsRange: false, System.Math.Max(speed + SpeedOn(body, other), 0f),
                                                        data.MinimumTroopLevel, false) > 0f))
                 other = main;
@@ -374,7 +596,7 @@ namespace Ship_Game
                           float airShare)
         {
             float after = speed + SpeedOn(body, next);
-            return !Stops(body, after) && LandedDps(body, main, carried, next, after, airShare) > LandedDps(body, main, carried, null, speed, airShare);
+            return !TooSlow(body, after) && LandedDps(body, main, carried, next, after, airShare) > LandedDps(body, main, carried, null, speed, airShare);
         }
 
         float LandedDps(Troop body, IWeaponTemplate main, Array<IWeaponTemplate> weapons, IWeaponTemplate extra, float speed, float airShare)
@@ -423,7 +645,7 @@ namespace Ship_Game
             float bestRating = EffectiveHPWith(body, worn, null) * Troop.Evasion(System.Math.Max(speed, 0f)) * AimWith(main, speed, worn, null);
             foreach (GroundGear piece in ResourceManager.AllGroundGear)
             {
-                if (!CanWear(body, piece) || worn.ContainsRef(piece) || WearsGroupOf(worn, piece) || Stops(body, speed + SpeedOn(body, piece)))
+                if (!CanWear(body, piece) || worn.ContainsRef(piece) || WearsGroupOf(worn, piece) || TooSlow(body, speed + SpeedOn(body, piece)))
                     continue;
                 float after = speed + SpeedOn(body, piece);
                 float rating = EffectiveHPWith(body, worn, piece) * Troop.Evasion(System.Math.Max(after, 0f)) * AimWith(main, after, worn, piece);
@@ -452,15 +674,15 @@ namespace Ship_Game
                  * GroundFight.AimFactor(weapon, weapon, keepsRange: false, System.Math.Max(speed, 0f), data.MinimumTroopLevel, aim.Stabilized);
         }
 
-        IWeaponTemplate BestGroundWeapon(Troop body, GroundTarget? aim, float speed, float airShare, IWeaponTemplate lead = null)
+        IWeaponTemplate BestGroundWeapon(Troop body, GroundTarget? aim, float speed, float airShare, IWeaponTemplate lead = null, bool onlyAim = false)
         {
             IWeaponTemplate bestLong = null, bestShort = null;
             float longDps = 0f, shortDps = 0f;
             foreach (IWeaponTemplate w in ResourceManager.GroundWeapons)
             {
-                if (!CanArm(body, w) || Stops(body, speed + SpeedOn(body, w)))
+                if (!CanArm(body, w) || TooSlow(body, speed + SpeedOn(body, w)))
                     continue;
-                if (aim != null && w.GroundTarget != aim && w.GroundTarget != GroundTarget.Any)
+                if (aim != null && w.GroundTarget != aim && (onlyAim || w.GroundTarget != GroundTarget.Any))
                     continue;
 
                 float dps = DamagePerSecondAimedAt(body, w, aim, airShare)

@@ -13,16 +13,18 @@ namespace UnitTests.Troops;
 
 /// <summary>
 /// Every squad on a planet fights on one field, 250 x 120: a staging area 50 wide at the left and the battlefield.
-/// Squads of empires that do not hold the planet enter at the left, in the staging area, where they cannot stop, fire or
-/// be fired on; the owner's side enters at the right. Squads already there when a fight starts take the garrison's spots
-/// in front of the combat buildings or the invaders' spots past the staging area. The combat buildings stand in a block
-/// at the right end. A soldier picks one of the 3 enemies nearest to him, or the nearest building, and keeps it until it
-/// dies, walks into his weapon's max range, closes in to its effective range unless his team keeps its range, and fires
-/// when his cooldown is ready, at his weapon's rate times the units his squad weighs over its soldiers. A shot hits on
-/// its weapon's hit chance, less with distance past its effective range, and is critical on its critical chance plus one
-/// point per level; damage has the empire's weapon techs and 5% per level, armor comes off unless the hit is critical,
-/// and a hit no stronger than the armor does nothing. A combat building fires at the units in its weapons' reach with
-/// armor 0.75; its ground HP is 10 for each point of its Strength, and it carries fractional damage.
+/// Squads of empires that do not hold the planet enter at the left, in the staging area, where they cannot stop, fire
+/// or be fired on; the owner's side enters at the right. Squads already there when a fight starts take the garrison's
+/// spots in front of the combat buildings or the invaders' spots past the staging area. The combat buildings stand in a
+/// block at the right end. A soldier fires first at an enemy within his weapon's reach and keeps it while it is there,
+/// leaving one that the hits on their way will kill for another in reach (3893, 3894); with none in reach he picks one
+/// of the 3 enemies nearest to him, or the nearest building, walks into his weapon's max range, closes in to its
+/// effective range unless his team keeps its range, and fires when his cooldown is ready, at his weapon's rate times
+/// the units his squad weighs over its soldiers. A shot hits on its weapon's hit chance, less with distance past its
+/// effective range, and is critical on its critical chance plus one point per level; damage has the empire's weapon
+/// techs and 5% per level, armor comes off unless the hit is critical, and a hit no stronger than the armor does
+/// nothing. A combat building fires at the units in its weapons' reach with armor 0.75, passing over the doomed as a
+/// soldier does; its ground HP is 10 for each point of its Strength, and it carries fractional damage.
 /// </summary>
 [TestClass]
 public class GroundFightTests : StarDriveTest
@@ -64,6 +66,7 @@ public class GroundFightTests : StarDriveTest
         {
             unit.Weapon = weapon;
             unit.Cooldown = cooldown;
+            unit.KeepsRange = false;
         }
     }
 
@@ -288,10 +291,10 @@ public class GroundFightTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AUnitPicksOneOfTheThreeEnemiesNearestToIt()
+    public void AUnitWithNoEnemyInReachPicksOneOfTheThreeEnemiesNearestToIt()
     {
         DisarmBuildings(Homeworld);
-        AddWeapon(Gun, damage: 1f, hit: 0f, range: 500f);
+        AddWeapon(Gun, damage: 1f, hit: 0f, range: 5f);
         Troop targets = Place("Space Marine", Enemy);
         Troop shooters = Place("Space Marine", Player);
         Arm(targets, null);
@@ -306,8 +309,101 @@ public class GroundFightTests : StarDriveTest
 
         Tick();
         TroopUnit[] near = targets.Units.Take(3).ToArray();
-        Assert.IsTrue(shooters.Units.All(u => near.Contains(u.Target)), "every soldier picks one of the 3 nearest enemies");
+        Assert.IsTrue(shooters.Units.All(u => near.Contains(u.Target)), "every soldier, none of them in his reach, picks one of the 3 nearest enemies (3893)");
         Assert.IsTrue(shooters.Units.Select(u => u.Target).Distinct().ToArray().Length > 1, "at random among them, not always the nearest");
+    }
+
+    [TestMethod]
+    public void AUnitLeavesATargetTheHitsOnTheirWayWillKillForAnotherInItsReach()
+    {
+        DisarmBuildings(Homeworld);
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = Rifle, Name = Rifle, GroundDamageSoft = 50f, GroundDamageHard = 50f, HitChance = 100f, FireDelay = 10f,
+            GroundEffectiveRange = 50f, GroundMaxRange = 50f, ProjectileSpeed = 10f, GroundMount = GroundMount.Infantry,
+        });
+        Troop targets = Place("Space Marine", Enemy);
+        Troop shooters = Place("Space Marine", Player);
+        targets.UnitSpeed = 0f;
+        Arm(targets, null);
+        Arm(shooters, null);
+        foreach (TroopUnit unit in targets.Units)
+        {
+            TakeOffPieces(unit);
+            unit.X = 200f;
+            unit.Y = 60f;
+        }
+        Deploy(shooters, 100f, 60f);
+        TroopUnit first = targets.Units[0], second = targets.Units[1];
+        first.X = 120f;
+        second.X = 125f;
+        second.Y = 65f;
+        second.HP = 1000f;
+        TroopUnit a = shooters.Units[0], b = shooters.Units[1];
+        foreach (TroopUnit shooter in new[] { a, b })
+        {
+            shooter.Weapon = Rifle;
+            shooter.Cooldown = 0f;
+            shooter.Target = first;
+        }
+        Assert.IsTrue(first.HP <= 50f, "setup: one hit kills the first enemy");
+
+        Tick();
+        Assert.AreSame(first, a.Target, "setup: the first soldier fires at his target");
+        Assert.IsTrue(GroundFight.Doomed(first), "and the hit on its way will kill it (3894)");
+        Assert.AreSame(second, b.Target, "so the second soldier leaves it for the other enemy in his reach");
+
+        for (int i = 0; i < 150; ++i)
+            Tick();
+        Assert.IsFalse(first.Alive, "setup: the hit landed");
+        AssertEqual(0.001f, 0f, second.Incoming, "and once the hits have landed none is counted as on its way");
+
+        second.HP = 20f;
+        shooters.UnitSpeed = 0f;
+        a.Cooldown = b.Cooldown = 0f;
+        a.Target = b.Target = null;
+        Tick();
+        Assert.IsTrue(GroundFight.Doomed(second), "setup: the first hit on its way will kill the enemy left in reach");
+        Assert.IsTrue(a.Target == second && b.Target == second && a.Cooldown > 0f && b.Cooldown > 0f,
+                      "with no other enemy in reach both soldiers, standing, fire at it anyway");
+    }
+
+    [TestMethod]
+    public void ACombatBuildingsSlotLeavesATargetTheHitsOnTheirWayWillKillForAnotherRaider()
+    {
+        Building b = OnlyArmedBuilding(Homeworld);
+        ResourceManager.AddGroundWeaponForTesting(new WeaponTemplate
+        {
+            UID = Rifle, Name = Rifle, GroundDamageSoft = 500f, GroundDamageHard = 500f, HitChance = 100f, FireDelay = 10f,
+            GroundEffectiveRange = 500f, GroundMaxRange = 500f, ProjectileSpeed = 1f, GroundMount = GroundMount.Vehicle,
+        });
+        Player.UnlockEmpireGroundWeapon(Rifle);
+        Assert.IsTrue(b.GroundSlots >= 2, "setup: from two slots or more");
+        for (int slot = 0; slot < b.GroundSlots; ++slot)
+            Assert.AreEqual(Rifle, b.GroundWeapon(slot, Player).UID, $"setup: the building's slot {slot} fires the test weapon");
+        Troop raiders = Place("Space Marine", Enemy);
+        Deploy(raiders);
+        Arm(raiders, null);
+        foreach (TroopUnit unit in raiders.Units)
+        {
+            TakeOffPieces(unit);
+            unit.HP = 1000f;
+        }
+        raiders.UnitSpeed = 0f;
+        TroopUnit doomed = raiders.Units[0];
+        doomed.HP = 20f;
+        for (int slot = 0; slot < b.GroundSlots; ++slot)
+        {
+            b.GroundSlotCooldowns[slot] = 0f;
+            b.GroundSlotTargets[slot] = doomed;
+        }
+
+        Tick();
+        Assert.AreSame(doomed, b.GroundSlotTargets[0], "setup: the first slot fires at its target");
+        Assert.IsTrue(GroundFight.Doomed(doomed), "and the hit on its way will kill it");
+        for (int slot = 1; slot < b.GroundSlots; ++slot)
+            Assert.IsTrue(b.GroundSlotTargets[slot] != doomed && raiders.Units.ContainsRef(b.GroundSlotTargets[slot]),
+                          "so the building's other slots leave it for the other raiders");
     }
 
     [TestMethod]
@@ -334,23 +430,63 @@ public class GroundFightTests : StarDriveTest
     }
 
     [TestMethod]
-    public void AUnitThatKeepsItsRangeStopsAsSoonAsItsTargetIsInRangeAndFiresFromThere()
+    public void AUnitWalkingIntoRangeKeepsGoingAndFiresTheSameStep()
+    {
+        DisarmBuildings(Homeworld);
+        AddWeapon(Gun, damage: 1f, hit: 0f, delay: 100f, range: 10f);
+        Troop targets = Place("Space Marine", Enemy);
+        Troop walkers = Place("Space Marine", Player);
+        Arm(targets, null);
+        Arm(walkers, Gun);
+        TroopUnit walker = walkers.Units[0];
+        TroopUnit target = targets.Units[0];
+        TakeOffPieces(walker);
+        for (int i = 1; i < walkers.Units.Count; ++i)
+            walkers.Units[i].Weapon = null;
+        target.X = 150f;
+        target.Y = 60f;
+        walker.X = 150f + 12f;
+        walker.Y = 60f;
+        walker.Target = target;
+        float speed = walkers.SpeedOf(walker);
+        Assert.IsTrue(speed > 2f && speed < 7f, "setup: one step of a second takes it past the max range of 10 but not to the 5 where it stops");
+        int shots = 0;
+        UState.EvtOnGroundShot += shot => { if (shot.ShooterUnit == walker) ++shots; };
+
+        Tick(dt: 1f);
+        AssertEqual(0.01f, 12f - speed, Between(walker, target), "it walks its whole step toward where it stops, not halting at its max range (3773)");
+        AssertEqual(1, shots, "and fires that same step, once in reach, so a target backing away cannot keep it from ever firing");
+    }
+
+    [TestMethod]
+    public void AUnitThatKeepsItsRangeStopsAsSoonAsAnEnemyIsInItsReachAndFiresFromThere()
     {
         DisarmBuildings(Homeworld);
         AddWeapon(Gun, damage: 1f, hit: 0f, delay: 1f, range: 10f);
         Troop targets = Place("Space Marine", Enemy);
         Troop walkers = Place("Space Marine", Player);
         Arm(targets, null);
-        Arm(walkers, Gun);
-        foreach (TroopUnit unit in walkers.Units)
-            unit.KeepsRange = true;
+        Arm(walkers, null);
+        TroopUnit walker = walkers.Units[0];
+        TroopUnit target = targets.Units[0];
+        walker.Weapon = Gun;
+        walker.KeepsRange = true;
+        target.X = 150f;
+        target.Y = 60f;
+        walker.X = 150f + 12f;
+        walker.Y = 60f;
+        walker.Target = target;
+        Assert.IsTrue(walkers.SpeedOf(walker) > 2f, "setup: one step of a second would take it past the max range of 10");
         int shots = 0;
-        UState.EvtOnGroundShot += shot => { if (walkers.Units.ContainsRef(shot.ShooterUnit)) ++shots; };
+        UState.EvtOnGroundShot += shot => { if (shot.ShooterUnit == walker) ++shots; };
 
         for (int i = 0; i < 60; ++i)
             Tick(dt: 1f);
-        foreach (TroopUnit unit in walkers.Units)
-            AssertEqual(0.05f, 10f, Between(unit, unit.Target), "it stops at its weapon's max range");
+        Assert.AreSame(target, walker.Target, "setup: it went for the one enemy near it");
+        AssertEqual(0.05f, 10f, Between(walker, target), "it stops as soon as the enemy is within its weapon's max range");
+        float stood = walker.X;
+        Tick(dt: 1f);
+        AssertEqual(0.001f, stood, walker.X, "and stays there");
         Assert.IsTrue(shots > 0, "and fires from there");
     }
 
@@ -742,41 +878,6 @@ public class GroundFightTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ABombRollsForEachSoldierAndArmorCountsAgainstIt()
-    {
-        PlanetGridSquare target = EmptyTile(Homeworld);
-        Troop marines = Place("Space Marine", Enemy);
-        var drop = new OrbitalDrop { TargetTile = target, Surface = Homeworld };
-        for (int i = 0; i < 40 && !marines.Units.Any(u => u.Alive && u.HP < marines.UnitMaxHP); ++i)
-            drop.DamageTroops(5, Player);
-        Assert.IsTrue(marines.Units.Any(u => u.Alive && (marines.UnitMaxHP - u.HP).AlmostEqual(50f / 12f, 0.001f)),
-                      "a bomb of 5 over 12 soldiers is 5/12 of a strength point: a hit soldier loses 4.17 HP");
-        Assert.IsTrue(marines.Units.All(u => !u.Alive || (marines.UnitMaxHP - u.HP).AlmostEqual(0f, 0.001f)
-                                          || (marines.UnitMaxHP - u.HP).AlmostEqual(50f / 12f, 0.001f)),
-                      "and every soldier hit loses the same, a second hit killing him");
-        Assert.IsTrue(Homeworld.Troops.TryRemoveTroop(marines), "setup: the marines leave");
-
-        Troop tanks = Place("Spider Tank", Enemy);
-        AssertEqual(3, tanks.TotalUnits, "setup: a squad of 3 tanks");
-        tanks.UnitArmor = 10;
-        for (int i = 0; i < 20; ++i)
-            drop.DamageTroops(3, Player);
-        AssertEqual(0.001f, tanks.MaxHP, tanks.HP, "3 over 3 tanks is 10 HP each, no more than an armor of 10 at the tanks' full share");
-
-        tanks.UnitArmor = 2;
-        for (int i = 0; i < 40 && tanks.Units.All(u => u.HP >= tanks.UnitMaxHP); ++i)
-            drop.DamageTroops(3, Player);
-        Assert.IsTrue(tanks.Units.Any(u => u.HP < tanks.UnitMaxHP), "setup: a bomb hit some tanks");
-        Assert.IsTrue(tanks.Units.All(u => (tanks.UnitMaxHP - u.HP).AlmostEqual(0f, 0.001f)
-                                        || (tanks.UnitMaxHP - u.HP).AlmostEqual(8f, 0.001f)),
-                      "a hit tank loses 10 HP less its armor of 2, its squad weighing a unit for each tank");
-
-        for (int i = 0; i < 60 && Homeworld.Troops.Contains(tanks); ++i)
-            drop.DamageTroops(1000, Player);
-        Assert.IsFalse(Homeworld.Troops.Contains(tanks), "a squad bombed to its last tank leaves the planet");
-    }
-
-    [TestMethod]
     public void ThePanelsShowTheSquadsAndBuildingsDamagePerSecondArmorWeaponsAndUnits()
     {
         AddWeapon(Gun, damage: 2f, hit: 50f);
@@ -880,7 +981,7 @@ public class GroundFightTests : StarDriveTest
         AddWeapon(Gun, damage: 1000f, hit: 100f);
         Player.UnlockEmpireGroundWeapon(Gun);
         Assert.IsTrue(Player.IsGroundWeaponUnlocked(Gun), "unlocked");
-        Assert.AreEqual(Gun, Player.StrongestGroundWeapon().UID, "and picked");
+        Assert.AreEqual(Gun, Player.AutomaticBuildingWeapon(0).UID, "and picked");
 
         Enemy.AbsorbEmpire(Player);
         Assert.IsTrue(Enemy.IsGroundWeaponUnlocked(Gun), "a federation gets it");

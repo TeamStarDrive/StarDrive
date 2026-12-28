@@ -5,7 +5,7 @@
   <Cost>75</Cost>
   <Maintenance>0.25</Maintenance>
   
-  <GroundHP>900</GroundHP>
+  <GroundHP>1800</GroundHP>
   <Attackable>true</Attackable>
   <GroundArmor>7</GroundArmor>
   <APResist>1</APResist>
@@ -14,7 +14,7 @@
   <HardAttack>20</HardAttack>
   <GroundWeaponSlots>3</GroundWeaponSlots>
   <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
-  <InvadeInjurePoints>1</InvadeInjurePoints>
+  <InterceptChance>10</InterceptChance>
   <Weapon>PlanetFlak</Weapon>
   
   <!-- For localization in GameText.yaml -->

@@ -97,9 +97,10 @@ public partial class Ship
 
     void RepairMechanicalBoardingDefense()
     {
-        if (!InCombat)
+        float max = BoardingDefenseMax;
+        if (!InCombat && !TroopsAreBoardingShip)
             CurrentMechanicalBoardingDefense = (CurrentMechanicalBoardingDefense 
-                + (MechanicalBoardingDefense*0.02f).LowerBound(10)).UpperBound(MechanicalBoardingDefense);
+                + (max*0.02f).LowerBound(10)).UpperBound(max);
     }
 
     void PerformRegeneration()

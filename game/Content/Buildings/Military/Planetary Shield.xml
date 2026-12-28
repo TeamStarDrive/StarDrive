@@ -6,11 +6,11 @@
   <Maintenance>3</Maintenance>
   
   <PlanetaryShieldStrengthAdded>600</PlanetaryShieldStrengthAdded>
-  <GroundHP>1200</GroundHP>
+  <GroundHP>2400</GroundHP>
   <Attackable>true</Attackable>
   <GroundWeaponSlots>1</GroundWeaponSlots>
   <DefaultGroundWeapon>Basic Cannon</DefaultGroundWeapon>
-  <InvadeInjurePoints>2</InvadeInjurePoints>
+  <InterceptChance>10</InterceptChance>
   
   <!-- For localization in GameText.yaml -->
   <NameTranslationIndex>449</NameTranslationIndex>

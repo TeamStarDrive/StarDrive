@@ -40,8 +40,9 @@ namespace Ship_Game
         [StarData] public float PlusFlatPopulation;
         [StarData] public float MaxFertilityOnBuild;
         [StarData] public string Icon;
-        [StarData(DefaultValue=200f)] public float GroundHP = 200f;
-        public const float GroundHPPerStrength = 40f;
+        [StarData(DefaultValue=400f)] public float GroundHP = 400f;
+        public const float BaseGroundHPPerStrength = 80f;
+        public static float GroundHPPerStrength => BaseGroundHPPerStrength * Troop.HPScale;
         public bool IsAlive => GroundHP > 0f;
         public bool IsDestroyed => GroundHP <= 0f;
         [StarData(DefaultValue=true)] public bool Scrappable = true;
@@ -71,7 +72,6 @@ namespace Ship_Game
         [StarData] public float ShipRepair; // Note that thee is a multiplier in globals.yamls for this
         [StarData] public BuildingCategory Category;
         [StarData] public bool IsPlayerAdded;
-        [StarData] public int InvadeInjurePoints;
         [StarData] public int DefenseShipsCapacity;
         [StarData] public RoleName DefenseShipsRole;
         [StarData] public float Infrastructure;
@@ -87,7 +87,6 @@ namespace Ship_Game
         // XML Ignore because we load these from XML templates
         [XmlIgnore] public Weapon TheWeapon { get; private set; }
         [XmlIgnore] [StarData] public float Offense { get; private set; }
-        [XmlIgnore] [StarData] public float MilitaryStrength { get; private set; }
         [XmlIgnore] [StarData] public int CurrentNumDefenseShips { get; private set; }
         [XmlIgnore] public bool IsBadCacheResourceBuilding => 
             FoodCache > 0 && PlusFlatFoodAmount == 0 && PlusFoodPerColonist == 0 
@@ -124,7 +123,7 @@ namespace Ship_Game
         [XmlIgnore] public SubTexture IconTex      => ResourceManager.Texture($"Buildings/icon_{Icon}_48x48");
         [XmlIgnore] public SubTexture IconTex64    => ResourceManager.Texture($"Buildings/icon_{Icon}_64x64");
         [XmlIgnore] public string IconPath64       => $"Buildings/icon_{Icon}_64x64";
-        [XmlIgnore] public float CostEffectiveness => MilitaryStrength / Cost.LowerBound(0.1f);
+        public float CostEffectivenessAt(Planet p) => MilitaryStrengthAt(p) / Cost.LowerBound(0.1f);
         [XmlIgnore] public bool HasLaunchedAllDefenseShips => CurrentNumDefenseShips <= 0;
         [XmlIgnore] private float DefenseShipStrength;
         [XmlIgnore] public float SpaceRange = 20000f;
@@ -162,9 +161,13 @@ namespace Ship_Game
         public static float GroundFireJitterMax(IWeaponTemplate weapon, float delayFactor)
             => weapon.FireDelay * delayFactor * GroundFireJitterShare;
 
-        public float GroundFireDelayFactor(int planetLevel)
+        public float GroundFireDelayFactor(int planetLevel) => FireDelayFactorAt(planetLevel, GroundHPShare);
+
+        public static float FullHealthFireDelayFactor(int planetLevel) => FireDelayFactorAt(planetLevel, 1f);
+
+        static float FireDelayFactorAt(int planetLevel, float hpShare)
         {
-            float speedUp = planetLevel * GroundHPShare;
+            float speedUp = planetLevel * hpShare;
             return speedUp > 1f ? 1f / speedUp : 1f;
         }
 
@@ -206,6 +209,7 @@ namespace Ship_Game
         public string ZoomedPicture;
         public int GroundArmor = 5;
         public int APResist;
+        public float InterceptChance;
         [XmlIgnore] [StarData] public float[] GroundSlotCooldowns;
         [XmlIgnore] [StarData] public int[] GroundSlotSalvoLeft;
         [XmlIgnore] [StarData] public TroopUnit[] GroundSlotTargets;
@@ -218,6 +222,10 @@ namespace Ship_Game
         [XmlIgnore] public int ActualAPResist => ResourceManager.GetBuildingTemplate(BID).APResist;
 
         [XmlIgnore] public int GroundSlots => GroundSlotsOf(ResourceManager.GetBuildingTemplate(BID));
+
+        [XmlIgnore] public float ActualInterceptChance => InterceptChanceOf(ResourceManager.GetBuildingTemplate(BID));
+
+        public static float InterceptChanceOf(Building template) => GroundSlotsOf(template) > 0 ? template.InterceptChance : 0f;
 
         public static int GroundSlotsOf(Building template)
         {
@@ -248,9 +256,9 @@ namespace Ship_Game
             GroundSlotWeapons = locked;
         }
 
-        public float GroundDamagePerSecond(Empire owner, bool hard, int planetLevel)
+        public float GroundDamagePerSecond(Empire owner, bool hard, int planetLevel, bool rated = false, bool fullHealth = false)
         {
-            float factor = GroundFireDelayFactor(planetLevel);
+            float factor = fullHealth ? FullHealthFireDelayFactor(planetLevel) : GroundFireDelayFactor(planetLevel);
             float dps = 0f;
             for (int slot = 0; slot < GroundSlots; ++slot)
             {
@@ -258,11 +266,43 @@ namespace Ship_Game
                 if (w == null)
                     continue;
                 float slotDps = WeaponTemplate.GroundDamagePerSecond(w, owner?.data, hard);
+                if (rated)
+                    slotDps *= RatedShare(w, hard);
                 float cycle = WeaponTemplate.GroundFiringCycle(w);
                 float actual = WeaponTemplate.GroundFiringCycle(w, factor) + GroundFireJitterMax(w, factor) / 2f;
                 dps += cycle > 0f ? slotDps * cycle / actual : slotDps;
             }
             return dps;
+        }
+
+        static float RatedShare(IWeaponTemplate w, bool hard)
+            => GroundFight.HitChanceFactor(w, 0f, hard ? GroundFight.ReferenceVehicleSpeed : GroundFight.ReferenceSoldierSpeed)
+             * GroundFight.AimFactor(w, lead: null, keepsRange: false, speed: 0f, level: 0, stabilized: true)
+             * (hard ? GroundFight.VehicleHitShare(w, airborneShooter: false, airShare: 0f) : GroundFight.SoldierHitShare(w));
+
+        public float GroundStrength(Planet planet)
+        {
+            Empire owner = planet.Owner;
+            if (owner == null || owner.IsFaction)
+                return FormulaGroundStrength(owner, planet.Level, fullHealth: false);
+            float full = FormulaGroundStrength(owner, planet.Level, fullHealth: true);
+            return full > 0f ? owner.StrengthOf(owner.RateBuilding(this, planet.Level)) * FormulaGroundStrength(owner, planet.Level, fullHealth: false) / full : 0f;
+        }
+
+        internal float FormulaGroundStrength(Empire owner, int planetLevel, bool fullHealth)
+        {
+            float hp = fullHealth ? ResourceManager.GetBuildingTemplate(BID).GroundHP : GroundHP;
+            float soft = GroundDamagePerSecond(owner, hard: false, planetLevel, rated: true, fullHealth);
+            float hard = GroundDamagePerSecond(owner, hard: true, planetLevel, rated: true, fullHealth);
+            return Troop.StrengthOf(hp, (soft + hard) / 2f, ActualGroundArmor, vehicle: true);
+        }
+
+        internal ulong LoadoutKey(Empire owner, int planetLevel)
+        {
+            ulong key = Troop.Mix(Troop.Mix(9UL, (ulong)BID), (ulong)planetLevel + 1000UL);
+            for (int slot = 0; slot < GroundSlots; ++slot)
+                key = Troop.Mix(key, GroundWeapon(slot, owner)?.UID);
+            return key;
         }
 
         sealed record GroundWeaponNamesCache(IWeaponTemplate[] From, Language Language, string Names);
@@ -570,12 +610,37 @@ namespace Ship_Game
             return where != null;
         }
 
-        public void CalcMilitaryStrength(Planet p)
+        public float MilitaryStrengthAt(Planet p)
         {
-            if (IsWeapon && Offense == 0f)
-                UpdateOffense(p);
+            float score = 0f;
+            if (IsMilitary)
+            {
+                score += FormulaGroundStrength(p?.Owner, p?.Level ?? 0, fullHealth: true);
+                score += PlanetaryShieldStrengthAdded;
+                score += ActualInterceptChance * 20f;
+                if (AllowInfantry)
+                    score += 50f;
+                score += DefenseShipScore();
+            }
 
-            MilitaryStrength = Offense * 0.1f;
+            if (IsWeapon && ResourceManager.GetWeaponTemplate(Weapon, out IWeaponTemplate t))
+                score += t.CalculateOffense(null) * (p?.Level ?? 0) * 0.1f;
+            return score;
+        }
+
+        float DefenseShipScore()
+        {
+            if (DefenseShipsCapacity <= 0 || DefenseShipsRole == RoleName.disabled)
+                return 0f;
+            float perShip = DefenseShipsRole switch
+            {
+                RoleName.drone    => 3f,
+                RoleName.fighter  => 5f,
+                RoleName.corvette => 10f,
+                RoleName.frigate  => 20f,
+                _                 => 50f,
+            };
+            return perShip * DefenseShipsCapacity;
         }
         
         // Calculate the actual ShipRepair of this building after applying bonuses
