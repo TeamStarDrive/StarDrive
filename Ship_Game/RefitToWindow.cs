@@ -53,11 +53,13 @@ namespace Ship_Game
         {
             readonly RefitToWindow Screen;
             public readonly IShipDesign Design;
+            readonly string Role;
 
             public RefitShipListItem(RefitToWindow screen, IShipDesign design)
             {
                 Screen = screen;
                 Design = design;
+                Role = Localizer.GetRole(design.Role, screen.Player);
             }
             public override void Draw(SpriteBatch batch, DrawTimes elapsed)
             {
@@ -69,7 +71,7 @@ namespace Ship_Game
                 if (Screen.sub_ships.SelectedIndex == 0)
                 {
                     tCursor.Y += Fonts.Arial12Bold.LineSpacing;
-                    batch.DrawString(Fonts.Arial12Bold, Design.GetRole(), tCursor, Color.Orange);
+                    batch.DrawString(Fonts.Arial12Bold, Role, tCursor, Color.Orange);
                 }
 
                 var moneyRect = new Rectangle((int)X + 285, (int)Y, 21, 20);
