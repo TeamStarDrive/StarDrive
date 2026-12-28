@@ -132,23 +132,24 @@ C:\Projects\BlackBox\game>StarDrive.exe --help
 13:50:43.698ms: Loaded App Settings
 13:50:43.768ms:
  ======================================================
- ==== Jupiter : 1.60.00009 jupiter-1.60            ====
- ==== UTC: 05/11/2026 13:50:43                     ====
+ ==== Saturn : 1.70.00000 saturn-1.70              ====
+ ==== UTC: 12/28/2026 13:50:43                     ====
  ======================================================
 
 13:50:43.769ms: StarDrive BlackBox Command Line Interface (CLI)
-13:50:43.769ms:   --help             Shows this help message
-13:50:43.769ms:   --mod="<mod>"    Load the game with the specified <mod>, eg: --mod="Combined Arms"
-13:50:43.769ms:   --export-textures  Exports all texture files as PNG and DDS to game/ExportedTextures
+13:50:43.769ms:   --help              Shows this help message
+13:50:43.769ms:   --mod="<mod>"     Load the game with the specified <mod> path, eg: --mod="Combined Arms"
+13:50:43.769ms:   --export-textures   Exports all texture files as PNG and DDS to game/ExportedTextures
 13:50:43.769ms:   --export-meshes=obj Exports all mesh files and textures, options: fbx obj fbx+obj
-13:50:43.769ms:   --generate-ships   Generates new ship .design files from old XML ships
-13:50:43.769ms:   --fix-roles        Fixes Role and Category for all .design ships
+13:50:43.769ms:   --generate-ships    Generates new ship .design files from old XML ships
+13:50:43.769ms:   --fix-roles         Fixes Role and Category for all .design ships
 13:50:43.769ms:   --run-localizer=[0-2] Run localization tool to merge missing translations and generate id-s
 13:50:43.769ms:                         0: disabled  1: generate with YAML NameIds  2: generate with C# NameIds
-13:50:43.769ms:   --resource-debug   Debug logs all resource loading, mainly for Mods to ensure their assets are loaded
-13:50:43.769ms:   --asset-debug      Debug logs all asset load events, useful for analyzing the order of assets being loaded
-13:50:43.769ms:   --console          Enable the Debug Console which mirrors blackbox.log
-13:50:43.769ms:   --continue         After running CLI tasks, continue to game as normal
+13:50:43.769ms:   --merge-translations Merge GameText.Missing.<LANG>.yaml into GameText.yaml only (no enum/C# regen)
+13:50:43.769ms:   --resource-debug    Debug logs all resource loading, mainly for Mods to ensure their assets are loaded
+13:50:43.769ms:   --asset-debug       Debug logs all asset load events, useful for analyzing the order of assets being loaded
+13:50:43.769ms:   --console           Enable the Debug Console which mirrors blackbox.log
+13:50:43.769ms:   --continue          After running CLI tasks, continue to game as normal
 13:50:43.769ms: The game exited normally.
 13:50:43.769ms: RunCleanupAndExit(0)
 ```

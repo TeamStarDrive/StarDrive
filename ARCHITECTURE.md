@@ -618,11 +618,12 @@ below also gets that frame's input. No screen gets input while the game window i
 - Objects rebuilt on load (`[StarDataDeserialized]` methods, `Ship.InitializeStatus` with `fromSave`) must
   carry over the state the save just loaded.
 
-**Versioning**: `SavedGame.SaveGameVersion` is 21. `LoadSaveScreen` lists only saves whose header version
-equals it, so Mars (20) and Jupiter (21) saves are invisible to each other. Adding or removing fields
-does not need a bump; a change that stops older saves loading does (ask the maintainers first). CI publishes
-the number as a `save-version-N.txt` release asset, and `AutoUpdateChecker.UpdateBreaksSaves` warns players
-before a patch that raises it.
+**Versioning**: `SavedGame.SaveGameVersion` is 30. `LoadSaveScreen` lists only saves whose header version
+equals it, so Mars (20), Jupiter (21) and Saturn (30) saves are invisible to each other; 22-29 are left for
+Jupiter patches. The Load Race screen lists races from `RaceSave.OldestListedVersion` (21) on, so Saturn
+lists Jupiter's races. Adding or removing fields does not need a bump; a change that stops older saves
+loading does (ask the maintainers first). CI publishes the number as a `save-version-N.txt` release asset, and
+`AutoUpdateChecker.UpdateBreaksSaves` warns players before a patch that raises it.
 
 **Files under `%APPDATA%\StarDrive\`** (`SDUtils/Dir.cs`, `Dir.StarDriveAppData`):
 
