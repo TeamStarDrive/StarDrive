@@ -10,7 +10,7 @@
   <XSize>1</XSize>
   <YSize>1</YSize>
   <ModuleType>PowerPlant</ModuleType>
-  <ModuleCategory>Test Reactors</ModuleCategory>
+  <ModuleCategory>engine</ModuleCategory>
   <Name>Nuclear Reactor</Name>
   <Restrictions>I</Restrictions>
   <UID>TEST_CategoryReactor</UID> 

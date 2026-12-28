@@ -77,25 +77,39 @@ namespace Ship_Game
         readonly Map<int, ModuleSelectListItem> Categories = new Map<int, ModuleSelectListItem>();
         int Tab;
 
-        void AddCategoryItem(int categoryId, string categoryName, ShipModule mod)
+        // a ModuleCategory heading joins one of the same text, which keeps the spelling of a type's heading
+        void AddCategoryItem(int categoryId, string categoryName, ShipModule mod, bool isModuleCategory = false)
         {
             if (ShouldBeFiltered(mod))
                 return;
 
             if (!Categories.TryGetValue(categoryId, out ModuleSelectListItem e))
             {
-                e = AddItem(new(Player, categoryName));
+                e = HeadingNamed(categoryName);
+                if (e == null)
+                    e = AddItem(new(Player, categoryName));
+                else if (!isModuleCategory)
+                    e.HeaderText = categoryName;
                 Categories.Add(categoryId, e);
             }
             e.AddSubItem(new ModuleSelectListItem(Player, mod));
         }
 
-        // outside the Weapons tab a module's ModuleCategory, when set, is its heading in place of its type's
+        // the heading of this tab that has this text, whatever its case
+        ModuleSelectListItem HeadingNamed(string text)
+        {
+            foreach (ModuleSelectListItem heading in Categories.Values)
+                if (string.Equals(heading.HeaderText, text, StringComparison.OrdinalIgnoreCase))
+                    return heading;
+            return null;
+        }
+
+        // a module's ModuleCategory, when set, is its heading in place of categoryName
         void AddModuleItem(int categoryId, string categoryName, ShipModule mod)
         {
             string category = mod.ModuleCategory;
-            if (category.NotEmpty() && category != categoryName)
-                AddCategoryItem(HashCode.Combine(Tab, category), category, mod);
+            if (category.NotEmpty())
+                AddCategoryItem(HashCode.Combine(Tab, category), category, mod, isModuleCategory: true);
             else
                 AddCategoryItem(categoryId, categoryName, mod);
         }
