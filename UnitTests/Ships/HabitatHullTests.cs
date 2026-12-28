@@ -11,7 +11,21 @@ public class HabitatHullTests : StarDriveTest
 {
     public HabitatHullTests()
     {
-        LoadStarterShips("TEST_Habitat");
+        LoadStarterShips("TEST_Habitat", "Platform Base mk1-a");
+    }
+
+    [TestMethod]
+    public void AHabitatShowsOnlyTheTotalsItGives()
+    {
+        IShipDesign habitat = ResourceManager.Ships.GetDesign("TEST_Habitat");
+        Assert.IsTrue(habitat.IsHabitat, "setup: TEST_Habitat carries one TEST_HabitatModule, +1 billion max population");
+        AssertEqual(1f, ShipDesignInfoPanel.HabitatTotal(habitat, 0), "max population is shown in billions");
+        for (int i = 1; i < ShipDesignInfoPanel.HabitatTotalTexts.Length; ++i)
+            AssertEqual(0f, ShipDesignInfoPanel.HabitatTotal(habitat, i), $"{ShipDesignInfoPanel.HabitatTotalTexts[i].Title} is 0, so it is not shown");
+
+        IShipDesign platform = ResourceManager.Ships.GetDesign("Platform Base mk1-a");
+        for (int i = 0; i < ShipDesignInfoPanel.HabitatTotalTexts.Length; ++i)
+            AssertEqual(0f, ShipDesignInfoPanel.HabitatTotal(platform, i), "a design that is not a habitat shows no totals");
     }
 
     static ShipHull HabitatHull()

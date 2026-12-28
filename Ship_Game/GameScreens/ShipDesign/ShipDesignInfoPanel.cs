@@ -125,17 +125,38 @@ namespace Ship_Game.GameScreens.ShipDesign
             Val(Ds.RefiningTime, GT.MiningStationRefiningTimeStat, GT.MiningStationRefiningTimeStatTip,
                 Tint.No, Color.White, vis: Ds.RefinesResources, col: ColGreater(ShipResupply.NumTurnsForGoodRefiningSupply-0.01f));
 
-            // the habitat's totals for the planet it orbits; max population in billions, as in the module tooltip
-            ValNZ(() => S.ShipData.HabitatMaxPopIncrease / 1000f, GT.HabitatPopulationBonus, GT.HabitatPopulationTip, Tint.No, good);
-            ValNZ(() => S.ShipData.HabitatFood, GT.HabitatFoodLabel, GT.HabitatFoodTip, Tint.No, good);
-            ValNZ(() => S.ShipData.HabitatCredits, GT.HabitatCreditsLabel, GT.HabitatCreditsTip, Tint.No, good);
-            ValNZ(() => S.ShipData.HabitatResearch, GT.HabitatResearchLabel, GT.HabitatResearchTip, Tint.No, good);
+            for (int i = 0; i < HabitatTotalTexts.Length; ++i)
+            {
+                int total = i;
+                ValNZ(() => HabitatTotal(S.ShipData, total), HabitatTotalTexts[i].Title, HabitatTotalTexts[i].Tip, Tint.No, good);
+            }
 
             ValNZ(() => Ds.Strength, GT.Strength, GT.TT_ShipOffense);
             ValNZ(() => Ds.RelativeStrength, GT.RelativeStrength, GT.TT_RelativeStrength);
         }
 
-        UI.UIKeyValueLabel Val(Func<float> dynamicValue, LocalizedText title, LocalizedText tooltip, 
+        // a habitat's totals for the planet it orbits, each shown only when above 0
+        public static readonly (GameText Title, GameText Tip)[] HabitatTotalTexts =
+        {
+            (GT.HabitatPopulationBonus, GT.HabitatPopulationTip),
+            (GT.HabitatFoodLabel,       GT.HabitatFoodTip),
+            (GT.HabitatCreditsLabel,    GT.HabitatCreditsTip),
+            (GT.HabitatResearchLabel,   GT.HabitatResearchTip),
+        };
+
+        // max population in billions, as in the module tooltip; 0 for a design that is not a habitat
+        public static float HabitatTotal(IShipDesign design, int index)
+        {
+            switch (index)
+            {
+                case 0:  return design.HabitatMaxPopIncrease / 1000f;
+                case 1:  return design.HabitatFood;
+                case 2:  return design.HabitatCredits;
+                default: return design.HabitatResearch;
+            }
+        }
+
+        UI.UIKeyValueLabel Val(Func<float> dynamicValue, LocalizedText title, LocalizedText tooltip,
                                  Tint tint = Tint.No, Color? titleColor = null,  Color? valueColor = null,
                                  Func<float, Color> col = null, Func<bool> vis = null, LocalizedText? valueText = null)
         {

@@ -33,7 +33,8 @@ Four module XML fields, named and measured like the building ones:
   set `PlatformModule` and `StationModule` to false on them; to keep a platform module off habitat hulls, set its
   `HabitatModule` to false.
 - While a habitat is designed, the stats list shows its Population Bonus (billions), Food, Credits and Research,
-  each only when above 0.
+  each only when above 0. The design hover card (Load Design, build lists) shows the same totals and leaves out a
+  DPS of 0, and the Load Design list shows a habitat's Population Bonus next to its Strength.
 - The module list's Special tab shows `Special` habitat modules first, under Housing, Food, Credits and Research
   (by the first bonus each gives, in that order); any other `Special` module stays under Special.
 
