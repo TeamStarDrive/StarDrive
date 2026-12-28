@@ -254,13 +254,6 @@ namespace Ship_Game
         public int NumConstructing => Construction.Count;
         [StarData] public Array<Ship> OrbitalStations = new();
 
-        // this is only here for SaveGame backwards compatibility
-        [StarData] public SolarSystem ParentSystem
-        {
-            get => System;
-            set => SetSystem(value);
-        }
-
         public SceneObject SO;
 
         [StarData] public string SpecialDescription;

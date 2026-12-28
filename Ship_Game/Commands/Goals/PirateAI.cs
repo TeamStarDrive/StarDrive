@@ -22,9 +22,6 @@ namespace Ship_Game.Commands.Goals
 
         GoalStep PiratePlan()
         {
-            if (!Owner.WeArePirates)
-                return GoalStep.GoalFailed; // This is mainly for save compatibility
-
             Pirates = Owner.Pirates;
             bool firstRun = Pirates.PaymentTimers.Count == 0;
             Pirates.Init();

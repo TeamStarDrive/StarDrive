@@ -454,7 +454,6 @@
     <Compile Include="Ship_Game\Commands\Goals\RemnantPortal.cs" />
     <Compile Include="Ship_Game\Commands\Goals\RemnantEngagements.cs" />
     <Compile Include="Ship_Game\EmpirePersonalityModifiers.cs" />
-    <Compile Include="Ship_Game\Empires\Components\EmpireInformation.cs" />
     <Compile Include="Ship_Game\Empires\Components\IncomingThreat.cs" />
     <Compile Include="Ship_Game\Empire_FleetModifiers.cs" />
     <Compile Include="Ship_Game\GameScreens\Universe\SearchTechScreen.cs" />

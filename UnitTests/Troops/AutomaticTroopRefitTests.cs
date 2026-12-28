@@ -223,7 +223,7 @@ public class AutomaticTroopRefitTests : StarDriveTest
         Assert.IsTrue(Home.RoomForSquads(Enemy) >= 20, "setup: room for 20 squads");
         for (int i = 0; i < 20; ++i)
             Squad(Enemy, Home);
-        var commander = new SystemCommander(Enemy.AI.DefensiveCoordinator, Home.ParentSystem, Enemy);
+        var commander = new SystemCommander(Enemy.AI.DefensiveCoordinator, Home.System, Enemy);
         commander.UpdatePlanetTracker();
         commander.CalculateTroopNeeds();
         int garrison = commander.TroopCount;
@@ -300,7 +300,7 @@ public class AutomaticTroopRefitTests : StarDriveTest
         Assert.IsTrue(aboard.RefitTo != null && alone.RefitTo != null, "both keep their marks on the way");
         Assert.IsTrue(OnPlanet(Home, late), "and the lone ship's squad, 1 of 19 outside ships with barracks, fills the room (3158)");
 
-        var commander = new SystemCommander(Enemy.AI.DefensiveCoordinator, Home.ParentSystem, Enemy);
+        var commander = new SystemCommander(Enemy.AI.DefensiveCoordinator, Home.System, Enemy);
         commander.UpdatePlanetTracker();
         commander.CalculateTroopNeeds();
         int garrison = commander.TroopCount;

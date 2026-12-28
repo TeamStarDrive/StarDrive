@@ -19,9 +19,6 @@ namespace Ship_Game
         [StarDataDeserialized(typeof(Building))]
         void OnDeserialized()
         {
-            // TODO: just for save compatibility, remove later
-            Troops ??= new(this);
-
             UpdatePositionOnly();
             InitPlanetType(PType, Scale, fromSave: true);
 

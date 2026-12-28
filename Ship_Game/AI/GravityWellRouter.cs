@@ -499,7 +499,7 @@ public static class GravityWellRouter
         Empire owner = p.Owner;
         if (owner == ship.Loyalty) return false;
         if (owner != null && owner.WillInhibit(ship.Loyalty)) return true;
-        if (!IsFriendly(ship, p.ParentSystem.Position))
+        if (!IsFriendly(ship, p.System.Position))
             return true;
         return !IsFriendly(ship, p.Position);
     }

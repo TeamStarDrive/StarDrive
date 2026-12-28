@@ -1023,9 +1023,6 @@ namespace Ship_Game
 
             foreach (TechEntry entry in TechEntries) // unlock racial techs
             {
-                // save compatibility: first 1.41 savegames didn't have TechEntry.Owner
-                entry.Owner ??= this;
-
                 if (entry.Discovered)
                     data.Traits.UnlockAtGameStart(entry, this);
             }
@@ -1520,7 +1517,6 @@ namespace Ship_Game
 
         public void AssessSystemsInDanger(FixedSimTime timeStep)
         {
-            ThreatDetector ??= new(); // savegame compatibility
             if (InfluenceActive)
                 ThreatDetector.Update(this, timeStep);
         }

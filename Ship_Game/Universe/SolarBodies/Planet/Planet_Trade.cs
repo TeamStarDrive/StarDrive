@@ -495,7 +495,7 @@ namespace Ship_Game
 
         public void UpdateAverageFreightTurns(Planet importPlanet, Planet exportPlanet, Goods goods, float startTime)
         {
-            if (importPlanet == exportPlanet || startTime == 0)  // startTime is 0 in older saves
+            if (importPlanet == exportPlanet)
                 return; // Express import, ignore
 
             float numTurns = (Universe.StarDate - startTime).LowerBound(0.5f) * 10;
