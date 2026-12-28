@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3930 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3941 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -22,10 +22,11 @@ until they are ready.
 
 ## Current state, for mods
 
-This section describes ground combat as it is built now on `saturn-1.70`, with phase 5 merged (2026-12-23, decisions
-up to 3563). The decision log below records how it got here, in order; where an older decision or a later section of
-this document says otherwise, this section is right. Phases 1 to 5 are built; the parts marked "coming" are planned
-for phase 6 and not built yet, and the numbers may change in later balance passes (3276).
+This section describes ground combat as it is built now on `saturn-1.70`, with phase 6 merged (decisions up to 3941).
+The decision log below records how it got here, in order; where an older decision or a later section of this document
+says otherwise, this section is right. Phases 1 to 6 are built; what phase 6's galaxy probe left to weigh waits until
+after Saturn's release prep (3941, under [After the release prep](#after-the-release-prep)), and the numbers may change
+in later balance passes (3276).
 
 ### What a mod needs for Saturn
 
@@ -1071,7 +1072,7 @@ A tech unlocks pieces as it unlocks ground weapons:
 
 - Aimed weapons (phase 4, step 6, 3270).
 
-### Coming in phase 6
+### Built in phase 6
 
 - Boarding with squads of units (3186, designed by 3564-3577; infantry boarding, the internal defenses, the fight,
   the sickbays and the Intruders view are built, 3564-3577, 3579, 3580, 3582-3586). A badly wounded squad falling
@@ -1087,9 +1088,11 @@ A tech unlocks pieces as it unlocks ground weapons:
   built: the rule, the tooltips, the AI and what the player sees).
 - Squad strength by reference fights, which the automatic design picks by, and combat buildings' too, with a unit
   walking into range firing in the same step (3767-3773; built).
-- The AI-only galaxy probe (2969 A, 3532), with the AI's ship-technology check (3335 B) and the AI's balance notes
-  from phase 5 (3557), once bombing and air defense are in.
-- Last, the Codex and tooltips for phases 4, 5 and 6 (3292, 3339).
+- The AI-only galaxy probe (2969 A, 3532), with the AI's ship-technology check (3335 B) and the AI's balance notes from
+  phase 5 (3557): from it the AI gathers invasion troops by their squads' real strength (3928), scores its combat
+  buildings whole again (3929) and pays upkeep for the Ion Cannon (3930); what it left to weigh waits until after the
+  release prep (3941).
+- The Codex and tooltips for phases 4, 5 and 6 (3292, 3339).
 
 ## Decided
 
@@ -2048,6 +2051,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3930 | Gilad: the Ion Cannon's upkeep is 0.2 a turn, where it had none, so it fit every ground defense budget and a colony could keep adding them (2026-12-28). |
 | 3938 | A: in the tactical view, the Land button's tooltip opens Landing and the Bombard button's Bombardment, as Land All's and Bombard All's do, the reasons Land is grayed out and what a bomb does being there; Launch and the panel's arrows still open The Tactical View. Land's and Land All's tooltips say a squad below its Attacking share lands only on your own planets, where they named an ally's too, on which no squad lands since 3924. Over B, all four opening The Tactical View (2026-12-28). |
 | 3939 | A: Weapons and Armor, at 4,431 characters past the 3,900 an entry holds, splits: its Bursts and Beams sections move to a new Bursts and Beams after it, with a lead of its own and the bursts in two, Bursts and Who a burst spares; Weapons and Armor's lead points to it and Ground Combat lists it. Amends 3874. Over B, trimming Weapons and Armor to 3,900 (2026-12-28). |
+| 3941 | Gilad: phase 6 goes into `saturn-1.70` by pull request now, its galaxy probe (4c) closed after three runs; what 4c left to weigh, with a count of the combat buildings the AI builds to check 3929, waits until after Saturn's release prep (2026-12-28). |
 
 ## How ground combat worked before Saturn
 
@@ -3101,7 +3105,7 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   (3913), with the airborne crafts' guns open (3914), the Ralyeh's shield (3915) and the Pollops' early soldiers
   without a heavy team (3917), the designs that lose their duels kept for 4c (3916); the research paths, the search,
   the duels and the sheet are in `BlackBoxPlus-references\previews\phase6-rating\paths`.
-- [ ] **4c. The AI-only galaxy probe** (2969 A, 3532), once bombing and air defense are in, in this order (3786): first
+- [x] **4c. The AI-only galaxy probe** (2969 A, 3532), once bombing and air defense are in, in this order (3786): first
   the rating's questions with 4b2a's duel probe, done: the Spider Tank now wins all 60 duels against Space Marines with
   phase 5's numbers, rated 31.6 against 17.7 (3557); late tanks tie against the reference soldiers because no tank
   weapon gets through their shields, as on the field, left to the balance pass (3797); and the reference fight holds no
@@ -3113,18 +3117,18 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   galaxies of 1,500 turns on four sides: this branch, with 3335 B, with `AutomaticTroopDesignGain` 0 and Jupiter's
   `main`, already played (3788), the locked-out race rotating through the eight (3789). Then the findings, each fix its
   own decision. 4b2a settled 3524 and most of the AI's balance notes from phase 5 under Open (3557): the rating counts
-  shield penetration, armor piercing against AP resist, armor, gear and shields. Still to weigh: the average AP resist
-  of the enemies met that the building picks and the reference enemies compare with; the AI's
-  `LeastTroopStrengthOffEnemyPlanets` of 40 now buying three squads; how long the AI's wounded squads on its planets
-  wait to heal fully before they launch, twice as long with the planet's 10 HP heal (3638); the race designs that lose
-  their duels against the automatic design while the rating calls them even (3916), and by race how often the
-  automatic design wins; and the AI's expected losses counting the planet's intercept chance where a troop ship faces
-  5 points more (3777). The second run of this branch's side, after 3920-3926 on the same galaxies, found the AI's
-  invasions landing 67% of the strength they ask, against 85%: its troop pick counted squads of its typical strength
-  while the race designs it sends rate a fifth lower, so it gathers by their real strength now (3928). Its landing
-  craft were shot down 2.2% of the time: since phase 3 the AI scored its combat buildings by their space weapons
-  alone, so it never built the Planet Fortification, the Planetary Shield or the Military Outpost, which have none,
-  and took the Ion Cannon, free to keep, over the Gun Emplacement; it scores them whole again (3929, 3930).
+  shield penetration, armor piercing against AP resist, armor, gear and shields. The second run of this branch's side,
+  after 3920-3926 on the same galaxies, found the AI's invasions landing 67% of the strength they ask, against 85%: its
+  troop pick counted squads of its typical strength while the race designs it sends rate a fifth lower, so it gathers by
+  their real strength now (3928). Its landing craft were shot down 2.2% of the time: since phase 3 the AI scored its
+  combat buildings by their space weapons alone, so it never built the Planet Fortification, the Planetary Shield or the
+  Military Outpost, which have none, and took the Ion Cannon, free to keep, over the Gun Emplacement; it scores them
+  whole again (3929, 3930). The third run, after 3928-3930 on the same galaxies, found the invasions landing 92% of what
+  they ask, against 67%, higher in 16 galaxies of 20, and winning as often as before, 83% of those that land; its
+  landing craft were shot down 1.9% of the time, against the second run's 2.3% over all 20 galaxies, its planets held
+  27% of their defenses, against 33%, and its empires went to war as often, all within chance, so whether it now builds
+  those buildings is left to a count of them. Against Jupiter's `main` nothing differs beyond chance. What 4c left to
+  weigh waits until after the release prep (3941), under [After the release prep](#after-the-release-prep).
 - [x] **4d. Performance** (3561), the phase 5 PR review's notes, on a full field of 35 squads a side, timed by
   `GroundFightPerformanceTests` (3870) and left as they are, none costing enough to change (3869):
   - Ground weapons and pieces looked up by name for every unit every tick (`Troop.SpeedOf`, `UnitWeapon`,
@@ -3195,6 +3199,22 @@ Built on `features/saturn-1.70-groundcombat/phase6`, cut from `saturn-1.70` afte
   - Combined Arms and Star Trek carry their own copies of the assault bay's, the sickbay's and the Thalaron
     weapon's texts in their `GameText.yaml`, to update in their Saturn branches.
 
+### After the release prep
+
+What phase 6's galaxy probe (4c) left to weigh, after Saturn's release prep (3941), each fix its own decision:
+
+- [ ] A count of the combat buildings each AI empire builds, by building, in the probe's census, to see whether it now
+  builds the Planet Fortification, the Planetary Shield, the Military Outpost and the Bunker (3929), which the third
+  run's shot-down share and defenses could not tell.
+- [ ] The average AP resist of the enemies met, which the building picks and the reference enemies compare with: the
+  share of the vehicles met whose resist is below a weapon's level would be closer (3438).
+- [ ] The AI's `LeastTroopStrengthOffEnemyPlanets` of 40, now buying three squads (3276).
+- [ ] How long the AI's wounded squads on its planets wait to heal fully before they launch, twice as long since the
+  planet heal was slowed (3604, 3638).
+- [ ] The race designs that lose their duels against the automatic design while the rating calls them even (3916), and
+  by race how often the automatic design wins.
+- [ ] The AI's expected losses counting the planet's intercept chance, where a troop ship faces 5 points more (3777).
+
 ## Open
 
 How the zoomed tile is drawn. The art there is: troop sprites of 128 x 128 px, side-on, with idle and attack frames
@@ -3222,7 +3242,7 @@ Nothing open. Notes for later:
   the share of the vehicles met whose resist is below the level would be closer. The strength rating and the AI's
   choice of armor and gear rate a reference shot with no piercing, so AP resist adds nothing there, and the AI never
   wears a piece that adds only AP resist. AP resist shows in the Armory only; the troop and building info panels and
-  the colony screen show armor.
+  the colony screen show armor. [The average left by 4c for after the release prep, 3941.]
 - Balance pass (3097 B, 3098): with 10-HP soldiers the Spider Tank rates 17.7 against fresh Marines' 20.0 but wins 36 of 60
   duels (probe 2026-12-14). The rating counts the tank's 0.75 armor against rifles, but not that Marines lose a rifle
   with every soldier a cannon hit kills while rifle fire spreads over all four tanks. Heavy teams (3093) answer it in play.
@@ -3233,7 +3253,8 @@ Nothing open. Notes for later:
   (3464, 3471, 3494). Flat strength numbers outside the field now buy more squads: the
   AI's `LeastTroopStrengthOffEnemyPlanets` of 40 was two fresh squads and is now three, and a ship's mechanical boarding
   defense (10, 30 or 50) weighs more against a squad, as with 3033 A. The AI's threshold goes to phase 6, step 4c, and
-  the boarding defense to step 1 (3557). [The boarding defense settled by 3573.]
+  the boarding defense to step 1 (3557). [The boarding defense settled by 3573; the threshold left
+  by 4c for after the release prep, 3941.]
 - Hits letters (3482) let a mod make two squads that cannot hit each other on one tile: their fight never ends and
   holds both, as only bombs break it, and a vehicle whose first weapon hits nothing there stands still. Vanilla
   cannot, every vanilla weapon hitting all. Left until mods with such weapons exist (3499).
