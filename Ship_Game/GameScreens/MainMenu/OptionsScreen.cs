@@ -150,6 +150,7 @@ namespace Ship_Game
         DropOptions<float> UIScaleDropDown;
         UICheckBox EnableUIScale;
         UILabel UIScaleWarning;
+        UILabel ResolutionHelp;
         Rectangle LeftArea;
         Rectangle RightArea;
 
@@ -346,6 +347,9 @@ namespace Ship_Game
             var apply = Add(new UIButton(ButtonStyle.Default, new Vector2(RightArea.Right - 206, RightArea.Bottom + 60), GameText.ApplySettings));
             apply.OnClick = button => RunOnNextFrame(ApplyOptions);
             UIScaleWarning = Add(new UILabel("(!)", Fonts.Arial12Bold, Microsoft.Xna.Framework.Color.Yellow));
+            ResolutionHelp = Add(new UILabel("(?)", Fonts.Arial12Bold, Microsoft.Xna.Framework.Color.LightGreen));
+            ResolutionHelp.Visible = GlobalStats.WindowsScaling > 1f;
+            ResolutionHelp.Tooltip = ResolutionHelpText();
 
             RefreshZOrder();
             PerformLayout();
@@ -360,6 +364,16 @@ namespace Ship_Game
             base.PerformLayout();
             if (UIScaleWarning != null)
                 UIScaleWarning.Pos = new Vector2(UIScaleDropDown.Right + 6, UIScaleDropDown.Y + 1);
+            if (ResolutionHelp != null)
+                ResolutionHelp.Pos = new Vector2(ResolutionDropDown.Right + 6, ResolutionDropDown.Y + 1);
+        }
+
+        static string ResolutionHelpText()
+        {
+            (int displayW, int displayH) = DisplaySize;
+            (int maxW, int maxH) = GameBase.BiggestResolution(false, displayW, displayH, GlobalStats.WindowsScaling);
+            int percent = (int)MathF.Round(GlobalStats.WindowsScaling * 100f);
+            return string.Format(Localizer.Token(GameText.ResolutionWindowsScalingTip), percent, maxW, maxH, displayW, displayH);
         }
 
         static GraphicsSettings CurrentSettings()

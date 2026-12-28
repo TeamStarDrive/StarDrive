@@ -99,6 +99,9 @@ namespace Ship_Game
                 else
                     newOwner.AddPlanet(this);
 
+                if (oldOwner != null && oldOwner != newOwner)
+                    Budget?.StartAtFullAllocation();
+
                 if (attacker != null && attacker.isPlayer && oldOwner == newOwner.Universe.Cordrazine)
                     attacker.IncrementCordrazineCapture(this);
             }

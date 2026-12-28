@@ -287,7 +287,8 @@ namespace Ship_Game
             bool destroyers = GlobalStats.Defaults.UseDestroyers;
             bool allHulls = mod.DroneModule && mod.FighterModule && mod.CorvetteModule && mod.FrigateModule
                             && (mod.DestroyerModule || !destroyers) && mod.CruiserModule && mod.BattleshipModule
-                            && mod.CapitalModule && mod.PlatformModule && mod.StationModule && mod.FreighterModule;
+                            && mod.CapitalModule && mod.PlatformModule && mod.StationModule && mod.FreighterModule
+                            && mod.FitsHabitatHull;
             if (allHulls)
             {
                 shipRest = "All Hulls";
@@ -304,6 +305,7 @@ namespace Ship_Game
                  if (mod.CapitalModule)                       shipRest += "Ca ";
                  if (mod.FreighterModule)                     shipRest += "Frt ";
                  if (mod.PlatformModule || mod.StationModule) shipRest += "Orb ";
+                 if (mod.FitsHabitatHull && !mod.PlatformModule) shipRest += "Hab ";
             }
 
             batch.DrawString(Fonts.Arial8Bold, Localizer.Token(GameText.Restrictions)+": "+rest, modTitlePos, Color.Orange);
@@ -436,8 +438,8 @@ namespace Ship_Game
             DrawStatCustomColor(ref modTitlePos, GameText.SdDeflect, mod.ShieldDeflection, GameText.WeaponsWhichDoLessDamage2, shieldResistColor, isPercent: false);
 
             DrawStat(ref modTitlePos, GameText.Regenerate, mod.Regenerate, GameText.ThisModuleHasSelfRegeneration);
-            DrawStat(ref modTitlePos, GameText.Range,  mod.SensorRange, GameText.IndicatesTheAdditionalSensorRange);
-            DrawStat(ref modTitlePos, GameText.Range3, mod.SensorBonus, GameText.IndicatesSensorBonusAddedBy);
+            DrawStat(ref modTitlePos, GameText.Range,  mod.SensorRange * Player.data.SensorModifier, GameText.IndicatesTheAdditionalSensorRange);
+            DrawStat(ref modTitlePos, GameText.Range3, mod.SensorBonus * Player.data.SensorModifier, GameText.IndicatesSensorBonusAddedBy);
             DrawStat(ref modTitlePos, GameText.Heal, mod.HealPerTurn, GameText.IndicatesTheAmountTroopsAre);
             DrawStat(ref modTitlePos, GameText.Range,  mod.TransporterRange, GameText.IndicatesTheRangeOfThis);
             DrawStat(ref modTitlePos, GameText.TransPw, mod.TransporterPower, GameText.IndicatesThePowerUsedBy);

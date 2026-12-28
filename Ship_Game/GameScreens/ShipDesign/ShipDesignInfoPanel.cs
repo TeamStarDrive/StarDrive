@@ -125,9 +125,21 @@ namespace Ship_Game.GameScreens.ShipDesign
             Val(Ds.RefiningTime, GT.MiningStationRefiningTimeStat, GT.MiningStationRefiningTimeStatTip,
                 Tint.No, Color.White, vis: Ds.RefinesResources, col: ColGreater(ShipResupply.NumTurnsForGoodRefiningSupply-0.01f));
 
+            foreach (var total in HabitatTotals)
+                ValNZ(() => total.Value(S.ShipData), total.Title, total.Tip, Tint.No, good);
+
             ValNZ(() => Ds.Strength, GT.Strength, GT.TT_ShipOffense);
             ValNZ(() => Ds.RelativeStrength, GT.RelativeStrength, GT.TT_RelativeStrength);
         }
+
+        // a habitat's totals for the planet it orbits; max population in billions
+        public static readonly (GameText Title, GameText Tip, Func<IShipDesign, float> Value)[] HabitatTotals =
+        {
+            (GT.MaxPopulation,         GT.HabitatPopulationTip, d => d.HabitatMaxPopIncrease / 1000f),
+            (GT.Food,                  GT.HabitatFoodTip,       d => d.HabitatFood),
+            (GT.CreditsPerTurn,        GT.HabitatCreditsTip,    d => d.HabitatCredits),
+            (GT.ResearchPerTurnModule, GT.HabitatResearchTip,   d => d.HabitatResearch),
+        };
 
         UI.UIKeyValueLabel Val(Func<float> dynamicValue, LocalizedText title, LocalizedText tooltip, 
                                  Tint tint = Tint.No, Color? titleColor = null,  Color? valueColor = null,

@@ -151,6 +151,12 @@
 ###Particle effects used for blank texture projectiles
 #####################################################
 
+- ParticleEffect: # Dyson Swarm satellite: a cargo shuttle's white dot and its trail in the empire's color
+  Name: DysonSwarmSat
+  Emitters:
+    - Emitter: { Particle: CargoShuttle, Rate: 60, Scale: 0.5, InheritMoveVelocity: 0, InheritSprayVelocity: 0 }
+    - Emitter: { Particle: CargoShuttleTrail, Rate: 60, Scale: 0.8, InheritMoveVelocity: 0, InheritSprayVelocity: 0, ColorSource: EmpireColor }
+
 - ParticleEffect: # BlueProjectile
   Name: BlueProj
   Emitters:

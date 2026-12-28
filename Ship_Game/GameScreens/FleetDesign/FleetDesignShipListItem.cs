@@ -12,6 +12,7 @@ namespace Ship_Game
         readonly FleetDesignScreen Screen;
         public Ship Ship;
         public IShipDesign Design;
+        readonly string Role;
 
         public FleetDesignShipListItem(FleetDesignScreen screen, string headerText) : base(headerText)
         {
@@ -22,12 +23,14 @@ namespace Ship_Game
         {
             Screen = screen;
             Ship = ship;
+            Role = Localizer.GetRole(ship.ShipData.Role, screen.Player);
         }
 
         public FleetDesignShipListItem(FleetDesignScreen screen, IShipDesign design)
         {
             Screen = screen;
             Design = design;
+            Role = Localizer.GetRole(design.Role, screen.Player);
         }
 
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)
@@ -45,13 +48,13 @@ namespace Ship_Game
 
                 if (Hovered)
                 {
-                    batch.DrawString(Fonts.Arial12Bold, design.GetRole(), tCursor, Color.Orange);
+                    batch.DrawString(Fonts.Arial12Bold, Role, tCursor, Color.Orange);
                 }
                 else
                 {
                     if (Screen.SubShips.SelectedIndex == 0)
                     {
-                        batch.DrawString(Fonts.Arial12Bold, design.GetRole(), tCursor, Color.Orange);
+                        batch.DrawString(Fonts.Arial12Bold, Role, tCursor, Color.Orange);
                     }
                     else if (Ship != null)
                     {
