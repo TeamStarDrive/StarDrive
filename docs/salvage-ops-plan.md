@@ -28,7 +28,7 @@ On 2026-10-31 salvage ops are on again in vanilla, with Gilad's salvage ship des
   - the design role is military: a warship, carrier, bomber, support or troop ship. Freighters, colony ships,
     scouts and constructors on those hulls do not count.
 - **Stations:** an untethered station-role design (131, 172). Shipyards, subspace projectors and platforms never
-  become derelicts (131). Research stations, mining stations, Dyson swarm controllers, salvage stations and Remnant
+  become derelicts (131). Research stations, mining stations, Dyson swarm controllers and Remnant
   portals never become derelicts; they die normally, with the main explosion and blast (148, 156, 172). Pirate bases
   count when they are untethered (172).
 - **When it is decided:** at death, by the roll alone (170), then by a second roll, by its hull, that makes it a
@@ -260,10 +260,10 @@ On 2026-10-31 salvage ops are on again in vanilla, with Gilad's salvage ship des
 - **Mergers and defeat (199 A, 236 A, 309 A):** missions and orders end, platforms go, a recovered ship still rising
   sinks away, and salvage ships pass on as ordinary ships.
 - **Stations gone (step 5, 277-292):** no empire builds a salvage station; the 24 vanilla station designs, the
-  freighter hauls and the station picker are deleted. A 00074 save loads with its stations as idle orbitals of the
-  player and pirates, while AI empires scrap theirs (281 A); one scraps for half its cost and can be called off
-  (278 A) and may be refitted (282 A). Its hauls are called off and its station builds cancelled (279 A, 280 B). The
-  code kept for those saves goes around 2026-12-29.
+  freighter hauls and the station picker are deleted. On Jupiter a 00074 save loads with its stations as idle
+  orbitals of the player and pirates, while AI empires scrap theirs (281 A); one scraps for half its cost and can be
+  called off (278 A) and may be refitted (282 A). Its hauls are called off and its station builds cancelled (279 A,
+  280 B). Saturn, which loads no Jupiter save, drops the code kept for those saves (3976, 3981).
 - **Codex (step 6, 294 A):** a Salvage Ships page replaces Hauling under Derelicts.
 
 ### Salvage (Gilad, 2026-10-16; 269-302 replace the yards and salvage ships of 122 and 136)

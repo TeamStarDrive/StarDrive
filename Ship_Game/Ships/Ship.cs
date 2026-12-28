@@ -203,7 +203,6 @@ namespace Ship_Game.Ships
         public bool IsDysonSwarmController  => ShipData.IsDysonSwarmController;
         public bool IsResearchStation       => ShipData.IsResearchStation;
         public bool IsMiningStation         => ShipData.IsMiningStation;
-        public bool IsSalvageStation        => ShipData.IsSalvageStation;
         public bool IsSalvagePlatform       => ShipData.IsSalvagePlatform;
         public bool IsSalvageShip           => ShipData.IsSalvageShip;
         // a salvage ship takes no orders while its mission holds it; an idle or captured one is a ship like any other
@@ -1839,7 +1838,7 @@ namespace Ship_Game.Ships
             }
         }
 
-        // corvette and bigger military ships, and untethered stations that are not research, mining, salvage, Dyson swarm or portal stations, nor pirate bases
+        // corvette and bigger military ships, and untethered stations that are not research, mining, Dyson swarm or portal stations, nor pirate bases
         public bool CanBecomeDerelict
         {
             get
@@ -1847,7 +1846,7 @@ namespace Ship_Game.Ships
                 if (IsMeteor || IsLaunchingOrLanding)
                     return false;
                 if (ShipData.IsStation)
-                    return TetheredTo == null && !IsResearchStation && !IsMiningStation && !IsSalvageStation && !IsDysonSwarmController
+                    return TetheredTo == null && !IsResearchStation && !IsMiningStation && !IsDysonSwarmController
                         && !(Loyalty.WeAreRemnants && Name == Loyalty.data.RemnantPortal) && !IsPirateBase;
                 return ShipData.HullRole is >= RoleName.corvette and <= RoleName.capital
                     && DesignRoleType is RoleType.Warship or RoleType.WarSupport or RoleType.Troop;

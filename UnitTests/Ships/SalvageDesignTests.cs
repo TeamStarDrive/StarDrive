@@ -15,6 +15,7 @@ namespace UnitTests.Ships;
 /// salvage unit, the salvage ships, the salvage stations and the platform. The ship designer flags a salvage ship red
 /// with less cargo room than one load, the platform's hold, for each of its salvage units, orange under 1.1 loads a
 /// unit, yellow under four thirds and green under five thirds, and flags no other design, a salvage station included.
+/// No empire builds a salvage station, a station with a salvage module, though it can build its hull and modules.
 /// A mod that turns salvage ops on without the salvage platform has them off.
 /// </summary>
 [TestClass]
@@ -23,10 +24,11 @@ public class SalvageDesignTests : StarDriveTest
     const string SalvageShip = "Terran Salvage Ship";
     const string TwinShip = "TEST_Twin Salvage Ship";
     const string OldStation = "TEST_Old Salvage Station";
+    const string PatrolStation = "Terran Small Patrol Station 1";
 
     public SalvageDesignTests()
     {
-        LoadStarterShips(SalvageShip, TwinShip, OldStation, ShipDesign.SalvagePlatformName);
+        LoadStarterShips(SalvageShip, TwinShip, OldStation, PatrolStation, ShipDesign.SalvagePlatformName);
         CreateUniverseAndPlayerEmpire();
     }
 
@@ -200,6 +202,22 @@ public class SalvageDesignTests : StarDriveTest
             Assert.IsFalse(ShipDesignLoadScreen.IsTurnedOff(other, UState.P), $"other stations and platforms stay listed: {name}");
             Assert.IsTrue(other.CanBeAddedToBuildableShips(Player), $"and buildable: {name}");
         }
+    }
+
+    [TestMethod]
+    public void NoEmpireCanBuildASalvageStationThoughItCanBuildItsHullAndModules()
+    {
+        IShipDesign station = Design(OldStation);
+        Assert.IsTrue(station.IsSalvageStation && station.IsValidDesign, "setup: a salvage station");
+        UnlockAllTechsForShip(Player, OldStation);
+        UnlockAllTechsForShip(Player, PatrolStation);
+        Assert.IsTrue(Player.WeCanBuildThis(station), "setup: the player has its hull and modules");
+
+        Player.UpdateShipsWeCanBuild();
+        Assert.IsTrue(Player.CanBuildShip(PatrolStation), "setup: another station on its hull is buildable");
+        Assert.IsFalse(Player.CanBuildShip(station), "but the salvage station is not");
+        Assert.IsFalse(Player.CanBuildStation(station), "so the deep space build list leaves it out");
+        Assert.IsFalse(station.CanBeAddedToBuildableShips(Enemy), "and no AI empire builds one either");
     }
 
     [TestMethod]

@@ -19,7 +19,7 @@ namespace UnitTests.Ships;
 /// and it leaves its planet's orbitals, its place there free. Once it is gone, the planet it orbits, when the
 /// empire's, gets half of its cost by its health and the production aboard, the excess paid as credits at the tax
 /// rate with the turn's income. Scrap again calls it off, the orbital whole and at work, while its place is still
-/// free: its planet its empire's or no one's, with room among its orbitals, a salvage station's too. Another
+/// free: its planet its empire's or no one's, with room among its orbitals. Another
 /// Scrap of one coming apart, as a selection's, changes nothing, and one counting down to its scuttling is not taken
 /// apart. Boarded, given away or absorbed with its empire, it is whole for its new owner, among its planet's orbitals
 /// while the planet is no one's, its old owner's or its new owner's; dying, destroyed or scuttled, it gives nothing;
@@ -33,12 +33,11 @@ public class DismantleOrbitalTests : StarDriveTest
     const string PatrolStation = "Terran Small Patrol Station 1";
     const string BigStation = "T-Mining-Station mk1-a";
     const string Projector = "Subspace Projector";
-    const string SalvageStation = "TEST_Old Salvage Station";
     readonly Planet Colony;
 
     public DismantleOrbitalTests()
     {
-        LoadStarterShips(Platform, PatrolStation, BigStation, Projector, SalvageStation, "Assault Shuttle");
+        LoadStarterShips(Platform, PatrolStation, BigStation, Projector, "Assault Shuttle");
         CreateUniverseAndPlayerEmpire();
         UState.Objects.EnableParallelUpdate = false;
         Colony = AddHomeWorldToEmpire(new Vector2(200_000f), Player);
@@ -281,19 +280,6 @@ public class DismantleOrbitalTests : StarDriveTest
         Universe.InvokePendingSimThreadActions();
         Assert.IsTrue(platform.Dismantling && GoalOf(platform) != null, "its place taken before the sim thread calls it off, it comes apart on");
         Assert.IsFalse(Colony.OrbitalStations.Contains(platform), "and stays out of the planet's orbitals");
-    }
-
-    [TestMethod]
-    public void ASalvageStationsCanBeCalledOffAsAnyOrbitals()
-    {
-        Ship station = SpawnShip(SalvageStation, Player, new Vector2(600_000f));
-        station.AI.OrderScrapShip();
-        Assert.IsTrue(station.Dismantling, "setup: a salvage station comes apart");
-        Assert.IsTrue(DismantleOrbital.CanCallOff(station), "its place in open space is still free");
-
-        station.ScrapFromButton();
-        Universe.InvokePendingSimThreadActions();
-        Assert.IsFalse(station.Dismantling || GoalOf(station) != null, "so Scrap again calls it off");
     }
 
     [TestMethod]

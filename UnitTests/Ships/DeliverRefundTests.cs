@@ -16,7 +16,7 @@ namespace UnitTests.Ships;
 
 /// <summary>
 /// An orbital taken apart in deep space or at a planet not its empire's sends its refund, half of its cost by its
-/// health and the production aboard, a salvage station's as any other's, in a builder ship that rises from where it
+/// health and the production aboard, in a builder ship that rises from where it
 /// stood, facing its first colony, and takes no orders. The builder goes, as a scrapped ship does, to the nearest of the five safe colonies with the most room;
 /// where only part fits it stops close by and sends that down, untaxed, and flies on, back to one it stopped at too
 /// once its store has room again; where all of it fits, or at its last stop, at most ten or one for each colony, it lands and unloads all, the
@@ -30,12 +30,11 @@ namespace UnitTests.Ships;
 public class DeliverRefundTests : StarDriveTest
 {
     const string Platform = "Platform Base mk1-a";
-    const string SalvageStation = "TEST_Old Salvage Station";
     readonly Planet Colony;
 
     public DeliverRefundTests()
     {
-        LoadStarterShips(Platform, SalvageStation, "Rocket Scout", "Shipyard");
+        LoadStarterShips(Platform, "Rocket Scout", "Shipyard");
         CreateUniverseAndPlayerEmpire();
         UState.Objects.EnableParallelUpdate = false;
         UState.P.DebugDisableShipLaunch = true;
@@ -629,22 +628,6 @@ public class DeliverRefundTests : StarDriveTest
         AssertEqual(1, CargoShuttles.RefundShuttlesFor(10f), "10 production, one shuttle");
         AssertEqual(3, CargoShuttles.RefundShuttlesFor(120f), "120, three");
         AssertEqual(20, CargoShuttles.RefundShuttlesFor(5000f), "never more than 20");
-    }
-
-    [TestMethod]
-    public void ASalvageStationRefundsHalfOfItsCostAsAnyOrbitalDoes()
-    {
-        Ship station = SpawnShip(SalvageStation, Player, new Vector2(630_000f, 600_000f));
-        float cost = station.GetCost(Player);
-        station.Health = station.HealthMax * 0.8f;
-        station.LoadProduction(10f);
-
-        station.AI.OrderScrapShip();
-        var dismantling = (DismantleOrbital)Player.AI.FindGoal(g => g is DismantleOrbital && g.OldShip == station);
-        for (int i = 0; i < 20 && Player.AI.HasGoal(dismantling); ++i)
-            dismantling.Evaluate();
-        Assert.IsFalse(station.Active, "setup: the station is gone");
-        AssertEqual(0.01f, cost * 0.5f * 0.8f + 10f, Delivery?.Load ?? 0f, "half of what it costs, by its health, and its hold in full");
     }
 
     [TestMethod]

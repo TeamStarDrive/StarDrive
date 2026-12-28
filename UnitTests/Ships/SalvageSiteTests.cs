@@ -13,9 +13,9 @@ namespace UnitTests.Ships;
 
 /// <summary>
 /// A salvage site lies in the system, clear of its star and planets' orbits and 2000 units from its salvageable
-/// derelicts and from the salvage ships and salvage stations there, any empire's. The search for one starts within
+/// derelicts and from the salvage ships there, any empire's. The search for one starts within
 /// 1000 of the derelicts' average spot and widens until a point is clear, and gives up when no point in the system is.
-/// The salvage ships and stations an empire keeps clear of are its own and those in its sensors, while they last. A
+/// The salvage ships an empire keeps clear of are its own and those in its sensors, while they last. A
 /// salvage platform costs its builder trust with each AI that has a colony in its system and knows it, unless the two
 /// have open borders, an alliance or a war: the AI personality's value, 5 for all, times a difficulty multiplier when
 /// the builder is the player. The value survives a save, 0 included, and a loaded empire passes over its own colony.
@@ -27,12 +27,11 @@ public class SalvageSiteTests : StarDriveTest
     static readonly Vector2 InSystem = SystemSite + new Vector2(30_000f, 0);
     static readonly Vector2 BuildPos = SystemSite + new Vector2(40_000f, 0);
     const string SalvageShip = "Terran Salvage Ship";
-    const string OldStation = "TEST_Old Salvage Station";
     readonly SolarSystem WreckSystem;
 
     public SalvageSiteTests()
     {
-        LoadStarterShips("Dreadnought mk1-a", SalvageShip, OldStation, ShipDesign.SalvagePlatformName);
+        LoadStarterShips("Dreadnought mk1-a", SalvageShip, ShipDesign.SalvagePlatformName);
         CreateUniverseAndPlayerEmpire();
         WreckSystem = AddDummyPlanet(SystemSite, 1f, 1f, 1f, SystemSite + new Vector2(0, 60_000f), explored: true).System;
         AddHomeWorldToEmpire(new Vector2(200_000f), Player);
@@ -54,14 +53,13 @@ public class SalvageSiteTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ASiteIsInTheSystemAndClearOfItsStarPlanetsDerelictsAndSalvageShipsAndStations()
+    public void ASiteIsInTheSystemAndClearOfItsStarPlanetsDerelictsAndSalvageShips()
     {
         Forms(Player, InSystem);
         Planet planet = WreckSystem.PlanetList[0];
         Ship rival = SpawnShip(SalvageShip, Enemy, SystemSite + new Vector2(0, -40_000f));
-        Ship station = SpawnShip(OldStation, Enemy, SystemSite + new Vector2(-40_000f, 0));
         Ship other = SpawnShip("Dreadnought mk1-a", Enemy, SystemSite + new Vector2(0, 40_000f));
-        Ship[] ships = { rival, station, other };
+        Ship[] ships = { rival, other };
         bool Valid(Vector2 pos) => SalvageMission.IsValidSite(WreckSystem, pos, ships);
 
         Assert.IsTrue(Valid(BuildPos), "in the system, clear of everything");
@@ -70,7 +68,6 @@ public class SalvageSiteTests : StarDriveTest
         Assert.IsTrue(Valid(InSystem + new Vector2(clear, 0)), "just clear of it");
         Assert.IsFalse(Valid(rival.Position + new Vector2(near, 0)), "too near a salvage ship, any empire's");
         Assert.IsTrue(Valid(rival.Position + new Vector2(clear, 0)), "just clear of it");
-        Assert.IsFalse(Valid(station.Position + new Vector2(0, near)), "too near a salvage station");
         Assert.IsTrue(Valid(other.Position + new Vector2(near, 0)), "other ships do not count");
         Assert.IsFalse(Valid(planet.Position + new Vector2(DeepSpaceBuildingWindow.TetherRadius(planet) - 100f, 0)), "in a planet's orbit");
         Assert.IsFalse(Valid(SystemSite + new Vector2(DeepSpaceBuildingWindow.MinimumBuildDistanceFromSun - 100f, 0)), "too near the star");
@@ -115,19 +112,16 @@ public class SalvageSiteTests : StarDriveTest
     }
 
     [TestMethod]
-    public void ASalvageShipOrStationStillThereIsSeenWhenItIsOursOrInOurSensors()
+    public void ASalvageShipStillThereIsSeenWhenItIsOursOrInOurSensors()
     {
         Ship ours = SpawnShip(SalvageShip, Player, SystemSite + new Vector2(0, -40_000f));
         Ship unseen = SpawnShip(SalvageShip, Enemy, SystemSite + new Vector2(0, -50_000f));
         Ship seen = SpawnShip(SalvageShip, Enemy, SystemSite + new Vector2(0, -60_000f));
-        Ship station = SpawnShip(OldStation, Enemy, SystemSite + new Vector2(0, -80_000f));
         Ship warship = SpawnShip("Dreadnought mk1-a", Player, SystemSite + new Vector2(0, -70_000f));
         seen.KnownByEmpires.SetSeen(Player);
-        station.KnownByEmpires.SetSeen(Player);
 
-        Ship[] sites = SalvageMission.SitesSeenBy(Player, new[] { ours, unseen, seen, station, warship });
+        Ship[] sites = SalvageMission.SitesSeenBy(Player, new[] { ours, unseen, seen, warship });
         Assert.IsTrue(sites.Contains(ours) && sites.Contains(seen), "our own salvage ship and one in our sensors");
-        Assert.IsTrue(sites.Contains(station), "and a salvage station in our sensors");
         Assert.IsFalse(sites.Contains(unseen), "not one we do not see");
         Assert.IsFalse(sites.Contains(warship), "and no other ship");
 

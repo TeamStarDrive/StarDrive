@@ -16,7 +16,7 @@ namespace Ship_Game.Commands.Goals
     {
         // its move to its site over, it parks there once this close
         public const float ArrivalRadius = 300f;
-        // a site keeps this far from every salvageable derelict and every other salvage station or ship
+        // a site keeps this far from every salvageable derelict and every other salvage ship
         public const float Clearance = 2000f;
         public const float FirstSearchRadius = 1000f;
         public const float SearchRadiusStep = 500f;
@@ -522,7 +522,7 @@ namespace Ship_Game.Commands.Goals
             return count;
         }
 
-        // from any thread: inside the system, clear of its star, radiation and planets' orbits, and of its derelicts and the salvage stations and ships among `ships`
+        // from any thread: inside the system, clear of its star, radiation and planets' orbits, and of its derelicts and the salvage ships among `ships`
         public static bool IsValidSite(SolarSystem system, Vector2 pos, Ship[] ships)
         {
             if (pos.OutsideRadius(system.Position, system.Radius * DeepSpaceBuildingWindow.SystemPlacementRadius)
@@ -540,18 +540,16 @@ namespace Ship_Game.Commands.Goals
                     return false;
 
             for (int i = 0; i < ships.Length; ++i)
-                if (IsSiteHolder(ships[i]) && ships[i].Active && !ships[i].Dying && pos.InRadius(ships[i].Position, Clearance))
+                if (ships[i].IsSalvageShip && ships[i].Active && !ships[i].Dying && pos.InRadius(ships[i].Position, Clearance))
                     return false;
 
             return true;
         }
 
-        static bool IsSiteHolder(Ship ship) => ship.IsSalvageStation || ship.IsSalvageShip;
-
-        // the salvage stations and ships an empire sees, its own among them, which a new site keeps clear of; the player's sight is read the UI-safe way
+        // the salvage ships an empire sees, its own among them, which a new site keeps clear of; the player's sight is read the UI-safe way
         public static Ship[] SitesSeenBy(Empire empire, Ship[] ships)
         {
-            return ships.Filter(s => IsSiteHolder(s) && s.Active
+            return ships.Filter(s => s.IsSalvageShip && s.Active
                 && (s.Loyalty == empire || (empire.isPlayer ? s.KnownByEmpires.KnownByPlayer(empire.Universe)
                                                             : s.KnownByEmpires.KnownBy(empire))));
         }
