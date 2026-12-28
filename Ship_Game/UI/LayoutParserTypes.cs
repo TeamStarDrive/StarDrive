@@ -41,6 +41,11 @@ namespace Ship_Game.UI
         [StarData] public Vector2? RelPos;
         [StarData] public Vector2? RelSize;
 
+        // Cover: the texture fills the parent at its own aspect, cut off on the sides away from AxisAlign
+        [StarData] public bool? Cover;
+        // With Cover, a parent shorter than the texture is filled by at least its top CoverHeight rows
+        [StarData] public float CoverHeight;
+
         /**
          * Sets the auto-layout axis of the UIElement. Default is Align.TopLeft
          * Changing the axis will change the position and rotation axis of the object.

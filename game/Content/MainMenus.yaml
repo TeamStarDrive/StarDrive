@@ -1,4 +1,4 @@
-﻿Default: Jupiter
+﻿Default: Saturn
 MainMenus:
   - MainMenu:
     Name: Venus
@@ -12,3 +12,7 @@ MainMenus:
     Name: Jupiter
     UILayoutFile: UI/MMenu.Jupiter.yaml
     SceneFile: UI/MMenu.Jupiter.scene.yaml
+  - MainMenu:
+    Name: Saturn
+    UILayoutFile: UI/MMenu.Saturn.yaml
+    SceneFile: UI/MMenu.Saturn.scene.yaml

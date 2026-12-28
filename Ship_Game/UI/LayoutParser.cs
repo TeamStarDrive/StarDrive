@@ -146,6 +146,22 @@ namespace Ship_Game.UI
             return size;
         }
 
+        static Vector2 GetCoverSize(UIElementV2 element, ElementInfo info)
+        {
+            Point texSize = GetTextureSize(info);
+            Vector2 parentSize = element.ParentSize;
+            if (texSize.X == 0 || texSize.Y == 0)
+            {
+                Log.Error($"Element {element.Name} has Cover but no texture size");
+                return parentSize;
+            }
+
+            float scale = Math.Max(parentSize.X / texSize.X, parentSize.Y / texSize.Y);
+            if (info.CoverHeight > 0f)
+                scale = Math.Max(scale, Math.Min(1f, parentSize.Y / info.CoverHeight));
+            return new Vector2(texSize.X * scale, texSize.Y * scale);
+        }
+
         void SetPosAndSize(UIElementV2 element, ElementInfo info)
         {
             if (info.Type != "Override") // set defaults
@@ -168,6 +184,9 @@ namespace Ship_Game.UI
 
             if (info.RelSize != null)
                 element.SetRelSize(GetAutoAspectSize(element, info.RelSize.Value, info, abs:false));
+
+            if (info.Cover == true)
+                element.SetAbsSize(GetCoverSize(element, info));
 
             if (info.AxisAlign != null)
             {
