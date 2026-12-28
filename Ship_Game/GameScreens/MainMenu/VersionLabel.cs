@@ -11,14 +11,14 @@ namespace Ship_Game.GameScreens.MainMenu
         readonly SubTexture VersionBar;
 
         public VersionLabel(UIElementV2 parent, in LocalizedText text)
-                            : base(Vector2.Zero, text, Fonts.Pirulen12)
+                            : base(Vector2.Zero, text, Fonts.Orbitron12)
         {
             VersionBar = parent.ContentManager.LoadSubTexture("Textures/MMenu/version_bar");
             TextAlign = TextAlign.FlipRight;
         }
 
         public VersionLabel(UIElementV2 parent, int x, int y, in LocalizedText text)
-                            : base(new Vector2(x, y), text, Fonts.Pirulen12)
+                            : base(new Vector2(x, y), text, Fonts.Orbitron12)
         {
             VersionBar = parent.ContentManager.LoadSubTexture("Textures/MMenu/version_bar");
             TextAlign = TextAlign.FlipRight;

@@ -318,7 +318,7 @@ namespace Ship_Game
             // Fleet Design Overview panel: same vertical span as the First Fleet panel,
             // at PrioritiesRect's X so it sits left of First Fleet. Hidden when a node is selected.
             FleetOverviewRect = new RectF(PrioritiesRect.X, SelectedStuffRect.Y, PrioritiesRect.W, SelectedStuffRect.H);
-            float headerH = Fonts.Pirulen12.LineSpacing + 15;
+            float headerH = Fonts.Orbitron12.LineSpacing + 15;
             RectF overviewTextRect = new(FleetOverviewRect.X + 10,
                                           FleetOverviewRect.Y + headerH,
                                           FleetOverviewRect.W - 20,

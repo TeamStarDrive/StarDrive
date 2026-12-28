@@ -222,15 +222,15 @@ namespace Ship_Game
             }
 
             Color TextColor = Colors.Cream;
-            if (Fonts.Pirulen16.MeasureString(P.System.Name).X <= SysNameRect.Width)
+            if (Fonts.Orbitron16.MeasureString(P.System.Name).X <= SysNameRect.Width)
             {
-                Vector2 SysNameCursor = new Vector2(SysNameRect.X + SysNameRect.Width / 2 - Fonts.Pirulen16.MeasureString(P.System.Name).X / 2f, SysNameRect.Y + SysNameRect.Height / 2 - Fonts.Pirulen16.LineSpacing / 2);
-                batch.DrawString(Fonts.Pirulen16, P.System.Name, SysNameCursor, TextColor);
+                Vector2 SysNameCursor = new Vector2(SysNameRect.X + SysNameRect.Width / 2 - Fonts.Orbitron16.MeasureString(P.System.Name).X / 2f, SysNameRect.Y + SysNameRect.Height / 2 - Fonts.Orbitron16.LineSpacing / 2);
+                batch.DrawString(Fonts.Orbitron16, P.System.Name, SysNameCursor, TextColor);
             }
             else
             {
-                Vector2 SysNameCursor = new Vector2(SysNameRect.X + SysNameRect.Width / 2 - Fonts.Pirulen12.MeasureString(P.System.Name).X / 2f, SysNameRect.Y + SysNameRect.Height / 2 - Fonts.Pirulen12.LineSpacing / 2);
-                batch.DrawString(Fonts.Pirulen12, P.System.Name, SysNameCursor, TextColor);
+                Vector2 SysNameCursor = new Vector2(SysNameRect.X + SysNameRect.Width / 2 - Fonts.Orbitron12.MeasureString(P.System.Name).X / 2f, SysNameRect.Y + SysNameRect.Height / 2 - Fonts.Orbitron12.LineSpacing / 2);
+                batch.DrawString(Fonts.Orbitron12, P.System.Name, SysNameCursor, TextColor);
             }
             Rectangle planetIconRect = new Rectangle(PlanetNameRect.X + 5, PlanetNameRect.Y + 25, PlanetNameRect.Height - 50, PlanetNameRect.Height - 50);
             batch.Draw(P.PlanetTexture, planetIconRect, Color.White);
@@ -281,15 +281,15 @@ namespace Ship_Game
             cursor = cursor.ToFloored();
             batch.DrawString(Fonts.Arial12, mstring, cursor, (money >= 0f ? Color.White : Color.LightPink));
             
-            if (Fonts.Pirulen16.MeasureString(P.Name).X + planetIconRect.Width + 10f <= PlanetNameRect.Width)
+            if (Fonts.Orbitron16.MeasureString(P.Name).X + planetIconRect.Width + 10f <= PlanetNameRect.Width)
             {
-                var a = new Vector2(planetIconRect.X + planetIconRect.Width + 10, SysNameRect.Y + SysNameRect.Height / 2 - Fonts.Pirulen16.LineSpacing / 2);
-                batch.DrawString(Fonts.Pirulen16, P.Name, a, TextColor);
+                var a = new Vector2(planetIconRect.X + planetIconRect.Width + 10, SysNameRect.Y + SysNameRect.Height / 2 - Fonts.Orbitron16.LineSpacing / 2);
+                batch.DrawString(Fonts.Orbitron16, P.Name, a, TextColor);
             }
-            else if (Fonts.Pirulen12.MeasureString(P.Name).X + planetIconRect.Width + 10f <= PlanetNameRect.Width)
+            else if (Fonts.Orbitron12.MeasureString(P.Name).X + planetIconRect.Width + 10f <= PlanetNameRect.Width)
             {
-                var b = new Vector2(planetIconRect.X + planetIconRect.Width + 10, SysNameRect.Y + SysNameRect.Height / 2 - Fonts.Pirulen12.LineSpacing / 2);
-                batch.DrawString(Fonts.Pirulen12, P.Name, b, TextColor);
+                var b = new Vector2(planetIconRect.X + planetIconRect.Width + 10, SysNameRect.Y + SysNameRect.Height / 2 - Fonts.Orbitron12.LineSpacing / 2);
+                batch.DrawString(Fonts.Orbitron12, P.Name, b, TextColor);
             }
             else
             {

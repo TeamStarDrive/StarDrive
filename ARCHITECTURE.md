@@ -356,7 +356,7 @@ uses the `legacy/mesh_exporter_xna31` branch; see `x64Migration/re-export.md`,
 |---|---|---|
 | PNG | `ImageUtils.LoadPng` → `SDNative` `LoadPNGImage` | Premultiplied on load unless asked otherwise |
 | DDS | `ImageUtils.LoadDds` → C# `DxtReader` | Base level only, no mips. Model DXT1 maps stay compressed (`GameContentManager.LoadModelTexture`); everything else is decoded to RGBA |
-| XNB | MonoGame `ContentManager`, with `Xna31Compat.Register` mapping XNA 3.1 texture readers to `Xna31Texture2DReader` | About 100 XNA 3.1 XNBs remain. The fonts in `game/Content/Fonts/` are XNB version 4 (XNA 3.1), not MGCB output |
+| XNB | MonoGame `ContentManager`, with `Xna31Compat.Register` mapping XNA 3.1 texture readers to `Xna31Texture2DReader` | About 100 XNA 3.1 XNBs remain. The 1x fonts in `game/Content/Fonts/` are XNB version 4 (XNA 3.1), not MGCB output, except Orbitron's |
 
 UI textures are grouped into atlases per folder. `TextureAtlas` caches them under
 `%APPDATA%\StarDrive\TextureCache` (or `TC-<mod name>` with a mod) and purges the cache when the version
@@ -471,21 +471,29 @@ small "layout" units, and drawn that many times bigger:
   lower resolution over the display or a 0.75x screen is shrunk onto the window. The UI Scale goes by the size the game
   draws at. While `ScreenTarget` is used, it has the depth buffer and multisampling and the back buffer has neither,
   so a render target the size of the screen must come from `RenderTargets.Create`, which gives it the screen's formats.
-- **The 1.25x, 1.5x, 2x and 3x fonts.** The 1x fonts are the original XNA 3.1 bakes and are never rebuilt. Their
+- **The 1.25x, 1.5x, 2x and 3x fonts.** The 1x fonts are the original XNA 3.1 bakes and are never rebuilt, except
+  Orbitron's (below). Their
   `Fonts/*_1p25x.xnb`/`_1p5x.xnb`/`_2x.xnb`/`_3x.xnb` are baked by `Tools/BakeFonts.ps1` with
   `Tools/XnaStyleFontProcessor`, which draws text through GDI+ as XNA 3.1 did; MonoGame's own font processor draws
   letters visibly differently. Each `.spritefont` gives its size in pixels, chosen so its letters are as big as the
   original's drawn 2x or 3x (1.25x and 1.5x are
   five eighths and three quarters of the 2x size; `1p5` because a dot in a content name reads as an extension), and its weight as the
-  original's, which is not always what the name says (the original `Arial8Bold.xnb` is regular Arial), except
-  `Pirulen12a_1p25x`, baked bold because Pirulen's regular strokes are one pixel thin at that size, and the 1.25x bakes
-  of the regular Arial, Tahoma and Verdana fonts, whose strokes are about 1.5 pixels at that size and read thin: the
-  script widens them by half a pixel (the processor's `Widen`, a copy of each letter one pixel over at half strength,
-  `$widened` in the script). The game gives
+  original's, which is not always what the name says (the original `Arial8Bold.xnb` is regular Arial), except the
+  1.25x bakes of the regular Arial, Tahoma and Verdana fonts, whose strokes are about 1.5 pixels at that size and
+  read thin: the script widens them by half a pixel (the processor's `Widen`, a copy of each letter one pixel over at
+  half strength, `$widened` in the script). The game gives
   every bigger letter exactly 1.25, 1.5, 2 or 3 times its 1x letter's spacing (`Font.WithAdvancesOf`), so text lays out the same
   at every scale. Every bake has every character of every original (Latin to Extended-B for Polish, Cyrillic with
   Ukrainian's Ґ, dashes and quotes); a letter the typeface lacks is drawn by GDI+'s fallback font, as the originals'
   were. The processor targets .NET 6, which `dotnet-mgcb` 3.8.1.303 runs on.
+- **Orbitron.** Orbitron Bold (`Fonts/Orbitron-Bold.ttf`, the upstream file unmodified, under the SIL Open Font
+  License in `Fonts/Orbitron-OFL.txt`) replaced Pirulen (3993), as `Fonts.Orbitron12`, `Orbitron16` and `Orbitron20`
+  (3994). `BakeFonts.ps1` bakes their 1x atlases too (3995), at 12.10, 15.03 and 20.41 pixels, which give Pirulen's
+  capital height, and each bigger bake at exactly 1.25, 1.5, 2 or 3 times that. Pirulen has capitals only, so the
+  processor's `AllCaps` draws each lowercase letter as its capital, and its `GridFit` is off for these bakes, as the
+  font's hinting crowds and thickens its letters at 12 pixels (`$allCaps` in the script). Orbitron's letters are
+  about 15% narrower than Pirulen's, and it has no Cyrillic and no Polish ą ć ę ł ń ś ź ż, which the fallback font
+  draws; Russian and Ukrainian draw `Orbitron12` with `Arial12Bold`.
 - **Font loading.** With UI Scale off only the 1x fonts load, so a player who leaves it off never loads a bigger
   atlas. With it on, the chosen scale's atlases load with the fonts (`Fonts.LoadFonts`), and Apply unloads the
   others (`Fonts.UseScale`). Any other bigger atlas is loaded the first time its scale is used (`Font.LoadStep`). A scale without its own bake, or whose file

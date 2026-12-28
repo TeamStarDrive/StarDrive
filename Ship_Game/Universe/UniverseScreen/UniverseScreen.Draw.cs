@@ -596,7 +596,7 @@ namespace Ship_Game
 
         void DrawTopCenterStatusText(SpriteBatch batch, in LocalizedText status, Color color, int lineOffset)
         {
-            Font font = Fonts.Pirulen16;
+            Font font = Fonts.Orbitron16;
             var pos = new Vector2(ScreenCenter.X - font.TextWidth(status) / 2f, 45f + (font.LineSpacing + 2)*lineOffset);
             batch.DrawString(font, status, pos, color);
         }
@@ -625,15 +625,15 @@ namespace Ship_Game
             if (IsActive && UState.GameSpeed.NotEqual(1)) //don't show "1.0x"
             {
                 string speed = UState.GameSpeed.ToString("0.0##") + "x";
-                Font font = UState.GameSpeed is > 3 or < 0.25f ? Fonts.Pirulen20 : Fonts.Pirulen16;
-                Color color = font == Fonts.Pirulen20 ? Color.Red : Color.LightGreen;
+                Font font = UState.GameSpeed is > 3 or < 0.25f ? Fonts.Orbitron20 : Fonts.Orbitron16;
+                Color color = font == Fonts.Orbitron20 ? Color.Red : Color.LightGreen;
                 var pos = new Vector2(ScreenWidth - font.TextWidth(speed) - 20f, 90f);
                 batch.DrawString(font, speed, pos, color);
             }
 
             if (IsActive && !IsCinematicModeEnabled && (Debug || Debugger.IsAttached))
             {
-                Font font = Fonts.Pirulen16;
+                Font font = Fonts.Orbitron16;
                 Color color = Color.LightGreen;
                 batch.DrawString(font, "FPS " + ActualDrawFPS, new Vector2(ScreenWidth - 100f, 130f), color);
                 batch.DrawString(font, "SIM  " + ActualSimFPS, new Vector2(ScreenWidth - 100f, 160f), color);

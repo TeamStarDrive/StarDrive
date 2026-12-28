@@ -20,6 +20,12 @@ public class XnaStyleFontProcessor : ContentProcessor<FontDescription, SpriteFon
     // pixels each letter's strokes are widened by to the right, up to 1: a copy of the letter one pixel over, that much as bright
     public float Widen { get; set; }
 
+    // each lowercase letter is drawn as its capital, when the font's characters include that capital
+    public bool AllCaps { get; set; }
+
+    // GDI+'s grid fitting, which applies the typeface's hinting; without it each letter is drawn unhinted
+    public bool GridFit { get; set; } = true;
+
     public override SpriteFontContent Process(FontDescription input, ContentProcessorContext context)
     {
         using var privateFonts = new PrivateFontCollection();
@@ -49,7 +55,12 @@ public class XnaStyleFontProcessor : ContentProcessor<FontDescription, SpriteFon
         if (missing.Count > 0)
             context.Logger.LogMessage("{0} has no glyph for {1} characters, drawn by GDI+'s fallback font", font.Name, missing.Count);
 
-        List<Glyph> glyphs = DrawGlyphs(font, c => missing.Contains(c) ? fallbackFormat : format, chars, Widen);
+        Func<char, char> drawnAs = c =>
+        {
+            char upper = char.ToUpperInvariant(c);
+            return AllCaps && upper != c && chars.Contains(upper) ? upper : c;
+        };
+        List<Glyph> glyphs = DrawGlyphs(font, c => missing.Contains(c) ? fallbackFormat : format, chars, Widen, drawnAs, GridFit);
         float lineHeight = family.GetLineSpacing(style) * font.Size / family.GetEmHeight(style);
 
         var output = new SpriteFontContent(input)
@@ -137,7 +148,8 @@ public class XnaStyleFontProcessor : ContentProcessor<FontDescription, SpriteFon
         return missing;
     }
 
-    static List<Glyph> DrawGlyphs(Font font, Func<char, StringFormat> formatOf, SortedSet<char> chars, float widen)
+    static List<Glyph> DrawGlyphs(Font font, Func<char, StringFormat> formatOf, SortedSet<char> chars, float widen,
+                                  Func<char, char> drawnAs, bool gridFit)
     {
         int pad = (int)Math.Ceiling(font.Size / 2) + 2;
         int cellW = (int)Math.Ceiling(font.Size * 3) + pad * 2;
@@ -145,21 +157,23 @@ public class XnaStyleFontProcessor : ContentProcessor<FontDescription, SpriteFon
         var glyphs = new List<Glyph>();
         using var cell = new Bitmap(cellW, cellH, PixelFormat.Format32bppArgb);
         using var g = Graphics.FromImage(cell);
-        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+        g.TextRenderingHint = gridFit ? TextRenderingHint.AntiAliasGridFit : TextRenderingHint.AntiAlias;
         g.PixelOffsetMode = PixelOffsetMode.None;
 
         foreach (char c in chars)
         {
-            StringFormat format = formatOf(c);
+            char drawn = drawnAs(c);
+            string text = drawn.ToString();
+            StringFormat format = formatOf(drawn);
             g.Clear(Color.Black);
-            g.DrawString(c.ToString(), font, Brushes.White, pad, pad, format);
+            g.DrawString(text, font, Brushes.White, pad, pad, format);
             if (widen > 0f)
             {
                 using var faint = new SolidBrush(Color.FromArgb((int)Math.Round(255 * Math.Min(widen, 1f)), Color.White));
-                g.DrawString(c.ToString(), font, faint, pad + 1, pad, format);
+                g.DrawString(text, font, faint, pad + 1, pad, format);
             }
             byte[] grey = Grey(cell);
-            float advance = g.MeasureString(c.ToString(), font, PointF.Empty, format).Width;
+            float advance = g.MeasureString(text, font, PointF.Empty, format).Width;
 
             int x0 = cellW, y0 = cellH, x1 = -1, y1 = -1;
             for (int y = 0; y < cellH; y++)
