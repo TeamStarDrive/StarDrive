@@ -383,6 +383,7 @@
     <Compile Include="Collections\TestSafeQueueT.cs" />
     <Compile Include="Collections\SortByDistanceTests.cs" />
     <Compile Include="Universe\BoxSelectionTests.cs" />
+    <Compile Include="Universe\InfluenceTreeReadTests.cs" />
     <Compile Include="Universe\ShipSelectionTests.cs" />
     <Compile Include="Universe\FleetHotKeyTests.cs" />
     <Compile Include="Universe\ExploreButtonTests.cs" />

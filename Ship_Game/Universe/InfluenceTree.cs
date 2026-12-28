@@ -324,12 +324,7 @@ namespace Ship_Game.Universe
 
             public bool Remove(Empire owner, GameObject source)
             {
-                if (source == Obj.Source)
-                {
-                    Obj = default;
-                    return true;
-                }
-                return false;
+                return source == Obj.Source;
             }
 
             public bool InRadius(in Vector2 worldPos)
@@ -411,8 +406,8 @@ namespace Ship_Game.Universe
                 InfluenceObj[] objects = Objects.GetInternalArrayItems();
                 for (int i = 0; i < count; ++i)
                 {
-                    ref InfluenceObj obj = ref objects[i];
-                    if (worldPos.InRadius(obj.Source.Position, obj.Radius))
+                    InfluenceObj obj = objects[i];
+                    if (obj.Source != null && worldPos.InRadius(obj.Source.Position, obj.Radius))
                         return true;
                 }
                 return false;
@@ -446,7 +441,8 @@ namespace Ship_Game.Universe
                 DrawBounds(screen, bounds, Owner.EmpireColor, rectWidth);
                 DrawText(screen, bounds, ref textPos, $"{Owner.data.ArchetypeName}={Objects.Count}", Owner.EmpireColor);
                 foreach (InfluenceObj inf in Objects)
-                    DrawInfluence(screen, bounds, inf, Owner);
+                    if (inf.Source != null)
+                        DrawInfluence(screen, bounds, inf, Owner);
             }
         }
 
