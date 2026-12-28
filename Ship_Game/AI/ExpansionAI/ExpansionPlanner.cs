@@ -458,7 +458,7 @@ namespace Ship_Game.AI.ExpansionAI
                 potentialHostiles.Sort(s => ship.Position.SqDist(s.Position));
                 potentials.AddRange(potentialHostiles); // revisit hostile not full explored lastly
 
-                targetSystem = potentials.First();
+                targetSystem = potentials.First;
 
                 MarkedForExploration.Add(targetSystem);
                 return true;

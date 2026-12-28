@@ -33,7 +33,7 @@ Four module XML fields, named and measured like the building ones:
   set `PlatformModule` and `StationModule` to false on them; to keep a platform module off habitat hulls, set its
   `HabitatModule` to false.
 - While a habitat is designed, the stats list shows its Max Population (billions), Food, Credits Per Turn and
-  Research p/turn, labelled as in the module tooltip, each only when above 0. The design hover card (Load Design,
+  Research p/turn, labeled as in the module tooltip, each only when above 0. The design hover card (Load Design,
   build lists) shows the same totals and leaves out a DPS of 0, and the Load Design list shows a habitat's Max
   Population next to its Strength.
 - A module's `ModuleCategory` (any module, habitat or not) is its heading in its tab of the module list, in any tab
