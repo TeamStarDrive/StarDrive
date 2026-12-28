@@ -74,11 +74,13 @@ namespace Ship_Game
         {
             readonly UniverseScreen Universe;
             public readonly IShipDesign Template;
+            readonly string Role;
 
             public ConstructionListItem(UniverseScreen universe, IShipDesign template)
             {
                 Universe = universe;
                 Template = template;
+                Role = Localizer.GetRole(template.Role, universe.Player);
             }
 
             public override void Draw(SpriteBatch batch, DrawTimes elapsed)
@@ -93,7 +95,7 @@ namespace Ship_Game
                 batch.Draw(icon, new Vector2(X, Y), new Vector2(iconSize));
           
                 batch.DrawString(Fonts.Arial10, Template.Name, X+iconSize+2, Y+4);
-                batch.DrawString(Fonts.Arial8Bold, Template.GetRole(), X+iconSize+2, Y+18, Color.Orange);
+                batch.DrawString(Fonts.Arial8Bold, Role, X+iconSize+2, Y+18, Color.Orange);
 
                 float prodX = Right - 120;
                 batch.DrawString(Fonts.Arial8Bold, Template.GetMaintenanceCost(Universe.Player).String(2)+" BC/T", prodX, Y+4, Color.Salmon); // Maintenance Cost

@@ -225,7 +225,7 @@ namespace Ship_Game
             return prodToSpend.UpperBound(upperBound);
         }
 
-        void CreateAndOrUpdateBudget()
+        internal void CreateAndOrUpdateBudget()
         {
             if (Budget == null || Owner != Budget.Owner)
                 CreatePlanetBudget(Owner);

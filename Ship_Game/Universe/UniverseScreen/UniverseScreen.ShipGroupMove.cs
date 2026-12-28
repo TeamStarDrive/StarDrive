@@ -166,21 +166,9 @@ namespace Ship_Game
                 GameAudio.AffirmativeClick();
 
                 if (shipClicked != null || planetClicked != null)
-                {
-                    ShipCommands.RightClickOnShip(SelectedShipList, shipClicked);
-                    if (planetClicked != null)
-                    {
-                        foreach (Ship selectedShip in SelectedShipList)
-                            ShipCommands.RightClickOnPlanet(selectedShip, planetClicked, true);
-                    }
-
-                    if (shipClicked != null && !shipClicked.Loyalty.isPlayer)
-                        ShipMoveCommands.SpreadGroupAttack(SelectedShipList, shipClicked);
-                }
+                    ShipCommands.RightClickOnShipOrPlanet(SelectedShipList, shipClicked, planetClicked);
                 else
-                {
                     MoveShipGroupToMouse(wasProjecting: false /*click*/);
-                }
             }
 
             if (!HasSelectedItem && shipClicked is {IsHangarShip: false, IsConstructor: false})

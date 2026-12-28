@@ -448,6 +448,8 @@
     <Compile Include="Planets\ColonistTradeTests.cs" />
     <Compile Include="Planets\ProductionImportOrderTests.cs" />
     <Compile Include="Ships\FreighterCountTests.cs" />
+    <Compile Include="Ships\GroupRightClickTests.cs" />
+    <Compile Include="Planets\TakenPlanetBudgetTests.cs" />
     <Compile Include="Utils\BitArrayTests.cs" />
     <Compile Include="Utils\PerfTimerTests.cs" />
     <Compile Include="Utils\SmallBitSetTests.cs" />
