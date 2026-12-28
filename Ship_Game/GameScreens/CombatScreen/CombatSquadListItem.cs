@@ -22,7 +22,12 @@ namespace Ship_Game
 
         internal override object Asset => Troop;
         internal override string Title => Troop.Design.NotEmpty() ? Troop.Design : Troop.DisplayName;
-        internal override string Details => $"{Localizer.Token(GameText.Level)} {Troop.Level}   {Localizer.Token(GameText.Strength)} {Troop.Strength.String(1)}";
+        const float RefreshSeconds = 0.5f;
+        float RefreshTimer;
+        string DetailsText;
+        internal override string Details => DetailsText ??= DetailsNow();
+
+        string DetailsNow() => $"{Localizer.Token(GameText.Level)} {Troop.Level}   {Localizer.Token(GameText.Strength)} {Troop.Strength.String(1)}";
         internal override string Note => InSpace ? Troop.HostShip?.VanityName ?? "" : "";
         internal override string Warning => ChanceText;
         protected override Color TitleColor => Troop.Loyalty.EmpireColor;
@@ -30,6 +35,12 @@ namespace Ship_Game
 
         public override void Update(float fixedDeltaTime)
         {
+            RefreshTimer -= fixedDeltaTime;
+            if (DetailsText == null || RefreshTimer <= 0f)
+            {
+                RefreshTimer = RefreshSeconds;
+                DetailsText = DetailsNow();
+            }
             if (InSpace)
             {
                 bool barred = Screen.LandingBarred;

@@ -63,6 +63,22 @@ namespace Ship_Game.Ships
         public Empire BoardersEmpire { get; private set; }
         public int BoarderSquads => HostileTroops.Count;
 
+        float BoardingCountTimer;
+
+        internal void UpdateBoardingCount(float dt)
+        {
+            if (!TroopsAreBoardingShip)
+            {
+                BoardingCountTimer = 0f;
+                return;
+            }
+            BoardingCountTimer -= dt;
+            if (BoardingCountTimer > 0f)
+                return;
+            BoardingCountTimer = 1f;
+            CountBoardingSides();
+        }
+
         internal void CountBoardingSides()
         {
             float boarders = 0f, crew = 0f;

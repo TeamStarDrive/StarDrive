@@ -71,11 +71,13 @@ namespace Ship_Game
             cursor.Y += font.LineSpacing + 5;
         }
 
+        readonly SquadStrengthLabels StrengthLabels = new();
+
         void DrawTroopLevel(Troop troop, Rectangle rect)
         {
             Font font = Font12;
             var levelRect = new Rectangle(rect.X + 30, rect.Y + 22, font.LineSpacing, font.LineSpacing + 5);
-            var pos = new Vector2((rect.X + 15 + rect.Width / 2) - font.MeasureString(troop.Strength.String(1)).X / 2f,
+            var pos = new Vector2((rect.X + 15 + rect.Width / 2) - font.MeasureString(StrengthLabels.Of(troop)).X / 2f,
                 (1 + rect.Y + 5 + rect.Height / 2 - font.LineSpacing / 2));
 
             ScreenManager.SpriteBatch.FillRectangle(levelRect, new Color(0, 0, 0, 200));

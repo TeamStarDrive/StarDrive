@@ -149,7 +149,7 @@ public class IntrudersViewTests : StarDriveTest
     }
 
     [TestMethod]
-    public void EachStepWeighsTheBoardersStrengthAgainstTheCrewsInfantryAloneEvenPaused()
+    public void TheBoardersStrengthIsWeighedAgainstTheCrewsInfantryAloneEvenPaused()
     {
         Troop crew = Squad("Space Marine", Player);
         Squad("Spider Tank", Player);
@@ -160,6 +160,23 @@ public class IntrudersViewTests : StarDriveTest
         AssertEqual(0.001f, boarders.Strength, Ship.BoardersStrength, "the boarders' strength");
         AssertEqual(Enemy, Ship.BoardersEmpire, "and their empire");
         AssertEqual(0.001f, crew.Strength, Ship.CrewStrength, "against the crew's infantry, the vehicle aboard left out");
+    }
+
+    [TestMethod]
+    public void TheBoardingSidesAreWeighedAgainOnlyOnceASecond()
+    {
+        Squad("Space Marine", Player);
+        Troop boarders = Squad("Space Marine", Enemy);
+        Ship.UpdateBoardingCount(0f);
+        float first = Ship.BoardersStrength;
+        AssertGreaterThan(first, 0f, "setup: boarding starts with a count at once");
+        foreach (TroopUnit unit in boarders.Units)
+            unit.HP *= 0.5f;
+
+        Ship.UpdateBoardingCount(0.5f);
+        AssertEqual(first, Ship.BoardersStrength, "half a second on it shows the last count (3943)");
+        Ship.UpdateBoardingCount(0.6f);
+        Assert.IsTrue(Ship.BoardersStrength < first, "a second on it weighs the wounded boarders again");
     }
 
     [TestMethod]

@@ -11,6 +11,7 @@ namespace Ship_Game
         // this is called every UI frame, ~60fps
         public override void Update(float elapsedTime)
         {
+            StrengthLabels.Update(elapsedTime);
             if (P.Owner == null)
             {
                 if (!IsExiting)

@@ -546,6 +546,8 @@ namespace Ship_Game
             return null;
         }
 
+        readonly SquadStrengthLabels StrengthLabels = new();
+
         void DrawSquads(SpriteBatch batch, PlanetGridSquare pgs, int count, Troop a, Troop b)
         {
             for (int which = 0; which < count; ++which)
@@ -554,7 +556,7 @@ namespace Ship_Game
                 Rectangle rect = SquadRect(pgs, count, which);
                 troop.Draw(P.Universe, batch, rect);
                 var strengthRect = new Rectangle(rect.X + rect.Width + 2, rect.Y + 5, Fonts.Arial12.LineSpacing + 8, Fonts.Arial12.LineSpacing + 4);
-                DrawTroopData(batch, strengthRect, troop, troop.Strength.String(1), Color.White);
+                DrawTroopData(batch, strengthRect, troop, StrengthLabels.Of(troop), Color.White);
                 if (troop.Level > 0)
                 {
                     var levelRect = new Rectangle(rect.X + rect.Width + 2, rect.Y + 52, Fonts.Arial12.LineSpacing + 8, Fonts.Arial12.LineSpacing + 4);
@@ -955,6 +957,7 @@ namespace Ship_Game
 
         public override void Update(float elapsedTime)
         {
+            StrengthLabels.Update(elapsedTime);
             if (ResetNextFrame)
             {
                 AssetsTimer = 2;
@@ -1176,13 +1179,13 @@ namespace Ship_Game
 
         void AddSquadsThatMayLandFirst(Array<Troop> troops, Ship ship, int limit)
         {
-            var aboard = ship.GetOurTroops();
+            Troop[] aboard = ship.OurTroopsSafeToRead(out int count);
             int added = 0;
             for (int pass = 0; pass < 2 && added < limit; ++pass)
             {
-                for (int i = 0; i < aboard.Count && added < limit; ++i)
+                for (int i = 0; i < count && added < limit; ++i)
                 {
-                    if (aboard[i] is { } troop && troop.MayLandOn(P) == (pass == 0))
+                    if (aboard[i] is { } troop && troop.MayLandOn(P) == (pass == 0) && !troops.ContainsRef(troop))
                     {
                         troops.Add(troop);
                         ++added;

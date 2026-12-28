@@ -34,17 +34,30 @@ namespace Ship_Game
         // the share of the enemy vehicles met that fly, to a tenth
         public float RatedAirShare => System.MathF.Round(EnemyAirShare * 10f) / 10f;
 
+        int RebuildingRatings;
+
         GroundRatings RatingsNow()
         {
             GroundRatings current = Ratings;
             if (current != null && Holds(current.Inputs))
                 return current;
-            var inputs = new GroundRatingInputs(GroundWeaponsSnapshot, GroundGearSnapshot, Volatile.Read(ref GroundWeaponBonusVersion),
-                                                UnlockedTroops.Count, HeavyTeamsWanted, EnemyDefenses, RatedAirShare,
-                                                data.Traits.GroundCombatModifier, data.MinimumTroopLevel, ResourceManager.GroundContentVersion);
-            current = BuildRatings(inputs);
-            Ratings = current;
-            return current;
+            bool claimed = current != null;
+            if (claimed && Interlocked.CompareExchange(ref RebuildingRatings, 1, 0) != 0)
+                return current;
+            try
+            {
+                var inputs = new GroundRatingInputs(GroundWeaponsSnapshot, GroundGearSnapshot, Volatile.Read(ref GroundWeaponBonusVersion),
+                                                    UnlockedTroops.Count, HeavyTeamsWanted, EnemyDefenses, RatedAirShare,
+                                                    data.Traits.GroundCombatModifier, data.MinimumTroopLevel, ResourceManager.GroundContentVersion);
+                current = BuildRatings(inputs);
+                Ratings = current;
+                return current;
+            }
+            finally
+            {
+                if (claimed)
+                    Volatile.Write(ref RebuildingRatings, 0);
+            }
         }
 
         bool Holds(GroundRatingInputs inputs)

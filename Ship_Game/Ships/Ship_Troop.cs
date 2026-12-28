@@ -122,6 +122,13 @@ namespace Ship_Game.Ships
             return strength;
         }
 
+        public Troop[] OurTroopsSafeToRead(out int count)
+        {
+            Troop[] items = OurTroops.GetInternalArrayItems();
+            count = Math.Min(OurTroops.Count, items.Length);
+            return items;
+        }
+
         public int NumTroopsRebasingHere
         {
             get

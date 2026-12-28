@@ -573,6 +573,7 @@
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatAssetListItem.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatBomberListItem.cs" />
     <Compile Include="Ship_Game\GameScreens\CombatScreen\CombatSquadListItem.cs" />
+    <Compile Include="Ship_Game\GameScreens\SquadStrengthLabels.cs" />
     <Compile Include="Ship_Game\GameScreens\DiplomacyScreen\DiplomacyOffersComponent.cs" />
     <Compile Include="Ship_Game\GameScreens\Espionage\AgentsPanel.cs" />
     <Compile Include="Ship_Game\GameScreens\Espionage\DossierPanel.cs" />
