@@ -152,7 +152,7 @@ namespace Ship_Game.AI.Tasks
         bool TryKeptForce(Fleet fleet, Fleet second, Planet rallyPoint, bool highTroopPriority, KeptForceSearch search)
         {
             int bombs = fleet.ReadyBombSecs + (second?.ReadyBombSecs ?? 0);
-            float troops = fleet.ReadyTroopStrength + (second?.ReadyTroopStrength ?? 0f);
+            float troops = fleet.ReadyTroopStrengthOn(TargetPlanet) + (second?.ReadyTroopStrengthOn(TargetPlanet) ?? 0f);
             if (search.FallsShortLikeAnother(bombs, troops))
                 return false;
 
@@ -189,7 +189,7 @@ namespace Ship_Game.AI.Tasks
                 strength += ship.GetStrength();
 
             int bombSecs = fleet.ReadyBombSecs + (second?.ReadyBombSecs ?? 0);
-            float troops = fleet.ReadyTroopStrength + (second?.ReadyTroopStrength ?? 0f);
+            float troops = fleet.ReadyTroopStrengthOn(TargetPlanet) + (second?.ReadyTroopStrengthOn(TargetPlanet) ?? 0f);
             RequisitionStatus needs = CheckSupportNeeds(pool, bombSecs, troops, rallyPoint, highTroopPriority, out Array<Troop> planetTroops);
             if (needs != RequisitionStatus.Complete)
                 return needs;

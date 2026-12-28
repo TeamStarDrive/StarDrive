@@ -434,7 +434,7 @@ public class ThirdPartyTargetTests : StarDriveTest
         SeenBeside(Target, ThirdMajor);
         Fleet fleet = AttackFleet(6, Rally, out MilitaryTask task);
         Ship[] spare = SpareTroopShips(10);
-        Assert.IsTrue(Enemy.ShipsReadyForFleet.InvasionTroopStrength > 60f, "setup: troops enough for a planet with no defenders wait at home");
+        Assert.IsTrue(Enemy.ShipsReadyForFleet.InvasionTroopStrengthOn(next) > 60f, "setup: troops enough for a planet with no defenders wait at home");
 
         WaitAndTurn(fleet, task);
 
@@ -457,6 +457,66 @@ public class ThirdPartyTargetTests : StarDriveTest
         Assert.AreEqual(next, task.TargetPlanet, "setup: the fleet turns to another planet");
         Assert.IsTrue(TroopStrengthOf(fleet) >= task.NeededTroopStrength, "setup: its own troops cover the new planet's need");
         Assert.AreEqual(0, JoinedFleet(spare, fleet), "a fleet carrying troops enough takes no more from home");
+    }
+
+    static void WoundBelowTheAttackingShare(Ship ship)
+    {
+        var troops = ship.GetOurTroops();
+        for (int i = 0; i < troops.Count; ++i)
+        {
+            Troop troop = troops[i];
+            float share = troop.Loyalty.FallBackShare(troop, defending: false) - 0.05f;
+            foreach (TroopUnit unit in troop.Units)
+                unit.HP = troop.UnitMaxHP * share;
+            Assert.IsTrue(troop.BelowFallBackShare(defending: false), "setup: a squad below the AI's Attacking share");
+        }
+    }
+
+    static float MayLandStrengthOf(Fleet fleet, Planet planet)
+    {
+        float strength = 0f;
+        foreach (Ship s in fleet.Ships)
+            strength += s.Carrier.PlanetAssaultStrengthOn(planet);
+        return strength;
+    }
+
+    [TestMethod]
+    public void AFleetWhoseOwnSquadsThatMayLandFallShortOfTheNewPlanetTakesMore()
+    {
+        Planet next = NearbyTarget(new Vector2(400_000, 900_000));
+        HostileThirdEmpire();
+        SeenBeside(Target, ThirdMajor);
+        Fleet fleet = AttackFleet(6, Rally, out MilitaryTask task);
+        var probe = new MilitaryTask(next, Enemy, MilitaryTaskImportance.Normal);
+        Assert.IsFalse(probe.GetMoreTroops(next, out _, troopStrengthAboard: 1_000_000f), "setup: the strength the new planet needs");
+        int needed = probe.NeededTroopStrength;
+        for (int i = 1; TroopStrengthOf(fleet) < needed; ++i)
+        {
+            Ship ship = LoadedTroopShip(Rally - new Vector2(1000f * i, 0f));
+            if (MayLandStrengthOf(fleet, next) + ship.Carrier.PlanetAssaultStrengthOn(next) >= needed)
+                WoundBelowTheAttackingShare(ship);
+            fleet.AddShip(ship);
+        }
+        AssertGreaterThan(needed, MayLandStrengthOf(fleet, next), "setup: the squads aboard that may land fall short of the new planet's need");
+        Ship[] spare = SpareTroopShips(10);
+
+        WaitAndTurn(fleet, task);
+
+        Assert.AreEqual(next, task.TargetPlanet, "setup: the fleet turns to another planet");
+        Assert.IsTrue(JoinedFleet(spare, fleet) > 0, "its wounded squads do not count toward the new planet's need, so it takes troops from home (3948)");
+    }
+
+    [TestMethod]
+    public void AFleetDoesNotInvadeWhenItsSquadsAtThePlanetMayNotLand()
+    {
+        Fleet fleet = AttackFleet(6, Rally, out MilitaryTask task);
+        Ship troops = LoadedTroopShip(Target.Position + new Vector2(Target.Radius + 3000f, 0f));
+        fleet.AddShip(troops);
+        Assert.IsTrue((bool)Call(fleet, "CanInvadeNow", Target, task), "setup: a fleet whose fresh squad is at the undefended planet invades it");
+
+        WoundBelowTheAttackingShare(troops);
+
+        Assert.IsFalse((bool)Call(fleet, "CanInvadeNow", Target, task), "one whose squad there may not land on it does not (3948)");
     }
 
     [TestMethod]

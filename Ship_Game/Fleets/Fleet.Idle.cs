@@ -33,8 +33,9 @@ namespace Ship_Game.Fleets
         // the bombing the bombers ready for a task carry
         public int ReadyBombSecs => (int)Ships.Sum(s => s is { Active: true, Resupplying: false, DesignRole: RoleName.bomber } ? s.BombsGoodFor60Secs : 0f);
 
-        // the troops the troop ships ready for a task carry
-        public float ReadyTroopStrength => Ships.Sum(s => s is { Active: true, Resupplying: false, DesignRoleType: RoleType.Troop } ? s.Carrier.PlanetAssaultStrength : 0f);
+        // the troops the troop ships ready for a task carry that may land on the planet
+        public float ReadyTroopStrengthOn(Planet landingOn)
+            => Ships.Sum(s => s is { Active: true, Resupplying: false, DesignRoleType: RoleType.Troop } ? s.Carrier.PlanetAssaultStrengthOn(landingOn) : 0f);
 
         // a kept fleet, or one on a task that keeps its fleet; a temporary force does not count
         public bool CountsTowardFleetCap => Kept || FleetTask is { } task && MilitaryTask.UsesKeptFleets(task.Type);

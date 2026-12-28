@@ -3,7 +3,7 @@
 Status: phases 1 (PR #588), 2 (PR #590), 3 (PR #591, the zoomed fight), 4 (PR #593, troop design) and 5 (PR #603, one
 field for the whole planet, 3271) are merged into `saturn-1.70`. Phase 6, boarding, the troops tab, bombing and the
 Codex, is built on `features/saturn-1.70-groundcombat/phase6` and goes into `saturn-1.70` by pull request. Progress is
-tracked under [Release plan](#release-plan). Decisions 2815-3947 are settled (the numbers skip a few). For what is
+tracked under [Release plan](#release-plan). Decisions 2815-3948 are settled (the numbers skip a few). For what is
 built now and what a mod needs, read [Current state, for mods](#current-state-for-mods) first.
 
 ## Summary
@@ -22,7 +22,7 @@ until they are ready.
 
 ## Current state, for mods
 
-This section describes ground combat as it is built now on `saturn-1.70`, with phase 6 merged (decisions up to 3947).
+This section describes ground combat as it is built now on `saturn-1.70`, with phase 6 merged (decisions up to 3948).
 The decision log below records how it got here, in order; where an older decision or a later section of this document
 says otherwise, this section is right. Phases 1 to 6 are built; what phase 6's galaxy probe left to weigh waits until
 after Saturn's release prep (3941, under [After the release prep](#after-the-release-prep)), and the numbers may change
@@ -618,8 +618,16 @@ A tech unlocks pieces as it unlocks ground weapons:
   its way keeps its squads aboard, and the combat screen's Land and Land All are grayed out there (3924), as is the
   planet list's Send Troops, while the planet panel shows none and a click where it would be sends nothing (3925).
 - The AI gathers troop ships for an invasion from its fleet pool until the strength of their squads, as they are,
-  reaches what the invasion asks (3928); its typical squad, its strongest body's in its standard loadout, sizes only
-  the least an invasion asks (2946).
+  reaches what the invasion asks (3928), counting only the squads aboard that may land on the target, as many as each
+  ship's assault room lets down; an invasion fleet's count of the strength it brings and a task's call for more troops
+  count them the same way (3945). So does every check of the troops it has against an invasion's need: a new or a kept
+  fleet taking an invasion counts the squads that may land in the fleet pool and aboard its own troop ships, and when
+  they fall short the squads on its colonies make up the rest or the task waits; a fleet turning to a new planet takes
+  more troops only when the squads that may land, its own and the pool's, with its colonies' squads, reach the new
+  planet's need; and a fleet that has taken a planet and turns to another in the same system goes straight in only when
+  the squads that may land aboard its troop ships there outweigh the new planet's defenders, with the losses to its air
+  defense expected (3948). Its typical squad, its strongest body's in its standard loadout, sizes only the least an
+  invasion asks (2946).
 - A target's speed, its body's with what its weapons and pieces add, comes off every shot's hit chance, whether the
   target moves or not, as it is taking evasive action: off the weapon's own chance, before a piece's `HitChanceBonus`,
   the falloff with distance and the moving-fire penalty (3490, 3492). A guided weapon loses nothing, and neither does a
@@ -2059,6 +2067,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3945 | A: the AI's gathering of troop ships for an invasion (3928), an invasion fleet's count of the strength it brings and a task's call for more troops count only the squads aboard that may land on the target, where the gathering passed over a ship only when none of its squads might land and then counted all of them, the wounded too (3625); over B, after the release prep (Gilad, 2026-12-28). |
 | 3946 | A: the locks and the concurrent collection phase 6 added stay, each guarding writers on the parallel ship update: the field's `RuinLock`, the `FleetHeals` lock in `UniverseObjectManager` and the ground ratings' `ConcurrentDictionary`; over B, looking for lock-free ways (Gilad, 2026-12-28). |
 | 3947 | A: the comments in phase 6's code that explain rules come out, in a commit of their own; over B, keeping them (Gilad, 2026-12-28). |
+| 3948 | A: every check of the AI's troops against an invasion's ask counts only the squads that may land on its target, as its gathering does since 3945: the fleet pool's troops when a new or a kept fleet takes an invasion, a kept fleet's own troop ships, the troops a fleet has when it turns to a new planet and those that send a fleet straight in to another planet in the system it took one in; and a new or a kept fleet launches the squads on its colonies the task counted on whenever the pool's squads that may land fall short. All of these counted the wounded squads too, so a pool of troop ships carrying them could send a fleet off short of its ask with no colony's squads launched. Found by the Codex review of phase 6's review fixes; over B, after the release prep (Gilad, 2026-12-28). |
 
 ## How ground combat worked before Saturn
 

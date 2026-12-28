@@ -552,7 +552,7 @@ namespace Ship_Game.AI.Tasks
             if (NeededTroopStrength > 0)
             {
                 CoverMissingBombingWithTroops(bombSecs);
-                if (!AreThereEnoughTroopsToInvade(pool.InvasionTroopStrength + forceTroopStrength, out troopsOnPlanets,
+                if (!AreThereEnoughTroopsToInvade(pool.InvasionTroopStrengthOn(TargetPlanet) + forceTroopStrength, out troopsOnPlanets,
                                                   rallyPoint.Position, highTroopPriority))
                 {
                     return RequisitionStatus.NotEnoughTroopStrength;
@@ -599,7 +599,7 @@ namespace Ship_Game.AI.Tasks
             TargetPlanet = p;
             NeededTroopStrength = (int)(GetTargetPlanetGroundStrength(LeastTroopStrengthFor(p)) * Owner.DifficultyModifiers.EnemyTroopStrength);
             float wanted = NeededTroopStrength - troopStrengthAboard;
-            if (wanted <= 0f || !AreThereEnoughTroopsToInvade(Owner.ShipsReadyForFleet.InvasionTroopStrength + troopStrengthAboard, out _, TargetPlanet.Position, true))
+            if (wanted <= 0f || !AreThereEnoughTroopsToInvade(Owner.ShipsReadyForFleet.InvasionTroopStrengthOn(TargetPlanet) + troopStrengthAboard, out _, TargetPlanet.Position, true))
                 return false;
 
             moreTroops = Owner.ShipsReadyForFleet.ExtractTroops((int)Math.Ceiling(wanted), TargetPlanet);

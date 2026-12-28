@@ -511,7 +511,8 @@ namespace Ship_Game.Ships
         public float PlanetAssaultStrength => Owner == null || !Owner.HasOurTroops ? 0f : Owner.GetOurTroopStrength(AssaultTroops());
 
         public float PlanetAssaultStrengthOn(Planet planet)
-            => Owner == null || !Owner.HasOurTroops ? 0f : Owner.OurStrengthThatMayLandOn(planet, AssaultTroops());
+            => planet == null ? PlanetAssaultStrength
+             : Owner == null || !Owner.HasOurTroops ? 0f : Owner.OurStrengthThatMayLandOn(planet, AssaultTroops());
 
         int AssaultTroops()
         {

@@ -1297,7 +1297,7 @@ namespace Ship_Game.Fleets
             if (!StillCombatEffective(task, inCombat: false) || !TryGetTroopShipsInArea(p.Position, p.System.Radius, out Ship[] troopShips))
                 return false;
 
-            float troopStr  = troopShips.Sum(s => s.GetOurTroopStrength(s.TroopCount));
+            float troopStr  = troopShips.Sum(s => s.OurStrengthThatMayLandOn(p));
             float groundStr = p.GetGroundStrength(task.TargetEmpire) * p.InvasionResistance * Owner.DifficultyModifiers.EnemyTroopStrength;
             return troopStr > groundStr * AirDefense.LossFactor(p, Owner);
         }
@@ -2619,7 +2619,7 @@ namespace Ship_Game.Fleets
 
             Planet newTarget = Owner.SafestToInvade(systems.FindMin(s => Owner.KnownEnemyStrengthIn(s)).PlanetList, IsTarget);
             // the fleet's own troops are topped up to the new planet's need when the empire has more
-            if (task.Type != MilitaryTask.TaskType.GlassPlanet && task.GetMoreTroops(newTarget, out Array<Ship> troops, TroopStrengthAboard()))
+            if (task.Type != MilitaryTask.TaskType.GlassPlanet && task.GetMoreTroops(newTarget, out Array<Ship> troops, TroopStrengthAboard(newTarget)))
             {
                 AddShips(troops);
                 AutoArrange();
@@ -2631,7 +2631,7 @@ namespace Ship_Game.Fleets
             TaskStep = 2;
         }
 
-        float TroopStrengthAboard() => Ships.Sum(s => s.Carrier.PlanetAssaultStrength);
+        float TroopStrengthAboard(Planet landingOn) => Ships.Sum(s => s.Carrier.PlanetAssaultStrengthOn(landingOn));
 
         // Most of out troop ships are committed (they are in te planet's gravity well)
         bool MajorityTroopShipsAreInWell(Planet p)

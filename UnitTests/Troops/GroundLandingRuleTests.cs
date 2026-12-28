@@ -19,7 +19,8 @@ namespace UnitTests.Troops;
 /// land (3613). A ship whose squads are all below their share takes no order to land; a carrier's shuttles take only
 /// the squads that may land, and a carrier or troop ship left with none of those stops its assault and orbits (3624);
 /// a fleet invasion counts only the squads that may land; Send Troops and the AI's gathering of troops for an invasion
-/// pass over squads that may not (3625); and the landing step keeps them aboard last of all (3610). The planet list's
+/// pass over squads that may not (3625), and the AI takes no more troops for an invasion when the squads that may land
+/// fall short of its need (3948); and the landing step keeps them aboard last of all (3610). The planet list's
 /// and the planet panel's Send Troops send no squad to the planet of an empire we are not at war with (3925).
 /// </summary>
 [TestClass]
@@ -477,8 +478,8 @@ public class GroundLandingRuleTests : StarDriveTest
         Assert.IsFalse(gathered.Contains(spare), "and none once their strength reaches it");
     }
 
-    [TestMethod]
-    public void TroopShipsAreGatheredForAnInvasionByTheStrengthOfTheSquadsAboardThatMayLand()
+    // a troop ship of the AI with one fresh squad and two below the AI's Attacking share aboard
+    Ship TroopShipOfTheAIWithWoundedSquads()
     {
         Ship mixed = TroopShipOfTheAI(1f);
         for (int i = 0; i < 2; ++i)
@@ -489,6 +490,22 @@ public class GroundLandingRuleTests : StarDriveTest
             wounded.LandOnShip(mixed);
         }
         AssertEqual(3, mixed.TroopCount, "setup: one fresh squad and two wounded ones aboard");
+        return mixed;
+    }
+
+    // squads on the AI's colony that its invasions may count on, its system's commander set up as its turn would
+    void ColonySquadsOfTheAI(int count)
+    {
+        for (int i = 0; i < count; ++i)
+            EnemyPlanet.AddTroop(ResourceManager.CreateTroop("Wyvern", Enemy));
+        DefensiveCoordinator defense = Enemy.AI.DefensiveCoordinator;
+        defense.DefenseDict[EnemyPlanet.System] = new SystemCommander(defense, EnemyPlanet.System, Enemy);
+    }
+
+    [TestMethod]
+    public void TroopShipsAreGatheredForAnInvasionByTheStrengthOfTheSquadsAboardThatMayLand()
+    {
+        Ship mixed = TroopShipOfTheAIWithWoundedSquads();
         Ship second = TroopShipOfTheAI(1f, distance: 30_000f);
         int asked = (int)mixed.Carrier.PlanetAssaultStrengthOn(Homeworld) + 1;
         Assert.IsTrue(mixed.Carrier.PlanetAssaultStrength >= asked, "setup: with its wounded squads it would reach the ask");
@@ -509,6 +526,7 @@ public class GroundLandingRuleTests : StarDriveTest
         RunObjectsSim(TestSimStep);
         Assert.IsTrue(wounded.IsIdleSingleTroopship && healthy.IsIdleSingleTroopship, "setup: two idle troop ships of the AI");
         Enemy.ShipsReadyForFleet = new FleetShips(Enemy, new Array<Ship> { wounded });
+        ColonySquadsOfTheAI(2);
         var task = new MilitaryTask(Homeworld, Enemy, MilitaryTaskImportance.Normal);
         Assert.IsFalse(task.GetMoreTroops(Homeworld, out _, troopStrengthAboard: 1_000_000f), "setup: the task works out the strength it needs");
         int needed = task.NeededTroopStrength;
@@ -517,5 +535,21 @@ public class GroundLandingRuleTests : StarDriveTest
 
         Assert.IsFalse(more.Contains(wounded), "not the wounded squad, from the fleet pool or as the nearest idle troop ship");
         Assert.IsTrue(more.Contains(healthy), "but the farther one whose squad may land");
+    }
+
+    [TestMethod]
+    public void TheAIsInvasionTakesNoMoreTroopsWhenTheSquadsThatMayLandFallShortOfTheNewPlanet()
+    {
+        Ship mixed = TroopShipOfTheAIWithWoundedSquads();
+        Enemy.ShipsReadyForFleet = new FleetShips(Enemy, new Array<Ship> { mixed });
+        var task = new MilitaryTask(Homeworld, Enemy, MilitaryTaskImportance.Normal);
+        Assert.IsFalse(task.GetMoreTroops(Homeworld, out _, troopStrengthAboard: 1_000_000f), "setup: the task works out the strength it needs");
+        float aboard = task.NeededTroopStrength - mixed.Carrier.PlanetAssaultStrengthOn(Homeworld) - 1f;
+        AssertGreaterThan(aboard, 0f, "setup: the fleet's own troops and the squads that may land fall short of the planet");
+        Assert.IsTrue(aboard + mixed.Carrier.PlanetAssaultStrength >= task.NeededTroopStrength, "setup: with the wounded squads they would reach it");
+
+        Assert.IsFalse(task.GetMoreTroops(Homeworld, out Array<Ship> more, troopStrengthAboard: aboard),
+                       "the wounded squads do not count toward the planet's need, so the task takes no troops short of it (3948)");
+        Assert.IsTrue(more.IsEmpty, "none at all");
     }
 }
