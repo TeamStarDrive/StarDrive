@@ -20,12 +20,12 @@
   <ProjectileSpeed>100</ProjectileSpeed>
   <GroundPicture>GroundWeapons/LaserRifle</GroundPicture>
 
-  <FireCueName>mining_laser</FireCueName>
-  <DieCue>sd_weapon_impact_explode_01</DieCue>
+  <FireCueName>weak laser</FireCueName>
+  <DieCue>energy_light_1</DieCue>
   <MuzzleFlash>EcannonMuzzle</MuzzleFlash>
   <Light>Red</Light>
-  <Scale>1</Scale>
-  <ProjectileTexturePath>projLong_02_red</ProjectileTexturePath>
-  <ModelPath>projLong</ModelPath>
+  <Scale>0.75</Scale>
+  <ProjectileTexturePath>projPulse_01_red_1</ProjectileTexturePath>
+  <ModelPath>projTear</ModelPath>
   <WeaponType>Energy Cannon</WeaponType>
 </Weapon>

@@ -23,7 +23,7 @@
   <GroundPicture>GroundWeapons/PolaronCannon</GroundPicture>
   <ProjectileSpeed>150</ProjectileSpeed>
 
-  <FireCueName>heavylaser1</FireCueName>
+  <FireCueName>sd_weapon_photonmedium_alt1_01</FireCueName>
   <DieCue>sd_weapon_impact_explode_01</DieCue>
   <MuzzleFlash>EcannonMuzzle</MuzzleFlash>
   <Light>Blue</Light>

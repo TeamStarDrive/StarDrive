@@ -20,7 +20,7 @@
   <GroundPicture>GroundWeapons/BasicCannon</GroundPicture>
   <ProjectileSpeed>100</ProjectileSpeed>
 
-  <FireCueName>sd_weapon_flakcannon_01</FireCueName>
+  <FireCueName>sd_weapon_flakcannon_explode_01</FireCueName>
   <DieCue>sd_weapon_impact_explode_01</DieCue>
   <MuzzleFlash>Yes</MuzzleFlash>
   <Scale>1.2</Scale>

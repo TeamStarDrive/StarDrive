@@ -12,7 +12,7 @@
   <IsBeam>true</IsBeam>
   <BeamDuration>2</BeamDuration>
   <BeamTexture>beam_red</BeamTexture>
-  <BeamThickness>22</BeamThickness>
+  <BeamThickness>44</BeamThickness>
   <GroundTarget>Units</GroundTarget>
   <GroundEffectiveRange>30</GroundEffectiveRange>
   <GroundMaxRange>60</GroundMaxRange>
@@ -22,7 +22,7 @@
   <Hits>x</Hits>
   <GroundArmorPiercing>1</GroundArmorPiercing>
   <GroundPicture>GroundWeapons/PhasorBeamRifle</GroundPicture>
-  <FireCueName>sd_weapon_beam_electric_med</FireCueName>
+  <FireCueName>sd_weapon_phasor_01</FireCueName>
   <DieCue>sd_weapon_impact_explode_01</DieCue>
   <ProjectileTexturePath>projLong_02_red</ProjectileTexturePath>
   <WeaponType>Energy Beam</WeaponType>

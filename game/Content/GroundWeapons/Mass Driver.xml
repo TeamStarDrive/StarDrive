@@ -24,7 +24,7 @@
   <GroundPicture>GroundWeapons/MassDriver</GroundPicture>
   <ProjectileSpeed>150</ProjectileSpeed>
 
-  <FireCueName>heavy_1</FireCueName>
+  <FireCueName>sd_weapon_bigcannon_01</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>
   <MuzzleFlash>BallisticMuzzle</MuzzleFlash>
   <Scale>0.9</Scale>

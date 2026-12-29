@@ -12,7 +12,7 @@
   <IsBeam>true</IsBeam>
   <BeamDuration>2</BeamDuration>
   <BeamTexture>beam_purple</BeamTexture>
-  <BeamThickness>20</BeamThickness>
+  <BeamThickness>40</BeamThickness>
   <GroundTarget>Units</GroundTarget>
   <GroundEffectiveRange>25</GroundEffectiveRange>
   <GroundMaxRange>50</GroundMaxRange>

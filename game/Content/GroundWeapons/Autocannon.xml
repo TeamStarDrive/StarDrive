@@ -26,7 +26,7 @@
   <DieCue>sd_weapon_impact_explode_01</DieCue>
   <MuzzleFlash>Yes</MuzzleFlash>
   <Scale>1.2</Scale>
-  <ProjectileTexturePath>projLong_02_orange_dual</ProjectileTexturePath>
+  <ProjectileTexturePath>projLong_02_orange</ProjectileTexturePath>
   <ModelPath>projTear</ModelPath>
   <WeaponType>Ballistic Cannon</WeaponType>
 </Weapon>

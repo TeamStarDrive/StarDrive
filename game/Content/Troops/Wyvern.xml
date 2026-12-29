@@ -17,7 +17,7 @@
   <idle_y_offset>26</idle_y_offset>
   <idle_path>Wyvern/wyvern_idle_</idle_path>
 
-  <sound_attack>sd_troop_kulrathi</sound_attack>
+  <sound_attack>heavy_1</sound_attack>
   
   <Cost>25</Cost>
   <TeamCount>3</TeamCount>

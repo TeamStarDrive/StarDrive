@@ -19,7 +19,7 @@
   <Hits>x</Hits>
   <GroundMaxRange>75</GroundMaxRange>
   <GroundPicture>GroundWeapons/RocketLauncher</GroundPicture>
-  <ProjectileSpeed>30</ProjectileSpeed>
+  <ProjectileSpeed>50</ProjectileSpeed>
 
   <FireCueName>sd_weapon_rocket_01</FireCueName>
   <DieCue>Explo1</DieCue>

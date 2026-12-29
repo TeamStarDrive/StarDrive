@@ -23,11 +23,11 @@
   <ProjectileSpeed>200</ProjectileSpeed>
   <GroundPicture>GroundWeapons/HeavyDisruptor</GroundPicture>
 
-  <FireCueName>heavydisruptor</FireCueName>
+  <FireCueName>disruptor</FireCueName>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>
   <MuzzleFlash>EcannonMuzzle</MuzzleFlash>
   <Light>Green</Light>
-  <Scale>1.4</Scale>
+  <Scale>1</Scale>
   <ProjectileTexturePath>projLong_02_green</ProjectileTexturePath>
   <ModelPath>projLong</ModelPath>
   <WeaponType>Energy Cannon</WeaponType>

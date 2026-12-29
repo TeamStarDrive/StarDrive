@@ -15,7 +15,7 @@
   <idle_y_offset>32</idle_y_offset>
   <idle_path>Skeleton/skeleton_idle_</idle_path>
 
-  <sound_attack>sd_ground_skeleton_01</sound_attack>
+  <sound_attack>stone_smallimpact11</sound_attack>
   
   <Cost>25</Cost>
   <TeamCount>5</TeamCount>

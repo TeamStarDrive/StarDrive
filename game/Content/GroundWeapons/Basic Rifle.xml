@@ -21,9 +21,9 @@
   <ProjectileSpeed>100</ProjectileSpeed>
 
   <FireCueName>Flak</FireCueName>
-  <DieCue>sd_impact_bullet_small_01</DieCue>
+  <DieCue>autocannon</DieCue>
   <MuzzleFlash>BallisticMuzzle</MuzzleFlash>
-  <Scale>1</Scale>
+  <Scale>0.8</Scale>
   <ProjectileTexturePath>superlong_yellow</ProjectileTexturePath>
   <ModelPath>projTear</ModelPath>
   <WeaponType>Ballistic Cannon</WeaponType>

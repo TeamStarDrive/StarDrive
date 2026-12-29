@@ -362,12 +362,16 @@ public class ZoomedTileShotsTests : StarDriveTest
             Assert.AreEqual(sound, played, why);
             Assert.AreEqual(explosion, exploded, why);
         }
-        Check("Basic Rifle", ZoomedTileShots.Impact.Hit, false, "sd_impact_bullet_small_01", null, "a rifle hit, its own impact");
-        Check("Basic Rifle", ZoomedTileShots.Impact.Explosion, true, "sd_impact_bullet_small_01", null, "a rifle kill, still its own");
+        string rifleHit = Weapon("Basic Rifle").DieCue;
+        Assert.IsTrue(rifleHit.NotEmpty() && rifleHit != "Explo1", $"setup: the Basic Rifle has an impact of its own ({rifleHit})");
+        Check("Basic Rifle", ZoomedTileShots.Impact.Hit, false, rifleHit, null, "a rifle hit, its own impact");
+        Check("Basic Rifle", ZoomedTileShots.Impact.Explosion, true, rifleHit, null, "a rifle kill, still its own");
         Check("Mass Driver", ZoomedTileShots.Impact.Explosion, false, "sd_weapon_flakcannon_explode_01", null, "a cannon hit");
         Check("Mass Driver", ZoomedTileShots.Impact.Explosion, true, "sd_weapon_flakcannon_explode_01", "Explo1", "a cannon kill also explodes");
         Check("Rocket Launcher", ZoomedTileShots.Impact.Explosion, true, "Explo1", null, "a rocket's own impact is the explosion, once");
-        Check("Laser Rifle", ZoomedTileShots.Impact.Hit, false, "sd_weapon_impact_explode_01", null, "a laser's impact from its XML");
+        string laserHit = Weapon("Laser Rifle").DieCue;
+        Assert.IsTrue(laserHit.NotEmpty(), "setup: the Laser Rifle has an impact of its own");
+        Check("Laser Rifle", ZoomedTileShots.Impact.Hit, false, laserHit, null, "a laser's impact from its XML");
         Check("Antlion Mandibles", ZoomedTileShots.Impact.Strike, true, "sd_troop_attack_hit", null, "melee keeps the troop hit");
         Check("Basic Rifle", ZoomedTileShots.Impact.Dust, false, null, null, "a miss makes no sound");
     }

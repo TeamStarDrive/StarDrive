@@ -24,7 +24,7 @@
   <GroundPicture>GroundWeapons/PhotonRifle</GroundPicture>
   <ProjectileSpeed>50</ProjectileSpeed>
 
-  <FireCueName>sd_weapon_pulse_alt2_01</FireCueName>
+  <FireCueName>sd_weapon_photon_flight_01</FireCueName>
   <SalvoSoundInterval>2</SalvoSoundInterval>
   <DieCue>sd_weapon_flakcannon_explode_01</DieCue>
   <InFlightCue>sd_weapon_photon_flight_01</InFlightCue>
