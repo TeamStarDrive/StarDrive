@@ -14294,18 +14294,18 @@ SendAutomaticErrorReportsTo:
  RUS: "Отправьте автоматический отчет об ошибках разработчикам Blackbox."
  UKR: "Надсилайте автоматичні звіти про помилки розробникам Blackbox."
  PTB: "Envia relatórios automáticos de erro aos desenvolvedores da Blackbox."
-DisableAsteroids:
+EnableAsteroids:
  Id: 4132
- ENG: "Disable Asteroids"
- RUS: "Отключить астероиды"
- UKR: "Вимкнути астероїди"
- PTB: "Desativar Asteroides"
-ThisWillPreventAsteroidsFrom:
+ ENG: "Enable Asteroids"
+ RUS: "Включить астероиды"
+ UKR: "Увімкнути астероїди"
+ PTB: "Ativar Asteroides"
+EnableAsteroidsTip:
  Id: 4133
- ENG: "This will prevent asteroids from being generated in new games, offering performance improvements in mid to late game. This will not affect current games or existing saves."
- RUS: "Предотвратит образование астероидов в новой игре, предлагая улучшение производительности в середине и конце игры. Это не повлияет на текущие игры или существующие сохранения."
- UKR: "Це запобігатиме генерації астероїдів у нових іграх, забезпечуючи покращення продуктивності в середині та наприкінці гри. Це не вплине на поточні ігри або існуючі збереження."
- PTB: "Isso impedirá que asteroides sejam gerados em novas partidas, oferecendo melhorias de desempenho no meio e fim do jogo. Isso não afetará partidas atuais ou saves existentes."
+ ENG: "New games generate asteroid rings. Turning this off can improve performance in the mid to late game. It does not affect current games or existing saves."
+ RUS: "Новые игры создают кольца астероидов. Отключение может улучшить производительность в середине и конце игры. Это не влияет на текущие игры и существующие сохранения."
+ UKR: "Нові ігри створюють кільця астероїдів. Вимкнення може покращити продуктивність у середині та наприкінці гри. Це не впливає на поточні ігри та наявні збереження."
+ PTB: "Novas partidas geram anéis de asteroides. Desativar pode melhorar o desempenho no meio e no fim do jogo. Isso não afeta partidas atuais nem saves existentes."
 AlertEnemyPresenceAfterLoad:
  Id: 4134
  ENG: "Alert Enemy Presence After Load"
@@ -14390,30 +14390,6 @@ AntiAliasing:
  RUS: "Сглаживание"
  UKR: "Антиаліасинг"
  PTB: "Anti-Aliasing"
-TextureQuality:
- Id: 4148
- ENG: "Texture Quality"
- RUS: "Кач. текстур"
- UKR: "Якість текстур"
- PTB: "Qualidade das Texturas"
-TextureFiltering:
- Id: 4149
- ENG: "Texture Filtering"
- RUS: "Кач. фильтра"
- UKR: "Фільтр. текстур"
- PTB: "Filtragem de Texturas"
-ShadowQuality:
- Id: 4150
- ENG: "Shadow Quality"
- RUS: "Кач. теней"
- UKR: "Якість тіней"
- PTB: "Qualidade das Sombras"
-EffectsQuality:
- Id: 4151
- ENG: "Effects Quality"
- RUS: "Кач. эффектов"
- UKR: "Якість Ефектів"
- PTB: "Qualidade dos Efeitos"
 NthreatLevelVsOurForcesnthere:
  Id: 4152
  ENG: "\nThreat level vs. our forces\nthere is"

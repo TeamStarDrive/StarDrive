@@ -13,7 +13,6 @@ using Ship_Game.Audio;
 using Ship_Game.Data;
 using Ship_Game.Graphics;
 using Ship_Game.UI;
-using Ship_Game.Graphics.Scene;
 using Vector2 = SDGraphics.Vector2;
 using XnaColor = Microsoft.Xna.Framework.Color;
 using XnaRectangle = Microsoft.Xna.Framework.Rectangle;
@@ -293,12 +292,6 @@ namespace Ship_Game
                 return;
             Log.Write(ConsoleColor.Magenta, "Apply 3D Graphics Preferences:");
             Log.Write(ConsoleColor.Magenta, $"  Resolution:      {settings.Width}x{settings.Height} Mode:{settings.Mode}");
-            Log.Write(ConsoleColor.Magenta, $"  ShadowQuality:   {GlobalStats.GetShadowQuality(settings.ShadowDetail)}");
-            Log.Write(ConsoleColor.Magenta, $"  ShadowDetail:    {(DetailPreference)settings.ShadowDetail}");
-            Log.Write(ConsoleColor.Magenta, $"  EffectDetail:    {(DetailPreference)settings.EffectDetail}");
-            Log.Write(ConsoleColor.Magenta, $"  TextureQuality:  {(DetailPreference)settings.TextureQuality}");
-            Log.Write(ConsoleColor.Magenta, $"  TextureSampling: {settings.TextureSampling}");
-            Log.Write(ConsoleColor.Magenta, $"  MaxAnisotropy:   {settings.MaxAnisotropy}");
         }
 
         bool PrepareScreenFormats(int screenWidth, int screenHeight, bool throughTarget, int backBufferWidth, int backBufferHeight)

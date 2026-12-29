@@ -618,8 +618,6 @@ namespace Ship_Game
             // The plumbing stays in place for any future scene (hangar floor,
             // planet-surface combat, 3D fleet view) that genuinely benefits;
             // attaching is a per-screen decision, not a global on/off.
-            // GlobalStats.RenderShadows is preserved as a setting for that
-            // future use.
 
             // §4.6 #1.b regression fix: MainTarget MUST PreserveContents because the
             // shadow pre-pass in SceneInterface.RenderScene swaps to ShadowMap and back

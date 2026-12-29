@@ -21,7 +21,7 @@ namespace UnitTests.AITests.Ships
             {
                 ExtraPlanets = 2, // Ensures there is at least 2 planets to explore
             });
-            GlobalStats.DisableAsteroids = true; // Ensures no asteroids will be created instead of a planet
+            GlobalStats.EnableAsteroids = false; // Ensures no asteroids will be created instead of a planet
 
             var random = new SeededRandom();
 

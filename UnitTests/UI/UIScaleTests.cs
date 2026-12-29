@@ -1007,14 +1007,16 @@ public class UIScaleTests : UIScaleTestBase
         {
             OnScreen(w, h, 2, () =>
             {
-                UIElementV2[] all = AllElements(Open(new OptionsScreen(new MainMenuScreen()))).ToArray();
+                OptionsScreen options = Open(new OptionsScreen(new MainMenuScreen()));
+                UIElementV2[] all = AllElements(options).ToArray();
                 var resolution = all.OfType<DropOptions<(int, int)>>().Single();
                 var scale = all.OfType<DropOptions<float>>().Single();
                 AssertEqual($"{w} x {h}", resolution.ActiveName);
                 AssertEqual("2x", scale.ActiveName);
                 AssertEqual(scales, scale.Count, $"scales that fit {w}x{h}");
                 AssertEqual(resolution.X, scale.X);
-                AssertEqual(resolution.X, all.OfType<DropOptions<Language>>().Single().X);
+                var language = all.OfType<DropOptions<Language>>().Single();
+                Assert.IsTrue(language.Right <= options.Rect.Right, $"the language list ends at {language.Right}, inside the window's {options.Rect.Right}");
             });
         }
     }

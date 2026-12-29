@@ -876,8 +876,6 @@ Development Cycle section of `README.md` and the review checklist). `mars-1.51` 
 
 ### Renderer and Content
 
-- The Options screen's Texture Quality, Texture Filtering and Effects Quality reach only the settings log
-  (`GameBase.LogGraphicsSettings`), so they change nothing.
 - Shadow mapping is built and tested but not attached anywhere.
 - About 100 `.xnb` files remain in `game/Content` (effects, fonts, tutorials, video sidecars, loading
   screen and a few others). The XNA 3.1 readers (`Xna31Texture2DReader`, `Xna31VertexDeclarationReader`)

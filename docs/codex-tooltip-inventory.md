@@ -171,14 +171,14 @@ Tokens: 462. Already hooked: 399.
 | 156 | `AddNotificationsRegardingEnemiesIn` | Add Notifications regarding enemies in your systems after you load a game, to remind you which systems are under attack. | MainMenu/OptionsScreen.cs |  |  |
 | 157 | `ChangesTheSimulationFrequencyLower` |  Changes the simulation frequency. Lower values are faster, but inaccurate. Higher values are accurate, but slower. If your game is lagging due to high numbe... | MainMenu/OptionsScreen.cs |  |  |
 | 158 | `DisableScreenPanningOptionTip` | Mouse pointer cannot be used for edge screen movement; the keyboard and a middle-mouse drag still pan. Useful for players with multiple monitors. | MainMenu/OptionsScreen.cs |  | overview_controls |
-| 159 | `GameOptionsInfluenceAlphaTip` | Adjusts the empires' border color strength in the Universe Screen. You can change it if the border colors get too bright for you, especially late game. | MainMenu/OptionsScreen.cs |  |  |
-| 160 | `PathfinderTip` | When ON, ships moving across the universe plot a course around systems outside friendly territory or holding an enemy planet, and around planetary gravity ... | MainMenu/OptionsScreen.cs |  | overview_map_overlays |
-| 161 | `PausesGameOnNotificationsClearing` | Pauses game on notifications. Clearing notifications unpauses the game. | MainMenu/OptionsScreen.cs |  |  |
-| 162 | `SendAutomaticErrorReportsTo` | Send automatic error reports to Blackbox developers. | MainMenu/OptionsScreen.cs |  |  |
-| 163 | `TT_EngineTrails` | This will enable engine trails for moving ships, disabling this will improve performance | MainMenu/OptionsScreen.cs |  |  |
-| 164 | `TT_MaxDynamicLightSources` | This will set an upper bound limit for dynamic 3D Light Sources for projectile hits or explosions. Setting this lower will greatly improve performance during... | MainMenu/OptionsScreen.cs |  |  |
-| 165 | `TheDelayBetweenAutoSaves` | The delay between auto saves, in real seconds played while the game is not paused. --Common Durations-- 60 = 1 Minute 300 = 5 Minutes (Default) 600 = 10 Minutes | MainMenu/OptionsScreen.cs |  |  |
-| 166 | `ThisWillPreventAsteroidsFrom` | This will prevent asteroids from being generated in new games, offering performance improvements in mid to late game. This will not affect current games or e... | MainMenu/OptionsScreen.cs |  |  |
+| 159 | `EnableAsteroidsTip` | New games generate asteroid rings. Turning this off can improve performance in the mid to late game. It does not affect cur... | MainMenu/OptionsScreen.cs |  |  |
+| 160 | `GameOptionsInfluenceAlphaTip` | Adjusts the empires' border color strength in the Universe Screen. You can change it if the border colors get too bright for you, especially late game. | MainMenu/OptionsScreen.cs |  |  |
+| 161 | `PathfinderTip` | When ON, ships moving across the universe plot a course around systems outside friendly territory or holding an enemy planet, and around planetary gravity ... | MainMenu/OptionsScreen.cs |  | overview_map_overlays |
+| 162 | `PausesGameOnNotificationsClearing` | Pauses game on notifications. Clearing notifications unpauses the game. | MainMenu/OptionsScreen.cs |  |  |
+| 163 | `SendAutomaticErrorReportsTo` | Send automatic error reports to Blackbox developers. | MainMenu/OptionsScreen.cs |  |  |
+| 164 | `TT_EngineTrails` | This will enable engine trails for moving ships, disabling this will improve performance | MainMenu/OptionsScreen.cs |  |  |
+| 165 | `TT_MaxDynamicLightSources` | This will set an upper bound limit for dynamic 3D Light Sources for projectile hits or explosions. Setting this lower will greatly improve performance during... | MainMenu/OptionsScreen.cs |  |  |
+| 166 | `TheDelayBetweenAutoSaves` | The delay between auto saves, in real seconds played while the game is not paused. --Common Durations-- 60 = 1 Minute 300 = 5 Minutes (Default) 600 = 10 Minutes | MainMenu/OptionsScreen.cs |  |  |
 | 167 | `WhenActiveArcsInThe` | When active, arcs in the shipyard can only be moved by ALT-clicking them, preventing accidental rotation while providing immediate control of arcs when using... | MainMenu/OptionsScreen.cs |  | warfare_ship_design |
 | 168 | `ZoomWillCenterOnSelected` | Zoom will center on selected object. | MainMenu/OptionsScreen.cs |  | overview_controls |
 | 169 | `DisableSalvageOpsModTip` | Salvage ops are off: EnableSalvageOps is false in Globals.yaml, or the mod has no salvage content. | NewGame/GameSetupScreen.cs<br>NewGame/RuleOptionsScreen.cs |  | overview_rule_options |

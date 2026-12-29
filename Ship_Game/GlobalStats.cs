@@ -99,8 +99,8 @@ public static class GlobalStats
     // PERF global option to limit dynamic lights in scenes, thus increasing performance
     public static int MaxDynamicLightSources = 100;
 
-    // PERF global option to Disable asteroids for increased performance
-    public static bool DisableAsteroids;
+    // PERF global option: off, the random systems of new games get no asteroid rings, for increased performance
+    public static bool EnableAsteroids = true;
 
     // Set TRUE by the Media Foundation probe at startup if VideoPlayer can't be
     // constructed (e.g. Win10/11 N/KN editions without the codec stack). When
@@ -289,14 +289,7 @@ public static class GlobalStats
     public static int AntiAlias = 2;
     public static bool RenderBloom = true;
     public static bool RenderShieldDistortion = true;
-    public static bool RenderShadows = true;
     public static bool VSync = true;
-    // Render quality & detail options
-    public static int TextureQuality;      // 0=High, 1=Medium, 2=Low, 3=Off (DetailPreference enum)
-    public static int TextureSampling = 2; // 0=Bilinear, 1=Trilinear, 2=Anisotropic
-    public static int MaxAnisotropy = 2;   // # of samples, only applies with TextureSampling = 2
-    public static int ShadowDetail = 3;    // 0=High, 1=Medium, 2=Low, 3=Off (DetailPreference enum)
-    public static int EffectDetail;        // 0=High, 1=Medium, 2=Low, 3=Off (DetailPreference enum)
     public static ObjectVisibility ShipVisibility = ObjectVisibility.Rendered;
     public static ObjectVisibility AsteroidVisibility = ObjectVisibility.Rendered;
 
@@ -312,33 +305,6 @@ public static class GlobalStats
     public static Language Language = Language.English;
     public static bool IsEnglish => Language == Language.English;
     public static bool IsRussian => Language == Language.Russian;
-
-    public static void SetShadowDetail(int shadowDetail)
-    {
-        // 0=High, 1=Medium, 2=Low, 3=Off (DetailPreference enum)
-        ShadowDetail = shadowDetail.Clamped(0, 3);
-
-        ShipVisibility = ObjectVisibility.Rendered;
-        if (ShadowDetail <= 1) ShipVisibility = ObjectVisibility.RenderedAndCastShadows;
-
-        if (AsteroidVisibility != ObjectVisibility.None)
-        {
-            AsteroidVisibility = ObjectVisibility.Rendered;
-            if (ShadowDetail <= 0) AsteroidVisibility = ObjectVisibility.RenderedAndCastShadows;
-        }
-    }
-
-    public static float GetShadowQuality(int shadowDetail)
-    {
-        switch (shadowDetail) // 1.0f highest, 0.0f lowest
-        {
-            case 0: return 1.00f; // 0: High
-            case 1: return 0.66f; // 1: Medium
-            case 2: return 0.33f; // 2: Low
-            default:
-            case 3: return 0.00f; // 3: Off
-        }
-    }
 
     public static void LoadConfig()
     {
@@ -364,13 +330,7 @@ public static class GlobalStats
         GetSetting(config, "AntiAliasSamples", ref AntiAlias);
         GetSetting(config, "PostProcessBloom", ref RenderBloom);
         GetSetting(config, "PostProcessShieldDistortion", ref RenderShieldDistortion);
-        GetSetting(config, "RenderShadows", ref RenderShadows);
         GetSetting(config, "VSync", ref VSync);
-        GetSetting(config, "TextureQuality", ref TextureQuality);
-        GetSetting(config, "TextureSampling", ref TextureSampling);
-        GetSetting(config, "MaxAnisotropy", ref MaxAnisotropy);
-        GetSetting(config, "ShadowDetail", ref ShadowDetail);
-        GetSetting(config, "EffectDetail", ref EffectDetail);
         GetSetting(config, "AutoErrorReport", ref AutoErrorReport);
         GetSetting(config, "UseLastSetup", ref UseLastSetup);
         GetSetting(config, "ActiveMod", ref ModPath);
@@ -384,7 +344,7 @@ public static class GlobalStats
         GetSetting(config, "ZoomTracking", ref ZoomTracking);
         GetSetting(config, "CameraPanSpeed", ref CameraPanSpeed);
         GetSetting(config, "AltArcControl", ref AltArcControl);
-        GetSetting(config, "DisableAsteroids", ref DisableAsteroids);
+        GetSetting(config, "EnableAsteroids", ref EnableAsteroids);
         GetSetting(config, "EnableEngineTrails", ref EnableEngineTrails);
         GetSetting(config, "RouteAroundGravityWells", ref RouteAroundGravityWells);
         GetSetting(config, "DisableScreenPanning", ref DisableScreenPanning);
@@ -564,13 +524,7 @@ public static class GlobalStats
         WriteSetting(config, "AntiAliasSamples", AntiAlias);
         WriteSetting(config, "PostProcessBloom", RenderBloom);
         WriteSetting(config, "PostProcessShieldDistortion", RenderShieldDistortion);
-        WriteSetting(config, "RenderShadows", RenderShadows);
         WriteSetting(config, "VSync", VSync);
-        WriteSetting(config, "TextureQuality", TextureQuality);
-        WriteSetting(config, "TextureSampling", TextureSampling);
-        WriteSetting(config, "MaxAnisotropy", MaxAnisotropy);
-        WriteSetting(config, "ShadowDetail", ShadowDetail);
-        WriteSetting(config, "EffectDetail", EffectDetail);
         WriteSetting(config, "AutoErrorReport", AutoErrorReport);
         WriteSetting(config, "UseLastSetup", UseLastSetup);
         WriteSetting(config, "ActiveMod", ModPath);
@@ -585,7 +539,7 @@ public static class GlobalStats
         WriteSetting(config, "ZoomTracking", ZoomTracking);
         WriteSetting(config, "CameraPanSpeed", CameraPanSpeed);
         WriteSetting(config, "AltArcControl", AltArcControl);
-        WriteSetting(config, "DisableAsteroids", DisableAsteroids);
+        WriteSetting(config, "EnableAsteroids", EnableAsteroids);
         WriteSetting(config, "EnableEngineTrails", EnableEngineTrails);
         WriteSetting(config, "RouteAroundGravityWells", RouteAroundGravityWells);
         WriteSetting(config, "DisableScreenPanning", DisableScreenPanning);

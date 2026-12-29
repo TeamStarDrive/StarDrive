@@ -2447,7 +2447,10 @@ against 2 Marines squads and a Bunker, 4 squads win 8/30 and 6 squads 30/30.
   SunBurn's materials in XNB models, as an XNB model no longer loads and none the game loads is one (3989). The
   renderer that carried SunBurn's names, `SunBurnStubs.cs`, is the game's own in `Ship_Game/Graphics/Scene/`, under
   `Ship_Game.Graphics.Scene` (3988), and the graphics settings are still logged when they change (3990). The Options
-  screen's Texture Quality, Texture Filtering and Effects Quality change nothing; that is logged to settle (3991).
+  screen's Texture Quality, Texture Filtering, Shadow Quality and Effects Quality, which changed nothing (3991), are
+  gone on Saturn with their saved settings and texts (4028, 4029). Enable Asteroids, checked by default in place of
+  Disable Asteroids, and Enable engine trails sit under Bloom in their place (4030), with Sound Device under them and
+  Language at the top of the right column, so the two columns' sliders line up (4031).
 - Saturn's `StarDrive.exe` is not code-signed (4015, in place of 3782), as Jupiter's is not: signing would not end the
   SmartScreen warning for a new publisher, and it would have to go on for every patch.
 - Saturn's delete list: the full installer empties `Content` before it installs, as Jupiter's did, so a Saturn install

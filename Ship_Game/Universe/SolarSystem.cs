@@ -552,7 +552,7 @@ namespace Ship_Game
             for (; ringNumber < NumberOfRings + 1; ringNumber++)
             {
                 firstRingRadius += 5000;
-                if (!GlobalStats.DisableAsteroids && random.RollDice(5))
+                if (GlobalStats.EnableAsteroids && random.RollDice(5))
                 {
                     float ringRadius = NextRingRadius(ringNumber);
                     float spread = ringRadius - firstRingRadius;

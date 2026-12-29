@@ -8,7 +8,6 @@ using SDUtils;
 using Ship_Game.Audio;
 using Ship_Game.GameScreens.MainMenu;
 using Ship_Game.UI;
-using Ship_Game.Graphics.Scene;
 using Vector2 = SDGraphics.Vector2;
 using Rectangle = SDGraphics.Rectangle;
 
@@ -19,11 +18,6 @@ namespace Ship_Game
         public WindowMode Mode;
         public int Width, Height;
         public int AntiAlias;
-        public int MaxAnisotropy;
-        public int TextureSampling;
-        public int TextureQuality;
-        public int ShadowDetail; // 0=High, 1=Medium, 2=Low, 3=Off (DetailPreference enum)
-        public int EffectDetail;
         public bool RenderBloom;
         public bool VSync;
         public bool EnableUIScale;
@@ -46,11 +40,6 @@ namespace Ship_Game
             Width           = GlobalStats.XRES;
             Height          = GlobalStats.YRES;
             AntiAlias       = GlobalStats.AntiAlias;
-            MaxAnisotropy   = GlobalStats.MaxAnisotropy;
-            TextureSampling = GlobalStats.TextureSampling;
-            TextureQuality  = GlobalStats.TextureQuality;
-            ShadowDetail    = GlobalStats.ShadowDetail;
-            EffectDetail    = GlobalStats.EffectDetail;
             RenderBloom     = GlobalStats.RenderBloom;
             VSync           = GlobalStats.VSync;
             EnableUIScale       = GlobalStats.EnableUIScale;
@@ -65,17 +54,12 @@ namespace Ship_Game
             GlobalStats.XRES            = Width;
             GlobalStats.YRES            = Height;
             GlobalStats.AntiAlias       = AntiAlias;
-            GlobalStats.MaxAnisotropy   = MaxAnisotropy;
-            GlobalStats.TextureSampling = TextureSampling;
-            GlobalStats.TextureQuality  = TextureQuality;
-            GlobalStats.EffectDetail    = EffectDetail;
             GlobalStats.RenderBloom     = RenderBloom;
             GlobalStats.VSync           = VSync;
             GlobalStats.EnableUIScale     = EnableUIScale;
             GlobalStats.UIScale           = UIScale;
             GlobalStats.XRESBeforeUIScale = WidthBeforeUIScale;
             GlobalStats.YRESBeforeUIScale = HeightBeforeUIScale;
-            GlobalStats.SetShadowDetail(ShadowDetail);
         }
 
         public void ApplyChanges()
@@ -100,13 +84,8 @@ namespace Ship_Game
             return Mode            == other.Mode 
                 && Width           == other.Width 
                 && Height          == other.Height 
-                && AntiAlias       == other.AntiAlias 
-                && MaxAnisotropy   == other.MaxAnisotropy 
-                && TextureSampling == other.TextureSampling 
-                && TextureQuality  == other.TextureQuality 
-                && ShadowDetail    == other.ShadowDetail 
-                && EffectDetail    == other.EffectDetail 
-                && RenderBloom     == other.RenderBloom 
+                && AntiAlias       == other.AntiAlias
+                && RenderBloom     == other.RenderBloom
                 && VSync           == other.VSync
                 && EnableUIScale   == other.EnableUIScale
                 && (UIScale        == other.UIScale || !EnableUIScale);
@@ -198,54 +177,11 @@ namespace Ship_Game
             return New.AntiAlias + "x MSAA";
         }
 
-        string TextureFilterString()
-        {
-            if (New.MaxAnisotropy == 0)
-                return new[]{"Bilinear", "Trilinear"}[New.TextureSampling];
-            return "Anisotropic x" + New.MaxAnisotropy;
-        }
-
-        static string QualityString(int parameter)
-        {
-            return (uint)parameter <= 3 ? new[]{ "High", "Normal", "Low", "Ultra-Low" }[parameter] : "None";
-        }
-
-        static string ShadowQualStr(int parameter)
-        {
-            return ((DetailPreference)parameter).ToString();
-        }
-
         void AntiAliasing_OnClick(UILabel label)
         {
             New.AntiAlias = New.AntiAlias == 0 ? 2 : New.AntiAlias * 2;
             if (New.AntiAlias > 8)
                 New.AntiAlias = 0;
-        }
-
-        void TextureQuality_OnClick(UILabel label)
-        {
-            New.TextureQuality = New.TextureQuality == 3 ? 0 : New.TextureQuality + 1;
-        }
-
-        void TextureFiltering_OnClick(UILabel label)
-        {
-            New.TextureSampling += 1;
-            if (New.TextureSampling >= 2)
-            {
-                New.MaxAnisotropy  += 1;
-                New.TextureSampling = 2;
-            }
-            if (New.MaxAnisotropy > 4)
-            {
-                New.MaxAnisotropy   = 0;
-                New.TextureSampling = 0;
-            }
-        }
-
-        void ShadowQuality_OnClick(UILabel label)
-        {
-            // 0=High, 1=Medium, 2=Low, 3=Off
-            New.ShadowDetail = New.ShadowDetail >= 3 ? 0 : New.ShadowDetail + 1;
         }
 
         void Fullscreen_OnClick(UILabel label)
@@ -254,11 +190,6 @@ namespace Ship_Game
             if (New.Mode > WindowMode.Borderless)
                 New.Mode = WindowMode.Fullscreen;
             CreateUIScaleDropOptions();
-        }
-
-        void EffectsQuality_OnClick(UILabel label)
-        {
-            New.EffectDetail = New.EffectDetail == 3 ? 0 : New.EffectDetail + 1;
         }
 
         void Add(UIList graphics, LocalizedText title, Func<UILabel, string> getText, Action<UILabel> onClick, float splitOffset = 0)
@@ -290,11 +221,11 @@ namespace Ship_Game
             graphics.AddSplit(EnableUIScale, UIScaleDropDown).Split = graphics.Width*0.4f + 30;
             Add(graphics, GameText.ScreenMode,   l => New.Mode.ToString(),               Fullscreen_OnClick, 30);
             Add(graphics, GameText.AntiAliasing, l => AntiAliasString(),                 AntiAliasing_OnClick, 30);
-            Add(graphics, GameText.TextureQuality, l => QualityString(New.TextureQuality), TextureQuality_OnClick, 30);
-            Add(graphics, GameText.TextureFiltering, l => TextureFilterString(),             TextureFiltering_OnClick, 30);
-            Add(graphics, GameText.ShadowQuality, l => ShadowQualStr(New.ShadowDetail),   ShadowQuality_OnClick, 30);
-            Add(graphics, GameText.EffectsQuality, l => QualityString(New.EffectDetail),   EffectsQuality_OnClick, 30);
             graphics.AddCheckbox(() => New.RenderBloom, GameText.Bloom, GameText.DisablingBloomEffectWillIncrease);
+            graphics.AddCheckbox(() => GlobalStats.EnableAsteroids,    title: GameText.EnableAsteroids, tooltip: GameText.EnableAsteroidsTip);
+            graphics.AddCheckbox(() => GlobalStats.EnableEngineTrails, title: GameText.EngineTrails, tooltip: GameText.TT_EngineTrails);
+            SoundDevices = new DropOptions<MMDevice>(216, 18);
+            graphics.AddSplit(new UILabel(GameText.SoundDevice), SoundDevices);
 
             graphics.ReverseZOrder(); // @todo This is a hacky workaround to zorder limitations
             graphics.ZOrder = 10;
@@ -302,16 +233,11 @@ namespace Ship_Game
             UIList botLeft = AddList(new Vector2(LeftArea.X, lowerY), LeftArea.Size());
             botLeft.Padding = new Vector2(2f, 8f);
             botLeft.LayoutStyle = ListLayoutStyle.Clip;
-            SoundDevices = new DropOptions<MMDevice>(216, 18);
-            botLeft.AddSplit(new UILabel(GameText.SoundDevice), SoundDevices);
             MusicVolumeSlider   = botLeft.Add(new FloatSlider(SliderStyle.Percent, 288f, 50f, GameText.MusicVolume, 0f, 1f, GlobalStats.MusicVolume));
             EffectsVolumeSlider = botLeft.Add(new FloatSlider(SliderStyle.Percent, 288f, 50f, GameText.EffectsVolume, 0f, 1f, GlobalStats.EffectsVolume));
             EffectsInfluenceNodeAlpha = botLeft.Add(new FloatSlider(SliderStyle.Percent, 288f, 50f, GameText.GameOptionsInfluenceAlpha, 0f, 1f, GlobalStats.InfluenceNodeAlpha));
             EffectsInfluenceNodeAlpha.Tip = GameText.GameOptionsInfluenceAlphaTip;
-            CurrentLanguage = new DropOptions<Language>(126, 18);
-            Add(botLeft, GameText.Language, CurrentLanguage, 30);
-            botLeft.ReverseZOrder(); // @todo This is a hacky workaround to zorder limitations
-            
+
             UIList botRight = AddList(new Vector2(RightArea.X, lowerY), RightArea.Size());
             botRight.Padding = new Vector2(2f, 8f);
             botRight.LayoutStyle = ListLayoutStyle.Clip;
@@ -334,15 +260,16 @@ namespace Ship_Game
 
             UIList right = AddList(RightArea.PosVec(), RightArea.Size());
             right.Padding = new Vector2(2f, 4f);
+            CurrentLanguage = new DropOptions<Language>(126, 18);
+            Add(right, GameText.Language, CurrentLanguage, 30);
             right.AddCheckbox(() => GlobalStats.PauseOnNotification,          title: GameText.PauseOnNotifications, tooltip: GameText.PausesGameOnNotificationsClearing);
             right.AddCheckbox(() => GlobalStats.NotifyEnemyInSystemAfterLoad, title: GameText.AlertEnemyPresenceAfterLoad, tooltip: GameText.AddNotificationsRegardingEnemiesIn);
             right.AddCheckbox(() => GlobalStats.AltArcControl,                title: GameText.KeyboardFireArcLocking, tooltip: GameText.WhenActiveArcsInThe);
             right.AddCheckbox(() => GlobalStats.ZoomTracking,                 title: GameText.ToggleZoomTracking, tooltip: GameText.ZoomWillCenterOnSelected);
             right.AddCheckbox(() => GlobalStats.AutoErrorReport,              title: GameText.AutomaticErrorReport, tooltip: GameText.SendAutomaticErrorReportsTo);
-            right.AddCheckbox(() => GlobalStats.DisableAsteroids,             title: GameText.DisableAsteroids, tooltip: GameText.ThisWillPreventAsteroidsFrom);
-            right.AddCheckbox(() => GlobalStats.EnableEngineTrails,           title: GameText.EngineTrails, tooltip: GameText.TT_EngineTrails);
             right.AddCheckbox(() => GlobalStats.DisableScreenPanning,         title: GameText.DisableScreenPanningOption, tooltip: GameText.DisableScreenPanningOptionTip);
             right.AddCheckbox(() => GlobalStats.RouteAroundGravityWells,      title: GameText.Pathfinder, tooltip: GameText.PathfinderTip);
+            right.ReverseZOrder(); // @todo This is a hacky workaround to zorder limitations
 
             var apply = Add(new UIButton(ButtonStyle.Default, new Vector2(RightArea.Right - 206, RightArea.Bottom + 60), GameText.ApplySettings));
             apply.OnClick = button => RunOnNextFrame(ApplyOptions);

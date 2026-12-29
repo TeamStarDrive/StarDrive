@@ -3872,10 +3872,10 @@ namespace Ship_Game
         AutomaticErrorReport = 4130,
         /// <summary>Send automatic error reports to Blackbox developers.</summary>
         SendAutomaticErrorReportsTo = 4131,
-        /// <summary>Disable Asteroids</summary>
-        DisableAsteroids = 4132,
-        /// <summary>This will prevent asteroids from being generated in new games,</summary>
-        ThisWillPreventAsteroidsFrom = 4133,
+        /// <summary>Enable Asteroids</summary>
+        EnableAsteroids = 4132,
+        /// <summary>New games generate asteroid rings. Turning this off can improve</summary>
+        EnableAsteroidsTip = 4133,
         /// <summary>Alert Enemy Presence After Load</summary>
         AlertEnemyPresenceAfterLoad = 4134,
         /// <summary>Add Notifications regarding enemies in your systems after you load</summary>
@@ -3904,14 +3904,6 @@ namespace Ship_Game
         DisablingBloomEffectWillIncrease = 4146,
         /// <summary>Anti Aliasing</summary>
         AntiAliasing = 4147,
-        /// <summary>Texture Quality</summary>
-        TextureQuality = 4148,
-        /// <summary>Texture Filtering</summary>
-        TextureFiltering = 4149,
-        /// <summary>Shadow Quality</summary>
-        ShadowQuality = 4150,
-        /// <summary>Effects Quality</summary>
-        EffectsQuality = 4151,
         /// <summary>Threat level vs. our forces there is</summary>
         NthreatLevelVsOurForcesnthere = 4152,
         /// <summary>negligible.</summary>
