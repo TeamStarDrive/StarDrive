@@ -910,7 +910,8 @@ namespace Ship_Game
         static bool DebugSendDownInShuttle(Troop troop, Planet planet, Empire race)
         {
             Empire empire = troop.Loyalty;
-            Vector2 from = planet.Position + new Vector2(planet.Radius + DebugShuttleDistance, 0f);
+            // on a random side of the planet (4055)
+            Vector2 from = planet.Position.PointFromRadians(planet.Universe.Random.Float(0f, RadMath.TwoPI), planet.Radius + DebugShuttleDistance);
             Ship shuttle = Ship.CreateShipAtPoint(planet.Universe, (race ?? empire).GetAssaultShuttleName(), empire, from);
             if (shuttle == null)
                 return false;
