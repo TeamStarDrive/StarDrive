@@ -971,6 +971,8 @@ namespace Ship_Game
             ArrangeFor(FieldShown);
             PlayRumble(fighting && !P.Universe.Paused);
 
+            if (ZoomShown)
+                ZoomedTile.Shots.MakeRocketPictures();
             AssetList.Visible = AssetList.NumEntries > 0 && !ShowsFolded;
             UpdateOrbitalAssets(elapsedTime);
             if (DidHandleInput)

@@ -364,6 +364,7 @@
     <Compile Include="Ship_Game\Graphics\FluorescentLight.cs" />
     <Compile Include="Ship_Game\Graphics\MemoryPressure.cs" />
     <Compile Include="Ship_Game\Graphics\RenderTargets.cs" />
+    <Compile Include="Ship_Game\Graphics\MeshPicture.cs" />
     <Compile Include="Ship_Game\Ships\LaunchShip.cs" />
     <Compile Include="Ship_Game\Ships\LandShip.cs" />
     <Compile Include="Ship_Game\Ships\ConstructionShip.cs" />

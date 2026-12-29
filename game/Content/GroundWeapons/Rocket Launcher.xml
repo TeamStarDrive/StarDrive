@@ -25,9 +25,8 @@
   <DieCue>Explo1</DieCue>
   <InFlightCue>sd_weapon_rocket_flight_01</InFlightCue>
   <Scale>1.3</Scale>
-  <ProjectileTexturePath>LRM_d</ProjectileTexturePath>
-  <ModelPath>LRM</ModelPath>
+  <ProjectileTexturePath>missile_d</ProjectileTexturePath>
+  <ModelPath>missile</ModelPath>
   <WeaponType>Missile</WeaponType>
   <WeaponTrailEffect>RocketTrail</WeaponTrailEffect>
-  <TrailOffset>-32</TrailOffset>
 </Weapon>

@@ -42,6 +42,8 @@ namespace Ship_Game
         public const float WorldPerUnit = 8f;
         public const float SoundInterval = CombatScreen.ShotSoundInterval;
         const float MinTracerWidth = 2f;
+        const float RocketShare = 0.8f;
+        const float FlameShare = 0.6f;
         const int TracerPasses = 4;
         const float BallFramesPerSecond = 30f;
         const float HitEffectScale = 0.15f;
@@ -56,6 +58,8 @@ namespace Ship_Game
         const int SparkParticles = 6;
         const float TrailRate = 40f;
         const float TrailScale = 0.7f;
+        const float TrailEffectScale = 0.4f;
+        const float TrailSpray = 1.75f;
         const float JetRate = 45f;
         const float JetScale = 0.6f;
         const float FireRate = 10f;
@@ -143,6 +147,9 @@ namespace Ship_Game
             public int Frame;
             public double SeenAt;
             public float TrailOwed;
+            public ParticleEffect Trail;
+            public Vector3 TrailAt;
+            public bool NoTrail;
         }
 
         readonly ZoomedTileView View;
@@ -158,8 +165,10 @@ namespace Ship_Game
         public readonly Array<Fire> Fires = new();
         public readonly Array<Scorch> Scorches = new();
         readonly Random Jitter = new();
+        readonly HashSet<string> MissingTrails = new();
         ZoomedTileParticles Particles;
         int BurnedRuin;
+        int RocketPicturesFor = -1;
         int Frame;
         double LastClock = double.NaN;
         internal int FireCuesPlayed;
@@ -734,6 +743,8 @@ namespace Ship_Game
             Look look = LookOf(flight.Weapon);
             if (look != Look.Rocket && look != Look.Flame)
                 return;
+            if (look == Look.Rocket && PlayTrailEffect(flight, dt))
+                return;
             flight.TrailOwed += (look == Look.Rocket ? TrailRate : JetRate) * dt;
             int count = (int)flight.TrailOwed;
             flight.TrailOwed -= count;
@@ -751,6 +762,36 @@ namespace Ship_Game
                 }
             }
         }
+
+        // a rocket plays its weapon's trail effect from its tail, as a missile does in space, at TrailEffectScale of its size (4050)
+        bool PlayTrailEffect(Flight flight, float dt)
+        {
+            if (flight.NoTrail || Particles?.Manager is not { } manager)
+                return false;
+            Vector3 tail = World(TailOf(flight));
+            if (flight.Trail == null)
+            {
+                string name = flight.Weapon.WeaponTrailEffect;
+                if (name.IsEmpty() || !manager.TryGetEffectTemplate(name, out ParticleEffect template))
+                {
+                    flight.NoTrail = true;
+                    if (name.NotEmpty() && MissingTrails.Add(name))
+                        Log.Warning($"Ground weapon {flight.Weapon.UID}: no particle effect '{name}' for its WeaponTrailEffect");
+                    return false;
+                }
+                flight.Trail = new ParticleEffect(template, tail, null);
+            }
+            else if (dt > 0f)
+            {
+                Vector3 spray = (tail - flight.TrailAt) * (-TrailSpray / dt);
+                flight.Trail.Update(new FixedSimTime(dt), tail, spray, TrailEffectScale * ZoomedTileView.DepthScale(flight.At.Y));
+            }
+            flight.TrailAt = tail;
+            return true;
+        }
+
+        static Vector2 TailOf(Flight flight)
+            => flight.At - Direction(flight.From, flight.To) * (ProjectileLength(flight.Weapon, Look.Rocket) * 0.5f);
 
         public Vector3 World(Vector2 at)
         {
@@ -803,10 +844,40 @@ namespace Ship_Game
             Particles.Manager.Draw(Matrix.Identity, projection, nearView: true);
         }
 
+        // the rockets' bodies, pictures of their weapons' meshes, made from Update once for each loaded content (4048)
+        public void MakeRocketPictures()
+        {
+            if (RocketPicturesFor == ResourceManager.ContentId)
+                return;
+            RocketPicturesFor = ResourceManager.ContentId;
+            foreach (IWeaponTemplate weapon in ResourceManager.GroundWeapons)
+                if (LookOf(weapon) == Look.Rocket)
+                    ResourceManager.ProjectileMeshPicture(weapon.ModelPath);
+        }
+
+        static SubTexture RocketBody(IWeaponTemplate weapon)
+            => LookOf(weapon) == Look.Rocket ? ResourceManager.MadeProjectileMeshPicture(weapon.ModelPath) : null;
+
+        static float ProjectileLength(IWeaponTemplate weapon, Look look)
+            => TracerLength * ScaleOf(weapon) * (look == Look.Rocket ? RocketShare : 1f);
+
+        public void DrawRocketBodies(SpriteBatch batch)
+        {
+            foreach (Flight flight in Flights.Values)
+            {
+                if (flight.Frame != Frame || flight.Blind || RocketBody(flight.Weapon) is not { } body)
+                    continue;
+                float length = ProjectileLength(flight.Weapon, Look.Rocket);
+                DrawStretched(batch, body, flight.At, Direction(flight.From, flight.To), length,
+                              length * body.Width / body.Height, Color.White, foreshorten: true);
+            }
+        }
+
         public void DrawProjectiles(SpriteBatch batch, double clock)
         {
             foreach (Flight flight in Flights.Values)
-                if (flight.Frame == Frame && !flight.Blind && LookOf(flight.Weapon) != Look.Flame)
+                if (flight.Frame == Frame && !flight.Blind && (flight.Trail == null || RocketBody(flight.Weapon) == null)
+                    && LookOf(flight.Weapon) != Look.Flame)
                     DrawProjectile(batch, flight.Weapon, flight.At, Direction(flight.From, flight.To), clock);
             for (int i = 0; i < Beams.Count; ++i)
             {
@@ -840,8 +911,14 @@ namespace Ship_Game
 
             bool tracer = look == Look.Tracer;
             SubTexture texture = ProjectileTexture(tracer ? weapon.ProjectileTexturePath : Glow);
-            float length = TracerLength * ScaleOf(weapon) * (look == Look.Rocket ? 0.8f : 1f);
+            float length = ProjectileLength(weapon, look);
             float width = Math.Max(length * texture.Width / texture.Height, MinTracerWidth * ScaleOf(weapon));
+            if (look == Look.Rocket && RocketBody(weapon) != null)
+            {
+                at -= dir * (length * 0.5f); // the glow is the engine's flame, at the body's tail
+                length *= FlameShare;
+                width = length * texture.Width / texture.Height;
+            }
             int passes = tracer ? TracerPasses : 1;
             for (int pass = 0; pass < passes; ++pass)
                 DrawStretched(batch, texture, at, dir, length, width, Color.White, foreshorten: true);

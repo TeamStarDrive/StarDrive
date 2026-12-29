@@ -327,6 +327,9 @@ namespace Ship_Game
             DrawFigures(batch, clock);
             batch.SafeEnd();
             Shots.DrawParticles(batch.GraphicsDevice);
+            batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled, zoom);
+            Shots.DrawRocketBodies(batch);
+            batch.SafeEnd();
             batch.SafeBegin(SpriteBlendMode.Additive, RenderStates.ScissorEnabled, zoom);
             Shots.DrawProjectiles(batch, clock);
             Crafts.DrawFlak(batch, clock);

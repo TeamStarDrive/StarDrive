@@ -355,6 +355,7 @@ namespace Ship_Game
             // StaticMeshes are loaded through GameContent, so they WILL be auto-disposed
             JunkModels.Clear();
             AsteroidModels.Clear();
+            ClearProjectileMeshPictures();
             ProjectileMeshes.Clear();
 
             SunType.Unload();
@@ -2309,10 +2310,45 @@ namespace Ship_Game
 
         public static bool ProjectileMesh(string name, out StaticMesh mesh)
             => ProjectileMeshes.TryGetValue(name, out mesh);
-        
+
+        static readonly Map<string, SubTexture> ProjectileMeshPictures = new();
+
+        // a projectile mesh drawn from above, made when first asked for, outside any Draw, and kept (4048)
+        public static SubTexture ProjectileMeshPicture(string modelPath)
+        {
+            if (modelPath.IsEmpty())
+                return null;
+            if (ProjectileMeshPictures.TryGetValue(modelPath, out SubTexture picture))
+                return picture;
+            picture = null;
+            try
+            {
+                if (ProjectileMesh(modelPath, out StaticMesh mesh) && Ship_Game.Graphics.MeshPicture.Draw(mesh, modelPath) is { } texture)
+                    picture = new SubTexture(modelPath, texture, modelPath);
+            }
+            catch (Exception e)
+            {
+                Log.Error(e, $"Projectile mesh '{modelPath}' could not be drawn into a picture");
+            }
+            ProjectileMeshPictures[modelPath] = picture; // a mesh that fails is not tried again
+            return picture;
+        }
+
+        // the picture if it was made, for a screen's Draw
+        public static SubTexture MadeProjectileMeshPicture(string modelPath)
+            => modelPath.NotEmpty() && ProjectileMeshPictures.TryGetValue(modelPath, out SubTexture picture) ? picture : null;
+
+        static void ClearProjectileMeshPictures()
+        {
+            foreach (SubTexture picture in ProjectileMeshPictures.Values)
+                picture?.Texture?.Dispose();
+            ProjectileMeshPictures.Clear();
+        }
+
         public static void LoadProjectileMeshes()
         {
             GameLoadingScreen.SetStatus("LoadProjectileMeshes");
+            ClearProjectileMeshPictures();
             ProjectileMeshes.Clear();
             LoadProjectileMesh("Model/Projectiles/", "projLong");
             LoadProjectileMesh("Model/Projectiles/", "projTear");
