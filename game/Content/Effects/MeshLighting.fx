@@ -103,7 +103,7 @@ float  PaintLightness  = 1.0;
 float  PaintLiftShare  = 0.85;
 // Per-draw owner's color for the hull paint the tint map (`_t`) marks; .w = 0 leaves the paint as it is.
 float4 HullTint        = float4(1, 1, 1, 0);
-// Per-draw look of a model cut into parts: .x share of a part coming back drawn; .y = 1 shades back faces as the insides, burnt but for a part coming back's; .z how hot their embers still glow.
+// Per-draw look of a model cut into parts: .x share of a part coming back drawn; .y = 1 shades back faces as the insides, burnt but for a part coming back's; .z how hot their embers still glow; .w = 1 shows the insides as bare steel, as a model being built.
 float4 PartLook        = float4(1, 0, 1, 0);
 // Per-draw reach of a part coming back from the model's middle, .x its nearest point, .y its farthest; it grows out from the near side.
 float4 PartReach       = float4(0, 1, 0, 0);
@@ -571,9 +571,9 @@ Burnt BurntInside(float3 p, float heat)
 
 float4 PSDefault(VSOutput input, bool isFront : SV_IsFrontFace) : SV_TARGET
 {
-    // seen from inside a model with a part off its insides are burnt, but a part under construction shows its steel and girders from inside too
+    // seen from inside a model with a part off its insides are burnt, but a part under construction shows its steel and girders from inside too, and a model being built bare steel
     bool fromInside = !isFront && PartLook.y > 0.5;
-    bool building = Building > 0.0 || Girder > 0.0;
+    bool building = Building > 0.0 || Girder > 0.0 || fromInside && PartLook.w > 0.5;
     bool burnt = fromInside && !building;
     Burnt inside = (Burnt)0;
     if (burnt)

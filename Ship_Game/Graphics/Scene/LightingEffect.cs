@@ -197,6 +197,9 @@ namespace Ship_Game.Graphics.Scene
         // how hot the next draw's burnt insides still glow, 1 just torn open, 0 cold; the renderer sets it from each SceneObject
         public float InsidesHeat { get; set; } = 1f;
 
+        // the next draw shades the insides as bare steel, as a model being built, not burnt; the renderer sets it from each SceneObject
+        public bool InsidesBare { get; set; }
+
         // the next draw's part coming back grows out across this reach from the model's middle, measured by its middle and size; the renderer sets both
         public Vector2 PartReach { get; set; } = new(0f, 1f);
         public Vector4 ReachShape { get; set; } = new(0f, 0f, 1f, 1f);
@@ -450,7 +453,7 @@ namespace Ship_Game.Graphics.Scene
             // legacy XNB materials (which never wrote Specular) unchanged.
             pSpecularAmount?.SetValue(SpecularAmount > 0 ? SpecularAmount : 1.0f);
             pEmissiveScale?.SetValue(EmissiveScale);
-            pPartLook?.SetValue(new Vector4(ShareShown, InsidesBurnt ? 1f : 0f, InsidesHeat, 0f));
+            pPartLook?.SetValue(new Vector4(ShareShown, InsidesBurnt ? 1f : 0f, InsidesHeat, InsidesBare ? 1f : 0f));
             pPartReach?.SetValue(new Vector4(PartReach, 0f, 0f));
             pReachShape?.SetValue(ReachShape);
             pAlpha?.SetValue(Alpha);

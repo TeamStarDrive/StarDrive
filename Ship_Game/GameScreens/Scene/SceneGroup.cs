@@ -68,6 +68,7 @@ namespace Ship_Game.GameScreens.Scene
                 case "Orbit":             return new Orbit(Range(1), Vec3(2), (Str(3).ToLower() == "right" ? OrbitPlan.OrbitDirection.Right : OrbitPlan.OrbitDirection.Left), RandVec3(4));
                 case "GoToState":         return new GoToState(Float(1), Int(2));
                 case "SetSpawnPos":       return new SetSpawnPos();
+                case "BuildSections":     return new BuildSections();
                 default:
                     Log.Warning($"Unrecognized AI State: '{name}'");
                     return null;

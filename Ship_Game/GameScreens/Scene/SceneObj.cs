@@ -11,6 +11,7 @@ using Ship_Game.Graphics.Scene;
 using Vector3 = SDGraphics.Vector3;
 using Vector2 = SDGraphics.Vector2;
 using Matrix = SDGraphics.Matrix;
+using XnaVector3 = Microsoft.Xna.Framework.Vector3;
 using Ship_Game.Utils;
 
 namespace Ship_Game.GameScreens.Scene
@@ -28,11 +29,14 @@ namespace Ship_Game.GameScreens.Scene
         public float Speed;
         float BaseScale;
 
-        // StarDrive Meshes are oriented towards -Y, which is Vector3.Down 
-        public Vector3 Forward => Rotation.DegsToRad().RotateVector(Vector3.Down);
+        // StarDrive Meshes are oriented towards -Y, which is Vector3.Down
+        public Vector3 Forward => Rotation.DegsToRad().RotateVector(Spun(Vector3.Down));
         // And the Up is oriented to -Z, which is Vector3.Forward
         public Vector3 Up => Rotation.DegsToRad().RotateVector(Vector3.Forward);
-        public Vector3 Right => Rotation.DegsToRad().RotateVector(Vector3.Right);
+        public Vector3 Right => Rotation.DegsToRad().RotateVector(Spun(Vector3.Right));
+
+        // a direction on the model as it has turned about its own up axis
+        Vector3 Spun(in Vector3 v) => SpinDegrees == 0f ? v : v.Transform(Matrix.CreateRotationZ(SpinDegrees.ToRadians()));
 
         public readonly SceneShipAI AI;
         SceneObject SO;
@@ -53,6 +57,22 @@ namespace Ship_Game.GameScreens.Scene
         Color ThrustColor1;
         Color EmpireColor;
         Thruster[] Thrusters = Empty<Thruster>.Array;
+
+        // degrees it has turned about its own up axis
+        float SpinDegrees;
+
+        // seconds between the repairs that each set off a run of flashes on the section being built
+        const float SectionRepairGap = 1f;
+
+        // each section's share built, the model's PartShown while it builds; null once whole or for a model not built
+        float[] SectionsShown;
+        uint SectionsBuilt; // a bit each
+        int SectionBuilding = -1;
+        public bool BuildingSections => SectionBuilding >= 0;
+        float SectionTime;
+        float NextRepair;
+        int FlashesLeft;
+        float NextFlash;
 
         public SceneObj(SceneInstance scene, ObjectSpawnInfo spawn)
         {
@@ -151,8 +171,8 @@ namespace Ship_Game.GameScreens.Scene
                 SO = ChooseObject(Spawn.Type, Scene.Random);
                 if (SO == null)
                 {
-                    Hull = ChooseShip(Spawn.Empire, Spawn.Type, Scene.Random);
-                    Hull.LoadModel(out SO, screen.ContentManager);
+                    Hull = ChooseHull(Spawn.Hulls, Scene.Random) ?? ChooseShip(Spawn.Empire, Spawn.Type, Scene.Random);
+                    Hull.LoadModel(out SO, screen.ContentManager, findPartLinks: Spawn.SectionSeconds > 0f);
                 }
             }
 
@@ -176,6 +196,7 @@ namespace Ship_Game.GameScreens.Scene
             SO.Visibility = (Hull == null) ? GlobalStats.AsteroidVisibility
                                            : GlobalStats.ShipVisibility;
 
+            StartBuilding();
             ScreenManager.Instance.AddObject(SO);
             Thrusters = Spawn.ThrusterFlashes && Hull != null ? CreateThrusters(Hull) : Empty<Thruster>.Array;
             // Do a first dummy update with deltaTime 0
@@ -211,6 +232,122 @@ namespace Ship_Game.GameScreens.Scene
                 return model.CreateSceneObject();
             }
             return null;
+        }
+
+        static ShipHull ChooseHull(string[] names, RandomBase random)
+        {
+            if (names == null || names.Length == 0)
+                return null;
+            var found = new Array<ShipHull>(names.Length);
+            for (int i = 0; i < names.Length; ++i)
+            {
+                if (ResourceManager.Hull(names[i], out ShipHull hull))
+                    found.Add(hull);
+                else
+                    Log.Warning($"Main menu scene: no hull '{names[i]}'");
+            }
+            return found.Count == 0 ? null : found[random.InRange(found.Count)];
+        }
+
+        // a model cut into sections starts with nothing built, its core to be built first and then the rest, one at a time
+        void StartBuilding()
+        {
+            SectionsShown = null;
+            SectionBuilding = -1;
+            SO.InsidesBare = false;
+            if (Spawn.SectionSeconds <= 0f || Hull == null || Hull.NumParts < 2)
+                return;
+
+            int numParts = Math.Min(Hull.NumParts, StaticMesh.MaxParts);
+            SectionsShown = new float[numParts];
+            SectionsBuilt = 0u;
+            for (int part = 0; part < numParts; ++part)
+                if (!Hull.GetPartBounds(part, out _, out _, out _))
+                    SectionsBuilt |= 1u << part; // a section number the model has no section for
+            SO.PartShown = SectionsShown;
+            SO.InsidesBare = true;
+            if ((SectionsBuilt & 1u) == 0)
+            {
+                BeginSection(0);
+                return;
+            }
+            SectionsShown[0] = 1f;
+            NextSection();
+        }
+
+        void BeginSection(int part)
+        {
+            SectionBuilding = part;
+            SectionTime = 0f;
+            NextRepair = 0f;
+            FlashesLeft = 0;
+        }
+
+        // the next section to build, at random among those touching what is built; the model whole once none is left
+        void NextSection()
+        {
+            int numParts = SectionsShown.Length;
+            uint[] links = Hull.PartLinks;
+            bool linked = links?.Length == numParts;
+            Span<int> next = stackalloc int[numParts];
+            int count = 0;
+            for (int part = 1; part < numParts; ++part)
+                if ((SectionsBuilt & 1u << part) == 0 && (!linked || (links[part] & SectionsBuilt) != 0))
+                    next[count++] = part;
+            for (int part = 1; count == 0 && part < numParts; ++part)
+                if ((SectionsBuilt & 1u << part) == 0)
+                    next[count++] = part;
+
+            if (count > 0)
+            {
+                BeginSection(next[Scene.Random.InRange(count)]);
+                return;
+            }
+            SectionBuilding = -1;
+            SectionsShown = null;
+            SO.PartShown = null;
+        }
+
+        void UpdateSections(float dt)
+        {
+            if (SectionBuilding < 0 || dt <= 0f)
+                return;
+            SectionTime += dt;
+            float share = SectionTime / Spawn.SectionSeconds;
+            if (share < 1f)
+            {
+                SectionsShown[SectionBuilding] = share;
+                UpdateRepairFlashes(dt);
+                return;
+            }
+            SectionsShown[SectionBuilding] = 1f;
+            SectionsBuilt |= 1u << SectionBuilding;
+            NextSection();
+        }
+
+        // a repair every SectionRepairGap seconds sets off a run of flashes on the section being built, as a repair under a lost section does in the game
+        void UpdateRepairFlashes(float dt)
+        {
+            NextRepair -= dt;
+            if (NextRepair <= 0f)
+            {
+                NextRepair += SectionRepairGap;
+                FlashesLeft = Ship.RepairFlashes;
+                NextFlash = 0f;
+            }
+            for (NextFlash -= dt; NextFlash <= 0f && FlashesLeft > 0; NextFlash += Ship.RepairFlashGap)
+            {
+                --FlashesLeft;
+                RepairFlash(SectionBuilding);
+            }
+        }
+
+        void RepairFlash(int part)
+        {
+            if (!Hull.RandomPointOnPart(part, Scene.Random, out XnaVector3 p, out float radius))
+                return;
+            XnaVector3 at = XnaVector3.Transform(p, SO.World);
+            Scene.Particles.Flash.AddParticle(new Vector3(at.X, at.Y, at.Z), Forward * Speed, HullPartDebris.FlashScale(radius) * BaseScale, Color.White);
         }
 
         static ShipHull ChooseShip(IEmpireData empire, string type, RandomBase random)
@@ -249,7 +386,15 @@ namespace Ship_Game.GameScreens.Scene
 
         void UpdateTransform()
         {
-            SO.AffineTransform(Position, Rotation.DegsToRad(), Scale*BaseScale);
+            if (SpinDegrees == 0f)
+            {
+                SO.AffineTransform(Position, Rotation.DegsToRad(), Scale*BaseScale);
+                return;
+            }
+            SO.World = Matrix.CreateScale(Scale*BaseScale)
+                     * Matrix.CreateRotationZ(SpinDegrees.ToRadians())
+                     * Rotation.DegsToRad().RadiansToRotMatrix()
+                     * Matrix.CreateTranslation(Position);
         }
 
         // hull thrusters are placed around the ship's center, which is MeshOffset away from the mesh origin
@@ -295,9 +440,11 @@ namespace Ship_Game.GameScreens.Scene
             // shipObj can be modified while mod is loading
             if (SO != null)
             {
+                SpinDegrees = (SpinDegrees + Spawn.Spin * timeStep.FixedTime) % 360f;
                 UpdateTransform();
                 SO.UpdateAnimation(timeStep.FixedTime);
                 UpdateThrusters();
+                UpdateSections(timeStep.FixedTime);
             }
 
             if (DebugTrail)

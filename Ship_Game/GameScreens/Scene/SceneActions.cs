@@ -36,6 +36,20 @@ namespace Ship_Game.GameScreens.Scene
         }
     }
 
+    // stays till its hull sections are all built
+    class BuildSections : SceneAction
+    {
+        public BuildSections() : base(0f)
+        {
+        }
+        public override float ThrusterHeat => 0f;
+        public override bool Update(FixedSimTime timeStep)
+        {
+            Obj.Position += timeStep.FixedTime * Obj.Forward * Obj.Speed;
+            return !Obj.BuildingSections;
+        }
+    }
+
     class IdlingInDeepSpace : SceneAction
     {
         public IdlingInDeepSpace(float duration) : base(duration)

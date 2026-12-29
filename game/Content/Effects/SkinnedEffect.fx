@@ -502,7 +502,7 @@ Burnt BurntInside(float3 p, float heat)
 float4 PSDefault(VSOutput input, bool isFront : SV_IsFrontFace) : SV_TARGET
 {
     bool fromInside = !isFront && PartLook.y > 0.5;
-    bool building = Building > 0.0 || Girder > 0.0;
+    bool building = Building > 0.0 || Girder > 0.0 || fromInside && PartLook.w > 0.5;
     bool burnt = fromInside && !building;
     Burnt inside = (Burnt)0;
     if (burnt)

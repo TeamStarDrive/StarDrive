@@ -19,6 +19,19 @@ namespace Ship_Game.GameScreens.Scene
         /// SpaceJunk: "spacejunk"
         /// </summary>
         [StarData] public string Type = "fighter";
+        /// <summary>
+        /// Hull names, one taken at random in place of Type
+        /// </summary>
+        [StarData] public string[] Hulls;
+        /// <summary>
+        /// Above 0, a model cut into sections is built one section at a time, its core first,
+        /// each in this many seconds, the next always touching what is built
+        /// </summary>
+        [StarData] public float SectionSeconds;
+        /// <summary>
+        /// Degrees a second it turns about its own up axis
+        /// </summary>
+        [StarData] public float Spin;
         [StarData] public float Scale = 0.8f;
         [StarData] public float Speed = 10f;
         [StarData] public Vector3 Position;

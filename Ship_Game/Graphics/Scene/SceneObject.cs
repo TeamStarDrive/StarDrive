@@ -64,6 +64,8 @@ namespace Ship_Game.Graphics.Scene
         public float[] PartShown { get; set; }
         // how hot the embers in the burnt insides of a model with a part off still glow, 1 just torn open, 0 cold
         public float InsidesHeat { get; set; } = 1f;
+        // the insides a model with a part off shows are bare steel, as a model being built, not burnt
+        public bool InsidesBare { get; set; }
         public ObjectVisibility Visibility { get; set; }
 
         // Phase 3.10.B.6/B.7: matrix-palette skinning state. Created by
@@ -96,6 +98,7 @@ namespace Ship_Game.Graphics.Scene
                 EmissiveScale = EmissiveScale,
                 HullTint = HullTint,
                 InsidesHeat = InsidesHeat,
+                InsidesBare = InsidesBare,
                 Visibility = Visibility,
                 AnimationPlayer = AnimationPlayer,
             };

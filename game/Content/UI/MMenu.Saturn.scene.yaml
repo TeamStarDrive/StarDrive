@@ -19,6 +19,7 @@ LookAt: [0, 0, 10000] # we're looking far into the screen
 #     ! if Orbit order exists, then ObjectGroup can use Orbit: [radius, min_angle, max_angle]
 #     !                                             and Offset: RandVec3[x,y,z]
 #  - [GoToState,         delay,  state_idx]  #! goto state_idx after delay seconds
+#  - [BuildSections]     #! stays till its hull sections are all built (see SectionSeconds below)
 
 # Supported object types:
 # All RoleName's such as "fighter", "corvette", "frigate", "cruiser", "capital", "station", etc..
@@ -27,6 +28,13 @@ LookAt: [0, 0, 10000] # we're looking far into the screen
 
 # Thruster plumes: a group's ThrusterFlashes: true|false turns them on or off.
 # Unset, ships listed under Objects show them and ships spawned from ObjectGroups do not.
+
+# An object listed under Objects can also have:
+#  Hulls: [Terran/Terran_Station, ...]  # one of these hulls at random, by the HullName in its .hull file,
+#                                       # in place of Type (Type is kept if none is found)
+#  SectionSeconds: 10        # a model cut into hull sections is built one section at a time, its core first,
+#                            # each in this many seconds, the next always touching what is built
+#  Spin: 1.5                 # degrees a second it turns about its own up axis
 Groups:
   
   - Group:
@@ -41,31 +49,54 @@ Groups:
       - { Type: asteroid, Count: 300, Scale: [0.1,0.3], Speed: [200], Orbit: [45500,-1000,25], Offset: [200,250,550], RandRot: [0] }
 
   - Group:
-    Name: FarFreighters
+    Name: StationBuild
     Empire: Random
     AI:
-      - [ForwardCoast, [90]]
-      - [SetSpawnPos]
-      - [GoToState, 0, 0]
+      - [BuildSections]
+      - [ForwardCoast, [30]]
+      - [WarpingOut, [1]]
     Objects:
-      - { Type: freighter, Speed: 25, Position: [-5200, 900, 9000], Rotation: [-40, 20, 20] }
-      - { Type: freighter, Speed: 25, Position: [-5900, 1100, 9600], Rotation: [-40, 20, 20] }
+      - { Type: station, Hulls: [Terran/Terran_Station, Cordrazine/Cordrazine_Station, Draylok/Draylok_Station, Kulrathi/Kulrathi_Station, Opteris/Opteris_Station, Pollops/Pollops_Station, Ralyeh/Ralyeh_Station, Vulfen/Vulfen_Station], SectionSeconds: 10, Spin: 1.5, Scale: 1, Speed: 0, Position: [-900, 100, 2400], Rotation: [-50, 0, 15] }
 
   - Group:
-    Name: WarpingPatrolFleet
+    Name: CruiserPatrol
     Empire: Random
     AI:
-      - [IdlingInDeepSpace, [3, 4]]
+      - [IdlingInDeepSpace, [20, 25]]
       - [WarpingIn, [1]]
-      - [CoastWithRotate, [30, 35], [0, 0.24, 0]]
+      - [CoastWithRotate, [18, 20], [0, 0, 0]]
       - [WarpingOut, [1]]
-      - [IdlingInDeepSpace, 15, 18]
     Objects:
-      - { Type: capital, Speed: 20, Position: [500, 400, 750], Rotation: [-40, 25, 25] }
-      - { Type: frigate, Speed: 40, Position: [-500, 100, 250], Rotation: [-40, 20, 20] }
-      - { Type: cruiser, Speed: 30, Position: [-1200, 100, 1450], Rotation: [-50, 20, 20] }
+      - { Type: cruiser, Speed: 40, Position: [-426, 896, 2275], Rotation: [-120, 150, -20] }
+      - { Type: cruiser, Speed: 40, Position: [-972, 856, 2437], Rotation: [-120, 150, -20] }
+      - { Type: cruiser, Speed: 40, Position: [-402, 648, 2787], Rotation: [-120, 150, -20] }
 
-      # corvette wing
-      - { Type: corvette, Speed: 50, Position: [-900, -300, 100], Rotation: [-30, 15, 35] }
-      - { Type: corvette, Speed: 50, Position: [-1000, -450, 200], Rotation: [-40, 20, 20] }
-      - { Type: corvette, Speed: 50, Position: [-1100, -350, 1400], Rotation: [-50, 20, 20] }
+  #- Group:
+  #  Name: FarFreighters
+  #  Empire: Random
+  #  AI:
+  #    - [ForwardCoast, [90]]
+  #    - [SetSpawnPos]
+  #    - [GoToState, 0, 0]
+  #  Objects:
+  #    - { Type: freighter, Speed: 25, Position: [-5200, 900, 9000], Rotation: [-40, 20, 20] }
+  #    - { Type: freighter, Speed: 25, Position: [-5900, 1100, 9600], Rotation: [-40, 20, 20] }
+
+  #- Group:
+  #  Name: WarpingPatrolFleet
+  #  Empire: Random
+  #  AI:
+  #    - [IdlingInDeepSpace, [3, 4]]
+  #    - [WarpingIn, [1]]
+  #    - [CoastWithRotate, [30, 35], [0, 0.24, 0]]
+  #    - [WarpingOut, [1]]
+  #    - [IdlingInDeepSpace, 15, 18]
+  #  Objects:
+  #    - { Type: capital, Speed: 20, Position: [500, 400, 750], Rotation: [-40, 25, 25] }
+  #    - { Type: frigate, Speed: 40, Position: [-500, 100, 250], Rotation: [-40, 20, 20] }
+  #    - { Type: cruiser, Speed: 30, Position: [-1200, 100, 1450], Rotation: [-50, 20, 20] }
+  #
+  #    # corvette wing
+  #    - { Type: corvette, Speed: 50, Position: [-900, -300, 100], Rotation: [-30, 15, 35] }
+  #    - { Type: corvette, Speed: 50, Position: [-1000, -450, 200], Rotation: [-40, 20, 20] }
+  #    - { Type: corvette, Speed: 50, Position: [-1100, -350, 1400], Rotation: [-50, 20, 20] }

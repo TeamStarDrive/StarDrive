@@ -466,6 +466,7 @@ namespace Ship_Game.Graphics.Scene
                 fx.HullTint = so.HullTint;
                 fx.InsidesBurnt = insides;
                 fx.InsidesHeat = so.InsidesHeat;
+                fx.InsidesBare = so.InsidesBare;
 
                 // Phase 2.8.C hotfix #5: per-mesh effects (PlanetType.Material,
                 // ship Materials, etc.) need View/Projection from the current
