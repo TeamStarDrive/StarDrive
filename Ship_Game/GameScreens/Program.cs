@@ -16,7 +16,7 @@ internal static class Program
     public const int UNHANDLED_EXCEPTION = -3;
     public const int NATIVE_DLL_LOAD_FAILURE = -4;
     public const int WIN_VERSION_TOO_OLD = -5;
-    public const int STARDRIVE_NOT_ON_STEAM = -6;
+    public const int STARDRIVE_NOT_OWNED = -6;
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "MessageBoxW")]
     static extern int Win32MessageBox(IntPtr hWnd, string text, string caption, uint type);
@@ -24,12 +24,6 @@ internal static class Program
     [DllImport("user32.dll")]
     static extern bool ShowWindowAsync(IntPtr hWnd, int cmdShow);
     const int SW_MINIMIZE = 6;
-
-    // Set by --apply-patch=<version> CLI arg. AutoPatcher's pre-elevation pass
-    // (non-elevated download + unzip) writes a PendingPatch.json marker, then
-    // relaunches itself elevated with this flag set so the elevated instance can
-    // skip download/unzip and jump straight to file moves. See AutoPatcher.cs.
-    public static string ResumePatchVersion;
 
     static void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)
     {
@@ -139,12 +133,6 @@ internal static class Program
             else if (key == "--continue")
             {
                 GlobalStats.ContinueToGame = true;
-            }
-            else if (key == "--apply-patch")
-            {
-                // Internal — set by AutoPatcher when relaunching itself elevated
-                // so the new instance knows to resume from a pre-downloaded patch.
-                ResumePatchVersion = value;
             }
             else
             {
@@ -270,32 +258,77 @@ internal static class Program
         }
     }
 
-    static void EnsureStarDriveFromSteam()
+    // the version of the AutoPatcher's --apply-patch=<version>, "" without one, null when there is no such argument
+    internal static string ApplyPatchVersion(string[] args)
     {
-        if (SteamCopy.IsStarDriveInstalled())
-            return;
+        foreach (string arg in args)
+        {
+            if (!arg.StartsWith("--apply-patch", StringComparison.OrdinalIgnoreCase))
+                continue;
+            int equals = arg.IndexOf('=');
+            return equals < 0 ? "" : arg.Substring(equals + 1).Trim('"');
+        }
+        return null;
+    }
 
-        Log.Write(ConsoleColor.Yellow, "StarDrive is not installed through Steam on this computer");
+    static void EnsureStarDriveOwned()
+    {
+        SteamOwnership.Verdict verdict = SteamOwnership.Check(out string steamMessage);
+        if (verdict == SteamOwnership.Verdict.Owned)
+        {
+            Log.Write("Steam confirms that the logged-in account owns StarDrive");
+            return;
+        }
+        if (verdict == SteamOwnership.Verdict.Restarting)
+        {
+            Log.Write("StarDrive BlackBox was not started by Steam, so Steam starts it again");
+            RunCleanupAndExit(0);
+        }
+
+        Log.Write(ConsoleColor.Yellow, $"Steam did not confirm StarDrive: {verdict} {steamMessage}");
+        const uint MB_OK = 0x0;
         const uint MB_YESNO = 0x4;
         const uint MB_ICONWARNING = 0x30;
         const int IDYES = 6;
-        string message =
-            "StarDrive BlackBox needs StarDrive (2013) installed through Steam on this computer.\n\n" +
-            "Install StarDrive from your Steam library, then start BlackBox again. " +
-            "BlackBox can stay where it is installed.\n\n" +
-            "Open StarDrive's Steam store page?";
-        if (Win32MessageBox(IntPtr.Zero, message, "StarDrive BlackBox — StarDrive not found", MB_YESNO | MB_ICONWARNING) == IDYES)
+        string steamSays = string.IsNullOrEmpty(steamMessage) ? "" : $"\n\nSteam says: {steamMessage}";
+        switch (verdict)
         {
-            try
-            {
-                Process.Start(new ProcessStartInfo(SteamCopy.StorePage) { UseShellExecute = true });
-            }
-            catch (Exception e)
-            {
-                Log.Write($"The Steam store page could not be opened: {e.Message}");
-            }
+            case SteamOwnership.Verdict.SteamNotRunning:
+                Win32MessageBox(IntPtr.Zero,
+                    "StarDrive BlackBox needs Steam running, logged in to an account that owns StarDrive (2013).\n\n" +
+                    "Start Steam, then start BlackBox again.",
+                    "StarDrive BlackBox — Steam is not running", MB_OK | MB_ICONWARNING);
+                break;
+            case SteamOwnership.Verdict.SteamOutOfDate:
+                Win32MessageBox(IntPtr.Zero,
+                    "Steam needs an update before StarDrive BlackBox can check your copy of StarDrive.\n\n" +
+                    "Restart Steam so it updates, then start BlackBox again." + steamSays,
+                    "StarDrive BlackBox — Steam needs an update", MB_OK | MB_ICONWARNING);
+                break;
+            case SteamOwnership.Verdict.NoSteamApi:
+                Win32MessageBox(IntPtr.Zero,
+                    "StarDrive BlackBox cannot check your copy of StarDrive with Steam, because steam_api64.dll is missing or blocked.\n\n" +
+                    "Install BlackBox again. If an antivirus program removed the file, add an exception for the BlackBox folder.\n\n" +
+                    "Technical details:\n" + steamMessage,
+                    "StarDrive BlackBox — Steam library missing", MB_OK | MB_ICONWARNING);
+                break;
+            default:
+                string message = "StarDrive BlackBox needs StarDrive (2013) in the Steam library of the account logged in to Steam." +
+                                 steamSays + "\n\nOpen StarDrive's Steam store page?";
+                if (Win32MessageBox(IntPtr.Zero, message, "StarDrive BlackBox — StarDrive not owned", MB_YESNO | MB_ICONWARNING) == IDYES)
+                {
+                    try
+                    {
+                        Process.Start(new ProcessStartInfo(SteamOwnership.StorePage) { UseShellExecute = true });
+                    }
+                    catch (Exception e)
+                    {
+                        Log.Write($"The Steam store page could not be opened: {e.Message}");
+                    }
+                }
+                break;
         }
-        RunCleanupAndExit(STARDRIVE_NOT_ON_STEAM);
+        RunCleanupAndExit(STARDRIVE_NOT_OWNED);
     }
 
     [STAThread]
@@ -321,7 +354,14 @@ internal static class Program
             Log.Initialize(enableSentry: true, showHeader: true);
             Thread.CurrentThread.Name = "Main Thread";
             Log.AddThreadMonitor();
-            EnsureStarDriveFromSteam();
+            string patchVersion = ApplyPatchVersion(args);
+            if (patchVersion != null)
+            {
+                // the elevated copy only applies the patch, before any game starts, then starts the game again (4038)
+                GameScreens.MainMenu.AutoPatcher.ApplyPendingPatchAndRestart(patchVersion);
+                Environment.Exit(0);
+            }
+            EnsureStarDriveOwned();
 
             if (!ParseMainArgs(args))
             {

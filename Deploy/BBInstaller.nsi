@@ -237,6 +237,8 @@ SectionGroup /e "BlackBox"
         SectionIn RO
         DetailPrint "Unpacking ${PRODUCT_NAME} files"
         SetOutPath "$INSTDIR"
+        ; the original game's steam_appid.txt (220680) would stop Steam starting BlackBox as StarDrive (4037)
+        Delete "$INSTDIR\steam_appid.txt"
         !include "GeneratedFilesList.nsh"
     SectionEnd
 

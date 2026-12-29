@@ -10,6 +10,7 @@ namespace Ship_Game.Utils;
 // "Deferred Final Step" appendix. Until then, IsInitialized stays false and
 // every public method no-ops; the rest of the codebase already gates on the
 // flag.
+// steam_api64.dll ships for the ownership check at start alone (SteamOwnership.cs, 4035).
 public static class SteamManager
 {
     public static bool IsInitialized;

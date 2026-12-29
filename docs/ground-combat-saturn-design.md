@@ -2073,6 +2073,12 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3948 | A: every check of the AI's troops against an invasion's ask counts only the squads that may land on its target, as its gathering does since 3945: the fleet pool's troops when a new or a kept fleet takes an invasion, a kept fleet's own troop ships, the troops a fleet has when it turns to a new planet and those that send a fleet straight in to another planet in the system it took one in; and a new or a kept fleet launches the squads on its colonies the task counted on whenever the pool's squads that may land fall short. All of these counted the wounded squads too, so a pool of troop ships carrying them could send a fleet off short of its ask with no colony's squads launched. Found by the Codex review of phase 6's review fixes; over B, after the release prep (Gilad, 2026-12-28). |
 | 3961 | A: squads in the staging area launch one at a time, the fight checked after each launch, so of two last foes that reach it on the same tick the one left with no foe stays and the fight ends; over B, leaving it as a rare case. Found by the Codex review of phase 6's review fixes (Gilad, 2026-12-28). |
 | 4015 | Saturn's `StarDrive.exe` is not code-signed, in place of 3782: a signature no longer spares a new publisher the SmartScreen warning, and a certificate dropped after the launch would leave every patch's exe unsigned again (Gilad, 2026-12-29). |
+| 4034 | B: Saturn installs into the player's Steam StarDrive folder, in place of 2991's install over Jupiter's own folder; a Steam update or file check there breaks it until its installer runs again, as one already breaks a BlackBox installed in that folder today (Gilad, 2026-12-29). |
+| 4035 | A: Saturn starts only when Steam confirms that the logged-in account owns StarDrive, through Valve's `steam_api64.dll`, shipped with Saturn; a copy borrowed through Family Sharing counts (Gilad, 2026-12-29). |
+| 4037 | A: Saturn's installer deletes the `steam_appid.txt` in the Steam folder, which holds 220680 rather than StarDrive's 220660, and Saturn calls `SteamAPI_RestartAppIfNecessary(220660)` at start, so a Saturn started outside Steam is started again by Steam; a developer's `game/steam_appid.txt` (220660) turns that off, and the installer leaves it out; over B, writing 220660 into the Steam folder's file (Gilad, 2026-12-29). |
+| 4038 | B: the AutoPatcher's elevated copy, started with `--apply-patch`, applies the downloaded patch in `Program.Main` before any game window exists, under a small Windows progress window, and then starts the game again without admin rights, which Steam checks; whatever it finds, a missing or false marker included, it ends by starting the game again, so it never becomes a game that skipped the check; over A, the copy loading the game to its main menu, which ignored input, and applying the patch from there (Gilad, 2026-12-29). |
+| 4039 | Saturn's install check (`SteamCopy.cs`, 3426, with 3429's look for Linux Steam folders under Wine) is removed, as the ownership check (4035) covers it: Saturn under plain Wine without a Windows Steam no longer starts, while Proton and the Steam Deck do (Gilad, 2026-12-29). |
+| 4040 | The AutoPatcher asks for admin rights only when the game cannot write to the folder it patches, in place of whenever that folder's path holds "Program Files": Steam's game folders let every user write, so a Saturn patch in Steam's default library needs no UAC prompt (Gilad, 2026-12-29). |
 
 ## How ground combat worked before Saturn
 
@@ -2453,6 +2459,13 @@ against 2 Marines squads and a Bunker, 4 squads win 8/30 and 6 squads 30/30.
   Language at the top of the right column, so the two columns' sliders line up (4031).
 - Saturn's `StarDrive.exe` is not code-signed (4015, in place of 3782), as Jupiter's is not: signing would not end the
   SmartScreen warning for a new publisher, and it would have to go on for every patch.
+- Saturn installs into the player's Steam StarDrive folder (4034) and starts only when Steam confirms that the
+  logged-in account owns StarDrive, through Valve's `steam_api64.dll` (4035). The installer deletes that folder's
+  `steam_appid.txt`, so a Saturn started outside Steam is started again by Steam (4037); `game/steam_appid.txt` keeps
+  developer runs from it and is left out of the installer. The AutoPatcher's admin copy applies a patch before any
+  game starts and then starts the game again, which Steam checks (4038), and admin rights are asked for only where
+  the game cannot write, so a patch in Steam's folder asks for none (4040). The install check is gone (4039). Still
+  to build: the installer always installing there.
 - Saturn's delete list: the full installer empties `Content` before it installs, as Jupiter's did, so a Saturn install
   over Jupiter leaves none of the Content files Saturn deleted, such as the troop attack frames (194 pictures; 3330),
   the Kulrathi Grenadier's and Vulfar Alpha's troop files (phase 4) and the gunboat and destroyer role files (3975).

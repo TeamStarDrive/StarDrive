@@ -34,25 +34,20 @@ namespace Ship_Game.GameScreens.MainMenu;
 // UAC self-elevation (Option A — split-pass):
 //   The download/unzip pass runs in the original (non-elevated) process so it
 //   can write under %APPDATA% without any prompt. After unzip, NeedsElevation
-//   gates on `gameDir.Contains("Program Files")` && !IsInRole(Administrator).
+//   asks for admin rights only when this process cannot write to the install (4040).
 //   If true:
 //     a. WritePendingPatchMarker writes %APPDATA%\StarDrive\PendingPatch.json
 //        with { Version, Name, ModPath }.
 //     b. RelaunchAsAdminWithMarker spawns StarDrive.exe again with
 //        --apply-patch=<version> and Verb="runas". Windows shows the UAC
 //        dialog. The original process exits.
-//     c. The new (elevated) process boots normally; Program.ParseMainArgs sees
-//        --apply-patch and stashes the version in Program.ResumePatchVersion.
-//     d. MainMenuScreen.LoadContent calls AutoPatcher.TryResumePending. If the
-//        marker matches, it builds a synthetic ReleaseInfo and pushes a new
-//        AutoPatcher with ResumeMode=true.
-//     e. ResumeMode skips Download/Unzip (the cache is already on disk) and
-//        jumps straight to DeleteStaleFiles + file-move into the install dir.
-//   The marker is deleted on RestartAsync (success path) and on the
-//   "cached patch missing" branch, so a failed second leg doesn't loop.
+//     c. The new (elevated) process never starts a game: Program.Main calls
+//        ApplyPendingPatchAndRestart, which applies the cached patch to the
+//        install under a small Windows progress window, deletes the marker and
+//        starts the game again without admin rights, which Steam checks (4038).
 //
-// Mods: NeedsElevation also fires when the mod folder lands inside
-// "Program Files". Mod patches go through the same UAC dance.
+// Mods: NeedsElevation also fires when this process cannot write to the mod
+// folder. Mod patches go through the same UAC dance.
 // A mod package must be the whole mod: the mod folder is made to match it,
 // so files the new version no longer has are deleted once every new file is in.
 // Its Globals.yaml is copied last, so a failed copy keeps the old version.
@@ -65,7 +60,6 @@ internal class AutoPatcher : PopupWindow
     readonly GameScreen Screen;
     readonly ReleaseInfo Info;
     readonly string ModPath; // "Mods/Combined Arms/", null when patching BlackBox itself
-    readonly bool ResumeMode; // true = elevated resume; skip download/unzip
     TaskResult CurrentTask;
     ModPackage ModUpdate;
 
@@ -73,13 +67,12 @@ internal class AutoPatcher : PopupWindow
 
     bool IsMod => ModPath != null;
 
-    public AutoPatcher(GameScreen screen, in ReleaseInfo info, string modPath, bool resumeMode = false)
+    public AutoPatcher(GameScreen screen, in ReleaseInfo info, string modPath)
         : base(screen, 520, 220)
     {
         Screen = screen;
         Info = info;
         ModPath = modPath;
-        ResumeMode = resumeMode;
         TitleText = string.Format(Localizer.Token(GameText.AutoPatcherTitle), info.Name);
         CanEscapeFromScreen = false;
     }
@@ -111,45 +104,42 @@ internal class AutoPatcher : PopupWindow
             return;
         }
 
-        if (ResumeMode)
-        {
-            // Elevated resume: download + unzip already done by the non-elevated
-            // pre-elevation pass. Pre-fill those two bars to 100% so the user
-            // sees the same 4-bar layout as the normal flow, then continue with
-            // the file-move phases against the cached patch in
-            // GetPatchOutputFolder().
-            Log.Write($"AutoPatcher: resuming pre-downloaded patch {Info.Version} in elevated mode");
-            string outputFolder = GetPatchOutputFolder();
-            if (!Directory.Exists(outputFolder))
-            {
-                AddErrorMessageAndAllowExit(
-                    Localizer.Token(GameText.PatchCacheMissing),
-                    string.Format(Localizer.Token(GameText.PatchCacheMissingTip), outputFolder));
-                DeletePendingPatchMarker();
-                return;
-            }
-            AddProgressBar(Localizer.Token(GameText.PatchDownloading)).SetProgress(100);
-            AddProgressBar(string.Format(Localizer.Token(GameText.PatchUnzipping), Info.Version)).SetProgress(100);
-            string patchFilesFolder = GetPatchFilesFolder(outputFolder);
-            AddProgressAndRunTaskOnNextFrame(Localizer.Token(GameText.PatchDeletingStaleFiles), nextP => DeleteStaleFiles(patchFilesFolder, nextP));
-            return;
-        }
-
         ProgressBarElement p = AddProgressBar(Localizer.Token(GameText.PatchDownloading));
         CurrentTask = Parallel.Run(() => Download(p));
     }
 
     bool NeedsElevation()
+        => NeedsAdminRights(PatchTarget(Directory.GetCurrentDirectory(), ModPath), IsInRole(WindowsBuiltInRole.Administrator));
+
+    // admin rights are asked for only where this process cannot write, as Steam's own folders let every user write (4040)
+    internal static bool NeedsAdminRights(string gameDir, bool admin) => !admin && !CanWrite(gameDir);
+
+    // whether this process can create a file in the folder, or in the nearest folder above it that exists
+    internal static bool CanWrite(string dir)
     {
-        string gameDir = Directory.GetCurrentDirectory();
-        if (IsMod) gameDir = Path.Combine(gameDir, ModPath.Replace('/', '\\'));
-        bool inProgramFiles = gameDir.Contains("Program Files");
-        return inProgramFiles && !IsInRole(WindowsBuiltInRole.Administrator);
+        string existing = Path.GetFullPath(dir);
+        while (existing != null && !Directory.Exists(existing))
+            existing = Path.GetDirectoryName(existing);
+        if (existing == null)
+            return false;
+        try
+        {
+            string probe = Path.Combine(existing, $"WriteTest_{Guid.NewGuid():N}.tmp");
+            using (new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose)) { }
+            return true;
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException)
+        {
+            return false;
+        }
     }
 
+    static string PatchTarget(string gameRoot, string modPath)
+        => modPath != null ? Path.Combine(gameRoot, modPath.Replace('/', '\\')) : gameRoot;
+
     // Persisted between the non-elevated download/unzip pass and the elevated
-    // apply pass. Stores enough Info for the elevated instance to construct an
-    // AutoPatcher in resume mode without re-querying GitHub.
+    // apply pass. Stores enough Info for the elevated instance to apply the
+    // patch without re-querying GitHub.
     internal class PendingPatchMarker
     {
         public string Version { get; set; }
@@ -226,71 +216,206 @@ internal class AutoPatcher : PopupWindow
         }
     }
 
-    // Called from MainMenuScreen.LoadContent when the game starts up. If the
-    // current launch carries --apply-patch=<version>, find the marker, build a
-    // synthetic ReleaseInfo, and push an AutoPatcher in resume mode.
-    public static void TryResumePending(GameScreen screen)
+    // the copy started with --apply-patch: it applies the downloaded patch before any game starts, then starts the
+    // game again without admin rights, which Steam checks, whatever happened (4038)
+    internal static void ApplyPendingPatchAndRestart(string requestedVer)
     {
-        if (Program.ResumePatchVersion.IsEmpty())
-            return;
-
-        string requestedVer = Program.ResumePatchVersion;
-        // ResumePatchVersion stays set for the lifetime of the elevated process
-        // — AutoUpdateChecker uses it to know "we're applying a patch right
-        // now, don't show a 'new version available' popup". The post-success
-        // restart spawns a new process *without* --apply-patch (see
-        // RestartAsync), so the field naturally clears on the next launch.
-        // Re-entry safety on this same process is handled by the marker check
-        // below — once RestartAsync deletes it, TryResumePending bails here.
-
-        if (!File.Exists(PendingPatchMarkerPath))
-        {
-            Log.Warning($"AutoPatcher: --apply-patch={requestedVer} but no marker at {PendingPatchMarkerPath}; ignoring");
-            return;
-        }
-
-        PendingPatchMarker marker;
+        PendingPatchResult result = null;
         try
         {
-            marker = ParseMarker(File.ReadAllText(PendingPatchMarkerPath), requestedVer, Directory.GetCurrentDirectory());
+            string gameRoot = Path.GetDirectoryName(Environment.ProcessPath);
+            Directory.SetCurrentDirectory(gameRoot);
+            LoadTexts();
+
+            PendingPatchMarker marker = ReadPendingMarker(requestedVer, gameRoot);
+            if (marker == null)
+                return;
+
+            bool admin = IsInRole(WindowsBuiltInRole.Administrator);
+            Log.Write($"AutoPatcher: applying patch {marker.Version} before the game starts (mod={marker.ModPath}, elevated={admin})");
+            string title = string.Format(Localizer.Token(GameText.AutoPatcherTitle), marker.Name);
+            RunWithProgressWindow(title, report => result = ApplyPendingFiles(marker, PatchesFolder, gameRoot, admin, report));
+
+            if (result?.Error != null)
+            {
+                Log.LogEventStats(Log.GameEvent.AutoUpdateFailed, message: $"{result.Error}: {result.Details}");
+                System.Windows.Forms.MessageBox.Show($"{result.Error}\n\n{result.Details}", title,
+                    System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Error);
+            }
+            else if (result?.Warning != null)
+            {
+                System.Windows.Forms.MessageBox.Show(result.Warning, title,
+                    System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Warning);
+            }
+            if (admin)
+                TryDeletePatchTempFiles();
         }
         catch (Exception e)
         {
-            Log.Warning($"AutoPatcher: failed to read marker: {e.Message}; ignoring");
-            marker = null;
+            Log.Error(e, "AutoPatcher: applying the patch before the game starts failed");
         }
-        if (marker == null)
+        finally
         {
             DeletePendingPatchMarker();
-            return;
+            StartGameAgain(patchInstalled: result?.Installed == true);
+        }
+    }
+
+    // the patch windows' texts, which read "<localization missing>" when GameText.yaml cannot be read
+    static void LoadTexts()
+    {
+        try
+        {
+            ResourceManager.InitContentDir();
+            ResourceManager.LoadLanguage(GlobalStats.Language);
+        }
+        catch (Exception e)
+        {
+            Log.Warning($"AutoPatcher: the game's texts could not be loaded: {e.Message}");
+        }
+    }
+
+    // null when there is no version, no marker, or one that is not for this version and install
+    static PendingPatchMarker ReadPendingMarker(string requestedVer, string gameRoot)
+    {
+        if (requestedVer.IsEmpty())
+        {
+            Log.Warning("AutoPatcher: --apply-patch without a version; starting the game again");
+            return null;
+        }
+        if (!File.Exists(PendingPatchMarkerPath))
+        {
+            Log.Warning($"AutoPatcher: --apply-patch={requestedVer} but no marker at {PendingPatchMarkerPath}; starting the game again");
+            return null;
+        }
+        try
+        {
+            return ParseMarker(File.ReadAllText(PendingPatchMarkerPath), requestedVer, gameRoot);
+        }
+        catch (Exception e)
+        {
+            Log.Warning($"AutoPatcher: failed to read marker: {e.Message}; starting the game again");
+            return null;
+        }
+    }
+
+    internal sealed class PendingPatchResult
+    {
+        public bool Installed;
+        public string Error;   // what failed, null when nothing did
+        public string Details;
+        public string Warning; // files the patch could not replace, when it was installed
+
+        public static PendingPatchResult Failed(string error, string details) => new() { Error = error, Details = details };
+    }
+
+    // the patch window's delete and copy steps, for a patch already downloaded and unzipped into patchesRoot;
+    // progress gets each step's name and its percent done
+    internal static PendingPatchResult ApplyPendingFiles(PendingPatchMarker marker, string patchesRoot, string gameRoot, bool admin,
+                                                         Action<string, int> progress = null)
+    {
+        string outputFolder = Path.GetFullPath(Path.Combine(patchesRoot, PatchCacheName(marker.ModPath, marker.Version)));
+        if (!Directory.Exists(outputFolder))
+            return PendingPatchResult.Failed(Localizer.Token(GameText.PatchCacheMissing),
+                                             string.Format(Localizer.Token(GameText.PatchCacheMissingTip), outputFolder));
+
+        bool isMod = marker.ModPath != null;
+        string tempDir = Path.Combine(gameRoot, "PatchTemp");
+        string patchFilesFolder, gameDir;
+        ModPackage mod = null;
+        try
+        {
+            patchFilesFolder = GetPatchFilesFolder(outputFolder);
+            gameDir = GameDirectory(gameRoot, marker.ModPath, admin);
+            if (isMod && !TryReadModPackage(gameDir, patchFilesFolder, out mod))
+                return PendingPatchResult.Failed(Localizer.Token(GameText.ModPackageIncomplete), Localizer.Token(GameText.ModPackageIncompleteTip));
+            string deleting = Localizer.Token(GameText.PatchDeletingStaleFiles);
+            progress?.Invoke(deleting, 0);
+            RemoveReleaseDeleteFiles(patchFilesFolder, gameDir, tempDir, isMod, percent => progress?.Invoke(deleting, percent));
+        }
+        catch (Exception e)
+        {
+            Log.Error(e, "DeleteStaleFiles failed");
+            return PendingPatchResult.Failed(Localizer.Token(GameText.PatchDeleteStaleFilesFailed), e.Message);
         }
 
-        Log.Write($"AutoPatcher: --apply-patch={requestedVer} -> resuming (mod={marker.ModPath}, elevated={IsInRole(WindowsBuiltInRole.Administrator)})");
-
-        // ZipUrls/Changelog/InstallerUrl unused on the resume path; pass through
-        // empty placeholders so the synthetic ReleaseInfo is well-formed.
-        var synthetic = new ReleaseInfo(marker.Name, marker.Version, "", new List<string>(), null);
-        // Wait for MainMenuScreen's fade-in (TransitionOnTime = 1s) to fully
-        // complete before adding the AutoPatcher screen. Without this delay,
-        // PopupWindow.LoadContent computes its chrome rectangles against the
-        // transient mid-fade screen state and the progress-bar PerformLayout
-        // pass never propagates Rect to the inner ProgressBar widget — the
-        // bar then renders at (0,0,width,18) instead of inside the popup,
-        // and the chrome looks misaligned. 1.5s gives the menu time to fully
-        // settle before the patch screen pops on top.
-        Parallel.Run(() =>
+        Array<string> skipped;
+        try
         {
-            Thread.Sleep(1500);
-            screen.RunOnNextFrame(() =>
+            string copying = Localizer.Token(GameText.PatchCopyingNewFiles);
+            progress?.Invoke(copying, 0);
+            skipped = CopyFiles(patchFilesFolder, gameDir, tempDir, mod, percent => progress?.Invoke(copying, percent));
+        }
+        catch (Exception e)
+        {
+            Log.Error(e, "CopyNewFiles failed");
+            return PendingPatchResult.Failed(Localizer.Token(GameText.PatchCopyNewFilesFailed), e.Message);
+        }
+        TryDeleteFolder(outputFolder);
+
+        var result = new PendingPatchResult { Installed = true };
+        if (isMod && skipped.Count > 0)
+            result.Warning = Localizer.Token(GameText.ModInstallUnfinished);
+        else if (skipped.Count > 0)
+            result.Warning = string.Format(Localizer.Token(GameText.PatchAppliedWithSkippedFiles), skipped.Count);
+        return result;
+    }
+
+    // a small Windows window with the step under way and its progress while the work runs, as no game window exists yet
+    static void RunWithProgressWindow(string title, Action<Action<string, int>> work)
+    {
+        Application.EnableVisualStyles();
+        using var form = new System.Windows.Forms.Form
+        {
+            Text = title,
+            FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog,
+            ControlBox = false,
+            StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen,
+            ClientSize = new System.Drawing.Size(420, 80),
+            TopMost = true,
+        };
+        var step = new System.Windows.Forms.Label { Left = 20, Top = 14, Width = 380 };
+        var bar = new System.Windows.Forms.ProgressBar
+        {
+            Style = System.Windows.Forms.ProgressBarStyle.Continuous, Minimum = 0, Maximum = 100,
+            Left = 20, Top = 40, Width = 380, Height = 20,
+        };
+        form.Controls.Add(step);
+        form.Controls.Add(bar);
+
+        // called from the work's thread
+        void Report(string stepName, int percent)
+        {
+            try
             {
-                screen.ScreenManager.AddScreen(new AutoPatcher(screen, synthetic, marker.ModPath, resumeMode: true));
-            });
-        });
+                form.BeginInvoke(() =>
+                {
+                    step.Text = stepName;
+                    bar.Value = Math.Clamp(percent, 0, 100);
+                });
+            }
+            catch (InvalidOperationException) { } // the window is already closing
+        }
+
+        Exception failure = null;
+        bool working = true;
+        // Alt+F4 does not close the window while the patch is applied
+        form.FormClosing += (_, e) => e.Cancel = working && e.CloseReason == System.Windows.Forms.CloseReason.UserClosing;
+        form.Shown += async (_, _) =>
+        {
+            try { await System.Threading.Tasks.Task.Run(() => work(Report)); }
+            catch (Exception e) { failure = e; }
+            working = false;
+            form.Close();
+        };
+        Application.Run(form);
+        if (failure != null)
+            throw new InvalidOperationException("the patch could not be applied", failure);
     }
 
     // Self-elevation: write marker, relaunch with --apply-patch=<version> and
-    // Verb = "runas" (UAC prompt fires), exit. The elevated instance's
-    // TryResumePending picks up where we left off.
+    // Verb = "runas" (UAC prompt fires), exit. The elevated instance applies the
+    // patch before any game starts (ApplyPendingPatchAndRestart).
     void RelaunchAsAdminWithMarker()
     {
         try
@@ -354,16 +479,6 @@ internal class AutoPatcher : PopupWindow
     {
         ProgressBarElement p = ProgressSteps.Add(new ProgressBarElement(new(0,0, ProgressSteps.Width, 18), 100));
         p.EnableProgressLabel(progressLabel, Fonts.TahomaBold9);
-        if (ResumeMode)
-        {
-            // Resume runs before the parent screen has fully settled — the
-            // bar's PerformLayout would not otherwise fire before first draw,
-            // leaving ProgressBar.Rect at the constructor origin (0,0) instead
-            // of inside the popup. Force the layout pass here. Normal flow
-            // gets enough idle Update ticks before drawing for this to fire
-            // incidentally; the explicit call is unnecessary there.
-            ProgressSteps.PerformLayout();
-        }
         return p;
     }
 
@@ -376,8 +491,10 @@ internal class AutoPatcher : PopupWindow
         });
     }
 
-    string GetPatchOutputFolder() => Path.GetFullPath(Path.Combine(Dir.StarDriveAppData, "Patches", PatchCacheName));
-    string PatchCacheName => IsMod ? $"{Path.GetFileName(ModPath.TrimEnd('/', '\\'))} {Info.Version}" : Info.Version;
+    string GetPatchOutputFolder() => Path.GetFullPath(Path.Combine(PatchesFolder, PatchCacheName(ModPath, Info.Version)));
+    static string PatchesFolder => Path.Combine(Dir.StarDriveAppData, "Patches");
+    static string PatchCacheName(string modPath, string version)
+        => modPath != null ? $"{Path.GetFileName(modPath.TrimEnd('/', '\\'))} {version}" : version;
     static string GetPatchTempFolder() => Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "PatchTemp"));
 
     // delete any stale files from StarDrivePlus/PatchTemp folder
@@ -585,17 +702,13 @@ internal class AutoPatcher : PopupWindow
         }
     }
 
-    string GetGameDirectory()
-    {
-        string gameDir = Directory.GetCurrentDirectory();
-        if (IsMod) gameDir = Path.Combine(gameDir, ModPath.Replace('/', '\\'));
+    string GetGameDirectory() => GameDirectory(Directory.GetCurrentDirectory(), ModPath, IsInRole(WindowsBuiltInRole.Administrator));
 
-        bool requiresElevation = gameDir.Contains("Program Files");
-        if (requiresElevation)
-        {
-            if (!IsInRole(WindowsBuiltInRole.Administrator))
-                throw new InvalidOperationException("UAC Elevation failed: cannot overwrite StarDrive Program Files");
-        }
+    static string GameDirectory(string gameRoot, string modPath, bool admin)
+    {
+        string gameDir = PatchTarget(gameRoot, modPath);
+        if (NeedsAdminRights(gameDir, admin))
+            throw new InvalidOperationException($"Cannot write to {gameDir} without admin rights");
         return gameDir;
     }
 
@@ -621,7 +734,7 @@ internal class AutoPatcher : PopupWindow
                 return;
             }
 
-            RemoveReleaseDeleteFiles(patchFilesFolder, gameDir, tempDir, IsMod, p);
+            RemoveReleaseDeleteFiles(patchFilesFolder, gameDir, tempDir, IsMod, p.SetProgress);
             p.SetProgress(100);
 
             AddProgressAndRunTaskOnNextFrame(Localizer.Token(GameText.PatchCopyingNewFiles), nextP => CopyNewFiles(patchFilesFolder, nextP));
@@ -634,7 +747,7 @@ internal class AutoPatcher : PopupWindow
     }
     
     // a mod's dropped files are removed by CopyFiles once every new file is in, so a mod's list is not used
-    internal static void RemoveReleaseDeleteFiles(string patchFilesFolder, string gameDir, string tempDir, bool isMod, ProgressBarElement p)
+    internal static void RemoveReleaseDeleteFiles(string patchFilesFolder, string gameDir, string tempDir, bool isMod, Action<int> setPercent)
     {
         if (isMod)
             return;
@@ -645,7 +758,7 @@ internal class AutoPatcher : PopupWindow
             string fullPath = Path.Combine(gameDir, toRemoveRelPath);
             Log.Write($"RemoveFile: {toRemoveRelPath}");
             SafeDelete(fullPath, toRemoveRelPath, tempDir);
-            p?.SetProgress(ProgressBarElement.GetPercent(++currentAction, filesToDelete.Count));
+            setPercent?.Invoke(ProgressBarElement.GetPercent(++currentAction, filesToDelete.Count));
         }
     }
 
@@ -761,7 +874,7 @@ internal class AutoPatcher : PopupWindow
         {
             string gameDir = GetGameDirectory();
             string tempDir = GetPatchTempFolder();
-            Array<string> skipped = CopyFiles(patchFilesFolder, gameDir, tempDir, IsMod ? ModUpdate : null, ap);
+            Array<string> skipped = CopyFiles(patchFilesFolder, gameDir, tempDir, IsMod ? ModUpdate : null, ap.SetProgress);
 
             // Apply succeeded — now safe to drop the staging cache. Crucially this only
             // runs on the SUCCESS path: if the loop above threw, the staging dir is
@@ -792,7 +905,7 @@ internal class AutoPatcher : PopupWindow
 
     // a mod: its checked files (none through a link in it), then its stale files go, then Globals.yaml, each only if all before worked
     internal static Array<string> CopyFiles(string patchFilesFolder, string gameDir, string tempDir,
-                                            ModPackage mod, ProgressBarElement ap)
+                                            ModPackage mod, Action<int> setPercent)
     {
         bool isMod = mod != null;
         string[] filesToAdd = isMod
@@ -823,7 +936,7 @@ internal class AutoPatcher : PopupWindow
                 {
                     Log.Warning($"CopyFile skipped: {relPath}, the mod keeps its old version after {skipped.Count} skipped file(s)");
                     skipped.Add(relPath);
-                    ap?.SetProgress(ProgressBarElement.GetPercent(++currentAction, filesToAdd.Length));
+                    setPercent?.Invoke(ProgressBarElement.GetPercent(++currentAction, filesToAdd.Length));
                     continue;
                 }
             }
@@ -831,7 +944,7 @@ internal class AutoPatcher : PopupWindow
             {
                 Log.Warning($"CopyFile skipped (a folder on its path is a link or cannot be read): {relPath}");
                 skipped.Add(relPath);
-                ap?.SetProgress(ProgressBarElement.GetPercent(++currentAction, filesToAdd.Length));
+                setPercent?.Invoke(ProgressBarElement.GetPercent(++currentAction, filesToAdd.Length));
                 continue;
             }
 
@@ -845,7 +958,7 @@ internal class AutoPatcher : PopupWindow
             {
                 Log.Warning($"CopyFile skipped (source missing — AV or sync interference?): {relPath}");
                 skipped.Add(relPath);
-                ap?.SetProgress(ProgressBarElement.GetPercent(++currentAction, filesToAdd.Length));
+                setPercent?.Invoke(ProgressBarElement.GetPercent(++currentAction, filesToAdd.Length));
                 continue;
             }
 
@@ -872,7 +985,7 @@ internal class AutoPatcher : PopupWindow
                     maxRetries = 1;
                 }
             }
-            ap?.SetProgress(ProgressBarElement.GetPercent(++currentAction, filesToAdd.Length));
+            setPercent?.Invoke(ProgressBarElement.GetPercent(++currentAction, filesToAdd.Length));
         }
 
         return skipped;
@@ -1111,7 +1224,19 @@ internal class AutoPatcher : PopupWindow
         DeletePendingPatchMarker();
 
         Thread.Sleep(waitMs);
-        string restartFailed = Localizer.Token(GameText.PatchRestartFailed);
+        StartGameAgain(patchInstalled: true);
+    }
+
+    static bool StartingAgain;
+
+    // starts StarDrive again without --apply-patch, and without admin rights where it can, and quits this copy
+    internal static void StartGameAgain(bool patchInstalled = false)
+    {
+        if (StartingAgain)
+            return;
+        StartingAgain = true;
+        bool elevated = IsInRole(WindowsBuiltInRole.Administrator);
+        string restartFailed = Localizer.Token(patchInstalled ? GameText.PatchRestartFailed : GameText.GameRestartFailed);
         string restartFailedTitle = Localizer.Token(GameText.PatchRestartFailedTitle);
         // RunCleanup releases blackbox.log via Log.Close before we spawn the
         // replacement process — same race as RelaunchAsAdminWithMarker.
@@ -1123,8 +1248,8 @@ internal class AutoPatcher : PopupWindow
         Program.RunCleanup();
 
         // Strip --apply-patch from the relaunch args. The elevated instance
-        // had it set to drive the resume; the new (non-elevated) instance
-        // shouldn't see it or TryResumePending would log a stale-marker warning.
+        // had it set to apply the patch; the new (non-elevated) instance must
+        // start the game, through Steam's check.
         string args = string.Join(" ",
             Environment.GetCommandLineArgs().Skip(1)
                 .Where(a => !a.StartsWith("--apply-patch", StringComparison.OrdinalIgnoreCase)));

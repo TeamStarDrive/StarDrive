@@ -7110,6 +7110,8 @@ namespace Ship_Game
         ModLineNotFoundTip = 7733,
         /// <summary>for {0}</summary>
         ModInstalledForLine = 7734,
+        /// <summary>Restarting the game failed:\n{0}\n\nPlease relaunch StarDrive manually.</summary>
+        GameRestartFailed = 7735,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

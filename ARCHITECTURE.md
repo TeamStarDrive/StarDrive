@@ -724,8 +724,9 @@ Everything below runs on the sim thread; ship updates and ship AI fan out over `
   the same way, filtered to the game's major.minor line (Bitbucket download pages are also supported).
   Builds whose version does not parse fall back to `/releases/latest`.
 - `AutoPatcher` downloads into `%APPDATA%\StarDrive\Patches\`, unzips, deletes stale files and copies the
-  patch over the install. If the install is under "Program Files" and the process is not elevated, it writes
-  `PendingPatch.json` and relaunches with `--apply-patch=<version>` as administrator.
+  patch over the install. If the process cannot write to the install folder, it writes `PendingPatch.json` and
+  relaunches with `--apply-patch=<version>` as administrator; that copy applies the patch in a small progress window
+  before any game starts, then starts the game again without admin rights.
 - **Do not accept the patch in the repository's own `game\` folder**: it overwrites tracked content and
   binaries with the released copies.
 
@@ -741,9 +742,12 @@ setting `GlobalStats.AutoErrorReport` is on, which also enables session tracking
 last 128 KB of the log. Nothing is reported when the game starts under a debugger. A repeated error is reported
 once, then every 100th time (`Log.ShouldIgnoreErrorText`).
 
-**Steam**: `Utils/SteamManager.cs` is a stub. `Initialize()` returns false and every call is a no-op
-(`ActivateWebOverlay` just opens the browser). The x86 Steam libraries were dropped and Steamworks.NET is
-not wired in; callers already check `SteamManager.IsInitialized`.
+**Steam**: at start, `Program.EnsureStarDriveOwned` asks Valve's `steam_api64.dll` (in `game/`, called by
+`Utils/SteamOwnership.cs`) whether the logged-in Steam account owns StarDrive (app 220660), and the game starts only
+when it does. A copy started outside Steam is started again by Steam, unless `game/steam_appid.txt` is there, as it
+is for developer runs; the installer leaves that file out. `Utils/SteamManager.cs` is a stub: `Initialize()` returns
+false and every call is a no-op (`ActivateWebOverlay` just opens the browser). The x86 Steam libraries were dropped
+and Steamworks.NET is not wired in; callers already check `SteamManager.IsInitialized`.
 
 ---
 

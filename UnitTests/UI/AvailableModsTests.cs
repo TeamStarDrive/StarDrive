@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Ship_Game.GameScreens.MainMenu;
@@ -667,6 +669,139 @@ namespace UnitTests.UI
             Assert.IsNull(AutoPatcher.ParseMarker(Marker("v1.60.0009", "Mods/Combined Arms/"), "v1.60.0010", GameDir));
             Assert.IsNull(AutoPatcher.ParseMarker("{ not json", "v1.60.0010", GameDir));
             Assert.IsNull(AutoPatcher.ParseMarker("null", "v1.60.0010", GameDir));
+        }
+
+        static AutoPatcher.PendingPatchMarker PendingPatch(string version)
+            => new() { Version = version, Name = "Saturn " + version, ModPath = null };
+
+        [TestMethod]
+        public void PendingPatch_IsAppliedAndItsCacheRemoved()
+        {
+            string root = NewTempDir();
+            try
+            {
+                string patches = Path.Combine(root, "Patches");
+                string game = Path.Combine(root, "Game");
+                string cache = Path.Combine(patches, "1.70.00001");
+                File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(game, "Content")).FullName, "Races.xml"), "v1");
+                WriteFile(game, "Dropped.txt");
+                File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(cache, "Content")).FullName, "Races.xml"), "v2");
+                File.WriteAllText(Path.Combine(cache, "Release.DeleteFiles.txt"), "hash;guid;Dropped.txt");
+
+                var result = AutoPatcher.ApplyPendingFiles(PendingPatch("1.70.00001"), patches, game, admin: false);
+
+                Assert.IsTrue(result.Installed, result.Error);
+                Assert.IsNull(result.Warning);
+                Assert.AreEqual("v2", ReadFile(game, @"Content\Races.xml"));
+                Assert.IsFalse(File.Exists(Path.Combine(game, "Dropped.txt")), "the patch's delete list is applied");
+                Assert.IsFalse(File.Exists(Path.Combine(game, "Release.DeleteFiles.txt")), "the delete list is not copied");
+                Assert.IsFalse(Directory.Exists(cache), "the cache is removed once the patch is in");
+            }
+            finally
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+
+        [TestMethod]
+        public void PendingPatch_WithoutItsCacheChangesNothing()
+        {
+            string root = NewTempDir();
+            try
+            {
+                string game = Path.Combine(root, "Game");
+                File.WriteAllText(Path.Combine(Directory.CreateDirectory(game).FullName, "Races.xml"), "v1");
+
+                var result = AutoPatcher.ApplyPendingFiles(PendingPatch("1.70.00001"), Path.Combine(root, "Patches"), game, admin: true);
+                Assert.IsFalse(result.Installed);
+                Assert.IsNotNull(result.Error, "a patch that is not downloaded is reported");
+                Assert.AreEqual("v1", ReadFile(game, "Races.xml"));
+            }
+            finally
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+
+        static FileSystemAccessRule NoWrites(string dir)
+        {
+            var rule = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User, FileSystemRights.Write | FileSystemRights.Delete,
+                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Deny);
+            var info = new DirectoryInfo(dir);
+            DirectorySecurity security = info.GetAccessControl();
+            security.AddAccessRule(rule);
+            info.SetAccessControl(security);
+            return rule;
+        }
+
+        static void AllowWritesAgain(string dir, FileSystemAccessRule rule)
+        {
+            var info = new DirectoryInfo(dir);
+            DirectorySecurity security = info.GetAccessControl();
+            security.RemoveAccessRule(rule);
+            info.SetAccessControl(security);
+        }
+
+        [TestMethod]
+        public void PendingPatch_AFolderEveryoneCanWriteNeedsNoAdminRightsWhereverItIs()
+        {
+            string root = NewTempDir();
+            try
+            {
+                string patches = Path.Combine(root, "Patches");
+                string game = Path.Combine(root, "Program Files (x86)", "Steam", "steamapps", "common", "StarDrive");
+                File.WriteAllText(Path.Combine(Directory.CreateDirectory(game).FullName, "Races.xml"), "v1");
+                File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(patches, "1.70.00001")).FullName, "Races.xml"), "v2");
+                File.WriteAllText(Path.Combine(patches, "1.70.00001", "Release.DeleteFiles.txt"), "");
+
+                Assert.IsFalse(AutoPatcher.NeedsAdminRights(game, admin: false), "a Steam folder lets its users write");
+                var result = AutoPatcher.ApplyPendingFiles(PendingPatch("1.70.00001"), patches, game, admin: false);
+                Assert.IsTrue(result.Installed, result.Details);
+                Assert.AreEqual("v2", ReadFile(game, "Races.xml"));
+            }
+            finally
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+
+        [TestMethod]
+        public void PendingPatch_AFolderThatCannotBeWrittenNeedsAdminRights()
+        {
+            string root = NewTempDir();
+            string game = Path.Combine(root, "Game");
+            FileSystemAccessRule rule = null;
+            try
+            {
+                File.WriteAllText(Path.Combine(Directory.CreateDirectory(game).FullName, "Races.xml"), "v1");
+                rule = NoWrites(game);
+                string patches = Path.Combine(root, "Patches");
+                File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(patches, "1.70.00001")).FullName, "Races.xml"), "v2");
+                File.WriteAllText(Path.Combine(patches, "1.70.00001", "Release.DeleteFiles.txt"), "");
+
+                Assert.IsTrue(AutoPatcher.NeedsAdminRights(game, admin: false));
+                Assert.IsFalse(AutoPatcher.NeedsAdminRights(game, admin: true));
+                var result = AutoPatcher.ApplyPendingFiles(PendingPatch("1.70.00001"), patches, game, admin: false);
+                Assert.IsFalse(result.Installed);
+                Assert.IsNotNull(result.Error);
+                Assert.AreEqual("v1", ReadFile(game, "Races.xml"));
+                Assert.IsTrue(Directory.Exists(Path.Combine(patches, "1.70.00001")), "a patch that failed keeps its cache");
+            }
+            finally
+            {
+                if (rule != null)
+                    AllowWritesAgain(game, rule);
+                Directory.Delete(root, recursive: true);
+            }
+        }
+
+        [TestMethod]
+        public void ApplyPatchArgument_GivesTheVersionToApply()
+        {
+            Assert.AreEqual("1.70.00001", Ship_Game.Program.ApplyPatchVersion(new[] { "--mod=X", "--apply-patch=1.70.00001" }));
+            Assert.AreEqual("1.70.00001", Ship_Game.Program.ApplyPatchVersion(new[] { "--apply-patch=\"1.70.00001\"" }));
+            Assert.AreEqual("", Ship_Game.Program.ApplyPatchVersion(new[] { "--apply-patch" }), "a copy without a version still only patches");
+            Assert.IsNull(Ship_Game.Program.ApplyPatchVersion(new[] { "--mod=X" }));
         }
 
         [TestMethod]
