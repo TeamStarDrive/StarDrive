@@ -40,6 +40,11 @@ Feel free to drop in for questions, bug reports, requests and what not.
 * [GitHub Issues](https://github.com/TeamStarDrive/StarDrive/issues) for reporting all types of bugs
 * [For information on older versions, visit the ModDB page](http://www.moddb.com/mods/deveks-mod)
 
+# Credits
+* The Orbitron font is by Matt McInerney, under the SIL Open Font License 1.1 (`game/Content/Fonts/Orbitron-OFL.txt`).
+* The Liberation Sans and Liberation Mono fonts are by Red Hat, from digitized data by Google, under the SIL Open Font License 1.1 (`game/Content/Fonts/Liberation-OFL.txt`).
+* The Visitor font (Visitor TT1 BRK) is by Brian Kent, Ænigma Fonts, and is redistributed with his permission (`game/Content/Fonts/Visitor-Credits.txt`).
+
 # BlackBox - Jupiter (current)
 What Jupiter 1.60 delivers, building on the Mars line:
 * **64-bit engine** — the 32-bit ~2 GB process ceiling is gone; late-game crashes with large empires or Combined Arms are fixed
