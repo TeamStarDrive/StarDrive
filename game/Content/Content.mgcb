@@ -76,13 +76,6 @@
 /processorParam:TextureFormat=Color
 /build:Fonts/Consolas18.spritefont
 
-#begin Fonts/Corbel14.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Corbel14.spritefont
-
 #begin Fonts/Laserian14.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor

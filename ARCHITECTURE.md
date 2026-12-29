@@ -482,10 +482,7 @@ small "layout" units, and drawn that many times bigger:
   letters visibly differently. Each `.spritefont` gives its size in pixels, chosen so its letters are as big as the
   original's drawn 2x or 3x (1.25x and 1.5x are
   five eighths and three quarters of the 2x size; `1p5` because a dot in a content name reads as an extension), and its weight as the
-  original's, which is not always what the name says (the original `Arial8Bold.xnb` is regular Arial), except the
-  1.25x bakes of the regular Arial, Tahoma and Verdana fonts, whose strokes are about 1.5 pixels at that size and
-  read thin: the script widens them by half a pixel (the processor's `Widen`, a copy of each letter one pixel over at
-  half strength, `$widened` in the script). The game gives
+  original's, which is not always what the name says (the original `Arial8Bold.xnb` is regular Arial). The game gives
   every bigger letter exactly 1.25, 1.5, 2 or 3 times its 1x letter's spacing (`Font.WithAdvancesOf`), so text lays out the same
   at every scale. Every bake has every character of every original (Latin to Extended-B for Polish, Cyrillic with
   Ukrainian's Ґ, dashes and quotes); a letter the typeface lacks is drawn by GDI+'s fallback font, as the originals'
@@ -498,6 +495,16 @@ small "layout" units, and drawn that many times bigger:
   font's hinting crowds and thickens its letters at 12 pixels (`$allCaps` in the script). Orbitron's letters are
   about 15% narrower than Pirulen's, and it has no Cyrillic and no Polish ą ć ę ł ń ś ź ż, which the fallback font
   draws; Russian and Ukrainian draw `Orbitron12` with `Arial12Bold`.
+- **Liberation.** Liberation Sans (`Fonts/LiberationSans-Regular.ttf` and `-Bold.ttf`) and Liberation Mono
+  (`Fonts/LiberationMono-Regular.ttf`), the upstream 2.1.5 files unmodified, under the SIL Open Font License in
+  `Fonts/Liberation-OFL.txt`, draw the UI Scale bakes of Arial, Tahoma, Verdana and Consolas (4010), under those
+  fonts' names: Liberation Sans every Arial, Tahoma and Verdana bake, a bold one with its bold file, and Liberation
+  Mono `Consolas18`'s. The 1x fonts stay the original XNA 3.1 bakes for now (4013). As every bigger letter takes its
+  1x letter's spacing, text lays out as at 1x; Liberation Sans has Arial's letter widths, while its letters sit a
+  little loosely in Tahoma's and Verdana's wider spacing. `GridFit` is off for these bakes, as the fonts' hinting
+  spaces letters unevenly at 10 to 13 pixels, and the 1.25x bakes are no longer widened (4012); Liberation Mono's skip
+  the two characters it lacks, U+0237 and U+2016 (`$liberation` in the script). Corbel14, which nothing loaded, is
+  gone (4011).
 - **Font loading.** With UI Scale off only the 1x fonts load, so a player who leaves it off never loads a bigger
   atlas. With it on, the chosen scale's atlases load with the fonts (`Fonts.LoadFonts`), and Apply unloads the
   others (`Fonts.UseScale`). Any other bigger atlas is loaded the first time its scale is used (`Font.LoadStep`). A scale without its own bake, or whose file
