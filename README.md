@@ -45,6 +45,7 @@ Feel free to drop in for questions, bug reports, requests and what not.
 * The Orbitron font is by Matt McInerney, under the SIL Open Font License 1.1 (`game/Content/Fonts/Orbitron-OFL.txt`).
 * The Liberation Sans and Liberation Mono fonts are by Red Hat, from digitized data by Google, under the SIL Open Font License 1.1 (`game/Content/Fonts/Liberation-OFL.txt`).
 * The Visitor font (Visitor TT1 BRK) is by Brian Kent, Ænigma Fonts, and is redistributed with his permission (`game/Content/Fonts/Visitor-Credits.txt`).
+* The Polish translation is by Anonimowy Ferengi, from his Spolszczenie mod, used with his permission.
 
 # BlackBox - Jupiter (current)
 What Jupiter 1.60 delivers, building on the Mars line:
