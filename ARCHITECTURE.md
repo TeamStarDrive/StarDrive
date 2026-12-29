@@ -482,14 +482,12 @@ small "layout" units, and drawn that many times bigger:
   letters visibly differently. Each `.spritefont` gives its size in pixels, chosen so its letters are as big as the
   original's drawn 2x or 3x (1.25x and 1.5x are
   five eighths and three quarters of the 2x size; `1p5` because a dot in a content name reads as an extension), and its weight as the
-  original's, which is not always what the name says (the original `Arial8Bold.xnb` is regular Arial), except the
-  1.25x bakes of the regular Arial, Tahoma and Verdana fonts, whose strokes are about 1.5 pixels at that size and
-  read thin: the script widens them by half a pixel (the processor's `Widen`, a copy of each letter one pixel over at
-  half strength, `$widened` in the script). The game gives
+  original's, which is not always what the name says (the original `Arial8Bold.xnb` is regular Arial). The game gives
   every bigger letter exactly 1.25, 1.5, 2 or 3 times its 1x letter's spacing (`Font.WithAdvancesOf`), so text lays out the same
   at every scale. Every bake has every character of every original (Latin to Extended-B for Polish, Cyrillic with
-  Ukrainian's Ґ, dashes and quotes); a letter the typeface lacks is drawn by GDI+'s fallback font, as the originals'
-  were. The processor targets .NET 6, which `dotnet-mgcb` 3.8.1.303 runs on.
+  Ukrainian's Ґ, dashes and quotes), except two that Consolas18's leave out (below); a letter the typeface lacks is
+  drawn by GDI+'s fallback font, as the originals' were. The processor targets .NET 6, which `dotnet-mgcb` 3.8.1.303
+  runs on.
 - **Orbitron.** Orbitron Bold (`Fonts/Orbitron-Bold.ttf`, the upstream file unmodified, under the SIL Open Font
   License in `Fonts/Orbitron-OFL.txt`) replaced Pirulen (3993), as `Fonts.Orbitron12`, `Orbitron16` and `Orbitron20`
   (3994). `BakeFonts.ps1` bakes their 1x atlases too (3995), at 12.10, 15.03 and 20.41 pixels, which give Pirulen's
@@ -498,12 +496,22 @@ small "layout" units, and drawn that many times bigger:
   font's hinting crowds and thickens its letters at 12 pixels (`$allCaps` in the script). Orbitron's letters are
   about 15% narrower than Pirulen's, and it has no Cyrillic and no Polish ą ć ę ł ń ś ź ż, which the fallback font
   draws; Russian and Ukrainian draw `Orbitron12` with `Arial12Bold`.
+- **Liberation.** Liberation Sans (`Fonts/LiberationSans-Regular.ttf` and `-Bold.ttf`) and Liberation Mono
+  (`Fonts/LiberationMono-Regular.ttf`), the upstream 2.1.5 files unmodified, under the SIL Open Font License in
+  `Fonts/Liberation-OFL.txt`, draw the UI Scale bakes of Arial, Tahoma, Verdana and Consolas (4010), under those
+  fonts' names: Liberation Sans every Arial, Tahoma and Verdana bake, a bold one with its bold file, and Liberation
+  Mono `Consolas18`'s. The 1x fonts stay the original XNA 3.1 bakes for now (4013). As every bigger letter takes its
+  1x letter's spacing, text lays out as at 1x; Liberation Sans has Arial's letter widths, while its letters sit a
+  little loosely in Tahoma's and Verdana's wider spacing. `GridFit` is off for these bakes, as the fonts' hinting
+  spaces letters unevenly at 10 to 13 pixels, and none is widened (`$liberation` in the script, 4012). Consolas18's
+  bakes leave out the two characters Liberation Mono lacks, U+0237 and U+2016, which no game text uses (4014).
 - **Font loading.** With UI Scale off only the 1x fonts load, so a player who leaves it off never loads a bigger
   atlas. With it on, the chosen scale's atlases load with the fonts (`Fonts.LoadFonts`), and Apply unloads the
   others (`Fonts.UseScale`). Any other bigger atlas is loaded the first time its scale is used (`Font.LoadStep`). A scale without its own bake, or whose file
   fails to load, draws from the next smaller atlas, stretched. A mod's own font uses only the mod's bigger bakes.
-  `FontScaleTests` checks every font at every bigger UI Scale: the atlas has every character its 1x font has, and text
-  measures the 1x width times the scale. `FontInkTests` checks where drawn letters and lines land.
+  `FontScaleTests` checks every font at every bigger UI Scale: the atlas has every character its 1x font has, but for
+  Consolas18's two, and text measures the 1x width times the scale. `FontInkTests` checks where drawn letters and
+  lines land.
 - **Windows' own scaling.** The game is always DPI-aware (`HighDpiMode.SystemAware`, set in `Program.Main`), so it sees
   the display's real pixels. `GlobalStats.WindowsScaling` is Windows' scaling when the game started. With UI Scale on,
   a window has the chosen resolution's pixels, less a title bar that does not fit on the display

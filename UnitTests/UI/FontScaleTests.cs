@@ -73,6 +73,9 @@ public class FontScaleTests : StarDriveTest
         foreach (Font font in AllFonts)
         {
             var have = new System.Collections.Generic.HashSet<char>(font.XnaFont.Characters);
+            // Liberation Mono, which draws Consolas18's UI Scale bakes, has no ȷ or ‖
+            if (font.Name == "consolas18")
+                have.ExceptWith("ȷ‖");
             var inked = font.XnaFont.GetGlyphs();
             foreach (float scale in Ship_Game.UI.UIScale.Scales.Where(s => s > 1f))
             {
