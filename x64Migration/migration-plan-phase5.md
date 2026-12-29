@@ -185,9 +185,13 @@ The post-migration release line is **BlackBox Jupiter** (was Mars through 1.51) 
    - Steam SDK x64 via Steamworks.NET (achievements/stats/cloud saves work in 64-bit).
    - Combined Arms compatible.
 
-**§5.1.B — Code signing — DEFERRED**
+**§5.1.B — Code signing — DROPPED**
 
-> **Status (2026-05-09): DEFERRED past the Jupiter 1.60 launch.** Mars 1.51 and earlier shipped unsigned and the project survived. Cost/benefit for the §5.1 launch tilted toward "ship faster, defer signing until we have data on whether SmartScreen friction hurts install rates." The signing scripts ([Deploy/sign-binaries.ps1](../Deploy/sign-binaries.ps1) — dual-mode Trusted Signing + local thumbprint) and verify gate ([Deploy/SignedBinaryCheck.ps1](../Deploy/SignedBinaryCheck.ps1)) are already authored, smoke-tested with a self-signed cert, and committed as forward-prep — flipping signing on in a later patch is one PR plus 1–3 business days of Microsoft identity validation. See [Deploy/SIGNING.md](../Deploy/SIGNING.md) for the procurement checklist + GitHub Actions secret names. **Activation procedure** when ready: (1) maintainer completes Trusted Signing procurement per SIGNING.md §1, (2) sets the seven repo secrets per SIGNING.md §2, (3) opens a PR adding the signing + verify steps to release.yml per SIGNING.md §3 Option A, (4) ships as a 1.60.x patch.
+> **Status (2026-12-29): DROPPED (4016).** Jupiter and Saturn ship unsigned: a signature no longer spares a new
+> publisher the SmartScreen warning, as Microsoft treats EV and OV certificates alike since 2024. The signing scripts
+> and SIGNING.md named below are removed; the rest of this section is the 2026-05-09 plan as it was.
+
+> **Status (2026-05-09): DEFERRED past the Jupiter 1.60 launch.** Mars 1.51 and earlier shipped unsigned and the project survived. Cost/benefit for the §5.1 launch tilted toward "ship faster, defer signing until we have data on whether SmartScreen friction hurts install rates." The signing scripts (`Deploy/sign-binaries.ps1` — dual-mode Trusted Signing + local thumbprint) and verify gate (`Deploy/SignedBinaryCheck.ps1`) are already authored, smoke-tested with a self-signed cert, and committed as forward-prep — flipping signing on in a later patch is one PR plus 1–3 business days of Microsoft identity validation. See `Deploy/SIGNING.md` for the procurement checklist + GitHub Actions secret names. **Activation procedure** when ready: (1) maintainer completes Trusted Signing procurement per SIGNING.md §1, (2) sets the seven repo secrets per SIGNING.md §2, (3) opens a PR adding the signing + verify steps to release.yml per SIGNING.md §3 Option A, (4) ships as a 1.60.x patch.
 
 The blocker today (deferred): an unsigned EXE downloaded from the internet triggers SmartScreen "Windows protected your PC" dialog, which most users dismiss as malware. We need an authenticode signature on `StarDrive.exe`, `SDNative.dll`, and the installer EXE itself to defeat that dialog. Documented here for the activation sub-phase, not for §5.1.
 
@@ -278,7 +282,7 @@ What §5.1.D actually requires for the Jupiter 1.60 major release:
 **Verification per patch (note to self when shipping a patch)**: after the patch-build.yml workflow runs (push to main or workflow_dispatch), check that the resulting GitHub Release draft has all expected assets attached, then publish the draft. The in-game `AutoUpdateChecker` will pick it up on the next user-launch poll. If the workflow run failed, do **not** publish the draft — diagnose the failure and re-run.
 
 ### Tests added
-- *(DEFERRED — §5.1.B activation only)* [Deploy/SignedBinaryCheck.ps1](../Deploy/SignedBinaryCheck.ps1) — runs `signtool.exe verify /pa /v` against `StarDrive.exe`, `SDNative.dll`, and the installer EXE. Authored + smoke-tested as forward-prep; not wired into the §5.1 release pipeline.
+- *(DROPPED with §5.1.B; removed 2026-12-29, 4016)* `Deploy/SignedBinaryCheck.ps1` — ran `signtool.exe verify /pa /v` against `StarDrive.exe`, `SDNative.dll`, and the installer EXE. Authored + smoke-tested as forward-prep; not wired into the §5.1 release pipeline.
 
 ### Verification
 - All three smoke scenarios pass. Scenario 1 will trigger SmartScreen ("More info" → "Run anyway") since 1.60 ships unsigned per §5.1.B deferral; the rest are signing-independent.
