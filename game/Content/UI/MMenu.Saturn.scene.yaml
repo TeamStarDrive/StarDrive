@@ -7,6 +7,11 @@ AmbientIntensity: 0.75
 CameraPos: [0, 0, -1000] # Z:-1000 means out of the screen
 LookAt: [0, 0, 10000] # we're looking far into the screen
 
+# These groups fly one at a time, in this order, then the first again;
+# each warps in WaveGap seconds after the one before has warped out
+Waves: [CruiserPatrol, FrigatePatrol, BattleshipPatrol, FighterPatrol, TitanPatrol]
+WaveGap: 10
+
 # You can control group behaviours by adding AI list commands:
 #  - [SetSpawnPos] #! Resets the ship to its original spawn position
 #  - [IdlingInDeepSpace, Range[delay] ]
@@ -58,11 +63,11 @@ Groups:
     Objects:
       - { Type: station, Hulls: [Terran/Terran_Station, Cordrazine/Cordrazine_Station, Draylok/Draylok_Station, Kulrathi/Kulrathi_Station, Opteris/Opteris_Station, Pollops/Pollops_Station, Ralyeh/Ralyeh_Station, Vulfen/Vulfen_Station], SectionSeconds: 10, Spin: 1.5, Scale: 1, Speed: 0, Position: [-900, 100, 2400], Rotation: [-50, 0, 15] }
 
+  # the waves all fly the same heading, from top left to bottom right, toward the camera
   - Group:
     Name: CruiserPatrol
     Empire: Random
     AI:
-      - [IdlingInDeepSpace, [20, 25]]
       - [WarpingIn, [1]]
       - [CoastWithRotate, [18, 20], [0, 0, 0]]
       - [WarpingOut, [1]]
@@ -70,6 +75,55 @@ Groups:
       - { Type: cruiser, Speed: 40, Position: [-426, 896, 2275], Rotation: [-120, 150, -20] }
       - { Type: cruiser, Speed: 40, Position: [-972, 856, 2437], Rotation: [-120, 150, -20] }
       - { Type: cruiser, Speed: 40, Position: [-402, 648, 2787], Rotation: [-120, 150, -20] }
+
+  - Group:
+    Name: FrigatePatrol
+    Empire: Random
+    AI:
+      - [WarpingIn, [1]]
+      - [CoastWithRotate, [15, 17], [0, 0, 0]]
+      - [WarpingOut, [1]]
+    Objects:
+      - { Type: frigate, Speed: 50, Position: [-300, 700, 2100], Rotation: [-120, 150, -20] }
+      - { Type: frigate, Speed: 50, Position: [-650, 680, 2250], Rotation: [-120, 150, -20] }
+      - { Type: frigate, Speed: 50, Position: [-350, 520, 2400], Rotation: [-120, 150, -20] }
+      - { Type: frigate, Speed: 50, Position: [-700, 500, 2550], Rotation: [-120, 150, -20] }
+
+  - Group:
+    Name: BattleshipPatrol
+    Empire: Random
+    AI:
+      - [WarpingIn, [1]]
+      - [CoastWithRotate, [21, 23], [0, 0, 0]]
+      - [WarpingOut, [1]]
+    Objects:
+      - { Type: battleship, Speed: 30, Position: [-500, 900, 2600], Rotation: [-120, 150, -20] }
+      - { Type: battleship, Speed: 30, Position: [-1150, 700, 3050], Rotation: [-120, 150, -20] }
+
+  - Group:
+    Name: FighterPatrol
+    Empire: Random
+    AI:
+      - [WarpingIn, [1]]
+      - [CoastWithRotate, [11, 13], [0, 0, 0]]
+      - [WarpingOut, [1]]
+    Objects:
+      - { Type: fighter, Speed: 80, Position: [-300, 600, 1500], Rotation: [-120, 150, -20] }
+      - { Type: fighter, Speed: 80, Position: [-410, 590, 1570], Rotation: [-120, 150, -20] }
+      - { Type: fighter, Speed: 80, Position: [-270, 500, 1590], Rotation: [-120, 150, -20] }
+      - { Type: fighter, Speed: 80, Position: [-520, 580, 1640], Rotation: [-120, 150, -20] }
+      - { Type: fighter, Speed: 80, Position: [-240, 400, 1680], Rotation: [-120, 150, -20] }
+      - { Type: fighter, Speed: 80, Position: [-450, 470, 1720], Rotation: [-120, 150, -20] }
+
+  - Group:
+    Name: TitanPatrol
+    Empire: Random
+    AI:
+      - [WarpingIn, [1]]
+      - [CoastWithRotate, [25, 27], [0, 0, 0]]
+      - [WarpingOut, [1]]
+    Objects:
+      - { Type: capital, Speed: 22, Position: [-700, 800, 3400], Rotation: [-120, 150, -20] }
 
   #- Group:
   #  Name: FarFreighters

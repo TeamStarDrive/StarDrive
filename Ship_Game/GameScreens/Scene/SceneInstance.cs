@@ -30,10 +30,15 @@ namespace Ship_Game.GameScreens.Scene
         [StarData] public Vector3 CameraPos = new Vector3(0, 0, -1000);
         [StarData] public Vector3 LookAt = new Vector3(0, 0, 10000f);
         [StarData] public SceneGroup[] Groups = new SceneGroup[0];
+        [StarData] public string[] Waves = Empty<string>.Array; // groups that fly one at a time, in this order (4049)
+        [StarData] public float WaveGap = 10f; // seconds from one wave's last ship leaving to the next wave
         #pragma warning restore 649
 
         public GameScreen Screen;
         public ParticleManager Particles;
+        readonly Array<SceneGroup> WaveGroups = new();
+        int Wave = -1;
+        float WaveWait;
 
         Map<string, EmpireData> Empires = new();
 
@@ -76,10 +81,43 @@ namespace Ship_Game.GameScreens.Scene
 
             Particles = new ParticleManager(screen.TransientContent);
 
+            FindWaves();
             foreach (SceneGroup fleet in Groups)
             {
-                fleet.CreateShips(this, screen);
+                if (!fleet.InWaves)
+                    fleet.CreateShips(this, screen);
             }
+        }
+
+        void FindWaves()
+        {
+            for (int i = 0; i < Waves.Length; ++i)
+            {
+                SceneGroup group = null;
+                for (int g = 0; g < Groups.Length && group == null; ++g)
+                    if (Groups[g].GroupName == Waves[i])
+                        group = Groups[g];
+                if (group == null)
+                {
+                    Log.Warning($"Main menu scene: wave '{Waves[i]}' names no group");
+                    continue;
+                }
+                group.InWaves = true;
+                WaveGroups.Add(group);
+            }
+        }
+
+        // the next wave comes WaveGap seconds after the one before has gone, and after the last the first again
+        void UpdateWaves(float dt)
+        {
+            if (WaveGroups.IsEmpty || (Wave >= 0 && !WaveGroups[Wave].Gone))
+                return;
+            WaveWait += dt;
+            if (WaveWait < WaveGap)
+                return;
+            WaveWait = 0f;
+            Wave = (Wave + 1) % WaveGroups.Count;
+            WaveGroups[Wave].CreateShips(this, Screen);
         }
 
         public void Dispose()
@@ -160,6 +198,7 @@ namespace Ship_Game.GameScreens.Scene
             {
                 fleet.Update(Screen, timeStep);
             }
+            UpdateWaves(timeStep.FixedTime);
         }
 
         public void Draw(SpriteBatch batch, DrawTimes elapsed)

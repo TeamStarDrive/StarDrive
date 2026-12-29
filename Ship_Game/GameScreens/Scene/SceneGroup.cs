@@ -31,6 +31,9 @@ namespace Ship_Game.GameScreens.Scene
 
         public Array<SceneObj> AllObjects = new Array<SceneObj>();
         public SceneInstance Scene;
+        internal bool InWaves; // the scene starts it again, one wave after another, in place of the group itself
+        public string GroupName => Name;
+        public bool Gone => AllObjects.IsEmpty;
 
         SceneAction CreateAction(object[] descriptor)
         {
@@ -191,7 +194,7 @@ namespace Ship_Game.GameScreens.Scene
                 if (ship.AI.Finished)
                     ship.Destroy();
             AllObjects.RemoveAll(ship => ship.AI.Finished);
-            if (AllObjects.IsEmpty)
+            if (AllObjects.IsEmpty && !InWaves)
                 CreateShips(Scene, screen);
         }
 
