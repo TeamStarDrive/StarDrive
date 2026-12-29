@@ -1,0 +1,7 @@
+Visitor TT1 BRK (Visitor.ttf)
+Copyright (c) 2001 Aenigma Fonts, Brian Kent. All rights reserved.
+
+BlackBox's Visitor fonts are baked from this font. The font file is unchanged and
+redistributed with the author's permission, given in 2008 and recorded with the
+Debian fonts-aenigma package:
+https://metadata.ftp-master.debian.org/changelogs/main/f/fonts-aenigma/stable_copyright
