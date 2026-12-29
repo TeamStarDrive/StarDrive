@@ -9,7 +9,7 @@
   and without GDI+'s grid fitting, whose hinting crowds and thickens their letters at 12 pixels. The UI Scale fonts
   of Arial, Tahoma, Verdana and Consolas (Arial12Bold_2x, Tahoma10_1p5x, Consolas18_3x and the rest) are drawn with
   Liberation Sans and Liberation Mono, also without grid fitting, whose hinting spaces their letters unevenly.
-  They and the _1p25x/_1p5x/_2x/_3x fonts are baked with
+  The Orbitron 1x fonts and every _1p25x/_1p5x/_2x/_3x font are baked with
   XnaStyleFontProcessor (Tools/XnaStyleFontProcessor), which draws text through GDI+ as XNA 3.1 did, so they
   look like the originals; MonoGame's own font processor draws letters visibly differently.
 
