@@ -90,13 +90,6 @@
 /processorParam:TextureFormat=Color
 /build:Fonts/Laserian14.spritefont
 
-#begin Fonts/Stratum72.spritefont
-/importer:FontDescriptionImporter
-/processor:FontDescriptionProcessor
-/processorParam:PremultiplyAlpha=True
-/processorParam:TextureFormat=Color
-/build:Fonts/Stratum72.spritefont
-
 #begin Fonts/Tahoma10.spritefont
 /importer:FontDescriptionImporter
 /processor:FontDescriptionProcessor
