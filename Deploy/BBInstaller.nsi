@@ -7,17 +7,14 @@
 ; Project related helper defines
 !define PRODUCT_PUBLISHER   "Mod by The BlackBox Team"
 !define LAUNCHER            "StarDrive.exe"
-; Jupiter wrote to its own registry key (was "Software\StarDrive" through Mars 1.51).
-; This keeps the 64-bit installs partitioned from Mars: a 1.51 user running this
-; installer doesn't have their Mars-line registry overwritten, and the Mars-patch
-; installer (which still reads Software\StarDrive) continues to find the Mars install.
-; Saturn installs over Jupiter (2991), so it keeps Jupiter's key and folder; the
-; "Version" value tells a patch which line the install is on.
-!define REGPATH             "Software\StarDrivePlus64"
+; Saturn records its install under its own key, apart from Jupiter's (4043); "Version" tells a patch the install's line
+!define REGPATH             "Software\BlackBoxSaturn"
+!define JUPITER_REGPATH     "Software\StarDrivePlus64"
+!define MARS_REGPATH        "Software\StarDrive"
 Name "${PRODUCT_NAME} ${PRODUCT_VERSION}"
 OutFile "upload/${INSTALLER_NAME}_${PRODUCT_VERSION}.exe"
 
-; UAC up-front. The script writes HKLM keys (line 88-90 in this file) which
+; UAC up-front. The script writes HKLM keys (Section -Prerequisites) which
 ; require admin regardless of install location, and Windows installer-detection
 ; heuristics (filename contains "install"/"patch") would prompt anyway. Setting
 ; this explicitly elevates via the embedded manifest so the prompt is
@@ -43,18 +40,17 @@ RequestExecutionLevel admin
 ;Pages
 !define MUI_WELCOMEPAGE_TITLE        "BlackBox Installation Wizard"
 !define MUI_WELCOMEPAGE_TEXT         "The wizard will guide you through the installation of $\r$\n${PRODUCT_NAME} ${PRODUCT_VERSION} onto your computer.$\r$\n$\r$\nClick Next to Continue"
-!define MUI_DIRECTORYPAGE_TEXT_TOP   "Please verify that the Destination Folder is a clean installation folder. This is a stand-alone BETA version of StarDrive Plus"
+!define MUI_DIRECTORYPAGE_TEXT_TOP   "Choose Steam's StarDrive folder, steamapps\common\StarDrive in your Steam library. ${LINE_NAME} runs only from there."
 !define MUI_FINISHPAGE_NOAUTOCLOSE
-!define MUI_FINISHPAGE_RUN              "$INSTDIR\${LAUNCHER}"
-!define MUI_FINISHPAGE_RUN_TEXT         "Run BlackBox ${PRODUCT_VERSION}"
-!define MUI_FINISHPAGE_RUN_PARAMETERS   ""
-!define MUI_FINISHPAGE_RUN_NOTCHECKED
+; no Run checkbox: players start BlackBox from Steam (4046)
 !define MUI_FINISHPAGE_LINK             "Visit our Discord for Announcements and Help"
 !define MUI_FINISHPAGE_LINK_LOCATION    "https://discord.gg/dfvnfH4"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE         "LICENSE" ; Deploy/LICENSE text file
 !insertmacro MUI_PAGE_COMPONENTS
+!define MUI_PAGE_CUSTOMFUNCTION_PRE   FolderPagePre
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE FolderPageLeave
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -75,93 +71,111 @@ VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "Copyright ZeroSum Games 
 VIAddVersionKey /LANG=${LANG_ENGLISH} "FileDescription" "StarDrive BlackBox Installer"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "${PRODUCT_VERSION}"
 
-Var STEAMDIR ; Steam install of StarDrive (AppID 220660), if any
-Var PREVDIR  ; previous 64-bit BlackBox install dir (Jupiter or Saturn)
 !ifdef IS_PATCH
-    Var PREVVER  ; the version that install last recorded
+    Var PREVDIR   ; the install this line's major installer recorded
+    Var PREVVER   ; the version that install last recorded
+!else
+    Var ASKFOLDER ; 1 when Steam's StarDrive folder was not found, under Wine
 !endif
 Function .onInit
-        !ifndef IS_PATCH
-            Call RequireStarDriveFromSteam
-        !endif
-        ; ----- Existing 64-bit BlackBox install? Re-use that path. -----
-        ; Read prior install path from the 64-bit line's registry key only. We deliberately
-        ; do NOT fall back to the Mars-line key (Software\StarDrive) — the Mars-patch
-        ; installer keeps reading Software\StarDrive, so we want them partitioned.
-        ; See migration-plan-phase5.md §5.1.A step 3 for the rationale.
+    !ifdef IS_PATCH
         ReadRegStr $PREVDIR HKLM ${REGPATH} InstallPath
-        IfFileExists "$PREVDIR\${LAUNCHER}" UsePrevPath 0
-        Goto NoPrevInstall
-    UsePrevPath:
+        IfFileExists "$PREVDIR\${LAUNCHER}" 0 NoPrevInstall
         StrCpy $INSTDIR $PREVDIR
-        ; A patch is a delta against its own major (3982): one run over another line's
-        ; install, as a Saturn patch over Jupiter, would leave a half-and-half install.
-        ; The major.minor of the version the install recorded must match the patch's.
-        !ifdef IS_PATCH
-            ReadRegStr $PREVVER HKLM ${REGPATH} Version
-            StrCpy $0 $PREVVER 5
-            StrCpy $1 "${PRODUCT_VERSION}" 5
-            StrCmp $0 $1 Done 0
-            MessageBox MB_OK|MB_ICONSTOP \
-                "This is a patch installer for ${LINE_NAME} ${PRODUCT_VERSION}, but the BlackBox install found at$\r$\n$PREVDIR$\r$\nis version $PREVVER.$\r$\n$\r$\nPlease install the ${LINE_NAME} major release first, then run this patch.$\r$\n$\r$\nDownload from: https://github.com/TeamStarDrive/StarDrive/releases"
-            Abort
-        !endif
-        Goto Done
-
-    NoPrevInstall:
-        ; Patch installers are incremental deltas — they ship only files that changed
-        ; since the major's Release.txt baseline, so overlaying one on a vanilla/Steam
-        ; folder leaves the install in a broken half-BlackBox half-vanilla state. Refuse
-        ; to run if no existing major install was found.
-        !ifdef IS_PATCH
-            MessageBox MB_OK|MB_ICONSTOP \
-                "This is a patch installer for an existing ${LINE_NAME} install, but no BlackBox install was found.$\r$\n$\r$\nPlease install the ${LINE_NAME} major release first, then run this patch.$\r$\n$\r$\nDownload from: https://github.com/TeamStarDrive/StarDrive/releases"
-            Abort
-        !endif
-
-        ; ----- No BlackBox install. Probe for a Steam install of StarDrive (AppID 220660). -----
-        ; Steam writes a per-app uninstall registry entry whose InstallLocation
-        ; points at the actual game folder regardless of which library drive
-        ; it's on. Far simpler than parsing libraryfolders.vdf.
-        ;
-        ; Steam's per-app Uninstall entry lives in the 64-bit registry view
-        ; (Steam writes there explicitly via KEY_WOW64_64KEY) — confirmed
-        ; locally: the key is at HKLM\SOFTWARE\Microsoft\...\Steam App 220660
-        ; in the 64-bit view, missing under WOW6432Node. NSIS is 32-bit so
-        ; HKLM\SOFTWARE\... reads are redirected to WOW6432Node by default.
-        ; SetRegView 64 around the read accesses the 64-bit view directly;
-        ; SetRegView 32 restores the redirector for the Section's HKLM writes
-        ; below, which need to land in the 32-bit view to match Mars-line
-        ; convention and the REGPATH lookup at the top of .onInit.
-        ;
-        ; Caveats the user must accept (in the MessageBox below):
-        ;   - Disable Steam auto-update for StarDrive — Steam's depot manifest
-        ;     is vanilla StarDrive 15b (the original 2013 publisher build, NOT
-        ;     BlackBox/Mars), so any Steam sync overwrites BlackBox back to
-        ;     stock 15b without warning.
-        ;   - Never run "Verify Integrity of Game Files" — same depot:
-        ;     restores vanilla 15b. BlackBox isn't on Steam at all.
-        ;   - Steam still reports the title as "StarDrive" in profile/playtime
-        ;     (Steam's DisplayName for AppID 220660 is just "StarDrive");
-        ;     achievements/cloud-save aren't wired (Steamworks DLLs not bundled
-        ;     in 1.60 — see Phase 4 §4.9). Playtime tracking still works because
-        ;     it's process-lifetime monitoring on Steam's side.
-        SetRegView 64
-        ReadRegStr $STEAMDIR HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 220660" "InstallLocation"
-        SetRegView 32
-        StrCmp $STEAMDIR "" SetDefaultPath
-        IfFileExists "$STEAMDIR\${LAUNCHER}" 0 SetDefaultPath
-        MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 \
-            "Steam install of StarDrive detected at:$\r$\n$STEAMDIR$\r$\n$\r$\nInstall ${LINE_NAME} ${PRODUCT_VERSION} there so Steam keeps tracking your playtime?$\r$\n$\r$\nIMPORTANT — Steam's StarDrive depot is vanilla 15b (the original 2013 build, NOT BlackBox). To avoid Steam wiping BlackBox back to stock 15b:$\r$\n  - Disable auto-updates for StarDrive in Steam (Properties -> Updates)$\r$\n  - Never run 'Verify Integrity of Game Files' (it restores vanilla 15b)$\r$\n  - Steam will still report this title as 'StarDrive' in your profile / playtime — Steam doesn't know about BlackBox." \
-            IDYES UseSteamPath IDNO SetDefaultPath
-    UseSteamPath:
-        StrCpy $INSTDIR $STEAMDIR
-        Goto Done
-
-    SetDefaultPath:
-        StrCpy $INSTDIR "C:\Games\StarDrivePlus64"
-    Done:
+        ; a patch is a delta against its own major (3982): the major.minor the install recorded must match the patch's
+        ReadRegStr $PREVVER HKLM ${REGPATH} Version
+        StrCpy $0 $PREVVER 5
+        StrCpy $1 "${PRODUCT_VERSION}" 5
+        StrCmp $0 $1 0 WrongLine
+        ; and so must the installed StarDrive.exe's, which Steam's file check or another installer can replace (4045)
+        ClearErrors
+        GetDLLVersion "$INSTDIR\${LAUNCHER}" $2 $3
+        ${If} ${Errors}
+            StrCpy $4 "unknown"
+        ${Else}
+            IntOp $5 $2 >> 16
+            IntOp $6 $2 & 0xFFFF
+            StrCpy $4 "$5.$6"
+        ${EndIf}
+        StrCmp "$4." $1 Done 0
+        MessageBox MB_OK|MB_ICONSTOP \
+            "This is a patch installer for ${LINE_NAME} ${PRODUCT_VERSION}, but the ${LAUNCHER} in$\r$\n$PREVDIR$\r$\nis version $4, not ${LINE_NAME}'s. A Steam update or file check, or another installer, may have replaced it.$\r$\n$\r$\nPlease install the ${LINE_NAME} major release again; the game then downloads its patches itself."
+        Abort
+      WrongLine:
+        MessageBox MB_OK|MB_ICONSTOP \
+            "This is a patch installer for ${LINE_NAME} ${PRODUCT_VERSION}, but the BlackBox install found at$\r$\n$PREVDIR$\r$\nis version $PREVVER.$\r$\n$\r$\nPlease install the ${LINE_NAME} major release first; the game then downloads its patches itself."
+        Abort
+      NoPrevInstall:
+        ; a patch ships only the files changed since its major, so it needs the major's install
+        MessageBox MB_OK|MB_ICONSTOP \
+            "This is a patch installer for an existing ${LINE_NAME} install, but no BlackBox install was found.$\r$\n$\r$\nPlease install the ${LINE_NAME} major release first; the game then downloads its patches itself."
+        Abort
+      Done:
+    !else
+        ; Saturn goes into Steam's StarDrive folder, the only one Steam starts StarDrive from (4041)
+        Call RequireStarDriveFromSteam
+        Pop $0
+        ${If} $0 == ""
+            ; under Wine the player gives the folder, on the folder page or with /D= for a silent install
+            ${If} ${Silent}
+            ${AndIf} $INSTDIR == ""
+                Abort
+            ${EndIf}
+            StrCpy $ASKFOLDER 1
+            Return
+        ${EndIf}
+        StrCpy $INSTDIR $0
+        ; a Jupiter install in another folder is left as it is (4042)
+        StrCpy $0 ""
+        ReadRegStr $1 HKLM ${JUPITER_REGPATH} InstallPath
+        ${If} $1 != ""
+        ${AndIf} ${FileExists} "$1\${LAUNCHER}"
+            GetFullPathName $1 $1
+            ${If} $1 != $INSTDIR
+                StrCpy $0 "$\r$\n$\r$\nBlackBox Jupiter in $1 is left as it is."
+            ${EndIf}
+        ${EndIf}
+        MessageBox MB_OKCANCEL|MB_ICONINFORMATION \
+            "${LINE_NAME} ${PRODUCT_VERSION} will be installed into Steam's StarDrive folder:$\r$\n$INSTDIR$\r$\n$\r$\nSteam starts StarDrive only from this folder. If Steam updates StarDrive, or you choose 'Verify integrity of game files', Steam puts the original game back: run this installer again to get BlackBox back.$0" \
+            /SD IDOK IDOK InstallHere
+        Abort
+      InstallHere:
+    !endif
 FunctionEnd
+
+; the folder page shows only when Steam's StarDrive folder was not found
+Function FolderPagePre
+    !ifdef IS_PATCH
+        Abort
+    !else
+        ${If} $ASKFOLDER != 1
+            Abort
+        ${EndIf}
+    !endif
+FunctionEnd
+
+Function FolderPageLeave
+    !ifndef IS_PATCH
+        ${IfNot} ${FileExists} "$INSTDIR\${LAUNCHER}"
+            MessageBox MB_YESNO|MB_ICONEXCLAMATION \
+                "This folder has no ${LAUNCHER}, which Steam's StarDrive folder has.$\r$\n$\r$\nInstall ${LINE_NAME} here anyway?" \
+                IDYES InstallAnyway
+            Abort
+          InstallAnyway:
+        ${EndIf}
+    !endif
+FunctionEnd
+
+; deletes another line's install record when it points at the folder Saturn was installed into
+!macro ForgetReplacedInstall regpath
+    ReadRegStr $0 HKLM "${regpath}" InstallPath
+    ${If} $0 != ""
+        GetFullPathName $0 $0
+        ${If} $0 == $INSTDIR
+            DeleteRegKey HKLM "${regpath}"
+        ${EndIf}
+    ${EndIf}
+!macroend
 
 SectionGroup /e "BlackBox"
 
@@ -170,6 +184,11 @@ SectionGroup /e "BlackBox"
         WriteRegStr HKLM ${REGPATH} "Author"       "${PRODUCT_PUBLISHER}"
         WriteRegStr HKLM ${REGPATH} "Version"      "${PRODUCT_VERSION}"
         WriteRegStr HKLM ${REGPATH} "InstallPath"  $INSTDIR
+        !ifndef IS_PATCH
+            ; a Jupiter or Mars install that Saturn replaced is forgotten, so their patches cannot land on Saturn
+            !insertmacro ForgetReplacedInstall ${JUPITER_REGPATH} ; 4043
+            !insertmacro ForgetReplacedInstall ${MARS_REGPATH}    ; 4044
+        !endif
         DetailPrint "*** Compiled by RedFox ***"
         DetailPrint "${PRODUCT_NAME} ${PRODUCT_VERSION}"
         DetailPrint "Initializing Installation"

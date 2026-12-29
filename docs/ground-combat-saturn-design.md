@@ -2079,6 +2079,12 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 4038 | B: the AutoPatcher's elevated copy, started with `--apply-patch`, applies the downloaded patch in `Program.Main` before any game window exists, under a small Windows progress window, and then starts the game again without admin rights, which Steam checks; whatever it finds, a missing or false marker included, it ends by starting the game again, so it never becomes a game that skipped the check; over A, the copy loading the game to its main menu, which ignored input, and applying the patch from there (Gilad, 2026-12-29). |
 | 4039 | Saturn's install check (`SteamCopy.cs`, 3426, with 3429's look for Linux Steam folders under Wine) is removed, as the ownership check (4035) covers it: Saturn under plain Wine without a Windows Steam no longer starts, while Proton and the Steam Deck do (Gilad, 2026-12-29). |
 | 4040 | The AutoPatcher asks for admin rights only when the game cannot write to the folder it patches, in place of whenever that folder's path holds "Program Files": Steam's game folders let every user write, so a Saturn patch in Steam's default library needs no UAC prompt (Gilad, 2026-12-29). |
+| 4041 | Saturn's major installer always installs into Steam's StarDrive folder, found as its Steam check finds StarDrive (Steam's uninstall entry for 220660, then the app manifest in each Steam library), in place of the last BlackBox folder or `C:\Games\StarDrivePlus64`; its folder page shows only under Wine, where the player picks Steam's folder, and its Yes/No prompt becomes an OK/Cancel note that a Steam update or file check puts the original game back until the installer runs again; a patch installer goes where the major recorded, also without the folder page (Gilad, 2026-12-29). |
+| 4042 | A: a Jupiter install in another folder is left as it is, and the installer's note says so; Jupiter has no Steam check and still runs there (Gilad, 2026-12-29). |
+| 4043 | A: Saturn records its install under its own registry key, `HKLM\Software\BlackBoxSaturn`, in place of Jupiter's `Software\StarDrivePlus64` (2991), so Jupiter's installers keep finding Jupiter's copy; when Jupiter was in Steam's folder, Saturn's installer deletes Jupiter's key, so a Jupiter patch installer cannot land on Saturn (Gilad, 2026-12-29). |
+| 4044 | A: Saturn's installer also deletes Mars's key, `HKLM\Software\StarDrive`, when it points at Steam's folder, as Mars's patch installer checks no version and would copy Mars files over Saturn; a Mars install in another folder is left as it is, and the note does not name it (Gilad, 2026-12-29). |
+| 4045 | A: a Saturn patch installer also checks the installed `StarDrive.exe`'s file version and refuses one whose major.minor is not the patch's, as Steam's update or file check, or another line's installer, can replace the game in Steam's folder while Saturn's registry key still says 1.70 (Gilad, 2026-12-29). |
+| 4046 | The major and patch installers lose their finish page's "Run BlackBox" checkbox: started from the admin installer, the game would hand itself to Steam with admin rights, and players start it from Steam (Gilad, 2026-12-29). |
 
 ## How ground combat worked before Saturn
 
@@ -2464,16 +2470,21 @@ against 2 Marines squads and a Bunker, 4 squads win 8/30 and 6 squads 30/30.
   `steam_appid.txt`, so a Saturn started outside Steam is started again by Steam (4037); `game/steam_appid.txt` keeps
   developer runs from it and is left out of the installer. The AutoPatcher's admin copy applies a patch before any
   game starts and then starts the game again, which Steam checks (4038), and admin rights are asked for only where
-  the game cannot write, so a patch in Steam's folder asks for none (4040). The install check is gone (4039). Still
-  to build: the installer always installing there.
+  the game cannot write, so a patch in Steam's folder asks for none (4040). The install check is gone (4039). The
+  installer always installs into Steam's folder, which it finds as its Steam check does, and shows its folder page
+  only under Wine (4041); a Jupiter copy in another folder is left as it is (4042), and Saturn records its install
+  under its own registry key, `HKLM\Software\BlackBoxSaturn`, deleting Jupiter's or Mars's key when it points at
+  Steam's folder (4043, 4044).
 - Saturn's delete list: the full installer empties `Content` before it installs, as Jupiter's did, so a Saturn install
   over Jupiter leaves none of the Content files Saturn deleted, such as the troop attack frames (194 pictures; 3330),
   the Kulrathi Grenadier's and Vulfar Alpha's troop files (phase 4) and the gunboat and destroyer role files (3975).
   Outside Content it deletes the files Jupiter's major shipped that Saturn's no longer does, from the last major's
   `Deploy/Release/Release.txt`, which the major build reads before it writes Saturn's (3983); Jupiter's lists 19 such
   files, old .NET Framework DLLs, `SDSunBurn.dll` and `StarDrive.exe.config` among them. A Saturn patch installer
-  refuses an install whose recorded version is of another line, as a Jupiter install (3982). The major is built from a
-  clean `game` folder, since one with leftover files ships them, as Jupiter's did.
+  reads Saturn's own registry key (4043) and refuses an install whose recorded version is of another line (3982), or
+  whose `StarDrive.exe` is, as after Steam's file check (4045); it has no folder page, and neither installer offers to
+  run the game, which players start from Steam (4046). The major is built from a clean `game` folder, since one with
+  leftover files ships them, as Jupiter's did.
 
 ### Phase 1, the rules
 

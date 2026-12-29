@@ -850,7 +850,9 @@ Versions are as read from the project files on 2026-11-18.
 | Major | Local `Deploy` build | `MakeInstaller.py --major --type=nsis`; uploaded by hand |
 
 The NSIS scripts (`Deploy/BlackBox-Saturn.nsi`, `Deploy/BlackBox-Saturn-Patch.nsi`, both including
-`Deploy/BBInstaller.nsi`) default to `C:\Games\StarDrivePlus64` and record `HKLM\Software\StarDrivePlus64`.
+`Deploy/BBInstaller.nsi`) install into Steam's StarDrive folder, found through `Deploy/SteamCheck.nsh`, and record it in
+`HKLM\Software\BlackBoxSaturn` (Jupiter's line uses `Software\StarDrivePlus64`). The folder page shows only under Wine;
+a patch installer goes to the folder the major recorded.
 
 **Branches**: work collects on a rolling `jupiter-1.60/fixes_NN` branch cut from `main` and merged back
 into `main` with a merge commit. Community PRs target the current fixes branch, not `main` (see the
