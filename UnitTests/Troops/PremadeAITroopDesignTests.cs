@@ -18,7 +18,7 @@ namespace UnitTests.Troops;
 /// trains and refits its squads in that choice, each in its choice of when the squad is done. The player keeps the
 /// automatic design for a body with no default, and sees the premade AI designs in the build list, the Armory and the
 /// shipyard's troop choices once they can be built, and can mark them obsolete (3189). Vanilla's races have theirs in
-/// the game's content (3763-3765, 3774, 3913), every soldier team at half its body's speed or more (3891).
+/// the game's content (3763-3765, 3774, 3913), every soldier and airborne team at half its body's speed or more (3891, 4057).
 /// </summary>
 [TestClass]
 public class PremadeAITroopDesignTests : StarDriveTest
@@ -171,21 +171,25 @@ public class PremadeAITroopDesignTests : StarDriveTest
     }
 
     [TestMethod]
-    public void EachRaceSoldierDesignInTheGamesContentKeepsEveryTeamAtHalfItsBodysSpeed()
+    public void EachRaceSoldierAndAirborneDesignInTheGamesContentKeepsEveryTeamAtHalfItsBodysSpeed()
     {
         FileInfo[] files = ResourceManager.GatherFilesUnified(ResourceManager.AITroopDesignsFolder, "troop", alwaysUnify: true);
-        int soldiers = 0;
+        int soldiers = 0, airborne = 0;
         foreach (FileInfo file in files)
         {
             TroopDesign design = TroopDesign.Parse(file);
             Troop body = ResourceManager.GetTroopTemplate(design.Troop);
-            if (body.IsVehicle)
+            if (!Empire.KeepsLeastSpeed(body))
                 continue;
-            ++soldiers;
-            Assert.IsFalse(ResourceManager.TroopDesignSlowerThan(design, body.UnitSpeed * Empire.LeastSoldierSpeedShare),
-                           $"{design.Name} keeps every team at half its body's speed or more, as the automatic design does (3886, 3891)");
+            if (body.IsAirborne)
+                ++airborne;
+            else
+                ++soldiers;
+            Assert.IsFalse(ResourceManager.TroopDesignSlowerThan(design, body.UnitSpeed * Empire.LeastSpeedShare),
+                           $"{design.Name} keeps every team at half its body's speed or more, as the automatic design does (3886, 3891, 4057)");
         }
         Assert.IsTrue(soldiers > 0, "setup: the races' soldier designs");
+        Assert.IsTrue(airborne > 0, "setup: the races' airborne designs");
     }
 
     [TestMethod]

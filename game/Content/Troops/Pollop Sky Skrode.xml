@@ -31,7 +31,7 @@
   <UnitHP>240</UnitHP>
   <WeaponSlots>2</WeaponSlots>
   <UnitDrawSize>1.5</UnitDrawSize>
-  <UnitSpeed>30</UnitSpeed>
+  <UnitSpeed>25</UnitSpeed>
   <HardAttack>50</HardAttack>
   <SoftAttack>40</SoftAttack>
   <TargetType>Hard</TargetType>

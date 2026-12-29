@@ -552,14 +552,17 @@ namespace Ship_Game
             };
         }
 
-        public const float LeastSoldierSpeedShare = 0.5f;
+        public const float LeastSpeedShare = 0.5f;
+
+        // soldiers and airborne vehicles keep LeastSpeedShare of their body's speed, a ground vehicle may lose more (3886, 4058)
+        public static bool KeepsLeastSpeed(Troop body) => !body.IsVehicle || body.IsAirborne;
 
         static bool TooSlow(Troop body, float speed)
-            => body.UnitSpeed > 0f && (!(speed > 0f) || !body.IsVehicle && speed < body.UnitSpeed * LeastSoldierSpeedShare);
+            => body.UnitSpeed > 0f && (!(speed > 0f) || KeepsLeastSpeed(body) && speed < body.UnitSpeed * LeastSpeedShare);
 
         static bool TooSlow(Troop body, TroopDesign design)
             => ResourceManager.TroopDesignCannotMove(design)
-            || body.UnitSpeed > 0f && !body.IsVehicle && ResourceManager.TroopDesignSlowerThan(design, body.UnitSpeed * LeastSoldierSpeedShare);
+            || body.UnitSpeed > 0f && KeepsLeastSpeed(body) && ResourceManager.TroopDesignSlowerThan(design, body.UnitSpeed * LeastSpeedShare);
 
         static float SpeedOn(Troop body, IWeaponTemplate w) => WeaponTemplate.GroundSpeedOn(w, body.IsAirborne);
 

@@ -27,7 +27,7 @@
   <UnitHP>240</UnitHP>
   <WeaponSlots>3</WeaponSlots>
   <UnitDrawSize>1.5</UnitDrawSize>
-  <UnitSpeed>40</UnitSpeed>
+  <UnitSpeed>25</UnitSpeed>
   <Movement>2</Movement>
   <MaintenanceCost>1</MaintenanceCost>
   <Range>1</Range>

@@ -329,7 +329,7 @@ public class GroundSpeedTests : StarDriveTest
         Assert.AreNotEqual(Heavy, design.WeaponOf(0), "the strongest weapon would stop the soldier, so it carries another (3237, 3244)");
         Assert.AreEqual("Flak Vest", ArmorWornBy(design, 0), "the strongest armor would stop him too, so he wears the next");
 
-        float each = 0.6f * (MarineBody.UnitSpeed + Weapon(design.WeaponOf(0)).GroundSpeed - MarineBody.UnitSpeed * Empire.LeastSoldierSpeedShare);
+        float each = 0.6f * (MarineBody.UnitSpeed + Weapon(design.WeaponOf(0)).GroundSpeed - MarineBody.UnitSpeed * Empire.LeastSpeedShare);
         ResourceManager.AddGroundGearForTesting(new GroundGear
         {
             UID = LastStraw, GroundMount = GroundMount.Infantry, ShieldPowerMax = 150f, ShieldRechargeDelay = 4f, GroundSpeed = -each,
