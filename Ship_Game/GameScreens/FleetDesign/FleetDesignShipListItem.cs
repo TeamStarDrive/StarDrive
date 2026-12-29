@@ -23,14 +23,14 @@ namespace Ship_Game
         {
             Screen = screen;
             Ship = ship;
-            Role = Localizer.GetRole(ship.ShipData.Role, screen.Player);
+            Role = Localizer.GetRole(ship.ShipData, screen.Player);
         }
 
         public FleetDesignShipListItem(FleetDesignScreen screen, IShipDesign design)
         {
             Screen = screen;
             Design = design;
-            Role = Localizer.GetRole(design.Role, screen.Player);
+            Role = Localizer.GetRole(design, screen.Player);
         }
 
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)

@@ -112,10 +112,10 @@ namespace Ship_Game
 
             if (AsyncUniverse.IsComplete)
             {
-                cursor.Y -= Fonts.Pirulen16.LineSpacing + 10f;
+                cursor.Y -= Fonts.Orbitron16.LineSpacing + 10f;
                 string begin = Localizer.Token(GameText.ClickToContinue);
-                cursor.X = ScreenCenter.X - Fonts.Pirulen16.MeasureString(begin).X / 2f;
-                batch.DrawString(Fonts.Pirulen16, begin, cursor, CurrentFlashColor);
+                cursor.X = ScreenCenter.X - Fonts.Orbitron16.MeasureString(begin).X / 2f;
+                batch.DrawString(Fonts.Orbitron16, begin, cursor, CurrentFlashColor);
             }
             batch.SafeEnd();
         }

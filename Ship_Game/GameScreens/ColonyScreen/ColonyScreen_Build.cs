@@ -154,7 +154,7 @@ namespace Ship_Game
 
             foreach (IShipDesign ship in buildableShips)
             {
-                string name = Localizer.GetRole(ship.Role, P.Owner);
+                string name = Localizer.GetRole(ship, P.Owner);
                 if (!categoryMap.TryGetValue(name, out ShipCategory c))
                 {
                     c = new(){ Name = name, Size = ship.SurfaceArea };

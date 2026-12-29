@@ -214,7 +214,7 @@ namespace Ship_Game.Ships
             ShipNameArea.Draw(batch, elapsed);
 
             //Added by McShooterz:
-            string longName = s.Name + " - " + Localizer.GetRole(s.DesignRole, s.Loyalty);
+            string longName = s.Name + " - " + Localizer.GetRole(s.BaseHull, s.DesignRole, s.Loyalty);
             if (s.ShipData.ShipCategory != ShipCategory.Unclassified)
                 longName += " - "+s.ShipData.ShipCategory;
 

@@ -196,6 +196,12 @@ namespace Ship_Game
         }
 
         public static string GetRole(RoleName role, Empire owner) => GetRole(role, owner.data.Traits.ShipType);
+
+        // a design or ship on a habitat hull reads as a habitat
+        public static string GetRole(IShipDesign design, Empire owner) => GetRole(design.BaseHull, design.Role, owner);
+        public static string GetRole(ShipHull hull, RoleName role, Empire owner)
+            => hull is { IsHabitatHull: true } ? Token(GameText.HabitatRole) : GetRole(role, owner);
+
         public static string GetRole(RoleName role, string shipType)
         {
             LocalizedText name = ShipRole.GetRoleName(role, shipType);

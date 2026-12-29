@@ -112,9 +112,9 @@ namespace Ship_Game
             var PlanetInfoRect = new Rectangle((int)ERect.X + 22, (int)(ERect.Y + ERect.H), (int)(ScreenWidth * 0.3f), (int)(ScreenHeight - ERect.Y - ERect.H - 22));
             int iconSize = PlanetInfoRect.X + PlanetInfoRect.Height - (int)((PlanetInfoRect.X + PlanetInfoRect.Height) * 0.4f);
             var PlanetIconRect = new Rectangle(PlanetInfoRect.X + 10, PlanetInfoRect.Y + PlanetInfoRect.Height / 2 - iconSize / 2, iconSize, iconSize);
-            var nameCursor = new Vector2(PlanetIconRect.X + PlanetIconRect.Width / 2 - Fonts.Pirulen16.MeasureString(SelectedPlanet.Name).X / 2f, PlanetInfoRect.Y + 15);
+            var nameCursor = new Vector2(PlanetIconRect.X + PlanetIconRect.Width / 2 - Fonts.Orbitron16.MeasureString(SelectedPlanet.Name).X / 2f, PlanetInfoRect.Y + 15);
             batch.Draw(SelectedPlanet.PlanetTexture, PlanetIconRect, White);
-            batch.DrawString(Fonts.Pirulen16, SelectedPlanet.Name, nameCursor, White);
+            batch.DrawString(Fonts.Orbitron16, SelectedPlanet.Name, nameCursor, White);
             
             var PNameCursor = new Vector2(PlanetIconRect.X + PlanetIconRect.Width + 5, nameCursor.Y + 20f);
             var InfoCursor = new Vector2(PNameCursor.X + 80f, PNameCursor.Y);
@@ -268,8 +268,8 @@ namespace Ship_Game
 
             batch.DrawRectangle(ColoniesList.ItemsHousing, lineColor); // items housing border
 
-            var pos = new Vector2(ScreenWidth - Fonts.Pirulen16.TextWidth("Paused") - 13f, 44f);
-            batch.DrawString(Fonts.Pirulen16, "Paused", pos, White);
+            var pos = new Vector2(ScreenWidth - Fonts.Orbitron16.TextWidth("Paused") - 13f, 44f);
+            batch.DrawString(Fonts.Orbitron16, "Paused", pos, White);
             batch.SafeEnd();
         }
 

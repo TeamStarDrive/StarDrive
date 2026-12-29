@@ -120,7 +120,7 @@ namespace Ship_Game.GameScreens.MainMenu
             }
 
             string longest = new []{starDrive,blackBox,modTitle}.FindMax(s => s.Length);
-            int offset = Math.Max(300, Fonts.Pirulen12.TextWidth(longest).RoundUpToMultipleOf(10) + 10);
+            int offset = Math.Max(300, Fonts.Orbitron12.TextWidth(longest).RoundUpToMultipleOf(10) + 10);
             VersionArea.Add(new VersionLabel(this, offset, ScreenHeight - 90, starDrive) { Name = "bb_ver_title"});
             VersionArea.Add(new VersionLabel(this, offset, ScreenHeight - 64, blackBox) { Name = "bb_ver_number" });
             if (modTitle.NotEmpty())

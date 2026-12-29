@@ -103,7 +103,7 @@ public class FleetButton : UIPanel
 
     void DrawFleetKey(SpriteBatch batch, bool isSelected, in RectF r)
     {
-        Font font = isSelected ? Fonts.Pirulen16 : Fonts.Pirulen12;
+        Font font = isSelected ? Fonts.Orbitron16 : Fonts.Orbitron12;
         Color color = isSelected ? Color.White : Color.Orange;
         Vector2 keyPos = isSelected ? new(r.X + 4, r.Y + 2) : new(r.X + 4, r.Y + 4);
 

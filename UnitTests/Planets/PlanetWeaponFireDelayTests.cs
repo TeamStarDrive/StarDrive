@@ -49,9 +49,11 @@ namespace UnitTests.Planets
         }
 
         // an enemy ship next to the planet, which the planet's system knows about; the guns hold fire meanwhile
-        Ship EnemyNextToPlanet()
+        Ship EnemyNextToPlanet() => EnemyAt(P.Radius + 2000f);
+
+        Ship EnemyAt(float distance)
         {
-            Ship enemy = SpawnShip(EnemyShip, Enemy, P.Position + new Vector2(P.Radius + 2000f, 0f));
+            Ship enemy = SpawnShip(EnemyShip, Enemy, P.Position + new Vector2(distance, 0f));
             foreach (Building b in P.Buildings)
                 b.WeaponTimer = 1000f;
             RunSimWhile((simTimeout: 1.5, fatal: false));
@@ -229,6 +231,30 @@ namespace UnitTests.Planets
             {
                 tech.Damage = techDamage;
                 Player.data.ShieldPenBonusChance = piercing;
+            }
+        }
+
+        [TestMethod]
+        public void AGunFiresAsFarAsItsOwnersRangeTechnologiesCarryItsShots()
+        {
+            SetLevel(1);
+            Building gun = PlaceGun(ResourceManager.BuildingsDict.Values.First(b => b.Weapon == "PlanetAC"));
+            Ship enemy = EnemyAt(gun.SpaceRange * 1.25f);
+            Assert.IsTrue(enemy.Position.InRadius(P.Position, P.SensorRange), "setup: the planet sees the enemy");
+            WeaponTagModifier tech = Player.data.WeaponTags[gun.TheWeapon.ActiveWeaponTags[0]];
+            float techRange = tech.Range;
+            try
+            {
+                tech.Range = 0f;
+                Assert.AreEqual(0, FireFor(gun, 0.1f, 60).Cycles, "setup: beyond its base range the gun holds fire");
+
+                tech.Range = 0.5f;
+                Assert.IsFalse(enemy.Position.InRadius(P.Position, gun.SpaceRange), "setup: the enemy is beyond the base range");
+                Assert.AreEqual(1, FireFor(gun, 0.1f, 60).Cycles, $"{gun.Name} does not fire at a ship its owner's range technology puts in reach");
+            }
+            finally
+            {
+                tech.Range = techRange;
             }
         }
 

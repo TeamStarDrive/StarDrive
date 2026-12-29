@@ -204,6 +204,17 @@ namespace Ship_Game
             }
         }
 
+        // its weapon's range with the owner's range bonuses
+        public float ActualSpaceRange(Empire owner)
+        {
+            if (TheWeapon == null || owner == null)
+                return SpaceRange;
+            float range = SpaceRange;
+            foreach (WeaponTag tag in TheWeapon.ActiveWeaponTags)
+                range += owner.data.WeaponTags[tag].Range * SpaceRange;
+            return range;
+        }
+
         public int GroundWeaponSlots;
         public string DefaultGroundWeapon;
         public string ZoomedPicture;
@@ -453,7 +464,8 @@ namespace Ship_Game
             if (canFireWeapon || canLaunchShips)
             {
                 // this scan is pretty expensive
-                float range = canFireWeapon && canLaunchShips ? SpaceRange.LowerBound(20000) : SpaceRange;
+                float spaceRange = ActualSpaceRange(p.Owner);
+                float range = canFireWeapon && canLaunchShips ? spaceRange.LowerBound(20000) : spaceRange;
                 Ship target = p.ScanForSpaceCombatTargets(TheWeapon, range, canLaunchShips);
                 if (target != null)
                 {
@@ -490,7 +502,7 @@ namespace Ship_Game
                 return;
 
             if (SalvoTarget is not { Active: true, Dying: false } || !p.Owner.IsEmpireAttackable(SalvoTarget.Loyalty)
-                || !SalvoTarget.Position.InRadius(p.Position, SpaceRange))
+                || !SalvoTarget.Position.InRadius(p.Position, ActualSpaceRange(p.Owner)))
             {
                 EndSalvo();
                 return;

@@ -757,8 +757,7 @@ namespace Ship_Game.Ships
         }
 
         // the role shown in the shipyard's hull and design lists
-        public string RoleText(Empire player)
-            => IsHabitatHull ? Localizer.Token(GameText.HabitatRole) : Localizer.GetRole(Role, player);
+        public string RoleText(Empire player) => Localizer.GetRole(this, Role, player);
 
         public ShipHull(string filePath) : this(new FileInfo(filePath))
         {

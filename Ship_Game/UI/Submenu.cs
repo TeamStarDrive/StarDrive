@@ -43,7 +43,7 @@ public class Submenu : UIPanel
     // nine-slice helper for the submenu border
     NineSliceSprite N;
 
-    readonly Graphics.Font Font = Fonts.Pirulen12;
+    readonly Graphics.Font Font = Fonts.Orbitron12;
     readonly SubmenuStyle Style;
 
     // If set, draws a background element before the Submenu itself is drawn

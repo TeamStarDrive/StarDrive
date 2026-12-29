@@ -48,7 +48,7 @@ namespace Ship_Game
                 var s = stats.AddSplit(new UILabel(title), new UILabel(getText));
                 s.Split = Background.ClientArea.W / 2;
             }
-            stats.Add(new UILabel("Fleet Statistics", Fonts.Pirulen16));
+            stats.Add(new UILabel("Fleet Statistics", Fonts.Orbitron16));
             AddStatLabel("# Ships in Design:", _ => F.DataNodes.Count.ToString());
             AddStatLabel("# Active Ships:", _ => GetNumActiveShips().ToString());
             AddStatLabel("# Building Ships:", _ => GetNumBeingBuilt().ToString());
@@ -57,7 +57,7 @@ namespace Ship_Game
 
             // OwnedShips: Only visible when we have slots to fill
             OwnedShips = main.Add(new UIList(new(main.Width, 20), ListLayoutStyle.ResizeList));
-            OwnedShips.Add(new UILabel("Owned Ships", Fonts.Pirulen16));
+            OwnedShips.Add(new UILabel("Owned Ships", Fonts.Orbitron16));
             OwnedShips.Add(new UILabel(_ => GetNumThatFitText()));
             AssignNow = OwnedShips.Add(new BlueButton("Assign Now")
             {
@@ -65,7 +65,7 @@ namespace Ship_Game
             });
 
             BuildNewShips = main.Add(new UIList(new(main.Width, 20), ListLayoutStyle.ResizeList));
-            BuildNewShips.Add(new UILabel("Build New Ships", Fonts.Pirulen16));
+            BuildNewShips.Add(new UILabel("Build New Ships", Fonts.Orbitron16));
             BuildNewShips.Add(new UILabel(_ => GetSlotsToFillText()));
             BuildNewShips.Add(new BlueButton("Build Now")
             {
@@ -79,7 +79,7 @@ namespace Ship_Game
 
             // NoRequisitionNeeded: Only visible when all slots are filled
             NoRequisitionNeeded = main.Add(new UIList(new(main.Width, 20), ListLayoutStyle.ResizeList));
-            NoRequisitionNeeded.Add(new UILabel("No Requisition Needed", Fonts.Pirulen16, Colors.Cream));
+            NoRequisitionNeeded.Add(new UILabel("No Requisition Needed", Fonts.Orbitron16, Colors.Cream));
             NoRequisitionNeeded.Add(new UILabel(_ => GetFullStrengthText()) { Color = Colors.Cream });
 
             main.Add(new UICheckBox(() => F.AutoRequisition, Fonts.Arial12Bold,

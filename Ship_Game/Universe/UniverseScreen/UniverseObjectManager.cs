@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using SDUtils;
+using Ship_Game.AI;
 using Ship_Game.Gameplay;
 using Ship_Game.Ships;
 using Ship_Game.Spatial;
@@ -179,6 +180,8 @@ namespace Ship_Game
                 Touchdowns.Clear();
             lock (FleetHeals)
                 FleetHeals.Clear();
+            lock (Settlings)
+                Settlings.Clear();
 
             Spatial.Clear();
         }
@@ -243,6 +246,7 @@ namespace Ship_Game
                 // now that we have a complete view of the universe
                 // allow ships to make decisions
                 UpdateAllShipAI(timeStep);
+                SettleQueuedColonies();
             }
 
             UpdateVisibleObjects();
@@ -491,6 +495,34 @@ namespace Ship_Game
                 {
                     FleetHeals.Clear();
                 }
+            }
+        }
+
+        // colony ships at their planet, queued from the parallel ship AI
+        readonly Array<(Ship Ship, ShipAI.ShipGoal Goal)> Settlings = new();
+        static readonly IComparer<(Ship Ship, ShipAI.ShipGoal Goal)> BySettlerId =
+            Comparer<(Ship Ship, ShipAI.ShipGoal Goal)>.Create((a, b) => a.Ship.Id.CompareTo(b.Ship.Id));
+
+        public void QueueSettling(Ship colonyShip, ShipAI.ShipGoal goal)
+        {
+            lock (Settlings)
+                Settlings.Add((colonyShip, goal));
+        }
+
+        void SettleQueuedColonies()
+        {
+            if (Settlings.IsEmpty)
+                return;
+            try
+            {
+                if (Settlings.Count > 1) // in ship order
+                    Settlings.Sort(BySettlerId);
+                for (int i = 0; i < Settlings.Count; ++i)
+                    Settlings[i].Ship.AI.Settle(Settlings[i].Goal);
+            }
+            finally
+            {
+                Settlings.Clear();
             }
         }
 

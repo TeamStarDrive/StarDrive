@@ -59,7 +59,7 @@ namespace Ship_Game
             {
                 Screen = screen;
                 Design = design;
-                Role = Localizer.GetRole(design.Role, screen.Player);
+                Role = Localizer.GetRole(design, screen.Player);
             }
             public override void Draw(SpriteBatch batch, DrawTimes elapsed)
             {

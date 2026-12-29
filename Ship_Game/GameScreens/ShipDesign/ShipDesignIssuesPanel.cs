@@ -56,8 +56,8 @@ namespace Ship_Game.GameScreens.ShipDesign
 
             var btn = Add(new UIButton(ButtonStyle.Text, LocalizedText.None));
             btn.Pos = new Vector2(Rect.X, Rect.Y);
-            btn.RichText.AddText(firstLetter, Fonts.Pirulen20);
-            btn.RichText.AddText(remaining, Fonts.Pirulen16);
+            btn.RichText.AddText(firstLetter, Fonts.Orbitron20);
+            btn.RichText.AddText(remaining, Fonts.Orbitron16);
             btn.DefaultTextColor = btn.PressTextColor = Color.Green;
             btn.HoverTextColor = Color.White;
             btn.TextShadows = true;

@@ -1,10 +1,13 @@
 <#
 .SYNOPSIS
   Rebuilds the sharper _1p25x/_1p5x/_2x/_3x fonts for UI Scale (game/Content/Fonts/*_1p25x.xnb, *_1p5x.xnb, *_2x.xnb,
-  *_3x.xnb) from their .spritefont files.
+  *_3x.xnb) and the 1x Orbitron fonts from their .spritefont files.
 
 .DESCRIPTION
-  The original 1x fonts were baked by XNA 3.1 and are never rebuilt. The _1p25x/_1p5x/_2x/_3x fonts are baked with
+  The original 1x fonts were baked by XNA 3.1 and are never rebuilt. Orbitron12, Orbitron16 and Orbitron20, which
+  replaced Pirulen, are baked here at 1x too, every lowercase letter drawn as its capital, as Pirulen has capitals only,
+  and without GDI+'s grid fitting, whose hinting crowds and thickens their letters at 12 pixels.
+  They and the _1p25x/_1p5x/_2x/_3x fonts are baked with
   XnaStyleFontProcessor (Tools/XnaStyleFontProcessor), which draws text through GDI+ as XNA 3.1 did, so they
   look like the originals; MonoGame's own font processor draws letters visibly differently.
 
@@ -15,7 +18,7 @@
   Only these fonts, e.g. -Fonts Arial12Bold,Tahoma10. Default: all.
 
 .PARAMETER Scales
-  Only these bakes, e.g. -Scales 1p5x. Default: all (1p25x, 1p5x, 2x, 3x).
+  Only these bakes, e.g. -Scales 1p5x. Default: all (1x for the Orbitron fonts, 1p25x, 1p5x, 2x, 3x).
 
 .EXAMPLE
   pwsh Tools/BakeFonts.ps1
@@ -40,23 +43,38 @@ if (-not (Test-Path $mgcb)) {
 }
 
 $bake = '_(\d|1p25|1p5)x$'
-$sources = Get-ChildItem $fontDir -Filter '*x.spritefont' | Where-Object { $_.BaseName -match $bake } |
-    Where-Object { -not $Fonts -or ($Fonts -contains ($_.BaseName -replace $bake, '')) } |
-    Where-Object { -not $Scales -or ($Scales -contains ($_.BaseName -split '_')[-1]) }
-if (-not $sources) { throw "No _1p25x/_1p5x/_2x/_3x .spritefont files match '$Fonts' '$Scales'" }
+function FontOf($name) { $name -replace $bake, '' }
+function ScaleOf($name) { if ($name -match $bake) { ($name -split '_')[-1] } else { '1x' } }
+
+# the 1x fonts baked here; the other 1x fonts are the original XNA 3.1 bakes
+$oneX = 'Orbitron12', 'Orbitron16', 'Orbitron20'
+# fonts drawn at every scale with their lowercase letters as capitals and without grid fitting
+$allCaps = 'Orbitron12', 'Orbitron16', 'Orbitron20'
+
+$sources = Get-ChildItem $fontDir -Filter '*.spritefont' |
+    Where-Object { $_.BaseName -match $bake -or $oneX -contains $_.BaseName } |
+    Where-Object { -not $Fonts -or ($Fonts -contains (FontOf $_.BaseName)) } |
+    Where-Object { -not $Scales -or ($Scales -contains (ScaleOf $_.BaseName)) }
+if (-not $sources) { throw "No .spritefont files to bake match '$Fonts' '$Scales'" }
 
 # bakes whose letters are drawn with their strokes widened by half a pixel
 $widened = 'Arial8Bold_1p25x', 'Arial10_1p25x', 'Arial12_1p25x', 'Tahoma10_1p25x', 'Tahoma11_1p25x', 'Verdana10_1p25x', 'Verdana12_1p25x'
 
 $out = Join-Path $work 'out'
-Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
-$mgcbArgs = @("/outputDir:$out", "/intermediateDir:$(Join-Path $work 'obj')", '/platform:Windows',
+$obj = Join-Path $work 'obj'
+Remove-Item $out, $obj -Recurse -Force -ErrorAction SilentlyContinue
+$mgcbArgs = @("/outputDir:$out", "/intermediateDir:$obj", '/platform:Windows',
               '/profile:Reach', '/compress:True', "/reference:$processor", '/rebuild',
               '/importer:FontDescriptionImporter', '/processor:XnaStyleFontProcessor')
-$mgcbArgs += '/processorParam:Widen=0'
-$mgcbArgs += $sources | Where-Object { $widened -notcontains $_.BaseName } | ForEach-Object { '/build:' + $_.Name }
-$mgcbArgs += '/processorParam:Widen=0.5'
-$mgcbArgs += $sources | Where-Object { $widened -contains $_.BaseName } | ForEach-Object { '/build:' + $_.Name }
+$capitals = $sources | Where-Object { $allCaps -contains (FontOf $_.BaseName) }
+$plain    = $sources | Where-Object { $allCaps -notcontains (FontOf $_.BaseName) -and $widened -notcontains $_.BaseName }
+$wide     = $sources | Where-Object { $allCaps -notcontains (FontOf $_.BaseName) -and $widened -contains $_.BaseName }
+$mgcbArgs += '/processorParam:Widen=0', '/processorParam:AllCaps=False', '/processorParam:GridFit=True'
+$mgcbArgs += $plain | ForEach-Object { '/build:' + $_.Name }
+$mgcbArgs += '/processorParam:AllCaps=True', '/processorParam:GridFit=False'
+$mgcbArgs += $capitals | ForEach-Object { '/build:' + $_.Name }
+$mgcbArgs += '/processorParam:AllCaps=False', '/processorParam:GridFit=True', '/processorParam:Widen=0.5'
+$mgcbArgs += $wide | ForEach-Object { '/build:' + $_.Name }
 Push-Location $fontDir
 try {
     & $mgcb @mgcbArgs

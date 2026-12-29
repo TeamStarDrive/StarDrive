@@ -1,0 +1,40 @@
+﻿<?xml version="1.0"?>
+<ShipModule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+
+  <Cost>10</Cost>
+  <!-- Tech Level -->
+  <TechLevel>0</TechLevel>
+  <TechBranch>Power</TechBranch>
+  
+  <!-- common traits shared by all ship modules -->
+  <XSize>1</XSize>
+  <YSize>1</YSize>
+  <ModuleType>PowerPlant</ModuleType>
+  <ModuleCategory>engine</ModuleCategory>
+  <Name>Nuclear Reactor</Name>
+  <Restrictions>I</Restrictions>
+  <UID>TEST_CategoryReactor</UID> 
+  <Version>2</Version>
+
+  <TexturePath>Textures/transparent</TexturePath>
+  <IconTexturePath>Modules/NuclearReactorSmall</IconTexturePath>
+  <Mass>7</Mass>
+  <HealthMax>200</HealthMax>
+  
+  <Description>Power Plants are the beating hearts of spaceships.  This basic fission model provides a moderate level of power output and power storage. Explodes when destroyed.
+  </Description>
+  
+  
+  <PowerDraw>0</PowerDraw>
+
+  <NameIndex>1004</NameIndex>
+  <DescriptionIndex>1005</DescriptionIndex>
+
+  <!-- for PowerPlant Items -->
+  <ExplosionDamage>2500</ExplosionDamage>
+  <ExplosionRadius>16</ExplosionRadius> 
+  <PowerFlowMax>47</PowerFlowMax>
+  <PowerStoreMax>10</PowerStoreMax>
+  <PowerRadius>1</PowerRadius>
+
+</ShipModule>

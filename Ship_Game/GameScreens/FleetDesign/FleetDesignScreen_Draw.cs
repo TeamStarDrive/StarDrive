@@ -310,12 +310,12 @@ namespace Ship_Game
                 if (ShowTargetingPanels)
                 {
                     cursor.Y = OperationsRect.Y + 10;
-                    batch.DrawString(Fonts.Pirulen12, "Movement Orders", cursor, Colors.Cream);
+                    batch.DrawString(Fonts.Orbitron12, "Movement Orders", cursor, Colors.Cream);
 
                     OperationsSelector = new Selector(OperationsRect, new Color(0, 0, 0, 180));
                     OperationsSelector.Draw(batch, elapsed);
                     cursor = new Vector2(OperationsRect.X + 20, OperationsRect.Y + 10);
-                    batch.DrawString(Fonts.Pirulen12, "Target Selection", cursor, Colors.Cream);
+                    batch.DrawString(Fonts.Orbitron12, "Target Selection", cursor, Colors.Cream);
                     SliderArmor.Draw(batch);
                     SliderAssist.Draw(batch);
                     SliderDefend.Draw(batch);
@@ -325,7 +325,7 @@ namespace Ship_Game
                     PrioritySelector = new Selector(PrioritiesRect, new Color(0, 0, 0, 180));
                     PrioritySelector.Draw(batch, elapsed);
                     cursor = new Vector2(PrioritiesRect.X + 20, PrioritiesRect.Y + 10);
-                    batch.DrawString(Fonts.Pirulen12, "Priorities", cursor, Colors.Cream);
+                    batch.DrawString(Fonts.Orbitron12, "Priorities", cursor, Colors.Cream);
                     OperationalRadius.Draw(batch, elapsed);
                     SliderSize.Draw(ScreenManager);
                 }
@@ -341,12 +341,12 @@ namespace Ship_Game
                 if (ShowTargetingPanels)
                 {
                     cursor.Y = OperationsRect.Y + 10;
-                    batch.DrawString(Fonts.Pirulen12, "Group Movement Orders", cursor, Colors.Cream);
+                    batch.DrawString(Fonts.Orbitron12, "Group Movement Orders", cursor, Colors.Cream);
 
                     OperationsSelector = new Selector(OperationsRect, new Color(0, 0, 0, 180));
                     OperationsSelector.Draw(batch, elapsed);
                     cursor = new Vector2(OperationsRect.X + 20, OperationsRect.Y + 10);
-                    batch.DrawString(Fonts.Pirulen12, "Group Target Selection", cursor, Colors.Cream);
+                    batch.DrawString(Fonts.Orbitron12, "Group Target Selection", cursor, Colors.Cream);
                     SliderArmor.Draw(batch);
                     SliderAssist.Draw(batch);
                     SliderDefend.Draw(batch);
@@ -356,7 +356,7 @@ namespace Ship_Game
                     PrioritySelector = new Selector(PrioritiesRect, new Color(0, 0, 0, 180));
                     PrioritySelector.Draw(batch, elapsed);
                     cursor = new Vector2(PrioritiesRect.X + 20, PrioritiesRect.Y + 10);
-                    batch.DrawString(Fonts.Pirulen12, "Group Priorities", cursor, Colors.Cream);
+                    batch.DrawString(Fonts.Orbitron12, "Group Priorities", cursor, Colors.Cream);
                     OperationalRadius.Draw(batch, elapsed);
                     SliderSize.Draw(ScreenManager);
                 }
@@ -377,13 +377,13 @@ namespace Ship_Game
 
                 cursor1.Y += (Fonts.Arial20Bold.LineSpacing + 10);
                 cursor1 += new Vector2(50f, 30f);
-                batch.DrawString(Fonts.Pirulen12, "Fleet Icon", cursor1, Colors.Cream);
-                var iconR = new RectF(cursor1.X + 12, cursor1.Y + Fonts.Pirulen12.LineSpacing + 5, 64, 64);
+                batch.DrawString(Fonts.Orbitron12, "Fleet Icon", cursor1, Colors.Cream);
+                var iconR = new RectF(cursor1.X + 12, cursor1.Y + Fonts.Orbitron12.LineSpacing + 5, 64, 64);
                 batch.Draw(f.Icon, iconR, f.Owner.EmpireColor);
                 PrioritySelector = new Selector(FleetOverviewRect, new Color(0, 0, 0, 180));
                 PrioritySelector.Draw(batch, elapsed);
                 cursor1 = new Vector2(FleetOverviewRect.X + 20, FleetOverviewRect.Y + 10);
-                batch.DrawString(Fonts.Pirulen12, "Fleet Design Overview", cursor1, Colors.Cream);
+                batch.DrawString(Fonts.Orbitron12, "Fleet Design Overview", cursor1, Colors.Cream);
 
                 RequisitionForces.Visible = true;
                 SaveDesign.Visible = true;

@@ -38,7 +38,7 @@ namespace Ship_Game.GameScreens.DiplomacyScreen
             List = base.Add(new ScrollList<ItemToOffer>(list));
 
             GameText title = empire.isPlayer ? GameText.WeHave : GameText.TheyHave;
-            base.Add(new UILabel(new Vector2(rect.X + 26, rect.Y + 14), title, Fonts.Pirulen12));
+            base.Add(new UILabel(new Vector2(rect.X + 26, rect.Y + 14), title, Fonts.Orbitron12));
         }
 
         public void StartNegotiation(DiplomacyOffersComponent theirs, Offer ourOffer, Offer theirOffer)

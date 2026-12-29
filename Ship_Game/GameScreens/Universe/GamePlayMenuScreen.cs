@@ -40,11 +40,11 @@ public sealed class GamePlayMenuScreen : GameScreen
         Vector2 c = ScreenCenter;
         var menu = Add(new Menu2(new RectF(c.X - 100, c.Y - 150, 200, 330)));
 
-        SavingText = Add(new UILabel(GameText.Saving, Fonts.Pirulen16, Color.White));
+        SavingText = Add(new UILabel(GameText.Saving, Fonts.Orbitron16, Color.White));
         SavingText.Visible = false;
         SavingText.TextAlign = TextAlign.Center;
         SavingText.Pos = new Vector2(c.X - SavingText.Size.X*0.5f, 
-            50 + Fonts.Pirulen16.LineSpacing * 2);
+            50 + Fonts.Orbitron16.LineSpacing * 2);
 
         var padding = new Vector2(2f, 12f);
         float buttonWidth = UIButton.StyleTexture().Width;

@@ -92,7 +92,7 @@ public sealed class DerelictInfoUIElement : UIElement
         Empire owner = d.Owner;
         batch.Draw(ResourceManager.Texture("SelectionBox/unitselmenu_main"), ElementRect, Color.White);
         batch.DrawString(Fonts.Arial14Bold, design.Name, new Vector2(ElementRect.X + 30, ElementRect.Y + 63), tColor);
-        string kind = $"{Localizer.Token(GameText.Derelict)} - {Localizer.GetRole(design.Role, owner)}";
+        string kind = $"{Localizer.Token(GameText.Derelict)} - {Localizer.GetRole(design, owner)}";
         batch.DrawString(Fonts.Visitor10, kind, new Vector2(ElementRect.X + 30, ElementRect.Y + 79), Color.Orange);
 
         ShipHull hull = design.BaseHull;
