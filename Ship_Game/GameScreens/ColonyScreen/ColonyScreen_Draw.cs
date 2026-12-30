@@ -572,27 +572,31 @@ namespace Ship_Game
             batch.SafeEnd();
             RenderStates.EnableScissorTest(batch.GraphicsDevice, area);
             batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled);
-
-            switch (DetailInfo)
+            try
             {
-                case Building buildableBuilding: // BuildList building
-                    DrawHoveredBuildListBuildingInfo(batch, ref bCursor, buildableBuilding);
-                    break;
-                case Troop buildableTroop: // BuildList troop
-                    DrawHoveredBuildListTroopInfo(batch, ref bCursor, buildableTroop);
-                    break;
-                // for null or string case, we always draw entire colony descr
-                case null: case string _:
-                    DrawColonyDescription(ref bCursor);
-                    break;
-                case PlanetGridSquare pgs: // hovering over a PlanetGridSquare
-                    DrawHoveredPGSInfo(batch, ref bCursor, pgs);
-                    break;
+                switch (DetailInfo)
+                {
+                    case Building buildableBuilding: // BuildList building
+                        DrawHoveredBuildListBuildingInfo(batch, ref bCursor, buildableBuilding);
+                        break;
+                    case Troop buildableTroop: // BuildList troop
+                        DrawHoveredBuildListTroopInfo(batch, ref bCursor, buildableTroop);
+                        break;
+                    // for null or string case, we always draw entire colony descr
+                    case null: case string _:
+                        DrawColonyDescription(ref bCursor);
+                        break;
+                    case PlanetGridSquare pgs: // hovering over a PlanetGridSquare
+                        DrawHoveredPGSInfo(batch, ref bCursor, pgs);
+                        break;
+                }
             }
-
-            batch.SafeEnd();
-            RenderStates.DisableScissorTest(batch.GraphicsDevice);
-            batch.SafeBegin();
+            finally
+            {
+                batch.SafeEnd();
+                RenderStates.DisableScissorTest(batch.GraphicsDevice);
+                batch.SafeBegin();
+            }
             DetailHeight = bCursor.Y - top;
             if (CanScrollDetails(Input.CursorPosition))
                 DrawDetailScrollBar(batch, area);
@@ -603,7 +607,7 @@ namespace Ship_Game
 
         bool CanScrollDetails(Vector2 cursor) => DetailInfo != null && MaxDetailScroll > 0 && GridPos.HitTest(cursor);
 
-        // a position marker drawn like the scroll lists' bar
+        // a position marker drawn like the scroll lists' bar (4075)
         void DrawDetailScrollBar(SpriteBatch batch, in RectF area)
         {
             ScrollListStyleTextures s = ScrollListStyleTextures.Get(ListStyle.Default);

@@ -71,7 +71,7 @@ public static class GravityWellRouter
     public static bool LogVerbose = false;
 
     // Walks the detour chain — returns the next point the ship should thrust toward,
-    // advancing past any detours already reached or that lie farther from the ship
+    // advancing past detours it may leave (CanPassDetour) or that lie farther from the ship
     // than the final target itself (the swing-by is no longer useful).
     // keptDetour is the caller's memory of a detour kept because its shortcut was blocked (4077)
     public static Vector2 GetThrustTarget(Ship ship, Vector2[] detours, ref int detourIndex, ref int keptDetour, Vector2 finalTarget)
@@ -90,8 +90,7 @@ public static class GravityWellRouter
         return detourIndex < detours.Length ? detours[detourIndex] : finalTarget;
     }
 
-    // a detour within reach is passed early only if the way to the next point is clear, checked once a detour,
-    // and otherwise once the ship is past it (4077)
+    // a detour within reach is passed if the way on is clear, checked once, or else once the ship is past it (4077)
     static bool CanPassDetour(Ship ship, Vector2[] detours, int index, ref int keptDetour, Vector2 finalTarget)
     {
         Vector2 next = index + 1 < detours.Length ? detours[index + 1] : finalTarget;
