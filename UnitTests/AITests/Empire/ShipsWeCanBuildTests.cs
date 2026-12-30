@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SDUtils;
 using Ship_Game;
+using Ship_Game.GameScreens.NewGame;
 using Ship_Game.Ships;
 using Vector2 = SDGraphics.Vector2;
 
@@ -129,6 +131,42 @@ namespace UnitTests.AITests.Empire
             ShipDesign structure = CreateTemplate("Platform Base mk1-a", Player, playerDesign:false);
             Assert.IsTrue(Player.CanBuildShip(structure), "Update Structures: ShipsWeCanBuild was not updated.");
             Assert.IsTrue(Player.CanBuildStation(structure), "Update Structures: StructuresWeCanBuild Was Not Updated");
+        }
+
+        // a hull gained without its research, as from scrapping a captured ship, with every module of the design unlocked
+        IShipDesign DesignOnAHullGainedWithoutItsResearch()
+        {
+            Player.ClearShipsWeCanBuild();
+            ShipDesignUtils.MarkDesignsUnlockable();
+            IShipDesign design = ResourceManager.Ships.GetDesign("Heavy Carrier mk5-b");
+            Player.UnlockEmpireHull(design.Hull);
+            foreach (string tech in design.TechsNeeded)
+                if (!design.BaseHull.TechsNeeded.Contains(tech))
+                    Player.UnlockTech(tech, TechUnlockType.Normal);
+            foreach (string module in design.UniqueModuleUIDs)
+                Player.UnlockEmpireShipModule(module);
+            Assert.IsTrue(design.BaseHull.TechsNeeded.Any(tech => Player.GetTechEntry(tech).Locked),
+                          "setup: a tech on the hull's own path is not researched");
+            return design;
+        }
+
+        [TestMethod]
+        public void ADesignOnAHullGainedWithoutItsResearchCanBeBuilt()
+        {
+            IShipDesign design = DesignOnAHullGainedWithoutItsResearch();
+            Assert.IsTrue(Player.WeCanBuildThis(design), "the hull's own techs are not needed once the hull is unlocked (4073)");
+            Player.UpdateShipsWeCanBuild();
+            Assert.IsTrue(Player.CanBuildShip(design), "and the design goes back on the build list, as when a save loads");
+        }
+
+        [TestMethod]
+        public void ALockedModuleStillBlocksADesignOnAHullGainedWithoutItsResearch()
+        {
+            IShipDesign design = DesignOnAHullGainedWithoutItsResearch();
+            var modules = (Map<string, bool>)typeof(Ship_Game.Empire)
+                .GetField("UnlockedModulesDict", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(Player);
+            modules[design.UniqueModuleUIDs[0]] = false;
+            Assert.IsFalse(Player.WeCanBuildThis(design), "a design with a locked module is not buildable on such a hull (4073)");
         }
 
         ShipDesign CreateTemplate(string baseDesign, Ship_Game.Empire empire, bool playerDesign)

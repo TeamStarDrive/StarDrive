@@ -41,6 +41,9 @@ namespace Ship_Game
         float MinEstimatedMaxPop;
         float TerraMaxPopBillion; // After terraforming
         float TerraTargetFertility; // After terraforming
+        float DetailScroll;
+        float DetailHeight;
+        object DetailScrolledFor;
 
         public static void DrawBuildingInfo(ref Vector2 cursor, SpriteBatch batch, Font font, float value, string texture,
             LocalizedText summary, bool percent = false, bool signs = true, int digits = 2)
@@ -558,26 +561,65 @@ namespace Ship_Game
                 return;
             }
 
+            if (DetailInfo is PlanetGridSquare { Building: not null } hoveredTile)
+                batch.Draw(ResourceManager.Texture("Ground_UI/GC_Square Selection"), BuildingIconRect(hoveredTile), Color.White);
+
+            // the details are clipped to the panel and scrolled by the mouse wheel on the planet grid (4075)
+            RectF area = DetailArea;
+            DetailScroll = DetailScroll.Clamped(0, MaxDetailScroll);
+            bCursor.Y -= DetailScroll;
+            float top = bCursor.Y;
+            batch.SafeEnd();
+            RenderStates.EnableScissorTest(batch.GraphicsDevice, area);
+            batch.SafeBegin(SpriteBlendMode.AlphaBlend, RenderStates.ScissorEnabled);
+
             switch (DetailInfo)
             {
                 case Building buildableBuilding: // BuildList building
-                    DrawHoveredBuildListBuildingInfo(batch, bCursor, buildableBuilding);
+                    DrawHoveredBuildListBuildingInfo(batch, ref bCursor, buildableBuilding);
                     break;
                 case Troop buildableTroop: // BuildList troop
-                    DrawHoveredBuildListTroopInfo(batch, bCursor, buildableTroop);
+                    DrawHoveredBuildListTroopInfo(batch, ref bCursor, buildableTroop);
                     break;
                 // for null or string case, we always draw entire colony descr
                 case null: case string _:
-                    DrawColonyDescription(bCursor);
+                    DrawColonyDescription(ref bCursor);
                     break;
                 case PlanetGridSquare pgs: // hovering over a PlanetGridSquare
-                    DrawHoveredPGSInfo(batch, bCursor, pgs);
+                    DrawHoveredPGSInfo(batch, ref bCursor, pgs);
                     break;
             }
+
+            batch.SafeEnd();
+            RenderStates.DisableScissorTest(batch.GraphicsDevice);
+            batch.SafeBegin();
+            DetailHeight = bCursor.Y - top;
+            if (CanScrollDetails(Input.CursorPosition))
+                DrawDetailScrollBar(batch, area);
+        }
+
+        RectF DetailArea => new(PFacilities.X + 5, PFacilities.Y + 33, PFacilities.Width - 10, PFacilities.Height - 43);
+        float MaxDetailScroll => Math.Max(0, DetailHeight - DetailArea.H);
+
+        bool CanScrollDetails(Vector2 cursor) => DetailInfo != null && MaxDetailScroll > 0 && GridPos.HitTest(cursor);
+
+        // a position marker drawn like the scroll lists' bar
+        void DrawDetailScrollBar(SpriteBatch batch, in RectF area)
+        {
+            ScrollListStyleTextures s = ScrollListStyleTextures.Get(ListStyle.Default);
+            float barW = s.ScrollBarMid.Normal.Width;
+            float midH = s.ScrollBarMid.Normal.Height;
+            var housing = new RectF(area.Right - barW - 5, area.Y + 5, barW, area.H - 10);
+            float barH  = Math.Max(housing.H * area.H / DetailHeight, midH * 2);
+            float barY  = housing.Y + (housing.H - barH) * (DetailScroll / MaxDetailScroll);
+            float upDown = (barH - midH) / 2;
+            s.ScrollBarUpDown.Draw(batch, new RectF(housing.X, barY, barW, upDown), true, false);
+            s.ScrollBarMid   .Draw(batch, new RectF(housing.X, barY + upDown, barW, midH), true, false);
+            s.ScrollBarUpDown.Draw(batch, new RectF(housing.X, barY + upDown + midH, barW, upDown), true, false);
         }
 
         // TODO: extracted method, needs refactor/clean
-        void DrawHoveredPGSInfo(SpriteBatch batch, Vector2 bCursor, PlanetGridSquare pgs)
+        void DrawHoveredPGSInfo(SpriteBatch batch, ref Vector2 bCursor, PlanetGridSquare pgs)
         {
             Color color = Color.Wheat;
 
@@ -620,7 +662,6 @@ namespace Ship_Game
             if (pgs.Building is not { } building)
                 return;
 
-            batch.Draw(ResourceManager.Texture("Ground_UI/GC_Square Selection"), BuildingIconRect(pgs), Color.White);
             batch.DrawString(Font20, building.TranslatedName, bCursor, color);
             bCursor.Y += Font20.LineSpacing + 5;
             string buildingDescription = MultiLineFormat(building.DescriptionText);
@@ -631,7 +672,7 @@ namespace Ship_Game
             if (!building.Scrappable)
                 return;
 
-            bCursor.Y += TextFont.LineSpacing * 2;
+            bCursor.Y += TextFont.LineSpacing;
             string scrapHint = MultiLineFormat(GameText.YouMayScrapThisBuilding);
             batch.DrawString(TextFont, scrapHint, bCursor, Color.White);
             bCursor.Y += TextFont.MeasureString(scrapHint).Y;
@@ -651,7 +692,7 @@ namespace Ship_Game
         }
 
         // TODO: extracted method, needs refactor/clean
-        void DrawHoveredBuildListBuildingInfo(SpriteBatch batch, Vector2 bCursor, Building selectedBuilding)
+        void DrawHoveredBuildListBuildingInfo(SpriteBatch batch, ref Vector2 bCursor, Building selectedBuilding)
         {
             Color color = Color.Wheat;
 
@@ -667,7 +708,7 @@ namespace Ship_Game
         }
 
         // TODO: extracted method, needs refactor/clean
-        void DrawHoveredBuildListTroopInfo(SpriteBatch batch, Vector2 bCursor, Troop t)
+        void DrawHoveredBuildListTroopInfo(SpriteBatch batch, ref Vector2 bCursor, Troop t)
         {
             batch.DrawString(Font20, t.DisplayNameEmpire(P.Owner), bCursor, TextColor);
             bCursor.Y += Font20.LineSpacing + 2;
@@ -685,7 +726,7 @@ namespace Ship_Game
         }
 
         // TODO: extracted method, needs refactor/clean
-        void DrawColonyDescription(Vector2 bCursor)
+        void DrawColonyDescription(ref Vector2 bCursor)
         {
             DrawMultiLine(ref bCursor, P.Description);
             string desc = "";
@@ -785,28 +826,27 @@ namespace Ship_Game
             cursor.Y += Font20.LineSpacing * spacing;
             if (tile.LavaHere)
             {
-                batch.DrawString(TextFont, $"{MultiLineFormat(GameText.NoOneCanLiveOn)}", cursor, Color.Orange);
+                DrawTileText(ref cursor, batch, MultiLineFormat(GameText.NoOneCanLiveOn), Color.Orange);
                 return;
             }
 
             if (tile.VolcanoHere && !tile.Habitable)
             {
-                batch.DrawString(TextFont, $"{MultiLineFormat(GameText.TheVolcanoHerePreventsBuilding)}", cursor, Color.Orange);
+                DrawTileText(ref cursor, batch, MultiLineFormat(GameText.TheVolcanoHerePreventsBuilding), Color.Orange);
                 return;
             }
 
             if (tile.Habitable && tile.Biosphere)
             {
-                batch.DrawString(TextFont, $"{(P.PopPerBiosphere(Player) + popBonus).String(1)}" +
-                                         $" {MultiLineFormat(GameText.MillionColonistsCanLiveUnder)}", cursor, Player.EmpireColor);
-
-                cursor.Y += Font20.LineSpacing;
+                string bioPop = $"{(P.PopPerBiosphere(Player) + popBonus).String(1)} {MultiLineFormat(GameText.MillionColonistsCanLiveUnder)}";
+                batch.DrawString(TextFont, bioPop, cursor, Player.EmpireColor);
+                cursor.Y += Math.Max(Font20.LineSpacing, TextFont.MeasureString(bioPop).Y);
                 if (tile.BioCanTerraform)
                     DrawMultiLine(ref cursor, GameText.ThisTileCanBeTerraformedHarder, Player.EmpireColor);
             }
             else if (tile.Habitable)
             {
-                batch.DrawString(TextFont, $"{(popPerTile + popBonus).String(1)} {MultiLineFormat(GameText.MillionColonistsCanLiveOn)}", cursor, Color.LightGreen);
+                DrawTileText(ref cursor, batch, $"{(popPerTile + popBonus).String(1)} {MultiLineFormat(GameText.MillionColonistsCanLiveOn)}", Color.LightGreen);
             }
             else
             {
@@ -814,8 +854,14 @@ namespace Ship_Game
                 if (BioSpheresResearched && tile.CanTerraform)
                     DrawMultiLine(ref cursor, GameText.ThisTileCanBeTerraformed, Player.EmpireColor);
 
-                batch.DrawString(TextFont, $"{(P.PopPerBiosphere(Player) + popBonus).String(1)} {MultiLineFormat(bioText)}", cursor, Color.Gold);
+                DrawTileText(ref cursor, batch, $"{(P.PopPerBiosphere(Player) + popBonus).String(1)} {MultiLineFormat(bioText)}", Color.Gold);
             }
+        }
+
+        void DrawTileText(ref Vector2 cursor, SpriteBatch batch, string text, Color color)
+        {
+            batch.DrawString(TextFont, text, cursor, color);
+            cursor.Y += TextFont.MeasureString(text).Y;
         }
 
         void DrawPlanetStat(ref Vector2 cursor, SpriteBatch batch, Font font)
@@ -937,6 +983,10 @@ namespace Ship_Game
                 DrawBuildingInfo(ref cursor, batch, font, b.TheWeapon.ProjectileCount, "UI/icon_offense", Localizer.Token(GameText.Projectiles), signs: false);
             if (warhead?.ProjectileCount > 1)
                 DrawBuildingInfo(ref cursor, batch, font, warhead.ProjectileCount, "UI/icon_offense", "MIRV", signs: false);
+            int armorPen = hits.ArmorPen + (owner != null && hits.Tag_Kinetic ? owner.data.ArmorPiercingBonus : 0);
+            DrawBuildingInfo(ref cursor, batch, font, armorPen, "UI/icon_offense", GameText.ArmorPen, signs: false, digits: 0);
+            float shieldPen = owner != null ? WeaponTemplate.ActualShieldPenChance(hits, owner.data) : hits.ShieldPenChance;
+            DrawBuildingInfo(ref cursor, batch, font, shieldPen.UpperBound(100f), "UI/icon_offense", GameText.ShieldPen, percent: true, signs: false, digits: 0);
             DrawBuildingInfo(ref cursor, batch, font, hits.EMPDamage, "UI/icon_offense", "EMP Damage", signs: false);
             DrawBuildingInfo(ref cursor, batch, font, b.ActualFireDelay(planetLevel), "UI/icon_offense", "Fire Delay", signs: false);
         }
